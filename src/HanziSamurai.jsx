@@ -784,24 +784,66 @@ const playSound = (t) => {
 // ============================================================
 // CHINESE SPEECH SYNTHESIS (Web Speech API)
 // ============================================================
+// Cache the best Chinese voice once found
+let _cachedChineseVoice = null;
+let _voiceCacheReady = false;
+
+const findBestChineseVoice = () => {
+  const voices = window.speechSynthesis.getVoices();
+  const chinese = voices.filter(v => v.lang.startsWith('zh'));
+  if (chinese.length === 0) return null;
+
+  // Prefer natural/premium voices (iOS, macOS, Edge have high-quality ones)
+  // Priority: 1) Voices with "Natural" or "Premium" in name
+  //           2) Female voices (Tingting, Lili, Meijia) — generally higher quality
+  //           3) Non-"Google" voices (platform-native tend to be better)
+  //           4) Any zh-CN voice
+  const naturalKeywords = ['natural', 'premium', 'enhanced', 'neural', 'online'];
+  const preferredNames = ['tingting', 'lili', 'meijia', 'sinji', 'tian-tian', 'yue'];
+
+  // Score each voice
+  const scored = chinese.map(v => {
+    const nameLower = v.name.toLowerCase();
+    let score = 0;
+    if (naturalKeywords.some(k => nameLower.includes(k))) score += 100;
+    if (preferredNames.some(k => nameLower.includes(k))) score += 50;
+    if (!nameLower.includes('google')) score += 20;
+    if (v.lang === 'zh-CN') score += 10; // Prefer Mandarin over Cantonese
+    if (!v.localService) score += 5; // Network voices often higher quality
+    return { voice: v, score };
+  });
+
+  scored.sort((a, b) => b.score - a.score);
+  return scored[0]?.voice || null;
+};
+
+// Pre-cache voice when available
+if (typeof window !== 'undefined' && window.speechSynthesis) {
+  const cacheVoice = () => {
+    _cachedChineseVoice = findBestChineseVoice();
+    _voiceCacheReady = true;
+  };
+  window.speechSynthesis.addEventListener?.('voiceschanged', cacheVoice);
+  cacheVoice(); // Try immediately (some browsers have voices ready)
+}
+
 const speakChinese = (text) => {
   if (!window.speechSynthesis) return;
 
-  // Cancel any ongoing speech
   window.speechSynthesis.cancel();
 
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = 'zh-CN';
-  utterance.rate = 0.85;  // Slightly slower for learning
-  utterance.pitch = 1;
-  utterance.volume = 0.8;
+  utterance.rate = 0.9;
+  utterance.pitch = 1.05;
+  utterance.volume = 0.85;
 
-  // Try to find a Chinese voice
-  const voices = window.speechSynthesis.getVoices();
-  const chineseVoice = voices.find(v =>
-    v.lang.startsWith('zh') || v.lang.includes('Chinese') || v.lang.includes('Mandarin')
-  );
-  if (chineseVoice) utterance.voice = chineseVoice;
+  // Use cached best voice, or find one now
+  if (!_voiceCacheReady) {
+    _cachedChineseVoice = findBestChineseVoice();
+    _voiceCacheReady = true;
+  }
+  if (_cachedChineseVoice) utterance.voice = _cachedChineseVoice;
 
   window.speechSynthesis.speak(utterance);
 };
@@ -2346,7 +2388,7 @@ export default function HanziSamurai() {
       canDoubleJump: true, // Double jump available
       camX: 0, hp: 5, maxHP: 5, iframes: 0,
       scrolls, enemies: stage.enemies, skillProjectiles: [],
-      collected: [], passed: new Set(), frame: 0, stageComplete: false,
+      collected: [], passed: new Set(), frame: 0, stageComplete: false, pendingVocab: [],
       stageW: stage.stageW,
       skills: skillsWithMastery,
       // Charged skill system
@@ -2596,11 +2638,11 @@ export default function HanziSamurai() {
             s.scrolls[i] = { ...sc, collected: true };
             s.collected.push(sc);
 
-            // Update SRS
-            const newMap = { ...srsMap };
-            const card = newMap[sc.hanzi] || newSrsCard();
-            newMap[sc.hanzi] = sm2Update(card, 4);
-            setSrsMap(newMap);
+            // Buffer collected word — SRS only updates on stage completion
+            s.pendingVocab = s.pendingVocab || [];
+            if (!s.pendingVocab.some(v => v.hanzi === sc.hanzi)) {
+              s.pendingVocab.push(sc);
+            }
 
             // Show banner (doesn't pause game) - add to stack, max 3 banners
             const displayTime = sc.isReview ? 90 : 180; // 1.5s for review, 3s for new
@@ -3047,6 +3089,17 @@ export default function HanziSamurai() {
         if (allScrollsCollected && allEnemiesDefeated && !s.stageComplete) {
           s.stageComplete = true;
           playSound('victory');
+
+          // Commit all collected words to SRS now that stage is complete
+          if (s.pendingVocab && s.pendingVocab.length > 0) {
+            const newMap = { ...srsMap };
+            s.pendingVocab.forEach(v => {
+              const card = newMap[v.hanzi] || newSrsCard();
+              newMap[v.hanzi] = sm2Update(card, 4);
+            });
+            setSrsMap(newMap);
+          }
+
           // 3 second delay so player can see the last scroll's content
           setTimeout(() => { setReviewData([...s.collected]); setGameState('review'); }, 3000);
         }
@@ -5092,7 +5145,7 @@ export default function HanziSamurai() {
                     key={i}
                     className="w-14 h-14 rounded-lg flex flex-col items-center justify-center border-2 transition-all"
                     style={{
-                      background: isCharging ? `${skill.element.color}dd` : `${skill.element.color}99`,
+                      background: isCharging ? `${skill.element.color}ee` : `${skill.element.color}cc`,
                       borderColor: skill.element.color,
                       borderWidth: isCharging ? '3px' : '2px',
                       boxShadow: isCharging ? `0 0 12px ${skill.element.color}` : 'none',
@@ -5102,8 +5155,7 @@ export default function HanziSamurai() {
                     onTouchEnd={(e) => { e.preventDefault(); handleTouchEnd(`skill${i}`); }}
                     onTouchCancel={(e) => { e.preventDefault(); handleTouchEnd(`skill${i}`); }}
                   >
-                    <span className="text-white text-sm font-bold leading-none">{skill.vocab.hanzi}</span>
-                    <span className="text-white/80 text-[7px] leading-none">{skill.vocab.pinyin}</span>
+                    <span className="text-white text-sm font-bold leading-none">{skill.vocab.pinyin}</span>
                   </button>
                 );
               })}
