@@ -2231,6 +2231,7 @@ export default function HanziSamurai() {
 
   // Mobile/responsive state
   const [isMobile, setIsMobile] = useState(false);
+  const [isPortrait, setIsPortrait] = useState(false);
   const isMobileRef = useRef(false);
   const touchRef = useRef({ left: false, right: false, jump: false, skills: [false, false, false, false] });
   const joystickRef = useRef({ active: false, startX: 0, startY: 0, currentX: 0, currentY: 0, jumpTriggered: false });
@@ -2261,6 +2262,7 @@ export default function HanziSamurai() {
       checkMobile();
       const ar = Math.max(window.innerWidth, window.innerHeight) / Math.min(window.innerWidth, window.innerHeight);
       W = isMobileRef.current ? Math.round(H * ar) : BASE_W;
+      setIsPortrait(window.innerHeight > window.innerWidth);
     };
     recalcDimensions();
     window.addEventListener('resize', recalcDimensions);
@@ -4666,6 +4668,18 @@ export default function HanziSamurai() {
     maxHeight: '100dvh',
   };
 
+  // Portrait orientation gate — only the menu is allowed in portrait
+  if (isMobile && isPortrait && gameState !== 'menu') {
+    return (
+      <div className="w-screen h-[100dvh] bg-slate-900 flex flex-col items-center justify-center gap-4 p-8 text-center">
+        <div className="text-6xl" style={{ animation: 'rotatePhone 2s ease-in-out infinite' }}>📱</div>
+        <h2 className="text-xl font-bold text-amber-400">Rotate Your Device</h2>
+        <p className="text-stone-400 text-sm">This game is best played in landscape mode</p>
+        <style>{`@keyframes rotatePhone { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(90deg); } }`}</style>
+      </div>
+    );
+  }
+
   if (gameState === 'skillSelect') {
     return (
       <div style={{ width: '100%', maxWidth: '800px', margin: '0 auto', ...landscapeStyle, background: '#1e293b', display: 'flex', flexDirection: 'column' }}>
@@ -4968,78 +4982,77 @@ export default function HanziSamurai() {
 
     return (
       <div className={`${landscapeContainer} bg-gradient-to-b from-green-900 to-green-800 flex flex-col items-center justify-center p-2 md:p-4`} style={landscapeStyle}>
-        <h2 className="text-lg md:text-2xl font-bold text-green-300 mb-1 md:mb-2">Stage {stageNum} Complete!</h2>
-        <p className="text-green-200 mb-2 text-xs md:text-sm">Rate your knowledge: {reviewIndex + 1}/{reviewData.length}</p>
 
         {!allRated && currentWord ? (
-          <>
-            {/* Current word display */}
-            <div className="bg-green-950/70 rounded-xl p-3 md:p-6 mb-3 md:mb-4 text-center min-w-[200px] md:min-w-[280px]">
-              <div className="text-4xl md:text-6xl text-white font-bold mb-2">{currentWord.hanzi}</div>
-              <div className="text-xl md:text-2xl text-green-300 mb-1">{currentWord.pinyin}</div>
-              <div className="text-sm md:text-lg text-green-400">{currentWord.english}</div>
+          <div className="flex flex-row items-center justify-center gap-4 md:gap-8 w-full max-w-2xl px-3">
+            {/* Left: word card */}
+            <div className="bg-green-950/70 rounded-xl p-3 md:p-6 text-center shrink-0 min-w-[120px]">
+              <div className="text-3xl md:text-5xl text-white font-bold mb-1">{currentWord.hanzi}</div>
+              <div className="text-base md:text-xl text-green-300">{currentWord.pinyin}</div>
+              <div className="text-xs md:text-base text-green-400">{currentWord.english}</div>
             </div>
 
-            {/* Rating buttons */}
-            <div className="grid grid-cols-4 gap-1 md:gap-2 mb-3 w-full max-w-md px-2">
-              {ratingOptions.map((opt) => (
-                <button
-                  key={opt.value}
-                  onClick={() => handleRate(opt.value)}
-                  className={`${opt.color} text-white rounded-lg p-2 md:p-3 text-center transition-transform hover:scale-105`}
-                >
-                  <div className="text-sm md:text-base font-bold">{opt.label}</div>
-                  <div className="text-[9px] md:text-xs opacity-80 hidden md:block">{opt.desc}</div>
-                </button>
-              ))}
-            </div>
+            {/* Right: title, rating buttons, progress */}
+            <div className="flex flex-col items-center gap-1.5 md:gap-2 flex-1 min-w-0">
+              <h2 className="text-sm md:text-xl font-bold text-green-300">Stage {stageNum} Complete!</h2>
+              <p className="text-green-200 text-[10px] md:text-sm">{reviewIndex + 1}/{reviewData.length} — Rate your knowledge</p>
 
-            {/* Progress dots */}
-            <div className="flex gap-1 mb-2">
-              {reviewData.map((_, i) => (
-                <div
-                  key={i}
-                  className={`w-2 h-2 rounded-full ${
-                    reviewRatings[reviewData[i]?.hanzi] !== undefined
-                      ? 'bg-green-400'
-                      : i === reviewIndex
-                      ? 'bg-white'
-                      : 'bg-green-700'
-                  }`}
-                />
-              ))}
-            </div>
-          </>
-        ) : (
-          <>
-            {/* Summary after all rated */}
-            <div className="text-center mb-3">
-              <p className="text-green-200 text-sm md:text-base mb-2">All {reviewData.length} words reviewed!</p>
-              <div className="grid grid-cols-4 md:grid-cols-7 gap-1 max-h-24 overflow-y-auto px-2">
-                {reviewData.map((v, i) => {
-                  const rating = reviewRatings[v.hanzi];
-                  const bgColor = rating === 5 ? 'bg-green-600' : rating === 4 ? 'bg-yellow-600' : rating === 3 ? 'bg-orange-600' : 'bg-red-600';
-                  return (
-                    <div key={i} className={`${bgColor}/60 p-1 rounded text-center`}>
-                      <div className="text-sm md:text-lg text-white font-bold">{v.hanzi}</div>
-                    </div>
-                  );
-                })}
+              <div className="grid grid-cols-2 gap-1 md:gap-2 w-full max-w-xs">
+                {ratingOptions.map((opt) => (
+                  <button
+                    key={opt.value}
+                    onClick={() => handleRate(opt.value)}
+                    className={`${opt.color} text-white rounded-lg py-1.5 px-2 md:p-3 text-center transition-transform hover:scale-105`}
+                  >
+                    <div className="text-xs md:text-base font-bold">{opt.label}</div>
+                    <div className="text-[8px] md:text-xs opacity-80">{opt.desc}</div>
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex gap-1">
+                {reviewData.map((_, i) => (
+                  <div
+                    key={i}
+                    className={`w-1.5 h-1.5 md:w-2 md:h-2 rounded-full ${
+                      reviewRatings[reviewData[i]?.hanzi] !== undefined
+                        ? 'bg-green-400'
+                        : i === reviewIndex
+                        ? 'bg-white'
+                        : 'bg-green-700'
+                    }`}
+                  />
+                ))}
               </div>
             </div>
-
+          </div>
+        ) : (
+          <div className="flex flex-col items-center gap-2 md:gap-3">
+            <h2 className="text-lg md:text-2xl font-bold text-green-300">Stage {stageNum} Complete!</h2>
+            <p className="text-green-200 text-xs md:text-base">All {reviewData.length} words reviewed!</p>
+            <div className="grid grid-cols-7 gap-1 max-h-20 overflow-y-auto px-2">
+              {reviewData.map((v, i) => {
+                const rating = reviewRatings[v.hanzi];
+                const bgColor = rating === 5 ? 'bg-green-600' : rating === 4 ? 'bg-yellow-600' : rating === 3 ? 'bg-orange-600' : 'bg-red-600';
+                return (
+                  <div key={i} className={`${bgColor}/60 p-1 rounded text-center`}>
+                    <div className="text-sm md:text-lg text-white font-bold">{v.hanzi}</div>
+                  </div>
+                );
+              })}
+            </div>
             <button
               onClick={handleFinish}
               className="px-6 md:px-8 py-2 md:py-3 bg-green-600 text-white font-bold rounded-lg hover:bg-green-500 text-sm md:text-base"
             >
               Next Stage →
             </button>
-          </>
+          </div>
         )}
 
         <button
           onClick={() => { setReviewIndex(0); setReviewRatings({}); setGameState('menu'); }}
-          className="mt-2 px-3 py-1 text-green-400 hover:text-green-300 text-xs md:text-sm"
+          className="mt-1 px-3 py-1 text-green-400 hover:text-green-300 text-[10px] md:text-sm"
         >
           Back to Menu
         </button>
@@ -5136,27 +5149,45 @@ export default function HanziSamurai() {
           {/* Right side: Attack + Skill buttons */}
           <div className="absolute right-2 bottom-2 pointer-events-auto flex flex-col items-end gap-2">
             {/* Skill buttons (2x2 grid) */}
-            <div className="grid grid-cols-2 gap-1">
+            <div className="grid grid-cols-2 gap-1.5">
               {stageSkills.map((skill, i) => {
                 const s = sRef.current;
                 const isCharging = s && s.chargingSkill === i;
+                const onCooldown = s && s.skills[i] && s.skills[i].cooldown > 0;
                 return (
-                  <button
-                    key={i}
-                    className="w-14 h-14 rounded-lg flex flex-col items-center justify-center border-2 transition-all"
-                    style={{
-                      background: isCharging ? `${skill.element.color}ee` : `${skill.element.color}cc`,
-                      borderColor: skill.element.color,
-                      borderWidth: isCharging ? '3px' : '2px',
-                      boxShadow: isCharging ? `0 0 12px ${skill.element.color}` : 'none',
-                      transform: isCharging ? 'scale(1.08)' : 'scale(1)',
-                    }}
-                    onTouchStart={(e) => { e.preventDefault(); handleTouchStart(`skill${i}`); }}
-                    onTouchEnd={(e) => { e.preventDefault(); handleTouchEnd(`skill${i}`); }}
-                    onTouchCancel={(e) => { e.preventDefault(); handleTouchEnd(`skill${i}`); }}
-                  >
-                    <span className="text-white text-sm font-bold leading-none">{skill.vocab.pinyin}</span>
-                  </button>
+                  <div key={i} className="relative w-[60px] h-[60px]">
+                    <button
+                      className="w-full h-full rounded-xl flex items-center justify-center border-2 transition-all"
+                      style={{
+                        background: onCooldown ? '#333' : (isCharging ? `${skill.element.color}ee` : `${skill.element.color}cc`),
+                        borderColor: onCooldown ? '#555' : skill.element.color,
+                        borderWidth: isCharging ? '3px' : '2px',
+                        boxShadow: isCharging ? `0 0 16px ${skill.element.color}, 0 0 4px ${skill.element.color}` : 'none',
+                        transform: isCharging ? 'scale(1.06)' : 'scale(1)',
+                        opacity: onCooldown ? 0.4 : 1,
+                      }}
+                      onTouchStart={(e) => { e.preventDefault(); handleTouchStart(`skill${i}`); }}
+                      onTouchEnd={(e) => { e.preventDefault(); handleTouchEnd(`skill${i}`); }}
+                      onTouchCancel={(e) => { e.preventDefault(); handleTouchEnd(`skill${i}`); }}
+                    >
+                      <span className="text-white text-sm font-bold leading-none">{skill.vocab.pinyin}</span>
+                    </button>
+                    {/* Charge ring indicator — CSS animated from 0 to full over 600ms */}
+                    {isCharging && (
+                      <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 60 60">
+                        <circle
+                          cx="30" cy="30" r="27"
+                          fill="none"
+                          stroke={skill.element.color}
+                          strokeWidth="3"
+                          strokeDasharray="170"
+                          strokeDashoffset="170"
+                          strokeLinecap="round"
+                          style={{ animation: 'chargeRing 0.6s linear forwards' }}
+                        />
+                      </svg>
+                    )}
+                  </div>
                 );
               })}
             </div>
