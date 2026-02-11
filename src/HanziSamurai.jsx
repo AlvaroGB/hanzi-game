@@ -4454,42 +4454,43 @@ export default function HanziSamurai() {
           }
         }
 
-        // Victory sequence frame-tracked timer
-        if (s.victoryTimer >= 0 && s.stageComplete) {
-          s.victoryTimer++;
-          // Spawn ongoing celebratory particles
-          if (s.victoryTimer % 6 === 0 && s.victoryTimer < 90) {
-            for (let i = 0; i < 4; i++) {
-              particles.spawn('spark', s.px + s.pw / 2 + (Math.random() - 0.5) * 80, s.py + (Math.random() - 0.5) * 50, {
-                vx: (Math.random() - 0.5) * 5, vy: -1 - Math.random() * 3,
-                color: ['#FFD700', '#FFA500', '#FF6347'][Math.floor(Math.random() * 3)],
-                size: 2 + Math.random() * 2,
-              });
-            }
+      }
+
+      // Victory sequence frame-tracked timer (OUTSIDE stageComplete guard — must keep running after victory sets stageComplete=true)
+      if (s.victoryTimer >= 0 && s.stageComplete && !s.deathSequence) {
+        s.victoryTimer++;
+        // Spawn ongoing celebratory particles
+        if (s.victoryTimer % 6 === 0 && s.victoryTimer < 90) {
+          for (let i = 0; i < 4; i++) {
+            particles.spawn('spark', s.px + s.pw / 2 + (Math.random() - 0.5) * 80, s.py + (Math.random() - 0.5) * 50, {
+              vx: (Math.random() - 0.5) * 5, vy: -1 - Math.random() * 3,
+              color: ['#FFD700', '#FFA500', '#FF6347'][Math.floor(Math.random() * 3)],
+              size: 2 + Math.random() * 2,
+            });
           }
-          // Start fade to black
-          if (s.victoryTimer === 80) {
-            screenFade.fadeIn(0.03, '#000');
+        }
+        // Start fade to black
+        if (s.victoryTimer === 80) {
+          screenFade.fadeIn(0.03, '#000');
+        }
+        // Trigger state transition after fade
+        if (s.victoryTimer >= 130) {
+          if (s._endlessVictory) {
+            setWaveTransition({ wave: s._endlessNextWave });
+            const carriedKills = s._endlessCarriedKills;
+            setTimeout(() => {
+              const newSkills = selectStageSkills(ALL_VOCAB, srsMap, stageNum);
+              setStageSkills(newSkills);
+              skillsRef.current = newSkills;
+              initState(newSkills, s._endlessNextWave);
+              if (sRef.current) sRef.current.enemiesKilled = carriedKills;
+              setWaveTransition(null);
+            }, 500);
+          } else {
+            setReviewData([...s.collected]);
+            setGameState('review');
           }
-          // Trigger state transition after fade
-          if (s.victoryTimer >= 130) {
-            if (s._endlessVictory) {
-              setWaveTransition({ wave: s._endlessNextWave });
-              const carriedKills = s._endlessCarriedKills;
-              setTimeout(() => {
-                const newSkills = selectStageSkills(ALL_VOCAB, srsMap, stageNum);
-                setStageSkills(newSkills);
-                skillsRef.current = newSkills;
-                initState(newSkills, s._endlessNextWave);
-                if (sRef.current) sRef.current.enemiesKilled = carriedKills;
-                setWaveTransition(null);
-              }, 500);
-            } else {
-              setReviewData([...s.collected]);
-              setGameState('review');
-            }
-            s.victoryTimer = -1; // Stop processing
-          }
+          s.victoryTimer = -1; // Stop processing
         }
       }
 
