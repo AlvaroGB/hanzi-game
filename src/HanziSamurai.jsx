@@ -3199,26 +3199,41 @@ export default function HanziSamurai() {
           }
         }
 
+        const prevFeetY = s.py + s.ph;  // Player feet BEFORE movement
         s.pvy += 0.5; s.px += s.pvx; s.py += s.pvy; s.grounded = false;
         for (const p of stage.platforms) {
           if (p.fallen) continue;
-          // One-way platforms: only collide from above (player feet must have been above platform)
+          // Horizontal overlap check (shared by all platform types)
+          if (s.px + s.pw <= p.x || s.px >= p.x + p.w) continue;
+          const feetY = s.py + s.ph;
+          // Only land if falling (pvy >= 0), feet crossed platform top, and were above it before
           if (p.oneWay) {
-            if (s.pvy >= 0 && s.py + s.ph <= p.y + s.pvy + 5 && s.py + s.ph + s.pvy >= p.y && s.px + s.pw > p.x && s.px < p.x + p.w) {
+            if (s.pvy >= 0 && prevFeetY <= p.y + 2 && feetY >= p.y) {
               s.py = p.y - s.ph; s.pvy = 0; s.grounded = true;
               s.canDoubleJump = true;
             }
             continue;
           }
-          if (s.px + s.pw > p.x && s.px < p.x + p.w && s.py + s.ph > p.y && s.py + s.ph < p.y + p.h + s.pvy + 5 && s.pvy >= 0) {
+          // Regular / ground platforms: land from above, block from sides
+          if (s.pvy >= 0 && prevFeetY <= p.y + 2 && feetY >= p.y) {
             s.py = p.y - s.ph; s.pvy = 0; s.grounded = true;
             s.canDoubleJump = true;
             // Trigger crumble on landing
             if (p.crumble && p.crumbleTimer < 0) p.crumbleTimer = 0;
-            // Carry player on moving platforms
-            if (p.moving) {
-              const newX = p.originX + Math.sin(s.frame * p.moveSpeed + p.movePhase) * p.amplitude;
-              s.px += newX - p.x;
+          }
+          // Head bump (hitting platform from below)
+          else if (s.pvy < 0 && s.py < p.y + p.h && s.py + s.ph > p.y + p.h && p.type !== 'ground') {
+            s.py = p.y + p.h; s.pvy = 0;
+          }
+        }
+        // Moving platform carry — apply AFTER collision resolution
+        if (s.grounded) {
+          for (const p of stage.platforms) {
+            if (!p.moving || p.fallen) continue;
+            if (s.px + s.pw > p.x && s.px < p.x + p.w && Math.abs((s.py + s.ph) - p.y) < 3) {
+              const prevX = p.originX + Math.sin((s.frame - 1) * p.moveSpeed + p.movePhase) * p.amplitude;
+              const currX = p.originX + Math.sin(s.frame * p.moveSpeed + p.movePhase) * p.amplitude;
+              s.px += currX - prevX;
             }
           }
         }
@@ -3563,6 +3578,7 @@ export default function HanziSamurai() {
           // ===== ENEMY GRAVITY & PLATFORM PHYSICS =====
           // Apply gravity (swarms float, others fall)
           if (e.type !== 5) {
+            const ePrevFeetY = e.y + e.h;
             e.vy += 0.4;  // Gravity
             e.y += e.vy;
 
@@ -3570,11 +3586,17 @@ export default function HanziSamurai() {
             let onPlatform = false;
             for (const p of stage.platforms) {
               if (p.fallen) continue;
-              if (e.x + e.w > p.x && e.x < p.x + p.w &&
-                  e.y + e.h > p.y && e.y + e.h < p.y + p.h + e.vy + 5 && e.vy >= 0) {
+              if (e.x + e.w <= p.x || e.x >= p.x + p.w) continue;
+              if (e.vy >= 0 && ePrevFeetY <= p.y + 2 && e.y + e.h >= p.y) {
                 e.y = p.y - e.h;
                 e.vy = 0;
                 onPlatform = true;
+                // Carry enemy on moving platforms
+                if (p.moving) {
+                  const ePrevX = p.originX + Math.sin((s.frame - 1) * p.moveSpeed + p.movePhase) * p.amplitude;
+                  const eCurrX = p.originX + Math.sin(s.frame * p.moveSpeed + p.movePhase) * p.amplitude;
+                  e.x += eCurrX - ePrevX;
+                }
                 break;
               }
             }
@@ -6064,13 +6086,6 @@ export default function HanziSamurai() {
     <div ref={containerRef} className={`${landscapeContainer} relative overflow-hidden`} style={{ ...landscapeStyle, touchAction: 'none' }}>
       <canvas ref={canvasRef} width={W} height={H} className="w-full h-full bg-black block" style={{ touchAction: 'none' }} tabIndex={0} />
 
-      {/* In-game mute toggle */}
-      <button
-        onClick={() => { setMusicMuted(m => !m); }}
-        className="absolute top-2 right-2 z-40 w-8 h-8 flex items-center justify-center bg-black/50 rounded text-sm hover:bg-black/70 transition-colors"
-        style={{ lineHeight: 1 }}
-      >{musicMuted ? '🔇' : '🔊'}</button>
-
       {/* Mobile Touch Controls */}
       {isMobile && (
         <div className="absolute inset-0 pointer-events-none z-30">
@@ -6177,7 +6192,12 @@ export default function HanziSamurai() {
             onTouchEnd={(e) => { e.preventDefault(); stopVoiceRecognition(); }}
             onTouchCancel={(e) => { e.preventDefault(); stopVoiceRecognition(); }}
           >
-            <span className="text-white text-lg">{voiceHeld ? '🎤' : '🔇'}</span>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={voiceHeld ? '#4ade80' : '#ffffff'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="9" y="1" width="6" height="12" rx="3" />
+              <path d="M5 10a7 7 0 0 0 14 0" />
+              <line x1="12" y1="17" x2="12" y2="22" />
+              <line x1="8" y1="22" x2="16" y2="22" />
+            </svg>
           </button>
         </div>
       )}
