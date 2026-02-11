@@ -2302,12 +2302,14 @@ export default function HanziSamurai() {
   const touchRef = useRef({ left: false, right: false, jump: false, skills: [false, false, false, false] });
   const joystickRef = useRef({ active: false, startX: 0, startY: 0, currentX: 0, currentY: 0, jumpTriggered: false });
 
-  // Auth listener — loads cloud save on login
+  // Auth listener — loads cloud save on login (only once per session)
+  const hasLoadedSave = useRef(false);
   useEffect(() => {
     const unsub = onAuthChange((firebaseUser) => {
       setUser(firebaseUser);
       setAuthLoading(false);
-      if (firebaseUser) {
+      if (firebaseUser && !hasLoadedSave.current) {
+        hasLoadedSave.current = true;
         loadFromCloud(firebaseUser.uid).then(cloudData => {
           if (cloudData && cloudData.srsMap) {
             setSrsMap(cloudData.srsMap);
@@ -2330,6 +2332,8 @@ export default function HanziSamurai() {
             setStageNum(local.stageNum);
           }
         });
+      } else if (!firebaseUser) {
+        hasLoadedSave.current = false; // Reset on sign-out so next login loads again
       }
     });
     return unsub;
@@ -3239,7 +3243,9 @@ export default function HanziSamurai() {
                 newMap[v.hanzi] = sm2Update(card, 4);
               });
               setSrsMap(newMap);
-              saveGame(stageNum, newMap);
+              // Save with next stage so progress is preserved even if user quits during review
+              saveGame(stageNum + 1, newMap);
+              setStageNum(stageNum + 1);
             }
             setTimeout(() => { setReviewData([...s.collected]); setGameState('review'); }, 3000);
           }
@@ -5226,11 +5232,9 @@ export default function HanziSamurai() {
     const handleFinish = () => {
       setReviewIndex(0);
       setReviewRatings({});
-      const nextStage = stageNum + 1;
-      setStageNum(nextStage);
-      // Auto-save progress after each completed stage
-      saveGame(nextStage, srsMap);
-      const skills = selectStageSkills(ALL_VOCAB, srsMap, nextStage);
+      // stageNum was already incremented on stage completion, so save current values
+      saveGame(stageNum, srsMap);
+      const skills = selectStageSkills(ALL_VOCAB, srsMap, stageNum);
       setStageSkills(skills);
       setGameState('skillSelect');
     };
@@ -5249,7 +5253,7 @@ export default function HanziSamurai() {
 
             {/* Right: title, rating buttons, progress */}
             <div className="flex flex-col items-center gap-1.5 md:gap-2 flex-1 min-w-0">
-              <h2 className="text-sm md:text-xl font-bold text-green-300">Stage {stageNum} Complete!</h2>
+              <h2 className="text-sm md:text-xl font-bold text-green-300">Stage {stageNum - 1} Complete!</h2>
               <p className="text-green-200 text-[10px] md:text-sm">{reviewIndex + 1}/{reviewData.length} — Rate your knowledge</p>
 
               <div className="grid grid-cols-2 gap-1 md:gap-2 w-full max-w-xs">
@@ -5283,7 +5287,7 @@ export default function HanziSamurai() {
           </div>
         ) : (
           <div className="flex flex-col items-center gap-2 md:gap-3">
-            <h2 className="text-lg md:text-2xl font-bold text-green-300">Stage {stageNum} Complete!</h2>
+            <h2 className="text-lg md:text-2xl font-bold text-green-300">Stage {stageNum - 1} Complete!</h2>
             <p className="text-green-200 text-xs md:text-base">All {reviewData.length} words reviewed!</p>
             <div className="grid grid-cols-7 gap-1 max-h-20 overflow-y-auto px-2">
               {reviewData.map((v, i) => {
@@ -5306,7 +5310,11 @@ export default function HanziSamurai() {
         )}
 
         <button
-          onClick={() => { setReviewIndex(0); setReviewRatings({}); setGameState('menu'); }}
+          onClick={() => {
+            // stageNum already incremented on stage completion
+            saveGame(stageNum, srsMap);
+            setReviewIndex(0); setReviewRatings({}); setGameState('menu');
+          }}
           className="mt-1 px-3 py-1 text-green-400 hover:text-green-300 text-[10px] md:text-sm"
         >
           Back to Menu
