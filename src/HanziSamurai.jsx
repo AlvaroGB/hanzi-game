@@ -1194,6 +1194,64 @@ const generateStage = (stageNum) => {
     }
   }
 
+  // ===== PROGRESSIVE PLATFORM COMPLEXITY =====
+  // Stage 4+: moving platforms (horizontal oscillation)
+  if (stageNum >= 4) {
+    const movingCount = Math.min(3, 1 + Math.floor((stageNum - 4) / 4));
+    for (let i = 0; i < movingCount; i++) {
+      const mx = 300 + Math.floor(rng() * (stageW - 600));
+      const my = GROUND - 80 - Math.floor(rng() * 100);
+      const amp = 40 + Math.floor(rng() * 50);  // 40-90px amplitude
+      const speed = 0.008 + rng() * 0.012;  // oscillation speed
+      platforms.push({
+        x: mx, y: Math.max(200, my), w: 70 + Math.floor(rng() * 30), h: 14,
+        type: 'wooden', moving: true,
+        originX: mx, amplitude: amp, moveSpeed: speed,
+        movePhase: rng() * Math.PI * 2,  // random start phase
+      });
+    }
+  }
+
+  // Stage 7+: crumbling platforms
+  if (stageNum >= 7) {
+    const crumbleCount = Math.min(4, 1 + Math.floor((stageNum - 7) / 3));
+    for (let i = 0; i < crumbleCount; i++) {
+      const cx = 200 + Math.floor(rng() * (stageW - 400));
+      const cy = GROUND - 50 - Math.floor(rng() * 120);
+      platforms.push({
+        x: cx, y: Math.max(200, cy), w: 60 + Math.floor(rng() * 40), h: 14,
+        type: 'stone', crumble: true,
+        crumbleTimer: -1,  // -1 = not triggered, 0+ = counting down
+        shakeOffset: 0,
+      });
+    }
+  }
+
+  // Stage 10+: one-way platforms (can jump through from below)
+  if (stageNum >= 10) {
+    const oneWayCount = Math.min(4, 1 + Math.floor((stageNum - 10) / 4));
+    for (let i = 0; i < oneWayCount; i++) {
+      const ox = 200 + Math.floor(rng() * (stageW - 400));
+      const oy = GROUND - 70 - Math.floor(rng() * 100);
+      platforms.push({
+        x: ox, y: Math.max(210, oy), w: 70 + Math.floor(rng() * 40), h: 10,
+        type: 'bamboo', oneWay: true,
+      });
+    }
+  }
+
+  // Stage 15+: higher vertical reach — extra elevated platforms
+  if (stageNum >= 15) {
+    const highCount = 1 + Math.floor((stageNum - 15) / 5);
+    for (let i = 0; i < Math.min(3, highCount); i++) {
+      const hx = 300 + Math.floor(rng() * (stageW - 600));
+      platforms.push({
+        x: hx, y: 150 + Math.floor(rng() * 40), w: 60 + Math.floor(rng() * 30), h: 14,
+        type: ['wooden', 'stone', 'bamboo'][Math.floor(rng() * 3)],
+      });
+    }
+  }
+
   const sortedPlats = platforms.slice(1).sort((a, b) => a.x - b.x);
 
   const scrollPositions = [];
@@ -2604,11 +2662,43 @@ export default function HanziSamurai() {
           }
         }
 
+        // Update moving platforms
+        for (const p of stage.platforms) {
+          if (p.moving) {
+            p.x = p.originX + Math.sin(s.frame * p.moveSpeed + p.movePhase) * p.amplitude;
+          }
+          // Crumble platform timer
+          if (p.crumble && p.crumbleTimer >= 0) {
+            p.crumbleTimer++;
+            p.shakeOffset = p.crumbleTimer < 45 ? (Math.random() - 0.5) * 3 : 0;
+            if (p.crumbleTimer > 50) {
+              p.fallen = true;  // Mark as fallen — skip in collision & draw
+              p.y = 9999;
+            }
+          }
+        }
+
         s.pvy += 0.5; s.px += s.pvx; s.py += s.pvy; s.grounded = false;
         for (const p of stage.platforms) {
+          if (p.fallen) continue;
+          // One-way platforms: only collide from above (player feet must have been above platform)
+          if (p.oneWay) {
+            if (s.pvy >= 0 && s.py + s.ph <= p.y + s.pvy + 5 && s.py + s.ph + s.pvy >= p.y && s.px + s.pw > p.x && s.px < p.x + p.w) {
+              s.py = p.y - s.ph; s.pvy = 0; s.grounded = true;
+              s.canDoubleJump = true;
+            }
+            continue;
+          }
           if (s.px + s.pw > p.x && s.px < p.x + p.w && s.py + s.ph > p.y && s.py + s.ph < p.y + p.h + s.pvy + 5 && s.pvy >= 0) {
             s.py = p.y - s.ph; s.pvy = 0; s.grounded = true;
-            s.canDoubleJump = true;  // Reset double jump when landing
+            s.canDoubleJump = true;
+            // Trigger crumble on landing
+            if (p.crumble && p.crumbleTimer < 0) p.crumbleTimer = 0;
+            // Carry player on moving platforms
+            if (p.moving) {
+              const newX = p.originX + Math.sin(s.frame * p.moveSpeed + p.movePhase) * p.amplitude;
+              s.px += newX - p.x;
+            }
           }
         }
         if (s.px < 0) s.px = 0;
@@ -2828,6 +2918,7 @@ export default function HanziSamurai() {
               e.vy += 0.4;
               e.y += e.vy;
               for (const p of stage.platforms) {
+                if (p.fallen) continue;
                 if (e.x + e.w > p.x && e.x < p.x + p.w &&
                     e.y + e.h > p.y && e.y + e.h < p.y + p.h + e.vy + 5 && e.vy >= 0) {
                   e.y = p.y - e.h;
@@ -2895,6 +2986,7 @@ export default function HanziSamurai() {
             // Platform collision detection
             let onPlatform = false;
             for (const p of stage.platforms) {
+              if (p.fallen) continue;
               if (e.x + e.w > p.x && e.x < p.x + p.w &&
                   e.y + e.h > p.y && e.y + e.h < p.y + p.h + e.vy + 5 && e.vy >= 0) {
                 e.y = p.y - e.h;
@@ -3894,55 +3986,129 @@ export default function HanziSamurai() {
 
       // === PLATFORMS (ink brush style with types) ===
       stage.platforms.slice(1).forEach(p => {
+        // Skip fallen crumbling platforms and roof platforms
+        if (p.fallen) return;
+        if (p.type === 'roof') return;
+
         const pType = PLATFORM_TYPES[p.type] || PLATFORM_TYPES.wooden;
 
-        // Skip roof platforms (they're part of houses)
-        if (p.type === 'roof') return;
+        // Apply shake offset for crumbling platforms
+        const drawX = p.x + (p.shakeOffset || 0);
+        const drawY = p.y;
+
+        // One-way platforms: semi-transparent with dashed top
+        if (p.oneWay) {
+          ctx.globalAlpha = 0.55;
+          ctx.fillStyle = pType.color;
+          ctx.fillRect(drawX, drawY, p.w, p.h);
+          ctx.globalAlpha = 1;
+          // Dashed top line to signal pass-through
+          ctx.setLineDash([5, 4]);
+          ctx.strokeStyle = '#fff';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(drawX, drawY);
+          ctx.lineTo(drawX + p.w, drawY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          // Small upward arrows
+          ctx.fillStyle = 'rgba(255,255,255,0.5)';
+          for (let ax = drawX + 12; ax < drawX + p.w - 8; ax += 22) {
+            ctx.beginPath();
+            ctx.moveTo(ax, drawY - 2);
+            ctx.lineTo(ax + 4, drawY - 7);
+            ctx.lineTo(ax + 8, drawY - 2);
+            ctx.closePath();
+            ctx.fill();
+          }
+          return;
+        }
 
         // Platform body
         ctx.fillStyle = pType.color;
-        ctx.fillRect(p.x, p.y, p.w, p.h);
+        ctx.fillRect(drawX, drawY, p.w, p.h);
 
         // Top surface highlight
         ctx.fillStyle = pType.highlight;
-        ctx.fillRect(p.x, p.y, p.w, 3);
+        ctx.fillRect(drawX, drawY, p.w, 3);
+
+        // Crumbling platforms: crack lines when timer active
+        if (p.crumble) {
+          // Faint crack pattern (always visible to hint at fragility)
+          ctx.strokeStyle = p.crumbleTimer >= 0 ? 'rgba(255,80,40,0.6)' : 'rgba(0,0,0,0.25)';
+          ctx.lineWidth = p.crumbleTimer >= 0 ? 1.5 : 1;
+          ctx.beginPath();
+          ctx.moveTo(drawX + p.w * 0.2, drawY);
+          ctx.lineTo(drawX + p.w * 0.35, drawY + p.h * 0.6);
+          ctx.lineTo(drawX + p.w * 0.5, drawY + p.h);
+          ctx.moveTo(drawX + p.w * 0.6, drawY);
+          ctx.lineTo(drawX + p.w * 0.75, drawY + p.h * 0.5);
+          ctx.stroke();
+          // Warn tint when crumbling
+          if (p.crumbleTimer >= 0) {
+            ctx.fillStyle = `rgba(255,60,30,${Math.min(0.35, p.crumbleTimer * 0.007)})`;
+            ctx.fillRect(drawX, drawY, p.w, p.h);
+          }
+        }
 
         // Type-specific decorations
-        if (p.type === 'bamboo') {
-          // Bamboo joint marks
+        if (p.type === 'bamboo' && !p.crumble) {
           ctx.strokeStyle = '#3a6a3a';
           ctx.lineWidth = 1;
-          for (let bx = p.x + 15; bx < p.x + p.w - 10; bx += 20) {
+          for (let bx = drawX + 15; bx < drawX + p.w - 10; bx += 20) {
             ctx.beginPath();
-            ctx.moveTo(bx, p.y);
-            ctx.lineTo(bx, p.y + p.h);
+            ctx.moveTo(bx, drawY);
+            ctx.lineTo(bx, drawY + p.h);
             ctx.stroke();
           }
-        } else if (p.type === 'stone') {
-          // Stone texture lines
+        } else if (p.type === 'stone' && !p.crumble) {
           ctx.strokeStyle = 'rgba(50,50,50,0.3)';
           ctx.lineWidth = 1;
           ctx.beginPath();
-          ctx.moveTo(p.x + p.w * 0.3, p.y + 2);
-          ctx.lineTo(p.x + p.w * 0.3, p.y + p.h - 2);
-          ctx.moveTo(p.x + p.w * 0.6, p.y + 2);
-          ctx.lineTo(p.x + p.w * 0.6, p.y + p.h - 2);
+          ctx.moveTo(drawX + p.w * 0.3, drawY + 2);
+          ctx.lineTo(drawX + p.w * 0.3, drawY + p.h - 2);
+          ctx.moveTo(drawX + p.w * 0.6, drawY + 2);
+          ctx.lineTo(drawX + p.w * 0.6, drawY + p.h - 2);
           ctx.stroke();
+        }
+
+        // Moving platforms: subtle glow + direction arrows
+        if (p.moving) {
+          ctx.shadowColor = '#4af';
+          ctx.shadowBlur = 6;
+          ctx.strokeStyle = 'rgba(80,180,255,0.5)';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(drawX, drawY, p.w, p.h);
+          ctx.shadowBlur = 0;
+          // Small horizontal arrow indicators on sides
+          ctx.fillStyle = 'rgba(80,180,255,0.45)';
+          // Left arrow
+          ctx.beginPath();
+          ctx.moveTo(drawX - 3, drawY + p.h / 2);
+          ctx.lineTo(drawX + 4, drawY + p.h / 2 - 4);
+          ctx.lineTo(drawX + 4, drawY + p.h / 2 + 4);
+          ctx.closePath(); ctx.fill();
+          // Right arrow
+          ctx.beginPath();
+          ctx.moveTo(drawX + p.w + 3, drawY + p.h / 2);
+          ctx.lineTo(drawX + p.w - 4, drawY + p.h / 2 - 4);
+          ctx.lineTo(drawX + p.w - 4, drawY + p.h / 2 + 4);
+          ctx.closePath(); ctx.fill();
         }
 
         // Ink outline
         drawInkOutline(ctx, [
-          { x: p.x, y: p.y },
-          { x: p.x + p.w, y: p.y },
-          { x: p.x + p.w, y: p.y + p.h },
-          { x: p.x, y: p.y + p.h },
+          { x: drawX, y: drawY },
+          { x: drawX + p.w, y: drawY },
+          { x: drawX + p.w, y: drawY + p.h },
+          { x: drawX, y: drawY + p.h },
         ], { color: INK.inkMedium, width: 1.5, wobble: 1 });
 
-        // Support posts (only for floating platforms, not bridges)
-        if (!p.isBridge && p.y < GROUND - 30) {
+        // Support posts (only for floating non-special platforms, not bridges)
+        if (!p.isBridge && !p.moving && !p.crumble && p.y < GROUND - 30) {
           ctx.fillStyle = pType.color;
-          ctx.fillRect(p.x + 4, p.y + p.h, 4, 8);
-          ctx.fillRect(p.x + p.w - 8, p.y + p.h, 4, 8);
+          ctx.fillRect(drawX + 4, drawY + p.h, 4, 8);
+          ctx.fillRect(drawX + p.w - 8, drawY + p.h, 4, 8);
         }
 
         // Bridge ropes
@@ -3950,8 +4116,8 @@ export default function HanziSamurai() {
           ctx.strokeStyle = '#5a4a3a';
           ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.moveTo(p.x, p.y - 3);
-          ctx.quadraticCurveTo(p.x + p.w / 2, p.y - 10, p.x + p.w, p.y - 3);
+          ctx.moveTo(drawX, drawY - 3);
+          ctx.quadraticCurveTo(drawX + p.w / 2, drawY - 10, drawX + p.w, drawY - 3);
           ctx.stroke();
         }
       });
@@ -4692,7 +4858,7 @@ export default function HanziSamurai() {
     const studiedCount = savedGame ? Object.keys(savedGame.srsMap).filter(k => savedGame.srsMap[k]?.lastSeen > 0).length : 0;
 
     return (
-      <div className={`${landscapeContainer} bg-slate-900 flex flex-row items-center justify-center gap-6 md:gap-16 px-6 md:px-8`} style={landscapeStyle}>
+      <div className={`${landscapeContainer} relative bg-slate-900 flex flex-row items-center justify-center gap-6 md:gap-16 px-6 md:px-8`} style={landscapeStyle}>
         {/* Title — compact on mobile */}
         <div className="text-center md:text-left shrink-0">
           <h1 className="text-3xl md:text-5xl font-bold text-amber-400" style={{ textShadow: '0 0 30px rgba(255,200,0,0.5)' }}>
@@ -5173,39 +5339,41 @@ export default function HanziSamurai() {
         </div>
       )}
 
-      {/* Scroll pickup banners (top center, green/blue accent) */}
-      {scrollBanners.length > 0 && (
-        <div className="absolute top-14 left-0 right-0 flex flex-col items-center gap-1.5 pointer-events-none z-20">
+      {/* Unified notification stack — top-left under HP bar */}
+      {(scrollBanners.length > 0 || dialogueCapture) && (
+        <div className="absolute left-2 flex flex-col gap-1 pointer-events-none z-20" style={{ top: '56px' }}>
+          {/* Scroll pickup banners */}
           {scrollBanners.map((banner) => {
-            const accentColor = banner.isNew ? 'border-green-500' : 'border-blue-500';
-            const textColor = banner.isNew ? 'text-green-400' : 'text-blue-400';
-            const labelColor = banner.isNew ? 'text-green-500/70' : 'text-blue-500/70';
-            const hanziSize = banner.hanzi.length <= 2 ? 'text-2xl' : banner.hanzi.length === 3 ? 'text-xl' : 'text-lg';
+            const isNew = banner.isNew;
+            const accent = isNew ? 'border-green-500' : 'border-blue-500';
+            const highlight = isNew ? 'text-green-400' : 'text-blue-400';
+            const label = isNew ? 'text-green-500/60' : 'text-blue-500/60';
             return (
-              <div key={banner.id} className={`bg-black/90 border-l-4 ${accentColor} rounded-lg px-4 py-2 text-left max-w-[300px] backdrop-blur-sm`} style={{ animation: 'fadeInUp 0.3s ease-out' }}>
-                <p className={`${labelColor} text-[9px] uppercase tracking-wider mb-0.5`}>{banner.isNew ? '新词 New word' : '复习 Review'}</p>
-                <div className="flex items-baseline gap-2">
-                  <p className={`text-white ${hanziSize} font-bold`}>{banner.hanzi}</p>
-                  <p className={`${textColor} text-xs font-bold`}>{banner.pinyin}</p>
+              <div key={banner.id} className={`bg-black/85 border-l-3 ${accent} rounded px-3 py-1.5 flex items-center gap-2.5 max-w-[260px]`} style={{ animation: 'fadeInUp 0.25s ease-out', borderLeftWidth: '3px' }}>
+                <span className={`text-white font-bold shrink-0 ${banner.hanzi.length <= 2 ? 'text-lg' : 'text-base'}`}>{banner.hanzi}</span>
+                <div className="min-w-0">
+                  <div className="flex items-baseline gap-1.5">
+                    <span className={`${highlight} text-[11px] font-bold`}>{banner.pinyin}</span>
+                    <span className={`${label} text-[8px] uppercase`}>{isNew ? 'NEW' : 'REVIEW'}</span>
+                  </div>
+                  <p className="text-stone-400 text-[9px] truncate">{banner.english}</p>
                 </div>
-                <p className="text-stone-400 text-[10px] mt-0.5">{banner.english}</p>
               </div>
             );
           })}
-        </div>
-      )}
-
-      {/* Enemy kill dialogue (bottom center, amber accent) */}
-      {dialogueCapture && (
-        <div className="absolute inset-0 flex items-end justify-center pb-12 md:pb-16 pointer-events-none z-20">
-          <div className="bg-black/90 border-l-4 border-amber-500 rounded-lg px-4 py-2 text-left max-w-[300px] backdrop-blur-sm" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
-            <p className="text-amber-500/70 text-[9px] uppercase tracking-wider mb-0.5">Defeated enemy said</p>
-            <div className="flex items-baseline gap-2">
-              <p className={`text-white font-bold ${dialogueCapture.hanzi.length <= 2 ? 'text-2xl' : dialogueCapture.hanzi.length === 3 ? 'text-xl' : 'text-lg'}`}>{dialogueCapture.hanzi}</p>
-              <p className="text-amber-300 text-xs font-bold">{dialogueCapture.pinyin}</p>
+          {/* Enemy kill dialogue */}
+          {dialogueCapture && (
+            <div className="bg-black/85 border-l-3 border-amber-500 rounded px-3 py-1.5 flex items-center gap-2.5 max-w-[260px]" style={{ animation: 'fadeInUp 0.25s ease-out', borderLeftWidth: '3px' }}>
+              <span className={`text-white font-bold shrink-0 ${dialogueCapture.hanzi.length <= 2 ? 'text-lg' : 'text-base'}`}>{dialogueCapture.hanzi}</span>
+              <div className="min-w-0">
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-amber-400 text-[11px] font-bold">{dialogueCapture.pinyin}</span>
+                  <span className="text-amber-500/60 text-[8px] uppercase">ENEMY</span>
+                </div>
+                <p className="text-stone-400 text-[9px] truncate">{dialogueCapture.english}</p>
+              </div>
             </div>
-            <p className="text-stone-400 text-[10px] mt-0.5">{dialogueCapture.english}</p>
-          </div>
+          )}
         </div>
       )}
     </div>
