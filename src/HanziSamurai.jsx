@@ -2529,7 +2529,7 @@ const spawnElementSkill = (s, skill, idx, chargeLevel, size, damage, speed, onKi
         skillIdx: idx,
         element: elem, vocab: skill.vocab,
         life: 30 + chargeLevel * 10,
-        chargeLevel, size: size * 0.7, damage: damage * 0.5,
+        chargeLevel, size: size * 1.3, damage: damage * 0.5,
         type: 'bolt',
       });
     }
@@ -2561,7 +2561,7 @@ const spawnElementSkill = (s, skill, idx, chargeLevel, size, damage, speed, onKi
         skillIdx: idx,
         element: elem, vocab: skill.vocab,
         life: 80 + chargeLevel * 15,
-        chargeLevel, size: size * 0.8, damage: damage * 0.6,
+        chargeLevel, size: size * 1.4, damage: damage * 0.6,
         type: 'homing', homingStrength: 0.18 + chargeLevel * 0.05,
         delay: i * 5, // Stagger launch by 5 frames each
       });
@@ -2691,30 +2691,30 @@ const drawSkillProjectile = (ctx, proj, frame) => {
     ctx.translate(x, y);
     ctx.rotate(angle);
     ctx.scale(size, size);
-    // Frost glow
+    // Frost glow (large, visible)
     ctx.globalAlpha = 0.4;
-    drawInkWash(ctx, 0, 0, 12, 'rgba(102,153,204,0.4)', 0.3);
+    drawInkWash(ctx, 0, 0, 20, 'rgba(102,153,204,0.4)', 0.3);
     ctx.globalAlpha = 1;
-    // Stalactite body (pointed triangle)
+    // Stalactite body (large pointed triangle)
     ctx.fillStyle = '#88bbdd';
     ctx.beginPath();
-    ctx.moveTo(10, 0); ctx.lineTo(-6, -4); ctx.lineTo(-6, 4);
+    ctx.moveTo(16, 0); ctx.lineTo(-8, -6); ctx.lineTo(-8, 6);
     ctx.closePath(); ctx.fill();
     // Inner highlight
     ctx.fillStyle = '#aaddff';
     ctx.beginPath();
-    ctx.moveTo(8, 0); ctx.lineTo(-3, -2); ctx.lineTo(-3, 2);
+    ctx.moveTo(13, 0); ctx.lineTo(-4, -3); ctx.lineTo(-4, 3);
     ctx.closePath(); ctx.fill();
     // Tip gleam
     ctx.fillStyle = '#fff';
     ctx.beginPath();
-    ctx.arc(7, -1, 1.5, 0, Math.PI * 2);
+    ctx.arc(12, -1, 2.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
-    // Frost trail
-    if (Math.random() < 0.3) {
+    // Frost trail (bigger)
+    if (Math.random() < 0.4) {
       particles.spawn('frost', x, y, {
-        vx: (Math.random() - 0.5) * 0.5, vy: 0.3 + Math.random() * 0.3, size: 2,
+        vx: (Math.random() - 0.5) * 0.8, vy: 0.3 + Math.random() * 0.5, size: 3.5,
       });
     }
     return;
@@ -2727,34 +2727,34 @@ const drawSkillProjectile = (ctx, proj, frame) => {
     ctx.translate(x, y);
     ctx.rotate(angle);
     ctx.scale(size, size);
-    // Electric glow
+    // Electric glow (large, visible)
     ctx.globalAlpha = 0.5;
-    drawInkWash(ctx, 0, 0, 10, 'rgba(204,204,68,0.5)', 0.4);
+    drawInkWash(ctx, 0, 0, 18, 'rgba(204,204,68,0.5)', 0.4);
     ctx.globalAlpha = 1;
-    // Bolt body — jagged line
-    const j1 = Math.sin(frame * 1.2) * 2;
-    const j2 = Math.cos(frame * 0.9) * 2;
+    // Bolt body — jagged line (longer, thicker)
+    const j1 = Math.sin(frame * 1.2) * 3;
+    const j2 = Math.cos(frame * 0.9) * 3;
     ctx.strokeStyle = '#cccc44';
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.moveTo(-8, j1); ctx.lineTo(-2, -3 + j2); ctx.lineTo(4, 2 - j1); ctx.lineTo(10, j2 * 0.5);
+    ctx.moveTo(-14, j1); ctx.lineTo(-5, -5 + j2); ctx.lineTo(5, 4 - j1); ctx.lineTo(16, j2 * 0.5);
     ctx.stroke();
     // Bright core
     ctx.strokeStyle = '#ffffaa';
-    ctx.lineWidth = 1;
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(-6, j1 * 0.5); ctx.lineTo(0, -1.5 + j2 * 0.5); ctx.lineTo(6, 1 - j1 * 0.5); ctx.lineTo(10, 0);
+    ctx.moveTo(-12, j1 * 0.5); ctx.lineTo(-2, -2.5 + j2 * 0.5); ctx.lineTo(8, 2 - j1 * 0.5); ctx.lineTo(16, 0);
     ctx.stroke();
-    // Tip
+    // Tip glow
     ctx.fillStyle = '#fff';
     ctx.beginPath();
-    ctx.arc(10, 0, 2.5, 0, Math.PI * 2);
+    ctx.arc(16, 0, 4, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
     // Spark particles
-    if (Math.random() < 0.3) {
+    if (Math.random() < 0.4) {
       particles.spawn('spark', x, y, {
-        vx: (Math.random() - 0.5) * 2, vy: (Math.random() - 0.5) * 2, size: 1.5,
+        vx: (Math.random() - 0.5) * 3, vy: (Math.random() - 0.5) * 3, size: 2.5,
       });
     }
     return;
@@ -6406,8 +6406,8 @@ export default function HanziSamurai() {
   // PLAYING
   // ============================================================
   return (
-    <div ref={containerRef} className={`${landscapeContainer} relative overflow-hidden`} style={{ ...landscapeStyle, touchAction: 'none' }}>
-      <canvas ref={canvasRef} width={W} height={H} className="w-full h-full bg-black block" style={{ touchAction: 'none' }} tabIndex={0} />
+    <div ref={containerRef} className={`${landscapeContainer} relative overflow-hidden`} style={{ ...landscapeStyle, touchAction: 'none', background: '#2a3a5c' }}>
+      <canvas ref={canvasRef} width={W} height={H} className="w-full h-full block" style={{ touchAction: 'none' }} tabIndex={0} />
 
       {/* Mobile Touch Controls */}
       {isMobile && (
