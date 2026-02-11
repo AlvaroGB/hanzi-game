@@ -71,6 +71,16 @@ button:focus-visible {
   to { stroke-dashoffset: 0; }
 }
 
+@keyframes notifFade {
+  0%, 60% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes wavePulse {
+  from { transform: scale(0); opacity: 0.7; }
+  to { transform: scale(4); opacity: 0; }
+}
+
 @media (prefers-color-scheme: light) {
   :root {
     color: #213547;

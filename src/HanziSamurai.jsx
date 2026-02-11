@@ -2282,6 +2282,8 @@ export default function HanziSamurai() {
   const [stageSkills, setStageSkills] = useState([]);
   const [reviewIndex, setReviewIndex] = useState(0);
   const [reviewRatings, setReviewRatings] = useState({});
+  const [isEndless, setIsEndless] = useState(false);
+  const [waveTransition, setWaveTransition] = useState(null);  // { wave: N } during wave transitions
   const rafRef = useRef(null);
   const scrollBannersRef = useRef([]);
   const gameStateRef = useRef('menu');
@@ -2398,28 +2400,29 @@ export default function HanziSamurai() {
   // ============================================================
   // INIT STATE
   // ============================================================
-  const initState = useCallback((skills) => {
-    const stage = generateStage(stageNum);
+  const initState = useCallback((skills, waveNum) => {
+    const effectiveStage = isEndless ? (waveNum || 1) + 2 : stageNum; // Endless starts at difficulty ~3
+    const stage = generateStage(effectiveStage);
     stageDataRef.current = stage;
-    const stageHanzi = selectStageHanzi(ALL_VOCAB, srsMap, stageNum);
-    // Only create scrolls for available new words (may be fewer than SCROLLS_PER_STAGE
-    // if all vocabulary has been studied — scrolls are strictly for new content)
-    const scrollCount = Math.min(stage.scrollPositions.length, stageHanzi.length);
-    const scrolls = stage.scrollPositions.slice(0, scrollCount).map((pos, i) => {
-      const vocab = stageHanzi[i];
-      return {
-        x: pos.x, y: pos.py,
-        hanzi: vocab.hanzi,
-        pinyin: vocab.pinyin,
-        english: vocab.english,
-        collected: false,
-        isReview: false, // Scrolls are always new words
-      };
-    });
 
-    // Assign shields to enemies using the 4 stage skills (stage 1 has no shields — no review vocab yet)
+    // In endless mode: no scrolls, pure combat review
+    let scrolls = [];
+    if (!isEndless) {
+      const stageHanzi = selectStageHanzi(ALL_VOCAB, srsMap, stageNum);
+      const scrollCount = Math.min(stage.scrollPositions.length, stageHanzi.length);
+      scrolls = stage.scrollPositions.slice(0, scrollCount).map((pos, i) => {
+        const vocab = stageHanzi[i];
+        return {
+          x: pos.x, y: pos.py,
+          hanzi: vocab.hanzi, pinyin: vocab.pinyin, english: vocab.english,
+          collected: false, isReview: false,
+        };
+      });
+    }
+
+    // Assign shields: endless = always, normal = stage > 1
     stage.enemies.forEach(e => {
-      if (stageNum > 1) {
+      if (isEndless || stageNum > 1) {
         const skillIdx = Math.floor(Math.random() * 4);
         e.shieldSkillIdx = skillIdx;
         e.shieldVocab = skills[skillIdx].vocab;
@@ -2436,7 +2439,6 @@ export default function HanziSamurai() {
       const card = srsMap[sk.vocab.hanzi];
       const reps = card?.repetitions || 0;
       const masteryStars = Math.min(5, Math.floor(reps / 2) + (card?.easeFactor > 2.5 ? 1 : 0));
-      // Base cooldown 90 frames, mastered skills get down to 40 frames
       const baseCooldown = 90;
       const masteryBonus = Math.min(50, reps * 10);
       return {
@@ -2450,29 +2452,25 @@ export default function HanziSamurai() {
     sRef.current = {
       px: 60, py: GROUND - 44, pvx: 0, pvy: 0, pw: 28, ph: 44,
       facing: 1, grounded: false,
-      canDoubleJump: true, // Double jump available
+      canDoubleJump: true,
       camX: 0, hp: 5, maxHP: 5, iframes: 0,
       scrolls, enemies: stage.enemies, skillProjectiles: [],
       collected: [], passed: new Set(), frame: 0, stageComplete: false, pendingVocab: [],
       stageW: stage.stageW,
       skills: skillsWithMastery,
-      // Charged skill system
-      chargingSkill: null,
-      chargeStart: 0,
-      chargeLevel: 0,
-      // Combo system
-      combo: 0,
-      maxCombo: 0,
-      comboTimer: 0,  // Visual display timer
-      // Wrong skill penalty cooldown
+      chargingSkill: null, chargeStart: 0, chargeLevel: 0,
+      combo: 0, maxCombo: 0, comboTimer: 0,
       wrongPenaltyCooldown: 0,
-      // Voice recognition feedback
       voiceFeedback: null,
+      // Endless mode tracking
+      isEndless,
+      endlessWave: waveNum || 1,
+      enemiesKilled: 0,
     };
     setPlayerHP(5);
     setScrollBanners([]);
     setDialogueCapture(null);
-  }, [stageNum, srsMap]);
+  }, [stageNum, srsMap, isEndless]);
 
   // ============================================================
   // KEYBOARD INPUT
@@ -2558,11 +2556,12 @@ export default function HanziSamurai() {
   // ENEMY KILL HANDLER
   // ============================================================
   const handleEnemyKill = (e) => {
+    if (sRef.current) sRef.current.enemiesKilled = (sRef.current.enemiesKilled || 0) + 1;
     if (e.dlg && e.type !== 5) {
       setDialogueCapture({
         hanzi: e.dlg.hanzi, pinyin: e.dlg.pinyin, english: e.dlg.english,
       });
-      setTimeout(() => setDialogueCapture(null), 3000);
+      setTimeout(() => setDialogueCapture(null), 1500);
     }
   };
 
@@ -2742,7 +2741,7 @@ export default function HanziSamurai() {
             }
 
             // Show banner (doesn't pause game) - add to stack, max 3 banners
-            const displayTime = sc.isReview ? 90 : 180; // 1.5s for review, 3s for new
+            const displayTime = sc.isReview ? 60 : 120; // 1s for review, 2s for new
             setScrollBanners(prev => {
               const newBanners = [...prev, { ...sc, timer: displayTime, isNew: !sc.isReview, id: Date.now() }];
               return newBanners.slice(-3);  // Keep only last 3 banners
@@ -3181,26 +3180,40 @@ export default function HanziSamurai() {
         });
 
         // ===== STAGE COMPLETE =====
-        // Requires: ALL scrolls collected AND ALL enemies defeated
-        const allScrollsCollected = s.scrolls.every(sc => sc.collected);
+        const allScrollsCollected = s.isEndless ? true : s.scrolls.every(sc => sc.collected);
         const allEnemiesDefeated = s.enemies.every(e => e.hp <= 0);
 
         if (allScrollsCollected && allEnemiesDefeated && !s.stageComplete) {
           s.stageComplete = true;
           playSound('victory');
 
-          // Commit all collected words to SRS now that stage is complete
-          if (s.pendingVocab && s.pendingVocab.length > 0) {
-            const newMap = { ...srsMap };
-            s.pendingVocab.forEach(v => {
-              const card = newMap[v.hanzi] || newSrsCard();
-              newMap[v.hanzi] = sm2Update(card, 4);
-            });
-            setSrsMap(newMap);
+          if (s.isEndless) {
+            // Endless mode: wave transition → new skills, new stage, continue playing
+            const nextWave = (s.endlessWave || 1) + 1;
+            const carriedKills = s.enemiesKilled || 0;
+            setWaveTransition({ wave: nextWave });
+            setTimeout(() => {
+              const newSkills = selectStageSkills(ALL_VOCAB, srsMap, stageNum);
+              setStageSkills(newSkills);
+              skillsRef.current = newSkills;
+              initState(newSkills, nextWave);
+              // Carry over kill count
+              if (sRef.current) sRef.current.enemiesKilled = carriedKills;
+              setWaveTransition(null);
+            }, 1500);
+          } else {
+            // Normal mode: commit SRS and go to review
+            if (s.pendingVocab && s.pendingVocab.length > 0) {
+              const newMap = { ...srsMap };
+              s.pendingVocab.forEach(v => {
+                const card = newMap[v.hanzi] || newSrsCard();
+                newMap[v.hanzi] = sm2Update(card, 4);
+              });
+              setSrsMap(newMap);
+              saveGame(stageNum, newMap);
+            }
+            setTimeout(() => { setReviewData([...s.collected]); setGameState('review'); }, 3000);
           }
-
-          // 3 second delay so player can see the last scroll's content
-          setTimeout(() => { setReviewData([...s.collected]); setGameState('review'); }, 3000);
         }
       }
 
@@ -4479,7 +4492,7 @@ export default function HanziSamurai() {
       ctx.textAlign = 'right';
       ctx.fillStyle = 'rgba(255,255,255,0.6)';
       ctx.font = mob ? '13px serif' : '11px serif';
-      ctx.fillText(`第${stageNum}關`, badgeX, hpY + (mob ? 14 : 10));
+      ctx.fillText(s.isEndless ? `∞ W${s.endlessWave || 1}` : `第${stageNum}關`, badgeX, hpY + (mob ? 14 : 10));
 
       ctx.textAlign = 'left';
 
@@ -4783,7 +4796,7 @@ export default function HanziSamurai() {
         {/* Header */}
         <div style={{ textAlign: 'center', padding: '8px 0' }}>
           <h1 className="text-xl font-bold text-amber-400">
-            第{stageNum}關 <span className="text-xs px-2 py-0.5 bg-green-700 text-green-200 rounded ml-2">HSK {getMaxHsk(stageNum)}</span> <span className="text-sm text-stone-400">- Match PINYIN to HANZI</span>
+            {isEndless ? '∞ Endless Mode' : `第${stageNum}關`} <span className="text-xs px-2 py-0.5 bg-green-700 text-green-200 rounded ml-2">{isEndless ? 'REVIEW' : `HSK ${getMaxHsk(stageNum)}`}</span> <span className="text-sm text-stone-400">- Match PINYIN to HANZI</span>
           </h1>
         </div>
 
@@ -4837,6 +4850,7 @@ export default function HanziSamurai() {
           </p>
           <button
             onClick={() => {
+              if (!isEndless) saveGame(stageNum, srsMap);
               initState(stageSkills);
               setGameState('playing');
               setTimeout(() => canvasRef.current?.focus(), 100);
@@ -4873,6 +4887,7 @@ export default function HanziSamurai() {
           {savedGame && (
             <button
               onClick={() => {
+                setIsEndless(false);
                 setSrsMap(savedGame.srsMap);
                 setStageNum(savedGame.stageNum);
                 const skills = selectStageSkills(ALL_VOCAB, savedGame.srsMap, savedGame.stageNum);
@@ -4892,6 +4907,7 @@ export default function HanziSamurai() {
               if (savedGame) {
                 setShowNewGameConfirm(true);
               } else {
+                setIsEndless(false);
                 clearSave();
                 setSrsMap({});
                 setStageNum(1);
@@ -4904,6 +4920,26 @@ export default function HanziSamurai() {
           >
             {savedGame ? '🔄 New Game' : '▶ New Game'}
           </button>
+          {(() => {
+            const studiedWords = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
+            const canEndless = studiedWords >= 4;
+            return (
+              <button
+                onClick={() => {
+                  if (!canEndless) return;
+                  setIsEndless(true);
+                  const skills = selectStageSkills(ALL_VOCAB, srsMap, stageNum);
+                  setStageSkills(skills);
+                  setGameState('skillSelect');
+                }}
+                disabled={!canEndless}
+                className={`px-4 md:px-12 py-2 md:py-4 ${canEndless ? 'bg-purple-600 hover:bg-purple-500' : 'bg-stone-700 opacity-50 cursor-not-allowed'} text-white text-sm md:text-xl font-bold rounded-lg transition-all`}
+              >
+                ∞ Endless Mode
+                {!canEndless && <span className="block text-[10px] md:text-xs font-normal opacity-70">Study 4+ words first</span>}
+              </button>
+            );
+          })()}
           <button
             onClick={() => setGameState('vocabulary')}
             className="px-4 md:px-12 py-2 md:py-4 bg-amber-600 text-white text-sm md:text-xl font-bold rounded-lg hover:bg-amber-500 transition-all"
@@ -4951,6 +4987,7 @@ export default function HanziSamurai() {
                 <button
                   onClick={() => {
                     setShowNewGameConfirm(false);
+                    setIsEndless(false);
                     clearSave();
                     setSrsMap({});
                     setStageNum(1);
@@ -5199,23 +5236,32 @@ export default function HanziSamurai() {
   // GAME OVER
   // ============================================================
   if (gameState === 'gameover') {
+    const endlessWave = sRef.current?.endlessWave || 0;
     return (
       <div className={`${landscapeContainer} bg-gradient-to-b from-red-900 to-red-950 flex flex-col items-center justify-center p-2 md:p-4`} style={landscapeStyle}>
         <h2 className="text-2xl md:text-4xl font-bold text-red-400 mb-2 md:mb-4">Game Over</h2>
-        <p className="text-red-200 mb-1 md:mb-2 text-sm md:text-base">Stage {stageNum}</p>
-        <p className="text-red-300 mb-4 md:mb-6 text-sm md:text-base">Words collected: {sRef.current?.collected?.length || 0}</p>
+        <p className="text-red-200 mb-1 md:mb-2 text-sm md:text-base">{isEndless ? `Wave ${endlessWave}` : `Stage ${stageNum}`}</p>
+        <p className="text-red-300 mb-4 md:mb-6 text-sm md:text-base">{isEndless ? `Enemies defeated: ${sRef.current?.enemiesKilled || 0}` : `Words collected: ${sRef.current?.collected?.length || 0}`}</p>
         <div className="flex gap-2 md:gap-4">
           <button
             onClick={() => {
-              const skills = selectStageSkills(ALL_VOCAB, srsMap, stageNum);
-              setStageSkills(skills);
-              setGameState('skillSelect');
+              if (isEndless) {
+                // Restart endless from wave 1
+                const skills = selectStageSkills(ALL_VOCAB, srsMap, stageNum);
+                setStageSkills(skills);
+                setGameState('skillSelect');
+              } else {
+                saveGame(stageNum, srsMap);
+                const skills = selectStageSkills(ALL_VOCAB, srsMap, stageNum);
+                setStageSkills(skills);
+                setGameState('skillSelect');
+              }
             }}
             className="px-4 md:px-6 py-2 md:py-3 bg-red-600 text-white font-bold rounded-lg hover:bg-red-500 text-sm md:text-base min-h-[44px]"
           >
             Retry
           </button>
-          <button onClick={() => setGameState('menu')} className="px-4 md:px-6 py-2 md:py-3 bg-stone-600 text-white font-bold rounded-lg hover:bg-stone-500 text-sm md:text-base min-h-[44px]">
+          <button onClick={() => { if (!isEndless) saveGame(stageNum, srsMap); setIsEndless(false); setGameState('menu'); }} className="px-4 md:px-6 py-2 md:py-3 bg-stone-600 text-white font-bold rounded-lg hover:bg-stone-500 text-sm md:text-base min-h-[44px]">
             Menu
           </button>
         </div>
@@ -5341,39 +5387,55 @@ export default function HanziSamurai() {
 
       {/* Unified notification stack — top-left under HP bar */}
       {(scrollBanners.length > 0 || dialogueCapture) && (
-        <div className="absolute left-2 flex flex-col gap-1 pointer-events-none z-20" style={{ top: '56px' }}>
-          {/* Scroll pickup banners */}
+        <div className="absolute left-2 flex flex-col gap-0.5 pointer-events-none z-20" style={{ top: '48px' }}>
           {scrollBanners.map((banner) => {
             const isNew = banner.isNew;
             const accent = isNew ? 'border-green-500' : 'border-blue-500';
             const highlight = isNew ? 'text-green-400' : 'text-blue-400';
-            const label = isNew ? 'text-green-500/60' : 'text-blue-500/60';
+            const maxT = isNew ? 120 : 60;
+            const fadeStart = maxT * 0.3;
+            const opacity = banner.timer < fadeStart ? banner.timer / fadeStart : 1;
             return (
-              <div key={banner.id} className={`bg-black/85 border-l-3 ${accent} rounded px-3 py-1.5 flex items-center gap-2.5 max-w-[260px]`} style={{ animation: 'fadeInUp 0.25s ease-out', borderLeftWidth: '3px' }}>
-                <span className={`text-white font-bold shrink-0 ${banner.hanzi.length <= 2 ? 'text-lg' : 'text-base'}`}>{banner.hanzi}</span>
+              <div key={banner.id} className={`bg-black/80 ${accent} rounded px-2 py-0.5 flex items-center gap-2 max-w-[200px]`} style={{ animation: 'fadeInUp 0.2s ease-out', borderLeftWidth: '3px', borderLeftStyle: 'solid', opacity }}>
+                <span className={`text-white font-bold shrink-0 ${banner.hanzi.length <= 2 ? 'text-base' : 'text-sm'}`}>{banner.hanzi}</span>
                 <div className="min-w-0">
-                  <div className="flex items-baseline gap-1.5">
-                    <span className={`${highlight} text-[11px] font-bold`}>{banner.pinyin}</span>
-                    <span className={`${label} text-[8px] uppercase`}>{isNew ? 'NEW' : 'REVIEW'}</span>
+                  <div className="flex items-baseline gap-1">
+                    <span className={`${highlight} text-[10px] font-bold`}>{banner.pinyin}</span>
+                    <span className={`${highlight} text-[7px] uppercase opacity-50`}>{isNew ? 'NEW' : 'REVIEW'}</span>
                   </div>
-                  <p className="text-stone-400 text-[9px] truncate">{banner.english}</p>
+                  <p className="text-stone-400 text-[8px] truncate">{banner.english}</p>
                 </div>
               </div>
             );
           })}
-          {/* Enemy kill dialogue */}
           {dialogueCapture && (
-            <div className="bg-black/85 border-l-3 border-amber-500 rounded px-3 py-1.5 flex items-center gap-2.5 max-w-[260px]" style={{ animation: 'fadeInUp 0.25s ease-out', borderLeftWidth: '3px' }}>
-              <span className={`text-white font-bold shrink-0 ${dialogueCapture.hanzi.length <= 2 ? 'text-lg' : 'text-base'}`}>{dialogueCapture.hanzi}</span>
+            <div className="bg-black/80 border-amber-500 rounded px-2 py-0.5 flex items-center gap-2 max-w-[200px]" style={{ animation: 'fadeInUp 0.2s ease-out, notifFade 1.5s ease-in forwards', borderLeftWidth: '3px', borderLeftStyle: 'solid' }}>
+              <span className={`text-white font-bold shrink-0 ${dialogueCapture.hanzi.length <= 2 ? 'text-base' : 'text-sm'}`}>{dialogueCapture.hanzi}</span>
               <div className="min-w-0">
-                <div className="flex items-baseline gap-1.5">
-                  <span className="text-amber-400 text-[11px] font-bold">{dialogueCapture.pinyin}</span>
-                  <span className="text-amber-500/60 text-[8px] uppercase">ENEMY</span>
+                <div className="flex items-baseline gap-1">
+                  <span className="text-amber-400 text-[10px] font-bold">{dialogueCapture.pinyin}</span>
+                  <span className="text-amber-400 text-[7px] uppercase opacity-50">ENEMY</span>
                 </div>
-                <p className="text-stone-400 text-[9px] truncate">{dialogueCapture.english}</p>
+                <p className="text-stone-400 text-[8px] truncate">{dialogueCapture.english}</p>
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {/* Endless mode wave transition overlay */}
+      {waveTransition && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center z-50 pointer-events-none" style={{ background: 'rgba(0,0,0,0.6)' }}>
+          <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
+            <div className="rounded-full bg-purple-500/40" style={{ width: '120px', height: '120px', animation: 'wavePulse 1.2s ease-out forwards' }} />
+          </div>
+          <div className="absolute inset-0 flex items-center justify-center overflow-hidden" style={{ animationDelay: '0.3s' }}>
+            <div className="rounded-full bg-purple-400/30" style={{ width: '120px', height: '120px', animation: 'wavePulse 1.2s ease-out 0.3s forwards' }} />
+          </div>
+          <h2 className="text-3xl md:text-5xl font-bold text-purple-300 z-10" style={{ textShadow: '0 0 30px rgba(168,85,247,0.8)', animation: 'fadeInUp 0.4s ease-out' }}>
+            Wave {waveTransition.wave}
+          </h2>
+          <p className="text-purple-200 text-sm mt-2 z-10" style={{ animation: 'fadeInUp 0.4s ease-out 0.2s both' }}>New skills incoming...</p>
         </div>
       )}
     </div>
