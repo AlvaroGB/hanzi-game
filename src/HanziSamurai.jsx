@@ -6137,16 +6137,20 @@ export default function HanziSamurai() {
 
   if (gameState === 'skillSelect') {
     return (
-      <div style={{ width: '100%', maxWidth: '800px', margin: '0 auto', ...landscapeStyle, background: '#1e293b', display: 'flex', flexDirection: 'column' }}>
+      <div className="w-screen h-[100dvh] bg-slate-900 flex flex-col items-center justify-center" style={{ background: 'linear-gradient(180deg, #0f172a 0%, #1e293b 40%, #1e293b 60%, #0f172a 100%)' }}>
         {/* Header */}
-        <div style={{ textAlign: 'center', padding: '8px 0' }}>
-          <h1 className="text-xl font-bold text-amber-400">
-            {isEndless ? '∞ Endless Mode' : `第${stageNum}關`} <span className="text-xs px-2 py-0.5 bg-green-700 text-green-200 rounded ml-2">{isEndless ? 'REVIEW' : `HSK ${getMaxHsk(stageNum)}`}</span> <span className="text-sm text-stone-400">- Match PINYIN to HANZI</span>
+        <div className="text-center mb-6">
+          <h1 className="text-2xl md:text-3xl font-bold text-amber-400 mb-1">
+            {isEndless ? '∞ Endless Mode' : `第${stageNum}關`}
           </h1>
+          <div className="flex items-center justify-center gap-2">
+            <span className="text-xs px-2.5 py-0.5 bg-green-700/80 text-green-200 rounded-full font-bold">{isEndless ? 'REVIEW' : `HSK ${getMaxHsk(stageNum)}`}</span>
+            <span className="text-sm text-stone-400">Match PINYIN to HANZI</span>
+          </div>
         </div>
 
-        {/* Skills row - FORCE horizontal with inline styles */}
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', justifyContent: 'center', gap: '12px', padding: '0 16px' }}>
+        {/* Skills row */}
+        <div className="flex flex-row flex-nowrap items-center justify-center gap-3 md:gap-4 px-4 mb-8">
           {stageSkills.map((skill, i) => (
             <div
               key={i}
@@ -6155,10 +6159,11 @@ export default function HanziSamurai() {
                 flexShrink: 0,
                 background: '#f5f5f4',
                 border: `3px solid ${skill.element.color}`,
-                borderRadius: '8px',
-                padding: '8px',
+                borderRadius: '10px',
+                padding: '10px 8px',
                 textAlign: 'center',
                 position: 'relative',
+                boxShadow: `0 4px 20px ${skill.element.color}33`,
               }}
             >
               <div
@@ -6177,23 +6182,21 @@ export default function HanziSamurai() {
                   justifyContent: 'center',
                   fontSize: '15px',
                   fontFamily: '"Noto Serif SC", serif',
+                  boxShadow: `0 2px 8px ${skill.element.color}66`,
                 }}
               >
                 {skill.element.name}
               </div>
-              <div style={{ fontSize: '11px', fontWeight: 'bold', color: skill.element.color }}>{skill.element.name}</div>
-              <div style={{ fontSize: '32px', fontFamily: 'serif', color: '#1e293b' }}>{skill.vocab.hanzi}</div>
-              <div style={{ fontSize: '14px', fontWeight: 'bold', color: skill.element.color }}>{skill.vocab.pinyin}</div>
+              <div style={{ fontSize: '11px', fontWeight: 'bold', color: skill.element.color, marginTop: '2px' }}>{skill.element.name}</div>
+              <div style={{ fontSize: '32px', fontFamily: 'serif', color: '#1e293b', lineHeight: 1.1 }}>{skill.vocab.hanzi}</div>
+              <div style={{ fontSize: '14px', fontWeight: 'bold', color: skill.element.color, marginTop: '2px' }}>{skill.vocab.pinyin}</div>
               <div style={{ fontSize: '11px', color: '#64748b' }}>{skill.vocab.english}</div>
             </div>
           ))}
         </div>
 
         {/* Bottom */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px' }}>
-          <p className="text-stone-400 text-sm">
-            See <span className="text-red-400">HANZI</span> → Press <span className="text-amber-400">PINYIN</span> key
-          </p>
+        <div className="flex flex-col items-center gap-3">
           <button
             onClick={() => {
               if (!musicEngine.initialized) musicEngine.init();
@@ -6202,10 +6205,14 @@ export default function HanziSamurai() {
               setGameState('playing');
               setTimeout(() => canvasRef.current?.focus(), 100);
             }}
-            className="px-8 py-3 bg-red-600 text-white text-lg font-bold rounded-lg hover:bg-red-500"
+            className="px-10 py-3 bg-red-600 text-white text-lg font-bold rounded-lg hover:bg-red-500 transition-colors"
+            style={{ boxShadow: '0 4px 20px rgba(220,38,38,0.4)' }}
           >
             開始！ Begin
           </button>
+          <p className="text-stone-500 text-xs">
+            See <span className="text-red-400/80">HANZI</span> → Press <span className="text-amber-400/80">PINYIN</span> key
+          </p>
         </div>
       </div>
     );
