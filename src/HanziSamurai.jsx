@@ -840,7 +840,7 @@ const speakChinese = (text) => {
   utterance.lang = 'zh-CN';
   utterance.rate = 0.9;
   utterance.pitch = 1.05;
-  utterance.volume = 0.85;
+  utterance.volume = 0.5;
 
   // Use cached best voice, or find one now
   if (!_voiceCacheReady) {
@@ -870,43 +870,43 @@ const THEME_MUSIC = [
   {
     scale: 'G', tempo: 220, oscType: 'sine',
     melody: [0, 2, 4, 3, 2, 4, 1, 0],     // gentle ascending, falling back
-    bassOct: -1, padVol: 0.04, melVol: 0.08,
-    ambientFilter: 'lowpass', ambientFreq: 400, ambientQ: 1, ambientVol: 0.006,
+    bassOct: -1, padVol: 0.12, melVol: 0.25,
+    ambientFilter: 'lowpass', ambientFreq: 400, ambientQ: 1, ambientVol: 0.003,
   },
   // 1: Autumn Forest — warm, nostalgic, slightly brisk
   {
     scale: 'Am', tempo: 190, oscType: 'triangle',
     melody: [4, 3, 2, 0, 1, 3, 4, 2],     // descending with lift
-    bassOct: -1, padVol: 0.035, melVol: 0.09,
-    ambientFilter: 'bandpass', ambientFreq: 800, ambientQ: 2, ambientVol: 0.008,
+    bassOct: -1, padVol: 0.10, melVol: 0.28,
+    ambientFilter: 'bandpass', ambientFreq: 800, ambientQ: 2, ambientVol: 0.003,
   },
   // 2: Water Town — liquid, rippling, gentle rain feel
   {
     scale: 'C', tempo: 200, oscType: 'sine',
     melody: [0, 1, 3, 4, 3, 1, 2, 0],     // wave-like motion
-    bassOct: -1, padVol: 0.045, melVol: 0.07,
-    ambientFilter: 'lowpass', ambientFreq: 1200, ambientQ: 0.8, ambientVol: 0.010,
+    bassOct: -1, padVol: 0.14, melVol: 0.22,
+    ambientFilter: 'lowpass', ambientFreq: 1200, ambientQ: 0.8, ambientVol: 0.004,
   },
   // 3: Snow Mountains — sparse, cold, echoing
   {
     scale: 'Em', tempo: 260, oscType: 'sine',
     melody: [4, 2, 0, 1, 4, 3, 0, 2],     // wide intervals, sparse
-    bassOct: -1, padVol: 0.03, melVol: 0.06,
-    ambientFilter: 'highpass', ambientFreq: 300, ambientQ: 0.5, ambientVol: 0.008,
+    bassOct: -1, padVol: 0.10, melVol: 0.20,
+    ambientFilter: 'highpass', ambientFreq: 300, ambientQ: 0.5, ambientVol: 0.003,
   },
   // 4: Silk Road Oasis — warm, mysterious, slightly exotic
   {
     scale: 'D', tempo: 175, oscType: 'triangle',
     melody: [0, 1, 4, 3, 0, 2, 4, 1],     // ornamented, winding
-    bassOct: -1, padVol: 0.04, melVol: 0.09,
-    ambientFilter: 'bandpass', ambientFreq: 600, ambientQ: 1.5, ambientVol: 0.006,
+    bassOct: -1, padVol: 0.12, melVol: 0.28,
+    ambientFilter: 'bandpass', ambientFreq: 600, ambientQ: 1.5, ambientVol: 0.003,
   },
   // 5: Moonlit Night — ethereal, quiet, dreamlike
   {
     scale: 'Bm', tempo: 240, oscType: 'sine',
     melody: [3, 4, 2, 0, 1, 4, 3, 0],     // floating, high register
-    bassOct: -1, padVol: 0.05, melVol: 0.06,
-    ambientFilter: 'highpass', ambientFreq: 2000, ambientQ: 0.3, ambientVol: 0.004,
+    bassOct: -1, padVol: 0.15, melVol: 0.20,
+    ambientFilter: 'highpass', ambientFreq: 2000, ambientQ: 0.3, ambientVol: 0.002,
   },
 ];
 
@@ -930,7 +930,7 @@ class MusicEngine {
     this.ambientFilter = null;
     this.ambientGainNode = null;
     this.noiseBuffer = null;
-    this.volume = 0.3;
+    this.volume = 0.5;
     this._fadingOut = false;
   }
 
@@ -951,14 +951,14 @@ class MusicEngine {
     this.sfxGain.connect(this.masterGain);
 
     this.ambientGain = ctx.createGain();
-    this.ambientGain.gain.value = 0.5;
+    this.ambientGain.gain.value = 0.3;
     this.ambientGain.connect(this.masterGain);
 
     // Pre-generate white noise buffer (2 seconds, looping) — low amplitude
     const sr = ctx.sampleRate;
     this.noiseBuffer = ctx.createBuffer(1, sr * 2, sr);
     const data = this.noiseBuffer.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.3;
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.15;
 
     this.initialized = true;
   }
@@ -1120,7 +1120,7 @@ class MusicEngine {
       this.stop();
       try {
         if (this.musicGain) this.musicGain.gain.value = 1.0;
-        if (this.ambientGain) this.ambientGain.gain.value = 0.5;
+        if (this.ambientGain) this.ambientGain.gain.value = 0.3;
       } catch (_) {}
       this.play(gameState, themeIdx);
     }, 1100);
@@ -2740,7 +2740,7 @@ export default function HanziSamurai() {
   const [vocabHskFilter, setVocabHskFilter] = useState(0); // 0=All, 1/2/3=specific HSK level
   const [voiceHeld, setVoiceHeld] = useState(false);
   voiceHeldSetter = setVoiceHeld; // expose to module-level speech functions
-  const [masterVolume, setMasterVolume] = useState(0.3);
+  const [masterVolume, setMasterVolume] = useState(0.5);
   const [musicMuted, setMusicMuted] = useState(false);
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
