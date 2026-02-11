@@ -2288,6 +2288,7 @@ export default function HanziSamurai() {
   const [waveTransition, setWaveTransition] = useState(null);  // { wave: N } during wave transitions
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [isGuest, setIsGuest] = useState(false);
   const rafRef = useRef(null);
   const scrollBannersRef = useRef([]);
   const gameStateRef = useRef('menu');
@@ -4816,8 +4817,8 @@ export default function HanziSamurai() {
     );
   }
 
-  // Login gate — require Google sign-in
-  if (!user) {
+  // Login gate — require Google sign-in (guests bypass)
+  if (!user && !isGuest) {
     return (
       <div className="w-screen h-[100dvh] bg-slate-900 flex flex-col items-center justify-center gap-6 p-8">
         <div className="text-center">
@@ -4833,6 +4834,16 @@ export default function HanziSamurai() {
           Sign in with Google
         </button>
         <p className="text-stone-600 text-xs mt-2">Progress syncs across all your devices</p>
+        <button
+          onClick={() => {
+            setIsGuest(true);
+            const local = loadGame();
+            if (local) { setSrsMap(local.srsMap); setStageNum(local.stageNum); }
+          }}
+          className="text-stone-500 hover:text-stone-300 text-sm underline transition-colors mt-2"
+        >
+          Continue as Guest
+        </button>
       </div>
     );
   }
@@ -4933,13 +4944,18 @@ export default function HanziSamurai() {
     return (
       <div className={`${landscapeContainer} relative bg-slate-900 flex flex-row items-center justify-center gap-6 md:gap-16 px-6 md:px-8`} style={landscapeStyle}>
         {/* User indicator */}
-        {user && (
+        {user ? (
           <div className="absolute top-2 right-3 flex items-center gap-2 z-10">
             {user.photoURL && <img src={user.photoURL} alt="" className="w-6 h-6 rounded-full" referrerPolicy="no-referrer" />}
             <span className="text-stone-400 text-xs hidden md:inline">{user.displayName?.split(' ')[0]}</span>
-            <button onClick={() => { signOutUser(); }} className="text-stone-500 hover:text-stone-300 text-xs underline">Sign out</button>
+            <button onClick={() => { signOutUser(); setIsGuest(false); }} className="text-stone-500 hover:text-stone-300 text-xs underline">Sign out</button>
           </div>
-        )}
+        ) : isGuest ? (
+          <div className="absolute top-2 right-3 flex items-center gap-2 z-10">
+            <span className="text-stone-500 text-xs">Guest</span>
+            <button onClick={() => { setIsGuest(false); signInWithGoogle().then(() => setIsGuest(false)).catch(e => console.warn('Sign-in failed:', e)); }} className="text-amber-400 hover:text-amber-300 text-xs underline">Sign in</button>
+          </div>
+        ) : null}
         {/* Title — compact on mobile */}
         <div className="text-center md:text-left shrink-0">
           <h1 className="text-3xl md:text-5xl font-bold text-amber-400" style={{ textShadow: '0 0 30px rgba(255,200,0,0.5)' }}>
