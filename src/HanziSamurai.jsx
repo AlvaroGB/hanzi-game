@@ -1699,7 +1699,7 @@ const generateStage = (stageNum) => {
     }
 
     enemies.push({
-      id: i + 1, x, y: platY - et.h, w: et.w, h: et.h,
+      id: i + 1, x: (!onGround && platIdx >= 0) ? Math.max(enemyPL, Math.min(enemyPR, x)) : x, y: platY - et.h, w: et.w, h: et.h,
       vy: 0,  // Vertical velocity for gravity
       dir: rng() > 0.5 ? 1 : -1,
       hp: et.baseHP + (type === 5 ? 0 : Math.min(15, Math.floor(Math.sqrt(stageNum) * 1.5))),
@@ -2529,7 +2529,7 @@ const spawnElementSkill = (s, skill, idx, chargeLevel, size, damage, speed, onKi
         skillIdx: idx,
         element: elem, vocab: skill.vocab,
         life: 30 + chargeLevel * 10,
-        chargeLevel, size: size * 1.3, damage: damage * 0.5,
+        chargeLevel, size: size * 1.6, damage: damage * 0.5,
         type: 'bolt',
       });
     }
@@ -2561,7 +2561,7 @@ const spawnElementSkill = (s, skill, idx, chargeLevel, size, damage, speed, onKi
         skillIdx: idx,
         element: elem, vocab: skill.vocab,
         life: 80 + chargeLevel * 15,
-        chargeLevel, size: size * 1.4, damage: damage * 0.6,
+        chargeLevel, size: size * 1.8, damage: damage * 0.6,
         type: 'homing', homingStrength: 0.18 + chargeLevel * 0.05,
         delay: i * 5, // Stagger launch by 5 frames each
       });
@@ -2684,77 +2684,208 @@ const drawSkillProjectile = (ctx, proj, frame) => {
     return;
   }
 
-  // === ICE HOMING STALACTITE ===
+  // === ICE HOMING STALACTITE (jagged icicle) ===
   if (proj.type === 'homing') {
     const angle = Math.atan2(proj.vy || 0, proj.vx);
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(angle);
     ctx.scale(size, size);
-    // Frost glow (large, visible)
-    ctx.globalAlpha = 0.4;
-    drawInkWash(ctx, 0, 0, 20, 'rgba(102,153,204,0.4)', 0.3);
+
+    // Frost aura (pulsing)
+    const frostPulse = 1 + Math.sin(frame * 0.2) * 0.15;
+    ctx.globalAlpha = 0.35;
+    drawInkWash(ctx, 0, 0, 25 * frostPulse, 'rgba(120,180,230,0.4)', 0.3);
     ctx.globalAlpha = 1;
-    // Stalactite body (large pointed triangle)
-    ctx.fillStyle = '#88bbdd';
+
+    // Main icicle body — jagged elongated shape
+    ctx.fillStyle = '#7bb8d8';
     ctx.beginPath();
-    ctx.moveTo(16, 0); ctx.lineTo(-8, -6); ctx.lineTo(-8, 6);
-    ctx.closePath(); ctx.fill();
-    // Inner highlight
-    ctx.fillStyle = '#aaddff';
+    ctx.moveTo(20, 0);       // Sharp tip
+    ctx.lineTo(12, -3);
+    ctx.lineTo(8, -7);       // Upper jagged edge
+    ctx.lineTo(2, -5);
+    ctx.lineTo(-4, -8);      // Upper spike
+    ctx.lineTo(-6, -5);
+    ctx.lineTo(-10, -6);     // Back upper spike
+    ctx.lineTo(-12, -3);
+    ctx.lineTo(-12, 3);      // Base
+    ctx.lineTo(-10, 6);      // Back lower spike
+    ctx.lineTo(-6, 5);
+    ctx.lineTo(-4, 8);       // Lower spike
+    ctx.lineTo(2, 5);
+    ctx.lineTo(8, 7);        // Lower jagged edge
+    ctx.lineTo(12, 3);
+    ctx.closePath();
+    ctx.fill();
+
+    // Inner crystalline highlight
+    ctx.fillStyle = '#a8d8f0';
     ctx.beginPath();
-    ctx.moveTo(13, 0); ctx.lineTo(-4, -3); ctx.lineTo(-4, 3);
-    ctx.closePath(); ctx.fill();
-    // Tip gleam
+    ctx.moveTo(17, 0);
+    ctx.lineTo(8, -4);
+    ctx.lineTo(0, -3);
+    ctx.lineTo(-6, -4);
+    ctx.lineTo(-8, 0);
+    ctx.lineTo(-6, 4);
+    ctx.lineTo(0, 3);
+    ctx.lineTo(8, 4);
+    ctx.closePath();
+    ctx.fill();
+
+    // Bright core line
+    ctx.strokeStyle = '#d4efff';
+    ctx.lineWidth = 1.5;
+    ctx.globalAlpha = 0.7;
+    ctx.beginPath();
+    ctx.moveTo(-6, 0); ctx.lineTo(16, 0);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // Tip gleam (bright white point)
     ctx.fillStyle = '#fff';
     ctx.beginPath();
-    ctx.arc(12, -1, 2.5, 0, Math.PI * 2);
+    ctx.arc(18, 0, 2, 0, Math.PI * 2);
     ctx.fill();
+
+    // Side crystal spikes
+    ctx.fillStyle = '#9cc8e8';
+    // Upper spike
+    ctx.beginPath();
+    ctx.moveTo(4, -6); ctx.lineTo(1, -12); ctx.lineTo(-1, -6);
+    ctx.closePath(); ctx.fill();
+    // Lower spike
+    ctx.beginPath();
+    ctx.moveTo(4, 6); ctx.lineTo(1, 12); ctx.lineTo(-1, 6);
+    ctx.closePath(); ctx.fill();
+
     ctx.restore();
-    // Frost trail (bigger)
-    if (Math.random() < 0.4) {
+
+    // Frost trail — diamond-shaped ice crystals
+    if (Math.random() < 0.5) {
       particles.spawn('frost', x, y, {
-        vx: (Math.random() - 0.5) * 0.8, vy: 0.3 + Math.random() * 0.5, size: 3.5,
+        vx: (Math.random() - 0.5) * 1.2, vy: 0.3 + Math.random() * 0.6, size: 4,
+      });
+    }
+    // Extra small frost sparkle
+    if (Math.random() < 0.3) {
+      particles.spawn('frost', x + (Math.random() - 0.5) * 10 * size, y + (Math.random() - 0.5) * 10 * size, {
+        vx: (Math.random() - 0.5) * 0.5, vy: (Math.random() - 0.5) * 0.5, size: 2,
       });
     }
     return;
   }
 
-  // === LIGHTNING BOLT (cone shot) ===
+  // === LIGHTNING BOLT (branching electric bolt) ===
   if (proj.type === 'bolt') {
     const angle = Math.atan2(proj.vy || 0, proj.vx);
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(angle);
     ctx.scale(size, size);
-    // Electric glow (large, visible)
+
+    // Electric aura (pulsing bright)
+    const auraPulse = 1 + Math.sin(frame * 0.35) * 0.2;
     ctx.globalAlpha = 0.5;
-    drawInkWash(ctx, 0, 0, 18, 'rgba(204,204,68,0.5)', 0.4);
+    drawInkWash(ctx, 0, 0, 22 * auraPulse, 'rgba(255,255,120,0.5)', 0.4);
     ctx.globalAlpha = 1;
-    // Bolt body — jagged line (longer, thicker)
-    const j1 = Math.sin(frame * 1.2) * 3;
-    const j2 = Math.cos(frame * 0.9) * 3;
+
+    // Frame-varying jitter for electric shimmer
+    const t = frame * 1.5;
+    const j = (i) => Math.sin(t + i * 2.7) * 3.5;
+
+    // Main bolt trunk — thick yellow outer stroke
+    ctx.strokeStyle = '#dddd44';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-16, j(0));
+    ctx.lineTo(-8, -6 + j(1));
+    ctx.lineTo(-1, 4 + j(2));
+    ctx.lineTo(7, -5 + j(3));
+    ctx.lineTo(14, 2 + j(4));
+    ctx.lineTo(20, j(5) * 0.3);
+    ctx.stroke();
+
+    // White-hot core
+    ctx.strokeStyle = '#ffffcc';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-14, j(0) * 0.5);
+    ctx.lineTo(-6, -4 + j(1) * 0.5);
+    ctx.lineTo(1, 3 + j(2) * 0.5);
+    ctx.lineTo(8, -3 + j(3) * 0.5);
+    ctx.lineTo(15, 1.5 + j(4) * 0.3);
+    ctx.lineTo(20, 0);
+    ctx.stroke();
+
+    // Branch fork 1 (upper)
     ctx.strokeStyle = '#cccc44';
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(-14, j1); ctx.lineTo(-5, -5 + j2); ctx.lineTo(5, 4 - j1); ctx.lineTo(16, j2 * 0.5);
+    ctx.moveTo(-1, 4 + j(2));
+    ctx.lineTo(3, -8 + j(6));
+    ctx.lineTo(9, -10 + j(7));
     ctx.stroke();
-    // Bright core
+    // Branch fork 1 core
     ctx.strokeStyle = '#ffffaa';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(-12, j1 * 0.5); ctx.lineTo(-2, -2.5 + j2 * 0.5); ctx.lineTo(8, 2 - j1 * 0.5); ctx.lineTo(16, 0);
+    ctx.moveTo(0, 3 + j(2) * 0.5);
+    ctx.lineTo(4, -6 + j(6) * 0.5);
+    ctx.lineTo(9, -8 + j(7) * 0.3);
     ctx.stroke();
-    // Tip glow
-    ctx.fillStyle = '#fff';
+
+    // Branch fork 2 (lower)
+    ctx.strokeStyle = '#cccc44';
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.arc(16, 0, 4, 0, Math.PI * 2);
+    ctx.moveTo(7, -5 + j(3));
+    ctx.lineTo(10, 7 + j(8));
+    ctx.lineTo(16, 9 + j(9));
+    ctx.stroke();
+    // Branch fork 2 core
+    ctx.strokeStyle = '#ffffaa';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(8, -3 + j(3) * 0.5);
+    ctx.lineTo(11, 5 + j(8) * 0.5);
+    ctx.lineTo(16, 7 + j(9) * 0.3);
+    ctx.stroke();
+
+    // Micro-arcs between branches (crackling effect)
+    ctx.strokeStyle = 'rgba(255,255,200,0.6)';
+    ctx.lineWidth = 1;
+    if (Math.sin(frame * 3.1) > 0) {
+      ctx.beginPath();
+      ctx.moveTo(3, -8 + j(6)); ctx.lineTo(5, 2 + j(2) * 0.3);
+      ctx.stroke();
+    }
+    if (Math.cos(frame * 2.7) > 0.2) {
+      ctx.beginPath();
+      ctx.moveTo(10, 7 + j(8)); ctx.lineTo(12, -2 + j(3) * 0.3);
+      ctx.stroke();
+    }
+
+    // Pointed tip terminus (not round)
+    ctx.fillStyle = '#ffffee';
+    ctx.beginPath();
+    ctx.moveTo(22, 0); ctx.lineTo(18, -2); ctx.lineTo(18, 2);
+    ctx.closePath();
     ctx.fill();
+
     ctx.restore();
-    // Spark particles
-    if (Math.random() < 0.4) {
+
+    // Dense spark shower
+    if (Math.random() < 0.6) {
       particles.spawn('spark', x, y, {
-        vx: (Math.random() - 0.5) * 3, vy: (Math.random() - 0.5) * 3, size: 2.5,
+        vx: (Math.random() - 0.5) * 5, vy: (Math.random() - 0.5) * 5, size: 3.5,
+      });
+    }
+    if (Math.random() < 0.3) {
+      particles.spawn('spark', x + (Math.random() - 0.5) * 12 * size, y + (Math.random() - 0.5) * 12 * size, {
+        vx: (Math.random() - 0.5) * 2, vy: (Math.random() - 0.5) * 2, size: 2,
       });
     }
     return;
@@ -3525,16 +3656,8 @@ export default function HanziSamurai() {
           // Horizontal overlap check (shared by all platform types)
           if (s.px + s.pw <= p.x || s.px >= p.x + p.w) continue;
           const feetY = s.py + s.ph;
-          // Only land if falling (pvy >= 0), feet crossed platform top, and were above it before
-          if (p.oneWay) {
-            if (s.pvy >= 0 && prevFeetY <= p.y + 2 && feetY >= p.y) {
-              s.py = p.y - s.ph; s.pvy = 0; s.grounded = true;
-              s.canDoubleJump = true;
-            }
-            continue;
-          }
-          // Regular / ground platforms: land from above only (player can jump through from below)
-          if (s.pvy >= 0 && prevFeetY <= p.y + 2 && feetY >= p.y) {
+          // All platforms: land from above only (player can jump through from below)
+          if (s.pvy >= 0 && prevFeetY <= p.y + 6 && feetY >= p.y) {
             s.py = p.y - s.ph; s.pvy = 0; s.grounded = true;
             s.canDoubleJump = true;
             // Trigger crumble on landing
@@ -3579,8 +3702,6 @@ export default function HanziSamurai() {
         // Wrong skill penalty cooldown
         if (s.wrongPenaltyCooldown > 0) s.wrongPenaltyCooldown--;
 
-        // Combo display timer
-        if (s.comboTimer > 0) s.comboTimer--;
 
         // Game over
         if (s.hp <= 0 && !s.stageComplete) {
@@ -3647,11 +3768,6 @@ export default function HanziSamurai() {
                 e.shieldCooldown = 600;  // 10 seconds
                 playSound('shield_break');
                 speakChinese(e.shieldVocab.hanzi);  // Echo back the word
-
-                // Combo system
-                s.combo++;
-                s.maxCombo = Math.max(s.maxCombo, s.combo);
-                s.comboTimer = 120;
 
                 // === TALISMAN SHATTER EFFECT (voice) ===
                 const centerX = e.x + e.w / 2;
@@ -4040,37 +4156,19 @@ export default function HanziSamurai() {
                     });
                   }
 
-                  // === COMBO SYSTEM: Increment on correct match ===
-                  s.combo++;
-                  s.maxCombo = Math.max(s.maxCombo, s.combo);
-                  s.comboTimer = 120;  // Show combo for 2 seconds
-
-                  // Combo multiplier for visual effects
-                  const comboMult = Math.min(3, 1 + s.combo * 0.2);
-
-                  // === COMBAT FEEDBACK: Shield Break with Dragon Ball explosion ===
-                  screenShake.add(10 * comboMult, 15);
+                  // === COMBAT FEEDBACK: Shield Break with explosion ===
+                  screenShake.add(10, 15);
                   hitstop.trigger(5);
 
-                  // DRAGON BALL STYLE EXPLOSION at exact collision point (scaled by combo)
-                  spawnExplosion(proj.x, proj.y, proj.element.color, 1.2 * comboMult);
+                  // Explosion at collision point
+                  spawnExplosion(proj.x, proj.y, proj.element.color, 1.2);
 
-                  // Continue to deal damage (charged attacks do more damage)
+                  // Deal damage (charged attacks do more)
                   const dmg = proj.damage || 1;
                   e.hp -= dmg;
 
-                  // Additional hit explosion (bigger for charged and combo)
-                  spawnExplosion(e.x + e.w / 2, e.y + e.h / 2, proj.element.color, (0.6 + dmg * 0.2) * comboMult);
-
-                  // Extra particles for high combos
-                  if (s.combo >= 3) {
-                    for (let i = 0; i < s.combo * 2; i++) {
-                      particles.spawn('spark', proj.x, proj.y, {
-                        vx: (Math.random() - 0.5) * 6,
-                        vy: (Math.random() - 0.5) * 6 - 2,
-                      });
-                    }
-                  }
+                  // Hit explosion
+                  spawnExplosion(e.x + e.w / 2, e.y + e.h / 2, proj.element.color, 0.6 + dmg * 0.2);
 
                   // === APPLY ELEMENTAL STATUS EFFECT ===
                   if (e.hp > 0) {
@@ -4091,11 +4189,6 @@ export default function HanziSamurai() {
                     });
                   }
 
-                  // === COMBO RESET ===
-                  if (s.combo > 0) {
-                    s.combo = 0;
-                    s.comboTimer = 60;  // Show "COMBO LOST" briefly
-                  }
                 }
                 if (proj.piercing && proj.hitEnemies) { proj.hitEnemies.add(e); } else { alive = false; }
               } else {
@@ -4204,8 +4297,8 @@ export default function HanziSamurai() {
       ctx.translate(shakeOffset.x, shakeOffset.y);
       ctx.clearRect(-10, -10, W + 20, H + 20);
 
-      // === THEMED BACKGROUND based on stage ===
-      const theme = getLocationTheme(stageNum);
+      // === THEMED BACKGROUND based on stage (read from ref to stay in sync during wave transitions) ===
+      const theme = LOCATION_THEMES[stage.themeIdx ?? ((stageNum - 1) % LOCATION_THEMES.length)];
 
       // Sky gradient based on theme
       const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
@@ -5384,145 +5477,106 @@ export default function HanziSamurai() {
 
       ctx.restore();
 
-      // ===== HUD — MODERN INK BRUSH STYLE =====
+      // ===== HUD — MODERN MINIMAL FLOATING PILLS =====
       {
       const mob = isMobileRef.current;
-      const hudH = mob ? 52 : 44;
-      const hudPad = mob ? 14 : 10;
+      const hudPad = mob ? 10 : 8;
+      const hudY = mob ? 10 : 8;
+      const pillR = mob ? 12 : 10;
 
-      // Full-width semi-transparent dark bar
-      const grad = ctx.createLinearGradient(0, 0, 0, hudH + 8);
-      grad.addColorStop(0, 'rgba(15,12,10,0.85)');
-      grad.addColorStop(1, 'rgba(15,12,10,0)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, W, hudH + 8);
+      // Helper: draw rounded pill background
+      const drawPill = (px, py, pw, ph, alpha = 0.35) => {
+        ctx.fillStyle = `rgba(0,0,0,${alpha})`;
+        ctx.beginPath();
+        ctx.roundRect(px, py, pw, ph, ph / 2);
+        ctx.fill();
+      };
 
-      // Thin vermilion accent line at bottom of bar
-      ctx.fillStyle = INK.vermilion;
-      ctx.fillRect(0, hudH - 1, W, 2);
-      ctx.fillStyle = 'rgba(192,57,43,0.3)';
-      ctx.fillRect(0, hudH + 1, W, 1);
-
-      // --- LEFT SECTION: HP ---
-      const dropSize = mob ? 11 : 9;
-      const dropGap = mob ? 26 : 22;
-      const hpStartX = hudPad + 2;
-      const hpY = hudH / 2;
+      // --- LEFT: HP dots in a pill ---
+      const dotR = mob ? 5 : 4;
+      const dotGap = mob ? 14 : 12;
+      const hpPillW = s.maxHP * dotGap + (mob ? 12 : 10);
+      const hpPillH = mob ? 22 : 18;
+      drawPill(hudPad, hudY, hpPillW, hpPillH);
 
       for (let i = 0; i < s.maxHP; i++) {
-        const dx = hpStartX + i * dropGap;
+        const cx = hudPad + (mob ? 10 : 8) + i * dotGap;
+        const cy = hudY + hpPillH / 2;
         if (i < s.hp) {
-          // Full ink drop — vermilion with glow
-          ctx.shadowColor = INK.vermilion;
-          ctx.shadowBlur = mob ? 8 : 5;
-          ctx.fillStyle = INK.vermilion;
+          ctx.fillStyle = '#ef4444';
           ctx.beginPath();
-          ctx.moveTo(dx, hpY - dropSize);
-          ctx.quadraticCurveTo(dx + dropSize, hpY, dx, hpY + dropSize);
-          ctx.quadraticCurveTo(dx - dropSize, hpY, dx, hpY - dropSize);
+          ctx.arc(cx, cy, dotR, 0, Math.PI * 2);
           ctx.fill();
-          ctx.shadowBlur = 0;
-
-          // Bright highlight
-          ctx.fillStyle = 'rgba(255,255,255,0.45)';
+          // Tiny highlight
+          ctx.fillStyle = 'rgba(255,255,255,0.4)';
           ctx.beginPath();
-          ctx.arc(dx - 2, hpY - 3, mob ? 3 : 2, 0, Math.PI * 2);
+          ctx.arc(cx - 1, cy - 1, dotR * 0.4, 0, Math.PI * 2);
           ctx.fill();
         } else {
-          // Empty drop — faint outline
-          ctx.strokeStyle = 'rgba(255,255,255,0.15)';
-          ctx.lineWidth = 1.5;
+          ctx.fillStyle = 'rgba(255,255,255,0.15)';
           ctx.beginPath();
-          ctx.moveTo(dx, hpY - dropSize);
-          ctx.quadraticCurveTo(dx + dropSize, hpY, dx, hpY + dropSize);
-          ctx.quadraticCurveTo(dx - dropSize, hpY, dx, hpY - dropSize);
-          ctx.stroke();
+          ctx.arc(cx, cy, dotR, 0, Math.PI * 2);
+          ctx.fill();
         }
       }
 
-      // --- CENTER SECTION: Scrolls collected ---
+      // --- CENTER: Scroll count pill ---
       const rem = s.scrolls.filter(sc => !sc.collected).length;
       const tot = s.scrolls.length;
       const collected = tot - rem;
-      const scrollText = `${collected} / ${tot}`;
-      const scrollFont = mob ? 'bold 18px sans-serif' : 'bold 15px sans-serif';
-      const labelFont = mob ? '13px serif' : '11px serif';
-      ctx.textAlign = 'center';
-
-      // Scroll icon (卷) with gold coloring
-      ctx.fillStyle = INK.gold;
-      ctx.font = mob ? 'bold 20px serif' : 'bold 16px serif';
-      ctx.fillText('卷', W / 2 - 30, hpY + (mob ? 6 : 5));
-
-      // Count text
+      const scrollStr = `📜 ${collected}/${tot}`;
+      ctx.font = mob ? 'bold 13px sans-serif' : 'bold 11px sans-serif';
+      const scrollTW = ctx.measureText(scrollStr).width;
+      const scrollPillW = scrollTW + (mob ? 18 : 14);
+      const scrollPillH = mob ? 22 : 18;
+      const scrollPillX = W / 2 - scrollPillW / 2;
+      drawPill(scrollPillX, hudY, scrollPillW, scrollPillH);
       ctx.fillStyle = '#fff';
-      ctx.font = scrollFont;
-      ctx.fillText(scrollText, W / 2 + 10, hpY + (mob ? 6 : 5));
+      ctx.textAlign = 'center';
+      ctx.fillText(scrollStr, W / 2, hudY + scrollPillH / 2 + (mob ? 4.5 : 4));
 
-      // Missed scrolls warning (flashing)
+      // Missed warning
       if (s.passed.size > 0 && s.frame % 60 < 40) {
-        ctx.fillStyle = INK.vermilionLight;
-        ctx.font = mob ? 'bold 12px sans-serif' : 'bold 10px sans-serif';
-        ctx.fillText(`⚠ ${s.passed.size} missed`, W / 2, hpY + (mob ? 20 : 16));
+        ctx.fillStyle = '#fca5a5';
+        ctx.font = mob ? 'bold 10px sans-serif' : 'bold 9px sans-serif';
+        ctx.fillText(`${s.passed.size} missed`, W / 2, hudY + scrollPillH + (mob ? 12 : 10));
       }
 
-      // --- RIGHT SECTION: Stage & HSK badge ---
-      ctx.textAlign = 'right';
-      const badgeX = W - hudPad;
+      // --- RIGHT: HSK + Stage pill ---
       const maxHsk = getMaxHsk(stageNum);
+      const stageStr = s.isEndless ? `HSK${maxHsk} · ∞ W${s.endlessWave || 1}` : `HSK${maxHsk} · 第${stageNum}關`;
+      ctx.font = mob ? 'bold 12px sans-serif' : 'bold 10px sans-serif';
+      const stageTW = ctx.measureText(stageStr).width;
+      const stagePillW = stageTW + (mob ? 18 : 14);
+      const stagePillH = mob ? 22 : 18;
+      const stagePillX = W - hudPad - stagePillW;
+      drawPill(stagePillX, hudY, stagePillW, stagePillH);
 
-      // HSK level badge (colored pill)
+      // HSK color dot
       const hskColors = { 1: '#22c55e', 2: '#3b82f6', 3: '#a855f7' };
-      const hskColor = hskColors[maxHsk] || '#888';
-      const pillW = mob ? 56 : 48;
-      const pillH = mob ? 20 : 16;
-      const pillX = badgeX - pillW;
-      const pillY = hpY - pillH / 2 - (mob ? 7 : 5);
-
-      ctx.fillStyle = hskColor;
-      const r = pillH / 2;
+      ctx.fillStyle = hskColors[maxHsk] || '#888';
       ctx.beginPath();
-      ctx.moveTo(pillX + r, pillY);
-      ctx.lineTo(pillX + pillW - r, pillY);
-      ctx.arc(pillX + pillW - r, pillY + r, r, -Math.PI / 2, Math.PI / 2);
-      ctx.lineTo(pillX + r, pillY + pillH);
-      ctx.arc(pillX + r, pillY + r, r, Math.PI / 2, -Math.PI / 2);
-      ctx.closePath();
+      ctx.arc(stagePillX + (mob ? 11 : 9), hudY + stagePillH / 2, mob ? 3.5 : 3, 0, Math.PI * 2);
       ctx.fill();
+
+      // Stage text
       ctx.fillStyle = '#fff';
-      ctx.font = `bold ${mob ? 12 : 10}px sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.fillText(`HSK ${maxHsk}`, pillX + pillW / 2, pillY + pillH / 2 + (mob ? 4 : 3));
-
-      // Stage number below badge
       ctx.textAlign = 'right';
-      ctx.fillStyle = 'rgba(255,255,255,0.6)';
-      ctx.font = mob ? '13px serif' : '11px serif';
-      ctx.fillText(s.isEndless ? `∞ W${s.endlessWave || 1}` : `第${stageNum}關`, badgeX, hpY + (mob ? 14 : 10));
-
+      ctx.fillText(stageStr, stagePillX + stagePillW - (mob ? 8 : 6), hudY + stagePillH / 2 + (mob ? 4 : 3.5));
       ctx.textAlign = 'left';
 
-      // === PROGRESS BAR (bottom, ink brush style) ===
-      const progH = mob ? 6 : 5;
-      const progY = H - progH - 2;
+      // === PROGRESS BAR (thin, bottom) ===
+      const progH = mob ? 3 : 2;
+      const progY = H - progH - 1;
       const progW = W;
       const progFill = progW * (s.px / s.stageW);
 
-      // Dark track
-      ctx.fillStyle = 'rgba(15,12,10,0.6)';
+      ctx.fillStyle = 'rgba(255,255,255,0.1)';
       ctx.fillRect(0, progY, progW, progH);
 
-      // Progress fill — vermilion gradient
       if (progFill > 0) {
-        const progGrad = ctx.createLinearGradient(0, progY, 0, progY + progH);
-        progGrad.addColorStop(0, INK.vermilionLight);
-        progGrad.addColorStop(1, INK.vermilion);
-        ctx.fillStyle = progGrad;
+        ctx.fillStyle = 'rgba(255,255,255,0.4)';
         ctx.fillRect(0, progY, progFill, progH);
-
-        // Bright leading edge
-        ctx.fillStyle = 'rgba(255,255,255,0.5)';
-        ctx.fillRect(Math.max(0, progFill - 3), progY, 3, progH);
       }
       }
 
@@ -5658,52 +5712,6 @@ export default function HanziSamurai() {
         }
       });
       } // end skill bar (!isMobile)
-
-      // ===== COMBO COUNTER =====
-      if (s.combo > 0 || s.comboTimer > 0) {
-        const comboAlpha = s.combo > 0 ? 1 : Math.max(0, s.comboTimer / 60);
-        ctx.globalAlpha = comboAlpha;
-
-        const comboX = W / 2;
-        const comboY = isMobileRef.current ? 110 : 90;
-
-        // Combo number (large, dramatic)
-        const comboScale = s.combo > 0 ? 1 + Math.sin(s.frame * 0.2) * 0.05 : 0.8;
-        ctx.save();
-        ctx.translate(comboX, comboY);
-        ctx.scale(comboScale, comboScale);
-
-        // Glow effect for high combos
-        if (s.combo >= 5) {
-          ctx.fillStyle = `rgba(255,200,0,${0.3 + Math.sin(s.frame * 0.15) * 0.1})`;
-          ctx.font = 'bold 52px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText(s.combo > 0 ? s.combo : s.maxCombo, 0, 0);
-        }
-
-        // Main combo number
-        ctx.fillStyle = s.combo > 0 ? '#fff' : '#888';
-        ctx.strokeStyle = s.combo >= 5 ? INK.gold : INK.inkSolid;
-        ctx.lineWidth = 3;
-        ctx.font = 'bold 48px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.strokeText(s.combo > 0 ? s.combo : s.maxCombo, 0, 0);
-        ctx.fillText(s.combo > 0 ? s.combo : s.maxCombo, 0, 0);
-
-        // "COMBO" label
-        ctx.font = 'bold 14px sans-serif';
-        ctx.fillStyle = s.combo >= 5 ? INK.gold : (s.combo > 0 ? '#fff' : '#888');
-        ctx.fillText(s.combo > 0 ? 'COMBO' : 'LOST', 0, 20);
-
-        // Chinese label for flavor
-        ctx.font = '12px serif';
-        ctx.fillStyle = s.combo >= 5 ? INK.gold : (s.combo > 0 ? '#ddd' : '#666');
-        ctx.fillText(s.combo > 0 ? '连击' : '', 0, 36);
-
-        ctx.restore();
-        ctx.globalAlpha = 1;
-        ctx.textAlign = 'left';
-      }
 
       // ===== PUSH-TO-TALK LISTENING INDICATOR =====
       if (voiceModeEnabled) {
@@ -6479,12 +6487,13 @@ export default function HanziSamurai() {
                         boxShadow: isCharging ? `0 0 16px ${skill.element.color}, 0 0 4px ${skill.element.color}` : 'none',
                         transform: isCharging ? 'scale(1.06)' : 'scale(1)',
                         opacity: onCooldown ? 0.4 : 1,
+                        userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none',
                       }}
                       onTouchStart={(e) => { e.preventDefault(); handleTouchStart(`skill${i}`); }}
                       onTouchEnd={(e) => { e.preventDefault(); handleTouchEnd(`skill${i}`); }}
                       onTouchCancel={(e) => { e.preventDefault(); handleTouchEnd(`skill${i}`); }}
                     >
-                      <span className={`text-white font-bold leading-none px-1 truncate w-full text-center ${skill.vocab.pinyin.length > 6 ? 'text-[9px]' : skill.vocab.pinyin.length > 4 ? 'text-[11px]' : 'text-sm'}`}>{skill.vocab.pinyin}</span>
+                      <span className={`text-white font-bold leading-none px-1 truncate w-full text-center ${skill.vocab.pinyin.length > 6 ? 'text-[9px]' : skill.vocab.pinyin.length > 4 ? 'text-[11px]' : 'text-sm'}`} style={{ userSelect: 'none', WebkitUserSelect: 'none', pointerEvents: 'none' }}>{skill.vocab.pinyin}</span>
                     </button>
                     {/* Charge ring indicator — CSS animated from 0 to full over 600ms */}
                     {isCharging && (
