@@ -4849,7 +4849,7 @@ export default function HanziSamurai() {
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto px-2 md:px-4 py-2">
+        <div className="flex-1 overflow-y-auto px-2 md:px-4 pb-2">
           {totalStudied === 0 ? (
             <div className="flex flex-col items-center justify-center h-full text-stone-500">
               <div className="text-4xl mb-2">🗡️</div>
@@ -4866,7 +4866,7 @@ export default function HanziSamurai() {
               return (
                 <div key={lvl} className="mb-3">
                   {/* Level header with progress */}
-                  <div className="flex items-center gap-2 mb-1.5 sticky top-0 bg-stone-950/90 backdrop-blur-sm py-1 z-10">
+                  <div className="flex items-center gap-2 mb-1.5 sticky top-0 bg-stone-950 py-1.5 z-10">
                     <span className={`${c.badge} text-[10px] md:text-xs font-bold px-2 py-0.5 rounded`}>HSK {lvl}</span>
                     <div className="flex-1 h-1.5 bg-stone-800 rounded-full overflow-hidden">
                       <div className={`h-full ${c.bar} rounded-full transition-all`} style={{ width: `${pct}%` }} />
