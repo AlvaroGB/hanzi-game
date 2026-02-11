@@ -851,6 +851,13 @@ const hitstop = new HitstopManager();
 const camera = new CameraManager();
 let _slowMoEnabled = true; // Toggled by settings
 
+// Auto-fullscreen: request on first meaningful button press
+const tryFullscreen = () => {
+  if (document.fullscreenElement) return;
+  const el = document.documentElement;
+  (el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen)?.call(el)?.catch(() => {});
+};
+
 // ============================================================
 // AUDIO — single pooled AudioContext
 // ============================================================
@@ -6236,25 +6243,37 @@ export default function HanziSamurai() {
     const studiedWords = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
     const canEndless = studiedWords >= 4;
 
-    // Chinese-inspired palette: vermilion red, imperial gold, jade green, ink black
-    const btnBase = 'w-full py-2.5 text-sm font-bold rounded-lg transition-colors text-center';
+    // Menu action with auto-fullscreen
+    const menuAction = (fn) => () => { tryFullscreen(); fn(); };
 
     return (
-      <div className="w-screen h-[100dvh] relative flex flex-col items-center justify-center overflow-hidden"
-        style={{ background: 'linear-gradient(180deg, #0a0a0a 0%, #1a0a0a 30%, #0f0808 70%, #050505 100%)' }}>
+      <div className="w-screen h-[100dvh] relative flex items-center justify-center overflow-hidden"
+        style={{ background: '#2c1810' }}>
 
-        {/* Decorative ink wash circles */}
-        <div className="absolute inset-0 pointer-events-none overflow-hidden">
-          <div className="absolute rounded-full opacity-[0.04]" style={{ width: '500px', height: '500px', top: '-150px', right: '-100px', background: 'radial-gradient(circle, #c0392b 0%, transparent 70%)' }} />
-          <div className="absolute rounded-full opacity-[0.03]" style={{ width: '400px', height: '400px', bottom: '-100px', left: '-80px', background: 'radial-gradient(circle, #d4a017 0%, transparent 70%)' }} />
+        {/* Layered background — warm rice paper with ink wash atmosphere */}
+        <div className="absolute inset-0 pointer-events-none">
+          {/* Base warm gradient */}
+          <div className="absolute inset-0" style={{ background: 'linear-gradient(135deg, #3d2418 0%, #2a1a12 35%, #1f1510 65%, #2d1c14 100%)' }} />
+          {/* Vermilion accent wash — top right */}
+          <div className="absolute" style={{ width: '70%', height: '80%', top: '-15%', right: '-10%', background: 'radial-gradient(ellipse, rgba(180,50,30,0.12) 0%, transparent 65%)', transform: 'rotate(-15deg)' }} />
+          {/* Gold accent wash — bottom left */}
+          <div className="absolute" style={{ width: '50%', height: '60%', bottom: '-10%', left: '-5%', background: 'radial-gradient(ellipse, rgba(200,160,50,0.08) 0%, transparent 60%)' }} />
+          {/* Subtle paper texture noise (CSS pattern) */}
+          <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg viewBox=\'0 0 256 256\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'n\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.9\' numOctaves=\'4\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23n)\' opacity=\'1\'/%3E%3C/svg%3E")' }} />
+          {/* Vertical ink stroke decorations */}
+          <div className="absolute opacity-[0.04]" style={{ width: '2px', height: '40%', top: '30%', left: '8%', background: 'linear-gradient(to bottom, transparent, #c8a050, transparent)' }} />
+          <div className="absolute opacity-[0.03]" style={{ width: '1px', height: '50%', top: '20%', right: '12%', background: 'linear-gradient(to bottom, transparent, #a06030, transparent)' }} />
+          {/* Circular seal/chop watermark */}
+          <div className="absolute opacity-[0.025]" style={{ width: '180px', height: '180px', bottom: '10%', right: '8%', border: '3px solid #b03020', borderRadius: '50%' }} />
         </div>
 
         {/* Settings cog — top right */}
         <button
           onClick={() => setShowSettings(true)}
-          className="absolute top-3 right-3 w-9 h-9 flex items-center justify-center rounded-full bg-white/5 hover:bg-white/10 transition-colors z-20"
+          className="absolute top-3 right-3 w-9 h-9 flex items-center justify-center rounded-full transition-colors z-20"
+          style={{ background: 'rgba(0,0,0,0.2)' }}
         >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#a8a29e" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#8a7560" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
           </svg>
         </button>
@@ -6263,116 +6282,161 @@ export default function HanziSamurai() {
         {user ? (
           <div className="absolute top-3 left-3 flex items-center gap-2 z-10">
             {user.photoURL && <img src={user.photoURL} alt="" className="w-5 h-5 rounded-full" referrerPolicy="no-referrer" />}
-            <span className="text-stone-500 text-[10px]">{user.displayName?.split(' ')[0]}</span>
-            <button onClick={() => { signOutUser(); setIsGuest(false); }} className="text-stone-600 hover:text-stone-400 text-[10px]">Sign out</button>
+            <span className="text-[10px]" style={{ color: '#8a7560' }}>{user.displayName?.split(' ')[0]}</span>
+            <button onClick={() => { signOutUser(); setIsGuest(false); }} className="text-[10px] hover:opacity-80" style={{ color: '#6a5540' }}>Sign out</button>
           </div>
         ) : isGuest ? (
           <div className="absolute top-3 left-3 flex items-center gap-2 z-10">
-            <span className="text-stone-600 text-[10px]">Guest</span>
-            <button onClick={() => { setIsGuest(false); signInWithGoogle().then(() => setIsGuest(false)).catch(e => console.warn('Sign-in failed:', e)); }} className="text-amber-600 hover:text-amber-400 text-[10px]">Sign in</button>
+            <span className="text-[10px]" style={{ color: '#6a5540' }}>Guest</span>
+            <button onClick={() => { setIsGuest(false); signInWithGoogle().then(() => setIsGuest(false)).catch(e => console.warn('Sign-in failed:', e)); }} className="text-[10px] hover:opacity-80" style={{ color: '#c8a050' }}>Sign in</button>
           </div>
         ) : null}
 
-        {/* Title */}
-        <div className="text-center mb-5 z-10">
-          <h1 className="text-4xl font-bold" style={{ color: '#d4a017', textShadow: '0 0 40px rgba(212,160,23,0.3)', fontFamily: '"Noto Serif SC", serif' }}>
-            汉字侠
-          </h1>
-          <p className="text-base mt-0.5" style={{ color: '#a08030', letterSpacing: '0.15em' }}>Hanzi Samurai</p>
-          <p className="text-stone-600 text-[10px] mt-1">HSK 1-3 • {ALL_VOCAB.length} Words</p>
+        {/* ====== MAIN CONTENT: Left buttons + Right title ====== */}
+        <div className="relative z-10 flex flex-row items-center justify-center gap-10 w-full max-w-[700px] px-6">
+
+          {/* LEFT SIDE — Navigation */}
+          <div className="flex flex-col gap-2.5 w-48 shrink-0">
+            {/* Continue — vermilion red, primary */}
+            {savedGame && (
+              <button
+                onClick={menuAction(() => {
+                  setIsEndless(false);
+                  setSrsMap(savedGame.srsMap);
+                  setStageNum(savedGame.stageNum);
+                  const skills = selectStageSkills(ALL_VOCAB, savedGame.srsMap, savedGame.stageNum);
+                  setStageSkills(skills);
+                  setGameState('skillSelect');
+                })}
+                className="w-full py-2.5 text-xs font-bold rounded transition-all text-left px-4"
+                style={{ background: '#a52422', color: '#f5e6d0', borderLeft: '3px solid #d4442e' }}
+              >
+                <span className="block">▶ Continue</span>
+                <span className="block text-[9px] font-normal" style={{ color: '#d4a080' }}>
+                  Stage {savedGame.stageNum} • {studiedCount} words • HSK {getMaxHsk(savedGame.stageNum)}
+                </span>
+              </button>
+            )}
+
+            {/* Endless — dark plum */}
+            <button
+              onClick={menuAction(() => {
+                if (!canEndless) return;
+                setIsEndless(true);
+                const skills = selectStageSkills(ALL_VOCAB, srsMap, stageNum);
+                setStageSkills(skills);
+                setGameState('skillSelect');
+              })}
+              disabled={!canEndless}
+              className="w-full py-2.5 text-xs font-bold rounded transition-all text-left px-4"
+              style={{
+                background: canEndless ? '#4a1942' : '#2a1a12',
+                color: canEndless ? '#e0c0e0' : '#5a4a3a',
+                borderLeft: canEndless ? '3px solid #8a3080' : '3px solid #3a2a1a',
+                cursor: canEndless ? 'pointer' : 'not-allowed',
+                opacity: canEndless ? 1 : 0.5,
+              }}
+            >
+              ∞ Endless Mode
+              {!canEndless && <span className="block text-[9px] font-normal" style={{ color: '#5a4a3a' }}>Study 4+ words first</span>}
+            </button>
+
+            {/* Vocabulary — dark teal/jade */}
+            <button
+              onClick={menuAction(() => setGameState('vocabulary'))}
+              className="w-full py-2.5 text-xs font-bold rounded transition-all text-left px-4"
+              style={{ background: '#1a3a2a', color: '#a0d0b0', borderLeft: '3px solid #308050' }}
+            >
+              📖 Vocabulary
+            </button>
+
+            {/* Divider */}
+            <div style={{ height: '1px', background: 'linear-gradient(90deg, transparent, #5a4030, transparent)', margin: '2px 0' }} />
+
+            {/* New Game — muted, lowest emphasis */}
+            <button
+              onClick={menuAction(() => {
+                if (savedGame) {
+                  setShowNewGameConfirm(true);
+                } else {
+                  setIsEndless(false);
+                  clearSave();
+                  setSrsMap({});
+                  setStageNum(1);
+                  const skills = selectStageSkills(ALL_VOCAB, {}, 1);
+                  setStageSkills(skills);
+                  setGameState('skillSelect');
+                }
+              })}
+              className="w-full py-2 text-[11px] rounded transition-all text-left px-4"
+              style={{
+                background: savedGame ? 'transparent' : '#a52422',
+                color: savedGame ? '#7a6a5a' : '#f5e6d0',
+                border: savedGame ? '1px solid #3a3025' : 'none',
+                borderLeft: savedGame ? '3px solid #3a3025' : '3px solid #d4442e',
+              }}
+            >
+              {savedGame ? 'New Game' : '▶ New Game'}
+            </button>
+          </div>
+
+          {/* RIGHT SIDE — Title & branding */}
+          <div className="flex flex-col items-center text-center flex-1">
+            {/* Chinese title — calligraphy font */}
+            <h1 style={{
+              fontFamily: '"Ma Shan Zheng", cursive',
+              fontSize: '72px',
+              lineHeight: 1,
+              color: '#e8c868',
+              textShadow: '0 2px 20px rgba(200,160,60,0.3), 0 0 60px rgba(200,160,60,0.1)',
+              letterSpacing: '0.05em',
+              marginBottom: '4px',
+            }}>
+              汉字侠
+            </h1>
+
+            {/* English subtitle — elegant serif */}
+            <p style={{
+              fontFamily: '"Cinzel", serif',
+              fontSize: '15px',
+              letterSpacing: '0.3em',
+              color: '#a08050',
+              textTransform: 'uppercase',
+              marginBottom: '12px',
+            }}>
+              Hanzi Samurai
+            </p>
+
+            {/* Decorative line */}
+            <div style={{ width: '80px', height: '1px', background: 'linear-gradient(90deg, transparent, #8a6a40, transparent)', marginBottom: '12px' }} />
+
+            {/* Tagline */}
+            <p style={{ fontSize: '11px', color: '#7a6a55', letterSpacing: '0.08em' }}>
+              Learn Chinese through combat
+            </p>
+            <p style={{ fontSize: '10px', color: '#5a4a3a', marginTop: '4px' }}>
+              HSK 1–3 • {ALL_VOCAB.length} Words
+            </p>
+          </div>
         </div>
 
-        {/* Buttons */}
-        <div className="flex flex-col gap-2 w-56 z-10">
-          {/* Continue — vermilion red (primary CTA) */}
-          {savedGame && (
-            <button
-              onClick={() => {
-                setIsEndless(false);
-                setSrsMap(savedGame.srsMap);
-                setStageNum(savedGame.stageNum);
-                const skills = selectStageSkills(ALL_VOCAB, savedGame.srsMap, savedGame.stageNum);
-                setStageSkills(skills);
-                setGameState('skillSelect');
-              }}
-              className={btnBase}
-              style={{ background: '#b91c1c', color: '#fff' }}
-              onMouseEnter={e => e.target.style.background = '#dc2626'}
-              onMouseLeave={e => e.target.style.background = '#b91c1c'}
-            >
-              ▶ Continue Stage {savedGame.stageNum}
-              <span className="block text-[10px] font-normal" style={{ color: '#fca5a5' }}>
-                {studiedCount} words • HSK {getMaxHsk(savedGame.stageNum)}
-              </span>
-            </button>
-          )}
-
-          {/* Endless — deep purple/plum */}
-          <button
-            onClick={() => {
-              if (!canEndless) return;
-              setIsEndless(true);
-              const skills = selectStageSkills(ALL_VOCAB, srsMap, stageNum);
-              setStageSkills(skills);
-              setGameState('skillSelect');
-            }}
-            disabled={!canEndless}
-            className={btnBase}
-            style={{ background: canEndless ? '#6b21a8' : '#292524', color: canEndless ? '#fff' : '#57534e', cursor: canEndless ? 'pointer' : 'not-allowed' }}
-            onMouseEnter={e => { if (canEndless) e.target.style.background = '#7c3aed'; }}
-            onMouseLeave={e => { if (canEndless) e.target.style.background = '#6b21a8'; }}
-          >
-            ∞ Endless Mode
-            {!canEndless && <span className="block text-[10px] font-normal opacity-60">Study 4+ words first</span>}
-          </button>
-
-          {/* Vocabulary — jade green */}
-          <button
-            onClick={() => setGameState('vocabulary')}
-            className={btnBase}
-            style={{ background: '#166534', color: '#bbf7d0' }}
-            onMouseEnter={e => e.target.style.background = '#15803d'}
-            onMouseLeave={e => e.target.style.background = '#166534'}
-          >
-            📖 Vocabulary
-          </button>
-
-          {/* New Game — ink/stone (least emphasis, at bottom) */}
-          <button
-            onClick={() => {
-              if (savedGame) {
-                setShowNewGameConfirm(true);
-              } else {
-                setIsEndless(false);
-                clearSave();
-                setSrsMap({});
-                setStageNum(1);
-                const skills = selectStageSkills(ALL_VOCAB, {}, 1);
-                setStageSkills(skills);
-                setGameState('skillSelect');
-              }
-            }}
-            className={`${btnBase} mt-1`}
-            style={{ background: savedGame ? '#292524' : '#b91c1c', color: savedGame ? '#a8a29e' : '#fff', border: savedGame ? '1px solid #44403c' : 'none' }}
-            onMouseEnter={e => e.target.style.background = savedGame ? '#3a3633' : '#dc2626'}
-            onMouseLeave={e => e.target.style.background = savedGame ? '#292524' : '#b91c1c'}
-          >
-            {savedGame ? 'New Game' : '▶ New Game'}
-          </button>
+        {/* Bottom attribution */}
+        <div className="absolute bottom-2 w-full text-center z-10">
+          <p style={{ fontSize: '8px', color: '#4a3a2a', letterSpacing: '0.1em' }}>墨 • INK & STEEL</p>
         </div>
 
         {/* New Game confirmation modal */}
         {showNewGameConfirm && (
-          <div className="absolute inset-0 bg-black/70 flex items-center justify-center z-50 backdrop-blur-sm">
-            <div className="rounded-xl p-5 max-w-xs text-center" style={{ background: '#1c1917', border: '1px solid #44403c' }}>
-              <h3 className="text-base font-bold mb-2" style={{ color: '#c0392b' }}>Start New Game?</h3>
-              <p className="text-stone-400 text-xs mb-4">
+          <div className="absolute inset-0 flex items-center justify-center z-50" style={{ background: 'rgba(20,12,8,0.85)', backdropFilter: 'blur(4px)' }}>
+            <div className="rounded-lg p-5 max-w-xs text-center" style={{ background: '#2a1c14', border: '1px solid #4a3a2a' }}>
+              <h3 className="text-sm font-bold mb-2" style={{ color: '#d4442e' }}>Start New Game?</h3>
+              <p className="text-xs mb-4" style={{ color: '#8a7a6a' }}>
                 This will erase all progress ({studiedCount} words, stage {savedGame.stageNum}).
               </p>
               <div className="flex gap-3 justify-center">
                 <button
                   onClick={() => setShowNewGameConfirm(false)}
-                  className="px-4 py-2 rounded-lg text-xs font-bold" style={{ background: '#292524', color: '#a8a29e' }}
+                  className="px-4 py-2 rounded text-xs font-bold" style={{ background: '#3a2a1a', color: '#8a7a6a' }}
                 >
                   Cancel
                 </button>
@@ -6387,9 +6451,9 @@ export default function HanziSamurai() {
                     setStageSkills(skills);
                     setGameState('skillSelect');
                   }}
-                  className="px-4 py-2 rounded-lg text-xs font-bold" style={{ background: '#b91c1c', color: '#fff' }}
+                  className="px-4 py-2 rounded text-xs font-bold" style={{ background: '#a52422', color: '#f5e6d0' }}
                 >
-                  Erase & Start New
+                  Erase & Start
                 </button>
               </div>
             </div>
@@ -6398,27 +6462,27 @@ export default function HanziSamurai() {
 
         {/* Settings modal */}
         {showSettings && (
-          <div className="absolute inset-0 bg-black/70 flex items-center justify-center z-50 backdrop-blur-sm" onClick={() => setShowSettings(false)}>
-            <div className="rounded-xl p-5 w-72 max-w-[90vw]" style={{ background: '#1c1917', border: '1px solid #44403c' }} onClick={e => e.stopPropagation()}>
+          <div className="absolute inset-0 flex items-center justify-center z-50" style={{ background: 'rgba(20,12,8,0.75)', backdropFilter: 'blur(4px)' }} onClick={() => setShowSettings(false)}>
+            <div className="rounded-xl p-5 w-72 max-w-[90vw]" style={{ background: 'linear-gradient(160deg, #2a1c14 0%, #1e140e 100%)', border: '1px solid #4a3a2a', boxShadow: '0 8px 32px rgba(0,0,0,0.5), inset 0 1px 0 rgba(200,160,80,0.08)' }} onClick={e => e.stopPropagation()}>
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-base font-bold" style={{ color: '#d4a017' }}>Settings</h3>
-                <button onClick={() => setShowSettings(false)} className="text-stone-500 hover:text-stone-300 text-sm">✕</button>
+                <h3 className="text-base font-bold tracking-wide" style={{ color: '#c8a050', fontFamily: 'Cinzel, serif' }}>Settings</h3>
+                <button onClick={() => setShowSettings(false)} className="text-sm" style={{ color: '#7a6a52' }}>✕</button>
               </div>
 
               {/* Volume */}
               <div className="mb-4">
-                <label className="text-stone-400 text-xs font-bold block mb-1.5">Volume</label>
+                <label className="text-xs font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>Volume</label>
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => { if (!musicEngine.initialized) musicEngine.init(); setMusicMuted(m => !m); }}
-                    className="w-8 h-8 flex items-center justify-center rounded" style={{ background: '#292524' }}
+                    className="w-8 h-8 flex items-center justify-center rounded" style={{ background: '#1a120c' }}
                   >{musicMuted ? '🔇' : '🔊'}</button>
                   <input
                     type="range" min="0" max="100" value={Math.round(masterVolume * 100)}
                     onChange={e => { if (!musicEngine.initialized) musicEngine.init(); setMasterVolume(e.target.value / 100); }}
-                    className="flex-1 h-1.5 accent-amber-500 cursor-pointer"
+                    className="flex-1 h-1.5 cursor-pointer" style={{ accentColor: '#c8a050' }}
                   />
-                  <span className="text-stone-500 text-[10px] w-7 text-right">{Math.round(masterVolume * 100)}%</span>
+                  <span className="text-[10px] w-7 text-right" style={{ color: '#7a6a52' }}>{Math.round(masterVolume * 100)}%</span>
                 </div>
               </div>
 
@@ -6427,38 +6491,38 @@ export default function HanziSamurai() {
                 {/* Screen Shake */}
                 <div className="flex items-center justify-between">
                   <div>
-                    <span className="text-stone-300 text-xs">Screen Shake</span>
-                    <span className="text-stone-600 text-[9px] block">Camera rumble on hits</span>
+                    <span className="text-xs" style={{ color: '#d4c4a0' }}>Screen Shake</span>
+                    <span className="text-[9px] block" style={{ color: '#6a5a42' }}>Camera rumble on hits</span>
                   </div>
                   <button
                     onClick={() => setScreenShakeEnabled(v => !v)}
                     className="w-10 h-5 rounded-full relative transition-colors"
-                    style={{ background: screenShakeEnabled ? '#166534' : '#292524' }}
+                    style={{ background: screenShakeEnabled ? '#5a7a3a' : '#1a120c' }}
                   >
-                    <div className="w-4 h-4 rounded-full bg-white absolute top-0.5 transition-all" style={{ left: screenShakeEnabled ? '22px' : '2px' }} />
+                    <div className="w-4 h-4 rounded-full absolute top-0.5 transition-all" style={{ background: '#f0e6d0', left: screenShakeEnabled ? '22px' : '2px' }} />
                   </button>
                 </div>
 
                 {/* Slow-Mo */}
                 <div className="flex items-center justify-between">
                   <div>
-                    <span className="text-stone-300 text-xs">Slow Motion</span>
-                    <span className="text-stone-600 text-[9px] block">Time slows on kills</span>
+                    <span className="text-xs" style={{ color: '#d4c4a0' }}>Slow Motion</span>
+                    <span className="text-[9px] block" style={{ color: '#6a5a42' }}>Time slows on kills</span>
                   </div>
                   <button
                     onClick={() => setSlowMoEnabled(v => !v)}
                     className="w-10 h-5 rounded-full relative transition-colors"
-                    style={{ background: slowMoEnabled ? '#166534' : '#292524' }}
+                    style={{ background: slowMoEnabled ? '#5a7a3a' : '#1a120c' }}
                   >
-                    <div className="w-4 h-4 rounded-full bg-white absolute top-0.5 transition-all" style={{ left: slowMoEnabled ? '22px' : '2px' }} />
+                    <div className="w-4 h-4 rounded-full absolute top-0.5 transition-all" style={{ background: '#f0e6d0', left: slowMoEnabled ? '22px' : '2px' }} />
                   </button>
                 </div>
 
                 {/* Fullscreen */}
                 <div className="flex items-center justify-between">
                   <div>
-                    <span className="text-stone-300 text-xs">Fullscreen</span>
-                    <span className="text-stone-600 text-[9px] block">Immersive display</span>
+                    <span className="text-xs" style={{ color: '#d4c4a0' }}>Fullscreen</span>
+                    <span className="text-[9px] block" style={{ color: '#6a5a42' }}>Immersive display</span>
                   </div>
                   <button
                     onClick={() => {
@@ -6470,31 +6534,31 @@ export default function HanziSamurai() {
                       }
                     }}
                     className="w-10 h-5 rounded-full relative transition-colors"
-                    style={{ background: typeof document !== 'undefined' && document.fullscreenElement ? '#166534' : '#292524' }}
+                    style={{ background: typeof document !== 'undefined' && document.fullscreenElement ? '#5a7a3a' : '#1a120c' }}
                   >
-                    <div className="w-4 h-4 rounded-full bg-white absolute top-0.5 transition-all" style={{ left: typeof document !== 'undefined' && document.fullscreenElement ? '22px' : '2px' }} />
+                    <div className="w-4 h-4 rounded-full absolute top-0.5 transition-all" style={{ background: '#f0e6d0', left: typeof document !== 'undefined' && document.fullscreenElement ? '22px' : '2px' }} />
                   </button>
                 </div>
               </div>
 
               {/* Account */}
-              <div className="mt-4 pt-3" style={{ borderTop: '1px solid #292524' }}>
-                <label className="text-stone-400 text-xs font-bold block mb-1.5">Account</label>
+              <div className="mt-4 pt-3" style={{ borderTop: '1px solid #3a2a1a' }}>
+                <label className="text-xs font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>Account</label>
                 {user ? (
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       {user.photoURL && <img src={user.photoURL} alt="" className="w-5 h-5 rounded-full" referrerPolicy="no-referrer" />}
-                      <span className="text-stone-300 text-xs">{user.displayName?.split(' ')[0]}</span>
+                      <span className="text-xs" style={{ color: '#d4c4a0' }}>{user.displayName?.split(' ')[0]}</span>
                     </div>
-                    <button onClick={() => { signOutUser(); setIsGuest(false); }} className="text-stone-500 text-[10px] hover:text-stone-300">Sign out</button>
+                    <button onClick={() => { signOutUser(); setIsGuest(false); }} className="text-[10px]" style={{ color: '#7a6a52' }}>Sign out</button>
                   </div>
                 ) : isGuest ? (
                   <div className="flex items-center justify-between">
-                    <span className="text-stone-500 text-xs">Playing as Guest</span>
-                    <button onClick={() => { setShowSettings(false); setIsGuest(false); signInWithGoogle().then(() => setIsGuest(false)).catch(e => console.warn('Sign-in failed:', e)); }} className="text-amber-500 text-[10px] hover:text-amber-300">Sign in with Google</button>
+                    <span className="text-xs" style={{ color: '#7a6a52' }}>Playing as Guest</span>
+                    <button onClick={() => { setShowSettings(false); setIsGuest(false); signInWithGoogle().then(() => setIsGuest(false)).catch(e => console.warn('Sign-in failed:', e)); }} className="text-[10px]" style={{ color: '#c8a050' }}>Sign in with Google</button>
                   </div>
                 ) : (
-                  <span className="text-stone-600 text-xs">Not signed in</span>
+                  <span className="text-xs" style={{ color: '#6a5a42' }}>Not signed in</span>
                 )}
               </div>
             </div>
