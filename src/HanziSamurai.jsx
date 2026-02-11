@@ -765,7 +765,8 @@ const playSound = (t) => {
   if (!a) return;
   try {
     const o = a.createOscillator(), g = a.createGain();
-    o.connect(g); g.connect(a.destination);
+    const sfxDest = musicEngine.initialized ? musicEngine.getSfxGain() : a.destination;
+    o.connect(g); g.connect(sfxDest);
     const c = a.currentTime;
     if (t === 'jump') { o.type='sine'; o.frequency.setValueAtTime(350,c); o.frequency.exponentialRampToValueAtTime(600,c+.15); g.gain.setValueAtTime(.18,c); g.gain.exponentialRampToValueAtTime(.001,c+.15); o.start(c); o.stop(c+.15); }
     else if (t === 'collect') { o.type='sine'; o.frequency.setValueAtTime(523,c); o.frequency.setValueAtTime(659,c+.08); o.frequency.setValueAtTime(784,c+.16); o.frequency.setValueAtTime(1047,c+.24); g.gain.setValueAtTime(.22,c); g.gain.exponentialRampToValueAtTime(.001,c+.32); o.start(c); o.stop(c+.32); }
@@ -779,6 +780,8 @@ const playSound = (t) => {
     else if (t === 'skill_stone') { o.type='triangle'; o.frequency.setValueAtTime(150,c); o.frequency.exponentialRampToValueAtTime(80,c+.2); g.gain.setValueAtTime(.15,c); g.gain.exponentialRampToValueAtTime(.001,c+.2); o.start(c); o.stop(c+.2); }
     else if (t === 'shield_break') { o.type='sawtooth'; o.frequency.setValueAtTime(600,c); o.frequency.exponentialRampToValueAtTime(100,c+.25); g.gain.setValueAtTime(.2,c); g.gain.exponentialRampToValueAtTime(.001,c+.25); o.start(c); o.stop(c+.25); }
     else if (t === 'shield_deflect') { o.type='triangle'; o.frequency.setValueAtTime(500,c); o.frequency.setValueAtTime(300,c+.05); g.gain.setValueAtTime(.1,c); g.gain.exponentialRampToValueAtTime(.001,c+.1); o.start(c); o.stop(c+.1); }
+    else if (t === 'enemy_attack') { o.type='square'; o.frequency.setValueAtTime(200,c); o.frequency.exponentialRampToValueAtTime(80,c+.15); g.gain.setValueAtTime(.12,c); g.gain.exponentialRampToValueAtTime(.001,c+.15); o.start(c); o.stop(c+.15); }
+    else if (t === 'kunai_throw') { o.type='sine'; o.frequency.setValueAtTime(600,c); o.frequency.exponentialRampToValueAtTime(300,c+.1); g.gain.setValueAtTime(.08,c); g.gain.exponentialRampToValueAtTime(.001,c+.1); o.start(c); o.stop(c+.1); }
   } catch (e) {}
 };
 
@@ -848,6 +851,334 @@ const speakChinese = (text) => {
 
   window.speechSynthesis.speak(utterance);
 };
+
+// ============================================================
+// PROCEDURAL MUSIC ENGINE — pentatonic melodies via Web Audio API
+// ============================================================
+const PENTATONIC_SCALES = {
+  C: [261.63, 293.66, 329.63, 392.00, 440.00],  // C D E G A
+  D: [293.66, 329.63, 369.99, 440.00, 493.88],  // D E F# A B
+  G: [196.00, 220.00, 246.94, 293.66, 329.63],   // G A B D E (lower register)
+  Em: [164.81, 196.00, 246.94, 293.66, 329.63],  // E G A B D (minor feel)
+  Am: [220.00, 261.63, 293.66, 329.63, 392.00],  // A C D E G (minor feel)
+  Bm: [246.94, 293.66, 329.63, 369.99, 440.00],  // B D E F# A
+};
+
+// Each theme gets a unique musical personality
+const THEME_MUSIC = [
+  // 0: Guilin Mountains — serene, flowing, contemplative
+  {
+    scale: 'G', tempo: 220, oscType: 'sine',
+    melody: [0, 2, 4, 3, 2, 4, 1, 0],     // gentle ascending, falling back
+    bassOct: -1, padVol: 0.04, melVol: 0.08,
+    ambientFilter: 'lowpass', ambientFreq: 400, ambientQ: 1, ambientVol: 0.04,
+  },
+  // 1: Autumn Forest — warm, nostalgic, slightly brisk
+  {
+    scale: 'Am', tempo: 190, oscType: 'triangle',
+    melody: [4, 3, 2, 0, 1, 3, 4, 2],     // descending with lift
+    bassOct: -1, padVol: 0.035, melVol: 0.09,
+    ambientFilter: 'bandpass', ambientFreq: 800, ambientQ: 2, ambientVol: 0.05,
+  },
+  // 2: Water Town — liquid, rippling, gentle rain feel
+  {
+    scale: 'C', tempo: 200, oscType: 'sine',
+    melody: [0, 1, 3, 4, 3, 1, 2, 0],     // wave-like motion
+    bassOct: -1, padVol: 0.045, melVol: 0.07,
+    ambientFilter: 'lowpass', ambientFreq: 1200, ambientQ: 0.8, ambientVol: 0.07,
+  },
+  // 3: Snow Mountains — sparse, cold, echoing
+  {
+    scale: 'Em', tempo: 260, oscType: 'sine',
+    melody: [4, 2, 0, 1, 4, 3, 0, 2],     // wide intervals, sparse
+    bassOct: -1, padVol: 0.03, melVol: 0.06,
+    ambientFilter: 'highpass', ambientFreq: 300, ambientQ: 0.5, ambientVol: 0.06,
+  },
+  // 4: Silk Road Oasis — warm, mysterious, slightly exotic
+  {
+    scale: 'D', tempo: 175, oscType: 'triangle',
+    melody: [0, 1, 4, 3, 0, 2, 4, 1],     // ornamented, winding
+    bassOct: -1, padVol: 0.04, melVol: 0.09,
+    ambientFilter: 'bandpass', ambientFreq: 600, ambientQ: 1.5, ambientVol: 0.04,
+  },
+  // 5: Moonlit Night — ethereal, quiet, dreamlike
+  {
+    scale: 'Bm', tempo: 240, oscType: 'sine',
+    melody: [3, 4, 2, 0, 1, 4, 3, 0],     // floating, high register
+    bassOct: -1, padVol: 0.05, melVol: 0.06,
+    ambientFilter: 'highpass', ambientFreq: 2000, ambientQ: 0.3, ambientVol: 0.03,
+  },
+];
+
+class MusicEngine {
+  constructor() {
+    this.masterGain = null;
+    this.musicGain = null;
+    this.sfxGain = null;
+    this.ambientGain = null;
+    this.initialized = false;
+    this.playing = false;
+    this.currentState = null;
+    this.currentTheme = -1;
+    this.melodyInterval = null;
+    this.beatIndex = 0;
+    this.bassOsc = null;
+    this.bassGain = null;
+    this.padOsc = null;
+    this.padGain = null;
+    this.ambientSource = null;
+    this.ambientFilter = null;
+    this.ambientGainNode = null;
+    this.noiseBuffer = null;
+    this.volume = 0.3;
+    this._fadingOut = false;
+  }
+
+  init() {
+    const ctx = getAudioCtx();
+    if (!ctx || this.initialized) return;
+
+    this.masterGain = ctx.createGain();
+    this.masterGain.gain.value = this.volume;
+    this.masterGain.connect(ctx.destination);
+
+    this.musicGain = ctx.createGain();
+    this.musicGain.gain.value = 1.0;
+    this.musicGain.connect(this.masterGain);
+
+    this.sfxGain = ctx.createGain();
+    this.sfxGain.gain.value = 1.0;
+    this.sfxGain.connect(this.masterGain);
+
+    this.ambientGain = ctx.createGain();
+    this.ambientGain.gain.value = 1.0;
+    this.ambientGain.connect(this.masterGain);
+
+    // Pre-generate white noise buffer (2 seconds, looping)
+    const sr = ctx.sampleRate;
+    this.noiseBuffer = ctx.createBuffer(1, sr * 2, sr);
+    const data = this.noiseBuffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+
+    this.initialized = true;
+  }
+
+  _getCtx() {
+    const ctx = getAudioCtx();
+    if (!this.initialized && ctx) this.init();
+    return ctx;
+  }
+
+  // Start playing music for a game state + theme
+  play(gameState, themeIdx) {
+    const ctx = this._getCtx();
+    if (!ctx) return;
+
+    this.stop();
+    this.currentState = gameState;
+    this.currentTheme = themeIdx;
+    this.playing = true;
+    this._fadingOut = false;
+
+    const tm = THEME_MUSIC[themeIdx % THEME_MUSIC.length];
+    const scale = PENTATONIC_SCALES[tm.scale];
+    const now = ctx.currentTime;
+
+    if (gameState === 'menu' || gameState === 'playing') {
+      // --- Melody layer ---
+      this.beatIndex = 0;
+      const melodyGainVal = gameState === 'menu' ? tm.melVol * 0.5 : tm.melVol;
+      this.melodyInterval = setInterval(() => {
+        if (!this.playing || this._fadingOut) return;
+        const c = ctx.currentTime;
+        const noteIdx = tm.melody[this.beatIndex % tm.melody.length];
+        const freq = scale[noteIdx];
+
+        // Melody note — short-lived oscillator
+        try {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = tm.oscType;
+          osc.frequency.setValueAtTime(freq, c);
+          g.gain.setValueAtTime(melodyGainVal, c);
+          g.gain.exponentialRampToValueAtTime(0.001, c + (tm.tempo / 1000) * 0.9);
+          osc.connect(g);
+          g.connect(this.musicGain);
+          osc.start(c);
+          osc.stop(c + (tm.tempo / 1000));
+        } catch (_) {}
+
+        // Shift bass every 4 beats
+        if (this.bassOsc && this.beatIndex % 4 === 0) {
+          const bassFreq = scale[noteIdx] * Math.pow(2, tm.bassOct);
+          try { this.bassOsc.frequency.setValueAtTime(bassFreq, c); } catch (_) {}
+        }
+
+        this.beatIndex++;
+      }, tm.tempo);
+
+      // --- Bass drone layer (only during playing) ---
+      if (gameState === 'playing') {
+        try {
+          this.bassOsc = ctx.createOscillator();
+          this.bassGain = ctx.createGain();
+          this.bassOsc.type = 'sine';
+          this.bassOsc.frequency.setValueAtTime(scale[0] * Math.pow(2, tm.bassOct), now);
+          this.bassGain.gain.setValueAtTime(tm.melVol * 0.4, now);
+          this.bassOsc.connect(this.bassGain);
+          this.bassGain.connect(this.musicGain);
+          this.bassOsc.start(now);
+        } catch (_) {}
+      }
+
+      // --- Pad drone layer ---
+      try {
+        this.padOsc = ctx.createOscillator();
+        this.padGain = ctx.createGain();
+        this.padOsc.type = 'sine';
+        this.padOsc.frequency.setValueAtTime(scale[0], now);
+        this.padGain.gain.setValueAtTime(tm.padVol, now);
+        this.padOsc.connect(this.padGain);
+        this.padGain.connect(this.musicGain);
+        this.padOsc.start(now);
+      } catch (_) {}
+
+      // --- Ambient sound layer ---
+      this._startAmbient(themeIdx);
+    }
+    else if (gameState === 'review' || gameState === 'vocabulary') {
+      // Quiet pad only
+      try {
+        this.padOsc = ctx.createOscillator();
+        this.padGain = ctx.createGain();
+        this.padOsc.type = 'sine';
+        this.padOsc.frequency.setValueAtTime(scale[0], now);
+        this.padGain.gain.setValueAtTime(tm.padVol * 0.6, now);
+        this.padOsc.connect(this.padGain);
+        this.padGain.connect(this.musicGain);
+        this.padOsc.start(now);
+      } catch (_) {}
+    }
+    else if (gameState === 'gameover') {
+      // Descending one-shot sequence
+      try {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sawtooth';
+        const desc = [4, 3, 2, 1, 0];
+        desc.forEach((ni, i) => osc.frequency.setValueAtTime(scale[ni] * 0.5, now + i * 0.2));
+        g.gain.setValueAtTime(tm.melVol * 0.7, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+        osc.connect(g);
+        g.connect(this.musicGain);
+        osc.start(now);
+        osc.stop(now + 1.2);
+      } catch (_) {}
+    }
+  }
+
+  // Stop all current music
+  stop() {
+    this.playing = false;
+    if (this.melodyInterval) { clearInterval(this.melodyInterval); this.melodyInterval = null; }
+    try { if (this.bassOsc) { this.bassOsc.stop(); this.bassOsc.disconnect(); } } catch (_) {}
+    try { if (this.bassGain) this.bassGain.disconnect(); } catch (_) {}
+    try { if (this.padOsc) { this.padOsc.stop(); this.padOsc.disconnect(); } } catch (_) {}
+    try { if (this.padGain) this.padGain.disconnect(); } catch (_) {}
+    this._stopAmbient();
+    this.bassOsc = null; this.bassGain = null;
+    this.padOsc = null; this.padGain = null;
+    this.beatIndex = 0;
+  }
+
+  // Crossfade to new state/theme over ~1.5s
+  crossfadeTo(gameState, themeIdx) {
+    if (this.currentState === gameState && this.currentTheme === themeIdx) return;
+    const ctx = this._getCtx();
+    if (!ctx) return;
+
+    if (!this.playing) {
+      this.play(gameState, themeIdx);
+      return;
+    }
+
+    // Fade out current music
+    this._fadingOut = true;
+    const now = ctx.currentTime;
+    try {
+      if (this.musicGain) {
+        this.musicGain.gain.setValueAtTime(this.musicGain.gain.value, now);
+        this.musicGain.gain.linearRampToValueAtTime(0, now + 1.0);
+      }
+      if (this.ambientGain) {
+        this.ambientGain.gain.setValueAtTime(this.ambientGain.gain.value, now);
+        this.ambientGain.gain.linearRampToValueAtTime(0, now + 1.0);
+      }
+    } catch (_) {}
+
+    setTimeout(() => {
+      this.stop();
+      try {
+        if (this.musicGain) this.musicGain.gain.value = 1.0;
+        if (this.ambientGain) this.ambientGain.gain.value = 1.0;
+      } catch (_) {}
+      this.play(gameState, themeIdx);
+    }, 1100);
+  }
+
+  // Start ambient noise for a theme
+  _startAmbient(themeIdx) {
+    const ctx = this._getCtx();
+    if (!ctx || !this.noiseBuffer) return;
+
+    const tm = THEME_MUSIC[themeIdx % THEME_MUSIC.length];
+
+    try {
+      this.ambientSource = ctx.createBufferSource();
+      this.ambientSource.buffer = this.noiseBuffer;
+      this.ambientSource.loop = true;
+
+      this.ambientFilter = ctx.createBiquadFilter();
+      this.ambientFilter.type = tm.ambientFilter;
+      this.ambientFilter.frequency.value = tm.ambientFreq;
+      this.ambientFilter.Q.value = tm.ambientQ;
+
+      this.ambientGainNode = ctx.createGain();
+      this.ambientGainNode.gain.value = tm.ambientVol;
+
+      this.ambientSource.connect(this.ambientFilter);
+      this.ambientFilter.connect(this.ambientGainNode);
+      this.ambientGainNode.connect(this.ambientGain);
+      this.ambientSource.start();
+    } catch (_) {}
+  }
+
+  // Stop ambient noise
+  _stopAmbient() {
+    try { if (this.ambientSource) { this.ambientSource.stop(); this.ambientSource.disconnect(); } } catch (_) {}
+    try { if (this.ambientFilter) this.ambientFilter.disconnect(); } catch (_) {}
+    try { if (this.ambientGainNode) this.ambientGainNode.disconnect(); } catch (_) {}
+    this.ambientSource = null; this.ambientFilter = null; this.ambientGainNode = null;
+  }
+
+  setVolume(v) {
+    this.volume = Math.max(0, Math.min(1, v));
+    try { if (this.masterGain) this.masterGain.gain.value = this.volume; } catch (_) {}
+  }
+
+  getSfxGain() {
+    if (!this.initialized) this.init();
+    return this.sfxGain;
+  }
+
+  setMuted(muted) {
+    try {
+      if (this.masterGain) this.masterGain.gain.value = muted ? 0 : this.volume;
+    } catch (_) {}
+  }
+}
+
+const musicEngine = new MusicEngine();
 
 // ============================================================
 // CHINESE SPEECH RECOGNITION (Web Speech API) - Voice Shield Breaking
@@ -1061,6 +1392,16 @@ const ENEMY_TYPES = [
   { name:'boss',    colors:{body:'#2a0a0a',armor:'#5a1a1a',accent:'#ff0000',helmet:'#3a0a0a',visor:'#0a0a0a',eyes:'#ff0000'}, w:46, h:54, baseHP:8 },
   { name:'swarm',   colors:{body:'#3a5a1a',armor:'#4a6a2a',accent:'#7a9a3a',helmet:'#2a4a0a',visor:'#1a3a0a',eyes:'#bbff00'}, w:48, h:36, baseHP:1 },
 ];
+
+// Enemy attack configurations (forgiving: long telegraphs, generous dodge windows)
+const ENEMY_ATTACKS = {
+  soldier: { telegraph: 45, attack: 15, recovery: 20, range: 40,  dmg: 1,   cd: 120 },
+  spear:   { telegraph: 50, attack: 12, recovery: 18, range: 55,  dmg: 1,   cd: 150 },
+  brute:   { telegraph: 60, attack: 20, recovery: 25, range: 50,  dmg: 1.5, cd: 180 },
+  ninja:   { telegraph: 35, attack: 8,  recovery: 15, range: 200, dmg: 1,   cd: 120, projectile: true, projSpeed: 5, projLife: 60 },
+  boss:    { telegraph: 55, attack: 25, recovery: 30, range: 60,  dmg: 2,   cd: 200 },
+  swarm:   { telegraph: 30, attack: 15, recovery: 10, range: 45,  dmg: 0.5, cd: 90  },
+};
 
 // ============================================================
 // PROCEDURAL STAGE GENERATION
@@ -1350,6 +1691,10 @@ const generateStage = (stageNum) => {
       state: 'idle', stateTimer: Math.floor(rng() * 120) + 60,
       alertRange: type === 5 ? 150 : (et.name === 'ninja' ? 180 : et.name === 'boss' ? 250 : 200),
       chaseSpeed: type === 5 ? 0.8 : (et.name === 'ninja' ? 2.5 : et.name === 'brute' ? 1.5 : et.name === 'boss' ? 1.2 : 1.8),
+      // Death animation
+      dying: false, deathTimer: 0, deathParticlesSpawned: false,
+      // Attack system
+      attackCooldown: 0, attackState: null, attackTimer: 0, attackHitDealt: false,
       shieldSkillIdx: -1, shieldVocab: null, shieldElement: null, shieldActive: false, shieldCooldown: 0,
       swarmOffsets: type === 5 ? Array.from({ length: 10 }, () => ({
         ox: (rng() - 0.5) * 30, oy: (rng() - 0.5) * 20,
@@ -1391,14 +1736,94 @@ const initScarf = () => {
   }
 };
 
-const drawPlayer = (ctx, x, y, f, gnd, frame, pvx = 0, pvy = 0) => {
+// Player animation pose system
+const getPlayerPose = (animState, animFrame, facing) => {
+  const pose = {
+    torsoY: 0, torsoX: 0,
+    leftLegX: 0, leftLegY: 0,
+    rightLegX: 0, rightLegY: 0,
+    leftArmY: 0, rightArmY: 0,
+    leftArmAngle: 0, rightArmAngle: 0,
+    headY: 0, eyesClosed: false, dustSpawn: false,
+  };
+
+  switch (animState) {
+    case 'idle': {
+      pose.torsoY = Math.sin(animFrame * 0.06) * 1.5;
+      pose.headY = Math.sin(animFrame * 0.06) * 0.8;
+      pose.leftArmAngle = Math.sin(animFrame * 0.04) * 0.05;
+      pose.rightArmAngle = Math.sin(animFrame * 0.04 + 1) * 0.05;
+      pose.eyesClosed = (animFrame % 180 > 174);
+      break;
+    }
+    case 'run': {
+      const phase = Math.floor((animFrame / 8) % 4);
+      const stride = 4;
+      if (phase === 0) { pose.leftLegX = stride; pose.rightLegX = -stride; }
+      else if (phase === 1) { pose.leftLegX = 0; pose.rightLegX = 0; pose.leftLegY = -1; }
+      else if (phase === 2) { pose.leftLegX = -stride; pose.rightLegX = stride; }
+      else { pose.leftLegX = 0; pose.rightLegX = 0; pose.rightLegY = -1; }
+      pose.torsoX = facing * 1;
+      pose.torsoY = Math.abs(Math.sin(animFrame * 0.25)) * -1.5;
+      pose.leftArmAngle = Math.sin(animFrame * 0.25) * 0.4;
+      pose.rightArmAngle = -Math.sin(animFrame * 0.25) * 0.4;
+      pose.dustSpawn = (animFrame % 16 === 0);
+      break;
+    }
+    case 'jump': {
+      pose.leftArmY = -4; pose.rightArmY = -4;
+      pose.leftArmAngle = -0.3; pose.rightArmAngle = 0.3;
+      pose.leftLegY = 2; pose.rightLegY = 2;
+      pose.torsoY = -1;
+      break;
+    }
+    case 'fall': {
+      pose.leftArmAngle = 0.4; pose.rightArmAngle = -0.4;
+      pose.leftArmY = 2; pose.rightArmY = 2;
+      pose.leftLegY = -2; pose.rightLegY = -2;
+      pose.headY = -1;
+      break;
+    }
+    case 'attack': {
+      const t = Math.min(animFrame / 15, 1);
+      const swing = t < 0.4 ? t / 0.4 : 1 - (t - 0.4) / 0.6;
+      pose.rightArmAngle = -1.3 * swing;
+      pose.rightArmY = -3 * swing;
+      pose.torsoX = facing * 2 * swing;
+      pose.leftArmAngle = 0.3 * swing;
+      break;
+    }
+    case 'hurt': {
+      const t = Math.min(animFrame / 15, 1);
+      const intensity = 1 - t;
+      pose.torsoX = -facing * 3 * intensity;
+      pose.leftArmAngle = -0.5 * intensity;
+      pose.rightArmAngle = 0.5 * intensity;
+      pose.leftArmY = -2 * intensity;
+      pose.rightArmY = -2 * intensity;
+      pose.headY = 1 * intensity;
+      break;
+    }
+  }
+  return pose;
+};
+
+const drawPlayer = (ctx, x, y, f, gnd, frame, pvx = 0, pvy = 0, pose = null) => {
   if (!scarfSegments) initScarf();
 
   ctx.save();
   ctx.translate(x + 14, y);
   ctx.scale(f > 0 ? 1 : -1, 1);
 
-  const lo = gnd ? Math.sin(frame * 0.12) * 3 : 2;
+  // Pose-driven offsets (fallback to classic sine wave when no pose)
+  const pTX = pose ? pose.torsoX : 0;
+  const pTY = pose ? pose.torsoY : 0;
+  const pHY = pose ? pose.headY : 0;
+  const pLLX = pose ? pose.leftLegX : 0;
+  const pLLY = pose ? pose.leftLegY : 0;
+  const pRLX = pose ? pose.rightLegX : 0;
+  const pRLY = pose ? pose.rightLegY : 0;
+  const lo = pose ? 0 : (gnd ? Math.sin(frame * 0.12) * 3 : 2); // legacy fallback
 
   // === FLOWING SCARF (simplified physics) ===
   const scarfAnchorX = -6;
@@ -1438,74 +1863,92 @@ const drawPlayer = (ctx, x, y, f, gnd, frame, pvx = 0, pvy = 0) => {
   ctx.lineWidth = 3;
   ctx.stroke();
 
-  // === CLASSIC PIXEL SAMURAI (cleaner design) ===
+  // === CLASSIC PIXEL SAMURAI (with animation poses) ===
 
   // Boots
   ctx.fillStyle = '#3a2518';
-  ctx.fillRect(-8, 32, 7, 8);
-  ctx.fillRect(1 + lo, 32, 7, 8);
+  ctx.fillRect(-8 + pLLX, 32 + pLLY, 7, 8);
+  ctx.fillRect(1 + lo + pRLX, 32 + pRLY, 7, 8);
 
   // Legs (hakama pants)
   ctx.fillStyle = '#1a3a6a';
-  ctx.fillRect(-9, 22, 8, 12);
-  ctx.fillRect(1 + lo * 0.5, 22, 8, 12);
+  ctx.fillRect(-9 + pLLX, 22 + pLLY, 8, 12);
+  ctx.fillRect(1 + lo * 0.5 + pRLX, 22 + pRLY, 8, 12);
 
   // Torso (gi/kimono)
   ctx.fillStyle = '#2851a3';
-  ctx.fillRect(-10, 10, 20, 14);
+  ctx.fillRect(-10 + pTX, 10 + pTY, 20, 14);
 
   // Kimono collar/trim
   ctx.fillStyle = '#c0392b';
-  ctx.fillRect(-10, 10, 20, 3);
-  ctx.fillRect(-8, 16, 3, 6);
-  ctx.fillRect(5, 16, 3, 6);
+  ctx.fillRect(-10 + pTX, 10 + pTY, 20, 3);
+  ctx.fillRect(-8 + pTX, 16 + pTY, 3, 6);
+  ctx.fillRect(5 + pTX, 16 + pTY, 3, 6);
 
   // Shoulder armor
   ctx.fillStyle = '#7f1d1d';
-  ctx.fillRect(-13, 9, 5, 6);
-  ctx.fillRect(8, 9, 5, 6);
+  ctx.fillRect(-13 + pTX, 9 + pTY, 5, 6);
+  ctx.fillRect(8 + pTX, 9 + pTY, 5, 6);
 
-  // Arms
+  // Left arm (with rotation)
+  ctx.save();
+  ctx.translate(-10 + pTX, 13 + pTY);
+  ctx.rotate(pose ? pose.leftArmAngle : 0);
   ctx.fillStyle = '#deb887';
-  ctx.fillRect(-12, 15, 4, 8);
-  ctx.fillRect(8, 15, 4, 8);
+  ctx.fillRect(-2, 2 + (pose ? pose.leftArmY : 0), 4, 8);
+  ctx.restore();
+
+  // Right arm (with rotation)
+  ctx.save();
+  ctx.translate(10 + pTX, 13 + pTY);
+  ctx.rotate(pose ? pose.rightArmAngle : 0);
+  ctx.fillStyle = '#deb887';
+  ctx.fillRect(-2, 2 + (pose ? pose.rightArmY : 0), 4, 8);
+  ctx.restore();
 
   // Head/face
   ctx.fillStyle = '#deb887';
-  ctx.fillRect(-7, -4, 14, 14);
+  ctx.fillRect(-7 + pTX, -4 + pHY + pTY, 14, 14);
 
   // Headband
   ctx.fillStyle = '#c0392b';
-  ctx.fillRect(-8, -1, 16, 3);
+  ctx.fillRect(-8 + pTX, -1 + pHY + pTY, 16, 3);
 
   // Headband tail
   ctx.fillStyle = '#e74c3c';
-  ctx.fillRect(8, -1, 6, 2);
-  ctx.fillRect(8, 1, 4, 2);
+  ctx.fillRect(8 + pTX, -1 + pHY + pTY, 6, 2);
+  ctx.fillRect(8 + pTX, 1 + pHY + pTY, 4, 2);
 
   // Hair
   ctx.fillStyle = '#1a1a2e';
-  ctx.fillRect(-7, -6, 14, 4);
-  ctx.fillRect(-7, -4, 3, 4);
-  ctx.fillRect(8, -4, 3, 4);
+  ctx.fillRect(-7 + pTX, -6 + pHY + pTY, 14, 4);
+  ctx.fillRect(-7 + pTX, -4 + pHY + pTY, 3, 4);
+  ctx.fillRect(8 + pTX, -4 + pHY + pTY, 3, 4);
 
-  // Eyes
-  ctx.fillStyle = '#1a1a2e';
-  ctx.fillRect(-3, 2, 3, 3);
-  ctx.fillRect(3, 2, 3, 3);
-  ctx.fillStyle = '#fff';
-  ctx.fillRect(-2, 3, 1, 1);
-  ctx.fillRect(4, 3, 1, 1);
+  // Eyes (skip when blinking)
+  if (!(pose && pose.eyesClosed)) {
+    ctx.fillStyle = '#1a1a2e';
+    ctx.fillRect(-3 + pTX, 2 + pHY + pTY, 3, 3);
+    ctx.fillRect(3 + pTX, 2 + pHY + pTY, 3, 3);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(-2 + pTX, 3 + pHY + pTY, 1, 1);
+    ctx.fillRect(4 + pTX, 3 + pHY + pTY, 1, 1);
+  } else {
+    // Closed eyes (horizontal lines)
+    ctx.fillStyle = '#1a1a2e';
+    ctx.fillRect(-3 + pTX, 3 + pHY + pTY, 3, 1);
+    ctx.fillRect(3 + pTX, 3 + pHY + pTY, 3, 1);
+  }
 
   // Mouth
   ctx.fillStyle = '#a0522d';
-  ctx.fillRect(-1, 7, 4, 1);
+  ctx.fillRect(-1 + pTX, 7 + pHY + pTY, 4, 1);
 
   // === KATANA (sheathed on back) ===
   ctx.fillStyle = '#8B7355';
-  ctx.fillRect(-14, 18, 3, 6);
+  ctx.fillRect(-14 + pTX, 18 + pTY, 3, 6);
   ctx.fillStyle = '#d4d4d8';
-  ctx.fillRect(-15, 6, 2, 14);
+  ctx.fillRect(-15 + pTX, 6 + pTY, 2, 14);
 
   ctx.restore();
 };
@@ -2297,6 +2740,8 @@ export default function HanziSamurai() {
   const [vocabHskFilter, setVocabHskFilter] = useState(0); // 0=All, 1/2/3=specific HSK level
   const [voiceHeld, setVoiceHeld] = useState(false);
   voiceHeldSetter = setVoiceHeld; // expose to module-level speech functions
+  const [masterVolume, setMasterVolume] = useState(0.3);
+  const [musicMuted, setMusicMuted] = useState(false);
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [isGuest, setIsGuest] = useState(false);
@@ -2355,6 +2800,21 @@ export default function HanziSamurai() {
   useEffect(() => { gameStateRef.current = gameState; }, [gameState]);
   useEffect(() => { skillsRef.current = stageSkills; }, [stageSkills]);
 
+  // Music engine — crossfade on game state or theme change
+  const currentThemeRef = useRef(0);
+  useEffect(() => {
+    const themeIdx = sRef.current ? (sRef.current.themeIdx || 0) : 0;
+    currentThemeRef.current = themeIdx;
+    musicEngine.crossfadeTo(gameState, themeIdx);
+  }, [gameState, stageNum]);
+
+  // Sync volume
+  useEffect(() => { musicEngine.setVolume(masterVolume); }, [masterVolume]);
+  useEffect(() => { musicEngine.setMuted(musicMuted); }, [musicMuted]);
+
+  // Cleanup music on unmount
+  useEffect(() => () => { musicEngine.stop(); }, []);
+
   // ============================================================
   // MOBILE DETECTION & RESPONSIVE SIZING
   // ============================================================
@@ -2383,6 +2843,7 @@ export default function HanziSamurai() {
 
   // Touch control handlers for mobile
   const handleTouchStart = useCallback((action) => {
+    if (!musicEngine.initialized) musicEngine.init();
     const s = sRef.current;
     if (!s || s.stageComplete) return;
 
@@ -2438,6 +2899,7 @@ export default function HanziSamurai() {
         playSound('skill');
         s.chargingSkill = null;
         s.chargeStart = 0;
+        s.attackTimer = 15;
       }
     }
   }, []);
@@ -2507,10 +2969,16 @@ export default function HanziSamurai() {
       combo: 0, maxCombo: 0, comboTimer: 0,
       wrongPenaltyCooldown: 0,
       voiceFeedback: null,
+      // Animation
+      animState: 'idle', animFrame: 0, attackTimer: 0,
+      // Enemy projectiles
+      enemyProjectiles: [],
       // Endless mode tracking
       isEndless,
       endlessWave: waveNum || 1,
       enemiesKilled: 0,
+      // Theme index for music
+      themeIdx: stage.themeIdx,
     };
     setPlayerHP(5);
     setScrollBanners([]);
@@ -2522,6 +2990,7 @@ export default function HanziSamurai() {
   // ============================================================
   useEffect(() => {
     const kd = (e) => {
+      if (!musicEngine.initialized) musicEngine.init();
       keysRef.current[e.code] = true;
       const s = sRef.current;
       if (!s || s.stageComplete) return;
@@ -2593,6 +3062,7 @@ export default function HanziSamurai() {
           playSound(`skill_${skill.element.id}`);
           s.chargingSkill = null;
           s.chargeStart = 0;
+          s.attackTimer = 15;
         }
       }
     };
@@ -2757,6 +3227,17 @@ export default function HanziSamurai() {
         if (s.py > H + 50) { s.px = 60; s.py = GROUND - s.ph; s.pvy = 0; s.hp--; setPlayerHP(s.hp); playSound('damage'); }
 
         if (s.iframes > 0) s.iframes--;
+        if (s.attackTimer > 0) s.attackTimer--;
+
+        // Animation state machine
+        let newAnim = 'idle';
+        if (s.iframes > 0 && s.iframes > 45) newAnim = 'hurt';
+        else if (s.attackTimer > 0) newAnim = 'attack';
+        else if (!s.grounded && s.pvy < -1) newAnim = 'jump';
+        else if (!s.grounded && s.pvy > 1) newAnim = 'fall';
+        else if (Math.abs(s.pvx) > 0.5 && s.grounded) newAnim = 'run';
+        if (newAnim !== s.animState) { s.animState = newAnim; s.animFrame = 0; }
+        s.animFrame++;
 
         // Skill cooldowns
         s.skills.forEach(sk => { if (sk.cooldown > 0) sk.cooldown--; });
@@ -2872,7 +3353,7 @@ export default function HanziSamurai() {
                 // For swarms, also deal damage since they only have 1 HP
                 if (e.type === 5) {
                   e.hp = 0;
-                  handleEnemyKill(e);
+                  if (!e.dying) { e.dying = true; e.deathTimer = 30; handleEnemyKill(e); }
                 }
               }
             }
@@ -2891,7 +3372,25 @@ export default function HanziSamurai() {
 
         // ===== ENEMY AI =====
         s.enemies.forEach(e => {
+          // Death animation processing
+          if (e.dying) {
+            e.deathTimer--;
+            if (!e.deathParticlesSpawned) {
+              e.deathParticlesSpawned = true;
+              const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
+              for (let i = 0; i < 10; i++) {
+                particles.spawn('ink_splash', cx, cy, {
+                  vx: (Math.random() - 0.5) * 6, vy: (Math.random() - 0.5) * 6 - 2,
+                  color: ENEMY_TYPES[e.type]?.colors.armor || '#555', size: 4 + Math.random() * 4,
+                });
+              }
+            }
+            return; // Skip AI while dying
+          }
           if (e.hp <= 0) return;
+
+          // Attack cooldown tick
+          if (e.attackCooldown > 0) e.attackCooldown--;
 
           // ===== STATUS EFFECT PROCESSING =====
           // Burning (fire) - damage over time
@@ -2907,7 +3406,7 @@ export default function HanziSamurai() {
                 vy: -2 - Math.random() * 2,
                 color: STATUS_EFFECTS.burning.particleColor,
               });
-              if (e.hp <= 0) handleEnemyKill(e);
+              if (e.hp <= 0 && !e.dying) { e.dying = true; e.deathTimer = 30; handleEnemyKill(e); }
             }
           }
 
@@ -3003,26 +3502,62 @@ export default function HanziSamurai() {
             }
           }
 
-          // State machine
+          // State machine (with attack system)
           e.stateTimer--;
           const dx = s.px - e.x;
-          if (e.state === 'idle') {
-            if (Math.abs(dx) < e.alertRange && e.type !== 5) { e.state = 'alert'; e.stateTimer = 30; }
-            else if (e.stateTimer <= 0) { e.dir *= -1; e.stateTimer = 120 + Math.random() * 60; }
-          } else if (e.state === 'alert') {
-            if (e.stateTimer <= 0) { e.state = 'chase'; e.stateTimer = 300; }
-          } else if (e.state === 'chase') {
-            if (Math.abs(dx) > e.alertRange * 2) { e.state = 'idle'; e.stateTimer = 60; }
-            else {
-              e.dir = dx > 0 ? 1 : -1;
-              e.x += e.dir * e.chaseSpeed * speedMult;  // Apply speed multiplier
+          const ady = Math.abs(s.py - e.y);
+          const atkCfg = ENEMY_ATTACKS[ENEMY_TYPES[e.type]?.name];
+
+          if (e.attackState === 'telegraph') {
+            e.attackTimer--;
+            e.dir = dx > 0 ? 1 : -1;
+            if (e.attackTimer <= 0) { e.attackState = 'attacking'; e.attackTimer = atkCfg.attack; e.attackHitDealt = false; }
+          } else if (e.attackState === 'attacking') {
+            e.attackTimer--;
+            if (!e.attackHitDealt && e.attackTimer <= atkCfg.attack / 2) {
+              e.attackHitDealt = true;
+              if (atkCfg.projectile) {
+                s.enemyProjectiles.push({ x: e.x + e.w / 2, y: e.y + e.h / 2, vx: e.dir * atkCfg.projSpeed, damage: atkCfg.dmg, life: atkCfg.projLife, type: 'kunai' });
+                playSound('kunai_throw');
+              } else {
+                playSound('enemy_attack');
+                const hitDist = Math.abs((s.px + s.pw / 2) - (e.x + e.w / 2));
+                if (hitDist < atkCfg.range && ady < 50 && s.iframes === 0) {
+                  s.hp -= atkCfg.dmg; setPlayerHP(s.hp); s.iframes = 60;
+                  s.pvx = (s.px < e.x ? -5 : 5); s.pvy = -4;
+                  playSound('damage'); screenShake.add(6, 10);
+                }
+              }
             }
-            if (e.stateTimer <= 0) { e.state = 'idle'; e.stateTimer = 120; }
+            if (e.attackTimer <= 0) { e.attackState = 'recovery'; e.attackTimer = atkCfg.recovery; }
+          } else if (e.attackState === 'recovery') {
+            e.attackTimer--;
+            if (e.attackTimer <= 0) { e.attackState = null; e.attackCooldown = atkCfg.cd; e.state = 'chase'; e.stateTimer = 300; }
+          } else {
+            // Normal state machine (idle/alert/chase)
+            if (e.state === 'idle') {
+              if (Math.abs(dx) < e.alertRange && e.type !== 5) { e.state = 'alert'; e.stateTimer = 30; }
+              else if (e.stateTimer <= 0) { e.dir *= -1; e.stateTimer = 120 + Math.random() * 60; }
+            } else if (e.state === 'alert') {
+              if (e.stateTimer <= 0) { e.state = 'chase'; e.stateTimer = 300; }
+            } else if (e.state === 'chase') {
+              if (Math.abs(dx) > e.alertRange * 2) { e.state = 'idle'; e.stateTimer = 60; }
+              else {
+                e.dir = dx > 0 ? 1 : -1;
+                const effectiveRange = atkCfg ? (atkCfg.projectile ? atkCfg.range * 0.8 : atkCfg.range + 10) : 40;
+                if (atkCfg && Math.abs(dx) < effectiveRange && e.attackCooldown <= 0 && ady < 60) {
+                  e.attackState = 'telegraph'; e.attackTimer = atkCfg.telegraph;
+                } else {
+                  e.x += e.dir * e.chaseSpeed * speedMult;
+                }
+              }
+              if (e.stateTimer <= 0) { e.state = 'idle'; e.stateTimer = 120; }
+            }
           }
 
-          // Patrol movement
-          if (e.state === 'idle') {
-            e.x += e.dir * e.spd * 0.5 * speedMult;  // Apply speed multiplier
+          // Patrol movement (only when in idle state, no attack active)
+          if (e.state === 'idle' && !e.attackState) {
+            e.x += e.dir * e.spd * 0.5 * speedMult;
           }
 
           // ===== ENEMY GRAVITY & PLATFORM PHYSICS =====
@@ -3070,8 +3605,8 @@ export default function HanziSamurai() {
             e.dlgDuration = 360;
           }
 
-          // Contact with player (damage)
-          if (s.iframes === 0 && s.px + s.pw > e.x && s.px < e.x + e.w && s.py + s.ph > e.y && s.py < e.y + e.h) {
+          // Contact with player (damage) — disabled during attack sequence (attacks handle their own damage)
+          if (s.iframes === 0 && !e.attackState && s.px + s.pw > e.x && s.px < e.x + e.w && s.py + s.ph > e.y && s.py < e.y + e.h) {
             s.hp--; setPlayerHP(s.hp); s.iframes = 60; playSound('damage');
             s.pvx = (s.px < e.x ? -5 : 5); s.pvy = -4;
           }
@@ -3084,7 +3619,7 @@ export default function HanziSamurai() {
         s.skillProjectiles = s.skillProjectiles.filter(proj => {
           let alive = true;
           s.enemies.forEach(e => {
-            if (e.hp > 0 && proj.x > e.x && proj.x < e.x + e.w && proj.y > e.y && proj.y < e.y + e.h) {
+            if (e.hp > 0 && !e.dying && proj.x > e.x && proj.x < e.x + e.w && proj.y > e.y && proj.y < e.y + e.h) {
               if (e.shieldActive) {
                 if (proj.skillIdx === e.shieldSkillIdx) {
                   // Correct skill! Break shield with dramatic feedback
@@ -3158,7 +3693,7 @@ export default function HanziSamurai() {
                     applyStatusEffect(e, proj.element.id);
                   }
 
-                  if (e.hp <= 0) handleEnemyKill(e);
+                  if (e.hp <= 0 && !e.dying) { e.dying = true; e.deathTimer = 30; handleEnemyKill(e); }
                 } else {
                   // Wrong skill - deflect with feedback
                   playSound('shield_deflect');
@@ -3215,8 +3750,9 @@ export default function HanziSamurai() {
                   applyStatusEffect(e, proj.element.id);
                 }
 
-                if (e.hp <= 0) {
+                if (e.hp <= 0 && !e.dying) {
                   // BIG explosion on kill
+                  e.dying = true; e.deathTimer = 30;
                   screenShake.add(15, 20);
                   hitstop.trigger(8);
                   spawnExplosion(e.x + e.w / 2, e.y + e.h / 2, proj.element.color, 1.5);
@@ -3228,9 +3764,24 @@ export default function HanziSamurai() {
           return alive;
         });
 
+        // ===== ENEMY PROJECTILES =====
+        s.enemyProjectiles = s.enemyProjectiles.map(proj => ({ ...proj, x: proj.x + proj.vx, life: proj.life - 1 }))
+          .filter(proj => proj.life > 0 && proj.x > s.camX - 50 && proj.x < s.camX + W + 50);
+        s.enemyProjectiles = s.enemyProjectiles.filter(proj => {
+          if (s.iframes === 0 &&
+              s.px + s.pw > proj.x - 4 && s.px < proj.x + 4 &&
+              s.py + s.ph > proj.y - 4 && s.py < proj.y + 4) {
+            s.hp -= proj.damage; setPlayerHP(s.hp); s.iframes = 60;
+            s.pvx = (proj.vx > 0 ? 5 : -5); s.pvy = -4;
+            playSound('damage'); screenShake.add(4, 8);
+            return false;
+          }
+          return true;
+        });
+
         // ===== STAGE COMPLETE =====
         const allScrollsCollected = s.isEndless ? true : s.scrolls.every(sc => sc.collected);
-        const allEnemiesDefeated = s.enemies.every(e => e.hp <= 0);
+        const allEnemiesDefeated = s.enemies.every(e => e.hp <= 0 && !e.dying);
 
         if (allScrollsCollected && allEnemiesDefeated && !s.stageComplete) {
           s.stageComplete = true;
@@ -4293,7 +4844,16 @@ export default function HanziSamurai() {
       s.scrolls.forEach(sc => { if (!sc.collected) drawScroll(ctx, sc, s.frame); });
 
       s.enemies.forEach(e => {
-        if (e.hp <= 0) return;
+        if (e.hp <= 0 && !e.dying) return;
+
+        // Death dissolve effect
+        if (e.dying) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, e.deathTimer / 30);
+          drawEnemy(ctx, e, s.frame, s.skills);
+          ctx.restore();
+          return;
+        }
 
         // Apply twitch offset for electrified enemies
         const drawX = e.x + (e.ticOffset?.x || 0);
@@ -4302,6 +4862,21 @@ export default function HanziSamurai() {
         // Temporarily modify e.x/e.y for drawing
         const origX = e.x, origY = e.y;
         e.x = drawX; e.y = drawY;
+
+        // === ATTACK TELEGRAPH VISUAL ===
+        if (e.attackState === 'telegraph') {
+          const pulse = Math.sin(s.frame * 0.3) * 0.3 + 0.7;
+          ctx.save();
+          ctx.globalAlpha = pulse;
+          ctx.fillStyle = '#ff4444';
+          ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('⚠', e.x + e.w / 2, e.y - 18);
+          ctx.textAlign = 'left'; ctx.globalAlpha = 1;
+          // Red flash on body
+          ctx.fillStyle = `rgba(255, 0, 0, ${Math.sin(s.frame * 0.3) * 0.15 + 0.1})`;
+          ctx.fillRect(e.x - 2, e.y - 2, e.w + 4, e.h + 4);
+          ctx.restore();
+        }
 
         // === STATUS EFFECT VISUAL OVERLAYS ===
         ctx.save();
@@ -4412,12 +4987,32 @@ export default function HanziSamurai() {
         }
       });
 
-      if (s.iframes === 0 || s.frame % 4 < 2)
-        drawPlayer(ctx, s.px, s.py, s.facing, s.grounded, s.frame, s.pvx, s.pvy);
+      if (s.iframes === 0 || s.frame % 4 < 2) {
+        const playerPose = getPlayerPose(s.animState, s.animFrame, s.facing);
+        drawPlayer(ctx, s.px, s.py, s.facing, s.grounded, s.frame, s.pvx, s.pvy, playerPose);
+        // Running dust particles
+        if (playerPose.dustSpawn && s.grounded) {
+          particles.spawn('dust', s.px + s.pw / 2, s.py + s.ph, { count: 2 });
+        }
+      }
 
       // Skill projectiles
       s.skillProjectiles.forEach(proj => {
         drawSkillProjectile(ctx, proj, s.frame);
+      });
+
+      // Enemy projectiles (kunai etc.)
+      s.enemyProjectiles.forEach(proj => {
+        ctx.save();
+        ctx.translate(proj.x, proj.y);
+        ctx.rotate(proj.vx > 0 ? 0 : Math.PI);
+        ctx.fillStyle = '#444';
+        ctx.beginPath();
+        ctx.moveTo(8, 0); ctx.lineTo(-4, -3); ctx.lineTo(-4, 3);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#8b4513';
+        ctx.fillRect(-6, -1.5, 4, 3);
+        ctx.restore();
       });
 
       ctx.restore();
@@ -4952,6 +5547,7 @@ export default function HanziSamurai() {
           </p>
           <button
             onClick={() => {
+              if (!musicEngine.initialized) musicEngine.init();
               if (!isEndless) saveGame(stageNum, srsMap);
               initState(stageSkills);
               setGameState('playing');
@@ -5082,6 +5678,22 @@ export default function HanziSamurai() {
           <p>↑ Jump</p>
           <p>1-4 Skills (hold to charge)</p>
           <p className="text-amber-400 font-bold mt-4">PINYIN → HANZI</p>
+        </div>
+
+        {/* Volume control — bottom left */}
+        <div className="absolute bottom-3 left-4 flex items-center gap-2 z-10">
+          <button
+            onClick={() => { if (!musicEngine.initialized) musicEngine.init(); setMusicMuted(m => !m); }}
+            className="text-lg w-8 h-8 flex items-center justify-center bg-stone-800/80 rounded hover:bg-stone-700 transition-colors"
+            title={musicMuted ? 'Unmute' : 'Mute'}
+          >{musicMuted ? '🔇' : '🔊'}</button>
+          <input
+            type="range" min="0" max="100" value={Math.round(masterVolume * 100)}
+            onChange={e => { if (!musicEngine.initialized) musicEngine.init(); setMasterVolume(e.target.value / 100); }}
+            className="w-20 md:w-28 h-1.5 accent-amber-500 cursor-pointer"
+            style={{ verticalAlign: 'middle' }}
+            title={`Volume: ${Math.round(masterVolume * 100)}%`}
+          />
         </div>
 
         {/* New Game confirmation modal */}
@@ -5451,6 +6063,13 @@ export default function HanziSamurai() {
   return (
     <div ref={containerRef} className={`${landscapeContainer} relative overflow-hidden`} style={{ ...landscapeStyle, touchAction: 'none' }}>
       <canvas ref={canvasRef} width={W} height={H} className="w-full h-full bg-black block" style={{ touchAction: 'none' }} tabIndex={0} />
+
+      {/* In-game mute toggle */}
+      <button
+        onClick={() => { setMusicMuted(m => !m); }}
+        className="absolute top-2 right-2 z-40 w-8 h-8 flex items-center justify-center bg-black/50 rounded text-sm hover:bg-black/70 transition-colors"
+        style={{ lineHeight: 1 }}
+      >{musicMuted ? '🔇' : '🔊'}</button>
 
       {/* Mobile Touch Controls */}
       {isMobile && (
