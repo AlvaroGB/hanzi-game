@@ -2494,7 +2494,7 @@ const spawnElementSkill = (s, skill, idx, chargeLevel, size, damage, speed, onKi
         }
         if (!e.shieldActive) {
           e.hp -= damage;
-          applyStatusEffect(e, 'stone');
+          e.stunned = STATUS_EFFECTS.stunned.duration; // Apply stone stun directly (module-level)
           spawnExplosion(ex, ey, elem.color, 0.5 + damage * 0.15);
           if (e.hp <= 0 && !e.dying) { e.dying = true; e.deathTimer = 30; if (onKill) onKill(e); }
         } else {
