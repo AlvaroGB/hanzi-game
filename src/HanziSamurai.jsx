@@ -2456,26 +2456,29 @@ const spawnElementSkill = (s, skill, idx, chargeLevel, size, damage, speed, onKi
 
   if (elem.id === 'stone') {
     // === STONE: AOE QUAKE — instant damage around player, no projectile ===
-    const radius = (60 + chargeLevel * 25) * size;
-    screenShake.add(12 + chargeLevel * 4, 15 + chargeLevel * 5);
-    // Brown dust ring particles
-    for (let i = 0; i < 16 + chargeLevel * 6; i++) {
-      const angle = (i / (16 + chargeLevel * 6)) * Math.PI * 2;
-      const dist = radius * (0.4 + Math.random() * 0.6);
+    const radius = (105 + chargeLevel * 44) * size; // 75% larger AOE
+    screenShake.add(16 + chargeLevel * 6, 20 + chargeLevel * 7);
+    // Dense brown dust ring particles — more and bigger for visibility
+    const dustCount = 28 + chargeLevel * 10;
+    for (let i = 0; i < dustCount; i++) {
+      const angle = (i / dustCount) * Math.PI * 2;
+      const dist = radius * (0.3 + Math.random() * 0.7);
       particles.spawn('dust', cx + Math.cos(angle) * dist, s.py + s.ph, {
-        vx: Math.cos(angle) * (2 + Math.random() * 2),
-        vy: -1 - Math.random() * 3,
+        vx: Math.cos(angle) * (3 + Math.random() * 3),
+        vy: -2 - Math.random() * 4,
         color: '#8b7355',
         count: 1,
+        size: 5 + Math.random() * 4,
       });
     }
-    // Rock debris particles
-    for (let i = 0; i < 8 + chargeLevel * 3; i++) {
-      particles.spawn('spark', cx + (Math.random() - 0.5) * radius * 1.2, s.py + s.ph - Math.random() * 20, {
-        vx: (Math.random() - 0.5) * 5,
-        vy: -3 - Math.random() * 5,
-        color: ['#7a6644', '#665533', '#998877'][Math.floor(Math.random() * 3)],
-        life: 30 + Math.random() * 20,
+    // Heavy rock debris — many more chunks flying
+    const debrisCount = 14 + chargeLevel * 5;
+    for (let i = 0; i < debrisCount; i++) {
+      particles.spawn('spark', cx + (Math.random() - 0.5) * radius * 1.4, s.py + s.ph - Math.random() * 25, {
+        vx: (Math.random() - 0.5) * 7,
+        vy: -4 - Math.random() * 7,
+        color: ['#7a6644', '#665533', '#998877', '#b09060'][Math.floor(Math.random() * 4)],
+        life: 40 + Math.random() * 25,
       });
     }
     // Damage nearby enemies
@@ -2534,7 +2537,7 @@ const spawnElementSkill = (s, skill, idx, chargeLevel, size, damage, speed, onKi
   }
 
   if (elem.id === 'fire') {
-    // === FIRE: Thrown flaming sword — fast, piercing ===
+    // === FIRE: Thrown flaming sword — fast, single-target impact ===
     return [{
       x: cx, y: cy,
       vx: s.facing * (speed + 4),
@@ -2542,7 +2545,7 @@ const spawnElementSkill = (s, skill, idx, chargeLevel, size, damage, speed, onKi
       element: elem, vocab: skill.vocab,
       life: 70 + chargeLevel * 20,
       chargeLevel, size: size * 1.3, damage,
-      type: 'sword', piercing: true, hitEnemies: new Set(),
+      type: 'sword',
     }];
   }
 
@@ -2585,22 +2588,58 @@ const drawSkillProjectile = (ctx, proj, frame) => {
   const size = proj.size || 1;
   const chargeLevel = proj.chargeLevel || 1;
 
-  // === QUAKE RING (stone AOE visual) ===
+  // === QUAKE RING (stone AOE visual) — big, obvious ground-pound effect ===
   if (proj.type === 'quake_ring') {
     const progress = 1 - proj.life / 25;
-    const ringR = proj.radius * (0.3 + progress * 0.7);
+    const ringR = proj.radius * (0.2 + progress * 0.8);
+    const fadeAlpha = (1 - progress);
     ctx.save();
-    ctx.globalAlpha = (1 - progress) * 0.5;
-    ctx.strokeStyle = '#8b7355';
-    ctx.lineWidth = 4 * (1 - progress);
+
+    // Bold filled shockwave (very visible brown/amber tint across the area)
+    ctx.globalAlpha = fadeAlpha * 0.35;
+    ctx.fillStyle = '#a08050';
     ctx.beginPath();
-    ctx.ellipse(x, y, ringR, ringR * 0.3, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    // Inner brown tint
-    ctx.fillStyle = 'rgba(122,102,68,0.15)';
-    ctx.beginPath();
-    ctx.ellipse(x, y, ringR * 0.8, ringR * 0.25, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, y, ringR, ringR * 0.35, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    // Inner brighter core
+    ctx.globalAlpha = fadeAlpha * 0.45;
+    ctx.fillStyle = '#c0a060';
+    ctx.beginPath();
+    ctx.ellipse(x, y, ringR * 0.5, ringR * 0.18, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Thick outer ring stroke
+    ctx.globalAlpha = fadeAlpha * 0.7;
+    ctx.strokeStyle = '#8b6914';
+    ctx.lineWidth = 6 * fadeAlpha + 2;
+    ctx.beginPath();
+    ctx.ellipse(x, y, ringR, ringR * 0.35, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Second expanding ring (slightly behind)
+    const ring2R = ringR * 0.75;
+    ctx.globalAlpha = fadeAlpha * 0.4;
+    ctx.strokeStyle = '#a08050';
+    ctx.lineWidth = 3 * fadeAlpha + 1;
+    ctx.beginPath();
+    ctx.ellipse(x, y, ring2R, ring2R * 0.3, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Ground crack lines radiating outward
+    ctx.globalAlpha = fadeAlpha * 0.6;
+    ctx.strokeStyle = '#5a4020';
+    ctx.lineWidth = 2;
+    const crackCount = 8 + (proj.chargeLevel || 1) * 2;
+    for (let i = 0; i < crackCount; i++) {
+      const angle = (i / crackCount) * Math.PI * 2 + progress * 0.3;
+      const len = ringR * (0.4 + progress * 0.5);
+      ctx.beginPath();
+      ctx.moveTo(x + Math.cos(angle) * 8, y + Math.sin(angle) * 3);
+      ctx.lineTo(x + Math.cos(angle) * len, y + Math.sin(angle) * len * 0.35);
+      ctx.stroke();
+    }
+
     ctx.restore();
     return;
   }
