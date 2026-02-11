@@ -788,47 +788,47 @@ const playSound = (t) => {
 // ============================================================
 // CHINESE SPEECH SYNTHESIS (Web Speech API)
 // ============================================================
-// Cache the best Chinese voice once found
-let _cachedChineseVoice = null;
-let _voiceCacheReady = false;
+// Cache Chinese voices — build a pool and rotate for variety
+let _chineseVoicePool = [];
+let _voicePoolReady = false;
+let _voiceRotationIdx = 0;
 
-const findBestChineseVoice = () => {
+const buildChineseVoicePool = () => {
   const voices = window.speechSynthesis.getVoices();
-  const chinese = voices.filter(v => v.lang.startsWith('zh'));
-  if (chinese.length === 0) return null;
+  const chinese = voices.filter(v => v.lang.startsWith('zh') && v.lang.includes('CN'));
+  if (chinese.length === 0) {
+    // Fallback: any Chinese voice (Cantonese, Taiwan, etc.)
+    const anyChinese = voices.filter(v => v.lang.startsWith('zh'));
+    if (anyChinese.length > 0) { _chineseVoicePool = anyChinese; return; }
+    return;
+  }
 
-  // Prefer natural/premium voices (iOS, macOS, Edge have high-quality ones)
-  // Priority: 1) Voices with "Natural" or "Premium" in name
-  //           2) Female voices (Tingting, Lili, Meijia) — generally higher quality
-  //           3) Non-"Google" voices (platform-native tend to be better)
-  //           4) Any zh-CN voice
   const naturalKeywords = ['natural', 'premium', 'enhanced', 'neural', 'online'];
   const preferredNames = ['tingting', 'lili', 'meijia', 'sinji', 'tian-tian', 'yue'];
 
-  // Score each voice
+  // Score and sort, keep ALL decent voices for rotation
   const scored = chinese.map(v => {
     const nameLower = v.name.toLowerCase();
     let score = 0;
     if (naturalKeywords.some(k => nameLower.includes(k))) score += 100;
     if (preferredNames.some(k => nameLower.includes(k))) score += 50;
     if (!nameLower.includes('google')) score += 20;
-    if (v.lang === 'zh-CN') score += 10; // Prefer Mandarin over Cantonese
-    if (!v.localService) score += 5; // Network voices often higher quality
+    if (!v.localService) score += 5;
     return { voice: v, score };
   });
 
   scored.sort((a, b) => b.score - a.score);
-  return scored[0]?.voice || null;
+  _chineseVoicePool = scored.map(s => s.voice);
 };
 
-// Pre-cache voice when available
+// Pre-cache voices when available
 if (typeof window !== 'undefined' && window.speechSynthesis) {
-  const cacheVoice = () => {
-    _cachedChineseVoice = findBestChineseVoice();
-    _voiceCacheReady = true;
+  const cacheVoices = () => {
+    buildChineseVoicePool();
+    _voicePoolReady = true;
   };
-  window.speechSynthesis.addEventListener?.('voiceschanged', cacheVoice);
-  cacheVoice(); // Try immediately (some browsers have voices ready)
+  window.speechSynthesis.addEventListener?.('voiceschanged', cacheVoices);
+  cacheVoices(); // Try immediately (some browsers have voices ready)
 }
 
 const speakChinese = (text) => {
@@ -839,15 +839,24 @@ const speakChinese = (text) => {
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = 'zh-CN';
   utterance.rate = 0.9;
-  utterance.pitch = 1.05;
   utterance.volume = 0.5;
 
-  // Use cached best voice, or find one now
-  if (!_voiceCacheReady) {
-    _cachedChineseVoice = findBestChineseVoice();
-    _voiceCacheReady = true;
+  // Build pool if not ready
+  if (!_voicePoolReady) {
+    buildChineseVoicePool();
+    _voicePoolReady = true;
   }
-  if (_cachedChineseVoice) utterance.voice = _cachedChineseVoice;
+
+  // Rotate through available voices for variety
+  if (_chineseVoicePool.length > 0) {
+    const voice = _chineseVoicePool[_voiceRotationIdx % _chineseVoicePool.length];
+    utterance.voice = voice;
+    // Slight pitch variation per voice for more natural feel
+    utterance.pitch = 0.95 + (_voiceRotationIdx % 3) * 0.05; // 0.95, 1.0, 1.05
+    _voiceRotationIdx++;
+  } else {
+    utterance.pitch = 1.05;
+  }
 
   window.speechSynthesis.speak(utterance);
 };
@@ -1194,6 +1203,7 @@ let recognitionActive = false;
 let voiceModeEnabled = false; // true while push-to-talk key/button is held
 let voiceHeldSetter = null; // React state setter, assigned by component
 let _handleEnemyKillRef = null; // Set by component, used by module-level spawnElementSkill
+let _playerPosRef = null; // Updated each frame so draw functions can position shields toward player
 
 // Fuzzy voice matching: checks all recognition alternatives against target hanzi
 const matchesVoiceInput = (alternatives, targetHanzi) => {
@@ -1639,16 +1649,24 @@ const generateStage = (stageNum) => {
     return scrollPositions.some(scroll => Math.abs(ex - scroll.x) < MIN_SCROLL_DISTANCE);
   };
 
+  const PLAYER_START_X = 60;
+  const MIN_PLAYER_DISTANCE = 200; // No enemy within 200px of player start
+
   for (let i = 0; i < enemyCount; i++) {
     const baseX = enemySpacing * (i + 1);
     let x = baseX + Math.floor(rng() * 60 - 30);
+
+    // Ensure minimum distance from player start position
+    if (x < PLAYER_START_X + MIN_PLAYER_DISTANCE) {
+      x = PLAYER_START_X + MIN_PLAYER_DISTANCE + Math.floor(rng() * 60);
+    }
 
     // Adjust position if too close to a scroll (try up to 5 times)
     let attempts = 0;
     while (isTooCloseToScroll(x) && attempts < 5) {
       // Try shifting left or right
       const shift = (rng() > 0.5 ? 1 : -1) * (MIN_SCROLL_DISTANCE + Math.floor(rng() * 40));
-      x = Math.max(50, Math.min(stageW - 50, baseX + shift));
+      x = Math.max(PLAYER_START_X + MIN_PLAYER_DISTANCE, Math.min(stageW - 50, baseX + shift));
       attempts++;
     }
 
@@ -2111,9 +2129,9 @@ const drawEnemy = (ctx, e, frame, skills) => {
 
   ctx.restore();
 
-  // === ORBITING SHIELD ===
+  // === HELD SHIELD (faces player) ===
   // Enemy is drawn at 50% opacity when shielded (handled at start of function)
-  // Draw orbiting shield with hanzi in white
+  // Draw shield on the side facing the player, overlapping the enemy body
   if (e.shieldActive && e.shieldVocab && skills) {
     const centerX = e.x + e.w / 2;
     const centerY = e.y + e.h / 2;
@@ -2126,12 +2144,13 @@ const drawEnemy = (ctx, e, frame, skills) => {
     ctx.ellipse(centerX, e.y + e.h + 2, auraRadius * auraPulse, auraRadius * 0.25, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Orbiting shield
-    const orbitAngle = frame * 0.015 + e.x * 0.01;  // Slow orbit, unique per enemy
-    const orbitRadius = 38;
-    const shieldX = centerX + Math.cos(orbitAngle) * orbitRadius;
-    const shieldY = centerY - 8 + Math.sin(orbitAngle) * orbitRadius * 0.35 + Math.sin(frame * 0.06) * 2;
-    const shieldTilt = Math.sin(orbitAngle) * 0.12;
+    // Shield faces the player — positioned on the side toward the player, overlapping the enemy
+    const playerX = _playerPosRef?.x ?? centerX;
+    const facingDir = playerX < centerX ? -1 : 1; // -1 = player is left, shield goes left
+    const shieldOffsetX = facingDir * (e.w * 0.2); // Overlap into enemy body
+    const shieldX = centerX + shieldOffsetX;
+    const shieldY = centerY - 4 + Math.sin(frame * 0.06) * 1.5; // Subtle hover
+    const shieldTilt = facingDir * 0.08; // Slight tilt toward player
 
     ctx.save();
     ctx.translate(shieldX, shieldY);
@@ -2310,14 +2329,14 @@ const drawSwarm = (ctx, e, frame, skills) => {
   // Restore full opacity before drawing talisman
   ctx.restore();
 
-  // Orbiting shield for swarm
+  // Held shield for swarm (faces player)
   if (e.shieldActive && e.shieldVocab && skills) {
-    // Orbiting shield (smaller for swarm)
-    const orbitAngle = frame * 0.018 + e.x * 0.01;
-    const orbitRadius = 30;
-    const shieldX = cx + Math.cos(orbitAngle) * orbitRadius;
-    const shieldY = cy - 10 + Math.sin(orbitAngle) * orbitRadius * 0.3 + Math.sin(frame * 0.06) * 2;
-    const shieldTilt = Math.sin(orbitAngle) * 0.1;
+    const playerX = _playerPosRef?.x ?? cx;
+    const facingDir = playerX < cx ? -1 : 1;
+    const shieldOffsetX = facingDir * (e.w * 0.15);
+    const shieldX = cx + shieldOffsetX;
+    const shieldY = cy - 6 + Math.sin(frame * 0.06) * 1.5;
+    const shieldTilt = facingDir * 0.06;
 
     ctx.save();
     ctx.translate(shieldX, shieldY);
@@ -3380,12 +3399,14 @@ export default function HanziSamurai() {
     canvas.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     let _prevW = W;
-    const stage = stageDataRef.current;
-    if (!stage) return;
+    if (!stageDataRef.current) return;
 
     const loop = () => {
       const s = sRef.current;
       if (!s || gameStateRef.current !== 'playing') { rafRef.current = requestAnimationFrame(loop); return; }
+      // Read stage from ref each frame so endless wave transitions pick up new stages
+      const stage = stageDataRef.current;
+      if (!stage) { rafRef.current = requestAnimationFrame(loop); return; }
       // Re-sync canvas if W changed (fullscreen toggle / resize)
       if (W !== _prevW) {
         canvas.width = W * dpr;
@@ -3400,6 +3421,9 @@ export default function HanziSamurai() {
       if (!inHitstop) {
         s.frame++;
       }
+
+      // Update player position ref for shield rendering (faces player)
+      _playerPosRef = { x: s.px + s.pw / 2, y: s.py + s.ph / 2 };
 
       const k = keysRef.current;
       const touch = touchRef.current;
@@ -3492,6 +3516,10 @@ export default function HanziSamurai() {
               s.px += currX - prevX;
             }
           }
+        }
+        // Absolute ground safety net — never fall through GROUND regardless of platform collision
+        if (s.py + s.ph > GROUND && s.pvy >= 0) {
+          s.py = GROUND - s.ph; s.pvy = 0; s.grounded = true; s.canDoubleJump = true;
         }
         if (s.px < 0) s.px = 0;
         if (s.px > s.stageW - s.pw) s.px = s.stageW - s.pw;
@@ -3642,6 +3670,9 @@ export default function HanziSamurai() {
         }
 
         // ===== ENEMY AI =====
+        // Remove fully-dead enemies (death animation complete)
+        s.enemies = s.enemies.filter(e => !(e.dying && e.deathTimer <= 0));
+
         s.enemies.forEach(e => {
           // Death animation processing
           if (e.dying) {
@@ -5721,28 +5752,6 @@ export default function HanziSamurai() {
   }, [gameState, stageNum, srsMap, handleEnemyKill]);
 
   // ============================================================
-  // CSV EXPORT
-  // ============================================================
-  const exportCSV = () => {
-    const escapeField = (val) => {
-      const str = String(val ?? '');
-      if (str.includes(',') || str.includes('"') || str.includes('\n')) {
-        return '"' + str.replace(/"/g, '""') + '"';
-      }
-      return str;
-    };
-    const studied = ALL_VOCAB.filter(v => srsMap[v.hanzi]?.lastSeen > 0);
-    const rows = [['HSK', 'Hanzi', 'Pinyin', 'English', 'Ease Factor', 'Interval', 'Repetitions']];
-    studied.forEach(v => {
-      const card = srsMap[v.hanzi] || {};
-      rows.push([v.hsk || '', v.hanzi, v.pinyin, v.english,
-        (card.easeFactor || 0).toFixed(2), card.interval || 0, card.repetitions || 0].map(escapeField));
-    });
-    const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'hanzi_vocabulary.csv'; a.click();
-  };
-
-  // ============================================================
   // SKILL SELECT SCREEN (Mobile-friendly grid layout)
   // ============================================================
   // Responsive container: mobile fills entire screen, desktop keeps 16:9 box
@@ -5845,10 +5854,11 @@ export default function HanziSamurai() {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontSize: '14px',
+                  fontSize: '15px',
+                  fontFamily: '"Noto Serif SC", serif',
                 }}
               >
-                {skill.key}
+                {skill.element.name}
               </div>
               <div style={{ fontSize: '11px', fontWeight: 'bold', color: skill.element.color }}>{skill.element.name}</div>
               <div style={{ fontSize: '32px', fontFamily: 'serif', color: '#1e293b' }}>{skill.vocab.hanzi}</div>
@@ -6115,7 +6125,6 @@ export default function HanziSamurai() {
               <p className="text-stone-400 text-[10px] md:text-xs">{totalStudied} / {ALL_VOCAB.length} words studied</p>
             </div>
             <div className="flex gap-1 md:gap-2">
-              <button onClick={exportCSV} className="px-2 md:px-3 py-1 bg-stone-700 text-stone-300 rounded hover:bg-stone-600 text-[10px] md:text-xs">Export</button>
               <button onClick={() => { setGameState('menu'); setVocabSearch(''); setVocabHskFilter(0); }} className="px-2 md:px-3 py-1 bg-stone-700 text-stone-300 rounded hover:bg-stone-600 text-[10px] md:text-xs">✕ Back</button>
             </div>
           </div>
