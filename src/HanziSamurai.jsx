@@ -1193,6 +1193,7 @@ let lastRecognizedAlternatives = [];
 let recognitionActive = false;
 let voiceModeEnabled = false; // true while push-to-talk key/button is held
 let voiceHeldSetter = null; // React state setter, assigned by component
+let _handleEnemyKillRef = null; // Set by component, used by module-level spawnElementSkill
 
 // Fuzzy voice matching: checks all recognition alternatives against target hanzi
 const matchesVoiceInput = (alternatives, targetHanzi) => {
@@ -2425,13 +2426,281 @@ const drawScroll = (ctx, s, frame) => {
   ctx.textBaseline = 'alphabetic';  // Reset to default
 };
 
+// ============================================================
+// ELEMENT-SPECIFIC SKILL SPAWNING
+// ============================================================
+// Returns array of projectiles to push (empty for stone AOE which is instant)
+// onKill: optional callback(enemy) for handling kill events
+const spawnElementSkill = (s, skill, idx, chargeLevel, size, damage, speed, onKill) => {
+  const elem = skill.element;
+  const cx = s.px + s.pw / 2, cy = s.py + s.ph / 2;
+
+  if (elem.id === 'stone') {
+    // === STONE: AOE QUAKE — instant damage around player, no projectile ===
+    const radius = (60 + chargeLevel * 25) * size;
+    screenShake.add(12 + chargeLevel * 4, 15 + chargeLevel * 5);
+    // Brown dust ring particles
+    for (let i = 0; i < 16 + chargeLevel * 6; i++) {
+      const angle = (i / (16 + chargeLevel * 6)) * Math.PI * 2;
+      const dist = radius * (0.4 + Math.random() * 0.6);
+      particles.spawn('dust', cx + Math.cos(angle) * dist, s.py + s.ph, {
+        vx: Math.cos(angle) * (2 + Math.random() * 2),
+        vy: -1 - Math.random() * 3,
+        color: '#8b7355',
+        count: 1,
+      });
+    }
+    // Rock debris particles
+    for (let i = 0; i < 8 + chargeLevel * 3; i++) {
+      particles.spawn('spark', cx + (Math.random() - 0.5) * radius * 1.2, s.py + s.ph - Math.random() * 20, {
+        vx: (Math.random() - 0.5) * 5,
+        vy: -3 - Math.random() * 5,
+        color: ['#7a6644', '#665533', '#998877'][Math.floor(Math.random() * 3)],
+        life: 30 + Math.random() * 20,
+      });
+    }
+    // Damage nearby enemies
+    s.enemies.forEach(e => {
+      if (e.hp <= 0 || e.dying) return;
+      const ex = e.x + e.w / 2, ey = e.y + e.h / 2;
+      const dist = Math.sqrt((ex - cx) ** 2 + (ey - cy) ** 2);
+      if (dist < radius) {
+        if (e.shieldActive && idx === e.shieldSkillIdx) {
+          e.shieldActive = false;
+          e.shieldCooldown = 600;
+          playSound('shield_break');
+        }
+        if (!e.shieldActive) {
+          e.hp -= damage;
+          applyStatusEffect(e, 'stone');
+          spawnExplosion(ex, ey, elem.color, 0.5 + damage * 0.15);
+          if (e.hp <= 0 && !e.dying) { e.dying = true; e.deathTimer = 30; if (onKill) onKill(e); }
+        } else {
+          playSound('shield_deflect');
+          for (let j = 0; j < 4; j++) {
+            particles.spawn('spark', ex, ey, {
+              vx: (Math.random() - 0.5) * 3,
+              vy: (Math.random() - 0.5) * 3,
+            });
+          }
+        }
+      }
+    });
+    // Create a visual-only "quake ring" projectile for the brown tint effect
+    return [{ x: cx, y: s.py + s.ph, vx: 0, vy: 0, skillIdx: idx,
+      element: elem, vocab: skill.vocab, life: 25, chargeLevel, size, damage: 0,
+      type: 'quake_ring', radius }];
+  }
+
+  if (elem.id === 'lightning') {
+    // === LIGHTNING: Wide cone of bolts ===
+    const boltCount = 3 + chargeLevel * 2; // 5/7/9 bolts
+    const coneHalf = Math.PI / 5; // ~36° half-angle
+    const projs = [];
+    for (let i = 0; i < boltCount; i++) {
+      const angle = -coneHalf + (coneHalf * 2) * (i / (boltCount - 1));
+      const spd = speed * (0.85 + Math.random() * 0.3);
+      projs.push({
+        x: cx, y: cy,
+        vx: Math.cos(angle) * spd * s.facing,
+        vy: Math.sin(angle) * spd,
+        skillIdx: idx,
+        element: elem, vocab: skill.vocab,
+        life: 30 + chargeLevel * 10,
+        chargeLevel, size: size * 0.7, damage: damage * 0.5,
+        type: 'bolt',
+      });
+    }
+    return projs;
+  }
+
+  if (elem.id === 'fire') {
+    // === FIRE: Thrown flaming sword — fast, piercing ===
+    return [{
+      x: cx, y: cy,
+      vx: s.facing * (speed + 4),
+      skillIdx: idx,
+      element: elem, vocab: skill.vocab,
+      life: 70 + chargeLevel * 20,
+      chargeLevel, size: size * 1.3, damage,
+      type: 'sword', piercing: true, hitEnemies: new Set(),
+    }];
+  }
+
+  if (elem.id === 'ice') {
+    // === ICE: 3 homing stalactites targeting closest enemy ===
+    const projs = [];
+    for (let i = 0; i < 3; i++) {
+      const spreadAngle = (i - 1) * 0.3; // -0.3, 0, +0.3 radians spread
+      projs.push({
+        x: cx, y: cy - 5 + i * 5,
+        vx: s.facing * speed * 0.7 * Math.cos(spreadAngle),
+        vy: speed * 0.7 * Math.sin(spreadAngle),
+        skillIdx: idx,
+        element: elem, vocab: skill.vocab,
+        life: 80 + chargeLevel * 15,
+        chargeLevel, size: size * 0.8, damage: damage * 0.6,
+        type: 'homing', homingStrength: 0.12 + chargeLevel * 0.04,
+        delay: i * 5, // Stagger launch by 5 frames each
+      });
+    }
+    return projs;
+  }
+
+  // Fallback: generic projectile
+  return [{
+    x: cx, y: cy, vx: s.facing * speed, skillIdx: idx,
+    element: elem, vocab: skill.vocab,
+    life: 90 + chargeLevel * 30, chargeLevel, size, damage,
+  }];
+};
+
 // Draw skill projectile with elemental brush stroke effects
 const drawSkillProjectile = (ctx, proj, frame) => {
+  // Skip rendering for delayed projectiles
+  if (proj.delay && proj.delay > 0) return;
+
   const elem = proj.element;
   const x = proj.x, y = proj.y;
-  const dir = proj.vx > 0 ? 1 : -1;
-  const size = proj.size || 1;  // Charge level multiplier
+  const dir = (proj.vx > 0 ? 1 : proj.vx < 0 ? -1 : 1);
+  const size = proj.size || 1;
   const chargeLevel = proj.chargeLevel || 1;
+
+  // === QUAKE RING (stone AOE visual) ===
+  if (proj.type === 'quake_ring') {
+    const progress = 1 - proj.life / 25;
+    const ringR = proj.radius * (0.3 + progress * 0.7);
+    ctx.save();
+    ctx.globalAlpha = (1 - progress) * 0.5;
+    ctx.strokeStyle = '#8b7355';
+    ctx.lineWidth = 4 * (1 - progress);
+    ctx.beginPath();
+    ctx.ellipse(x, y, ringR, ringR * 0.3, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    // Inner brown tint
+    ctx.fillStyle = 'rgba(122,102,68,0.15)';
+    ctx.beginPath();
+    ctx.ellipse(x, y, ringR * 0.8, ringR * 0.25, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    return;
+  }
+
+  // === FIRE SWORD ===
+  if (proj.type === 'sword') {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(proj.vx > 0 ? frame * 0.3 : Math.PI + frame * 0.3);
+    ctx.scale(size, size);
+    // Flame glow
+    drawInkWash(ctx, 0, 0, 22, 'rgba(204,68,34,0.4)', 0.5);
+    // Blade
+    ctx.fillStyle = '#ddd';
+    ctx.beginPath();
+    ctx.moveTo(16, 0); ctx.lineTo(-2, -3.5); ctx.lineTo(-2, 3.5);
+    ctx.closePath(); ctx.fill();
+    // Blade edge highlight
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.moveTo(16, 0); ctx.lineTo(4, -1.5); ctx.lineTo(4, 1.5);
+    ctx.closePath(); ctx.fill();
+    // Handle
+    ctx.fillStyle = '#8b4513';
+    ctx.fillRect(-8, -2.5, 7, 5);
+    // Guard
+    ctx.fillStyle = '#cc4422';
+    ctx.fillRect(-2, -5, 3, 10);
+    // Fire aura
+    ctx.globalAlpha = 0.6 + Math.sin(frame * 0.5) * 0.2;
+    ctx.fillStyle = '#ff6622';
+    ctx.beginPath();
+    ctx.arc(6, 0, 6 + Math.sin(frame * 0.8) * 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    // Ember trail
+    if (Math.random() < 0.5) {
+      particles.spawn('ember', x - dir * 8, y + (Math.random() - 0.5) * 8, {
+        vx: -dir * 2, vy: -1.5 - Math.random(), size: 3,
+      });
+    }
+    return;
+  }
+
+  // === ICE HOMING STALACTITE ===
+  if (proj.type === 'homing') {
+    const angle = Math.atan2(proj.vy || 0, proj.vx);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.scale(size, size);
+    // Frost glow
+    ctx.globalAlpha = 0.4;
+    drawInkWash(ctx, 0, 0, 12, 'rgba(102,153,204,0.4)', 0.3);
+    ctx.globalAlpha = 1;
+    // Stalactite body (pointed triangle)
+    ctx.fillStyle = '#88bbdd';
+    ctx.beginPath();
+    ctx.moveTo(10, 0); ctx.lineTo(-6, -4); ctx.lineTo(-6, 4);
+    ctx.closePath(); ctx.fill();
+    // Inner highlight
+    ctx.fillStyle = '#aaddff';
+    ctx.beginPath();
+    ctx.moveTo(8, 0); ctx.lineTo(-3, -2); ctx.lineTo(-3, 2);
+    ctx.closePath(); ctx.fill();
+    // Tip gleam
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(7, -1, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    // Frost trail
+    if (Math.random() < 0.3) {
+      particles.spawn('frost', x, y, {
+        vx: (Math.random() - 0.5) * 0.5, vy: 0.3 + Math.random() * 0.3, size: 2,
+      });
+    }
+    return;
+  }
+
+  // === LIGHTNING BOLT (cone shot) ===
+  if (proj.type === 'bolt') {
+    const angle = Math.atan2(proj.vy || 0, proj.vx);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.scale(size, size);
+    // Electric glow
+    ctx.globalAlpha = 0.5;
+    drawInkWash(ctx, 0, 0, 10, 'rgba(204,204,68,0.5)', 0.4);
+    ctx.globalAlpha = 1;
+    // Bolt body — jagged line
+    const j1 = Math.sin(frame * 1.2) * 2;
+    const j2 = Math.cos(frame * 0.9) * 2;
+    ctx.strokeStyle = '#cccc44';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-8, j1); ctx.lineTo(-2, -3 + j2); ctx.lineTo(4, 2 - j1); ctx.lineTo(10, j2 * 0.5);
+    ctx.stroke();
+    // Bright core
+    ctx.strokeStyle = '#ffffaa';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(-6, j1 * 0.5); ctx.lineTo(0, -1.5 + j2 * 0.5); ctx.lineTo(6, 1 - j1 * 0.5); ctx.lineTo(10, 0);
+    ctx.stroke();
+    // Tip
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(10, 0, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    // Spark particles
+    if (Math.random() < 0.3) {
+      particles.spawn('spark', x, y, {
+        vx: (Math.random() - 0.5) * 2, vy: (Math.random() - 0.5) * 2, size: 1.5,
+      });
+    }
+    return;
+  }
 
   // Add aura for charged attacks (level 2+)
   if (chargeLevel >= 2) {
@@ -2888,15 +3157,11 @@ export default function HanziSamurai() {
         let chargeLevel = 1, size = 1, damage = 1, speed = 8;
         if (chargeTime > 600) { chargeLevel = 3; size = 2.0; damage = 3; speed = 10; }
         else if (chargeTime > 200) { chargeLevel = 2; size = 1.4; damage = 2; speed = 9; }
-        s.skillProjectiles.push({
-          x: s.px + s.pw / 2, y: s.py + s.ph / 2,
-          vx: s.facing * speed, skillIdx: idx,
-          element: skill.element, vocab: skill.vocab,
-          life: 90 + chargeLevel * 30, chargeLevel, size, damage,
-        });
+        const newProjs = spawnElementSkill(s, skill, idx, chargeLevel, size, damage, speed, _handleEnemyKillRef);
+        newProjs.forEach(p => s.skillProjectiles.push(p));
         const baseCd = s.skills[idx].baseCooldown || SKILL_COOLDOWN;
         s.skills[idx].cooldown = baseCd + (chargeLevel - 1) * 10;
-        playSound('skill');
+        playSound(`skill_${skill.element.id}`);
         s.chargingSkill = null;
         s.chargeStart = 0;
         s.attackTimer = 15;
@@ -3044,18 +3309,8 @@ export default function HanziSamurai() {
             speed = 9;
           }
 
-          s.skillProjectiles.push({
-            x: s.px + s.pw / 2,
-            y: s.py + s.ph / 2,
-            vx: s.facing * speed,
-            skillIdx: idx,
-            element: skill.element,
-            vocab: skill.vocab,
-            life: 90 + chargeLevel * 30,
-            chargeLevel,
-            size,
-            damage,
-          });
+          const newProjs = spawnElementSkill(s, skill, idx, chargeLevel, size, damage, speed, _handleEnemyKillRef);
+          newProjs.forEach(p => s.skillProjectiles.push(p));
           // Mastery-based cooldown: mastered skills recover faster
           const baseCd = s.skills[idx].baseCooldown || SKILL_COOLDOWN;
           s.skills[idx].cooldown = baseCd + (chargeLevel - 1) * 10;  // Higher charge = longer cooldown
@@ -3086,6 +3341,7 @@ export default function HanziSamurai() {
       dialogueTimeoutRef.current = setTimeout(() => setDialogueCapture(null), 4500);
     }
   };
+  _handleEnemyKillRef = handleEnemyKill;
 
   // ============================================================
   // APPLY ELEMENTAL STATUS EFFECT
@@ -3635,13 +3891,53 @@ export default function HanziSamurai() {
         });
 
         // ===== SKILL PROJECTILES =====
-        s.skillProjectiles = s.skillProjectiles.map(proj => ({ ...proj, x: proj.x + proj.vx, life: proj.life - 1 }))
-          .filter(proj => proj.life > 0 && proj.x > s.camX - 20 && proj.x < s.camX + W + 20);
+        s.skillProjectiles = s.skillProjectiles.map(proj => {
+          // Stagger delay for multi-shot skills
+          if (proj.delay && proj.delay > 0) return { ...proj, delay: proj.delay - 1, life: proj.life };
+          // Quake ring: stationary, just decrement life
+          if (proj.type === 'quake_ring') return { ...proj, life: proj.life - 1 };
+          // Homing: steer toward closest living enemy
+          if (proj.type === 'homing') {
+            let closest = null, closestDist = Infinity;
+            s.enemies.forEach(e => {
+              if (e.hp <= 0 || e.dying) return;
+              const d = Math.sqrt((e.x + e.w / 2 - proj.x) ** 2 + (e.y + e.h / 2 - proj.y) ** 2);
+              if (d < closestDist) { closestDist = d; closest = e; }
+            });
+            let { vx, vy } = proj;
+            if (closest) {
+              const tx = closest.x + closest.w / 2 - proj.x;
+              const ty = closest.y + closest.h / 2 - proj.y;
+              const dist = Math.sqrt(tx * tx + ty * ty) || 1;
+              vx += (tx / dist) * proj.homingStrength;
+              vy += (ty / dist) * proj.homingStrength;
+              // Cap speed
+              const spd = Math.sqrt(vx * vx + vy * vy);
+              const maxSpd = 7 + (proj.chargeLevel || 1);
+              if (spd > maxSpd) { vx = (vx / spd) * maxSpd; vy = (vy / spd) * maxSpd; }
+            }
+            return { ...proj, x: proj.x + vx, y: proj.y + (vy || 0), vx, vy, life: proj.life - 1 };
+          }
+          // Default: linear movement (supports vy for cone bolts)
+          return { ...proj, x: proj.x + proj.vx, y: proj.y + (proj.vy || 0), life: proj.life - 1 };
+        }).filter(proj => proj.life > 0 && proj.x > s.camX - 50 && proj.x < s.camX + W + 50 &&
+          proj.y > -50 && proj.y < H + 50);
 
         s.skillProjectiles = s.skillProjectiles.filter(proj => {
+          // Skip collision for quake rings (damage already dealt on spawn) and delayed projectiles
+          if (proj.type === 'quake_ring' || (proj.delay && proj.delay > 0)) return true;
+          if (proj.damage === 0) return true;
           let alive = true;
+          // Wider hitbox for cone bolts and sword
+          const hitW = proj.type === 'sword' ? 20 * (proj.size || 1) : (proj.type === 'bolt' ? 12 : 8);
+          const hitH = proj.type === 'sword' ? 14 * (proj.size || 1) : (proj.type === 'bolt' ? 12 : 8);
           s.enemies.forEach(e => {
-            if (e.hp > 0 && !e.dying && proj.x > e.x && proj.x < e.x + e.w && proj.y > e.y && proj.y < e.y + e.h) {
+            if (!alive && !proj.piercing) return;
+            if (e.hp <= 0 || e.dying) return;
+            // Piercing: skip enemies already hit
+            if (proj.piercing && proj.hitEnemies && proj.hitEnemies.has(e)) return;
+            const hx = hitW / 2, hy = hitH / 2;
+            if (proj.x + hx > e.x && proj.x - hx < e.x + e.w && proj.y + hy > e.y && proj.y - hy < e.y + e.h) {
               if (e.shieldActive) {
                 if (proj.skillIdx === e.shieldSkillIdx) {
                   // Correct skill! Break shield with dramatic feedback
@@ -3752,12 +4048,12 @@ export default function HanziSamurai() {
                     s.comboTimer = 60;  // Show "COMBO LOST" briefly
                   }
                 }
-                alive = false;
+                if (proj.piercing && proj.hitEnemies) { proj.hitEnemies.add(e); } else { alive = false; }
               } else {
                 // No shield - direct damage with Dragon Ball explosion (charged = more damage)
                 const dmg = proj.damage || 1;
                 e.hp -= dmg;
-                alive = false;
+                if (proj.piercing && proj.hitEnemies) { proj.hitEnemies.add(e); } else { alive = false; }
                 playSound('hit');
 
                 // === DRAGON BALL EXPLOSION on direct hit (bigger for charged) ===
