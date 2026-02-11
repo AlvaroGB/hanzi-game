@@ -871,42 +871,42 @@ const THEME_MUSIC = [
     scale: 'G', tempo: 220, oscType: 'sine',
     melody: [0, 2, 4, 3, 2, 4, 1, 0],     // gentle ascending, falling back
     bassOct: -1, padVol: 0.04, melVol: 0.08,
-    ambientFilter: 'lowpass', ambientFreq: 400, ambientQ: 1, ambientVol: 0.04,
+    ambientFilter: 'lowpass', ambientFreq: 400, ambientQ: 1, ambientVol: 0.006,
   },
   // 1: Autumn Forest — warm, nostalgic, slightly brisk
   {
     scale: 'Am', tempo: 190, oscType: 'triangle',
     melody: [4, 3, 2, 0, 1, 3, 4, 2],     // descending with lift
     bassOct: -1, padVol: 0.035, melVol: 0.09,
-    ambientFilter: 'bandpass', ambientFreq: 800, ambientQ: 2, ambientVol: 0.05,
+    ambientFilter: 'bandpass', ambientFreq: 800, ambientQ: 2, ambientVol: 0.008,
   },
   // 2: Water Town — liquid, rippling, gentle rain feel
   {
     scale: 'C', tempo: 200, oscType: 'sine',
     melody: [0, 1, 3, 4, 3, 1, 2, 0],     // wave-like motion
     bassOct: -1, padVol: 0.045, melVol: 0.07,
-    ambientFilter: 'lowpass', ambientFreq: 1200, ambientQ: 0.8, ambientVol: 0.07,
+    ambientFilter: 'lowpass', ambientFreq: 1200, ambientQ: 0.8, ambientVol: 0.010,
   },
   // 3: Snow Mountains — sparse, cold, echoing
   {
     scale: 'Em', tempo: 260, oscType: 'sine',
     melody: [4, 2, 0, 1, 4, 3, 0, 2],     // wide intervals, sparse
     bassOct: -1, padVol: 0.03, melVol: 0.06,
-    ambientFilter: 'highpass', ambientFreq: 300, ambientQ: 0.5, ambientVol: 0.06,
+    ambientFilter: 'highpass', ambientFreq: 300, ambientQ: 0.5, ambientVol: 0.008,
   },
   // 4: Silk Road Oasis — warm, mysterious, slightly exotic
   {
     scale: 'D', tempo: 175, oscType: 'triangle',
     melody: [0, 1, 4, 3, 0, 2, 4, 1],     // ornamented, winding
     bassOct: -1, padVol: 0.04, melVol: 0.09,
-    ambientFilter: 'bandpass', ambientFreq: 600, ambientQ: 1.5, ambientVol: 0.04,
+    ambientFilter: 'bandpass', ambientFreq: 600, ambientQ: 1.5, ambientVol: 0.006,
   },
   // 5: Moonlit Night — ethereal, quiet, dreamlike
   {
     scale: 'Bm', tempo: 240, oscType: 'sine',
     melody: [3, 4, 2, 0, 1, 4, 3, 0],     // floating, high register
     bassOct: -1, padVol: 0.05, melVol: 0.06,
-    ambientFilter: 'highpass', ambientFreq: 2000, ambientQ: 0.3, ambientVol: 0.03,
+    ambientFilter: 'highpass', ambientFreq: 2000, ambientQ: 0.3, ambientVol: 0.004,
   },
 ];
 
@@ -951,14 +951,14 @@ class MusicEngine {
     this.sfxGain.connect(this.masterGain);
 
     this.ambientGain = ctx.createGain();
-    this.ambientGain.gain.value = 1.0;
+    this.ambientGain.gain.value = 0.5;
     this.ambientGain.connect(this.masterGain);
 
-    // Pre-generate white noise buffer (2 seconds, looping)
+    // Pre-generate white noise buffer (2 seconds, looping) — low amplitude
     const sr = ctx.sampleRate;
     this.noiseBuffer = ctx.createBuffer(1, sr * 2, sr);
     const data = this.noiseBuffer.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.3;
 
     this.initialized = true;
   }
@@ -1120,7 +1120,7 @@ class MusicEngine {
       this.stop();
       try {
         if (this.musicGain) this.musicGain.gain.value = 1.0;
-        if (this.ambientGain) this.ambientGain.gain.value = 1.0;
+        if (this.ambientGain) this.ambientGain.gain.value = 0.5;
       } catch (_) {}
       this.play(gameState, themeIdx);
     }, 1100);
