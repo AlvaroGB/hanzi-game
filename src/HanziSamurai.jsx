@@ -861,6 +861,7 @@ let lastRecognizedWord = null;
 let lastRecognizedAlternatives = [];
 let recognitionActive = false;
 let voiceModeEnabled = false; // true while push-to-talk key/button is held
+let voiceHeldSetter = null; // React state setter, assigned by component
 
 // Fuzzy voice matching: checks all recognition alternatives against target hanzi
 const matchesVoiceInput = (alternatives, targetHanzi) => {
@@ -929,11 +930,13 @@ const startVoiceRecognition = () => {
       } catch (e) {}
     }
     voiceModeEnabled = true;
+    if (voiceHeldSetter) voiceHeldSetter(true);
   }
 };
 
 const stopVoiceRecognition = () => {
   voiceModeEnabled = false;
+  if (voiceHeldSetter) voiceHeldSetter(false);
   if (speechRecognition && recognitionActive) {
     try {
       speechRecognition.stop();
@@ -2292,6 +2295,8 @@ export default function HanziSamurai() {
   const [waveTransition, setWaveTransition] = useState(null);  // { wave: N } during wave transitions
   const [vocabSearch, setVocabSearch] = useState('');
   const [vocabHskFilter, setVocabHskFilter] = useState(0); // 0=All, 1/2/3=specific HSK level
+  const [voiceHeld, setVoiceHeld] = useState(false);
+  voiceHeldSetter = setVoiceHeld; // expose to module-level speech functions
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [isGuest, setIsGuest] = useState(false);
@@ -5547,13 +5552,13 @@ export default function HanziSamurai() {
 
           {/* Voice push-to-talk button (right side, below HUD bar) — hold to speak */}
           <button
-            className={`absolute right-2 pointer-events-auto w-11 h-11 rounded-full flex items-center justify-center border-2 ${voiceModeEnabled ? 'bg-green-700/80 border-green-400/60 animate-pulse' : 'bg-black/60 border-white/20'}`}
+            className={`absolute right-2 pointer-events-auto w-11 h-11 rounded-full flex items-center justify-center border-2 ${voiceHeld ? 'bg-green-700/80 border-green-400/60 animate-pulse' : 'bg-black/60 border-white/20'}`}
             style={{ top: '60px' }}
             onTouchStart={(e) => { e.preventDefault(); startVoiceRecognition(); playSound('scroll_collect'); }}
             onTouchEnd={(e) => { e.preventDefault(); stopVoiceRecognition(); }}
             onTouchCancel={(e) => { e.preventDefault(); stopVoiceRecognition(); }}
           >
-            <span className="text-white text-lg">{voiceModeEnabled ? '🎤' : '🔇'}</span>
+            <span className="text-white text-lg">{voiceHeld ? '🎤' : '🔇'}</span>
           </button>
         </div>
       )}
