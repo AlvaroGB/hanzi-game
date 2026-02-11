@@ -2220,6 +2220,7 @@ export default function HanziSamurai() {
   const [stageNum, setStageNum] = useState(1);
   const [dialogueCapture, setDialogueCapture] = useState(null);
   const [scrollBanners, setScrollBanners] = useState([]);  // Array of banners for stacking
+  const [showNewGameConfirm, setShowNewGameConfirm] = useState(false);
   const [stageSkills, setStageSkills] = useState([]);
   const [reviewIndex, setReviewIndex] = useState(0);
   const [reviewRatings, setReviewRatings] = useState({});
@@ -2358,14 +2359,18 @@ export default function HanziSamurai() {
       };
     });
 
-    // Assign shields to enemies using the 4 stage skills
+    // Assign shields to enemies using the 4 stage skills (stage 1 has no shields — no review vocab yet)
     stage.enemies.forEach(e => {
-      const skillIdx = Math.floor(Math.random() * 4);
-      e.shieldSkillIdx = skillIdx;
-      e.shieldVocab = skills[skillIdx].vocab;
-      e.shieldElement = skills[skillIdx].element;
-      e.shieldActive = true;
-      e.shieldCooldown = 0;
+      if (stageNum > 1) {
+        const skillIdx = Math.floor(Math.random() * 4);
+        e.shieldSkillIdx = skillIdx;
+        e.shieldVocab = skills[skillIdx].vocab;
+        e.shieldElement = skills[skillIdx].element;
+        e.shieldActive = true;
+        e.shieldCooldown = 0;
+      } else {
+        e.shieldActive = false;
+      }
     });
 
     // Calculate mastery-based cooldowns for each skill
@@ -4395,7 +4400,13 @@ export default function HanziSamurai() {
 
         // PINYIN instead of Hanzi (so player must recognize hanzi on enemies)
         ctx.fillStyle = onCooldown ? INK.inkLight : INK.inkSolid;
-        ctx.font = 'bold 12px sans-serif';
+        // Auto-shrink font for long pinyin to fit 80px slot
+        let pinyinFont = 12;
+        ctx.font = `bold ${pinyinFont}px sans-serif`;
+        while (pinyinFont > 8 && ctx.measureText(sk.vocab.pinyin).width > 55) {
+          pinyinFont--;
+          ctx.font = `bold ${pinyinFont}px sans-serif`;
+        }
         ctx.fillText(sk.vocab.pinyin, sx + 48, sy + 14);
 
         // === MASTERY STARS (1-5 stars based on SRS repetitions) ===
@@ -4548,87 +4559,7 @@ export default function HanziSamurai() {
         ctx.textAlign = 'left';
       }
 
-      // ===== SCROLL BANNERS (sleek floating cards) =====
-      if (scrollBannersRef.current.length > 0) {
-        const banners = scrollBannersRef.current;
-        const mob = isMobileRef.current;
-        const bw = mob ? 300 : 260;
-        const bh = mob ? 70 : 60;
-        const baseY = mob ? 62 : 55;
-        const stackOffset = bh + 8;
-
-        banners.forEach((banner, idx) => {
-          const alpha = Math.min(1, banner.timer / 25);
-          const slideIn = Math.min(1, (180 - banner.timer) / 12);
-          const slideX = (1 - slideIn) * 40;
-          ctx.globalAlpha = alpha * slideIn;
-
-          const bx = W / 2 - bw / 2 + slideX;
-          const by = baseY + idx * stackOffset;
-
-          // Dark glass background
-          ctx.fillStyle = 'rgba(0,0,0,0.85)';
-          ctx.beginPath();
-          const br = 10;
-          ctx.moveTo(bx + br, by);
-          ctx.lineTo(bx + bw - br, by);
-          ctx.arc(bx + bw - br, by + br, br, -Math.PI/2, 0);
-          ctx.lineTo(bx + bw, by + bh - br);
-          ctx.arc(bx + bw - br, by + bh - br, br, 0, Math.PI/2);
-          ctx.lineTo(bx + br, by + bh);
-          ctx.arc(bx + br, by + bh - br, br, Math.PI/2, Math.PI);
-          ctx.lineTo(bx, by + br);
-          ctx.arc(bx + br, by + br, br, Math.PI, -Math.PI/2);
-          ctx.closePath();
-          ctx.fill();
-
-          // Accent border (left edge colored strip)
-          const accentColor = banner.isNew ? '#22c55e' : '#3b82f6';
-          ctx.fillStyle = accentColor;
-          ctx.beginPath();
-          ctx.moveTo(bx + br, by);
-          ctx.lineTo(bx + 4, by);
-          ctx.arc(bx + br, by + br, br, -Math.PI/2, Math.PI, true);
-          ctx.lineTo(bx, by + bh - br);
-          ctx.arc(bx + br, by + bh - br, br, Math.PI, Math.PI/2, true);
-          ctx.lineTo(bx + 4, by + bh);
-          ctx.lineTo(bx + 4, by);
-          ctx.closePath();
-          ctx.fill();
-
-          // Hanzi (large, left side after accent)
-          ctx.fillStyle = '#fff';
-          ctx.font = `bold ${mob ? 28 : 24}px serif`;
-          ctx.textAlign = 'center';
-          const hanziX = bx + 40;
-          ctx.fillText(banner.hanzi, hanziX, by + bh / 2 + (mob ? 10 : 8));
-
-          // Divider line
-          ctx.fillStyle = 'rgba(255,255,255,0.1)';
-          ctx.fillRect(bx + 68, by + 8, 1, bh - 16);
-
-          // Pinyin
-          ctx.fillStyle = accentColor;
-          ctx.font = `bold ${mob ? 15 : 13}px sans-serif`;
-          ctx.textAlign = 'left';
-          ctx.fillText(banner.pinyin, bx + 78, by + (mob ? 28 : 24));
-
-          // English
-          ctx.fillStyle = 'rgba(255,255,255,0.7)';
-          ctx.font = `${mob ? 13 : 11}px sans-serif`;
-          ctx.fillText(banner.english, bx + 78, by + (mob ? 48 : 42));
-
-          // NEW/REVIEW badge (top right)
-          ctx.fillStyle = accentColor;
-          ctx.font = `bold ${mob ? 9 : 8}px sans-serif`;
-          ctx.textAlign = 'right';
-          ctx.fillText(banner.isNew ? '新词 NEW' : '复习', bx + bw - 12, by + 16);
-
-          ctx.textAlign = 'left';
-        });
-
-        ctx.globalAlpha = 1;
-      }
+      // Scroll banners now rendered as JSX (see below canvas)
 
       rafRef.current = requestAnimationFrame(loop);
     };
@@ -4792,12 +4723,16 @@ export default function HanziSamurai() {
           )}
           <button
             onClick={() => {
-              clearSave();
-              setSrsMap({});
-              setStageNum(1);
-              const skills = selectStageSkills(ALL_VOCAB, {}, 1);
-              setStageSkills(skills);
-              setGameState('skillSelect');
+              if (savedGame) {
+                setShowNewGameConfirm(true);
+              } else {
+                clearSave();
+                setSrsMap({});
+                setStageNum(1);
+                const skills = selectStageSkills(ALL_VOCAB, {}, 1);
+                setStageSkills(skills);
+                setGameState('skillSelect');
+              }
             }}
             className={`px-4 md:px-12 py-2 md:py-4 ${savedGame ? 'bg-stone-600 hover:bg-stone-500' : 'bg-red-600 hover:bg-red-500'} text-white text-sm md:text-xl font-bold rounded-lg transition-all`}
           >
@@ -4831,6 +4766,40 @@ export default function HanziSamurai() {
           <p>1-4 Skills (hold to charge)</p>
           <p className="text-amber-400 font-bold mt-4">PINYIN → HANZI</p>
         </div>
+
+        {/* New Game confirmation modal */}
+        {showNewGameConfirm && (
+          <div className="absolute inset-0 bg-black/70 flex items-center justify-center z-50 backdrop-blur-sm">
+            <div className="bg-slate-800 border border-stone-600 rounded-xl p-5 md:p-8 max-w-sm text-center">
+              <h3 className="text-lg md:text-xl font-bold text-red-400 mb-2">Start New Game?</h3>
+              <p className="text-stone-300 text-xs md:text-sm mb-4">
+                This will erase all progress ({studiedCount} words, stage {savedGame.stageNum}).
+              </p>
+              <div className="flex gap-3 justify-center">
+                <button
+                  onClick={() => setShowNewGameConfirm(false)}
+                  className="px-4 py-2 bg-stone-600 text-white rounded-lg hover:bg-stone-500 text-sm font-bold"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => {
+                    setShowNewGameConfirm(false);
+                    clearSave();
+                    setSrsMap({});
+                    setStageNum(1);
+                    const skills = selectStageSkills(ALL_VOCAB, {}, 1);
+                    setStageSkills(skills);
+                    setGameState('skillSelect');
+                  }}
+                  className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-500 text-sm font-bold"
+                >
+                  Erase & Start New
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -5170,7 +5139,7 @@ export default function HanziSamurai() {
                       onTouchEnd={(e) => { e.preventDefault(); handleTouchEnd(`skill${i}`); }}
                       onTouchCancel={(e) => { e.preventDefault(); handleTouchEnd(`skill${i}`); }}
                     >
-                      <span className="text-white text-sm font-bold leading-none">{skill.vocab.pinyin}</span>
+                      <span className={`text-white font-bold leading-none px-1 truncate w-full text-center ${skill.vocab.pinyin.length > 6 ? 'text-[9px]' : skill.vocab.pinyin.length > 4 ? 'text-[11px]' : 'text-sm'}`}>{skill.vocab.pinyin}</span>
                     </button>
                     {/* Charge ring indicator — CSS animated from 0 to full over 600ms */}
                     {isCharging && (
@@ -5204,15 +5173,38 @@ export default function HanziSamurai() {
         </div>
       )}
 
+      {/* Scroll pickup banners (top center, green/blue accent) */}
+      {scrollBanners.length > 0 && (
+        <div className="absolute top-14 left-0 right-0 flex flex-col items-center gap-1.5 pointer-events-none z-20">
+          {scrollBanners.map((banner) => {
+            const accentColor = banner.isNew ? 'border-green-500' : 'border-blue-500';
+            const textColor = banner.isNew ? 'text-green-400' : 'text-blue-400';
+            const labelColor = banner.isNew ? 'text-green-500/70' : 'text-blue-500/70';
+            const hanziSize = banner.hanzi.length <= 2 ? 'text-2xl' : banner.hanzi.length === 3 ? 'text-xl' : 'text-lg';
+            return (
+              <div key={banner.id} className={`bg-black/90 border-l-4 ${accentColor} rounded-lg px-4 py-2 text-left max-w-[300px] backdrop-blur-sm`} style={{ animation: 'fadeInUp 0.3s ease-out' }}>
+                <p className={`${labelColor} text-[9px] uppercase tracking-wider mb-0.5`}>{banner.isNew ? '新词 New word' : '复习 Review'}</p>
+                <div className="flex items-baseline gap-2">
+                  <p className={`text-white ${hanziSize} font-bold`}>{banner.hanzi}</p>
+                  <p className={`${textColor} text-xs font-bold`}>{banner.pinyin}</p>
+                </div>
+                <p className="text-stone-400 text-[10px] mt-0.5">{banner.english}</p>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Enemy kill dialogue (bottom center, amber accent) */}
       {dialogueCapture && (
         <div className="absolute inset-0 flex items-end justify-center pb-12 md:pb-16 pointer-events-none z-20">
-          <div className="bg-black/90 border-l-4 border-amber-500 rounded-lg px-5 py-3 text-left max-w-[320px] backdrop-blur-sm" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
-            <p className="text-amber-500/70 text-[10px] uppercase tracking-wider mb-1">Defeated enemy said</p>
-            <div className="flex items-baseline gap-3">
-              <p className="text-white text-2xl font-bold">{dialogueCapture.hanzi}</p>
-              <p className="text-amber-300 text-sm">{dialogueCapture.pinyin}</p>
+          <div className="bg-black/90 border-l-4 border-amber-500 rounded-lg px-4 py-2 text-left max-w-[300px] backdrop-blur-sm" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
+            <p className="text-amber-500/70 text-[9px] uppercase tracking-wider mb-0.5">Defeated enemy said</p>
+            <div className="flex items-baseline gap-2">
+              <p className={`text-white font-bold ${dialogueCapture.hanzi.length <= 2 ? 'text-2xl' : dialogueCapture.hanzi.length === 3 ? 'text-xl' : 'text-lg'}`}>{dialogueCapture.hanzi}</p>
+              <p className="text-amber-300 text-xs font-bold">{dialogueCapture.pinyin}</p>
             </div>
-            <p className="text-stone-400 text-xs mt-0.5">{dialogueCapture.english}</p>
+            <p className="text-stone-400 text-[10px] mt-0.5">{dialogueCapture.english}</p>
           </div>
         </div>
       )}
