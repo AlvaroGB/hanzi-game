@@ -1548,6 +1548,25 @@ const generateStage = (stageNum) => {
   const theme = getLocationTheme(stageNum);
   const themeIdx = (stageNum - 1) % LOCATION_THEMES.length;
 
+  // Overlap checker — prevents platforms from being placed on top of each other
+  // For moving platforms, checks the full sweep range (originX ± amplitude)
+  const PAD = 20; // Minimum gap between platforms
+  const overlapsExisting = (nx, ny, nw, nh, nAmp) => {
+    const nLeft = (nAmp ? nx - nAmp : nx) - PAD;
+    const nRight = (nAmp ? nx + nw + nAmp : nx + nw) + PAD;
+    const nTop = ny - PAD;
+    const nBot = ny + nh + PAD;
+    for (const p of platforms) {
+      if (p.type === 'ground') continue;
+      const pLeft = (p.moving ? p.originX - p.amplitude : p.x) - PAD;
+      const pRight = (p.moving ? p.originX + p.w + p.amplitude : p.x + p.w) + PAD;
+      const pTop = p.y - PAD;
+      const pBot = p.y + p.h + PAD;
+      if (nLeft < pRight && nRight > pLeft && nTop < pBot && nBot > pTop) return true;
+    }
+    return false;
+  };
+
   // Create vertically-varied platform clusters
   const clusterCount = 3 + Math.floor(rng() * 2);  // 3-4 clusters per stage
   const clusterSpacing = stageW / (clusterCount + 1);
@@ -1596,13 +1615,11 @@ const generateStage = (stageNum) => {
       const x = clusterX + xOffset + Math.floor(rng() * 40 - 20);
       const w = template === 'bridge' ? 100 + Math.floor(rng() * 40) : 80 + Math.floor(rng() * 60);
 
-      platforms.push({
-        x: Math.max(100, Math.min(x, stageW - 200)),
-        y: Math.max(180, y),  // Don't go too high
-        w, h: 16,
-        type: clusterType,
-        tier,
-      });
+      const px = Math.max(100, Math.min(x, stageW - 200));
+      const py = Math.max(180, y);
+      if (!overlapsExisting(px, py, w, 16)) {
+        platforms.push({ x: px, y: py, w, h: 16, type: clusterType, tier });
+      }
     }
 
     // 40% chance to add a house in this cluster (use theme-specific style)
@@ -1627,14 +1644,12 @@ const generateStage = (stageNum) => {
       });
 
       // Add rooftop as a platform (walkable)
-      platforms.push({
-        x: houseX - 10,
-        y: GROUND - houseH - roofH + 5,
-        w: houseW + 20,
-        h: 12,
-        type: 'roof',
-        houseIdx: houses.length - 1,
-      });
+      const roofPx = houseX - 10;
+      const roofPy = GROUND - houseH - roofH + 5;
+      const roofPw = houseW + 20;
+      if (!overlapsExisting(roofPx, roofPy, roofPw, 12)) {
+        platforms.push({ x: roofPx, y: roofPy, w: roofPw, h: 12, type: 'roof', houseIdx: houses.length - 1 });
+      }
     }
   }
 
@@ -1642,15 +1657,11 @@ const generateStage = (stageNum) => {
   for (let i = 0; i < clusterCount - 1; i++) {
     if (rng() > 0.5) {
       const bridgeX = clusterSpacing * (i + 1.5);
-      const y = 320 + Math.floor(rng() * 40);
-      platforms.push({
-        x: bridgeX,
-        y,
-        w: 100 + Math.floor(rng() * 40),
-        h: 14,
-        type: 'wooden',
-        isBridge: true,
-      });
+      const by = 320 + Math.floor(rng() * 40);
+      const bw = 100 + Math.floor(rng() * 40);
+      if (!overlapsExisting(bridgeX, by, bw, 14)) {
+        platforms.push({ x: bridgeX, y: by, w: bw, h: 14, type: 'wooden', isBridge: true });
+      }
     }
   }
 
@@ -1660,15 +1671,18 @@ const generateStage = (stageNum) => {
     const movingCount = Math.min(3, 1 + Math.floor((stageNum - 4) / 4));
     for (let i = 0; i < movingCount; i++) {
       const mx = 300 + Math.floor(rng() * (stageW - 600));
-      const my = GROUND - 80 - Math.floor(rng() * 100);
+      const my = Math.max(200, GROUND - 80 - Math.floor(rng() * 100));
+      const mw = 70 + Math.floor(rng() * 30);
       const amp = 40 + Math.floor(rng() * 50);  // 40-90px amplitude
       const speed = 0.008 + rng() * 0.012;  // oscillation speed
-      platforms.push({
-        x: mx, y: Math.max(200, my), w: 70 + Math.floor(rng() * 30), h: 14,
-        type: 'wooden', moving: true,
-        originX: mx, amplitude: amp, moveSpeed: speed,
-        movePhase: rng() * Math.PI * 2,  // random start phase
-      });
+      if (!overlapsExisting(mx, my, mw, 14, amp)) {
+        platforms.push({
+          x: mx, y: my, w: mw, h: 14,
+          type: 'wooden', moving: true,
+          originX: mx, amplitude: amp, moveSpeed: speed,
+          movePhase: rng() * Math.PI * 2,
+        });
+      }
     }
   }
 
@@ -1677,13 +1691,15 @@ const generateStage = (stageNum) => {
     const crumbleCount = Math.min(4, 1 + Math.floor((stageNum - 7) / 3));
     for (let i = 0; i < crumbleCount; i++) {
       const cx = 200 + Math.floor(rng() * (stageW - 400));
-      const cy = GROUND - 50 - Math.floor(rng() * 120);
-      platforms.push({
-        x: cx, y: Math.max(200, cy), w: 60 + Math.floor(rng() * 40), h: 14,
-        type: 'stone', crumble: true,
-        crumbleTimer: -1,  // -1 = not triggered, 0+ = counting down
-        shakeOffset: 0,
-      });
+      const cy = Math.max(200, GROUND - 50 - Math.floor(rng() * 120));
+      const cw = 60 + Math.floor(rng() * 40);
+      if (!overlapsExisting(cx, cy, cw, 14)) {
+        platforms.push({
+          x: cx, y: cy, w: cw, h: 14,
+          type: 'stone', crumble: true,
+          crumbleTimer: -1, shakeOffset: 0,
+        });
+      }
     }
   }
 
@@ -1692,11 +1708,11 @@ const generateStage = (stageNum) => {
     const oneWayCount = Math.min(4, 1 + Math.floor((stageNum - 10) / 4));
     for (let i = 0; i < oneWayCount; i++) {
       const ox = 200 + Math.floor(rng() * (stageW - 400));
-      const oy = GROUND - 70 - Math.floor(rng() * 100);
-      platforms.push({
-        x: ox, y: Math.max(210, oy), w: 70 + Math.floor(rng() * 40), h: 10,
-        type: 'bamboo', oneWay: true,
-      });
+      const oy = Math.max(210, GROUND - 70 - Math.floor(rng() * 100));
+      const ow = 70 + Math.floor(rng() * 40);
+      if (!overlapsExisting(ox, oy, ow, 10)) {
+        platforms.push({ x: ox, y: oy, w: ow, h: 10, type: 'bamboo', oneWay: true });
+      }
     }
   }
 
@@ -1705,10 +1721,11 @@ const generateStage = (stageNum) => {
     const highCount = 1 + Math.floor((stageNum - 15) / 5);
     for (let i = 0; i < Math.min(3, highCount); i++) {
       const hx = 300 + Math.floor(rng() * (stageW - 600));
-      platforms.push({
-        x: hx, y: 150 + Math.floor(rng() * 40), w: 60 + Math.floor(rng() * 30), h: 14,
-        type: ['wooden', 'stone', 'bamboo'][Math.floor(rng() * 3)],
-      });
+      const hy = 150 + Math.floor(rng() * 40);
+      const hw = 60 + Math.floor(rng() * 30);
+      if (!overlapsExisting(hx, hy, hw, 14)) {
+        platforms.push({ x: hx, y: hy, w: hw, h: 14, type: ['wooden', 'stone', 'bamboo'][Math.floor(rng() * 3)] });
+      }
     }
   }
 
@@ -2629,7 +2646,7 @@ const spawnElementSkill = (s, skill, idx, chargeLevel, size, damage, speed, onKi
         skillIdx: idx,
         element: elem, vocab: skill.vocab,
         life: 30 + chargeLevel * 10,
-        chargeLevel, size: size * 1.6, damage: damage * 0.5,
+        chargeLevel, size: size * 0.8, damage: damage * 0.5,
         type: 'bolt',
       });
     }
@@ -2661,7 +2678,7 @@ const spawnElementSkill = (s, skill, idx, chargeLevel, size, damage, speed, onKi
         skillIdx: idx,
         element: elem, vocab: skill.vocab,
         life: 80 + chargeLevel * 15,
-        chargeLevel, size: size * 1.8, damage: damage * 0.6,
+        chargeLevel, size: size * 0.9, damage: damage * 0.6,
         type: 'homing', homingStrength: 0.18 + chargeLevel * 0.05,
         delay: i * 5, // Stagger launch by 5 frames each
       });
@@ -3859,16 +3876,6 @@ export default function HanziSamurai() {
           screenShake.add(12, 20);
         }
 
-        // Death sequence progression
-        if (s.deathSequence) {
-          if (s.deathFrame === 70) {
-            screenFade.fadeIn(0.04, '#000');
-          }
-          if (s.deathFrame >= 110) {
-            setGameState('gameover');
-          }
-        }
-
         // ===== SCROLL COLLECTION (passive learning) =====
         s.scrolls.forEach((sc, i) => {
           // Dynamic collision based on scroll width (wider for longer hanzi)
@@ -4483,6 +4490,16 @@ export default function HanziSamurai() {
             }
             s.victoryTimer = -1; // Stop processing
           }
+        }
+      }
+
+      // Death sequence progression (OUTSIDE stageComplete guard — must keep running after death sets stageComplete=true)
+      if (s.deathSequence) {
+        if (s.deathFrame === 70) {
+          screenFade.fadeIn(0.04, '#000');
+        }
+        if (s.deathFrame >= 110) {
+          setGameState('gameover');
         }
       }
 
@@ -6819,7 +6836,7 @@ export default function HanziSamurai() {
             const accent = isNew ? 'border-green-500' : 'border-blue-500';
             const highlight = isNew ? 'text-green-400' : 'text-blue-400';
             return (
-              <div key={banner.id} className={`bg-black/80 ${accent} rounded px-2 py-0.5 flex items-center gap-2 max-w-[200px]`} style={{ animation: 'fadeInUp 0.2s ease-out', borderLeftWidth: '3px', borderLeftStyle: 'solid' }}>
+              <div key={banner.id} className={`bg-black/80 ${accent} rounded px-2 py-0.5 flex items-center gap-2 w-[180px]`} style={{ animation: 'fadeInUp 0.2s ease-out', borderLeftWidth: '3px', borderLeftStyle: 'solid' }}>
                 <span className={`text-white font-bold shrink-0 ${banner.hanzi.length <= 2 ? 'text-base' : 'text-sm'}`}>{banner.hanzi}</span>
                 <div className="min-w-0">
                   <div className="flex items-baseline gap-1">
@@ -6832,7 +6849,7 @@ export default function HanziSamurai() {
             );
           })}
           {dialogueCapture && (
-            <div key={dialogueCapture.key} className="bg-black/80 border-amber-500 rounded px-2 py-1 flex items-center gap-2 max-w-[280px]" style={{ animation: 'fadeInUp 0.2s ease-out, notifFade 4.5s ease-in forwards', borderLeftWidth: '3px', borderLeftStyle: 'solid' }}>
+            <div key={dialogueCapture.key} className="bg-black/80 border-amber-500 rounded px-2 py-1 flex items-center gap-2 w-[180px]" style={{ animation: 'fadeInUp 0.2s ease-out, notifFade 4.5s ease-in forwards', borderLeftWidth: '3px', borderLeftStyle: 'solid' }}>
               <span className={`text-white font-bold shrink-0 ${dialogueCapture.hanzi.length <= 2 ? 'text-base' : 'text-sm'}`}>{dialogueCapture.hanzi}</span>
               <div className="min-w-0">
                 <div className="flex items-baseline gap-1">
