@@ -744,9 +744,109 @@ class HitstopManager {
   }
 }
 
+// ============================================================
+// CAMERA MANAGER — smooth follow + zoom effects
+// ============================================================
+class CameraManager {
+  constructor() {
+    this.x = 0;
+    this.zoom = 1;
+    this.targetZoom = 1;
+    this.zoomSpeed = 0.04;
+    this.baseLerp = 0.08;
+    this.focusX = null;
+    this.focusY = null;
+    this.focusTimer = 0;
+    this.focusLerp = 0.15;
+  }
+
+  setZoom(target, speed = 0.04) {
+    this.targetZoom = target;
+    this.zoomSpeed = speed;
+  }
+
+  focusOn(x, y, zoom, duration, speed = 0.06) {
+    this.focusX = x;
+    this.focusY = y;
+    this.targetZoom = zoom;
+    this.zoomSpeed = speed;
+    this.focusTimer = duration;
+  }
+
+  update(playerX, stageW, canvasW) {
+    if (this.focusTimer > 0) {
+      this.focusTimer--;
+      if (this.focusTimer <= 0) {
+        this.focusX = null;
+        this.focusY = null;
+        this.targetZoom = 1;
+      }
+    }
+    const useX = this.focusX ?? playerX;
+    const lerp = this.focusTimer > 0 ? this.focusLerp : this.baseLerp;
+    const tc = Math.max(0, Math.min(useX - canvasW / 3, stageW - canvasW));
+    this.x += (tc - this.x) * lerp;
+
+    this.zoom += (this.targetZoom - this.zoom) * this.zoomSpeed;
+    if (Math.abs(this.zoom - this.targetZoom) < 0.001) this.zoom = this.targetZoom;
+  }
+
+  apply(ctx, canvasW, canvasH, shakeOffset) {
+    ctx.save();
+    ctx.translate(shakeOffset.x, shakeOffset.y);
+    if (this.zoom !== 1) {
+      ctx.translate(canvasW / 2, canvasH / 2);
+      ctx.scale(this.zoom, this.zoom);
+      ctx.translate(-canvasW / 2, -canvasH / 2);
+    }
+    ctx.clearRect(-20 / this.zoom, -20 / this.zoom, canvasW / this.zoom + 40, canvasH / this.zoom + 40);
+  }
+
+  reset() {
+    this.zoom = 1; this.targetZoom = 1; this.focusTimer = 0;
+    this.focusX = null; this.focusY = null;
+  }
+}
+
+// ============================================================
+// SCREEN FADE — smooth transitions between game states
+// ============================================================
+const screenFade = {
+  alpha: 0,
+  targetAlpha: 0,
+  speed: 0.04,
+  color: '#000',
+  callback: null,
+  update() {
+    if (this.alpha !== this.targetAlpha) {
+      this.alpha += (this.targetAlpha - this.alpha) * this.speed;
+      if (Math.abs(this.alpha - this.targetAlpha) < 0.01) {
+        this.alpha = this.targetAlpha;
+        if (this.callback) { const cb = this.callback; this.callback = null; cb(); }
+      }
+    }
+  },
+  draw(ctx, w, h) {
+    if (this.alpha > 0.005) {
+      ctx.save();
+      ctx.fillStyle = this.color;
+      ctx.globalAlpha = Math.min(1, this.alpha);
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalAlpha = 1;
+      ctx.restore();
+    }
+  },
+  fadeIn(speed = 0.04, color = '#000', cb = null) {
+    this.targetAlpha = 1; this.speed = speed; this.color = color; this.callback = cb;
+  },
+  fadeOut(speed = 0.04) { this.targetAlpha = 0; this.speed = speed; this.callback = null; },
+  reset() { this.alpha = 0; this.targetAlpha = 0; this.callback = null; },
+};
+
 // Global instances
 const screenShake = new ScreenShake();
 const hitstop = new HitstopManager();
+const camera = new CameraManager();
 
 // ============================================================
 // AUDIO — single pooled AudioContext
@@ -2496,7 +2596,7 @@ const spawnElementSkill = (s, skill, idx, chargeLevel, size, damage, speed, onKi
           e.hp -= damage;
           e.stunned = STATUS_EFFECTS.stunned.duration; // Apply stone stun directly (module-level)
           spawnExplosion(ex, ey, elem.color, 0.5 + damage * 0.15);
-          if (e.hp <= 0 && !e.dying) { e.dying = true; e.deathTimer = 30; if (onKill) onKill(e); }
+          if (e.hp <= 0 && !e.dying) { e.dying = true; e.deathTimer = 45; if (onKill) onKill(e); }
         } else {
           playSound('shield_deflect');
           for (let j = 0; j < 4; j++) {
@@ -3433,10 +3533,23 @@ export default function HanziSamurai() {
       enemiesKilled: 0,
       // Theme index for music
       themeIdx: stage.themeIdx,
+      // Slow-motion & cinematic systems
+      slowMo: 1.0, slowMoTimer: 0, _slowAccum: 0,
+      // Death sequence
+      deathSequence: false, deathFrame: 0,
+      // Victory sequence
+      victoryTimer: -1,
     };
     setPlayerHP(5);
     setScrollBanners([]);
     setDialogueCapture(null);
+    camera.reset();
+    // Start from black and fade in for smooth transition
+    screenFade.alpha = 1;
+    screenFade.targetAlpha = 0;
+    screenFade.speed = 0.04;
+    screenFade.color = '#000';
+    screenFade.callback = null;
   }, [stageNum, srsMap, isEndless]);
 
   // ============================================================
@@ -3520,6 +3633,20 @@ export default function HanziSamurai() {
   // ============================================================
   const handleEnemyKill = (e) => {
     if (sRef.current) sRef.current.enemiesKilled = (sRef.current.enemiesKilled || 0) + 1;
+    const s = sRef.current;
+
+    // Camera zoom + slow-mo on kill
+    const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
+    // Bigger zoom if this might be the last enemy (stage clear)
+    const remainingAlive = s ? s.enemies.filter(en => en !== e && en.hp > 0 && !en.dying).length : 1;
+    if (remainingAlive === 0) {
+      camera.focusOn(cx, cy, 1.15, 60, 0.06);
+      if (s) { s.slowMo = 0.3; s.slowMoTimer = 30; }
+    } else {
+      camera.focusOn(cx, cy, 1.08, 20, 0.08);
+      if (s) { s.slowMo = 0.5; s.slowMoTimer = 15; }
+    }
+
     if (e.dlg && e.type !== 5) {
       // Clear previous dialogue timeout
       if (dialogueTimeoutRef.current) clearTimeout(dialogueTimeoutRef.current);
@@ -3585,12 +3712,29 @@ export default function HanziSamurai() {
         _prevW = W;
       }
 
-      // === HITSTOP CHECK ===
-      // If hitstop is active, skip game logic but still render
+      // === SLOW-MO + HITSTOP ===
+      // Slow-mo timer ramp-back
+      if (s.slowMoTimer > 0) {
+        s.slowMoTimer--;
+        if (s.slowMoTimer <= 0) s.slowMo = 1.0;
+      } else if (s.slowMo < 0.99) {
+        s.slowMo += (1.0 - s.slowMo) * 0.05;
+        if (s.slowMo > 0.99) s.slowMo = 1.0;
+      }
+
+      // Slow-mo accumulator — skip logic frames when slowed
+      s._slowAccum = (s._slowAccum || 0) + (s.slowMo || 1);
+      const shouldUpdateLogic = s._slowAccum >= 1;
+      if (shouldUpdateLogic) s._slowAccum -= 1;
+
+      // Hitstop: freeze game logic but still render
       const inHitstop = hitstop.update();
-      if (!inHitstop) {
+      if (!inHitstop && shouldUpdateLogic) {
         s.frame++;
       }
+
+      // Death sequence frame always advances (real-time, not slowed)
+      if (s.deathSequence) s.deathFrame++;
 
       // Update player position ref for shield rendering (faces player)
       _playerPosRef = { x: s.px + s.pw / 2, y: s.py + s.ph / 2 };
@@ -3703,11 +3847,26 @@ export default function HanziSamurai() {
         if (s.wrongPenaltyCooldown > 0) s.wrongPenaltyCooldown--;
 
 
-        // Game over
+        // Game over — cinematic death sequence
         if (s.hp <= 0 && !s.stageComplete) {
           playSound('gameover');
           s.stageComplete = true;
-          setTimeout(() => { setGameState('gameover'); }, 600);
+          s.deathSequence = true;
+          s.deathFrame = 0;
+          s.slowMo = 0.25;
+          s.slowMoTimer = 999; // Don't auto-ramp back during death
+          camera.focusOn(s.px + s.pw / 2, s.py + s.ph / 2, 1.3, 150, 0.025);
+          screenShake.add(12, 20);
+        }
+
+        // Death sequence progression
+        if (s.deathSequence) {
+          if (s.deathFrame === 70) {
+            screenFade.fadeIn(0.04, '#000');
+          }
+          if (s.deathFrame >= 110) {
+            setGameState('gameover');
+          }
         }
 
         // ===== SCROLL COLLECTION (passive learning) =====
@@ -3803,7 +3962,7 @@ export default function HanziSamurai() {
                 // For swarms, also deal damage since they only have 1 HP
                 if (e.type === 5) {
                   e.hp = 0;
-                  if (!e.dying) { e.dying = true; e.deathTimer = 30; handleEnemyKill(e); }
+                  if (!e.dying) { e.dying = true; e.deathTimer = 45; handleEnemyKill(e); }
                 }
               }
             }
@@ -3825,18 +3984,24 @@ export default function HanziSamurai() {
         s.enemies = s.enemies.filter(e => !(e.dying && e.deathTimer <= 0));
 
         s.enemies.forEach(e => {
-          // Death animation processing
+          // Death animation processing (3-phase: flash → dissolve → burst)
           if (e.dying) {
             e.deathTimer--;
+            // Phase 1 start: initial impact particles
             if (!e.deathParticlesSpawned) {
               e.deathParticlesSpawned = true;
               const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
               for (let i = 0; i < 10; i++) {
                 particles.spawn('ink_splash', cx, cy, {
                   vx: (Math.random() - 0.5) * 6, vy: (Math.random() - 0.5) * 6 - 2,
-                  color: ENEMY_TYPES[e.type]?.colors.armor || '#555', size: 4 + Math.random() * 4,
+                  color: ENEMY_TYPES[e.type]?.colors?.armor || '#555', size: 4 + Math.random() * 4,
                 });
               }
+            }
+            // Phase 3 trigger: final explosion burst at frame 15
+            if (e.deathTimer === 15) {
+              const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
+              spawnExplosion(cx, cy, ENEMY_TYPES[e.type]?.colors?.armor || '#555', 0.8);
             }
             return; // Skip AI while dying
           }
@@ -3859,7 +4024,7 @@ export default function HanziSamurai() {
                 vy: -2 - Math.random() * 2,
                 color: STATUS_EFFECTS.burning.particleColor,
               });
-              if (e.hp <= 0 && !e.dying) { e.dying = true; e.deathTimer = 30; handleEnemyKill(e); }
+              if (e.hp <= 0 && !e.dying) { e.dying = true; e.deathTimer = 45; handleEnemyKill(e); }
             }
           }
 
@@ -3979,6 +4144,7 @@ export default function HanziSamurai() {
                   s.hp -= atkCfg.dmg; setPlayerHP(s.hp); s.iframes = 60;
                   s.pvx = (s.px < e.x ? -5 : 5); s.pvy = -4;
                   playSound('damage'); screenShake.add(6, 10);
+                  camera.focusOn(s.px + s.pw / 2, s.py + s.ph / 2, 1.05, 12, 0.1);
                 }
               }
             }
@@ -4175,7 +4341,7 @@ export default function HanziSamurai() {
                     applyStatusEffect(e, proj.element.id);
                   }
 
-                  if (e.hp <= 0 && !e.dying) { e.dying = true; e.deathTimer = 30; handleEnemyKill(e); }
+                  if (e.hp <= 0 && !e.dying) { e.dying = true; e.deathTimer = 45; handleEnemyKill(e); }
                 } else {
                   // Wrong skill - deflect with feedback
                   playSound('shield_deflect');
@@ -4212,7 +4378,7 @@ export default function HanziSamurai() {
 
                 if (e.hp <= 0 && !e.dying) {
                   // BIG explosion on kill
-                  e.dying = true; e.deathTimer = 30;
+                  e.dying = true; e.deathTimer = 45;
                   screenShake.add(15, 20);
                   hitstop.trigger(8);
                   spawnExplosion(e.x + e.w / 2, e.y + e.h / 2, proj.element.color, 1.5);
@@ -4234,6 +4400,7 @@ export default function HanziSamurai() {
             s.hp -= proj.damage; setPlayerHP(s.hp); s.iframes = 60;
             s.pvx = (proj.vx > 0 ? 5 : -5); s.pvy = -4;
             playSound('damage'); screenShake.add(4, 8);
+            camera.focusOn(s.px + s.pw / 2, s.py + s.ph / 2, 1.05, 12, 0.1);
             return false;
           }
           return true;
@@ -4245,24 +4412,28 @@ export default function HanziSamurai() {
 
         if (allScrollsCollected && allEnemiesDefeated && !s.stageComplete) {
           s.stageComplete = true;
+          s.victoryTimer = 0;
           playSound('victory');
 
+          // Camera zoom on player for victory moment
+          camera.focusOn(s.px + s.pw / 2, s.py + s.ph / 2, 1.12, 120, 0.04);
+          s.slowMo = 0.3; s.slowMoTimer = 30;
+
+          // Spawn celebratory gold particles
+          for (let i = 0; i < 20; i++) {
+            particles.spawn('spark', s.px + s.pw / 2 + (Math.random() - 0.5) * 60, s.py + (Math.random() - 0.5) * 40, {
+              vx: (Math.random() - 0.5) * 6, vy: -2 - Math.random() * 4,
+              color: ['#FFD700', '#FFA500', '#FF6347', '#FFE4B5'][Math.floor(Math.random() * 4)],
+              size: 2 + Math.random() * 3,
+            });
+          }
+
           if (s.isEndless) {
-            // Endless mode: wave transition → new skills, new stage, continue playing
-            const nextWave = (s.endlessWave || 1) + 1;
-            const carriedKills = s.enemiesKilled || 0;
-            setWaveTransition({ wave: nextWave });
-            setTimeout(() => {
-              const newSkills = selectStageSkills(ALL_VOCAB, srsMap, stageNum);
-              setStageSkills(newSkills);
-              skillsRef.current = newSkills;
-              initState(newSkills, nextWave);
-              // Carry over kill count
-              if (sRef.current) sRef.current.enemiesKilled = carriedKills;
-              setWaveTransition(null);
-            }, 1500);
+            s._endlessVictory = true;
+            s._endlessNextWave = (s.endlessWave || 1) + 1;
+            s._endlessCarriedKills = s.enemiesKilled || 0;
           } else {
-            // Normal mode: commit SRS and go to review
+            // Normal mode: commit SRS immediately
             if (s.pendingVocab && s.pendingVocab.length > 0) {
               const newMap = { ...srsMap };
               s.pendingVocab.forEach(v => {
@@ -4270,32 +4441,65 @@ export default function HanziSamurai() {
                 newMap[v.hanzi] = sm2Update(card, 4);
               });
               setSrsMap(newMap);
-              // Save with next stage so progress is preserved even if user quits during review
               saveGame(stageNum + 1, newMap);
               setStageNum(stageNum + 1);
             }
-            setTimeout(() => { setReviewData([...s.collected]); setGameState('review'); }, 3000);
+          }
+        }
+
+        // Victory sequence frame-tracked timer
+        if (s.victoryTimer >= 0 && s.stageComplete) {
+          s.victoryTimer++;
+          // Spawn ongoing celebratory particles
+          if (s.victoryTimer % 6 === 0 && s.victoryTimer < 90) {
+            for (let i = 0; i < 4; i++) {
+              particles.spawn('spark', s.px + s.pw / 2 + (Math.random() - 0.5) * 80, s.py + (Math.random() - 0.5) * 50, {
+                vx: (Math.random() - 0.5) * 5, vy: -1 - Math.random() * 3,
+                color: ['#FFD700', '#FFA500', '#FF6347'][Math.floor(Math.random() * 3)],
+                size: 2 + Math.random() * 2,
+              });
+            }
+          }
+          // Start fade to black
+          if (s.victoryTimer === 80) {
+            screenFade.fadeIn(0.03, '#000');
+          }
+          // Trigger state transition after fade
+          if (s.victoryTimer >= 130) {
+            if (s._endlessVictory) {
+              setWaveTransition({ wave: s._endlessNextWave });
+              const carriedKills = s._endlessCarriedKills;
+              setTimeout(() => {
+                const newSkills = selectStageSkills(ALL_VOCAB, srsMap, stageNum);
+                setStageSkills(newSkills);
+                skillsRef.current = newSkills;
+                initState(newSkills, s._endlessNextWave);
+                if (sRef.current) sRef.current.enemiesKilled = carriedKills;
+                setWaveTransition(null);
+              }, 500);
+            } else {
+              setReviewData([...s.collected]);
+              setGameState('review');
+            }
+            s.victoryTimer = -1; // Stop processing
           }
         }
       }
 
       // Scroll banners persist until replaced — no timer decrement needed
 
-      // Camera
-      const tc = Math.max(0, Math.min(s.px - W / 3, s.stageW - W));
-      s.camX += (tc - s.camX) * .08;
+      // Camera (managed by CameraManager with zoom support)
+      camera.update(s.px, s.stageW, W);
+      s.camX = camera.x;
 
       // =========================================
       // RENDER - INK BRUSH STYLE
       // =========================================
 
-      // Apply screen shake
+      // Apply screen shake + camera zoom
       screenShake.update();
       const shakeOffset = screenShake.getOffset();
-
-      ctx.save();
-      ctx.translate(shakeOffset.x, shakeOffset.y);
-      ctx.clearRect(-10, -10, W + 20, H + 20);
+      camera.apply(ctx, W, H, shakeOffset);
 
       // === THEMED BACKGROUND based on stage (read from ref to stay in sync during wave transitions) ===
       const theme = LOCATION_THEMES[stage.themeIdx ?? ((stageNum - 1) % LOCATION_THEMES.length)];
@@ -5306,11 +5510,57 @@ export default function HanziSamurai() {
       s.enemies.forEach(e => {
         if (e.hp <= 0 && !e.dying) return;
 
-        // Death dissolve effect
+        // 3-phase death animation: flash → dissolve → burst
         if (e.dying) {
+          const t = e.deathTimer;
           ctx.save();
-          ctx.globalAlpha = Math.max(0, e.deathTimer / 30);
-          drawEnemy(ctx, e, s.frame, s.skills);
+
+          if (t > 40) {
+            // Phase 1: Impact flash (frames 45-40) — white flash + scale pop
+            const flashT = (45 - t) / 5;
+            ctx.globalAlpha = 1;
+            const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
+            ctx.translate(cx, cy);
+            ctx.scale(1 + flashT * 0.12, 1 + flashT * 0.12);
+            ctx.translate(-cx, -cy);
+            drawEnemy(ctx, e, s.frame, s.skills);
+            // White flash overlay
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.fillStyle = `rgba(255,255,255,${0.6 * (1 - flashT)})`;
+            ctx.fillRect(e.x - 4, e.y - 4, e.w + 8, e.h + 8);
+            ctx.globalCompositeOperation = 'source-over';
+          } else if (t > 15) {
+            // Phase 2: Dissolve (frames 40-15) — slice displacement + fade
+            const dissolveT = 1 - (t - 15) / 25;
+            ctx.globalAlpha = 1 - dissolveT * 0.7;
+            const sliceH = 4;
+            for (let sy = 0; sy < e.h; sy += sliceH) {
+              const offset = Math.sin(sy * 0.5 + s.frame * 0.3) * dissolveT * 14;
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(e.x - 15, e.y + sy, e.w + 30, sliceH);
+              ctx.clip();
+              ctx.translate(offset, -dissolveT * sy * 0.18);
+              drawEnemy(ctx, e, s.frame, s.skills);
+              ctx.restore();
+            }
+            // Continuous rising ink particles
+            if (s.frame % 3 === 0) {
+              particles.spawn('ink_splash', e.x + Math.random() * e.w, e.y + Math.random() * e.h, {
+                vx: (Math.random() - 0.5) * 4, vy: -1 - Math.random() * 3,
+                color: ENEMY_TYPES[e.type]?.colors?.armor || '#555', size: 3 + Math.random() * 3,
+              });
+            }
+          } else {
+            // Phase 3: Final burst (frames 15-0) — rapid fade + expanding ink wash
+            ctx.globalAlpha = (t / 15) * 0.3;
+            drawEnemy(ctx, e, s.frame, s.skills);
+            const burstT = 1 - t / 15;
+            ctx.globalAlpha = 0.35 * (1 - burstT);
+            drawInkWash(ctx, e.x + e.w / 2, e.y + e.h / 2, 35 * burstT,
+              ENEMY_TYPES[e.type]?.colors?.armor || '#555', 0.3);
+          }
+
           ctx.restore();
           return;
         }
@@ -5770,6 +6020,33 @@ export default function HanziSamurai() {
       }
 
       // Scroll banners now rendered as JSX (see below canvas)
+
+      // ===== CINEMATIC OVERLAYS (screen space, after all game rendering) =====
+      // Death desaturation overlay
+      if (s.deathSequence) {
+        const desat = Math.min(1, s.deathFrame / 60) * 0.55;
+        ctx.fillStyle = `rgba(15,5,5,${desat})`;
+        ctx.fillRect(0, 0, W, H);
+
+        // Red vignette during death
+        const vigAlpha = Math.min(0.4, s.deathFrame / 80 * 0.4);
+        const vig = ctx.createRadialGradient(W / 2, H / 2, W * 0.2, W / 2, H / 2, W * 0.7);
+        vig.addColorStop(0, 'rgba(0,0,0,0)');
+        vig.addColorStop(1, `rgba(80,0,0,${vigAlpha})`);
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      // Victory golden overlay
+      if (s.victoryTimer >= 0 && s.victoryTimer < 90) {
+        const glowT = Math.min(1, s.victoryTimer / 30);
+        ctx.fillStyle = `rgba(255,240,180,${0.08 * glowT})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      // Screen fade (smooth transitions)
+      screenFade.update();
+      screenFade.draw(ctx, W, H);
 
       rafRef.current = requestAnimationFrame(loop);
     };
@@ -6290,7 +6567,7 @@ export default function HanziSamurai() {
     };
 
     return (
-      <div className={`${landscapeContainer} bg-gradient-to-b from-green-900 to-green-800 flex flex-col items-center justify-center p-2 md:p-4`} style={landscapeStyle}>
+      <div className={`${landscapeContainer} bg-gradient-to-b from-green-900 to-green-800 flex flex-col items-center justify-center p-2 md:p-4`} style={{ ...landscapeStyle, animation: 'screenFadeIn 0.6s ease-out' }}>
 
         {!allRated && currentWord ? (
           <div className="flex flex-row items-center justify-center gap-4 md:gap-8 w-full max-w-2xl px-3">
@@ -6379,8 +6656,8 @@ export default function HanziSamurai() {
   if (gameState === 'gameover') {
     const endlessWave = sRef.current?.endlessWave || 0;
     return (
-      <div className={`${landscapeContainer} bg-gradient-to-b from-red-900 to-red-950 flex flex-col items-center justify-center p-2 md:p-4`} style={landscapeStyle}>
-        <h2 className="text-2xl md:text-4xl font-bold text-red-400 mb-2 md:mb-4">Game Over</h2>
+      <div className={`${landscapeContainer} bg-gradient-to-b from-red-900 to-red-950 flex flex-col items-center justify-center p-2 md:p-4`} style={{ ...landscapeStyle, animation: 'screenFadeIn 0.8s ease-out' }}>
+        <h2 className="text-2xl md:text-4xl font-bold text-red-400 mb-2 md:mb-4" style={{ animation: 'fadeInUp 0.6s ease-out 0.3s both' }}>Game Over</h2>
         <p className="text-red-200 mb-1 md:mb-2 text-sm md:text-base">{isEndless ? `Wave ${endlessWave}` : `Stage ${stageNum}`}</p>
         <p className="text-red-300 mb-4 md:mb-6 text-sm md:text-base">{isEndless ? `Enemies defeated: ${sRef.current?.enemiesKilled || 0}` : `Words collected: ${sRef.current?.collected?.length || 0}`}</p>
         <div className="flex gap-2 md:gap-4">
