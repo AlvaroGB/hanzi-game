@@ -2514,7 +2514,7 @@ const spawnElementSkill = (s, skill, idx, chargeLevel, size, damage, speed, onKi
   if (elem.id === 'lightning') {
     // === LIGHTNING: Wide cone of bolts ===
     const boltCount = 3 + chargeLevel * 2; // 5/7/9 bolts
-    const coneHalf = Math.PI / 5; // ~36° half-angle
+    const coneHalf = Math.PI / 3.3; // ~55° half-angle (wide cone)
     const projs = [];
     for (let i = 0; i < boltCount; i++) {
       const angle = -coneHalf + (coneHalf * 2) * (i / (boltCount - 1));
@@ -2553,13 +2553,13 @@ const spawnElementSkill = (s, skill, idx, chargeLevel, size, damage, speed, onKi
       const spreadAngle = (i - 1) * 0.3; // -0.3, 0, +0.3 radians spread
       projs.push({
         x: cx, y: cy - 5 + i * 5,
-        vx: s.facing * speed * 0.7 * Math.cos(spreadAngle),
-        vy: speed * 0.7 * Math.sin(spreadAngle),
+        vx: s.facing * speed * 1.1 * Math.cos(spreadAngle),
+        vy: speed * 1.1 * Math.sin(spreadAngle),
         skillIdx: idx,
         element: elem, vocab: skill.vocab,
         life: 80 + chargeLevel * 15,
         chargeLevel, size: size * 0.8, damage: damage * 0.6,
-        type: 'homing', homingStrength: 0.12 + chargeLevel * 0.04,
+        type: 'homing', homingStrength: 0.18 + chargeLevel * 0.05,
         delay: i * 5, // Stagger launch by 5 frames each
       });
     }
@@ -3173,9 +3173,9 @@ export default function HanziSamurai() {
       if (s.chargingSkill === idx && s.skills[idx]) {
         const skill = s.skills[idx];
         const chargeTime = Date.now() - s.chargeStart;
-        let chargeLevel = 1, size = 1, damage = 1, speed = 8;
-        if (chargeTime > 600) { chargeLevel = 3; size = 2.0; damage = 3; speed = 10; }
-        else if (chargeTime > 200) { chargeLevel = 2; size = 1.4; damage = 2; speed = 9; }
+        let chargeLevel = 1, size = 1, damage = 2, speed = 8;
+        if (chargeTime > 600) { chargeLevel = 3; size = 2.0; damage = 6; speed = 10; }
+        else if (chargeTime > 200) { chargeLevel = 2; size = 1.4; damage = 4; speed = 9; }
         const newProjs = spawnElementSkill(s, skill, idx, chargeLevel, size, damage, speed, _handleEnemyKillRef);
         newProjs.forEach(p => s.skillProjectiles.push(p));
         const baseCd = s.skills[idx].baseCooldown || SKILL_COOLDOWN;
@@ -3313,18 +3313,18 @@ export default function HanziSamurai() {
           // Charge levels: 0-200ms = level 1, 200-600ms = level 2, 600ms+ = level 3
           let chargeLevel = 1;
           let size = 1;
-          let damage = 1;
+          let damage = 2;
           let speed = 8;
 
           if (chargeTime > 600) {
             chargeLevel = 3;
             size = 2.0;
-            damage = 3;
+            damage = 6;
             speed = 10;
           } else if (chargeTime > 200) {
             chargeLevel = 2;
             size = 1.4;
-            damage = 2;
+            damage = 4;
             speed = 9;
           }
 
@@ -3494,16 +3494,12 @@ export default function HanziSamurai() {
             }
             continue;
           }
-          // Regular / ground platforms: land from above, block from sides
+          // Regular / ground platforms: land from above only (player can jump through from below)
           if (s.pvy >= 0 && prevFeetY <= p.y + 2 && feetY >= p.y) {
             s.py = p.y - s.ph; s.pvy = 0; s.grounded = true;
             s.canDoubleJump = true;
             // Trigger crumble on landing
             if (p.crumble && p.crumbleTimer < 0) p.crumbleTimer = 0;
-          }
-          // Head bump (hitting platform from below)
-          else if (s.pvy < 0 && s.py < p.y + p.h && s.py + s.ph > p.y + p.h && p.type !== 'ground') {
-            s.py = p.y + p.h; s.pvy = 0;
           }
         }
         // Moving platform carry — apply AFTER collision resolution
@@ -4054,23 +4050,6 @@ export default function HanziSamurai() {
                       vx: -proj.vx * 0.3 + (Math.random() - 0.5) * 3,
                       vy: (Math.random() - 0.5) * 3,
                     });
-                  }
-
-                  // === WRONG SKILL PENALTY ===
-                  // Tutorial exemption: no penalty for stages 1-2
-                  // Cooldown prevents spam-testing (only penalize once per 1.5 seconds)
-                  if (stageNum > 2 && s.wrongPenaltyCooldown <= 0) {
-                    s.hp -= 0.5;  // Half heart damage
-                    s.wrongPenaltyCooldown = 90;  // 1.5 second cooldown
-                    playSound('damage');
-                    // Red flash effect (using ink splash)
-                    for (let i = 0; i < 8; i++) {
-                      particles.spawn('ink_splash', s.px + s.pw / 2, s.py + s.ph / 2, {
-                        vx: (Math.random() - 0.5) * 4,
-                        vy: (Math.random() - 0.5) * 4,
-                        color: '#cc4444',
-                      });
-                    }
                   }
 
                   // === COMBO RESET ===
