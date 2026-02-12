@@ -6185,17 +6185,17 @@ export default function HanziSamurai() {
         </div>
 
         {/* Skills row */}
-        <div className="flex flex-row flex-nowrap items-center justify-center gap-3 md:gap-4 px-4 mb-8">
+        <div className="flex flex-row flex-wrap items-center justify-center gap-3 md:gap-4 px-4 mb-8">
           {stageSkills.map((skill, i) => (
             <div
               key={i}
               style={{
-                width: '140px',
+                width: isMobile ? '110px' : '140px',
                 flexShrink: 0,
                 background: '#f5f5f4',
                 border: `3px solid ${skill.element.color}`,
                 borderRadius: '10px',
-                padding: '10px 8px',
+                padding: isMobile ? '8px 4px' : '10px 8px',
                 textAlign: 'center',
                 position: 'relative',
                 boxShadow: `0 4px 20px ${skill.element.color}33`,
@@ -6222,10 +6222,10 @@ export default function HanziSamurai() {
               >
                 {skill.element.name}
               </div>
-              <div style={{ fontSize: '11px', fontWeight: 'bold', color: skill.element.color, marginTop: '2px' }}>{skill.element.name}</div>
-              <div style={{ fontSize: '32px', fontFamily: 'serif', color: '#1e293b', lineHeight: 1.1 }}>{skill.vocab.hanzi}</div>
-              <div style={{ fontSize: '14px', fontWeight: 'bold', color: skill.element.color, marginTop: '2px' }}>{skill.vocab.pinyin}</div>
-              <div style={{ fontSize: '11px', color: '#64748b' }}>{skill.vocab.english}</div>
+              <div style={{ fontSize: isMobile ? '10px' : '11px', fontWeight: 'bold', color: skill.element.color, marginTop: '2px' }}>{skill.element.name}</div>
+              <div style={{ fontSize: isMobile ? '26px' : '32px', fontFamily: 'serif', color: '#1e293b', lineHeight: 1.1 }}>{skill.vocab.hanzi}</div>
+              <div style={{ fontSize: isMobile ? '12px' : '14px', fontWeight: 'bold', color: skill.element.color, marginTop: '2px' }}>{skill.vocab.pinyin}</div>
+              <div style={{ fontSize: isMobile ? '10px' : '11px', color: '#64748b' }}>{skill.vocab.english}</div>
             </div>
           ))}
         </div>
@@ -6302,20 +6302,20 @@ export default function HanziSamurai() {
           <div className="absolute top-3 left-3 flex items-center gap-2 z-10">
             {user.photoURL && <img src={user.photoURL} alt="" className="w-5 h-5 rounded-full" referrerPolicy="no-referrer" />}
             <span className="text-[10px]" style={{ color: '#8a7560' }}>{user.displayName?.split(' ')[0]}</span>
-            <button onClick={() => { signOutUser(); setIsGuest(false); }} className="text-[10px] hover:opacity-80" style={{ color: '#6a5540' }}>Sign out</button>
+            <button onClick={() => { signOutUser(); setIsGuest(false); }} className="text-[10px] hover:opacity-80" style={{ color: '#6a5540', padding: 0, border: 'none', background: 'transparent', borderRadius: 0, fontSize: '10px' }}>Sign out</button>
           </div>
         ) : isGuest ? (
           <div className="absolute top-3 left-3 flex items-center gap-2 z-10">
             <span className="text-[10px]" style={{ color: '#6a5540' }}>Guest</span>
-            <button onClick={() => { setIsGuest(false); signInWithGoogle().then(() => setIsGuest(false)).catch(e => console.warn('Sign-in failed:', e)); }} className="text-[10px] hover:opacity-80" style={{ color: '#c8a050' }}>Sign in</button>
+            <button onClick={() => { setIsGuest(false); signInWithGoogle().then(() => setIsGuest(false)).catch(e => console.warn('Sign-in failed:', e)); }} className="text-[10px] hover:opacity-80" style={{ color: '#c8a050', padding: 0, border: 'none', background: 'transparent', borderRadius: 0, fontSize: '10px' }}>Sign in</button>
           </div>
         ) : null}
 
         {/* ====== MAIN CONTENT: Left buttons + Right title ====== */}
-        <div className="relative z-10 flex flex-row items-center justify-center gap-10 w-full max-w-[700px] px-6">
+        <div className={`relative z-10 flex items-center justify-center w-full max-w-[700px] px-4 ${isPortrait ? 'flex-col-reverse gap-4 pt-10' : 'flex-row gap-8'}`}>
 
           {/* LEFT SIDE — Navigation */}
-          <div className="flex flex-col gap-2.5 w-48 shrink-0">
+          <div className={`flex flex-col gap-2.5 shrink-0 ${isPortrait ? 'w-full max-w-[280px]' : 'w-48'}`}>
             {/* Continue — vermilion red, primary */}
             {savedGame && (
               <button
@@ -6404,7 +6404,7 @@ export default function HanziSamurai() {
             {/* Chinese title — calligraphy font */}
             <h1 style={{
               fontFamily: '"Ma Shan Zheng", cursive',
-              fontSize: '72px',
+              fontSize: isPortrait ? '48px' : '72px',
               lineHeight: 1,
               color: '#e8c868',
               textShadow: '0 2px 20px rgba(200,160,60,0.3), 0 0 60px rgba(200,160,60,0.1)',
@@ -6417,11 +6417,11 @@ export default function HanziSamurai() {
             {/* English subtitle — elegant serif */}
             <p style={{
               fontFamily: '"Cinzel", serif',
-              fontSize: '15px',
+              fontSize: isPortrait ? '12px' : '15px',
               letterSpacing: '0.3em',
               color: '#a08050',
               textTransform: 'uppercase',
-              marginBottom: '12px',
+              marginBottom: isPortrait ? '4px' : '12px',
             }}>
               Hanzi Samurai
             </p>
@@ -6992,7 +6992,7 @@ export default function HanziSamurai() {
                       onTouchEnd={(e) => { e.preventDefault(); handleTouchEnd(`skill${i}`); }}
                       onTouchCancel={(e) => { e.preventDefault(); handleTouchEnd(`skill${i}`); }}
                     >
-                      <span className={`text-white font-bold leading-none px-1 truncate w-full text-center ${skill.vocab.pinyin.length > 6 ? 'text-[9px]' : skill.vocab.pinyin.length > 4 ? 'text-[11px]' : 'text-sm'}`} style={{ userSelect: 'none', WebkitUserSelect: 'none', pointerEvents: 'none' }}>{skill.vocab.pinyin}</span>
+                      <span className={`text-white font-bold leading-tight px-0.5 break-all w-full text-center ${skill.vocab.pinyin.length > 6 ? 'text-[8px]' : skill.vocab.pinyin.length > 4 ? 'text-[10px]' : 'text-sm'}`} style={{ userSelect: 'none', WebkitUserSelect: 'none', pointerEvents: 'none' }}>{skill.vocab.pinyin}</span>
                     </button>
                     {/* Charge ring indicator — CSS animated from 0 to full over 600ms */}
                     {isCharging && (
@@ -7024,10 +7024,9 @@ export default function HanziSamurai() {
             onTouchCancel={(e) => { e.preventDefault(); stopVoiceRecognition(); }}
           >
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={voiceHeld ? '#4ade80' : '#ffffff'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="9" y="1" width="6" height="12" rx="3" />
-              <path d="M5 10a7 7 0 0 0 14 0" />
-              <line x1="12" y1="17" x2="12" y2="22" />
-              <line x1="8" y1="22" x2="16" y2="22" />
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <path d="M12 19v3"/>
             </svg>
           </button>
         </div>
