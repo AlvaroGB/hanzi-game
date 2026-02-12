@@ -3709,7 +3709,7 @@ export default function HanziSamurai() {
         hanzi: e.dlg.hanzi, pinyin: e.dlg.pinyin, english: e.dlg.english,
         key: Date.now(), // unique key to restart CSS animation on replace
       });
-      dialogueTimeoutRef.current = setTimeout(() => setDialogueCapture(null), 4500);
+      dialogueTimeoutRef.current = setTimeout(() => setDialogueCapture(null), 6000);
     }
   };
   _handleEnemyKillRef = handleEnemyKill;
@@ -5826,67 +5826,61 @@ export default function HanziSamurai() {
         }
       }
 
-      // --- CENTER: Scroll count pill ---
+      // --- CENTER: Scroll + Enemy counters side by side ---
       const rem = s.scrolls.filter(sc => !sc.collected).length;
       const tot = s.scrolls.length;
       const collected = tot - rem;
+      const killedEnemies = s.enemiesKilled || 0;
+
       const scrollStr = `📜 ${collected}/${tot}`;
+      const enemyStr = `💀 ${killedEnemies}`;
       ctx.font = mob ? 'bold 13px sans-serif' : 'bold 11px sans-serif';
       const scrollTW = ctx.measureText(scrollStr).width;
+      const enemyTW = ctx.measureText(enemyStr).width;
+      const counterGap = mob ? 8 : 6;
       const scrollPillW = scrollTW + (mob ? 18 : 14);
-      const scrollPillH = mob ? 22 : 18;
-      const scrollPillX = W / 2 - scrollPillW / 2;
-      drawPill(scrollPillX, hudY, scrollPillW, scrollPillH);
+      const enemyPillW = enemyTW + (mob ? 18 : 14);
+      const counterPillH = mob ? 22 : 18;
+      const totalCounterW = scrollPillW + counterGap + enemyPillW;
+      const scrollPillX = W / 2 - totalCounterW / 2;
+      const enemyPillX = scrollPillX + scrollPillW + counterGap;
+
+      // Scroll pill
+      drawPill(scrollPillX, hudY, scrollPillW, counterPillH);
       ctx.fillStyle = '#fff';
       ctx.textAlign = 'center';
-      ctx.fillText(scrollStr, W / 2, hudY + scrollPillH / 2 + (mob ? 4.5 : 4));
+      ctx.fillText(scrollStr, scrollPillX + scrollPillW / 2, hudY + counterPillH / 2 + (mob ? 4.5 : 4));
 
-      // --- ENEMY COUNTER: ⚔ X/Y pill (between scroll and stage) ---
-      const totalEnemies = s.enemies ? s.enemies.length : 0;
-      const killedEnemies = s.enemiesKilled || 0;
-      const enemyStr = `⚔ ${killedEnemies}/${totalEnemies}`;
-      ctx.font = mob ? 'bold 13px sans-serif' : 'bold 11px sans-serif';
-      const enemyTW = ctx.measureText(enemyStr).width;
-      const enemyPillW = enemyTW + (mob ? 18 : 14);
-      const enemyPillH = mob ? 22 : 18;
-      const enemyPillX = W / 2 - enemyPillW / 2;
-      const enemyPillY = hudY + scrollPillH + (mob ? 6 : 4);
-      drawPill(enemyPillX, enemyPillY, enemyPillW, enemyPillH);
+      // Enemy pill
+      drawPill(enemyPillX, hudY, enemyPillW, counterPillH);
       ctx.fillStyle = '#fca5a5';
       ctx.textAlign = 'center';
-      ctx.fillText(enemyStr, W / 2, enemyPillY + enemyPillH / 2 + (mob ? 4.5 : 4));
+      ctx.fillText(enemyStr, enemyPillX + enemyPillW / 2, hudY + counterPillH / 2 + (mob ? 4.5 : 4));
       ctx.textAlign = 'left';
 
-      // Missed warning (below enemy counter)
+      // Missed warning (below counters)
       if (s.passed.size > 0 && s.frame % 60 < 40) {
         ctx.fillStyle = '#fca5a5';
         ctx.font = mob ? 'bold 10px sans-serif' : 'bold 9px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(`${s.passed.size} missed`, W / 2, enemyPillY + enemyPillH + (mob ? 12 : 10));
+        ctx.fillText(`${s.passed.size} missed`, W / 2, hudY + counterPillH + (mob ? 12 : 10));
         ctx.textAlign = 'left';
       }
 
-      // --- RIGHT: HSK + Stage pill ---
+      // --- RIGHT: Stage pill (no color dot, generous spacing) ---
       const maxHsk = getMaxHsk(stageNum);
-      const stageStr = s.isEndless ? `HSK${maxHsk} · ∞ W${s.endlessWave || 1}` : `HSK${maxHsk} · 第${stageNum}關`;
+      const stageStr = s.isEndless ? `HSK${maxHsk}  ∞ W${s.endlessWave || 1}` : `HSK${maxHsk}  第${stageNum}關`;
       ctx.font = mob ? 'bold 12px sans-serif' : 'bold 10px sans-serif';
       const stageTW = ctx.measureText(stageStr).width;
-      const stagePillW = stageTW + (mob ? 18 : 14);
+      const stagePillW = stageTW + (mob ? 24 : 20);
       const stagePillH = mob ? 22 : 18;
       const stagePillX = W - hudPad - stagePillW;
       drawPill(stagePillX, hudY, stagePillW, stagePillH);
 
-      // HSK color dot
-      const hskColors = { 1: '#22c55e', 2: '#3b82f6', 3: '#a855f7' };
-      ctx.fillStyle = hskColors[maxHsk] || '#888';
-      ctx.beginPath();
-      ctx.arc(stagePillX + (mob ? 11 : 9), hudY + stagePillH / 2, mob ? 3.5 : 3, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Stage text
+      // Stage text (centered in pill)
       ctx.fillStyle = '#fff';
-      ctx.textAlign = 'right';
-      ctx.fillText(stageStr, stagePillX + stagePillW - (mob ? 8 : 6), hudY + stagePillH / 2 + (mob ? 4 : 3.5));
+      ctx.textAlign = 'center';
+      ctx.fillText(stageStr, stagePillX + stagePillW / 2, hudY + stagePillH / 2 + (mob ? 4 : 3.5));
       ctx.textAlign = 'left';
 
       // === PROGRESS BAR (thin, bottom) ===
@@ -6461,7 +6455,7 @@ export default function HanziSamurai() {
 
         {/* Bottom attribution */}
         <div className="absolute bottom-2 w-full text-center z-10">
-          <p style={{ fontSize: '8px', color: '#4a3a2a', letterSpacing: '0.1em' }}>墨 • INK & STEEL • v0.7.0</p>
+          <p style={{ fontSize: '8px', color: '#4a3a2a', letterSpacing: '0.1em' }}>墨 • INK & STEEL • v0.7.1</p>
         </div>
 
         {/* New Game confirmation modal */}
@@ -7062,15 +7056,10 @@ export default function HanziSamurai() {
             );
           })}
           {dialogueCapture && (
-            <div key={dialogueCapture.key} className="bg-black/80 border-amber-500 rounded px-2 py-1 flex items-center gap-2 w-[180px]" style={{ animation: 'fadeInUp 0.2s ease-out, notifFade 4.5s ease-in forwards', borderLeftWidth: '3px', borderLeftStyle: 'solid' }}>
-              <span className={`text-white font-bold shrink-0 ${dialogueCapture.hanzi.length <= 2 ? 'text-base' : 'text-sm'}`}>{dialogueCapture.hanzi}</span>
-              <div className="min-w-0">
-                <div className="flex items-baseline gap-1">
-                  <span className="text-amber-400 text-[10px] font-bold">{dialogueCapture.pinyin}</span>
-                  <span className="text-amber-400 text-[7px] uppercase opacity-50">ENEMY</span>
-                </div>
-                <p className="text-stone-400 text-[8px] leading-tight">{dialogueCapture.english}</p>
-              </div>
+            <div key={dialogueCapture.key} className="bg-black/80 border-amber-500 rounded px-3 py-2 w-[220px]" style={{ animation: 'fadeInUp 0.2s ease-out, notifFade 6s ease-in forwards', borderLeftWidth: '3px', borderLeftStyle: 'solid' }}>
+              <div className="text-white font-bold text-sm leading-snug">{dialogueCapture.hanzi}</div>
+              <div className="text-amber-400 text-[10px] font-bold mt-0.5">{dialogueCapture.pinyin}</div>
+              <div className="text-stone-400 text-[9px] mt-0.5">{dialogueCapture.english}</div>
             </div>
           )}
         </div>
