@@ -3,6 +3,8 @@ import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   signOut,
   onAuthStateChanged,
 } from 'firebase/auth';
@@ -12,6 +14,7 @@ import {
   setDoc,
   getDoc,
   deleteDoc,
+  serverTimestamp,
 } from 'firebase/firestore';
 
 const firebaseConfig = {
@@ -29,14 +32,40 @@ export const db = getFirestore(app);
 
 const googleProvider = new GoogleAuthProvider();
 
-export const signInWithGoogle = () => signInWithPopup(auth, googleProvider);
+// Use redirect on mobile/TWA (popups fail), popup on desktop
+const _isMobileOrTWA = typeof window !== 'undefined' && (
+  'ontouchstart' in window ||
+  navigator.maxTouchPoints > 0 ||
+  window.matchMedia('(display-mode: standalone)').matches
+);
+
+export const signInWithGoogle = () =>
+  _isMobileOrTWA
+    ? signInWithRedirect(auth, googleProvider)
+    : signInWithPopup(auth, googleProvider);
+
+// Call on app load to handle redirect result
+export const handleRedirectResult = () => getRedirectResult(auth);
 
 export const signOutUser = () => signOut(auth);
 
 export const onAuthChange = (callback) => onAuthStateChanged(auth, callback);
 
 export const saveToCloud = (uid, data) =>
-  setDoc(doc(db, 'saves', uid), data);
+  setDoc(doc(db, 'saves', uid), { ...data, serverModified: serverTimestamp() });
+
+// Retry wrapper with exponential backoff
+export const saveToCloudWithRetry = async (uid, data, maxRetries = 3) => {
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      await saveToCloud(uid, data);
+      return true;
+    } catch (e) {
+      if (attempt === maxRetries) throw e;
+      await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempt)));
+    }
+  }
+};
 
 export const loadFromCloud = async (uid) => {
   const snap = await getDoc(doc(db, 'saves', uid));
