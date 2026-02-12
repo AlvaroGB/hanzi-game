@@ -1453,11 +1453,30 @@ const selectStageHanzi = (allVocab, srsMap, stageNum) => {
 // Select 4 skills for the stage - ONLY from ALREADY STUDIED vocabulary (review)
 // (Scrolls are for learning NEW words, skills are for REVIEWING known words)
 // IMPORTANT: Never select words with identical pinyin (homophones) to avoid confusion
+// Element vocab entries for the very first stage (pinyin of each element)
+const ELEMENT_VOCAB = [
+  { hanzi: '火', pinyin: 'huǒ', english: 'fire', hsk: 1 },
+  { hanzi: '冰', pinyin: 'bīng', english: 'ice', hsk: 1 },
+  { hanzi: '雷', pinyin: 'léi', english: 'lightning', hsk: 1 },
+  { hanzi: '石', pinyin: 'shí', english: 'stone', hsk: 1 },
+];
+
 const selectStageSkills = (allVocab, srsMap, stageNum) => {
   const maxHsk = getMaxHsk(stageNum);
   const available = allVocab.filter(v => v.hsk <= maxHsk);
   const studied = available.filter(v => srsMap[v.hanzi]?.lastSeen > 0);
   const shuffle = arr => [...arr].sort(() => Math.random() - 0.5);
+
+  // Very first stage with no studied words: use element names as skills
+  if (stageNum === 1 && studied.length === 0) {
+    return ELEMENT_VOCAB.map((v, i) => ({
+      element: ELEMENTS[i],
+      vocab: v,
+      key: String(i + 1),
+      cooldown: 0,
+    }));
+  }
+
   let pool = shuffle(studied);
 
   // If not enough studied words yet, pad with basic HSK1 words for beginners
@@ -6738,10 +6757,10 @@ export default function HanziSamurai() {
 
     // Rating descriptions
     const ratingOptions = [
-      { value: 0, label: '完全忘了', desc: 'Forgot completely', color: 'bg-red-600 hover:bg-red-500' },
-      { value: 3, label: '有点难', desc: 'Hard to remember', color: 'bg-orange-600 hover:bg-orange-500' },
-      { value: 4, label: '还可以', desc: 'Remembered with effort', color: 'bg-yellow-600 hover:bg-yellow-500' },
-      { value: 5, label: '很简单', desc: 'Easy!', color: 'bg-green-600 hover:bg-green-500' },
+      { value: 0, label: '不认识', desc: "Didn't know this", color: 'bg-red-600 hover:bg-red-500' },
+      { value: 3, label: '完全忘了', desc: 'Forgot it completely', color: 'bg-orange-600 hover:bg-orange-500' },
+      { value: 4, label: '有点难', desc: 'Hard to remember', color: 'bg-yellow-600 hover:bg-yellow-500' },
+      { value: 5, label: '记住了', desc: 'Remembered easily', color: 'bg-green-600 hover:bg-green-500' },
     ];
 
     const handleRate = (rating) => {
