@@ -3407,6 +3407,9 @@ export default function HanziSamurai() {
   useEffect(() => { gameStateRef.current = gameState; }, [gameState]);
   useEffect(() => { skillsRef.current = stageSkills; }, [stageSkills]);
 
+  // Auto-fullscreen on every game state change (aggressive)
+  useEffect(() => { tryFullscreen(); }, [gameState]);
+
   // Music engine — crossfade on game state or theme change
   const currentThemeRef = useRef(0);
   useEffect(() => {
@@ -5838,11 +5841,29 @@ export default function HanziSamurai() {
       ctx.textAlign = 'center';
       ctx.fillText(scrollStr, W / 2, hudY + scrollPillH / 2 + (mob ? 4.5 : 4));
 
-      // Missed warning
+      // --- ENEMY COUNTER: ⚔ X/Y pill (between scroll and stage) ---
+      const totalEnemies = s.enemies ? s.enemies.length : 0;
+      const killedEnemies = s.enemiesKilled || 0;
+      const enemyStr = `⚔ ${killedEnemies}/${totalEnemies}`;
+      ctx.font = mob ? 'bold 13px sans-serif' : 'bold 11px sans-serif';
+      const enemyTW = ctx.measureText(enemyStr).width;
+      const enemyPillW = enemyTW + (mob ? 18 : 14);
+      const enemyPillH = mob ? 22 : 18;
+      const enemyPillX = W / 2 - enemyPillW / 2;
+      const enemyPillY = hudY + scrollPillH + (mob ? 6 : 4);
+      drawPill(enemyPillX, enemyPillY, enemyPillW, enemyPillH);
+      ctx.fillStyle = '#fca5a5';
+      ctx.textAlign = 'center';
+      ctx.fillText(enemyStr, W / 2, enemyPillY + enemyPillH / 2 + (mob ? 4.5 : 4));
+      ctx.textAlign = 'left';
+
+      // Missed warning (below enemy counter)
       if (s.passed.size > 0 && s.frame % 60 < 40) {
         ctx.fillStyle = '#fca5a5';
         ctx.font = mob ? 'bold 10px sans-serif' : 'bold 9px sans-serif';
-        ctx.fillText(`${s.passed.size} missed`, W / 2, hudY + scrollPillH + (mob ? 12 : 10));
+        ctx.textAlign = 'center';
+        ctx.fillText(`${s.passed.size} missed`, W / 2, enemyPillY + enemyPillH + (mob ? 12 : 10));
+        ctx.textAlign = 'left';
       }
 
       // --- RIGHT: HSK + Stage pill ---
@@ -6440,7 +6461,7 @@ export default function HanziSamurai() {
 
         {/* Bottom attribution */}
         <div className="absolute bottom-2 w-full text-center z-10">
-          <p style={{ fontSize: '8px', color: '#4a3a2a', letterSpacing: '0.1em' }}>墨 • INK & STEEL • v0.6.0</p>
+          <p style={{ fontSize: '8px', color: '#4a3a2a', letterSpacing: '0.1em' }}>墨 • INK & STEEL • v0.7.0</p>
         </div>
 
         {/* New Game confirmation modal */}
@@ -6904,7 +6925,7 @@ export default function HanziSamurai() {
   // ============================================================
   return (
     <div ref={containerRef} className={`${landscapeContainer} relative overflow-hidden`} style={{ ...landscapeStyle, touchAction: 'none', background: '#2a3a5c' }}>
-      <canvas ref={canvasRef} width={W} height={H} className="w-full h-full block" style={{ touchAction: 'none' }} tabIndex={0} />
+      <canvas ref={canvasRef} width={W} height={H} className="w-full h-full block" style={{ touchAction: 'none' }} tabIndex={0} onClick={tryFullscreen} />
 
       {/* Mobile Touch Controls */}
       {isMobile && (
@@ -6914,6 +6935,7 @@ export default function HanziSamurai() {
             className="absolute left-0 top-0 w-1/2 h-full pointer-events-auto"
             onTouchStart={(e) => {
               e.preventDefault();
+              tryFullscreen();
               const touch = e.touches[0];
               const rect = e.currentTarget.getBoundingClientRect();
               joystickRef.current.active = true;
@@ -6983,10 +7005,7 @@ export default function HanziSamurai() {
                       onTouchEnd={(e) => { e.preventDefault(); handleTouchEnd(`skill${i}`); }}
                       onTouchCancel={(e) => { e.preventDefault(); handleTouchEnd(`skill${i}`); }}
                     >
-                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '1px', userSelect: 'none', WebkitUserSelect: 'none', pointerEvents: 'none' }}>
-                        <span style={{ color: '#fff', fontSize: '18px', lineHeight: 1, fontFamily: 'serif' }}>{skill.vocab.hanzi}</span>
-                        <span style={{ color: 'rgba(255,255,255,0.7)', fontSize: '7px', lineHeight: 1, fontWeight: 'bold' }}>{skill.vocab.pinyin}</span>
-                      </div>
+                      <span style={{ color: '#fff', fontSize: '11px', lineHeight: 1.1, fontWeight: 'bold', textAlign: 'center', wordBreak: 'break-word', maxWidth: '54px', overflow: 'visible', userSelect: 'none', WebkitUserSelect: 'none', pointerEvents: 'none' }}>{skill.vocab.pinyin}</span>
                     </button>
                     {/* Charge ring indicator — CSS animated from 0 to full over 600ms */}
                     {isCharging && (
