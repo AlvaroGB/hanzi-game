@@ -5833,7 +5833,8 @@ export default function HanziSamurai() {
       const killedEnemies = s.enemiesKilled || 0;
 
       const scrollStr = `📜 ${collected}/${tot}`;
-      const enemyStr = `💀 ${killedEnemies}`;
+      const totalEnemies = s.enemies ? s.enemies.length : 0;
+      const enemyStr = `💀 ${killedEnemies}/${totalEnemies}`;
       ctx.font = mob ? 'bold 13px sans-serif' : 'bold 11px sans-serif';
       const scrollTW = ctx.measureText(scrollStr).width;
       const enemyTW = ctx.measureText(enemyStr).width;
@@ -7056,10 +7057,10 @@ export default function HanziSamurai() {
             );
           })}
           {dialogueCapture && (
-            <div key={dialogueCapture.key} className="bg-black/80 border-amber-500 rounded px-3 py-2 w-[220px]" style={{ animation: 'fadeInUp 0.2s ease-out, notifFade 6s ease-in forwards', borderLeftWidth: '3px', borderLeftStyle: 'solid' }}>
+            <div key={dialogueCapture.key} className="bg-black/80 border-amber-500 rounded px-2 py-1 w-[180px]" style={{ animation: 'fadeInUp 0.2s ease-out, notifFade 6s ease-in forwards', borderLeftWidth: '3px', borderLeftStyle: 'solid' }}>
               <div className="text-white font-bold text-sm leading-snug">{dialogueCapture.hanzi}</div>
-              <div className="text-amber-400 text-[10px] font-bold mt-0.5">{dialogueCapture.pinyin}</div>
-              <div className="text-stone-400 text-[9px] mt-0.5">{dialogueCapture.english}</div>
+              <div className="text-amber-400 text-[10px] font-bold">{dialogueCapture.pinyin}</div>
+              <div className="text-stone-400 text-[8px]">{dialogueCapture.english}</div>
             </div>
           )}
         </div>
