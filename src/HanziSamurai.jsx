@@ -6287,15 +6287,13 @@ export default function HanziSamurai() {
           <div className="absolute opacity-[0.025]" style={{ width: '180px', height: '180px', bottom: '10%', right: '8%', border: '3px solid #b03020', borderRadius: '50%' }} />
         </div>
 
-        {/* Settings cog — top right */}
+        {/* Settings — top right */}
         <button
           onClick={() => setShowSettings(true)}
-          className="absolute top-3 right-3 w-9 h-9 flex items-center justify-center rounded-full transition-colors z-20"
-          style={{ background: 'rgba(0,0,0,0.2)' }}
+          className="absolute top-3 right-3 w-9 h-9 flex items-center justify-center rounded-full z-20"
+          style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '16px', lineHeight: 1 }}
         >
-          <svg width="17" height="17" viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="3" fill="none" stroke="#8a7560" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" fill="none" stroke="#8a7560" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
+          ☀
         </button>
 
         {/* User indicator — top left */}
@@ -6985,7 +6983,10 @@ export default function HanziSamurai() {
                       onTouchEnd={(e) => { e.preventDefault(); handleTouchEnd(`skill${i}`); }}
                       onTouchCancel={(e) => { e.preventDefault(); handleTouchEnd(`skill${i}`); }}
                     >
-                      <span style={{ color: '#fff', fontWeight: 'bold', fontSize: skill.vocab.pinyin.length > 6 ? '8px' : skill.vocab.pinyin.length > 4 ? '9px' : '12px', lineHeight: 1.1, textAlign: 'center', wordBreak: 'break-all', userSelect: 'none', WebkitUserSelect: 'none', pointerEvents: 'none' }}>{skill.vocab.pinyin}</span>
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '1px', userSelect: 'none', WebkitUserSelect: 'none', pointerEvents: 'none' }}>
+                        <span style={{ color: '#fff', fontSize: '18px', lineHeight: 1, fontFamily: 'serif' }}>{skill.vocab.hanzi}</span>
+                        <span style={{ color: 'rgba(255,255,255,0.7)', fontSize: '7px', lineHeight: 1, fontWeight: 'bold' }}>{skill.vocab.pinyin}</span>
+                      </div>
                     </button>
                     {/* Charge ring indicator — CSS animated from 0 to full over 600ms */}
                     {isCharging && (
@@ -7011,16 +7012,12 @@ export default function HanziSamurai() {
           {/* Voice push-to-talk button (right side, below HUD bar) — hold to speak */}
           <button
             className={`absolute right-2 pointer-events-auto w-11 h-11 rounded-full flex items-center justify-center border-2 ${voiceHeld ? 'bg-green-700/80 border-green-400/60 animate-pulse' : 'bg-black/60 border-white/20'}`}
-            style={{ top: '60px', padding: 0 }}
+            style={{ top: '60px', padding: 0, fontSize: '20px', lineHeight: 1 }}
             onTouchStart={(e) => { e.preventDefault(); startVoiceRecognition(); playSound('scroll_collect'); }}
             onTouchEnd={(e) => { e.preventDefault(); stopVoiceRecognition(); }}
             onTouchCancel={(e) => { e.preventDefault(); stopVoiceRecognition(); }}
           >
-            <svg width="20" height="20" viewBox="0 0 24 24">
-              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" fill="none" stroke={voiceHeld ? '#4ade80' : '#ffffff'} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-              <path d="M19 10v2a7 7 0 0 1-14 0v-2" fill="none" stroke={voiceHeld ? '#4ade80' : '#ffffff'} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-              <path d="M12 19v3" fill="none" stroke={voiceHeld ? '#4ade80' : '#ffffff'} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
+            🎤
           </button>
         </div>
       )}
