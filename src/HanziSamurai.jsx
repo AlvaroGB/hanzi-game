@@ -6267,7 +6267,8 @@ export default function HanziSamurai() {
 
     return (
       <div className="w-screen h-[100dvh] relative flex items-center justify-center overflow-hidden"
-        style={{ background: '#2c1810' }}>
+        style={{ background: '#2c1810' }}
+        onClick={tryFullscreen}>
 
         {/* Layered background — warm rice paper with ink wash atmosphere */}
         <div className="absolute inset-0 pointer-events-none">
