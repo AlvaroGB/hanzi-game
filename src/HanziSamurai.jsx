@@ -6987,13 +6987,15 @@ export default function HanziSamurai() {
                         boxShadow: isCharging ? `0 0 16px ${skill.element.color}, 0 0 4px ${skill.element.color}` : 'none',
                         transform: isCharging ? 'scale(1.06)' : 'scale(1)',
                         opacity: onCooldown ? 0.4 : 1,
+                        padding: '2px',
+                        overflow: 'hidden',
                         userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none',
                       }}
                       onTouchStart={(e) => { e.preventDefault(); handleTouchStart(`skill${i}`); }}
                       onTouchEnd={(e) => { e.preventDefault(); handleTouchEnd(`skill${i}`); }}
                       onTouchCancel={(e) => { e.preventDefault(); handleTouchEnd(`skill${i}`); }}
                     >
-                      <span className={`text-white font-bold leading-tight px-0.5 break-all w-full text-center ${skill.vocab.pinyin.length > 6 ? 'text-[8px]' : skill.vocab.pinyin.length > 4 ? 'text-[10px]' : 'text-sm'}`} style={{ userSelect: 'none', WebkitUserSelect: 'none', pointerEvents: 'none' }}>{skill.vocab.pinyin}</span>
+                      <span className={`text-white font-bold leading-tight text-center ${skill.vocab.pinyin.length > 6 ? 'text-[8px]' : skill.vocab.pinyin.length > 4 ? 'text-[10px]' : 'text-sm'}`} style={{ userSelect: 'none', WebkitUserSelect: 'none', pointerEvents: 'none', wordBreak: 'break-all', overflow: 'visible', textOverflow: 'clip', whiteSpace: 'normal' }}>{skill.vocab.pinyin}</span>
                     </button>
                     {/* Charge ring indicator — CSS animated from 0 to full over 600ms */}
                     {isCharging && (
@@ -7019,12 +7021,12 @@ export default function HanziSamurai() {
           {/* Voice push-to-talk button (right side, below HUD bar) — hold to speak */}
           <button
             className={`absolute right-2 pointer-events-auto w-11 h-11 rounded-full flex items-center justify-center border-2 ${voiceHeld ? 'bg-green-700/80 border-green-400/60 animate-pulse' : 'bg-black/60 border-white/20'}`}
-            style={{ top: '60px' }}
+            style={{ top: '60px', padding: 0 }}
             onTouchStart={(e) => { e.preventDefault(); startVoiceRecognition(); playSound('scroll_collect'); }}
             onTouchEnd={(e) => { e.preventDefault(); stopVoiceRecognition(); }}
             onTouchCancel={(e) => { e.preventDefault(); stopVoiceRecognition(); }}
           >
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={voiceHeld ? '#4ade80' : '#ffffff'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={voiceHeld ? '#4ade80' : '#ffffff'} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
               <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
               <path d="M12 19v3"/>
