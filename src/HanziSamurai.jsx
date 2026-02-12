@@ -6440,7 +6440,7 @@ export default function HanziSamurai() {
 
         {/* Bottom attribution */}
         <div className="absolute bottom-2 w-full text-center z-10">
-          <p style={{ fontSize: '8px', color: '#4a3a2a', letterSpacing: '0.1em' }}>墨 • INK & STEEL</p>
+          <p style={{ fontSize: '8px', color: '#4a3a2a', letterSpacing: '0.1em' }}>墨 • INK & STEEL • v0.6.0</p>
         </div>
 
         {/* New Game confirmation modal */}
