@@ -8419,60 +8419,62 @@ export default function HanziSamurai() {
                 </div>
               ) : (
                 /* ===== POST-REVEAL: vertically centered layout ===== */
-                <div className="flex-1 flex flex-col items-center justify-center gap-1.5 py-1" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
-                  {/* Header row: hanzi left + pinyin/meaning right + speaker */}
-                  <div className="flex items-center gap-3 w-full max-w-md">
-                    {fontReady && <div className="text-3xl md:text-4xl text-white font-bold leading-none shrink-0" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{currentWord.hanzi}</div>}
-                    <div className="flex-1 min-w-0">
-                      <div className="text-base md:text-lg text-green-300 font-medium leading-tight">{currentWord.pinyin}</div>
-                      <div className="text-xs md:text-sm text-stone-400 leading-tight truncate">{currentWord.english}</div>
+                <div className="flex-1 flex flex-col items-center justify-center px-1" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
+                  <div className="w-full max-w-md flex flex-col gap-2">
+                    {/* Header row: hanzi left + pinyin/meaning right + speaker */}
+                    <div className="flex items-center gap-3">
+                      {fontReady && <div className="text-3xl md:text-4xl text-white font-bold leading-none shrink-0" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{currentWord.hanzi}</div>}
+                      <div className="flex-1 min-w-0">
+                        <div className="text-base md:text-lg text-green-300 font-medium leading-tight">{currentWord.pinyin}</div>
+                        <div className="text-xs md:text-sm text-stone-400 leading-tight truncate">{currentWord.english}</div>
+                      </div>
+                      <button
+                        onClick={() => speakChinese(currentWord.hanzi)}
+                        className="shrink-0 w-7 h-7 md:w-8 md:h-8 rounded-full bg-green-800/40 hover:bg-green-700/50 flex items-center justify-center text-green-200 text-xs md:text-sm transition-colors"
+                      >🔊</button>
+                      {reps > 0 && (
+                        <div className="flex gap-0.5 shrink-0">
+                          {[...Array(5)].map((_, s) => (
+                            <div key={s} className={`w-1 h-1 md:w-1.5 md:h-1.5 rounded-full ${s < mastery ? 'bg-green-500' : 'bg-stone-700'}`} />
+                          ))}
+                        </div>
+                      )}
                     </div>
-                    <button
-                      onClick={() => speakChinese(currentWord.hanzi)}
-                      className="shrink-0 w-7 h-7 md:w-8 md:h-8 rounded-full bg-green-800/40 hover:bg-green-700/50 flex items-center justify-center text-green-200 text-xs md:text-sm transition-colors"
-                    >🔊</button>
-                    {reps > 0 && (
-                      <div className="flex gap-0.5 shrink-0">
-                        {[...Array(5)].map((_, s) => (
-                          <div key={s} className={`w-1 h-1 md:w-1.5 md:h-1.5 rounded-full ${s < mastery ? 'bg-green-500' : 'bg-stone-700'}`} />
+
+                    {/* Example sentences */}
+                    {examples.length > 0 && (
+                      <div className="space-y-1.5">
+                        {examples.map((ex, i) => (
+                          <div key={i} className="bg-stone-900/50 border border-stone-800/40 rounded-lg px-2.5 py-1.5">
+                            <div className="flex items-start justify-between gap-1.5">
+                              <div className="min-w-0 flex-1">
+                                <div className="text-sm md:text-base text-white leading-snug">{ex.zh}</div>
+                                <div className="text-[10px] md:text-xs text-green-400/70 leading-snug">{ex.py}</div>
+                                <div className="text-[10px] md:text-xs text-stone-500 leading-snug">{ex.en}</div>
+                              </div>
+                              <button
+                                onClick={() => speakChinese(ex.zh)}
+                                className="shrink-0 w-5 h-5 md:w-6 md:h-6 rounded-full bg-stone-800/50 hover:bg-stone-700/50 flex items-center justify-center text-stone-500 text-[9px] md:text-[10px] transition-colors"
+                              >🔊</button>
+                            </div>
+                          </div>
                         ))}
                       </div>
                     )}
-                  </div>
 
-                  {/* Example sentences */}
-                  {examples.length > 0 && (
-                    <div className="w-full max-w-md space-y-1">
-                      {examples.map((ex, i) => (
-                        <div key={i} className="bg-stone-900/50 border border-stone-800/40 rounded-lg px-2.5 py-1.5">
-                          <div className="flex items-start justify-between gap-1.5">
-                            <div className="min-w-0 flex-1">
-                              <div className="text-xs md:text-sm text-white leading-snug">{ex.zh}</div>
-                              <div className="text-[9px] md:text-[11px] text-green-400/70 leading-snug">{ex.py}</div>
-                              <div className="text-[9px] md:text-[11px] text-stone-500 leading-snug">{ex.en}</div>
-                            </div>
-                            <button
-                              onClick={() => speakChinese(ex.zh)}
-                              className="shrink-0 w-5 h-5 md:w-6 md:h-6 rounded-full bg-stone-800/50 hover:bg-stone-700/50 flex items-center justify-center text-stone-500 text-[9px] md:text-[10px] transition-colors"
-                            >🔊</button>
-                          </div>
-                        </div>
+                    {/* Rating buttons — compact row */}
+                    <div className="flex gap-1 pt-1">
+                      {ratingOptions.map((opt) => (
+                        <button
+                          key={opt.value}
+                          onClick={() => handleRate(opt.value)}
+                          className={`${opt.color} text-white rounded-lg py-1.5 flex-1 text-center transition-all active:scale-95`}
+                        >
+                          <div className="text-[9px] md:text-xs font-bold leading-tight">{opt.label}</div>
+                          <div className="text-[7px] md:text-[9px] opacity-70 leading-tight">{opt.desc}</div>
+                        </button>
                       ))}
                     </div>
-                  )}
-
-                  {/* Rating buttons — compact row */}
-                  <div className="flex gap-1 mt-auto pt-1 w-full max-w-md">
-                    {ratingOptions.map((opt) => (
-                      <button
-                        key={opt.value}
-                        onClick={() => handleRate(opt.value)}
-                        className={`${opt.color} text-white rounded-lg py-1.5 flex-1 text-center transition-all active:scale-95`}
-                      >
-                        <div className="text-[9px] md:text-xs font-bold leading-tight">{opt.label}</div>
-                        <div className="text-[7px] md:text-[9px] opacity-70 leading-tight">{opt.desc}</div>
-                      </button>
-                    ))}
                   </div>
                 </div>
               )}
