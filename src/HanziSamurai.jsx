@@ -7625,59 +7625,54 @@ export default function HanziSamurai() {
             </div>
 
             {/* Main learning area */}
-            <div className="flex-1 flex flex-col items-center justify-center px-3 overflow-y-auto min-h-0">
-              {/* The hanzi — always visible, tap to reveal */}
-              <div
-                className="text-center cursor-pointer select-none mb-1"
-                onClick={() => { if (!reviewRevealed) { setReviewRevealed(true); speakChinese(currentWord.hanzi); } }}
-              >
-                <div className="text-5xl md:text-7xl text-white font-bold leading-tight mb-0.5" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{currentWord.hanzi}</div>
-                {!reviewRevealed && (
-                  <p className="text-stone-500 text-[10px] md:text-xs animate-pulse mt-1">tap to reveal</p>
-                )}
-              </div>
+            <div className="flex-1 flex flex-col px-3 overflow-y-auto min-h-0">
 
-              {/* Revealed content */}
-              {reviewRevealed && (
-                <div className="w-full max-w-md flex flex-col items-center gap-1.5 md:gap-2" style={{ animation: 'fadeInUp 0.35s ease-out' }}>
-                  {/* Pinyin + meaning + speaker */}
-                  <div className="flex items-center gap-2">
-                    <div className="text-center">
-                      <div className="text-lg md:text-2xl text-green-300 font-medium">{currentWord.pinyin}</div>
-                      <div className="text-sm md:text-base text-stone-400">{currentWord.english}</div>
+              {!reviewRevealed ? (
+                /* ===== PRE-REVEAL: large centered hanzi ===== */
+                <div
+                  className="flex-1 flex flex-col items-center justify-center cursor-pointer select-none"
+                  onClick={() => { setReviewRevealed(true); speakChinese(currentWord.hanzi); }}
+                >
+                  <div className="text-5xl md:text-7xl text-white font-bold leading-tight" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{currentWord.hanzi}</div>
+                  <p className="text-stone-500 text-[10px] md:text-xs animate-pulse mt-2">tap to reveal</p>
+                </div>
+              ) : (
+                /* ===== POST-REVEAL: compact layout ===== */
+                <div className="flex flex-col items-center gap-1.5 py-1" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
+                  {/* Header row: hanzi left + pinyin/meaning right + speaker */}
+                  <div className="flex items-center gap-3 w-full max-w-md">
+                    <div className="text-3xl md:text-4xl text-white font-bold leading-none shrink-0" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{currentWord.hanzi}</div>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-base md:text-lg text-green-300 font-medium leading-tight">{currentWord.pinyin}</div>
+                      <div className="text-xs md:text-sm text-stone-400 leading-tight truncate">{currentWord.english}</div>
                     </div>
                     <button
                       onClick={() => speakChinese(currentWord.hanzi)}
-                      className="shrink-0 w-8 h-8 md:w-9 md:h-9 rounded-full bg-green-800/50 hover:bg-green-700/60 flex items-center justify-center text-green-200 text-sm md:text-base transition-colors"
+                      className="shrink-0 w-7 h-7 md:w-8 md:h-8 rounded-full bg-green-800/40 hover:bg-green-700/50 flex items-center justify-center text-green-200 text-xs md:text-sm transition-colors"
                     >🔊</button>
-                  </div>
-
-                  {/* Mastery dots */}
-                  {reps > 0 && (
-                    <div className="flex items-center gap-1">
-                      <span className="text-stone-600 text-[9px] md:text-[10px]">Mastery</span>
-                      <div className="flex gap-0.5">
+                    {reps > 0 && (
+                      <div className="flex gap-0.5 shrink-0">
                         {[...Array(5)].map((_, s) => (
-                          <div key={s} className={`w-1.5 h-1.5 rounded-full ${s < mastery ? 'bg-green-500' : 'bg-stone-700'}`} />
+                          <div key={s} className={`w-1 h-1 md:w-1.5 md:h-1.5 rounded-full ${s < mastery ? 'bg-green-500' : 'bg-stone-700'}`} />
                         ))}
                       </div>
-                    </div>
-                  )}
+                    )}
+                  </div>
 
                   {/* Example sentences */}
                   {examples.length > 0 && (
-                    <div className="w-full space-y-1.5 mt-0.5">
+                    <div className="w-full max-w-md space-y-1">
                       {examples.map((ex, i) => (
-                        <div key={i} className="bg-stone-900/60 border border-stone-800/50 rounded-lg px-3 py-1.5 md:py-2">
-                          <div className="flex items-start justify-between gap-2">
+                        <div key={i} className="bg-stone-900/50 border border-stone-800/40 rounded-lg px-2.5 py-1.5">
+                          <div className="flex items-start justify-between gap-1.5">
                             <div className="min-w-0 flex-1">
-                              <div className="text-sm md:text-base text-white leading-snug">{ex.zh}</div>
-                              <div className="text-[10px] md:text-xs text-green-400/80 leading-snug">{ex.py}</div>
-                              <div className="text-[10px] md:text-xs text-stone-500 leading-snug">{ex.en}</div>
+                              <div className="text-xs md:text-sm text-white leading-snug">{ex.zh}</div>
+                              <div className="text-[9px] md:text-[11px] text-green-400/70 leading-snug">{ex.py}</div>
+                              <div className="text-[9px] md:text-[11px] text-stone-500 leading-snug">{ex.en}</div>
                             </div>
                             <button
                               onClick={() => speakChinese(ex.zh)}
-                              className="shrink-0 mt-0.5 w-6 h-6 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-400 text-[10px] transition-colors"
+                              className="shrink-0 w-5 h-5 md:w-6 md:h-6 rounded-full bg-stone-800/50 hover:bg-stone-700/50 flex items-center justify-center text-stone-500 text-[9px] md:text-[10px] transition-colors"
                             >🔊</button>
                           </div>
                         </div>
@@ -7685,16 +7680,16 @@ export default function HanziSamurai() {
                     </div>
                   )}
 
-                  {/* Rating buttons — compact row at bottom */}
-                  <div className="flex gap-1.5 mt-1 w-full max-w-sm">
+                  {/* Rating buttons — compact row */}
+                  <div className="flex gap-1 mt-auto pt-1 w-full max-w-md">
                     {ratingOptions.map((opt) => (
                       <button
                         key={opt.value}
                         onClick={() => handleRate(opt.value)}
-                        className={`${opt.color} text-white rounded-lg py-1.5 md:py-2 flex-1 text-center transition-all hover:scale-105 active:scale-95`}
+                        className={`${opt.color} text-white rounded-lg py-1.5 flex-1 text-center transition-all active:scale-95`}
                       >
-                        <div className="text-[10px] md:text-sm font-bold leading-tight">{opt.label}</div>
-                        <div className="text-[7px] md:text-[10px] opacity-70 leading-tight">{opt.desc}</div>
+                        <div className="text-[9px] md:text-xs font-bold leading-tight">{opt.label}</div>
+                        <div className="text-[7px] md:text-[9px] opacity-70 leading-tight">{opt.desc}</div>
                       </button>
                     ))}
                   </div>
