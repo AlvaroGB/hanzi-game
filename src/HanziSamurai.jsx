@@ -515,7 +515,6 @@ const EXAMPLE_SENTENCES = {
   '其他': [{zh:'除了中文以外，你还会说其他语言吗？',py:'Chúle Zhōngwén yǐwài, nǐ hái huì shuō qítā yǔyán ma?',en:'Besides Chinese, can you speak any other languages?'},{zh:'这件事和其他同事没有关系。',py:'Zhè jiàn shì hé qítā tóngshì méiyǒu guānxi.',en:'This matter has nothing to do with the other colleagues.'}],
   '终于': [{zh:'经过三年的努力，他终于考上了大学。',py:'Jīngguò sān nián de nǔlì, tā zhōngyú kǎoshàng le dàxué.',en:'After three years of effort, he finally got into college.'},{zh:'等了两个小时，公共汽车终于来了。',py:'Děng le liǎng gè xiǎoshí, gōnggòng qìchē zhōngyú lái le.',en:'After waiting two hours, the bus finally came.'}],
   '每': [{zh:'她每天早上六点起来跑步，从来不迟到。',py:'Tā měi tiān zǎoshang liù diǎn qǐlái pǎobù, cónglái bù chídào.',en:'She gets up at six every morning to run and is never late.'},{zh:'每个国家都有自己独特的文化。',py:'Měi gè guójiā dōu yǒu zìjǐ dútè de wénhuà.',en:'Every country has its own unique culture.'}],
-  '苹果': [{zh:'这些苹果看起来新鲜，但是味道一般。',py:'Zhèxiē píngguǒ kànqǐlái xīnxiān, dànshì wèidào yìbān.',en:'These apples look fresh, but the taste is average.'},{zh:'他把苹果切成小块给孩子吃。',py:'Tā bǎ píngguǒ qiē chéng xiǎo kuài gěi háizi chī.',en:'He cut the apple into small pieces for the child.'}],
   '比赛': [{zh:'这次比赛的参加者来自不同的国家。',py:'Zhè cì bǐsài de cānjiāzhě láizì bùtóng de guójiā.',en:'The participants in this competition are from different countries.'},{zh:'他虽然没有赢得比赛，但是表现得非常出色。',py:'Tā suīrán méiyǒu yíng de bǐsài, dànshì biǎoxiàn de fēicháng chūsè.',en:"Although he didn't win, his performance was outstanding."}],
   '比较': [{zh:'跟坐飞机比较起来，坐火车更便宜。',py:'Gēn zuò fēijī bǐjiào qǐlái, zuò huǒchē gèng piányi.',en:'Compared to flying, taking the train is cheaper.'},{zh:'这两家饭店比较一下，你觉得哪家好？',py:'Zhè liǎng jiā fàndiàn bǐjiào yíxià, nǐ juéde nǎ jiā hǎo?',en:'Comparing these two restaurants, which do you think is better?'}],
   '结婚': [{zh:'他们打算明年春天结婚。',py:'Tāmen dǎsuàn míngnián chūntiān jiéhūn.',en:'They plan to get married next spring.'},{zh:'结婚以后，他们搬到了一个新的城市。',py:'Jiéhūn yǐhòu, tāmen bān dào le yí gè xīn de chéngshì.',en:'After getting married, they moved to a new city.'}],
@@ -1981,16 +1980,37 @@ const selectStageSkills = (allVocab, srsMap, stageNum) => {
 };
 
 // ============================================================
-// ENEMY TYPES
+// ENEMY TYPES — 1500s Chinese wokou pirates / smugglers
 // ============================================================
 const ENEMY_TYPES = [
-  { name:'soldier', colors:{body:'#3a3a4a',armor:'#555',accent:'#8b0000',helmet:'#444',visor:'#1a1a1a',eyes:'#ff4444'}, w:36, h:44, baseHP:3 },
-  { name:'spear',   colors:{body:'#2a3a2a',armor:'#4a5a3a',accent:'#556b2f',helmet:'#3a4a2a',visor:'#1a2a1a',eyes:'#ffaa00'}, w:36, h:44, baseHP:2 },
-  { name:'brute',   colors:{body:'#4a2a2a',armor:'#6a3a3a',accent:'#8b4513',helmet:'#5a3a2a',visor:'#2a1a1a',eyes:'#ff6600'}, w:40, h:48, baseHP:4 },
-  { name:'ninja',   colors:{body:'#1a1a2e',armor:'#2a2a3e',accent:'#4a0080',helmet:'#222',visor:'#111',eyes:'#cc44ff'}, w:32, h:40, baseHP:2 },
-  { name:'boss',    colors:{body:'#2a0a0a',armor:'#5a1a1a',accent:'#ff0000',helmet:'#3a0a0a',visor:'#0a0a0a',eyes:'#ff0000'}, w:46, h:54, baseHP:8 },
-  { name:'swarm',   colors:{body:'#3a5a1a',armor:'#4a6a2a',accent:'#7a9a3a',helmet:'#2a4a0a',visor:'#1a3a0a',eyes:'#bbff00'}, w:48, h:36, baseHP:1 },
+  { name:'soldier', colors:{robe:'#5a4a3a',sash:'#8b2020',skin:'#d4a574',hair:'#2a1a0a',pants:'#3a3028'}, w:36, h:44, baseHP:3 },
+  { name:'spear',   colors:{robe:'#4a5a3a',sash:'#6a6a2a',skin:'#c89860',hair:'#1a1a0a',pants:'#2a3020'}, w:36, h:44, baseHP:2 },
+  { name:'brute',   colors:{robe:'#6a4030',sash:'#4a2a1a',skin:'#c4905a',hair:'#3a2010',pants:'#3a2820'}, w:40, h:48, baseHP:4 },
+  { name:'ninja',   colors:{robe:'#2a2a3a',sash:'#4a3050',skin:'#cca070',hair:'#1a1a1a',pants:'#1a1a28'}, w:32, h:40, baseHP:2 },
+  { name:'boss',    colors:{robe:'#3a0a0a',sash:'#c8a020',skin:'#d0a070',hair:'#1a0a0a',pants:'#2a1010'}, w:46, h:54, baseHP:8 },
+  { name:'swarm',   colors:{robe:'#3a5a1a',sash:'#4a6a2a',skin:'#c89860',hair:'#2a2a0a',pants:'#2a3a18'}, w:48, h:36, baseHP:1 },
 ];
+
+// Modular appearance parts — combined via enemy seed for visual variety
+// Each enemy gets a deterministic seed at spawn → picks hat, face, beard, robe style, accessory
+const WOKOU_PARTS = {
+  // Hat styles: 0=conical straw, 1=bandana, 2=topknot, 3=wide-brim hat, 4=bare head, 5=hood
+  hats: 6,
+  // Facial hair: 0=none, 1=thin mustache, 2=goatee, 3=full beard, 4=stubble
+  beards: 5,
+  // Robe patterns: 0=plain, 1=cross-collar wrap, 2=patched, 3=open chest, 4=layered
+  robeStyles: 5,
+  // Accessories: 0=none, 1=earring, 2=scar, 3=eyepatch
+  accessories: 4,
+  // Alternate robe colors for variety within same type
+  robeVariants: [
+    ['#5a4a3a','#4a3a2a','#6a5a4a','#5a5040'], // earth browns
+    ['#3a4a4a','#4a5a5a','#2a3a3a','#3a4a3a'], // sea greens
+    ['#5a3a3a','#6a3030','#4a2a2a','#5a3828'], // dark reds
+    ['#4a4a3a','#3a3a2a','#5a5a4a','#4a4a38'], // olive/khaki
+    ['#3a3040','#4a3a4a','#2a2030','#3a3038'], // dark indigo
+  ],
+};
 
 // Enemy attack configurations (forgiving: long telegraphs, generous dodge windows)
 const ENEMY_ATTACKS = {
@@ -2303,6 +2323,9 @@ const generateStage = (stageNum) => {
       enemyPR = plat.x + plat.w - et.w - 5;
     }
 
+    // Generate appearance seed for modular wokou look
+    const appearSeed = Math.floor(rng() * 100000);
+
     enemies.push({
       id: i + 1, x: (!onGround && platIdx >= 0) ? Math.max(enemyPL, Math.min(enemyPR, x)) : x, y: platY - et.h, w: et.w, h: et.h,
       vy: 0,  // Vertical velocity for gravity
@@ -2312,6 +2335,7 @@ const generateStage = (stageNum) => {
       spd: type === 5 ? 0.5 : (et.name === 'ninja' ? 1.8 : et.name === 'brute' ? 0.7 : et.name === 'boss' ? 0.6 : 1),
       dlg, showDlg: false, dTimer: 0, dlgDuration: 0,
       pL: enemyPL, pR: enemyPR, og: onGround, platIdx, type,
+      appearSeed, // deterministic modular appearance
       state: 'idle', stateTimer: Math.floor(rng() * 120) + 60,
       alertRange: type === 5 ? 150 : (et.name === 'ninja' ? 180 : et.name === 'boss' ? 250 : 200),
       chaseSpeed: type === 5 ? 0.8 : (et.name === 'ninja' ? 2.5 : et.name === 'brute' ? 1.5 : et.name === 'boss' ? 1.2 : 1.8),
@@ -2577,16 +2601,29 @@ const drawPlayer = (ctx, x, y, f, gnd, frame, pvx = 0, pvy = 0, pose = null) => 
   ctx.restore();
 };
 
+// Deterministic hash from seed for modular part selection
+const seedPart = (seed, mod) => ((seed * 2654435761) >>> 0) % mod;
+const seedPart2 = (seed, mod) => ((seed * 340573321 + 7919) >>> 0) % mod;
+const seedPart3 = (seed, mod) => ((seed * 1103515245 + 12345) >>> 0) % mod;
+const seedPart4 = (seed, mod) => ((seed * 6364136223 + 1442695) >>> 0) % mod;
+
 const drawEnemy = (ctx, e, frame, skills) => {
   if (e.type === 5) { drawSwarm(ctx, e, frame, skills); return; }
 
   const et = ENEMY_TYPES[e.type], c = et.colors;
+  const seed = e.appearSeed || 0;
+  // Derive modular parts from seed
+  const hatStyle = e.type === 4 ? 3 : seedPart(seed, WOKOU_PARTS.hats);       // boss always wide-brim
+  const beardStyle = e.type === 3 ? 0 : seedPart2(seed, WOKOU_PARTS.beards);  // ninja no beard
+  const robeStyle = seedPart3(seed, WOKOU_PARTS.robeStyles);
+  const accessory = seedPart4(seed, WOKOU_PARTS.accessories);
+  const robeVariant = WOKOU_PARTS.robeVariants[seedPart(seed + 7, WOKOU_PARTS.robeVariants.length)];
+  const robeColor = robeVariant[seedPart2(seed + 3, robeVariant.length)];
+
   ctx.save();
 
   // When shielded, draw enemy as ghostly silhouette (50% opacity)
-  if (e.shieldActive) {
-    ctx.globalAlpha = 0.5;
-  }
+  if (e.shieldActive) { ctx.globalAlpha = 0.5; }
 
   ctx.translate(e.x + e.w / 2, e.y);
   ctx.scale(e.dir, 1);
@@ -2596,129 +2633,371 @@ const drawEnemy = (ctx, e, frame, skills) => {
 
   const idle = e.state === 'idle';
   const lo = idle ? 0 : Math.sin(frame * 0.15) * 2;
+  const attacking = e.attackState === 'telegraph' || e.attackState === 'attack';
+  const armSwing = attacking ? Math.sin(frame * 0.4) * 8 : 0;
 
-  // === BODY (ink wash style) ===
-  // Legs
-  ctx.fillStyle = INK.inkDark;
-  ctx.fillRect(-7, 30 + lo, 6, 8);
-  ctx.fillRect(1, 30 - lo, 6, 8);
-
-  // Lower body
-  ctx.fillStyle = c.body;
-  ctx.fillRect(-7, 20, 6, 12);
-  ctx.fillRect(1, 20, 6, 12);
-
-  // Torso armor
-  ctx.fillStyle = c.armor;
-  ctx.fillRect(-9, 8, 18, 14);
-
-  // Armor details
-  ctx.fillStyle = c.accent;
-  ctx.fillRect(-9, 8, 18, 3);
-  ctx.fillRect(-8, 12, 3, 8);
-  ctx.fillRect(5, 12, 3, 8);
-
-  // Shoulder armor
-  ctx.fillStyle = c.helmet;
-  ctx.fillRect(-12, 7, 4, 5);
-  ctx.fillRect(8, 7, 4, 5);
-
-  // Shoulder accents
-  ctx.fillStyle = c.accent;
-  ctx.fillRect(-11, 8, 2, 2);
-  ctx.fillRect(9, 8, 2, 2);
-
-  // Arms
-  ctx.fillStyle = c.body;
-  ctx.fillRect(-11, 12, 3, 8);
-  ctx.fillRect(8, 12, 3, 8);
-
-  // === HEAD ===
-  // Head/helmet
-  ctx.fillStyle = c.armor;
-  ctx.fillRect(-6, -5, 12, 12);
-
-  // Helmet top
-  ctx.fillStyle = c.helmet;
-  ctx.fillRect(-7, -7, 14, 4);
-
-  // Helmet crest
-  ctx.fillStyle = c.accent;
-  ctx.fillRect(-3, -9, 6, 3);
-
-  // Visor
-  ctx.fillStyle = c.visor;
-  ctx.fillRect(-5, 0, 10, 4);
-
-  // Eyes (glow effect)
-  ctx.fillStyle = c.eyes;
-  const eyeGlow = Math.sin(frame * 0.1) * 0.3 + 0.7;
-  ctx.globalAlpha = eyeGlow;
-  if (idle) {
-    ctx.fillRect(-3, 1, 2, 2);
-    ctx.fillRect(2, 1, 2, 2);
-  } else {
-    ctx.fillRect(-4, 1, 3, 2);
-    ctx.fillRect(2, 1, 3, 2);
-  }
-  ctx.globalAlpha = 1;
-
-  // === WEAPON based on type ===
-  if (e.type === 1) {
-    // Spear
-    ctx.fillStyle = INK.ochre;
-    ctx.fillRect(10, 0, 2, 24);
-    ctx.fillStyle = '#c0c0c0';
-    ctx.beginPath();
-    ctx.moveTo(11, -6);
-    ctx.lineTo(8, 0);
-    ctx.lineTo(14, 0);
-    ctx.closePath();
-    ctx.fill();
-  } else if (e.type === 3) {
-    // Ninja - kunai
-    ctx.fillStyle = '#666';
-    ctx.beginPath();
-    ctx.moveTo(16, 8);
-    ctx.lineTo(10, 12);
-    ctx.lineTo(16, 16);
-    ctx.closePath();
-    ctx.fill();
-  } else if (e.type === 4) {
-    // Boss - large blade
-    ctx.fillStyle = '#888';
-    ctx.fillRect(10, 4, 18, 3);
-    ctx.fillRect(26, 0, 3, 12);
-    ctx.fillStyle = '#aaa';
-    ctx.fillRect(10, 5, 16, 1);
-  } else {
-    // Regular sword
-    ctx.fillStyle = '#888';
-    ctx.fillRect(10, 10, 14, 2);
-    ctx.fillRect(22, 6, 2, 10);
-  }
-
-  // === INK OUTLINE ===
-  ctx.strokeStyle = INK.inkSolid;
-  ctx.lineWidth = 1.5;
-  ctx.lineCap = 'round';
-
-  // Body outline
+  // ============ LEGS (loose pants / leg wrappings) ============
+  ctx.fillStyle = c.pants;
+  // Left leg
+  ctx.fillRect(-6, 30 + lo, 5, 10);
+  // Right leg
+  ctx.fillRect(1, 30 - lo, 5, 10);
+  // Feet (straw sandals)
+  ctx.fillStyle = '#8a7a5a';
+  ctx.fillRect(-7, 39 + lo, 7, 2);
+  ctx.fillRect(0, 39 - lo, 7, 2);
+  // Leg wrapping detail
+  ctx.strokeStyle = 'rgba(90,80,60,0.5)';
+  ctx.lineWidth = 0.7;
   ctx.beginPath();
-  ctx.moveTo(-9, 8);
-  ctx.lineTo(9, 8);
-  ctx.lineTo(9, 22);
-  ctx.lineTo(-9, 22);
+  ctx.moveTo(-5, 32 + lo); ctx.lineTo(-2, 34 + lo);
+  ctx.moveTo(2, 32 - lo); ctx.lineTo(5, 34 - lo);
+  ctx.stroke();
+
+  // ============ ROBE / TORSO ============
+  // Main robe body — varies by robeStyle
+  ctx.fillStyle = robeColor;
+  if (robeStyle === 1) {
+    // Cross-collar wrap — slightly wider with V-neck
+    ctx.beginPath();
+    ctx.moveTo(-10, 8); ctx.lineTo(10, 8); ctx.lineTo(9, 32);
+    ctx.lineTo(-9, 32); ctx.closePath(); ctx.fill();
+    // Cross-collar V
+    ctx.strokeStyle = c.sash;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-4, 8); ctx.lineTo(0, 16); ctx.lineTo(4, 8);
+    ctx.stroke();
+  } else if (robeStyle === 2) {
+    // Patched robe — patches of different shade
+    ctx.fillRect(-9, 8, 18, 24);
+    const patchColor = robeVariant[(seedPart(seed + 11, robeVariant.length))];
+    ctx.fillStyle = patchColor;
+    ctx.fillRect(-8, 14, 6, 5);
+    ctx.fillRect(3, 20, 5, 6);
+  } else if (robeStyle === 3) {
+    // Open chest — robe open revealing skin
+    ctx.fillRect(-9, 8, 18, 24);
+    ctx.fillStyle = c.skin;
+    ctx.fillRect(-3, 8, 6, 8);
+  } else if (robeStyle === 4) {
+    // Layered robe — inner and outer layer visible
+    ctx.fillRect(-10, 8, 20, 24);
+    ctx.fillStyle = c.sash;
+    ctx.fillRect(-9, 8, 4, 22);
+    ctx.fillRect(5, 8, 4, 22);
+  } else {
+    // Plain robe
+    ctx.fillRect(-9, 8, 18, 24);
+  }
+
+  // Sash / belt
+  ctx.fillStyle = c.sash;
+  ctx.fillRect(-10, 20, 20, 3);
+  // Sash knot
+  ctx.fillRect(7, 19, 4, 5);
+
+  // ============ ARMS (skin + sleeve) ============
+  ctx.fillStyle = robeColor;
+  // Sleeves (wide, traditional)
+  ctx.fillRect(-13, 10, 5, 10);
+  ctx.fillRect(8, 10, 5, 10);
+  // Forearms (skin)
+  ctx.fillStyle = c.skin;
+  ctx.fillRect(-12, 18 + armSwing * 0.3, 3, 6);
+  ctx.fillRect(9, 18 - armSwing * 0.3, 3, 6);
+  // Hands
+  ctx.fillRect(-12, 23 + armSwing * 0.3, 3, 3);
+  ctx.fillRect(9, 23 - armSwing * 0.3, 3, 3);
+
+  // ============ HEAD ============
+  // Neck
+  ctx.fillStyle = c.skin;
+  ctx.fillRect(-2, 4, 4, 5);
+  // Head shape (oval)
+  ctx.fillStyle = c.skin;
+  ctx.beginPath();
+  ctx.ellipse(0, -2, 7, 8, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Eyes — small dark dots, menacing
+  ctx.fillStyle = '#1a0a0a';
+  if (idle) {
+    // Narrowed / sleepy
+    ctx.fillRect(-4, -2, 2.5, 1.5);
+    ctx.fillRect(1.5, -2, 2.5, 1.5);
+  } else {
+    // Alert / wide
+    ctx.fillRect(-4, -3, 3, 2.5);
+    ctx.fillRect(1.5, -3, 3, 2.5);
+    // Eye glint
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(-3.5, -2.5, 1, 1);
+    ctx.fillRect(2, -2.5, 1, 1);
+  }
+
+  // Eyebrows (angry)
+  ctx.strokeStyle = c.hair;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(-5, -5); ctx.lineTo(-1.5, -4);
+  ctx.moveTo(5, -5); ctx.lineTo(1.5, -4);
+  ctx.stroke();
+
+  // Nose (small line)
+  ctx.strokeStyle = 'rgba(80,50,30,0.4)';
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.moveTo(0, -1); ctx.lineTo(0.5, 1);
+  ctx.stroke();
+
+  // Mouth (thin line or smirk)
+  ctx.strokeStyle = 'rgba(100,40,30,0.5)';
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  if (attacking) {
+    // Open mouth — battle cry
+    ctx.moveTo(-2, 3); ctx.quadraticCurveTo(0, 5, 2, 3);
+  } else {
+    ctx.moveTo(-2, 2.5); ctx.lineTo(2, 2.5);
+  }
+  ctx.stroke();
+
+  // ============ FACIAL HAIR (modular) ============
+  ctx.fillStyle = c.hair;
+  if (beardStyle === 1) {
+    // Thin mustache
+    ctx.fillRect(-3, 1.5, 2.5, 1);
+    ctx.fillRect(0.5, 1.5, 2.5, 1);
+  } else if (beardStyle === 2) {
+    // Goatee
+    ctx.fillRect(-1.5, 3, 3, 3);
+    ctx.fillRect(-1, 5.5, 2, 2);
+  } else if (beardStyle === 3) {
+    // Full beard (wispy)
+    ctx.beginPath();
+    ctx.moveTo(-4, 2); ctx.quadraticCurveTo(-3, 8, 0, 9);
+    ctx.quadraticCurveTo(3, 8, 4, 2);
+    ctx.fill();
+  } else if (beardStyle === 4) {
+    // Stubble (dots)
+    ctx.globalAlpha = 0.3;
+    for (let bx = -3; bx <= 3; bx += 1.5) {
+      for (let by = 2; by <= 5; by += 1.5) {
+        ctx.fillRect(bx, by, 0.8, 0.8);
+      }
+    }
+    ctx.globalAlpha = e.shieldActive ? 0.5 : 1;
+  }
+
+  // ============ HAT / HEADWEAR (modular) ============
+  if (hatStyle === 0) {
+    // Conical straw hat (斗笠 dǒulì)
+    ctx.fillStyle = '#c8b888';
+    ctx.beginPath();
+    ctx.moveTo(0, -14);
+    ctx.lineTo(-14, -5);
+    ctx.lineTo(14, -5);
+    ctx.closePath();
+    ctx.fill();
+    // Hat brim detail
+    ctx.strokeStyle = '#a09060';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(-12, -6); ctx.lineTo(12, -6);
+    ctx.moveTo(-10, -8); ctx.lineTo(10, -8);
+    ctx.stroke();
+    // Hat tip
+    ctx.fillStyle = '#a09060';
+    ctx.beginPath();
+    ctx.arc(0, -13, 2, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (hatStyle === 1) {
+    // Bandana (头巾)
+    ctx.fillStyle = c.sash;
+    ctx.beginPath();
+    ctx.moveTo(-7, -6); ctx.quadraticCurveTo(0, -12, 7, -6);
+    ctx.lineTo(7, -3); ctx.lineTo(-7, -3); ctx.closePath();
+    ctx.fill();
+    // Bandana tail
+    ctx.fillRect(5, -5, 3, 6);
+    ctx.fillRect(6, -1, 2, 4);
+    // Knot
+    ctx.fillStyle = 'rgba(0,0,0,0.15)';
+    ctx.fillRect(5, -3, 2, 2);
+  } else if (hatStyle === 2) {
+    // Topknot (髻)
+    ctx.fillStyle = c.hair;
+    // Hair pulled back
+    ctx.beginPath();
+    ctx.ellipse(0, -6, 6, 4, 0, Math.PI, 0);
+    ctx.fill();
+    // Topknot bun
+    ctx.beginPath();
+    ctx.ellipse(0, -11, 3, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Hair pin
+    ctx.strokeStyle = '#b0a080';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(-4, -12); ctx.lineTo(4, -10);
+    ctx.stroke();
+  } else if (hatStyle === 3) {
+    // Wide-brim hat (boss style / pirate captain hat)
+    ctx.fillStyle = '#3a2a1a';
+    // Brim
+    ctx.fillRect(-16, -6, 32, 3);
+    // Crown
+    ctx.fillRect(-8, -13, 16, 8);
+    // Hat band
+    ctx.fillStyle = c.sash;
+    ctx.fillRect(-8, -7, 16, 2);
+    // Brim edge highlight
+    ctx.strokeStyle = '#5a4a3a';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(-15, -4); ctx.lineTo(15, -4);
+    ctx.stroke();
+  } else if (hatStyle === 4) {
+    // Bare head — just hair
+    ctx.fillStyle = c.hair;
+    ctx.beginPath();
+    ctx.ellipse(0, -6, 7, 5, 0, Math.PI + 0.3, -0.3);
+    ctx.fill();
+  } else if (hatStyle === 5) {
+    // Hood / cowl
+    ctx.fillStyle = robeColor;
+    ctx.beginPath();
+    ctx.moveTo(-8, 0); ctx.quadraticCurveTo(-9, -10, 0, -13);
+    ctx.quadraticCurveTo(9, -10, 8, 0);
+    ctx.fill();
+    // Hood shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.15)';
+    ctx.beginPath();
+    ctx.moveTo(-6, -2); ctx.quadraticCurveTo(0, -4, 6, -2);
+    ctx.lineTo(5, -1); ctx.lineTo(-5, -1); ctx.closePath();
+    ctx.fill();
+  }
+
+  // ============ ACCESSORY (modular) ============
+  if (accessory === 1) {
+    // Earring
+    ctx.fillStyle = '#c8a840';
+    ctx.beginPath();
+    ctx.arc(-7, 1, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (accessory === 2) {
+    // Scar across face
+    ctx.strokeStyle = 'rgba(160,60,60,0.6)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(-5, -4); ctx.lineTo(3, 3);
+    ctx.stroke();
+  } else if (accessory === 3) {
+    // Eyepatch
+    ctx.fillStyle = '#1a1a1a';
+    ctx.fillRect(1, -4, 4, 3.5);
+    ctx.strokeStyle = '#1a1a1a';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(3, -4); ctx.lineTo(5, -8);
+    ctx.moveTo(3, -4); ctx.lineTo(-5, -6);
+    ctx.stroke();
+  }
+
+  // ============ WEAPON (by enemy type) ============
+  if (e.type === 1) {
+    // Spear (长枪) — bamboo shaft + metal tip
+    ctx.fillStyle = '#8a7a50';
+    ctx.fillRect(10, -2 + armSwing * 0.4, 2, 28);
+    // Spearhead
+    ctx.fillStyle = '#a0a0a0';
+    ctx.beginPath();
+    ctx.moveTo(11, -8 + armSwing * 0.4);
+    ctx.lineTo(8, -2 + armSwing * 0.4);
+    ctx.lineTo(14, -2 + armSwing * 0.4);
+    ctx.closePath();
+    ctx.fill();
+    // Red tassel
+    ctx.fillStyle = '#c03020';
+    ctx.fillRect(9, -2 + armSwing * 0.4, 4, 3);
+  } else if (e.type === 3) {
+    // Ninja — short dao (刀) or kunai
+    ctx.fillStyle = '#888';
+    ctx.save();
+    ctx.translate(12, 12);
+    ctx.rotate(armSwing * 0.02);
+    // Blade
+    ctx.fillRect(0, -8, 2, 12);
+    // Curved tip
+    ctx.beginPath();
+    ctx.moveTo(0, -8); ctx.quadraticCurveTo(3, -10, 2, -8);
+    ctx.fill();
+    // Handle wrap
+    ctx.fillStyle = '#3a2a1a';
+    ctx.fillRect(-1, 3, 4, 5);
+    ctx.restore();
+  } else if (e.type === 4) {
+    // Boss — large curved dao (大刀)
+    ctx.fillStyle = '#999';
+    ctx.save();
+    ctx.translate(12, 4);
+    ctx.rotate(armSwing * 0.015);
+    // Wide blade
+    ctx.beginPath();
+    ctx.moveTo(0, 0); ctx.lineTo(18, -2);
+    ctx.quadraticCurveTo(22, -4, 20, 0);
+    ctx.lineTo(18, 2); ctx.lineTo(0, 3);
+    ctx.closePath();
+    ctx.fill();
+    // Blade edge highlight
+    ctx.strokeStyle = '#bbb';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(2, 0); ctx.lineTo(18, -1);
+    ctx.stroke();
+    // Handle
+    ctx.fillStyle = '#5a3a1a';
+    ctx.fillRect(-6, -1, 7, 5);
+    // Guard
+    ctx.fillStyle = '#c8a840';
+    ctx.fillRect(-1, -2, 2, 7);
+    ctx.restore();
+  } else {
+    // Soldier / default — straight sword (剑) or sabre
+    ctx.fillStyle = '#999';
+    ctx.save();
+    ctx.translate(10, 10);
+    ctx.rotate(armSwing * 0.02);
+    ctx.fillRect(0, -2, 14, 2);
+    // Guard
+    ctx.fillStyle = '#6a5a3a';
+    ctx.fillRect(-2, -3, 3, 5);
+    // Handle
+    ctx.fillStyle = '#4a3020';
+    ctx.fillRect(-5, -2, 4, 3);
+    ctx.restore();
+  }
+
+  // ============ INK OUTLINE (brush-stroke contour) ============
+  ctx.strokeStyle = INK.inkSolid;
+  ctx.lineWidth = 1.2;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  // Body silhouette outline
+  ctx.beginPath();
+  ctx.moveTo(-10, 8);
+  ctx.lineTo(-10, 31); ctx.lineTo(-6, 31);
+  ctx.lineTo(-6, 20); ctx.lineTo(6, 20);
+  ctx.lineTo(6, 31); ctx.lineTo(10, 31);
+  ctx.lineTo(10, 8);
   ctx.closePath();
   ctx.stroke();
 
   // Head outline
   ctx.beginPath();
-  ctx.moveTo(-7, -7);
-  ctx.lineTo(7, -7);
-  ctx.lineTo(7, 7);
-  ctx.lineTo(-7, 7);
-  ctx.closePath();
+  ctx.ellipse(0, -2, 7.5, 8.5, 0, 0, Math.PI * 2);
   ctx.stroke();
 
   // Sleep Zs for idle
@@ -2727,8 +3006,8 @@ const drawEnemy = (ctx, e, frame, skills) => {
     ctx.font = '8px serif';
     ctx.textAlign = 'center';
     const zOffset = Math.sin(frame * 0.05) * 2;
-    ctx.fillText('z', -2, -12 + zOffset);
-    ctx.fillText('z', 4, -16 + zOffset * 1.2);
+    ctx.fillText('z', -2, -16 + zOffset);
+    ctx.fillText('z', 4, -20 + zOffset * 1.2);
     ctx.textAlign = 'left';
   }
 
@@ -4113,6 +4392,7 @@ export default function HanziSamurai() {
       isEndless,
       endlessWave: waveNum || 1,
       enemiesKilled: 0,
+      totalEnemyCount: stage.enemies.length, // original spawn count (doesn't shrink as enemies die)
       // Theme index for music
       themeIdx: stage.themeIdx,
       // Slow-motion & cinematic systems
@@ -6406,7 +6686,7 @@ export default function HanziSamurai() {
       const collected = tot - rem;
       const scrollsDone = collected >= tot;
       const killedEnemies = s.enemiesKilled || 0;
-      const totalEnemies = s.enemies ? s.enemies.length : 0;
+      const totalEnemies = s.totalEnemyCount || (s.enemies ? s.enemies.length : 0);
       const enemiesDone = !s.isEndless && totalEnemies > 0 && killedEnemies >= totalEnemies;
 
       const scrollStr = `📜 ${collected}/${tot}`;
