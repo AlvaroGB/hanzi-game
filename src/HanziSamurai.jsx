@@ -3825,6 +3825,7 @@ export default function HanziSamurai() {
   const [reviewRevealed, setReviewRevealed] = useState(false);
   const [reviewIntro, setReviewIntro] = useState(true);
   const [vocabDetail, setVocabDetail] = useState(null); // null or vocab object {hanzi,pinyin,english,hsk}
+  const [fontReady, setFontReady] = useState(false);
   const [isEndless, setIsEndless] = useState(false);
   const [waveTransition, setWaveTransition] = useState(null);  // { wave: N } during wave transitions
   const [vocabSearch, setVocabSearch] = useState('');
@@ -3922,6 +3923,17 @@ export default function HanziSamurai() {
 
   // Cleanup music on unmount
   useEffect(() => () => { musicEngine.stop(); }, []);
+
+  // Detect when Ma Shan Zheng font is loaded to prevent flash of unstyled text
+  useEffect(() => {
+    const checkFont = () => document.fonts.check('1em "Ma Shan Zheng"');
+    if (checkFont()) { setFontReady(true); return; }
+    document.fonts.ready.then(() => { if (checkFont()) setFontReady(true); });
+    // Fallback: poll briefly in case ready fires before load completes
+    const id = setInterval(() => { if (checkFont()) { setFontReady(true); clearInterval(id); } }, 100);
+    return () => clearInterval(id);
+  }, []);
+
   // Sync settings to module-level objects
   useEffect(() => { screenShake.enabled = screenShakeEnabled; }, [screenShakeEnabled]);
   useEffect(() => { _slowMoEnabled = slowMoEnabled; }, [slowMoEnabled]);
@@ -6998,6 +7010,8 @@ export default function HanziSamurai() {
               textShadow: '0 2px 20px rgba(200,160,60,0.3), 0 0 60px rgba(200,160,60,0.1)',
               letterSpacing: '0.05em',
               marginBottom: '4px',
+              opacity: fontReady ? 1 : 0,
+              transition: 'opacity 0.4s ease-in',
             }}>
               汉字侠
             </h1>
@@ -7378,66 +7392,61 @@ export default function HanziSamurai() {
               onClick={(e) => { if (e.target === e.currentTarget) setVocabDetail(null); }}
             >
               <div
-                className="bg-stone-950 border border-stone-700/50 rounded-2xl w-[90%] max-w-sm max-h-[85%] overflow-y-auto shadow-2xl"
+                className="bg-stone-950 border border-stone-700/50 rounded-2xl w-[92%] max-w-sm shadow-2xl"
                 style={{ animation: 'fadeInUp 0.25s ease-out' }}
               >
-                {/* Close button */}
-                <div className="flex justify-end p-2 pb-0">
-                  <button onClick={() => setVocabDetail(null)} className="text-stone-600 hover:text-stone-400 text-xs transition-colors px-1">✕</button>
+                {/* Header row: hanzi + details + close */}
+                <div className="flex items-center gap-3 px-4 pt-3 pb-2">
+                  <div className="text-4xl text-white font-bold leading-none shrink-0" style={{ fontFamily: "'Ma Shan Zheng', cursive", opacity: fontReady ? 1 : 0 }}>{dv.hanzi}</div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-base text-amber-300 font-medium leading-tight">{dv.pinyin}</div>
+                    <div className="text-xs text-stone-400 leading-tight truncate">{dv.english}</div>
+                  </div>
+                  <button
+                    onClick={() => speakChinese(dv.hanzi)}
+                    className="shrink-0 w-7 h-7 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-xs transition-colors"
+                  >🔊</button>
+                  <button onClick={() => setVocabDetail(null)} className="shrink-0 text-stone-600 hover:text-stone-400 text-xs transition-colors ml-0.5">✕</button>
                 </div>
 
-                {/* Hanzi + speaker */}
-                <div className="text-center px-4 pb-2">
-                  <div className="text-5xl md:text-6xl text-white font-bold leading-tight" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{dv.hanzi}</div>
-                  <div className="flex items-center justify-center gap-2 mt-1">
-                    <div>
-                      <div className="text-lg md:text-xl text-amber-300 font-medium">{dv.pinyin}</div>
-                      <div className="text-sm text-stone-400">{dv.english}</div>
-                    </div>
-                    <button
-                      onClick={() => speakChinese(dv.hanzi)}
-                      className="shrink-0 w-8 h-8 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-sm transition-colors"
-                    >🔊</button>
-                  </div>
-
-                  {/* HSK badge + mastery */}
-                  <div className="flex items-center justify-center gap-3 mt-2">
-                    <span className={`${dvC.badge} text-[10px] font-bold px-2 py-0.5 rounded`}>HSK {dvLvl}</span>
-                    <div className="flex items-center gap-1">
-                      <span className="text-stone-600 text-[9px]">Mastery</span>
-                      <div className="flex gap-0.5">
-                        {[...Array(5)].map((_, s) => (
-                          <div key={s} className={`w-1.5 h-1.5 rounded-full ${s < dvMastery ? dvC.bar : 'bg-stone-700'}`} />
-                        ))}
-                      </div>
+                {/* HSK badge + mastery — inline bar */}
+                <div className="flex items-center gap-3 px-4 pb-2">
+                  <span className={`${dvC.badge} text-[9px] font-bold px-1.5 py-0.5 rounded`}>HSK {dvLvl}</span>
+                  <div className="flex items-center gap-1">
+                    <span className="text-stone-600 text-[9px]">Mastery</span>
+                    <div className="flex gap-0.5">
+                      {[...Array(5)].map((_, s) => (
+                        <div key={s} className={`w-1.5 h-1.5 rounded-full ${s < dvMastery ? dvC.bar : 'bg-stone-700'}`} />
+                      ))}
                     </div>
                   </div>
                 </div>
 
-                {/* Example sentences */}
-                {dvExamples.length > 0 && (
-                  <div className="px-4 pb-4 pt-1 space-y-2">
+                {/* Divider */}
+                <div className="border-t border-stone-800/50 mx-4" />
+
+                {/* Example sentences — compact */}
+                {dvExamples.length > 0 ? (
+                  <div className="px-4 py-2.5 space-y-1.5">
                     <p className="text-stone-600 text-[9px] uppercase tracking-wider font-bold">Examples</p>
                     {dvExamples.map((ex, i) => (
-                      <div key={i} className="bg-stone-900/60 border border-stone-800/40 rounded-lg px-3 py-2">
-                        <div className="flex items-start justify-between gap-2">
+                      <div key={i} className="bg-stone-900/50 border border-stone-800/30 rounded-lg px-2.5 py-1.5">
+                        <div className="flex items-start justify-between gap-1.5">
                           <div className="min-w-0 flex-1">
-                            <div className="text-sm md:text-base text-white leading-snug">{ex.zh}</div>
-                            <div className="text-[10px] md:text-xs text-amber-400/70 leading-snug">{ex.py}</div>
-                            <div className="text-[10px] md:text-xs text-stone-500 leading-snug">{ex.en}</div>
+                            <div className="text-xs text-white leading-snug">{ex.zh}</div>
+                            <div className="text-[9px] text-amber-400/60 leading-snug">{ex.py}</div>
+                            <div className="text-[9px] text-stone-500 leading-snug">{ex.en}</div>
                           </div>
                           <button
                             onClick={() => speakChinese(ex.zh)}
-                            className="shrink-0 mt-0.5 w-6 h-6 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-400 text-[10px] transition-colors"
+                            className="shrink-0 mt-0.5 w-5 h-5 rounded-full bg-stone-800/50 hover:bg-stone-700/50 flex items-center justify-center text-stone-500 text-[9px] transition-colors"
                           >🔊</button>
                         </div>
                       </div>
                     ))}
                   </div>
-                )}
-
-                {dvExamples.length === 0 && (
-                  <div className="px-4 pb-4 pt-1 text-center">
+                ) : (
+                  <div className="px-4 py-3 text-center">
                     <p className="text-stone-600 text-xs">No examples available yet</p>
                   </div>
                 )}
@@ -7633,15 +7642,15 @@ export default function HanziSamurai() {
                   className="flex-1 flex flex-col items-center justify-center cursor-pointer select-none"
                   onClick={() => { setReviewRevealed(true); speakChinese(currentWord.hanzi); }}
                 >
-                  <div className="text-5xl md:text-7xl text-white font-bold leading-tight" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{currentWord.hanzi}</div>
-                  <p className="text-stone-500 text-[10px] md:text-xs animate-pulse mt-2">tap to reveal</p>
+                  <div className="text-5xl md:text-7xl text-white font-bold leading-tight" style={{ fontFamily: "'Ma Shan Zheng', cursive", opacity: fontReady ? 1 : 0, transition: 'opacity 0.3s ease-in' }}>{currentWord.hanzi}</div>
+                  <p className="text-stone-500 text-[10px] md:text-xs animate-pulse mt-2">{fontReady ? 'tap to reveal' : ''}</p>
                 </div>
               ) : (
                 /* ===== POST-REVEAL: compact layout ===== */
                 <div className="flex flex-col items-center gap-1.5 py-1" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
                   {/* Header row: hanzi left + pinyin/meaning right + speaker */}
                   <div className="flex items-center gap-3 w-full max-w-md">
-                    <div className="text-3xl md:text-4xl text-white font-bold leading-none shrink-0" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{currentWord.hanzi}</div>
+                    <div className="text-3xl md:text-4xl text-white font-bold leading-none shrink-0" style={{ fontFamily: "'Ma Shan Zheng', cursive", opacity: fontReady ? 1 : 0 }}>{currentWord.hanzi}</div>
                     <div className="flex-1 min-w-0">
                       <div className="text-base md:text-lg text-green-300 font-medium leading-tight">{currentWord.pinyin}</div>
                       <div className="text-xs md:text-sm text-stone-400 leading-tight truncate">{currentWord.english}</div>
