@@ -3618,6 +3618,8 @@ export default function HanziSamurai() {
   const isMobileRef = useRef(false);
   const touchRef = useRef({ left: false, right: false, jump: false, skills: [false, false, false, false] });
   const joystickRef = useRef({ active: false, startX: 0, startY: 0, currentX: 0, currentY: 0, jumpTriggered: false });
+  // Safe area insets (in canvas-space pixels) for HUD positioning
+  const safeAreaRef = useRef({ top: 0, right: 0, bottom: 0, left: 0 });
 
   // Auth listener — loads cloud save on login (only once per session)
   const hasLoadedSave = useRef(false);
@@ -3695,6 +3697,23 @@ export default function HanziSamurai() {
       const ar = Math.max(window.innerWidth, window.innerHeight) / Math.min(window.innerWidth, window.innerHeight);
       W = isMobileRef.current ? Math.round(H * ar) : BASE_W;
       setIsPortrait(window.innerHeight > window.innerWidth);
+      // Read CSS safe area insets and convert to canvas-space pixels
+      if (isMobileRef.current) {
+        const cs = getComputedStyle(document.documentElement);
+        const cssW = window.innerWidth;
+        const cssH = window.innerHeight;
+        const scaleX = W / cssW;
+        const scaleY = H / cssH;
+        const pxVal = (v) => parseFloat(v) || 0;
+        safeAreaRef.current = {
+          top: pxVal(cs.getPropertyValue('--sai-top')) * scaleY,
+          right: pxVal(cs.getPropertyValue('--sai-right')) * scaleX,
+          bottom: pxVal(cs.getPropertyValue('--sai-bottom')) * scaleY,
+          left: pxVal(cs.getPropertyValue('--sai-left')) * scaleX,
+        };
+      } else {
+        safeAreaRef.current = { top: 0, right: 0, bottom: 0, left: 0 };
+      }
     };
     recalcDimensions();
     window.addEventListener('resize', recalcDimensions);
@@ -6039,8 +6058,10 @@ export default function HanziSamurai() {
       // ===== HUD — MODERN MINIMAL FLOATING PILLS =====
       {
       const mob = isMobileRef.current;
-      const hudPad = mob ? 10 : 8;
-      const hudY = mob ? 10 : 8;
+      const sa = safeAreaRef.current;
+      const hudPad = (mob ? 10 : 8) + sa.left;
+      const hudY = (mob ? 10 : 8) + sa.top;
+      const hudPadR = (mob ? 10 : 8) + sa.right;
       const pillR = mob ? 12 : 10;
 
       // Helper: draw rounded pill background
@@ -6130,7 +6151,7 @@ export default function HanziSamurai() {
       const stageTW = ctx.measureText(stageStr).width;
       const stagePillW = stageTW + (mob ? 24 : 20);
       const stagePillH = mob ? 22 : 18;
-      const stagePillX = W - hudPad - stagePillW;
+      const stagePillX = W - hudPadR - stagePillW;
       drawPill(stagePillX, hudY, stagePillW, stagePillH);
 
       // Stage text (centered in pill)
@@ -6141,7 +6162,7 @@ export default function HanziSamurai() {
 
       // === PROGRESS BAR (thin, bottom) ===
       const progH = mob ? 3 : 2;
-      const progY = H - progH - 1;
+      const progY = H - progH - 1 - sa.bottom;
       const progW = W;
       const progFill = progW * (s.px / s.stageW);
 
@@ -6391,7 +6412,7 @@ export default function HanziSamurai() {
   // Auth loading screen
   if (authLoading) {
     return (
-      <div className="w-screen h-[100dvh] bg-slate-900 flex flex-col items-center justify-center gap-4">
+      <div className="w-screen h-[100dvh] bg-slate-900 flex flex-col items-center justify-center gap-4" style={{ padding: 'env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)' }}>
         <h1 className="text-3xl font-bold text-amber-400" style={{ textShadow: '0 0 30px rgba(255,200,0,0.5)' }}>汉字侠</h1>
         <div className="text-stone-400 text-sm">Loading...</div>
       </div>
@@ -6401,7 +6422,7 @@ export default function HanziSamurai() {
   // Login gate — require Google sign-in (guests bypass)
   if (!user && !isGuest) {
     return (
-      <div className="w-screen h-[100dvh] bg-slate-900 flex flex-col items-center justify-center gap-6 p-8">
+      <div className="w-screen h-[100dvh] bg-slate-900 flex flex-col items-center justify-center gap-6" style={{ padding: 'calc(32px + env(safe-area-inset-top, 0px)) calc(32px + env(safe-area-inset-right, 0px)) calc(32px + env(safe-area-inset-bottom, 0px)) calc(32px + env(safe-area-inset-left, 0px))' }}>
         <div className="text-center">
           <h1 className="text-4xl md:text-5xl font-bold text-amber-400 mb-2" style={{ textShadow: '0 0 30px rgba(255,200,0,0.5)' }}>汉字侠</h1>
           <p className="text-amber-200 text-lg">Hanzi Samurai</p>
@@ -6432,7 +6453,7 @@ export default function HanziSamurai() {
   // Portrait orientation gate — only the menu is allowed in portrait
   if (isMobile && isPortrait && gameState !== 'menu' && gameState !== 'vocabulary') {
     return (
-      <div className="w-screen h-[100dvh] bg-slate-900 flex flex-col items-center justify-center gap-4 p-8 text-center">
+      <div className="w-screen h-[100dvh] bg-slate-900 flex flex-col items-center justify-center gap-4 text-center" style={{ padding: 'calc(32px + env(safe-area-inset-top, 0px)) calc(32px + env(safe-area-inset-right, 0px)) calc(32px + env(safe-area-inset-bottom, 0px)) calc(32px + env(safe-area-inset-left, 0px))' }}>
         <div className="text-6xl" style={{ animation: 'rotatePhone 2s ease-in-out infinite' }}>📱</div>
         <h2 className="text-xl font-bold text-amber-400">Rotate Your Device</h2>
         <p className="text-stone-400 text-sm">This game is best played in landscape mode</p>
@@ -6443,7 +6464,7 @@ export default function HanziSamurai() {
 
   if (gameState === 'skillSelect') {
     return (
-      <div className="w-screen h-[100dvh] bg-slate-900 flex flex-col items-center justify-center" style={{ background: 'linear-gradient(180deg, #0f172a 0%, #1e293b 40%, #1e293b 60%, #0f172a 100%)' }}>
+      <div className="w-screen h-[100dvh] bg-slate-900 flex flex-col items-center justify-center" style={{ background: 'linear-gradient(180deg, #0f172a 0%, #1e293b 40%, #1e293b 60%, #0f172a 100%)', padding: 'env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)' }}>
         {/* Header */}
         <div className="text-center mb-6">
           <h1 className="text-2xl md:text-3xl font-bold text-amber-400 mb-1">
@@ -6538,7 +6559,7 @@ export default function HanziSamurai() {
 
     return (
       <div className="w-screen h-[100dvh] relative flex items-center justify-center overflow-hidden"
-        style={{ background: '#2c1810' }}
+        style={{ background: '#2c1810', padding: 'env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)' }}
         onClick={tryFullscreen}>
 
         {/* Layered background — warm rice paper with ink wash atmosphere */}
@@ -6561,21 +6582,21 @@ export default function HanziSamurai() {
         {/* Settings — top right */}
         <button
           onClick={() => setShowSettings(true)}
-          className="absolute top-3 right-3 w-9 h-9 flex items-center justify-center rounded-full z-20"
-          style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '16px', lineHeight: 1 }}
+          className="absolute w-9 h-9 flex items-center justify-center rounded-full z-20"
+          style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', right: 'calc(12px + env(safe-area-inset-right, 0px))', background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '16px', lineHeight: 1 }}
         >
           ☀
         </button>
 
         {/* User indicator — top left */}
         {user ? (
-          <div className="absolute top-3 left-3 flex items-center gap-2 z-10">
+          <div className="absolute flex items-center gap-2 z-10" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', left: 'calc(12px + env(safe-area-inset-left, 0px))' }}>
             {user.photoURL && <img src={user.photoURL} alt="" className="w-5 h-5 rounded-full" referrerPolicy="no-referrer" />}
             <span className="text-[10px]" style={{ color: '#8a7560' }}>{user.displayName?.split(' ')[0]}</span>
             <button onClick={() => { signOutUser(); setIsGuest(false); }} className="text-[10px] hover:opacity-80" style={{ color: '#6a5540', padding: 0, border: 'none', background: 'transparent', borderRadius: 0, fontSize: '10px' }}>Sign out</button>
           </div>
         ) : isGuest ? (
-          <div className="absolute top-3 left-3 flex items-center gap-2 z-10">
+          <div className="absolute flex items-center gap-2 z-10" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', left: 'calc(12px + env(safe-area-inset-left, 0px))' }}>
             <span className="text-[10px]" style={{ color: '#6a5540' }}>Guest</span>
             <button onClick={() => { setIsGuest(false); signInWithGoogle().then(() => setIsGuest(false)).catch(e => console.warn('Sign-in failed:', e)); }} className="text-[10px] hover:opacity-80" style={{ color: '#c8a050', padding: 0, border: 'none', background: 'transparent', borderRadius: 0, fontSize: '10px' }}>Sign in</button>
           </div>
@@ -6710,7 +6731,7 @@ export default function HanziSamurai() {
         </div>
 
         {/* Bottom attribution */}
-        <div className="absolute bottom-2 w-full text-center z-10">
+        <div className="absolute w-full text-center z-10" style={{ bottom: 'calc(8px + env(safe-area-inset-bottom, 0px))' }}>
           <p style={{ fontSize: '8px', color: '#4a3a2a', letterSpacing: '0.1em' }}>墨 • INK & STEEL • v0.7.1</p>
         </div>
 
@@ -6902,7 +6923,7 @@ export default function HanziSamurai() {
     const vocabStyle = isMobile ? {} : landscapeStyle;
 
     return (
-      <div className={`${vocabContainer} bg-gradient-to-b from-stone-950 to-stone-900 flex flex-col overflow-hidden`} style={vocabStyle}>
+      <div className={`${vocabContainer} bg-gradient-to-b from-stone-950 to-stone-900 flex flex-col overflow-hidden`} style={{ ...vocabStyle, paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
         {/* Header */}
         <div className="px-3 md:px-4 py-2 border-b border-stone-700/50 shrink-0">
           <div className="flex justify-between items-center">
@@ -7050,7 +7071,7 @@ export default function HanziSamurai() {
     };
 
     return (
-      <div className={`${landscapeContainer} bg-gradient-to-b from-green-900 to-green-800 flex flex-col items-center justify-center p-2 md:p-4`} style={{ ...landscapeStyle, animation: 'screenFadeIn 0.6s ease-out' }}>
+      <div className={`${landscapeContainer} bg-gradient-to-b from-green-900 to-green-800 flex flex-col items-center justify-center p-2 md:p-4`} style={{ ...landscapeStyle, animation: 'screenFadeIn 0.6s ease-out', paddingTop: 'calc(8px + env(safe-area-inset-top, 0px))', paddingRight: 'calc(8px + env(safe-area-inset-right, 0px))', paddingBottom: 'calc(8px + env(safe-area-inset-bottom, 0px))', paddingLeft: 'calc(8px + env(safe-area-inset-left, 0px))' }}>
 
         {!allRated && currentWord ? (
           <div className="flex flex-row items-center justify-center gap-4 md:gap-8 w-full max-w-2xl px-3">
@@ -7139,7 +7160,7 @@ export default function HanziSamurai() {
   if (gameState === 'gameover') {
     const endlessWave = sRef.current?.endlessWave || 0;
     return (
-      <div className={`${landscapeContainer} bg-gradient-to-b from-red-900 to-red-950 flex flex-col items-center justify-center p-2 md:p-4`} style={{ ...landscapeStyle, animation: 'screenFadeIn 0.8s ease-out' }}>
+      <div className={`${landscapeContainer} bg-gradient-to-b from-red-900 to-red-950 flex flex-col items-center justify-center p-2 md:p-4`} style={{ ...landscapeStyle, animation: 'screenFadeIn 0.8s ease-out', paddingTop: 'calc(8px + env(safe-area-inset-top, 0px))', paddingRight: 'calc(8px + env(safe-area-inset-right, 0px))', paddingBottom: 'calc(8px + env(safe-area-inset-bottom, 0px))', paddingLeft: 'calc(8px + env(safe-area-inset-left, 0px))' }}>
         <h2 className="text-2xl md:text-4xl font-bold text-red-400 mb-2 md:mb-4" style={{ animation: 'fadeInUp 0.6s ease-out 0.3s both' }}>Game Over</h2>
         <p className="text-red-200 mb-1 md:mb-2 text-sm md:text-base">{isEndless ? `Wave ${endlessWave}` : `Stage ${stageNum}`}</p>
         <p className="text-red-300 mb-4 md:mb-6 text-sm md:text-base">{isEndless ? `Enemies defeated: ${sRef.current?.enemiesKilled || 0}` : `Words collected: ${sRef.current?.collected?.length || 0}`}</p>
@@ -7182,7 +7203,8 @@ export default function HanziSamurai() {
         <div className="absolute inset-0 pointer-events-none z-30">
           {/* Left half: invisible joystick zone (movement + jump) */}
           <div
-            className="absolute left-0 top-0 w-1/2 h-full pointer-events-auto"
+            className="absolute top-0 w-1/2 h-full pointer-events-auto"
+            style={{ left: 'env(safe-area-inset-left, 0px)' }}
             onTouchStart={(e) => {
               e.preventDefault();
               tryFullscreen();
@@ -7230,7 +7252,7 @@ export default function HanziSamurai() {
           />
 
           {/* Right side: Attack + Skill buttons */}
-          <div className="absolute right-2 bottom-2 pointer-events-auto flex flex-col items-end gap-2">
+          <div className="absolute pointer-events-auto flex flex-col items-end gap-2" style={{ right: 'calc(8px + env(safe-area-inset-right, 0px))', bottom: 'calc(8px + env(safe-area-inset-bottom, 0px))' }}>
             {/* Skill buttons (2x2 grid) */}
             <div className="grid grid-cols-2 gap-1.5">
               {stageSkills.map((skill, i) => {
@@ -7280,8 +7302,8 @@ export default function HanziSamurai() {
 
           {/* Voice push-to-talk button (right side, below HUD bar) — hold to speak */}
           <button
-            className={`absolute right-2 pointer-events-auto w-11 h-11 rounded-full flex items-center justify-center border-2 ${voiceHeld ? 'bg-green-700/80 border-green-400/60 animate-pulse' : 'bg-black/60 border-white/20'}`}
-            style={{ top: '60px', padding: 0, fontSize: '20px', lineHeight: 1 }}
+            className={`absolute pointer-events-auto w-11 h-11 rounded-full flex items-center justify-center border-2 ${voiceHeld ? 'bg-green-700/80 border-green-400/60 animate-pulse' : 'bg-black/60 border-white/20'}`}
+            style={{ top: '60px', right: 'calc(8px + env(safe-area-inset-right, 0px))', padding: 0, fontSize: '20px', lineHeight: 1 }}
             onTouchStart={(e) => { e.preventDefault(); startVoiceRecognition(); playSound('scroll_collect'); }}
             onTouchEnd={(e) => { e.preventDefault(); stopVoiceRecognition(); }}
             onTouchCancel={(e) => { e.preventDefault(); stopVoiceRecognition(); }}
@@ -7293,7 +7315,7 @@ export default function HanziSamurai() {
 
       {/* Unified notification stack — top-left under HP bar */}
       {(scrollBanners.length > 0 || dialogueCapture) && (
-        <div className="absolute left-2 flex flex-col gap-0.5 pointer-events-none z-20" style={{ top: '48px' }}>
+        <div className="absolute flex flex-col gap-0.5 pointer-events-none z-20" style={{ left: 'calc(8px + env(safe-area-inset-left, 0px))', top: '48px' }}>
           {scrollBanners.map((banner) => {
             const isNew = banner.isNew;
             const accent = isNew ? 'border-green-500' : 'border-blue-500';
