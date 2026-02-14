@@ -3823,6 +3823,8 @@ export default function HanziSamurai() {
   const [reviewIndex, setReviewIndex] = useState(0);
   const [reviewRatings, setReviewRatings] = useState({});
   const [reviewRevealed, setReviewRevealed] = useState(false);
+  const [reviewIntro, setReviewIntro] = useState(true);
+  const [vocabDetail, setVocabDetail] = useState(null); // null or vocab object {hanzi,pinyin,english,hsk}
   const [isEndless, setIsEndless] = useState(false);
   const [waveTransition, setWaveTransition] = useState(null);  // { wave: N } during wave transitions
   const [vocabSearch, setVocabSearch] = useState('');
@@ -5083,6 +5085,7 @@ export default function HanziSamurai() {
           } else {
             setReviewData([...s.collected]);
             setReviewRevealed(false);
+            setReviewIntro(true);
             setGameState('review');
           }
           s.victoryTimer = -1; // Stop processing
@@ -7217,7 +7220,7 @@ export default function HanziSamurai() {
     const vocabStyle = isMobile ? {} : landscapeStyle;
 
     return (
-      <div className={`${vocabContainer} bg-gradient-to-b from-stone-950 to-stone-900 flex flex-col overflow-hidden`} style={{ ...vocabStyle, paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
+      <div className={`${vocabContainer} bg-gradient-to-b from-stone-950 to-stone-900 flex flex-col overflow-hidden relative`} style={{ ...vocabStyle, paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
         {/* Header */}
         <div className="px-3 md:px-4 py-2 border-b border-stone-700/50 shrink-0">
           <div className="flex justify-between items-center">
@@ -7227,7 +7230,7 @@ export default function HanziSamurai() {
             </div>
             <div className="flex gap-1 md:gap-2">
               <button onClick={() => setVocabTab(vocabTab === 'words' ? 'cries' : 'words')} className={`px-2 md:px-3 py-1 rounded text-[10px] md:text-xs font-bold transition-colors ${vocabTab === 'cries' ? 'bg-red-700 text-red-100' : 'bg-stone-700 text-stone-400 hover:bg-stone-600'}`}>{vocabTab === 'words' ? '⚔️ Cries' : '📖 Words'}</button>
-              <button onClick={() => { setGameState('menu'); setVocabSearch(''); setVocabHskFilter(0); setVocabTab('words'); }} className="px-2 md:px-3 py-1 bg-stone-700 text-stone-300 rounded hover:bg-stone-600 text-[10px] md:text-xs">✕ Back</button>
+              <button onClick={() => { setGameState('menu'); setVocabSearch(''); setVocabHskFilter(0); setVocabTab('words'); setVocabDetail(null); }} className="px-2 md:px-3 py-1 bg-stone-700 text-stone-300 rounded hover:bg-stone-600 text-[10px] md:text-xs">✕ Back</button>
             </div>
           </div>
 
@@ -7332,7 +7335,8 @@ export default function HanziSamurai() {
                         return (
                           <div
                             key={i}
-                            className={`${studied ? c.bg : 'bg-stone-900/40'} border ${studied ? c.border : 'border-stone-700/30'} rounded px-1.5 py-1 text-center ${!studied ? 'opacity-40' : ''}`}
+                            onClick={() => studied && setVocabDetail(v)}
+                            className={`${studied ? c.bg : 'bg-stone-900/40'} border ${studied ? c.border : 'border-stone-700/30'} rounded px-1.5 py-1 text-center ${!studied ? 'opacity-40' : 'cursor-pointer active:scale-95 transition-transform'}`}
                           >
                             <div className={`text-lg md:text-xl font-bold leading-tight ${studied ? 'text-white' : 'text-stone-500'}`}>{v.hanzi}</div>
                             <div className={`text-[10px] md:text-[11px] leading-tight truncate ${studied ? 'text-amber-300' : 'text-stone-600'}`}>{v.pinyin}</div>
@@ -7356,6 +7360,91 @@ export default function HanziSamurai() {
             )
           )}
         </div>
+
+        {/* ===== VOCAB DETAIL MODAL ===== */}
+        {vocabDetail && (() => {
+          const dv = vocabDetail;
+          const dvExamples = EXAMPLE_SENTENCES[dv.hanzi] || [];
+          const dvCard = srsMap[dv.hanzi];
+          const dvReps = dvCard?.repetitions || 0;
+          const dvMastery = Math.min(5, Math.floor(dvReps / 2));
+          const dvLvl = dv.hsk || 1;
+          const dvC = levelColors[dvLvl] || levelColors[1];
+
+          return (
+            <div
+              className="absolute inset-0 z-50 flex items-center justify-center"
+              style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(6px)' }}
+              onClick={(e) => { if (e.target === e.currentTarget) setVocabDetail(null); }}
+            >
+              <div
+                className="bg-stone-950 border border-stone-700/50 rounded-2xl w-[90%] max-w-sm max-h-[85%] overflow-y-auto shadow-2xl"
+                style={{ animation: 'fadeInUp 0.25s ease-out' }}
+              >
+                {/* Close button */}
+                <div className="flex justify-end p-2 pb-0">
+                  <button onClick={() => setVocabDetail(null)} className="text-stone-600 hover:text-stone-400 text-xs transition-colors px-1">✕</button>
+                </div>
+
+                {/* Hanzi + speaker */}
+                <div className="text-center px-4 pb-2">
+                  <div className="text-5xl md:text-6xl text-white font-bold leading-tight" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{dv.hanzi}</div>
+                  <div className="flex items-center justify-center gap-2 mt-1">
+                    <div>
+                      <div className="text-lg md:text-xl text-amber-300 font-medium">{dv.pinyin}</div>
+                      <div className="text-sm text-stone-400">{dv.english}</div>
+                    </div>
+                    <button
+                      onClick={() => speakChinese(dv.hanzi)}
+                      className="shrink-0 w-8 h-8 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-sm transition-colors"
+                    >🔊</button>
+                  </div>
+
+                  {/* HSK badge + mastery */}
+                  <div className="flex items-center justify-center gap-3 mt-2">
+                    <span className={`${dvC.badge} text-[10px] font-bold px-2 py-0.5 rounded`}>HSK {dvLvl}</span>
+                    <div className="flex items-center gap-1">
+                      <span className="text-stone-600 text-[9px]">Mastery</span>
+                      <div className="flex gap-0.5">
+                        {[...Array(5)].map((_, s) => (
+                          <div key={s} className={`w-1.5 h-1.5 rounded-full ${s < dvMastery ? dvC.bar : 'bg-stone-700'}`} />
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Example sentences */}
+                {dvExamples.length > 0 && (
+                  <div className="px-4 pb-4 pt-1 space-y-2">
+                    <p className="text-stone-600 text-[9px] uppercase tracking-wider font-bold">Examples</p>
+                    {dvExamples.map((ex, i) => (
+                      <div key={i} className="bg-stone-900/60 border border-stone-800/40 rounded-lg px-3 py-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0 flex-1">
+                            <div className="text-sm md:text-base text-white leading-snug">{ex.zh}</div>
+                            <div className="text-[10px] md:text-xs text-amber-400/70 leading-snug">{ex.py}</div>
+                            <div className="text-[10px] md:text-xs text-stone-500 leading-snug">{ex.en}</div>
+                          </div>
+                          <button
+                            onClick={() => speakChinese(ex.zh)}
+                            className="shrink-0 mt-0.5 w-6 h-6 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-400 text-[10px] transition-colors"
+                          >🔊</button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {dvExamples.length === 0 && (
+                  <div className="px-4 pb-4 pt-1 text-center">
+                    <p className="text-stone-600 text-xs">No examples available yet</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })()}
       </div>
     );
   }
@@ -7485,6 +7574,24 @@ export default function HanziSamurai() {
     const srsCard = currentWord ? (srsMap[currentWord.hanzi] || null) : null;
     const reps = srsCard?.repetitions || 0;
     const mastery = Math.min(5, Math.floor(reps / 2));
+
+    // ===== REVIEW INTRO — dreamy night preamble =====
+    if (reviewIntro) {
+      return (
+        <div
+          className={`${landscapeContainer} bg-gradient-to-b from-indigo-950 via-slate-950 to-indigo-950 flex flex-col items-center justify-center cursor-pointer select-none`}
+          style={{ ...landscapeStyle, paddingTop: 'calc(16px + env(safe-area-inset-top, 0px))', paddingRight: 'calc(16px + env(safe-area-inset-right, 0px))', paddingBottom: 'calc(16px + env(safe-area-inset-bottom, 0px))', paddingLeft: 'calc(16px + env(safe-area-inset-left, 0px))' }}
+          onClick={() => setReviewIntro(false)}
+        >
+          <div className="max-w-md px-6 text-center" style={{ animation: 'fadeInUp 1.5s ease-out' }}>
+            <p className="text-lg md:text-2xl text-indigo-200/90 leading-relaxed font-light italic" style={{ fontFamily: "'Georgia', serif" }}>
+              "The scrolls are returning to you in dreams… almost as if forgetting them was never an option."
+            </p>
+          </div>
+          <p className="text-indigo-500/50 text-[10px] md:text-xs mt-8 animate-pulse">tap to continue</p>
+        </div>
+      );
+    }
 
     return (
       <div className={`${landscapeContainer} bg-gradient-to-b from-stone-950 via-green-950 to-stone-950 flex flex-col overflow-hidden`} style={{ ...landscapeStyle, animation: 'screenFadeIn 0.6s ease-out', paddingTop: 'calc(4px + env(safe-area-inset-top, 0px))', paddingRight: 'calc(4px + env(safe-area-inset-right, 0px))', paddingBottom: 'calc(4px + env(safe-area-inset-bottom, 0px))', paddingLeft: 'calc(4px + env(safe-area-inset-left, 0px))' }}>
