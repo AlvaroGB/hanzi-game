@@ -7775,8 +7775,8 @@ export default function HanziSamurai() {
 
           {/* RIGHT SIDE — Title & branding */}
           <div className="flex flex-col items-center text-center flex-1">
-            {/* Chinese title — calligraphy font */}
-            <h1 style={{
+            {/* Chinese title — calligraphy font (hidden until font loaded to prevent FOUT) */}
+            {fontReady && <h1 style={{
               fontFamily: '"Ma Shan Zheng", cursive',
               fontSize: isPortrait ? '48px' : '72px',
               lineHeight: 1,
@@ -7784,11 +7784,9 @@ export default function HanziSamurai() {
               textShadow: '0 2px 20px rgba(200,160,60,0.3), 0 0 60px rgba(200,160,60,0.1)',
               letterSpacing: '0.05em',
               marginBottom: '4px',
-              opacity: fontReady ? 1 : 0,
-              transition: 'opacity 0.4s ease-in',
             }}>
               汉字侠
-            </h1>
+            </h1>}
 
             {/* English subtitle — elegant serif */}
             <p style={{
@@ -8171,7 +8169,7 @@ export default function HanziSamurai() {
               >
                 {/* Header row: hanzi + details + close */}
                 <div className="flex items-center gap-3 px-4 pt-3 pb-2">
-                  <div className="text-4xl text-white font-bold leading-none shrink-0" style={{ fontFamily: "'Ma Shan Zheng', cursive", opacity: fontReady ? 1 : 0 }}>{dv.hanzi}</div>
+                  {fontReady && <div className="text-4xl text-white font-bold leading-none shrink-0" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{dv.hanzi}</div>}
                   <div className="flex-1 min-w-0">
                     <div className="text-base text-amber-300 font-medium leading-tight">{dv.pinyin}</div>
                     <div className="text-xs text-stone-400 leading-tight truncate">{dv.english}</div>
@@ -8416,15 +8414,15 @@ export default function HanziSamurai() {
                   className="flex-1 flex flex-col items-center justify-center cursor-pointer select-none"
                   onClick={() => { setReviewRevealed(true); speakChinese(currentWord.hanzi); }}
                 >
-                  <div className="text-5xl md:text-7xl text-white font-bold leading-tight" style={{ fontFamily: "'Ma Shan Zheng', cursive", opacity: fontReady ? 1 : 0, transition: 'opacity 0.3s ease-in' }}>{currentWord.hanzi}</div>
+                  {fontReady && <div className="text-5xl md:text-7xl text-white font-bold leading-tight" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{currentWord.hanzi}</div>}
                   <p className="text-stone-500 text-[10px] md:text-xs animate-pulse mt-2">{fontReady ? 'tap to reveal' : ''}</p>
                 </div>
               ) : (
-                /* ===== POST-REVEAL: compact layout ===== */
-                <div className="flex flex-col items-center gap-1.5 py-1" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
+                /* ===== POST-REVEAL: vertically centered layout ===== */
+                <div className="flex-1 flex flex-col items-center justify-center gap-1.5 py-1" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
                   {/* Header row: hanzi left + pinyin/meaning right + speaker */}
                   <div className="flex items-center gap-3 w-full max-w-md">
-                    <div className="text-3xl md:text-4xl text-white font-bold leading-none shrink-0" style={{ fontFamily: "'Ma Shan Zheng', cursive", opacity: fontReady ? 1 : 0 }}>{currentWord.hanzi}</div>
+                    {fontReady && <div className="text-3xl md:text-4xl text-white font-bold leading-none shrink-0" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{currentWord.hanzi}</div>}
                     <div className="flex-1 min-w-0">
                       <div className="text-base md:text-lg text-green-300 font-medium leading-tight">{currentWord.pinyin}</div>
                       <div className="text-xs md:text-sm text-stone-400 leading-tight truncate">{currentWord.english}</div>
