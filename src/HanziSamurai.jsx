@@ -1809,6 +1809,41 @@ const speakChinese = (text) => {
   window.speechSynthesis.speak(utterance);
 };
 
+// Deep male voice variant for battle cries — threatening and commanding
+const speakChineseMale = (text) => {
+  if (!window.speechSynthesis) return;
+
+  window.speechSynthesis.cancel();
+
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = 'zh-CN';
+  utterance.rate = 0.75;    // Slower, more deliberate
+  utterance.pitch = 0.6;    // Deep, threatening pitch
+  utterance.volume = 0.7;   // Louder, commanding
+
+  // Build pool if not ready
+  if (!_voicePoolReady) {
+    buildChineseVoicePool();
+    _voicePoolReady = true;
+  }
+
+  // Try to find a male-sounding voice first
+  if (_chineseVoicePool.length > 0) {
+    const maleKeywords = ['male', 'man', 'yun', 'kangkang', 'zhiyu', 'yunyang', 'yunxi', 'yunze'];
+    const maleVoice = _chineseVoicePool.find(v =>
+      maleKeywords.some(k => v.name.toLowerCase().includes(k))
+    );
+    utterance.voice = maleVoice || _chineseVoicePool[_chineseVoicePool.length - 1]; // last voice as fallback (often different)
+    // Add slight random variation for menace
+    utterance.pitch = 0.55 + Math.random() * 0.15;  // 0.55-0.70 range
+    utterance.rate = 0.7 + Math.random() * 0.15;    // 0.70-0.85 range
+  } else {
+    utterance.pitch = 0.6;
+  }
+
+  window.speechSynthesis.speak(utterance);
+};
+
 // ============================================================
 // PROCEDURAL MUSIC ENGINE — pentatonic melodies via Web Audio API
 // ============================================================
@@ -2369,6 +2404,7 @@ const ENEMY_TYPES = [
   { name:'ninja',   colors:{robe:'#2a2a3a',sash:'#4a3050',skin:'#cca070',hair:'#1a1a1a',pants:'#1a1a28'}, w:32, h:40, baseHP:2 },
   { name:'boss',    colors:{robe:'#3a0a0a',sash:'#c8a020',skin:'#d0a070',hair:'#1a0a0a',pants:'#2a1010'}, w:46, h:54, baseHP:8 },
   { name:'swarm',   colors:{robe:'#3a5a1a',sash:'#4a6a2a',skin:'#c89860',hair:'#2a2a0a',pants:'#2a3a18'}, w:48, h:36, baseHP:1 },
+  { name:'archer',  colors:{robe:'#4a4a30',sash:'#6a5a2a',skin:'#c89860',hair:'#2a1a0a',pants:'#3a3a20'}, w:34, h:42, baseHP:2 },
 ];
 
 // Modular appearance parts — combined via enemy seed for visual variety
@@ -2394,12 +2430,13 @@ const WOKOU_PARTS = {
 
 // Enemy attack configurations (forgiving: long telegraphs, generous dodge windows)
 const ENEMY_ATTACKS = {
-  soldier: { telegraph: 45, attack: 15, recovery: 20, range: 40,  dmg: 1,   cd: 120 },
-  spear:   { telegraph: 50, attack: 12, recovery: 18, range: 55,  dmg: 1,   cd: 150 },
-  brute:   { telegraph: 60, attack: 20, recovery: 25, range: 50,  dmg: 1.5, cd: 180 },
-  ninja:   { telegraph: 35, attack: 8,  recovery: 15, range: 200, dmg: 1,   cd: 120, projectile: true, projSpeed: 5, projLife: 60 },
-  boss:    { telegraph: 55, attack: 25, recovery: 30, range: 60,  dmg: 2,   cd: 200 },
-  swarm:   { telegraph: 30, attack: 15, recovery: 10, range: 45,  dmg: 0.5, cd: 90  },
+  soldier: { telegraph: 40, attack: 15, recovery: 15, range: 45,  dmg: 1,   cd: 60  },
+  spear:   { telegraph: 45, attack: 12, recovery: 15, range: 60,  dmg: 1,   cd: 70  },
+  brute:   { telegraph: 55, attack: 20, recovery: 20, range: 50,  dmg: 1.5, cd: 90  },
+  ninja:   { telegraph: 30, attack: 8,  recovery: 12, range: 180, dmg: 1,   cd: 80, projectile: true, projSpeed: 5, projLife: 60 },
+  boss:    { telegraph: 50, attack: 25, recovery: 25, range: 60,  dmg: 2,   cd: 100 },
+  swarm:   { telegraph: 25, attack: 15, recovery: 10, range: 45,  dmg: 0.5, cd: 50  },
+  archer:  { telegraph: 45, attack: 10, recovery: 20, range: 220, dmg: 1,   cd: 90, projectile: true, projSpeed: 5.5, projLife: 80 },
 };
 
 // ============================================================
@@ -2676,10 +2713,17 @@ const generateStage = (stageNum) => {
     }
 
     let type;
-    if (i === enemyCount - 1 && stageNum >= 3) type = 4;
-    else if (stageNum >= 2 && rng() < 0.15) type = 5;
+    if (i === enemyCount - 1 && stageNum >= 5) type = 4; // Boss from stage 5+
+    else if (stageNum >= 2 && rng() < 0.12) type = 5;    // Swarm from stage 2+
     else {
-      const typePool = stageNum <= 2 ? [0, 1] : [0, 1, 2, 3];
+      // Gradually introduce enemy types as stages progress
+      let typePool;
+      if (stageNum <= 1) typePool = [0, 0, 1];                          // Mostly soldiers, some spear
+      else if (stageNum <= 3) typePool = [0, 1, 1, 6];                  // Add archers
+      else if (stageNum <= 5) typePool = [0, 1, 2, 3, 6];              // Add brutes + ninjas
+      else if (stageNum <= 8) typePool = [0, 1, 2, 3, 6, 6, 3];        // More archers & ninjas
+      else if (stageNum <= 12) typePool = [0, 1, 2, 3, 6, 3, 2, 6];    // Balanced mix
+      else typePool = [0, 1, 2, 3, 6, 3, 2, 6, 2];                     // Late game: heavy variety
       type = typePool[Math.floor(rng() * typePool.length)];
     }
     const et = ENEMY_TYPES[type];
@@ -2712,13 +2756,13 @@ const generateStage = (stageNum) => {
       dir: rng() > 0.5 ? 1 : -1,
       hp: et.baseHP + (type === 5 ? 0 : Math.min(15, Math.floor(Math.sqrt(stageNum) * 1.5))),
       maxHP: et.baseHP + (type === 5 ? 0 : Math.min(15, Math.floor(Math.sqrt(stageNum) * 1.5))),
-      spd: type === 5 ? 0.5 : (et.name === 'ninja' ? 1.8 : et.name === 'brute' ? 0.7 : et.name === 'boss' ? 0.6 : 1),
+      spd: type === 5 ? 0.5 : (et.name === 'ninja' ? 1.8 : et.name === 'archer' ? 0.6 : et.name === 'brute' ? 0.7 : et.name === 'boss' ? 0.6 : 1),
       dlg, showDlg: false, dTimer: 0, dlgDuration: 0,
       pL: enemyPL, pR: enemyPR, og: onGround, platIdx, type,
       appearSeed, // deterministic modular appearance
       state: 'idle', stateTimer: Math.floor(rng() * 120) + 60,
-      alertRange: type === 5 ? 150 : (et.name === 'ninja' ? 180 : et.name === 'boss' ? 250 : 200),
-      chaseSpeed: type === 5 ? 0.8 : (et.name === 'ninja' ? 2.5 : et.name === 'brute' ? 1.5 : et.name === 'boss' ? 1.2 : 1.8),
+      alertRange: type === 5 ? 150 : (et.name === 'archer' ? 260 : et.name === 'ninja' ? 180 : et.name === 'boss' ? 250 : 200),
+      chaseSpeed: type === 5 ? 0.8 : (et.name === 'archer' ? 0.8 : et.name === 'ninja' ? 2.5 : et.name === 'brute' ? 1.5 : et.name === 'boss' ? 1.2 : 1.8),
       // Death animation
       dying: false, deathTimer: 0, deathParticlesSpawned: false,
       // Attack system
@@ -3286,69 +3330,110 @@ const drawEnemy = (ctx, e, frame, skills) => {
   }
 
   // ============ WEAPON (by enemy type) ============
+  const handY = 22 + armSwing * 0.3; // Weapon anchor at hand level
   if (e.type === 1) {
-    // Spear (长枪) — bamboo shaft + metal tip
+    // Spear (长枪) — bamboo shaft + metal tip, held from hand
     ctx.fillStyle = '#8a7a50';
-    ctx.fillRect(10, -2 + armSwing * 0.4, 2, 28);
+    ctx.fillRect(10, handY - 20, 2, 28);
     // Spearhead
     ctx.fillStyle = '#a0a0a0';
     ctx.beginPath();
-    ctx.moveTo(11, -8 + armSwing * 0.4);
-    ctx.lineTo(8, -2 + armSwing * 0.4);
-    ctx.lineTo(14, -2 + armSwing * 0.4);
+    ctx.moveTo(11, handY - 26);
+    ctx.lineTo(8, handY - 20);
+    ctx.lineTo(14, handY - 20);
     ctx.closePath();
     ctx.fill();
     // Red tassel
     ctx.fillStyle = '#c03020';
-    ctx.fillRect(9, -2 + armSwing * 0.4, 4, 3);
+    ctx.fillRect(9, handY - 20, 4, 3);
   } else if (e.type === 3) {
-    // Ninja — short dao (刀) or kunai
+    // Ninja — short dao (刀) or kunai, held at hand
     ctx.fillStyle = '#888';
     ctx.save();
-    ctx.translate(12, 12);
-    ctx.rotate(armSwing * 0.02);
+    ctx.translate(11, handY);
+    ctx.rotate(attacking ? -0.5 + armSwing * 0.04 : 0.1);
     // Blade
-    ctx.fillRect(0, -8, 2, 12);
+    ctx.fillRect(0, -10, 2, 12);
     // Curved tip
     ctx.beginPath();
-    ctx.moveTo(0, -8); ctx.quadraticCurveTo(3, -10, 2, -8);
+    ctx.moveTo(0, -10); ctx.quadraticCurveTo(3, -12, 2, -10);
     ctx.fill();
     // Handle wrap
     ctx.fillStyle = '#3a2a1a';
-    ctx.fillRect(-1, 3, 4, 5);
+    ctx.fillRect(-1, 1, 4, 5);
     ctx.restore();
   } else if (e.type === 4) {
-    // Boss — large curved dao (大刀)
+    // Boss — large curved dao (大刀), held at hand
     ctx.fillStyle = '#999';
     ctx.save();
-    ctx.translate(12, 4);
-    ctx.rotate(armSwing * 0.015);
+    ctx.translate(11, handY - 2);
+    ctx.rotate(attacking ? -0.3 + armSwing * 0.03 : 0.15);
     // Wide blade
     ctx.beginPath();
-    ctx.moveTo(0, 0); ctx.lineTo(18, -2);
-    ctx.quadraticCurveTo(22, -4, 20, 0);
-    ctx.lineTo(18, 2); ctx.lineTo(0, 3);
+    ctx.moveTo(0, 0); ctx.lineTo(20, -3);
+    ctx.quadraticCurveTo(24, -5, 22, 0);
+    ctx.lineTo(20, 2); ctx.lineTo(0, 3);
     ctx.closePath();
     ctx.fill();
     // Blade edge highlight
     ctx.strokeStyle = '#bbb';
     ctx.lineWidth = 0.8;
     ctx.beginPath();
-    ctx.moveTo(2, 0); ctx.lineTo(18, -1);
+    ctx.moveTo(2, 0); ctx.lineTo(20, -2);
     ctx.stroke();
     // Handle
     ctx.fillStyle = '#5a3a1a';
-    ctx.fillRect(-6, -1, 7, 5);
+    ctx.fillRect(-7, -1, 8, 5);
     // Guard
     ctx.fillStyle = '#c8a840';
     ctx.fillRect(-1, -2, 2, 7);
     ctx.restore();
+  } else if (e.type === 6) {
+    // Archer — bow + arrow, held at hand
+    ctx.save();
+    ctx.translate(11, handY - 4);
+    ctx.rotate(attacking ? -0.2 + armSwing * 0.02 : 0.05);
+    // Bow (curved wooden arc)
+    ctx.strokeStyle = '#7a5a30';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, -12);
+    ctx.quadraticCurveTo(10, 0, 0, 12);
+    ctx.stroke();
+    // Bowstring
+    ctx.strokeStyle = '#c8c0a0';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(0, -12);
+    if (attacking) {
+      // String pulled back
+      ctx.quadraticCurveTo(-6, 0, 0, 12);
+    } else {
+      ctx.lineTo(0, 12);
+    }
+    ctx.stroke();
+    // Arrow (when not just fired)
+    if (e.attackState !== 'recovery') {
+      ctx.fillStyle = '#8a7a50';
+      ctx.fillRect(-2, -1, 14, 1.2);
+      // Arrowhead
+      ctx.fillStyle = '#a0a0a0';
+      ctx.beginPath();
+      ctx.moveTo(12, -2.5); ctx.lineTo(16, -0.3); ctx.lineTo(12, 1.5);
+      ctx.closePath();
+      ctx.fill();
+      // Fletching
+      ctx.fillStyle = '#c03020';
+      ctx.fillRect(-2, -2.5, 3, 1);
+      ctx.fillRect(-2, 0.8, 3, 1);
+    }
+    ctx.restore();
   } else {
-    // Soldier / default — straight sword (剑) or sabre
+    // Soldier / default — straight sword (剑) or sabre, held at hand
     ctx.fillStyle = '#999';
     ctx.save();
-    ctx.translate(10, 10);
-    ctx.rotate(armSwing * 0.02);
+    ctx.translate(10, handY - 2);
+    ctx.rotate(attacking ? -0.4 + armSwing * 0.03 : 0.1);
     ctx.fillRect(0, -2, 14, 2);
     // Guard
     ctx.fillStyle = '#6a5a3a';
@@ -4585,12 +4670,19 @@ export default function HanziSamurai() {
 
   // Detect when Ma Shan Zheng font is loaded to prevent flash of unstyled text
   useEffect(() => {
-    const checkFont = () => document.fonts.check('1em "Ma Shan Zheng"');
-    if (checkFont()) { setFontReady(true); return; }
-    document.fonts.ready.then(() => { if (checkFont()) setFontReady(true); });
-    // Fallback: poll briefly in case ready fires before load completes
-    const id = setInterval(() => { if (checkFont()) { setFontReady(true); clearInterval(id); } }, 100);
-    return () => clearInterval(id);
+    let cancelled = false;
+    const done = () => { if (!cancelled) setFontReady(true); };
+    // Try explicit load first (most reliable)
+    if (document.fonts && document.fonts.load) {
+      document.fonts.load('1em "Ma Shan Zheng"').then(done).catch(done);
+    }
+    // Also listen for all fonts ready
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(done);
+    }
+    // Hard fallback — always show after 600ms regardless
+    const timer = setTimeout(done, 600);
+    return () => { cancelled = true; clearTimeout(timer); };
   }, []);
 
   // Sync settings to module-level objects
@@ -5245,14 +5337,14 @@ export default function HanziSamurai() {
               for (let i = 0; i < 10; i++) {
                 particles.spawn('ink_splash', cx, cy, {
                   vx: (Math.random() - 0.5) * 6, vy: (Math.random() - 0.5) * 6 - 2,
-                  color: ENEMY_TYPES[e.type]?.colors?.armor || '#555', size: 4 + Math.random() * 4,
+                  color: ENEMY_TYPES[e.type]?.colors?.robe || '#555', size: 4 + Math.random() * 4,
                 });
               }
             }
             // Phase 3 trigger: final explosion burst at frame 15
             if (e.deathTimer === 15) {
               const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
-              spawnExplosion(cx, cy, ENEMY_TYPES[e.type]?.colors?.armor || '#555', 0.8);
+              spawnExplosion(cx, cy, ENEMY_TYPES[e.type]?.colors?.robe || '#555', 0.8);
             }
             return; // Skip AI while dying
           }
@@ -5386,7 +5478,8 @@ export default function HanziSamurai() {
             if (!e.attackHitDealt && e.attackTimer <= atkCfg.attack / 2) {
               e.attackHitDealt = true;
               if (atkCfg.projectile) {
-                s.enemyProjectiles.push({ x: e.x + e.w / 2, y: e.y + e.h / 2, vx: e.dir * atkCfg.projSpeed, damage: atkCfg.dmg, life: atkCfg.projLife, type: 'kunai' });
+                const projType = ENEMY_TYPES[e.type]?.name === 'archer' ? 'arrow' : 'kunai';
+                s.enemyProjectiles.push({ x: e.x + e.w / 2, y: e.y + e.h / 2, vx: e.dir * atkCfg.projSpeed, damage: atkCfg.dmg, life: atkCfg.projLife, type: projType });
                 playSound('kunai_throw');
               } else {
                 playSound('enemy_attack');
@@ -5411,9 +5504,13 @@ export default function HanziSamurai() {
             } else if (e.state === 'alert') {
               if (e.stateTimer <= 0) { e.state = 'chase'; e.stateTimer = 300; }
             } else if (e.state === 'chase') {
-              if (Math.abs(dx) > e.alertRange * 2) { e.state = 'idle'; e.stateTimer = 60; }
-              else {
+              if (Math.abs(dx) > e.alertRange * 2.5 && e.stateTimer <= 0) {
+                // Only disengage if player is far AND timer expired
+                e.state = 'idle'; e.stateTimer = 60;
+              } else {
                 e.dir = dx > 0 ? 1 : -1;
+                // Renew chase timer while player is in range
+                if (Math.abs(dx) < e.alertRange * 1.5) { e.stateTimer = Math.max(e.stateTimer, 120); }
                 const effectiveRange = atkCfg ? (atkCfg.projectile ? atkCfg.range * 0.8 : atkCfg.range + 10) : 40;
                 if (atkCfg && Math.abs(dx) < effectiveRange && e.attackCooldown <= 0 && ady < 60) {
                   e.attackState = 'telegraph'; e.attackTimer = atkCfg.telegraph;
@@ -5421,7 +5518,6 @@ export default function HanziSamurai() {
                   e.x += e.dir * e.chaseSpeed * speedMult;
                 }
               }
-              if (e.stateTimer <= 0) { e.state = 'idle'; e.stateTimer = 120; }
             }
           }
 
@@ -6836,7 +6932,7 @@ export default function HanziSamurai() {
             if (s.frame % 3 === 0) {
               particles.spawn('ink_splash', e.x + Math.random() * e.w, e.y + Math.random() * e.h, {
                 vx: (Math.random() - 0.5) * 4, vy: -1 - Math.random() * 3,
-                color: ENEMY_TYPES[e.type]?.colors?.armor || '#555', size: 3 + Math.random() * 3,
+                color: ENEMY_TYPES[e.type]?.colors?.robe || '#555', size: 3 + Math.random() * 3,
               });
             }
           } else {
@@ -6846,7 +6942,7 @@ export default function HanziSamurai() {
             const burstT = 1 - t / 15;
             ctx.globalAlpha = 0.35 * (1 - burstT);
             drawInkWash(ctx, e.x + e.w / 2, e.y + e.h / 2, 35 * burstT,
-              ENEMY_TYPES[e.type]?.colors?.armor || '#555', 0.3);
+              ENEMY_TYPES[e.type]?.colors?.robe || '#555', 0.3);
           }
 
           ctx.restore();
@@ -6999,17 +7095,35 @@ export default function HanziSamurai() {
         drawSkillProjectile(ctx, proj, s.frame);
       });
 
-      // Enemy projectiles (kunai etc.)
+      // Enemy projectiles (kunai, arrows, etc.)
       s.enemyProjectiles.forEach(proj => {
         ctx.save();
         ctx.translate(proj.x, proj.y);
         ctx.rotate(proj.vx > 0 ? 0 : Math.PI);
-        ctx.fillStyle = '#444';
-        ctx.beginPath();
-        ctx.moveTo(8, 0); ctx.lineTo(-4, -3); ctx.lineTo(-4, 3);
-        ctx.closePath(); ctx.fill();
-        ctx.fillStyle = '#8b4513';
-        ctx.fillRect(-6, -1.5, 4, 3);
+        if (proj.type === 'arrow') {
+          // Arrow shaft
+          ctx.fillStyle = '#8a7a50';
+          ctx.fillRect(-8, -0.8, 18, 1.6);
+          // Arrowhead
+          ctx.fillStyle = '#707070';
+          ctx.beginPath();
+          ctx.moveTo(14, 0); ctx.lineTo(10, -3); ctx.lineTo(10, 3);
+          ctx.closePath(); ctx.fill();
+          // Fletching
+          ctx.fillStyle = '#c03020';
+          ctx.beginPath();
+          ctx.moveTo(-8, 0); ctx.lineTo(-11, -3); ctx.lineTo(-8, -1);
+          ctx.moveTo(-8, 0); ctx.lineTo(-11, 3); ctx.lineTo(-8, 1);
+          ctx.fill();
+        } else {
+          // Kunai (ninja throwing knife)
+          ctx.fillStyle = '#444';
+          ctx.beginPath();
+          ctx.moveTo(8, 0); ctx.lineTo(-4, -3); ctx.lineTo(-4, 3);
+          ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#8b4513';
+          ctx.fillRect(-6, -1.5, 4, 3);
+        }
         ctx.restore();
       });
 
@@ -7968,7 +8082,7 @@ export default function HanziSamurai() {
                       <div className="text-[9px] md:text-[10px] text-stone-400 leading-tight truncate">{d.english}</div>
                     </div>
                     <button
-                      onClick={() => speakChinese(d.hanzi)}
+                      onClick={() => speakChineseMale(d.hanzi)}
                       className="shrink-0 w-7 h-7 rounded-full bg-red-800/50 hover:bg-red-700/60 flex items-center justify-center text-red-200 text-sm transition-colors"
                     >🔊</button>
                   </div>
