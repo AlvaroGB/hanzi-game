@@ -3539,10 +3539,25 @@ const drawSkillProjectile = (ctx, proj, frame) => {
 // SAVE / LOAD (localStorage)
 // ============================================================
 const SAVE_KEY = 'hanziSamurai_save';
-const SAVE_VERSION = 1;
+const SAVE_VERSION = 2;
 
-const saveGame = (stageNum, srsMap) => {
-  const data = { version: SAVE_VERSION, stageNum, srsMap, timestamp: Date.now() };
+const defaultStats = () => ({
+  gamesPlayed: 0,
+  stagesCompleted: 0,
+  timePlayed: 0,
+  enemiesDefeated: 0,
+  highestWave: 0,
+  longestCombo: 0,
+});
+
+const saveGame = (stageNum, srsMap, stats) => {
+  const data = { version: SAVE_VERSION, stageNum, srsMap, stats: stats || defaultStats(), encounteredDialogues: [], timestamp: Date.now() };
+  // Preserve existing encounteredDialogues from current save
+  try {
+    const existing = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
+    if (existing.encounteredDialogues) data.encounteredDialogues = existing.encounteredDialogues;
+    if (existing.stats && !stats) data.stats = existing.stats;
+  } catch (e) {}
   // Local cache (instant)
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) {}
   // Cloud save (non-blocking)
@@ -3556,8 +3571,15 @@ const loadGame = () => {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return null;
     const data = JSON.parse(raw);
-    if (data.version !== SAVE_VERSION) return null;
     if (!data.stageNum || !data.srsMap) return null;
+    // Migrate v1 → v2
+    if (!data.version || data.version < 2) {
+      data.stats = defaultStats();
+      data.encounteredDialogues = [];
+      data.version = 2;
+    }
+    if (!data.stats) data.stats = defaultStats();
+    if (!data.encounteredDialogues) data.encounteredDialogues = [];
     return data;
   } catch (e) {
     return null;
@@ -3605,6 +3627,11 @@ export default function HanziSamurai() {
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [isGuest, setIsGuest] = useState(false);
+  const [gameStats, setGameStats] = useState(defaultStats);
+  const gameStatsRef = useRef(defaultStats());
+  const playTimeRef = useRef({ lastTick: 0 }); // for tracking timePlayed
+  const [encounteredDialogues, setEncounteredDialogues] = useState([]);
+  const [vocabTab, setVocabTab] = useState('words'); // 'words' or 'cries'
   const rafRef = useRef(null);
   const scrollBannersRef = useRef([]);
   const dialogueTimeoutRef = useRef(null);
@@ -3633,6 +3660,8 @@ export default function HanziSamurai() {
           if (cloudData && cloudData.srsMap) {
             setSrsMap(cloudData.srsMap);
             setStageNum(cloudData.stageNum || 1);
+            if (cloudData.stats) setGameStats(cloudData.stats);
+            if (cloudData.encounteredDialogues) setEncounteredDialogues(cloudData.encounteredDialogues);
             // Also cache locally
             try { localStorage.setItem(SAVE_KEY, JSON.stringify(cloudData)); } catch (e) {}
           } else {
@@ -3641,6 +3670,8 @@ export default function HanziSamurai() {
             if (local) {
               setSrsMap(local.srsMap);
               setStageNum(local.stageNum);
+              if (local.stats) setGameStats(local.stats);
+              if (local.encounteredDialogues) setEncounteredDialogues(local.encounteredDialogues);
             }
           }
         }).catch(() => {
@@ -3649,6 +3680,8 @@ export default function HanziSamurai() {
           if (local) {
             setSrsMap(local.srsMap);
             setStageNum(local.stageNum);
+            if (local.stats) setGameStats(local.stats);
+            if (local.encounteredDialogues) setEncounteredDialogues(local.encounteredDialogues);
           }
         });
       } else if (!firebaseUser) {
@@ -3661,6 +3694,7 @@ export default function HanziSamurai() {
   useEffect(() => { scrollBannersRef.current = scrollBanners; }, [scrollBanners]);
   useEffect(() => { gameStateRef.current = gameState; }, [gameState]);
   useEffect(() => { skillsRef.current = stageSkills; }, [stageSkills]);
+  useEffect(() => { gameStatsRef.current = gameStats; }, [gameStats]);
 
   // Auto-fullscreen on every game state change (aggressive)
   useEffect(() => { tryFullscreen(); }, [gameState]);
@@ -3871,6 +3905,9 @@ export default function HanziSamurai() {
     setScrollBanners([]);
     setDialogueCapture(null);
     camera.reset();
+    // Track stats: increment games played
+    setGameStats(prev => ({ ...prev, gamesPlayed: (prev.gamesPlayed || 0) + 1 }));
+    playTimeRef.current.lastTick = Date.now();
     // Start from black and fade in for smooth transition
     screenFade.alpha = 1;
     screenFade.targetAlpha = 0;
@@ -3982,6 +4019,22 @@ export default function HanziSamurai() {
         key: Date.now(), // unique key to restart CSS animation on replace
       });
       dialogueTimeoutRef.current = setTimeout(() => setDialogueCapture(null), 6000);
+
+      // Persist encountered dialogue for Battle Cries collection
+      setEncounteredDialogues(prev => {
+        if (prev.some(d => d.hanzi === e.dlg.hanzi)) return prev;
+        const next = [...prev, { hanzi: e.dlg.hanzi, pinyin: e.dlg.pinyin, english: e.dlg.english }];
+        // Update localStorage so saveGame preserves it
+        try {
+          const raw = localStorage.getItem(SAVE_KEY);
+          if (raw) {
+            const save = JSON.parse(raw);
+            save.encounteredDialogues = next;
+            localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+          }
+        } catch (_) {}
+        return next;
+      });
     }
   };
   _handleEnemyKillRef = handleEnemyKill;
@@ -4459,7 +4512,7 @@ export default function HanziSamurai() {
                 const hitDist = Math.abs((s.px + s.pw / 2) - (e.x + e.w / 2));
                 if (hitDist < atkCfg.range && ady < 50 && s.iframes === 0) {
                   s.hp -= atkCfg.dmg; setPlayerHP(s.hp); s.iframes = 60;
-                  s.pvx = (s.px < e.x ? -5 : 5); s.pvy = -4;
+                  s.pvx = (s.px < e.x ? -6 : 6); s.pvy = -5;
                   playSound('damage'); screenShake.add(6, 10);
                   camera.focusOn(s.px + s.pw / 2, s.py + s.ph / 2, 1.05, 12, 0.1);
                 }
@@ -4549,9 +4602,19 @@ export default function HanziSamurai() {
           }
 
           // Contact with player (damage) — disabled during attack sequence (attacks handle their own damage)
-          if (s.iframes === 0 && !e.attackState && s.px + s.pw > e.x && s.px < e.x + e.w && s.py + s.ph > e.y && s.py < e.y + e.h) {
+          const overlapping = s.px + s.pw > e.x && s.px < e.x + e.w && s.py + s.ph > e.y && s.py < e.y + e.h;
+          if (s.iframes === 0 && !e.attackState && overlapping) {
             s.hp--; setPlayerHP(s.hp); s.iframes = 60; playSound('damage');
-            s.pvx = (s.px < e.x ? -5 : 5); s.pvy = -4;
+            s.pvx = (s.px < e.x ? -6 : 6); s.pvy = -5;
+            // Enemy staggers back after dealing contact damage
+            e.attackCooldown = Math.max(e.attackCooldown || 0, 45);
+            e.state = 'idle'; e.stateTimer = 45;
+            e.x += (e.x < s.px ? -20 : 20); // Immediate separation
+          }
+          // Anti-overlap push — nudge enemy away from player during iframes
+          if (s.iframes > 0 && overlapping && !e.attackState) {
+            const pushDir = e.x < s.px + s.pw / 2 ? -1 : 1;
+            e.x += pushDir * 3;
           }
         });
 
@@ -4745,6 +4808,20 @@ export default function HanziSamurai() {
             });
           }
 
+          // Track stats on stage/wave completion
+          const elapsed = Date.now() - (playTimeRef.current.lastTick || Date.now());
+          setGameStats(prev => {
+            const updated = {
+              ...prev,
+              stagesCompleted: (prev.stagesCompleted || 0) + 1,
+              enemiesDefeated: (prev.enemiesDefeated || 0) + (s.enemiesKilled || 0),
+              timePlayed: (prev.timePlayed || 0) + Math.round(elapsed / 1000),
+              longestCombo: Math.max(prev.longestCombo || 0, s.maxCombo || 0),
+              highestWave: s.isEndless ? Math.max(prev.highestWave || 0, (s.endlessWave || 1)) : (prev.highestWave || 0),
+            };
+            return updated;
+          });
+
           if (s.isEndless) {
             s._endlessVictory = true;
             s._endlessNextWave = (s.endlessWave || 1) + 1;
@@ -4758,7 +4835,7 @@ export default function HanziSamurai() {
                 newMap[v.hanzi] = sm2Update(card, 4);
               });
               setSrsMap(newMap);
-              saveGame(stageNum + 1, newMap);
+              saveGame(stageNum + 1, newMap, gameStatsRef.current);
               setStageNum(stageNum + 1);
             }
           }
@@ -6440,7 +6517,7 @@ export default function HanziSamurai() {
           onClick={() => {
             setIsGuest(true);
             const local = loadGame();
-            if (local) { setSrsMap(local.srsMap); setStageNum(local.stageNum); }
+            if (local) { setSrsMap(local.srsMap); setStageNum(local.stageNum); if (local.stats) setGameStats(local.stats); if (local.encounteredDialogues) setEncounteredDialogues(local.encounteredDialogues); }
           }}
           className="text-stone-500 hover:text-stone-300 text-sm underline transition-colors mt-2"
         >
@@ -6451,7 +6528,7 @@ export default function HanziSamurai() {
   }
 
   // Portrait orientation gate — only the menu is allowed in portrait
-  if (isMobile && isPortrait && gameState !== 'menu' && gameState !== 'vocabulary') {
+  if (isMobile && isPortrait && gameState !== 'menu' && gameState !== 'vocabulary' && gameState !== 'stats') {
     return (
       <div className="w-screen h-[100dvh] bg-slate-900 flex flex-col items-center justify-center gap-4 text-center" style={{ padding: 'calc(32px + env(safe-area-inset-top, 0px)) calc(32px + env(safe-area-inset-right, 0px)) calc(32px + env(safe-area-inset-bottom, 0px)) calc(32px + env(safe-area-inset-left, 0px))' }}>
         <div className="text-6xl" style={{ animation: 'rotatePhone 2s ease-in-out infinite' }}>📱</div>
@@ -6552,7 +6629,7 @@ export default function HanziSamurai() {
     const savedGame = loadGame();
     const studiedCount = savedGame ? Object.keys(savedGame.srsMap).filter(k => savedGame.srsMap[k]?.lastSeen > 0).length : 0;
     const studiedWords = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
-    const canEndless = studiedWords >= 4;
+    const canEndless = studiedWords >= 50;
 
     // Menu action with auto-fullscreen
     const menuAction = (fn) => () => { tryFullscreen(); fn(); };
@@ -6648,7 +6725,7 @@ export default function HanziSamurai() {
               }}
             >
               ∞ Endless Mode
-              {!canEndless && <span className="block text-[9px] font-normal" style={{ color: '#5a4a3a' }}>Study 4+ words first</span>}
+              {!canEndless && <span className="block text-[9px] font-normal" style={{ color: '#5a4a3a' }}>Study 50+ words to unlock ({studiedWords}/50)</span>}
             </button>
 
             {/* Vocabulary — dark teal/jade */}
@@ -6658,6 +6735,15 @@ export default function HanziSamurai() {
               style={{ background: '#1a3a2a', color: '#a0d0b0', borderLeft: '3px solid #308050' }}
             >
               📖 Vocabulary
+            </button>
+
+            {/* Stats — slate blue */}
+            <button
+              onClick={menuAction(() => setGameState('stats'))}
+              className="w-full py-2.5 text-xs font-bold rounded transition-all text-left px-4"
+              style={{ background: '#1a2a3a', color: '#a0b8d0', borderLeft: '3px solid #4070a0' }}
+            >
+              📊 Stats
             </button>
 
             {/* Divider */}
@@ -6928,103 +7014,216 @@ export default function HanziSamurai() {
         <div className="px-3 md:px-4 py-2 border-b border-stone-700/50 shrink-0">
           <div className="flex justify-between items-center">
             <div>
-              <h2 className="text-base md:text-xl font-bold text-amber-400">📖 Vocabulary</h2>
-              <p className="text-stone-400 text-[10px] md:text-xs">{totalStudied} / {ALL_VOCAB.length} words studied</p>
+              <h2 className="text-base md:text-xl font-bold text-amber-400">{vocabTab === 'words' ? '📖 Vocabulary' : '⚔️ Battle Cries'}</h2>
+              <p className="text-stone-400 text-[10px] md:text-xs">{vocabTab === 'words' ? `${totalStudied} / ${ALL_VOCAB.length} words studied` : `${encounteredDialogues.length} / ${ENEMY_DIALOGUES.length} collected`}</p>
             </div>
             <div className="flex gap-1 md:gap-2">
-              <button onClick={() => { setGameState('menu'); setVocabSearch(''); setVocabHskFilter(0); }} className="px-2 md:px-3 py-1 bg-stone-700 text-stone-300 rounded hover:bg-stone-600 text-[10px] md:text-xs">✕ Back</button>
+              <button onClick={() => setVocabTab(vocabTab === 'words' ? 'cries' : 'words')} className={`px-2 md:px-3 py-1 rounded text-[10px] md:text-xs font-bold transition-colors ${vocabTab === 'cries' ? 'bg-red-700 text-red-100' : 'bg-stone-700 text-stone-400 hover:bg-stone-600'}`}>{vocabTab === 'words' ? '⚔️ Cries' : '📖 Words'}</button>
+              <button onClick={() => { setGameState('menu'); setVocabSearch(''); setVocabHskFilter(0); setVocabTab('words'); }} className="px-2 md:px-3 py-1 bg-stone-700 text-stone-300 rounded hover:bg-stone-600 text-[10px] md:text-xs">✕ Back</button>
             </div>
           </div>
 
-          {/* Search + HSK filter */}
-          <div className={`flex ${isPortrait ? 'flex-col' : 'flex-row'} gap-1.5 mt-2`}>
-            <div className="relative flex-1">
-              <input
-                type="text"
-                placeholder="Search hanzi, pinyin, or meaning..."
-                value={vocabSearch}
-                onChange={(e) => setVocabSearch(e.target.value)}
-                className="w-full bg-stone-800 border border-stone-600 rounded px-3 py-1.5 text-stone-200 text-xs placeholder-stone-500 focus:outline-none focus:border-amber-500/70 transition-colors"
-              />
-              {vocabSearch && (
-                <button onClick={() => setVocabSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-300 text-xs">✕</button>
+          {/* Search + HSK filter (words tab only) */}
+          {vocabTab === 'words' && (
+            <>
+              <div className={`flex ${isPortrait ? 'flex-col' : 'flex-row'} gap-1.5 mt-2`}>
+                <div className="relative flex-1">
+                  <input
+                    type="text"
+                    placeholder="Search hanzi, pinyin, or meaning..."
+                    value={vocabSearch}
+                    onChange={(e) => setVocabSearch(e.target.value)}
+                    className="w-full bg-stone-800 border border-stone-600 rounded px-3 py-1.5 text-stone-200 text-xs placeholder-stone-500 focus:outline-none focus:border-amber-500/70 transition-colors"
+                  />
+                  {vocabSearch && (
+                    <button onClick={() => setVocabSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-300 text-xs">✕</button>
+                  )}
+                </div>
+                <div className="flex gap-1 shrink-0">
+                  {[0, 1, 2, 3].map(lvl => (
+                    <button
+                      key={lvl}
+                      onClick={() => setVocabHskFilter(vocabHskFilter === lvl ? 0 : lvl)}
+                      className={`px-2 py-1 rounded text-[10px] md:text-xs font-bold transition-colors ${
+                        vocabHskFilter === lvl ? 'bg-amber-600 text-white' : 'bg-stone-700 text-stone-400 hover:bg-stone-600'
+                      }`}
+                    >
+                      {lvl === 0 ? 'All' : `HSK ${lvl}`}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {(vocabSearch || vocabHskFilter > 0) && (
+                <p className="text-stone-500 text-[10px] mt-1">{filtered.length} words found</p>
               )}
-            </div>
-            <div className="flex gap-1 shrink-0">
-              {[0, 1, 2, 3].map(lvl => (
-                <button
-                  key={lvl}
-                  onClick={() => setVocabHskFilter(vocabHskFilter === lvl ? 0 : lvl)}
-                  className={`px-2 py-1 rounded text-[10px] md:text-xs font-bold transition-colors ${
-                    vocabHskFilter === lvl ? 'bg-amber-600 text-white' : 'bg-stone-700 text-stone-400 hover:bg-stone-600'
-                  }`}
-                >
-                  {lvl === 0 ? 'All' : `HSK ${lvl}`}
-                </button>
-              ))}
-            </div>
-          </div>
-          {(vocabSearch || vocabHskFilter > 0) && (
-            <p className="text-stone-500 text-[10px] mt-1">{filtered.length} words found</p>
+            </>
           )}
         </div>
 
         {/* Content */}
         <div className="flex-1 overflow-y-auto px-2 md:px-4 pb-2">
-          {filtered.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-full text-stone-500">
-              <p className="text-sm">No words match your search</p>
-            </div>
-          ) : (
-            levels.map(lvl => {
-              const words = byLevel[lvl];
-              const studiedInLevel = hskStudied[lvl] || 0;
-              const total = hskTotals[lvl] || words.length;
-              const pct = Math.round((studiedInLevel / total) * 100);
-              const c = levelColors[lvl] || levelColors[1];
-
-              return (
-                <div key={lvl} className="mb-3">
-                  <div className="flex items-center gap-2 mb-1.5 sticky top-0 bg-stone-950 py-1.5 z-10">
-                    <span className={`${c.badge} text-[10px] md:text-xs font-bold px-2 py-0.5 rounded`}>HSK {lvl}</span>
-                    <div className="flex-1 h-1.5 bg-stone-800 rounded-full overflow-hidden">
-                      <div className={`h-full ${c.bar} rounded-full transition-all`} style={{ width: `${pct}%` }} />
+          {vocabTab === 'cries' ? (
+            /* ===== BATTLE CRIES TAB ===== */
+            encounteredDialogues.length === 0 ? (
+              <div className="flex flex-col items-center justify-center h-full text-stone-500">
+                <p className="text-2xl mb-2">⚔️</p>
+                <p className="text-sm">No battle cries collected yet</p>
+                <p className="text-[10px] mt-1">Defeat enemies to discover their battle cries!</p>
+              </div>
+            ) : (
+              <div className={`grid gap-1.5 mt-2 ${isPortrait ? 'grid-cols-1' : 'grid-cols-2 md:grid-cols-3'}`}>
+                {encounteredDialogues.map((d, i) => (
+                  <div
+                    key={i}
+                    className="bg-red-950/30 border border-red-800/40 rounded px-2.5 py-1.5 flex items-center gap-2"
+                  >
+                    <div className="flex-1 min-w-0">
+                      <div className="text-base md:text-lg font-bold text-white leading-tight">{d.hanzi}</div>
+                      <div className="text-[10px] md:text-xs text-red-300 leading-tight">{d.pinyin}</div>
+                      <div className="text-[9px] md:text-[10px] text-stone-400 leading-tight truncate">{d.english}</div>
                     </div>
-                    <span className="text-stone-500 text-[10px] md:text-xs">{studiedInLevel}/{total}</span>
+                    <button
+                      onClick={() => speakChinese(d.hanzi)}
+                      className="shrink-0 w-7 h-7 rounded-full bg-red-800/50 hover:bg-red-700/60 flex items-center justify-center text-red-200 text-sm transition-colors"
+                    >🔊</button>
                   </div>
+                ))}
+              </div>
+            )
+          ) : (
+            /* ===== WORDS TAB ===== */
+            filtered.length === 0 ? (
+              <div className="flex flex-col items-center justify-center h-full text-stone-500">
+                <p className="text-sm">No words match your search</p>
+              </div>
+            ) : (
+              levels.map(lvl => {
+                const words = byLevel[lvl];
+                const studiedInLevel = hskStudied[lvl] || 0;
+                const total = hskTotals[lvl] || words.length;
+                const pct = Math.round((studiedInLevel / total) * 100);
+                const c = levelColors[lvl] || levelColors[1];
 
-                  <div className={`grid gap-1 ${isPortrait ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6'}`}>
-                    {words.map((v, i) => {
-                      const studied = isStudied(v);
-                      const card = srsMap[v.hanzi];
-                      const reps = card?.repetitions || 0;
-                      const mastery = Math.min(5, Math.floor(reps / 2));
+                return (
+                  <div key={lvl} className="mb-3">
+                    <div className="flex items-center gap-2 mb-1.5 sticky top-0 bg-stone-950 py-1.5 z-10">
+                      <span className={`${c.badge} text-[10px] md:text-xs font-bold px-2 py-0.5 rounded`}>HSK {lvl}</span>
+                      <div className="flex-1 h-1.5 bg-stone-800 rounded-full overflow-hidden">
+                        <div className={`h-full ${c.bar} rounded-full transition-all`} style={{ width: `${pct}%` }} />
+                      </div>
+                      <span className="text-stone-500 text-[10px] md:text-xs">{studiedInLevel}/{total}</span>
+                    </div>
 
-                      return (
-                        <div
-                          key={i}
-                          className={`${studied ? c.bg : 'bg-stone-900/40'} border ${studied ? c.border : 'border-stone-700/30'} rounded px-1.5 py-1 text-center ${!studied ? 'opacity-40' : ''}`}
-                        >
-                          <div className={`text-lg md:text-xl font-bold leading-tight ${studied ? 'text-white' : 'text-stone-500'}`}>{v.hanzi}</div>
-                          <div className={`text-[10px] md:text-[11px] leading-tight truncate ${studied ? 'text-amber-300' : 'text-stone-600'}`}>{v.pinyin}</div>
-                          <div className={`text-[9px] md:text-[10px] leading-tight truncate ${studied ? 'text-stone-400' : 'text-stone-600'}`}>{v.english}</div>
-                          {studied ? (
-                            <div className="flex justify-center gap-px mt-0.5">
-                              {[...Array(5)].map((_, s) => (
-                                <div key={s} className={`w-1.5 h-1.5 rounded-full ${s < mastery ? c.bar : 'bg-stone-700'}`} />
-                              ))}
-                            </div>
-                          ) : (
-                            <div className="text-stone-600 text-[7px] mt-0.5">—</div>
-                          )}
-                        </div>
-                      );
-                    })}
+                    <div className={`grid gap-1 ${isPortrait ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6'}`}>
+                      {words.map((v, i) => {
+                        const studied = isStudied(v);
+                        const card = srsMap[v.hanzi];
+                        const reps = card?.repetitions || 0;
+                        const mastery = Math.min(5, Math.floor(reps / 2));
+
+                        return (
+                          <div
+                            key={i}
+                            className={`${studied ? c.bg : 'bg-stone-900/40'} border ${studied ? c.border : 'border-stone-700/30'} rounded px-1.5 py-1 text-center ${!studied ? 'opacity-40' : ''}`}
+                          >
+                            <div className={`text-lg md:text-xl font-bold leading-tight ${studied ? 'text-white' : 'text-stone-500'}`}>{v.hanzi}</div>
+                            <div className={`text-[10px] md:text-[11px] leading-tight truncate ${studied ? 'text-amber-300' : 'text-stone-600'}`}>{v.pinyin}</div>
+                            <div className={`text-[9px] md:text-[10px] leading-tight truncate ${studied ? 'text-stone-400' : 'text-stone-600'}`}>{v.english}</div>
+                            {studied ? (
+                              <div className="flex justify-center gap-px mt-0.5">
+                                {[...Array(5)].map((_, s) => (
+                                  <div key={s} className={`w-1.5 h-1.5 rounded-full ${s < mastery ? c.bar : 'bg-stone-700'}`} />
+                                ))}
+                              </div>
+                            ) : (
+                              <div className="text-stone-600 text-[7px] mt-0.5">—</div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })
+            )
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // ============================================================
+  // STATS SCREEN
+  // ============================================================
+  if (gameState === 'stats') {
+    const wordsLearned = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
+    const st = gameStats;
+    const formatTime = (secs) => {
+      const s = secs || 0;
+      if (s < 60) return `${s}s`;
+      if (s < 3600) return `${Math.floor(s / 60)}m ${s % 60}s`;
+      return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
+    };
+    const statItems = [
+      { label: 'Words Learned', value: wordsLearned, icon: '📖', color: '#4ade80' },
+      { label: 'Current Stage', value: stageNum, icon: '🏯', color: '#fbbf24' },
+      { label: 'Stages Completed', value: st.stagesCompleted || 0, icon: '⚔', color: '#f87171' },
+      { label: 'Games Played', value: st.gamesPlayed || 0, icon: '🎮', color: '#60a5fa' },
+      { label: 'Enemies Defeated', value: st.enemiesDefeated || 0, icon: '💀', color: '#c084fc' },
+      { label: 'Time Played', value: formatTime(st.timePlayed), icon: '⏱', color: '#fb923c' },
+      { label: 'Highest Endless Wave', value: st.highestWave || 0, icon: '∞', color: '#e879f9' },
+      { label: 'Longest Combo', value: st.longestCombo || 0, icon: '🔥', color: '#f43f5e' },
+    ];
+
+    const vocabContainer = isMobile ? 'w-screen h-[100dvh]' : landscapeContainer;
+    const vocabStyle = isMobile ? {} : landscapeStyle;
+
+    return (
+      <div className={`${vocabContainer} bg-gradient-to-b from-slate-950 to-slate-900 flex flex-col overflow-hidden`} style={{ ...vocabStyle, paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
+        {/* Header */}
+        <div className="px-3 md:px-4 py-2 border-b border-slate-700/50 shrink-0">
+          <div className="flex justify-between items-center">
+            <div>
+              <h2 className="text-base md:text-xl font-bold text-blue-400">📊 Stats</h2>
+              <p className="text-slate-400 text-[10px] md:text-xs">Your journey so far</p>
+            </div>
+            <button onClick={() => setGameState('menu')} className="px-2 md:px-3 py-1 bg-slate-700 text-slate-300 rounded hover:bg-slate-600 text-[10px] md:text-xs">✕ Back</button>
+          </div>
+        </div>
+
+        {/* Stats grid */}
+        <div className="flex-1 overflow-y-auto p-3 md:p-4">
+          <div className={`grid ${isPortrait ? 'grid-cols-2' : 'grid-cols-4'} gap-2 md:gap-3`}>
+            {statItems.map((item, i) => (
+              <div key={i} className="bg-slate-800/60 rounded-lg p-3 text-center border border-slate-700/40" style={{ animation: `fadeInUp 0.3s ease-out ${i * 0.05}s both` }}>
+                <div className="text-xl md:text-2xl mb-1">{item.icon}</div>
+                <div className="text-lg md:text-2xl font-bold" style={{ color: item.color }}>{item.value}</div>
+                <div className="text-[9px] md:text-xs text-slate-400 mt-0.5">{item.label}</div>
+              </div>
+            ))}
+          </div>
+
+          {/* HSK Progress */}
+          <div className="mt-4">
+            <h3 className="text-xs font-bold text-slate-300 mb-2">HSK Progress</h3>
+            {[1, 2, 3].map(lvl => {
+              const total = ALL_VOCAB.filter(v => v.hsk === lvl).length;
+              const studied = ALL_VOCAB.filter(v => v.hsk === lvl && srsMap[v.hanzi]?.lastSeen > 0).length;
+              const pct = total > 0 ? Math.round((studied / total) * 100) : 0;
+              const colors = { 1: '#10b981', 2: '#3b82f6', 3: '#8b5cf6' };
+              return (
+                <div key={lvl} className="mb-2">
+                  <div className="flex justify-between text-[10px] md:text-xs mb-0.5">
+                    <span style={{ color: colors[lvl] }}>HSK {lvl}</span>
+                    <span className="text-slate-400">{studied}/{total} ({pct}%)</span>
+                  </div>
+                  <div className="h-2 bg-slate-700/50 rounded-full overflow-hidden">
+                    <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: colors[lvl] }} />
                   </div>
                 </div>
               );
-            })
-          )}
+            })}
+          </div>
         </div>
       </div>
     );
