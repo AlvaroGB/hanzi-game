@@ -332,6 +332,182 @@ const ENEMY_DIALOGUES = [
 ];
 
 // ============================================================
+// EXAMPLE SENTENCES for review screen learning
+// ============================================================
+const EXAMPLE_SENTENCES = {
+  '你好': [{zh:'你好，我叫小明。',py:'Nǐ hǎo, wǒ jiào Xiǎomíng.',en:'Hello, my name is Xiaoming.'},{zh:'你好吗？',py:'Nǐ hǎo ma?',en:'How are you?'}],
+  '谢谢': [{zh:'谢谢你的帮助。',py:'Xièxie nǐ de bāngzhù.',en:'Thank you for your help.'},{zh:'非常谢谢！',py:'Fēicháng xièxie!',en:'Thank you very much!'}],
+  '是': [{zh:'他是我的朋友。',py:'Tā shì wǒ de péngyou.',en:'He is my friend.'},{zh:'这是什么？',py:'Zhè shì shénme?',en:'What is this?'}],
+  '不': [{zh:'我不知道。',py:'Wǒ bù zhīdào.',en:"I don't know."},{zh:'他不在家。',py:'Tā bú zài jiā.',en:'He is not at home.'}],
+  '我': [{zh:'我是学生。',py:'Wǒ shì xuéshēng.',en:'I am a student.'},{zh:'我喜欢中国。',py:'Wǒ xǐhuan Zhōngguó.',en:'I like China.'}],
+  '你': [{zh:'你叫什么名字？',py:'Nǐ jiào shénme míngzi?',en:'What is your name?'},{zh:'你喜欢吃什么？',py:'Nǐ xǐhuan chī shénme?',en:'What do you like to eat?'}],
+  '他': [{zh:'他很高。',py:'Tā hěn gāo.',en:'He is very tall.'},{zh:'他在看书。',py:'Tā zài kàn shū.',en:'He is reading.'}],
+  '她': [{zh:'她是老师。',py:'Tā shì lǎoshī.',en:'She is a teacher.'},{zh:'她很漂亮。',py:'Tā hěn piàoliang.',en:'She is very pretty.'}],
+  '的': [{zh:'这是我的书。',py:'Zhè shì wǒ de shū.',en:'This is my book.'},{zh:'红色的花很好看。',py:'Hóngsè de huā hěn hǎokàn.',en:'Red flowers are beautiful.'}],
+  '了': [{zh:'我吃了饭。',py:'Wǒ chī le fàn.',en:'I have eaten.'},{zh:'他走了。',py:'Tā zǒu le.',en:'He left.'}],
+  '吗': [{zh:'你是中国人吗？',py:'Nǐ shì Zhōngguó rén ma?',en:'Are you Chinese?'},{zh:'你吃了吗？',py:'Nǐ chī le ma?',en:'Have you eaten?'}],
+  '什么': [{zh:'你在做什么？',py:'Nǐ zài zuò shénme?',en:'What are you doing?'},{zh:'这是什么意思？',py:'Zhè shì shénme yìsi?',en:'What does this mean?'}],
+  '吃': [{zh:'我们去吃饭吧。',py:'Wǒmen qù chīfàn ba.',en:"Let's go eat."},{zh:'你想吃什么？',py:'Nǐ xiǎng chī shénme?',en:'What do you want to eat?'}],
+  '喝': [{zh:'请喝茶。',py:'Qǐng hē chá.',en:'Please have some tea.'},{zh:'我喜欢喝水。',py:'Wǒ xǐhuan hē shuǐ.',en:'I like drinking water.'}],
+  '看': [{zh:'我在看电影。',py:'Wǒ zài kàn diànyǐng.',en:'I am watching a movie.'},{zh:'看一看这个。',py:'Kàn yī kàn zhège.',en:'Take a look at this.'}],
+  '说': [{zh:'请你说慢一点。',py:'Qǐng nǐ shuō màn yìdiǎn.',en:'Please speak slower.'},{zh:'他说中文。',py:'Tā shuō Zhōngwén.',en:'He speaks Chinese.'}],
+  '去': [{zh:'我去学校。',py:'Wǒ qù xuéxiào.',en:'I go to school.'},{zh:'你去哪儿？',py:'Nǐ qù nǎr?',en:'Where are you going?'}],
+  '来': [{zh:'你来中国多久了？',py:'Nǐ lái Zhōngguó duōjiǔ le?',en:'How long have you been in China?'},{zh:'请进来。',py:'Qǐng jìnlái.',en:'Please come in.'}],
+  '好': [{zh:'你好！',py:'Nǐ hǎo!',en:'Hello!'},{zh:'天气很好。',py:'Tiānqì hěn hǎo.',en:'The weather is nice.'}],
+  '大': [{zh:'这个房间很大。',py:'Zhège fángjiān hěn dà.',en:'This room is very big.'},{zh:'他比我大三岁。',py:'Tā bǐ wǒ dà sān suì.',en:'He is three years older than me.'}],
+  '小': [{zh:'我有一只小猫。',py:'Wǒ yǒu yì zhī xiǎo māo.',en:'I have a small cat.'},{zh:'这个太小了。',py:'Zhège tài xiǎo le.',en:'This is too small.'}],
+  '多': [{zh:'这里人很多。',py:'Zhèlǐ rén hěn duō.',en:'There are many people here.'},{zh:'你多大了？',py:'Nǐ duō dà le?',en:'How old are you?'}],
+  '少': [{zh:'人很少。',py:'Rén hěn shǎo.',en:'There are few people.'},{zh:'少吃一点。',py:'Shǎo chī yìdiǎn.',en:'Eat a little less.'}],
+  '在': [{zh:'我在家。',py:'Wǒ zài jiā.',en:'I am at home.'},{zh:'他在学习。',py:'Tā zài xuéxí.',en:'He is studying.'}],
+  '有': [{zh:'我有两个孩子。',py:'Wǒ yǒu liǎng gè háizi.',en:'I have two children.'},{zh:'这里有很多书。',py:'Zhèlǐ yǒu hěn duō shū.',en:'There are many books here.'}],
+  '没有': [{zh:'我没有钱。',py:'Wǒ méiyǒu qián.',en:"I don't have money."},{zh:'他没有来。',py:'Tā méiyǒu lái.',en:"He didn't come."}],
+  '人': [{zh:'那个人是谁？',py:'Nàge rén shì shéi?',en:'Who is that person?'},{zh:'中国人很多。',py:'Zhōngguó rén hěn duō.',en:'There are many Chinese people.'}],
+  '一': [{zh:'我要一杯水。',py:'Wǒ yào yì bēi shuǐ.',en:'I want a glass of water.'},{zh:'一，二，三！',py:'Yī, èr, sān!',en:'One, two, three!'}],
+  '二': [{zh:'我有二十块钱。',py:'Wǒ yǒu èrshí kuài qián.',en:'I have twenty yuan.'},{zh:'二楼在上面。',py:'Èr lóu zài shàngmiàn.',en:'The second floor is above.'}],
+  '三': [{zh:'三个人来了。',py:'Sān gè rén lái le.',en:'Three people came.'},{zh:'我等了三天。',py:'Wǒ děng le sān tiān.',en:'I waited three days.'}],
+  '想': [{zh:'我想回家。',py:'Wǒ xiǎng huí jiā.',en:'I want to go home.'},{zh:'你想吃什么？',py:'Nǐ xiǎng chī shénme?',en:'What do you want to eat?'}],
+  '会': [{zh:'我会说中文。',py:'Wǒ huì shuō Zhōngwén.',en:'I can speak Chinese.'},{zh:'明天会下雨。',py:'Míngtiān huì xiàyǔ.',en:'It will rain tomorrow.'}],
+  '能': [{zh:'你能帮我吗？',py:'Nǐ néng bāng wǒ ma?',en:'Can you help me?'},{zh:'我不能去。',py:'Wǒ bù néng qù.',en:"I can't go."}],
+  '很': [{zh:'今天很热。',py:'Jīntiān hěn rè.',en:'Today is very hot.'},{zh:'她很聪明。',py:'Tā hěn cōngming.',en:'She is very smart.'}],
+  '都': [{zh:'我们都是学生。',py:'Wǒmen dōu shì xuéshēng.',en:'We are all students.'},{zh:'什么都没有。',py:'Shénme dōu méiyǒu.',en:'There is nothing at all.'}],
+  '和': [{zh:'我和他是朋友。',py:'Wǒ hé tā shì péngyou.',en:'He and I are friends.'},{zh:'咖啡和茶。',py:'Kāfēi hé chá.',en:'Coffee and tea.'}],
+  '做': [{zh:'你在做什么？',py:'Nǐ zài zuò shénme?',en:'What are you doing?'},{zh:'我做了一个蛋糕。',py:'Wǒ zuò le yí gè dàngāo.',en:'I made a cake.'}],
+  '工作': [{zh:'我在北京工作。',py:'Wǒ zài Běijīng gōngzuò.',en:'I work in Beijing.'},{zh:'他的工作很忙。',py:'Tā de gōngzuò hěn máng.',en:'His job is very busy.'}],
+  '学习': [{zh:'我在学习中文。',py:'Wǒ zài xuéxí Zhōngwén.',en:'I am studying Chinese.'},{zh:'学习很重要。',py:'Xuéxí hěn zhòngyào.',en:'Studying is very important.'}],
+  '学生': [{zh:'我是大学生。',py:'Wǒ shì dàxuéshēng.',en:'I am a university student.'},{zh:'学生们在上课。',py:'Xuéshēngmen zài shàngkè.',en:'The students are in class.'}],
+  '老师': [{zh:'王老师教中文。',py:'Wáng lǎoshī jiāo Zhōngwén.',en:'Teacher Wang teaches Chinese.'},{zh:'老师很好。',py:'Lǎoshī hěn hǎo.',en:'The teacher is very nice.'}],
+  '学校': [{zh:'我的学校很大。',py:'Wǒ de xuéxiào hěn dà.',en:'My school is very big.'},{zh:'学校在那边。',py:'Xuéxiào zài nàbiān.',en:'The school is over there.'}],
+  '朋友': [{zh:'他是我最好的朋友。',py:'Tā shì wǒ zuìhǎo de péngyou.',en:'He is my best friend.'},{zh:'我交了新朋友。',py:'Wǒ jiāo le xīn péngyou.',en:'I made a new friend.'}],
+  '家': [{zh:'欢迎来我家。',py:'Huānyíng lái wǒ jiā.',en:'Welcome to my home.'},{zh:'我想回家。',py:'Wǒ xiǎng huí jiā.',en:'I want to go home.'}],
+  '水': [{zh:'请给我一杯水。',py:'Qǐng gěi wǒ yì bēi shuǐ.',en:'Please give me a glass of water.'},{zh:'水很冷。',py:'Shuǐ hěn lěng.',en:'The water is cold.'}],
+  '书': [{zh:'这本书很好看。',py:'Zhè běn shū hěn hǎokàn.',en:'This book is great.'},{zh:'我在看书。',py:'Wǒ zài kàn shū.',en:'I am reading a book.'}],
+  '钱': [{zh:'这个多少钱？',py:'Zhège duōshao qián?',en:'How much does this cost?'},{zh:'我没带钱。',py:'Wǒ méi dài qián.',en:"I didn't bring money."}],
+  '天': [{zh:'今天天气很好。',py:'Jīntiān tiānqì hěn hǎo.',en:'The weather is nice today.'},{zh:'一天有二十四小时。',py:'Yì tiān yǒu èrshísì xiǎoshí.',en:'One day has 24 hours.'}],
+  '今天': [{zh:'今天是星期一。',py:'Jīntiān shì xīngqī yī.',en:'Today is Monday.'},{zh:'今天很冷。',py:'Jīntiān hěn lěng.',en:'Today is very cold.'}],
+  '明天': [{zh:'明天见！',py:'Míngtiān jiàn!',en:'See you tomorrow!'},{zh:'明天我要去北京。',py:'Míngtiān wǒ yào qù Běijīng.',en:'Tomorrow I will go to Beijing.'}],
+  '昨天': [{zh:'昨天我去了商店。',py:'Zuótiān wǒ qù le shāngdiàn.',en:'Yesterday I went to the store.'},{zh:'昨天下雨了。',py:'Zuótiān xiàyǔ le.',en:'It rained yesterday.'}],
+  '时候': [{zh:'你什么时候来？',py:'Nǐ shénme shíhou lái?',en:'When are you coming?'},{zh:'小时候我住在上海。',py:'Xiǎo shíhou wǒ zhù zài Shànghǎi.',en:'When I was young I lived in Shanghai.'}],
+  '东西': [{zh:'这个东西很贵。',py:'Zhège dōngxi hěn guì.',en:'This thing is expensive.'},{zh:'你买了什么东西？',py:'Nǐ mǎi le shénme dōngxi?',en:'What did you buy?'}],
+  '喜欢': [{zh:'我喜欢吃苹果。',py:'Wǒ xǐhuan chī píngguǒ.',en:'I like eating apples.'},{zh:'你喜欢什么颜色？',py:'Nǐ xǐhuan shénme yánsè?',en:'What color do you like?'}],
+  '知道': [{zh:'我知道了。',py:'Wǒ zhīdào le.',en:'I understand now.'},{zh:'你知道他在哪吗？',py:'Nǐ zhīdào tā zài nǎ ma?',en:'Do you know where he is?'}],
+  '觉得': [{zh:'我觉得这个很好。',py:'Wǒ juéde zhège hěn hǎo.',en:'I think this is very good.'},{zh:'你觉得怎么样？',py:'Nǐ juéde zěnmeyàng?',en:'What do you think?'}],
+  '可以': [{zh:'我可以坐这里吗？',py:'Wǒ kěyǐ zuò zhèlǐ ma?',en:'May I sit here?'},{zh:'你可以走了。',py:'Nǐ kěyǐ zǒu le.',en:'You may leave now.'}],
+  '高兴': [{zh:'认识你很高兴。',py:'Rènshi nǐ hěn gāoxìng.',en:'Nice to meet you.'},{zh:'她今天很高兴。',py:'Tā jīntiān hěn gāoxìng.',en:'She is very happy today.'}],
+  '漂亮': [{zh:'这朵花很漂亮。',py:'Zhè duǒ huā hěn piàoliang.',en:'This flower is very beautiful.'},{zh:'她穿得很漂亮。',py:'Tā chuān de hěn piàoliang.',en:'She is dressed beautifully.'}],
+  '写': [{zh:'请写你的名字。',py:'Qǐng xiě nǐ de míngzi.',en:'Please write your name.'},{zh:'他在写作业。',py:'Tā zài xiě zuòyè.',en:'He is doing homework.'}],
+  '读': [{zh:'大声读出来。',py:'Dàshēng dú chūlái.',en:'Read it out loud.'},{zh:'我喜欢读书。',py:'Wǒ xǐhuan dúshū.',en:'I like reading.'}],
+  '走': [{zh:'我们走吧！',py:'Wǒmen zǒu ba!',en:"Let's go!"},{zh:'他走路去学校。',py:'Tā zǒulù qù xuéxiào.',en:'He walks to school.'}],
+  '住': [{zh:'你住在哪里？',py:'Nǐ zhù zài nǎlǐ?',en:'Where do you live?'},{zh:'我住在北京。',py:'Wǒ zhù zài Běijīng.',en:'I live in Beijing.'}],
+  '买': [{zh:'我要买这个。',py:'Wǒ yào mǎi zhège.',en:'I want to buy this.'},{zh:'你买了什么？',py:'Nǐ mǎi le shénme?',en:'What did you buy?'}],
+  '卖': [{zh:'他在卖水果。',py:'Tā zài mài shuǐguǒ.',en:'He is selling fruit.'},{zh:'这个不卖了。',py:'Zhège bú mài le.',en:'This is no longer for sale.'}],
+  '给': [{zh:'请给我看看。',py:'Qǐng gěi wǒ kànkan.',en:'Please let me see.'},{zh:'他给了我一本书。',py:'Tā gěi le wǒ yì běn shū.',en:'He gave me a book.'}],
+  '听': [{zh:'你听到了吗？',py:'Nǐ tīng dào le ma?',en:'Did you hear that?'},{zh:'我在听音乐。',py:'Wǒ zài tīng yīnyuè.',en:'I am listening to music.'}],
+  '问': [{zh:'我想问一个问题。',py:'Wǒ xiǎng wèn yí gè wèntí.',en:'I want to ask a question.'},{zh:'他问我几岁了。',py:'Tā wèn wǒ jǐ suì le.',en:'He asked me how old I am.'}],
+  '回': [{zh:'我要回家了。',py:'Wǒ yào huí jiā le.',en:"I'm going home."},{zh:'他明天回来。',py:'Tā míngtiān huílái.',en:'He will come back tomorrow.'}],
+  '开': [{zh:'请开门。',py:'Qǐng kāi mén.',en:'Please open the door.'},{zh:'他会开车。',py:'Tā huì kāichē.',en:'He can drive.'}],
+  '关': [{zh:'请关窗户。',py:'Qǐng guān chuānghù.',en:'Please close the window.'},{zh:'把灯关了。',py:'Bǎ dēng guān le.',en:'Turn off the light.'}],
+  '找': [{zh:'我在找我的手机。',py:'Wǒ zài zhǎo wǒ de shǒujī.',en:"I'm looking for my phone."},{zh:'你找到了吗？',py:'Nǐ zhǎo dào le ma?',en:'Did you find it?'}],
+  '等': [{zh:'请等一下。',py:'Qǐng děng yíxià.',en:'Please wait a moment.'},{zh:'我等了很久。',py:'Wǒ děng le hěn jiǔ.',en:'I waited a long time.'}],
+  '快': [{zh:'他跑得很快。',py:'Tā pǎo de hěn kuài.',en:'He runs very fast.'},{zh:'快点！',py:'Kuài diǎn!',en:'Hurry up!'}],
+  '慢': [{zh:'请开慢一点。',py:'Qǐng kāi màn yìdiǎn.',en:'Please drive slower.'},{zh:'他走得很慢。',py:'Tā zǒu de hěn màn.',en:'He walks very slowly.'}],
+  '高': [{zh:'那座山很高。',py:'Nà zuò shān hěn gāo.',en:'That mountain is very tall.'},{zh:'他个子很高。',py:'Tā gèzi hěn gāo.',en:'He is very tall.'}],
+  '长': [{zh:'这条路很长。',py:'Zhè tiáo lù hěn cháng.',en:'This road is very long.'},{zh:'她的头发很长。',py:'Tā de tóufa hěn cháng.',en:'Her hair is very long.'}],
+  '热': [{zh:'今天很热。',py:'Jīntiān hěn rè.',en:'Today is very hot.'},{zh:'这个汤太热了。',py:'Zhège tāng tài rè le.',en:'This soup is too hot.'}],
+  '冷': [{zh:'冬天很冷。',py:'Dōngtiān hěn lěng.',en:'Winter is very cold.'},{zh:'你冷不冷？',py:'Nǐ lěng bù lěng?',en:'Are you cold?'}],
+  '对': [{zh:'你说得对。',py:'Nǐ shuō de duì.',en:'You are right.'},{zh:'对不起。',py:'Duìbùqǐ.',en:"I'm sorry."}],
+  '错': [{zh:'我写错了。',py:'Wǒ xiě cuò le.',en:'I wrote it wrong.'},{zh:'你没有错。',py:'Nǐ méiyǒu cuò.',en:"You're not wrong."}],
+  '到': [{zh:'我到了。',py:'Wǒ dào le.',en:"I've arrived."},{zh:'从这里到那里要走十分钟。',py:'Cóng zhèlǐ dào nàlǐ yào zǒu shí fēnzhōng.',en:"It's a ten-minute walk from here to there."}],
+  '吧': [{zh:'走吧！',py:'Zǒu ba!',en:"Let's go!"},{zh:'你累了吧？',py:'Nǐ lèi le ba?',en:"You're tired, aren't you?"}],
+  '呢': [{zh:'你呢？',py:'Nǐ ne?',en:'And you?'},{zh:'他在哪儿呢？',py:'Tā zài nǎr ne?',en:'Where is he?'}],
+  '让': [{zh:'让我想想。',py:'Ràng wǒ xiǎngxiǎng.',en:'Let me think.'},{zh:'不要让他走。',py:'Búyào ràng tā zǒu.',en:"Don't let him leave."}],
+  '怎么': [{zh:'你怎么来的？',py:'Nǐ zěnme lái de?',en:'How did you come?'},{zh:'怎么办？',py:'Zěnme bàn?',en:'What should we do?'}],
+  '为什么': [{zh:'你为什么不去？',py:'Nǐ wèishénme bú qù?',en:"Why don't you go?"},{zh:'为什么这么贵？',py:'Wèishénme zhème guì?',en:'Why is it so expensive?'}],
+  '因为': [{zh:'因为下雨了。',py:'Yīnwèi xiàyǔ le.',en:"Because it's raining."},{zh:'因为我很忙。',py:'Yīnwèi wǒ hěn máng.',en:"Because I'm very busy."}],
+  '但是': [{zh:'很贵，但是很好。',py:'Hěn guì, dànshì hěn hǎo.',en:"It's expensive, but very good."},{zh:'他想去，但是没有时间。',py:'Tā xiǎng qù, dànshì méiyǒu shíjiān.',en:'He wants to go, but has no time.'}],
+  '还': [{zh:'我还没吃饭。',py:'Wǒ hái méi chīfàn.',en:"I haven't eaten yet."},{zh:'还有别的吗？',py:'Hái yǒu bié de ma?',en:'Is there anything else?'}],
+  '已经': [{zh:'我已经到了。',py:'Wǒ yǐjīng dào le.',en:"I've already arrived."},{zh:'他已经走了。',py:'Tā yǐjīng zǒu le.',en:'He has already left.'}],
+  '中国': [{zh:'中国很大。',py:'Zhōngguó hěn dà.',en:'China is very big.'},{zh:'我想去中国旅行。',py:'Wǒ xiǎng qù Zhōngguó lǚxíng.',en:'I want to travel to China.'}],
+  '电影': [{zh:'我们去看电影吧。',py:'Wǒmen qù kàn diànyǐng ba.',en:"Let's go watch a movie."},{zh:'这个电影很好看。',py:'Zhège diànyǐng hěn hǎokàn.',en:'This movie is great.'}],
+  '手机': [{zh:'我的手机没电了。',py:'Wǒ de shǒujī méi diàn le.',en:'My phone is out of battery.'},{zh:'你的手机号是什么？',py:'Nǐ de shǒujī hào shì shénme?',en:'What is your phone number?'}],
+  '医院': [{zh:'他在医院工作。',py:'Tā zài yīyuàn gōngzuò.',en:'He works at a hospital.'},{zh:'去医院看医生。',py:'Qù yīyuàn kàn yīshēng.',en:'Go to the hospital to see a doctor.'}],
+  '饭店': [{zh:'那个饭店很好吃。',py:'Nàge fàndiàn hěn hǎochī.',en:'That restaurant has good food.'},{zh:'我们在饭店吃饭。',py:'Wǒmen zài fàndiàn chīfàn.',en:'We eat at a restaurant.'}],
+  '飞机': [{zh:'飞机很快。',py:'Fēijī hěn kuài.',en:'Airplanes are very fast.'},{zh:'我坐飞机去北京。',py:'Wǒ zuò fēijī qù Běijīng.',en:'I fly to Beijing by plane.'}],
+  '下雨': [{zh:'明天可能下雨。',py:'Míngtiān kěnéng xiàyǔ.',en:'It might rain tomorrow.'},{zh:'下雨了，带伞吧。',py:'Xiàyǔ le, dài sǎn ba.',en:"It's raining, bring an umbrella."}],
+  '名字': [{zh:'你叫什么名字？',py:'Nǐ jiào shénme míngzi?',en:'What is your name?'},{zh:'这个名字很好听。',py:'Zhège míngzi hěn hǎotīng.',en:'This name sounds nice.'}],
+  '岁': [{zh:'你几岁了？',py:'Nǐ jǐ suì le?',en:'How old are you?'},{zh:'他二十岁了。',py:'Tā èrshí suì le.',en:'He is twenty years old.'}],
+  '先生': [{zh:'王先生你好。',py:'Wáng xiānshēng nǐ hǎo.',en:'Hello Mr. Wang.'},{zh:'先生，请坐。',py:'Xiānshēng, qǐng zuò.',en:'Sir, please sit.'}],
+  '小姐': [{zh:'这位小姐很漂亮。',py:'Zhè wèi xiǎojiě hěn piàoliang.',en:'This young lady is very pretty.'},{zh:'小姐，请问几点了？',py:'Xiǎojiě, qǐngwèn jǐ diǎn le?',en:'Miss, what time is it?'}],
+  '爸爸': [{zh:'爸爸在做饭。',py:'Bàba zài zuòfàn.',en:'Dad is cooking.'},{zh:'我爸爸是医生。',py:'Wǒ bàba shì yīshēng.',en:'My dad is a doctor.'}],
+  '妈妈': [{zh:'妈妈做的饭很好吃。',py:'Māma zuò de fàn hěn hǎochī.',en:"Mom's cooking is delicious."},{zh:'妈妈在哪儿？',py:'Māma zài nǎr?',en:'Where is mom?'}],
+  '猫': [{zh:'我有一只猫。',py:'Wǒ yǒu yì zhī māo.',en:'I have a cat.'},{zh:'那只猫很可爱。',py:'Nà zhī māo hěn kěài.',en:'That cat is very cute.'}],
+  '狗': [{zh:'他有一只大狗。',py:'Tā yǒu yì zhī dà gǒu.',en:'He has a big dog.'},{zh:'这只狗很聪明。',py:'Zhè zhī gǒu hěn cōngming.',en:'This dog is very smart.'}],
+  '苹果': [{zh:'我买了三个苹果。',py:'Wǒ mǎi le sān gè píngguǒ.',en:'I bought three apples.'},{zh:'苹果很甜。',py:'Píngguǒ hěn tián.',en:'The apple is very sweet.'}],
+  '茶': [{zh:'中国茶很好喝。',py:'Zhōngguó chá hěn hǎohē.',en:'Chinese tea is delicious.'},{zh:'你要喝茶吗？',py:'Nǐ yào hē chá ma?',en:'Would you like some tea?'}],
+  '米饭': [{zh:'我每天吃米饭。',py:'Wǒ měitiān chī mǐfàn.',en:'I eat rice every day.'},{zh:'这个米饭很香。',py:'Zhège mǐfàn hěn xiāng.',en:'This rice smells great.'}],
+  '雨': [{zh:'雨很大。',py:'Yǔ hěn dà.',en:'The rain is heavy.'},{zh:'我喜欢听雨的声音。',py:'Wǒ xǐhuan tīng yǔ de shēngyīn.',en:'I like listening to the sound of rain.'}],
+  '路': [{zh:'这条路很长。',py:'Zhè tiáo lù hěn cháng.',en:'This road is very long.'},{zh:'你知道路怎么走吗？',py:'Nǐ zhīdào lù zěnme zǒu ma?',en:'Do you know how to get there?'}],
+  '跑': [{zh:'他跑得很快。',py:'Tā pǎo de hěn kuài.',en:'He runs very fast.'},{zh:'别跑！',py:'Bié pǎo!',en:"Don't run!"}],
+  '笑': [{zh:'她笑了。',py:'Tā xiào le.',en:'She laughed.'},{zh:'别笑我。',py:'Bié xiào wǒ.',en:"Don't laugh at me."}],
+  '哭': [{zh:'宝宝在哭。',py:'Bǎobao zài kū.',en:'The baby is crying.'},{zh:'别哭了。',py:'Bié kū le.',en:"Don't cry."}],
+  '爱': [{zh:'我爱你。',py:'Wǒ ài nǐ.',en:'I love you.'},{zh:'他很爱他的家人。',py:'Tā hěn ài tā de jiārén.',en:'He loves his family very much.'}],
+  '穿': [{zh:'今天穿什么？',py:'Jīntiān chuān shénme?',en:'What should I wear today?'},{zh:'她穿了一件红衣服。',py:'Tā chuān le yí jiàn hóng yīfu.',en:'She wore a red dress.'}],
+  '睡觉': [{zh:'我想睡觉了。',py:'Wǒ xiǎng shuìjiào le.',en:'I want to sleep.'},{zh:'你几点睡觉？',py:'Nǐ jǐ diǎn shuìjiào?',en:'What time do you go to sleep?'}],
+  '起床': [{zh:'我每天六点起床。',py:'Wǒ měitiān liù diǎn qǐchuáng.',en:'I get up at six every day.'},{zh:'快起床！',py:'Kuài qǐchuáng!',en:'Get up quickly!'}],
+  '希望': [{zh:'我希望你快乐。',py:'Wǒ xīwàng nǐ kuàilè.',en:'I hope you are happy.'},{zh:'希望明天天气好。',py:'Xīwàng míngtiān tiānqì hǎo.',en:'I hope the weather is nice tomorrow.'}],
+  '帮助': [{zh:'谢谢你的帮助。',py:'Xièxie nǐ de bāngzhù.',en:'Thank you for your help.'},{zh:'你能帮助我吗？',py:'Nǐ néng bāngzhù wǒ ma?',en:'Can you help me?'}],
+  '生日': [{zh:'生日快乐！',py:'Shēngrì kuàilè!',en:'Happy birthday!'},{zh:'你的生日是哪天？',py:'Nǐ de shēngrì shì nǎ tiān?',en:'When is your birthday?'}],
+  '颜色': [{zh:'你喜欢什么颜色？',py:'Nǐ xǐhuan shénme yánsè?',en:'What color do you like?'},{zh:'这个颜色很好看。',py:'Zhège yánsè hěn hǎokàn.',en:'This color looks nice.'}],
+  '红': [{zh:'她穿红色的裙子。',py:'Tā chuān hóngsè de qúnzi.',en:'She wears a red skirt.'},{zh:'红色代表好运。',py:'Hóngsè dàibiǎo hǎoyùn.',en:'Red represents good luck.'}],
+  '白': [{zh:'雪是白色的。',py:'Xuě shì báisè de.',en:'Snow is white.'},{zh:'他穿白色衬衫。',py:'Tā chuān báisè chènshān.',en:'He wears a white shirt.'}],
+  '黑': [{zh:'天黑了。',py:'Tiān hēi le.',en:"It's dark."},{zh:'她有一只黑猫。',py:'Tā yǒu yì zhī hēi māo.',en:'She has a black cat.'}],
+  '比': [{zh:'他比我高。',py:'Tā bǐ wǒ gāo.',en:'He is taller than me.'},{zh:'今天比昨天冷。',py:'Jīntiān bǐ zuótiān lěng.',en:'Today is colder than yesterday.'}],
+  '最': [{zh:'这是最好的。',py:'Zhè shì zuìhǎo de.',en:'This is the best.'},{zh:'我最喜欢夏天。',py:'Wǒ zuì xǐhuan xiàtiān.',en:'I like summer the most.'}],
+  '再': [{zh:'再见！',py:'Zàijiàn!',en:'Goodbye!'},{zh:'请再说一次。',py:'Qǐng zài shuō yí cì.',en:'Please say it again.'}],
+  '别': [{zh:'别担心。',py:'Bié dānxīn.',en:"Don't worry."},{zh:'别走！',py:'Bié zǒu!',en:"Don't leave!"}],
+  '从': [{zh:'从这里走。',py:'Cóng zhèlǐ zǒu.',en:'Go from here.'},{zh:'我从美国来。',py:'Wǒ cóng Měiguó lái.',en:'I come from America.'}],
+  '把': [{zh:'把门关上。',py:'Bǎ mén guānshàng.',en:'Close the door.'},{zh:'请把书给我。',py:'Qǐng bǎ shū gěi wǒ.',en:'Please give me the book.'}],
+  '着': [{zh:'他笑着说。',py:'Tā xiào zhe shuō.',en:'He said with a smile.'},{zh:'门开着。',py:'Mén kāi zhe.',en:'The door is open.'}],
+  '过': [{zh:'我去过中国。',py:'Wǒ qù guò Zhōngguó.',en:'I have been to China.'},{zh:'时间过得很快。',py:'Shíjiān guò de hěn kuài.',en:'Time passes quickly.'}],
+  '完': [{zh:'我做完了。',py:'Wǒ zuò wán le.',en:"I'm done."},{zh:'书看完了。',py:'Shū kàn wán le.',en:"I've finished reading the book."}],
+  '新': [{zh:'我买了一件新衣服。',py:'Wǒ mǎi le yí jiàn xīn yīfu.',en:'I bought new clothes.'},{zh:'新年快乐！',py:'Xīnnián kuàilè!',en:'Happy New Year!'}],
+  '旧': [{zh:'这件衣服太旧了。',py:'Zhè jiàn yīfu tài jiù le.',en:'This clothing is too old.'},{zh:'旧的不去新的不来。',py:'Jiù de bú qù xīn de bù lái.',en:'Out with the old, in with the new.'}],
+  '花': [{zh:'这朵花很香。',py:'Zhè duǒ huā hěn xiāng.',en:'This flower smells nice.'},{zh:'我花了一百块钱。',py:'Wǒ huā le yì bǎi kuài qián.',en:'I spent a hundred yuan.'}],
+  '鸟': [{zh:'树上有一只鸟。',py:'Shù shàng yǒu yì zhī niǎo.',en:'There is a bird in the tree.'},{zh:'鸟在唱歌。',py:'Niǎo zài chànggē.',en:'The bird is singing.'}],
+  '鱼': [{zh:'我喜欢吃鱼。',py:'Wǒ xǐhuan chī yú.',en:'I like eating fish.'},{zh:'这条鱼很大。',py:'Zhè tiáo yú hěn dà.',en:'This fish is very big.'}],
+  '山': [{zh:'那座山很高。',py:'Nà zuò shān hěn gāo.',en:'That mountain is very tall.'},{zh:'我们去爬山吧。',py:'Wǒmen qù páshān ba.',en:"Let's go climbing."}],
+  '河': [{zh:'河水很清。',py:'Hé shuǐ hěn qīng.',en:'The river water is very clear.'},{zh:'我们住在河边。',py:'Wǒmen zhù zài hé biān.',en:'We live by the river.'}],
+  '太': [{zh:'太贵了！',py:'Tài guì le!',en:'Too expensive!'},{zh:'你太客气了。',py:'Nǐ tài kèqi le.',en:"You're too kind."}],
+  '真': [{zh:'你真好！',py:'Nǐ zhēn hǎo!',en:"You're so nice!"},{zh:'这是真的吗？',py:'Zhè shì zhēn de ma?',en:'Is this real?'}],
+  '以前': [{zh:'以前我住在上海。',py:'Yǐqián wǒ zhù zài Shànghǎi.',en:'Before, I lived in Shanghai.'},{zh:'你以前做什么工作？',py:'Nǐ yǐqián zuò shénme gōngzuò?',en:'What did you do before?'}],
+  '以后': [{zh:'以后再说吧。',py:'Yǐhòu zài shuō ba.',en:"Let's talk about it later."},{zh:'吃完饭以后去散步。',py:'Chī wán fàn yǐhòu qù sànbù.',en:'After eating, go for a walk.'}],
+  '如果': [{zh:'如果你有时间就来。',py:'Rúguǒ nǐ yǒu shíjiān jiù lái.',en:'Come if you have time.'},{zh:'如果下雨我就不去。',py:'Rúguǒ xiàyǔ wǒ jiù bú qù.',en:"If it rains, I won't go."}],
+  '虽然': [{zh:'虽然很累，但很开心。',py:'Suīrán hěn lèi, dàn hěn kāixīn.',en:'Although tired, but very happy.'},{zh:'虽然他很年轻，但很聪明。',py:'Suīrán tā hěn niánqīng, dàn hěn cōngming.',en:"Although he's young, he's very smart."}],
+  '应该': [{zh:'你应该休息一下。',py:'Nǐ yīnggāi xiūxi yíxià.',en:'You should rest a bit.'},{zh:'我们应该走了。',py:'Wǒmen yīnggāi zǒu le.',en:'We should go now.'}],
+  '可能': [{zh:'他可能不来了。',py:'Tā kěnéng bù lái le.',en:'He probably won\'t come.'},{zh:'明天可能下雨。',py:'Míngtiān kěnéng xiàyǔ.',en:'It might rain tomorrow.'}],
+  '一起': [{zh:'我们一起去吧。',py:'Wǒmen yìqǐ qù ba.',en:"Let's go together."},{zh:'大家一起吃饭。',py:'Dàjiā yìqǐ chīfàn.',en:"Let's all eat together."}],
+  '准备': [{zh:'你准备好了吗？',py:'Nǐ zhǔnbèi hǎo le ma?',en:'Are you ready?'},{zh:'我在准备考试。',py:'Wǒ zài zhǔnbèi kǎoshì.',en:"I'm preparing for the exam."}],
+  '决定': [{zh:'你决定了吗？',py:'Nǐ juédìng le ma?',en:'Have you decided?'},{zh:'我决定学中文。',py:'Wǒ juédìng xué Zhōngwén.',en:'I decided to study Chinese.'}],
+  '注意': [{zh:'请注意安全。',py:'Qǐng zhùyì ānquán.',en:'Please pay attention to safety.'},{zh:'注意听！',py:'Zhùyì tīng!',en:'Listen carefully!'}],
+  '认为': [{zh:'我认为他说得对。',py:'Wǒ rènwéi tā shuō de duì.',en:'I think he is right.'},{zh:'你认为怎么样？',py:'Nǐ rènwéi zěnmeyàng?',en:'What do you think?'}],
+  '需要': [{zh:'我需要你的帮助。',py:'Wǒ xūyào nǐ de bāngzhù.',en:'I need your help.'},{zh:'你需要什么？',py:'Nǐ xūyào shénme?',en:'What do you need?'}],
+  '其他': [{zh:'还有其他问题吗？',py:'Háiyǒu qítā wèntí ma?',en:'Any other questions?'},{zh:'其他人呢？',py:'Qítā rén ne?',en:'What about the others?'}],
+  '终于': [{zh:'我终于找到了！',py:'Wǒ zhōngyú zhǎo dào le!',en:'I finally found it!'},{zh:'你终于来了。',py:'Nǐ zhōngyú lái le.',en:'You finally came.'}],
+  '刚才': [{zh:'刚才发生了什么？',py:'Gāngcái fāshēng le shénme?',en:'What just happened?'},{zh:'他刚才在这里。',py:'Tā gāngcái zài zhèlǐ.',en:'He was just here.'}],
+  '一直': [{zh:'我一直在等你。',py:'Wǒ yìzhí zài děng nǐ.',en:'I have been waiting for you.'},{zh:'一直走就到了。',py:'Yìzhí zǒu jiù dào le.',en:'Just keep going straight.'}],
+  '几': [{zh:'你几岁了？',py:'Nǐ jǐ suì le?',en:'How old are you?'},{zh:'几点了？',py:'Jǐ diǎn le?',en:'What time is it?'}],
+  '学': [{zh:'我在学中文。',py:'Wǒ zài xué Zhōngwén.',en:'I am learning Chinese.'},{zh:'学一个新字。',py:'Xué yí gè xīn zì.',en:'Learn a new character.'}],
+  '字': [{zh:'这个字怎么写？',py:'Zhège zì zěnme xiě?',en:'How do you write this character?'},{zh:'你认识这个字吗？',py:'Nǐ rènshi zhège zì ma?',en:'Do you know this character?'}],
+  '话': [{zh:'你的话很有道理。',py:'Nǐ de huà hěn yǒu dàolǐ.',en:'Your words make sense.'},{zh:'说几句话吧。',py:'Shuō jǐ jù huà ba.',en:'Say a few words.'}],
+  '上': [{zh:'书在桌子上。',py:'Shū zài zhuōzi shàng.',en:'The book is on the table.'},{zh:'我们上楼吧。',py:'Wǒmen shànglóu ba.',en:"Let's go upstairs."}],
+  '下': [{zh:'下课了。',py:'Xiàkè le.',en:'Class is over.'},{zh:'坐下吧。',py:'Zuòxia ba.',en:'Please sit down.'}],
+  '里': [{zh:'家里有人吗？',py:'Jiā lǐ yǒu rén ma?',en:'Is anyone home?'},{zh:'书包里有什么？',py:'Shūbāo lǐ yǒu shénme?',en:'What is in the backpack?'}],
+  '哪里': [{zh:'你去哪里？',py:'Nǐ qù nǎlǐ?',en:'Where are you going?'},{zh:'哪里不舒服？',py:'Nǎlǐ bù shūfu?',en:'Where does it hurt?'}],
+  '这': [{zh:'这是我的。',py:'Zhè shì wǒ de.',en:'This is mine.'},{zh:'这个很好吃。',py:'Zhège hěn hǎochī.',en:'This is delicious.'}],
+  '那': [{zh:'那是谁？',py:'Nà shì shéi?',en:'Who is that?'},{zh:'那个地方很美。',py:'Nàge dìfang hěn měi.',en:'That place is very beautiful.'}],
+  '每': [{zh:'我每天都去跑步。',py:'Wǒ měi tiān dōu qù pǎobù.',en:'I go running every day.'},{zh:'每个人都知道。',py:'Měi gè rén dōu zhīdào.',en:'Everyone knows.'}],
+};
+
+// ============================================================
 // CONSTANTS
 // ============================================================
 // Base design resolution — height is fixed, width adapts to screen aspect ratio
@@ -3616,6 +3792,7 @@ export default function HanziSamurai() {
   const [stageSkills, setStageSkills] = useState([]);
   const [reviewIndex, setReviewIndex] = useState(0);
   const [reviewRatings, setReviewRatings] = useState({});
+  const [reviewRevealed, setReviewRevealed] = useState(false);
   const [isEndless, setIsEndless] = useState(false);
   const [waveTransition, setWaveTransition] = useState(null);  // { wave: N } during wave transitions
   const [vocabSearch, setVocabSearch] = useState('');
@@ -4875,6 +5052,7 @@ export default function HanziSamurai() {
             }, 500);
           } else {
             setReviewData([...s.collected]);
+            setReviewRevealed(false);
             setGameState('review');
           }
           s.victoryTimer = -1; // Stop processing
@@ -7253,6 +7431,7 @@ export default function HanziSamurai() {
 
       // Save rating and move to next
       setReviewRatings({ ...reviewRatings, [currentWord.hanzi]: rating });
+      setReviewRevealed(false);
 
       if (reviewIndex < reviewData.length - 1) {
         setReviewIndex(reviewIndex + 1);
@@ -7262,6 +7441,7 @@ export default function HanziSamurai() {
     const handleFinish = () => {
       setReviewIndex(0);
       setReviewRatings({});
+      setReviewRevealed(false);
       // stageNum was already incremented on stage completion, so save current values
       saveGame(stageNum, srsMap);
       const skills = selectStageSkills(ALL_VOCAB, srsMap, stageNum);
@@ -7269,57 +7449,128 @@ export default function HanziSamurai() {
       setGameState('skillSelect');
     };
 
+    // Get example sentences for current word
+    const examples = currentWord ? (EXAMPLE_SENTENCES[currentWord.hanzi] || []) : [];
+    // SRS card info
+    const srsCard = currentWord ? (srsMap[currentWord.hanzi] || null) : null;
+    const reps = srsCard?.repetitions || 0;
+    const mastery = Math.min(5, Math.floor(reps / 2));
+
     return (
-      <div className={`${landscapeContainer} bg-gradient-to-b from-green-900 to-green-800 flex flex-col items-center justify-center p-2 md:p-4`} style={{ ...landscapeStyle, animation: 'screenFadeIn 0.6s ease-out', paddingTop: 'calc(8px + env(safe-area-inset-top, 0px))', paddingRight: 'calc(8px + env(safe-area-inset-right, 0px))', paddingBottom: 'calc(8px + env(safe-area-inset-bottom, 0px))', paddingLeft: 'calc(8px + env(safe-area-inset-left, 0px))' }}>
+      <div className={`${landscapeContainer} bg-gradient-to-b from-stone-950 via-green-950 to-stone-950 flex flex-col overflow-hidden`} style={{ ...landscapeStyle, animation: 'screenFadeIn 0.6s ease-out', paddingTop: 'calc(4px + env(safe-area-inset-top, 0px))', paddingRight: 'calc(4px + env(safe-area-inset-right, 0px))', paddingBottom: 'calc(4px + env(safe-area-inset-bottom, 0px))', paddingLeft: 'calc(4px + env(safe-area-inset-left, 0px))' }}>
 
         {!allRated && currentWord ? (
-          <div className="flex flex-row items-center justify-center gap-4 md:gap-8 w-full max-w-2xl px-3">
-            {/* Left: word card */}
-            <div className="bg-green-950/70 rounded-xl p-3 md:p-6 text-center shrink-0 min-w-[120px]">
-              <div className="text-3xl md:text-5xl text-white font-bold mb-1">{currentWord.hanzi}</div>
-              <div className="text-base md:text-xl text-green-300">{currentWord.pinyin}</div>
-              <div className="text-xs md:text-base text-green-400">{currentWord.english}</div>
+          <>
+            {/* Top bar: progress + stage info */}
+            <div className="flex items-center justify-between px-3 py-1 shrink-0">
+              <div className="flex items-center gap-2">
+                <span className="text-green-400 text-[10px] md:text-xs font-bold">Stage {stageNum - 1}</span>
+                <div className="flex gap-0.5">
+                  {reviewData.map((_, i) => (
+                    <div
+                      key={i}
+                      className={`w-1.5 h-1.5 md:w-2 md:h-2 rounded-full transition-colors ${
+                        reviewRatings[reviewData[i]?.hanzi] !== undefined
+                          ? 'bg-green-400'
+                          : i === reviewIndex
+                          ? 'bg-white'
+                          : 'bg-stone-700'
+                      }`}
+                    />
+                  ))}
+                </div>
+                <span className="text-stone-500 text-[10px] md:text-xs">{reviewIndex + 1}/{reviewData.length}</span>
+              </div>
+              <button
+                onClick={() => { saveGame(stageNum, srsMap); setReviewIndex(0); setReviewRatings({}); setReviewRevealed(false); setGameState('menu'); }}
+                className="text-stone-600 hover:text-stone-400 text-[10px] md:text-xs transition-colors"
+              >Skip</button>
             </div>
 
-            {/* Right: title, rating buttons, progress */}
-            <div className="flex flex-col items-center gap-1.5 md:gap-2 flex-1 min-w-0">
-              <h2 className="text-sm md:text-xl font-bold text-green-300">Stage {stageNum - 1} Complete!</h2>
-              <p className="text-green-200 text-[10px] md:text-sm">{reviewIndex + 1}/{reviewData.length} — Rate your knowledge</p>
-
-              <div className="grid grid-cols-2 gap-1 md:gap-2 w-full max-w-xs">
-                {ratingOptions.map((opt) => (
-                  <button
-                    key={opt.value}
-                    onClick={() => handleRate(opt.value)}
-                    className={`${opt.color} text-white rounded-lg py-1.5 px-2 md:p-3 text-center transition-transform hover:scale-105`}
-                  >
-                    <div className="text-xs md:text-base font-bold">{opt.label}</div>
-                    <div className="text-[8px] md:text-xs opacity-80">{opt.desc}</div>
-                  </button>
-                ))}
+            {/* Main learning area */}
+            <div className="flex-1 flex flex-col items-center justify-center px-3 overflow-y-auto min-h-0">
+              {/* The hanzi — always visible, tap to reveal */}
+              <div
+                className="text-center cursor-pointer select-none mb-1"
+                onClick={() => { if (!reviewRevealed) { setReviewRevealed(true); speakChinese(currentWord.hanzi); } }}
+              >
+                <div className="text-5xl md:text-7xl text-white font-bold leading-tight mb-0.5" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{currentWord.hanzi}</div>
+                {!reviewRevealed && (
+                  <p className="text-stone-500 text-[10px] md:text-xs animate-pulse mt-1">tap to reveal</p>
+                )}
               </div>
 
-              <div className="flex gap-1">
-                {reviewData.map((_, i) => (
-                  <div
-                    key={i}
-                    className={`w-1.5 h-1.5 md:w-2 md:h-2 rounded-full ${
-                      reviewRatings[reviewData[i]?.hanzi] !== undefined
-                        ? 'bg-green-400'
-                        : i === reviewIndex
-                        ? 'bg-white'
-                        : 'bg-green-700'
-                    }`}
-                  />
-                ))}
-              </div>
+              {/* Revealed content */}
+              {reviewRevealed && (
+                <div className="w-full max-w-md flex flex-col items-center gap-1.5 md:gap-2" style={{ animation: 'fadeInUp 0.35s ease-out' }}>
+                  {/* Pinyin + meaning + speaker */}
+                  <div className="flex items-center gap-2">
+                    <div className="text-center">
+                      <div className="text-lg md:text-2xl text-green-300 font-medium">{currentWord.pinyin}</div>
+                      <div className="text-sm md:text-base text-stone-400">{currentWord.english}</div>
+                    </div>
+                    <button
+                      onClick={() => speakChinese(currentWord.hanzi)}
+                      className="shrink-0 w-8 h-8 md:w-9 md:h-9 rounded-full bg-green-800/50 hover:bg-green-700/60 flex items-center justify-center text-green-200 text-sm md:text-base transition-colors"
+                    >🔊</button>
+                  </div>
+
+                  {/* Mastery dots */}
+                  {reps > 0 && (
+                    <div className="flex items-center gap-1">
+                      <span className="text-stone-600 text-[9px] md:text-[10px]">Mastery</span>
+                      <div className="flex gap-0.5">
+                        {[...Array(5)].map((_, s) => (
+                          <div key={s} className={`w-1.5 h-1.5 rounded-full ${s < mastery ? 'bg-green-500' : 'bg-stone-700'}`} />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Example sentences */}
+                  {examples.length > 0 && (
+                    <div className="w-full space-y-1.5 mt-0.5">
+                      {examples.map((ex, i) => (
+                        <div key={i} className="bg-stone-900/60 border border-stone-800/50 rounded-lg px-3 py-1.5 md:py-2">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0 flex-1">
+                              <div className="text-sm md:text-base text-white leading-snug">{ex.zh}</div>
+                              <div className="text-[10px] md:text-xs text-green-400/80 leading-snug">{ex.py}</div>
+                              <div className="text-[10px] md:text-xs text-stone-500 leading-snug">{ex.en}</div>
+                            </div>
+                            <button
+                              onClick={() => speakChinese(ex.zh)}
+                              className="shrink-0 mt-0.5 w-6 h-6 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-400 text-[10px] transition-colors"
+                            >🔊</button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Rating buttons — compact row at bottom */}
+                  <div className="flex gap-1.5 mt-1 w-full max-w-sm">
+                    {ratingOptions.map((opt) => (
+                      <button
+                        key={opt.value}
+                        onClick={() => handleRate(opt.value)}
+                        className={`${opt.color} text-white rounded-lg py-1.5 md:py-2 flex-1 text-center transition-all hover:scale-105 active:scale-95`}
+                      >
+                        <div className="text-[10px] md:text-sm font-bold leading-tight">{opt.label}</div>
+                        <div className="text-[7px] md:text-[10px] opacity-70 leading-tight">{opt.desc}</div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
-          </div>
+          </>
         ) : (
-          <div className="flex flex-col items-center gap-2 md:gap-3">
-            <h2 className="text-lg md:text-2xl font-bold text-green-300">Stage {stageNum - 1} Complete!</h2>
-            <p className="text-green-200 text-xs md:text-base">All {reviewData.length} words reviewed!</p>
-            <div className="grid grid-cols-7 gap-1 max-h-20 overflow-y-auto px-2">
+          /* ===== ALL RATED — Summary screen ===== */
+          <div className="flex-1 flex flex-col items-center justify-center px-3">
+            <h2 className="text-lg md:text-2xl font-bold text-green-400 mb-1">Stage {stageNum - 1} Complete!</h2>
+            <p className="text-stone-400 text-xs md:text-sm mb-3">All {reviewData.length} words reviewed</p>
+            <div className="grid grid-cols-7 gap-1 max-h-24 overflow-y-auto px-2 mb-3">
               {reviewData.map((v, i) => {
                 const rating = reviewRatings[v.hanzi];
                 const bgColor = rating === 5 ? 'bg-green-600' : rating === 4 ? 'bg-yellow-600' : rating === 3 ? 'bg-orange-600' : 'bg-red-600';
@@ -7332,23 +7583,16 @@ export default function HanziSamurai() {
             </div>
             <button
               onClick={handleFinish}
-              className="px-6 md:px-8 py-2 md:py-3 bg-green-600 text-white font-bold rounded-lg hover:bg-green-500 text-sm md:text-base"
+              className="px-6 md:px-8 py-2 md:py-3 bg-green-600 text-white font-bold rounded-lg hover:bg-green-500 text-sm md:text-base transition-colors"
             >
               Next Stage →
             </button>
+            <button
+              onClick={() => { saveGame(stageNum, srsMap); setReviewIndex(0); setReviewRatings({}); setReviewRevealed(false); setGameState('menu'); }}
+              className="mt-2 text-stone-600 hover:text-stone-400 text-[10px] md:text-xs transition-colors"
+            >Back to Menu</button>
           </div>
         )}
-
-        <button
-          onClick={() => {
-            // stageNum already incremented on stage completion
-            saveGame(stageNum, srsMap);
-            setReviewIndex(0); setReviewRatings({}); setGameState('menu');
-          }}
-          className="mt-1 px-3 py-1 text-green-400 hover:text-green-300 text-[10px] md:text-sm"
-        >
-          Back to Menu
-        </button>
       </div>
     );
   }
