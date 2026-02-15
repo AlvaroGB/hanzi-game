@@ -964,9 +964,9 @@ const getGroundY = (worldX, heightmap) => {
   if (!heightmap) return GROUND;
   const { hm } = heightmap;
   const fi = worldX / HEIGHTMAP_STEP;
-  const i0 = Math.max(0, Math.min(hm.length - 1, Math.floor(fi)));
-  const i1 = Math.min(hm.length - 1, i0 + 1);
-  const t = fi - i0;
+  const i0 = Math.max(0, Math.min(hm.length - 2, Math.floor(fi)));
+  const i1 = i0 + 1;
+  const t = Math.max(0, Math.min(1, fi - i0));
   const offset = hm[i0] + (hm[i1] - hm[i0]) * t;
   return GROUND + offset;
 };
@@ -6294,20 +6294,22 @@ export default function HanziSamurai() {
       ctx.translate(-s.camX, 0);
 
       // === GROUND (ink wash style, follows heightmap) ===
+      // NOTE: ctx.translate(-s.camX, 0) is already applied above,
+      // so all x-coords here are in WORLD space (no manual camX subtraction).
       const visL = Math.floor(s.camX / HEIGHTMAP_STEP) * HEIGHTMAP_STEP;
-      const visR = visL + W + HEIGHTMAP_STEP * 2;
+      const visR = Math.min(visL + W + HEIGHTMAP_STEP * 2, (s.heightmap ? (s.heightmap.hm.length - 1) * HEIGHTMAP_STEP : Infinity));
       const groundGrad = ctx.createLinearGradient(0, GROUND - 30, 0, H);
       groundGrad.addColorStop(0, INK.ochre);
       groundGrad.addColorStop(0.3, '#6a5a4a');
       groundGrad.addColorStop(1, '#4a3a2a');
       ctx.fillStyle = groundGrad;
       ctx.beginPath();
-      ctx.moveTo(visL - s.camX, getGroundY(visL, s.heightmap));
+      ctx.moveTo(visL, getGroundY(visL, s.heightmap));
       for (let wx = visL; wx <= visR; wx += HEIGHTMAP_STEP) {
-        ctx.lineTo(wx - s.camX, getGroundY(wx, s.heightmap));
+        ctx.lineTo(wx, getGroundY(wx, s.heightmap));
       }
-      ctx.lineTo(visR - s.camX, H + 10);
-      ctx.lineTo(visL - s.camX, H + 10);
+      ctx.lineTo(visR, H + 10);
+      ctx.lineTo(visL, H + 10);
       ctx.closePath();
       ctx.fill();
 
@@ -6325,14 +6327,14 @@ export default function HanziSamurai() {
           waterGrad.addColorStop(1, '#0f172a');
           ctx.fillStyle = waterGrad;
           ctx.beginPath();
-          ctx.moveTo(rLeft - s.camX, getGroundY(rLeft, s.heightmap));
+          ctx.moveTo(rLeft, getGroundY(rLeft, s.heightmap));
           for (let wx = rLeft; wx <= rRight; wx += HEIGHTMAP_STEP) {
             const gy = getGroundY(wx, s.heightmap);
             const wave = Math.sin(s.frame * 0.05 + wx * 0.02) * 2;
-            ctx.lineTo(wx - s.camX, gy + wave);
+            ctx.lineTo(wx, gy + wave);
           }
-          ctx.lineTo(rRight - s.camX, H + 10);
-          ctx.lineTo(rLeft - s.camX, H + 10);
+          ctx.lineTo(rRight, H + 10);
+          ctx.lineTo(rLeft, H + 10);
           ctx.closePath();
           ctx.fill();
           // Shimmer highlights
@@ -6343,8 +6345,8 @@ export default function HanziSamurai() {
             const gy = getGroundY(wx, s.heightmap);
             const shimmer = Math.sin(s.frame * 0.08 + wx * 0.05) * 8;
             ctx.beginPath();
-            ctx.moveTo(wx - s.camX + shimmer, gy + 2);
-            ctx.lineTo(wx - s.camX + shimmer + 12, gy + 2);
+            ctx.moveTo(wx + shimmer, gy + 2);
+            ctx.lineTo(wx + shimmer + 12, gy + 2);
             ctx.stroke();
           }
           ctx.restore();
@@ -6360,12 +6362,12 @@ export default function HanziSamurai() {
           ctx.globalAlpha = 0.25;
           ctx.fillStyle = '#60a5fa';
           ctx.beginPath();
-          ctx.ellipse(p.x + p.w / 2 - s.camX, py + 1, p.w / 2, 3, 0, 0, Math.PI * 2);
+          ctx.ellipse(p.x + p.w / 2, py + 1, p.w / 2, 3, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.globalAlpha = 0.15;
           ctx.fillStyle = '#ffffff';
           ctx.beginPath();
-          ctx.ellipse(p.x + p.w / 2 - s.camX - 2, py, p.w / 4, 1.5, 0, 0, Math.PI * 2);
+          ctx.ellipse(p.x + p.w / 2 - 2, py, p.w / 4, 1.5, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
         });
@@ -6374,7 +6376,7 @@ export default function HanziSamurai() {
       // Ink line following terrain contour
       const inkPts = [];
       for (let wx = visL; wx <= visR; wx += HEIGHTMAP_STEP * 2) {
-        inkPts.push({ x: wx - s.camX, y: getGroundY(wx, s.heightmap) + (Math.sin(wx * 0.3) * 0.5) });
+        inkPts.push({ x: wx, y: getGroundY(wx, s.heightmap) + (Math.sin(wx * 0.3) * 0.5) });
       }
       drawBrushStroke(ctx, inkPts, { baseWidth: 2, color: INK.inkMedium, opacity: 0.6 });
 
@@ -6387,8 +6389,8 @@ export default function HanziSamurai() {
         ctx.lineCap = 'round';
         for (let g = 0; g < 3; g++) {
           ctx.beginPath();
-          ctx.moveTo(i + g * 4 - s.camX, grassBaseY);
-          ctx.quadraticCurveTo(i + g * 4 + grassSway - s.camX, grassBaseY - 8, i + g * 4 + grassSway * 1.5 - s.camX, grassBaseY - 12 - g * 2);
+          ctx.moveTo(i + g * 4, grassBaseY);
+          ctx.quadraticCurveTo(i + g * 4 + grassSway, grassBaseY - 8, i + g * 4 + grassSway * 1.5, grassBaseY - 12 - g * 2);
           ctx.stroke();
         }
       }
