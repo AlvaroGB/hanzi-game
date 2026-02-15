@@ -5288,7 +5288,7 @@ export default function HanziSamurai() {
         }
 
         const prevFeetY = s.py + s.ph;  // Player feet BEFORE movement
-        s.pvy += 0.5; s.px += s.pvx; s.py += s.pvy; s.grounded = false;
+        s.pvy += 0.5; s.px += s.pvx; s.py += s.pvy; s.grounded = false; s.onPlatform = false;
         for (const p of stage.platforms) {
           if (p.fallen) continue;
           // Horizontal overlap check (shared by all platform types)
@@ -5296,7 +5296,7 @@ export default function HanziSamurai() {
           const feetY = s.py + s.ph;
           // All platforms: land from above only (player can jump through from below)
           if (s.pvy >= 0 && prevFeetY <= p.y + 6 && feetY >= p.y) {
-            s.py = p.y - s.ph; s.pvy = 0; s.grounded = true;
+            s.py = p.y - s.ph; s.pvy = 0; s.grounded = true; s.onPlatform = true;
             s.canDoubleJump = true;
             // Trigger crumble on landing
             if (p.crumble && p.crumbleTimer < 0) p.crumbleTimer = 0;
@@ -5313,10 +5313,14 @@ export default function HanziSamurai() {
             }
           }
         }
-        // Absolute ground safety net — never fall through terrain regardless of platform collision
+        // Terrain-following ground collision
         const _playerGroundY = getGroundY(s.px + s.pw / 2, s.heightmap);
-        if (s.py + s.ph > _playerGroundY && s.pvy >= 0) {
+        if (s.py + s.ph >= _playerGroundY && s.pvy >= 0) {
+          // Player is at or below ground — snap to surface
           s.py = _playerGroundY - s.ph; s.pvy = 0; s.grounded = true; s.canDoubleJump = true;
+        } else if (s.grounded && !s.onPlatform && s.py + s.ph < _playerGroundY) {
+          // Player is grounded but terrain has dropped beneath them — follow it down
+          s.grounded = false;
         }
         if (s.px < 0) s.px = 0;
         if (s.px > s.stageW - s.pw) s.px = s.stageW - s.pw;
@@ -5487,6 +5491,13 @@ export default function HanziSamurai() {
             if (e.deathTimer === 15) {
               const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
               spawnExplosion(cx, cy, ENEMY_TYPES[e.type]?.colors?.robe || '#555', 0.8);
+            }
+            // Dying enemies still need gravity so they don't float
+            if (e.type !== 5) {
+              e.vy += 0.4;
+              e.y += e.vy;
+              const _eDeathGroundY = getGroundY(e.x + e.w / 2, stage.heightmap);
+              if (e.y + e.h > _eDeathGroundY) { e.y = _eDeathGroundY - e.h; e.vy = 0; }
             }
             return; // Skip AI while dying
           }
@@ -5707,7 +5718,7 @@ export default function HanziSamurai() {
               e.x = (e.pL + e.pR) / 2;  // Respawn in middle of patrol range
             }
             // Ground collision for on-ground enemies (follows terrain)
-            if (e.og && e.y + e.h > _eGroundY && e.vy >= 0) {
+            if (e.og && !onPlatform && e.y + e.h > _eGroundY && e.vy >= 0) {
               e.y = _eGroundY - e.h; e.vy = 0;
             }
           }
