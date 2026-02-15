@@ -335,179 +335,179 @@ const ENEMY_DIALOGUES = [
 // EXAMPLE SENTENCES for review screen learning
 // ============================================================
 const EXAMPLE_SENTENCES = {
-  // ===== HSK 1 — Short, simple sentences (3-8 chars, basic 是/在/有/很 grammar) =====
-  '你好': [{zh:'你好！',py:'Nǐ hǎo!',en:'Hello!'},{zh:'你好吗？',py:'Nǐ hǎo ma?',en:'How are you?'}],
-  '谢谢': [{zh:'谢谢你！',py:'Xièxie nǐ!',en:'Thank you!'},{zh:'谢谢老师。',py:'Xièxie lǎoshī.',en:'Thank you, teacher.'}],
-  '是': [{zh:'他是学生。',py:'Tā shì xuéshēng.',en:'He is a student.'},{zh:'这是书。',py:'Zhè shì shū.',en:'This is a book.'}],
-  '不': [{zh:'我不去。',py:'Wǒ bú qù.',en:"I'm not going."},{zh:'不好。',py:'Bù hǎo.',en:'Not good.'}],
-  '我': [{zh:'我是学生。',py:'Wǒ shì xuéshēng.',en:'I am a student.'},{zh:'我很好。',py:'Wǒ hěn hǎo.',en:"I'm fine."}],
-  '你': [{zh:'你叫什么？',py:'Nǐ jiào shénme?',en:'What is your name?'},{zh:'你好吗？',py:'Nǐ hǎo ma?',en:'How are you?'}],
-  '他': [{zh:'他是老师。',py:'Tā shì lǎoshī.',en:'He is a teacher.'},{zh:'他很高。',py:'Tā hěn gāo.',en:'He is tall.'}],
-  '她': [{zh:'她很好。',py:'Tā hěn hǎo.',en:'She is fine.'},{zh:'她是妈妈。',py:'Tā shì māma.',en:'She is mom.'}],
-  '的': [{zh:'我的书。',py:'Wǒ de shū.',en:'My book.'},{zh:'这是他的。',py:'Zhè shì tā de.',en:'This is his.'}],
-  '了': [{zh:'他走了。',py:'Tā zǒu le.',en:'He left.'},{zh:'我吃了饭。',py:'Wǒ chī le fàn.',en:'I ate.'}],
-  '吗': [{zh:'你好吗？',py:'Nǐ hǎo ma?',en:'Are you well?'},{zh:'你吃了吗？',py:'Nǐ chī le ma?',en:'Have you eaten?'}],
-  '什么': [{zh:'这是什么？',py:'Zhè shì shénme?',en:'What is this?'},{zh:'你吃什么？',py:'Nǐ chī shénme?',en:'What are you eating?'}],
-  '吃': [{zh:'我吃饭。',py:'Wǒ chīfàn.',en:'I eat.'},{zh:'吃苹果。',py:'Chī píngguǒ.',en:'Eat an apple.'}],
-  '喝': [{zh:'喝水。',py:'Hē shuǐ.',en:'Drink water.'},{zh:'我喝茶。',py:'Wǒ hē chá.',en:'I drink tea.'}],
-  '看': [{zh:'看书。',py:'Kàn shū.',en:'Read a book.'},{zh:'我在看。',py:'Wǒ zài kàn.',en:'I am watching.'}],
-  '说': [{zh:'他说中文。',py:'Tā shuō Zhōngwén.',en:'He speaks Chinese.'},{zh:'请说。',py:'Qǐng shuō.',en:'Please speak.'}],
-  '去': [{zh:'我去学校。',py:'Wǒ qù xuéxiào.',en:'I go to school.'},{zh:'你去哪儿？',py:'Nǐ qù nǎr?',en:'Where are you going?'}],
-  '来': [{zh:'他来了。',py:'Tā lái le.',en:'He came.'},{zh:'请进来。',py:'Qǐng jìnlái.',en:'Please come in.'}],
-  '好': [{zh:'很好！',py:'Hěn hǎo!',en:'Very good!'},{zh:'天气好。',py:'Tiānqì hǎo.',en:'The weather is nice.'}],
-  '大': [{zh:'这个很大。',py:'Zhège hěn dà.',en:'This is big.'},{zh:'大学很大。',py:'Dàxué hěn dà.',en:'The university is big.'}],
-  '小': [{zh:'小猫。',py:'Xiǎo māo.',en:'Small cat.'},{zh:'太小了。',py:'Tài xiǎo le.',en:'Too small.'}],
-  '多': [{zh:'人很多。',py:'Rén hěn duō.',en:'Many people.'},{zh:'你多大？',py:'Nǐ duō dà?',en:'How old are you?'}],
-  '少': [{zh:'人很少。',py:'Rén hěn shǎo.',en:'Few people.'},{zh:'很少。',py:'Hěn shǎo.',en:'Very few.'}],
-  '在': [{zh:'我在家。',py:'Wǒ zài jiā.',en:'I am at home.'},{zh:'他在这儿。',py:'Tā zài zhèr.',en:'He is here.'}],
-  '有': [{zh:'我有书。',py:'Wǒ yǒu shū.',en:'I have a book.'},{zh:'这里有水。',py:'Zhèlǐ yǒu shuǐ.',en:'There is water here.'}],
-  '没有': [{zh:'我没有钱。',py:'Wǒ méiyǒu qián.',en:'I have no money.'},{zh:'没有人。',py:'Méiyǒu rén.',en:'No one is here.'}],
-  '人': [{zh:'那个人。',py:'Nàge rén.',en:'That person.'},{zh:'人很多。',py:'Rén hěn duō.',en:'Many people.'}],
-  '一': [{zh:'一个人。',py:'Yí gè rén.',en:'One person.'},{zh:'一杯水。',py:'Yì bēi shuǐ.',en:'A glass of water.'}],
-  '二': [{zh:'二月。',py:'Èr yuè.',en:'February.'},{zh:'第二个。',py:'Dì èr gè.',en:'The second one.'}],
-  '三': [{zh:'三天。',py:'Sān tiān.',en:'Three days.'},{zh:'三个人。',py:'Sān gè rén.',en:'Three people.'}],
-  '想': [{zh:'我想去。',py:'Wǒ xiǎng qù.',en:'I want to go.'},{zh:'你想吃什么？',py:'Nǐ xiǎng chī shénme?',en:'What do you want to eat?'}],
-  '会': [{zh:'我会说中文。',py:'Wǒ huì shuō Zhōngwén.',en:'I can speak Chinese.'},{zh:'他不会。',py:'Tā bú huì.',en:"He can't."}],
-  '能': [{zh:'你能来吗？',py:'Nǐ néng lái ma?',en:'Can you come?'},{zh:'我不能去。',py:'Wǒ bù néng qù.',en:"I can't go."}],
-  '很': [{zh:'很好。',py:'Hěn hǎo.',en:'Very good.'},{zh:'今天很热。',py:'Jīntiān hěn rè.',en:'Today is hot.'}],
-  '都': [{zh:'都是学生。',py:'Dōu shì xuéshēng.',en:'All are students.'},{zh:'我们都去。',py:'Wǒmen dōu qù.',en:'We all go.'}],
-  '和': [{zh:'我和他。',py:'Wǒ hé tā.',en:'He and I.'},{zh:'茶和水。',py:'Chá hé shuǐ.',en:'Tea and water.'}],
-  '做': [{zh:'做什么？',py:'Zuò shénme?',en:'Doing what?'},{zh:'我在做饭。',py:'Wǒ zài zuòfàn.',en:'I am cooking.'}],
-  '工作': [{zh:'我在工作。',py:'Wǒ zài gōngzuò.',en:'I am working.'},{zh:'他的工作很忙。',py:'Tā de gōngzuò hěn máng.',en:'His job is busy.'}],
-  '学习': [{zh:'学习中文。',py:'Xuéxí Zhōngwén.',en:'Study Chinese.'},{zh:'他在学习。',py:'Tā zài xuéxí.',en:'He is studying.'}],
-  '学生': [{zh:'我是学生。',py:'Wǒ shì xuéshēng.',en:'I am a student.'},{zh:'学生很多。',py:'Xuéshēng hěn duō.',en:'Many students.'}],
-  '老师': [{zh:'老师好。',py:'Lǎoshī hǎo.',en:'Hello teacher.'},{zh:'她是老师。',py:'Tā shì lǎoshī.',en:'She is a teacher.'}],
-  '学校': [{zh:'去学校。',py:'Qù xuéxiào.',en:'Go to school.'},{zh:'学校很大。',py:'Xuéxiào hěn dà.',en:'The school is big.'}],
-  '朋友': [{zh:'他是我的朋友。',py:'Tā shì wǒ de péngyou.',en:'He is my friend.'},{zh:'好朋友。',py:'Hǎo péngyou.',en:'Good friend.'}],
-  '家': [{zh:'回家。',py:'Huí jiā.',en:'Go home.'},{zh:'我在家。',py:'Wǒ zài jiā.',en:'I am at home.'}],
-  '水': [{zh:'喝水。',py:'Hē shuǐ.',en:'Drink water.'},{zh:'水很冷。',py:'Shuǐ hěn lěng.',en:'The water is cold.'}],
-  '书': [{zh:'看书。',py:'Kàn shū.',en:'Read a book.'},{zh:'这本书很好。',py:'Zhè běn shū hěn hǎo.',en:'This book is good.'}],
-  '钱': [{zh:'多少钱？',py:'Duōshao qián?',en:'How much?'},{zh:'没有钱。',py:'Méiyǒu qián.',en:'No money.'}],
-  '天': [{zh:'今天很好。',py:'Jīntiān hěn hǎo.',en:'Today is good.'},{zh:'一天。',py:'Yì tiān.',en:'One day.'}],
-  '今天': [{zh:'今天很冷。',py:'Jīntiān hěn lěng.',en:'Today is cold.'},{zh:'今天星期一。',py:'Jīntiān xīngqī yī.',en:'Today is Monday.'}],
-  '明天': [{zh:'明天见！',py:'Míngtiān jiàn!',en:'See you tomorrow!'},{zh:'明天去。',py:'Míngtiān qù.',en:'Go tomorrow.'}],
-  '昨天': [{zh:'昨天下雨了。',py:'Zuótiān xiàyǔ le.',en:'It rained yesterday.'},{zh:'昨天很冷。',py:'Zuótiān hěn lěng.',en:'Yesterday was cold.'}],
-  '时候': [{zh:'什么时候？',py:'Shénme shíhou?',en:'When?'},{zh:'吃饭的时候。',py:'Chīfàn de shíhou.',en:'At mealtime.'}],
-  '东西': [{zh:'买东西。',py:'Mǎi dōngxi.',en:'Buy things.'},{zh:'这个东西很好。',py:'Zhège dōngxi hěn hǎo.',en:'This thing is good.'}],
-  '喜欢': [{zh:'我喜欢吃饭。',py:'Wǒ xǐhuan chīfàn.',en:'I like eating.'},{zh:'你喜欢吗？',py:'Nǐ xǐhuan ma?',en:'Do you like it?'}],
-  '知道': [{zh:'我知道了。',py:'Wǒ zhīdào le.',en:'I see.'},{zh:'你知道吗？',py:'Nǐ zhīdào ma?',en:'Do you know?'}],
-  '觉得': [{zh:'我觉得很好。',py:'Wǒ juéde hěn hǎo.',en:'I think it is good.'},{zh:'你觉得呢？',py:'Nǐ juéde ne?',en:'What do you think?'}],
-  '高兴': [{zh:'我很高兴。',py:'Wǒ hěn gāoxìng.',en:'I am happy.'},{zh:'他很高兴。',py:'Tā hěn gāoxìng.',en:'He is happy.'}],
-  '写': [{zh:'写字。',py:'Xiě zì.',en:'Write characters.'},{zh:'请写名字。',py:'Qǐng xiě míngzi.',en:'Please write your name.'}],
-  '读': [{zh:'读书。',py:'Dúshū.',en:'Read.'},{zh:'大声读。',py:'Dàshēng dú.',en:'Read aloud.'}],
-  '走': [{zh:'走吧！',py:'Zǒu ba!',en:"Let's go!"},{zh:'他走了。',py:'Tā zǒu le.',en:'He left.'}],
-  '住': [{zh:'我住在这里。',py:'Wǒ zhù zài zhèlǐ.',en:'I live here.'},{zh:'你住哪儿？',py:'Nǐ zhù nǎr?',en:'Where do you live?'}],
-  '买': [{zh:'买水。',py:'Mǎi shuǐ.',en:'Buy water.'},{zh:'我要买这个。',py:'Wǒ yào mǎi zhège.',en:'I want to buy this.'}],
-  '给': [{zh:'给你。',py:'Gěi nǐ.',en:'For you.'},{zh:'请给我水。',py:'Qǐng gěi wǒ shuǐ.',en:'Please give me water.'}],
-  '听': [{zh:'听音乐。',py:'Tīng yīnyuè.',en:'Listen to music.'},{zh:'你听。',py:'Nǐ tīng.',en:'Listen.'}],
-  '问': [{zh:'我想问你。',py:'Wǒ xiǎng wèn nǐ.',en:'I want to ask you.'},{zh:'问老师。',py:'Wèn lǎoshī.',en:'Ask the teacher.'}],
-  '回': [{zh:'回家。',py:'Huí jiā.',en:'Go home.'},{zh:'他回来了。',py:'Tā huílái le.',en:'He came back.'}],
-  '开': [{zh:'开门。',py:'Kāi mén.',en:'Open the door.'},{zh:'他会开车。',py:'Tā huì kāichē.',en:'He can drive.'}],
-  '关': [{zh:'关门。',py:'Guān mén.',en:'Close the door.'},{zh:'关灯。',py:'Guān dēng.',en:'Turn off the light.'}],
-  '找': [{zh:'找什么？',py:'Zhǎo shénme?',en:'Looking for what?'},{zh:'我在找他。',py:'Wǒ zài zhǎo tā.',en:"I'm looking for him."}],
-  '等': [{zh:'等一下。',py:'Děng yíxià.',en:'Wait a moment.'},{zh:'我等你。',py:'Wǒ děng nǐ.',en:"I'll wait for you."}],
-  '快': [{zh:'快点！',py:'Kuài diǎn!',en:'Hurry!'},{zh:'他很快。',py:'Tā hěn kuài.',en:'He is fast.'}],
-  '慢': [{zh:'慢一点。',py:'Màn yìdiǎn.',en:'Slower.'},{zh:'他走得很慢。',py:'Tā zǒu de hěn màn.',en:'He walks slowly.'}],
-  '高': [{zh:'他很高。',py:'Tā hěn gāo.',en:'He is tall.'},{zh:'山很高。',py:'Shān hěn gāo.',en:'The mountain is tall.'}],
-  '长': [{zh:'路很长。',py:'Lù hěn cháng.',en:'The road is long.'},{zh:'头发很长。',py:'Tóufa hěn cháng.',en:'Hair is long.'}],
-  '热': [{zh:'很热。',py:'Hěn rè.',en:'Very hot.'},{zh:'水太热了。',py:'Shuǐ tài rè le.',en:'Water is too hot.'}],
-  '冷': [{zh:'很冷。',py:'Hěn lěng.',en:'Very cold.'},{zh:'冬天冷。',py:'Dōngtiān lěng.',en:'Winter is cold.'}],
-  '对': [{zh:'对不起。',py:'Duìbùqǐ.',en:"I'm sorry."},{zh:'你说得对。',py:'Nǐ shuō de duì.',en:'You are right.'}],
-  '错': [{zh:'我错了。',py:'Wǒ cuò le.',en:'I was wrong.'},{zh:'写错了。',py:'Xiě cuò le.',en:'Wrote it wrong.'}],
-  '到': [{zh:'我到了。',py:'Wǒ dào le.',en:"I arrived."},{zh:'到家了。',py:'Dào jiā le.',en:'Arrived home.'}],
-  '吧': [{zh:'走吧！',py:'Zǒu ba!',en:"Let's go!"},{zh:'吃吧。',py:'Chī ba.',en:'Go ahead and eat.'}],
-  '呢': [{zh:'你呢？',py:'Nǐ ne?',en:'And you?'},{zh:'他在哪儿呢？',py:'Tā zài nǎr ne?',en:'Where is he?'}],
-  '怎么': [{zh:'怎么去？',py:'Zěnme qù?',en:'How to get there?'},{zh:'怎么办？',py:'Zěnme bàn?',en:'What to do?'}],
-  '名字': [{zh:'你的名字？',py:'Nǐ de míngzi?',en:'Your name?'},{zh:'叫什么名字？',py:'Jiào shénme míngzi?',en:'What is the name?'}],
-  '岁': [{zh:'你几岁？',py:'Nǐ jǐ suì?',en:'How old are you?'},{zh:'他二十岁。',py:'Tā èrshí suì.',en:'He is twenty.'}],
-  '先生': [{zh:'先生好。',py:'Xiānshēng hǎo.',en:'Hello sir.'},{zh:'王先生。',py:'Wáng xiānshēng.',en:'Mr. Wang.'}],
-  '爸爸': [{zh:'爸爸在家。',py:'Bàba zài jiā.',en:'Dad is at home.'},{zh:'我爸爸。',py:'Wǒ bàba.',en:'My dad.'}],
-  '妈妈': [{zh:'妈妈在做饭。',py:'Māma zài zuòfàn.',en:'Mom is cooking.'},{zh:'妈妈很好。',py:'Māma hěn hǎo.',en:'Mom is well.'}],
-  '茶': [{zh:'喝茶。',py:'Hē chá.',en:'Drink tea.'},{zh:'中国茶。',py:'Zhōngguó chá.',en:'Chinese tea.'}],
-  '米饭': [{zh:'吃米饭。',py:'Chī mǐfàn.',en:'Eat rice.'},{zh:'米饭很好吃。',py:'Mǐfàn hěn hǎochī.',en:'Rice is tasty.'}],
-  '电影': [{zh:'看电影。',py:'Kàn diànyǐng.',en:'Watch a movie.'},{zh:'电影很好看。',py:'Diànyǐng hěn hǎokàn.',en:'The movie is great.'}],
-  '手机': [{zh:'我的手机。',py:'Wǒ de shǒujī.',en:'My phone.'},{zh:'手机在哪儿？',py:'Shǒujī zài nǎr?',en:'Where is the phone?'}],
-  '飞机': [{zh:'坐飞机。',py:'Zuò fēijī.',en:'Take a plane.'},{zh:'飞机很快。',py:'Fēijī hěn kuài.',en:'Planes are fast.'}],
-  '下雨': [{zh:'下雨了。',py:'Xiàyǔ le.',en:"It's raining."},{zh:'明天下雨。',py:'Míngtiān xiàyǔ.',en:'It rains tomorrow.'}],
-  '中国': [{zh:'中国很大。',py:'Zhōngguó hěn dà.',en:'China is big.'},{zh:'去中国。',py:'Qù Zhōngguó.',en:'Go to China.'}],
-  '医院': [{zh:'去医院。',py:'Qù yīyuàn.',en:'Go to the hospital.'},{zh:'医院在哪儿？',py:'Yīyuàn zài nǎr?',en:'Where is the hospital?'}],
-  '猫': [{zh:'小猫。',py:'Xiǎo māo.',en:'Kitten.'},{zh:'我有一只猫。',py:'Wǒ yǒu yì zhī māo.',en:'I have a cat.'}],
-  '狗': [{zh:'大狗。',py:'Dà gǒu.',en:'Big dog.'},{zh:'他有狗。',py:'Tā yǒu gǒu.',en:'He has a dog.'}],
-  '雨': [{zh:'雨很大。',py:'Yǔ hěn dà.',en:'Heavy rain.'},{zh:'下雨了。',py:'Xiàyǔ le.',en:"It's raining."}],
-  '路': [{zh:'这条路。',py:'Zhè tiáo lù.',en:'This road.'},{zh:'路很长。',py:'Lù hěn cháng.',en:'The road is long.'}],
-  '山': [{zh:'山很高。',py:'Shān hěn gāo.',en:'The mountain is tall.'},{zh:'去爬山。',py:'Qù páshān.',en:'Go climb a mountain.'}],
-  '太': [{zh:'太好了！',py:'Tài hǎo le!',en:'Great!'},{zh:'太贵了。',py:'Tài guì le.',en:'Too expensive.'}],
-  '真': [{zh:'真好！',py:'Zhēn hǎo!',en:'Really good!'},{zh:'真的吗？',py:'Zhēn de ma?',en:'Really?'}],
-  '几': [{zh:'几个？',py:'Jǐ gè?',en:'How many?'},{zh:'几点了？',py:'Jǐ diǎn le?',en:'What time is it?'}],
-  '学': [{zh:'学中文。',py:'Xué Zhōngwén.',en:'Learn Chinese.'},{zh:'我在学。',py:'Wǒ zài xué.',en:'I am learning.'}],
-  '字': [{zh:'写字。',py:'Xiě zì.',en:'Write characters.'},{zh:'这个字。',py:'Zhège zì.',en:'This character.'}],
-  '上': [{zh:'在桌子上。',py:'Zài zhuōzi shàng.',en:'On the table.'},{zh:'上楼。',py:'Shànglóu.',en:'Go upstairs.'}],
-  '下': [{zh:'下课了。',py:'Xiàkè le.',en:'Class is over.'},{zh:'坐下。',py:'Zuòxia.',en:'Sit down.'}],
-  '里': [{zh:'家里。',py:'Jiā lǐ.',en:'At home.'},{zh:'书包里。',py:'Shūbāo lǐ.',en:'In the backpack.'}],
-  '哪里': [{zh:'你去哪里？',py:'Nǐ qù nǎlǐ?',en:'Where are you going?'},{zh:'哪里？',py:'Nǎlǐ?',en:'Where?'}],
-  '这': [{zh:'这是我的。',py:'Zhè shì wǒ de.',en:'This is mine.'},{zh:'这个好。',py:'Zhège hǎo.',en:'This one is good.'}],
-  '那': [{zh:'那是谁？',py:'Nà shì shéi?',en:'Who is that?'},{zh:'那个好。',py:'Nàge hǎo.',en:'That one is good.'}],
-  '每': [{zh:'每天。',py:'Měi tiān.',en:'Every day.'},{zh:'每个人。',py:'Měi gè rén.',en:'Everyone.'}],
-  '话': [{zh:'说话。',py:'Shuōhuà.',en:'Speak.'},{zh:'他说的话。',py:'Tā shuō de huà.',en:'His words.'}],
-  '爱': [{zh:'我爱你。',py:'Wǒ ài nǐ.',en:'I love you.'},{zh:'我爱中国。',py:'Wǒ ài Zhōngguó.',en:'I love China.'}],
-  '跑': [{zh:'他在跑。',py:'Tā zài pǎo.',en:'He is running.'},{zh:'别跑！',py:'Bié pǎo!',en:"Don't run!"}],
-  '笑': [{zh:'她笑了。',py:'Tā xiào le.',en:'She smiled.'},{zh:'别笑。',py:'Bié xiào.',en:"Don't laugh."}],
-  '睡觉': [{zh:'我要睡觉。',py:'Wǒ yào shuìjiào.',en:'I want to sleep.'},{zh:'睡觉了。',py:'Shuìjiào le.',en:'Time to sleep.'}],
-  '起床': [{zh:'快起床！',py:'Kuài qǐchuáng!',en:'Get up!'},{zh:'六点起床。',py:'Liù diǎn qǐchuáng.',en:'Get up at six.'}],
-  '生日': [{zh:'生日快乐！',py:'Shēngrì kuàilè!',en:'Happy birthday!'},{zh:'你的生日？',py:'Nǐ de shēngrì?',en:'Your birthday?'}],
-  '穿': [{zh:'穿衣服。',py:'Chuān yīfu.',en:'Put on clothes.'},{zh:'穿什么？',py:'Chuān shénme?',en:'What to wear?'}],
-  '苹果': [{zh:'吃苹果。',py:'Chī píngguǒ.',en:'Eat an apple.'},{zh:'苹果很甜。',py:'Píngguǒ hěn tián.',en:'The apple is sweet.'}],
-  '花': [{zh:'花很好看。',py:'Huā hěn hǎokàn.',en:'The flowers are pretty.'},{zh:'红花。',py:'Hóng huā.',en:'Red flowers.'}],
-  '鸟': [{zh:'小鸟。',py:'Xiǎo niǎo.',en:'Little bird.'},{zh:'鸟在飞。',py:'Niǎo zài fēi.',en:'The bird is flying.'}],
-  '鱼': [{zh:'吃鱼。',py:'Chī yú.',en:'Eat fish.'},{zh:'鱼很大。',py:'Yú hěn dà.',en:'The fish is big.'}],
-  '河': [{zh:'大河。',py:'Dà hé.',en:'Big river.'},{zh:'河水很清。',py:'Hé shuǐ hěn qīng.',en:'The river is clear.'}],
-  '白': [{zh:'白色的。',py:'Báisè de.',en:'White.'},{zh:'雪是白的。',py:'Xuě shì bái de.',en:'Snow is white.'}],
-  '黑': [{zh:'天黑了。',py:'Tiān hēi le.',en:"It's dark."},{zh:'黑猫。',py:'Hēi māo.',en:'Black cat.'}],
-  '红': [{zh:'红色的花。',py:'Hóngsè de huā.',en:'Red flowers.'},{zh:'红的好看。',py:'Hóng de hǎokàn.',en:'Red looks nice.'}],
-  '饭店': [{zh:'去饭店。',py:'Qù fàndiàn.',en:'Go to the restaurant.'},{zh:'饭店很好。',py:'Fàndiàn hěn hǎo.',en:'The restaurant is good.'}],
-  '四': [{zh:'四个人。',py:'Sì gè rén.',en:'Four people.'},{zh:'四月。',py:'Sì yuè.',en:'April.'}],
-  '五': [{zh:'五块钱。',py:'Wǔ kuài qián.',en:'Five yuan.'},{zh:'五个。',py:'Wǔ gè.',en:'Five.'}],
-  '六': [{zh:'六点了。',py:'Liù diǎn le.',en:"It's six o'clock."},{zh:'六月。',py:'Liù yuè.',en:'June.'}],
-  '七': [{zh:'七天。',py:'Qī tiān.',en:'Seven days.'},{zh:'七个人。',py:'Qī gè rén.',en:'Seven people.'}],
-  '八': [{zh:'八点上课。',py:'Bā diǎn shàngkè.',en:'Class at eight.'},{zh:'八月。',py:'Bā yuè.',en:'August.'}],
-  '九': [{zh:'九块钱。',py:'Jiǔ kuài qián.',en:'Nine yuan.'},{zh:'九月。',py:'Jiǔ yuè.',en:'September.'}],
-  '十': [{zh:'十个人。',py:'Shí gè rén.',en:'Ten people.'},{zh:'十二月。',py:'Shí èr yuè.',en:'December.'}],
-  '百': [{zh:'一百块。',py:'Yì bǎi kuài.',en:'One hundred yuan.'},{zh:'三百人。',py:'Sān bǎi rén.',en:'Three hundred people.'}],
-  '零': [{zh:'零度。',py:'Líng dù.',en:'Zero degrees.'},{zh:'一零五。',py:'Yī líng wǔ.',en:'One-oh-five.'}],
-  '两': [{zh:'两个人。',py:'Liǎng gè rén.',en:'Two people.'},{zh:'两天。',py:'Liǎng tiān.',en:'Two days.'}],
-  '半': [{zh:'一半。',py:'Yí bàn.',en:'One half.'},{zh:'三点半。',py:'Sān diǎn bàn.',en:'Three thirty.'}],
-  '半天': [{zh:'等了半天。',py:'Děng le bàntiān.',en:'Waited a long time.'},{zh:'半天没来。',py:'Bàntiān méi lái.',en:'Hasn\'t come for a while.'}],
-  '半年': [{zh:'半年了。',py:'Bàn nián le.',en:'Half a year.'},{zh:'学了半年中文。',py:'Xué le bàn nián Zhōngwén.',en:'Studied Chinese for half a year.'}],
-  '个': [{zh:'一个人。',py:'Yí gè rén.',en:'One person.'},{zh:'三个。',py:'Sān gè.',en:'Three.'}],
-  '本': [{zh:'一本书。',py:'Yì běn shū.',en:'A book.'},{zh:'这本书。',py:'Zhè běn shū.',en:'This book.'}],
-  '块': [{zh:'五块钱。',py:'Wǔ kuài qián.',en:'Five yuan.'},{zh:'一块。',py:'Yí kuài.',en:'One piece.'}],
-  '元': [{zh:'十元。',py:'Shí yuán.',en:'Ten yuan.'},{zh:'五元钱。',py:'Wǔ yuán qián.',en:'Five yuan.'}],
-  '些': [{zh:'有一些。',py:'Yǒu yìxiē.',en:'There are some.'},{zh:'这些书。',py:'Zhèxiē shū.',en:'These books.'}],
-  '次': [{zh:'第一次。',py:'Dì yī cì.',en:'First time.'},{zh:'下次再来。',py:'Xià cì zài lái.',en:'Come again next time.'}],
-  '第': [{zh:'第一。',py:'Dì yī.',en:'First.'},{zh:'第二个。',py:'Dì èr gè.',en:'The second.'}],
-  '也': [{zh:'我也去。',py:'Wǒ yě qù.',en:'I go too.'},{zh:'他也是。',py:'Tā yě shì.',en:'He is too.'}],
-  '就': [{zh:'我就来。',py:'Wǒ jiù lái.',en:"I'll be right there."},{zh:'就是他。',py:'Jiù shì tā.',en:"It's him."}],
-  '再': [{zh:'再见！',py:'Zàijiàn!',en:'Goodbye!'},{zh:'再说一次。',py:'Zài shuō yí cì.',en:'Say it again.'}],
-  '还': [{zh:'还有吗？',py:'Hái yǒu ma?',en:'Is there more?'},{zh:'他还在。',py:'Tā hái zài.',en:'He is still here.'}],
-  '最': [{zh:'最好的。',py:'Zuì hǎo de.',en:'The best.'},{zh:'我最喜欢。',py:'Wǒ zuì xǐhuan.',en:'I like it most.'}],
-  '非常': [{zh:'非常好！',py:'Fēicháng hǎo!',en:'Very good!'},{zh:'非常谢谢。',py:'Fēicháng xièxie.',en:'Thank you very much.'}],
-  '常': [{zh:'他常来。',py:'Tā cháng lái.',en:'He comes often.'},{zh:'常常去。',py:'Chángcháng qù.',en:'Go often.'}],
-  '常常': [{zh:'我常常看书。',py:'Wǒ chángcháng kànshū.',en:'I often read.'},{zh:'常常下雨。',py:'Chángcháng xiàyǔ.',en:'It often rains.'}],
-  '正': [{zh:'正好。',py:'Zhènghǎo.',en:'Just right.'},{zh:'正是他。',py:'Zhèng shì tā.',en:"It's exactly him."}],
+  // ===== HSK 1 — Natural example sentences (shorter 4-8 chars + longer 8-16 chars) =====
+  '你好': [{zh:'你好，请进！',py:'Nǐ hǎo, qǐng jìn!',en:'Hello, please come in!'},{zh:'你好，你是新来的学生吗？',py:'Nǐ hǎo, nǐ shì xīn lái de xuéshēng ma?',en:'Hello, are you the new student?'}],
+  '谢谢': [{zh:'谢谢你的帮忙！',py:'Xièxie nǐ de bāngmáng!',en:'Thanks for your help!'},{zh:'非常谢谢，你人真好。',py:'Fēicháng xièxie, nǐ rén zhēn hǎo.',en:'Thank you so much, you are so kind.'}],
+  '是': [{zh:'这是我的猫。',py:'Zhè shì wǒ de māo.',en:'This is my cat.'},{zh:'他是从北京来的老师。',py:'Tā shì cóng Běijīng lái de lǎoshī.',en:'He is a teacher from Beijing.'}],
+  '不': [{zh:'我今天不忙。',py:'Wǒ jīntiān bù máng.',en:"I'm not busy today."},{zh:'他不想去，他想在家休息。',py:'Tā bù xiǎng qù, tā xiǎng zài jiā xiūxi.',en:"He doesn't want to go, he wants to rest at home."}],
+  '我': [{zh:'我叫小明。',py:'Wǒ jiào Xiǎo Míng.',en:'My name is Xiao Ming.'},{zh:'我从中国来，现在住在这里。',py:'Wǒ cóng Zhōngguó lái, xiànzài zhù zài zhèlǐ.',en:'I come from China and live here now.'}],
+  '你': [{zh:'你想喝什么？',py:'Nǐ xiǎng hē shénme?',en:'What do you want to drink?'},{zh:'你明天有时间吗？我们一起去。',py:'Nǐ míngtiān yǒu shíjiān ma? Wǒmen yìqǐ qù.',en:'Are you free tomorrow? Let\'s go together.'}],
+  '他': [{zh:'他在哪儿呢？',py:'Tā zài nǎr ne?',en:'Where is he?'},{zh:'他每天早上六点起床跑步。',py:'Tā měi tiān zǎoshang liù diǎn qǐchuáng pǎobù.',en:'He gets up at six every morning to run.'}],
+  '她': [{zh:'她笑了一下。',py:'Tā xiào le yíxià.',en:'She smiled briefly.'},{zh:'她说她明天要去看电影。',py:'Tā shuō tā míngtiān yào qù kàn diànyǐng.',en:'She said she wants to see a movie tomorrow.'}],
+  '的': [{zh:'这是谁的？',py:'Zhè shì shéi de?',en:'Whose is this?'},{zh:'桌子上的那本书是我的。',py:'Zhuōzi shàng de nà běn shū shì wǒ de.',en:'That book on the table is mine.'}],
+  '了': [{zh:'下雨了！',py:'Xiàyǔ le!',en:"It's raining!"},{zh:'我已经吃了，你们去吧。',py:'Wǒ yǐjīng chī le, nǐmen qù ba.',en:"I already ate, you guys go ahead."}],
+  '吗': [{zh:'你累了吗？',py:'Nǐ lèi le ma?',en:'Are you tired?'},{zh:'这个好吃吗？我也想试试。',py:'Zhège hǎochī ma? Wǒ yě xiǎng shìshi.',en:'Is this tasty? I want to try it too.'}],
+  '什么': [{zh:'你在做什么？',py:'Nǐ zài zuò shénme?',en:'What are you doing?'},{zh:'你最喜欢吃什么水果？',py:'Nǐ zuì xǐhuan chī shénme shuǐguǒ?',en:'What fruit do you like most?'}],
+  '吃': [{zh:'我们去吃饭吧！',py:'Wǒmen qù chīfàn ba!',en:"Let's go eat!"},{zh:'你早上吃了什么？我吃了面包。',py:'Nǐ zǎoshang chī le shénme? Wǒ chī le miànbāo.',en:'What did you eat this morning? I had bread.'}],
+  '喝': [{zh:'你想喝什么？',py:'Nǐ xiǎng hē shénme?',en:'What would you like to drink?'},{zh:'我每天早上都喝一杯茶。',py:'Wǒ měi tiān zǎoshang dōu hē yì bēi chá.',en:'I drink a cup of tea every morning.'}],
+  '看': [{zh:'你看，下雪了！',py:'Nǐ kàn, xiàxuě le!',en:'Look, it\'s snowing!'},{zh:'我们晚上一起看电影吧。',py:'Wǒmen wǎnshang yìqǐ kàn diànyǐng ba.',en:'Let\'s watch a movie together tonight.'}],
+  '说': [{zh:'你说什么？',py:'Nǐ shuō shénme?',en:'What did you say?'},{zh:'请你说慢一点儿，好吗？',py:'Qǐng nǐ shuō màn yìdiǎnr, hǎo ma?',en:'Please speak a bit slower, okay?'}],
+  '去': [{zh:'我们去吧！',py:'Wǒmen qù ba!',en:"Let's go!"},{zh:'你想去哪儿？我想去商店买东西。',py:'Nǐ xiǎng qù nǎr? Wǒ xiǎng qù shāngdiàn mǎi dōngxi.',en:'Where do you want to go? I want to go shopping.'}],
+  '来': [{zh:'快来看看！',py:'Kuài lái kànkan!',en:'Come take a look!'},{zh:'他是昨天来的，今天就走了。',py:'Tā shì zuótiān lái de, jīntiān jiù zǒu le.',en:'He came yesterday and left today.'}],
+  '好': [{zh:'今天天气真好！',py:'Jīntiān tiānqì zhēn hǎo!',en:'The weather is really nice today!'},{zh:'这个好不好？我觉得不错。',py:'Zhège hǎo bù hǎo? Wǒ juéde búcuò.',en:'Is this good? I think it\'s not bad.'}],
+  '大': [{zh:'你家大不大？',py:'Nǐ jiā dà bú dà?',en:'Is your home big?'},{zh:'外面的风很大，别出去了。',py:'Wàimiàn de fēng hěn dà, bié chūqù le.',en:'The wind outside is strong, don\'t go out.'}],
+  '小': [{zh:'这只小狗真可爱。',py:'Zhè zhī xiǎo gǒu zhēn kě\'ài.',en:'This puppy is so cute.'},{zh:'他家有一个小花园，很好看。',py:'Tā jiā yǒu yí gè xiǎo huāyuán, hěn hǎokàn.',en:'His home has a small garden, it\'s beautiful.'}],
+  '多': [{zh:'今天人真多！',py:'Jīntiān rén zhēn duō!',en:'So many people today!'},{zh:'这里的东西不多，我们去别的商店看看。',py:'Zhèlǐ de dōngxi bù duō, wǒmen qù bié de shāngdiàn kànkan.',en:'There isn\'t much here, let\'s check another store.'}],
+  '少': [{zh:'来的人很少。',py:'Lái de rén hěn shǎo.',en:'Few people came.'},{zh:'今天作业少，我们出去玩儿吧！',py:'Jīntiān zuòyè shǎo, wǒmen chūqù wánr ba!',en:'Little homework today, let\'s go play!'}],
+  '在': [{zh:'你在哪儿呢？',py:'Nǐ zài nǎr ne?',en:'Where are you?'},{zh:'我在家看书，你要来吗？',py:'Wǒ zài jiā kànshū, nǐ yào lái ma?',en:'I\'m reading at home, do you want to come?'}],
+  '有': [{zh:'你有时间吗？',py:'Nǐ yǒu shíjiān ma?',en:'Do you have time?'},{zh:'我们家有两只猫和一只狗。',py:'Wǒmen jiā yǒu liǎng zhī māo hé yì zhī gǒu.',en:'Our family has two cats and one dog.'}],
+  '没有': [{zh:'我没有带钱。',py:'Wǒ méiyǒu dài qián.',en:"I didn't bring money."},{zh:'今天没有课，你想做什么？',py:'Jīntiān méiyǒu kè, nǐ xiǎng zuò shénme?',en:'No class today, what do you want to do?'}],
+  '人': [{zh:'那个人是谁？',py:'Nàge rén shì shéi?',en:'Who is that person?'},{zh:'这里的人都很好，我很喜欢。',py:'Zhèlǐ de rén dōu hěn hǎo, wǒ hěn xǐhuan.',en:'The people here are all nice, I like it.'}],
+  '一': [{zh:'给我一个吧。',py:'Gěi wǒ yí gè ba.',en:'Give me one, please.'},{zh:'我们一起去吃饭，好不好？',py:'Wǒmen yìqǐ qù chīfàn, hǎo bù hǎo?',en:'Let\'s go eat together, okay?'}],
+  '二': [{zh:'我住在二楼。',py:'Wǒ zhù zài èr lóu.',en:'I live on the second floor.'},{zh:'请你再说一次，我没听到。',py:'Qǐng nǐ zài shuō yí cì, wǒ méi tīngdào.',en:'Please say it again, I didn\'t hear.'}],
+  '三': [{zh:'我等了三天了。',py:'Wǒ děng le sān tiān le.',en:'I\'ve waited three days.'},{zh:'我们三个人一起去看电影。',py:'Wǒmen sān gè rén yìqǐ qù kàn diànyǐng.',en:'The three of us are going to see a movie.'}],
+  '想': [{zh:'我好想回家。',py:'Wǒ hǎo xiǎng huí jiā.',en:'I really want to go home.'},{zh:'我想学做中国菜，你能教我吗？',py:'Wǒ xiǎng xué zuò Zhōngguó cài, nǐ néng jiāo wǒ ma?',en:'I want to learn to cook Chinese food, can you teach me?'}],
+  '会': [{zh:'你会做饭吗？',py:'Nǐ huì zuòfàn ma?',en:'Can you cook?'},{zh:'他不会说中文，但是他在学。',py:'Tā bú huì shuō Zhōngwén, dànshì tā zài xué.',en:"He can't speak Chinese, but he's learning."}],
+  '能': [{zh:'你能帮我吗？',py:'Nǐ néng bāng wǒ ma?',en:'Can you help me?'},{zh:'今天太忙了，我不能去看你。',py:'Jīntiān tài máng le, wǒ bù néng qù kàn nǐ.',en:"I'm too busy today, I can't visit you."}],
+  '很': [{zh:'她唱得很好听。',py:'Tā chàng de hěn hǎotīng.',en:'She sings very well.'},{zh:'这个地方很远，坐车要两个小时。',py:'Zhège dìfang hěn yuǎn, zuò chē yào liǎng gè xiǎoshí.',en:'This place is far, it takes two hours by car.'}],
+  '都': [{zh:'我们都来了。',py:'Wǒmen dōu lái le.',en:'We all came.'},{zh:'这些菜我都喜欢吃，都很好吃。',py:'Zhèxiē cài wǒ dōu xǐhuan chī, dōu hěn hǎochī.',en:'I like all these dishes, they\'re all delicious.'}],
+  '和': [{zh:'我和你一起去。',py:'Wǒ hé nǐ yìqǐ qù.',en:"I'll go with you."},{zh:'爸爸和妈妈都在家等我们。',py:'Bàba hé māma dōu zài jiā děng wǒmen.',en:'Mom and dad are both waiting for us at home.'}],
+  '做': [{zh:'你在做什么呢？',py:'Nǐ zài zuò shénme ne?',en:'What are you doing?'},{zh:'妈妈在做饭，我在做作业。',py:'Māma zài zuòfàn, wǒ zài zuò zuòyè.',en:'Mom is cooking, I\'m doing homework.'}],
+  '工作': [{zh:'他工作很忙。',py:'Tā gōngzuò hěn máng.',en:'He\'s very busy with work.'},{zh:'你在哪儿工作？我在学校工作。',py:'Nǐ zài nǎr gōngzuò? Wǒ zài xuéxiào gōngzuò.',en:'Where do you work? I work at a school.'}],
+  '学习': [{zh:'他很爱学习。',py:'Tā hěn ài xuéxí.',en:'He loves studying.'},{zh:'我在家学习中文，每天学两个小时。',py:'Wǒ zài jiā xuéxí Zhōngwén, měi tiān xué liǎng gè xiǎoshí.',en:'I study Chinese at home, two hours every day.'}],
+  '学生': [{zh:'他们都是学生。',py:'Tāmen dōu shì xuéshēng.',en:'They are all students.'},{zh:'我们班有二十个学生，都很认真。',py:'Wǒmen bān yǒu èrshí gè xuéshēng, dōu hěn rènzhēn.',en:'Our class has twenty students, all very serious.'}],
+  '老师': [{zh:'老师，我有问题。',py:'Lǎoshī, wǒ yǒu wèntí.',en:'Teacher, I have a question.'},{zh:'我们的老师说得很慢，很好。',py:'Wǒmen de lǎoshī shuō de hěn màn, hěn hǎo.',en:'Our teacher speaks slowly, which is nice.'}],
+  '学校': [{zh:'学校离家很近。',py:'Xuéxiào lí jiā hěn jìn.',en:'The school is close to home.'},{zh:'我的学校不大，但是很好看。',py:'Wǒ de xuéxiào bú dà, dànshì hěn hǎokàn.',en:'My school isn\'t big, but it\'s beautiful.'}],
+  '朋友': [{zh:'你是我最好的朋友。',py:'Nǐ shì wǒ zuì hǎo de péngyou.',en:'You are my best friend.'},{zh:'我想请朋友来家里吃饭。',py:'Wǒ xiǎng qǐng péngyou lái jiā lǐ chīfàn.',en:'I want to invite friends to eat at my home.'}],
+  '家': [{zh:'你家在哪儿？',py:'Nǐ jiā zài nǎr?',en:'Where is your home?'},{zh:'下班以后我想快点儿回家。',py:'Xiàbān yǐhòu wǒ xiǎng kuài diǎnr huí jiā.',en:'After work I want to hurry home.'}],
+  '水': [{zh:'请给我一杯水。',py:'Qǐng gěi wǒ yì bēi shuǐ.',en:'Please give me a glass of water.'},{zh:'天太热了，多喝一点儿水吧。',py:'Tiān tài rè le, duō hē yìdiǎnr shuǐ ba.',en:'It\'s too hot, drink a bit more water.'}],
+  '书': [{zh:'这本书真好看！',py:'Zhè běn shū zhēn hǎokàn!',en:'This book is really good!'},{zh:'我在书店买了三本书，都很有意思。',py:'Wǒ zài shūdiàn mǎi le sān běn shū, dōu hěn yǒu yìsi.',en:'I bought three books at the bookstore, all very interesting.'}],
+  '钱': [{zh:'这个多少钱？',py:'Zhège duōshao qián?',en:'How much is this?'},{zh:'我今天没有带钱，你能帮我吗？',py:'Wǒ jīntiān méiyǒu dài qián, nǐ néng bāng wǒ ma?',en:'I didn\'t bring money today, can you help me?'}],
+  '天': [{zh:'今天天气真好。',py:'Jīntiān tiānqì zhēn hǎo.',en:'The weather is really nice today.'},{zh:'我在中国住了一百天了。',py:'Wǒ zài Zhōngguó zhù le yì bǎi tiān le.',en:'I\'ve lived in China for a hundred days.'}],
+  '今天': [{zh:'今天是星期几？',py:'Jīntiān shì xīngqī jǐ?',en:'What day is it today?'},{zh:'今天的天气比昨天好多了。',py:'Jīntiān de tiānqì bǐ zuótiān hǎo duō le.',en:'Today\'s weather is much better than yesterday.'}],
+  '明天': [{zh:'明天你来吗？',py:'Míngtiān nǐ lái ma?',en:'Are you coming tomorrow?'},{zh:'明天要下雨，记得带伞。',py:'Míngtiān yào xiàyǔ, jìde dài sǎn.',en:'It will rain tomorrow, remember your umbrella.'}],
+  '昨天': [{zh:'昨天我没来。',py:'Zuótiān wǒ méi lái.',en:"I didn't come yesterday."},{zh:'昨天晚上我和朋友看了一个电影。',py:'Zuótiān wǎnshang wǒ hé péngyou kàn le yí gè diànyǐng.',en:'Last night I watched a movie with friends.'}],
+  '时候': [{zh:'你什么时候走？',py:'Nǐ shénme shíhou zǒu?',en:'When are you leaving?'},{zh:'我小时候很喜欢在外面玩儿。',py:'Wǒ xiǎo shíhou hěn xǐhuan zài wàimiàn wánr.',en:'When I was young I loved playing outside.'}],
+  '东西': [{zh:'你买了什么东西？',py:'Nǐ mǎi le shénme dōngxi?',en:'What did you buy?'},{zh:'我忘了带东西，要回去拿。',py:'Wǒ wàng le dài dōngxi, yào huíqù ná.',en:'I forgot to bring my stuff, I need to go back.'}],
+  '喜欢': [{zh:'我很喜欢这里。',py:'Wǒ hěn xǐhuan zhèlǐ.',en:'I really like it here.'},{zh:'你喜欢看书还是看电影？',py:'Nǐ xǐhuan kànshū háishi kàn diànyǐng?',en:'Do you prefer reading or watching movies?'}],
+  '知道': [{zh:'我不知道怎么走。',py:'Wǒ bù zhīdào zěnme zǒu.',en:"I don't know the way."},{zh:'你知道那个饭店在哪儿吗？',py:'Nǐ zhīdào nàge fàndiàn zài nǎr ma?',en:'Do you know where that restaurant is?'}],
+  '觉得': [{zh:'你觉得怎么样？',py:'Nǐ juéde zěnmeyàng?',en:'What do you think?'},{zh:'我觉得今天的天气比昨天好。',py:'Wǒ juéde jīntiān de tiānqì bǐ zuótiān hǎo.',en:"I think today's weather is better than yesterday."}],
+  '高兴': [{zh:'认识你很高兴！',py:'Rènshi nǐ hěn gāoxìng!',en:'Nice to meet you!'},{zh:'听到这个好消息，我非常高兴。',py:'Tīngdào zhège hǎo xiāoxi, wǒ fēicháng gāoxìng.',en:'Hearing this good news, I am very happy.'}],
+  '写': [{zh:'请写在这里。',py:'Qǐng xiě zài zhèlǐ.',en:'Please write it here.'},{zh:'我每天都写几个汉字练习。',py:'Wǒ měi tiān dōu xiě jǐ gè hànzì liànxí.',en:'I practice writing a few characters every day.'}],
+  '读': [{zh:'请大声读一下。',py:'Qǐng dàshēng dú yíxià.',en:'Please read it aloud.'},{zh:'我很喜欢读书，每天都看。',py:'Wǒ hěn xǐhuan dúshū, měi tiān dōu kàn.',en:'I love reading, I read every day.'}],
+  '走': [{zh:'我们走路去吧。',py:'Wǒmen zǒulù qù ba.',en:"Let's walk there."},{zh:'他已经走了，你没看到吗？',py:'Tā yǐjīng zǒu le, nǐ méi kàndào ma?',en:"He already left, didn't you see?"}],
+  '住': [{zh:'你住在哪儿？',py:'Nǐ zhù zài nǎr?',en:'Where do you live?'},{zh:'我住在学校旁边，走路五分钟。',py:'Wǒ zhù zài xuéxiào pángbiān, zǒulù wǔ fēnzhōng.',en:'I live next to school, a five-minute walk.'}],
+  '买': [{zh:'我想去买东西。',py:'Wǒ xiǎng qù mǎi dōngxi.',en:'I want to go shopping.'},{zh:'你帮我买一瓶水，好吗？',py:'Nǐ bāng wǒ mǎi yì píng shuǐ, hǎo ma?',en:'Buy me a bottle of water, okay?'}],
+  '给': [{zh:'这个给你吧。',py:'Zhège gěi nǐ ba.',en:'Here, this is for you.'},{zh:'妈妈给我做了很好吃的饭。',py:'Māma gěi wǒ zuò le hěn hǎochī de fàn.',en:'Mom made me a delicious meal.'}],
+  '听': [{zh:'你听到了吗？',py:'Nǐ tīngdào le ma?',en:'Did you hear that?'},{zh:'我很喜欢听中文歌，很好听。',py:'Wǒ hěn xǐhuan tīng Zhōngwén gē, hěn hǎotīng.',en:'I love listening to Chinese songs, they sound great.'}],
+  '问': [{zh:'我能问你一下吗？',py:'Wǒ néng wèn nǐ yíxià ma?',en:'May I ask you something?'},{zh:'他问我明天去不去上课。',py:'Tā wèn wǒ míngtiān qù bú qù shàngkè.',en:'He asked me if I\'m going to class tomorrow.'}],
+  '回': [{zh:'你什么时候回来？',py:'Nǐ shénme shíhou huílái?',en:'When are you coming back?'},{zh:'下班了，我要回家做饭了。',py:'Xiàbān le, wǒ yào huí jiā zuòfàn le.',en:'I\'m off work, I need to go home and cook.'}],
+  '开': [{zh:'请帮我开一下门。',py:'Qǐng bāng wǒ kāi yíxià mén.',en:'Please open the door for me.'},{zh:'他刚学会开车，开得很慢。',py:'Tā gāng xuéhuì kāichē, kāi de hěn màn.',en:'He just learned to drive, so he drives slowly.'}],
+  '关': [{zh:'你关灯了吗？',py:'Nǐ guān dēng le ma?',en:'Did you turn off the light?'},{zh:'出去的时候请把门关上。',py:'Chūqù de shíhou qǐng bǎ mén guānshang.',en:'Please close the door when you leave.'}],
+  '找': [{zh:'你在找什么呢？',py:'Nǐ zài zhǎo shénme ne?',en:'What are you looking for?'},{zh:'我找了半天，还是没找到。',py:'Wǒ zhǎo le bàntiān, háishi méi zhǎodào.',en:'I searched for a long time but still can\'t find it.'}],
+  '等': [{zh:'等一下我就来！',py:'Děng yíxià wǒ jiù lái!',en:'Wait a moment, I\'m coming!'},{zh:'我在门口等你，快一点儿。',py:'Wǒ zài ménkǒu děng nǐ, kuài yìdiǎnr.',en:'I\'m waiting for you at the door, hurry up.'}],
+  '快': [{zh:'快来看这个！',py:'Kuài lái kàn zhège!',en:'Come look at this!'},{zh:'时间过得真快，一年了。',py:'Shíjiān guò de zhēn kuài, yì nián le.',en:'Time goes so fast, it\'s been a year.'}],
+  '慢': [{zh:'请你说慢一点儿。',py:'Qǐng nǐ shuō màn yìdiǎnr.',en:'Please speak a bit slower.'},{zh:'别着急，慢慢来，不急。',py:'Bié zhāojí, mànmàn lái, bù jí.',en:'Don\'t worry, take your time, no rush.'}],
+  '高': [{zh:'那座山好高啊！',py:'Nà zuò shān hǎo gāo a!',en:'That mountain is so tall!'},{zh:'哥哥比我高很多，他一米八。',py:'Gēge bǐ wǒ gāo hěn duō, tā yī mǐ bā.',en:'My brother is much taller than me, he\'s 1.8 meters.'}],
+  '长': [{zh:'她的头发好长。',py:'Tā de tóufa hǎo cháng.',en:'Her hair is so long.'},{zh:'从这里到那里要走很长的路。',py:'Cóng zhèlǐ dào nàlǐ yào zǒu hěn cháng de lù.',en:'It\'s a long walk from here to there.'}],
+  '热': [{zh:'今天好热啊！',py:'Jīntiān hǎo rè a!',en:'It\'s so hot today!'},{zh:'这杯茶太热了，等一下再喝。',py:'Zhè bēi chá tài rè le, děng yíxià zài hē.',en:'This tea is too hot, wait a moment before drinking.'}],
+  '冷': [{zh:'外面好冷啊！',py:'Wàimiàn hǎo lěng a!',en:'It\'s so cold outside!'},{zh:'冬天很冷，你要多穿衣服。',py:'Dōngtiān hěn lěng, nǐ yào duō chuān yīfu.',en:'It\'s cold in winter, wear more clothes.'}],
+  '对': [{zh:'对，就是这个。',py:'Duì, jiù shì zhège.',en:'Right, this is the one.'},{zh:'你说得很对，我也这么觉得。',py:'Nǐ shuō de hěn duì, wǒ yě zhème juéde.',en:'You\'re right, I think so too.'}],
+  '错': [{zh:'这个字写错了。',py:'Zhège zì xiě cuò le.',en:'This character is wrong.'},{zh:'对不起，我说错了，不是明天。',py:'Duìbùqǐ, wǒ shuō cuò le, bú shì míngtiān.',en:'Sorry, I misspoke, it\'s not tomorrow.'}],
+  '到': [{zh:'你什么时候到？',py:'Nǐ shénme shíhou dào?',en:'When will you arrive?'},{zh:'我到家了，你放心吧。',py:'Wǒ dào jiā le, nǐ fàngxīn ba.',en:'I\'m home now, don\'t worry.'}],
+  '吧': [{zh:'我们走吧！',py:'Wǒmen zǒu ba!',en:"Let's go!"},{zh:'下雨了，别出去了吧。',py:'Xiàyǔ le, bié chūqù le ba.',en:'It\'s raining, let\'s not go out.'}],
+  '呢': [{zh:'我去吃饭，你呢？',py:'Wǒ qù chīfàn, nǐ ne?',en:'I\'m going to eat, how about you?'},{zh:'他说他在家呢，让我们去找他。',py:'Tā shuō tā zài jiā ne, ràng wǒmen qù zhǎo tā.',en:'He says he\'s at home, he wants us to visit him.'}],
+  '怎么': [{zh:'这个字怎么读？',py:'Zhège zì zěnme dú?',en:'How do you read this character?'},{zh:'你怎么还没吃饭？快去吃吧。',py:'Nǐ zěnme hái méi chīfàn? Kuài qù chī ba.',en:'How come you haven\'t eaten yet? Go eat now.'}],
+  '名字': [{zh:'请问你叫什么名字？',py:'Qǐngwèn nǐ jiào shénme míngzi?',en:'May I ask your name?'},{zh:'这个地方的名字很好听。',py:'Zhège dìfang de míngzi hěn hǎotīng.',en:'The name of this place sounds beautiful.'}],
+  '岁': [{zh:'你今年多大了？',py:'Nǐ jīnnián duō dà le?',en:'How old are you this year?'},{zh:'我弟弟今年十岁了，上小学。',py:'Wǒ dìdi jīnnián shí suì le, shàng xiǎoxué.',en:'My brother is ten this year, in primary school.'}],
+  '先生': [{zh:'张先生，你好！',py:'Zhāng xiānshēng, nǐ hǎo!',en:'Hello, Mr. Zhang!'},{zh:'先生，请问这个多少钱？',py:'Xiānshēng, qǐngwèn zhège duōshao qián?',en:'Sir, how much is this please?'}],
+  '爸爸': [{zh:'爸爸，你回来了！',py:'Bàba, nǐ huílái le!',en:'Dad, you\'re back!'},{zh:'我爸爸每天六点就起床工作。',py:'Wǒ bàba měi tiān liù diǎn jiù qǐchuáng gōngzuò.',en:'My dad gets up at six every day to work.'}],
+  '妈妈': [{zh:'妈妈做的菜最好吃。',py:'Māma zuò de cài zuì hǎochī.',en:'Mom\'s cooking is the best.'},{zh:'妈妈让我早一点儿回家吃饭。',py:'Māma ràng wǒ zǎo yìdiǎnr huí jiā chīfàn.',en:'Mom told me to come home early for dinner.'}],
+  '茶': [{zh:'来，喝杯茶吧。',py:'Lái, hē bēi chá ba.',en:'Come, have a cup of tea.'},{zh:'中国人很喜欢喝茶，特别是绿茶。',py:'Zhōngguó rén hěn xǐhuan hē chá, tèbié shì lǜchá.',en:'Chinese people love tea, especially green tea.'}],
+  '米饭': [{zh:'你想吃米饭吗？',py:'Nǐ xiǎng chī mǐfàn ma?',en:'Do you want rice?'},{zh:'我做的米饭太多了，你帮我吃一点儿。',py:'Wǒ zuò de mǐfàn tài duō le, nǐ bāng wǒ chī yìdiǎnr.',en:'I made too much rice, help me eat some.'}],
+  '电影': [{zh:'这个电影好看吗？',py:'Zhège diànyǐng hǎokàn ma?',en:'Is this movie good?'},{zh:'我想请你去看电影，你有时间吗？',py:'Wǒ xiǎng qǐng nǐ qù kàn diànyǐng, nǐ yǒu shíjiān ma?',en:'I\'d like to invite you to a movie, are you free?'}],
+  '手机': [{zh:'你的手机真好看。',py:'Nǐ de shǒujī zhēn hǎokàn.',en:'Your phone looks really nice.'},{zh:'我手机没电了，能用你的吗？',py:'Wǒ shǒujī méi diàn le, néng yòng nǐ de ma?',en:'My phone is dead, can I use yours?'}],
+  '飞机': [{zh:'飞机几点到？',py:'Fēijī jǐ diǎn dào?',en:'What time does the plane arrive?'},{zh:'坐飞机去北京要两个小时。',py:'Zuò fēijī qù Běijīng yào liǎng gè xiǎoshí.',en:'Flying to Beijing takes two hours.'}],
+  '下雨': [{zh:'看，外面下雨了！',py:'Kàn, wàimiàn xiàyǔ le!',en:'Look, it\'s raining outside!'},{zh:'今天下雨了，我们在家看电影吧。',py:'Jīntiān xiàyǔ le, wǒmen zài jiā kàn diànyǐng ba.',en:'It\'s raining today, let\'s watch a movie at home.'}],
+  '中国': [{zh:'你去过中国吗？',py:'Nǐ qùguo Zhōngguó ma?',en:'Have you been to China?'},{zh:'我很喜欢中国，那里的人很好。',py:'Wǒ hěn xǐhuan Zhōngguó, nàlǐ de rén hěn hǎo.',en:'I love China, the people there are great.'}],
+  '医院': [{zh:'医院离这儿远吗？',py:'Yīyuàn lí zhèr yuǎn ma?',en:'Is the hospital far from here?'},{zh:'他生病了，我送他去医院。',py:'Tā shēngbìng le, wǒ sòng tā qù yīyuàn.',en:'He is sick, I\'m taking him to the hospital.'}],
+  '猫': [{zh:'你家的猫真可爱。',py:'Nǐ jiā de māo zhēn kě\'ài.',en:'Your cat is so cute.'},{zh:'我家有一只猫，它很喜欢睡觉。',py:'Wǒ jiā yǒu yì zhī māo, tā hěn xǐhuan shuìjiào.',en:'I have a cat, it loves to sleep.'}],
+  '狗': [{zh:'那只小狗是谁的？',py:'Nà zhī xiǎo gǒu shì shéi de?',en:'Whose puppy is that?'},{zh:'我想养一只狗，但是家太小了。',py:'Wǒ xiǎng yǎng yì zhī gǒu, dànshì jiā tài xiǎo le.',en:'I want to keep a dog, but my home is too small.'}],
+  '雨': [{zh:'雨好大，别出去。',py:'Yǔ hǎo dà, bié chūqù.',en:'The rain is heavy, don\'t go out.'},{zh:'雨停了，我们出去走走吧。',py:'Yǔ tíng le, wǒmen chūqù zǒuzou ba.',en:'The rain stopped, let\'s go for a walk.'}],
+  '路': [{zh:'请问这条路怎么走？',py:'Qǐngwèn zhè tiáo lù zěnme zǒu?',en:'Excuse me, how do I get down this road?'},{zh:'路上的人很多，走得很慢。',py:'Lùshang de rén hěn duō, zǒu de hěn màn.',en:'There are many people on the road, it\'s slow going.'}],
+  '山': [{zh:'那座山好高啊！',py:'Nà zuò shān hǎo gāo a!',en:'That mountain is so tall!'},{zh:'我们周末去爬山吧，天气很好。',py:'Wǒmen zhōumò qù páshān ba, tiānqì hěn hǎo.',en:'Let\'s go hiking this weekend, the weather is great.'}],
+  '太': [{zh:'这个太贵了吧！',py:'Zhège tài guì le ba!',en:'This is way too expensive!'},{zh:'他跑得太快了，我跟不上。',py:'Tā pǎo de tài kuài le, wǒ gēn bú shàng.',en:'He runs too fast, I can\'t keep up.'}],
+  '真': [{zh:'这个真好吃！',py:'Zhège zhēn hǎochī!',en:'This is really delicious!'},{zh:'你真的要走吗？再坐一会儿吧。',py:'Nǐ zhēn de yào zǒu ma? Zài zuò yíhuìr ba.',en:'Are you really leaving? Stay a bit longer.'}],
+  '几': [{zh:'你们有几个人？',py:'Nǐmen yǒu jǐ gè rén?',en:'How many people do you have?'},{zh:'现在几点了？我怕来不及。',py:'Xiànzài jǐ diǎn le? Wǒ pà láibùjí.',en:'What time is it? I\'m afraid I\'ll be late.'}],
+  '学': [{zh:'你在学什么？',py:'Nǐ zài xué shénme?',en:'What are you studying?'},{zh:'我想学做菜，你能教我吗？',py:'Wǒ xiǎng xué zuò cài, nǐ néng jiāo wǒ ma?',en:'I want to learn to cook, can you teach me?'}],
+  '字': [{zh:'这个字怎么写？',py:'Zhège zì zěnme xiě?',en:'How do you write this character?'},{zh:'他写的字很好看，我也想学。',py:'Tā xiě de zì hěn hǎokàn, wǒ yě xiǎng xué.',en:'His handwriting is beautiful, I want to learn too.'}],
+  '上': [{zh:'猫跳到桌子上了。',py:'Māo tiào dào zhuōzi shàng le.',en:'The cat jumped on the table.'},{zh:'你上楼去看看，他在不在家。',py:'Nǐ shànglóu qù kànkan, tā zài bu zài jiā.',en:'Go upstairs and check if he\'s home.'}],
+  '下': [{zh:'我们下课了！',py:'Wǒmen xiàkè le!',en:'Our class is over!'},{zh:'请坐下吧，你站了很长时间了。',py:'Qǐng zuòxia ba, nǐ zhàn le hěn cháng shíjiān le.',en:'Please sit down, you\'ve been standing a long time.'}],
+  '里': [{zh:'书包里有什么？',py:'Shūbāo lǐ yǒu shénme?',en:'What\'s in the backpack?'},{zh:'家里没有人，他们都出去了。',py:'Jiā lǐ méiyǒu rén, tāmen dōu chūqù le.',en:'Nobody\'s home, they all went out.'}],
+  '哪里': [{zh:'洗手间在哪里？',py:'Xǐshǒujiān zài nǎlǐ?',en:'Where is the restroom?'},{zh:'这个菜很好吃，你在哪里买的？',py:'Zhège cài hěn hǎochī, nǐ zài nǎlǐ mǎi de?',en:'This dish is great, where did you buy it?'}],
+  '这': [{zh:'这就是我说的地方。',py:'Zhè jiù shì wǒ shuō de dìfang.',en:'This is the place I mentioned.'},{zh:'你看这个怎么样？我觉得不错。',py:'Nǐ kàn zhège zěnmeyàng? Wǒ juéde búcuò.',en:'What do you think of this? I think it\'s nice.'}],
+  '那': [{zh:'那个人是你朋友吗？',py:'Nàge rén shì nǐ péngyou ma?',en:'Is that person your friend?'},{zh:'那天我们玩得很开心。',py:'Nà tiān wǒmen wán de hěn kāixīn.',en:'We had a great time that day.'}],
+  '每': [{zh:'我每天都去跑步。',py:'Wǒ měi tiān dōu qù pǎobù.',en:'I go running every day.'},{zh:'每个人都要来，别忘了。',py:'Měi gè rén dōu yào lái, bié wàng le.',en:'Everyone needs to come, don\'t forget.'}],
+  '话': [{zh:'你说的话我记住了。',py:'Nǐ shuō de huà wǒ jìzhù le.',en:'I remember what you said.'},{zh:'别在上课的时候说话。',py:'Bié zài shàngkè de shíhou shuōhuà.',en:'Don\'t talk during class.'}],
+  '爱': [{zh:'我爱吃中国菜。',py:'Wǒ ài chī Zhōngguó cài.',en:'I love Chinese food.'},{zh:'妈妈很爱我们，每天给我们做饭。',py:'Māma hěn ài wǒmen, měi tiān gěi wǒmen zuòfàn.',en:'Mom loves us and cooks for us every day.'}],
+  '跑': [{zh:'别跑，等等我！',py:'Bié pǎo, děngdeng wǒ!',en:'Don\'t run, wait for me!'},{zh:'他每天早上在公园跑步。',py:'Tā měi tiān zǎoshang zài gōngyuán pǎobù.',en:'He runs in the park every morning.'}],
+  '笑': [{zh:'你笑什么呢？',py:'Nǐ xiào shénme ne?',en:'What are you laughing about?'},{zh:'他说的话太有意思了，大家都笑了。',py:'Tā shuō de huà tài yǒu yìsi le, dàjiā dōu xiào le.',en:'What he said was so funny, everyone laughed.'}],
+  '睡觉': [{zh:'该睡觉了！',py:'Gāi shuìjiào le!',en:'Time to sleep!'},{zh:'昨天晚上我很晚才睡觉。',py:'Zuótiān wǎnshang wǒ hěn wǎn cái shuìjiào.',en:'I went to bed very late last night.'}],
+  '起床': [{zh:'你几点起床？',py:'Nǐ jǐ diǎn qǐchuáng?',en:'What time do you get up?'},{zh:'明天要早点儿起床，别迟到了。',py:'Míngtiān yào zǎo diǎnr qǐchuáng, bié chídào le.',en:'Get up earlier tomorrow, don\'t be late.'}],
+  '生日': [{zh:'祝你生日快乐！',py:'Zhù nǐ shēngrì kuàilè!',en:'Happy birthday to you!'},{zh:'你的生日是几月几号？我想记住。',py:'Nǐ de shēngrì shì jǐ yuè jǐ hào? Wǒ xiǎng jìzhù.',en:'What date is your birthday? I want to remember it.'}],
+  '穿': [{zh:'今天穿什么好？',py:'Jīntiān chuān shénme hǎo?',en:'What should I wear today?'},{zh:'外面冷，你多穿一点儿吧。',py:'Wàimiàn lěng, nǐ duō chuān yìdiǎnr ba.',en:'It\'s cold outside, put on more clothes.'}],
+  '苹果': [{zh:'这个苹果好甜啊！',py:'Zhège píngguǒ hǎo tián a!',en:'This apple is so sweet!'},{zh:'我给你买了一些苹果，在桌子上。',py:'Wǒ gěi nǐ mǎi le yìxiē píngguǒ, zài zhuōzi shàng.',en:'I bought you some apples, they\'re on the table.'}],
+  '花': [{zh:'这些花真漂亮！',py:'Zhèxiē huā zhēn piàoliang!',en:'These flowers are beautiful!'},{zh:'妈妈生日，我想给她买花。',py:'Māma shēngrì, wǒ xiǎng gěi tā mǎi huā.',en:'It\'s Mom\'s birthday, I want to buy her flowers.'}],
+  '鸟': [{zh:'你听，鸟在唱歌。',py:'Nǐ tīng, niǎo zài chànggē.',en:'Listen, the birds are singing.'},{zh:'早上我家外面有很多小鸟。',py:'Zǎoshang wǒ jiā wàimiàn yǒu hěn duō xiǎo niǎo.',en:'There are many birds outside my home in the morning.'}],
+  '鱼': [{zh:'你喜欢吃鱼吗？',py:'Nǐ xǐhuan chī yú ma?',en:'Do you like fish?'},{zh:'妈妈做的鱼最好吃了！',py:'Māma zuò de yú zuì hǎochī le!',en:'Mom\'s fish is the most delicious!'}],
+  '河': [{zh:'河水好清啊！',py:'Hé shuǐ hǎo qīng a!',en:'The river water is so clear!'},{zh:'我们去河边走走吧，那里很好看。',py:'Wǒmen qù hé biān zǒuzou ba, nàlǐ hěn hǎokàn.',en:'Let\'s walk by the river, it\'s lovely there.'}],
+  '白': [{zh:'她穿了一件白衣服。',py:'Tā chuān le yí jiàn bái yīfu.',en:'She wore a white outfit.'},{zh:'冬天的时候，山上都是白的。',py:'Dōngtiān de shíhou, shān shàng dōu shì bái de.',en:'In winter, the mountains are all white.'}],
+  '黑': [{zh:'天黑了，回家吧。',py:'Tiān hēi le, huí jiā ba.',en:'It\'s dark, let\'s go home.'},{zh:'他有一只黑色的小猫，很可爱。',py:'Tā yǒu yì zhī hēisè de xiǎo māo, hěn kě\'ài.',en:'He has a black kitten, very cute.'}],
+  '红': [{zh:'她穿红色的好看。',py:'Tā chuān hóngsè de hǎokàn.',en:'She looks nice in red.'},{zh:'秋天的时候，树上都是红的。',py:'Qiūtiān de shíhou, shù shàng dōu shì hóng de.',en:'In autumn, the trees are all red.'}],
+  '饭店': [{zh:'那个饭店怎么样？',py:'Nàge fàndiàn zěnmeyàng?',en:'How is that restaurant?'},{zh:'我知道一个很好的饭店，我带你去。',py:'Wǒ zhīdào yí gè hěn hǎo de fàndiàn, wǒ dài nǐ qù.',en:'I know a great restaurant, I\'ll take you there.'}],
+  '四': [{zh:'我们四个人一起去。',py:'Wǒmen sì gè rén yìqǐ qù.',en:'The four of us will go together.'},{zh:'他家有四口人，爸爸妈妈和姐姐。',py:'Tā jiā yǒu sì kǒu rén, bàba māma hé jiějie.',en:'His family has four people: mom, dad, and his sister.'}],
+  '五': [{zh:'还有五分钟下课。',py:'Hái yǒu wǔ fēnzhōng xiàkè.',en:'Five more minutes until class ends.'},{zh:'这个苹果五块钱一个，不贵。',py:'Zhège píngguǒ wǔ kuài qián yí gè, bú guì.',en:'These apples are five yuan each, not expensive.'}],
+  '六': [{zh:'我们六点见面吧。',py:'Wǒmen liù diǎn jiànmiàn ba.',en:'Let\'s meet at six.'},{zh:'他六岁就开始学中文了。',py:'Tā liù suì jiù kāishǐ xué Zhōngwén le.',en:'He started learning Chinese at age six.'}],
+  '七': [{zh:'一个星期有七天。',py:'Yí gè xīngqī yǒu qī tiān.',en:'A week has seven days.'},{zh:'我们已经走了七天了，很累。',py:'Wǒmen yǐjīng zǒu le qī tiān le, hěn lèi.',en:'We\'ve been walking for seven days, very tired.'}],
+  '八': [{zh:'明天八点有课。',py:'Míngtiān bā diǎn yǒu kè.',en:'There\'s class at eight tomorrow.'},{zh:'他每天早上八点去上班。',py:'Tā měi tiān zǎoshang bā diǎn qù shàngbān.',en:'He goes to work at eight every morning.'}],
+  '九': [{zh:'已经九点了！',py:'Yǐjīng jiǔ diǎn le!',en:'It\'s already nine o\'clock!'},{zh:'这个东西要九十九块钱。',py:'Zhège dōngxi yào jiǔshí jiǔ kuài qián.',en:'This thing costs ninety-nine yuan.'}],
+  '十': [{zh:'他今年十八岁了。',py:'Tā jīnnián shíbā suì le.',en:'He is eighteen this year.'},{zh:'我走了十分钟就到了学校。',py:'Wǒ zǒu le shí fēnzhōng jiù dào le xuéxiào.',en:'I got to school after a ten-minute walk.'}],
+  '百': [{zh:'一百块够不够？',py:'Yì bǎi kuài gòu bú gòu?',en:'Is one hundred yuan enough?'},{zh:'这个学校有三百个学生。',py:'Zhège xuéxiào yǒu sān bǎi gè xuéshēng.',en:'This school has three hundred students.'}],
+  '零': [{zh:'今天零下五度。',py:'Jīntiān líng xià wǔ dù.',en:'It\'s minus five degrees today.'},{zh:'他的电话是一三零开头的。',py:'Tā de diànhuà shì yī sān líng kāitóu de.',en:'His phone number starts with 130.'}],
+  '两': [{zh:'我们两个去吧。',py:'Wǒmen liǎng gè qù ba.',en:'Let\'s the two of us go.'},{zh:'我学了两年中文，还是说不好。',py:'Wǒ xué le liǎng nián Zhōngwén, háishi shuō bù hǎo.',en:'I\'ve studied Chinese for two years but still don\'t speak well.'}],
+  '半': [{zh:'现在三点半了。',py:'Xiànzài sān diǎn bàn le.',en:'It\'s now half past three.'},{zh:'我吃了半个苹果，剩下的给你。',py:'Wǒ chī le bàn gè píngguǒ, shèngxia de gěi nǐ.',en:'I ate half an apple, the rest is for you.'}],
+  '半天': [{zh:'我等了他半天。',py:'Wǒ děng le tā bàntiān.',en:'I waited for him a long time.'},{zh:'找了半天还是没找到我的钥匙。',py:'Zhǎo le bàntiān háishi méi zhǎodào wǒ de yàoshi.',en:'I searched for ages but still can\'t find my key.'}],
+  '半年': [{zh:'我来这里半年了。',py:'Wǒ lái zhèlǐ bàn nián le.',en:'I\'ve been here half a year.'},{zh:'他学了半年中文就能说得很好了。',py:'Tā xué le bàn nián Zhōngwén jiù néng shuō de hěn hǎo le.',en:'He spoke well after just half a year of Chinese study.'}],
+  '个': [{zh:'来三个！',py:'Lái sān gè!',en:'I\'ll have three!'},{zh:'我在这个学校有很多好朋友。',py:'Wǒ zài zhège xuéxiào yǒu hěn duō hǎo péngyou.',en:'I have many good friends at this school.'}],
+  '本': [{zh:'这本书你看过吗？',py:'Zhè běn shū nǐ kànguo ma?',en:'Have you read this book?'},{zh:'我买了两本书，一本给你。',py:'Wǒ mǎi le liǎng běn shū, yì běn gěi nǐ.',en:'I bought two books, one is for you.'}],
+  '块': [{zh:'这个三块钱一个。',py:'Zhège sān kuài qián yí gè.',en:'These are three yuan each.'},{zh:'我身上只有十块钱了，不够买。',py:'Wǒ shēn shàng zhǐ yǒu shí kuài qián le, bú gòu mǎi.',en:'I only have ten yuan on me, not enough.'}],
+  '元': [{zh:'一共多少元？',py:'Yígòng duōshao yuán?',en:'How much in total?'},{zh:'这件衣服要五百元，太贵了。',py:'Zhè jiàn yīfu yào wǔ bǎi yuán, tài guì le.',en:'This outfit costs 500 yuan, too expensive.'}],
+  '些': [{zh:'你要买哪些？',py:'Nǐ yào mǎi nǎxiē?',en:'Which ones do you want?'},{zh:'我有一些问题想问你。',py:'Wǒ yǒu yìxiē wèntí xiǎng wèn nǐ.',en:'I have some questions I\'d like to ask you.'}],
+  '次': [{zh:'这是我第一次来。',py:'Zhè shì wǒ dì yī cì lái.',en:'This is my first time here.'},{zh:'下次你来的时候，我带你去吃好吃的。',py:'Xià cì nǐ lái de shíhou, wǒ dài nǐ qù chī hǎochī de.',en:'Next time you come, I\'ll take you for great food.'}],
+  '第': [{zh:'我考了第一名！',py:'Wǒ kǎo le dì yī míng!',en:'I got first place on the exam!'},{zh:'这是我第二次来北京了。',py:'Zhè shì wǒ dì èr cì lái Běijīng le.',en:'This is my second time visiting Beijing.'}],
+  '也': [{zh:'我也想去。',py:'Wǒ yě xiǎng qù.',en:'I want to go too.'},{zh:'她也不知道怎么走。',py:'Tā yě bù zhīdào zěnme zǒu.',en:"She doesn't know the way either."}],
+  '就': [{zh:'我就来了。',py:'Wǒ jiù lái le.',en:"I'm coming right now."},{zh:'你就在这儿等我吧。',py:'Nǐ jiù zài zhèr děng wǒ ba.',en:'Just wait for me right here.'}],
+  '再': [{zh:'请再说一次。',py:'Qǐng zài shuō yí cì.',en:'Please say it again.'},{zh:'我们明天再去买吧。',py:'Wǒmen míngtiān zài qù mǎi ba.',en:"Let's go buy it tomorrow instead."}],
+  '还': [{zh:'他还没回来。',py:'Tā hái méi huílái.',en:'He hasn\'t come back yet.'},{zh:'你还想吃点什么吗？',py:'Nǐ hái xiǎng chī diǎn shénme ma?',en:'Do you still want to eat something?'}],
+  '最': [{zh:'他跑得最快。',py:'Tā pǎo de zuì kuài.',en:'He runs the fastest.'},{zh:'这是我最喜欢的一本书。',py:'Zhè shì wǒ zuì xǐhuan de yì běn shū.',en:'This is my favorite book.'}],
+  '非常': [{zh:'今天非常热。',py:'Jīntiān fēicháng rè.',en:'Today is extremely hot.'},{zh:'我非常喜欢这个地方。',py:'Wǒ fēicháng xǐhuan zhège dìfang.',en:'I really like this place.'}],
+  '常': [{zh:'她常去那里。',py:'Tā cháng qù nàlǐ.',en:'She often goes there.'},{zh:'我爸爸常在家看电视。',py:'Wǒ bàba cháng zài jiā kàn diànshì.',en:'My dad often watches TV at home.'}],
+  '常常': [{zh:'我常常看书。',py:'Wǒ chángcháng kànshū.',en:'I often read books.'},{zh:'他常常下午去打球。',py:'Tā chángcháng xiàwǔ qù dǎ qiú.',en:'He often goes to play ball in the afternoon.'}],
+  '正': [{zh:'你来得正好。',py:'Nǐ lái de zhènghǎo.',en:'You came at just the right time.'},{zh:'这件衣服大小正好。',py:'Zhè jiàn yīfu dàxiǎo zhènghǎo.',en:'This piece of clothing fits just right.'}],
   '正在': [{zh:'我正在吃饭。',py:'Wǒ zhèngzài chīfàn.',en:'I am eating right now.'},{zh:'他正在学习。',py:'Tā zhèngzài xuéxí.',en:'He is studying now.'}],
-  '先': [{zh:'你先走。',py:'Nǐ xiān zǒu.',en:'You go first.'},{zh:'先吃饭。',py:'Xiān chīfàn.',en:'Eat first.'}],
-  '别': [{zh:'别走！',py:'Bié zǒu!',en:"Don't go!"},{zh:'别说了。',py:'Bié shuō le.',en:'Stop talking.'}],
-  '过': [{zh:'我去过中国。',py:'Wǒ qùguo Zhōngguó.',en:'I have been to China.'},{zh:'过来。',py:'Guòlái.',en:'Come over.'}],
-  '着': [{zh:'他坐着。',py:'Tā zuòzhe.',en:'He is sitting.'},{zh:'看着我。',py:'Kànzhe wǒ.',en:'Look at me.'}],
+  '先': [{zh:'我先回家了。',py:'Wǒ xiān huí jiā le.',en:'I\'m heading home first.'},{zh:'你先吃饭，我等一下来。',py:'Nǐ xiān chīfàn, wǒ děng yíxià lái.',en:'You eat first, I\'ll come in a moment.'}],
+  '别': [{zh:'别忘了带书。',py:'Bié wàng le dài shū.',en:'Don\'t forget to bring your book.'},{zh:'上课的时候别说话。',py:'Shàngkè de shíhou bié shuōhuà.',en:'Don\'t talk during class.'}],
+  '过': [{zh:'我去过中国。',py:'Wǒ qùguo Zhōngguó.',en:'I have been to China.'},{zh:'你吃过中国菜吗？',py:'Nǐ chīguo Zhōngguó cài ma?',en:'Have you tried Chinese food?'}],
+  '着': [{zh:'门开着呢。',py:'Mén kāizhe ne.',en:'The door is open.'},{zh:'他坐着看了一下午书。',py:'Tā zuòzhe kàn le yí xiàwǔ shū.',en:'He sat reading books all afternoon.'}],
   '要': [{zh:'我要走了。',py:'Wǒ yào zǒu le.',en:'I need to go.'},{zh:'你要什么？',py:'Nǐ yào shénme?',en:'What do you want?'}],
-  '用': [{zh:'用手机。',py:'Yòng shǒujī.',en:'Use a phone.'},{zh:'怎么用？',py:'Zěnme yòng?',en:'How to use it?'}],
+  '用': [{zh:'我能用一下吗？',py:'Wǒ néng yòng yíxià ma?',en:'Can I use it for a moment?'},{zh:'你用什么写字，笔还是电脑？',py:'Nǐ yòng shénme xiězì, bǐ háishi diànnǎo?',en:'What do you write with, a pen or a computer?'}],
   '见': [{zh:'明天见！',py:'Míngtiān jiàn!',en:'See you tomorrow!'},{zh:'我见过他。',py:'Wǒ jiànguo tā.',en:'I have met him.'}],
-  '叫': [{zh:'他叫小明。',py:'Tā jiào Xiǎo Míng.',en:'His name is Xiao Ming.'},{zh:'叫什么？',py:'Jiào shénme?',en:'What is it called?'}],
-  '请': [{zh:'请进。',py:'Qǐng jìn.',en:'Please come in.'},{zh:'请坐。',py:'Qǐng zuò.',en:'Please sit.'}],
+  '叫': [{zh:'他叫小明。',py:'Tā jiào Xiǎo Míng.',en:'His name is Xiao Ming.'},{zh:'你的猫叫什么名字？',py:'Nǐ de māo jiào shénme míngzi?',en:'What is your cat\'s name?'}],
+  '请': [{zh:'请你帮我看看。',py:'Qǐng nǐ bāng wǒ kànkan.',en:'Please help me take a look.'},{zh:'请在这儿等一下。',py:'Qǐng zài zhèr děng yíxià.',en:'Please wait here for a moment.'}],
   '从': [{zh:'从这里走。',py:'Cóng zhèlǐ zǒu.',en:'Go from here.'},{zh:'我从中国来。',py:'Wǒ cóng Zhōngguó lái.',en:'I come from China.'}],
   '比': [{zh:'他比我高。',py:'Tā bǐ wǒ gāo.',en:'He is taller than me.'},{zh:'今天比昨天冷。',py:'Jīntiān bǐ zuótiān lěng.',en:'Today is colder than yesterday.'}],
-  '跟': [{zh:'跟我来。',py:'Gēn wǒ lái.',en:'Follow me.'},{zh:'跟他一样。',py:'Gēn tā yíyàng.',en:'Same as him.'}],
-  '还是': [{zh:'你还是他？',py:'Nǐ háishi tā?',en:'You or him?'},{zh:'茶还是水？',py:'Chá háishi shuǐ?',en:'Tea or water?'}],
+  '跟': [{zh:'我跟他一起去。',py:'Wǒ gēn tā yìqǐ qù.',en:'I\'ll go with him.'},{zh:'这个跟那个不一样。',py:'Zhège gēn nàge bù yíyàng.',en:'This one is different from that one.'}],
+  '还是': [{zh:'你喝茶还是水？',py:'Nǐ hē chá háishi shuǐ?',en:'Do you want tea or water?'},{zh:'我们坐车还是走路去？',py:'Wǒmen zuò chē háishi zǒulù qù?',en:'Shall we take a car or walk?'}],
   '还有': [{zh:'还有一个。',py:'Hái yǒu yí gè.',en:'There is one more.'},{zh:'还有吗？',py:'Hái yǒu ma?',en:'Is there more?'}],
   '们': [{zh:'我们走吧。',py:'Wǒmen zǒu ba.',en:"Let's go."},{zh:'他们在家。',py:'Tāmen zài jiā.',en:'They are at home.'}],
   '我们': [{zh:'我们去吧。',py:'Wǒmen qù ba.',en:"Let's go."},{zh:'我们是朋友。',py:'Wǒmen shì péngyou.',en:'We are friends.'}],
@@ -516,335 +516,335 @@ const EXAMPLE_SENTENCES = {
   '她们': [{zh:'她们很高兴。',py:'Tāmen hěn gāoxìng.',en:'They are happy.'},{zh:'她们是朋友。',py:'Tāmen shì péngyou.',en:'They are friends.'}],
   '谁': [{zh:'你是谁？',py:'Nǐ shì shéi?',en:'Who are you?'},{zh:'谁来了？',py:'Shéi lái le?',en:'Who came?'}],
   '您': [{zh:'您好！',py:'Nín hǎo!',en:'Hello (polite)!'},{zh:'谢谢您。',py:'Xièxie nín.',en:'Thank you (polite).'}],
-  '别人': [{zh:'别人的书。',py:'Bié rén de shū.',en:"Someone else's book."},{zh:'别人在看。',py:'Bié rén zài kàn.',en:'Others are watching.'}],
-  '别的': [{zh:'别的东西。',py:'Bié de dōngxi.',en:'Other things.'},{zh:'有别的吗？',py:'Yǒu bié de ma?',en:'Is there another one?'}],
+  '别人': [{zh:'别拿别人的书。',py:'Bié ná bié rén de shū.',en:'Don\'t take other people\'s books.'},{zh:'别人说什么你不用在意。',py:'Bié rén shuō shénme nǐ bú yòng zàiyì.',en:'You don\'t need to care what others say.'}],
+  '别的': [{zh:'你有别的想法吗？',py:'Nǐ yǒu bié de xiǎngfǎ ma?',en:'Do you have any other ideas?'},{zh:'这个不好，我想看别的。',py:'Zhège bù hǎo, wǒ xiǎng kàn bié de.',en:'This one isn\'t good, I want to look at others.'}],
   '哪': [{zh:'你去哪？',py:'Nǐ qù nǎ?',en:'Where are you going?'},{zh:'哪个好？',py:'Nǎ gè hǎo?',en:'Which one is good?'}],
-  '哪儿': [{zh:'你在哪儿？',py:'Nǐ zài nǎr?',en:'Where are you?'},{zh:'去哪儿？',py:'Qù nǎr?',en:'Where to?'}],
+  '哪儿': [{zh:'你在哪儿呢？',py:'Nǐ zài nǎr ne?',en:'Where are you?'},{zh:'我的手机在哪儿？',py:'Wǒ de shǒujī zài nǎr?',en:'Where is my phone?'}],
   '哪些': [{zh:'哪些是你的？',py:'Nǎxiē shì nǐ de?',en:'Which are yours?'},{zh:'你要哪些？',py:'Nǐ yào nǎxiē?',en:'Which do you want?'}],
-  '这些': [{zh:'这些是我的。',py:'Zhèxiē shì wǒ de.',en:'These are mine.'},{zh:'这些书。',py:'Zhèxiē shū.',en:'These books.'}],
-  '那些': [{zh:'那些是他的。',py:'Nàxiē shì tā de.',en:'Those are his.'},{zh:'那些人。',py:'Nàxiē rén.',en:'Those people.'}],
-  '这儿': [{zh:'我在这儿。',py:'Wǒ zài zhèr.',en:'I am here.'},{zh:'来这儿。',py:'Lái zhèr.',en:'Come here.'}],
-  '那儿': [{zh:'他在那儿。',py:'Tā zài nàr.',en:'He is over there.'},{zh:'去那儿。',py:'Qù nàr.',en:'Go there.'}],
-  '这边': [{zh:'来这边。',py:'Lái zhè biān.',en:'Come this way.'},{zh:'这边坐。',py:'Zhè biān zuò.',en:'Sit over here.'}],
-  '那边': [{zh:'他在那边。',py:'Tā zài nà biān.',en:'He is over there.'},{zh:'看那边。',py:'Kàn nà biān.',en:'Look over there.'}],
+  '这些': [{zh:'这些是我的。',py:'Zhèxiē shì wǒ de.',en:'These are mine.'},{zh:'这些菜都是妈妈做的。',py:'Zhèxiē cài dōu shì māma zuò de.',en:'These dishes were all made by Mom.'}],
+  '那些': [{zh:'那些是他的。',py:'Nàxiē shì tā de.',en:'Those are his.'},{zh:'那些人在那边等车呢。',py:'Nàxiē rén zài nàbiān děng chē ne.',en:'Those people are over there waiting for the bus.'}],
+  '这儿': [{zh:'你坐这儿吧。',py:'Nǐ zuò zhèr ba.',en:'Sit here.'},{zh:'这儿离学校很近。',py:'Zhèr lí xuéxiào hěn jìn.',en:'It\'s close to school here.'}],
+  '那儿': [{zh:'他在那儿等你。',py:'Tā zài nàr děng nǐ.',en:'He\'s waiting for you there.'},{zh:'从这儿到那儿要走多久？',py:'Cóng zhèr dào nàr yào zǒu duō jiǔ?',en:'How long does it take to walk from here to there?'}],
+  '这边': [{zh:'请往这边走。',py:'Qǐng wǎng zhè biān zǒu.',en:'Please walk this way.'},{zh:'这边的东西比那边的好。',py:'Zhè biān de dōngxi bǐ nà biān de hǎo.',en:'The stuff on this side is better than that side.'}],
+  '那边': [{zh:'学校在那边。',py:'Xuéxiào zài nà biān.',en:'The school is over there.'},{zh:'你看，那边有人在唱歌。',py:'Nǐ kàn, nà biān yǒu rén zài chànggē.',en:'Look, someone over there is singing.'}],
   '这里': [{zh:'我在这里。',py:'Wǒ zài zhèlǐ.',en:'I am here.'},{zh:'这里很好。',py:'Zhèlǐ hěn hǎo.',en:'It is nice here.'}],
-  '那里': [{zh:'去那里。',py:'Qù nàlǐ.',en:'Go there.'},{zh:'那里有人。',py:'Nàlǐ yǒu rén.',en:'There are people there.'}],
-  '里边': [{zh:'在里边。',py:'Zài lǐbiān.',en:'Inside.'},{zh:'家里边。',py:'Jiā lǐbiān.',en:'Inside the house.'}],
-  '上边': [{zh:'在上边。',py:'Zài shàngbiān.',en:'On top.'},{zh:'桌子上边。',py:'Zhuōzi shàngbiān.',en:'On the table.'}],
-  '下边': [{zh:'在下边。',py:'Zài xiàbiān.',en:'Down below.'},{zh:'桌子下边。',py:'Zhuōzi xiàbiān.',en:'Under the table.'}],
-  '前边': [{zh:'在前边。',py:'Zài qiánbiān.',en:'In front.'},{zh:'学校前边。',py:'Xuéxiào qiánbiān.',en:'In front of school.'}],
-  '后边': [{zh:'在后边。',py:'Zài hòubiān.',en:'Behind.'},{zh:'房子后边。',py:'Fángzi hòubiān.',en:'Behind the house.'}],
-  '左边': [{zh:'在左边。',py:'Zài zuǒbiān.',en:'On the left.'},{zh:'左边走。',py:'Zuǒbiān zǒu.',en:'Go left.'}],
-  '右边': [{zh:'在右边。',py:'Zài yòubiān.',en:'On the right.'},{zh:'右边的门。',py:'Yòubiān de mén.',en:'The door on the right.'}],
-  '旁边': [{zh:'在旁边。',py:'Zài pángbiān.',en:'Next to it.'},{zh:'学校旁边。',py:'Xuéxiào pángbiān.',en:'Next to school.'}],
-  '东': [{zh:'东边。',py:'Dōngbiān.',en:'East side.'},{zh:'他往东走。',py:'Tā wǎng dōng zǒu.',en:'He went east.'}],
-  '东边': [{zh:'在东边。',py:'Zài dōngbiān.',en:'On the east side.'},{zh:'东边有山。',py:'Dōngbiān yǒu shān.',en:'There are mountains to the east.'}],
-  '西': [{zh:'西边。',py:'Xībiān.',en:'West side.'},{zh:'太阳在西边。',py:'Tàiyáng zài xībiān.',en:'The sun is in the west.'}],
-  '西边': [{zh:'在西边。',py:'Zài xībiān.',en:'On the west side.'},{zh:'西边有河。',py:'Xībiān yǒu hé.',en:'There is a river to the west.'}],
-  '南': [{zh:'南边。',py:'Nánbiān.',en:'South side.'},{zh:'往南走。',py:'Wǎng nán zǒu.',en:'Go south.'}],
-  '南边': [{zh:'在南边。',py:'Zài nánbiān.',en:'On the south side.'},{zh:'南边很热。',py:'Nánbiān hěn rè.',en:'The south is hot.'}],
-  '北': [{zh:'北边。',py:'Běibiān.',en:'North side.'},{zh:'北边很冷。',py:'Běibiān hěn lěng.',en:'The north is cold.'}],
-  '北边': [{zh:'在北边。',py:'Zài běibiān.',en:'On the north side.'},{zh:'学校在北边。',py:'Xuéxiào zài běibiān.',en:'School is to the north.'}],
-  '北京': [{zh:'去北京。',py:'Qù Běijīng.',en:'Go to Beijing.'},{zh:'北京很大。',py:'Běijīng hěn dà.',en:'Beijing is big.'}],
-  '中': [{zh:'中国。',py:'Zhōngguó.',en:'China.'},{zh:'在中间。',py:'Zài zhōngjiān.',en:'In the middle.'}],
-  '中间': [{zh:'在中间坐。',py:'Zài zhōngjiān zuò.',en:'Sit in the middle.'},{zh:'两个人中间。',py:'Liǎng gè rén zhōngjiān.',en:'Between two people.'}],
-  '外': [{zh:'外边冷。',py:'Wàibiān lěng.',en:"It's cold outside."},{zh:'在外面。',py:'Zài wàimiàn.',en:'Outside.'}],
-  '外边': [{zh:'外边下雨了。',py:'Wàibiān xiàyǔ le.',en:"It's raining outside."},{zh:'去外边玩。',py:'Qù wàibiān wán.',en:'Go play outside.'}],
-  '前': [{zh:'前面有人。',py:'Qiánmiàn yǒu rén.',en:'Someone is ahead.'},{zh:'往前走。',py:'Wǎng qián zǒu.',en:'Go forward.'}],
-  '后': [{zh:'后面有山。',py:'Hòumiàn yǒu shān.',en:'There is a mountain behind.'},{zh:'在后面。',py:'Zài hòumiàn.',en:'Behind.'}],
-  '左': [{zh:'往左走。',py:'Wǎng zuǒ zǒu.',en:'Go left.'},{zh:'左手。',py:'Zuǒ shǒu.',en:'Left hand.'}],
-  '右': [{zh:'往右走。',py:'Wǎng yòu zǒu.',en:'Go right.'},{zh:'右手。',py:'Yòu shǒu.',en:'Right hand.'}],
-  '远': [{zh:'很远。',py:'Hěn yuǎn.',en:'Very far.'},{zh:'学校远吗？',py:'Xuéxiào yuǎn ma?',en:'Is school far?'}],
-  '年': [{zh:'今年。',py:'Jīnnián.',en:'This year.'},{zh:'一年。',py:'Yì nián.',en:'One year.'}],
-  '月': [{zh:'一月。',py:'Yī yuè.',en:'January.'},{zh:'这个月。',py:'Zhège yuè.',en:'This month.'}],
-  '日': [{zh:'今天几月几日？',py:'Jīntiān jǐ yuè jǐ rì?',en:'What is the date?'},{zh:'一月一日。',py:'Yī yuè yī rì.',en:'January 1st.'}],
-  '号': [{zh:'几号？',py:'Jǐ hào?',en:'What date?'},{zh:'今天三号。',py:'Jīntiān sān hào.',en:'Today is the 3rd.'}],
-  '星期': [{zh:'星期几？',py:'Xīngqī jǐ?',en:'What day of the week?'},{zh:'这个星期。',py:'Zhège xīngqī.',en:'This week.'}],
-  '星期天': [{zh:'星期天休息。',py:'Xīngqītiān xiūxi.',en:'Rest on Sunday.'},{zh:'星期天去。',py:'Xīngqītiān qù.',en:'Go on Sunday.'}],
-  '星期日': [{zh:'星期日不上课。',py:'Xīngqīrì bú shàngkè.',en:'No class on Sunday.'},{zh:'今天星期日。',py:'Jīntiān xīngqīrì.',en:'Today is Sunday.'}],
-  '今年': [{zh:'今年很忙。',py:'Jīnnián hěn máng.',en:'This year is busy.'},{zh:'你今年几岁？',py:'Nǐ jīnnián jǐ suì?',en:'How old are you this year?'}],
-  '去年': [{zh:'去年去了中国。',py:'Qùnián qùle Zhōngguó.',en:'Went to China last year.'},{zh:'去年很冷。',py:'Qùnián hěn lěng.',en:'Last year was cold.'}],
-  '明年': [{zh:'明年再来。',py:'Míngnián zài lái.',en:'Come again next year.'},{zh:'明年去北京。',py:'Míngnián qù Běijīng.',en:'Go to Beijing next year.'}],
-  '前天': [{zh:'前天下雨了。',py:'Qiántiān xiàyǔ le.',en:'It rained the day before.'},{zh:'前天很热。',py:'Qiántiān hěn rè.',en:'The day before was hot.'}],
-  '后天': [{zh:'后天走。',py:'Hòutiān zǒu.',en:'Leave the day after tomorrow.'},{zh:'后天见。',py:'Hòutiān jiàn.',en:'See you in two days.'}],
-  '上午': [{zh:'上午有课。',py:'Shàngwǔ yǒu kè.',en:'Class in the morning.'},{zh:'上午九点。',py:'Shàngwǔ jiǔ diǎn.',en:'Nine in the morning.'}],
-  '中午': [{zh:'中午吃饭。',py:'Zhōngwǔ chīfàn.',en:'Eat at noon.'},{zh:'中午很热。',py:'Zhōngwǔ hěn rè.',en:'Noon is hot.'}],
-  '下午': [{zh:'下午去。',py:'Xiàwǔ qù.',en:'Go in the afternoon.'},{zh:'下午三点。',py:'Xiàwǔ sān diǎn.',en:'Three in the afternoon.'}],
-  '晚上': [{zh:'晚上好！',py:'Wǎnshang hǎo!',en:'Good evening!'},{zh:'晚上看电影。',py:'Wǎnshang kàn diànyǐng.',en:'Watch a movie at night.'}],
-  '早上': [{zh:'早上好。',py:'Zǎoshang hǎo.',en:'Good morning.'},{zh:'早上六点。',py:'Zǎoshang liù diǎn.',en:'Six in the morning.'}],
-  '早': [{zh:'你太早了。',py:'Nǐ tài zǎo le.',en:'You are too early.'},{zh:'早上好。',py:'Zǎoshang hǎo.',en:'Good morning.'}],
-  '晚': [{zh:'太晚了。',py:'Tài wǎn le.',en:'Too late.'},{zh:'你来晚了。',py:'Nǐ lái wǎn le.',en:'You came late.'}],
-  '时间': [{zh:'没有时间。',py:'Méiyǒu shíjiān.',en:'No time.'},{zh:'什么时间？',py:'Shénme shíjiān?',en:'What time?'}],
-  '小时': [{zh:'一个小时。',py:'Yí gè xiǎoshí.',en:'One hour.'},{zh:'两个小时。',py:'Liǎng gè xiǎoshí.',en:'Two hours.'}],
-  '分': [{zh:'五分钟。',py:'Wǔ fēnzhōng.',en:'Five minutes.'},{zh:'十分钟。',py:'Shí fēnzhōng.',en:'Ten minutes.'}],
-  '点': [{zh:'三点了。',py:'Sān diǎn le.',en:"It's three o'clock."},{zh:'几点？',py:'Jǐ diǎn?',en:'What time?'}],
-  '现在': [{zh:'现在几点？',py:'Xiànzài jǐ diǎn?',en:'What time is it now?'},{zh:'现在走。',py:'Xiànzài zǒu.',en:'Leave now.'}],
-  '马上': [{zh:'我马上来。',py:'Wǒ mǎshàng lái.',en:'I am coming right away.'},{zh:'马上走。',py:'Mǎshàng zǒu.',en:'Leave immediately.'}],
-  '白天': [{zh:'白天很热。',py:'Báitiān hěn rè.',en:'Daytime is hot.'},{zh:'白天上课。',py:'Báitiān shàngkè.',en:'Class during the day.'}],
-  '天气': [{zh:'天气很好。',py:'Tiānqì hěn hǎo.',en:'The weather is nice.'},{zh:'天气冷。',py:'Tiānqì lěng.',en:'The weather is cold.'}],
-  '风': [{zh:'风很大。',py:'Fēng hěn dà.',en:'The wind is strong.'},{zh:'今天有风。',py:'Jīntiān yǒu fēng.',en:'It is windy today.'}],
-  '男': [{zh:'男人。',py:'Nánrén.',en:'Man.'},{zh:'男的。',py:'Nán de.',en:'Male.'}],
-  '女': [{zh:'女人。',py:'Nǚrén.',en:'Woman.'},{zh:'女的。',py:'Nǚ de.',en:'Female.'}],
-  '男人': [{zh:'那个男人。',py:'Nàge nánrén.',en:'That man.'},{zh:'男人很高。',py:'Nánrén hěn gāo.',en:'The man is tall.'}],
-  '女人': [{zh:'那个女人。',py:'Nàge nǚrén.',en:'That woman.'},{zh:'女人在看书。',py:'Nǚrén zài kànshū.',en:'The woman is reading.'}],
-  '男孩儿': [{zh:'小男孩儿。',py:'Xiǎo nánháir.',en:'Little boy.'},{zh:'男孩儿在跑。',py:'Nánháir zài pǎo.',en:'The boy is running.'}],
-  '女孩儿': [{zh:'小女孩儿。',py:'Xiǎo nǚháir.',en:'Little girl.'},{zh:'女孩儿在笑。',py:'Nǚháir zài xiào.',en:'The girl is smiling.'}],
-  '男朋友': [{zh:'她的男朋友。',py:'Tā de nán péngyou.',en:'Her boyfriend.'},{zh:'你有男朋友吗？',py:'Nǐ yǒu nán péngyou ma?',en:'Do you have a boyfriend?'}],
-  '女朋友': [{zh:'他的女朋友。',py:'Tā de nǚ péngyou.',en:'His girlfriend.'},{zh:'女朋友很好看。',py:'Nǚ péngyou hěn hǎokàn.',en:'The girlfriend is pretty.'}],
-  '男生': [{zh:'男生多。',py:'Nánshēng duō.',en:'Many boys.'},{zh:'他是男生。',py:'Tā shì nánshēng.',en:'He is a boy.'}],
-  '女生': [{zh:'女生少。',py:'Nǚshēng shǎo.',en:'Few girls.'},{zh:'她是女生。',py:'Tā shì nǚshēng.',en:'She is a girl.'}],
-  '儿子': [{zh:'我的儿子。',py:'Wǒ de érzi.',en:'My son.'},{zh:'儿子很小。',py:'Érzi hěn xiǎo.',en:'The son is young.'}],
-  '女儿': [{zh:'她的女儿。',py:'Tā de nǚ\'ér.',en:'Her daughter.'},{zh:'女儿很高。',py:'Nǚ\'ér hěn gāo.',en:'The daughter is tall.'}],
-  '孩子': [{zh:'小孩子。',py:'Xiǎo háizi.',en:'Small child.'},{zh:'孩子在玩。',py:'Háizi zài wán.',en:'The child is playing.'}],
-  '小孩儿': [{zh:'小孩儿在笑。',py:'Xiǎoháir zài xiào.',en:'The child is laughing.'},{zh:'有一个小孩儿。',py:'Yǒu yí gè xiǎoháir.',en:'There is a child.'}],
-  '爷爷': [{zh:'爷爷在家。',py:'Yéye zài jiā.',en:'Grandpa is at home.'},{zh:'我的爷爷。',py:'Wǒ de yéye.',en:'My grandpa.'}],
-  '奶奶': [{zh:'奶奶做饭。',py:'Nǎinai zuòfàn.',en:'Grandma cooks.'},{zh:'奶奶很好。',py:'Nǎinai hěn hǎo.',en:'Grandma is nice.'}],
-  '哥哥': [{zh:'我的哥哥。',py:'Wǒ de gēge.',en:'My older brother.'},{zh:'哥哥很高。',py:'Gēge hěn gāo.',en:'Brother is tall.'}],
-  '姐姐': [{zh:'姐姐在学习。',py:'Jiějie zài xuéxí.',en:'Sister is studying.'},{zh:'我的姐姐。',py:'Wǒ de jiějie.',en:'My older sister.'}],
-  '弟弟': [{zh:'弟弟很小。',py:'Dìdi hěn xiǎo.',en:'Little brother is young.'},{zh:'我的弟弟。',py:'Wǒ de dìdi.',en:'My younger brother.'}],
-  '妹妹': [{zh:'妹妹在家。',py:'Mèimei zài jiā.',en:'Little sister is at home.'},{zh:'我的妹妹。',py:'Wǒ de mèimei.',en:'My younger sister.'}],
-  '家人': [{zh:'我的家人。',py:'Wǒ de jiārén.',en:'My family.'},{zh:'家人都好。',py:'Jiārén dōu hǎo.',en:'Family is all well.'}],
-  '家里': [{zh:'在家里。',py:'Zài jiā lǐ.',en:'At home.'},{zh:'家里有猫。',py:'Jiā lǐ yǒu māo.',en:'There is a cat at home.'}],
-  '同学': [{zh:'他是我同学。',py:'Tā shì wǒ tóngxué.',en:'He is my classmate.'},{zh:'同学们好。',py:'Tóngxuémen hǎo.',en:'Hello classmates.'}],
-  '小朋友': [{zh:'小朋友你好。',py:'Xiǎo péngyou nǐ hǎo.',en:'Hello little friend.'},{zh:'小朋友在玩。',py:'Xiǎo péngyou zài wán.',en:'The child is playing.'}],
-  '小姐': [{zh:'王小姐。',py:'Wáng xiǎojiě.',en:'Miss Wang.'},{zh:'小姐你好。',py:'Xiǎojiě nǐ hǎo.',en:'Hello miss.'}],
-  '老人': [{zh:'老人很多。',py:'Lǎorén hěn duō.',en:'Many elderly people.'},{zh:'帮助老人。',py:'Bāngzhù lǎorén.',en:'Help the elderly.'}],
-  '老': [{zh:'他很老了。',py:'Tā hěn lǎo le.',en:'He is old.'},{zh:'老房子。',py:'Lǎo fángzi.',en:'Old house.'}],
-  '新': [{zh:'新书。',py:'Xīn shū.',en:'New book.'},{zh:'新衣服。',py:'Xīn yīfu.',en:'New clothes.'}],
-  '新年': [{zh:'新年好！',py:'Xīnnián hǎo!',en:'Happy New Year!'},{zh:'新年快乐！',py:'Xīnnián kuàilè!',en:'Happy New Year!'}],
-  '大学': [{zh:'去大学。',py:'Qù dàxué.',en:'Go to university.'},{zh:'大学很大。',py:'Dàxué hěn dà.',en:'The university is big.'}],
-  '中学': [{zh:'中学生。',py:'Zhōngxuéshēng.',en:'Middle school student.'},{zh:'在中学学习。',py:'Zài zhōngxué xuéxí.',en:'Study at middle school.'}],
-  '小学': [{zh:'上小学。',py:'Shàng xiǎoxué.',en:'Attend primary school.'},{zh:'小学很近。',py:'Xiǎoxué hěn jìn.',en:'The school is nearby.'}],
-  '大学生': [{zh:'他是大学生。',py:'Tā shì dàxuéshēng.',en:'He is a college student.'},{zh:'大学生很多。',py:'Dàxuéshēng hěn duō.',en:'Many college students.'}],
-  '中学生': [{zh:'我是中学生。',py:'Wǒ shì zhōngxuéshēng.',en:'I am a middle schooler.'},{zh:'中学生在学习。',py:'Zhōngxuéshēng zài xuéxí.',en:'Middle schoolers are studying.'}],
-  '小学生': [{zh:'他是小学生。',py:'Tā shì xiǎoxuéshēng.',en:'He is a primary schooler.'},{zh:'小学生在写字。',py:'Xiǎoxuéshēng zài xiě zì.',en:'The pupil is writing.'}],
-  '学院': [{zh:'这个学院。',py:'Zhège xuéyuàn.',en:'This academy.'},{zh:'学院很好。',py:'Xuéyuàn hěn hǎo.',en:'The academy is good.'}],
-  '上学': [{zh:'我去上学。',py:'Wǒ qù shàngxué.',en:'I go to school.'},{zh:'每天上学。',py:'Měi tiān shàngxué.',en:'Go to school every day.'}],
-  '上课': [{zh:'上课了。',py:'Shàngkè le.',en:'Class has started.'},{zh:'八点上课。',py:'Bā diǎn shàngkè.',en:'Class at eight.'}],
-  '下课': [{zh:'下课了！',py:'Xiàkè le!',en:'Class is over!'},{zh:'下课以后。',py:'Xiàkè yǐhòu.',en:'After class.'}],
-  '上班': [{zh:'去上班。',py:'Qù shàngbān.',en:'Go to work.'},{zh:'他在上班。',py:'Tā zài shàngbān.',en:'He is at work.'}],
-  '下班': [{zh:'下班了。',py:'Xiàbān le.',en:'Off work.'},{zh:'五点下班。',py:'Wǔ diǎn xiàbān.',en:'Off work at five.'}],
-  '上车': [{zh:'请上车。',py:'Qǐng shàngchē.',en:'Please get on.'},{zh:'快上车！',py:'Kuài shàngchē!',en:'Get on quickly!'}],
-  '下车': [{zh:'请下车。',py:'Qǐng xiàchē.',en:'Please get off.'},{zh:'到了，下车。',py:'Dào le, xiàchē.',en:'We arrived, get off.'}],
-  '上次': [{zh:'上次见面。',py:'Shàng cì jiànmiàn.',en:'Last time we met.'},{zh:'上次去了。',py:'Shàng cì qù le.',en:'Went last time.'}],
-  '下次': [{zh:'下次再来。',py:'Xià cì zài lái.',en:'Come again next time.'},{zh:'下次见。',py:'Xià cì jiàn.',en:'See you next time.'}],
-  '上网': [{zh:'我在上网。',py:'Wǒ zài shàngwǎng.',en:'I am online.'},{zh:'上网看书。',py:'Shàngwǎng kànshū.',en:'Read online.'}],
-  '课': [{zh:'有课。',py:'Yǒu kè.',en:'There is class.'},{zh:'今天几节课？',py:'Jīntiān jǐ jié kè?',en:'How many classes today?'}],
-  '课文': [{zh:'读课文。',py:'Dú kèwén.',en:'Read the text.'},{zh:'课文很长。',py:'Kèwén hěn cháng.',en:'The text is long.'}],
-  '课本': [{zh:'打开课本。',py:'Dǎkāi kèběn.',en:'Open the textbook.'},{zh:'课本在哪儿？',py:'Kèběn zài nǎr?',en:'Where is the textbook?'}],
-  '考试': [{zh:'明天考试。',py:'Míngtiān kǎoshì.',en:'Exam tomorrow.'},{zh:'考试很难。',py:'Kǎoshì hěn nán.',en:'The exam is hard.'}],
-  '考': [{zh:'考中文。',py:'Kǎo Zhōngwén.',en:'Take a Chinese exam.'},{zh:'考得很好。',py:'Kǎo de hěn hǎo.',en:'Did well on the exam.'}],
-  '读书': [{zh:'我在读书。',py:'Wǒ zài dúshū.',en:'I am reading.'},{zh:'喜欢读书。',py:'Xǐhuan dúshū.',en:'Enjoy reading.'}],
-  '听写': [{zh:'听写汉字。',py:'Tīngxiě hànzì.',en:'Dictation of characters.'},{zh:'今天有听写。',py:'Jīntiān yǒu tīngxiě.',en:'There is dictation today.'}],
-  '汉字': [{zh:'学汉字。',py:'Xué hànzì.',en:'Learn characters.'},{zh:'汉字很难。',py:'Hànzì hěn nán.',en:'Characters are hard.'}],
-  '汉语': [{zh:'学汉语。',py:'Xué Hànyǔ.',en:'Learn Chinese.'},{zh:'汉语很有意思。',py:'Hànyǔ hěn yǒu yìsi.',en:'Chinese is interesting.'}],
-  '中文': [{zh:'说中文。',py:'Shuō Zhōngwén.',en:'Speak Chinese.'},{zh:'学中文。',py:'Xué Zhōngwén.',en:'Learn Chinese.'}],
-  '外语': [{zh:'学外语。',py:'Xué wàiyǔ.',en:'Learn a foreign language.'},{zh:'他会说外语。',py:'Tā huì shuō wàiyǔ.',en:'He can speak a foreign language.'}],
-  '知识': [{zh:'学知识。',py:'Xué zhīshi.',en:'Learn knowledge.'},{zh:'知识很重要。',py:'Zhīshi hěn zhòngyào.',en:'Knowledge is important.'}],
-  '介绍': [{zh:'请介绍一下。',py:'Qǐng jièshào yíxià.',en:'Please introduce.'},{zh:'我来介绍。',py:'Wǒ lái jièshào.',en:'Let me introduce.'}],
-  '认识': [{zh:'认识你很高兴。',py:'Rènshi nǐ hěn gāoxìng.',en:'Nice to meet you.'},{zh:'你认识他吗？',py:'Nǐ rènshi tā ma?',en:'Do you know him?'}],
-  '认真': [{zh:'认真学习。',py:'Rènzhēn xuéxí.',en:'Study seriously.'},{zh:'他很认真。',py:'Tā hěn rènzhēn.',en:'He is serious.'}],
-  '动': [{zh:'别动！',py:'Bié dòng!',en:"Don't move!"},{zh:'动一下。',py:'Dòng yíxià.',en:'Move a bit.'}],
-  '动作': [{zh:'动作很快。',py:'Dòngzuò hěn kuài.',en:'The movement is fast.'},{zh:'做动作。',py:'Zuò dòngzuò.',en:'Do the motion.'}],
-  '坐': [{zh:'请坐。',py:'Qǐng zuò.',en:'Please sit.'},{zh:'坐下吧。',py:'Zuòxia ba.',en:'Sit down.'}],
-  '坐下': [{zh:'请坐下。',py:'Qǐng zuòxia.',en:'Please sit down.'},{zh:'坐下休息。',py:'Zuòxia xiūxi.',en:'Sit and rest.'}],
-  '站': [{zh:'站在那里。',py:'Zhàn zài nàlǐ.',en:'Stand there.'},{zh:'站起来。',py:'Zhàn qǐlái.',en:'Stand up.'}],
-  '起': [{zh:'起来！',py:'Qǐlái!',en:'Get up!'},{zh:'站起来。',py:'Zhàn qǐlái.',en:'Stand up.'}],
-  '起来': [{zh:'起来了。',py:'Qǐlái le.',en:'Got up.'},{zh:'快起来！',py:'Kuài qǐlái!',en:'Get up quickly!'}],
-  '出': [{zh:'出去。',py:'Chūqù.',en:'Go out.'},{zh:'出来。',py:'Chūlái.',en:'Come out.'}],
-  '出去': [{zh:'出去玩。',py:'Chūqù wán.',en:'Go out and play.'},{zh:'请出去。',py:'Qǐng chūqù.',en:'Please go out.'}],
-  '出来': [{zh:'出来吧！',py:'Chūlái ba!',en:'Come out!'},{zh:'他出来了。',py:'Tā chūlái le.',en:'He came out.'}],
-  '进': [{zh:'请进。',py:'Qǐng jìn.',en:'Please come in.'},{zh:'进去。',py:'Jìnqù.',en:'Go in.'}],
-  '进去': [{zh:'快进去。',py:'Kuài jìnqù.',en:'Go in quickly.'},{zh:'不能进去。',py:'Bù néng jìnqù.',en:'Cannot go in.'}],
-  '进来': [{zh:'请进来。',py:'Qǐng jìnlái.',en:'Please come in.'},{zh:'他进来了。',py:'Tā jìnlái le.',en:'He came in.'}],
-  '回到': [{zh:'回到家。',py:'Huí dào jiā.',en:'Returned home.'},{zh:'他回到学校。',py:'Tā huí dào xuéxiào.',en:'He returned to school.'}],
-  '回去': [{zh:'回去吧。',py:'Huíqù ba.',en:'Go back.'},{zh:'我要回去了。',py:'Wǒ yào huíqù le.',en:'I need to go back.'}],
-  '回来': [{zh:'他回来了。',py:'Tā huílái le.',en:'He came back.'},{zh:'快回来！',py:'Kuài huílái!',en:'Come back quickly!'}],
-  '回家': [{zh:'回家吃饭。',py:'Huí jiā chīfàn.',en:'Go home to eat.'},{zh:'我要回家。',py:'Wǒ yào huí jiā.',en:'I want to go home.'}],
-  '回答': [{zh:'请回答。',py:'Qǐng huídá.',en:'Please answer.'},{zh:'回答问题。',py:'Huídá wèntí.',en:'Answer the question.'}],
-  '来到': [{zh:'他来到这里。',py:'Tā lái dào zhèlǐ.',en:'He arrived here.'},{zh:'来到学校。',py:'Lái dào xuéxiào.',en:'Arrived at school.'}],
-  '走路': [{zh:'走路去。',py:'Zǒulù qù.',en:'Go on foot.'},{zh:'走路很慢。',py:'Zǒulù hěn màn.',en:'Walking is slow.'}],
-  '送': [{zh:'送你回家。',py:'Sòng nǐ huí jiā.',en:'Take you home.'},{zh:'送给你。',py:'Sòng gěi nǐ.',en:'Give it to you as a gift.'}],
-  '找到': [{zh:'找到了！',py:'Zhǎodào le!',en:'Found it!'},{zh:'他找到工作了。',py:'Tā zhǎodào gōngzuò le.',en:'He found a job.'}],
-  '看到': [{zh:'我看到了。',py:'Wǒ kàndào le.',en:'I saw it.'},{zh:'看到他了吗？',py:'Kàndào tā le ma?',en:'Did you see him?'}],
-  '听到': [{zh:'你听到了吗？',py:'Nǐ tīngdào le ma?',en:'Did you hear it?'},{zh:'我听到了。',py:'Wǒ tīngdào le.',en:'I heard it.'}],
-  '听见': [{zh:'我听见了。',py:'Wǒ tīngjiàn le.',en:'I heard it.'},{zh:'你听见了吗？',py:'Nǐ tīngjiàn le ma?',en:'Did you hear it?'}],
-  '看见': [{zh:'我看见了。',py:'Wǒ kànjiàn le.',en:'I saw it.'},{zh:'看见他了。',py:'Kànjiàn tā le.',en:'Saw him.'}],
-  '见面': [{zh:'明天见面。',py:'Míngtiān jiànmiàn.',en:'Meet tomorrow.'},{zh:'很高兴见面。',py:'Hěn gāoxìng jiànmiàn.',en:'Nice to meet you.'}],
-  '得到': [{zh:'他得到了。',py:'Tā dédào le.',en:'He got it.'},{zh:'得到了一本书。',py:'Dédào le yì běn shū.',en:'Got a book.'}],
-  '告诉': [{zh:'告诉我。',py:'Gàosu wǒ.',en:'Tell me.'},{zh:'他告诉我了。',py:'Tā gàosu wǒ le.',en:'He told me.'}],
-  '说话': [{zh:'别说话。',py:'Bié shuōhuà.',en:"Don't talk."},{zh:'他在说话。',py:'Tā zài shuōhuà.',en:'He is talking.'}],
-  '打': [{zh:'打球。',py:'Dǎ qiú.',en:'Play ball.'},{zh:'打电话。',py:'Dǎ diànhuà.',en:'Make a call.'}],
-  '打开': [{zh:'打开门。',py:'Dǎkāi mén.',en:'Open the door.'},{zh:'打开书。',py:'Dǎkāi shū.',en:'Open the book.'}],
-  '打球': [{zh:'去打球。',py:'Qù dǎ qiú.',en:'Go play ball.'},{zh:'他在打球。',py:'Tā zài dǎ qiú.',en:'He is playing ball.'}],
-  '打电话': [{zh:'打电话给他。',py:'Dǎ diànhuà gěi tā.',en:'Call him.'},{zh:'我在打电话。',py:'Wǒ zài dǎ diànhuà.',en:'I am on the phone.'}],
-  '打车': [{zh:'打车去。',py:'Dǎchē qù.',en:'Take a taxi.'},{zh:'我们打车吧。',py:'Wǒmen dǎchē ba.',en:"Let's take a taxi."}],
-  '拿': [{zh:'拿着这个。',py:'Ná zhe zhège.',en:'Hold this.'},{zh:'请拿走。',py:'Qǐng ná zǒu.',en:'Please take it.'}],
-  '放': [{zh:'放下吧。',py:'Fàngxia ba.',en:'Put it down.'},{zh:'放在这里。',py:'Fàng zài zhèlǐ.',en:'Put it here.'}],
-  '教': [{zh:'教中文。',py:'Jiāo Zhōngwén.',en:'Teach Chinese.'},{zh:'谁教你？',py:'Shéi jiāo nǐ?',en:'Who teaches you?'}],
-  '洗': [{zh:'洗手。',py:'Xǐ shǒu.',en:'Wash hands.'},{zh:'洗衣服。',py:'Xǐ yīfu.',en:'Do laundry.'}],
-  '唱': [{zh:'唱歌。',py:'Chànggē.',en:'Sing.'},{zh:'他在唱歌。',py:'Tā zài chànggē.',en:'He is singing.'}],
-  '唱歌': [{zh:'我喜欢唱歌。',py:'Wǒ xǐhuan chànggē.',en:'I like singing.'},{zh:'一起唱歌。',py:'Yìqǐ chànggē.',en:'Sing together.'}],
-  '帮': [{zh:'帮我。',py:'Bāng wǒ.',en:'Help me.'},{zh:'帮帮他。',py:'Bāng bāng tā.',en:'Help him.'}],
-  '帮忙': [{zh:'请帮忙。',py:'Qǐng bāngmáng.',en:'Please help.'},{zh:'谢谢帮忙。',py:'Xièxie bāngmáng.',en:'Thanks for helping.'}],
-  '记': [{zh:'记住了。',py:'Jìzhù le.',en:'Remembered.'},{zh:'我记得。',py:'Wǒ jìde.',en:'I remember.'}],
-  '记住': [{zh:'记住这个。',py:'Jìzhù zhège.',en:'Remember this.'},{zh:'请记住。',py:'Qǐng jìzhù.',en:'Please remember.'}],
-  '记得': [{zh:'你记得吗？',py:'Nǐ jìde ma?',en:'Do you remember?'},{zh:'我记得他。',py:'Wǒ jìde tā.',en:'I remember him.'}],
-  '忘': [{zh:'别忘了。',py:'Bié wàng le.',en:"Don't forget."},{zh:'我忘了。',py:'Wǒ wàng le.',en:'I forgot.'}],
-  '忘记': [{zh:'忘记了。',py:'Wàngjì le.',en:'Forgot.'},{zh:'别忘记。',py:'Bié wàngjì.',en:"Don't forget."}],
-  '准备': [{zh:'准备好了。',py:'Zhǔnbèi hǎo le.',en:'Ready.'},{zh:'我在准备。',py:'Wǒ zài zhǔnbèi.',en:'I am preparing.'}],
-  '休息': [{zh:'休息一下。',py:'Xiūxi yíxià.',en:'Rest a bit.'},{zh:'去休息吧。',py:'Qù xiūxi ba.',en:'Go rest.'}],
-  '玩儿': [{zh:'出去玩儿。',py:'Chūqù wánr.',en:'Go out and play.'},{zh:'好玩儿。',py:'Hǎo wánr.',en:'Fun.'}],
-  '开会': [{zh:'在开会。',py:'Zài kāihuì.',en:'In a meeting.'},{zh:'几点开会？',py:'Jǐ diǎn kāihuì?',en:'What time is the meeting?'}],
-  '开车': [{zh:'他在开车。',py:'Tā zài kāichē.',en:'He is driving.'},{zh:'会开车吗？',py:'Huì kāichē ma?',en:'Can you drive?'}],
-  '开玩笑': [{zh:'别开玩笑。',py:'Bié kāi wánxiào.',en:"Don't joke."},{zh:'他在开玩笑。',py:'Tā zài kāi wánxiào.',en:'He is joking.'}],
-  '关上': [{zh:'关上门。',py:'Guānshang mén.',en:'Close the door.'},{zh:'把窗户关上。',py:'Bǎ chuānghù guānshang.',en:'Close the window.'}],
-  '生气': [{zh:'别生气。',py:'Bié shēngqì.',en:"Don't be angry."},{zh:'他生气了。',py:'Tā shēngqì le.',en:'He got angry.'}],
-  '生病': [{zh:'他生病了。',py:'Tā shēngbìng le.',en:'He is sick.'},{zh:'别生病。',py:'Bié shēngbìng.',en:"Don't get sick."}],
-  '看病': [{zh:'去看病。',py:'Qù kànbìng.',en:'Go see a doctor.'},{zh:'看病很贵。',py:'Kànbìng hěn guì.',en:'Seeing a doctor is expensive.'}],
-  '病': [{zh:'他有病。',py:'Tā yǒu bìng.',en:'He is ill.'},{zh:'病好了。',py:'Bìng hǎo le.',en:'Recovered from illness.'}],
-  '病人': [{zh:'医院有病人。',py:'Yīyuàn yǒu bìngrén.',en:'The hospital has patients.'},{zh:'病人很多。',py:'Bìngrén hěn duō.',en:'Many patients.'}],
-  '医生': [{zh:'他是医生。',py:'Tā shì yīshēng.',en:'He is a doctor.'},{zh:'看医生。',py:'Kàn yīshēng.',en:'See a doctor.'}],
-  '累': [{zh:'我很累。',py:'Wǒ hěn lèi.',en:'I am tired.'},{zh:'太累了。',py:'Tài lèi le.',en:'Too tired.'}],
-  '忙': [{zh:'你忙吗？',py:'Nǐ máng ma?',en:'Are you busy?'},{zh:'今天很忙。',py:'Jīntiān hěn máng.',en:'Today is busy.'}],
-  '渴': [{zh:'我渴了。',py:'Wǒ kě le.',en:'I am thirsty.'},{zh:'你渴吗？',py:'Nǐ kě ma?',en:'Are you thirsty?'}],
-  '饿': [{zh:'我饿了。',py:'Wǒ è le.',en:'I am hungry.'},{zh:'你饿吗？',py:'Nǐ è ma?',en:'Are you hungry?'}],
-  '难': [{zh:'很难。',py:'Hěn nán.',en:'Very hard.'},{zh:'汉字很难。',py:'Hànzì hěn nán.',en:'Characters are hard.'}],
-  '贵': [{zh:'太贵了。',py:'Tài guì le.',en:'Too expensive.'},{zh:'这个贵吗？',py:'Zhège guì ma?',en:'Is this expensive?'}],
-  '坏': [{zh:'坏了。',py:'Huài le.',en:'Broken.'},{zh:'天气很坏。',py:'Tiānqì hěn huài.',en:'Bad weather.'}],
-  '干净': [{zh:'很干净。',py:'Hěn gānjìng.',en:'Very clean.'},{zh:'房间干净。',py:'Fángjiān gānjìng.',en:'The room is clean.'}],
-  '重': [{zh:'很重。',py:'Hěn zhòng.',en:'Very heavy.'},{zh:'书太重了。',py:'Shū tài zhòng le.',en:'The book is too heavy.'}],
-  '重要': [{zh:'很重要。',py:'Hěn zhòngyào.',en:'Very important.'},{zh:'这个很重要。',py:'Zhège hěn zhòngyào.',en:'This is important.'}],
-  '最好': [{zh:'你最好去。',py:'Nǐ zuìhǎo qù.',en:'You had better go.'},{zh:'最好的朋友。',py:'Zuìhǎo de péngyou.',en:'Best friend.'}],
-  '最后': [{zh:'最后一个。',py:'Zuìhòu yí gè.',en:'The last one.'},{zh:'最后走。',py:'Zuìhòu zǒu.',en:'Leave last.'}],
-  '差': [{zh:'差一点。',py:'Chà yìdiǎn.',en:'Almost.'},{zh:'差五分钟。',py:'Chà wǔ fēnzhōng.',en:'Five minutes short.'}],
-  '好吃': [{zh:'很好吃！',py:'Hěn hǎochī!',en:'Delicious!'},{zh:'这个好吃。',py:'Zhège hǎochī.',en:'This is tasty.'}],
-  '好听': [{zh:'歌很好听。',py:'Gē hěn hǎotīng.',en:'The song sounds nice.'},{zh:'很好听。',py:'Hěn hǎotīng.',en:'Sounds great.'}],
-  '好玩儿': [{zh:'很好玩儿！',py:'Hěn hǎo wánr!',en:'Very fun!'},{zh:'这个好玩儿。',py:'Zhège hǎo wánr.',en:'This is fun.'}],
-  '好看': [{zh:'很好看。',py:'Hěn hǎokàn.',en:'Good looking.'},{zh:'电影好看。',py:'Diànyǐng hǎokàn.',en:'The movie is good.'}],
-  '真的': [{zh:'真的吗？',py:'Zhēn de ma?',en:'Really?'},{zh:'真的很好。',py:'Zhēn de hěn hǎo.',en:'Really good.'}],
-  '不大': [{zh:'不大。',py:'Bú dà.',en:'Not big.'},{zh:'房子不大。',py:'Fángzi bú dà.',en:'The house is not big.'}],
-  '不客气': [{zh:'不客气！',py:'Bú kèqi!',en:'You are welcome!'},{zh:'不客气。',py:'Bú kèqi.',en:"Don't mention it."}],
-  '不对': [{zh:'不对！',py:'Bú duì!',en:'Wrong!'},{zh:'这个不对。',py:'Zhège bú duì.',en:'This is wrong.'}],
-  '不用': [{zh:'不用了。',py:'Bú yòng le.',en:'No need.'},{zh:'不用谢。',py:'Bú yòng xiè.',en:"Don't mention it."}],
-  '对不起': [{zh:'对不起！',py:'Duìbùqǐ!',en:'Sorry!'},{zh:'对不起，我迟到了。',py:'Duìbùqǐ, wǒ chídào le.',en:'Sorry, I am late.'}],
-  '没关系': [{zh:'没关系。',py:'Méi guānxi.',en:"It's okay."},{zh:'没关系的。',py:'Méi guānxi de.',en:"It doesn't matter."}],
-  '没事儿': [{zh:'没事儿！',py:'Méi shìr!',en:"It's nothing!"},{zh:'你没事儿吧？',py:'Nǐ méi shìr ba?',en:'Are you okay?'}],
-  '没什么': [{zh:'没什么。',py:'Méi shénme.',en:"It's nothing."},{zh:'没什么事。',py:'Méi shénme shì.',en:"Nothing's going on."}],
-  '再见': [{zh:'再见！',py:'Zàijiàn!',en:'Goodbye!'},{zh:'明天再见。',py:'Míngtiān zàijiàn.',en:'See you tomorrow.'}],
-  '请假': [{zh:'我请假。',py:'Wǒ qǐngjià.',en:'I take a day off.'},{zh:'请假一天。',py:'Qǐngjià yì tiān.',en:'Take one day off.'}],
-  '请坐': [{zh:'请坐！',py:'Qǐng zuò!',en:'Please sit!'},{zh:'请坐这里。',py:'Qǐng zuò zhèlǐ.',en:'Please sit here.'}],
-  '请进': [{zh:'请进！',py:'Qǐng jìn!',en:'Please come in!'},{zh:'请进来坐。',py:'Qǐng jìnlái zuò.',en:'Please come in and sit.'}],
-  '请问': [{zh:'请问，几点了？',py:'Qǐngwèn, jǐ diǎn le?',en:'Excuse me, what time is it?'},{zh:'请问你叫什么？',py:'Qǐngwèn nǐ jiào shénme?',en:'May I ask your name?'}],
-  '是不是': [{zh:'他是不是老师？',py:'Tā shì bu shì lǎoshī?',en:'Is he a teacher?'},{zh:'你是不是学生？',py:'Nǐ shì bu shì xuéshēng?',en:'Are you a student?'}],
-  '行': [{zh:'行！',py:'Xíng!',en:'Okay!'},{zh:'这样行吗？',py:'Zhèyàng xíng ma?',en:'Is this okay?'}],
-  '干': [{zh:'你在干什么？',py:'Nǐ zài gàn shénme?',en:'What are you doing?'},{zh:'干活。',py:'Gàn huó.',en:'Do work.'}],
-  '干什么': [{zh:'你干什么？',py:'Nǐ gàn shénme?',en:'What are you doing?'},{zh:'他在干什么？',py:'Tā zài gàn shénme?',en:'What is he doing?'}],
-  '工人': [{zh:'他是工人。',py:'Tā shì gōngrén.',en:'He is a worker.'},{zh:'工人很多。',py:'Gōngrén hěn duō.',en:'Many workers.'}],
-  '事': [{zh:'什么事？',py:'Shénme shì?',en:"What's the matter?"},{zh:'没有事。',py:'Méiyǒu shì.',en:'Nothing.'}],
-  '房子': [{zh:'大房子。',py:'Dà fángzi.',en:'Big house.'},{zh:'房子很好。',py:'Fángzi hěn hǎo.',en:'The house is nice.'}],
-  '房间': [{zh:'我的房间。',py:'Wǒ de fángjiān.',en:'My room.'},{zh:'房间很大。',py:'Fángjiān hěn dà.',en:'The room is big.'}],
-  '门': [{zh:'开门。',py:'Kāi mén.',en:'Open the door.'},{zh:'关门。',py:'Guān mén.',en:'Close the door.'}],
-  '门口': [{zh:'在门口等。',py:'Zài ménkǒu děng.',en:'Wait at the door.'},{zh:'门口有人。',py:'Ménkǒu yǒu rén.',en:'Someone is at the door.'}],
-  '门票': [{zh:'买门票。',py:'Mǎi ménpiào.',en:'Buy a ticket.'},{zh:'门票多少钱？',py:'Ménpiào duōshao qián?',en:'How much is the ticket?'}],
-  '桌子': [{zh:'在桌子上。',py:'Zài zhuōzi shàng.',en:'On the table.'},{zh:'桌子很大。',py:'Zhuōzi hěn dà.',en:'The table is big.'}],
-  '床': [{zh:'在床上。',py:'Zài chuáng shàng.',en:'On the bed.'},{zh:'床很大。',py:'Chuáng hěn dà.',en:'The bed is big.'}],
-  '手': [{zh:'洗手。',py:'Xǐ shǒu.',en:'Wash hands.'},{zh:'他的手。',py:'Tā de shǒu.',en:'His hand.'}],
-  '口': [{zh:'口很渴。',py:'Kǒu hěn kě.',en:'Mouth is dry.'},{zh:'门口。',py:'Ménkǒu.',en:'Doorway.'}],
-  '子': [{zh:'儿子。',py:'Érzi.',en:'Son.'},{zh:'孩子。',py:'Háizi.',en:'Child.'}],
-  '衣服': [{zh:'穿衣服。',py:'Chuān yīfu.',en:'Get dressed.'},{zh:'买衣服。',py:'Mǎi yīfu.',en:'Buy clothes.'}],
-  '包': [{zh:'我的包。',py:'Wǒ de bāo.',en:'My bag.'},{zh:'背包。',py:'Bēibāo.',en:'Backpack.'}],
-  '书包': [{zh:'我的书包。',py:'Wǒ de shūbāo.',en:'My schoolbag.'},{zh:'书包在哪儿？',py:'Shūbāo zài nǎr?',en:'Where is the schoolbag?'}],
-  '本子': [{zh:'买本子。',py:'Mǎi běnzi.',en:'Buy a notebook.'},{zh:'一个本子。',py:'Yí gè běnzi.',en:'A notebook.'}],
-  '杯': [{zh:'一杯茶。',py:'Yì bēi chá.',en:'A cup of tea.'},{zh:'两杯水。',py:'Liǎng bēi shuǐ.',en:'Two glasses of water.'}],
-  '杯子': [{zh:'这个杯子。',py:'Zhège bēizi.',en:'This cup.'},{zh:'杯子在桌子上。',py:'Bēizi zài zhuōzi shàng.',en:'The cup is on the table.'}],
-  '车': [{zh:'坐车。',py:'Zuò chē.',en:'Take a car.'},{zh:'车来了。',py:'Chē lái le.',en:'The car is here.'}],
-  '车上': [{zh:'在车上。',py:'Zài chē shàng.',en:'On the bus.'},{zh:'车上有人。',py:'Chē shàng yǒu rén.',en:'People on the bus.'}],
-  '车站': [{zh:'去车站。',py:'Qù chēzhàn.',en:'Go to the station.'},{zh:'车站在那边。',py:'Chēzhàn zài nà biān.',en:'The station is over there.'}],
-  '车票': [{zh:'买车票。',py:'Mǎi chēpiào.',en:'Buy a bus ticket.'},{zh:'车票多少钱？',py:'Chēpiào duōshao qián?',en:'How much is the ticket?'}],
-  '汽车': [{zh:'坐汽车。',py:'Zuò qìchē.',en:'Take a bus.'},{zh:'汽车很大。',py:'Qìchē hěn dà.',en:'The bus is big.'}],
-  '火车': [{zh:'坐火车。',py:'Zuò huǒchē.',en:'Take a train.'},{zh:'火车很快。',py:'Huǒchē hěn kuài.',en:'Trains are fast.'}],
-  '飞': [{zh:'鸟在飞。',py:'Niǎo zài fēi.',en:'The bird is flying.'},{zh:'飞机在飞。',py:'Fēijī zài fēi.',en:'The plane is flying.'}],
-  '机场': [{zh:'去机场。',py:'Qù jīchǎng.',en:'Go to the airport.'},{zh:'机场很大。',py:'Jīchǎng hěn dà.',en:'The airport is big.'}],
-  '机票': [{zh:'买机票。',py:'Mǎi jīpiào.',en:'Buy a plane ticket.'},{zh:'机票很贵。',py:'Jīpiào hěn guì.',en:'Plane tickets are expensive.'}],
-  '票': [{zh:'买票。',py:'Mǎi piào.',en:'Buy a ticket.'},{zh:'有票吗？',py:'Yǒu piào ma?',en:'Are there tickets?'}],
-  '路上': [{zh:'在路上。',py:'Zài lùshang.',en:'On the way.'},{zh:'路上小心。',py:'Lùshang xiǎoxīn.',en:'Be careful on the way.'}],
-  '路口': [{zh:'在路口等。',py:'Zài lùkǒu děng.',en:'Wait at the intersection.'},{zh:'前面有路口。',py:'Qiánmiàn yǒu lùkǒu.',en:'There is an intersection ahead.'}],
-  '马路': [{zh:'过马路。',py:'Guò mǎlù.',en:'Cross the road.'},{zh:'马路很宽。',py:'Mǎlù hěn kuān.',en:'The road is wide.'}],
-  '地': [{zh:'地上。',py:'Dì shàng.',en:'On the ground.'},{zh:'地很干净。',py:'Dì hěn gānjìng.',en:'The floor is clean.'}],
-  '地上': [{zh:'在地上。',py:'Zài dì shàng.',en:'On the ground.'},{zh:'书在地上。',py:'Shū zài dì shàng.',en:'The book is on the floor.'}],
-  '地方': [{zh:'这个地方很好。',py:'Zhège dìfang hěn hǎo.',en:'This place is nice.'},{zh:'什么地方？',py:'Shénme dìfang?',en:'What place?'}],
-  '地图': [{zh:'看地图。',py:'Kàn dìtú.',en:'Look at the map.'},{zh:'有地图吗？',py:'Yǒu dìtú ma?',en:'Do you have a map?'}],
-  '地点': [{zh:'在什么地点？',py:'Zài shénme dìdiǎn?',en:'At what location?'},{zh:'地点在哪儿？',py:'Dìdiǎn zài nǎr?',en:'Where is the location?'}],
-  '图书馆': [{zh:'去图书馆。',py:'Qù túshūguǎn.',en:'Go to the library.'},{zh:'在图书馆看书。',py:'Zài túshūguǎn kànshū.',en:'Read at the library.'}],
-  '商店': [{zh:'去商店。',py:'Qù shāngdiàn.',en:'Go to the store.'},{zh:'商店在哪儿？',py:'Shāngdiàn zài nǎr?',en:'Where is the store?'}],
-  '商场': [{zh:'去商场。',py:'Qù shāngchǎng.',en:'Go to the mall.'},{zh:'商场很大。',py:'Shāngchǎng hěn dà.',en:'The mall is big.'}],
-  '书店': [{zh:'去书店。',py:'Qù shūdiàn.',en:'Go to the bookstore.'},{zh:'书店在那边。',py:'Shūdiàn zài nà biān.',en:'The bookstore is over there.'}],
-  '洗手间': [{zh:'洗手间在哪儿？',py:'Xǐshǒujiān zài nǎr?',en:'Where is the restroom?'},{zh:'去洗手间。',py:'Qù xǐshǒujiān.',en:'Go to the restroom.'}],
-  '教学楼': [{zh:'在教学楼上课。',py:'Zài jiàoxuélóu shàngkè.',en:'Class in the teaching building.'},{zh:'教学楼很高。',py:'Jiàoxuélóu hěn gāo.',en:'The building is tall.'}],
-  '楼': [{zh:'五楼。',py:'Wǔ lóu.',en:'Fifth floor.'},{zh:'楼很高。',py:'Lóu hěn gāo.',en:'The building is tall.'}],
-  '楼上': [{zh:'在楼上。',py:'Zài lóu shàng.',en:'Upstairs.'},{zh:'楼上有人。',py:'Lóu shàng yǒu rén.',en:'Someone is upstairs.'}],
-  '楼下': [{zh:'在楼下等。',py:'Zài lóu xià děng.',en:'Wait downstairs.'},{zh:'楼下有商店。',py:'Lóu xià yǒu shāngdiàn.',en:'There is a store downstairs.'}],
-  '国': [{zh:'中国。',py:'Zhōngguó.',en:'China.'},{zh:'去哪个国？',py:'Qù nǎge guó?',en:'Which country?'}],
-  '国家': [{zh:'这个国家很大。',py:'Zhège guójiā hěn dà.',en:'This country is big.'},{zh:'你的国家。',py:'Nǐ de guójiā.',en:'Your country.'}],
-  '国外': [{zh:'去国外。',py:'Qù guówài.',en:'Go abroad.'},{zh:'在国外。',py:'Zài guówài.',en:'Abroad.'}],
-  '外国': [{zh:'外国人。',py:'Wàiguó rén.',en:'Foreigner.'},{zh:'外国朋友。',py:'Wàiguó péngyou.',en:'Foreign friend.'}],
-  '在家': [{zh:'我在家。',py:'Wǒ zài jiā.',en:'I am at home.'},{zh:'他在家吗？',py:'Tā zài jiā ma?',en:'Is he at home?'}],
-  '电': [{zh:'没有电了。',py:'Méiyǒu diàn le.',en:'No electricity.'},{zh:'用电。',py:'Yòng diàn.',en:'Use electricity.'}],
-  '电话': [{zh:'打电话。',py:'Dǎ diànhuà.',en:'Make a call.'},{zh:'你的电话号码。',py:'Nǐ de diànhuà hàomǎ.',en:'Your phone number.'}],
-  '电视': [{zh:'看电视。',py:'Kàn diànshì.',en:'Watch TV.'},{zh:'电视在哪儿？',py:'Diànshì zài nǎr?',en:'Where is the TV?'}],
-  '电视机': [{zh:'电视机坏了。',py:'Diànshìjī huài le.',en:'The TV is broken.'},{zh:'买电视机。',py:'Mǎi diànshìjī.',en:'Buy a TV.'}],
-  '电脑': [{zh:'用电脑。',py:'Yòng diànnǎo.',en:'Use the computer.'},{zh:'电脑在桌子上。',py:'Diànnǎo zài zhuōzi shàng.',en:'The computer is on the desk.'}],
-  '电影院': [{zh:'去电影院。',py:'Qù diànyǐngyuàn.',en:'Go to the cinema.'},{zh:'电影院很近。',py:'Diànyǐngyuàn hěn jìn.',en:'The cinema is nearby.'}],
-  '水果': [{zh:'吃水果。',py:'Chī shuǐguǒ.',en:'Eat fruit.'},{zh:'水果很好吃。',py:'Shuǐguǒ hěn hǎochī.',en:'Fruit is delicious.'}],
-  '菜': [{zh:'买菜。',py:'Mǎi cài.',en:'Buy vegetables.'},{zh:'做菜。',py:'Zuò cài.',en:'Cook.'}],
-  '饭': [{zh:'吃饭。',py:'Chīfàn.',en:'Eat a meal.'},{zh:'做饭。',py:'Zuòfàn.',en:'Cook.'}],
-  '午饭': [{zh:'吃午饭。',py:'Chī wǔfàn.',en:'Eat lunch.'},{zh:'午饭好了。',py:'Wǔfàn hǎo le.',en:'Lunch is ready.'}],
-  '早饭': [{zh:'吃早饭。',py:'Chī zǎofàn.',en:'Eat breakfast.'},{zh:'早饭好了。',py:'Zǎofàn hǎo le.',en:'Breakfast is ready.'}],
-  '晚饭': [{zh:'吃晚饭。',py:'Chī wǎnfàn.',en:'Eat dinner.'},{zh:'晚饭做好了。',py:'Wǎnfàn zuòhǎo le.',en:'Dinner is ready.'}],
-  '吃饭': [{zh:'吃饭了吗？',py:'Chīfàn le ma?',en:'Have you eaten?'},{zh:'一起吃饭。',py:'Yìqǐ chīfàn.',en:'Eat together.'}],
-  '包子': [{zh:'吃包子。',py:'Chī bāozi.',en:'Eat steamed buns.'},{zh:'包子很好吃。',py:'Bāozi hěn hǎochī.',en:'Buns are delicious.'}],
-  '鸡蛋': [{zh:'吃鸡蛋。',py:'Chī jīdàn.',en:'Eat an egg.'},{zh:'一个鸡蛋。',py:'Yí gè jīdàn.',en:'One egg.'}],
-  '面包': [{zh:'吃面包。',py:'Chī miànbāo.',en:'Eat bread.'},{zh:'买面包。',py:'Mǎi miànbāo.',en:'Buy bread.'}],
-  '面条儿': [{zh:'吃面条儿。',py:'Chī miàntiáor.',en:'Eat noodles.'},{zh:'面条儿好吃。',py:'Miàntiáor hǎochī.',en:'The noodles are good.'}],
-  '肉': [{zh:'吃肉。',py:'Chī ròu.',en:'Eat meat.'},{zh:'牛肉。',py:'Niúròu.',en:'Beef.'}],
-  '牛奶': [{zh:'喝牛奶。',py:'Hē niúnǎi.',en:'Drink milk.'},{zh:'一杯牛奶。',py:'Yì bēi niúnǎi.',en:'A glass of milk.'}],
-  '奶': [{zh:'牛奶。',py:'Niúnǎi.',en:'Milk.'},{zh:'奶奶。',py:'Nǎinai.',en:'Grandma.'}],
-  '树': [{zh:'大树。',py:'Dà shù.',en:'Big tree.'},{zh:'树很高。',py:'Shù hěn gāo.',en:'The tree is tall.'}],
-  '歌': [{zh:'唱歌。',py:'Chànggē.',en:'Sing a song.'},{zh:'这首歌好听。',py:'Zhè shǒu gē hǎotīng.',en:'This song sounds nice.'}],
-  '球': [{zh:'打球。',py:'Dǎ qiú.',en:'Play ball.'},{zh:'一个球。',py:'Yí gè qiú.',en:'A ball.'}],
-  '班': [{zh:'我们班。',py:'Wǒmen bān.',en:'Our class.'},{zh:'几班？',py:'Jǐ bān?',en:'Which class?'}],
-  '毛': [{zh:'一毛钱。',py:'Yì máo qián.',en:'Ten cents.'},{zh:'毛笔。',py:'Máobǐ.',en:'Calligraphy brush.'}],
-  '页': [{zh:'第一页。',py:'Dì yī yè.',en:'Page one.'},{zh:'看这一页。',py:'Kàn zhè yī yè.',en:'Look at this page.'}],
-  '间': [{zh:'房间。',py:'Fángjiān.',en:'Room.'},{zh:'中间。',py:'Zhōngjiān.',en:'Middle.'}],
-  '钱包': [{zh:'我的钱包。',py:'Wǒ de qiánbāo.',en:'My wallet.'},{zh:'钱包在哪儿？',py:'Qiánbāo zài nǎr?',en:'Where is the wallet?'}],
-  '身体': [{zh:'身体好吗？',py:'Shēntǐ hǎo ma?',en:'How is your health?'},{zh:'身体很好。',py:'Shēntǐ hěn hǎo.',en:'In good health.'}],
-  '身上': [{zh:'身上有钱吗？',py:'Shēn shàng yǒu qián ma?',en:'Do you have money on you?'},{zh:'在身上。',py:'Zài shēn shàng.',en:'On me.'}],
-  '爱好': [{zh:'你的爱好？',py:'Nǐ de àihào?',en:'Your hobby?'},{zh:'我的爱好是看书。',py:'Wǒ de àihào shì kànshū.',en:'My hobby is reading.'}],
-  '睡': [{zh:'我要睡了。',py:'Wǒ yào shuì le.',en:'I am going to sleep.'},{zh:'你睡了吗？',py:'Nǐ shuì le ma?',en:'Did you sleep?'}],
-  '试': [{zh:'试一下。',py:'Shì yíxià.',en:'Try it.'},{zh:'试试看。',py:'Shìshi kàn.',en:'Give it a try.'}],
-  '网上': [{zh:'在网上买。',py:'Zài wǎng shàng mǎi.',en:'Buy online.'},{zh:'网上看。',py:'Wǎng shàng kàn.',en:'Read online.'}],
-  '网友': [{zh:'他是我的网友。',py:'Tā shì wǒ de wǎngyǒu.',en:'He is my online friend.'},{zh:'网友很多。',py:'Wǎngyǒu hěn duō.',en:'Many online friends.'}],
-  '多少': [{zh:'多少钱？',py:'Duōshao qián?',en:'How much?'},{zh:'有多少人？',py:'Yǒu duōshao rén?',en:'How many people?'}],
-  '有些': [{zh:'有些难。',py:'Yǒuxiē nán.',en:'A bit difficult.'},{zh:'有些人。',py:'Yǒuxiē rén.',en:'Some people.'}],
-  '有名': [{zh:'他很有名。',py:'Tā hěn yǒumíng.',en:'He is famous.'},{zh:'有名的地方。',py:'Yǒumíng de dìfang.',en:'A famous place.'}],
-  '有时候': [{zh:'有时候很忙。',py:'Yǒu shíhou hěn máng.',en:'Sometimes busy.'},{zh:'有时候下雨。',py:'Yǒu shíhou xiàyǔ.',en:'Sometimes it rains.'}],
-  '有用': [{zh:'很有用。',py:'Hěn yǒuyòng.',en:'Very useful.'},{zh:'这个有用。',py:'Zhège yǒuyòng.',en:'This is useful.'}],
-  '有的': [{zh:'有的人很忙。',py:'Yǒude rén hěn máng.',en:'Some people are busy.'},{zh:'有的好看。',py:'Yǒude hǎokàn.',en:'Some are good-looking.'}],
-  '一下儿': [{zh:'等一下儿。',py:'Děng yíxiàr.',en:'Wait a moment.'},{zh:'看一下儿。',py:'Kàn yíxiàr.',en:'Take a look.'}],
-  '一些': [{zh:'有一些书。',py:'Yǒu yìxiē shū.',en:'There are some books.'},{zh:'一些人。',py:'Yìxiē rén.',en:'Some people.'}],
-  '一会儿': [{zh:'等一会儿。',py:'Děng yíhuìr.',en:'Wait a moment.'},{zh:'一会儿来。',py:'Yíhuìr lái.',en:'Come in a moment.'}],
-  '一半': [{zh:'一半的人。',py:'Yíbàn de rén.',en:'Half the people.'},{zh:'吃了一半。',py:'Chī le yíbàn.',en:'Ate half.'}],
-  '一块儿': [{zh:'一块儿去。',py:'Yíkuàir qù.',en:'Go together.'},{zh:'我们一块儿吃。',py:'Wǒmen yíkuàir chī.',en:"Let's eat together."}],
-  '一样': [{zh:'一样的。',py:'Yíyàng de.',en:'The same.'},{zh:'和他一样。',py:'Hé tā yíyàng.',en:'Same as him.'}],
-  '一点儿': [{zh:'好一点儿。',py:'Hǎo yìdiǎnr.',en:'A bit better.'},{zh:'吃一点儿。',py:'Chī yìdiǎnr.',en:'Eat a little.'}],
-  '一起': [{zh:'一起去。',py:'Yìqǐ qù.',en:'Go together.'},{zh:'一起吃饭。',py:'Yìqǐ chīfàn.',en:'Eat together.'}],
-  '一边': [{zh:'在一边。',py:'Zài yìbiān.',en:'On one side.'},{zh:'一边走一边说。',py:'Yìbiān zǒu yìbiān shuō.',en:'Talk while walking.'}],
-  '明白': [{zh:'我明白了。',py:'Wǒ míngbai le.',en:'I understand.'},{zh:'你明白吗？',py:'Nǐ míngbai ma?',en:'Do you understand?'}],
-  '日期': [{zh:'什么日期？',py:'Shénme rìqī?',en:'What date?'},{zh:'今天的日期。',py:'Jīntiān de rìqī.',en:"Today's date."}],
-  '放假': [{zh:'明天放假。',py:'Míngtiān fàngjià.',en:'Holiday tomorrow.'},{zh:'放假了！',py:'Fàngjià le!',en:'Vacation time!'}],
-  '放学': [{zh:'放学了。',py:'Fàngxué le.',en:'School is out.'},{zh:'放学回家。',py:'Fàngxué huí jiā.',en:'Go home after school.'}],
-  '没': [{zh:'没有。',py:'Méiyǒu.',en:'Do not have.'},{zh:'没去。',py:'Méi qù.',en:'Did not go.'}],
+  '那里': [{zh:'我想去那里看看。',py:'Wǒ xiǎng qù nàlǐ kànkan.',en:'I want to go there and have a look.'},{zh:'那里的东西很好吃。',py:'Nàlǐ de dōngxi hěn hǎochī.',en:'The food there is delicious.'}],
+  '里边': [{zh:'人在里边呢。',py:'Rén zài lǐbiān ne.',en:'The person is inside.'},{zh:'你看看箱子里边有什么。',py:'Nǐ kànkan xiāngzi lǐbiān yǒu shénme.',en:'Look what\'s inside the box.'}],
+  '上边': [{zh:'书在桌子上边。',py:'Shū zài zhuōzi shàngbiān.',en:'The book is on the table.'},{zh:'上边写的是什么字？',py:'Shàngbiān xiě de shì shénme zì?',en:'What characters are written on top?'}],
+  '下边': [{zh:'猫在桌子下边。',py:'Māo zài zhuōzi xiàbiān.',en:'The cat is under the table.'},{zh:'下边还有一个小房间。',py:'Xiàbiān hái yǒu yí gè xiǎo fángjiān.',en:'There is a small room below.'}],
+  '前边': [{zh:'学校在前边。',py:'Xuéxiào zài qiánbiān.',en:'The school is up ahead.'},{zh:'前边有一个很大的饭店。',py:'Qiánbiān yǒu yí gè hěn dà de fàndiàn.',en:'There\'s a large restaurant up ahead.'}],
+  '后边': [{zh:'车在房子后边。',py:'Chē zài fángzi hòubiān.',en:'The car is behind the house.'},{zh:'你看后边是不是有人来了？',py:'Nǐ kàn hòubiān shì bu shì yǒu rén lái le?',en:'Look, isn\'t someone coming from behind?'}],
+  '左边': [{zh:'银行在左边。',py:'Yínháng zài zuǒbiān.',en:'The bank is on the left.'},{zh:'左边那个人是我同学。',py:'Zuǒbiān nàge rén shì wǒ tóngxué.',en:'The person on the left is my classmate.'}],
+  '右边': [{zh:'门在右边。',py:'Mén zài yòubiān.',en:'The door is on the right.'},{zh:'右边那个商店很有名。',py:'Yòubiān nàge shāngdiàn hěn yǒumíng.',en:'The shop on the right is very famous.'}],
+  '旁边': [{zh:'他坐在我旁边。',py:'Tā zuò zài wǒ pángbiān.',en:'He is sitting next to me.'},{zh:'学校旁边有一个书店。',py:'Xuéxiào pángbiān yǒu yí gè shūdiàn.',en:'There is a bookstore next to the school.'}],
+  '东': [{zh:'他往东走了。',py:'Tā wǎng dōng zǒu le.',en:'He went east.'},{zh:'我家的东边有一条河。',py:'Wǒ jiā de dōngbiān yǒu yì tiáo hé.',en:'There is a river to the east of my home.'}],
+  '东边': [{zh:'太阳从东边出来。',py:'Tàiyáng cóng dōngbiān chūlái.',en:'The sun rises from the east.'},{zh:'东边那座山很高。',py:'Dōngbiān nà zuò shān hěn gāo.',en:'That mountain to the east is very tall.'}],
+  '西': [{zh:'太阳在西边了。',py:'Tàiyáng zài xībiān le.',en:'The sun is in the west now.'},{zh:'从这里往西走就到了。',py:'Cóng zhèlǐ wǎng xī zǒu jiù dào le.',en:'Go west from here and you\'ll be there.'}],
+  '西边': [{zh:'西边在下雨。',py:'Xībiān zài xiàyǔ.',en:'It\'s raining in the west.'},{zh:'学校的西边有一家书店。',py:'Xuéxiào de xībiān yǒu yì jiā shūdiàn.',en:'There is a bookstore to the west of the school.'}],
+  '南': [{zh:'我们往南走吧。',py:'Wǒmen wǎng nán zǒu ba.',en:'Let\'s go south.'},{zh:'南边的天气比北边热。',py:'Nánbiān de tiānqì bǐ běibiān rè.',en:'The weather in the south is hotter than the north.'}],
+  '南边': [{zh:'他家在南边。',py:'Tā jiā zài nánbiān.',en:'His home is to the south.'},{zh:'南边今天很热，有三十度。',py:'Nánbiān jīntiān hěn rè, yǒu sānshí dù.',en:'It\'s very hot in the south today, thirty degrees.'}],
+  '北': [{zh:'风从北边来了。',py:'Fēng cóng běibiān lái le.',en:'The wind is coming from the north.'},{zh:'北边冬天下很大的雪。',py:'Běibiān dōngtiān xià hěn dà de xuě.',en:'It snows heavily in the north in winter.'}],
+  '北边': [{zh:'学校在北边。',py:'Xuéxiào zài běibiān.',en:'The school is to the north.'},{zh:'北边那条路可以到火车站。',py:'Běibiān nà tiáo lù kěyǐ dào huǒchēzhàn.',en:'The road to the north goes to the train station.'}],
+  '北京': [{zh:'我想去北京看看。',py:'Wǒ xiǎng qù Běijīng kànkan.',en:'I want to go visit Beijing.'},{zh:'他在北京住了三年了。',py:'Tā zài Běijīng zhù le sān nián le.',en:'He has lived in Beijing for three years.'}],
+  '中': [{zh:'你猜中了！',py:'Nǐ cāi zhòng le!',en:'You guessed right!'},{zh:'我们学校在城市中间。',py:'Wǒmen xuéxiào zài chéngshì zhōngjiān.',en:'Our school is in the middle of the city.'}],
+  '中间': [{zh:'你坐中间吧。',py:'Nǐ zuò zhōngjiān ba.',en:'You sit in the middle.'},{zh:'学校在我家和商店中间。',py:'Xuéxiào zài wǒ jiā hé shāngdiàn zhōngjiān.',en:'The school is between my home and the store.'}],
+  '外': [{zh:'外边冷，多穿点。',py:'Wàibiān lěng, duō chuān diǎn.',en:'It\'s cold outside, wear more.'},{zh:'孩子们都在外面玩呢。',py:'Háizimen dōu zài wàimiàn wán ne.',en:'The kids are all playing outside.'}],
+  '外边': [{zh:'外边下雨了。',py:'Wàibiān xiàyǔ le.',en:"It's raining outside."},{zh:'别在外边站着，快进来吧。',py:'Bié zài wàibiān zhànzhe, kuài jìnlái ba.',en:"Don't stand outside, come in quick."}],
+  '前': [{zh:'前面有人在走。',py:'Qiánmiàn yǒu rén zài zǒu.',en:'Someone is walking ahead.'},{zh:'你往前走，到路口就到了。',py:'Nǐ wǎng qián zǒu, dào lùkǒu jiù dào le.',en:'Walk forward, and you\'ll be there at the intersection.'}],
+  '后': [{zh:'你看后面是谁。',py:'Nǐ kàn hòumiàn shì shéi.',en:'Look who\'s behind you.'},{zh:'后面还有很多人在等。',py:'Hòumiàn hái yǒu hěn duō rén zài děng.',en:'There are still many people waiting behind.'}],
+  '左': [{zh:'往左走就到了。',py:'Wǎng zuǒ zǒu jiù dào le.',en:'Go left and you\'ll be there.'},{zh:'他的左手拿着一本书。',py:'Tā de zuǒ shǒu názhe yì běn shū.',en:'He is holding a book in his left hand.'}],
+  '右': [{zh:'往右看一下。',py:'Wǎng yòu kàn yíxià.',en:'Look to the right.'},{zh:'请在右边那条路走。',py:'Qǐng zài yòubiān nà tiáo lù zǒu.',en:'Please take the road on the right.'}],
+  '远': [{zh:'你家离这儿远吗？',py:'Nǐ jiā lí zhèr yuǎn ma?',en:'Is your home far from here?'},{zh:'那个地方太远了，我们坐车去吧。',py:'Nàge dìfang tài yuǎn le, wǒmen zuò chē qù ba.',en:'That place is too far, let\'s take a car.'}],
+  '年': [{zh:'他今年二十岁。',py:'Tā jīnnián èrshí suì.',en:'He is twenty years old this year.'},{zh:'我在这里住了三年了。',py:'Wǒ zài zhèlǐ zhù le sān nián le.',en:'I\'ve lived here for three years.'}],
+  '月': [{zh:'这个月很忙。',py:'Zhège yuè hěn máng.',en:'This month is busy.'},{zh:'我每个月回家看爸妈。',py:'Wǒ měi gè yuè huí jiā kàn bà mā.',en:'I go home to see my parents every month.'}],
+  '日': [{zh:'今天几月几日？',py:'Jīntiān jǐ yuè jǐ rì?',en:'What is the date?'},{zh:'我的生日是十月三日。',py:'Wǒ de shēngrì shì shí yuè sān rì.',en:'My birthday is October 3rd.'}],
+  '号': [{zh:'今天几号了？',py:'Jīntiān jǐ hào le?',en:'What date is it today?'},{zh:'我们十五号去北京。',py:'Wǒmen shíwǔ hào qù Běijīng.',en:'We\'re going to Beijing on the 15th.'}],
+  '星期': [{zh:'今天星期几？',py:'Jīntiān xīngqī jǐ?',en:'What day is it today?'},{zh:'这个星期你有时间吗？',py:'Zhège xīngqī nǐ yǒu shíjiān ma?',en:'Do you have time this week?'}],
+  '星期天': [{zh:'星期天我们休息。',py:'Xīngqītiān wǒmen xiūxi.',en:'We rest on Sunday.'},{zh:'我想星期天和朋友去玩。',py:'Wǒ xiǎng xīngqītiān hé péngyou qù wán.',en:'I want to go out with friends on Sunday.'}],
+  '星期日': [{zh:'星期日不上课。',py:'Xīngqīrì bú shàngkè.',en:'No class on Sunday.'},{zh:'这个星期日我们去爬山吧。',py:'Zhège xīngqīrì wǒmen qù páshān ba.',en:"Let's go hiking this Sunday."}],
+  '今年': [{zh:'今年天气很好。',py:'Jīnnián tiānqì hěn hǎo.',en:'The weather is good this year.'},{zh:'今年我想学会做中国菜。',py:'Jīnnián wǒ xiǎng xuéhuì zuò Zhōngguó cài.',en:'This year I want to learn to cook Chinese food.'}],
+  '去年': [{zh:'去年我去了北京。',py:'Qùnián wǒ qù le Běijīng.',en:'I went to Beijing last year.'},{zh:'他去年在这个学校上学。',py:'Tā qùnián zài zhège xuéxiào shàngxué.',en:'He studied at this school last year.'}],
+  '明年': [{zh:'明年我想去旅行。',py:'Míngnián wǒ xiǎng qù lǚxíng.',en:'I want to travel next year.'},{zh:'他明年就要去上大学了。',py:'Tā míngnián jiù yào qù shàng dàxué le.',en:'He is going to college next year.'}],
+  '前天': [{zh:'前天下雨了。',py:'Qiántiān xiàyǔ le.',en:'It rained the day before yesterday.'},{zh:'前天我跟朋友去看电影了。',py:'Qiántiān wǒ gēn péngyou qù kàn diànyǐng le.',en:'I went to see a movie with friends the day before yesterday.'}],
+  '后天': [{zh:'后天你有空吗？',py:'Hòutiān nǐ yǒu kòng ma?',en:'Are you free the day after tomorrow?'},{zh:'后天是妈妈的生日。',py:'Hòutiān shì māma de shēngrì.',en:"The day after tomorrow is Mom's birthday."}],
+  '上午': [{zh:'我上午有两节课。',py:'Wǒ shàngwǔ yǒu liǎng jié kè.',en:'I have two classes in the morning.'},{zh:'上午九点我们在学校见吧。',py:'Shàngwǔ jiǔ diǎn wǒmen zài xuéxiào jiàn ba.',en:'Let\'s meet at school at 9 AM.'}],
+  '中午': [{zh:'中午你想吃什么？',py:'Zhōngwǔ nǐ xiǎng chī shénme?',en:'What do you want to eat for lunch?'},{zh:'中午太热了，我不想出去。',py:'Zhōngwǔ tài rè le, wǒ bù xiǎng chūqù.',en:'It\'s too hot at noon, I don\'t want to go out.'}],
+  '下午': [{zh:'下午我们去吧。',py:'Xiàwǔ wǒmen qù ba.',en:'Let\'s go in the afternoon.'},{zh:'你下午三点有时间吗？',py:'Nǐ xiàwǔ sān diǎn yǒu shíjiān ma?',en:'Are you free at 3 PM?'}],
+  '晚上': [{zh:'晚上你在家吗？',py:'Wǎnshang nǐ zài jiā ma?',en:'Are you home tonight?'},{zh:'我们晚上一起去吃饭吧。',py:'Wǒmen wǎnshang yìqǐ qù chīfàn ba.',en:"Let's go eat together tonight."}],
+  '早上': [{zh:'早上好，你吃了吗？',py:'Zǎoshang hǎo, nǐ chī le ma?',en:'Good morning, have you eaten?'},{zh:'我每天早上六点起来跑步。',py:'Wǒ měi tiān zǎoshang liù diǎn qǐlái pǎobù.',en:'I get up at 6 AM every day to go running.'}],
+  '早': [{zh:'你来得真早！',py:'Nǐ lái de zhēn zǎo!',en:'You came really early!'},{zh:'明天我们要早一点出去。',py:'Míngtiān wǒmen yào zǎo yìdiǎn chūqù.',en:'We need to go out a bit earlier tomorrow.'}],
+  '晚': [{zh:'今天回来太晚了。',py:'Jīntiān huílái tài wǎn le.',en:'I came back too late today.'},{zh:'对不起我来晚了，路上堵车。',py:'Duìbùqǐ wǒ lái wǎn le, lùshang dǔchē.',en:"Sorry I'm late, there was traffic."}],
+  '时间': [{zh:'你有时间吗？',py:'Nǐ yǒu shíjiān ma?',en:'Do you have time?'},{zh:'我没有时间去看电影了。',py:'Wǒ méiyǒu shíjiān qù kàn diànyǐng le.',en:'I don\'t have time to go to the movies.'}],
+  '小时': [{zh:'我等了一个小时。',py:'Wǒ děng le yí gè xiǎoshí.',en:'I waited for an hour.'},{zh:'从这里到学校要两个小时。',py:'Cóng zhèlǐ dào xuéxiào yào liǎng gè xiǎoshí.',en:'It takes two hours from here to school.'}],
+  '分': [{zh:'再等我五分钟。',py:'Zài děng wǒ wǔ fēnzhōng.',en:'Wait five more minutes for me.'},{zh:'从家到学校只要十分钟。',py:'Cóng jiā dào xuéxiào zhǐ yào shí fēnzhōng.',en:'It only takes ten minutes from home to school.'}],
+  '点': [{zh:'现在三点了。',py:'Xiànzài sān diǎn le.',en:'It\'s three o\'clock now.'},{zh:'你每天几点起床？',py:'Nǐ měi tiān jǐ diǎn qǐchuáng?',en:'What time do you get up every day?'}],
+  '现在': [{zh:'你现在在哪儿？',py:'Nǐ xiànzài zài nǎr?',en:'Where are you right now?'},{zh:'现在天气很好，我们出去吧。',py:'Xiànzài tiānqì hěn hǎo, wǒmen chūqù ba.',en:'The weather is nice now, let\'s go out.'}],
+  '马上': [{zh:'我马上就来。',py:'Wǒ mǎshàng jiù lái.',en:'I\'ll be right there.'},{zh:'马上要下雨了，快回家吧。',py:'Mǎshàng yào xiàyǔ le, kuài huí jiā ba.',en:'It\'s about to rain, hurry home.'}],
+  '白天': [{zh:'他白天上班。',py:'Tā báitiān shàngbān.',en:'He works during the day.'},{zh:'白天太热了，晚上再出去。',py:'Báitiān tài rè le, wǎnshang zài chūqù.',en:'It\'s too hot during the day, let\'s go out at night.'}],
+  '天气': [{zh:'今天天气真好。',py:'Jīntiān tiānqì zhēn hǎo.',en:'The weather is really nice today.'},{zh:'明天的天气会怎么样？',py:'Míngtiān de tiānqì huì zěnmeyàng?',en:'What will the weather be like tomorrow?'}],
+  '风': [{zh:'外面风好大啊！',py:'Wàimiàn fēng hǎo dà a!',en:'The wind outside is so strong!'},{zh:'今天风很大，别忘了带衣服。',py:'Jīntiān fēng hěn dà, bié wàng le dài yīfu.',en:'The wind is strong today, bring a jacket.'}],
+  '男': [{zh:'那个男的是谁？',py:'Nàge nán de shì shéi?',en:'Who is that man?'},{zh:'他们班有十个男生。',py:'Tāmen bān yǒu shí gè nánshēng.',en:'There are ten boys in their class.'}],
+  '女': [{zh:'那个女的很高。',py:'Nàge nǚ de hěn gāo.',en:'That woman is tall.'},{zh:'她们班女生比男生多。',py:'Tāmen bān nǚshēng bǐ nánshēng duō.',en:'Their class has more girls than boys.'}],
+  '男人': [{zh:'那个男人是谁？',py:'Nàge nánrén shì shéi?',en:'Who is that man?'},{zh:'那个男人在饭店工作。',py:'Nàge nánrén zài fàndiàn gōngzuò.',en:'That man works at a restaurant.'}],
+  '女人': [{zh:'那个女人很高。',py:'Nàge nǚrén hěn gāo.',en:'That woman is tall.'},{zh:'那个女人是我们的老师。',py:'Nàge nǚrén shì wǒmen de lǎoshī.',en:'That woman is our teacher.'}],
+  '男孩儿': [{zh:'男孩儿在哪儿？',py:'Nánháir zài nǎr?',en:'Where is the boy?'},{zh:'那个男孩儿很喜欢打球。',py:'Nàge nánháir hěn xǐhuan dǎ qiú.',en:'That boy really likes playing ball.'}],
+  '女孩儿': [{zh:'女孩儿在唱歌。',py:'Nǚháir zài chànggē.',en:'The girl is singing.'},{zh:'那个女孩儿会说中文。',py:'Nàge nǚháir huì shuō Zhōngwén.',en:'That girl can speak Chinese.'}],
+  '男朋友': [{zh:'她男朋友来了。',py:'Tā nán péngyou lái le.',en:'Her boyfriend is here.'},{zh:'你的男朋友是做什么的？',py:'Nǐ de nán péngyou shì zuò shénme de?',en:'What does your boyfriend do?'}],
+  '女朋友': [{zh:'他有女朋友了。',py:'Tā yǒu nǚ péngyou le.',en:'He has a girlfriend now.'},{zh:'他想给女朋友买个东西。',py:'Tā xiǎng gěi nǚ péngyou mǎi ge dōngxi.',en:'He wants to buy something for his girlfriend.'}],
+  '男生': [{zh:'那个男生是谁？',py:'Nàge nánshēng shì shéi?',en:'Who is that guy?'},{zh:'我们班的男生都很高。',py:'Wǒmen bān de nánshēng dōu hěn gāo.',en:'The guys in our class are all tall.'}],
+  '女生': [{zh:'那个女生好看。',py:'Nàge nǚshēng hǎokàn.',en:'That girl is pretty.'},{zh:'女生们想去看电影。',py:'Nǚshēngmen xiǎng qù kàn diànyǐng.',en:'The girls want to go see a movie.'}],
+  '儿子': [{zh:'儿子在上学。',py:'Érzi zài shàngxué.',en:'My son is at school.'},{zh:'他儿子今年上大学了。',py:'Tā érzi jīnnián shàng dàxué le.',en:'His son started college this year.'}],
+  '女儿': [{zh:'女儿回来了。',py:'Nǚ\'ér huílái le.',en:'My daughter came back.'},{zh:'她女儿在北京学中文。',py:'Tā nǚ\'ér zài Běijīng xué Zhōngwén.',en:'Her daughter studies Chinese in Beijing.'}],
+  '孩子': [{zh:'孩子们在玩儿。',py:'Háizimen zài wánr.',en:'The kids are playing.'},{zh:'他有两个孩子，一大一小。',py:'Tā yǒu liǎng gè háizi, yí dà yì xiǎo.',en:'He has two kids, one older and one younger.'}],
+  '小孩儿': [{zh:'小孩儿在哭呢。',py:'Xiǎoháir zài kū ne.',en:'The little kid is crying.'},{zh:'这个小孩儿今年几岁了？',py:'Zhège xiǎoháir jīnnián jǐ suì le?',en:'How old is this little kid?'}],
+  '爷爷': [{zh:'爷爷在看电视。',py:'Yéye zài kàn diànshì.',en:'Grandpa is watching TV.'},{zh:'我爷爷每天早上去走路。',py:'Wǒ yéye měi tiān zǎoshang qù zǒulù.',en:'My grandpa goes walking every morning.'}],
+  '奶奶': [{zh:'奶奶做的菜好吃。',py:'Nǎinai zuò de cài hǎochī.',en:'Grandma\'s cooking is delicious.'},{zh:'奶奶叫我们回家吃饭。',py:'Nǎinai jiào wǒmen huí jiā chīfàn.',en:'Grandma told us to come home for dinner.'}],
+  '哥哥': [{zh:'哥哥在上班呢。',py:'Gēge zài shàngbān ne.',en:'My brother is at work.'},{zh:'我哥哥比我大三岁。',py:'Wǒ gēge bǐ wǒ dà sān suì.',en:'My older brother is three years older than me.'}],
+  '姐姐': [{zh:'姐姐回来了！',py:'Jiějie huílái le!',en:'Sis is back!'},{zh:'我姐姐在医院工作。',py:'Wǒ jiějie zài yīyuàn gōngzuò.',en:'My older sister works at a hospital.'}],
+  '弟弟': [{zh:'弟弟想出去玩。',py:'Dìdi xiǎng chūqù wán.',en:'My little brother wants to go play.'},{zh:'弟弟今年上小学了。',py:'Dìdi jīnnián shàng xiǎoxué le.',en:'My little brother started elementary school this year.'}],
+  '妹妹': [{zh:'妹妹在睡觉呢。',py:'Mèimei zài shuìjiào ne.',en:'My little sister is sleeping.'},{zh:'我妹妹很喜欢唱歌。',py:'Wǒ mèimei hěn xǐhuan chànggē.',en:'My little sister really likes singing.'}],
+  '家人': [{zh:'我想家人了。',py:'Wǒ xiǎng jiārén le.',en:'I miss my family.'},{zh:'你家人都住在哪里？',py:'Nǐ jiārén dōu zhù zài nǎlǐ?',en:'Where does your family live?'}],
+  '家里': [{zh:'家里没有人。',py:'Jiā lǐ méiyǒu rén.',en:'Nobody is home.'},{zh:'你家里有几口人？',py:'Nǐ jiā lǐ yǒu jǐ kǒu rén?',en:'How many people are in your family?'}],
+  '同学': [{zh:'他是我同学。',py:'Tā shì wǒ tóngxué.',en:'He is my classmate.'},{zh:'我和同学一起去吃饭了。',py:'Wǒ hé tóngxué yìqǐ qù chīfàn le.',en:'I went to eat with my classmate.'}],
+  '小朋友': [{zh:'小朋友别跑！',py:'Xiǎo péngyou bié pǎo!',en:'Kids, don\'t run!'},{zh:'这里有很多小朋友在玩儿。',py:'Zhèlǐ yǒu hěn duō xiǎo péngyou zài wánr.',en:'There are lots of kids playing here.'}],
+  '小姐': [{zh:'王小姐在吗？',py:'Wáng xiǎojiě zài ma?',en:'Is Miss Wang here?'},{zh:'这位小姐是我们的老师。',py:'Zhè wèi xiǎojiě shì wǒmen de lǎoshī.',en:'This young lady is our teacher.'}],
+  '老人': [{zh:'那个老人是谁？',py:'Nàge lǎorén shì shéi?',en:'Who is that elderly person?'},{zh:'我们要帮助老人。',py:'Wǒmen yào bāngzhù lǎorén.',en:'We should help the elderly.'}],
+  '老': [{zh:'这个手机太老了。',py:'Zhège shǒujī tài lǎo le.',en:'This phone is too old.'},{zh:'老房子有老房子的好。',py:'Lǎo fángzi yǒu lǎo fángzi de hǎo.',en:'Old houses have their own charm.'}],
+  '新': [{zh:'你买新衣服了？',py:'Nǐ mǎi xīn yīfu le?',en:'You bought new clothes?'},{zh:'我今天用了一个新杯子。',py:'Wǒ jīntiān yòng le yí gè xīn bēizi.',en:'I used a new cup today.'}],
+  '新年': [{zh:'新年快乐！',py:'Xīnnián kuàilè!',en:'Happy New Year!'},{zh:'新年的时候我们回家。',py:'Xīnnián de shíhou wǒmen huí jiā.',en:'We go home for New Year\'s.'}],
+  '大学': [{zh:'他在上大学。',py:'Tā zài shàng dàxué.',en:'He is in college.'},{zh:'这个大学离我家很近。',py:'Zhège dàxué lí wǒ jiā hěn jìn.',en:'This university is close to my home.'}],
+  '中学': [{zh:'他还在上中学。',py:'Tā hái zài shàng zhōngxué.',en:'He is still in middle school.'},{zh:'那个中学有很多学生。',py:'Nàge zhōngxué yǒu hěn duō xuéshēng.',en:'That middle school has a lot of students.'}],
+  '小学': [{zh:'小学在那边。',py:'Xiǎoxué zài nàbiān.',en:'The elementary school is over there.'},{zh:'他儿子明年上小学。',py:'Tā érzi míngnián shàng xiǎoxué.',en:'His son starts elementary school next year.'}],
+  '大学生': [{zh:'她是大学生。',py:'Tā shì dàxuéshēng.',en:'She is a college student.'},{zh:'大学生放假回家了。',py:'Dàxuéshēng fàngjià huí jiā le.',en:'The college students went home for break.'}],
+  '中学生': [{zh:'他还是中学生呢。',py:'Tā hái shì zhōngxuéshēng ne.',en:'He is still a middle schooler.'},{zh:'这些中学生都很认真。',py:'Zhèxiē zhōngxuéshēng dōu hěn rènzhēn.',en:'These middle schoolers are all very serious.'}],
+  '小学生': [{zh:'小学生放学了。',py:'Xiǎoxuéshēng fàngxué le.',en:'The kids got out of school.'},{zh:'那些小学生在门口等家人。',py:'Nàxiē xiǎoxuéshēng zài ménkǒu děng jiārén.',en:'Those elementary kids are waiting for family at the gate.'}],
+  '学院': [{zh:'这个学院不错。',py:'Zhège xuéyuàn búcuò.',en:'This academy is pretty good.'},{zh:'他在北京的一个学院学习。',py:'Tā zài Běijīng de yí gè xuéyuàn xuéxí.',en:'He studies at an academy in Beijing.'}],
+  '上学': [{zh:'孩子们去上学了。',py:'Háizimen qù shàngxué le.',en:'The kids went to school.'},{zh:'我每天走路上学。',py:'Wǒ měi tiān zǒulù shàngxué.',en:'I walk to school every day.'}],
+  '上课': [{zh:'快上课了！',py:'Kuài shàngkè le!',en:'Class is about to start!'},{zh:'我们八点半开始上课。',py:'Wǒmen bā diǎn bàn kāishǐ shàngkè.',en:'Our class starts at 8:30.'}],
+  '下课': [{zh:'终于下课了！',py:'Zhōngyú xiàkè le!',en:'Class is finally over!'},{zh:'下课以后你想去哪儿？',py:'Xiàkè yǐhòu nǐ xiǎng qù nǎr?',en:'Where do you want to go after class?'}],
+  '上班': [{zh:'爸爸去上班了。',py:'Bàba qù shàngbān le.',en:'Dad went to work.'},{zh:'你每天几点去上班？',py:'Nǐ měi tiān jǐ diǎn qù shàngbān?',en:'What time do you go to work every day?'}],
+  '下班': [{zh:'妈妈下班了。',py:'Māma xiàbān le.',en:'Mom is off work.'},{zh:'你今天几点下班？',py:'Nǐ jīntiān jǐ diǎn xiàbān?',en:'What time do you get off work today?'}],
+  '上车': [{zh:'快上车吧！',py:'Kuài shàngchē ba!',en:'Hurry, get in!'},{zh:'大家都上车了吗？',py:'Dàjiā dōu shàngchē le ma?',en:'Is everyone on board?'}],
+  '下车': [{zh:'我们到了，下车吧。',py:'Wǒmen dào le, xiàchē ba.',en:'We\'re here, let\'s get off.'},{zh:'到了学校你就下车。',py:'Dào le xuéxiào nǐ jiù xiàchē.',en:'Get off when you reach the school.'}],
+  '上次': [{zh:'上次玩得很开心。',py:'Shàng cì wán de hěn kāixīn.',en:'Last time was really fun.'},{zh:'上次你说想来我家。',py:'Shàng cì nǐ shuō xiǎng lái wǒ jiā.',en:'Last time you said you wanted to come to my place.'}],
+  '下次': [{zh:'下次再来吧！',py:'Xià cì zài lái ba!',en:'Come again next time!'},{zh:'下次我们一起去好吗？',py:'Xià cì wǒmen yìqǐ qù hǎo ma?',en:'Shall we go together next time?'}],
+  '上网': [{zh:'你在上网吗？',py:'Nǐ zài shàngwǎng ma?',en:'Are you online?'},{zh:'我晚上喜欢上网看电影。',py:'Wǒ wǎnshang xǐhuan shàngwǎng kàn diànyǐng.',en:'I like watching movies online at night.'}],
+  '课': [{zh:'今天有几节课？',py:'Jīntiān yǒu jǐ jié kè?',en:'How many classes today?'},{zh:'下午的课我不想去。',py:'Xiàwǔ de kè wǒ bù xiǎng qù.',en:'I don\'t want to go to the afternoon class.'}],
+  '课文': [{zh:'把课文读一下。',py:'Bǎ kèwén dú yíxià.',en:'Read the lesson text.'},{zh:'这篇课文有点儿长。',py:'Zhè piān kèwén yǒudiǎnr cháng.',en:'This lesson text is a bit long.'}],
+  '课本': [{zh:'你的课本呢？',py:'Nǐ de kèběn ne?',en:'Where is your textbook?'},{zh:'课本忘在家里了。',py:'Kèběn wàng zài jiā lǐ le.',en:'I forgot the textbook at home.'}],
+  '考试': [{zh:'明天有考试。',py:'Míngtiān yǒu kǎoshì.',en:'There is an exam tomorrow.'},{zh:'你觉得考试难不难？',py:'Nǐ juéde kǎoshì nán bu nán?',en:'Do you think the exam is hard?'}],
+  '考': [{zh:'你考得怎么样？',py:'Nǐ kǎo de zěnmeyàng?',en:'How did you do on the exam?'},{zh:'我下个星期要考中文。',py:'Wǒ xià ge xīngqī yào kǎo Zhōngwén.',en:'I have a Chinese exam next week.'}],
+  '读书': [{zh:'他很喜欢读书。',py:'Tā hěn xǐhuan dúshū.',en:'He really likes reading.'},{zh:'你在哪个大学读书？',py:'Nǐ zài nǎge dàxué dúshū?',en:'Which university do you study at?'}],
+  '听写': [{zh:'今天有听写吗？',py:'Jīntiān yǒu tīngxiě ma?',en:'Is there dictation today?'},{zh:'老师说明天听写二十个字。',py:'Lǎoshī shuō míngtiān tīngxiě èrshí gè zì.',en:'The teacher said tomorrow\'s dictation has twenty characters.'}],
+  '汉字': [{zh:'这个汉字怎么写？',py:'Zhège hànzì zěnme xiě?',en:'How do you write this character?'},{zh:'我每天学五个新汉字。',py:'Wǒ měi tiān xué wǔ gè xīn hànzì.',en:'I learn five new characters every day.'}],
+  '汉语': [{zh:'你在学汉语吗？',py:'Nǐ zài xué Hànyǔ ma?',en:'Are you studying Chinese?'},{zh:'他的汉语说得很好。',py:'Tā de Hànyǔ shuō de hěn hǎo.',en:'He speaks Chinese very well.'}],
+  '中文': [{zh:'你会说中文吗？',py:'Nǐ huì shuō Zhōngwén ma?',en:'Can you speak Chinese?'},{zh:'我在北京学了两年中文。',py:'Wǒ zài Běijīng xué le liǎng nián Zhōngwén.',en:'I studied Chinese in Beijing for two years.'}],
+  '外语': [{zh:'你会几门外语？',py:'Nǐ huì jǐ mén wàiyǔ?',en:'How many foreign languages do you speak?'},{zh:'学外语要每天都说。',py:'Xué wàiyǔ yào měi tiān dōu shuō.',en:'You need to speak every day when learning a foreign language.'}],
+  '知识': [{zh:'他知识很多。',py:'Tā zhīshi hěn duō.',en:'He is very knowledgeable.'},{zh:'读书可以学到很多知识。',py:'Dúshū kěyǐ xué dào hěn duō zhīshi.',en:'Reading can help you gain a lot of knowledge.'}],
+  '介绍': [{zh:'我来介绍一下。',py:'Wǒ lái jièshào yíxià.',en:'Let me introduce.'},{zh:'请你介绍一下你自己。',py:'Qǐng nǐ jièshào yíxià nǐ zìjǐ.',en:'Please introduce yourself.'}],
+  '认识': [{zh:'认识你很高兴！',py:'Rènshi nǐ hěn gāoxìng!',en:'Nice to meet you!'},{zh:'你是在哪儿认识他的？',py:'Nǐ shì zài nǎr rènshi tā de?',en:'Where did you meet him?'}],
+  '认真': [{zh:'她学习很认真。',py:'Tā xuéxí hěn rènzhēn.',en:'She studies very seriously.'},{zh:'你要认真听老师说话。',py:'Nǐ yào rènzhēn tīng lǎoshī shuōhuà.',en:'You need to listen carefully to the teacher.'}],
+  '动': [{zh:'别动，我帮你看看。',py:'Bié dòng, wǒ bāng nǐ kànkan.',en:'Don\'t move, let me take a look.'},{zh:'外面有东西在动。',py:'Wàimiàn yǒu dōngxi zài dòng.',en:'Something outside is moving.'}],
+  '动作': [{zh:'他动作很快。',py:'Tā dòngzuò hěn kuài.',en:'He moves fast.'},{zh:'你做这个动作给我看看。',py:'Nǐ zuò zhège dòngzuò gěi wǒ kànkan.',en:'Show me how to do this move.'}],
+  '坐': [{zh:'你坐这里吧。',py:'Nǐ zuò zhèlǐ ba.',en:'Sit here.'},{zh:'我不想坐，我想站着。',py:'Wǒ bù xiǎng zuò, wǒ xiǎng zhànzhe.',en:'I don\'t want to sit, I want to stand.'}],
+  '坐下': [{zh:'大家请坐下。',py:'Dàjiā qǐng zuòxia.',en:'Everyone please sit down.'},{zh:'你先坐下休息一会儿。',py:'Nǐ xiān zuòxia xiūxi yíhuìr.',en:'Sit down and rest for a bit first.'}],
+  '站': [{zh:'他站在门口。',py:'Tā zhàn zài ménkǒu.',en:'He is standing at the door.'},{zh:'你站了多长时间了？',py:'Nǐ zhàn le duō cháng shíjiān le?',en:'How long have you been standing?'}],
+  '起': [{zh:'你几点起？',py:'Nǐ jǐ diǎn qǐ?',en:'What time do you get up?'},{zh:'我今天起得很早。',py:'Wǒ jīntiān qǐ de hěn zǎo.',en:'I got up very early today.'}],
+  '起来': [{zh:'快起来，上学了！',py:'Kuài qǐlái, shàngxué le!',en:'Get up, time for school!'},{zh:'他早上不想起来。',py:'Tā zǎoshang bù xiǎng qǐlái.',en:'He doesn\'t want to get up in the morning.'}],
+  '出': [{zh:'他出去了。',py:'Tā chūqù le.',en:'He went out.'},{zh:'下雨了，不要出门。',py:'Xià yǔ le, bú yào chū mén.',en:'It\'s raining, don\'t go out.'}],
+  '出去': [{zh:'我们出去走走吧。',py:'Wǒmen chūqù zǒuzou ba.',en:'Let\'s go out for a walk.'},{zh:'今天天气好，出去玩吧。',py:'Jīntiān tiānqì hǎo, chūqù wán ba.',en:'The weather is nice today, let\'s go out.'}],
+  '出来': [{zh:'你出来一下。',py:'Nǐ chūlái yíxià.',en:'Come out for a moment.'},{zh:'太阳出来了，天气好了。',py:'Tàiyáng chūlái le, tiānqì hǎo le.',en:'The sun came out and the weather is nice.'}],
+  '进': [{zh:'请进，坐吧。',py:'Qǐng jìn, zuò ba.',en:'Please come in, have a seat.'},{zh:'你怎么不进去呢？',py:'Nǐ zěnme bù jìnqù ne?',en:'Why don\'t you go in?'}],
+  '进去': [{zh:'我们进去看看。',py:'Wǒmen jìnqù kànkan.',en:'Let\'s go in and take a look.'},{zh:'这个地方不能进去。',py:'Zhège dìfang bù néng jìnqù.',en:'You can\'t go in here.'}],
+  '进来': [{zh:'外面冷，快进来！',py:'Wàimiàn lěng, kuài jìnlái!',en:'It\'s cold outside, come in!'},{zh:'他进来的时候我在睡觉。',py:'Tā jìnlái de shíhou wǒ zài shuìjiào.',en:'I was sleeping when he came in.'}],
+  '回到': [{zh:'我回到家了。',py:'Wǒ huí dào jiā le.',en:'I got back home.'},{zh:'他回到中国以后很开心。',py:'Tā huí dào Zhōngguó yǐhòu hěn kāixīn.',en:'He was very happy after returning to China.'}],
+  '回去': [{zh:'我该回去了。',py:'Wǒ gāi huíqù le.',en:'I should head back.'},{zh:'太晚了，你快回去吧。',py:'Tài wǎn le, nǐ kuài huíqù ba.',en:'It\'s late, you should head back soon.'}],
+  '回来': [{zh:'你什么时候回来？',py:'Nǐ shénme shíhou huílái?',en:'When are you coming back?'},{zh:'他去买东西，一会儿就回来。',py:'Tā qù mǎi dōngxi, yíhuìr jiù huílái.',en:'He went shopping, he\'ll be back soon.'}],
+  '回家': [{zh:'我们回家吧。',py:'Wǒmen huí jiā ba.',en:'Let\'s go home.'},{zh:'下班以后我想早点回家。',py:'Xiàbān yǐhòu wǒ xiǎng zǎo diǎn huí jiā.',en:'I want to go home early after work.'}],
+  '回答': [{zh:'请你回答这个问题。',py:'Qǐng nǐ huídá zhège wèntí.',en:'Please answer this question.'},{zh:'他回答得很好。',py:'Tā huídá de hěn hǎo.',en:'He answered very well.'}],
+  '来到': [{zh:'他来到了北京。',py:'Tā lái dào le Běijīng.',en:'He arrived in Beijing.'},{zh:'我来到这个学校两年了。',py:'Wǒ lái dào zhège xuéxiào liǎng nián le.',en:'I\'ve been at this school for two years.'}],
+  '走路': [{zh:'走路去吧。',py:'Zǒulù qù ba.',en:'Let\'s walk there.'},{zh:'从这里走路到学校要十分钟。',py:'Cóng zhèlǐ zǒulù dào xuéxiào yào shí fēnzhōng.',en:'It takes ten minutes to walk to school from here.'}],
+  '送': [{zh:'我送你回去吧。',py:'Wǒ sòng nǐ huíqù ba.',en:'Let me take you back.'},{zh:'他送了我一本书。',py:'Tā sòng le wǒ yì běn shū.',en:'He gave me a book as a gift.'}],
+  '找到': [{zh:'你找到了吗？',py:'Nǐ zhǎodào le ma?',en:'Did you find it?'},{zh:'我终于找到工作了！',py:'Wǒ zhōngyú zhǎodào gōngzuò le!',en:'I finally found a job!'}],
+  '看到': [{zh:'你看到他了吗？',py:'Nǐ kàndào tā le ma?',en:'Did you see him?'},{zh:'我在学校门口看到你妈妈了。',py:'Wǒ zài xuéxiào ménkǒu kàndào nǐ māma le.',en:'I saw your mom at the school gate.'}],
+  '听到': [{zh:'你听到了吗？',py:'Nǐ tīngdào le ma?',en:'Did you hear that?'},{zh:'我听到外面有人说话。',py:'Wǒ tīngdào wàimiàn yǒu rén shuōhuà.',en:'I heard someone talking outside.'}],
+  '听见': [{zh:'我听见有人叫我。',py:'Wǒ tīngjiàn yǒu rén jiào wǒ.',en:'I heard someone calling me.'},{zh:'你说什么？我没听见。',py:'Nǐ shuō shénme? Wǒ méi tīngjiàn.',en:'What did you say? I didn\'t hear.'}],
+  '看见': [{zh:'我看见他了。',py:'Wǒ kànjiàn tā le.',en:'I saw him.'},{zh:'你看见我的手机了吗？',py:'Nǐ kànjiàn wǒ de shǒujī le ma?',en:'Have you seen my phone?'}],
+  '见面': [{zh:'我们明天见面吧。',py:'Wǒmen míngtiān jiànmiàn ba.',en:'Let\'s meet tomorrow.'},{zh:'好长时间没见面了！',py:'Hǎo cháng shíjiān méi jiànmiàn le!',en:'It\'s been so long since we met!'}],
+  '得到': [{zh:'他得到了一个好工作。',py:'Tā dédào le yí gè hǎo gōngzuò.',en:'He got a good job.'},{zh:'我得到了老师的帮助。',py:'Wǒ dédào le lǎoshī de bāngzhù.',en:'I got help from the teacher.'}],
+  '告诉': [{zh:'请告诉我怎么走。',py:'Qǐng gàosu wǒ zěnme zǒu.',en:'Please tell me how to get there.'},{zh:'他告诉我明天不上课。',py:'Tā gàosu wǒ míngtiān bú shàngkè.',en:'He told me there\'s no class tomorrow.'}],
+  '说话': [{zh:'你说话小声点儿。',py:'Nǐ shuōhuà xiǎo shēng diǎnr.',en:'Keep your voice down.'},{zh:'上课的时候不要说话。',py:'Shàngkè de shíhou bú yào shuōhuà.',en:'Don\'t talk during class.'}],
+  '打': [{zh:'他打了我一下。',py:'Tā dǎ le wǒ yíxià.',en:'He hit me.'},{zh:'你不要打弟弟！',py:'Nǐ bú yào dǎ dìdi!',en:'Don\'t hit your little brother!'}],
+  '打开': [{zh:'帮我打开门。',py:'Bāng wǒ dǎkāi mén.',en:'Help me open the door.'},{zh:'你把窗户打开，太热了。',py:'Nǐ bǎ chuānghu dǎkāi, tài rè le.',en:'Open the window, it\'s too hot.'}],
+  '打球': [{zh:'你想去打球吗？',py:'Nǐ xiǎng qù dǎ qiú ma?',en:'Do you want to go play ball?'},{zh:'我们下课以后去打球。',py:'Wǒmen xiàkè yǐhòu qù dǎ qiú.',en:'Let\'s go play ball after class.'}],
+  '打电话': [{zh:'我给你打电话。',py:'Wǒ gěi nǐ dǎ diànhuà.',en:'I\'ll call you.'},{zh:'他正在打电话，等一下。',py:'Tā zhèngzài dǎ diànhuà, děng yíxià.',en:'He\'s on the phone, wait a moment.'}],
+  '打车': [{zh:'太远了，打车吧。',py:'Tài yuǎn le, dǎchē ba.',en:'It\'s too far, let\'s take a taxi.'},{zh:'下雨了，我们打车回家。',py:'Xià yǔ le, wǒmen dǎchē huí jiā.',en:'It\'s raining, let\'s take a taxi home.'}],
+  '拿': [{zh:'帮我拿一下。',py:'Bāng wǒ ná yíxià.',en:'Hold this for me.'},{zh:'你拿的东西太多了！',py:'Nǐ ná de dōngxi tài duō le!',en:'You\'re carrying too many things!'}],
+  '放': [{zh:'把书放在这儿。',py:'Bǎ shū fàng zài zhèr.',en:'Put the book here.'},{zh:'你的东西不要放在地上。',py:'Nǐ de dōngxi bú yào fàng zài dì shang.',en:'Don\'t put your things on the floor.'}],
+  '教': [{zh:'你能教我吗？',py:'Nǐ néng jiāo wǒ ma?',en:'Can you teach me?'},{zh:'她教了我们三年中文。',py:'Tā jiāo le wǒmen sān nián Zhōngwén.',en:'She taught us Chinese for three years.'}],
+  '洗': [{zh:'去洗手吃饭。',py:'Qù xǐ shǒu chīfàn.',en:'Go wash your hands for dinner.'},{zh:'我要先洗个澡再出去。',py:'Wǒ yào xiān xǐ gè zǎo zài chūqù.',en:'I need to take a shower before going out.'}],
+  '唱': [{zh:'你唱一个吧！',py:'Nǐ chàng yí gè ba!',en:'Sing us a song!'},{zh:'她唱得比我好多了。',py:'Tā chàng de bǐ wǒ hǎo duō le.',en:'She sings much better than me.'}],
+  '唱歌': [{zh:'我们去唱歌吧！',py:'Wǒmen qù chànggē ba!',en:'Let\'s go sing!'},{zh:'她唱歌唱得很好听。',py:'Tā chànggē chàng de hěn hǎotīng.',en:'She sings very beautifully.'}],
+  '帮': [{zh:'你能帮我吗？',py:'Nǐ néng bāng wǒ ma?',en:'Can you help me?'},{zh:'他昨天帮了我很大的忙。',py:'Tā zuótiān bāng le wǒ hěn dà de máng.',en:'He helped me a lot yesterday.'}],
+  '帮忙': [{zh:'请你帮忙吧。',py:'Qǐng nǐ bāngmáng ba.',en:'Please give me a hand.'},{zh:'谢谢你帮忙，我一个人做不了。',py:'Xièxie nǐ bāngmáng, wǒ yí gè rén zuò bù liǎo.',en:'Thanks for helping, I could not do it alone.'}],
+  '记': [{zh:'我记下来了。',py:'Wǒ jì xiàlái le.',en:'I wrote it down.'},{zh:'你能帮我记一下时间吗？',py:'Nǐ néng bāng wǒ jì yíxià shíjiān ma?',en:'Can you help me note down the time?'}],
+  '记住': [{zh:'你记住了吗？',py:'Nǐ jìzhù le ma?',en:'Did you remember it?'},{zh:'这个电话号码你要记住。',py:'Zhège diànhuà hàomǎ nǐ yào jìzhù.',en:'You need to remember this phone number.'}],
+  '记得': [{zh:'我记得你说过。',py:'Wǒ jìde nǐ shuō guò.',en:'I remember you said that.'},{zh:'你还记得我们第一次见面吗？',py:'Nǐ hái jìde wǒmen dì-yī cì jiànmiàn ma?',en:'Do you still remember when we first met?'}],
+  '忘': [{zh:'你别忘了啊。',py:'Nǐ bié wàng le a.',en:"Don't you forget, okay?"},{zh:'我把他的名字忘了。',py:'Wǒ bǎ tā de míngzi wàng le.',en:'I forgot his name.'}],
+  '忘记': [{zh:'我忘记带钱了。',py:'Wǒ wàngjì dài qián le.',en:'I forgot to bring money.'},{zh:'别忘记明天下午的考试。',py:'Bié wàngjì míngtiān xiàwǔ de kǎoshì.',en:"Don't forget tomorrow afternoon's exam."}],
+  '准备': [{zh:'你准备好了吗？',py:'Nǐ zhǔnbèi hǎo le ma?',en:'Are you ready?'},{zh:'我正在准备明天的早饭。',py:'Wǒ zhèngzài zhǔnbèi míngtiān de zǎofàn.',en:'I am preparing breakfast for tomorrow.'}],
+  '休息': [{zh:'你该休息了。',py:'Nǐ gāi xiūxi le.',en:'You should rest now.'},{zh:'我们工作了很久，休息一下吧。',py:'Wǒmen gōngzuò le hěn jiǔ, xiūxi yíxià ba.',en:'We have worked a long time, let us take a break.'}],
+  '玩儿': [{zh:'我们去玩儿吧！',py:'Wǒmen qù wánr ba!',en:'Let us go have fun!'},{zh:'周末你想出去玩儿吗？',py:'Zhōumò nǐ xiǎng chūqù wánr ma?',en:'Do you want to go out this weekend?'}],
+  '开会': [{zh:'老师在开会呢。',py:'Lǎoshī zài kāihuì ne.',en:'The teacher is in a meeting.'},{zh:'我们明天上午十点开会。',py:'Wǒmen míngtiān shàngwǔ shí diǎn kāihuì.',en:'We have a meeting tomorrow at ten.'}],
+  '开车': [{zh:'你会开车吗？',py:'Nǐ huì kāichē ma?',en:'Can you drive?'},{zh:'别开车了，我们坐地铁去吧。',py:'Bié kāichē le, wǒmen zuò dìtiě qù ba.',en:'Let us not drive, let us take the subway.'}],
+  '开玩笑': [{zh:'你在开玩笑吧？',py:'Nǐ zài kāi wánxiào ba?',en:'You are joking, right?'},{zh:'我没有开玩笑，这是真的。',py:'Wǒ méiyǒu kāi wánxiào, zhè shì zhēn de.',en:'I am not joking, this is real.'}],
+  '关上': [{zh:'请把门关上。',py:'Qǐng bǎ mén guānshang.',en:'Please close the door.'},{zh:'外面太冷了，把窗户关上吧。',py:'Wàimiàn tài lěng le, bǎ chuānghù guānshang ba.',en:'It is too cold outside, close the window.'}],
+  '生气': [{zh:'你为什么生气？',py:'Nǐ wèi shénme shēngqì?',en:'Why are you angry?'},{zh:'对不起，我不是想让你生气。',py:'Duìbùqǐ, wǒ bú shì xiǎng ràng nǐ shēngqì.',en:'Sorry, I did not mean to make you angry.'}],
+  '生病': [{zh:'他昨天生病了。',py:'Tā zuótiān shēngbìng le.',en:'He got sick yesterday.'},{zh:'天气冷了，小心别生病。',py:'Tiānqì lěng le, xiǎoxīn bié shēngbìng.',en:'It is getting cold, be careful not to get sick.'}],
+  '看病': [{zh:'你去看病了吗？',py:'Nǐ qù kànbìng le ma?',en:'Did you go to the doctor?'},{zh:'在这儿看病要先打电话。',py:'Zài zhèr kànbìng yào xiān dǎ diànhuà.',en:'To see a doctor here you need to call first.'}],
+  '病': [{zh:'他的病好了。',py:'Tā de bìng hǎo le.',en:'He recovered from his illness.'},{zh:'这个病不太重，别担心。',py:'Zhège bìng bú tài zhòng, bié dānxīn.',en:'This illness is not serious, do not worry.'}],
+  '病人': [{zh:'这个病人怎么样？',py:'Zhège bìngrén zěnmeyàng?',en:'How is this patient doing?'},{zh:'医院里今天的病人特别多。',py:'Yīyuàn lǐ jīntiān de bìngrén tèbié duō.',en:'There are especially many patients at the hospital today.'}],
+  '医生': [{zh:'医生说没事儿。',py:'Yīshēng shuō méi shìr.',en:'The doctor said it is fine.'},{zh:'我妈妈想让我当医生。',py:'Wǒ māma xiǎng ràng wǒ dāng yīshēng.',en:'My mom wants me to become a doctor.'}],
+  '累': [{zh:'今天好累啊。',py:'Jīntiān hǎo lèi a.',en:'I am so tired today.'},{zh:'走了一天的路，我的腿很累。',py:'Zǒu le yì tiān de lù, wǒ de tuǐ hěn lèi.',en:'After walking all day, my legs are so tired.'}],
+  '忙': [{zh:'最近忙不忙？',py:'Zuìjìn máng bù máng?',en:'Have you been busy lately?'},{zh:'我这个星期太忙了，没时间。',py:'Wǒ zhège xīngqī tài máng le, méi shíjiān.',en:'I am too busy this week, I have no time.'}],
+  '渴': [{zh:'我太渴了。',py:'Wǒ tài kě le.',en:'I am so thirsty.'},{zh:'走了很久的路，大家都渴了。',py:'Zǒu le hěn jiǔ de lù, dàjiā dōu kě le.',en:'After walking for a long time, everyone is thirsty.'}],
+  '饿': [{zh:'你饿不饿？',py:'Nǐ è bú è?',en:'Are you hungry?'},{zh:'还没到吃饭的时间，可是我饿了。',py:'Hái méi dào chīfàn de shíjiān, kěshì wǒ è le.',en:'It is not mealtime yet, but I am hungry.'}],
+  '难': [{zh:'这个题好难啊。',py:'Zhège tí hǎo nán a.',en:'This question is really hard.'},{zh:'中文的汉字是最难学的。',py:'Zhōngwén de hànzì shì zuì nán xué de.',en:'Chinese characters are the hardest to learn.'}],
+  '贵': [{zh:'这个太贵了吧！',py:'Zhège tài guì le ba!',en:'This is way too expensive!'},{zh:'这家店的东西比那家贵。',py:'Zhè jiā diàn de dōngxi bǐ nà jiā guì.',en:'This store is more expensive than that one.'}],
+  '坏': [{zh:'我手机坏了。',py:'Wǒ shǒujī huài le.',en:'My phone is broken.'},{zh:'今天天气太坏了，别出去了。',py:'Jīntiān tiānqì tài huài le, bié chūqù le.',en:'The weather is terrible today, do not go out.'}],
+  '干净': [{zh:'你的房间真干净。',py:'Nǐ de fángjiān zhēn gānjìng.',en:'Your room is really clean.'},{zh:'吃饭以前要把手洗干净。',py:'Chīfàn yǐqián yào bǎ shǒu xǐ gānjìng.',en:'Wash your hands clean before eating.'}],
+  '重': [{zh:'这个箱子太重了。',py:'Zhège xiāngzi tài zhòng le.',en:'This suitcase is too heavy.'},{zh:'我帮你拿吧，你的包很重。',py:'Wǒ bāng nǐ ná ba, nǐ de bāo hěn zhòng.',en:'Let me carry it for you, your bag is heavy.'}],
+  '重要': [{zh:'这件事很重要。',py:'Zhè jiàn shì hěn zhòngyào.',en:'This matter is very important.'},{zh:'学中文对我来说很重要。',py:'Xué Zhōngwén duì wǒ lái shuō hěn zhòngyào.',en:'Learning Chinese is very important to me.'}],
+  '最好': [{zh:'你最好早点去。',py:'Nǐ zuìhǎo zǎo diǎn qù.',en:'You had better go early.'},{zh:'他是我最好的朋友。',py:'Tā shì wǒ zuìhǎo de péngyou.',en:'He is my best friend.'}],
+  '最后': [{zh:'他是最后一个来的。',py:'Tā shì zuìhòu yí gè lái de.',en:'He was the last one to arrive.'},{zh:'我们最后去了那家商店。',py:'Wǒmen zuìhòu qù le nà jiā shāngdiàn.',en:'We went to that store in the end.'}],
+  '差': [{zh:'还差一点儿。',py:'Hái chà yìdiǎnr.',en:'Almost there.'},{zh:'现在差五分钟八点。',py:'Xiànzài chà wǔ fēnzhōng bā diǎn.',en:'It is five minutes to eight now.'}],
+  '好吃': [{zh:'这个菜很好吃！',py:'Zhège cài hěn hǎochī!',en:'This dish is delicious!'},{zh:'妈妈做的饭最好吃了。',py:'Māma zuò de fàn zuì hǎochī le.',en:'The food Mom makes is the most delicious.'}],
+  '好听': [{zh:'这首歌很好听。',py:'Zhè shǒu gē hěn hǎotīng.',en:'This song sounds great.'},{zh:'她的名字很好听。',py:'Tā de míngzi hěn hǎotīng.',en:'Her name sounds beautiful.'}],
+  '好玩儿': [{zh:'这个地方好玩儿吗？',py:'Zhège dìfang hǎo wánr ma?',en:'Is this place fun?'},{zh:'我觉得打球很好玩儿。',py:'Wǒ juéde dǎ qiú hěn hǎo wánr.',en:'I think playing ball is really fun.'}],
+  '好看': [{zh:'你穿这件很好看。',py:'Nǐ chuān zhè jiàn hěn hǎokàn.',en:'You look great wearing this.'},{zh:'那个电影很好看，你看了吗？',py:'Nàge diànyǐng hěn hǎokàn, nǐ kàn le ma?',en:'That movie is great, have you seen it?'}],
+  '真的': [{zh:'你说的是真的吗？',py:'Nǐ shuō de shì zhēn de ma?',en:'Is what you said true?'},{zh:'他真的很喜欢学中文。',py:'Tā zhēn de hěn xǐhuān xué Zhōngwén.',en:'He really likes studying Chinese.'}],
+  '不大': [{zh:'这个房间不大。',py:'Zhège fángjiān bú dà.',en:'This room is not big.'},{zh:'我们学校不大，但是很好。',py:'Wǒmen xuéxiào bú dà, dànshì hěn hǎo.',en:'Our school is not big, but it is nice.'}],
+  '不客气': [{zh:'不客气，应该的。',py:'Bú kèqi, yīnggāi de.',en:"You're welcome, it's nothing."},{zh:'谢谢你！——不客气！',py:'Xièxie nǐ! —— Bú kèqi!',en:"Thank you! —— You're welcome!"}],
+  '不对': [{zh:'这个答案不对。',py:'Zhège dá\'àn bú duì.',en:'This answer is wrong.'},{zh:'你说的不对，我再想想。',py:'Nǐ shuō de bú duì, wǒ zài xiǎngxiang.',en:"What you said is wrong, let me think again."}],
+  '不用': [{zh:'不用了，谢谢。',py:'Bú yòng le, xièxie.',en:'No need, thanks.'},{zh:'明天不用上班，在家休息。',py:'Míngtiān bú yòng shàngbān, zài jiā xiūxi.',en:"No need to work tomorrow, rest at home."}],
+  '对不起': [{zh:'对不起，我来晚了。',py:'Duìbùqǐ, wǒ lái wǎn le.',en:"Sorry, I'm late."},{zh:'对不起，我不知道你在这儿。',py:'Duìbùqǐ, wǒ bù zhīdào nǐ zài zhèr.',en:"Sorry, I didn't know you were here."}],
+  '没关系': [{zh:'没关系，别着急。',py:'Méi guānxi, bié zhāojí.',en:"It's okay, don't worry."},{zh:'没关系，下次早一点来。',py:'Méi guānxi, xià cì zǎo yìdiǎn lái.',en:"It's okay, come earlier next time."}],
+  '没事儿': [{zh:'我没事儿，别担心。',py:'Wǒ méi shìr, bié dānxīn.',en:"I'm fine, don't worry."},{zh:'你没事儿吧？看起来很累。',py:'Nǐ méi shìr ba? Kàn qǐlái hěn lèi.',en:'Are you okay? You look very tired.'}],
+  '没什么': [{zh:'没什么，你忙吧。',py:'Méi shénme, nǐ máng ba.',en:"It's nothing, go ahead."},{zh:'今天没什么事，在家看书吧。',py:'Jīntiān méi shénme shì, zài jiā kànshū ba.',en:"Nothing going on today, let's read at home."}],
+  '再见': [{zh:'老师再见！',py:'Lǎoshī zàijiàn!',en:'Goodbye, teacher!'},{zh:'今天很开心，下次再见！',py:'Jīntiān hěn kāixīn, xià cì zàijiàn!',en:'Had a great time today, see you next time!'}],
+  '请假': [{zh:'我想请一天假。',py:'Wǒ xiǎng qǐng yì tiān jià.',en:'I want to take a day off.'},{zh:'他今天请假了，没来上课。',py:'Tā jīntiān qǐngjià le, méi lái shàngkè.',en:"He took the day off today and didn't come to class."}],
+  '请坐': [{zh:'请坐，喝杯茶吧。',py:'Qǐng zuò, hē bēi chá ba.',en:'Please sit, have some tea.'},{zh:'欢迎欢迎，请坐这儿。',py:'Huānyíng huānyíng, qǐng zuò zhèr.',en:'Welcome, welcome, please sit here.'}],
+  '请进': [{zh:'门开了，请进吧。',py:'Mén kāi le, qǐng jìn ba.',en:"The door's open, please come in."},{zh:'外面太冷了，请进来坐。',py:'Wàimiàn tài lěng le, qǐng jìnlái zuò.',en:"It's too cold outside, please come in and sit."}],
+  '请问': [{zh:'请问，现在几点？',py:'Qǐngwèn, xiànzài jǐ diǎn?',en:'Excuse me, what time is it?'},{zh:'请问，去火车站怎么走？',py:'Qǐngwèn, qù huǒchēzhàn zěnme zǒu?',en:'Excuse me, how do I get to the train station?'}],
+  '是不是': [{zh:'你是不是中国人？',py:'Nǐ shì bu shì Zhōngguó rén?',en:'Are you Chinese?'},{zh:'明天是不是要下雨？',py:'Míngtiān shì bu shì yào xià yǔ?',en:'Is it going to rain tomorrow?'}],
+  '行': [{zh:'好，行，我去。',py:'Hǎo, xíng, wǒ qù.',en:'Okay, sure, I will go.'},{zh:'你看这样行不行？',py:'Nǐ kàn zhèyàng xíng bu xíng?',en:'Do you think this works?'}],
+  '干': [{zh:'你在干什么呢？',py:'Nǐ zài gàn shénme ne?',en:'What are you doing?'},{zh:'我们一起干吧，很快的。',py:'Wǒmen yìqǐ gàn ba, hěn kuài de.',en:"Let's do it together, it will be quick."}],
+  '干什么': [{zh:'周末你想干什么？',py:'Zhōumò nǐ xiǎng gàn shénme?',en:'What do you want to do this weekend?'},{zh:'你每天下午都干什么？',py:'Nǐ měi tiān xiàwǔ dōu gàn shénme?',en:'What do you do every afternoon?'}],
+  '工人': [{zh:'他爸爸是工人。',py:'Tā bàba shì gōngrén.',en:'His father is a worker.'},{zh:'这里有很多工人在工作。',py:'Zhèlǐ yǒu hěn duō gōngrén zài gōngzuò.',en:'There are many workers working here.'}],
+  '事': [{zh:'你找我有什么事？',py:'Nǐ zhǎo wǒ yǒu shénme shì?',en:'What do you need from me?'},{zh:'今天的事情太多了。',py:'Jīntiān de shìqing tài duō le.',en:'There are too many things to do today.'}],
+  '房子': [{zh:'这个房子真漂亮。',py:'Zhège fángzi zhēn piàoliang.',en:'This house is really beautiful.'},{zh:'我们想买一个大房子。',py:'Wǒmen xiǎng mǎi yí gè dà fángzi.',en:'We want to buy a big house.'}],
+  '房间': [{zh:'你的房间真干净。',py:'Nǐ de fángjiān zhēn gānjìng.',en:'Your room is really clean.'},{zh:'这个房间有两张床。',py:'Zhège fángjiān yǒu liǎng zhāng chuáng.',en:'This room has two beds.'}],
+  '门': [{zh:'请帮我开一下门。',py:'Qǐng bāng wǒ kāi yíxià mén.',en:'Please help me open the door.'},{zh:'出去的时候请关门。',py:'Chūqù de shíhou qǐng guān mén.',en:'Please close the door when you leave.'}],
+  '门口': [{zh:'我在门口等你。',py:'Wǒ zài ménkǒu děng nǐ.',en:'I will wait for you at the entrance.'},{zh:'门口有一个人在等你。',py:'Ménkǒu yǒu yí gè rén zài děng nǐ.',en:'Someone is waiting for you at the door.'}],
+  '门票': [{zh:'门票多少钱一张？',py:'Ménpiào duōshao qián yì zhāng?',en:'How much is one ticket?'},{zh:'我想买两张门票。',py:'Wǒ xiǎng mǎi liǎng zhāng ménpiào.',en:'I want to buy two tickets.'}],
+  '桌子': [{zh:'书在桌子上面。',py:'Shū zài zhuōzi shàngmiàn.',en:'The book is on the table.'},{zh:'请把杯子放在桌子上。',py:'Qǐng bǎ bēizi fàng zài zhuōzi shàng.',en:'Please put the cup on the table.'}],
+  '床': [{zh:'我想躺在床上。',py:'Wǒ xiǎng tǎng zài chuáng shàng.',en:'I want to lie on the bed.'},{zh:'这张床很大，睡起来很好。',py:'Zhè zhāng chuáng hěn dà, shuì qǐlái hěn hǎo.',en:'This bed is big and very comfortable to sleep in.'}],
+  '手': [{zh:'吃饭前要洗手。',py:'Chīfàn qián yào xǐ shǒu.',en:'Wash your hands before eating.'},{zh:'他的手里拿着一本书。',py:'Tā de shǒu lǐ ná zhe yì běn shū.',en:'He is holding a book in his hand.'}],
+  '口': [{zh:'我口渴，想喝水。',py:'Wǒ kǒu kě, xiǎng hē shuǐ.',en:"I'm thirsty, I want to drink water."},{zh:'这家店的口碑很好。',py:'Zhè jiā diàn de kǒubēi hěn hǎo.',en:'This shop has a very good reputation.'}],
+  '子': [{zh:'她有一个儿子。',py:'Tā yǒu yí gè érzi.',en:'She has a son.'},{zh:'这些孩子都很可爱。',py:'Zhèxiē háizi dōu hěn kě\'ài.',en:'These children are all very cute.'}],
+  '衣服': [{zh:'今天穿什么衣服？',py:'Jīntiān chuān shénme yīfu?',en:'What clothes should I wear today?'},{zh:'妈妈给我买了新衣服。',py:'Māma gěi wǒ mǎi le xīn yīfu.',en:'Mom bought me new clothes.'}],
+  '包': [{zh:'你的包真好看。',py:'Nǐ de bāo zhēn hǎokàn.',en:'Your bag is really nice.'},{zh:'我的包里有很多东西。',py:'Wǒ de bāo lǐ yǒu hěn duō dōngxi.',en:'There are a lot of things in my bag.'}],
+  '书包': [{zh:'书包太重了。',py:'Shūbāo tài zhòng le.',en:'The schoolbag is too heavy.'},{zh:'我的书包里有很多书。',py:'Wǒ de shūbāo lǐ yǒu hěn duō shū.',en:'There are many books in my schoolbag.'}],
+  '本子': [{zh:'给我一个本子。',py:'Gěi wǒ yí gè běnzi.',en:'Give me a notebook.'},{zh:'我要买几个本子写作业。',py:'Wǒ yào mǎi jǐ gè běnzi xiě zuòyè.',en:'I need to buy a few notebooks for homework.'}],
+  '杯': [{zh:'来一杯热茶吧。',py:'Lái yì bēi rè chá ba.',en:"Let's have a cup of hot tea."},{zh:'我每天喝两杯咖啡。',py:'Wǒ měi tiān hē liǎng bēi kāfēi.',en:'I drink two cups of coffee every day.'}],
+  '杯子': [{zh:'这个杯子是我的。',py:'Zhège bēizi shì wǒ de.',en:'This cup is mine.'},{zh:'小心！别把杯子打了。',py:'Xiǎoxīn! Bié bǎ bēizi dǎ le.',en:'Be careful! Do not break the cup.'}],
+  '车': [{zh:'你的车在哪儿？',py:'Nǐ de chē zài nǎr?',en:'Where is your car?'},{zh:'我们坐车去吧，走路太远了。',py:'Wǒmen zuò chē qù ba, zǒulù tài yuǎn le.',en:"Let's take a car, walking is too far."}],
+  '车上': [{zh:'我把手机忘在车上了。',py:'Wǒ bǎ shǒujī wàng zài chē shàng le.',en:'I left my phone on the bus.'},{zh:'车上人很多，没有座位了。',py:'Chē shàng rén hěn duō, méiyǒu zuòwèi le.',en:'The bus is very crowded, there are no seats left.'}],
+  '车站': [{zh:'车站离这儿远吗？',py:'Chēzhàn lí zhèr yuǎn ma?',en:'Is the station far from here?'},{zh:'我们在车站见面吧。',py:'Wǒmen zài chēzhàn jiànmiàn ba.',en:"Let's meet at the station."}],
+  '车票': [{zh:'你买车票了吗？',py:'Nǐ mǎi chēpiào le ma?',en:'Did you buy the bus ticket?'},{zh:'这张车票是明天早上的。',py:'Zhè zhāng chēpiào shì míngtiān zǎoshang de.',en:'This ticket is for tomorrow morning.'}],
+  '汽车': [{zh:'我们坐汽车去吧。',py:'Wǒmen zuò qìchē qù ba.',en:"Let's take the bus."},{zh:'这里每天有很多汽车。',py:'Zhèlǐ měi tiān yǒu hěn duō qìchē.',en:'There are many cars here every day.'}],
+  '火车': [{zh:'你坐火车还是飞机？',py:'Nǐ zuò huǒchē háishì fēijī?',en:'Will you take the train or the plane?'},{zh:'坐火车去北京要五个小时。',py:'Zuò huǒchē qù Běijīng yào wǔ gè xiǎoshí.',en:'It takes five hours to go to Beijing by train.'}],
+  '飞': [{zh:'看，那只鸟在飞！',py:'Kàn, nà zhī niǎo zài fēi!',en:'Look, that bird is flying!'},{zh:'飞机飞得很高，你看到了吗？',py:'Fēijī fēi de hěn gāo, nǐ kàndào le ma?',en:'The plane is flying very high, did you see it?'}],
+  '机场': [{zh:'我们几点去机场？',py:'Wǒmen jǐ diǎn qù jīchǎng?',en:'What time do we go to the airport?'},{zh:'从这儿到机场要一个小时。',py:'Cóng zhèr dào jīchǎng yào yí gè xiǎoshí.',en:'It takes one hour from here to the airport.'}],
+  '机票': [{zh:'机票太贵了。',py:'Jīpiào tài guì le.',en:'The plane ticket is too expensive.'},{zh:'我在网上买了两张机票。',py:'Wǒ zài wǎng shàng mǎi le liǎng zhāng jīpiào.',en:'I bought two plane tickets online.'}],
+  '票': [{zh:'你的票带了吗？',py:'Nǐ de piào dài le ma?',en:'Did you bring your ticket?'},{zh:'这里的票不太好买。',py:'Zhèlǐ de piào bú tài hǎo mǎi.',en:'Tickets here are not easy to buy.'}],
+  '路上': [{zh:'我在路上了，快到。',py:'Wǒ zài lùshang le, kuài dào.',en:"I'm on the way, almost there."},{zh:'路上小心，开车慢一点。',py:'Lùshang xiǎoxīn, kāi chē màn yìdiǎn.',en:'Be careful on the road, drive slower.'}],
+  '路口': [{zh:'在路口往左走。',py:'Zài lùkǒu wǎng zuǒ zǒu.',en:'Turn left at the intersection.'},{zh:'前面那个路口有一家商店。',py:'Qiánmiàn nàge lùkǒu yǒu yì jiā shāngdiàn.',en:'There is a store at the intersection ahead.'}],
+  '马路': [{zh:'过马路要小心。',py:'Guò mǎlù yào xiǎoxīn.',en:'Be careful when crossing the road.'},{zh:'这条马路上的车很多。',py:'Zhè tiáo mǎlù shàng de chē hěn duō.',en:'There are many cars on this road.'}],
+  '地': [{zh:'地上有点儿脏。',py:'Dì shàng yǒudiǎnr zāng.',en:'The floor is a bit dirty.'},{zh:'下雨了，地上都是水。',py:'Xià yǔ le, dì shàng dōu shì shuǐ.',en:'It rained, and the ground is all wet.'}],
+  '地上': [{zh:'别坐在地上。',py:'Bié zuò zài dì shàng.',en:"Don't sit on the ground."},{zh:'谁把书放在地上了？',py:'Shéi bǎ shū fàng zài dì shàng le?',en:'Who put the book on the floor?'}],
+  '地方': [{zh:'这个地方我来过。',py:'Zhège dìfang wǒ lái guo.',en:'I have been to this place before.'},{zh:'你知道什么好玩儿的地方吗？',py:'Nǐ zhīdào shénme hǎo wánr de dìfang ma?',en:'Do you know any fun places?'}],
+  '地图': [{zh:'我看一下地图。',py:'Wǒ kàn yíxià dìtú.',en:'Let me look at the map.'},{zh:'你手机上有地图吗？',py:'Nǐ shǒujī shàng yǒu dìtú ma?',en:'Do you have a map on your phone?'}],
+  '地点': [{zh:'见面的地点在哪儿？',py:'Jiànmiàn de dìdiǎn zài nǎr?',en:'Where is the meeting point?'},{zh:'请告诉我考试的地点。',py:'Qǐng gàosu wǒ kǎoshì de dìdiǎn.',en:'Please tell me the exam location.'}],
+  '图书馆': [{zh:'我们去图书馆吧。',py:'Wǒmen qù túshūguǎn ba.',en:"Let's go to the library."},{zh:'图书馆里有很多好书。',py:'Túshūguǎn lǐ yǒu hěn duō hǎo shū.',en:'There are many good books in the library.'}],
+  '商店': [{zh:'附近有商店吗？',py:'Fùjìn yǒu shāngdiàn ma?',en:'Is there a store nearby?'},{zh:'那家商店的东西不太贵。',py:'Nà jiā shāngdiàn de dōngxi bú tài guì.',en:'The things at that store are not too expensive.'}],
+  '商场': [{zh:'周末去商场买东西。',py:'Zhōumò qù shāngchǎng mǎi dōngxi.',en:'Go shopping at the mall on the weekend.'},{zh:'这个商场里有很多商店。',py:'Zhège shāngchǎng lǐ yǒu hěn duō shāngdiàn.',en:'There are many stores in this mall.'}],
+  '书店': [{zh:'我想去书店看看。',py:'Wǒ xiǎng qù shūdiàn kànkan.',en:'I want to go check out the bookstore.'},{zh:'学校旁边有一家书店。',py:'Xuéxiào pángbiān yǒu yì jiā shūdiàn.',en:'There is a bookstore next to the school.'}],
+  '洗手间': [{zh:'请问洗手间在哪儿？',py:'Qǐngwèn xǐshǒujiān zài nǎr?',en:'Excuse me, where is the restroom?'},{zh:'洗手间在那边，往左走。',py:'Xǐshǒujiān zài nà biān, wǎng zuǒ zǒu.',en:'The restroom is over there, go left.'}],
+  '教学楼': [{zh:'我们在教学楼上课。',py:'Wǒmen zài jiàoxuélóu shàngkè.',en:'We have class in the teaching building.'},{zh:'教学楼在图书馆的旁边。',py:'Jiàoxuélóu zài túshūguǎn de pángbiān.',en:'The teaching building is next to the library.'}],
+  '楼': [{zh:'我家在三楼。',py:'Wǒ jiā zài sān lóu.',en:'My home is on the third floor.'},{zh:'这个楼有十层，很高。',py:'Zhège lóu yǒu shí céng, hěn gāo.',en:'This building has ten floors, very tall.'}],
+  '楼上': [{zh:'他住在楼上。',py:'Tā zhù zài lóu shàng.',en:'He lives upstairs.'},{zh:'楼上的人在说话，很吵。',py:'Lóu shàng de rén zài shuōhuà, hěn chǎo.',en:'The people upstairs are talking, very noisy.'}],
+  '楼下': [{zh:'我在楼下等你。',py:'Wǒ zài lóu xià děng nǐ.',en:'I will wait for you downstairs.'},{zh:'楼下有一家很好的饭店。',py:'Lóu xià yǒu yì jiā hěn hǎo de fàndiàn.',en:'There is a great restaurant downstairs.'}],
+  '国': [{zh:'你是哪国人？',py:'Nǐ shì nǎ guó rén?',en:'What country are you from?'},{zh:'我想去很多国看看。',py:'Wǒ xiǎng qù hěn duō guó kànkan.',en:'I want to visit many countries.'}],
+  '国家': [{zh:'你喜欢这个国家吗？',py:'Nǐ xǐhuan zhège guójiā ma?',en:'Do you like this country?'},{zh:'每个国家的菜都不一样。',py:'Měi gè guójiā de cài dōu bù yíyàng.',en:'Every country has different food.'}],
+  '国外': [{zh:'她在国外工作。',py:'Tā zài guówài gōngzuò.',en:'She works abroad.'},{zh:'你有没有去过国外？',py:'Nǐ yǒu méiyǒu qùguo guówài?',en:'Have you ever been abroad?'}],
+  '外国': [{zh:'他有外国朋友。',py:'Tā yǒu wàiguó péngyou.',en:'He has foreign friends.'},{zh:'这个外国人说中文说得很好。',py:'Zhège wàiguó rén shuō Zhōngwén shuō de hěn hǎo.',en:'This foreigner speaks Chinese very well.'}],
+  '在家': [{zh:'今天我在家休息。',py:'Jīntiān wǒ zài jiā xiūxi.',en:'Today I am resting at home.'},{zh:'你妈妈在家吗？我想找她。',py:'Nǐ māma zài jiā ma? Wǒ xiǎng zhǎo tā.',en:'Is your mom home? I want to find her.'}],
+  '电': [{zh:'家里没电了。',py:'Jiā lǐ méi diàn le.',en:'The power is out at home.'},{zh:'这个地方用电很多。',py:'Zhège dìfang yòng diàn hěn duō.',en:'This place uses a lot of electricity.'}],
+  '电话': [{zh:'谁的电话？',py:'Shéi de diànhuà?',en:'Whose phone call?'},{zh:'你能给我打个电话吗？',py:'Nǐ néng gěi wǒ dǎ ge diànhuà ma?',en:'Can you give me a call?'}],
+  '电视': [{zh:'别看电视了。',py:'Bié kàn diànshì le.',en:'Stop watching TV.'},{zh:'我爸爸每天晚上都看电视。',py:'Wǒ bàba měi tiān wǎnshang dōu kàn diànshì.',en:'My dad watches TV every evening.'}],
+  '电视机': [{zh:'电视机太小了。',py:'Diànshìjī tài xiǎo le.',en:'The TV set is too small.'},{zh:'我们想买一个新的电视机。',py:'Wǒmen xiǎng mǎi yí gè xīn de diànshìjī.',en:'We want to buy a new TV set.'}],
+  '电脑': [{zh:'我的电脑很慢。',py:'Wǒ de diànnǎo hěn màn.',en:'My computer is slow.'},{zh:'你能用电脑帮我看一下吗？',py:'Nǐ néng yòng diànnǎo bāng wǒ kàn yíxià ma?',en:'Can you check on the computer for me?'}],
+  '电影院': [{zh:'电影院在哪儿？',py:'Diànyǐngyuàn zài nǎr?',en:'Where is the cinema?'},{zh:'我们明天去电影院看电影吧。',py:'Wǒmen míngtiān qù diànyǐngyuàn kàn diànyǐng ba.',en:'Let us go to the cinema tomorrow.'}],
+  '水果': [{zh:'你想吃什么水果？',py:'Nǐ xiǎng chī shénme shuǐguǒ?',en:'What fruit do you want?'},{zh:'这家店的水果又好又便宜。',py:'Zhè jiā diàn de shuǐguǒ yòu hǎo yòu piányi.',en:'This store has fruit that is both good and cheap.'}],
+  '菜': [{zh:'今天的菜真好吃。',py:'Jīntiān de cài zhēn hǎochī.',en:'The food today is great.'},{zh:'你想吃什么菜？我来做。',py:'Nǐ xiǎng chī shénme cài? Wǒ lái zuò.',en:'What dish do you want? I will make it.'}],
+  '饭': [{zh:'饭做好了，快来！',py:'Fàn zuòhǎo le, kuài lái!',en:'Food is ready, come quick!'},{zh:'你中午在哪儿吃的饭？',py:'Nǐ zhōngwǔ zài nǎr chī de fàn?',en:'Where did you eat lunch?'}],
+  '午饭': [{zh:'午饭吃什么？',py:'Wǔfàn chī shénme?',en:'What is for lunch?'},{zh:'我今天没有时间吃午饭。',py:'Wǒ jīntiān méiyǒu shíjiān chī wǔfàn.',en:'I did not have time for lunch today.'}],
+  '早饭': [{zh:'你吃早饭了吗？',py:'Nǐ chī zǎofàn le ma?',en:'Have you had breakfast?'},{zh:'我每天早上八点吃早饭。',py:'Wǒ měi tiān zǎoshang bā diǎn chī zǎofàn.',en:'I eat breakfast at eight every morning.'}],
+  '晚饭': [{zh:'晚饭我来做吧。',py:'Wǎnfàn wǒ lái zuò ba.',en:'Let me make dinner.'},{zh:'我们今天晚饭吃什么好？',py:'Wǒmen jīntiān wǎnfàn chī shénme hǎo?',en:'What should we have for dinner tonight?'}],
+  '吃饭': [{zh:'你吃饭了没有？',py:'Nǐ chīfàn le méiyǒu?',en:'Have you eaten yet?'},{zh:'我们去外面吃饭怎么样？',py:'Wǒmen qù wàimiàn chīfàn zěnmeyàng?',en:'How about we go eat out?'}],
+  '包子': [{zh:'来两个包子。',py:'Lái liǎng gè bāozi.',en:'I will have two buns.'},{zh:'妈妈做的包子比外面的好吃。',py:'Māma zuò de bāozi bǐ wàimiàn de hǎochī.',en:'Mom makes better buns than the ones outside.'}],
+  '鸡蛋': [{zh:'还有鸡蛋吗？',py:'Hái yǒu jīdàn ma?',en:'Are there eggs left?'},{zh:'我早上吃了两个鸡蛋。',py:'Wǒ zǎoshang chī le liǎng gè jīdàn.',en:'I ate two eggs this morning.'}],
+  '面包': [{zh:'这个面包很好吃。',py:'Zhège miànbāo hěn hǎochī.',en:'This bread is delicious.'},{zh:'你帮我买一些面包回来吧。',py:'Nǐ bāng wǒ mǎi yìxiē miànbāo huílái ba.',en:'Buy some bread on your way back for me.'}],
+  '面条儿': [{zh:'我想吃面条儿。',py:'Wǒ xiǎng chī miàntiáor.',en:'I want noodles.'},{zh:'这家的面条儿做得很好吃。',py:'Zhè jiā de miàntiáor zuò de hěn hǎochī.',en:'This place makes really good noodles.'}],
+  '肉': [{zh:'你吃不吃肉？',py:'Nǐ chī bu chī ròu?',en:'Do you eat meat?'},{zh:'这个肉太多了，我吃不了。',py:'Zhège ròu tài duō le, wǒ chī bu liǎo.',en:'There is too much meat, I cannot finish it.'}],
+  '牛奶': [{zh:'我每天都喝牛奶。',py:'Wǒ měi tiān dōu hē niúnǎi.',en:'I drink milk every day.'},{zh:'牛奶没有了，要不要去买？',py:'Niúnǎi méiyǒu le, yào bu yào qù mǎi?',en:'We are out of milk, want to go buy some?'}],
+  '奶': [{zh:'这个有奶吗？',py:'Zhège yǒu nǎi ma?',en:'Does this have milk?'},{zh:'我奶奶今年八十岁了。',py:'Wǒ nǎinai jīnnián bāshí suì le.',en:'My grandma is eighty years old this year.'}],
+  '树': [{zh:'那棵树真高！',py:'Nà kē shù zhēn gāo!',en:'That tree is so tall!'},{zh:'学校前面有很多大树。',py:'Xuéxiào qiánmiàn yǒu hěn duō dà shù.',en:'There are many big trees in front of the school.'}],
+  '歌': [{zh:'你会唱这首歌吗？',py:'Nǐ huì chàng zhè shǒu gē ma?',en:'Can you sing this song?'},{zh:'我很喜欢听中国歌。',py:'Wǒ hěn xǐhuan tīng Zhōngguó gē.',en:'I really like listening to Chinese songs.'}],
+  '球': [{zh:'下午去打球吧！',py:'Xiàwǔ qù dǎ qiú ba!',en:'Let us play ball this afternoon!'},{zh:'这个球是谁的？放在这儿了。',py:'Zhège qiú shì shéi de? Fàng zài zhèr le.',en:'Whose ball is this? It was left here.'}],
+  '班': [{zh:'你是哪个班的？',py:'Nǐ shì nǎge bān de?',en:'Which class are you in?'},{zh:'我们班有二十五个人。',py:'Wǒmen bān yǒu èrshíwǔ gè rén.',en:'There are twenty-five people in our class.'}],
+  '毛': [{zh:'这个五毛钱。',py:'Zhège wǔ máo qián.',en:'This costs fifty cents.'},{zh:'一块两毛五，给你两块。',py:'Yí kuài liǎng máo wǔ, gěi nǐ liǎng kuài.',en:'One yuan twenty-five; here is two yuan.'}],
+  '页': [{zh:'请看第三页。',py:'Qǐng kàn dì sān yè.',en:'Please look at page three.'},{zh:'这本书有三百多页呢。',py:'Zhè běn shū yǒu sānbǎi duō yè ne.',en:'This book has over three hundred pages.'}],
+  '间': [{zh:'你家有几间房？',py:'Nǐ jiā yǒu jǐ jiān fáng?',en:'How many rooms does your home have?'},{zh:'我的房间虽然小，但是很干净。',py:'Wǒ de fángjiān suīrán xiǎo, dànshì hěn gānjìng.',en:'My room is small, but very clean.'}],
+  '钱包': [{zh:'我的钱包不见了！',py:'Wǒ de qiánbāo bújiàn le!',en:'My wallet is gone!'},{zh:'你看看钱包是不是在桌子上。',py:'Nǐ kànkan qiánbāo shì bu shì zài zhuōzi shàng.',en:'Check if your wallet is on the table.'}],
+  '身体': [{zh:'你身体怎么样？',py:'Nǐ shēntǐ zěnmeyàng?',en:'How is your health?'},{zh:'多运动对身体很好。',py:'Duō yùndòng duì shēntǐ hěn hǎo.',en:'Exercising more is great for your health.'}],
+  '身上': [{zh:'你身上带钱了吗？',py:'Nǐ shēn shàng dài qián le ma?',en:'Do you have money on you?'},{zh:'他身上穿了一件很好看的衣服。',py:'Tā shēn shàng chuān le yí jiàn hěn hǎokàn de yīfu.',en:'He is wearing a really nice outfit.'}],
+  '爱好': [{zh:'你有什么爱好？',py:'Nǐ yǒu shénme àihào?',en:'What hobbies do you have?'},{zh:'我的爱好是看书和打球。',py:'Wǒ de àihào shì kànshū hé dǎ qiú.',en:'My hobbies are reading and playing ball.'}],
+  '睡': [{zh:'你昨天睡得好吗？',py:'Nǐ zuótiān shuì de hǎo ma?',en:'Did you sleep well last night?'},{zh:'太晚了，孩子们都睡了。',py:'Tài wǎn le, háizimen dōu shuì le.',en:'It is late, the kids are all asleep.'}],
+  '试': [{zh:'我能试一下吗？',py:'Wǒ néng shì yíxià ma?',en:'Can I try it?'},{zh:'你先试试，不好再说。',py:'Nǐ xiān shìshi, bù hǎo zài shuō.',en:'Try it first, we will talk if it does not work.'}],
+  '网上': [{zh:'我在网上看到的。',py:'Wǒ zài wǎng shàng kàn dào de.',en:'I saw it online.'},{zh:'现在很多人都在网上买东西。',py:'Xiànzài hěn duō rén dōu zài wǎng shàng mǎi dōngxi.',en:'Nowadays many people shop online.'}],
+  '网友': [{zh:'她是我的网友。',py:'Tā shì wǒ de wǎngyǒu.',en:'She is my online friend.'},{zh:'我和一个网友明天要见面。',py:'Wǒ hé yí gè wǎngyǒu míngtiān yào jiànmiàn.',en:'I am meeting an online friend tomorrow.'}],
+  '多少': [{zh:'这个多少钱？',py:'Zhège duōshao qián?',en:'How much is this?'},{zh:'你知道他们班有多少人吗？',py:'Nǐ zhīdào tāmen bān yǒu duōshao rén ma?',en:'Do you know how many people are in their class?'}],
+  '有些': [{zh:'有些菜太辣了。',py:'Yǒuxiē cài tài là le.',en:'Some dishes are too spicy.'},{zh:'有些事情说起来容易做起来难。',py:'Yǒuxiē shìqing shuō qǐlái róngyì zuò qǐlái nán.',en:'Some things are easier said than done.'}],
+  '有名': [{zh:'这家店很有名。',py:'Zhè jiā diàn hěn yǒumíng.',en:'This restaurant is very famous.'},{zh:'这个地方因为水果很有名。',py:'Zhège dìfang yīnwèi shuǐguǒ hěn yǒumíng.',en:'This place is famous for its fruit.'}],
+  '有时候': [{zh:'我有时候会想家。',py:'Wǒ yǒu shíhou huì xiǎng jiā.',en:'I get homesick sometimes.'},{zh:'他有时候走路上班，有时候开车。',py:'Tā yǒu shíhou zǒulù shàngbān, yǒu shíhou kāichē.',en:'Sometimes he walks to work, sometimes he drives.'}],
+  '有用': [{zh:'这本书很有用。',py:'Zhè běn shū hěn yǒuyòng.',en:'This book is very useful.'},{zh:'你说的话对我很有用，谢谢。',py:'Nǐ shuō de huà duì wǒ hěn yǒuyòng, xièxie.',en:'What you said was very helpful, thanks.'}],
+  '有的': [{zh:'有的贵，有的便宜。',py:'Yǒude guì, yǒude piányi.',en:'Some are expensive, some are cheap.'},{zh:'有的人喜欢早上运动，有的人喜欢晚上。',py:'Yǒude rén xǐhuan zǎoshang yùndòng, yǒude rén xǐhuan wǎnshang.',en:'Some people like morning exercise, some prefer evening.'}],
+  '一下儿': [{zh:'你等我一下儿。',py:'Nǐ děng wǒ yíxiàr.',en:'Wait for me a moment.'},{zh:'你能帮我看一下儿这个吗？',py:'Nǐ néng bāng wǒ kàn yíxiàr zhège ma?',en:'Could you take a look at this for me?'}],
+  '一些': [{zh:'我买了一些水果。',py:'Wǒ mǎi le yìxiē shuǐguǒ.',en:'I bought some fruit.'},{zh:'你能给我一些时间吗？',py:'Nǐ néng gěi wǒ yìxiē shíjiān ma?',en:'Can you give me some time?'}],
+  '一会儿': [{zh:'我一会儿就回来。',py:'Wǒ yíhuìr jiù huílái.',en:'I will be right back.'},{zh:'一会儿我们出去走走吧。',py:'Yíhuìr wǒmen chūqù zǒuzou ba.',en:'Let us go for a walk in a bit.'}],
+  '一半': [{zh:'给你一半吧。',py:'Gěi nǐ yíbàn ba.',en:'I will give you half.'},{zh:'我的钱已经花了一半了。',py:'Wǒ de qián yǐjīng huā le yíbàn le.',en:'I have already spent half my money.'}],
+  '一块儿': [{zh:'我们一块儿走吧。',py:'Wǒmen yíkuàir zǒu ba.',en:'Let us go together.'},{zh:'你们要不要一块儿去看电影？',py:'Nǐmen yào bu yào yíkuàir qù kàn diànyǐng?',en:'Do you all want to go see a movie together?'}],
+  '一样': [{zh:'我们想的一样！',py:'Wǒmen xiǎng de yíyàng!',en:'We think alike!'},{zh:'这两个看起来一样，有什么不同？',py:'Zhè liǎng gè kàn qǐlái yíyàng, yǒu shénme bùtóng?',en:'These two look the same; what is the difference?'}],
+  '一点儿': [{zh:'我有一点儿累。',py:'Wǒ yǒu yìdiǎnr lèi.',en:'I am a little tired.'},{zh:'你能说慢一点儿吗？我听不懂。',py:'Nǐ néng shuō màn yìdiǎnr ma? Wǒ tīng bu dǒng.',en:'Can you speak slower? I cannot understand.'}],
+  '一起': [{zh:'我们一起走吧！',py:'Wǒmen yìqǐ zǒu ba!',en:'Let us go together!'},{zh:'下次我们一起去他家玩吧。',py:'Xià cì wǒmen yìqǐ qù tā jiā wán ba.',en:'Next time let us hang out at his place.'}],
+  '一边': [{zh:'他在一边看着。',py:'Tā zài yìbiān kànzhe.',en:'He is watching from the side.'},{zh:'她喜欢一边听歌一边做饭。',py:'Tā xǐhuan yìbiān tīng gē yìbiān zuòfàn.',en:'She likes to cook while listening to music.'}],
+  '明白': [{zh:'你说的我都明白。',py:'Nǐ shuō de wǒ dōu míngbai.',en:'I understand everything you said.'},{zh:'这句话是什么意思？我不明白。',py:'Zhè jù huà shì shénme yìsi? Wǒ bù míngbai.',en:'What does this sentence mean? I do not get it.'}],
+  '日期': [{zh:'日期定了吗？',py:'Rìqī dìng le ma?',en:'Has the date been set?'},{zh:'你看一下上面写的日期对不对。',py:'Nǐ kàn yíxià shàngmiàn xiě de rìqī duì bu duì.',en:'Check if the date written on it is correct.'}],
+  '放假': [{zh:'下个星期放假。',py:'Xià ge xīngqī fàngjià.',en:'We have next week off.'},{zh:'放假的时候你想去哪儿玩？',py:'Fàngjià de shíhou nǐ xiǎng qù nǎr wán?',en:'Where do you want to go during the holiday?'}],
+  '放学': [{zh:'你几点放学？',py:'Nǐ jǐ diǎn fàngxué?',en:'What time does school end?'},{zh:'放学以后我们去打球好不好？',py:'Fàngxué yǐhòu wǒmen qù dǎ qiú hǎo bu hǎo?',en:'Shall we go play ball after school?'}],
+  '没': [{zh:'我没带钱。',py:'Wǒ méi dài qián.',en:'I did not bring money.'},{zh:'今天太忙了，我没吃午饭。',py:'Jīntiān tài máng le, wǒ méi chī wǔfàn.',en:'Today was too busy, I skipped lunch.'}],
 
   // ===== HSK 2 — Mid-length, intermediate grammar (比, 把, complements, 虽然/但是, 因为/所以) =====
   '可以': [{zh:'我可以进来吗？',py:'Wǒ kěyǐ jìnlái ma?',en:'May I come in?'},{zh:'你可以走了。',py:'Nǐ kěyǐ zǒu le.',en:'You may leave now.'}],
@@ -854,23 +854,12 @@ const EXAMPLE_SENTENCES = {
   '为什么': [{zh:'你为什么不去上课？',py:'Nǐ wèishénme bú qù shàngkè?',en:"Why don't you go to class?"},{zh:'他为什么不高兴？',py:'Tā wèishénme bù gāoxìng?',en:'Why is he unhappy?'}],
   '因为': [{zh:'因为下雨了，我没出去。',py:'Yīnwèi xiàyǔ le, wǒ méi chūqù.',en:"Because it rained, I didn't go out."},{zh:'我迟到了，因为路上很堵。',py:'Wǒ chídào le, yīnwèi lùshàng hěn dǔ.',en:'I was late because of traffic.'}],
   '但是': [{zh:'他很忙，但是还是来了。',py:'Tā hěn máng, dànshì háishi lái le.',en:'He was busy, but still came.'},{zh:'东西不贵，但是质量很好。',py:'Dōngxi bú guì, dànshì zhìliàng hěn hǎo.',en:"It's cheap, but the quality is good."}],
-  '还': [{zh:'我还没有吃晚饭呢。',py:'Wǒ hái méiyǒu chī wǎnfàn ne.',en:"I haven't had dinner yet."},{zh:'你还要别的吗？',py:'Nǐ hái yào bié de ma?',en:'Do you want anything else?'}],
   '已经': [{zh:'他已经走了半个小时了。',py:'Tā yǐjīng zǒu le bàn gè xiǎoshí le.',en:'He already left half an hour ago.'},{zh:'饭已经做好了。',py:'Fàn yǐjīng zuò hǎo le.',en:'The food is already ready.'}],
-  '猫': [{zh:'那只猫比狗还懒。',py:'Nà zhī māo bǐ gǒu hái lǎn.',en:'That cat is even lazier than a dog.'}],
-  '狗': [{zh:'他每天带着狗去公园。',py:'Tā měitiān dài zhe gǒu qù gōngyuán.',en:'He takes his dog to the park every day.'}],
   '哭': [{zh:'孩子哭了很久才睡着。',py:'Háizi kū le hěn jiǔ cái shuìzháo.',en:'The child cried a long time before falling asleep.'},{zh:'别哭了，没事的。',py:'Bié kū le, méishì de.',en:"Don't cry, it's okay."}],
   '帮助': [{zh:'谢谢你帮助我搬家。',py:'Xièxie nǐ bāngzhù wǒ bānjiā.',en:'Thank you for helping me move.'},{zh:'老师帮助学生学习。',py:'Lǎoshī bāngzhù xuéshēng xuéxí.',en:'The teacher helps students study.'}],
   '颜色': [{zh:'你最喜欢什么颜色？',py:'Nǐ zuì xǐhuan shénme yánsè?',en:'What color do you like most?'},{zh:'这件衣服的颜色不好看。',py:'Zhè jiàn yīfu de yánsè bù hǎokàn.',en:"This shirt's color doesn't look good."}],
-  '比': [{zh:'今天比昨天冷得多。',py:'Jīntiān bǐ zuótiān lěng de duō.',en:'Today is much colder than yesterday.'},{zh:'他跑得比我快。',py:'Tā pǎo de bǐ wǒ kuài.',en:'He runs faster than me.'}],
-  '最': [{zh:'他是班里最高的学生。',py:'Tā shì bān lǐ zuìgāo de xuéshēng.',en:'He is the tallest student in class.'},{zh:'我最喜欢吃中国菜。',py:'Wǒ zuì xǐhuan chī Zhōngguó cài.',en:'I like Chinese food the most.'}],
-  '再': [{zh:'请再说一遍好吗？',py:'Qǐng zài shuō yí biàn hǎo ma?',en:'Please say it again?'},{zh:'我不想再等了。',py:'Wǒ bù xiǎng zài děng le.',en:"I don't want to wait anymore."}],
-  '别': [{zh:'你别担心，我来帮你。',py:'Nǐ bié dānxīn, wǒ lái bāng nǐ.',en:"Don't worry, I'll help you."},{zh:'别在这里吃东西。',py:'Bié zài zhèlǐ chī dōngxi.',en:"Don't eat here."}],
-  '从': [{zh:'我从早上八点工作到下午五点。',py:'Wǒ cóng zǎoshang bā diǎn gōngzuò dào xiàwǔ wǔ diǎn.',en:'I work from 8am to 5pm.'},{zh:'他从中国来的。',py:'Tā cóng Zhōngguó lái de.',en:'He came from China.'}],
   '把': [{zh:'请你把窗户关上。',py:'Qǐng nǐ bǎ chuānghù guānshàng.',en:'Please close the window.'},{zh:'他把作业做完了。',py:'Tā bǎ zuòyè zuò wán le.',en:'He finished his homework.'}],
-  '着': [{zh:'外面下着大雨呢。',py:'Wàimiàn xià zhe dà yǔ ne.',en:'It is raining heavily outside.'},{zh:'他笑着跟我说话。',py:'Tā xiào zhe gēn wǒ shuōhuà.',en:'He talked to me with a smile.'}],
-  '过': [{zh:'你吃过中国菜吗？',py:'Nǐ chī guò Zhōngguó cài ma?',en:'Have you ever had Chinese food?'},{zh:'我去过北京两次。',py:'Wǒ qù guò Běijīng liǎng cì.',en:'I have been to Beijing twice.'}],
   '完': [{zh:'你把这本书看完了吗？',py:'Nǐ bǎ zhè běn shū kàn wán le ma?',en:'Have you finished reading this book?'},{zh:'作业做完了，可以出去玩。',py:'Zuòyè zuò wán le, kěyǐ chūqù wán.',en:'Homework is done, you can go play.'}],
-  '新': [{zh:'她买了一件新衣服，很好看。',py:'Tā mǎi le yí jiàn xīn yīfu, hěn hǎokàn.',en:'She bought new clothes, very nice.'},{zh:'我们搬到了新家。',py:'Wǒmen bān dào le xīn jiā.',en:'We moved to a new home.'}],
   '旧': [{zh:'这个旧手机还能用吗？',py:'Zhège jiù shǒujī hái néng yòng ma?',en:'Can this old phone still be used?'},{zh:'他住在一栋很旧的房子里。',py:'Tā zhù zài yí dòng hěn jiù de fángzi lǐ.',en:'He lives in a very old house.'}],
   '以前': [{zh:'以前我不会做饭，现在会了。',py:'Yǐqián wǒ bú huì zuòfàn, xiànzài huì le.',en:"I couldn't cook before, but now I can."},{zh:'他以前在这家公司工作。',py:'Tā yǐqián zài zhè jiā gōngsī gōngzuò.',en:'He used to work at this company.'}],
   '以后': [{zh:'下课以后我们去吃饭吧。',py:'Xiàkè yǐhòu wǒmen qù chīfàn ba.',en:"Let's eat after class."},{zh:'以后你有空的时候再来。',py:'Yǐhòu nǐ yǒu kòng de shíhou zài lái.',en:'Come again when you have time later.'}],
@@ -878,13 +867,8 @@ const EXAMPLE_SENTENCES = {
   '虽然': [{zh:'虽然很累，但是我很开心。',py:'Suīrán hěn lèi, dànshì wǒ hěn kāixīn.',en:'Although tired, I am very happy.'},{zh:'虽然下雨了，他还是去跑步了。',py:'Suīrán xiàyǔ le, tā háishi qù pǎobù le.',en:'Although it rained, he still went running.'}],
   '应该': [{zh:'你生病了，应该在家休息。',py:'Nǐ shēngbìng le, yīnggāi zài jiā xiūxi.',en:'You are sick; you should rest at home.'},{zh:'我觉得他应该快到了。',py:'Wǒ juéde tā yīnggāi kuài dào le.',en:'I think he should arrive soon.'}],
   '可能': [{zh:'他可能已经到家了。',py:'Tā kěnéng yǐjīng dào jiā le.',en:'He has probably arrived home already.'},{zh:'明天可能会下雪。',py:'Míngtiān kěnéng huì xiàxuě.',en:'It might snow tomorrow.'}],
-  '一起': [{zh:'我们一起去看电影吧！',py:'Wǒmen yìqǐ qù kàn diànyǐng ba!',en:"Let's go watch a movie together!"},{zh:'周末大家一起吃火锅。',py:'Zhōumò dàjiā yìqǐ chī huǒguō.',en:"Let's all have hotpot this weekend."}],
-  '准备': [{zh:'她正在准备明天的考试。',py:'Tā zhèngzài zhǔnbèi míngtiān de kǎoshì.',en:"She is preparing for tomorrow's exam."},{zh:'你准备好出发了吗？',py:'Nǐ zhǔnbèi hǎo chūfā le ma?',en:'Are you ready to leave?'}],
   '刚才': [{zh:'刚才谁给我打电话了？',py:'Gāngcái shéi gěi wǒ dǎ diànhuà le?',en:'Who just called me?'},{zh:'他刚才还在这儿呢。',py:'Tā gāngcái hái zài zhèr ne.',en:'He was just here a moment ago.'}],
   '一直': [{zh:'从学校到家，我一直在想这件事。',py:'Cóng xuéxiào dào jiā, wǒ yìzhí zài xiǎng zhè jiàn shì.',en:'I kept thinking about this all the way home.'},{zh:'一直走，不要拐弯。',py:'Yìzhí zǒu, búyào guǎiwān.',en:'Keep going straight, no turns.'}],
-  '长': [{zh:'他比我大，但是头发比我短。',py:'Tā bǐ wǒ dà, dànshì tóufa bǐ wǒ duǎn.',en:'He is older, but his hair is shorter than mine.'}],
-  '黑': [{zh:'天已经黑了，我们回家吧。',py:'Tiān yǐjīng hēi le, wǒmen huí jiā ba.',en:"It's already dark, let's go home."}],
-  '小姐': [{zh:'小姐，请问这个多少钱？',py:'Xiǎojiě, qǐngwèn zhège duōshao qián?',en:'Miss, how much is this?'},{zh:'那位小姐是新来的同事。',py:'Nà wèi xiǎojiě shì xīn lái de tóngshì.',en:'That young lady is a new colleague.'}],
 
   // ===== HSK 3 — Longer sentences, complex grammar (除了/以外, 不但/而且, 被, 连/都, compound clauses) =====
   '希望': [{zh:'我希望将来能去中国留学。',py:'Wǒ xīwàng jiānglái néng qù Zhōngguó liúxué.',en:'I hope I can study abroad in China in the future.'},{zh:'父母都希望孩子过得幸福。',py:'Fùmǔ dōu xīwàng háizi guò de xìngfú.',en:'All parents hope their children live happily.'}],
@@ -894,7 +878,6 @@ const EXAMPLE_SENTENCES = {
   '需要': [{zh:'这个项目需要大家一起合作才能完成。',py:'Zhège xiàngmù xūyào dàjiā yìqǐ hézuò cái néng wánchéng.',en:'This project needs everyone to work together to be completed.'},{zh:'你不需要每件事都自己做。',py:'Nǐ bú xūyào měi jiàn shì dōu zìjǐ zuò.',en:"You don't need to do everything by yourself."}],
   '其他': [{zh:'除了中文以外，你还会说其他语言吗？',py:'Chúle Zhōngwén yǐwài, nǐ hái huì shuō qítā yǔyán ma?',en:'Besides Chinese, can you speak any other languages?'},{zh:'这件事和其他同事没有关系。',py:'Zhè jiàn shì hé qítā tóngshì méiyǒu guānxi.',en:'This matter has nothing to do with the other colleagues.'}],
   '终于': [{zh:'经过三年的努力，他终于考上了大学。',py:'Jīngguò sān nián de nǔlì, tā zhōngyú kǎoshàng le dàxué.',en:'After three years of effort, he finally got into college.'},{zh:'等了两个小时，公共汽车终于来了。',py:'Děng le liǎng gè xiǎoshí, gōnggòng qìchē zhōngyú lái le.',en:'After waiting two hours, the bus finally came.'}],
-  '每': [{zh:'她每天早上六点起来跑步，从来不迟到。',py:'Tā měi tiān zǎoshang liù diǎn qǐlái pǎobù, cónglái bù chídào.',en:'She gets up at six every morning to run and is never late.'},{zh:'每个国家都有自己独特的文化。',py:'Měi gè guójiā dōu yǒu zìjǐ dútè de wénhuà.',en:'Every country has its own unique culture.'}],
   '比赛': [{zh:'这次比赛的参加者来自不同的国家。',py:'Zhè cì bǐsài de cānjiāzhě láizì bùtóng de guójiā.',en:'The participants in this competition are from different countries.'},{zh:'他虽然没有赢得比赛，但是表现得非常出色。',py:'Tā suīrán méiyǒu yíng de bǐsài, dànshì biǎoxiàn de fēicháng chūsè.',en:"Although he didn't win, his performance was outstanding."}],
   '比较': [{zh:'跟坐飞机比较起来，坐火车更便宜。',py:'Gēn zuò fēijī bǐjiào qǐlái, zuò huǒchē gèng piányi.',en:'Compared to flying, taking the train is cheaper.'},{zh:'这两家饭店比较一下，你觉得哪家好？',py:'Zhè liǎng jiā fàndiàn bǐjiào yíxià, nǐ juéde nǎ jiā hǎo?',en:'Comparing these two restaurants, which do you think is better?'}],
   '结婚': [{zh:'他们打算明年春天结婚。',py:'Tāmen dǎsuàn míngnián chūntiān jiéhūn.',en:'They plan to get married next spring.'},{zh:'结婚以后，他们搬到了一个新的城市。',py:'Jiéhūn yǐhòu, tāmen bān dào le yí gè xīn de chéngshì.',en:'After getting married, they moved to a new city.'}],
@@ -930,6 +913,63 @@ const _screenAR = typeof window !== 'undefined' ? Math.max(window.innerWidth, wi
 let W = _isMobileInit ? Math.round(H * _screenAR) : BASE_W;
 const GROUND = 395, SCROLLS_PER_STAGE = 7;
 const SKILL_COOLDOWN = 30; // 0.5s at 60fps
+
+// ============================================================
+// TERRAIN HEIGHTMAP SYSTEM
+// ============================================================
+const HEIGHTMAP_STEP = 20; // Sample every 20 world-pixels
+
+const generateHeightmap = (stageW, stageNum, rng) => {
+  const samples = Math.ceil(stageW / HEIGHTMAP_STEP) + 1;
+  const hm = new Float32Array(samples);
+  // Amplitude grows with stage: gentle early, hillier later
+  const amp1 = Math.min(28, 8 + stageNum * 2);   // Long rolling hills
+  const amp2 = Math.min(15, 3 + stageNum * 1.2);  // Medium bumps
+  const amp3 = Math.min(6, 1 + stageNum * 0.5);   // Small texture
+  // Randomise phase offsets so every stage is unique
+  const ph1 = rng() * Math.PI * 2, ph2 = rng() * Math.PI * 2, ph3 = rng() * Math.PI * 2;
+  const freq1 = 0.003 + rng() * 0.002;  // ~200-330 px wavelength
+  const freq2 = 0.008 + rng() * 0.004;  // ~80-125 px wavelength
+  const freq3 = 0.02 + rng() * 0.01;    // ~30-60 px wavelength
+
+  // Valley / peak tracking
+  const valleys = [];
+  const peaks = [];
+  let prevY = 0;
+  let prevSlope = 0;
+
+  for (let i = 0; i < samples; i++) {
+    const wx = i * HEIGHTMAP_STEP;
+    let y = Math.sin(wx * freq1 + ph1) * amp1
+          + Math.sin(wx * freq2 + ph2) * amp2
+          + Math.sin(wx * freq3 + ph3) * amp3;
+    // Flatten start zone (first 200px) and end zone (last 200px)
+    if (wx < 200) y *= wx / 200;
+    if (wx > stageW - 200) y *= (stageW - wx) / 200;
+    hm[i] = y; // offset from GROUND (positive = lower, negative = higher)
+
+    // Detect valleys/peaks for water placement
+    if (i > 1) {
+      const slope = y - prevY;
+      if (prevSlope < 0 && slope >= 0 && y > 5) valleys.push({ idx: i - 1, x: (i - 1) * HEIGHTMAP_STEP, depth: y });
+      if (prevSlope > 0 && slope <= 0 && y < -5) peaks.push({ idx: i - 1, x: (i - 1) * HEIGHTMAP_STEP, height: -y });
+      prevSlope = slope;
+    }
+    prevY = y;
+  }
+  return { hm, valleys, peaks };
+};
+
+const getGroundY = (worldX, heightmap) => {
+  if (!heightmap) return GROUND;
+  const { hm } = heightmap;
+  const fi = worldX / HEIGHTMAP_STEP;
+  const i0 = Math.max(0, Math.min(hm.length - 1, Math.floor(fi)));
+  const i1 = Math.min(hm.length - 1, i0 + 1);
+  const t = fi - i0;
+  const offset = hm[i0] + (hm[i1] - hm[i0]) * t;
+  return GROUND + offset;
+};
 
 // ============================================================
 // ELEMENTS (for visual effects)
@@ -2466,12 +2506,82 @@ const CLUSTER_TEMPLATES = [
 const generateStage = (stageNum) => {
   const rng = seededRandom(stageNum * 7919 + 1301);
   const stageW = 2800 + Math.floor(rng() * 800);
+
+  // Generate terrain heightmap
+  const heightmap = generateHeightmap(stageW, stageNum, rng);
+
   const platforms = [{ x: 0, y: GROUND, w: stageW, h: 60, type: 'ground' }];
   const houses = [];  // Decorative houses with walkable roofs
 
   // Get theme for this stage
   const theme = getLocationTheme(stageNum);
   const themeIdx = (stageNum - 1) % LOCATION_THEMES.length;
+
+  // Generate river section (every 3rd stage starting at stage 3)
+  const riverSections = [];
+  if (stageNum >= 3 && stageNum % 3 === 0 && heightmap.valleys.length > 0) {
+    // Pick the deepest valley for the river
+    const bestValley = heightmap.valleys.reduce((a, b) => b.depth > a.depth ? b : a, heightmap.valleys[0]);
+    const riverCenterX = bestValley.x;
+    const riverW = 120 + Math.floor(rng() * 80); // 120-200px wide
+    const startX = Math.max(250, riverCenterX - riverW / 2);
+    const endX = Math.min(stageW - 250, startX + riverW);
+    const bridgeW = 130 + Math.floor(rng() * 30);
+    const bridgeX = startX + (endX - startX - bridgeW) / 2;
+    riverSections.push({ startX, endX, bridgeX, bridgeW });
+    // Add bridge as platform
+    const bridgeY = getGroundY(bridgeX + bridgeW / 2, heightmap) - 2;
+    platforms.push({ x: bridgeX, y: bridgeY, w: bridgeW, h: 14, type: 'wooden', isBridge: true });
+  }
+
+  // Generate puddles at minor valleys
+  const puddles = [];
+  for (const v of heightmap.valleys) {
+    // Skip valleys used by rivers
+    const inRiver = riverSections.some(r => v.x > r.startX - 30 && v.x < r.endX + 30);
+    if (!inRiver && v.depth > 3 && rng() > 0.4) {
+      puddles.push({ x: v.x, w: 40 + Math.floor(rng() * 40) });
+    }
+  }
+
+  // Generate persistent clouds
+  const clouds = [];
+  const cloudCount = 4 + Math.floor(rng() * 5); // 4-8 clouds
+  for (let i = 0; i < cloudCount; i++) {
+    clouds.push({
+      x: rng() * stageW,
+      y: 30 + rng() * 100,
+      w: 60 + rng() * 80,
+      h: 20 + rng() * 20,
+      speed: 0.15 + rng() * 0.3, // Slow parallax drift
+      opacity: 0.15 + rng() * 0.2,
+    });
+  }
+
+  // Generate persistent weather particles for all weather types
+  const weatherParticles = [];
+  if (theme.weather) {
+    const wt = theme.weather.type;
+    const counts = { rain: 80, snow: 50, leaves: 30, sand: 40, mist: 15, fireflies: 25 };
+    const particleCount = counts[wt] || 30;
+    for (let i = 0; i < particleCount; i++) {
+      let vx, vy, size;
+      switch (wt) {
+        case 'rain':    vx = -1 - rng() * 0.5;         vy = 6 + rng() * 3;        size = 1; break;
+        case 'snow':    vx = (rng() - 0.5) * 0.4;      vy = 0.5 + rng() * 0.8;    size = 2 + rng() * 2; break;
+        case 'leaves':  vx = -0.5 + rng() * 0.3;       vy = 0.8 + rng() * 0.6;    size = 3 + rng() * 2; break;
+        case 'sand':    vx = 1.5 + rng() * 1;          vy = -0.2 + rng() * 0.5;   size = 1 + rng() * 1.5; break;
+        case 'mist':    vx = 0.1 + rng() * 0.15;       vy = (rng() - 0.5) * 0.05; size = rng(); break;
+        case 'fireflies': vx = (rng() - 0.5) * 0.3;    vy = (rng() - 0.5) * 0.2;  size = 2; break;
+        default:        vx = (rng() - 0.5) * 0.3;      vy = 0.5 + rng() * 0.5;    size = 2; break;
+      }
+      weatherParticles.push({
+        x: rng() * stageW, y: wt === 'fireflies' ? 200 + rng() * 150 : (wt === 'sand' ? 200 + rng() * 180 : rng() * H),
+        vx, vy, life: Math.floor(rng() * 200), maxLife: 150 + Math.floor(rng() * 100),
+        size, phase: rng() * Math.PI * 2,
+      });
+    }
+  }
 
   // Overlap checker — prevents platforms from being placed on top of each other
   // For moving platforms, checks the full sweep range (originX ± amplitude)
@@ -2558,9 +2668,10 @@ const generateStage = (stageNum) => {
       const styleIdx = Math.floor(rng() * theme.houseStyles.length);
       const houseStyle = theme.houseStyles[styleIdx];
 
+      const houseGroundY = getGroundY(houseX + houseW / 2, heightmap);
       houses.push({
         x: houseX,
-        y: GROUND - houseH,
+        y: houseGroundY - houseH,
         w: houseW,
         h: houseH,
         roofH,
@@ -2570,7 +2681,7 @@ const generateStage = (stageNum) => {
 
       // Add rooftop as a platform (walkable)
       const roofPx = houseX - 10;
-      const roofPy = GROUND - houseH - roofH + 5;
+      const roofPy = houseGroundY - houseH - roofH + 5;
       const roofPw = houseW + 20;
       if (!overlapsExisting(roofPx, roofPy, roofPw, 12)) {
         platforms.push({ x: roofPx, y: roofPy, w: roofPw, h: 12, type: 'roof', houseIdx: houses.length - 1 });
@@ -2666,7 +2777,7 @@ const generateStage = (stageNum) => {
 
     // Find the best surface to place this scroll on
     // Priority: 1) Platform the scroll is directly above, 2) Ground
-    let py = GROUND - scrollH; // Default: sit on ground
+    let py = getGroundY(clampedX, heightmap) - scrollH; // Default: sit on ground (follows terrain)
 
     // Check if scroll is positioned above a platform (within platform width)
     const platformBelow = sortedPlats.find(p =>
@@ -2733,7 +2844,7 @@ const generateStage = (stageNum) => {
       const nearPlat = sortedPlats.findIndex(p => Math.abs(p.x + p.w / 2 - x) < 80);
       if (nearPlat >= 0 && rng() > 0.6) { onGround = false; platIdx = nearPlat; }
     }
-    const platY = onGround ? GROUND : sortedPlats[platIdx].y;
+    const platY = onGround ? getGroundY(x, heightmap) : sortedPlats[platIdx].y;
     const pL = Math.max(0, x - 80 - Math.floor(rng() * 60));
     const pR = Math.min(stageW - 40, x + 80 + Math.floor(rng() * 60));
     const dlg = ENEMY_DIALOGUES[Math.floor(rng() * ENEMY_DIALOGUES.length)];
@@ -2793,7 +2904,7 @@ const generateStage = (stageNum) => {
   const lanterns = [];
   for (let x = 250; x < stageW; x += 400 + Math.floor(rng() * 200)) lanterns.push(x);
 
-  return { stageW, platforms, sortedPlats, scrollPositions, enemies, trees, lanterns, houses, decorations, themeIdx };
+  return { stageW, platforms, sortedPlats, scrollPositions, enemies, trees, lanterns, houses, decorations, themeIdx, heightmap, riverSections, puddles, clouds, weatherParticles };
 };
 
 // ============================================================
@@ -4873,13 +4984,14 @@ export default function HanziSamurai() {
     });
 
     sRef.current = {
-      px: 60, py: GROUND - 44, pvx: 0, pvy: 0, pw: 28, ph: 44,
+      px: 60, py: getGroundY(60, stage.heightmap) - 44, pvx: 0, pvy: 0, pw: 28, ph: 44,
       facing: 1, grounded: false,
       canDoubleJump: true,
       camX: 0, hp: 5, maxHP: 5, iframes: 0,
       scrolls, enemies: stage.enemies, skillProjectiles: [],
       collected: [], passed: new Set(), frame: 0, stageComplete: false, pendingVocab: [],
       stageW: stage.stageW,
+      heightmap: stage.heightmap,
       skills: skillsWithMastery,
       chargingSkill: null, chargeStart: 0, chargeLevel: 0,
       combo: 0, maxCombo: 0, comboTimer: 0,
@@ -5201,13 +5313,14 @@ export default function HanziSamurai() {
             }
           }
         }
-        // Absolute ground safety net — never fall through GROUND regardless of platform collision
-        if (s.py + s.ph > GROUND && s.pvy >= 0) {
-          s.py = GROUND - s.ph; s.pvy = 0; s.grounded = true; s.canDoubleJump = true;
+        // Absolute ground safety net — never fall through terrain regardless of platform collision
+        const _playerGroundY = getGroundY(s.px + s.pw / 2, s.heightmap);
+        if (s.py + s.ph > _playerGroundY && s.pvy >= 0) {
+          s.py = _playerGroundY - s.ph; s.pvy = 0; s.grounded = true; s.canDoubleJump = true;
         }
         if (s.px < 0) s.px = 0;
         if (s.px > s.stageW - s.pw) s.px = s.stageW - s.pw;
-        if (s.py > H + 50) { s.px = 60; s.py = GROUND - s.ph; s.pvy = 0; s.hp--; setPlayerHP(s.hp); playSound('damage'); }
+        if (s.py > H + 50) { s.px = 60; s.py = getGroundY(60, s.heightmap) - s.ph; s.pvy = 0; s.hp--; setPlayerHP(s.hp); playSound('damage'); }
 
         if (s.iframes > 0) s.iframes--;
         if (s.attackTimer > 0) s.attackTimer--;
@@ -5582,15 +5695,20 @@ export default function HanziSamurai() {
             }
 
             // If enemy falls off the map, respawn them on their original platform/ground
-            if (e.y > GROUND + 100) {
+            const _eGroundY = getGroundY(e.x + e.w / 2, stage.heightmap);
+            if (e.y > _eGroundY + 100) {
               if (!e.og && e.platIdx >= 0) {
                 const plat = stage.sortedPlats[e.platIdx];
                 e.y = plat.y - e.h;
               } else {
-                e.y = GROUND - e.h;
+                e.y = _eGroundY - e.h;
               }
               e.vy = 0;
               e.x = (e.pL + e.pR) / 2;  // Respawn in middle of patrol range
+            }
+            // Ground collision for on-ground enemies (follows terrain)
+            if (e.og && e.y + e.h > _eGroundY && e.vy >= 0) {
+              e.y = _eGroundY - e.h; e.vy = 0;
             }
           }
 
@@ -6070,15 +6188,16 @@ export default function HanziSamurai() {
       }
 
       // === BAMBOO GROVES (ink style) ===
-      const drawBamboo = (bx, height, sway) => {
+      const drawBamboo = (bx, height, sway, baseY) => {
+        const by = baseY != null ? baseY : getGroundY(bx, s.heightmap);
         const segments = 6;
         const segH = height / segments;
         const swayAmount = Math.sin(s.frame * 0.02 + bx * 0.1) * sway;
 
         // Main stalk
         for (let i = 0; i < segments; i++) {
-          const y1 = GROUND - i * segH;
-          const y2 = GROUND - (i + 1) * segH;
+          const y1 = by - i * segH;
+          const y2 = by - (i + 1) * segH;
           const xOffset = swayAmount * (i / segments);
 
           ctx.strokeStyle = i % 2 === 0 ? INK.jade : '#3a6a3a';
@@ -6101,7 +6220,7 @@ export default function HanziSamurai() {
 
         // Leaves at top
         const topX = bx + swayAmount;
-        const topY = GROUND - height;
+        const topY = by - height;
         ctx.fillStyle = INK.jade;
         for (let l = 0; l < 3; l++) {
           const angle = -0.8 + l * 0.4 + Math.sin(s.frame * 0.03 + bx + l) * 0.1;
@@ -6116,7 +6235,8 @@ export default function HanziSamurai() {
       };
 
       // === CHERRY BLOSSOM TREES (ink style) ===
-      const drawCherryTree = (tx, worldX) => {
+      const drawCherryTree = (tx, worldX, baseY) => {
+        const by = baseY != null ? baseY : getGroundY(tx, s.heightmap);
         const trunkH = 100;
 
         // Trunk - brush stroke style
@@ -6124,27 +6244,27 @@ export default function HanziSamurai() {
         ctx.lineWidth = 8;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(tx + 15, GROUND);
-        ctx.quadraticCurveTo(tx + 12, GROUND - trunkH * 0.5, tx + 18, GROUND - trunkH * 0.7);
+        ctx.moveTo(tx + 15, by);
+        ctx.quadraticCurveTo(tx + 12, by - trunkH * 0.5, tx + 18, by - trunkH * 0.7);
         ctx.stroke();
 
         // Branches
         ctx.lineWidth = 4;
         ctx.beginPath();
-        ctx.moveTo(tx + 18, GROUND - trunkH * 0.7);
-        ctx.quadraticCurveTo(tx + 30, GROUND - trunkH * 0.85, tx + 45, GROUND - trunkH * 0.8);
+        ctx.moveTo(tx + 18, by - trunkH * 0.7);
+        ctx.quadraticCurveTo(tx + 30, by - trunkH * 0.85, tx + 45, by - trunkH * 0.8);
         ctx.stroke();
         ctx.beginPath();
-        ctx.moveTo(tx + 18, GROUND - trunkH * 0.7);
-        ctx.quadraticCurveTo(tx, GROUND - trunkH * 0.9, tx - 15, GROUND - trunkH * 0.85);
+        ctx.moveTo(tx + 18, by - trunkH * 0.7);
+        ctx.quadraticCurveTo(tx, by - trunkH * 0.9, tx - 15, by - trunkH * 0.85);
         ctx.stroke();
 
         // Blossom clusters (ink wash circles with pink tint)
         const blossomClusters = [
-          { x: tx + 45, y: GROUND - trunkH * 0.8, r: 25 },
-          { x: tx - 15, y: GROUND - trunkH * 0.85, r: 22 },
-          { x: tx + 20, y: GROUND - trunkH * 0.95, r: 28 },
-          { x: tx + 5, y: GROUND - trunkH * 0.75, r: 18 },
+          { x: tx + 45, y: by - trunkH * 0.8, r: 25 },
+          { x: tx - 15, y: by - trunkH * 0.85, r: 22 },
+          { x: tx + 20, y: by - trunkH * 0.95, r: 28 },
+          { x: tx + 5, y: by - trunkH * 0.75, r: 18 },
         ];
 
         blossomClusters.forEach(cluster => {
@@ -6173,33 +6293,102 @@ export default function HanziSamurai() {
 
       ctx.translate(-s.camX, 0);
 
-      // === GROUND (ink wash style) ===
-      // Base ground with ink wash gradient
-      const groundGrad = ctx.createLinearGradient(0, GROUND, 0, H);
+      // === GROUND (ink wash style, follows heightmap) ===
+      const visL = Math.floor(s.camX / HEIGHTMAP_STEP) * HEIGHTMAP_STEP;
+      const visR = visL + W + HEIGHTMAP_STEP * 2;
+      const groundGrad = ctx.createLinearGradient(0, GROUND - 30, 0, H);
       groundGrad.addColorStop(0, INK.ochre);
       groundGrad.addColorStop(0.3, '#6a5a4a');
       groundGrad.addColorStop(1, '#4a3a2a');
       ctx.fillStyle = groundGrad;
-      ctx.fillRect(0, GROUND, s.stageW, 60);
+      ctx.beginPath();
+      ctx.moveTo(visL - s.camX, getGroundY(visL, s.heightmap));
+      for (let wx = visL; wx <= visR; wx += HEIGHTMAP_STEP) {
+        ctx.lineTo(wx - s.camX, getGroundY(wx, s.heightmap));
+      }
+      ctx.lineTo(visR - s.camX, H + 10);
+      ctx.lineTo(visL - s.camX, H + 10);
+      ctx.closePath();
+      ctx.fill();
 
-      // Ink line at ground level
-      drawBrushStroke(ctx, [
-        { x: s.camX - 10, y: GROUND },
-        { x: s.camX + W * 0.3, y: GROUND + 1 },
-        { x: s.camX + W * 0.6, y: GROUND - 1 },
-        { x: s.camX + W + 10, y: GROUND },
-      ], { baseWidth: 2, color: INK.inkMedium, opacity: 0.6 });
+      // River sections (animated water)
+      if (stage.riverSections) {
+        stage.riverSections.forEach(rv => {
+          if (rv.startX > visR || rv.endX < visL) return;
+          const rLeft = Math.max(rv.startX, visL);
+          const rRight = Math.min(rv.endX, visR);
+          ctx.save();
+          ctx.globalAlpha = 0.55;
+          const waterGrad = ctx.createLinearGradient(0, GROUND - 5, 0, H);
+          waterGrad.addColorStop(0, '#3b82f6');
+          waterGrad.addColorStop(0.4, '#1e40af');
+          waterGrad.addColorStop(1, '#0f172a');
+          ctx.fillStyle = waterGrad;
+          ctx.beginPath();
+          ctx.moveTo(rLeft - s.camX, getGroundY(rLeft, s.heightmap));
+          for (let wx = rLeft; wx <= rRight; wx += HEIGHTMAP_STEP) {
+            const gy = getGroundY(wx, s.heightmap);
+            const wave = Math.sin(s.frame * 0.05 + wx * 0.02) * 2;
+            ctx.lineTo(wx - s.camX, gy + wave);
+          }
+          ctx.lineTo(rRight - s.camX, H + 10);
+          ctx.lineTo(rLeft - s.camX, H + 10);
+          ctx.closePath();
+          ctx.fill();
+          // Shimmer highlights
+          ctx.globalAlpha = 0.2;
+          ctx.strokeStyle = '#93c5fd';
+          ctx.lineWidth = 1;
+          for (let wx = rLeft + 20; wx < rRight - 20; wx += 35) {
+            const gy = getGroundY(wx, s.heightmap);
+            const shimmer = Math.sin(s.frame * 0.08 + wx * 0.05) * 8;
+            ctx.beginPath();
+            ctx.moveTo(wx - s.camX + shimmer, gy + 2);
+            ctx.lineTo(wx - s.camX + shimmer + 12, gy + 2);
+            ctx.stroke();
+          }
+          ctx.restore();
+        });
+      }
 
-      // Grass tufts (brush strokes)
+      // Puddles at valley bottoms
+      if (stage.puddles) {
+        stage.puddles.forEach(p => {
+          if (p.x + p.w < visL || p.x > visR) return;
+          const py = getGroundY(p.x + p.w / 2, s.heightmap);
+          ctx.save();
+          ctx.globalAlpha = 0.25;
+          ctx.fillStyle = '#60a5fa';
+          ctx.beginPath();
+          ctx.ellipse(p.x + p.w / 2 - s.camX, py + 1, p.w / 2, 3, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 0.15;
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.ellipse(p.x + p.w / 2 - s.camX - 2, py, p.w / 4, 1.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+      }
+
+      // Ink line following terrain contour
+      const inkPts = [];
+      for (let wx = visL; wx <= visR; wx += HEIGHTMAP_STEP * 2) {
+        inkPts.push({ x: wx - s.camX, y: getGroundY(wx, s.heightmap) + (Math.sin(wx * 0.3) * 0.5) });
+      }
+      drawBrushStroke(ctx, inkPts, { baseWidth: 2, color: INK.inkMedium, opacity: 0.6 });
+
+      // Grass tufts following terrain
       for (let i = Math.floor(s.camX / 40) * 40; i < s.camX + W + 40; i += 40) {
+        const grassBaseY = getGroundY(i, s.heightmap);
         const grassSway = Math.sin(s.frame * 0.03 + i * 0.1) * 2;
         ctx.strokeStyle = INK.jade;
         ctx.lineWidth = 1.5;
         ctx.lineCap = 'round';
         for (let g = 0; g < 3; g++) {
           ctx.beginPath();
-          ctx.moveTo(i + g * 4, GROUND);
-          ctx.quadraticCurveTo(i + g * 4 + grassSway, GROUND - 8, i + g * 4 + grassSway * 1.5, GROUND - 12 - g * 2);
+          ctx.moveTo(i + g * 4 - s.camX, grassBaseY);
+          ctx.quadraticCurveTo(i + g * 4 + grassSway - s.camX, grassBaseY - 8, i + g * 4 + grassSway * 1.5 - s.camX, grassBaseY - 12 - g * 2);
           ctx.stroke();
         }
       }
@@ -6216,20 +6405,21 @@ export default function HanziSamurai() {
         }
       });
 
-      // === LANTERNS (ink style) ===
+      // === LANTERNS (ink style, terrain-following) ===
       stage.lanterns.forEach(lx => {
+        const ly = getGroundY(lx + 9, s.heightmap);
         // Pole
         ctx.strokeStyle = INK.inkDark;
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(lx + 9, GROUND);
-        ctx.lineTo(lx + 9, GROUND - 75);
+        ctx.moveTo(lx + 9, ly);
+        ctx.lineTo(lx + 9, ly - 75);
         ctx.stroke();
 
         // Lantern body (ink outline with red fill)
         ctx.fillStyle = 'rgba(192,57,43,0.7)';
         ctx.beginPath();
-        ctx.ellipse(lx + 9, GROUND - 85, 10, 14, 0, 0, Math.PI * 2);
+        ctx.ellipse(lx + 9, ly - 85, 10, 14, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.strokeStyle = INK.inkMedium;
         ctx.lineWidth = 1.5;
@@ -6238,111 +6428,112 @@ export default function HanziSamurai() {
         // Inner glow
         ctx.fillStyle = 'rgba(255,180,100,0.4)';
         ctx.beginPath();
-        ctx.ellipse(lx + 9, GROUND - 85, 6, 9, 0, 0, Math.PI * 2);
+        ctx.ellipse(lx + 9, ly - 85, 6, 9, 0, 0, Math.PI * 2);
         ctx.fill();
 
         // Tassel
         ctx.strokeStyle = INK.vermilion;
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(lx + 9, GROUND - 71);
-        ctx.lineTo(lx + 9, GROUND - 65);
+        ctx.moveTo(lx + 9, ly - 71);
+        ctx.lineTo(lx + 9, ly - 65);
         ctx.stroke();
       });
 
-      // === THEME-SPECIFIC DECORATIONS ===
+      // === THEME-SPECIFIC DECORATIONS (terrain-following) ===
       if (stage.decorations) {
         stage.decorations.forEach(d => {
           const dx = d.x;
           const scale = d.scale || 1;
+          const gy = getGroundY(dx + 15, s.heightmap);
 
           switch (d.type) {
             // Guilin decorations
             case 'bamboo_cluster':
-              drawBamboo(dx, 50 * scale, 4);
-              drawBamboo(dx + 6, 40 * scale, 3);
+              drawBamboo(dx, 50 * scale, 4, gy);
+              drawBamboo(dx + 6, 40 * scale, 3, gy);
               break;
             case 'stone_lantern':
               ctx.fillStyle = '#8a8a7a';
-              ctx.fillRect(dx, GROUND - 35 * scale, 14, 35 * scale);
-              ctx.fillRect(dx - 4, GROUND - 40 * scale, 22, 8);
+              ctx.fillRect(dx, gy - 35 * scale, 14, 35 * scale);
+              ctx.fillRect(dx - 4, gy - 40 * scale, 22, 8);
               ctx.fillStyle = '#ffdd88';
-              ctx.fillRect(dx + 3, GROUND - 32 * scale, 8, 6);
+              ctx.fillRect(dx + 3, gy - 32 * scale, 8, 6);
               break;
             case 'lotus_pond':
               ctx.fillStyle = 'rgba(100,150,180,0.4)';
               ctx.beginPath();
-              ctx.ellipse(dx + 20, GROUND - 2, 25 * scale, 6, 0, 0, Math.PI * 2);
+              ctx.ellipse(dx + 20, gy - 2, 25 * scale, 6, 0, 0, Math.PI * 2);
               ctx.fill();
               ctx.fillStyle = '#f0a0b0';
               ctx.beginPath();
-              ctx.arc(dx + 15, GROUND - 6, 5 * scale, 0, Math.PI * 2);
-              ctx.arc(dx + 28, GROUND - 5, 4 * scale, 0, Math.PI * 2);
+              ctx.arc(dx + 15, gy - 6, 5 * scale, 0, Math.PI * 2);
+              ctx.arc(dx + 28, gy - 5, 4 * scale, 0, Math.PI * 2);
               ctx.fill();
               break;
 
             // Autumn decorations
             case 'maple_tree':
               ctx.fillStyle = '#5a3a2a';
-              ctx.fillRect(dx + 8, GROUND - 60 * scale, 8, 60 * scale);
+              ctx.fillRect(dx + 8, gy - 60 * scale, 8, 60 * scale);
               ctx.fillStyle = '#e05030';
               ctx.beginPath();
-              ctx.arc(dx + 12, GROUND - 70 * scale, 25 * scale, 0, Math.PI * 2);
+              ctx.arc(dx + 12, gy - 70 * scale, 25 * scale, 0, Math.PI * 2);
               ctx.fill();
               ctx.fillStyle = '#ff6040';
               ctx.beginPath();
-              ctx.arc(dx + 5, GROUND - 60 * scale, 15 * scale, 0, Math.PI * 2);
+              ctx.arc(dx + 5, gy - 60 * scale, 15 * scale, 0, Math.PI * 2);
               ctx.fill();
               break;
             case 'fallen_leaves':
               ctx.fillStyle = '#d04020';
               for (let i = 0; i < 5; i++) {
                 ctx.beginPath();
-                ctx.ellipse(dx + i * 8, GROUND - 2, 4, 2, i * 0.5, 0, Math.PI * 2);
+                ctx.ellipse(dx + i * 8, gy - 2, 4, 2, i * 0.5, 0, Math.PI * 2);
                 ctx.fill();
               }
               break;
             case 'hay_bale':
               ctx.fillStyle = '#c4a050';
               ctx.beginPath();
-              ctx.ellipse(dx + 15, GROUND - 12 * scale, 15 * scale, 12 * scale, 0, 0, Math.PI * 2);
+              ctx.ellipse(dx + 15, gy - 12 * scale, 15 * scale, 12 * scale, 0, 0, Math.PI * 2);
               ctx.fill();
               ctx.strokeStyle = '#8a7030';
               ctx.lineWidth = 1;
               ctx.beginPath();
-              ctx.moveTo(dx + 5, GROUND - 12 * scale);
-              ctx.lineTo(dx + 25, GROUND - 12 * scale);
+              ctx.moveTo(dx + 5, gy - 12 * scale);
+              ctx.lineTo(dx + 25, gy - 12 * scale);
               ctx.stroke();
               break;
             case 'pumpkin':
               ctx.fillStyle = '#e07020';
               ctx.beginPath();
-              ctx.ellipse(dx + 10, GROUND - 8 * scale, 10 * scale, 8 * scale, 0, 0, Math.PI * 2);
+              ctx.ellipse(dx + 10, gy - 8 * scale, 10 * scale, 8 * scale, 0, 0, Math.PI * 2);
               ctx.fill();
               ctx.fillStyle = '#408030';
-              ctx.fillRect(dx + 8, GROUND - 18 * scale, 4, 5);
+              ctx.fillRect(dx + 8, gy - 18 * scale, 4, 5);
               break;
 
             // Water Town decorations
             case 'willow_tree':
               ctx.fillStyle = '#4a3a2a';
-              ctx.fillRect(dx + 10, GROUND - 70 * scale, 6, 70 * scale);
+              ctx.fillRect(dx + 10, gy - 70 * scale, 6, 70 * scale);
               ctx.strokeStyle = '#6a9a50';
               ctx.lineWidth = 1;
               for (let i = 0; i < 8; i++) {
                 ctx.beginPath();
-                ctx.moveTo(dx + 13, GROUND - 60 * scale);
-                ctx.quadraticCurveTo(dx + 13 + (i - 4) * 8, GROUND - 30 * scale, dx + 13 + (i - 4) * 12, GROUND - 5);
+                ctx.moveTo(dx + 13, gy - 60 * scale);
+                ctx.quadraticCurveTo(dx + 13 + (i - 4) * 8, gy - 30 * scale, dx + 13 + (i - 4) * 12, gy - 5);
                 ctx.stroke();
               }
               break;
             case 'boat':
               ctx.fillStyle = '#6a5040';
               ctx.beginPath();
-              ctx.moveTo(dx, GROUND - 5);
-              ctx.lineTo(dx + 5, GROUND - 12);
-              ctx.lineTo(dx + 35, GROUND - 12);
-              ctx.lineTo(dx + 40, GROUND - 5);
+              ctx.moveTo(dx, gy - 5);
+              ctx.lineTo(dx + 5, gy - 12);
+              ctx.lineTo(dx + 35, gy - 12);
+              ctx.lineTo(dx + 40, gy - 5);
               ctx.closePath();
               ctx.fill();
               break;
@@ -6350,58 +6541,58 @@ export default function HanziSamurai() {
               ctx.strokeStyle = '#8a7a6a';
               ctx.lineWidth = 1;
               ctx.beginPath();
-              ctx.moveTo(dx, GROUND);
-              ctx.lineTo(dx + 10, GROUND - 30 * scale);
-              ctx.lineTo(dx + 25, GROUND);
+              ctx.moveTo(dx, gy);
+              ctx.lineTo(dx + 10, gy - 30 * scale);
+              ctx.lineTo(dx + 25, gy);
               ctx.stroke();
               for (let i = 1; i < 4; i++) {
                 ctx.beginPath();
-                ctx.moveTo(dx + i * 6, GROUND - i * 7);
-                ctx.lineTo(dx + 25 - i * 4, GROUND - i * 7);
+                ctx.moveTo(dx + i * 6, gy - i * 7);
+                ctx.lineTo(dx + 25 - i * 4, gy - i * 7);
                 ctx.stroke();
               }
               break;
             case 'bridge_post':
               ctx.fillStyle = '#5a4a40';
-              ctx.fillRect(dx, GROUND - 40 * scale, 8, 40 * scale);
+              ctx.fillRect(dx, gy - 40 * scale, 8, 40 * scale);
               ctx.fillStyle = '#7a6a5a';
-              ctx.fillRect(dx - 2, GROUND - 42 * scale, 12, 5);
+              ctx.fillRect(dx - 2, gy - 42 * scale, 12, 5);
               break;
 
             // Snow decorations
             case 'snow_pine':
               ctx.fillStyle = '#4a3a30';
-              ctx.fillRect(dx + 12, GROUND - 55 * scale, 6, 55 * scale);
+              ctx.fillRect(dx + 12, gy - 55 * scale, 6, 55 * scale);
               ctx.fillStyle = '#2a5a3a';
               for (let i = 0; i < 4; i++) {
                 ctx.beginPath();
-                ctx.moveTo(dx + 15, GROUND - 50 * scale + i * 12);
-                ctx.lineTo(dx + 15 - 15 + i * 3, GROUND - 35 * scale + i * 12);
-                ctx.lineTo(dx + 15 + 15 - i * 3, GROUND - 35 * scale + i * 12);
+                ctx.moveTo(dx + 15, gy - 50 * scale + i * 12);
+                ctx.lineTo(dx + 15 - 15 + i * 3, gy - 35 * scale + i * 12);
+                ctx.lineTo(dx + 15 + 15 - i * 3, gy - 35 * scale + i * 12);
                 ctx.closePath();
                 ctx.fill();
               }
               // Snow on branches
               ctx.fillStyle = '#fff';
-              ctx.fillRect(dx + 5, GROUND - 48 * scale, 20, 3);
-              ctx.fillRect(dx + 8, GROUND - 36 * scale, 14, 2);
+              ctx.fillRect(dx + 5, gy - 48 * scale, 20, 3);
+              ctx.fillRect(dx + 8, gy - 36 * scale, 14, 2);
               break;
             case 'snowman':
               ctx.fillStyle = '#fff';
               ctx.beginPath();
-              ctx.arc(dx + 12, GROUND - 10 * scale, 10 * scale, 0, Math.PI * 2);
-              ctx.arc(dx + 12, GROUND - 25 * scale, 7 * scale, 0, Math.PI * 2);
+              ctx.arc(dx + 12, gy - 10 * scale, 10 * scale, 0, Math.PI * 2);
+              ctx.arc(dx + 12, gy - 25 * scale, 7 * scale, 0, Math.PI * 2);
               ctx.fill();
               ctx.fillStyle = '#e07030';
-              ctx.fillRect(dx + 10, GROUND - 26 * scale, 8, 3);
+              ctx.fillRect(dx + 10, gy - 26 * scale, 8, 3);
               break;
             case 'ice_rock':
               ctx.fillStyle = '#c0d0e0';
               ctx.beginPath();
-              ctx.moveTo(dx, GROUND);
-              ctx.lineTo(dx + 5, GROUND - 20 * scale);
-              ctx.lineTo(dx + 20, GROUND - 15 * scale);
-              ctx.lineTo(dx + 25, GROUND);
+              ctx.moveTo(dx, gy);
+              ctx.lineTo(dx + 5, gy - 20 * scale);
+              ctx.lineTo(dx + 20, gy - 15 * scale);
+              ctx.lineTo(dx + 25, gy);
               ctx.closePath();
               ctx.fill();
               break;
@@ -6409,9 +6600,9 @@ export default function HanziSamurai() {
               ctx.fillStyle = '#d0e8f8';
               for (let i = 0; i < 4; i++) {
                 ctx.beginPath();
-                ctx.moveTo(dx + i * 6, GROUND - 25 * scale);
-                ctx.lineTo(dx + i * 6 + 2, GROUND - 25 * scale);
-                ctx.lineTo(dx + i * 6 + 1, GROUND - 10 - i * 3);
+                ctx.moveTo(dx + i * 6, gy - 25 * scale);
+                ctx.lineTo(dx + i * 6 + 2, gy - 25 * scale);
+                ctx.lineTo(dx + i * 6 + 1, gy - 10 - i * 3);
                 ctx.closePath();
                 ctx.fill();
               }
@@ -6420,21 +6611,21 @@ export default function HanziSamurai() {
             // Desert decorations
             case 'cactus':
               ctx.fillStyle = '#4a8a40';
-              ctx.fillRect(dx + 8, GROUND - 40 * scale, 10, 40 * scale);
-              ctx.fillRect(dx, GROUND - 30 * scale, 8, 5);
-              ctx.fillRect(dx, GROUND - 30 * scale, 5, 15);
-              ctx.fillRect(dx + 18, GROUND - 25 * scale, 8, 5);
-              ctx.fillRect(dx + 21, GROUND - 25 * scale, 5, 12);
+              ctx.fillRect(dx + 8, gy - 40 * scale, 10, 40 * scale);
+              ctx.fillRect(dx, gy - 30 * scale, 8, 5);
+              ctx.fillRect(dx, gy - 30 * scale, 5, 15);
+              ctx.fillRect(dx + 18, gy - 25 * scale, 8, 5);
+              ctx.fillRect(dx + 21, gy - 25 * scale, 5, 12);
               break;
             case 'palm_tree':
               ctx.fillStyle = '#6a5040';
-              ctx.fillRect(dx + 10, GROUND - 50 * scale, 8, 50 * scale);
+              ctx.fillRect(dx + 10, gy - 50 * scale, 8, 50 * scale);
               ctx.fillStyle = '#5a9a40';
               for (let i = 0; i < 5; i++) {
                 ctx.beginPath();
-                ctx.moveTo(dx + 14, GROUND - 48 * scale);
+                ctx.moveTo(dx + 14, gy - 48 * scale);
                 const angle = (i - 2) * 0.7;
-                ctx.quadraticCurveTo(dx + 14 + Math.sin(angle) * 20, GROUND - 55 * scale, dx + 14 + Math.sin(angle) * 30, GROUND - 40 * scale);
+                ctx.quadraticCurveTo(dx + 14 + Math.sin(angle) * 20, gy - 55 * scale, dx + 14 + Math.sin(angle) * 30, gy - 40 * scale);
                 ctx.lineWidth = 3;
                 ctx.strokeStyle = '#5a9a40';
                 ctx.stroke();
@@ -6443,22 +6634,22 @@ export default function HanziSamurai() {
             case 'sand_dune':
               ctx.fillStyle = '#d8c090';
               ctx.beginPath();
-              ctx.moveTo(dx, GROUND);
-              ctx.quadraticCurveTo(dx + 20, GROUND - 15 * scale, dx + 40, GROUND);
+              ctx.moveTo(dx, gy);
+              ctx.quadraticCurveTo(dx + 20, gy - 15 * scale, dx + 40, gy);
               ctx.closePath();
               ctx.fill();
               break;
             case 'pottery':
               ctx.fillStyle = '#b07050';
               ctx.beginPath();
-              ctx.ellipse(dx + 10, GROUND - 5, 10 * scale, 5 * scale, 0, Math.PI, 0);
+              ctx.ellipse(dx + 10, gy - 5, 10 * scale, 5 * scale, 0, Math.PI, 0);
               ctx.fill();
-              ctx.fillRect(dx + 5, GROUND - 18 * scale, 10, 13 * scale);
+              ctx.fillRect(dx + 5, gy - 18 * scale, 10, 13 * scale);
               break;
 
             // Moonlit decorations
             case 'cherry_blossom':
-              drawCherryTree(dx, dx);
+              drawCherryTree(dx, dx, gy);
               break;
             case 'firefly_cluster':
               // Fireflies will be rendered as weather particles
@@ -6467,20 +6658,20 @@ export default function HanziSamurai() {
               ctx.strokeStyle = '#3a3a4a';
               ctx.lineWidth = 6;
               ctx.beginPath();
-              ctx.arc(dx + 25, GROUND, 25 * scale, Math.PI, 0);
+              ctx.arc(dx + 25, gy, 25 * scale, Math.PI, 0);
               ctx.stroke();
               break;
             case 'incense':
               ctx.fillStyle = '#5a4a3a';
-              ctx.fillRect(dx + 8, GROUND - 25 * scale, 4, 25 * scale);
+              ctx.fillRect(dx + 8, gy - 25 * scale, 4, 25 * scale);
               ctx.fillStyle = '#8a7a6a';
-              ctx.fillRect(dx + 5, GROUND - 28 * scale, 10, 5);
+              ctx.fillRect(dx + 5, gy - 28 * scale, 10, 5);
               // Smoke wisps
               ctx.strokeStyle = 'rgba(200,200,200,0.3)';
               ctx.lineWidth = 2;
               ctx.beginPath();
-              ctx.moveTo(dx + 10, GROUND - 30 * scale);
-              ctx.quadraticCurveTo(dx + 15, GROUND - 40 * scale, dx + 8, GROUND - 50 * scale);
+              ctx.moveTo(dx + 10, gy - 30 * scale);
+              ctx.quadraticCurveTo(dx + 15, gy - 40 * scale, dx + 8, gy - 50 * scale);
               ctx.stroke();
               break;
 
@@ -6488,12 +6679,12 @@ export default function HanziSamurai() {
             case 'pine_tree':
             default:
               ctx.fillStyle = '#4a3a2a';
-              ctx.fillRect(dx + 10, GROUND - 50 * scale, 6, 50 * scale);
+              ctx.fillRect(dx + 10, gy - 50 * scale, 6, 50 * scale);
               ctx.fillStyle = '#3a6a3a';
               ctx.beginPath();
-              ctx.moveTo(dx + 13, GROUND - 70 * scale);
-              ctx.lineTo(dx - 5, GROUND - 30 * scale);
-              ctx.lineTo(dx + 31, GROUND - 30 * scale);
+              ctx.moveTo(dx + 13, gy - 70 * scale);
+              ctx.lineTo(dx - 5, gy - 30 * scale);
+              ctx.lineTo(dx + 31, gy - 30 * scale);
               ctx.closePath();
               ctx.fill();
               break;
@@ -6816,106 +7007,109 @@ export default function HanziSamurai() {
         particles.spawn('dust', s.camX + Math.random() * W, 100 + Math.random() * 300);
       }
 
-      // === WEATHER EFFECTS (theme-specific ambient particles) ===
-      // Note: 'theme' already declared earlier in render function
-      if (theme.weather) {
+      // === PERSISTENT CLOUDS ===
+      if (stage.clouds) {
+        ctx.save();
+        stage.clouds.forEach(c => {
+          // Update cloud position (parallax: move slower than camera)
+          c.x += c.speed;
+          if (c.x - s.camX > W + 100) c.x = s.camX - 100 - c.w;
+          if (c.x + c.w - s.camX < -100) c.x = s.camX + W + 100;
+          const cx = c.x - s.camX * 0.3; // Parallax
+          ctx.globalAlpha = c.opacity;
+          ctx.fillStyle = '#e8e8e8';
+          // Multi-ellipse soft cloud shape
+          ctx.beginPath();
+          ctx.ellipse(cx, c.y, c.w * 0.5, c.h * 0.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.ellipse(cx - c.w * 0.25, c.y + 2, c.w * 0.35, c.h * 0.4, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.ellipse(cx + c.w * 0.25, c.y + 1, c.w * 0.35, c.h * 0.35, 0, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.restore();
+      }
+
+      // === WEATHER EFFECTS (persistent particle system) ===
+      if (theme.weather && stage.weatherParticles) {
         const weather = theme.weather;
-        const spawnChance = weather.density * 0.08;  // Scaled down for performance
+        const wp = stage.weatherParticles;
+        ctx.save();
 
-        if (Math.random() < spawnChance) {
-          const wx = s.camX + Math.random() * W;
-          const wy = -10;  // Start above screen
+        for (let i = 0; i < wp.length; i++) {
+          const p = wp[i];
+          // Update particle position
+          p.x += p.vx;
+          p.y += p.vy;
+          p.life--;
 
-          ctx.save();
+          // Recycle dead particles
+          if (p.life <= 0 || p.y > H + 10) {
+            p.x = s.camX + Math.random() * W;
+            p.y = -5 - Math.random() * 30;
+            p.life = p.maxLife;
+          }
+          // Keep particles in visible range
+          if (p.x < s.camX - 20) p.x = s.camX + W + Math.random() * 20;
+          if (p.x > s.camX + W + 20) p.x = s.camX - Math.random() * 20;
+
+          const screenX = p.x - s.camX;
+          const alpha = Math.min(1, p.life / 30);
+
           switch (weather.type) {
             case 'snow':
-              // Snowflakes falling
-              for (let i = 0; i < 2; i++) {
-                const sx = s.camX + Math.random() * W;
-                const sy = Math.random() * H;
-                const size = 2 + Math.random() * 3;
-                ctx.fillStyle = `rgba(255,255,255,${0.5 + Math.random() * 0.3})`;
-                ctx.beginPath();
-                ctx.arc(sx, sy, size, 0, Math.PI * 2);
-                ctx.fill();
-              }
+              p.x += Math.sin(s.frame * 0.02 + p.phase) * 0.3; // drift
+              ctx.fillStyle = `rgba(255,255,255,${(0.5 + Math.sin(p.phase + s.frame * 0.05) * 0.2) * alpha})`;
+              ctx.beginPath();
+              ctx.arc(screenX, p.y, p.size, 0, Math.PI * 2);
+              ctx.fill();
               break;
-
             case 'rain':
-              // Rain drops
-              ctx.strokeStyle = `rgba(135,206,235,${0.3 + Math.random() * 0.2})`;
+              ctx.strokeStyle = `rgba(135,206,235,${0.35 * alpha})`;
               ctx.lineWidth = 1;
-              for (let i = 0; i < 3; i++) {
-                const rx = s.camX + Math.random() * W;
-                const ry = Math.random() * H;
-                ctx.beginPath();
-                ctx.moveTo(rx, ry);
-                ctx.lineTo(rx - 2, ry + 10 + Math.random() * 5);
-                ctx.stroke();
-              }
+              ctx.beginPath();
+              ctx.moveTo(screenX, p.y);
+              ctx.lineTo(screenX + p.vx * 1.5, p.y + 12);
+              ctx.stroke();
               break;
-
             case 'leaves':
-              // Falling autumn leaves
-              for (let i = 0; i < 1; i++) {
-                const lx = s.camX + Math.random() * W;
-                const ly = Math.random() * H;
-                const leafColor = ['#e05030', '#ff8040', '#d04020', '#c06020'][Math.floor(Math.random() * 4)];
-                ctx.fillStyle = leafColor;
-                ctx.save();
-                ctx.translate(lx, ly);
-                ctx.rotate(Math.random() * Math.PI * 2);
-                ctx.beginPath();
-                ctx.ellipse(0, 0, 4, 2, 0, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.restore();
-              }
+              ctx.fillStyle = ['#e05030', '#ff8040', '#d04020', '#c06020'][Math.floor(p.phase * 10) % 4];
+              ctx.save();
+              ctx.translate(screenX, p.y);
+              ctx.rotate(s.frame * 0.03 + p.phase);
+              ctx.beginPath();
+              ctx.ellipse(0, 0, 4, 2, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
               break;
-
             case 'sand':
-              // Sand/dust particles
-              ctx.fillStyle = `rgba(222,184,135,${0.15 + Math.random() * 0.1})`;
-              for (let i = 0; i < 2; i++) {
-                const sx = s.camX + Math.random() * W;
-                const sy = 200 + Math.random() * 150;
-                ctx.beginPath();
-                ctx.arc(sx, sy, 1 + Math.random() * 2, 0, Math.PI * 2);
-                ctx.fill();
-              }
+              ctx.fillStyle = `rgba(222,184,135,${0.2 * alpha})`;
+              ctx.beginPath();
+              ctx.arc(screenX, p.y, p.size * 0.5, 0, Math.PI * 2);
+              ctx.fill();
               break;
-
             case 'mist':
-              // Floating mist patches
-              if (Math.random() < 0.3) {
-                const mx = s.camX + Math.random() * W;
-                const my = 280 + Math.random() * 60;
-                ctx.fillStyle = `rgba(255,255,255,${0.08 + Math.random() * 0.05})`;
-                ctx.beginPath();
-                ctx.ellipse(mx, my, 40 + Math.random() * 30, 15, 0, 0, Math.PI * 2);
-                ctx.fill();
-              }
+              ctx.fillStyle = `rgba(255,255,255,${0.06 * alpha})`;
+              ctx.beginPath();
+              ctx.ellipse(screenX, p.y, 30 + p.size * 10, 12, 0, 0, Math.PI * 2);
+              ctx.fill();
               break;
-
             case 'fireflies':
-              // Glowing fireflies
-              for (let i = 0; i < 2; i++) {
-                const fx = s.camX + Math.random() * W;
-                const fy = 200 + Math.random() * 130;
-                const pulse = 0.3 + Math.sin(s.frame * 0.1 + fx * 0.1) * 0.3;
-                ctx.fillStyle = `rgba(255,255,136,${pulse})`;
-                ctx.beginPath();
-                ctx.arc(fx, fy, 2, 0, Math.PI * 2);
-                ctx.fill();
-                // Glow
-                ctx.fillStyle = `rgba(255,255,136,${pulse * 0.3})`;
-                ctx.beginPath();
-                ctx.arc(fx, fy, 5, 0, Math.PI * 2);
-                ctx.fill();
-              }
+              const pulse = 0.3 + Math.sin(s.frame * 0.1 + p.phase * 5) * 0.3;
+              ctx.fillStyle = `rgba(255,255,136,${pulse * alpha})`;
+              ctx.beginPath();
+              ctx.arc(screenX, p.y, 2, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = `rgba(255,255,136,${pulse * 0.3 * alpha})`;
+              ctx.beginPath();
+              ctx.arc(screenX, p.y, 5, 0, Math.PI * 2);
+              ctx.fill();
               break;
           }
-          ctx.restore();
         }
+        ctx.restore();
       }
 
       s.scrolls.forEach(sc => { if (!sc.collected) drawScroll(ctx, sc, s.frame); });
@@ -8393,12 +8587,12 @@ export default function HanziSamurai() {
           style={{ ...landscapeStyle, paddingTop: 'calc(16px + env(safe-area-inset-top, 0px))', paddingRight: 'calc(16px + env(safe-area-inset-right, 0px))', paddingBottom: 'calc(16px + env(safe-area-inset-bottom, 0px))', paddingLeft: 'calc(16px + env(safe-area-inset-left, 0px))' }}
           onClick={() => setReviewIntro(false)}
         >
-          <div className="max-w-md px-6 text-center" style={{ animation: 'fadeInUp 1.5s ease-out' }}>
+          <div className="max-w-md px-6 text-center" style={{ animation: 'dreamFadeIn 3.5s ease-in' }}>
             <p className="text-lg md:text-2xl text-indigo-200/90 leading-relaxed font-light italic" style={{ fontFamily: "'Georgia', serif" }}>
-              "The scrolls are returning to you in dreams… almost as if forgetting them was never an option."
+              The scrolls are returning to you in dreams… almost as if forgetting them was never an option.
             </p>
           </div>
-          <p className="text-indigo-500/50 text-[10px] md:text-xs mt-8 animate-pulse">tap to continue</p>
+          <p className="text-indigo-500/50 text-[10px] md:text-xs mt-8 animate-pulse" style={{ opacity: 0, animation: 'dreamFadeIn 1.5s ease-in 3s forwards' }}>tap to continue</p>
         </div>
       );
     }

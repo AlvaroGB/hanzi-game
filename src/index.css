@@ -85,6 +85,11 @@ button {
   to { opacity: 0; pointer-events: none; }
 }
 
+@keyframes dreamFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 @media (prefers-color-scheme: light) {
   :root {
     color: #213547;
