@@ -4653,6 +4653,35 @@ export default function HanziSamurai() {
   // Auto-fullscreen on every game state change (aggressive)
   useEffect(() => { tryFullscreen(); }, [gameState]);
 
+  // Screen wake lock — prevent screen sleep during gameplay
+  useEffect(() => {
+    if (gameState !== 'playing') return;
+    let wakeLock = null;
+    const request = async () => {
+      try {
+        if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen');
+      } catch (_) { /* unsupported or permission denied */ }
+    };
+    request();
+    const onVis = () => { if (document.visibilityState === 'visible') request(); };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      wakeLock?.release().catch(() => {});
+    };
+  }, [gameState]);
+
+  // Android back button — navigate to menu instead of closing the TWA
+  useEffect(() => {
+    if (gameState === 'menu') return;
+    window.history.pushState({ screen: gameState }, '');
+    const onPopState = () => {
+      if (gameStateRef.current !== 'menu') setGameState('menu');
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [gameState]);
+
   // Music engine — crossfade on game state or theme change
   const currentThemeRef = useRef(0);
   useEffect(() => {
