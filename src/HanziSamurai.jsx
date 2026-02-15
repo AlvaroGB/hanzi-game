@@ -5287,8 +5287,17 @@ export default function HanziSamurai() {
           }
         }
 
+        const wasGrounded = s.grounded;
+        const wasOnPlatform = s.onPlatform;
         const prevFeetY = s.py + s.ph;  // Player feet BEFORE movement
         s.pvy += 0.5; s.px += s.pvx; s.py += s.pvy; s.grounded = false; s.onPlatform = false;
+
+        // If player was walking on terrain (not platform, not jumping), snap to terrain surface
+        if (wasGrounded && !wasOnPlatform && s.pvy >= 0 && s.pvy <= 1.5) {
+          const walkGroundY = getGroundY(s.px + s.pw / 2, s.heightmap);
+          s.py = walkGroundY - s.ph; s.pvy = 0; s.grounded = true;
+        }
+
         for (const p of stage.platforms) {
           if (p.fallen) continue;
           // Horizontal overlap check (shared by all platform types)
@@ -5313,14 +5322,10 @@ export default function HanziSamurai() {
             }
           }
         }
-        // Terrain-following ground collision
+        // Ground collision for falling player (landing from jump/air)
         const _playerGroundY = getGroundY(s.px + s.pw / 2, s.heightmap);
-        if (s.py + s.ph >= _playerGroundY && s.pvy >= 0) {
-          // Player is at or below ground — snap to surface
+        if (!s.onPlatform && !s.grounded && s.py + s.ph >= _playerGroundY && s.pvy >= 0) {
           s.py = _playerGroundY - s.ph; s.pvy = 0; s.grounded = true; s.canDoubleJump = true;
-        } else if (s.grounded && !s.onPlatform && s.py + s.ph < _playerGroundY) {
-          // Player is grounded but terrain has dropped beneath them — follow it down
-          s.grounded = false;
         }
         if (s.px < 0) s.px = 0;
         if (s.px > s.stageW - s.pw) s.px = s.stageW - s.pw;
