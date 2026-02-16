@@ -6240,21 +6240,16 @@ export default function HanziSamurai() {
               }
             }
 
-            // If enemy falls off the map, respawn them on their original platform/ground
+            // Terrain collision for ALL enemies not currently on a platform
             const _eGroundY = getGroundY(e.x + e.w / 2, stage.heightmap);
-            if (e.y > _eGroundY + 100) {
-              if (!e.og && e.platIdx >= 0) {
-                const plat = stage.sortedPlats[e.platIdx];
-                e.y = plat.y - e.h;
-              } else {
-                e.y = _eGroundY - e.h;
+            if (!onPlatform) {
+              if (e.og) {
+                // Ground-spawned enemies: always lock to terrain (up AND down)
+                e.y = _eGroundY - e.h; e.vy = 0;
+              } else if (e.y + e.h >= _eGroundY && e.vy >= 0) {
+                // Platform-spawned enemies that fell off: land on terrain like normal physics
+                e.y = _eGroundY - e.h; e.vy = 0;
               }
-              e.vy = 0;
-              e.x = (e.pL + e.pR) / 2;  // Respawn in middle of patrol range
-            }
-            // Ground snap for on-ground enemies: always follow terrain (up AND down)
-            if (e.og && !onPlatform) {
-              e.y = _eGroundY - e.h; e.vy = 0;
             }
           }
 
@@ -6528,9 +6523,9 @@ export default function HanziSamurai() {
             });
           }
         }
-        // Start fade to black
-        if (s.victoryTimer === 80) {
-          screenFade.fadeIn(0.03, '#000');
+        // Start fade to black (speed 0.08 ensures fully opaque before state transition at frame 130)
+        if (s.victoryTimer === 70) {
+          screenFade.fadeIn(0.08, '#000');
         }
         // Trigger state transition after fade
         if (s.victoryTimer >= 130) {
