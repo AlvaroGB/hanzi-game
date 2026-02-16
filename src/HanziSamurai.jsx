@@ -922,7 +922,9 @@ const MASTER_ENCOUNTER = {
   HANZI_TIMER: 480,          // ~8 seconds at 60fps per hanzi
   DESCENT_FRAMES: 120,       // 2s descent animation
   ASCEND_FRAMES: 90,         // 1.5s ascend animation
-  RESULT_FRAMES: 90,         // 1.5s result display
+  RESULT_FRAMES: 60,         // 1s result display (before potion drops)
+  POTION_DROP_FRAMES: 60,    // 1s potion falling from master to player
+  DRINKING_FRAMES: 90,       // 1.5s drinking animation
   FAIL_FRAMES: 60,           // 1s fail display
 };
 
@@ -3047,6 +3049,18 @@ const getPlayerPose = (animState, animFrame, facing) => {
       pose.headY = -1;
       break;
     }
+    case 'drinking': {
+      // Tilt head back, both arms raised holding potion
+      const dt = Math.min(animFrame / 20, 1);
+      const lift = Math.sin(dt * Math.PI * 0.5); // smooth lift
+      const gulp = animFrame > 20 ? Math.sin((animFrame - 20) * 0.25) * 1.5 : 0;
+      pose.headY = -3 * lift + gulp; // head tilts back
+      pose.leftArmAngle = -1.2 * lift; pose.rightArmAngle = -1.0 * lift; // arms raise to mouth
+      pose.leftArmY = -8 * lift; pose.rightArmY = -8 * lift;
+      pose.torsoX = 0;
+      pose.torsoY = 1 * lift; // slight lean back
+      break;
+    }
     case 'attack': {
       const t = Math.min(animFrame / 15, 1);
       const swing = t < 0.4 ? t / 0.4 : 1 - (t - 0.4) / 0.6;
@@ -3960,117 +3974,508 @@ const drawChineseMaster = (ctx, me, frame, skills) => {
   const { masterX: x, masterY: baseY, phase, currentHanziIdx, hanziTimer } = me;
   ctx.save();
 
-  // Golden aura glow (pulsing)
+  // === GOLDEN AURA (layered, pulsing) ===
   const auraPulse = 0.6 + Math.sin(frame * 0.03) * 0.15;
-  const auraGrad = ctx.createRadialGradient(x, baseY + 30, 0, x, baseY + 30, 90);
-  auraGrad.addColorStop(0, `rgba(201,162,39,${auraPulse * 0.35})`);
-  auraGrad.addColorStop(0.6, `rgba(201,162,39,${auraPulse * 0.1})`);
+  const auraPulse2 = 0.4 + Math.sin(frame * 0.02 + 1) * 0.1;
+  // Outer soft aura
+  const auraGrad = ctx.createRadialGradient(x, baseY + 25, 10, x, baseY + 25, 110);
+  auraGrad.addColorStop(0, `rgba(201,162,39,${auraPulse * 0.3})`);
+  auraGrad.addColorStop(0.4, `rgba(201,162,39,${auraPulse * 0.12})`);
+  auraGrad.addColorStop(0.7, `rgba(180,140,30,${auraPulse2 * 0.06})`);
   auraGrad.addColorStop(1, 'rgba(201,162,39,0)');
   ctx.fillStyle = auraGrad;
   ctx.beginPath();
-  ctx.arc(x, baseY + 30, 90, 0, Math.PI * 2);
+  ctx.arc(x, baseY + 25, 110, 0, Math.PI * 2);
+  ctx.fill();
+  // Inner bright core
+  const coreGrad = ctx.createRadialGradient(x, baseY + 20, 0, x, baseY + 20, 45);
+  coreGrad.addColorStop(0, `rgba(255,240,180,${auraPulse * 0.15})`);
+  coreGrad.addColorStop(1, 'rgba(255,240,180,0)');
+  ctx.fillStyle = coreGrad;
+  ctx.beginPath();
+  ctx.arc(x, baseY + 20, 45, 0, Math.PI * 2);
   ctx.fill();
 
   const bob = Math.sin(frame * 0.02) * 4;
   const my = baseY + bob;
+  const sway = Math.sin(frame * 0.015) * 3;
+  const breathe = Math.sin(frame * 0.04) * 1.5;
 
-  // === ROBES (flowing, ink-wash style) ===
-  // Outer robe - cream/white
-  ctx.fillStyle = 'rgba(245,232,215,0.92)';
+  // === FEET (peeking below robe) ===
+  ctx.fillStyle = '#c9b896';
+  ctx.fillRect(x - 8, my + 68, 7, 4);
+  ctx.fillRect(x + 1, my + 68, 7, 4);
+  // Sandal straps
+  ctx.strokeStyle = 'rgba(100,80,50,0.6)';
+  ctx.lineWidth = 0.6;
+  ctx.beginPath();
+  ctx.moveTo(x - 7, my + 69); ctx.lineTo(x - 4, my + 70);
+  ctx.moveTo(x + 2, my + 69); ctx.lineTo(x + 5, my + 70);
+  ctx.stroke();
+
+  // === OUTER ROBE (flowing, layered ink-wash) ===
+  // Back robe layer (slightly wider, creates depth)
+  ctx.fillStyle = 'rgba(220,210,190,0.5)';
+  ctx.beginPath();
+  ctx.moveTo(x - 2, my - 18);
+  ctx.quadraticCurveTo(x - 38 + sway * 0.5, my + 20, x - 42 + sway, my + 72);
+  ctx.lineTo(x + 42 - sway, my + 72);
+  ctx.quadraticCurveTo(x + 38 - sway * 0.5, my + 20, x + 2, my - 18);
+  ctx.closePath();
+  ctx.fill();
+
+  // Main outer robe
+  ctx.fillStyle = 'rgba(248,238,220,0.95)';
   ctx.beginPath();
   ctx.moveTo(x, my - 20);
-  ctx.quadraticCurveTo(x - 30, my + 10, x - 35, my + 70);
-  ctx.lineTo(x + 35, my + 70);
-  ctx.quadraticCurveTo(x + 30, my + 10, x, my - 20);
+  ctx.quadraticCurveTo(x - 32, my + 5, x - 38 + sway, my + 70);
+  ctx.lineTo(x + 38 - sway, my + 70);
+  ctx.quadraticCurveTo(x + 32, my + 5, x, my - 20);
   ctx.closePath();
   ctx.fill();
+
+  // Ink outline with varying thickness (ink-wash style)
+  ctx.strokeStyle = 'rgba(60,45,30,0.55)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(x, my - 20);
+  ctx.quadraticCurveTo(x - 32, my + 5, x - 38 + sway, my + 70);
+  ctx.stroke();
+  ctx.lineWidth = 1.0;
+  ctx.beginPath();
+  ctx.moveTo(x, my - 20);
+  ctx.quadraticCurveTo(x + 32, my + 5, x + 38 - sway, my + 70);
+  ctx.stroke();
+  // Bottom hem
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(x - 38 + sway, my + 70);
+  ctx.lineTo(x + 38 - sway, my + 70);
+  ctx.stroke();
+
+  // Robe hem decorative border
+  ctx.fillStyle = 'rgba(160,130,80,0.15)';
+  ctx.fillRect(x - 36 + sway, my + 64, 72 - sway * 2, 6);
+  ctx.strokeStyle = 'rgba(160,130,80,0.3)';
+  ctx.lineWidth = 0.5;
+  for (let i = 0; i < 5; i++) {
+    const hx = x - 30 + i * 15;
+    ctx.beginPath(); ctx.moveTo(hx, my + 65); ctx.lineTo(hx + 4, my + 69); ctx.stroke();
+  }
+
+  // === INNER ROBE (darker silk undergarment) ===
+  ctx.fillStyle = 'rgba(140,115,80,0.25)';
+  ctx.beginPath();
+  ctx.moveTo(x - 6, my - 12);
+  ctx.lineTo(x + 6, my - 12);
+  ctx.lineTo(x + 16, my + 66);
+  ctx.lineTo(x - 16, my + 66);
+  ctx.closePath();
+  ctx.fill();
+  // Center fold line
+  ctx.strokeStyle = 'rgba(100,80,50,0.3)';
+  ctx.lineWidth = 0.6;
+  ctx.beginPath();
+  ctx.moveTo(x, my - 10); ctx.lineTo(x, my + 64);
+  ctx.stroke();
+
+  // Cross-collar (V-neck fold, traditional hanfu)
   ctx.strokeStyle = 'rgba(80,60,40,0.5)';
   ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(x - 8, my - 16); ctx.lineTo(x, my + 5); ctx.lineTo(x + 8, my - 16);
+  ctx.stroke();
+  // Second collar line (double-layered)
+  ctx.lineWidth = 0.7;
+  ctx.beginPath();
+  ctx.moveTo(x - 11, my - 16); ctx.lineTo(x, my + 10); ctx.lineTo(x + 11, my - 16);
   ctx.stroke();
 
-  // Inner robe panel
-  ctx.fillStyle = 'rgba(180,160,130,0.3)';
+  // === SASH / BELT ===
+  ctx.fillStyle = 'rgba(160,120,50,0.7)';
+  ctx.fillRect(x - 22, my + 18, 44, 5);
+  // Sash knot (ornamental)
+  ctx.fillStyle = 'rgba(180,140,60,0.8)';
   ctx.beginPath();
-  ctx.moveTo(x - 5, my - 10);
-  ctx.lineTo(x + 5, my - 10);
-  ctx.lineTo(x + 12, my + 65);
-  ctx.lineTo(x - 12, my + 65);
+  ctx.ellipse(x + 18, my + 20, 5, 4, 0.2, 0, Math.PI * 2);
+  ctx.fill();
+  // Sash tassels
+  ctx.strokeStyle = 'rgba(160,120,50,0.5)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(x + 20, my + 23); ctx.quadraticCurveTo(x + 22 + sway * 0.5, my + 38, x + 18 + sway, my + 48);
+  ctx.moveTo(x + 22, my + 23); ctx.quadraticCurveTo(x + 25 + sway * 0.3, my + 40, x + 21 + sway, my + 50);
+  ctx.stroke();
+
+  // Robe fold lines (ink-wash texture)
+  ctx.strokeStyle = 'rgba(80,60,40,0.18)';
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  // Left fold
+  ctx.moveTo(x - 15, my + 10); ctx.quadraticCurveTo(x - 22 + sway * 0.3, my + 35, x - 26 + sway * 0.6, my + 58);
+  // Right fold
+  ctx.moveTo(x + 15, my + 10); ctx.quadraticCurveTo(x + 22 - sway * 0.3, my + 35, x + 26 - sway * 0.6, my + 58);
+  // Center drape
+  ctx.moveTo(x - 8, my + 25); ctx.quadraticCurveTo(x - 5, my + 45, x - 10, my + 65);
+  ctx.moveTo(x + 8, my + 25); ctx.quadraticCurveTo(x + 5, my + 45, x + 10, my + 65);
+  ctx.stroke();
+
+  // === SLEEVES (wide, flowing, layered) ===
+  // Left sleeve outer
+  ctx.fillStyle = 'rgba(245,235,218,0.9)';
+  ctx.beginPath();
+  ctx.moveTo(x - 18, my - 5 + breathe);
+  ctx.quadraticCurveTo(x - 48 + sway, my + 20, x - 44 + sway * 1.5, my + 50);
+  ctx.quadraticCurveTo(x - 38 + sway, my + 42, x - 22, my + 15);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(60,45,30,0.4)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  // Left sleeve inner fold
+  ctx.strokeStyle = 'rgba(80,60,40,0.2)';
+  ctx.lineWidth = 0.7;
+  ctx.beginPath();
+  ctx.moveTo(x - 22, my + 2); ctx.quadraticCurveTo(x - 40 + sway, my + 22, x - 38 + sway, my + 42);
+  ctx.stroke();
+
+  // Right sleeve outer
+  ctx.fillStyle = 'rgba(245,235,218,0.9)';
+  ctx.beginPath();
+  ctx.moveTo(x + 18, my - 5 + breathe);
+  ctx.quadraticCurveTo(x + 48 - sway, my + 20, x + 44 - sway * 1.5, my + 50);
+  ctx.quadraticCurveTo(x + 38 - sway, my + 42, x + 22, my + 15);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(60,45,30,0.4)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  // Right sleeve inner fold
+  ctx.strokeStyle = 'rgba(80,60,40,0.2)';
+  ctx.lineWidth = 0.7;
+  ctx.beginPath();
+  ctx.moveTo(x + 22, my + 2); ctx.quadraticCurveTo(x + 40 - sway, my + 22, x + 38 - sway, my + 42);
+  ctx.stroke();
+
+  // Sleeve cuff trim (silk border)
+  ctx.strokeStyle = 'rgba(160,130,70,0.4)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(x - 44 + sway * 1.5, my + 50); ctx.quadraticCurveTo(x - 38 + sway, my + 46, x - 22, my + 15);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x + 44 - sway * 1.5, my + 50); ctx.quadraticCurveTo(x + 38 - sway, my + 46, x + 22, my + 15);
+  ctx.stroke();
+
+  // === HANDS (aged, detailed) ===
+  // Left hand (emerging from sleeve)
+  ctx.fillStyle = '#e8d0aa';
+  ctx.beginPath();
+  ctx.moveTo(x - 40 + sway * 1.2, my + 42);
+  ctx.lineTo(x - 38 + sway, my + 48);
+  ctx.lineTo(x - 42 + sway * 1.3, my + 50);
+  ctx.lineTo(x - 44 + sway * 1.5, my + 47);
+  ctx.closePath();
+  ctx.fill();
+  // Right hand
+  ctx.beginPath();
+  ctx.moveTo(x + 40 - sway * 1.2, my + 42);
+  ctx.lineTo(x + 38 - sway, my + 48);
+  ctx.lineTo(x + 42 - sway * 1.3, my + 50);
+  ctx.lineTo(x + 44 - sway * 1.5, my + 47);
   ctx.closePath();
   ctx.fill();
 
-  // Sleeve folds
-  ctx.strokeStyle = 'rgba(80,60,40,0.25)';
-  ctx.lineWidth = 0.8;
-  const sway = Math.sin(frame * 0.015) * 3;
+  // === STAFF (gnarled wood with jade tip) ===
+  const staffX = x + 40 - sway * 1.2;
+  const staffTop = my - 55;
+  const staffBot = my + 68;
+  // Wood shaft (slightly curved)
+  ctx.strokeStyle = '#8B7355';
+  ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(x - 20, my + 15); ctx.quadraticCurveTo(x - 35 + sway, my + 40, x - 30, my + 55);
-  ctx.moveTo(x + 20, my + 15); ctx.quadraticCurveTo(x + 35 - sway, my + 40, x + 30, my + 55);
+  ctx.moveTo(staffX, staffTop);
+  ctx.quadraticCurveTo(staffX + 2, my + 10, staffX - 1, staffBot);
   ctx.stroke();
-
-  // === HEAD ===
-  ctx.fillStyle = '#f0d8b8';
+  // Wood grain
+  ctx.strokeStyle = 'rgba(100,80,55,0.4)';
+  ctx.lineWidth = 0.6;
+  for (let sy = staffTop + 10; sy < staffBot - 10; sy += 14) {
+    ctx.beginPath();
+    ctx.moveTo(staffX - 1, sy); ctx.quadraticCurveTo(staffX + 2, sy + 6, staffX, sy + 12);
+    ctx.stroke();
+  }
+  // Jade orb at top
+  const jadeGrad = ctx.createRadialGradient(staffX, staffTop, 0, staffX, staffTop, 7);
+  jadeGrad.addColorStop(0, '#90d4a0');
+  jadeGrad.addColorStop(0.6, '#5aaa6a');
+  jadeGrad.addColorStop(1, '#3a7a4a');
+  ctx.fillStyle = jadeGrad;
   ctx.beginPath();
-  ctx.arc(x, my - 28, 13, 0, Math.PI * 2);
+  ctx.arc(staffX, staffTop, 6, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(80,60,40,0.4)';
+  ctx.strokeStyle = 'rgba(40,80,50,0.6)';
   ctx.lineWidth = 0.8;
   ctx.stroke();
-
-  // Topknot
-  ctx.fillStyle = '#999';
+  // Jade glow
+  ctx.fillStyle = `rgba(150,220,170,${0.15 + Math.sin(frame * 0.05) * 0.08})`;
   ctx.beginPath();
-  ctx.ellipse(x, my - 42, 4, 6, 0, 0, Math.PI * 2);
+  ctx.arc(staffX, staffTop, 10, 0, Math.PI * 2);
   ctx.fill();
-  // Hair pin
+  // Gold ring mounting
   ctx.strokeStyle = INK.gold;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(x - 6, my - 43); ctx.lineTo(x + 6, my - 43);
+  ctx.arc(staffX, staffTop + 7, 3.5, 0, Math.PI * 2);
   ctx.stroke();
 
-  // Eyes (serene, half-closed)
-  ctx.fillStyle = 'rgba(40,30,20,0.7)';
+  // === PRAYER BEADS (around neck, hanging) ===
+  ctx.strokeStyle = 'rgba(120,80,40,0.5)';
+  ctx.lineWidth = 0.8;
   ctx.beginPath();
-  ctx.ellipse(x - 5, my - 30, 2, 1, 0, 0, Math.PI * 2);
-  ctx.ellipse(x + 5, my - 30, 2, 1, 0, 0, Math.PI * 2);
+  ctx.moveTo(x - 10, my - 14); ctx.quadraticCurveTo(x, my + 2, x + 10, my - 14);
+  ctx.stroke();
+  // Individual beads
+  const beadColors = ['#c9a855', '#b8944a', '#d4b86a', '#a38040'];
+  for (let i = 0; i < 8; i++) {
+    const bt = i / 7;
+    const bx2 = x - 10 + bt * 20;
+    const by2 = my - 14 + Math.sin(bt * Math.PI) * 16;
+    ctx.fillStyle = beadColors[i % beadColors.length];
+    ctx.beginPath();
+    ctx.arc(bx2, by2, 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Center pendant (jade)
+  ctx.fillStyle = '#6aaa7a';
+  ctx.beginPath();
+  ctx.arc(x, my + 2, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(60,100,70,0.5)';
+  ctx.lineWidth = 0.6;
+  ctx.stroke();
+
+  // === NECK ===
+  ctx.fillStyle = '#e8d0aa';
+  ctx.fillRect(x - 4, my - 20, 8, 6);
+
+  // === HEAD (detailed, weathered) ===
+  // Head shape
+  ctx.fillStyle = '#edd8b8';
+  ctx.beginPath();
+  ctx.ellipse(x, my - 30, 14, 16, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(60,45,30,0.35)';
+  ctx.lineWidth = 0.9;
+  ctx.stroke();
+
+  // Forehead wrinkles (wisdom lines)
+  ctx.strokeStyle = 'rgba(80,60,40,0.2)';
+  ctx.lineWidth = 0.5;
+  ctx.beginPath();
+  ctx.moveTo(x - 8, my - 38); ctx.quadraticCurveTo(x, my - 39, x + 8, my - 38);
+  ctx.moveTo(x - 7, my - 36); ctx.quadraticCurveTo(x, my - 37, x + 7, my - 36);
+  ctx.stroke();
+
+  // Eyebrows (long, white, wispy — sage-like)
+  ctx.strokeStyle = 'rgba(220,215,200,0.8)';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(x - 10, my - 34); ctx.quadraticCurveTo(x - 6, my - 36, x - 2, my - 34);
+  ctx.moveTo(x + 10, my - 34); ctx.quadraticCurveTo(x + 6, my - 36, x + 2, my - 34);
+  ctx.stroke();
+  // Eyebrow tips extending (long sage eyebrows)
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.moveTo(x - 10, my - 34); ctx.lineTo(x - 15, my - 32);
+  ctx.moveTo(x + 10, my - 34); ctx.lineTo(x + 15, my - 32);
+  ctx.stroke();
+
+  // Eyes (serene, half-closed, detailed)
+  // Eyelids
+  ctx.fillStyle = 'rgba(200,180,150,0.5)';
+  ctx.beginPath();
+  ctx.ellipse(x - 5, my - 31, 4, 2.5, 0, Math.PI, 0);
+  ctx.ellipse(x + 5, my - 31, 4, 2.5, 0, Math.PI, 0);
+  ctx.fill();
+  // Irises (dark, wise)
+  ctx.fillStyle = 'rgba(30,20,15,0.75)';
+  ctx.beginPath();
+  ctx.ellipse(x - 5, my - 30.5, 2.5, 1.2, 0, 0, Math.PI * 2);
+  ctx.ellipse(x + 5, my - 30.5, 2.5, 1.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Eye lines (eyeliner / age lines)
+  ctx.strokeStyle = 'rgba(60,40,25,0.4)';
+  ctx.lineWidth = 0.6;
+  ctx.beginPath();
+  ctx.moveTo(x - 8, my - 31); ctx.quadraticCurveTo(x - 5, my - 33, x - 2, my - 31);
+  ctx.moveTo(x + 8, my - 31); ctx.quadraticCurveTo(x + 5, my - 33, x + 2, my - 31);
+  ctx.stroke();
+  // Crow's feet
+  ctx.lineWidth = 0.4;
+  ctx.beginPath();
+  ctx.moveTo(x - 9, my - 32); ctx.lineTo(x - 11, my - 34);
+  ctx.moveTo(x - 9, my - 31); ctx.lineTo(x - 12, my - 31);
+  ctx.moveTo(x + 9, my - 32); ctx.lineTo(x + 11, my - 34);
+  ctx.moveTo(x + 9, my - 31); ctx.lineTo(x + 12, my - 31);
+  ctx.stroke();
+
+  // Nose (defined, aged)
+  ctx.strokeStyle = 'rgba(80,55,35,0.4)';
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  ctx.moveTo(x, my - 29); ctx.quadraticCurveTo(x + 1, my - 24, x, my - 22);
+  ctx.stroke();
+  // Nostrils
+  ctx.fillStyle = 'rgba(80,55,35,0.2)';
+  ctx.beginPath();
+  ctx.arc(x - 2, my - 22, 1, 0, Math.PI * 2);
+  ctx.arc(x + 2, my - 22, 1, 0, Math.PI * 2);
   ctx.fill();
 
-  // Long white beard
-  ctx.fillStyle = 'rgba(240,240,240,0.9)';
+  // Mouth (thin, serene smile)
+  ctx.strokeStyle = 'rgba(140,90,70,0.45)';
+  ctx.lineWidth = 0.8;
   ctx.beginPath();
-  ctx.moveTo(x - 5, my - 18);
-  ctx.quadraticCurveTo(x - 3, my + 20 + bob * 0.4, x - 2, my + 35);
-  ctx.lineTo(x + 2, my + 35);
-  ctx.quadraticCurveTo(x + 3, my + 20 + bob * 0.4, x + 5, my - 18);
+  ctx.moveTo(x - 4, my - 19); ctx.quadraticCurveTo(x, my - 17.5, x + 4, my - 19);
+  ctx.stroke();
+  // Smile lines
+  ctx.strokeStyle = 'rgba(100,70,50,0.2)';
+  ctx.lineWidth = 0.4;
+  ctx.beginPath();
+  ctx.moveTo(x - 5, my - 20); ctx.lineTo(x - 6, my - 22);
+  ctx.moveTo(x + 5, my - 20); ctx.lineTo(x + 6, my - 22);
+  ctx.stroke();
+
+  // === HAIR (white/silver, traditional topknot) ===
+  // Hair base (receding, swept back)
+  ctx.fillStyle = 'rgba(230,225,215,0.9)';
+  ctx.beginPath();
+  ctx.moveTo(x - 13, my - 34);
+  ctx.quadraticCurveTo(x - 12, my - 46, x, my - 48);
+  ctx.quadraticCurveTo(x + 12, my - 46, x + 13, my - 34);
   ctx.closePath();
   ctx.fill();
-  ctx.strokeStyle = 'rgba(180,180,180,0.3)';
-  ctx.lineWidth = 0.5;
+  // Side hair (wisps behind ears)
+  ctx.strokeStyle = 'rgba(210,205,195,0.6)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(x - 13, my - 30); ctx.quadraticCurveTo(x - 16, my - 22, x - 14, my - 14);
+  ctx.moveTo(x + 13, my - 30); ctx.quadraticCurveTo(x + 16, my - 22, x + 14, my - 14);
   ctx.stroke();
 
-  // === HANZI DISPLAY (during testing phase) ===
+  // Topknot
+  ctx.fillStyle = 'rgba(220,215,205,0.9)';
+  ctx.beginPath();
+  ctx.ellipse(x, my - 50, 5, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(80,60,40,0.3)';
+  ctx.lineWidth = 0.6;
+  ctx.stroke();
+  // Topknot wrapping
+  ctx.strokeStyle = 'rgba(80,60,40,0.4)';
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.moveTo(x - 4, my - 48); ctx.lineTo(x + 4, my - 48);
+  ctx.moveTo(x - 3, my - 46); ctx.lineTo(x + 3, my - 46);
+  ctx.stroke();
+
+  // Gold hair pin (ornate)
+  ctx.strokeStyle = INK.gold;
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(x - 9, my - 50); ctx.lineTo(x + 9, my - 50);
+  ctx.stroke();
+  // Pin end ornament (tiny circle)
+  ctx.fillStyle = INK.gold;
+  ctx.beginPath();
+  ctx.arc(x - 9, my - 50, 1.5, 0, Math.PI * 2);
+  ctx.arc(x + 9, my - 50, 1.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // === LONG BEARD (flowing, layered strands) ===
+  ctx.fillStyle = 'rgba(240,238,232,0.92)';
+  ctx.beginPath();
+  ctx.moveTo(x - 6, my - 18);
+  ctx.quadraticCurveTo(x - 8, my + 5, x - 6, my + 25 + bob * 0.3);
+  ctx.quadraticCurveTo(x - 3, my + 42 + bob * 0.5, x, my + 45 + bob * 0.5);
+  ctx.quadraticCurveTo(x + 3, my + 42 + bob * 0.5, x + 6, my + 25 + bob * 0.3);
+  ctx.quadraticCurveTo(x + 8, my + 5, x + 6, my - 18);
+  ctx.closePath();
+  ctx.fill();
+  // Beard strand lines
+  ctx.strokeStyle = 'rgba(190,185,175,0.3)';
+  ctx.lineWidth = 0.5;
+  ctx.beginPath();
+  ctx.moveTo(x - 3, my - 16); ctx.quadraticCurveTo(x - 4, my + 15, x - 2, my + 40 + bob * 0.4);
+  ctx.moveTo(x, my - 16); ctx.lineTo(x, my + 44 + bob * 0.5);
+  ctx.moveTo(x + 3, my - 16); ctx.quadraticCurveTo(x + 4, my + 15, x + 2, my + 40 + bob * 0.4);
+  ctx.stroke();
+  // Mustache (long, wispy, drooping)
+  ctx.fillStyle = 'rgba(235,230,220,0.85)';
+  ctx.beginPath();
+  ctx.moveTo(x - 2, my - 20);
+  ctx.quadraticCurveTo(x - 10, my - 15, x - 14 + sway * 0.3, my - 6);
+  ctx.quadraticCurveTo(x - 8, my - 12, x - 2, my - 17);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x + 2, my - 20);
+  ctx.quadraticCurveTo(x + 10, my - 15, x + 14 - sway * 0.3, my - 6);
+  ctx.quadraticCurveTo(x + 8, my - 12, x + 2, my - 17);
+  ctx.closePath();
+  ctx.fill();
+
+  // === EARS ===
+  ctx.fillStyle = '#e0c8a8';
+  ctx.beginPath();
+  ctx.ellipse(x - 14, my - 28, 3, 5, -0.15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(x + 14, my - 28, 3, 5, 0.15, 0, Math.PI * 2);
+  ctx.fill();
+  // Long earlobes (sign of wisdom in Chinese art)
+  ctx.fillStyle = '#dcc4a4';
+  ctx.beginPath();
+  ctx.ellipse(x - 14, my - 22, 2, 4, -0.1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(x + 14, my - 22, 2, 4, 0.1, 0, Math.PI * 2);
+  ctx.fill();
+
+  // === HANZI DISPLAY (during testing phase — user sees hanzi, picks correct skill/pronunciation) ===
   if (phase === 'testing' && currentHanziIdx >= 0 && currentHanziIdx < 4 && skills[currentHanziIdx]) {
-    const hanziY = my - 70;
+    const hanziY = my - 80;
     const hanzi = skills[currentHanziIdx].vocab.hanzi;
 
+    // Ink scroll background behind hanzi
+    ctx.fillStyle = 'rgba(255,250,235,0.85)';
+    const scrollW = 56, scrollH = 56;
+    ctx.fillRect(x - scrollW / 2, hanziY - scrollH / 2, scrollW, scrollH);
+    // Scroll border
+    ctx.strokeStyle = 'rgba(120,90,50,0.6)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x - scrollW / 2, hanziY - scrollH / 2, scrollW, scrollH);
+    // Scroll roll tops/bottoms
+    ctx.fillStyle = 'rgba(160,130,80,0.7)';
+    ctx.fillRect(x - scrollW / 2 - 3, hanziY - scrollH / 2 - 3, scrollW + 6, 5);
+    ctx.fillRect(x - scrollW / 2 - 3, hanziY + scrollH / 2 - 2, scrollW + 6, 5);
+
     // Golden glow behind hanzi
-    const hGlow = ctx.createRadialGradient(x, hanziY, 0, x, hanziY, 40);
-    hGlow.addColorStop(0, 'rgba(255,215,0,0.5)');
+    const hGlow = ctx.createRadialGradient(x, hanziY, 0, x, hanziY, 35);
+    hGlow.addColorStop(0, 'rgba(255,215,0,0.35)');
     hGlow.addColorStop(1, 'rgba(255,215,0,0)');
     ctx.fillStyle = hGlow;
     ctx.beginPath();
-    ctx.arc(x, hanziY, 40, 0, Math.PI * 2);
+    ctx.arc(x, hanziY, 35, 0, Math.PI * 2);
     ctx.fill();
 
-    // Hanzi character
-    ctx.fillStyle = '#FFD700';
-    ctx.font = 'bold 32px "Noto Serif SC", serif';
+    // Hanzi character (ink brush style)
+    ctx.fillStyle = '#2a1a0a';
+    ctx.font = 'bold 36px "Noto Serif SC", serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.shadowColor = 'rgba(255,200,0,0.6)';
-    ctx.shadowBlur = 12;
     ctx.fillText(hanzi, x, hanziY);
-    ctx.shadowBlur = 0;
 
     // Circular countdown arc
     if (hanziTimer > 0) {
@@ -4078,7 +4483,7 @@ const drawChineseMaster = (ctx, me, frame, skills) => {
       ctx.strokeStyle = ratio > 0.25 ? '#FFD700' : '#ef4444';
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(x, hanziY, 34, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio, false);
+      ctx.arc(x, hanziY, scrollW / 2 + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio, false);
       ctx.stroke();
     }
 
@@ -4086,7 +4491,7 @@ const drawChineseMaster = (ctx, me, frame, skills) => {
     for (let i = 0; i < 4; i++) {
       ctx.fillStyle = i < currentHanziIdx ? '#22c55e' : (i === currentHanziIdx ? '#FFD700' : 'rgba(255,255,255,0.3)');
       ctx.beginPath();
-      ctx.arc(x - 15 + i * 10, hanziY + 48, 3, 0, Math.PI * 2);
+      ctx.arc(x - 15 + i * 10, hanziY + scrollH / 2 + 16, 3, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -4094,103 +4499,132 @@ const drawChineseMaster = (ctx, me, frame, skills) => {
     ctx.textBaseline = 'alphabetic';
   }
 
-  // === REJUVENATION POTION (success phase) ===
-  if (phase === 'result_success') {
-    const potY = my - 70;
-    const pulse = Math.sin(frame * 0.1) * 5;
+  // === REJUVENATION POTION (drops from master to player) ===
+  if (phase === 'result_success' || phase === 'potion_drop' || phase === 'drinking') {
+    const potionData = me.potionDrop || {};
+    const potX = potionData.x || x;
+    const potY = potionData.y || (my - 60);
+    const potAlpha = phase === 'drinking' ? Math.max(0, 1 - me.timer / 30) : 1;
 
-    // Red potion glow
-    const pGlow = ctx.createRadialGradient(x, potY, 0, x, potY, 25 + pulse);
-    pGlow.addColorStop(0, 'rgba(255,40,40,0.7)');
-    pGlow.addColorStop(0.5, 'rgba(200,0,0,0.3)');
-    pGlow.addColorStop(1, 'rgba(255,0,0,0)');
-    ctx.fillStyle = pGlow;
-    ctx.beginPath();
-    ctx.arc(x, potY, 25 + pulse, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Potion bottle (Diablo 2 style)
-    // Neck
-    ctx.fillStyle = '#880000';
-    ctx.fillRect(x - 4, potY - 18, 8, 8);
-    // Stopper
-    ctx.fillStyle = '#aa8844';
-    ctx.fillRect(x - 5, potY - 20, 10, 4);
-    // Body
-    ctx.fillStyle = '#cc0000';
-    ctx.beginPath();
-    ctx.moveTo(x - 4, potY - 10);
-    ctx.lineTo(x - 11, potY + 2);
-    ctx.quadraticCurveTo(x - 12, potY + 16, x, potY + 18);
-    ctx.quadraticCurveTo(x + 12, potY + 16, x + 11, potY + 2);
-    ctx.lineTo(x + 4, potY - 10);
-    ctx.closePath();
-    ctx.fill();
-    // Liquid highlight
-    ctx.fillStyle = 'rgba(255,100,100,0.5)';
-    ctx.beginPath();
-    ctx.ellipse(x - 3, potY + 4, 4, 6, -0.3, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Rising healing particles
-    if (frame % 3 === 0) {
-      ctx.fillStyle = `rgba(255,${80 + Math.random() * 100},${Math.random() * 60},${0.6 + Math.random() * 0.4})`;
+    if (potAlpha > 0.01) {
+      ctx.globalAlpha = potAlpha;
+      // Red potion glow
+      const pulse = Math.sin(frame * 0.1) * 4;
+      const pGlow = ctx.createRadialGradient(potX, potY, 0, potX, potY, 22 + pulse);
+      pGlow.addColorStop(0, 'rgba(255,40,40,0.6)');
+      pGlow.addColorStop(0.5, 'rgba(200,0,0,0.2)');
+      pGlow.addColorStop(1, 'rgba(255,0,0,0)');
+      ctx.fillStyle = pGlow;
       ctx.beginPath();
-      ctx.arc(x + (Math.random() - 0.5) * 20, potY - 20 - Math.random() * 30, 1.5 + Math.random(), 0, Math.PI * 2);
+      ctx.arc(potX, potY, 22 + pulse, 0, Math.PI * 2);
       ctx.fill();
+
+      // Potion bottle body (rounded flask)
+      ctx.fillStyle = '#cc0000';
+      ctx.beginPath();
+      ctx.moveTo(potX - 3, potY - 10);
+      ctx.lineTo(potX - 9, potY);
+      ctx.quadraticCurveTo(potX - 10, potY + 13, potX, potY + 15);
+      ctx.quadraticCurveTo(potX + 10, potY + 13, potX + 9, potY);
+      ctx.lineTo(potX + 3, potY - 10);
+      ctx.closePath();
+      ctx.fill();
+      // Glass highlight
+      ctx.fillStyle = 'rgba(255,120,120,0.45)';
+      ctx.beginPath();
+      ctx.ellipse(potX - 3, potY + 3, 3, 5, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+      // Neck
+      ctx.fillStyle = '#990000';
+      ctx.fillRect(potX - 3, potY - 15, 6, 6);
+      // Cork
+      ctx.fillStyle = '#b8944a';
+      ctx.fillRect(potX - 4, potY - 17, 8, 3);
+      // Liquid swirl
+      ctx.strokeStyle = 'rgba(255,80,80,0.35)';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(potX - 5, potY + 5);
+      ctx.quadraticCurveTo(potX, potY - 2, potX + 5, potY + 5);
+      ctx.stroke();
+
+      // Sparkle trail (during drop)
+      if (phase === 'potion_drop') {
+        for (let i = 0; i < 3; i++) {
+          const trailY = potY - 10 - i * 12;
+          const trailAlpha = 0.6 - i * 0.2;
+          ctx.fillStyle = `rgba(255,200,100,${trailAlpha})`;
+          ctx.beginPath();
+          ctx.arc(potX + Math.sin(frame * 0.15 + i) * 4, trailY, 1.5 - i * 0.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 1;
     }
   }
 
   // === DISAPPOINTMENT (fail phase) ===
   if (phase === 'result_fail') {
-    ctx.globalAlpha = 0.4;
-    ctx.fillStyle = 'rgba(60,60,80,0.3)';
+    // Dark mist around master
+    ctx.globalAlpha = 0.35;
+    const failGrad = ctx.createRadialGradient(x, my + 15, 5, x, my + 15, 55);
+    failGrad.addColorStop(0, 'rgba(40,30,50,0.4)');
+    failGrad.addColorStop(1, 'rgba(40,30,50,0)');
+    ctx.fillStyle = failGrad;
     ctx.beginPath();
-    ctx.arc(x, my + 20, 50, 0, Math.PI * 2);
+    ctx.arc(x, my + 15, 55, 0, Math.PI * 2);
     ctx.fill();
     ctx.globalAlpha = 1;
+    // Shake head subtly (modify eye position)
+    const headShake = Math.sin(me.timer * 0.3) * 2;
+    ctx.fillStyle = 'rgba(30,20,15,0.75)';
+    ctx.beginPath();
+    ctx.ellipse(x - 5 + headShake, my - 30.5, 2.5, 0.8, 0, 0, Math.PI * 2);
+    ctx.ellipse(x + 5 + headShake, my - 30.5, 2.5, 0.8, 0, 0, Math.PI * 2);
+    ctx.fill();
   }
 
   // === SPEECH BUBBLE (descending + early testing) ===
   if (phase === 'descending' || (phase === 'testing' && me.timer < 180)) {
-    const bubbleText = 'Speak thy Chinese clearly, and a';
-    const bubbleText2 = 'worthy prize may yet be thine.';
-    const bx = x + 50, by = my - 40;
-    const bw = 180, bh = 42;
+    const bubbleText = 'Read the ancient signs, and prove';
+    const bubbleText2 = 'thy knowledge worthy of reward.';
+    const bx = x + 55, by = my - 50;
+    const bw = 185, bh = 44;
     const fadeIn = phase === 'descending' ? Math.min(1, me.timer / 30) : 1;
     const fadeOut = (phase === 'testing' && me.timer > 120) ? 1 - (me.timer - 120) / 60 : 1;
     ctx.globalAlpha = fadeIn * fadeOut;
-    // Bubble background
-    ctx.fillStyle = 'rgba(255,252,240,0.92)';
+    // Bubble background (parchment)
+    ctx.fillStyle = 'rgba(255,252,240,0.94)';
     ctx.beginPath();
-    ctx.moveTo(bx - bw / 2 + 6, by - bh / 2);
-    ctx.lineTo(bx + bw / 2 - 6, by - bh / 2);
-    ctx.quadraticCurveTo(bx + bw / 2, by - bh / 2, bx + bw / 2, by - bh / 2 + 6);
-    ctx.lineTo(bx + bw / 2, by + bh / 2 - 6);
-    ctx.quadraticCurveTo(bx + bw / 2, by + bh / 2, bx + bw / 2 - 6, by + bh / 2);
-    ctx.lineTo(bx - bw / 2 + 6, by + bh / 2);
-    ctx.quadraticCurveTo(bx - bw / 2, by + bh / 2, bx - bw / 2, by + bh / 2 - 6);
-    ctx.lineTo(bx - bw / 2, by - bh / 2 + 6);
-    ctx.quadraticCurveTo(bx - bw / 2, by - bh / 2, bx - bw / 2 + 6, by - bh / 2);
+    const r = 8;
+    ctx.moveTo(bx - bw / 2 + r, by - bh / 2);
+    ctx.lineTo(bx + bw / 2 - r, by - bh / 2);
+    ctx.quadraticCurveTo(bx + bw / 2, by - bh / 2, bx + bw / 2, by - bh / 2 + r);
+    ctx.lineTo(bx + bw / 2, by + bh / 2 - r);
+    ctx.quadraticCurveTo(bx + bw / 2, by + bh / 2, bx + bw / 2 - r, by + bh / 2);
+    ctx.lineTo(bx - bw / 2 + r, by + bh / 2);
+    ctx.quadraticCurveTo(bx - bw / 2, by + bh / 2, bx - bw / 2, by + bh / 2 - r);
+    ctx.lineTo(bx - bw / 2, by - bh / 2 + r);
+    ctx.quadraticCurveTo(bx - bw / 2, by - bh / 2, bx - bw / 2 + r, by - bh / 2);
     ctx.closePath();
     ctx.fill();
     // Tail pointing to master
     ctx.beginPath();
     ctx.moveTo(bx - bw / 2 + 10, by + bh / 2);
-    ctx.lineTo(bx - bw / 2 - 8, by + bh / 2 + 12);
-    ctx.lineTo(bx - bw / 2 + 25, by + bh / 2);
+    ctx.lineTo(bx - bw / 2 - 10, by + bh / 2 + 14);
+    ctx.lineTo(bx - bw / 2 + 28, by + bh / 2);
     ctx.closePath();
     ctx.fill();
     // Border
-    ctx.strokeStyle = 'rgba(160,140,100,0.5)';
+    ctx.strokeStyle = 'rgba(140,120,80,0.5)';
     ctx.lineWidth = 1;
     ctx.stroke();
     // Text
-    ctx.fillStyle = '#4a3a2a';
+    ctx.fillStyle = '#3a2a1a';
     ctx.font = 'italic 10px "Noto Serif SC", Georgia, serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(bubbleText, bx, by - 6);
+    ctx.fillText(bubbleText, bx, by - 7);
     ctx.fillText(bubbleText2, bx, by + 7);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
@@ -5704,7 +6138,8 @@ export default function HanziSamurai() {
 
         // Animation state machine
         let newAnim = 'idle';
-        if (s.iframes > 0 && s.iframes > 45) newAnim = 'hurt';
+        if (s.masterEncounter && s.masterEncounter.phase === 'drinking') newAnim = 'drinking';
+        else if (s.iframes > 0 && s.iframes > 45) newAnim = 'hurt';
         else if (s.attackTimer > 0) newAnim = 'attack';
         else if (!s.grounded && s.pvy < -1) {
           if (s.isDoubleJumping) newAnim = 'double_jump';
@@ -5763,12 +6198,12 @@ export default function HanziSamurai() {
               me.phase = 'testing'; me.timer = 0;
               me.currentHanziIdx = 0;
               me.hanziTimer = MASTER_ENCOUNTER.HANZI_TIMER;
-              if (s.skills[0]) speakChinese(s.skills[0].vocab.hanzi);
+              // No speakChinese — user sees hanzi, must guess pronunciation by picking skill
             }
           } else if (me.phase === 'testing') {
             me.hanziTimer--;
 
-            // Check skill button press (set by handleTouchStart/keydown)
+            // Check skill button press — user sees hanzi, picks the skill whose pronunciation matches
             if (s.masterSkillPressed != null) {
               const pressed = s.masterSkillPressed;
               s.masterSkillPressed = null;
@@ -5788,7 +6223,6 @@ export default function HanziSamurai() {
                   playSound('victory'); screenShake.add(8, 12);
                 } else {
                   me.hanziTimer = MASTER_ENCOUNTER.HANZI_TIMER;
-                  if (s.skills[me.currentHanziIdx]) speakChinese(s.skills[me.currentHanziIdx].vocab.hanzi);
                 }
               } else {
                 // Wrong button → fail
@@ -5798,7 +6232,7 @@ export default function HanziSamurai() {
               }
             }
 
-            // Check voice input
+            // Check voice input — user pronounces the displayed hanzi
             if (me.phase === 'testing' && lastRecognizedWord) {
               const spoken = lastRecognizedWord;
               const alts = [...(lastRecognizedAlternatives || [])];
@@ -5809,7 +6243,7 @@ export default function HanziSamurai() {
               const isMatch = target && (
                 spoken === target ||
                 alts.includes(target) ||
-                spoken === targetPinyin?.replace(/[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/g, c => 'aeiou'['āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ'.indexOf(c) >> 2]) ||
+                (targetPinyin && spoken.toLowerCase() === targetPinyin.toLowerCase().replace(/[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/g, c => 'aeiou'['āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ'.indexOf(c) >> 2])) ||
                 (typeof matchesVoiceInput === 'function' && matchesVoiceInput([spoken, ...alts], target))
               );
               if (isMatch) {
@@ -5827,7 +6261,6 @@ export default function HanziSamurai() {
                   playSound('victory'); screenShake.add(8, 12);
                 } else {
                   me.hanziTimer = MASTER_ENCOUNTER.HANZI_TIMER;
-                  if (s.skills[me.currentHanziIdx]) speakChinese(s.skills[me.currentHanziIdx].vocab.hanzi);
                 }
               }
             }
@@ -5840,7 +6273,6 @@ export default function HanziSamurai() {
             }
           } else if (me.phase === 'result_success') {
             if (me.timer === 1) {
-              s.hp = s.maxHP; setPlayerHP(s.hp);
               // Remove vanished enemies permanently
               s.enemies = s.enemies.filter(e => !me.vanishedEnemyIds.includes(e.id));
               s.enemiesKilled += me.vanishedEnemyIds.length;
@@ -5852,8 +6284,43 @@ export default function HanziSamurai() {
                   life: 60, size: 3 + Math.random() * 3,
                 });
               }
+              // Init potion at master's hand position
+              me.potionDrop = { x: me.masterX, y: me.masterY - 60 };
             }
             if (me.timer >= MASTER_ENCOUNTER.RESULT_FRAMES) {
+              // Potion drops from master to player
+              me.phase = 'potion_drop'; me.timer = 0;
+              me.potionDrop = { x: me.masterX, y: me.masterY - 60, targetX: s.px + s.pw / 2, targetY: s.py };
+            }
+          } else if (me.phase === 'potion_drop') {
+            // Animate potion falling from master to player
+            const t = Math.min(me.timer / MASTER_ENCOUNTER.POTION_DROP_FRAMES, 1);
+            const ease = t * t * (3 - 2 * t); // smoothstep
+            me.potionDrop.x = me.masterX + (me.potionDrop.targetX - me.masterX) * ease;
+            me.potionDrop.y = (me.masterY - 60) + (me.potionDrop.targetY - (me.masterY - 60)) * ease - Math.sin(t * Math.PI) * 40; // arc
+            if (me.timer >= MASTER_ENCOUNTER.POTION_DROP_FRAMES) {
+              me.phase = 'drinking'; me.timer = 0;
+              s.hp = s.maxHP; setPlayerHP(s.hp);
+              playSound('heal');
+              // Red healing particles burst from player
+              for (let i = 0; i < 20; i++) {
+                particles.spawn('spark', s.px + s.pw / 2, s.py + s.ph / 2, {
+                  vx: (Math.random() - 0.5) * 6, vy: -1 - Math.random() * 4,
+                  color: ['#ff4444', '#ff8888', '#ffaaaa'][Math.floor(Math.random() * 3)],
+                  life: 50, size: 2 + Math.random() * 2,
+                });
+              }
+              screenShake.add(4, 8);
+            }
+          } else if (me.phase === 'drinking') {
+            // Player drinking animation — healing glow particles
+            if (me.timer % 5 === 0 && me.timer < 60) {
+              particles.spawn('spark', s.px + s.pw / 2, s.py + s.ph * 0.3, {
+                vx: (Math.random() - 0.5) * 2, vy: -1 - Math.random() * 2,
+                color: '#ff6666', life: 30, size: 2,
+              });
+            }
+            if (me.timer >= MASTER_ENCOUNTER.DRINKING_FRAMES) {
               me.phase = 'ascending'; me.timer = 0;
             }
           } else if (me.phase === 'result_fail') {
