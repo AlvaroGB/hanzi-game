@@ -919,9 +919,12 @@ const MASTER_ENCOUNTER = {
   HP_THRESHOLD: 2,           // player HP must be <= this
   ENEMY_ALIVE_RATIO: 0.5,   // > 50% of enemies must be alive
   MIN_PROGRESS: 0.25,       // player must be past 25% of stage
+  SPAWN_CHANCE: 0.25,       // 25% chance per eligible trigger (rare sight)
   HANZI_TIMER: 480,          // ~8 seconds at 60fps per hanzi
-  DESCENT_FRAMES: 120,       // 2s descent animation
-  ASCEND_FRAMES: 90,         // 1.5s ascend animation
+  DESCENT_FRAMES: 240,       // 4s slow, majestic descent
+  PLAYER_SHOCK_FRAME: 60,   // player says "What the...?" at this frame
+  MASTER_SPEECH_FRAME: 180,  // master speaks only after mostly visible
+  ASCEND_FRAMES: 120,        // 2s ascend animation
   RESULT_FRAMES: 60,         // 1s result display (before potion drops)
   POTION_DROP_FRAMES: 60,    // 1s potion falling from master to player
   DRINKING_FRAMES: 90,       // 1.5s drinking animation
@@ -4584,13 +4587,14 @@ const drawChineseMaster = (ctx, me, frame, skills) => {
     ctx.fill();
   }
 
-  // === SPEECH BUBBLE (descending + early testing) ===
-  if (phase === 'descending' || (phase === 'testing' && me.timer < 180)) {
+  // === MASTER SPEECH BUBBLE (only after fully visible, and early testing) ===
+  const masterSpeechStart = MASTER_ENCOUNTER.MASTER_SPEECH_FRAME;
+  if ((phase === 'descending' && me.timer >= masterSpeechStart) || (phase === 'testing' && me.timer < 180)) {
     const bubbleText = 'Read the ancient signs, and prove';
     const bubbleText2 = 'thy knowledge worthy of reward.';
     const bx = x + 55, by = my - 50;
     const bw = 185, bh = 44;
-    const fadeIn = phase === 'descending' ? Math.min(1, me.timer / 30) : 1;
+    const fadeIn = phase === 'descending' ? Math.min(1, (me.timer - masterSpeechStart) / 30) : 1;
     const fadeOut = (phase === 'testing' && me.timer > 120) ? 1 - (me.timer - 120) / 60 : 1;
     ctx.globalAlpha = fadeIn * fadeOut;
     // Bubble background (parchment)
@@ -5448,6 +5452,7 @@ export default function HanziSamurai() {
   const [screenShakeEnabled, setScreenShakeEnabled] = useState(true);
   const [slowMoEnabled, setSlowMoEnabled] = useState(true);
   const [stageSkills, setStageSkills] = useState([]);
+  const [flippedCards, setFlippedCards] = useState([false, false, false, false]);
   const [reviewIndex, setReviewIndex] = useState(0);
   const [reviewRatings, setReviewRatings] = useState({});
   const [reviewRevealed, setReviewRevealed] = useState(false);
@@ -5534,6 +5539,8 @@ export default function HanziSamurai() {
   useEffect(() => { skillsRef.current = stageSkills; }, [stageSkills]);
   useEffect(() => { gameStatsRef.current = gameStats; }, [gameStats]);
 
+  // Reset flip cards when entering skill select
+  useEffect(() => { if (gameState === 'skillSelect') setFlippedCards([false, false, false, false]); }, [gameState]);
   // Auto-fullscreen on every game state change (aggressive)
   useEffect(() => { tryFullscreen(); }, [gameState]);
 
@@ -6165,24 +6172,30 @@ export default function HanziSamurai() {
           const aliveRatio = aliveEnemies.length / s.totalEnemyCount;
           const progressRatio = s.px / s.stageW;
           if (aliveRatio > MASTER_ENCOUNTER.ENEMY_ALIVE_RATIO && progressRatio > MASTER_ENCOUNTER.MIN_PROGRESS) {
-            s.masterEncounterTriggered = true;
+            s.masterEncounterTriggered = true; // once per stage, regardless of RNG
+            // Rare sight: only 25% chance of actually appearing
+            if (Math.random() > MASTER_ENCOUNTER.SPAWN_CHANCE) {
+              // Silently skip — will not trigger again this stage
+            } else {
             // Find enemies currently on screen
             const screenL = s.camX, screenR = s.camX + W;
             const vanished = aliveEnemies.filter(e => e.x + e.w > screenL && e.x < screenR).map(e => e.id);
-            // Dramatic entrance
-            camera.focusOn(s.px + s.pw / 2, s.py - 50, 1.15, 9999, 0.03);
-            s.slowMo = 0.3; s.slowMoTimer = 60;
-            playSound('victory');
-            screenShake.add(6, 15);
+            // Epic dramatic entrance — slow everything down hard
+            camera.focusOn(s.px + s.pw / 2, s.py - 80, 1.2, 9999, 0.015);
+            s.slowMo = 0.15; s.slowMoTimer = 120;
+            screenShake.add(10, 30);
             s.masterEncounter = {
               phase: 'descending', timer: 0,
               currentHanziIdx: -1, hanziTimer: 0, results: [],
               vanishedEnemyIds: vanished,
               masterX: s.px + s.pw / 2,
-              masterY: -80,
-              masterTargetY: s.py - 120,
+              masterY: -150,               // starts further above screen
+              masterTargetY: s.py - 130,   // descends higher (more godlike)
               success: null,
+              playerShockDone: false,
+              masterSpeechDone: false,
             };
+            } // end else (RNG passed)
           }
         }
 
@@ -6193,12 +6206,23 @@ export default function HanziSamurai() {
           s.pvx = 0; s.pvy = 0; // absolute freeze
 
           if (me.phase === 'descending') {
-            me.masterY += (me.masterTargetY - me.masterY) * 0.05;
+            // Slow, majestic descent — lerp factor 0.025 (half the old speed)
+            me.masterY += (me.masterTargetY - me.masterY) * 0.025;
+            // Player shock reaction at designated frame
+            if (!me.playerShockDone && me.timer === MASTER_ENCOUNTER.PLAYER_SHOCK_FRAME) {
+              me.playerShockDone = true;
+              playSound('damage'); // startled sound
+              screenShake.add(3, 8);
+            }
+            // Play master entrance sound once mostly visible
+            if (!me.masterSpeechDone && me.timer === MASTER_ENCOUNTER.MASTER_SPEECH_FRAME) {
+              me.masterSpeechDone = true;
+              playSound('victory');
+            }
             if (me.timer >= MASTER_ENCOUNTER.DESCENT_FRAMES) {
               me.phase = 'testing'; me.timer = 0;
               me.currentHanziIdx = 0;
               me.hanziTimer = MASTER_ENCOUNTER.HANZI_TIMER;
-              // No speakChinese — user sees hanzi, must guess pronunciation by picking skill
             }
           } else if (me.phase === 'testing') {
             me.hanziTimer--;
@@ -8330,9 +8354,9 @@ export default function HanziSamurai() {
       // === CHINESE MASTER ENCOUNTER RENDERING ===
       if (s.masterEncounter) {
         const me = s.masterEncounter;
-        // Enemy fade-out during descent
-        if (me.phase === 'descending' && me.timer < 30) {
-          const fadeAlpha = 1 - (me.timer / 30);
+        // Enemy fade-out during descent (slower fade over 50 frames)
+        if (me.phase === 'descending' && me.timer < 50) {
+          const fadeAlpha = 1 - (me.timer / 50);
           s.enemies.forEach(e => {
             if (me.vanishedEnemyIds.includes(e.id) && e.hp > 0) {
               ctx.save(); ctx.globalAlpha = fadeAlpha;
@@ -8352,8 +8376,27 @@ export default function HanziSamurai() {
             }
           });
         }
-        // Golden particles streaming around master
-        if (s.frame % 4 === 0) {
+
+        // Dramatic light pillar from sky during descent
+        if (me.phase === 'descending') {
+          const pillarAlpha = Math.min(0.3, me.timer / 60 * 0.3) * (0.7 + Math.sin(s.frame * 0.04) * 0.3);
+          const pillarGrad = ctx.createLinearGradient(me.masterX, -20, me.masterX, me.masterY + 80);
+          pillarGrad.addColorStop(0, `rgba(255,220,120,${pillarAlpha})`);
+          pillarGrad.addColorStop(0.5, `rgba(255,200,80,${pillarAlpha * 0.5})`);
+          pillarGrad.addColorStop(1, 'rgba(255,200,80,0)');
+          ctx.fillStyle = pillarGrad;
+          ctx.beginPath();
+          ctx.moveTo(me.masterX - 30, -20);
+          ctx.lineTo(me.masterX + 30, -20);
+          ctx.lineTo(me.masterX + 20, me.masterY + 80);
+          ctx.lineTo(me.masterX - 20, me.masterY + 80);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Golden particles streaming around master (more during descent)
+        const particleRate = me.phase === 'descending' ? 2 : 4;
+        if (s.frame % particleRate === 0) {
           particles.spawn('spark', me.masterX + (Math.random() - 0.5) * 60, me.masterY + (Math.random() - 0.5) * 40, {
             vx: (Math.random() - 0.5) * 2, vy: -1 - Math.random(),
             color: '#FFD700', life: 40, size: 2 + Math.random() * 2,
@@ -8361,6 +8404,54 @@ export default function HanziSamurai() {
         }
         // Draw the master
         drawChineseMaster(ctx, me, s.frame, s.skills);
+
+        // Player "What the...?" speech bubble during early descent
+        if (me.phase === 'descending' && me.timer >= MASTER_ENCOUNTER.PLAYER_SHOCK_FRAME && me.timer < MASTER_ENCOUNTER.MASTER_SPEECH_FRAME) {
+          const shockAge = me.timer - MASTER_ENCOUNTER.PLAYER_SHOCK_FRAME;
+          const shockFadeIn = Math.min(1, shockAge / 15);
+          const shockFadeOut = Math.max(0, 1 - (shockAge - 80) / 20);
+          const shockAlpha = shockFadeIn * shockFadeOut;
+          if (shockAlpha > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = shockAlpha;
+            const pbx = s.px + s.pw / 2 + 25, pby = s.py - 20;
+            const pbw = 80, pbh = 24;
+            // Bubble
+            ctx.fillStyle = 'rgba(255,255,255,0.95)';
+            ctx.beginPath();
+            ctx.moveTo(pbx - pbw / 2 + 5, pby - pbh / 2);
+            ctx.lineTo(pbx + pbw / 2 - 5, pby - pbh / 2);
+            ctx.quadraticCurveTo(pbx + pbw / 2, pby - pbh / 2, pbx + pbw / 2, pby - pbh / 2 + 5);
+            ctx.lineTo(pbx + pbw / 2, pby + pbh / 2 - 5);
+            ctx.quadraticCurveTo(pbx + pbw / 2, pby + pbh / 2, pbx + pbw / 2 - 5, pby + pbh / 2);
+            ctx.lineTo(pbx - pbw / 2 + 5, pby + pbh / 2);
+            ctx.quadraticCurveTo(pbx - pbw / 2, pby + pbh / 2, pbx - pbw / 2, pby + pbh / 2 - 5);
+            ctx.lineTo(pbx - pbw / 2, pby - pbh / 2 + 5);
+            ctx.quadraticCurveTo(pbx - pbw / 2, pby - pbh / 2, pbx - pbw / 2 + 5, pby - pbh / 2);
+            ctx.closePath();
+            ctx.fill();
+            // Tail toward player
+            ctx.beginPath();
+            ctx.moveTo(pbx - pbw / 2 + 5, pby + pbh / 2);
+            ctx.lineTo(pbx - pbw / 2 - 6, pby + pbh / 2 + 8);
+            ctx.lineTo(pbx - pbw / 2 + 18, pby + pbh / 2);
+            ctx.closePath();
+            ctx.fill();
+            // Border
+            ctx.strokeStyle = 'rgba(0,0,0,0.15)';
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+            // Text
+            ctx.fillStyle = '#1a1a2e';
+            ctx.font = 'bold 11px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('What the...?', pbx, pby);
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'alphabetic';
+            ctx.restore();
+          }
+        }
       }
 
       // Skill projectiles
@@ -8810,83 +8901,201 @@ export default function HanziSamurai() {
   }
 
   if (gameState === 'skillSelect') {
+    const allFlipped = flippedCards.slice(0, stageSkills.length).every(Boolean);
+    const handleFlip = (i) => {
+      if (!flippedCards[i]) {
+        const next = [...flippedCards];
+        next[i] = true;
+        setFlippedCards(next);
+      }
+    };
     return (
-      <div className="w-screen h-[100dvh] bg-slate-900 flex flex-col items-center justify-center" style={{ background: 'linear-gradient(180deg, #0f172a 0%, #1e293b 40%, #1e293b 60%, #0f172a 100%)', padding: 'env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)' }}>
+      <div className="w-screen h-[100dvh] flex flex-col items-center justify-center select-none overflow-hidden"
+        style={{
+          background: 'radial-gradient(ellipse at 50% 30%, #1a2744 0%, #0f172a 50%, #0a0e1a 100%)',
+          padding: 'env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)',
+        }}>
         {/* Header */}
-        <div className="text-center mb-6">
-          <h1 className="text-2xl md:text-3xl font-bold text-amber-400 mb-1">
-            {isEndless ? '∞ Endless Mode' : `第${stageNum}關`}
+        <div className="text-center mb-4" style={{ animation: 'fadeInUp 0.8s ease-out' }}>
+          <h1 className="text-xl md:text-2xl font-bold text-amber-400/90 mb-1" style={{ fontFamily: '"Noto Serif SC", serif', letterSpacing: '0.05em' }}>
+            {isEndless ? '∞ 無盡模式' : `第 ${stageNum} 關`}
           </h1>
-          <div className="flex items-center justify-center gap-2">
-            <span className="text-xs px-2.5 py-0.5 bg-green-700/80 text-green-200 rounded-full font-bold">{isEndless ? 'REVIEW' : `HSK ${getMaxHsk(stageNum)}`}</span>
-            <span className="text-sm text-stone-400">Match PINYIN to HANZI</span>
-          </div>
+          <span className="text-[10px] md:text-xs px-3 py-0.5 bg-amber-900/40 text-amber-300/80 rounded-full font-medium border border-amber-700/30">
+            {isEndless ? 'Review' : `HSK ${getMaxHsk(stageNum)}`}
+          </span>
         </div>
 
-        {/* Skills row */}
-        <div className="flex flex-row flex-wrap items-center justify-center gap-3 md:gap-4 px-4 mb-8">
-          {stageSkills.map((skill, i) => (
-            <div
-              key={i}
-              style={{
-                width: isMobile ? '110px' : '140px',
-                flexShrink: 0,
-                background: '#f5f5f4',
-                border: `3px solid ${skill.element.color}`,
-                borderRadius: '10px',
-                padding: isMobile ? '8px 4px' : '10px 8px',
-                textAlign: 'center',
-                position: 'relative',
-                boxShadow: `0 4px 20px ${skill.element.color}33`,
-              }}
-            >
+        {/* Instruction */}
+        <p className="text-stone-500 text-[11px] md:text-xs mb-4 tracking-wide" style={{ animation: 'fadeInUp 1s ease-out 0.2s both' }}>
+          {allFlipped ? 'Ready for battle' : 'Tap each card to study your skills'}
+        </p>
+
+        {/* Skill cards — 3D flip */}
+        <div className="flex flex-row flex-wrap items-center justify-center gap-3 md:gap-4 px-3 mb-6">
+          {stageSkills.map((skill, i) => {
+            const isFlipped = flippedCards[i];
+            const cardW = isMobile ? 100 : 130;
+            const cardH = isMobile ? 140 : 170;
+            return (
               <div
+                key={i}
+                onClick={() => handleFlip(i)}
                 style={{
-                  position: 'absolute',
-                  top: '-10px',
-                  left: '-10px',
-                  width: '28px',
-                  height: '28px',
-                  borderRadius: '50%',
-                  background: skill.element.color,
-                  color: 'white',
-                  fontWeight: 'bold',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: '15px',
-                  fontFamily: '"Noto Serif SC", serif',
-                  boxShadow: `0 2px 8px ${skill.element.color}66`,
+                  width: `${cardW}px`, height: `${cardH}px`,
+                  perspective: '600px',
+                  cursor: isFlipped ? 'default' : 'pointer',
+                  animation: `fadeInUp 0.6s ease-out ${0.15 * i + 0.3}s both`,
                 }}
               >
-                {skill.element.name}
+                <div style={{
+                  width: '100%', height: '100%',
+                  position: 'relative',
+                  transformStyle: 'preserve-3d',
+                  transition: 'transform 0.6s cubic-bezier(0.4, 0, 0.2, 1)',
+                  transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
+                }}>
+                  {/* FRONT — hanzi only */}
+                  <div style={{
+                    position: 'absolute', inset: 0,
+                    backfaceVisibility: 'hidden',
+                    WebkitBackfaceVisibility: 'hidden',
+                    background: 'linear-gradient(145deg, #1e293b 0%, #0f172a 100%)',
+                    border: `2px solid ${skill.element.color}55`,
+                    borderRadius: '12px',
+                    display: 'flex', flexDirection: 'column',
+                    alignItems: 'center', justifyContent: 'center',
+                    boxShadow: `0 4px 24px ${skill.element.color}22, inset 0 1px 0 rgba(255,255,255,0.05)`,
+                  }}>
+                    {/* Element badge */}
+                    <div style={{
+                      position: 'absolute', top: '8px', left: '8px',
+                      width: '22px', height: '22px', borderRadius: '50%',
+                      background: `${skill.element.color}cc`,
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      fontSize: '12px', color: 'white',
+                      fontFamily: '"Noto Serif SC", serif',
+                      boxShadow: `0 2px 6px ${skill.element.color}44`,
+                    }}>
+                      {skill.element.name}
+                    </div>
+                    {/* Key number */}
+                    <div style={{
+                      position: 'absolute', top: '8px', right: '8px',
+                      fontSize: '11px', color: 'rgba(255,255,255,0.25)',
+                      fontWeight: 'bold',
+                    }}>
+                      {skill.key}
+                    </div>
+                    {/* Hanzi — large, central, mysterious */}
+                    <div style={{
+                      fontSize: isMobile ? '36px' : '44px',
+                      fontFamily: '"Noto Serif SC", serif',
+                      color: '#e2e8f0',
+                      textShadow: `0 0 20px ${skill.element.color}44`,
+                      lineHeight: 1,
+                    }}>
+                      {skill.vocab.hanzi}
+                    </div>
+                    {/* Subtle tap hint */}
+                    <div style={{
+                      position: 'absolute', bottom: '10px',
+                      fontSize: '9px', color: 'rgba(255,255,255,0.2)',
+                      letterSpacing: '0.1em',
+                    }}>
+                      TAP
+                    </div>
+                  </div>
+
+                  {/* BACK — full info revealed */}
+                  <div style={{
+                    position: 'absolute', inset: 0,
+                    backfaceVisibility: 'hidden',
+                    WebkitBackfaceVisibility: 'hidden',
+                    transform: 'rotateY(180deg)',
+                    background: `linear-gradient(145deg, #f8f6f0 0%, #ede8dc 100%)`,
+                    border: `2px solid ${skill.element.color}`,
+                    borderRadius: '12px',
+                    display: 'flex', flexDirection: 'column',
+                    alignItems: 'center', justifyContent: 'center',
+                    padding: '8px 6px',
+                    boxShadow: `0 4px 24px ${skill.element.color}33, inset 0 1px 0 rgba(255,255,255,0.8)`,
+                  }}>
+                    {/* Element badge */}
+                    <div style={{
+                      position: 'absolute', top: '8px', left: '8px',
+                      width: '22px', height: '22px', borderRadius: '50%',
+                      background: skill.element.color,
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      fontSize: '12px', color: 'white',
+                      fontFamily: '"Noto Serif SC", serif',
+                      boxShadow: `0 2px 6px ${skill.element.color}66`,
+                    }}>
+                      {skill.element.name}
+                    </div>
+                    {/* Key number */}
+                    <div style={{
+                      position: 'absolute', top: '8px', right: '8px',
+                      fontSize: '11px', fontWeight: 'bold',
+                      color: skill.element.color,
+                    }}>
+                      {skill.key}
+                    </div>
+                    {/* Hanzi */}
+                    <div style={{
+                      fontSize: isMobile ? '28px' : '34px',
+                      fontFamily: '"Noto Serif SC", serif',
+                      color: '#1e293b', lineHeight: 1,
+                    }}>
+                      {skill.vocab.hanzi}
+                    </div>
+                    {/* Pinyin */}
+                    <div style={{
+                      fontSize: isMobile ? '13px' : '15px',
+                      fontWeight: 'bold', color: skill.element.color,
+                      marginTop: '4px',
+                    }}>
+                      {skill.vocab.pinyin}
+                    </div>
+                    {/* English */}
+                    <div style={{
+                      fontSize: isMobile ? '10px' : '11px',
+                      color: '#64748b', marginTop: '2px',
+                    }}>
+                      {skill.vocab.english}
+                    </div>
+                  </div>
+                </div>
               </div>
-              <div style={{ fontSize: isMobile ? '10px' : '11px', fontWeight: 'bold', color: skill.element.color, marginTop: '2px' }}>{skill.element.name}</div>
-              <div style={{ fontSize: isMobile ? '26px' : '32px', fontFamily: 'serif', color: '#1e293b', lineHeight: 1.1 }}>{skill.vocab.hanzi}</div>
-              <div style={{ fontSize: isMobile ? '12px' : '14px', fontWeight: 'bold', color: skill.element.color, marginTop: '2px' }}>{skill.vocab.pinyin}</div>
-              <div style={{ fontSize: isMobile ? '10px' : '11px', color: '#64748b' }}>{skill.vocab.english}</div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
-        {/* Bottom */}
-        <div className="flex flex-col items-center gap-3">
+        {/* Begin button — only active when all flipped */}
+        <div className="flex flex-col items-center gap-2" style={{ animation: 'fadeInUp 0.6s ease-out 0.9s both' }}>
           <button
             onClick={() => {
+              if (!allFlipped) return;
               if (!musicEngine.initialized) musicEngine.init();
               if (!isEndless) saveGame(stageNum, srsMap);
               initState(stageSkills);
               setGameState('playing');
               setTimeout(() => canvasRef.current?.focus(), 100);
             }}
-            className="px-10 py-3 bg-red-600 text-white text-lg font-bold rounded-lg hover:bg-red-500 transition-colors"
-            style={{ boxShadow: '0 4px 20px rgba(220,38,38,0.4)' }}
+            style={{
+              padding: '12px 44px',
+              background: allFlipped ? 'linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)' : '#374151',
+              color: allFlipped ? 'white' : '#6b7280',
+              fontSize: '17px', fontWeight: 'bold',
+              borderRadius: '10px', border: 'none',
+              cursor: allFlipped ? 'pointer' : 'not-allowed',
+              boxShadow: allFlipped ? '0 4px 20px rgba(220,38,38,0.5)' : 'none',
+              transition: 'all 0.4s ease',
+              fontFamily: '"Noto Serif SC", serif',
+              letterSpacing: '0.05em',
+            }}
           >
-            開始！ Begin
+            {allFlipped ? '開始！' : `Study ${flippedCards.filter(Boolean).length}/${stageSkills.length}`}
           </button>
-          <p className="text-stone-500 text-xs">
-            See <span className="text-red-400/80">HANZI</span> → Press <span className="text-amber-400/80">PINYIN</span> key
-          </p>
         </div>
       </div>
     );
