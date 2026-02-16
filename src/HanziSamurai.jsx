@@ -916,8 +916,7 @@ const SKILL_COOLDOWN = 30; // 0.5s at 60fps
 
 // Chinese Master divine encounter
 const MASTER_ENCOUNTER = {
-  HP_THRESHOLD: 2,           // player HP must be <= this
-  ENEMY_ALIVE_RATIO: 0.5,   // > 50% of enemies must be alive
+  HP_THRESHOLD: 3,           // player HP must be <= this (lost at least 2 HP)
   MIN_PROGRESS: 0.25,       // player must be past 25% of stage
   SPAWN_CHANCE: 0.25,       // 25% chance per eligible trigger (rare sight)
   HANZI_TIMER: 480,          // ~8 seconds at 60fps per hanzi
@@ -6201,14 +6200,13 @@ export default function HanziSamurai() {
 
         // === CHINESE MASTER ENCOUNTER — trigger check ===
         if (!s.masterEncounterTriggered && !s.masterEncounter && !s.stageComplete && !s.deathSequence
-            && s.isLongStage && s.hp > 0 && s.hp <= MASTER_ENCOUNTER.HP_THRESHOLD && s.iframes === 0) {
+            && s.hp > 0 && s.hp <= MASTER_ENCOUNTER.HP_THRESHOLD && s.iframes === 0) {
           const aliveEnemies = s.enemies.filter(e => e.hp > 0 && !e.dying);
-          const aliveRatio = aliveEnemies.length / s.totalEnemyCount;
           const progressRatio = s.px / s.stageW;
-          if (aliveRatio > MASTER_ENCOUNTER.ENEMY_ALIVE_RATIO && progressRatio > MASTER_ENCOUNTER.MIN_PROGRESS) {
+          if (progressRatio > MASTER_ENCOUNTER.MIN_PROGRESS) {
             s.masterEncounterTriggered = true; // once per stage, regardless of RNG
             // Rare sight: only 25% chance of actually appearing
-            if (Math.random() > MASTER_ENCOUNTER.SPAWN_CHANCE) {
+            if (Math.random() >= MASTER_ENCOUNTER.SPAWN_CHANCE) {
               // Silently skip — will not trigger again this stage
             } else {
             // Find enemies currently on screen
@@ -7970,13 +7968,15 @@ export default function HanziSamurai() {
           return;
         }
 
-        // Platform body
-        ctx.fillStyle = pType.color;
-        ctx.fillRect(drawX, drawY, p.w, p.h);
+        // Platform body (bridges draw individual planks instead)
+        if (!p.isBridge) {
+          ctx.fillStyle = pType.color;
+          ctx.fillRect(drawX, drawY, p.w, p.h);
 
-        // Top surface highlight
-        ctx.fillStyle = pType.highlight;
-        ctx.fillRect(drawX, drawY, p.w, 3);
+          // Top surface highlight
+          ctx.fillStyle = pType.highlight;
+          ctx.fillRect(drawX, drawY, p.w, 3);
+        }
 
         // Crumbling platforms: crack lines when timer active
         if (p.crumble) {
@@ -8057,14 +8057,83 @@ export default function HanziSamurai() {
           ctx.fillRect(drawX + p.w - 8, drawY + p.h, 4, 8);
         }
 
-        // Bridge ropes
+        // Bridge — elaborate rope bridge with posts, planks, and rope rails
         if (p.isBridge) {
-          ctx.strokeStyle = '#5a4a3a';
-          ctx.lineWidth = 2;
+          const postH = 28; // rope post height above deck
+          const ropeSag = 8; // how much rope sags in the middle
+          const plankCount = Math.floor(p.w / 10);
+
+          // Vertical rope posts at both ends
+          ctx.fillStyle = '#5a3a1a';
+          ctx.fillRect(drawX - 2, drawY - postH, 5, postH + 2);
+          ctx.fillRect(drawX + p.w - 3, drawY - postH, 5, postH + 2);
+          // Post caps (carved knobs)
+          ctx.fillStyle = '#7a5a2a';
           ctx.beginPath();
-          ctx.moveTo(drawX, drawY - 3);
-          ctx.quadraticCurveTo(drawX + p.w / 2, drawY - 10, drawX + p.w, drawY - 3);
-          ctx.stroke();
+          ctx.arc(drawX + 0.5, drawY - postH - 2, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(drawX + p.w - 0.5, drawY - postH - 2, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Top rope rails (left and right catenary)
+          for (const ropeY of [drawY - postH + 2, drawY - postH + 10]) {
+            ctx.strokeStyle = '#6a4a2a';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(drawX, ropeY);
+            ctx.quadraticCurveTo(drawX + p.w / 2, ropeY + ropeSag, drawX + p.w, ropeY);
+            ctx.stroke();
+            // Rope texture (thin highlight)
+            ctx.strokeStyle = 'rgba(180,150,100,0.3)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(drawX, ropeY - 1);
+            ctx.quadraticCurveTo(drawX + p.w / 2, ropeY + ropeSag - 1, drawX + p.w, ropeY - 1);
+            ctx.stroke();
+          }
+
+          // Vertical rope ties from rail to deck
+          ctx.strokeStyle = '#5a4020';
+          ctx.lineWidth = 1;
+          const tieSpacing = p.w / (plankCount / 2);
+          for (let tx = drawX + tieSpacing; tx < drawX + p.w - 5; tx += tieSpacing) {
+            const t = (tx - drawX) / p.w;
+            const sag1 = (drawY - postH + 2) + ropeSag * 4 * t * (1 - t);
+            ctx.beginPath();
+            ctx.moveTo(tx, sag1);
+            ctx.lineTo(tx, drawY);
+            ctx.stroke();
+          }
+
+          // Individual wooden planks (replace solid fill)
+          ctx.fillStyle = '#8b6914';
+          for (let i = 0; i < plankCount; i++) {
+            const px = drawX + i * (p.w / plankCount) + 1;
+            const pw = (p.w / plankCount) - 2;
+            // Slight vertical offset for unevenness
+            const wobble = Math.sin(i * 2.3) * 0.8;
+            ctx.fillStyle = i % 3 === 0 ? '#7a5a10' : (i % 3 === 1 ? '#8b6914' : '#9a7a20');
+            ctx.fillRect(px, drawY + wobble, pw, p.h - 1);
+            // Plank gap line
+            ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+            ctx.lineWidth = 0.5;
+            ctx.beginPath();
+            ctx.moveTo(px + pw, drawY + wobble);
+            ctx.lineTo(px + pw, drawY + p.h - 1 + wobble);
+            ctx.stroke();
+          }
+
+          // Worn nail dots on planks
+          ctx.fillStyle = 'rgba(60,40,20,0.5)';
+          for (let nx = drawX + 8; nx < drawX + p.w - 5; nx += 18) {
+            ctx.beginPath();
+            ctx.arc(nx, drawY + 3, 1, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(nx + 2, drawY + p.h - 4, 1, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
       });
 
