@@ -2359,20 +2359,38 @@ const sm2Update = (card, quality) => {
 // HSK1 (497 words / 7 scrolls ≈ 71 stages) → HSK2 (748 words ≈ 107 more) → HSK3 (949 words ≈ 136 more)
 const getMaxHsk = (stageNum) => stageNum <= 72 ? 1 : stageNum <= 182 ? 2 : 3;
 
+// Resolve effective HSK filter: custom override or auto-progression
+// hskLevels: null = auto, [true,true,false] = HSK1+2 only, etc.
+const getEnabledHskLevels = (stageNum, hskLevels) => {
+  if (hskLevels && Array.isArray(hskLevels)) {
+    // Custom override — return set of enabled levels (1-indexed)
+    const enabled = new Set();
+    for (let i = 0; i < 3; i++) if (hskLevels[i]) enabled.add(i + 1);
+    // Safety: if nothing enabled, fall back to auto
+    if (enabled.size === 0) return new Set([1, 2, 3].filter(l => l <= getMaxHsk(stageNum)));
+    return enabled;
+  }
+  // Auto: all levels up to current progression
+  const maxHsk = getMaxHsk(stageNum);
+  return new Set([1, 2, 3].filter(l => l <= maxHsk));
+};
+
 // Select vocabulary for SCROLLS - ALWAYS new/unseen terms for learning
 // Scrolls are strictly for discovering NEW words. Review is handled by skills/shields only.
 // If current HSK level is exhausted, unlock the next level early to keep feeding new content.
-const selectStageHanzi = (allVocab, srsMap, stageNum, count = 5) => {
+// hskLevels: null = auto-progression, [bool,bool,bool] = custom HSK level toggle
+const selectStageHanzi = (allVocab, srsMap, stageNum, count = 5, hskLevels = null) => {
   const shuffle = arr => [...arr].sort(() => Math.random() - 0.5);
-  const maxHsk = getMaxHsk(stageNum);
+  const enabled = getEnabledHskLevels(stageNum, hskLevels);
 
-  // Try progressively wider HSK pools until we have enough unseen words
-  // This auto-unlocks the next HSK level when the current one runs dry
-  let unseen = [];
-  for (let hsk = maxHsk; hsk <= 3; hsk++) {
+  // Get unseen words from enabled HSK levels
+  let unseen = allVocab
+    .filter(v => enabled.has(v.hsk) && (!srsMap[v.hanzi] || srsMap[v.hanzi].lastSeen === 0));
+
+  // If not enough unseen in enabled levels, expand to all levels (auto-unlock)
+  if (unseen.length < count) {
     unseen = allVocab
-      .filter(v => v.hsk <= hsk && (!srsMap[v.hanzi] || srsMap[v.hanzi].lastSeen === 0));
-    if (unseen.length >= count) break;
+      .filter(v => (!srsMap[v.hanzi] || srsMap[v.hanzi].lastSeen === 0));
   }
 
   // Prioritize lower HSK levels first (learn HSK1 before HSK2 even when both unlocked)
@@ -2396,10 +2414,11 @@ const ELEMENT_VOCAB = [
   { hanzi: '石', pinyin: 'shí', english: 'stone', hsk: 1 },
 ];
 
-const selectStageSkills = (allVocab, srsMap, stageNum) => {
-  const maxHsk = getMaxHsk(stageNum);
-  const available = allVocab.filter(v => v.hsk <= maxHsk);
-  const studied = available.filter(v => srsMap[v.hanzi]?.lastSeen > 0);
+const selectStageSkills = (allVocab, srsMap, stageNum, hskLevels = null) => {
+  const enabled = getEnabledHskLevels(stageNum, hskLevels);
+  const available = allVocab.filter(v => enabled.has(v.hsk));
+  // Review pool: ANY previously studied word regardless of HSK level toggle
+  const studied = allVocab.filter(v => srsMap[v.hanzi]?.lastSeen > 0);
   const shuffle = arr => [...arr].sort(() => Math.random() - 0.5);
 
   // Very first stage with no studied words: use element names as skills
@@ -5395,13 +5414,14 @@ const defaultStats = () => ({
   longestCombo: 0,
 });
 
-const saveGame = (stageNum, srsMap, stats) => {
-  const data = { version: SAVE_VERSION, stageNum, srsMap, stats: stats || defaultStats(), encounteredDialogues: [], timestamp: Date.now() };
-  // Preserve existing encounteredDialogues from current save
+const saveGame = (stageNum, srsMap, stats, hskLevels) => {
+  const data = { version: SAVE_VERSION, stageNum, srsMap, stats: stats || defaultStats(), encounteredDialogues: [], hskLevels: hskLevels || null, timestamp: Date.now() };
+  // Preserve existing encounteredDialogues and hskLevels from current save
   try {
     const existing = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
     if (existing.encounteredDialogues) data.encounteredDialogues = existing.encounteredDialogues;
     if (existing.stats && !stats) data.stats = existing.stats;
+    if (existing.hskLevels && !hskLevels) data.hskLevels = existing.hskLevels;
   } catch (e) {}
   // Local cache (instant)
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) {}
@@ -5425,6 +5445,7 @@ const loadGame = () => {
     }
     if (!data.stats) data.stats = defaultStats();
     if (!data.encounteredDialogues) data.encounteredDialogues = [];
+    if (data.hskLevels && !Array.isArray(data.hskLevels)) data.hskLevels = null;
     return data;
   } catch (e) {
     return null;
@@ -5458,6 +5479,8 @@ export default function HanziSamurai() {
   const [showSettings, setShowSettings] = useState(false);
   const [screenShakeEnabled, setScreenShakeEnabled] = useState(true);
   const [slowMoEnabled, setSlowMoEnabled] = useState(true);
+  // HSK level toggles: null = auto (linear progression), [bool,bool,bool] = custom override
+  const [hskLevels, setHskLevels] = useState(null);
   const [stageSkills, setStageSkills] = useState([]);
   const [flippedCards, setFlippedCards] = useState([false, false, false, false]);
   const [reviewIndex, setReviewIndex] = useState(0);
@@ -5512,6 +5535,7 @@ export default function HanziSamurai() {
             setStageNum(cloudData.stageNum || 1);
             if (cloudData.stats) setGameStats(cloudData.stats);
             if (cloudData.encounteredDialogues) setEncounteredDialogues(cloudData.encounteredDialogues);
+            if (cloudData.hskLevels) setHskLevels(cloudData.hskLevels);
             // Also cache locally
             try { localStorage.setItem(SAVE_KEY, JSON.stringify(cloudData)); } catch (e) {}
           } else {
@@ -5522,6 +5546,7 @@ export default function HanziSamurai() {
               setStageNum(local.stageNum);
               if (local.stats) setGameStats(local.stats);
               if (local.encounteredDialogues) setEncounteredDialogues(local.encounteredDialogues);
+              if (local.hskLevels) setHskLevels(local.hskLevels);
             }
           }
         }).catch(() => {
@@ -5532,6 +5557,7 @@ export default function HanziSamurai() {
             setStageNum(local.stageNum);
             if (local.stats) setGameStats(local.stats);
             if (local.encounteredDialogues) setEncounteredDialogues(local.encounteredDialogues);
+            if (local.hskLevels) setHskLevels(local.hskLevels);
           }
         });
       } else if (!firebaseUser) {
@@ -5743,7 +5769,7 @@ export default function HanziSamurai() {
     // In endless mode: no scrolls, pure combat review
     let scrolls = [];
     if (!isEndless) {
-      const stageHanzi = selectStageHanzi(ALL_VOCAB, srsMap, stageNum, stage.scrollsPerStage);
+      const stageHanzi = selectStageHanzi(ALL_VOCAB, srsMap, stageNum, stage.scrollsPerStage, hskLevels);
       const scrollCount = Math.min(stage.scrollPositions.length, stageHanzi.length);
       scrolls = stage.scrollPositions.slice(0, scrollCount).map((pos, i) => {
         const vocab = stageHanzi[i];
@@ -5833,7 +5859,7 @@ export default function HanziSamurai() {
     screenFade.speed = 0.04;
     screenFade.color = '#000';
     screenFade.callback = null;
-  }, [stageNum, srsMap, isEndless]);
+  }, [stageNum, srsMap, isEndless, hskLevels]);
 
   // ============================================================
   // KEYBOARD INPUT
@@ -7031,7 +7057,7 @@ export default function HanziSamurai() {
             setWaveTransition({ wave: s._endlessNextWave });
             const carriedKills = s._endlessCarriedKills;
             setTimeout(() => {
-              const newSkills = selectStageSkills(ALL_VOCAB, srsMap, stageNum);
+              const newSkills = selectStageSkills(ALL_VOCAB, srsMap, stageNum, hskLevels);
               setStageSkills(newSkills);
               skillsRef.current = newSkills;
               initState(newSkills, s._endlessNextWave);
@@ -8590,8 +8616,10 @@ export default function HanziSamurai() {
       }
 
       // --- RIGHT: Stage pill (no color dot, generous spacing) ---
-      const maxHsk = getMaxHsk(stageNum);
-      const stageStr = s.isEndless ? `HSK${maxHsk}  ∞ W${s.endlessWave || 1}` : `HSK${maxHsk}  第${stageNum}關`;
+      const _hskEnabled = getEnabledHskLevels(stageNum, hskLevels);
+      const hskLabel = _hskEnabled.size === 3 ? 'HSK1-3' : [..._hskEnabled].sort().map(l => l).join('+');
+      const hskPrefix = _hskEnabled.size === 3 ? hskLabel : `HSK${hskLabel}`;
+      const stageStr = s.isEndless ? `${hskPrefix}  ∞ W${s.endlessWave || 1}` : `${hskPrefix}  第${stageNum}關`;
       ctx.font = mob ? 'bold 12px sans-serif' : 'bold 10px sans-serif';
       const stageTW = ctx.measureText(stageStr).width;
       const stagePillW = stageTW + (mob ? 24 : 20);
@@ -8842,7 +8870,7 @@ export default function HanziSamurai() {
     };
     rafRef.current = requestAnimationFrame(loop);
     return () => { if (rafRef.current) cancelAnimationFrame(rafRef.current); };
-  }, [gameState, stageNum, srsMap, handleEnemyKill]);
+  }, [gameState, stageNum, srsMap, handleEnemyKill, hskLevels]);
 
   // ============================================================
   // SKILL SELECT SCREEN (Mobile-friendly grid layout)
@@ -8885,7 +8913,7 @@ export default function HanziSamurai() {
           onClick={() => {
             setIsGuest(true);
             const local = loadGame();
-            if (local) { setSrsMap(local.srsMap); setStageNum(local.stageNum); if (local.stats) setGameStats(local.stats); if (local.encounteredDialogues) setEncounteredDialogues(local.encounteredDialogues); }
+            if (local) { setSrsMap(local.srsMap); setStageNum(local.stageNum); if (local.stats) setGameStats(local.stats); if (local.encounteredDialogues) setEncounteredDialogues(local.encounteredDialogues); if (local.hskLevels) setHskLevels(local.hskLevels); }
           }}
           className="text-stone-500 hover:text-stone-300 text-sm underline transition-colors mt-2"
         >
@@ -8928,7 +8956,7 @@ export default function HanziSamurai() {
             {isEndless ? '∞ 無盡模式' : `第 ${stageNum} 關`}
           </h1>
           <span className="text-[10px] md:text-xs px-3 py-0.5 bg-amber-900/40 text-amber-300/80 rounded-full font-medium border border-amber-700/30">
-            {isEndless ? 'Review' : `HSK ${getMaxHsk(stageNum)}`}
+            {isEndless ? 'Review' : (() => { const e = getEnabledHskLevels(stageNum, hskLevels); return e.size === 3 ? 'HSK 1-3' : `HSK ${[...e].sort().join('+')}`; })()}
           </span>
         </div>
 
@@ -9177,7 +9205,8 @@ export default function HanziSamurai() {
                   setIsEndless(false);
                   setSrsMap(savedGame.srsMap);
                   setStageNum(savedGame.stageNum);
-                  const skills = selectStageSkills(ALL_VOCAB, savedGame.srsMap, savedGame.stageNum);
+                  if (savedGame.hskLevels) setHskLevels(savedGame.hskLevels);
+                  const skills = selectStageSkills(ALL_VOCAB, savedGame.srsMap, savedGame.stageNum, savedGame.hskLevels);
                   setStageSkills(skills);
                   setGameState('skillSelect');
                 })}
@@ -9196,7 +9225,7 @@ export default function HanziSamurai() {
               onClick={menuAction(() => {
                 if (!canEndless) return;
                 setIsEndless(true);
-                const skills = selectStageSkills(ALL_VOCAB, srsMap, stageNum);
+                const skills = selectStageSkills(ALL_VOCAB, srsMap, stageNum, hskLevels);
                 setStageSkills(skills);
                 setGameState('skillSelect');
               })}
@@ -9412,6 +9441,61 @@ export default function HanziSamurai() {
                     <div className="w-4 h-4 rounded-full absolute top-0.5 transition-all" style={{ background: '#f0e6d0', left: typeof document !== 'undefined' && document.fullscreenElement ? '22px' : '2px' }} />
                   </button>
                 </div>
+              </div>
+
+              {/* HSK Vocabulary Levels */}
+              <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
+                <label className="text-[10px] font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>Vocabulary</label>
+                <div className="flex items-center gap-1.5 mb-1.5">
+                  {[1, 2, 3].map(level => {
+                    const isAuto = !hskLevels;
+                    const autoMax = getMaxHsk(stageNum);
+                    const isOn = isAuto ? level <= autoMax : hskLevels[level - 1];
+                    const isLocked = isAuto && level > autoMax;
+                    return (
+                      <button
+                        key={level}
+                        onClick={() => {
+                          if (isAuto) {
+                            // Switch from auto to custom: start with current auto state
+                            const base = [1 <= autoMax, 2 <= autoMax, 3 <= autoMax];
+                            base[level - 1] = !base[level - 1];
+                            // Don't allow all-off
+                            if (base.some(Boolean)) { setHskLevels(base); saveGame(stageNum, srsMap, undefined, base); }
+                          } else {
+                            const next = [...hskLevels];
+                            next[level - 1] = !next[level - 1];
+                            // Don't allow all-off
+                            if (next.some(Boolean)) { setHskLevels(next); saveGame(stageNum, srsMap, undefined, next); }
+                          }
+                        }}
+                        className="flex-1 py-1.5 rounded text-[11px] font-bold transition-all"
+                        style={{
+                          background: isOn ? (level === 1 ? '#2d5a1e' : level === 2 ? '#1e4a5a' : '#5a1e4a') : '#1a120c',
+                          color: isOn ? '#e0f0d0' : '#5a4a3a',
+                          border: `1px solid ${isOn ? (level === 1 ? '#4a8a2e' : level === 2 ? '#2e6a8a' : '#8a2e6a') : '#2a1a12'}`,
+                          padding: 0,
+                        }}
+                      >
+                        HSK {level}
+                      </button>
+                    );
+                  })}
+                </div>
+                {hskLevels && (
+                  <button
+                    onClick={() => { setHskLevels(null); saveGame(stageNum, srsMap, undefined, null); }}
+                    className="text-[9px] w-full text-center"
+                    style={{ color: '#7a6a52', padding: '2px 0', background: 'none', border: 'none' }}
+                  >
+                    Reset to auto-progression
+                  </button>
+                )}
+                {!hskLevels && (
+                  <p className="text-[9px] text-center" style={{ color: '#5a4a3a' }}>
+                    Auto: unlocks levels as you progress
+                  </p>
+                )}
               </div>
 
               {/* Account */}
@@ -9833,7 +9917,7 @@ export default function HanziSamurai() {
       setReviewRevealed(false);
       // stageNum was already incremented on stage completion, so save current values
       saveGame(stageNum, srsMap);
-      const skills = selectStageSkills(ALL_VOCAB, srsMap, stageNum);
+      const skills = selectStageSkills(ALL_VOCAB, srsMap, stageNum, hskLevels);
       setStageSkills(skills);
       setGameState('skillSelect');
     };
@@ -10016,12 +10100,12 @@ export default function HanziSamurai() {
             onClick={() => {
               if (isEndless) {
                 // Restart endless from wave 1
-                const skills = selectStageSkills(ALL_VOCAB, srsMap, stageNum);
+                const skills = selectStageSkills(ALL_VOCAB, srsMap, stageNum, hskLevels);
                 setStageSkills(skills);
                 setGameState('skillSelect');
               } else {
                 saveGame(stageNum, srsMap);
-                const skills = selectStageSkills(ALL_VOCAB, srsMap, stageNum);
+                const skills = selectStageSkills(ALL_VOCAB, srsMap, stageNum, hskLevels);
                 setStageSkills(skills);
                 setGameState('skillSelect');
               }
