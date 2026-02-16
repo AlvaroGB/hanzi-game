@@ -2259,11 +2259,12 @@ const initSpeechRecognition = () => {
 
   const recognition = new SpeechRecognition();
   recognition.lang = 'zh-CN';
-  recognition.continuous = true;
+  recognition.continuous = false; // Single utterance per session — prevents history accumulation
   recognition.interimResults = true;
   recognition.maxAlternatives = 5;
 
   recognition.onresult = (event) => {
+    // Only use the latest result from this session
     const last = event.results[event.results.length - 1];
     const alternatives = [];
     for (let i = 0; i < last.length; i++) {
@@ -2298,14 +2299,18 @@ const startVoiceRecognition = () => {
     speechRecognition = initSpeechRecognition();
   }
   if (speechRecognition) {
+    // Clear previous results on each new press
     lastRecognizedWord = null;
     lastRecognizedAlternatives = [];
-    if (!recognitionActive) {
-      try {
-        speechRecognition.start();
-        recognitionActive = true;
-      } catch (e) {}
+    // Stop any existing session to get a clean start (no history)
+    if (recognitionActive) {
+      try { speechRecognition.abort(); } catch (_) {}
+      recognitionActive = false;
     }
+    try {
+      speechRecognition.start();
+      recognitionActive = true;
+    } catch (e) {}
     voiceModeEnabled = true;
     if (voiceHeldSetter) voiceHeldSetter(true);
   }
@@ -2974,16 +2979,71 @@ const getPlayerPose = (animState, animFrame, facing) => {
       break;
     }
     case 'jump': {
-      pose.leftArmY = -4; pose.rightArmY = -4;
-      pose.leftArmAngle = -0.3; pose.rightArmAngle = 0.3;
-      pose.leftLegY = 2; pose.rightLegY = 2;
-      pose.torsoY = -1;
+      // Matrix-style rising — tucked legs, arms swept back
+      const jt = Math.min(animFrame / 20, 1); // normalize over 20 frames
+      const tuck = Math.sin(jt * Math.PI); // peaks mid-jump
+      pose.torsoY = -3 * tuck;
+      pose.torsoRotation = -0.15 * tuck; // slight backward lean
+      pose.leftLegY = 4 * tuck; pose.rightLegY = 4 * tuck; // tuck legs up
+      pose.leftLegX = -2 * tuck; pose.rightLegX = 2 * tuck;
+      pose.leftArmY = -6 * tuck; pose.rightArmY = -6 * tuck;
+      pose.leftArmAngle = -0.8 * tuck; pose.rightArmAngle = 0.8 * tuck;
+      pose.headY = -2 * tuck;
+      break;
+    }
+    case 'jump_forward': {
+      // Matrix bullet-time forward leap — body horizontal, legs kicked back
+      const ft = Math.min(animFrame / 18, 1);
+      const arc = Math.sin(ft * Math.PI);
+      pose.torsoRotation = -0.4 - 0.3 * arc; // lean forward dramatically
+      pose.torsoY = -2;
+      pose.torsoX = facing * 3 * arc;
+      pose.leftLegY = 6 * arc; pose.rightLegY = 3 * arc; // legs trailing
+      pose.leftLegX = -4 * arc; pose.rightLegX = -2 * arc;
+      pose.leftArmY = -5; pose.rightArmY = -3;
+      pose.leftArmAngle = -1.2 * arc; // arm thrust forward
+      pose.rightArmAngle = 0.6 * arc; // arm swept back
+      pose.headY = -1;
+      break;
+    }
+    case 'jump_backward': {
+      // Matrix backflip — full rotation
+      const bt = Math.min(animFrame / 22, 1);
+      const flipAngle = bt * Math.PI * 2; // full 360
+      const arc = Math.sin(bt * Math.PI);
+      pose.torsoRotation = 0.5 + flipAngle * 0.15; // body rotating back
+      pose.torsoY = -4 * arc;
+      pose.torsoX = -facing * 2 * arc;
+      pose.leftLegY = 5 * Math.sin(flipAngle * 0.5); pose.rightLegY = 3 * Math.sin(flipAngle * 0.5 + 0.5);
+      pose.leftLegX = 2 * arc; pose.rightLegX = -2 * arc;
+      pose.leftArmY = -4 * arc; pose.rightArmY = -4 * arc;
+      pose.leftArmAngle = -0.6 - 0.4 * Math.sin(flipAngle); pose.rightArmAngle = 0.6 + 0.4 * Math.sin(flipAngle);
+      pose.headY = -2 * arc;
+      break;
+    }
+    case 'double_jump': {
+      // Matrix aerial spin — corkscrew with spread limbs
+      const dt = Math.min(animFrame / 16, 1);
+      const spin = Math.sin(dt * Math.PI * 3); // rapid spin oscillation
+      const arc = Math.sin(dt * Math.PI);
+      pose.torsoRotation = spin * 0.3;
+      pose.torsoY = -3 * arc;
+      pose.leftLegY = 5 * arc; pose.rightLegY = 5 * arc;
+      pose.leftLegX = -4 * spin; pose.rightLegX = 4 * spin; // legs spread in spin
+      pose.leftArmY = -6 * arc; pose.rightArmY = -6 * arc;
+      pose.leftArmAngle = -1.0 + spin * 0.5; pose.rightArmAngle = 1.0 - spin * 0.5;
+      pose.headY = -1;
       break;
     }
     case 'fall': {
-      pose.leftArmAngle = 0.4; pose.rightArmAngle = -0.4;
-      pose.leftArmY = 2; pose.rightArmY = 2;
-      pose.leftLegY = -2; pose.rightLegY = -2;
+      // Matrix slow-descent — arms spread wide, body slightly arched
+      const flt = Math.min(animFrame / 15, 1);
+      const spread = Math.min(1, flt * 2); // arms spread over first 7 frames
+      pose.torsoRotation = 0.08; // slight backward arch
+      pose.leftArmAngle = -0.9 * spread; pose.rightArmAngle = 0.9 * spread; // wide spread
+      pose.leftArmY = -3 * spread; pose.rightArmY = -3 * spread;
+      pose.leftLegY = -3 * spread; pose.rightLegY = -3 * spread; // legs tucked slightly forward
+      pose.leftLegX = -1; pose.rightLegX = 1;
       pose.headY = -1;
       break;
     }
@@ -3067,6 +3127,15 @@ const drawPlayer = (ctx, x, y, f, gnd, frame, pvx = 0, pvy = 0, pose = null) => 
   ctx.stroke();
 
   // === CLASSIC PIXEL SAMURAI (with animation poses) ===
+
+  // Apply torso rotation for acrobatic moves (Matrix jumps)
+  const pTR = pose ? (pose.torsoRotation || 0) : 0;
+  if (pTR) {
+    ctx.save();
+    ctx.translate(pTX, 17 + pTY); // rotate around torso center
+    ctx.rotate(pTR);
+    ctx.translate(-pTX, -(17 + pTY));
+  }
 
   // Boots
   ctx.fillStyle = '#3a2518';
@@ -3152,6 +3221,9 @@ const drawPlayer = (ctx, x, y, f, gnd, frame, pvx = 0, pvy = 0, pose = null) => 
   ctx.fillRect(-14 + pTX, 18 + pTY, 3, 6);
   ctx.fillStyle = '#d4d4d8';
   ctx.fillRect(-15 + pTX, 6 + pTY, 2, 14);
+
+  // Close torso rotation context
+  if (pTR) ctx.restore();
 
   ctx.restore();
 };
@@ -4076,6 +4148,52 @@ const drawChineseMaster = (ctx, me, frame, skills) => {
     ctx.beginPath();
     ctx.arc(x, my + 20, 50, 0, Math.PI * 2);
     ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  // === SPEECH BUBBLE (descending + early testing) ===
+  if (phase === 'descending' || (phase === 'testing' && me.timer < 180)) {
+    const bubbleText = 'Speak thy Chinese clearly, and a';
+    const bubbleText2 = 'worthy prize may yet be thine.';
+    const bx = x + 50, by = my - 40;
+    const bw = 180, bh = 42;
+    const fadeIn = phase === 'descending' ? Math.min(1, me.timer / 30) : 1;
+    const fadeOut = (phase === 'testing' && me.timer > 120) ? 1 - (me.timer - 120) / 60 : 1;
+    ctx.globalAlpha = fadeIn * fadeOut;
+    // Bubble background
+    ctx.fillStyle = 'rgba(255,252,240,0.92)';
+    ctx.beginPath();
+    ctx.moveTo(bx - bw / 2 + 6, by - bh / 2);
+    ctx.lineTo(bx + bw / 2 - 6, by - bh / 2);
+    ctx.quadraticCurveTo(bx + bw / 2, by - bh / 2, bx + bw / 2, by - bh / 2 + 6);
+    ctx.lineTo(bx + bw / 2, by + bh / 2 - 6);
+    ctx.quadraticCurveTo(bx + bw / 2, by + bh / 2, bx + bw / 2 - 6, by + bh / 2);
+    ctx.lineTo(bx - bw / 2 + 6, by + bh / 2);
+    ctx.quadraticCurveTo(bx - bw / 2, by + bh / 2, bx - bw / 2, by + bh / 2 - 6);
+    ctx.lineTo(bx - bw / 2, by - bh / 2 + 6);
+    ctx.quadraticCurveTo(bx - bw / 2, by - bh / 2, bx - bw / 2 + 6, by - bh / 2);
+    ctx.closePath();
+    ctx.fill();
+    // Tail pointing to master
+    ctx.beginPath();
+    ctx.moveTo(bx - bw / 2 + 10, by + bh / 2);
+    ctx.lineTo(bx - bw / 2 - 8, by + bh / 2 + 12);
+    ctx.lineTo(bx - bw / 2 + 25, by + bh / 2);
+    ctx.closePath();
+    ctx.fill();
+    // Border
+    ctx.strokeStyle = 'rgba(160,140,100,0.5)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    // Text
+    ctx.fillStyle = '#4a3a2a';
+    ctx.font = 'italic 10px "Noto Serif SC", Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(bubbleText, bx, by - 6);
+    ctx.fillText(bubbleText2, bx, by + 7);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
     ctx.globalAlpha = 1;
   }
 
@@ -5235,6 +5353,7 @@ export default function HanziSamurai() {
       enemiesKilled: 0,
       totalEnemyCount: stage.enemies.length, // original spawn count (doesn't shrink as enemies die)
       isLongStage: stage.isLongStage || false,
+      isDoubleJumping: false,
       // Chinese Master encounter
       masterEncounter: null, masterEncounterTriggered: false, masterSkillPressed: null,
       // Theme index for music
@@ -5500,6 +5619,7 @@ export default function HanziSamurai() {
             // Double jump in mid-air
             s.pvy = -9;  // Slightly weaker than first jump
             s.canDoubleJump = false;
+            s.isDoubleJumping = true;
             playSound('jump');
             // Visual feedback: small puff particles
             for (let i = 0; i < 6; i++) {
@@ -5536,7 +5656,7 @@ export default function HanziSamurai() {
         // If player was walking on terrain (not platform, not jumping), snap to terrain surface
         if (wasGrounded && !wasOnPlatform && s.pvy >= 0 && s.pvy <= 1.5) {
           const walkGroundY = getGroundY(s.px + s.pw / 2, s.heightmap);
-          s.py = walkGroundY - s.ph; s.pvy = 0; s.grounded = true; s.canDoubleJump = true;
+          s.py = walkGroundY - s.ph; s.pvy = 0; s.grounded = true; s.canDoubleJump = true; s.isDoubleJumping = false;
         }
 
         for (const p of stage.platforms) {
@@ -5547,7 +5667,7 @@ export default function HanziSamurai() {
           // All platforms: land from above only (player can jump through from below)
           if (s.pvy >= 0 && prevFeetY <= p.y + 6 && feetY >= p.y) {
             s.py = p.y - s.ph; s.pvy = 0; s.grounded = true; s.onPlatform = true;
-            s.canDoubleJump = true;
+            s.canDoubleJump = true; s.isDoubleJumping = false;
             // Trigger crumble on landing
             if (p.crumble && p.crumbleTimer < 0) p.crumbleTimer = 0;
           }
@@ -5566,7 +5686,7 @@ export default function HanziSamurai() {
         // Ground collision for falling player (landing from jump/air)
         const _playerGroundY = getGroundY(s.px + s.pw / 2, s.heightmap);
         if (!s.onPlatform && !s.grounded && s.py + s.ph >= _playerGroundY && s.pvy >= 0) {
-          s.py = _playerGroundY - s.ph; s.pvy = 0; s.grounded = true; s.canDoubleJump = true;
+          s.py = _playerGroundY - s.ph; s.pvy = 0; s.grounded = true; s.canDoubleJump = true; s.isDoubleJumping = false;
         }
         if (s.px < 0) s.px = 0;
         if (s.px > s.stageW - s.pw) s.px = s.stageW - s.pw;
@@ -5579,7 +5699,12 @@ export default function HanziSamurai() {
         let newAnim = 'idle';
         if (s.iframes > 0 && s.iframes > 45) newAnim = 'hurt';
         else if (s.attackTimer > 0) newAnim = 'attack';
-        else if (!s.grounded && s.pvy < -1) newAnim = 'jump';
+        else if (!s.grounded && s.pvy < -1) {
+          if (s.isDoubleJumping) newAnim = 'double_jump';
+          else if (s.pvx * s.facing < -1) newAnim = 'jump_backward';
+          else if (Math.abs(s.pvx) > 1) newAnim = 'jump_forward';
+          else newAnim = 'jump';
+        }
         else if (!s.grounded && s.pvy > 1) newAnim = 'fall';
         else if (Math.abs(s.pvx) > 0.5 && s.grounded) newAnim = 'run';
         if (newAnim !== s.animState) { s.animState = newAnim; s.animFrame = 0; }
