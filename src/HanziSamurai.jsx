@@ -5506,6 +5506,7 @@ export default function HanziSamurai() {
   const [encounteredDialogues, setEncounteredDialogues] = useState([]);
   const [vocabTab, setVocabTab] = useState('words'); // 'words' or 'cries'
   const rafRef = useRef(null);
+  const uiFadeRef = useRef(null); // DOM ref for UI fade overlay
   const scrollBannersRef = useRef([]);
   const dialogueTimeoutRef = useRef(null);
   const gameStateRef = useRef('menu');
@@ -8862,9 +8863,10 @@ export default function HanziSamurai() {
         ctx.fillRect(0, 0, W, H);
       }
 
-      // Screen fade (smooth transitions)
+      // Screen fade (smooth transitions — canvas + UI overlay)
       screenFade.update();
       screenFade.draw(ctx, W, H);
+      if (uiFadeRef.current) uiFadeRef.current.style.opacity = screenFade.alpha;
 
       rafRef.current = requestAnimationFrame(loop);
     };
@@ -9129,7 +9131,7 @@ export default function HanziSamurai() {
               letterSpacing: '0.05em',
             }}
           >
-            {allFlipped ? '開始！' : `Study ${flippedCards.filter(Boolean).length}/${stageSkills.length}`}
+            {allFlipped ? 'Start' : `Study ${flippedCards.filter(Boolean).length}/${stageSkills.length}`}
           </button>
         </div>
       </div>
@@ -10289,6 +10291,9 @@ export default function HanziSamurai() {
           <p className="text-purple-200 text-sm mt-2 z-10" style={{ animation: 'fadeInUp 0.4s ease-out 0.2s both' }}>New skills incoming...</p>
         </div>
       )}
+
+      {/* UI fade overlay — synced to screenFade via ref for zero re-renders */}
+      <div ref={uiFadeRef} className="absolute inset-0 pointer-events-none z-[60]" style={{ background: '#000', opacity: 0 }} />
     </div>
   );
 }
