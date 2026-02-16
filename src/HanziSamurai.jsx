@@ -5459,6 +5459,160 @@ const clearSave = () => {
 };
 
 // ============================================================
+// INTRO STORY SCREEN (shown on first new game)
+// ============================================================
+function IntroStoryScreen({ lines, onDone }) {
+  const [phase, setPhase] = useState('fadein'); // fadein → typing → waiting → fadeout
+  const [opacity, setOpacity] = useState(0);
+  const [visibleLines, setVisibleLines] = useState(0);
+  const [charIdx, setCharIdx] = useState(0);
+  const skipRef = useRef(false);
+  const doneRef = useRef(false);
+  const lineRef = useRef(0);
+  const charRef = useRef(0);
+
+  useEffect(() => {
+    if (phase === 'fadein') {
+      let t = 0;
+      const id = setInterval(() => {
+        t += 0.02;
+        if (t >= 1) { setOpacity(1); setPhase('typing'); clearInterval(id); }
+        else setOpacity(t);
+      }, 30);
+      return () => clearInterval(id);
+    }
+    if (phase === 'typing') {
+      lineRef.current = 0;
+      charRef.current = 0;
+      setVisibleLines(0);
+      setCharIdx(0);
+      const id = setInterval(() => {
+        if (skipRef.current) {
+          setVisibleLines(lines.length - 1);
+          setCharIdx(999);
+          setPhase('waiting');
+          clearInterval(id);
+          return;
+        }
+        const currentLine = lines[lineRef.current] || '';
+        if (charRef.current >= currentLine.length) {
+          if (lineRef.current >= lines.length - 1) {
+            setPhase('waiting');
+            clearInterval(id);
+            return;
+          }
+          lineRef.current++;
+          charRef.current = 0;
+          setVisibleLines(lineRef.current);
+          setCharIdx(0);
+        } else {
+          charRef.current++;
+          setCharIdx(charRef.current);
+        }
+      }, 35);
+      return () => clearInterval(id);
+    }
+    if (phase === 'fadeout') {
+      let t = 1;
+      const id = setInterval(() => {
+        t -= 0.025;
+        if (t <= 0) {
+          setOpacity(0);
+          clearInterval(id);
+          if (!doneRef.current) { doneRef.current = true; onDone(); }
+        }
+        else setOpacity(t);
+      }, 30);
+      return () => clearInterval(id);
+    }
+  }, [phase, lines, onDone]);
+
+  const handleTap = useCallback(() => {
+    if (phase === 'fadein') return;
+    if (phase === 'typing') {
+      skipRef.current = true;
+      return;
+    }
+    if (phase === 'waiting') {
+      setPhase('fadeout');
+    }
+  }, [phase]);
+
+  return (
+    <div
+      onClick={handleTap}
+      style={{
+        opacity,
+        width: '100%',
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        cursor: 'pointer',
+        padding: '24px',
+        userSelect: 'none',
+      }}
+    >
+      <div style={{ maxWidth: '540px', width: '100%' }}>
+        {lines.slice(0, visibleLines + 1).map((line, i) => {
+          if (line === '') return <div key={i} style={{ height: '14px' }} />;
+          const isCurrentLine = i === visibleLines && phase === 'typing';
+          const displayText = isCurrentLine ? line.slice(0, charIdx) : line;
+          const isQuote = line.startsWith('"') || line.startsWith('\u201C');
+          return (
+            <p
+              key={i}
+              style={{
+                fontFamily: isQuote ? '"Cinzel", serif' : 'inherit',
+                fontSize: isQuote ? '13px' : '13px',
+                lineHeight: '1.8',
+                color: isQuote ? '#c8a050' : '#8a7a6a',
+                fontStyle: isQuote ? 'italic' : 'normal',
+                letterSpacing: '0.03em',
+                minHeight: '1.8em',
+              }}
+            >
+              {displayText}
+              {isCurrentLine && <span style={{ opacity: 0.6, animation: 'introBlink 1s step-end infinite' }}>|</span>}
+            </p>
+          );
+        })}
+      </div>
+
+      {phase === 'waiting' && (
+        <p style={{
+          marginTop: '32px',
+          fontSize: '11px',
+          color: '#5a4a3a',
+          letterSpacing: '0.15em',
+          animation: 'introPulse 2s ease-in-out infinite',
+        }}>
+          TAP TO CONTINUE
+        </p>
+      )}
+
+      {phase === 'typing' && (
+        <p style={{
+          position: 'absolute',
+          bottom: '24px',
+          fontSize: '10px',
+          color: '#3a3025',
+          letterSpacing: '0.1em',
+        }}>
+          TAP TO SKIP
+        </p>
+      )}
+
+      <style>{`
+        @keyframes introBlink { 0%, 50% { opacity: 0.6; } 51%, 100% { opacity: 0; } }
+        @keyframes introPulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.8; } }
+      `}</style>
+    </div>
+  );
+}
+
+// ============================================================
 // MAIN COMPONENT
 // ============================================================
 export default function HanziSamurai() {
@@ -5486,6 +5640,9 @@ export default function HanziSamurai() {
   const [reviewRatings, setReviewRatings] = useState({});
   const [reviewRevealed, setReviewRevealed] = useState(false);
   const [reviewIntro, setReviewIntro] = useState(true);
+  const [introLines, setIntroLines] = useState(null); // null or { lines: [], skills } for story intro
+  const [tutorialHint, setTutorialHint] = useState(null); // { text, timer } for in-game hints
+  const tutorialShown = useRef({}); // tracks which hints were already shown this session
   const [vocabDetail, setVocabDetail] = useState(null); // null or vocab object {hanzi,pinyin,english,hsk}
   const [fontReady, setFontReady] = useState(false);
   const [isEndless, setIsEndless] = useState(false);
@@ -5859,6 +6016,24 @@ export default function HanziSamurai() {
     screenFade.speed = 0.04;
     screenFade.color = '#000';
     screenFade.callback = null;
+    // Tutorial hints for early stages
+    setTutorialHint(null); // clear any lingering hint
+    if (stageNum === 1 && !tutorialShown.current.controls) {
+      tutorialShown.current.controls = true;
+      const hint = isMobile
+        ? 'Swipe left/right to move \u2022 Swipe up to jump \u2022 Collect scrolls to learn new words'
+        : 'Arrow keys to move \u2022 Space to jump \u2022 Collect scrolls to learn new words';
+      setTimeout(() => setTutorialHint(hint), 2000);
+      setTimeout(() => setTutorialHint(null), 9000);
+    }
+    if (stageNum === 2 && !tutorialShown.current.shields) {
+      tutorialShown.current.shields = true;
+      const hint = isMobile
+        ? 'Enemies now have shields! Tap the matching skill (1-4) to break them'
+        : 'Enemies now have shields! Press the matching skill key (1-4) to break them';
+      setTimeout(() => setTutorialHint(hint), 2500);
+      setTimeout(() => setTutorialHint(null), 10000);
+    }
   }, [stageNum, srsMap, isEndless, hskLevels]);
 
   // ============================================================
@@ -6429,6 +6604,15 @@ export default function HanziSamurai() {
               const newBanners = [...prev, { ...sc, isNew: !sc.isReview, id: Date.now() }];
               return newBanners.slice(-3);
             });
+            // Tutorial: after first scroll, explain skills
+            if (s.collected.length === 1 && !tutorialShown.current.skills) {
+              tutorialShown.current.skills = true;
+              const hint = isMobile
+                ? 'Tap skill buttons (1-4) to attack enemies'
+                : 'Press 1-4 to use skills against enemies';
+              setTimeout(() => setTutorialHint(hint), 1500);
+              setTimeout(() => setTutorialHint(null), 7500);
+            }
           }
         });
 
@@ -9023,13 +9207,59 @@ export default function HanziSamurai() {
   }
 
   // Portrait orientation gate — only the menu is allowed in portrait
-  if (isMobile && isPortrait && gameState !== 'menu' && gameState !== 'vocabulary' && gameState !== 'stats') {
+  if (isMobile && isPortrait && gameState !== 'menu' && gameState !== 'intro' && gameState !== 'vocabulary' && gameState !== 'stats') {
     return (
       <div className="w-screen h-[100dvh] bg-slate-900 flex flex-col items-center justify-center gap-4 text-center" style={{ padding: 'calc(32px + env(safe-area-inset-top, 0px)) calc(32px + env(safe-area-inset-right, 0px)) calc(32px + env(safe-area-inset-bottom, 0px)) calc(32px + env(safe-area-inset-left, 0px))' }}>
         <div className="text-6xl" style={{ animation: 'rotatePhone 2s ease-in-out infinite' }}>📱</div>
         <h2 className="text-xl font-bold text-amber-400">Rotate Your Device</h2>
         <p className="text-stone-400 text-sm">This game is best played in landscape mode</p>
         <style>{`@keyframes rotatePhone { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(90deg); } }`}</style>
+      </div>
+    );
+  }
+
+  // ============================================================
+  // INTRO STORY SCREEN
+  // ============================================================
+  if (gameState === 'intro') {
+    const storyLines = [
+      'The year is 1555.',
+      'Along the coast of Ming Dynasty China, terror reigns.',
+      'The Wōkòu \u2014 ruthless smuggler bands posing as Japanese pirates \u2014',
+      'have burned villages, plundered trade routes, and left',
+      'the coastal provinces in ruins.',
+      '',
+      'The Emperor of Japan, shamed by these outlaws who sail',
+      'under his flag, makes a fateful decision.',
+      '',
+      'He summons his finest warrior: Kōkin (光刃),',
+      '"The Luminous Blade," a samurai of unmatched discipline.',
+      '',
+      '"Cross the sea. Learn the language of our neighbors.',
+      'Only then can you tell friend from foe,',
+      'and restore honor to both our nations."',
+      '',
+      'Armed with his katana and an iron will,',
+      'Kōkin sets sail for China \u2014',
+      'where every character he masters',
+      'becomes a weapon in the fight ahead.',
+    ];
+    return (
+      <div
+        className="w-screen h-[100dvh] flex flex-col items-center justify-center"
+        style={{
+          background: '#000',
+          padding: 'env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)',
+        }}
+      >
+        <IntroStoryScreen
+          lines={storyLines}
+          onDone={() => {
+            if (introLines?.skills) setStageSkills(introLines.skills);
+            setIntroLines(null);
+            setGameState('skillSelect');
+          }}
+        />
       </div>
     );
   }
@@ -9373,9 +9603,11 @@ export default function HanziSamurai() {
                   clearSave();
                   setSrsMap({});
                   setStageNum(1);
+                  setHskLevels(null);
                   const skills = selectStageSkills(ALL_VOCAB, {}, 1);
                   setStageSkills(skills);
-                  setGameState('skillSelect');
+                  setIntroLines({ skills });
+                  setGameState('intro');
                 }
               })}
               className="w-full py-2 text-[11px] rounded transition-all text-left px-4"
@@ -9457,9 +9689,11 @@ export default function HanziSamurai() {
                     clearSave();
                     setSrsMap({});
                     setStageNum(1);
+                    setHskLevels(null);
                     const skills = selectStageSkills(ALL_VOCAB, {}, 1);
                     setStageSkills(skills);
-                    setGameState('skillSelect');
+                    setIntroLines({ skills });
+                    setGameState('intro');
                   }}
                   className="px-4 py-2 rounded text-xs font-bold" style={{ background: '#a52422', color: '#f5e6d0' }}
                 >
@@ -10419,6 +10653,24 @@ export default function HanziSamurai() {
             Wave {waveTransition.wave}
           </h2>
           <p className="text-purple-200 text-sm mt-2 z-10" style={{ animation: 'fadeInUp 0.4s ease-out 0.2s both' }}>New skills incoming...</p>
+        </div>
+      )}
+
+      {/* Tutorial hint overlay */}
+      {tutorialHint && (
+        <div className="absolute inset-x-0 flex justify-center pointer-events-none z-40" style={{ bottom: '18%' }}>
+          <div
+            className="px-4 py-2 rounded-lg text-center max-w-xs"
+            style={{
+              background: 'rgba(0,0,0,0.75)',
+              border: '1px solid rgba(200,160,80,0.3)',
+              animation: 'fadeInUp 0.4s ease-out',
+            }}
+          >
+            <p style={{ color: '#d4c4a0', fontSize: '12px', lineHeight: '1.5', letterSpacing: '0.02em' }}>
+              {tutorialHint}
+            </p>
+          </div>
         </div>
       )}
 
