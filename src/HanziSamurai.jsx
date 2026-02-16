@@ -4473,11 +4473,18 @@ const drawChineseMaster = (ctx, me, frame, skills) => {
     ctx.arc(x, hanziY, 35, 0, Math.PI * 2);
     ctx.fill();
 
-    // Hanzi character (ink brush style)
-    ctx.fillStyle = '#2a1a0a';
+    // Hanzi character (ink brush style with bold outline for readability)
     ctx.font = 'bold 36px "Noto Serif SC", serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 5;
+    ctx.lineJoin = 'round';
+    ctx.strokeText(hanzi, x, hanziY);
+    ctx.strokeStyle = '#1a0a00';
+    ctx.lineWidth = 2.5;
+    ctx.strokeText(hanzi, x, hanziY);
+    ctx.fillStyle = '#2a1a0a';
     ctx.fillText(hanzi, x, hanziY);
 
     // Circular countdown arc
