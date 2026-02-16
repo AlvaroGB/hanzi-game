@@ -6806,6 +6806,34 @@ export default function HanziSamurai() {
           }
         });
 
+        // ===== ENEMY-TO-ENEMY SEPARATION (prevent overlapping) =====
+        const aliveEnems = s.enemies.filter(e => e.hp > 0 && !e.dying);
+        for (let i = 0; i < aliveEnems.length; i++) {
+          const a = aliveEnems[i];
+          for (let j = i + 1; j < aliveEnems.length; j++) {
+            const b = aliveEnems[j];
+            // Only separate enemies on the same vertical level (within 10px)
+            if (Math.abs((a.y + a.h) - (b.y + b.h)) > 10) continue;
+            const minDist = (a.w + b.w) * 0.45; // desired minimum gap
+            const cx = (a.x + a.w / 2) - (b.x + b.w / 2);
+            const dist = Math.abs(cx);
+            if (dist < minDist) {
+              // Soft push: stronger when more overlapped
+              const overlap = minDist - dist;
+              const push = Math.min(overlap * 0.15, 2); // gentle, capped at 2px/frame
+              const dir = cx >= 0 ? 1 : -1;
+              // Don't push if attacking or in telegraph
+              if (!a.attackState) a.x += dir * push;
+              if (!b.attackState) b.x -= dir * push;
+              // Re-clamp to patrol bounds
+              if (a.x < a.pL) a.x = a.pL;
+              if (a.x > a.pR) a.x = a.pR;
+              if (b.x < b.pL) b.x = b.pL;
+              if (b.x > b.pR) b.x = b.pR;
+            }
+          }
+        }
+
         // ===== SKILL PROJECTILES =====
         s.skillProjectiles = s.skillProjectiles.map(proj => {
           // Stagger delay for multi-shot skills
