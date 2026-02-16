@@ -5295,11 +5295,11 @@ export default function HanziSamurai() {
         // If player was walking on terrain (not platform, not jumping), snap to terrain surface
         if (wasGrounded && !wasOnPlatform && s.pvy >= 0 && s.pvy <= 1.5) {
           const walkGroundY = getGroundY(s.px + s.pw / 2, s.heightmap);
-          s.py = walkGroundY - s.ph; s.pvy = 0; s.grounded = true;
+          s.py = walkGroundY - s.ph; s.pvy = 0; s.grounded = true; s.canDoubleJump = true;
         }
 
         for (const p of stage.platforms) {
-          if (p.fallen) continue;
+          if (p.fallen || p.type === 'ground') continue; // Skip legacy ground platform — terrain uses heightmap
           // Horizontal overlap check (shared by all platform types)
           if (s.px + s.pw <= p.x || s.px >= p.x + p.w) continue;
           const feetY = s.py + s.ph;
@@ -5583,13 +5583,22 @@ export default function HanziSamurai() {
             if (e.type !== 5) {
               e.vy += 0.4;
               e.y += e.vy;
+              let stunnedOnPlat = false;
               for (const p of stage.platforms) {
-                if (p.fallen) continue;
+                if (p.fallen || p.type === 'ground') continue; // Skip legacy ground platform
                 if (e.x + e.w > p.x && e.x < p.x + p.w &&
                     e.y + e.h > p.y && e.y + e.h < p.y + p.h + e.vy + 5 && e.vy >= 0) {
                   e.y = p.y - e.h;
                   e.vy = 0;
+                  stunnedOnPlat = true;
                   break;
+                }
+              }
+              // Terrain ground collision for stunned enemies (prevents falling through ground)
+              if (!stunnedOnPlat) {
+                const stunnedGroundY = getGroundY(e.x + e.w / 2, stage.heightmap);
+                if (e.y + e.h >= stunnedGroundY && e.vy >= 0) {
+                  e.y = stunnedGroundY - e.h; e.vy = 0;
                 }
               }
             }
@@ -5694,7 +5703,7 @@ export default function HanziSamurai() {
             // Platform collision detection
             let onPlatform = false;
             for (const p of stage.platforms) {
-              if (p.fallen) continue;
+              if (p.fallen || p.type === 'ground') continue; // Skip legacy ground platform — terrain uses heightmap
               if (e.x + e.w <= p.x || e.x >= p.x + p.w) continue;
               if (e.vy >= 0 && ePrevFeetY <= p.y + 2 && e.y + e.h >= p.y) {
                 e.y = p.y - e.h;
@@ -5722,8 +5731,8 @@ export default function HanziSamurai() {
               e.vy = 0;
               e.x = (e.pL + e.pR) / 2;  // Respawn in middle of patrol range
             }
-            // Ground collision for on-ground enemies (follows terrain)
-            if (e.og && !onPlatform && e.y + e.h > _eGroundY && e.vy >= 0) {
+            // Ground snap for on-ground enemies: always follow terrain (up AND down)
+            if (e.og && !onPlatform) {
               e.y = _eGroundY - e.h; e.vy = 0;
             }
           }
