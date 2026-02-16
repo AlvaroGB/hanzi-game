@@ -5219,7 +5219,7 @@ export default function HanziSamurai() {
 
     if (action === 'left') touchRef.current.left = true;
     if (action === 'right') touchRef.current.right = true;
-    if (action === 'jump') {
+    if (action === 'jump' && !s.masterEncounter) {
       touchRef.current.jump = true;
       // Trigger jump logic
       if (s.grounded) {
@@ -5229,7 +5229,14 @@ export default function HanziSamurai() {
       } else if (s.canDoubleJump) {
         s.pvy = -9;
         s.canDoubleJump = false;
+        s.isDoubleJumping = true;
         playSound('jump');
+        for (let i = 0; i < 6; i++) {
+          particles.spawn('dust', s.px + s.pw / 2, s.py + s.ph, {
+            vx: (Math.random() - 0.5) * 3,
+            vy: Math.random() * 2,
+          });
+        }
       }
     }
     if (action.startsWith('skill')) {
