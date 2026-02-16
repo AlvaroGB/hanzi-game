@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import HSK_VOCABULARY from './hsk-vocabulary.json';
-import { auth, signInWithGoogle, signOutUser, onAuthChange, saveToCloud, loadFromCloud, deleteCloudSave } from './firebase';
+import { auth, signInWithGoogle, signOutUser, onAuthChange, saveToCloud, loadFromCloud, deleteCloudSave, deleteUserData } from './firebase';
 
 // ============================================================
 // VOCABULARY DATA (HSK 1-3, loaded from generated JSON)
@@ -9616,6 +9616,39 @@ export default function HanziSamurai() {
                 ) : (
                   <span className="text-xs" style={{ color: '#6a5a42' }}>Not signed in</span>
                 )}
+              </div>
+
+              {/* Data & Privacy */}
+              <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
+                <label className="text-[10px] font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>Data &amp; Privacy</label>
+                <div className="flex items-center justify-between">
+                  <a href="/privacy-policy.html" target="_blank" rel="noopener" className="text-[10px]" style={{ color: '#7a6a52', textDecoration: 'underline' }}>Privacy Policy</a>
+                  {user && (
+                    <button
+                      onClick={() => {
+                        if (window.confirm('This will permanently delete your account and all saved progress. This cannot be undone. Continue?')) {
+                          deleteUserData().then(() => {
+                            localStorage.removeItem('hanziSamurai_save');
+                            setSrsMap({});
+                            setStageNum(1);
+                            setGameStats(defaultStats());
+                            setHskLevels(null);
+                            setIsGuest(false);
+                            setShowSettings(false);
+                            setGameState('menu');
+                          }).catch(e => {
+                            console.warn('Delete failed:', e);
+                            window.alert('Failed to delete data. Please try again or contact hanzisamurai@proton.me');
+                          });
+                        }
+                      }}
+                      className="text-[10px]"
+                      style={{ color: '#a04040', padding: 0, background: 'none', border: 'none' }}
+                    >
+                      Delete My Data
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           </div>

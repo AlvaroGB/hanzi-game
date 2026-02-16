@@ -3,6 +3,7 @@ import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   onAuthStateChanged,
 } from 'firebase/auth';
@@ -29,7 +30,20 @@ export const db = getFirestore(app);
 
 const googleProvider = new GoogleAuthProvider();
 
-export const signInWithGoogle = () => signInWithPopup(auth, googleProvider);
+// Use redirect on mobile/TWA (popups blocked), popup on desktop
+const isMobileOrTWA = () => {
+  if (typeof window === 'undefined') return false;
+  // TWA sets display-mode: standalone and has no browser chrome
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches
+    || window.navigator.standalone === true;
+  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  return isMobile || isStandalone;
+};
+
+export const signInWithGoogle = () =>
+  isMobileOrTWA()
+    ? signInWithRedirect(auth, googleProvider)
+    : signInWithPopup(auth, googleProvider);
 
 export const signOutUser = () => signOut(auth);
 
@@ -45,3 +59,13 @@ export const loadFromCloud = async (uid) => {
 
 export const deleteCloudSave = (uid) =>
   deleteDoc(doc(db, 'saves', uid));
+
+// GDPR: delete all user data (cloud save + auth account)
+export const deleteUserData = async () => {
+  const user = auth.currentUser;
+  if (!user) throw new Error('Not signed in');
+  // Delete cloud save first
+  await deleteCloudSave(user.uid).catch(() => {});
+  // Delete the Firebase Auth account
+  await user.delete();
+};

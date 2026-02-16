@@ -13,20 +13,26 @@ export default defineConfig({
       manifest: {
         name: '漢字俠 Hanzi Samurai',
         short_name: 'Hanzi Samurai',
-        description: 'Learn Chinese characters through samurai combat',
-        theme_color: '#1e293b',
-        background_color: '#0f172a',
+        description: 'Learn Chinese characters through samurai combat — HSK 1-3 vocabulary with spaced repetition',
+        theme_color: '#0f0a06',
+        background_color: '#0f0a06',
         display: 'standalone',
         orientation: 'any',
         start_url: '/',
+        scope: '/',
+        lang: 'en',
+        categories: ['education', 'games'],
         icons: [
           { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
           { src: '/icons/icon-512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
+        screenshots: [],
+        prefer_related_applications: false,
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,woff2}'],
+        globPatterns: ['**/*.{js,css,html,woff2,png,json}'],
+        navigateFallback: '/index.html',
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
