@@ -2433,36 +2433,75 @@ const selectStageSkills = (allVocab, srsMap, stageNum, hskLevels = null) => {
   let pool = shuffle(studied);
 
   // If not enough studied words yet, pad with basic HSK1 words for beginners
-  // These become "starter" skills that will be properly learned through scrolls
   if (pool.length < 4) {
     const basics = available.slice(0, 30).filter(v => !pool.some(p => p.hanzi === v.hanzi));
     pool = [...pool, ...shuffle(basics)];
   }
 
-  // Select 4 skills ensuring NO HOMOPHONES (identical pinyin)
+  // --- Diversity-aware skill selection ---
+  // Goal: pick 4 words that are distinct enough to be memorable, not confusable.
+  // Reject candidates that are too similar to already-selected words:
+  //  1. Same first character (哪里/哪些/哪儿 all start with 哪)
+  //  2. Same pinyin root (first 2 toneless chars: na/na/na)
+  //  3. Same core English meaning (where/where, which/which)
+  //  4. Exact same pinyin (homophones)
+
+  const stripTones = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[0-9]/g, '').trim();
+  const pinyinRoot = s => { const p = stripTones(s); return p.length >= 2 ? p.slice(0, 2) : p; };
+  // Extract core English meaning: first word, stripped of articles/prepositions
+  const meaningKey = s => {
+    const words = s.toLowerCase().replace(/[()]/g, '').split(/[\s,;/]+/);
+    const skip = new Set(['a', 'an', 'the', 'to', 'be', 'of', 'in', 'on', 'at', 'for', 'not']);
+    return words.find(w => w.length > 0 && !skip.has(w)) || words[0] || '';
+  };
+
   const selected = [];
-  const usedPinyin = new Set();
+  const usedFirstChar = new Set();
+  const usedPinyinFull = new Set();
+  const usedPinyinRoot = new Set();
+  const usedMeaning = new Set();
 
   for (const v of pool) {
     if (selected.length >= 4) break;
 
-    // Normalize pinyin for comparison (remove tone numbers, convert to lowercase)
-    const normalizedPinyin = v.pinyin.toLowerCase().replace(/[0-9]/g, '').trim();
+    const fc = v.hanzi[0];
+    const pFull = stripTones(v.pinyin);
+    const pRoot = pinyinRoot(v.pinyin);
+    const mk = meaningKey(v.english);
 
-    // Skip if this exact pinyin is already used
-    if (usedPinyin.has(normalizedPinyin)) continue;
+    // Reject if too similar to any already-selected word
+    if (usedFirstChar.has(fc)) continue;
+    if (usedPinyinFull.has(pFull)) continue;
+    if (usedPinyinRoot.has(pRoot)) continue;
+    if (usedMeaning.has(mk)) continue;
 
     selected.push(v);
-    usedPinyin.add(normalizedPinyin);
+    usedFirstChar.add(fc);
+    usedPinyinFull.add(pFull);
+    usedPinyinRoot.add(pRoot);
+    usedMeaning.add(mk);
   }
 
-  // Fallback: if we still don't have 4, take any remaining (shouldn't happen with good vocab)
+  // Relaxed fallback: if strict rules couldn't find 4, relax pinyin-root check
   if (selected.length < 4) {
     for (const v of pool) {
       if (selected.length >= 4) break;
-      if (!selected.some(s => s.hanzi === v.hanzi)) {
-        selected.push(v);
-      }
+      if (selected.some(s => s.hanzi === v.hanzi)) continue;
+      const fc = v.hanzi[0];
+      const pFull = stripTones(v.pinyin);
+      if (usedFirstChar.has(fc)) continue;
+      if (usedPinyinFull.has(pFull)) continue;
+      selected.push(v);
+      usedFirstChar.add(fc);
+      usedPinyinFull.add(pFull);
+    }
+  }
+
+  // Last resort: just fill remaining slots with anything unique
+  if (selected.length < 4) {
+    for (const v of pool) {
+      if (selected.length >= 4) break;
+      if (!selected.some(s => s.hanzi === v.hanzi)) selected.push(v);
     }
   }
 
