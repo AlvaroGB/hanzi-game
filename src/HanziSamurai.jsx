@@ -5566,7 +5566,12 @@ function IntroStoryScreen({ pages, onDone }) {
           if (isLastPage) {
             if (!doneRef.current) { doneRef.current = true; onDone(); }
           } else {
-            // Advance to next page and fade back in
+            // Reset text state before advancing to avoid stale content flash
+            setVisibleLines(0);
+            setCharIdx(0);
+            lineRef.current = 0;
+            charRef.current = 0;
+            skipRef.current = false;
             setPageIdx(p => p + 1);
             setPhase('fadein');
           }
@@ -5630,29 +5635,18 @@ function IntroStoryScreen({ pages, onDone }) {
         })}
       </div>
 
-      {phase === 'waiting' && (
-        <p style={{
-          marginTop: '32px',
-          fontSize: '11px',
-          color: '#5a4a3a',
-          letterSpacing: '0.15em',
-          animation: 'introPulse 2s ease-in-out infinite',
-        }}>
-          TAP TO CONTINUE
-        </p>
-      )}
-
-      {phase === 'typing' && (
-        <p style={{
-          position: 'absolute',
-          bottom: '24px',
-          fontSize: '10px',
-          color: '#3a3025',
-          letterSpacing: '0.1em',
-        }}>
-          TAP TO SKIP
-        </p>
-      )}
+      <p style={{
+        position: 'absolute',
+        bottom: '24px',
+        fontSize: phase === 'waiting' ? '11px' : '10px',
+        color: phase === 'waiting' ? '#5a4a3a' : '#3a3025',
+        letterSpacing: phase === 'waiting' ? '0.15em' : '0.1em',
+        animation: phase === 'waiting' ? 'introPulse 2s ease-in-out infinite' : 'none',
+        opacity: (phase === 'waiting' || phase === 'typing') ? 1 : 0,
+        transition: 'opacity 0.3s',
+      }}>
+        {phase === 'waiting' ? 'TAP TO CONTINUE' : 'TAP TO SKIP'}
+      </p>
 
       <style>{`
         @keyframes introBlink { 0%, 50% { opacity: 0.6; } 51%, 100% { opacity: 0; } }
