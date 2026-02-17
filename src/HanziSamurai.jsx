@@ -5500,77 +5500,72 @@ const clearSave = () => {
 // ============================================================
 // INTRO STORY SCREEN (shown on first new game)
 // ============================================================
+// Each page is an array of paragraphs (strings). Empty string = blank spacer line.
+// Text is revealed character-by-character with a typewriter effect.
+// All paragraphs are always in the DOM (invisible until revealed) to prevent layout shifts.
 function IntroStoryScreen({ pages, onDone }) {
   const [pageIdx, setPageIdx] = useState(0);
   const [phase, setPhase] = useState('fadein'); // fadein → typing → waiting → fadeout
   const [opacity, setOpacity] = useState(0);
-  const [visibleLines, setVisibleLines] = useState(0);
-  const [charIdx, setCharIdx] = useState(0);
+  // totalChars = total characters revealed so far across all paragraphs on current page
+  const [totalChars, setTotalChars] = useState(0);
   const skipRef = useRef(false);
   const doneRef = useRef(false);
-  const lineRef = useRef(0);
-  const charRef = useRef(0);
 
   const lines = pages[pageIdx];
   const isLastPage = pageIdx >= pages.length - 1;
+
+  // Compute cumulative char counts per paragraph for the current page
+  // cumLen[i] = total chars in paragraphs 0..i (excluding spacers which have 0 length)
+  const cumLen = [];
+  let runningTotal = 0;
+  for (let i = 0; i < lines.length; i++) {
+    runningTotal += lines[i].length;
+    cumLen.push(runningTotal);
+  }
+  const pageTotal = runningTotal;
 
   useEffect(() => {
     if (phase === 'fadein') {
       let t = 0;
       const id = setInterval(() => {
-        t += 0.02;
+        t += 0.025;
         if (t >= 1) { setOpacity(1); setPhase('typing'); clearInterval(id); }
         else setOpacity(t);
       }, 30);
       return () => clearInterval(id);
     }
     if (phase === 'typing') {
-      lineRef.current = 0;
-      charRef.current = 0;
       skipRef.current = false;
-      setVisibleLines(0);
-      setCharIdx(0);
+      setTotalChars(0);
+      let count = 0;
       const id = setInterval(() => {
         if (skipRef.current) {
-          setVisibleLines(lines.length - 1);
-          setCharIdx(999);
+          setTotalChars(pageTotal);
           setPhase('waiting');
           clearInterval(id);
           return;
         }
-        const currentLine = lines[lineRef.current] || '';
-        if (charRef.current >= currentLine.length) {
-          if (lineRef.current >= lines.length - 1) {
-            setPhase('waiting');
-            clearInterval(id);
-            return;
-          }
-          lineRef.current++;
-          charRef.current = 0;
-          setVisibleLines(lineRef.current);
-          setCharIdx(0);
-        } else {
-          charRef.current++;
-          setCharIdx(charRef.current);
+        count++;
+        setTotalChars(count);
+        if (count >= pageTotal) {
+          setPhase('waiting');
+          clearInterval(id);
         }
-      }, 35);
+      }, 30);
       return () => clearInterval(id);
     }
     if (phase === 'fadeout') {
       let t = 1;
       const id = setInterval(() => {
-        t -= 0.025;
+        t -= 0.03;
         if (t <= 0) {
           setOpacity(0);
           clearInterval(id);
           if (isLastPage) {
             if (!doneRef.current) { doneRef.current = true; onDone(); }
           } else {
-            // Reset text state before advancing to avoid stale content flash
-            setVisibleLines(0);
-            setCharIdx(0);
-            lineRef.current = 0;
-            charRef.current = 0;
+            setTotalChars(0);
             skipRef.current = false;
             setPageIdx(p => p + 1);
             setPhase('fadein');
@@ -5580,17 +5575,12 @@ function IntroStoryScreen({ pages, onDone }) {
       }, 30);
       return () => clearInterval(id);
     }
-  }, [phase, lines, isLastPage, onDone]);
+  }, [phase, pageTotal, isLastPage, onDone]);
 
   const handleTap = useCallback(() => {
     if (phase === 'fadein') return;
-    if (phase === 'typing') {
-      skipRef.current = true;
-      return;
-    }
-    if (phase === 'waiting') {
-      setPhase('fadeout');
-    }
+    if (phase === 'typing') { skipRef.current = true; return; }
+    if (phase === 'waiting') setPhase('fadeout');
   }, [phase]);
 
   return (
@@ -5605,31 +5595,43 @@ function IntroStoryScreen({ pages, onDone }) {
         alignItems: 'center',
         justifyContent: 'center',
         cursor: 'pointer',
-        padding: '24px',
+        padding: '24px 24px 60px',
         userSelect: 'none',
+        position: 'relative',
       }}
     >
-      <div style={{ maxWidth: '540px', width: '100%' }}>
-        {lines.slice(0, visibleLines + 1).map((line, i) => {
-          if (line === '') return <div key={`${pageIdx}-${i}`} style={{ height: '14px' }} />;
-          const isCurrentLine = i === visibleLines && phase === 'typing';
-          const displayText = isCurrentLine ? line.slice(0, charIdx) : line;
+      <div style={{ maxWidth: '480px', width: '100%' }}>
+        {lines.map((line, i) => {
+          // How many chars have been "spent" before this paragraph
+          const charsBefore = i > 0 ? cumLen[i - 1] : 0;
+          const charsForThis = totalChars - charsBefore;
+
+          if (line === '') {
+            // Spacer — always present for stable layout, invisible until reached
+            return <div key={`${pageIdx}-${i}`} style={{ height: '12px' }} />;
+          }
+
+          const revealed = Math.max(0, Math.min(line.length, charsForThis));
+          const isTyping = revealed > 0 && revealed < line.length && phase === 'typing';
           const isQuote = line.startsWith('"') || line.startsWith('\u201C');
+          const textColor = isQuote ? '#c8a050' : '#8a7a6a';
+
           return (
             <p
               key={`${pageIdx}-${i}`}
               style={{
                 fontFamily: isQuote ? '"Cinzel", serif' : 'inherit',
                 fontSize: '13px',
-                lineHeight: '1.8',
-                color: isQuote ? '#c8a050' : '#8a7a6a',
+                lineHeight: '1.9',
+                color: revealed > 0 ? textColor : 'transparent',
                 fontStyle: isQuote ? 'italic' : 'normal',
                 letterSpacing: '0.03em',
-                minHeight: '1.8em',
               }}
             >
-              {displayText}
-              {isCurrentLine && <span style={{ opacity: 0.6, animation: 'introBlink 1s step-end infinite' }}>|</span>}
+              {/* Show revealed portion in color, rest invisible but present for layout */}
+              <span>{line.slice(0, revealed)}</span>
+              {isTyping && <span style={{ color: textColor, opacity: 0.5, animation: 'introBlink 1s step-end infinite' }}>|</span>}
+              <span style={{ color: 'transparent' }}>{line.slice(revealed)}</span>
             </p>
           );
         })}
@@ -5637,7 +5639,7 @@ function IntroStoryScreen({ pages, onDone }) {
 
       <p style={{
         position: 'absolute',
-        bottom: '24px',
+        bottom: '20px',
         fontSize: phase === 'waiting' ? '11px' : '10px',
         color: phase === 'waiting' ? '#5a4a3a' : '#3a3025',
         letterSpacing: phase === 'waiting' ? '0.15em' : '0.1em',
@@ -9270,27 +9272,16 @@ export default function HanziSamurai() {
       [
         'The year is 1555.',
         '',
-        'Along the coast of Ming Dynasty China, terror reigns.',
-        'The Wōkòu \u2014 ruthless smuggler bands posing as',
-        'Japanese pirates \u2014 have burned villages,',
-        'plundered trade routes, and left the coastal',
-        'provinces in ruins.',
+        'Along the coast of Ming Dynasty China, terror reigns. The Wōkòu \u2014 ruthless smuggler bands posing as Japanese pirates \u2014 have burned villages, plundered trade routes, and left the coastal provinces in ruins.',
         '',
-        'The Emperor of Japan, shamed by these outlaws',
-        'who sail under his flag, makes a fateful decision.',
+        'The Emperor of Japan, shamed by these outlaws who sail under his flag, makes a fateful decision.',
       ],
       [
-        'He summons his finest warrior: Kōkin (光刃),',
-        '"The Luminous Blade."',
+        'He summons his finest warrior: Kōkin (光刃), "The Luminous Blade."',
         '',
-        '"Cross the sea. Learn the language of our neighbors.',
-        'Only then can you tell friend from foe,',
-        'and restore honor to both our nations."',
+        '"Cross the sea. Learn the language of our neighbors. Only then can you tell friend from foe, and restore honor to both our nations."',
         '',
-        'Armed with his katana and an iron will,',
-        'Kōkin sets sail for China \u2014',
-        'where every character he masters',
-        'becomes a weapon in the fight ahead.',
+        'Armed with his katana and an iron will, Kōkin sets sail for China \u2014 where every character he masters becomes a weapon in the fight ahead.',
       ],
     ];
     return (
