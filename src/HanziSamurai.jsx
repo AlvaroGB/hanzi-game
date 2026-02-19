@@ -6185,7 +6185,7 @@ export default function HanziSamurai() {
       if (s && _slowMoEnabled) { s.slowMo = 0.5; s.slowMoTimer = 15; }
     }
 
-    if (e.dlg && e.type !== 5) {
+    if (e.dlg && e.type !== 5 && !(s && s.masterEncounter)) {
       // Clear previous dialogue timeout
       if (dialogueTimeoutRef.current) clearTimeout(dialogueTimeoutRef.current);
       setDialogueCapture({
@@ -6429,6 +6429,10 @@ export default function HanziSamurai() {
           const aliveEnemies = s.enemies.filter(e => e.hp > 0 && !e.dying);
           masterUsedThisGame.current = true; // once per game
           s.masterEncounterTriggered = true;  // also mark on state to prevent re-entry this frame
+          // Clear all HUD notifications so they don't overlap the master
+          setScrollBanners([]);
+          setDialogueCapture(null);
+          if (dialogueTimeoutRef.current) { clearTimeout(dialogueTimeoutRef.current); dialogueTimeoutRef.current = null; }
           // Find enemies currently on screen
           const screenL = s.camX, screenR = s.camX + W;
           const vanished = aliveEnemies.filter(e => e.x + e.w > screenL && e.x < screenR).map(e => e.id);
@@ -6642,11 +6646,13 @@ export default function HanziSamurai() {
               s.pendingVocab.push(sc);
             }
 
-            // Show banner — persists until replaced by next scroll pickup
-            setScrollBanners(prev => {
-              const newBanners = [...prev, { ...sc, isNew: !sc.isReview, id: Date.now() }];
-              return newBanners.slice(-3);
-            });
+            // Show banner — persists until replaced by next scroll pickup (suppress during master)
+            if (!s.masterEncounter) {
+              setScrollBanners(prev => {
+                const newBanners = [...prev, { ...sc, isNew: !sc.isReview, id: Date.now() }];
+                return newBanners.slice(-3);
+              });
+            }
             // Tutorial: after first scroll, explain skills
             if (s.collected.length === 1 && !tutorialShown.current.skills) {
               tutorialShown.current.skills = true;
