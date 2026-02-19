@@ -9353,7 +9353,7 @@ export default function HanziSamurai() {
         <div className={`relative z-10 flex items-center justify-center w-full max-w-[700px] px-4 ${isPortrait ? 'flex-col-reverse gap-4 pt-10' : 'flex-row gap-8'}`}>
 
           {/* LEFT SIDE — Navigation */}
-          <div className={`flex flex-col gap-2.5 shrink-0 ${isPortrait ? 'w-full max-w-[280px]' : 'w-48'}`}>
+          <div className={`flex flex-col shrink-0 ${isPortrait ? 'gap-2.5 w-full max-w-[280px]' : 'gap-1.5 w-48'}`}>
             {/* New Game — primary when no save, hidden here when save exists */}
             {!savedGame && (
               <button
@@ -9366,7 +9366,7 @@ export default function HanziSamurai() {
                   masterUsedThisGame.current = false;
                   setGameState('hskSelect');
                 })}
-                className="w-full py-2.5 text-xs font-bold rounded transition-all text-left px-4"
+                className={`w-full ${isPortrait ? 'py-2.5' : 'py-1.5'} text-xs font-bold rounded transition-all text-left px-4`}
                 style={{ background: '#a52422', color: '#f5e6d0', borderLeft: '3px solid #d4442e' }}
               >
                 ▶ New Game
@@ -9386,7 +9386,7 @@ export default function HanziSamurai() {
                   setStageSkills(skills);
                   setGameState('skillSelect');
                 })}
-                className="w-full py-2.5 text-xs font-bold rounded transition-all text-left px-4"
+                className={`w-full ${isPortrait ? 'py-2.5' : 'py-1.5'} text-xs font-bold rounded transition-all text-left px-4`}
                 style={{ background: '#a52422', color: '#f5e6d0', borderLeft: '3px solid #d4442e' }}
               >
                 <span className="block">▶ Continue</span>
@@ -9407,7 +9407,7 @@ export default function HanziSamurai() {
                 setGameState('skillSelect');
               })}
               disabled={!canEndless}
-              className="w-full py-2.5 text-xs font-bold rounded transition-all text-left px-4"
+              className={`w-full ${isPortrait ? 'py-2.5' : 'py-1.5'} text-xs font-bold rounded transition-all text-left px-4`}
               style={{
                 background: canEndless ? '#4a1942' : '#2a1a12',
                 color: canEndless ? '#e0c0e0' : '#5a4a3a',
@@ -9420,50 +9420,50 @@ export default function HanziSamurai() {
               {!canEndless && <span className="block text-[9px] font-normal" style={{ color: '#5a4a3a' }}>Study 50+ words to unlock ({studiedWords}/50)</span>}
             </button>
 
-            {/* Vocabulary — dark teal/jade */}
-            <button
-              onClick={menuAction(() => setGameState('vocabulary'))}
-              className="w-full py-2.5 text-xs font-bold rounded transition-all text-left px-4"
-              style={{ background: '#1a3a2a', color: '#a0d0b0', borderLeft: '3px solid #308050' }}
-            >
-              📖 Vocabulary
-            </button>
-
-            {/* Stats — slate blue */}
-            <button
-              onClick={menuAction(() => setGameState('stats'))}
-              className="w-full py-2.5 text-xs font-bold rounded transition-all text-left px-4"
-              style={{ background: '#1a2a3a', color: '#a0b8d0', borderLeft: '3px solid #4070a0' }}
-            >
-              📊 Stats
-            </button>
+            {/* Vocabulary + Stats — side by side in landscape */}
+            <div className={isPortrait ? 'flex flex-col gap-2.5' : 'flex gap-1.5'}>
+              <button
+                onClick={menuAction(() => setGameState('vocabulary'))}
+                className={`${isPortrait ? 'w-full' : 'flex-1'} ${isPortrait ? 'py-2.5' : 'py-1.5'} text-xs font-bold rounded transition-all text-left px-4`}
+                style={{ background: '#1a3a2a', color: '#a0d0b0', borderLeft: '3px solid #308050' }}
+              >
+                📖 Vocabulary
+              </button>
+              <button
+                onClick={menuAction(() => setGameState('stats'))}
+                className={`${isPortrait ? 'w-full' : 'flex-1'} ${isPortrait ? 'py-2.5' : 'py-1.5'} text-xs font-bold rounded transition-all text-left px-4`}
+                style={{ background: '#1a2a3a', color: '#a0b8d0', borderLeft: '3px solid #4070a0' }}
+              >
+                📊 Stats
+              </button>
+            </div>
 
             {/* Divider */}
-            <div style={{ height: '1px', background: 'linear-gradient(90deg, transparent, #5a4030, transparent)', margin: '2px 0' }} />
+            <div style={{ height: '1px', background: 'linear-gradient(90deg, transparent, #5a4030, transparent)', margin: '0' }} />
 
-            {/* How to Play — subtle, helper action */}
-            <button
-              onClick={() => setHowToPlayStep(0)}
-              className="w-full py-2 text-[11px] rounded transition-all text-left px-4"
-              style={{ background: 'transparent', color: '#8a7a6a', border: '1px solid #3a3025', borderLeft: '3px solid #3a3025' }}
-            >
-              How to Play
-            </button>
-
-            {/* Support — Ko-fi link */}
-            <button
-              onClick={() => window.open('https://ko-fi.com/alvarogarcia3724', '_blank', 'noopener')}
-              className="w-full py-2 text-[11px] rounded transition-all text-left px-4"
-              style={{ background: 'transparent', color: '#8a7a6a', border: '1px solid #3a3025', borderLeft: '3px solid #3a3025' }}
-            >
-              ☕ Support the Developer
-            </button>
+            {/* Secondary actions — side by side in landscape */}
+            <div className={isPortrait ? 'flex flex-col gap-2.5' : 'flex gap-1.5'}>
+              <button
+                onClick={() => setHowToPlayStep(0)}
+                className={`${isPortrait ? 'w-full' : 'flex-1'} ${isPortrait ? 'py-2' : 'py-1'} text-[11px] rounded transition-all text-left px-3`}
+                style={{ background: 'transparent', color: '#8a7a6a', border: '1px solid #3a3025', borderLeft: '3px solid #3a3025' }}
+              >
+                How to Play
+              </button>
+              <button
+                onClick={() => window.open('https://ko-fi.com/alvarogarcia3724', '_blank', 'noopener')}
+                className={`${isPortrait ? 'w-full' : 'flex-1'} ${isPortrait ? 'py-2' : 'py-1'} text-[11px] rounded transition-all text-left px-3`}
+                style={{ background: 'transparent', color: '#8a7a6a', border: '1px solid #3a3025', borderLeft: '3px solid #3a3025' }}
+              >
+                ☕ Support
+              </button>
+            </div>
 
             {/* New Game (secondary) — only when save exists */}
             {savedGame && (
               <button
                 onClick={menuAction(() => setShowNewGameConfirm(true))}
-                className="w-full py-2 text-[11px] rounded transition-all text-left px-4"
+                className={`w-full ${isPortrait ? 'py-2' : 'py-1'} text-[11px] rounded transition-all text-left px-3`}
                 style={{ background: 'transparent', color: '#7a6a5a', border: '1px solid #3a3025', borderLeft: '3px solid #3a3025' }}
               >
                 New Game

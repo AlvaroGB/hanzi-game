@@ -45,20 +45,18 @@ getRedirectResult(auth).then((result) => {
   }
 });
 
-// Use redirect on mobile/TWA (popups blocked), popup on desktop
-const isMobileOrTWA = () => {
-  if (typeof window === 'undefined') return false;
-  const isStandalone = window.matchMedia('(display-mode: standalone)').matches
-    || window.navigator.standalone === true;
-  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-  return isMobile || isStandalone;
-};
-
+// Always try popup first (works on all modern browsers including mobile).
+// Only fall back to redirect if popup is explicitly blocked (e.g. TWA/webview).
 // IMPORTANT: signInWithPopup MUST be called synchronously within the user
 // gesture call stack.  Wrapping in async/await defers it to a microtask,
 // causing browsers to silently block the popup with no error.
 export const signInWithGoogle = () => {
-  if (isMobileOrTWA()) {
+  // In standalone/TWA mode, popups are always blocked — use redirect directly
+  const isStandalone = typeof window !== 'undefined' && (
+    window.matchMedia('(display-mode: standalone)').matches
+    || window.navigator.standalone === true
+  );
+  if (isStandalone) {
     return signInWithRedirect(auth, googleProvider);
   }
   // Call synchronously — returns a promise, but the popup opens NOW
