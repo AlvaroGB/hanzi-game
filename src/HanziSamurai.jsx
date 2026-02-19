@@ -5628,8 +5628,8 @@ export default function HanziSamurai() {
     if (stageNum === 2 && !tutorialShown.current.shields) {
       tutorialShown.current.shields = true;
       const hint = isMobile
-        ? 'Enemies now have shields! Tap the matching skill to break them'
-        : 'Enemies now have shields! Press the matching skill to break them';
+        ? 'Enemies have shields! Tap the matching skill, or hold 🎤 and say the word in Chinese to shatter it'
+        : 'Enemies have shields! Press the matching skill, or hold 🎤 and say the word in Chinese to shatter it';
       setTimeout(() => setTutorialHint(hint), 2500);
       setTimeout(() => setTutorialHint(null), 10000);
     }
@@ -6212,8 +6212,8 @@ export default function HanziSamurai() {
             if (s.collected.length === 1 && !tutorialShown.current.skills) {
               tutorialShown.current.skills = true;
               const hint = isMobile
-                ? 'Tap skill buttons to attack enemies'
-                : 'Press skill keys to attack enemies';
+                ? 'Tap skill buttons to attack — hold to charge for more damage and bigger blasts!'
+                : 'Press skill keys to attack — hold to charge for more damage and bigger blasts!';
               setTimeout(() => setTutorialHint(hint), 1500);
               setTimeout(() => setTutorialHint(null), 7500);
             }
@@ -9450,6 +9450,15 @@ export default function HanziSamurai() {
               How to Play
             </button>
 
+            {/* Support — Ko-fi link */}
+            <button
+              onClick={() => window.open('https://ko-fi.com/alvarogarcia3724', '_blank', 'noopener')}
+              className="w-full py-2 text-[11px] rounded transition-all text-left px-4"
+              style={{ background: 'transparent', color: '#8a7a6a', border: '1px solid #3a3025', borderLeft: '3px solid #3a3025' }}
+            >
+              ☕ Support the Developer
+            </button>
+
             {/* New Game (secondary) — only when save exists */}
             {savedGame && (
               <button
@@ -9547,8 +9556,8 @@ export default function HanziSamurai() {
           const slides = [
             { icon: '⚔️', title: 'Move & Jump', body: 'Swipe or use arrow keys to move your samurai. Jump over gaps and dodge enemies as you explore each stage — every stage introduces new vocabulary.' },
             { icon: '📜', title: 'Collect Scrolls', body: 'Pick up glowing scrolls scattered across each stage. Each one teaches a new hanzi character with its pinyin and meaning — building your vocabulary word by word.' },
-            { icon: '🔥', title: 'Study & Attack', body: 'Before each stage, study your skill cards — each one is a word you\'ve learned. In combat, tap the matching skill to attack. Repetition through battle builds lasting memory.' },
-            { icon: '🛡️', title: 'Break Shields', body: 'From stage 2, enemies carry shields with Chinese characters. You must recognize the character and tap the correct skill to break through — a test of active recall under pressure.' },
+            { icon: '🔥', title: 'Study & Attack', body: 'Before each stage, study your skill cards — each one is a word you\'ve learned. In combat, tap a skill to attack, or hold it down to charge a more powerful strike with a bigger blast radius.' },
+            { icon: '🛡️', title: 'Break Shields', body: 'From stage 2, enemies carry shields with Chinese characters. Tap the matching skill to break through, or hold the 🎤 button and say the word aloud in Chinese — speaking the character shatters the shield instantly!' },
             { icon: '💬', title: 'Battle Cries', body: 'From stage 3, enemies shout Chinese phrases mid-combat. Read the phrase carefully, then defeat them — the last phrase they shouted is saved to your collection. Let them speak, study the sentence, then strike!' },
             { icon: '📖', title: 'Vocabulary', body: 'Browse every word and phrase you\'ve collected. Tap any word to see example sentences with pinyin, listen to pronunciation, and track your mastery level. Switch to the Battle Cries tab to review collected phrases.' },
             { icon: '♾️', title: 'Endless Mode', body: 'Once you\'ve studied 50+ words, unlock Endless Mode — pure combat with no new scrolls. Survive waves of shielded enemies to reinforce your vocabulary through intense, fast-paced review.' },
@@ -10643,15 +10652,15 @@ export default function HanziSamurai() {
                 return (
                   <div key={i} className="relative w-[60px] h-[60px]">
                     <button
-                      className="w-full h-full rounded-xl flex items-center justify-center border-2 transition-all"
+                      className="w-full h-full rounded-xl flex items-center justify-center border-2"
                       style={{
                         background: onCooldown ? '#333' : (isCharging ? `${skill.element.color}ee` : `${skill.element.color}cc`),
-                        borderColor: onCooldown ? '#555' : skill.element.color,
+                        borderColor: onCooldown ? '#555' : (isCharging ? '#fff' : skill.element.color),
                         borderWidth: isCharging ? '3px' : '2px',
-                        boxShadow: isCharging ? `0 0 16px ${skill.element.color}, 0 0 4px ${skill.element.color}` : 'none',
-                        transform: isCharging ? 'scale(1.06)' : 'scale(1)',
+                        boxShadow: isCharging ? `0 0 24px ${skill.element.color}, 0 0 8px ${skill.element.color}, inset 0 0 12px rgba(255,255,255,0.2)` : 'none',
                         opacity: onCooldown ? 0.4 : 1,
                         padding: '1px',
+                        animation: isCharging ? 'chargeGlow 0.4s ease-in-out infinite, chargeReady 0.5s ease-in-out infinite 0.6s' : 'none',
                         userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none',
                       }}
                       onTouchStart={(e) => { e.preventDefault(); handleTouchStart(`skill${i}`); }}
@@ -10666,11 +10675,12 @@ export default function HanziSamurai() {
                         <circle
                           cx="30" cy="30" r="27"
                           fill="none"
-                          stroke={skill.element.color}
+                          stroke="#fff"
                           strokeWidth="3"
                           strokeDasharray="170"
                           strokeDashoffset="170"
                           strokeLinecap="round"
+                          opacity="0.9"
                           style={{ animation: 'chargeRing 0.6s linear forwards' }}
                         />
                       </svg>
