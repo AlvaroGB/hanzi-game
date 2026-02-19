@@ -5242,6 +5242,7 @@ export default function HanziSamurai() {
   const [encounteredDialogues, setEncounteredDialogues] = useState([]);
   const encounteredDialoguesRef = useRef(new Set());
   const [vocabTab, setVocabTab] = useState('words'); // 'words' or 'cries'
+  const [howToPlayStep, setHowToPlayStep] = useState(null); // null=hidden, 0+=current slide index
   const rafRef = useRef(null);
   const uiFadeRef = useRef(null); // DOM ref for UI fade overlay
   const scrollBannersRef = useRef([]);
@@ -5630,6 +5631,11 @@ export default function HanziSamurai() {
         ? 'Enemies now have shields! Tap the matching skill (1-4) to break them'
         : 'Enemies now have shields! Press the matching skill key (1-4) to break them';
       setTimeout(() => setTutorialHint(hint), 2500);
+      setTimeout(() => setTutorialHint(null), 10000);
+    }
+    if (stageNum === 3 && !tutorialShown.current.battleCries) {
+      tutorialShown.current.battleCries = true;
+      setTimeout(() => setTutorialHint('Some enemies shout battle cries — defeat them to collect new phrases!'), 3000);
       setTimeout(() => setTutorialHint(null), 10000);
     }
   }, [stageNum, srsMap, isEndless, hskLevels]);
@@ -8268,11 +8274,6 @@ export default function HanziSamurai() {
           ctx.fillText(e.dlg.hanzi, e.x + e.w / 2, dy + 17);
           ctx.fillStyle = isNewCry ? '#ffe680' : '#ccc'; ctx.font = '10px sans-serif';
           ctx.fillText(e.dlg.pinyin, e.x + e.w / 2, dy + 31);
-          // Small ✦ indicator for new cries
-          if (isNewCry) {
-            ctx.fillStyle = '#ffd700'; ctx.font = '8px sans-serif';
-            ctx.fillText('✦ NEW', e.x + e.w / 2, dy + 50);
-          }
           ctx.textAlign = 'left'; ctx.globalAlpha = 1;
         }
       });
@@ -9016,6 +9017,10 @@ export default function HanziSamurai() {
             from { opacity: 0; transform: translateY(12px); }
             to { opacity: 1; transform: translateY(0); }
           }
+          @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+          }
         `}</style>
       </div>
     );
@@ -9410,6 +9415,15 @@ export default function HanziSamurai() {
             {/* Divider */}
             <div style={{ height: '1px', background: 'linear-gradient(90deg, transparent, #5a4030, transparent)', margin: '2px 0' }} />
 
+            {/* How to Play — subtle, helper action */}
+            <button
+              onClick={() => setHowToPlayStep(0)}
+              className="w-full py-2 text-[11px] rounded transition-all text-left px-4"
+              style={{ background: 'transparent', color: '#8a7a6a', border: '1px solid #3a3025', borderLeft: '3px solid #3a3025' }}
+            >
+              How to Play
+            </button>
+
             {/* New Game — muted, lowest emphasis */}
             <button
               onClick={menuAction(() => {
@@ -9516,6 +9530,56 @@ export default function HanziSamurai() {
             </div>
           </div>
         )}
+
+        {/* How to Play overlay */}
+        {howToPlayStep !== null && (() => {
+          const slides = [
+            { icon: '⚔️', title: 'Move & Jump', body: 'Use arrow keys or swipe to move your samurai. Jump over gaps and dodge enemies as you explore each stage.' },
+            { icon: '📜', title: 'Collect Scrolls', body: 'Pick up glowing scrolls to learn new Chinese words. Each scroll teaches a hanzi character with its meaning and pronunciation.' },
+            { icon: '🔥', title: 'Use Skills', body: 'Press 1-4 or tap skill buttons to attack enemies. Each skill is tied to a word you\'ve learned — using skills reinforces your memory.' },
+            { icon: '🛡️', title: 'Break Shields', body: 'From stage 2, enemies carry shields labeled with Chinese characters. Match the right skill to break their shield before attacking.' },
+            { icon: '💬', title: 'Battle Cries', body: 'Some enemies shout Chinese phrases. Defeat them to collect these battle cries — extra vocabulary beyond the scrolls!' },
+            { icon: '🧠', title: 'Review & Remember', body: 'After each stage, review the words you encountered. Rate how well you remembered each one to optimize your learning with spaced repetition.' },
+          ];
+          const step = Math.min(howToPlayStep, slides.length - 1);
+          const s = slides[step];
+          const isLast = step === slides.length - 1;
+          return (
+            <div className="absolute inset-0 flex items-center justify-center z-50" style={{ background: 'rgba(20,12,8,0.85)', backdropFilter: 'blur(6px)' }} onClick={() => isLast ? setHowToPlayStep(null) : setHowToPlayStep(step + 1)}>
+              <div className="flex flex-col items-center text-center px-6 max-w-xs" onClick={e => e.stopPropagation()}>
+                {/* Progress dots */}
+                <div className="flex gap-1.5 mb-6">
+                  {slides.map((_, i) => (
+                    <div key={i} className="rounded-full transition-all" style={{ width: i === step ? '16px' : '6px', height: '6px', background: i === step ? '#c8a050' : i < step ? '#8a7050' : '#3a3025' }} />
+                  ))}
+                </div>
+                {/* Icon */}
+                <div className="text-4xl mb-3" style={{ animation: 'fadeIn 0.3s ease-out' }}>{s.icon}</div>
+                {/* Title */}
+                <h3 className="text-lg font-bold mb-2 tracking-wide" style={{ color: '#e8c868', fontFamily: 'Cinzel, serif', animation: 'fadeIn 0.3s ease-out' }}>{s.title}</h3>
+                {/* Body */}
+                <p className="text-xs leading-relaxed mb-8" style={{ color: '#b0a080', animation: 'fadeIn 0.3s ease-out 0.1s both' }}>{s.body}</p>
+                {/* Navigation */}
+                <div className="flex items-center gap-3">
+                  {step > 0 && (
+                    <button onClick={(e) => { e.stopPropagation(); setHowToPlayStep(step - 1); }} className="px-3 py-1.5 rounded text-[11px]" style={{ background: '#3a2a1a', color: '#8a7a6a', border: '1px solid #4a3a2a' }}>
+                      ← Back
+                    </button>
+                  )}
+                  <button onClick={(e) => { e.stopPropagation(); isLast ? setHowToPlayStep(null) : setHowToPlayStep(step + 1); }} className="px-5 py-1.5 rounded text-xs font-bold" style={{ background: isLast ? '#8a7050' : '#c8a050', color: '#1a1208' }}>
+                    {isLast ? 'Got it!' : 'Next →'}
+                  </button>
+                </div>
+                {/* Skip */}
+                {!isLast && (
+                  <button onClick={(e) => { e.stopPropagation(); setHowToPlayStep(null); }} className="mt-4 text-[10px]" style={{ color: '#5a4a3a', background: 'none', border: 'none', padding: 0 }}>
+                    Skip
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Settings modal */}
         {showSettings && (
@@ -10657,13 +10721,13 @@ export default function HanziSamurai() {
         </div>
       )}
 
-      {/* Tutorial hint overlay */}
+      {/* Tutorial hint overlay — top center */}
       {tutorialHint && (
-        <div className="absolute inset-x-0 flex justify-center pointer-events-none z-40" style={{ bottom: '18%' }}>
+        <div className="absolute inset-x-0 flex justify-center pointer-events-none z-40" style={{ top: '12%' }}>
           <div
             className="px-4 py-2 rounded-lg text-center max-w-xs"
             style={{
-              background: 'rgba(0,0,0,0.75)',
+              background: 'rgba(0,0,0,0.8)',
               border: '1px solid rgba(200,160,80,0.3)',
               animation: 'fadeInUp 0.4s ease-out',
             }}
