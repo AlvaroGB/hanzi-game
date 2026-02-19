@@ -9424,24 +9424,33 @@ export default function HanziSamurai() {
             <div className={isPortrait ? 'flex flex-col gap-2.5' : 'flex gap-1.5'}>
               <button
                 onClick={menuAction(() => setGameState('vocabulary'))}
-                className={`${isPortrait ? 'w-full' : 'flex-1'} ${isPortrait ? 'py-2.5' : 'py-1.5'} text-xs font-bold rounded transition-all text-left px-4`}
+                className={`${isPortrait ? 'w-full text-left' : 'flex-1 text-center'} ${isPortrait ? 'py-2.5' : 'py-1.5'} text-xs font-bold rounded transition-all px-4`}
                 style={{ background: '#1a3a2a', color: '#a0d0b0', borderLeft: '3px solid #308050' }}
               >
-                📖 Vocabulary
+                {isPortrait ? '📖 ' : ''}Vocabulary
               </button>
               <button
                 onClick={menuAction(() => setGameState('stats'))}
-                className={`${isPortrait ? 'w-full' : 'flex-1'} ${isPortrait ? 'py-2.5' : 'py-1.5'} text-xs font-bold rounded transition-all text-left px-4`}
+                className={`${isPortrait ? 'w-full text-left' : 'flex-1 text-center'} ${isPortrait ? 'py-2.5' : 'py-1.5'} text-xs font-bold rounded transition-all px-4`}
                 style={{ background: '#1a2a3a', color: '#a0b8d0', borderLeft: '3px solid #4070a0' }}
               >
-                📊 Stats
+                {isPortrait ? '📊 ' : ''}Stats
               </button>
             </div>
 
             {/* Divider */}
             <div style={{ height: '1px', background: 'linear-gradient(90deg, transparent, #5a4030, transparent)', margin: '0' }} />
 
-            {/* Secondary actions — side by side in landscape */}
+            {/* Support the Developer — golden highlight */}
+            <button
+              onClick={() => window.open('https://ko-fi.com/alvarogarcia3724', '_blank', 'noopener')}
+              className={`w-full ${isPortrait ? 'py-2' : 'py-1.5'} text-[11px] font-bold rounded transition-all text-center`}
+              style={{ background: 'rgba(200,160,80,0.15)', color: '#e8c868', border: '1px solid rgba(200,160,80,0.4)' }}
+            >
+              Support the Developer
+            </button>
+
+            {/* How to Play + New Game — secondary row */}
             <div className={isPortrait ? 'flex flex-col gap-2.5' : 'flex gap-1.5'}>
               <button
                 onClick={() => setHowToPlayStep(0)}
@@ -9450,25 +9459,17 @@ export default function HanziSamurai() {
               >
                 How to Play
               </button>
-              <button
-                onClick={() => window.open('https://ko-fi.com/alvarogarcia3724', '_blank', 'noopener')}
-                className={`${isPortrait ? 'w-full' : 'flex-1'} ${isPortrait ? 'py-2' : 'py-1'} text-[11px] rounded transition-all text-left px-3`}
-                style={{ background: 'transparent', color: '#8a7a6a', border: '1px solid #3a3025', borderLeft: '3px solid #3a3025' }}
-              >
-                ☕ Support
-              </button>
+              {savedGame && (
+                <button
+                  onClick={menuAction(() => setShowNewGameConfirm(true))}
+                  className={`${isPortrait ? 'w-full' : 'flex-1'} ${isPortrait ? 'py-2' : 'py-1'} text-[11px] rounded transition-all text-left px-3`}
+                  style={{ background: 'transparent', color: '#7a6a5a', border: '1px solid #3a3025', borderLeft: '3px solid #3a3025' }}
+                >
+                  New Game
+                </button>
+              )}
             </div>
 
-            {/* New Game (secondary) — only when save exists */}
-            {savedGame && (
-              <button
-                onClick={menuAction(() => setShowNewGameConfirm(true))}
-                className={`w-full ${isPortrait ? 'py-2' : 'py-1'} text-[11px] rounded transition-all text-left px-3`}
-                style={{ background: 'transparent', color: '#7a6a5a', border: '1px solid #3a3025', borderLeft: '3px solid #3a3025' }}
-              >
-                New Game
-              </button>
-            )}
           </div>
 
           {/* RIGHT SIDE — Title & branding */}
