@@ -48,21 +48,21 @@ const isMobileOrTWA = () => {
   return isMobile || isStandalone;
 };
 
-export const signInWithGoogle = async () => {
-  try {
-    if (isMobileOrTWA()) {
-      return await signInWithRedirect(auth, googleProvider);
-    } else {
-      return await signInWithPopup(auth, googleProvider);
-    }
-  } catch (err) {
-    // Popup blocked — fall back to redirect
+// IMPORTANT: signInWithPopup MUST be called synchronously within the user
+// gesture call stack.  Wrapping in async/await defers it to a microtask,
+// causing browsers to silently block the popup with no error.
+export const signInWithGoogle = () => {
+  if (isMobileOrTWA()) {
+    return signInWithRedirect(auth, googleProvider);
+  }
+  // Call synchronously — returns a promise, but the popup opens NOW
+  return signInWithPopup(auth, googleProvider).catch((err) => {
     if (err.code === 'auth/popup-blocked' || err.code === 'auth/cancelled-popup-request') {
       console.warn('Popup blocked, falling back to redirect');
       return signInWithRedirect(auth, googleProvider);
     }
     throw err;
-  }
+  });
 };
 
 export const signOutUser = () => signOut(auth);
