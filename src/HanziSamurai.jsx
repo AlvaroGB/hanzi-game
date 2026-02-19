@@ -5628,8 +5628,8 @@ export default function HanziSamurai() {
     if (stageNum === 2 && !tutorialShown.current.shields) {
       tutorialShown.current.shields = true;
       const hint = isMobile
-        ? 'Enemies now have shields! Tap the matching skill (1-4) to break them'
-        : 'Enemies now have shields! Press the matching skill key (1-4) to break them';
+        ? 'Enemies now have shields! Tap the matching skill to break them'
+        : 'Enemies now have shields! Press the matching skill to break them';
       setTimeout(() => setTutorialHint(hint), 2500);
       setTimeout(() => setTutorialHint(null), 10000);
     }
@@ -5740,7 +5740,7 @@ export default function HanziSamurai() {
       if (s && _slowMoEnabled) { s.slowMo = 0.5; s.slowMoTimer = 15; }
     }
 
-    if (e.dlg && e.showDlg && e.type !== 5 && !(s && s.masterEncounter)) {
+    if (e.dlg && e.type !== 5 && !(s && s.masterEncounter)) {
       // Clear previous dialogue timeout
       if (dialogueTimeoutRef.current) clearTimeout(dialogueTimeoutRef.current);
       setDialogueCapture({
@@ -6212,8 +6212,8 @@ export default function HanziSamurai() {
             if (s.collected.length === 1 && !tutorialShown.current.skills) {
               tutorialShown.current.skills = true;
               const hint = isMobile
-                ? 'Tap skill buttons (1-4) to attack enemies'
-                : 'Press 1-4 to use skills against enemies';
+                ? 'Tap skill buttons to attack enemies'
+                : 'Press skill keys to attack enemies';
               setTimeout(() => setTutorialHint(hint), 1500);
               setTimeout(() => setTutorialHint(null), 7500);
             }
@@ -9547,7 +9547,7 @@ export default function HanziSamurai() {
           const slides = [
             { icon: '⚔️', title: 'Move & Jump', body: 'Use arrow keys or swipe to move your samurai. Jump over gaps and dodge enemies as you explore each stage.' },
             { icon: '📜', title: 'Collect Scrolls', body: 'Pick up glowing scrolls to learn new Chinese words. Each scroll teaches a hanzi character with its meaning and pronunciation.' },
-            { icon: '🔥', title: 'Use Skills', body: 'Press 1-4 or tap skill buttons to attack enemies. Each skill is tied to a word you\'ve learned — using skills reinforces your memory.' },
+            { icon: '🔥', title: 'Use Skills', body: 'Tap skill buttons to attack enemies. Each skill is tied to a word you\'ve learned — using skills reinforces your memory.' },
             { icon: '🛡️', title: 'Break Shields', body: 'From stage 2, enemies carry shields labeled with Chinese characters. Match the right skill to break their shield before attacking.' },
             { icon: '💬', title: 'Battle Cries', body: 'Some enemies shout Chinese phrases. Defeat them to collect these battle cries — extra vocabulary beyond the scrolls!' },
             { icon: '🧠', title: 'Review & Remember', body: 'After each stage, review the words you encountered. Rate how well you remembered each one to optimize your learning with spaced repetition.' },
