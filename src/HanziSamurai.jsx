@@ -9273,11 +9273,17 @@ export default function HanziSamurai() {
   // ============================================================
   if (gameState === 'hskSelect') {
     const hskData = [
-      { level: 1, label: '初', subtitle: 'Beginner', words: 497, color: '#4a8a2e', bgColor: '#1a2e12', borderColor: '#5a9a3e', desc: 'Essential words for daily life' },
-      { level: 2, label: '中', subtitle: 'Intermediate', words: 748, color: '#2e7a9a', bgColor: '#12222e', borderColor: '#3e8aaa', desc: 'Expand your conversation skills' },
-      { level: 3, label: '高', subtitle: 'Advanced', words: 949, color: '#9a2e7a', bgColor: '#2e1228', borderColor: '#aa3e8a', desc: 'Master complex expressions' },
+      { level: 1, label: '初', subtitle: 'Beginner', totalWords: 497, color: '#4a8a2e', bgColor: '#1a2e12', borderColor: '#5a9a3e', desc: 'Essential words for daily life' },
+      { level: 2, label: '中', subtitle: 'Intermediate', totalWords: 1245, color: '#2e7a9a', bgColor: '#12222e', borderColor: '#3e8aaa', desc: 'HSK 1 + 2 — expand your conversation' },
+      { level: 3, label: '高', subtitle: 'Advanced', totalWords: 2194, color: '#9a2e7a', bgColor: '#2e1228', borderColor: '#aa3e8a', desc: 'HSK 1 + 2 + 3 — full vocabulary' },
     ];
-    const hskSelected = hskLevels || null; // null = nothing selected yet (auto)
+    // Determine which level is currently selected (cumulative: selecting N enables 1..N)
+    const selectedMax = hskLevels ? (hskLevels[2] ? 3 : hskLevels[1] ? 2 : hskLevels[0] ? 1 : 0) : 0;
+    const handleHskPick = (level) => {
+      // Cumulative: selecting level N enables HSK 1 through N
+      const next = [level >= 1, level >= 2, level >= 3];
+      setHskLevels(next);
+    };
     const handleHskBegin = (chosenLevels) => {
       const skills = selectStageSkills(ALL_VOCAB, {}, 1, chosenLevels);
       setStageSkills(skills);
@@ -9294,7 +9300,7 @@ export default function HanziSamurai() {
       >
         {/* Header — compact in landscape */}
         <div className="text-center" style={{ marginBottom: isPortrait ? '24px' : '12px', animation: 'fadeInUp 0.8s ease-out' }}>
-          {isPortrait && <p style={{ fontSize: '10px', color: '#6a5a4a', letterSpacing: '0.2em', textTransform: 'uppercase', marginBottom: '8px' }}>Choose Your Path</p>}
+          {isPortrait && <p style={{ fontSize: '10px', color: '#6a5a4a', letterSpacing: '0.2em', textTransform: 'uppercase', marginBottom: '8px' }}>Preparing for</p>}
           <h1 style={{
             fontFamily: '"Noto Serif SC", "Ma Shan Zheng", serif',
             fontSize: isPortrait ? '24px' : '20px',
@@ -9302,38 +9308,31 @@ export default function HanziSamurai() {
             letterSpacing: '0.08em',
             textShadow: '0 2px 12px rgba(200,160,60,0.2)',
           }}>
-            {isPortrait ? '词汇等级' : '词汇等级 — Choose Your Path'}
+            {isPortrait ? '词汇等级' : '词汇等级 — Select Your Target Level'}
           </h1>
-          {isPortrait && <p style={{ fontSize: '11px', color: '#7a6a55', marginTop: '4px', letterSpacing: '0.05em' }}>Select your vocabulary level</p>}
+          {isPortrait && <p style={{ fontSize: '11px', color: '#7a6a55', marginTop: '4px', letterSpacing: '0.05em' }}>Select the HSK level you're aiming for</p>}
           <div style={{ width: '60px', height: '1px', background: 'linear-gradient(90deg, transparent, #5a4a3a, transparent)', margin: isPortrait ? '12px auto 0' : '8px auto 0' }} />
         </div>
 
-        {/* HSK Level Cards */}
+        {/* HSK Level Cards — single-select, cumulative */}
         <div className={`flex ${isPortrait ? 'flex-col' : 'flex-row'} gap-3 px-4`} style={{ maxWidth: isPortrait ? '320px' : '680px', width: '100%', animation: 'fadeInUp 0.8s ease-out 0.15s both' }}>
           {hskData.map((h, idx) => {
-            const isOn = hskSelected ? hskSelected[h.level - 1] : false;
+            const isSelected = selectedMax === h.level;
+            const isIncluded = h.level <= selectedMax; // levels below selected are implicitly included
             return (
               <button
                 key={h.level}
-                onClick={() => {
-                  if (!hskSelected) {
-                    const next = [false, false, false];
-                    next[h.level - 1] = true;
-                    setHskLevels(next);
-                  } else {
-                    const next = [...hskSelected];
-                    next[h.level - 1] = !next[h.level - 1];
-                    if (next.some(Boolean)) setHskLevels(next);
-                  }
-                }}
+                onClick={() => handleHskPick(h.level)}
                 className={`${isPortrait ? 'w-full' : 'flex-1'} rounded-lg transition-all duration-300 text-left relative overflow-hidden`}
                 style={{
-                  background: isOn
+                  background: isSelected
                     ? `linear-gradient(160deg, ${h.bgColor} 0%, ${h.bgColor}dd 100%)`
-                    : 'linear-gradient(160deg, #1a1410 0%, #140f0b 100%)',
-                  border: `1px solid ${isOn ? h.borderColor : '#2a2018'}`,
+                    : isIncluded
+                      ? `linear-gradient(160deg, ${h.bgColor}88 0%, ${h.bgColor}44 100%)`
+                      : 'linear-gradient(160deg, #1a1410 0%, #140f0b 100%)',
+                  border: `1px solid ${isSelected ? h.borderColor : isIncluded ? h.borderColor + '66' : '#2a2018'}`,
                   padding: isPortrait ? '12px 16px' : '10px 14px',
-                  boxShadow: isOn ? `0 0 20px ${h.color}22, inset 0 1px 0 ${h.color}15` : 'none',
+                  boxShadow: isSelected ? `0 0 20px ${h.color}22, inset 0 1px 0 ${h.color}15` : 'none',
                   animationDelay: `${0.15 + idx * 0.1}s`,
                 }}
               >
@@ -9341,25 +9340,26 @@ export default function HanziSamurai() {
                   <span style={{
                     fontFamily: '"Noto Serif SC", "Ma Shan Zheng", serif',
                     fontSize: isPortrait ? '24px' : '22px',
-                    color: isOn ? h.color : '#3a3025',
+                    color: isIncluded ? h.color : '#3a3025',
                     transition: 'color 0.3s',
                     lineHeight: 1,
                   }}>{h.label}</span>
                   <div>
-                    <span style={{ fontSize: isPortrait ? '13px' : '12px', fontWeight: 'bold', color: isOn ? '#e0d8c8' : '#5a4a3a', transition: 'color 0.3s', display: 'block', lineHeight: 1.2 }}>
+                    <span style={{ fontSize: isPortrait ? '13px' : '12px', fontWeight: 'bold', color: isIncluded ? '#e0d8c8' : '#5a4a3a', transition: 'color 0.3s', display: 'block', lineHeight: 1.2 }}>
                       HSK {h.level}
                     </span>
-                    <span style={{ fontSize: '10px', color: isOn ? '#8a7a6a' : '#3a3025', transition: 'color 0.3s' }}>
-                      {h.subtitle} · {h.words} words
+                    <span style={{ fontSize: '10px', color: isIncluded ? '#8a7a6a' : '#3a3025', transition: 'color 0.3s' }}>
+                      {h.subtitle} · {h.totalWords} words
                     </span>
                   </div>
                 </div>
                 {isPortrait && (
-                  <p style={{ fontSize: '10px', color: isOn ? '#7a6a5a' : '#2a2018', transition: 'color 0.3s' }}>
+                  <p style={{ fontSize: '10px', color: isIncluded ? '#7a6a5a' : '#2a2018', transition: 'color 0.3s' }}>
                     {h.desc}
                   </p>
                 )}
-                {isOn && (
+                {/* Selected = radio dot, included = subtle check */}
+                {isIncluded && (
                   <div style={{
                     position: 'absolute',
                     top: isPortrait ? '8px' : '6px',
@@ -9367,28 +9367,29 @@ export default function HanziSamurai() {
                     width: '18px',
                     height: '18px',
                     borderRadius: '50%',
-                    background: h.color,
+                    background: isSelected ? h.color : h.color + '55',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     fontSize: '11px',
                     color: '#fff',
                     fontWeight: 'bold',
-                  }}>✓</div>
+                    border: isSelected ? `2px solid ${h.borderColor}` : 'none',
+                  }}>{isSelected ? '◉' : '✓'}</div>
                 )}
               </button>
             );
           })}
         </div>
 
-        {/* Bottom actions — auto-progression + BEGIN in a compact row for landscape */}
+        {/* Bottom actions — auto-progression + BEGIN */}
         <div className={`flex ${isPortrait ? 'flex-col' : 'flex-row'} items-center gap-3`} style={{ marginTop: isPortrait ? '16px' : '10px', animation: 'fadeInUp 0.8s ease-out 0.5s both' }}>
           <button
             onClick={() => { setHskLevels(null); handleHskBegin(null); }}
             className="transition-all"
             style={{
-              background: !hskSelected ? 'linear-gradient(160deg, #2a1e14, #1e1510)' : 'transparent',
-              border: !hskSelected ? '1px solid #5a4a3a' : '1px solid transparent',
+              background: selectedMax === 0 ? 'linear-gradient(160deg, #2a1e14, #1e1510)' : 'transparent',
+              border: selectedMax === 0 ? '1px solid #5a4a3a' : '1px solid transparent',
               borderRadius: '8px',
               padding: isPortrait ? '8px 20px' : '6px 16px',
               color: '#9a8a6a',
@@ -9402,7 +9403,7 @@ export default function HanziSamurai() {
             </span>
           </button>
 
-          {hskSelected && hskSelected.some(Boolean) && (
+          {selectedMax > 0 && (
             <button
               onClick={() => handleHskBegin(hskLevels)}
               className="rounded-lg font-bold tracking-wide transition-all"
@@ -10011,37 +10012,30 @@ export default function HanziSamurai() {
                 </div>
               </div>
 
-              {/* HSK Vocabulary Levels */}
+              {/* HSK Vocabulary Levels — cumulative: selecting N enables 1..N */}
               <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
-                <label className="text-[10px] font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>Vocabulary</label>
+                <label className="text-[10px] font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>Target Level</label>
                 <div className="flex items-center gap-1.5 mb-1.5">
                   {[1, 2, 3].map(level => {
                     const isAuto = !hskLevels;
                     const autoMax = getMaxHsk(stageNum);
-                    const isOn = isAuto ? level <= autoMax : hskLevels[level - 1];
-                    const isLocked = isAuto && level > autoMax;
+                    const currentMax = isAuto ? autoMax : (hskLevels[2] ? 3 : hskLevels[1] ? 2 : 1);
+                    const isOn = isAuto ? level <= autoMax : level <= currentMax;
+                    const isTarget = !isAuto && level === currentMax;
                     return (
                       <button
                         key={level}
                         onClick={() => {
-                          if (isAuto) {
-                            // Switch from auto to custom: start with current auto state
-                            const base = [1 <= autoMax, 2 <= autoMax, 3 <= autoMax];
-                            base[level - 1] = !base[level - 1];
-                            // Don't allow all-off
-                            if (base.some(Boolean)) { setHskLevels(base); saveGame(stageNum, srsMap, undefined, base); }
-                          } else {
-                            const next = [...hskLevels];
-                            next[level - 1] = !next[level - 1];
-                            // Don't allow all-off
-                            if (next.some(Boolean)) { setHskLevels(next); saveGame(stageNum, srsMap, undefined, next); }
-                          }
+                          // Cumulative: selecting level N enables HSK 1 through N
+                          const next = [level >= 1, level >= 2, level >= 3];
+                          setHskLevels(next);
+                          saveGame(stageNum, srsMap, undefined, next);
                         }}
                         className="flex-1 py-1.5 rounded text-[11px] font-bold transition-all"
                         style={{
                           background: isOn ? (level === 1 ? '#2d5a1e' : level === 2 ? '#1e4a5a' : '#5a1e4a') : '#1a120c',
                           color: isOn ? '#e0f0d0' : '#5a4a3a',
-                          border: `1px solid ${isOn ? (level === 1 ? '#4a8a2e' : level === 2 ? '#2e6a8a' : '#8a2e6a') : '#2a1a12'}`,
+                          border: `1px solid ${isTarget ? '#f0e6d0' : isOn ? (level === 1 ? '#4a8a2e' : level === 2 ? '#2e6a8a' : '#8a2e6a') : '#2a1a12'}`,
                           padding: 0,
                         }}
                       >
