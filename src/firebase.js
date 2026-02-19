@@ -34,8 +34,12 @@ export const db = getFirestore(app);
 const googleProvider = new GoogleAuthProvider();
 
 // Handle redirect result on page load (mobile auth flow)
-// This captures the auth result after signInWithRedirect returns to the app
-getRedirectResult(auth).catch((err) => {
+// Must be called early — resolving this unblocks onAuthStateChanged on some browsers
+getRedirectResult(auth).then((result) => {
+  if (result?.user) {
+    console.log('Redirect sign-in successful:', result.user.displayName);
+  }
+}).catch((err) => {
   if (err.code !== 'auth/popup-closed-by-user') {
     console.warn('Redirect auth result error:', err.code, err.message);
   }
