@@ -9253,13 +9253,201 @@ export default function HanziSamurai() {
   }
 
   // Portrait orientation gate — only the menu is allowed in portrait
-  if (isMobile && isPortrait && gameState !== 'menu' && gameState !== 'intro' && gameState !== 'vocabulary' && gameState !== 'stats') {
+  if (isMobile && isPortrait && gameState !== 'menu' && gameState !== 'hskSelect' && gameState !== 'intro' && gameState !== 'vocabulary' && gameState !== 'stats') {
     return (
       <div className="w-screen h-[100dvh] bg-slate-900 flex flex-col items-center justify-center gap-4 text-center" style={{ padding: 'calc(32px + env(safe-area-inset-top, 0px)) calc(32px + env(safe-area-inset-right, 0px)) calc(32px + env(safe-area-inset-bottom, 0px)) calc(32px + env(safe-area-inset-left, 0px))' }}>
         <div className="text-6xl" style={{ animation: 'rotatePhone 2s ease-in-out infinite' }}>📱</div>
         <h2 className="text-xl font-bold text-amber-400">Rotate Your Device</h2>
         <p className="text-stone-400 text-sm">This game is best played in landscape mode</p>
         <style>{`@keyframes rotatePhone { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(90deg); } }`}</style>
+      </div>
+    );
+  }
+
+  // ============================================================
+  // HSK LEVEL SELECTION (shown on new game before intro)
+  // ============================================================
+  if (gameState === 'hskSelect') {
+    const hskData = [
+      { level: 1, label: '初', subtitle: 'Beginner', words: 497, color: '#4a8a2e', bgColor: '#1a2e12', borderColor: '#5a9a3e', desc: 'Essential words for daily life' },
+      { level: 2, label: '中', subtitle: 'Intermediate', words: 748, color: '#2e7a9a', bgColor: '#12222e', borderColor: '#3e8aaa', desc: 'Expand your conversation skills' },
+      { level: 3, label: '高', subtitle: 'Advanced', words: 949, color: '#9a2e7a', bgColor: '#2e1228', borderColor: '#aa3e8a', desc: 'Master complex expressions' },
+    ];
+    const hskSelected = hskLevels || null; // null = nothing selected yet (auto)
+    return (
+      <div
+        className="w-screen h-[100dvh] flex flex-col items-center justify-center select-none overflow-hidden"
+        style={{
+          background: 'radial-gradient(ellipse at 50% 20%, #1e1610 0%, #120e0a 60%, #0a0806 100%)',
+          padding: 'env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)',
+        }}
+      >
+        {/* Header */}
+        <div className="text-center mb-6" style={{ animation: 'fadeInUp 0.8s ease-out' }}>
+          <p style={{ fontSize: '10px', color: '#6a5a4a', letterSpacing: '0.2em', textTransform: 'uppercase', marginBottom: '8px' }}>Choose Your Path</p>
+          <h1 style={{
+            fontFamily: '"Noto Serif SC", "Ma Shan Zheng", serif',
+            fontSize: isPortrait ? '24px' : '28px',
+            color: '#c8a050',
+            letterSpacing: '0.08em',
+            textShadow: '0 2px 12px rgba(200,160,60,0.2)',
+          }}>
+            词汇等级
+          </h1>
+          <p style={{ fontSize: '11px', color: '#7a6a55', marginTop: '4px', letterSpacing: '0.05em' }}>
+            Select your vocabulary level
+          </p>
+          <div style={{ width: '60px', height: '1px', background: 'linear-gradient(90deg, transparent, #5a4a3a, transparent)', margin: '12px auto 0' }} />
+        </div>
+
+        {/* HSK Level Cards */}
+        <div className={`flex ${isPortrait ? 'flex-col' : 'flex-row'} gap-3 px-4`} style={{ maxWidth: isPortrait ? '320px' : '680px', width: '100%', animation: 'fadeInUp 0.8s ease-out 0.15s both' }}>
+          {hskData.map((h, idx) => {
+            const isOn = hskSelected ? hskSelected[h.level - 1] : false;
+            return (
+              <button
+                key={h.level}
+                onClick={() => {
+                  if (!hskSelected) {
+                    // First click: enable only this level
+                    const next = [false, false, false];
+                    next[h.level - 1] = true;
+                    setHskLevels(next);
+                  } else {
+                    // Toggle this level
+                    const next = [...hskSelected];
+                    next[h.level - 1] = !next[h.level - 1];
+                    // Don't allow all-off — if toggling off the last one, do nothing
+                    if (next.some(Boolean)) setHskLevels(next);
+                  }
+                }}
+                className={`${isPortrait ? 'w-full' : 'flex-1'} rounded-lg transition-all duration-300 text-left relative overflow-hidden`}
+                style={{
+                  background: isOn
+                    ? `linear-gradient(160deg, ${h.bgColor} 0%, ${h.bgColor}dd 100%)`
+                    : 'linear-gradient(160deg, #1a1410 0%, #140f0b 100%)',
+                  border: `1px solid ${isOn ? h.borderColor : '#2a2018'}`,
+                  padding: isPortrait ? '12px 16px' : '16px',
+                  boxShadow: isOn ? `0 0 20px ${h.color}22, inset 0 1px 0 ${h.color}15` : 'none',
+                  animationDelay: `${0.15 + idx * 0.1}s`,
+                }}
+              >
+                {/* Level badge */}
+                <div className="flex items-center gap-3 mb-1">
+                  <span style={{
+                    fontFamily: '"Noto Serif SC", "Ma Shan Zheng", serif',
+                    fontSize: isPortrait ? '24px' : '28px',
+                    color: isOn ? h.color : '#3a3025',
+                    transition: 'color 0.3s',
+                    lineHeight: 1,
+                  }}>{h.label}</span>
+                  <div>
+                    <span style={{ fontSize: '13px', fontWeight: 'bold', color: isOn ? '#e0d8c8' : '#5a4a3a', transition: 'color 0.3s', display: 'block', lineHeight: 1.2 }}>
+                      HSK {h.level}
+                    </span>
+                    <span style={{ fontSize: '10px', color: isOn ? '#8a7a6a' : '#3a3025', transition: 'color 0.3s' }}>
+                      {h.subtitle}
+                    </span>
+                  </div>
+                </div>
+                <p style={{ fontSize: '10px', color: isOn ? '#7a6a5a' : '#2a2018', transition: 'color 0.3s', marginBottom: '2px' }}>
+                  {h.desc}
+                </p>
+                <span style={{ fontSize: '9px', color: isOn ? '#6a5a4a' : '#1a1510', transition: 'color 0.3s' }}>
+                  {h.words} words
+                </span>
+                {/* Selection indicator */}
+                {isOn && (
+                  <div style={{
+                    position: 'absolute',
+                    top: '8px',
+                    right: '10px',
+                    width: '18px',
+                    height: '18px',
+                    borderRadius: '50%',
+                    background: h.color,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '11px',
+                    color: '#fff',
+                    fontWeight: 'bold',
+                  }}>✓</div>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Auto-progression option */}
+        <button
+          onClick={() => {
+            setHskLevels(null);
+            const skills = selectStageSkills(ALL_VOCAB, {}, 1, null);
+            setStageSkills(skills);
+            setIntroLines({ skills });
+            setGameState('intro');
+          }}
+          className="mt-4 transition-all"
+          style={{
+            background: !hskSelected ? 'linear-gradient(160deg, #2a1e14, #1e1510)' : 'transparent',
+            border: !hskSelected ? '1px solid #5a4a3a' : '1px solid transparent',
+            borderRadius: '8px',
+            padding: '8px 20px',
+            color: '#9a8a6a',
+            fontSize: '11px',
+            letterSpacing: '0.08em',
+            animation: 'fadeInUp 0.8s ease-out 0.5s both',
+          }}
+        >
+          Auto-progression
+          <span style={{ display: 'block', fontSize: '9px', color: '#5a4a3a', marginTop: '2px' }}>
+            Unlock levels as you advance — recommended
+          </span>
+        </button>
+
+        {/* Start button — only visible when at least one HSK level is selected */}
+        {hskSelected && hskSelected.some(Boolean) && (
+          <button
+            onClick={() => {
+              const skills = selectStageSkills(ALL_VOCAB, {}, 1, hskLevels);
+              setStageSkills(skills);
+              setIntroLines({ skills });
+              setGameState('intro');
+            }}
+            className="mt-4 rounded-lg font-bold tracking-wide transition-all"
+            style={{
+              background: 'linear-gradient(160deg, #a52422, #8a1e1c)',
+              color: '#f5e6d0',
+              fontSize: '13px',
+              padding: '10px 32px',
+              border: '1px solid #c43432',
+              boxShadow: '0 4px 20px rgba(165,36,34,0.3)',
+              letterSpacing: '0.1em',
+              animation: 'fadeInUp 0.5s ease-out',
+            }}
+          >
+            BEGIN
+          </button>
+        )}
+
+        {/* Bottom hint */}
+        <p style={{
+          position: 'absolute',
+          bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))',
+          fontSize: '9px',
+          color: '#3a3025',
+          letterSpacing: '0.1em',
+        }}>
+          You can change this later in Settings
+        </p>
+
+        <style>{`
+          @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+          }
+        `}</style>
       </div>
     );
   }
@@ -9644,10 +9832,7 @@ export default function HanziSamurai() {
                   setSrsMap({});
                   setStageNum(1);
                   setHskLevels(null);
-                  const skills = selectStageSkills(ALL_VOCAB, {}, 1);
-                  setStageSkills(skills);
-                  setIntroLines({ skills });
-                  setGameState('intro');
+                  setGameState('hskSelect');
                 }
               })}
               className="w-full py-2 text-[11px] rounded transition-all text-left px-4"
@@ -9730,10 +9915,7 @@ export default function HanziSamurai() {
                     setSrsMap({});
                     setStageNum(1);
                     setHskLevels(null);
-                    const skills = selectStageSkills(ALL_VOCAB, {}, 1);
-                    setStageSkills(skills);
-                    setIntroLines({ skills });
-                    setGameState('intro');
+                    setGameState('hskSelect');
                   }}
                   className="px-4 py-2 rounded text-xs font-bold" style={{ background: '#a52422', color: '#f5e6d0' }}
                 >
@@ -10640,10 +10822,11 @@ export default function HanziSamurai() {
           {/* Voice push-to-talk button (right side, below HUD bar) — hold to speak */}
           <button
             className={`absolute pointer-events-auto w-11 h-11 rounded-full flex items-center justify-center border-2 ${voiceHeld ? 'bg-green-700/80 border-green-400/60 animate-pulse' : 'bg-black/60 border-white/20'}`}
-            style={{ top: '60px', right: 'calc(8px + env(safe-area-inset-right, 0px))', padding: 0, fontSize: '20px', lineHeight: 1 }}
+            style={{ top: '60px', right: 'calc(8px + env(safe-area-inset-right, 0px))', padding: 0, fontSize: '20px', lineHeight: 1, userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}
             onTouchStart={(e) => { e.preventDefault(); startVoiceRecognition(); playSound('scroll_collect'); }}
             onTouchEnd={(e) => { e.preventDefault(); stopVoiceRecognition(); }}
             onTouchCancel={(e) => { e.preventDefault(); stopVoiceRecognition(); }}
+            onContextMenu={(e) => e.preventDefault()}
           >
             🎤
           </button>
