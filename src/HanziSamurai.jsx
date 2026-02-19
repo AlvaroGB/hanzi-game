@@ -9719,14 +9719,32 @@ export default function HanziSamurai() {
           <div className="absolute opacity-[0.025]" style={{ width: '180px', height: '180px', bottom: '10%', right: '8%', border: '3px solid #b03020', borderRadius: '50%' }} />
         </div>
 
-        {/* Settings — top right */}
-        <button
-          onClick={() => setShowSettings(true)}
-          className="absolute w-9 h-9 flex items-center justify-center rounded-full z-20"
-          style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', right: 'calc(12px + env(safe-area-inset-right, 0px))', background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '16px', lineHeight: 1 }}
-        >
-          ☀
-        </button>
+        {/* Top-right utility buttons — settings, news, feedback */}
+        <div className="absolute z-20 flex flex-col items-center gap-2" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', right: 'calc(12px + env(safe-area-inset-right, 0px))' }}>
+          <button
+            onClick={() => setShowSettings(true)}
+            className="w-9 h-9 flex items-center justify-center rounded-full"
+            style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '16px', lineHeight: 1 }}
+          >
+            ☀
+          </button>
+          <button
+            onClick={(e) => { e.stopPropagation(); setShowNews(true); }}
+            className="w-9 h-9 flex items-center justify-center rounded-full"
+            style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '15px', lineHeight: 1 }}
+            title="What's New"
+          >
+            📰
+          </button>
+          <button
+            onClick={(e) => { e.stopPropagation(); setShowFeedback(true); setFeedbackText(''); setFeedbackSent(false); }}
+            className="w-9 h-9 flex items-center justify-center rounded-full"
+            style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '15px', lineHeight: 1 }}
+            title="Send Feedback"
+          >
+            💬
+          </button>
+        </div>
 
         {/* User indicator — top left */}
         {user ? (
@@ -9882,27 +9900,9 @@ export default function HanziSamurai() {
           </div>
         </div>
 
-        {/* Bottom bar — attribution + subtle utility icons */}
-        <div className="absolute w-full flex items-center justify-center gap-4 z-10" style={{ bottom: 'calc(8px + env(safe-area-inset-bottom, 0px))' }}>
-          <button
-            onClick={(e) => { e.stopPropagation(); setShowNews(true); }}
-            style={{ background: 'none', border: 'none', padding: '4px', fontSize: '12px', color: '#4a3a2a', lineHeight: 1, cursor: 'pointer', opacity: 0.7, transition: 'opacity 0.2s' }}
-            onMouseEnter={e => e.currentTarget.style.opacity = 1}
-            onMouseLeave={e => e.currentTarget.style.opacity = 0.7}
-            title="What's New"
-          >
-            📋
-          </button>
+        {/* Bottom attribution */}
+        <div className="absolute w-full text-center z-10" style={{ bottom: 'calc(8px + env(safe-area-inset-bottom, 0px))' }}>
           <p style={{ fontSize: '8px', color: '#4a3a2a', letterSpacing: '0.1em' }}>墨 • INK & STEEL • v0.7.1</p>
-          <button
-            onClick={(e) => { e.stopPropagation(); setShowFeedback(true); setFeedbackText(''); setFeedbackSent(false); }}
-            style={{ background: 'none', border: 'none', padding: '4px', fontSize: '12px', color: '#4a3a2a', lineHeight: 1, cursor: 'pointer', opacity: 0.7, transition: 'opacity 0.2s' }}
-            onMouseEnter={e => e.currentTarget.style.opacity = 1}
-            onMouseLeave={e => e.currentTarget.style.opacity = 0.7}
-            title="Send Feedback"
-          >
-            ✉
-          </button>
         </div>
 
         {/* New Game confirmation modal */}
