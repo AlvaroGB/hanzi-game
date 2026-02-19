@@ -5676,6 +5676,10 @@ export default function HanziSamurai() {
   const [scrollBanners, setScrollBanners] = useState([]);  // Array of banners for stacking
   const [showNewGameConfirm, setShowNewGameConfirm] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showFeedback, setShowFeedback] = useState(false);
+  const [feedbackText, setFeedbackText] = useState('');
+  const [feedbackSent, setFeedbackSent] = useState(false);
+  const [showNews, setShowNews] = useState(false);
   const [screenShakeEnabled, setScreenShakeEnabled] = useState(true);
   const [slowMoEnabled, setSlowMoEnabled] = useState(true);
   // HSK level toggles: null = auto (linear progression), [bool,bool,bool] = custom override
@@ -9887,9 +9891,27 @@ export default function HanziSamurai() {
           </div>
         </div>
 
-        {/* Bottom attribution */}
-        <div className="absolute w-full text-center z-10" style={{ bottom: 'calc(8px + env(safe-area-inset-bottom, 0px))' }}>
+        {/* Bottom bar — attribution + subtle utility icons */}
+        <div className="absolute w-full flex items-center justify-center gap-4 z-10" style={{ bottom: 'calc(8px + env(safe-area-inset-bottom, 0px))' }}>
+          <button
+            onClick={(e) => { e.stopPropagation(); setShowNews(true); }}
+            style={{ background: 'none', border: 'none', padding: '4px', fontSize: '12px', color: '#4a3a2a', lineHeight: 1, cursor: 'pointer', opacity: 0.7, transition: 'opacity 0.2s' }}
+            onMouseEnter={e => e.currentTarget.style.opacity = 1}
+            onMouseLeave={e => e.currentTarget.style.opacity = 0.7}
+            title="What's New"
+          >
+            📋
+          </button>
           <p style={{ fontSize: '8px', color: '#4a3a2a', letterSpacing: '0.1em' }}>墨 • INK & STEEL • v0.7.1</p>
+          <button
+            onClick={(e) => { e.stopPropagation(); setShowFeedback(true); setFeedbackText(''); setFeedbackSent(false); }}
+            style={{ background: 'none', border: 'none', padding: '4px', fontSize: '12px', color: '#4a3a2a', lineHeight: 1, cursor: 'pointer', opacity: 0.7, transition: 'opacity 0.2s' }}
+            onMouseEnter={e => e.currentTarget.style.opacity = 1}
+            onMouseLeave={e => e.currentTarget.style.opacity = 0.7}
+            title="Send Feedback"
+          >
+            ✉
+          </button>
         </div>
 
         {/* New Game confirmation modal */}
@@ -10104,6 +10126,162 @@ export default function HanziSamurai() {
                       Delete My Data
                     </button>
                   )}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Feedback modal */}
+        {showFeedback && (
+          <div className="absolute inset-0 flex items-center justify-center z-50" style={{ background: 'rgba(20,12,8,0.85)', backdropFilter: 'blur(4px)' }} onClick={() => setShowFeedback(false)}>
+            <div className="rounded-xl p-5 w-80 max-w-[90vw]" style={{ background: 'linear-gradient(160deg, #2a1c14 0%, #1e140e 100%)', border: '1px solid #4a3a2a', boxShadow: '0 8px 32px rgba(0,0,0,0.5)' }} onClick={e => e.stopPropagation()}>
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-sm font-bold tracking-wide" style={{ color: '#c8a050', fontFamily: 'Cinzel, serif' }}>Send Feedback</h3>
+                <button onClick={() => setShowFeedback(false)} className="text-sm" style={{ color: '#7a6a52', padding: 0, background: 'none', border: 'none' }}>✕</button>
+              </div>
+
+              {feedbackSent ? (
+                <div className="text-center py-4">
+                  <p style={{ fontSize: '24px', marginBottom: '8px' }}>🙏</p>
+                  <p style={{ fontSize: '12px', color: '#a0d0b0', marginBottom: '4px' }}>Thank you for your feedback!</p>
+                  <p style={{ fontSize: '10px', color: '#6a5a4a' }}>Your message has been sent.</p>
+                  <button
+                    onClick={() => setShowFeedback(false)}
+                    className="mt-4 px-4 py-1.5 rounded text-xs font-bold"
+                    style={{ background: '#3a2a1a', color: '#c8a050', border: '1px solid #4a3a2a' }}
+                  >
+                    Close
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <p style={{ fontSize: '10px', color: '#7a6a55', marginBottom: '10px', lineHeight: 1.5 }}>
+                    Bug reports, ideas, or anything on your mind — we read every message.
+                  </p>
+                  <textarea
+                    value={feedbackText}
+                    onChange={e => setFeedbackText(e.target.value)}
+                    placeholder="Write your feedback here..."
+                    rows={4}
+                    className="w-full rounded-lg text-xs resize-none focus:outline-none"
+                    style={{
+                      background: '#1a120c',
+                      color: '#d4c4a0',
+                      border: '1px solid #3a2a1a',
+                      padding: '10px 12px',
+                      fontFamily: 'inherit',
+                      lineHeight: 1.6,
+                    }}
+                    autoFocus
+                  />
+                  <div className="flex items-center justify-between mt-3">
+                    <span style={{ fontSize: '9px', color: '#4a3a2a' }}>{feedbackText.length}/1000</span>
+                    <button
+                      onClick={() => {
+                        if (!feedbackText.trim() || feedbackText.length > 1000) return;
+                        const subject = encodeURIComponent('Hanzi Samurai Feedback');
+                        const body = encodeURIComponent(
+                          `${feedbackText.trim()}\n\n---\nStage: ${stageNum} | Words: ${Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length} | HSK: ${hskLevels ? hskLevels.map((on, i) => on ? i + 1 : null).filter(Boolean).join('+') : 'auto'} | ${isMobile ? 'Mobile' : 'Desktop'}`
+                        );
+                        window.open(`mailto:hello@alvaroga.com?subject=${subject}&body=${body}`, '_self');
+                        setFeedbackSent(true);
+                      }}
+                      disabled={!feedbackText.trim() || feedbackText.length > 1000}
+                      className="px-5 py-1.5 rounded text-xs font-bold transition-all"
+                      style={{
+                        background: feedbackText.trim() && feedbackText.length <= 1000 ? '#a52422' : '#2a1a12',
+                        color: feedbackText.trim() && feedbackText.length <= 1000 ? '#f5e6d0' : '#5a4a3a',
+                        border: 'none',
+                        cursor: feedbackText.trim() && feedbackText.length <= 1000 ? 'pointer' : 'not-allowed',
+                      }}
+                    >
+                      Send
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* News / Release Notes modal */}
+        {showNews && (
+          <div className="absolute inset-0 flex items-center justify-center z-50" style={{ background: 'rgba(20,12,8,0.85)', backdropFilter: 'blur(4px)' }} onClick={() => setShowNews(false)}>
+            <div className="rounded-xl p-5 w-80 max-w-[90vw] max-h-[80dvh] overflow-y-auto" style={{ background: 'linear-gradient(160deg, #2a1c14 0%, #1e140e 100%)', border: '1px solid #4a3a2a', boxShadow: '0 8px 32px rgba(0,0,0,0.5)' }} onClick={e => e.stopPropagation()}>
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-sm font-bold tracking-wide" style={{ color: '#c8a050', fontFamily: 'Cinzel, serif' }}>What's New</h3>
+                <button onClick={() => setShowNews(false)} className="text-sm" style={{ color: '#7a6a52', padding: 0, background: 'none', border: 'none' }}>✕</button>
+              </div>
+
+              <div className="space-y-4">
+                {/* --- Release entries --- */}
+                <div>
+                  <div className="flex items-center gap-2 mb-1.5">
+                    <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#d4c4a0' }}>v0.7.1</span>
+                    <span style={{ fontSize: '9px', color: '#5a4a3a', letterSpacing: '0.05em' }}>Feb 2026</span>
+                  </div>
+                  <ul className="space-y-1" style={{ paddingLeft: '12px', listStyleType: 'none' }}>
+                    {[
+                      'HSK level selection on new game',
+                      'Intro story with typewriter animation',
+                      'Improved skill word diversity',
+                      'Tutorial hints for new players',
+                      'Voice recognition (push-to-talk)',
+                      'Feedback & news from main menu',
+                    ].map((item, i) => (
+                      <li key={i} style={{ fontSize: '10px', color: '#8a7a6a', lineHeight: 1.6, position: 'relative' }}>
+                        <span style={{ position: 'absolute', left: '-10px', color: '#5a4a3a' }}>·</span>
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div style={{ height: '1px', background: 'linear-gradient(90deg, transparent, #3a2a1a, transparent)' }} />
+
+                <div>
+                  <div className="flex items-center gap-2 mb-1.5">
+                    <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#d4c4a0' }}>v0.6.0</span>
+                    <span style={{ fontSize: '9px', color: '#5a4a3a', letterSpacing: '0.05em' }}>Jan 2026</span>
+                  </div>
+                  <ul className="space-y-1" style={{ paddingLeft: '12px', listStyleType: 'none' }}>
+                    {[
+                      'Cloud saves with Google sign-in',
+                      'SM-2 spaced repetition system',
+                      'Endless review mode',
+                      'Vocabulary browser with SRS stats',
+                      'Stage progression & statistics',
+                    ].map((item, i) => (
+                      <li key={i} style={{ fontSize: '10px', color: '#8a7a6a', lineHeight: 1.6, position: 'relative' }}>
+                        <span style={{ position: 'absolute', left: '-10px', color: '#5a4a3a' }}>·</span>
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div style={{ height: '1px', background: 'linear-gradient(90deg, transparent, #3a2a1a, transparent)' }} />
+
+                <div>
+                  <div className="flex items-center gap-2 mb-1.5">
+                    <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#d4c4a0' }}>v0.5.0</span>
+                    <span style={{ fontSize: '9px', color: '#5a4a3a', letterSpacing: '0.05em' }}>Dec 2025</span>
+                  </div>
+                  <ul className="space-y-1" style={{ paddingLeft: '12px', listStyleType: 'none' }}>
+                    {[
+                      'Core gameplay: side-scrolling action',
+                      'Four elemental skills system',
+                      'HSK 1-3 vocabulary (2,194 words)',
+                      'Enemy types & boss encounters',
+                      'Sound effects & dynamic music',
+                    ].map((item, i) => (
+                      <li key={i} style={{ fontSize: '10px', color: '#8a7a6a', lineHeight: 1.6, position: 'relative' }}>
+                        <span style={{ position: 'absolute', left: '-10px', color: '#5a4a3a' }}>·</span>
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               </div>
             </div>
