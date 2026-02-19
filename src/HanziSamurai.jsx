@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import HSK_VOCABULARY from './hsk-vocabulary.json';
 import EXAMPLE_SENTENCES from './example-sentences.json';
-import { auth, signInWithGoogle, signOutUser, onAuthChange, saveToCloud, loadFromCloud, deleteCloudSave, deleteUserData } from './firebase';
+import { auth, signInWithGoogle, signOutUser, onAuthChange, saveToCloud, loadFromCloud, deleteCloudSave, deleteUserData, submitFeedback } from './firebase';
 
 // ============================================================
 // VOCABULARY DATA (HSK 1-3, loaded from generated JSON)
@@ -9806,12 +9806,19 @@ export default function HanziSamurai() {
                     <button
                       onClick={() => {
                         if (!feedbackText.trim() || feedbackText.length > 1000) return;
-                        const subject = encodeURIComponent('Hanzi Samurai Feedback');
-                        const body = encodeURIComponent(
-                          `${feedbackText.trim()}\n\n---\nStage: ${stageNum} | Words: ${Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length} | HSK: ${hskLevels ? hskLevels.map((on, i) => on ? i + 1 : null).filter(Boolean).join('+') : 'auto'} | ${isMobile ? 'Mobile' : 'Desktop'}`
-                        );
-                        window.open(`mailto:hello@alvaroga.com?subject=${subject}&body=${body}`, '_self');
-                        setFeedbackSent(true);
+                        submitFeedback({
+                          message: feedbackText.trim(),
+                          stage: stageNum,
+                          words: Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length,
+                          hsk: hskLevels ? hskLevels.map((on, i) => on ? i + 1 : null).filter(Boolean).join('+') : 'auto',
+                          platform: isMobile ? 'mobile' : 'desktop',
+                          user: user?.displayName || (isGuest ? 'guest' : 'anon'),
+                        }).then(() => {
+                          setFeedbackSent(true);
+                        }).catch((err) => {
+                          console.error('Feedback submit failed:', err);
+                          alert('Failed to send feedback. Please try again.');
+                        });
                       }}
                       disabled={!feedbackText.trim() || feedbackText.length > 1000}
                       className="px-5 py-1.5 rounded text-xs font-bold transition-all"

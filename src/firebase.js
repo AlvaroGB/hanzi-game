@@ -14,6 +14,8 @@ import {
   setDoc,
   getDoc,
   deleteDoc,
+  collection,
+  addDoc,
 } from 'firebase/firestore';
 
 const firebaseConfig = {
@@ -79,6 +81,12 @@ export const loadFromCloud = async (uid) => {
 
 export const deleteCloudSave = (uid) =>
   deleteDoc(doc(db, 'saves', uid));
+
+export const submitFeedback = (data) =>
+  addDoc(collection(db, 'feedback'), {
+    ...data,
+    timestamp: new Date().toISOString(),
+  });
 
 // GDPR: delete all user data (cloud save + auth account)
 export const deleteUserData = async () => {
