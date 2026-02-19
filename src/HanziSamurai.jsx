@@ -9427,14 +9427,14 @@ export default function HanziSamurai() {
                 className={`${isPortrait ? 'w-full text-left' : 'flex-1 text-center'} ${isPortrait ? 'py-2.5' : 'py-1.5'} text-xs font-bold rounded transition-all px-4`}
                 style={{ background: '#1a3a2a', color: '#a0d0b0', borderLeft: '3px solid #308050' }}
               >
-                📖 Vocabulary
+                {isPortrait ? '📖 ' : ''}Vocabulary
               </button>
               <button
                 onClick={menuAction(() => setGameState('stats'))}
                 className={`${isPortrait ? 'w-full text-left' : 'flex-1 text-center'} ${isPortrait ? 'py-2.5' : 'py-1.5'} text-xs font-bold rounded transition-all px-4`}
                 style={{ background: '#1a2a3a', color: '#a0b8d0', borderLeft: '3px solid #4070a0' }}
               >
-                📊 Stats
+                {isPortrait ? '📊 ' : ''}Stats
               </button>
             </div>
 
