@@ -917,8 +917,6 @@ const SKILL_COOLDOWN = 30; // 0.5s at 60fps
 // Chinese Master divine encounter
 const MASTER_ENCOUNTER = {
   HP_THRESHOLD: 3,           // player HP must be <= this (lost at least 2 HP)
-  MIN_PROGRESS: 0.25,       // player must be past 25% of stage
-  SPAWN_CHANCE: 0.25,       // 25% chance per eligible trigger (rare sight)
   HANZI_TIMER: 480,          // ~8 seconds at 60fps per hanzi
   DESCENT_FRAMES: 240,       // 4s slow, majestic descent
   PLAYER_SHOCK_FRAME: 60,   // player says "What the...?" at this frame
@@ -5693,6 +5691,7 @@ export default function HanziSamurai() {
   const [introLines, setIntroLines] = useState(null); // null or { lines: [], skills } for story intro
   const [tutorialHint, setTutorialHint] = useState(null); // { text, timer } for in-game hints
   const tutorialShown = useRef({}); // tracks which hints were already shown this session
+  const masterUsedThisGame = useRef(false); // Chinese Master: once per game (across all stages)
   const [vocabDetail, setVocabDetail] = useState(null); // null or vocab object {hanzi,pinyin,english,hsk}
   const [fontReady, setFontReady] = useState(false);
   const [isEndless, setIsEndless] = useState(false);
@@ -6424,36 +6423,30 @@ export default function HanziSamurai() {
         if (s.wrongPenaltyCooldown > 0) s.wrongPenaltyCooldown--;
 
         // === CHINESE MASTER ENCOUNTER — trigger check ===
-        if (!s.masterEncounterTriggered && !s.masterEncounter && !s.stageComplete && !s.deathSequence
+        // Appears every time HP drops to threshold, but only once per game
+        if (!masterUsedThisGame.current && !s.masterEncounter && !s.stageComplete && !s.deathSequence
             && s.hp > 0 && s.hp <= MASTER_ENCOUNTER.HP_THRESHOLD && s.iframes === 0) {
           const aliveEnemies = s.enemies.filter(e => e.hp > 0 && !e.dying);
-          const progressRatio = s.px / s.stageW;
-          if (progressRatio > MASTER_ENCOUNTER.MIN_PROGRESS) {
-            s.masterEncounterTriggered = true; // once per stage, regardless of RNG
-            // Rare sight: only 25% chance of actually appearing
-            if (Math.random() >= MASTER_ENCOUNTER.SPAWN_CHANCE) {
-              // Silently skip — will not trigger again this stage
-            } else {
-            // Find enemies currently on screen
-            const screenL = s.camX, screenR = s.camX + W;
-            const vanished = aliveEnemies.filter(e => e.x + e.w > screenL && e.x < screenR).map(e => e.id);
-            // Epic dramatic entrance — slow everything down hard
-            camera.focusOn(s.px + s.pw / 2, s.py - 80, 1.2, 9999, 0.015);
-            s.slowMo = 0.15; s.slowMoTimer = 120;
-            screenShake.add(10, 30);
-            s.masterEncounter = {
-              phase: 'descending', timer: 0,
-              currentHanziIdx: -1, hanziTimer: 0, results: [],
-              vanishedEnemyIds: vanished,
-              masterX: s.px + s.pw / 2,
-              masterY: -150,               // starts further above screen
-              masterTargetY: s.py - 130,   // descends higher (more godlike)
-              success: null,
-              playerShockDone: false,
-              masterSpeechDone: false,
-            };
-            } // end else (RNG passed)
-          }
+          masterUsedThisGame.current = true; // once per game
+          s.masterEncounterTriggered = true;  // also mark on state to prevent re-entry this frame
+          // Find enemies currently on screen
+          const screenL = s.camX, screenR = s.camX + W;
+          const vanished = aliveEnemies.filter(e => e.x + e.w > screenL && e.x < screenR).map(e => e.id);
+          // Epic dramatic entrance — slow everything down hard
+          camera.focusOn(s.px + s.pw / 2, s.py - 80, 1.2, 9999, 0.015);
+          s.slowMo = 0.15; s.slowMoTimer = 120;
+          screenShake.add(10, 30);
+          s.masterEncounter = {
+            phase: 'descending', timer: 0,
+            currentHanziIdx: -1, hanziTimer: 0, results: [],
+            vanishedEnemyIds: vanished,
+            masterX: s.px + s.pw / 2,
+            masterY: -150,               // starts further above screen
+            masterTargetY: s.py - 130,   // descends higher (more godlike)
+            success: null,
+            playerShockDone: false,
+            masterSpeechDone: false,
+          };
         }
 
         // === CHINESE MASTER ENCOUNTER — phase processing ===
@@ -9767,6 +9760,7 @@ export default function HanziSamurai() {
                   setSrsMap(savedGame.srsMap);
                   setStageNum(savedGame.stageNum);
                   if (savedGame.hskLevels) setHskLevels(savedGame.hskLevels);
+                  masterUsedThisGame.current = false;
                   const skills = selectStageSkills(ALL_VOCAB, savedGame.srsMap, savedGame.stageNum, savedGame.hskLevels);
                   setStageSkills(skills);
                   setGameState('skillSelect');
@@ -9786,6 +9780,7 @@ export default function HanziSamurai() {
               onClick={menuAction(() => {
                 if (!canEndless) return;
                 setIsEndless(true);
+                masterUsedThisGame.current = false;
                 const skills = selectStageSkills(ALL_VOCAB, srsMap, stageNum, hskLevels);
                 setStageSkills(skills);
                 setGameState('skillSelect');
@@ -9836,6 +9831,7 @@ export default function HanziSamurai() {
                   setSrsMap({});
                   setStageNum(1);
                   setHskLevels(null);
+                  masterUsedThisGame.current = false;
                   setGameState('hskSelect');
                 }
               })}
@@ -9937,6 +9933,7 @@ export default function HanziSamurai() {
                     setSrsMap({});
                     setStageNum(1);
                     setHskLevels(null);
+                    masterUsedThisGame.current = false;
                     setGameState('hskSelect');
                   }}
                   className="px-4 py-2 rounded text-xs font-bold" style={{ background: '#a52422', color: '#f5e6d0' }}
