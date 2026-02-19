@@ -5709,6 +5709,7 @@ export default function HanziSamurai() {
   const gameStatsRef = useRef(defaultStats());
   const playTimeRef = useRef({ lastTick: 0 }); // for tracking timePlayed
   const [encounteredDialogues, setEncounteredDialogues] = useState([]);
+  const encounteredDialoguesRef = useRef(new Set());
   const [vocabTab, setVocabTab] = useState('words'); // 'words' or 'cries'
   const rafRef = useRef(null);
   const uiFadeRef = useRef(null); // DOM ref for UI fade overlay
@@ -5777,6 +5778,7 @@ export default function HanziSamurai() {
   useEffect(() => { gameStateRef.current = gameState; }, [gameState]);
   useEffect(() => { skillsRef.current = stageSkills; }, [stageSkills]);
   useEffect(() => { gameStatsRef.current = gameStats; }, [gameStats]);
+  useEffect(() => { encounteredDialoguesRef.current = new Set(encounteredDialogues.map(d => d.hanzi)); }, [encounteredDialogues]);
 
   // Reset flip cards when entering skill select
   useEffect(() => { if (gameState === 'skillSelect') setFlippedCards([false, false, false, false]); }, [gameState]);
@@ -8681,6 +8683,7 @@ export default function HanziSamurai() {
         }
         // Dialogue bubble
         if (e.showDlg && e.type !== 5) {
+          const isNewCry = !encounteredDialoguesRef.current.has(e.dlg.hanzi);
           ctx.font = 'bold 13px sans-serif';
           const tw1 = ctx.measureText(e.dlg.hanzi).width;
           ctx.font = '10px sans-serif';
@@ -8689,19 +8692,40 @@ export default function HanziSamurai() {
           const dx = e.x + e.w / 2 - dw / 2, dy = e.y - 56;
           const alpha = e.dlgDuration < 60 ? e.dlgDuration / 60 : 1;
           ctx.globalAlpha = alpha;
+          // Subtle golden glow for uncollected cries
+          if (isNewCry) {
+            const glowPulse = 0.25 + 0.15 * Math.sin(s.frame * 0.06);
+            ctx.save();
+            ctx.shadowColor = '#ffd700';
+            ctx.shadowBlur = 10 + 4 * Math.sin(s.frame * 0.06);
+            ctx.fillStyle = `rgba(255,215,0,${glowPulse})`;
+            ctx.beginPath();
+            ctx.moveTo(dx + 6, dy); ctx.lineTo(dx + dw - 6, dy); ctx.arc(dx + dw - 6, dy + 6, 6, -Math.PI/2, 0);
+            ctx.lineTo(dx + dw, dy + 32); ctx.arc(dx + dw - 6, dy + 32, 6, 0, Math.PI/2);
+            ctx.lineTo(dx + 6, dy + 38); ctx.arc(dx + 6, dy + 32, 6, Math.PI/2, Math.PI);
+            ctx.lineTo(dx, dy + 6); ctx.arc(dx + 6, dy + 6, 6, Math.PI, -Math.PI/2); ctx.closePath(); ctx.fill();
+            ctx.restore();
+            ctx.globalAlpha = alpha;
+          }
           ctx.fillStyle = 'rgba(0,0,0,0.9)';
           ctx.beginPath();
           ctx.moveTo(dx + 6, dy); ctx.lineTo(dx + dw - 6, dy); ctx.arc(dx + dw - 6, dy + 6, 6, -Math.PI/2, 0);
           ctx.lineTo(dx + dw, dy + 32); ctx.arc(dx + dw - 6, dy + 32, 6, 0, Math.PI/2);
           ctx.lineTo(dx + 6, dy + 38); ctx.arc(dx + 6, dy + 32, 6, Math.PI/2, Math.PI);
           ctx.lineTo(dx, dy + 6); ctx.arc(dx + 6, dy + 6, 6, Math.PI, -Math.PI/2); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = '#ff6b6b'; ctx.fillRect(dx, dy, dw, 2);
+          // Accent bar: golden for new cries, red for collected
+          ctx.fillStyle = isNewCry ? '#ffd700' : '#ff6b6b'; ctx.fillRect(dx, dy, dw, 2);
           ctx.fillStyle = 'rgba(0,0,0,0.9)'; ctx.beginPath();
           ctx.moveTo(e.x + e.w / 2 - 5, dy + 38); ctx.lineTo(e.x + e.w / 2 + 5, dy + 38); ctx.lineTo(e.x + e.w / 2, dy + 46); ctx.fill();
-          ctx.fillStyle = '#fff'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillStyle = isNewCry ? '#ffd700' : '#fff'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
           ctx.fillText(e.dlg.hanzi, e.x + e.w / 2, dy + 17);
-          ctx.fillStyle = '#ccc'; ctx.font = '10px sans-serif';
+          ctx.fillStyle = isNewCry ? '#ffe680' : '#ccc'; ctx.font = '10px sans-serif';
           ctx.fillText(e.dlg.pinyin, e.x + e.w / 2, dy + 31);
+          // Small ✦ indicator for new cries
+          if (isNewCry) {
+            ctx.fillStyle = '#ffd700'; ctx.font = '8px sans-serif';
+            ctx.fillText('✦ NEW', e.x + e.w / 2, dy + 50);
+          }
           ctx.textAlign = 'left'; ctx.globalAlpha = 1;
         }
       });
