@@ -2375,6 +2375,7 @@ const getEnabledHskLevels = (stageNum, hskLevels) => {
 // Select vocabulary for SCROLLS - ALWAYS new/unseen terms for learning
 // Scrolls are strictly for discovering NEW words. Review is handled by skills/shields only.
 // If current HSK level is exhausted, unlock the next level early to keep feeding new content.
+// Diversity filter: no two scroll words should share first character, pinyin root, or core meaning.
 // hskLevels: null = auto-progression, [bool,bool,bool] = custom HSK level toggle
 const selectStageHanzi = (allVocab, srsMap, stageNum, count = 5, hskLevels = null) => {
   const shuffle = arr => [...arr].sort(() => Math.random() - 0.5);
@@ -2390,12 +2391,69 @@ const selectStageHanzi = (allVocab, srsMap, stageNum, count = 5, hskLevels = nul
       .filter(v => (!srsMap[v.hanzi] || srsMap[v.hanzi].lastSeen === 0));
   }
 
-  // Prioritize lower HSK levels first (learn HSK1 before HSK2 even when both unlocked)
-  const sortedUnseen = [...unseen].sort((a, b) => a.hsk - b.hsk);
-  const picked = sortedUnseen.slice(0, count);
+  // Prioritize lower HSK levels first, then shuffle within each level for variety
+  const byLevel = new Map();
+  for (const w of unseen) {
+    if (!byLevel.has(w.hsk)) byLevel.set(w.hsk, []);
+    byLevel.get(w.hsk).push(w);
+  }
+  const pool = [];
+  for (const lvl of [1, 2, 3]) {
+    if (byLevel.has(lvl)) pool.push(...shuffle(byLevel.get(lvl)));
+  }
 
-  // If all words are studied we get fewer scrolls — that's fine.
-  // No recycling studied words into scrolls.
+  // Diversity-aware selection: reject words too similar to already-picked scrolls
+  const stripTones = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[0-9]/g, '').trim();
+  const pRoot = s => { const p = stripTones(s); return p.length >= 2 ? p.slice(0, 2) : p; };
+  const mKey = s => {
+    const words = s.toLowerCase().replace(/[()]/g, '').split(/[\s,;/]+/);
+    const skip = new Set(['a', 'an', 'the', 'to', 'be', 'of', 'in', 'on', 'at', 'for', 'not']);
+    return words.find(w => w.length > 0 && !skip.has(w)) || words[0] || '';
+  };
+
+  const picked = [];
+  const usedChar = new Set();
+  const usedPinyin = new Set();
+  const usedPinyinRoot = new Set();
+  const usedMeaning = new Set();
+
+  for (const v of pool) {
+    if (picked.length >= count) break;
+    const fc = v.hanzi[0];
+    const pf = stripTones(v.pinyin);
+    const pr = pRoot(v.pinyin);
+    const mk = mKey(v.english);
+    if (usedChar.has(fc) || usedPinyin.has(pf) || usedPinyinRoot.has(pr) || usedMeaning.has(mk)) continue;
+    picked.push(v);
+    usedChar.add(fc);
+    usedPinyin.add(pf);
+    usedPinyinRoot.add(pr);
+    usedMeaning.add(mk);
+  }
+
+  // Relaxed fallback: drop pinyin-root check if we still need more words
+  if (picked.length < count) {
+    for (const v of pool) {
+      if (picked.length >= count) break;
+      if (picked.some(p => p.hanzi === v.hanzi)) continue;
+      const fc = v.hanzi[0];
+      const pf = stripTones(v.pinyin);
+      const mk = mKey(v.english);
+      if (usedChar.has(fc) || usedPinyin.has(pf) || usedMeaning.has(mk)) continue;
+      picked.push(v);
+      usedChar.add(fc);
+      usedPinyin.add(pf);
+      usedMeaning.add(mk);
+    }
+  }
+
+  // Last resort: fill with anything unique
+  if (picked.length < count) {
+    for (const v of pool) {
+      if (picked.length >= count) break;
+      if (!picked.some(p => p.hanzi === v.hanzi)) picked.push(v);
+    }
+  }
 
   return shuffle(picked);
 };
@@ -2428,7 +2486,21 @@ const selectStageSkills = (allVocab, srsMap, stageNum, hskLevels = null) => {
     }));
   }
 
-  let pool = shuffle(studied);
+  // Prioritize words that are due for review (SRS-aware) and recently learned.
+  // This makes skills complementary to scroll learning — reinforcing fresh vocabulary.
+  const now = Date.now();
+  const scored = studied.map(v => {
+    const srs = srsMap[v.hanzi];
+    const interval = (srs.interval || 1) * 86400000; // days → ms
+    const elapsed = now - (srs.lastSeen || 0);
+    // Higher score = more urgently needs review
+    // Due/overdue words score highest, recently-learned (low interval) score next
+    const dueScore = elapsed >= interval ? 2 : elapsed / interval;
+    const freshnessBonus = srs.interval <= 3 ? 0.5 : 0; // boost freshly learned words
+    return { v, score: dueScore + freshnessBonus + Math.random() * 0.3 };
+  });
+  scored.sort((a, b) => b.score - a.score);
+  let pool = scored.map(s => s.v);
 
   // If not enough studied words yet, pad with basic HSK1 words for beginners
   if (pool.length < 4) {
