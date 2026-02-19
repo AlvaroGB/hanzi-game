@@ -5635,7 +5635,7 @@ export default function HanziSamurai() {
     }
     if (stageNum === 3 && !tutorialShown.current.battleCries) {
       tutorialShown.current.battleCries = true;
-      setTimeout(() => setTutorialHint('Some enemies shout battle cries — defeat them to collect new phrases!'), 3000);
+      setTimeout(() => setTutorialHint('Enemies shout phrases in battle! Read what they say, then defeat them — their last phrase is saved to your collection.'), 3000);
       setTimeout(() => setTutorialHint(null), 10000);
     }
   }, [stageNum, srsMap, isEndless, hskLevels]);
@@ -9545,12 +9545,14 @@ export default function HanziSamurai() {
         {/* How to Play overlay */}
         {howToPlayStep !== null && (() => {
           const slides = [
-            { icon: '⚔️', title: 'Move & Jump', body: 'Use arrow keys or swipe to move your samurai. Jump over gaps and dodge enemies as you explore each stage.' },
-            { icon: '📜', title: 'Collect Scrolls', body: 'Pick up glowing scrolls to learn new Chinese words. Each scroll teaches a hanzi character with its meaning and pronunciation.' },
-            { icon: '🔥', title: 'Use Skills', body: 'Tap skill buttons to attack enemies. Each skill is tied to a word you\'ve learned — using skills reinforces your memory.' },
-            { icon: '🛡️', title: 'Break Shields', body: 'From stage 2, enemies carry shields labeled with Chinese characters. Match the right skill to break their shield before attacking.' },
-            { icon: '💬', title: 'Battle Cries', body: 'Some enemies shout Chinese phrases. Defeat them to collect these battle cries — extra vocabulary beyond the scrolls!' },
-            { icon: '🧠', title: 'Review & Remember', body: 'After each stage, review the words you encountered. Rate how well you remembered each one to optimize your learning with spaced repetition.' },
+            { icon: '⚔️', title: 'Move & Jump', body: 'Swipe or use arrow keys to move your samurai. Jump over gaps and dodge enemies as you explore each stage — every stage introduces new vocabulary.' },
+            { icon: '📜', title: 'Collect Scrolls', body: 'Pick up glowing scrolls scattered across each stage. Each one teaches a new hanzi character with its pinyin and meaning — building your vocabulary word by word.' },
+            { icon: '🔥', title: 'Study & Attack', body: 'Before each stage, study your skill cards — each one is a word you\'ve learned. In combat, tap the matching skill to attack. Repetition through battle builds lasting memory.' },
+            { icon: '🛡️', title: 'Break Shields', body: 'From stage 2, enemies carry shields with Chinese characters. You must recognize the character and tap the correct skill to break through — a test of active recall under pressure.' },
+            { icon: '💬', title: 'Battle Cries', body: 'From stage 3, enemies shout Chinese phrases mid-combat. Read the phrase carefully, then defeat them — the last phrase they shouted is saved to your collection. Let them speak, study the sentence, then strike!' },
+            { icon: '📖', title: 'Vocabulary', body: 'Browse every word and phrase you\'ve collected. Tap any word to see example sentences with pinyin, listen to pronunciation, and track your mastery level. Switch to the Battle Cries tab to review collected phrases.' },
+            { icon: '♾️', title: 'Endless Mode', body: 'Once you\'ve studied 50+ words, unlock Endless Mode — pure combat with no new scrolls. Survive waves of shielded enemies to reinforce your vocabulary through intense, fast-paced review.' },
+            { icon: '🧠', title: 'Spaced Repetition', body: 'After each stage, rate how well you remembered each word. The game uses spaced repetition to prioritize words you find harder — so you review what you need most, right when you need it.' },
           ];
           const step = Math.min(howToPlayStep, slides.length - 1);
           const s = slides[step];
