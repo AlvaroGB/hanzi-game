@@ -4,6 +4,7 @@ import {
   GoogleAuthProvider,
   signInWithPopup,
   signInWithRedirect,
+  getRedirectResult,
   signOut,
   onAuthStateChanged,
 } from 'firebase/auth';
@@ -30,20 +31,39 @@ export const db = getFirestore(app);
 
 const googleProvider = new GoogleAuthProvider();
 
+// Handle redirect result on page load (mobile auth flow)
+// This captures the auth result after signInWithRedirect returns to the app
+getRedirectResult(auth).catch((err) => {
+  if (err.code !== 'auth/popup-closed-by-user') {
+    console.warn('Redirect auth result error:', err.code, err.message);
+  }
+});
+
 // Use redirect on mobile/TWA (popups blocked), popup on desktop
 const isMobileOrTWA = () => {
   if (typeof window === 'undefined') return false;
-  // TWA sets display-mode: standalone and has no browser chrome
   const isStandalone = window.matchMedia('(display-mode: standalone)').matches
     || window.navigator.standalone === true;
   const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   return isMobile || isStandalone;
 };
 
-export const signInWithGoogle = () =>
-  isMobileOrTWA()
-    ? signInWithRedirect(auth, googleProvider)
-    : signInWithPopup(auth, googleProvider);
+export const signInWithGoogle = async () => {
+  try {
+    if (isMobileOrTWA()) {
+      return await signInWithRedirect(auth, googleProvider);
+    } else {
+      return await signInWithPopup(auth, googleProvider);
+    }
+  } catch (err) {
+    // Popup blocked — fall back to redirect
+    if (err.code === 'auth/popup-blocked' || err.code === 'auth/cancelled-popup-request') {
+      console.warn('Popup blocked, falling back to redirect');
+      return signInWithRedirect(auth, googleProvider);
+    }
+    throw err;
+  }
+};
 
 export const signOutUser = () => signOut(auth);
 
@@ -64,8 +84,6 @@ export const deleteCloudSave = (uid) =>
 export const deleteUserData = async () => {
   const user = auth.currentUser;
   if (!user) throw new Error('Not signed in');
-  // Delete cloud save first
   await deleteCloudSave(user.uid).catch(() => {});
-  // Delete the Firebase Auth account
   await user.delete();
 };
