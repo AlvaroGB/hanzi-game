@@ -9902,7 +9902,7 @@ export default function HanziSamurai() {
 
         {/* Bottom attribution */}
         <div className="absolute w-full text-center z-10" style={{ bottom: 'calc(8px + env(safe-area-inset-bottom, 0px))' }}>
-          <p style={{ fontSize: '8px', color: '#4a3a2a', letterSpacing: '0.1em' }}>墨 • INK & STEEL • v0.7.1</p>
+          <p style={{ fontSize: '8px', color: '#4a3a2a', letterSpacing: '0.1em' }}>Accidental Learning • v0.7.1</p>
         </div>
 
         {/* New Game confirmation modal */}
