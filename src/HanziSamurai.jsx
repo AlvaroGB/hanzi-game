@@ -384,13 +384,49 @@ const MASTER_ENCOUNTER = {
   HP_THRESHOLD: 3,           // player HP must be <= this (lost at least 2 HP)
   HANZI_TIMER: 480,          // ~8 seconds at 60fps per hanzi
   DESCENT_FRAMES: 240,       // 4s slow, majestic descent
-  PLAYER_SHOCK_FRAME: 60,   // player says "What the...?" at this frame
+  PLAYER_SHOCK_FRAME: 60,   // player says a shocked line at this frame
   MASTER_SPEECH_FRAME: 180,  // master speaks only after mostly visible
   ASCEND_FRAMES: 120,        // 2s ascend animation
   RESULT_FRAMES: 60,         // 1s result display (before potion drops)
   POTION_DROP_FRAMES: 60,    // 1s potion falling from master to player
   DRINKING_FRAMES: 90,       // 1.5s drinking animation
   FAIL_FRAMES: 60,           // 1s fail display
+  // Player shock lines — first entry is reserved for the very first encounter
+  SHOCK_LINES: [
+    'My eyes deceive me!...',
+    'What the...?!',
+    'Who goes there?!',
+    'Impossible!',
+    'A spirit?!',
+    'Am I dreaming?!',
+    'This can\'t be real...',
+    'A ghost!',
+    'What sorcery is this?!',
+    'The legends were true...',
+    'By the heavens!',
+    'A celestial being?!',
+    'I must be seeing things...',
+    'How is this possible?!',
+    'An immortal?!',
+    'Is this an illusion?!',
+    'Master?!',
+    'Who are you?!',
+    'The ancient one!',
+    'A divine presence...',
+    'My ancestors\' tales...',
+    'No way...',
+    'Stay back!',
+    'A sage from beyond!',
+    'The heavens open?!',
+    'This aura...',
+    'A living legend!',
+    'I can feel the qi...',
+    'The wind speaks!',
+    'Not again...',
+    'Every time...',
+    'Wh— what?!',
+    'Huh?!',
+  ],
 };
 
 // ============================================================
@@ -1626,81 +1662,9 @@ class MusicEngine {
     if (useMp3) {
       this._playMp3();
     }
-    else if (gameState === 'menu' || gameState === 'playing') {
-      // --- Melody layer (procedural fallback for menu, always for playing) ---
-      this.beatIndex = 0;
-      const melodyGainVal = gameState === 'menu' ? tm.melVol * 0.5 : tm.melVol;
-      this.melodyInterval = setInterval(() => {
-        if (!this.playing || this._fadingOut) return;
-        const c = ctx.currentTime;
-        const noteIdx = tm.melody[this.beatIndex % tm.melody.length];
-        const freq = scale[noteIdx];
-
-        // Melody note — short-lived oscillator
-        try {
-          const osc = ctx.createOscillator();
-          const g = ctx.createGain();
-          osc.type = tm.oscType;
-          osc.frequency.setValueAtTime(freq, c);
-          g.gain.setValueAtTime(melodyGainVal, c);
-          g.gain.exponentialRampToValueAtTime(0.001, c + (tm.tempo / 1000) * 0.9);
-          osc.connect(g);
-          g.connect(this.musicGain);
-          osc.start(c);
-          osc.stop(c + (tm.tempo / 1000));
-        } catch (_) {}
-
-        // Shift bass every 4 beats
-        if (this.bassOsc && this.beatIndex % 4 === 0) {
-          const bassFreq = scale[noteIdx] * Math.pow(2, tm.bassOct);
-          try { this.bassOsc.frequency.setValueAtTime(bassFreq, c); } catch (_) {}
-        }
-
-        this.beatIndex++;
-      }, tm.tempo);
-
-      // --- Bass drone layer (only during playing) ---
-      if (gameState === 'playing') {
-        try {
-          this.bassOsc = ctx.createOscillator();
-          this.bassGain = ctx.createGain();
-          this.bassOsc.type = 'sine';
-          this.bassOsc.frequency.setValueAtTime(scale[0] * Math.pow(2, tm.bassOct), now);
-          this.bassGain.gain.setValueAtTime(tm.melVol * 0.4, now);
-          this.bassOsc.connect(this.bassGain);
-          this.bassGain.connect(this.musicGain);
-          this.bassOsc.start(now);
-        } catch (_) {}
-      }
-
-      // --- Pad drone layer ---
-      try {
-        this.padOsc = ctx.createOscillator();
-        this.padGain = ctx.createGain();
-        this.padOsc.type = 'sine';
-        this.padOsc.frequency.setValueAtTime(scale[0], now);
-        this.padGain.gain.setValueAtTime(tm.padVol, now);
-        this.padOsc.connect(this.padGain);
-        this.padGain.connect(this.musicGain);
-        this.padOsc.start(now);
-      } catch (_) {}
-
-      // --- Ambient sound layer ---
-      this._startAmbient(themeIdx);
-    }
-    else if (gameState === 'review' || gameState === 'vocabulary') {
-      // Quiet pad only (procedural fallback when MP3 not loaded)
-      try {
-        this.padOsc = ctx.createOscillator();
-        this.padGain = ctx.createGain();
-        this.padOsc.type = 'sine';
-        this.padOsc.frequency.setValueAtTime(scale[0], now);
-        this.padGain.gain.setValueAtTime(tm.padVol * 0.6, now);
-        this.padOsc.connect(this.padGain);
-        this.padGain.connect(this.musicGain);
-        this.padOsc.start(now);
-      } catch (_) {}
-    }
+    // Procedural music disabled — will be replaced with generated MP3 tracks
+    // else if (gameState === 'menu' || gameState === 'playing') { ... }
+    // else if (gameState === 'review' || gameState === 'vocabulary') { ... }
     else if (gameState === 'gameover') {
       // Descending one-shot sequence
       try {
@@ -6245,6 +6209,12 @@ export default function HanziSamurai() {
           camera.focusOn(s.px + s.pw / 2, camFocusY, 1.2, 9999, 0.015);
           s.slowMo = 0.15; s.slowMoTimer = 120;
           screenShake.add(10, 30);
+          // Pick a shock line — first encounter of this session uses the special first line
+          const shockLines = MASTER_ENCOUNTER.SHOCK_LINES;
+          const shockLine = !s._masterSeenBefore
+            ? shockLines[0]
+            : shockLines[1 + Math.floor(Math.random() * (shockLines.length - 1))];
+          s._masterSeenBefore = true;
           s.masterEncounter = {
             phase: 'descending', timer: 0,
             currentHanziIdx: -1, hanziTimer: 0, results: [],
@@ -6252,6 +6222,7 @@ export default function HanziSamurai() {
             masterX: s.px + s.pw / 2,
             masterY: -150,               // starts further above screen
             masterTargetY: masterTgtY,   // descends to godlike position above player
+            shockLine,
             success: null,
             playerShockDone: false,
             masterSpeechDone: false,
@@ -8906,8 +8877,11 @@ export default function HanziSamurai() {
           if (shockAlpha > 0.01) {
             ctx.save();
             ctx.globalAlpha = shockAlpha;
-            const pbx = s.px + s.pw / 2 + 25, pby = s.py - 20;
-            const pbw = 80, pbh = 24;
+            const shockText = me.shockLine || 'What the...?';
+            ctx.font = 'bold 11px sans-serif';
+            const textW = ctx.measureText(shockText).width;
+            const pbw = Math.max(80, textW + 20), pbh = 24;
+            const pbx = s.px + s.pw / 2 + pbw / 2 - 15, pby = s.py - 20;
             // Bubble
             ctx.fillStyle = 'rgba(255,255,255,0.95)';
             ctx.beginPath();
@@ -8935,10 +8909,9 @@ export default function HanziSamurai() {
             ctx.stroke();
             // Text
             ctx.fillStyle = '#1a1a2e';
-            ctx.font = 'bold 11px sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText('What the...?', pbx, pby);
+            ctx.fillText(shockText, pbx, pby);
             ctx.textAlign = 'left';
             ctx.textBaseline = 'alphabetic';
             ctx.restore();
