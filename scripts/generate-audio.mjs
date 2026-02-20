@@ -27,7 +27,7 @@ const ROOT = resolve(__dirname, '..');
 // ── Config ──────────────────────────────────────────────────
 const API_BASE = 'https://api.elevenlabs.io';
 const API_KEY = process.env.ELEVENLABS_API_KEY;
-const MODEL_ID = 'eleven_multilingual_v2';
+const MODEL_ID = 'eleven_v3';
 const OUTPUT_FORMAT = 'mp3_44100_128';
 const DELAY_MS = 350; // delay between requests to avoid rate limits
 
@@ -204,8 +204,15 @@ async function main() {
   console.log(`Total characters: ${[...uniqueWords, ...uniqueCries].reduce((s, t) => s + t.length, 0)}`);
   console.log(`Mode: ${incremental ? 'incremental' : 'full'}${dryRun ? ' (dry run)' : ''}${testLimit ? ` (test: first ${testLimit})` : ''}\n`);
 
-  // Build manifest
-  const manifest = { version: 1, words: {}, cries: {} };
+  // Build manifest — load existing manifest first so filtered runs don't clobber other categories
+  const manifestPath = resolve(ROOT, 'public/audio/manifest.json');
+  let manifest = { version: 1, words: {}, cries: {} };
+  if (existsSync(manifestPath)) {
+    try {
+      const existing = JSON.parse(readFileSync(manifestPath, 'utf-8'));
+      manifest = { version: 1, words: existing.words || {}, cries: existing.cries || {} };
+    } catch (_) { /* start fresh if corrupt */ }
+  }
 
   // Plan all items with voice assignment
   const items = [];
@@ -249,15 +256,15 @@ async function main() {
     if (toGenerate.length > 30) console.log(`  ... and ${toGenerate.length - 30} more`);
 
     // Still write manifest in dry-run for testing
-    const manifestPath = resolve(ROOT, 'public/audio/manifest.json');
     writeFileSync(manifestPath, JSON.stringify(manifest, null, 0), 'utf-8');
     console.log(`\nManifest written: ${manifestPath} (${Object.keys(manifest.words).length} words, ${Object.keys(manifest.cries).length} cries)`);
     return;
   }
 
   // Voice settings
-  const vocabSettings = { stability: 0.7, similarity_boost: 0.8, style: 0.3, speed: 0.9 };
-  const battleSettings = { stability: 0.4, similarity_boost: 0.7, style: 0.5, speed: 0.8 };
+  // eleven_v3 requires stability ∈ {0.0, 0.5, 1.0} (Creative / Natural / Robust)
+  const vocabSettings = { stability: 1.0, similarity_boost: 0.8, style: 0.3, speed: 0.9 };
+  const battleSettings = { stability: 0.0, similarity_boost: 0.7, style: 0.5, speed: 0.8 };
 
   // Generate
   let done = 0;
@@ -279,6 +286,13 @@ async function main() {
       errors++;
       console.error(`✗ ${done + errors}/${toGenerate.length}  "${item.text}" — ${err.message}`);
 
+      // On quota exceeded, stop immediately to avoid wasting time
+      if (err.message.includes('quota_exceeded')) {
+        console.error('\n⚠ Quota exceeded! Stopping to avoid further failed requests.');
+        console.error('  Re-run with --incremental to resume when quota resets.');
+        break;
+      }
+
       // On rate limit, wait and retry once
       if (err.message.includes('429')) {
         console.log('  Rate limited, waiting 30s...');
@@ -299,7 +313,6 @@ async function main() {
   }
 
   // Write manifest
-  const manifestPath = resolve(ROOT, 'public/audio/manifest.json');
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 0), 'utf-8');
 
   // Summary
