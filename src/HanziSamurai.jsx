@@ -7140,16 +7140,25 @@ export default function HanziSamurai() {
             s._endlessCarriedKills = s.enemiesKilled || 0;
           } else {
             // Normal mode: commit SRS immediately
+            const newMap = { ...srsMap };
+            // Update SRS for collected scrolls (new words learned)
             if (s.pendingVocab && s.pendingVocab.length > 0) {
-              const newMap = { ...srsMap };
               s.pendingVocab.forEach(v => {
                 const card = newMap[v.id] || newSrsCard();
                 newMap[v.id] = sm2Update(card, 4);
               });
-              setSrsMap(newMap);
-              saveGame(stageNum + 1, newMap, gameStatsRef.current);
-              setStageNum(stageNum + 1);
             }
+            // Update SRS for skill vocab (reviewed words) — keeps them rotating
+            if (s.skills) {
+              s.skills.forEach(sk => {
+                if (sk.vocab?.id && newMap[sk.vocab.id]) {
+                  newMap[sk.vocab.id] = sm2Update(newMap[sk.vocab.id], 4);
+                }
+              });
+            }
+            setSrsMap(newMap);
+            saveGame(stageNum + 1, newMap, gameStatsRef.current);
+            setStageNum(stageNum + 1);
           }
         }
 
