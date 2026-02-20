@@ -1510,6 +1510,12 @@ class MusicEngine {
     this.noiseBuffer = null;
     this.volume = 0.5;
     this._fadingOut = false;
+    // MP3 music track support
+    this._mp3Buffer = null;       // decoded AudioBuffer for menu/study MP3
+    this._mp3Source = null;        // current AudioBufferSourceNode
+    this._mp3Gain = null;          // gain node for MP3 playback
+    this._mp3Loading = false;
+    this._mp3Failed = false;
   }
 
   init() {
@@ -1539,6 +1545,58 @@ class MusicEngine {
     for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.15;
 
     this.initialized = true;
+
+    // Load MP3 music track asynchronously (non-blocking)
+    this._loadMp3();
+  }
+
+  async _loadMp3() {
+    if (this._mp3Buffer || this._mp3Loading || this._mp3Failed) return;
+    this._mp3Loading = true;
+    try {
+      const resp = await fetch('/audio/music/menu-study.mp3');
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const arrayBuf = await resp.arrayBuffer();
+      const ctx = getAudioCtx();
+      if (ctx) {
+        this._mp3Buffer = await ctx.decodeAudioData(arrayBuf);
+      }
+    } catch (_) {
+      this._mp3Failed = true; // fall back to procedural synthesis
+    }
+    this._mp3Loading = false;
+  }
+
+  // Play the loaded MP3 track as a looping source through musicGain
+  _playMp3() {
+    const ctx = this._getCtx();
+    if (!ctx || !this._mp3Buffer) return false;
+    try {
+      this._stopMp3();
+      this._mp3Source = ctx.createBufferSource();
+      this._mp3Source.buffer = this._mp3Buffer;
+      this._mp3Source.loop = true;
+      // Randomize start position so it doesn't always begin at the same spot
+      this._mp3Source.loopStart = 0;
+      this._mp3Source.loopEnd = this._mp3Buffer.duration;
+      this._mp3Gain = ctx.createGain();
+      this._mp3Gain.gain.value = 1.0;
+      this._mp3Source.connect(this._mp3Gain);
+      this._mp3Gain.connect(this.musicGain);
+      // Start at a random offset for variety
+      const offset = Math.random() * this._mp3Buffer.duration;
+      this._mp3Source.start(0, offset);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  _stopMp3() {
+    try { if (this._mp3Source) { this._mp3Source.stop(); this._mp3Source.disconnect(); } } catch (_) {}
+    try { if (this._mp3Gain) this._mp3Gain.disconnect(); } catch (_) {}
+    this._mp3Source = null;
+    this._mp3Gain = null;
   }
 
   _getCtx() {
@@ -1562,8 +1620,14 @@ class MusicEngine {
     const scale = PENTATONIC_SCALES[tm.scale];
     const now = ctx.currentTime;
 
-    if (gameState === 'menu' || gameState === 'playing') {
-      // --- Melody layer ---
+    // For menu, review, vocabulary: prefer MP3 track if available
+    const useMp3 = (gameState === 'menu' || gameState === 'review' || gameState === 'vocabulary') && this._mp3Buffer;
+
+    if (useMp3) {
+      this._playMp3();
+    }
+    else if (gameState === 'menu' || gameState === 'playing') {
+      // --- Melody layer (procedural fallback for menu, always for playing) ---
       this.beatIndex = 0;
       const melodyGainVal = gameState === 'menu' ? tm.melVol * 0.5 : tm.melVol;
       this.melodyInterval = setInterval(() => {
@@ -1625,7 +1689,7 @@ class MusicEngine {
       this._startAmbient(themeIdx);
     }
     else if (gameState === 'review' || gameState === 'vocabulary') {
-      // Quiet pad only
+      // Quiet pad only (procedural fallback when MP3 not loaded)
       try {
         this.padOsc = ctx.createOscillator();
         this.padGain = ctx.createGain();
@@ -1664,6 +1728,7 @@ class MusicEngine {
     try { if (this.padOsc) { this.padOsc.stop(); this.padOsc.disconnect(); } } catch (_) {}
     try { if (this.padGain) this.padGain.disconnect(); } catch (_) {}
     this._stopAmbient();
+    this._stopMp3();
     this.bassOsc = null; this.bassGain = null;
     this.padOsc = null; this.padGain = null;
     this.beatIndex = 0;
