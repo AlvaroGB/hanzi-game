@@ -2,6 +2,11 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import HSK_VOCABULARY from './hsk-vocabulary.json';
 import EXAMPLE_SENTENCES from './example-sentences.json';
 import { auth, signInWithGoogle, signOutUser, onAuthChange, saveToCloud, loadFromCloud, deleteCloudSave, deleteUserData, submitFeedback } from './firebase';
+// Music assets — imported as Vite assets so they are bundled into dist/assets/
+// and cannot be lost from the working tree. Vite returns hashed URLs at build time.
+import musicMenuStudy from './assets/music/menu-study.mp3';
+import musicGameplay from './assets/music/gameplay.mp3';
+import musicGameover from './assets/music/gameover.mp3';
 
 // ============================================================
 // VOCABULARY DATA (HSK 1-3, loaded from generated JSON)
@@ -3110,18 +3115,19 @@ const speakChineseMale = (text) => {
 // MP3 music track pool — multiple tracks per category for variety
 const MUSIC_TRACKS = {
   // Menu / study pool (gentle ambient, looping)
-  'menu-study':   { file: '/audio/music/menu-study.mp3',   loop: true, pool: 'menu' },
+  // Existing tracks use Vite asset imports (bundled into dist, never lost)
+  'menu-study':   { file: musicMenuStudy,                  loop: true, pool: 'menu' },
   'menu-study-2': { file: '/audio/music/menu-study-2.mp3', loop: true, pool: 'menu' },
   'menu-study-3': { file: '/audio/music/menu-study-3.mp3', loop: true, pool: 'menu' },
   'menu-study-4': { file: '/audio/music/menu-study-4.mp3', loop: true, pool: 'menu' },
   // Gameplay pool (action, looping)
-  'gameplay':   { file: '/audio/music/gameplay.mp3',   loop: true, pool: 'gameplay' },
+  'gameplay':   { file: musicGameplay,                   loop: true, pool: 'gameplay' },
   'gameplay-2': { file: '/audio/music/gameplay-2.mp3', loop: true, pool: 'gameplay' },
   'gameplay-3': { file: '/audio/music/gameplay-3.mp3', loop: true, pool: 'gameplay' },
   'gameplay-4': { file: '/audio/music/gameplay-4.mp3', loop: true, pool: 'gameplay' },
   'gameplay-5': { file: '/audio/music/gameplay-5.mp3', loop: true, pool: 'gameplay' },
   // Special one-shot tracks
-  'gameover': { file: '/audio/music/gameover.mp3', loop: false, pool: 'gameover' },
+  'gameover': { file: musicGameover,                 loop: false, pool: 'gameover' },
   'victory':  { file: '/audio/music/victory.mp3',  loop: false, pool: 'victory' },
   'master':   { file: '/audio/music/master.mp3',   loop: false, pool: 'master' },
 };
@@ -3191,7 +3197,7 @@ class MusicEngine {
     );
     const loaded = Object.keys(this._mp3Buffers).length;
     const total = Object.keys(MUSIC_TRACKS).length;
-    if (loaded === 0) console.warn('[MusicEngine] No music tracks loaded — check public/audio/music/');
+    if (loaded === 0) console.warn('[MusicEngine] No music tracks loaded — check asset imports');
     else console.log(`[MusicEngine] Loaded ${loaded}/${total} music tracks`);
     // If play() was called before buffers finished loading, retry now
     if (this.playing && !this._mp3Source && this.currentState) {
