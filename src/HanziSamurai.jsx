@@ -2979,9 +2979,6 @@ const drawEnemy = (ctx, e, frame, skills) => {
 
   ctx.save();
 
-  // When shielded, draw enemy as ghostly silhouette (50% opacity)
-  if (e.shieldActive) { ctx.globalAlpha = 0.5; }
-
   ctx.translate(e.x + e.w / 2, e.y);
   ctx.scale(e.dir, 1);
 
@@ -3413,7 +3410,6 @@ const drawEnemy = (ctx, e, frame, skills) => {
   ctx.restore();
 
   // === HELD SHIELD (faces player) ===
-  // Enemy is drawn at 50% opacity when shielded (handled at start of function)
   // Draw shield on the side facing the player, overlapping the enemy body
   if (e.shieldActive && e.shieldVocab && skills) {
     const centerX = e.x + e.w / 2;
@@ -4190,19 +4186,16 @@ const drawChineseMaster = (ctx, me, frame, skills) => {
     ctx.arc(x, hanziY, glowR, 0, Math.PI * 2);
     ctx.fill();
 
-    // Hanzi character (ink brush style with bold outline for readability)
+    // Hanzi character (clean style with soft outline for readability)
     const mFontSize = mHanziLen <= 1 ? 36 : mHanziLen === 2 ? 30 : mHanziLen === 3 ? 22 : 18;
-    ctx.font = `bold ${mFontSize}px "Noto Serif SC", serif`;
+    ctx.font = `${mFontSize}px "Noto Serif SC", serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 5;
+    ctx.lineWidth = 3;
     ctx.lineJoin = 'round';
     ctx.strokeText(hanzi, x, hanziY);
-    ctx.strokeStyle = '#1a0a00';
-    ctx.lineWidth = 2.5;
-    ctx.strokeText(hanzi, x, hanziY);
-    ctx.fillStyle = '#2a1a0a';
+    ctx.fillStyle = '#1a0a00';
     ctx.fillText(hanzi, x, hanziY);
 
     // Circular countdown arc
@@ -4454,6 +4447,7 @@ const spawnElementSkill = (s, skill, idx, chargeLevel, size, damage, speed, onKi
           e.shieldActive = false;
           e.shieldCooldown = 600;
           playSound('shield_break');
+          if (e.shieldVocab?.hanzi) speakChinese(e.shieldVocab.hanzi);
         }
         if (!e.shieldActive) {
           e.hp -= damage;
@@ -5354,6 +5348,7 @@ export default function HanziSamurai() {
   const [stageNum, setStageNum] = useState(1);
   const [dialogueCapture, setDialogueCapture] = useState(null);
   const [scrollBanners, setScrollBanners] = useState([]);  // Array of banners for stacking
+  const [chargingSkillIdx, setChargingSkillIdx] = useState(null);  // React state mirror for mobile button re-render
   const [showNewGameConfirm, setShowNewGameConfirm] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
@@ -5632,6 +5627,7 @@ export default function HanziSamurai() {
         s.chargingSkill = idx;
         s.chargeStart = Date.now();
         s.chargeLevel = 0;
+        setChargingSkillIdx(idx);
       }
     }
   }, []);
@@ -5661,6 +5657,7 @@ export default function HanziSamurai() {
         s.chargingSkill = null;
         s.chargeStart = 0;
         s.attackTimer = 15;
+        setChargingSkillIdx(null);
       }
     }
   }, []);
@@ -5820,10 +5817,11 @@ export default function HanziSamurai() {
           s.masterSkillPressed = idx;
           return;
         }
-        if (s.skills[idx] && s.skills[idx].cooldown <= 0 && !s.chargingSkill) {
+        if (s.skills[idx] && s.skills[idx].cooldown <= 0 && s.chargingSkill === null) {
           s.chargingSkill = idx;
           s.chargeStart = Date.now();
           s.chargeLevel = 0;
+          setChargingSkillIdx(idx);
         }
       }
 
@@ -5875,6 +5873,7 @@ export default function HanziSamurai() {
           s.chargingSkill = null;
           s.chargeStart = 0;
           s.attackTimer = 15;
+          setChargingSkillIdx(null);
         }
       }
     };
@@ -5903,13 +5902,10 @@ export default function HanziSamurai() {
     }
 
     if (e.dlg && e.type !== 5 && !(s && s.masterEncounter)) {
-      // Clear previous dialogue timeout
-      if (dialogueTimeoutRef.current) clearTimeout(dialogueTimeoutRef.current);
       setDialogueCapture({
         hanzi: e.dlg.hanzi, pinyin: e.dlg.pinyin, english: e.dlg.english,
         key: Date.now(), // unique key to restart CSS animation on replace
       });
-      dialogueTimeoutRef.current = setTimeout(() => setDialogueCapture(null), 6000);
 
       // Persist encountered dialogue for Battle Cries collection
       setEncounteredDialogues(prev => {
@@ -6363,12 +6359,9 @@ export default function HanziSamurai() {
               s.pendingVocab.push(sc);
             }
 
-            // Show banner — persists until replaced by next scroll pickup (suppress during master)
+            // Show banner — persists until replaced by next scroll pickup or stage end (suppress during master)
             if (!s.masterEncounter) {
-              setScrollBanners(prev => {
-                const newBanners = [...prev, { ...sc, isNew: !sc.isReview, id: Date.now() }];
-                return newBanners.slice(-3);
-              });
+              setScrollBanners([{ ...sc, isNew: !sc.isReview, id: Date.now() }]);
             }
             // Tutorial: after first scroll, explain skills
             if (s.collected.length === 1 && !tutorialShown.current.skills) {
@@ -11128,8 +11121,8 @@ export default function HanziSamurai() {
             {/* Skill buttons (2x2 grid) */}
             <div className="grid grid-cols-2 gap-1.5">
               {stageSkills.map((skill, i) => {
+                const isCharging = chargingSkillIdx === i;
                 const s = sRef.current;
-                const isCharging = s && s.chargingSkill === i;
                 const onCooldown = s && s.skills[i] && s.skills[i].cooldown > 0;
                 return (
                   <div key={i} className="relative w-[60px] h-[60px]">
@@ -11208,7 +11201,7 @@ export default function HanziSamurai() {
             );
           })}
           {dialogueCapture && (
-            <div key={dialogueCapture.key} className="bg-black/80 border-amber-500 rounded px-2 py-1 w-[180px]" style={{ animation: 'fadeInUp 0.2s ease-out, notifFade 6s ease-in forwards', borderLeftWidth: '3px', borderLeftStyle: 'solid' }}>
+            <div key={dialogueCapture.key} className="bg-black/80 border-amber-500 rounded px-2 py-1 w-[180px]" style={{ animation: 'fadeInUp 0.2s ease-out', borderLeftWidth: '3px', borderLeftStyle: 'solid' }}>
               <div className="text-white font-bold text-sm leading-snug">{dialogueCapture.hanzi}</div>
               <div className="text-amber-400 text-[10px] font-bold">{dialogueCapture.pinyin}</div>
               <div className="text-stone-400 text-[8px]">{dialogueCapture.english}</div>

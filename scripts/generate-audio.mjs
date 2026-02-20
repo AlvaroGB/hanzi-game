@@ -31,21 +31,21 @@ const MODEL_ID = 'eleven_v3';
 const OUTPUT_FORMAT = 'mp3_44100_128';
 const DELAY_MS = 350; // delay between requests to avoid rate limits
 
-// ── Default voice pools (all work with multilingual_v2 for Chinese) ──
-// Curated mix of male + female voices for natural variety in vocabulary
+// ── Default voice pools (native Mandarin Chinese speakers) ──
+// Curated mix of male + female Chinese voices for natural variety
 const DEFAULT_VOCAB_VOICES = [
-  'Xb7hH8MSUJpSbSDYk0k2', // Alice — clear, engaging female (British)
-  'iP95p4xoKVk53GoZ742B', // Chris — natural, down-to-earth male
-  'EXAVITQu4vr4xnSDxMaL', // Sarah — confident, mature female
-  'cjVigY5qzO86Huf0OWal', // Eric — smooth, trustworthy male
-  'cgSgspJ2msm6clMCkdW9', // Jessica — playful, warm female
+  '2I36mEahS1u7ZnTKUoaB', // Lao Dao — Beijing standard Mandarin male, broadcast-quality
+  '9DMBSOAnMDPiFAsz1ZGK', // Xiaoxi — Chinese-American female, friendly and clear
+  'YxbjaPemDJV2xlfvkiIG', // Yun — elegant Chinese female, sweet and gentle
+  'pTOe8BQRdydOEIgv0wFL', // LiuPing — native Mandarin female, professional and clear
+  'DowyQ68vDpgFYdWVGjc3', // Jason Chen — deep magnetic Chinese male
 ];
 
-// Deep, commanding male voices for battle cries (rotated for variety)
+// Deep, commanding Chinese male voices for battle cries
 const DEFAULT_BATTLE_VOICES = [
-  'nPczCjzI2devNBz1zQrb', // Brian — deep, resonant
-  'iP95p4xoKVk53GoZ742B', // Chris — natural, down-to-earth male
-  'cjVigY5qzO86Huf0OWal', // Eric — smooth, trustworthy male
+  'DowyQ68vDpgFYdWVGjc3', // Jason Chen — deep, magnetic male
+  '2I36mEahS1u7ZnTKUoaB', // Lao Dao — Beijing anchor male
+  'pU9NaAwkoR3v0Mrg3uKz', // Haoran — deep, calm and steady male
 ];
 
 // Parse CLI args
@@ -165,14 +165,12 @@ async function generateAudio(text, voiceId, voiceSettings, outputPath) {
 
 // Voice name lookup for logging
 const VOICE_NAMES = {
-  'Xb7hH8MSUJpSbSDYk0k2': 'Alice',
-  'iP95p4xoKVk53GoZ742B': 'Chris',
-  'EXAVITQu4vr4xnSDxMaL': 'Sarah',
-  'cjVigY5qzO86Huf0OWal': 'Eric',
-  'cgSgspJ2msm6clMCkdW9': 'Jessica',
-  'nPczCjzI2devNBz1zQrb': 'Brian',
-  'SOYHLrjzK2X1ezoPC6cr': 'Harry',
-  'pNInz6obpgDQGcFmaJgB': 'Adam',
+  '2I36mEahS1u7ZnTKUoaB': 'Lao Dao',
+  '9DMBSOAnMDPiFAsz1ZGK': 'Xiaoxi',
+  'YxbjaPemDJV2xlfvkiIG': 'Yun',
+  'pTOe8BQRdydOEIgv0wFL': 'LiuPing',
+  'DowyQ68vDpgFYdWVGjc3': 'Jason Chen',
+  'pU9NaAwkoR3v0Mrg3uKz': 'Haoran',
 };
 const voiceName = (id) => VOICE_NAMES[id] || id.slice(0, 8);
 
