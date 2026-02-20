@@ -7013,6 +7013,7 @@ export default function HanziSamurai() {
   const [encounteredDialogues, setEncounteredDialogues] = useState([]);
   const encounteredDialoguesRef = useRef(new Set());
   const [vocabTab, setVocabTab] = useState('words'); // 'words' or 'cries'
+  const [vocabSort, setVocabSort] = useState('default'); // 'default' | 'alpha' | 'alpha-desc' | 'mastery' | 'mastery-desc'
   const [howToPlayStep, setHowToPlayStep] = useState(null); // null=hidden, 0+=current slide index
   const rafRef = useRef(null);
   const uiFadeRef = useRef(null); // DOM ref for UI fade overlay
@@ -12093,6 +12094,13 @@ export default function HanziSamurai() {
       );
     }
 
+    // Sort within each level (or globally if sorting is active)
+    const getMastery = (v) => Math.min(5, Math.floor((srsMap[v.id]?.repetitions || 0) / 2));
+    if (vocabSort === 'alpha') filtered.sort((a, b) => a.pinyin.localeCompare(b.pinyin));
+    else if (vocabSort === 'alpha-desc') filtered.sort((a, b) => b.pinyin.localeCompare(a.pinyin));
+    else if (vocabSort === 'mastery') filtered.sort((a, b) => getMastery(a) - getMastery(b) || a.pinyin.localeCompare(b.pinyin));
+    else if (vocabSort === 'mastery-desc') filtered.sort((a, b) => getMastery(b) - getMastery(a) || a.pinyin.localeCompare(b.pinyin));
+
     // Group by HSK level
     const byLevel = {};
     for (const v of filtered) {
@@ -12101,6 +12109,9 @@ export default function HanziSamurai() {
       byLevel[lvl].push(v);
     }
     const levels = Object.keys(byLevel).sort((a, b) => a - b);
+
+    // Flat ordered list for modal swipe navigation (respects current sort + filters)
+    const flatVocabList = levels.flatMap(lvl => byLevel[lvl]);
 
     // HSK level totals for progress bars
     const hskTotals = {};
@@ -12137,7 +12148,7 @@ export default function HanziSamurai() {
             </div>
             <div className="flex gap-1 md:gap-2">
               <button onClick={() => setVocabTab(vocabTab === 'words' ? 'cries' : 'words')} className={`px-2 md:px-3 py-1 rounded text-[10px] md:text-xs font-bold transition-colors ${vocabTab === 'cries' ? 'bg-red-700 text-red-100' : 'bg-stone-700 text-stone-400 hover:bg-stone-600'}`}>{vocabTab === 'words' ? '⚔️ Cries' : '📖 Words'}</button>
-              <button onClick={() => { setGameState('menu'); setVocabSearch(''); setVocabHskFilter(0); setVocabTab('words'); setVocabDetail(null); }} className="px-2 md:px-3 py-1 bg-stone-700 text-stone-300 rounded hover:bg-stone-600 text-[10px] md:text-xs">✕ Back</button>
+              <button onClick={() => { setGameState('menu'); setVocabSearch(''); setVocabHskFilter(0); setVocabSort('default'); setVocabTab('words'); setVocabDetail(null); }} className="px-2 md:px-3 py-1 bg-stone-700 text-stone-300 rounded hover:bg-stone-600 text-[10px] md:text-xs">✕ Back</button>
             </div>
           </div>
 
@@ -12169,6 +12180,19 @@ export default function HanziSamurai() {
                       {lvl === 0 ? 'All' : `HSK ${lvl}`}
                     </button>
                   ))}
+                  <div className="w-px bg-stone-700/50 mx-0.5" />
+                  <button
+                    onClick={() => {
+                      const cycle = ['default', 'alpha', 'alpha-desc', 'mastery', 'mastery-desc'];
+                      setVocabSort(cycle[(cycle.indexOf(vocabSort) + 1) % cycle.length]);
+                    }}
+                    className={`px-2 py-1 rounded text-[10px] md:text-xs font-bold transition-colors ${
+                      vocabSort !== 'default' ? 'bg-amber-600 text-white' : 'bg-stone-700 text-stone-400 hover:bg-stone-600'
+                    }`}
+                    title={vocabSort === 'default' ? 'Sort' : vocabSort === 'alpha' ? 'A→Z' : vocabSort === 'alpha-desc' ? 'Z→A' : vocabSort === 'mastery' ? 'Mastery ↑' : 'Mastery ↓'}
+                  >
+                    {vocabSort === 'default' ? '↕' : vocabSort === 'alpha' ? 'A↓' : vocabSort === 'alpha-desc' ? 'A↑' : vocabSort === 'mastery' ? '★↑' : '★↓'}
+                  </button>
                 </div>
               </div>
               {(vocabSearch || vocabHskFilter > 0) && (
@@ -12285,6 +12309,11 @@ export default function HanziSamurai() {
           const dvMastery = Math.min(5, Math.floor(dvReps / 2));
           const dvLvl = dv.hsk || 1;
           const dvC = levelColors[dvLvl] || levelColors[1];
+          // Swipe navigation: find current index in the flat ordered list
+          const dvIdx = flatVocabList.findIndex(v => v.id === dv.id);
+          const dvPrev = dvIdx > 0 ? flatVocabList[dvIdx - 1] : null;
+          const dvNext = dvIdx < flatVocabList.length - 1 ? flatVocabList[dvIdx + 1] : null;
+          const navTo = (v) => { setBreakdownOpen(false); setVocabDetail(v); };
 
           return (
             <div
@@ -12295,6 +12324,15 @@ export default function HanziSamurai() {
               <div
                 className="bg-stone-950 border border-stone-700/50 rounded-2xl w-[92%] max-w-sm shadow-2xl"
                 style={{ animation: 'fadeInUp 0.25s ease-out' }}
+                onTouchStart={(e) => { e.currentTarget._swipeX = e.touches[0].clientX; e.currentTarget._swipeY = e.touches[0].clientY; }}
+                onTouchEnd={(e) => {
+                  const dx = e.changedTouches[0].clientX - (e.currentTarget._swipeX || 0);
+                  const dy = e.changedTouches[0].clientY - (e.currentTarget._swipeY || 0);
+                  if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+                    if (dx < 0 && dvNext) navTo(dvNext);
+                    else if (dx > 0 && dvPrev) navTo(dvPrev);
+                  }
+                }}
               >
                 {/* Header row: hanzi + details + close */}
                 <div className="flex items-center gap-3 px-4 pt-3 pb-2">
@@ -12309,6 +12347,15 @@ export default function HanziSamurai() {
                   >🔊</button>
                   <button onClick={() => setVocabDetail(null)} className="shrink-0 text-stone-600 hover:text-stone-400 text-xs transition-colors ml-0.5">✕</button>
                 </div>
+
+                {/* Position indicator + prev/next arrows */}
+                {flatVocabList.length > 1 && (
+                  <div className="flex items-center justify-between px-4 pb-1.5">
+                    <button onClick={() => dvPrev && navTo(dvPrev)} className={`text-[10px] transition-colors ${dvPrev ? 'text-stone-500 hover:text-stone-300' : 'text-stone-800'}`} disabled={!dvPrev}>‹ prev</button>
+                    <span className="text-[8px] text-stone-600 font-mono tabular-nums">{dvIdx + 1} / {flatVocabList.length}</span>
+                    <button onClick={() => dvNext && navTo(dvNext)} className={`text-[10px] transition-colors ${dvNext ? 'text-stone-500 hover:text-stone-300' : 'text-stone-800'}`} disabled={!dvNext}>next ›</button>
+                  </div>
+                )}
 
                 {/* HSK badge + mastery — inline bar */}
                 <div className="flex items-center gap-3 px-4 pb-2">
