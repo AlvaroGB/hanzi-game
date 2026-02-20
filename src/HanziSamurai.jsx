@@ -3387,8 +3387,8 @@ const drawEnemy = (ctx, e, frame, skills) => {
       ctx.fill();
     });
 
-    // Hanzi text (WHITE for contrast against dark shield)
-    const fontSize = Math.max(18, Math.min(24, shieldW * 0.5));
+    // Hanzi text (WHITE for contrast against dark shield) — scale down for longer terms
+    const fontSize = hanziLen <= 2 ? Math.max(18, Math.min(24, shieldW * 0.5)) : hanziLen === 3 ? 14 : 11;
     ctx.font = `bold ${fontSize}px "Noto Serif SC", serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -3520,8 +3520,8 @@ const drawSwarm = (ctx, e, frame, skills) => {
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    // Hanzi text (WHITE)
-    const fontSize = Math.max(16, Math.min(20, shieldW * 0.5));
+    // Hanzi text (WHITE) — scale down for longer terms
+    const fontSize = hanziLen <= 2 ? Math.max(16, Math.min(20, shieldW * 0.5)) : hanziLen === 3 ? 12 : 10;
     ctx.font = `bold ${fontSize}px "Noto Serif SC", serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -4019,9 +4019,11 @@ const drawChineseMaster = (ctx, me, frame, skills) => {
     const hanziY = my - 80;
     const hanzi = skills[currentHanziIdx].vocab.hanzi;
 
-    // Ink scroll background behind hanzi
+    // Ink scroll background behind hanzi — scale for longer terms
     ctx.fillStyle = 'rgba(255,250,235,0.85)';
-    const scrollW = 56, scrollH = 56;
+    const mHanziLen = hanzi.length;
+    const scrollW = mHanziLen <= 2 ? 56 : Math.max(56, 24 + mHanziLen * 20);
+    const scrollH = 56;
     ctx.fillRect(x - scrollW / 2, hanziY - scrollH / 2, scrollW, scrollH);
     // Scroll border
     ctx.strokeStyle = 'rgba(120,90,50,0.6)';
@@ -4033,16 +4035,18 @@ const drawChineseMaster = (ctx, me, frame, skills) => {
     ctx.fillRect(x - scrollW / 2 - 3, hanziY + scrollH / 2 - 2, scrollW + 6, 5);
 
     // Golden glow behind hanzi
-    const hGlow = ctx.createRadialGradient(x, hanziY, 0, x, hanziY, 35);
+    const glowR = Math.max(35, scrollW / 2 + 7);
+    const hGlow = ctx.createRadialGradient(x, hanziY, 0, x, hanziY, glowR);
     hGlow.addColorStop(0, 'rgba(255,215,0,0.35)');
     hGlow.addColorStop(1, 'rgba(255,215,0,0)');
     ctx.fillStyle = hGlow;
     ctx.beginPath();
-    ctx.arc(x, hanziY, 35, 0, Math.PI * 2);
+    ctx.arc(x, hanziY, glowR, 0, Math.PI * 2);
     ctx.fill();
 
     // Hanzi character (ink brush style with bold outline for readability)
-    ctx.font = 'bold 36px "Noto Serif SC", serif';
+    const mFontSize = mHanziLen <= 1 ? 36 : mHanziLen === 2 ? 30 : mHanziLen === 3 ? 22 : 18;
+    ctx.font = `bold ${mFontSize}px "Noto Serif SC", serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.strokeStyle = '#fff';
@@ -4248,8 +4252,9 @@ const drawScroll = (ctx, s, frame) => {
   ctx.fillRect(sx, sy + scrollH - 2, scrollW, 4);
 
   // Hanzi character - high contrast black on white (centered both horizontally and vertically)
+  const hanziFontSize = hanziLen <= 2 ? 18 : hanziLen === 3 ? 14 : 12;
   ctx.fillStyle = '#1a1a2e';
-  ctx.font = 'bold 18px serif';
+  ctx.font = `bold ${hanziFontSize}px serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(s.hanzi, centerX, sy + scrollH / 2 + 2);  // +2 accounts for rod offset
@@ -9160,15 +9165,24 @@ export default function HanziSamurai() {
                       {skill.key}
                     </div>
                     {/* Hanzi — large, central, mysterious */}
-                    <div style={{
-                      fontSize: isMobile ? '36px' : '44px',
-                      fontFamily: '"Noto Serif SC", serif',
-                      color: '#e2e8f0',
-                      textShadow: `0 0 20px ${skill.element.color}44`,
-                      lineHeight: 1,
-                    }}>
-                      {skill.vocab.hanzi}
-                    </div>
+                    {(() => {
+                      const len = skill.vocab.hanzi.length;
+                      const base = isMobile ? 36 : 44;
+                      const fs = len <= 1 ? base : len === 2 ? base * 0.85 : len === 3 ? base * 0.6 : base * 0.48;
+                      return (
+                        <div style={{
+                          fontSize: `${fs}px`,
+                          fontFamily: '"Noto Serif SC", serif',
+                          color: '#e2e8f0',
+                          textShadow: `0 0 20px ${skill.element.color}44`,
+                          lineHeight: 1.2,
+                          letterSpacing: len >= 3 ? '0.05em' : '0',
+                          textAlign: 'center',
+                        }}>
+                          {skill.vocab.hanzi}
+                        </div>
+                      );
+                    })()}
                     {/* Subtle tap hint */}
                     <div style={{
                       position: 'absolute', bottom: '10px',
@@ -9214,13 +9228,23 @@ export default function HanziSamurai() {
                       {skill.key}
                     </div>
                     {/* Hanzi */}
-                    <div style={{
-                      fontSize: isMobile ? '28px' : '34px',
-                      fontFamily: '"Noto Serif SC", serif',
-                      color: '#1e293b', lineHeight: 1,
-                    }}>
-                      {skill.vocab.hanzi}
-                    </div>
+                    {(() => {
+                      const len = skill.vocab.hanzi.length;
+                      const base = isMobile ? 28 : 34;
+                      const fs = len <= 1 ? base : len === 2 ? base * 0.85 : len === 3 ? base * 0.6 : base * 0.48;
+                      return (
+                        <div style={{
+                          fontSize: `${fs}px`,
+                          fontFamily: '"Noto Serif SC", serif',
+                          color: '#1e293b',
+                          lineHeight: 1.2,
+                          letterSpacing: len >= 3 ? '0.05em' : '0',
+                          textAlign: 'center',
+                        }}>
+                          {skill.vocab.hanzi}
+                        </div>
+                      );
+                    })()}
                     {/* Pinyin */}
                     <div style={{
                       fontSize: isMobile ? '13px' : '15px',
@@ -10119,7 +10143,7 @@ export default function HanziSamurai() {
                             onClick={() => studied && setVocabDetail(v)}
                             className={`${studied ? c.bg : 'bg-stone-900/40'} border ${studied ? c.border : 'border-stone-700/30'} rounded px-1.5 py-1 text-center ${!studied ? 'opacity-40' : 'cursor-pointer active:scale-95 transition-transform'}`}
                           >
-                            <div className={`text-lg md:text-xl font-bold leading-tight ${studied ? 'text-white' : 'text-stone-500'}`}>{v.hanzi}{MULTI_MEANING.has(v.hanzi) && <sup className="text-[8px] text-amber-500/60 ml-px">{HANZI_TO_IDS[v.hanzi].indexOf(v.id) + 1}</sup>}</div>
+                            <div className={`font-bold leading-tight ${studied ? 'text-white' : 'text-stone-500'} ${v.hanzi.length <= 2 ? 'text-lg md:text-xl' : v.hanzi.length === 3 ? 'text-sm md:text-base' : 'text-xs md:text-sm'}`}>{v.hanzi}{MULTI_MEANING.has(v.hanzi) && <sup className="text-[8px] text-amber-500/60 ml-px">{HANZI_TO_IDS[v.hanzi].indexOf(v.id) + 1}</sup>}</div>
                             <div className={`text-[10px] md:text-[11px] leading-tight truncate ${studied ? 'text-amber-300' : 'text-stone-600'}`}>{v.pinyin}</div>
                             <div className={`text-[9px] md:text-[10px] leading-tight truncate ${studied ? 'text-stone-400' : 'text-stone-600'}`}>{v.english}</div>
                             {studied ? (
@@ -10164,7 +10188,7 @@ export default function HanziSamurai() {
               >
                 {/* Header row: hanzi + details + close */}
                 <div className="flex items-center gap-3 px-4 pt-3 pb-2">
-                  {fontReady && <div className="text-4xl text-white font-bold leading-none shrink-0" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{dv.hanzi}</div>}
+                  {fontReady && <div className={`text-white font-bold leading-none shrink-0 ${dv.hanzi.length <= 2 ? 'text-4xl' : dv.hanzi.length === 3 ? 'text-3xl' : 'text-2xl'}`} style={{ fontFamily: "'Ma Shan Zheng', cursive", letterSpacing: dv.hanzi.length >= 3 ? '0.05em' : '0' }}>{dv.hanzi}</div>}
                   <div className="flex-1 min-w-0">
                     <div className="text-base text-amber-300 font-medium leading-tight">{dv.pinyin}</div>
                     <div className="text-xs text-stone-400 leading-tight truncate">{dv.english}</div>
@@ -10439,7 +10463,7 @@ export default function HanziSamurai() {
                   className="flex-1 flex flex-col items-center justify-center cursor-pointer select-none"
                   onClick={() => { setReviewRevealed(true); speakChinese(currentWord.hanzi); }}
                 >
-                  {fontReady && <div className="text-5xl md:text-7xl text-white font-bold leading-tight" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{currentWord.hanzi}</div>}
+                  {fontReady && <div className={`text-white font-bold leading-tight ${currentWord.hanzi.length <= 2 ? 'text-5xl md:text-7xl' : currentWord.hanzi.length === 3 ? 'text-4xl md:text-6xl' : 'text-3xl md:text-5xl'}`} style={{ fontFamily: "'Ma Shan Zheng', cursive", letterSpacing: currentWord.hanzi.length >= 3 ? '0.08em' : '0' }}>{currentWord.hanzi}</div>}
                   <p className="text-stone-500 text-[10px] md:text-xs animate-pulse mt-2">{fontReady ? 'tap to reveal' : ''}</p>
                 </div>
               ) : (
@@ -10448,7 +10472,7 @@ export default function HanziSamurai() {
                   <div className="w-full max-w-md flex flex-col gap-2">
                     {/* Header row: hanzi left + pinyin/meaning right + speaker */}
                     <div className="flex items-center gap-3">
-                      {fontReady && <div className="text-3xl md:text-4xl text-white font-bold leading-none shrink-0" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{currentWord.hanzi}</div>}
+                      {fontReady && <div className={`text-white font-bold leading-none shrink-0 ${currentWord.hanzi.length <= 2 ? 'text-3xl md:text-4xl' : currentWord.hanzi.length === 3 ? 'text-2xl md:text-3xl' : 'text-xl md:text-2xl'}`} style={{ fontFamily: "'Ma Shan Zheng', cursive", letterSpacing: currentWord.hanzi.length >= 3 ? '0.05em' : '0' }}>{currentWord.hanzi}</div>}
                       <div className="flex-1 min-w-0">
                         <div className="text-base md:text-lg text-green-300 font-medium leading-tight">{currentWord.pinyin}</div>
                         <div className="text-xs md:text-sm text-stone-400 leading-tight truncate">{currentWord.english}</div>
