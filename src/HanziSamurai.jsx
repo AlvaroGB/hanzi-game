@@ -7023,7 +7023,8 @@ export default function HanziSamurai() {
   voiceHeldSetter = setVoiceHeld; // expose to module-level speech functions
   const [masterVolume, setMasterVolume] = useState(0.5);
   const [musicVolume, setMusicVolume] = useState(0.35); // music sub-mix (0–1)
-  const [sfxVolume, setSfxVolume] = useState(1.0);      // sfx/speech sub-mix (0–1)
+  const [sfxVolume, setSfxVolume] = useState(1.0);      // sfx sub-mix: game sound effects (0–1)
+  const [voiceVolume, setVoiceVolume] = useState(1.0);  // voice sub-mix: spoken Chinese audio/TTS (0–1)
   const [musicMuted, setMusicMuted] = useState(false);
   const [swipeAnim, setSwipeAnim] = useState(null);     // null | 'exit-left' | 'exit-right' | 'enter-left' | 'enter-right'
   const swipeHintShown = useRef(false);
@@ -7193,7 +7194,8 @@ export default function HanziSamurai() {
   // Sync volume
   useEffect(() => { musicEngine.setVolume(masterVolume); }, [masterVolume]);
   useEffect(() => { musicEngine.setMusicVolume(musicVolume); }, [musicVolume]);
-  useEffect(() => { musicEngine.setSfxVolume(sfxVolume); _speechVolScale = sfxVolume; }, [sfxVolume]);
+  useEffect(() => { musicEngine.setSfxVolume(sfxVolume); }, [sfxVolume]);
+  useEffect(() => { _speechVolScale = voiceVolume; }, [voiceVolume]);
   useEffect(() => { musicEngine.setMuted(musicMuted); }, [musicMuted]);
 
   // Cleanup music on unmount
@@ -11809,13 +11811,22 @@ export default function HanziSamurai() {
                   <span className="text-[10px] w-7 text-right tabular-nums" style={{ color: '#7a6a52' }}>{Math.round(musicVolume * 100)}%</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] w-11 shrink-0" style={{ color: '#d4c4a0' }}>Sound</span>
+                  <span className="text-[10px] w-11 shrink-0" style={{ color: '#d4c4a0' }}>Effects</span>
                   <input
                     type="range" min="0" max="100" value={Math.round(sfxVolume * 100)}
                     onChange={e => { if (!musicEngine.initialized) musicEngine.init(); setSfxVolume(e.target.value / 100); }}
                     className="flex-1 h-1.5 cursor-pointer" style={{ accentColor: '#c8a050' }}
                   />
                   <span className="text-[10px] w-7 text-right tabular-nums" style={{ color: '#7a6a52' }}>{Math.round(sfxVolume * 100)}%</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] w-11 shrink-0" style={{ color: '#d4c4a0' }}>Voice</span>
+                  <input
+                    type="range" min="0" max="100" value={Math.round(voiceVolume * 100)}
+                    onChange={e => setVoiceVolume(e.target.value / 100)}
+                    className="flex-1 h-1.5 cursor-pointer" style={{ accentColor: '#c8a050' }}
+                  />
+                  <span className="text-[10px] w-7 text-right tabular-nums" style={{ color: '#7a6a52' }}>{Math.round(voiceVolume * 100)}%</span>
                 </div>
               </div>
 
