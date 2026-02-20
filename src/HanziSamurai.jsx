@@ -1551,6 +1551,17 @@ class MusicEngine {
         } catch (_) { /* track unavailable — silently skip */ }
       })
     );
+    // If play() was called before buffers finished loading, retry now
+    if (this.playing && !this._mp3Source && this.currentState) {
+      const pool = STATE_TO_POOL[this.currentState];
+      if (pool) {
+        const trackName = this._pickFromPool(pool);
+        if (trackName) {
+          this._playMp3(trackName);
+          this._currentPool = pool;
+        }
+      }
+    }
   }
 
   // Play an MP3 track by name through musicGain
