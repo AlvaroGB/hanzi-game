@@ -5902,14 +5902,15 @@ export default function HanziSamurai() {
     }
 
     if (e.dlg && e.type !== 5 && !(s && s.masterEncounter)) {
-      setDialogueCapture({
-        hanzi: e.dlg.hanzi, pinyin: e.dlg.pinyin, english: e.dlg.english,
-        key: Date.now(), // unique key to restart CSS animation on replace
-      });
-
       // Persist encountered dialogue for Battle Cries collection
+      // Check newness BEFORE updating the collection so the popup label is accurate
       setEncounteredDialogues(prev => {
-        if (prev.some(d => d.hanzi === e.dlg.hanzi)) return prev;
+        const alreadyKnown = prev.some(d => d.hanzi === e.dlg.hanzi);
+        setDialogueCapture({
+          hanzi: e.dlg.hanzi, pinyin: e.dlg.pinyin, english: e.dlg.english,
+          key: Date.now(), isNew: !alreadyKnown,
+        });
+        if (alreadyKnown) return prev;
         const next = [...prev, { hanzi: e.dlg.hanzi, pinyin: e.dlg.pinyin, english: e.dlg.english }];
         // Update localStorage so saveGame preserves it
         try {
@@ -11212,7 +11213,10 @@ export default function HanziSamurai() {
           {dialogueCapture && (
             <div key={dialogueCapture.key} className="bg-black/80 border-amber-500 rounded px-2 py-1 w-[180px]" style={{ animation: 'fadeInUp 0.2s ease-out', borderLeftWidth: '3px', borderLeftStyle: 'solid' }}>
               <div className="text-white font-bold text-sm leading-snug">{dialogueCapture.hanzi}</div>
-              <div className="text-amber-400 text-[10px] font-bold">{dialogueCapture.pinyin}</div>
+              <div className="flex items-baseline gap-1">
+                <span className="text-amber-400 text-[10px] font-bold">{dialogueCapture.pinyin}</span>
+                {dialogueCapture.isNew && <span className="text-amber-400 text-[7px] uppercase opacity-50">NEW</span>}
+              </div>
               <div className="text-stone-400 text-[8px]">{dialogueCapture.english}</div>
             </div>
           )}
