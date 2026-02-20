@@ -7170,18 +7170,39 @@ export default function HanziSamurai() {
   // This one-time listener catches the very first click/touch anywhere on the page,
   // initialises the engine (creating or resuming the AudioContext within the gesture
   // call-stack), then forces playback for whatever game state is active.
-  // We use play() instead of crossfadeTo() because crossfadeTo() would bail early
-  // thinking the same pool is already "playing" (it set playing=true on the first
-  // useEffect call, but no actual sound came out because the context was suspended).
   useEffect(() => {
-    const unlockAudio = () => {
-      if (!musicEngine.initialized) musicEngine.init();
-      const ctx = getAudioCtx();
-      if (ctx && ctx.state === 'suspended') ctx.resume();
-      // Force-restart music for the current state now that AudioContext is live
-      musicEngine.play(gameStateRef.current, currentThemeRef.current);
+    const unlockAudio = async () => {
       document.removeEventListener('click', unlockAudio, true);
       document.removeEventListener('touchstart', unlockAudio, true);
+      // 1. Initialise engine if needed (creates AudioContext + starts _loadAllMp3s)
+      if (!musicEngine.initialized) musicEngine.init();
+      // 2. Resume suspended AudioContext (must be inside user gesture)
+      const ctx = getAudioCtx();
+      if (ctx && ctx.state === 'suspended') {
+        try { await ctx.resume(); } catch (_) {}
+      }
+      // 3. If buffers are already loaded, play immediately
+      const hasBuffers = Object.keys(musicEngine._mp3Buffers).length > 0;
+      if (hasBuffers) {
+        musicEngine.play(gameStateRef.current, currentThemeRef.current);
+      } else {
+        // 4. Buffers not ready yet — set playing state so _loadAllMp3s retry
+        //    logic will pick it up when loading finishes. Also poll briefly.
+        musicEngine.currentState = gameStateRef.current;
+        musicEngine.currentTheme = currentThemeRef.current;
+        musicEngine.playing = true;
+        // Poll for up to 5 seconds in case decodeAudioData is still running
+        let attempts = 0;
+        const poll = setInterval(() => {
+          attempts++;
+          if (Object.keys(musicEngine._mp3Buffers).length > 0 && !musicEngine._mp3Source) {
+            musicEngine.play(gameStateRef.current, currentThemeRef.current);
+            clearInterval(poll);
+          } else if (attempts >= 50) {
+            clearInterval(poll);
+          }
+        }, 100);
+      }
     };
     document.addEventListener('click', unlockAudio, true);
     document.addEventListener('touchstart', unlockAudio, true);
@@ -12254,25 +12275,22 @@ export default function HanziSamurai() {
                     </button>
                   ))}
                   <div className="w-px bg-stone-700/50 mx-0.5" />
-                  {[
-                    { key: 'default', label: 'Default' },
-                    { key: 'alpha', label: 'A→Z' },
-                    { key: 'alpha-desc', label: 'Z→A' },
-                    { key: 'mastery', label: 'Mastery ↑' },
-                    { key: 'mastery-desc', label: 'Mastery ↓' },
-                  ].map(opt => (
-                    <button
-                      key={opt.key}
-                      onClick={() => setVocabSort(opt.key)}
-                      className={`px-1.5 py-1 rounded text-[9px] md:text-[11px] font-medium transition-colors whitespace-nowrap ${
-                        vocabSort === opt.key
-                          ? 'bg-amber-600 text-white'
-                          : 'bg-stone-800 text-stone-500 hover:bg-stone-700 hover:text-stone-300'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
+                  <button
+                    onClick={() => setVocabSort(s => s === 'alpha' ? 'alpha-desc' : s === 'alpha-desc' ? 'default' : 'alpha')}
+                    className={`px-2 py-1 rounded text-[10px] md:text-xs font-bold transition-colors whitespace-nowrap ${
+                      vocabSort.startsWith('alpha') ? 'bg-amber-600 text-white' : 'bg-stone-700 text-stone-400 hover:bg-stone-600'
+                    }`}
+                  >
+                    {vocabSort === 'alpha' ? 'A → Z' : vocabSort === 'alpha-desc' ? 'Z → A' : 'A-Z'}
+                  </button>
+                  <button
+                    onClick={() => setVocabSort(s => s === 'mastery-desc' ? 'mastery' : s === 'mastery' ? 'default' : 'mastery-desc')}
+                    className={`px-2 py-1 rounded text-[10px] md:text-xs font-bold transition-colors whitespace-nowrap ${
+                      vocabSort.startsWith('mastery') ? 'bg-amber-600 text-white' : 'bg-stone-700 text-stone-400 hover:bg-stone-600'
+                    }`}
+                  >
+                    {vocabSort === 'mastery-desc' ? 'Best ↓' : vocabSort === 'mastery' ? 'Worst ↓' : 'Mastery'}
+                  </button>
                 </div>
               </div>
               {(vocabSearch || vocabHskFilter > 0) && (
