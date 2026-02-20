@@ -6175,7 +6175,9 @@ export default function HanziSamurai() {
           const screenL = s.camX, screenR = s.camX + W;
           const vanished = aliveEnemies.filter(e => e.x + e.w > screenL && e.x < screenR).map(e => e.id);
           // Epic dramatic entrance — slow everything down hard
-          camera.focusOn(s.px + s.pw / 2, s.py - 80, 1.2, 9999, 0.015);
+          const masterTgtY = Math.max(100, s.py - 130);  // clamp so hanzi scroll (drawn 80px above) stays on-screen
+          const camFocusY = (s.py + masterTgtY) / 2;     // center camera between player and master
+          camera.focusOn(s.px + s.pw / 2, camFocusY, 1.2, 9999, 0.015);
           s.slowMo = 0.15; s.slowMoTimer = 120;
           screenShake.add(10, 30);
           s.masterEncounter = {
@@ -6184,7 +6186,7 @@ export default function HanziSamurai() {
             vanishedEnemyIds: vanished,
             masterX: s.px + s.pw / 2,
             masterY: -150,               // starts further above screen
-            masterTargetY: s.py - 130,   // descends higher (more godlike)
+            masterTargetY: masterTgtY,   // descends to godlike position above player
             success: null,
             playerShockDone: false,
             masterSpeechDone: false,
