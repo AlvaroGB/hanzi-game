@@ -44,6 +44,11 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: { cacheName: 'google-fonts-webfonts', expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 365 } },
           },
+          {
+            urlPattern: /\/audio\/.+\.mp3$/i,
+            handler: 'CacheFirst',
+            options: { cacheName: 'chinese-audio', expiration: { maxEntries: 3000, maxAgeSeconds: 60 * 60 * 24 * 365 } },
+          },
         ],
       },
     }),

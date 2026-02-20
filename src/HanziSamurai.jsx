@@ -1229,9 +1229,81 @@ const playSound = (t) => {
 };
 
 // ============================================================
-// CHINESE SPEECH SYNTHESIS (Web Speech API)
+// CHINESE SPEECH — Pre-generated MP3 (ElevenLabs) with Web Speech API fallback
 // ============================================================
-// Cache Chinese voices — build a pool and rotate for variety
+
+// ── Audio manifest & cache for pre-generated MP3 files ──
+let _audioManifest = null;
+const _audioCache = new Map(); // LRU cache of HTMLAudioElement instances
+const AUDIO_CACHE_MAX = 50;
+const AUDIO_BASE = '/audio/';
+let _currentAudio = null; // track currently playing audio for cancel
+
+const loadAudioManifest = async () => {
+  try {
+    const resp = await fetch('/audio/manifest.json');
+    if (resp.ok) _audioManifest = await resp.json();
+  } catch (_) { /* manifest not available — will use Web Speech fallback */ }
+};
+if (typeof window !== 'undefined') loadAudioManifest();
+
+const playPregenAudio = (text, category = 'words') => {
+  if (!_audioManifest) return false;
+
+  // Look up text in the relevant manifest categories
+  const cats = category === 'cries' ? ['cries'] : ['words', 'sentences'];
+  let audioPath = null;
+  for (const cat of cats) {
+    if (_audioManifest[cat]?.[text]) {
+      audioPath = AUDIO_BASE + _audioManifest[cat][text];
+      break;
+    }
+  }
+  if (!audioPath) return false;
+
+  // Stop any currently playing audio
+  if (_currentAudio) {
+    _currentAudio.pause();
+    _currentAudio.currentTime = 0;
+  }
+  // Also cancel any Web Speech that might be playing
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+
+  // Get or create Audio element (LRU cache)
+  let audio = _audioCache.get(audioPath);
+  if (!audio) {
+    audio = new Audio(audioPath);
+    audio.preload = 'auto';
+    // LRU eviction
+    if (_audioCache.size >= AUDIO_CACHE_MAX) {
+      const oldest = _audioCache.keys().next().value;
+      _audioCache.delete(oldest);
+    }
+    _audioCache.set(audioPath, audio);
+  }
+
+  audio.currentTime = 0;
+  audio.volume = 0.7;
+  _currentAudio = audio;
+  audio.play().catch(() => {});
+  return true;
+};
+
+// Preload audio for a list of vocab items (called at stage start / review open)
+const preloadStageAudio = (vocabList) => {
+  if (!_audioManifest) return;
+  for (const v of vocabList) {
+    const hanzi = typeof v === 'string' ? v : v.hanzi;
+    const path = _audioManifest.words?.[hanzi];
+    if (path && !_audioCache.has(AUDIO_BASE + path)) {
+      const a = new Audio(AUDIO_BASE + path);
+      a.preload = 'auto';
+      // Don't add to LRU yet — just trigger browser fetch
+    }
+  }
+};
+
+// ── Web Speech API fallback (used when no pre-generated audio) ──
 let _chineseVoicePool = [];
 let _voicePoolReady = false;
 let _voiceRotationIdx = 0;
@@ -1240,7 +1312,6 @@ const buildChineseVoicePool = () => {
   const voices = window.speechSynthesis.getVoices();
   const chinese = voices.filter(v => v.lang.startsWith('zh') && v.lang.includes('CN'));
   if (chinese.length === 0) {
-    // Fallback: any Chinese voice (Cantonese, Taiwan, etc.)
     const anyChinese = voices.filter(v => v.lang.startsWith('zh'));
     if (anyChinese.length > 0) { _chineseVoicePool = anyChinese; return; }
     return;
@@ -1249,7 +1320,6 @@ const buildChineseVoicePool = () => {
   const naturalKeywords = ['natural', 'premium', 'enhanced', 'neural', 'online'];
   const preferredNames = ['tingting', 'lili', 'meijia', 'sinji', 'tian-tian', 'yue'];
 
-  // Score and sort, keep ALL decent voices for rotation
   const scored = chinese.map(v => {
     const nameLower = v.name.toLowerCase();
     let score = 0;
@@ -1264,19 +1334,17 @@ const buildChineseVoicePool = () => {
   _chineseVoicePool = scored.map(s => s.voice);
 };
 
-// Pre-cache voices when available
 if (typeof window !== 'undefined' && window.speechSynthesis) {
   const cacheVoices = () => {
     buildChineseVoicePool();
     _voicePoolReady = true;
   };
   window.speechSynthesis.addEventListener?.('voiceschanged', cacheVoices);
-  cacheVoices(); // Try immediately (some browsers have voices ready)
+  cacheVoices();
 }
 
-const speakChinese = (text) => {
+const speakChineseFallback = (text) => {
   if (!window.speechSynthesis) return;
-
   window.speechSynthesis.cancel();
 
   const utterance = new SpeechSynthesisUtterance(text);
@@ -1284,18 +1352,12 @@ const speakChinese = (text) => {
   utterance.rate = 0.9;
   utterance.volume = 0.5;
 
-  // Build pool if not ready
-  if (!_voicePoolReady) {
-    buildChineseVoicePool();
-    _voicePoolReady = true;
-  }
+  if (!_voicePoolReady) { buildChineseVoicePool(); _voicePoolReady = true; }
 
-  // Rotate through available voices for variety
   if (_chineseVoicePool.length > 0) {
     const voice = _chineseVoicePool[_voiceRotationIdx % _chineseVoicePool.length];
     utterance.voice = voice;
-    // Slight pitch variation per voice for more natural feel
-    utterance.pitch = 0.95 + (_voiceRotationIdx % 3) * 0.05; // 0.95, 1.0, 1.05
+    utterance.pitch = 0.95 + (_voiceRotationIdx % 3) * 0.05;
     _voiceRotationIdx++;
   } else {
     utterance.pitch = 1.05;
@@ -1304,39 +1366,44 @@ const speakChinese = (text) => {
   window.speechSynthesis.speak(utterance);
 };
 
-// Deep male voice variant for battle cries — threatening and commanding
-const speakChineseMale = (text) => {
+const speakChineseMaleFallback = (text) => {
   if (!window.speechSynthesis) return;
-
   window.speechSynthesis.cancel();
 
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = 'zh-CN';
-  utterance.rate = 0.75;    // Slower, more deliberate
-  utterance.pitch = 0.6;    // Deep, threatening pitch
-  utterance.volume = 0.7;   // Louder, commanding
+  utterance.rate = 0.75;
+  utterance.pitch = 0.6;
+  utterance.volume = 0.7;
 
-  // Build pool if not ready
-  if (!_voicePoolReady) {
-    buildChineseVoicePool();
-    _voicePoolReady = true;
-  }
+  if (!_voicePoolReady) { buildChineseVoicePool(); _voicePoolReady = true; }
 
-  // Try to find a male-sounding voice first
   if (_chineseVoicePool.length > 0) {
     const maleKeywords = ['male', 'man', 'yun', 'kangkang', 'zhiyu', 'yunyang', 'yunxi', 'yunze'];
     const maleVoice = _chineseVoicePool.find(v =>
       maleKeywords.some(k => v.name.toLowerCase().includes(k))
     );
-    utterance.voice = maleVoice || _chineseVoicePool[_chineseVoicePool.length - 1]; // last voice as fallback (often different)
-    // Add slight random variation for menace
-    utterance.pitch = 0.55 + Math.random() * 0.15;  // 0.55-0.70 range
-    utterance.rate = 0.7 + Math.random() * 0.15;    // 0.70-0.85 range
+    utterance.voice = maleVoice || _chineseVoicePool[_chineseVoicePool.length - 1];
+    utterance.pitch = 0.55 + Math.random() * 0.15;
+    utterance.rate = 0.7 + Math.random() * 0.15;
   } else {
     utterance.pitch = 0.6;
   }
 
   window.speechSynthesis.speak(utterance);
+};
+
+// ── Public API — tries pre-generated MP3 first, falls back to Web Speech ──
+const speakChinese = (text) => {
+  if (!text) return;
+  if (playPregenAudio(text, 'words')) return;
+  speakChineseFallback(text);
+};
+
+const speakChineseMale = (text) => {
+  if (!text) return;
+  if (playPregenAudio(text, 'cries')) return;
+  speakChineseMaleFallback(text);
 };
 
 // ============================================================
@@ -2485,6 +2552,84 @@ const generateStage = (stageNum) => {
     });
   }
 
+  // ── Elite Enemy (Mini-Boss) ── Stage 6+: one random enemy becomes Elite
+  if (stageNum >= 6) {
+    const ELITE_TITLES = [
+      '铁壁将军', '赤焰魔', '暗影刺客', '雷霆武士', '石甲巨人',
+      '风暴猎手', '冰霜剑豪', '烈火鬼王', '碎骨修罗', '噬魂夜叉',
+    ];
+    const eliteCandidates = enemies.filter(e => e.type !== 4 && e.type !== 5); // not boss or swarm
+    if (eliteCandidates.length > 0) {
+      const elite = eliteCandidates[Math.floor(rng() * eliteCandidates.length)];
+      elite.isElite = true;
+      elite.eliteTitle = ELITE_TITLES[Math.floor(rng() * ELITE_TITLES.length)];
+      // 2× size
+      elite.w = Math.round(elite.w * 2);
+      elite.h = Math.round(elite.h * 2);
+      elite.y = elite.y - (elite.h / 2); // adjust for increased height
+      // 3× HP
+      elite.hp *= 3;
+      elite.maxHP *= 3;
+      // Double shield (requires two breaks with different elements)
+      elite.doubleShield = true;
+      elite.shieldBreaks = 0; // tracks how many shields have been broken
+      // Guaranteed battle cry on alert
+      elite.showDlg = true;
+      elite.dlgDuration = 480;
+    }
+  }
+
+  // ── Environmental Hazards ──────────────────────────────────
+  const hazards = [];
+
+  // Vocab Barriers (stage 3+): vertical walls blocking path, must use matching skill
+  if (stageNum >= 3) {
+    const barrierCount = Math.min(4, 1 + Math.floor((stageNum - 3) / 3));
+    const barrierSpacing = stageW / (barrierCount + 2);
+    for (let i = 0; i < barrierCount; i++) {
+      const bx = barrierSpacing * (i + 1.5) + Math.floor(rng() * 100 - 50);
+      const clampedX = Math.max(600, Math.min(bx, stageW - 300));
+      // Don't place too close to scrolls or other hazards
+      const tooClose = scrollPositions.some(sc => Math.abs(sc.x - clampedX) < 120)
+        || hazards.some(h => Math.abs(h.x - clampedX) < 200);
+      if (tooClose) continue;
+      const groundY = getGroundY(clampedX, heightmap);
+      const barrierH = 60 + Math.floor(rng() * 20);
+      hazards.push({
+        type: 'barrier',
+        x: clampedX, y: groundY - barrierH, w: 18, h: barrierH,
+        hp: 1, maxHP: 1,
+        skillIdx: -1, // assigned at stage init (needs skills)
+        shatterTimer: -1,
+        shatterParticles: false,
+      });
+    }
+  }
+
+  // Hanzi Boulders (stage 4+): roll from right, hanzi painted on, tap skill to shatter or jump
+  if (stageNum >= 4) {
+    const boulderCount = Math.min(5, 1 + Math.floor((stageNum - 4) / 2));
+    for (let i = 0; i < boulderCount; i++) {
+      const spawnX = 800 + Math.floor(rng() * (stageW - 1200));
+      const tooClose = hazards.some(h => Math.abs(h.x - spawnX) < 250);
+      if (tooClose) continue;
+      const radius = 18 + Math.floor(rng() * 8);
+      hazards.push({
+        type: 'boulder',
+        x: spawnX, y: -999, // off-screen until triggered
+        radius,
+        vx: 0, vy: 0,
+        rollSpeed: -(1.8 + rng() * 1.2), // rolls leftward
+        rotation: 0,
+        skillIdx: -1, // assigned at stage init
+        triggered: false,
+        triggerX: spawnX, // player must pass this X to trigger
+        shattered: false,
+        shatterTimer: -1,
+      });
+    }
+  }
+
   // Generate theme-specific decorations (less dense to avoid crowding)
   const decorations = [];
   if (theme.decorations) {
@@ -2502,7 +2647,7 @@ const generateStage = (stageNum) => {
   const lanterns = [];
   for (let x = 250; x < stageW; x += 400 + Math.floor(rng() * 200)) lanterns.push(x);
 
-  return { stageW, isLongStage, scrollsPerStage, platforms, sortedPlats, scrollPositions, enemies, trees, lanterns, houses, decorations, themeIdx, heightmap, riverSections, puddles, clouds, weatherParticles };
+  return { stageW, isLongStage, scrollsPerStage, platforms, sortedPlats, scrollPositions, enemies, hazards, trees, lanterns, houses, decorations, themeIdx, heightmap, riverSections, puddles, clouds, weatherParticles };
 };
 
 // ============================================================
@@ -2841,7 +2986,8 @@ const drawEnemy = (ctx, e, frame, skills) => {
   ctx.scale(e.dir, 1);
 
   const sc = e.type === 4 ? 1.2 : e.type === 2 ? 1.1 : e.type === 3 ? 0.9 : 1;
-  ctx.scale(sc, sc);
+  const eliteSc = e.isElite ? 2 : 1;
+  ctx.scale(sc * eliteSc, sc * eliteSc);
 
   const idle = e.state === 'idle';
   const lo = idle ? 0 : Math.sin(frame * 0.15) * 2;
@@ -5531,6 +5677,7 @@ export default function HanziSamurai() {
     let scrolls = [];
     if (!isEndless) {
       const stageHanzi = selectStageHanzi(ALL_VOCAB, srsMap, stageNum, stage.scrollsPerStage, hskLevels);
+      preloadStageAudio(stageHanzi);
       const scrollCount = Math.min(stage.scrollPositions.length, stageHanzi.length);
       scrolls = stage.scrollPositions.slice(0, scrollCount).map((pos, i) => {
         const vocab = stageHanzi[i];
@@ -5556,6 +5703,16 @@ export default function HanziSamurai() {
       }
     });
 
+    // Assign skills to environmental hazards
+    if (stage.hazards) {
+      stage.hazards.forEach(h => {
+        const skillIdx = Math.floor(Math.random() * 4);
+        h.skillIdx = skillIdx;
+        h.vocab = skills[skillIdx].vocab;
+        h.element = skills[skillIdx].element;
+      });
+    }
+
     // Calculate mastery-based cooldowns for each skill
     const skillsWithMastery = skills.map(sk => {
       const card = srsMap[sk.vocab.id];
@@ -5576,7 +5733,7 @@ export default function HanziSamurai() {
       facing: 1, grounded: false,
       canDoubleJump: true,
       camX: 0, hp: 5, maxHP: 5, iframes: 0,
-      scrolls, enemies: stage.enemies, skillProjectiles: [],
+      scrolls, enemies: stage.enemies, hazards: stage.hazards || [], skillProjectiles: [],
       collected: [], passed: new Set(), frame: 0, stageComplete: false, pendingVocab: [],
       stageW: stage.stageW,
       heightmap: stage.heightmap,
@@ -6679,9 +6836,23 @@ export default function HanziSamurai() {
                 if (proj.skillIdx === e.shieldSkillIdx) {
                   // Correct skill! Break shield with dramatic feedback
                   e.shieldActive = false;
-                  e.shieldCooldown = 600;
                   playSound('shield_break');
                   speakChinese(e.shieldVocab?.hanzi || '');  // Pronounce the matched word!
+
+                  // Elite double-shield: first break re-shields with different element
+                  if (e.isElite && e.doubleShield && (e.shieldBreaks || 0) < 1) {
+                    e.shieldBreaks = (e.shieldBreaks || 0) + 1;
+                    // Pick a different skill for the second shield
+                    let newIdx;
+                    do { newIdx = Math.floor(Math.random() * 4); } while (newIdx === e.shieldSkillIdx);
+                    e.shieldSkillIdx = newIdx;
+                    e.shieldVocab = s.skills[newIdx].vocab;
+                    e.shieldElement = s.skills[newIdx].element;
+                    e.shieldActive = true; // immediately re-shield
+                    e.shieldCooldown = 0;
+                  } else {
+                    e.shieldCooldown = 600;
+                  }
 
                   // === TALISMAN SHATTER EFFECT ===
                   // Calculate where the talisman was orbiting
@@ -6795,6 +6966,145 @@ export default function HanziSamurai() {
           return true;
         });
 
+        // ===== ENVIRONMENTAL HAZARDS =====
+        if (s.hazards) {
+          const playerCX = s.px + s.pw / 2;
+          const playerCY = s.py + s.ph / 2;
+
+          s.hazards.forEach(h => {
+            // Shatter animation countdown
+            if (h.shatterTimer >= 0) {
+              h.shatterTimer--;
+              return;
+            }
+            if (h.shattered || h.hp <= 0) return;
+
+            if (h.type === 'boulder') {
+              // Trigger boulder when player passes its triggerX
+              if (!h.triggered && s.px > h.triggerX - 400) {
+                h.triggered = true;
+                // Spawn boulder off-screen right, at ground level
+                const spawnRight = Math.min(h.triggerX + 300, s.stageW - 50);
+                h.x = spawnRight;
+                h.y = getGroundY(spawnRight, s.heightmap) - h.radius;
+                h.vx = h.rollSpeed;
+                playSound('enemy_attack');
+              }
+              if (!h.triggered) return;
+
+              // Roll boulder
+              h.x += h.vx;
+              h.rotation += h.vx * 0.05;
+              // Follow terrain
+              const groundY = getGroundY(h.x, s.heightmap);
+              h.y = groundY - h.radius;
+
+              // Boulder → player collision
+              const dx = playerCX - h.x;
+              const dy = playerCY - h.y;
+              const dist = Math.sqrt(dx * dx + dy * dy);
+              if (dist < h.radius + 14 && s.iframes === 0) {
+                s.hp -= 0.5; setPlayerHP(s.hp); s.iframes = 45;
+                s.pvx = (s.px < h.x ? -7 : 7); s.pvy = -6;
+                playSound('damage'); screenShake.add(8, 12);
+              }
+
+              // Remove if off left edge
+              if (h.x < s.camX - 100) { h.shattered = true; }
+            }
+
+            if (h.type === 'barrier') {
+              // Barrier → player blocking (push player back)
+              const bLeft = h.x - 4, bRight = h.x + h.w + 4;
+              if (s.px + s.pw > bLeft && s.px < bRight &&
+                  s.py + s.ph > h.y && s.py < h.y + h.h) {
+                // Push player out of barrier
+                if (playerCX < h.x + h.w / 2) {
+                  s.px = bLeft - s.pw;
+                } else {
+                  s.px = bRight;
+                }
+              }
+            }
+          });
+
+          // Check skill projectiles vs hazards
+          s.skillProjectiles.forEach(proj => {
+            if (proj.damage === 0 || (proj.delay && proj.delay > 0)) return;
+            s.hazards.forEach(h => {
+              if (h.shattered || h.hp <= 0 || h.shatterTimer >= 0) return;
+              if (h.type === 'boulder' && !h.triggered) return;
+
+              // Collision check
+              let hit = false;
+              if (h.type === 'boulder') {
+                const dx = proj.x - h.x;
+                const dy = proj.y - h.y;
+                hit = Math.sqrt(dx * dx + dy * dy) < h.radius + 10;
+              } else if (h.type === 'barrier') {
+                hit = proj.x > h.x - 8 && proj.x < h.x + h.w + 8 &&
+                      proj.y > h.y && proj.y < h.y + h.h;
+              }
+
+              if (hit) {
+                if (proj.skillIdx === h.skillIdx) {
+                  // Correct skill → shatter!
+                  h.hp = 0;
+                  h.shattered = true;
+                  h.shatterTimer = 30;
+                  playSound('shield_break');
+                  speakChinese(h.vocab?.hanzi || '');
+                  screenShake.add(8, 12);
+                  // Debris particles
+                  const cx = h.type === 'boulder' ? h.x : h.x + h.w / 2;
+                  const cy = h.type === 'boulder' ? h.y : h.y + h.h / 2;
+                  for (let i = 0; i < 10; i++) {
+                    particles.spawn('spark', cx, cy, {
+                      vx: (Math.random() - 0.5) * 8,
+                      vy: -2 - Math.random() * 5,
+                      color: h.type === 'boulder' ? '#8b7355' : '#6a5a4a',
+                      life: 30 + Math.random() * 20,
+                    });
+                  }
+                  spawnExplosion(cx, cy, proj.element.color, 1.0);
+                } else {
+                  // Wrong skill → deflect
+                  playSound('shield_deflect');
+                  for (let i = 0; i < 4; i++) {
+                    particles.spawn('spark', proj.x, proj.y, {
+                      vx: -proj.vx * 0.3 + (Math.random() - 0.5) * 3,
+                      vy: (Math.random() - 0.5) * 3,
+                    });
+                  }
+                }
+              }
+            });
+          });
+
+          // Stone AOE also checks hazards
+          s.skillProjectiles.forEach(proj => {
+            if (proj.type !== 'quake_ring') return;
+            s.hazards.forEach(h => {
+              if (h.shattered || h.hp <= 0 || h.shatterTimer >= 0) return;
+              if (h.type === 'boulder' && !h.triggered) return;
+              const cx = h.type === 'boulder' ? h.x : h.x + h.w / 2;
+              const cy = h.type === 'boulder' ? h.y : h.y + h.h / 2;
+              const dist = Math.sqrt((cx - proj.x) ** 2 + (cy - proj.y) ** 2);
+              if (dist < proj.radius && proj.skillIdx === h.skillIdx) {
+                h.hp = 0; h.shattered = true; h.shatterTimer = 30;
+                playSound('shield_break');
+                speakChinese(h.vocab?.hanzi || '');
+                for (let i = 0; i < 8; i++) {
+                  particles.spawn('spark', cx, cy, {
+                    vx: (Math.random() - 0.5) * 6, vy: -2 - Math.random() * 4,
+                    color: '#8b7355', life: 25,
+                  });
+                }
+              }
+            });
+          });
+        }
+
         // ===== STAGE COMPLETE =====
         const allScrollsCollected = s.isEndless ? true : s.scrolls.every(sc => sc.collected);
         const allEnemiesDefeated = s.enemies.every(e => e.hp <= 0 && !e.dying);
@@ -6886,6 +7196,7 @@ export default function HanziSamurai() {
             }, 500);
           } else {
             setReviewData([...s.collected]);
+            preloadStageAudio(s.collected);
             setReviewRevealed(false);
             setReviewIntro(true);
             setGameState('review');
@@ -8074,6 +8385,118 @@ export default function HanziSamurai() {
 
       s.scrolls.forEach(sc => { if (!sc.collected) drawScroll(ctx, sc, s.frame); });
 
+      // ── Environmental Hazards Rendering ──
+      if (s.hazards) {
+        s.hazards.forEach(h => {
+          if (h.shattered && h.shatterTimer < 0) return;
+
+          if (h.type === 'barrier' && !h.shattered) {
+            // Vocab Barrier: stone wall with hanzi carved on it
+            const bx = h.x, by = h.y, bw = h.w, bh = h.h;
+            // Shadow
+            ctx.fillStyle = 'rgba(0,0,0,0.2)';
+            ctx.fillRect(bx + 3, by + 3, bw, bh);
+            // Stone body
+            const stoneGrad = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
+            stoneGrad.addColorStop(0, '#7a6a5a');
+            stoneGrad.addColorStop(0.5, '#5a4a3a');
+            stoneGrad.addColorStop(1, '#4a3a2a');
+            ctx.fillStyle = stoneGrad;
+            ctx.fillRect(bx, by, bw, bh);
+            // Crack lines
+            ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+            ctx.lineWidth = 0.5;
+            ctx.beginPath();
+            ctx.moveTo(bx + 4, by + bh * 0.3);
+            ctx.lineTo(bx + bw - 4, by + bh * 0.35);
+            ctx.moveTo(bx + 2, by + bh * 0.65);
+            ctx.lineTo(bx + bw - 2, by + bh * 0.7);
+            ctx.stroke();
+            // Top bevel
+            ctx.fillStyle = 'rgba(255,255,255,0.08)';
+            ctx.fillRect(bx, by, bw, 3);
+            // Element color glow at top
+            if (h.element) {
+              ctx.fillStyle = h.element.glowColor || 'rgba(200,150,50,0.3)';
+              ctx.fillRect(bx - 2, by - 2, bw + 4, 4);
+            }
+            // Hanzi text on barrier
+            if (h.vocab) {
+              const hanzi = h.vocab.hanzi;
+              const fontSize = hanzi.length <= 2 ? 14 : 10;
+              ctx.save();
+              ctx.translate(bx + bw / 2, by + bh / 2);
+              ctx.rotate(-Math.PI / 2); // vertical text orientation
+              ctx.font = `bold ${fontSize}px "Noto Serif SC", serif`;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillStyle = 'rgba(0,0,0,0.4)';
+              ctx.fillText(hanzi, 1, 1);
+              ctx.fillStyle = '#fff';
+              ctx.fillText(hanzi, 0, 0);
+              ctx.restore();
+            }
+          }
+
+          if (h.type === 'boulder' && h.triggered && !h.shattered) {
+            // Rolling boulder with hanzi
+            ctx.save();
+            ctx.translate(h.x, h.y);
+            ctx.rotate(h.rotation);
+            // Boulder shadow
+            ctx.fillStyle = 'rgba(0,0,0,0.2)';
+            ctx.beginPath();
+            ctx.ellipse(3, h.radius + 4, h.radius * 0.9, 4, 0, 0, Math.PI * 2);
+            ctx.fill();
+            // Boulder body
+            const boulderGrad = ctx.createRadialGradient(-h.radius * 0.3, -h.radius * 0.3, 0, 0, 0, h.radius);
+            boulderGrad.addColorStop(0, '#9a8a7a');
+            boulderGrad.addColorStop(0.6, '#6a5a4a');
+            boulderGrad.addColorStop(1, '#4a3a2a');
+            ctx.fillStyle = boulderGrad;
+            ctx.beginPath();
+            ctx.arc(0, 0, h.radius, 0, Math.PI * 2);
+            ctx.fill();
+            // Stone texture lines
+            ctx.strokeStyle = 'rgba(0,0,0,0.15)';
+            ctx.lineWidth = 0.5;
+            ctx.beginPath();
+            ctx.arc(0, 0, h.radius * 0.6, 0.3, 2.1);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(0, 0, h.radius * 0.4, 3.5, 5.2);
+            ctx.stroke();
+            // Hanzi text on boulder
+            if (h.vocab) {
+              const hanzi = h.vocab.hanzi;
+              const fontSize = hanzi.length <= 2 ? Math.min(16, h.radius) : Math.min(10, h.radius * 0.6);
+              ctx.rotate(-h.rotation); // un-rotate for readable text
+              ctx.font = `bold ${fontSize}px "Noto Serif SC", serif`;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillStyle = 'rgba(0,0,0,0.4)';
+              ctx.fillText(hanzi, 1, 1);
+              ctx.fillStyle = '#fff';
+              ctx.fillText(hanzi, 0, 0);
+            }
+            ctx.restore();
+          }
+
+          // Shatter animation
+          if (h.shatterTimer >= 0 && h.shatterTimer < 30) {
+            const t = 1 - h.shatterTimer / 30;
+            const cx = h.type === 'boulder' ? h.x : h.x + h.w / 2;
+            const cy = h.type === 'boulder' ? h.y : h.y + h.h / 2;
+            ctx.globalAlpha = 1 - t;
+            ctx.fillStyle = 'rgba(255,255,255,0.3)';
+            ctx.beginPath();
+            ctx.arc(cx, cy, 20 + t * 30, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+          }
+        });
+      }
+
       s.enemies.forEach(e => {
         if (e.hp <= 0 && !e.dying) return;
         // Skip vanished enemies during master encounter
@@ -8141,6 +8564,22 @@ export default function HanziSamurai() {
         // Temporarily modify e.x/e.y for drawing
         const origX = e.x, origY = e.y;
         e.x = drawX; e.y = drawY;
+
+        // === ELITE ENEMY AURA ===
+        if (e.isElite) {
+          const pulse = 0.15 + Math.sin(s.frame * 0.04) * 0.08;
+          const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
+          // Pulsing red aura glow
+          ctx.save();
+          ctx.globalAlpha = pulse;
+          ctx.shadowColor = '#ff2200';
+          ctx.shadowBlur = 20 + Math.sin(s.frame * 0.06) * 8;
+          ctx.fillStyle = '#ff2200';
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, e.w * 0.7, e.h * 0.6, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
 
         // === ATTACK TELEGRAPH VISUAL ===
         if (e.attackState === 'telegraph') {
@@ -8231,9 +8670,26 @@ export default function HanziSamurai() {
 
         // HP bar BELOW enemy
         if (e.type !== 5) {
-          ctx.fillStyle = '#222'; ctx.fillRect(e.x - 2, e.y + e.h + 4, e.w + 4, 6);
-          ctx.fillStyle = e.hp > e.maxHP * .3 ? '#e74c3c' : '#ff0000';
-          ctx.fillRect(e.x, e.y + e.h + 6, (e.w * e.hp) / e.maxHP, 4);
+          const hpBarW = e.isElite ? e.w + 16 : e.w + 4;
+          const hpBarX = e.isElite ? e.x - 6 : e.x - 2;
+          const hpBarH = e.isElite ? 8 : 6;
+          ctx.fillStyle = '#222'; ctx.fillRect(hpBarX, e.y + e.h + 4, hpBarW, hpBarH);
+          ctx.fillStyle = e.hp > e.maxHP * .3 ? (e.isElite ? '#ff3333' : '#e74c3c') : '#ff0000';
+          ctx.fillRect(hpBarX + 2, e.y + e.h + 6, ((hpBarW - 4) * e.hp) / e.maxHP, hpBarH - 4);
+        }
+        // Elite title above enemy
+        if (e.isElite && e.type !== 5) {
+          const titleY = e.y - 28 - (iconOffset > 0 ? 12 : 0);
+          ctx.save();
+          ctx.font = 'bold 11px "Noto Serif SC", serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = 'rgba(0,0,0,0.7)';
+          ctx.fillText(e.eliteTitle, e.x + e.w / 2 + 1, titleY + 1);
+          ctx.fillStyle = '#ff4444';
+          ctx.shadowColor = '#ff2200';
+          ctx.shadowBlur = 6;
+          ctx.fillText(e.eliteTitle, e.x + e.w / 2, titleY);
+          ctx.restore();
         }
         if (e.state === 'alert' && e.type !== 5) {
           ctx.fillStyle = '#ffcc00'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
@@ -9374,10 +9830,10 @@ export default function HanziSamurai() {
         ) : null}
 
         {/* ====== MAIN CONTENT: Left buttons + Right title ====== */}
-        <div className={`relative z-10 flex items-center justify-center w-full max-w-[700px] px-4 ${isPortrait ? 'flex-col-reverse gap-4 pt-10' : 'flex-row gap-8'}`}>
+        <div className={`relative z-10 flex items-center justify-center w-full max-w-[700px] px-4 ${isPortrait ? 'flex-col-reverse gap-8 pt-6' : 'flex-row gap-8'}`}>
 
           {/* LEFT SIDE — Navigation */}
-          <div className={`flex flex-col shrink-0 ${isPortrait ? 'gap-2.5 w-full max-w-[280px]' : 'gap-1.5 w-48'}`}>
+          <div className={`flex flex-col shrink-0 ${isPortrait ? 'gap-2 w-full max-w-[300px]' : 'gap-1.5 w-48'}`}>
             {/* New Game — primary when no save, hidden here when save exists */}
             {!savedGame && (
               <button
@@ -9390,7 +9846,7 @@ export default function HanziSamurai() {
                   masterUsedThisGame.current = false;
                   setGameState('hskSelect');
                 })}
-                className={`w-full ${isPortrait ? 'py-2.5' : 'py-1.5'} text-xs font-bold rounded transition-all text-left px-4`}
+                className={`w-full ${isPortrait ? 'py-2' : 'py-1.5'} text-xs font-bold rounded transition-all text-left px-4`}
                 style={{ background: '#a52422', color: '#f5e6d0', borderLeft: '3px solid #d4442e' }}
               >
                 ▶ New Game
@@ -9410,7 +9866,7 @@ export default function HanziSamurai() {
                   setStageSkills(skills);
                   setGameState('skillSelect');
                 })}
-                className={`w-full ${isPortrait ? 'py-2.5' : 'py-1.5'} text-xs font-bold rounded transition-all text-left px-4`}
+                className={`w-full ${isPortrait ? 'py-2' : 'py-1.5'} text-xs font-bold rounded transition-all text-left px-4`}
                 style={{ background: '#a52422', color: '#f5e6d0', borderLeft: '3px solid #d4442e' }}
               >
                 <span className="block">▶ Continue</span>
@@ -9431,7 +9887,7 @@ export default function HanziSamurai() {
                 setGameState('skillSelect');
               })}
               disabled={!canEndless}
-              className={`w-full ${isPortrait ? 'py-2.5' : 'py-1.5'} text-xs font-bold rounded transition-all text-left px-4`}
+              className={`w-full ${isPortrait ? 'py-2' : 'py-1.5'} text-xs font-bold rounded transition-all text-left px-4`}
               style={{
                 background: canEndless ? '#4a1942' : '#2a1a12',
                 color: canEndless ? '#e0c0e0' : '#5a4a3a',
@@ -9445,17 +9901,17 @@ export default function HanziSamurai() {
             </button>
 
             {/* Vocabulary + Stats — side by side in landscape */}
-            <div className={isPortrait ? 'flex flex-col gap-2.5' : 'flex gap-1.5'}>
+            <div className={isPortrait ? 'flex flex-col gap-2' : 'flex gap-1.5'}>
               <button
                 onClick={menuAction(() => setGameState('vocabulary'))}
-                className={`${isPortrait ? 'w-full text-left' : 'flex-1 text-center'} ${isPortrait ? 'py-2.5' : 'py-1.5'} text-xs font-bold rounded transition-all px-4`}
+                className={`${isPortrait ? 'w-full text-left' : 'flex-1 text-center'} ${isPortrait ? 'py-2' : 'py-1.5'} text-xs font-bold rounded transition-all px-4`}
                 style={{ background: '#1a3a2a', color: '#a0d0b0', borderLeft: '3px solid #308050' }}
               >
                 {isPortrait ? '📖 ' : ''}Vocabulary
               </button>
               <button
                 onClick={menuAction(() => setGameState('stats'))}
-                className={`${isPortrait ? 'w-full text-left' : 'flex-1 text-center'} ${isPortrait ? 'py-2.5' : 'py-1.5'} text-xs font-bold rounded transition-all px-4`}
+                className={`${isPortrait ? 'w-full text-left' : 'flex-1 text-center'} ${isPortrait ? 'py-2' : 'py-1.5'} text-xs font-bold rounded transition-all px-4`}
                 style={{ background: '#1a2a3a', color: '#a0b8d0', borderLeft: '3px solid #4070a0' }}
               >
                 {isPortrait ? '📊 ' : ''}Stats
@@ -9475,7 +9931,7 @@ export default function HanziSamurai() {
             </button>
 
             {/* How to Play + New Game — secondary row */}
-            <div className={isPortrait ? 'flex flex-col gap-2.5' : 'flex gap-1.5'}>
+            <div className={isPortrait ? 'flex flex-col gap-2' : 'flex gap-1.5'}>
               <button
                 onClick={() => setHowToPlayStep(0)}
                 className={`${isPortrait ? 'w-full' : 'flex-1'} ${isPortrait ? 'py-2' : 'py-1'} text-[11px] rounded transition-all text-left px-3`}
@@ -9501,12 +9957,12 @@ export default function HanziSamurai() {
             {/* Chinese title — calligraphy font (hidden until font loaded to prevent FOUT) */}
             {fontReady && <h1 style={{
               fontFamily: '"Ma Shan Zheng", cursive',
-              fontSize: isPortrait ? '48px' : '72px',
+              fontSize: isPortrait ? '52px' : '72px',
               lineHeight: 1,
               color: '#e8c868',
               textShadow: '0 2px 20px rgba(200,160,60,0.3), 0 0 60px rgba(200,160,60,0.1)',
               letterSpacing: '0.05em',
-              marginBottom: '4px',
+              marginBottom: '6px',
             }}>
               汉字侠
             </h1>}
@@ -9514,17 +9970,17 @@ export default function HanziSamurai() {
             {/* English subtitle — elegant serif */}
             <p style={{
               fontFamily: '"Cinzel", serif',
-              fontSize: isPortrait ? '12px' : '15px',
+              fontSize: isPortrait ? '13px' : '15px',
               letterSpacing: '0.3em',
               color: '#a08050',
               textTransform: 'uppercase',
-              marginBottom: isPortrait ? '4px' : '12px',
+              marginBottom: isPortrait ? '8px' : '12px',
             }}>
               Hanzi Samurai
             </p>
 
             {/* Decorative line */}
-            <div style={{ width: '80px', height: '1px', background: 'linear-gradient(90deg, transparent, #8a6a40, transparent)', marginBottom: '12px' }} />
+            <div style={{ width: '80px', height: '1px', background: 'linear-gradient(90deg, transparent, #8a6a40, transparent)', marginBottom: isPortrait ? '10px' : '12px' }} />
 
             {/* Tagline */}
             <p style={{ fontSize: '11px', color: '#7a6a55', letterSpacing: '0.08em' }}>
