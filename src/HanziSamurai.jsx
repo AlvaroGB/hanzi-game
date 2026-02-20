@@ -2941,6 +2941,7 @@ const _audioCache = new Map(); // LRU cache of HTMLAudioElement instances
 const AUDIO_CACHE_MAX = 50;
 const AUDIO_BASE = '/audio/';
 let _currentAudio = null; // track currently playing audio for cancel
+let _speechVolScale = 1.0; // synced from component's sfxVolume state
 
 const loadAudioManifest = async () => {
   try {
@@ -2986,7 +2987,7 @@ const playPregenAudio = (text, category = 'words') => {
   }
 
   audio.currentTime = 0;
-  audio.volume = 1.0;
+  audio.volume = _speechVolScale;
   _currentAudio = audio;
   audio.play().catch(() => {});
   return true;
@@ -3053,7 +3054,7 @@ const speakChineseFallback = (text) => {
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = 'zh-CN';
   utterance.rate = 0.9;
-  utterance.volume = 1.0;
+  utterance.volume = _speechVolScale;
 
   if (!_voicePoolReady) { buildChineseVoicePool(); _voicePoolReady = true; }
 
@@ -3077,7 +3078,7 @@ const speakChineseMaleFallback = (text) => {
   utterance.lang = 'zh-CN';
   utterance.rate = 0.75;
   utterance.pitch = 0.6;
-  utterance.volume = 1.0;
+  utterance.volume = _speechVolScale;
 
   if (!_voicePoolReady) { buildChineseVoicePool(); _voicePoolReady = true; }
 
@@ -3149,6 +3150,8 @@ class MusicEngine {
     this.currentState = null;
     this.currentTheme = -1;
     this.volume = 0.5;
+    this._musicVol = 0.35;
+    this._sfxVol = 1.0;
     this._fadingOut = false;
     // MP3 multi-track support
     this._mp3Buffers = {};        // trackName → decoded AudioBuffer
@@ -3168,11 +3171,11 @@ class MusicEngine {
     this.masterGain.connect(ctx.destination);
 
     this.musicGain = ctx.createGain();
-    this.musicGain.gain.value = 0.35; // lower than SFX so speech/vocab audio stays audible
+    this.musicGain.gain.value = this._musicVol;
     this.musicGain.connect(this.masterGain);
 
     this.sfxGain = ctx.createGain();
-    this.sfxGain.gain.value = 1.0;
+    this.sfxGain.gain.value = this._sfxVol;
     this.sfxGain.connect(this.masterGain);
 
     this.initialized = true;
@@ -3339,7 +3342,7 @@ class MusicEngine {
     setTimeout(() => {
       this.stop();
       try {
-        if (this.musicGain) this.musicGain.gain.value = 0.35;
+        if (this.musicGain) this.musicGain.gain.value = this._musicVol;
       } catch (_) {}
       this.play(gameState, themeIdx);
     }, 1100);
@@ -3353,6 +3356,16 @@ class MusicEngine {
   getSfxGain() {
     if (!this.initialized) this.init();
     return this.sfxGain;
+  }
+
+  setMusicVolume(v) {
+    this._musicVol = Math.max(0, Math.min(1, v));
+    try { if (this.musicGain) this.musicGain.gain.value = this._musicVol; } catch (_) {}
+  }
+
+  setSfxVolume(v) {
+    this._sfxVol = Math.max(0, Math.min(1, v));
+    try { if (this.sfxGain) this.sfxGain.gain.value = this._sfxVol; } catch (_) {}
   }
 
   setMuted(muted) {
@@ -7009,7 +7022,11 @@ export default function HanziSamurai() {
   const [voiceHeld, setVoiceHeld] = useState(false);
   voiceHeldSetter = setVoiceHeld; // expose to module-level speech functions
   const [masterVolume, setMasterVolume] = useState(0.5);
+  const [musicVolume, setMusicVolume] = useState(0.35); // music sub-mix (0–1)
+  const [sfxVolume, setSfxVolume] = useState(1.0);      // sfx/speech sub-mix (0–1)
   const [musicMuted, setMusicMuted] = useState(false);
+  const [swipeAnim, setSwipeAnim] = useState(null);     // null | 'exit-left' | 'exit-right' | 'enter-left' | 'enter-right'
+  const swipeHintShown = useRef(false);
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [isGuest, setIsGuest] = useState(false);
@@ -7175,6 +7192,8 @@ export default function HanziSamurai() {
 
   // Sync volume
   useEffect(() => { musicEngine.setVolume(masterVolume); }, [masterVolume]);
+  useEffect(() => { musicEngine.setMusicVolume(musicVolume); }, [musicVolume]);
+  useEffect(() => { musicEngine.setSfxVolume(sfxVolume); _speechVolScale = sfxVolume; }, [sfxVolume]);
   useEffect(() => { musicEngine.setMuted(musicMuted); }, [musicMuted]);
 
   // Cleanup music on unmount
@@ -11771,20 +11790,32 @@ export default function HanziSamurai() {
                 <button onClick={() => setShowSettings(false)} className="text-sm" style={{ color: '#7a6a52', padding: 0, background: 'none', border: 'none' }}>✕</button>
               </div>
 
-              {/* Volume */}
-              <div className="mb-3">
-                <label className="text-[10px] font-bold block mb-1" style={{ color: '#9a8a6a' }}>Volume</label>
-                <div className="flex items-center gap-2">
+              {/* Volume — separate Music and Sound controls */}
+              <div className="mb-3 space-y-2">
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-[10px] font-bold" style={{ color: '#9a8a6a' }}>Audio</label>
                   <button
                     onClick={() => { if (!musicEngine.initialized) musicEngine.init(); setMusicMuted(m => !m); }}
-                    className="w-7 h-7 flex items-center justify-center rounded text-sm" style={{ background: '#1a120c', padding: 0 }}
+                    className="text-sm" style={{ background: 'none', border: 'none', padding: 0, lineHeight: 1 }}
                   >{musicMuted ? '🔇' : '🔊'}</button>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] w-11 shrink-0" style={{ color: '#d4c4a0' }}>Music</span>
                   <input
-                    type="range" min="0" max="100" value={Math.round(masterVolume * 100)}
-                    onChange={e => { if (!musicEngine.initialized) musicEngine.init(); setMasterVolume(e.target.value / 100); }}
+                    type="range" min="0" max="100" value={Math.round(musicVolume * 100)}
+                    onChange={e => { if (!musicEngine.initialized) musicEngine.init(); setMusicVolume(e.target.value / 100); }}
                     className="flex-1 h-1.5 cursor-pointer" style={{ accentColor: '#c8a050' }}
                   />
-                  <span className="text-[10px] w-7 text-right" style={{ color: '#7a6a52' }}>{Math.round(masterVolume * 100)}%</span>
+                  <span className="text-[10px] w-7 text-right tabular-nums" style={{ color: '#7a6a52' }}>{Math.round(musicVolume * 100)}%</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] w-11 shrink-0" style={{ color: '#d4c4a0' }}>Sound</span>
+                  <input
+                    type="range" min="0" max="100" value={Math.round(sfxVolume * 100)}
+                    onChange={e => { if (!musicEngine.initialized) musicEngine.init(); setSfxVolume(e.target.value / 100); }}
+                    className="flex-1 h-1.5 cursor-pointer" style={{ accentColor: '#c8a050' }}
+                  />
+                  <span className="text-[10px] w-7 text-right tabular-nums" style={{ color: '#7a6a52' }}>{Math.round(sfxVolume * 100)}%</span>
                 </div>
               </div>
 
@@ -11923,7 +11954,7 @@ export default function HanziSamurai() {
                             setGameState('menu');
                           }).catch(e => {
                             console.warn('Delete failed:', e);
-                            window.alert('Failed to delete data. Please try again or contact hanzisamurai@proton.me');
+                            window.alert('Failed to delete data. Please try again or contact hello@alvaroga.com');
                           });
                         }
                       }}
@@ -12351,24 +12382,44 @@ export default function HanziSamurai() {
           const dvIdx = flatVocabList.findIndex(v => v.id === dv.id);
           const dvPrev = dvIdx > 0 ? flatVocabList[dvIdx - 1] : null;
           const dvNext = dvIdx < flatVocabList.length - 1 ? flatVocabList[dvIdx + 1] : null;
-          const navTo = (v) => { setBreakdownOpen(false); setVocabDetail(v); };
+          const navSwipe = (target, dir) => {
+            swipeHintShown.current = true;
+            setSwipeAnim(dir === 'left' ? 'exit-left' : 'exit-right');
+            setTimeout(() => {
+              setBreakdownOpen(false);
+              setVocabDetail(target);
+              setSwipeAnim(dir === 'left' ? 'enter-right' : 'enter-left');
+              setTimeout(() => setSwipeAnim(null), 250);
+            }, 150);
+          };
+
+          // Pick the right animation
+          const cardStyle = swipeAnim === 'exit-left'
+            ? { animation: 'swipeExitLeft 0.15s ease-in forwards' }
+            : swipeAnim === 'exit-right'
+            ? { animation: 'swipeExitRight 0.15s ease-in forwards' }
+            : swipeAnim === 'enter-left'
+            ? { animation: 'swipeEnterLeft 0.25s ease-out forwards' }
+            : swipeAnim === 'enter-right'
+            ? { animation: 'swipeEnterRight 0.25s ease-out forwards' }
+            : { animation: 'fadeInUp 0.25s ease-out' };
 
           return (
             <div
               className="absolute inset-0 z-50 flex items-center justify-center"
               style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(6px)' }}
-              onClick={(e) => { if (e.target === e.currentTarget) setVocabDetail(null); }}
+              onClick={(e) => { if (e.target === e.currentTarget) { setSwipeAnim(null); setVocabDetail(null); } }}
             >
               <div
                 className="bg-stone-950 border border-stone-700/50 rounded-2xl w-[92%] max-w-sm shadow-2xl"
-                style={{ animation: 'fadeInUp 0.25s ease-out' }}
+                style={cardStyle}
                 onTouchStart={(e) => { e.currentTarget._swipeX = e.touches[0].clientX; e.currentTarget._swipeY = e.touches[0].clientY; }}
                 onTouchEnd={(e) => {
                   const dx = e.changedTouches[0].clientX - (e.currentTarget._swipeX || 0);
                   const dy = e.changedTouches[0].clientY - (e.currentTarget._swipeY || 0);
                   if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-                    if (dx < 0 && dvNext) navTo(dvNext);
-                    else if (dx > 0 && dvPrev) navTo(dvPrev);
+                    if (dx < 0 && dvNext) navSwipe(dvNext, 'left');
+                    else if (dx > 0 && dvPrev) navSwipe(dvPrev, 'right');
                   }
                 }}
               >
@@ -12383,15 +12434,13 @@ export default function HanziSamurai() {
                     onClick={() => speakChinese(dv.hanzi)}
                     className="shrink-0 w-7 h-7 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-xs transition-colors"
                   >🔊</button>
-                  <button onClick={() => setVocabDetail(null)} className="shrink-0 text-stone-600 hover:text-stone-400 text-xs transition-colors ml-0.5">✕</button>
+                  <button onClick={() => { setSwipeAnim(null); setVocabDetail(null); }} className="shrink-0 text-stone-600 hover:text-stone-400 text-xs transition-colors ml-0.5">✕</button>
                 </div>
 
-                {/* Position indicator + prev/next arrows */}
-                {flatVocabList.length > 1 && (
-                  <div className="flex items-center justify-between px-4 pb-1.5">
-                    <button onClick={() => dvPrev && navTo(dvPrev)} className={`text-[10px] transition-colors ${dvPrev ? 'text-stone-500 hover:text-stone-300' : 'text-stone-800'}`} disabled={!dvPrev}>‹ prev</button>
-                    <span className="text-[8px] text-stone-600 font-mono tabular-nums">{dvIdx + 1} / {flatVocabList.length}</span>
-                    <button onClick={() => dvNext && navTo(dvNext)} className={`text-[10px] transition-colors ${dvNext ? 'text-stone-500 hover:text-stone-300' : 'text-stone-800'}`} disabled={!dvNext}>next ›</button>
+                {/* Subtle swipe hint — fades out after first swipe */}
+                {flatVocabList.length > 1 && !swipeHintShown.current && (
+                  <div className="text-center pb-1" style={{ animation: 'fadeInUp 0.6s ease-out 1s both' }}>
+                    <span className="text-[9px] text-stone-600 tracking-wide">‹ swipe to browse ›</span>
                   </div>
                 )}
 
