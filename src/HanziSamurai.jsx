@@ -10728,31 +10728,28 @@ export default function HanziSamurai() {
                   </div>
                 )}
 
-                {/* Other meanings of this character */}
+                {/* Other meanings of this character — only show siblings the player has already studied */}
                 {MULTI_MEANING.has(dv.hanzi) && (() => {
-                  const siblings = HANZI_TO_IDS[dv.hanzi]
+                  const studiedSiblings = HANZI_TO_IDS[dv.hanzi]
                     .filter(id => id !== dv.id)
                     .map(id => VOCAB_BY_ID[id])
-                    .filter(Boolean);
-                  if (siblings.length === 0) return null;
+                    .filter(sib => sib && srsMap[sib.id]?.lastSeen > 0);
+                  if (studiedSiblings.length === 0) return null;
                   return (
                     <div className="px-4 pb-3">
                       <div className="border-t border-stone-800/50 pt-2 mt-0.5">
                         <p className="text-stone-600 text-[9px] uppercase tracking-wider font-bold mb-1">Other meanings of {dv.hanzi}</p>
-                        {siblings.map(sib => {
-                          const sibStudied = srsMap[sib.id]?.lastSeen > 0;
-                          return (
-                            <div
-                              key={sib.id}
-                              onClick={() => { if (sibStudied) { setBreakdownOpen(false); setVocabDetail(sib); } }}
-                              className={`flex items-center gap-2 py-1 ${sibStudied ? 'cursor-pointer hover:bg-stone-800/30 rounded px-1 -mx-1' : 'opacity-50'}`}
-                            >
-                              <span className="text-white text-xs font-medium">{sib.english}</span>
-                              <span className="text-stone-600 text-[8px]">{sib.pinyin}</span>
-                              {sibStudied && <span className="text-green-500 text-[8px]">✓</span>}
-                            </div>
-                          );
-                        })}
+                        {studiedSiblings.map(sib => (
+                          <div
+                            key={sib.id}
+                            onClick={() => { setBreakdownOpen(false); setVocabDetail(sib); }}
+                            className="flex items-center gap-2 py-1 cursor-pointer hover:bg-stone-800/30 rounded px-1 -mx-1"
+                          >
+                            <span className="text-white text-xs font-medium">{sib.english}</span>
+                            <span className="text-stone-600 text-[8px]">{sib.pinyin}</span>
+                            <span className="text-green-500 text-[8px]">✓</span>
+                          </div>
+                        ))}
                       </div>
                     </div>
                   );
@@ -10976,14 +10973,17 @@ export default function HanziSamurai() {
                       <div className="flex-1 min-w-0">
                         <div className="text-base md:text-lg text-green-300 font-medium leading-tight">{currentWord.pinyin}</div>
                         <div className="text-xs md:text-sm text-stone-400 leading-tight truncate">{currentWord.english}</div>
-                        {MULTI_MEANING.has(currentWord.hanzi) && (
-                          <div className="text-amber-500/70 text-[9px] leading-tight">
-                            also: {HANZI_TO_IDS[currentWord.hanzi]
-                              .filter(id => id !== currentWord.id)
-                              .map(id => VOCAB_BY_ID[id]?.english)
-                              .filter(Boolean).join(', ')}
-                          </div>
-                        )}
+                        {MULTI_MEANING.has(currentWord.hanzi) && (() => {
+                          const studiedAlts = HANZI_TO_IDS[currentWord.hanzi]
+                            .filter(id => id !== currentWord.id && srsMap[id]?.lastSeen > 0)
+                            .map(id => VOCAB_BY_ID[id]?.english)
+                            .filter(Boolean);
+                          return studiedAlts.length > 0 ? (
+                            <div className="text-amber-500/70 text-[9px] leading-tight">
+                              also: {studiedAlts.join(', ')}
+                            </div>
+                          ) : null;
+                        })()}
                       </div>
                       <button
                         onClick={() => speakChinese(currentWord.hanzi)}
