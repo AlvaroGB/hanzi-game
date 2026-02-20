@@ -1469,89 +1469,35 @@ const speakChineseMale = (text) => {
 // ============================================================
 // PROCEDURAL MUSIC ENGINE — pentatonic melodies via Web Audio API
 // ============================================================
-const PENTATONIC_SCALES = {
-  C: [261.63, 293.66, 329.63, 392.00, 440.00],  // C D E G A
-  D: [293.66, 329.63, 369.99, 440.00, 493.88],  // D E F# A B
-  G: [196.00, 220.00, 246.94, 293.66, 329.63],   // G A B D E (lower register)
-  Em: [164.81, 196.00, 246.94, 293.66, 329.63],  // E G A B D (minor feel)
-  Am: [220.00, 261.63, 293.66, 329.63, 392.00],  // A C D E G (minor feel)
-  Bm: [246.94, 293.66, 329.63, 369.99, 440.00],  // B D E F# A
+// MP3 track files and which game states use them
+const MUSIC_TRACKS = {
+  'menu-study': { file: '/audio/music/menu-study.mp3', loop: true },
+  'gameplay':   { file: '/audio/music/gameplay.mp3',   loop: true },
+  'gameover':   { file: '/audio/music/gameover.mp3',   loop: false },
 };
-
-// Each theme gets a unique musical personality
-const THEME_MUSIC = [
-  // 0: Guilin Mountains — serene, flowing, contemplative
-  {
-    scale: 'G', tempo: 220, oscType: 'sine',
-    melody: [0, 2, 4, 3, 2, 4, 1, 0],     // gentle ascending, falling back
-    bassOct: -1, padVol: 0.12, melVol: 0.25,
-    ambientFilter: 'lowpass', ambientFreq: 400, ambientQ: 1, ambientVol: 0.003,
-  },
-  // 1: Autumn Forest — warm, nostalgic, slightly brisk
-  {
-    scale: 'Am', tempo: 190, oscType: 'triangle',
-    melody: [4, 3, 2, 0, 1, 3, 4, 2],     // descending with lift
-    bassOct: -1, padVol: 0.10, melVol: 0.28,
-    ambientFilter: 'bandpass', ambientFreq: 800, ambientQ: 2, ambientVol: 0.003,
-  },
-  // 2: Water Town — liquid, rippling, gentle rain feel
-  {
-    scale: 'C', tempo: 200, oscType: 'sine',
-    melody: [0, 1, 3, 4, 3, 1, 2, 0],     // wave-like motion
-    bassOct: -1, padVol: 0.14, melVol: 0.22,
-    ambientFilter: 'lowpass', ambientFreq: 1200, ambientQ: 0.8, ambientVol: 0.004,
-  },
-  // 3: Snow Mountains — sparse, cold, echoing
-  {
-    scale: 'Em', tempo: 260, oscType: 'sine',
-    melody: [4, 2, 0, 1, 4, 3, 0, 2],     // wide intervals, sparse
-    bassOct: -1, padVol: 0.10, melVol: 0.20,
-    ambientFilter: 'highpass', ambientFreq: 300, ambientQ: 0.5, ambientVol: 0.003,
-  },
-  // 4: Silk Road Oasis — warm, mysterious, slightly exotic
-  {
-    scale: 'D', tempo: 175, oscType: 'triangle',
-    melody: [0, 1, 4, 3, 0, 2, 4, 1],     // ornamented, winding
-    bassOct: -1, padVol: 0.12, melVol: 0.28,
-    ambientFilter: 'bandpass', ambientFreq: 600, ambientQ: 1.5, ambientVol: 0.003,
-  },
-  // 5: Moonlit Night — ethereal, quiet, dreamlike
-  {
-    scale: 'Bm', tempo: 240, oscType: 'sine',
-    melody: [3, 4, 2, 0, 1, 4, 3, 0],     // floating, high register
-    bassOct: -1, padVol: 0.15, melVol: 0.20,
-    ambientFilter: 'highpass', ambientFreq: 2000, ambientQ: 0.3, ambientVol: 0.002,
-  },
-];
+const STATE_TO_TRACK = {
+  menu: 'menu-study', hskSelect: 'menu-study', intro: 'menu-study', skillSelect: 'menu-study',
+  review: 'menu-study', vocabulary: 'menu-study', stats: 'menu-study',
+  playing: 'gameplay',
+  gameover: 'gameover',
+};
 
 class MusicEngine {
   constructor() {
     this.masterGain = null;
     this.musicGain = null;
     this.sfxGain = null;
-    this.ambientGain = null;
     this.initialized = false;
     this.playing = false;
     this.currentState = null;
     this.currentTheme = -1;
-    this.melodyInterval = null;
-    this.beatIndex = 0;
-    this.bassOsc = null;
-    this.bassGain = null;
-    this.padOsc = null;
-    this.padGain = null;
-    this.ambientSource = null;
-    this.ambientFilter = null;
-    this.ambientGainNode = null;
-    this.noiseBuffer = null;
     this.volume = 0.5;
     this._fadingOut = false;
-    // MP3 music track support
-    this._mp3Buffer = null;       // decoded AudioBuffer for menu/study MP3
+    // MP3 multi-track support
+    this._mp3Buffers = {};        // trackName → decoded AudioBuffer
     this._mp3Source = null;        // current AudioBufferSourceNode
     this._mp3Gain = null;          // gain node for MP3 playback
-    this._mp3Loading = false;
-    this._mp3Failed = false;
+    this._mp3CurrentTrack = null;  // which track is currently playing
   }
 
   init() {
@@ -1570,58 +1516,47 @@ class MusicEngine {
     this.sfxGain.gain.value = 1.0;
     this.sfxGain.connect(this.masterGain);
 
-    this.ambientGain = ctx.createGain();
-    this.ambientGain.gain.value = 0.3;
-    this.ambientGain.connect(this.masterGain);
-
-    // Pre-generate white noise buffer (2 seconds, looping) — low amplitude
-    const sr = ctx.sampleRate;
-    this.noiseBuffer = ctx.createBuffer(1, sr * 2, sr);
-    const data = this.noiseBuffer.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.15;
-
     this.initialized = true;
 
-    // Load MP3 music track asynchronously (non-blocking)
-    this._loadMp3();
+    // Load all MP3 music tracks asynchronously (non-blocking)
+    this._loadAllMp3s();
   }
 
-  async _loadMp3() {
-    if (this._mp3Buffer || this._mp3Loading || this._mp3Failed) return;
-    this._mp3Loading = true;
-    try {
-      const resp = await fetch('/audio/music/menu-study.mp3');
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const arrayBuf = await resp.arrayBuffer();
-      const ctx = getAudioCtx();
-      if (ctx) {
-        this._mp3Buffer = await ctx.decodeAudioData(arrayBuf);
-      }
-    } catch (_) {
-      this._mp3Failed = true; // fall back to procedural synthesis
-    }
-    this._mp3Loading = false;
+  async _loadAllMp3s() {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    // Load all tracks in parallel
+    await Promise.allSettled(
+      Object.entries(MUSIC_TRACKS).map(async ([name, { file }]) => {
+        try {
+          const resp = await fetch(file);
+          if (!resp.ok) return;
+          const arrayBuf = await resp.arrayBuffer();
+          this._mp3Buffers[name] = await ctx.decodeAudioData(arrayBuf);
+        } catch (_) { /* track unavailable — silently skip */ }
+      })
+    );
   }
 
-  // Play the loaded MP3 track as a looping source through musicGain
-  _playMp3() {
+  // Play an MP3 track by name through musicGain
+  _playMp3(trackName) {
     const ctx = this._getCtx();
-    if (!ctx || !this._mp3Buffer) return false;
+    const buffer = this._mp3Buffers[trackName];
+    if (!ctx || !buffer) return false;
+    const trackDef = MUSIC_TRACKS[trackName];
     try {
       this._stopMp3();
       this._mp3Source = ctx.createBufferSource();
-      this._mp3Source.buffer = this._mp3Buffer;
-      this._mp3Source.loop = true;
-      // Randomize start position so it doesn't always begin at the same spot
-      this._mp3Source.loopStart = 0;
-      this._mp3Source.loopEnd = this._mp3Buffer.duration;
+      this._mp3Source.buffer = buffer;
+      this._mp3Source.loop = !!trackDef?.loop;
       this._mp3Gain = ctx.createGain();
       this._mp3Gain.gain.value = 1.0;
       this._mp3Source.connect(this._mp3Gain);
       this._mp3Gain.connect(this.musicGain);
-      // Start at a random offset for variety
-      const offset = Math.random() * this._mp3Buffer.duration;
+      // Looping tracks start at a random offset for variety
+      const offset = trackDef?.loop ? Math.random() * buffer.duration : 0;
       this._mp3Source.start(0, offset);
+      this._mp3CurrentTrack = trackName;
       return true;
     } catch (_) {
       return false;
@@ -1633,6 +1568,7 @@ class MusicEngine {
     try { if (this._mp3Gain) this._mp3Gain.disconnect(); } catch (_) {}
     this._mp3Source = null;
     this._mp3Gain = null;
+    this._mp3CurrentTrack = null;
   }
 
   _getCtx() {
@@ -1652,54 +1588,29 @@ class MusicEngine {
     this.playing = true;
     this._fadingOut = false;
 
-    const tm = THEME_MUSIC[themeIdx % THEME_MUSIC.length];
-    const scale = PENTATONIC_SCALES[tm.scale];
-    const now = ctx.currentTime;
-
-    // For menu, review, vocabulary: prefer MP3 track if available
-    const useMp3 = (gameState === 'menu' || gameState === 'review' || gameState === 'vocabulary') && this._mp3Buffer;
-
-    if (useMp3) {
-      this._playMp3();
+    // Look up which MP3 track this game state uses
+    const trackName = STATE_TO_TRACK[gameState];
+    if (trackName && this._mp3Buffers[trackName]) {
+      this._playMp3(trackName);
     }
-    // Procedural music disabled — will be replaced with generated MP3 tracks
-    // else if (gameState === 'menu' || gameState === 'playing') { ... }
-    // else if (gameState === 'review' || gameState === 'vocabulary') { ... }
-    else if (gameState === 'gameover') {
-      // Descending one-shot sequence
-      try {
-        const osc = ctx.createOscillator();
-        const g = ctx.createGain();
-        osc.type = 'sawtooth';
-        const desc = [4, 3, 2, 1, 0];
-        desc.forEach((ni, i) => osc.frequency.setValueAtTime(scale[ni] * 0.5, now + i * 0.2));
-        g.gain.setValueAtTime(tm.melVol * 0.7, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
-        osc.connect(g);
-        g.connect(this.musicGain);
-        osc.start(now);
-        osc.stop(now + 1.2);
-      } catch (_) {}
-    }
+    // No MP3 available for this state — silence (tracks load async)
   }
 
   // Stop all current music
   stop() {
     this.playing = false;
-    if (this.melodyInterval) { clearInterval(this.melodyInterval); this.melodyInterval = null; }
-    try { if (this.bassOsc) { this.bassOsc.stop(); this.bassOsc.disconnect(); } } catch (_) {}
-    try { if (this.bassGain) this.bassGain.disconnect(); } catch (_) {}
-    try { if (this.padOsc) { this.padOsc.stop(); this.padOsc.disconnect(); } } catch (_) {}
-    try { if (this.padGain) this.padGain.disconnect(); } catch (_) {}
-    this._stopAmbient();
     this._stopMp3();
-    this.bassOsc = null; this.bassGain = null;
-    this.padOsc = null; this.padGain = null;
-    this.beatIndex = 0;
   }
 
   // Crossfade to new state/theme over ~1.5s
   crossfadeTo(gameState, themeIdx) {
+    // Skip if we'd play the same MP3 track
+    const newTrack = STATE_TO_TRACK[gameState];
+    if (this._mp3CurrentTrack && this._mp3CurrentTrack === newTrack) {
+      this.currentState = gameState;
+      this.currentTheme = themeIdx;
+      return;
+    }
     if (this.currentState === gameState && this.currentTheme === themeIdx) return;
     const ctx = this._getCtx();
     if (!ctx) return;
@@ -1709,7 +1620,7 @@ class MusicEngine {
       return;
     }
 
-    // Fade out current music
+    // Fade out current music over 1s, then start new track
     this._fadingOut = true;
     const now = ctx.currentTime;
     try {
@@ -1717,55 +1628,15 @@ class MusicEngine {
         this.musicGain.gain.setValueAtTime(this.musicGain.gain.value, now);
         this.musicGain.gain.linearRampToValueAtTime(0, now + 1.0);
       }
-      if (this.ambientGain) {
-        this.ambientGain.gain.setValueAtTime(this.ambientGain.gain.value, now);
-        this.ambientGain.gain.linearRampToValueAtTime(0, now + 1.0);
-      }
     } catch (_) {}
 
     setTimeout(() => {
       this.stop();
       try {
         if (this.musicGain) this.musicGain.gain.value = 1.0;
-        if (this.ambientGain) this.ambientGain.gain.value = 0.3;
       } catch (_) {}
       this.play(gameState, themeIdx);
     }, 1100);
-  }
-
-  // Start ambient noise for a theme
-  _startAmbient(themeIdx) {
-    const ctx = this._getCtx();
-    if (!ctx || !this.noiseBuffer) return;
-
-    const tm = THEME_MUSIC[themeIdx % THEME_MUSIC.length];
-
-    try {
-      this.ambientSource = ctx.createBufferSource();
-      this.ambientSource.buffer = this.noiseBuffer;
-      this.ambientSource.loop = true;
-
-      this.ambientFilter = ctx.createBiquadFilter();
-      this.ambientFilter.type = tm.ambientFilter;
-      this.ambientFilter.frequency.value = tm.ambientFreq;
-      this.ambientFilter.Q.value = tm.ambientQ;
-
-      this.ambientGainNode = ctx.createGain();
-      this.ambientGainNode.gain.value = tm.ambientVol;
-
-      this.ambientSource.connect(this.ambientFilter);
-      this.ambientFilter.connect(this.ambientGainNode);
-      this.ambientGainNode.connect(this.ambientGain);
-      this.ambientSource.start();
-    } catch (_) {}
-  }
-
-  // Stop ambient noise
-  _stopAmbient() {
-    try { if (this.ambientSource) { this.ambientSource.stop(); this.ambientSource.disconnect(); } } catch (_) {}
-    try { if (this.ambientFilter) this.ambientFilter.disconnect(); } catch (_) {}
-    try { if (this.ambientGainNode) this.ambientGainNode.disconnect(); } catch (_) {}
-    this.ambientSource = null; this.ambientFilter = null; this.ambientGainNode = null;
   }
 
   setVolume(v) {
