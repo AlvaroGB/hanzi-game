@@ -10933,6 +10933,20 @@ export default function HanziSamurai() {
             {/* Top bar: progress + stage info */}
             <div className="flex items-center justify-between px-3 py-1 shrink-0">
               <div className="flex items-center gap-2">
+                {reviewRevealed && reviewIndex > 0 && (
+                  <button
+                    onClick={() => {
+                      // Go back to previous word in revealed state, remove its rating so it can be re-rated
+                      const prevWord = reviewData[reviewIndex - 1];
+                      const newRatings = { ...reviewRatings };
+                      delete newRatings[prevWord.id];
+                      setReviewRatings(newRatings);
+                      setReviewIndex(reviewIndex - 1);
+                      setReviewRevealed(true);
+                    }}
+                    className="text-stone-500 hover:text-stone-300 text-[10px] md:text-xs transition-colors"
+                  >← Back</button>
+                )}
                 <span className="text-green-400 text-[10px] md:text-xs font-bold">Stage {stageNum - 1}</span>
                 <div className="flex gap-0.5">
                   {reviewData.map((_, i) => (
