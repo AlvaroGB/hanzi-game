@@ -5294,6 +5294,7 @@ export default function HanziSamurai() {
   const tutorialShown = useRef({}); // tracks which hints were already shown this session
   const masterUsedThisGame = useRef(false); // Chinese Master: once per game (across all stages)
   const [vocabDetail, setVocabDetail] = useState(null); // null or vocab object {hanzi,pinyin,english,hsk}
+  const [breakdownOpen, setBreakdownOpen] = useState(false); // character breakdown toggle in vocab modal
   const [fontReady, setFontReady] = useState(false);
   const [isEndless, setIsEndless] = useState(false);
   const [waveTransition, setWaveTransition] = useState(null);  // { wave: N } during wave transitions
@@ -10535,7 +10536,7 @@ export default function HanziSamurai() {
                         return (
                           <div
                             key={i}
-                            onClick={() => studied && setVocabDetail(v)}
+                            onClick={() => { if (studied) { setBreakdownOpen(false); setVocabDetail(v); } }}
                             className={`${studied ? c.bg : 'bg-stone-900/40'} border ${studied ? c.border : 'border-stone-700/30'} rounded px-1.5 py-1 text-center ${!studied ? 'opacity-40' : 'cursor-pointer active:scale-95 transition-transform'}`}
                           >
                             <div className={`font-bold leading-tight ${studied ? 'text-white' : 'text-stone-500'} ${v.hanzi.length <= 2 ? 'text-lg md:text-xl' : v.hanzi.length === 3 ? 'text-sm md:text-base' : 'text-xs md:text-sm'}`}>{v.hanzi}{MULTI_MEANING.has(v.hanzi) && <sup className="text-[8px] text-amber-500/60 ml-px">{HANZI_TO_IDS[v.hanzi].indexOf(v.id) + 1}</sup>}</div>
@@ -10608,21 +10609,29 @@ export default function HanziSamurai() {
                   </div>
                 </div>
 
-                {/* Character breakdown for multi-char words */}
+                {/* Character breakdown for multi-char words — collapsible */}
                 {WORD_BREAKDOWN[dv.hanzi] && (
                   <div className="px-4 pb-2">
-                    <p className="text-stone-600 text-[9px] uppercase tracking-wider font-bold mb-1">Character Breakdown</p>
-                    <div className="flex items-center gap-1 flex-wrap">
-                      {WORD_BREAKDOWN[dv.hanzi].map((part, i) => (
-                        <React.Fragment key={i}>
-                          {i > 0 && <span className="text-stone-600 text-xs">+</span>}
-                          <div className="bg-stone-900/60 border border-stone-800/40 rounded-lg px-2 py-1 text-center min-w-[36px]">
-                            <div className="text-white text-sm font-bold">{part.char}</div>
-                            <div className="text-stone-500 text-[8px] leading-tight">{part.meaning}</div>
-                          </div>
-                        </React.Fragment>
-                      ))}
-                    </div>
+                    <button
+                      onClick={() => setBreakdownOpen(o => !o)}
+                      className="flex items-center gap-1 w-full text-left group"
+                    >
+                      <span className={`text-stone-600 text-[9px] transition-transform ${breakdownOpen ? 'rotate-90' : ''}`}>▶</span>
+                      <span className="text-stone-600 text-[9px] uppercase tracking-wider font-bold group-hover:text-stone-400 transition-colors">Character Breakdown</span>
+                    </button>
+                    {breakdownOpen && (
+                      <div className="flex items-center gap-1 flex-wrap mt-1" style={{ animation: 'fadeInUp 0.15s ease-out' }}>
+                        {WORD_BREAKDOWN[dv.hanzi].map((part, i) => (
+                          <React.Fragment key={i}>
+                            {i > 0 && <span className="text-stone-600 text-xs">+</span>}
+                            <div className="bg-stone-900/60 border border-stone-800/40 rounded-lg px-2 py-1 text-center min-w-[36px]">
+                              <div className="text-white text-sm font-bold">{part.char}</div>
+                              <div className="text-stone-500 text-[8px] leading-tight">{part.meaning}</div>
+                            </div>
+                          </React.Fragment>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -10671,7 +10680,7 @@ export default function HanziSamurai() {
                           return (
                             <div
                               key={sib.id}
-                              onClick={() => sibStudied && setVocabDetail(sib)}
+                              onClick={() => { if (sibStudied) { setBreakdownOpen(false); setVocabDetail(sib); } }}
                               className={`flex items-center gap-2 py-1 ${sibStudied ? 'cursor-pointer hover:bg-stone-800/30 rounded px-1 -mx-1' : 'opacity-50'}`}
                             >
                               <span className="text-white text-xs font-medium">{sib.english}</span>

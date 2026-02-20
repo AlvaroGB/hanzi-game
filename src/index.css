@@ -38,6 +38,11 @@ body {
   min-height: 100vh;
   min-height: 100dvh;
   overflow: hidden;
+  /* Prevent text selection & long-press context menus on mobile */
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 #root {
