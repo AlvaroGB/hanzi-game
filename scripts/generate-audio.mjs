@@ -14,7 +14,8 @@
  *   --words-only    Only generate vocab words
  *   --dry-run       Show what would be generated without calling API
  *   --test N        Generate only the first N items (for testing)
- *   --fix w1,w2,..  Regenerate specific words (comma-separated hanzi) with next voice rotation
+ *   --fix w1,w2,..       Regenerate specific words (comma-separated hanzi) with next voice rotation
+ *   --fix-cries c1,c2,.. Regenerate specific battle cries with next voice rotation
  */
 
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs';
@@ -59,6 +60,7 @@ const dryRun = args.includes('--dry-run');
 const flagVal = (flag) => { const i = args.indexOf(flag); return i >= 0 && args[i + 1] ? args[i + 1] : null; };
 const testLimit = flagVal('--test') ? parseInt(flagVal('--test'), 10) : 0;
 const fixWords = flagVal('--fix') ? flagVal('--fix').split(',').map(s => s.trim()) : [];
+const fixCries = flagVal('--fix-cries') ? flagVal('--fix-cries').split(',').map(s => s.trim()) : [];
 
 // Voice configuration
 const vocabVoices = flagVal('--voices')
@@ -217,6 +219,43 @@ async function main() {
     }
     writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
     console.log(`\nDone! Fixed ${ok} word(s), ${fail} error(s).`);
+    return;
+  }
+
+  // ── Fix-cries mode: regenerate specific battle cries with a different voice ──
+  if (fixCries.length > 0) {
+    const criesDir = resolve(ROOT, 'public/audio/cries');
+    mkdirSync(criesDir, { recursive: true });
+    const battleSettings = { stability: 0.0, similarity_boost: 0.7, style: 0.5, speed: 0.8 };
+    const manifestPath = resolve(ROOT, 'public/audio/manifest.json');
+    let manifest = { version: 1, words: {}, cries: {} };
+    if (existsSync(manifestPath)) {
+      try { manifest = JSON.parse(readFileSync(manifestPath, 'utf-8')); } catch (_) {}
+    }
+    console.log(`\nFix-cries mode: regenerating ${fixCries.length} battle cry(s)...\n`);
+    let ok = 0, fail = 0;
+    for (let i = 0; i < fixCries.length; i++) {
+      const text = fixCries[i];
+      const hash = md5(text);
+      const rel = `cries/${hash}.mp3`;
+      const outPath = resolve(ROOT, 'public/audio', rel);
+      // Pick a different voice than the original (rotate by +1)
+      const origIdx = i % battleVoices.length;
+      const newIdx = (origIdx + 1) % battleVoices.length;
+      const voiceId = battleVoices[newIdx];
+      try {
+        const size = await generateAudio(text, voiceId, battleSettings, outPath);
+        manifest.cries[text] = rel;
+        console.log(`  ✓ ${i + 1}/${fixCries.length}  "${text}" → ${rel}  [${voiceName(voiceId)}]  (${(size / 1024).toFixed(1)}KB)`);
+        ok++;
+      } catch (err) {
+        console.error(`  ✗ "${text}" — ${err.message}`);
+        fail++;
+      }
+      if (i < fixCries.length - 1) await sleep(DELAY_MS);
+    }
+    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
+    console.log(`\nDone! Fixed ${ok} battle cry(s), ${fail} error(s).`);
     return;
   }
 

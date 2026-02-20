@@ -34,20 +34,56 @@ if (!API_KEY) {
 
 // ── Track Definitions ────────────────────────────────────────
 const TRACKS = {
+  // ── Menu / Study tracks (gentle, looping) ──────────────────
   'menu-study': {
-    filename: 'menu-study.mp3',
-    duration: 180,
+    filename: 'menu-study.mp3', duration: 180, group: 'menu',
     prompt: `Gentle traditional Chinese ambient instrumental. Soft guzheng arpeggios and bamboo flute (dizi) melody over a warm pad. Pentatonic scale, slow contemplative tempo, meditative and peaceful like a moonlit garden. Sparse arrangement with space between notes. Subtle reverb. No drums, no percussion, no vocals, no electronic sounds. Background music for quiet study and reflection.`,
   },
+  'menu-study-2': {
+    filename: 'menu-study-2.mp3', duration: 180, group: 'menu',
+    prompt: `Serene traditional Chinese ambient instrumental evoking a rainy water town. Soft guqin plucked notes with gentle rain-like reverb texture. Slow, contemplative, deeply peaceful. Pentatonic scale, minimal arrangement with long silences between phrases. Faint water drip sounds as subtle texture. No drums, no percussion, no vocals, no electronic sounds. Meditative background music for study.`,
+  },
+  'menu-study-3': {
+    filename: 'menu-study-3.mp3', duration: 180, group: 'menu',
+    prompt: `Quiet nighttime traditional Chinese ambient instrumental. Sparse erhu melody, very slow and delicate, with occasional soft temple bell chimes. Pentatonic minor scale, dreamlike and introspective like stargazing in a mountain garden. Long pauses between musical phrases. Warm reverb. No drums, no percussion, no vocals, no electronic sounds. Peaceful nocturnal study music.`,
+  },
+  'menu-study-4': {
+    filename: 'menu-study-4.mp3', duration: 180, group: 'menu',
+    prompt: `Misty mountain dawn traditional Chinese ambient instrumental. Xiao (vertical bamboo flute) carrying a slow floating melody over warm string drones. Pentatonic scale, airy and spacious, evoking fog rolling through peaks. Very gentle and unhurried. No drums, no percussion, no vocals, no electronic sounds. Contemplative morning meditation music.`,
+  },
+  // ── Gameplay tracks (action, looping) ──────────────────────
   'gameplay': {
-    filename: 'gameplay.mp3',
-    duration: 240,
+    filename: 'gameplay.mp3', duration: 240, group: 'gameplay',
     prompt: `Epic ancient Chinese action instrumental music. Driving erhu melody with intense guzheng picking and powerful taiko drum rhythm. Pentatonic scale in a minor key. Fast tempo, heroic and adventurous like an indie samurai battle. Layered pipa arpeggios, occasional dramatic cymbal crashes, and deep war drums building tension. No vocals, no electronic sounds, no guitar. Cinematic orchestral Chinese warrior soundtrack for combat and platforming gameplay. Loopable.`,
   },
+  'gameplay-2': {
+    filename: 'gameplay-2.mp3', duration: 240, group: 'gameplay',
+    prompt: `Suspenseful stealth-like traditional Chinese instrumental. Tense pipa picking pattern with low erhu drones building urgency. Minor pentatonic scale, medium tempo with sudden dramatic pauses. Subtle hand drum keeping rhythm. Dark, mysterious, and dangerous like sneaking through a moonlit fortress. No vocals, no electronic sounds. Cinematic ninja infiltration soundtrack. Loopable.`,
+  },
+  'gameplay-3': {
+    filename: 'gameplay-3.mp3', duration: 240, group: 'gameplay',
+    prompt: `Triumphant heroic traditional Chinese instrumental march. Bold erhu carrying a soaring major melody over powerful war drum rhythm and crashing cymbals. Guzheng providing sweeping arpeggios. Pentatonic major scale, fast and uplifting, like a warrior's victorious charge through ancient battlefields. Grand and cinematic. No vocals, no electronic sounds. Epic conquest battle soundtrack. Loopable.`,
+  },
+  'gameplay-4': {
+    filename: 'gameplay-4.mp3', duration: 240, group: 'gameplay',
+    prompt: `Mystical ethereal traditional Chinese instrumental. Haunting xiao flute melody floating over shimmering guzheng harmonics and soft frame drum pulses. Pentatonic scale with chromatic passing tones, medium-slow tempo, mysterious and otherworldly like exploring an ancient spirit realm. Ethereal reverb. No vocals, no electronic sounds. Mystical exploration adventure soundtrack. Loopable.`,
+  },
+  'gameplay-5': {
+    filename: 'gameplay-5.mp3', duration: 240, group: 'gameplay',
+    prompt: `Fast energetic traditional Chinese folk instrumental. Lively dizi flute and erhu trading rapid melodies over driving percussion with woodblocks and small drums. Pentatonic scale, very fast tempo, joyful and exciting like a village festival chase scene. Pipa adding rhythmic strumming. Full of life and momentum. No vocals, no electronic sounds. Exciting action platformer folk soundtrack. Loopable.`,
+  },
+  // ── Special tracks ─────────────────────────────────────────
   'gameover': {
-    filename: 'gameover.mp3',
-    duration: 30,
+    filename: 'gameover.mp3', duration: 30, group: 'special',
     prompt: `Short melancholic traditional Chinese instrumental. A single slow erhu melody descending mournfully over a fading guzheng pad. Pentatonic minor scale, very slow tempo, sorrowful and contemplative. Sparse and fading to silence. No drums, no percussion, no vocals, no electronic sounds. Brief defeat theme for a game over screen.`,
+  },
+  'victory': {
+    filename: 'victory.mp3', duration: 30, group: 'special',
+    prompt: `Short triumphant traditional Chinese instrumental fanfare. Bright guzheng ascending arpeggio leading to a bold erhu melody proclaiming victory. Pentatonic major scale, celebratory and uplifting with gentle cymbal shimmer. Building to a satisfying resolving chord. No vocals, no electronic sounds. Brief stage completion victory theme.`,
+  },
+  'master': {
+    filename: 'master.mp3', duration: 60, group: 'special',
+    prompt: `Mysterious ancient sage traditional Chinese instrumental. Deep guqin plucking a slow, wise melody with long reverberant decays. Occasional ethereal xiao flute notes floating above. Pentatonic scale with unusual intervals, slow tempo, ancient and timeless, like a celestial being descending from the heavens. Subtle shimmering pad underneath. No drums, no percussion, no vocals, no electronic sounds. Mystical encounter theme.`,
   },
 };
 

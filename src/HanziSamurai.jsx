@@ -1469,15 +1469,28 @@ const speakChineseMale = (text) => {
 // ============================================================
 // PROCEDURAL MUSIC ENGINE — pentatonic melodies via Web Audio API
 // ============================================================
-// MP3 track files and which game states use them
+// MP3 music track pool — multiple tracks per category for variety
 const MUSIC_TRACKS = {
-  'menu-study': { file: '/audio/music/menu-study.mp3', loop: true },
-  'gameplay':   { file: '/audio/music/gameplay.mp3',   loop: true },
-  'gameover':   { file: '/audio/music/gameover.mp3',   loop: false },
+  // Menu / study pool (gentle ambient, looping)
+  'menu-study':   { file: '/audio/music/menu-study.mp3',   loop: true, pool: 'menu' },
+  'menu-study-2': { file: '/audio/music/menu-study-2.mp3', loop: true, pool: 'menu' },
+  'menu-study-3': { file: '/audio/music/menu-study-3.mp3', loop: true, pool: 'menu' },
+  'menu-study-4': { file: '/audio/music/menu-study-4.mp3', loop: true, pool: 'menu' },
+  // Gameplay pool (action, looping)
+  'gameplay':   { file: '/audio/music/gameplay.mp3',   loop: true, pool: 'gameplay' },
+  'gameplay-2': { file: '/audio/music/gameplay-2.mp3', loop: true, pool: 'gameplay' },
+  'gameplay-3': { file: '/audio/music/gameplay-3.mp3', loop: true, pool: 'gameplay' },
+  'gameplay-4': { file: '/audio/music/gameplay-4.mp3', loop: true, pool: 'gameplay' },
+  'gameplay-5': { file: '/audio/music/gameplay-5.mp3', loop: true, pool: 'gameplay' },
+  // Special one-shot tracks
+  'gameover': { file: '/audio/music/gameover.mp3', loop: false, pool: 'gameover' },
+  'victory':  { file: '/audio/music/victory.mp3',  loop: false, pool: 'victory' },
+  'master':   { file: '/audio/music/master.mp3',   loop: false, pool: 'master' },
 };
-const STATE_TO_TRACK = {
-  menu: 'menu-study', hskSelect: 'menu-study', intro: 'menu-study', skillSelect: 'menu-study',
-  review: 'menu-study', vocabulary: 'menu-study', stats: 'menu-study',
+// Map game states → pool name
+const STATE_TO_POOL = {
+  menu: 'menu', hskSelect: 'menu', intro: 'menu', skillSelect: 'menu',
+  review: 'menu', vocabulary: 'menu', stats: 'menu',
   playing: 'gameplay',
   gameover: 'gameover',
 };
@@ -1498,6 +1511,8 @@ class MusicEngine {
     this._mp3Source = null;        // current AudioBufferSourceNode
     this._mp3Gain = null;          // gain node for MP3 playback
     this._mp3CurrentTrack = null;  // which track is currently playing
+    this._currentPool = null;      // which pool is active ('menu', 'gameplay', etc.)
+    this._lastPlayed = {};         // pool → last track name (avoid immediate repeats)
   }
 
   init() {
@@ -1588,12 +1603,44 @@ class MusicEngine {
     this.playing = true;
     this._fadingOut = false;
 
-    // Look up which MP3 track this game state uses
-    const trackName = STATE_TO_TRACK[gameState];
-    if (trackName && this._mp3Buffers[trackName]) {
-      this._playMp3(trackName);
+    // Look up which pool this game state uses, then pick a random track
+    const pool = STATE_TO_POOL[gameState];
+    if (pool) {
+      const trackName = this._pickFromPool(pool);
+      if (trackName) {
+        this._playMp3(trackName);
+        this._currentPool = pool;
+      }
     }
     // No MP3 available for this state — silence (tracks load async)
+  }
+
+  // Play a specific named track (for master encounter, victory, etc.)
+  playTrack(trackName) {
+    const ctx = this._getCtx();
+    if (!ctx) return;
+    this.stop();
+    this.playing = true;
+    this._fadingOut = false;
+    if (this._mp3Buffers[trackName]) {
+      this._playMp3(trackName);
+      this._currentPool = MUSIC_TRACKS[trackName]?.pool || null;
+    }
+  }
+
+  // Pick a random track from a pool, avoiding immediate repeats
+  _pickFromPool(pool) {
+    const candidates = Object.entries(MUSIC_TRACKS)
+      .filter(([name, t]) => t.pool === pool && this._mp3Buffers[name])
+      .map(([name]) => name);
+    if (candidates.length === 0) return null;
+    if (candidates.length === 1) return candidates[0];
+    // Avoid repeating the last track played from this pool
+    const last = this._lastPlayed[pool];
+    const filtered = candidates.filter(n => n !== last);
+    const pick = filtered[Math.floor(Math.random() * filtered.length)] || candidates[0];
+    this._lastPlayed[pool] = pick;
+    return pick;
   }
 
   // Stop all current music
@@ -1604,9 +1651,9 @@ class MusicEngine {
 
   // Crossfade to new state/theme over ~1.5s
   crossfadeTo(gameState, themeIdx) {
-    // Skip if we'd play the same MP3 track
-    const newTrack = STATE_TO_TRACK[gameState];
-    if (this._mp3CurrentTrack && this._mp3CurrentTrack === newTrack) {
+    // Skip if we're already playing from the same pool (e.g. menu → hskSelect)
+    const newPool = STATE_TO_POOL[gameState];
+    if (this._currentPool && this._currentPool === newPool && this.playing) {
       this.currentState = gameState;
       this.currentTheme = themeIdx;
       return;
@@ -6081,6 +6128,8 @@ export default function HanziSamurai() {
           camera.focusOn(s.px + s.pw / 2, camFocusY, 1.2, 9999, 0.015);
           s.slowMo = 0.15; s.slowMoTimer = 120;
           screenShake.add(10, 30);
+          // Play mystical master encounter music
+          musicEngine.playTrack('master');
           // Pick a shock line — first encounter of this session uses the special first line
           const shockLines = MASTER_ENCOUNTER.SHOCK_LINES;
           const shockLine = !s._masterSeenBefore
@@ -6260,6 +6309,8 @@ export default function HanziSamurai() {
               s.masterEncounter = null;
               camera.focusTimer = 0; camera.targetZoom = 1;
               camera.focusX = null; camera.focusY = null;
+              // Resume gameplay music after master leaves
+              musicEngine.crossfadeTo('playing', 0);
             }
           }
         }
@@ -7041,6 +7092,8 @@ export default function HanziSamurai() {
           s.stageComplete = true;
           s.victoryTimer = 0;
           playSound('victory');
+          // Play victory music track
+          musicEngine.playTrack('victory');
 
           // Camera zoom on player for victory moment
           camera.focusOn(s.px + s.pw / 2, s.py + s.ph / 2, 1.12, 120, 0.04);
