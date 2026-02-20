@@ -333,6 +333,70 @@ const SUPPLEMENT = {
   '将': 'will', '能': 'can', '可': 'can', '应': 'should',
   '须': 'must', '必': 'must', '当': 'should', '该': 'should',
   '敢': 'dare', '肯': 'willing', '值': 'worth', '配': 'match',
+  // ── Characters needed for 100% multi-char word coverage ──
+  // Body & health
+  '体': 'body', '脑': 'brain',
+  // People & identity
+  '孩': 'child', '己': 'self', '自': 'self', '汉': 'Chinese',
+  '华': 'splendid', '京': 'capital', '英': 'brave', '父': 'father',
+  '母': 'mother', '众': 'crowd', '青': 'youth',
+  // Education & knowledge
+  '校': 'school', '识': 'knowledge', '堂': 'hall', '介': 'introduce',
+  '绍': 'continue', '例': 'example', '典': 'canon', '绩': 'achievement',
+  '园': 'garden', '习': 'practice', '育': 'educate',
+  // Time & frequency
+  '候': 'time', '星': 'star', '忽': 'sudden', '午': 'noon',
+  // Actions & states
+  '作': 'make', '玩': 'play', '休': 'rest', '息': 'breath',
+  '谢': 'thank', '许': 'allow', '原': 'original', '顾': 'look after',
+  '待': 'wait', '解': 'untie', '持': 'hold', '设': 'set up',
+  '结': 'tie', '联': 'connect', '预': 'advance', '计': 'count',
+  '注': 'pour', '握': 'grip', '止': 'stop', '立': 'stand',
+  '讨': 'discuss', '检': 'inspect', '助': 'aid', '创': 'create',
+  '制': 'make', '努': 'exert', '泳': 'swim', '互': 'mutual',
+  '支': 'support', '察': 'inspect', '冒': 'risk',
+  // Descriptions
+  '相': 'mutual', '主': 'main', '坚': 'firm', '突': 'sudden',
+  '否': 'deny', '般': 'sort', '净': 'clean', '宜': 'suitable',
+  '惯': 'accustom', '烈': 'intense', '杂': 'mixed', '兴': 'joy',
+  '楚': 'clear', '同': 'same',
+  // Places & things
+  '广': 'wide', '旅': 'travel', '餐': 'meal', '邮': 'mail',
+  '馆': 'hall', '桌': 'table', '椅': 'chair', '沙': 'sand',
+  '卫': 'guard', '屋': 'house', '乡': 'village', '庭': 'court',
+  '境': 'boundary', '庆': 'celebrate',
+  // Food & drink
+  '饺': 'dumpling', '咖': 'coffee', '啡': 'coffee', '啤': 'beer',
+  '蕉': 'banana', '苹': 'apple', '汁': 'juice',
+  // Technology & media
+  '视': 'view', '机': 'machine', '备': 'prepare', '汽': 'steam',
+  '辆': '(MW:vehicle)', '媒': 'media', '播': 'broadcast',
+  '戏': 'play', '剧': 'drama', '验': 'test',
+  // Society & work
+  '际': 'border', '业': 'business', '专': 'special', '程': 'process',
+  '职': 'duty', '积': 'accumulate', '济': 'aid', '社': 'society',
+  // Abstract concepts
+  '然': 'so', '故': 'old', '世': 'world', '食': 'food',
+  '果': 'fruit', '实': 'real', '意': 'meaning', '底': 'bottom',
+  '决': 'decide', '命': 'life', '况': 'condition', '何': 'what',
+  '颜': 'face', '色': 'color', '味': 'flavor', '道': 'way',
+  '言': 'speech', '语': 'language', '衬': 'lining', '衫': 'shirt',
+  '婚': 'marry', '具': 'tool', '件': 'item', '品': 'product',
+  '武': 'martial', '器': 'device', '术': 'skill', '浪': 'wave',
+  '纪': 'record', '箱': 'box', '志': 'aspire', '状': 'state',
+  '警': 'alert', '集': 'gather', '房': 'room', '极': 'extreme',
+  '消': 'vanish', '影': 'shadow', '精': 'essence', '神': 'spirit',
+  '误': 'mistake', '告': 'tell', '篮': 'basket', '睛': 'eye',
+  '澡': 'bathe', '划': 'plan', '公': 'public', '共': 'common',
+  '衣': 'clothes', '民': 'people', '族': 'clan', '现': 'appear',
+  '过': 'pass', '间': 'between', '定': 'settle', '师': 'teacher',
+  '觉': 'feel', '似': 'resemble', '麻': 'hemp', '烦': 'annoyed',
+  '李': 'plum', '经': 'pass', '张': 'stretch', '运': 'transport',
+  '理': 'reason', '情': 'feeling', '复': 'repeat', '把': 'hold',
+  '如': 'like', '因': 'cause', '知': 'know', '认': 'recognize',
+  '感': 'feel', '文': 'writing', '界': 'boundary', '观': 'view',
+  '客': 'guest', '便': 'convenient', '明': 'bright', '清': 'clear',
+  '工': 'work', '身': 'body', '汉': 'Chinese',
 };
 
 // Merge: HSK single-char meanings take priority, supplement fills gaps
