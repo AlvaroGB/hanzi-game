@@ -2986,7 +2986,7 @@ const playPregenAudio = (text, category = 'words') => {
   }
 
   audio.currentTime = 0;
-  audio.volume = 0.7;
+  audio.volume = 1.0;
   _currentAudio = audio;
   audio.play().catch(() => {});
   return true;
@@ -3053,7 +3053,7 @@ const speakChineseFallback = (text) => {
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = 'zh-CN';
   utterance.rate = 0.9;
-  utterance.volume = 0.5;
+  utterance.volume = 1.0;
 
   if (!_voicePoolReady) { buildChineseVoicePool(); _voicePoolReady = true; }
 
@@ -3077,7 +3077,7 @@ const speakChineseMaleFallback = (text) => {
   utterance.lang = 'zh-CN';
   utterance.rate = 0.75;
   utterance.pitch = 0.6;
-  utterance.volume = 0.7;
+  utterance.volume = 1.0;
 
   if (!_voicePoolReady) { buildChineseVoicePool(); _voicePoolReady = true; }
 
@@ -3168,7 +3168,7 @@ class MusicEngine {
     this.masterGain.connect(ctx.destination);
 
     this.musicGain = ctx.createGain();
-    this.musicGain.gain.value = 1.0;
+    this.musicGain.gain.value = 0.35; // lower than SFX so speech/vocab audio stays audible
     this.musicGain.connect(this.masterGain);
 
     this.sfxGain = ctx.createGain();
@@ -3339,7 +3339,7 @@ class MusicEngine {
     setTimeout(() => {
       this.stop();
       try {
-        if (this.musicGain) this.musicGain.gain.value = 1.0;
+        if (this.musicGain) this.musicGain.gain.value = 0.35;
       } catch (_) {}
       this.play(gameState, themeIdx);
     }, 1100);
@@ -7147,6 +7147,31 @@ export default function HanziSamurai() {
     currentThemeRef.current = themeIdx;
     musicEngine.crossfadeTo(gameState, themeIdx);
   }, [gameState, stageNum]);
+
+  // AudioContext requires a user gesture to start on modern browsers.
+  // This one-time listener catches the very first click/touch anywhere on the page,
+  // initialises the engine (creating or resuming the AudioContext within the gesture
+  // call-stack), then forces playback for whatever game state is active.
+  // We use play() instead of crossfadeTo() because crossfadeTo() would bail early
+  // thinking the same pool is already "playing" (it set playing=true on the first
+  // useEffect call, but no actual sound came out because the context was suspended).
+  useEffect(() => {
+    const unlockAudio = () => {
+      if (!musicEngine.initialized) musicEngine.init();
+      const ctx = getAudioCtx();
+      if (ctx && ctx.state === 'suspended') ctx.resume();
+      // Force-restart music for the current state now that AudioContext is live
+      musicEngine.play(gameStateRef.current, currentThemeRef.current);
+      document.removeEventListener('click', unlockAudio, true);
+      document.removeEventListener('touchstart', unlockAudio, true);
+    };
+    document.addEventListener('click', unlockAudio, true);
+    document.addEventListener('touchstart', unlockAudio, true);
+    return () => {
+      document.removeEventListener('click', unlockAudio, true);
+      document.removeEventListener('touchstart', unlockAudio, true);
+    };
+  }, []);
 
   // Sync volume
   useEffect(() => { musicEngine.setVolume(masterVolume); }, [masterVolume]);
@@ -12187,18 +12212,25 @@ export default function HanziSamurai() {
                     </button>
                   ))}
                   <div className="w-px bg-stone-700/50 mx-0.5" />
-                  <button
-                    onClick={() => {
-                      const cycle = ['default', 'alpha', 'alpha-desc', 'mastery', 'mastery-desc'];
-                      setVocabSort(cycle[(cycle.indexOf(vocabSort) + 1) % cycle.length]);
-                    }}
-                    className={`px-2 py-1 rounded text-[10px] md:text-xs font-bold transition-colors ${
-                      vocabSort !== 'default' ? 'bg-amber-600 text-white' : 'bg-stone-700 text-stone-400 hover:bg-stone-600'
-                    }`}
-                    title={vocabSort === 'default' ? 'Sort' : vocabSort === 'alpha' ? 'A→Z' : vocabSort === 'alpha-desc' ? 'Z→A' : vocabSort === 'mastery' ? 'Mastery ↑' : 'Mastery ↓'}
-                  >
-                    {vocabSort === 'default' ? '↕' : vocabSort === 'alpha' ? 'A↓' : vocabSort === 'alpha-desc' ? 'A↑' : vocabSort === 'mastery' ? '★↑' : '★↓'}
-                  </button>
+                  {[
+                    { key: 'default', label: 'Default' },
+                    { key: 'alpha', label: 'A→Z' },
+                    { key: 'alpha-desc', label: 'Z→A' },
+                    { key: 'mastery', label: 'Mastery ↑' },
+                    { key: 'mastery-desc', label: 'Mastery ↓' },
+                  ].map(opt => (
+                    <button
+                      key={opt.key}
+                      onClick={() => setVocabSort(opt.key)}
+                      className={`px-1.5 py-1 rounded text-[9px] md:text-[11px] font-medium transition-colors whitespace-nowrap ${
+                        vocabSort === opt.key
+                          ? 'bg-amber-600 text-white'
+                          : 'bg-stone-800 text-stone-500 hover:bg-stone-700 hover:text-stone-300'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
                 </div>
               </div>
               {(vocabSearch || vocabHskFilter > 0) && (
