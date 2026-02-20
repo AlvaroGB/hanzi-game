@@ -12243,9 +12243,17 @@ export default function HanziSamurai() {
                           <div
                             key={i}
                             onClick={() => { if (studied) { setBreakdownOpen(false); setVocabDetail(v); } }}
-                            className={`${studied ? c.bg : 'bg-stone-900/40'} border ${studied ? c.border : 'border-stone-700/30'} rounded px-1.5 py-1 text-center ${!studied ? 'opacity-40' : 'cursor-pointer active:scale-95 transition-transform'}`}
+                            className={`relative ${studied ? c.bg : 'bg-stone-900/40'} border ${studied ? c.border : 'border-stone-700/30'} rounded px-1.5 py-1 text-center ${!studied ? 'opacity-40' : 'cursor-pointer active:scale-95 transition-transform'}`}
                           >
-                            <div className={`font-bold leading-tight ${studied ? 'text-white' : 'text-stone-500'} ${v.hanzi.length <= 2 ? 'text-lg md:text-xl' : v.hanzi.length === 3 ? 'text-sm md:text-base' : 'text-xs md:text-sm'}`}>{v.hanzi}{MULTI_MEANING.has(v.hanzi) && <sup className="text-[8px] text-amber-500/60 ml-px">{HANZI_TO_IDS[v.hanzi].indexOf(v.id) + 1}</sup>}</div>
+                            {MULTI_MEANING.has(v.hanzi) && (() => {
+                              const allIds = HANZI_TO_IDS[v.hanzi];
+                              const unlockedCount = allIds.filter(id => srsMap[id]?.lastSeen > 0).length;
+                              if (unlockedCount < 2) return null;
+                              const thisIdx = allIds.indexOf(v.id);
+                              const unlockedBefore = allIds.slice(0, thisIdx + 1).filter(id => srsMap[id]?.lastSeen > 0).length;
+                              return <span className="absolute top-0.5 right-1 text-[7px] text-amber-500/70 font-mono">{unlockedBefore}/{unlockedCount}</span>;
+                            })()}
+                            <div className={`font-bold leading-tight ${studied ? 'text-white' : 'text-stone-500'} ${v.hanzi.length <= 2 ? 'text-lg md:text-xl' : v.hanzi.length === 3 ? 'text-sm md:text-base' : 'text-xs md:text-sm'}`}>{v.hanzi}</div>
                             <div className={`text-[10px] md:text-[11px] leading-tight truncate ${studied ? 'text-amber-300' : 'text-stone-600'}`}>{v.pinyin}</div>
                             <div className={`text-[9px] md:text-[10px] leading-tight truncate ${studied ? 'text-stone-400' : 'text-stone-600'}`}>{v.english}</div>
                             {studied ? (
