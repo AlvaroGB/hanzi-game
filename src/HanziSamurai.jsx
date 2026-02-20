@@ -8442,12 +8442,13 @@ export default function HanziSamurai() {
             // Rolling boulder with hanzi
             ctx.save();
             ctx.translate(h.x, h.y);
-            ctx.rotate(h.rotation);
-            // Boulder shadow
+            // Boulder shadow (drawn before rotation so it stays flat on the ground)
             ctx.fillStyle = 'rgba(0,0,0,0.2)';
             ctx.beginPath();
             ctx.ellipse(3, h.radius + 4, h.radius * 0.9, 4, 0, 0, Math.PI * 2);
             ctx.fill();
+            // Apply rotation for the boulder body and texture
+            ctx.rotate(h.rotation);
             // Boulder body
             const boulderGrad = ctx.createRadialGradient(-h.radius * 0.3, -h.radius * 0.3, 0, 0, 0, h.radius);
             boulderGrad.addColorStop(0, '#9a8a7a');
