@@ -14,6 +14,7 @@
  *   --words-only    Only generate vocab words
  *   --dry-run       Show what would be generated without calling API
  *   --test N        Generate only the first N items (for testing)
+ *   --fix w1,w2,..  Regenerate specific words (comma-separated hanzi) with next voice rotation
  */
 
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs';
@@ -57,6 +58,7 @@ const wordsOnly = args.includes('--words-only');
 const dryRun = args.includes('--dry-run');
 const flagVal = (flag) => { const i = args.indexOf(flag); return i >= 0 && args[i + 1] ? args[i + 1] : null; };
 const testLimit = flagVal('--test') ? parseInt(flagVal('--test'), 10) : 0;
+const fixWords = flagVal('--fix') ? flagVal('--fix').split(',').map(s => s.trim()) : [];
 
 // Voice configuration
 const vocabVoices = flagVal('--voices')
@@ -178,6 +180,43 @@ const voiceName = (id) => VOICE_NAMES[id] || id.slice(0, 8);
 async function main() {
   if (listVoices) {
     await listAvailableVoices();
+    return;
+  }
+
+  // ── Fix mode: regenerate specific words with a different voice ──
+  if (fixWords.length > 0) {
+    const wordsDir = resolve(ROOT, 'public/audio/words');
+    mkdirSync(wordsDir, { recursive: true });
+    const vocabSettings = { stability: 1.0, similarity_boost: 0.8, style: 0.3, speed: 0.9 };
+    const manifestPath = resolve(ROOT, 'public/audio/manifest.json');
+    let manifest = { version: 1, words: {}, cries: {} };
+    if (existsSync(manifestPath)) {
+      try { manifest = JSON.parse(readFileSync(manifestPath, 'utf-8')); } catch (_) {}
+    }
+    console.log(`\nFix mode: regenerating ${fixWords.length} word(s)...\n`);
+    let ok = 0, fail = 0;
+    for (let i = 0; i < fixWords.length; i++) {
+      const text = fixWords[i];
+      const hash = md5(text);
+      const rel = `words/${hash}.mp3`;
+      const outPath = resolve(ROOT, 'public/audio', rel);
+      // Pick a different voice than the original (rotate by +1)
+      const origIdx = i % vocabVoices.length;
+      const newIdx = (origIdx + 1) % vocabVoices.length;
+      const voiceId = vocabVoices[newIdx];
+      try {
+        const size = await generateAudio(text, voiceId, vocabSettings, outPath);
+        manifest.words[text] = rel;
+        console.log(`  ✓ ${i + 1}/${fixWords.length}  "${text}" → ${rel}  [${voiceName(voiceId)}]  (${(size / 1024).toFixed(1)}KB)`);
+        ok++;
+      } catch (err) {
+        console.error(`  ✗ "${text}" — ${err.message}`);
+        fail++;
+      }
+      if (i < fixWords.length - 1) await sleep(DELAY_MS);
+    }
+    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
+    console.log(`\nDone! Fixed ${ok} word(s), ${fail} error(s).`);
     return;
   }
 
