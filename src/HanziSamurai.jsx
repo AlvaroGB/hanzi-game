@@ -7,6 +7,22 @@ import { auth, signInWithGoogle, signOutUser, onAuthChange, saveToCloud, loadFro
 import musicMenuStudy from './assets/music/menu-study.mp3';
 import musicGameplay from './assets/music/gameplay.mp3';
 import musicGameover from './assets/music/gameover.mp3';
+// SFX assets — pre-generated via ElevenLabs Sound Effects API
+import sfxJump from './assets/sfx/jump.mp3';
+import sfxCollect from './assets/sfx/collect.mp3';
+import sfxHit from './assets/sfx/hit.mp3';
+import sfxVictory from './assets/sfx/victory.mp3';
+import sfxDamage from './assets/sfx/damage.mp3';
+import sfxGameover from './assets/sfx/gameover.mp3';
+import sfxSkillFire from './assets/sfx/skill_fire.mp3';
+import sfxSkillIce from './assets/sfx/skill_ice.mp3';
+import sfxSkillLightning from './assets/sfx/skill_lightning.mp3';
+import sfxSkillStone from './assets/sfx/skill_stone.mp3';
+import sfxShieldBreak from './assets/sfx/shield_break.mp3';
+import sfxShieldDeflect from './assets/sfx/shield_deflect.mp3';
+import sfxEnemyAttack from './assets/sfx/enemy_attack.mp3';
+import sfxKunaiThrow from './assets/sfx/kunai_throw.mp3';
+import sfxHeal from './assets/sfx/heal.mp3';
 
 // ============================================================
 // VOCABULARY DATA (HSK 1-3, loaded from generated JSON)
@@ -2906,29 +2922,48 @@ const getAudioCtx = () => {
   return _audioCtx;
 };
 
+// ── SFX buffer system — pre-generated MP3s decoded into AudioBuffers ──
+const SFX_URLS = {
+  jump: sfxJump, collect: sfxCollect, hit: sfxHit, victory: sfxVictory,
+  damage: sfxDamage, gameover: sfxGameover, skill_fire: sfxSkillFire,
+  skill_ice: sfxSkillIce, skill_lightning: sfxSkillLightning,
+  skill_stone: sfxSkillStone, shield_break: sfxShieldBreak,
+  shield_deflect: sfxShieldDeflect, enemy_attack: sfxEnemyAttack,
+  kunai_throw: sfxKunaiThrow, heal: sfxHeal,
+};
+const _sfxBuffers = new Map(); // name → AudioBuffer
+let _sfxLoaded = false;
+
+const loadSfxBuffers = async () => {
+  if (_sfxLoaded) return;
+  _sfxLoaded = true;
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  const entries = Object.entries(SFX_URLS);
+  const results = await Promise.allSettled(entries.map(async ([name, url]) => {
+    const resp = await fetch(url);
+    const arrayBuf = await resp.arrayBuffer();
+    const audioBuf = await ctx.decodeAudioData(arrayBuf);
+    _sfxBuffers.set(name, audioBuf);
+  }));
+  const ok = results.filter(r => r.status === 'fulfilled').length;
+  if (ok < entries.length) console.warn(`SFX: loaded ${ok}/${entries.length} buffers`);
+};
+
 const playSound = (t) => {
-  const a = getAudioCtx();
-  if (!a) return;
+  // scroll_collect reuses collect
+  const name = t === 'scroll_collect' ? 'collect' : t;
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  const buf = _sfxBuffers.get(name);
+  if (!buf) return; // buffer not loaded yet — skip silently
   try {
-    const o = a.createOscillator(), g = a.createGain();
-    const sfxDest = musicEngine.initialized ? musicEngine.getSfxGain() : a.destination;
-    o.connect(g); g.connect(sfxDest);
-    const c = a.currentTime;
-    if (t === 'jump') { o.type='sine'; o.frequency.setValueAtTime(350,c); o.frequency.exponentialRampToValueAtTime(600,c+.15); g.gain.setValueAtTime(.18,c); g.gain.exponentialRampToValueAtTime(.001,c+.15); o.start(c); o.stop(c+.15); }
-    else if (t === 'collect') { o.type='sine'; o.frequency.setValueAtTime(523,c); o.frequency.setValueAtTime(659,c+.08); o.frequency.setValueAtTime(784,c+.16); o.frequency.setValueAtTime(1047,c+.24); g.gain.setValueAtTime(.22,c); g.gain.exponentialRampToValueAtTime(.001,c+.32); o.start(c); o.stop(c+.32); }
-    else if (t === 'hit') { o.type='square'; o.frequency.setValueAtTime(150,c); o.frequency.exponentialRampToValueAtTime(40,c+.15); g.gain.setValueAtTime(.15,c); g.gain.exponentialRampToValueAtTime(.001,c+.15); o.start(c); o.stop(c+.15); }
-    else if (t === 'victory') { o.type='sine'; [523,659,784,1047,1319].forEach((f,i) => o.frequency.setValueAtTime(f,c+i*.12)); g.gain.setValueAtTime(.22,c); g.gain.exponentialRampToValueAtTime(.001,c+.6); o.start(c); o.stop(c+.6); }
-    else if (t === 'damage') { o.type='square'; o.frequency.setValueAtTime(100,c); o.frequency.exponentialRampToValueAtTime(30,c+.25); g.gain.setValueAtTime(.18,c); g.gain.exponentialRampToValueAtTime(.001,c+.25); o.start(c); o.stop(c+.25); }
-    else if (t === 'gameover') { o.type='sawtooth'; [300,250,200,150,100].forEach((f,i) => o.frequency.setValueAtTime(f,c+i*.15)); g.gain.setValueAtTime(.2,c); g.gain.exponentialRampToValueAtTime(.001,c+.75); o.start(c); o.stop(c+.75); }
-    else if (t === 'skill_fire') { o.type='sawtooth'; o.frequency.setValueAtTime(400,c); o.frequency.exponentialRampToValueAtTime(200,c+.15); g.gain.setValueAtTime(.12,c); g.gain.exponentialRampToValueAtTime(.001,c+.15); o.start(c); o.stop(c+.15); }
-    else if (t === 'skill_ice') { o.type='sine'; o.frequency.setValueAtTime(800,c); o.frequency.setValueAtTime(1200,c+.05); o.frequency.setValueAtTime(600,c+.1); g.gain.setValueAtTime(.1,c); g.gain.exponentialRampToValueAtTime(.001,c+.12); o.start(c); o.stop(c+.12); }
-    else if (t === 'skill_lightning') { o.type='square'; o.frequency.setValueAtTime(1000,c); o.frequency.exponentialRampToValueAtTime(200,c+.08); g.gain.setValueAtTime(.08,c); g.gain.exponentialRampToValueAtTime(.001,c+.1); o.start(c); o.stop(c+.1); }
-    else if (t === 'skill_stone') { o.type='triangle'; o.frequency.setValueAtTime(150,c); o.frequency.exponentialRampToValueAtTime(80,c+.2); g.gain.setValueAtTime(.15,c); g.gain.exponentialRampToValueAtTime(.001,c+.2); o.start(c); o.stop(c+.2); }
-    else if (t === 'shield_break') { o.type='sawtooth'; o.frequency.setValueAtTime(600,c); o.frequency.exponentialRampToValueAtTime(100,c+.25); g.gain.setValueAtTime(.2,c); g.gain.exponentialRampToValueAtTime(.001,c+.25); o.start(c); o.stop(c+.25); }
-    else if (t === 'shield_deflect') { o.type='triangle'; o.frequency.setValueAtTime(500,c); o.frequency.setValueAtTime(300,c+.05); g.gain.setValueAtTime(.1,c); g.gain.exponentialRampToValueAtTime(.001,c+.1); o.start(c); o.stop(c+.1); }
-    else if (t === 'enemy_attack') { o.type='square'; o.frequency.setValueAtTime(200,c); o.frequency.exponentialRampToValueAtTime(80,c+.15); g.gain.setValueAtTime(.12,c); g.gain.exponentialRampToValueAtTime(.001,c+.15); o.start(c); o.stop(c+.15); }
-    else if (t === 'kunai_throw') { o.type='sine'; o.frequency.setValueAtTime(600,c); o.frequency.exponentialRampToValueAtTime(300,c+.1); g.gain.setValueAtTime(.08,c); g.gain.exponentialRampToValueAtTime(.001,c+.1); o.start(c); o.stop(c+.1); }
-  } catch (e) {}
+    const source = ctx.createBufferSource();
+    source.buffer = buf;
+    const sfxDest = musicEngine.initialized ? musicEngine.getSfxGain() : ctx.destination;
+    source.connect(sfxDest);
+    source.start(0);
+  } catch (_) {}
 };
 
 // ============================================================
@@ -7190,9 +7225,11 @@ export default function HanziSamurai() {
       if (!musicEngine.initialized) musicEngine.init();
       const ctx = getAudioCtx();
       if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+      loadSfxBuffers();
     };
     document.addEventListener('click', unlockAudio, true);
     document.addEventListener('touchstart', unlockAudio, true);
+    loadSfxBuffers(); // also try eagerly (works if AudioContext auto-resumes)
     return () => {
       document.removeEventListener('click', unlockAudio, true);
       document.removeEventListener('touchstart', unlockAudio, true);
@@ -12415,9 +12452,9 @@ export default function HanziSamurai() {
             : swipeAnim === 'exit-right'
             ? { animation: 'swipeExitRight 0.15s ease-in forwards' }
             : swipeAnim === 'enter-left'
-            ? { animation: 'swipeEnterLeft 0.25s ease-out forwards' }
+            ? { animation: 'swipeEnterLeft 0.25s ease-out both' }
             : swipeAnim === 'enter-right'
-            ? { animation: 'swipeEnterRight 0.25s ease-out forwards' }
+            ? { animation: 'swipeEnterRight 0.25s ease-out both' }
             : { animation: 'fadeInUp 0.25s ease-out' };
 
           return (
