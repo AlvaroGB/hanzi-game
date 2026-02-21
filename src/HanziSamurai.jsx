@@ -3180,8 +3180,31 @@ class MusicEngine {
 
     this.initialized = true;
 
+    // When the AudioContext transitions from 'suspended' to 'running'
+    // (i.e. after a user gesture resumes it), auto-start music if we
+    // were supposed to be playing but had no live audio yet.
+    ctx.addEventListener('statechange', () => {
+      if (ctx.state === 'running') this._tryStartPending();
+    });
+
     // Load all MP3 music tracks asynchronously (non-blocking)
     this._loadAllMp3s();
+  }
+
+  // Attempt to start music if we're in a "want to play" state but
+  // nothing is actually sounding yet (buffers weren't ready, or
+  // AudioContext was suspended). Called from _loadAllMp3s and statechange.
+  _tryStartPending() {
+    if (!this.playing || this._mp3Source || !this.currentState) return;
+    const ctx = getAudioCtx();
+    if (!ctx || ctx.state !== 'running') return;
+    const pool = STATE_TO_POOL[this.currentState];
+    if (!pool) return;
+    const trackName = this._pickFromPool(pool);
+    if (trackName) {
+      this._playMp3(trackName);
+      this._currentPool = pool;
+    }
   }
 
   async _loadAllMp3s() {
@@ -3202,17 +3225,8 @@ class MusicEngine {
     const total = Object.keys(MUSIC_TRACKS).length;
     if (loaded === 0) console.warn('[MusicEngine] No music tracks loaded — check asset imports');
     else console.log(`[MusicEngine] Loaded ${loaded}/${total} music tracks`);
-    // If play() was called before buffers finished loading, retry now
-    if (this.playing && !this._mp3Source && this.currentState) {
-      const pool = STATE_TO_POOL[this.currentState];
-      if (pool) {
-        const trackName = this._pickFromPool(pool);
-        if (trackName) {
-          this._playMp3(trackName);
-          this._currentPool = pool;
-        }
-      }
-    }
+    // Buffers are now ready — start music if we were waiting
+    this._tryStartPending();
   }
 
   // Play an MP3 track by name through musicGain
@@ -7166,43 +7180,16 @@ export default function HanziSamurai() {
     musicEngine.crossfadeTo(gameState, themeIdx);
   }, [gameState, stageNum]);
 
-  // AudioContext requires a user gesture to start on modern browsers.
-  // This one-time listener catches the very first click/touch anywhere on the page,
-  // initialises the engine (creating or resuming the AudioContext within the gesture
-  // call-stack), then forces playback for whatever game state is active.
+  // Browsers require a user gesture to unlock AudioContext.
+  // This one-time listener resumes it on the first click/touch.
+  // MusicEngine's statechange + _tryStartPending handle the rest.
   useEffect(() => {
-    const unlockAudio = async () => {
+    const unlockAudio = () => {
       document.removeEventListener('click', unlockAudio, true);
       document.removeEventListener('touchstart', unlockAudio, true);
-      // 1. Initialise engine if needed (creates AudioContext + starts _loadAllMp3s)
       if (!musicEngine.initialized) musicEngine.init();
-      // 2. Resume suspended AudioContext (must be inside user gesture)
       const ctx = getAudioCtx();
-      if (ctx && ctx.state === 'suspended') {
-        try { await ctx.resume(); } catch (_) {}
-      }
-      // 3. If buffers are already loaded, play immediately
-      const hasBuffers = Object.keys(musicEngine._mp3Buffers).length > 0;
-      if (hasBuffers) {
-        musicEngine.play(gameStateRef.current, currentThemeRef.current);
-      } else {
-        // 4. Buffers not ready yet — set playing state so _loadAllMp3s retry
-        //    logic will pick it up when loading finishes. Also poll briefly.
-        musicEngine.currentState = gameStateRef.current;
-        musicEngine.currentTheme = currentThemeRef.current;
-        musicEngine.playing = true;
-        // Poll for up to 5 seconds in case decodeAudioData is still running
-        let attempts = 0;
-        const poll = setInterval(() => {
-          attempts++;
-          if (Object.keys(musicEngine._mp3Buffers).length > 0 && !musicEngine._mp3Source) {
-            musicEngine.play(gameStateRef.current, currentThemeRef.current);
-            clearInterval(poll);
-          } else if (attempts >= 50) {
-            clearInterval(poll);
-          }
-        }, 100);
-      }
+      if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
     };
     document.addEventListener('click', unlockAudio, true);
     document.addEventListener('touchstart', unlockAudio, true);
