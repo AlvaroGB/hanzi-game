@@ -23,6 +23,10 @@ import sfxShieldDeflect from './assets/sfx/shield_deflect.mp3';
 import sfxEnemyAttack from './assets/sfx/enemy_attack.mp3';
 import sfxKunaiThrow from './assets/sfx/kunai_throw.mp3';
 import sfxHeal from './assets/sfx/heal.mp3';
+// Ambient environmental loops — subtle background atmosphere
+import ambientWind from './assets/ambient/wind.mp3';
+import ambientBirds from './assets/ambient/birds.mp3';
+import ambientNight from './assets/ambient/night.mp3';
 
 // ============================================================
 // VOCABULARY DATA (HSK 1-3, loaded from generated JSON)
@@ -2038,54 +2042,13 @@ let W = _isMobileInit ? Math.round(H * _screenAR) : BASE_W;
 const GROUND = 395;
 const SKILL_COOLDOWN = 30; // 0.5s at 60fps
 
-// Chinese Master divine encounter
-const MASTER_ENCOUNTER = {
-  HP_THRESHOLD: 3,           // player HP must be <= this (lost at least 2 HP)
-  HANZI_TIMER: 480,          // ~8 seconds at 60fps per hanzi
-  DESCENT_FRAMES: 240,       // 4s slow, majestic descent
-  PLAYER_SHOCK_FRAME: 60,   // player says a shocked line at this frame
-  MASTER_SPEECH_FRAME: 180,  // master speaks only after mostly visible
-  ASCEND_FRAMES: 120,        // 2s ascend animation
-  RESULT_FRAMES: 60,         // 1s result display (before potion drops)
-  POTION_DROP_FRAMES: 60,    // 1s potion falling from master to player
-  DRINKING_FRAMES: 90,       // 1.5s drinking animation
-  FAIL_FRAMES: 60,           // 1s fail display
-  // Player shock lines — first entry is reserved for the very first encounter
-  SHOCK_LINES: [
-    'My eyes deceive me!...',
-    'What the...?!',
-    'Who goes there?!',
-    'Impossible!',
-    'A spirit?!',
-    'Am I dreaming?!',
-    'This can\'t be real...',
-    'A ghost!',
-    'What sorcery is this?!',
-    'The legends were true...',
-    'By the heavens!',
-    'A celestial being?!',
-    'I must be seeing things...',
-    'How is this possible?!',
-    'An immortal?!',
-    'Is this an illusion?!',
-    'Master?!',
-    'Who are you?!',
-    'The ancient one!',
-    'A divine presence...',
-    'My ancestors\' tales...',
-    'No way...',
-    'Stay back!',
-    'A sage from beyond!',
-    'The heavens open?!',
-    'This aura...',
-    'A living legend!',
-    'I can feel the qi...',
-    'The wind speaks!',
-    'Not again...',
-    'Every time...',
-    'Wh— what?!',
-    'Huh?!',
-  ],
+// Last Stand — knowledge test triggered at 1HP, once per game
+const LAST_STAND = {
+  QUIZ_TIME: 300,      // 5 seconds per question (300 frames)
+  INTRO_FRAMES: 60,    // 1s dramatic intro
+  RESULT_FRAMES: 90,   // 1.5s result display
+  HEAL_AMOUNT: 2,      // heal 2HP on success (1→3)
+  MIN_CORRECT: 3,      // need 3/4 to pass
 };
 
 // ============================================================
@@ -3195,6 +3158,11 @@ class MusicEngine {
     this._mp3CurrentTrack = null;  // which track is currently playing
     this._currentPool = null;      // which pool is active ('menu', 'gameplay', etc.)
     this._lastPlayed = {};         // pool → last track name (avoid immediate repeats)
+    // Ambient environmental sounds
+    this.ambientGain = null;
+    this._ambientBuffers = {};      // trackName → decoded AudioBuffer
+    this._ambientSources = {};      // trackName → { source, gain } (currently playing)
+    this._ambientTarget = [];       // target ambient layers for current state
   }
 
   init() {
@@ -3213,6 +3181,10 @@ class MusicEngine {
     this.sfxGain.gain.value = this._sfxVol;
     this.sfxGain.connect(this.masterGain);
 
+    this.ambientGain = ctx.createGain();
+    this.ambientGain.gain.value = this._musicVol; // ambient follows music volume
+    this.ambientGain.connect(this.masterGain);
+
     this.initialized = true;
 
     // When the AudioContext transitions from 'suspended' to 'running'
@@ -3224,6 +3196,7 @@ class MusicEngine {
 
     // Load all MP3 music tracks asynchronously (non-blocking)
     this._loadAllMp3s();
+    this._loadAmbient();
   }
 
   // Attempt to start music if we're in a "want to play" state but
@@ -3410,6 +3383,7 @@ class MusicEngine {
   setMusicVolume(v) {
     this._musicVol = Math.max(0, Math.min(1, v));
     try { if (this.musicGain) this.musicGain.gain.value = this._musicVol; } catch (_) {}
+    try { if (this.ambientGain) this.ambientGain.gain.value = this._musicVol; } catch (_) {}
   }
 
   setSfxVolume(v) {
@@ -3422,7 +3396,105 @@ class MusicEngine {
       if (this.masterGain) this.masterGain.gain.value = muted ? 0 : this.volume;
     } catch (_) {}
   }
+
+  // ── Ambient environmental sounds ──────────────────────────
+  async _loadAmbient() {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    await Promise.allSettled(
+      Object.entries(AMBIENT_TRACKS).map(async ([name, { file }]) => {
+        try {
+          const resp = await fetch(file);
+          if (!resp.ok) return;
+          const buf = await resp.arrayBuffer();
+          this._ambientBuffers[name] = await ctx.decodeAudioData(buf);
+        } catch (_) {}
+      })
+    );
+    // If we already have a target state, start ambient now
+    if (this._ambientTarget.length > 0) this._applyAmbient();
+  }
+
+  // Set which ambient layers should play (with crossfade)
+  setAmbient(layers) {
+    // layers = [{ track: 'wind', gain: 0.10 }, ...]
+    this._ambientTarget = layers || [];
+    this._applyAmbient();
+  }
+
+  _applyAmbient() {
+    const ctx = getAudioCtx();
+    if (!ctx || !this.ambientGain) return;
+    const now = ctx.currentTime;
+    const targetNames = new Set(this._ambientTarget.map(l => l.track));
+    const targetGains = {};
+    for (const l of this._ambientTarget) targetGains[l.track] = l.gain;
+
+    // Fade out layers no longer needed
+    for (const [name, s] of Object.entries(this._ambientSources)) {
+      if (!targetNames.has(name)) {
+        try {
+          s.gain.gain.setValueAtTime(s.gain.gain.value, now);
+          s.gain.gain.linearRampToValueAtTime(0, now + 2.0);
+        } catch (_) {}
+        const src = s.source;
+        const gn = s.gain;
+        setTimeout(() => { try { src.stop(); src.disconnect(); gn.disconnect(); } catch (_) {} }, 2500);
+        delete this._ambientSources[name];
+      }
+    }
+
+    // Start or adjust layers
+    for (const l of this._ambientTarget) {
+      const buf = this._ambientBuffers[l.track];
+      if (!buf) continue;
+      if (this._ambientSources[l.track]) {
+        // Already playing — just adjust gain
+        try {
+          const g = this._ambientSources[l.track].gain;
+          g.gain.setValueAtTime(g.gain.value, now);
+          g.gain.linearRampToValueAtTime(l.gain, now + 1.5);
+        } catch (_) {}
+      } else {
+        // Start new ambient layer with fade-in
+        try {
+          const source = ctx.createBufferSource();
+          source.buffer = buf;
+          source.loop = true;
+          source.start(0, Math.random() * buf.duration); // random offset
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0, now);
+          gain.gain.linearRampToValueAtTime(l.gain, now + 3.0); // 3s fade in
+          source.connect(gain);
+          gain.connect(this.ambientGain);
+          this._ambientSources[l.track] = { source, gain };
+        } catch (_) {}
+      }
+    }
+  }
+
+  stopAmbient() {
+    this._ambientTarget = [];
+    this._applyAmbient();
+  }
 }
+
+// ── Ambient environmental sound definitions ──
+const AMBIENT_TRACKS = {
+  wind:  { file: ambientWind,  loop: true },
+  birds: { file: ambientBirds, loop: true },
+  night: { file: ambientNight, loop: true },
+};
+// Map game states (+ optional theme index) → which ambient layers to play
+// Each entry is an array of { track, gain } — multiple can layer
+const STATE_TO_AMBIENT = {
+  menu:        [{ track: 'wind', gain: 0.10 }, { track: 'birds', gain: 0.06 }],
+  hskSelect:   [{ track: 'wind', gain: 0.08 }],
+  playing:     [{ track: 'wind', gain: 0.08 }, { track: 'birds', gain: 0.05 }],
+  gameover:    [{ track: 'wind', gain: 0.12 }],
+};
+// Night theme override — swap birds for night crickets
+const NIGHT_AMBIENT = [{ track: 'wind', gain: 0.06 }, { track: 'night', gain: 0.10 }];
 
 const musicEngine = new MusicEngine();
 
@@ -4268,6 +4340,38 @@ const generateStage = (stageNum) => {
       // Guaranteed battle cry on alert
       elite.showDlg = true;
       elite.dlgDuration = 480;
+    }
+  }
+
+  // ── Enemy Duel Event ── Stage 3+: occasionally two adjacent enemies duel each other
+  if (stageNum >= 3 && rng() < 0.30) {
+    const duelCandidates = enemies.filter(e => e.type !== 4 && e.type !== 5 && !e.isElite && e.og);
+    if (duelCandidates.length >= 2) {
+      // Find two enemies close together on the ground
+      duelCandidates.sort((a, b) => a.x - b.x);
+      let bestPair = null, bestDist = Infinity;
+      for (let i = 0; i < duelCandidates.length - 1; i++) {
+        const dist = Math.abs(duelCandidates[i + 1].x - duelCandidates[i].x);
+        if (dist < bestDist && dist < 200) { bestDist = dist; bestPair = [duelCandidates[i], duelCandidates[i + 1]]; }
+      }
+      if (bestPair) {
+        const [a, b] = bestPair;
+        // Position them facing each other
+        const midX = (a.x + b.x) / 2;
+        a.x = midX - 40; b.x = midX + 40;
+        a.dir = 1; b.dir = -1; // face each other
+        // Mark as dueling
+        const duelId = Math.floor(rng() * 99999);
+        a.duel = { id: duelId, partnerId: b.id, role: 'left', phase: 'fighting', timer: 0 };
+        b.duel = { id: duelId, partnerId: a.id, role: 'right', phase: 'fighting', timer: 0 };
+        // Each gets a fresh dialogue to shout during the duel
+        a.dlg = ENEMY_DIALOGUES[Math.floor(rng() * ENEMY_DIALOGUES.length)];
+        b.dlg = ENEMY_DIALOGUES[Math.floor(rng() * ENEMY_DIALOGUES.length)];
+        a.showDlg = true; a.dlgDuration = 600; // 10s
+        b.showDlg = true; b.dlgDuration = 600;
+        a.state = 'idle'; a.stateTimer = 999; // keep them locked in duel
+        b.state = 'idle'; b.stateTimer = 999;
+      }
     }
   }
 
@@ -5372,682 +5476,7 @@ const drawSwarm = (ctx, e, frame, skills) => {
   }
 };
 
-// ============================================================
-// CHINESE MASTER — divine encounter figure
-// ============================================================
-const drawChineseMaster = (ctx, me, frame, skills) => {
-  const { masterX: x, masterY: baseY, phase, currentHanziIdx, hanziTimer } = me;
-  ctx.save();
-
-  // === GOLDEN AURA (layered, pulsing) ===
-  const auraPulse = 0.6 + Math.sin(frame * 0.03) * 0.15;
-  const auraPulse2 = 0.4 + Math.sin(frame * 0.02 + 1) * 0.1;
-  // Outer soft aura
-  const auraGrad = ctx.createRadialGradient(x, baseY + 25, 10, x, baseY + 25, 110);
-  auraGrad.addColorStop(0, `rgba(201,162,39,${auraPulse * 0.3})`);
-  auraGrad.addColorStop(0.4, `rgba(201,162,39,${auraPulse * 0.12})`);
-  auraGrad.addColorStop(0.7, `rgba(180,140,30,${auraPulse2 * 0.06})`);
-  auraGrad.addColorStop(1, 'rgba(201,162,39,0)');
-  ctx.fillStyle = auraGrad;
-  ctx.beginPath();
-  ctx.arc(x, baseY + 25, 110, 0, Math.PI * 2);
-  ctx.fill();
-  // Inner bright core
-  const coreGrad = ctx.createRadialGradient(x, baseY + 20, 0, x, baseY + 20, 45);
-  coreGrad.addColorStop(0, `rgba(255,240,180,${auraPulse * 0.15})`);
-  coreGrad.addColorStop(1, 'rgba(255,240,180,0)');
-  ctx.fillStyle = coreGrad;
-  ctx.beginPath();
-  ctx.arc(x, baseY + 20, 45, 0, Math.PI * 2);
-  ctx.fill();
-
-  const bob = Math.sin(frame * 0.02) * 4;
-  const my = baseY + bob;
-  const sway = Math.sin(frame * 0.015) * 3;
-  const breathe = Math.sin(frame * 0.04) * 1.5;
-
-  // === FEET (peeking below robe) ===
-  ctx.fillStyle = '#c9b896';
-  ctx.fillRect(x - 8, my + 68, 7, 4);
-  ctx.fillRect(x + 1, my + 68, 7, 4);
-  // Sandal straps
-  ctx.strokeStyle = 'rgba(100,80,50,0.6)';
-  ctx.lineWidth = 0.6;
-  ctx.beginPath();
-  ctx.moveTo(x - 7, my + 69); ctx.lineTo(x - 4, my + 70);
-  ctx.moveTo(x + 2, my + 69); ctx.lineTo(x + 5, my + 70);
-  ctx.stroke();
-
-  // === OUTER ROBE (flowing, layered ink-wash) ===
-  // Back robe layer (slightly wider, creates depth)
-  ctx.fillStyle = 'rgba(220,210,190,0.5)';
-  ctx.beginPath();
-  ctx.moveTo(x - 2, my - 18);
-  ctx.quadraticCurveTo(x - 38 + sway * 0.5, my + 20, x - 42 + sway, my + 72);
-  ctx.lineTo(x + 42 - sway, my + 72);
-  ctx.quadraticCurveTo(x + 38 - sway * 0.5, my + 20, x + 2, my - 18);
-  ctx.closePath();
-  ctx.fill();
-
-  // Main outer robe
-  ctx.fillStyle = 'rgba(248,238,220,0.95)';
-  ctx.beginPath();
-  ctx.moveTo(x, my - 20);
-  ctx.quadraticCurveTo(x - 32, my + 5, x - 38 + sway, my + 70);
-  ctx.lineTo(x + 38 - sway, my + 70);
-  ctx.quadraticCurveTo(x + 32, my + 5, x, my - 20);
-  ctx.closePath();
-  ctx.fill();
-
-  // Ink outline with varying thickness (ink-wash style)
-  ctx.strokeStyle = 'rgba(60,45,30,0.55)';
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  ctx.moveTo(x, my - 20);
-  ctx.quadraticCurveTo(x - 32, my + 5, x - 38 + sway, my + 70);
-  ctx.stroke();
-  ctx.lineWidth = 1.0;
-  ctx.beginPath();
-  ctx.moveTo(x, my - 20);
-  ctx.quadraticCurveTo(x + 32, my + 5, x + 38 - sway, my + 70);
-  ctx.stroke();
-  // Bottom hem
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.moveTo(x - 38 + sway, my + 70);
-  ctx.lineTo(x + 38 - sway, my + 70);
-  ctx.stroke();
-
-  // Robe hem decorative border
-  ctx.fillStyle = 'rgba(160,130,80,0.15)';
-  ctx.fillRect(x - 36 + sway, my + 64, 72 - sway * 2, 6);
-  ctx.strokeStyle = 'rgba(160,130,80,0.3)';
-  ctx.lineWidth = 0.5;
-  for (let i = 0; i < 5; i++) {
-    const hx = x - 30 + i * 15;
-    ctx.beginPath(); ctx.moveTo(hx, my + 65); ctx.lineTo(hx + 4, my + 69); ctx.stroke();
-  }
-
-  // === INNER ROBE (darker silk undergarment) ===
-  ctx.fillStyle = 'rgba(140,115,80,0.25)';
-  ctx.beginPath();
-  ctx.moveTo(x - 6, my - 12);
-  ctx.lineTo(x + 6, my - 12);
-  ctx.lineTo(x + 16, my + 66);
-  ctx.lineTo(x - 16, my + 66);
-  ctx.closePath();
-  ctx.fill();
-  // Center fold line
-  ctx.strokeStyle = 'rgba(100,80,50,0.3)';
-  ctx.lineWidth = 0.6;
-  ctx.beginPath();
-  ctx.moveTo(x, my - 10); ctx.lineTo(x, my + 64);
-  ctx.stroke();
-
-  // Cross-collar (V-neck fold, traditional hanfu)
-  ctx.strokeStyle = 'rgba(80,60,40,0.5)';
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.moveTo(x - 8, my - 16); ctx.lineTo(x, my + 5); ctx.lineTo(x + 8, my - 16);
-  ctx.stroke();
-  // Second collar line (double-layered)
-  ctx.lineWidth = 0.7;
-  ctx.beginPath();
-  ctx.moveTo(x - 11, my - 16); ctx.lineTo(x, my + 10); ctx.lineTo(x + 11, my - 16);
-  ctx.stroke();
-
-  // === SASH / BELT ===
-  ctx.fillStyle = 'rgba(160,120,50,0.7)';
-  ctx.fillRect(x - 22, my + 18, 44, 5);
-  // Sash knot (ornamental)
-  ctx.fillStyle = 'rgba(180,140,60,0.8)';
-  ctx.beginPath();
-  ctx.ellipse(x + 18, my + 20, 5, 4, 0.2, 0, Math.PI * 2);
-  ctx.fill();
-  // Sash tassels
-  ctx.strokeStyle = 'rgba(160,120,50,0.5)';
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.moveTo(x + 20, my + 23); ctx.quadraticCurveTo(x + 22 + sway * 0.5, my + 38, x + 18 + sway, my + 48);
-  ctx.moveTo(x + 22, my + 23); ctx.quadraticCurveTo(x + 25 + sway * 0.3, my + 40, x + 21 + sway, my + 50);
-  ctx.stroke();
-
-  // Robe fold lines (ink-wash texture)
-  ctx.strokeStyle = 'rgba(80,60,40,0.18)';
-  ctx.lineWidth = 0.8;
-  ctx.beginPath();
-  // Left fold
-  ctx.moveTo(x - 15, my + 10); ctx.quadraticCurveTo(x - 22 + sway * 0.3, my + 35, x - 26 + sway * 0.6, my + 58);
-  // Right fold
-  ctx.moveTo(x + 15, my + 10); ctx.quadraticCurveTo(x + 22 - sway * 0.3, my + 35, x + 26 - sway * 0.6, my + 58);
-  // Center drape
-  ctx.moveTo(x - 8, my + 25); ctx.quadraticCurveTo(x - 5, my + 45, x - 10, my + 65);
-  ctx.moveTo(x + 8, my + 25); ctx.quadraticCurveTo(x + 5, my + 45, x + 10, my + 65);
-  ctx.stroke();
-
-  // === SLEEVES (wide, flowing, layered) ===
-  // Left sleeve outer
-  ctx.fillStyle = 'rgba(245,235,218,0.9)';
-  ctx.beginPath();
-  ctx.moveTo(x - 18, my - 5 + breathe);
-  ctx.quadraticCurveTo(x - 48 + sway, my + 20, x - 44 + sway * 1.5, my + 50);
-  ctx.quadraticCurveTo(x - 38 + sway, my + 42, x - 22, my + 15);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(60,45,30,0.4)';
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  // Left sleeve inner fold
-  ctx.strokeStyle = 'rgba(80,60,40,0.2)';
-  ctx.lineWidth = 0.7;
-  ctx.beginPath();
-  ctx.moveTo(x - 22, my + 2); ctx.quadraticCurveTo(x - 40 + sway, my + 22, x - 38 + sway, my + 42);
-  ctx.stroke();
-
-  // Right sleeve outer
-  ctx.fillStyle = 'rgba(245,235,218,0.9)';
-  ctx.beginPath();
-  ctx.moveTo(x + 18, my - 5 + breathe);
-  ctx.quadraticCurveTo(x + 48 - sway, my + 20, x + 44 - sway * 1.5, my + 50);
-  ctx.quadraticCurveTo(x + 38 - sway, my + 42, x + 22, my + 15);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(60,45,30,0.4)';
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  // Right sleeve inner fold
-  ctx.strokeStyle = 'rgba(80,60,40,0.2)';
-  ctx.lineWidth = 0.7;
-  ctx.beginPath();
-  ctx.moveTo(x + 22, my + 2); ctx.quadraticCurveTo(x + 40 - sway, my + 22, x + 38 - sway, my + 42);
-  ctx.stroke();
-
-  // Sleeve cuff trim (silk border)
-  ctx.strokeStyle = 'rgba(160,130,70,0.4)';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(x - 44 + sway * 1.5, my + 50); ctx.quadraticCurveTo(x - 38 + sway, my + 46, x - 22, my + 15);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(x + 44 - sway * 1.5, my + 50); ctx.quadraticCurveTo(x + 38 - sway, my + 46, x + 22, my + 15);
-  ctx.stroke();
-
-  // === HANDS (aged, detailed) ===
-  // Left hand (emerging from sleeve)
-  ctx.fillStyle = '#e8d0aa';
-  ctx.beginPath();
-  ctx.moveTo(x - 40 + sway * 1.2, my + 42);
-  ctx.lineTo(x - 38 + sway, my + 48);
-  ctx.lineTo(x - 42 + sway * 1.3, my + 50);
-  ctx.lineTo(x - 44 + sway * 1.5, my + 47);
-  ctx.closePath();
-  ctx.fill();
-  // Right hand
-  ctx.beginPath();
-  ctx.moveTo(x + 40 - sway * 1.2, my + 42);
-  ctx.lineTo(x + 38 - sway, my + 48);
-  ctx.lineTo(x + 42 - sway * 1.3, my + 50);
-  ctx.lineTo(x + 44 - sway * 1.5, my + 47);
-  ctx.closePath();
-  ctx.fill();
-
-  // === STAFF (gnarled wood with jade tip) ===
-  const staffX = x + 40 - sway * 1.2;
-  const staffTop = my - 55;
-  const staffBot = my + 68;
-  // Wood shaft (slightly curved)
-  ctx.strokeStyle = '#8B7355';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(staffX, staffTop);
-  ctx.quadraticCurveTo(staffX + 2, my + 10, staffX - 1, staffBot);
-  ctx.stroke();
-  // Wood grain
-  ctx.strokeStyle = 'rgba(100,80,55,0.4)';
-  ctx.lineWidth = 0.6;
-  for (let sy = staffTop + 10; sy < staffBot - 10; sy += 14) {
-    ctx.beginPath();
-    ctx.moveTo(staffX - 1, sy); ctx.quadraticCurveTo(staffX + 2, sy + 6, staffX, sy + 12);
-    ctx.stroke();
-  }
-  // Jade orb at top
-  const jadeGrad = ctx.createRadialGradient(staffX, staffTop, 0, staffX, staffTop, 7);
-  jadeGrad.addColorStop(0, '#90d4a0');
-  jadeGrad.addColorStop(0.6, '#5aaa6a');
-  jadeGrad.addColorStop(1, '#3a7a4a');
-  ctx.fillStyle = jadeGrad;
-  ctx.beginPath();
-  ctx.arc(staffX, staffTop, 6, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(40,80,50,0.6)';
-  ctx.lineWidth = 0.8;
-  ctx.stroke();
-  // Jade glow
-  ctx.fillStyle = `rgba(150,220,170,${0.15 + Math.sin(frame * 0.05) * 0.08})`;
-  ctx.beginPath();
-  ctx.arc(staffX, staffTop, 10, 0, Math.PI * 2);
-  ctx.fill();
-  // Gold ring mounting
-  ctx.strokeStyle = INK.gold;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.arc(staffX, staffTop + 7, 3.5, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // === PRAYER BEADS (around neck, hanging) ===
-  ctx.strokeStyle = 'rgba(120,80,40,0.5)';
-  ctx.lineWidth = 0.8;
-  ctx.beginPath();
-  ctx.moveTo(x - 10, my - 14); ctx.quadraticCurveTo(x, my + 2, x + 10, my - 14);
-  ctx.stroke();
-  // Individual beads
-  const beadColors = ['#c9a855', '#b8944a', '#d4b86a', '#a38040'];
-  for (let i = 0; i < 8; i++) {
-    const bt = i / 7;
-    const bx2 = x - 10 + bt * 20;
-    const by2 = my - 14 + Math.sin(bt * Math.PI) * 16;
-    ctx.fillStyle = beadColors[i % beadColors.length];
-    ctx.beginPath();
-    ctx.arc(bx2, by2, 2, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  // Center pendant (jade)
-  ctx.fillStyle = '#6aaa7a';
-  ctx.beginPath();
-  ctx.arc(x, my + 2, 3.5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(60,100,70,0.5)';
-  ctx.lineWidth = 0.6;
-  ctx.stroke();
-
-  // === NECK ===
-  ctx.fillStyle = '#e8d0aa';
-  ctx.fillRect(x - 4, my - 20, 8, 6);
-
-  // === HEAD (detailed, weathered) ===
-  // Head shape
-  ctx.fillStyle = '#edd8b8';
-  ctx.beginPath();
-  ctx.ellipse(x, my - 30, 14, 16, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(60,45,30,0.35)';
-  ctx.lineWidth = 0.9;
-  ctx.stroke();
-
-  // Forehead wrinkles (wisdom lines)
-  ctx.strokeStyle = 'rgba(80,60,40,0.2)';
-  ctx.lineWidth = 0.5;
-  ctx.beginPath();
-  ctx.moveTo(x - 8, my - 38); ctx.quadraticCurveTo(x, my - 39, x + 8, my - 38);
-  ctx.moveTo(x - 7, my - 36); ctx.quadraticCurveTo(x, my - 37, x + 7, my - 36);
-  ctx.stroke();
-
-  // Eyebrows (long, white, wispy — sage-like)
-  ctx.strokeStyle = 'rgba(220,215,200,0.8)';
-  ctx.lineWidth = 1.8;
-  ctx.beginPath();
-  ctx.moveTo(x - 10, my - 34); ctx.quadraticCurveTo(x - 6, my - 36, x - 2, my - 34);
-  ctx.moveTo(x + 10, my - 34); ctx.quadraticCurveTo(x + 6, my - 36, x + 2, my - 34);
-  ctx.stroke();
-  // Eyebrow tips extending (long sage eyebrows)
-  ctx.lineWidth = 0.8;
-  ctx.beginPath();
-  ctx.moveTo(x - 10, my - 34); ctx.lineTo(x - 15, my - 32);
-  ctx.moveTo(x + 10, my - 34); ctx.lineTo(x + 15, my - 32);
-  ctx.stroke();
-
-  // Eyes (serene, half-closed, detailed)
-  // Eyelids
-  ctx.fillStyle = 'rgba(200,180,150,0.5)';
-  ctx.beginPath();
-  ctx.ellipse(x - 5, my - 31, 4, 2.5, 0, Math.PI, 0);
-  ctx.ellipse(x + 5, my - 31, 4, 2.5, 0, Math.PI, 0);
-  ctx.fill();
-  // Irises (dark, wise)
-  ctx.fillStyle = 'rgba(30,20,15,0.75)';
-  ctx.beginPath();
-  ctx.ellipse(x - 5, my - 30.5, 2.5, 1.2, 0, 0, Math.PI * 2);
-  ctx.ellipse(x + 5, my - 30.5, 2.5, 1.2, 0, 0, Math.PI * 2);
-  ctx.fill();
-  // Eye lines (eyeliner / age lines)
-  ctx.strokeStyle = 'rgba(60,40,25,0.4)';
-  ctx.lineWidth = 0.6;
-  ctx.beginPath();
-  ctx.moveTo(x - 8, my - 31); ctx.quadraticCurveTo(x - 5, my - 33, x - 2, my - 31);
-  ctx.moveTo(x + 8, my - 31); ctx.quadraticCurveTo(x + 5, my - 33, x + 2, my - 31);
-  ctx.stroke();
-  // Crow's feet
-  ctx.lineWidth = 0.4;
-  ctx.beginPath();
-  ctx.moveTo(x - 9, my - 32); ctx.lineTo(x - 11, my - 34);
-  ctx.moveTo(x - 9, my - 31); ctx.lineTo(x - 12, my - 31);
-  ctx.moveTo(x + 9, my - 32); ctx.lineTo(x + 11, my - 34);
-  ctx.moveTo(x + 9, my - 31); ctx.lineTo(x + 12, my - 31);
-  ctx.stroke();
-
-  // Nose (defined, aged)
-  ctx.strokeStyle = 'rgba(80,55,35,0.4)';
-  ctx.lineWidth = 0.9;
-  ctx.beginPath();
-  ctx.moveTo(x, my - 29); ctx.quadraticCurveTo(x + 1, my - 24, x, my - 22);
-  ctx.stroke();
-  // Nostrils
-  ctx.fillStyle = 'rgba(80,55,35,0.2)';
-  ctx.beginPath();
-  ctx.arc(x - 2, my - 22, 1, 0, Math.PI * 2);
-  ctx.arc(x + 2, my - 22, 1, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Mouth (thin, serene smile)
-  ctx.strokeStyle = 'rgba(140,90,70,0.45)';
-  ctx.lineWidth = 0.8;
-  ctx.beginPath();
-  ctx.moveTo(x - 4, my - 19); ctx.quadraticCurveTo(x, my - 17.5, x + 4, my - 19);
-  ctx.stroke();
-  // Smile lines
-  ctx.strokeStyle = 'rgba(100,70,50,0.2)';
-  ctx.lineWidth = 0.4;
-  ctx.beginPath();
-  ctx.moveTo(x - 5, my - 20); ctx.lineTo(x - 6, my - 22);
-  ctx.moveTo(x + 5, my - 20); ctx.lineTo(x + 6, my - 22);
-  ctx.stroke();
-
-  // === HAIR (white/silver, traditional topknot) ===
-  // Hair base (receding, swept back)
-  ctx.fillStyle = 'rgba(230,225,215,0.9)';
-  ctx.beginPath();
-  ctx.moveTo(x - 13, my - 34);
-  ctx.quadraticCurveTo(x - 12, my - 46, x, my - 48);
-  ctx.quadraticCurveTo(x + 12, my - 46, x + 13, my - 34);
-  ctx.closePath();
-  ctx.fill();
-  // Side hair (wisps behind ears)
-  ctx.strokeStyle = 'rgba(210,205,195,0.6)';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(x - 13, my - 30); ctx.quadraticCurveTo(x - 16, my - 22, x - 14, my - 14);
-  ctx.moveTo(x + 13, my - 30); ctx.quadraticCurveTo(x + 16, my - 22, x + 14, my - 14);
-  ctx.stroke();
-
-  // Topknot
-  ctx.fillStyle = 'rgba(220,215,205,0.9)';
-  ctx.beginPath();
-  ctx.ellipse(x, my - 50, 5, 7, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(80,60,40,0.3)';
-  ctx.lineWidth = 0.6;
-  ctx.stroke();
-  // Topknot wrapping
-  ctx.strokeStyle = 'rgba(80,60,40,0.4)';
-  ctx.lineWidth = 0.8;
-  ctx.beginPath();
-  ctx.moveTo(x - 4, my - 48); ctx.lineTo(x + 4, my - 48);
-  ctx.moveTo(x - 3, my - 46); ctx.lineTo(x + 3, my - 46);
-  ctx.stroke();
-
-  // Gold hair pin (ornate)
-  ctx.strokeStyle = INK.gold;
-  ctx.lineWidth = 1.8;
-  ctx.beginPath();
-  ctx.moveTo(x - 9, my - 50); ctx.lineTo(x + 9, my - 50);
-  ctx.stroke();
-  // Pin end ornament (tiny circle)
-  ctx.fillStyle = INK.gold;
-  ctx.beginPath();
-  ctx.arc(x - 9, my - 50, 1.5, 0, Math.PI * 2);
-  ctx.arc(x + 9, my - 50, 1.5, 0, Math.PI * 2);
-  ctx.fill();
-
-  // === LONG BEARD (flowing, layered strands) ===
-  ctx.fillStyle = 'rgba(240,238,232,0.92)';
-  ctx.beginPath();
-  ctx.moveTo(x - 6, my - 18);
-  ctx.quadraticCurveTo(x - 8, my + 5, x - 6, my + 25 + bob * 0.3);
-  ctx.quadraticCurveTo(x - 3, my + 42 + bob * 0.5, x, my + 45 + bob * 0.5);
-  ctx.quadraticCurveTo(x + 3, my + 42 + bob * 0.5, x + 6, my + 25 + bob * 0.3);
-  ctx.quadraticCurveTo(x + 8, my + 5, x + 6, my - 18);
-  ctx.closePath();
-  ctx.fill();
-  // Beard strand lines
-  ctx.strokeStyle = 'rgba(190,185,175,0.3)';
-  ctx.lineWidth = 0.5;
-  ctx.beginPath();
-  ctx.moveTo(x - 3, my - 16); ctx.quadraticCurveTo(x - 4, my + 15, x - 2, my + 40 + bob * 0.4);
-  ctx.moveTo(x, my - 16); ctx.lineTo(x, my + 44 + bob * 0.5);
-  ctx.moveTo(x + 3, my - 16); ctx.quadraticCurveTo(x + 4, my + 15, x + 2, my + 40 + bob * 0.4);
-  ctx.stroke();
-  // Mustache (long, wispy, drooping)
-  ctx.fillStyle = 'rgba(235,230,220,0.85)';
-  ctx.beginPath();
-  ctx.moveTo(x - 2, my - 20);
-  ctx.quadraticCurveTo(x - 10, my - 15, x - 14 + sway * 0.3, my - 6);
-  ctx.quadraticCurveTo(x - 8, my - 12, x - 2, my - 17);
-  ctx.closePath();
-  ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(x + 2, my - 20);
-  ctx.quadraticCurveTo(x + 10, my - 15, x + 14 - sway * 0.3, my - 6);
-  ctx.quadraticCurveTo(x + 8, my - 12, x + 2, my - 17);
-  ctx.closePath();
-  ctx.fill();
-
-  // === EARS ===
-  ctx.fillStyle = '#e0c8a8';
-  ctx.beginPath();
-  ctx.ellipse(x - 14, my - 28, 3, 5, -0.15, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.ellipse(x + 14, my - 28, 3, 5, 0.15, 0, Math.PI * 2);
-  ctx.fill();
-  // Long earlobes (sign of wisdom in Chinese art)
-  ctx.fillStyle = '#dcc4a4';
-  ctx.beginPath();
-  ctx.ellipse(x - 14, my - 22, 2, 4, -0.1, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.ellipse(x + 14, my - 22, 2, 4, 0.1, 0, Math.PI * 2);
-  ctx.fill();
-
-  // === HANZI DISPLAY (during testing phase — user sees hanzi, picks correct skill/pronunciation) ===
-  if (phase === 'testing' && currentHanziIdx >= 0 && currentHanziIdx < 4 && skills[currentHanziIdx]) {
-    const hanziY = my - 80;
-    const hanzi = skills[currentHanziIdx].vocab.hanzi;
-
-    // Ink scroll background behind hanzi — scale for longer terms
-    ctx.fillStyle = 'rgba(255,250,235,0.85)';
-    const mHanziLen = hanzi.length;
-    const scrollW = mHanziLen <= 2 ? 56 : Math.max(56, 24 + mHanziLen * 20);
-    const scrollH = 56;
-    ctx.fillRect(x - scrollW / 2, hanziY - scrollH / 2, scrollW, scrollH);
-    // Scroll border
-    ctx.strokeStyle = 'rgba(120,90,50,0.6)';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(x - scrollW / 2, hanziY - scrollH / 2, scrollW, scrollH);
-    // Scroll roll tops/bottoms
-    ctx.fillStyle = 'rgba(160,130,80,0.7)';
-    ctx.fillRect(x - scrollW / 2 - 3, hanziY - scrollH / 2 - 3, scrollW + 6, 5);
-    ctx.fillRect(x - scrollW / 2 - 3, hanziY + scrollH / 2 - 2, scrollW + 6, 5);
-
-    // Golden glow behind hanzi
-    const glowR = Math.max(35, scrollW / 2 + 7);
-    const hGlow = ctx.createRadialGradient(x, hanziY, 0, x, hanziY, glowR);
-    hGlow.addColorStop(0, 'rgba(255,215,0,0.35)');
-    hGlow.addColorStop(1, 'rgba(255,215,0,0)');
-    ctx.fillStyle = hGlow;
-    ctx.beginPath();
-    ctx.arc(x, hanziY, glowR, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Hanzi character (clean style with soft outline for readability)
-    const mFontSize = mHanziLen <= 1 ? 36 : mHanziLen === 2 ? 30 : mHanziLen === 3 ? 22 : 18;
-    ctx.font = `${mFontSize}px "Noto Serif SC", serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 3;
-    ctx.lineJoin = 'round';
-    ctx.strokeText(hanzi, x, hanziY);
-    ctx.fillStyle = '#1a0a00';
-    ctx.fillText(hanzi, x, hanziY);
-
-    // Circular countdown arc
-    if (hanziTimer > 0) {
-      const ratio = hanziTimer / MASTER_ENCOUNTER.HANZI_TIMER;
-      ctx.strokeStyle = ratio > 0.25 ? '#FFD700' : '#ef4444';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(x, hanziY, scrollW / 2 + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio, false);
-      ctx.stroke();
-    }
-
-    // Progress dots (which hanzi completed)
-    for (let i = 0; i < 4; i++) {
-      ctx.fillStyle = i < currentHanziIdx ? '#22c55e' : (i === currentHanziIdx ? '#FFD700' : 'rgba(255,255,255,0.3)');
-      ctx.beginPath();
-      ctx.arc(x - 15 + i * 10, hanziY + scrollH / 2 + 16, 3, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-  }
-
-  // === REJUVENATION POTION (drops from master to player) ===
-  if (phase === 'result_success' || phase === 'potion_drop' || phase === 'drinking') {
-    const potionData = me.potionDrop || {};
-    const potX = potionData.x || x;
-    const potY = potionData.y || (my - 60);
-    const potAlpha = phase === 'drinking' ? Math.max(0, 1 - me.timer / 30) : 1;
-
-    if (potAlpha > 0.01) {
-      ctx.globalAlpha = potAlpha;
-      // Red potion glow
-      const pulse = Math.sin(frame * 0.1) * 4;
-      const pGlow = ctx.createRadialGradient(potX, potY, 0, potX, potY, 22 + pulse);
-      pGlow.addColorStop(0, 'rgba(255,40,40,0.6)');
-      pGlow.addColorStop(0.5, 'rgba(200,0,0,0.2)');
-      pGlow.addColorStop(1, 'rgba(255,0,0,0)');
-      ctx.fillStyle = pGlow;
-      ctx.beginPath();
-      ctx.arc(potX, potY, 22 + pulse, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Potion bottle body (rounded flask)
-      ctx.fillStyle = '#cc0000';
-      ctx.beginPath();
-      ctx.moveTo(potX - 3, potY - 10);
-      ctx.lineTo(potX - 9, potY);
-      ctx.quadraticCurveTo(potX - 10, potY + 13, potX, potY + 15);
-      ctx.quadraticCurveTo(potX + 10, potY + 13, potX + 9, potY);
-      ctx.lineTo(potX + 3, potY - 10);
-      ctx.closePath();
-      ctx.fill();
-      // Glass highlight
-      ctx.fillStyle = 'rgba(255,120,120,0.45)';
-      ctx.beginPath();
-      ctx.ellipse(potX - 3, potY + 3, 3, 5, -0.3, 0, Math.PI * 2);
-      ctx.fill();
-      // Neck
-      ctx.fillStyle = '#990000';
-      ctx.fillRect(potX - 3, potY - 15, 6, 6);
-      // Cork
-      ctx.fillStyle = '#b8944a';
-      ctx.fillRect(potX - 4, potY - 17, 8, 3);
-      // Liquid swirl
-      ctx.strokeStyle = 'rgba(255,80,80,0.35)';
-      ctx.lineWidth = 0.8;
-      ctx.beginPath();
-      ctx.moveTo(potX - 5, potY + 5);
-      ctx.quadraticCurveTo(potX, potY - 2, potX + 5, potY + 5);
-      ctx.stroke();
-
-      // Sparkle trail (during drop)
-      if (phase === 'potion_drop') {
-        for (let i = 0; i < 3; i++) {
-          const trailY = potY - 10 - i * 12;
-          const trailAlpha = 0.6 - i * 0.2;
-          ctx.fillStyle = `rgba(255,200,100,${trailAlpha})`;
-          ctx.beginPath();
-          ctx.arc(potX + Math.sin(frame * 0.15 + i) * 4, trailY, 1.5 - i * 0.3, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-      ctx.globalAlpha = 1;
-    }
-  }
-
-  // === DISAPPOINTMENT (fail phase) ===
-  if (phase === 'result_fail') {
-    // Dark mist around master
-    ctx.globalAlpha = 0.35;
-    const failGrad = ctx.createRadialGradient(x, my + 15, 5, x, my + 15, 55);
-    failGrad.addColorStop(0, 'rgba(40,30,50,0.4)');
-    failGrad.addColorStop(1, 'rgba(40,30,50,0)');
-    ctx.fillStyle = failGrad;
-    ctx.beginPath();
-    ctx.arc(x, my + 15, 55, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalAlpha = 1;
-    // Shake head subtly (modify eye position)
-    const headShake = Math.sin(me.timer * 0.3) * 2;
-    ctx.fillStyle = 'rgba(30,20,15,0.75)';
-    ctx.beginPath();
-    ctx.ellipse(x - 5 + headShake, my - 30.5, 2.5, 0.8, 0, 0, Math.PI * 2);
-    ctx.ellipse(x + 5 + headShake, my - 30.5, 2.5, 0.8, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // === MASTER SPEECH BUBBLE (only after fully visible, and early testing) ===
-  const masterSpeechStart = MASTER_ENCOUNTER.MASTER_SPEECH_FRAME;
-  if ((phase === 'descending' && me.timer >= masterSpeechStart) || (phase === 'testing' && me.timer < 180)) {
-    const bubbleText = 'Read the ancient signs, and prove';
-    const bubbleText2 = 'thy knowledge worthy of reward.';
-    const bx = x + 55, by = my - 50;
-    const bw = 185, bh = 44;
-    const fadeIn = phase === 'descending' ? Math.min(1, (me.timer - masterSpeechStart) / 30) : 1;
-    const fadeOut = (phase === 'testing' && me.timer > 120) ? 1 - (me.timer - 120) / 60 : 1;
-    ctx.globalAlpha = fadeIn * fadeOut;
-    // Bubble background (parchment)
-    ctx.fillStyle = 'rgba(255,252,240,0.94)';
-    ctx.beginPath();
-    const r = 8;
-    ctx.moveTo(bx - bw / 2 + r, by - bh / 2);
-    ctx.lineTo(bx + bw / 2 - r, by - bh / 2);
-    ctx.quadraticCurveTo(bx + bw / 2, by - bh / 2, bx + bw / 2, by - bh / 2 + r);
-    ctx.lineTo(bx + bw / 2, by + bh / 2 - r);
-    ctx.quadraticCurveTo(bx + bw / 2, by + bh / 2, bx + bw / 2 - r, by + bh / 2);
-    ctx.lineTo(bx - bw / 2 + r, by + bh / 2);
-    ctx.quadraticCurveTo(bx - bw / 2, by + bh / 2, bx - bw / 2, by + bh / 2 - r);
-    ctx.lineTo(bx - bw / 2, by - bh / 2 + r);
-    ctx.quadraticCurveTo(bx - bw / 2, by - bh / 2, bx - bw / 2 + r, by - bh / 2);
-    ctx.closePath();
-    ctx.fill();
-    // Tail pointing to master
-    ctx.beginPath();
-    ctx.moveTo(bx - bw / 2 + 10, by + bh / 2);
-    ctx.lineTo(bx - bw / 2 - 10, by + bh / 2 + 14);
-    ctx.lineTo(bx - bw / 2 + 28, by + bh / 2);
-    ctx.closePath();
-    ctx.fill();
-    // Border
-    ctx.strokeStyle = 'rgba(140,120,80,0.5)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    // Text
-    ctx.fillStyle = '#3a2a1a';
-    ctx.font = 'italic 10px "Noto Serif SC", Georgia, serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(bubbleText, bx, by - 7);
-    ctx.fillText(bubbleText2, bx, by + 7);
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-    ctx.globalAlpha = 1;
-  }
-
-  ctx.restore();
-};
-
+// (drawChineseMaster removed — replaced by Last Stand overlay in game loop)
 const drawScroll = (ctx, s, frame) => {
   // Safety check - don't draw if no hanzi
   if (!s.hanzi) return;
@@ -7213,6 +6642,13 @@ export default function HanziSamurai() {
     const themeIdx = sRef.current ? (sRef.current.themeIdx || 0) : 0;
     currentThemeRef.current = themeIdx;
     musicEngine.crossfadeTo(gameState, themeIdx);
+    // Ambient environmental sounds — pick layers based on state + theme
+    const isNightTheme = themeIdx === 5; // Theme 5 = 月夜清辉 (Moonlit Night)
+    if (isNightTheme && (gameState === 'playing' || gameState === 'menu')) {
+      musicEngine.setAmbient(NIGHT_AMBIENT);
+    } else {
+      musicEngine.setAmbient(STATE_TO_AMBIENT[gameState] || []);
+    }
   }, [gameState, stageNum]);
 
   // Browsers require a user gesture to unlock AudioContext.
@@ -7224,7 +6660,15 @@ export default function HanziSamurai() {
       document.removeEventListener('touchstart', unlockAudio, true);
       if (!musicEngine.initialized) musicEngine.init();
       const ctx = getAudioCtx();
-      if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+      if (ctx && ctx.state === 'suspended') {
+        ctx.resume().then(() => {
+          // Context is now running — kick music if it hasn't started yet
+          musicEngine._tryStartPending();
+        }).catch(() => {});
+      } else {
+        // Already running — try start immediately
+        musicEngine._tryStartPending();
+      }
       loadSfxBuffers();
     };
     document.addEventListener('click', unlockAudio, true);
@@ -7477,6 +6921,10 @@ export default function HanziSamurai() {
       masterEncounter: null, masterEncounterTriggered: false, masterSkillPressed: null,
       // Theme index for music
       themeIdx: stage.themeIdx,
+      // Dynamic weather events (atmospheric intensity surges)
+      weatherEvent: null, weatherNextAt: 600 + Math.floor(Math.random() * 600), // first event at 10-20s
+      // Stage intro card (cinematic 2s overlay)
+      stageIntro: 150, // 2.5s countdown (150 frames)
       // Slow-motion & cinematic systems
       slowMo: 1.0, slowMoTimer: 0, _slowAccum: 0,
       // Death sequence
@@ -7733,10 +7181,15 @@ export default function HanziSamurai() {
       const k = keysRef.current;
       const touch = touchRef.current;
 
+      // Stage intro card countdown
+      if (s.stageIntro > 0) s.stageIntro--;
+
       if (!s.stageComplete && !inHitstop) {
-        // Freeze player during Chinese Master encounter
+        // Freeze player during Chinese Master encounter or stage intro
         if (s.masterEncounter) {
           s.pvx = 0;
+        } else if (s.stageIntro > 0) {
+          s.pvx = 0; s.pvy = 0;
         } else {
         // Movement (keyboard + touch)
         const left = k.ArrowLeft || k.KeyA || touch.left;
@@ -7859,209 +7312,133 @@ export default function HanziSamurai() {
         // Wrong skill penalty cooldown
         if (s.wrongPenaltyCooldown > 0) s.wrongPenaltyCooldown--;
 
-        // === CHINESE MASTER ENCOUNTER — trigger check ===
-        // Appears every time HP drops to threshold, but only once per game
+        // === LAST STAND — knowledge test at 1HP, once per game ===
         if (!masterUsedThisGame.current && !s.masterEncounter && !s.stageComplete && !s.deathSequence
-            && s.hp > 0 && s.hp <= MASTER_ENCOUNTER.HP_THRESHOLD && s.iframes === 0) {
-          const aliveEnemies = s.enemies.filter(e => e.hp > 0 && !e.dying);
-          masterUsedThisGame.current = true; // once per game
-          s.masterEncounterTriggered = true;  // also mark on state to prevent re-entry this frame
-          // Clear all HUD notifications so they don't overlap the master
+            && s.hp === 1 && s.iframes === 0) {
+          masterUsedThisGame.current = true;
           setScrollBanners([]);
           setDialogueCapture(null);
           if (dialogueTimeoutRef.current) { clearTimeout(dialogueTimeoutRef.current); dialogueTimeoutRef.current = null; }
-          // Find enemies currently on screen
-          const screenL = s.camX, screenR = s.camX + W;
-          const vanished = aliveEnemies.filter(e => e.x + e.w > screenL && e.x < screenR).map(e => e.id);
-          // Epic dramatic entrance — slow everything down hard
-          const masterTgtY = Math.max(100, s.py - 130);  // clamp so hanzi scroll (drawn 80px above) stays on-screen
-          const camFocusY = (s.py + masterTgtY) / 2;     // center camera between player and master
-          camera.focusOn(s.px + s.pw / 2, camFocusY, 1.2, 9999, 0.015);
-          s.slowMo = 0.15; s.slowMoTimer = 120;
-          screenShake.add(10, 30);
-          // Play mystical master encounter music
-          musicEngine.playTrack('master');
-          // Pick a shock line — first encounter of this session uses the special first line
-          const shockLines = MASTER_ENCOUNTER.SHOCK_LINES;
-          const shockLine = !s._masterSeenBefore
-            ? shockLines[0]
-            : shockLines[1 + Math.floor(Math.random() * (shockLines.length - 1))];
-          s._masterSeenBefore = true;
+          s.slowMo = 0.1; s.slowMoTimer = 60;
+          screenShake.add(8, 15);
+          playSound('damage');
           s.masterEncounter = {
-            phase: 'descending', timer: 0,
-            currentHanziIdx: -1, hanziTimer: 0, results: [],
-            vanishedEnemyIds: vanished,
-            masterX: s.px + s.pw / 2,
-            masterY: -150,               // starts further above screen
-            masterTargetY: masterTgtY,   // descends to godlike position above player
-            shockLine,
+            phase: 'intro', timer: 0,
+            currentIdx: 0, questionTimer: 0, results: [],
             success: null,
-            playerShockDone: false,
-            masterSpeechDone: false,
           };
         }
 
-        // === CHINESE MASTER ENCOUNTER — phase processing ===
+        // === LAST STAND — phase processing ===
         if (s.masterEncounter) {
-          const me = s.masterEncounter;
-          me.timer++;
-          s.pvx = 0; s.pvy = 0; // absolute freeze
+          const ls = s.masterEncounter;
+          ls.timer++;
+          s.pvx = 0; s.pvy = 0; // freeze player
 
-          if (me.phase === 'descending') {
-            // Slow, majestic descent — lerp factor 0.025 (half the old speed)
-            me.masterY += (me.masterTargetY - me.masterY) * 0.025;
-            // Player shock reaction at designated frame
-            if (!me.playerShockDone && me.timer === MASTER_ENCOUNTER.PLAYER_SHOCK_FRAME) {
-              me.playerShockDone = true;
-              playSound('damage'); // startled sound
-              screenShake.add(3, 8);
+          if (ls.phase === 'intro') {
+            if (ls.timer >= LAST_STAND.INTRO_FRAMES) {
+              ls.phase = 'testing'; ls.timer = 0;
+              ls.currentIdx = 0;
+              ls.questionTimer = LAST_STAND.QUIZ_TIME;
             }
-            // Play master entrance sound once mostly visible
-            if (!me.masterSpeechDone && me.timer === MASTER_ENCOUNTER.MASTER_SPEECH_FRAME) {
-              me.masterSpeechDone = true;
-              playSound('victory');
-            }
-            if (me.timer >= MASTER_ENCOUNTER.DESCENT_FRAMES) {
-              me.phase = 'testing'; me.timer = 0;
-              me.currentHanziIdx = 0;
-              me.hanziTimer = MASTER_ENCOUNTER.HANZI_TIMER;
-            }
-          } else if (me.phase === 'testing') {
-            me.hanziTimer--;
+          } else if (ls.phase === 'testing') {
+            ls.questionTimer--;
 
-            // Check skill button press — user sees hanzi, picks the skill whose pronunciation matches
+            // Check skill button press
             if (s.masterSkillPressed != null) {
               const pressed = s.masterSkillPressed;
               s.masterSkillPressed = null;
-              if (pressed === me.currentHanziIdx) {
-                // Correct!
-                me.results.push(true);
+              const correct = pressed === ls.currentIdx;
+              ls.results.push(correct);
+              if (correct) {
                 playSound('shield_break');
-                for (let i = 0; i < 12; i++) {
-                  particles.spawn('spark', me.masterX, me.masterY + 20, {
-                    vx: (Math.random() - 0.5) * 6, vy: (Math.random() - 0.5) * 6,
-                    color: '#FFD700', life: 40, size: 3,
+                for (let i = 0; i < 8; i++) {
+                  particles.spawn('spark', s.px + s.pw / 2, s.py - 30, {
+                    vx: (Math.random() - 0.5) * 5, vy: -2 - Math.random() * 3,
+                    color: '#FFD700', life: 30, size: 2,
                   });
                 }
-                me.currentHanziIdx++;
-                if (me.currentHanziIdx >= 4) {
-                  me.phase = 'result_success'; me.timer = 0; me.success = true;
-                  playSound('victory'); screenShake.add(8, 12);
-                } else {
-                  me.hanziTimer = MASTER_ENCOUNTER.HANZI_TIMER;
-                }
               } else {
-                // Wrong button → fail
-                me.results.push(false);
-                me.phase = 'result_fail'; me.timer = 0; me.success = false;
                 playSound('damage');
+                screenShake.add(3, 6);
+              }
+              ls.currentIdx++;
+              if (ls.currentIdx >= 4) {
+                const correctCount = ls.results.filter(Boolean).length;
+                ls.success = correctCount >= LAST_STAND.MIN_CORRECT;
+                ls.phase = 'result'; ls.timer = 0;
+                if (ls.success) { playSound('victory'); screenShake.add(5, 8); }
+                else playSound('gameover');
+              } else {
+                ls.questionTimer = LAST_STAND.QUIZ_TIME;
               }
             }
 
-            // Check voice input — user pronounces the displayed hanzi
-            if (me.phase === 'testing' && lastRecognizedWord) {
+            // Voice input check
+            if (ls.phase === 'testing' && lastRecognizedWord) {
               const spoken = lastRecognizedWord;
               const alts = [...(lastRecognizedAlternatives || [])];
               lastRecognizedWord = null; lastRecognizedAlternatives = [];
-              const target = s.skills[me.currentHanziIdx]?.vocab?.hanzi;
-              const targetPinyin = s.skills[me.currentHanziIdx]?.vocab?.pinyin;
-              // Lenient matching: accept hanzi match, pinyin match, or fuzzy voice match
+              const target = s.skills[ls.currentIdx]?.vocab?.hanzi;
+              const targetPinyin = s.skills[ls.currentIdx]?.vocab?.pinyin;
               const isMatch = target && (
-                spoken === target ||
-                alts.includes(target) ||
+                spoken === target || alts.includes(target) ||
                 (targetPinyin && spoken.toLowerCase() === targetPinyin.toLowerCase().replace(/[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/g, c => 'aeiou'['āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ'.indexOf(c) >> 2])) ||
                 (typeof matchesVoiceInput === 'function' && matchesVoiceInput([spoken, ...alts], target))
               );
               if (isMatch) {
-                me.results.push(true);
+                ls.results.push(true);
                 playSound('shield_break');
-                for (let i = 0; i < 12; i++) {
-                  particles.spawn('spark', me.masterX, me.masterY + 20, {
-                    vx: (Math.random() - 0.5) * 6, vy: (Math.random() - 0.5) * 6,
-                    color: '#FFD700', life: 40, size: 3,
+                for (let i = 0; i < 8; i++) {
+                  particles.spawn('spark', s.px + s.pw / 2, s.py - 30, {
+                    vx: (Math.random() - 0.5) * 5, vy: -2 - Math.random() * 3,
+                    color: '#FFD700', life: 30, size: 2,
                   });
                 }
-                me.currentHanziIdx++;
-                if (me.currentHanziIdx >= 4) {
-                  me.phase = 'result_success'; me.timer = 0; me.success = true;
-                  playSound('victory'); screenShake.add(8, 12);
+                ls.currentIdx++;
+                if (ls.currentIdx >= 4) {
+                  const correctCount = ls.results.filter(Boolean).length;
+                  ls.success = correctCount >= LAST_STAND.MIN_CORRECT;
+                  ls.phase = 'result'; ls.timer = 0;
+                  if (ls.success) { playSound('victory'); screenShake.add(5, 8); }
+                  else playSound('gameover');
                 } else {
-                  me.hanziTimer = MASTER_ENCOUNTER.HANZI_TIMER;
+                  ls.questionTimer = LAST_STAND.QUIZ_TIME;
                 }
               }
             }
 
-            // Timeout → fail
-            if (me.phase === 'testing' && me.hanziTimer <= 0) {
-              me.results.push(false);
-              me.phase = 'result_fail'; me.timer = 0; me.success = false;
+            // Timeout — count as wrong
+            if (ls.phase === 'testing' && ls.questionTimer <= 0) {
+              ls.results.push(false);
               playSound('damage');
-            }
-          } else if (me.phase === 'result_success') {
-            if (me.timer === 1) {
-              // Remove vanished enemies permanently
-              s.enemies = s.enemies.filter(e => !me.vanishedEnemyIds.includes(e.id));
-              s.enemiesKilled += me.vanishedEnemyIds.length;
-              // Gold celebration burst
-              for (let i = 0; i < 30; i++) {
-                particles.spawn('spark', me.masterX, me.masterY + 20, {
-                  vx: (Math.random() - 0.5) * 10, vy: -2 - Math.random() * 6,
-                  color: ['#FFD700', '#FFA500', '#FFE4B5'][Math.floor(Math.random() * 3)],
-                  life: 60, size: 3 + Math.random() * 3,
-                });
+              ls.currentIdx++;
+              if (ls.currentIdx >= 4) {
+                const correctCount = ls.results.filter(Boolean).length;
+                ls.success = correctCount >= LAST_STAND.MIN_CORRECT;
+                ls.phase = 'result'; ls.timer = 0;
+                if (ls.success) playSound('victory');
+                else playSound('gameover');
+              } else {
+                ls.questionTimer = LAST_STAND.QUIZ_TIME;
               }
-              // Init potion at master's hand position
-              me.potionDrop = { x: me.masterX, y: me.masterY - 60 };
             }
-            if (me.timer >= MASTER_ENCOUNTER.RESULT_FRAMES) {
-              // Potion drops from master to player
-              me.phase = 'potion_drop'; me.timer = 0;
-              me.potionDrop = { x: me.masterX, y: me.masterY - 60, targetX: s.px + s.pw / 2, targetY: s.py };
-            }
-          } else if (me.phase === 'potion_drop') {
-            // Animate potion falling from master to player
-            const t = Math.min(me.timer / MASTER_ENCOUNTER.POTION_DROP_FRAMES, 1);
-            const ease = t * t * (3 - 2 * t); // smoothstep
-            me.potionDrop.x = me.masterX + (me.potionDrop.targetX - me.masterX) * ease;
-            me.potionDrop.y = (me.masterY - 60) + (me.potionDrop.targetY - (me.masterY - 60)) * ease - Math.sin(t * Math.PI) * 40; // arc
-            if (me.timer >= MASTER_ENCOUNTER.POTION_DROP_FRAMES) {
-              me.phase = 'drinking'; me.timer = 0;
-              s.hp = s.maxHP; setPlayerHP(s.hp);
-              playSound('heal');
-              // Red healing particles burst from player
-              for (let i = 0; i < 20; i++) {
-                particles.spawn('spark', s.px + s.pw / 2, s.py + s.ph / 2, {
-                  vx: (Math.random() - 0.5) * 6, vy: -1 - Math.random() * 4,
-                  color: ['#ff4444', '#ff8888', '#ffaaaa'][Math.floor(Math.random() * 3)],
-                  life: 50, size: 2 + Math.random() * 2,
-                });
-              }
-              screenShake.add(4, 8);
-            }
-          } else if (me.phase === 'drinking') {
-            // Player drinking animation — healing glow particles
-            if (me.timer % 5 === 0 && me.timer < 60) {
+          } else if (ls.phase === 'result') {
+            // Healing particles on success
+            if (ls.success && ls.timer % 4 === 0 && ls.timer < 40) {
               particles.spawn('spark', s.px + s.pw / 2, s.py + s.ph * 0.3, {
-                vx: (Math.random() - 0.5) * 2, vy: -1 - Math.random() * 2,
+                vx: (Math.random() - 0.5) * 3, vy: -1 - Math.random() * 2,
                 color: '#ff6666', life: 30, size: 2,
               });
             }
-            if (me.timer >= MASTER_ENCOUNTER.DRINKING_FRAMES) {
-              me.phase = 'ascending'; me.timer = 0;
+            if (ls.timer === 1 && ls.success) {
+              s.hp = Math.min(s.maxHP, s.hp + LAST_STAND.HEAL_AMOUNT);
+              setPlayerHP(s.hp);
+              playSound('heal');
             }
-          } else if (me.phase === 'result_fail') {
-            if (me.timer >= MASTER_ENCOUNTER.FAIL_FRAMES) {
-              me.vanishedEnemyIds = []; // enemies reappear
-              me.phase = 'ascending'; me.timer = 0;
-            }
-          } else if (me.phase === 'ascending') {
-            me.masterY -= 3;
-            if (me.timer >= MASTER_ENCOUNTER.ASCEND_FRAMES) {
+            if (ls.timer >= LAST_STAND.RESULT_FRAMES) {
               s.masterEncounter = null;
-              camera.focusTimer = 0; camera.targetZoom = 1;
-              camera.focusX = null; camera.focusY = null;
-              // Resume gameplay music after master leaves
-              musicEngine.crossfadeTo('playing', 0);
+              s.iframes = 90; // brief invincibility after last stand
             }
           }
         }
@@ -8196,8 +7573,8 @@ export default function HanziSamurai() {
           s.voiceFeedback.timer--;
         }
 
-        // ===== ENEMY AI ===== (skipped during master encounter)
-        if (!s.masterEncounter) {
+        // ===== ENEMY AI ===== (skipped during master encounter or stage intro)
+        if (!s.masterEncounter && s.stageIntro <= 0) {
         // Remove fully-dead enemies (death animation complete)
         s.enemies = s.enemies.filter(e => !(e.dying && e.deathTimer <= 0));
 
@@ -8331,6 +7708,57 @@ export default function HanziSamurai() {
 
           // Calculate movement speed multiplier from status effects
           const speedMult = e.frozen > 0 ? STATUS_EFFECTS.frozen.speedMult : 1;
+
+          // ===== ENEMY DUEL BEHAVIOR =====
+          if (e.duel && e.duel.phase === 'fighting') {
+            e.duel.timer++;
+            const partner = s.enemies.find(p => p.id === e.duel.partnerId);
+            if (!partner || partner.hp <= 0 || partner.dying) {
+              // Partner died (from player?) — duel is over, winner becomes normal
+              e.duel = null;
+              e.state = 'idle'; e.stateTimer = 60;
+            } else {
+              // Face partner
+              e.dir = partner.x > e.x ? 1 : -1;
+              // Animate: lunge toward partner every ~90 frames
+              const phase = e.duel.timer % 90;
+              if (phase < 15) {
+                // Lunge forward
+                e.x += e.dir * 1.2;
+              } else if (phase === 15) {
+                // "Attack" — spawn clash particles
+                const cx = (e.x + e.w / 2 + partner.x + partner.w / 2) / 2;
+                const cy = e.y + e.h / 2;
+                particles.spawn('spark', cx, cy, { vx: (Math.random() - 0.5) * 4, vy: -2, color: '#FFD700', life: 20, size: 2 });
+                playSound('shield_deflect');
+              } else if (phase < 30) {
+                // Pull back
+                e.x -= e.dir * 0.8;
+              }
+              // Swap dialogues periodically
+              if (e.duel.timer % 180 === 0) {
+                e.dlg = ENEMY_DIALOGUES[Math.floor(Math.random() * ENEMY_DIALOGUES.length)];
+                e.showDlg = true; e.dlgDuration = 150;
+              }
+              // When player approaches, the duel ends — loser "dies", winner faces player
+              const playerDist = Math.abs(s.px + s.pw / 2 - (e.x + e.w / 2));
+              if (playerDist < 180 && e.duel.role === 'left') {
+                // Left enemy loses the duel (partner wins)
+                e.hp = 0; e.dying = true; e.deathTimer = 45;
+                // Particles
+                const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
+                for (let i = 0; i < 6; i++) {
+                  particles.spawn('ink_splash', cx, cy, { vx: (Math.random() - 0.5) * 5, vy: -2 - Math.random() * 3, color: '#555', size: 3 });
+                }
+                if (partner.duel) {
+                  partner.duel = null;
+                  partner.state = 'alert'; partner.stateTimer = 30;
+                  partner.hp = Math.ceil(partner.maxHP * 0.7); // Winner is slightly weakened
+                }
+              }
+              return; // Skip normal AI while dueling
+            }
+          }
 
           // Shield cooldown
           if (!e.shieldActive && e.shieldCooldown > 0) {
@@ -8835,6 +8263,30 @@ export default function HanziSamurai() {
           });
         }
 
+        // ===== DYNAMIC WEATHER EVENTS (atmospheric intensity surges) =====
+        if (stage.weatherParticles && stage.weatherParticles.length > 0) {
+          if (s.weatherEvent) {
+            s.weatherEvent.timer--;
+            if (s.weatherEvent.timer <= 0) {
+              // Event ending — restore base velocities
+              stage.weatherParticles.forEach((p, i) => {
+                if (s.weatherEvent.baseVels[i]) {
+                  p.vx = s.weatherEvent.baseVels[i].vx;
+                  p.vy = s.weatherEvent.baseVels[i].vy;
+                }
+              });
+              s.weatherEvent = null;
+              s.weatherNextAt = s.frame + 900 + Math.floor(Math.random() * 900); // next in 15-30s
+            }
+          } else if (s.frame >= s.weatherNextAt && !s.stageComplete && !s.masterEncounter) {
+            // Trigger a weather intensity surge
+            const baseVels = stage.weatherParticles.map(p => ({ vx: p.vx, vy: p.vy }));
+            const mult = 1.8 + Math.random() * 1.2; // 1.8x–3x intensity
+            stage.weatherParticles.forEach(p => { p.vx *= mult; p.vy *= mult; });
+            s.weatherEvent = { timer: 480 + Math.floor(Math.random() * 240), baseVels, mult }; // 8-12s
+          }
+        }
+
         // ===== STAGE COMPLETE =====
         const allScrollsCollected = s.isEndless ? true : s.scrolls.every(sc => sc.collected);
         const allEnemiesDefeated = s.enemies.every(e => e.hp <= 0 && !e.dying);
@@ -8901,7 +8353,7 @@ export default function HanziSamurai() {
           }
         }
 
-        } // end if (!s.masterEncounter) — enemy AI + stage complete guard
+        } // end if (!s.masterEncounter && stageIntro<=0) — enemy AI + stage complete guard
 
       }
 
@@ -10050,6 +9502,17 @@ export default function HanziSamurai() {
         const wp = stage.weatherParticles;
         ctx.save();
 
+        // Dynamic weather event — darken sky slightly during intensity surge
+        if (s.weatherEvent) {
+          const evtT = s.weatherEvent.timer;
+          const totalDur = 480; // approx
+          const fadeIn = Math.min(1, (totalDur - evtT) / 90); // 1.5s fade in
+          const fadeOut = Math.min(1, evtT / 90); // 1.5s fade out
+          const intensity = fadeIn * fadeOut * 0.12;
+          ctx.fillStyle = `rgba(0,0,0,${intensity})`;
+          ctx.fillRect(s.camX, 0, W, H);
+        }
+
         for (let i = 0; i < wp.length; i++) {
           const p = wp[i];
           // Update particle position
@@ -10490,109 +9953,118 @@ export default function HanziSamurai() {
         }
       }
 
-      // === CHINESE MASTER ENCOUNTER RENDERING ===
+      // === LAST STAND — knowledge test overlay ===
       if (s.masterEncounter) {
-        const me = s.masterEncounter;
-        // Enemy fade-out during descent (slower fade over 50 frames)
-        if (me.phase === 'descending' && me.timer < 50) {
-          const fadeAlpha = 1 - (me.timer / 50);
-          s.enemies.forEach(e => {
-            if (me.vanishedEnemyIds.includes(e.id) && e.hp > 0) {
-              ctx.save(); ctx.globalAlpha = fadeAlpha;
-              drawEnemy(ctx, e, s.frame, s.skills);
-              ctx.restore();
+        const ls = s.masterEncounter;
+        const cx = W / 2, cy = H / 2;
+
+        // Dark overlay (screen-space)
+        ctx.save();
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const introFade = ls.phase === 'intro' ? Math.min(1, ls.timer / 20) : 1;
+        const resultFade = ls.phase === 'result' ? Math.max(0, 1 - ls.timer / LAST_STAND.RESULT_FRAMES) : 1;
+        const overlayAlpha = introFade * resultFade * 0.65;
+        ctx.fillStyle = `rgba(10,0,0,${overlayAlpha})`;
+        ctx.fillRect(0, 0, W, H);
+
+        // Red vignette for urgency
+        const vig = ctx.createRadialGradient(cx, cy, W * 0.15, cx, cy, W * 0.6);
+        vig.addColorStop(0, 'rgba(0,0,0,0)');
+        vig.addColorStop(1, `rgba(120,0,0,${overlayAlpha * 0.5})`);
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        if (ls.phase === 'intro') {
+          // "LAST STAND" title
+          const titleAlpha = Math.min(1, ls.timer / 15);
+          ctx.globalAlpha = titleAlpha;
+          ctx.font = 'bold 22px "Noto Serif SC", serif';
+          ctx.fillStyle = '#ff4444';
+          ctx.shadowColor = 'rgba(255,0,0,0.6)';
+          ctx.shadowBlur = 15;
+          ctx.fillText('LAST STAND', cx, cy - 10);
+          ctx.shadowBlur = 0;
+          ctx.font = '11px "Noto Serif SC", serif';
+          ctx.fillStyle = 'rgba(255,200,200,0.8)';
+          ctx.fillText('Match each character to survive!', cx, cy + 12);
+        } else if (ls.phase === 'testing') {
+          const skill = s.skills[ls.currentIdx];
+          if (skill) {
+            // Question number
+            ctx.globalAlpha = 1;
+            ctx.font = '10px sans-serif';
+            ctx.fillStyle = 'rgba(255,200,200,0.6)';
+            ctx.fillText(`${ls.currentIdx + 1} / 4`, cx, cy - 50);
+
+            // Timer bar
+            const barW = 120, barH = 3;
+            const barX = cx - barW / 2, barY = cy - 42;
+            const barFill = ls.questionTimer / LAST_STAND.QUIZ_TIME;
+            ctx.fillStyle = 'rgba(255,255,255,0.15)';
+            ctx.fillRect(barX, barY, barW, barH);
+            ctx.fillStyle = barFill > 0.3 ? '#FFD700' : '#ff4444';
+            ctx.fillRect(barX, barY, barW * barFill, barH);
+
+            // Big hanzi character
+            ctx.font = 'bold 36px "Noto Serif SC", serif';
+            ctx.fillStyle = '#fff';
+            ctx.shadowColor = 'rgba(255,200,100,0.5)';
+            ctx.shadowBlur = 20;
+            ctx.fillText(skill.vocab.hanzi, cx, cy);
+            ctx.shadowBlur = 0;
+
+            // Pinyin hint
+            ctx.font = '12px "Noto Serif SC", serif';
+            ctx.fillStyle = 'rgba(255,200,150,0.7)';
+            ctx.fillText(skill.vocab.pinyin, cx, cy + 26);
+
+            // Previous results
+            for (let i = 0; i < ls.results.length; i++) {
+              ctx.fillStyle = ls.results[i] ? '#5f5' : '#f55';
+              ctx.font = '12px sans-serif';
+              ctx.fillText(ls.results[i] ? '\u2713' : '\u2717', cx - 30 + i * 20, cy + 48);
             }
-          });
-        }
-        // Enemy fade-in on fail
-        if (me.phase === 'result_fail' && me.timer < MASTER_ENCOUNTER.FAIL_FRAMES) {
-          const fadeAlpha = me.timer / MASTER_ENCOUNTER.FAIL_FRAMES;
-          s.enemies.forEach(e => {
-            if (me.vanishedEnemyIds.includes(e.id) && e.hp > 0) {
-              ctx.save(); ctx.globalAlpha = fadeAlpha;
-              drawEnemy(ctx, e, s.frame, s.skills);
-              ctx.restore();
-            }
-          });
-        }
-
-        // Dramatic light pillar from sky during descent
-        if (me.phase === 'descending') {
-          const pillarAlpha = Math.min(0.3, me.timer / 60 * 0.3) * (0.7 + Math.sin(s.frame * 0.04) * 0.3);
-          const pillarGrad = ctx.createLinearGradient(me.masterX, -20, me.masterX, me.masterY + 80);
-          pillarGrad.addColorStop(0, `rgba(255,220,120,${pillarAlpha})`);
-          pillarGrad.addColorStop(0.5, `rgba(255,200,80,${pillarAlpha * 0.5})`);
-          pillarGrad.addColorStop(1, 'rgba(255,200,80,0)');
-          ctx.fillStyle = pillarGrad;
-          ctx.beginPath();
-          ctx.moveTo(me.masterX - 30, -20);
-          ctx.lineTo(me.masterX + 30, -20);
-          ctx.lineTo(me.masterX + 20, me.masterY + 80);
-          ctx.lineTo(me.masterX - 20, me.masterY + 80);
-          ctx.closePath();
-          ctx.fill();
-        }
-
-        // Golden particles streaming around master (more during descent)
-        const particleRate = me.phase === 'descending' ? 2 : 4;
-        if (s.frame % particleRate === 0) {
-          particles.spawn('spark', me.masterX + (Math.random() - 0.5) * 60, me.masterY + (Math.random() - 0.5) * 40, {
-            vx: (Math.random() - 0.5) * 2, vy: -1 - Math.random(),
-            color: '#FFD700', life: 40, size: 2 + Math.random() * 2,
-          });
-        }
-        // Draw the master
-        drawChineseMaster(ctx, me, s.frame, s.skills);
-
-        // Player "What the...?" speech bubble during early descent
-        if (me.phase === 'descending' && me.timer >= MASTER_ENCOUNTER.PLAYER_SHOCK_FRAME && me.timer < MASTER_ENCOUNTER.MASTER_SPEECH_FRAME) {
-          const shockAge = me.timer - MASTER_ENCOUNTER.PLAYER_SHOCK_FRAME;
-          const shockFadeIn = Math.min(1, shockAge / 15);
-          const shockFadeOut = Math.max(0, 1 - (shockAge - 80) / 20);
-          const shockAlpha = shockFadeIn * shockFadeOut;
-          if (shockAlpha > 0.01) {
-            ctx.save();
-            ctx.globalAlpha = shockAlpha;
-            const shockText = me.shockLine || 'What the...?';
-            ctx.font = 'bold 11px sans-serif';
-            const textW = ctx.measureText(shockText).width;
-            const pbw = Math.max(80, textW + 20), pbh = 24;
-            const pbx = s.px + s.pw / 2 + pbw / 2 - 15, pby = s.py - 20;
-            // Bubble
-            ctx.fillStyle = 'rgba(255,255,255,0.95)';
-            ctx.beginPath();
-            ctx.moveTo(pbx - pbw / 2 + 5, pby - pbh / 2);
-            ctx.lineTo(pbx + pbw / 2 - 5, pby - pbh / 2);
-            ctx.quadraticCurveTo(pbx + pbw / 2, pby - pbh / 2, pbx + pbw / 2, pby - pbh / 2 + 5);
-            ctx.lineTo(pbx + pbw / 2, pby + pbh / 2 - 5);
-            ctx.quadraticCurveTo(pbx + pbw / 2, pby + pbh / 2, pbx + pbw / 2 - 5, pby + pbh / 2);
-            ctx.lineTo(pbx - pbw / 2 + 5, pby + pbh / 2);
-            ctx.quadraticCurveTo(pbx - pbw / 2, pby + pbh / 2, pbx - pbw / 2, pby + pbh / 2 - 5);
-            ctx.lineTo(pbx - pbw / 2, pby - pbh / 2 + 5);
-            ctx.quadraticCurveTo(pbx - pbw / 2, pby - pbh / 2, pbx - pbw / 2 + 5, pby - pbh / 2);
-            ctx.closePath();
-            ctx.fill();
-            // Tail toward player
-            ctx.beginPath();
-            ctx.moveTo(pbx - pbw / 2 + 5, pby + pbh / 2);
-            ctx.lineTo(pbx - pbw / 2 - 6, pby + pbh / 2 + 8);
-            ctx.lineTo(pbx - pbw / 2 + 18, pby + pbh / 2);
-            ctx.closePath();
-            ctx.fill();
-            // Border
-            ctx.strokeStyle = 'rgba(0,0,0,0.15)';
-            ctx.lineWidth = 0.8;
-            ctx.stroke();
-            // Text
-            ctx.fillStyle = '#1a1a2e';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(shockText, pbx, pby);
-            ctx.textAlign = 'left';
-            ctx.textBaseline = 'alphabetic';
-            ctx.restore();
+          }
+        } else if (ls.phase === 'result') {
+          const alpha = Math.min(1, ls.timer / 15);
+          ctx.globalAlpha = alpha * resultFade;
+          const correctCount = ls.results.filter(Boolean).length;
+          if (ls.success) {
+            ctx.font = 'bold 20px "Noto Serif SC", serif';
+            ctx.fillStyle = '#5f5';
+            ctx.shadowColor = 'rgba(0,255,0,0.4)';
+            ctx.shadowBlur = 15;
+            ctx.fillText('SURVIVED!', cx, cy - 12);
+            ctx.shadowBlur = 0;
+            ctx.font = '11px sans-serif';
+            ctx.fillStyle = 'rgba(200,255,200,0.8)';
+            ctx.fillText(`${correctCount}/4 correct \u2014 HP restored!`, cx, cy + 10);
+          } else {
+            ctx.font = 'bold 20px "Noto Serif SC", serif';
+            ctx.fillStyle = '#f55';
+            ctx.shadowColor = 'rgba(255,0,0,0.4)';
+            ctx.shadowBlur = 15;
+            ctx.fillText('FAILED', cx, cy - 12);
+            ctx.shadowBlur = 0;
+            ctx.font = '11px sans-serif';
+            ctx.fillStyle = 'rgba(255,200,200,0.8)';
+            ctx.fillText(`${correctCount}/4 correct \u2014 not enough...`, cx, cy + 10);
+          }
+          // Show result dots
+          for (let i = 0; i < ls.results.length; i++) {
+            ctx.fillStyle = ls.results[i] ? '#5f5' : '#f55';
+            ctx.font = '14px sans-serif';
+            ctx.fillText(ls.results[i] ? '\u2713' : '\u2717', cx - 30 + i * 20, cy + 32);
           }
         }
+
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+        ctx.globalAlpha = 1;
+        ctx.restore();
       }
 
       // Skill projectiles
@@ -10968,6 +10440,57 @@ export default function HanziSamurai() {
         const glowT = Math.min(1, s.victoryTimer / 30);
         ctx.fillStyle = `rgba(255,240,180,${0.08 * glowT})`;
         ctx.fillRect(0, 0, W, H);
+      }
+
+      // ===== STAGE INTRO CARD =====
+      if (s.stageIntro > 0) {
+        const introTotal = 150;
+        const t = (introTotal - s.stageIntro) / introTotal; // 0→1 progress
+        const fadeIn = Math.min(1, t * 4);          // quick fade in (0-25%)
+        const fadeOut = Math.min(1, s.stageIntro / 30); // fade out last 0.5s
+        const alpha = fadeIn * fadeOut;
+
+        // Darken background
+        ctx.fillStyle = `rgba(0,0,0,${0.55 * alpha})`;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        const cx = W / 2, cy = H / 2;
+        const stageLabel = isEndless ? `Wave ${s.endlessWave || 1}` : `Stage ${stageNum}`;
+
+        // Stage number (small, above)
+        ctx.font = 'bold 11px "Noto Serif SC", serif';
+        ctx.fillStyle = 'rgba(200,180,140,0.7)';
+        ctx.fillText(stageLabel, cx, cy - 38);
+
+        // Chinese theme name (large calligraphy)
+        ctx.font = 'bold 28px "Noto Serif SC", serif';
+        ctx.fillStyle = '#f0e6d0';
+        ctx.shadowColor = 'rgba(255,200,100,0.4)';
+        ctx.shadowBlur = 20;
+        ctx.fillText(theme.name, cx, cy - 8);
+        ctx.shadowBlur = 0;
+
+        // English name (smaller, below)
+        ctx.font = '13px "Noto Serif SC", serif';
+        ctx.fillStyle = 'rgba(200,180,140,0.8)';
+        ctx.fillText(theme.nameEn, cx, cy + 18);
+
+        // Decorative lines
+        const lineW = 60;
+        ctx.strokeStyle = `rgba(200,170,100,${0.3 * alpha})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx - lineW, cy + 32); ctx.lineTo(cx + lineW, cy + 32);
+        ctx.stroke();
+
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+        ctx.restore();
       }
 
       // Screen fade (smooth transitions — canvas + UI overlay)
@@ -11738,7 +11261,7 @@ export default function HanziSamurai() {
 
         {/* Bottom attribution */}
         <div className="absolute w-full text-center z-10" style={{ bottom: 'calc(8px + env(safe-area-inset-bottom, 0px))' }}>
-          <p style={{ fontSize: '8px', color: '#4a3a2a', letterSpacing: '0.1em' }}>Accidental Learning • v0.7.1</p>
+          <p style={{ fontSize: '8px', color: '#4a3a2a', letterSpacing: '0.1em' }}>Accidental Learning • v0.7.2</p>
         </div>
 
         {/* New Game confirmation modal */}
@@ -12119,7 +11642,7 @@ export default function HanziSamurai() {
                 {/* --- Release entries --- */}
                 <div>
                   <div className="flex items-center gap-2 mb-1.5">
-                    <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#d4c4a0' }}>v0.7.1</span>
+                    <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#d4c4a0' }}>v0.7.2</span>
                     <span style={{ fontSize: '9px', color: '#5a4a3a', letterSpacing: '0.05em' }}>Feb 2026</span>
                   </div>
                   <ul className="space-y-1" style={{ paddingLeft: '12px', listStyleType: 'none' }}>
