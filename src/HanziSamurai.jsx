@@ -7292,7 +7292,7 @@ export default function HanziSamurai() {
 
         // Animation state machine
         let newAnim = 'idle';
-        if (s.masterEncounter && s.masterEncounter.phase === 'drinking') newAnim = 'drinking';
+        if (s.masterEncounter) newAnim = 'idle'; // freeze pose during last stand
         else if (s.iframes > 0 && s.iframes > 45) newAnim = 'hurt';
         else if (s.attackTimer > 0) newAnim = 'attack';
         else if (!s.grounded && s.pvy < -1) {
@@ -9704,8 +9704,7 @@ export default function HanziSamurai() {
 
       s.enemies.forEach(e => {
         if (e.hp <= 0 && !e.dying) return;
-        // Skip vanished enemies during master encounter
-        if (s.masterEncounter && s.masterEncounter.vanishedEnemyIds.includes(e.id) && !e.dying) return;
+        // During last stand, still draw all enemies (they're frozen, not vanished)
 
         // 3-phase death animation: flash → dissolve → burst
         if (e.dying) {
