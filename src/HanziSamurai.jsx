@@ -12448,11 +12448,12 @@ export default function HanziSamurai() {
               setBreakdownOpen(false);
               setVocabDetail(target);
               setSwipeAnim(dir === 'left' ? 'enter-right' : 'enter-left');
-              setTimeout(() => setSwipeAnim(null), 250);
+              setTimeout(() => setSwipeAnim('done'), 250);
             }, 150);
           };
 
           // Pick the right animation
+          // null = first open (fade in), 'done' = post-swipe (no animation)
           const cardStyle = swipeAnim === 'exit-left'
             ? { animation: 'swipeExitLeft 0.15s ease-in forwards' }
             : swipeAnim === 'exit-right'
@@ -12461,6 +12462,8 @@ export default function HanziSamurai() {
             ? { animation: 'swipeEnterLeft 0.25s ease-out both' }
             : swipeAnim === 'enter-right'
             ? { animation: 'swipeEnterRight 0.25s ease-out both' }
+            : swipeAnim === 'done'
+            ? {}
             : { animation: 'fadeInUp 0.25s ease-out' };
 
           return (
