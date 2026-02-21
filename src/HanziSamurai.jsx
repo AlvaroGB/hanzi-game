@@ -12213,11 +12213,17 @@ export default function HanziSamurai() {
     }
 
     // Sort within each level (or globally if sorting is active)
-    const getMastery = (v) => Math.min(5, Math.floor((srsMap[v.id]?.repetitions || 0) / 2));
+    // Granular sort score: repetitions * 1000 + easeFactor * 100 + interval
+    // This differentiates words that the bucketed mastery (0-5 stars) treats the same.
+    const getSortScore = (v) => {
+      const c = srsMap[v.id];
+      if (!c) return 0;
+      return (c.repetitions || 0) * 1000 + (c.easeFactor || 2.5) * 100 + (c.interval || 0);
+    };
     if (vocabSort === 'alpha') filtered.sort((a, b) => a.pinyin.localeCompare(b.pinyin));
     else if (vocabSort === 'alpha-desc') filtered.sort((a, b) => b.pinyin.localeCompare(a.pinyin));
-    else if (vocabSort === 'mastery') filtered.sort((a, b) => getMastery(a) - getMastery(b) || a.pinyin.localeCompare(b.pinyin));
-    else if (vocabSort === 'mastery-desc') filtered.sort((a, b) => getMastery(b) - getMastery(a) || a.pinyin.localeCompare(b.pinyin));
+    else if (vocabSort === 'mastery') filtered.sort((a, b) => getSortScore(a) - getSortScore(b) || a.pinyin.localeCompare(b.pinyin));
+    else if (vocabSort === 'mastery-desc') filtered.sort((a, b) => getSortScore(b) - getSortScore(a) || a.pinyin.localeCompare(b.pinyin));
 
     // Group by HSK level
     const byLevel = {};
