@@ -41,6 +41,59 @@ for (const [hanzi, ids] of Object.entries(HANZI_TO_IDS)) { if (ids.length > 1) M
 const VOCAB_BY_ID = {};
 ALL_VOCAB.forEach(v => { VOCAB_BY_ID[v.id] = v; });
 
+// ── Synonym pairs: short/long forms with the same meaning (the 牛奶 problem) ──
+// e.g. 奶 = milk ↔ 牛奶 = milk — learners who know one may not recognize the other
+const SYNONYM_MAP = new Map(); // word ID → array of synonym IDs
+(() => {
+  const primaryMeaning = (en) => en.toLowerCase().replace(/\(.*?\)/g, '').split(/[;]/)[0].trim().replace(/^to /, '').replace(/^a /, '').replace(/^the /, '');
+  const colorChars = new Set('红蓝绿黑白黄紫灰粉'.split(''));
+  const dirChars = new Set('东西南北上下前后外里中'.split(''));
+  const verbComplements = new Set('到出来去上下住得给过入'.split(''));
+  for (const a of ALL_VOCAB) {
+    for (const b of ALL_VOCAB) {
+      if (a.hanzi === b.hanzi || a.hanzi.length >= b.hanzi.length) continue;
+      if (b.hanzi.indexOf(a.hanzi) === -1) continue;
+      if (primaryMeaning(a.english) !== primaryMeaning(b.english)) continue;
+      const diff = b.hanzi.replace(a.hanzi, '');
+      // Filter systematic patterns
+      if (colorChars.has(a.hanzi) && diff.includes('色')) continue;
+      if (dirChars.has(a.hanzi) && /[方部边面]/.test(diff)) continue;
+      if (diff === '子' || diff === '儿' || diff === '们') continue;
+      if (a.hanzi.length === 1 && b.hanzi.length === 2 && verbComplements.has(diff)) continue;
+      if (a.hanzi.length === 1 && b.hanzi.length >= 3) {
+        const suffix = b.hanzi.slice(b.hanzi.indexOf(a.hanzi) === 0 ? 1 : 0);
+        if (['出来','出去','上来','上去','下来','下去','进来','进去'].includes(suffix)) continue;
+      }
+      // Store bidirectionally
+      if (!SYNONYM_MAP.has(a.id)) SYNONYM_MAP.set(a.id, []);
+      if (!SYNONYM_MAP.get(a.id).includes(b.id)) SYNONYM_MAP.get(a.id).push(b.id);
+      if (!SYNONYM_MAP.has(b.id)) SYNONYM_MAP.set(b.id, []);
+      if (!SYNONYM_MAP.get(b.id).includes(a.id)) SYNONYM_MAP.get(b.id).push(a.id);
+    }
+  }
+})();
+
+// ── Separable verbs (离合词): verb-object compounds that can be split ──
+// e.g. 吃饭 → 吃了饭, 见面 → 见过面, 睡觉 → 睡不着觉
+const SEPARABLE_VERBS = new Set([
+  '吃饭','睡觉','唱歌','跳舞','走路','跑步','说话','讲话',
+  '上班','下班','上课','下课','起床','洗澡','游泳','打球',
+  '见面','帮忙','请客','生气','放心','点头','握手',
+  '结婚','离婚','排队','散步','理发','吵架',
+  '开玩笑','生病','考试','报名',
+]);
+const SEPARABLE_EXAMPLES = {
+  '吃饭': '吃了饭', '睡觉': '睡不着觉', '唱歌': '唱一首歌', '跳舞': '跳了个舞',
+  '走路': '走了很长的路', '跑步': '跑了步', '说话': '说过话', '讲话': '讲了几句话',
+  '上班': '上了一天班', '下班': '下了班', '上课': '上了三节课', '下课': '下了课',
+  '起床': '起不了床', '洗澡': '洗了个澡', '游泳': '游了泳', '打球': '打了一会儿球',
+  '见面': '见过面', '帮忙': '帮了个忙', '请客': '请了客', '生气': '生他的气',
+  '放心': '放不下心', '点头': '点了点头', '握手': '握了手',
+  '结婚': '结了婚', '离婚': '离了婚', '排队': '排了很长的队',
+  '散步': '散了一会儿步', '理发': '理了发', '吵架': '吵了一架',
+  '开玩笑': '开了个玩笑', '生病': '生了一场病', '考试': '考了试', '报名': '报了名',
+};
+
 // Character breakdown for multi-character words — helps recall compound meanings
 const WORD_BREAKDOWN = {
   '中学生': [{ char: '中', meaning: 'middle' }, { char: '学', meaning: 'study' }, { char: '生', meaning: 'life' }],
@@ -2190,6 +2243,7 @@ const LOCATION_THEMES = [
   // Theme 0: Classic mountain landscape (guilin-style) - 3 layers, well-spaced
   {
     name: '桂林山水',
+    namePy: 'Guìlín Shānshuǐ',
     nameEn: 'Guilin Mountains',
     skyGrad: ['#e8f4f8', '#d4e8ed', '#c0d8dd'],
     sunColor: '#ffddaa',
@@ -2208,6 +2262,7 @@ const LOCATION_THEMES = [
   // Theme 1: Autumn forest (golden leaves) - 3 layers
   {
     name: '秋林红叶',
+    namePy: 'Qiūlín Hóngyè',
     nameEn: 'Autumn Forest',
     skyGrad: ['#ffeedd', '#ffddbb', '#eeccaa'],
     sunColor: '#ffaa66',
@@ -2226,6 +2281,7 @@ const LOCATION_THEMES = [
   // Theme 2: Misty lake village - 3 layers
   {
     name: '水乡古镇',
+    namePy: 'Shuǐxiāng Gǔzhèn',
     nameEn: 'Water Town',
     skyGrad: ['#dde8ee', '#ccdde8', '#bbccdd'],
     sunColor: '#eeeedd',
@@ -2244,6 +2300,7 @@ const LOCATION_THEMES = [
   // Theme 3: Snowy peaks - 3 layers
   {
     name: '雪山圣境',
+    namePy: 'Xuěshān Shèngjìng',
     nameEn: 'Snow Mountains',
     skyGrad: ['#e0eeff', '#d0e0f8', '#c8d8f0'],
     sunColor: '#ffffee',
@@ -2262,6 +2319,7 @@ const LOCATION_THEMES = [
   // Theme 4: Desert oasis (Silk Road) - 3 layers (dunes)
   {
     name: '丝路绿洲',
+    namePy: 'Sīlù Lǜzhōu',
     nameEn: 'Silk Road Oasis',
     skyGrad: ['#f8e8d0', '#f0dcc0', '#e8d0b0'],
     sunColor: '#ffcc88',
@@ -2280,6 +2338,7 @@ const LOCATION_THEMES = [
   // Theme 5: Night scene with moon - 3 layers
   {
     name: '月夜清辉',
+    namePy: 'Yuèyè Qīnghuī',
     nameEn: 'Moonlit Night',
     skyGrad: ['#1a2a3a', '#2a3a4a', '#3a4a5a'],
     sunColor: '#eeeeff',
@@ -6760,6 +6819,9 @@ export default function HanziSamurai() {
     const s = sRef.current;
     if (!s || s.stageComplete) return;
 
+    // Dismiss stage intro on any touch
+    if (s.stageIntro) { s.stageIntro = false; s.stageIntroFade = 30; return; }
+
     if (action === 'left') touchRef.current.left = true;
     if (action === 'right') touchRef.current.right = true;
     if (action === 'jump' && !s.masterEncounter) {
@@ -6924,7 +6986,7 @@ export default function HanziSamurai() {
       // Dynamic weather events (atmospheric intensity surges)
       weatherEvent: null, weatherNextAt: 600 + Math.floor(Math.random() * 600), // first event at 10-20s
       // Stage intro card (cinematic 2s overlay)
-      stageIntro: 150, // 2.5s countdown (150 frames)
+      stageIntro: true, stageIntroFade: 0, // tap-to-start flag + fade-out counter
       // Slow-motion & cinematic systems
       slowMo: 1.0, slowMoTimer: 0, _slowAccum: 0,
       // Death sequence
@@ -6979,6 +7041,9 @@ export default function HanziSamurai() {
       keysRef.current[e.code] = true;
       const s = sRef.current;
       if (!s || s.stageComplete) return;
+
+      // Dismiss stage intro on any key press
+      if (s.stageIntro) { s.stageIntro = false; s.stageIntroFade = 30; return; }
 
       // Skill charging START (keys 1-4)
       if (['Digit1', 'Digit2', 'Digit3', 'Digit4'].includes(e.code)) {
@@ -7182,13 +7247,13 @@ export default function HanziSamurai() {
       const touch = touchRef.current;
 
       // Stage intro card countdown
-      if (s.stageIntro > 0) s.stageIntro--;
+      // stageIntro is now tap-to-dismiss (no countdown)
 
       if (!s.stageComplete && !inHitstop) {
         // Freeze player during Chinese Master encounter or stage intro
         if (s.masterEncounter) {
           s.pvx = 0;
-        } else if (s.stageIntro > 0) {
+        } else if (s.stageIntro) {
           s.pvx = 0; s.pvy = 0;
         } else {
         // Movement (keyboard + touch)
@@ -7574,7 +7639,7 @@ export default function HanziSamurai() {
         }
 
         // ===== ENEMY AI ===== (skipped during master encounter or stage intro)
-        if (!s.masterEncounter && s.stageIntro <= 0) {
+        if (!s.masterEncounter && !s.stageIntro) {
         // Remove fully-dead enemies (death animation complete)
         s.enemies = s.enemies.filter(e => !(e.dying && e.deathTimer <= 0));
 
@@ -10441,12 +10506,12 @@ export default function HanziSamurai() {
         ctx.fillRect(0, 0, W, H);
       }
 
-      // ===== STAGE INTRO CARD =====
-      if (s.stageIntro > 0) {
-        const introTotal = 150;
-        const t = (introTotal - s.stageIntro) / introTotal; // 0→1 progress
-        const fadeIn = Math.min(1, t * 4);          // quick fade in (0-25%)
-        const fadeOut = Math.min(1, s.stageIntro / 30); // fade out last 0.5s
+      // ===== STAGE INTRO CARD (tap to start) =====
+      // Fade out counter after dismiss
+      if (s.stageIntroFade > 0) s.stageIntroFade--;
+      if (s.stageIntro || s.stageIntroFade > 0) {
+        const fadeIn = s.stageIntro ? Math.min(1, s.frame / 15) : 1; // quick fade in over 0.25s
+        const fadeOut = s.stageIntro ? 1 : s.stageIntroFade / 30;   // fade out over 0.5s after dismiss
         const alpha = fadeIn * fadeOut;
 
         // Darken background
@@ -10464,28 +10529,42 @@ export default function HanziSamurai() {
         // Stage number (small, above)
         ctx.font = 'bold 11px "Noto Serif SC", serif';
         ctx.fillStyle = 'rgba(200,180,140,0.7)';
-        ctx.fillText(stageLabel, cx, cy - 38);
+        ctx.fillText(stageLabel, cx, cy - 48);
 
         // Chinese theme name (large calligraphy)
         ctx.font = 'bold 28px "Noto Serif SC", serif';
         ctx.fillStyle = '#f0e6d0';
         ctx.shadowColor = 'rgba(255,200,100,0.4)';
         ctx.shadowBlur = 20;
-        ctx.fillText(theme.name, cx, cy - 8);
+        ctx.fillText(theme.name, cx, cy - 18);
         ctx.shadowBlur = 0;
 
-        // English name (smaller, below)
-        ctx.font = '13px "Noto Serif SC", serif';
-        ctx.fillStyle = 'rgba(200,180,140,0.8)';
-        ctx.fillText(theme.nameEn, cx, cy + 18);
+        // Pinyin (medium, between Chinese and English)
+        ctx.font = '14px "Noto Serif SC", serif';
+        ctx.fillStyle = 'rgba(230,190,120,0.85)';
+        ctx.fillText(theme.namePy || '', cx, cy + 6);
 
-        // Decorative lines
+        // English name (smaller, below)
+        ctx.font = '12px "Noto Serif SC", serif';
+        ctx.fillStyle = 'rgba(200,180,140,0.65)';
+        ctx.fillText(theme.nameEn, cx, cy + 26);
+
+        // Decorative line
         const lineW = 60;
         ctx.strokeStyle = `rgba(200,170,100,${0.3 * alpha})`;
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(cx - lineW, cy + 32); ctx.lineTo(cx + lineW, cy + 32);
+        ctx.moveTo(cx - lineW, cy + 40); ctx.lineTo(cx + lineW, cy + 40);
         ctx.stroke();
+
+        // "Tap to begin" prompt (only while waiting, pulsing)
+        if (s.stageIntro) {
+          const pulse = 0.4 + 0.6 * Math.abs(Math.sin(s.frame * 0.04));
+          ctx.globalAlpha = alpha * pulse;
+          ctx.font = '11px sans-serif';
+          ctx.fillStyle = 'rgba(200,180,140,0.9)';
+          ctx.fillText(isMobile ? 'Tap to begin' : 'Press any key to begin', cx, cy + 62);
+        }
 
         ctx.textAlign = 'left';
         ctx.textBaseline = 'alphabetic';
@@ -11939,6 +12018,11 @@ export default function HanziSamurai() {
                             ) : (
                               <div className="text-stone-600 text-[7px] mt-0.5">—</div>
                             )}
+                            {/* Vocab annotation indicators */}
+                            <div className="flex justify-center gap-1 mt-0.5">
+                              {SEPARABLE_VERBS.has(v.hanzi) && <span className="text-[7px] text-violet-400/70" title="Separable verb">离合</span>}
+                              {SYNONYM_MAP.has(v.id) && <span className="text-[7px] text-amber-500/60" title="Has alternate form">≈</span>}
+                            </div>
                           </div>
                         );
                       })}
@@ -12040,6 +12124,43 @@ export default function HanziSamurai() {
                     </div>
                   </div>
                 </div>
+
+                {/* Separable verb (离合词) callout — prominent highlight */}
+                {SEPARABLE_VERBS.has(dv.hanzi) && (
+                  <div className="mx-4 mb-2 px-3 py-2 rounded-lg bg-violet-950/60 border border-violet-500/30">
+                    <div className="flex items-center gap-2">
+                      <span className="text-violet-300 font-bold text-xs">离合词</span>
+                      <span className="text-violet-400/80 text-[10px]">Separable Verb</span>
+                    </div>
+                    <p className="text-violet-300/60 text-[9px] mt-0.5 leading-snug">
+                      Can be split: <span className="text-violet-200/80 font-medium">{SEPARABLE_EXAMPLES[dv.hanzi] || dv.hanzi}</span>
+                    </p>
+                  </div>
+                )}
+
+                {/* Synonym pairs — "also appears as" (the 牛奶 problem) */}
+                {SYNONYM_MAP.has(dv.id) && (() => {
+                  const synonyms = SYNONYM_MAP.get(dv.id)
+                    .map(id => VOCAB_BY_ID[id])
+                    .filter(sib => sib);
+                  if (synonyms.length === 0) return null;
+                  return (
+                    <div className="mx-4 mb-2 px-3 py-2 rounded-lg bg-amber-950/40 border border-amber-600/20">
+                      <p className="text-amber-500/70 text-[9px] uppercase tracking-wider font-bold mb-1">Also appears as</p>
+                      {synonyms.map(sib => (
+                        <div
+                          key={sib.id}
+                          onClick={() => { setBreakdownOpen(false); setVocabDetail(sib); }}
+                          className="flex items-center gap-2 py-0.5 cursor-pointer hover:bg-amber-900/20 rounded px-1 -mx-1 transition-colors"
+                        >
+                          <span className="text-white text-sm font-medium" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{sib.hanzi}</span>
+                          <span className="text-amber-400/60 text-[9px]">{sib.pinyin}</span>
+                          <span className="text-stone-600 text-[8px]">= same meaning</span>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
 
                 {/* Character breakdown for multi-char words — collapsible */}
                 {WORD_BREAKDOWN[dv.hanzi] && (
@@ -12479,7 +12600,11 @@ export default function HanziSamurai() {
   // ============================================================
   return (
     <div ref={containerRef} className={`${landscapeContainer} relative overflow-hidden`} style={{ ...landscapeStyle, touchAction: 'none', background: '#2a3a5c' }}>
-      <canvas ref={canvasRef} width={W} height={H} className="w-full h-full block" style={{ touchAction: 'none' }} tabIndex={0} onClick={tryFullscreen} />
+      <canvas ref={canvasRef} width={W} height={H} className="w-full h-full block" style={{ touchAction: 'none' }} tabIndex={0} onClick={() => {
+        tryFullscreen();
+        const s = sRef.current;
+        if (s && s.stageIntro) { s.stageIntro = false; s.stageIntroFade = 30; }
+      }} />
 
       {/* Mobile Touch Controls */}
       {isMobile && (
