@@ -8944,7 +8944,7 @@ export default function HanziSamurai() {
                   <p className="text-stone-400">You <strong className="text-stone-300">cannot</strong> put 了 <em>after</em> the whole word. Say 吃了饭, not 吃饭了. The aspect marker goes <em>between</em> the verb and object.</p>
                 </div>
                 <div className="bg-violet-950/40 border border-violet-500/20 rounded px-2.5 py-2">
-                  <p className="text-violet-300/70 text-[10px]">Tip: When you see a 离合词 badge on a word, try making sentences where you split it — this is key to sounding natural in Chinese!</p>
+                  <p className="text-violet-300/70 text-[10px]">Tip: When you see a Separable badge on a word, try making sentences where you split it — this is key to sounding natural in Chinese!</p>
                 </div>
               </div>
             </div>
@@ -9117,214 +9117,7 @@ export default function HanziSamurai() {
                   );
                 })()}
 
-                {/* Separable verb (离合词) callout — all examples + inline grammar tip */}
-                {SEPARABLE_VERBS.has(dv.hanzi) && (() => {
-                  const exList = SEPARABLE_EXAMPLES[dv.hanzi] || [];
-                  // Split the hanzi into verb + object for visual display
-                  const chars = [...dv.hanzi];
-                  const verbPart = chars.length >= 2 ? chars[0] : dv.hanzi;
-                  const objPart = chars.length >= 2 ? chars.slice(1).join('') : '';
-                  return (
-                    <div className="mx-4 mb-2 rounded-lg bg-violet-950/60 border border-violet-500/30 overflow-hidden">
-                      {/* Header — clickable to expand/collapse */}
-                      <div
-                        className="flex items-center justify-between px-3 pt-2 pb-1 cursor-pointer active:bg-violet-900/20 transition-colors"
-                        onClick={() => setSepVerbExpanded(o => !o)}
-                      >
-                        <div className="flex items-center gap-2">
-                          <span className={`text-violet-500/60 text-[9px] transition-transform ${sepVerbExpanded ? 'rotate-90' : ''}`}>▶</span>
-                          <span className="text-violet-300 font-bold text-xs">Separable Verb</span>
-                          <span className="text-violet-400/50 text-[10px]">离合词</span>
-                        </div>
-                        {!sepVerbExpanded && (
-                          <span className="text-violet-500/40 text-[9px]">tap to expand</span>
-                        )}
-                      </div>
-                      {sepVerbExpanded && (<>
-                      {/* Visual split display */}
-                      {chars.length >= 2 && (
-                        <div className="flex items-center justify-center gap-2 px-3 py-1.5">
-                          <span className="text-violet-200 text-lg font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{verbPart}</span>
-                          <span className="text-violet-500/60 text-[10px]">···</span>
-                          <span className="text-violet-200 text-lg font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{objPart}</span>
-                          <span className="text-violet-500/40 text-[9px] ml-1">V + insert + O</span>
-                        </div>
-                      )}
-                      {/* Examples */}
-                      {exList.length > 0 && (
-                        <div className="px-3 pb-2 space-y-1">
-                          {exList.map((ex, j) => (
-                            <div key={j} className="bg-violet-900/30 rounded px-2 py-1">
-                              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                                <span className="text-violet-200/90 font-medium text-xs" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{ex.zh}</span>
-                                <span className="text-violet-400/50 text-[9px]">{ex.py}</span>
-                              </div>
-                              <div className="text-violet-300/40 text-[9px] italic">{ex.en}</div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                      {/* Inline grammar tip */}
-                      <div className="px-3 py-1.5 bg-violet-900/20 border-t border-violet-500/15">
-                        <div className="flex items-center justify-between">
-                          <p className="text-violet-400/50 text-[9px] leading-relaxed">
-                            <span className="text-violet-300/60 font-medium">Tip:</span> Insert 了/过/modifier between verb and object —
-                            {verbPart && objPart ? <> e.g. <span className="text-violet-300/70">{verbPart}了{objPart}</span></> : ' e.g. V了O'}
-                          </p>
-                          <button
-                            onClick={(e) => { e.stopPropagation(); setGrammarTipOpen('separable'); }}
-                            className="text-violet-400/50 hover:text-violet-300 text-[9px] transition-colors shrink-0 ml-2"
-                          >More patterns</button>
-                        </div>
-                      </div>
-                      </>)}
-                    </div>
-                  );
-                })()}
-
-                {/* Particle grammar callout — unique explanation per particle word */}
-                {dv.type === 'particle' && PARTICLE_GRAMMAR[dv.hanzi] && (() => {
-                  const pg = PARTICLE_GRAMMAR[dv.hanzi];
-                  return (
-                    <div className="mx-4 mb-2 rounded-lg bg-stone-800/60 border border-stone-600/30 overflow-hidden">
-                      {/* Header */}
-                      <div className="flex items-center justify-between px-3 pt-2 pb-1">
-                        <div className="flex items-center gap-2">
-                          <span className="text-stone-300 font-bold text-xs">助词</span>
-                          <span className="text-stone-400/70 text-[10px]">{pg.function}</span>
-                        </div>
-                      </div>
-                      {/* Pattern */}
-                      <div className="flex items-center justify-center px-3 py-1.5">
-                        <span className="text-stone-200 text-sm font-mono tracking-wide bg-stone-700/40 px-3 py-1 rounded">{pg.pattern}</span>
-                      </div>
-                      {/* Grammar tip */}
-                      <div className="px-3 pb-1.5">
-                        <p className="text-stone-400/80 text-[10px] leading-relaxed">{pg.tip}</p>
-                      </div>
-                      {/* Examples */}
-                      {pg.examples.length > 0 && (
-                        <div className="px-3 pb-2 space-y-1">
-                          {pg.examples.map((ex, j) => (
-                            <div key={j} className="bg-stone-700/25 rounded px-2 py-1">
-                              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                                <span className="text-stone-200/90 font-medium text-xs" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>
-                                  {(() => {
-                                    const idx = ex.zh.indexOf(dv.hanzi);
-                                    if (idx === -1) return ex.zh;
-                                    return <>{ex.zh.slice(0, idx)}<span className="text-amber-300 font-bold">{dv.hanzi}</span>{ex.zh.slice(idx + dv.hanzi.length)}</>;
-                                  })()}
-                                </span>
-                                <span className="text-stone-500/50 text-[9px]">{ex.py}</span>
-                              </div>
-                              <div className="text-stone-400/40 text-[9px] italic">{ex.en}</div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })()}
-
-                {/* Preposition grammar callout — unique explanation per preposition */}
-                {dv.type === 'preposition' && PREPOSITION_GRAMMAR[dv.hanzi] && (() => {
-                  const pg = PREPOSITION_GRAMMAR[dv.hanzi];
-                  return (
-                    <div className="mx-4 mb-2 rounded-lg bg-sky-950/50 border border-sky-600/25 overflow-hidden">
-                      {/* Header */}
-                      <div className="flex items-center justify-between px-3 pt-2 pb-1">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sky-300 font-bold text-xs">介词</span>
-                          <span className="text-sky-400/70 text-[10px]">{pg.function}</span>
-                        </div>
-                      </div>
-                      {/* Pattern */}
-                      <div className="flex items-center justify-center px-3 py-1.5">
-                        <span className="text-sky-200 text-sm font-mono tracking-wide bg-sky-900/40 px-3 py-1 rounded">{pg.pattern}</span>
-                      </div>
-                      {/* Grammar tip */}
-                      <div className="px-3 pb-1.5">
-                        <p className="text-sky-400/70 text-[10px] leading-relaxed">{pg.tip}</p>
-                      </div>
-                      {/* Examples */}
-                      {pg.examples.length > 0 && (
-                        <div className="px-3 pb-2 space-y-1">
-                          {pg.examples.map((ex, j) => (
-                            <div key={j} className="bg-sky-900/20 rounded px-2 py-1">
-                              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                                <span className="text-sky-200/90 font-medium text-xs" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>
-                                  {(() => {
-                                    const idx = ex.zh.indexOf(dv.hanzi);
-                                    if (idx === -1) return ex.zh;
-                                    return <>{ex.zh.slice(0, idx)}<span className="text-amber-300 font-bold">{dv.hanzi}</span>{ex.zh.slice(idx + dv.hanzi.length)}</>;
-                                  })()}
-                                </span>
-                                <span className="text-sky-500/50 text-[9px]">{ex.py}</span>
-                              </div>
-                              <div className="text-sky-400/40 text-[9px] italic">{ex.en}</div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })()}
-
-                {/* Synonym pairs — "also appears as" with mini-cards */}
-                {SYNONYM_MAP.has(dv.id) && (() => {
-                  const synonyms = SYNONYM_MAP.get(dv.id)
-                    .map(id => VOCAB_BY_ID[id])
-                    .filter(sib => sib);
-                  if (synonyms.length === 0) return null;
-                  return (
-                    <div className="mx-4 mb-2 px-3 py-2 rounded-lg bg-amber-950/40 border border-amber-600/20">
-                      <div className="flex items-center justify-between mb-1.5">
-                        <p className="text-amber-500/70 text-[9px] uppercase tracking-wider font-bold">Also appears as</p>
-                        <button
-                          onClick={(e) => { e.stopPropagation(); setGrammarTipOpen('synonym'); }}
-                          className="text-amber-400/50 hover:text-amber-300 text-[9px] transition-colors"
-                        >More patterns</button>
-                      </div>
-                      <div className="space-y-1.5">
-                        {synonyms.map(sib => {
-                          const sibCard = srsMap[sib.id];
-                          const sibStudied = sibCard?.lastSeen > 0;
-                          const sibMastery = sibStudied ? Math.min(5, Math.floor((sibCard?.repetitions || 0) / 2)) : 0;
-                          return (
-                            <div
-                              key={sib.id}
-                              onClick={() => { setBreakdownOpen(sib.hanzi.length <= 2 && !!WORD_BREAKDOWN[sib.hanzi]); setSepVerbExpanded(false); setVocabDetail(sib); }}
-                              className="bg-amber-900/20 border border-amber-700/15 rounded-lg px-2.5 py-1.5 cursor-pointer hover:bg-amber-900/30 active:scale-[0.98] transition-all"
-                            >
-                              <div className="flex items-center gap-2">
-                                <span className="text-white text-sm font-bold shrink-0" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{sib.hanzi}</span>
-                                <div className="flex-1 min-w-0">
-                                  <div className="text-amber-400/70 text-[10px]">{sib.pinyin}</div>
-                                  <div className="text-amber-300/40 text-[9px] truncate">{sib.english}</div>
-                                </div>
-                                {!sibStudied && <span className="text-stone-600 text-[9px] shrink-0">🔒</span>}
-                              </div>
-                              <div className="flex items-center gap-2 mt-1">
-                                {sib.type && TYPE_STYLES[sib.type] && (
-                                  <span className={`text-[8px] px-1 py-px rounded ${TYPE_STYLES[sib.type].bg}`}>
-                                    {TYPE_STYLES[sib.type].label}
-                                  </span>
-                                )}
-                                {sibStudied && (
-                                  <div className="flex gap-0.5">
-                                    {[...Array(5)].map((_, s) => (
-                                      <div key={s} className={`w-1 h-1 rounded-full ${s < sibMastery ? 'bg-amber-500' : 'bg-stone-700'}`} />
-                                    ))}
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })()}
+                {/* ── KEY INFO SECTION (above examples) ── */}
 
                 {/* Antonym — shown for adjectives with a known opposite */}
                 {ANTONYM_MAP.has(dv.id) && (() => {
@@ -9430,13 +9223,218 @@ export default function HanziSamurai() {
                   </div>
                 )}
 
+                {/* ── EXPANDED KNOWLEDGE SECTION (below examples) ── */}
+
+                {/* Separable verb (离合词) callout — collapsible */}
+                {SEPARABLE_VERBS.has(dv.hanzi) && (() => {
+                  const exList = SEPARABLE_EXAMPLES[dv.hanzi] || [];
+                  const chars = [...dv.hanzi];
+                  const verbPart = chars.length >= 2 ? chars[0] : dv.hanzi;
+                  const objPart = chars.length >= 2 ? chars.slice(1).join('') : '';
+                  return (
+                    <div className="mx-4 mb-2 rounded-lg bg-violet-950/60 border border-violet-500/30 overflow-hidden">
+                      {/* Header — clickable to expand/collapse */}
+                      <div
+                        className="flex items-center justify-between px-3 pt-2 pb-1 cursor-pointer active:bg-violet-900/20 transition-colors"
+                        onClick={() => setSepVerbExpanded(o => !o)}
+                      >
+                        <div className="flex items-center gap-2">
+                          <span className={`text-violet-500/60 text-[9px] transition-transform ${sepVerbExpanded ? 'rotate-90' : ''}`}>▶</span>
+                          <span className="text-violet-300 font-bold text-xs">Separable Verb</span>
+                          <span className="text-violet-400/50 text-[10px]">离合词</span>
+                        </div>
+                        {!sepVerbExpanded && (
+                          <span className="text-violet-500/40 text-[9px]">tap to expand</span>
+                        )}
+                      </div>
+                      {sepVerbExpanded && (<>
+                      {/* Visual split display */}
+                      {chars.length >= 2 && (
+                        <div className="flex items-center justify-center gap-2 px-3 py-1.5">
+                          <span className="text-violet-200 text-lg font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{verbPart}</span>
+                          <span className="text-violet-500/60 text-[10px]">···</span>
+                          <span className="text-violet-200 text-lg font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{objPart}</span>
+                          <span className="text-violet-500/40 text-[9px] ml-1">V + insert + O</span>
+                        </div>
+                      )}
+                      {/* Examples */}
+                      {exList.length > 0 && (
+                        <div className="px-3 pb-2 space-y-1">
+                          {exList.map((ex, j) => (
+                            <div key={j} className="bg-violet-900/30 rounded px-2 py-1">
+                              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                                <span className="text-violet-200/90 font-medium text-xs" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{ex.zh}</span>
+                                <span className="text-violet-400/50 text-[9px]">{ex.py}</span>
+                              </div>
+                              <div className="text-violet-300/40 text-[9px] italic">{ex.en}</div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      {/* Inline grammar tip */}
+                      <div className="px-3 py-1.5 bg-violet-900/20 border-t border-violet-500/15">
+                        <div className="flex items-center justify-between">
+                          <p className="text-violet-400/50 text-[9px] leading-relaxed">
+                            <span className="text-violet-300/60 font-medium">Tip:</span> Insert 了/过/modifier between verb and object —
+                            {verbPart && objPart ? <> e.g. <span className="text-violet-300/70">{verbPart}了{objPart}</span></> : ' e.g. V了O'}
+                          </p>
+                          <button
+                            onClick={(e) => { e.stopPropagation(); setGrammarTipOpen('separable'); }}
+                            className="text-violet-400/50 hover:text-violet-300 text-[9px] transition-colors shrink-0 ml-2"
+                          >More patterns</button>
+                        </div>
+                      </div>
+                      </>)}
+                    </div>
+                  );
+                })()}
+
+                {/* Particle grammar callout */}
+                {dv.type === 'particle' && PARTICLE_GRAMMAR[dv.hanzi] && (() => {
+                  const pg = PARTICLE_GRAMMAR[dv.hanzi];
+                  return (
+                    <div className="mx-4 mb-2 rounded-lg bg-stone-800/60 border border-stone-600/30 overflow-hidden">
+                      <div className="flex items-center justify-between px-3 pt-2 pb-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-stone-300 font-bold text-xs">助词</span>
+                          <span className="text-stone-400/70 text-[10px]">{pg.function}</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-center px-3 py-1.5">
+                        <span className="text-stone-200 text-sm font-mono tracking-wide bg-stone-700/40 px-3 py-1 rounded">{pg.pattern}</span>
+                      </div>
+                      <div className="px-3 pb-1.5">
+                        <p className="text-stone-400/80 text-[10px] leading-relaxed">{pg.tip}</p>
+                      </div>
+                      {pg.examples.length > 0 && (
+                        <div className="px-3 pb-2 space-y-1">
+                          {pg.examples.map((ex, j) => (
+                            <div key={j} className="bg-stone-700/25 rounded px-2 py-1">
+                              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                                <span className="text-stone-200/90 font-medium text-xs" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>
+                                  {(() => {
+                                    const idx = ex.zh.indexOf(dv.hanzi);
+                                    if (idx === -1) return ex.zh;
+                                    return <>{ex.zh.slice(0, idx)}<span className="text-amber-300 font-bold">{dv.hanzi}</span>{ex.zh.slice(idx + dv.hanzi.length)}</>;
+                                  })()}
+                                </span>
+                                <span className="text-stone-500/50 text-[9px]">{ex.py}</span>
+                              </div>
+                              <div className="text-stone-400/40 text-[9px] italic">{ex.en}</div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+
+                {/* Preposition grammar callout */}
+                {dv.type === 'preposition' && PREPOSITION_GRAMMAR[dv.hanzi] && (() => {
+                  const pg = PREPOSITION_GRAMMAR[dv.hanzi];
+                  return (
+                    <div className="mx-4 mb-2 rounded-lg bg-sky-950/50 border border-sky-600/25 overflow-hidden">
+                      <div className="flex items-center justify-between px-3 pt-2 pb-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sky-300 font-bold text-xs">介词</span>
+                          <span className="text-sky-400/70 text-[10px]">{pg.function}</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-center px-3 py-1.5">
+                        <span className="text-sky-200 text-sm font-mono tracking-wide bg-sky-900/40 px-3 py-1 rounded">{pg.pattern}</span>
+                      </div>
+                      <div className="px-3 pb-1.5">
+                        <p className="text-sky-400/70 text-[10px] leading-relaxed">{pg.tip}</p>
+                      </div>
+                      {pg.examples.length > 0 && (
+                        <div className="px-3 pb-2 space-y-1">
+                          {pg.examples.map((ex, j) => (
+                            <div key={j} className="bg-sky-900/20 rounded px-2 py-1">
+                              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                                <span className="text-sky-200/90 font-medium text-xs" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>
+                                  {(() => {
+                                    const idx = ex.zh.indexOf(dv.hanzi);
+                                    if (idx === -1) return ex.zh;
+                                    return <>{ex.zh.slice(0, idx)}<span className="text-amber-300 font-bold">{dv.hanzi}</span>{ex.zh.slice(idx + dv.hanzi.length)}</>;
+                                  })()}
+                                </span>
+                                <span className="text-sky-500/50 text-[9px]">{ex.py}</span>
+                              </div>
+                              <div className="text-sky-400/40 text-[9px] italic">{ex.en}</div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+
+                {/* Synonym pairs — "also appears as" (studied only, locked hint for unstudied) */}
+                {SYNONYM_MAP.has(dv.id) && (() => {
+                  const allSynonyms = SYNONYM_MAP.get(dv.id)
+                    .map(id => VOCAB_BY_ID[id])
+                    .filter(sib => sib);
+                  const studiedSyns = allSynonyms.filter(sib => srsMap[sib.id]?.lastSeen > 0);
+                  const unstudiedSyns = allSynonyms.filter(sib => !srsMap[sib.id]?.lastSeen);
+                  if (studiedSyns.length === 0 && unstudiedSyns.length === 0) return null;
+                  return (
+                    <div className="mx-4 mb-2 px-3 py-2 rounded-lg bg-amber-950/40 border border-amber-600/20">
+                      <div className="flex items-center justify-between mb-1.5">
+                        <p className="text-amber-500/70 text-[9px] uppercase tracking-wider font-bold">Also appears as</p>
+                        <button
+                          onClick={(e) => { e.stopPropagation(); setGrammarTipOpen('synonym'); }}
+                          className="text-amber-400/50 hover:text-amber-300 text-[9px] transition-colors"
+                        >More patterns</button>
+                      </div>
+                      <div className="space-y-1.5">
+                        {studiedSyns.map(sib => {
+                          const sibCard = srsMap[sib.id];
+                          const sibMastery = Math.min(5, Math.floor((sibCard?.repetitions || 0) / 2));
+                          return (
+                            <div
+                              key={sib.id}
+                              onClick={() => { setBreakdownOpen(sib.hanzi.length <= 2 && !!WORD_BREAKDOWN[sib.hanzi]); setSepVerbExpanded(false); setVocabDetail(sib); }}
+                              className="bg-amber-900/20 border border-amber-700/15 rounded-lg px-2.5 py-1.5 cursor-pointer hover:bg-amber-900/30 active:scale-[0.98] transition-all"
+                            >
+                              <div className="flex items-center gap-2">
+                                <span className="text-white text-sm font-bold shrink-0" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{sib.hanzi}</span>
+                                <div className="flex-1 min-w-0">
+                                  <div className="text-amber-400/70 text-[10px]">{sib.pinyin}</div>
+                                  <div className="text-amber-300/40 text-[9px] truncate">{sib.english}</div>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-2 mt-1">
+                                {sib.type && TYPE_STYLES[sib.type] && (
+                                  <span className={`text-[8px] px-1 py-px rounded ${TYPE_STYLES[sib.type].bg}`}>
+                                    {TYPE_STYLES[sib.type].label}
+                                  </span>
+                                )}
+                                <div className="flex gap-0.5">
+                                  {[...Array(5)].map((_, s) => (
+                                    <div key={s} className={`w-1 h-1 rounded-full ${s < sibMastery ? 'bg-amber-500' : 'bg-stone-700'}`} />
+                                  ))}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                        {unstudiedSyns.length > 0 && (
+                          <div className="text-stone-600 text-[9px] flex items-center gap-1 px-1">
+                            <span>🔒</span>
+                            <span>{unstudiedSyns.length} more variant{unstudiedSyns.length > 1 ? 's' : ''} to discover</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
+
                 {/* Other meanings of this character — mini-cards with type badges */}
                 {MULTI_MEANING.has(dv.hanzi) && (() => {
                   const siblings = HANZI_TO_IDS[dv.hanzi]
                     .filter(id => id !== dv.id)
                     .map(id => VOCAB_BY_ID[id])
                     .filter(sib => sib);
-                  // Show studied siblings always; unstudied only as locked hints
                   const studiedSibs = siblings.filter(sib => srsMap[sib.id]?.lastSeen > 0);
                   const unstudiedSibs = siblings.filter(sib => !srsMap[sib.id]?.lastSeen);
                   if (studiedSibs.length === 0 && unstudiedSibs.length === 0) return null;
