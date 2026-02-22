@@ -154,7 +154,7 @@ const ANTONYM_MAP = new Map();
     // ── Reasonable & fair ──
     ['合理', '奇怪'], ['合格', '差'],
     // ── Active & passive ──
-    ['积极', '一般_ordinary'], ['主动', '随便'],
+    ['积极_active', '一般_ordinary'], ['主动', '随便'],
     // ── Optimistic ──
     ['乐观', '伤心'], ['乐观', '难过'],
   ];

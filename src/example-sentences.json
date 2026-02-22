@@ -9395,18 +9395,6 @@
       "en": "Can you help me change to another room?"
     }
   ],
-  "经过_pass through": [
-    {
-      "zh": "我经过了公园。",
-      "py": "Wǒ jīngguò le gōngyuán.",
-      "en": "I passed through the park."
-    },
-    {
-      "zh": "每天上班都要经过那座桥。",
-      "py": "Měi tiān shàngbān dōu yào jīngguò nà zuò qiáo.",
-      "en": "I pass through that bridge every day going to work."
-    }
-  ],
   "经过_after": [
     {
       "zh": "经过讨论，大家同意了。",
@@ -10163,18 +10151,6 @@
       "en": "He angrily told everyone to go away."
     }
   ],
-  "接_pick up": [
-    {
-      "zh": "我去接你。",
-      "py": "Wǒ qù jiē nǐ.",
-      "en": "I'll pick you up."
-    },
-    {
-      "zh": "他每天去学校接孩子。",
-      "py": "Tā měi tiān qù xuéxiào jiē háizi.",
-      "en": "He picks up his child from school every day."
-    }
-  ],
   "接_answer": [
     {
       "zh": "快接电话！",
@@ -10835,18 +10811,6 @@
       "en": "Be careful, don't touch the hot kettle."
     }
   ],
-  "碰_bump into": [
-    {
-      "zh": "我碰到了老同学。",
-      "py": "Wǒ pèng dào le lǎo tóngxué.",
-      "en": "I bumped into an old classmate."
-    },
-    {
-      "zh": "昨天在超市碰到了邻居。",
-      "py": "Zuótiān zài chāoshì pèng dào le línjū.",
-      "en": "I bumped into a neighbor at the supermarket."
-    }
-  ],
   "下周": [
     {
       "zh": "下周见。",
@@ -11387,18 +11351,6 @@
       "en": "He came with his wife."
     }
   ],
-  "面_MW": [
-    {
-      "zh": "一面镜子。",
-      "py": "Yí miàn jìngzi.",
-      "en": "A mirror."
-    },
-    {
-      "zh": "墙上挂了一面国旗。",
-      "py": "Qiáng shàng guà le yí miàn guóqí.",
-      "en": "A national flag hangs on the wall."
-    }
-  ],
   "面_noodles": [
     {
       "zh": "我想吃面。",
@@ -11901,18 +11853,6 @@
       "zh": "我吃了两碗米饭。",
       "py": "Wǒ chīle liǎng wǎn mǐfàn.",
       "en": "I ate two bowls of rice."
-    }
-  ],
-  "过去_go over": [
-    {
-      "zh": "你过去看看。",
-      "py": "Nǐ guòqù kànkan.",
-      "en": "Go over and take a look."
-    },
-    {
-      "zh": "他走过去帮了她。",
-      "py": "Tā zǒu guòqù bāngle tā.",
-      "en": "He walked over and helped her."
     }
   ],
   "过去_past": [
@@ -23387,18 +23327,6 @@
       "en": "We're almost late, hurry up and leave!"
     }
   ],
-  "应用": [
-    {
-      "zh": "这个应用很好。",
-      "py": "Zhège yìngyòng hěn hǎo.",
-      "en": "This application is great."
-    },
-    {
-      "zh": "这项技术被广泛应用。",
-      "py": "Zhè xiàng jìshù bèi guǎngfàn yìngyòng.",
-      "en": "This technology is widely applied."
-    }
-  ],
   "赶快": [
     {
       "zh": "赶快来吧！",
@@ -25329,18 +25257,6 @@
       "zh": "他的钱很少，买不起那件衣服。",
       "py": "Tā de qián hěn shǎo, mǎi bu qǐ nà jiàn yīfu.",
       "en": "He has very little money and can't afford that piece of clothing."
-    }
-  ],
-  "少_young": [
-    {
-      "zh": "少年时代很快乐。",
-      "py": "Shàonián shídài hěn kuàilè.",
-      "en": "Youth is a happy time."
-    },
-    {
-      "zh": "这位少年作家才十五岁就出了第一本书。",
-      "py": "Zhè wèi shàonián zuòjiā cái shíwǔ suì jiù chū le dì yī běn shū.",
-      "en": "This young writer published their first book at only fifteen."
     }
   ],
   "过_pass": [
@@ -28929,6 +28845,174 @@
       "zh": "天上飞过一群鸟。",
       "py": "Tiān shàng fēi guò yì qún niǎo.",
       "en": "A flock of birds flew across the sky."
+    }
+  ],
+  "会_will": [
+    {
+      "zh": "明天会下雨。",
+      "py": "Míngtiān huì xià yǔ.",
+      "en": "It will rain tomorrow."
+    },
+    {
+      "zh": "他会来的。",
+      "py": "Tā huì lái de.",
+      "en": "He will come."
+    }
+  ],
+  "打_play": [
+    {
+      "zh": "我们去打篮球吧。",
+      "py": "Wǒmen qù dǎ lánqiú ba.",
+      "en": "Let's go play basketball."
+    },
+    {
+      "zh": "他每天打乒乓球。",
+      "py": "Tā měi tiān dǎ pīngpāngqiú.",
+      "en": "He plays table tennis every day."
+    }
+  ],
+  "过_spend": [
+    {
+      "zh": "你在家过的春节吗？",
+      "py": "Nǐ zài jiā guò de Chūnjié ma?",
+      "en": "Did you spend Spring Festival at home?"
+    },
+    {
+      "zh": "我们一起过了一个快乐的周末。",
+      "py": "Wǒmen yìqǐ guò le yí ge kuàilè de zhōumò.",
+      "en": "We spent a happy weekend together."
+    }
+  ],
+  "下面_next": [
+    {
+      "zh": "下面请看第二张图片。",
+      "py": "Xiàmiàn qǐng kàn dì èr zhāng túpiàn.",
+      "en": "Next, please look at the second picture."
+    },
+    {
+      "zh": "下面我来介绍一下。",
+      "py": "Xiàmiàn wǒ lái jièshào yíxià.",
+      "en": "Next, let me introduce."
+    }
+  ],
+  "证明_certificate": [
+    {
+      "zh": "请出示你的工作证明。",
+      "py": "Qǐng chūshì nǐ de gōngzuò zhèngmíng.",
+      "en": "Please show your work certificate."
+    },
+    {
+      "zh": "我需要一份收入证明。",
+      "py": "Wǒ xūyào yí fèn shōurù zhèngmíng.",
+      "en": "I need an income certificate."
+    }
+  ],
+  "积极_active": [
+    {
+      "zh": "他积极参加学校的活动。",
+      "py": "Tā jījí cānjiā xuéxiào de huódòng.",
+      "en": "He actively participates in school activities."
+    },
+    {
+      "zh": "大家都很积极地讨论这个问题。",
+      "py": "Dàjiā dōu hěn jījí de tǎolùn zhège wèntí.",
+      "en": "Everyone actively discussed this issue."
+    }
+  ],
+  "钟_bell": [
+    {
+      "zh": "教堂的钟响了。",
+      "py": "Jiàotáng de zhōng xiǎng le.",
+      "en": "The church bell rang."
+    },
+    {
+      "zh": "钟声在远处传来。",
+      "py": "Zhōngshēng zài yuǎnchù chuán lái.",
+      "en": "The sound of bells came from afar."
+    }
+  ],
+  "应用_apply": [
+    {
+      "zh": "这个应用很好。",
+      "py": "Zhège yìngyòng hěn hǎo.",
+      "en": "This application is great."
+    },
+    {
+      "zh": "这项技术被广泛应用。",
+      "py": "Zhè xiàng jìshù bèi guǎngfàn yìngyòng.",
+      "en": "This technology is widely applied."
+    }
+  ],
+  "应用_application": [
+    {
+      "zh": "这个应用很好用。",
+      "py": "Zhège yìngyòng hěn hǎoyòng.",
+      "en": "This application is very useful."
+    },
+    {
+      "zh": "手机上有很多应用。",
+      "py": "Shǒujī shàng yǒu hěn duō yìngyòng.",
+      "en": "There are many apps on the phone."
+    }
+  ],
+  "经过_pass_through": [
+    {
+      "zh": "我经过了公园。",
+      "py": "Wǒ jīngguò le gōngyuán.",
+      "en": "I passed through the park."
+    },
+    {
+      "zh": "每天上班都要经过那座桥。",
+      "py": "Měi tiān shàngbān dōu yào jīngguò nà zuò qiáo.",
+      "en": "I pass through that bridge every day going to work."
+    }
+  ],
+  "接_pick_up": [
+    {
+      "zh": "我去接你。",
+      "py": "Wǒ qù jiē nǐ.",
+      "en": "I'll pick you up."
+    },
+    {
+      "zh": "他每天去学校接孩子。",
+      "py": "Tā měi tiān qù xuéxiào jiē háizi.",
+      "en": "He picks up his child from school every day."
+    }
+  ],
+  "碰_bump_into": [
+    {
+      "zh": "我碰到了老同学。",
+      "py": "Wǒ pèng dào le lǎo tóngxué.",
+      "en": "I bumped into an old classmate."
+    },
+    {
+      "zh": "昨天在超市碰到了邻居。",
+      "py": "Zuótiān zài chāoshì pèng dào le línjū.",
+      "en": "I bumped into a neighbor at the supermarket."
+    }
+  ],
+  "面_mw": [
+    {
+      "zh": "一面镜子。",
+      "py": "Yí miàn jìngzi.",
+      "en": "A mirror."
+    },
+    {
+      "zh": "墙上挂了一面国旗。",
+      "py": "Qiáng shàng guà le yí miàn guóqí.",
+      "en": "A national flag hangs on the wall."
+    }
+  ],
+  "过去_go_over": [
+    {
+      "zh": "你过去看看。",
+      "py": "Nǐ guòqù kànkan.",
+      "en": "Go over and take a look."
+    },
+    {
+      "zh": "他走过去帮了她。",
+      "py": "Tā zǒu guòqù bāngle tā.",
+      "en": "He walked over and helped her."
     }
   ]
 }
