@@ -29,6 +29,9 @@ const SYNONYM_MAP = new Map(); // word ID → array of synonym IDs
       if (a.hanzi === b.hanzi || a.hanzi.length >= b.hanzi.length) continue;
       if (b.hanzi.indexOf(a.hanzi) === -1) continue;
       if (primaryMeaning(a.english) !== primaryMeaning(b.english)) continue;
+      // Only link words with the same grammar type — different types aren't interchangeable
+      // (e.g. 帮 verb ≠ 帮忙 separable verb, 看 verb ≠ 看病 noun)
+      if (a.type && b.type && a.type !== b.type) continue;
       const diff = b.hanzi.replace(a.hanzi, '');
       // Filter systematic patterns
       if (colorChars.has(a.hanzi) && diff.includes('色')) continue;
