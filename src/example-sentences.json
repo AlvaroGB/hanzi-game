@@ -12467,16 +12467,28 @@
       "en": "I am very familiar with this place."
     }
   ],
-  "一般": [
+  "一般_generally": [
+    {
+      "zh": "我一般早上七点起床。",
+      "py": "Wǒ yībān zǎoshang qī diǎn qǐchuáng.",
+      "en": "I generally get up at seven in the morning."
+    },
+    {
+      "zh": "他一般坐地铁上班。",
+      "py": "Tā yībān zuò dìtiě shàngbān.",
+      "en": "He usually takes the subway to work."
+    }
+  ],
+  "一般_ordinary": [
     {
       "zh": "味道一般。",
       "py": "Wèidào yībān.",
       "en": "The taste is so-so."
     },
     {
-      "zh": "我一般早上七点起床。",
-      "py": "Wǒ yībān zǎoshang qī diǎn qǐchuáng.",
-      "en": "I generally get up at seven in the morning."
+      "zh": "这家饭馆的菜很一般。",
+      "py": "Zhè jiā fànguǎn de cài hěn yībān.",
+      "en": "The food at this restaurant is very ordinary."
     }
   ],
   "今后": [

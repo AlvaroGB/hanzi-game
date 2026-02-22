@@ -9604,11 +9604,19 @@
     "type": "adverb"
   },
   {
-    "id": "一般",
+    "id": "一般_generally",
     "hanzi": "一般",
     "pinyin": "yībān",
     "hsk": 2,
-    "english": "generally",
+    "english": "generally; usually",
+    "type": "adverb"
+  },
+  {
+    "id": "一般_ordinary",
+    "hanzi": "一般",
+    "pinyin": "yībān",
+    "hsk": 2,
+    "english": "ordinary; average",
     "type": "adjective"
   },
   {
