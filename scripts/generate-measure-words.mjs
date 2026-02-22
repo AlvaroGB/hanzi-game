@@ -361,16 +361,54 @@ const EXPLICIT = {
 
   // Lamps — 盏
   '灯': ['zhan'],
+
+  // ── Mistyped nouns (listed as verb/adj/etc but genuinely need MW) ──
+  '奶': ['bei', 'ge'], '国': ['ge'], '油': ['ping', 'ge'],
+  '药': ['ge', 'ping'], '市': ['ge', 'zuo'], '碗': ['ge'],
+  '蛋': ['ge'], '钟': ['ge'], '证': ['ge', 'zhang'],
+  '村': ['ge'], '皮': ['kuai', 'zhang'], '铁': ['kuai'],
+  '环': ['ge'], '金': ['kuai'], '银': ['kuai'],
+  '土': ['kuai'], '组': ['ge'], '团': ['ge'],
 };
 
+// ── Entries that should NEVER get measure words ──
+// (adverbs, phrases, time expressions, verb-only entries misclassified as nouns)
+const SKIP_IDS = new Set([
+  // Adverbs / phrases wrongly typed as noun
+  '一起', '一点儿', '有些', '真的', '一边', '还有', '重新', '平时',
+  '从小', '不一定', '不如', '不太', '不要', '只能', '就要', '经常',
+  '快要', '一定', '今后', '一般', '多久', '眼前', '只有', '如何',
+  '通常', '实际上', '大概', '始终', '将近',
+  // Locational phrases (not countable)
+  '路上', '车上', '家里', '左边', '右边', '前边', '后边', '上边', '下边',
+  '东边', '西边', '南边', '北边', '对面', '旁边', '附近', '中间',
+  '里面', '外面', '上面', '下面', '前面', '后面', '左面', '右面',
+  // Pure verbs misclassified as noun
+  '听到', '回去', '看病', '记得', '忘记', '帮忙', '上班', '下班', '起床',
+  // Time that can't take MW in usual sense
+  '今年', '去年', '明年', '今天', '昨天', '明天', '现在', '以前', '以后',
+  '后来', '刚才', '最近', '将来', '目前', '当时', '上午', '下午', '早上',
+  '晚上', '中午', '半年',
+  // Negatives / modals / conjunctions
+  '没有', '没关系', '不用', '不过', '不但', '不仅', '不管', '不论',
+  // Misc abstract non-countable
+  '有时候', '到处', '有人', '各地', '一切', '各位',
+  '大部分', '其中', '之间', '以来', '以内', '以外', '之前', '之后',
+  '左右', '大约', '差不多', '至少', '甚至', '尤其', '另外', '此外',
+]);
+
 // ── Pattern-based assignment — fallback for nouns not in EXPLICIT ──
-function assignByPattern(english, hanzi) {
+function assignByPattern(english, hanzi, id) {
+  // Hard skip list takes priority
+  if (SKIP_IDS.has(id) || SKIP_IDS.has(hanzi)) return null;
+
   const en = english.toLowerCase();
 
-  // Skip non-countable / verb-like entries
+  // Skip non-countable / verb-like entries by pattern
   if (/^(to |go |get |see |come |make |take |do |have |be )/.test(en)) return null;
-  if (/^(remember|forget|help|together|really|some|all|every|each)/.test(en)) return null;
-  if (/side$|^on |^at |^in /.test(en)) return null;
+  if (/^(remember|forget|help|together|really|some|all|every|each|already|still|often|always|never|also|very|too|just|only|again|perhaps|maybe|probably|certainly|especially|suddenly|gradually|finally|actually|definitely|usually|generally|nearly|almost|quite|rather|pretty|fairly|extremely)/.test(en)) return null;
+  if (/side$|^on |^at |^in |^from /.test(en)) return null;
+  if (/^(not |don't|no |can |will |about to|how |this |that |since |if |but )/.test(en)) return null;
 
   // People
   if (/(person|people|man|woman|boy|girl|child|baby|student|teacher|doctor|nurse|driver|worker|manager|boss|chief|professor|officer|soldier|author|writer|artist|player|actor|singer|cook|lawyer|judge|guest|host|neighbor|relative|ancestor|thief|hero|king|queen|prince|princess|god|angel)/.test(en)) return ['ge', 'wei'];
@@ -488,12 +526,17 @@ let patternCount = 0;
 let skippedCount = 0;
 
 for (const noun of nouns) {
+  // Skip list takes priority over everything
+  if (SKIP_IDS.has(noun.id) || SKIP_IDS.has(noun.hanzi)) {
+    skippedCount++;
+    continue;
+  }
   // Check explicit override first
   if (EXPLICIT[noun.hanzi]) {
     mapping[noun.id] = EXPLICIT[noun.hanzi];
     explicitCount++;
   } else {
-    const result = assignByPattern(noun.english, noun.hanzi);
+    const result = assignByPattern(noun.english, noun.hanzi, noun.id);
     if (result) {
       mapping[noun.id] = result;
       patternCount++;
@@ -510,6 +553,7 @@ let crossTypeCount = 0;
 for (const entry of data) {
   if (entry.type === 'noun') continue; // Already processed above
   if (mapping[entry.id]) continue; // Already assigned
+  if (SKIP_IDS.has(entry.id) || SKIP_IDS.has(entry.hanzi)) continue;
   if (EXPLICIT[entry.hanzi]) {
     mapping[entry.id] = EXPLICIT[entry.hanzi];
     crossTypeCount++;
