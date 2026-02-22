@@ -5,6 +5,7 @@ import { ALL_VOCAB, HANZI_TO_IDS, MULTI_MEANING, VOCAB_BY_ID, SYNONYM_MAP, EXAMP
 import { SEPARABLE_VERBS, SEPARABLE_EXAMPLES } from './constants/separableVerbs.js';
 import TYPE_STYLES from './constants/typeStyles.js';
 import PARTICLE_GRAMMAR from './constants/particleGrammar.js';
+import { MW_DEFS, NOUN_MW } from './constants/measureWords.js';
 import WORD_BREAKDOWN from './constants/wordBreakdown.js';
 import ENEMY_DIALOGUES from './constants/enemyDialogues.js';
 import { LOCATION_THEMES, getLocationTheme } from './constants/locationThemes.js';
@@ -9045,6 +9046,30 @@ export default function HanziSamurai() {
                     </div>
                   </div>
                 </div>
+
+                {/* Measure word — shown for any word with an assigned MW */}
+                {NOUN_MW[dv.id] && (() => {
+                  const mwKeys = NOUN_MW[dv.id];
+                  const primaryMw = MW_DEFS[mwKeys[0]];
+                  if (!primaryMw) return null;
+                  const altMws = mwKeys.slice(1).map(k => MW_DEFS[k]).filter(Boolean);
+                  return (
+                    <div className="flex items-center gap-2 px-4 pb-2">
+                      <span className="text-teal-500/60 text-[9px]">量词</span>
+                      <div className="flex items-center gap-1.5 bg-teal-950/40 border border-teal-600/20 rounded-lg px-2 py-0.5">
+                        <span className="text-teal-200 text-sm font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>
+                          {'一' + primaryMw.hz + dv.hanzi}
+                        </span>
+                        <span className="text-teal-400/60 text-[9px]">{primaryMw.py}</span>
+                      </div>
+                      {altMws.length > 0 && (
+                        <span className="text-stone-600 text-[8px]">
+                          also: {altMws.map(m => m.hz + ' ' + m.py).join(', ')}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 {/* Separable verb (离合词) callout — all examples + inline grammar tip */}
                 {SEPARABLE_VERBS.has(dv.hanzi) && (() => {
