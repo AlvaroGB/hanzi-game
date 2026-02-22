@@ -9125,29 +9125,30 @@ export default function HanziSamurai() {
                     .map(id => VOCAB_BY_ID[id])
                     .filter(ant => ant);
                   if (antonyms.length === 0) return null;
+                  const studiedAnts = antonyms.filter(ant => srsMap[ant.id]?.lastSeen > 0);
+                  const unstudiedAnts = antonyms.filter(ant => !srsMap[ant.id]?.lastSeen);
+                  if (studiedAnts.length === 0 && unstudiedAnts.length === 0) return null;
                   return (
                     <div className="mx-4 mb-2 px-3 py-2 rounded-lg bg-rose-950/40 border border-rose-600/20">
                       <p className="text-rose-500/70 text-[9px] uppercase tracking-wider font-bold mb-1.5">Antonym</p>
-                      <div className="space-y-1.5">
-                        {antonyms.map(ant => {
-                          const antCard = srsMap[ant.id];
-                          const antStudied = antCard?.lastSeen > 0;
-                          const antMastery = antStudied ? Math.min(5, Math.floor((antCard?.repetitions || 0) / 2)) : 0;
-                          return (
-                            <div
-                              key={ant.id}
-                              onClick={() => { setBreakdownOpen(ant.hanzi.length <= 2 && !!WORD_BREAKDOWN[ant.hanzi]); setSepVerbExpanded(false); setVocabDetail(ant); }}
-                              className="bg-rose-900/20 border border-rose-700/15 rounded-lg px-2.5 py-1.5 cursor-pointer hover:bg-rose-900/30 active:scale-[0.98] transition-all"
-                            >
-                              <div className="flex items-center gap-2">
-                                <span className="text-white text-sm font-bold shrink-0" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{ant.hanzi}</span>
-                                <div className="flex-1 min-w-0">
-                                  <div className="text-rose-400/70 text-[10px]">{ant.pinyin}</div>
-                                  <div className="text-rose-300/40 text-[9px] truncate">{ant.english}</div>
+                      {studiedAnts.length > 0 ? (
+                        <div className="space-y-1.5">
+                          {studiedAnts.map(ant => {
+                            const antCard = srsMap[ant.id];
+                            const antMastery = Math.min(5, Math.floor((antCard?.repetitions || 0) / 2));
+                            return (
+                              <div
+                                key={ant.id}
+                                onClick={() => { setBreakdownOpen(ant.hanzi.length <= 2 && !!WORD_BREAKDOWN[ant.hanzi]); setSepVerbExpanded(false); setVocabDetail(ant); }}
+                                className="bg-rose-900/20 border border-rose-700/15 rounded-lg px-2.5 py-1.5 cursor-pointer hover:bg-rose-900/30 active:scale-[0.98] transition-all"
+                              >
+                                <div className="flex items-center gap-2">
+                                  <span className="text-white text-sm font-bold shrink-0" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{ant.hanzi}</span>
+                                  <div className="flex-1 min-w-0">
+                                    <div className="text-rose-400/70 text-[10px]">{ant.pinyin}</div>
+                                    <div className="text-rose-300/40 text-[9px] truncate">{ant.english}</div>
+                                  </div>
                                 </div>
-                                {!antStudied && <span className="text-stone-600 text-[9px] shrink-0">🔒</span>}
-                              </div>
-                              {antStudied && (
                                 <div className="flex items-center gap-2 mt-1">
                                   <div className="flex gap-0.5">
                                     {[...Array(5)].map((_, s) => (
@@ -9155,11 +9156,16 @@ export default function HanziSamurai() {
                                     ))}
                                   </div>
                                 </div>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
+                              </div>
+                            );
+                          })}
+                          {unstudiedAnts.length > 0 && (
+                            <p className="text-rose-400/30 text-[9px] mt-1">🔒 {unstudiedAnts.length} more antonym{unstudiedAnts.length > 1 ? 's' : ''} to discover</p>
+                          )}
+                        </div>
+                      ) : (
+                        <p className="text-rose-400/30 text-[9px]">🔒 {unstudiedAnts.length} antonym{unstudiedAnts.length > 1 ? 's' : ''} to discover</p>
+                      )}
                     </div>
                   );
                 })()}
