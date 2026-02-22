@@ -62,4 +62,27 @@ const SYNONYM_MAP = new Map(); // word ID → array of synonym IDs
   }
 })();
 
-export { ALL_VOCAB, HANZI_TO_IDS, MULTI_MEANING, VOCAB_BY_ID, SYNONYM_MAP, EXAMPLE_SENTENCES };
+// ── Antonym pairs for adjectives — bidirectional map (vocab ID → antonym vocab ID) ──
+const ANTONYM_MAP = new Map();
+(() => {
+  const pairs = [
+    ['大', '小'], ['高', '低'], ['快', '慢'], ['冷', '热'], ['远', '近'],
+    ['新', '旧'], ['贵', '便宜'], ['长_long', '短'], ['难', '容易'], ['好', '坏'],
+    ['多', '少_few'], ['轻', '重'], ['黑', '白'], ['饿', '饱'], ['干净', '脏'],
+    ['安静', '吵'], ['简单', '复杂'], ['安全', '危险'], ['开心', '伤心'],
+    ['漂亮', '难看'], ['好听', '难听'], ['好看', '难看'], ['快乐', '痛苦'],
+    ['对_correct', '错'], ['男', '女'], ['早', '晚'], ['满_full', '空_empty'],
+    ['亮', '黑'], ['舒服', '难受'], ['高兴', '伤心'], ['热情', '冷'],
+    ['美丽', '难看'], ['正确', '错'], ['幸福', '痛苦'],
+  ];
+  for (const [aId, bId] of pairs) {
+    if (VOCAB_BY_ID[aId] && VOCAB_BY_ID[bId]) {
+      if (!ANTONYM_MAP.has(aId)) ANTONYM_MAP.set(aId, []);
+      if (!ANTONYM_MAP.get(aId).includes(bId)) ANTONYM_MAP.get(aId).push(bId);
+      if (!ANTONYM_MAP.has(bId)) ANTONYM_MAP.set(bId, []);
+      if (!ANTONYM_MAP.get(bId).includes(aId)) ANTONYM_MAP.get(bId).push(aId);
+    }
+  }
+})();
+
+export { ALL_VOCAB, HANZI_TO_IDS, MULTI_MEANING, VOCAB_BY_ID, SYNONYM_MAP, ANTONYM_MAP, EXAMPLE_SENTENCES };
