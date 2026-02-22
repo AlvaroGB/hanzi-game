@@ -49,6 +49,17 @@ const SYNONYM_MAP = new Map(); // word ID → array of synonym IDs
       if (!SYNONYM_MAP.get(b.id).includes(a.id)) SYNONYM_MAP.get(b.id).push(a.id);
     }
   }
+  // Manual overrides: pairs that automatic filters wrongly exclude
+  // (e.g. 记→记得 blocked by verb-complement filter on 得)
+  const manualPairs = [['记', '记得']];
+  for (const [aId, bId] of manualPairs) {
+    if (VOCAB_BY_ID[aId] && VOCAB_BY_ID[bId]) {
+      if (!SYNONYM_MAP.has(aId)) SYNONYM_MAP.set(aId, []);
+      if (!SYNONYM_MAP.get(aId).includes(bId)) SYNONYM_MAP.get(aId).push(bId);
+      if (!SYNONYM_MAP.has(bId)) SYNONYM_MAP.set(bId, []);
+      if (!SYNONYM_MAP.get(bId).includes(aId)) SYNONYM_MAP.get(bId).push(aId);
+    }
+  }
 })();
 
 export { ALL_VOCAB, HANZI_TO_IDS, MULTI_MEANING, VOCAB_BY_ID, SYNONYM_MAP, EXAMPLE_SENTENCES };

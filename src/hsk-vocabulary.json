@@ -10,7 +10,7 @@
   {
     "id": "半年",
     "hanzi": "半年",
-    "pinyin": "bàn nián",
+    "pinyin": "bànnián",
     "hsk": 1,
     "english": "half a year",
     "type": "noun"
@@ -26,7 +26,7 @@
   {
     "id": "请坐",
     "hanzi": "请坐",
-    "pinyin": "qǐng zuò",
+    "pinyin": "qǐngzuò",
     "hsk": 1,
     "english": "please sit",
     "type": "phrase"
@@ -146,7 +146,7 @@
   {
     "id": "车上",
     "hanzi": "车上",
-    "pinyin": "chē shang",
+    "pinyin": "chēshang",
     "hsk": 1,
     "english": "in the car",
     "type": "noun"
@@ -274,7 +274,7 @@
   {
     "id": "真的",
     "hanzi": "真的",
-    "pinyin": "zhēn de",
+    "pinyin": "zhēnde",
     "hsk": 1,
     "english": "really",
     "type": "adverb"
@@ -282,7 +282,7 @@
   {
     "id": "家里",
     "hanzi": "家里",
-    "pinyin": "jiā li",
+    "pinyin": "jiāli",
     "hsk": 1,
     "english": "at home",
     "type": "noun"
@@ -322,7 +322,7 @@
   {
     "id": "坐下",
     "hanzi": "坐下",
-    "pinyin": "zuò xia",
+    "pinyin": "zuòxia",
     "hsk": 1,
     "english": "sit down",
     "type": "verb"
@@ -330,7 +330,7 @@
   {
     "id": "没什么",
     "hanzi": "没什么",
-    "pinyin": "méi shénme",
+    "pinyin": "méishénme",
     "hsk": 1,
     "english": "it's nothing",
     "type": "phrase"
@@ -402,7 +402,7 @@
   {
     "id": "下次",
     "hanzi": "下次",
-    "pinyin": "xià cì",
+    "pinyin": "xiàcì",
     "hsk": 1,
     "english": "next time",
     "type": "noun"
@@ -490,7 +490,7 @@
   {
     "id": "还有",
     "hanzi": "还有",
-    "pinyin": "hái yǒu",
+    "pinyin": "háiyǒu",
     "hsk": 1,
     "english": "also",
     "type": "adverb"
@@ -538,7 +538,7 @@
   {
     "id": "没关系",
     "hanzi": "没关系",
-    "pinyin": "méi guānxi",
+    "pinyin": "méiguānxi",
     "hsk": 1,
     "english": "no problem",
     "type": "phrase"
@@ -596,7 +596,7 @@
     "hanzi": "本",
     "pinyin": "běn",
     "hsk": 1,
-    "english": "measure word (books)",
+    "english": "measure word (books, notebooks)",
     "type": "measure word"
   },
   {
@@ -962,7 +962,7 @@
   {
     "id": "下雨",
     "hanzi": "下雨",
-    "pinyin": "xià yǔ",
+    "pinyin": "xiàyǔ",
     "hsk": 1,
     "english": "rain",
     "type": "verb"
@@ -1026,7 +1026,7 @@
   {
     "id": "打球",
     "hanzi": "打球",
-    "pinyin": "dǎ qiú",
+    "pinyin": "dǎqiú",
     "hsk": 1,
     "english": "play ball",
     "type": "verb"
@@ -1042,7 +1042,7 @@
   {
     "id": "打电话",
     "hanzi": "打电话",
-    "pinyin": "dǎ diànhuà",
+    "pinyin": "dǎdiànhuà",
     "hsk": 1,
     "english": "make a call",
     "type": "verb"
@@ -1092,7 +1092,7 @@
     "hanzi": "岁",
     "pinyin": "suì",
     "hsk": 1,
-    "english": "years old",
+    "english": "measure word (years of age)",
     "type": "measure word"
   },
   {
@@ -1370,7 +1370,7 @@
   {
     "id": "是不是",
     "hanzi": "是不是",
-    "pinyin": "shì bu shì",
+    "pinyin": "shìbushì",
     "hsk": 1,
     "english": "is it?",
     "type": "phrase"
@@ -1669,7 +1669,7 @@
     "hanzi": "块",
     "pinyin": "kuài",
     "hsk": 1,
-    "english": "MW for pieces, yuan (money)",
+    "english": "measure word (pieces, money/yuan)",
     "type": "measure word",
     "examples": [
       {
@@ -1900,7 +1900,7 @@
   {
     "id": "楼上",
     "hanzi": "楼上",
-    "pinyin": "lóu shàng",
+    "pinyin": "lóushàng",
     "hsk": 1,
     "english": "upstairs",
     "type": "noun"
@@ -1948,7 +1948,7 @@
   {
     "id": "楼下",
     "hanzi": "楼下",
-    "pinyin": "lóu xià",
+    "pinyin": "lóuxià",
     "hsk": 1,
     "english": "downstairs",
     "type": "noun"
@@ -2220,7 +2220,7 @@
   {
     "id": "国外",
     "hanzi": "国外",
-    "pinyin": "guó wài",
+    "pinyin": "guówài",
     "hsk": 1,
     "english": "abroad",
     "type": "noun"
@@ -2279,7 +2279,7 @@
     "hanzi": "口",
     "pinyin": "kǒu",
     "hsk": 1,
-    "english": "MW for family members, bites",
+    "english": "measure word (family members, bites)",
     "type": "measure word",
     "examples": [
       {
@@ -2344,7 +2344,7 @@
     "hanzi": "次",
     "pinyin": "cì",
     "hsk": 1,
-    "english": "time (occurrence)",
+    "english": "measure word (occurrences)",
     "type": "measure word"
   },
   {
@@ -2438,7 +2438,7 @@
   {
     "id": "开玩笑",
     "hanzi": "开玩笑",
-    "pinyin": "kāi wánxiào",
+    "pinyin": "kāiwánxiào",
     "hsk": 1,
     "english": "joke",
     "type": "verb"
@@ -2824,7 +2824,7 @@
     "hanzi": "个",
     "pinyin": "gè",
     "hsk": 1,
-    "english": "(measure word)",
+    "english": "measure word (general, default)",
     "type": "measure word"
   },
   {
@@ -2840,7 +2840,7 @@
     "hanzi": "元",
     "pinyin": "yuán",
     "hsk": 1,
-    "english": "yuan",
+    "english": "measure word (yuan, currency)",
     "type": "measure word"
   },
   {
@@ -3152,7 +3152,7 @@
     "hanzi": "间",
     "pinyin": "jiān",
     "hsk": 1,
-    "english": "(room MW)",
+    "english": "measure word (rooms)",
     "type": "measure word"
   },
   {
@@ -3241,7 +3241,7 @@
     "hanzi": "页",
     "pinyin": "yè",
     "hsk": 1,
-    "english": "MW for pages",
+    "english": "measure word (pages)",
     "type": "measure word",
     "examples": [
       {
@@ -3299,7 +3299,7 @@
     "hanzi": "毛",
     "pinyin": "máo",
     "hsk": 1,
-    "english": "MW for money (0.1 yuan)",
+    "english": "measure word (0.1 yuan, dimes)",
     "type": "measure word",
     "examples": [
       {
@@ -3426,7 +3426,7 @@
   {
     "id": "上次",
     "hanzi": "上次",
-    "pinyin": "shàng cì",
+    "pinyin": "shàngcì",
     "hsk": 1,
     "english": "last time",
     "type": "noun"
@@ -3498,7 +3498,7 @@
   {
     "id": "上车",
     "hanzi": "上车",
-    "pinyin": "shàng chē",
+    "pinyin": "shàngchē",
     "hsk": 1,
     "english": "get on",
     "type": "verb"
@@ -3610,7 +3610,7 @@
   {
     "id": "干什么",
     "hanzi": "干什么",
-    "pinyin": "gàn shénme",
+    "pinyin": "gànshénme",
     "hsk": 1,
     "english": "do what",
     "type": "phrase"
@@ -3706,7 +3706,7 @@
   {
     "id": "不客气",
     "hanzi": "不客气",
-    "pinyin": "bù kèqì",
+    "pinyin": "bùkèqì",
     "hsk": 1,
     "english": "you're welcome",
     "type": "phrase"
@@ -3746,7 +3746,7 @@
   {
     "id": "不大",
     "hanzi": "不大",
-    "pinyin": "bù dà",
+    "pinyin": "bùdà",
     "hsk": 1,
     "english": "not very",
     "type": "adverb"
@@ -3906,7 +3906,7 @@
   {
     "id": "请进",
     "hanzi": "请进",
-    "pinyin": "qǐng jìn",
+    "pinyin": "qǐngjìn",
     "hsk": 1,
     "english": "please come in",
     "type": "phrase"
@@ -3970,7 +3970,7 @@
   {
     "id": "回家",
     "hanzi": "回家",
-    "pinyin": "huí jiā",
+    "pinyin": "huíjiā",
     "hsk": 1,
     "english": "go home",
     "type": "verb"
@@ -4058,7 +4058,7 @@
   {
     "id": "下车",
     "hanzi": "下车",
-    "pinyin": "xià chē",
+    "pinyin": "xiàchē",
     "hsk": 1,
     "english": "get off",
     "type": "verb"
@@ -4165,7 +4165,7 @@
     "hanzi": "杯",
     "pinyin": "bēi",
     "hsk": 1,
-    "english": "MW for cups of liquid",
+    "english": "measure word (cups of liquid)",
     "type": "measure word",
     "examples": [
       {
@@ -4356,7 +4356,7 @@
   {
     "id": "网上",
     "hanzi": "网上",
-    "pinyin": "wǎng shang",
+    "pinyin": "wǎngshang",
     "hsk": 1,
     "english": "online",
     "type": "noun"
@@ -4684,7 +4684,7 @@
   {
     "id": "交给",
     "hanzi": "交给",
-    "pinyin": "jiāo gěi",
+    "pinyin": "jiāogěi",
     "hsk": 2,
     "english": "hand over",
     "type": "verb"
@@ -4788,7 +4788,7 @@
   {
     "id": "骑车",
     "hanzi": "骑车",
-    "pinyin": "qí chē",
+    "pinyin": "qíchē",
     "hsk": 2,
     "english": "ride a bike",
     "type": "verb"
@@ -4868,7 +4868,7 @@
   {
     "id": "那时候",
     "hanzi": "那时候",
-    "pinyin": "nà shíhou",
+    "pinyin": "nàshíhou",
     "hsk": 2,
     "english": "at that time",
     "type": "noun"
@@ -4876,7 +4876,7 @@
   {
     "id": "挺好",
     "hanzi": "挺好",
-    "pinyin": "tǐng hǎo",
+    "pinyin": "tǐnghǎo",
     "hsk": 2,
     "english": "pretty good",
     "type": "adjective"
@@ -4884,7 +4884,7 @@
   {
     "id": "越来越",
     "hanzi": "越来越",
-    "pinyin": "yuè lái yuè",
+    "pinyin": "yuèláiyuè",
     "hsk": 2,
     "english": "more and more",
     "type": "adverb"
@@ -4908,7 +4908,7 @@
   {
     "id": "常用",
     "hanzi": "常用",
-    "pinyin": "cháng yòng",
+    "pinyin": "chángyòng",
     "hsk": 2,
     "english": "commonly used",
     "type": "adjective"
@@ -5046,7 +5046,7 @@
     "hanzi": "遍",
     "pinyin": "biàn",
     "hsk": 2,
-    "english": "times",
+    "english": "measure word (complete actions)",
     "type": "measure word"
   },
   {
@@ -5270,7 +5270,7 @@
     "hanzi": "头",
     "pinyin": "tóu",
     "hsk": 2,
-    "english": "(measure word)",
+    "english": "measure word (large animals)",
     "type": "measure word"
   },
   {
@@ -5495,7 +5495,7 @@
     "hanzi": "套",
     "pinyin": "tào",
     "hsk": 2,
-    "english": "MW for sets of things",
+    "english": "measure word (sets, suites)",
     "type": "measure word",
     "examples": [
       {
@@ -5657,7 +5657,7 @@
     "hanzi": "排",
     "pinyin": "pái",
     "hsk": 2,
-    "english": "MW for rows of things",
+    "english": "measure word (rows)",
     "type": "measure word",
     "examples": [
       {
@@ -5696,7 +5696,7 @@
   {
     "id": "为什么",
     "hanzi": "为什么",
-    "pinyin": "wèi shénme",
+    "pinyin": "wèishénme",
     "hsk": 2,
     "english": "why",
     "type": "phrase"
@@ -5762,7 +5762,7 @@
     "hanzi": "克",
     "pinyin": "kè",
     "hsk": 2,
-    "english": "gram",
+    "english": "measure word (grams)",
     "type": "measure word"
   },
   {
@@ -6010,7 +6010,7 @@
     "hanzi": "度",
     "pinyin": "dù",
     "hsk": 2,
-    "english": "measure word (times/degrees)",
+    "english": "measure word (degrees, times)",
     "type": "measure word"
   },
   {
@@ -6424,7 +6424,7 @@
   {
     "id": "回国",
     "hanzi": "回国",
-    "pinyin": "huí guó",
+    "pinyin": "huíguó",
     "hsk": 2,
     "english": "return home",
     "type": "verb"
@@ -6616,7 +6616,7 @@
   {
     "id": "不太",
     "hanzi": "不太",
-    "pinyin": "bù tài",
+    "pinyin": "bùtài",
     "hsk": 2,
     "english": "not very",
     "type": "adverb"
@@ -6642,7 +6642,7 @@
     "hanzi": "封",
     "pinyin": "fēng",
     "hsk": 2,
-    "english": "(MW for letters)",
+    "english": "measure word (letters, envelopes)",
     "type": "measure word"
   },
   {
@@ -6664,7 +6664,7 @@
   {
     "id": "不少",
     "hanzi": "不少",
-    "pinyin": "bù shǎo",
+    "pinyin": "bùshǎo",
     "hsk": 2,
     "english": "quite a lot",
     "type": "adjective"
@@ -6680,7 +6680,7 @@
   {
     "id": "不一会儿",
     "hanzi": "不一会儿",
-    "pinyin": "bù yīhuìr",
+    "pinyin": "bùyīhuìr",
     "hsk": 2,
     "english": "in a moment",
     "type": "adverb"
@@ -6704,7 +6704,7 @@
   {
     "id": "大声",
     "hanzi": "大声",
-    "pinyin": "dà shēng",
+    "pinyin": "dàshēng",
     "hsk": 2,
     "english": "loudly",
     "type": "adverb"
@@ -6712,7 +6712,7 @@
   {
     "id": "不同",
     "hanzi": "不同",
-    "pinyin": "bù tóng",
+    "pinyin": "bùtóng",
     "hsk": 2,
     "english": "different",
     "type": "adjective"
@@ -6744,7 +6744,7 @@
   {
     "id": "不好意思",
     "hanzi": "不好意思",
-    "pinyin": "bù hǎoyìsi",
+    "pinyin": "bùhǎoyìsi",
     "hsk": 2,
     "english": "sorry; embarrassed",
     "type": "phrase"
@@ -6984,7 +6984,7 @@
   {
     "id": "只能",
     "hanzi": "只能",
-    "pinyin": "zhǐ néng",
+    "pinyin": "zhǐnéng",
     "hsk": 2,
     "english": "can only",
     "type": "adverb"
@@ -7034,7 +7034,7 @@
     "hanzi": "位",
     "pinyin": "wèi",
     "hsk": 2,
-    "english": "(MW for people)",
+    "english": "measure word (people, polite)",
     "type": "measure word"
   },
   {
@@ -7163,7 +7163,7 @@
     "hanzi": "场",
     "pinyin": "chǎng",
     "hsk": 2,
-    "english": "MW for events, games, performances",
+    "english": "measure word (events, games, rain)",
     "type": "measure word",
     "examples": [
       {
@@ -7284,7 +7284,7 @@
     "hanzi": "条",
     "pinyin": "tiáo",
     "hsk": 2,
-    "english": "strip (MW)",
+    "english": "measure word (long thin things)",
     "type": "measure word"
   },
   {
@@ -7554,7 +7554,7 @@
   {
     "id": "比如说",
     "hanzi": "比如说",
-    "pinyin": "bǐrú shuō",
+    "pinyin": "bǐrúshuō",
     "hsk": 2,
     "english": "for example",
     "type": "conjunction"
@@ -7722,7 +7722,7 @@
   {
     "id": "这时候",
     "hanzi": "这时候",
-    "pinyin": "zhè shíhou",
+    "pinyin": "zhèshíhou",
     "hsk": 2,
     "english": "at this moment",
     "type": "noun"
@@ -8034,7 +8034,7 @@
   {
     "id": "有意思",
     "hanzi": "有意思",
-    "pinyin": "yǒu yìsi",
+    "pinyin": "yǒuyìsi",
     "hsk": 2,
     "english": "interesting",
     "type": "adjective"
@@ -8050,7 +8050,7 @@
   {
     "id": "有人",
     "hanzi": "有人",
-    "pinyin": "yǒu rén",
+    "pinyin": "yǒurén",
     "hsk": 2,
     "english": "someone",
     "type": "pronoun"
@@ -8322,7 +8322,7 @@
   {
     "id": "下周",
     "hanzi": "下周",
-    "pinyin": "xià zhōu",
+    "pinyin": "xiàzhōu",
     "hsk": 2,
     "english": "next week",
     "type": "noun"
@@ -8436,7 +8436,7 @@
     "hanzi": "篇",
     "pinyin": "piān",
     "hsk": 2,
-    "english": "(MW: articles)",
+    "english": "measure word (articles, essays)",
     "type": "measure word"
   },
   {
@@ -8538,7 +8538,7 @@
   {
     "id": "交朋友",
     "hanzi": "交朋友",
-    "pinyin": "jiāo péngyou",
+    "pinyin": "jiāopéngyou",
     "hsk": 2,
     "english": "make friends",
     "type": "verb"
@@ -8570,7 +8570,7 @@
   {
     "id": "快点儿",
     "hanzi": "快点儿",
-    "pinyin": "kuài diǎnr",
+    "pinyin": "kuàidiǎnr",
     "hsk": 2,
     "english": "hurry up",
     "type": "adverb"
@@ -8618,7 +8618,7 @@
   {
     "id": "老朋友",
     "hanzi": "老朋友",
-    "pinyin": "lǎo péngyou",
+    "pinyin": "lǎopéngyou",
     "hsk": 2,
     "english": "old friend",
     "type": "noun"
@@ -8724,7 +8724,7 @@
     "hanzi": "面",
     "pinyin": "miàn",
     "hsk": 2,
-    "english": "(MW: flat objects)",
+    "english": "measure word (flat surfaces, mirrors)",
     "type": "measure word"
   },
   {
@@ -8796,7 +8796,7 @@
     "hanzi": "角",
     "pinyin": "jiǎo",
     "hsk": 2,
-    "english": "jiao (money)",
+    "english": "measure word (0.1 yuan, jiǎo)",
     "type": "measure word"
   },
   {
@@ -8818,7 +8818,7 @@
   {
     "id": "早就",
     "hanzi": "早就",
-    "pinyin": "zǎo jiù",
+    "pinyin": "zǎojiù",
     "hsk": 2,
     "english": "long ago",
     "type": "adverb"
@@ -8957,7 +8957,7 @@
     "hanzi": "段",
     "pinyin": "duàn",
     "hsk": 2,
-    "english": "MW for sections, distances, periods",
+    "english": "measure word (sections, periods)",
     "type": "measure word",
     "examples": [
       {
@@ -9007,7 +9007,7 @@
     "hanzi": "级",
     "pinyin": "jí",
     "hsk": 2,
-    "english": "MW for levels, grades, stairs",
+    "english": "measure word (levels, stairs, wind)",
     "type": "measure word",
     "examples": [
       {
@@ -9208,7 +9208,7 @@
     "hanzi": "斤",
     "pinyin": "jīn",
     "hsk": 2,
-    "english": "jin (half kg)",
+    "english": "measure word (jīn, 500g)",
     "type": "measure word"
   },
   {
@@ -9670,7 +9670,7 @@
   {
     "id": "一部分",
     "hanzi": "一部分",
-    "pinyin": "yī bùfen",
+    "pinyin": "yībùfen",
     "hsk": 2,
     "english": "a part",
     "type": "noun"
@@ -9761,7 +9761,7 @@
     "hanzi": "份",
     "pinyin": "fèn",
     "hsk": 2,
-    "english": "MW for portions, copies, documents",
+    "english": "measure word (portions, copies)",
     "type": "measure word",
     "examples": [
       {
@@ -9914,7 +9914,7 @@
     "hanzi": "辆",
     "pinyin": "liàng",
     "hsk": 2,
-    "english": "(measure: vehicles)",
+    "english": "measure word (vehicles)",
     "type": "measure word"
   },
   {
@@ -10075,7 +10075,7 @@
     "hanzi": "刻",
     "pinyin": "kè",
     "hsk": 2,
-    "english": "MW for quarter hours",
+    "english": "measure word (quarter hours)",
     "type": "measure word",
     "examples": [
       {
@@ -10100,7 +10100,7 @@
     "hanzi": "件",
     "pinyin": "jiàn",
     "hsk": 2,
-    "english": "(measure: items)",
+    "english": "measure word (items, clothing, luggage)",
     "type": "measure word"
   },
   {
@@ -10205,7 +10205,7 @@
     "hanzi": "片",
     "pinyin": "piàn",
     "hsk": 2,
-    "english": "MW for slices, tablets, areas",
+    "english": "measure word (slices, tablets, areas)",
     "type": "measure word",
     "examples": [
       {
@@ -10615,7 +10615,7 @@
     "hanzi": "层",
     "pinyin": "céng",
     "hsk": 2,
-    "english": "MW for floors, layers",
+    "english": "measure word (floors, layers)",
     "type": "measure word",
     "examples": [
       {
@@ -10728,7 +10728,7 @@
     "hanzi": "句",
     "pinyin": "jù",
     "hsk": 2,
-    "english": "(measure: sentences)",
+    "english": "measure word (sentences)",
     "type": "measure word"
   },
   {
@@ -10752,7 +10752,7 @@
     "hanzi": "座",
     "pinyin": "zuò",
     "hsk": 2,
-    "english": "(measure: buildings)",
+    "english": "measure word (buildings, mountains, bridges)",
     "type": "measure word"
   },
   {
@@ -10793,7 +10793,7 @@
     "hanzi": "名",
     "pinyin": "míng",
     "hsk": 2,
-    "english": "MW for people (formal)",
+    "english": "measure word (people, formal)",
     "type": "measure word",
     "examples": [
       {
@@ -10851,7 +10851,7 @@
     "hanzi": "道",
     "pinyin": "dào",
     "hsk": 2,
-    "english": "MW for questions, dishes, doors",
+    "english": "measure word (questions, dishes, doors)",
     "type": "measure word",
     "examples": [
       {
@@ -10906,7 +10906,7 @@
   {
     "id": "怎么办",
     "hanzi": "怎么办",
-    "pinyin": "zěnme bàn",
+    "pinyin": "zěnmebàn",
     "hsk": 2,
     "english": "what to do",
     "type": "phrase"
@@ -11021,7 +11021,7 @@
     "hanzi": "瓶",
     "pinyin": "píng",
     "hsk": 2,
-    "english": "MW for bottles of things",
+    "english": "measure word (bottled things)",
     "type": "measure word",
     "examples": [
       {
@@ -11212,7 +11212,7 @@
   {
     "id": "公共汽车",
     "hanzi": "公共汽车",
-    "pinyin": "gōnggòng qìchē",
+    "pinyin": "gōnggòngqìchē",
     "hsk": 2,
     "english": "bus",
     "type": "noun"
@@ -11246,7 +11246,7 @@
     "hanzi": "节",
     "pinyin": "jié",
     "hsk": 2,
-    "english": "(measure: classes)",
+    "english": "measure word (classes, segments)",
     "type": "measure word"
   },
   {
@@ -12212,7 +12212,7 @@
   {
     "id": "中华民族",
     "hanzi": "中华民族",
-    "pinyin": "Zhōnghuá Mínzú",
+    "pinyin": "ZhōnghuáMínzú",
     "hsk": 3,
     "english": "Chinese nation",
     "type": "noun"
@@ -12519,7 +12519,7 @@
     "hanzi": "束",
     "pinyin": "shù",
     "hsk": 3,
-    "english": "MW for bouquets, bunches",
+    "english": "measure word (bunches, bouquets)",
     "type": "measure word",
     "examples": [
       {
@@ -12752,7 +12752,7 @@
     "hanzi": "所",
     "pinyin": "suǒ",
     "hsk": 3,
-    "english": "place (measure)",
+    "english": "measure word (institutions, schools)",
     "type": "measure word"
   },
   {
@@ -12846,7 +12846,7 @@
   {
     "id": "看上去",
     "hanzi": "看上去",
-    "pinyin": "kàn shàngqù",
+    "pinyin": "kànshàngqù",
     "hsk": 3,
     "english": "seem; look",
     "type": "phrase"
@@ -12878,7 +12878,7 @@
   {
     "id": "看起来",
     "hanzi": "看起来",
-    "pinyin": "kàn qǐlái",
+    "pinyin": "kànqǐlái",
     "hsk": 3,
     "english": "look like",
     "type": "phrase"
@@ -13737,7 +13737,7 @@
     "hanzi": "步",
     "pinyin": "bù",
     "hsk": 3,
-    "english": "MW for steps",
+    "english": "measure word (steps)",
     "type": "measure word",
     "examples": [
       {
@@ -13818,7 +13818,7 @@
     "hanzi": "种",
     "pinyin": "zhǒng",
     "hsk": 3,
-    "english": "kind; type; sort",
+    "english": "measure word (kinds, types)",
     "type": "measure word"
   },
   {
@@ -14050,7 +14050,7 @@
     "hanzi": "支",
     "pinyin": "zhī",
     "hsk": 3,
-    "english": "(measure word)",
+    "english": "measure word (pens, songs, teams)",
     "type": "measure word"
   },
   {
@@ -14672,7 +14672,7 @@
   {
     "id": "能不能",
     "hanzi": "能不能",
-    "pinyin": "néng bu néng",
+    "pinyin": "néngbunéng",
     "hsk": 3,
     "english": "can or not",
     "type": "phrase"
@@ -15139,7 +15139,7 @@
     "hanzi": "期",
     "pinyin": "qī",
     "hsk": 3,
-    "english": "MW for issues of magazines",
+    "english": "measure word (issues, sessions)",
     "type": "measure word",
     "examples": [
       {
@@ -15325,7 +15325,7 @@
     "hanzi": "部",
     "pinyin": "bù",
     "hsk": 3,
-    "english": "MW for movies, books, machines",
+    "english": "measure word (films, books, machines)",
     "type": "measure word",
     "examples": [
       {
@@ -15884,7 +15884,7 @@
   {
     "id": "极了",
     "hanzi": "极了",
-    "pinyin": "jí le",
+    "pinyin": "jíle",
     "hsk": 3,
     "english": "extremely",
     "type": "phrase"
@@ -15964,7 +15964,7 @@
   {
     "id": "高速公路",
     "hanzi": "高速公路",
-    "pinyin": "gāosù gōnglù",
+    "pinyin": "gāosùgōnglù",
     "hsk": 3,
     "english": "highway",
     "type": "noun"
@@ -17383,7 +17383,7 @@
     "hanzi": "顿",
     "pinyin": "dùn",
     "hsk": 3,
-    "english": "MW for meals, scoldings",
+    "english": "measure word (meals)",
     "type": "measure word",
     "examples": [
       {
@@ -17945,7 +17945,7 @@
     "hanzi": "类",
     "pinyin": "lèi",
     "hsk": 3,
-    "english": "MW for categories, types",
+    "english": "measure word (categories, types)",
     "type": "measure word",
     "examples": [
       {
@@ -18106,7 +18106,7 @@
     "hanzi": "张",
     "pinyin": "zhāng",
     "hsk": 3,
-    "english": "(MW for flat things)",
+    "english": "measure word (flat things, paper, tickets)",
     "type": "measure word"
   },
   {
@@ -18458,7 +18458,7 @@
     "hanzi": "台",
     "pinyin": "tái",
     "hsk": 3,
-    "english": "(measure word)",
+    "english": "measure word (machines, performances)",
     "type": "measure word"
   },
   {
@@ -18731,7 +18731,7 @@
     "hanzi": "群",
     "pinyin": "qún",
     "hsk": 3,
-    "english": "MW for groups of animals or people",
+    "english": "measure word (groups, flocks)",
     "type": "measure word",
     "examples": [
       {
@@ -19010,7 +19010,7 @@
   {
     "id": "另一方面",
     "hanzi": "另一方面",
-    "pinyin": "lìng yī fāngmiàn",
+    "pinyin": "lìngyīfāngmiàn",
     "hsk": 3,
     "english": "on the other hand",
     "type": "noun"
@@ -19340,7 +19340,7 @@
     "hanzi": "架",
     "pinyin": "jià",
     "hsk": 3,
-    "english": "(measure word)",
+    "english": "measure word (planes, machines)",
     "type": "measure word"
   },
   {
@@ -19506,7 +19506,7 @@
   {
     "id": "电子邮件",
     "hanzi": "电子邮件",
-    "pinyin": "diànzǐ yóujiàn",
+    "pinyin": "diànzǐyóujiàn",
     "hsk": 3,
     "english": "email",
     "type": "noun"
