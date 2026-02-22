@@ -2254,7 +2254,7 @@
     "hanzi": "口",
     "pinyin": "kǒu",
     "hsk": 1,
-    "english": "mouth; opening",
+    "english": "mouth",
     "type": "noun",
     "examples": [
       {
@@ -5462,7 +5462,15 @@
     "hanzi": "背",
     "pinyin": "bēi",
     "hsk": 2,
-    "english": "carry on back; recite",
+    "english": "carry on back",
+    "type": "verb"
+  },
+  {
+    "id": "背_recite",
+    "hanzi": "背",
+    "pinyin": "bèi",
+    "hsk": 2,
+    "english": "recite; memorize",
     "type": "verb"
   },
   {
@@ -6094,11 +6102,19 @@
     "type": "preposition"
   },
   {
-    "id": "单位",
+    "id": "单位_workplace",
     "hanzi": "单位",
     "pinyin": "dānwèi",
     "hsk": 2,
-    "english": "workplace; unit",
+    "english": "workplace; employer",
+    "type": "noun"
+  },
+  {
+    "id": "单位_unit",
+    "hanzi": "单位",
+    "pinyin": "dānwèi",
+    "hsk": 2,
+    "english": "unit (of measurement)",
     "type": "noun"
   },
   {
@@ -9744,7 +9760,7 @@
     "hanzi": "份",
     "pinyin": "fèn",
     "hsk": 2,
-    "english": "portion; share; copy",
+    "english": "portion; copy",
     "type": "noun",
     "examples": [
       {
@@ -10188,7 +10204,7 @@
     "hanzi": "片",
     "pinyin": "piàn",
     "hsk": 2,
-    "english": "slice; piece; area",
+    "english": "slice; piece",
     "type": "noun",
     "examples": [
       {
@@ -10776,7 +10792,7 @@
     "hanzi": "名",
     "pinyin": "míng",
     "hsk": 2,
-    "english": "name; fame; reputation",
+    "english": "name",
     "type": "noun",
     "examples": [
       {
@@ -11330,11 +11346,19 @@
     "type": "adverb"
   },
   {
-    "id": "院",
+    "id": "院_courtyard",
     "hanzi": "院",
     "pinyin": "yuàn",
     "hsk": 2,
-    "english": "courtyard; college",
+    "english": "courtyard; yard",
+    "type": "noun"
+  },
+  {
+    "id": "院_institution",
+    "hanzi": "院",
+    "pinyin": "yuàn",
+    "hsk": 2,
+    "english": "institute; college",
     "type": "noun"
   },
   {
@@ -12346,11 +12370,19 @@
     "type": "adjective"
   },
   {
-    "id": "专业",
+    "id": "专业_major",
     "hanzi": "专业",
     "pinyin": "zhuānyè",
     "hsk": 3,
-    "english": "major; profession",
+    "english": "major; field of study",
+    "type": "noun"
+  },
+  {
+    "id": "专业_professional",
+    "hanzi": "专业",
+    "pinyin": "zhuānyè",
+    "hsk": 3,
+    "english": "professional; specialized",
     "type": "adjective"
   },
   {
@@ -12940,12 +12972,20 @@
     "type": "adverb"
   },
   {
-    "id": "准",
+    "id": "准_accurate",
     "hanzi": "准",
     "pinyin": "zhǔn",
     "hsk": 3,
-    "english": "accurate; allow",
+    "english": "accurate; precise",
     "type": "adjective"
+  },
+  {
+    "id": "准_allow",
+    "hanzi": "准",
+    "pinyin": "zhǔn",
+    "hsk": 3,
+    "english": "allow; permit",
+    "type": "verb"
   },
   {
     "id": "按_press",
@@ -14898,7 +14938,7 @@
     "hanzi": "从来",
     "pinyin": "cónglái",
     "hsk": 3,
-    "english": "never; always",
+    "english": "never (with 不/没)",
     "type": "adverb"
   },
   {
@@ -17350,7 +17390,15 @@
     "hanzi": "访问",
     "pinyin": "fǎngwèn",
     "hsk": 3,
-    "english": "to visit; to interview",
+    "english": "to visit (formally)",
+    "type": "verb"
+  },
+  {
+    "id": "访问_interview",
+    "hanzi": "访问",
+    "pinyin": "fǎngwèn",
+    "hsk": 3,
+    "english": "to interview",
     "type": "verb"
   },
   {
@@ -17366,7 +17414,7 @@
     "hanzi": "顿",
     "pinyin": "dùn",
     "hsk": 3,
-    "english": "pause; meal",
+    "english": "pause; stop",
     "type": "noun",
     "examples": [
       {

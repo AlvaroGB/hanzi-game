@@ -7727,7 +7727,7 @@
       "en": "You can choose one or two."
     }
   ],
-  "单位": [
+  "单位_workplace": [
     {
       "zh": "你在哪个单位？",
       "py": "Nǐ zài nǎge dānwèi?",
@@ -7737,6 +7737,18 @@
       "zh": "他的单位离家不太远。",
       "py": "Tā de dānwèi lí jiā bù tài yuǎn.",
       "en": "His workplace isn't too far from home."
+    }
+  ],
+  "单位_unit": [
+    {
+      "zh": "重量的单位是公斤。",
+      "py": "Zhòngliàng de dānwèi shì gōngjīn.",
+      "en": "The unit of weight is the kilogram."
+    },
+    {
+      "zh": "温度的单位是度。",
+      "py": "Wēndù de dānwèi shì dù.",
+      "en": "The unit of temperature is degrees."
     }
   ],
   "以前": [
@@ -8759,16 +8771,28 @@
       "en": "We should exercise more."
     }
   ],
-  "院": [
+  "院_courtyard": [
     {
       "zh": "进院看看。",
       "py": "Jìn yuàn kànkan.",
       "en": "Go into the courtyard and look."
     },
     {
+      "zh": "院子里种了很多花。",
+      "py": "Yuànzi lǐ zhòng le hěn duō huā.",
+      "en": "Many flowers are planted in the courtyard."
+    }
+  ],
+  "院_institution": [
+    {
       "zh": "他在医院工作了十年。",
       "py": "Tā zài yīyuàn gōngzuò le shí nián.",
       "en": "He has worked at the hospital for ten years."
+    },
+    {
+      "zh": "她考上了一所好学院。",
+      "py": "Tā kǎoshàng le yì suǒ hǎo xuéyuàn.",
+      "en": "She got admitted to a good college."
     }
   ],
   "所有": [
@@ -13933,14 +13957,14 @@
   ],
   "名": [
     {
-      "zh": "三名学生来了。",
-      "py": "Sān míng xuéshēng lái le.",
-      "en": "Three students came."
+      "zh": "请问您贵姓大名？",
+      "py": "Qǐngwèn nín guìxìng dàmíng?",
+      "en": "May I ask your full name?"
     },
     {
-      "zh": "公司今年招了十名员工。",
-      "py": "Gōngsī jīnnián zhāo le shí míng yuángōng.",
-      "en": "The company hired ten employees this year."
+      "zh": "这个地方的名字很好听。",
+      "py": "Zhège dìfang de míngzi hěn hǎotīng.",
+      "en": "This place has a nice-sounding name."
     }
   ],
   "黄": [
@@ -15311,7 +15335,7 @@
       "en": "He worked continuously for ten hours."
     }
   ],
-  "专业": [
+  "专业_major": [
     {
       "zh": "你学什么专业？",
       "py": "Nǐ xué shénme zhuānyè?",
@@ -15319,8 +15343,20 @@
     },
     {
       "zh": "他的专业是计算机科学。",
-      "py": "Tā de zhuānyè shì jìsuànjī kēxué",
+      "py": "Tā de zhuānyè shì jìsuànjī kēxué.",
       "en": "His major is computer science."
+    }
+  ],
+  "专业_professional": [
+    {
+      "zh": "她的舞蹈很专业。",
+      "py": "Tā de wǔdǎo hěn zhuānyè.",
+      "en": "Her dancing is very professional."
+    },
+    {
+      "zh": "这家店的服务非常专业。",
+      "py": "Zhè jiā diàn de fúwù fēicháng zhuānyè.",
+      "en": "This shop's service is very professional."
     }
   ],
   "亲人": [
@@ -16043,16 +16079,28 @@
       "en": "He obviously wasn't prepared."
     }
   ],
-  "准": [
+  "准_accurate": [
     {
       "zh": "这个钟很准。",
-      "py": "Zhège zhōng hěn zhǔn",
+      "py": "Zhège zhōng hěn zhǔn.",
       "en": "This clock is accurate."
     },
     {
       "zh": "天气预报说得很准。",
-      "py": "Tiānqì yùbào shuō de hěn zhǔn",
+      "py": "Tiānqì yùbào shuō de hěn zhǔn.",
       "en": "The weather forecast was very accurate."
+    }
+  ],
+  "准_allow": [
+    {
+      "zh": "这里不准抽烟。",
+      "py": "Zhèlǐ bù zhǔn chōuyān.",
+      "en": "Smoking is not allowed here."
+    },
+    {
+      "zh": "老师准我早走了。",
+      "py": "Lǎoshī zhǔn wǒ zǎo zǒu le.",
+      "en": "The teacher allowed me to leave early."
     }
   ],
   "显示": [
@@ -21769,14 +21817,14 @@
   ],
   "顿": [
     {
-      "zh": "我吃了一顿饭。",
-      "py": "Wǒ chī le yí dùn fàn.",
-      "en": "I ate a meal."
+      "zh": "他说话停顿了一下。",
+      "py": "Tā shuōhuà tíngdùn le yíxià.",
+      "en": "He paused briefly while speaking."
     },
     {
-      "zh": "她每天只吃两顿饭。",
-      "py": "Tā měi tiān zhǐ chī liǎng dùn fàn.",
-      "en": "She only eats two meals a day."
+      "zh": "她的脚步顿了一下又继续走。",
+      "py": "Tā de jiǎobù dùn le yíxià yòu jìxù zǒu.",
+      "en": "Her footsteps paused for a moment, then she kept walking."
     }
   ],
   "前进": [
@@ -25871,6 +25919,18 @@
       "en": "When I was little, Dad often carried me on his back up the mountain."
     }
   ],
+  "背_recite": [
+    {
+      "zh": "老师让我们背课文。",
+      "py": "Lǎoshī ràng wǒmen bèi kèwén.",
+      "en": "The teacher asked us to recite the text."
+    },
+    {
+      "zh": "我已经背下来这首诗了。",
+      "py": "Wǒ yǐjīng bèi xiàlái zhè shǒu shī le.",
+      "en": "I've already memorized this poem."
+    }
+  ],
   "活动_move": [
     {
       "zh": "起来活动活动吧。",
@@ -27966,9 +28026,21 @@
       "en": "The president will visit Japan."
     },
     {
+      "zh": "代表团下周访问法国。",
+      "py": "Dàibiǎotuán xià zhōu fǎngwèn Fàguó.",
+      "en": "The delegation will visit France next week."
+    }
+  ],
+  "访问_interview": [
+    {
       "zh": "记者访问了那位著名的科学家。",
       "py": "Jìzhě fǎngwènle nà wèi zhùmíng de kēxuéjiā.",
       "en": "The journalist interviewed the famous scientist."
+    },
+    {
+      "zh": "电视台来访问我们学校的校长。",
+      "py": "Diànshìtái lái fǎngwèn wǒmen xuéxiào de xiàozhǎng.",
+      "en": "The TV station came to interview our school's principal."
     }
   ],
   "访问_visit_n": [
