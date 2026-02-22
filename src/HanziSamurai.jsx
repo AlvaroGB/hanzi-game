@@ -9458,15 +9458,17 @@ export default function HanziSamurai() {
                   );
                 })()}
 
-                {/* Related numbers — shown for number-type words */}
+                {/* Related quantity words — shown for number-type words */}
                 {dv.type === 'number' && (() => {
-                  const allNums = ALL_VOCAB.filter(v => v.type === 'number' && v.id !== dv.id);
+                  const numOrder = { '零': 0, '一': 1, '二': 2, '两': 3, '三': 4, '四': 5, '五': 6, '六': 7, '七': 8, '八': 9, '九': 10, '十': 11, '百': 12, '千': 13, '万': 14, '亿': 15, '半': 90, '双': 91, '第': 92 };
+                  const allNums = ALL_VOCAB.filter(v => v.type === 'number' && v.id !== dv.id)
+                    .sort((a, b) => (numOrder[a.hanzi] ?? 80) - (numOrder[b.hanzi] ?? 80));
                   const studiedNums = allNums.filter(v => srsMap[v.id]?.lastSeen > 0);
                   const unstudiedNums = allNums.filter(v => !srsMap[v.id]?.lastSeen);
                   if (studiedNums.length === 0 && unstudiedNums.length === 0) return null;
                   return (
                     <div className="mx-4 mb-2 px-3 py-2 rounded-lg bg-indigo-950/40 border border-indigo-600/20">
-                      <p className="text-indigo-400/70 text-[9px] uppercase tracking-wider font-bold mb-1.5">Related Numbers</p>
+                      <p className="text-indigo-400/70 text-[9px] uppercase tracking-wider font-bold mb-1.5">Related Quantity Words</p>
                       {studiedNums.length > 0 ? (
                         <div className="flex flex-wrap gap-1.5">
                           {studiedNums.map(num => {
@@ -9491,7 +9493,7 @@ export default function HanziSamurai() {
                         </div>
                       ) : null}
                       {unstudiedNums.length > 0 && (
-                        <p className={`text-indigo-400/30 text-[9px] ${studiedNums.length > 0 ? 'mt-1.5' : ''}`}>🔒 {unstudiedNums.length} more number{unstudiedNums.length > 1 ? 's' : ''} to discover</p>
+                        <p className={`text-indigo-400/30 text-[9px] ${studiedNums.length > 0 ? 'mt-1.5' : ''}`}>🔒 {unstudiedNums.length} more to discover</p>
                       )}
                     </div>
                   );
