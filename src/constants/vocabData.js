@@ -127,6 +127,36 @@ const ANTONYM_MAP = new Map();
     ['光明', '黑'], ['美', '难看'],
     ['精彩', '普通'], ['伟大', '普通'], ['生动', '普通'],
     ['丰富', '空_empty'],
+    // ── Sequence & position ──
+    ['下_next', '上'], ['近期', '长期'],
+    // ── Busy & free ──
+    ['忙', '自由'], ['自由', '紧张'],
+    // ── Cute & scary ──
+    ['可爱', '可怕'],
+    // ── Necessity & importance ──
+    ['必要', '随便'], ['必然', '随便'], ['主要', '一般'],
+    // ── Warmth & enthusiasm ──
+    ['热烈', '冷'],
+    // ── Level & rank ──
+    ['中级', '初级'], ['中级', '高级'], ['超级', '普通'], ['超级', '一般'],
+    ['专业', '一般'],
+    // ── Common & special ──
+    ['日常', '特别'], ['常见', '特别'], ['常见', '普通'],
+    // ── Progress & development ──
+    ['落后', '先进'], ['落后', '发达'], ['发达', '普通'],
+    // ── Similarity ──
+    ['类似', '不同'],
+    // ── Emotional (additional) ──
+    ['火_angry', '开心'], ['感动_touched', '冷'],
+    ['动人', '普通'],
+    // ── Tired & comfortable ──
+    ['累', '舒服'],
+    // ── Reasonable & fair ──
+    ['合理', '奇怪'], ['合格', '差'],
+    // ── Active & passive ──
+    ['积极', '一般'], ['主动', '随便'],
+    // ── Optimistic ──
+    ['乐观', '伤心'], ['乐观', '难过'],
   ];
   for (const [aId, bId] of pairs) {
     if (VOCAB_BY_ID[aId] && VOCAB_BY_ID[bId]) {
