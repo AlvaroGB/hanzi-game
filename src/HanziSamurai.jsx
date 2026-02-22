@@ -9196,8 +9196,10 @@ export default function HanziSamurai() {
                   </div>
                 )}
 
-                {/* Divider — separates key info from expanded knowledge */}
-                <div className="border-t border-stone-700/40 mx-4 my-2" />
+                {/* Divider — separates key info from expanded knowledge (only if there's content below) */}
+                {(SEPARABLE_VERBS.has(dv.hanzi) || (dv.type === 'particle' && PARTICLE_GRAMMAR[dv.hanzi]) || (dv.type === 'preposition' && PREPOSITION_GRAMMAR[dv.hanzi]) || SYNONYM_MAP.has(dv.id) || ANTONYM_MAP.has(dv.id) || dv.type === 'number' || MULTI_MEANING.has(dv.hanzi)) && (
+                  <div className="border-t border-stone-700/40 mx-4 my-2" />
+                )}
 
                 {/* ── EXPANDED KNOWLEDGE SECTION (below examples) ── */}
 
