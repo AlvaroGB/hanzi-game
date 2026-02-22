@@ -28558,5 +28558,293 @@
       "py": "Guāng kào yí ge rén shì wánbuchéng zhège rènwu de.",
       "en": "Relying on just one person alone won't be enough to finish this task."
     }
+  ],
+  "块_mw": [
+    {
+      "zh": "给我两块蛋糕。",
+      "py": "Gěi wǒ liǎng kuài dàngāo.",
+      "en": "Give me two pieces of cake."
+    },
+    {
+      "zh": "这块手表一百块钱。",
+      "py": "Zhè kuài shǒubiǎo yì bǎi kuài qián.",
+      "en": "This watch costs a hundred yuan."
+    }
+  ],
+  "口_mw": [
+    {
+      "zh": "他家有五口人。",
+      "py": "Tā jiā yǒu wǔ kǒu rén.",
+      "en": "His family has five people."
+    },
+    {
+      "zh": "我喝了一口水。",
+      "py": "Wǒ hē le yì kǒu shuǐ.",
+      "en": "I took a sip of water."
+    }
+  ],
+  "页_mw": [
+    {
+      "zh": "请翻到第三十页。",
+      "py": "Qǐng fān dào dì sānshí yè.",
+      "en": "Please turn to page thirty."
+    },
+    {
+      "zh": "这本书有两百页。",
+      "py": "Zhè běn shū yǒu liǎng bǎi yè.",
+      "en": "This book has two hundred pages."
+    }
+  ],
+  "毛_mw": [
+    {
+      "zh": "这个苹果三块五毛。",
+      "py": "Zhège píngguǒ sān kuài wǔ máo.",
+      "en": "This apple costs three yuan and fifty cents."
+    },
+    {
+      "zh": "找你两毛钱。",
+      "py": "Zhǎo nǐ liǎng máo qián.",
+      "en": "Here's twenty cents change."
+    }
+  ],
+  "杯_mw": [
+    {
+      "zh": "我想喝一杯咖啡。",
+      "py": "Wǒ xiǎng hē yì bēi kāfēi.",
+      "en": "I'd like to drink a cup of coffee."
+    },
+    {
+      "zh": "再来两杯茶。",
+      "py": "Zài lái liǎng bēi chá.",
+      "en": "Two more cups of tea, please."
+    }
+  ],
+  "套_mw": [
+    {
+      "zh": "她买了一套新衣服。",
+      "py": "Tā mǎi le yí tào xīn yīfu.",
+      "en": "She bought a new set of clothes."
+    },
+    {
+      "zh": "这套房子很大。",
+      "py": "Zhè tào fángzi hěn dà.",
+      "en": "This apartment is very big."
+    }
+  ],
+  "排_mw": [
+    {
+      "zh": "我们坐在第一排。",
+      "py": "Wǒmen zuò zài dì yī pái.",
+      "en": "We're sitting in the first row."
+    },
+    {
+      "zh": "门口有一排树。",
+      "py": "Ménkǒu yǒu yì pái shù.",
+      "en": "There's a row of trees at the entrance."
+    }
+  ],
+  "场_mw": [
+    {
+      "zh": "下午有一场足球比赛。",
+      "py": "Xiàwǔ yǒu yì chǎng zúqiú bǐsài.",
+      "en": "There's a soccer match this afternoon."
+    },
+    {
+      "zh": "昨天下了一场大雨。",
+      "py": "Zuótiān xià le yì chǎng dà yǔ.",
+      "en": "There was a heavy rain yesterday."
+    }
+  ],
+  "段_mw": [
+    {
+      "zh": "这段路不太远。",
+      "py": "Zhè duàn lù bú tài yuǎn.",
+      "en": "This section of road isn't too far."
+    },
+    {
+      "zh": "他说了一段很长的话。",
+      "py": "Tā shuō le yí duàn hěn cháng de huà.",
+      "en": "He said a long passage of words."
+    }
+  ],
+  "级_mw": [
+    {
+      "zh": "上了三级台阶就到了。",
+      "py": "Shàng le sān jí táijiē jiù dào le.",
+      "en": "Go up three steps and you're there."
+    },
+    {
+      "zh": "今天的风有六级。",
+      "py": "Jīntiān de fēng yǒu liù jí.",
+      "en": "Today's wind is force six."
+    }
+  ],
+  "份_mw": [
+    {
+      "zh": "请给我一份菜单。",
+      "py": "Qǐng gěi wǒ yí fèn càidān.",
+      "en": "Please give me a menu."
+    },
+    {
+      "zh": "我复印了两份文件。",
+      "py": "Wǒ fùyìn le liǎng fèn wénjiàn.",
+      "en": "I made two copies of the document."
+    }
+  ],
+  "刻_mw": [
+    {
+      "zh": "现在是八点一刻。",
+      "py": "Xiànzài shì bā diǎn yí kè.",
+      "en": "It's a quarter past eight now."
+    },
+    {
+      "zh": "再过三刻钟就下课了。",
+      "py": "Zài guò sān kè zhōng jiù xiàkè le.",
+      "en": "Class ends in three quarters of an hour."
+    }
+  ],
+  "片_mw": [
+    {
+      "zh": "吃一片药就好了。",
+      "py": "Chī yì piàn yào jiù hǎo le.",
+      "en": "Take one tablet and you'll be fine."
+    },
+    {
+      "zh": "给我切两片面包。",
+      "py": "Gěi wǒ qiē liǎng piàn miànbāo.",
+      "en": "Cut me two slices of bread."
+    }
+  ],
+  "层_mw": [
+    {
+      "zh": "我住在第五层。",
+      "py": "Wǒ zhù zài dì wǔ céng.",
+      "en": "I live on the fifth floor."
+    },
+    {
+      "zh": "蛋糕有三层。",
+      "py": "Dàngāo yǒu sān céng.",
+      "en": "The cake has three layers."
+    }
+  ],
+  "名_mw": [
+    {
+      "zh": "班里有三十名学生。",
+      "py": "Bān lǐ yǒu sānshí míng xuéshēng.",
+      "en": "There are thirty students in the class."
+    },
+    {
+      "zh": "这次比赛有两百名选手。",
+      "py": "Zhè cì bǐsài yǒu liǎng bǎi míng xuǎnshǒu.",
+      "en": "There are two hundred competitors in this contest."
+    }
+  ],
+  "道_mw": [
+    {
+      "zh": "这道题太难了。",
+      "py": "Zhè dào tí tài nán le.",
+      "en": "This question is too hard."
+    },
+    {
+      "zh": "今天晚饭有四道菜。",
+      "py": "Jīntiān wǎnfàn yǒu sì dào cài.",
+      "en": "There are four dishes for dinner tonight."
+    }
+  ],
+  "瓶_mw": [
+    {
+      "zh": "给我一瓶水。",
+      "py": "Gěi wǒ yì píng shuǐ.",
+      "en": "Give me a bottle of water."
+    },
+    {
+      "zh": "桌子上有两瓶啤酒。",
+      "py": "Zhuōzi shàng yǒu liǎng píng píjiǔ.",
+      "en": "There are two bottles of beer on the table."
+    }
+  ],
+  "束_mw": [
+    {
+      "zh": "他送了她一束花。",
+      "py": "Tā sòng le tā yí shù huā.",
+      "en": "He gave her a bouquet of flowers."
+    },
+    {
+      "zh": "桌上放着一束玫瑰。",
+      "py": "Zhuō shàng fàng zhe yí shù méiguī.",
+      "en": "There's a bouquet of roses on the table."
+    }
+  ],
+  "步_mw": [
+    {
+      "zh": "往前走三步。",
+      "py": "Wǎng qián zǒu sān bù.",
+      "en": "Walk three steps forward."
+    },
+    {
+      "zh": "学做饭的第一步是买菜。",
+      "py": "Xué zuòfàn de dì yī bù shì mǎi cài.",
+      "en": "The first step in learning to cook is buying ingredients."
+    }
+  ],
+  "期_mw": [
+    {
+      "zh": "这是第三期杂志。",
+      "py": "Zhè shì dì sān qī zázhì.",
+      "en": "This is the third issue of the magazine."
+    },
+    {
+      "zh": "培训班一共有六期。",
+      "py": "Péixùn bān yígòng yǒu liù qī.",
+      "en": "The training program has six sessions in total."
+    }
+  ],
+  "部_mw": [
+    {
+      "zh": "我看了一部很好的电影。",
+      "py": "Wǒ kàn le yí bù hěn hǎo de diànyǐng.",
+      "en": "I watched a very good movie."
+    },
+    {
+      "zh": "他写了三部小说。",
+      "py": "Tā xiě le sān bù xiǎoshuō.",
+      "en": "He wrote three novels."
+    }
+  ],
+  "顿_mw": [
+    {
+      "zh": "我一天吃三顿饭。",
+      "py": "Wǒ yì tiān chī sān dùn fàn.",
+      "en": "I eat three meals a day."
+    },
+    {
+      "zh": "今天请你吃一顿大餐。",
+      "py": "Jīntiān qǐng nǐ chī yí dùn dàcān.",
+      "en": "Today I'll treat you to a big meal."
+    }
+  ],
+  "类_mw": [
+    {
+      "zh": "这类问题很常见。",
+      "py": "Zhè lèi wèntí hěn chángjiàn.",
+      "en": "This type of problem is very common."
+    },
+    {
+      "zh": "图书馆的书分成好几类。",
+      "py": "Túshūguǎn de shū fēnchéng hǎo jǐ lèi.",
+      "en": "The library books are divided into several categories."
+    }
+  ],
+  "群_mw": [
+    {
+      "zh": "一群孩子在外面玩。",
+      "py": "Yì qún háizi zài wàimiàn wán.",
+      "en": "A group of children are playing outside."
+    },
+    {
+      "zh": "天上飞过一群鸟。",
+      "py": "Tiān shàng fēi guò yì qún niǎo.",
+      "en": "A flock of birds flew across the sky."
+    }
   ]
 }
