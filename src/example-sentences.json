@@ -25427,7 +25427,7 @@
       "en": "Finding a good job isn't very easy."
     }
   ],
-  "就_then": [
+  "就_right_away": [
     {
       "zh": "我马上就来。",
       "py": "Wǒ mǎshàng jiù lái.",
@@ -25437,6 +25437,18 @@
       "zh": "吃完饭我们就出发吧。",
       "py": "Chī wán fàn wǒmen jiù chūfā ba.",
       "en": "Let's set off right after we finish eating."
+    }
+  ],
+  "就_then": [
+    {
+      "zh": "你先走，我就来。",
+      "py": "Nǐ xiān zǒu, wǒ jiù lái.",
+      "en": "You go first, I'll then come."
+    },
+    {
+      "zh": "就他一个人知道。",
+      "py": "Jiù tā yí ge rén zhīdào.",
+      "en": "Just he alone knows."
     }
   ],
   "就_even_if": [
