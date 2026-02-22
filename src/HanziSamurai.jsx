@@ -9164,7 +9164,7 @@ export default function HanziSamurai() {
                 )}
 
                 {/* Divider */}
-                <div className="border-t border-stone-800/50 mx-4" />
+                <div className="border-t border-stone-700/40 mx-4 my-2" />
 
                 {/* Example sentences — compact */}
                 {dvExamples.length > 0 ? (
@@ -9197,7 +9197,7 @@ export default function HanziSamurai() {
                 )}
 
                 {/* Divider — separates key info from expanded knowledge */}
-                <div className="border-t border-stone-800/50 mx-4" />
+                <div className="border-t border-stone-700/40 mx-4 my-2" />
 
                 {/* ── EXPANDED KNOWLEDGE SECTION (below examples) ── */}
 
