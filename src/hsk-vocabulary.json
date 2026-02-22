@@ -668,7 +668,7 @@
     "hanzi": "到",
     "pinyin": "dào",
     "hsk": 1,
-    "english": "arrive; reach",
+    "english": "arrive",
     "type": "verb"
   },
   {
@@ -708,7 +708,7 @@
     "hanzi": "休息",
     "pinyin": "xiūxi",
     "hsk": 1,
-    "english": "rest; break",
+    "english": "rest",
     "type": "noun"
   },
   {
@@ -1140,7 +1140,7 @@
     "hanzi": "要",
     "pinyin": "yào",
     "hsk": 1,
-    "english": "will; be going to",
+    "english": "will",
     "type": "modal verb"
   },
   {
@@ -1156,7 +1156,7 @@
     "hanzi": "对",
     "pinyin": "duì",
     "hsk": 1,
-    "english": "correct; right",
+    "english": "correct",
     "type": "adjective"
   },
   {
@@ -1292,7 +1292,7 @@
     "hanzi": "动作",
     "pinyin": "dòngzuò",
     "hsk": 1,
-    "english": "action; movement",
+    "english": "action",
     "type": "noun"
   },
   {
@@ -1300,7 +1300,7 @@
     "hanzi": "动作",
     "pinyin": "dòngzuò",
     "hsk": 1,
-    "english": "to move; to act",
+    "english": "to move",
     "type": "verb"
   },
   {
@@ -1628,7 +1628,7 @@
     "hanzi": "少",
     "pinyin": "shǎo",
     "hsk": 1,
-    "english": "few; little; less",
+    "english": "few",
     "type": "adjective"
   },
   {
@@ -2456,7 +2456,7 @@
     "hanzi": "给",
     "pinyin": "gěi",
     "hsk": 1,
-    "english": "for; to",
+    "english": "for",
     "type": "preposition"
   },
   {
@@ -2504,7 +2504,7 @@
     "hanzi": "用",
     "pinyin": "yòng",
     "hsk": 1,
-    "english": "with; using",
+    "english": "using",
     "type": "preposition"
   },
   {
@@ -2656,7 +2656,7 @@
     "hanzi": "就",
     "pinyin": "jiù",
     "hsk": 1,
-    "english": "right away; right after",
+    "english": "right away",
     "type": "adverb"
   },
   {
@@ -2664,7 +2664,7 @@
     "hanzi": "就",
     "pinyin": "jiù",
     "hsk": 1,
-    "english": "then; just",
+    "english": "then",
     "type": "adverb"
   },
   {
@@ -2680,7 +2680,7 @@
     "hanzi": "行",
     "pinyin": "xíng",
     "hsk": 1,
-    "english": "OK; fine",
+    "english": "OK",
     "type": "adjective"
   },
   {
@@ -2864,7 +2864,7 @@
     "hanzi": "病",
     "pinyin": "bìng",
     "hsk": 1,
-    "english": "illness; disease",
+    "english": "illness",
     "type": "noun"
   },
   {
@@ -2872,7 +2872,7 @@
     "hanzi": "病",
     "pinyin": "bìng",
     "hsk": 1,
-    "english": "ill; sick",
+    "english": "ill",
     "type": "adjective"
   },
   {
@@ -2960,7 +2960,7 @@
     "hanzi": "能",
     "pinyin": "néng",
     "hsk": 1,
-    "english": "can; be able to",
+    "english": "can",
     "type": "modal verb"
   },
   {
@@ -3216,7 +3216,7 @@
     "hanzi": "考试",
     "pinyin": "kǎoshì",
     "hsk": 1,
-    "english": "exam; test",
+    "english": "exam",
     "type": "noun"
   },
   {
@@ -3524,7 +3524,7 @@
     "hanzi": "回答",
     "pinyin": "huídá",
     "hsk": 1,
-    "english": "to answer; to reply",
+    "english": "to answer",
     "type": "verb"
   },
   {
@@ -3532,7 +3532,7 @@
     "hanzi": "回答",
     "pinyin": "huídá",
     "hsk": 1,
-    "english": "answer; reply",
+    "english": "answer",
     "type": "noun"
   },
   {
@@ -3596,7 +3596,7 @@
     "hanzi": "干",
     "pinyin": "gān",
     "hsk": 1,
-    "english": "dry; dried",
+    "english": "dry",
     "type": "adjective"
   },
   {
@@ -4148,7 +4148,7 @@
     "hanzi": "杯",
     "pinyin": "bēi",
     "hsk": 1,
-    "english": "cup; glass",
+    "english": "cup",
     "type": "noun",
     "examples": [
       {
@@ -4318,7 +4318,7 @@
     "hanzi": "学习",
     "pinyin": "xuéxí",
     "hsk": 1,
-    "english": "to study; to learn",
+    "english": "to study",
     "type": "verb"
   },
   {
@@ -4326,7 +4326,7 @@
     "hanzi": "学习",
     "pinyin": "xuéxí",
     "hsk": 1,
-    "english": "studies; learning",
+    "english": "studies",
     "type": "noun"
   },
   {
@@ -4374,7 +4374,7 @@
     "hanzi": "回",
     "pinyin": "huí",
     "hsk": 1,
-    "english": "return; go back",
+    "english": "return",
     "type": "verb"
   },
   {
@@ -4518,7 +4518,7 @@
     "hanzi": "练习",
     "pinyin": "liànxí",
     "hsk": 2,
-    "english": "exercise; drill",
+    "english": "exercise",
     "type": "noun"
   },
   {
@@ -4550,7 +4550,7 @@
     "hanzi": "感觉",
     "pinyin": "gǎnjué",
     "hsk": 2,
-    "english": "to feel; to sense",
+    "english": "to feel",
     "type": "verb"
   },
   {
@@ -4558,7 +4558,7 @@
     "hanzi": "感觉",
     "pinyin": "gǎnjué",
     "hsk": 2,
-    "english": "feeling; sensation",
+    "english": "feeling",
     "type": "noun"
   },
   {
@@ -5198,7 +5198,7 @@
     "hanzi": "习惯",
     "pinyin": "xíguàn",
     "hsk": 2,
-    "english": "habit; custom",
+    "english": "habit",
     "type": "noun"
   },
   {
@@ -5470,7 +5470,7 @@
     "hanzi": "背",
     "pinyin": "bèi",
     "hsk": 2,
-    "english": "recite; memorize",
+    "english": "recite",
     "type": "verb"
   },
   {
@@ -5486,7 +5486,7 @@
     "hanzi": "套",
     "pinyin": "tào",
     "hsk": 2,
-    "english": "set; suite",
+    "english": "set",
     "type": "noun",
     "examples": [
       {
@@ -5600,7 +5600,7 @@
     "hanzi": "药片",
     "pinyin": "yàopiàn",
     "hsk": 2,
-    "english": "pill; tablet",
+    "english": "pill",
     "type": "noun"
   },
   {
@@ -5648,7 +5648,7 @@
     "hanzi": "排",
     "pinyin": "pái",
     "hsk": 2,
-    "english": "row; line",
+    "english": "row",
     "type": "noun",
     "examples": [
       {
@@ -5818,7 +5818,7 @@
     "hanzi": "掉",
     "pinyin": "diào",
     "hsk": 2,
-    "english": "drop; fall",
+    "english": "drop",
     "type": "verb"
   },
   {
@@ -5890,7 +5890,7 @@
     "hanzi": "活动",
     "pinyin": "huódòng",
     "hsk": 2,
-    "english": "activity; event",
+    "english": "activity",
     "type": "noun"
   },
   {
@@ -5994,7 +5994,7 @@
     "hanzi": "灯",
     "pinyin": "dēng",
     "hsk": 2,
-    "english": "light; lamp",
+    "english": "lamp",
     "type": "noun"
   },
   {
@@ -6082,7 +6082,7 @@
     "hanzi": "后来",
     "pinyin": "hòulái",
     "hsk": 2,
-    "english": "later; afterwards",
+    "english": "later",
     "type": "adverb"
   },
   {
@@ -6138,7 +6138,7 @@
     "hanzi": "以下",
     "pinyin": "yǐxià",
     "hsk": 2,
-    "english": "below; under",
+    "english": "below",
     "type": "preposition"
   },
   {
@@ -6146,7 +6146,7 @@
     "hanzi": "认为",
     "pinyin": "rènwéi",
     "hsk": 2,
-    "english": "think; believe",
+    "english": "think",
     "type": "verb"
   },
   {
@@ -6162,7 +6162,7 @@
     "hanzi": "以后",
     "pinyin": "yǐhòu",
     "hsk": 2,
-    "english": "after; later",
+    "english": "after",
     "type": "preposition"
   },
   {
@@ -6178,7 +6178,7 @@
     "hanzi": "以上",
     "pinyin": "yǐshàng",
     "hsk": 2,
-    "english": "above; over",
+    "english": "above",
     "type": "noun"
   },
   {
@@ -6194,7 +6194,7 @@
     "hanzi": "以外",
     "pinyin": "yǐwài",
     "hsk": 2,
-    "english": "besides; beyond",
+    "english": "beyond",
     "type": "noun"
   },
   {
@@ -6234,7 +6234,7 @@
     "hanzi": "办法",
     "pinyin": "bànfǎ",
     "hsk": 2,
-    "english": "method; way",
+    "english": "method",
     "type": "noun"
   },
   {
@@ -6250,7 +6250,7 @@
     "hanzi": "感谢",
     "pinyin": "gǎnxiè",
     "hsk": 2,
-    "english": "to thank; to be grateful",
+    "english": "to thank",
     "type": "verb"
   },
   {
@@ -6258,7 +6258,7 @@
     "hanzi": "感谢",
     "pinyin": "gǎnxiè",
     "hsk": 2,
-    "english": "gratitude; thanks",
+    "english": "gratitude",
     "type": "noun"
   },
   {
@@ -6282,7 +6282,7 @@
     "hanzi": "办",
     "pinyin": "bàn",
     "hsk": 2,
-    "english": "handle; do",
+    "english": "handle",
     "type": "verb"
   },
   {
@@ -6290,7 +6290,7 @@
     "hanzi": "广场",
     "pinyin": "guǎngchǎng",
     "hsk": 2,
-    "english": "square; plaza",
+    "english": "square",
     "type": "noun"
   },
   {
@@ -6298,7 +6298,7 @@
     "hanzi": "感动",
     "pinyin": "gǎndòng",
     "hsk": 2,
-    "english": "to move; to touch (emotionally)",
+    "english": "to move (emotionally)",
     "type": "verb"
   },
   {
@@ -6306,7 +6306,7 @@
     "hanzi": "感动",
     "pinyin": "gǎndòng",
     "hsk": 2,
-    "english": "touched; moved (emotionally)",
+    "english": "moved (emotionally)",
     "type": "adjective"
   },
   {
@@ -6330,7 +6330,7 @@
     "hanzi": "参观",
     "pinyin": "cānguān",
     "hsk": 2,
-    "english": "visit; tour",
+    "english": "visit",
     "type": "verb"
   },
   {
@@ -6482,7 +6482,7 @@
     "hanzi": "个子",
     "pinyin": "gèzi",
     "hsk": 2,
-    "english": "height; stature",
+    "english": "height",
     "type": "noun"
   },
   {
@@ -6522,7 +6522,7 @@
     "hanzi": "说明",
     "pinyin": "shuōmíng",
     "hsk": 2,
-    "english": "to explain; to illustrate",
+    "english": "to explain",
     "type": "verb"
   },
   {
@@ -6554,7 +6554,7 @@
     "hanzi": "声音",
     "pinyin": "shēngyīn",
     "hsk": 2,
-    "english": "sound; voice",
+    "english": "sound",
     "type": "noun"
   },
   {
@@ -6602,7 +6602,7 @@
     "hanzi": "不行",
     "pinyin": "bùxíng",
     "hsk": 2,
-    "english": "won't do; no good",
+    "english": "no good",
     "type": "adjective"
   },
   {
@@ -6714,7 +6714,7 @@
     "hanzi": "大海",
     "pinyin": "dàhǎi",
     "hsk": 2,
-    "english": "sea; ocean",
+    "english": "ocean",
     "type": "noun"
   },
   {
@@ -6770,7 +6770,7 @@
     "hanzi": "不好意思",
     "pinyin": "bùhǎoyìsi",
     "hsk": 2,
-    "english": "sorry; embarrassed",
+    "english": "sorry",
     "type": "phrase"
   },
   {
@@ -6778,7 +6778,7 @@
     "hanzi": "大门",
     "pinyin": "dàmén",
     "hsk": 2,
-    "english": "gate; main door",
+    "english": "gate",
     "type": "noun"
   },
   {
@@ -6826,7 +6826,7 @@
     "hanzi": "画家",
     "pinyin": "huàjiā",
     "hsk": 2,
-    "english": "painter; artist",
+    "english": "painter",
     "type": "noun"
   },
   {
@@ -6858,7 +6858,7 @@
     "hanzi": "真正",
     "pinyin": "zhēnzhèng",
     "hsk": 2,
-    "english": "real; genuine",
+    "english": "genuine",
     "type": "adjective"
   },
   {
@@ -6866,7 +6866,7 @@
     "hanzi": "所以",
     "pinyin": "suǒyǐ",
     "hsk": 2,
-    "english": "so; therefore",
+    "english": "so",
     "type": "conjunction"
   },
   {
@@ -6882,7 +6882,7 @@
     "hanzi": "分数",
     "pinyin": "fēnshù",
     "hsk": 2,
-    "english": "score; grade",
+    "english": "score",
     "type": "noun"
   },
   {
@@ -6890,7 +6890,7 @@
     "hanzi": "然后",
     "pinyin": "ránhòu",
     "hsk": 2,
-    "english": "then; after that",
+    "english": "then",
     "type": "adverb"
   },
   {
@@ -6898,7 +6898,7 @@
     "hanzi": "像",
     "pinyin": "xiàng",
     "hsk": 2,
-    "english": "resemble; be like",
+    "english": "resemble",
     "type": "verb"
   },
   {
@@ -6938,7 +6938,7 @@
     "hanzi": "想法",
     "pinyin": "xiǎngfǎ",
     "hsk": 2,
-    "english": "idea; thought",
+    "english": "idea",
     "type": "noun"
   },
   {
@@ -6970,7 +6970,7 @@
     "hanzi": "想起",
     "pinyin": "xiǎngqǐ",
     "hsk": 2,
-    "english": "recall; remember",
+    "english": "recall",
     "type": "verb"
   },
   {
@@ -7074,7 +7074,7 @@
     "hanzi": "超过",
     "pinyin": "chāoguò",
     "hsk": 2,
-    "english": "exceed; surpass",
+    "english": "exceed",
     "type": "verb"
   },
   {
@@ -7114,7 +7114,7 @@
     "hanzi": "运动",
     "pinyin": "yùndòng",
     "hsk": 2,
-    "english": "to exercise; to work out",
+    "english": "to exercise",
     "type": "verb"
   },
   {
@@ -7404,7 +7404,7 @@
     "hanzi": "该",
     "pinyin": "gāi",
     "hsk": 2,
-    "english": "should; ought to",
+    "english": "should",
     "type": "modal verb"
   },
   {
@@ -7492,7 +7492,7 @@
     "hanzi": "表示",
     "pinyin": "biǎoshì",
     "hsk": 2,
-    "english": "to express; to indicate",
+    "english": "to express",
     "type": "verb"
   },
   {
@@ -7500,7 +7500,7 @@
     "hanzi": "表示",
     "pinyin": "biǎoshì",
     "hsk": 2,
-    "english": "expression; indication",
+    "english": "expression",
     "type": "noun"
   },
   {
@@ -7956,7 +7956,7 @@
     "hanzi": "通知",
     "pinyin": "tōngzhī",
     "hsk": 2,
-    "english": "to notify; to inform",
+    "english": "to notify",
     "type": "verb"
   },
   {
@@ -7964,7 +7964,7 @@
     "hanzi": "通知",
     "pinyin": "tōngzhī",
     "hsk": 2,
-    "english": "notice; notification",
+    "english": "notice",
     "type": "noun"
   },
   {
@@ -8708,7 +8708,7 @@
     "hanzi": "复习",
     "pinyin": "fùxí",
     "hsk": 2,
-    "english": "to review; to revise",
+    "english": "to review",
     "type": "verb"
   },
   {
@@ -8716,7 +8716,7 @@
     "hanzi": "复习",
     "pinyin": "fùxí",
     "hsk": 2,
-    "english": "review; revision",
+    "english": "review",
     "type": "noun"
   },
   {
@@ -9264,7 +9264,7 @@
     "hanzi": "影响",
     "pinyin": "yǐngxiǎng",
     "hsk": 2,
-    "english": "to affect; to influence",
+    "english": "to affect",
     "type": "verb"
   },
   {
@@ -9272,7 +9272,7 @@
     "hanzi": "影响",
     "pinyin": "yǐngxiǎng",
     "hsk": 2,
-    "english": "influence; effect",
+    "english": "influence",
     "type": "noun"
   },
   {
@@ -9352,7 +9352,7 @@
     "hanzi": "结果",
     "pinyin": "jiéguǒ",
     "hsk": 2,
-    "english": "result; outcome",
+    "english": "result",
     "type": "noun"
   },
   {
@@ -9520,7 +9520,7 @@
     "hanzi": "假",
     "pinyin": "jiǎ",
     "hsk": 2,
-    "english": "fake; false",
+    "english": "fake",
     "type": "adjective"
   },
   {
@@ -9608,7 +9608,7 @@
     "hanzi": "一般",
     "pinyin": "yībān",
     "hsk": 2,
-    "english": "generally; usually",
+    "english": "generally",
     "type": "adverb"
   },
   {
@@ -9616,7 +9616,7 @@
     "hanzi": "一般",
     "pinyin": "yībān",
     "hsk": 2,
-    "english": "ordinary; average",
+    "english": "ordinary",
     "type": "adjective"
   },
   {
@@ -9768,7 +9768,7 @@
     "hanzi": "份",
     "pinyin": "fèn",
     "hsk": 2,
-    "english": "portion; copy",
+    "english": "portion",
     "type": "noun",
     "examples": [
       {
@@ -9954,7 +9954,7 @@
     "hanzi": "得",
     "pinyin": "dé",
     "hsk": 2,
-    "english": "get; obtain",
+    "english": "get",
     "type": "verb"
   },
   {
@@ -10156,7 +10156,7 @@
     "hanzi": "帮助",
     "pinyin": "bāngzhù",
     "hsk": 2,
-    "english": "help; assistance",
+    "english": "help",
     "type": "noun"
   },
   {
@@ -10180,7 +10180,7 @@
     "hanzi": "实习",
     "pinyin": "shíxí",
     "hsk": 2,
-    "english": "to intern; to practice",
+    "english": "to intern",
     "type": "verb"
   },
   {
@@ -10188,7 +10188,7 @@
     "hanzi": "实习",
     "pinyin": "shíxí",
     "hsk": 2,
-    "english": "internship; practicum",
+    "english": "internship",
     "type": "noun"
   },
   {
@@ -10212,7 +10212,7 @@
     "hanzi": "片",
     "pinyin": "piàn",
     "hsk": 2,
-    "english": "slice; piece",
+    "english": "slice",
     "type": "noun",
     "examples": [
       {
@@ -10294,7 +10294,7 @@
     "hanzi": "要求",
     "pinyin": "yāoqiú",
     "hsk": 2,
-    "english": "to require; to demand",
+    "english": "to require",
     "type": "verb"
   },
   {
@@ -10302,7 +10302,7 @@
     "hanzi": "要求",
     "pinyin": "yāoqiú",
     "hsk": 2,
-    "english": "requirement; demand",
+    "english": "requirement",
     "type": "noun"
   },
   {
@@ -10406,7 +10406,7 @@
     "hanzi": "进行",
     "pinyin": "jìnxíng",
     "hsk": 2,
-    "english": "to carry out; to conduct",
+    "english": "to carry out",
     "type": "verb"
   },
   {
@@ -10422,7 +10422,7 @@
     "hanzi": "满",
     "pinyin": "mǎn",
     "hsk": 2,
-    "english": "full; filled",
+    "english": "full",
     "type": "adjective"
   },
   {
@@ -10574,7 +10574,7 @@
     "hanzi": "省",
     "pinyin": "shěng",
     "hsk": 2,
-    "english": "save; economize",
+    "english": "save",
     "type": "verb"
   },
   {
@@ -10606,7 +10606,7 @@
     "hanzi": "打算",
     "pinyin": "dǎsuàn",
     "hsk": 2,
-    "english": "to plan; to intend",
+    "english": "to plan",
     "type": "verb"
   },
   {
@@ -10614,7 +10614,7 @@
     "hanzi": "打算",
     "pinyin": "dǎsuàn",
     "hsk": 2,
-    "english": "plan; intention",
+    "english": "plan",
     "type": "noun"
   },
   {
@@ -10776,7 +10776,7 @@
     "hanzi": "这么",
     "pinyin": "zhème",
     "hsk": 2,
-    "english": "so; this much",
+    "english": "this (much)",
     "type": "pronoun"
   },
   {
@@ -10932,7 +10932,7 @@
     "hanzi": "离",
     "pinyin": "lí",
     "hsk": 2,
-    "english": "from; away",
+    "english": "from",
     "type": "preposition"
   },
   {
@@ -11262,7 +11262,7 @@
     "hanzi": "留",
     "pinyin": "liú",
     "hsk": 2,
-    "english": "stay; remain",
+    "english": "stay",
     "type": "verb"
   },
   {
@@ -11358,7 +11358,7 @@
     "hanzi": "院",
     "pinyin": "yuàn",
     "hsk": 2,
-    "english": "courtyard; yard",
+    "english": "courtyard",
     "type": "noun"
   },
   {
@@ -11366,7 +11366,7 @@
     "hanzi": "院",
     "pinyin": "yuàn",
     "hsk": 2,
-    "english": "institute; college",
+    "english": "institute",
     "type": "noun"
   },
   {
@@ -11590,7 +11590,7 @@
     "hanzi": "团体",
     "pinyin": "tuántǐ",
     "hsk": 3,
-    "english": "group; organization",
+    "english": "group",
     "type": "noun"
   },
   {
@@ -11670,7 +11670,7 @@
     "hanzi": "管理",
     "pinyin": "guǎnlǐ",
     "hsk": 3,
-    "english": "to manage; to administer",
+    "english": "to manage",
     "type": "verb"
   },
   {
@@ -11678,7 +11678,7 @@
     "hanzi": "管理",
     "pinyin": "guǎnlǐ",
     "hsk": 3,
-    "english": "management; administration",
+    "english": "management",
     "type": "noun"
   },
   {
@@ -11686,7 +11686,7 @@
     "hanzi": "认得",
     "pinyin": "rènde",
     "hsk": 3,
-    "english": "recognize; know",
+    "english": "recognize",
     "type": "verb"
   },
   {
@@ -11726,7 +11726,7 @@
     "hanzi": "各自",
     "pinyin": "gèzì",
     "hsk": 3,
-    "english": "each; respectively",
+    "english": "each",
     "type": "pronoun"
   },
   {
@@ -11734,7 +11734,7 @@
     "hanzi": "推广",
     "pinyin": "tuīguǎng",
     "hsk": 3,
-    "english": "promote; spread",
+    "english": "promote",
     "type": "verb"
   },
   {
@@ -11750,7 +11750,7 @@
     "hanzi": "创作",
     "pinyin": "chuàngzuò",
     "hsk": 3,
-    "english": "to create; to compose",
+    "english": "to create",
     "type": "verb"
   },
   {
@@ -11758,7 +11758,7 @@
     "hanzi": "创作",
     "pinyin": "chuàngzuò",
     "hsk": 3,
-    "english": "creative work; composition",
+    "english": "creative work",
     "type": "noun"
   },
   {
@@ -11766,7 +11766,7 @@
     "hanzi": "领先",
     "pinyin": "lǐngxiān",
     "hsk": 3,
-    "english": "lead; be ahead",
+    "english": "lead",
     "type": "verb"
   },
   {
@@ -11782,7 +11782,7 @@
     "hanzi": "整整",
     "pinyin": "zhěngzhěng",
     "hsk": 3,
-    "english": "whole; full",
+    "english": "whole",
     "type": "adverb"
   },
   {
@@ -11798,7 +11798,7 @@
     "hanzi": "开始",
     "pinyin": "kāishǐ",
     "hsk": 3,
-    "english": "to start; to begin",
+    "english": "to start",
     "type": "verb"
   },
   {
@@ -11806,7 +11806,7 @@
     "hanzi": "开始",
     "pinyin": "kāishǐ",
     "hsk": 3,
-    "english": "beginning; start",
+    "english": "beginning",
     "type": "noun"
   },
   {
@@ -11870,7 +11870,7 @@
     "hanzi": "建设",
     "pinyin": "jiànshè",
     "hsk": 3,
-    "english": "to build; to construct",
+    "english": "to build",
     "type": "verb"
   },
   {
@@ -11926,7 +11926,7 @@
     "hanzi": "试验",
     "pinyin": "shìyàn",
     "hsk": 3,
-    "english": "to test; to experiment",
+    "english": "to test",
     "type": "verb"
   },
   {
@@ -11934,7 +11934,7 @@
     "hanzi": "试验",
     "pinyin": "shìyàn",
     "hsk": 3,
-    "english": "experiment; test",
+    "english": "experiment",
     "type": "noun"
   },
   {
@@ -11998,7 +11998,7 @@
     "hanzi": "演出",
     "pinyin": "yǎnchū",
     "hsk": 3,
-    "english": "show; performance",
+    "english": "show",
     "type": "noun"
   },
   {
@@ -12142,7 +12142,7 @@
     "hanzi": "旧",
     "pinyin": "jiù",
     "hsk": 3,
-    "english": "old; used",
+    "english": "old",
     "type": "adjective"
   },
   {
@@ -12158,7 +12158,7 @@
     "hanzi": "结束",
     "pinyin": "jiéshù",
     "hsk": 3,
-    "english": "to end; to finish",
+    "english": "to end",
     "type": "verb"
   },
   {
@@ -12166,7 +12166,7 @@
     "hanzi": "结束",
     "pinyin": "jiéshù",
     "hsk": 3,
-    "english": "end; conclusion",
+    "english": "end",
     "type": "noun"
   },
   {
@@ -12174,7 +12174,7 @@
     "hanzi": "制作",
     "pinyin": "zhìzuò",
     "hsk": 3,
-    "english": "make; produce",
+    "english": "make",
     "type": "verb"
   },
   {
@@ -12206,7 +12206,7 @@
     "hanzi": "持续",
     "pinyin": "chíxù",
     "hsk": 3,
-    "english": "continue; last",
+    "english": "continue",
     "type": "verb"
   },
   {
@@ -12310,7 +12310,7 @@
     "hanzi": "破",
     "pinyin": "pò",
     "hsk": 3,
-    "english": "break; damage",
+    "english": "break",
     "type": "verb"
   },
   {
@@ -12318,7 +12318,7 @@
     "hanzi": "破",
     "pinyin": "pò",
     "hsk": 3,
-    "english": "broken; worn out",
+    "english": "broken",
     "type": "adjective"
   },
   {
@@ -12350,7 +12350,7 @@
     "hanzi": "连",
     "pinyin": "lián",
     "hsk": 3,
-    "english": "connect; link",
+    "english": "connect",
     "type": "verb"
   },
   {
@@ -12398,7 +12398,7 @@
     "hanzi": "亲人",
     "pinyin": "qīnrén",
     "hsk": 3,
-    "english": "family; relatives",
+    "english": "relatives",
     "type": "noun"
   },
   {
@@ -12446,7 +12446,7 @@
     "hanzi": "亲切",
     "pinyin": "qīnqiè",
     "hsk": 3,
-    "english": "warm; friendly",
+    "english": "warm",
     "type": "adjective"
   },
   {
@@ -12462,7 +12462,7 @@
     "hanzi": "亲",
     "pinyin": "qīn",
     "hsk": 3,
-    "english": "close; dear",
+    "english": "close",
     "type": "verb"
   },
   {
@@ -12478,7 +12478,7 @@
     "hanzi": "救",
     "pinyin": "jiù",
     "hsk": 3,
-    "english": "save; rescue",
+    "english": "rescue",
     "type": "verb"
   },
   {
@@ -12494,7 +12494,7 @@
     "hanzi": "时代",
     "pinyin": "shídài",
     "hsk": 3,
-    "english": "era; times",
+    "english": "era",
     "type": "noun"
   },
   {
@@ -12542,7 +12542,7 @@
     "hanzi": "束",
     "pinyin": "shù",
     "hsk": 3,
-    "english": "bunch; bundle",
+    "english": "bunch",
     "type": "noun",
     "examples": [
       {
@@ -12608,7 +12608,7 @@
     "hanzi": "合",
     "pinyin": "hé",
     "hsk": 3,
-    "english": "close; shut",
+    "english": "close",
     "type": "verb"
   },
   {
@@ -12640,7 +12640,7 @@
     "hanzi": "空",
     "pinyin": "kōng",
     "hsk": 3,
-    "english": "empty; vacant",
+    "english": "empty",
     "type": "adjective"
   },
   {
@@ -12656,7 +12656,7 @@
     "hanzi": "适合",
     "pinyin": "shìhé",
     "hsk": 3,
-    "english": "suit; fit",
+    "english": "suit",
     "type": "verb"
   },
   {
@@ -12704,7 +12704,7 @@
     "hanzi": "具有",
     "pinyin": "jùyǒu",
     "hsk": 3,
-    "english": "possess; have",
+    "english": "possess",
     "type": "verb"
   },
   {
@@ -12736,7 +12736,7 @@
     "hanzi": "土",
     "pinyin": "tǔ",
     "hsk": 3,
-    "english": "soil; earth",
+    "english": "soil",
     "type": "noun"
   },
   {
@@ -12792,7 +12792,7 @@
     "hanzi": "下去",
     "pinyin": "xiàqù",
     "hsk": 3,
-    "english": "go on; continue",
+    "english": "continue",
     "type": "verb"
   },
   {
@@ -12856,7 +12856,7 @@
     "hanzi": "伤",
     "pinyin": "shāng",
     "hsk": 3,
-    "english": "hurt; injure",
+    "english": "hurt",
     "type": "verb"
   },
   {
@@ -12864,7 +12864,7 @@
     "hanzi": "场所",
     "pinyin": "chǎngsuǒ",
     "hsk": 3,
-    "english": "place; venue",
+    "english": "venue",
     "type": "noun"
   },
   {
@@ -12896,7 +12896,7 @@
     "hanzi": "看上去",
     "pinyin": "kànshàngqù",
     "hsk": 3,
-    "english": "seem; look",
+    "english": "look",
     "type": "phrase"
   },
   {
@@ -12944,7 +12944,7 @@
     "hanzi": "快速",
     "pinyin": "kuàisù",
     "hsk": 3,
-    "english": "fast; rapid",
+    "english": "fast",
     "type": "adjective"
   },
   {
@@ -12984,7 +12984,7 @@
     "hanzi": "准",
     "pinyin": "zhǔn",
     "hsk": 3,
-    "english": "accurate; precise",
+    "english": "accurate",
     "type": "adjective"
   },
   {
@@ -12992,7 +12992,7 @@
     "hanzi": "准",
     "pinyin": "zhǔn",
     "hsk": 3,
-    "english": "allow; permit",
+    "english": "allow",
     "type": "verb"
   },
   {
@@ -13000,7 +13000,7 @@
     "hanzi": "按",
     "pinyin": "àn",
     "hsk": 3,
-    "english": "press; push",
+    "english": "press",
     "type": "verb"
   },
   {
@@ -13016,7 +13016,7 @@
     "hanzi": "显示",
     "pinyin": "xiǎnshì",
     "hsk": 3,
-    "english": "display; show",
+    "english": "display",
     "type": "verb"
   },
   {
@@ -13032,7 +13032,7 @@
     "hanzi": "胖",
     "pinyin": "pàng",
     "hsk": 3,
-    "english": "fat; chubby",
+    "english": "fat",
     "type": "adjective"
   },
   {
@@ -13392,7 +13392,7 @@
     "hanzi": "声明",
     "pinyin": "shēngmíng",
     "hsk": 3,
-    "english": "to declare; to state",
+    "english": "to declare",
     "type": "verb"
   },
   {
@@ -13400,7 +13400,7 @@
     "hanzi": "声明",
     "pinyin": "shēngmíng",
     "hsk": 3,
-    "english": "statement; declaration",
+    "english": "statement",
     "type": "noun"
   },
   {
@@ -13768,7 +13768,7 @@
     "hanzi": "步",
     "pinyin": "bù",
     "hsk": 3,
-    "english": "step; pace",
+    "english": "step",
     "type": "noun",
     "examples": [
       {
@@ -14026,7 +14026,7 @@
     "hanzi": "表演",
     "pinyin": "biǎoyǎn",
     "hsk": 3,
-    "english": "to perform; to act",
+    "english": "to perform",
     "type": "verb"
   },
   {
@@ -14034,7 +14034,7 @@
     "hanzi": "表演",
     "pinyin": "biǎoyǎn",
     "hsk": 3,
-    "english": "performance; show",
+    "english": "performance",
     "type": "noun"
   },
   {
@@ -14058,7 +14058,7 @@
     "hanzi": "支持",
     "pinyin": "zhīchí",
     "hsk": 3,
-    "english": "to support; to back",
+    "english": "to support",
     "type": "verb"
   },
   {
@@ -14122,7 +14122,7 @@
     "hanzi": "证明",
     "pinyin": "zhèngmíng",
     "hsk": 3,
-    "english": "to prove; to certify",
+    "english": "to prove",
     "type": "verb"
   },
   {
@@ -14154,7 +14154,7 @@
     "hanzi": "表达",
     "pinyin": "biǎodá",
     "hsk": 3,
-    "english": "to express; to convey",
+    "english": "to express",
     "type": "verb"
   },
   {
@@ -14442,7 +14442,7 @@
     "hanzi": "判断",
     "pinyin": "pànduàn",
     "hsk": 3,
-    "english": "to judge; to determine",
+    "english": "to judge",
     "type": "verb"
   },
   {
@@ -14610,7 +14610,7 @@
     "hanzi": "使",
     "pinyin": "shǐ",
     "hsk": 3,
-    "english": "make; cause",
+    "english": "make",
     "type": "verb"
   },
   {
@@ -14810,7 +14810,7 @@
     "hanzi": "退出",
     "pinyin": "tuìchū",
     "hsk": 3,
-    "english": "quit; withdraw",
+    "english": "quit",
     "type": "verb"
   },
   {
@@ -14842,7 +14842,7 @@
     "hanzi": "每",
     "pinyin": "měi",
     "hsk": 3,
-    "english": "each; every",
+    "english": "every",
     "type": "pronoun"
   },
   {
@@ -14882,7 +14882,7 @@
     "hanzi": "退",
     "pinyin": "tuì",
     "hsk": 3,
-    "english": "retreat; step back",
+    "english": "retreat",
     "type": "verb"
   },
   {
@@ -14962,7 +14962,7 @@
     "hanzi": "费用",
     "pinyin": "fèiyong",
     "hsk": 3,
-    "english": "cost; expenses",
+    "english": "cost",
     "type": "noun"
   },
   {
@@ -14970,7 +14970,7 @@
     "hanzi": "观看",
     "pinyin": "guānkàn",
     "hsk": 3,
-    "english": "watch; view",
+    "english": "watch",
     "type": "verb"
   },
   {
@@ -14986,7 +14986,7 @@
     "hanzi": "费",
     "pinyin": "fèi",
     "hsk": 3,
-    "english": "fee; cost",
+    "english": "fee",
     "type": "noun"
   },
   {
@@ -15026,7 +15026,7 @@
     "hanzi": "观念",
     "pinyin": "guānniàn",
     "hsk": 3,
-    "english": "concept; idea",
+    "english": "concept",
     "type": "noun"
   },
   {
@@ -15050,7 +15050,7 @@
     "hanzi": "代表",
     "pinyin": "dàibiǎo",
     "hsk": 3,
-    "english": "representative; delegate",
+    "english": "representative",
     "type": "noun"
   },
   {
@@ -15066,7 +15066,7 @@
     "hanzi": "长处",
     "pinyin": "chángchù",
     "hsk": 3,
-    "english": "strength; forte",
+    "english": "strength",
     "type": "noun"
   },
   {
@@ -15090,7 +15090,7 @@
     "hanzi": "交流",
     "pinyin": "jiāoliú",
     "hsk": 3,
-    "english": "to exchange; to communicate",
+    "english": "to exchange",
     "type": "verb"
   },
   {
@@ -15098,7 +15098,7 @@
     "hanzi": "交流",
     "pinyin": "jiāoliú",
     "hsk": 3,
-    "english": "exchange; communication",
+    "english": "exchange",
     "type": "noun"
   },
   {
@@ -15122,7 +15122,7 @@
     "hanzi": "交易",
     "pinyin": "jiāoyì",
     "hsk": 3,
-    "english": "to trade; to do business",
+    "english": "to trade",
     "type": "verb"
   },
   {
@@ -15130,7 +15130,7 @@
     "hanzi": "交易",
     "pinyin": "jiāoyì",
     "hsk": 3,
-    "english": "trade; transaction",
+    "english": "transaction",
     "type": "noun"
   },
   {
@@ -15138,7 +15138,7 @@
     "hanzi": "代",
     "pinyin": "dài",
     "hsk": 3,
-    "english": "substitute; replace",
+    "english": "substitute",
     "type": "verb"
   },
   {
@@ -15154,7 +15154,7 @@
     "hanzi": "并且",
     "pinyin": "bìngqiě",
     "hsk": 3,
-    "english": "and; moreover",
+    "english": "moreover",
     "type": "conjunction"
   },
   {
@@ -15220,7 +15220,7 @@
     "hanzi": "并",
     "pinyin": "bìng",
     "hsk": 3,
-    "english": "and; moreover",
+    "english": "and",
     "type": "conjunction"
   },
   {
@@ -15244,7 +15244,7 @@
     "hanzi": "写作",
     "pinyin": "xiězuò",
     "hsk": 3,
-    "english": "to write; to compose",
+    "english": "to write",
     "type": "verb"
   },
   {
@@ -15252,7 +15252,7 @@
     "hanzi": "写作",
     "pinyin": "xiězuò",
     "hsk": 3,
-    "english": "writing; composition",
+    "english": "writing",
     "type": "noun"
   },
   {
@@ -15260,7 +15260,7 @@
     "hanzi": "某",
     "pinyin": "mǒu",
     "hsk": 3,
-    "english": "certain; some",
+    "english": "certain",
     "type": "pronoun"
   },
   {
@@ -15284,7 +15284,7 @@
     "hanzi": "调查",
     "pinyin": "diàochá",
     "hsk": 3,
-    "english": "to investigate; to survey",
+    "english": "to investigate",
     "type": "verb"
   },
   {
@@ -15292,7 +15292,7 @@
     "hanzi": "调查",
     "pinyin": "diàochá",
     "hsk": 3,
-    "english": "investigation; survey",
+    "english": "investigation",
     "type": "noun"
   },
   {
@@ -15316,7 +15316,7 @@
     "hanzi": "只是",
     "pinyin": "zhǐshì",
     "hsk": 3,
-    "english": "merely; just",
+    "english": "merely",
     "type": "adverb"
   },
   {
@@ -15348,7 +15348,7 @@
     "hanzi": "造成",
     "pinyin": "zàochéng",
     "hsk": 3,
-    "english": "cause; result in",
+    "english": "cause",
     "type": "verb"
   },
   {
@@ -15406,7 +15406,7 @@
     "hanzi": "造",
     "pinyin": "zào",
     "hsk": 3,
-    "english": "make; build",
+    "english": "build",
     "type": "verb"
   },
   {
@@ -15422,7 +15422,7 @@
     "hanzi": "巧",
     "pinyin": "qiǎo",
     "hsk": 3,
-    "english": "skillful; clever",
+    "english": "clever",
     "type": "adjective"
   },
   {
@@ -15438,7 +15438,7 @@
     "hanzi": "板",
     "pinyin": "bǎn",
     "hsk": 3,
-    "english": "board; plank",
+    "english": "board",
     "type": "noun"
   },
   {
@@ -15462,7 +15462,7 @@
     "hanzi": "上衣",
     "pinyin": "shàngyī",
     "hsk": 3,
-    "english": "jacket; top",
+    "english": "jacket",
     "type": "noun"
   },
   {
@@ -15478,7 +15478,7 @@
     "hanzi": "乐",
     "pinyin": "lè",
     "hsk": 3,
-    "english": "happy; joyful",
+    "english": "happy",
     "type": "adjective"
   },
   {
@@ -15494,7 +15494,7 @@
     "hanzi": "上升",
     "pinyin": "shàngshēng",
     "hsk": 3,
-    "english": "rise; go up",
+    "english": "rise",
     "type": "verb"
   },
   {
@@ -15510,7 +15510,7 @@
     "hanzi": "上面",
     "pinyin": "shàngmiàn",
     "hsk": 3,
-    "english": "above; on top",
+    "english": "above",
     "type": "noun"
   },
   {
@@ -15566,7 +15566,7 @@
     "hanzi": "经营",
     "pinyin": "jīngyíng",
     "hsk": 3,
-    "english": "manage; operate",
+    "english": "operate",
     "type": "verb"
   },
   {
@@ -15598,7 +15598,7 @@
     "hanzi": "由于",
     "pinyin": "yóuyú",
     "hsk": 3,
-    "english": "due to; because",
+    "english": "due to",
     "type": "conjunction"
   },
   {
@@ -15630,7 +15630,7 @@
     "hanzi": "补",
     "pinyin": "bǔ",
     "hsk": 3,
-    "english": "mend; make up",
+    "english": "mend",
     "type": "verb"
   },
   {
@@ -15638,7 +15638,7 @@
     "hanzi": "展开",
     "pinyin": "zhǎnkāi",
     "hsk": 3,
-    "english": "unfold; launch",
+    "english": "launch",
     "type": "verb"
   },
   {
@@ -15646,7 +15646,7 @@
     "hanzi": "认可",
     "pinyin": "rènkě",
     "hsk": 3,
-    "english": "approve; accept",
+    "english": "approve",
     "type": "verb"
   },
   {
@@ -15654,7 +15654,7 @@
     "hanzi": "补充",
     "pinyin": "bǔchōng",
     "hsk": 3,
-    "english": "supplement; add",
+    "english": "supplement",
     "type": "verb"
   },
   {
@@ -15662,7 +15662,7 @@
     "hanzi": "线",
     "pinyin": "xiàn",
     "hsk": 3,
-    "english": "line; thread",
+    "english": "line",
     "type": "noun"
   },
   {
@@ -16198,7 +16198,7 @@
     "hanzi": "联系",
     "pinyin": "liánxì",
     "hsk": 3,
-    "english": "to contact; to get in touch",
+    "english": "to contact",
     "type": "verb"
   },
   {
@@ -16206,7 +16206,7 @@
     "hanzi": "联系",
     "pinyin": "liánxì",
     "hsk": 3,
-    "english": "connection; contact",
+    "english": "connection",
     "type": "noun"
   },
   {
@@ -16342,7 +16342,7 @@
     "hanzi": "希望",
     "pinyin": "xīwàng",
     "hsk": 3,
-    "english": "to hope; to wish",
+    "english": "to hope",
     "type": "verb"
   },
   {
@@ -16350,7 +16350,7 @@
     "hanzi": "希望",
     "pinyin": "xīwàng",
     "hsk": 3,
-    "english": "hope; wish",
+    "english": "hope",
     "type": "noun"
   },
   {
@@ -16414,7 +16414,7 @@
     "hanzi": "通信",
     "pinyin": "tōngxìn",
     "hsk": 3,
-    "english": "communication; correspondence",
+    "english": "correspondence",
     "type": "noun"
   },
   {
@@ -16550,7 +16550,7 @@
     "hanzi": "变化",
     "pinyin": "biànhuà",
     "hsk": 3,
-    "english": "to change; to vary",
+    "english": "to change",
     "type": "verb"
   },
   {
@@ -16558,7 +16558,7 @@
     "hanzi": "变化",
     "pinyin": "biànhuà",
     "hsk": 3,
-    "english": "change; variation",
+    "english": "change",
     "type": "noun"
   },
   {
@@ -16750,7 +16750,7 @@
     "hanzi": "传播",
     "pinyin": "chuánbō",
     "hsk": 3,
-    "english": "to spread; to disseminate",
+    "english": "to spread",
     "type": "verb"
   },
   {
@@ -16758,7 +16758,7 @@
     "hanzi": "传播",
     "pinyin": "chuánbō",
     "hsk": 3,
-    "english": "dissemination; spread",
+    "english": "spread",
     "type": "noun"
   },
   {
@@ -16806,7 +16806,7 @@
     "hanzi": "争取",
     "pinyin": "zhēngqǔ",
     "hsk": 3,
-    "english": "to strive for; to fight for",
+    "english": "to strive for",
     "type": "verb"
   },
   {
@@ -16814,7 +16814,7 @@
     "hanzi": "争取",
     "pinyin": "zhēngqǔ",
     "hsk": 3,
-    "english": "effort; struggle",
+    "english": "effort",
     "type": "noun"
   },
   {
@@ -17118,7 +17118,7 @@
     "hanzi": "把",
     "pinyin": "bǎ",
     "hsk": 3,
-    "english": "hold; grasp",
+    "english": "hold",
     "type": "verb"
   },
   {
@@ -17182,7 +17182,7 @@
     "hanzi": "记录",
     "pinyin": "jìlù",
     "hsk": 3,
-    "english": "to record; to write down",
+    "english": "to record",
     "type": "verb"
   },
   {
@@ -17190,7 +17190,7 @@
     "hanzi": "记录",
     "pinyin": "jìlù",
     "hsk": 3,
-    "english": "record; notes",
+    "english": "record",
     "type": "noun"
   },
   {
@@ -17422,7 +17422,7 @@
     "hanzi": "顿",
     "pinyin": "dùn",
     "hsk": 3,
-    "english": "pause; stop",
+    "english": "pause",
     "type": "noun",
     "examples": [
       {
@@ -17488,7 +17488,7 @@
     "hanzi": "断",
     "pinyin": "duàn",
     "hsk": 3,
-    "english": "break off; cut off",
+    "english": "break off",
     "type": "verb"
   },
   {
@@ -17496,7 +17496,7 @@
     "hanzi": "断",
     "pinyin": "duàn",
     "hsk": 3,
-    "english": "broken; severed",
+    "english": "severed",
     "type": "adjective"
   },
   {
@@ -17536,7 +17536,7 @@
     "hanzi": "建议",
     "pinyin": "jiànyì",
     "hsk": 3,
-    "english": "to suggest; to recommend",
+    "english": "to suggest",
     "type": "verb"
   },
   {
@@ -17544,7 +17544,7 @@
     "hanzi": "建议",
     "pinyin": "jiànyì",
     "hsk": 3,
-    "english": "suggestion; advice",
+    "english": "suggestion",
     "type": "noun"
   },
   {
@@ -17576,7 +17576,7 @@
     "hanzi": "需求",
     "pinyin": "xūqiú",
     "hsk": 3,
-    "english": "to demand; to require",
+    "english": "to demand",
     "type": "verb"
   },
   {
@@ -17584,7 +17584,7 @@
     "hanzi": "需求",
     "pinyin": "xūqiú",
     "hsk": 3,
-    "english": "demand; need",
+    "english": "demand",
     "type": "noun"
   },
   {
@@ -17664,7 +17664,7 @@
     "hanzi": "宣传",
     "pinyin": "xuānchuán",
     "hsk": 3,
-    "english": "to promote; to publicize",
+    "english": "to publicize",
     "type": "verb"
   },
   {
@@ -17672,7 +17672,7 @@
     "hanzi": "宣传",
     "pinyin": "xuānchuán",
     "hsk": 3,
-    "english": "promotion; publicity",
+    "english": "publicity",
     "type": "noun"
   },
   {
@@ -17920,7 +17920,7 @@
     "hanzi": "发言",
     "pinyin": "fāyán",
     "hsk": 3,
-    "english": "to speak; to make a speech",
+    "english": "to speak",
     "type": "verb"
   },
   {
@@ -17928,7 +17928,7 @@
     "hanzi": "发言",
     "pinyin": "fāyán",
     "hsk": 3,
-    "english": "speech; remarks",
+    "english": "speech",
     "type": "noun"
   },
   {
@@ -18082,7 +18082,7 @@
     "hanzi": "评价",
     "pinyin": "píngjià",
     "hsk": 3,
-    "english": "to evaluate; to assess",
+    "english": "to evaluate",
     "type": "verb"
   },
   {
@@ -18090,7 +18090,7 @@
     "hanzi": "评价",
     "pinyin": "píngjià",
     "hsk": 3,
-    "english": "evaluation; assessment",
+    "english": "evaluation",
     "type": "noun"
   },
   {
@@ -18410,7 +18410,7 @@
     "hanzi": "消息",
     "pinyin": "xiāoxi",
     "hsk": 3,
-    "english": "news; message",
+    "english": "news",
     "type": "noun"
   },
   {
@@ -18426,7 +18426,7 @@
     "hanzi": "消费",
     "pinyin": "xiāofèi",
     "hsk": 3,
-    "english": "to consume; to spend",
+    "english": "to consume",
     "type": "verb"
   },
   {
@@ -18434,7 +18434,7 @@
     "hanzi": "消费",
     "pinyin": "xiāofèi",
     "hsk": 3,
-    "english": "consumption; spending",
+    "english": "consumption",
     "type": "noun"
   },
   {
@@ -18514,7 +18514,7 @@
     "hanzi": "台",
     "pinyin": "tái",
     "hsk": 3,
-    "english": "platform; stage",
+    "english": "platform",
     "type": "noun"
   },
   {
@@ -18530,7 +18530,7 @@
     "hanzi": "程度",
     "pinyin": "chéngdù",
     "hsk": 3,
-    "english": "degree; extent",
+    "english": "degree",
     "type": "noun"
   },
   {
@@ -18538,7 +18538,7 @@
     "hanzi": "毛病",
     "pinyin": "máobìng",
     "hsk": 3,
-    "english": "problem; defect",
+    "english": "defect",
     "type": "noun"
   },
   {
@@ -18570,7 +18570,7 @@
     "hanzi": "活",
     "pinyin": "huó",
     "hsk": 3,
-    "english": "alive; living",
+    "english": "alive",
     "type": "adjective"
   },
   {
@@ -18626,7 +18626,7 @@
     "hanzi": "始终",
     "pinyin": "shǐzhōng",
     "hsk": 3,
-    "english": "always; throughout",
+    "english": "throughout",
     "type": "adverb"
   },
   {
@@ -18642,7 +18642,7 @@
     "hanzi": "迷",
     "pinyin": "mí",
     "hsk": 3,
-    "english": "lost; confused",
+    "english": "lost",
     "type": "adjective"
   },
   {
@@ -18658,7 +18658,7 @@
     "hanzi": "赶快",
     "pinyin": "gǎnkuài",
     "hsk": 3,
-    "english": "quickly; hurry",
+    "english": "hurry",
     "type": "adverb"
   },
   {
@@ -18770,7 +18770,7 @@
     "hanzi": "群",
     "pinyin": "qún",
     "hsk": 3,
-    "english": "group; crowd",
+    "english": "group",
     "type": "noun",
     "examples": [
       {
@@ -18828,7 +18828,7 @@
     "hanzi": "女子",
     "pinyin": "nǚzǐ",
     "hsk": 3,
-    "english": "woman; female",
+    "english": "woman",
     "type": "noun"
   },
   {
@@ -18836,7 +18836,7 @@
     "hanzi": "公开",
     "pinyin": "gōngkāi",
     "hsk": 3,
-    "english": "open; public",
+    "english": "public",
     "type": "verb"
   },
   {
@@ -18932,7 +18932,7 @@
     "hanzi": "基础",
     "pinyin": "jīchǔ",
     "hsk": 3,
-    "english": "foundation; basis",
+    "english": "foundation",
     "type": "noun"
   },
   {
@@ -18996,7 +18996,7 @@
     "hanzi": "压",
     "pinyin": "yā",
     "hsk": 3,
-    "english": "press; push down",
+    "english": "press",
     "type": "verb"
   },
   {
@@ -19004,7 +19004,7 @@
     "hanzi": "整齐",
     "pinyin": "zhěngqí",
     "hsk": 3,
-    "english": "neat; tidy",
+    "english": "neat",
     "type": "adjective"
   },
   {
@@ -19012,7 +19012,7 @@
     "hanzi": "坚持",
     "pinyin": "jiānchí",
     "hsk": 3,
-    "english": "persist; insist",
+    "english": "persist",
     "type": "verb"
   },
   {
@@ -19020,7 +19020,7 @@
     "hanzi": "整理",
     "pinyin": "zhěnglǐ",
     "hsk": 3,
-    "english": "organize; tidy up",
+    "english": "tidy up",
     "type": "verb"
   },
   {
@@ -19124,7 +19124,7 @@
     "hanzi": "丰富",
     "pinyin": "fēngfù",
     "hsk": 3,
-    "english": "rich; abundant",
+    "english": "rich",
     "type": "adjective"
   },
   {
@@ -19260,7 +19260,7 @@
     "hanzi": "考验",
     "pinyin": "kǎoyàn",
     "hsk": 3,
-    "english": "test; trial",
+    "english": "test",
     "type": "noun"
   },
   {
@@ -19300,7 +19300,7 @@
     "hanzi": "反应",
     "pinyin": "fǎnyìng",
     "hsk": 3,
-    "english": "to react; to respond",
+    "english": "to react",
     "type": "verb"
   },
   {
@@ -19308,7 +19308,7 @@
     "hanzi": "反应",
     "pinyin": "fǎnyìng",
     "hsk": 3,
-    "english": "reaction; response",
+    "english": "reaction",
     "type": "noun"
   },
   {
@@ -19484,7 +19484,7 @@
     "hanzi": "存",
     "pinyin": "cún",
     "hsk": 3,
-    "english": "save; store",
+    "english": "store",
     "type": "verb"
   },
   {
@@ -19508,7 +19508,7 @@
     "hanzi": "朝",
     "pinyin": "cháo",
     "hsk": 3,
-    "english": "toward; facing",
+    "english": "toward",
     "type": "preposition"
   },
   {
@@ -19596,7 +19596,7 @@
     "hanzi": "体会",
     "pinyin": "tǐhuì",
     "hsk": 3,
-    "english": "realize; grasp",
+    "english": "realize",
     "type": "noun"
   },
   {
@@ -19604,7 +19604,7 @@
     "hanzi": "力",
     "pinyin": "lì",
     "hsk": 3,
-    "english": "force; strength",
+    "english": "strength",
     "type": "noun"
   },
   {
@@ -19620,7 +19620,7 @@
     "hanzi": "仅",
     "pinyin": "jǐn",
     "hsk": 3,
-    "english": "only; merely",
+    "english": "only",
     "type": "adverb"
   },
   {
@@ -19636,7 +19636,7 @@
     "hanzi": "前后",
     "pinyin": "qiánhòu",
     "hsk": 3,
-    "english": "around; about",
+    "english": "around",
     "type": "noun"
   },
   {
@@ -19684,7 +19684,7 @@
     "hanzi": "坚决",
     "pinyin": "jiānjué",
     "hsk": 3,
-    "english": "firm; resolute",
+    "english": "resolute",
     "type": "noun"
   },
   {
@@ -19708,7 +19708,7 @@
     "hanzi": "报告",
     "pinyin": "bàogào",
     "hsk": 3,
-    "english": "to report; to give a report",
+    "english": "to report",
     "type": "verb"
   },
   {
@@ -19716,7 +19716,7 @@
     "hanzi": "报告",
     "pinyin": "bàogào",
     "hsk": 3,
-    "english": "report; presentation",
+    "english": "report",
     "type": "noun"
   },
   {
@@ -19924,7 +19924,7 @@
     "hanzi": "管",
     "pinyin": "guǎn",
     "hsk": 3,
-    "english": "manage; control",
+    "english": "manage",
     "type": "verb"
   },
   {
@@ -19940,7 +19940,7 @@
     "hanzi": "认出",
     "pinyin": "rènchū",
     "hsk": 3,
-    "english": "recognize; identify",
+    "english": "recognize",
     "type": "noun"
   },
   {
@@ -19996,7 +19996,7 @@
     "hanzi": "各",
     "pinyin": "gè",
     "hsk": 3,
-    "english": "each; various",
+    "english": "each",
     "type": "pronoun"
   },
   {
@@ -20012,7 +20012,7 @@
     "hanzi": "推动",
     "pinyin": "tuīdòng",
     "hsk": 3,
-    "english": "promote; drive",
+    "english": "drive",
     "type": "noun"
   },
   {
@@ -20020,7 +20020,7 @@
     "hanzi": "赶",
     "pinyin": "gǎn",
     "hsk": 3,
-    "english": "hurry; catch up",
+    "english": "hurry",
     "type": "verb"
   },
   {
@@ -20044,7 +20044,7 @@
     "hanzi": "领",
     "pinyin": "lǐng",
     "hsk": 3,
-    "english": "receive; collect",
+    "english": "receive",
     "type": "verb"
   },
   {
@@ -20060,7 +20060,7 @@
     "hanzi": "进步",
     "pinyin": "jìnbù",
     "hsk": 3,
-    "english": "to improve; to make progress",
+    "english": "to improve",
     "type": "verb"
   },
   {
@@ -20068,7 +20068,7 @@
     "hanzi": "进步",
     "pinyin": "jìnbù",
     "hsk": 3,
-    "english": "progress; improvement",
+    "english": "progress",
     "type": "noun"
   },
   {
@@ -20076,7 +20076,7 @@
     "hanzi": "整",
     "pinyin": "zhěng",
     "hsk": 3,
-    "english": "whole; entire",
+    "english": "whole",
     "type": "adjective"
   },
   {
@@ -20092,7 +20092,7 @@
     "hanzi": "报",
     "pinyin": "bào",
     "hsk": 3,
-    "english": "report; declare",
+    "english": "report",
     "type": "verb"
   }
 ]

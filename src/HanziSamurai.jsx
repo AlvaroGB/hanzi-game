@@ -8874,7 +8874,7 @@ export default function HanziSamurai() {
                         return (
                           <div
                             key={i}
-                            onClick={() => { if (studied) { setBreakdownOpen(v.hanzi.length <= 2 && !!WORD_BREAKDOWN[v.hanzi]); setVocabDetailOrigin(v); setVocabDetail(v); } }}
+                            onClick={() => { if (studied) { setBreakdownOpen(false); setVocabDetailOrigin(v); setVocabDetail(v); } }}
                             className={`relative ${studied ? c.bg : 'bg-stone-900/40'} border ${studied ? c.border : 'border-stone-700/30'} rounded px-1.5 py-1 text-center ${!studied ? 'opacity-40' : 'cursor-pointer active:scale-95 transition-transform'}`}
                             style={studied && v.type && TYPE_STYLES[v.type]?.accent ? { borderLeftWidth: '3px', borderLeftColor: TYPE_STYLES[v.type].accent + '80' } : undefined}
                           >
@@ -9041,7 +9041,7 @@ export default function HanziSamurai() {
             swipeHintShown.current = true;
             setSwipeAnim(dir === 'left' ? 'exit-left' : 'exit-right');
             setTimeout(() => {
-              setBreakdownOpen(target.hanzi.length <= 2 && !!WORD_BREAKDOWN[target.hanzi]);
+              setBreakdownOpen(false);
               setSepVerbExpanded(false);
               setVocabDetailOrigin(target);
               setVocabDetail(target);
@@ -9074,7 +9074,7 @@ export default function HanziSamurai() {
               {/* Back button — visible when navigated away from origin word */}
               {vocabDetailOrigin && vocabDetail && vocabDetailOrigin.id !== vocabDetail.id && (
                 <button
-                  onClick={() => { setBreakdownOpen(vocabDetailOrigin.hanzi.length <= 2 && !!WORD_BREAKDOWN[vocabDetailOrigin.hanzi]); setSepVerbExpanded(false); setVocabDetail(vocabDetailOrigin); }}
+                  onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setVocabDetail(vocabDetailOrigin); }}
                   className="mb-2 px-3 py-1 text-xs text-stone-400 hover:text-stone-200 transition-colors flex items-center gap-1"
                 >
                   <span>‹</span> Back to {vocabDetailOrigin.hanzi}
@@ -9383,7 +9383,7 @@ export default function HanziSamurai() {
                           return (
                             <div
                               key={sib.id}
-                              onClick={() => { setBreakdownOpen(sib.hanzi.length <= 2 && !!WORD_BREAKDOWN[sib.hanzi]); setSepVerbExpanded(false); setVocabDetail(sib); }}
+                              onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setVocabDetail(sib); }}
                               className="bg-amber-900/20 border border-amber-700/15 rounded-lg px-2.5 py-1.5 cursor-pointer hover:bg-amber-900/30 active:scale-[0.98] transition-all"
                             >
                               <div className="flex items-center gap-2">
@@ -9439,7 +9439,7 @@ export default function HanziSamurai() {
                             return (
                               <div
                                 key={ant.id}
-                                onClick={() => { setBreakdownOpen(ant.hanzi.length <= 2 && !!WORD_BREAKDOWN[ant.hanzi]); setSepVerbExpanded(false); setVocabDetail(ant); }}
+                                onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setVocabDetail(ant); }}
                                 className="bg-rose-900/20 border border-rose-700/15 rounded-lg px-2.5 py-1.5 cursor-pointer hover:bg-rose-900/30 active:scale-[0.98] transition-all"
                               >
                                 <div className="flex items-center gap-2">
@@ -9489,7 +9489,7 @@ export default function HanziSamurai() {
                             return (
                               <div
                                 key={num.id}
-                                onClick={() => { setBreakdownOpen(num.hanzi.length <= 2 && !!WORD_BREAKDOWN[num.hanzi]); setSepVerbExpanded(false); setVocabDetail(num); }}
+                                onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setVocabDetail(num); }}
                                 className="bg-indigo-900/20 border border-indigo-700/15 rounded-lg px-2 py-1 cursor-pointer hover:bg-indigo-900/30 active:scale-[0.98] transition-all text-center min-w-[40px]"
                               >
                                 <div className="text-white text-sm font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{num.hanzi}</div>
@@ -9531,7 +9531,7 @@ export default function HanziSamurai() {
                             return (
                               <div
                                 key={sib.id}
-                                onClick={() => { setBreakdownOpen(sib.hanzi.length <= 2 && !!WORD_BREAKDOWN[sib.hanzi]); setSepVerbExpanded(false); setVocabDetail(sib); }}
+                                onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setVocabDetail(sib); }}
                                 className="bg-stone-800/40 border border-stone-700/30 rounded-lg px-2.5 py-1.5 cursor-pointer hover:bg-stone-800/60 active:scale-[0.98] transition-all"
                                 style={sib.type && TYPE_STYLES[sib.type]?.accent ? { borderLeftWidth: '3px', borderLeftColor: TYPE_STYLES[sib.type].accent + '60' } : undefined}
                               >
