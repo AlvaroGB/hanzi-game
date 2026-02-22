@@ -9281,7 +9281,7 @@ export default function HanziSamurai() {
                           <button
                             onClick={(e) => { e.stopPropagation(); setGrammarTipOpen('separable'); }}
                             className="text-violet-400/50 hover:text-violet-300 text-[9px] transition-colors shrink-0 ml-2"
-                          >More patterns</button>
+                          >Tap for grammar</button>
                         </div>
                       </div>
                       </>)}
@@ -9384,7 +9384,7 @@ export default function HanziSamurai() {
                         <button
                           onClick={(e) => { e.stopPropagation(); setGrammarTipOpen('synonym'); }}
                           className="text-amber-400/50 hover:text-amber-300 text-[9px] transition-colors"
-                        >More patterns</button>
+                        >Tap for grammar</button>
                       </div>
                       <div className="space-y-1.5">
                         {studiedSyns.map(sib => {
