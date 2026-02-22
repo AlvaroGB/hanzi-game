@@ -1652,8 +1652,50 @@
     "hanzi": "块",
     "pinyin": "kuài",
     "hsk": 1,
-    "english": "yuan",
-    "type": "measure word"
+    "english": "piece; chunk; lump",
+    "type": "noun",
+    "examples": [
+      {
+        "zh": "给我一块蛋糕。",
+        "py": "Gěi wǒ yí kuài dàngāo.",
+        "en": "Give me a piece of cake."
+      },
+      {
+        "zh": "地上有块石头。",
+        "py": "Dì shàng yǒu kuài shítou.",
+        "en": "There is a rock on the ground."
+      },
+      {
+        "zh": "冰块化了。",
+        "py": "Bīngkuài huà le.",
+        "en": "The ice cubes melted."
+      }
+    ]
+  },
+  {
+    "id": "块_mw",
+    "hanzi": "块",
+    "pinyin": "kuài",
+    "hsk": 1,
+    "english": "MW for pieces, yuan (money)",
+    "type": "measure word",
+    "examples": [
+      {
+        "zh": "这个五块钱。",
+        "py": "Zhège wǔ kuài qián.",
+        "en": "This costs five yuan."
+      },
+      {
+        "zh": "切了三块肉。",
+        "py": "Qiēle sān kuài ròu.",
+        "en": "Cut three pieces of meat."
+      },
+      {
+        "zh": "买了一块手表。",
+        "py": "Mǎile yí kuài shǒubiǎo.",
+        "en": "Bought a watch."
+      }
+    ]
   },
   {
     "id": "洗手间",
@@ -2220,8 +2262,50 @@
     "hanzi": "口",
     "pinyin": "kǒu",
     "hsk": 1,
-    "english": "mouth",
-    "type": "measure word"
+    "english": "mouth; opening",
+    "type": "noun",
+    "examples": [
+      {
+        "zh": "张开你的口。",
+        "py": "Zhāng kāi nǐ de kǒu.",
+        "en": "Open your mouth."
+      },
+      {
+        "zh": "出口在左边。",
+        "py": "Chūkǒu zài zuǒbiān.",
+        "en": "The exit is on the left."
+      },
+      {
+        "zh": "瓶子的口很小。",
+        "py": "Píngzi de kǒu hěn xiǎo.",
+        "en": "The bottle opening is small."
+      }
+    ]
+  },
+  {
+    "id": "口_mw",
+    "hanzi": "口",
+    "pinyin": "kǒu",
+    "hsk": 1,
+    "english": "MW for family members, bites",
+    "type": "measure word",
+    "examples": [
+      {
+        "zh": "我家有四口人。",
+        "py": "Wǒ jiā yǒu sì kǒu rén.",
+        "en": "My family has four people."
+      },
+      {
+        "zh": "喝一口水吧。",
+        "py": "Hē yì kǒu shuǐ ba.",
+        "en": "Have a sip of water."
+      },
+      {
+        "zh": "吃一口饭。",
+        "py": "Chī yì kǒu fàn.",
+        "en": "Take a bite of rice."
+      }
+    ]
   },
   {
     "id": "妹妹",
@@ -3141,7 +3225,49 @@
     "pinyin": "yè",
     "hsk": 1,
     "english": "page",
-    "type": "measure word"
+    "type": "noun",
+    "examples": [
+      {
+        "zh": "这一页很有趣。",
+        "py": "Zhè yí yè hěn yǒuqù.",
+        "en": "This page is very interesting."
+      },
+      {
+        "zh": "翻到下一页。",
+        "py": "Fān dào xià yí yè.",
+        "en": "Turn to the next page."
+      },
+      {
+        "zh": "首页在哪儿？",
+        "py": "Shǒuyè zài nǎr?",
+        "en": "Where is the front page?"
+      }
+    ]
+  },
+  {
+    "id": "页_mw",
+    "hanzi": "页",
+    "pinyin": "yè",
+    "hsk": 1,
+    "english": "MW for pages",
+    "type": "measure word",
+    "examples": [
+      {
+        "zh": "请看第三十页。",
+        "py": "Qǐng kàn dì-sānshí yè.",
+        "en": "Please look at page thirty."
+      },
+      {
+        "zh": "这本书有两百页。",
+        "py": "Zhè běn shū yǒu liǎng bǎi yè.",
+        "en": "This book has 200 pages."
+      },
+      {
+        "zh": "我只读了几页。",
+        "py": "Wǒ zhǐ dúle jǐ yè.",
+        "en": "I only read a few pages."
+      }
+    ]
   },
   {
     "id": "多少",
@@ -3156,8 +3282,50 @@
     "hanzi": "毛",
     "pinyin": "máo",
     "hsk": 1,
-    "english": "dime (0.1 yuan)",
-    "type": "measure word"
+    "english": "hair; fur; feather",
+    "type": "noun",
+    "examples": [
+      {
+        "zh": "猫的毛很软。",
+        "py": "Māo de máo hěn ruǎn.",
+        "en": "The cat's fur is soft."
+      },
+      {
+        "zh": "他身上有很多毛。",
+        "py": "Tā shēnshang yǒu hěn duō máo.",
+        "en": "He has a lot of body hair."
+      },
+      {
+        "zh": "鸡毛很轻。",
+        "py": "Jīmáo hěn qīng.",
+        "en": "Chicken feathers are light."
+      }
+    ]
+  },
+  {
+    "id": "毛_mw",
+    "hanzi": "毛",
+    "pinyin": "máo",
+    "hsk": 1,
+    "english": "MW for money (0.1 yuan)",
+    "type": "measure word",
+    "examples": [
+      {
+        "zh": "五毛钱。",
+        "py": "Wǔ máo qián.",
+        "en": "Fifty cents (0.5 yuan)."
+      },
+      {
+        "zh": "两块三毛。",
+        "py": "Liǎng kuài sān máo.",
+        "en": "Two yuan and thirty cents."
+      },
+      {
+        "zh": "找你八毛。",
+        "py": "Zhǎo nǐ bā máo.",
+        "en": "Here is eighty cents change."
+      }
+    ]
   },
   {
     "id": "饿",
@@ -3980,8 +4148,50 @@
     "hanzi": "杯",
     "pinyin": "bēi",
     "hsk": 1,
-    "english": "cup",
-    "type": "measure word"
+    "english": "cup; glass",
+    "type": "noun",
+    "examples": [
+      {
+        "zh": "这个杯子是我的。",
+        "py": "Zhège bēizi shì wǒ de.",
+        "en": "This cup is mine."
+      },
+      {
+        "zh": "桌上有两个杯子。",
+        "py": "Zhuō shàng yǒu liǎng ge bēizi.",
+        "en": "There are two cups on the table."
+      },
+      {
+        "zh": "他把杯子打碎了。",
+        "py": "Tā bǎ bēizi dǎsuì le.",
+        "en": "He broke the cup."
+      }
+    ]
+  },
+  {
+    "id": "杯_mw",
+    "hanzi": "杯",
+    "pinyin": "bēi",
+    "hsk": 1,
+    "english": "MW for cups of liquid",
+    "type": "measure word",
+    "examples": [
+      {
+        "zh": "请给我一杯咖啡。",
+        "py": "Qǐng gěi wǒ yì bēi kāfēi.",
+        "en": "Please give me a cup of coffee."
+      },
+      {
+        "zh": "我每天喝两杯水。",
+        "py": "Wǒ měitiān hē liǎng bēi shuǐ.",
+        "en": "I drink two glasses of water daily."
+      },
+      {
+        "zh": "来一杯茶吧。",
+        "py": "Lái yì bēi chá ba.",
+        "en": "Let's have a cup of tea."
+      }
+    ]
   },
   {
     "id": "真",
@@ -5268,8 +5478,50 @@
     "hanzi": "套",
     "pinyin": "tào",
     "hsk": 2,
-    "english": "set (MW)",
-    "type": "measure word"
+    "english": "set; suite",
+    "type": "noun",
+    "examples": [
+      {
+        "zh": "买了一套家具。",
+        "py": "Mǎile yí tào jiājù.",
+        "en": "Bought a set of furniture."
+      },
+      {
+        "zh": "这套房子很大。",
+        "py": "Zhè tào fángzi hěn dà.",
+        "en": "This apartment is very big."
+      },
+      {
+        "zh": "全套设备都有。",
+        "py": "Quán tào shèbèi dōu yǒu.",
+        "en": "The full set of equipment is available."
+      }
+    ]
+  },
+  {
+    "id": "套_mw",
+    "hanzi": "套",
+    "pinyin": "tào",
+    "hsk": 2,
+    "english": "MW for sets of things",
+    "type": "measure word",
+    "examples": [
+      {
+        "zh": "买了两套衣服。",
+        "py": "Mǎile liǎng tào yīfu.",
+        "en": "Bought two sets of clothes."
+      },
+      {
+        "zh": "一套试卷。",
+        "py": "Yí tào shìjuàn.",
+        "en": "A set of exam papers."
+      },
+      {
+        "zh": "三套方案。",
+        "py": "Sān tào fāng'àn.",
+        "en": "Three sets of plans."
+      }
+    ]
   },
   {
     "id": "信用卡",
@@ -5389,7 +5641,49 @@
     "pinyin": "pái",
     "hsk": 2,
     "english": "row; line",
-    "type": "measure word"
+    "type": "noun",
+    "examples": [
+      {
+        "zh": "前排的座位好。",
+        "py": "Qián pái de zuòwèi hǎo.",
+        "en": "The front row seats are good."
+      },
+      {
+        "zh": "后排坐满了人。",
+        "py": "Hòu pái zuòmǎnle rén.",
+        "en": "The back row is full of people."
+      },
+      {
+        "zh": "他站在第一排。",
+        "py": "Tā zhàn zài dì-yī pái.",
+        "en": "He stands in the first row."
+      }
+    ]
+  },
+  {
+    "id": "排_mw",
+    "hanzi": "排",
+    "pinyin": "pái",
+    "hsk": 2,
+    "english": "MW for rows of things",
+    "type": "measure word",
+    "examples": [
+      {
+        "zh": "种了一排树。",
+        "py": "Zhòngle yì pái shù.",
+        "en": "Planted a row of trees."
+      },
+      {
+        "zh": "桌子摆了三排。",
+        "py": "Zhuōzi bǎile sān pái.",
+        "en": "The tables are set up in three rows."
+      },
+      {
+        "zh": "两排椅子之间有过道。",
+        "py": "Liǎng pái yǐzi zhījiān yǒu guòdào.",
+        "en": "There is an aisle between two rows of chairs."
+      }
+    ]
   },
   {
     "id": "近",
@@ -6852,8 +7146,50 @@
     "hanzi": "场",
     "pinyin": "chǎng",
     "hsk": 2,
-    "english": "field",
-    "type": "measure word"
+    "english": "field; venue; court",
+    "type": "noun",
+    "examples": [
+      {
+        "zh": "操场上有很多人。",
+        "py": "Cāochǎng shàng yǒu hěn duō rén.",
+        "en": "There are many people on the field."
+      },
+      {
+        "zh": "球场在学校后面。",
+        "py": "Qiúchǎng zài xuéxiào hòumiàn.",
+        "en": "The court is behind the school."
+      },
+      {
+        "zh": "市场上的菜很新鲜。",
+        "py": "Shìchǎng shàng de cài hěn xīnxiān.",
+        "en": "The vegetables at the market are fresh."
+      }
+    ]
+  },
+  {
+    "id": "场_mw",
+    "hanzi": "场",
+    "pinyin": "chǎng",
+    "hsk": 2,
+    "english": "MW for events, games, performances",
+    "type": "measure word",
+    "examples": [
+      {
+        "zh": "看了一场电影。",
+        "py": "Kànle yì chǎng diànyǐng.",
+        "en": "Watched a movie."
+      },
+      {
+        "zh": "踢了两场球赛。",
+        "py": "Tīle liǎng chǎng qiúsài.",
+        "en": "Played two ball games."
+      },
+      {
+        "zh": "下了一场大雨。",
+        "py": "Xiàle yì chǎng dà yǔ.",
+        "en": "There was a big rainstorm."
+      }
+    ]
   },
   {
     "id": "脏",
@@ -8604,16 +8940,100 @@
     "hanzi": "段",
     "pinyin": "duàn",
     "hsk": 2,
-    "english": "section",
-    "type": "measure word"
+    "english": "section; paragraph",
+    "type": "noun",
+    "examples": [
+      {
+        "zh": "读这一段课文。",
+        "py": "Dú zhè yí duàn kèwén.",
+        "en": "Read this paragraph of text."
+      },
+      {
+        "zh": "这一段路不好走。",
+        "py": "Zhè yí duàn lù bù hǎo zǒu.",
+        "en": "This section of road is hard to walk."
+      },
+      {
+        "zh": "开头那段写得好。",
+        "py": "Kāitóu nà duàn xiě de hǎo.",
+        "en": "The opening paragraph is well written."
+      }
+    ]
+  },
+  {
+    "id": "段_mw",
+    "hanzi": "段",
+    "pinyin": "duàn",
+    "hsk": 2,
+    "english": "MW for sections, distances, periods",
+    "type": "measure word",
+    "examples": [
+      {
+        "zh": "走了一段路。",
+        "py": "Zǒule yí duàn lù.",
+        "en": "Walked a stretch of road."
+      },
+      {
+        "zh": "这段时间很忙。",
+        "py": "Zhè duàn shíjiān hěn máng.",
+        "en": "This period of time has been busy."
+      },
+      {
+        "zh": "讲一段故事。",
+        "py": "Jiǎng yí duàn gùshi.",
+        "en": "Tell a passage of a story."
+      }
+    ]
   },
   {
     "id": "级",
     "hanzi": "级",
     "pinyin": "jí",
     "hsk": 2,
-    "english": "level",
-    "type": "measure word"
+    "english": "level; grade; rank",
+    "type": "noun",
+    "examples": [
+      {
+        "zh": "他读三年级。",
+        "py": "Tā dú sān niánjí.",
+        "en": "He is in third grade."
+      },
+      {
+        "zh": "这是高级课程。",
+        "py": "Zhè shì gāojí kèchéng.",
+        "en": "This is an advanced course."
+      },
+      {
+        "zh": "提升了一个级别。",
+        "py": "Tíshēngle yí ge jíbié.",
+        "en": "Promoted one level."
+      }
+    ]
+  },
+  {
+    "id": "级_mw",
+    "hanzi": "级",
+    "pinyin": "jí",
+    "hsk": 2,
+    "english": "MW for levels, grades, stairs",
+    "type": "measure word",
+    "examples": [
+      {
+        "zh": "爬了十级台阶。",
+        "py": "Pále shí jí táijiē.",
+        "en": "Climbed ten steps of stairs."
+      },
+      {
+        "zh": "八级大风。",
+        "py": "Bā jí dà fēng.",
+        "en": "Force eight gale."
+      },
+      {
+        "zh": "三级考试。",
+        "py": "Sān jí kǎoshì.",
+        "en": "Level three exam."
+      }
+    ]
   },
   {
     "id": "外地",
@@ -9324,8 +9744,50 @@
     "hanzi": "份",
     "pinyin": "fèn",
     "hsk": 2,
-    "english": "portion",
-    "type": "measure word"
+    "english": "portion; share; copy",
+    "type": "noun",
+    "examples": [
+      {
+        "zh": "每人一份。",
+        "py": "Měi rén yí fèn.",
+        "en": "One portion per person."
+      },
+      {
+        "zh": "我的那份呢？",
+        "py": "Wǒ de nà fèn ne?",
+        "en": "Where is my share?"
+      },
+      {
+        "zh": "这是你的一份心意。",
+        "py": "Zhè shì nǐ de yí fèn xīnyì.",
+        "en": "This is your kind gesture."
+      }
+    ]
+  },
+  {
+    "id": "份_mw",
+    "hanzi": "份",
+    "pinyin": "fèn",
+    "hsk": 2,
+    "english": "MW for portions, copies, documents",
+    "type": "measure word",
+    "examples": [
+      {
+        "zh": "买了两份报纸。",
+        "py": "Mǎile liǎng fèn bàozhǐ.",
+        "en": "Bought two copies of newspapers."
+      },
+      {
+        "zh": "打印三份文件。",
+        "py": "Dǎyìn sān fèn wénjiàn.",
+        "en": "Print three copies of documents."
+      },
+      {
+        "zh": "来一份外卖。",
+        "py": "Lái yí fèn wàimài.",
+        "en": "Order one portion of takeout."
+      }
+    ]
   },
   {
     "id": "喊",
@@ -9596,8 +10058,50 @@
     "hanzi": "刻",
     "pinyin": "kè",
     "hsk": 2,
-    "english": "quarter (hour)",
-    "type": "measure word"
+    "english": "quarter (hour); moment",
+    "type": "noun",
+    "examples": [
+      {
+        "zh": "现在是三点一刻。",
+        "py": "Xiànzài shì sān diǎn yí kè.",
+        "en": "It is now a quarter past three."
+      },
+      {
+        "zh": "此刻他很紧张。",
+        "py": "Cǐkè tā hěn jǐnzhāng.",
+        "en": "He is very nervous at this moment."
+      },
+      {
+        "zh": "一刻也不能等。",
+        "py": "Yí kè yě bù néng děng.",
+        "en": "Can't wait even a moment."
+      }
+    ]
+  },
+  {
+    "id": "刻_mw",
+    "hanzi": "刻",
+    "pinyin": "kè",
+    "hsk": 2,
+    "english": "MW for quarter hours",
+    "type": "measure word",
+    "examples": [
+      {
+        "zh": "等了一刻钟。",
+        "py": "Děngle yí kè zhōng.",
+        "en": "Waited a quarter of an hour."
+      },
+      {
+        "zh": "三刻钟就到了。",
+        "py": "Sān kè zhōng jiù dào le.",
+        "en": "We will arrive in 45 minutes."
+      },
+      {
+        "zh": "每隔一刻钟。",
+        "py": "Měi gé yí kè zhōng.",
+        "en": "Every quarter hour."
+      }
+    ]
   },
   {
     "id": "件",
@@ -9684,8 +10188,50 @@
     "hanzi": "片",
     "pinyin": "piàn",
     "hsk": 2,
-    "english": "slice",
-    "type": "measure word"
+    "english": "slice; piece; area",
+    "type": "noun",
+    "examples": [
+      {
+        "zh": "给我一片面包。",
+        "py": "Gěi wǒ yì piàn miànbāo.",
+        "en": "Give me a slice of bread."
+      },
+      {
+        "zh": "这片草地很大。",
+        "py": "Zhè piàn cǎodì hěn dà.",
+        "en": "This stretch of grassland is big."
+      },
+      {
+        "zh": "树叶落了一地碎片。",
+        "py": "Shùyè luòle yí dì suìpiàn.",
+        "en": "Leaf fragments fell everywhere."
+      }
+    ]
+  },
+  {
+    "id": "片_mw",
+    "hanzi": "片",
+    "pinyin": "piàn",
+    "hsk": 2,
+    "english": "MW for slices, tablets, areas",
+    "type": "measure word",
+    "examples": [
+      {
+        "zh": "吃两片药。",
+        "py": "Chī liǎng piàn yào.",
+        "en": "Take two tablets of medicine."
+      },
+      {
+        "zh": "一大片森林。",
+        "py": "Yí dà piàn sēnlín.",
+        "en": "A large stretch of forest."
+      },
+      {
+        "zh": "他看了一片叶子。",
+        "py": "Tā kànle yì piàn yèzi.",
+        "en": "He looked at a leaf."
+      }
+    ]
   },
   {
     "id": "实现",
@@ -10052,8 +10598,50 @@
     "hanzi": "层",
     "pinyin": "céng",
     "hsk": 2,
-    "english": "floor (level)",
-    "type": "measure word"
+    "english": "floor; layer; level",
+    "type": "noun",
+    "examples": [
+      {
+        "zh": "我住在三层。",
+        "py": "Wǒ zhù zài sān céng.",
+        "en": "I live on the third floor."
+      },
+      {
+        "zh": "表面有一层灰。",
+        "py": "Biǎomiàn yǒu yì céng huī.",
+        "en": "There is a layer of dust on the surface."
+      },
+      {
+        "zh": "这座楼有二十层。",
+        "py": "Zhè zuò lóu yǒu èrshí céng.",
+        "en": "This building has twenty floors."
+      }
+    ]
+  },
+  {
+    "id": "层_mw",
+    "hanzi": "层",
+    "pinyin": "céng",
+    "hsk": 2,
+    "english": "MW for floors, layers",
+    "type": "measure word",
+    "examples": [
+      {
+        "zh": "刷了两层油漆。",
+        "py": "Shuāle liǎng céng yóuqī.",
+        "en": "Applied two coats of paint."
+      },
+      {
+        "zh": "穿了好几层衣服。",
+        "py": "Chuānle hǎo jǐ céng yīfu.",
+        "en": "Wore several layers of clothes."
+      },
+      {
+        "zh": "第三层有餐厅。",
+        "py": "Dì-sān céng yǒu cāntīng.",
+        "en": "The third floor has a restaurant."
+      }
+    ]
   },
   {
     "id": "前年",
@@ -10188,8 +10776,50 @@
     "hanzi": "名",
     "pinyin": "míng",
     "hsk": 2,
-    "english": "(measure: people)",
-    "type": "measure word"
+    "english": "name; fame; reputation",
+    "type": "noun",
+    "examples": [
+      {
+        "zh": "你叫什么名字？",
+        "py": "Nǐ jiào shénme míngzi?",
+        "en": "What is your name?"
+      },
+      {
+        "zh": "这家店很有名。",
+        "py": "Zhè jiā diàn hěn yǒumíng.",
+        "en": "This shop is very famous."
+      },
+      {
+        "zh": "签上你的名。",
+        "py": "Qiān shàng nǐ de míng.",
+        "en": "Sign your name."
+      }
+    ]
+  },
+  {
+    "id": "名_mw",
+    "hanzi": "名",
+    "pinyin": "míng",
+    "hsk": 2,
+    "english": "MW for people (formal)",
+    "type": "measure word",
+    "examples": [
+      {
+        "zh": "班上有三十名学生。",
+        "py": "Bān shàng yǒu sānshí míng xuéshēng.",
+        "en": "There are thirty students in the class."
+      },
+      {
+        "zh": "两名警察赶来了。",
+        "py": "Liǎng míng jǐngchá gǎnlái le.",
+        "en": "Two police officers rushed over."
+      },
+      {
+        "zh": "派了一名代表。",
+        "py": "Pàile yì míng dàibiǎo.",
+        "en": "Sent one representative."
+      }
+    ]
   },
   {
     "id": "队",
@@ -10204,8 +10834,50 @@
     "hanzi": "道",
     "pinyin": "dào",
     "hsk": 2,
-    "english": "(measure: questions)",
-    "type": "measure word"
+    "english": "road; way; path",
+    "type": "noun",
+    "examples": [
+      {
+        "zh": "这条道很窄。",
+        "py": "Zhè tiáo dào hěn zhǎi.",
+        "en": "This road is very narrow."
+      },
+      {
+        "zh": "你知道道理吗？",
+        "py": "Nǐ zhīdào dàolǐ ma?",
+        "en": "Do you understand the reasoning?"
+      },
+      {
+        "zh": "走哪条道？",
+        "py": "Zǒu nǎ tiáo dào?",
+        "en": "Which road should we take?"
+      }
+    ]
+  },
+  {
+    "id": "道_mw",
+    "hanzi": "道",
+    "pinyin": "dào",
+    "hsk": 2,
+    "english": "MW for questions, dishes, doors",
+    "type": "measure word",
+    "examples": [
+      {
+        "zh": "做了三道题。",
+        "py": "Zuòle sān dào tí.",
+        "en": "Did three exam questions."
+      },
+      {
+        "zh": "今天有八道菜。",
+        "py": "Jīntiān yǒu bā dào cài.",
+        "en": "There are eight dishes today."
+      },
+      {
+        "zh": "过了两道门。",
+        "py": "Guòle liǎng dào mén.",
+        "en": "Passed through two doors."
+      }
+    ]
   },
   {
     "id": "气_air",
@@ -10332,8 +11004,50 @@
     "hanzi": "瓶",
     "pinyin": "píng",
     "hsk": 2,
-    "english": "bottle",
-    "type": "measure word"
+    "english": "bottle; vase",
+    "type": "noun",
+    "examples": [
+      {
+        "zh": "瓶子里有水。",
+        "py": "Píngzi lǐ yǒu shuǐ.",
+        "en": "There is water in the bottle."
+      },
+      {
+        "zh": "花瓶里的花很香。",
+        "py": "Huāpíng lǐ de huā hěn xiāng.",
+        "en": "The flowers in the vase smell nice."
+      },
+      {
+        "zh": "空瓶子可以回收。",
+        "py": "Kōng píngzi kěyǐ huíshōu.",
+        "en": "Empty bottles can be recycled."
+      }
+    ]
+  },
+  {
+    "id": "瓶_mw",
+    "hanzi": "瓶",
+    "pinyin": "píng",
+    "hsk": 2,
+    "english": "MW for bottles of things",
+    "type": "measure word",
+    "examples": [
+      {
+        "zh": "我买了两瓶水。",
+        "py": "Wǒ mǎile liǎng píng shuǐ.",
+        "en": "I bought two bottles of water."
+      },
+      {
+        "zh": "他喝了三瓶啤酒。",
+        "py": "Tā hēle sān píng píjiǔ.",
+        "en": "He drank three bottles of beer."
+      },
+      {
+        "zh": "请给我一瓶牛奶。",
+        "py": "Qǐng gěi wǒ yì píng niúnǎi.",
+        "en": "Give me a bottle of milk please."
+      }
+    ]
   },
   {
     "id": "红",
@@ -11788,8 +12502,50 @@
     "hanzi": "束",
     "pinyin": "shù",
     "hsk": 3,
-    "english": "bunch (measure)",
-    "type": "measure word"
+    "english": "bunch; bundle",
+    "type": "noun",
+    "examples": [
+      {
+        "zh": "花束很漂亮。",
+        "py": "Huāshù hěn piàoliang.",
+        "en": "The bouquet is beautiful."
+      },
+      {
+        "zh": "一束阳光照进来。",
+        "py": "Yí shù yángguāng zhào jìnlái.",
+        "en": "A beam of sunlight shone in."
+      },
+      {
+        "zh": "把信件扎成束。",
+        "py": "Bǎ xìnjiàn zā chéng shù.",
+        "en": "Bundle the letters together."
+      }
+    ]
+  },
+  {
+    "id": "束_mw",
+    "hanzi": "束",
+    "pinyin": "shù",
+    "hsk": 3,
+    "english": "MW for bouquets, bunches",
+    "type": "measure word",
+    "examples": [
+      {
+        "zh": "送了一束花。",
+        "py": "Sòngle yí shù huā.",
+        "en": "Gave a bouquet of flowers."
+      },
+      {
+        "zh": "买了两束玫瑰。",
+        "py": "Mǎile liǎng shù méiguī.",
+        "en": "Bought two bouquets of roses."
+      },
+      {
+        "zh": "一束光照在脸上。",
+        "py": "Yí shù guāng zhào zài liǎn shàng.",
+        "en": "A beam of light shone on the face."
+      }
+    ]
   },
   {
     "id": "合法",
@@ -12964,8 +13720,50 @@
     "hanzi": "步",
     "pinyin": "bù",
     "hsk": 3,
-    "english": "step",
-    "type": "measure word"
+    "english": "step; pace",
+    "type": "noun",
+    "examples": [
+      {
+        "zh": "第一步很重要。",
+        "py": "Dì-yī bù hěn zhòngyào.",
+        "en": "The first step is important."
+      },
+      {
+        "zh": "她的脚步很轻。",
+        "py": "Tā de jiǎobù hěn qīng.",
+        "en": "Her footsteps are light."
+      },
+      {
+        "zh": "我们一步一步来。",
+        "py": "Wǒmen yí bù yí bù lái.",
+        "en": "Let's take it step by step."
+      }
+    ]
+  },
+  {
+    "id": "步_mw",
+    "hanzi": "步",
+    "pinyin": "bù",
+    "hsk": 3,
+    "english": "MW for steps",
+    "type": "measure word",
+    "examples": [
+      {
+        "zh": "往前走三步。",
+        "py": "Wǎng qián zǒu sān bù.",
+        "en": "Walk three steps forward."
+      },
+      {
+        "zh": "退后一步。",
+        "py": "Tuì hòu yí bù.",
+        "en": "Take one step back."
+      },
+      {
+        "zh": "再走几步就到了。",
+        "py": "Zài zǒu jǐ bù jiù dào le.",
+        "en": "A few more steps and we are there."
+      }
+    ]
   },
   {
     "id": "曾经",
@@ -14324,8 +15122,50 @@
     "hanzi": "期",
     "pinyin": "qī",
     "hsk": 3,
-    "english": "period; term",
-    "type": "measure word"
+    "english": "period; term; issue",
+    "type": "noun",
+    "examples": [
+      {
+        "zh": "这个学期快结束了。",
+        "py": "Zhège xuéqī kuài jiéshù le.",
+        "en": "This semester is almost over."
+      },
+      {
+        "zh": "假期你去哪儿？",
+        "py": "Jiàqī nǐ qù nǎr?",
+        "en": "Where are you going during the holiday?"
+      },
+      {
+        "zh": "日期是几号？",
+        "py": "Rìqī shì jǐ hào?",
+        "en": "What is the date?"
+      }
+    ]
+  },
+  {
+    "id": "期_mw",
+    "hanzi": "期",
+    "pinyin": "qī",
+    "hsk": 3,
+    "english": "MW for issues of magazines",
+    "type": "measure word",
+    "examples": [
+      {
+        "zh": "第三期杂志。",
+        "py": "Dì-sān qī zázhì.",
+        "en": "Issue three of the magazine."
+      },
+      {
+        "zh": "下一期什么时候出？",
+        "py": "Xià yì qī shénme shíhou chū?",
+        "en": "When does the next issue come out?"
+      },
+      {
+        "zh": "办了两期培训班。",
+        "py": "Bànle liǎng qī péixùnbān.",
+        "en": "Held two sessions of training classes."
+      }
+    ]
   },
   {
     "id": "并_and",
@@ -14468,8 +15308,50 @@
     "hanzi": "部",
     "pinyin": "bù",
     "hsk": 3,
-    "english": "part; section",
-    "type": "measure word"
+    "english": "part; department; section",
+    "type": "noun",
+    "examples": [
+      {
+        "zh": "南部天气很热。",
+        "py": "Nánbù tiānqì hěn rè.",
+        "en": "The weather in the south is hot."
+      },
+      {
+        "zh": "大部分人都来了。",
+        "py": "Dàbùfen rén dōu lái le.",
+        "en": "Most people have come."
+      },
+      {
+        "zh": "他在市场部工作。",
+        "py": "Tā zài shìchǎngbù gōngzuò.",
+        "en": "He works in the marketing department."
+      }
+    ]
+  },
+  {
+    "id": "部_mw",
+    "hanzi": "部",
+    "pinyin": "bù",
+    "hsk": 3,
+    "english": "MW for movies, books, machines",
+    "type": "measure word",
+    "examples": [
+      {
+        "zh": "看了一部电影。",
+        "py": "Kànle yí bù diànyǐng.",
+        "en": "Watched a movie."
+      },
+      {
+        "zh": "写了两部小说。",
+        "py": "Xiěle liǎng bù xiǎoshuō.",
+        "en": "Wrote two novels."
+      },
+      {
+        "zh": "买了一部手机。",
+        "py": "Mǎile yí bù shǒujī.",
+        "en": "Bought a phone."
+      }
+    ]
   },
   {
     "id": "造",
@@ -16484,8 +17366,50 @@
     "hanzi": "顿",
     "pinyin": "dùn",
     "hsk": 3,
-    "english": "meal (MW)",
-    "type": "measure word"
+    "english": "pause; meal",
+    "type": "noun",
+    "examples": [
+      {
+        "zh": "他说话有停顿。",
+        "py": "Tā shuōhuà yǒu tíngdùn.",
+        "en": "He pauses when he speaks."
+      },
+      {
+        "zh": "中午这顿很丰盛。",
+        "py": "Zhōngwǔ zhè dùn hěn fēngshèng.",
+        "en": "The lunch meal was generous."
+      },
+      {
+        "zh": "一日三顿。",
+        "py": "Yí rì sān dùn.",
+        "en": "Three meals a day."
+      }
+    ]
+  },
+  {
+    "id": "顿_mw",
+    "hanzi": "顿",
+    "pinyin": "dùn",
+    "hsk": 3,
+    "english": "MW for meals, scoldings",
+    "type": "measure word",
+    "examples": [
+      {
+        "zh": "吃了一顿饭。",
+        "py": "Chīle yí dùn fàn.",
+        "en": "Had a meal."
+      },
+      {
+        "zh": "挨了一顿骂。",
+        "py": "Áile yí dùn mà.",
+        "en": "Got a scolding."
+      },
+      {
+        "zh": "请你吃顿饭吧。",
+        "py": "Qǐng nǐ chī dùn fàn ba.",
+        "en": "Let me treat you to a meal."
+      }
+    ]
   },
   {
     "id": "前进",
@@ -17004,8 +17928,50 @@
     "hanzi": "类",
     "pinyin": "lèi",
     "hsk": 3,
-    "english": "category",
-    "type": "measure word"
+    "english": "category; type; kind",
+    "type": "noun",
+    "examples": [
+      {
+        "zh": "这两种属于同一类。",
+        "py": "Zhè liǎng zhǒng shǔyú tóng yí lèi.",
+        "en": "These two belong to the same category."
+      },
+      {
+        "zh": "人类的历史很长。",
+        "py": "Rénlèi de lìshǐ hěn cháng.",
+        "en": "Human history is very long."
+      },
+      {
+        "zh": "他不是那类人。",
+        "py": "Tā bú shì nà lèi rén.",
+        "en": "He is not that type of person."
+      }
+    ]
+  },
+  {
+    "id": "类_mw",
+    "hanzi": "类",
+    "pinyin": "lèi",
+    "hsk": 3,
+    "english": "MW for categories, types",
+    "type": "measure word",
+    "examples": [
+      {
+        "zh": "分成三类。",
+        "py": "Fēnchéng sān lèi.",
+        "en": "Divided into three categories."
+      },
+      {
+        "zh": "这类问题很常见。",
+        "py": "Zhè lèi wèntí hěn chángjiàn.",
+        "en": "This type of problem is common."
+      },
+      {
+        "zh": "两类不同的方法。",
+        "py": "Liǎng lèi bùtóng de fāngfǎ.",
+        "en": "Two different types of methods."
+      }
+    ]
   },
   {
     "id": "发表",
@@ -17749,7 +18715,49 @@
     "pinyin": "qún",
     "hsk": 3,
     "english": "group; crowd",
-    "type": "measure word"
+    "type": "noun",
+    "examples": [
+      {
+        "zh": "人群中有个孩子。",
+        "py": "Rénqún zhōng yǒu ge háizi.",
+        "en": "There is a child in the crowd."
+      },
+      {
+        "zh": "他走进了人群。",
+        "py": "Tā zǒujìnle rénqún.",
+        "en": "He walked into the crowd."
+      },
+      {
+        "zh": "群众的意见很重要。",
+        "py": "Qúnzhòng de yìjiàn hěn zhòngyào.",
+        "en": "The masses' opinions are important."
+      }
+    ]
+  },
+  {
+    "id": "群_mw",
+    "hanzi": "群",
+    "pinyin": "qún",
+    "hsk": 3,
+    "english": "MW for groups of animals or people",
+    "type": "measure word",
+    "examples": [
+      {
+        "zh": "一群鸟飞过天空。",
+        "py": "Yì qún niǎo fēiguò tiānkōng.",
+        "en": "A flock of birds flew across the sky."
+      },
+      {
+        "zh": "一群孩子在玩儿。",
+        "py": "Yì qún háizi zài wánr.",
+        "en": "A group of children are playing."
+      },
+      {
+        "zh": "看到一群羊。",
+        "py": "Kàndào yì qún yáng.",
+        "en": "Saw a flock of sheep."
+      }
+    ]
   },
   {
     "id": "公共",
