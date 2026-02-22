@@ -1,0 +1,101 @@
+// ============================================================
+// SAVE / LOAD (localStorage)
+// ============================================================
+import { HANZI_TO_IDS, VOCAB_BY_ID } from '../constants/vocabData.js';
+import { auth, saveToCloud, deleteCloudSave } from '../firebase';
+
+export const SAVE_KEY = 'hanziSamurai_save';
+export const SAVE_VERSION = 4;
+
+export const defaultStats = () => ({
+  gamesPlayed: 0,
+  stagesCompleted: 0,
+  timePlayed: 0,
+  enemiesDefeated: 0,
+  highestWave: 0,
+  longestCombo: 0,
+});
+
+export const saveGame = (stageNum, srsMap, stats, hskLevels) => {
+  const data = { version: SAVE_VERSION, stageNum, srsMap, stats: stats || defaultStats(), encounteredDialogues: [], hskLevels: hskLevels || null, timestamp: Date.now() };
+  // Preserve existing encounteredDialogues and hskLevels from current save
+  try {
+    const existing = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
+    if (existing.encounteredDialogues) data.encounteredDialogues = existing.encounteredDialogues;
+    if (existing.stats && !stats) data.stats = existing.stats;
+    if (existing.hskLevels && !hskLevels) data.hskLevels = existing.hskLevels;
+  } catch (e) {}
+  // Local cache (instant)
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) {}
+  // Cloud save (non-blocking)
+  if (auth.currentUser) {
+    saveToCloud(auth.currentUser.uid, data).catch(e => console.warn('Cloud save failed:', e));
+  }
+};
+
+export const loadGame = () => {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (!data.stageNum || !data.srsMap) return null;
+    // Migrate v1 → v2
+    if (!data.version || data.version < 2) {
+      data.stats = defaultStats();
+      data.encounteredDialogues = [];
+      data.version = 2;
+    }
+    // Migrate v2 → v3: srsMap keys hanzi → id (supports split entries)
+    if (data.version < 3) {
+      const newSrs = {};
+      for (const [key, card] of Object.entries(data.srsMap)) {
+        const ids = HANZI_TO_IDS[key];
+        if (ids && ids.length > 1) {
+          // Split entry: copy progress to all new IDs (generous — user keeps credit)
+          ids.forEach(id => { newSrs[id] = { ...card }; });
+        } else if (ids) {
+          newSrs[ids[0]] = card;
+        } else {
+          // Unknown key (maybe removed word) — keep as-is
+          newSrs[key] = card;
+        }
+      }
+      data.srsMap = newSrs;
+      data.version = 3;
+    }
+    // Migrate v3 → v4: srsMap handles type-split entries (工作 → 工作_do + 工作_job, etc.)
+    if (data.version < 4) {
+      const newSrs4 = {};
+      for (const [key, card] of Object.entries(data.srsMap)) {
+        if (VOCAB_BY_ID[key]) {
+          // Key still exists in new vocab — keep as-is
+          newSrs4[key] = card;
+        } else {
+          // Key was split — find all new IDs for this base hanzi and copy progress
+          const baseHanzi = key.replace(/_.*/, '');
+          const ids = HANZI_TO_IDS[baseHanzi];
+          if (ids && ids.length > 0) {
+            ids.forEach(id => { if (!newSrs4[id]) newSrs4[id] = { ...card }; });
+          } else {
+            newSrs4[key] = card; // keep unknown keys
+          }
+        }
+      }
+      data.srsMap = newSrs4;
+      data.version = 4;
+    }
+    if (!data.stats) data.stats = defaultStats();
+    if (!data.encounteredDialogues) data.encounteredDialogues = [];
+    if (data.hskLevels && !Array.isArray(data.hskLevels)) data.hskLevels = null;
+    return data;
+  } catch (e) {
+    return null;
+  }
+};
+
+export const clearSave = () => {
+  localStorage.removeItem(SAVE_KEY);
+  if (auth.currentUser) {
+    deleteCloudSave(auth.currentUser.uid).catch(e => console.warn('Cloud delete failed:', e));
+  }
+};

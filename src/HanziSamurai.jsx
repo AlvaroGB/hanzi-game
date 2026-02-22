@@ -1,7 +1,17 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import HSK_VOCABULARY from './hsk-vocabulary.json';
-import EXAMPLE_SENTENCES from './example-sentences.json';
 import { auth, signInWithGoogle, signOutUser, onAuthChange, saveToCloud, loadFromCloud, deleteCloudSave, deleteUserData, submitFeedback } from './firebase';
+// ── Extracted constants ──
+import { ALL_VOCAB, HANZI_TO_IDS, MULTI_MEANING, VOCAB_BY_ID, SYNONYM_MAP, EXAMPLE_SENTENCES } from './constants/vocabData.js';
+import { SEPARABLE_VERBS, SEPARABLE_EXAMPLES } from './constants/separableVerbs.js';
+import TYPE_STYLES from './constants/typeStyles.js';
+import WORD_BREAKDOWN from './constants/wordBreakdown.js';
+import ENEMY_DIALOGUES from './constants/enemyDialogues.js';
+import { LOCATION_THEMES, getLocationTheme } from './constants/locationThemes.js';
+import { BASE_W, BASE_H, H, GROUND, SKILL_COOLDOWN, LAST_STAND, ELEMENTS, STATUS_EFFECTS, INK, ENEMY_TYPES, WOKOU_PARTS, ENEMY_ATTACKS, PLATFORM_TYPES, CLUSTER_TEMPLATES, _isMobileInit, _screenAR } from './constants/gameConfig.js';
+// ── Extracted utilities ──
+import { newSrsCard, sm2Update, getMaxHsk, getEnabledHskLevels, selectStageHanzi, ELEMENT_VOCAB, selectStageSkills } from './utils/srs.js';
+import { SAVE_KEY, SAVE_VERSION, defaultStats, saveGame, loadGame, clearSave } from './utils/saveLoad.js';
+import { HEIGHTMAP_STEP, generateHeightmap, getGroundY, seededRandom, generateStage } from './utils/stageGeneration.js';
 // Music assets — imported as Vite assets so they are bundled into dist/assets/
 // and cannot be lost from the working tree. Vite returns hashed URLs at build time.
 import musicMenuStudy from './assets/music/menu-study.mp3';
@@ -28,2339 +38,12 @@ import ambientWind from './assets/ambient/wind.mp3';
 import ambientBirds from './assets/ambient/birds.mp3';
 import ambientNight from './assets/ambient/night.mp3';
 
-// ============================================================
-// VOCABULARY DATA (HSK 1-3, loaded from generated JSON)
-// ============================================================
-const ALL_VOCAB = HSK_VOCABULARY;
-// Lookup map: hanzi → array of IDs (for save migration of split entries)
-const HANZI_TO_IDS = {};
-ALL_VOCAB.forEach(v => { if (!HANZI_TO_IDS[v.hanzi]) HANZI_TO_IDS[v.hanzi] = []; HANZI_TO_IDS[v.hanzi].push(v.id); });
-// Multi-meaning lookup: which hanzi have split entries (e.g., 分 = minute/part)
-const MULTI_MEANING = new Set();
-for (const [hanzi, ids] of Object.entries(HANZI_TO_IDS)) { if (ids.length > 1) MULTI_MEANING.add(hanzi); }
-const VOCAB_BY_ID = {};
-ALL_VOCAB.forEach(v => { VOCAB_BY_ID[v.id] = v; });
-
-// ── Synonym pairs: short/long forms with the same meaning (the 牛奶 problem) ──
-// e.g. 奶 = milk ↔ 牛奶 = milk — learners who know one may not recognize the other
-const SYNONYM_MAP = new Map(); // word ID → array of synonym IDs
-(() => {
-  const primaryMeaning = (en) => en.toLowerCase().replace(/\(.*?\)/g, '').split(/[;]/)[0].trim().replace(/^to /, '').replace(/^a /, '').replace(/^the /, '');
-  const colorChars = new Set('红蓝绿黑白黄紫灰粉'.split(''));
-  const dirChars = new Set('东西南北上下前后外里中'.split(''));
-  const verbComplements = new Set('到出来去上下住得给过入'.split(''));
-  for (const a of ALL_VOCAB) {
-    for (const b of ALL_VOCAB) {
-      if (a.hanzi === b.hanzi || a.hanzi.length >= b.hanzi.length) continue;
-      if (b.hanzi.indexOf(a.hanzi) === -1) continue;
-      if (primaryMeaning(a.english) !== primaryMeaning(b.english)) continue;
-      const diff = b.hanzi.replace(a.hanzi, '');
-      // Filter systematic patterns
-      if (colorChars.has(a.hanzi) && diff.includes('色')) continue;
-      if (dirChars.has(a.hanzi) && /[方部边面]/.test(diff)) continue;
-      if (diff === '子' || diff === '儿' || diff === '们') continue;
-      if (a.hanzi.length === 1 && b.hanzi.length === 2 && verbComplements.has(diff)) continue;
-      if (a.hanzi.length === 1 && b.hanzi.length >= 3) {
-        const suffix = b.hanzi.slice(b.hanzi.indexOf(a.hanzi) === 0 ? 1 : 0);
-        if (['出来','出去','上来','上去','下来','下去','进来','进去'].includes(suffix)) continue;
-      }
-      // Store bidirectionally
-      if (!SYNONYM_MAP.has(a.id)) SYNONYM_MAP.set(a.id, []);
-      if (!SYNONYM_MAP.get(a.id).includes(b.id)) SYNONYM_MAP.get(a.id).push(b.id);
-      if (!SYNONYM_MAP.has(b.id)) SYNONYM_MAP.set(b.id, []);
-      if (!SYNONYM_MAP.get(b.id).includes(a.id)) SYNONYM_MAP.get(b.id).push(a.id);
-    }
-  }
-})();
-
-// ── Separable verbs (离合词): verb-object compounds that can be split ──
-// e.g. 吃饭 → 吃了饭, 见面 → 见过面, 睡觉 → 睡不着觉
-const SEPARABLE_VERBS = new Set([
-  '吃饭','睡觉','唱歌','跳舞','走路','跑步','说话','讲话',
-  '上班','下班','上课','下课','起床','洗澡','游泳','打球',
-  '见面','帮忙','请客','生气','放心','点头','握手',
-  '结婚','离婚','排队','散步','理发','吵架',
-  '开玩笑','生病','考试','报名',
-]);
-const SEPARABLE_EXAMPLES = {
-  '吃饭': '吃了饭', '睡觉': '睡不着觉', '唱歌': '唱一首歌', '跳舞': '跳了个舞',
-  '走路': '走了很长的路', '跑步': '跑了步', '说话': '说过话', '讲话': '讲了几句话',
-  '上班': '上了一天班', '下班': '下了班', '上课': '上了三节课', '下课': '下了课',
-  '起床': '起不了床', '洗澡': '洗了个澡', '游泳': '游了泳', '打球': '打了一会儿球',
-  '见面': '见过面', '帮忙': '帮了个忙', '请客': '请了客', '生气': '生他的气',
-  '放心': '放不下心', '点头': '点了点头', '握手': '握了手',
-  '结婚': '结了婚', '离婚': '离了婚', '排队': '排了很长的队',
-  '散步': '散了一会儿步', '理发': '理了发', '吵架': '吵了一架',
-  '开玩笑': '开了个玩笑', '生病': '生了一场病', '考试': '考了试', '报名': '报了名',
-};
-
-// Character breakdown for multi-character words — helps recall compound meanings
-const WORD_BREAKDOWN = {
-  '中学生': [{ char: '中', meaning: 'middle' }, { char: '学', meaning: 'study' }, { char: '生', meaning: 'life' }],
-  '半年': [{ char: '半', meaning: 'half' }, { char: '年', meaning: 'year' }],
-  '看病': [{ char: '看', meaning: 'see' }, { char: '病', meaning: 'sick' }],
-  '请坐': [{ char: '请', meaning: 'please' }, { char: '坐', meaning: 'sit' }],
-  '记得': [{ char: '记', meaning: 'remember' }, { char: '得', meaning: 'get' }],
-  '上班': [{ char: '上', meaning: 'on' }, { char: '班', meaning: 'class' }],
-  '这儿': [{ char: '这', meaning: 'this' }, { char: '儿', meaning: '(suffix)' }],
-  '起床': [{ char: '起', meaning: 'rise' }, { char: '床', meaning: 'bed' }],
-  '一点儿': [{ char: '一', meaning: 'one' }, { char: '点', meaning: 'point' }, { char: '儿', meaning: '(suffix)' }],
-  '那里': [{ char: '那', meaning: 'that' }, { char: '里', meaning: 'inside' }],
-  '听到': [{ char: '听', meaning: 'listen' }, { char: '到', meaning: 'reach' }],
-  '回去': [{ char: '回', meaning: 'return' }, { char: '去', meaning: 'go' }],
-  '哪里': [{ char: '哪', meaning: 'which' }, { char: '里', meaning: 'inside' }],
-  '西边': [{ char: '西', meaning: 'west' }, { char: '边', meaning: 'side' }],
-  '东边': [{ char: '东', meaning: 'east' }, { char: '边', meaning: 'side' }],
-  '哪些': [{ char: '哪', meaning: 'which' }, { char: '些', meaning: 'some' }],
-  '路上': [{ char: '路', meaning: 'road' }, { char: '上', meaning: 'on' }],
-  '北边': [{ char: '北', meaning: 'north' }, { char: '边', meaning: 'side' }],
-  '车上': [{ char: '车', meaning: 'vehicle' }, { char: '上', meaning: 'on' }],
-  '你们': [{ char: '你', meaning: 'you' }, { char: '们', meaning: '(plural)' }],
-  '下边': [{ char: '下', meaning: 'off' }, { char: '边', meaning: 'side' }],
-  '一起': [{ char: '一', meaning: 'one' }, { char: '起', meaning: 'rise' }],
-  '帮忙': [{ char: '帮', meaning: 'help' }, { char: '忙', meaning: 'busy' }],
-  '下班': [{ char: '下', meaning: 'off' }, { char: '班', meaning: 'class' }],
-  '一边': [{ char: '一', meaning: 'one' }, { char: '边', meaning: 'side' }],
-  '星期日': [{ char: '星', meaning: 'star' }, { char: '期', meaning: 'period' }, { char: '日', meaning: 'day' }],
-  '常常': [{ char: '常', meaning: 'often' }, { char: '常', meaning: 'often' }],
-  '电视': [{ char: '电', meaning: 'electric' }, { char: '视', meaning: 'view' }],
-  '女孩儿': [{ char: '女', meaning: 'female' }, { char: '孩', meaning: 'child' }, { char: '儿', meaning: '(suffix)' }],
-  '忘记': [{ char: '忘', meaning: 'forget' }, { char: '记', meaning: 'remember' }],
-  '左边': [{ char: '左', meaning: 'left' }, { char: '边', meaning: 'side' }],
-  '前边': [{ char: '前', meaning: 'front' }, { char: '边', meaning: 'side' }],
-  '有些': [{ char: '有', meaning: 'have' }, { char: '些', meaning: 'some' }],
-  '杯子': [{ char: '杯', meaning: 'cup' }, { char: '子', meaning: 'child' }],
-  '真的': [{ char: '真', meaning: 'true' }, { char: '的', meaning: '(possessive)' }],
-  '家里': [{ char: '家', meaning: 'home' }, { char: '里', meaning: 'inside' }],
-  '新年': [{ char: '新', meaning: 'new' }, { char: '年', meaning: 'year' }],
-  '时间': [{ char: '时', meaning: 'time' }, { char: '间', meaning: 'between' }],
-  '国家': [{ char: '国', meaning: 'country' }, { char: '家', meaning: 'home' }],
-  '外国': [{ char: '外', meaning: 'outside' }, { char: '国', meaning: 'country' }],
-  '坐下': [{ char: '坐', meaning: 'sit' }, { char: '下', meaning: 'off' }],
-  '没什么': [{ char: '没', meaning: 'not' }, { char: '什', meaning: 'what' }, { char: '么', meaning: '(particle)' }],
-  '睡觉': [{ char: '睡', meaning: 'sleep' }, { char: '觉', meaning: 'feel' }],
-  '汉字': [{ char: '汉', meaning: 'Chinese' }, { char: '字', meaning: 'character' }],
-  '南边': [{ char: '南', meaning: 'south' }, { char: '边', meaning: 'side' }],
-  '唱歌': [{ char: '唱', meaning: 'sing' }, { char: '歌', meaning: 'song' }],
-  '男孩儿': [{ char: '男', meaning: 'male' }, { char: '孩', meaning: 'child' }, { char: '儿', meaning: '(suffix)' }],
-  '小朋友': [{ char: '小', meaning: 'small' }, { char: '朋', meaning: 'friend' }, { char: '友', meaning: 'friend' }],
-  '右边': [{ char: '右', meaning: 'right' }, { char: '边', meaning: 'side' }],
-  '下次': [{ char: '下', meaning: 'off' }, { char: '次', meaning: 'time (occurrence)' }],
-  '关上': [{ char: '关', meaning: 'close' }, { char: '上', meaning: 'on' }],
-  '吃饭': [{ char: '吃', meaning: 'eat' }, { char: '饭', meaning: 'meal' }],
-  '网友': [{ char: '网', meaning: 'network' }, { char: '友', meaning: 'friend' }],
-  '回到': [{ char: '回', meaning: 'return' }, { char: '到', meaning: 'reach' }],
-  '走路': [{ char: '走', meaning: 'walk' }, { char: '路', meaning: 'road' }],
-  '外边': [{ char: '外', meaning: 'outside' }, { char: '边', meaning: 'side' }],
-  '这边': [{ char: '这', meaning: 'this' }, { char: '边', meaning: 'side' }],
-  '好看': [{ char: '好', meaning: 'good' }, { char: '看', meaning: 'see' }],
-  '老人': [{ char: '老', meaning: 'old' }, { char: '人', meaning: 'person' }],
-  '别的': [{ char: '别', meaning: 'don\'t' }, { char: '的', meaning: '(possessive)' }],
-  '还有': [{ char: '还', meaning: 'still' }, { char: '有', meaning: 'have' }],
-  '身体': [{ char: '身', meaning: 'body' }, { char: '体', meaning: 'body' }],
-  '来到': [{ char: '来', meaning: 'come' }, { char: '到', meaning: 'reach' }],
-  '日期': [{ char: '日', meaning: 'day' }, { char: '期', meaning: 'period' }],
-  '女人': [{ char: '女', meaning: 'female' }, { char: '人', meaning: 'person' }],
-  '大学': [{ char: '大', meaning: 'big' }, { char: '学', meaning: 'study' }],
-  '没关系': [{ char: '没', meaning: 'not' }, { char: '关', meaning: 'close' }, { char: '系', meaning: 'department' }],
-  '男人': [{ char: '男', meaning: 'male' }, { char: '人', meaning: 'person' }],
-  '不用': [{ char: '不', meaning: 'not' }, { char: '用', meaning: 'use' }],
-  '名字': [{ char: '名', meaning: 'name' }, { char: '字', meaning: 'character' }],
-  '本子': [{ char: '本', meaning: 'measure word (book' }, { char: '子', meaning: 'child' }],
-  '爷爷': [{ char: '爷', meaning: 'grandpa' }, { char: '爷', meaning: 'grandpa' }],
-  '在家': [{ char: '在', meaning: 'at' }, { char: '家', meaning: 'home' }],
-  '学生': [{ char: '学', meaning: 'study' }, { char: '生', meaning: 'life' }],
-  '儿子': [{ char: '儿', meaning: '(suffix)' }, { char: '子', meaning: 'child' }],
-  '学校': [{ char: '学', meaning: 'study' }, { char: '校', meaning: 'school' }],
-  '机场': [{ char: '机', meaning: 'machine' }, { char: '场', meaning: 'field' }],
-  '学院': [{ char: '学', meaning: 'study' }, { char: '院', meaning: 'courtyard' }],
-  '机票': [{ char: '机', meaning: 'machine' }, { char: '票', meaning: 'ticket' }],
-  '休息': [{ char: '休', meaning: 'rest' }, { char: '息', meaning: 'breath' }],
-  '说话': [{ char: '说', meaning: 'speak' }, { char: '话', meaning: 'speech' }],
-  '玩儿': [{ char: '玩', meaning: 'play' }, { char: '儿', meaning: '(suffix)' }],
-  '东西': [{ char: '东', meaning: 'east' }, { char: '西', meaning: 'west' }],
-  '路口': [{ char: '路', meaning: 'road' }, { char: '口', meaning: 'mouth' }],
-  '这些': [{ char: '这', meaning: 'this' }, { char: '些', meaning: 'some' }],
-  '饭店': [{ char: '饭', meaning: 'meal' }, { char: '店', meaning: 'shop' }],
-  '孩子': [{ char: '孩', meaning: 'child' }, { char: '子', meaning: 'child' }],
-  '弟弟': [{ char: '弟', meaning: 'younger brother' }, { char: '弟', meaning: 'younger brother' }],
-  '好听': [{ char: '好', meaning: 'good' }, { char: '听', meaning: 'listen' }],
-  '好玩儿': [{ char: '好', meaning: 'good' }, { char: '玩', meaning: 'play' }, { char: '儿', meaning: '(suffix)' }],
-  '北京': [{ char: '北', meaning: 'north' }, { char: '京', meaning: 'capital' }],
-  '好吃': [{ char: '好', meaning: 'good' }, { char: '吃', meaning: 'eat' }],
-  '车站': [{ char: '车', meaning: 'vehicle' }, { char: '站', meaning: 'stand' }],
-  '后天': [{ char: '后', meaning: 'after' }, { char: '天', meaning: 'sky' }],
-  '车票': [{ char: '车', meaning: 'vehicle' }, { char: '票', meaning: 'ticket' }],
-  '后边': [{ char: '后', meaning: 'after' }, { char: '边', meaning: 'side' }],
-  '下课': [{ char: '下', meaning: 'off' }, { char: '课', meaning: 'lesson' }],
-  '得到': [{ char: '得', meaning: 'get' }, { char: '到', meaning: 'reach' }],
-  '一半': [{ char: '一', meaning: 'one' }, { char: '半', meaning: 'half' }],
-  '下雨': [{ char: '下', meaning: 'off' }, { char: '雨', meaning: 'rain' }],
-  '一样': [{ char: '一', meaning: 'one' }, { char: '样', meaning: 'kind' }],
-  '下午': [{ char: '下', meaning: 'off' }, { char: '午', meaning: 'noon' }],
-  '一些': [{ char: '一', meaning: 'one' }, { char: '些', meaning: 'some' }],
-  '课本': [{ char: '课', meaning: 'lesson' }, { char: '本', meaning: 'measure word (book' }],
-  '打球': [{ char: '打', meaning: 'do' }, { char: '球', meaning: 'ball' }],
-  '打电话': [{ char: '打', meaning: 'do' }, { char: '电', meaning: 'electric' }, { char: '话', meaning: 'speech' }],
-  '课文': [{ char: '课', meaning: 'lesson' }, { char: '文', meaning: 'writing' }],
-  '打开': [{ char: '打', meaning: 'do' }, { char: '开', meaning: 'open' }],
-  '哥哥': [{ char: '哥', meaning: 'older brother' }, { char: '哥', meaning: 'older brother' }],
-  '打车': [{ char: '打', meaning: 'do' }, { char: '车', meaning: 'vehicle' }],
-  '对不起': [{ char: '对', meaning: 'right' }, { char: '不', meaning: 'not' }, { char: '起', meaning: 'rise' }],
-  '生气': [{ char: '生', meaning: 'life' }, { char: '气', meaning: 'air' }],
-  '放学': [{ char: '放', meaning: 'put' }, { char: '学', meaning: 'study' }],
-  '生病': [{ char: '生', meaning: 'life' }, { char: '病', meaning: 'sick' }],
-  '放假': [{ char: '放', meaning: 'put' }, { char: '假', meaning: 'fake' }],
-  '生日': [{ char: '生', meaning: 'life' }, { char: '日', meaning: 'day' }],
-  '星期': [{ char: '星', meaning: 'star' }, { char: '期', meaning: 'period' }],
-  '老师': [{ char: '老', meaning: 'old' }, { char: '师', meaning: 'teacher' }],
-  '找到': [{ char: '找', meaning: 'find' }, { char: '到', meaning: 'reach' }],
-  '非常': [{ char: '非', meaning: 'not' }, { char: '常', meaning: 'often' }],
-  '医院': [{ char: '医', meaning: 'doctor' }, { char: '院', meaning: 'courtyard' }],
-  '动作': [{ char: '动', meaning: 'move' }, { char: '作', meaning: 'make' }],
-  '医生': [{ char: '医', meaning: 'doctor' }, { char: '生', meaning: 'life' }],
-  '教学楼': [{ char: '教', meaning: 'teach' }, { char: '学', meaning: 'study' }, { char: '楼', meaning: 'floor' }],
-  '电脑': [{ char: '电', meaning: 'electric' }, { char: '脑', meaning: 'brain' }],
-  '电影院': [{ char: '电', meaning: 'electric' }, { char: '影', meaning: 'shadow' }, { char: '院', meaning: 'courtyard' }],
-  '是不是': [{ char: '是', meaning: 'be' }, { char: '不', meaning: 'not' }, { char: '是', meaning: 'be' }],
-  '电话': [{ char: '电', meaning: 'electric' }, { char: '话', meaning: 'speech' }],
-  '中国': [{ char: '中', meaning: 'middle' }, { char: '国', meaning: 'country' }],
-  '电影': [{ char: '电', meaning: 'electric' }, { char: '影', meaning: 'shadow' }],
-  '中午': [{ char: '中', meaning: 'middle' }, { char: '午', meaning: 'noon' }],
-  '中文': [{ char: '中', meaning: 'middle' }, { char: '文', meaning: 'writing' }],
-  '读书': [{ char: '读', meaning: 'read' }, { char: '书', meaning: 'book' }],
-  '包子': [{ char: '包', meaning: 'bag' }, { char: '子', meaning: 'child' }],
-  '还是': [{ char: '还', meaning: 'still' }, { char: '是', meaning: 'be' }],
-  '晚饭': [{ char: '晚', meaning: 'late' }, { char: '饭', meaning: 'meal' }],
-  '桌子': [{ char: '桌', meaning: 'table' }, { char: '子', meaning: 'child' }],
-  '晚上': [{ char: '晚', meaning: 'late' }, { char: '上', meaning: 'on' }],
-  '今天': [{ char: '今', meaning: 'today' }, { char: '天', meaning: 'sky' }],
-  '今年': [{ char: '今', meaning: 'today' }, { char: '年', meaning: 'year' }],
-  '她们': [{ char: '她', meaning: 'she' }, { char: '们', meaning: '(plural)' }],
-  '鸡蛋': [{ char: '鸡', meaning: 'chicken' }, { char: '蛋', meaning: 'egg' }],
-  '重要': [{ char: '重', meaning: 'heavy' }, { char: '要', meaning: 'want' }],
-  '妈妈': [{ char: '妈', meaning: 'mom' }, { char: '妈', meaning: 'mom' }],
-  '旁边': [{ char: '旁', meaning: 'beside' }, { char: '边', meaning: 'side' }],
-  '洗手间': [{ char: '洗', meaning: 'wash' }, { char: '手', meaning: 'hand' }, { char: '间', meaning: 'between' }],
-  '面包': [{ char: '面', meaning: 'face' }, { char: '包', meaning: 'bag' }],
-  '面条儿': [{ char: '面', meaning: 'face' }, { char: '条', meaning: 'strip (MW)' }, { char: '儿', meaning: '(suffix)' }],
-  '飞机': [{ char: '飞', meaning: 'fly' }, { char: '机', meaning: 'machine' }],
-  '觉得': [{ char: '觉', meaning: 'feel' }, { char: '得', meaning: 'get' }],
-  '米饭': [{ char: '米', meaning: 'meter' }, { char: '饭', meaning: 'meal' }],
-  '出去': [{ char: '出', meaning: 'out' }, { char: '去', meaning: 'go' }],
-  '出来': [{ char: '出', meaning: 'out' }, { char: '来', meaning: 'come' }],
-  '女儿': [{ char: '女', meaning: 'female' }, { char: '儿', meaning: '(suffix)' }],
-  '同学': [{ char: '同', meaning: 'same' }, { char: '学', meaning: 'study' }],
-  '女朋友': [{ char: '女', meaning: 'female' }, { char: '朋', meaning: 'friend' }, { char: '友', meaning: 'friend' }],
-  '书包': [{ char: '书', meaning: 'book' }, { char: '包', meaning: 'bag' }],
-  '书店': [{ char: '书', meaning: 'book' }, { char: '店', meaning: 'shop' }],
-  '里边': [{ char: '里', meaning: 'inside' }, { char: '边', meaning: 'side' }],
-  '楼上': [{ char: '楼', meaning: 'floor' }, { char: '上', meaning: 'on' }],
-  '前天': [{ char: '前', meaning: 'front' }, { char: '天', meaning: 'sky' }],
-  '楼下': [{ char: '楼', meaning: 'floor' }, { char: '下', meaning: 'off' }],
-  '告诉': [{ char: '告', meaning: 'tell' }, { char: '诉', meaning: 'complain' }],
-  '有名': [{ char: '有', meaning: 'have' }, { char: '名', meaning: 'name' }],
-  '有时候': [{ char: '有', meaning: 'have' }, { char: '时', meaning: 'time' }, { char: '候', meaning: 'time' }],
-  '我们': [{ char: '我', meaning: 'I' }, { char: '们', meaning: '(plural)' }],
-  '有用': [{ char: '有', meaning: 'have' }, { char: '用', meaning: 'use' }],
-  '家人': [{ char: '家', meaning: 'home' }, { char: '人', meaning: 'person' }],
-  '再见': [{ char: '再', meaning: 'again' }, { char: '见', meaning: 'see' }],
-  '商店': [{ char: '商', meaning: 'merchant' }, { char: '店', meaning: 'shop' }],
-  '商场': [{ char: '商', meaning: 'merchant' }, { char: '场', meaning: 'field' }],
-  '认真': [{ char: '认', meaning: 'recognize' }, { char: '真', meaning: 'true' }],
-  '认识': [{ char: '认', meaning: 'recognize' }, { char: '识', meaning: 'knowledge' }],
-  '爱好': [{ char: '爱', meaning: 'love' }, { char: '好', meaning: 'good' }],
-  '进来': [{ char: '进', meaning: 'enter' }, { char: '来', meaning: 'come' }],
-  '高兴': [{ char: '高', meaning: 'tall' }, { char: '兴', meaning: 'joy' }],
-  '国外': [{ char: '国', meaning: 'country' }, { char: '外', meaning: 'outside' }],
-  '进去': [{ char: '进', meaning: 'enter' }, { char: '去', meaning: 'go' }],
-  '昨天': [{ char: '昨', meaning: 'yesterday' }, { char: '天', meaning: 'sky' }],
-  '妹妹': [{ char: '妹', meaning: 'younger sister' }, { char: '妹', meaning: 'younger sister' }],
-  '没有': [{ char: '没', meaning: 'not' }, { char: '有', meaning: 'have' }],
-  '手机': [{ char: '手', meaning: 'hand' }, { char: '机', meaning: 'machine' }],
-  '开会': [{ char: '开', meaning: 'open' }, { char: '会', meaning: 'can' }],
-  '开车': [{ char: '开', meaning: 'open' }, { char: '车', meaning: 'vehicle' }],
-  '图书馆': [{ char: '图', meaning: 'picture' }, { char: '书', meaning: 'book' }, { char: '馆', meaning: 'hall' }],
-  '奶奶': [{ char: '奶', meaning: 'milk' }, { char: '奶', meaning: 'milk' }],
-  '开玩笑': [{ char: '开', meaning: 'open' }, { char: '玩', meaning: 'play' }, { char: '笑', meaning: 'laugh' }],
-  '先生': [{ char: '先', meaning: 'first' }, { char: '生', meaning: 'life' }],
-  '那些': [{ char: '那', meaning: 'that' }, { char: '些', meaning: 'some' }],
-  '正在': [{ char: '正', meaning: 'just' }, { char: '在', meaning: 'at' }],
-  '工作': [{ char: '工', meaning: 'work' }, { char: '作', meaning: 'make' }],
-  '姐姐': [{ char: '姐', meaning: 'older sister' }, { char: '姐', meaning: 'older sister' }],
-  '工人': [{ char: '工', meaning: 'work' }, { char: '人', meaning: 'person' }],
-  '见面': [{ char: '见', meaning: 'see' }, { char: '面', meaning: 'face' }],
-  '最好': [{ char: '最', meaning: 'most' }, { char: '好', meaning: 'good' }],
-  '现在': [{ char: '现', meaning: 'appear' }, { char: '在', meaning: 'at' }],
-  '最后': [{ char: '最', meaning: 'most' }, { char: '后', meaning: 'after' }],
-  '明年': [{ char: '明', meaning: 'bright' }, { char: '年', meaning: 'year' }],
-  '房间': [{ char: '房', meaning: 'room' }, { char: '间', meaning: 'between' }],
-  '明白': [{ char: '明', meaning: 'bright' }, { char: '白', meaning: 'white' }],
-  '房子': [{ char: '房', meaning: 'room' }, { char: '子', meaning: 'child' }],
-  '明天': [{ char: '明', meaning: 'bright' }, { char: '天', meaning: 'sky' }],
-  '男朋友': [{ char: '男', meaning: 'male' }, { char: '朋', meaning: 'friend' }, { char: '友', meaning: 'friend' }],
-  '去年': [{ char: '去', meaning: 'go' }, { char: '年', meaning: 'year' }],
-  '衣服': [{ char: '衣', meaning: 'clothes' }, { char: '服', meaning: 'clothing' }],
-  '病人': [{ char: '病', meaning: 'sick' }, { char: '人', meaning: 'person' }],
-  '火车': [{ char: '火', meaning: 'fire' }, { char: '车', meaning: 'vehicle' }],
-  '门口': [{ char: '门', meaning: 'door' }, { char: '口', meaning: 'mouth' }],
-  '午饭': [{ char: '午', meaning: 'noon' }, { char: '饭', meaning: 'meal' }],
-  '门票': [{ char: '门', meaning: 'door' }, { char: '票', meaning: 'ticket' }],
-  '听写': [{ char: '听', meaning: 'listen' }, { char: '写', meaning: 'write' }],
-  '钱包': [{ char: '钱', meaning: 'money' }, { char: '包', meaning: 'bag' }],
-  '小学生': [{ char: '小', meaning: 'small' }, { char: '学', meaning: 'study' }, { char: '生', meaning: 'life' }],
-  '小学': [{ char: '小', meaning: 'small' }, { char: '学', meaning: 'study' }],
-  '地上': [{ char: '地', meaning: 'ground' }, { char: '上', meaning: 'on' }],
-  '水果': [{ char: '水', meaning: 'water' }, { char: '果', meaning: 'fruit' }],
-  '小时': [{ char: '小', meaning: 'small' }, { char: '时', meaning: 'time' }],
-  '地点': [{ char: '地', meaning: 'ground' }, { char: '点', meaning: 'point' }],
-  '小姐': [{ char: '小', meaning: 'small' }, { char: '姐', meaning: 'older sister' }],
-  '地图': [{ char: '地', meaning: 'ground' }, { char: '图', meaning: 'picture' }],
-  '请假': [{ char: '请', meaning: 'please' }, { char: '假', meaning: 'fake' }],
-  '请问': [{ char: '请', meaning: 'please' }, { char: '问', meaning: 'ask' }],
-  '地方': [{ char: '地', meaning: 'ground' }, { char: '方', meaning: 'direction' }],
-  '他们': [{ char: '他', meaning: 'he' }, { char: '们', meaning: '(plural)' }],
-  '谢谢': [{ char: '谢', meaning: 'thank' }, { char: '谢', meaning: 'thank' }],
-  '准备': [{ char: '准', meaning: 'accurate' }, { char: '备', meaning: 'prepare' }],
-  '怎么': [{ char: '怎', meaning: 'how' }, { char: '么', meaning: '(particle)' }],
-  '考试': [{ char: '考', meaning: 'test' }, { char: '试', meaning: 'try' }],
-  '多少': [{ char: '多', meaning: 'many' }, { char: '少', meaning: 'few' }],
-  '牛奶': [{ char: '牛', meaning: 'cow' }, { char: '奶', meaning: 'milk' }],
-  '天气': [{ char: '天', meaning: 'sky' }, { char: '气', meaning: 'air' }],
-  '马上': [{ char: '马', meaning: 'horse' }, { char: '上', meaning: 'on' }],
-  '上午': [{ char: '上', meaning: 'on' }, { char: '午', meaning: 'noon' }],
-  '白天': [{ char: '白', meaning: 'white' }, { char: '天', meaning: 'sky' }],
-  '马路': [{ char: '马', meaning: 'horse' }, { char: '路', meaning: 'road' }],
-  '上次': [{ char: '上', meaning: 'on' }, { char: '次', meaning: 'time (occurrence)' }],
-  '汽车': [{ char: '汽', meaning: 'steam' }, { char: '车', meaning: 'vehicle' }],
-  '上边': [{ char: '上', meaning: 'on' }, { char: '边', meaning: 'side' }],
-  '知识': [{ char: '知', meaning: 'know' }, { char: '识', meaning: 'knowledge' }],
-  '上课': [{ char: '上', meaning: 'on' }, { char: '课', meaning: 'lesson' }],
-  '上车': [{ char: '上', meaning: 'on' }, { char: '车', meaning: 'vehicle' }],
-  '知道': [{ char: '知', meaning: 'know' }, { char: '道', meaning: 'way' }],
-  '回答': [{ char: '回', meaning: 'return' }, { char: '答', meaning: 'answer' }],
-  '什么': [{ char: '什', meaning: 'what' }, { char: '么', meaning: '(particle)' }],
-  '回来': [{ char: '回', meaning: 'return' }, { char: '来', meaning: 'come' }],
-  '干净': [{ char: '干', meaning: 'dry' }, { char: '净', meaning: 'clean' }],
-  '早饭': [{ char: '早', meaning: 'early' }, { char: '饭', meaning: 'meal' }],
-  '朋友': [{ char: '朋', meaning: 'friend' }, { char: '友', meaning: 'friend' }],
-  '干什么': [{ char: '干', meaning: 'dry' }, { char: '什', meaning: 'what' }, { char: '么', meaning: '(particle)' }],
-  '早上': [{ char: '早', meaning: 'early' }, { char: '上', meaning: 'on' }],
-  '介绍': [{ char: '介', meaning: 'introduce' }, { char: '绍', meaning: 'continue' }],
-  '喜欢': [{ char: '喜', meaning: 'happy' }, { char: '欢', meaning: 'joy' }],
-  '不客气': [{ char: '不', meaning: 'not' }, { char: '客', meaning: 'guest' }, { char: '气', meaning: 'air' }],
-  '那边': [{ char: '那', meaning: 'that' }, { char: '边', meaning: 'side' }],
-  '爸爸': [{ char: '爸', meaning: 'dad' }, { char: '爸', meaning: 'dad' }],
-  '不对': [{ char: '不', meaning: 'not' }, { char: '对', meaning: 'right' }],
-  '一会儿': [{ char: '一', meaning: 'one' }, { char: '会', meaning: 'can' }, { char: '儿', meaning: '(suffix)' }],
-  '不大': [{ char: '不', meaning: 'not' }, { char: '大', meaning: 'big' }],
-  '别人': [{ char: '别', meaning: 'don\'t' }, { char: '人', meaning: 'person' }],
-  '身上': [{ char: '身', meaning: 'body' }, { char: '上', meaning: 'on' }],
-  '大学生': [{ char: '大', meaning: 'big' }, { char: '学', meaning: 'study' }, { char: '生', meaning: 'life' }],
-  '中学': [{ char: '中', meaning: 'middle' }, { char: '学', meaning: 'study' }],
-  '半天': [{ char: '半', meaning: 'half' }, { char: '天', meaning: 'sky' }],
-  '看见': [{ char: '看', meaning: 'see' }, { char: '见', meaning: 'see' }],
-  '请进': [{ char: '请', meaning: 'please' }, { char: '进', meaning: 'enter' }],
-  '记住': [{ char: '记', meaning: 'remember' }, { char: '住', meaning: 'live' }],
-  '上网': [{ char: '上', meaning: 'on' }, { char: '网', meaning: 'network' }],
-  '这里': [{ char: '这', meaning: 'this' }, { char: '里', meaning: 'inside' }],
-  '起来': [{ char: '起', meaning: 'rise' }, { char: '来', meaning: 'come' }],
-  '一下儿': [{ char: '一', meaning: 'one' }, { char: '下', meaning: 'off' }, { char: '儿', meaning: '(suffix)' }],
-  '那儿': [{ char: '那', meaning: 'that' }, { char: '儿', meaning: '(suffix)' }],
-  '听见': [{ char: '听', meaning: 'listen' }, { char: '见', meaning: 'see' }],
-  '回家': [{ char: '回', meaning: 'return' }, { char: '家', meaning: 'home' }],
-  '哪儿': [{ char: '哪', meaning: 'which' }, { char: '儿', meaning: '(suffix)' }],
-  '一块儿': [{ char: '一', meaning: 'one' }, { char: '块', meaning: 'yuan' }, { char: '儿', meaning: '(suffix)' }],
-  '下车': [{ char: '下', meaning: 'off' }, { char: '车', meaning: 'vehicle' }],
-  '星期天': [{ char: '星', meaning: 'star' }, { char: '期', meaning: 'period' }, { char: '天', meaning: 'sky' }],
-  '电视机': [{ char: '电', meaning: 'electric' }, { char: '视', meaning: 'view' }, { char: '机', meaning: 'machine' }],
-  '女生': [{ char: '女', meaning: 'female' }, { char: '生', meaning: 'life' }],
-  '有的': [{ char: '有', meaning: 'have' }, { char: '的', meaning: '(possessive)' }],
-  '时候': [{ char: '时', meaning: 'time' }, { char: '候', meaning: 'time' }],
-  '外语': [{ char: '外', meaning: 'outside' }, { char: '语', meaning: 'language' }],
-  '没事儿': [{ char: '没', meaning: 'not' }, { char: '事', meaning: 'matter' }, { char: '儿', meaning: '(suffix)' }],
-  '汉语': [{ char: '汉', meaning: 'Chinese' }, { char: '语', meaning: 'language' }],
-  '男生': [{ char: '男', meaning: 'male' }, { char: '生', meaning: 'life' }],
-  '小孩儿': [{ char: '小', meaning: 'small' }, { char: '孩', meaning: 'child' }, { char: '儿', meaning: '(suffix)' }],
-  '学习': [{ char: '学', meaning: 'study' }, { char: '习', meaning: 'practice' }],
-  '网上': [{ char: '网', meaning: 'network' }, { char: '上', meaning: 'on' }],
-  '看到': [{ char: '看', meaning: 'see' }, { char: '到', meaning: 'reach' }],
-  '中间': [{ char: '中', meaning: 'middle' }, { char: '间', meaning: 'between' }],
-  '上学': [{ char: '上', meaning: 'on' }, { char: '学', meaning: 'study' }],
-  '全家': [{ char: '全', meaning: 'all' }, { char: '家', meaning: 'home' }],
-  '刚刚': [{ char: '刚', meaning: 'just' }, { char: '刚', meaning: 'just' }],
-  '怎么样': [{ char: '怎', meaning: 'how' }, { char: '么', meaning: '(particle)' }, { char: '样', meaning: 'kind' }],
-  '绿色': [{ char: '绿', meaning: 'green' }, { char: '色', meaning: 'color' }],
-  '讲话': [{ char: '讲', meaning: 'speak' }, { char: '话', meaning: 'speech' }],
-  '练习': [{ char: '练', meaning: 'practice' }, { char: '习', meaning: 'practice' }],
-  '黑色': [{ char: '黑', meaning: 'black' }, { char: '色', meaning: 'color' }],
-  '银行卡': [{ char: '银', meaning: 'silver' }, { char: '行', meaning: 'go' }, { char: '卡', meaning: 'card' }],
-  '出国': [{ char: '出', meaning: 'out' }, { char: '国', meaning: 'country' }],
-  '感觉': [{ char: '感', meaning: 'feel' }, { char: '觉', meaning: 'feel' }],
-  '瓶子': [{ char: '瓶', meaning: 'bottle' }, { char: '子', meaning: 'child' }],
-  '红色': [{ char: '红', meaning: 'red' }, { char: '色', meaning: 'color' }],
-  '西医': [{ char: '西', meaning: 'west' }, { char: '医', meaning: 'doctor' }],
-  '蓝色': [{ char: '蓝', meaning: 'blue' }, { char: '色', meaning: 'color' }],
-  '大多数': [{ char: '大', meaning: 'big' }, { char: '多', meaning: 'many' }, { char: '数', meaning: 'number' }],
-  '画儿': [{ char: '画', meaning: 'painting' }, { char: '儿', meaning: '(suffix)' }],
-  '组长': [{ char: '组', meaning: 'group' }, { char: '长', meaning: 'long' }],
-  '黄色': [{ char: '黄', meaning: 'yellow' }, { char: '色', meaning: 'color' }],
-  '春天': [{ char: '春', meaning: 'spring' }, { char: '天', meaning: 'sky' }],
-  '改变': [{ char: '改', meaning: 'change' }, { char: '变', meaning: 'change' }],
-  '接着': [{ char: '接', meaning: 'receive' }, { char: '着', meaning: '(-ing)' }],
-  '好人': [{ char: '好', meaning: 'good' }, { char: '人', meaning: 'person' }],
-  '但是': [{ char: '但', meaning: 'but' }, { char: '是', meaning: 'be' }],
-  '碰到': [{ char: '碰', meaning: 'bump' }, { char: '到', meaning: 'reach' }],
-  '中医': [{ char: '中', meaning: 'middle' }, { char: '医', meaning: 'doctor' }],
-  '例子': [{ char: '例', meaning: 'example' }, { char: '子', meaning: 'child' }],
-  '交给': [{ char: '交', meaning: 'hand over' }, { char: '给', meaning: 'give' }],
-  '成为': [{ char: '成', meaning: 'finish' }, { char: '为', meaning: 'for' }],
-  '英语': [{ char: '英', meaning: 'brave' }, { char: '语', meaning: 'language' }],
-  '笑话儿': [{ char: '笑', meaning: 'laugh' }, { char: '话', meaning: 'speech' }, { char: '儿', meaning: '(suffix)' }],
-  '眼睛': [{ char: '眼', meaning: 'eye' }, { char: '睛', meaning: 'eye' }],
-  '公交车': [{ char: '公', meaning: 'public' }, { char: '交', meaning: 'hand over' }, { char: '车', meaning: 'vehicle' }],
-  '晴天': [{ char: '晴', meaning: 'sunny' }, { char: '天', meaning: 'sky' }],
-  '留下': [{ char: '留', meaning: 'stay' }, { char: '下', meaning: 'off' }],
-  '节日': [{ char: '节', meaning: 'festival' }, { char: '日', meaning: 'day' }],
-  '夜里': [{ char: '夜', meaning: 'night' }, { char: '里', meaning: 'inside' }],
-  '心中': [{ char: '心', meaning: 'heart' }, { char: '中', meaning: 'middle' }],
-  '晚会': [{ char: '晚', meaning: 'late' }, { char: '会', meaning: 'can' }],
-  '咱们': [{ char: '咱', meaning: 'we' }, { char: '们', meaning: '(plural)' }],
-  '骑车': [{ char: '骑', meaning: 'ride' }, { char: '车', meaning: 'vehicle' }],
-  '地铁站': [{ char: '地', meaning: 'ground' }, { char: '铁', meaning: 'iron' }, { char: '站', meaning: 'stand' }],
-  '或者': [{ char: '或', meaning: 'or' }, { char: '者', meaning: '-er (suffix)' }],
-  '多么': [{ char: '多', meaning: 'many' }, { char: '么', meaning: '(particle)' }],
-  '院子': [{ char: '院', meaning: 'courtyard' }, { char: '子', meaning: 'child' }],
-  '全体': [{ char: '全', meaning: 'all' }, { char: '体', meaning: 'body' }],
-  '词语': [{ char: '词', meaning: 'word' }, { char: '语', meaning: 'language' }],
-  '通过': [{ char: '通', meaning: 'through' }, { char: '过', meaning: 'pass' }],
-  '带来': [{ char: '带', meaning: 'bring' }, { char: '来', meaning: 'come' }],
-  '懂得': [{ char: '懂', meaning: 'understand' }, { char: '得', meaning: 'get' }],
-  '同样': [{ char: '同', meaning: 'same' }, { char: '样', meaning: 'kind' }],
-  '那时候': [{ char: '那', meaning: 'that' }, { char: '时', meaning: 'time' }, { char: '候', meaning: 'time' }],
-  '挺好': [{ char: '挺', meaning: 'quite' }, { char: '好', meaning: 'good' }],
-  '越来越': [{ char: '越', meaning: 'the more...' }, { char: '来', meaning: 'come' }, { char: '越', meaning: 'the more...' }],
-  '那样': [{ char: '那', meaning: 'that' }, { char: '样', meaning: 'kind' }],
-  '草地': [{ char: '草', meaning: 'grass' }, { char: '地', meaning: 'ground' }],
-  '常用': [{ char: '常', meaning: 'often' }, { char: '用', meaning: 'use' }],
-  '句子': [{ char: '句', meaning: 'sentence' }, { char: '子', meaning: 'child' }],
-  '名称': [{ char: '名', meaning: 'name' }, { char: '称', meaning: 'call' }],
-  '这样': [{ char: '这', meaning: 'this' }, { char: '样', meaning: 'kind' }],
-  '座位': [{ char: '座', meaning: 'seat' }, { char: '位', meaning: 'position' }],
-  '高中': [{ char: '高', meaning: 'tall' }, { char: '中', meaning: 'middle' }],
-  '走进': [{ char: '走', meaning: 'walk' }, { char: '进', meaning: 'enter' }],
-  '气温': [{ char: '气', meaning: 'air' }, { char: '温', meaning: 'warm' }],
-  '道路': [{ char: '道', meaning: 'way' }, { char: '路', meaning: 'road' }],
-  '队长': [{ char: '队', meaning: 'team' }, { char: '长', meaning: 'long' }],
-  '体育馆': [{ char: '体', meaning: 'body' }, { char: '育', meaning: 'educate' }, { char: '馆', meaning: 'hall' }],
-  '离开': [{ char: '离', meaning: 'from' }, { char: '开', meaning: 'open' }],
-  '完全': [{ char: '完', meaning: 'finish' }, { char: '全', meaning: 'all' }],
-  '叫作': [{ char: '叫', meaning: 'call' }, { char: '作', meaning: 'make' }],
-  '椅子': [{ char: '椅', meaning: 'chair' }, { char: '子', meaning: 'child' }],
-  '完成': [{ char: '完', meaning: 'finish' }, { char: '成', meaning: 'finish' }],
-  '青少年': [{ char: '青', meaning: 'youth' }, { char: '少', meaning: 'few' }, { char: '年', meaning: 'year' }],
-  '正确': [{ char: '正', meaning: 'just' }, { char: '确', meaning: 'certain' }],
-  '愿意': [{ char: '愿', meaning: 'wish' }, { char: '意', meaning: 'meaning' }],
-  '青年': [{ char: '青', meaning: 'youth' }, { char: '年', meaning: 'year' }],
-  '正是': [{ char: '正', meaning: 'just' }, { char: '是', meaning: 'be' }],
-  '温度': [{ char: '温', meaning: 'warm' }, { char: '度', meaning: 'degree' }],
-  '休假': [{ char: '休', meaning: 'rest' }, { char: '假', meaning: 'fake' }],
-  '重新': [{ char: '重', meaning: 'heavy' }, { char: '新', meaning: 'new' }],
-  '正常': [{ char: '正', meaning: 'just' }, { char: '常', meaning: 'often' }],
-  '便宜': [{ char: '便', meaning: 'convenient' }, { char: '宜', meaning: 'suitable' }],
-  '重复': [{ char: '重', meaning: 'heavy' }, { char: '复', meaning: 'repeat' }],
-  '正好': [{ char: '正', meaning: 'just' }, { char: '好', meaning: 'good' }],
-  '字典': [{ char: '字', meaning: 'character' }, { char: '典', meaning: 'canon' }],
-  '重点': [{ char: '重', meaning: 'heavy' }, { char: '点', meaning: 'point' }],
-  '点头': [{ char: '点', meaning: 'point' }, { char: '头', meaning: 'head' }],
-  '重视': [{ char: '重', meaning: 'heavy' }, { char: '视', meaning: 'view' }],
-  '习惯': [{ char: '习', meaning: 'practice' }, { char: '惯', meaning: 'accustom' }],
-  '许多': [{ char: '许', meaning: 'allow' }, { char: '多', meaning: 'many' }],
-  '观点': [{ char: '观', meaning: 'view' }, { char: '点', meaning: 'point' }],
-  '头发': [{ char: '头', meaning: 'head' }, { char: '发', meaning: 'send' }],
-  '新闻': [{ char: '新', meaning: 'new' }, { char: '闻', meaning: 'smell' }],
-  '平时': [{ char: '平', meaning: 'level' }, { char: '时', meaning: 'time' }],
-  '事情': [{ char: '事', meaning: 'matter' }, { char: '情', meaning: 'feeling' }],
-  '方面': [{ char: '方', meaning: 'direction' }, { char: '面', meaning: 'face' }],
-  '平常': [{ char: '平', meaning: 'level' }, { char: '常', meaning: 'often' }],
-  '也许': [{ char: '也', meaning: 'also' }, { char: '许', meaning: 'allow' }],
-  '平等': [{ char: '平', meaning: 'level' }, { char: '等', meaning: 'wait' }],
-  '方向': [{ char: '方', meaning: 'direction' }, { char: '向', meaning: 'towards' }],
-  '直接': [{ char: '直', meaning: 'straight' }, { char: '接', meaning: 'receive' }],
-  '平安': [{ char: '平', meaning: 'level' }, { char: '安', meaning: 'safe' }],
-  '方便面': [{ char: '方', meaning: 'direction' }, { char: '便', meaning: 'convenient' }, { char: '面', meaning: 'face' }],
-  '方法': [{ char: '方', meaning: 'direction' }, { char: '法', meaning: 'law' }],
-  '地球': [{ char: '地', meaning: 'ground' }, { char: '球', meaning: 'ball' }],
-  '方便': [{ char: '方', meaning: 'direction' }, { char: '便', meaning: 'convenient' }],
-  '已经': [{ char: '已', meaning: 'already' }, { char: '经', meaning: 'pass' }],
-  '信心': [{ char: '信', meaning: 'trust' }, { char: '心', meaning: 'heart' }],
-  '原因': [{ char: '原', meaning: 'original' }, { char: '因', meaning: 'because' }],
-  '信息': [{ char: '信', meaning: 'trust' }, { char: '息', meaning: 'breath' }],
-  '国际': [{ char: '国', meaning: 'country' }, { char: '际', meaning: 'border' }],
-  '信用卡': [{ char: '信', meaning: 'trust' }, { char: '用', meaning: 'use' }, { char: '卡', meaning: 'card' }],
-  '原来': [{ char: '原', meaning: 'original' }, { char: '来', meaning: 'come' }],
-  '信号': [{ char: '信', meaning: 'trust' }, { char: '号', meaning: 'number' }],
-  '筷子': [{ char: '筷', meaning: 'chopstick' }, { char: '子', meaning: 'child' }],
-  '药店': [{ char: '药', meaning: 'medicine' }, { char: '店', meaning: 'shop' }],
-  '放下': [{ char: '放', meaning: 'put' }, { char: '下', meaning: 'off' }],
-  '药片': [{ char: '药', meaning: 'medicine' }, { char: '片', meaning: 'slice' }],
-  '排球': [{ char: '排', meaning: 'row' }, { char: '球', meaning: 'ball' }],
-  '放心': [{ char: '放', meaning: 'put' }, { char: '心', meaning: 'heart' }],
-  '药水': [{ char: '药', meaning: 'medicine' }, { char: '水', meaning: 'water' }],
-  '排队': [{ char: '排', meaning: 'row' }, { char: '队', meaning: 'team' }],
-  '为什么': [{ char: '为', meaning: 'for' }, { char: '什', meaning: 'what' }, { char: '么', meaning: '(particle)' }],
-  '音乐会': [{ char: '音', meaning: 'sound' }, { char: '乐', meaning: 'happy' }, { char: '会', meaning: 'can' }],
-  '来自': [{ char: '来', meaning: 'come' }, { char: '自', meaning: 'self' }],
-  '音节': [{ char: '音', meaning: 'sound' }, { char: '节', meaning: 'festival' }],
-  '考生': [{ char: '考', meaning: 'test' }, { char: '生', meaning: 'life' }],
-  '音乐': [{ char: '音', meaning: 'sound' }, { char: '乐', meaning: 'happy' }],
-  '黑板': [{ char: '黑', meaning: 'black' }, { char: '板', meaning: 'board' }],
-  '顾客': [{ char: '顾', meaning: 'look after' }, { char: '客', meaning: 'guest' }],
-  '客人': [{ char: '客', meaning: 'guest' }, { char: '人', meaning: 'person' }],
-  '发现': [{ char: '发', meaning: 'send' }, { char: '现', meaning: 'appear' }],
-  '机会': [{ char: '机', meaning: 'machine' }, { char: '会', meaning: 'can' }],
-  '身边': [{ char: '身', meaning: 'body' }, { char: '边', meaning: 'side' }],
-  '对面': [{ char: '对', meaning: 'right' }, { char: '面', meaning: 'face' }],
-  '周年': [{ char: '周', meaning: 'week' }, { char: '年', meaning: 'year' }],
-  '对话': [{ char: '对', meaning: 'right' }, { char: '话', meaning: 'speech' }],
-  '活动': [{ char: '活', meaning: 'live' }, { char: '动', meaning: 'move' }],
-  '周末': [{ char: '周', meaning: 'week' }, { char: '末', meaning: 'end' }],
-  '颜色': [{ char: '颜', meaning: 'face' }, { char: '色', meaning: 'color' }],
-  '出口': [{ char: '出', meaning: 'out' }, { char: '口', meaning: 'mouth' }],
-  '夏天': [{ char: '夏', meaning: 'summer' }, { char: '天', meaning: 'sky' }],
-  '出生': [{ char: '出', meaning: 'out' }, { char: '生', meaning: 'life' }],
-  '动物园': [{ char: '动', meaning: 'move' }, { char: '物', meaning: 'thing' }, { char: '园', meaning: 'garden' }],
-  '出院': [{ char: '出', meaning: 'out' }, { char: '院', meaning: 'courtyard' }],
-  '意思': [{ char: '意', meaning: 'meaning' }, { char: '思', meaning: 'thought' }],
-  '出发': [{ char: '出', meaning: 'out' }, { char: '发', meaning: 'send' }],
-  '努力': [{ char: '努', meaning: 'exert' }, { char: '力', meaning: 'force' }],
-  '出租车': [{ char: '出', meaning: 'out' }, { char: '租', meaning: 'rent' }, { char: '车', meaning: 'vehicle' }],
-  '出租': [{ char: '出', meaning: 'out' }, { char: '租', meaning: 'rent' }],
-  '动物': [{ char: '动', meaning: 'move' }, { char: '物', meaning: 'thing' }],
-  '饭馆': [{ char: '饭', meaning: 'meal' }, { char: '馆', meaning: 'hall' }],
-  '出现': [{ char: '出', meaning: 'out' }, { char: '现', meaning: 'appear' }],
-  '意见': [{ char: '意', meaning: 'meaning' }, { char: '见', meaning: 'see' }],
-  '后来': [{ char: '后', meaning: 'after' }, { char: '来', meaning: 'come' }],
-  '单位': [{ char: '单', meaning: 'single' }, { char: '位', meaning: 'position' }],
-  '以前': [{ char: '以', meaning: 'by' }, { char: '前', meaning: 'front' }],
-  '以下': [{ char: '以', meaning: 'by' }, { char: '下', meaning: 'off' }],
-  '认为': [{ char: '认', meaning: 'recognize' }, { char: '为', meaning: 'for' }],
-  '以后': [{ char: '以', meaning: 'by' }, { char: '后', meaning: 'after' }],
-  '市长': [{ char: '市', meaning: 'city' }, { char: '长', meaning: 'long' }],
-  '以上': [{ char: '以', meaning: 'by' }, { char: '上', meaning: 'on' }],
-  '以外': [{ char: '以', meaning: 'by' }, { char: '外', meaning: 'outside' }],
-  '水平': [{ char: '水', meaning: 'water' }, { char: '平', meaning: 'level' }],
-  '以为': [{ char: '以', meaning: 'by' }, { char: '为', meaning: 'for' }],
-  '什么样': [{ char: '什', meaning: 'what' }, { char: '么', meaning: '(particle)' }, { char: '样', meaning: 'kind' }],
-  '关心': [{ char: '关', meaning: 'close' }, { char: '心', meaning: 'heart' }],
-  '办法': [{ char: '办', meaning: 'handle' }, { char: '法', meaning: 'law' }],
-  '广告': [{ char: '广', meaning: 'wide' }, { char: '告', meaning: 'tell' }],
-  '感谢': [{ char: '感', meaning: 'feel' }, { char: '谢', meaning: 'thank' }],
-  '办公室': [{ char: '办', meaning: 'handle' }, { char: '公', meaning: 'public' }, { char: '室', meaning: 'room' }],
-  '关机': [{ char: '关', meaning: 'close' }, { char: '机', meaning: 'machine' }],
-  '广场': [{ char: '广', meaning: 'wide' }, { char: '场', meaning: 'field' }],
-  '感动': [{ char: '感', meaning: 'feel' }, { char: '动', meaning: 'move' }],
-  '网站': [{ char: '网', meaning: 'network' }, { char: '站', meaning: 'stand' }],
-  '参观': [{ char: '参', meaning: 'participate' }, { char: '观', meaning: 'view' }],
-  '参加': [{ char: '参', meaning: 'participate' }, { char: '加', meaning: 'add' }],
-  '网球': [{ char: '网', meaning: 'network' }, { char: '球', meaning: 'ball' }],
-  '清楚': [{ char: '清', meaning: 'clear' }, { char: '楚', meaning: 'clear' }],
-  '收入': [{ char: '收', meaning: 'receive' }, { char: '入', meaning: 'enter' }],
-  '西方': [{ char: '西', meaning: 'west' }, { char: '方', meaning: 'direction' }],
-  '西南': [{ char: '西', meaning: 'west' }, { char: '南', meaning: 'south' }],
-  '收到': [{ char: '收', meaning: 'receive' }, { char: '到', meaning: 'reach' }],
-  '西北': [{ char: '西', meaning: 'west' }, { char: '北', meaning: 'north' }],
-  '护照': [{ char: '护', meaning: 'guard' }, { char: '照', meaning: 'shine' }],
-  '必须': [{ char: '必', meaning: 'must' }, { char: '须', meaning: 'must' }],
-  '回国': [{ char: '回', meaning: 'return' }, { char: '国', meaning: 'country' }],
-  '的话': [{ char: '的', meaning: '(possessive)' }, { char: '话', meaning: 'speech' }],
-  '能够': [{ char: '能', meaning: 'can' }, { char: '够', meaning: 'enough' }],
-  '使用': [{ char: '使', meaning: 'make' }, { char: '用', meaning: 'use' }],
-  '个子': [{ char: '个', meaning: '(MW)' }, { char: '子', meaning: 'child' }],
-  '多云': [{ char: '多', meaning: 'many' }, { char: '云', meaning: 'cloud' }],
-  '从小': [{ char: '从', meaning: 'from' }, { char: '小', meaning: 'small' }],
-  '多数': [{ char: '多', meaning: 'many' }, { char: '数', meaning: 'number' }],
-  '说明': [{ char: '说', meaning: 'speak' }, { char: '明', meaning: 'bright' }],
-  '月亮': [{ char: '月', meaning: 'month' }, { char: '亮', meaning: 'bright' }],
-  '不但': [{ char: '不', meaning: 'not' }, { char: '但', meaning: 'but' }],
-  '声音': [{ char: '声', meaning: 'sound' }, { char: '音', meaning: 'sound' }],
-  '不一定': [{ char: '不', meaning: 'not' }, { char: '一', meaning: 'one' }, { char: '定', meaning: 'settle' }],
-  '大家': [{ char: '大', meaning: 'big' }, { char: '家', meaning: 'home' }],
-  '不如': [{ char: '不', meaning: 'not' }, { char: '如', meaning: 'like' }],
-  '不久': [{ char: '不', meaning: 'not' }, { char: '久', meaning: 'long (time)' }],
-  '大衣': [{ char: '大', meaning: 'big' }, { char: '衣', meaning: 'clothes' }],
-  '不行': [{ char: '不', meaning: 'not' }, { char: '行', meaning: 'go' }],
-  '教学': [{ char: '教', meaning: 'teach' }, { char: '学', meaning: 'study' }],
-  '大量': [{ char: '大', meaning: 'big' }, { char: '量', meaning: 'measure' }],
-  '不过': [{ char: '不', meaning: 'not' }, { char: '过', meaning: 'pass' }],
-  '教室': [{ char: '教', meaning: 'teach' }, { char: '室', meaning: 'room' }],
-  '不太': [{ char: '不', meaning: 'not' }, { char: '太', meaning: 'too' }],
-  '大小': [{ char: '大', meaning: 'big' }, { char: '小', meaning: 'small' }],
-  '不错': [{ char: '不', meaning: 'not' }, { char: '错', meaning: 'wrong' }],
-  '不够': [{ char: '不', meaning: 'not' }, { char: '够', meaning: 'enough' }],
-  '月份': [{ char: '月', meaning: 'month' }, { char: '份', meaning: 'portion' }],
-  '不少': [{ char: '不', meaning: 'not' }, { char: '少', meaning: 'few' }],
-  '大人': [{ char: '大', meaning: 'big' }, { char: '人', meaning: 'person' }],
-  '不一会儿': [{ char: '不', meaning: 'not' }, { char: '一', meaning: 'one' }, { char: '会', meaning: 'can' }, { char: '儿', meaning: '(suffix)' }],
-  '大海': [{ char: '大', meaning: 'big' }, { char: '海', meaning: 'sea' }],
-  '不满': [{ char: '不', meaning: 'not' }, { char: '满', meaning: 'full' }],
-  '大声': [{ char: '大', meaning: 'big' }, { char: '声', meaning: 'sound' }],
-  '不同': [{ char: '不', meaning: 'not' }, { char: '同', meaning: 'same' }],
-  '大大': [{ char: '大', meaning: 'big' }, { char: '大', meaning: 'big' }],
-  '不要': [{ char: '不', meaning: 'not' }, { char: '要', meaning: 'want' }],
-  '大自然': [{ char: '大', meaning: 'big' }, { char: '自', meaning: 'self' }, { char: '然', meaning: 'so' }],
-  '不好意思': [{ char: '不', meaning: 'not' }, { char: '好', meaning: 'good' }, { char: '意', meaning: 'meaning' }, { char: '思', meaning: 'thought' }],
-  '大门': [{ char: '大', meaning: 'big' }, { char: '门', meaning: 'door' }],
-  '教育': [{ char: '教', meaning: 'teach' }, { char: '育', meaning: 'educate' }],
-  '院长': [{ char: '院', meaning: 'courtyard' }, { char: '长', meaning: 'long' }],
-  '到处': [{ char: '到', meaning: 'reach' }, { char: '处', meaning: 'handle' }],
-  '教师': [{ char: '教', meaning: 'teach' }, { char: '师', meaning: 'teacher' }],
-  '画家': [{ char: '画', meaning: 'painting' }, { char: '家', meaning: 'home' }],
-  '应该': [{ char: '应', meaning: 'should' }, { char: '该', meaning: 'should' }],
-  '所有': [{ char: '所', meaning: 'place (measure)' }, { char: '有', meaning: 'have' }],
-  '行为': [{ char: '行', meaning: 'go' }, { char: '为', meaning: 'for' }],
-  '真正': [{ char: '真', meaning: 'true' }, { char: '正', meaning: 'just' }],
-  '所以': [{ char: '所', meaning: 'place (measure)' }, { char: '以', meaning: 'by' }],
-  '行人': [{ char: '行', meaning: 'go' }, { char: '人', meaning: 'person' }],
-  '分数': [{ char: '分', meaning: 'minute' }, { char: '数', meaning: 'number' }],
-  '然后': [{ char: '然', meaning: 'so' }, { char: '后', meaning: 'after' }],
-  '分钟': [{ char: '分', meaning: 'minute' }, { char: '钟', meaning: 'clock' }],
-  '行动': [{ char: '行', meaning: 'go' }, { char: '动', meaning: 'move' }],
-  '分开': [{ char: '分', meaning: 'minute' }, { char: '开', meaning: 'open' }],
-  '笔记': [{ char: '笔', meaning: 'pen' }, { char: '记', meaning: 'remember' }],
-  '想法': [{ char: '想', meaning: 'think' }, { char: '法', meaning: 'law' }],
-  '笔记本': [{ char: '笔', meaning: 'pen' }, { char: '记', meaning: 'remember' }, { char: '本', meaning: 'measure word (book' }],
-  '想起': [{ char: '想', meaning: 'think' }, { char: '起', meaning: 'rise' }],
-  '干活儿': [{ char: '干', meaning: 'dry' }, { char: '活', meaning: 'live' }, { char: '儿', meaning: '(suffix)' }],
-  '想到': [{ char: '想', meaning: 'think' }, { char: '到', meaning: 'reach' }],
-  '干杯': [{ char: '干', meaning: 'dry' }, { char: '杯', meaning: 'cup' }],
-  '只能': [{ char: '只', meaning: 'only' }, { char: '能', meaning: 'can' }],
-  '就要': [{ char: '就', meaning: 'then' }, { char: '要', meaning: 'want' }],
-  '部分': [{ char: '部', meaning: 'part' }, { char: '分', meaning: 'minute' }],
-  '只要': [{ char: '只', meaning: 'only' }, { char: '要', meaning: 'want' }],
-  '提到': [{ char: '提', meaning: 'raise' }, { char: '到', meaning: 'reach' }],
-  '提出': [{ char: '提', meaning: 'raise' }, { char: '出', meaning: 'out' }],
-  '超过': [{ char: '超', meaning: 'exceed' }, { char: '过', meaning: 'pass' }],
-  '漂亮': [{ char: '漂', meaning: 'float' }, { char: '亮', meaning: 'bright' }],
-  '提高': [{ char: '提', meaning: 'raise' }, { char: '高', meaning: 'tall' }],
-  '超市': [{ char: '超', meaning: 'exceed' }, { char: '市', meaning: 'city' }],
-  '运动': [{ char: '运', meaning: 'transport' }, { char: '动', meaning: 'move' }],
-  '篮球': [{ char: '篮', meaning: 'basket' }, { char: '球', meaning: 'ball' }],
-  '课堂': [{ char: '课', meaning: 'lesson' }, { char: '堂', meaning: 'hall' }],
-  '海边': [{ char: '海', meaning: 'sea' }, { char: '边', meaning: 'side' }],
-  '忽然': [{ char: '忽', meaning: 'sudden' }, { char: '然', meaning: 'so' }],
-  '差不多': [{ char: '差', meaning: 'short of' }, { char: '不', meaning: 'not' }, { char: '多', meaning: 'many' }],
-  '名单': [{ char: '名', meaning: 'name' }, { char: '单', meaning: 'single' }],
-  '经理': [{ char: '经', meaning: 'pass' }, { char: '理', meaning: 'reason' }],
-  '条件': [{ char: '条', meaning: 'strip (MW)' }, { char: '件', meaning: 'item' }],
-  '经常': [{ char: '经', meaning: 'pass' }, { char: '常', meaning: 'often' }],
-  '经过': [{ char: '经', meaning: 'pass' }, { char: '过', meaning: 'pass' }],
-  '里头': [{ char: '里', meaning: 'inside' }, { char: '头', meaning: 'head' }],
-  '组成': [{ char: '组', meaning: 'group' }, { char: '成', meaning: 'finish' }],
-  '图片': [{ char: '图', meaning: 'picture' }, { char: '片', meaning: 'slice' }],
-  '旅行': [{ char: '旅', meaning: 'travel' }, { char: '行', meaning: 'go' }],
-  '礼物': [{ char: '礼', meaning: 'courtesy' }, { char: '物', meaning: 'thing' }],
-  '旅客': [{ char: '旅', meaning: 'travel' }, { char: '客', meaning: 'guest' }],
-  '旅游': [{ char: '旅', meaning: 'travel' }, { char: '游', meaning: 'swim' }],
-  '普通话': [{ char: '普', meaning: 'common' }, { char: '通', meaning: 'through' }, { char: '话', meaning: 'speech' }],
-  '小组': [{ char: '小', meaning: 'small' }, { char: '组', meaning: 'group' }],
-  '普通': [{ char: '普', meaning: 'common' }, { char: '通', meaning: 'through' }],
-  '小说': [{ char: '小', meaning: 'small' }, { char: '说', meaning: 'speak' }],
-  '而且': [{ char: '而', meaning: 'and' }, { char: '且', meaning: 'moreover' }],
-  '小心': [{ char: '小', meaning: 'small' }, { char: '心', meaning: 'heart' }],
-  '南方': [{ char: '南', meaning: 'south' }, { char: '方', meaning: 'direction' }],
-  '天上': [{ char: '天', meaning: 'sky' }, { char: '上', meaning: 'on' }],
-  '小时候': [{ char: '小', meaning: 'small' }, { char: '时', meaning: 'time' }, { char: '候', meaning: 'time' }],
-  '小声': [{ char: '小', meaning: 'small' }, { char: '声', meaning: 'sound' }],
-  '表示': [{ char: '表', meaning: 'watch' }, { char: '示', meaning: 'show' }],
-  '主要': [{ char: '主', meaning: 'main' }, { char: '要', meaning: 'want' }],
-  '随便': [{ char: '随', meaning: 'follow' }, { char: '便', meaning: 'convenient' }],
-  '送给': [{ char: '送', meaning: 'send' }, { char: '给', meaning: 'give' }],
-  '主人': [{ char: '主', meaning: 'main' }, { char: '人', meaning: 'person' }],
-  '随时': [{ char: '随', meaning: 'follow' }, { char: '时', meaning: 'time' }],
-  '送到': [{ char: '送', meaning: 'send' }, { char: '到', meaning: 'reach' }],
-  '比如说': [{ char: '比', meaning: 'than' }, { char: '如', meaning: 'like' }, { char: '说', meaning: 'speak' }],
-  '东方': [{ char: '东', meaning: 'east' }, { char: '方', meaning: 'direction' }],
-  '比如': [{ char: '比', meaning: 'than' }, { char: '如', meaning: 'like' }],
-  '东北': [{ char: '东', meaning: 'east' }, { char: '北', meaning: 'north' }],
-  '那么': [{ char: '那', meaning: 'that' }, { char: '么', meaning: '(particle)' }],
-  '东南': [{ char: '东', meaning: 'east' }, { char: '南', meaning: 'south' }],
-  '合适': [{ char: '合', meaning: 'close' }, { char: '适', meaning: 'suitable' }],
-  '全国': [{ char: '全', meaning: 'all' }, { char: '国', meaning: 'country' }],
-  '词典': [{ char: '词', meaning: 'word' }, { char: '典', meaning: 'canon' }],
-  '司机': [{ char: '司', meaning: 'department' }, { char: '机', meaning: 'machine' }],
-  '全年': [{ char: '全', meaning: 'all' }, { char: '年', meaning: 'year' }],
-  '服务': [{ char: '服', meaning: 'clothing' }, { char: '务', meaning: 'affairs' }],
-  '学期': [{ char: '学', meaning: 'study' }, { char: '期', meaning: 'period' }],
-  '举行': [{ char: '举', meaning: 'lift' }, { char: '行', meaning: 'go' }],
-  '请求': [{ char: '请', meaning: 'please' }, { char: '求', meaning: 'beg' }],
-  '举手': [{ char: '举', meaning: 'lift' }, { char: '手', meaning: 'hand' }],
-  '请客': [{ char: '请', meaning: 'please' }, { char: '客', meaning: 'guest' }],
-  '这时候': [{ char: '这', meaning: 'this' }, { char: '时', meaning: 'time' }, { char: '候', meaning: 'time' }],
-  '停车场': [{ char: '停', meaning: 'stop' }, { char: '车', meaning: 'vehicle' }, { char: '场', meaning: 'field' }],
-  '做饭': [{ char: '做', meaning: 'do' }, { char: '饭', meaning: 'meal' }],
-  '做法': [{ char: '做', meaning: 'do' }, { char: '法', meaning: 'law' }],
-  '停车': [{ char: '停', meaning: 'stop' }, { char: '车', meaning: 'vehicle' }],
-  '做到': [{ char: '做', meaning: 'do' }, { char: '到', meaning: 'reach' }],
-  '北方': [{ char: '北', meaning: 'north' }, { char: '方', meaning: 'direction' }],
-  '接受': [{ char: '接', meaning: 'receive' }, { char: '受', meaning: 'receive' }],
-  '走开': [{ char: '走', meaning: 'walk' }, { char: '开', meaning: 'open' }],
-  '零下': [{ char: '零', meaning: 'zero' }, { char: '下', meaning: 'off' }],
-  '接到': [{ char: '接', meaning: 'receive' }, { char: '到', meaning: 'reach' }],
-  '手表': [{ char: '手', meaning: 'hand' }, { char: '表', meaning: 'watch' }],
-  '读音': [{ char: '读', meaning: 'read' }, { char: '音', meaning: 'sound' }],
-  '因为': [{ char: '因', meaning: 'because' }, { char: '为', meaning: 'for' }],
-  '其中': [{ char: '其', meaning: 'its' }, { char: '中', meaning: 'middle' }],
-  '坏人': [{ char: '坏', meaning: 'bad' }, { char: '人', meaning: 'person' }],
-  '其他': [{ char: '其', meaning: 'its' }, { char: '他', meaning: 'he' }],
-  '通知': [{ char: '通', meaning: 'through' }, { char: '知', meaning: 'know' }],
-  '坏处': [{ char: '坏', meaning: 'bad' }, { char: '处', meaning: 'handle' }],
-  '好久': [{ char: '好', meaning: 'good' }, { char: '久', meaning: 'long (time)' }],
-  '见过': [{ char: '见', meaning: 'see' }, { char: '过', meaning: 'pass' }],
-  '好多': [{ char: '好', meaning: 'good' }, { char: '多', meaning: 'many' }],
-  '科学': [{ char: '科', meaning: 'subject' }, { char: '学', meaning: 'study' }],
-  '路边': [{ char: '路', meaning: 'road' }, { char: '边', meaning: 'side' }],
-  '好像': [{ char: '好', meaning: 'good' }, { char: '像', meaning: 'resemble' }],
-  '见到': [{ char: '见', meaning: 'see' }, { char: '到', meaning: 'reach' }],
-  '好处': [{ char: '好', meaning: 'good' }, { char: '处', meaning: 'handle' }],
-  '有意思': [{ char: '有', meaning: 'have' }, { char: '意', meaning: 'meaning' }, { char: '思', meaning: 'thought' }],
-  '拿到': [{ char: '拿', meaning: 'take' }, { char: '到', meaning: 'reach' }],
-  '有人': [{ char: '有', meaning: 'have' }, { char: '人', meaning: 'person' }],
-  '相机': [{ char: '相', meaning: 'mutual' }, { char: '机', meaning: 'machine' }],
-  '准确': [{ char: '准', meaning: 'accurate' }, { char: '确', meaning: 'certain' }],
-  '有点儿': [{ char: '有', meaning: 'have' }, { char: '点', meaning: 'point' }, { char: '儿', meaning: '(suffix)' }],
-  '拿出': [{ char: '拿', meaning: 'take' }, { char: '出', meaning: 'out' }],
-  '有空儿': [{ char: '有', meaning: 'have' }, { char: '空', meaning: 'empty' }, { char: '儿', meaning: '(suffix)' }],
-  '相信': [{ char: '相', meaning: 'mutual' }, { char: '信', meaning: 'trust' }],
-  '当时': [{ char: '当', meaning: 'when' }, { char: '时', meaning: 'time' }],
-  '星星': [{ char: '星', meaning: 'star' }, { char: '星', meaning: 'star' }],
-  '相同': [{ char: '相', meaning: 'mutual' }, { char: '同', meaning: 'same' }],
-  '虽然': [{ char: '虽', meaning: 'although' }, { char: '然', meaning: 'so' }],
-  '年轻': [{ char: '年', meaning: 'year' }, { char: '轻', meaning: 'light' }],
-  '洗衣机': [{ char: '洗', meaning: 'wash' }, { char: '衣', meaning: 'clothes' }, { char: '机', meaning: 'machine' }],
-  '理想': [{ char: '理', meaning: 'reason' }, { char: '想', meaning: 'think' }],
-  '年级': [{ char: '年', meaning: 'year' }, { char: '级', meaning: 'level' }],
-  '洗澡': [{ char: '洗', meaning: 'wash' }, { char: '澡', meaning: 'bathe' }],
-  '爱人': [{ char: '爱', meaning: 'love' }, { char: '人', meaning: 'person' }],
-  '自行车': [{ char: '自', meaning: 'self' }, { char: '行', meaning: 'go' }, { char: '车', meaning: 'vehicle' }],
-  '爱情': [{ char: '爱', meaning: 'love' }, { char: '情', meaning: 'feeling' }],
-  '自己': [{ char: '自', meaning: 'self' }, { char: '己', meaning: 'self' }],
-  '讨论': [{ char: '讨', meaning: 'discuss' }, { char: '论', meaning: 'theory' }],
-  '自由': [{ char: '自', meaning: 'self' }, { char: '由', meaning: 'from' }],
-  '球鞋': [{ char: '球', meaning: 'ball' }, { char: '鞋', meaning: 'shoes' }],
-  '球场': [{ char: '球', meaning: 'ball' }, { char: '场', meaning: 'field' }],
-  '爬山': [{ char: '爬', meaning: 'climb' }, { char: '山', meaning: 'mountain' }],
-  '球队': [{ char: '球', meaning: 'ball' }, { char: '队', meaning: 'team' }],
-  '菜单': [{ char: '菜', meaning: 'dish' }, { char: '单', meaning: 'single' }],
-  '凉快': [{ char: '凉', meaning: 'cool' }, { char: '快', meaning: 'fast' }],
-  '下周': [{ char: '下', meaning: 'off' }, { char: '周', meaning: 'week' }],
-  '下雪': [{ char: '下', meaning: 'off' }, { char: '雪', meaning: 'snow' }],
-  '少年': [{ char: '少', meaning: 'few' }, { char: '年', meaning: 'year' }],
-  '住院': [{ char: '住', meaning: 'live' }, { char: '院', meaning: 'courtyard' }],
-  '少数': [{ char: '少', meaning: 'few' }, { char: '数', meaning: 'number' }],
-  '千克': [{ char: '千', meaning: 'thousand' }, { char: '克', meaning: 'gram' }],
-  '住房': [{ char: '住', meaning: 'live' }, { char: '房', meaning: 'room' }],
-  '中级': [{ char: '中', meaning: 'middle' }, { char: '级', meaning: 'level' }],
-  '作业': [{ char: '作', meaning: 'make' }, { char: '业', meaning: 'business' }],
-  '中小学': [{ char: '中', meaning: 'middle' }, { char: '小', meaning: 'small' }, { char: '学', meaning: 'study' }],
-  '饺子': [{ char: '饺', meaning: 'dumpling' }, { char: '子', meaning: 'child' }],
-  '中心': [{ char: '中', meaning: 'middle' }, { char: '心', meaning: 'heart' }],
-  '作文': [{ char: '作', meaning: 'make' }, { char: '文', meaning: 'writing' }],
-  '中年': [{ char: '中', meaning: 'middle' }, { char: '年', meaning: 'year' }],
-  '作用': [{ char: '作', meaning: 'make' }, { char: '用', meaning: 'use' }],
-  '站住': [{ char: '站', meaning: 'stand' }, { char: '住', meaning: 'live' }],
-  '作家': [{ char: '作', meaning: 'make' }, { char: '家', meaning: 'home' }],
-  '交朋友': [{ char: '交', meaning: 'hand over' }, { char: '朋', meaning: 'friend' }, { char: '友', meaning: 'friend' }],
-  '快要': [{ char: '快', meaning: 'fast' }, { char: '要', meaning: 'want' }],
-  '商量': [{ char: '商', meaning: 'merchant' }, { char: '量', meaning: 'measure' }],
-  '交通': [{ char: '交', meaning: 'hand over' }, { char: '通', meaning: 'through' }],
-  '快点儿': [{ char: '快', meaning: 'fast' }, { char: '点', meaning: 'point' }, { char: '儿', meaning: '(suffix)' }],
-  '老是': [{ char: '老', meaning: 'old' }, { char: '是', meaning: 'be' }],
-  '商人': [{ char: '商', meaning: 'merchant' }, { char: '人', meaning: 'person' }],
-  '快乐': [{ char: '快', meaning: 'fast' }, { char: '乐', meaning: 'happy' }],
-  '快餐': [{ char: '快', meaning: 'fast' }, { char: '餐', meaning: 'meal' }],
-  '老朋友': [{ char: '老', meaning: 'old' }, { char: '朋', meaning: 'friend' }, { char: '友', meaning: 'friend' }],
-  '报名': [{ char: '报', meaning: 'newspaper' }, { char: '名', meaning: 'name' }],
-  '短信': [{ char: '短', meaning: 'short' }, { char: '信', meaning: 'trust' }],
-  '老年': [{ char: '老', meaning: 'old' }, { char: '年', meaning: 'year' }],
-  '报纸': [{ char: '报', meaning: 'newspaper' }, { char: '纸', meaning: 'paper' }],
-  '太阳': [{ char: '太', meaning: 'too' }, { char: '阳', meaning: 'sun' }],
-  '面前': [{ char: '面', meaning: 'face' }, { char: '前', meaning: 'front' }],
-  '复习': [{ char: '复', meaning: 'repeat' }, { char: '习', meaning: 'practice' }],
-  '太太': [{ char: '太', meaning: 'too' }, { char: '太', meaning: 'too' }],
-  '数字': [{ char: '数', meaning: 'number' }, { char: '字', meaning: 'character' }],
-  '起飞': [{ char: '起', meaning: 'rise' }, { char: '飞', meaning: 'fly' }],
-  '早晨': [{ char: '早', meaning: 'early' }, { char: '晨', meaning: 'morning' }],
-  '阴天': [{ char: '阴', meaning: 'overcast' }, { char: '天', meaning: 'sky' }],
-  '角度': [{ char: '角', meaning: 'corner' }, { char: '度', meaning: 'degree' }],
-  '早餐': [{ char: '早', meaning: 'early' }, { char: '餐', meaning: 'meal' }],
-  '早就': [{ char: '早', meaning: 'early' }, { char: '就', meaning: 'then' }],
-  '同事': [{ char: '同', meaning: 'same' }, { char: '事', meaning: 'matter' }],
-  '校长': [{ char: '校', meaning: 'school' }, { char: '长', meaning: 'long' }],
-  '成绩': [{ char: '成', meaning: 'finish' }, { char: '绩', meaning: 'achievement' }],
-  '校园': [{ char: '校', meaning: 'school' }, { char: '园', meaning: 'garden' }],
-  '它们': [{ char: '它', meaning: 'it' }, { char: '们', meaning: '(plural)' }],
-  '目的': [{ char: '目', meaning: 'eye' }, { char: '的', meaning: '(possessive)' }],
-  '最近': [{ char: '最', meaning: 'most' }, { char: '近', meaning: 'near' }],
-  '外卖': [{ char: '外', meaning: 'outside' }, { char: '卖', meaning: 'sell' }],
-  '外地': [{ char: '外', meaning: 'outside' }, { char: '地', meaning: 'ground' }],
-  '加油': [{ char: '加', meaning: 'add' }, { char: '油', meaning: 'oil' }],
-  '受到': [{ char: '受', meaning: 'receive' }, { char: '到', meaning: 'reach' }],
-  '食物': [{ char: '食', meaning: 'food' }, { char: '物', meaning: 'thing' }],
-  '健康': [{ char: '健', meaning: 'healthy' }, { char: '康', meaning: 'well' }],
-  '上周': [{ char: '上', meaning: 'on' }, { char: '周', meaning: 'week' }],
-  '过年': [{ char: '过', meaning: 'pass' }, { char: '年', meaning: 'year' }],
-  '过来': [{ char: '过', meaning: 'pass' }, { char: '来', meaning: 'come' }],
-  '过去': [{ char: '过', meaning: 'pass' }, { char: '去', meaning: 'go' }],
-  '顺利': [{ char: '顺', meaning: 'smooth' }, { char: '利', meaning: 'sharp' }],
-  '答应': [{ char: '答', meaning: 'answer' }, { char: '应', meaning: 'should' }],
-  '听说': [{ char: '听', meaning: 'listen' }, { char: '说', meaning: 'speak' }],
-  '道理': [{ char: '道', meaning: 'way' }, { char: '理', meaning: 'reason' }],
-  '听讲': [{ char: '听', meaning: 'listen' }, { char: '讲', meaning: 'speak' }],
-  '永远': [{ char: '永', meaning: 'eternal' }, { char: '远', meaning: 'far' }],
-  '影响': [{ char: '影', meaning: 'shadow' }, { char: '响', meaning: 'loud' }],
-  '车辆': [{ char: '车', meaning: 'vehicle' }, { char: '辆', meaning: '(MW:vehicle)' }],
-  '影片': [{ char: '影', meaning: 'shadow' }, { char: '片', meaning: 'slice' }],
-  '变成': [{ char: '变', meaning: 'change' }, { char: '成', meaning: 'finish' }],
-  '热情': [{ char: '热', meaning: 'hot' }, { char: '情', meaning: 'feeling' }],
-  '特点': [{ char: '特', meaning: 'special' }, { char: '点', meaning: 'point' }],
-  '等于': [{ char: '等', meaning: 'wait' }, { char: '于', meaning: 'at' }],
-  '结果': [{ char: '结', meaning: 'tie' }, { char: '果', meaning: 'fruit' }],
-  '等到': [{ char: '等', meaning: 'wait' }, { char: '到', meaning: 'reach' }],
-  '特别': [{ char: '特', meaning: 'special' }, { char: '别', meaning: 'don\'t' }],
-  '样子': [{ char: '样', meaning: 'kind' }, { char: '子', meaning: 'child' }],
-  '欢迎': [{ char: '欢', meaning: 'joy' }, { char: '迎', meaning: 'welcome' }],
-  '空气': [{ char: '空', meaning: 'empty' }, { char: '气', meaning: 'air' }],
-  '味道': [{ char: '味', meaning: 'flavor' }, { char: '道', meaning: 'way' }],
-  '照片': [{ char: '照', meaning: 'shine' }, { char: '片', meaning: 'slice' }],
-  '家庭': [{ char: '家', meaning: 'home' }, { char: '庭', meaning: 'court' }],
-  '照顾': [{ char: '照', meaning: 'shine' }, { char: '顾', meaning: 'look after' }],
-  '家长': [{ char: '家', meaning: 'home' }, { char: '长', meaning: 'long' }],
-  '照相': [{ char: '照', meaning: 'shine' }, { char: '相', meaning: 'mutual' }],
-  '假期': [{ char: '假', meaning: 'fake' }, { char: '期', meaning: 'period' }],
-  '一生': [{ char: '一', meaning: 'one' }, { char: '生', meaning: 'life' }],
-  '白色': [{ char: '白', meaning: 'white' }, { char: '色', meaning: 'color' }],
-  '检查': [{ char: '检', meaning: 'inspect' }, { char: '查', meaning: 'check' }],
-  '如果': [{ char: '如', meaning: 'like' }, { char: '果', meaning: 'fruit' }],
-  '一定': [{ char: '一', meaning: 'one' }, { char: '定', meaning: 'settle' }],
-  '明星': [{ char: '明', meaning: 'bright' }, { char: '星', meaning: 'star' }],
-  '一直': [{ char: '一', meaning: 'one' }, { char: '直', meaning: 'straight' }],
-  '一共': [{ char: '一', meaning: 'one' }, { char: '共', meaning: 'common' }],
-  '公园': [{ char: '公', meaning: 'public' }, { char: '园', meaning: 'garden' }],
-  '一点点': [{ char: '一', meaning: 'one' }, { char: '点', meaning: 'point' }, { char: '点', meaning: 'point' }],
-  '开心': [{ char: '开', meaning: 'open' }, { char: '心', meaning: 'heart' }],
-  '今后': [{ char: '今', meaning: 'today' }, { char: '后', meaning: 'after' }],
-  '一般': [{ char: '一', meaning: 'one' }, { char: '般', meaning: 'sort' }],
-  '一路平安': [{ char: '一', meaning: 'one' }, { char: '路', meaning: 'road' }, { char: '平', meaning: 'level' }, { char: '安', meaning: 'safe' }],
-  '一路顺风': [{ char: '一', meaning: 'one' }, { char: '路', meaning: 'road' }, { char: '顺', meaning: 'smooth' }, { char: '风', meaning: 'wind' }],
-  '公平': [{ char: '公', meaning: 'public' }, { char: '平', meaning: 'level' }],
-  '开学': [{ char: '开', meaning: 'open' }, { char: '学', meaning: 'study' }],
-  '公司': [{ char: '公', meaning: 'public' }, { char: '司', meaning: 'department' }],
-  '取得': [{ char: '取', meaning: 'take' }, { char: '得', meaning: 'get' }],
-  '公斤': [{ char: '公', meaning: 'public' }, { char: '斤', meaning: 'jin (half kg)' }],
-  '一部分': [{ char: '一', meaning: 'one' }, { char: '部', meaning: 'part' }, { char: '分', meaning: 'minute' }],
-  '公路': [{ char: '公', meaning: 'public' }, { char: '路', meaning: 'road' }],
-  '开机': [{ char: '开', meaning: 'open' }, { char: '机', meaning: 'machine' }],
-  '公里': [{ char: '公', meaning: 'public' }, { char: '里', meaning: 'inside' }],
-  '入口': [{ char: '入', meaning: 'enter' }, { char: '口', meaning: 'mouth' }],
-  '看法': [{ char: '看', meaning: 'see' }, { char: '法', meaning: 'law' }],
-  '班长': [{ char: '班', meaning: 'class' }, { char: '长', meaning: 'long' }],
-  '可能': [{ char: '可', meaning: 'can' }, { char: '能', meaning: 'can' }],
-  '安静': [{ char: '安', meaning: 'safe' }, { char: '静', meaning: 'quiet' }],
-  '可怕': [{ char: '可', meaning: 'can' }, { char: '怕', meaning: 'afraid' }],
-  '安全': [{ char: '安', meaning: 'safe' }, { char: '全', meaning: 'all' }],
-  '可爱': [{ char: '可', meaning: 'can' }, { char: '爱', meaning: 'love' }],
-  '可是': [{ char: '可', meaning: 'can' }, { char: '是', meaning: 'be' }],
-  '语言': [{ char: '语', meaning: 'language' }, { char: '言', meaning: 'speech' }],
-  '可以': [{ char: '可', meaning: 'can' }, { char: '以', meaning: 'by' }],
-  '留学生': [{ char: '留', meaning: 'stay' }, { char: '学', meaning: 'study' }, { char: '生', meaning: 'life' }],
-  '得出': [{ char: '得', meaning: 'get' }, { char: '出', meaning: 'out' }],
-  '冬天': [{ char: '冬', meaning: 'winter' }, { char: '天', meaning: 'sky' }],
-  '问题': [{ char: '问', meaning: 'ask' }, { char: '题', meaning: 'topic' }],
-  '难听': [{ char: '难', meaning: 'hard' }, { char: '听', meaning: 'listen' }],
-  '问路': [{ char: '问', meaning: 'ask' }, { char: '路', meaning: 'road' }],
-  '难受': [{ char: '难', meaning: 'hard' }, { char: '受', meaning: 'receive' }],
-  '计算机': [{ char: '计', meaning: 'count' }, { char: '算', meaning: 'calculate' }, { char: '机', meaning: 'machine' }],
-  '难过': [{ char: '难', meaning: 'hard' }, { char: '过', meaning: 'pass' }],
-  '体育': [{ char: '体', meaning: 'body' }, { char: '育', meaning: 'educate' }],
-  '难看': [{ char: '难', meaning: 'hard' }, { char: '看', meaning: 'see' }],
-  '节目': [{ char: '节', meaning: 'festival' }, { char: '目', meaning: 'eye' }],
-  '难题': [{ char: '难', meaning: 'hard' }, { char: '题', meaning: 'topic' }],
-  '计划': [{ char: '计', meaning: 'count' }, { char: '划', meaning: 'plan' }],
-  '日子': [{ char: '日', meaning: 'day' }, { char: '子', meaning: 'child' }],
-  '日报': [{ char: '日', meaning: 'day' }, { char: '报', meaning: 'newspaper' }],
-  '帮助': [{ char: '帮', meaning: 'help' }, { char: '助', meaning: 'aid' }],
-  '实在': [{ char: '实', meaning: 'real' }, { char: '在', meaning: 'at' }],
-  '实习': [{ char: '实', meaning: 'real' }, { char: '习', meaning: 'practice' }],
-  '实现': [{ char: '实', meaning: 'real' }, { char: '现', meaning: 'appear' }],
-  '长大': [{ char: '长', meaning: 'long' }, { char: '大', meaning: 'big' }],
-  '实际': [{ char: '实', meaning: 'real' }, { char: '际', meaning: 'border' }],
-  '要求': [{ char: '要', meaning: 'want' }, { char: '求', meaning: 'beg' }],
-  '酒店': [{ char: '酒', meaning: 'alcohol' }, { char: '店', meaning: 'shop' }],
-  '午睡': [{ char: '午', meaning: 'noon' }, { char: '睡', meaning: 'sleep' }],
-  '心情': [{ char: '心', meaning: 'heart' }, { char: '情', meaning: 'feeling' }],
-  '午餐': [{ char: '午', meaning: 'noon' }, { char: '餐', meaning: 'meal' }],
-  '花园': [{ char: '花', meaning: 'flower' }, { char: '园', meaning: 'garden' }],
-  '晚餐': [{ char: '晚', meaning: 'late' }, { char: '餐', meaning: 'meal' }],
-  '友好': [{ char: '友', meaning: 'friend' }, { char: '好', meaning: 'good' }],
-  '晚安': [{ char: '晚', meaning: 'late' }, { char: '安', meaning: 'safe' }],
-  '姓名': [{ char: '姓', meaning: 'surname (is)' }, { char: '名', meaning: 'name' }],
-  '舒服': [{ char: '舒', meaning: 'comfortable' }, { char: '服', meaning: 'clothing' }],
-  '进行': [{ char: '进', meaning: 'enter' }, { char: '行', meaning: 'go' }],
-  '进入': [{ char: '进', meaning: 'enter' }, { char: '入', meaning: 'enter' }],
-  '满意': [{ char: '满', meaning: 'full' }, { char: '意', meaning: 'meaning' }],
-  '游客': [{ char: '游', meaning: 'swim' }, { char: '客', meaning: 'guest' }],
-  '态度': [{ char: '态', meaning: 'state' }, { char: '度', meaning: 'degree' }],
-  '流利': [{ char: '流', meaning: 'flow' }, { char: '利', meaning: 'sharp' }],
-  '生活': [{ char: '生', meaning: 'life' }, { char: '活', meaning: 'live' }],
-  '生词': [{ char: '生', meaning: 'life' }, { char: '词', meaning: 'word' }],
-  '流行': [{ char: '流', meaning: 'flow' }, { char: '行', meaning: 'go' }],
-  '秋天': [{ char: '秋', meaning: 'autumn' }, { char: '天', meaning: 'sky' }],
-  '十分': [{ char: '十', meaning: 'ten' }, { char: '分', meaning: 'minute' }],
-  '打印': [{ char: '打', meaning: 'do' }, { char: '印', meaning: 'print' }],
-  '故事': [{ char: '故', meaning: 'old' }, { char: '事', meaning: 'matter' }],
-  '打工': [{ char: '打', meaning: 'do' }, { char: '工', meaning: 'work' }],
-  '故意': [{ char: '故', meaning: 'old' }, { char: '意', meaning: 'meaning' }],
-  '打算': [{ char: '打', meaning: 'do' }, { char: '算', meaning: 'calculate' }],
-  '前年': [{ char: '前', meaning: 'front' }, { char: '年', meaning: 'year' }],
-  '找出': [{ char: '找', meaning: 'find' }, { char: '出', meaning: 'out' }],
-  '人们': [{ char: '人', meaning: 'person' }, { char: '们', meaning: '(plural)' }],
-  '半夜': [{ char: '半', meaning: 'half' }, { char: '夜', meaning: 'night' }],
-  '人数': [{ char: '人', meaning: 'person' }, { char: '数', meaning: 'number' }],
-  '人口': [{ char: '人', meaning: 'person' }, { char: '口', meaning: 'mouth' }],
-  '常见': [{ char: '常', meaning: 'often' }, { char: '见', meaning: 'see' }],
-  '走过': [{ char: '走', meaning: 'walk' }, { char: '过', meaning: 'pass' }],
-  '这么': [{ char: '这', meaning: 'this' }, { char: '么', meaning: '(particle)' }],
-  '高级': [{ char: '高', meaning: 'tall' }, { char: '级', meaning: 'level' }],
-  '体育场': [{ char: '体', meaning: 'body' }, { char: '育', meaning: 'educate' }, { char: '场', meaning: 'field' }],
-  '怎么办': [{ char: '怎', meaning: 'how' }, { char: '么', meaning: '(particle)' }, { char: '办', meaning: 'handle' }],
-  '全身': [{ char: '全', meaning: 'all' }, { char: '身', meaning: 'body' }],
-  '刚才': [{ char: '刚', meaning: 'just' }, { char: '才', meaning: 'only then' }],
-  '怎样': [{ char: '怎', meaning: 'how' }, { char: '样', meaning: 'kind' }],
-  '银行': [{ char: '银', meaning: 'silver' }, { char: '行', meaning: 'go' }],
-  '出门': [{ char: '出', meaning: 'out' }, { char: '门', meaning: 'door' }],
-  '感到': [{ char: '感', meaning: 'feel' }, { char: '到', meaning: 'reach' }],
-  '西餐': [{ char: '西', meaning: 'west' }, { char: '餐', meaning: 'meal' }],
-  '大部分': [{ char: '大', meaning: 'big' }, { char: '部', meaning: 'part' }, { char: '分', meaning: 'minute' }],
-  '春节': [{ char: '春', meaning: 'spring' }, { char: '节', meaning: 'festival' }],
-  '接下来': [{ char: '接', meaning: 'receive' }, { char: '下', meaning: 'off' }, { char: '来', meaning: 'come' }],
-  '好事': [{ char: '好', meaning: 'good' }, { char: '事', meaning: 'matter' }],
-  '碰见': [{ char: '碰', meaning: 'bump' }, { char: '见', meaning: 'see' }],
-  '中餐': [{ char: '中', meaning: 'middle' }, { char: '餐', meaning: 'meal' }],
-  '例如': [{ char: '例', meaning: 'example' }, { char: '如', meaning: 'like' }],
-  '英文': [{ char: '英', meaning: 'brave' }, { char: '文', meaning: 'writing' }],
-  '笑话': [{ char: '笑', meaning: 'laugh' }, { char: '话', meaning: 'speech' }],
-  '公共汽车': [{ char: '公', meaning: 'public' }, { char: '共', meaning: 'common' }, { char: '汽', meaning: 'steam' }, { char: '车', meaning: 'vehicle' }],
-  '心里': [{ char: '心', meaning: 'heart' }, { char: '里', meaning: 'inside' }],
-  '晚报': [{ char: '晚', meaning: 'late' }, { char: '报', meaning: 'newspaper' }],
-  '地铁': [{ char: '地', meaning: 'ground' }, { char: '铁', meaning: 'iron' }],
-  '多久': [{ char: '多', meaning: 'many' }, { char: '久', meaning: 'long (time)' }],
-  '全部': [{ char: '全', meaning: 'all' }, { char: '部', meaning: 'part' }],
-  '同时': [{ char: '同', meaning: 'same' }, { char: '时', meaning: 'time' }],
-  '那会儿': [{ char: '那', meaning: 'that' }, { char: '会', meaning: 'can' }, { char: '儿', meaning: '(suffix)' }],
-  '报道': [{ char: '报', meaning: 'newspaper' }, { char: '道', meaning: 'way' }],
-  '世界杯': [{ char: '世', meaning: 'world' }, { char: '界', meaning: 'boundary' }, { char: '杯', meaning: 'cup' }],
-  '城市': [{ char: '城', meaning: 'city' }, { char: '市', meaning: 'city' }],
-  '金牌': [{ char: '金', meaning: 'gold' }, { char: '牌', meaning: 'card' }],
-  '优势': [{ char: '优', meaning: 'excellent' }, { char: '势', meaning: 'trend' }],
-  '完善': [{ char: '完', meaning: 'finish' }, { char: '善', meaning: 'kind' }],
-  '古代': [{ char: '古', meaning: 'ancient' }, { char: '代', meaning: 'substitute' }],
-  '不仅': [{ char: '不', meaning: 'not' }, { char: '仅', meaning: 'only' }],
-  '仍然': [{ char: '仍', meaning: 'still' }, { char: '然', meaning: 'so' }],
-  '老太太': [{ char: '老', meaning: 'old' }, { char: '太', meaning: 'too' }, { char: '太', meaning: 'too' }],
-  '价钱': [{ char: '价', meaning: 'price' }, { char: '钱', meaning: 'money' }],
-  '增长': [{ char: '增', meaning: 'increase' }, { char: '长', meaning: 'long' }],
-  '经历': [{ char: '经', meaning: 'pass' }, { char: '历', meaning: 'experience' }],
-  '总是': [{ char: '总', meaning: 'always' }, { char: '是', meaning: 'be' }],
-  '事实上': [{ char: '事', meaning: 'matter' }, { char: '实', meaning: 'real' }, { char: '上', meaning: 'on' }],
-  '团体': [{ char: '团', meaning: 'group' }, { char: '体', meaning: 'body' }],
-  '衬衣': [{ char: '衬', meaning: 'lining' }, { char: '衣', meaning: 'clothes' }],
-  '志愿者': [{ char: '志', meaning: 'aspire' }, { char: '愿', meaning: 'wish' }, { char: '者', meaning: '-er (suffix)' }],
-  '美丽': [{ char: '美', meaning: 'beautiful' }, { char: '丽', meaning: 'beautiful' }],
-  '银牌': [{ char: '银', meaning: 'silver' }, { char: '牌', meaning: 'card' }],
-  '电视台': [{ char: '电', meaning: 'electric' }, { char: '视', meaning: 'view' }, { char: '台', meaning: 'platform' }],
-  '开放': [{ char: '开', meaning: 'open' }, { char: '放', meaning: 'put' }],
-  '游泳': [{ char: '游', meaning: 'swim' }, { char: '泳', meaning: 'swim' }],
-  '形式': [{ char: '形', meaning: 'shape' }, { char: '式', meaning: 'style' }],
-  '抓住': [{ char: '抓', meaning: 'grab' }, { char: '住', meaning: 'live' }],
-  '管理': [{ char: '管', meaning: 'manage' }, { char: '理', meaning: 'reason' }],
-  '认得': [{ char: '认', meaning: 'recognize' }, { char: '得', meaning: 'get' }],
-  '搬家': [{ char: '搬', meaning: 'move' }, { char: '家', meaning: 'home' }],
-  '缺少': [{ char: '缺', meaning: 'lack' }, { char: '少', meaning: 'few' }],
-  '值得': [{ char: '值', meaning: 'worth' }, { char: '得', meaning: 'get' }],
-  '各自': [{ char: '各', meaning: 'each' }, { char: '自', meaning: 'self' }],
-  '推广': [{ char: '推', meaning: 'push' }, { char: '广', meaning: 'wide' }],
-  '赶紧': [{ char: '赶', meaning: 'hurry' }, { char: '紧', meaning: 'urgent' }],
-  '创作': [{ char: '创', meaning: 'create' }, { char: '作', meaning: 'make' }],
-  '领先': [{ char: '领', meaning: 'receive' }, { char: '先', meaning: 'first' }],
-  '进展': [{ char: '进', meaning: 'enter' }, { char: '展', meaning: 'unfold' }],
-  '整整': [{ char: '整', meaning: 'whole' }, { char: '整', meaning: 'whole' }],
-  '时刻': [{ char: '时', meaning: 'time' }, { char: '刻', meaning: 'quarter (hour)' }],
-  '开始': [{ char: '开', meaning: 'open' }, { char: '始', meaning: 'begin' }],
-  '整个': [{ char: '整', meaning: 'whole' }, { char: '个', meaning: '(MW)' }],
-  '体验': [{ char: '体', meaning: 'body' }, { char: '验', meaning: 'test' }],
-  '力量': [{ char: '力', meaning: 'force' }, { char: '量', meaning: 'measure' }],
-  '普及': [{ char: '普', meaning: 'common' }, { char: '及', meaning: 'reach' }],
-  '仅仅': [{ char: '仅', meaning: 'only' }, { char: '仅', meaning: 'only' }],
-  '父亲': [{ char: '父', meaning: 'father' }, { char: '亲', meaning: 'close' }],
-  '前面': [{ char: '前', meaning: 'front' }, { char: '面', meaning: 'face' }],
-  '建设': [{ char: '建', meaning: 'build' }, { char: '设', meaning: 'set up' }],
-  '强烈': [{ char: '强', meaning: 'strong' }, { char: '烈', meaning: 'intense' }],
-  '美好': [{ char: '美', meaning: 'beautiful' }, { char: '好', meaning: 'good' }],
-  '各地': [{ char: '各', meaning: 'each' }, { char: '地', meaning: 'ground' }],
-  '光明': [{ char: '光', meaning: 'light' }, { char: '明', meaning: 'bright' }],
-  '坚强': [{ char: '坚', meaning: 'firm' }, { char: '强', meaning: 'strong' }],
-  '试验': [{ char: '试', meaning: 'try' }, { char: '验', meaning: 'test' }],
-  '演唱会': [{ char: '演', meaning: 'perform' }, { char: '唱', meaning: 'sing' }, { char: '会', meaning: 'can' }],
-  '歌手': [{ char: '歌', meaning: 'song' }, { char: '手', meaning: 'hand' }],
-  '演唱': [{ char: '演', meaning: 'perform' }, { char: '唱', meaning: 'sing' }],
-  '满足': [{ char: '满', meaning: 'full' }, { char: '足', meaning: 'foot' }],
-  '歌声': [{ char: '歌', meaning: 'song' }, { char: '声', meaning: 'sound' }],
-  '演出': [{ char: '演', meaning: 'perform' }, { char: '出', meaning: 'out' }],
-  '歌迷': [{ char: '歌', meaning: 'song' }, { char: '迷', meaning: 'fan' }],
-  '演员': [{ char: '演', meaning: 'perform' }, { char: '员', meaning: 'member' }],
-  '比例': [{ char: '比', meaning: 'than' }, { char: '例', meaning: 'example' }],
-  '媒体': [{ char: '媒', meaning: 'media' }, { char: '体', meaning: 'body' }],
-  '比较': [{ char: '比', meaning: 'than' }, { char: '较', meaning: 'comparatively' }],
-  '气候': [{ char: '气', meaning: 'air' }, { char: '候', meaning: 'time' }],
-  '比赛': [{ char: '比', meaning: 'than' }, { char: '赛', meaning: 'race' }],
-  '旅行社': [{ char: '旅', meaning: 'travel' }, { char: '行', meaning: 'go' }, { char: '社', meaning: 'society' }],
-  '结合': [{ char: '结', meaning: 'tie' }, { char: '合', meaning: 'close' }],
-  '制度': [{ char: '制', meaning: 'make' }, { char: '度', meaning: 'degree' }],
-  '旅馆': [{ char: '旅', meaning: 'travel' }, { char: '馆', meaning: 'hall' }],
-  '结婚': [{ char: '结', meaning: 'tie' }, { char: '婚', meaning: 'marry' }],
-  '制造': [{ char: '制', meaning: 'make' }, { char: '造', meaning: 'make' }],
-  '果汁': [{ char: '果', meaning: 'fruit' }, { char: '汁', meaning: 'juice' }],
-  '票价': [{ char: '票', meaning: 'ticket' }, { char: '价', meaning: 'price' }],
-  '果然': [{ char: '果', meaning: 'fruit' }, { char: '然', meaning: 'so' }],
-  '结束': [{ char: '结', meaning: 'tie' }, { char: '束', meaning: 'bunch (measure)' }],
-  '制作': [{ char: '制', meaning: 'make' }, { char: '作', meaning: 'make' }],
-  '结实': [{ char: '结', meaning: 'tie' }, { char: '实', meaning: 'real' }],
-  '制定': [{ char: '制', meaning: 'make' }, { char: '定', meaning: 'settle' }],
-  '持续': [{ char: '持', meaning: 'hold' }, { char: '续', meaning: 'continue' }],
-  '身份证': [{ char: '身', meaning: 'body' }, { char: '份', meaning: 'portion' }, { char: '证', meaning: 'certificate' }],
-  '开展': [{ char: '开', meaning: 'open' }, { char: '展', meaning: 'unfold' }],
-  '中部': [{ char: '中', meaning: 'middle' }, { char: '部', meaning: 'part' }],
-  '开发': [{ char: '开', meaning: 'open' }, { char: '发', meaning: 'send' }],
-  '中华民族': [{ char: '中', meaning: 'middle' }, { char: '华', meaning: 'splendid' }, { char: '民', meaning: 'people' }, { char: '族', meaning: 'clan' }],
-  '世纪': [{ char: '世', meaning: 'world' }, { char: '纪', meaning: 'record' }],
-  '路线': [{ char: '路', meaning: 'road' }, { char: '线', meaning: 'line' }],
-  '破坏': [{ char: '破', meaning: 'broken' }, { char: '坏', meaning: 'bad' }],
-  '首都': [{ char: '首', meaning: 'head' }, { char: '都', meaning: 'all' }],
-  '连忙': [{ char: '连', meaning: 'even' }, { char: '忙', meaning: 'busy' }],
-  '首先': [{ char: '首', meaning: 'head' }, { char: '先', meaning: 'first' }],
-  '连续剧': [{ char: '连', meaning: 'even' }, { char: '续', meaning: 'continue' }, { char: '剧', meaning: 'drama' }],
-  '专门': [{ char: '专', meaning: 'special' }, { char: '门', meaning: 'door' }],
-  '专题': [{ char: '专', meaning: 'special' }, { char: '题', meaning: 'topic' }],
-  '连续': [{ char: '连', meaning: 'even' }, { char: '续', meaning: 'continue' }],
-  '专业': [{ char: '专', meaning: 'special' }, { char: '业', meaning: 'business' }],
-  '亲人': [{ char: '亲', meaning: 'close' }, { char: '人', meaning: 'person' }],
-  '年代': [{ char: '年', meaning: 'year' }, { char: '代', meaning: 'substitute' }],
-  '专家': [{ char: '专', meaning: 'special' }, { char: '家', meaning: 'home' }],
-  '亲自': [{ char: '亲', meaning: 'close' }, { char: '自', meaning: 'self' }],
-  '年纪': [{ char: '年', meaning: 'year' }, { char: '纪', meaning: 'record' }],
-  '亲切': [{ char: '亲', meaning: 'close' }, { char: '切', meaning: 'cut' }],
-  '年底': [{ char: '年', meaning: 'year' }, { char: '底', meaning: 'bottom' }],
-  '年初': [{ char: '年', meaning: 'year' }, { char: '初', meaning: 'beginning' }],
-  '合格': [{ char: '合', meaning: 'close' }, { char: '格', meaning: 'grid' }],
-  '时代': [{ char: '时', meaning: 'time' }, { char: '代', meaning: 'substitute' }],
-  '合作': [{ char: '合', meaning: 'close' }, { char: '作', meaning: 'make' }],
-  '空儿': [{ char: '空', meaning: 'empty' }, { char: '儿', meaning: '(suffix)' }],
-  '适应': [{ char: '适', meaning: 'suitable' }, { char: '应', meaning: 'should' }],
-  '先进': [{ char: '先', meaning: 'first' }, { char: '进', meaning: 'enter' }],
-  '合理': [{ char: '合', meaning: 'close' }, { char: '理', meaning: 'reason' }],
-  '合法': [{ char: '合', meaning: 'close' }, { char: '法', meaning: 'law' }],
-  '空调': [{ char: '空', meaning: 'empty' }, { char: '调', meaning: 'transfer' }],
-  '适合': [{ char: '适', meaning: 'suitable' }, { char: '合', meaning: 'close' }],
-  '效果': [{ char: '效', meaning: 'effect' }, { char: '果', meaning: 'fruit' }],
-  '受伤': [{ char: '受', meaning: 'receive' }, { char: '伤', meaning: 'hurt' }],
-  '具体': [{ char: '具', meaning: 'tool' }, { char: '体', meaning: 'body' }],
-  '取消': [{ char: '取', meaning: 'take' }, { char: '消', meaning: 'vanish' }],
-  '适用': [{ char: '适', meaning: 'suitable' }, { char: '用', meaning: 'use' }],
-  '具有': [{ char: '具', meaning: 'tool' }, { char: '有', meaning: 'have' }],
-  '改造': [{ char: '改', meaning: 'change' }, { char: '造', meaning: 'make' }],
-  '克服': [{ char: '克', meaning: 'gram' }, { char: '服', meaning: 'clothing' }],
-  '改进': [{ char: '改', meaning: 'change' }, { char: '进', meaning: 'enter' }],
-  '沙子': [{ char: '沙', meaning: 'sand' }, { char: '子', meaning: 'child' }],
-  '浪费': [{ char: '浪', meaning: 'wave' }, { char: '费', meaning: 'fee' }],
-  '去世': [{ char: '去', meaning: 'go' }, { char: '世', meaning: 'world' }],
-  '沙发': [{ char: '沙', meaning: 'sand' }, { char: '发', meaning: 'send' }],
-  '下去': [{ char: '下', meaning: 'off' }, { char: '去', meaning: 'go' }],
-  '下来': [{ char: '下', meaning: 'off' }, { char: '来', meaning: 'come' }],
-  '所长': [{ char: '所', meaning: 'place (measure)' }, { char: '长', meaning: 'long' }],
-  '下面': [{ char: '下', meaning: 'off' }, { char: '面', meaning: 'face' }],
-  '伤心': [{ char: '伤', meaning: 'hurt' }, { char: '心', meaning: 'heart' }],
-  '场合': [{ char: '场', meaning: 'field' }, { char: '合', meaning: 'close' }],
-  '被子': [{ char: '被', meaning: 'by' }, { char: '子', meaning: 'child' }],
-  '场所': [{ char: '场', meaning: 'field' }, { char: '所', meaning: 'place (measure)' }],
-  '看上去': [{ char: '看', meaning: 'see' }, { char: '上', meaning: 'on' }, { char: '去', meaning: 'go' }],
-  '咖啡': [{ char: '咖', meaning: 'coffee' }, { char: '啡', meaning: 'coffee' }],
-  '营养': [{ char: '营', meaning: 'camp' }, { char: '养', meaning: 'raise' }],
-  '看起来': [{ char: '看', meaning: 'see' }, { char: '起', meaning: 'rise' }, { char: '来', meaning: 'come' }],
-  '员工': [{ char: '员', meaning: 'member' }, { char: '工', meaning: 'work' }],
-  '快速': [{ char: '快', meaning: 'fast' }, { char: '速', meaning: 'speed' }],
-  '体现': [{ char: '体', meaning: 'body' }, { char: '现', meaning: 'appear' }],
-  '按照': [{ char: '按', meaning: 'press' }, { char: '照', meaning: 'shine' }],
-  '显然': [{ char: '显', meaning: 'show' }, { char: '然', meaning: 'so' }],
-  '显示': [{ char: '显', meaning: 'show' }, { char: '示', meaning: 'show' }],
-  '显得': [{ char: '显', meaning: 'show' }, { char: '得', meaning: 'get' }],
-  '成员': [{ char: '成', meaning: 'finish' }, { char: '员', meaning: 'member' }],
-  '过程': [{ char: '过', meaning: 'pass' }, { char: '程', meaning: 'process' }],
-  '成长': [{ char: '成', meaning: 'finish' }, { char: '长', meaning: 'long' }],
-  '动力': [{ char: '动', meaning: 'move' }, { char: '力', meaning: 'force' }],
-  '卫生间': [{ char: '卫', meaning: 'guard' }, { char: '生', meaning: 'life' }, { char: '间', meaning: 'between' }],
-  '成熟': [{ char: '成', meaning: 'finish' }, { char: '熟', meaning: 'cooked' }],
-  '成功': [{ char: '成', meaning: 'finish' }, { char: '功', meaning: 'merit' }],
-  '办理': [{ char: '办', meaning: 'handle' }, { char: '理', meaning: 'reason' }],
-  '成果': [{ char: '成', meaning: 'finish' }, { char: '果', meaning: 'fruit' }],
-  '动人': [{ char: '动', meaning: 'move' }, { char: '人', meaning: 'person' }],
-  '成立': [{ char: '成', meaning: 'finish' }, { char: '立', meaning: 'stand' }],
-  '计算': [{ char: '计', meaning: 'count' }, { char: '算', meaning: 'calculate' }],
-  '成就': [{ char: '成', meaning: 'finish' }, { char: '就', meaning: 'then' }],
-  '卫生': [{ char: '卫', meaning: 'guard' }, { char: '生', meaning: 'life' }],
-  '直到': [{ char: '直', meaning: 'straight' }, { char: '到', meaning: 'reach' }],
-  '突出': [{ char: '突', meaning: 'sudden' }, { char: '出', meaning: 'out' }],
-  '突然': [{ char: '突', meaning: 'sudden' }, { char: '然', meaning: 'so' }],
-  '直播': [{ char: '直', meaning: 'straight' }, { char: '播', meaning: 'broadcast' }],
-  '定期': [{ char: '定', meaning: 'settle' }, { char: '期', meaning: 'period' }],
-  '运输': [{ char: '运', meaning: 'transport' }, { char: '输', meaning: 'lose' }],
-  '欢乐': [{ char: '欢', meaning: 'joy' }, { char: '乐', meaning: 'happy' }],
-  '充满': [{ char: '充', meaning: 'fill' }, { char: '满', meaning: 'full' }],
-  '否认': [{ char: '否', meaning: 'deny' }, { char: '认', meaning: 'recognize' }],
-  '幸福': [{ char: '幸', meaning: 'fortune' }, { char: '福', meaning: 'blessing' }],
-  '近期': [{ char: '近', meaning: 'near' }, { char: '期', meaning: 'period' }],
-  '否定': [{ char: '否', meaning: 'deny' }, { char: '定', meaning: 'settle' }],
-  '幸运': [{ char: '幸', meaning: 'fortune' }, { char: '运', meaning: 'transport' }],
-  '落后': [{ char: '落', meaning: 'fall' }, { char: '后', meaning: 'after' }],
-  '修改': [{ char: '修', meaning: 'repair' }, { char: '改', meaning: 'change' }],
-  '散步': [{ char: '散', meaning: 'scatter' }, { char: '步', meaning: 'step' }],
-  '注意': [{ char: '注', meaning: 'pour' }, { char: '意', meaning: 'meaning' }],
-  '眼前': [{ char: '眼', meaning: 'eye' }, { char: '前', meaning: 'front' }],
-  '告别': [{ char: '告', meaning: 'tell' }, { char: '别', meaning: 'don\'t' }],
-  '工业': [{ char: '工', meaning: 'work' }, { char: '业', meaning: 'business' }],
-  '带领': [{ char: '带', meaning: 'bring' }, { char: '领', meaning: 'receive' }],
-  '工具': [{ char: '工', meaning: 'work' }, { char: '具', meaning: 'tool' }],
-  '声明': [{ char: '声', meaning: 'sound' }, { char: '明', meaning: 'bright' }],
-  '工资': [{ char: '工', meaning: 'work' }, { char: '资', meaning: 'resource' }],
-  '提问': [{ char: '提', meaning: 'raise' }, { char: '问', meaning: 'ask' }],
-  '班级': [{ char: '班', meaning: 'class' }, { char: '级', meaning: 'level' }],
-  '工夫': [{ char: '工', meaning: 'work' }, { char: '夫', meaning: 'husband' }],
-  '带动': [{ char: '带', meaning: 'bring' }, { char: '动', meaning: 'move' }],
-  '工程师': [{ char: '工', meaning: 'work' }, { char: '程', meaning: 'process' }, { char: '师', meaning: 'teacher' }],
-  '华人': [{ char: '华', meaning: 'splendid' }, { char: '人', meaning: 'person' }],
-  '工厂': [{ char: '工', meaning: 'work' }, { char: '厂', meaning: 'factory' }],
-  '提前': [{ char: '提', meaning: 'raise' }, { char: '前', meaning: 'front' }],
-  '早已': [{ char: '早', meaning: 'early' }, { char: '已', meaning: 'already' }],
-  '互相': [{ char: '互', meaning: 'mutual' }, { char: '相', meaning: 'mutual' }],
-  '自身': [{ char: '自', meaning: 'self' }, { char: '身', meaning: 'body' }],
-  '离婚': [{ char: '离', meaning: 'from' }, { char: '婚', meaning: 'marry' }],
-  '互联网': [{ char: '互', meaning: 'mutual' }, { char: '联', meaning: 'connect' }, { char: '网', meaning: 'network' }],
-  '自动': [{ char: '自', meaning: 'self' }, { char: '动', meaning: 'move' }],
-  '跑步': [{ char: '跑', meaning: 'run' }, { char: '步', meaning: 'step' }],
-  '自然': [{ char: '自', meaning: 'self' }, { char: '然', meaning: 'so' }],
-  '到底': [{ char: '到', meaning: 'reach' }, { char: '底', meaning: 'bottom' }],
-  '完整': [{ char: '完', meaning: 'finish' }, { char: '整', meaning: 'whole' }],
-  '自主': [{ char: '自', meaning: 'self' }, { char: '主', meaning: 'main' }],
-  '数量': [{ char: '数', meaning: 'number' }, { char: '量', meaning: 'measure' }],
-  '自觉': [{ char: '自', meaning: 'self' }, { char: '觉', meaning: 'feel' }],
-  '自从': [{ char: '自', meaning: 'self' }, { char: '从', meaning: 'from' }],
-  '到达': [{ char: '到', meaning: 'reach' }, { char: '达', meaning: 'reach' }],
-  '以来': [{ char: '以', meaning: 'by' }, { char: '来', meaning: 'come' }],
-  '分组': [{ char: '分', meaning: 'minute' }, { char: '组', meaning: 'group' }],
-  '做客': [{ char: '做', meaning: 'do' }, { char: '客', meaning: 'guest' }],
-  '因此': [{ char: '因', meaning: 'because' }, { char: '此', meaning: 'this' }],
-  '分别': [{ char: '分', meaning: 'minute' }, { char: '别', meaning: 'don\'t' }],
-  '印象': [{ char: '印', meaning: 'print' }, { char: '象', meaning: 'image' }],
-  '分配': [{ char: '分', meaning: 'minute' }, { char: '配', meaning: 'match' }],
-  '配合': [{ char: '配', meaning: 'match' }, { char: '合', meaning: 'close' }],
-  '接近': [{ char: '接', meaning: 'receive' }, { char: '近', meaning: 'near' }],
-  '市场': [{ char: '市', meaning: 'city' }, { char: '场', meaning: 'field' }],
-  '接待': [{ char: '接', meaning: 'receive' }, { char: '待', meaning: 'wait' }],
-  '排名': [{ char: '排', meaning: 'row' }, { char: '名', meaning: 'name' }],
-  '头脑': [{ char: '头', meaning: 'head' }, { char: '脑', meaning: 'brain' }],
-  '握手': [{ char: '握', meaning: 'grip' }, { char: '手', meaning: 'hand' }],
-  '采用': [{ char: '采', meaning: 'pick' }, { char: '用', meaning: 'use' }],
-  '游戏': [{ char: '游', meaning: 'swim' }, { char: '戏', meaning: 'play' }],
-  '停止': [{ char: '停', meaning: 'stop' }, { char: '止', meaning: 'stop' }],
-  '采取': [{ char: '采', meaning: 'pick' }, { char: '取', meaning: 'take' }],
-  '曾经': [{ char: '曾', meaning: 'once' }, { char: '经', meaning: 'pass' }],
-  '选手': [{ char: '选', meaning: 'choose' }, { char: '手', meaning: 'hand' }],
-  '形象': [{ char: '形', meaning: 'shape' }, { char: '象', meaning: 'image' }],
-  '种子': [{ char: '种', meaning: 'kind' }, { char: '子', meaning: 'child' }],
-  '处理': [{ char: '处', meaning: 'handle' }, { char: '理', meaning: 'reason' }],
-  '形状': [{ char: '形', meaning: 'shape' }, { char: '状', meaning: 'state' }],
-  '相关': [{ char: '相', meaning: 'mutual' }, { char: '关', meaning: 'close' }],
-  '凉水': [{ char: '凉', meaning: 'cool' }, { char: '水', meaning: 'water' }],
-  '相当': [{ char: '相', meaning: 'mutual' }, { char: '当', meaning: 'when' }],
-  '解决': [{ char: '解', meaning: 'untie' }, { char: '决', meaning: 'decide' }],
-  '相比': [{ char: '相', meaning: 'mutual' }, { char: '比', meaning: 'than' }],
-  '绝对': [{ char: '绝', meaning: 'absolute' }, { char: '对', meaning: 'right' }],
-  '玩具': [{ char: '玩', meaning: 'play' }, { char: '具', meaning: 'tool' }],
-  '相似': [{ char: '相', meaning: 'mutual' }, { char: '似', meaning: 'resemble' }],
-  '解开': [{ char: '解', meaning: 'untie' }, { char: '开', meaning: 'open' }],
-  '相互': [{ char: '相', meaning: 'mutual' }, { char: '互', meaning: 'mutual' }],
-  '周围': [{ char: '周', meaning: 'week' }, { char: '围', meaning: 'surround' }],
-  '石油': [{ char: '石', meaning: 'stone' }, { char: '油', meaning: 'oil' }],
-  '家乡': [{ char: '家', meaning: 'home' }, { char: '乡', meaning: 'village' }],
-  '表现': [{ char: '表', meaning: 'watch' }, { char: '现', meaning: 'appear' }],
-  '石头': [{ char: '石', meaning: 'stone' }, { char: '头', meaning: 'head' }],
-  '家具': [{ char: '家', meaning: 'home' }, { char: '具', meaning: 'tool' }],
-  '表演': [{ char: '表', meaning: 'watch' }, { char: '演', meaning: 'perform' }],
-  '家属': [{ char: '家', meaning: 'home' }, { char: '属', meaning: 'born in year of' }],
-  '表明': [{ char: '表', meaning: 'watch' }, { char: '明', meaning: 'bright' }],
-  '支持': [{ char: '支', meaning: 'support' }, { char: '持', meaning: 'hold' }],
-  '表面': [{ char: '表', meaning: 'watch' }, { char: '面', meaning: 'face' }],
-  '子女': [{ char: '子', meaning: 'child' }, { char: '女', meaning: 'female' }],
-  '支付': [{ char: '支', meaning: 'support' }, { char: '付', meaning: 'pay' }],
-  '表格': [{ char: '表', meaning: 'watch' }, { char: '格', meaning: 'grid' }],
-  '关注': [{ char: '关', meaning: 'close' }, { char: '注', meaning: 'pour' }],
-  '证明': [{ char: '证', meaning: 'certificate' }, { char: '明', meaning: 'bright' }],
-  '表达': [{ char: '表', meaning: 'watch' }, { char: '达', meaning: 'reach' }],
-  '证件': [{ char: '证', meaning: 'certificate' }, { char: '件', meaning: 'item' }],
-  '关系': [{ char: '关', meaning: 'close' }, { char: '系', meaning: 'department' }],
-  '证据': [{ char: '证', meaning: 'certificate' }, { char: '据', meaning: 'according to' }],
-  '西部': [{ char: '西', meaning: 'west' }, { char: '部', meaning: 'part' }],
-  '录音': [{ char: '录', meaning: 'record' }, { char: '音', meaning: 'sound' }],
-  '输入': [{ char: '输', meaning: 'lose' }, { char: '入', meaning: 'enter' }],
-  '剧场': [{ char: '剧', meaning: 'drama' }, { char: '场', meaning: 'field' }],
-  '可乐': [{ char: '可', meaning: 'can' }, { char: '乐', meaning: 'happy' }],
-  '不安': [{ char: '不', meaning: 'not' }, { char: '安', meaning: 'safe' }],
-  '才能': [{ char: '才', meaning: 'only then' }, { char: '能', meaning: 'can' }],
-  '可靠': [{ char: '可', meaning: 'can' }, { char: '靠', meaning: 'lean on' }],
-  '不得不': [{ char: '不', meaning: 'not' }, { char: '得', meaning: 'get' }, { char: '不', meaning: 'not' }],
-  '天空': [{ char: '天', meaning: 'sky' }, { char: '空', meaning: 'empty' }],
-  '不必': [{ char: '不', meaning: 'not' }, { char: '必', meaning: 'must' }],
-  '服装': [{ char: '服', meaning: 'clothing' }, { char: '装', meaning: 'pretend' }],
-  '不断': [{ char: '不', meaning: 'not' }, { char: '断', meaning: 'break' }],
-  '千万': [{ char: '千', meaning: 'thousand' }, { char: '万', meaning: 'ten thousand' }],
-  '不论': [{ char: '不', meaning: 'not' }, { char: '论', meaning: 'theory' }],
-  '飞行': [{ char: '飞', meaning: 'fly' }, { char: '行', meaning: 'go' }],
-  '等待': [{ char: '等', meaning: 'wait' }, { char: '待', meaning: 'wait' }],
-  '确定': [{ char: '确', meaning: 'certain' }, { char: '定', meaning: 'settle' }],
-  '作者': [{ char: '作', meaning: 'make' }, { char: '者', meaning: '-er (suffix)' }],
-  '确保': [{ char: '确', meaning: 'certain' }, { char: '保', meaning: 'protect' }],
-  '京剧': [{ char: '京', meaning: 'capital' }, { char: '剧', meaning: 'drama' }],
-  '确实': [{ char: '确', meaning: 'certain' }, { char: '实', meaning: 'real' }],
-  '作品': [{ char: '作', meaning: 'make' }, { char: '品', meaning: 'product' }],
-  '故乡': [{ char: '故', meaning: 'old' }, { char: '乡', meaning: 'village' }],
-  '判断': [{ char: '判', meaning: 'judge' }, { char: '断', meaning: 'break' }],
-  '足球': [{ char: '足', meaning: 'foot' }, { char: '球', meaning: 'ball' }],
-  '广播': [{ char: '广', meaning: 'wide' }, { char: '播', meaning: 'broadcast' }],
-  '个性': [{ char: '个', meaning: '(MW)' }, { char: '性', meaning: '-ness (suffix)' }],
-  '足够': [{ char: '足', meaning: 'foot' }, { char: '够', meaning: 'enough' }],
-  '广大': [{ char: '广', meaning: 'wide' }, { char: '大', meaning: 'big' }],
-  '个人': [{ char: '个', meaning: '(MW)' }, { char: '人', meaning: 'person' }],
-  '当中': [{ char: '当', meaning: 'when' }, { char: '中', meaning: 'middle' }],
-  '当然': [{ char: '当', meaning: 'when' }, { char: '然', meaning: 'so' }],
-  '痛苦': [{ char: '痛', meaning: 'painful' }, { char: '苦', meaning: 'bitter' }],
-  '当地': [{ char: '当', meaning: 'when' }, { char: '地', meaning: 'ground' }],
-  '吵架': [{ char: '吵', meaning: 'noisy' }, { char: '架', meaning: 'shelf' }],
-  '当初': [{ char: '当', meaning: 'when' }, { char: '初', meaning: 'beginning' }],
-  '母亲': [{ char: '母', meaning: 'mother' }, { char: '亲', meaning: 'close' }],
-  '安装': [{ char: '安', meaning: 'safe' }, { char: '装', meaning: 'pretend' }],
-  '安排': [{ char: '安', meaning: 'safe' }, { char: '排', meaning: 'row' }],
-  '麻烦': [{ char: '麻', meaning: 'hemp' }, { char: '烦', meaning: 'annoyed' }],
-  '啤酒': [{ char: '啤', meaning: 'beer' }, { char: '酒', meaning: 'alcohol' }],
-  '牌子': [{ char: '牌', meaning: 'card' }, { char: '子', meaning: 'child' }],
-  '纪念': [{ char: '纪', meaning: 'record' }, { char: '念', meaning: 'read aloud' }],
-  '行李': [{ char: '行', meaning: 'go' }, { char: '李', meaning: 'plum' }],
-  '纪录': [{ char: '纪', meaning: 'record' }, { char: '录', meaning: 'record' }],
-  '阳光': [{ char: '阳', meaning: 'sun' }, { char: '光', meaning: 'light' }],
-  '能力': [{ char: '能', meaning: 'can' }, { char: '力', meaning: 'force' }],
-  '明确': [{ char: '明', meaning: 'bright' }, { char: '确', meaning: 'certain' }],
-  '能不能': [{ char: '能', meaning: 'can' }, { char: '不', meaning: 'not' }, { char: '能', meaning: 'can' }],
-  '明显': [{ char: '明', meaning: 'bright' }, { char: '显', meaning: 'show' }],
-  '特色': [{ char: '特', meaning: 'special' }, { char: '色', meaning: 'color' }],
-  '景色': [{ char: '景', meaning: 'scene' }, { char: '色', meaning: 'color' }],
-  '后年': [{ char: '后', meaning: 'after' }, { char: '年', meaning: 'year' }],
-  '后果': [{ char: '后', meaning: 'after' }, { char: '果', meaning: 'fruit' }],
-  '裙子': [{ char: '裙', meaning: 'skirt' }, { char: '子', meaning: 'child' }],
-  '后面': [{ char: '后', meaning: 'after' }, { char: '面', meaning: 'face' }],
-  '退出': [{ char: '退', meaning: 'retreat' }, { char: '出', meaning: 'out' }],
-  '属于': [{ char: '属', meaning: 'born in year of' }, { char: '于', meaning: 'at' }],
-  '退休': [{ char: '退', meaning: 'retreat' }, { char: '休', meaning: 'rest' }],
-  '老百姓': [{ char: '老', meaning: 'old' }, { char: '百', meaning: 'hundred' }, { char: '姓', meaning: 'surname (is)' }],
-  '香蕉': [{ char: '香', meaning: 'fragrant' }, { char: '蕉', meaning: 'banana' }],
-  '老板': [{ char: '老', meaning: 'old' }, { char: '板', meaning: 'board' }],
-  '外面': [{ char: '外', meaning: 'outside' }, { char: '面', meaning: 'face' }],
-  '从前': [{ char: '从', meaning: 'from' }, { char: '前', meaning: 'front' }],
-  '外交': [{ char: '外', meaning: 'outside' }, { char: '交', meaning: 'hand over' }],
-  '从事': [{ char: '从', meaning: 'from' }, { char: '事', meaning: 'matter' }],
-  '外文': [{ char: '外', meaning: 'outside' }, { char: '文', meaning: 'writing' }],
-  '从来': [{ char: '从', meaning: 'from' }, { char: '来', meaning: 'come' }],
-  '价值': [{ char: '价', meaning: 'price' }, { char: '值', meaning: 'worth' }],
-  '费用': [{ char: '费', meaning: 'fee' }, { char: '用', meaning: 'use' }],
-  '观看': [{ char: '观', meaning: 'view' }, { char: '看', meaning: 'see' }],
-  '绿茶': [{ char: '绿', meaning: 'green' }, { char: '茶', meaning: 'tea' }],
-  '观众': [{ char: '观', meaning: 'view' }, { char: '众', meaning: 'crowd' }],
-  '日常': [{ char: '日', meaning: 'day' }, { char: '常', meaning: 'often' }],
-  '观察': [{ char: '观', meaning: 'view' }, { char: '察', meaning: 'inspect' }],
-  '客观': [{ char: '客', meaning: 'guest' }, { char: '观', meaning: 'view' }],
-  '观念': [{ char: '观', meaning: 'view' }, { char: '念', meaning: 'read aloud' }],
-  '交往': [{ char: '交', meaning: 'hand over' }, { char: '往', meaning: 'toward' }],
-  '代表': [{ char: '代', meaning: 'substitute' }, { char: '表', meaning: 'watch' }],
-  '交警': [{ char: '交', meaning: 'hand over' }, { char: '警', meaning: 'alert' }],
-  '长处': [{ char: '长', meaning: 'long' }, { char: '处', meaning: 'handle' }],
-  '交费': [{ char: '交', meaning: 'hand over' }, { char: '费', meaning: 'fee' }],
-  '社会': [{ char: '社', meaning: 'society' }, { char: '会', meaning: 'can' }],
-  '交流': [{ char: '交', meaning: 'hand over' }, { char: '流', meaning: 'flow' }],
-  '代表团': [{ char: '代', meaning: 'substitute' }, { char: '表', meaning: 'watch' }, { char: '团', meaning: 'group' }],
-  '长期': [{ char: '长', meaning: 'long' }, { char: '期', meaning: 'period' }],
-  '交易': [{ char: '交', meaning: 'hand over' }, { char: '易', meaning: 'easy' }],
-  '长城': [{ char: '长', meaning: 'long' }, { char: '城', meaning: 'city' }],
-  '并且': [{ char: '并', meaning: 'actually (not)' }, { char: '且', meaning: 'moreover' }],
-  '皮包': [{ char: '皮', meaning: 'skin' }, { char: '包', meaning: 'bag' }],
-  '写作': [{ char: '写', meaning: 'write' }, { char: '作', meaning: 'make' }],
-  '责任': [{ char: '责', meaning: 'duty' }, { char: '任', meaning: 'appoint' }],
-  '只有': [{ char: '只', meaning: 'only' }, { char: '有', meaning: 'have' }],
-  '调查': [{ char: '调', meaning: 'transfer' }, { char: '查', meaning: 'check' }],
-  '只好': [{ char: '只', meaning: 'only' }, { char: '好', meaning: 'good' }],
-  '调整': [{ char: '调', meaning: 'transfer' }, { char: '整', meaning: 'whole' }],
-  '只是': [{ char: '只', meaning: 'only' }, { char: '是', meaning: 'be' }],
-  '部门': [{ char: '部', meaning: 'part' }, { char: '门', meaning: 'door' }],
-  '造成': [{ char: '造', meaning: 'make' }, { char: '成', meaning: 'finish' }],
-  '部长': [{ char: '部', meaning: 'part' }, { char: '长', meaning: 'long' }],
-  '国庆': [{ char: '国', meaning: 'country' }, { char: '庆', meaning: 'celebrate' }],
-  '乐队': [{ char: '乐', meaning: 'happy' }, { char: '队', meaning: 'team' }],
-  '上衣': [{ char: '上', meaning: 'on' }, { char: '衣', meaning: 'clothes' }],
-  '国内': [{ char: '国', meaning: 'country' }, { char: '内', meaning: 'within' }],
-  '上升': [{ char: '上', meaning: 'on' }, { char: '升', meaning: 'rise' }],
-  '乐观': [{ char: '乐', meaning: 'happy' }, { char: '观', meaning: 'view' }],
-  '上面': [{ char: '上', meaning: 'on' }, { char: '面', meaning: 'face' }],
-  '跳舞': [{ char: '跳', meaning: 'jump' }, { char: '舞', meaning: 'dance' }],
-  '上来': [{ char: '上', meaning: 'on' }, { char: '来', meaning: 'come' }],
-  '跳远': [{ char: '跳', meaning: 'jump' }, { char: '远', meaning: 'far' }],
-  '上去': [{ char: '上', meaning: 'on' }, { char: '去', meaning: 'go' }],
-  '跳高': [{ char: '跳', meaning: 'jump' }, { char: '高', meaning: 'tall' }],
-  '武器': [{ char: '武', meaning: 'martial' }, { char: '器', meaning: 'device' }],
-  '经营': [{ char: '经', meaning: 'pass' }, { char: '营', meaning: 'camp' }],
-  '武术': [{ char: '武', meaning: 'martial' }, { char: '术', meaning: 'skill' }],
-  '经济': [{ char: '经', meaning: 'pass' }, { char: '济', meaning: 'aid' }],
-  '由于': [{ char: '由', meaning: 'from' }, { char: '于', meaning: 'at' }],
-  '划船': [{ char: '划', meaning: 'plan' }, { char: '船', meaning: 'boat' }],
-  '展开': [{ char: '展', meaning: 'unfold' }, { char: '开', meaning: 'open' }],
-  '认可': [{ char: '认', meaning: 'recognize' }, { char: '可', meaning: 'can' }],
-  '补充': [{ char: '补', meaning: 'mend' }, { char: '充', meaning: 'fill' }],
-  '立刻': [{ char: '立', meaning: 'stand' }, { char: '刻', meaning: 'quarter (hour)' }],
-  '失去': [{ char: '失', meaning: 'lose' }, { char: '去', meaning: 'go' }],
-  '风险': [{ char: '风', meaning: 'wind' }, { char: '险', meaning: 'danger' }],
-  '庆祝': [{ char: '庆', meaning: 'celebrate' }, { char: '祝', meaning: 'wish' }],
-  '一方面': [{ char: '一', meaning: 'one' }, { char: '方', meaning: 'direction' }, { char: '面', meaning: 'face' }],
-  '节约': [{ char: '节', meaning: 'festival' }, { char: '约', meaning: 'arrange to meet' }],
-  '超级': [{ char: '超', meaning: 'exceed' }, { char: '级', meaning: 'level' }],
-  '一切': [{ char: '一', meaning: 'one' }, { char: '切', meaning: 'cut' }],
-  '熟人': [{ char: '熟', meaning: 'cooked' }, { char: '人', meaning: 'person' }],
-  '迎接': [{ char: '迎', meaning: 'welcome' }, { char: '接', meaning: 'receive' }],
-  '哈哈': [{ char: '哈', meaning: 'ha' }, { char: '哈', meaning: 'ha' }],
-  '难度': [{ char: '难', meaning: 'hard' }, { char: '度', meaning: 'degree' }],
-  '主动': [{ char: '主', meaning: 'main' }, { char: '动', meaning: 'move' }],
-  '难道': [{ char: '难', meaning: 'hard' }, { char: '道', meaning: 'way' }],
-  '主任': [{ char: '主', meaning: 'main' }, { char: '任', meaning: 'appoint' }],
-  '要是': [{ char: '要', meaning: 'want' }, { char: '是', meaning: 'be' }],
-  '主持': [{ char: '主', meaning: 'main' }, { char: '持', meaning: 'hold' }],
-  '主意': [{ char: '主', meaning: 'main' }, { char: '意', meaning: 'meaning' }],
-  '底下': [{ char: '底', meaning: 'bottom' }, { char: '下', meaning: 'off' }],
-  '主张': [{ char: '主', meaning: 'main' }, { char: '张', meaning: 'stretch' }],
-  '听众': [{ char: '听', meaning: 'listen' }, { char: '众', meaning: 'crowd' }],
-  '单元': [{ char: '单', meaning: 'single' }, { char: '元', meaning: 'yuan' }],
-  '听力': [{ char: '听', meaning: 'listen' }, { char: '力', meaning: 'force' }],
-  '困难': [{ char: '困', meaning: 'sleepy' }, { char: '难', meaning: 'hard' }],
-  '简直': [{ char: '简', meaning: 'simple' }, { char: '直', meaning: 'straight' }],
-  '预计': [{ char: '预', meaning: 'advance' }, { char: '计', meaning: 'count' }],
-  '为了': [{ char: '为', meaning: 'for' }, { char: '了', meaning: '(done)' }],
-  '简单': [{ char: '简', meaning: 'simple' }, { char: '单', meaning: 'single' }],
-  '预习': [{ char: '预', meaning: 'advance' }, { char: '习', meaning: 'practice' }],
-  '极了': [{ char: '极', meaning: 'extreme' }, { char: '了', meaning: '(done)' }],
-  '预防': [{ char: '预', meaning: 'advance' }, { char: '防', meaning: 'guard against' }],
-  '裤子': [{ char: '裤', meaning: 'pants' }, { char: '子', meaning: 'child' }],
-  '预报': [{ char: '预', meaning: 'advance' }, { char: '报', meaning: 'newspaper' }],
-  '目前': [{ char: '目', meaning: 'eye' }, { char: '前', meaning: 'front' }],
-  '重大': [{ char: '重', meaning: 'heavy' }, { char: '大', meaning: 'big' }],
-  '更加': [{ char: '更', meaning: 'more' }, { char: '加', meaning: 'add' }],
-  '目标': [{ char: '目', meaning: 'eye' }, { char: '标', meaning: 'mark' }],
-  '往往': [{ char: '往', meaning: 'toward' }, { char: '往', meaning: 'toward' }],
-  '高速公路': [{ char: '高', meaning: 'tall' }, { char: '速', meaning: 'speed' }, { char: '公', meaning: 'public' }, { char: '路', meaning: 'road' }],
-  '屋子': [{ char: '屋', meaning: 'house' }, { char: '子', meaning: 'child' }],
-  '背后': [{ char: '背', meaning: 'carry on back' }, { char: '后', meaning: 'after' }],
-  '高速': [{ char: '高', meaning: 'tall' }, { char: '速', meaning: 'speed' }],
-  '如何': [{ char: '如', meaning: 'like' }, { char: '何', meaning: 'what' }],
-  '导演': [{ char: '导', meaning: 'guide' }, { char: '演', meaning: 'perform' }],
-  '放到': [{ char: '放', meaning: 'put' }, { char: '到', meaning: 'reach' }],
-  '共有': [{ char: '共', meaning: 'common' }, { char: '有', meaning: 'have' }],
-  '谈判': [{ char: '谈', meaning: 'talk' }, { char: '判', meaning: 'judge' }],
-  '思想': [{ char: '思', meaning: 'thought' }, { char: '想', meaning: 'think' }],
-  '共同': [{ char: '共', meaning: 'common' }, { char: '同', meaning: 'same' }],
-  '谈话': [{ char: '谈', meaning: 'talk' }, { char: '话', meaning: 'speech' }],
-  '愿望': [{ char: '愿', meaning: 'wish' }, { char: '望', meaning: 'hope' }],
-  '双方': [{ char: '双', meaning: 'pair' }, { char: '方', meaning: 'direction' }],
-  '对象': [{ char: '对', meaning: 'right' }, { char: '象', meaning: 'image' }],
-  '联合国': [{ char: '联', meaning: 'connect' }, { char: '合', meaning: 'close' }, { char: '国', meaning: 'country' }],
-  '对手': [{ char: '对', meaning: 'right' }, { char: '手', meaning: 'hand' }],
-  '苹果': [{ char: '苹', meaning: 'apple' }, { char: '果', meaning: 'fruit' }],
-  '联系': [{ char: '联', meaning: 'connect' }, { char: '系', meaning: 'department' }],
-  '对方': [{ char: '对', meaning: 'right' }, { char: '方', meaning: 'direction' }],
-  '联合': [{ char: '联', meaning: 'connect' }, { char: '合', meaning: 'close' }],
-  '对待': [{ char: '对', meaning: 'right' }, { char: '待', meaning: 'wait' }],
-  '防止': [{ char: '防', meaning: 'guard against' }, { char: '止', meaning: 'stop' }],
-  '教练': [{ char: '教', meaning: 'teach' }, { char: '练', meaning: 'practice' }],
-  '男子': [{ char: '男', meaning: 'male' }, { char: '子', meaning: 'child' }],
-  '教材': [{ char: '教', meaning: 'teach' }, { char: '材', meaning: 'material' }],
-  '文字': [{ char: '文', meaning: 'writing' }, { char: '字', meaning: 'character' }],
-  '和平': [{ char: '和', meaning: 'and' }, { char: '平', meaning: 'level' }],
-  '文学': [{ char: '文', meaning: 'writing' }, { char: '学', meaning: 'study' }],
-  '意义': [{ char: '意', meaning: 'meaning' }, { char: '义', meaning: 'justice' }],
-  '文件': [{ char: '文', meaning: 'writing' }, { char: '件', meaning: 'item' }],
-  '命运': [{ char: '命', meaning: 'life' }, { char: '运', meaning: 'transport' }],
-  '干吗': [{ char: '干', meaning: 'dry' }, { char: '吗', meaning: '(question)' }],
-  '文明': [{ char: '文', meaning: 'writing' }, { char: '明', meaning: 'bright' }],
-  '希望': [{ char: '希', meaning: 'hope' }, { char: '望', meaning: 'hope' }],
-  '文章': [{ char: '文', meaning: 'writing' }, { char: '章', meaning: 'chapter' }],
-  '意外': [{ char: '意', meaning: 'meaning' }, { char: '外', meaning: 'outside' }],
-  '文化': [{ char: '文', meaning: 'writing' }, { char: '化', meaning: '-ize (suffix)' }],
-  '性格': [{ char: '性', meaning: '-ness (suffix)' }, { char: '格', meaning: 'grid' }],
-  '通常': [{ char: '通', meaning: 'through' }, { char: '常', meaning: 'often' }],
-  '通信': [{ char: '通', meaning: 'through' }, { char: '信', meaning: 'trust' }],
-  '性别': [{ char: '性', meaning: '-ness (suffix)' }, { char: '别', meaning: 'don\'t' }],
-  '农民': [{ char: '农', meaning: 'farmer' }, { char: '民', meaning: 'people' }],
-  '理论': [{ char: '理', meaning: 'reason' }, { char: '论', meaning: 'theory' }],
-  '农村': [{ char: '农', meaning: 'farmer' }, { char: '村', meaning: 'village' }],
-  '理解': [{ char: '理', meaning: 'reason' }, { char: '解', meaning: 'untie' }],
-  '农业': [{ char: '农', meaning: 'farmer' }, { char: '业', meaning: 'business' }],
-  '理由': [{ char: '理', meaning: 'reason' }, { char: '由', meaning: 'from' }],
-  '慢慢': [{ char: '慢', meaning: 'slow' }, { char: '慢', meaning: 'slow' }],
-  '理发': [{ char: '理', meaning: 'reason' }, { char: '发', meaning: 'send' }],
-  '胜利': [{ char: '胜', meaning: 'win' }, { char: '利', meaning: 'sharp' }],
-  '变为': [{ char: '变', meaning: 'change' }, { char: '为', meaning: 'for' }],
-  '初中': [{ char: '初', meaning: 'beginning' }, { char: '中', meaning: 'middle' }],
-  '变化': [{ char: '变', meaning: 'change' }, { char: '化', meaning: '-ize (suffix)' }],
-  '初步': [{ char: '初', meaning: 'beginning' }, { char: '步', meaning: 'step' }],
-  '食品': [{ char: '食', meaning: 'food' }, { char: '品', meaning: 'product' }],
-  '初级': [{ char: '初', meaning: 'beginning' }, { char: '级', meaning: 'level' }],
-  '紧张': [{ char: '紧', meaning: 'urgent' }, { char: '张', meaning: 'stretch' }],
-  '总结': [{ char: '总', meaning: 'always' }, { char: '结', meaning: 'tie' }],
-  '左右': [{ char: '左', meaning: 'left' }, { char: '右', meaning: 'right' }],
-  '留学': [{ char: '留', meaning: 'stay' }, { char: '学', meaning: 'study' }],
-  '情况': [{ char: '情', meaning: 'feeling' }, { char: '况', meaning: 'condition' }],
-  '复印': [{ char: '复', meaning: 'repeat' }, { char: '印', meaning: 'print' }],
-  '民族': [{ char: '民', meaning: 'people' }, { char: '族', meaning: 'clan' }],
-  '情感': [{ char: '情', meaning: 'feeling' }, { char: '感', meaning: 'feel' }],
-  '复杂': [{ char: '复', meaning: 'repeat' }, { char: '杂', meaning: 'mixed' }],
-  '民间': [{ char: '民', meaning: 'people' }, { char: '间', meaning: 'between' }],
-  '事业': [{ char: '事', meaning: 'matter' }, { char: '业', meaning: 'business' }],
-  '传说': [{ char: '传', meaning: 'pass on' }, { char: '说', meaning: 'speak' }],
-  '事故': [{ char: '事', meaning: 'matter' }, { char: '故', meaning: 'old' }],
-  '传来': [{ char: '传', meaning: 'pass on' }, { char: '来', meaning: 'come' }],
-  '事件': [{ char: '事', meaning: 'matter' }, { char: '件', meaning: 'item' }],
-  '传播': [{ char: '传', meaning: 'pass on' }, { char: '播', meaning: 'broadcast' }],
-  '奇怪': [{ char: '奇', meaning: 'strange' }, { char: '怪', meaning: 'weird' }],
-  '南部': [{ char: '南', meaning: 'south' }, { char: '部', meaning: 'part' }],
-  '书架': [{ char: '书', meaning: 'book' }, { char: '架', meaning: 'shelf' }],
-  '信任': [{ char: '信', meaning: 'trust' }, { char: '任', meaning: 'appoint' }],
-  '争取': [{ char: '争', meaning: 'compete' }, { char: '取', meaning: 'take' }],
-  '根本': [{ char: '根', meaning: 'root' }, { char: '本', meaning: 'measure word (book' }],
-  '信封': [{ char: '信', meaning: 'trust' }, { char: '封', meaning: 'seal' }],
-  '内心': [{ char: '内', meaning: 'within' }, { char: '心', meaning: 'heart' }],
-  '铁路': [{ char: '铁', meaning: 'iron' }, { char: '路', meaning: 'road' }],
-  '内容': [{ char: '内', meaning: 'within' }, { char: '容', meaning: 'contain' }],
-  '实力': [{ char: '实', meaning: 'real' }, { char: '力', meaning: 'force' }],
-  '规范': [{ char: '规', meaning: 'rule' }, { char: '范', meaning: 'model' }],
-  '实验': [{ char: '实', meaning: 'real' }, { char: '验', meaning: 'test' }],
-  '团结': [{ char: '团', meaning: 'group' }, { char: '结', meaning: 'tie' }],
-  '实际上': [{ char: '实', meaning: 'real' }, { char: '际', meaning: 'border' }, { char: '上', meaning: 'on' }],
-  '海关': [{ char: '海', meaning: 'sea' }, { char: '关', meaning: 'close' }],
-  '实行': [{ char: '实', meaning: 'real' }, { char: '行', meaning: 'go' }],
-  '规定': [{ char: '规', meaning: 'rule' }, { char: '定', meaning: 'settle' }],
-  '实验室': [{ char: '实', meaning: 'real' }, { char: '验', meaning: 'test' }, { char: '室', meaning: 'room' }],
-  '大约': [{ char: '大', meaning: 'big' }, { char: '约', meaning: 'arrange to meet' }],
-  '保持': [{ char: '保', meaning: 'protect' }, { char: '持', meaning: 'hold' }],
-  '大使馆': [{ char: '大', meaning: 'big' }, { char: '使', meaning: 'make' }, { char: '馆', meaning: 'hall' }],
-  '好奇': [{ char: '好', meaning: 'good' }, { char: '奇', meaning: 'strange' }],
-  '方式': [{ char: '方', meaning: 'direction' }, { char: '式', meaning: 'style' }],
-  '大夫': [{ char: '大', meaning: 'big' }, { char: '夫', meaning: 'husband' }],
-  '保存': [{ char: '保', meaning: 'protect' }, { char: '存', meaning: 'save' }],
-  '好好': [{ char: '好', meaning: 'good' }, { char: '好', meaning: 'good' }],
-  '保安': [{ char: '保', meaning: 'protect' }, { char: '安', meaning: 'safe' }],
-  '保留': [{ char: '保', meaning: 'protect' }, { char: '留', meaning: 'stay' }],
-  '负责': [{ char: '负', meaning: 'carry' }, { char: '责', meaning: 'duty' }],
-  '大概': [{ char: '大', meaning: 'big' }, { char: '概', meaning: 'general' }],
-  '保证': [{ char: '保', meaning: 'protect' }, { char: '证', meaning: 'certificate' }],
-  '区别': [{ char: '区', meaning: 'district' }, { char: '别', meaning: 'don\'t' }],
-  '保险': [{ char: '保', meaning: 'protect' }, { char: '险', meaning: 'danger' }],
-  '同意': [{ char: '同', meaning: 'same' }, { char: '意', meaning: 'meaning' }],
-  '概念': [{ char: '概', meaning: 'general' }, { char: '念', meaning: 'read aloud' }],
-  '商业': [{ char: '商', meaning: 'merchant' }, { char: '业', meaning: 'business' }],
-  '把握': [{ char: '把', meaning: 'hold' }, { char: '握', meaning: 'grip' }],
-  '商品': [{ char: '商', meaning: 'merchant' }, { char: '品', meaning: 'product' }],
-  '记者': [{ char: '记', meaning: 'remember' }, { char: '者', meaning: '-er (suffix)' }],
-  '达到': [{ char: '达', meaning: 'reach' }, { char: '到', meaning: 'reach' }],
-  '记录': [{ char: '记', meaning: 'remember' }, { char: '录', meaning: 'record' }],
-  '转变': [{ char: '转', meaning: 'turn' }, { char: '变', meaning: 'change' }],
-  '邮箱': [{ char: '邮', meaning: 'mail' }, { char: '箱', meaning: 'box' }],
-  '科技': [{ char: '科', meaning: 'subject' }, { char: '技', meaning: 'skill' }],
-  '邮件': [{ char: '邮', meaning: 'mail' }, { char: '件', meaning: 'item' }],
-  '害怕': [{ char: '害', meaning: 'harm' }, { char: '怕', meaning: 'afraid' }],
-  '正式': [{ char: '正', meaning: 'just' }, { char: '式', meaning: 'style' }],
-  '邮票': [{ char: '邮', meaning: 'mail' }, { char: '票', meaning: 'ticket' }],
-  '播放': [{ char: '播', meaning: 'broadcast' }, { char: '放', meaning: 'put' }],
-  '手续': [{ char: '手', meaning: 'hand' }, { char: '续', meaning: 'continue' }],
-  '播出': [{ char: '播', meaning: 'broadcast' }, { char: '出', meaning: 'out' }],
-  '手指': [{ char: '手', meaning: 'hand' }, { char: '指', meaning: 'point at' }],
-  '环保': [{ char: '环', meaning: 'ring' }, { char: '保', meaning: 'protect' }],
-  '短裤': [{ char: '短', meaning: 'short' }, { char: '裤', meaning: 'pants' }],
-  '环境': [{ char: '环', meaning: 'ring' }, { char: '境', meaning: 'boundary' }],
-  '短期': [{ char: '短', meaning: 'short' }, { char: '期', meaning: 'period' }],
-  '图画': [{ char: '图', meaning: 'picture' }, { char: '画', meaning: 'painting' }],
-  '伟大': [{ char: '伟', meaning: 'great' }, { char: '大', meaning: 'big' }],
-  '短处': [{ char: '短', meaning: 'short' }, { char: '处', meaning: 'handle' }],
-  '称为': [{ char: '称', meaning: 'call' }, { char: '为', meaning: 'for' }],
-  '杂志': [{ char: '杂', meaning: 'mixed' }, { char: '志', meaning: 'aspire' }],
-  '访问': [{ char: '访', meaning: 'visit' }, { char: '问', meaning: 'ask' }],
-  '前进': [{ char: '前', meaning: 'front' }, { char: '进', meaning: 'enter' }],
-  '建立': [{ char: '建', meaning: 'build' }, { char: '立', meaning: 'stand' }],
-  '前往': [{ char: '前', meaning: 'front' }, { char: '往', meaning: 'toward' }],
-  '建成': [{ char: '建', meaning: 'build' }, { char: '成', meaning: 'finish' }],
-  '衣架': [{ char: '衣', meaning: 'clothes' }, { char: '架', meaning: 'shelf' }],
-  '建议': [{ char: '建', meaning: 'build' }, { char: '议', meaning: 'discuss' }],
-  '需要': [{ char: '需', meaning: 'need' }, { char: '要', meaning: 'want' }],
-  '资格': [{ char: '资', meaning: 'resource' }, { char: '格', meaning: 'grid' }],
-  '范围': [{ char: '范', meaning: 'model' }, { char: '围', meaning: 'surround' }],
-  '需求': [{ char: '需', meaning: 'need' }, { char: '求', meaning: 'beg' }],
-  '资金': [{ char: '资', meaning: 'resource' }, { char: '金', meaning: 'gold' }],
-  '组合': [{ char: '组', meaning: 'group' }, { char: '合', meaning: 'close' }],
-  '状况': [{ char: '状', meaning: 'state' }, { char: '况', meaning: 'condition' }],
-  '缺点': [{ char: '缺', meaning: 'lack' }, { char: '点', meaning: 'point' }],
-  '状态': [{ char: '状', meaning: 'state' }, { char: '态', meaning: 'state' }],
-  '现金': [{ char: '现', meaning: 'appear' }, { char: '金', meaning: 'gold' }],
-  '宣传': [{ char: '宣', meaning: 'declare' }, { char: '传', meaning: 'pass on' }],
-  '现代': [{ char: '现', meaning: 'appear' }, { char: '代', meaning: 'substitute' }],
-  '强调': [{ char: '强', meaning: 'strong' }, { char: '调', meaning: 'transfer' }],
-  '现场': [{ char: '现', meaning: 'appear' }, { char: '场', meaning: 'field' }],
-  '除了': [{ char: '除', meaning: 'divide' }, { char: '了', meaning: '(done)' }],
-  '现实': [{ char: '现', meaning: 'appear' }, { char: '实', meaning: 'real' }],
-  '宣布': [{ char: '宣', meaning: 'declare' }, { char: '布', meaning: 'cloth' }],
-  '现象': [{ char: '现', meaning: 'appear' }, { char: '象', meaning: 'image' }],
-  '强大': [{ char: '强', meaning: 'strong' }, { char: '大', meaning: 'big' }],
-  '打听': [{ char: '打', meaning: 'do' }, { char: '听', meaning: 'listen' }],
-  '艺术': [{ char: '艺', meaning: 'art' }, { char: '术', meaning: 'skill' }],
-  '东部': [{ char: '东', meaning: 'east' }, { char: '部', meaning: 'part' }],
-  '打破': [{ char: '打', meaning: 'do' }, { char: '破', meaning: 'broken' }],
-  '警察': [{ char: '警', meaning: 'alert' }, { char: '察', meaning: 'inspect' }],
-  '热烈': [{ char: '热', meaning: 'hot' }, { char: '烈', meaning: 'intense' }],
-  '必要': [{ char: '必', meaning: 'must' }, { char: '要', meaning: 'want' }],
-  '没用': [{ char: '没', meaning: 'not' }, { char: '用', meaning: 'use' }],
-  '热爱': [{ char: '热', meaning: 'hot' }, { char: '爱', meaning: 'love' }],
-  '必然': [{ char: '必', meaning: 'must' }, { char: '然', meaning: 'so' }],
-  '有利': [{ char: '有', meaning: 'have' }, { char: '利', meaning: 'sharp' }],
-  '发生': [{ char: '发', meaning: 'send' }, { char: '生', meaning: 'life' }],
-  '有的是': [{ char: '有', meaning: 'have' }, { char: '的', meaning: '(possessive)' }, { char: '是', meaning: 'be' }],
-  '发展': [{ char: '发', meaning: 'send' }, { char: '展', meaning: 'unfold' }],
-  '有效': [{ char: '有', meaning: 'have' }, { char: '效', meaning: 'effect' }],
-  '发明': [{ char: '发', meaning: 'send' }, { char: '明', meaning: 'bright' }],
-  '会议': [{ char: '会', meaning: 'can' }, { char: '议', meaning: 'discuss' }],
-  '发动': [{ char: '发', meaning: 'send' }, { char: '动', meaning: 'move' }],
-  '类似': [{ char: '类', meaning: 'category' }, { char: '似', meaning: 'resemble' }],
-  '发言': [{ char: '发', meaning: 'send' }, { char: '言', meaning: 'speech' }],
-  '题目': [{ char: '题', meaning: 'topic' }, { char: '目', meaning: 'eye' }],
-  '发出': [{ char: '发', meaning: 'send' }, { char: '出', meaning: 'out' }],
-  '会员': [{ char: '会', meaning: 'can' }, { char: '员', meaning: 'member' }],
-  '发送': [{ char: '发', meaning: 'send' }, { char: '送', meaning: 'send' }],
-  '容易': [{ char: '容', meaning: 'contain' }, { char: '易', meaning: 'easy' }],
-  '发达': [{ char: '发', meaning: 'send' }, { char: '达', meaning: 'reach' }],
-  '发表': [{ char: '发', meaning: 'send' }, { char: '表', meaning: 'watch' }],
-  '危险': [{ char: '危', meaning: 'danger' }, { char: '险', meaning: 'danger' }],
-  '美食': [{ char: '美', meaning: 'beautiful' }, { char: '食', meaning: 'food' }],
-  '危害': [{ char: '危', meaning: 'danger' }, { char: '害', meaning: 'harm' }],
-  '美元': [{ char: '美', meaning: 'beautiful' }, { char: '元', meaning: 'yuan' }],
-  '评价': [{ char: '评', meaning: 'comment' }, { char: '价', meaning: 'price' }],
-  '加强': [{ char: '加', meaning: 'add' }, { char: '强', meaning: 'strong' }],
-  '至少': [{ char: '至', meaning: 'reach' }, { char: '少', meaning: 'few' }],
-  '加工': [{ char: '加', meaning: 'add' }, { char: '工', meaning: 'work' }],
-  '速度': [{ char: '速', meaning: 'speed' }, { char: '度', meaning: 'degree' }],
-  '就是': [{ char: '就', meaning: 'then' }, { char: '是', meaning: 'be' }],
-  '木头': [{ char: '木', meaning: 'wood' }, { char: '头', meaning: 'head' }],
-  '加快': [{ char: '加', meaning: 'add' }, { char: '快', meaning: 'fast' }],
-  '至今': [{ char: '至', meaning: 'reach' }, { char: '今', meaning: 'today' }],
-  '就业': [{ char: '就', meaning: 'then' }, { char: '业', meaning: 'business' }],
-  '举办': [{ char: '举', meaning: 'lift' }, { char: '办', meaning: 'handle' }],
-  '地区': [{ char: '地', meaning: 'ground' }, { char: '区', meaning: 'district' }],
-  '及时': [{ char: '及', meaning: 'reach' }, { char: '时', meaning: 'time' }],
-  '深入': [{ char: '深', meaning: 'deep' }, { char: '入', meaning: 'enter' }],
-  '本事': [{ char: '本', meaning: 'measure word (book' }, { char: '事', meaning: 'matter' }],
-  '真实': [{ char: '真', meaning: 'true' }, { char: '实', meaning: 'real' }],
-  '集中': [{ char: '集', meaning: 'gather' }, { char: '中', meaning: 'middle' }],
-  '本领': [{ char: '本', meaning: 'measure word (book' }, { char: '领', meaning: 'receive' }],
-  '深刻': [{ char: '深', meaning: 'deep' }, { char: '刻', meaning: 'quarter (hour)' }],
-  '集体': [{ char: '集', meaning: 'gather' }, { char: '体', meaning: 'body' }],
-  '本来': [{ char: '本', meaning: 'measure word (book' }, { char: '来', meaning: 'come' }],
-  '话题': [{ char: '话', meaning: 'speech' }, { char: '题', meaning: 'topic' }],
-  '面积': [{ char: '面', meaning: 'face' }, { char: '积', meaning: 'accumulate' }],
-  '话剧': [{ char: '话', meaning: 'speech' }, { char: '剧', meaning: 'drama' }],
-  '面对': [{ char: '面', meaning: 'face' }, { char: '对', meaning: 'right' }],
-  '彩色': [{ char: '彩', meaning: 'colorful' }, { char: '色', meaning: 'color' }],
-  '房屋': [{ char: '房', meaning: 'room' }, { char: '屋', meaning: 'house' }],
-  '功能': [{ char: '功', meaning: 'merit' }, { char: '能', meaning: 'can' }],
-  '房东': [{ char: '房', meaning: 'room' }, { char: '东', meaning: 'east' }],
-  '功课': [{ char: '功', meaning: 'merit' }, { char: '课', meaning: 'lesson' }],
-  '房租': [{ char: '房', meaning: 'room' }, { char: '租', meaning: 'rent' }],
-  '功夫': [{ char: '功', meaning: 'merit' }, { char: '夫', meaning: 'husband' }],
-  '职业': [{ char: '职', meaning: 'duty' }, { char: '业', meaning: 'business' }],
-  '各位': [{ char: '各', meaning: 'each' }, { char: '位', meaning: 'position' }],
-  '积极': [{ char: '积', meaning: 'accumulate' }, { char: '极', meaning: 'extreme' }],
-  '各种': [{ char: '各', meaning: 'each' }, { char: '种', meaning: 'kind' }],
-  '职工': [{ char: '职', meaning: 'duty' }, { char: '工', meaning: 'work' }],
-  '消息': [{ char: '消', meaning: 'vanish' }, { char: '息', meaning: 'breath' }],
-  '机器': [{ char: '机', meaning: 'machine' }, { char: '器', meaning: 'device' }],
-  '消费': [{ char: '消', meaning: 'vanish' }, { char: '费', meaning: 'fee' }],
-  '指导': [{ char: '指', meaning: 'point at' }, { char: '导', meaning: 'guide' }],
-  '据说': [{ char: '据', meaning: 'according to' }, { char: '说', meaning: 'speak' }],
-  '消失': [{ char: '消', meaning: 'vanish' }, { char: '失', meaning: 'lose' }],
-  '影视': [{ char: '影', meaning: 'shadow' }, { char: '视', meaning: 'view' }],
-  '恐怕': [{ char: '恐', meaning: 'fear' }, { char: '怕', meaning: 'afraid' }],
-  '推开': [{ char: '推', meaning: 'push' }, { char: '开', meaning: 'open' }],
-  '得分': [{ char: '得', meaning: 'get' }, { char: '分', meaning: 'minute' }],
-  '程度': [{ char: '程', meaning: 'process' }, { char: '度', meaning: 'degree' }],
-  '毛病': [{ char: '毛', meaning: 'dime (0.1 yuan)' }, { char: '病', meaning: 'sick' }],
-  '推进': [{ char: '推', meaning: 'push' }, { char: '进', meaning: 'enter' }],
-  '暖和': [{ char: '暖', meaning: 'warm' }, { char: '和', meaning: 'and' }],
-  '白菜': [{ char: '白', meaning: 'white' }, { char: '菜', meaning: 'dish' }],
-  '请教': [{ char: '请', meaning: 'please' }, { char: '教', meaning: 'teach' }],
-  '技术': [{ char: '技', meaning: 'skill' }, { char: '术', meaning: 'skill' }],
-  '里面': [{ char: '里', meaning: 'inside' }, { char: '面', meaning: 'face' }],
-  '训练': [{ char: '训', meaning: 'train' }, { char: '练', meaning: 'practice' }],
-  '始终': [{ char: '始', meaning: 'begin' }, { char: '终', meaning: 'end' }],
-  '应用': [{ char: '应', meaning: 'should' }, { char: '用', meaning: 'use' }],
-  '赶快': [{ char: '赶', meaning: 'hurry' }, { char: '快', meaning: 'fast' }],
-  '球迷': [{ char: '球', meaning: 'ball' }, { char: '迷', meaning: 'fan' }],
-  '赶到': [{ char: '赶', meaning: 'hurry' }, { char: '到', meaning: 'reach' }],
-  '应当': [{ char: '应', meaning: 'should' }, { char: '当', meaning: 'when' }],
-  '舞台': [{ char: '舞', meaning: 'dance' }, { char: '台', meaning: 'platform' }],
-  '姑娘': [{ char: '姑', meaning: 'aunt' }, { char: '娘', meaning: 'lady' }],
-  '红酒': [{ char: '红', meaning: 'red' }, { char: '酒', meaning: 'alcohol' }],
-  '公民': [{ char: '公', meaning: 'public' }, { char: '民', meaning: 'people' }],
-  '奶茶': [{ char: '奶', meaning: 'milk' }, { char: '茶', meaning: 'tea' }],
-  '红茶': [{ char: '红', meaning: 'red' }, { char: '茶', meaning: 'tea' }],
-  '公务员': [{ char: '公', meaning: 'public' }, { char: '务', meaning: 'affairs' }, { char: '员', meaning: 'member' }],
-  '决赛': [{ char: '决', meaning: 'decide' }, { char: '赛', meaning: 'race' }],
-  '公布': [{ char: '公', meaning: 'public' }, { char: '布', meaning: 'cloth' }],
-  '公共': [{ char: '公', meaning: 'public' }, { char: '共', meaning: 'common' }],
-  '女子': [{ char: '女', meaning: 'female' }, { char: '子', meaning: 'child' }],
-  '公开': [{ char: '公', meaning: 'public' }, { char: '开', meaning: 'open' }],
-  '决心': [{ char: '决', meaning: 'decide' }, { char: '心', meaning: 'heart' }],
-  '创业': [{ char: '创', meaning: 'create' }, { char: '业', meaning: 'business' }],
-  '生意': [{ char: '生', meaning: 'life' }, { char: '意', meaning: 'meaning' }],
-  '决定': [{ char: '决', meaning: 'decide' }, { char: '定', meaning: 'settle' }],
-  '生长': [{ char: '生', meaning: 'life' }, { char: '长', meaning: 'long' }],
-  '学费': [{ char: '学', meaning: 'study' }, { char: '费', meaning: 'fee' }],
-  '生命': [{ char: '生', meaning: 'life' }, { char: '命', meaning: 'life' }],
-  '创新': [{ char: '创', meaning: 'create' }, { char: '新', meaning: 'new' }],
-  '生动': [{ char: '生', meaning: 'life' }, { char: '动', meaning: 'move' }],
-  '基础': [{ char: '基', meaning: 'base' }, { char: '础', meaning: 'foundation' }],
-  '生产': [{ char: '生', meaning: 'life' }, { char: '产', meaning: 'produce' }],
-  '基本上': [{ char: '基', meaning: 'base' }, { char: '本', meaning: 'measure word (book' }, { char: '上', meaning: 'on' }],
-  '生存': [{ char: '生', meaning: 'life' }, { char: '存', meaning: 'save' }],
-  '基本': [{ char: '基', meaning: 'base' }, { char: '本', meaning: 'measure word (book' }],
-  '压力': [{ char: '压', meaning: 'press' }, { char: '力', meaning: 'force' }],
-  '整天': [{ char: '整', meaning: 'whole' }, { char: '天', meaning: 'sky' }],
-  '收音机': [{ char: '收', meaning: 'receive' }, { char: '音', meaning: 'sound' }, { char: '机', meaning: 'machine' }],
-  '整齐': [{ char: '整', meaning: 'whole' }, { char: '齐', meaning: 'neat' }],
-  '坚持': [{ char: '坚', meaning: 'firm' }, { char: '持', meaning: 'hold' }],
-  '整理': [{ char: '整', meaning: 'whole' }, { char: '理', meaning: 'reason' }],
-  '收看': [{ char: '收', meaning: 'receive' }, { char: '看', meaning: 'see' }],
-  '进一步': [{ char: '进', meaning: 'enter' }, { char: '一', meaning: 'one' }, { char: '步', meaning: 'step' }],
-  '爱心': [{ char: '爱', meaning: 'love' }, { char: '心', meaning: 'heart' }],
-  '收听': [{ char: '收', meaning: 'receive' }, { char: '听', meaning: 'listen' }],
-  '领导': [{ char: '领', meaning: 'receive' }, { char: '导', meaning: 'guide' }],
-  '收费': [{ char: '收', meaning: 'receive' }, { char: '费', meaning: 'fee' }],
-  '另一方面': [{ char: '另', meaning: 'another' }, { char: '一', meaning: 'one' }, { char: '方', meaning: 'direction' }, { char: '面', meaning: 'face' }],
-  '其实': [{ char: '其', meaning: 'its' }, { char: '实', meaning: 'real' }],
-  '读者': [{ char: '读', meaning: 'read' }, { char: '者', meaning: '-er (suffix)' }],
-  '其次': [{ char: '其', meaning: 'its' }, { char: '次', meaning: 'time (occurrence)' }],
-  '尽量': [{ char: '尽', meaning: 'exhaust' }, { char: '量', meaning: 'measure' }],
-  '另外': [{ char: '另', meaning: 'another' }, { char: '外', meaning: 'outside' }],
-  '丰富': [{ char: '丰', meaning: 'abundant' }, { char: '富', meaning: 'rich' }],
-  '报到': [{ char: '报', meaning: 'newspaper' }, { char: '到', meaning: 'reach' }],
-  '标准': [{ char: '标', meaning: 'mark' }, { char: '准', meaning: 'accurate' }],
-  '利用': [{ char: '利', meaning: 'sharp' }, { char: '用', meaning: 'use' }],
-  '标题': [{ char: '标', meaning: 'mark' }, { char: '题', meaning: 'topic' }],
-  '精神': [{ char: '精', meaning: 'essence' }, { char: '神', meaning: 'spirit' }],
-  '设计': [{ char: '设', meaning: 'set up' }, { char: '计', meaning: 'count' }],
-  '终于': [{ char: '终', meaning: 'end' }, { char: '于', meaning: 'at' }],
-  '精彩': [{ char: '精', meaning: 'essence' }, { char: '彩', meaning: 'colorful' }],
-  '设备': [{ char: '设', meaning: 'set up' }, { char: '备', meaning: 'prepare' }],
-  '队员': [{ char: '队', meaning: 'team' }, { char: '员', meaning: 'member' }],
-  '设立': [{ char: '设', meaning: 'set up' }, { char: '立', meaning: 'stand' }],
-  '继续': [{ char: '继', meaning: 'continue' }, { char: '续', meaning: 'continue' }],
-  '考验': [{ char: '考', meaning: 'test' }, { char: '验', meaning: 'test' }],
-  '任何': [{ char: '任', meaning: 'appoint' }, { char: '何', meaning: 'what' }],
-  '反正': [{ char: '反', meaning: 'opposite' }, { char: '正', meaning: 'just' }],
-  '将来': [{ char: '将', meaning: 'will' }, { char: '来', meaning: 'come' }],
-  '反应': [{ char: '反', meaning: 'opposite' }, { char: '应', meaning: 'should' }],
-  '人民': [{ char: '人', meaning: 'person' }, { char: '民', meaning: 'people' }],
-  '温暖': [{ char: '温', meaning: 'warm' }, { char: '暖', meaning: 'warm' }],
-  '人类': [{ char: '人', meaning: 'person' }, { char: '类', meaning: 'category' }],
-  '全球': [{ char: '全', meaning: 'all' }, { char: '球', meaning: 'ball' }],
-  '人员': [{ char: '人', meaning: 'person' }, { char: '员', meaning: 'member' }],
-  '反复': [{ char: '反', meaning: 'opposite' }, { char: '复', meaning: 'repeat' }],
-  '人民币': [{ char: '人', meaning: 'person' }, { char: '民', meaning: 'people' }, { char: '币', meaning: 'currency' }],
-  '存在': [{ char: '存', meaning: 'save' }, { char: '在', meaning: 'at' }],
-  '将近': [{ char: '将', meaning: 'will' }, { char: '近', meaning: 'near' }],
-  '任务': [{ char: '任', meaning: 'appoint' }, { char: '务', meaning: 'affairs' }],
-  '产生': [{ char: '产', meaning: 'produce' }, { char: '生', meaning: 'life' }],
-  '人才': [{ char: '人', meaning: 'person' }, { char: '才', meaning: 'only then' }],
-  '反对': [{ char: '反', meaning: 'opposite' }, { char: '对', meaning: 'right' }],
-  '人群': [{ char: '人', meaning: 'person' }, { char: '群', meaning: 'group' }],
-  '全面': [{ char: '全', meaning: 'all' }, { char: '面', meaning: 'face' }],
-  '课程': [{ char: '课', meaning: 'lesson' }, { char: '程', meaning: 'process' }],
-  '人生': [{ char: '人', meaning: 'person' }, { char: '生', meaning: 'life' }],
-  '全场': [{ char: '全', meaning: 'all' }, { char: '场', meaning: 'field' }],
-  '人工': [{ char: '人', meaning: 'person' }, { char: '工', meaning: 'work' }],
-  '感情': [{ char: '感', meaning: 'feel' }, { char: '情', meaning: 'feeling' }],
-  '错误': [{ char: '错', meaning: 'wrong' }, { char: '误', meaning: 'mistake' }],
-  '感受': [{ char: '感', meaning: 'feel' }, { char: '受', meaning: 'receive' }],
-  '批评': [{ char: '批', meaning: 'criticize' }, { char: '评', meaning: 'comment' }],
-  '电台': [{ char: '电', meaning: 'electric' }, { char: '台', meaning: 'platform' }],
-  '感冒': [{ char: '感', meaning: 'feel' }, { char: '冒', meaning: 'risk' }],
-  '批准': [{ char: '批', meaning: 'criticize' }, { char: '准', meaning: 'accurate' }],
-  '电子邮件': [{ char: '电', meaning: 'electric' }, { char: '子', meaning: 'child' }, { char: '邮', meaning: 'mail' }, { char: '件', meaning: 'item' }],
-  '北部': [{ char: '北', meaning: 'north' }, { char: '部', meaning: 'part' }],
-  '体会': [{ char: '体', meaning: 'body' }, { char: '会', meaning: 'can' }],
-  '普遍': [{ char: '普', meaning: 'common' }, { char: '遍', meaning: 'times' }],
-  '父母': [{ char: '父', meaning: 'father' }, { char: '母', meaning: 'mother' }],
-  '前后': [{ char: '前', meaning: 'front' }, { char: '后', meaning: 'after' }],
-  '美术': [{ char: '美', meaning: 'beautiful' }, { char: '术', meaning: 'skill' }],
-  '坚决': [{ char: '坚', meaning: 'firm' }, { char: '决', meaning: 'decide' }],
-  '试题': [{ char: '试', meaning: 'try' }, { char: '题', meaning: 'topic' }],
-  '整体': [{ char: '整', meaning: 'whole' }, { char: '体', meaning: 'body' }],
-  '报告': [{ char: '报', meaning: 'newspaper' }, { char: '告', meaning: 'tell' }],
-  '世界': [{ char: '世', meaning: 'world' }, { char: '界', meaning: 'boundary' }],
-  '优点': [{ char: '优', meaning: 'excellent' }, { char: '点', meaning: 'point' }],
-  '完美': [{ char: '完', meaning: 'finish' }, { char: '美', meaning: 'beautiful' }],
-  '不光': [{ char: '不', meaning: 'not' }, { char: '光', meaning: 'light' }],
-  '老头儿': [{ char: '老', meaning: 'old' }, { char: '头', meaning: 'head' }, { char: '儿', meaning: '(suffix)' }],
-  '价格': [{ char: '价', meaning: 'price' }, { char: '格', meaning: 'grid' }],
-  '增加': [{ char: '增', meaning: 'increase' }, { char: '加', meaning: 'add' }],
-  '经验': [{ char: '经', meaning: 'pass' }, { char: '验', meaning: 'test' }],
-  '事实': [{ char: '事', meaning: 'matter' }, { char: '实', meaning: 'real' }],
-  '衬衫': [{ char: '衬', meaning: 'lining' }, { char: '衫', meaning: 'shirt' }],
-  '志愿': [{ char: '志', meaning: 'aspire' }, { char: '愿', meaning: 'wish' }],
-  '电视剧': [{ char: '电', meaning: 'electric' }, { char: '视', meaning: 'view' }, { char: '剧', meaning: 'drama' }],
-  '开业': [{ char: '开', meaning: 'open' }, { char: '业', meaning: 'business' }],
-  '形成': [{ char: '形', meaning: 'shape' }, { char: '成', meaning: 'finish' }],
-  '认出': [{ char: '认', meaning: 'recognize' }, { char: '出', meaning: 'out' }],
-  '紧急': [{ char: '紧', meaning: 'urgent' }, { char: '急', meaning: 'urgent' }],
-  '保护': [{ char: '保', meaning: 'protect' }, { char: '护', meaning: 'guard' }],
-  '指出': [{ char: '指', meaning: 'point at' }, { char: '出', meaning: 'out' }],
-  '推动': [{ char: '推', meaning: 'push' }, { char: '动', meaning: 'move' }],
-  '创造': [{ char: '创', meaning: 'create' }, { char: '造', meaning: 'make' }],
-  '进步': [{ char: '进', meaning: 'enter' }, { char: '步', meaning: 'step' }],
-};
-
-
-/* OLD INLINE DATA REMOVED — see src/hsk-vocabulary.json (generated by scripts/convert-hsk-vocab.mjs) */
-// Expanded enemy dialogues with realistic modern Chinese expressions
-const ENEMY_DIALOGUES = [
-  // ===== CHALLENGES & CONFRONTATION (1-30) =====
-  {hanzi:'你是谁？',pinyin:'Nǐ shì shéi?',english:'Who are you?'},
-  {hanzi:'走开！',pinyin:'Zǒu kāi!',english:'Go away!'},
-  {hanzi:'站住！',pinyin:'Zhàn zhù!',english:'Stop right there!'},
-  {hanzi:'过来！',pinyin:'Guò lái!',english:'Come here!'},
-  {hanzi:'别跑！',pinyin:'Bié pǎo!',english:"Don't run!"},
-  {hanzi:'你敢！',pinyin:'Nǐ gǎn!',english:'How dare you!'},
-  {hanzi:'回来！',pinyin:'Huí lái!',english:'Come back!'},
-  {hanzi:'让开！',pinyin:'Ràng kāi!',english:'Out of my way!'},
-  {hanzi:'闪开！',pinyin:'Shǎn kāi!',english:'Move aside!'},
-  {hanzi:'你要去哪？',pinyin:'Nǐ yào qù nǎ?',english:'Where are you going?'},
-  {hanzi:'给我站住！',pinyin:'Gěi wǒ zhàn zhù!',english:'Stop right there!'},
-  {hanzi:'跑不掉的！',pinyin:'Pǎo bù diào de!',english:"You can't escape!"},
-  {hanzi:'我找到你了！',pinyin:'Wǒ zhǎo dào nǐ le!',english:'I found you!'},
-  {hanzi:'你跑不了！',pinyin:'Nǐ pǎo bù liǎo!',english:"You can't run!"},
-  {hanzi:'出来！',pinyin:'Chū lái!',english:'Come out!'},
-  {hanzi:'别躲了！',pinyin:'Bié duǒ le!',english:'Stop hiding!'},
-  {hanzi:'抓住他！',pinyin:'Zhuā zhù tā!',english:'Catch him!'},
-  {hanzi:'拦住他！',pinyin:'Lán zhù tā!',english:'Block him!'},
-  {hanzi:'包围他！',pinyin:'Bāowéi tā!',english:'Surround him!'},
-  {hanzi:'别让他跑了！',pinyin:'Bié ràng tā pǎo le!',english:"Don't let him escape!"},
-  {hanzi:'你胆子真大！',pinyin:'Nǐ dǎnzi zhēn dà!',english:'You have some nerve!'},
-  {hanzi:'竟敢来这里！',pinyin:'Jìng gǎn lái zhèlǐ!',english:'How dare you come here!'},
-  {hanzi:'你活腻了！',pinyin:'Nǐ huó nì le!',english:'Tired of living?'},
-  {hanzi:'自投罗网！',pinyin:'Zì tóu luówǎng!',english:'Walking into the trap!'},
-  {hanzi:'找上门来了？',pinyin:'Zhǎo shàng mén lái le?',english:'Coming to my door?'},
-  {hanzi:'你来得正好！',pinyin:'Nǐ lái de zhèng hǎo!',english:'Perfect timing!'},
-  {hanzi:'就等你了！',pinyin:'Jiù děng nǐ le!',english:'Just waiting for you!'},
-  {hanzi:'送上门来了！',pinyin:'Sòng shàng mén lái le!',english:'Delivered yourself!'},
-  {hanzi:'正好练练手！',pinyin:'Zhèng hǎo liàn liàn shǒu!',english:'Good time to practice!'},
-  {hanzi:'来者不善！',pinyin:'Lái zhě bú shàn!',english:'Here with bad intentions!'},
-
-  // ===== THREATS & WARNINGS (31-65) =====
-  {hanzi:'小心点！',pinyin:'Xiǎoxīn diǎn!',english:'Be careful!'},
-  {hanzi:'你完了！',pinyin:'Nǐ wán le!',english:"You're done!"},
-  {hanzi:'你找死！',pinyin:'Nǐ zhǎo sǐ!',english:"You're asking for it!"},
-  {hanzi:'我会让你后悔！',pinyin:'Wǒ huì ràng nǐ hòuhuǐ!',english:"I'll make you regret it!"},
-  {hanzi:'你死定了！',pinyin:'Nǐ sǐ dìng le!',english:"You're dead!"},
-  {hanzi:'你会付出代价！',pinyin:'Nǐ huì fùchū dàijià!',english:"You'll pay the price!"},
-  {hanzi:'我不会手下留情！',pinyin:'Wǒ bú huì shǒu xià liú qíng!',english:"I won't show mercy!"},
-  {hanzi:'你惹错人了！',pinyin:'Nǐ rě cuò rén le!',english:'You messed with the wrong person!'},
-  {hanzi:'这次饶不了你！',pinyin:'Zhè cì ráo bù liǎo nǐ!',english:"Can't spare you this time!"},
-  {hanzi:'我要教训你！',pinyin:'Wǒ yào jiàoxun nǐ!',english:"I'll teach you a lesson!"},
-  {hanzi:'后果自负！',pinyin:'Hòuguǒ zìfù!',english:'Face the consequences!'},
-  {hanzi:'别逼我动手！',pinyin:'Bié bī wǒ dòng shǒu!',english:"Don't force my hand!"},
-  {hanzi:'我的耐心有限！',pinyin:'Wǒ de nàixīn yǒuxiàn!',english:'My patience is limited!'},
-  {hanzi:'最后的警告！',pinyin:'Zuìhòu de jǐnggào!',english:'Final warning!'},
-  {hanzi:'你没有退路了！',pinyin:'Nǐ méiyǒu tuìlù le!',english:'No way out for you!'},
-  {hanzi:'今天是你的末日！',pinyin:'Jīntiān shì nǐ de mòrì!',english:'Today is your last day!'},
-  {hanzi:'你逃不出我的手心！',pinyin:'Nǐ táo bù chū wǒ de shǒuxīn!',english:"You can't escape my grasp!"},
-  {hanzi:'我说到做到！',pinyin:'Wǒ shuō dào zuò dào!',english:'I keep my word!'},
-  {hanzi:'别怪我不客气！',pinyin:'Bié guài wǒ bú kèqi!',english:"Don't blame me for being rude!"},
-  {hanzi:'你会后悔的！',pinyin:'Nǐ huì hòuhuǐ de!',english:"You'll regret this!"},
-  {hanzi:'我可不是开玩笑！',pinyin:'Wǒ kě bú shì kāi wánxiào!',english:"I'm not joking!"},
-  {hanzi:'这是你最后的机会！',pinyin:'Zhè shì nǐ zuìhòu de jīhuì!',english:'This is your last chance!'},
-  {hanzi:'准备好了吗？',pinyin:'Zhǔnbèi hǎo le ma?',english:'Are you ready?'},
-  {hanzi:'你还不知道我的厉害！',pinyin:'Nǐ hái bù zhīdào wǒ de lìhai!',english:"You don't know my power!"},
-  {hanzi:'别太嚣张！',pinyin:'Bié tài xiāozhāng!',english:"Don't be so arrogant!"},
-  {hanzi:'你太天真了！',pinyin:'Nǐ tài tiānzhēn le!',english:"You're too naive!"},
-  {hanzi:'你以为你赢了？',pinyin:'Nǐ yǐwéi nǐ yíng le?',english:'You think you won?'},
-  {hanzi:'一切才刚开始！',pinyin:'Yíqiè cái gāng kāishǐ!',english:"It's just beginning!"},
-  {hanzi:'好戏还在后面！',pinyin:'Hǎo xì hái zài hòumiàn!',english:'The best is yet to come!'},
-  {hanzi:'走着瞧吧！',pinyin:'Zǒu zhe qiáo ba!',english:"We'll see about that!"},
-  {hanzi:'你会为此付出代价！',pinyin:'Nǐ huì wèi cǐ fùchū dàijià!',english:"You'll pay for this!"},
-  {hanzi:'大难临头了！',pinyin:'Dà nàn lín tóu le!',english:'Disaster is upon you!'},
-  {hanzi:'你跑不掉！',pinyin:'Nǐ pǎo bù diào!',english:"You can't get away!"},
-  {hanzi:'死路一条！',pinyin:'Sǐ lù yī tiáo!',english:'A dead end!'},
-  {hanzi:'这里就是你的坟墓！',pinyin:'Zhèlǐ jiù shì nǐ de fénmù!',english:'This will be your grave!'},
-
-  // ===== TAUNTS & INSULTS (66-105) =====
-  {hanzi:'笨蛋！',pinyin:'Bèndàn!',english:'Fool!'},
-  {hanzi:'废物！',pinyin:'Fèiwù!',english:'Useless!'},
-  {hanzi:'太弱了！',pinyin:'Tài ruò le!',english:'Too weak!'},
-  {hanzi:'就这？',pinyin:'Jiù zhè?',english:'Just this?'},
-  {hanzi:'不自量力！',pinyin:'Bù zì liàng lì!',english:'You overestimate yourself!'},
-  {hanzi:'太慢了！',pinyin:'Tài màn le!',english:'Too slow!'},
-  {hanzi:'就这点本事？',pinyin:'Jiù zhè diǎn běnshi?',english:'Is that all you got?'},
-  {hanzi:'真没用！',pinyin:'Zhēn méi yòng!',english:'Truly useless!'},
-  {hanzi:'你太差了！',pinyin:'Nǐ tài chà le!',english:"You're terrible!"},
-  {hanzi:'不过如此！',pinyin:'Bùguò rúcǐ!',english:'Nothing special!'},
-  {hanzi:'小菜一碟！',pinyin:'Xiǎo cài yī dié!',english:'A piece of cake!'},
-  {hanzi:'你不是我的对手！',pinyin:'Nǐ bú shì wǒ de duìshǒu!',english:"You're no match for me!"},
-  {hanzi:'我都不用认真！',pinyin:'Wǒ dōu bú yòng rènzhēn!',english:"I don't even need to try!"},
-  {hanzi:'太可笑了！',pinyin:'Tài kěxiào le!',english:'How laughable!'},
-  {hanzi:'白费力气！',pinyin:'Bái fèi lìqi!',english:'Wasted effort!'},
-  {hanzi:'你还差得远呢！',pinyin:'Nǐ hái chà de yuǎn ne!',english:"You're still far off!"},
-  {hanzi:'手下败将！',pinyin:'Shǒu xià bài jiàng!',english:'My defeated foe!'},
-  {hanzi:'螳臂当车！',pinyin:'Táng bì dāng chē!',english:'A mantis against a chariot!'},
-  {hanzi:'蚍蜉撼大树！',pinyin:'Pí fú hàn dà shù!',english:'An ant shaking a tree!'},
-  {hanzi:'你以为你行？',pinyin:'Nǐ yǐwéi nǐ xíng?',english:'You think you can?'},
-  {hanzi:'真是笑话！',pinyin:'Zhēn shì xiàohua!',english:'What a joke!'},
-  {hanzi:'你就是个笑话！',pinyin:'Nǐ jiù shì gè xiàohua!',english:'You are a joke!'},
-  {hanzi:'也不看看自己几斤几两！',pinyin:'Yě bú kàn kàn zìjǐ jǐ jīn jǐ liǎng!',english:"Know your own weight!"},
-  {hanzi:'有本事再来！',pinyin:'Yǒu běnshi zài lái!',english:'Try again if you dare!'},
-  {hanzi:'这就是你的实力？',pinyin:'Zhè jiù shì nǐ de shílì?',english:'This is your strength?'},
-  {hanzi:'还不够格！',pinyin:'Hái bú gòu gé!',english:'Not qualified!'},
-  {hanzi:'差远了！',pinyin:'Chà yuǎn le!',english:'Far from it!'},
-  {hanzi:'你是来搞笑的吧？',pinyin:'Nǐ shì lái gǎoxiào de ba?',english:'Are you here to be funny?'},
-  {hanzi:'再练十年吧！',pinyin:'Zài liàn shí nián ba!',english:'Practice for ten more years!'},
-  {hanzi:'你功夫不行！',pinyin:'Nǐ gōngfu bù xíng!',english:'Your kung fu is weak!'},
-  {hanzi:'三脚猫功夫！',pinyin:'Sān jiǎo māo gōngfu!',english:'Amateur skills!'},
-  {hanzi:'就你也配？',pinyin:'Jiù nǐ yě pèi?',english:'You think you deserve it?'},
-  {hanzi:'真是浪费我的时间！',pinyin:'Zhēn shì làngfèi wǒ de shíjiān!',english:'What a waste of my time!'},
-  {hanzi:'你还嫩着呢！',pinyin:'Nǐ hái nèn zhe ne!',english:"You're still green!"},
-  {hanzi:'你的剑法不行！',pinyin:'Nǐ de jiànfǎ bù xíng!',english:'Your swordplay is lacking!'},
-  {hanzi:'外强中干！',pinyin:'Wài qiáng zhōng gān!',english:'Strong outside, weak inside!'},
-  {hanzi:'花拳绣腿！',pinyin:'Huā quán xiù tuǐ!',english:'Fancy but useless moves!'},
-  {hanzi:'你什么都不是！',pinyin:'Nǐ shénme dōu bú shì!',english:"You're nothing!"},
-  {hanzi:'空有其表！',pinyin:'Kōng yǒu qí biǎo!',english:'All looks, no substance!'},
-  {hanzi:'不堪一击！',pinyin:'Bùkān yī jī!',english:'Cannot withstand one strike!'},
-
-  // ===== MODERN SLANG & STREET TALK (106-140) =====
-  {hanzi:'你行吗？',pinyin:'Nǐ xíng ma?',english:'Can you even?'},
-  {hanzi:'算了吧！',pinyin:'Suàn le ba!',english:'Forget about it!'},
-  {hanzi:'真的假的？',pinyin:'Zhēn de jiǎ de?',english:'For real?'},
-  {hanzi:'开什么玩笑！',pinyin:'Kāi shénme wánxiào!',english:'What kind of joke is this!'},
-  {hanzi:'没门儿！',pinyin:'Méi ménr!',english:'No way!'},
-  {hanzi:'想得美！',pinyin:'Xiǎng de měi!',english:'In your dreams!'},
-  {hanzi:'等着瞧！',pinyin:'Děng zhe qiáo!',english:'Just you wait!'},
-  {hanzi:'你搞什么？',pinyin:'Nǐ gǎo shénme?',english:'What are you doing?'},
-  {hanzi:'少来这套！',pinyin:'Shǎo lái zhè tào!',english:"Don't give me that!"},
-  {hanzi:'你耍我呢？',pinyin:'Nǐ shuǎ wǒ ne?',english:'Are you messing with me?'},
-  {hanzi:'我看你不行！',pinyin:'Wǒ kàn nǐ bù xíng!',english:"I don't think you can!"},
-  {hanzi:'少废话！',pinyin:'Shǎo fèihuà!',english:'Enough talk!'},
-  {hanzi:'放马过来！',pinyin:'Fàng mǎ guò lái!',english:'Bring it on!'},
-  {hanzi:'谁怕谁！',pinyin:'Shéi pà shéi!',english:"Who's afraid of who!"},
-  {hanzi:'有种你就来！',pinyin:'Yǒu zhǒng nǐ jiù lái!',english:'Come if you dare!'},
-  {hanzi:'说大话谁不会！',pinyin:'Shuō dà huà shéi bú huì!',english:'Anyone can talk big!'},
-  {hanzi:'嘴硬！',pinyin:'Zuǐ yìng!',english:'Stubborn talker!'},
-  {hanzi:'我看你是不怕死！',pinyin:'Wǒ kàn nǐ shì bú pà sǐ!',english:'I see you have a death wish!'},
-  {hanzi:'你疯了吧？',pinyin:'Nǐ fēng le ba?',english:'Are you crazy?'},
-  {hanzi:'脑子有病！',pinyin:'Nǎozi yǒu bìng!',english:'Something wrong with your head!'},
-  {hanzi:'你在做梦！',pinyin:'Nǐ zài zuò mèng!',english:"You're dreaming!"},
-  {hanzi:'醒醒吧！',pinyin:'Xǐng xǐng ba!',english:'Wake up!'},
-  {hanzi:'别做梦了！',pinyin:'Bié zuò mèng le!',english:'Stop dreaming!'},
-  {hanzi:'看把你能的！',pinyin:'Kàn bǎ nǐ néng de!',english:'Look how cocky you are!'},
-  {hanzi:'你算哪根葱？',pinyin:'Nǐ suàn nǎ gēn cōng?',english:'Who do you think you are?'},
-  {hanzi:'少管闲事！',pinyin:'Shǎo guǎn xiánshì!',english:'Mind your own business!'},
-  {hanzi:'多管闲事！',pinyin:'Duō guǎn xiánshì!',english:'Busybody!'},
-  {hanzi:'关你什么事？',pinyin:'Guān nǐ shénme shì?',english:"What's it to you?"},
-  {hanzi:'你管得着吗？',pinyin:'Nǐ guǎn de zháo ma?',english:'Is it your business?'},
-  {hanzi:'别多嘴！',pinyin:'Bié duō zuǐ!',english:'Keep your mouth shut!'},
-  {hanzi:'你说什么？',pinyin:'Nǐ shuō shénme?',english:'What did you say?'},
-  {hanzi:'再说一遍！',pinyin:'Zài shuō yí biàn!',english:'Say it again!'},
-  {hanzi:'你确定？',pinyin:'Nǐ quèdìng?',english:'Are you sure?'},
-  {hanzi:'怕了吧？',pinyin:'Pà le ba?',english:'Scared now?'},
-  {hanzi:'认怂了？',pinyin:'Rèn sǒng le?',english:'Chickening out?'},
-
-  // ===== QUESTIONS & DEMANDS (141-170) =====
-  {hanzi:'你想干什么？',pinyin:'Nǐ xiǎng gàn shénme?',english:'What do you want?'},
-  {hanzi:'你来这里干嘛？',pinyin:'Nǐ lái zhèlǐ gàn ma?',english:'Why are you here?'},
-  {hanzi:'有什么事？',pinyin:'Yǒu shénme shì?',english:'What do you want?'},
-  {hanzi:'投降吧！',pinyin:'Tóuxiáng ba!',english:'Surrender!'},
-  {hanzi:'放弃吧！',pinyin:'Fàngqì ba!',english:'Give up!'},
-  {hanzi:'你有什么目的？',pinyin:'Nǐ yǒu shénme mùdì?',english:'What is your purpose?'},
-  {hanzi:'说！你是谁派来的？',pinyin:'Shuō! Nǐ shì shéi pài lái de?',english:'Speak! Who sent you?'},
-  {hanzi:'报上名来！',pinyin:'Bào shàng míng lái!',english:'State your name!'},
-  {hanzi:'你为什么在这？',pinyin:'Nǐ wèishénme zài zhè?',english:'Why are you here?'},
-  {hanzi:'识相的就走！',pinyin:'Shí xiàng de jiù zǒu!',english:'Leave if you know what is good for you!'},
-  {hanzi:'说！还是不说？',pinyin:'Shuō! Háishi bù shuō?',english:'Talk! Or not?'},
-  {hanzi:'你到底想怎样？',pinyin:'Nǐ dàodǐ xiǎng zěnyàng?',english:'What exactly do you want?'},
-  {hanzi:'交出来！',pinyin:'Jiāo chūlái!',english:'Hand it over!'},
-  {hanzi:'把东西留下！',pinyin:'Bǎ dōngxi liú xià!',english:'Leave your things!'},
-  {hanzi:'留下买路钱！',pinyin:'Liú xià mǎi lù qián!',english:'Leave a toll!'},
-  {hanzi:'此路不通！',pinyin:'Cǐ lù bù tōng!',english:'This road is closed!'},
-  {hanzi:'你选哪条路？',pinyin:'Nǐ xuǎn nǎ tiáo lù?',english:'Which path do you choose?'},
-  {hanzi:'要打还是要跑？',pinyin:'Yào dǎ háishi yào pǎo?',english:'Fight or flee?'},
-  {hanzi:'你想好了吗？',pinyin:'Nǐ xiǎng hǎo le ma?',english:'Have you thought it through?'},
-  {hanzi:'还有什么遗言？',pinyin:'Hái yǒu shénme yíyán?',english:'Any last words?'},
-  {hanzi:'你有什么话要说？',pinyin:'Nǐ yǒu shénme huà yào shuō?',english:'Anything to say?'},
-  {hanzi:'求饶也没用！',pinyin:'Qiú ráo yě méi yòng!',english:'Begging is useless!'},
-  {hanzi:'跪下！',pinyin:'Guì xià!',english:'Kneel!'},
-  {hanzi:'束手就擒吧！',pinyin:'Shù shǒu jiù qín ba!',english:'Surrender peacefully!'},
-  {hanzi:'乖乖听话！',pinyin:'Guāiguāi tīng huà!',english:'Be obedient!'},
-  {hanzi:'听我的命令！',pinyin:'Tīng wǒ de mìnglìng!',english:'Follow my orders!'},
-  {hanzi:'你没有选择！',pinyin:'Nǐ méiyǒu xuǎnzé!',english:'You have no choice!'},
-  {hanzi:'别想逃！',pinyin:'Bié xiǎng táo!',english:"Don't think about escaping!"},
-  {hanzi:'这里我说了算！',pinyin:'Zhèlǐ wǒ shuō le suàn!',english:'I make the rules here!'},
-  {hanzi:'听见了没有？',pinyin:'Tīng jiàn le méiyǒu?',english:'Did you hear me?'},
-
-  // ===== TERRITORIAL & GUARDING (171-200) =====
-  {hanzi:'这是我的地盘！',pinyin:'Zhè shì wǒ de dìpán!',english:'This is my turf!'},
-  {hanzi:'你不能过去！',pinyin:'Nǐ bù néng guòqù!',english:'You cannot pass!'},
-  {hanzi:'滚出去！',pinyin:'Gǔn chūqù!',english:'Get out!'},
-  {hanzi:'这里不欢迎你！',pinyin:'Zhèlǐ bù huānyíng nǐ!',english:"You're not welcome here!"},
-  {hanzi:'禁止通行！',pinyin:'Jìnzhǐ tōngxíng!',english:'No entry!'},
-  {hanzi:'这里是禁区！',pinyin:'Zhèlǐ shì jìnqū!',english:'This is a restricted area!'},
-  {hanzi:'不准靠近！',pinyin:'Bù zhǔn kàojìn!',english:'Do not approach!'},
-  {hanzi:'退后！',pinyin:'Tuì hòu!',english:'Step back!'},
-  {hanzi:'你越界了！',pinyin:'Nǐ yuè jiè le!',english:"You've crossed the line!"},
-  {hanzi:'这是我们的领地！',pinyin:'Zhè shì wǒmen de lǐngdì!',english:'This is our territory!'},
-  {hanzi:'此山是我开！',pinyin:'Cǐ shān shì wǒ kāi!',english:'I own this mountain!'},
-  {hanzi:'此树是我栽！',pinyin:'Cǐ shù shì wǒ zāi!',english:'I planted this tree!'},
-  {hanzi:'谁都不准过！',pinyin:'Shéi dōu bù zhǔn guò!',english:'No one may pass!'},
-  {hanzi:'我守在这里！',pinyin:'Wǒ shǒu zài zhèlǐ!',english:'I stand guard here!'},
-  {hanzi:'前面是死路！',pinyin:'Qiánmiàn shì sǐ lù!',english:'Dead end ahead!'},
-  {hanzi:'你走错路了！',pinyin:'Nǐ zǒu cuò lù le!',english:'Wrong road!'},
-  {hanzi:'回头是岸！',pinyin:'Huítóu shì àn!',english:'Turn back while you can!'},
-  {hanzi:'苦海无边！',pinyin:'Kǔhǎi wúbiān!',english:'Endless sea of suffering!'},
-  {hanzi:'你不该来的！',pinyin:'Nǐ bù gāi lái de!',english:"You shouldn't have come!"},
-  {hanzi:'这里很危险！',pinyin:'Zhèlǐ hěn wēixiǎn!',english:"It's dangerous here!"},
-  {hanzi:'再进一步试试！',pinyin:'Zài jìn yí bù shì shì!',english:'Take one more step, I dare you!'},
-  {hanzi:'你不属于这里！',pinyin:'Nǐ bù shǔyú zhèlǐ!',english:"You don't belong here!"},
-  {hanzi:'外人不准进！',pinyin:'Wàirén bù zhǔn jìn!',english:'Outsiders not allowed!'},
-  {hanzi:'这不是你该来的地方！',pinyin:'Zhè bú shì nǐ gāi lái de dìfang!',english:'This is no place for you!'},
-  {hanzi:'闲人免进！',pinyin:'Xián rén miǎn jìn!',english:'No trespassing!'},
-  {hanzi:'一步都不许动！',pinyin:'Yí bù dōu bù xǔ dòng!',english:"Don't move an inch!"},
-  {hanzi:'你已经被包围了！',pinyin:'Nǐ yǐjīng bèi bāowéi le!',english:"You're already surrounded!"},
-  {hanzi:'插翅难逃！',pinyin:'Chā chì nán táo!',english:'No escape even with wings!'},
-  {hanzi:'天罗地网！',pinyin:'Tiānluó dìwǎng!',english:'Inescapable net!'},
-  {hanzi:'瓮中之鳖！',pinyin:'Wèng zhōng zhī biē!',english:'A turtle in a jar!'},
-
-  // ===== BATTLE CRIES & ATTACK CALLS (201-235) =====
-  {hanzi:'看招！',pinyin:'Kàn zhāo!',english:'Take this!'},
-  {hanzi:'接着！',pinyin:'Jiē zhe!',english:'Catch this!'},
-  {hanzi:'去死！',pinyin:'Qù sǐ!',english:'Die!'},
-  {hanzi:'受死吧！',pinyin:'Shòu sǐ ba!',english:'Meet your end!'},
-  {hanzi:'杀！',pinyin:'Shā!',english:'Kill!'},
-  {hanzi:'冲啊！',pinyin:'Chōng a!',english:'Charge!'},
-  {hanzi:'上！',pinyin:'Shàng!',english:'Attack!'},
-  {hanzi:'给我上！',pinyin:'Gěi wǒ shàng!',english:'Get him!'},
-  {hanzi:'全部消灭！',pinyin:'Quánbù xiāomiè!',english:'Eliminate all!'},
-  {hanzi:'一个不留！',pinyin:'Yí gè bù liú!',english:'Leave none alive!'},
-  {hanzi:'吃我一剑！',pinyin:'Chī wǒ yī jiàn!',english:'Eat my sword!'},
-  {hanzi:'看我的！',pinyin:'Kàn wǒ de!',english:'Watch me!'},
-  {hanzi:'给你厉害看看！',pinyin:'Gěi nǐ lìhai kànkan!',english:"I'll show you!"},
-  {hanzi:'尝尝这个！',pinyin:'Cháng cháng zhège!',english:'Try this!'},
-  {hanzi:'接我一招！',pinyin:'Jiē wǒ yī zhāo!',english:'Take my move!'},
-  {hanzi:'这是我的绝招！',pinyin:'Zhè shì wǒ de juézhāo!',english:'This is my ultimate move!'},
-  {hanzi:'见识一下吧！',pinyin:'Jiànshi yíxià ba!',english:'Witness this!'},
-  {hanzi:'让你见识见识！',pinyin:'Ràng nǐ jiànshi jiànshi!',english:'Let me show you!'},
-  {hanzi:'动手！',pinyin:'Dòng shǒu!',english:'Strike!'},
-  {hanzi:'打！',pinyin:'Dǎ!',english:'Hit!'},
-  {hanzi:'出招吧！',pinyin:'Chū zhāo ba!',english:'Make your move!'},
-  {hanzi:'亮剑！',pinyin:'Liàng jiàn!',english:'Draw your sword!'},
-  {hanzi:'拔刀吧！',pinyin:'Bá dāo ba!',english:'Draw your blade!'},
-  {hanzi:'以牙还牙！',pinyin:'Yǐ yá huán yá!',english:'An eye for an eye!'},
-  {hanzi:'血债血偿！',pinyin:'Xuè zhài xuè cháng!',english:'Blood for blood!'},
-  {hanzi:'今日不死不休！',pinyin:'Jīnrì bù sǐ bù xiū!',english:'Fight to the death today!'},
-  {hanzi:'你我决一死战！',pinyin:'Nǐ wǒ jué yī sǐ zhàn!',english:'A duel to the death!'},
-  {hanzi:'拿命来！',pinyin:'Ná mìng lái!',english:'Give me your life!'},
-  {hanzi:'有我在！',pinyin:'Yǒu wǒ zài!',english:'While I stand!'},
-  {hanzi:'休想过去！',pinyin:'Xiū xiǎng guòqù!',english:"Don't even think about it!"},
-  {hanzi:'纳命来！',pinyin:'Nà mìng lái!',english:'Your life is mine!'},
-  {hanzi:'受招吧！',pinyin:'Shòu zhāo ba!',english:'Take the blow!'},
-  {hanzi:'必杀！',pinyin:'Bì shā!',english:'Certain kill!'},
-  {hanzi:'覆灭！',pinyin:'Fùmiè!',english:'Annihilation!'},
-  {hanzi:'毁灭吧！',pinyin:'Huǐmiè ba!',english:'Be destroyed!'},
-
-  // ===== SURPRISE & REALIZATION (236-260) =====
-  {hanzi:'什么？！',pinyin:'Shénme?!',english:'What?!'},
-  {hanzi:'怎么回事？',pinyin:'Zěnme huí shì?',english:'What happened?'},
-  {hanzi:'不可能！',pinyin:'Bù kěnéng!',english:'Impossible!'},
-  {hanzi:'原来如此！',pinyin:'Yuánlái rúcǐ!',english:"So that's how it is!"},
-  {hanzi:'竟然是你！',pinyin:'Jìngrán shì nǐ!',english:'So it was you!'},
-  {hanzi:'怎么可能？',pinyin:'Zěnme kěnéng?',english:'How is this possible?'},
-  {hanzi:'我不信！',pinyin:'Wǒ bú xìn!',english:"I don't believe it!"},
-  {hanzi:'这不是真的！',pinyin:'Zhè bú shì zhēn de!',english:"This can't be real!"},
-  {hanzi:'你怎么在这？',pinyin:'Nǐ zěnme zài zhè?',english:'Why are you here?'},
-  {hanzi:'有情况！',pinyin:'Yǒu qíngkuàng!',english:'Something is up!'},
-  {hanzi:'有人来了！',pinyin:'Yǒu rén lái le!',english:'Someone is coming!'},
-  {hanzi:'有入侵者！',pinyin:'Yǒu rùqīn zhě!',english:'There is an intruder!'},
-  {hanzi:'警报！',pinyin:'Jǐngbào!',english:'Alert!'},
-  {hanzi:'快看！',pinyin:'Kuài kàn!',english:'Quick, look!'},
-  {hanzi:'那是什么？',pinyin:'Nà shì shénme?',english:'What is that?'},
-  {hanzi:'我眼花了？',pinyin:'Wǒ yǎn huā le?',english:'Am I seeing things?'},
-  {hanzi:'你怎么还活着？',pinyin:'Nǐ zěnme hái huó zhe?',english:'How are you still alive?'},
-  {hanzi:'你居然没死！',pinyin:'Nǐ jūrán méi sǐ!',english:"You're not dead?!"},
-  {hanzi:'你变强了！',pinyin:'Nǐ biàn qiáng le!',english:"You've gotten stronger!"},
-  {hanzi:'小看你了！',pinyin:'Xiǎo kàn nǐ le!',english:'I underestimated you!'},
-  {hanzi:'我大意了！',pinyin:'Wǒ dàyì le!',english:'I was careless!'},
-  {hanzi:'该死！',pinyin:'Gāisǐ!',english:'Damn it!'},
-  {hanzi:'可恶！',pinyin:'Kě wù!',english:'Curse you!'},
-  {hanzi:'出乎意料！',pinyin:'Chū hū yìliào!',english:'Unexpected!'},
-  {hanzi:'没想到！',pinyin:'Méi xiǎng dào!',english:'Did not expect this!'},
-
-  // ===== CONFIDENCE & BRAVADO (261-290) =====
-  {hanzi:'我不怕你！',pinyin:'Wǒ bú pà nǐ!',english:"I'm not afraid of you!"},
-  {hanzi:'来吧！',pinyin:'Lái ba!',english:'Bring it on!'},
-  {hanzi:'我等你很久了！',pinyin:'Wǒ děng nǐ hěn jiǔ le!',english:"I've been waiting for you!"},
-  {hanzi:'终于来了！',pinyin:'Zhōngyú lái le!',english:'You finally came!'},
-  {hanzi:'天下无敌！',pinyin:'Tiānxià wúdí!',english:'Unrivaled in the world!'},
-  {hanzi:'我是最强的！',pinyin:'Wǒ shì zuì qiáng de!',english:"I'm the strongest!"},
-  {hanzi:'谁能挡我？',pinyin:'Shéi néng dǎng wǒ?',english:'Who can stop me?'},
-  {hanzi:'没人是我的对手！',pinyin:'Méi rén shì wǒ de duìshǒu!',english:'No one is my match!'},
-  {hanzi:'我从未输过！',pinyin:'Wǒ cóng wèi shū guò!',english:"I've never lost!"},
-  {hanzi:'胜利属于我！',pinyin:'Shènglì shǔyú wǒ!',english:'Victory is mine!'},
-  {hanzi:'这场比武我赢定了！',pinyin:'Zhè chǎng bǐwǔ wǒ yíng dìng le!',english:"I'll definitely win this fight!"},
-  {hanzi:'你不可能赢我！',pinyin:'Nǐ bù kěnéng yíng wǒ!',english:"You can't beat me!"},
-  {hanzi:'我天生就是强者！',pinyin:'Wǒ tiānshēng jiù shì qiáng zhě!',english:'I was born strong!'},
-  {hanzi:'实力就是一切！',pinyin:'Shílì jiù shì yíqiè!',english:'Strength is everything!'},
-  {hanzi:'强者为尊！',pinyin:'Qiáng zhě wéi zūn!',english:'The strong rule!'},
-  {hanzi:'弱肉强食！',pinyin:'Ruò ròu qiáng shí!',english:'Survival of the fittest!'},
-  {hanzi:'我已经无敌了！',pinyin:'Wǒ yǐjīng wúdí le!',english:"I'm already invincible!"},
-  {hanzi:'这就是差距！',pinyin:'Zhè jiù shì chājù!',english:'This is the gap between us!'},
-  {hanzi:'你永远赢不了我！',pinyin:'Nǐ yǒngyuǎn yíng bù liǎo wǒ!',english:"You'll never beat me!"},
-  {hanzi:'我立于不败之地！',pinyin:'Wǒ lì yú bú bài zhī dì!',english:'I stand undefeated!'},
-  {hanzi:'看我的真正实力！',pinyin:'Kàn wǒ de zhēnzhèng shílì!',english:'See my true power!'},
-  {hanzi:'这只是开胃菜！',pinyin:'Zhè zhǐ shì kāiwèi cài!',english:'This is just an appetizer!'},
-  {hanzi:'我还没认真呢！',pinyin:'Wǒ hái méi rènzhēn ne!',english:"I'm not even serious yet!"},
-  {hanzi:'我只用了三成功力！',pinyin:'Wǒ zhǐ yòng le sān chéng gōnglì!',english:'I only used thirty percent!'},
-  {hanzi:'你逼我用全力！',pinyin:'Nǐ bī wǒ yòng quánlì!',english:'You force me to go all out!'},
-  {hanzi:'这才是真正的战斗！',pinyin:'Zhè cái shì zhēnzhèng de zhàndòu!',english:'This is a real fight!'},
-  {hanzi:'我的力量无穷无尽！',pinyin:'Wǒ de lìliàng wúqióng wújìn!',english:'My power is limitless!'},
-  {hanzi:'战斗吧！',pinyin:'Zhàndòu ba!',english:'Let us fight!'},
-  {hanzi:'来一决高下！',pinyin:'Lái yī jué gāoxià!',english:'Let us settle this!'},
-  {hanzi:'有本事单挑！',pinyin:'Yǒu běnshi dāntiāo!',english:'Fight me one-on-one!'},
-
-  // ===== CASUAL & EVERYDAY (291-300) =====
-  {hanzi:'慢点！',pinyin:'Màn diǎn!',english:'Slow down!'},
-  {hanzi:'快点！',pinyin:'Kuài diǎn!',english:'Hurry up!'},
-  {hanzi:'等一下！',pinyin:'Děng yíxià!',english:'Wait a moment!'},
-  {hanzi:'别动！',pinyin:'Bié dòng!',english:"Don't move!"},
-  {hanzi:'安静！',pinyin:'Ānjìng!',english:'Quiet!'},
-  {hanzi:'闭嘴！',pinyin:'Bì zuǐ!',english:'Shut up!'},
-  {hanzi:'住手！',pinyin:'Zhù shǒu!',english:'Stop it!'},
-  {hanzi:'够了！',pinyin:'Gòu le!',english:'Enough!'},
-  {hanzi:'烦死了！',pinyin:'Fán sǐ le!',english:'So annoying!'},
-  {hanzi:'走吧！',pinyin:'Zǒu ba!',english:'Let us go!'},
-];
-
-// ============================================================
-// CONSTANTS
-// ============================================================
-// Base design resolution — height is fixed, width adapts to screen aspect ratio
-const BASE_W = 800, BASE_H = 450;
-const H = BASE_H;
-// On mobile, widen the canvas to match the device aspect ratio so nothing stretches.
-// Phones in landscape are typically ~19.5:9 = 2.17 vs desktop 16:9 = 1.78.
-// We keep H=450 and compute W to fill the screen without distortion.
-const _isMobileInit = typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0 || window.innerWidth < 768);
-const _screenAR = typeof window !== 'undefined' ? Math.max(window.innerWidth, window.innerHeight) / Math.min(window.innerWidth, window.innerHeight) : (16/9);
+// Mutable canvas width (adapts on resize)
 let W = _isMobileInit ? Math.round(H * _screenAR) : BASE_W;
-const GROUND = 395;
-const SKILL_COOLDOWN = 30; // 0.5s at 60fps
 
-// Last Stand — knowledge test triggered at 1HP, once per game
-const LAST_STAND = {
-  QUIZ_TIME: 300,      // 5 seconds per question (300 frames)
-  INTRO_FRAMES: 60,    // 1s dramatic intro
-  RESULT_FRAMES: 90,   // 1.5s result display
-  HEAL_AMOUNT: 2,      // heal 2HP on success (1→3)
-  MIN_CORRECT: 3,      // need 3/4 to pass
-};
 
-// ============================================================
-// TERRAIN HEIGHTMAP SYSTEM
-// ============================================================
-const HEIGHTMAP_STEP = 20; // Sample every 20 world-pixels
 
-const generateHeightmap = (stageW, stageNum, rng) => {
-  const samples = Math.ceil(stageW / HEIGHTMAP_STEP) + 1;
-  const hm = new Float32Array(samples);
-  // Amplitude grows with stage: gentle early, hillier later
-  const amp1 = Math.min(28, 8 + stageNum * 2);   // Long rolling hills
-  const amp2 = Math.min(15, 3 + stageNum * 1.2);  // Medium bumps
-  const amp3 = Math.min(6, 1 + stageNum * 0.5);   // Small texture
-  // Randomise phase offsets so every stage is unique
-  const ph1 = rng() * Math.PI * 2, ph2 = rng() * Math.PI * 2, ph3 = rng() * Math.PI * 2;
-  const freq1 = 0.003 + rng() * 0.002;  // ~200-330 px wavelength
-  const freq2 = 0.008 + rng() * 0.004;  // ~80-125 px wavelength
-  const freq3 = 0.02 + rng() * 0.01;    // ~30-60 px wavelength
 
-  // Valley / peak tracking
-  const valleys = [];
-  const peaks = [];
-  let prevY = 0;
-  let prevSlope = 0;
-
-  for (let i = 0; i < samples; i++) {
-    const wx = i * HEIGHTMAP_STEP;
-    let y = Math.sin(wx * freq1 + ph1) * amp1
-          + Math.sin(wx * freq2 + ph2) * amp2
-          + Math.sin(wx * freq3 + ph3) * amp3;
-    // Flatten start zone (first 200px) and end zone (last 200px)
-    if (wx < 200) y *= wx / 200;
-    if (wx > stageW - 200) y *= (stageW - wx) / 200;
-    hm[i] = y; // offset from GROUND (positive = lower, negative = higher)
-
-    // Detect valleys/peaks for water placement
-    if (i > 1) {
-      const slope = y - prevY;
-      if (prevSlope < 0 && slope >= 0 && y > 5) valleys.push({ idx: i - 1, x: (i - 1) * HEIGHTMAP_STEP, depth: y });
-      if (prevSlope > 0 && slope <= 0 && y < -5) peaks.push({ idx: i - 1, x: (i - 1) * HEIGHTMAP_STEP, height: -y });
-      prevSlope = slope;
-    }
-    prevY = y;
-  }
-  return { hm, valleys, peaks };
-};
-
-const getGroundY = (worldX, heightmap) => {
-  if (!heightmap) return GROUND;
-  const { hm } = heightmap;
-  const fi = worldX / HEIGHTMAP_STEP;
-  const i0 = Math.max(0, Math.min(hm.length - 2, Math.floor(fi)));
-  const i1 = i0 + 1;
-  const t = Math.max(0, Math.min(1, fi - i0));
-  const offset = hm[i0] + (hm[i1] - hm[i0]) * t;
-  return GROUND + offset;
-};
-
-// ============================================================
-// ELEMENTS (for visual effects)
-// ============================================================
-const ELEMENTS = [
-  { id: 'fire', key: '1', color: '#cc4422', glowColor: 'rgba(204,68,34,0.4)', name: '火' },
-  { id: 'ice', key: '2', color: '#6699cc', glowColor: 'rgba(102,153,204,0.4)', name: '冰' },
-  { id: 'lightning', key: '3', color: '#cccc44', glowColor: 'rgba(204,204,68,0.4)', name: '雷' },
-  { id: 'stone', key: '4', color: '#7a6644', glowColor: 'rgba(122,102,68,0.4)', name: '石' },
-];
-
-// ============================================================
-// ELEMENTAL STATUS EFFECTS
-// ============================================================
-const STATUS_EFFECTS = {
-  burning: {
-    duration: 180,      // 3 seconds
-    tickInterval: 30,   // Damage every 0.5s
-    damage: 0.25,       // Damage per tick
-    color: '#ff6600',
-    particleColor: '#ff4400',
-  },
-  frozen: {
-    duration: 120,      // 2 seconds
-    speedMult: 0.2,     // 80% slower
-    color: '#aaddff',
-    particleColor: '#88ccff',
-  },
-  stunned: {
-    duration: 90,       // 1.5 seconds
-    color: '#887755',
-    particleColor: '#665544',
-  },
-  electrified: {
-    duration: 150,      // 2.5 seconds
-    ticInterval: 15,    // Twitch every 0.25s
-    color: '#ffff00',
-    particleColor: '#ffee44',
-  },
-};
-
-// ============================================================
-// INK BRUSH COLOR PALETTE
-// ============================================================
-const INK = {
-  // Paper tones
-  paper: '#f5e6d3',
-  paperDark: '#e8dcc8',
-  paperLight: '#faf3e8',
-
-  // Ink tones (for strokes and washes)
-  inkLight: 'rgba(40,40,60,0.15)',
-  inkMedium: 'rgba(40,40,60,0.35)',
-  inkDark: 'rgba(40,40,60,0.55)',
-  inkSolid: '#1a1a2e',
-  inkFaint: 'rgba(40,40,60,0.08)',
-
-  // Traditional accents
-  vermilion: '#c0392b',
-  vermilionLight: '#e74c3c',
-  gold: '#c9a227',
-  jade: '#4a8a4a',
-  indigo: '#4a4a8a',
-  ochre: '#8b7355',
-
-  // Mountain layers (far to near)
-  mountainFar: 'rgba(120,140,160,0.25)',
-  mountainMid1: 'rgba(100,120,140,0.35)',
-  mountainMid2: 'rgba(80,100,120,0.45)',
-  mountainNear: 'rgba(60,90,70,0.55)',
-
-  // Mist/fog
-  mist: 'rgba(245,230,211,0.4)',
-  mistLight: 'rgba(250,243,232,0.25)',
-};
-
-// ============================================================
-// STAGE LOCATION THEMES - Different Chinese landscapes
-// ============================================================
-const LOCATION_THEMES = [
-  // Theme 0: Classic mountain landscape (guilin-style) - 3 layers, well-spaced
-  {
-    name: '桂林山水',
-    namePy: 'Guìlín Shānshuǐ',
-    nameEn: 'Guilin Mountains',
-    skyGrad: ['#e8f4f8', '#d4e8ed', '#c0d8dd'],
-    sunColor: '#ffddaa',
-    mountains: [
-      { color: 'rgba(100,150,170,0.2)', baseY: 150, height: 180 },
-      { color: 'rgba(70,120,130,0.35)', baseY: 240, height: 130 },
-      { color: 'rgba(50,100,80,0.5)', baseY: 320, height: 70 },
-    ],
-    features: ['bamboo', 'mist'],
-    groundColor: '#6a8a5a',
-    houseStyles: ['pagoda', 'bamboo_hut'],
-    houseColors: { roof: '#8B0000', wall: '#d4c4a8', wood: '#4a3a2a' },
-    decorations: ['bamboo_cluster', 'stone_lantern', 'lotus_pond', 'pine_tree'],
-    weather: { type: 'mist', density: 0.15, color: '#FFFFFF' },
-  },
-  // Theme 1: Autumn forest (golden leaves) - 3 layers
-  {
-    name: '秋林红叶',
-    namePy: 'Qiūlín Hóngyè',
-    nameEn: 'Autumn Forest',
-    skyGrad: ['#ffeedd', '#ffddbb', '#eeccaa'],
-    sunColor: '#ffaa66',
-    mountains: [
-      { color: 'rgba(180,140,100,0.2)', baseY: 180, height: 150 },
-      { color: 'rgba(150,90,50,0.35)', baseY: 260, height: 110 },
-      { color: 'rgba(120,70,30,0.5)', baseY: 330, height: 60 },
-    ],
-    features: ['autumn_trees', 'leaves'],
-    groundColor: '#8a7050',
-    houseStyles: ['farmhouse', 'barn'],
-    houseColors: { roof: '#DAA520', wall: '#c4a67a', wood: '#5a4030' },
-    decorations: ['maple_tree', 'fallen_leaves', 'hay_bale', 'pumpkin'],
-    weather: { type: 'leaves', density: 0.25, color: '#FF8C00' },
-  },
-  // Theme 2: Misty lake village - 3 layers
-  {
-    name: '水乡古镇',
-    namePy: 'Shuǐxiāng Gǔzhèn',
-    nameEn: 'Water Town',
-    skyGrad: ['#dde8ee', '#ccdde8', '#bbccdd'],
-    sunColor: '#eeeedd',
-    mountains: [
-      { color: 'rgba(140,150,160,0.15)', baseY: 200, height: 130 },
-      { color: 'rgba(110,125,140,0.3)', baseY: 280, height: 90 },
-      { color: 'rgba(80,100,90,0.45)', baseY: 340, height: 50 },
-    ],
-    features: ['heavy_mist', 'willows'],
-    groundColor: '#7a9080',
-    houseStyles: ['canal_house', 'stilt_house'],
-    houseColors: { roof: '#3a5a6a', wall: '#e8e0d8', wood: '#2a3a3a' },
-    decorations: ['willow_tree', 'boat', 'fishing_net', 'bridge_post'],
-    weather: { type: 'rain', density: 0.3, color: '#87CEEB' },
-  },
-  // Theme 3: Snowy peaks - 3 layers
-  {
-    name: '雪山圣境',
-    namePy: 'Xuěshān Shèngjìng',
-    nameEn: 'Snow Mountains',
-    skyGrad: ['#e0eeff', '#d0e0f8', '#c8d8f0'],
-    sunColor: '#ffffee',
-    mountains: [
-      { color: 'rgba(200,210,220,0.25)', baseY: 140, height: 200 },
-      { color: 'rgba(170,190,205,0.4)', baseY: 240, height: 130 },
-      { color: 'rgba(140,160,180,0.55)', baseY: 320, height: 70 },
-    ],
-    features: ['snow_peaks', 'pine_trees'],
-    groundColor: '#8899aa',
-    houseStyles: ['cabin', 'lodge'],
-    houseColors: { roof: '#FFFFFF', wall: '#b0a090', wood: '#5a4a3a' },
-    decorations: ['snow_pine', 'snowman', 'ice_rock', 'icicle'],
-    weather: { type: 'snow', density: 0.4, color: '#FFFFFF' },
-  },
-  // Theme 4: Desert oasis (Silk Road) - 3 layers (dunes)
-  {
-    name: '丝路绿洲',
-    namePy: 'Sīlù Lǜzhōu',
-    nameEn: 'Silk Road Oasis',
-    skyGrad: ['#f8e8d0', '#f0dcc0', '#e8d0b0'],
-    sunColor: '#ffcc88',
-    mountains: [
-      { color: 'rgba(200,180,140,0.2)', baseY: 220, height: 110 },
-      { color: 'rgba(185,155,110,0.35)', baseY: 290, height: 80 },
-      { color: 'rgba(160,130,80,0.5)', baseY: 340, height: 50 },
-    ],
-    features: ['dunes', 'sparse_trees'],
-    groundColor: '#c0a070',
-    houseStyles: ['adobe', 'tent'],
-    houseColors: { roof: '#DEB887', wall: '#e8d8c0', wood: '#8a7060' },
-    decorations: ['cactus', 'palm_tree', 'sand_dune', 'pottery'],
-    weather: { type: 'sand', density: 0.12, color: '#DEB887' },
-  },
-  // Theme 5: Night scene with moon - 3 layers
-  {
-    name: '月夜清辉',
-    namePy: 'Yuèyè Qīnghuī',
-    nameEn: 'Moonlit Night',
-    skyGrad: ['#1a2a3a', '#2a3a4a', '#3a4a5a'],
-    sunColor: '#eeeeff',
-    isMoon: true,
-    mountains: [
-      { color: 'rgba(30,40,60,0.35)', baseY: 160, height: 180 },
-      { color: 'rgba(22,32,52,0.5)', baseY: 260, height: 110 },
-      { color: 'rgba(15,25,40,0.65)', baseY: 330, height: 60 },
-    ],
-    features: ['fireflies', 'silhouettes'],
-    groundColor: '#2a3a2a',
-    houseStyles: ['temple', 'shrine'],
-    houseColors: { roof: '#2a1a3a', wall: '#3a3a4a', wood: '#1a1a2a' },
-    decorations: ['cherry_blossom', 'firefly_cluster', 'moon_gate', 'incense'],
-    weather: { type: 'fireflies', density: 0.2, color: '#FFFF88' },
-  },
-];
-
-// Get location theme based on stage number
-const getLocationTheme = (stageNum) => {
-  return LOCATION_THEMES[(stageNum - 1) % LOCATION_THEMES.length];
-};
 
 // ============================================================
 // INK BRUSH DRAWING PRIMITIVES
@@ -3660,850 +1343,6 @@ const stopVoiceRecognition = () => {
   }
 };
 
-// ============================================================
-// SM-2 SPACED REPETITION
-// ============================================================
-const newSrsCard = () => ({
-  interval: 0, repetitions: 0, easeFactor: 2.5, nextReview: 0, lastSeen: 0,
-});
-
-const sm2Update = (card, quality) => {
-  const c = { ...card };
-  c.lastSeen = Date.now();
-  if (quality < 3) {
-    c.repetitions = 0; c.interval = 0; c.nextReview = Date.now();
-  } else {
-    if (c.repetitions === 0) c.interval = 1;
-    else if (c.repetitions === 1) c.interval = 3;
-    else c.interval = Math.round(c.interval * c.easeFactor);
-    c.repetitions++;
-    c.easeFactor = Math.max(1.3, c.easeFactor + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02)));
-    c.nextReview = Date.now() + c.interval * 86400000;
-  }
-  return c;
-};
-
-// HSK level gating: unlock vocabulary progressively by stage
-// HSK1 (497 words / 7 scrolls ≈ 71 stages) → HSK2 (748 words ≈ 107 more) → HSK3 (949 words ≈ 136 more)
-const getMaxHsk = (stageNum) => stageNum <= 72 ? 1 : stageNum <= 182 ? 2 : 3;
-
-// Resolve effective HSK filter: custom override or auto-progression
-// hskLevels: null = auto, [true,true,false] = HSK1+2 only, etc.
-const getEnabledHskLevels = (stageNum, hskLevels) => {
-  if (hskLevels && Array.isArray(hskLevels)) {
-    // Custom override — return set of enabled levels (1-indexed)
-    const enabled = new Set();
-    for (let i = 0; i < 3; i++) if (hskLevels[i]) enabled.add(i + 1);
-    // Safety: if nothing enabled, fall back to auto
-    if (enabled.size === 0) return new Set([1, 2, 3].filter(l => l <= getMaxHsk(stageNum)));
-    return enabled;
-  }
-  // Auto: all levels up to current progression
-  const maxHsk = getMaxHsk(stageNum);
-  return new Set([1, 2, 3].filter(l => l <= maxHsk));
-};
-
-// Select vocabulary for SCROLLS - ALWAYS new/unseen terms for learning
-// Scrolls are strictly for discovering NEW words. Review is handled by skills/shields only.
-// If current HSK level is exhausted, unlock the next level early to keep feeding new content.
-// Diversity filter: no two scroll words should share first character, pinyin root, or core meaning.
-// hskLevels: null = auto-progression, [bool,bool,bool] = custom HSK level toggle
-const selectStageHanzi = (allVocab, srsMap, stageNum, count = 5, hskLevels = null) => {
-  const shuffle = arr => [...arr].sort(() => Math.random() - 0.5);
-  const enabled = getEnabledHskLevels(stageNum, hskLevels);
-
-  // Get unseen words from enabled HSK levels
-  let unseen = allVocab
-    .filter(v => enabled.has(v.hsk) && (!srsMap[v.id] || srsMap[v.id].lastSeen === 0));
-
-  // If not enough unseen in enabled levels, expand to all levels (auto-unlock)
-  if (unseen.length < count) {
-    unseen = allVocab
-      .filter(v => (!srsMap[v.id] || srsMap[v.id].lastSeen === 0));
-  }
-
-  // Prioritize lower HSK levels first, then shuffle within each level for variety
-  const byLevel = new Map();
-  for (const w of unseen) {
-    if (!byLevel.has(w.hsk)) byLevel.set(w.hsk, []);
-    byLevel.get(w.hsk).push(w);
-  }
-  const pool = [];
-  for (const lvl of [1, 2, 3]) {
-    if (byLevel.has(lvl)) pool.push(...shuffle(byLevel.get(lvl)));
-  }
-
-  // Diversity-aware selection: reject words too similar to already-picked scrolls
-  const stripTones = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[0-9]/g, '').trim();
-  const pRoot = s => { const p = stripTones(s); return p.length >= 2 ? p.slice(0, 2) : p; };
-  const mKey = s => {
-    const words = s.toLowerCase().replace(/[()]/g, '').split(/[\s,;/]+/);
-    const skip = new Set(['a', 'an', 'the', 'to', 'be', 'of', 'in', 'on', 'at', 'for', 'not']);
-    return words.find(w => w.length > 0 && !skip.has(w)) || words[0] || '';
-  };
-
-  const picked = [];
-  const usedChar = new Set();
-  const usedPinyin = new Set();
-  const usedPinyinRoot = new Set();
-  const usedMeaning = new Set();
-
-  for (const v of pool) {
-    if (picked.length >= count) break;
-    const fc = v.hanzi[0];
-    const pf = stripTones(v.pinyin);
-    const pr = pRoot(v.pinyin);
-    const mk = mKey(v.english);
-    if (usedChar.has(fc) || usedPinyin.has(pf) || usedPinyinRoot.has(pr) || usedMeaning.has(mk)) continue;
-    picked.push(v);
-    usedChar.add(fc);
-    usedPinyin.add(pf);
-    usedPinyinRoot.add(pr);
-    usedMeaning.add(mk);
-  }
-
-  // Relaxed fallback: drop pinyin-root check if we still need more words
-  if (picked.length < count) {
-    for (const v of pool) {
-      if (picked.length >= count) break;
-      if (picked.some(p => p.id === v.id)) continue;
-      const fc = v.hanzi[0];
-      const pf = stripTones(v.pinyin);
-      const mk = mKey(v.english);
-      if (usedChar.has(fc) || usedPinyin.has(pf) || usedMeaning.has(mk)) continue;
-      picked.push(v);
-      usedChar.add(fc);
-      usedPinyin.add(pf);
-      usedMeaning.add(mk);
-    }
-  }
-
-  // Last resort: fill with anything unique
-  if (picked.length < count) {
-    for (const v of pool) {
-      if (picked.length >= count) break;
-      if (!picked.some(p => p.id === v.id)) picked.push(v);
-    }
-  }
-
-  return shuffle(picked);
-};
-
-// Select 4 skills for the stage - ONLY from ALREADY STUDIED vocabulary (review)
-// (Scrolls are for learning NEW words, skills are for REVIEWING known words)
-// IMPORTANT: Never select words with identical pinyin (homophones) to avoid confusion
-// Element vocab entries for the very first stage (pinyin of each element)
-const ELEMENT_VOCAB = [
-  { hanzi: '火', pinyin: 'huǒ', english: 'fire', hsk: 1 },
-  { hanzi: '冰', pinyin: 'bīng', english: 'ice', hsk: 1 },
-  { hanzi: '雷', pinyin: 'léi', english: 'lightning', hsk: 1 },
-  { hanzi: '石', pinyin: 'shí', english: 'stone', hsk: 1 },
-];
-
-const selectStageSkills = (allVocab, srsMap, stageNum, hskLevels = null) => {
-  const enabled = getEnabledHskLevels(stageNum, hskLevels);
-  const available = allVocab.filter(v => enabled.has(v.hsk));
-  // Review pool: ANY previously studied word regardless of HSK level toggle
-  const studied = allVocab.filter(v => srsMap[v.id]?.lastSeen > 0);
-  const shuffle = arr => [...arr].sort(() => Math.random() - 0.5);
-
-  // Very first stage with no studied words: use element names as skills
-  if (stageNum === 1 && studied.length === 0) {
-    return ELEMENT_VOCAB.map((v, i) => ({
-      element: ELEMENTS[i],
-      vocab: v,
-      key: String(i + 1),
-      cooldown: 0,
-    }));
-  }
-
-  // Prioritize words that are due for review (SRS-aware) and recently learned.
-  // This makes skills complementary to scroll learning — reinforcing fresh vocabulary.
-  const now = Date.now();
-  const scored = studied.map(v => {
-    const srs = srsMap[v.id];
-    const interval = (srs.interval || 1) * 86400000; // days → ms
-    const elapsed = now - (srs.lastSeen || 0);
-    // Higher score = more urgently needs review
-    // Due/overdue words score highest, recently-learned (low interval) score next
-    const dueScore = elapsed >= interval ? 2 : elapsed / interval;
-    const freshnessBonus = srs.interval <= 3 ? 0.5 : 0; // boost freshly learned words
-    return { v, score: dueScore + freshnessBonus + Math.random() * 0.3 };
-  });
-  scored.sort((a, b) => b.score - a.score);
-  let pool = scored.map(s => s.v);
-
-  // If not enough studied words yet, pad with basic HSK1 words for beginners
-  if (pool.length < 4) {
-    const basics = available.slice(0, 30).filter(v => !pool.some(p => p.id === v.id));
-    pool = [...pool, ...shuffle(basics)];
-  }
-
-  // --- Diversity-aware skill selection ---
-  // Goal: pick 4 words that are distinct enough to be memorable, not confusable.
-  // Reject candidates that are too similar to already-selected words:
-  //  1. Same first character (哪里/哪些/哪儿 all start with 哪)
-  //  2. Same pinyin root (first 2 toneless chars: na/na/na)
-  //  3. Same core English meaning (where/where, which/which)
-  //  4. Exact same pinyin (homophones)
-
-  const stripTones = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[0-9]/g, '').trim();
-  const pinyinRoot = s => { const p = stripTones(s); return p.length >= 2 ? p.slice(0, 2) : p; };
-  // Extract core English meaning: first word, stripped of articles/prepositions
-  const meaningKey = s => {
-    const words = s.toLowerCase().replace(/[()]/g, '').split(/[\s,;/]+/);
-    const skip = new Set(['a', 'an', 'the', 'to', 'be', 'of', 'in', 'on', 'at', 'for', 'not']);
-    return words.find(w => w.length > 0 && !skip.has(w)) || words[0] || '';
-  };
-
-  const selected = [];
-  const usedFirstChar = new Set();
-  const usedPinyinFull = new Set();
-  const usedPinyinRoot = new Set();
-  const usedMeaning = new Set();
-
-  for (const v of pool) {
-    if (selected.length >= 4) break;
-
-    const fc = v.hanzi[0];
-    const pFull = stripTones(v.pinyin);
-    const pRoot = pinyinRoot(v.pinyin);
-    const mk = meaningKey(v.english);
-
-    // Reject if too similar to any already-selected word
-    if (usedFirstChar.has(fc)) continue;
-    if (usedPinyinFull.has(pFull)) continue;
-    if (usedPinyinRoot.has(pRoot)) continue;
-    if (usedMeaning.has(mk)) continue;
-
-    selected.push(v);
-    usedFirstChar.add(fc);
-    usedPinyinFull.add(pFull);
-    usedPinyinRoot.add(pRoot);
-    usedMeaning.add(mk);
-  }
-
-  // Relaxed fallback: if strict rules couldn't find 4, relax pinyin-root check
-  if (selected.length < 4) {
-    for (const v of pool) {
-      if (selected.length >= 4) break;
-      if (selected.some(s => s.id === v.id)) continue;
-      const fc = v.hanzi[0];
-      const pFull = stripTones(v.pinyin);
-      if (usedFirstChar.has(fc)) continue;
-      if (usedPinyinFull.has(pFull)) continue;
-      selected.push(v);
-      usedFirstChar.add(fc);
-      usedPinyinFull.add(pFull);
-    }
-  }
-
-  // Last resort: just fill remaining slots with anything unique
-  if (selected.length < 4) {
-    for (const v of pool) {
-      if (selected.length >= 4) break;
-      if (!selected.some(s => s.id === v.id)) selected.push(v);
-    }
-  }
-
-  return selected.slice(0, 4).map((v, i) => ({
-    element: ELEMENTS[i],
-    vocab: v,
-    key: String(i + 1),
-    cooldown: 0,
-  }));
-};
-
-// ============================================================
-// ENEMY TYPES — 1500s Chinese wokou pirates / smugglers
-// ============================================================
-const ENEMY_TYPES = [
-  { name:'soldier', colors:{robe:'#5a4a3a',sash:'#8b2020',skin:'#d4a574',hair:'#2a1a0a',pants:'#3a3028'}, w:36, h:44, baseHP:3 },
-  { name:'spear',   colors:{robe:'#4a5a3a',sash:'#6a6a2a',skin:'#c89860',hair:'#1a1a0a',pants:'#2a3020'}, w:36, h:44, baseHP:2 },
-  { name:'brute',   colors:{robe:'#6a4030',sash:'#4a2a1a',skin:'#c4905a',hair:'#3a2010',pants:'#3a2820'}, w:40, h:48, baseHP:4 },
-  { name:'ninja',   colors:{robe:'#2a2a3a',sash:'#4a3050',skin:'#cca070',hair:'#1a1a1a',pants:'#1a1a28'}, w:32, h:40, baseHP:2 },
-  { name:'boss',    colors:{robe:'#3a0a0a',sash:'#c8a020',skin:'#d0a070',hair:'#1a0a0a',pants:'#2a1010'}, w:46, h:54, baseHP:8 },
-  { name:'swarm',   colors:{robe:'#3a5a1a',sash:'#4a6a2a',skin:'#c89860',hair:'#2a2a0a',pants:'#2a3a18'}, w:48, h:36, baseHP:1 },
-  { name:'archer',  colors:{robe:'#4a4a30',sash:'#6a5a2a',skin:'#c89860',hair:'#2a1a0a',pants:'#3a3a20'}, w:34, h:42, baseHP:2 },
-];
-
-// Modular appearance parts — combined via enemy seed for visual variety
-// Each enemy gets a deterministic seed at spawn → picks hat, face, beard, robe style, accessory
-const WOKOU_PARTS = {
-  // Hat styles: 0=conical straw, 1=bandana, 2=topknot, 3=wide-brim hat, 4=bare head, 5=hood
-  hats: 6,
-  // Facial hair: 0=none, 1=thin mustache, 2=goatee, 3=full beard, 4=stubble
-  beards: 5,
-  // Robe patterns: 0=plain, 1=cross-collar wrap, 2=patched, 3=open chest, 4=layered
-  robeStyles: 5,
-  // Accessories: 0=none, 1=earring, 2=scar, 3=eyepatch
-  accessories: 4,
-  // Alternate robe colors for variety within same type
-  robeVariants: [
-    ['#5a4a3a','#4a3a2a','#6a5a4a','#5a5040'], // earth browns
-    ['#3a4a4a','#4a5a5a','#2a3a3a','#3a4a3a'], // sea greens
-    ['#5a3a3a','#6a3030','#4a2a2a','#5a3828'], // dark reds
-    ['#4a4a3a','#3a3a2a','#5a5a4a','#4a4a38'], // olive/khaki
-    ['#3a3040','#4a3a4a','#2a2030','#3a3038'], // dark indigo
-  ],
-};
-
-// Enemy attack configurations (forgiving: long telegraphs, generous dodge windows)
-const ENEMY_ATTACKS = {
-  soldier: { telegraph: 40, attack: 15, recovery: 15, range: 45,  dmg: 1,   cd: 60  },
-  spear:   { telegraph: 45, attack: 12, recovery: 15, range: 60,  dmg: 1,   cd: 70  },
-  brute:   { telegraph: 55, attack: 20, recovery: 20, range: 50,  dmg: 1.5, cd: 90  },
-  ninja:   { telegraph: 30, attack: 8,  recovery: 12, range: 180, dmg: 1,   cd: 80, projectile: true, projSpeed: 5, projLife: 60 },
-  boss:    { telegraph: 50, attack: 25, recovery: 25, range: 60,  dmg: 2,   cd: 100 },
-  swarm:   { telegraph: 25, attack: 15, recovery: 10, range: 45,  dmg: 0.5, cd: 50  },
-  archer:  { telegraph: 45, attack: 10, recovery: 20, range: 220, dmg: 1,   cd: 90, projectile: true, projSpeed: 5.5, projLife: 80 },
-};
-
-// ============================================================
-// PROCEDURAL STAGE GENERATION
-// ============================================================
-const seededRandom = (seed) => {
-  let s = seed;
-  return () => { s = (s * 16807 + 0) % 2147483647; return (s - 1) / 2147483646; };
-};
-
-// Platform types for visual variety
-const PLATFORM_TYPES = {
-  wooden: { color: '#8b6914', highlight: 'rgba(255,255,255,0.2)' },
-  stone: { color: '#6b6b6b', highlight: 'rgba(255,255,255,0.1)' },
-  bamboo: { color: '#5a8a4a', highlight: 'rgba(255,255,255,0.15)' },
-};
-
-// Platform cluster layout templates for variety
-const CLUSTER_TEMPLATES = [
-  'stairs_up',    // Ascending platforms (classic)
-  'stairs_down',  // Descending platforms
-  'valley',       // High-low-high pattern
-  'tower',        // Vertical stack
-  'bridge',       // Long horizontal stretch
-];
-
-const generateStage = (stageNum) => {
-  const rng = seededRandom(stageNum * 7919 + 1301);
-  // Variable stage length: short early, wider range later
-  const baseW = 2000 + Math.min(stageNum * 100, 1500);
-  const variance = 800 + Math.min(stageNum * 50, 1000);
-  const stageW = baseW + Math.floor(rng() * variance);
-  const isLongStage = stageW >= 4000;
-
-  // Generate terrain heightmap
-  const heightmap = generateHeightmap(stageW, stageNum, rng);
-
-  const platforms = [{ x: 0, y: GROUND, w: stageW, h: 60, type: 'ground' }];
-  const houses = [];  // Decorative houses with walkable roofs
-
-  // Get theme for this stage
-  const theme = getLocationTheme(stageNum);
-  const themeIdx = (stageNum - 1) % LOCATION_THEMES.length;
-
-  // Generate river section (every 3rd stage starting at stage 3)
-  const riverSections = [];
-  if (stageNum >= 3 && stageNum % 3 === 0 && heightmap.valleys.length > 0) {
-    // Pick the deepest valley for the river
-    const bestValley = heightmap.valleys.reduce((a, b) => b.depth > a.depth ? b : a, heightmap.valleys[0]);
-    const riverCenterX = bestValley.x;
-    const riverW = 120 + Math.floor(rng() * 80); // 120-200px wide
-    const startX = Math.max(250, riverCenterX - riverW / 2);
-    const endX = Math.min(stageW - 250, startX + riverW);
-    const bridgeW = 130 + Math.floor(rng() * 30);
-    const bridgeX = startX + (endX - startX - bridgeW) / 2;
-    riverSections.push({ startX, endX, bridgeX, bridgeW });
-    // Add bridge as platform
-    const bridgeY = getGroundY(bridgeX + bridgeW / 2, heightmap) - 2;
-    platforms.push({ x: bridgeX, y: bridgeY, w: bridgeW, h: 14, type: 'wooden', isBridge: true });
-  }
-
-  // Generate puddles at minor valleys
-  const puddles = [];
-  for (const v of heightmap.valleys) {
-    // Skip valleys used by rivers
-    const inRiver = riverSections.some(r => v.x > r.startX - 30 && v.x < r.endX + 30);
-    if (!inRiver && v.depth > 3 && rng() > 0.4) {
-      puddles.push({ x: v.x, w: 40 + Math.floor(rng() * 40) });
-    }
-  }
-
-  // Generate persistent clouds
-  const clouds = [];
-  const cloudCount = 4 + Math.floor(rng() * 5); // 4-8 clouds
-  for (let i = 0; i < cloudCount; i++) {
-    clouds.push({
-      x: rng() * stageW,
-      y: 30 + rng() * 100,
-      w: 60 + rng() * 80,
-      h: 20 + rng() * 20,
-      speed: 0.15 + rng() * 0.3, // Slow parallax drift
-      opacity: 0.15 + rng() * 0.2,
-    });
-  }
-
-  // Generate persistent weather particles for all weather types
-  const weatherParticles = [];
-  if (theme.weather) {
-    const wt = theme.weather.type;
-    const counts = { rain: 80, snow: 50, leaves: 30, sand: 40, mist: 15, fireflies: 25 };
-    const particleCount = counts[wt] || 30;
-    for (let i = 0; i < particleCount; i++) {
-      let vx, vy, size;
-      switch (wt) {
-        case 'rain':    vx = -1 - rng() * 0.5;         vy = 6 + rng() * 3;        size = 1; break;
-        case 'snow':    vx = (rng() - 0.5) * 0.4;      vy = 0.5 + rng() * 0.8;    size = 2 + rng() * 2; break;
-        case 'leaves':  vx = -0.5 + rng() * 0.3;       vy = 0.8 + rng() * 0.6;    size = 3 + rng() * 2; break;
-        case 'sand':    vx = 1.5 + rng() * 1;          vy = -0.2 + rng() * 0.5;   size = 1 + rng() * 1.5; break;
-        case 'mist':    vx = 0.1 + rng() * 0.15;       vy = (rng() - 0.5) * 0.05; size = rng(); break;
-        case 'fireflies': vx = (rng() - 0.5) * 0.3;    vy = (rng() - 0.5) * 0.2;  size = 2; break;
-        default:        vx = (rng() - 0.5) * 0.3;      vy = 0.5 + rng() * 0.5;    size = 2; break;
-      }
-      weatherParticles.push({
-        x: rng() * stageW, y: wt === 'fireflies' ? 200 + rng() * 150 : (wt === 'sand' ? 200 + rng() * 180 : rng() * H),
-        vx, vy, life: Math.floor(rng() * 200), maxLife: 150 + Math.floor(rng() * 100),
-        size, phase: rng() * Math.PI * 2,
-      });
-    }
-  }
-
-  // Overlap checker — prevents platforms from being placed on top of each other
-  // For moving platforms, checks the full sweep range (originX ± amplitude)
-  const PAD = 20; // Minimum gap between platforms
-  const overlapsExisting = (nx, ny, nw, nh, nAmp) => {
-    const nLeft = (nAmp ? nx - nAmp : nx) - PAD;
-    const nRight = (nAmp ? nx + nw + nAmp : nx + nw) + PAD;
-    const nTop = ny - PAD;
-    const nBot = ny + nh + PAD;
-    for (const p of platforms) {
-      if (p.type === 'ground') continue;
-      const pLeft = (p.moving ? p.originX - p.amplitude : p.x) - PAD;
-      const pRight = (p.moving ? p.originX + p.w + p.amplitude : p.x + p.w) + PAD;
-      const pTop = p.y - PAD;
-      const pBot = p.y + p.h + PAD;
-      if (nLeft < pRight && nRight > pLeft && nTop < pBot && nBot > pTop) return true;
-    }
-    return false;
-  };
-
-  // Create vertically-varied platform clusters
-  const clusterCount = 3 + Math.floor(rng() * 2);  // 3-4 clusters per stage
-  const clusterSpacing = stageW / (clusterCount + 1);
-
-  for (let c = 0; c < clusterCount; c++) {
-    const clusterX = clusterSpacing * (c + 1) + Math.floor(rng() * 100 - 50);
-    const clusterType = ['wooden', 'stone', 'bamboo'][Math.floor(rng() * 3)];
-
-    // Select a cluster template for variety
-    const template = CLUSTER_TEMPLATES[Math.floor(rng() * CLUSTER_TEMPLATES.length)];
-
-    // Each cluster has 2-4 platforms at different heights
-    const platInCluster = 2 + Math.floor(rng() * 3);
-
-    // Create platforms based on template
-    for (let p = 0; p < platInCluster; p++) {
-      let tier, xOffset;
-
-      switch (template) {
-        case 'stairs_down':
-          tier = platInCluster - 1 - p;  // Reverse: descending
-          xOffset = (p - platInCluster / 2) * 80;
-          break;
-        case 'valley':
-          // U-shape: edges high, middle low
-          tier = Math.abs(p - (platInCluster - 1) / 2) < 1 ? 0 : 2;
-          xOffset = (p - platInCluster / 2) * 100;
-          break;
-        case 'tower':
-          // Vertical stack with small horizontal offset
-          tier = p;
-          xOffset = (p % 2) * 30 - 15;  // Alternating slight offset
-          break;
-        case 'bridge':
-          // Long flat section
-          tier = 1;  // All at same height
-          xOffset = (p - platInCluster / 2) * 120;  // Wider spacing
-          break;
-        default:  // 'stairs_up'
-          tier = p;
-          xOffset = (p - platInCluster / 2) * 80;
-      }
-
-      const baseY = GROUND - 60 - tier * 55;  // Stacked vertically
-      const y = baseY + Math.floor(rng() * 20 - 10);  // Slight variation
-      const x = clusterX + xOffset + Math.floor(rng() * 40 - 20);
-      const w = template === 'bridge' ? 100 + Math.floor(rng() * 40) : 80 + Math.floor(rng() * 60);
-
-      const px = Math.max(100, Math.min(x, stageW - 200));
-      const py = Math.max(180, y);
-      if (!overlapsExisting(px, py, w, 16)) {
-        platforms.push({ x: px, y: py, w, h: 16, type: clusterType, tier });
-      }
-    }
-
-    // 40% chance to add a house in this cluster (use theme-specific style)
-    if (rng() > 0.6 && theme.houseStyles) {
-      const houseX = clusterX + Math.floor(rng() * 60 - 30);
-      const houseW = 70 + Math.floor(rng() * 30);  // 70-100px wide
-      const houseH = 50 + Math.floor(rng() * 30);  // 50-80px tall
-      const roofH = 25 + Math.floor(rng() * 10);
-
-      // Pick a house style from the theme
-      const styleIdx = Math.floor(rng() * theme.houseStyles.length);
-      const houseStyle = theme.houseStyles[styleIdx];
-
-      const houseGroundY = getGroundY(houseX + houseW / 2, heightmap);
-      houses.push({
-        x: houseX,
-        y: houseGroundY - houseH,
-        w: houseW,
-        h: houseH,
-        roofH,
-        style: houseStyle,
-        themeIdx,  // Store theme for rendering
-      });
-
-      // Add rooftop as a platform (walkable)
-      const roofPx = houseX - 10;
-      const roofPy = houseGroundY - houseH - roofH + 5;
-      const roofPw = houseW + 20;
-      if (!overlapsExisting(roofPx, roofPy, roofPw, 12)) {
-        platforms.push({ x: roofPx, y: roofPy, w: roofPw, h: 12, type: 'roof', houseIdx: houses.length - 1 });
-      }
-    }
-  }
-
-  // Add some floating bridge platforms between clusters
-  for (let i = 0; i < clusterCount - 1; i++) {
-    if (rng() > 0.5) {
-      const bridgeX = clusterSpacing * (i + 1.5);
-      const by = 320 + Math.floor(rng() * 40);
-      const bw = 100 + Math.floor(rng() * 40);
-      if (!overlapsExisting(bridgeX, by, bw, 14)) {
-        platforms.push({ x: bridgeX, y: by, w: bw, h: 14, type: 'wooden', isBridge: true });
-      }
-    }
-  }
-
-  // ===== PROGRESSIVE PLATFORM COMPLEXITY =====
-  // Stage 4+: moving platforms (horizontal oscillation)
-  if (stageNum >= 4) {
-    const movingCount = Math.min(3, 1 + Math.floor((stageNum - 4) / 4));
-    for (let i = 0; i < movingCount; i++) {
-      const mx = 300 + Math.floor(rng() * (stageW - 600));
-      const my = Math.max(200, GROUND - 80 - Math.floor(rng() * 100));
-      const mw = 70 + Math.floor(rng() * 30);
-      const amp = 40 + Math.floor(rng() * 50);  // 40-90px amplitude
-      const speed = 0.008 + rng() * 0.012;  // oscillation speed
-      if (!overlapsExisting(mx, my, mw, 14, amp)) {
-        platforms.push({
-          x: mx, y: my, w: mw, h: 14,
-          type: 'wooden', moving: true,
-          originX: mx, amplitude: amp, moveSpeed: speed,
-          movePhase: rng() * Math.PI * 2,
-        });
-      }
-    }
-  }
-
-  // Stage 7+: crumbling platforms
-  if (stageNum >= 7) {
-    const crumbleCount = Math.min(4, 1 + Math.floor((stageNum - 7) / 3));
-    for (let i = 0; i < crumbleCount; i++) {
-      const cx = 200 + Math.floor(rng() * (stageW - 400));
-      const cy = Math.max(200, GROUND - 50 - Math.floor(rng() * 120));
-      const cw = 60 + Math.floor(rng() * 40);
-      if (!overlapsExisting(cx, cy, cw, 14)) {
-        platforms.push({
-          x: cx, y: cy, w: cw, h: 14,
-          type: 'stone', crumble: true,
-          crumbleTimer: -1, shakeOffset: 0,
-        });
-      }
-    }
-  }
-
-  // Stage 10+: one-way platforms (can jump through from below)
-  if (stageNum >= 10) {
-    const oneWayCount = Math.min(4, 1 + Math.floor((stageNum - 10) / 4));
-    for (let i = 0; i < oneWayCount; i++) {
-      const ox = 200 + Math.floor(rng() * (stageW - 400));
-      const oy = Math.max(210, GROUND - 70 - Math.floor(rng() * 100));
-      const ow = 70 + Math.floor(rng() * 40);
-      if (!overlapsExisting(ox, oy, ow, 10)) {
-        platforms.push({ x: ox, y: oy, w: ow, h: 10, type: 'bamboo', oneWay: true });
-      }
-    }
-  }
-
-  // Stage 15+: higher vertical reach — extra elevated platforms
-  if (stageNum >= 15) {
-    const highCount = 1 + Math.floor((stageNum - 15) / 5);
-    for (let i = 0; i < Math.min(3, highCount); i++) {
-      const hx = 300 + Math.floor(rng() * (stageW - 600));
-      const hy = 150 + Math.floor(rng() * 40);
-      const hw = 60 + Math.floor(rng() * 30);
-      if (!overlapsExisting(hx, hy, hw, 14)) {
-        platforms.push({ x: hx, y: hy, w: hw, h: 14, type: ['wooden', 'stone', 'bamboo'][Math.floor(rng() * 3)] });
-      }
-    }
-  }
-
-  const sortedPlats = platforms.slice(1).sort((a, b) => a.x - b.x);
-
-  const scrollsPerStage = 4 + Math.floor(rng() * 3); // 4, 5, or 6 scrolls
-  const scrollPositions = [];
-  const scrollSpacing = stageW / (scrollsPerStage + 1);
-  const scrollH = 38; // Must match the scroll height in drawScroll
-  for (let i = 0; i < scrollsPerStage; i++) {
-    const baseX = scrollSpacing * (i + 1);
-    const scrollX = baseX + Math.floor(rng() * 80 - 40);
-    const clampedX = Math.max(350, Math.min(scrollX, stageW - 100));
-
-    // Find the best surface to place this scroll on
-    // Priority: 1) Platform the scroll is directly above, 2) Ground
-    let py = getGroundY(clampedX, heightmap) - scrollH; // Default: sit on ground (follows terrain)
-
-    // Check if scroll is positioned above a platform (within platform width)
-    const platformBelow = sortedPlats.find(p =>
-      clampedX >= p.x - 10 && clampedX <= p.x + p.w + 10 && p.y < GROUND
-    );
-
-    if (platformBelow && rng() > 0.3) {
-      // Place scroll on top of platform (scroll bottom touches platform top)
-      py = platformBelow.y - scrollH;
-    }
-
-    scrollPositions.push({ x: clampedX, py });
-  }
-
-  // Enemy count scales with stage width + slight stage progression bonus
-  const baseDensity = stageW / 280;
-  const stageBonus = Math.min(stageNum * 0.5, 6);
-  const enemyCount = Math.max(5, Math.min(24, Math.floor(baseDensity + stageBonus)));
-  const enemySpacing = stageW / (enemyCount + 1);
-  const enemies = [];
-
-  // Helper to check if position is too close to any scroll
-  const MIN_SCROLL_DISTANCE = 80;  // Minimum distance from scroll center
-  const isTooCloseToScroll = (ex) => {
-    return scrollPositions.some(scroll => Math.abs(ex - scroll.x) < MIN_SCROLL_DISTANCE);
-  };
-
-  const PLAYER_START_X = 60;
-  const MIN_PLAYER_DISTANCE = 500; // Breathing room — no enemy within 500px of player start
-
-  for (let i = 0; i < enemyCount; i++) {
-    const baseX = enemySpacing * (i + 1);
-    let x = baseX + Math.floor(rng() * 60 - 30);
-
-    // Ensure minimum distance from player start position
-    if (x < PLAYER_START_X + MIN_PLAYER_DISTANCE) {
-      x = PLAYER_START_X + MIN_PLAYER_DISTANCE + Math.floor(rng() * 60);
-    }
-
-    // Adjust position if too close to a scroll (try up to 5 times)
-    let attempts = 0;
-    while (isTooCloseToScroll(x) && attempts < 5) {
-      // Try shifting left or right
-      const shift = (rng() > 0.5 ? 1 : -1) * (MIN_SCROLL_DISTANCE + Math.floor(rng() * 40));
-      x = Math.max(PLAYER_START_X + MIN_PLAYER_DISTANCE, Math.min(stageW - 50, baseX + shift));
-      attempts++;
-    }
-
-    let type;
-    if (i === enemyCount - 1 && stageNum >= 5) type = 4; // Boss from stage 5+
-    else if (stageNum >= 2 && rng() < 0.12) type = 5;    // Swarm from stage 2+
-    else {
-      // Gradually introduce enemy types as stages progress
-      let typePool;
-      if (stageNum <= 1) typePool = [0, 0, 1];                          // Mostly soldiers, some spear
-      else if (stageNum <= 3) typePool = [0, 1, 1, 6];                  // Add archers
-      else if (stageNum <= 5) typePool = [0, 1, 2, 3, 6];              // Add brutes + ninjas
-      else if (stageNum <= 8) typePool = [0, 1, 2, 3, 6, 6, 3];        // More archers & ninjas
-      else if (stageNum <= 12) typePool = [0, 1, 2, 3, 6, 3, 2, 6];    // Balanced mix
-      else typePool = [0, 1, 2, 3, 6, 3, 2, 6, 2];                     // Late game: heavy variety
-      type = typePool[Math.floor(rng() * typePool.length)];
-    }
-    const et = ENEMY_TYPES[type];
-    let onGround = true;
-    let platIdx = -1;
-    if (type !== 5) {
-      const nearPlat = sortedPlats.findIndex(p => Math.abs(p.x + p.w / 2 - x) < 80);
-      if (nearPlat >= 0 && rng() > 0.6) { onGround = false; platIdx = nearPlat; }
-    }
-    const platY = onGround ? getGroundY(x, heightmap) : sortedPlats[platIdx].y;
-    const pL = Math.max(0, x - 80 - Math.floor(rng() * 60));
-    const pR = Math.min(stageW - 40, x + 80 + Math.floor(rng() * 60));
-    const dlg = ENEMY_DIALOGUES[Math.floor(rng() * ENEMY_DIALOGUES.length)];
-
-    // Calculate platform-specific bounds for platform enemies
-    let enemyPL = pL;
-    let enemyPR = pR;
-    if (!onGround && platIdx >= 0) {
-      const plat = sortedPlats[platIdx];
-      enemyPL = plat.x + 5;  // Keep enemy 5px from platform edge
-      enemyPR = plat.x + plat.w - et.w - 5;
-    }
-
-    // Generate appearance seed for modular wokou look
-    const appearSeed = Math.floor(rng() * 100000);
-
-    enemies.push({
-      id: i + 1, x: (!onGround && platIdx >= 0) ? Math.max(enemyPL, Math.min(enemyPR, x)) : x, y: platY - et.h, w: et.w, h: et.h,
-      vy: 0,  // Vertical velocity for gravity
-      dir: rng() > 0.5 ? 1 : -1,
-      hp: et.baseHP + (type === 5 ? 0 : Math.min(15, Math.floor(Math.sqrt(stageNum) * 1.5))),
-      maxHP: et.baseHP + (type === 5 ? 0 : Math.min(15, Math.floor(Math.sqrt(stageNum) * 1.5))),
-      spd: type === 5 ? 0.5 : (et.name === 'ninja' ? 1.8 : et.name === 'archer' ? 0.6 : et.name === 'brute' ? 0.7 : et.name === 'boss' ? 0.6 : 1),
-      dlg, showDlg: false, dTimer: 0, dlgDuration: 0,
-      pL: enemyPL, pR: enemyPR, og: onGround, platIdx, type,
-      appearSeed, // deterministic modular appearance
-      state: 'idle', stateTimer: Math.floor(rng() * 120) + 60,
-      alertRange: type === 5 ? 150 : (et.name === 'archer' ? 260 : et.name === 'ninja' ? 180 : et.name === 'boss' ? 250 : 200),
-      chaseSpeed: type === 5 ? 0.8 : (et.name === 'archer' ? 0.8 : et.name === 'ninja' ? 2.5 : et.name === 'brute' ? 1.5 : et.name === 'boss' ? 1.2 : 1.8),
-      // Death animation
-      dying: false, deathTimer: 0, deathParticlesSpawned: false,
-      // Attack system
-      attackCooldown: 0, attackState: null, attackTimer: 0, attackHitDealt: false,
-      shieldSkillIdx: -1, shieldVocab: null, shieldElement: null, shieldActive: false, shieldCooldown: 0,
-      swarmOffsets: type === 5 ? Array.from({ length: 10 }, () => ({
-        ox: (rng() - 0.5) * 30, oy: (rng() - 0.5) * 20,
-        phase: rng() * Math.PI * 2, speed: 0.05 + rng() * 0.08,
-      })) : null,
-      swarmBuzzTimer: 0,
-    });
-  }
-
-  // ── Elite Enemy (Mini-Boss) ── Stage 6+: one random enemy becomes Elite
-  if (stageNum >= 6) {
-    const ELITE_TITLES = [
-      '铁壁将军', '赤焰魔', '暗影刺客', '雷霆武士', '石甲巨人',
-      '风暴猎手', '冰霜剑豪', '烈火鬼王', '碎骨修罗', '噬魂夜叉',
-    ];
-    const eliteCandidates = enemies.filter(e => e.type !== 4 && e.type !== 5); // not boss or swarm
-    if (eliteCandidates.length > 0) {
-      const elite = eliteCandidates[Math.floor(rng() * eliteCandidates.length)];
-      elite.isElite = true;
-      elite.eliteTitle = ELITE_TITLES[Math.floor(rng() * ELITE_TITLES.length)];
-      // 2× size
-      elite.w = Math.round(elite.w * 2);
-      elite.h = Math.round(elite.h * 2);
-      elite.y = elite.y - (elite.h / 2); // adjust for increased height
-      // 3× HP
-      elite.hp *= 3;
-      elite.maxHP *= 3;
-      // Double shield (requires two breaks with different elements)
-      elite.doubleShield = true;
-      elite.shieldBreaks = 0; // tracks how many shields have been broken
-      // Guaranteed battle cry on alert
-      elite.showDlg = true;
-      elite.dlgDuration = 480;
-    }
-  }
-
-  // ── Enemy Duel Event ── Stage 3+: occasionally two adjacent enemies duel each other
-  if (stageNum >= 3 && rng() < 0.30) {
-    const duelCandidates = enemies.filter(e => e.type !== 4 && e.type !== 5 && !e.isElite && e.og);
-    if (duelCandidates.length >= 2) {
-      // Find two enemies close together on the ground
-      duelCandidates.sort((a, b) => a.x - b.x);
-      let bestPair = null, bestDist = Infinity;
-      for (let i = 0; i < duelCandidates.length - 1; i++) {
-        const dist = Math.abs(duelCandidates[i + 1].x - duelCandidates[i].x);
-        if (dist < bestDist && dist < 200) { bestDist = dist; bestPair = [duelCandidates[i], duelCandidates[i + 1]]; }
-      }
-      if (bestPair) {
-        const [a, b] = bestPair;
-        // Position them facing each other
-        const midX = (a.x + b.x) / 2;
-        a.x = midX - 40; b.x = midX + 40;
-        a.dir = 1; b.dir = -1; // face each other
-        // Mark as dueling
-        const duelId = Math.floor(rng() * 99999);
-        a.duel = { id: duelId, partnerId: b.id, role: 'left', phase: 'fighting', timer: 0 };
-        b.duel = { id: duelId, partnerId: a.id, role: 'right', phase: 'fighting', timer: 0 };
-        // Each gets a fresh dialogue to shout during the duel
-        a.dlg = ENEMY_DIALOGUES[Math.floor(rng() * ENEMY_DIALOGUES.length)];
-        b.dlg = ENEMY_DIALOGUES[Math.floor(rng() * ENEMY_DIALOGUES.length)];
-        a.showDlg = true; a.dlgDuration = 600; // 10s
-        b.showDlg = true; b.dlgDuration = 600;
-        a.state = 'idle'; a.stateTimer = 999; // keep them locked in duel
-        b.state = 'idle'; b.stateTimer = 999;
-      }
-    }
-  }
-
-  // ── Environmental Hazards ──────────────────────────────────
-  const hazards = [];
-
-  // Vocab Barriers (stage 3+): vertical walls blocking path, must use matching skill
-  if (stageNum >= 3) {
-    const barrierCount = Math.min(4, 1 + Math.floor((stageNum - 3) / 3));
-    const barrierSpacing = stageW / (barrierCount + 2);
-    for (let i = 0; i < barrierCount; i++) {
-      const bx = barrierSpacing * (i + 1.5) + Math.floor(rng() * 100 - 50);
-      const clampedX = Math.max(600, Math.min(bx, stageW - 300));
-      // Don't place too close to scrolls or other hazards
-      const tooClose = scrollPositions.some(sc => Math.abs(sc.x - clampedX) < 120)
-        || hazards.some(h => Math.abs(h.x - clampedX) < 200);
-      if (tooClose) continue;
-      const groundY = getGroundY(clampedX, heightmap);
-      const barrierH = 60 + Math.floor(rng() * 20);
-      hazards.push({
-        type: 'barrier',
-        x: clampedX, y: groundY - barrierH, w: 18, h: barrierH,
-        hp: 1, maxHP: 1,
-        skillIdx: -1, // assigned at stage init (needs skills)
-        shatterTimer: -1,
-        shatterParticles: false,
-      });
-    }
-  }
-
-  // Hanzi Boulders (stage 4+): roll from right, hanzi painted on, tap skill to shatter or jump
-  if (stageNum >= 4) {
-    const boulderCount = Math.min(5, 1 + Math.floor((stageNum - 4) / 2));
-    for (let i = 0; i < boulderCount; i++) {
-      const spawnX = 800 + Math.floor(rng() * (stageW - 1200));
-      const tooClose = hazards.some(h => Math.abs(h.x - spawnX) < 250);
-      if (tooClose) continue;
-      const radius = 18 + Math.floor(rng() * 8);
-      hazards.push({
-        type: 'boulder',
-        x: spawnX, y: -999, // off-screen until triggered
-        radius,
-        vx: 0, vy: 0,
-        rollSpeed: -(1.8 + rng() * 1.2), // rolls leftward
-        rotation: 0,
-        skillIdx: -1, // assigned at stage init
-        triggered: false,
-        triggerX: spawnX, // player must pass this X to trigger
-        shattered: false,
-        shatterTimer: -1,
-      });
-    }
-  }
-
-  // Generate theme-specific decorations (less dense to avoid crowding)
-  const decorations = [];
-  if (theme.decorations) {
-    const decorSpacing = 280 + Math.floor(rng() * 120);  // Wider spacing to avoid crowding
-    for (let x = 100; x < stageW - 100; x += decorSpacing) {
-      const decorType = theme.decorations[Math.floor(rng() * theme.decorations.length)];
-      const decorX = x + Math.floor(rng() * 60 - 30);
-      decorations.push({ x: decorX, type: decorType, scale: 0.8 + rng() * 0.4 });
-    }
-  }
-
-  // Keep legacy trees/lanterns for backward compatibility, but reduce density
-  const trees = [];
-  for (let x = 60; x < stageW; x += 350 + Math.floor(rng() * 200)) trees.push(x);
-  const lanterns = [];
-  for (let x = 250; x < stageW; x += 400 + Math.floor(rng() * 200)) lanterns.push(x);
-
-  return { stageW, isLongStage, scrollsPerStage, platforms, sortedPlats, scrollPositions, enemies, hazards, trees, lanterns, houses, decorations, themeIdx, heightmap, riverSections, puddles, clouds, weatherParticles };
-};
 
 // ============================================================
 // DRAWING HELPERS
@@ -6274,84 +3113,6 @@ const drawSkillProjectile = (ctx, proj, frame) => {
 };
 
 // ============================================================
-// SAVE / LOAD (localStorage)
-// ============================================================
-const SAVE_KEY = 'hanziSamurai_save';
-const SAVE_VERSION = 3;
-
-const defaultStats = () => ({
-  gamesPlayed: 0,
-  stagesCompleted: 0,
-  timePlayed: 0,
-  enemiesDefeated: 0,
-  highestWave: 0,
-  longestCombo: 0,
-});
-
-const saveGame = (stageNum, srsMap, stats, hskLevels) => {
-  const data = { version: SAVE_VERSION, stageNum, srsMap, stats: stats || defaultStats(), encounteredDialogues: [], hskLevels: hskLevels || null, timestamp: Date.now() };
-  // Preserve existing encounteredDialogues and hskLevels from current save
-  try {
-    const existing = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
-    if (existing.encounteredDialogues) data.encounteredDialogues = existing.encounteredDialogues;
-    if (existing.stats && !stats) data.stats = existing.stats;
-    if (existing.hskLevels && !hskLevels) data.hskLevels = existing.hskLevels;
-  } catch (e) {}
-  // Local cache (instant)
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) {}
-  // Cloud save (non-blocking)
-  if (auth.currentUser) {
-    saveToCloud(auth.currentUser.uid, data).catch(e => console.warn('Cloud save failed:', e));
-  }
-};
-
-const loadGame = () => {
-  try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return null;
-    const data = JSON.parse(raw);
-    if (!data.stageNum || !data.srsMap) return null;
-    // Migrate v1 → v2
-    if (!data.version || data.version < 2) {
-      data.stats = defaultStats();
-      data.encounteredDialogues = [];
-      data.version = 2;
-    }
-    // Migrate v2 → v3: srsMap keys hanzi → id (supports split entries)
-    if (data.version < 3) {
-      const newSrs = {};
-      for (const [key, card] of Object.entries(data.srsMap)) {
-        const ids = HANZI_TO_IDS[key];
-        if (ids && ids.length > 1) {
-          // Split entry: copy progress to all new IDs (generous — user keeps credit)
-          ids.forEach(id => { newSrs[id] = { ...card }; });
-        } else if (ids) {
-          newSrs[ids[0]] = card;
-        } else {
-          // Unknown key (maybe removed word) — keep as-is
-          newSrs[key] = card;
-        }
-      }
-      data.srsMap = newSrs;
-      data.version = 3;
-    }
-    if (!data.stats) data.stats = defaultStats();
-    if (!data.encounteredDialogues) data.encounteredDialogues = [];
-    if (data.hskLevels && !Array.isArray(data.hskLevels)) data.hskLevels = null;
-    return data;
-  } catch (e) {
-    return null;
-  }
-};
-
-const clearSave = () => {
-  localStorage.removeItem(SAVE_KEY);
-  if (auth.currentUser) {
-    deleteCloudSave(auth.currentUser.uid).catch(e => console.warn('Cloud delete failed:', e));
-  }
-};
-
-// ============================================================
 // INTRO STORY SCREEN (shown on first new game)
 // ============================================================
 // Each page is an array of paragraphs (strings). Empty string = blank spacer line.
@@ -6575,6 +3336,9 @@ export default function HanziSamurai() {
   const encounteredDialoguesRef = useRef(new Set());
   const [vocabTab, setVocabTab] = useState('words'); // 'words' or 'cries'
   const [vocabSort, setVocabSort] = useState('default'); // 'default' | 'alpha' | 'alpha-desc' | 'mastery' | 'mastery-desc'
+  const [vocabTypeFilter, setVocabTypeFilter] = useState(''); // '' = all, 'noun' / 'verb' / etc.
+  const [grammarTipOpen, setGrammarTipOpen] = useState(null); // null or string key (e.g., 'separable')
+  const [sepVerbExpanded, setSepVerbExpanded] = useState(false); // expanded state for separable verb examples
   const [howToPlayStep, setHowToPlayStep] = useState(null); // null=hidden, 0+=current slide index
   const rafRef = useRef(null);
   const uiFadeRef = useRef(null); // DOM ref for UI fade overlay
@@ -6618,6 +3382,25 @@ export default function HanziSamurai() {
               }
               cloudData.srsMap = newSrs;
               cloudData.version = 3;
+            }
+            // Migrate cloud data v3 → v4 if needed (type-split entries)
+            if (cloudData.version < 4) {
+              const newSrs4 = {};
+              for (const [key, card] of Object.entries(cloudData.srsMap)) {
+                if (VOCAB_BY_ID[key]) {
+                  newSrs4[key] = card;
+                } else {
+                  const baseHanzi = key.replace(/_.*/, '');
+                  const ids = HANZI_TO_IDS[baseHanzi];
+                  if (ids && ids.length > 0) {
+                    ids.forEach(id => { if (!newSrs4[id]) newSrs4[id] = { ...card }; });
+                  } else {
+                    newSrs4[key] = card;
+                  }
+                }
+              }
+              cloudData.srsMap = newSrs4;
+              cloudData.version = 4;
             }
             setSrsMap(cloudData.srsMap);
             setStageNum(cloudData.stageNum || 1);
@@ -10676,9 +7459,22 @@ export default function HanziSamurai() {
       setHskLevels(next);
     };
     const handleHskBegin = (chosenLevels) => {
-      const skills = selectStageSkills(ALL_VOCAB, {}, 1, chosenLevels);
+      // Pre-populate lower HSK levels as unlocked (seen but unmastered) when starting higher
+      const preloadSrs = {};
+      if (chosenLevels) {
+        const maxLevel = chosenLevels[2] ? 3 : chosenLevels[1] ? 2 : 1;
+        if (maxLevel >= 2) {
+          for (const v of ALL_VOCAB) {
+            if (v.hsk < maxLevel) {
+              preloadSrs[v.id] = { interval: 0, repetitions: 0, easeFactor: 2.5, nextReview: 0, lastSeen: Date.now() };
+            }
+          }
+        }
+      }
+      const skills = selectStageSkills(ALL_VOCAB, preloadSrs, 1, chosenLevels);
       setStageSkills(skills);
       setIntroLines({ skills });
+      if (Object.keys(preloadSrs).length > 0) setSrsMap(preloadSrs);
       setGameState('intro');
     };
     return (
@@ -10886,6 +7682,8 @@ export default function HanziSamurai() {
         const next = [...flippedCards];
         next[i] = true;
         setFlippedCards(next);
+        // Play word audio on first flip
+        if (stageSkills[i]?.vocab?.hanzi) speakChinese(stageSkills[i].vocab.hanzi);
       }
     };
     return (
@@ -10918,11 +7716,18 @@ export default function HanziSamurai() {
             return (
               <div
                 key={i}
-                onClick={() => handleFlip(i)}
+                onClick={() => {
+                  if (flippedCards[i]) {
+                    // Re-tap: replay audio
+                    if (stageSkills[i]?.vocab?.hanzi) speakChinese(stageSkills[i].vocab.hanzi);
+                  } else {
+                    handleFlip(i);
+                  }
+                }}
                 style={{
                   width: `${cardW}px`, height: `${cardH}px`,
                   perspective: '600px',
-                  cursor: isFlipped ? 'default' : 'pointer',
+                  cursor: 'pointer',
                   animation: `fadeInUp 0.6s ease-out ${0.15 * i + 0.3}s both`,
                 }}
               >
@@ -11061,6 +7866,11 @@ export default function HanziSamurai() {
                     }}>
                       {skill.vocab.english}
                     </div>
+                    {/* Speaker hint */}
+                    <div style={{
+                      position: 'absolute', bottom: '6px', right: '8px',
+                      fontSize: '10px', color: '#94a3b8', opacity: 0.5,
+                    }}>🔊</div>
                   </div>
                 </div>
               </div>
@@ -11805,6 +8615,7 @@ export default function HanziSamurai() {
     // Filter vocab: only show studied words, then by HSK level and search
     let filtered = ALL_VOCAB.filter(isStudied);
     if (vocabHskFilter > 0) filtered = filtered.filter(v => (v.hsk || 1) === vocabHskFilter);
+    if (vocabTypeFilter) filtered = filtered.filter(v => v.type === vocabTypeFilter);
     if (searchLower) {
       filtered = filtered.filter(v =>
         v.hanzi.includes(searchLower) ||
@@ -11873,7 +8684,7 @@ export default function HanziSamurai() {
             </div>
             <div className="flex gap-1 md:gap-2">
               <button onClick={() => setVocabTab(vocabTab === 'words' ? 'cries' : 'words')} className={`px-2 md:px-3 py-1 rounded text-[10px] md:text-xs font-bold transition-colors ${vocabTab === 'cries' ? 'bg-red-700 text-red-100' : 'bg-stone-700 text-stone-400 hover:bg-stone-600'}`}>{vocabTab === 'words' ? '⚔️ Cries' : '📖 Words'}</button>
-              <button onClick={() => { setGameState('menu'); setVocabSearch(''); setVocabHskFilter(0); setVocabSort('default'); setVocabTab('words'); setVocabDetail(null); }} className="px-2 md:px-3 py-1 bg-stone-700 text-stone-300 rounded hover:bg-stone-600 text-[10px] md:text-xs">✕ Back</button>
+              <button onClick={() => { setGameState('menu'); setVocabSearch(''); setVocabHskFilter(0); setVocabTypeFilter(''); setVocabSort('default'); setVocabTab('words'); setVocabDetail(null); }} className="px-2 md:px-3 py-1 bg-stone-700 text-stone-300 rounded hover:bg-stone-600 text-[10px] md:text-xs">✕ Back</button>
             </div>
           </div>
 
@@ -11924,7 +8735,28 @@ export default function HanziSamurai() {
                   </button>
                 </div>
               </div>
-              {(vocabSearch || vocabHskFilter > 0) && (
+              {/* Type filter chips — scrollable row */}
+              {(() => {
+                const studiedTypes = [...new Set(ALL_VOCAB.filter(isStudied).map(v => v.type).filter(Boolean))];
+                // Sort by frequency desc
+                const typeCounts = {};
+                ALL_VOCAB.filter(isStudied).forEach(v => { if (v.type) typeCounts[v.type] = (typeCounts[v.type] || 0) + 1; });
+                studiedTypes.sort((a, b) => (typeCounts[b] || 0) - (typeCounts[a] || 0));
+                if (studiedTypes.length === 0) return null;
+                return (
+                  <div className="flex gap-1 mt-1.5 overflow-x-auto pb-1 scrollbar-thin">
+                    {studiedTypes.map(t => (
+                      <button key={t} onClick={() => setVocabTypeFilter(vocabTypeFilter === t ? '' : t)}
+                        className={`px-2 py-0.5 rounded text-[9px] font-bold whitespace-nowrap transition-colors ${
+                          vocabTypeFilter === t ? (TYPE_STYLES[t]?.bg || 'bg-stone-600 text-stone-200') : 'bg-stone-800 text-stone-500 hover:bg-stone-700'
+                        }`}>
+                        {TYPE_STYLES[t]?.label || t}
+                      </button>
+                    ))}
+                  </div>
+                );
+              })()}
+              {(vocabSearch || vocabHskFilter > 0 || vocabTypeFilter) && (
                 <p className="text-stone-500 text-[10px] mt-1">{filtered.length} words found</p>
               )}
             </>
@@ -12018,8 +8850,13 @@ export default function HanziSamurai() {
                             ) : (
                               <div className="text-stone-600 text-[7px] mt-0.5">—</div>
                             )}
-                            {/* Vocab annotation indicators */}
-                            <div className="flex justify-center gap-1 mt-0.5">
+                            {/* Type + annotation indicators */}
+                            <div className="flex justify-center items-center gap-1 mt-0.5 flex-wrap">
+                              {v.type && TYPE_STYLES[v.type] && (
+                                <span className={`text-[7px] px-1 rounded ${TYPE_STYLES[v.type].bg}`}>
+                                  {TYPE_STYLES[v.type].label.split(' ')[0]}
+                                </span>
+                              )}
                               {SEPARABLE_VERBS.has(v.hanzi) && <span className="text-[7px] text-violet-400/70" title="Separable verb">离合</span>}
                               {SYNONYM_MAP.has(v.id) && <span className="text-[7px] text-amber-500/60" title="Has alternate form">≈</span>}
                             </div>
@@ -12033,6 +8870,59 @@ export default function HanziSamurai() {
             )
           )}
         </div>
+
+        {/* ===== GRAMMAR TIPS MODAL ===== */}
+        {grammarTipOpen === 'separable' && (
+          <div
+            className="absolute inset-0 z-[60] flex items-center justify-center"
+            style={{ background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(8px)' }}
+            onClick={(e) => { if (e.target === e.currentTarget) setGrammarTipOpen(null); }}
+          >
+            <div className="bg-stone-950 border border-violet-700/40 rounded-2xl w-[92%] max-w-sm max-h-[80vh] overflow-y-auto shadow-2xl" style={{ animation: 'fadeInUp 0.25s ease-out' }}>
+              <div className="px-4 pt-3 pb-2 flex items-center justify-between border-b border-stone-800/50">
+                <div className="flex items-center gap-2">
+                  <span className="text-violet-300 font-bold text-sm">💡 Grammar Tip</span>
+                  <span className="text-violet-400/60 text-[10px]">离合词</span>
+                </div>
+                <button onClick={() => setGrammarTipOpen(null)} className="text-stone-600 hover:text-stone-400 text-xs transition-colors">✕</button>
+              </div>
+              <div className="px-4 py-3 space-y-3 text-stone-300 text-xs leading-relaxed">
+                <div>
+                  <h3 className="text-violet-300 font-bold text-sm mb-1">Separable Verbs (离合词)</h3>
+                  <p className="text-stone-400">These are verb-object compounds that <em>look</em> like single words but can be split apart in certain grammar patterns. The verb and object separate when other elements need to go between them.</p>
+                </div>
+                <div>
+                  <h4 className="text-violet-300/80 font-bold text-xs mb-1">Common Split Patterns</h4>
+                  <div className="space-y-1.5">
+                    <div className="bg-stone-900/50 rounded px-2.5 py-1.5">
+                      <p className="text-violet-200/80 font-medium" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>V + 了 + O</p>
+                      <p className="text-stone-500 text-[10px]">Past tense: 吃了饭 (ate), 见了面 (met)</p>
+                    </div>
+                    <div className="bg-stone-900/50 rounded px-2.5 py-1.5">
+                      <p className="text-violet-200/80 font-medium" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>V + 过 + O</p>
+                      <p className="text-stone-500 text-[10px]">Experience: 见过面 (have met), 结过婚 (been married)</p>
+                    </div>
+                    <div className="bg-stone-900/50 rounded px-2.5 py-1.5">
+                      <p className="text-violet-200/80 font-medium" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>V + 不/不了 + O</p>
+                      <p className="text-stone-500 text-[10px]">Inability: 睡不着觉 (can't sleep), 帮不了忙 (can't help)</p>
+                    </div>
+                    <div className="bg-stone-900/50 rounded px-2.5 py-1.5">
+                      <p className="text-violet-200/80 font-medium" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>V + modifier + O</p>
+                      <p className="text-stone-500 text-[10px]">Insert quantity/adjective: 唱一首歌 (sing a song), 生他的气 (angry at him)</p>
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <h4 className="text-violet-300/80 font-bold text-xs mb-1">Key Rule</h4>
+                  <p className="text-stone-400">You <strong className="text-stone-300">cannot</strong> put 了 <em>after</em> the whole word. Say 吃了饭, not 吃饭了. The aspect marker goes <em>between</em> the verb and object.</p>
+                </div>
+                <div className="bg-violet-950/40 border border-violet-500/20 rounded px-2.5 py-2">
+                  <p className="text-violet-300/70 text-[10px]">Tip: When you see a 离合词 badge on a word, try making sentences where you split it — this is key to sounding natural in Chinese!</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* ===== VOCAB DETAIL MODAL ===== */}
         {vocabDetail && (() => {
@@ -12052,6 +8942,7 @@ export default function HanziSamurai() {
             setSwipeAnim(dir === 'left' ? 'exit-left' : 'exit-right');
             setTimeout(() => {
               setBreakdownOpen(false);
+              setSepVerbExpanded(false);
               setVocabDetail(target);
               setSwipeAnim(dir === 'left' ? 'enter-right' : 'enter-left');
               setTimeout(() => setSwipeAnim('done'), 250);
@@ -12115,6 +9006,11 @@ export default function HanziSamurai() {
                 {/* HSK badge + mastery — inline bar */}
                 <div className="flex items-center gap-3 px-4 pb-2">
                   <span className={`${dvC.badge} text-[9px] font-bold px-1.5 py-0.5 rounded`}>HSK {dvLvl}</span>
+                  {dv.type && TYPE_STYLES[dv.type] && (
+                    <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${TYPE_STYLES[dv.type].bg}`}>
+                      {TYPE_STYLES[dv.type].label}
+                    </span>
+                  )}
                   <div className="flex items-center gap-1">
                     <span className="text-stone-600 text-[9px]">Mastery</span>
                     <div className="flex gap-0.5">
@@ -12125,18 +9021,55 @@ export default function HanziSamurai() {
                   </div>
                 </div>
 
-                {/* Separable verb (离合词) callout — prominent highlight */}
-                {SEPARABLE_VERBS.has(dv.hanzi) && (
-                  <div className="mx-4 mb-2 px-3 py-2 rounded-lg bg-violet-950/60 border border-violet-500/30">
-                    <div className="flex items-center gap-2">
-                      <span className="text-violet-300 font-bold text-xs">离合词</span>
-                      <span className="text-violet-400/80 text-[10px]">Separable Verb</span>
+                {/* Separable verb (离合词) callout — expandable with multiple examples + grammar tips link */}
+                {SEPARABLE_VERBS.has(dv.hanzi) && (() => {
+                  const exList = SEPARABLE_EXAMPLES[dv.hanzi] || [];
+                  const firstEx = exList[0];
+                  const restEx = exList.slice(1);
+                  return (
+                    <div className="mx-4 mb-2 px-3 py-2 rounded-lg bg-violet-950/60 border border-violet-500/30">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <span className="text-violet-300 font-bold text-xs">离合词</span>
+                          <span className="text-violet-400/80 text-[10px]">Separable Verb</span>
+                        </div>
+                        <button
+                          onClick={(e) => { e.stopPropagation(); setGrammarTipOpen('separable'); }}
+                          className="text-violet-400/60 hover:text-violet-300 text-[9px] transition-colors"
+                        >💡 Learn more</button>
+                      </div>
+                      {firstEx && (
+                        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 mt-1">
+                          <span className="text-violet-200/80 font-medium text-xs" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{firstEx.zh}</span>
+                          <span className="text-violet-400/50 text-[9px]">{firstEx.py}</span>
+                          <span className="text-violet-300/40 text-[9px] italic">{firstEx.en}</span>
+                        </div>
+                      )}
+                      {restEx.length > 0 && (
+                        <>
+                          <button
+                            onClick={(e) => { e.stopPropagation(); setSepVerbExpanded(o => !o); }}
+                            className="flex items-center gap-1 mt-1 text-violet-400/50 hover:text-violet-300/60 transition-colors"
+                          >
+                            <span className={`text-[8px] transition-transform ${sepVerbExpanded ? 'rotate-90' : ''}`}>▶</span>
+                            <span className="text-[8px]">{sepVerbExpanded ? 'Hide' : `+${restEx.length} more example${restEx.length > 1 ? 's' : ''}`}</span>
+                          </button>
+                          {sepVerbExpanded && (
+                            <div className="mt-1 space-y-0.5" style={{ animation: 'fadeInUp 0.15s ease-out' }}>
+                              {restEx.map((ex, j) => (
+                                <div key={j} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                                  <span className="text-violet-200/80 font-medium text-xs" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{ex.zh}</span>
+                                  <span className="text-violet-400/50 text-[9px]">{ex.py}</span>
+                                  <span className="text-violet-300/40 text-[9px] italic">{ex.en}</span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </>
+                      )}
                     </div>
-                    <p className="text-violet-300/60 text-[9px] mt-0.5 leading-snug">
-                      Can be split: <span className="text-violet-200/80 font-medium">{SEPARABLE_EXAMPLES[dv.hanzi] || dv.hanzi}</span>
-                    </p>
-                  </div>
-                )}
+                  );
+                })()}
 
                 {/* Synonym pairs — "also appears as" (the 牛奶 problem) */}
                 {SYNONYM_MAP.has(dv.id) && (() => {
@@ -12150,12 +9083,12 @@ export default function HanziSamurai() {
                       {synonyms.map(sib => (
                         <div
                           key={sib.id}
-                          onClick={() => { setBreakdownOpen(false); setVocabDetail(sib); }}
-                          className="flex items-center gap-2 py-0.5 cursor-pointer hover:bg-amber-900/20 rounded px-1 -mx-1 transition-colors"
+                          onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setVocabDetail(sib); }}
+                          className="flex flex-wrap items-baseline gap-x-2 gap-y-0 py-0.5 cursor-pointer hover:bg-amber-900/20 rounded px-1 -mx-1 transition-colors"
                         >
                           <span className="text-white text-sm font-medium" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{sib.hanzi}</span>
                           <span className="text-amber-400/60 text-[9px]">{sib.pinyin}</span>
-                          <span className="text-stone-600 text-[8px]">= same meaning</span>
+                          <span className="text-amber-300/40 text-[9px] italic truncate max-w-[140px]">{sib.english}</span>
                         </div>
                       ))}
                     </div>
@@ -12669,7 +9602,8 @@ export default function HanziSamurai() {
                 const onCooldown = s && s.skills[i] && s.skills[i].cooldown > 0;
                 return (
                   <div key={i} className="relative w-[60px] h-[60px]">
-                    <button
+                    <div
+                      role="button"
                       className="w-full h-full rounded-xl flex items-center justify-center border-2"
                       style={{
                         background: onCooldown ? '#333' : (isCharging ? `${skill.element.color}ee` : `${skill.element.color}cc`),
@@ -12679,14 +9613,15 @@ export default function HanziSamurai() {
                         opacity: onCooldown ? 0.4 : 1,
                         padding: '1px',
                         animation: isCharging ? 'chargeGlow 0.4s ease-in-out infinite, chargeReady 0.5s ease-in-out infinite 0.6s' : 'none',
-                        userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none',
+                        touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none',
                       }}
-                      onTouchStart={(e) => { e.preventDefault(); handleTouchStart(`skill${i}`); }}
-                      onTouchEnd={(e) => { e.preventDefault(); handleTouchEnd(`skill${i}`); }}
-                      onTouchCancel={(e) => { e.preventDefault(); handleTouchEnd(`skill${i}`); }}
+                      onTouchStart={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchStart(`skill${i}`); }}
+                      onTouchEnd={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchEnd(`skill${i}`); }}
+                      onTouchCancel={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchEnd(`skill${i}`); }}
+                      onContextMenu={(e) => e.preventDefault()}
                     >
                       <span style={{ color: '#fff', fontSize: '11px', lineHeight: 1.1, fontWeight: 'bold', textAlign: 'center', wordBreak: 'break-word', maxWidth: '54px', overflow: 'visible', userSelect: 'none', WebkitUserSelect: 'none', pointerEvents: 'none' }}>{skill.vocab.pinyin}</span>
-                    </button>
+                    </div>
                     {/* Charge ring indicator — CSS animated from 0 to full over 600ms */}
                     {isCharging && (
                       <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 60 60">
