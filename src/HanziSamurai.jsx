@@ -3294,6 +3294,7 @@ export default function HanziSamurai() {
   const [scrollBanners, setScrollBanners] = useState([]);  // Array of banners for stacking
   const [chargingSkillIdx, setChargingSkillIdx] = useState(null);  // React state mirror for mobile button re-render
   const [showNewGameConfirm, setShowNewGameConfirm] = useState(false);
+  const [eraseConfirmText, setEraseConfirmText] = useState('');
   const [showSettings, setShowSettings] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
   const [feedbackText, setFeedbackText] = useState('');
@@ -8088,25 +8089,14 @@ export default function HanziSamurai() {
               Support the Developer
             </button>
 
-            {/* How to Play + New Game — secondary row */}
-            <div className={isPortrait ? 'flex flex-col gap-2' : 'flex gap-1.5'}>
-              <button
-                onClick={() => setHowToPlayStep(0)}
-                className={`${isPortrait ? 'w-full' : 'flex-1'} ${isPortrait ? 'py-2' : 'py-1'} text-[11px] rounded transition-all text-left px-3`}
-                style={{ background: 'transparent', color: '#8a7a6a', border: '1px solid #3a3025', borderLeft: '3px solid #3a3025' }}
-              >
-                How to Play
-              </button>
-              {savedGame && (
-                <button
-                  onClick={menuAction(() => setShowNewGameConfirm(true))}
-                  className={`${isPortrait ? 'w-full' : 'flex-1'} ${isPortrait ? 'py-2' : 'py-1'} text-[11px] rounded transition-all text-left px-3`}
-                  style={{ background: 'transparent', color: '#7a6a5a', border: '1px solid #3a3025', borderLeft: '3px solid #3a3025' }}
-                >
-                  New Game
-                </button>
-              )}
-            </div>
+            {/* How to Play */}
+            <button
+              onClick={() => setHowToPlayStep(0)}
+              className={`w-full ${isPortrait ? 'py-2' : 'py-1'} text-[11px] rounded transition-all text-left px-3`}
+              style={{ background: 'transparent', color: '#8a7a6a', border: '1px solid #3a3025', borderLeft: '3px solid #3a3025' }}
+            >
+              How to Play
+            </button>
 
           </div>
 
@@ -8154,41 +8144,6 @@ export default function HanziSamurai() {
         <div className="absolute w-full text-center z-10" style={{ bottom: 'calc(8px + env(safe-area-inset-bottom, 0px))' }}>
           <p style={{ fontSize: '8px', color: '#4a3a2a', letterSpacing: '0.1em' }}>Accidental Learning • v0.7.2</p>
         </div>
-
-        {/* New Game confirmation modal */}
-        {showNewGameConfirm && (
-          <div className="absolute inset-0 flex items-center justify-center z-50" style={{ background: 'rgba(20,12,8,0.85)', backdropFilter: 'blur(4px)' }}>
-            <div className="rounded-lg p-5 max-w-xs text-center" style={{ background: '#2a1c14', border: '1px solid #4a3a2a' }}>
-              <h3 className="text-sm font-bold mb-2" style={{ color: '#d4442e' }}>Start New Game?</h3>
-              <p className="text-xs mb-4" style={{ color: '#8a7a6a' }}>
-                This will erase all progress ({studiedCount} words, stage {savedGame.stageNum}).
-              </p>
-              <div className="flex gap-3 justify-center">
-                <button
-                  onClick={() => setShowNewGameConfirm(false)}
-                  className="px-4 py-2 rounded text-xs font-bold" style={{ background: '#3a2a1a', color: '#8a7a6a' }}
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={() => {
-                    setShowNewGameConfirm(false);
-                    setIsEndless(false);
-                    clearSave();
-                    setSrsMap({});
-                    setStageNum(1);
-                    setHskLevels(null);
-                    masterUsedThisGame.current = false;
-                    setGameState('hskSelect');
-                  }}
-                  className="px-4 py-2 rounded text-xs font-bold" style={{ background: '#a52422', color: '#f5e6d0' }}
-                >
-                  Erase & Start
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
 
         {/* How to Play overlay */}
         {howToPlayStep !== null && (() => {
@@ -8403,6 +8358,71 @@ export default function HanziSamurai() {
                   <span className="text-xs" style={{ color: '#6a5a42' }}>Not signed in</span>
                 )}
               </div>
+
+              {/* New Game — requires typing 'erase' to confirm */}
+              {savedGame && (
+                <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
+                  <label className="text-[10px] font-bold block mb-1" style={{ color: '#9a8a6a' }}>Reset Progress</label>
+                  {!showNewGameConfirm ? (
+                    <button
+                      onClick={() => { setShowNewGameConfirm(true); setEraseConfirmText(''); }}
+                      className="text-[10px]"
+                      style={{ color: '#a04040', padding: 0, background: 'none', border: 'none' }}
+                    >
+                      Start New Game
+                    </button>
+                  ) : (
+                    <div style={{ animation: 'fadeInUp 0.15s ease-out' }}>
+                      <p className="text-[10px] mb-1.5" style={{ color: '#8a7a6a' }}>
+                        This will erase all progress ({studiedCount} words, stage {savedGame.stageNum}). Type <strong style={{ color: '#d4442e' }}>erase</strong> to confirm.
+                      </p>
+                      <div className="flex gap-2 items-center">
+                        <input
+                          type="text"
+                          value={eraseConfirmText}
+                          onChange={e => setEraseConfirmText(e.target.value.toLowerCase())}
+                          placeholder="type erase"
+                          className="flex-1 text-xs px-2 py-1 rounded"
+                          style={{ background: '#1a120c', color: '#d4c4a0', border: '1px solid #3a2a1a', outline: 'none' }}
+                          autoFocus
+                        />
+                        <button
+                          onClick={() => {
+                            if (eraseConfirmText === 'erase') {
+                              setShowNewGameConfirm(false);
+                              setEraseConfirmText('');
+                              setShowSettings(false);
+                              setIsEndless(false);
+                              clearSave();
+                              setSrsMap({});
+                              setStageNum(1);
+                              setHskLevels(null);
+                              masterUsedThisGame.current = false;
+                              setGameState('hskSelect');
+                            }
+                          }}
+                          className="text-[10px] font-bold px-2 py-1 rounded transition-all"
+                          style={{
+                            background: eraseConfirmText === 'erase' ? '#a52422' : '#2a1a12',
+                            color: eraseConfirmText === 'erase' ? '#f5e6d0' : '#5a4a3a',
+                            border: 'none',
+                          }}
+                          disabled={eraseConfirmText !== 'erase'}
+                        >
+                          Confirm
+                        </button>
+                        <button
+                          onClick={() => { setShowNewGameConfirm(false); setEraseConfirmText(''); }}
+                          className="text-[10px]"
+                          style={{ color: '#7a6a52', padding: 0, background: 'none', border: 'none' }}
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Data & Privacy */}
               <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
@@ -8901,7 +8921,7 @@ export default function HanziSamurai() {
         {/* ===== GRAMMAR TIPS MODAL ===== */}
         {grammarTipOpen === 'separable' && (
           <div
-            className="absolute inset-0 z-[60] flex items-center justify-center"
+            className="fixed inset-0 z-[60] flex items-center justify-center"
             style={{ background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(8px)' }}
             onClick={(e) => { if (e.target === e.currentTarget) setGrammarTipOpen(null); }}
           >
@@ -8954,7 +8974,7 @@ export default function HanziSamurai() {
         {/* ===== WORD VARIANTS GRAMMAR TIP MODAL ===== */}
         {grammarTipOpen === 'synonym' && (
           <div
-            className="absolute inset-0 z-[60] flex items-center justify-center"
+            className="fixed inset-0 z-[60] flex items-center justify-center"
             style={{ background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(8px)' }}
             onClick={(e) => { if (e.target === e.currentTarget) setGrammarTipOpen(null); }}
           >
@@ -9195,6 +9215,9 @@ export default function HanziSamurai() {
                     )}
                   </div>
                 )}
+
+                {/* Divider */}
+                <div className="border-t border-stone-800/50 mx-4" />
 
                 {/* Example sentences — compact */}
                 {dvExamples.length > 0 ? (
