@@ -4,6 +4,7 @@ import { auth, signInWithGoogle, signOutUser, onAuthChange, saveToCloud, loadFro
 import { ALL_VOCAB, HANZI_TO_IDS, MULTI_MEANING, VOCAB_BY_ID, SYNONYM_MAP, EXAMPLE_SENTENCES } from './constants/vocabData.js';
 import { SEPARABLE_VERBS, SEPARABLE_EXAMPLES } from './constants/separableVerbs.js';
 import TYPE_STYLES from './constants/typeStyles.js';
+import PARTICLE_GRAMMAR from './constants/particleGrammar.js';
 import WORD_BREAKDOWN from './constants/wordBreakdown.js';
 import ENEMY_DIALOGUES from './constants/enemyDialogues.js';
 import { LOCATION_THEMES, getLocationTheme } from './constants/locationThemes.js';
@@ -8675,135 +8676,116 @@ export default function HanziSamurai() {
 
     return (
       <div className={`${vocabContainer} bg-gradient-to-b from-stone-950 to-stone-900 flex flex-col overflow-hidden relative`} style={{ ...vocabStyle, paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
-        {/* Header */}
-        <div className="px-3 md:px-4 pt-2 pb-2 border-b border-stone-800/60 shrink-0">
-          {/* Title row + tabs + close */}
-          <div className="flex justify-between items-center">
-            <div className="flex items-center gap-2">
+        {/* Header — clean & minimal */}
+        <div className="px-3 md:px-4 pt-2.5 pb-2 shrink-0">
+          {/* Top row: tabs + word count + close */}
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
               <button
                 onClick={() => setVocabTab('words')}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors ${vocabTab === 'words' ? 'bg-amber-600/90 text-white shadow-sm shadow-amber-900/30' : 'bg-stone-800 text-stone-500 hover:text-stone-300'}`}
-              >📖 Words</button>
+                className={`text-xs font-bold pb-0.5 transition-colors border-b-2 ${vocabTab === 'words' ? 'text-amber-400 border-amber-500' : 'text-stone-500 border-transparent hover:text-stone-300'}`}
+              >Words</button>
               <button
                 onClick={() => setVocabTab('cries')}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors ${vocabTab === 'cries' ? 'bg-red-700/90 text-white shadow-sm shadow-red-900/30' : 'bg-stone-800 text-stone-500 hover:text-stone-300'}`}
-              >⚔️ Cries</button>
+                className={`text-xs font-bold pb-0.5 transition-colors border-b-2 ${vocabTab === 'cries' ? 'text-red-400 border-red-500' : 'text-stone-500 border-transparent hover:text-stone-300'}`}
+              >Battle Cries</button>
             </div>
-            <button onClick={() => { setGameState('menu'); setVocabSearch(''); setVocabHskFilter(0); setVocabTypeFilter(''); setVocabSort('default'); setVocabTab('words'); setVocabDetail(null); }} className="w-7 h-7 flex items-center justify-center rounded-full bg-stone-800/80 hover:bg-stone-700 text-stone-500 hover:text-stone-300 text-xs transition-colors">✕</button>
+            <div className="flex items-center gap-2">
+              {vocabTab === 'words' && (
+                <span className="text-stone-600 text-[10px]">{totalStudied}/{ALL_VOCAB.length}</span>
+              )}
+              {vocabTab === 'cries' && (
+                <span className="text-stone-600 text-[10px]">{encounteredDialogues.length}/{ENEMY_DIALOGUES.length}</span>
+              )}
+              <button onClick={() => { setGameState('menu'); setVocabSearch(''); setVocabHskFilter(0); setVocabTypeFilter(''); setVocabSort('default'); setVocabTab('words'); setVocabDetail(null); }} className="w-6 h-6 flex items-center justify-center rounded-full hover:bg-stone-800 text-stone-600 hover:text-stone-400 text-[10px] transition-colors">✕</button>
+            </div>
           </div>
 
-          {/* Progress bar (words tab) or collection count (cries tab) */}
-          {vocabTab === 'words' ? (
-            <div className="mt-2">
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-stone-500 text-[10px] font-medium">{totalStudied} / {ALL_VOCAB.length} words studied</span>
-                <span className="text-amber-500/70 text-[10px] font-bold">{Math.round((totalStudied / ALL_VOCAB.length) * 100)}%</span>
-              </div>
-              <div className="h-1.5 bg-stone-800 rounded-full overflow-hidden">
-                <div className="h-full bg-gradient-to-r from-amber-600 to-amber-400 rounded-full transition-all duration-500" style={{ width: `${Math.round((totalStudied / ALL_VOCAB.length) * 100)}%` }} />
-              </div>
-              {/* Mini HSK level breakdown */}
-              <div className="flex gap-2 mt-1.5">
-                {[1, 2, 3].map(lvl => {
-                  const studied = hskStudied[lvl] || 0;
-                  const total = hskTotals[lvl] || 1;
-                  const c = levelColors[lvl] || levelColors[1];
-                  return (
-                    <div key={lvl} className="flex items-center gap-1 flex-1">
-                      <span className={`${c.text} text-[9px] font-bold`}>H{lvl}</span>
-                      <div className="flex-1 h-1 bg-stone-800 rounded-full overflow-hidden">
-                        <div className={`h-full ${c.bar} rounded-full`} style={{ width: `${Math.round((studied / total) * 100)}%` }} />
-                      </div>
-                      <span className="text-stone-600 text-[8px]">{studied}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          ) : (
-            <p className="text-stone-500 text-[10px] mt-1.5">{encounteredDialogues.length} / {ENEMY_DIALOGUES.length} collected</p>
-          )}
-
-          {/* Search + Filters (words tab only) */}
+          {/* Search + Filters (words tab only) — single compact row */}
           {vocabTab === 'words' && (
-            <>
+            <div className="mt-2 flex flex-col gap-1.5">
               {/* Search bar */}
-              <div className="relative mt-2">
+              <div className="relative">
                 <input
                   type="text"
-                  placeholder="Search hanzi, pinyin, or meaning..."
+                  placeholder="Search..."
                   value={vocabSearch}
                   onChange={(e) => setVocabSearch(e.target.value)}
-                  className="w-full bg-stone-800/80 border border-stone-700/50 rounded-lg px-3 py-1.5 text-stone-200 text-xs placeholder-stone-600 focus:outline-none focus:border-amber-500/50 transition-colors"
+                  className="w-full bg-stone-800/60 border border-stone-700/40 rounded-lg px-3 py-1 text-stone-200 text-xs placeholder-stone-600 focus:outline-none focus:border-amber-500/40 transition-colors"
                 />
                 {vocabSearch && (
-                  <button onClick={() => setVocabSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-300 text-xs">✕</button>
+                  <button onClick={() => setVocabSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-300 text-[10px]">✕</button>
                 )}
               </div>
 
-              {/* HSK filter + Sort — compact row */}
-              <div className="flex items-center gap-1 mt-1.5 overflow-x-auto">
-                {[0, 1, 2, 3].map(lvl => (
-                  <button
-                    key={lvl}
-                    onClick={() => setVocabHskFilter(vocabHskFilter === lvl ? 0 : lvl)}
-                    className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition-colors whitespace-nowrap ${
-                      vocabHskFilter === lvl
-                        ? (lvl === 0 ? 'bg-amber-600 text-white' : `${(levelColors[lvl] || levelColors[1]).badge}`)
-                        : 'bg-stone-800 text-stone-500 hover:bg-stone-700'
-                    }`}
-                  >
-                    {lvl === 0 ? 'All' : `HSK ${lvl}`}
-                  </button>
-                ))}
-                <div className="w-px h-4 bg-stone-700/40 mx-0.5 shrink-0" />
-                <button
-                  onClick={() => setVocabSort(s => s === 'alpha' ? 'alpha-desc' : s === 'alpha-desc' ? 'default' : 'alpha')}
-                  className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition-colors whitespace-nowrap ${
-                    vocabSort.startsWith('alpha') ? 'bg-amber-600 text-white' : 'bg-stone-800 text-stone-500 hover:bg-stone-700'
-                  }`}
+              {/* Compact filter row: HSK dropdown + Type dropdown + Sort */}
+              <div className="flex items-center gap-1.5">
+                {/* HSK level filter */}
+                <select
+                  value={vocabHskFilter}
+                  onChange={(e) => setVocabHskFilter(Number(e.target.value))}
+                  className="bg-stone-800/60 border border-stone-700/40 rounded-md px-1.5 py-0.5 text-[10px] text-stone-400 focus:outline-none focus:border-amber-500/40 transition-colors cursor-pointer"
                 >
-                  {vocabSort === 'alpha' ? 'A → Z' : vocabSort === 'alpha-desc' ? 'Z → A' : 'A-Z'}
-                </button>
-                <button
-                  onClick={() => setVocabSort(s => s === 'mastery-desc' ? 'mastery' : s === 'mastery' ? 'default' : 'mastery-desc')}
-                  className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition-colors whitespace-nowrap ${
-                    vocabSort.startsWith('mastery') ? 'bg-amber-600 text-white' : 'bg-stone-800 text-stone-500 hover:bg-stone-700'
-                  }`}
+                  <option value={0}>All HSK</option>
+                  <option value={1}>HSK 1</option>
+                  <option value={2}>HSK 2</option>
+                  <option value={3}>HSK 3</option>
+                </select>
+
+                {/* Type filter */}
+                {(() => {
+                  const studiedTypes = [...new Set(ALL_VOCAB.filter(isStudied).map(v => v.type).filter(Boolean))];
+                  const typeCounts = {};
+                  ALL_VOCAB.filter(isStudied).forEach(v => { if (v.type) typeCounts[v.type] = (typeCounts[v.type] || 0) + 1; });
+                  studiedTypes.sort((a, b) => (typeCounts[b] || 0) - (typeCounts[a] || 0));
+                  if (studiedTypes.length === 0) return null;
+                  return (
+                    <select
+                      value={vocabTypeFilter}
+                      onChange={(e) => setVocabTypeFilter(e.target.value)}
+                      className="bg-stone-800/60 border border-stone-700/40 rounded-md px-1.5 py-0.5 text-[10px] text-stone-400 focus:outline-none focus:border-amber-500/40 transition-colors cursor-pointer"
+                      style={vocabTypeFilter && TYPE_STYLES[vocabTypeFilter]?.accent ? { borderColor: TYPE_STYLES[vocabTypeFilter].accent + '60' } : undefined}
+                    >
+                      <option value="">All Types</option>
+                      {studiedTypes.map(t => (
+                        <option key={t} value={t}>
+                          {(TYPE_STYLES[t]?.label.split(' ').slice(1).join(' ') || t)} ({typeCounts[t]})
+                        </option>
+                      ))}
+                    </select>
+                  );
+                })()}
+
+                {/* Sort dropdown */}
+                <select
+                  value={vocabSort}
+                  onChange={(e) => setVocabSort(e.target.value)}
+                  className="bg-stone-800/60 border border-stone-700/40 rounded-md px-1.5 py-0.5 text-[10px] text-stone-400 focus:outline-none focus:border-amber-500/40 transition-colors cursor-pointer ml-auto"
                 >
-                  {vocabSort === 'mastery-desc' ? 'Best ↓' : vocabSort === 'mastery' ? 'Worst ↓' : 'Mastery'}
-                </button>
+                  <option value="default">Default</option>
+                  <option value="alpha">A → Z</option>
+                  <option value="alpha-desc">Z → A</option>
+                  <option value="mastery-desc">Best first</option>
+                  <option value="mastery">Weakest first</option>
+                </select>
               </div>
 
-              {/* Type filter chips — scrollable row */}
-              {(() => {
-                const studiedTypes = [...new Set(ALL_VOCAB.filter(isStudied).map(v => v.type).filter(Boolean))];
-                const typeCounts = {};
-                ALL_VOCAB.filter(isStudied).forEach(v => { if (v.type) typeCounts[v.type] = (typeCounts[v.type] || 0) + 1; });
-                studiedTypes.sort((a, b) => (typeCounts[b] || 0) - (typeCounts[a] || 0));
-                if (studiedTypes.length === 0) return null;
-                return (
-                  <div className="flex gap-1 mt-1.5 overflow-x-auto pb-0.5 scrollbar-thin">
-                    {studiedTypes.map(t => (
-                      <button key={t} onClick={() => setVocabTypeFilter(vocabTypeFilter === t ? '' : t)}
-                        className={`px-2 py-0.5 rounded-md text-[9px] font-bold whitespace-nowrap transition-colors ${
-                          vocabTypeFilter === t ? (TYPE_STYLES[t]?.bg || 'bg-stone-600 text-stone-200') : 'bg-stone-800/60 text-stone-500 hover:bg-stone-700'
-                        }`}
-                        style={vocabTypeFilter === t && TYPE_STYLES[t]?.accent ? { borderBottom: `2px solid ${TYPE_STYLES[t].accent}` } : undefined}
-                      >
-                        {TYPE_STYLES[t]?.label || t}
-                        <span className="text-[7px] ml-0.5 opacity-50">{typeCounts[t]}</span>
-                      </button>
-                    ))}
-                  </div>
-                );
-              })()}
+              {/* Active filter count */}
               {(vocabSearch || vocabHskFilter > 0 || vocabTypeFilter) && (
-                <p className="text-stone-500 text-[10px] mt-1">{filtered.length} words found</p>
+                <div className="flex items-center justify-between">
+                  <span className="text-stone-600 text-[10px]">{filtered.length} results</span>
+                  <button
+                    onClick={() => { setVocabSearch(''); setVocabHskFilter(0); setVocabTypeFilter(''); setVocabSort('default'); }}
+                    className="text-stone-600 hover:text-stone-400 text-[9px] transition-colors"
+                  >Clear filters</button>
+                </div>
               )}
-            </>
+            </div>
           )}
         </div>
+
+        {/* Separator */}
+        <div className="h-px bg-stone-800/40" />
 
         {/* Content */}
         <div className="flex-1 overflow-y-auto px-2 md:px-4 pb-2">
@@ -8896,12 +8878,12 @@ export default function HanziSamurai() {
                             {/* Type + annotation indicators */}
                             <div className="flex justify-center items-center gap-1 mt-0.5 flex-wrap">
                               {v.type && TYPE_STYLES[v.type] && (
-                                <span className={`text-[8px] px-1 py-px rounded ${TYPE_STYLES[v.type].bg}`}>
-                                  {TYPE_STYLES[v.type].label.split(' ')[0]}
+                                <span className={`text-[7px] px-1 py-px rounded ${TYPE_STYLES[v.type].bg}`}>
+                                  {TYPE_STYLES[v.type].label.split(' ').slice(1).join(' ')}
                                 </span>
                               )}
-                              {SEPARABLE_VERBS.has(v.hanzi) && <span className="text-[8px] text-violet-400/80 font-medium" title="Separable verb">离合</span>}
-                              {SYNONYM_MAP.has(v.id) && <span className="text-[8px] text-amber-500/70 font-medium" title="Has alternate form">≈</span>}
+                              {SEPARABLE_VERBS.has(v.hanzi) && <span className="text-[7px] text-violet-400/80 font-medium" title="Separable verb">离合</span>}
+                              {SYNONYM_MAP.has(v.id) && <span className="text-[7px] text-amber-500/70 font-medium" title="Has alternate form">≈</span>}
                             </div>
                           </div>
                         );
@@ -9118,7 +9100,50 @@ export default function HanziSamurai() {
                   );
                 })()}
 
-                {/* Synonym pairs — "also appears as" (the 牛奶 problem) */}
+                {/* Particle grammar callout — unique explanation per particle word */}
+                {dv.type === 'particle' && PARTICLE_GRAMMAR[dv.hanzi] && (() => {
+                  const pg = PARTICLE_GRAMMAR[dv.hanzi];
+                  return (
+                    <div className="mx-4 mb-2 rounded-lg bg-stone-800/60 border border-stone-600/30 overflow-hidden">
+                      {/* Header */}
+                      <div className="flex items-center justify-between px-3 pt-2 pb-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-stone-300 font-bold text-xs">助词</span>
+                          <span className="text-stone-400/70 text-[10px]">{pg.function}</span>
+                        </div>
+                      </div>
+                      {/* Pattern */}
+                      <div className="flex items-center justify-center px-3 py-1.5">
+                        <span className="text-stone-200 text-sm font-mono tracking-wide bg-stone-700/40 px-3 py-1 rounded">{pg.pattern}</span>
+                      </div>
+                      {/* Grammar tip */}
+                      <div className="px-3 pb-1.5">
+                        <p className="text-stone-400/80 text-[10px] leading-relaxed">{pg.tip}</p>
+                      </div>
+                      {/* Examples */}
+                      {pg.examples.length > 0 && (
+                        <div className="px-3 pb-2 space-y-1">
+                          {pg.examples.map((ex, j) => (
+                            <div key={j} className="bg-stone-700/25 rounded px-2 py-1">
+                              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                                <span className="text-stone-200/90 font-medium text-xs" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>
+                                  {(() => {
+                                    const idx = ex.zh.indexOf(dv.hanzi);
+                                    if (idx === -1) return ex.zh;
+                                    return <>{ex.zh.slice(0, idx)}<span className="text-amber-300 font-bold">{dv.hanzi}</span>{ex.zh.slice(idx + dv.hanzi.length)}</>;
+                                  })()}
+                                </span>
+                                <span className="text-stone-500/50 text-[9px]">{ex.py}</span>
+                              </div>
+                              <div className="text-stone-400/40 text-[9px] italic">{ex.en}</div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+
                 {/* Synonym pairs — "also appears as" with mini-cards */}
                 {SYNONYM_MAP.has(dv.id) && (() => {
                   const synonyms = SYNONYM_MAP.get(dv.id)
@@ -9658,6 +9683,9 @@ export default function HanziSamurai() {
             onTouchStart={(e) => {
               e.preventDefault();
               tryFullscreen();
+              // Dismiss stage intro on any touch (including joystick zone)
+              const s = sRef.current;
+              if (s && s.stageIntro) { s.stageIntro = false; s.stageIntroFade = 30; return; }
               const touch = e.touches[0];
               const rect = e.currentTarget.getBoundingClientRect();
               joystickRef.current.active = true;
@@ -9709,6 +9737,7 @@ export default function HanziSamurai() {
                 const isCharging = chargingSkillIdx === i;
                 const s = sRef.current;
                 const onCooldown = s && s.skills[i] && s.skills[i].cooldown > 0;
+                const duringIntro = s && s.stageIntro;
                 return (
                   <div key={i} className="relative w-[60px] h-[60px]">
                     <div
@@ -9719,7 +9748,7 @@ export default function HanziSamurai() {
                         borderColor: onCooldown ? '#555' : (isCharging ? '#fff' : skill.element.color),
                         borderWidth: isCharging ? '3px' : '2px',
                         boxShadow: isCharging ? `0 0 24px ${skill.element.color}, 0 0 8px ${skill.element.color}, inset 0 0 12px rgba(255,255,255,0.2)` : 'none',
-                        opacity: onCooldown ? 0.4 : 1,
+                        opacity: duringIntro ? 0.3 : (onCooldown ? 0.4 : 1),
                         padding: '1px',
                         animation: isCharging ? 'chargeGlow 0.4s ease-in-out infinite, chargeReady 0.5s ease-in-out infinite 0.6s' : 'none',
                         touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none',

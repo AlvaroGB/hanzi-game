@@ -147,8 +147,9 @@ export const selectStageSkills = (allVocab, srsMap, stageNum, hskLevels = null) 
   const studied = allVocab.filter(v => srsMap[v.id]?.lastSeen > 0);
   const shuffle = arr => [...arr].sort(() => Math.random() - 0.5);
 
-  // Very first stage with no studied words: use element names as skills
-  if (stageNum === 1 && studied.length === 0) {
+  // Stage 1 ALWAYS uses element names as skills — no shields to break,
+  // and we want to teach the player how the four elements differ.
+  if (stageNum === 1) {
     return ELEMENT_VOCAB.map((v, i) => ({
       element: ELEMENTS[i],
       vocab: v,
