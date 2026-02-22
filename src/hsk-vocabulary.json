@@ -21,7 +21,7 @@
     "pinyin": "kànbìng",
     "hsk": 1,
     "english": "see a doctor",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "请坐",
@@ -37,7 +37,7 @@
     "pinyin": "jìde",
     "hsk": 1,
     "english": "remember",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "上班",
@@ -45,7 +45,7 @@
     "pinyin": "shàngbān",
     "hsk": 1,
     "english": "go to work",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "这儿",
@@ -61,7 +61,7 @@
     "pinyin": "qǐchuáng",
     "hsk": 1,
     "english": "get up",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "一点儿",
@@ -85,7 +85,7 @@
     "pinyin": "tīngdào",
     "hsk": 1,
     "english": "hear",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "回去",
@@ -93,7 +93,7 @@
     "pinyin": "huíqù",
     "hsk": 1,
     "english": "go back",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "哪里",
@@ -173,7 +173,7 @@
     "pinyin": "yīqǐ",
     "hsk": 1,
     "english": "together",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "帮忙",
@@ -189,7 +189,7 @@
     "pinyin": "xiàbān",
     "hsk": 1,
     "english": "get off work",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "一边",
@@ -237,7 +237,7 @@
     "pinyin": "wàngjì",
     "hsk": 1,
     "english": "forget",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "左边",
@@ -277,7 +277,7 @@
     "pinyin": "zhēn de",
     "hsk": 1,
     "english": "really",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "家里",
@@ -325,7 +325,7 @@
     "pinyin": "zuò xia",
     "hsk": 1,
     "english": "sit down",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "没什么",
@@ -493,7 +493,7 @@
     "pinyin": "hái yǒu",
     "hsk": 1,
     "english": "also",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "身体",
@@ -717,7 +717,7 @@
     "pinyin": "zì",
     "hsk": 1,
     "english": "character",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "说话",
@@ -805,7 +805,7 @@
     "pinyin": "fàn",
     "hsk": 1,
     "english": "meal",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "孩子",
@@ -1029,7 +1029,7 @@
     "pinyin": "dǎ qiú",
     "hsk": 1,
     "english": "play ball",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "课",
@@ -1037,7 +1037,7 @@
     "pinyin": "kè",
     "hsk": 1,
     "english": "class",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "打电话",
@@ -1045,7 +1045,7 @@
     "pinyin": "dǎ diànhuà",
     "hsk": 1,
     "english": "make a call",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "课文",
@@ -1101,7 +1101,7 @@
     "pinyin": "dǎchē",
     "hsk": 1,
     "english": "take a taxi",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "九",
@@ -1117,7 +1117,7 @@
     "pinyin": "chá",
     "hsk": 1,
     "english": "tea",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "对不起",
@@ -1197,7 +1197,7 @@
     "pinyin": "shēngbìng",
     "hsk": 1,
     "english": "get sick",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "放假",
@@ -1205,7 +1205,7 @@
     "pinyin": "fàngjià",
     "hsk": 1,
     "english": "have a holiday",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "生日",
@@ -1229,7 +1229,7 @@
     "pinyin": "shù",
     "hsk": 1,
     "english": "tree",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "星期",
@@ -1445,7 +1445,7 @@
     "pinyin": "bān",
     "hsk": 1,
     "english": "class",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "中文",
@@ -1597,7 +1597,7 @@
     "pinyin": "qiú",
     "hsk": 1,
     "english": "ball",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "也",
@@ -1741,7 +1741,7 @@
     "pinyin": "chūqù",
     "hsk": 1,
     "english": "go out",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "喝",
@@ -1765,7 +1765,7 @@
     "pinyin": "huà",
     "hsk": 1,
     "english": "words",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "出来",
@@ -1773,7 +1773,7 @@
     "pinyin": "chūlái",
     "hsk": 1,
     "english": "come out",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "歌",
@@ -1781,7 +1781,7 @@
     "pinyin": "gē",
     "hsk": 1,
     "english": "song",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "女儿",
@@ -1837,7 +1837,7 @@
     "pinyin": "shū",
     "hsk": 1,
     "english": "book",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "二",
@@ -2013,7 +2013,7 @@
     "pinyin": "fēng",
     "hsk": 1,
     "english": "wind",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "着",
@@ -2109,7 +2109,7 @@
     "pinyin": "cài",
     "hsk": 1,
     "english": "dish",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "认识",
@@ -2141,7 +2141,7 @@
     "pinyin": "shì",
     "hsk": 1,
     "english": "matter",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "三",
@@ -2165,7 +2165,7 @@
     "pinyin": "jìnlái",
     "hsk": 1,
     "english": "come in",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "高兴",
@@ -2197,7 +2197,7 @@
     "pinyin": "jìnqù",
     "hsk": 1,
     "english": "go in",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "高",
@@ -2277,7 +2277,7 @@
     "pinyin": "méiyǒu",
     "hsk": 1,
     "english": "don't have",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "都",
@@ -2325,7 +2325,7 @@
     "pinyin": "kāihuì",
     "hsk": 1,
     "english": "have a meeting",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "奶",
@@ -2333,7 +2333,7 @@
     "pinyin": "nǎi",
     "hsk": 1,
     "english": "milk",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "开车",
@@ -2461,7 +2461,7 @@
     "pinyin": "shān",
     "hsk": 1,
     "english": "mountain",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "正在",
@@ -2821,7 +2821,7 @@
     "pinyin": "mén",
     "hsk": 1,
     "english": "door",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "花_flower",
@@ -2901,7 +2901,7 @@
     "pinyin": "qián",
     "hsk": 1,
     "english": "money",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "站",
@@ -2925,7 +2925,7 @@
     "pinyin": "shuǐ",
     "hsk": 1,
     "english": "water",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "小学",
@@ -2997,7 +2997,7 @@
     "pinyin": "qǐngjià",
     "hsk": 1,
     "english": "ask for leave",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "地_ground",
@@ -3205,7 +3205,7 @@
     "pinyin": "ròu",
     "hsk": 1,
     "english": "meat",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "比_compare",
@@ -3341,7 +3341,7 @@
     "pinyin": "shàng chē",
     "hsk": 1,
     "english": "get on",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "知道",
@@ -3381,7 +3381,7 @@
     "pinyin": "huílái",
     "hsk": 1,
     "english": "come back",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "雨",
@@ -3389,7 +3389,7 @@
     "pinyin": "yǔ",
     "hsk": 1,
     "english": "rain",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "子",
@@ -3693,7 +3693,7 @@
     "pinyin": "bù",
     "hsk": 1,
     "english": "not",
-    "type": "verb"
+    "type": "adverb"
   },
   {
     "id": "起",
@@ -3757,7 +3757,7 @@
     "pinyin": "jìzhù",
     "hsk": 1,
     "english": "remember",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "上网",
@@ -3765,7 +3765,7 @@
     "pinyin": "shàngwǎng",
     "hsk": 1,
     "english": "go online",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "这里",
@@ -3781,7 +3781,7 @@
     "pinyin": "qǐlái",
     "hsk": 1,
     "english": "get up",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "一下儿",
@@ -3813,7 +3813,7 @@
     "pinyin": "huí jiā",
     "hsk": 1,
     "english": "go home",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "哪儿",
@@ -3829,7 +3829,7 @@
     "pinyin": "xī",
     "hsk": 1,
     "english": "west",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "东",
@@ -3837,7 +3837,7 @@
     "pinyin": "dōng",
     "hsk": 1,
     "english": "east",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "哪",
@@ -3853,7 +3853,7 @@
     "pinyin": "lù",
     "hsk": 1,
     "english": "road",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "北",
@@ -3861,7 +3861,7 @@
     "pinyin": "běi",
     "hsk": 1,
     "english": "north",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "车",
@@ -3885,7 +3885,7 @@
     "pinyin": "yīkuàir",
     "hsk": 1,
     "english": "together",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "帮",
@@ -3901,7 +3901,7 @@
     "pinyin": "xià chē",
     "hsk": 1,
     "english": "get off",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "一",
@@ -3957,7 +3957,7 @@
     "pinyin": "zuǒ",
     "hsk": 1,
     "english": "left",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "前",
@@ -3965,7 +3965,7 @@
     "pinyin": "qián",
     "hsk": 1,
     "english": "front",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "有的",
@@ -4021,7 +4021,7 @@
     "pinyin": "guó",
     "hsk": 1,
     "english": "country",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "外语",
@@ -4069,7 +4069,7 @@
     "pinyin": "nán",
     "hsk": 1,
     "english": "south",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "唱",
@@ -4101,7 +4101,7 @@
     "pinyin": "yòu",
     "hsk": 1,
     "english": "right",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "学习_study_v",
@@ -4245,7 +4245,7 @@
     "pinyin": "shàngxué",
     "hsk": 1,
     "english": "go to school",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "中",
@@ -4253,7 +4253,7 @@
     "pinyin": "zhōng",
     "hsk": 1,
     "english": "middle",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "全家",
@@ -4333,7 +4333,7 @@
     "pinyin": "chūguó",
     "hsk": 2,
     "english": "go abroad",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "感觉_feel",
@@ -4461,7 +4461,7 @@
     "pinyin": "pèngdào",
     "hsk": 2,
     "english": "run into",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "中医",
@@ -4589,7 +4589,7 @@
     "pinyin": "qí chē",
     "hsk": 2,
     "english": "ride a bike",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "地铁站",
@@ -4757,7 +4757,7 @@
     "pinyin": "zǒujìn",
     "hsk": 2,
     "english": "walk into",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "气温",
@@ -4805,7 +4805,7 @@
     "pinyin": "wánquán",
     "hsk": 2,
     "english": "completely",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "叫作",
@@ -4813,7 +4813,7 @@
     "pinyin": "jiàozuò",
     "hsk": 2,
     "english": "be called",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "完",
@@ -4885,7 +4885,7 @@
     "pinyin": "zhèngshì",
     "hsk": 2,
     "english": "exactly",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "温度",
@@ -4901,7 +4901,7 @@
     "pinyin": "xiūjià",
     "hsk": 2,
     "english": "take a vacation",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "重新",
@@ -4909,7 +4909,7 @@
     "pinyin": "chóngxīn",
     "hsk": 2,
     "english": "again",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "正常",
@@ -4997,7 +4997,7 @@
     "pinyin": "chuán",
     "hsk": 2,
     "english": "boat",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "许多",
@@ -5029,7 +5029,7 @@
     "pinyin": "māo",
     "hsk": 2,
     "english": "cat",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "新闻",
@@ -5045,7 +5045,7 @@
     "pinyin": "píngshí",
     "hsk": 2,
     "english": "usually",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "事情",
@@ -5093,7 +5093,7 @@
     "pinyin": "yú",
     "hsk": 2,
     "english": "fish",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "平",
@@ -5133,7 +5133,7 @@
     "pinyin": "yóu",
     "hsk": 2,
     "english": "oil",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "直接",
@@ -5285,7 +5285,7 @@
     "pinyin": "yuánlái",
     "hsk": 2,
     "english": "originally",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "信号",
@@ -5333,7 +5333,7 @@
     "pinyin": "fàngxia",
     "hsk": 2,
     "english": "put down",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "药片",
@@ -5381,7 +5381,7 @@
     "pinyin": "yào",
     "hsk": 2,
     "english": "medicine",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "排",
@@ -5405,7 +5405,7 @@
     "pinyin": "qiáng",
     "hsk": 2,
     "english": "wall",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "为什么",
@@ -5429,7 +5429,7 @@
     "pinyin": "láizì",
     "hsk": 2,
     "english": "come from",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "为",
@@ -5637,7 +5637,7 @@
     "pinyin": "chūshēng",
     "hsk": 2,
     "english": "be born",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "动物园",
@@ -5653,7 +5653,7 @@
     "pinyin": "chūyuàn",
     "hsk": 2,
     "english": "leave hospital",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "意思",
@@ -5669,7 +5669,7 @@
     "pinyin": "chūfā",
     "hsk": 2,
     "english": "set off",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "努力",
@@ -5693,7 +5693,7 @@
     "pinyin": "dēng",
     "hsk": 2,
     "english": "light; lamp",
-    "type": "adjective"
+    "type": "noun"
   },
   {
     "id": "出租",
@@ -5845,7 +5845,7 @@
     "pinyin": "zuǐ",
     "hsk": 2,
     "english": "mouth",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "以后",
@@ -6029,7 +6029,7 @@
     "pinyin": "wǎng",
     "hsk": 2,
     "english": "network",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "参加",
@@ -6053,7 +6053,7 @@
     "pinyin": "jī",
     "hsk": 2,
     "english": "chicken",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "边",
@@ -6061,7 +6061,7 @@
     "pinyin": "biān",
     "hsk": 2,
     "english": "side",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "清楚",
@@ -6197,7 +6197,7 @@
     "pinyin": "cóngxiǎo",
     "hsk": 2,
     "english": "since childhood",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "多数",
@@ -6253,7 +6253,7 @@
     "pinyin": "bùyīdìng",
     "hsk": 2,
     "english": "not necessarily",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "大家",
@@ -6269,7 +6269,7 @@
     "pinyin": "bùrú",
     "hsk": 2,
     "english": "not as good as",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "不久",
@@ -6333,7 +6333,7 @@
     "pinyin": "bù tài",
     "hsk": 2,
     "english": "not very",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "大小",
@@ -6421,7 +6421,7 @@
     "pinyin": "dà shēng",
     "hsk": 2,
     "english": "loudly",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "不同",
@@ -6445,7 +6445,7 @@
     "pinyin": "bùyào",
     "hsk": 2,
     "english": "don't",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "大自然",
@@ -6637,7 +6637,7 @@
     "pinyin": "bǐ",
     "hsk": 2,
     "english": "pen",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "哭",
@@ -6669,7 +6669,7 @@
     "pinyin": "gànhuór",
     "hsk": 2,
     "english": "do manual work",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "米",
@@ -6677,7 +6677,7 @@
     "pinyin": "mǐ",
     "hsk": 2,
     "english": "meter",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "想到",
@@ -6685,7 +6685,7 @@
     "pinyin": "xiǎngdào",
     "hsk": 2,
     "english": "think of",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "干杯",
@@ -6701,7 +6701,7 @@
     "pinyin": "zhǐ néng",
     "hsk": 2,
     "english": "can only",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "就要",
@@ -6709,7 +6709,7 @@
     "pinyin": "jiùyào",
     "hsk": 2,
     "english": "about to",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "只",
@@ -6717,7 +6717,7 @@
     "pinyin": "zhǐ",
     "hsk": 2,
     "english": "only",
-    "type": "verb"
+    "type": "adverb"
   },
   {
     "id": "部分",
@@ -6733,7 +6733,7 @@
     "pinyin": "zhǐyào",
     "hsk": 2,
     "english": "as long as",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "提到",
@@ -6829,7 +6829,7 @@
     "pinyin": "niǎo",
     "hsk": 2,
     "english": "bird",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "篮球",
@@ -6893,7 +6893,7 @@
     "pinyin": "hǎi",
     "hsk": 2,
     "english": "sea",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "万",
@@ -6933,7 +6933,7 @@
     "pinyin": "jīngcháng",
     "hsk": 2,
     "english": "often",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "换",
@@ -7093,7 +7093,7 @@
     "pinyin": "xiǎoxīn",
     "hsk": 2,
     "english": "be careful",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "南方",
@@ -7125,7 +7125,7 @@
     "pinyin": "jiē",
     "hsk": 2,
     "english": "street",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "小声",
@@ -7133,7 +7133,7 @@
     "pinyin": "xiǎoshēng",
     "hsk": 2,
     "english": "quietly",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "表示_express",
@@ -7173,7 +7173,7 @@
     "pinyin": "biǎo",
     "hsk": 2,
     "english": "watch",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "主要",
@@ -7197,7 +7197,7 @@
     "pinyin": "sònggěi",
     "hsk": 2,
     "english": "give to",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "主人",
@@ -7349,7 +7349,7 @@
     "pinyin": "jǔxíng",
     "hsk": 2,
     "english": "hold (event)",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "请求",
@@ -7405,7 +7405,7 @@
     "pinyin": "liǎn",
     "hsk": 2,
     "english": "face",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "停车场",
@@ -7477,7 +7477,7 @@
     "pinyin": "zǒukāi",
     "hsk": 2,
     "english": "go away",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "称_call",
@@ -7597,7 +7597,7 @@
     "pinyin": "kǎ",
     "hsk": 2,
     "english": "card",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "通知_notify",
@@ -7645,7 +7645,7 @@
     "pinyin": "jiànguo",
     "hsk": 2,
     "english": "have seen",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "好多",
@@ -7701,7 +7701,7 @@
     "pinyin": "kē",
     "hsk": 2,
     "english": "subject",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "有意思",
@@ -7757,7 +7757,7 @@
     "pinyin": "náchū",
     "hsk": 2,
     "english": "take out",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "有空儿",
@@ -7765,7 +7765,7 @@
     "pinyin": "yǒukòngr",
     "hsk": 2,
     "english": "have free time",
-    "type": "noun"
+    "type": "phrase"
   },
   {
     "id": "相信",
@@ -7869,7 +7869,7 @@
     "pinyin": "xǐzǎo",
     "hsk": 2,
     "english": "take a shower",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "爱人",
@@ -8077,7 +8077,7 @@
     "pinyin": "zhùyuàn",
     "hsk": 2,
     "english": "be hospitalized",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "少数",
@@ -8141,7 +8141,7 @@
     "pinyin": "tuǐ",
     "hsk": 2,
     "english": "leg",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "饺子",
@@ -8213,7 +8213,7 @@
     "pinyin": "jiāo péngyou",
     "hsk": 2,
     "english": "make friends",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "快要",
@@ -8221,7 +8221,7 @@
     "pinyin": "kuàiyào",
     "hsk": 2,
     "english": "about to",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "商量",
@@ -8389,7 +8389,7 @@
     "pinyin": "qǐfēi",
     "hsk": 2,
     "english": "take off",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "面_MW",
@@ -8453,7 +8453,7 @@
     "pinyin": "yīn",
     "hsk": 2,
     "english": "overcast",
-    "type": "verb"
+    "type": "adjective"
   },
   {
     "id": "角_corner",
@@ -8485,7 +8485,7 @@
     "pinyin": "hé",
     "hsk": 2,
     "english": "river",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "早就",
@@ -8589,7 +8589,7 @@
     "pinyin": "zuìjìn",
     "hsk": 2,
     "english": "recently",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "外卖",
@@ -8709,7 +8709,7 @@
     "pinyin": "guòlái",
     "hsk": 2,
     "english": "come over",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "碗",
@@ -8717,7 +8717,7 @@
     "pinyin": "wǎn",
     "hsk": 2,
     "english": "bowl",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "顺利",
@@ -8733,7 +8733,7 @@
     "pinyin": "gòu",
     "hsk": 2,
     "english": "enough",
-    "type": "verb"
+    "type": "adjective"
   },
   {
     "id": "过去_go over",
@@ -8781,7 +8781,7 @@
     "pinyin": "tīngshuō",
     "hsk": 2,
     "english": "hear that",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "道理",
@@ -8997,7 +8997,7 @@
     "pinyin": "zhàogù",
     "hsk": 2,
     "english": "look after",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "家长",
@@ -9013,7 +9013,7 @@
     "pinyin": "zhàoxiàng",
     "hsk": 2,
     "english": "take a photo",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "向_face",
@@ -9061,7 +9061,7 @@
     "pinyin": "xuě",
     "hsk": 2,
     "english": "snow",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "检查",
@@ -9101,7 +9101,7 @@
     "pinyin": "yīdìng",
     "hsk": 2,
     "english": "definitely",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "明星",
@@ -9125,7 +9125,7 @@
     "pinyin": "jiǎo",
     "hsk": 2,
     "english": "foot",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "一共",
@@ -9165,7 +9165,7 @@
     "pinyin": "jīnhòu",
     "hsk": 2,
     "english": "from now on",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "一般",
@@ -9173,7 +9173,7 @@
     "pinyin": "yībān",
     "hsk": 2,
     "english": "generally",
-    "type": "noun"
+    "type": "adjective"
   },
   {
     "id": "熟_cooked",
@@ -9205,7 +9205,7 @@
     "pinyin": "hú",
     "hsk": 2,
     "english": "lake",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "一路顺风",
@@ -9501,7 +9501,7 @@
     "pinyin": "yún",
     "hsk": 2,
     "english": "cloud",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "问路",
@@ -9509,7 +9509,7 @@
     "pinyin": "wènlù",
     "hsk": 2,
     "english": "ask for directions",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "难受",
@@ -9701,7 +9701,7 @@
     "pinyin": "gǒu",
     "hsk": 2,
     "english": "dog",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "长大",
@@ -9765,7 +9765,7 @@
     "pinyin": "jiǔ",
     "hsk": 2,
     "english": "alcohol",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "午餐",
@@ -9869,7 +9869,7 @@
     "pinyin": "zhǐ",
     "hsk": 2,
     "english": "paper",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "进入",
@@ -9949,7 +9949,7 @@
     "pinyin": "shēng",
     "hsk": 2,
     "english": "give birth",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "鞋",
@@ -10021,7 +10021,7 @@
     "pinyin": "dàn",
     "hsk": 2,
     "english": "egg",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "故意",
@@ -10077,7 +10077,7 @@
     "pinyin": "zhǎochū",
     "hsk": 2,
     "english": "find out",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "人们",
@@ -10133,7 +10133,7 @@
     "pinyin": "cǎo",
     "hsk": 2,
     "english": "grass",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "常见",
@@ -10197,7 +10197,7 @@
     "pinyin": "duì",
     "hsk": 2,
     "english": "team",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "道",
@@ -10317,7 +10317,7 @@
     "pinyin": "chūmén",
     "hsk": 2,
     "english": "go out",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "感到",
@@ -10381,7 +10381,7 @@
     "pinyin": "zǔ",
     "hsk": 2,
     "english": "group",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "黄",
@@ -10437,7 +10437,7 @@
     "pinyin": "pèngjiàn",
     "hsk": 2,
     "english": "run into",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "中餐",
@@ -10501,7 +10501,7 @@
     "pinyin": "yǎn",
     "hsk": 2,
     "english": "eye",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "公共汽车",
@@ -10517,7 +10517,7 @@
     "pinyin": "qíng",
     "hsk": 2,
     "english": "sunny",
-    "type": "verb"
+    "type": "adjective"
   },
   {
     "id": "留_stay",
@@ -10613,7 +10613,7 @@
     "pinyin": "duōjiǔ",
     "hsk": 2,
     "english": "how long",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "院",
@@ -10637,7 +10637,7 @@
     "pinyin": "cí",
     "hsk": 2,
     "english": "word",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "通_pass_through",
@@ -10693,7 +10693,7 @@
     "pinyin": "quán",
     "hsk": 2,
     "english": "whole",
-    "type": "verb"
+    "type": "adjective"
   },
   {
     "id": "刚",
@@ -10893,7 +10893,7 @@
     "pinyin": "kāifàng",
     "hsk": 3,
     "english": "open up",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "游泳",
@@ -10949,7 +10949,7 @@
     "pinyin": "bānjiā",
     "hsk": 3,
     "english": "move house",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "保",
@@ -11213,7 +11213,7 @@
     "pinyin": "yǎnchàng",
     "hsk": 3,
     "english": "sing (perform)",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "满足",
@@ -11365,7 +11365,7 @@
     "pinyin": "jiéhūn",
     "hsk": 3,
     "english": "get married",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "制造",
@@ -11453,7 +11453,7 @@
     "pinyin": "niàn",
     "hsk": 3,
     "english": "read aloud",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "持续",
@@ -11477,7 +11477,7 @@
     "pinyin": "yáng",
     "hsk": 3,
     "english": "sheep",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "开展",
@@ -11485,7 +11485,7 @@
     "pinyin": "kāizhǎn",
     "hsk": 3,
     "english": "carry out",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "中部",
@@ -11669,7 +11669,7 @@
     "pinyin": "qīnzì",
     "hsk": 3,
     "english": "personally",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "年纪",
@@ -11877,7 +11877,7 @@
     "pinyin": "shòushāng",
     "hsk": 3,
     "english": "get injured",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "具体",
@@ -11941,7 +11941,7 @@
     "pinyin": "tǔ",
     "hsk": 3,
     "english": "soil; earth",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "克服",
@@ -11997,7 +11997,7 @@
     "pinyin": "xiàqù",
     "hsk": 3,
     "english": "go on; continue",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "所",
@@ -12013,7 +12013,7 @@
     "pinyin": "xiàlái",
     "hsk": 3,
     "english": "come down",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "所长",
@@ -12093,7 +12093,7 @@
     "pinyin": "zhōng",
     "hsk": 3,
     "english": "clock; bell",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "看上去",
@@ -12189,7 +12189,7 @@
     "pinyin": "zhǔn",
     "hsk": 3,
     "english": "accurate; allow",
-    "type": "verb"
+    "type": "adjective"
   },
   {
     "id": "按_press",
@@ -12509,7 +12509,7 @@
     "pinyin": "sànbù",
     "hsk": 3,
     "english": "take a walk",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "注意",
@@ -12525,7 +12525,7 @@
     "pinyin": "gàobié",
     "hsk": 3,
     "english": "say goodbye",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "修_repair",
@@ -12613,7 +12613,7 @@
     "pinyin": "tíwèn",
     "hsk": 3,
     "english": "ask a question",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "班级",
@@ -12821,7 +12821,7 @@
     "pinyin": "zuòkè",
     "hsk": 3,
     "english": "be a guest",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "因此",
@@ -12837,7 +12837,7 @@
     "pinyin": "fēnbié",
     "hsk": 3,
     "english": "respectively",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "印象",
@@ -12957,7 +12957,7 @@
     "pinyin": "cǎiqǔ",
     "hsk": 3,
     "english": "take measures",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "步",
@@ -13013,7 +13013,7 @@
     "pinyin": "yān",
     "hsk": 3,
     "english": "cigarette",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "形状",
@@ -13293,7 +13293,7 @@
     "pinyin": "tāng",
     "hsk": 3,
     "english": "soup",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "证",
@@ -13301,7 +13301,7 @@
     "pinyin": "zhèng",
     "hsk": 3,
     "english": "certificate",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "表达_express_v",
@@ -13477,7 +13477,7 @@
     "pinyin": "bùduàn",
     "hsk": 3,
     "english": "constantly",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "千万",
@@ -13517,7 +13517,7 @@
     "pinyin": "fēixíng",
     "hsk": 3,
     "english": "fly",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "等待",
@@ -13533,7 +13533,7 @@
     "pinyin": "dāo",
     "hsk": 3,
     "english": "knife",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "确定",
@@ -13685,7 +13685,7 @@
     "pinyin": "dāngrán",
     "hsk": 3,
     "english": "of course",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "吵",
@@ -13693,7 +13693,7 @@
     "pinyin": "chǎo",
     "hsk": 3,
     "english": "noisy",
-    "type": "verb"
+    "type": "adjective"
   },
   {
     "id": "痛苦",
@@ -13725,7 +13725,7 @@
     "pinyin": "dāngchū",
     "hsk": 3,
     "english": "originally",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "母亲",
@@ -13797,7 +13797,7 @@
     "pinyin": "cūn",
     "hsk": 3,
     "english": "village",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "牌子",
@@ -13877,7 +13877,7 @@
     "pinyin": "xīn",
     "hsk": 3,
     "english": "heart",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "能不能",
@@ -13925,7 +13925,7 @@
     "pinyin": "niú",
     "hsk": 3,
     "english": "cow; ox",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "后果",
@@ -13957,7 +13957,7 @@
     "pinyin": "xiě",
     "hsk": 3,
     "english": "blood",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "退出",
@@ -13997,7 +13997,7 @@
     "pinyin": "měi",
     "hsk": 3,
     "english": "each; every",
-    "type": "verb"
+    "type": "pronoun"
   },
   {
     "id": "属",
@@ -14085,7 +14085,7 @@
     "pinyin": "cóngshì",
     "hsk": 3,
     "english": "be engaged in",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "外文",
@@ -14141,7 +14141,7 @@
     "pinyin": "fèi",
     "hsk": 3,
     "english": "fee; cost",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "观众",
@@ -14349,7 +14349,7 @@
     "pinyin": "pí",
     "hsk": 3,
     "english": "skin; leather",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "写作_write_v",
@@ -14389,7 +14389,7 @@
     "pinyin": "zhǐyǒu",
     "hsk": 3,
     "english": "only",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "调查_investigate",
@@ -14413,7 +14413,7 @@
     "pinyin": "zhǐhǎo",
     "hsk": 3,
     "english": "have to",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "调整",
@@ -14509,7 +14509,7 @@
     "pinyin": "bǎn",
     "hsk": 3,
     "english": "board; plank",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "国庆",
@@ -14597,7 +14597,7 @@
     "pinyin": "shànglái",
     "hsk": 3,
     "english": "come up",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "跳远",
@@ -14613,7 +14613,7 @@
     "pinyin": "shàngqù",
     "hsk": 3,
     "english": "go up",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "跳高",
@@ -14733,7 +14733,7 @@
     "pinyin": "xiàn",
     "hsk": 3,
     "english": "line; thread",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "立刻",
@@ -14981,7 +14981,7 @@
     "pinyin": "wèile",
     "hsk": 3,
     "english": "in order to",
-    "type": "noun"
+    "type": "preposition"
   },
   {
     "id": "简单",
@@ -15005,7 +15005,7 @@
     "pinyin": "zhū",
     "hsk": 3,
     "english": "pig",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "极了",
@@ -15053,7 +15053,7 @@
     "pinyin": "mùqián",
     "hsk": 3,
     "english": "currently",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "重大",
@@ -15133,7 +15133,7 @@
     "pinyin": "rúhé",
     "hsk": 3,
     "english": "how",
-    "type": "noun"
+    "type": "pronoun"
   },
   {
     "id": "导演",
@@ -15149,7 +15149,7 @@
     "pinyin": "fàngdào",
     "hsk": 3,
     "english": "put into",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "共有",
@@ -15157,7 +15157,7 @@
     "pinyin": "gòngyǒu",
     "hsk": 3,
     "english": "have in total",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "谈判_negotiate",
@@ -15461,7 +15461,7 @@
     "pinyin": "tōngcháng",
     "hsk": 3,
     "english": "usually",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "性",
@@ -15701,7 +15701,7 @@
     "pinyin": "zuǒyòu",
     "hsk": 3,
     "english": "approximately",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "紧_urgent",
@@ -15805,7 +15805,7 @@
     "pinyin": "chuánlái",
     "hsk": 3,
     "english": "come through",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "事件",
@@ -15925,7 +15925,7 @@
     "pinyin": "tiě",
     "hsk": 3,
     "english": "iron",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "内",
@@ -15989,7 +15989,7 @@
     "pinyin": "shíjìshàng",
     "hsk": 3,
     "english": "actually",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "海关",
@@ -16029,7 +16029,7 @@
     "pinyin": "bù",
     "hsk": 3,
     "english": "cloth",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "大约",
@@ -16037,7 +16037,7 @@
     "pinyin": "dàyuē",
     "hsk": 3,
     "english": "approximately",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "保持",
@@ -16125,7 +16125,7 @@
     "pinyin": "fùzé",
     "hsk": 3,
     "english": "be responsible for",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "大概",
@@ -16133,7 +16133,7 @@
     "pinyin": "dàgài",
     "hsk": 3,
     "english": "probably",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "保证",
@@ -16437,7 +16437,7 @@
     "pinyin": "chēngwéi",
     "hsk": 3,
     "english": "be called",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "杂志",
@@ -16525,7 +16525,7 @@
     "pinyin": "qiánwǎng",
     "hsk": 3,
     "english": "go to",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "建成",
@@ -16549,7 +16549,7 @@
     "pinyin": "mǎ",
     "hsk": 3,
     "english": "horse",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "建议_suggest",
@@ -16837,7 +16837,7 @@
     "pinyin": "rè'ài",
     "hsk": 3,
     "english": "love deeply",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "必然",
@@ -17109,7 +17109,7 @@
     "pinyin": "jiùshì",
     "hsk": 3,
     "english": "precisely",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "木头",
@@ -17141,7 +17141,7 @@
     "pinyin": "jiùyè",
     "hsk": 3,
     "english": "find employment",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "张",
@@ -17157,7 +17157,7 @@
     "pinyin": "jǔbàn",
     "hsk": 3,
     "english": "hold (event)",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "地区",
@@ -17173,7 +17173,7 @@
     "pinyin": "jíshí",
     "hsk": 3,
     "english": "timely",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "深入",
@@ -17245,7 +17245,7 @@
     "pinyin": "běnlái",
     "hsk": 3,
     "english": "originally",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "话题",
@@ -17269,7 +17269,7 @@
     "pinyin": "qiáo",
     "hsk": 3,
     "english": "bridge",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "话剧",
@@ -17477,7 +17477,7 @@
     "pinyin": "tuīkāi",
     "hsk": 3,
     "english": "push open",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "得分",
@@ -17565,7 +17565,7 @@
     "pinyin": "qǐngjiào",
     "hsk": 3,
     "english": "ask advice",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "技术",
@@ -17605,7 +17605,7 @@
     "pinyin": "shǐzhōng",
     "hsk": 3,
     "english": "always; throughout",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "迷_fan",
@@ -17645,7 +17645,7 @@
     "pinyin": "lóng",
     "hsk": 3,
     "english": "dragon",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "球迷",
@@ -17885,7 +17885,7 @@
     "pinyin": "jīběnshàng",
     "hsk": 3,
     "english": "basically",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "生存",
@@ -18037,7 +18037,7 @@
     "pinyin": "qícì",
     "hsk": 3,
     "english": "secondly",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "尽量",
@@ -18101,7 +18101,7 @@
     "pinyin": "táng",
     "hsk": 3,
     "english": "sugar",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "标题",
@@ -18293,7 +18293,7 @@
     "pinyin": "fǎnfù",
     "hsk": 3,
     "english": "repeatedly",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "人民币",
@@ -18317,7 +18317,7 @@
     "pinyin": "jiāngjìn",
     "hsk": 3,
     "english": "nearly",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "任务",
@@ -18525,7 +18525,7 @@
     "pinyin": "shí",
     "hsk": 3,
     "english": "time",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "体会",
@@ -18677,7 +18677,7 @@
     "pinyin": "jīn",
     "hsk": 3,
     "english": "gold",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "优点",
@@ -18701,7 +18701,7 @@
     "pinyin": "gǔ",
     "hsk": 3,
     "english": "ancient",
-    "type": "verb"
+    "type": "adjective"
   },
   {
     "id": "不光",
@@ -18781,7 +18781,7 @@
     "pinyin": "tuán",
     "hsk": 3,
     "english": "group",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "衬衫",
@@ -18813,7 +18813,7 @@
     "pinyin": "yín",
     "hsk": 3,
     "english": "silver",
-    "type": "verb"
+    "type": "noun"
   },
   {
     "id": "电视剧",
@@ -18829,7 +18829,7 @@
     "pinyin": "kāiyè",
     "hsk": 3,
     "english": "open a business",
-    "type": "noun"
+    "type": "verb"
   },
   {
     "id": "游",
@@ -18925,7 +18925,7 @@
     "pinyin": "zhí",
     "hsk": 3,
     "english": "worth",
-    "type": "verb"
+    "type": "adjective"
   },
   {
     "id": "各",
@@ -19013,7 +19013,7 @@
     "pinyin": "zhěng",
     "hsk": 3,
     "english": "whole; entire",
-    "type": "verb"
+    "type": "adjective"
   },
   {
     "id": "报_newspaper",
