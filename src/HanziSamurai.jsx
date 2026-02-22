@@ -3315,6 +3315,7 @@ export default function HanziSamurai() {
   const tutorialShown = useRef({}); // tracks which hints were already shown this session
   const masterUsedThisGame = useRef(false); // Chinese Master: once per game (across all stages)
   const [vocabDetail, setVocabDetail] = useState(null); // null or vocab object {hanzi,pinyin,english,hsk}
+  const [vocabDetailOrigin, setVocabDetailOrigin] = useState(null); // tracks the word initially tapped from grid
   const [breakdownOpen, setBreakdownOpen] = useState(false); // character breakdown toggle in vocab modal
   const [fontReady, setFontReady] = useState(false);
   const [isEndless, setIsEndless] = useState(false);
@@ -8719,7 +8720,7 @@ export default function HanziSamurai() {
               {vocabTab === 'cries' && (
                 <span className="text-stone-600 text-[10px]">{encounteredDialogues.length}/{ENEMY_DIALOGUES.length}</span>
               )}
-              <button onClick={() => { setGameState('menu'); setVocabSearch(''); setVocabHskFilter(0); setVocabTypeFilter(''); setVocabSort('default'); setVocabTab('words'); setVocabDetail(null); }} className="w-6 h-6 flex items-center justify-center rounded-full hover:bg-stone-800 text-stone-600 hover:text-stone-400 text-[10px] transition-colors">✕</button>
+              <button onClick={() => { setGameState('menu'); setVocabSearch(''); setVocabHskFilter(0); setVocabTypeFilter(''); setVocabSort('default'); setVocabTab('words'); setVocabDetail(null); setVocabDetailOrigin(null); }} className="w-6 h-6 flex items-center justify-center rounded-full hover:bg-stone-800 text-stone-600 hover:text-stone-400 text-[10px] transition-colors">✕</button>
             </div>
           </div>
 
@@ -8873,7 +8874,7 @@ export default function HanziSamurai() {
                         return (
                           <div
                             key={i}
-                            onClick={() => { if (studied) { setBreakdownOpen(v.hanzi.length <= 2 && !!WORD_BREAKDOWN[v.hanzi]); setVocabDetail(v); } }}
+                            onClick={() => { if (studied) { setBreakdownOpen(v.hanzi.length <= 2 && !!WORD_BREAKDOWN[v.hanzi]); setVocabDetailOrigin(v); setVocabDetail(v); } }}
                             className={`relative ${studied ? c.bg : 'bg-stone-900/40'} border ${studied ? c.border : 'border-stone-700/30'} rounded px-1.5 py-1 text-center ${!studied ? 'opacity-40' : 'cursor-pointer active:scale-95 transition-transform'}`}
                             style={studied && v.type && TYPE_STYLES[v.type]?.accent ? { borderLeftWidth: '3px', borderLeftColor: TYPE_STYLES[v.type].accent + '80' } : undefined}
                           >
@@ -9042,6 +9043,7 @@ export default function HanziSamurai() {
             setTimeout(() => {
               setBreakdownOpen(target.hanzi.length <= 2 && !!WORD_BREAKDOWN[target.hanzi]);
               setSepVerbExpanded(false);
+              setVocabDetailOrigin(target);
               setVocabDetail(target);
               setSwipeAnim(dir === 'left' ? 'enter-right' : 'enter-left');
               setTimeout(() => setSwipeAnim('done'), 250);
@@ -9066,10 +9068,20 @@ export default function HanziSamurai() {
             <div
               className="absolute inset-0 z-50 flex items-center justify-center"
               style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(6px)' }}
-              onClick={(e) => { if (e.target === e.currentTarget) { setSwipeAnim(null); setVocabDetail(null); } }}
+              onClick={(e) => { if (e.target === e.currentTarget) { setSwipeAnim(null); setVocabDetail(null); setVocabDetailOrigin(null); } }}
             >
+              <div className="flex flex-col items-center w-[92%] max-w-sm">
+              {/* Back button — visible when navigated away from origin word */}
+              {vocabDetailOrigin && vocabDetail && vocabDetailOrigin.id !== vocabDetail.id && (
+                <button
+                  onClick={() => { setBreakdownOpen(vocabDetailOrigin.hanzi.length <= 2 && !!WORD_BREAKDOWN[vocabDetailOrigin.hanzi]); setSepVerbExpanded(false); setVocabDetail(vocabDetailOrigin); }}
+                  className="mb-2 px-3 py-1 text-xs text-stone-400 hover:text-stone-200 transition-colors flex items-center gap-1"
+                >
+                  <span>‹</span> Back to {vocabDetailOrigin.hanzi}
+                </button>
+              )}
               <div
-                className="bg-stone-950 border border-stone-700/50 rounded-2xl w-[92%] max-w-sm shadow-2xl"
+                className="bg-stone-950 border border-stone-700/50 rounded-2xl w-full max-h-[75dvh] overflow-y-auto shadow-2xl"
                 style={cardStyle}
                 onTouchStart={(e) => { e.currentTarget._swipeX = e.touches[0].clientX; e.currentTarget._swipeY = e.touches[0].clientY; }}
                 onTouchEnd={(e) => {
@@ -9092,7 +9104,7 @@ export default function HanziSamurai() {
                     onClick={() => speakChinese(dv.hanzi)}
                     className="shrink-0 w-7 h-7 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-xs transition-colors"
                   >🔊</button>
-                  <button onClick={() => { setSwipeAnim(null); setVocabDetail(null); }} className="shrink-0 text-stone-600 hover:text-stone-400 text-xs transition-colors ml-0.5">✕</button>
+                  <button onClick={() => { setSwipeAnim(null); setVocabDetail(null); setVocabDetailOrigin(null); }} className="shrink-0 text-stone-600 hover:text-stone-400 text-xs transition-colors ml-0.5">✕</button>
                 </div>
 
                 {/* HSK badge + mastery — inline bar */}
@@ -9555,6 +9567,7 @@ export default function HanziSamurai() {
                     </div>
                   );
                 })()}
+              </div>
               </div>
             </div>
           );
