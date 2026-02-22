@@ -3344,6 +3344,8 @@ export default function HanziSamurai() {
   const [vocabTypeFilter, setVocabTypeFilter] = useState(''); // '' = all, 'noun' / 'verb' / etc.
   const [grammarTipOpen, setGrammarTipOpen] = useState(null); // null or string key (e.g., 'separable')
   const [sepVerbExpanded, setSepVerbExpanded] = useState(false); // expanded state for separable verb examples
+  const [particleGrammarOpen, setParticleGrammarOpen] = useState(false); // collapsible particle grammar in modal
+  const [prepGrammarOpen, setPrepGrammarOpen] = useState(false); // collapsible preposition grammar in modal
   const [howToPlayStep, setHowToPlayStep] = useState(null); // null=hidden, 0+=current slide index
   const rafRef = useRef(null);
   const uiFadeRef = useRef(null); // DOM ref for UI fade overlay
@@ -9043,6 +9045,8 @@ export default function HanziSamurai() {
             setTimeout(() => {
               setBreakdownOpen(false);
               setSepVerbExpanded(false);
+              setParticleGrammarOpen(false);
+              setPrepGrammarOpen(false);
               setVocabDetailOrigin(target);
               setVocabDetail(target);
               setSwipeAnim(dir === 'left' ? 'enter-right' : 'enter-left');
@@ -9070,18 +9074,18 @@ export default function HanziSamurai() {
               style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(6px)' }}
               onClick={(e) => { if (e.target === e.currentTarget) { setSwipeAnim(null); setVocabDetail(null); setVocabDetailOrigin(null); } }}
             >
-              <div className="flex flex-col items-center w-[92%] max-w-sm">
+              <div className={`flex flex-col items-center w-[92%] ${isPortrait ? 'max-w-sm' : 'max-w-2xl'}`}>
               {/* Back button — visible when navigated away from origin word */}
               {vocabDetailOrigin && vocabDetail && vocabDetailOrigin.id !== vocabDetail.id && (
                 <button
-                  onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setVocabDetail(vocabDetailOrigin); }}
+                  onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setVocabDetail(vocabDetailOrigin); }}
                   className="mb-2 px-3 py-1 text-xs text-stone-400 hover:text-stone-200 transition-colors flex items-center gap-1"
                 >
                   <span>‹</span> Back to {vocabDetailOrigin.hanzi}
                 </button>
               )}
               <div
-                className="bg-stone-950 border border-stone-700/50 rounded-2xl w-full max-h-[75dvh] overflow-y-auto shadow-2xl"
+                className={`bg-stone-950 border border-stone-700/50 rounded-2xl w-full shadow-2xl ${isPortrait ? 'max-h-[75dvh] overflow-y-auto' : 'max-h-[90dvh] overflow-hidden flex'}`}
                 style={cardStyle}
                 onTouchStart={(e) => { e.currentTarget._swipeX = e.touches[0].clientX; e.currentTarget._swipeY = e.touches[0].clientY; }}
                 onTouchEnd={(e) => {
@@ -9093,6 +9097,85 @@ export default function HanziSamurai() {
                   }
                 }}
               >
+                {/* ── LANDSCAPE: Left identity pane ── */}
+                {!isPortrait && (
+                  <div className="w-[38%] shrink-0 flex flex-col border-r border-stone-700/40 overflow-y-auto">
+                    {/* Close button — top right of left pane */}
+                    <div className="flex justify-end px-3 pt-2">
+                      <button onClick={() => { setSwipeAnim(null); setVocabDetail(null); setVocabDetailOrigin(null); }} className="text-stone-600 hover:text-stone-400 text-xs transition-colors">✕</button>
+                    </div>
+                    {/* Big hanzi — hero display */}
+                    <div className="flex-1 flex flex-col items-center justify-center px-4 pb-2 -mt-1">
+                      {fontReady && <div className={`text-white font-bold leading-none mb-2 ${dv.hanzi.length <= 2 ? 'text-5xl' : dv.hanzi.length === 3 ? 'text-4xl' : 'text-3xl'}`} style={{ fontFamily: "'Ma Shan Zheng', cursive", letterSpacing: '0.05em' }}>{dv.hanzi}</div>}
+                      <div className="text-base text-amber-300 font-medium text-center">{dv.pinyin}</div>
+                      <div className="text-xs text-stone-400 text-center mt-0.5">{dv.english}</div>
+                      <button
+                        onClick={() => speakChinese(dv.hanzi)}
+                        className="mt-2 w-7 h-7 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-xs transition-colors"
+                      >🔊</button>
+                    </div>
+                    {/* Badges */}
+                    <div className="flex items-center justify-center gap-2 px-3 pb-2 flex-wrap">
+                      <span className={`${dvC.badge} text-[9px] font-bold px-1.5 py-0.5 rounded`}>HSK {dvLvl}</span>
+                      {dv.type && TYPE_STYLES[dv.type] && (
+                        <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${TYPE_STYLES[dv.type].bg}`}>
+                          {TYPE_STYLES[dv.type].label}
+                        </span>
+                      )}
+                      <div className="flex items-center gap-1">
+                        <span className="text-stone-600 text-[9px]">Mastery</span>
+                        <div className="flex gap-0.5">
+                          {[...Array(5)].map((_, s) => (
+                            <div key={s} className={`w-1.5 h-1.5 rounded-full ${s < dvMastery ? dvC.bar : 'bg-stone-700'}`} />
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                    {/* Measure word */}
+                    {NOUN_MW[dv.id] && (() => {
+                      const mwKeys = NOUN_MW[dv.id];
+                      const primaryMw = MW_DEFS[mwKeys[0]];
+                      if (!primaryMw) return null;
+                      const altMws = mwKeys.slice(1).map(k => MW_DEFS[k]).filter(Boolean);
+                      return (
+                        <div className="flex items-center justify-center gap-2 px-3 pb-2 flex-wrap">
+                          <span className="text-teal-500/60 text-[9px]">MW</span>
+                          <div className="flex items-center gap-1.5 bg-teal-950/40 border border-teal-600/20 rounded-lg px-2 py-0.5">
+                            <span className="text-teal-200 text-sm font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{primaryMw.hz}</span>
+                            <span className="text-teal-400/60 text-[9px]">{primaryMw.py}</span>
+                          </div>
+                          {altMws.length > 0 && (
+                            <span className="text-stone-600 text-[8px]">also: {altMws.map(m => m.hz + ' ' + m.py).join(', ')}</span>
+                          )}
+                        </div>
+                      );
+                    })()}
+                    {/* Character breakdown */}
+                    {WORD_BREAKDOWN[dv.hanzi] && (
+                      <div className="px-3 pb-2">
+                        <button onClick={() => setBreakdownOpen(o => !o)} className="flex items-center gap-1 w-full text-left group">
+                          <span className={`text-stone-600 text-[9px] transition-transform ${breakdownOpen ? 'rotate-90' : ''}`}>▶</span>
+                          <span className="text-stone-600 text-[9px] uppercase tracking-wider font-bold group-hover:text-stone-400 transition-colors">Breakdown</span>
+                        </button>
+                        {breakdownOpen && (
+                          <div className="flex items-center gap-1 flex-wrap mt-1" style={{ animation: 'fadeInUp 0.15s ease-out' }}>
+                            {WORD_BREAKDOWN[dv.hanzi].map((part, i) => (
+                              <React.Fragment key={i}>
+                                {i > 0 && <span className="text-stone-600 text-xs">+</span>}
+                                <div className="bg-stone-900/60 border border-stone-800/40 rounded-lg px-2 py-1 text-center min-w-[36px]">
+                                  <div className="text-white text-sm font-bold">{part.char}</div>
+                                  <div className="text-stone-500 text-[8px] leading-tight">{part.meaning}</div>
+                                </div>
+                              </React.Fragment>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+                {/* ── PORTRAIT: Inline header + identity (hidden in landscape — shown in left pane instead) ── */}
+                {isPortrait && (<>
                 {/* Header row: hanzi + details + close */}
                 <div className="flex items-center gap-3 px-4 pt-3 pb-2">
                   {fontReady && <div className={`text-white font-bold leading-none shrink-0 ${dv.hanzi.length <= 2 ? 'text-4xl' : dv.hanzi.length === 3 ? 'text-3xl' : 'text-2xl'}`} style={{ fontFamily: "'Ma Shan Zheng', cursive", letterSpacing: dv.hanzi.length >= 3 ? '0.05em' : '0' }}>{dv.hanzi}</div>}
@@ -9177,6 +9260,17 @@ export default function HanziSamurai() {
 
                 {/* Divider */}
                 <div className="border-t border-stone-700/40 mx-4 my-2" />
+                </>)}
+
+                {/* ── Scrollable content pane (right pane in landscape, inline in portrait) ── */}
+                <div className={!isPortrait ? 'flex-1 min-w-0 overflow-y-auto' : undefined}>
+
+                {/* Landscape: compact right-pane close button */}
+                {!isPortrait && (
+                  <div className="flex justify-end px-3 pt-2 pb-0">
+                    <button onClick={() => { setSwipeAnim(null); setVocabDetail(null); setVocabDetailOrigin(null); }} className="text-stone-600 hover:text-stone-400 text-xs transition-colors">✕</button>
+                  </div>
+                )}
 
                 {/* Example sentences — compact */}
                 {dvExamples.length > 0 ? (
@@ -9279,17 +9373,25 @@ export default function HanziSamurai() {
                   );
                 })()}
 
-                {/* Particle grammar callout */}
+                {/* Particle grammar callout — collapsible */}
                 {dv.type === 'particle' && PARTICLE_GRAMMAR[dv.hanzi] && (() => {
                   const pg = PARTICLE_GRAMMAR[dv.hanzi];
                   return (
                     <div className="mx-4 mb-2 rounded-lg bg-stone-800/60 border border-stone-600/30 overflow-hidden">
-                      <div className="flex items-center justify-between px-3 pt-2 pb-1">
+                      <div
+                        className="flex items-center justify-between px-3 pt-2 pb-1 cursor-pointer active:bg-stone-700/20 transition-colors"
+                        onClick={() => setParticleGrammarOpen(o => !o)}
+                      >
                         <div className="flex items-center gap-2">
+                          <span className={`text-stone-500/60 text-[9px] transition-transform ${particleGrammarOpen ? 'rotate-90' : ''}`}>▶</span>
                           <span className="text-stone-300 font-bold text-xs">助词</span>
                           <span className="text-stone-400/70 text-[10px]">{pg.function}</span>
                         </div>
+                        {!particleGrammarOpen && (
+                          <span className="text-stone-500/40 text-[9px]">tap to expand</span>
+                        )}
                       </div>
+                      {particleGrammarOpen && (<>
                       <div className="flex items-center justify-center px-3 py-1.5">
                         <span className="text-stone-200 text-sm font-mono tracking-wide bg-stone-700/40 px-3 py-1 rounded">{pg.pattern}</span>
                       </div>
@@ -9315,21 +9417,30 @@ export default function HanziSamurai() {
                           ))}
                         </div>
                       )}
+                      </>)}
                     </div>
                   );
                 })()}
 
-                {/* Preposition grammar callout */}
+                {/* Preposition grammar callout — collapsible */}
                 {dv.type === 'preposition' && PREPOSITION_GRAMMAR[dv.hanzi] && (() => {
                   const pg = PREPOSITION_GRAMMAR[dv.hanzi];
                   return (
                     <div className="mx-4 mb-2 rounded-lg bg-sky-950/50 border border-sky-600/25 overflow-hidden">
-                      <div className="flex items-center justify-between px-3 pt-2 pb-1">
+                      <div
+                        className="flex items-center justify-between px-3 pt-2 pb-1 cursor-pointer active:bg-sky-900/20 transition-colors"
+                        onClick={() => setPrepGrammarOpen(o => !o)}
+                      >
                         <div className="flex items-center gap-2">
+                          <span className={`text-sky-500/60 text-[9px] transition-transform ${prepGrammarOpen ? 'rotate-90' : ''}`}>▶</span>
                           <span className="text-sky-300 font-bold text-xs">介词</span>
                           <span className="text-sky-400/70 text-[10px]">{pg.function}</span>
                         </div>
+                        {!prepGrammarOpen && (
+                          <span className="text-sky-500/40 text-[9px]">tap to expand</span>
+                        )}
                       </div>
+                      {prepGrammarOpen && (<>
                       <div className="flex items-center justify-center px-3 py-1.5">
                         <span className="text-sky-200 text-sm font-mono tracking-wide bg-sky-900/40 px-3 py-1 rounded">{pg.pattern}</span>
                       </div>
@@ -9355,6 +9466,7 @@ export default function HanziSamurai() {
                           ))}
                         </div>
                       )}
+                      </>)}
                     </div>
                   );
                 })()}
@@ -9383,7 +9495,7 @@ export default function HanziSamurai() {
                           return (
                             <div
                               key={sib.id}
-                              onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setVocabDetail(sib); }}
+                              onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setVocabDetail(sib); }}
                               className="bg-amber-900/20 border border-amber-700/15 rounded-lg px-2.5 py-1.5 cursor-pointer hover:bg-amber-900/30 active:scale-[0.98] transition-all"
                             >
                               <div className="flex items-center gap-2">
@@ -9439,7 +9551,7 @@ export default function HanziSamurai() {
                             return (
                               <div
                                 key={ant.id}
-                                onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setVocabDetail(ant); }}
+                                onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setVocabDetail(ant); }}
                                 className="bg-rose-900/20 border border-rose-700/15 rounded-lg px-2.5 py-1.5 cursor-pointer hover:bg-rose-900/30 active:scale-[0.98] transition-all"
                               >
                                 <div className="flex items-center gap-2">
@@ -9489,7 +9601,7 @@ export default function HanziSamurai() {
                             return (
                               <div
                                 key={num.id}
-                                onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setVocabDetail(num); }}
+                                onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setVocabDetail(num); }}
                                 className="bg-indigo-900/20 border border-indigo-700/15 rounded-lg px-2 py-1 cursor-pointer hover:bg-indigo-900/30 active:scale-[0.98] transition-all text-center min-w-[40px]"
                               >
                                 <div className="text-white text-sm font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{num.hanzi}</div>
@@ -9531,7 +9643,7 @@ export default function HanziSamurai() {
                             return (
                               <div
                                 key={sib.id}
-                                onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setVocabDetail(sib); }}
+                                onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setVocabDetail(sib); }}
                                 className="bg-stone-800/40 border border-stone-700/30 rounded-lg px-2.5 py-1.5 cursor-pointer hover:bg-stone-800/60 active:scale-[0.98] transition-all"
                                 style={sib.type && TYPE_STYLES[sib.type]?.accent ? { borderLeftWidth: '3px', borderLeftColor: TYPE_STYLES[sib.type].accent + '60' } : undefined}
                               >
@@ -9567,6 +9679,7 @@ export default function HanziSamurai() {
                     </div>
                   );
                 })()}
+                </div>{/* end scrollable content pane */}
               </div>
               </div>
             </div>
