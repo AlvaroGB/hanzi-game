@@ -9190,9 +9190,6 @@ export default function HanziSamurai() {
                   </div>
                 )}
 
-                {/* Divider */}
-                <div className="border-t border-stone-800/50 mx-4" />
-
                 {/* Example sentences — compact */}
                 {dvExamples.length > 0 ? (
                   <div className="px-4 py-2.5 space-y-1.5">
@@ -9222,6 +9219,9 @@ export default function HanziSamurai() {
                     <p className="text-stone-600 text-xs">No examples available yet</p>
                   </div>
                 )}
+
+                {/* Divider — separates key info from expanded knowledge */}
+                <div className="border-t border-stone-800/50 mx-4" />
 
                 {/* ── EXPANDED KNOWLEDGE SECTION (below examples) ── */}
 
@@ -9440,7 +9440,7 @@ export default function HanziSamurai() {
                   if (studiedSibs.length === 0 && unstudiedSibs.length === 0) return null;
                   return (
                     <div className="px-4 pb-3">
-                      <div className="border-t border-stone-800/50 pt-2 mt-0.5">
+                      <div className="pt-1">
                         <p className="text-stone-600 text-[9px] uppercase tracking-wider font-bold mb-1.5">Other meanings of {dv.hanzi}</p>
                         <div className="space-y-1.5">
                           {studiedSibs.map(sib => {
