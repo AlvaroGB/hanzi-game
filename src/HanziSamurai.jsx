@@ -9137,59 +9137,6 @@ export default function HanziSamurai() {
                   );
                 })()}
 
-                {/* ── KEY INFO SECTION (above examples) ── */}
-
-                {/* Antonym — shown for adjectives with a known opposite */}
-                {ANTONYM_MAP.has(dv.id) && (() => {
-                  const antonyms = ANTONYM_MAP.get(dv.id)
-                    .map(id => VOCAB_BY_ID[id])
-                    .filter(ant => ant);
-                  if (antonyms.length === 0) return null;
-                  const studiedAnts = antonyms.filter(ant => srsMap[ant.id]?.lastSeen > 0);
-                  const unstudiedAnts = antonyms.filter(ant => !srsMap[ant.id]?.lastSeen);
-                  if (studiedAnts.length === 0 && unstudiedAnts.length === 0) return null;
-                  return (
-                    <div className="mx-4 mb-2 px-3 py-2 rounded-lg bg-rose-950/40 border border-rose-600/20">
-                      <p className="text-rose-500/70 text-[9px] uppercase tracking-wider font-bold mb-1.5">Antonym</p>
-                      {studiedAnts.length > 0 ? (
-                        <div className="space-y-1.5">
-                          {studiedAnts.map(ant => {
-                            const antCard = srsMap[ant.id];
-                            const antMastery = Math.min(5, Math.floor((antCard?.repetitions || 0) / 2));
-                            return (
-                              <div
-                                key={ant.id}
-                                onClick={() => { setBreakdownOpen(ant.hanzi.length <= 2 && !!WORD_BREAKDOWN[ant.hanzi]); setSepVerbExpanded(false); setVocabDetail(ant); }}
-                                className="bg-rose-900/20 border border-rose-700/15 rounded-lg px-2.5 py-1.5 cursor-pointer hover:bg-rose-900/30 active:scale-[0.98] transition-all"
-                              >
-                                <div className="flex items-center gap-2">
-                                  <span className="text-white text-sm font-bold shrink-0" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{ant.hanzi}</span>
-                                  <div className="flex-1 min-w-0">
-                                    <div className="text-rose-400/70 text-[10px]">{ant.pinyin}</div>
-                                    <div className="text-rose-300/40 text-[9px] truncate">{ant.english}</div>
-                                  </div>
-                                </div>
-                                <div className="flex items-center gap-2 mt-1">
-                                  <div className="flex gap-0.5">
-                                    {[...Array(5)].map((_, s) => (
-                                      <div key={s} className={`w-1 h-1 rounded-full ${s < antMastery ? 'bg-rose-500' : 'bg-stone-700'}`} />
-                                    ))}
-                                  </div>
-                                </div>
-                              </div>
-                            );
-                          })}
-                          {unstudiedAnts.length > 0 && (
-                            <p className="text-rose-400/30 text-[9px] mt-1">🔒 {unstudiedAnts.length} more antonym{unstudiedAnts.length > 1 ? 's' : ''} to discover</p>
-                          )}
-                        </div>
-                      ) : (
-                        <p className="text-rose-400/30 text-[9px]">🔒 {unstudiedAnts.length} antonym{unstudiedAnts.length > 1 ? 's' : ''} to discover</p>
-                      )}
-                    </div>
-                  );
-                })()}
-
                 {/* Character breakdown for multi-char words — collapsible */}
                 {WORD_BREAKDOWN[dv.hanzi] && (
                   <div className="px-4 pb-2">
@@ -9454,6 +9401,96 @@ export default function HanziSamurai() {
                           </div>
                         )}
                       </div>
+                    </div>
+                  );
+                })()}
+
+                {/* Antonym — shown for adjectives with a known opposite */}
+                {ANTONYM_MAP.has(dv.id) && (() => {
+                  const antonyms = ANTONYM_MAP.get(dv.id)
+                    .map(id => VOCAB_BY_ID[id])
+                    .filter(ant => ant);
+                  if (antonyms.length === 0) return null;
+                  const studiedAnts = antonyms.filter(ant => srsMap[ant.id]?.lastSeen > 0);
+                  const unstudiedAnts = antonyms.filter(ant => !srsMap[ant.id]?.lastSeen);
+                  if (studiedAnts.length === 0 && unstudiedAnts.length === 0) return null;
+                  return (
+                    <div className="mx-4 mb-2 px-3 py-2 rounded-lg bg-rose-950/40 border border-rose-600/20">
+                      <p className="text-rose-500/70 text-[9px] uppercase tracking-wider font-bold mb-1.5">Antonym</p>
+                      {studiedAnts.length > 0 ? (
+                        <div className="space-y-1.5">
+                          {studiedAnts.map(ant => {
+                            const antCard = srsMap[ant.id];
+                            const antMastery = Math.min(5, Math.floor((antCard?.repetitions || 0) / 2));
+                            return (
+                              <div
+                                key={ant.id}
+                                onClick={() => { setBreakdownOpen(ant.hanzi.length <= 2 && !!WORD_BREAKDOWN[ant.hanzi]); setSepVerbExpanded(false); setVocabDetail(ant); }}
+                                className="bg-rose-900/20 border border-rose-700/15 rounded-lg px-2.5 py-1.5 cursor-pointer hover:bg-rose-900/30 active:scale-[0.98] transition-all"
+                              >
+                                <div className="flex items-center gap-2">
+                                  <span className="text-white text-sm font-bold shrink-0" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{ant.hanzi}</span>
+                                  <div className="flex-1 min-w-0">
+                                    <div className="text-rose-400/70 text-[10px]">{ant.pinyin}</div>
+                                    <div className="text-rose-300/40 text-[9px] truncate">{ant.english}</div>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-2 mt-1">
+                                  <div className="flex gap-0.5">
+                                    {[...Array(5)].map((_, s) => (
+                                      <div key={s} className={`w-1 h-1 rounded-full ${s < antMastery ? 'bg-rose-500' : 'bg-stone-700'}`} />
+                                    ))}
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                          {unstudiedAnts.length > 0 && (
+                            <p className="text-rose-400/30 text-[9px] mt-1">🔒 {unstudiedAnts.length} more antonym{unstudiedAnts.length > 1 ? 's' : ''} to discover</p>
+                          )}
+                        </div>
+                      ) : (
+                        <p className="text-rose-400/30 text-[9px]">🔒 {unstudiedAnts.length} antonym{unstudiedAnts.length > 1 ? 's' : ''} to discover</p>
+                      )}
+                    </div>
+                  );
+                })()}
+
+                {/* Related numbers — shown for number-type words */}
+                {dv.type === 'number' && (() => {
+                  const allNums = ALL_VOCAB.filter(v => v.type === 'number' && v.id !== dv.id);
+                  const studiedNums = allNums.filter(v => srsMap[v.id]?.lastSeen > 0);
+                  const unstudiedNums = allNums.filter(v => !srsMap[v.id]?.lastSeen);
+                  if (studiedNums.length === 0 && unstudiedNums.length === 0) return null;
+                  return (
+                    <div className="mx-4 mb-2 px-3 py-2 rounded-lg bg-indigo-950/40 border border-indigo-600/20">
+                      <p className="text-indigo-400/70 text-[9px] uppercase tracking-wider font-bold mb-1.5">Related Numbers</p>
+                      {studiedNums.length > 0 ? (
+                        <div className="flex flex-wrap gap-1.5">
+                          {studiedNums.map(num => {
+                            const numCard = srsMap[num.id];
+                            const numMastery = Math.min(5, Math.floor((numCard?.repetitions || 0) / 2));
+                            return (
+                              <div
+                                key={num.id}
+                                onClick={() => { setBreakdownOpen(num.hanzi.length <= 2 && !!WORD_BREAKDOWN[num.hanzi]); setSepVerbExpanded(false); setVocabDetail(num); }}
+                                className="bg-indigo-900/20 border border-indigo-700/15 rounded-lg px-2 py-1 cursor-pointer hover:bg-indigo-900/30 active:scale-[0.98] transition-all text-center min-w-[40px]"
+                              >
+                                <div className="text-white text-sm font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{num.hanzi}</div>
+                                <div className="text-indigo-400/60 text-[8px]">{num.english}</div>
+                                <div className="flex gap-0.5 justify-center mt-0.5">
+                                  {[...Array(5)].map((_, s) => (
+                                    <div key={s} className={`w-1 h-1 rounded-full ${s < numMastery ? 'bg-indigo-500' : 'bg-stone-700'}`} />
+                                  ))}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : null}
+                      {unstudiedNums.length > 0 && (
+                        <p className={`text-indigo-400/30 text-[9px] ${studiedNums.length > 0 ? 'mt-1.5' : ''}`}>🔒 {unstudiedNums.length} more number{unstudiedNums.length > 1 ? 's' : ''} to discover</p>
+                      )}
                     </div>
                   );
                 })()}
