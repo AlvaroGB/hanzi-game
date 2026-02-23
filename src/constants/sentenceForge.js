@@ -368,23 +368,43 @@ function selectSentenceExercises(srsMap, recentWords, count, spice = 3) {
     picked.push(c);
   }
 
-  // Determine exercise type: spice controls the mix of cloze/ordering/typing/listening
-  return picked.map(c => {
-    const canOrder = studiedCount >= profile.orderingThreshold && c.tokens.length > 3;
-    const canType = studiedCount >= profile.typingThreshold;
-    const canListen = studiedCount >= profile.listeningThreshold;
-    const roll = Math.random() * 100;
+  // Determine exercise types in PACKS of 4-5 (same type per pack to reduce fatigue)
+  // Build list of eligible types, then assign packs
+  const canOrder = studiedCount >= profile.orderingThreshold;
+  const canType = studiedCount >= profile.typingThreshold;
+  const canListen = studiedCount >= profile.listeningThreshold;
 
-    if (canListen && roll < 15) {
-      const ex = generateListeningExercise(srsMap, knownHanzi);
-      if (ex) return ex; // fallback to cloze if generation fails
+  const typePool = ['cloze']; // always available
+  if (canOrder) typePool.push('ordering');
+  if (canType) typePool.push('typing');
+  if (canListen) typePool.push('listening');
+
+  // Assign pack types: groups of 4-5 same-type exercises
+  const PACK_SIZE = 4;
+  const packTypes = [];
+  let lastType = null;
+  for (let i = 0; i < picked.length; i++) {
+    if (i % PACK_SIZE === 0) {
+      // Pick a new pack type (avoid repeating same type back-to-back between packs)
+      const choices = typePool.length > 1 ? typePool.filter(t => t !== lastType) : typePool;
+      lastType = choices[Math.floor(Math.random() * choices.length)];
     }
-    if (canType && roll < 35) {
+    packTypes.push(lastType);
+  }
+
+  return picked.map((c, idx) => {
+    const type = packTypes[idx];
+    if (type === 'listening') {
+      const ex = generateListeningExercise(srsMap, knownHanzi);
+      if (ex) return ex;
+    }
+    if (type === 'typing') {
       return generateTypingExercise(c.sentence, c.tokens, c.sourceWord, knownHanzi);
     }
-    if (canOrder && roll < 60) {
+    if (type === 'ordering' && c.tokens.length > 3) {
       return generateOrderingExercise(c.sentence, c.tokens, c.sourceWord);
     }
+    // Fallback to cloze (also for ordering with too-short sentences)
     return generateClozeExercise(c.sentence, c.tokens, c.sourceWord, knownHanzi, profile.distractors);
   });
 }

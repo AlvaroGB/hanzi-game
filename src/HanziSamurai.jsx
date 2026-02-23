@@ -8,6 +8,7 @@ import { SEPARABLE_VERBS, SEPARABLE_EXAMPLES } from './constants/separableVerbs.
 import TYPE_STYLES from './constants/typeStyles.js';
 import PARTICLE_GRAMMAR from './constants/particleGrammar.js';
 import PREPOSITION_GRAMMAR from './constants/prepositionGrammar.js';
+import HSK_GRAMMAR from './constants/hskGrammar.js';
 import { MW_DEFS, NOUN_MW } from './constants/measureWords.js';
 import WORD_BREAKDOWN from './constants/wordBreakdown.js';
 import ENEMY_DIALOGUES from './constants/enemyDialogues.js';
@@ -8868,9 +8869,15 @@ export default function HanziSamurai() {
               {vocabTab === 'words' && (
                 <span className="text-stone-600 text-[10px] md:text-xs">{totalStudied}/{ALL_VOCAB.length}</span>
               )}
-              {vocabTab === 'grammar' && (
-                <span className="text-stone-600 text-[10px] md:text-xs">{Object.keys(PARTICLE_GRAMMAR).length + Object.keys(PREPOSITION_GRAMMAR).length} patterns</span>
-              )}
+              {vocabTab === 'grammar' && (() => {
+                const totalGrammar = Object.keys(PARTICLE_GRAMMAR).length + Object.keys(PREPOSITION_GRAMMAR).length + SEPARABLE_VERBS.size + HSK_GRAMMAR.length;
+                const unlockedWords = [...Object.keys(PARTICLE_GRAMMAR), ...Object.keys(PREPOSITION_GRAMMAR), ...SEPARABLE_VERBS].filter(h => {
+                  const ids = HANZI_TO_IDS[h];
+                  return ids ? ids.some(id => srsMap[id]?.lastSeen > 0) : srsMap[h]?.lastSeen > 0;
+                }).length;
+                const unlockedTopics = HSK_GRAMMAR.filter(t => totalStudied >= t.wordsRequired).length;
+                return <span className="text-stone-600 text-[10px] md:text-xs">{unlockedWords + unlockedTopics}/{totalGrammar} unlocked</span>;
+              })()}
               {vocabTab === 'cries' && (
                 <span className="text-stone-600 text-[10px] md:text-xs">{encounteredDialogues.length}/{ENEMY_DIALOGUES.length}</span>
               )}
@@ -8967,89 +8974,219 @@ export default function HanziSamurai() {
         {/* Content */}
         <div className="flex-1 overflow-y-auto px-2 md:px-6 lg:px-8 pb-2 md:pb-4">
           {vocabTab === 'grammar' ? (
-            /* ===== GRAMMAR TAB ===== */
+            /* ===== GRAMMAR TAB — progressive unlock ===== */
             (() => {
+              // Unlock helpers
+              const isWordUnlocked = (hanzi) => {
+                const ids = HANZI_TO_IDS[hanzi];
+                return ids ? ids.some(id => srsMap[id]?.lastSeen > 0) : srsMap[hanzi]?.lastSeen > 0;
+              };
+              const isTopicUnlocked = (t) => totalStudied >= t.wordsRequired;
+
+              // Data sources
               const particleEntries = Object.entries(PARTICLE_GRAMMAR);
               const prepEntries = Object.entries(PREPOSITION_GRAMMAR);
+              const separableEntries = [...SEPARABLE_VERBS].map(hanzi => {
+                const exList = SEPARABLE_EXAMPLES[hanzi] || [];
+                const chars = [...hanzi];
+                const vb = chars[0], obj = chars.slice(1).join('');
+                return [hanzi, {
+                  function: `Separable: ${vb} + ${obj}`,
+                  pattern: `${vb} + modifier + ${obj}`,
+                  tip: `${hanzi} splits when inserting 了/过/modifiers: ${vb}了${obj}, ${vb}过${obj}. Never say ${hanzi}了.`,
+                  examples: exList.slice(0, 3).map(ex => ({ zh: ex.zh, py: ex.py, en: ex.en })),
+                }];
+              });
+
+              // Visibility filters
+              const showTopics = grammarFilter === 'all' || grammarFilter === 'topics';
               const showParticles = grammarFilter === 'all' || grammarFilter === 'particles';
               const showPreps = grammarFilter === 'all' || grammarFilter === 'prepositions';
+              const showSeparable = grammarFilter === 'all' || grammarFilter === 'separable';
+
+              // Filter pills config
+              const filters = [
+                { key: 'all', label: 'All' },
+                { key: 'topics', label: '语法 Topics' },
+                { key: 'particles', label: '助词 Particles' },
+                { key: 'prepositions', label: '介词 Prepositions' },
+                { key: 'separable', label: '离合 Separable' },
+              ];
+
+              // Color themes — explicit class strings for Tailwind static analysis
+              const THEMES = {
+                violet: {
+                  borderTop: 'border-t border-violet-800/30', label: 'text-violet-300/80',
+                  btn: 'bg-violet-800/40 hover:bg-violet-700/50 text-violet-300',
+                  py: 'text-violet-300/60', title: 'text-violet-300',
+                  card: 'bg-violet-950/30 border border-violet-800/40',
+                  hoverCard: 'hover:border-violet-700/50',
+                },
+                emerald: {
+                  borderTop: 'border-t border-emerald-800/30', label: 'text-emerald-300/80',
+                  btn: 'bg-emerald-800/40 hover:bg-emerald-700/50 text-emerald-300',
+                  py: 'text-emerald-300/60', title: 'text-emerald-300',
+                  card: 'bg-emerald-950/30 border border-emerald-800/40',
+                  hoverCard: 'hover:border-emerald-700/50',
+                },
+                amber: {
+                  borderTop: 'border-t border-amber-800/30', label: 'text-amber-300/80',
+                  btn: 'bg-amber-800/40 hover:bg-amber-700/50 text-amber-300',
+                  py: 'text-amber-300/60', title: 'text-amber-300',
+                  card: 'bg-amber-950/30 border border-amber-800/40',
+                  hoverCard: 'hover:border-amber-700/50',
+                },
+                sky: {
+                  borderTop: 'border-t border-sky-800/30', label: 'text-sky-300/80',
+                  btn: 'bg-sky-800/40 hover:bg-sky-700/50 text-sky-300',
+                  py: 'text-sky-300/60', title: 'text-sky-300',
+                  card: 'bg-sky-950/30 border border-sky-800/40',
+                  hoverCard: 'hover:border-sky-700/50',
+                },
+              };
+
+              // Shared expanded content renderer
+              const renderExpanded = (g, theme) => (
+                <div className={`px-3 md:px-4 pb-3 md:pb-4 pt-0 space-y-2 md:space-y-3 ${theme.borderTop}`}>
+                  <div className="pt-2">
+                    <div className={`${theme.label} text-[10px] md:text-xs font-bold mb-1`}>Pattern</div>
+                    <div className="text-stone-300 text-xs md:text-sm font-medium" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{g.pattern}</div>
+                  </div>
+                  <div>
+                    <div className={`${theme.label} text-[10px] md:text-xs font-bold mb-1`}>Tip</div>
+                    <div className="text-stone-400 text-[10px] md:text-sm leading-relaxed">{g.tip}</div>
+                  </div>
+                  {g.examples?.length > 0 && (
+                    <div>
+                      <div className={`${theme.label} text-[10px] md:text-xs font-bold mb-1`}>Examples</div>
+                      <div className="space-y-1.5 md:space-y-2">
+                        {g.examples.map((ex, i) => (
+                          <div key={i} className="bg-stone-900/50 rounded-md px-2.5 md:px-3 py-1.5 md:py-2 flex items-start gap-2">
+                            <button
+                              onClick={(e) => { e.stopPropagation(); speakChineseMale(ex.zh); }}
+                              className={`shrink-0 w-6 h-6 md:w-8 md:h-8 rounded-full ${theme.btn} flex items-center justify-center text-[10px] md:text-sm mt-0.5 transition-colors`}
+                            >🔊</button>
+                            <div className="min-w-0">
+                              <div className="text-white text-sm md:text-base font-medium" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{ex.zh}</div>
+                              <div className={`${theme.py} text-[10px] md:text-xs`}>{ex.py}</div>
+                              <div className="text-stone-500 text-[10px] md:text-xs">{ex.en}</div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+
+              // Shared word-specific card renderer (particles, prepositions, separable)
+              const renderWordCard = (hanzi, g, prefix, theme) => {
+                const unlocked = isWordUnlocked(hanzi);
+                const key = `${prefix}_${hanzi}`;
+                const isExpanded = grammarExpandedKey === key;
+                return (
+                  <div
+                    key={key}
+                    className={`${theme.card} rounded-lg md:rounded-xl overflow-hidden transition-all ${unlocked ? `cursor-pointer ${theme.hoverCard}` : 'opacity-40'}`}
+                    onClick={unlocked ? () => setGrammarExpandedKey(isExpanded ? null : key) : undefined}
+                  >
+                    <div className="px-3 md:px-4 py-2 md:py-3 flex items-center gap-2 md:gap-3">
+                      <span className="text-xl md:text-3xl font-bold text-white shrink-0" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{hanzi}</span>
+                      <div className="flex-1 min-w-0">
+                        <div className={`${theme.title} text-xs md:text-sm font-medium`}>{g.function}</div>
+                        {unlocked
+                          ? <div className="text-stone-500 text-[10px] md:text-xs truncate">{g.pattern}</div>
+                          : <div className="text-stone-700 text-[10px] md:text-xs">Study this word to unlock</div>
+                        }
+                      </div>
+                      {unlocked
+                        ? <span className={`text-stone-600 text-xs md:text-base transition-transform ${isExpanded ? 'rotate-180' : ''}`}>▾</span>
+                        : <span className="text-stone-700 text-xs">🔒</span>
+                      }
+                    </div>
+                    {isExpanded && unlocked && renderExpanded(g, theme)}
+                  </div>
+                );
+              };
+
+              // Sort entries: unlocked first, then locked
+              const sortByUnlock = (entries) => {
+                const unlocked = entries.filter(([h]) => isWordUnlocked(h));
+                const locked = entries.filter(([h]) => !isWordUnlocked(h));
+                return [...unlocked, ...locked];
+              };
 
               return (
                 <div className="mt-2 max-w-7xl mx-auto space-y-3">
                   {/* Filter pills */}
-                  <div className="flex items-center gap-1.5 md:gap-2">
-                    {['all', 'particles', 'prepositions'].map(f => (
+                  <div className="flex items-center gap-1 md:gap-2 flex-wrap">
+                    {filters.map(f => (
                       <button
-                        key={f}
-                        onClick={() => setGrammarFilter(f)}
-                        className={`px-2.5 md:px-3 py-0.5 md:py-1 rounded-full text-[10px] md:text-sm font-medium transition-all ${
-                          grammarFilter === f
+                        key={f.key}
+                        onClick={() => setGrammarFilter(f.key)}
+                        className={`px-2 md:px-3 py-0.5 md:py-1 rounded-full text-[10px] md:text-sm font-medium transition-all ${
+                          grammarFilter === f.key
                             ? 'bg-violet-600/40 text-violet-300 border border-violet-500/50'
                             : 'bg-stone-800/40 text-stone-500 border border-stone-700/30 hover:text-stone-300'
                         }`}
                       >
-                        {f === 'all' ? 'All' : f === 'particles' ? '助词 Particles' : '介词 Prepositions'}
+                        {f.label}
                       </button>
                     ))}
                   </div>
+
+                  {/* Topics section */}
+                  {showTopics && (
+                    <div>
+                      <div className="flex items-center gap-2 mb-2 sticky top-0 bg-stone-950 py-1.5 z-10">
+                        <span className="bg-sky-700 text-sky-100 text-[10px] md:text-sm font-bold px-2 md:px-3 py-0.5 md:py-1 rounded">语法 Topics</span>
+                        <span className="text-stone-500 text-[10px] md:text-xs">{HSK_GRAMMAR.filter(isTopicUnlocked).length}/{HSK_GRAMMAR.length}</span>
+                      </div>
+                      <div className="space-y-1.5 md:space-y-2">
+                        {[...HSK_GRAMMAR].sort((a, b) => a.wordsRequired - b.wordsRequired).map(topic => {
+                          const unlocked = isTopicUnlocked(topic);
+                          const key = `t_${topic.id}`;
+                          const isExpanded = grammarExpandedKey === key;
+                          const remaining = topic.wordsRequired - totalStudied;
+                          return (
+                            <div
+                              key={key}
+                              className={`bg-sky-950/30 border border-sky-800/40 rounded-lg md:rounded-xl overflow-hidden transition-all ${unlocked ? 'cursor-pointer hover:border-sky-700/50' : 'opacity-40'}`}
+                              onClick={unlocked ? () => setGrammarExpandedKey(isExpanded ? null : key) : undefined}
+                            >
+                              <div className="px-3 md:px-4 py-2 md:py-3 flex items-center gap-2 md:gap-3">
+                                <span className={`text-[10px] md:text-xs font-bold px-1.5 py-0.5 rounded shrink-0 ${
+                                  topic.hsk === 1 ? 'bg-sky-800/60 text-sky-300' : topic.hsk === 2 ? 'bg-indigo-800/60 text-indigo-300' : 'bg-purple-800/60 text-purple-300'
+                                }`}>HSK {topic.hsk}</span>
+                                <div className="flex-1 min-w-0">
+                                  <div className="text-sky-300 text-xs md:text-sm font-medium">{topic.title}</div>
+                                  {unlocked
+                                    ? <div className="text-stone-500 text-[10px] md:text-xs truncate">{topic.pattern}</div>
+                                    : <div className="text-stone-700 text-[10px] md:text-xs">Study {remaining} more word{remaining !== 1 ? 's' : ''} to unlock</div>
+                                  }
+                                </div>
+                                {unlocked
+                                  ? <span className={`text-stone-600 text-xs md:text-base transition-transform ${isExpanded ? 'rotate-180' : ''}`}>▾</span>
+                                  : <span className="text-stone-700 text-xs">🔒</span>
+                                }
+                              </div>
+                              {isExpanded && unlocked && renderExpanded(topic, THEMES.sky)}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
 
                   {/* Particles section */}
                   {showParticles && (
                     <div>
                       <div className="flex items-center gap-2 mb-2 sticky top-0 bg-stone-950 py-1.5 z-10">
                         <span className="bg-violet-700 text-violet-100 text-[10px] md:text-sm font-bold px-2 md:px-3 py-0.5 md:py-1 rounded">助词 Particles</span>
-                        <span className="text-stone-500 text-[10px] md:text-xs">{particleEntries.length} patterns</span>
+                        <span className="text-stone-500 text-[10px] md:text-xs">{particleEntries.filter(([h]) => isWordUnlocked(h)).length}/{particleEntries.length}</span>
                       </div>
                       <div className="space-y-1.5 md:space-y-2">
-                        {particleEntries.map(([hanzi, g]) => {
-                          const isExpanded = grammarExpandedKey === `p_${hanzi}`;
-                          return (
-                            <div
-                              key={hanzi}
-                              className="bg-violet-950/30 border border-violet-800/40 rounded-lg md:rounded-xl overflow-hidden cursor-pointer transition-all hover:border-violet-700/50"
-                              onClick={() => setGrammarExpandedKey(isExpanded ? null : `p_${hanzi}`)}
-                            >
-                              <div className="px-3 md:px-4 py-2 md:py-3 flex items-center gap-2 md:gap-3">
-                                <span className="text-xl md:text-3xl font-bold text-white shrink-0" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{hanzi}</span>
-                                <div className="flex-1 min-w-0">
-                                  <div className="text-violet-300 text-xs md:text-sm font-medium">{g.function}</div>
-                                  <div className="text-stone-500 text-[10px] md:text-xs truncate">{g.pattern}</div>
-                                </div>
-                                <span className={`text-stone-600 text-xs md:text-base transition-transform ${isExpanded ? 'rotate-180' : ''}`}>▾</span>
-                              </div>
-                              {isExpanded && (
-                                <div className="px-3 md:px-4 pb-3 md:pb-4 pt-0 space-y-2 md:space-y-3 border-t border-violet-800/30">
-                                  <div className="pt-2">
-                                    <div className="text-violet-300/80 text-[10px] md:text-xs font-bold mb-1">Pattern</div>
-                                    <div className="text-stone-300 text-xs md:text-sm font-medium" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{g.pattern}</div>
-                                  </div>
-                                  <div>
-                                    <div className="text-violet-300/80 text-[10px] md:text-xs font-bold mb-1">Tip</div>
-                                    <div className="text-stone-400 text-[10px] md:text-sm leading-relaxed">{g.tip}</div>
-                                  </div>
-                                  <div>
-                                    <div className="text-violet-300/80 text-[10px] md:text-xs font-bold mb-1">Examples</div>
-                                    <div className="space-y-1.5 md:space-y-2">
-                                      {g.examples.map((ex, i) => (
-                                        <div key={i} className="bg-stone-900/50 rounded-md px-2.5 md:px-3 py-1.5 md:py-2 flex items-start gap-2">
-                                          <button
-                                            onClick={(e) => { e.stopPropagation(); speakChineseMale(ex.zh); }}
-                                            className="shrink-0 w-6 h-6 md:w-8 md:h-8 rounded-full bg-violet-800/40 hover:bg-violet-700/50 flex items-center justify-center text-violet-300 text-[10px] md:text-sm mt-0.5 transition-colors"
-                                          >🔊</button>
-                                          <div className="min-w-0">
-                                            <div className="text-white text-sm md:text-base font-medium" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{ex.zh}</div>
-                                            <div className="text-violet-300/60 text-[10px] md:text-xs">{ex.py}</div>
-                                            <div className="text-stone-500 text-[10px] md:text-xs">{ex.en}</div>
-                                          </div>
-                                        </div>
-                                      ))}
-                                    </div>
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
+                        {sortByUnlock(particleEntries).map(([hanzi, g]) => renderWordCard(hanzi, g, 'p', THEMES.violet))}
                       </div>
                     </div>
                   )}
@@ -9059,58 +9196,23 @@ export default function HanziSamurai() {
                     <div>
                       <div className="flex items-center gap-2 mb-2 sticky top-0 bg-stone-950 py-1.5 z-10">
                         <span className="bg-emerald-700 text-emerald-100 text-[10px] md:text-sm font-bold px-2 md:px-3 py-0.5 md:py-1 rounded">介词 Prepositions</span>
-                        <span className="text-stone-500 text-[10px] md:text-xs">{prepEntries.length} patterns</span>
+                        <span className="text-stone-500 text-[10px] md:text-xs">{prepEntries.filter(([h]) => isWordUnlocked(h)).length}/{prepEntries.length}</span>
                       </div>
                       <div className="space-y-1.5 md:space-y-2">
-                        {prepEntries.map(([hanzi, g]) => {
-                          const isExpanded = grammarExpandedKey === `r_${hanzi}`;
-                          return (
-                            <div
-                              key={hanzi}
-                              className="bg-emerald-950/30 border border-emerald-800/40 rounded-lg md:rounded-xl overflow-hidden cursor-pointer transition-all hover:border-emerald-700/50"
-                              onClick={() => setGrammarExpandedKey(isExpanded ? null : `r_${hanzi}`)}
-                            >
-                              <div className="px-3 md:px-4 py-2 md:py-3 flex items-center gap-2 md:gap-3">
-                                <span className="text-xl md:text-3xl font-bold text-white shrink-0" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{hanzi}</span>
-                                <div className="flex-1 min-w-0">
-                                  <div className="text-emerald-300 text-xs md:text-sm font-medium">{g.function}</div>
-                                  <div className="text-stone-500 text-[10px] md:text-xs truncate">{g.pattern}</div>
-                                </div>
-                                <span className={`text-stone-600 text-xs md:text-base transition-transform ${isExpanded ? 'rotate-180' : ''}`}>▾</span>
-                              </div>
-                              {isExpanded && (
-                                <div className="px-3 md:px-4 pb-3 md:pb-4 pt-0 space-y-2 md:space-y-3 border-t border-emerald-800/30">
-                                  <div className="pt-2">
-                                    <div className="text-emerald-300/80 text-[10px] md:text-xs font-bold mb-1">Pattern</div>
-                                    <div className="text-stone-300 text-xs md:text-sm font-medium" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{g.pattern}</div>
-                                  </div>
-                                  <div>
-                                    <div className="text-emerald-300/80 text-[10px] md:text-xs font-bold mb-1">Tip</div>
-                                    <div className="text-stone-400 text-[10px] md:text-sm leading-relaxed">{g.tip}</div>
-                                  </div>
-                                  <div>
-                                    <div className="text-emerald-300/80 text-[10px] md:text-xs font-bold mb-1">Examples</div>
-                                    <div className="space-y-1.5 md:space-y-2">
-                                      {g.examples.map((ex, i) => (
-                                        <div key={i} className="bg-stone-900/50 rounded-md px-2.5 md:px-3 py-1.5 md:py-2 flex items-start gap-2">
-                                          <button
-                                            onClick={(e) => { e.stopPropagation(); speakChineseMale(ex.zh); }}
-                                            className="shrink-0 w-6 h-6 md:w-8 md:h-8 rounded-full bg-emerald-800/40 hover:bg-emerald-700/50 flex items-center justify-center text-emerald-300 text-[10px] md:text-sm mt-0.5 transition-colors"
-                                          >🔊</button>
-                                          <div className="min-w-0">
-                                            <div className="text-white text-sm md:text-base font-medium" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{ex.zh}</div>
-                                            <div className="text-emerald-300/60 text-[10px] md:text-xs">{ex.py}</div>
-                                            <div className="text-stone-500 text-[10px] md:text-xs">{ex.en}</div>
-                                          </div>
-                                        </div>
-                                      ))}
-                                    </div>
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
+                        {sortByUnlock(prepEntries).map(([hanzi, g]) => renderWordCard(hanzi, g, 'r', THEMES.emerald))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Separable verbs section */}
+                  {showSeparable && (
+                    <div>
+                      <div className="flex items-center gap-2 mb-2 sticky top-0 bg-stone-950 py-1.5 z-10">
+                        <span className="bg-amber-700 text-amber-100 text-[10px] md:text-sm font-bold px-2 md:px-3 py-0.5 md:py-1 rounded">离合 Separable Verbs</span>
+                        <span className="text-stone-500 text-[10px] md:text-xs">{separableEntries.filter(([h]) => isWordUnlocked(h)).length}/{separableEntries.length}</span>
+                      </div>
+                      <div className="space-y-1.5 md:space-y-2">
+                        {sortByUnlock(separableEntries).map(([hanzi, g]) => renderWordCard(hanzi, g, 's', THEMES.amber))}
                       </div>
                     </div>
                   )}
@@ -11022,7 +11124,7 @@ export default function HanziSamurai() {
                   {exercise.tokens.map((t, i) => (
                     <span key={i}>
                       {i === exercise.blankIndex ? (
-                        <span className={`inline-block min-w-[2em] mx-0.5 ${sentenceFeedback === 'correct' ? 'text-green-400' : sentenceFeedback === 'wrong' ? 'text-red-400' : 'text-amber-400'}`} style={{ borderBottom: `2px solid ${sentenceFeedback === 'correct' ? '#4ade80' : sentenceFeedback === 'wrong' ? '#f87171' : '#d97706'}` }}>
+                        <span className={`inline-block min-w-[2em] mx-0.5 border-b border-current ${sentenceFeedback === 'correct' ? 'text-green-400' : sentenceFeedback === 'wrong' ? 'text-red-400' : 'text-amber-400'}`}>
                           {sentenceFeedback ? exercise.answer : '____'}
                         </span>
                       ) : (
@@ -11198,32 +11300,9 @@ export default function HanziSamurai() {
           {/* ===== TYPING EXERCISE ===== */}
           {!forgeCheckpoint && exercise && exercise.type === 'typing' && (
             <div className="w-full max-w-lg" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
-              {/* Sentence with blank */}
-              <div className="text-center mb-6">
-                <div className="text-2xl font-bold text-white mb-3 leading-relaxed" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>
-                  {exercise.tokens.map((t, i) => (
-                    <span key={i}>
-                      {i === exercise.blankIndex ? (
-                        <span className={`inline-block min-w-[2em] mx-0.5 ${sentenceFeedback === 'correct' ? 'text-green-400' : sentenceFeedback === 'wrong' ? 'text-red-400' : 'text-amber-400'}`}
-                          style={{ borderBottom: `2px solid ${sentenceFeedback === 'correct' ? '#4ade80' : sentenceFeedback === 'wrong' ? '#f87171' : '#d97706'}` }}>
-                          {sentenceFeedback ? exercise.answer : (typingInput || '____')}
-                        </span>
-                      ) : (
-                        <span className="text-stone-200">{t.hanzi}</span>
-                      )}
-                    </span>
-                  ))}
-                </div>
-                <div className="text-stone-400 text-sm italic">"{exercise.sentence.en}"</div>
-                {/* Pinyin hint (hide at spice 5) */}
-                {!sentenceFeedback && forgeSpice < 5 && (
-                  <div className="text-amber-500/60 text-sm mt-2">{exercise.answerPinyin}</div>
-                )}
-              </div>
-
-              {/* Input */}
+              {/* Input first — above keyboard on mobile */}
               {!sentenceFeedback && (
-                <div className="flex items-center justify-center gap-3 px-4">
+                <div className="flex items-center justify-center gap-3 px-4 mb-6">
                   <input
                     type="text"
                     inputMode="text"
@@ -11243,6 +11322,24 @@ export default function HanziSamurai() {
                   >Check</button>
                 </div>
               )}
+
+              {/* Sentence with blank */}
+              <div className="text-center mb-6">
+                <div className="text-2xl font-bold text-white mb-3 leading-relaxed" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>
+                  {exercise.tokens.map((t, i) => (
+                    <span key={i}>
+                      {i === exercise.blankIndex ? (
+                        <span className={`inline-block min-w-[2em] mx-0.5 border-b border-current ${sentenceFeedback === 'correct' ? 'text-green-400' : sentenceFeedback === 'wrong' ? 'text-red-400' : 'text-amber-400'}`}>
+                          {sentenceFeedback ? exercise.answer : (typingInput || '____')}
+                        </span>
+                      ) : (
+                        <span className="text-stone-200">{t.hanzi}</span>
+                      )}
+                    </span>
+                  ))}
+                </div>
+                <div className="text-stone-400 text-sm italic">"{exercise.sentence.en}"</div>
+              </div>
 
               {/* Feedback */}
               {sentenceFeedback && (
