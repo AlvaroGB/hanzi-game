@@ -1,0 +1,56 @@
+export default async function handler(req, res) {
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  if (!process.env.ELEVENLABS_API_KEY) {
+    return res.status(500).json({ error: 'ELEVENLABS_API_KEY not configured' });
+  }
+
+  try {
+    const { text, speed = 1.0 } = req.body;
+
+    if (!text) {
+      return res.status(400).json({ error: 'Missing text' });
+    }
+
+    // Yun voice — elegant Chinese female (user's preferred voice)
+    const voiceId = 'YxbjaPemDJV2xlfvkiIG';
+
+    const response = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`, {
+      method: 'POST',
+      headers: {
+        'xi-api-key': process.env.ELEVENLABS_API_KEY,
+        'Content-Type': 'application/json',
+        'Accept': 'audio/mpeg',
+      },
+      body: JSON.stringify({
+        text,
+        model_id: 'eleven_v3',
+        output_format: 'mp3_44100_128',
+        voice_settings: {
+          stability: 0.8,
+          similarity_boost: 0.8,
+          style: 0.3,
+          speed: Math.max(0.5, Math.min(1.5, speed)),
+        },
+      }),
+    });
+
+    if (!response.ok) {
+      const errText = await response.text();
+      console.error('ElevenLabs error:', response.status, errText);
+      return res.status(502).json({ error: 'TTS generation failed' });
+    }
+
+    // Stream the audio response back to the client
+    res.setHeader('Content-Type', 'audio/mpeg');
+    res.setHeader('Cache-Control', 'public, max-age=86400'); // Cache for 24h
+
+    const arrayBuffer = await response.arrayBuffer();
+    res.send(Buffer.from(arrayBuffer));
+  } catch (err) {
+    console.error('TTS API error:', err);
+    return res.status(500).json({ error: 'TTS generation failed' });
+  }
+}

@@ -12,6 +12,7 @@
     "generate-audio": "node scripts/generate-audio.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.78.0",
     "firebase": "^12.9.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"

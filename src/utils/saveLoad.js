@@ -5,7 +5,7 @@ import { HANZI_TO_IDS, VOCAB_BY_ID } from '../constants/vocabData.js';
 import { auth, saveToCloud, deleteCloudSave } from '../firebase';
 
 export const SAVE_KEY = 'hanziSamurai_save';
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 export const defaultStats = () => ({
   gamesPlayed: 0,
@@ -17,12 +17,13 @@ export const defaultStats = () => ({
 });
 
 export const saveGame = (stageNum, srsMap, stats, hskLevels) => {
-  const data = { version: SAVE_VERSION, stageNum, srsMap, stats: stats || defaultStats(), sentenceStats: { attempted: 0, correct: 0, streak: 0 }, encounteredDialogues: [], hskLevels: hskLevels || null, timestamp: Date.now() };
+  const data = { version: SAVE_VERSION, stageNum, srsMap, stats: stats || defaultStats(), sentenceStats: { attempted: 0, correct: 0, streak: 0 }, chatStats: { messagesExchanged: 0, sessionsStarted: 0 }, encounteredDialogues: [], hskLevels: hskLevels || null, timestamp: Date.now() };
   // Preserve existing fields from current save
   try {
     const existing = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
     if (existing.encounteredDialogues) data.encounteredDialogues = existing.encounteredDialogues;
     if (existing.sentenceStats) data.sentenceStats = existing.sentenceStats;
+    if (existing.chatStats) data.chatStats = existing.chatStats;
     if (existing.stats && !stats) data.stats = existing.stats;
     if (existing.hskLevels && !hskLevels) data.hskLevels = existing.hskLevels;
   } catch (e) {}
@@ -90,8 +91,14 @@ export const loadGame = () => {
       if (!data.sentenceStats) data.sentenceStats = { attempted: 0, correct: 0, streak: 0 };
       data.version = 5;
     }
+    // Migrate v5 → v6: add chatStats
+    if (data.version < 6) {
+      if (!data.chatStats) data.chatStats = { messagesExchanged: 0, sessionsStarted: 0 };
+      data.version = 6;
+    }
     if (!data.stats) data.stats = defaultStats();
     if (!data.sentenceStats) data.sentenceStats = { attempted: 0, correct: 0, streak: 0 };
+    if (!data.chatStats) data.chatStats = { messagesExchanged: 0, sessionsStarted: 0 };
     if (!data.encounteredDialogues) data.encounteredDialogues = [];
     if (data.hskLevels && !Array.isArray(data.hskLevels)) data.hskLevels = null;
     return data;

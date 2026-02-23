@@ -881,7 +881,7 @@ const MUSIC_TRACKS = {
 // Map game states → pool name
 const STATE_TO_POOL = {
   menu: 'menu', hskSelect: 'menu', intro: 'menu', skillSelect: 'menu',
-  review: 'menu', vocabulary: 'menu', stats: 'menu',
+  review: 'menu', vocabulary: 'menu', stats: 'menu', voiceChat: 'menu',
   playing: 'gameplay',
   gameover: 'gameover',
 };
@@ -1240,6 +1240,7 @@ const STATE_TO_AMBIENT = {
   hskSelect:   [{ track: 'wind', gain: 0.08 }],
   playing:     [{ track: 'wind', gain: 0.08 }, { track: 'birds', gain: 0.05 }],
   gameover:    [{ track: 'wind', gain: 0.12 }],
+  voiceChat:   [{ track: 'wind', gain: 0.04 }],
 };
 // Night theme override — swap birds for night crickets
 const NIGHT_AMBIENT = [{ track: 'wind', gain: 0.06 }, { track: 'night', gain: 0.10 }];
@@ -3358,6 +3359,19 @@ export default function HanziSamurai() {
   const [sentenceFeedback, setSentenceFeedback] = useState(null); // null | 'correct' | 'wrong'
   const [orderingPlaced, setOrderingPlaced] = useState([]); // indices of tokens placed in answer row
   const [sentenceStats, setSentenceStats] = useState({ attempted: 0, correct: 0, streak: 0 });
+  // ── Voice Chat state ──
+  const [chatMessages, setChatMessages] = useState([]); // { role, content, pinyin, english, newWords, audioBlob, timestamp }
+  const [chatLoading, setChatLoading] = useState(false);
+  const [chatRecording, setChatRecording] = useState(false);
+  const [chatTranscript, setChatTranscript] = useState('');
+  const [chatSlowMode, setChatSlowMode] = useState(false);
+  const [chatPlayingIdx, setChatPlayingIdx] = useState(-1);
+  const [chatError, setChatError] = useState(null);
+  const [chatInput, setChatInput] = useState(''); // keyboard text input
+  const chatScrollRef = useRef(null);
+  const chatAudioRef = useRef(null);
+  const chatRecognitionRef = useRef(null); // separate STT instance for chat
+  const [chatStats, setChatStats] = useState({ messagesExchanged: 0, sessionsStarted: 0 });
   const [howToPlayStep, setHowToPlayStep] = useState(null); // null=hidden, 0+=current slide index
   const rafRef = useRef(null);
   const uiFadeRef = useRef(null); // DOM ref for UI fade overlay
@@ -3427,6 +3441,7 @@ export default function HanziSamurai() {
             setStageNum(cloudData.stageNum || 1);
             if (cloudData.stats) setGameStats(cloudData.stats);
             if (cloudData.sentenceStats) setSentenceStats(cloudData.sentenceStats);
+            if (cloudData.chatStats) setChatStats(cloudData.chatStats);
             if (cloudData.encounteredDialogues) setEncounteredDialogues(cloudData.encounteredDialogues);
             if (cloudData.hskLevels) setHskLevels(cloudData.hskLevels);
             // Also cache locally
@@ -3439,6 +3454,7 @@ export default function HanziSamurai() {
               setStageNum(local.stageNum);
               if (local.stats) setGameStats(local.stats);
               if (local.sentenceStats) setSentenceStats(local.sentenceStats);
+              if (local.chatStats) setChatStats(local.chatStats);
               if (local.encounteredDialogues) setEncounteredDialogues(local.encounteredDialogues);
               if (local.hskLevels) setHskLevels(local.hskLevels);
             }
@@ -7450,7 +7466,7 @@ export default function HanziSamurai() {
           onClick={() => {
             setIsGuest(true);
             const local = loadGame();
-            if (local) { setSrsMap(local.srsMap); setStageNum(local.stageNum); if (local.stats) setGameStats(local.stats); if (local.sentenceStats) setSentenceStats(local.sentenceStats); if (local.encounteredDialogues) setEncounteredDialogues(local.encounteredDialogues); if (local.hskLevels) setHskLevels(local.hskLevels); }
+            if (local) { setSrsMap(local.srsMap); setStageNum(local.stageNum); if (local.stats) setGameStats(local.stats); if (local.sentenceStats) setSentenceStats(local.sentenceStats); if (local.chatStats) setChatStats(local.chatStats); if (local.encounteredDialogues) setEncounteredDialogues(local.encounteredDialogues); if (local.hskLevels) setHskLevels(local.hskLevels); }
           }}
           className="text-stone-500 hover:text-stone-300 text-sm underline transition-colors mt-2"
         >
@@ -8120,6 +8136,39 @@ export default function HanziSamurai() {
               );
             })()}
 
+            {/* 交 Talk — warm amber/gold */}
+            {(() => {
+              const canTalk = studiedWords >= 30;
+              return (
+                <button
+                  onClick={menuAction(() => {
+                    if (!canTalk) return;
+                    setChatMessages([]);
+                    setChatError(null);
+                    setChatInput('');
+                    setChatTranscript('');
+                    setChatLoading(false);
+                    setChatRecording(false);
+                    setChatPlayingIdx(-1);
+                    setChatStats(prev => ({ ...prev, sessionsStarted: prev.sessionsStarted + 1 }));
+                    setGameState('voiceChat');
+                  })}
+                  disabled={!canTalk}
+                  className={`w-full ${isPortrait ? 'py-2' : 'py-1.5'} text-xs font-bold rounded transition-all text-left px-4`}
+                  style={{
+                    background: canTalk ? '#4a3a1a' : '#2a1a12',
+                    color: canTalk ? '#e8c868' : '#5a4a3a',
+                    borderLeft: canTalk ? '3px solid #c8a050' : '3px solid #3a2a1a',
+                    cursor: canTalk ? 'pointer' : 'not-allowed',
+                    opacity: canTalk ? 1 : 0.5,
+                  }}
+                >
+                  交 Talk <span className="font-normal" style={{ color: canTalk ? '#a08050' : '#5a4a3a', fontSize: '9px' }}>(converse)</span>
+                  {!canTalk && <span className="block text-[9px] font-normal" style={{ color: '#5a4a3a' }}>Study 30+ words to unlock ({studiedWords}/30)</span>}
+                </button>
+              );
+            })()}
+
             {/* 書庫 Library */}
             <button
               onClick={menuAction(() => setGameState('vocabulary'))}
@@ -8203,6 +8252,7 @@ export default function HanziSamurai() {
             { icon: '📖', title: 'Vocabulary', body: 'Browse every word and phrase you\'ve collected. Tap any word to see example sentences with pinyin, listen to pronunciation, and track your mastery level. Switch to the Battle Cries tab to review collected phrases.' },
             { icon: '♾️', title: 'Endless Mode', body: 'Once you\'ve studied 50+ words, unlock Endless Mode — pure combat with no new scrolls. Survive waves of shielded enemies to reinforce your vocabulary through intense, fast-paced review.' },
             { icon: '⚒', title: 'Forge', body: 'After each stage review (15+ words studied), practice combining words into sentences. Fill in blanks, arrange word tiles, and learn Chinese grammar patterns — all using sentences built from words you\'ve already learned.' },
+            { icon: '🗣️', title: 'Talk', body: 'Chat with Yun (云), an AI Chinese native speaker who knows your vocabulary. Exchange short voice messages or type in Chinese. Yun uses words you know, reinforces weak spots, and introduces new expressions to push your boundaries. Play messages at 0.75x speed to catch every tone.' },
             { icon: '🧠', title: 'Spaced Repetition', body: 'After each stage, rate how well you remembered each word. The game uses spaced repetition to prioritize words you find harder — so you review what you need most, right when you need it.' },
           ];
           const step = Math.min(howToPlayStep, slides.length - 1);
@@ -9795,7 +9845,27 @@ export default function HanziSamurai() {
               </div>
             </div>
 
-            {/* D. Battle Cries Collection */}
+            {/* D. Talk Stats */}
+            {chatStats.sessionsStarted > 0 && (
+              <div>
+                <h3 className="text-[11px] md:text-base font-bold text-amber-400/80 mb-2 md:mb-3 tracking-wide uppercase">交 Talk</h3>
+                <div className="bg-stone-800/50 border border-stone-700/30 rounded-lg p-2.5 md:p-4" style={{ animation: 'fadeInUp 0.3s ease-out 0.65s both' }}>
+                  <div className="flex items-center justify-around text-center">
+                    <div>
+                      <div className="text-sm md:text-xl font-bold text-stone-300">{chatStats.sessionsStarted}</div>
+                      <div className="text-[8px] md:text-xs text-stone-500">Sessions</div>
+                    </div>
+                    <div className="text-stone-700">|</div>
+                    <div>
+                      <div className="text-sm md:text-xl font-bold text-amber-400">{chatStats.messagesExchanged}</div>
+                      <div className="text-[8px] md:text-xs text-stone-500">Messages</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* E. Battle Cries Collection */}
             <div>
               <h3 className="text-[11px] md:text-base font-bold text-rose-400/80 mb-2 md:mb-3 tracking-wide uppercase">Battle Cries</h3>
               <div className="bg-stone-800/50 border border-stone-700/30 rounded-lg p-2.5 md:p-4" style={{ animation: 'fadeInUp 0.3s ease-out 0.7s both' }}>
@@ -9809,6 +9879,388 @@ export default function HanziSamurai() {
               </div>
             </div>
 
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ============================================================
+  // VOICE CHAT — 交 Talk
+  // ============================================================
+  if (gameState === 'voiceChat') {
+    // ── Helper: build vocab context for the AI ──
+    const buildVocabContext = () => {
+      const studied = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0);
+      const knownWords = studied.map(id => VOCAB_BY_ID[id]?.hanzi).filter(Boolean);
+      const now = Date.now();
+      const weakWords = studied
+        .filter(id => {
+          const card = srsMap[id];
+          return card.easeFactor < 2.0 || (card.nextReview && card.nextReview < now);
+        })
+        .map(id => VOCAB_BY_ID[id]?.hanzi)
+        .filter(Boolean)
+        .slice(0, 30);
+      const recentWords = studied
+        .sort((a, b) => (srsMap[b]?.lastSeen || 0) - (srsMap[a]?.lastSeen || 0))
+        .slice(0, 20)
+        .map(id => VOCAB_BY_ID[id]?.hanzi)
+        .filter(Boolean);
+      const maxHsk = hskLevels
+        ? (hskLevels[2] ? 3 : hskLevels[1] ? 2 : 1)
+        : getMaxHsk(stageNum);
+      return { knownWords, weakWords, recentWords, hskLevel: maxHsk, studiedCount: studied.length };
+    };
+
+    // ── Helper: send message to AI ──
+    const sendChatMessage = async (userText) => {
+      if (!userText.trim() || chatLoading) return;
+      const userMsg = { role: 'user', content: userText.trim(), timestamp: Date.now() };
+      const newMessages = [...chatMessages, userMsg];
+      setChatMessages(newMessages);
+      setChatInput('');
+      setChatTranscript('');
+      setChatLoading(true);
+      setChatError(null);
+
+      try {
+        const vocabContext = buildVocabContext();
+        const apiMessages = newMessages.map(m => ({ role: m.role, content: m.content }));
+        const resp = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ messages: apiMessages, vocabContext }),
+        });
+        if (!resp.ok) throw new Error(`API error: ${resp.status}`);
+        const data = await resp.json();
+        if (data.error) throw new Error(data.error);
+
+        const aiMsg = {
+          role: 'assistant',
+          content: data.content || '',
+          pinyin: data.pinyin || '',
+          english: data.english || '',
+          newWords: data.newWords || [],
+          audioBlob: null,
+          timestamp: Date.now(),
+        };
+        setChatMessages(prev => [...prev, aiMsg]);
+        setChatStats(prev => ({ ...prev, messagesExchanged: prev.messagesExchanged + 1 }));
+
+        // Instant TTS via Web Speech
+        if (data.content && typeof window !== 'undefined' && window.speechSynthesis) {
+          try {
+            const utt = new SpeechSynthesisUtterance(data.content);
+            utt.lang = 'zh-CN';
+            utt.rate = chatSlowMode ? 0.65 : 0.9;
+            utt.volume = _speechVolScale;
+            window.speechSynthesis.cancel();
+            window.speechSynthesis.speak(utt);
+          } catch (_) { /* fallback silently */ }
+        }
+
+        // Background: fetch premium ElevenLabs audio
+        if (data.content) {
+          fetch('/api/tts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text: data.content, speed: chatSlowMode ? 0.75 : 1.0 }),
+          })
+            .then(r => r.ok ? r.blob() : null)
+            .then(blob => {
+              if (blob) {
+                const url = URL.createObjectURL(blob);
+                setChatMessages(prev => prev.map((m, i) =>
+                  i === prev.length - 1 && m.role === 'assistant' ? { ...m, audioBlob: url } : m
+                ));
+              }
+            })
+            .catch(() => { /* premium audio unavailable, Web Speech is fallback */ });
+        }
+      } catch (err) {
+        setChatError(err.message || 'Failed to get response');
+      } finally {
+        setChatLoading(false);
+      }
+    };
+
+    // ── Helper: play audio for a message ──
+    const playChatAudio = (idx) => {
+      const msg = chatMessages[idx];
+      if (!msg || msg.role !== 'assistant') return;
+
+      // Stop current audio
+      if (chatAudioRef.current) {
+        chatAudioRef.current.pause();
+        chatAudioRef.current = null;
+      }
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+
+      setChatPlayingIdx(idx);
+
+      if (msg.audioBlob) {
+        // Premium ElevenLabs audio available
+        const audio = new Audio(msg.audioBlob);
+        audio.playbackRate = chatSlowMode ? 0.75 : 1.0;
+        audio.volume = _speechVolScale;
+        audio.onended = () => setChatPlayingIdx(-1);
+        audio.onerror = () => setChatPlayingIdx(-1);
+        chatAudioRef.current = audio;
+        audio.play().catch(() => setChatPlayingIdx(-1));
+      } else {
+        // Web Speech fallback
+        const utt = new SpeechSynthesisUtterance(msg.content);
+        utt.lang = 'zh-CN';
+        utt.rate = chatSlowMode ? 0.65 : 0.9;
+        utt.volume = _speechVolScale;
+        utt.onend = () => setChatPlayingIdx(-1);
+        window.speechSynthesis.speak(utt);
+      }
+    };
+
+    // ── STT: start/stop recording ──
+    const startChatRecording = () => {
+      if (chatRecording) return;
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) { setChatError('Speech recognition not supported in this browser'); return; }
+
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'zh-CN';
+      recognition.continuous = false;
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 1;
+      recognition.onresult = (e) => {
+        let transcript = '';
+        for (let i = 0; i < e.results.length; i++) {
+          transcript += e.results[i][0].transcript;
+        }
+        setChatTranscript(transcript);
+      };
+      recognition.onerror = (e) => {
+        if (e.error !== 'no-speech' && e.error !== 'aborted') {
+          setChatError(`Mic error: ${e.error}`);
+        }
+        setChatRecording(false);
+      };
+      recognition.onend = () => {
+        setChatRecording(false);
+      };
+      chatRecognitionRef.current = recognition;
+      recognition.start();
+      setChatRecording(true);
+      setChatTranscript('');
+    };
+
+    const stopChatRecording = () => {
+      if (chatRecognitionRef.current) {
+        chatRecognitionRef.current.stop();
+        chatRecognitionRef.current = null;
+      }
+      setChatRecording(false);
+      // Send the transcript if we have one
+      if (chatTranscript.trim()) {
+        // Delay slightly to capture final result
+        setTimeout(() => {
+          setChatTranscript(prev => {
+            if (prev.trim()) sendChatMessage(prev.trim());
+            return '';
+          });
+        }, 200);
+      }
+    };
+
+    // Auto-scroll chat to bottom
+    // eslint-disable-next-line
+    useEffect(() => {
+      if (chatScrollRef.current) {
+        chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
+      }
+    });
+
+    // Auto-send opening message on first entry
+    // eslint-disable-next-line
+    useEffect(() => {
+      if (chatMessages.length === 0 && !chatLoading) {
+        sendChatMessage('你好！');
+      }
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // Check if a word is known by the user
+    const knownHanziSet = useRef(new Set());
+    knownHanziSet.current = new Set(
+      Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).map(id => VOCAB_BY_ID[id]?.hanzi).filter(Boolean)
+    );
+
+    return (
+      <div className="w-screen h-[100dvh] bg-gradient-to-b from-stone-950 via-stone-900 to-stone-950 flex flex-col overflow-hidden" style={{ paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
+
+        {/* Header */}
+        <div className="px-3 md:px-6 py-2 md:py-3 border-b border-stone-700/50 shrink-0">
+          <div className="flex justify-between items-center max-w-2xl mx-auto">
+            <div className="flex items-center gap-2">
+              <span className="text-amber-500 text-sm md:text-lg">交</span>
+              <span className="text-amber-400 text-xs md:text-base font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>Talk</span>
+              <span className="text-stone-600 text-[10px] md:text-sm">with Yun</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setChatSlowMode(s => !s)}
+                className="text-[10px] md:text-xs px-2 py-0.5 rounded transition-all"
+                style={{
+                  background: chatSlowMode ? 'rgba(200,160,80,0.3)' : 'rgba(80,60,40,0.3)',
+                  color: chatSlowMode ? '#e8c868' : '#6a5a4a',
+                  border: `1px solid ${chatSlowMode ? 'rgba(200,160,80,0.5)' : 'rgba(80,60,40,0.3)'}`,
+                }}
+              >
+                0.75x
+              </button>
+              <button
+                onClick={() => {
+                  if (chatAudioRef.current) { chatAudioRef.current.pause(); chatAudioRef.current = null; }
+                  if (window.speechSynthesis) window.speechSynthesis.cancel();
+                  if (chatRecognitionRef.current) { chatRecognitionRef.current.stop(); chatRecognitionRef.current = null; }
+                  // Persist chatStats
+                  try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); s.chatStats = chatStats; localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (_) {}
+                  setGameState('menu');
+                }}
+                className="px-2 md:px-3 py-1 bg-stone-700 text-stone-300 rounded hover:bg-stone-600 text-[10px] md:text-sm transition-colors"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Chat messages area */}
+        <div ref={chatScrollRef} className="flex-1 overflow-y-auto px-3 md:px-6 py-3 md:py-4">
+          <div className="max-w-2xl mx-auto space-y-3 md:space-y-4">
+            {chatMessages.map((msg, i) => (
+              <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`} style={{ animation: `fadeInUp 0.3s ease-out` }}>
+                <div
+                  className="max-w-[85%] md:max-w-[70%] rounded-xl px-3 md:px-4 py-2 md:py-3"
+                  style={{
+                    background: msg.role === 'user' ? 'rgba(80,60,40,0.4)' : 'rgba(42,28,20,0.6)',
+                    borderLeft: msg.role === 'assistant' ? '3px solid rgba(200,160,80,0.4)' : 'none',
+                    borderRight: msg.role === 'user' ? '3px solid rgba(100,80,60,0.3)' : 'none',
+                  }}
+                >
+                  {msg.role === 'assistant' ? (
+                    <>
+                      {/* Chinese text with new words highlighted */}
+                      <p className="text-sm md:text-lg text-stone-200 leading-relaxed">
+                        {msg.newWords && msg.newWords.length > 0
+                          ? msg.content.split('').map((ch, ci) => {
+                              const isNew = msg.newWords.some(w => msg.content.indexOf(w) <= ci && ci < msg.content.indexOf(w) + w.length);
+                              return <span key={ci} style={isNew ? { color: '#e8c868', textDecoration: 'underline', textDecorationColor: 'rgba(200,160,80,0.4)', textUnderlineOffset: '3px' } : undefined}>{ch}</span>;
+                            })
+                          : msg.content
+                        }
+                      </p>
+                      {msg.pinyin && <p className="text-[10px] md:text-xs text-amber-500/60 mt-1">{msg.pinyin}</p>}
+                      {msg.english && <p className="text-[10px] md:text-xs text-stone-500 mt-0.5">{msg.english}</p>}
+                      {msg.newWords && msg.newWords.length > 0 && (
+                        <p className="text-[9px] md:text-[11px] text-amber-600/50 mt-1">New: {msg.newWords.join(', ')}</p>
+                      )}
+                      {/* Play button */}
+                      <div className="flex items-center gap-2 mt-1.5">
+                        <button
+                          onClick={() => playChatAudio(i)}
+                          className="text-[10px] md:text-xs px-2 py-0.5 rounded transition-all"
+                          style={{ background: chatPlayingIdx === i ? 'rgba(200,160,80,0.3)' : 'rgba(60,45,30,0.4)', color: chatPlayingIdx === i ? '#e8c868' : '#8a7a6a', border: '1px solid rgba(100,80,60,0.2)' }}
+                        >
+                          {chatPlayingIdx === i ? '◼' : '▶'} {msg.audioBlob ? '' : '🔊'}
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <p className="text-sm md:text-base text-stone-300">{msg.content}</p>
+                  )}
+                </div>
+              </div>
+            ))}
+
+            {/* Typing indicator */}
+            {chatLoading && (
+              <div className="flex justify-start" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
+                <div className="rounded-xl px-4 py-3" style={{ background: 'rgba(42,28,20,0.6)', borderLeft: '3px solid rgba(200,160,80,0.4)' }}>
+                  <div className="flex gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500/50 animate-bounce" style={{ animationDelay: '0ms' }} />
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500/50 animate-bounce" style={{ animationDelay: '150ms' }} />
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500/50 animate-bounce" style={{ animationDelay: '300ms' }} />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Error message */}
+            {chatError && (
+              <div className="text-center py-2">
+                <p className="text-[10px] md:text-xs text-red-400/70">{chatError}</p>
+                <button onClick={() => setChatError(null)} className="text-[9px] text-stone-500 mt-1 underline">dismiss</button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Live transcript while recording */}
+        {chatRecording && chatTranscript && (
+          <div className="px-3 md:px-6 py-1.5 border-t border-stone-700/30 shrink-0">
+            <div className="max-w-2xl mx-auto">
+              <p className="text-xs md:text-sm text-amber-400/60 italic">{chatTranscript}</p>
+            </div>
+          </div>
+        )}
+
+        {/* Input area */}
+        <div className="px-3 md:px-6 py-2 md:py-3 border-t border-stone-700/50 shrink-0">
+          <div className="max-w-2xl mx-auto space-y-2">
+            {/* Text input + send */}
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={chatInput}
+                onChange={e => setChatInput(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter' && chatInput.trim()) sendChatMessage(chatInput.trim()); }}
+                placeholder="Type in Chinese..."
+                className="flex-1 bg-stone-800/50 border border-stone-700/30 rounded-lg px-3 py-1.5 md:py-2 text-xs md:text-sm text-stone-200 placeholder-stone-600 outline-none focus:border-amber-600/40 transition-colors"
+                disabled={chatLoading}
+              />
+              <button
+                onClick={() => { if (chatInput.trim()) sendChatMessage(chatInput.trim()); }}
+                disabled={!chatInput.trim() || chatLoading}
+                className="px-3 py-1.5 md:py-2 rounded-lg text-xs md:text-sm font-bold transition-all"
+                style={{
+                  background: chatInput.trim() && !chatLoading ? 'rgba(200,160,80,0.3)' : 'rgba(60,45,30,0.3)',
+                  color: chatInput.trim() && !chatLoading ? '#e8c868' : '#5a4a3a',
+                  border: '1px solid rgba(100,80,60,0.3)',
+                  cursor: chatInput.trim() && !chatLoading ? 'pointer' : 'not-allowed',
+                }}
+              >
+                Send
+              </button>
+            </div>
+
+            {/* Push-to-talk mic button */}
+            <button
+              onMouseDown={startChatRecording}
+              onMouseUp={stopChatRecording}
+              onMouseLeave={() => { if (chatRecording) stopChatRecording(); }}
+              onTouchStart={(e) => { e.preventDefault(); startChatRecording(); }}
+              onTouchEnd={(e) => { e.preventDefault(); stopChatRecording(); }}
+              onTouchCancel={() => { if (chatRecording) stopChatRecording(); }}
+              disabled={chatLoading}
+              className="w-full py-2 md:py-2.5 rounded-lg text-xs md:text-sm font-bold transition-all select-none"
+              style={{
+                background: chatRecording ? 'rgba(220,60,60,0.3)' : 'rgba(60,45,30,0.4)',
+                color: chatRecording ? '#f87171' : '#8a7a6a',
+                border: `1px solid ${chatRecording ? 'rgba(220,60,60,0.4)' : 'rgba(100,80,60,0.3)'}`,
+                cursor: chatLoading ? 'not-allowed' : 'pointer',
+                opacity: chatLoading ? 0.5 : 1,
+              }}
+            >
+              {chatRecording ? '🔴 Recording... release to send' : '🎤 Hold to speak'}
+            </button>
           </div>
         </div>
       </div>
