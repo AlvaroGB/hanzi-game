@@ -195,6 +195,90 @@ function generateOrderingExercise(sentence, tokens, sourceWordId) {
   };
 }
 
+// ── Generate a typing (free input) exercise ──
+function generateTypingExercise(sentence, tokens, sourceWordId, knownHanzi) {
+  // Same blank selection as cloze
+  let blankIdx = -1;
+  let bestScore = -1;
+  tokens.forEach((t, i) => {
+    let score = 0;
+    if (t.id === sourceWordId) score += 10;
+    if (knownHanzi.has(t.hanzi) && !CORE_FUNCTION_WORDS.has(t.hanzi)) score += 5;
+    if (t.hanzi.length >= 2) score += 3;
+    if (t.type === 'noun' || t.type === 'verb' || t.type === 'adjective') score += 2;
+    if (CORE_FUNCTION_WORDS.has(t.hanzi) && t.hanzi.length === 1) score -= 5;
+    if (score > bestScore) { bestScore = score; blankIdx = i; }
+  });
+  if (blankIdx === -1) blankIdx = 0;
+  const answer = tokens[blankIdx];
+
+  return {
+    type: 'typing',
+    sentence,
+    tokens,
+    blankIndex: blankIdx,
+    answer: answer.hanzi,
+    answerPinyin: answer.pinyin,
+    answerEnglish: answer.english,
+    sourceWord: sourceWordId,
+    difficulty: getSentenceDifficulty(tokens),
+  };
+}
+
+// ── Generate a listening (audio recognition) exercise ──
+function generateListeningExercise(srsMap, knownHanzi) {
+  const studied = ALL_VOCAB.filter(v => srsMap[v.id]?.lastSeen > 0);
+  if (studied.length < 4) return null;
+
+  const shuffled = [...studied].sort(() => Math.random() - 0.5);
+  const target = shuffled[0];
+
+  // Strip tones for homophone detection
+  const stripTones = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[0-9\s]/g, '');
+  const targetPy = stripTones(target.pinyin);
+  const used = new Set([target.hanzi]);
+  const distractors = [];
+
+  // First pass: same type + similar HSK
+  for (const v of shuffled) {
+    if (distractors.length >= 3) break;
+    if (used.has(v.hanzi)) continue;
+    if (stripTones(v.pinyin) === targetPy) continue; // no homophones
+    if (v.type === target.type && Math.abs((v.hsk || 1) - (target.hsk || 1)) <= 1) {
+      distractors.push(v);
+      used.add(v.hanzi);
+    }
+  }
+  // Second pass: any studied word
+  for (const v of shuffled) {
+    if (distractors.length >= 3) break;
+    if (used.has(v.hanzi)) continue;
+    if (stripTones(v.pinyin) === targetPy) continue;
+    distractors.push(v);
+    used.add(v.hanzi);
+  }
+  if (distractors.length < 3) return null;
+
+  // Shuffle options
+  const options = [
+    { hanzi: target.hanzi, pinyin: target.pinyin, english: target.english, id: target.id, correct: true },
+    ...distractors.map(d => ({ hanzi: d.hanzi, pinyin: d.pinyin, english: d.english, id: d.id, correct: false })),
+  ];
+  for (let i = options.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [options[i], options[j]] = [options[j], options[i]];
+  }
+
+  return {
+    type: 'listening',
+    audioWord: target.hanzi,
+    options,
+    answer: target.hanzi,
+    sourceWord: target.id,
+    difficulty: target.hsk || 1,
+  };
+}
+
 // ── Get grammar hint for a sentence (for wrong-answer feedback) ──
 function getGrammarHint(tokens) {
   for (const t of tokens) {
@@ -213,11 +297,11 @@ function getGrammarHint(tokens) {
 
 // ── Spice profiles (1-5): control difficulty, length, and exercise types ──
 const SPICE_PROFILES = {
-  1: { maxDifficulty: 1, maxLen: 8,  minLen: 2, maxTokens: 5, orderingThreshold: 999, distractors: 2, label: 'Mild' },
-  2: { maxDifficulty: 2, maxLen: 10, minLen: 2, maxTokens: 6, orderingThreshold: 80,  distractors: 2, label: 'Warm' },
-  3: { maxDifficulty: 3, maxLen: 12, minLen: 2, maxTokens: 8, orderingThreshold: 30,  distractors: 3, label: 'Medium' },
-  4: { maxDifficulty: 4, maxLen: 16, minLen: 3, maxTokens: 9, orderingThreshold: 15,  distractors: 3, label: 'Hot' },
-  5: { maxDifficulty: 5, maxLen: 20, minLen: 4, maxTokens: 10, orderingThreshold: 0,  distractors: 4, label: 'Inferno' },
+  1: { maxDifficulty: 1, maxLen: 8,  minLen: 2, maxTokens: 5, orderingThreshold: 999, typingThreshold: 999, listeningThreshold: 999, distractors: 2, label: 'Mild' },
+  2: { maxDifficulty: 2, maxLen: 10, minLen: 2, maxTokens: 6, orderingThreshold: 80,  typingThreshold: 999, listeningThreshold: 200, distractors: 2, label: 'Warm' },
+  3: { maxDifficulty: 3, maxLen: 12, minLen: 2, maxTokens: 8, orderingThreshold: 30,  typingThreshold: 120, listeningThreshold: 80,  distractors: 3, label: 'Medium' },
+  4: { maxDifficulty: 4, maxLen: 16, minLen: 3, maxTokens: 9, orderingThreshold: 15,  typingThreshold: 50,  listeningThreshold: 30,  distractors: 3, label: 'Hot' },
+  5: { maxDifficulty: 5, maxLen: 20, minLen: 4, maxTokens: 10, orderingThreshold: 0,  typingThreshold: 20,  listeningThreshold: 15,  distractors: 4, label: 'Inferno' },
 };
 
 // ── Main sentence selector: pick exercises for the player ──
@@ -284,14 +368,24 @@ function selectSentenceExercises(srsMap, recentWords, count, spice = 3) {
     picked.push(c);
   }
 
-  // Determine exercise type: spice controls ordering vs cloze balance
+  // Determine exercise type: spice controls the mix of cloze/ordering/typing/listening
   return picked.map(c => {
-    const useOrdering = studiedCount >= profile.orderingThreshold && c.tokens.length > 3;
-    if (useOrdering) {
-      return generateOrderingExercise(c.sentence, c.tokens, c.sourceWord);
-    } else {
-      return generateClozeExercise(c.sentence, c.tokens, c.sourceWord, knownHanzi, profile.distractors);
+    const canOrder = studiedCount >= profile.orderingThreshold && c.tokens.length > 3;
+    const canType = studiedCount >= profile.typingThreshold;
+    const canListen = studiedCount >= profile.listeningThreshold;
+    const roll = Math.random() * 100;
+
+    if (canListen && roll < 15) {
+      const ex = generateListeningExercise(srsMap, knownHanzi);
+      if (ex) return ex; // fallback to cloze if generation fails
     }
+    if (canType && roll < 35) {
+      return generateTypingExercise(c.sentence, c.tokens, c.sourceWord, knownHanzi);
+    }
+    if (canOrder && roll < 60) {
+      return generateOrderingExercise(c.sentence, c.tokens, c.sourceWord);
+    }
+    return generateClozeExercise(c.sentence, c.tokens, c.sourceWord, knownHanzi, profile.distractors);
   });
 }
 
@@ -311,6 +405,8 @@ export {
   isComposable,
   generateClozeExercise,
   generateOrderingExercise,
+  generateTypingExercise,
+  generateListeningExercise,
   getGrammarHint,
   selectSentenceExercises,
   getExerciseCount,

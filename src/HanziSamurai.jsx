@@ -2136,9 +2136,21 @@ const drawEnemy = (ctx, e, frame, skills) => {
     ctx.translate(shieldX, shieldY);
     ctx.rotate(shieldTilt);
 
-    // Shield dimensions (scale with hanzi length)
+    // Shield dimensions (scale with text length)
     const hanziLen = e.shieldVocab.hanzi.length;
-    const shieldW = Math.max(36, 24 + hanziLen * 10);
+    // For reverse stages, display English on shields; compute display text early for sizing
+    let shieldDisplayText = e.shieldVocab.hanzi;
+    let shieldIsEnglish = false;
+    if (s?.isReverseStage) {
+      shieldIsEnglish = true;
+      let eng = e.shieldVocab.english.split(/[,;/]/)[0].trim();
+      if (eng.startsWith('to ')) eng = eng.slice(3);
+      if (eng.length > 12) eng = eng.slice(0, 11) + '…';
+      shieldDisplayText = eng;
+    }
+    const shieldW = shieldIsEnglish
+      ? Math.max(44, 16 + shieldDisplayText.length * 7)
+      : Math.max(36, 24 + hanziLen * 10);
     const shieldH = 44;
 
     // Shield shadow
@@ -2230,26 +2242,28 @@ const drawEnemy = (ctx, e, frame, skills) => {
       ctx.fill();
     });
 
-    // Hanzi text (WHITE for contrast against dark shield) — scale down for longer terms
-    const fontSize = hanziLen <= 2 ? Math.max(18, Math.min(24, shieldW * 0.5)) : hanziLen === 3 ? 14 : 11;
-    ctx.font = `bold ${fontSize}px "Noto Serif SC", serif`;
+    // Shield text (WHITE for contrast against dark shield) — scale down for longer terms
+    const fontSize = shieldIsEnglish
+      ? (shieldDisplayText.length <= 4 ? 14 : shieldDisplayText.length <= 8 ? 11 : 9)
+      : (hanziLen <= 2 ? Math.max(18, Math.min(24, shieldW * 0.5)) : hanziLen === 3 ? 14 : 11);
+    ctx.font = `bold ${fontSize}px ${shieldIsEnglish ? 'sans-serif' : '"Noto Serif SC", serif'}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
     // Text shadow for depth
     ctx.fillStyle = 'rgba(0,0,0,0.6)';
-    ctx.fillText(e.shieldVocab.hanzi, 1, 2);
+    ctx.fillText(shieldDisplayText, 1, 2);
 
-    // Main white hanzi
+    // Main white text
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(e.shieldVocab.hanzi, 0, 0);
+    ctx.fillText(shieldDisplayText, 0, 0);
 
     // Subtle glow effect
     ctx.save();
     ctx.globalAlpha = 0.25;
     ctx.shadowColor = '#ffffff';
     ctx.shadowBlur = 6;
-    ctx.fillText(e.shieldVocab.hanzi, 0, 0);
+    ctx.fillText(shieldDisplayText, 0, 0);
     ctx.restore();
 
     ctx.restore();
@@ -3363,6 +3377,8 @@ export default function HanziSamurai() {
   const [sentenceStats, setSentenceStats] = useState({ attempted: 0, correct: 0, streak: 0 });
   const [forgeCheckpoint, setForgeCheckpoint] = useState(false); // true when showing checkpoint every 20 exercises
   const [forgeSpice, setForgeSpice] = useState(3); // 1-5 spice level
+  const [typingInput, setTypingInput] = useState(''); // typing exercise input
+  const listeningPlayedRef = useRef(-1); // track which listening exercise index was auto-played
   // ── Voice Chat state ──
   const [chatMessages, setChatMessages] = useState([]); // { role, content, pinyin, english, newWords, audioBlob, timestamp }
   const [chatLoading, setChatLoading] = useState(false);
@@ -3833,6 +3849,7 @@ export default function HanziSamurai() {
       enemyProjectiles: [],
       // Endless mode tracking
       isEndless,
+      isReverseStage: !isEndless && stageNum >= 8 && stageNum % 4 === 0,
       endlessWave: waveNum || 1,
       enemiesKilled: 0,
       totalEnemyCount: stage.enemies.length, // original spawn count (doesn't shrink as enemies die)
@@ -6941,7 +6958,7 @@ export default function HanziSamurai() {
             ctx.fillStyle = barFill > 0.3 ? '#FFD700' : '#ff4444';
             ctx.fillRect(barX, barY, barW * barFill, barH);
 
-            // Big hanzi character
+            // Big character (hanzi normally, hanzi+pinyin in reverse since skills show hanzi)
             ctx.font = 'bold 36px "Noto Serif SC", serif';
             ctx.fillStyle = '#fff';
             ctx.shadowColor = 'rgba(255,200,100,0.5)';
@@ -6949,10 +6966,10 @@ export default function HanziSamurai() {
             ctx.fillText(skill.vocab.hanzi, cx, cy);
             ctx.shadowBlur = 0;
 
-            // Pinyin hint
+            // Hint line (pinyin normally, english in reverse)
             ctx.font = '12px "Noto Serif SC", serif';
             ctx.fillStyle = 'rgba(255,200,150,0.7)';
-            ctx.fillText(skill.vocab.pinyin, cx, cy + 26);
+            ctx.fillText(s.isReverseStage ? skill.vocab.english.split(/[,;/]/)[0].trim() : skill.vocab.pinyin, cx, cy + 26);
 
             // Previous results
             for (let i = 0; i < ls.results.length; i++) {
@@ -7209,15 +7226,17 @@ export default function HanziSamurai() {
         ctx.textAlign = 'center';
         ctx.fillText(sk.key, sx + 9, sy + skillSlotH / 2 + 3);
 
-        // Pinyin (main text)
+        // Skill label (pinyin normally, hanzi in reverse stages)
+        const skillLabel = s.isReverseStage ? sk.vocab.hanzi : sk.vocab.pinyin;
+        const skillFont = s.isReverseStage ? '"Noto Serif SC", serif' : 'sans-serif';
         ctx.fillStyle = onCooldown ? INK.inkLight : INK.inkSolid;
-        let pinyinFont = 11;
-        ctx.font = `bold ${pinyinFont}px sans-serif`;
-        while (pinyinFont > 8 && ctx.measureText(sk.vocab.pinyin).width > 55) {
-          pinyinFont--;
-          ctx.font = `bold ${pinyinFont}px sans-serif`;
+        let labelFontSize = s.isReverseStage ? 13 : 11;
+        ctx.font = `bold ${labelFontSize}px ${skillFont}`;
+        while (labelFontSize > 8 && ctx.measureText(skillLabel).width > 55) {
+          labelFontSize--;
+          ctx.font = `bold ${labelFontSize}px ${skillFont}`;
         }
-        ctx.fillText(sk.vocab.pinyin, sx + 46, sy + skillSlotH / 2 + 4);
+        ctx.fillText(skillLabel, sx + 46, sy + skillSlotH / 2 + 4);
         ctx.textAlign = 'left';
 
         // === CHARGE INDICATOR (when holding skill key) ===
@@ -7750,6 +7769,9 @@ export default function HanziSamurai() {
           <span className="text-[10px] md:text-xs px-3 py-0.5 bg-amber-900/40 text-amber-300/80 rounded-full font-medium border border-amber-700/30">
             {isEndless ? 'Review' : (() => { const e = getEnabledHskLevels(stageNum, hskLevels); return e.size === 3 ? 'HSK 1-3' : `HSK ${[...e].sort().join('+')}`; })()}
           </span>
+          {!isEndless && stageNum >= 8 && stageNum % 4 === 0 && (
+            <span className="text-[10px] md:text-xs px-2 py-0.5 bg-purple-900/40 text-purple-300/80 rounded-full font-medium border border-purple-700/30 ml-1">⟲ Reverse</span>
+          )}
         </div>
 
         {/* Instruction */}
@@ -7820,8 +7842,29 @@ export default function HanziSamurai() {
                     }}>
                       {skill.key}
                     </div>
-                    {/* Hanzi — large, central, mysterious */}
+                    {/* Front text — hanzi (normal) or English (reverse) */}
                     {(() => {
+                      const isReverse = !isEndless && stageNum >= 8 && stageNum % 4 === 0;
+                      if (isReverse) {
+                        // Show English on front for reverse stages
+                        let eng = skill.vocab.english.split(/[,;]/)[0].replace(/^to /, '').trim();
+                        if (eng.length > 14) eng = eng.slice(0, 12) + '…';
+                        const fs = eng.length <= 5 ? (isMobile ? 18 : 22) : eng.length <= 10 ? (isMobile ? 14 : 17) : (isMobile ? 11 : 13);
+                        return (
+                          <div style={{
+                            fontSize: `${fs}px`,
+                            fontFamily: 'sans-serif',
+                            fontWeight: 'bold',
+                            color: '#e2e8f0',
+                            textShadow: `0 0 20px ${skill.element.color}44`,
+                            lineHeight: 1.3,
+                            textAlign: 'center',
+                            padding: '0 6px',
+                          }}>
+                            {eng}
+                          </div>
+                        );
+                      }
                       const len = skill.vocab.hanzi.length;
                       const base = isMobile ? 36 : 44;
                       const fs = len <= 1 ? base : len === 2 ? base * 0.85 : len === 3 ? base * 0.6 : base * 0.48;
@@ -7883,39 +7926,43 @@ export default function HanziSamurai() {
                     }}>
                       {skill.key}
                     </div>
-                    {/* Hanzi */}
+                    {/* Back content — reveal */}
                     {(() => {
+                      const isReverse = !isEndless && stageNum >= 8 && stageNum % 4 === 0;
                       const len = skill.vocab.hanzi.length;
-                      const base = isMobile ? 28 : 34;
+                      const base = isReverse ? (isMobile ? 32 : 38) : (isMobile ? 28 : 34);
                       const fs = len <= 1 ? base : len === 2 ? base * 0.85 : len === 3 ? base * 0.6 : base * 0.48;
                       return (
-                        <div style={{
-                          fontSize: `${fs}px`,
-                          fontFamily: '"Noto Serif SC", serif',
-                          color: '#1e293b',
-                          lineHeight: 1.2,
-                          letterSpacing: len >= 3 ? '0.05em' : '0',
-                          textAlign: 'center',
-                        }}>
-                          {skill.vocab.hanzi}
-                        </div>
+                        <>
+                          <div style={{
+                            fontSize: `${fs}px`,
+                            fontFamily: '"Noto Serif SC", serif',
+                            color: isReverse ? skill.element.color : '#1e293b',
+                            lineHeight: 1.2,
+                            letterSpacing: len >= 3 ? '0.05em' : '0',
+                            textAlign: 'center',
+                            textShadow: isReverse ? `0 0 8px ${skill.element.color}44` : 'none',
+                          }}>
+                            {skill.vocab.hanzi}
+                          </div>
+                          <div style={{
+                            fontSize: isMobile ? '13px' : '15px',
+                            fontWeight: 'bold', color: isReverse ? '#1e293b' : skill.element.color,
+                            marginTop: '4px',
+                          }}>
+                            {skill.vocab.pinyin}
+                          </div>
+                          {!isReverse && (
+                            <div style={{
+                              fontSize: isMobile ? '10px' : '11px',
+                              color: '#64748b', marginTop: '2px',
+                            }}>
+                              {skill.vocab.english}
+                            </div>
+                          )}
+                        </>
                       );
                     })()}
-                    {/* Pinyin */}
-                    <div style={{
-                      fontSize: isMobile ? '13px' : '15px',
-                      fontWeight: 'bold', color: skill.element.color,
-                      marginTop: '4px',
-                    }}>
-                      {skill.vocab.pinyin}
-                    </div>
-                    {/* English */}
-                    <div style={{
-                      fontSize: isMobile ? '10px' : '11px',
-                      color: '#64748b', marginTop: '2px',
-                    }}>
-                      {skill.vocab.english}
-                    </div>
                     {/* Speaker hint */}
                     <div style={{
                       position: 'absolute', bottom: '6px', right: '8px',
@@ -10710,6 +10757,7 @@ export default function HanziSamurai() {
       setSentenceAnswer(null);
       setSentenceFeedback(null);
       setOrderingPlaced([]);
+      setTypingInput('');
       setForgeCheckpoint(false);
       if (sentenceForgeMode === 'postReview') {
         const skills = selectStageSkills(ALL_VOCAB, srsMap, stageNum, hskLevels);
@@ -10733,6 +10781,13 @@ export default function HanziSamurai() {
         streak: correct ? prev.streak + 1 : 0,
       }));
       setSentenceResults(prev => [...prev, { correct, exercise }]);
+      // Update SRS mastery for the exercised word
+      if (exercise.sourceWord) {
+        const newMap = { ...srsMap };
+        const card = newMap[exercise.sourceWord] || newSrsCard();
+        newMap[exercise.sourceWord] = sm2Update(card, correct ? 4 : 1);
+        setSrsMap(newMap);
+      }
     };
 
     // ── Handle ordering tile tap (place/unplace) ──
@@ -10759,6 +10814,54 @@ export default function HanziSamurai() {
         streak: correct ? prev.streak + 1 : 0,
       }));
       setSentenceResults(prev => [...prev, { correct, exercise }]);
+      // Update SRS mastery for the exercised word
+      if (exercise.sourceWord) {
+        const newMap = { ...srsMap };
+        const card = newMap[exercise.sourceWord] || newSrsCard();
+        newMap[exercise.sourceWord] = sm2Update(card, correct ? 4 : 1);
+        setSrsMap(newMap);
+      }
+    };
+
+    // ── Handle typing exercise submit ──
+    const handleTypingSubmit = () => {
+      if (!exercise || exercise.type !== 'typing' || sentenceFeedback) return;
+      const cleaned = typingInput.trim().replace(/[。，！？、；：""''（）…—\s]/g, '');
+      const correct = cleaned === exercise.answer;
+      setSentenceFeedback(correct ? 'correct' : 'wrong');
+      playSound(correct ? 'collect' : 'damage');
+      setSentenceStats(prev => ({
+        attempted: prev.attempted + 1,
+        correct: prev.correct + (correct ? 1 : 0),
+        streak: correct ? prev.streak + 1 : 0,
+      }));
+      setSentenceResults(prev => [...prev, { correct, exercise }]);
+      if (exercise.sourceWord) {
+        const newMap = { ...srsMap };
+        const card = newMap[exercise.sourceWord] || newSrsCard();
+        newMap[exercise.sourceWord] = sm2Update(card, correct ? 4 : 1);
+        setSrsMap(newMap);
+      }
+    };
+
+    // ── Handle listening exercise selection ──
+    const handleListeningSelect = (option) => {
+      if (sentenceFeedback) return;
+      const correct = option.correct;
+      setSentenceFeedback(correct ? 'correct' : 'wrong');
+      playSound(correct ? 'collect' : 'damage');
+      setSentenceStats(prev => ({
+        attempted: prev.attempted + 1,
+        correct: prev.correct + (correct ? 1 : 0),
+        streak: correct ? prev.streak + 1 : 0,
+      }));
+      setSentenceResults(prev => [...prev, { correct, exercise }]);
+      if (exercise.sourceWord) {
+        const newMap = { ...srsMap };
+        const card = newMap[exercise.sourceWord] || newSrsCard();
+        newMap[exercise.sourceWord] = sm2Update(card, correct ? 4 : 1);
+        setSrsMap(newMap);
+      }
     };
 
     // ── Advance to next exercise ──
@@ -10786,6 +10889,7 @@ export default function HanziSamurai() {
             setSentenceAnswer(null);
             setSentenceFeedback(null);
             setOrderingPlaced([]);
+            setTypingInput('');
             return;
           }
         }
@@ -10795,6 +10899,7 @@ export default function HanziSamurai() {
         setSentenceAnswer(null);
         setSentenceFeedback(null);
         setOrderingPlaced([]);
+        setTypingInput('');
       }
     };
 
@@ -10810,10 +10915,17 @@ export default function HanziSamurai() {
       setSentenceAnswer(null);
       setSentenceFeedback(null);
       setOrderingPlaced([]);
+      setTypingInput('');
     };
 
-    // Grammar hint for wrong answers
-    const grammarHint = (sentenceFeedback === 'wrong' && exercise) ? getGrammarHint(exercise.tokens) : null;
+    // Grammar hint for wrong answers (not applicable to listening exercises which have no tokens)
+    const grammarHint = (sentenceFeedback === 'wrong' && exercise?.tokens) ? getGrammarHint(exercise.tokens) : null;
+
+    // Auto-play audio for listening exercises
+    if (exercise?.type === 'listening' && sentenceIndex !== listeningPlayedRef.current && !sentenceFeedback) {
+      listeningPlayedRef.current = sentenceIndex;
+      setTimeout(() => speakChinese(exercise.audioWord), 400);
+    }
 
     return (
       <div className="w-screen h-[100dvh] bg-gradient-to-b from-stone-950 via-stone-900 to-stone-950 flex flex-col overflow-hidden" style={{ paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', animation: 'screenFadeIn 0.5s ease-out' }}>
@@ -11083,6 +11195,129 @@ export default function HanziSamurai() {
             );
           })()}
 
+          {/* ===== TYPING EXERCISE ===== */}
+          {!forgeCheckpoint && exercise && exercise.type === 'typing' && (
+            <div className="w-full max-w-lg" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
+              {/* Sentence with blank */}
+              <div className="text-center mb-6">
+                <div className="text-2xl font-bold text-white mb-3 leading-relaxed" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>
+                  {exercise.tokens.map((t, i) => (
+                    <span key={i}>
+                      {i === exercise.blankIndex ? (
+                        <span className={`inline-block min-w-[2em] mx-0.5 ${sentenceFeedback === 'correct' ? 'text-green-400' : sentenceFeedback === 'wrong' ? 'text-red-400' : 'text-amber-400'}`}
+                          style={{ borderBottom: `2px solid ${sentenceFeedback === 'correct' ? '#4ade80' : sentenceFeedback === 'wrong' ? '#f87171' : '#d97706'}` }}>
+                          {sentenceFeedback ? exercise.answer : (typingInput || '____')}
+                        </span>
+                      ) : (
+                        <span className="text-stone-200">{t.hanzi}</span>
+                      )}
+                    </span>
+                  ))}
+                </div>
+                <div className="text-stone-400 text-sm italic">"{exercise.sentence.en}"</div>
+                {/* Pinyin hint (hide at spice 5) */}
+                {!sentenceFeedback && forgeSpice < 5 && (
+                  <div className="text-amber-500/60 text-sm mt-2">{exercise.answerPinyin}</div>
+                )}
+              </div>
+
+              {/* Input */}
+              {!sentenceFeedback && (
+                <div className="flex items-center justify-center gap-3 px-4">
+                  <input
+                    type="text"
+                    inputMode="text"
+                    lang="zh-CN"
+                    autoFocus
+                    value={typingInput}
+                    onChange={(e) => setTypingInput(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) handleTypingSubmit(); }}
+                    placeholder="输入汉字..."
+                    className="bg-stone-800/80 border border-stone-700/60 rounded-xl px-4 py-3 text-xl text-white text-center w-48 focus:border-amber-500/60 focus:outline-none"
+                    style={{ fontFamily: "'Ma Shan Zheng', cursive" }}
+                  />
+                  <button
+                    onClick={handleTypingSubmit}
+                    disabled={!typingInput.trim()}
+                    className="px-6 py-3 bg-amber-600 text-white font-bold rounded-xl hover:bg-amber-500 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  >Check</button>
+                </div>
+              )}
+
+              {/* Feedback */}
+              {sentenceFeedback && (
+                <div className="text-center" style={{ animation: 'fadeInUp 0.2s ease-out' }}>
+                  {sentenceFeedback === 'correct' ? (
+                    <div className="text-green-400 text-lg font-bold mb-4">Correct!</div>
+                  ) : (
+                    <div className="mb-4">
+                      <div className="text-red-400 text-base font-bold mb-2">The answer was: <span className="text-amber-400 text-xl" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{exercise.answer}</span></div>
+                      <div className="text-stone-500 text-sm">You typed: <span className="text-stone-300">{typingInput || '(empty)'}</span></div>
+                      {exercise.answerEnglish && <div className="text-stone-600 text-xs mt-1">{exercise.answerPinyin} — {exercise.answerEnglish}</div>}
+                    </div>
+                  )}
+                  {grammarHint && (
+                    <div className="bg-violet-950/40 border border-violet-500/20 rounded-xl px-4 py-3 mb-4 text-left max-w-sm mx-auto">
+                      <div className="text-violet-300 text-xs font-bold mb-1">💡 {grammarHint.word ? grammarHint.word + ' — ' : ''}{grammarHint.pattern}</div>
+                      <div className="text-stone-400 text-xs">{grammarHint.tip}</div>
+                    </div>
+                  )}
+                  <button onClick={handleNextExercise} className="px-8 py-3 bg-amber-600 text-white font-bold rounded-xl hover:bg-amber-500 text-base transition-colors">
+                    Next →
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ===== LISTENING EXERCISE ===== */}
+          {!forgeCheckpoint && exercise && exercise.type === 'listening' && (
+            <div className="w-full max-w-lg" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
+              {/* Audio prompt */}
+              <div className="text-center mb-8">
+                <div className="text-stone-500 text-sm mb-4">Listen and choose the correct character:</div>
+                <button
+                  onClick={() => speakChinese(exercise.audioWord)}
+                  className="w-20 h-20 mx-auto rounded-full bg-amber-600/20 border-2 border-amber-500/50 flex items-center justify-center hover:bg-amber-600/30 transition-all active:scale-95"
+                >
+                  <span className="text-4xl">🔊</span>
+                </button>
+                <div className="text-stone-600 text-xs mt-2">Tap to replay</div>
+              </div>
+
+              {/* Options (4 hanzi cards) */}
+              {!sentenceFeedback ? (
+                <div className="grid grid-cols-2 gap-3 px-4">
+                  {exercise.options.map((opt, i) => (
+                    <button
+                      key={i}
+                      onClick={() => handleListeningSelect(opt)}
+                      className="bg-stone-800/80 border border-stone-700/60 rounded-xl py-4 text-center hover:border-amber-500/60 hover:bg-stone-800 active:scale-95 transition-all"
+                    >
+                      <div className="text-3xl font-bold text-white mb-1" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{opt.hanzi}</div>
+                      <div className="text-xs text-stone-500">{opt.pinyin}</div>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center" style={{ animation: 'fadeInUp 0.2s ease-out' }}>
+                  <div className="text-2xl font-bold text-white mb-1" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{exercise.answer}</div>
+                  <div className="text-stone-400 text-sm mb-1">
+                    {exercise.options.find(o => o.correct)?.pinyin} — {exercise.options.find(o => o.correct)?.english}
+                  </div>
+                  {sentenceFeedback === 'correct' ? (
+                    <div className="text-green-400 text-lg font-bold mb-4">Correct!</div>
+                  ) : (
+                    <div className="text-red-400 text-base font-bold mb-4">The answer was: <span className="text-amber-400">{exercise.answer}</span></div>
+                  )}
+                  <button onClick={handleNextExercise} className="px-8 py-3 bg-amber-600 text-white font-bold rounded-xl hover:bg-amber-500 text-base transition-colors">
+                    Next →
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* No exercises edge case */}
           {!forgeCheckpoint && !exercise && (
             <div className="text-center">
@@ -11236,7 +11471,7 @@ export default function HanziSamurai() {
                       onTouchCancel={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchEnd(`skill${i}`); }}
                       onContextMenu={(e) => e.preventDefault()}
                     >
-                      <span style={{ color: '#fff', fontSize: '11px', lineHeight: 1.1, fontWeight: 'bold', textAlign: 'center', wordBreak: 'break-word', maxWidth: '54px', overflow: 'visible', userSelect: 'none', WebkitUserSelect: 'none', pointerEvents: 'none' }}>{skill.vocab.pinyin}</span>
+                      <span style={{ color: '#fff', fontSize: sRef.current?.isReverseStage ? '13px' : '11px', lineHeight: 1.1, fontWeight: 'bold', textAlign: 'center', wordBreak: 'break-word', maxWidth: '54px', overflow: 'visible', userSelect: 'none', WebkitUserSelect: 'none', pointerEvents: 'none', fontFamily: sRef.current?.isReverseStage ? '"Noto Serif SC", serif' : undefined }}>{sRef.current?.isReverseStage ? skill.vocab.hanzi : skill.vocab.pinyin}</span>
                     </div>
                     {/* Charge ring indicator — CSS animated from 0 to full over 600ms */}
                     {isCharging && (

@@ -197,6 +197,36 @@ export const selectStageSkills = (allVocab, srsMap, stageNum, hskLevels = null) 
     return words.find(w => w.length > 0 && !skip.has(w)) || words[0] || '';
   };
 
+  // Synonym groups: prevent confusable English meanings as skills (critical for reverse stages)
+  const SYNONYM_GROUPS = [
+    ['big', 'large', 'huge', 'great'], ['small', 'little', 'tiny'],
+    ['happy', 'glad', 'joyful', 'pleased'], ['sad', 'unhappy', 'upset'],
+    ['fast', 'quick', 'rapid'], ['slow', 'sluggish'],
+    ['pretty', 'beautiful', 'lovely', 'gorgeous', 'handsome', 'good-looking'],
+    ['like', 'love', 'enjoy', 'fond'], ['hate', 'dislike'],
+    ['want', 'wish', 'desire', 'hope'], ['need', 'require'],
+    ['go', 'leave', 'depart'], ['come', 'arrive', 'reach'],
+    ['look', 'see', 'watch', 'view'], ['listen', 'hear'],
+    ['say', 'speak', 'talk', 'tell', 'chat'], ['ask', 'question', 'inquire'],
+    ['eat', 'dine'], ['drink', 'sip'],
+    ['buy', 'purchase'], ['sell', 'sale'],
+    ['correct', 'right'], ['wrong', 'incorrect', 'mistake'],
+    ['many', 'much', 'lot'], ['few', 'less', 'little'],
+    ['good', 'nice', 'fine', 'well'], ['bad', 'poor'],
+    ['new', 'fresh'], ['old', 'ancient', 'former'],
+    ['long', 'lengthy'], ['short', 'brief'],
+    ['hot', 'warm'], ['cold', 'cool', 'chilly'],
+  ];
+  const synonymLookup = new Map();
+  SYNONYM_GROUPS.forEach(group => {
+    const key = group[0];
+    group.forEach(w => synonymLookup.set(w, key));
+  });
+  const meaningGroup = s => {
+    const mk = meaningKey(s);
+    return synonymLookup.get(mk) || mk;
+  };
+
   const selected = [];
   const usedFirstChar = new Set();
   const usedPinyinFull = new Set();
@@ -209,7 +239,7 @@ export const selectStageSkills = (allVocab, srsMap, stageNum, hskLevels = null) 
     const fc = v.hanzi[0];
     const pFull = stripTones(v.pinyin);
     const pRoot = pinyinRoot(v.pinyin);
-    const mk = meaningKey(v.english);
+    const mk = meaningGroup(v.english);
 
     // Reject if too similar to any already-selected word
     if (usedFirstChar.has(fc)) continue;
