@@ -1,4 +1,6 @@
+/* global __BUILD_HASH__ */
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+const BUILD_HASH = typeof __BUILD_HASH__ !== 'undefined' ? __BUILD_HASH__ : 'dev';
 import { auth, signInWithGoogle, signOutUser, onAuthChange, saveToCloud, loadFromCloud, deleteCloudSave, deleteUserData, submitFeedback } from './firebase';
 // ── Extracted constants ──
 import { ALL_VOCAB, HANZI_TO_IDS, MULTI_MEANING, VOCAB_BY_ID, SYNONYM_MAP, ANTONYM_MAP, EXAMPLE_SENTENCES } from './constants/vocabData.js';
@@ -8032,11 +8034,11 @@ export default function HanziSamurai() {
                 className={`w-full ${isPortrait ? 'py-2' : 'py-1.5'} text-xs font-bold rounded transition-all text-left px-4`}
                 style={{ background: '#a52422', color: '#f5e6d0', borderLeft: '3px solid #d4442e' }}
               >
-                ▶ New Game
+                旅 New Journey
               </button>
             )}
 
-            {/* Continue — vermilion red, primary (only when save exists) */}
+            {/* 旅 Journey — vermilion red, primary (only when save exists) */}
             {savedGame && (
               <button
                 onClick={menuAction(() => {
@@ -8052,14 +8054,14 @@ export default function HanziSamurai() {
                 className={`w-full ${isPortrait ? 'py-2' : 'py-1.5'} text-xs font-bold rounded transition-all text-left px-4`}
                 style={{ background: '#a52422', color: '#f5e6d0', borderLeft: '3px solid #d4442e' }}
               >
-                <span className="block">▶ Continue</span>
+                <span className="block">旅 Journey</span>
                 <span className="block text-[9px] font-normal" style={{ color: '#d4a080' }}>
                   Stage {savedGame.stageNum} • {studiedCount} words • HSK {getMaxHsk(savedGame.stageNum)}
                 </span>
               </button>
             )}
 
-            {/* Endless — dark plum */}
+            {/* 無盡 Endless Trial — dark plum */}
             <button
               onClick={menuAction(() => {
                 if (!canEndless) return;
@@ -8079,11 +8081,11 @@ export default function HanziSamurai() {
                 opacity: canEndless ? 1 : 0.5,
               }}
             >
-              ∞ Endless Mode
+              無盡 Endless Trial
               {!canEndless && <span className="block text-[9px] font-normal" style={{ color: '#5a4a3a' }}>Study 50+ words to unlock ({studiedWords}/50)</span>}
             </button>
 
-            {/* Sentence Forge — dark indigo */}
+            {/* 鍛造 Word Forge — dark indigo */}
             {(() => {
               const canForge = studiedWords >= 15;
               return (
@@ -8112,29 +8114,20 @@ export default function HanziSamurai() {
                     opacity: canForge ? 1 : 0.5,
                   }}
                 >
-                  ⚒ Sentence Forge
+                  鍛造 Word Forge
                   {!canForge && <span className="block text-[9px] font-normal" style={{ color: '#5a4a3a' }}>Study 15+ words to unlock ({studiedWords}/15)</span>}
                 </button>
               );
             })()}
 
-            {/* Vocabulary + Stats — side by side in landscape */}
-            <div className={isPortrait ? 'flex flex-col gap-2' : 'flex gap-1.5'}>
-              <button
-                onClick={menuAction(() => setGameState('vocabulary'))}
-                className={`${isPortrait ? 'w-full text-left' : 'flex-1 text-center'} ${isPortrait ? 'py-2' : 'py-1.5'} text-xs font-bold rounded transition-all px-4`}
-                style={{ background: '#1a3a2a', color: '#a0d0b0', borderLeft: '3px solid #308050' }}
-              >
-                {isPortrait ? '📖 ' : ''}Vocabulary
-              </button>
-              <button
-                onClick={menuAction(() => setGameState('stats'))}
-                className={`${isPortrait ? 'w-full text-left' : 'flex-1 text-center'} ${isPortrait ? 'py-2' : 'py-1.5'} text-xs font-bold rounded transition-all px-4`}
-                style={{ background: '#1a2a3a', color: '#a0b8d0', borderLeft: '3px solid #4070a0' }}
-              >
-                {isPortrait ? '📊 ' : ''}Stats
-              </button>
-            </div>
+            {/* 書庫 Library */}
+            <button
+              onClick={menuAction(() => setGameState('vocabulary'))}
+              className={`w-full ${isPortrait ? 'py-2' : 'py-1.5'} text-xs font-bold rounded transition-all text-left px-4`}
+              style={{ background: '#1a3a2a', color: '#a0d0b0', borderLeft: '3px solid #308050' }}
+            >
+              書庫 Library
+            </button>
 
             {/* Divider */}
             <div style={{ height: '1px', background: 'linear-gradient(90deg, transparent, #5a4030, transparent)', margin: '0' }} />
@@ -8146,15 +8139,6 @@ export default function HanziSamurai() {
               style={{ background: 'rgba(200,160,80,0.15)', color: '#e8c868', border: '1px solid rgba(200,160,80,0.4)' }}
             >
               Support the Developer
-            </button>
-
-            {/* How to Play */}
-            <button
-              onClick={() => setHowToPlayStep(0)}
-              className={`w-full ${isPortrait ? 'py-2' : 'py-1'} text-[11px] rounded transition-all text-left px-3`}
-              style={{ background: 'transparent', color: '#8a7a6a', border: '1px solid #3a3025', borderLeft: '3px solid #3a3025' }}
-            >
-              How to Play
             </button>
 
           </div>
@@ -8199,9 +8183,14 @@ export default function HanziSamurai() {
           </div>
         </div>
 
-        {/* Bottom attribution */}
-        <div className="absolute w-full text-center z-10" style={{ bottom: 'calc(8px + env(safe-area-inset-bottom, 0px))' }}>
-          <p style={{ fontSize: '8px', color: '#4a3a2a', letterSpacing: '0.1em' }}>Accidental Learning • v0.7.2</p>
+        {/* Bottom footer — secondary nav + attribution */}
+        <div className="absolute w-full text-center z-10 flex flex-col items-center gap-1" style={{ bottom: 'calc(8px + env(safe-area-inset-bottom, 0px))' }}>
+          <div className="flex items-center gap-2">
+            <button onClick={menuAction(() => setGameState('stats'))} className="transition-colors" style={{ fontSize: '9px', color: '#6a5a4a', background: 'none', border: 'none', cursor: 'pointer', padding: '2px 4px' }} onMouseEnter={e => e.target.style.color = '#9a8a7a'} onMouseLeave={e => e.target.style.color = '#6a5a4a'}>戰績 Record</button>
+            <span style={{ fontSize: '9px', color: '#3a3025' }}>•</span>
+            <button onClick={() => setHowToPlayStep(0)} className="transition-colors" style={{ fontSize: '9px', color: '#6a5a4a', background: 'none', border: 'none', cursor: 'pointer', padding: '2px 4px' }} onMouseEnter={e => e.target.style.color = '#9a8a7a'} onMouseLeave={e => e.target.style.color = '#6a5a4a'}>指南 Guide</button>
+          </div>
+          <p style={{ fontSize: '8px', color: '#4a3a2a', letterSpacing: '0.1em' }}>Accidental Learning • v0.7.2 • {BUILD_HASH}</p>
         </div>
 
         {/* How to Play overlay */}
@@ -9678,7 +9667,7 @@ export default function HanziSamurai() {
   }
 
   // ============================================================
-  // STATS SCREEN
+  // STATS SCREEN — 戰績 War Record
   // ============================================================
   if (gameState === 'stats') {
     const wordsLearned = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
@@ -9689,64 +9678,138 @@ export default function HanziSamurai() {
       if (s < 3600) return `${Math.floor(s / 60)}m ${s % 60}s`;
       return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
     };
+
+    const hskData = [1, 2, 3].map(lvl => {
+      const total = ALL_VOCAB.filter(v => v.hsk === lvl).length;
+      const studied = ALL_VOCAB.filter(v => v.hsk === lvl && srsMap[v.id]?.lastSeen > 0).length;
+      const pct = total > 0 ? Math.round((studied / total) * 100) : 0;
+      return { lvl, total, studied, pct };
+    });
+    const hskColors = { 1: { main: '#10b981', bg: 'bg-emerald-950/30', border: 'border-emerald-700/30', ring: '#065f46' }, 2: { main: '#0ea5e9', bg: 'bg-sky-950/30', border: 'border-sky-700/30', ring: '#0c4a6e' }, 3: { main: '#8b5cf6', bg: 'bg-violet-950/30', border: 'border-violet-700/30', ring: '#4c1d95' } };
+
     const statItems = [
       { label: 'Words Learned', value: wordsLearned, icon: '📖', color: '#4ade80' },
       { label: 'Current Stage', value: stageNum, icon: '🏯', color: '#fbbf24' },
-      { label: 'Stages Completed', value: st.stagesCompleted || 0, icon: '⚔', color: '#f87171' },
-      { label: 'Games Played', value: st.gamesPlayed || 0, icon: '🎮', color: '#60a5fa' },
+      { label: 'Stages Cleared', value: st.stagesCompleted || 0, icon: '⚔', color: '#f87171' },
       { label: 'Enemies Defeated', value: st.enemiesDefeated || 0, icon: '💀', color: '#c084fc' },
       { label: 'Time Played', value: formatTime(st.timePlayed), icon: '⏱', color: '#fb923c' },
-      { label: 'Highest Endless Wave', value: st.highestWave || 0, icon: '∞', color: '#e879f9' },
-      { label: 'Longest Combo', value: st.longestCombo || 0, icon: '🔥', color: '#f43f5e' },
+      { label: 'Highest Wave', value: st.highestWave || 0, icon: '∞', color: '#e879f9' },
     ];
 
+    const forgeAcc = sentenceStats.attempted > 0 ? Math.round((sentenceStats.correct / sentenceStats.attempted) * 100) : 0;
+    const criesCollected = encounteredDialogues.length;
+    const criesTotal = ENEMY_DIALOGUES.length;
+    const criesPct = criesTotal > 0 ? Math.round((criesCollected / criesTotal) * 100) : 0;
+
     return (
-      <div className="w-screen h-[100dvh] bg-gradient-to-b from-slate-950 to-slate-900 flex flex-col overflow-hidden" style={{ paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
+      <div className="w-screen h-[100dvh] bg-gradient-to-b from-stone-950 via-stone-900 to-stone-950 flex flex-col overflow-hidden" style={{ paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
         {/* Header */}
-        <div className="px-3 md:px-6 lg:px-8 py-2 md:py-3 border-b border-slate-700/50 shrink-0">
+        <div className="px-3 md:px-6 lg:px-8 py-2 md:py-3 border-b border-stone-700/50 shrink-0">
           <div className="flex justify-between items-center max-w-5xl mx-auto">
             <div>
-              <h2 className="text-base md:text-2xl font-bold text-blue-400">📊 Stats</h2>
-              <p className="text-slate-400 text-[10px] md:text-sm">Your journey so far</p>
+              <h2 className="text-base md:text-2xl font-bold text-amber-400" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>戰績 War Record</h2>
+              <p className="text-stone-400 text-[10px] md:text-sm">Your journey so far</p>
             </div>
-            <button onClick={() => setGameState('menu')} className="px-2 md:px-4 py-1 md:py-2 bg-slate-700 text-slate-300 rounded hover:bg-slate-600 text-[10px] md:text-sm transition-colors">✕ Back</button>
+            <button onClick={() => setGameState('menu')} className="px-2 md:px-4 py-1 md:py-2 bg-stone-700 text-stone-300 rounded hover:bg-stone-600 text-[10px] md:text-sm transition-colors">✕ Back</button>
           </div>
         </div>
 
-        {/* Stats grid */}
+        {/* Scrollable content */}
         <div className="flex-1 overflow-y-auto p-3 md:p-6 lg:p-8">
-          <div className="max-w-5xl mx-auto">
-            <div className={`grid ${isPortrait ? 'grid-cols-2' : 'grid-cols-4'} gap-2 md:gap-4`}>
-              {statItems.map((item, i) => (
-                <div key={i} className="bg-slate-800/60 rounded-lg p-3 md:p-6 text-center border border-slate-700/40" style={{ animation: `fadeInUp 0.3s ease-out ${i * 0.05}s both` }}>
-                  <div className="text-xl md:text-4xl mb-1 md:mb-2">{item.icon}</div>
-                  <div className="text-lg md:text-4xl font-bold" style={{ color: item.color }}>{item.value}</div>
-                  <div className="text-[9px] md:text-base text-slate-400 mt-0.5 md:mt-1">{item.label}</div>
-                </div>
-              ))}
+          <div className="max-w-5xl mx-auto space-y-4 md:space-y-6">
+
+            {/* A. HSK Progress — prominent top section */}
+            <div>
+              <h3 className="text-[11px] md:text-base font-bold text-amber-400/80 mb-2 md:mb-3 tracking-wide uppercase">HSK Progress</h3>
+              <div className={`grid ${isPortrait ? 'grid-cols-1' : 'grid-cols-3'} gap-2 md:gap-3`}>
+                {hskData.map((h, i) => {
+                  const c = hskColors[h.lvl];
+                  return (
+                    <div key={h.lvl} className={`${c.bg} border ${c.border} rounded-xl p-3 md:p-5 text-center`} style={{ animation: `fadeInUp 0.4s ease-out ${i * 0.1}s both` }}>
+                      {/* HSK badge */}
+                      <div className="flex items-center justify-center gap-2 md:gap-3 mb-2 md:mb-3">
+                        <div className="w-8 h-8 md:w-12 md:h-12 rounded-full flex items-center justify-center font-bold text-sm md:text-xl" style={{ background: `${c.main}22`, border: `2px solid ${c.main}`, color: c.main }}>
+                          {h.lvl}
+                        </div>
+                        <div className="text-left">
+                          <div className="text-2xl md:text-4xl font-bold" style={{ color: c.main }}>{h.pct}%</div>
+                        </div>
+                      </div>
+                      {/* Progress bar */}
+                      <div className="h-2 md:h-3 rounded-full overflow-hidden mb-1" style={{ background: `${c.main}15` }}>
+                        <div className="h-full rounded-full transition-all duration-700" style={{ width: `${h.pct}%`, background: c.main }} />
+                      </div>
+                      <div className="text-[9px] md:text-xs" style={{ color: `${c.main}99` }}>{h.studied} / {h.total} words</div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
 
-            {/* HSK Progress */}
-            <div className="mt-4 md:mt-8">
-              <h3 className="text-xs md:text-lg font-bold text-slate-300 mb-2 md:mb-3">HSK Progress</h3>
-              {[1, 2, 3].map(lvl => {
-                const total = ALL_VOCAB.filter(v => v.hsk === lvl).length;
-                const studied = ALL_VOCAB.filter(v => v.hsk === lvl && srsMap[v.id]?.lastSeen > 0).length;
-                const pct = total > 0 ? Math.round((studied / total) * 100) : 0;
-                const colors = { 1: '#10b981', 2: '#3b82f6', 3: '#8b5cf6' };
-                return (
-                  <div key={lvl} className="mb-2 md:mb-3">
-                    <div className="flex justify-between text-[10px] md:text-base mb-0.5 md:mb-1">
-                      <span className="font-medium" style={{ color: colors[lvl] }}>HSK {lvl}</span>
-                      <span className="text-slate-400">{studied}/{total} ({pct}%)</span>
+            {/* B. Journey Stats — compact grid */}
+            <div>
+              <h3 className="text-[11px] md:text-base font-bold text-amber-400/80 mb-2 md:mb-3 tracking-wide uppercase">Journey</h3>
+              <div className={`grid ${isPortrait ? 'grid-cols-2' : 'grid-cols-3 lg:grid-cols-6'} gap-1.5 md:gap-2`}>
+                {statItems.map((item, i) => (
+                  <div key={i} className="bg-stone-800/50 border border-stone-700/30 rounded-lg p-2 md:p-3" style={{ animation: `fadeInUp 0.3s ease-out ${0.3 + i * 0.05}s both` }}>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-sm md:text-lg">{item.icon}</span>
+                      <span className="text-sm md:text-xl font-bold" style={{ color: item.color }}>{item.value}</span>
                     </div>
-                    <div className="h-2 md:h-4 bg-slate-700/50 rounded-full overflow-hidden">
-                      <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: colors[lvl] }} />
-                    </div>
+                    <div className="text-[8px] md:text-xs text-stone-500 mt-0.5">{item.label}</div>
                   </div>
-                );
-              })}
+                ))}
+              </div>
             </div>
+
+            {/* C. Word Forge Stats */}
+            <div>
+              <h3 className="text-[11px] md:text-base font-bold text-amber-400/80 mb-2 md:mb-3 tracking-wide uppercase">鍛造 Word Forge</h3>
+              <div className="bg-stone-800/50 border border-stone-700/30 rounded-lg p-2.5 md:p-4" style={{ animation: 'fadeInUp 0.3s ease-out 0.6s both' }}>
+                {sentenceStats.attempted > 0 ? (
+                  <div className="flex items-center justify-around text-center">
+                    <div>
+                      <div className="text-sm md:text-xl font-bold text-stone-300">{sentenceStats.attempted}</div>
+                      <div className="text-[8px] md:text-xs text-stone-500">Attempted</div>
+                    </div>
+                    <div className="text-stone-700">|</div>
+                    <div>
+                      <div className="text-sm md:text-xl font-bold text-emerald-400">{sentenceStats.correct}</div>
+                      <div className="text-[8px] md:text-xs text-stone-500">Correct</div>
+                    </div>
+                    <div className="text-stone-700">|</div>
+                    <div>
+                      <div className="text-sm md:text-xl font-bold text-amber-400">{forgeAcc}%</div>
+                      <div className="text-[8px] md:text-xs text-stone-500">Accuracy</div>
+                    </div>
+                    {sentenceStats.streak > 0 && (<>
+                      <div className="text-stone-700">|</div>
+                      <div>
+                        <div className="text-sm md:text-xl font-bold text-orange-400">{sentenceStats.streak}</div>
+                        <div className="text-[8px] md:text-xs text-stone-500">Streak</div>
+                      </div>
+                    </>)}
+                  </div>
+                ) : (
+                  <p className="text-stone-500 text-[10px] md:text-sm text-center">No exercises attempted yet</p>
+                )}
+              </div>
+            </div>
+
+            {/* D. Battle Cries Collection */}
+            <div>
+              <h3 className="text-[11px] md:text-base font-bold text-rose-400/80 mb-2 md:mb-3 tracking-wide uppercase">Battle Cries</h3>
+              <div className="bg-stone-800/50 border border-stone-700/30 rounded-lg p-2.5 md:p-4" style={{ animation: 'fadeInUp 0.3s ease-out 0.7s both' }}>
+                <div className="flex items-center gap-3">
+                  <span className="text-sm md:text-base font-bold text-rose-400">{criesCollected} <span className="text-stone-500 font-normal">/ {criesTotal}</span></span>
+                  <div className="flex-1 h-1.5 md:h-2 rounded-full overflow-hidden bg-stone-700/50">
+                    <div className="h-full rounded-full transition-all duration-700 bg-rose-500" style={{ width: `${criesPct}%` }} />
+                  </div>
+                  <span className="text-[9px] md:text-xs text-stone-500">{criesPct}%</span>
+                </div>
+              </div>
+            </div>
+
           </div>
         </div>
       </div>
@@ -10096,8 +10159,8 @@ export default function HanziSamurai() {
         {/* Header */}
         <div className="px-3 md:px-6 pt-2 md:pt-3 pb-1.5 shrink-0 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="text-amber-500 text-sm md:text-lg">⚒</span>
-            <span className="text-amber-400 text-xs md:text-base font-bold">Sentence Forge</span>
+            <span className="text-amber-500 text-sm md:text-lg">鍛</span>
+            <span className="text-amber-400 text-xs md:text-base font-bold">Word Forge</span>
             <span className="text-stone-600 text-[10px] md:text-sm">{sentenceIndex + 1}/{totalExercises}</span>
           </div>
           <button
@@ -10121,8 +10184,8 @@ export default function HanziSamurai() {
           {exercise && exercise.type === 'cloze' && (
             <div className="w-full max-w-lg" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
               {/* Sentence with blank */}
-              <div className="text-center mb-6 md:mb-8">
-                <div className="text-xl md:text-4xl font-bold text-white mb-2 leading-relaxed" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>
+              <div className="text-center mb-4 md:mb-6">
+                <div className="text-lg md:text-3xl font-bold text-white mb-2 leading-relaxed" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>
                   {exercise.tokens.map((t, i) => (
                     <span key={i}>
                       {i === exercise.blankIndex ? (
@@ -10155,14 +10218,14 @@ export default function HanziSamurai() {
 
               {/* Options */}
               {!sentenceFeedback && (
-                <div className="flex justify-center gap-2 md:gap-3">
+                <div className="flex justify-center gap-3 md:gap-4">
                   {exercise.options.map((opt, i) => (
                     <button
                       key={i}
                       onClick={() => handleClozeSelect(opt, i)}
-                      className="bg-stone-800/80 border border-stone-700/60 rounded-lg px-4 md:px-8 py-3 md:py-5 text-center hover:border-amber-500/60 hover:bg-stone-800 active:scale-95 transition-all min-w-[70px] md:min-w-[110px]"
+                      className="bg-stone-800/80 border border-stone-700/60 rounded-lg px-3 md:px-5 py-2 md:py-3 text-center hover:border-amber-500/60 hover:bg-stone-800 active:scale-95 transition-all min-w-[56px] md:min-w-[80px]"
                     >
-                      <div className="text-lg md:text-3xl font-bold text-white" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{opt.hanzi}</div>
+                      <div className="text-base md:text-2xl font-bold text-white" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{opt.hanzi}</div>
                       <div className="text-[10px] md:text-sm text-stone-400 mt-0.5">{opt.pinyin}</div>
                     </button>
                   ))}
@@ -10178,7 +10241,7 @@ export default function HanziSamurai() {
                     <div className="mb-3">
                       <div className="text-red-400 text-sm md:text-lg font-bold mb-2">✗ The answer was: <span className="text-amber-400">{exercise.answer}</span></div>
                       {grammarHint && (
-                        <div className="bg-stone-800/60 border border-stone-700/40 rounded-lg px-3 md:px-5 py-2 md:py-3 text-left max-w-sm mx-auto">
+                        <div className="bg-stone-800/60 border border-stone-700/40 rounded-lg px-2.5 md:px-4 py-1.5 md:py-2 text-left max-w-sm mx-auto">
                           <div className="text-amber-400/80 text-[10px] md:text-sm font-bold mb-1">💡 Grammar Hint{grammarHint.word ? ` — ${grammarHint.word}` : ''}</div>
                           <div className="text-stone-400 text-[10px] md:text-sm mb-0.5"><span className="text-stone-300">Pattern:</span> {grammarHint.pattern}</div>
                           <div className="text-stone-500 text-[9px] md:text-xs">{grammarHint.tip}</div>
@@ -10188,7 +10251,7 @@ export default function HanziSamurai() {
                   )}
                   <button
                     onClick={handleNextExercise}
-                    className="px-5 md:px-8 py-2 md:py-3 bg-amber-600 text-white font-bold rounded-lg hover:bg-amber-500 text-xs md:text-base transition-colors"
+                    className="px-4 md:px-6 py-1.5 md:py-2 bg-amber-600 text-white font-bold rounded-lg hover:bg-amber-500 text-xs md:text-sm transition-colors"
                   >
                     {isLastExercise ? 'Continue →' : 'Next →'}
                   </button>
@@ -10214,7 +10277,7 @@ export default function HanziSamurai() {
             return (
               <div className="w-full max-w-lg" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
                 {/* English prompt */}
-                <div className="text-center mb-5 md:mb-6">
+                <div className="text-center mb-4 md:mb-5">
                   <div className="text-stone-400 text-xs md:text-base italic mb-1">Arrange the words:</div>
                   <div className="text-white text-base md:text-2xl font-bold">"{exercise.sentence.en}"</div>
                 </div>
@@ -10222,7 +10285,7 @@ export default function HanziSamurai() {
                 {/* Answer row — placed tiles */}
                 <div className="mb-4 md:mb-5">
                   <div className="text-stone-600 text-[10px] md:text-sm mb-1.5">Your answer:</div>
-                  <div className={`min-h-[52px] md:min-h-[72px] flex flex-wrap gap-1.5 md:gap-2 items-center px-2 py-1.5 border rounded-lg ${sentenceFeedback === 'correct' ? 'border-green-500/60 bg-green-950/20' : sentenceFeedback === 'wrong' ? 'border-red-500/60 bg-red-950/20' : 'border-stone-700/40 bg-stone-800/30'}`}>
+                  <div className={`min-h-[44px] md:min-h-[56px] flex flex-wrap gap-1.5 md:gap-2 items-center px-2 py-1.5 border rounded-lg ${sentenceFeedback === 'correct' ? 'border-green-500/60 bg-green-950/20' : sentenceFeedback === 'wrong' ? 'border-red-500/60 bg-red-950/20' : 'border-stone-700/40 bg-stone-800/30'}`}>
                     {orderingPlaced.map((shuffledIdx, placedIdx) => {
                       const tokenIdx = exercise.shuffledIndices[shuffledIdx];
                       const token = exercise.tokens[tokenIdx];
@@ -10230,17 +10293,17 @@ export default function HanziSamurai() {
                         <button
                           key={placedIdx}
                           onClick={() => handleOrderingUnplace(placedIdx)}
-                          className={`${sentenceFeedback ? 'cursor-default' : 'active:scale-95 cursor-pointer'} rounded-lg px-3 md:px-4 py-1.5 md:py-2 text-center transition-all ${sentenceFeedback === 'correct' ? 'bg-green-800/60 border border-green-600/40' : sentenceFeedback === 'wrong' ? 'bg-red-800/40 border border-red-600/30' : 'bg-amber-900/50 border border-amber-700/40 hover:border-amber-500/60'}`}
+                          className={`${sentenceFeedback ? 'cursor-default' : 'active:scale-95 cursor-pointer'} rounded-lg px-2 md:px-3 py-1 md:py-1.5 text-center transition-all ${sentenceFeedback === 'correct' ? 'bg-green-800/60 border border-green-600/40' : sentenceFeedback === 'wrong' ? 'bg-red-800/40 border border-red-600/30' : 'bg-amber-900/50 border border-amber-700/40 hover:border-amber-500/60'}`}
                         >
-                          <div className="text-sm md:text-xl font-bold text-white" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{token.hanzi}</div>
-                          <div className="text-[8px] md:text-sm text-stone-400">{token.pinyin}</div>
+                          <div className="text-sm md:text-lg font-bold text-white" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{token.hanzi}</div>
+                          <div className="text-[8px] md:text-xs text-stone-400">{token.pinyin}</div>
                         </button>
                       );
                     })}
                     {!allPlaced && Array.from({ length: exercise.tokens.length - orderingPlaced.length }).map((_, i) => (
-                      <div key={`empty-${i}`} className="border border-dashed border-stone-700/40 rounded-lg px-3 md:px-5 py-1.5 md:py-2.5 min-w-[40px] md:min-w-[60px]">
-                        <div className="text-sm md:text-xl text-transparent">占</div>
-                        <div className="text-[8px] md:text-sm text-transparent">zhàn</div>
+                      <div key={`empty-${i}`} className="border border-dashed border-stone-700/40 rounded-lg px-2 md:px-3 py-1 md:py-1.5 min-w-[36px] md:min-w-[48px]">
+                        <div className="text-sm md:text-lg text-transparent">占</div>
+                        <div className="text-[8px] md:text-xs text-transparent">zhàn</div>
                       </div>
                     ))}
                   </div>
@@ -10258,10 +10321,10 @@ export default function HanziSamurai() {
                           <button
                             key={shuffledIdx}
                             onClick={() => handleOrderingPlace(shuffledIdx)}
-                            className="bg-stone-800/80 border border-stone-700/60 rounded-lg px-3 md:px-5 py-1.5 md:py-2.5 text-center hover:border-amber-500/60 hover:bg-stone-800 active:scale-95 transition-all"
+                            className="bg-stone-800/80 border border-stone-700/60 rounded-lg px-2.5 md:px-4 py-1 md:py-2 text-center hover:border-amber-500/60 hover:bg-stone-800 active:scale-95 transition-all"
                           >
-                            <div className="text-sm md:text-xl font-bold text-white" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{token.hanzi}</div>
-                            <div className="text-[8px] md:text-sm text-stone-400">{token.pinyin}</div>
+                            <div className="text-sm md:text-lg font-bold text-white" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{token.hanzi}</div>
+                            <div className="text-[8px] md:text-xs text-stone-400">{token.pinyin}</div>
                           </button>
                         );
                       })}
@@ -10284,7 +10347,7 @@ export default function HanziSamurai() {
                         </div>
                         <div className="text-stone-500 text-[10px] md:text-sm">{exercise.sentence.py}</div>
                         {grammarHint && (
-                          <div className="bg-stone-800/60 border border-stone-700/40 rounded-lg px-3 md:px-5 py-2 md:py-3 text-left max-w-sm mx-auto mt-2">
+                          <div className="bg-stone-800/60 border border-stone-700/40 rounded-lg px-2.5 md:px-4 py-1.5 md:py-2 text-left max-w-sm mx-auto mt-2">
                             <div className="text-amber-400/80 text-[10px] md:text-sm font-bold mb-1">💡 Grammar Hint{grammarHint.word ? ` — ${grammarHint.word}` : ''}</div>
                             <div className="text-stone-400 text-[10px] md:text-sm mb-0.5"><span className="text-stone-300">Pattern:</span> {grammarHint.pattern}</div>
                             <div className="text-stone-500 text-[9px] md:text-xs">{grammarHint.tip}</div>
@@ -10294,7 +10357,7 @@ export default function HanziSamurai() {
                     )}
                     <button
                       onClick={handleNextExercise}
-                      className="px-5 md:px-8 py-2 md:py-3 bg-amber-600 text-white font-bold rounded-lg hover:bg-amber-500 text-xs md:text-base transition-colors"
+                      className="px-4 md:px-6 py-1.5 md:py-2 bg-amber-600 text-white font-bold rounded-lg hover:bg-amber-500 text-xs md:text-sm transition-colors"
                     >
                       {isLastExercise ? 'Continue →' : 'Next →'}
                     </button>
