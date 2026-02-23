@@ -7422,7 +7422,7 @@ export default function HanziSamurai() {
         <div className="text-center">
           <h1 className="text-4xl md:text-5xl font-bold text-amber-400 mb-2" style={{ textShadow: '0 0 30px rgba(255,200,0,0.5)' }}>汉字侠</h1>
           <p className="text-amber-200 text-lg">Hanzi Samurai</p>
-          <p className="text-stone-500 text-sm mt-1">HSK 1-3 • {ALL_VOCAB.length} Words</p>
+          <p className="text-stone-500 text-sm mt-1">HSK 1-3 • {ALL_VOCAB.length} Meanings</p>
         </div>
         <button
           onClick={() => {
@@ -8034,7 +8034,7 @@ export default function HanziSamurai() {
                 className={`w-full ${isPortrait ? 'py-2' : 'py-1.5'} text-xs font-bold rounded transition-all text-left px-4`}
                 style={{ background: '#a52422', color: '#f5e6d0', borderLeft: '3px solid #d4442e' }}
               >
-                旅 New Journey
+                旅 Journey <span className="font-normal" style={{ color: '#d4a080', fontSize: '9px' }}>(discover)</span>
               </button>
             )}
 
@@ -8054,7 +8054,7 @@ export default function HanziSamurai() {
                 className={`w-full ${isPortrait ? 'py-2' : 'py-1.5'} text-xs font-bold rounded transition-all text-left px-4`}
                 style={{ background: '#a52422', color: '#f5e6d0', borderLeft: '3px solid #d4442e' }}
               >
-                <span className="block">旅 Journey</span>
+                <span className="block">旅 Journey <span className="font-normal" style={{ color: '#d4a080', fontSize: '9px' }}>(discover)</span></span>
                 <span className="block text-[9px] font-normal" style={{ color: '#d4a080' }}>
                   Stage {savedGame.stageNum} • {studiedCount} words • HSK {getMaxHsk(savedGame.stageNum)}
                 </span>
@@ -8081,11 +8081,11 @@ export default function HanziSamurai() {
                 opacity: canEndless ? 1 : 0.5,
               }}
             >
-              無盡 Endless Trial
+              無盡 Endless Trial <span className="font-normal" style={{ color: canEndless ? '#c0a0c0' : '#5a4a3a', fontSize: '9px' }}>(review)</span>
               {!canEndless && <span className="block text-[9px] font-normal" style={{ color: '#5a4a3a' }}>Study 50+ words to unlock ({studiedWords}/50)</span>}
             </button>
 
-            {/* 鍛造 Word Forge — dark indigo */}
+            {/* 鍛造 Forge — dark indigo */}
             {(() => {
               const canForge = studiedWords >= 15;
               return (
@@ -8114,7 +8114,7 @@ export default function HanziSamurai() {
                     opacity: canForge ? 1 : 0.5,
                   }}
                 >
-                  鍛造 Word Forge
+                  鍛造 Forge <span className="font-normal" style={{ color: canForge ? '#a0b0d0' : '#5a4a3a', fontSize: '9px' }}>(practice)</span>
                   {!canForge && <span className="block text-[9px] font-normal" style={{ color: '#5a4a3a' }}>Study 15+ words to unlock ({studiedWords}/15)</span>}
                 </button>
               );
@@ -8126,7 +8126,7 @@ export default function HanziSamurai() {
               className={`w-full ${isPortrait ? 'py-2' : 'py-1.5'} text-xs font-bold rounded transition-all text-left px-4`}
               style={{ background: '#1a3a2a', color: '#a0d0b0', borderLeft: '3px solid #308050' }}
             >
-              書庫 Library
+              書庫 Library <span className="font-normal" style={{ color: '#80b090', fontSize: '9px' }}>(study)</span>
             </button>
 
             {/* Divider */}
@@ -8185,10 +8185,9 @@ export default function HanziSamurai() {
 
         {/* Bottom footer — secondary nav + attribution */}
         <div className="absolute w-full text-center z-10 flex flex-col items-center gap-1" style={{ bottom: 'calc(8px + env(safe-area-inset-bottom, 0px))' }}>
-          <div className="flex items-center gap-2">
-            <button onClick={menuAction(() => setGameState('stats'))} className="transition-colors" style={{ fontSize: '9px', color: '#6a5a4a', background: 'none', border: 'none', cursor: 'pointer', padding: '2px 4px' }} onMouseEnter={e => e.target.style.color = '#9a8a7a'} onMouseLeave={e => e.target.style.color = '#6a5a4a'}>戰績 Record</button>
-            <span style={{ fontSize: '9px', color: '#3a3025' }}>•</span>
-            <button onClick={() => setHowToPlayStep(0)} className="transition-colors" style={{ fontSize: '9px', color: '#6a5a4a', background: 'none', border: 'none', cursor: 'pointer', padding: '2px 4px' }} onMouseEnter={e => e.target.style.color = '#9a8a7a'} onMouseLeave={e => e.target.style.color = '#6a5a4a'}>指南 Guide</button>
+          <div className="flex items-center gap-3">
+            <button onClick={menuAction(() => setGameState('stats'))} className="transition-all" style={{ fontSize: '10px', color: '#8a7a6a', background: 'rgba(60,45,30,0.4)', border: '1px solid rgba(100,80,60,0.3)', borderRadius: '4px', cursor: 'pointer', padding: '3px 10px', letterSpacing: '0.05em' }} onMouseEnter={e => { e.target.style.color = '#c0a080'; e.target.style.borderColor = 'rgba(160,120,80,0.5)'; e.target.style.background = 'rgba(80,60,40,0.5)'; }} onMouseLeave={e => { e.target.style.color = '#8a7a6a'; e.target.style.borderColor = 'rgba(100,80,60,0.3)'; e.target.style.background = 'rgba(60,45,30,0.4)'; }}>戰績 Record</button>
+            <button onClick={() => setHowToPlayStep(0)} className="transition-all" style={{ fontSize: '10px', color: '#8a7a6a', background: 'rgba(60,45,30,0.4)', border: '1px solid rgba(100,80,60,0.3)', borderRadius: '4px', cursor: 'pointer', padding: '3px 10px', letterSpacing: '0.05em' }} onMouseEnter={e => { e.target.style.color = '#c0a080'; e.target.style.borderColor = 'rgba(160,120,80,0.5)'; e.target.style.background = 'rgba(80,60,40,0.5)'; }} onMouseLeave={e => { e.target.style.color = '#8a7a6a'; e.target.style.borderColor = 'rgba(100,80,60,0.3)'; e.target.style.background = 'rgba(60,45,30,0.4)'; }}>指南 Guide</button>
           </div>
           <p style={{ fontSize: '8px', color: '#4a3a2a', letterSpacing: '0.1em' }}>Accidental Learning • v0.7.2 • {BUILD_HASH}</p>
         </div>
@@ -8203,7 +8202,7 @@ export default function HanziSamurai() {
             { icon: '💬', title: 'Battle Cries', body: 'From stage 3, enemies shout Chinese phrases mid-combat. Read the phrase carefully, then defeat them — the last phrase they shouted is saved to your collection. Let them speak, study the sentence, then strike!' },
             { icon: '📖', title: 'Vocabulary', body: 'Browse every word and phrase you\'ve collected. Tap any word to see example sentences with pinyin, listen to pronunciation, and track your mastery level. Switch to the Battle Cries tab to review collected phrases.' },
             { icon: '♾️', title: 'Endless Mode', body: 'Once you\'ve studied 50+ words, unlock Endless Mode — pure combat with no new scrolls. Survive waves of shielded enemies to reinforce your vocabulary through intense, fast-paced review.' },
-            { icon: '⚒', title: 'Sentence Forge', body: 'After each stage review (15+ words studied), practice combining words into sentences. Fill in blanks, arrange word tiles, and learn Chinese grammar patterns — all using sentences built from words you\'ve already learned.' },
+            { icon: '⚒', title: 'Forge', body: 'After each stage review (15+ words studied), practice combining words into sentences. Fill in blanks, arrange word tiles, and learn Chinese grammar patterns — all using sentences built from words you\'ve already learned.' },
             { icon: '🧠', title: 'Spaced Repetition', body: 'After each stage, rate how well you remembered each word. The game uses spaced repetition to prioritize words you find harder — so you review what you need most, right when you need it.' },
           ];
           const step = Math.min(howToPlayStep, slides.length - 1);
@@ -9762,9 +9761,9 @@ export default function HanziSamurai() {
               </div>
             </div>
 
-            {/* C. Word Forge Stats */}
+            {/* C. Forge Stats */}
             <div>
-              <h3 className="text-[11px] md:text-base font-bold text-amber-400/80 mb-2 md:mb-3 tracking-wide uppercase">鍛造 Word Forge</h3>
+              <h3 className="text-[11px] md:text-base font-bold text-amber-400/80 mb-2 md:mb-3 tracking-wide uppercase">鍛造 Forge</h3>
               <div className="bg-stone-800/50 border border-stone-700/30 rounded-lg p-2.5 md:p-4" style={{ animation: 'fadeInUp 0.3s ease-out 0.6s both' }}>
                 {sentenceStats.attempted > 0 ? (
                   <div className="flex items-center justify-around text-center">
@@ -10160,7 +10159,7 @@ export default function HanziSamurai() {
         <div className="px-3 md:px-6 pt-2 md:pt-3 pb-1.5 shrink-0 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="text-amber-500 text-sm md:text-lg">鍛</span>
-            <span className="text-amber-400 text-xs md:text-base font-bold">Word Forge</span>
+            <span className="text-amber-400 text-xs md:text-base font-bold">Forge</span>
             <span className="text-stone-600 text-[10px] md:text-sm">{sentenceIndex + 1}/{totalExercises}</span>
           </div>
           <button
