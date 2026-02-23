@@ -9983,7 +9983,17 @@ export default function HanziSamurai() {
             .catch(() => { /* premium audio unavailable, Web Speech is fallback */ });
         }
       } catch (err) {
-        setChatError(err.message || 'Failed to get response');
+        console.error('Tea House error:', err);
+        const msg = err.message || '';
+        if (msg.includes('API error: 5')) {
+          setChatError('Server error — check that API keys are configured on Vercel');
+        } else if (msg.includes('API error: 4')) {
+          setChatError('Request error — try again');
+        } else if (msg.includes('Failed to fetch') || msg.includes('NetworkError')) {
+          setChatError('Network error — check your connection');
+        } else {
+          setChatError(msg || 'Failed to get response');
+        }
       } finally {
         setChatLoading(false);
       }
@@ -10199,9 +10209,12 @@ export default function HanziSamurai() {
 
             {/* Error message */}
             {chatError && (
-              <div className="text-center py-2">
-                <p className="text-[10px] md:text-xs text-red-400/70">{chatError}</p>
-                <button onClick={() => setChatError(null)} className="text-[9px] text-stone-500 mt-1 underline">dismiss</button>
+              <div className="text-center py-3 px-4">
+                <p className="text-xs text-red-400/80 mb-2">{chatError}</p>
+                <div className="flex justify-center gap-3">
+                  <button onClick={() => { setChatError(null); sendChatMessage(chatMessages.length === 0 ? '你好！' : chatMessages[chatMessages.length - 1]?.content || '你好'); }} className="text-xs text-amber-400 px-3 py-1 rounded bg-stone-800/50 border border-stone-700/30">Retry</button>
+                  <button onClick={() => setChatError(null)} className="text-xs text-stone-500 px-3 py-1">Dismiss</button>
+                </div>
               </div>
             )}
           </div>
@@ -10646,21 +10659,20 @@ export default function HanziSamurai() {
       <div className="w-screen h-[100dvh] bg-gradient-to-b from-stone-950 via-stone-900 to-stone-950 flex flex-col overflow-hidden" style={{ paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', animation: 'screenFadeIn 0.5s ease-out' }}>
 
         {/* Header */}
-        <div className="px-3 md:px-6 pt-2 md:pt-3 pb-1.5 shrink-0 flex items-center justify-between">
+        <div className="px-4 md:px-6 pt-3 pb-2 shrink-0 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="text-amber-500 text-sm md:text-lg">⚒️</span>
-            <span className="text-amber-400 text-xs md:text-base font-bold">Forge</span>
-            <span className="text-stone-600 text-[10px] md:text-sm">{sentenceForgeMode === 'standalone' ? `${(sentenceIndex % 20) + 1}/20` : `${sentenceIndex + 1}/${totalExercises}`}</span>
+            <span className="text-base md:text-lg">⚒️</span>
+            <span className="text-amber-400 text-sm md:text-base font-bold">Forge</span>
+            <span className="text-stone-600 text-xs md:text-sm">{sentenceForgeMode === 'standalone' ? `${(sentenceIndex % 20) + 1}/20` : `${sentenceIndex + 1}/${totalExercises}`}</span>
           </div>
-          <div className="flex items-center gap-2">
-            {/* Spice selector — standalone mode only */}
+          <div className="flex items-center gap-3">
             {sentenceForgeMode === 'standalone' && (
               <div className="flex items-center gap-0.5">
                 {[1,2,3,4,5].map(level => (
                   <button
                     key={level}
                     onClick={() => setForgeSpice(level)}
-                    className="text-sm md:text-base transition-all px-0.5"
+                    className="text-base transition-all px-0.5"
                     style={{ opacity: level <= forgeSpice ? 1 : 0.25, filter: level <= forgeSpice ? 'none' : 'grayscale(1)' }}
                     title={`${SPICE_PROFILES[level].label} (${level}/5)`}
                   >
@@ -10671,13 +10683,13 @@ export default function HanziSamurai() {
             )}
             <button
               onClick={finishSentenceForge}
-              className="text-stone-600 hover:text-stone-400 text-[10px] md:text-sm transition-colors px-3 py-2"
+              className="text-stone-500 hover:text-stone-300 text-sm transition-colors px-2 py-1"
             >✕</button>
           </div>
         </div>
 
         {/* Progress bar */}
-        <div className="px-3 md:px-6 pb-2">
+        <div className="px-4 md:px-6 pb-3">
           <div className="h-1 bg-stone-800 rounded-full overflow-hidden">
             <div
               className="h-full bg-amber-500 rounded-full transition-all duration-300"
@@ -10687,42 +10699,42 @@ export default function HanziSamurai() {
         </div>
 
         {/* Exercise content */}
-        <div className="flex-1 flex flex-col items-center justify-start pt-4 md:pt-8 md:justify-center px-4 md:px-8 overflow-y-auto">
+        <div className="flex-1 flex flex-col items-center justify-center px-5 md:px-8 overflow-y-auto">
 
           {/* Checkpoint screen — every 20 exercises */}
           {forgeCheckpoint && (
             <div className="w-full max-w-md text-center" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
-              <div className="text-3xl md:text-4xl mb-3">⚒️</div>
-              <h3 className="text-lg md:text-xl font-bold text-amber-400 mb-1" style={{ fontFamily: "'Cinzel', serif" }}>Checkpoint</h3>
-              <p className="text-stone-500 text-xs md:text-sm mb-4">{sentenceIndex + 1} exercises completed</p>
-              <div className="bg-stone-800/50 border border-stone-700/30 rounded-lg p-4 mb-6" style={{ animation: 'fadeInUp 0.3s ease-out 0.1s both' }}>
+              <div className="text-4xl mb-4">⚒️</div>
+              <h3 className="text-xl font-bold text-amber-400 mb-1" style={{ fontFamily: "'Cinzel', serif" }}>Checkpoint</h3>
+              <p className="text-stone-500 text-sm mb-6">{sentenceIndex + 1} exercises completed</p>
+              <div className="bg-stone-800/50 border border-stone-700/30 rounded-xl p-5 mb-8" style={{ animation: 'fadeInUp 0.3s ease-out 0.1s both' }}>
                 <div className="flex items-center justify-around text-center">
                   <div>
-                    <div className="text-xl md:text-2xl font-bold text-green-400">{sentenceResults.filter(r => r.correct).length}</div>
-                    <div className="text-[10px] md:text-xs text-stone-500">Correct</div>
+                    <div className="text-2xl font-bold text-green-400">{sentenceResults.filter(r => r.correct).length}</div>
+                    <div className="text-xs text-stone-500">Correct</div>
                   </div>
                   <div className="text-stone-700">|</div>
                   <div>
-                    <div className="text-xl md:text-2xl font-bold text-red-400">{sentenceResults.filter(r => !r.correct).length}</div>
-                    <div className="text-[10px] md:text-xs text-stone-500">Wrong</div>
+                    <div className="text-2xl font-bold text-red-400">{sentenceResults.filter(r => !r.correct).length}</div>
+                    <div className="text-xs text-stone-500">Wrong</div>
                   </div>
                   <div className="text-stone-700">|</div>
                   <div>
-                    <div className="text-xl md:text-2xl font-bold text-amber-400">{sentenceStats.streak > 0 ? `🔥 ${sentenceStats.streak}` : '0'}</div>
-                    <div className="text-[10px] md:text-xs text-stone-500">Streak</div>
+                    <div className="text-2xl font-bold text-amber-400">{sentenceStats.streak > 0 ? `🔥 ${sentenceStats.streak}` : '0'}</div>
+                    <div className="text-xs text-stone-500">Streak</div>
                   </div>
                 </div>
               </div>
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-3">
                 <button
                   onClick={handleForgeCheckpointContinue}
-                  className="w-full py-3 bg-amber-600 text-white font-bold rounded-lg hover:bg-amber-500 text-sm transition-colors"
+                  className="w-full py-4 bg-amber-600 text-white font-bold rounded-xl hover:bg-amber-500 text-base transition-colors"
                 >
                   Keep going →
                 </button>
                 <button
                   onClick={finishSentenceForge}
-                  className="w-full py-2.5 bg-stone-700/50 text-stone-400 rounded-lg hover:bg-stone-700 text-xs transition-colors"
+                  className="w-full py-3 bg-stone-700/50 text-stone-400 rounded-xl hover:bg-stone-700 text-sm transition-colors"
                 >
                   Take a break
                 </button>
@@ -10733,12 +10745,12 @@ export default function HanziSamurai() {
           {!forgeCheckpoint && exercise && exercise.type === 'cloze' && (
             <div className="w-full max-w-lg" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
               {/* Sentence with blank */}
-              <div className="text-center mb-4 md:mb-6">
-                <div className="text-lg md:text-3xl font-bold text-white mb-2 leading-relaxed" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>
+              <div className="text-center mb-8 md:mb-6">
+                <div className="text-2xl md:text-3xl font-bold text-white mb-3 leading-relaxed" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>
                   {exercise.tokens.map((t, i) => (
                     <span key={i}>
                       {i === exercise.blankIndex ? (
-                        <span className={`inline-block min-w-[2em] border-b-2 mx-0.5 ${sentenceFeedback === 'correct' ? 'border-green-400 text-green-400' : sentenceFeedback === 'wrong' ? 'border-red-400 text-red-400' : 'border-amber-500 text-amber-500'}`}>
+                        <span className={`inline-block min-w-[2em] mx-0.5 ${sentenceFeedback === 'correct' ? 'text-green-400' : sentenceFeedback === 'wrong' ? 'text-red-400' : 'text-amber-400'}`} style={{ borderBottom: `2px solid ${sentenceFeedback === 'correct' ? '#4ade80' : sentenceFeedback === 'wrong' ? '#f87171' : '#d97706'}` }}>
                           {sentenceFeedback ? exercise.answer : '____'}
                         </span>
                       ) : (
@@ -10748,7 +10760,7 @@ export default function HanziSamurai() {
                   ))}
                   <span className="text-stone-500">{exercise.sentence.zh.match(/[。？！]$/)?.[0] || ''}</span>
                 </div>
-                <div className="text-stone-500 text-xs md:text-base mb-1">
+                <div className="text-stone-500 text-sm md:text-base mb-1.5">
                   {exercise.tokens.map((t, i) => (
                     <span key={i}>
                       {i === exercise.blankIndex ? (
@@ -10762,20 +10774,20 @@ export default function HanziSamurai() {
                     </span>
                   ))}
                 </div>
-                <div className="text-stone-400 text-xs md:text-base italic">"{exercise.sentence.en}"</div>
+                <div className="text-stone-400 text-sm md:text-base italic">"{exercise.sentence.en}"</div>
               </div>
 
               {/* Options */}
               {!sentenceFeedback && (
-                <div className="flex justify-center gap-3 md:gap-4">
+                <div className="flex flex-wrap justify-center gap-3 md:gap-4">
                   {exercise.options.map((opt, i) => (
                     <button
                       key={i}
                       onClick={() => handleClozeSelect(opt, i)}
-                      className="bg-stone-800/80 border border-stone-700/60 rounded-lg px-3 md:px-5 py-2 md:py-3 text-center hover:border-amber-500/60 hover:bg-stone-800 active:scale-95 transition-all min-w-[56px] md:min-w-[80px]"
+                      className="bg-stone-800/80 border border-stone-700/60 rounded-xl px-5 md:px-6 py-3 md:py-4 text-center hover:border-amber-500/60 hover:bg-stone-800 active:scale-95 transition-all min-w-[72px] md:min-w-[90px]"
                     >
-                      <div className="text-base md:text-2xl font-bold text-white" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{opt.hanzi}</div>
-                      <div className="text-[10px] md:text-sm text-stone-400 mt-0.5">{opt.pinyin}</div>
+                      <div className="text-xl md:text-2xl font-bold text-white" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{opt.hanzi}</div>
+                      <div className="text-xs md:text-sm text-stone-400 mt-1">{opt.pinyin}</div>
                     </button>
                   ))}
                 </div>
@@ -10785,24 +10797,24 @@ export default function HanziSamurai() {
               {sentenceFeedback && (
                 <div className="text-center" style={{ animation: 'fadeInUp 0.2s ease-out' }}>
                   {sentenceFeedback === 'correct' ? (
-                    <div className="text-green-400 text-sm md:text-lg font-bold mb-3">✓ Correct!</div>
+                    <div className="text-green-400 text-lg font-bold mb-4">✓ Correct!</div>
                   ) : (
-                    <div className="mb-3">
-                      <div className="text-red-400 text-sm md:text-lg font-bold mb-2">✗ The answer was: <span className="text-amber-400">{exercise.answer}</span></div>
+                    <div className="mb-4">
+                      <div className="text-red-400 text-base font-bold mb-3">✗ The answer was: <span className="text-amber-400">{exercise.answer}</span></div>
                       {grammarHint && (
-                        <div className="bg-stone-800/60 border border-stone-700/40 rounded-lg px-2.5 md:px-4 py-1.5 md:py-2 text-left max-w-sm mx-auto">
-                          <div className="text-amber-400/80 text-[10px] md:text-sm font-bold mb-1">💡 Grammar Hint{grammarHint.word ? ` — ${grammarHint.word}` : ''}</div>
-                          <div className="text-stone-400 text-[10px] md:text-sm mb-0.5"><span className="text-stone-300">Pattern:</span> {grammarHint.pattern}</div>
-                          <div className="text-stone-500 text-[9px] md:text-xs">{grammarHint.tip}</div>
+                        <div className="bg-stone-800/60 border border-stone-700/40 rounded-xl px-4 py-3 text-left max-w-sm mx-auto">
+                          <div className="text-amber-400/80 text-xs font-bold mb-1">💡 {grammarHint.word || 'Grammar'}</div>
+                          <div className="text-stone-400 text-xs mb-0.5">{grammarHint.pattern}</div>
+                          <div className="text-stone-500 text-xs">{grammarHint.tip}</div>
                         </div>
                       )}
                     </div>
                   )}
                   <button
                     onClick={handleNextExercise}
-                    className="px-5 md:px-6 py-2.5 md:py-2 bg-amber-600 text-white font-bold rounded-lg hover:bg-amber-500 text-sm md:text-sm transition-colors"
+                    className="px-8 py-3 bg-amber-600 text-white font-bold rounded-xl hover:bg-amber-500 text-base transition-colors"
                   >
-                    {isLastExercise ? 'Continue →' : 'Next →'}
+                    Next →
                   </button>
                 </div>
               )}
@@ -10810,31 +10822,27 @@ export default function HanziSamurai() {
           )}
 
           {!forgeCheckpoint && exercise && exercise.type === 'ordering' && (() => {
-            // Determine which shuffled indices are placed vs available
             const placedSet = new Set(orderingPlaced);
             const available = exercise.shuffledIndices.map((_, i) => i).filter(i => !placedSet.has(i));
             const allPlaced = orderingPlaced.length === exercise.tokens.length;
 
-            // Auto-check when all tiles placed
             if (allPlaced && !sentenceFeedback) {
               setTimeout(() => checkOrdering(orderingPlaced), 150);
             }
 
-            // Correct answer display (for wrong feedback)
             const correctTokens = exercise.tokens;
 
             return (
               <div className="w-full max-w-lg" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
                 {/* English prompt */}
-                <div className="text-center mb-4 md:mb-5">
-                  <div className="text-stone-400 text-xs md:text-base italic mb-1">Arrange the words:</div>
-                  <div className="text-white text-base md:text-2xl font-bold">"{exercise.sentence.en}"</div>
+                <div className="text-center mb-6">
+                  <div className="text-stone-500 text-sm italic mb-1">Arrange the words:</div>
+                  <div className="text-white text-xl md:text-2xl font-bold leading-snug">"{exercise.sentence.en}"</div>
                 </div>
 
                 {/* Answer row — placed tiles */}
-                <div className="mb-4 md:mb-5">
-                  <div className="text-stone-600 text-[10px] md:text-sm mb-1.5">Your answer:</div>
-                  <div className={`min-h-[44px] md:min-h-[56px] flex flex-wrap gap-1.5 md:gap-2 items-center px-2 py-1.5 border rounded-lg ${sentenceFeedback === 'correct' ? 'border-green-500/60 bg-green-950/20' : sentenceFeedback === 'wrong' ? 'border-red-500/60 bg-red-950/20' : 'border-stone-700/40 bg-stone-800/30'}`}>
+                <div className="mb-5">
+                  <div className={`min-h-[56px] flex flex-wrap gap-2 items-center px-3 py-2.5 border rounded-xl ${sentenceFeedback === 'correct' ? 'border-green-500/60 bg-green-950/20' : sentenceFeedback === 'wrong' ? 'border-red-500/60 bg-red-950/20' : 'border-stone-700/40 bg-stone-800/30'}`}>
                     {orderingPlaced.map((shuffledIdx, placedIdx) => {
                       const tokenIdx = exercise.shuffledIndices[shuffledIdx];
                       const token = exercise.tokens[tokenIdx];
@@ -10842,17 +10850,17 @@ export default function HanziSamurai() {
                         <button
                           key={placedIdx}
                           onClick={() => handleOrderingUnplace(placedIdx)}
-                          className={`${sentenceFeedback ? 'cursor-default' : 'active:scale-95 cursor-pointer'} rounded-lg px-2 md:px-3 py-1 md:py-1.5 text-center transition-all ${sentenceFeedback === 'correct' ? 'bg-green-800/60 border border-green-600/40' : sentenceFeedback === 'wrong' ? 'bg-red-800/40 border border-red-600/30' : 'bg-amber-900/50 border border-amber-700/40 hover:border-amber-500/60'}`}
+                          className={`${sentenceFeedback ? 'cursor-default' : 'active:scale-95 cursor-pointer'} rounded-xl px-3.5 py-2 text-center transition-all ${sentenceFeedback === 'correct' ? 'bg-green-800/60 border border-green-600/40' : sentenceFeedback === 'wrong' ? 'bg-red-800/40 border border-red-600/30' : 'bg-amber-900/50 border border-amber-700/40 hover:border-amber-500/60'}`}
                         >
-                          <div className="text-sm md:text-lg font-bold text-white" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{token.hanzi}</div>
-                          <div className="text-[10px] md:text-xs text-stone-400">{token.pinyin}</div>
+                          <div className="text-lg md:text-xl font-bold text-white" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{token.hanzi}</div>
+                          <div className="text-xs text-stone-400">{token.pinyin}</div>
                         </button>
                       );
                     })}
                     {!allPlaced && Array.from({ length: exercise.tokens.length - orderingPlaced.length }).map((_, i) => (
-                      <div key={`empty-${i}`} className="border border-dashed border-stone-700/40 rounded-lg px-2 md:px-3 py-1 md:py-1.5 min-w-[36px] md:min-w-[48px]">
-                        <div className="text-sm md:text-lg text-transparent">占</div>
-                        <div className="text-[10px] md:text-xs text-transparent">zhàn</div>
+                      <div key={`empty-${i}`} className="border border-dashed border-stone-700/30 rounded-xl px-3.5 py-2 min-w-[44px]">
+                        <div className="text-lg text-transparent">占</div>
+                        <div className="text-xs text-transparent">zhàn</div>
                       </div>
                     ))}
                   </div>
@@ -10860,9 +10868,8 @@ export default function HanziSamurai() {
 
                 {/* Available tiles */}
                 {!sentenceFeedback && available.length > 0 && (
-                  <div className="mb-4 md:mb-5">
-                    <div className="text-stone-600 text-[10px] md:text-sm mb-1.5">Available:</div>
-                    <div className="flex flex-wrap gap-1.5 md:gap-2 justify-center">
+                  <div className="mb-5">
+                    <div className="flex flex-wrap gap-2.5 justify-center">
                       {available.map(shuffledIdx => {
                         const tokenIdx = exercise.shuffledIndices[shuffledIdx];
                         const token = exercise.tokens[tokenIdx];
@@ -10870,10 +10877,10 @@ export default function HanziSamurai() {
                           <button
                             key={shuffledIdx}
                             onClick={() => handleOrderingPlace(shuffledIdx)}
-                            className="bg-stone-800/80 border border-stone-700/60 rounded-lg px-2.5 md:px-4 py-1 md:py-2 text-center hover:border-amber-500/60 hover:bg-stone-800 active:scale-95 transition-all"
+                            className="bg-stone-800/80 border border-stone-700/60 rounded-xl px-4 py-2.5 text-center hover:border-amber-500/60 hover:bg-stone-800 active:scale-95 transition-all"
                           >
-                            <div className="text-sm md:text-lg font-bold text-white" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{token.hanzi}</div>
-                            <div className="text-[10px] md:text-xs text-stone-400">{token.pinyin}</div>
+                            <div className="text-lg md:text-xl font-bold text-white" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{token.hanzi}</div>
+                            <div className="text-xs text-stone-400">{token.pinyin}</div>
                           </button>
                         );
                       })}
@@ -10885,30 +10892,30 @@ export default function HanziSamurai() {
                 {sentenceFeedback && (
                   <div className="text-center" style={{ animation: 'fadeInUp 0.2s ease-out' }}>
                     {sentenceFeedback === 'correct' ? (
-                      <div className="text-green-400 text-sm md:text-lg font-bold mb-3">✓ Correct!</div>
+                      <div className="text-green-400 text-lg font-bold mb-4">✓ Correct!</div>
                     ) : (
-                      <div className="mb-3">
-                        <div className="text-red-400 text-sm md:text-lg font-bold mb-2">✗ Correct order:</div>
-                        <div className="flex flex-wrap gap-1 justify-center mb-2">
+                      <div className="mb-4">
+                        <div className="text-red-400 text-base font-bold mb-3">✗ Correct order:</div>
+                        <div className="flex flex-wrap gap-1.5 justify-center mb-2">
                           {correctTokens.map((t, i) => (
-                            <span key={i} className="text-amber-400 text-base md:text-xl font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{t.hanzi}</span>
+                            <span key={i} className="text-amber-400 text-xl font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{t.hanzi}</span>
                           ))}
                         </div>
-                        <div className="text-stone-500 text-[10px] md:text-sm">{exercise.sentence.py}</div>
+                        <div className="text-stone-500 text-xs mb-2">{exercise.sentence.py}</div>
                         {grammarHint && (
-                          <div className="bg-stone-800/60 border border-stone-700/40 rounded-lg px-2.5 md:px-4 py-1.5 md:py-2 text-left max-w-sm mx-auto mt-2">
-                            <div className="text-amber-400/80 text-[10px] md:text-sm font-bold mb-1">💡 Grammar Hint{grammarHint.word ? ` — ${grammarHint.word}` : ''}</div>
-                            <div className="text-stone-400 text-[10px] md:text-sm mb-0.5"><span className="text-stone-300">Pattern:</span> {grammarHint.pattern}</div>
-                            <div className="text-stone-500 text-[9px] md:text-xs">{grammarHint.tip}</div>
+                          <div className="bg-stone-800/60 border border-stone-700/40 rounded-xl px-4 py-3 text-left max-w-sm mx-auto mt-2">
+                            <div className="text-amber-400/80 text-xs font-bold mb-1">💡 {grammarHint.word || 'Grammar'}</div>
+                            <div className="text-stone-400 text-xs mb-0.5">{grammarHint.pattern}</div>
+                            <div className="text-stone-500 text-xs">{grammarHint.tip}</div>
                           </div>
                         )}
                       </div>
                     )}
                     <button
                       onClick={handleNextExercise}
-                      className="px-5 md:px-6 py-2.5 md:py-2 bg-amber-600 text-white font-bold rounded-lg hover:bg-amber-500 text-sm md:text-sm transition-colors"
+                      className="px-8 py-3 bg-amber-600 text-white font-bold rounded-xl hover:bg-amber-500 text-base transition-colors"
                     >
-                      {isLastExercise ? 'Continue →' : 'Next →'}
+                      Next →
                     </button>
                   </div>
                 )}
@@ -10919,15 +10926,15 @@ export default function HanziSamurai() {
           {/* No exercises edge case */}
           {!forgeCheckpoint && !exercise && (
             <div className="text-center">
-              <div className="text-stone-500 text-sm md:text-base mb-3">No exercises available</div>
-              <button onClick={finishSentenceForge} className="px-4 md:px-6 py-2 md:py-3 bg-stone-700 text-stone-300 rounded-lg text-xs md:text-base">Continue</button>
+              <div className="text-stone-500 text-base mb-4">No exercises available</div>
+              <button onClick={finishSentenceForge} className="px-6 py-3 bg-stone-700 text-stone-300 rounded-xl text-sm">Continue</button>
             </div>
           )}
         </div>
 
         {/* Score footer */}
-        <div className="px-3 md:px-6 py-2 shrink-0 text-center">
-          <span className="text-stone-600 text-[10px] md:text-sm">
+        <div className="px-4 md:px-6 py-2.5 shrink-0 text-center">
+          <span className="text-stone-600 text-xs md:text-sm">
             {sentenceResults.filter(r => r.correct).length}/{sentenceResults.length} correct
             {sentenceStats.streak > 1 && <span className="text-amber-500 ml-1">🔥 {sentenceStats.streak}</span>}
           </span>
