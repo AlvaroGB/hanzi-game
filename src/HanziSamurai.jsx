@@ -4467,7 +4467,7 @@ export default function HanziSamurai() {
                 // For swarms, also deal damage since they only have 1 HP
                 if (e.type === 5) {
                   e.hp = 0;
-                  if (!e.dying) { e.dying = true; e.deathTimer = 45; handleEnemyKill(e); }
+                  if (!e.dying) { e.dying = true; e.deathTimer = 45; _handleEnemyKillRef(e); }
                 }
               }
             }
@@ -4537,7 +4537,7 @@ export default function HanziSamurai() {
                 vy: -2 - Math.random() * 2,
                 color: STATUS_EFFECTS.burning.particleColor,
               });
-              if (e.hp <= 0 && !e.dying) { e.dying = true; e.deathTimer = 45; handleEnemyKill(e); }
+              if (e.hp <= 0 && !e.dying) { e.dying = true; e.deathTimer = 45; _handleEnemyKillRef(e); }
             }
           }
 
@@ -4970,7 +4970,7 @@ export default function HanziSamurai() {
                     applyStatusEffect(e, proj.element.id);
                   }
 
-                  if (e.hp <= 0 && !e.dying) { e.dying = true; e.deathTimer = 45; handleEnemyKill(e); }
+                  if (e.hp <= 0 && !e.dying) { e.dying = true; e.deathTimer = 45; _handleEnemyKillRef(e); }
                 } else {
                   // Wrong skill - deflect with feedback
                   playSound('shield_deflect');
@@ -5011,7 +5011,7 @@ export default function HanziSamurai() {
                   screenShake.add(15, 20);
                   hitstop.trigger(8);
                   spawnExplosion(e.x + e.w / 2, e.y + e.h / 2, proj.element.color, 1.5);
-                  handleEnemyKill(e);
+                  _handleEnemyKillRef(e);
                 }
               }
             }
@@ -7388,7 +7388,8 @@ export default function HanziSamurai() {
     };
     rafRef.current = requestAnimationFrame(loop);
     return () => { if (rafRef.current) cancelAnimationFrame(rafRef.current); };
-  }, [gameState, stageNum, srsMap, handleEnemyKill, hskLevels]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gameState, stageNum, srsMap, hskLevels]);
 
   // ============================================================
   // SKILL SELECT SCREEN (Mobile-friendly grid layout)
