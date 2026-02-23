@@ -8704,34 +8704,30 @@ export default function HanziSamurai() {
       3: { bg: 'bg-violet-900/40', border: 'border-violet-700/60', badge: 'bg-violet-700 text-violet-100', bar: 'bg-violet-500', text: 'text-violet-400' },
     };
 
-    // Use full viewport in portrait, constrained layout in landscape
-    const vocabContainer = isMobile ? 'w-screen h-[100dvh]' : landscapeContainer;
-    const vocabStyle = isMobile ? {} : landscapeStyle;
-
     return (
-      <div className={`${vocabContainer} bg-gradient-to-b from-stone-950 to-stone-900 flex flex-col overflow-hidden relative`} style={{ ...vocabStyle, paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
+      <div className="w-screen h-[100dvh] bg-gradient-to-b from-stone-950 to-stone-900 flex flex-col overflow-hidden relative" style={{ paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
         {/* Header — clean & minimal */}
-        <div className="px-3 md:px-4 pt-2.5 pb-2 shrink-0">
+        <div className="px-3 md:px-6 lg:px-8 pt-2.5 md:pt-4 pb-2 md:pb-3 shrink-0 max-w-7xl mx-auto w-full">
           {/* Top row: tabs + word count + close */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <button
                 onClick={() => setVocabTab('words')}
-                className={`text-xs font-bold pb-0.5 transition-colors border-b-2 ${vocabTab === 'words' ? 'text-amber-400 border-amber-500' : 'text-stone-500 border-transparent hover:text-stone-300'}`}
+                className={`text-xs md:text-sm font-bold pb-0.5 transition-colors border-b-2 ${vocabTab === 'words' ? 'text-amber-400 border-amber-500' : 'text-stone-500 border-transparent hover:text-stone-300'}`}
               >Words</button>
               <button
                 onClick={() => setVocabTab('cries')}
-                className={`text-xs font-bold pb-0.5 transition-colors border-b-2 ${vocabTab === 'cries' ? 'text-red-400 border-red-500' : 'text-stone-500 border-transparent hover:text-stone-300'}`}
+                className={`text-xs md:text-sm font-bold pb-0.5 transition-colors border-b-2 ${vocabTab === 'cries' ? 'text-red-400 border-red-500' : 'text-stone-500 border-transparent hover:text-stone-300'}`}
               >Battle Cries</button>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 md:gap-3">
               {vocabTab === 'words' && (
-                <span className="text-stone-600 text-[10px]">{totalStudied}/{ALL_VOCAB.length}</span>
+                <span className="text-stone-600 text-[10px] md:text-xs">{totalStudied}/{ALL_VOCAB.length}</span>
               )}
               {vocabTab === 'cries' && (
-                <span className="text-stone-600 text-[10px]">{encounteredDialogues.length}/{ENEMY_DIALOGUES.length}</span>
+                <span className="text-stone-600 text-[10px] md:text-xs">{encounteredDialogues.length}/{ENEMY_DIALOGUES.length}</span>
               )}
-              <button onClick={() => { setGameState('menu'); setVocabSearch(''); setVocabHskFilter(0); setVocabTypeFilter(''); setVocabSort('default'); setVocabTab('words'); setVocabDetail(null); setVocabDetailOrigin(null); }} className="w-6 h-6 flex items-center justify-center rounded-full hover:bg-stone-800 text-stone-600 hover:text-stone-400 text-[10px] transition-colors">✕</button>
+              <button onClick={() => { setGameState('menu'); setVocabSearch(''); setVocabHskFilter(0); setVocabTypeFilter(''); setVocabSort('default'); setVocabTab('words'); setVocabDetail(null); setVocabDetailOrigin(null); }} className="w-6 h-6 md:w-8 md:h-8 flex items-center justify-center rounded-full hover:bg-stone-800 text-stone-600 hover:text-stone-400 text-[10px] md:text-sm transition-colors">✕</button>
             </div>
           </div>
 
@@ -8745,7 +8741,7 @@ export default function HanziSamurai() {
                   placeholder="Search..."
                   value={vocabSearch}
                   onChange={(e) => setVocabSearch(e.target.value)}
-                  className="w-full bg-stone-800/60 border border-stone-700/40 rounded-lg px-3 py-1 text-stone-200 text-xs placeholder-stone-600 focus:outline-none focus:border-amber-500/40 transition-colors"
+                  className="w-full bg-stone-800/60 border border-stone-700/40 rounded-lg px-3 py-1 md:py-1.5 text-stone-200 text-xs md:text-sm placeholder-stone-600 focus:outline-none focus:border-amber-500/40 transition-colors"
                 />
                 {vocabSearch && (
                   <button onClick={() => setVocabSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-300 text-[10px]">✕</button>
@@ -8753,12 +8749,12 @@ export default function HanziSamurai() {
               </div>
 
               {/* Compact filter row: HSK dropdown + Type dropdown + Sort */}
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 md:gap-2">
                 {/* HSK level filter */}
                 <select
                   value={vocabHskFilter}
                   onChange={(e) => setVocabHskFilter(Number(e.target.value))}
-                  className="bg-stone-800/60 border border-stone-700/40 rounded-md px-1.5 py-0.5 text-[10px] text-stone-400 focus:outline-none focus:border-amber-500/40 transition-colors cursor-pointer"
+                  className="bg-stone-800/60 border border-stone-700/40 rounded-md px-1.5 md:px-2 py-0.5 md:py-1 text-[10px] md:text-xs text-stone-400 focus:outline-none focus:border-amber-500/40 transition-colors cursor-pointer"
                 >
                   <option value={0}>All HSK</option>
                   <option value={1}>HSK 1</option>
@@ -8777,7 +8773,7 @@ export default function HanziSamurai() {
                     <select
                       value={vocabTypeFilter}
                       onChange={(e) => setVocabTypeFilter(e.target.value)}
-                      className="bg-stone-800/60 border border-stone-700/40 rounded-md px-1.5 py-0.5 text-[10px] text-stone-400 focus:outline-none focus:border-amber-500/40 transition-colors cursor-pointer"
+                      className="bg-stone-800/60 border border-stone-700/40 rounded-md px-1.5 md:px-2 py-0.5 md:py-1 text-[10px] md:text-xs text-stone-400 focus:outline-none focus:border-amber-500/40 transition-colors cursor-pointer"
                       style={vocabTypeFilter && TYPE_STYLES[vocabTypeFilter]?.accent ? { borderColor: TYPE_STYLES[vocabTypeFilter].accent + '60' } : undefined}
                     >
                       <option value="">All Types</option>
@@ -8794,7 +8790,7 @@ export default function HanziSamurai() {
                 <select
                   value={vocabSort}
                   onChange={(e) => setVocabSort(e.target.value)}
-                  className="bg-stone-800/60 border border-stone-700/40 rounded-md px-1.5 py-0.5 text-[10px] text-stone-400 focus:outline-none focus:border-amber-500/40 transition-colors cursor-pointer ml-auto"
+                  className="bg-stone-800/60 border border-stone-700/40 rounded-md px-1.5 md:px-2 py-0.5 md:py-1 text-[10px] md:text-xs text-stone-400 focus:outline-none focus:border-amber-500/40 transition-colors cursor-pointer ml-auto"
                 >
                   <option value="default">Default</option>
                   <option value="alpha">A → Z</option>
@@ -8822,7 +8818,7 @@ export default function HanziSamurai() {
         <div className="h-px bg-stone-800/40" />
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto px-2 md:px-4 pb-2">
+        <div className="flex-1 overflow-y-auto px-2 md:px-6 lg:px-8 pb-2 md:pb-4">
           {vocabTab === 'cries' ? (
             /* ===== BATTLE CRIES TAB ===== */
             encounteredDialogues.length === 0 ? (
@@ -8832,7 +8828,7 @@ export default function HanziSamurai() {
                 <p className="text-[10px] mt-1">Defeat enemies to discover their battle cries!</p>
               </div>
             ) : (
-              <div className={`grid gap-1.5 mt-2 ${isPortrait ? 'grid-cols-1' : 'grid-cols-2 md:grid-cols-3'}`}>
+              <div className={`grid gap-1.5 md:gap-2 mt-2 max-w-7xl mx-auto ${isPortrait ? 'grid-cols-1' : 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4'}`}>
                 {encounteredDialogues.map((d, i) => (
                   <div
                     key={i}
@@ -8867,15 +8863,15 @@ export default function HanziSamurai() {
 
                 return (
                   <div key={lvl} className="mb-3">
-                    <div className="flex items-center gap-2 mb-1.5 sticky top-0 bg-stone-950 py-1.5 z-10">
-                      <span className={`${c.badge} text-[10px] md:text-xs font-bold px-2 py-0.5 rounded`}>HSK {lvl}</span>
-                      <div className="flex-1 h-1.5 bg-stone-800 rounded-full overflow-hidden">
+                    <div className="flex items-center gap-2 md:gap-3 mb-1.5 md:mb-2 sticky top-0 bg-stone-950 py-1.5 md:py-2 z-10">
+                      <span className={`${c.badge} text-[10px] md:text-xs font-bold px-2 md:px-3 py-0.5 md:py-1 rounded`}>HSK {lvl}</span>
+                      <div className="flex-1 h-1.5 md:h-2 bg-stone-800 rounded-full overflow-hidden">
                         <div className={`h-full ${c.bar} rounded-full transition-all`} style={{ width: `${pct}%` }} />
                       </div>
                       <span className="text-stone-500 text-[10px] md:text-xs">{studiedInLevel}/{total}</span>
                     </div>
 
-                    <div className={`grid gap-1 ${isPortrait ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6'}`}>
+                    <div className={`grid gap-1 md:gap-1.5 ${isPortrait ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 xl:grid-cols-8 2xl:grid-cols-10'}`}>
                       {words.map((v, i) => {
                         const studied = isStudied(v);
                         const card = srsMap[v.id];
@@ -9655,54 +9651,53 @@ export default function HanziSamurai() {
       { label: 'Longest Combo', value: st.longestCombo || 0, icon: '🔥', color: '#f43f5e' },
     ];
 
-    const vocabContainer = isMobile ? 'w-screen h-[100dvh]' : landscapeContainer;
-    const vocabStyle = isMobile ? {} : landscapeStyle;
-
     return (
-      <div className={`${vocabContainer} bg-gradient-to-b from-slate-950 to-slate-900 flex flex-col overflow-hidden`} style={{ ...vocabStyle, paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
+      <div className="w-screen h-[100dvh] bg-gradient-to-b from-slate-950 to-slate-900 flex flex-col overflow-hidden" style={{ paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
         {/* Header */}
-        <div className="px-3 md:px-4 py-2 border-b border-slate-700/50 shrink-0">
-          <div className="flex justify-between items-center">
+        <div className="px-3 md:px-6 lg:px-8 py-2 md:py-3 border-b border-slate-700/50 shrink-0">
+          <div className="flex justify-between items-center max-w-5xl mx-auto">
             <div>
               <h2 className="text-base md:text-xl font-bold text-blue-400">📊 Stats</h2>
               <p className="text-slate-400 text-[10px] md:text-xs">Your journey so far</p>
             </div>
-            <button onClick={() => setGameState('menu')} className="px-2 md:px-3 py-1 bg-slate-700 text-slate-300 rounded hover:bg-slate-600 text-[10px] md:text-xs">✕ Back</button>
+            <button onClick={() => setGameState('menu')} className="px-2 md:px-3 py-1 md:py-1.5 bg-slate-700 text-slate-300 rounded hover:bg-slate-600 text-[10px] md:text-xs transition-colors">✕ Back</button>
           </div>
         </div>
 
         {/* Stats grid */}
-        <div className="flex-1 overflow-y-auto p-3 md:p-4">
-          <div className={`grid ${isPortrait ? 'grid-cols-2' : 'grid-cols-4'} gap-2 md:gap-3`}>
-            {statItems.map((item, i) => (
-              <div key={i} className="bg-slate-800/60 rounded-lg p-3 text-center border border-slate-700/40" style={{ animation: `fadeInUp 0.3s ease-out ${i * 0.05}s both` }}>
-                <div className="text-xl md:text-2xl mb-1">{item.icon}</div>
-                <div className="text-lg md:text-2xl font-bold" style={{ color: item.color }}>{item.value}</div>
-                <div className="text-[9px] md:text-xs text-slate-400 mt-0.5">{item.label}</div>
-              </div>
-            ))}
-          </div>
-
-          {/* HSK Progress */}
-          <div className="mt-4">
-            <h3 className="text-xs font-bold text-slate-300 mb-2">HSK Progress</h3>
-            {[1, 2, 3].map(lvl => {
-              const total = ALL_VOCAB.filter(v => v.hsk === lvl).length;
-              const studied = ALL_VOCAB.filter(v => v.hsk === lvl && srsMap[v.id]?.lastSeen > 0).length;
-              const pct = total > 0 ? Math.round((studied / total) * 100) : 0;
-              const colors = { 1: '#10b981', 2: '#3b82f6', 3: '#8b5cf6' };
-              return (
-                <div key={lvl} className="mb-2">
-                  <div className="flex justify-between text-[10px] md:text-xs mb-0.5">
-                    <span style={{ color: colors[lvl] }}>HSK {lvl}</span>
-                    <span className="text-slate-400">{studied}/{total} ({pct}%)</span>
-                  </div>
-                  <div className="h-2 bg-slate-700/50 rounded-full overflow-hidden">
-                    <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: colors[lvl] }} />
-                  </div>
+        <div className="flex-1 overflow-y-auto p-3 md:p-6 lg:p-8">
+          <div className="max-w-5xl mx-auto">
+            <div className={`grid ${isPortrait ? 'grid-cols-2' : 'grid-cols-4'} gap-2 md:gap-4`}>
+              {statItems.map((item, i) => (
+                <div key={i} className="bg-slate-800/60 rounded-lg p-3 md:p-5 text-center border border-slate-700/40" style={{ animation: `fadeInUp 0.3s ease-out ${i * 0.05}s both` }}>
+                  <div className="text-xl md:text-3xl mb-1 md:mb-2">{item.icon}</div>
+                  <div className="text-lg md:text-3xl font-bold" style={{ color: item.color }}>{item.value}</div>
+                  <div className="text-[9px] md:text-sm text-slate-400 mt-0.5 md:mt-1">{item.label}</div>
                 </div>
-              );
-            })}
+              ))}
+            </div>
+
+            {/* HSK Progress */}
+            <div className="mt-4 md:mt-8">
+              <h3 className="text-xs md:text-sm font-bold text-slate-300 mb-2 md:mb-3">HSK Progress</h3>
+              {[1, 2, 3].map(lvl => {
+                const total = ALL_VOCAB.filter(v => v.hsk === lvl).length;
+                const studied = ALL_VOCAB.filter(v => v.hsk === lvl && srsMap[v.id]?.lastSeen > 0).length;
+                const pct = total > 0 ? Math.round((studied / total) * 100) : 0;
+                const colors = { 1: '#10b981', 2: '#3b82f6', 3: '#8b5cf6' };
+                return (
+                  <div key={lvl} className="mb-2 md:mb-3">
+                    <div className="flex justify-between text-[10px] md:text-sm mb-0.5 md:mb-1">
+                      <span className="font-medium" style={{ color: colors[lvl] }}>HSK {lvl}</span>
+                      <span className="text-slate-400">{studied}/{total} ({pct}%)</span>
+                    </div>
+                    <div className="h-2 md:h-3 bg-slate-700/50 rounded-full overflow-hidden">
+                      <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: colors[lvl] }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>
