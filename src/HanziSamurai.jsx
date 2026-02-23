@@ -3992,7 +3992,16 @@ export default function HanziSamurai() {
     let _prevW = W;
     if (!stageDataRef.current) return;
 
-    const loop = () => {
+    // 60fps cap — prevents game running 2-3× fast on high-refresh desktop monitors
+    // Mobile is typically 60Hz already so this is effectively a no-op there
+    let _lastFrameTime = 0;
+    const FRAME_MIN_MS = 1000 / 62; // ~16.1ms — slightly generous to avoid skipping 60Hz frames
+
+    const loop = (timestamp) => {
+      // Skip frame if called too soon (high-refresh monitor)
+      if (timestamp - _lastFrameTime < FRAME_MIN_MS) { rafRef.current = requestAnimationFrame(loop); return; }
+      _lastFrameTime = timestamp;
+
       const s = sRef.current;
       if (!s || gameStateRef.current !== 'playing') { rafRef.current = requestAnimationFrame(loop); return; }
       // Read stage from ref each frame so endless wave transitions pick up new stages
