@@ -3343,7 +3343,9 @@ export default function HanziSamurai() {
   const playTimeRef = useRef({ lastTick: 0 }); // for tracking timePlayed
   const [encounteredDialogues, setEncounteredDialogues] = useState([]);
   const encounteredDialoguesRef = useRef(new Set());
-  const [vocabTab, setVocabTab] = useState('words'); // 'words' or 'cries'
+  const [vocabTab, setVocabTab] = useState('words'); // 'words' | 'cries' | 'grammar'
+  const [grammarFilter, setGrammarFilter] = useState('all'); // 'all' | 'particles' | 'prepositions'
+  const [grammarExpandedKey, setGrammarExpandedKey] = useState(null); // which grammar card is expanded
   const [vocabSort, setVocabSort] = useState('default'); // 'default' | 'alpha' | 'alpha-desc' | 'mastery' | 'mastery-desc'
   const [vocabTypeFilter, setVocabTypeFilter] = useState(''); // '' = all, 'noun' / 'verb' / etc.
   const [grammarTipOpen, setGrammarTipOpen] = useState(null); // null or string key (e.g., 'separable')
@@ -8807,6 +8809,10 @@ export default function HanziSamurai() {
                 className={`text-xs md:text-sm font-bold pb-0.5 transition-colors border-b-2 ${vocabTab === 'words' ? 'text-amber-400 border-amber-500' : 'text-stone-500 border-transparent hover:text-stone-300'}`}
               >Words</button>
               <button
+                onClick={() => setVocabTab('grammar')}
+                className={`text-xs md:text-sm font-bold pb-0.5 transition-colors border-b-2 ${vocabTab === 'grammar' ? 'text-violet-400 border-violet-500' : 'text-stone-500 border-transparent hover:text-stone-300'}`}
+              >Grammar</button>
+              <button
                 onClick={() => setVocabTab('cries')}
                 className={`text-xs md:text-sm font-bold pb-0.5 transition-colors border-b-2 ${vocabTab === 'cries' ? 'text-red-400 border-red-500' : 'text-stone-500 border-transparent hover:text-stone-300'}`}
               >Battle Cries</button>
@@ -8815,10 +8821,13 @@ export default function HanziSamurai() {
               {vocabTab === 'words' && (
                 <span className="text-stone-600 text-[10px] md:text-xs">{totalStudied}/{ALL_VOCAB.length}</span>
               )}
+              {vocabTab === 'grammar' && (
+                <span className="text-stone-600 text-[10px] md:text-xs">{Object.keys(PARTICLE_GRAMMAR).length + Object.keys(PREPOSITION_GRAMMAR).length} patterns</span>
+              )}
               {vocabTab === 'cries' && (
                 <span className="text-stone-600 text-[10px] md:text-xs">{encounteredDialogues.length}/{ENEMY_DIALOGUES.length}</span>
               )}
-              <button onClick={() => { setGameState('menu'); setVocabSearch(''); setVocabHskFilter(0); setVocabTypeFilter(''); setVocabSort('default'); setVocabTab('words'); setVocabDetail(null); setVocabDetailOrigin(null); }} className="w-6 h-6 md:w-8 md:h-8 flex items-center justify-center rounded-full hover:bg-stone-800 text-stone-600 hover:text-stone-400 text-[10px] md:text-sm transition-colors">✕</button>
+              <button onClick={() => { setGameState('menu'); setVocabSearch(''); setVocabHskFilter(0); setVocabTypeFilter(''); setVocabSort('default'); setVocabTab('words'); setVocabDetail(null); setVocabDetailOrigin(null); setGrammarFilter('all'); setGrammarExpandedKey(null); }} className="w-6 h-6 md:w-8 md:h-8 flex items-center justify-center rounded-full hover:bg-stone-800 text-stone-600 hover:text-stone-400 text-[10px] md:text-sm transition-colors">✕</button>
             </div>
           </div>
 
@@ -8910,7 +8919,158 @@ export default function HanziSamurai() {
 
         {/* Content */}
         <div className="flex-1 overflow-y-auto px-2 md:px-6 lg:px-8 pb-2 md:pb-4">
-          {vocabTab === 'cries' ? (
+          {vocabTab === 'grammar' ? (
+            /* ===== GRAMMAR TAB ===== */
+            (() => {
+              const particleEntries = Object.entries(PARTICLE_GRAMMAR);
+              const prepEntries = Object.entries(PREPOSITION_GRAMMAR);
+              const showParticles = grammarFilter === 'all' || grammarFilter === 'particles';
+              const showPreps = grammarFilter === 'all' || grammarFilter === 'prepositions';
+
+              return (
+                <div className="mt-2 max-w-7xl mx-auto space-y-3">
+                  {/* Filter pills */}
+                  <div className="flex items-center gap-1.5 md:gap-2">
+                    {['all', 'particles', 'prepositions'].map(f => (
+                      <button
+                        key={f}
+                        onClick={() => setGrammarFilter(f)}
+                        className={`px-2.5 md:px-3 py-0.5 md:py-1 rounded-full text-[10px] md:text-sm font-medium transition-all ${
+                          grammarFilter === f
+                            ? 'bg-violet-600/40 text-violet-300 border border-violet-500/50'
+                            : 'bg-stone-800/40 text-stone-500 border border-stone-700/30 hover:text-stone-300'
+                        }`}
+                      >
+                        {f === 'all' ? 'All' : f === 'particles' ? '助词 Particles' : '介词 Prepositions'}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Particles section */}
+                  {showParticles && (
+                    <div>
+                      <div className="flex items-center gap-2 mb-2 sticky top-0 bg-stone-950 py-1.5 z-10">
+                        <span className="bg-violet-700 text-violet-100 text-[10px] md:text-sm font-bold px-2 md:px-3 py-0.5 md:py-1 rounded">助词 Particles</span>
+                        <span className="text-stone-500 text-[10px] md:text-xs">{particleEntries.length} patterns</span>
+                      </div>
+                      <div className="space-y-1.5 md:space-y-2">
+                        {particleEntries.map(([hanzi, g]) => {
+                          const isExpanded = grammarExpandedKey === `p_${hanzi}`;
+                          return (
+                            <div
+                              key={hanzi}
+                              className="bg-violet-950/30 border border-violet-800/40 rounded-lg md:rounded-xl overflow-hidden cursor-pointer transition-all hover:border-violet-700/50"
+                              onClick={() => setGrammarExpandedKey(isExpanded ? null : `p_${hanzi}`)}
+                            >
+                              <div className="px-3 md:px-4 py-2 md:py-3 flex items-center gap-2 md:gap-3">
+                                <span className="text-xl md:text-3xl font-bold text-white shrink-0" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{hanzi}</span>
+                                <div className="flex-1 min-w-0">
+                                  <div className="text-violet-300 text-xs md:text-sm font-medium">{g.function}</div>
+                                  <div className="text-stone-500 text-[10px] md:text-xs truncate">{g.pattern}</div>
+                                </div>
+                                <span className={`text-stone-600 text-xs md:text-base transition-transform ${isExpanded ? 'rotate-180' : ''}`}>▾</span>
+                              </div>
+                              {isExpanded && (
+                                <div className="px-3 md:px-4 pb-3 md:pb-4 pt-0 space-y-2 md:space-y-3 border-t border-violet-800/30">
+                                  <div className="pt-2">
+                                    <div className="text-violet-300/80 text-[10px] md:text-xs font-bold mb-1">Pattern</div>
+                                    <div className="text-stone-300 text-xs md:text-sm font-medium" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{g.pattern}</div>
+                                  </div>
+                                  <div>
+                                    <div className="text-violet-300/80 text-[10px] md:text-xs font-bold mb-1">Tip</div>
+                                    <div className="text-stone-400 text-[10px] md:text-sm leading-relaxed">{g.tip}</div>
+                                  </div>
+                                  <div>
+                                    <div className="text-violet-300/80 text-[10px] md:text-xs font-bold mb-1">Examples</div>
+                                    <div className="space-y-1.5 md:space-y-2">
+                                      {g.examples.map((ex, i) => (
+                                        <div key={i} className="bg-stone-900/50 rounded-md px-2.5 md:px-3 py-1.5 md:py-2 flex items-start gap-2">
+                                          <button
+                                            onClick={(e) => { e.stopPropagation(); speakChineseMale(ex.zh); }}
+                                            className="shrink-0 w-6 h-6 md:w-8 md:h-8 rounded-full bg-violet-800/40 hover:bg-violet-700/50 flex items-center justify-center text-violet-300 text-[10px] md:text-sm mt-0.5 transition-colors"
+                                          >🔊</button>
+                                          <div className="min-w-0">
+                                            <div className="text-white text-sm md:text-base font-medium" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{ex.zh}</div>
+                                            <div className="text-violet-300/60 text-[10px] md:text-xs">{ex.py}</div>
+                                            <div className="text-stone-500 text-[10px] md:text-xs">{ex.en}</div>
+                                          </div>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Prepositions section */}
+                  {showPreps && (
+                    <div>
+                      <div className="flex items-center gap-2 mb-2 sticky top-0 bg-stone-950 py-1.5 z-10">
+                        <span className="bg-emerald-700 text-emerald-100 text-[10px] md:text-sm font-bold px-2 md:px-3 py-0.5 md:py-1 rounded">介词 Prepositions</span>
+                        <span className="text-stone-500 text-[10px] md:text-xs">{prepEntries.length} patterns</span>
+                      </div>
+                      <div className="space-y-1.5 md:space-y-2">
+                        {prepEntries.map(([hanzi, g]) => {
+                          const isExpanded = grammarExpandedKey === `r_${hanzi}`;
+                          return (
+                            <div
+                              key={hanzi}
+                              className="bg-emerald-950/30 border border-emerald-800/40 rounded-lg md:rounded-xl overflow-hidden cursor-pointer transition-all hover:border-emerald-700/50"
+                              onClick={() => setGrammarExpandedKey(isExpanded ? null : `r_${hanzi}`)}
+                            >
+                              <div className="px-3 md:px-4 py-2 md:py-3 flex items-center gap-2 md:gap-3">
+                                <span className="text-xl md:text-3xl font-bold text-white shrink-0" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{hanzi}</span>
+                                <div className="flex-1 min-w-0">
+                                  <div className="text-emerald-300 text-xs md:text-sm font-medium">{g.function}</div>
+                                  <div className="text-stone-500 text-[10px] md:text-xs truncate">{g.pattern}</div>
+                                </div>
+                                <span className={`text-stone-600 text-xs md:text-base transition-transform ${isExpanded ? 'rotate-180' : ''}`}>▾</span>
+                              </div>
+                              {isExpanded && (
+                                <div className="px-3 md:px-4 pb-3 md:pb-4 pt-0 space-y-2 md:space-y-3 border-t border-emerald-800/30">
+                                  <div className="pt-2">
+                                    <div className="text-emerald-300/80 text-[10px] md:text-xs font-bold mb-1">Pattern</div>
+                                    <div className="text-stone-300 text-xs md:text-sm font-medium" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{g.pattern}</div>
+                                  </div>
+                                  <div>
+                                    <div className="text-emerald-300/80 text-[10px] md:text-xs font-bold mb-1">Tip</div>
+                                    <div className="text-stone-400 text-[10px] md:text-sm leading-relaxed">{g.tip}</div>
+                                  </div>
+                                  <div>
+                                    <div className="text-emerald-300/80 text-[10px] md:text-xs font-bold mb-1">Examples</div>
+                                    <div className="space-y-1.5 md:space-y-2">
+                                      {g.examples.map((ex, i) => (
+                                        <div key={i} className="bg-stone-900/50 rounded-md px-2.5 md:px-3 py-1.5 md:py-2 flex items-start gap-2">
+                                          <button
+                                            onClick={(e) => { e.stopPropagation(); speakChineseMale(ex.zh); }}
+                                            className="shrink-0 w-6 h-6 md:w-8 md:h-8 rounded-full bg-emerald-800/40 hover:bg-emerald-700/50 flex items-center justify-center text-emerald-300 text-[10px] md:text-sm mt-0.5 transition-colors"
+                                          >🔊</button>
+                                          <div className="min-w-0">
+                                            <div className="text-white text-sm md:text-base font-medium" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{ex.zh}</div>
+                                            <div className="text-emerald-300/60 text-[10px] md:text-xs">{ex.py}</div>
+                                            <div className="text-stone-500 text-[10px] md:text-xs">{ex.en}</div>
+                                          </div>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })()
+          ) : vocabTab === 'cries' ? (
             /* ===== BATTLE CRIES TAB ===== */
             encounteredDialogues.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-full text-stone-500">
