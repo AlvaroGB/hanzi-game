@@ -9,6 +9,7 @@ import PREPOSITION_GRAMMAR from './constants/prepositionGrammar.js';
 import { MW_DEFS, NOUN_MW } from './constants/measureWords.js';
 import WORD_BREAKDOWN from './constants/wordBreakdown.js';
 import ENEMY_DIALOGUES from './constants/enemyDialogues.js';
+import { selectSentenceExercises, getExerciseCount, getGrammarHint } from './constants/sentenceForge.js';
 import { LOCATION_THEMES, getLocationTheme } from './constants/locationThemes.js';
 import { BASE_W, BASE_H, H, GROUND, SKILL_COOLDOWN, LAST_STAND, ELEMENTS, STATUS_EFFECTS, INK, ENEMY_TYPES, WOKOU_PARTS, ENEMY_ATTACKS, PLATFORM_TYPES, CLUSTER_TEMPLATES, _isMobileInit, _screenAR } from './constants/gameConfig.js';
 // ── Extracted utilities ──
@@ -3346,6 +3347,15 @@ export default function HanziSamurai() {
   const [sepVerbExpanded, setSepVerbExpanded] = useState(false); // expanded state for separable verb examples
   const [particleGrammarOpen, setParticleGrammarOpen] = useState(false); // collapsible particle grammar in modal
   const [prepGrammarOpen, setPrepGrammarOpen] = useState(false); // collapsible preposition grammar in modal
+  // ── Sentence Forge state ──
+  const [sentenceExercises, setSentenceExercises] = useState([]); // array of exercise objects
+  const [sentenceIndex, setSentenceIndex] = useState(0); // current exercise index
+  const [sentenceResults, setSentenceResults] = useState([]); // array of { correct, exercise }
+  const [sentenceForgeMode, setSentenceForgeMode] = useState(null); // 'postReview' | 'standalone' | null
+  const [sentenceAnswer, setSentenceAnswer] = useState(null); // current answer state (for cloze: selected option idx, for ordering: placed indices)
+  const [sentenceFeedback, setSentenceFeedback] = useState(null); // null | 'correct' | 'wrong'
+  const [orderingPlaced, setOrderingPlaced] = useState([]); // indices of tokens placed in answer row
+  const [sentenceStats, setSentenceStats] = useState({ attempted: 0, correct: 0, streak: 0 });
   const [howToPlayStep, setHowToPlayStep] = useState(null); // null=hidden, 0+=current slide index
   const rafRef = useRef(null);
   const uiFadeRef = useRef(null); // DOM ref for UI fade overlay
@@ -3412,6 +3422,7 @@ export default function HanziSamurai() {
             setSrsMap(cloudData.srsMap);
             setStageNum(cloudData.stageNum || 1);
             if (cloudData.stats) setGameStats(cloudData.stats);
+            if (cloudData.sentenceStats) setSentenceStats(cloudData.sentenceStats);
             if (cloudData.encounteredDialogues) setEncounteredDialogues(cloudData.encounteredDialogues);
             if (cloudData.hskLevels) setHskLevels(cloudData.hskLevels);
             // Also cache locally
@@ -3423,6 +3434,7 @@ export default function HanziSamurai() {
               setSrsMap(local.srsMap);
               setStageNum(local.stageNum);
               if (local.stats) setGameStats(local.stats);
+              if (local.sentenceStats) setSentenceStats(local.sentenceStats);
               if (local.encounteredDialogues) setEncounteredDialogues(local.encounteredDialogues);
               if (local.hskLevels) setHskLevels(local.hskLevels);
             }
@@ -7436,7 +7448,7 @@ export default function HanziSamurai() {
           onClick={() => {
             setIsGuest(true);
             const local = loadGame();
-            if (local) { setSrsMap(local.srsMap); setStageNum(local.stageNum); if (local.stats) setGameStats(local.stats); if (local.encounteredDialogues) setEncounteredDialogues(local.encounteredDialogues); if (local.hskLevels) setHskLevels(local.hskLevels); }
+            if (local) { setSrsMap(local.srsMap); setStageNum(local.stageNum); if (local.stats) setGameStats(local.stats); if (local.sentenceStats) setSentenceStats(local.sentenceStats); if (local.encounteredDialogues) setEncounteredDialogues(local.encounteredDialogues); if (local.hskLevels) setHskLevels(local.hskLevels); }
           }}
           className="text-stone-500 hover:text-stone-300 text-sm underline transition-colors mt-2"
         >
@@ -8071,6 +8083,41 @@ export default function HanziSamurai() {
               {!canEndless && <span className="block text-[9px] font-normal" style={{ color: '#5a4a3a' }}>Study 50+ words to unlock ({studiedWords}/50)</span>}
             </button>
 
+            {/* Sentence Forge — dark indigo */}
+            {(() => {
+              const canForge = studiedWords >= 15;
+              return (
+                <button
+                  onClick={menuAction(() => {
+                    if (!canForge) return;
+                    const exercises = selectSentenceExercises(srsMap, null, 5);
+                    if (exercises.length > 0) {
+                      setSentenceExercises(exercises);
+                      setSentenceIndex(0);
+                      setSentenceResults([]);
+                      setSentenceForgeMode('standalone');
+                      setSentenceAnswer(null);
+                      setSentenceFeedback(null);
+                      setOrderingPlaced([]);
+                      setGameState('sentenceForge');
+                    }
+                  })}
+                  disabled={!canForge}
+                  className={`w-full ${isPortrait ? 'py-2' : 'py-1.5'} text-xs font-bold rounded transition-all text-left px-4`}
+                  style={{
+                    background: canForge ? '#1a2a4a' : '#2a1a12',
+                    color: canForge ? '#c0d0f0' : '#5a4a3a',
+                    borderLeft: canForge ? '3px solid #4060a0' : '3px solid #3a2a1a',
+                    cursor: canForge ? 'pointer' : 'not-allowed',
+                    opacity: canForge ? 1 : 0.5,
+                  }}
+                >
+                  ⚒ Sentence Forge
+                  {!canForge && <span className="block text-[9px] font-normal" style={{ color: '#5a4a3a' }}>Study 15+ words to unlock ({studiedWords}/15)</span>}
+                </button>
+              );
+            })()}
+
             {/* Vocabulary + Stats — side by side in landscape */}
             <div className={isPortrait ? 'flex flex-col gap-2' : 'flex gap-1.5'}>
               <button
@@ -8167,6 +8214,7 @@ export default function HanziSamurai() {
             { icon: '💬', title: 'Battle Cries', body: 'From stage 3, enemies shout Chinese phrases mid-combat. Read the phrase carefully, then defeat them — the last phrase they shouted is saved to your collection. Let them speak, study the sentence, then strike!' },
             { icon: '📖', title: 'Vocabulary', body: 'Browse every word and phrase you\'ve collected. Tap any word to see example sentences with pinyin, listen to pronunciation, and track your mastery level. Switch to the Battle Cries tab to review collected phrases.' },
             { icon: '♾️', title: 'Endless Mode', body: 'Once you\'ve studied 50+ words, unlock Endless Mode — pure combat with no new scrolls. Survive waves of shielded enemies to reinforce your vocabulary through intense, fast-paced review.' },
+            { icon: '⚒', title: 'Sentence Forge', body: 'After each stage review (15+ words studied), practice combining words into sentences. Fill in blanks, arrange word tiles, and learn Chinese grammar patterns — all using sentences built from words you\'ve already learned.' },
             { icon: '🧠', title: 'Spaced Repetition', body: 'After each stage, rate how well you remembered each word. The game uses spaced repetition to prioritize words you find harder — so you review what you need most, right when you need it.' },
           ];
           const step = Math.min(howToPlayStep, slides.length - 1);
@@ -9741,6 +9789,25 @@ export default function HanziSamurai() {
       setReviewRevealed(false);
       // stageNum was already incremented on stage completion, so save current values
       saveGame(stageNum, srsMap);
+
+      // ── Sentence Forge: auto-trigger after review if enough words studied ──
+      const studiedCount = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
+      const exerciseCount = getExerciseCount(studiedCount);
+      if (exerciseCount > 0) {
+        const exercises = selectSentenceExercises(srsMap, reviewData, exerciseCount);
+        if (exercises.length > 0) {
+          setSentenceExercises(exercises);
+          setSentenceIndex(0);
+          setSentenceResults([]);
+          setSentenceForgeMode('postReview');
+          setSentenceAnswer(null);
+          setSentenceFeedback(null);
+          setOrderingPlaced([]);
+          setGameState('sentenceForge');
+          return;
+        }
+      }
+
       const skills = selectStageSkills(ALL_VOCAB, srsMap, stageNum, hskLevels);
       setStageSkills(skills);
       setGameState('skillSelect');
@@ -9930,6 +9997,328 @@ export default function HanziSamurai() {
             >Back to Menu</button>
           </div>
         )}
+      </div>
+    );
+  }
+
+  // ============================================================
+  // SENTENCE FORGE — Interactive sentence-building exercises
+  // ============================================================
+  if (gameState === 'sentenceForge') {
+    const exercise = sentenceExercises[sentenceIndex];
+    const totalExercises = sentenceExercises.length;
+    const isLastExercise = sentenceIndex >= totalExercises - 1;
+
+    // ── Skip / proceed to next stage ──
+    const finishSentenceForge = () => {
+      setSentenceExercises([]);
+      setSentenceIndex(0);
+      setSentenceResults([]);
+      setSentenceForgeMode(null);
+      setSentenceAnswer(null);
+      setSentenceFeedback(null);
+      setOrderingPlaced([]);
+      if (sentenceForgeMode === 'postReview') {
+        const skills = selectStageSkills(ALL_VOCAB, srsMap, stageNum, hskLevels);
+        setStageSkills(skills);
+        setGameState('skillSelect');
+      } else {
+        setGameState('menu');
+      }
+    };
+
+    // ── Handle cloze answer selection ──
+    const handleClozeSelect = (option, idx) => {
+      if (sentenceFeedback) return; // already answered
+      setSentenceAnswer(idx);
+      const correct = option.correct;
+      setSentenceFeedback(correct ? 'correct' : 'wrong');
+      playSound(correct ? 'collect' : 'damage');
+      setSentenceStats(prev => ({
+        attempted: prev.attempted + 1,
+        correct: prev.correct + (correct ? 1 : 0),
+        streak: correct ? prev.streak + 1 : 0,
+      }));
+      setSentenceResults(prev => [...prev, { correct, exercise }]);
+    };
+
+    // ── Handle ordering tile tap (place/unplace) ──
+    const handleOrderingPlace = (shuffledIdx) => {
+      if (sentenceFeedback) return;
+      setOrderingPlaced(prev => [...prev, shuffledIdx]);
+    };
+    const handleOrderingUnplace = (placedIdx) => {
+      if (sentenceFeedback) return;
+      setOrderingPlaced(prev => prev.filter((_, i) => i !== placedIdx));
+    };
+
+    // ── Check ordering answer (auto-triggered when all placed) ──
+    const checkOrdering = (placed) => {
+      if (!exercise || exercise.type !== 'ordering') return;
+      const correctOrder = exercise.tokens.map(t => t.hanzi).join('');
+      const playerOrder = placed.map(si => exercise.tokens[exercise.shuffledIndices[si]].hanzi).join('');
+      const correct = playerOrder === correctOrder;
+      setSentenceFeedback(correct ? 'correct' : 'wrong');
+      playSound(correct ? 'collect' : 'damage');
+      setSentenceStats(prev => ({
+        attempted: prev.attempted + 1,
+        correct: prev.correct + (correct ? 1 : 0),
+        streak: correct ? prev.streak + 1 : 0,
+      }));
+      setSentenceResults(prev => [...prev, { correct, exercise }]);
+    };
+
+    // ── Advance to next exercise ──
+    const handleNextExercise = () => {
+      if (isLastExercise) {
+        // Save updated sentenceStats
+        try {
+          const existing = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
+          existing.sentenceStats = sentenceStats;
+          localStorage.setItem(SAVE_KEY, JSON.stringify(existing));
+        } catch (e) {}
+        finishSentenceForge();
+      } else {
+        setSentenceIndex(prev => prev + 1);
+        setSentenceAnswer(null);
+        setSentenceFeedback(null);
+        setOrderingPlaced([]);
+      }
+    };
+
+    // Grammar hint for wrong answers
+    const grammarHint = (sentenceFeedback === 'wrong' && exercise) ? getGrammarHint(exercise.tokens) : null;
+
+    return (
+      <div className="w-screen h-[100dvh] bg-gradient-to-b from-stone-950 via-stone-900 to-stone-950 flex flex-col overflow-hidden" style={{ paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', animation: 'screenFadeIn 0.5s ease-out' }}>
+
+        {/* Header */}
+        <div className="px-3 md:px-6 pt-2 md:pt-3 pb-1.5 shrink-0 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span className="text-amber-500 text-sm md:text-base">⚒</span>
+            <span className="text-amber-400 text-xs md:text-sm font-bold">Sentence Forge</span>
+            <span className="text-stone-600 text-[10px] md:text-xs">{sentenceIndex + 1}/{totalExercises}</span>
+          </div>
+          <button
+            onClick={finishSentenceForge}
+            className="text-stone-600 hover:text-stone-400 text-[10px] md:text-xs transition-colors px-2 py-1"
+          >Skip →</button>
+        </div>
+
+        {/* Progress bar */}
+        <div className="px-3 md:px-6 pb-2">
+          <div className="h-1 bg-stone-800 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-amber-500 rounded-full transition-all duration-300"
+              style={{ width: `${((sentenceIndex + (sentenceFeedback ? 1 : 0)) / totalExercises) * 100}%` }}
+            />
+          </div>
+        </div>
+
+        {/* Exercise content */}
+        <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8">
+          {exercise && exercise.type === 'cloze' && (
+            <div className="w-full max-w-lg" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
+              {/* Sentence with blank */}
+              <div className="text-center mb-6 md:mb-8">
+                <div className="text-xl md:text-3xl font-bold text-white mb-2 leading-relaxed" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>
+                  {exercise.tokens.map((t, i) => (
+                    <span key={i}>
+                      {i === exercise.blankIndex ? (
+                        <span className={`inline-block min-w-[2em] border-b-2 mx-0.5 ${sentenceFeedback === 'correct' ? 'border-green-400 text-green-400' : sentenceFeedback === 'wrong' ? 'border-red-400 text-red-400' : 'border-amber-500 text-amber-500'}`}>
+                          {sentenceFeedback ? exercise.answer : '____'}
+                        </span>
+                      ) : (
+                        <span className="text-stone-200">{t.hanzi}</span>
+                      )}
+                    </span>
+                  ))}
+                  <span className="text-stone-500">{exercise.sentence.zh.match(/[。？！]$/)?.[0] || ''}</span>
+                </div>
+                <div className="text-stone-500 text-xs md:text-sm mb-1">
+                  {exercise.tokens.map((t, i) => (
+                    <span key={i}>
+                      {i === exercise.blankIndex ? (
+                        <span className={`${sentenceFeedback ? 'text-amber-400' : 'text-amber-500/50'}`}>
+                          {sentenceFeedback ? exercise.tokens[exercise.blankIndex].pinyin : '____'}
+                        </span>
+                      ) : (
+                        <span>{t.pinyin}</span>
+                      )}
+                      {i < exercise.tokens.length - 1 ? ' ' : ''}
+                    </span>
+                  ))}
+                </div>
+                <div className="text-stone-400 text-xs md:text-sm italic">"{exercise.sentence.en}"</div>
+              </div>
+
+              {/* Options */}
+              {!sentenceFeedback && (
+                <div className="flex justify-center gap-2 md:gap-3">
+                  {exercise.options.map((opt, i) => (
+                    <button
+                      key={i}
+                      onClick={() => handleClozeSelect(opt, i)}
+                      className="bg-stone-800/80 border border-stone-700/60 rounded-lg px-4 md:px-6 py-3 md:py-4 text-center hover:border-amber-500/60 hover:bg-stone-800 active:scale-95 transition-all min-w-[70px] md:min-w-[90px]"
+                    >
+                      <div className="text-lg md:text-2xl font-bold text-white" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{opt.hanzi}</div>
+                      <div className="text-[10px] md:text-xs text-stone-400 mt-0.5">{opt.pinyin}</div>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Feedback */}
+              {sentenceFeedback && (
+                <div className="text-center" style={{ animation: 'fadeInUp 0.2s ease-out' }}>
+                  {sentenceFeedback === 'correct' ? (
+                    <div className="text-green-400 text-sm md:text-base font-bold mb-3">✓ Correct!</div>
+                  ) : (
+                    <div className="mb-3">
+                      <div className="text-red-400 text-sm md:text-base font-bold mb-2">✗ The answer was: <span className="text-amber-400">{exercise.answer}</span></div>
+                      {grammarHint && (
+                        <div className="bg-stone-800/60 border border-stone-700/40 rounded-lg px-3 md:px-4 py-2 md:py-3 text-left max-w-sm mx-auto">
+                          <div className="text-amber-400/80 text-[10px] md:text-xs font-bold mb-1">💡 Grammar Hint{grammarHint.word ? ` — ${grammarHint.word}` : ''}</div>
+                          <div className="text-stone-400 text-[10px] md:text-xs mb-0.5"><span className="text-stone-300">Pattern:</span> {grammarHint.pattern}</div>
+                          <div className="text-stone-500 text-[9px] md:text-[11px]">{grammarHint.tip}</div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  <button
+                    onClick={handleNextExercise}
+                    className="px-5 md:px-6 py-2 md:py-2.5 bg-amber-600 text-white font-bold rounded-lg hover:bg-amber-500 text-xs md:text-sm transition-colors"
+                  >
+                    {isLastExercise ? 'Continue →' : 'Next →'}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {exercise && exercise.type === 'ordering' && (() => {
+            // Determine which shuffled indices are placed vs available
+            const placedSet = new Set(orderingPlaced);
+            const available = exercise.shuffledIndices.map((_, i) => i).filter(i => !placedSet.has(i));
+            const allPlaced = orderingPlaced.length === exercise.tokens.length;
+
+            // Auto-check when all tiles placed
+            if (allPlaced && !sentenceFeedback) {
+              setTimeout(() => checkOrdering(orderingPlaced), 150);
+            }
+
+            // Correct answer display (for wrong feedback)
+            const correctTokens = exercise.tokens;
+
+            return (
+              <div className="w-full max-w-lg" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
+                {/* English prompt */}
+                <div className="text-center mb-5 md:mb-6">
+                  <div className="text-stone-400 text-xs md:text-sm italic mb-1">Arrange the words:</div>
+                  <div className="text-white text-base md:text-xl font-bold">"{exercise.sentence.en}"</div>
+                </div>
+
+                {/* Answer row — placed tiles */}
+                <div className="mb-4 md:mb-5">
+                  <div className="text-stone-600 text-[10px] md:text-xs mb-1.5">Your answer:</div>
+                  <div className={`min-h-[52px] md:min-h-[64px] flex flex-wrap gap-1.5 md:gap-2 items-center px-2 py-1.5 border rounded-lg ${sentenceFeedback === 'correct' ? 'border-green-500/60 bg-green-950/20' : sentenceFeedback === 'wrong' ? 'border-red-500/60 bg-red-950/20' : 'border-stone-700/40 bg-stone-800/30'}`}>
+                    {orderingPlaced.map((shuffledIdx, placedIdx) => {
+                      const tokenIdx = exercise.shuffledIndices[shuffledIdx];
+                      const token = exercise.tokens[tokenIdx];
+                      return (
+                        <button
+                          key={placedIdx}
+                          onClick={() => handleOrderingUnplace(placedIdx)}
+                          className={`${sentenceFeedback ? 'cursor-default' : 'active:scale-95 cursor-pointer'} rounded-lg px-3 md:px-4 py-1.5 md:py-2 text-center transition-all ${sentenceFeedback === 'correct' ? 'bg-green-800/60 border border-green-600/40' : sentenceFeedback === 'wrong' ? 'bg-red-800/40 border border-red-600/30' : 'bg-amber-900/50 border border-amber-700/40 hover:border-amber-500/60'}`}
+                        >
+                          <div className="text-sm md:text-lg font-bold text-white" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{token.hanzi}</div>
+                          <div className="text-[8px] md:text-[10px] text-stone-400">{token.pinyin}</div>
+                        </button>
+                      );
+                    })}
+                    {!allPlaced && Array.from({ length: exercise.tokens.length - orderingPlaced.length }).map((_, i) => (
+                      <div key={`empty-${i}`} className="border border-dashed border-stone-700/40 rounded-lg px-3 md:px-4 py-1.5 md:py-2 min-w-[40px] md:min-w-[50px]">
+                        <div className="text-sm md:text-lg text-transparent">占</div>
+                        <div className="text-[8px] md:text-[10px] text-transparent">zhàn</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Available tiles */}
+                {!sentenceFeedback && available.length > 0 && (
+                  <div className="mb-4 md:mb-5">
+                    <div className="text-stone-600 text-[10px] md:text-xs mb-1.5">Available:</div>
+                    <div className="flex flex-wrap gap-1.5 md:gap-2 justify-center">
+                      {available.map(shuffledIdx => {
+                        const tokenIdx = exercise.shuffledIndices[shuffledIdx];
+                        const token = exercise.tokens[tokenIdx];
+                        return (
+                          <button
+                            key={shuffledIdx}
+                            onClick={() => handleOrderingPlace(shuffledIdx)}
+                            className="bg-stone-800/80 border border-stone-700/60 rounded-lg px-3 md:px-4 py-1.5 md:py-2 text-center hover:border-amber-500/60 hover:bg-stone-800 active:scale-95 transition-all"
+                          >
+                            <div className="text-sm md:text-lg font-bold text-white" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{token.hanzi}</div>
+                            <div className="text-[8px] md:text-[10px] text-stone-400">{token.pinyin}</div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Feedback */}
+                {sentenceFeedback && (
+                  <div className="text-center" style={{ animation: 'fadeInUp 0.2s ease-out' }}>
+                    {sentenceFeedback === 'correct' ? (
+                      <div className="text-green-400 text-sm md:text-base font-bold mb-3">✓ Correct!</div>
+                    ) : (
+                      <div className="mb-3">
+                        <div className="text-red-400 text-sm md:text-base font-bold mb-2">✗ Correct order:</div>
+                        <div className="flex flex-wrap gap-1 justify-center mb-2">
+                          {correctTokens.map((t, i) => (
+                            <span key={i} className="text-amber-400 text-base md:text-lg font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{t.hanzi}</span>
+                          ))}
+                        </div>
+                        <div className="text-stone-500 text-[10px] md:text-xs">{exercise.sentence.py}</div>
+                        {grammarHint && (
+                          <div className="bg-stone-800/60 border border-stone-700/40 rounded-lg px-3 md:px-4 py-2 md:py-3 text-left max-w-sm mx-auto mt-2">
+                            <div className="text-amber-400/80 text-[10px] md:text-xs font-bold mb-1">💡 Grammar Hint{grammarHint.word ? ` — ${grammarHint.word}` : ''}</div>
+                            <div className="text-stone-400 text-[10px] md:text-xs mb-0.5"><span className="text-stone-300">Pattern:</span> {grammarHint.pattern}</div>
+                            <div className="text-stone-500 text-[9px] md:text-[11px]">{grammarHint.tip}</div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    <button
+                      onClick={handleNextExercise}
+                      className="px-5 md:px-6 py-2 md:py-2.5 bg-amber-600 text-white font-bold rounded-lg hover:bg-amber-500 text-xs md:text-sm transition-colors"
+                    >
+                      {isLastExercise ? 'Continue →' : 'Next →'}
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+          {/* No exercises edge case */}
+          {!exercise && (
+            <div className="text-center">
+              <div className="text-stone-500 text-sm mb-3">No exercises available</div>
+              <button onClick={finishSentenceForge} className="px-4 py-2 bg-stone-700 text-stone-300 rounded-lg text-xs">Continue</button>
+            </div>
+          )}
+        </div>
+
+        {/* Score footer */}
+        <div className="px-3 md:px-6 py-2 shrink-0 text-center">
+          <span className="text-stone-600 text-[10px] md:text-xs">
+            {sentenceResults.filter(r => r.correct).length}/{sentenceResults.length} correct
+            {sentenceStats.streak > 1 && <span className="text-amber-500 ml-1">🔥 {sentenceStats.streak}</span>}
+          </span>
+        </div>
       </div>
     );
   }

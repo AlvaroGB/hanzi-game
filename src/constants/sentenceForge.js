@@ -1,0 +1,303 @@
+// ============================================================
+// SENTENCE FORGE — Tokenizer, exercise generators, sentence selector
+// Transforms the 4,836 example sentences into interactive exercises
+// that teach beginners to combine words into sentences.
+// ============================================================
+import { ALL_VOCAB, VOCAB_BY_ID, EXAMPLE_SENTENCES } from './vocabData.js';
+import PARTICLE_GRAMMAR from './particleGrammar.js';
+import PREPOSITION_GRAMMAR from './prepositionGrammar.js';
+
+// ── Core function words: always treated as "known" for composability ──
+// These are so fundamental that sentence exercises can use them even if
+// the player hasn't explicitly studied them yet.
+const CORE_FUNCTION_WORDS = new Set([
+  // Pronouns
+  '我', '你', '他', '她', '它', '我们', '你们', '他们',
+  // Basic verbs
+  '是', '有', '在', '去', '来', '做', '说', '看', '吃', '喝', '想', '要', '会', '能', '可以',
+  // Particles & markers
+  '的', '了', '吗', '呢', '不', '没', '很', '也', '都', '吧', '过', '着', '得',
+  // Determiners & question words
+  '这', '那', '什么', '哪', '几', '多少', '谁',
+  // Numbers
+  '一', '二', '两', '三', '四', '五', '六', '七', '八', '九', '十', '百',
+  // Time
+  '今天', '明天', '昨天', '现在',
+  // Common
+  '人', '个',
+]);
+
+// ── Build a lookup: hanzi → vocab entry (first match) ──
+const _hanziToVocab = new Map();
+ALL_VOCAB.forEach(v => {
+  if (!_hanziToVocab.has(v.hanzi)) _hanziToVocab.set(v.hanzi, v);
+});
+
+// ── Tokenizer: segment Chinese sentence into vocabulary-aligned tokens ──
+// Uses dynamic programming to find the tokenization that:
+// 1. Maximizes known-word coverage
+// 2. Prefers longer vocabulary entries
+// 3. Minimizes total token count
+function tokenizeSentence(zhStr, knownHanzi) {
+  // Strip punctuation
+  const text = zhStr.replace(/[。？！，、；：""''（）…—\s]/g, '');
+  if (!text) return [];
+
+  const n = text.length;
+  // dp[i] = { score, tokens, prev } = best tokenization for text[0..i-1]
+  // score = sum of (token_length * multiplier) for each token
+  const dp = new Array(n + 1).fill(null);
+  dp[0] = { score: 0, tokens: [] };
+
+  for (let i = 0; i < n; i++) {
+    if (!dp[i]) continue;
+
+    // Try all possible next tokens starting at position i
+    for (let len = 1; len <= Math.min(4, n - i); len++) {
+      const candidate = text.slice(i, i + len);
+      const vocab = _hanziToVocab.get(candidate);
+      const isVocab = !!vocab;
+      const isKnown = knownHanzi ? knownHanzi.has(candidate) : isVocab;
+      const isCore = CORE_FUNCTION_WORDS.has(candidate);
+
+      // Score: prefer longer matches, known words, and vocab words
+      let tokenScore = 0;
+      if (isVocab) {
+        tokenScore = len * 10; // vocab match base
+        if (isKnown || isCore) tokenScore += len * 5; // known bonus
+      } else if (len === 1) {
+        tokenScore = 1; // single-char fallback (low score)
+      } else {
+        continue; // multi-char non-vocab: skip
+      }
+
+      const newScore = dp[i].score + tokenScore;
+      const j = i + len;
+      if (!dp[j] || newScore > dp[j].score) {
+        const token = vocab
+          ? { hanzi: vocab.hanzi, pinyin: vocab.pinyin, english: vocab.english, type: vocab.type, id: vocab.id }
+          : { hanzi: candidate, pinyin: '?', english: '?', type: null, id: null };
+        dp[j] = { score: newScore, tokens: [...dp[i].tokens, token] };
+      }
+    }
+  }
+
+  return dp[n] ? dp[n].tokens : [];
+}
+
+// ── Difficulty scorer (1-5) ──
+function getSentenceDifficulty(tokens) {
+  let d = 1;
+  if (tokens.length >= 5) d += 1;
+  if (tokens.length >= 7) d += 1;
+  if (tokens.some(t => t.type === 'particle' && t.hanzi !== '的' && t.hanzi !== '了')) d += 1;
+  if (tokens.some(t => t.type === 'preposition')) d += 1;
+  return Math.min(5, d);
+}
+
+// ── Check if sentence is fully composable from known + core words ──
+function isComposable(tokens, knownHanzi) {
+  return tokens.every(t =>
+    knownHanzi.has(t.hanzi) || CORE_FUNCTION_WORDS.has(t.hanzi)
+  );
+}
+
+// ── Generate a cloze (gap fill) exercise ──
+function generateClozeExercise(sentence, tokens, sourceWordId, knownHanzi) {
+  // Pick the blank: prefer non-core words the player has studied (most reviewable)
+  // Avoid blanking single-char function words (too easy / too common)
+  let blankIdx = -1;
+  let bestScore = -1;
+
+  tokens.forEach((t, i) => {
+    let score = 0;
+    if (t.id === sourceWordId) score += 10; // the word this sentence is an example of
+    if (knownHanzi.has(t.hanzi) && !CORE_FUNCTION_WORDS.has(t.hanzi)) score += 5;
+    if (t.hanzi.length >= 2) score += 3; // prefer multi-char words (more interesting)
+    if (t.type === 'noun' || t.type === 'verb' || t.type === 'adjective') score += 2;
+    if (CORE_FUNCTION_WORDS.has(t.hanzi) && t.hanzi.length === 1) score -= 5; // avoid blanking 的/了/etc
+    if (score > bestScore) { bestScore = score; blankIdx = i; }
+  });
+
+  if (blankIdx === -1) blankIdx = 0;
+  const answer = tokens[blankIdx];
+
+  // Generate distractors: same type, similar HSK level, different word
+  const distractors = [];
+  const targetType = answer.type;
+  const targetHsk = VOCAB_BY_ID[answer.id]?.hsk || 1;
+  const used = new Set([answer.hanzi]);
+
+  // First pass: same type + known
+  for (const v of ALL_VOCAB) {
+    if (distractors.length >= 2) break;
+    if (used.has(v.hanzi)) continue;
+    if (v.type !== targetType) continue;
+    if (!knownHanzi.has(v.hanzi) && !CORE_FUNCTION_WORDS.has(v.hanzi)) continue;
+    if (Math.abs((v.hsk || 1) - targetHsk) > 1) continue;
+    distractors.push({ hanzi: v.hanzi, pinyin: v.pinyin, english: v.english });
+    used.add(v.hanzi);
+  }
+
+  // Second pass: any known word if we need more
+  if (distractors.length < 2) {
+    for (const v of ALL_VOCAB) {
+      if (distractors.length >= 2) break;
+      if (used.has(v.hanzi)) continue;
+      if (!knownHanzi.has(v.hanzi) && !CORE_FUNCTION_WORDS.has(v.hanzi)) continue;
+      distractors.push({ hanzi: v.hanzi, pinyin: v.pinyin, english: v.english });
+      used.add(v.hanzi);
+    }
+  }
+
+  // Shuffle options
+  const options = [
+    { hanzi: answer.hanzi, pinyin: answer.pinyin, english: answer.english, correct: true },
+    ...distractors.map(d => ({ ...d, correct: false })),
+  ];
+  for (let i = options.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [options[i], options[j]] = [options[j], options[i]];
+  }
+
+  return {
+    type: 'cloze',
+    sentence,
+    tokens,
+    blankIndex: blankIdx,
+    options,
+    answer: answer.hanzi,
+    sourceWord: sourceWordId,
+    difficulty: getSentenceDifficulty(tokens),
+  };
+}
+
+// ── Generate a word ordering exercise ──
+function generateOrderingExercise(sentence, tokens, sourceWordId) {
+  // Create shuffled indices (ensure it's actually shuffled)
+  const indices = tokens.map((_, i) => i);
+  let attempts = 0;
+  do {
+    for (let i = indices.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [indices[i], indices[j]] = [indices[j], indices[i]];
+    }
+    attempts++;
+  } while (attempts < 10 && indices.every((v, i) => v === i));
+
+  return {
+    type: 'ordering',
+    sentence,
+    tokens,
+    shuffledIndices: indices,
+    sourceWord: sourceWordId,
+    difficulty: getSentenceDifficulty(tokens),
+  };
+}
+
+// ── Get grammar hint for a sentence (for wrong-answer feedback) ──
+function getGrammarHint(tokens) {
+  for (const t of tokens) {
+    if (t.type === 'particle' && PARTICLE_GRAMMAR[t.hanzi]) {
+      const pg = PARTICLE_GRAMMAR[t.hanzi];
+      return { word: t.hanzi, pattern: pg.pattern, tip: pg.tip };
+    }
+    if (t.type === 'preposition' && PREPOSITION_GRAMMAR[t.hanzi]) {
+      const pg = PREPOSITION_GRAMMAR[t.hanzi];
+      return { word: t.hanzi, pattern: pg.pattern, tip: pg.tip };
+    }
+  }
+  // Generic SVO hint
+  return { word: null, pattern: 'Subject + Verb + Object', tip: 'Chinese follows Subject-Verb-Object order, like English. But time and place come BEFORE the verb.' };
+}
+
+// ── Main sentence selector: pick exercises for the player ──
+// recentWords: array of vocab entries from just-completed stage review (or null for standalone)
+// count: how many exercises to generate
+// maxDifficulty: cap difficulty (1-5)
+function selectSentenceExercises(srsMap, recentWords, count, maxDifficulty = 3) {
+  const studied = new Set(
+    Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0)
+  );
+  const studiedCount = studied.size;
+
+  // Build known-hanzi set (studied vocab hanzi + core function words)
+  const knownHanzi = new Set(CORE_FUNCTION_WORDS);
+  studied.forEach(id => {
+    const v = VOCAB_BY_ID[id];
+    if (v) knownHanzi.add(v.hanzi);
+  });
+
+  // Recent word IDs for priority
+  const recentIds = new Set(recentWords ? recentWords.map(w => w.id) : []);
+
+  // Gather composable sentences
+  const candidates = [];
+  for (const [wordId, sentences] of Object.entries(EXAMPLE_SENTENCES)) {
+    // The source word must be studied or core
+    if (!studied.has(wordId) && !CORE_FUNCTION_WORDS.has(wordId)) continue;
+
+    for (const sent of sentences) {
+      const zh = sent.zh.replace(/[。？！，、；：""''（）…—]/g, '');
+      if (zh.length > 12) continue; // skip long sentences
+      if (zh.length < 2) continue; // skip trivial
+
+      const tokens = tokenizeSentence(zh, knownHanzi);
+      if (tokens.length < 2 || tokens.length > 8) continue;
+      if (!isComposable(tokens, knownHanzi)) continue;
+
+      // Check for unresolved tokens (pinyin='?' means unknown char)
+      if (tokens.some(t => t.pinyin === '?')) continue;
+
+      const difficulty = getSentenceDifficulty(tokens);
+      if (difficulty > maxDifficulty) continue;
+
+      const recencyBonus = recentIds.has(wordId) ? 10 : 0;
+      const score = recencyBonus + (5 - difficulty) + (Math.random() * 2); // slight randomness
+
+      candidates.push({ sentence: sent, tokens, sourceWord: wordId, difficulty, score });
+    }
+  }
+
+  // Sort by score descending
+  candidates.sort((a, b) => b.score - a.score);
+
+  // Pick diverse exercises (no duplicate source words)
+  const picked = [];
+  const usedWords = new Set();
+  for (const c of candidates) {
+    if (picked.length >= count) break;
+    if (usedWords.has(c.sourceWord)) continue;
+    usedWords.add(c.sourceWord);
+    picked.push(c);
+  }
+
+  // Determine exercise type based on studied count and token count
+  return picked.map(c => {
+    if (studiedCount < 30 || c.tokens.length <= 3) {
+      return generateClozeExercise(c.sentence, c.tokens, c.sourceWord, knownHanzi);
+    } else {
+      return generateOrderingExercise(c.sentence, c.tokens, c.sourceWord);
+    }
+  });
+}
+
+// ── How many exercises to show based on studied word count ──
+function getExerciseCount(studiedCount) {
+  if (studiedCount < 15) return 0;
+  if (studiedCount < 30) return 1;
+  if (studiedCount < 80) return 2;
+  return 3;
+}
+
+export {
+  CORE_FUNCTION_WORDS,
+  tokenizeSentence,
+  getSentenceDifficulty,
+  isComposable,
+  generateClozeExercise,
+  generateOrderingExercise,
+  getGrammarHint,
+  selectSentenceExercises,
+  getExerciseCount,
+};
