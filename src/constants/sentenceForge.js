@@ -103,7 +103,7 @@ function isComposable(tokens, knownHanzi) {
 }
 
 // ── Generate a cloze (gap fill) exercise ──
-function generateClozeExercise(sentence, tokens, sourceWordId, knownHanzi) {
+function generateClozeExercise(sentence, tokens, sourceWordId, knownHanzi, numDistractors = 2) {
   // Pick the blank: prefer non-core words the player has studied (most reviewable)
   // Avoid blanking single-char function words (too easy / too common)
   let blankIdx = -1;
@@ -130,7 +130,7 @@ function generateClozeExercise(sentence, tokens, sourceWordId, knownHanzi) {
 
   // First pass: same type + known
   for (const v of ALL_VOCAB) {
-    if (distractors.length >= 2) break;
+    if (distractors.length >= numDistractors) break;
     if (used.has(v.hanzi)) continue;
     if (v.type !== targetType) continue;
     if (!knownHanzi.has(v.hanzi) && !CORE_FUNCTION_WORDS.has(v.hanzi)) continue;
@@ -140,9 +140,9 @@ function generateClozeExercise(sentence, tokens, sourceWordId, knownHanzi) {
   }
 
   // Second pass: any known word if we need more
-  if (distractors.length < 2) {
+  if (distractors.length < numDistractors) {
     for (const v of ALL_VOCAB) {
-      if (distractors.length >= 2) break;
+      if (distractors.length >= numDistractors) break;
       if (used.has(v.hanzi)) continue;
       if (!knownHanzi.has(v.hanzi) && !CORE_FUNCTION_WORDS.has(v.hanzi)) continue;
       distractors.push({ hanzi: v.hanzi, pinyin: v.pinyin, english: v.english });
@@ -211,11 +211,21 @@ function getGrammarHint(tokens) {
   return { word: null, pattern: 'Subject + Verb + Object', tip: 'Chinese follows Subject-Verb-Object order, like English. But time and place come BEFORE the verb.' };
 }
 
+// ── Spice profiles (1-5): control difficulty, length, and exercise types ──
+const SPICE_PROFILES = {
+  1: { maxDifficulty: 1, maxLen: 8,  minLen: 2, maxTokens: 5, orderingThreshold: 999, distractors: 2, label: 'Mild' },
+  2: { maxDifficulty: 2, maxLen: 10, minLen: 2, maxTokens: 6, orderingThreshold: 80,  distractors: 2, label: 'Warm' },
+  3: { maxDifficulty: 3, maxLen: 12, minLen: 2, maxTokens: 8, orderingThreshold: 30,  distractors: 3, label: 'Medium' },
+  4: { maxDifficulty: 4, maxLen: 16, minLen: 3, maxTokens: 9, orderingThreshold: 15,  distractors: 3, label: 'Hot' },
+  5: { maxDifficulty: 5, maxLen: 20, minLen: 4, maxTokens: 10, orderingThreshold: 0,  distractors: 4, label: 'Inferno' },
+};
+
 // ── Main sentence selector: pick exercises for the player ──
 // recentWords: array of vocab entries from just-completed stage review (or null for standalone)
 // count: how many exercises to generate
-// maxDifficulty: cap difficulty (1-5)
-function selectSentenceExercises(srsMap, recentWords, count, maxDifficulty = 3) {
+// spice: 1-5 difficulty level (default 3)
+function selectSentenceExercises(srsMap, recentWords, count, spice = 3) {
+  const profile = SPICE_PROFILES[Math.max(1, Math.min(5, spice))] || SPICE_PROFILES[3];
   const studied = new Set(
     Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0)
   );
@@ -239,21 +249,23 @@ function selectSentenceExercises(srsMap, recentWords, count, maxDifficulty = 3) 
 
     for (const sent of sentences) {
       const zh = sent.zh.replace(/[。？！，、；：""''（）…—]/g, '');
-      if (zh.length > 12) continue; // skip long sentences
-      if (zh.length < 2) continue; // skip trivial
+      if (zh.length > profile.maxLen) continue;
+      if (zh.length < profile.minLen) continue;
 
       const tokens = tokenizeSentence(zh, knownHanzi);
-      if (tokens.length < 2 || tokens.length > 8) continue;
+      if (tokens.length < 2 || tokens.length > profile.maxTokens) continue;
       if (!isComposable(tokens, knownHanzi)) continue;
 
       // Check for unresolved tokens (pinyin='?' means unknown char)
       if (tokens.some(t => t.pinyin === '?')) continue;
 
       const difficulty = getSentenceDifficulty(tokens);
-      if (difficulty > maxDifficulty) continue;
+      if (difficulty > profile.maxDifficulty) continue;
 
       const recencyBonus = recentIds.has(wordId) ? 10 : 0;
-      const score = recencyBonus + (5 - difficulty) + (Math.random() * 2); // slight randomness
+      // Higher spice favors harder sentences
+      const difficultyBias = spice >= 4 ? difficulty * 1.5 : (5 - difficulty);
+      const score = recencyBonus + difficultyBias + (Math.random() * 2);
 
       candidates.push({ sentence: sent, tokens, sourceWord: wordId, difficulty, score });
     }
@@ -272,12 +284,13 @@ function selectSentenceExercises(srsMap, recentWords, count, maxDifficulty = 3) 
     picked.push(c);
   }
 
-  // Determine exercise type based on studied count and token count
+  // Determine exercise type: spice controls ordering vs cloze balance
   return picked.map(c => {
-    if (studiedCount < 30 || c.tokens.length <= 3) {
-      return generateClozeExercise(c.sentence, c.tokens, c.sourceWord, knownHanzi);
-    } else {
+    const useOrdering = studiedCount >= profile.orderingThreshold && c.tokens.length > 3;
+    if (useOrdering) {
       return generateOrderingExercise(c.sentence, c.tokens, c.sourceWord);
+    } else {
+      return generateClozeExercise(c.sentence, c.tokens, c.sourceWord, knownHanzi, profile.distractors);
     }
   });
 }
@@ -292,6 +305,7 @@ function getExerciseCount(studiedCount) {
 
 export {
   CORE_FUNCTION_WORDS,
+  SPICE_PROFILES,
   tokenizeSentence,
   getSentenceDifficulty,
   isComposable,

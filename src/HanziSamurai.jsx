@@ -11,7 +11,7 @@ import PREPOSITION_GRAMMAR from './constants/prepositionGrammar.js';
 import { MW_DEFS, NOUN_MW } from './constants/measureWords.js';
 import WORD_BREAKDOWN from './constants/wordBreakdown.js';
 import ENEMY_DIALOGUES from './constants/enemyDialogues.js';
-import { selectSentenceExercises, getExerciseCount, getGrammarHint } from './constants/sentenceForge.js';
+import { selectSentenceExercises, getExerciseCount, getGrammarHint, SPICE_PROFILES } from './constants/sentenceForge.js';
 import { LOCATION_THEMES, getLocationTheme } from './constants/locationThemes.js';
 import { BASE_W, BASE_H, H, GROUND, SKILL_COOLDOWN, LAST_STAND, ELEMENTS, STATUS_EFFECTS, INK, ENEMY_TYPES, WOKOU_PARTS, ENEMY_ATTACKS, PLATFORM_TYPES, CLUSTER_TEMPLATES, _isMobileInit, _screenAR } from './constants/gameConfig.js';
 // ── Extracted utilities ──
@@ -3359,6 +3359,8 @@ export default function HanziSamurai() {
   const [sentenceFeedback, setSentenceFeedback] = useState(null); // null | 'correct' | 'wrong'
   const [orderingPlaced, setOrderingPlaced] = useState([]); // indices of tokens placed in answer row
   const [sentenceStats, setSentenceStats] = useState({ attempted: 0, correct: 0, streak: 0 });
+  const [forgeCheckpoint, setForgeCheckpoint] = useState(false); // true when showing checkpoint every 20 exercises
+  const [forgeSpice, setForgeSpice] = useState(3); // 1-5 spice level
   // ── Voice Chat state ──
   const [chatMessages, setChatMessages] = useState([]); // { role, content, pinyin, english, newWords, audioBlob, timestamp }
   const [chatLoading, setChatLoading] = useState(false);
@@ -7476,8 +7478,8 @@ export default function HanziSamurai() {
     );
   }
 
-  // Portrait orientation gate — only the menu is allowed in portrait
-  if (isMobile && isPortrait && gameState !== 'menu' && gameState !== 'hskSelect' && gameState !== 'intro' && gameState !== 'vocabulary' && gameState !== 'stats') {
+  // Portrait orientation gate — these modes work in portrait
+  if (isMobile && isPortrait && gameState !== 'menu' && gameState !== 'hskSelect' && gameState !== 'intro' && gameState !== 'vocabulary' && gameState !== 'stats' && gameState !== 'voiceChat' && gameState !== 'sentenceForge') {
     return (
       <div className="w-screen h-[100dvh] bg-slate-900 flex flex-col items-center justify-center gap-4 text-center" style={{ padding: 'calc(32px + env(safe-area-inset-top, 0px)) calc(32px + env(safe-area-inset-right, 0px)) calc(32px + env(safe-area-inset-bottom, 0px)) calc(32px + env(safe-area-inset-left, 0px))' }}>
         <div className="text-6xl" style={{ animation: 'rotatePhone 2s ease-in-out infinite' }}>📱</div>
@@ -8035,7 +8037,7 @@ export default function HanziSamurai() {
 
           {/* LEFT SIDE — Navigation */}
           <div className={`flex flex-col shrink-0 ${isPortrait ? 'gap-2 w-full max-w-[300px]' : 'gap-1.5 w-48'}`}>
-            {/* New Game — primary when no save, hidden here when save exists */}
+            {/* Journey — full width, primary */}
             {!savedGame && (
               <button
                 onClick={menuAction(() => {
@@ -8050,11 +8052,9 @@ export default function HanziSamurai() {
                 className={`w-full ${isPortrait ? 'py-2' : 'py-1.5'} text-xs font-bold rounded transition-all text-left px-4`}
                 style={{ background: '#a52422', color: '#f5e6d0', borderLeft: '3px solid #d4442e' }}
               >
-                旅 Journey <span className="font-normal" style={{ color: '#d4a080', fontSize: '9px' }}>(discover)</span>
+                ⚔️ Journey <span className="font-normal" style={{ color: '#d4a080', fontSize: '9px' }}>(discover)</span>
               </button>
             )}
-
-            {/* 旅 Journey — vermilion red, primary (only when save exists) */}
             {savedGame && (
               <button
                 onClick={menuAction(() => {
@@ -8070,113 +8070,117 @@ export default function HanziSamurai() {
                 className={`w-full ${isPortrait ? 'py-2' : 'py-1.5'} text-xs font-bold rounded transition-all text-left px-4`}
                 style={{ background: '#a52422', color: '#f5e6d0', borderLeft: '3px solid #d4442e' }}
               >
-                <span className="block">旅 Journey <span className="font-normal" style={{ color: '#d4a080', fontSize: '9px' }}>(discover)</span></span>
+                <span className="block">⚔️ Journey <span className="font-normal" style={{ color: '#d4a080', fontSize: '9px' }}>(discover)</span></span>
                 <span className="block text-[9px] font-normal" style={{ color: '#d4a080' }}>
                   Stage {savedGame.stageNum} • {studiedCount} words • HSK {getMaxHsk(savedGame.stageNum)}
                 </span>
               </button>
             )}
 
-            {/* 無盡 Endless Trial — dark plum */}
-            <button
-              onClick={menuAction(() => {
-                if (!canEndless) return;
-                setIsEndless(true);
-                masterUsedThisGame.current = false;
-                const skills = selectStageSkills(ALL_VOCAB, srsMap, stageNum, hskLevels);
-                setStageSkills(skills);
-                setGameState('skillSelect');
-              })}
-              disabled={!canEndless}
-              className={`w-full ${isPortrait ? 'py-2' : 'py-1.5'} text-xs font-bold rounded transition-all text-left px-4`}
-              style={{
-                background: canEndless ? '#4a1942' : '#2a1a12',
-                color: canEndless ? '#e0c0e0' : '#5a4a3a',
-                borderLeft: canEndless ? '3px solid #8a3080' : '3px solid #3a2a1a',
-                cursor: canEndless ? 'pointer' : 'not-allowed',
-                opacity: canEndless ? 1 : 0.5,
-              }}
-            >
-              無盡 Endless Trial <span className="font-normal" style={{ color: canEndless ? '#c0a0c0' : '#5a4a3a', fontSize: '9px' }}>(review)</span>
-              {!canEndless && <span className="block text-[9px] font-normal" style={{ color: '#5a4a3a' }}>Study 50+ words to unlock ({studiedWords}/50)</span>}
-            </button>
+            {/* 2x2 grid for secondary modes */}
+            <div className={`grid grid-cols-2 ${isPortrait ? 'gap-2' : 'gap-1.5'}`}>
+              {/* Endless Trial — dark plum */}
+              <button
+                onClick={menuAction(() => {
+                  if (!canEndless) return;
+                  setIsEndless(true);
+                  masterUsedThisGame.current = false;
+                  const skills = selectStageSkills(ALL_VOCAB, srsMap, stageNum, hskLevels);
+                  setStageSkills(skills);
+                  setGameState('skillSelect');
+                })}
+                disabled={!canEndless}
+                className={`${isPortrait ? 'py-2' : 'py-1.5'} text-xs font-bold rounded transition-all text-left px-3`}
+                style={{
+                  background: canEndless ? '#4a1942' : '#2a1a12',
+                  color: canEndless ? '#e0c0e0' : '#5a4a3a',
+                  borderLeft: canEndless ? '3px solid #8a3080' : '3px solid #3a2a1a',
+                  cursor: canEndless ? 'pointer' : 'not-allowed',
+                  opacity: canEndless ? 1 : 0.5,
+                }}
+              >
+                <span className="block">♾️ Endless</span>
+                {!canEndless && <span className="block text-[8px] font-normal" style={{ color: '#5a4a3a' }}>{studiedWords}/50 words</span>}
+              </button>
 
-            {/* 鍛造 Forge — dark indigo */}
-            {(() => {
-              const canForge = studiedWords >= 15;
-              return (
-                <button
-                  onClick={menuAction(() => {
-                    if (!canForge) return;
-                    const exercises = selectSentenceExercises(srsMap, null, 5);
-                    if (exercises.length > 0) {
-                      setSentenceExercises(exercises);
-                      setSentenceIndex(0);
-                      setSentenceResults([]);
-                      setSentenceForgeMode('standalone');
-                      setSentenceAnswer(null);
-                      setSentenceFeedback(null);
-                      setOrderingPlaced([]);
-                      setGameState('sentenceForge');
-                    }
-                  })}
-                  disabled={!canForge}
-                  className={`w-full ${isPortrait ? 'py-2' : 'py-1.5'} text-xs font-bold rounded transition-all text-left px-4`}
-                  style={{
-                    background: canForge ? '#1a2a4a' : '#2a1a12',
-                    color: canForge ? '#c0d0f0' : '#5a4a3a',
-                    borderLeft: canForge ? '3px solid #4060a0' : '3px solid #3a2a1a',
-                    cursor: canForge ? 'pointer' : 'not-allowed',
-                    opacity: canForge ? 1 : 0.5,
-                  }}
-                >
-                  鍛造 Forge <span className="font-normal" style={{ color: canForge ? '#a0b0d0' : '#5a4a3a', fontSize: '9px' }}>(practice)</span>
-                  {!canForge && <span className="block text-[9px] font-normal" style={{ color: '#5a4a3a' }}>Study 15+ words to unlock ({studiedWords}/15)</span>}
-                </button>
-              );
-            })()}
+              {/* Forge — dark indigo */}
+              {(() => {
+                const canForge = studiedWords >= 15;
+                return (
+                  <button
+                    onClick={menuAction(() => {
+                      if (!canForge) return;
+                      const exercises = selectSentenceExercises(srsMap, null, 20, forgeSpice);
+                      if (exercises.length > 0) {
+                        setSentenceExercises(exercises);
+                        setSentenceIndex(0);
+                        setSentenceResults([]);
+                        setSentenceForgeMode('standalone');
+                        setSentenceAnswer(null);
+                        setSentenceFeedback(null);
+                        setOrderingPlaced([]);
+                        setForgeCheckpoint(false);
+                        setGameState('sentenceForge');
+                      }
+                    })}
+                    disabled={!canForge}
+                    className={`${isPortrait ? 'py-2' : 'py-1.5'} text-xs font-bold rounded transition-all text-left px-3`}
+                    style={{
+                      background: canForge ? '#1a2a4a' : '#2a1a12',
+                      color: canForge ? '#c0d0f0' : '#5a4a3a',
+                      borderLeft: canForge ? '3px solid #4060a0' : '3px solid #3a2a1a',
+                      cursor: canForge ? 'pointer' : 'not-allowed',
+                      opacity: canForge ? 1 : 0.5,
+                    }}
+                  >
+                    <span className="block">⚒️ Forge</span>
+                    {!canForge && <span className="block text-[8px] font-normal" style={{ color: '#5a4a3a' }}>{studiedWords}/15 words</span>}
+                  </button>
+                );
+              })()}
 
-            {/* 交 Talk — warm amber/gold */}
-            {(() => {
-              const canTalk = studiedWords >= 30;
-              return (
-                <button
-                  onClick={menuAction(() => {
-                    if (!canTalk) return;
-                    setChatMessages([]);
-                    setChatError(null);
-                    setChatInput('');
-                    setChatTranscript('');
-                    setChatLoading(false);
-                    setChatRecording(false);
-                    setChatPlayingIdx(-1);
-                    setChatStats(prev => ({ ...prev, sessionsStarted: prev.sessionsStarted + 1 }));
-                    setGameState('voiceChat');
-                  })}
-                  disabled={!canTalk}
-                  className={`w-full ${isPortrait ? 'py-2' : 'py-1.5'} text-xs font-bold rounded transition-all text-left px-4`}
-                  style={{
-                    background: canTalk ? '#4a3a1a' : '#2a1a12',
-                    color: canTalk ? '#e8c868' : '#5a4a3a',
-                    borderLeft: canTalk ? '3px solid #c8a050' : '3px solid #3a2a1a',
-                    cursor: canTalk ? 'pointer' : 'not-allowed',
-                    opacity: canTalk ? 1 : 0.5,
-                  }}
-                >
-                  交 Talk <span className="font-normal" style={{ color: canTalk ? '#a08050' : '#5a4a3a', fontSize: '9px' }}>(converse)</span>
-                  {!canTalk && <span className="block text-[9px] font-normal" style={{ color: '#5a4a3a' }}>Study 30+ words to unlock ({studiedWords}/30)</span>}
-                </button>
-              );
-            })()}
+              {/* Tea House — warm amber/gold */}
+              {(() => {
+                const canTalk = studiedWords >= 30;
+                return (
+                  <button
+                    onClick={menuAction(() => {
+                      if (!canTalk) return;
+                      setChatMessages([]);
+                      setChatError(null);
+                      setChatInput('');
+                      setChatTranscript('');
+                      setChatLoading(false);
+                      setChatRecording(false);
+                      setChatPlayingIdx(-1);
+                      setChatStats(prev => ({ ...prev, sessionsStarted: prev.sessionsStarted + 1 }));
+                      setGameState('voiceChat');
+                    })}
+                    disabled={!canTalk}
+                    className={`${isPortrait ? 'py-2' : 'py-1.5'} text-xs font-bold rounded transition-all text-left px-3`}
+                    style={{
+                      background: canTalk ? '#4a3a1a' : '#2a1a12',
+                      color: canTalk ? '#e8c868' : '#5a4a3a',
+                      borderLeft: canTalk ? '3px solid #c8a050' : '3px solid #3a2a1a',
+                      cursor: canTalk ? 'pointer' : 'not-allowed',
+                      opacity: canTalk ? 1 : 0.5,
+                    }}
+                  >
+                    <span className="block">🍵 Tea House</span>
+                    {!canTalk && <span className="block text-[8px] font-normal" style={{ color: '#5a4a3a' }}>{studiedWords}/30 words</span>}
+                  </button>
+                );
+              })()}
 
-            {/* 書庫 Library */}
-            <button
-              onClick={menuAction(() => setGameState('vocabulary'))}
-              className={`w-full ${isPortrait ? 'py-2' : 'py-1.5'} text-xs font-bold rounded transition-all text-left px-4`}
-              style={{ background: '#1a3a2a', color: '#a0d0b0', borderLeft: '3px solid #308050' }}
-            >
-              書庫 Library <span className="font-normal" style={{ color: '#80b090', fontSize: '9px' }}>(study)</span>
-            </button>
+              {/* Library — forest green */}
+              <button
+                onClick={menuAction(() => setGameState('vocabulary'))}
+                className={`${isPortrait ? 'py-2' : 'py-1.5'} text-xs font-bold rounded transition-all text-left px-3`}
+                style={{ background: '#1a3a2a', color: '#a0d0b0', borderLeft: '3px solid #308050' }}
+              >
+                📖 Library
+              </button>
+            </div>
 
             {/* Divider */}
             <div style={{ height: '1px', background: 'linear-gradient(90deg, transparent, #5a4030, transparent)', margin: '0' }} />
@@ -8252,7 +8256,7 @@ export default function HanziSamurai() {
             { icon: '📖', title: 'Vocabulary', body: 'Browse every word and phrase you\'ve collected. Tap any word to see example sentences with pinyin, listen to pronunciation, and track your mastery level. Switch to the Battle Cries tab to review collected phrases.' },
             { icon: '♾️', title: 'Endless Mode', body: 'Once you\'ve studied 50+ words, unlock Endless Mode — pure combat with no new scrolls. Survive waves of shielded enemies to reinforce your vocabulary through intense, fast-paced review.' },
             { icon: '⚒', title: 'Forge', body: 'After each stage review (15+ words studied), practice combining words into sentences. Fill in blanks, arrange word tiles, and learn Chinese grammar patterns — all using sentences built from words you\'ve already learned.' },
-            { icon: '🗣️', title: 'Talk', body: 'Chat with Yun (云), an AI Chinese native speaker who knows your vocabulary. Exchange short voice messages or type in Chinese. Yun uses words you know, reinforces weak spots, and introduces new expressions to push your boundaries. Play messages at 0.75x speed to catch every tone.' },
+            { icon: '🍵', title: 'Tea House', body: 'Chat with Yun (云), an AI native speaker who knows your vocabulary. Exchange short voice messages or type in Chinese. Yun uses words you know, reinforces weak spots, and introduces new expressions. Play messages at 0.75x speed to catch every tone.' },
             { icon: '🧠', title: 'Spaced Repetition', body: 'After each stage, rate how well you remembered each word. The game uses spaced repetition to prioritize words you find harder — so you review what you need most, right when you need it.' },
           ];
           const step = Math.min(howToPlayStep, slides.length - 1);
@@ -9845,10 +9849,10 @@ export default function HanziSamurai() {
               </div>
             </div>
 
-            {/* D. Talk Stats */}
+            {/* D. Tea House Stats */}
             {chatStats.sessionsStarted > 0 && (
               <div>
-                <h3 className="text-[11px] md:text-base font-bold text-amber-400/80 mb-2 md:mb-3 tracking-wide uppercase">交 Talk</h3>
+                <h3 className="text-[11px] md:text-base font-bold text-amber-400/80 mb-2 md:mb-3 tracking-wide uppercase">🍵 Tea House</h3>
                 <div className="bg-stone-800/50 border border-stone-700/30 rounded-lg p-2.5 md:p-4" style={{ animation: 'fadeInUp 0.3s ease-out 0.65s both' }}>
                   <div className="flex items-center justify-around text-center">
                     <div>
@@ -9886,7 +9890,7 @@ export default function HanziSamurai() {
   }
 
   // ============================================================
-  // VOICE CHAT — 交 Talk
+  // VOICE CHAT — 🍵 Tea House
   // ============================================================
   if (gameState === 'voiceChat') {
     // ── Helper: build vocab context for the AI ──
@@ -10099,14 +10103,14 @@ export default function HanziSamurai() {
         <div className="px-3 md:px-6 py-2 md:py-3 border-b border-stone-700/50 shrink-0">
           <div className="flex justify-between items-center max-w-2xl mx-auto">
             <div className="flex items-center gap-2">
-              <span className="text-amber-500 text-sm md:text-lg">交</span>
-              <span className="text-amber-400 text-xs md:text-base font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>Talk</span>
+              <span className="text-sm md:text-lg">🍵</span>
+              <span className="text-amber-400 text-xs md:text-base font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>Tea House</span>
               <span className="text-stone-600 text-[10px] md:text-sm">with Yun</span>
             </div>
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setChatSlowMode(s => !s)}
-                className="text-[10px] md:text-xs px-2 py-0.5 rounded transition-all"
+                className="text-xs px-2.5 py-1.5 rounded transition-all"
                 style={{
                   background: chatSlowMode ? 'rgba(200,160,80,0.3)' : 'rgba(80,60,40,0.3)',
                   color: chatSlowMode ? '#e8c868' : '#6a5a4a',
@@ -10124,7 +10128,7 @@ export default function HanziSamurai() {
                   try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); s.chatStats = chatStats; localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (_) {}
                   setGameState('menu');
                 }}
-                className="px-2 md:px-3 py-1 bg-stone-700 text-stone-300 rounded hover:bg-stone-600 text-[10px] md:text-sm transition-colors"
+                className="px-3 py-1.5 bg-stone-700 text-stone-300 rounded hover:bg-stone-600 text-xs transition-colors"
               >
                 ✕
               </button>
@@ -10157,16 +10161,16 @@ export default function HanziSamurai() {
                           : msg.content
                         }
                       </p>
-                      {msg.pinyin && <p className="text-[10px] md:text-xs text-amber-500/60 mt-1">{msg.pinyin}</p>}
-                      {msg.english && <p className="text-[10px] md:text-xs text-stone-500 mt-0.5">{msg.english}</p>}
+                      {msg.pinyin && <p className="text-xs text-amber-500/60 mt-1">{msg.pinyin}</p>}
+                      {msg.english && <p className="text-xs text-stone-500 mt-0.5">{msg.english}</p>}
                       {msg.newWords && msg.newWords.length > 0 && (
-                        <p className="text-[9px] md:text-[11px] text-amber-600/50 mt-1">New: {msg.newWords.join(', ')}</p>
+                        <p className="text-[10px] md:text-xs text-amber-600/50 mt-1">New: {msg.newWords.join(', ')}</p>
                       )}
                       {/* Play button */}
                       <div className="flex items-center gap-2 mt-1.5">
                         <button
                           onClick={() => playChatAudio(i)}
-                          className="text-[10px] md:text-xs px-2 py-0.5 rounded transition-all"
+                          className="text-xs px-3 py-1.5 rounded transition-all"
                           style={{ background: chatPlayingIdx === i ? 'rgba(200,160,80,0.3)' : 'rgba(60,45,30,0.4)', color: chatPlayingIdx === i ? '#e8c868' : '#8a7a6a', border: '1px solid rgba(100,80,60,0.2)' }}
                         >
                           {chatPlayingIdx === i ? '◼' : '▶'} {msg.audioBlob ? '' : '🔊'}
@@ -10223,13 +10227,13 @@ export default function HanziSamurai() {
                 onChange={e => setChatInput(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter' && chatInput.trim()) sendChatMessage(chatInput.trim()); }}
                 placeholder="Type in Chinese..."
-                className="flex-1 bg-stone-800/50 border border-stone-700/30 rounded-lg px-3 py-1.5 md:py-2 text-xs md:text-sm text-stone-200 placeholder-stone-600 outline-none focus:border-amber-600/40 transition-colors"
+                className="flex-1 bg-stone-800/50 border border-stone-700/30 rounded-lg px-3 py-2 md:py-2 text-sm text-stone-200 placeholder-stone-600 outline-none focus:border-amber-600/40 transition-colors"
                 disabled={chatLoading}
               />
               <button
                 onClick={() => { if (chatInput.trim()) sendChatMessage(chatInput.trim()); }}
                 disabled={!chatInput.trim() || chatLoading}
-                className="px-3 py-1.5 md:py-2 rounded-lg text-xs md:text-sm font-bold transition-all"
+                className="px-4 py-2 md:py-2 rounded-lg text-sm font-bold transition-all"
                 style={{
                   background: chatInput.trim() && !chatLoading ? 'rgba(200,160,80,0.3)' : 'rgba(60,45,30,0.3)',
                   color: chatInput.trim() && !chatLoading ? '#e8c868' : '#5a4a3a',
@@ -10250,7 +10254,7 @@ export default function HanziSamurai() {
               onTouchEnd={(e) => { e.preventDefault(); stopChatRecording(); }}
               onTouchCancel={() => { if (chatRecording) stopChatRecording(); }}
               disabled={chatLoading}
-              className="w-full py-2 md:py-2.5 rounded-lg text-xs md:text-sm font-bold transition-all select-none"
+              className="w-full py-3 md:py-2.5 rounded-lg text-sm font-bold transition-all select-none"
               style={{
                 background: chatRecording ? 'rgba(220,60,60,0.3)' : 'rgba(60,45,30,0.4)',
                 color: chatRecording ? '#f87171' : '#8a7a6a',
@@ -10533,6 +10537,7 @@ export default function HanziSamurai() {
       setSentenceAnswer(null);
       setSentenceFeedback(null);
       setOrderingPlaced([]);
+      setForgeCheckpoint(false);
       if (sentenceForgeMode === 'postReview') {
         const skills = selectStageSkills(ALL_VOCAB, srsMap, stageNum, hskLevels);
         setStageSkills(skills);
@@ -10585,13 +10590,32 @@ export default function HanziSamurai() {
 
     // ── Advance to next exercise ──
     const handleNextExercise = () => {
+      // Save sentenceStats periodically
+      try {
+        const existing = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
+        existing.sentenceStats = sentenceStats;
+        localStorage.setItem(SAVE_KEY, JSON.stringify(existing));
+      } catch (e) {}
+
+      // Checkpoint every 20 exercises (standalone mode only)
+      if (sentenceForgeMode === 'standalone' && (sentenceIndex + 1) % 20 === 0) {
+        setForgeCheckpoint(true);
+        return;
+      }
+
       if (isLastExercise) {
-        // Save updated sentenceStats
-        try {
-          const existing = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
-          existing.sentenceStats = sentenceStats;
-          localStorage.setItem(SAVE_KEY, JSON.stringify(existing));
-        } catch (e) {}
+        // Generate more exercises for infinite mode (standalone)
+        if (sentenceForgeMode === 'standalone') {
+          const moreExercises = selectSentenceExercises(srsMap, null, 20, forgeSpice);
+          if (moreExercises.length > 0) {
+            setSentenceExercises(prev => [...prev, ...moreExercises]);
+            setSentenceIndex(prev => prev + 1);
+            setSentenceAnswer(null);
+            setSentenceFeedback(null);
+            setOrderingPlaced([]);
+            return;
+          }
+        }
         finishSentenceForge();
       } else {
         setSentenceIndex(prev => prev + 1);
@@ -10599,6 +10623,20 @@ export default function HanziSamurai() {
         setSentenceFeedback(null);
         setOrderingPlaced([]);
       }
+    };
+
+    // ── Continue from checkpoint ──
+    const handleForgeCheckpointContinue = () => {
+      // Generate next batch
+      const moreExercises = selectSentenceExercises(srsMap, null, 20, forgeSpice);
+      if (moreExercises.length > 0) {
+        setSentenceExercises(prev => [...prev, ...moreExercises]);
+      }
+      setForgeCheckpoint(false);
+      setSentenceIndex(prev => prev + 1);
+      setSentenceAnswer(null);
+      setSentenceFeedback(null);
+      setOrderingPlaced([]);
     };
 
     // Grammar hint for wrong answers
@@ -10610,14 +10648,32 @@ export default function HanziSamurai() {
         {/* Header */}
         <div className="px-3 md:px-6 pt-2 md:pt-3 pb-1.5 shrink-0 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="text-amber-500 text-sm md:text-lg">鍛</span>
+            <span className="text-amber-500 text-sm md:text-lg">⚒️</span>
             <span className="text-amber-400 text-xs md:text-base font-bold">Forge</span>
-            <span className="text-stone-600 text-[10px] md:text-sm">{sentenceIndex + 1}/{totalExercises}</span>
+            <span className="text-stone-600 text-[10px] md:text-sm">{sentenceForgeMode === 'standalone' ? `${(sentenceIndex % 20) + 1}/20` : `${sentenceIndex + 1}/${totalExercises}`}</span>
           </div>
-          <button
-            onClick={finishSentenceForge}
-            className="text-stone-600 hover:text-stone-400 text-[10px] md:text-sm transition-colors px-2 py-1"
-          >Skip →</button>
+          <div className="flex items-center gap-2">
+            {/* Spice selector — standalone mode only */}
+            {sentenceForgeMode === 'standalone' && (
+              <div className="flex items-center gap-0.5">
+                {[1,2,3,4,5].map(level => (
+                  <button
+                    key={level}
+                    onClick={() => setForgeSpice(level)}
+                    className="text-sm md:text-base transition-all px-0.5"
+                    style={{ opacity: level <= forgeSpice ? 1 : 0.25, filter: level <= forgeSpice ? 'none' : 'grayscale(1)' }}
+                    title={`${SPICE_PROFILES[level].label} (${level}/5)`}
+                  >
+                    🌶
+                  </button>
+                ))}
+              </div>
+            )}
+            <button
+              onClick={finishSentenceForge}
+              className="text-stone-600 hover:text-stone-400 text-[10px] md:text-sm transition-colors px-3 py-2"
+            >✕</button>
+          </div>
         </div>
 
         {/* Progress bar */}
@@ -10625,14 +10681,56 @@ export default function HanziSamurai() {
           <div className="h-1 bg-stone-800 rounded-full overflow-hidden">
             <div
               className="h-full bg-amber-500 rounded-full transition-all duration-300"
-              style={{ width: `${((sentenceIndex + (sentenceFeedback ? 1 : 0)) / totalExercises) * 100}%` }}
+              style={{ width: `${(((sentenceForgeMode === 'standalone' ? sentenceIndex % 20 : sentenceIndex) + (sentenceFeedback ? 1 : 0)) / (sentenceForgeMode === 'standalone' ? 20 : totalExercises)) * 100}%` }}
             />
           </div>
         </div>
 
         {/* Exercise content */}
-        <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8">
-          {exercise && exercise.type === 'cloze' && (
+        <div className="flex-1 flex flex-col items-center justify-start pt-4 md:pt-8 md:justify-center px-4 md:px-8 overflow-y-auto">
+
+          {/* Checkpoint screen — every 20 exercises */}
+          {forgeCheckpoint && (
+            <div className="w-full max-w-md text-center" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
+              <div className="text-3xl md:text-4xl mb-3">⚒️</div>
+              <h3 className="text-lg md:text-xl font-bold text-amber-400 mb-1" style={{ fontFamily: "'Cinzel', serif" }}>Checkpoint</h3>
+              <p className="text-stone-500 text-xs md:text-sm mb-4">{sentenceIndex + 1} exercises completed</p>
+              <div className="bg-stone-800/50 border border-stone-700/30 rounded-lg p-4 mb-6" style={{ animation: 'fadeInUp 0.3s ease-out 0.1s both' }}>
+                <div className="flex items-center justify-around text-center">
+                  <div>
+                    <div className="text-xl md:text-2xl font-bold text-green-400">{sentenceResults.filter(r => r.correct).length}</div>
+                    <div className="text-[10px] md:text-xs text-stone-500">Correct</div>
+                  </div>
+                  <div className="text-stone-700">|</div>
+                  <div>
+                    <div className="text-xl md:text-2xl font-bold text-red-400">{sentenceResults.filter(r => !r.correct).length}</div>
+                    <div className="text-[10px] md:text-xs text-stone-500">Wrong</div>
+                  </div>
+                  <div className="text-stone-700">|</div>
+                  <div>
+                    <div className="text-xl md:text-2xl font-bold text-amber-400">{sentenceStats.streak > 0 ? `🔥 ${sentenceStats.streak}` : '0'}</div>
+                    <div className="text-[10px] md:text-xs text-stone-500">Streak</div>
+                  </div>
+                </div>
+              </div>
+              <div className="flex flex-col gap-2">
+                <button
+                  onClick={handleForgeCheckpointContinue}
+                  className="w-full py-3 bg-amber-600 text-white font-bold rounded-lg hover:bg-amber-500 text-sm transition-colors"
+                >
+                  Keep going →
+                </button>
+                <button
+                  onClick={finishSentenceForge}
+                  className="w-full py-2.5 bg-stone-700/50 text-stone-400 rounded-lg hover:bg-stone-700 text-xs transition-colors"
+                >
+                  Take a break
+                </button>
+              </div>
+            </div>
+          )}
+
+          {!forgeCheckpoint && exercise && exercise.type === 'cloze' && (
             <div className="w-full max-w-lg" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
               {/* Sentence with blank */}
               <div className="text-center mb-4 md:mb-6">
@@ -10702,7 +10800,7 @@ export default function HanziSamurai() {
                   )}
                   <button
                     onClick={handleNextExercise}
-                    className="px-4 md:px-6 py-1.5 md:py-2 bg-amber-600 text-white font-bold rounded-lg hover:bg-amber-500 text-xs md:text-sm transition-colors"
+                    className="px-5 md:px-6 py-2.5 md:py-2 bg-amber-600 text-white font-bold rounded-lg hover:bg-amber-500 text-sm md:text-sm transition-colors"
                   >
                     {isLastExercise ? 'Continue →' : 'Next →'}
                   </button>
@@ -10711,7 +10809,7 @@ export default function HanziSamurai() {
             </div>
           )}
 
-          {exercise && exercise.type === 'ordering' && (() => {
+          {!forgeCheckpoint && exercise && exercise.type === 'ordering' && (() => {
             // Determine which shuffled indices are placed vs available
             const placedSet = new Set(orderingPlaced);
             const available = exercise.shuffledIndices.map((_, i) => i).filter(i => !placedSet.has(i));
@@ -10747,14 +10845,14 @@ export default function HanziSamurai() {
                           className={`${sentenceFeedback ? 'cursor-default' : 'active:scale-95 cursor-pointer'} rounded-lg px-2 md:px-3 py-1 md:py-1.5 text-center transition-all ${sentenceFeedback === 'correct' ? 'bg-green-800/60 border border-green-600/40' : sentenceFeedback === 'wrong' ? 'bg-red-800/40 border border-red-600/30' : 'bg-amber-900/50 border border-amber-700/40 hover:border-amber-500/60'}`}
                         >
                           <div className="text-sm md:text-lg font-bold text-white" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{token.hanzi}</div>
-                          <div className="text-[8px] md:text-xs text-stone-400">{token.pinyin}</div>
+                          <div className="text-[10px] md:text-xs text-stone-400">{token.pinyin}</div>
                         </button>
                       );
                     })}
                     {!allPlaced && Array.from({ length: exercise.tokens.length - orderingPlaced.length }).map((_, i) => (
                       <div key={`empty-${i}`} className="border border-dashed border-stone-700/40 rounded-lg px-2 md:px-3 py-1 md:py-1.5 min-w-[36px] md:min-w-[48px]">
                         <div className="text-sm md:text-lg text-transparent">占</div>
-                        <div className="text-[8px] md:text-xs text-transparent">zhàn</div>
+                        <div className="text-[10px] md:text-xs text-transparent">zhàn</div>
                       </div>
                     ))}
                   </div>
@@ -10775,7 +10873,7 @@ export default function HanziSamurai() {
                             className="bg-stone-800/80 border border-stone-700/60 rounded-lg px-2.5 md:px-4 py-1 md:py-2 text-center hover:border-amber-500/60 hover:bg-stone-800 active:scale-95 transition-all"
                           >
                             <div className="text-sm md:text-lg font-bold text-white" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{token.hanzi}</div>
-                            <div className="text-[8px] md:text-xs text-stone-400">{token.pinyin}</div>
+                            <div className="text-[10px] md:text-xs text-stone-400">{token.pinyin}</div>
                           </button>
                         );
                       })}
@@ -10808,7 +10906,7 @@ export default function HanziSamurai() {
                     )}
                     <button
                       onClick={handleNextExercise}
-                      className="px-4 md:px-6 py-1.5 md:py-2 bg-amber-600 text-white font-bold rounded-lg hover:bg-amber-500 text-xs md:text-sm transition-colors"
+                      className="px-5 md:px-6 py-2.5 md:py-2 bg-amber-600 text-white font-bold rounded-lg hover:bg-amber-500 text-sm md:text-sm transition-colors"
                     >
                       {isLastExercise ? 'Continue →' : 'Next →'}
                     </button>
@@ -10819,7 +10917,7 @@ export default function HanziSamurai() {
           })()}
 
           {/* No exercises edge case */}
-          {!exercise && (
+          {!forgeCheckpoint && !exercise && (
             <div className="text-center">
               <div className="text-stone-500 text-sm md:text-base mb-3">No exercises available</div>
               <button onClick={finishSentenceForge} className="px-4 md:px-6 py-2 md:py-3 bg-stone-700 text-stone-300 rounded-lg text-xs md:text-base">Continue</button>
