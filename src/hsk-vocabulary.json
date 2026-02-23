@@ -109,7 +109,7 @@
     "pinyin": "xībian",
     "hsk": 1,
     "english": "west side",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "东边",
@@ -117,7 +117,7 @@
     "pinyin": "dōngbian",
     "hsk": 1,
     "english": "east side",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "哪些",
@@ -133,7 +133,7 @@
     "pinyin": "lùshang",
     "hsk": 1,
     "english": "on the road",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "北边",
@@ -141,7 +141,7 @@
     "pinyin": "běibian",
     "hsk": 1,
     "english": "north side",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "车上",
@@ -149,7 +149,7 @@
     "pinyin": "chēshang",
     "hsk": 1,
     "english": "in the car",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "你们",
@@ -165,7 +165,7 @@
     "pinyin": "xiàbian",
     "hsk": 1,
     "english": "below",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "一起",
@@ -197,7 +197,7 @@
     "pinyin": "yībiān",
     "hsk": 1,
     "english": "one side",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "星期日",
@@ -245,7 +245,7 @@
     "pinyin": "zuǒbian",
     "hsk": 1,
     "english": "left side",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "前边",
@@ -253,7 +253,7 @@
     "pinyin": "qiánbian",
     "hsk": 1,
     "english": "in front",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "有些",
@@ -285,7 +285,7 @@
     "pinyin": "jiāli",
     "hsk": 1,
     "english": "at home",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "新年",
@@ -357,7 +357,7 @@
     "pinyin": "nánbian",
     "hsk": 1,
     "english": "south side",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "唱歌",
@@ -389,7 +389,7 @@
     "pinyin": "yòubian",
     "hsk": 1,
     "english": "right side",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "学",
@@ -453,7 +453,7 @@
     "pinyin": "wàibian",
     "hsk": 1,
     "english": "outside",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "这边",
@@ -909,7 +909,7 @@
     "pinyin": "hòubian",
     "hsk": 1,
     "english": "behind",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "下课",
@@ -1653,7 +1653,7 @@
     "pinyin": "pángbiān",
     "hsk": 1,
     "english": "beside",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "块",
@@ -1911,7 +1911,7 @@
     "pinyin": "lǐbian",
     "hsk": 1,
     "english": "inside",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "楼上",
@@ -3049,7 +3049,7 @@
     "pinyin": "dìshang",
     "hsk": 1,
     "english": "on the ground",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "小",
@@ -3477,7 +3477,7 @@
     "pinyin": "shàngbian",
     "hsk": 1,
     "english": "above",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "知识",
@@ -3829,7 +3829,7 @@
     "pinyin": "shēnshang",
     "hsk": 1,
     "english": "on one's body",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "来",
@@ -4455,7 +4455,7 @@
     "pinyin": "zhōngjiān",
     "hsk": 1,
     "english": "middle",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "请",
@@ -5859,7 +5859,7 @@
     "pinyin": "shēnbiān",
     "hsk": 2,
     "english": "by one's side",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "对面",
@@ -5867,7 +5867,7 @@
     "pinyin": "duìmiàn",
     "hsk": 2,
     "english": "opposite",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "周年",
@@ -6203,7 +6203,7 @@
     "pinyin": "yǐshàng",
     "hsk": 2,
     "english": "above",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "装",
@@ -6219,7 +6219,7 @@
     "pinyin": "yǐwài",
     "hsk": 2,
     "english": "beyond",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "水平",
@@ -11327,7 +11327,7 @@
     "pinyin": "xīnlǐ",
     "hsk": 2,
     "english": "in one's heart",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "晚报",
@@ -11887,7 +11887,7 @@
     "pinyin": "qiánmiàn",
     "hsk": 3,
     "english": "in front",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "建设_build",
@@ -12849,7 +12849,7 @@
     "pinyin": "xiàmiàn",
     "hsk": 3,
     "english": "below",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "下面_next",
@@ -14011,7 +14011,7 @@
     "pinyin": "zhōuwéi",
     "hsk": 3,
     "english": "surroundings",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "石油",
@@ -14843,7 +14843,7 @@
     "pinyin": "hòumiàn",
     "hsk": 3,
     "english": "behind",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "血",
@@ -14955,7 +14955,7 @@
     "pinyin": "wàimiàn",
     "hsk": 3,
     "english": "outside",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "从前",
@@ -15559,7 +15559,7 @@
     "pinyin": "shàngmiàn",
     "hsk": 3,
     "english": "above",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "跳舞",
@@ -18659,7 +18659,7 @@
     "pinyin": "lǐmiàn",
     "hsk": 3,
     "english": "inside",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "训练_train_v",
