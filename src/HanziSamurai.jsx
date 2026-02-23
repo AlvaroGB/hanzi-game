@@ -4054,6 +4054,7 @@ export default function HanziSamurai() {
       // Read stage from ref each frame so endless wave transitions pick up new stages
       const stage = stageDataRef.current;
       if (!stage) { rafRef.current = requestAnimationFrame(loop); return; }
+      try {
       // Re-sync canvas if W changed (fullscreen toggle / resize)
       if (W !== _prevW) {
         canvas.width = W * dpr;
@@ -7141,7 +7142,7 @@ export default function HanziSamurai() {
       // ===== SKILL BAR (COMPACT INK BRUSH) — hidden on mobile (touch overlay has buttons) =====
       if (!isMobileRef.current) {
       const skillBarH = 30;
-      const skillBarY = H - skillBarH - 4 - sa.bottom;  // Bottom-anchored, just above progress bar
+      const skillBarY = H - skillBarH - 4 - safeAreaRef.current.bottom;  // Bottom-anchored, just above progress bar
       const skillBarW = 360;
       const skillBarX = W / 2 - skillBarW / 2;
 
@@ -7384,6 +7385,7 @@ export default function HanziSamurai() {
       screenFade.draw(ctx, W, H);
       if (uiFadeRef.current) uiFadeRef.current.style.opacity = screenFade.alpha;
 
+      } catch (err) { console.error('Game loop error:', err); }
       rafRef.current = requestAnimationFrame(loop);
     };
     rafRef.current = requestAnimationFrame(loop);
