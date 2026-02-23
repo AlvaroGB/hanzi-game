@@ -51,7 +51,7 @@ const SYNONYM_MAP = new Map(); // word ID → array of synonym IDs
   }
   // Manual overrides: pairs that automatic filters wrongly exclude
   // (e.g. 记→记得 blocked by verb-complement filter on 得)
-  const manualPairs = [['记', '记得']];
+  const manualPairs = [['记', '记得'], ['星期天', '星期日']];
   for (const [aId, bId] of manualPairs) {
     if (VOCAB_BY_ID[aId] && VOCAB_BY_ID[bId]) {
       if (!SYNONYM_MAP.has(aId)) SYNONYM_MAP.set(aId, []);

@@ -10929,7 +10929,18 @@ export default function HanziSamurai() {
     const handleTypingSubmit = () => {
       if (!exercise || exercise.type !== 'typing' || sentenceFeedback) return;
       const cleaned = typingInput.trim().replace(/[。，！？、；：""''（）…—\s]/g, '');
-      const correct = cleaned === exercise.answer;
+      // Accept exact match OR any synonym of the expected answer
+      let correct = cleaned === exercise.answer;
+      if (!correct && cleaned.length > 0) {
+        const answerIds = HANZI_TO_IDS[exercise.answer] || [exercise.answer];
+        const inputIds = HANZI_TO_IDS[cleaned] || [cleaned];
+        outer: for (const aId of answerIds) {
+          const syns = SYNONYM_MAP.get(aId) || [];
+          for (const iId of inputIds) {
+            if (syns.includes(iId)) { correct = true; break outer; }
+          }
+        }
+      }
       setSentenceFeedback(correct ? 'correct' : 'wrong');
       playSound(correct ? 'collect' : 'damage');
       setSentenceStats(prev => ({
@@ -11372,7 +11383,7 @@ export default function HanziSamurai() {
             <div className="w-full max-w-lg" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
               {/* Audio prompt */}
               <div className="text-center mb-8">
-                <div className="text-stone-500 text-sm mb-4">Listen and choose the correct character:</div>
+                <div className="text-stone-500 text-sm mb-4">Listen and choose the correct meaning:</div>
                 <button
                   onClick={() => speakChinese(exercise.audioWord)}
                   className="w-20 h-20 mx-auto rounded-full bg-amber-600/20 border-2 border-amber-500/50 flex items-center justify-center hover:bg-amber-600/30 transition-all active:scale-95"
@@ -11389,10 +11400,9 @@ export default function HanziSamurai() {
                     <button
                       key={i}
                       onClick={() => handleListeningSelect(opt)}
-                      className="bg-stone-800/80 border border-stone-700/60 rounded-xl py-4 text-center hover:border-amber-500/60 hover:bg-stone-800 active:scale-95 transition-all"
+                      className="bg-stone-800/80 border border-stone-700/60 rounded-xl py-4 px-3 text-center hover:border-amber-500/60 hover:bg-stone-800 active:scale-95 transition-all"
                     >
-                      <div className="text-3xl font-bold text-white mb-1" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{opt.hanzi}</div>
-                      <div className="text-xs text-stone-500">{opt.pinyin}</div>
+                      <div className="text-base font-medium text-white leading-snug">{opt.english}</div>
                     </button>
                   ))}
                 </div>
