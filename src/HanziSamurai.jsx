@@ -8803,10 +8803,10 @@ export default function HanziSamurai() {
               {/* Active filter count */}
               {(vocabSearch || vocabHskFilter > 0 || vocabTypeFilter) && (
                 <div className="flex items-center justify-between">
-                  <span className="text-stone-600 text-[10px]">{filtered.length} results</span>
+                  <span className="text-stone-600 text-[10px] md:text-xs">{filtered.length} results</span>
                   <button
                     onClick={() => { setVocabSearch(''); setVocabHskFilter(0); setVocabTypeFilter(''); setVocabSort('default'); }}
-                    className="text-stone-600 hover:text-stone-400 text-[9px] transition-colors"
+                    className="text-stone-600 hover:text-stone-400 text-[9px] md:text-xs transition-colors"
                   >Clear filters</button>
                 </div>
               )}
@@ -8832,16 +8832,16 @@ export default function HanziSamurai() {
                 {encounteredDialogues.map((d, i) => (
                   <div
                     key={i}
-                    className="bg-red-950/30 border border-red-800/40 rounded px-2.5 py-1.5 flex items-center gap-2"
+                    className="bg-red-950/30 border border-red-800/40 rounded md:rounded-lg px-2.5 md:px-4 py-1.5 md:py-2.5 flex items-center gap-2 md:gap-3"
                   >
                     <div className="flex-1 min-w-0">
-                      <div className="text-base md:text-lg font-bold text-white leading-tight">{d.hanzi}</div>
-                      <div className="text-[10px] md:text-xs text-red-300 leading-tight">{d.pinyin}</div>
-                      <div className="text-[9px] md:text-[10px] text-stone-400 leading-tight truncate">{d.english}</div>
+                      <div className="text-base md:text-xl font-bold text-white leading-tight">{d.hanzi}</div>
+                      <div className="text-[10px] md:text-sm text-red-300 leading-tight">{d.pinyin}</div>
+                      <div className="text-[9px] md:text-xs text-stone-400 leading-tight truncate">{d.english}</div>
                     </div>
                     <button
                       onClick={() => speakChineseMale(d.hanzi)}
-                      className="shrink-0 w-7 h-7 rounded-full bg-red-800/50 hover:bg-red-700/60 flex items-center justify-center text-red-200 text-sm transition-colors"
+                      className="shrink-0 w-7 h-7 md:w-9 md:h-9 rounded-full bg-red-800/50 hover:bg-red-700/60 flex items-center justify-center text-red-200 text-sm md:text-base transition-colors"
                     >🔊</button>
                   </div>
                 ))}
@@ -8871,7 +8871,7 @@ export default function HanziSamurai() {
                       <span className="text-stone-500 text-[10px] md:text-xs">{studiedInLevel}/{total}</span>
                     </div>
 
-                    <div className={`grid gap-1 md:gap-1.5 ${isPortrait ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 xl:grid-cols-8 2xl:grid-cols-10'}`}>
+                    <div className={`grid gap-1 md:gap-2 ${isPortrait ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-3 sm:grid-cols-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7'}`}>
                       {words.map((v, i) => {
                         const studied = isStudied(v);
                         const card = srsMap[v.id];
@@ -8882,7 +8882,7 @@ export default function HanziSamurai() {
                           <div
                             key={i}
                             onClick={() => { if (studied) { setBreakdownOpen(false); setVocabDetailOrigin(v); setVocabDetail(v); } }}
-                            className={`relative ${studied ? c.bg : 'bg-stone-900/40'} border ${studied ? c.border : 'border-stone-700/30'} rounded px-1.5 py-1 text-center ${!studied ? 'opacity-40' : 'cursor-pointer active:scale-95 transition-transform'}`}
+                            className={`relative ${studied ? c.bg : 'bg-stone-900/40'} border ${studied ? c.border : 'border-stone-700/30'} rounded md:rounded-lg px-1.5 md:px-2.5 py-1 md:py-2 text-center ${!studied ? 'opacity-40' : 'cursor-pointer active:scale-95 transition-transform'}`}
                             style={studied && v.type && TYPE_STYLES[v.type]?.accent ? { borderLeftWidth: '3px', borderLeftColor: TYPE_STYLES[v.type].accent + '80' } : undefined}
                           >
                             {MULTI_MEANING.has(v.hanzi) && (() => {
@@ -8891,29 +8891,29 @@ export default function HanziSamurai() {
                               if (unlockedCount < 2) return null;
                               const thisIdx = allIds.indexOf(v.id);
                               const unlockedBefore = allIds.slice(0, thisIdx + 1).filter(id => srsMap[id]?.lastSeen > 0).length;
-                              return <span className="absolute top-0.5 right-1 text-[7px] text-amber-500/70 font-mono">{unlockedBefore}/{unlockedCount}</span>;
+                              return <span className="absolute top-0.5 right-1 text-[7px] md:text-[10px] text-amber-500/70 font-mono">{unlockedBefore}/{unlockedCount}</span>;
                             })()}
-                            <div className={`font-bold leading-tight ${studied ? 'text-white' : 'text-stone-500'} ${v.hanzi.length <= 2 ? 'text-lg md:text-xl' : v.hanzi.length === 3 ? 'text-sm md:text-base' : 'text-xs md:text-sm'}`}>{v.hanzi}</div>
-                            <div className={`text-[10px] md:text-[11px] leading-tight truncate ${studied ? 'text-amber-300' : 'text-stone-600'}`}>{v.pinyin}</div>
-                            <div className={`text-[9px] md:text-[10px] leading-tight truncate ${studied ? 'text-stone-400' : 'text-stone-600'}`}>{v.english}</div>
+                            <div className={`font-bold leading-tight ${studied ? 'text-white' : 'text-stone-500'} ${v.hanzi.length <= 2 ? 'text-lg md:text-2xl' : v.hanzi.length === 3 ? 'text-sm md:text-lg' : 'text-xs md:text-base'}`}>{v.hanzi}</div>
+                            <div className={`text-[10px] md:text-sm leading-tight truncate ${studied ? 'text-amber-300' : 'text-stone-600'}`}>{v.pinyin}</div>
+                            <div className={`text-[9px] md:text-xs leading-tight truncate ${studied ? 'text-stone-400' : 'text-stone-600'}`}>{v.english}</div>
                             {studied ? (
-                              <div className="flex justify-center gap-px mt-0.5">
+                              <div className="flex justify-center gap-px md:gap-0.5 mt-0.5 md:mt-1">
                                 {[...Array(5)].map((_, s) => (
-                                  <div key={s} className={`w-1.5 h-1.5 rounded-full ${s < mastery ? c.bar : 'bg-stone-700'}`} />
+                                  <div key={s} className={`w-1.5 h-1.5 md:w-2 md:h-2 rounded-full ${s < mastery ? c.bar : 'bg-stone-700'}`} />
                                 ))}
                               </div>
                             ) : (
-                              <div className="text-stone-600 text-[7px] mt-0.5">—</div>
+                              <div className="text-stone-600 text-[7px] md:text-[10px] mt-0.5">—</div>
                             )}
                             {/* Type + annotation indicators */}
-                            <div className="flex justify-center items-center gap-1 mt-0.5 flex-wrap">
+                            <div className="flex justify-center items-center gap-1 mt-0.5 md:mt-1 flex-wrap">
                               {v.type && TYPE_STYLES[v.type] && (
-                                <span className={`text-[7px] px-1 py-px rounded ${TYPE_STYLES[v.type].bg}`}>
+                                <span className={`text-[7px] md:text-[10px] px-1 md:px-1.5 py-px rounded ${TYPE_STYLES[v.type].bg}`}>
                                   {TYPE_STYLES[v.type].label.split(' ').slice(1).join(' ')}
                                 </span>
                               )}
-                              {SEPARABLE_VERBS.has(v.hanzi) && <span className="text-[7px] text-violet-400/80 font-medium" title="Separable verb">Separable</span>}
-                              {SYNONYM_MAP.has(v.id) && <span className="text-[7px] text-amber-500/70 font-medium" title="Has alternate form">Mutant</span>}
+                              {SEPARABLE_VERBS.has(v.hanzi) && <span className="text-[7px] md:text-[10px] text-violet-400/80 font-medium" title="Separable verb">Separable</span>}
+                              {SYNONYM_MAP.has(v.id) && <span className="text-[7px] md:text-[10px] text-amber-500/70 font-medium" title="Has alternate form">Mutant</span>}
                             </div>
                           </div>
                         );
