@@ -2221,14 +2221,14 @@
   ],
   "块": [
     {
-      "zh": "五块钱。",
-      "py": "Wǔ kuài qián.",
-      "en": "Five yuan."
+      "zh": "给我一块面包。",
+      "py": "Gěi wǒ yī kuài miànbāo.",
+      "en": "Give me a piece of bread."
     },
     {
-      "zh": "这本书十块钱一本。",
-      "py": "Zhè běn shū shí kuài qián yī běn.",
-      "en": "This book is ten yuan each."
+      "zh": "桌上有一块蛋糕。",
+      "py": "Zhuō shàng yǒu yī kuài dàngāo.",
+      "en": "There's a piece of cake on the table."
     }
   ],
   "洗手间": [

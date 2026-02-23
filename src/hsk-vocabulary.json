@@ -4519,7 +4519,7 @@
     "pinyin": "lǜsè",
     "hsk": 2,
     "english": "green",
-    "type": "noun"
+    "type": "adjective"
   },
   {
     "id": "讲话",
@@ -4551,7 +4551,7 @@
     "pinyin": "hēisè",
     "hsk": 2,
     "english": "black",
-    "type": "noun"
+    "type": "adjective"
   },
   {
     "id": "银行卡",
@@ -4599,7 +4599,7 @@
     "pinyin": "hóngsè",
     "hsk": 2,
     "english": "red",
-    "type": "noun"
+    "type": "adjective"
   },
   {
     "id": "西医",
@@ -4615,7 +4615,7 @@
     "pinyin": "lánsè",
     "hsk": 2,
     "english": "blue",
-    "type": "noun"
+    "type": "adjective"
   },
   {
     "id": "大多数",
@@ -4647,7 +4647,7 @@
     "pinyin": "huángsè",
     "hsk": 2,
     "english": "yellow",
-    "type": "noun"
+    "type": "adjective"
   },
   {
     "id": "春天",
@@ -8157,7 +8157,7 @@
     "pinyin": "dāngshí",
     "hsk": 2,
     "english": "at that time",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "星星",
@@ -9513,7 +9513,7 @@
     "pinyin": "báisè",
     "hsk": 2,
     "english": "white",
-    "type": "noun"
+    "type": "adjective"
   },
   {
     "id": "雪",
@@ -14963,7 +14963,7 @@
     "pinyin": "cóngqián",
     "hsk": 3,
     "english": "in the past",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "外交",
@@ -15759,7 +15759,7 @@
     "pinyin": "yīfāngmiàn",
     "hsk": 3,
     "english": "on one hand",
-    "type": "noun"
+    "type": "conjunction"
   },
   {
     "id": "节约",
@@ -18363,7 +18363,7 @@
     "pinyin": "cǎisè",
     "hsk": 3,
     "english": "colorful",
-    "type": "noun"
+    "type": "adjective"
   },
   {
     "id": "房屋",
@@ -19045,7 +19045,7 @@
     "pinyin": "zhěngtiān",
     "hsk": 3,
     "english": "all day",
-    "type": "noun"
+    "type": "adverb"
   },
   {
     "id": "收音机",
@@ -19141,7 +19141,7 @@
     "pinyin": "lìngyīfāngmiàn",
     "hsk": 3,
     "english": "on the other hand",
-    "type": "noun"
+    "type": "conjunction"
   },
   {
     "id": "其实",
