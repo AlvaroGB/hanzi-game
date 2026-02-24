@@ -8511,65 +8511,72 @@ export default function HanziSamurai() {
                 )}
               </div>
 
-              {/* New Game — requires typing 'erase' to confirm */}
+              {/* New Game — opens a centered modal popup */}
               {savedGame && (
                 <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
                   <label className="text-[10px] font-bold block mb-1" style={{ color: '#9a8a6a' }}>Reset Progress</label>
-                  {!showNewGameConfirm ? (
-                    <button
-                      onClick={() => { setShowNewGameConfirm(true); setEraseConfirmText(''); }}
-                      className="text-[10px]"
-                      style={{ color: '#a04040', padding: 0, background: 'none', border: 'none' }}
-                    >
-                      Start New Game
-                    </button>
-                  ) : (
-                    <div style={{ animation: 'fadeInUp 0.15s ease-out' }}>
-                      <p className="text-[10px] mb-1.5" style={{ color: '#8a7a6a' }}>
-                        This will erase all progress ({studiedCount} words, stage {savedGame.stageNum}). Type <strong style={{ color: '#d4442e' }}>erase</strong> to confirm.
-                      </p>
-                      <div className="flex gap-2 items-center">
+                  <button
+                    onClick={() => { setShowNewGameConfirm(true); setEraseConfirmText(''); }}
+                    className="text-[10px]"
+                    style={{ color: '#a04040', padding: 0, background: 'none', border: 'none' }}
+                  >
+                    Start New Game
+                  </button>
+                  {/* Erase confirmation modal */}
+                  {showNewGameConfirm && (
+                    <div className="fixed inset-0 z-[9999] flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.7)' }} onClick={() => { setShowNewGameConfirm(false); setEraseConfirmText(''); }}>
+                      <div
+                        className="mx-4 w-full max-w-xs rounded-xl p-5"
+                        style={{ background: '#1e1610', border: '1px solid #3a2a1a', animation: 'fadeInUp 0.2s ease-out' }}
+                        onClick={e => e.stopPropagation()}
+                      >
+                        <h3 className="text-sm font-bold mb-2" style={{ color: '#d4442e' }}>Start New Game?</h3>
+                        <p className="text-xs mb-4" style={{ color: '#8a7a6a' }}>
+                          This will erase all progress ({studiedCount} words, stage {savedGame.stageNum}). Type <strong style={{ color: '#d4442e' }}>erase</strong> to confirm.
+                        </p>
                         <input
                           type="text"
+                          autoComplete="off"
                           value={eraseConfirmText}
                           onChange={e => setEraseConfirmText(e.target.value.toLowerCase())}
                           placeholder="type erase"
-                          className="flex-1 text-xs px-2 py-1 rounded"
-                          style={{ background: '#1a120c', color: '#d4c4a0', border: '1px solid #3a2a1a', outline: 'none' }}
+                          className="w-full text-sm px-3 py-2 rounded-lg mb-4"
+                          style={{ background: '#0f0a06', color: '#d4c4a0', border: '1px solid #3a2a1a', outline: 'none' }}
                           autoFocus
                         />
-                        <button
-                          onClick={() => {
-                            if (eraseConfirmText === 'erase') {
-                              setShowNewGameConfirm(false);
-                              setEraseConfirmText('');
-                              setShowSettings(false);
-                              setIsEndless(false);
-                              clearSave();
-                              setSrsMap({});
-                              setStageNum(1);
-                              setHskLevels(null);
-                              masterUsedThisGame.current = false;
-                              setGameState('hskSelect');
-                            }
-                          }}
-                          className="text-[10px] font-bold px-2 py-1 rounded transition-all"
-                          style={{
-                            background: eraseConfirmText === 'erase' ? '#a52422' : '#2a1a12',
-                            color: eraseConfirmText === 'erase' ? '#f5e6d0' : '#5a4a3a',
-                            border: 'none',
-                          }}
-                          disabled={eraseConfirmText !== 'erase'}
-                        >
-                          Confirm
-                        </button>
-                        <button
-                          onClick={() => { setShowNewGameConfirm(false); setEraseConfirmText(''); }}
-                          className="text-[10px]"
-                          style={{ color: '#7a6a52', padding: 0, background: 'none', border: 'none' }}
-                        >
-                          ✕
-                        </button>
+                        <div className="flex gap-2 justify-end">
+                          <button
+                            onClick={() => { setShowNewGameConfirm(false); setEraseConfirmText(''); }}
+                            className="text-xs px-4 py-2 rounded-lg"
+                            style={{ color: '#8a7a6a', background: '#2a1a12' }}
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            onClick={() => {
+                              if (eraseConfirmText === 'erase') {
+                                setShowNewGameConfirm(false);
+                                setEraseConfirmText('');
+                                setShowSettings(false);
+                                setIsEndless(false);
+                                clearSave();
+                                setSrsMap({});
+                                setStageNum(1);
+                                setHskLevels(null);
+                                masterUsedThisGame.current = false;
+                                setGameState('hskSelect');
+                              }
+                            }}
+                            className="text-xs font-bold px-4 py-2 rounded-lg transition-all"
+                            style={{
+                              background: eraseConfirmText === 'erase' ? '#a52422' : '#2a1a12',
+                              color: eraseConfirmText === 'erase' ? '#f5e6d0' : '#5a4a3a',
+                            }}
+                            disabled={eraseConfirmText !== 'erase'}
+                          >
+                            Erase & Reset
+                          </button>
+                        </div>
                       </div>
                     </div>
                   )}
@@ -11319,6 +11326,12 @@ export default function HanziSamurai() {
                     inputMode="text"
                     lang="zh-CN"
                     autoFocus
+                    autoComplete="off"
+                    autoCorrect="off"
+                    autoCapitalize="off"
+                    spellCheck={false}
+                    data-form-type="other"
+                    data-lpignore="true"
                     value={typingInput}
                     onChange={(e) => setTypingInput(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) handleTypingSubmit(); }}
