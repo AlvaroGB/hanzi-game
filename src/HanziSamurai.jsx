@@ -3318,6 +3318,8 @@ export default function HanziSamurai() {
   const keysRef = useRef({});
   const [reviewData, setReviewData] = useState([]);
   const [srsMap, setSrsMap] = useState({});
+  const srsMapRef = useRef(srsMap);
+  srsMapRef.current = srsMap; // keep ref in sync for game loop reads without re-mounting effect
   // vocabulary state removed — vocabulary screen reads directly from ALL_VOCAB + srsMap
   const [playerHP, setPlayerHP] = useState(5);
   const [stageNum, setStageNum] = useState(1);
@@ -5310,7 +5312,7 @@ export default function HanziSamurai() {
             s._endlessCarriedKills = s.enemiesKilled || 0;
           } else {
             // Normal mode: commit SRS immediately
-            const newMap = { ...srsMap };
+            const newMap = { ...srsMapRef.current };
             // Update SRS for collected scrolls (new words learned)
             if (s.pendingVocab && s.pendingVocab.length > 0) {
               s.pendingVocab.forEach(v => {
@@ -5359,7 +5361,7 @@ export default function HanziSamurai() {
             setWaveTransition({ wave: s._endlessNextWave });
             const carriedKills = s._endlessCarriedKills;
             setTimeout(() => {
-              const newSkills = selectStageSkills(ALL_VOCAB, srsMap, stageNum, hskLevels);
+              const newSkills = selectStageSkills(ALL_VOCAB, srsMapRef.current, stageNum, hskLevels);
               setStageSkills(newSkills);
               skillsRef.current = newSkills;
               initState(newSkills, s._endlessNextWave);
@@ -7460,7 +7462,7 @@ export default function HanziSamurai() {
     rafRef.current = requestAnimationFrame(loop);
     return () => { aborted = true; if (rafRef.current) cancelAnimationFrame(rafRef.current); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gameState, stageNum, srsMap, hskLevels]);
+  }, [gameState, stageNum, hskLevels]);
 
   // ── Tea House hooks (unconditional — before any early returns) ──
   const chatOpenedRef = useRef(false);
