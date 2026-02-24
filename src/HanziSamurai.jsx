@@ -882,7 +882,7 @@ const MUSIC_TRACKS = {
 // Map game states → pool name
 const STATE_TO_POOL = {
   menu: 'menu', hskSelect: 'menu', intro: 'menu', skillSelect: 'menu',
-  review: 'menu', vocabulary: 'menu', stats: 'menu', voiceChat: 'menu',
+  review: 'menu', vocabulary: 'menu', stats: 'menu', voiceChat: 'menu', forgeSpiceSelect: 'menu',
   playing: 'gameplay',
   gameover: 'gameover',
 };
@@ -8160,18 +8160,7 @@ export default function HanziSamurai() {
                   <button
                     onClick={menuAction(() => {
                       if (!canForge) return;
-                      const exercises = selectSentenceExercises(srsMap, null, 20, forgeSpice);
-                      if (exercises.length > 0) {
-                        setSentenceExercises(exercises);
-                        setSentenceIndex(0);
-                        setSentenceResults([]);
-                        setSentenceForgeMode('standalone');
-                        setSentenceAnswer(null);
-                        setSentenceFeedback(null);
-                        setOrderingPlaced([]);
-                        setForgeCheckpoint(false);
-                        setGameState('sentenceForge');
-                      }
+                      setGameState('forgeSpiceSelect');
                     })}
                     disabled={!canForge}
                     className={`${isPortrait ? 'py-2' : 'py-1.5'} text-xs font-bold rounded transition-all text-left px-3`}
@@ -10845,6 +10834,93 @@ export default function HanziSamurai() {
             >Back to Menu</button>
           </div>
         )}
+      </div>
+    );
+  }
+
+  // ============================================================
+  // FORGE SPICE SELECT — Choose difficulty before starting
+  // ============================================================
+  if (gameState === 'forgeSpiceSelect') {
+    const spiceDescriptions = {
+      1: { label: 'Mild', emoji: '🌿', desc: 'Short, simple sentences. Fill-in-the-blank only. Great for beginners or light practice.', color: '#6ab04c' },
+      2: { label: 'Warm', emoji: '🌶', desc: 'Slightly longer sentences. Listening drills appear. A gentle challenge.', color: '#f0932b' },
+      3: { label: 'Medium', emoji: '🌶🌶', desc: 'Balanced mix of all drill types — cloze, ordering, typing, and listening.', color: '#eb4d4b' },
+      4: { label: 'Hot', emoji: '🌶🌶🌶', desc: 'Longer sentences, more drill variety, trickier distractors. Tests real recall.', color: '#d63031' },
+      5: { label: 'Inferno', emoji: '🔥', desc: 'Maximum length and complexity. Every drill type from the start. No mercy.', color: '#c0392b' },
+    };
+
+    return (
+      <div className="w-screen h-[100dvh] bg-gradient-to-b from-stone-950 via-stone-900 to-stone-950 flex flex-col items-center justify-center" style={{ paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
+        <div className="w-full max-w-sm px-5" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
+          {/* Title */}
+          <div className="text-center mb-6">
+            <div className="text-2xl mb-1">⚒️</div>
+            <h2 className="text-lg font-bold text-amber-400" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>Forge</h2>
+            <p className="text-stone-500 text-xs mt-1">Choose your spice level</p>
+          </div>
+
+          {/* Spice options */}
+          <div className="space-y-2 mb-6">
+            {[1,2,3,4,5].map(level => {
+              const s = spiceDescriptions[level];
+              const selected = forgeSpice === level;
+              return (
+                <button
+                  key={level}
+                  onClick={() => setForgeSpice(level)}
+                  className="w-full text-left rounded-xl px-4 py-3 transition-all"
+                  style={{
+                    background: selected ? 'rgba(200,160,80,0.15)' : 'rgba(40,30,20,0.5)',
+                    border: selected ? `2px solid ${s.color}` : '2px solid rgba(60,45,30,0.3)',
+                  }}
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="text-lg w-8 text-center shrink-0">{s.emoji}</span>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-bold" style={{ color: selected ? s.color : '#8a7a6a' }}>{s.label}</span>
+                        <span className="text-[10px] text-stone-600">{level}/5</span>
+                      </div>
+                      <p className="text-[11px] leading-snug mt-0.5" style={{ color: selected ? '#b0a080' : '#6a5a4a' }}>{s.desc}</p>
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Start / Back buttons */}
+          <div className="flex gap-3">
+            <button
+              onClick={() => setGameState('menu')}
+              className="flex-1 py-3 rounded-xl text-sm font-bold transition-all"
+              style={{ background: '#2a1a12', color: '#8a7a6a', border: '1px solid #3a2a1a' }}
+            >
+              Back
+            </button>
+            <button
+              onClick={() => {
+                const exercises = selectSentenceExercises(srsMap, null, 20, forgeSpice);
+                if (exercises.length > 0) {
+                  setSentenceExercises(exercises);
+                  setSentenceIndex(0);
+                  setSentenceResults([]);
+                  setSentenceForgeMode('standalone');
+                  setSentenceAnswer(null);
+                  setSentenceFeedback(null);
+                  setOrderingPlaced([]);
+                  setForgeCheckpoint(false);
+                  setGameState('sentenceForge');
+                }
+              }}
+              className="flex-[2] py-3 rounded-xl text-sm font-bold transition-all active:scale-95"
+              style={{ background: '#c8a050', color: '#1a120c' }}
+            >
+              Start Forging
+            </button>
+          </div>
+        </div>
       </div>
     );
   }
