@@ -10194,6 +10194,25 @@ export default function HanziSamurai() {
     );
   }
 
+  // ── Tea House hooks (must be unconditional) ──
+  const chatOpenedRef = useRef(false);
+  // Auto-scroll chat to bottom
+  useEffect(() => {
+    if (gameState !== 'voiceChat') return;
+    if (chatScrollRef.current) {
+      chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
+    }
+  }); // eslint-disable-line react-hooks/exhaustive-deps
+  // Track whether the opening message was already sent this session
+  useEffect(() => {
+    if (gameState === 'voiceChat' && chatMessages.length === 0 && !chatLoading && !chatOpenedRef.current) {
+      chatOpenedRef.current = true;
+    }
+    if (gameState !== 'voiceChat') {
+      chatOpenedRef.current = false;
+    }
+  }, [gameState, chatMessages.length, chatLoading]);
+
   // ============================================================
   // VOICE CHAT — 🍵 Tea House
   // ============================================================
@@ -10304,6 +10323,13 @@ export default function HanziSamurai() {
       }
     };
 
+    // Auto-send opening message on first entry (triggered by ref flag from hook above)
+    if (chatOpenedRef.current && chatMessages.length === 0 && !chatLoading) {
+      chatOpenedRef.current = false;
+      // Use setTimeout to avoid calling setState during render
+      setTimeout(() => sendChatMessage('你好！'), 0);
+    }
+
     // ── Helper: play audio for a message ──
     const playChatAudio = (idx) => {
       const msg = chatMessages[idx];
@@ -10388,28 +10414,6 @@ export default function HanziSamurai() {
         }, 200);
       }
     };
-
-    // Auto-scroll chat to bottom
-    // eslint-disable-next-line
-    useEffect(() => {
-      if (chatScrollRef.current) {
-        chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
-      }
-    });
-
-    // Auto-send opening message on first entry
-    // eslint-disable-next-line
-    useEffect(() => {
-      if (chatMessages.length === 0 && !chatLoading) {
-        sendChatMessage('你好！');
-      }
-    }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-    // Check if a word is known by the user
-    const knownHanziSet = useRef(new Set());
-    knownHanziSet.current = new Set(
-      Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).map(id => VOCAB_BY_ID[id]?.hanzi).filter(Boolean)
-    );
 
     return (
       <div className="w-screen h-[100dvh] bg-gradient-to-b from-stone-950 via-stone-900 to-stone-950 flex flex-col overflow-hidden" style={{ paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
