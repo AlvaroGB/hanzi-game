@@ -3323,6 +3323,8 @@ export default function HanziSamurai() {
   // vocabulary state removed — vocabulary screen reads directly from ALL_VOCAB + srsMap
   const [playerHP, setPlayerHP] = useState(5);
   const [stageNum, setStageNum] = useState(1);
+  const stageNumRef = useRef(stageNum);
+  stageNumRef.current = stageNum; // keep ref in sync for game loop reads without re-mounting effect
   const [dialogueCapture, setDialogueCapture] = useState(null);
   const [scrollBanners, setScrollBanners] = useState([]);  // Array of banners for stacking
   const [chargingSkillIdx, setChargingSkillIdx] = useState(null);  // React state mirror for mobile button re-render
@@ -3338,6 +3340,8 @@ export default function HanziSamurai() {
   const [slowMoEnabled, setSlowMoEnabled] = useState(true);
   // HSK level toggles: null = auto (linear progression), [bool,bool,bool] = custom override
   const [hskLevels, setHskLevels] = useState(null);
+  const hskLevelsRef = useRef(hskLevels);
+  hskLevelsRef.current = hskLevels;
   const [stageSkills, setStageSkills] = useState([]);
   const [flippedCards, setFlippedCards] = useState([false, false, false, false]);
   const [reviewIndex, setReviewIndex] = useState(0);
@@ -5332,8 +5336,8 @@ export default function HanziSamurai() {
               });
             }
             setSrsMap(newMap);
-            saveGame(stageNum + 1, newMap, gameStatsRef.current);
-            setStageNum(stageNum + 1);
+            saveGame(stageNumRef.current + 1, newMap, gameStatsRef.current);
+            setStageNum(stageNumRef.current + 1);
           }
         }
 
@@ -5364,7 +5368,7 @@ export default function HanziSamurai() {
             setWaveTransition({ wave: s._endlessNextWave });
             const carriedKills = s._endlessCarriedKills;
             setTimeout(() => {
-              const newSkills = selectStageSkills(ALL_VOCAB, srsMapRef.current, stageNum, hskLevels);
+              const newSkills = selectStageSkills(ALL_VOCAB, srsMapRef.current, stageNumRef.current, hskLevelsRef.current);
               setStageSkills(newSkills);
               skillsRef.current = newSkills;
               initState(newSkills, s._endlessNextWave);
@@ -5408,7 +5412,7 @@ export default function HanziSamurai() {
       camera.apply(ctx, W, H, shakeOffset);
 
       // === THEMED BACKGROUND based on stage (read from ref to stay in sync during wave transitions) ===
-      const theme = LOCATION_THEMES[stage.themeIdx ?? ((stageNum - 1) % LOCATION_THEMES.length)];
+      const theme = LOCATION_THEMES[stage.themeIdx ?? ((stageNumRef.current - 1) % LOCATION_THEMES.length)];
 
       // Sky gradient based on theme
       const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
@@ -5422,7 +5426,7 @@ export default function HanziSamurai() {
       ctx.globalAlpha = theme.isMoon ? 0.05 : 0.03;
       for (let px = 0; px < W; px += 8) {
         for (let py = 0; py < H; py += 8) {
-          const noise = seededNoise(px * 0.08, py * 0.08, stageNum);
+          const noise = seededNoise(px * 0.08, py * 0.08, stageNumRef.current);
           if (noise > 0.6) {
             ctx.fillStyle = theme.isMoon ? 'rgba(255,255,255,0.1)' : `rgba(40,40,60,${noise * 0.03})`;
             ctx.fillRect(px, py, 3, 3);
@@ -7179,10 +7183,10 @@ export default function HanziSamurai() {
       }
 
       // --- RIGHT: Stage pill (no color dot, generous spacing) ---
-      const _hskEnabled = getEnabledHskLevels(stageNum, hskLevels);
+      const _hskEnabled = getEnabledHskLevels(stageNumRef.current, hskLevelsRef.current);
       const hskLabel = _hskEnabled.size === 3 ? 'HSK1-3' : [..._hskEnabled].sort().map(l => l).join('+');
       const hskPrefix = _hskEnabled.size === 3 ? hskLabel : `HSK${hskLabel}`;
-      const stageStr = s.isEndless ? `${hskPrefix}  ∞ W${s.endlessWave || 1}` : `${hskPrefix}  第${stageNum}關`;
+      const stageStr = s.isEndless ? `${hskPrefix}  ∞ W${s.endlessWave || 1}` : `${hskPrefix}  第${stageNumRef.current}關`;
       ctx.font = mob ? 'bold 12px sans-serif' : 'bold 10px sans-serif';
       const stageTW = ctx.measureText(stageStr).width;
       const stagePillW = stageTW + (mob ? 24 : 20);
@@ -7407,7 +7411,7 @@ export default function HanziSamurai() {
         ctx.textBaseline = 'middle';
 
         const cx = W / 2, cy = H / 2;
-        const stageLabel = isEndless ? `Wave ${s.endlessWave || 1}` : `Stage ${stageNum}`;
+        const stageLabel = isEndless ? `Wave ${s.endlessWave || 1}` : `Stage ${stageNumRef.current}`;
 
         // Stage number (small, above)
         ctx.font = 'bold 11px "Noto Serif SC", serif';
@@ -7465,7 +7469,10 @@ export default function HanziSamurai() {
     rafRef.current = requestAnimationFrame(loop);
     return () => { aborted = true; if (rafRef.current) cancelAnimationFrame(rafRef.current); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gameState, stageNum, hskLevels]);
+  // stageNum and hskLevels removed from deps — read via refs to avoid
+  // tearing down the RAF loop mid-gameplay (causes canvas corruption).
+  // Same pattern as srsMapRef (commit b12ba61).
+  }, [gameState]);
 
   // ── Tea House hooks (unconditional — before any early returns) ──
   const chatOpenedRef = useRef(false);
