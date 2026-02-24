@@ -42,9 +42,9 @@ CRITICAL OUTPUT RULES:
 - Double-check pinyin matches content character by character before responding.
 
 JSON format:
-{"content":"Chinese text","pinyin":"Exact pinyin with tone marks","english":"English translation","newWords":["hanzi"],"learnedFacts":[]}
+{"content":"Chinese text","pinyin":"Exact pinyin with tone marks","english":"English translation","newWords":[{"zh":"hanzi","py":"pīnyīn","en":"meaning"}],"learnedFacts":[]}
 
-- newWords: Chinese characters of words used that are NOT in the student's known words list. Can be empty [].
+- newWords: Words/phrases used that are NOT in the student's known words list. Each entry has zh (Chinese), py (pinyin with tones), en (short English meaning). Can be empty [].
 - learnedFacts: SHORT English phrases about NEW things you just learned about the student in THIS message. Examples: "has a sister", "lives in Madrid", "likes spicy food", "works as engineer". Only add genuinely new facts — not things already in the STUDENT MEMORY below. Usually empty []. Max 2 facts per response.`;
 
 const GAME_PROMPTS = {
