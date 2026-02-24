@@ -67,7 +67,7 @@ export default async function handler(req, res) {
     }));
 
     const response = await client.messages.create({
-      model: 'claude-sonnet-4-20250514',
+      model: 'claude-haiku-4-5-20251001',
       max_tokens: 256,
       system: systemPrompt,
       messages: claudeMessages,
@@ -93,7 +93,11 @@ export default async function handler(req, res) {
 
     return res.status(200).json(parsed);
   } catch (err) {
-    console.error('Chat API error:', err);
-    return res.status(500).json({ error: 'Failed to generate response' });
+    console.error('Chat API error:', err?.status, err?.message || err);
+    const status = err?.status || 500;
+    const msg = err?.status === 401 ? 'Invalid API key — check ANTHROPIC_API_KEY in Vercel settings'
+      : err?.status === 429 ? 'Rate limited — try again in a moment'
+      : err?.message || 'Failed to generate response';
+    return res.status(status >= 400 && status < 600 ? status : 500).json({ error: msg });
   }
 }
