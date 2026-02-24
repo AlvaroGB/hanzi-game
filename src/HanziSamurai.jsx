@@ -3314,6 +3314,7 @@ export default function HanziSamurai() {
   const [chargingSkillIdx, setChargingSkillIdx] = useState(null);  // React state mirror for mobile button re-render
   const [showNewGameConfirm, setShowNewGameConfirm] = useState(false);
   const [eraseConfirmText, setEraseConfirmText] = useState('');
+  const [showExternalLinkConfirm, setShowExternalLinkConfirm] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
   const [feedbackText, setFeedbackText] = useState('');
@@ -7452,6 +7453,24 @@ export default function HanziSamurai() {
     }
   }, [gameState, chatMessages.length, chatLoading]);
 
+  // Visual viewport height tracking — keyboard-aware layout for Tea House
+  const [vvHeight, setVvHeight] = useState(null);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const onResize = () => setVvHeight(vv.height);
+    vv.addEventListener('resize', onResize);
+    return () => vv.removeEventListener('resize', onResize);
+  }, []);
+
+  // Auto-scroll chat when keyboard opens (viewport shrinks)
+  useEffect(() => {
+    if (gameState !== 'voiceChat' || !vvHeight) return;
+    if (chatScrollRef.current) {
+      chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
+    }
+  }, [vvHeight, gameState]);
+
   // ============================================================
   // SKILL SELECT SCREEN (Mobile-friendly grid layout)
   // ============================================================
@@ -8243,12 +8262,38 @@ export default function HanziSamurai() {
 
             {/* Support the Developer — golden highlight */}
             <button
-              onClick={() => window.open('https://ko-fi.com/alvarogarcia3724', '_blank', 'noopener')}
+              onClick={() => setShowExternalLinkConfirm(true)}
               className={`w-full ${isPortrait ? 'py-2' : 'py-1.5'} text-[11px] font-bold rounded transition-all text-center`}
               style={{ background: 'rgba(200,160,80,0.15)', color: '#e8c868', border: '1px solid rgba(200,160,80,0.4)' }}
             >
               Support the Developer
             </button>
+
+            {/* External link confirmation modal */}
+            {showExternalLinkConfirm && (
+              <div className="fixed inset-0 z-[9999] flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.7)' }} onClick={() => setShowExternalLinkConfirm(false)}>
+                <div className="mx-4 p-5 rounded-xl max-w-sm w-full text-center" style={{ background: '#1a0f0a', border: '1px solid rgba(200,160,80,0.3)' }} onClick={e => e.stopPropagation()}>
+                  <p className="text-amber-400 font-bold text-sm mb-2">Leaving Hanzi Samurai</p>
+                  <p className="text-stone-400 text-xs mb-4">You'll be taken to an external site (ko-fi.com). Your game progress is saved automatically.</p>
+                  <div className="flex gap-3 justify-center">
+                    <button
+                      onClick={() => setShowExternalLinkConfirm(false)}
+                      className="px-4 py-2 rounded-lg text-xs font-bold transition-all"
+                      style={{ background: 'rgba(60,45,30,0.5)', color: '#8a7a6a', border: '1px solid rgba(100,80,60,0.3)' }}
+                    >
+                      Stay
+                    </button>
+                    <button
+                      onClick={() => { setShowExternalLinkConfirm(false); window.open('https://ko-fi.com/alvarogarcia3724', '_blank', 'noopener'); }}
+                      className="px-4 py-2 rounded-lg text-xs font-bold transition-all"
+                      style={{ background: 'rgba(200,160,80,0.25)', color: '#e8c868', border: '1px solid rgba(200,160,80,0.4)' }}
+                    >
+                      Continue to Ko-fi
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
 
           </div>
 
@@ -10446,7 +10491,7 @@ export default function HanziSamurai() {
     };
 
     return (
-      <div className="w-screen h-[100dvh] bg-gradient-to-b from-stone-950 via-stone-900 to-stone-950 flex flex-col overflow-hidden" style={{ paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
+      <div className="w-screen bg-gradient-to-b from-stone-950 via-stone-900 to-stone-950 flex flex-col overflow-hidden" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
 
         {/* Header */}
         <div className="px-3 md:px-6 py-2 md:py-3 border-b border-stone-700/50 shrink-0">
@@ -10466,7 +10511,7 @@ export default function HanziSamurai() {
                   border: `1px solid ${chatSlowMode ? 'rgba(200,160,80,0.5)' : 'rgba(80,60,40,0.3)'}`,
                 }}
               >
-                0.75x
+                Slow
               </button>
               <button
                 onClick={() => {
@@ -10570,28 +10615,32 @@ export default function HanziSamurai() {
 
         {/* Input area */}
         <div className="px-3 md:px-6 py-2 md:py-3 border-t border-stone-700/50 shrink-0">
-          <div className="max-w-2xl mx-auto space-y-2">
+          <form autoComplete="off" onSubmit={e => { e.preventDefault(); if (chatInput.trim()) sendChatMessage(chatInput.trim()); }} className="max-w-2xl mx-auto space-y-2">
             {/* Text input + send */}
             <div className="flex items-center gap-2">
               <input
-                type="text"
+                type="search"
+                name="hanzi-chat-zh-input"
+                id="hanzi-chat-zh-input"
                 inputMode="text"
+                enterKeyHint="send"
                 lang="zh-CN"
                 autoComplete="off"
                 autoCorrect="off"
                 autoCapitalize="off"
                 spellCheck={false}
+                aria-autocomplete="none"
                 data-form-type="other"
                 data-lpignore="true"
+                data-1p-ignore="true"
                 value={chatInput}
                 onChange={e => setChatInput(e.target.value)}
-                onKeyDown={e => { if (e.key === 'Enter' && chatInput.trim()) sendChatMessage(chatInput.trim()); }}
                 placeholder="Type in Chinese..."
-                className="flex-1 bg-stone-800/50 border border-stone-700/30 rounded-lg px-3 py-2 md:py-2 text-sm text-stone-200 placeholder-stone-600 outline-none focus:border-amber-600/40 transition-colors"
+                className="flex-1 bg-stone-800/50 border border-stone-700/30 rounded-lg px-3 py-2 md:py-2 text-sm text-stone-200 placeholder-stone-600 outline-none focus:border-amber-600/40 transition-colors [&::-webkit-search-decoration]:hidden [&::-webkit-search-cancel-button]:hidden"
                 disabled={chatLoading}
               />
               <button
-                onClick={() => { if (chatInput.trim()) sendChatMessage(chatInput.trim()); }}
+                type="submit"
                 disabled={!chatInput.trim() || chatLoading}
                 className="px-4 py-2 md:py-2 rounded-lg text-sm font-bold transition-all"
                 style={{
@@ -10607,6 +10656,7 @@ export default function HanziSamurai() {
 
             {/* Push-to-talk mic button */}
             <button
+              type="button"
               onMouseDown={startChatRecording}
               onMouseUp={stopChatRecording}
               onMouseLeave={() => { if (chatRecording) stopChatRecording(); }}
@@ -10625,7 +10675,7 @@ export default function HanziSamurai() {
             >
               {chatRecording ? '🔴 Recording... release to send' : '🎤 Hold to speak'}
             </button>
-          </div>
+          </form>
         </div>
       </div>
     );
