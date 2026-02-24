@@ -3299,6 +3299,16 @@ function IntroStoryScreen({ pages, onDone }) {
 // MAIN COMPONENT
 // ============================================================
 export default function HanziSamurai() {
+  // ── Password gate ──
+  const [gamePassword, setGamePassword] = useState(() => {
+    try { return sessionStorage.getItem('hanzi_game_pw') || ''; } catch { return ''; }
+  });
+  const [passwordVerified, setPasswordVerified] = useState(() => {
+    try { return sessionStorage.getItem('hanzi_game_pw_ok') === '1'; } catch { return false; }
+  });
+  const [passwordInput, setPasswordInput] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+
   const canvasRef = useRef(null);
   const containerRef = useRef(null);
   const [gameState, setGameState] = useState('menu');
@@ -7488,6 +7498,62 @@ export default function HanziSamurai() {
     maxHeight: '100dvh',
   };
 
+  // ── Password gate — protect API keys from unauthorized access ──
+  if (!passwordVerified) {
+    const handlePasswordSubmit = async (e) => {
+      e.preventDefault();
+      setPasswordError('');
+      try {
+        const resp = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-game-password': passwordInput },
+          body: JSON.stringify({ messages: [{ role: 'user', content: 'ping' }], vocabContext: { knownWords: [], weakWords: [], recentWords: [], hskLevel: 1, studiedCount: 0, studentFacts: [] } }),
+        });
+        if (resp.status === 401) {
+          setPasswordError('Wrong password');
+          return;
+        }
+        // Password works (or no password configured — 200 or other non-401)
+        setGamePassword(passwordInput);
+        setPasswordVerified(true);
+        try {
+          sessionStorage.setItem('hanzi_game_pw', passwordInput);
+          sessionStorage.setItem('hanzi_game_pw_ok', '1');
+        } catch (_) {}
+      } catch {
+        // Network error — let them through (game works offline for non-API features)
+        setGamePassword(passwordInput);
+        setPasswordVerified(true);
+        try {
+          sessionStorage.setItem('hanzi_game_pw', passwordInput);
+          sessionStorage.setItem('hanzi_game_pw_ok', '1');
+        } catch (_) {}
+      }
+    };
+    return (
+      <div className="w-screen h-[100dvh] bg-slate-900 flex flex-col items-center justify-center gap-6" style={{ padding: '32px' }}>
+        <div className="text-center">
+          <h1 className="text-4xl font-bold text-amber-400 mb-2" style={{ textShadow: '0 0 30px rgba(255,200,0,0.5)' }}>汉字侠</h1>
+          <p className="text-amber-200 text-lg">Hanzi Samurai</p>
+        </div>
+        <form onSubmit={handlePasswordSubmit} className="flex flex-col items-center gap-3 w-full max-w-xs">
+          <input
+            type="password"
+            value={passwordInput}
+            onChange={(e) => setPasswordInput(e.target.value)}
+            placeholder="Enter password"
+            autoFocus
+            className="w-full px-4 py-3 rounded-lg bg-stone-800 text-stone-200 border border-stone-600 focus:border-amber-500 focus:outline-none text-center"
+          />
+          {passwordError && <p className="text-red-400 text-xs">{passwordError}</p>}
+          <button type="submit" className="px-6 py-2.5 bg-amber-700 hover:bg-amber-600 text-amber-100 rounded-lg font-bold text-sm transition-colors">
+            Enter
+          </button>
+        </form>
+      </div>
+    );
+  }
+
   // Auth loading screen
   if (authLoading) {
     return (
@@ -10310,7 +10376,7 @@ export default function HanziSamurai() {
         const apiMessages = newMessages.map(m => ({ role: m.role, content: m.content }));
         const resp = await fetch('/api/chat', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'x-game-password': gamePassword },
           body: JSON.stringify({ messages: apiMessages, vocabContext, gameMode: gameModeOverride ?? chatGameMode }),
         });
         if (!resp.ok) {
@@ -10371,7 +10437,7 @@ export default function HanziSamurai() {
         if (data.content) {
           fetch('/api/tts', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', 'x-game-password': gamePassword },
             body: JSON.stringify({ text: data.content, speed: chatSlowMode ? 0.75 : 1.0 }),
           })
             .then(r => r.ok ? r.blob() : null)
@@ -10407,7 +10473,7 @@ export default function HanziSamurai() {
           const vocabContext = buildVocabContext();
           const resp = await fetch('/api/chat', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', 'x-game-password': gamePassword },
             body: JSON.stringify({
               messages: [{ role: 'user', content: chatGameMode
                 ? `Start the ${chatGameMode} game with the student (this is an automatic game start)`

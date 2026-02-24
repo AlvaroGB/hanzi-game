@@ -158,6 +158,14 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
+  // Password gate — protect API keys from unauthorized use
+  if (process.env.GAME_PASSWORD) {
+    const pw = req.headers['x-game-password'];
+    if (pw !== process.env.GAME_PASSWORD) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+  }
+
   if (!process.env.ANTHROPIC_API_KEY) {
     return res.status(500).json({ error: 'ANTHROPIC_API_KEY not configured' });
   }
