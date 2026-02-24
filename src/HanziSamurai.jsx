@@ -617,6 +617,8 @@ let _slowMoEnabled = true; // Toggled by settings
 
 // Auto-fullscreen: request on first meaningful button press
 const tryFullscreen = () => {
+  // Only request fullscreen on mobile/TWA — desktop browsers should stay windowed
+  if (!/Mobi|Android/i.test(navigator.userAgent)) return;
   if (document.fullscreenElement) return;
   const el = document.documentElement;
   (el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen)?.call(el)?.catch(() => {});
@@ -8200,7 +8202,7 @@ export default function HanziSamurai() {
         <div className={`relative z-10 flex items-center justify-center w-full max-w-[700px] px-4 ${isPortrait ? 'flex-col-reverse gap-8 pt-6' : 'flex-row gap-8'}`}>
 
           {/* LEFT SIDE — Navigation */}
-          <div className={`flex flex-col shrink-0 ${isPortrait ? 'gap-2.5 w-full max-w-[340px]' : 'gap-2 w-56'}`}>
+          <div className={`flex flex-col shrink-0 ${isPortrait ? 'gap-2.5 w-full max-w-[340px]' : 'gap-2 w-60'}`}>
             {/* Journey — full width, primary */}
             {!savedGame && (
               <button
@@ -8216,7 +8218,7 @@ export default function HanziSamurai() {
                 className={`w-full ${isPortrait ? 'py-2.5' : 'py-2'} text-sm font-bold rounded transition-all text-left px-4`}
                 style={{ background: '#a52422', color: '#f5e6d0', borderLeft: '3px solid #d4442e' }}
               >
-                ⚔️ Journey <span className="font-normal" style={{ color: '#d4a080', fontSize: '10px' }}>(discover)</span>
+                ⚔️ Journey
               </button>
             )}
             {savedGame && (
@@ -8234,7 +8236,7 @@ export default function HanziSamurai() {
                 className={`w-full ${isPortrait ? 'py-2.5' : 'py-2'} text-sm font-bold rounded transition-all text-left px-4`}
                 style={{ background: '#a52422', color: '#f5e6d0', borderLeft: '3px solid #d4442e' }}
               >
-                <span className="block">⚔️ Journey <span className="font-normal" style={{ color: '#d4a080', fontSize: '10px' }}>(discover)</span></span>
+                <span className="block">⚔️ Journey</span>
                 <span className="block text-[10px] font-normal" style={{ color: '#d4a080' }}>
                   Stage {savedGame.stageNum} • {studiedCount} words • HSK {getMaxHsk(savedGame.stageNum)}
                 </span>
@@ -8322,7 +8324,7 @@ export default function HanziSamurai() {
                       opacity: canTalk ? 1 : 0.5,
                     }}
                   >
-                    <span className="block">🍵 Tea House</span>
+                    <span className="block whitespace-nowrap">🍵 Tea House</span>
                     {!canTalk && <span className="block text-[9px] font-normal" style={{ color: '#5a4a3a' }}>{studiedWords}/30 words</span>}
                   </button>
                 );
@@ -11487,108 +11489,139 @@ export default function HanziSamurai() {
       setTimeout(() => speakChinese(exercise.audioWord), 400);
     }
 
+    // Derived spice colors for the vibrant redesign
+    const spiceDark = { 1: '20,60,40', 2: '50,38,10', 3: '50,28,12', 4: '50,14,14', 5: '50,12,20' };
+    const darkRgb = spiceDark[forgeSpice] || '50,28,12';
+
+    // Shared next-button renderer
+    const nextBtn = (
+      <button
+        onClick={handleNextExercise}
+        className="px-10 py-3.5 text-white font-bold rounded-2xl text-base transition-all active:scale-[0.97]"
+        style={{ background: `linear-gradient(135deg, rgb(${spiceRgb}), rgba(${spiceRgb},0.6))`, boxShadow: `0 6px 24px rgba(${spiceRgb},0.35), inset 0 1px 0 rgba(255,255,255,0.15)` }}
+      >
+        Next →
+      </button>
+    );
+
+    // Shared grammar hint renderer
+    const hintCard = grammarHint && (
+      <div className="rounded-2xl px-4 py-3 text-left max-w-sm mx-auto mb-4" style={{ background: `rgba(${spiceRgb},0.08)`, border: `1px solid rgba(${spiceRgb},0.2)`, boxShadow: `0 2px 12px rgba(${spiceRgb},0.08)` }}>
+        <div className="text-xs font-bold mb-1" style={{ color: `rgb(${spiceRgb})` }}>💡 {grammarHint.word || 'Grammar'}</div>
+        <div className="text-stone-300 text-xs mb-0.5">{grammarHint.pattern}</div>
+        <div className="text-stone-500 text-xs">{grammarHint.tip}</div>
+      </div>
+    );
+
     return (
-      <div className="w-screen h-[100dvh] flex flex-col overflow-hidden" style={{ background: `linear-gradient(180deg, rgba(${spiceRgb},0.06) 0%, #0c0a09 15%, #0c0a09 85%, rgba(${spiceRgb},0.04) 100%)`, paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', animation: 'screenFadeIn 0.5s ease-out' }}>
+      <div className="w-screen h-[100dvh] flex flex-col overflow-hidden" style={{
+        background: `radial-gradient(ellipse at 50% 0%, rgba(${spiceRgb},0.15) 0%, rgba(${darkRgb},0.6) 40%, #0a0a0a 70%)`,
+        paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', animation: 'screenFadeIn 0.5s ease-out',
+      }}>
+
+        {/* Decorative background elements */}
+        <div className="absolute inset-0 pointer-events-none overflow-hidden">
+          <div className="absolute" style={{ width: '300px', height: '300px', top: '-80px', right: '-60px', background: `radial-gradient(circle, rgba(${spiceRgb},0.08) 0%, transparent 70%)`, borderRadius: '50%' }} />
+          <div className="absolute" style={{ width: '200px', height: '200px', bottom: '10%', left: '-40px', background: `radial-gradient(circle, rgba(${spiceRgb},0.05) 0%, transparent 70%)`, borderRadius: '50%' }} />
+        </div>
 
         {/* Header */}
-        <div className="px-4 md:px-6 pt-3 pb-2 shrink-0 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="text-base md:text-lg">⚒️</span>
-            <span className="text-sm md:text-base font-bold" style={{ color: `rgb(${spiceRgb})` }}>Forge</span>
-            <span className="text-stone-600 text-xs md:text-sm">{sentenceForgeMode === 'standalone' ? `${(sentenceIndex % 20) + 1}/20` : `${sentenceIndex + 1}/${totalExercises}`}</span>
+        <div className="relative z-10 px-4 md:px-6 pt-3 pb-2 shrink-0 flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <span className="text-lg md:text-xl" style={{ filter: `drop-shadow(0 0 8px rgba(${spiceRgb},0.5))` }}>⚒️</span>
+            <span className="text-sm md:text-base font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: `rgb(${spiceRgb})` }}>FORGE</span>
+            <span className="text-xs md:text-sm font-medium px-2 py-0.5 rounded-full" style={{ background: `rgba(${spiceRgb},0.12)`, color: `rgba(${spiceRgb},0.8)` }}>
+              {sentenceForgeMode === 'standalone' ? `${(sentenceIndex % 20) + 1}/20` : `${sentenceIndex + 1}/${totalExercises}`}
+            </span>
           </div>
           <div className="flex items-center gap-3">
             {sentenceForgeMode === 'standalone' && (
-              <div className="flex items-center gap-0.5">
+              <div className="flex items-center gap-0.5 px-2 py-1 rounded-full" style={{ background: 'rgba(255,255,255,0.04)' }}>
                 {[1,2,3,4,5].map(level => (
                   <button
                     key={level}
                     onClick={() => setForgeSpice(level)}
-                    className="text-base transition-all px-0.5"
-                    style={{ opacity: level <= forgeSpice ? 1 : 0.25, filter: level <= forgeSpice ? 'none' : 'grayscale(1)' }}
-                    title={`${SPICE_PROFILES[level].label} (${level}/5)`}
-                  >
-                    🌶
-                  </button>
+                    className="text-sm transition-all px-0.5"
+                    style={{ opacity: level <= forgeSpice ? 1 : 0.2, filter: level <= forgeSpice ? 'none' : 'grayscale(1)' }}
+                  >🌶</button>
                 ))}
               </div>
             )}
-            <button
-              onClick={finishSentenceForge}
-              className="text-stone-500 hover:text-stone-300 text-sm transition-colors px-2 py-1"
-            >✕</button>
+            <button onClick={finishSentenceForge} className="w-8 h-8 rounded-full flex items-center justify-center transition-all" style={{ background: 'rgba(255,255,255,0.06)', color: '#888' }}>✕</button>
           </div>
         </div>
 
-        {/* Progress bar */}
-        <div className="px-4 md:px-6 pb-3">
-          <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.06)' }}>
+        {/* Progress bar — thicker with glow */}
+        <div className="relative z-10 px-4 md:px-6 pb-3">
+          <div className="h-2 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.06)' }}>
             <div
-              className="h-full rounded-full transition-all duration-300"
+              className="h-full rounded-full transition-all duration-500 ease-out"
               style={{
                 width: `${(((sentenceForgeMode === 'standalone' ? sentenceIndex % 20 : sentenceIndex) + (sentenceFeedback ? 1 : 0)) / (sentenceForgeMode === 'standalone' ? 20 : totalExercises)) * 100}%`,
-                background: `linear-gradient(90deg, rgba(${spiceRgb},0.7), rgb(${spiceRgb}))`,
-                boxShadow: `0 0 12px rgba(${spiceRgb},0.3)`,
+                background: `linear-gradient(90deg, rgba(${spiceRgb},0.5), rgb(${spiceRgb}))`,
+                boxShadow: `0 0 16px rgba(${spiceRgb},0.4), 0 0 4px rgba(${spiceRgb},0.6)`,
               }}
             />
           </div>
         </div>
 
         {/* Exercise content */}
-        <div className="flex-1 flex flex-col items-center justify-center px-5 md:px-8 overflow-y-auto">
+        <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-5 md:px-8 overflow-y-auto">
 
-          {/* Checkpoint screen — every 20 exercises */}
+          {/* ===== CHECKPOINT ===== */}
           {forgeCheckpoint && (
-            <div className="w-full max-w-md text-center" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
-              <div className="text-4xl mb-4" style={{ filter: `drop-shadow(0 0 16px rgba(${spiceRgb},0.4))` }}>⚒️</div>
-              <h3 className="text-xl font-bold mb-1" style={{ fontFamily: "'Cinzel', serif", color: `rgb(${spiceRgb})` }}>Checkpoint</h3>
+            <div className="w-full max-w-md text-center" style={{ animation: 'fadeInUp 0.4s ease-out' }}>
+              <div className="text-5xl mb-4" style={{ filter: `drop-shadow(0 0 24px rgba(${spiceRgb},0.5))` }}>⚒️</div>
+              <h3 className="text-2xl font-black mb-1 tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: `rgb(${spiceRgb})` }}>Checkpoint</h3>
               <p className="text-stone-500 text-sm mb-6">{sentenceIndex + 1} exercises completed</p>
-              <div className="rounded-2xl p-5 mb-8" style={{ background: `rgba(${spiceRgb},0.06)`, border: `1px solid rgba(${spiceRgb},0.15)`, animation: 'fadeInUp 0.3s ease-out 0.1s both' }}>
+              <div className="rounded-3xl p-6 mb-8" style={{
+                background: `linear-gradient(135deg, rgba(${spiceRgb},0.1), rgba(${spiceRgb},0.04))`,
+                border: `1px solid rgba(${spiceRgb},0.2)`,
+                boxShadow: `0 8px 32px rgba(${spiceRgb},0.1)`,
+              }}>
                 <div className="flex items-center justify-around text-center">
                   <div>
-                    <div className="text-3xl font-bold text-emerald-400">{sentenceResults.filter(r => r.correct).length}</div>
-                    <div className="text-xs text-stone-500 mt-1">Correct</div>
+                    <div className="text-4xl font-black text-emerald-400" style={{ textShadow: '0 0 20px rgba(52,211,153,0.3)' }}>{sentenceResults.filter(r => r.correct).length}</div>
+                    <div className="text-xs text-emerald-400/60 mt-1 font-medium">Correct</div>
                   </div>
-                  <div className="w-px h-10" style={{ background: `rgba(${spiceRgb},0.15)` }} />
+                  <div className="w-px h-12" style={{ background: `rgba(${spiceRgb},0.2)` }} />
                   <div>
-                    <div className="text-3xl font-bold text-red-400">{sentenceResults.filter(r => !r.correct).length}</div>
-                    <div className="text-xs text-stone-500 mt-1">Wrong</div>
+                    <div className="text-4xl font-black text-red-400" style={{ textShadow: '0 0 20px rgba(248,113,113,0.3)' }}>{sentenceResults.filter(r => !r.correct).length}</div>
+                    <div className="text-xs text-red-400/60 mt-1 font-medium">Wrong</div>
                   </div>
-                  <div className="w-px h-10" style={{ background: `rgba(${spiceRgb},0.15)` }} />
+                  <div className="w-px h-12" style={{ background: `rgba(${spiceRgb},0.2)` }} />
                   <div>
-                    <div className="text-3xl font-bold" style={{ color: `rgb(${spiceRgb})` }}>{sentenceStats.streak > 0 ? `🔥 ${sentenceStats.streak}` : '0'}</div>
-                    <div className="text-xs text-stone-500 mt-1">Streak</div>
+                    <div className="text-4xl font-black" style={{ color: `rgb(${spiceRgb})`, textShadow: `0 0 20px rgba(${spiceRgb},0.3)` }}>{sentenceStats.streak > 0 ? sentenceStats.streak : '0'}</div>
+                    <div className="text-xs mt-1 font-medium" style={{ color: `rgba(${spiceRgb},0.6)` }}>{sentenceStats.streak > 0 ? '🔥 Streak' : 'Streak'}</div>
                   </div>
                 </div>
               </div>
               <div className="flex flex-col gap-3">
-                <button
-                  onClick={handleForgeCheckpointContinue}
-                  className="w-full py-4 text-white font-bold rounded-2xl text-base transition-all active:scale-[0.97]"
-                  style={{ background: `linear-gradient(135deg, rgb(${spiceRgb}), rgba(${spiceRgb},0.7))`, boxShadow: `0 4px 20px rgba(${spiceRgb},0.3)` }}
-                >
-                  Keep going →
+                <button onClick={handleForgeCheckpointContinue} className="w-full py-4 text-white font-bold rounded-2xl text-base transition-all active:scale-[0.97]" style={{ background: `linear-gradient(135deg, rgb(${spiceRgb}), rgba(${spiceRgb},0.6))`, boxShadow: `0 6px 24px rgba(${spiceRgb},0.35), inset 0 1px 0 rgba(255,255,255,0.15)` }}>
+                  Keep forging →
                 </button>
-                <button
-                  onClick={finishSentenceForge}
-                  className="w-full py-3 text-stone-400 rounded-2xl text-sm transition-colors hover:text-stone-300"
-                  style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.06)' }}
-                >
+                <button onClick={finishSentenceForge} className="w-full py-3 rounded-2xl text-sm transition-all" style={{ color: 'rgba(255,255,255,0.4)', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.06)' }}>
                   Take a break
                 </button>
               </div>
             </div>
           )}
 
+          {/* ===== CLOZE ===== */}
           {!forgeCheckpoint && exercise && exercise.type === 'cloze' && (
             <div className="w-full max-w-lg" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
-              {/* Sentence with blank */}
               <div className="text-center mb-8 md:mb-6">
+                {/* Exercise type label */}
+                <div className="text-[10px] font-bold tracking-widest uppercase mb-4" style={{ color: `rgba(${spiceRgb},0.5)` }}>Fill in the blank</div>
                 <div className="text-2xl md:text-3xl font-bold text-white mb-3 leading-relaxed" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>
                   {exercise.tokens.map((t, i) => (
                     <span key={i}>
                       {i === exercise.blankIndex ? (
-                        <span className="inline-block min-w-[2em] mx-0.5 border-b border-current" style={{ color: sentenceFeedback === 'correct' ? '#34d399' : sentenceFeedback === 'wrong' ? '#f87171' : `rgb(${spiceRgb})` }}>
+                        <span className="inline-block min-w-[2em] mx-0.5 pb-0.5" style={{
+                          color: sentenceFeedback === 'correct' ? '#34d399' : sentenceFeedback === 'wrong' ? '#f87171' : `rgb(${spiceRgb})`,
+                          borderBottom: `2px solid ${sentenceFeedback === 'correct' ? 'rgba(52,211,153,0.5)' : sentenceFeedback === 'wrong' ? 'rgba(248,113,113,0.5)' : `rgba(${spiceRgb},0.5)`}`,
+                          textShadow: sentenceFeedback ? 'none' : `0 0 16px rgba(${spiceRgb},0.3)`,
+                        }}>
                           {sentenceFeedback ? exercise.answer : '____'}
                         </span>
                       ) : (
@@ -11602,12 +11635,10 @@ export default function HanziSamurai() {
                   {exercise.tokens.map((t, i) => (
                     <span key={i}>
                       {i === exercise.blankIndex ? (
-                        <span className={`${sentenceFeedback ? 'text-amber-400' : 'text-amber-500/50'}`}>
+                        <span style={{ color: sentenceFeedback ? `rgb(${spiceRgb})` : `rgba(${spiceRgb},0.4)` }}>
                           {sentenceFeedback ? exercise.tokens[exercise.blankIndex].pinyin : '____'}
                         </span>
-                      ) : (
-                        <span>{t.pinyin}</span>
-                      )}
+                      ) : <span>{t.pinyin}</span>}
                       {i < exercise.tokens.length - 1 ? ' ' : ''}
                     </span>
                   ))}
@@ -11615,54 +11646,41 @@ export default function HanziSamurai() {
                 <div className="text-stone-400 text-sm md:text-base italic">"{exercise.sentence.en}"</div>
               </div>
 
-              {/* Options */}
               {!sentenceFeedback && (
                 <div className="flex flex-wrap justify-center gap-3 md:gap-4">
                   {exercise.options.map((opt, i) => (
                     <button
                       key={i}
                       onClick={() => handleClozeSelect(opt, i)}
-                      className="rounded-2xl px-5 md:px-6 py-3 md:py-4 text-center active:scale-95 transition-all min-w-[72px] md:min-w-[90px]"
-                      style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.04)' }}
-                      onPointerEnter={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.4)`; e.currentTarget.style.background = `rgba(${spiceRgb},0.08)`; }}
-                      onPointerLeave={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)'; e.currentTarget.style.background = 'rgba(255,255,255,0.04)'; }}
+                      className="rounded-2xl px-5 md:px-7 py-3.5 md:py-4 text-center active:scale-95 transition-all min-w-[80px] md:min-w-[96px]"
+                      style={{ background: `rgba(${spiceRgb},0.06)`, border: `1px solid rgba(${spiceRgb},0.15)`, boxShadow: `0 2px 8px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.04)` }}
+                      onPointerEnter={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.5)`; e.currentTarget.style.background = `rgba(${spiceRgb},0.12)`; e.currentTarget.style.boxShadow = `0 4px 16px rgba(${spiceRgb},0.15), inset 0 1px 0 rgba(255,255,255,0.04)`; }}
+                      onPointerLeave={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.15)`; e.currentTarget.style.background = `rgba(${spiceRgb},0.06)`; e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.04)'; }}
                     >
                       <div className="text-xl md:text-2xl font-bold text-white" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{opt.hanzi}</div>
-                      <div className="text-xs md:text-sm text-stone-500 mt-1">{opt.pinyin}</div>
+                      <div className="text-xs md:text-sm mt-1" style={{ color: `rgba(${spiceRgb},0.6)` }}>{opt.pinyin}</div>
                     </button>
                   ))}
                 </div>
               )}
 
-              {/* Feedback */}
               {sentenceFeedback && (
                 <div className="text-center" style={{ animation: 'fadeInUp 0.2s ease-out' }}>
                   {sentenceFeedback === 'correct' ? (
-                    <div className="text-emerald-400 text-lg font-bold mb-4">✓ Correct!</div>
+                    <div className="text-emerald-400 text-xl font-black mb-5" style={{ textShadow: '0 0 20px rgba(52,211,153,0.3)' }}>✓ Correct!</div>
                   ) : (
                     <div className="mb-4">
-                      <div className="text-red-400 text-base font-bold mb-3">✗ The answer was: <span style={{ color: `rgb(${spiceRgb})` }}>{exercise.answer}</span></div>
-                      {grammarHint && (
-                        <div className="rounded-xl px-4 py-3 text-left max-w-sm mx-auto" style={{ background: `rgba(${spiceRgb},0.06)`, border: `1px solid rgba(${spiceRgb},0.15)` }}>
-                          <div className="text-xs font-bold mb-1" style={{ color: `rgba(${spiceRgb},0.8)` }}>💡 {grammarHint.word || 'Grammar'}</div>
-                          <div className="text-stone-400 text-xs mb-0.5">{grammarHint.pattern}</div>
-                          <div className="text-stone-500 text-xs">{grammarHint.tip}</div>
-                        </div>
-                      )}
+                      <div className="text-red-400 text-base font-bold mb-3">✗ The answer was: <span className="text-lg" style={{ fontFamily: "'Ma Shan Zheng', cursive", color: `rgb(${spiceRgb})` }}>{exercise.answer}</span></div>
+                      {hintCard}
                     </div>
                   )}
-                  <button
-                    onClick={handleNextExercise}
-                    className="px-8 py-3 text-white font-bold rounded-2xl text-base transition-all active:scale-[0.97]"
-                    style={{ background: `linear-gradient(135deg, rgb(${spiceRgb}), rgba(${spiceRgb},0.7))`, boxShadow: `0 4px 16px rgba(${spiceRgb},0.25)` }}
-                  >
-                    Next →
-                  </button>
+                  {nextBtn}
                 </div>
               )}
             </div>
           )}
 
+          {/* ===== ORDERING ===== */}
           {!forgeCheckpoint && exercise && exercise.type === 'ordering' && (() => {
             const placedSet = new Set(orderingPlaced);
             const available = exercise.shuffledIndices.map((_, i) => i).filter(i => !placedSet.has(i));
@@ -11676,17 +11694,17 @@ export default function HanziSamurai() {
 
             return (
               <div className="w-full max-w-lg" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
-                {/* English prompt */}
                 <div className="text-center mb-6">
-                  <div className="text-stone-500 text-sm italic mb-1">Arrange the words:</div>
+                  <div className="text-[10px] font-bold tracking-widest uppercase mb-3" style={{ color: `rgba(${spiceRgb},0.5)` }}>Arrange the words</div>
                   <div className="text-white text-xl md:text-2xl font-bold leading-snug">"{exercise.sentence.en}"</div>
                 </div>
 
-                {/* Answer row — placed tiles */}
+                {/* Answer row */}
                 <div className="mb-5">
-                  <div className="min-h-[56px] flex flex-wrap gap-2 items-center px-3 py-2.5 rounded-2xl" style={{
-                    background: sentenceFeedback === 'correct' ? 'rgba(52,211,153,0.08)' : sentenceFeedback === 'wrong' ? 'rgba(248,113,113,0.08)' : 'rgba(255,255,255,0.03)',
-                    border: sentenceFeedback === 'correct' ? '1px solid rgba(52,211,153,0.3)' : sentenceFeedback === 'wrong' ? '1px solid rgba(248,113,113,0.3)' : `1px solid rgba(${spiceRgb},0.12)`,
+                  <div className="min-h-[60px] flex flex-wrap gap-2 items-center px-3 py-3 rounded-2xl" style={{
+                    background: sentenceFeedback === 'correct' ? 'rgba(52,211,153,0.06)' : sentenceFeedback === 'wrong' ? 'rgba(248,113,113,0.06)' : `rgba(${spiceRgb},0.04)`,
+                    border: sentenceFeedback === 'correct' ? '1px solid rgba(52,211,153,0.25)' : sentenceFeedback === 'wrong' ? '1px solid rgba(248,113,113,0.25)' : `1px solid rgba(${spiceRgb},0.12)`,
+                    boxShadow: `inset 0 2px 8px rgba(0,0,0,0.15)`,
                   }}>
                     {orderingPlaced.map((shuffledIdx, placedIdx) => {
                       const tokenIdx = exercise.shuffledIndices[shuffledIdx];
@@ -11697,8 +11715,9 @@ export default function HanziSamurai() {
                           onClick={() => handleOrderingUnplace(placedIdx)}
                           className={`${sentenceFeedback ? 'cursor-default' : 'active:scale-95 cursor-pointer'} rounded-xl px-3.5 py-2 text-center transition-all`}
                           style={{
-                            background: sentenceFeedback === 'correct' ? 'rgba(52,211,153,0.15)' : sentenceFeedback === 'wrong' ? 'rgba(248,113,113,0.12)' : `rgba(${spiceRgb},0.12)`,
-                            border: sentenceFeedback === 'correct' ? '1px solid rgba(52,211,153,0.3)' : sentenceFeedback === 'wrong' ? '1px solid rgba(248,113,113,0.25)' : `1px solid rgba(${spiceRgb},0.25)`,
+                            background: sentenceFeedback === 'correct' ? 'rgba(52,211,153,0.15)' : sentenceFeedback === 'wrong' ? 'rgba(248,113,113,0.12)' : `rgba(${spiceRgb},0.15)`,
+                            border: sentenceFeedback === 'correct' ? '1px solid rgba(52,211,153,0.3)' : sentenceFeedback === 'wrong' ? '1px solid rgba(248,113,113,0.25)' : `1px solid rgba(${spiceRgb},0.3)`,
+                            boxShadow: `0 2px 6px rgba(0,0,0,0.2)`,
                           }}
                         >
                           <div className="text-lg md:text-xl font-bold text-white" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{token.hanzi}</div>
@@ -11727,12 +11746,12 @@ export default function HanziSamurai() {
                             key={shuffledIdx}
                             onClick={() => handleOrderingPlace(shuffledIdx)}
                             className="rounded-2xl px-4 py-2.5 text-center active:scale-95 transition-all"
-                            style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
-                            onPointerEnter={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.4)`; e.currentTarget.style.background = `rgba(${spiceRgb},0.08)`; }}
-                            onPointerLeave={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)'; e.currentTarget.style.background = 'rgba(255,255,255,0.04)'; }}
+                            style={{ background: `rgba(${spiceRgb},0.06)`, border: `1px solid rgba(${spiceRgb},0.15)`, boxShadow: '0 2px 8px rgba(0,0,0,0.2)' }}
+                            onPointerEnter={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.5)`; e.currentTarget.style.background = `rgba(${spiceRgb},0.12)`; }}
+                            onPointerLeave={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.15)`; e.currentTarget.style.background = `rgba(${spiceRgb},0.06)`; }}
                           >
                             <div className="text-lg md:text-xl font-bold text-white" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{token.hanzi}</div>
-                            <div className="text-xs text-stone-500">{token.pinyin}</div>
+                            <div className="text-xs" style={{ color: `rgba(${spiceRgb},0.6)` }}>{token.pinyin}</div>
                           </button>
                         );
                       })}
@@ -11740,46 +11759,34 @@ export default function HanziSamurai() {
                   </div>
                 )}
 
-                {/* Feedback */}
                 {sentenceFeedback && (
                   <div className="text-center" style={{ animation: 'fadeInUp 0.2s ease-out' }}>
                     {sentenceFeedback === 'correct' ? (
-                      <div className="text-emerald-400 text-lg font-bold mb-4">✓ Correct!</div>
+                      <div className="text-emerald-400 text-xl font-black mb-5" style={{ textShadow: '0 0 20px rgba(52,211,153,0.3)' }}>✓ Correct!</div>
                     ) : (
                       <div className="mb-4">
                         <div className="text-red-400 text-base font-bold mb-3">✗ Correct order:</div>
                         <div className="flex flex-wrap gap-1.5 justify-center mb-2">
                           {correctTokens.map((t, i) => (
-                            <span key={i} className="text-xl font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive", color: `rgb(${spiceRgb})` }}>{t.hanzi}</span>
+                            <span key={i} className="text-xl font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive", color: `rgb(${spiceRgb})`, textShadow: `0 0 12px rgba(${spiceRgb},0.3)` }}>{t.hanzi}</span>
                           ))}
                         </div>
                         <div className="text-stone-500 text-xs mb-2">{exercise.sentence.py}</div>
-                        {grammarHint && (
-                          <div className="rounded-xl px-4 py-3 text-left max-w-sm mx-auto mt-2" style={{ background: `rgba(${spiceRgb},0.06)`, border: `1px solid rgba(${spiceRgb},0.15)` }}>
-                            <div className="text-xs font-bold mb-1" style={{ color: `rgba(${spiceRgb},0.8)` }}>💡 {grammarHint.word || 'Grammar'}</div>
-                            <div className="text-stone-400 text-xs mb-0.5">{grammarHint.pattern}</div>
-                            <div className="text-stone-500 text-xs">{grammarHint.tip}</div>
-                          </div>
-                        )}
+                        {hintCard}
                       </div>
                     )}
-                    <button
-                      onClick={handleNextExercise}
-                      className="px-8 py-3 text-white font-bold rounded-2xl text-base transition-all active:scale-[0.97]"
-                      style={{ background: `linear-gradient(135deg, rgb(${spiceRgb}), rgba(${spiceRgb},0.7))`, boxShadow: `0 4px 16px rgba(${spiceRgb},0.25)` }}
-                    >
-                      Next →
-                    </button>
+                    {nextBtn}
                   </div>
                 )}
               </div>
             );
           })()}
 
-          {/* ===== TYPING EXERCISE ===== */}
+          {/* ===== TYPING ===== */}
           {!forgeCheckpoint && exercise && exercise.type === 'typing' && (
             <div className="w-full max-w-lg" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
-              {/* Input first — above keyboard on mobile */}
+              <div className="text-[10px] font-bold tracking-widest uppercase mb-4 text-center" style={{ color: `rgba(${spiceRgb},0.5)` }}>Type the answer</div>
+
               {!sentenceFeedback && (
                 <div className="flex items-center justify-center gap-3 px-4 mb-6">
                   <input
@@ -11797,27 +11804,29 @@ export default function HanziSamurai() {
                     onChange={(e) => setTypingInput(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) handleTypingSubmit(); }}
                     placeholder="输入汉字..."
-                    className="rounded-2xl px-4 py-3 text-xl text-white text-center w-48 focus:outline-none"
-                    style={{ fontFamily: "'Ma Shan Zheng', cursive", background: 'rgba(255,255,255,0.04)', border: `1px solid rgba(${spiceRgb},0.2)`, boxShadow: `0 0 0 0 rgba(${spiceRgb},0)`, transition: 'border-color 0.2s, box-shadow 0.2s' }}
-                    onFocus={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.5)`; e.currentTarget.style.boxShadow = `0 0 16px rgba(${spiceRgb},0.15)`; }}
-                    onBlur={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.2)`; e.currentTarget.style.boxShadow = 'none'; }}
+                    className="rounded-2xl px-5 py-3.5 text-xl text-white text-center w-52 focus:outline-none"
+                    style={{ fontFamily: "'Ma Shan Zheng', cursive", background: `rgba(${spiceRgb},0.06)`, border: `1px solid rgba(${spiceRgb},0.2)`, boxShadow: `inset 0 2px 8px rgba(0,0,0,0.15)`, transition: 'border-color 0.2s, box-shadow 0.2s' }}
+                    onFocus={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.5)`; e.currentTarget.style.boxShadow = `0 0 20px rgba(${spiceRgb},0.15), inset 0 2px 8px rgba(0,0,0,0.15)`; }}
+                    onBlur={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.2)`; e.currentTarget.style.boxShadow = 'inset 0 2px 8px rgba(0,0,0,0.15)'; }}
                   />
                   <button
                     onClick={handleTypingSubmit}
                     disabled={!typingInput.trim()}
-                    className="px-6 py-3 text-white font-bold rounded-2xl transition-all disabled:opacity-30 disabled:cursor-not-allowed active:scale-[0.97]"
-                    style={{ background: `linear-gradient(135deg, rgb(${spiceRgb}), rgba(${spiceRgb},0.7))`, boxShadow: typingInput.trim() ? `0 4px 16px rgba(${spiceRgb},0.25)` : 'none' }}
+                    className="px-6 py-3.5 text-white font-bold rounded-2xl transition-all disabled:opacity-25 disabled:cursor-not-allowed active:scale-[0.97]"
+                    style={{ background: `linear-gradient(135deg, rgb(${spiceRgb}), rgba(${spiceRgb},0.6))`, boxShadow: typingInput.trim() ? `0 4px 16px rgba(${spiceRgb},0.3)` : 'none' }}
                   >Check</button>
                 </div>
               )}
 
-              {/* Sentence with blank */}
               <div className="text-center mb-6">
                 <div className="text-2xl font-bold text-white mb-3 leading-relaxed" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>
                   {exercise.tokens.map((t, i) => (
                     <span key={i}>
                       {i === exercise.blankIndex ? (
-                        <span className="inline-block min-w-[2em] mx-0.5 border-b border-current" style={{ color: sentenceFeedback === 'correct' ? '#34d399' : sentenceFeedback === 'wrong' ? '#f87171' : `rgb(${spiceRgb})` }}>
+                        <span className="inline-block min-w-[2em] mx-0.5 pb-0.5" style={{
+                          color: sentenceFeedback === 'correct' ? '#34d399' : sentenceFeedback === 'wrong' ? '#f87171' : `rgb(${spiceRgb})`,
+                          borderBottom: `2px solid ${sentenceFeedback === 'correct' ? 'rgba(52,211,153,0.5)' : sentenceFeedback === 'wrong' ? 'rgba(248,113,113,0.5)' : `rgba(${spiceRgb},0.5)`}`,
+                        }}>
                           {sentenceFeedback ? exercise.answer : (typingInput || '____')}
                         </span>
                       ) : (
@@ -11829,11 +11838,10 @@ export default function HanziSamurai() {
                 <div className="text-stone-400 text-sm italic">"{exercise.sentence.en}"</div>
               </div>
 
-              {/* Feedback */}
               {sentenceFeedback && (
                 <div className="text-center" style={{ animation: 'fadeInUp 0.2s ease-out' }}>
                   {sentenceFeedback === 'correct' ? (
-                    <div className="text-emerald-400 text-lg font-bold mb-4">✓ Correct!</div>
+                    <div className="text-emerald-400 text-xl font-black mb-5" style={{ textShadow: '0 0 20px rgba(52,211,153,0.3)' }}>✓ Correct!</div>
                   ) : (
                     <div className="mb-4">
                       <div className="text-red-400 text-base font-bold mb-2">The answer was: <span className="text-xl" style={{ fontFamily: "'Ma Shan Zheng', cursive", color: `rgb(${spiceRgb})` }}>{exercise.answer}</span></div>
@@ -11841,37 +11849,32 @@ export default function HanziSamurai() {
                       {exercise.answerEnglish && <div className="text-stone-600 text-xs mt-1">{exercise.answerPinyin} — {exercise.answerEnglish}</div>}
                     </div>
                   )}
-                  {grammarHint && (
-                    <div className="rounded-xl px-4 py-3 mb-4 text-left max-w-sm mx-auto" style={{ background: `rgba(${spiceRgb},0.06)`, border: `1px solid rgba(${spiceRgb},0.15)` }}>
-                      <div className="text-xs font-bold mb-1" style={{ color: `rgba(${spiceRgb},0.8)` }}>💡 {grammarHint.word ? grammarHint.word + ' — ' : ''}{grammarHint.pattern}</div>
-                      <div className="text-stone-400 text-xs">{grammarHint.tip}</div>
-                    </div>
-                  )}
-                  <button onClick={handleNextExercise} className="px-8 py-3 text-white font-bold rounded-2xl text-base transition-all active:scale-[0.97]" style={{ background: `linear-gradient(135deg, rgb(${spiceRgb}), rgba(${spiceRgb},0.7))`, boxShadow: `0 4px 16px rgba(${spiceRgb},0.25)` }}>
-                    Next →
-                  </button>
+                  {hintCard}
+                  {nextBtn}
                 </div>
               )}
             </div>
           )}
 
-          {/* ===== LISTENING EXERCISE ===== */}
+          {/* ===== LISTENING ===== */}
           {!forgeCheckpoint && exercise && exercise.type === 'listening' && (
             <div className="w-full max-w-lg" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
-              {/* Audio prompt */}
               <div className="text-center mb-8">
-                <div className="text-stone-500 text-sm mb-4">Listen and choose the correct meaning:</div>
+                <div className="text-[10px] font-bold tracking-widest uppercase mb-5" style={{ color: `rgba(${spiceRgb},0.5)` }}>Listen &amp; choose</div>
                 <button
                   onClick={() => speakChinese(exercise.audioWord)}
-                  className="w-20 h-20 mx-auto rounded-full flex items-center justify-center transition-all active:scale-95"
-                  style={{ background: `rgba(${spiceRgb},0.12)`, border: `2px solid rgba(${spiceRgb},0.35)`, boxShadow: `0 0 24px rgba(${spiceRgb},0.15)` }}
+                  className="w-24 h-24 mx-auto rounded-full flex items-center justify-center transition-all active:scale-95"
+                  style={{
+                    background: `radial-gradient(circle, rgba(${spiceRgb},0.2) 0%, rgba(${spiceRgb},0.06) 70%)`,
+                    border: `2px solid rgba(${spiceRgb},0.35)`,
+                    boxShadow: `0 0 32px rgba(${spiceRgb},0.2), 0 0 64px rgba(${spiceRgb},0.08)`,
+                  }}
                 >
-                  <span className="text-4xl">🔊</span>
+                  <span className="text-4xl" style={{ filter: `drop-shadow(0 0 8px rgba(${spiceRgb},0.5))` }}>🔊</span>
                 </button>
-                <div className="text-stone-600 text-xs mt-2">Tap to replay</div>
+                <div className="text-xs mt-3" style={{ color: `rgba(${spiceRgb},0.4)` }}>Tap to replay</div>
               </div>
 
-              {/* Options (4 meaning cards) */}
               {!sentenceFeedback ? (
                 <div className="grid grid-cols-2 gap-3 px-4">
                   {exercise.options.map((opt, i) => (
@@ -11879,9 +11882,9 @@ export default function HanziSamurai() {
                       key={i}
                       onClick={() => handleListeningSelect(opt)}
                       className="rounded-2xl py-4 px-3 text-center active:scale-95 transition-all"
-                      style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
-                      onPointerEnter={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.4)`; e.currentTarget.style.background = `rgba(${spiceRgb},0.08)`; }}
-                      onPointerLeave={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)'; e.currentTarget.style.background = 'rgba(255,255,255,0.04)'; }}
+                      style={{ background: `rgba(${spiceRgb},0.06)`, border: `1px solid rgba(${spiceRgb},0.15)`, boxShadow: '0 2px 8px rgba(0,0,0,0.2)' }}
+                      onPointerEnter={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.5)`; e.currentTarget.style.background = `rgba(${spiceRgb},0.12)`; }}
+                      onPointerLeave={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.15)`; e.currentTarget.style.background = `rgba(${spiceRgb},0.06)`; }}
                     >
                       <div className="text-base font-medium text-white leading-snug">{opt.english}</div>
                     </button>
@@ -11889,18 +11892,16 @@ export default function HanziSamurai() {
                 </div>
               ) : (
                 <div className="text-center" style={{ animation: 'fadeInUp 0.2s ease-out' }}>
-                  <div className="text-2xl font-bold text-white mb-1" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{exercise.answer}</div>
-                  <div className="text-stone-400 text-sm mb-1">
+                  <div className="text-3xl font-bold text-white mb-1" style={{ fontFamily: "'Ma Shan Zheng', cursive", textShadow: `0 0 16px rgba(${spiceRgb},0.3)` }}>{exercise.answer}</div>
+                  <div className="text-sm mb-3" style={{ color: `rgba(${spiceRgb},0.7)` }}>
                     {exercise.options.find(o => o.correct)?.pinyin} — {exercise.options.find(o => o.correct)?.english}
                   </div>
                   {sentenceFeedback === 'correct' ? (
-                    <div className="text-emerald-400 text-lg font-bold mb-4">✓ Correct!</div>
+                    <div className="text-emerald-400 text-xl font-black mb-5" style={{ textShadow: '0 0 20px rgba(52,211,153,0.3)' }}>✓ Correct!</div>
                   ) : (
-                    <div className="text-red-400 text-base font-bold mb-4">The answer was: <span style={{ color: `rgb(${spiceRgb})` }}>{exercise.answer}</span></div>
+                    <div className="text-red-400 text-base font-bold mb-5">The answer was: <span style={{ color: `rgb(${spiceRgb})` }}>{exercise.answer}</span></div>
                   )}
-                  <button onClick={handleNextExercise} className="px-8 py-3 text-white font-bold rounded-2xl text-base transition-all active:scale-[0.97]" style={{ background: `linear-gradient(135deg, rgb(${spiceRgb}), rgba(${spiceRgb},0.7))`, boxShadow: `0 4px 16px rgba(${spiceRgb},0.25)` }}>
-                    Next →
-                  </button>
+                  {nextBtn}
                 </div>
               )}
             </div>
@@ -11910,17 +11911,18 @@ export default function HanziSamurai() {
           {!forgeCheckpoint && !exercise && (
             <div className="text-center">
               <div className="text-stone-500 text-base mb-4">No exercises available</div>
-              <button onClick={finishSentenceForge} className="px-6 py-3 bg-stone-700 text-stone-300 rounded-xl text-sm">Continue</button>
+              <button onClick={finishSentenceForge} className="px-6 py-3 rounded-xl text-sm" style={{ background: `rgba(${spiceRgb},0.15)`, color: `rgb(${spiceRgb})` }}>Continue</button>
             </div>
           )}
         </div>
 
-        {/* Score footer */}
-        <div className="px-4 md:px-6 py-2.5 shrink-0 text-center">
-          <span className="text-stone-600 text-xs md:text-sm">
-            {sentenceResults.filter(r => r.correct).length}/{sentenceResults.length} correct
-            {sentenceStats.streak > 1 && <span className="ml-1" style={{ color: `rgb(${spiceRgb})` }}>🔥 {sentenceStats.streak}</span>}
-          </span>
+        {/* Score footer — glass strip */}
+        <div className="relative z-10 px-4 md:px-6 py-3 shrink-0">
+          <div className="flex items-center justify-center gap-4 rounded-full px-5 py-2 mx-auto w-fit" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.06)' }}>
+            <span className="text-emerald-400/70 text-xs md:text-sm font-medium">{sentenceResults.filter(r => r.correct).length} ✓</span>
+            <span className="text-red-400/50 text-xs md:text-sm font-medium">{sentenceResults.filter(r => !r.correct).length} ✗</span>
+            {sentenceStats.streak > 1 && <span className="text-xs md:text-sm font-bold" style={{ color: `rgb(${spiceRgb})` }}>🔥 {sentenceStats.streak}</span>}
+          </div>
         </div>
       </div>
     );
