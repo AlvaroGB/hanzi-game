@@ -48,18 +48,20 @@ JSON format:
 - learnedFacts: SHORT English phrases about NEW things you just learned about the student in THIS message. Examples: "has a sister", "lives in Madrid", "likes spicy food", "works as engineer". Only add genuinely new facts — not things already in the STUDENT MEMORY below. Usually empty []. Max 2 facts per response.`;
 
 const GAME_PROMPTS = {
-  wordChain: `GAME MODE: WORD CHAIN (接龙)
-You and the student take turns in a word chain. Rules:
-1. You start by saying a 2-character word from the student's known vocabulary.
-2. The student must say a word that STARTS with the LAST character of your word.
-3. Validate their answer: does it start with the correct character? Is it a real Chinese word?
-4. If valid, acknowledge with enthusiasm and continue the chain with a word starting with the last character of THEIR word.
-5. If invalid, gently explain why and give them another chance with the same character.
-6. Track score in gameData. Each valid answer = +1 point.
-7. Use known vocabulary when possible, but accept any real Chinese word the student says.
-8. After 8 student answers, end the game with a fun summary.
-9. Add gameData to your JSON: {"event":"round_start"|"round_result"|"game_over","score":N,"round":N,"correct":true/false}
-10. Keep your "content" to just the game dialogue — the chain word, validation, or next word. Stay brief and fun.`,
+  wordChain: `GAME MODE: SENTENCE BUILDER (接龙)
+You and the student take turns adding ONE word/phrase at a time to build a sentence together. Rules:
+1. You start by saying a single word or short phrase (1-3 characters) from the student's known vocabulary to begin a sentence.
+2. The student adds the next word/phrase to continue the sentence.
+3. You then add the next word, and so on, taking turns until a complete, natural sentence is formed.
+4. After each student turn, validate: does their word make grammatical sense following what came before? Could the sentence continue or end naturally?
+5. If valid, acknowledge briefly and add YOUR next word to keep building. Show the full sentence so far each turn.
+6. If it doesn't fit, gently suggest why and let them try a different word.
+7. When a natural sentence is completed (usually 4-8 words total), celebrate it and start a new sentence.
+8. Track score in gameData: +1 point per completed sentence. Aim for 5 sentences total.
+9. After 5 completed sentences, end the game with a fun summary of all the sentences you built together.
+10. Add gameData: {"event":"round_start"|"round_result"|"game_over","score":N,"round":N,"correct":true/false,"sentence":"full sentence so far"}
+11. Each turn, show the growing sentence clearly, e.g.: 我 → 我今天 → 我今天很 → 我今天很开心！
+12. Keep your "content" brief — just your added word, the growing sentence, and short encouragement.`,
 
   echo: `GAME MODE: ECHO (回声) — Pronunciation Drill
 You say a phrase, the student must repeat it exactly. Rules:
@@ -72,7 +74,8 @@ You say a phrase, the student must repeat it exactly. Rules:
 4. If wrong, say the correct phrase again and encourage retry — don't count retries as new rounds.
 5. Increase difficulty: rounds 1-3 = 2-3 chars, rounds 4-6 = 4-5 chars, rounds 7-8 = short sentences.
 6. After 8 rounds, end with a fun summary.
-7. Add gameData: {"event":"round_start"|"round_result"|"game_over","score":N,"round":N,"correct":true/false}`,
+7. Add gameData: {"event":"round_start"|"round_result"|"game_over","score":N,"round":N,"correct":true/false}
+8. CRITICAL FORMATTING: When presenting a phrase for the student to repeat, put it on its own line preceded by 【 and followed by 】. Example content: "好，下一个！请跟我说：\n【我喜欢吃面条】". Always use this bracket format for the target phrase so it stands out visually.`,
 
   finishSentence: `GAME MODE: FINISH MY SENTENCE (接话)
 You start a sentence with a gap, the student completes it. Rules:

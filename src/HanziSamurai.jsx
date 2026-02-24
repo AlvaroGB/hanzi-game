@@ -10675,7 +10675,7 @@ export default function HanziSamurai() {
                       </button>
                     )}
                     {[
-                      { id: 'wordChain', name: '接龙', desc: 'Word Chain' },
+                      { id: 'wordChain', name: '接龙', desc: 'Sentence Builder' },
                       { id: 'echo', name: '回声', desc: 'Echo Drill' },
                       { id: 'finishSentence', name: '接话', desc: 'Finish Sentence' },
                       { id: 'whatAmI', name: '猜猜看', desc: 'What Am I?' },
@@ -10745,37 +10745,65 @@ export default function HanziSamurai() {
                 >
                   {msg.role === 'assistant' ? (
                     <>
-                      {/* Chinese text with new words highlighted — tap to reveal */}
-                      <p className="text-sm md:text-lg text-stone-200 leading-relaxed">
-                        {msg.newWords && msg.newWords.length > 0
-                          ? (() => {
-                              // Build segments: split content into [normal, newWord, normal, ...]
-                              // newWords can be strings (old format) or {zh,py,en} objects (new format)
-                              const parts = [];
-                              let remaining = msg.content;
-                              const normalizedWords = msg.newWords.map(w => typeof w === 'string' ? w : w.zh);
-                              const sortedWords = [...normalizedWords].sort((a, b) => msg.content.indexOf(a) - msg.content.indexOf(b));
-                              for (const w of sortedWords) {
-                                const idx = remaining.indexOf(w);
-                                if (idx === -1) continue;
-                                if (idx > 0) parts.push({ text: remaining.slice(0, idx), isNew: false });
-                                parts.push({ text: w, isNew: true, word: w });
-                                remaining = remaining.slice(idx + w.length);
-                              }
-                              if (remaining) parts.push({ text: remaining, isNew: false });
-                              return parts.map((part, pi) =>
-                                part.isNew ? (
-                                  <span
-                                    key={pi}
-                                    onClick={(e) => { e.stopPropagation(); setChatTappedWord(chatTappedWord?.word === part.word && chatTappedWord?.msgIdx === i ? null : { word: part.word, msgIdx: i }); }}
-                                    style={{ color: '#e8c868', textDecoration: 'underline', textDecorationColor: 'rgba(200,160,80,0.5)', textUnderlineOffset: '3px', cursor: 'pointer', borderRadius: '2px', padding: '0 1px', background: chatTappedWord?.word === part.word && chatTappedWord?.msgIdx === i ? 'rgba(200,160,80,0.15)' : 'transparent', transition: 'background 0.2s' }}
-                                  >{part.text}</span>
-                                ) : <span key={pi}>{part.text}</span>
-                              );
-                            })()
-                          : msg.content
+                      {/* Chinese text with new words highlighted + 【bracket】 styled blocks */}
+                      {(() => {
+                        // Split content by 【...】 bracketed phrases (echo repeat targets, etc.)
+                        const bracketRegex = /【([^】]+)】/g;
+                        const contentStr = msg.content || '';
+                        const segments = [];
+                        let lastIdx = 0;
+                        let match;
+                        while ((match = bracketRegex.exec(contentStr)) !== null) {
+                          if (match.index > lastIdx) segments.push({ text: contentStr.slice(lastIdx, match.index), type: 'normal' });
+                          segments.push({ text: match[1], type: 'bracket' });
+                          lastIdx = match.index + match[0].length;
                         }
-                      </p>
+                        if (lastIdx < contentStr.length) segments.push({ text: contentStr.slice(lastIdx), type: 'normal' });
+                        // If no brackets found, treat whole content as one segment
+                        if (segments.length === 0) segments.push({ text: contentStr, type: 'normal' });
+
+                        // Render function for normal text (with newWords highlighting)
+                        const renderNormal = (text, segKey) => {
+                          if (msg.newWords && msg.newWords.length > 0) {
+                            const parts = [];
+                            let remaining = text;
+                            const normalizedWords = msg.newWords.map(w => typeof w === 'string' ? w : w.zh);
+                            const sortedWords = [...normalizedWords].sort((a, b) => text.indexOf(a) - text.indexOf(b));
+                            for (const w of sortedWords) {
+                              const idx = remaining.indexOf(w);
+                              if (idx === -1) continue;
+                              if (idx > 0) parts.push({ text: remaining.slice(0, idx), isNew: false });
+                              parts.push({ text: w, isNew: true, word: w });
+                              remaining = remaining.slice(idx + w.length);
+                            }
+                            if (remaining) parts.push({ text: remaining, isNew: false });
+                            return parts.map((part, pi) =>
+                              part.isNew ? (
+                                <span
+                                  key={`${segKey}-${pi}`}
+                                  onClick={(e) => { e.stopPropagation(); setChatTappedWord(chatTappedWord?.word === part.word && chatTappedWord?.msgIdx === i ? null : { word: part.word, msgIdx: i }); }}
+                                  style={{ color: '#e8c868', textDecoration: 'underline', textDecorationColor: 'rgba(200,160,80,0.5)', textUnderlineOffset: '3px', cursor: 'pointer', borderRadius: '2px', padding: '0 1px', background: chatTappedWord?.word === part.word && chatTappedWord?.msgIdx === i ? 'rgba(200,160,80,0.15)' : 'transparent', transition: 'background 0.2s' }}
+                                >{part.text}</span>
+                              ) : <span key={`${segKey}-${pi}`}>{part.text}</span>
+                            );
+                          }
+                          return text;
+                        };
+
+                        return segments.map((seg, si) =>
+                          seg.type === 'bracket' ? (
+                            <div key={si} className="my-2 py-2.5 px-4 rounded-xl text-center" style={{
+                              background: 'rgba(200,160,80,0.08)',
+                              border: '1px solid rgba(200,160,80,0.2)',
+                              boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+                            }}>
+                              <div className="text-lg md:text-2xl font-bold text-amber-200 leading-relaxed" style={{ fontFamily: "'Ma Shan Zheng', cursive", letterSpacing: '0.05em' }}>{seg.text}</div>
+                            </div>
+                          ) : (
+                            <p key={si} className="text-sm md:text-lg text-stone-200 leading-relaxed">{renderNormal(seg.text, si)}</p>
+                          )
+                        );
+                      })()}
                       {/* New word popup card — tap highlighted word to toggle */}
                       {chatTappedWord && chatTappedWord.msgIdx === i && (() => {
                         const w = chatTappedWord.word;
@@ -11785,47 +11813,23 @@ export default function HanziSamurai() {
           {/* ===== TYPING ===== */}
           {!forgeCheckpoint && exercise && exercise.type === 'typing' && (
             <div className="w-full max-w-lg" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
-              <div className="text-[10px] font-bold tracking-widest uppercase mb-4 text-center" style={{ color: `rgba(${spiceRgb},0.5)` }}>Type the answer</div>
+              {/* Exercise type label */}
+              <div className="text-[10px] font-bold tracking-widest uppercase mb-5 text-center" style={{ color: `rgba(${spiceRgb},0.5)` }}>Type the answer</div>
 
-              {!sentenceFeedback && (
-                <div className="flex items-center justify-center gap-3 px-4 mb-6">
-                  <input
-                    type="text"
-                    inputMode="text"
-                    lang="zh-CN"
-                    autoFocus
-                    autoComplete="off"
-                    autoCorrect="off"
-                    autoCapitalize="off"
-                    spellCheck={false}
-                    data-form-type="other"
-                    data-lpignore="true"
-                    value={typingInput}
-                    onChange={(e) => setTypingInput(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) handleTypingSubmit(); }}
-                    placeholder="输入汉字..."
-                    className="rounded-2xl px-5 py-3.5 text-xl text-white text-center w-52 focus:outline-none"
-                    style={{ fontFamily: "'Ma Shan Zheng', cursive", background: `rgba(${spiceRgb},0.06)`, border: `1px solid rgba(${spiceRgb},0.2)`, boxShadow: `inset 0 2px 8px rgba(0,0,0,0.15)`, transition: 'border-color 0.2s, box-shadow 0.2s' }}
-                    onFocus={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.5)`; e.currentTarget.style.boxShadow = `0 0 20px rgba(${spiceRgb},0.15), inset 0 2px 8px rgba(0,0,0,0.15)`; }}
-                    onBlur={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.2)`; e.currentTarget.style.boxShadow = 'inset 0 2px 8px rgba(0,0,0,0.15)'; }}
-                  />
-                  <button
-                    onClick={handleTypingSubmit}
-                    disabled={!typingInput.trim()}
-                    className="px-6 py-3.5 text-white font-bold rounded-2xl transition-all disabled:opacity-25 disabled:cursor-not-allowed active:scale-[0.97]"
-                    style={{ background: `linear-gradient(135deg, rgb(${spiceRgb}), rgba(${spiceRgb},0.6))`, boxShadow: typingInput.trim() ? `0 4px 16px rgba(${spiceRgb},0.3)` : 'none' }}
-                  >Check</button>
-                </div>
-              )}
-
-              <div className="text-center mb-6">
-                <div className="text-2xl font-bold text-white mb-3 leading-relaxed" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>
+              {/* Sentence card with the blank */}
+              <div className="rounded-3xl px-5 py-6 mb-5 text-center" style={{
+                background: `linear-gradient(135deg, rgba(${spiceRgb},0.06) 0%, rgba(${darkRgb},0.3) 100%)`,
+                border: `1px solid rgba(${spiceRgb},0.12)`,
+                boxShadow: `0 8px 32px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.03)`,
+              }}>
+                <div className="text-2xl md:text-3xl font-bold text-white mb-3 leading-relaxed" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>
                   {exercise.tokens.map((t, i) => (
                     <span key={i}>
                       {i === exercise.blankIndex ? (
-                        <span className="inline-block min-w-[2em] mx-0.5 pb-0.5" style={{
+                        <span className="inline-block min-w-[2em] mx-1 pb-0.5 relative" style={{
                           color: sentenceFeedback === 'correct' ? '#34d399' : sentenceFeedback === 'wrong' ? '#f87171' : `rgb(${spiceRgb})`,
-                          borderBottom: `2px solid ${sentenceFeedback === 'correct' ? 'rgba(52,211,153,0.5)' : sentenceFeedback === 'wrong' ? 'rgba(248,113,113,0.5)' : `rgba(${spiceRgb},0.5)`}`,
+                          borderBottom: `3px solid ${sentenceFeedback === 'correct' ? 'rgba(52,211,153,0.6)' : sentenceFeedback === 'wrong' ? 'rgba(248,113,113,0.6)' : `rgba(${spiceRgb},0.6)`}`,
+                          textShadow: sentenceFeedback === 'correct' ? '0 0 16px rgba(52,211,153,0.3)' : sentenceFeedback === 'wrong' ? '0 0 16px rgba(248,113,113,0.3)' : `0 0 16px rgba(${spiceRgb},0.3)`,
                         }}>
                           {sentenceFeedback ? exercise.answer : (typingInput || '____')}
                         </span>
@@ -11834,19 +11838,81 @@ export default function HanziSamurai() {
                       )}
                     </span>
                   ))}
+                  <span className="text-stone-500">{exercise.sentence.zh.match(/[。？！]$/)?.[0] || ''}</span>
+                </div>
+                {/* Pinyin row */}
+                <div className="text-stone-500 text-sm mb-2">
+                  {exercise.tokens.map((t, i) => (
+                    <span key={i}>
+                      {i === exercise.blankIndex ? (
+                        <span style={{ color: sentenceFeedback ? `rgb(${spiceRgb})` : `rgba(${spiceRgb},0.4)` }}>
+                          {sentenceFeedback ? exercise.tokens[exercise.blankIndex].pinyin : '____'}
+                        </span>
+                      ) : <span>{t.pinyin}</span>}
+                      {i < exercise.tokens.length - 1 ? ' ' : ''}
+                    </span>
+                  ))}
                 </div>
                 <div className="text-stone-400 text-sm italic">"{exercise.sentence.en}"</div>
               </div>
 
+              {/* Input area */}
+              {!sentenceFeedback && (
+                <div className="flex items-stretch justify-center gap-2.5 px-2 mb-5">
+                  <div className="flex-1 relative">
+                    <input
+                      type="text"
+                      inputMode="text"
+                      lang="zh-CN"
+                      autoFocus
+                      autoComplete="off"
+                      autoCorrect="off"
+                      autoCapitalize="off"
+                      spellCheck={false}
+                      data-form-type="other"
+                      data-lpignore="true"
+                      value={typingInput}
+                      onChange={(e) => setTypingInput(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) handleTypingSubmit(); }}
+                      placeholder="输入汉字..."
+                      className="w-full rounded-2xl px-5 py-4 text-xl text-white text-center focus:outline-none"
+                      style={{
+                        fontFamily: "'Ma Shan Zheng', cursive",
+                        background: `rgba(${spiceRgb},0.05)`,
+                        border: `2px solid rgba(${spiceRgb},0.2)`,
+                        boxShadow: `inset 0 2px 12px rgba(0,0,0,0.2)`,
+                        transition: 'border-color 0.2s, box-shadow 0.2s',
+                      }}
+                      onFocus={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.6)`; e.currentTarget.style.boxShadow = `0 0 24px rgba(${spiceRgb},0.15), inset 0 2px 12px rgba(0,0,0,0.2)`; }}
+                      onBlur={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.2)`; e.currentTarget.style.boxShadow = 'inset 0 2px 12px rgba(0,0,0,0.2)'; }}
+                    />
+                  </div>
+                  <button
+                    onClick={handleTypingSubmit}
+                    disabled={!typingInput.trim()}
+                    className="px-7 py-4 text-white font-bold rounded-2xl transition-all disabled:opacity-20 disabled:cursor-not-allowed active:scale-[0.97] shrink-0"
+                    style={{
+                      background: typingInput.trim() ? `linear-gradient(135deg, rgb(${spiceRgb}), rgba(${spiceRgb},0.7))` : `rgba(${spiceRgb},0.1)`,
+                      boxShadow: typingInput.trim() ? `0 4px 20px rgba(${spiceRgb},0.3), inset 0 1px 0 rgba(255,255,255,0.1)` : 'none',
+                      border: `1px solid ${typingInput.trim() ? `rgba(${spiceRgb},0.4)` : `rgba(${spiceRgb},0.1)`}`,
+                    }}
+                  >Check</button>
+                </div>
+              )}
+
+              {/* Feedback */}
               {sentenceFeedback && (
                 <div className="text-center" style={{ animation: 'fadeInUp 0.2s ease-out' }}>
                   {sentenceFeedback === 'correct' ? (
                     <div className="text-emerald-400 text-xl font-black mb-5" style={{ textShadow: '0 0 20px rgba(52,211,153,0.3)' }}>✓ Correct!</div>
                   ) : (
                     <div className="mb-4">
-                      <div className="text-red-400 text-base font-bold mb-2">The answer was: <span className="text-xl" style={{ fontFamily: "'Ma Shan Zheng', cursive", color: `rgb(${spiceRgb})` }}>{exercise.answer}</span></div>
-                      <div className="text-stone-500 text-sm">You typed: <span className="text-stone-300">{typingInput || '(empty)'}</span></div>
-                      {exercise.answerEnglish && <div className="text-stone-600 text-xs mt-1">{exercise.answerPinyin} — {exercise.answerEnglish}</div>}
+                      <div className="rounded-2xl px-4 py-3 mb-3 inline-block" style={{ background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.15)' }}>
+                        <div className="text-red-400 text-sm font-bold mb-1">✗ The answer was:</div>
+                        <div className="text-2xl font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive", color: `rgb(${spiceRgb})`, textShadow: `0 0 12px rgba(${spiceRgb},0.3)` }}>{exercise.answer}</div>
+                        {exercise.answerEnglish && <div className="text-stone-500 text-xs mt-1">{exercise.answerPinyin} — {exercise.answerEnglish}</div>}
+                      </div>
+                      <div className="text-stone-600 text-xs mb-2">You typed: <span className="text-stone-400">{typingInput || '(empty)'}</span></div>
                     </div>
                   )}
                   {hintCard}
