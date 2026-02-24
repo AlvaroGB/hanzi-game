@@ -10481,17 +10481,17 @@ export default function HanziSamurai() {
         chatRecognitionRef.current = null;
       }
       setChatRecording(false);
-      // Delay to let the final onresult fire, then read latest transcript via setState callback
+      // Delay to let the final onresult fire, then place transcript in input for user review
       setTimeout(() => {
         setChatTranscript(prev => {
-          if (prev.trim()) sendChatMessage(prev.trim());
+          if (prev.trim()) setChatInput(prev.trim());
           return '';
         });
       }, 350);
     };
 
     return (
-      <div className="w-screen bg-gradient-to-b from-stone-950 via-stone-900 to-stone-950 flex flex-col overflow-hidden" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
+      <div className="w-screen bg-gradient-to-b from-stone-950 via-stone-900 to-stone-950 flex flex-col overflow-hidden" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh', overscrollBehavior: 'none', paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
 
         {/* Header */}
         <div className="px-3 md:px-6 py-2 md:py-3 border-b border-stone-700/50 shrink-0">
@@ -10604,19 +10604,13 @@ export default function HanziSamurai() {
           </div>
         </div>
 
-        {/* Live transcript while recording */}
-        {chatRecording && chatTranscript && (
-          <div className="px-3 md:px-6 py-1.5 border-t border-stone-700/30 shrink-0">
-            <div className="max-w-2xl mx-auto">
-              <p className="text-xs md:text-sm text-amber-400/60 italic">{chatTranscript}</p>
-            </div>
-          </div>
-        )}
-
-        {/* Input area */}
+        {/* Input area — WhatsApp-style single row */}
         <div className="px-3 md:px-6 py-2 md:py-3 border-t border-stone-700/50 shrink-0">
-          <form autoComplete="off" onSubmit={e => { e.preventDefault(); if (chatInput.trim()) sendChatMessage(chatInput.trim()); }} className="max-w-2xl mx-auto space-y-2">
-            {/* Text input + send */}
+          <form autoComplete="off" onSubmit={e => { e.preventDefault(); if (chatInput.trim() && !chatRecording) sendChatMessage(chatInput.trim()); }} className="max-w-2xl mx-auto">
+            {/* Live transcript hint while recording */}
+            {chatRecording && chatTranscript && (
+              <p className="text-xs text-amber-400/60 italic mb-1.5 truncate">{chatTranscript}</p>
+            )}
             <div className="flex items-center gap-2">
               <input
                 type="search"
@@ -10633,48 +10627,57 @@ export default function HanziSamurai() {
                 data-form-type="other"
                 data-lpignore="true"
                 data-1p-ignore="true"
-                value={chatInput}
+                value={chatRecording ? '' : chatInput}
                 onChange={e => setChatInput(e.target.value)}
-                placeholder="Type in Chinese..."
-                className="flex-1 bg-stone-800/50 border border-stone-700/30 rounded-lg px-3 py-2 md:py-2 text-sm text-stone-200 placeholder-stone-600 outline-none focus:border-amber-600/40 transition-colors [&::-webkit-search-decoration]:hidden [&::-webkit-search-cancel-button]:hidden"
-                disabled={chatLoading}
-              />
-              <button
-                type="submit"
-                disabled={!chatInput.trim() || chatLoading}
-                className="px-4 py-2 md:py-2 rounded-lg text-sm font-bold transition-all"
-                style={{
-                  background: chatInput.trim() && !chatLoading ? 'rgba(200,160,80,0.3)' : 'rgba(60,45,30,0.3)',
-                  color: chatInput.trim() && !chatLoading ? '#e8c868' : '#5a4a3a',
-                  border: '1px solid rgba(100,80,60,0.3)',
-                  cursor: chatInput.trim() && !chatLoading ? 'pointer' : 'not-allowed',
+                onFocus={() => {
+                  setTimeout(() => {
+                    if (chatScrollRef.current) chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
+                  }, 300);
                 }}
-              >
-                Send
-              </button>
+                placeholder={chatRecording ? 'Listening...' : 'Type in Chinese...'}
+                className="flex-1 bg-stone-800/50 border border-stone-700/30 rounded-full px-4 py-2.5 text-sm text-stone-200 placeholder-stone-600 outline-none focus:border-amber-600/40 transition-colors [&::-webkit-search-decoration]:hidden [&::-webkit-search-cancel-button]:hidden"
+                disabled={chatLoading || chatRecording}
+                readOnly={chatRecording}
+              />
+              {/* Context-sensitive action button: Send when text, Mic when empty */}
+              {chatInput.trim() && !chatRecording ? (
+                <button
+                  type="submit"
+                  disabled={chatLoading}
+                  className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-all"
+                  style={{
+                    background: !chatLoading ? 'rgba(200,160,80,0.35)' : 'rgba(60,45,30,0.3)',
+                    color: !chatLoading ? '#e8c868' : '#5a4a3a',
+                  }}
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path d="M3.478 2.405a.75.75 0 0 0-.926.94l2.432 7.905H13.5a.75.75 0 0 1 0 1.5H4.984l-2.432 7.905a.75.75 0 0 0 .926.94 60.519 60.519 0 0 0 18.445-8.986.75.75 0 0 0 0-1.218A60.517 60.517 0 0 0 3.478 2.405Z" /></svg>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onMouseDown={startChatRecording}
+                  onMouseUp={stopChatRecording}
+                  onMouseLeave={() => { if (chatRecording) stopChatRecording(); }}
+                  onTouchStart={(e) => { e.preventDefault(); startChatRecording(); }}
+                  onTouchEnd={(e) => { e.preventDefault(); stopChatRecording(); }}
+                  onTouchCancel={() => { if (chatRecording) stopChatRecording(); }}
+                  disabled={chatLoading}
+                  className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-all select-none"
+                  style={{
+                    background: chatRecording ? 'rgba(220,60,60,0.35)' : 'rgba(60,45,30,0.5)',
+                    color: chatRecording ? '#f87171' : '#8a7a6a',
+                    boxShadow: chatRecording ? '0 0 12px rgba(220,60,60,0.3)' : 'none',
+                    opacity: chatLoading ? 0.5 : 1,
+                  }}
+                >
+                  {chatRecording ? (
+                    <span className="w-3 h-3 rounded-full bg-red-500 animate-pulse" />
+                  ) : (
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path d="M8.25 4.5a3.75 3.75 0 1 1 7.5 0v8.25a3.75 3.75 0 1 1-7.5 0V4.5Z" /><path d="M6 10.5a.75.75 0 0 1 .75.75v1.5a5.25 5.25 0 1 0 10.5 0v-1.5a.75.75 0 0 1 1.5 0v1.5a6.751 6.751 0 0 1-6 6.709v2.291h3a.75.75 0 0 1 0 1.5h-7.5a.75.75 0 0 1 0-1.5h3v-2.291a6.751 6.751 0 0 1-6-6.709v-1.5A.75.75 0 0 1 6 10.5Z" /></svg>
+                  )}
+                </button>
+              )}
             </div>
-
-            {/* Push-to-talk mic button */}
-            <button
-              type="button"
-              onMouseDown={startChatRecording}
-              onMouseUp={stopChatRecording}
-              onMouseLeave={() => { if (chatRecording) stopChatRecording(); }}
-              onTouchStart={(e) => { e.preventDefault(); startChatRecording(); }}
-              onTouchEnd={(e) => { e.preventDefault(); stopChatRecording(); }}
-              onTouchCancel={() => { if (chatRecording) stopChatRecording(); }}
-              disabled={chatLoading}
-              className="w-full py-3 md:py-2.5 rounded-lg text-sm font-bold transition-all select-none"
-              style={{
-                background: chatRecording ? 'rgba(220,60,60,0.3)' : 'rgba(60,45,30,0.4)',
-                color: chatRecording ? '#f87171' : '#8a7a6a',
-                border: `1px solid ${chatRecording ? 'rgba(220,60,60,0.4)' : 'rgba(100,80,60,0.3)'}`,
-                cursor: chatLoading ? 'not-allowed' : 'pointer',
-                opacity: chatLoading ? 0.5 : 1,
-              }}
-            >
-              {chatRecording ? '🔴 Recording... release to send' : '🎤 Hold to speak'}
-            </button>
           </form>
         </div>
       </div>

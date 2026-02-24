@@ -20,8 +20,14 @@ RULES:
 10. If the student's Chinese is garbled or unintelligible (bad speech recognition), ask them to repeat in a friendly way: "再说一次？" or "没听清，再说一遍吧！"
 11. Keep the conversation natural and flowing. Don't start every response with the same pattern.
 
-You MUST respond ONLY with valid JSON in this exact format (no markdown, no code fences):
-{"content":"Chinese text here","pinyin":"Pinyin with tone marks here","english":"English translation here","newWords":["hanzi_of_new_word"]}
+CRITICAL OUTPUT RULES:
+- Output ONLY a single raw JSON object. No text, markdown, code fences, or explanation before or after it.
+- The "content" field must contain ONLY Chinese characters and Chinese punctuation. Never include JSON syntax, English, or metadata in it.
+- The "pinyin" field MUST be an exact tone-marked phonetic transcription of EVERY character in the "content" field, in order. For example, if content is "你怎么样？", pinyin MUST be "Nǐ zěnme yàng?" — not "nǐ zěnyàng" or any abbreviation.
+- Double-check that pinyin matches content character by character before responding.
+
+JSON format:
+{"content":"Chinese text here","pinyin":"Exact pinyin with tone marks","english":"English translation","newWords":["new_word_hanzi"]}
 
 The newWords array should contain the Chinese characters of any word you used that is NOT in the student's known words list. Usually exactly 1 word.`;
 
@@ -82,13 +88,25 @@ export default async function handler(req, res) {
       const clean = text.replace(/^```json?\s*/i, '').replace(/\s*```$/i, '').trim();
       parsed = JSON.parse(clean);
     } catch {
-      // If parsing fails, wrap raw text as content
-      parsed = {
-        content: text,
-        pinyin: '',
-        english: '',
-        newWords: [],
-      };
+      // Sometimes the model outputs JSON followed by extra text — try extracting the first JSON object
+      const jsonMatch = text.match(/\{[\s\S]*?"content"[\s\S]*?\}/);
+      if (jsonMatch) {
+        try { parsed = JSON.parse(jsonMatch[0]); } catch { /* fall through */ }
+      }
+      if (!parsed) {
+        // Strip any JSON-like characters from raw text
+        const cleaned = text.replace(/[{}"[\]:,]/g, '').trim();
+        parsed = { content: cleaned, pinyin: '', english: '', newWords: [] };
+      }
+    }
+
+    // Sanitize content — remove any leaked JSON fragments or non-Chinese chars
+    if (parsed.content) {
+      parsed.content = parsed.content
+        .replace(/\{[^}]*\}/g, '')       // remove JSON objects
+        .replace(/[{}"[\]]/g, '')         // remove stray JSON chars
+        .replace(/\b(content|pinyin|english|newWords)\b/gi, '') // remove leaked field names
+        .trim();
     }
 
     return res.status(200).json(parsed);
