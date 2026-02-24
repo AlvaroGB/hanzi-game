@@ -8089,9 +8089,9 @@
   ],
   "清楚": [
     {
-      "zh": "我听清楚了。",
-      "py": "Wǒ tīng qīngchu le.",
-      "en": "I heard clearly."
+      "zh": "这张照片很清楚。",
+      "py": "Zhè zhāng zhàopiàn hěn qīngchu.",
+      "en": "This photo is very clear."
     },
     {
       "zh": "请你说清楚一点。",
@@ -10861,14 +10861,14 @@
   ],
   "凉": [
     {
-      "zh": "水已经凉了。",
-      "py": "Shuǐ yǐjīng liáng le.",
-      "en": "The water has cooled down."
+      "zh": "今天的风很凉。",
+      "py": "Jīntiān de fēng hěn liáng.",
+      "en": "Today's breeze is cool."
     },
     {
-      "zh": "天气凉了，多穿点衣服。",
-      "py": "Tiānqì liáng le, duō chuān diǎn yīfu.",
-      "en": "It's gotten cool, wear more clothes."
+      "zh": "秋天的早上很凉快。",
+      "py": "Qiūtiān de zǎoshang hěn liángkuai.",
+      "en": "Autumn mornings are nice and cool."
     }
   ],
   "让_let": [
@@ -22645,14 +22645,14 @@
   ],
   "深入": [
     {
-      "zh": "我们深入讨论。",
-      "py": "Wǒmen shēnrù tǎolùn.",
-      "en": "We had an in-depth discussion."
+      "zh": "他对中国文化有很深入的了解。",
+      "py": "Tā duì Zhōngguó wénhuà yǒu hěn shēnrù de liǎojiě.",
+      "en": "He has a very in-depth understanding of Chinese culture."
     },
     {
-      "zh": "记者深入农村进行调查。",
-      "py": "Jìzhě shēnrù nóngcūn jìnxíng diàochá.",
-      "en": "The reporter went deep into the countryside to investigate."
+      "zh": "这篇文章的分析很深入。",
+      "py": "Zhè piān wénzhāng de fēnxī hěn shēnrù.",
+      "en": "This article's analysis is very thorough."
     }
   ],
   "本事": [

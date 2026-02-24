@@ -3400,6 +3400,8 @@ export default function HanziSamurai() {
   const [chatRecording, setChatRecording] = useState(false);
   const [chatTranscript, setChatTranscript] = useState('');
   const [chatSlowMode, setChatSlowMode] = useState(false);
+  const [chatShowPinyin, setChatShowPinyin] = useState(false);
+  const [chatAutoSend, setChatAutoSend] = useState(false);
   const [chatPlayingIdx, setChatPlayingIdx] = useState(-1);
   const [chatError, setChatError] = useState(null);
   const [chatTappedWord, setChatTappedWord] = useState(null); // { word, msgIdx } for new word popup
@@ -9151,7 +9153,7 @@ export default function HanziSamurai() {
 
               // Type badge styles
               const TYPE_BADGES = {
-                topic: { label: 'Topic', cls: 'bg-amber-800/40 text-amber-300/80' },
+                topic: { label: 'Pattern', cls: 'bg-amber-800/40 text-amber-300/80' },
                 particle: { label: '助词', cls: 'bg-rose-800/40 text-rose-300/80' },
                 preposition: { label: '介词', cls: 'bg-cyan-800/40 text-cyan-300/80' },
               };
@@ -9326,7 +9328,7 @@ export default function HanziSamurai() {
                       className="bg-stone-800/60 border border-stone-700/40 rounded-md px-1.5 md:px-3 py-0.5 md:py-1.5 text-[10px] md:text-sm text-stone-400 focus:outline-none focus:border-amber-500/40 transition-colors cursor-pointer"
                     >
                       <option value="all">All Types</option>
-                      <option value="topics">Topics</option>
+                      <option value="topics">Patterns</option>
                       <option value="particles">Particles</option>
                       <option value="prepositions">Prepositions</option>
                     </select>
@@ -10614,8 +10616,7 @@ export default function HanziSamurai() {
             setChatTranscript(prev => {
               if (prev.trim()) {
                 setChatInput(prev.trim());
-                // Auto-send in game modes — no need for extra tap
-                if (chatGameMode) sendChatMessage(prev.trim());
+                if (chatAutoSend) sendChatMessage(prev.trim());
               }
               return '';
             });
@@ -10650,6 +10651,30 @@ export default function HanziSamurai() {
                 }}
               >
                 Slow
+              </button>
+              <button
+                onClick={() => setChatShowPinyin(s => !s)}
+                className="text-xs px-2.5 py-1.5 rounded transition-all"
+                style={{
+                  background: chatShowPinyin ? 'rgba(200,160,80,0.3)' : 'rgba(80,60,40,0.3)',
+                  color: chatShowPinyin ? '#e8c868' : '#6a5a4a',
+                  border: `1px solid ${chatShowPinyin ? 'rgba(200,160,80,0.5)' : 'rgba(80,60,40,0.3)'}`,
+                  fontFamily: "'Ma Shan Zheng', cursive",
+                }}
+              >
+                拼
+              </button>
+              <button
+                onClick={() => setChatAutoSend(s => !s)}
+                className="text-xs px-2.5 py-1.5 rounded transition-all"
+                style={{
+                  background: chatAutoSend ? 'rgba(200,160,80,0.3)' : 'rgba(80,60,40,0.3)',
+                  color: chatAutoSend ? '#e8c868' : '#6a5a4a',
+                  border: `1px solid ${chatAutoSend ? 'rgba(200,160,80,0.5)' : 'rgba(80,60,40,0.3)'}`,
+                }}
+                title="Auto-send voice input"
+              >
+                ▶
               </button>
               {/* Game picker */}
               <div className="relative">
@@ -10823,7 +10848,7 @@ export default function HanziSamurai() {
                           </div>
                         );
                       })()}
-                      {msg.pinyin && <p className="text-xs text-amber-500/60 mt-1">{msg.pinyin}</p>}
+                      {chatShowPinyin && msg.pinyin && <p className="text-xs text-amber-500/60 mt-1">{msg.pinyin}</p>}
                       {msg.english && <p className="text-xs text-stone-500 mt-0.5">{msg.english}</p>}
                       {/* Speaker button */}
                       <button

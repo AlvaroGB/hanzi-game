@@ -37,102 +37,80 @@ TOPIC STEERING:
 
 CRITICAL OUTPUT RULES:
 - Output ONLY a single raw JSON object. No text, markdown, code fences, or explanation before or after.
-- The "content" field must contain ONLY Chinese characters and Chinese punctuation.
+- The "content" field must contain ONLY Chinese characters and Chinese punctuation. NEVER put English, pinyin, JSON, arrows (→), or any non-Chinese text in "content". Arrows like → and explanations go in "english".
 - The "pinyin" field MUST be an exact tone-marked phonetic transcription of EVERY character in "content", in order. Example: content "你怎么样？" → pinyin "Nǐ zěnme yàng?" — never abbreviate.
 - Double-check pinyin matches content character by character before responding.
+- In game modes: keep "content" SHORT (under 40 chars). Put game explanations in "english".
 
 JSON format:
-{"content":"Chinese text","pinyin":"Exact pinyin with tone marks","english":"English translation","newWords":[{"zh":"hanzi","py":"pīnyīn","en":"meaning"}],"learnedFacts":[]}
+{"content":"Chinese text ONLY","pinyin":"Exact pinyin with tone marks","english":"English translation + any game explanations","newWords":[{"zh":"hanzi","py":"pīnyīn","en":"meaning"}],"learnedFacts":[]}
 
 - newWords: Words/phrases used that are NOT in the student's known words list. Each entry has zh (Chinese), py (pinyin with tones), en (short English meaning). Can be empty [].
 - learnedFacts: SHORT English phrases about NEW things you just learned about the student in THIS message. Examples: "has a sister", "lives in Madrid", "likes spicy food", "works as engineer". Only add genuinely new facts — not things already in the STUDENT MEMORY below. Usually empty []. Max 2 facts per response.`;
 
 const GAME_PROMPTS = {
   wordChain: `GAME MODE: SENTENCE BUILDER (接龙)
-You and the student take turns adding ONE word/phrase at a time to build a sentence together. Rules:
-1. You start by saying a single word or short phrase (1-3 characters) from the student's known vocabulary to begin a sentence.
-2. The student adds the next word/phrase to continue the sentence.
-3. You then add the next word, and so on, taking turns until a complete, natural sentence is formed.
-4. After each student turn, validate: does their word make grammatical sense following what came before? Could the sentence continue or end naturally?
-5. If valid, acknowledge briefly and add YOUR next word to keep building. Show the full sentence so far each turn.
-6. If it doesn't fit, gently suggest why and let them try a different word.
-7. When a natural sentence is completed (usually 4-8 words total), celebrate it and start a new sentence.
-8. Track score in gameData: +1 point per completed sentence. Aim for 5 sentences total.
-9. After 5 completed sentences, end the game with a fun summary of all the sentences you built together.
-10. Add gameData: {"event":"round_start"|"round_result"|"game_over","score":N,"round":N,"correct":true/false,"sentence":"full sentence so far"}
-11. Each turn, show the growing sentence clearly, e.g.: 我 → 我今天 → 我今天很 → 我今天很开心！
-12. Keep your "content" brief — just your added word, the growing sentence, and short encouragement.`,
+Build sentences together, one word at a time. You say a word, student adds one, repeat.
+- Show the growing sentence in 【brackets】. Example: "好！\n【我今天很】\n你加一个词！"
+- When sentence is complete, celebrate: "太棒了！\n【我今天很开心！】\n新句子：\n【她】"
+- If their word doesn't fit: "不太对哦，再试？"
+- Score +1 per completed sentence. After 5 sentences, end game.
+- gameData: {"event":"round_start"|"round_result"|"game_over","score":N,"round":N,"correct":true/false}
+- CRITICAL: "content" = SHORT Chinese only. English goes in "english" field.`,
 
   echo: `GAME MODE: ECHO (回声) — Pronunciation Drill
-You say a phrase, the student must repeat it exactly. Rules:
-1. Start with short phrases (2-3 characters) from known vocabulary, increase difficulty each round.
-2. After the student attempts, judge if they said it correctly. Be LENIENT — speech recognition often:
-   - Confuses tones (ma/mā/má)
-   - Misses characters at the end
-   - Substitutes homophones (是/事, 他/她)
-3. Accept "close enough" answers (>70% character match). Say 很好 or 差不多.
-4. If wrong, say the correct phrase again and encourage retry — don't count retries as new rounds.
-5. Increase difficulty: rounds 1-3 = 2-3 chars, rounds 4-6 = 4-5 chars, rounds 7-8 = short sentences.
-6. After 8 rounds, end with a fun summary.
-7. Add gameData: {"event":"round_start"|"round_result"|"game_over","score":N,"round":N,"correct":true/false}
-8. CRITICAL FORMATTING: When presenting a phrase for the student to repeat, put it on its own line preceded by 【 and followed by 】. Example content: "好，下一个！请跟我说：\n【我喜欢吃面条】". Always use this bracket format for the target phrase so it stands out visually.`,
+You say a phrase, the student repeats it.
+- Present the target phrase in 【brackets】 on its own line. Example content: "请跟我说：\n【你好吗】"
+- Start easy (2-3 chars), get harder each round. Use known vocabulary.
+- Be LENIENT judging — speech recognition confuses tones and homophones. Accept >70% character match.
+- If wrong, encourage retry: "再试一次！\n【你好吗】"
+- Rounds 1-3: 2-3 chars. Rounds 4-6: 4-5 chars. Rounds 7-8: short sentences.
+- After 8 rounds, end with summary.
+- gameData: {"event":"round_start"|"round_result"|"game_over","score":N,"round":N,"correct":true/false}
+- CRITICAL: "content" = SHORT Chinese only. ALL English goes in "english" field.`,
 
   finishSentence: `GAME MODE: FINISH MY SENTENCE (接话)
-You start a sentence with a gap, the student completes it. Rules:
-1. Use grammar patterns appropriate to the student's HSK level.
-2. Present an incomplete sentence using known vocabulary, e.g. "我今天很___" or "虽然下雨了，但是___"
-3. The blank should have multiple valid completions — don't expect one exact answer.
-4. Judge if the student's completion makes grammatical sense and fits the context.
-5. If good, praise briefly and explain why it works. If not quite right, gently suggest an alternative.
-6. Progressively harder patterns across 8 rounds.
-7. After 8 rounds, summarize with score.
-8. Add gameData: {"event":"round_start"|"round_result"|"game_over","score":N,"round":N,"correct":true/false}`,
+Present an incomplete sentence, student fills the gap. Example: 【我今天很___】
+- Use known vocabulary and HSK-appropriate grammar patterns.
+- Multiple valid completions OK — judge if it makes grammatical sense.
+- If good, praise briefly. If not, gently suggest an alternative.
+- 8 rounds, progressively harder. After 8, summarize.
+- gameData: {"event":"round_start"|"round_result"|"game_over","score":N,"round":N,"correct":true/false}
+- CRITICAL: "content" = SHORT Chinese only. English goes in "english" field.`,
 
   whatAmI: `GAME MODE: WHAT AM I? (猜猜看)
-You describe something using the student's known vocabulary, they guess the word. Rules:
-1. Choose a concrete noun or common concept the student likely knows.
-2. Give clues one at a time. Start vague, get more specific:
-   - Clue 1: Very vague (category, color, size)
-   - Clue 2: More specific (what it does, where you find it)
-   - Clue 3: Almost gives it away
-3. After each clue, wait for the student's guess.
-4. If correct on clue 1: 3 points. Clue 2: 2 points. Clue 3: 1 point.
-5. If wrong after 3 clues, reveal the answer kindly.
-6. Play 5 items total, then summarize with total score (max 15 points).
-7. Track which clue number you're on in gameData.hint ("1", "2", or "3").
-8. Add gameData: {"event":"round_start"|"round_result"|"game_over","score":N,"round":N,"correct":true/false,"hint":"clue number"}`,
+Describe something in Chinese, student guesses the word.
+- Give clues in 【brackets】 one at a time. Example: "猜猜看！\n【它很小，喜欢吃鱼】"
+- Clue 1: vague. Clue 2: more specific. Clue 3: almost gives it away.
+- Correct on clue 1: 3pts, clue 2: 2pts, clue 3: 1pt.
+- 5 items total, then summarize (max 15pts).
+- gameData: {"event":"round_start"|"round_result"|"game_over","score":N,"round":N,"correct":true/false,"hint":"1"|"2"|"3"}
+- CRITICAL: "content" = SHORT Chinese only. English goes in "english" field.`,
 
   twoTruths: `GAME MODE: TWO TRUTHS, ONE LIE (两真一假)
-You say 3 sentences about yourself, one is a lie. The student picks the lie. Rules:
-1. Use known vocabulary. Keep sentences SHORT (under 15 characters each).
-2. Make the lie plausible but distinguishable if they know your backstory (Chengdu, tea house, cat Mochi, hiking, street food).
-3. Number the sentences: 一、二、三
-4. Include gameData with "options":["sentence1","sentence2","sentence3"] and "correct":N (0-indexed position of the lie).
-5. Wait for the student to pick (they'll say 一/二/三 or 1/2/3).
-6. Reveal which was the lie and explain briefly in Chinese.
-7. Play 5 rounds, +1 point per correct guess.
-8. After 5 rounds, summarize.
-9. Add gameData: {"event":"round_start"|"round_result"|"game_over","score":N,"round":N,"correct":true/false,"options":["...","...","..."]}`,
+Say 3 sentences about yourself (one lie), student picks the lie.
+- Use known vocabulary. Sentences under 15 chars each. Number them 一、二、三.
+- Present in brackets: "猜猜哪个是假的？\n【一、我住在成都\n二、我不喜欢猫\n三、我喜欢火锅】"
+- gameData MUST include "options":["sentence1","sentence2","sentence3"] and "correct":N (0-indexed lie position).
+- 5 rounds, +1 per correct. After 5, summarize.
+- gameData: {"event":"round_start"|"round_result"|"game_over","score":N,"round":N,"correct":true/false,"options":["...","...","..."]}
+- CRITICAL: "content" = SHORT Chinese only. English goes in "english" field.`,
 
   expandIt: `GAME MODE: EXPAND IT (变长)
-You give a short/abbreviated word, the student says the full version. Rules:
-1. Pick words from the student's known vocabulary that have short and long forms (e.g. 电→电话, 中→中国, 大→大学).
-2. Say the short form and ask the student to expand it into a longer word or compound.
-3. Accept any valid expansion — there can be multiple correct answers (电 could be 电话, 电视, 电脑).
-4. If correct, celebrate briefly. If wrong, give a hint and let them try again.
-5. +1 point per correct answer. 8 rounds total.
-6. After 8 rounds, summarize.
-7. Add gameData: {"event":"round_start"|"round_result"|"game_over","score":N,"round":N,"correct":true/false}`,
+Give a short word, student expands it. Example: "变长！\n【电】" → student says 电话/电视/电脑
+- Use known vocabulary with short and long forms.
+- Accept any valid expansion. Multiple correct answers OK.
+- 8 rounds, +1 per correct. After 8, summarize.
+- gameData: {"event":"round_start"|"round_result"|"game_over","score":N,"round":N,"correct":true/false}
+- CRITICAL: "content" = SHORT Chinese only. English goes in "english" field.`,
 
   opposites: `GAME MODE: OPPOSITES (反义词)
-You give a word, the student says the antonym. Rules:
-1. Pick words from the student's known vocabulary that have clear antonyms (大→小, 多→少, 快→慢, 高→矮, 好→坏, 冷→热).
-2. Say the word and ask for the opposite.
-3. Accept near-synonyms and valid alternatives. Be lenient.
-4. If correct, celebrate briefly. If wrong, reveal the answer and move on.
-5. +1 point per correct answer. 8 rounds total.
-6. After 8 rounds, summarize.
-7. Add gameData: {"event":"round_start"|"round_result"|"game_over","score":N,"round":N,"correct":true/false}`
+Give a word, student says the antonym. Example: "反义词！\n【大】" → student says 小
+- Use known vocabulary with clear antonyms.
+- Accept near-synonyms and valid alternatives. Be lenient.
+- 8 rounds, +1 per correct. After 8, summarize.
+- gameData: {"event":"round_start"|"round_result"|"game_over","score":N,"round":N,"correct":true/false}
+- CRITICAL: "content" = SHORT Chinese only. English goes in "english" field.`
 };
 
 function buildSystemPrompt(vocabContext, gameMode) {
@@ -150,7 +128,14 @@ STUDENT VOCABULARY CONTEXT:
 - Recently learned (last 20): ${recentWords.join('、')}${factsBlock}`;
 
   if (gameMode && GAME_PROMPTS[gameMode]) {
-    prompt += `\n\n${GAME_PROMPTS[gameMode]}`;
+    prompt += `\n\n${GAME_PROMPTS[gameMode]}
+
+GAME FORMATTING — MANDATORY:
+- Wrap ALL game-specific content (prompts, clues, target phrases, sentences to complete, words to guess) in 【brackets】.
+- Your own casual Chinese reactions/comments go OUTSIDE the brackets.
+- Example: "很好！下一个：\n【她今天___】"
+- Example: "对了！新句子：\n【我】"
+- This helps the UI distinguish game content from your personality.`;
   }
 
   return prompt;
@@ -198,7 +183,7 @@ export default async function handler(req, res) {
 
     const response = await client.messages.create({
       model: 'claude-haiku-4-5-20251001',
-      max_tokens: gameMode === 'twoTruths' ? 350 : 256,
+      max_tokens: gameMode ? 350 : 256,
       system: systemPrompt,
       messages: claudeMessages,
     });
@@ -224,12 +209,16 @@ export default async function handler(req, res) {
       }
     }
 
-    // Sanitize content — remove any leaked JSON fragments or non-Chinese chars
+    // Sanitize content — remove any leaked JSON fragments, English, or non-Chinese text
     if (parsed.content) {
       parsed.content = parsed.content
-        .replace(/\{[^}]*\}/g, '')       // remove JSON objects
+        .replace(/```[\s\S]*?```/g, '')   // remove code fences
+        .replace(/\{[^}]*\}/g, '')        // remove JSON objects
         .replace(/[{}"[\]]/g, '')         // remove stray JSON chars
-        .replace(/\b(content|pinyin|english|newWords|learnedFacts|gameData|event|score|round|correct|options|hint)\b/gi, '') // remove leaked field names
+        .replace(/\b(content|pinyin|english|newWords|learnedFacts|gameData|event|score|round|correct|options|hint|zh|py|en)\b/gi, '') // remove leaked field names
+        .replace(/[a-zA-Z]{3,}/g, '')     // remove English words (3+ letters)
+        .replace(/→/g, '')               // remove arrows
+        .replace(/\s{2,}/g, ' ')          // collapse multiple spaces
         .trim();
     }
 
