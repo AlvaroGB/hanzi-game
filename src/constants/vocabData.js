@@ -1,5 +1,6 @@
 import HSK_VOCABULARY from '../hsk-vocabulary.json';
 import EXAMPLE_SENTENCES from '../example-sentences.json';
+import TOPIC_DEFS from './topicDefs.js';
 
 // ============================================================
 // VOCABULARY DATA (HSK 1-3, loaded from generated JSON)
@@ -67,6 +68,7 @@ const ANTONYM_MAP = new Map();
 (() => {
   const pairs = [
     // ── Core opposites (textbook antonyms) ──
+    ['记得', '忘记'], ['记住', '忘记'], ['记', '忘'], ['记得', '忘'],
     ['大', '小'], ['高', '低'], ['快', '慢'], ['冷', '热'], ['远', '近'],
     ['新', '旧'], ['贵', '便宜'], ['长_long', '短'], ['难', '容易'], ['好', '坏'],
     ['多', '少_few'], ['轻', '重'], ['黑', '白'], ['饿', '饱'], ['干净', '脏'],
@@ -157,6 +159,20 @@ const ANTONYM_MAP = new Map();
     ['积极_active', '一般_ordinary'], ['主动', '随便'],
     // ── Optimistic ──
     ['乐观', '伤心'], ['乐观', '难过'],
+    // ── Quantity (little vs much) ──
+    ['一点儿', '非常'], ['一点儿', '多'], ['一点儿', '许多'],
+    ['一点点', '非常'], ['一点点', '多'], ['一点点', '许多'],
+    ['有点儿', '非常'],
+    // ── Rise & fall ──
+    ['起', '倒_fall'], ['起', '掉'], ['起来', '坐下'], ['起来', '下来'],
+    ['起床', '睡觉'], ['起床', '睡'], ['起飞', '下来'],
+    // ── Direction opposites (边 pairs) ──
+    ['西边', '东边'], ['南边', '北边'], ['左边', '右边'],
+    ['前边', '后边'], ['上边', '下边'], ['里边', '外边'],
+    // ── Direction opposites (面 pairs) ──
+    ['前面', '后面'], ['上面', '下面'], ['里面', '外面'],
+    // ── Direction opposites (方 pairs) ──
+    ['西方', '东方'], ['南方', '北方'],
   ];
   for (const [aId, bId] of pairs) {
     if (VOCAB_BY_ID[aId] && VOCAB_BY_ID[bId]) {
@@ -168,4 +184,11 @@ const ANTONYM_MAP = new Map();
   }
 })();
 
-export { ALL_VOCAB, HANZI_TO_IDS, MULTI_MEANING, VOCAB_BY_ID, SYNONYM_MAP, ANTONYM_MAP, EXAMPLE_SENTENCES };
+// ── Topic reverse index: topic ID → array of vocab IDs ──
+const TOPIC_MAP = {};
+for (const topicId of Object.keys(TOPIC_DEFS)) { TOPIC_MAP[topicId] = []; }
+ALL_VOCAB.forEach(v => {
+  if (v.topics) v.topics.forEach(t => { if (TOPIC_MAP[t]) TOPIC_MAP[t].push(v.id); });
+});
+
+export { ALL_VOCAB, HANZI_TO_IDS, MULTI_MEANING, VOCAB_BY_ID, SYNONYM_MAP, ANTONYM_MAP, EXAMPLE_SENTENCES, TOPIC_DEFS, TOPIC_MAP };

@@ -3,7 +3,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 const BUILD_HASH = typeof __BUILD_HASH__ !== 'undefined' ? __BUILD_HASH__ : 'dev';
 import { auth, signInWithGoogle, signOutUser, onAuthChange, saveToCloud, loadFromCloud, deleteCloudSave, deleteUserData, submitFeedback } from './firebase';
 // ── Extracted constants ──
-import { ALL_VOCAB, HANZI_TO_IDS, MULTI_MEANING, VOCAB_BY_ID, SYNONYM_MAP, ANTONYM_MAP, EXAMPLE_SENTENCES } from './constants/vocabData.js';
+import { ALL_VOCAB, HANZI_TO_IDS, MULTI_MEANING, VOCAB_BY_ID, SYNONYM_MAP, ANTONYM_MAP, EXAMPLE_SENTENCES, TOPIC_DEFS, TOPIC_MAP } from './constants/vocabData.js';
 import { SEPARABLE_VERBS, SEPARABLE_EXAMPLES } from './constants/separableVerbs.js';
 import TYPE_STYLES from './constants/typeStyles.js';
 import PARTICLE_GRAMMAR from './constants/particleGrammar.js';
@@ -3381,6 +3381,7 @@ export default function HanziSamurai() {
   const [grammarExpandedKey, setGrammarExpandedKey] = useState(null); // which grammar card is expanded
   const [vocabSort, setVocabSort] = useState('default'); // 'default' | 'alpha' | 'alpha-desc' | 'mastery' | 'mastery-desc'
   const [vocabTypeFilter, setVocabTypeFilter] = useState(''); // '' = all, 'noun' / 'verb' / etc.
+  const [vocabTopicFilter, setVocabTopicFilter] = useState(''); // '' = all, or a topic id like 'food'
   const [grammarTipOpen, setGrammarTipOpen] = useState(null); // null or string key (e.g., 'separable')
   const [sepVerbExpanded, setSepVerbExpanded] = useState(false); // expanded state for separable verb examples
   const [particleGrammarOpen, setParticleGrammarOpen] = useState(false); // collapsible particle grammar in modal
@@ -8939,6 +8940,7 @@ export default function HanziSamurai() {
     if (vocabHideLocked) filtered = filtered.filter(isStudied);
     if (vocabHskFilter > 0) filtered = filtered.filter(v => (v.hsk || 1) === vocabHskFilter);
     if (vocabTypeFilter) filtered = filtered.filter(v => v.type === vocabTypeFilter);
+    if (vocabTopicFilter) filtered = filtered.filter(v => v.topics && v.topics.includes(vocabTopicFilter));
     if (searchLower) {
       filtered = filtered.filter(v =>
         v.hanzi.includes(searchLower) ||
@@ -9029,7 +9031,7 @@ export default function HanziSamurai() {
               {vocabTab === 'cries' && (
                 <span className="text-stone-600 text-[10px] md:text-xs">{encounteredDialogues.length}/{ENEMY_DIALOGUES.length}</span>
               )}
-              <button onClick={() => { setGameState('menu'); setVocabSearch(''); setVocabHskFilter(0); setVocabTypeFilter(''); setVocabSort('default'); setVocabTab('words'); setVocabDetail(null); setVocabDetailOrigin(null); setGrammarFilter('all'); setGrammarExpandedKey(null); }} className="w-6 h-6 md:w-8 md:h-8 flex items-center justify-center rounded-full hover:bg-stone-800 text-stone-600 hover:text-stone-400 text-[10px] md:text-sm transition-colors">✕</button>
+              <button onClick={() => { setGameState('menu'); setVocabSearch(''); setVocabHskFilter(0); setVocabTypeFilter(''); setVocabTopicFilter(''); setVocabSort('default'); setVocabTab('words'); setVocabDetail(null); setVocabDetailOrigin(null); setGrammarFilter('all'); setGrammarExpandedKey(null); }} className="w-6 h-6 md:w-8 md:h-8 flex items-center justify-center rounded-full hover:bg-stone-800 text-stone-600 hover:text-stone-400 text-[10px] md:text-sm transition-colors">✕</button>
             </div>
           </div>
 
@@ -9088,6 +9090,22 @@ export default function HanziSamurai() {
                   );
                 })()}
 
+                {/* Topic filter */}
+                <select
+                  value={vocabTopicFilter}
+                  onChange={(e) => setVocabTopicFilter(e.target.value)}
+                  className={`bg-stone-800/60 border border-stone-700/40 rounded-md px-1.5 md:px-3 py-0.5 md:py-1.5 text-[10px] md:text-sm text-stone-400 focus:outline-none focus:border-amber-500/40 transition-colors cursor-pointer ${vocabTopicFilter ? 'border-amber-500/40' : ''}`}
+                >
+                  <option value="">All Topics</option>
+                  {Object.entries(TOPIC_DEFS)
+                    .sort((a, b) => (TOPIC_MAP[b[0]]?.length || 0) - (TOPIC_MAP[a[0]]?.length || 0))
+                    .map(([id, def]) => (
+                    <option key={id} value={id}>
+                      {def.icon} {def.name} ({TOPIC_MAP[id]?.length || 0})
+                    </option>
+                  ))}
+                </select>
+
                 {/* Sort dropdown */}
                 <select
                   value={vocabSort}
@@ -9110,11 +9128,11 @@ export default function HanziSamurai() {
               </div>
 
               {/* Active filter count */}
-              {(vocabSearch || vocabHskFilter > 0 || vocabTypeFilter) && (
+              {(vocabSearch || vocabHskFilter > 0 || vocabTypeFilter || vocabTopicFilter) && (
                 <div className="flex items-center justify-between">
                   <span className="text-stone-600 text-[10px] md:text-sm">{filtered.length} results</span>
                   <button
-                    onClick={() => { setVocabSearch(''); setVocabHskFilter(0); setVocabTypeFilter(''); setVocabSort('default'); }}
+                    onClick={() => { setVocabSearch(''); setVocabHskFilter(0); setVocabTypeFilter(''); setVocabTopicFilter(''); setVocabSort('default'); }}
                     className="text-stone-600 hover:text-stone-400 text-[9px] md:text-sm transition-colors"
                   >Clear filters</button>
                 </div>
@@ -9880,6 +9898,16 @@ export default function HanziSamurai() {
                         <div className="flex gap-0.5 md:gap-1">{[...Array(5)].map((_, s) => <div key={s} className={`w-1.5 h-1.5 md:w-2.5 md:h-2.5 rounded-full ${s < dvMastery ? dvC.bar : 'bg-stone-700'}`} />)}</div>
                       </div>
                     </div>
+                    {/* Topic tags */}
+                    {dv.topics && dv.topics.length > 0 && (
+                      <div className="flex items-center gap-1 md:gap-1.5 px-3 md:px-5 pb-1.5 md:pb-2 flex-wrap">
+                        {dv.topics.map(t => TOPIC_DEFS[t] && (
+                          <button key={t} onClick={() => { setVocabDetail(null); setVocabDetailOrigin(null); setVocabTopicFilter(t); }} className="px-1.5 md:px-2 py-0.5 rounded-full bg-stone-800/60 border border-stone-700/30 text-[8px] md:text-xs text-stone-400 hover:text-stone-200 hover:border-stone-600 transition-colors cursor-pointer">
+                            {TOPIC_DEFS[t].icon} {TOPIC_DEFS[t].name}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     {/* Measure word */}
                     {NOUN_MW[dv.id] && (() => {
                       const mwKeys = NOUN_MW[dv.id];
@@ -9961,6 +9989,17 @@ export default function HanziSamurai() {
                     </div>
                   </div>
                 </div>
+
+                {/* Topic tags */}
+                {dv.topics && dv.topics.length > 0 && (
+                  <div className="flex items-center gap-1 md:gap-1.5 px-4 md:px-6 pb-2 md:pb-3 flex-wrap">
+                    {dv.topics.map(t => TOPIC_DEFS[t] && (
+                      <button key={t} onClick={() => { setVocabDetail(null); setVocabDetailOrigin(null); setVocabTopicFilter(t); }} className="px-1.5 md:px-2 py-0.5 rounded-full bg-stone-800/60 border border-stone-700/30 text-[8px] md:text-xs text-stone-400 hover:text-stone-200 hover:border-stone-600 transition-colors cursor-pointer">
+                        {TOPIC_DEFS[t].icon} {TOPIC_DEFS[t].name}
+                      </button>
+                    ))}
+                  </div>
+                )}
 
                 {/* Measure word — shown for any word with an assigned MW */}
                 {NOUN_MW[dv.id] && (() => {
