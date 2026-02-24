@@ -7435,6 +7435,23 @@ export default function HanziSamurai() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameState, stageNum, srsMap, hskLevels]);
 
+  // ── Tea House hooks (unconditional — before any early returns) ──
+  const chatOpenedRef = useRef(false);
+  useEffect(() => {
+    if (gameState !== 'voiceChat') return;
+    if (chatScrollRef.current) {
+      chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
+    }
+  }); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (gameState === 'voiceChat' && chatMessages.length === 0 && !chatLoading && !chatOpenedRef.current) {
+      chatOpenedRef.current = true;
+    }
+    if (gameState !== 'voiceChat') {
+      chatOpenedRef.current = false;
+    }
+  }, [gameState, chatMessages.length, chatLoading]);
+
   // ============================================================
   // SKILL SELECT SCREEN (Mobile-friendly grid layout)
   // ============================================================
@@ -10193,25 +10210,6 @@ export default function HanziSamurai() {
       </div>
     );
   }
-
-  // ── Tea House hooks (must be unconditional) ──
-  const chatOpenedRef = useRef(false);
-  // Auto-scroll chat to bottom
-  useEffect(() => {
-    if (gameState !== 'voiceChat') return;
-    if (chatScrollRef.current) {
-      chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
-    }
-  }); // eslint-disable-line react-hooks/exhaustive-deps
-  // Track whether the opening message was already sent this session
-  useEffect(() => {
-    if (gameState === 'voiceChat' && chatMessages.length === 0 && !chatLoading && !chatOpenedRef.current) {
-      chatOpenedRef.current = true;
-    }
-    if (gameState !== 'voiceChat') {
-      chatOpenedRef.current = false;
-    }
-  }, [gameState, chatMessages.length, chatLoading]);
 
   // ============================================================
   // VOICE CHAT — 🍵 Tea House
