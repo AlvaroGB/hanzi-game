@@ -3351,6 +3351,7 @@ export default function HanziSamurai() {
   const [vocabDetail, setVocabDetail] = useState(null); // null or vocab object {hanzi,pinyin,english,hsk}
   const [vocabDetailOrigin, setVocabDetailOrigin] = useState(null); // tracks the word initially tapped from grid
   const [lockedWordPopup, setLockedWordPopup] = useState(null); // null or vocab object — unlock confirmation
+  const [vocabHideLocked, setVocabHideLocked] = useState(false); // hide locked words in vocabulary grid
   const [breakdownOpen, setBreakdownOpen] = useState(false); // character breakdown toggle in vocab modal
   const [fontReady, setFontReady] = useState(false);
   const [isEndless, setIsEndless] = useState(false);
@@ -8935,6 +8936,7 @@ export default function HanziSamurai() {
 
     // Filter vocab: show ALL words (locked ones are dimmed + tappable to unlock)
     let filtered = ALL_VOCAB.slice();
+    if (vocabHideLocked) filtered = filtered.filter(isStudied);
     if (vocabHskFilter > 0) filtered = filtered.filter(v => (v.hsk || 1) === vocabHskFilter);
     if (vocabTypeFilter) filtered = filtered.filter(v => v.type === vocabTypeFilter);
     if (searchLower) {
@@ -9098,6 +9100,13 @@ export default function HanziSamurai() {
                   <option value="mastery-desc">Best first</option>
                   <option value="mastery">Weakest first</option>
                 </select>
+
+                {/* Hide locked toggle */}
+                <button
+                  onClick={() => setVocabHideLocked(h => !h)}
+                  className={`shrink-0 px-1.5 md:px-2.5 py-0.5 md:py-1.5 rounded-md text-[10px] md:text-sm border transition-colors ${vocabHideLocked ? 'bg-amber-700/40 border-amber-500/50 text-amber-300' : 'bg-stone-800/60 border-stone-700/40 text-stone-500 hover:text-stone-300'}`}
+                  title={vocabHideLocked ? 'Showing studied only' : 'Showing all words'}
+                >{vocabHideLocked ? '🔓' : '🔒'}</button>
               </div>
 
               {/* Active filter count */}
