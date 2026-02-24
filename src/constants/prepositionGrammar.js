@@ -4,6 +4,7 @@
 
 const PREPOSITION_GRAMMAR = {
   '在': {
+    hsk: 1,
     function: 'Location / time marker',
     pattern: '在 + Place/Time + Verb',
     tip: 'Place comes BEFORE the verb in Chinese: 在家吃饭 (eat at home). For "on/above/inside" locations, the position word comes AFTER the noun: 在桌子上 (on the table).',
@@ -14,6 +15,7 @@ const PREPOSITION_GRAMMAR = {
     ],
   },
   '到': {
+    hsk: 1,
     function: 'Destination / endpoint',
     pattern: 'Verb + 到 + Place  or  到 + Place + Verb',
     tip: 'As a destination: 到学校 (to the school). As a result complement after a verb: 走到学校 (walk to the school). Also means "until": 到明天 (until tomorrow).',
@@ -24,6 +26,7 @@ const PREPOSITION_GRAMMAR = {
     ],
   },
   '后': {
+    hsk: 1,
     function: 'After (time/sequence)',
     pattern: 'Event/Time + 后',
     tip: 'Comes AFTER the time reference: 吃饭后 (after eating). Can also combine: 三天后 (after three days). Different from 以后 which is more general.',
@@ -34,6 +37,7 @@ const PREPOSITION_GRAMMAR = {
     ],
   },
   '对': {
+    hsk: 2,
     function: 'Toward / regarding (people)',
     pattern: '对 + Person/Thing + Verb/Adj',
     tip: 'Introduces the target of an action or feeling: 对他说 (say to him), 对我很好 (treats me well). Often used for attitudes and speech directed at someone.',
@@ -44,6 +48,7 @@ const PREPOSITION_GRAMMAR = {
     ],
   },
   '从': {
+    hsk: 1,
     function: 'Starting point (place/time)',
     pattern: '从 + Start + (到 + End)',
     tip: 'Marks where/when something starts: 从北京 (from Beijing), 从明天 (from tomorrow). Often paired with 到: 从…到… (from…to…).',
@@ -54,6 +59,7 @@ const PREPOSITION_GRAMMAR = {
     ],
   },
   '里': {
+    hsk: 1,
     function: 'Inside / within',
     pattern: 'Place + 里',
     tip: 'Position word that comes AFTER the noun: 家里 (inside the home), 书里 (in the book). Can combine with 在: 在房间里 (in the room).',
@@ -64,6 +70,7 @@ const PREPOSITION_GRAMMAR = {
     ],
   },
   '跟': {
+    hsk: 2,
     function: 'With / and (accompaniment)',
     pattern: '跟 + Person + Verb',
     tip: 'Introduces a companion for the action: 跟他一起 (together with him). Also means "and" connecting nouns in casual speech. Placed BEFORE the verb.',
@@ -74,6 +81,7 @@ const PREPOSITION_GRAMMAR = {
     ],
   },
   '给': {
+    hsk: 1,
     function: 'For / to (recipient)',
     pattern: '给 + Person + Verb  or  Verb + 给 + Person',
     tip: 'Introduces who receives the action: 给你买 (buy for you), 给我看 (show me). Can come before or after the verb depending on construction.',
@@ -84,6 +92,7 @@ const PREPOSITION_GRAMMAR = {
     ],
   },
   '用': {
+    hsk: 2,
     function: 'Using / with (instrument)',
     pattern: '用 + Tool/Method + Verb',
     tip: 'Introduces the tool or means: 用筷子吃 (eat with chopsticks), 用中文说 (say in Chinese). Placed BEFORE the verb.',
@@ -94,6 +103,7 @@ const PREPOSITION_GRAMMAR = {
     ],
   },
   '比': {
+    hsk: 2,
     function: 'Comparison marker',
     pattern: 'A + 比 + B + Adjective',
     tip: 'The core comparison structure. A 比 B + adj = "A is more adj than B". Do NOT use 很 with 比. For "much more", add 多了 or a specific amount.',
@@ -104,6 +114,7 @@ const PREPOSITION_GRAMMAR = {
     ],
   },
   '外': {
+    hsk: 1,
     function: 'Outside / beyond',
     pattern: 'Place + 外',
     tip: 'Position word that comes AFTER the noun: 门外 (outside the door), 国外 (abroad). Often combined with 在: 在门外 (outside the door).',
@@ -114,6 +125,7 @@ const PREPOSITION_GRAMMAR = {
     ],
   },
   '为': {
+    hsk: 2,
     function: 'For (purpose/cause)',
     pattern: '为 + Person/Reason + Verb',
     tip: 'Introduces purpose or cause: 为你高兴 (happy for you). More formal than 给. Often combined: 为了 (in order to), 因为 (because).',
@@ -124,6 +136,7 @@ const PREPOSITION_GRAMMAR = {
     ],
   },
   '靠': {
+    hsk: 3,
     function: 'Near / relying on',
     pattern: '靠 + Place/Person',
     tip: 'Means "close to" (physically) or "rely on": 靠窗 (by the window), 靠自己 (rely on oneself). Placed BEFORE the noun.',
@@ -134,6 +147,7 @@ const PREPOSITION_GRAMMAR = {
     ],
   },
   '以前': {
+    hsk: 2,
     function: 'Before (time)',
     pattern: 'Time/Event + 以前',
     tip: 'Comes AFTER the time reference: 三年以前 (three years ago), 吃饭以前 (before eating). More formal and general than 前.',
@@ -144,6 +158,7 @@ const PREPOSITION_GRAMMAR = {
     ],
   },
   '以下': {
+    hsk: 3,
     function: 'Below / under (threshold)',
     pattern: 'Number/Standard + 以下',
     tip: 'Means "below" a threshold: 十度以下 (below 10 degrees). Comes AFTER the reference. Opposite of 以上 (above).',
@@ -154,6 +169,7 @@ const PREPOSITION_GRAMMAR = {
     ],
   },
   '以后': {
+    hsk: 2,
     function: 'After (time)',
     pattern: 'Time/Event + 以后',
     tip: 'Comes AFTER the time reference: 吃饭以后 (after eating). Can also stand alone: 以后再说 (talk about it later). More general than 后.',
@@ -164,6 +180,7 @@ const PREPOSITION_GRAMMAR = {
     ],
   },
   '经过': {
+    hsk: 3,
     function: 'After / through (process)',
     pattern: '经过 + Process/Place',
     tip: 'Emphasizes going through a process or place: 经过努力 (through hard work), 经过公园 (pass through the park). More formal than just 过.',
@@ -174,6 +191,7 @@ const PREPOSITION_GRAMMAR = {
     ],
   },
   '往': {
+    hsk: 2,
     function: 'Toward (direction)',
     pattern: '往 + Direction + Verb',
     tip: 'Indicates direction of movement: 往前走 (walk forward), 往左转 (turn left). Placed BEFORE the direction. Similar to 向 but more common in spoken Chinese.',
@@ -184,6 +202,7 @@ const PREPOSITION_GRAMMAR = {
     ],
   },
   '其中': {
+    hsk: 3,
     function: 'Among (within a group)',
     pattern: '其中 + Number/Part',
     tip: 'Means "among which" or "of those": 三个人其中两个 (of the three people, two of them). Usually at the start of a clause.',
@@ -194,6 +213,7 @@ const PREPOSITION_GRAMMAR = {
     ],
   },
   '通过': {
+    hsk: 3,
     function: 'Through / by means of',
     pattern: '通过 + Method/Channel + Verb',
     tip: 'Introduces the means or channel: 通过努力 (through effort), 通过考试 (pass an exam). Both "through" (method) and "pass through" (place/test).',
@@ -204,6 +224,7 @@ const PREPOSITION_GRAMMAR = {
     ],
   },
   '当': {
+    hsk: 3,
     function: 'When / at the time of',
     pattern: '当 + Event + 时',
     tip: 'Introduces a time clause: 当我到的时候 (when I arrived). Often paired with 时候: 当…的时候. More literary than just 的时候 alone.',
@@ -214,6 +235,7 @@ const PREPOSITION_GRAMMAR = {
     ],
   },
   '向': {
+    hsk: 2,
     function: 'Toward / in the direction of',
     pattern: '向 + Direction/Person + Verb',
     tip: 'Points the action toward someone/somewhere: 向前看 (look forward), 向他学习 (learn from him). More formal than 往 for directions.',
@@ -224,6 +246,7 @@ const PREPOSITION_GRAMMAR = {
     ],
   },
   '离': {
+    hsk: 2,
     function: 'Distance from',
     pattern: 'A + 离 + B + Adj/Distance',
     tip: 'Expresses distance between two things: 家离学校很近 (home is close to school). A离B + adj. Do NOT use 从 for distance — use 离.',
@@ -234,6 +257,7 @@ const PREPOSITION_GRAMMAR = {
     ],
   },
   '被': {
+    hsk: 2,
     function: 'Passive voice marker',
     pattern: 'Subject + 被 + (Agent) + Verb',
     tip: 'Creates passive sentences: 被打了 (was hit), 被老师批评了 (was criticized by the teacher). Often implies something negative happened. Agent is optional.',
@@ -244,6 +268,7 @@ const PREPOSITION_GRAMMAR = {
     ],
   },
   '按照': {
+    hsk: 3,
     function: 'According to',
     pattern: '按照 + Standard/Rule + Verb',
     tip: 'Introduces a standard or basis: 按照规定 (according to regulations). More formal than 按. Placed BEFORE the verb phrase.',
@@ -254,6 +279,7 @@ const PREPOSITION_GRAMMAR = {
     ],
   },
   '按': {
+    hsk: 3,
     function: 'According to / by',
     pattern: '按 + Basis + Verb',
     tip: 'Casual version of 按照: 按时间 (by time), 按顺序 (in order). Shorter and more common in speech.',
@@ -264,6 +290,7 @@ const PREPOSITION_GRAMMAR = {
     ],
   },
   '直到': {
+    hsk: 3,
     function: 'Until (endpoint)',
     pattern: '直到 + Time/Event',
     tip: 'Emphasizes continuation up to a point: 直到现在 (until now). Stronger than 到 alone — stresses the duration or persistence.',
@@ -274,6 +301,7 @@ const PREPOSITION_GRAMMAR = {
     ],
   },
   '自从': {
+    hsk: 3,
     function: 'Since (point in time)',
     pattern: '自从 + Past Event + 以来/就',
     tip: 'Marks a starting point in the past that continues to now: 自从来了中国 (since coming to China). Often paired with 就 or 以来.',
@@ -284,6 +312,7 @@ const PREPOSITION_GRAMMAR = {
     ],
   },
   '当中': {
+    hsk: 3,
     function: 'Among / in the middle of',
     pattern: 'Group + 当中',
     tip: 'Means "among" a group or "in the midst of": 同学当中 (among classmates). More emphatic than 中 alone. Comes AFTER the noun.',
@@ -294,6 +323,7 @@ const PREPOSITION_GRAMMAR = {
     ],
   },
   '由': {
+    hsk: 3,
     function: 'By / from / due to',
     pattern: '由 + Agent/Cause + Verb',
     tip: 'Indicates the agent or cause in formal contexts: 由我负责 (handled by me), 由此可见 (from this we can see). More formal than 被 for agency.',
@@ -304,6 +334,7 @@ const PREPOSITION_GRAMMAR = {
     ],
   },
   '为了': {
+    hsk: 2,
     function: 'In order to (purpose)',
     pattern: '为了 + Goal + Verb',
     tip: 'States purpose clearly: 为了学中文 (in order to learn Chinese). Placed at the start of the reason clause. More purposeful than 为.',
@@ -314,6 +345,7 @@ const PREPOSITION_GRAMMAR = {
     ],
   },
   '内': {
+    hsk: 3,
     function: 'Within / inside',
     pattern: 'Scope + 内',
     tip: 'Formal version of 里: 三天内 (within three days), 校内 (on campus). Comes AFTER the scope. Common in written and formal Chinese.',
@@ -324,6 +356,7 @@ const PREPOSITION_GRAMMAR = {
     ],
   },
   '把': {
+    hsk: 2,
     function: 'BA construction (disposal)',
     pattern: 'Subject + 把 + Object + Verb + Result',
     tip: 'Moves the object BEFORE the verb to emphasize what happens to it: 把门关上 (close the door). The verb MUST have a result/completion — you cannot say 把书看 alone, say 把书看完.',
@@ -334,6 +367,7 @@ const PREPOSITION_GRAMMAR = {
     ],
   },
   '朝': {
+    hsk: 3,
     function: 'Facing / toward',
     pattern: '朝 + Direction + Verb',
     tip: 'Indicates facing direction: 朝南 (facing south), 朝他走 (walk toward him). Similar to 向 but emphasizes facing orientation.',
