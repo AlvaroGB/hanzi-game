@@ -4120,17 +4120,20 @@ export default function HanziSamurai() {
     let _lastFrameTime = 0;
     const FRAME_MIN_MS = 1000 / 62; // ~16.1ms — slightly generous to avoid skipping 60Hz frames
 
+    // Helper: schedule next frame only if loop hasn't been torn down
+    const scheduleNext = () => { if (!aborted) rafRef.current = requestAnimationFrame(loop); };
+
     const loop = (timestamp) => {
       if (aborted) return;
       // Skip frame if called too soon (high-refresh monitor)
-      if (timestamp - _lastFrameTime < FRAME_MIN_MS) { rafRef.current = requestAnimationFrame(loop); return; }
+      if (timestamp - _lastFrameTime < FRAME_MIN_MS) { scheduleNext(); return; }
       _lastFrameTime = timestamp;
 
       const s = sRef.current;
-      if (!s || gameStateRef.current !== 'playing') { rafRef.current = requestAnimationFrame(loop); return; }
+      if (!s || gameStateRef.current !== 'playing') { scheduleNext(); return; }
       // Read stage from ref each frame so endless wave transitions pick up new stages
       const stage = stageDataRef.current;
-      if (!stage) { rafRef.current = requestAnimationFrame(loop); return; }
+      if (!stage) { scheduleNext(); return; }
       try {
       // Re-sync canvas if W changed (fullscreen toggle / resize)
       if (W !== _prevW) {
@@ -7465,9 +7468,9 @@ export default function HanziSamurai() {
       if (uiFadeRef.current) uiFadeRef.current.style.opacity = screenFade.alpha;
 
       } catch (err) { console.error('Game loop error:', err); }
-      rafRef.current = requestAnimationFrame(loop);
+      scheduleNext();
     };
-    rafRef.current = requestAnimationFrame(loop);
+    scheduleNext();
     return () => { aborted = true; if (rafRef.current) cancelAnimationFrame(rafRef.current); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   // stageNum and hskLevels removed from deps — read via refs to avoid
