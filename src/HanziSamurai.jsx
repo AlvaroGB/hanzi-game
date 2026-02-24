@@ -3350,6 +3350,7 @@ export default function HanziSamurai() {
   const masterUsedThisGame = useRef(false); // Chinese Master: once per game (across all stages)
   const [vocabDetail, setVocabDetail] = useState(null); // null or vocab object {hanzi,pinyin,english,hsk}
   const [vocabDetailOrigin, setVocabDetailOrigin] = useState(null); // tracks the word initially tapped from grid
+  const [lockedWordPopup, setLockedWordPopup] = useState(null); // null or vocab object — unlock confirmation
   const [breakdownOpen, setBreakdownOpen] = useState(false); // character breakdown toggle in vocab modal
   const [fontReady, setFontReady] = useState(false);
   const [isEndless, setIsEndless] = useState(false);
@@ -8932,8 +8933,8 @@ export default function HanziSamurai() {
     const isStudied = (v) => srsMap[v.id]?.lastSeen > 0;
     const totalStudied = ALL_VOCAB.filter(isStudied).length;
 
-    // Filter vocab: only show studied words, then by HSK level and search
-    let filtered = ALL_VOCAB.filter(isStudied);
+    // Filter vocab: show ALL words (locked ones are dimmed + tappable to unlock)
+    let filtered = ALL_VOCAB.slice();
     if (vocabHskFilter > 0) filtered = filtered.filter(v => (v.hsk || 1) === vocabHskFilter);
     if (vocabTypeFilter) filtered = filtered.filter(v => v.type === vocabTypeFilter);
     if (searchLower) {
@@ -9430,10 +9431,14 @@ export default function HanziSamurai() {
                         return (
                           <div
                             key={i}
-                            onClick={() => { if (studied) { setBreakdownOpen(false); setVocabDetailOrigin(v); setVocabDetail(v); } }}
-                            className={`relative ${studied ? c.bg : 'bg-stone-900/40'} border ${studied ? c.border : 'border-stone-700/30'} rounded md:rounded-xl px-1.5 md:px-3.5 py-1 md:py-3 text-center ${!studied ? 'opacity-40' : 'cursor-pointer active:scale-95 transition-transform'}`}
+                            onClick={() => {
+                              if (studied) { setBreakdownOpen(false); setVocabDetailOrigin(v); setVocabDetail(v); }
+                              else setLockedWordPopup(v);
+                            }}
+                            className={`relative ${studied ? c.bg : 'bg-stone-900/40'} border ${studied ? c.border : 'border-stone-700/30'} rounded md:rounded-xl px-1.5 md:px-3.5 py-1 md:py-3 text-center cursor-pointer active:scale-95 transition-transform ${!studied ? 'opacity-50' : ''}`}
                             style={studied && v.type && TYPE_STYLES[v.type]?.accent ? { borderLeftWidth: '3px', borderLeftColor: TYPE_STYLES[v.type].accent + '80' } : undefined}
                           >
+                            {!studied && <span className="absolute top-0.5 left-1 text-[8px] md:text-xs opacity-60">🔒</span>}
                             {MULTI_MEANING.has(v.hanzi) && (() => {
                               const allIds = HANZI_TO_IDS[v.hanzi];
                               const unlockedCount = allIds.filter(id => srsMap[id]?.lastSeen > 0).length;
@@ -9452,7 +9457,7 @@ export default function HanziSamurai() {
                                 ))}
                               </div>
                             ) : (
-                              <div className="text-stone-600 text-[7px] md:text-xs mt-0.5">—</div>
+                              <div className="text-stone-600 text-[7px] md:text-xs mt-0.5">tap to unlock</div>
                             )}
                             {/* Type + annotation indicators */}
                             <div className="flex justify-center items-center gap-1 mt-0.5 md:mt-1.5 flex-wrap">
@@ -9579,6 +9584,50 @@ export default function HanziSamurai() {
             </div>
           </div>
         )}
+
+        {/* ===== LOCKED WORD UNLOCK POPUP ===== */}
+        {lockedWordPopup && (() => {
+          const w = lockedWordPopup;
+          const wLvl = w.hsk || 1;
+          const wC = levelColors[wLvl] || levelColors[1];
+          return (
+            <div className="fixed inset-0 z-[60] flex items-center justify-center"
+                 style={{ background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(8px)' }}
+                 onClick={(e) => { if (e.target === e.currentTarget) setLockedWordPopup(null); }}>
+              <div className="bg-stone-950 border border-stone-700/50 rounded-2xl w-[80%] max-w-xs p-5 text-center"
+                   style={{ animation: 'fadeInUp 0.25s ease-out' }}>
+                <span className={`${wC.badge} text-[10px] md:text-sm font-bold px-2 md:px-3 py-0.5 md:py-1 rounded`}>HSK {wLvl}</span>
+                <div className="text-4xl md:text-5xl font-bold text-white mt-3">{w.hanzi}</div>
+                <div className="text-amber-300 text-sm md:text-base mt-1">{w.pinyin}</div>
+                <div className="text-stone-400 text-sm md:text-base mt-0.5">{w.english}</div>
+                {w.type && TYPE_STYLES[w.type] && (
+                  <span className={`inline-block text-[10px] md:text-xs px-2 py-0.5 rounded mt-2 ${TYPE_STYLES[w.type].bg}`}>
+                    {TYPE_STYLES[w.type].label}
+                  </span>
+                )}
+                <p className="text-stone-500 text-[10px] md:text-xs mt-3">Unlock this word to add it to your review deck</p>
+                <div className="flex gap-2 mt-4">
+                  <button onClick={() => setLockedWordPopup(null)}
+                          className="flex-1 py-2 md:py-2.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-400 text-sm md:text-base transition-colors">
+                    Cancel
+                  </button>
+                  <button onClick={() => {
+                            const id = w.id;
+                            setSrsMap(prev => {
+                              const next = { ...prev, [id]: { ...newSrsCard(), lastSeen: Date.now() } };
+                              srsMapRef.current = next;
+                              return next;
+                            });
+                            setLockedWordPopup(null);
+                          }}
+                          className={`flex-1 py-2 md:py-2.5 rounded-lg ${wC.badge} text-sm md:text-base font-bold transition-colors hover:brightness-110`}>
+                    Unlock
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* ===== VOCAB DETAIL MODAL ===== */}
         {vocabDetail && (() => {
