@@ -10258,7 +10258,11 @@ export default function HanziSamurai() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ messages: apiMessages, vocabContext }),
         });
-        if (!resp.ok) throw new Error(`API error: ${resp.status}`);
+        if (!resp.ok) {
+          let errMsg = `API error ${resp.status}`;
+          try { const errData = await resp.json(); if (errData.error) errMsg = errData.error; } catch (_) {}
+          throw new Error(errMsg);
+        }
         const data = await resp.json();
         if (data.error) throw new Error(data.error);
 
@@ -10307,11 +10311,7 @@ export default function HanziSamurai() {
       } catch (err) {
         console.error('Tea House error:', err);
         const msg = err.message || '';
-        if (msg.includes('API error: 5')) {
-          setChatError('Server error — check that API keys are configured on Vercel');
-        } else if (msg.includes('API error: 4')) {
-          setChatError('Request error — try again');
-        } else if (msg.includes('Failed to fetch') || msg.includes('NetworkError')) {
+        if (msg.includes('Failed to fetch') || msg.includes('NetworkError')) {
           setChatError('Network error — check your connection');
         } else {
           setChatError(msg || 'Failed to get response');
@@ -10321,11 +10321,46 @@ export default function HanziSamurai() {
       }
     };
 
-    // Auto-send opening message on first entry (triggered by ref flag from hook above)
+    // Auto-greet: have Yun say hello first (triggered by ref flag from hook above)
     if (chatOpenedRef.current && chatMessages.length === 0 && !chatLoading) {
       chatOpenedRef.current = false;
-      // Use setTimeout to avoid calling setState during render
-      setTimeout(() => sendChatMessage('你好！'), 0);
+      setTimeout(async () => {
+        setChatLoading(true);
+        try {
+          const vocabContext = buildVocabContext();
+          const resp = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              messages: [{ role: 'user', content: 'Say hi and start a conversation (this is an automatic greeting — the student just entered the chat)' }],
+              vocabContext,
+            }),
+          });
+          if (!resp.ok) throw new Error(`API error: ${resp.status}`);
+          const data = await resp.json();
+          if (data.error) throw new Error(data.error);
+          setChatMessages([{
+            role: 'assistant', content: data.content || '你好！', pinyin: data.pinyin || '',
+            english: data.english || '', newWords: data.newWords || [], audioBlob: null, timestamp: Date.now(),
+          }]);
+          if (data.content && window.speechSynthesis) {
+            try {
+              const utt = new SpeechSynthesisUtterance(data.content);
+              utt.lang = 'zh-CN'; utt.rate = chatSlowMode ? 0.65 : 0.9; utt.volume = _speechVolScale;
+              window.speechSynthesis.cancel(); window.speechSynthesis.speak(utt);
+            } catch (_) {}
+          }
+        } catch (err) {
+          console.error('Tea House greeting error:', err);
+          // Fallback: show a hardcoded greeting so the user isn't stuck
+          setChatMessages([{
+            role: 'assistant', content: '你好！今天怎么样？', pinyin: 'Nǐ hǎo! Jīntiān zěnme yàng?',
+            english: 'Hello! How are you today?', newWords: [], audioBlob: null, timestamp: Date.now(),
+          }]);
+        } finally {
+          setChatLoading(false);
+        }
+      }, 0);
     }
 
     // ── Helper: play audio for a message ──
@@ -10540,6 +10575,14 @@ export default function HanziSamurai() {
             <div className="flex items-center gap-2">
               <input
                 type="text"
+                inputMode="text"
+                lang="zh-CN"
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                data-form-type="other"
+                data-lpignore="true"
                 value={chatInput}
                 onChange={e => setChatInput(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter' && chatInput.trim()) sendChatMessage(chatInput.trim()); }}
