@@ -1,6 +1,7 @@
 import HSK_VOCABULARY from '../hsk-vocabulary.json';
 import EXAMPLE_SENTENCES from '../example-sentences.json';
 import TOPIC_DEFS from './topicDefs.js';
+import FAMILY_DEFS from './familyDefs.js';
 
 // ============================================================
 // VOCABULARY DATA (HSK 1-3, loaded from generated JSON)
@@ -191,4 +192,15 @@ ALL_VOCAB.forEach(v => {
   if (v.topics) v.topics.forEach(t => { if (TOPIC_MAP[t]) TOPIC_MAP[t].push(v.id); });
 });
 
-export { ALL_VOCAB, HANZI_TO_IDS, MULTI_MEANING, VOCAB_BY_ID, SYNONYM_MAP, ANTONYM_MAP, EXAMPLE_SENTENCES, TOPIC_DEFS, TOPIC_MAP };
+// ── Lexical family reverse index: vocab ID → array of family objects ──
+const FAMILY_MAP = new Map();
+for (const fam of FAMILY_DEFS) {
+  for (const memberId of fam.members) {
+    if (VOCAB_BY_ID[memberId]) {
+      if (!FAMILY_MAP.has(memberId)) FAMILY_MAP.set(memberId, []);
+      FAMILY_MAP.get(memberId).push(fam);
+    }
+  }
+}
+
+export { ALL_VOCAB, HANZI_TO_IDS, MULTI_MEANING, VOCAB_BY_ID, SYNONYM_MAP, ANTONYM_MAP, EXAMPLE_SENTENCES, TOPIC_DEFS, TOPIC_MAP, FAMILY_MAP };
