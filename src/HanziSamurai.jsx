@@ -3398,6 +3398,9 @@ export default function HanziSamurai() {
     try { return JSON.parse(localStorage.getItem('hanzi_yun_memory') || '[]'); } catch { return []; }
   });
   const [chatStats, setChatStats] = useState({ messagesExchanged: 0, sessionsStarted: 0 });
+  const [chatGameMode, setChatGameMode] = useState(null); // null | 'wordChain' | 'echo' | 'finishSentence' | 'whatAmI' | 'twoTruths' | 'expandIt' | 'opposites'
+  const [chatGameData, setChatGameData] = useState(null); // null | { score, round }
+  const [chatGamePicker, setChatGamePicker] = useState(false);
   const [howToPlayStep, setHowToPlayStep] = useState(null); // null=hidden, 0+=current slide index
   const rafRef = useRef(null);
   const uiFadeRef = useRef(null); // DOM ref for UI fade overlay
@@ -8232,6 +8235,9 @@ export default function HanziSamurai() {
                       setChatLoading(false);
                       setChatRecording(false);
                       setChatPlayingIdx(-1);
+                      setChatGameMode(null);
+                      setChatGameData(null);
+                      setChatGamePicker(false);
                       setChatStats(prev => ({ ...prev, sessionsStarted: prev.sessionsStarted + 1 }));
                       setGameState('voiceChat');
                     })}
@@ -10289,7 +10295,7 @@ export default function HanziSamurai() {
     };
 
     // ── Helper: send message to AI ──
-    const sendChatMessage = async (userText) => {
+    const sendChatMessage = async (userText, gameModeOverride) => {
       if (!userText.trim() || chatLoading) return;
       const userMsg = { role: 'user', content: userText.trim(), timestamp: Date.now() };
       const newMessages = [...chatMessages, userMsg];
@@ -10305,7 +10311,7 @@ export default function HanziSamurai() {
         const resp = await fetch('/api/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ messages: apiMessages, vocabContext }),
+          body: JSON.stringify({ messages: apiMessages, vocabContext, gameMode: gameModeOverride ?? chatGameMode }),
         });
         if (!resp.ok) {
           let errMsg = `API error ${resp.status}`;
@@ -10323,9 +10329,22 @@ export default function HanziSamurai() {
           newWords: data.newWords || [],
           audioBlob: null,
           timestamp: Date.now(),
+          gameData: data.gameData || null,
         };
         setChatMessages(prev => [...prev, aiMsg]);
         setChatStats(prev => ({ ...prev, messagesExchanged: prev.messagesExchanged + 1 }));
+
+        // Update game state from AI response
+        if (data.gameData) {
+          setChatGameData(prev => ({
+            ...prev,
+            score: data.gameData.score ?? prev?.score ?? 0,
+            round: data.gameData.round ?? prev?.round ?? 0,
+          }));
+          if (data.gameData.event === 'game_over') {
+            setTimeout(() => { setChatGameMode(null); setChatGameData(null); }, 5000);
+          }
+        }
 
         // Accumulate learned facts about the student (cross-session memory)
         if (data.learnedFacts && data.learnedFacts.length > 0) {
@@ -10390,8 +10409,11 @@ export default function HanziSamurai() {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              messages: [{ role: 'user', content: 'Say hi and start a conversation (this is an automatic greeting — the student just entered the chat)' }],
+              messages: [{ role: 'user', content: chatGameMode
+                ? `Start the ${chatGameMode} game with the student (this is an automatic game start)`
+                : 'Say hi and start a conversation (this is an automatic greeting — the student just entered the chat)' }],
               vocabContext,
+              gameMode: chatGameMode || undefined,
             }),
           });
           if (!resp.ok) throw new Error(`API error: ${resp.status}`);
@@ -10400,7 +10422,16 @@ export default function HanziSamurai() {
           setChatMessages([{
             role: 'assistant', content: data.content || '你好！', pinyin: data.pinyin || '',
             english: data.english || '', newWords: data.newWords || [], audioBlob: null, timestamp: Date.now(),
+            gameData: data.gameData || null,
           }]);
+          // Update game data from greeting response
+          if (data.gameData) {
+            setChatGameData(prev => ({
+              ...prev,
+              score: data.gameData.score ?? prev?.score ?? 0,
+              round: data.gameData.round ?? prev?.round ?? 0,
+            }));
+          }
           // Accumulate any learned facts from greeting
           if (data.learnedFacts && data.learnedFacts.length > 0) {
             setChatStudentFacts(prev => {
@@ -10534,11 +10565,62 @@ export default function HanziSamurai() {
               >
                 Slow
               </button>
+              {/* Game picker */}
+              <div className="relative">
+                <button
+                  onClick={() => setChatGamePicker(p => !p)}
+                  className="text-xs px-2.5 py-1.5 rounded transition-all"
+                  style={{
+                    background: chatGameMode ? 'rgba(200,160,80,0.3)' : 'rgba(80,60,40,0.3)',
+                    color: chatGameMode ? '#e8c868' : '#6a5a4a',
+                    border: `1px solid ${chatGameMode ? 'rgba(200,160,80,0.5)' : 'rgba(80,60,40,0.3)'}`,
+                  }}
+                >
+                  {chatGameMode ? '🎮' : 'Games'}
+                </button>
+                {chatGamePicker && (
+                  <>
+                  <div className="fixed inset-0 z-40" onClick={() => setChatGamePicker(false)} />
+                  <div className="absolute right-0 top-full mt-1 w-48 rounded-lg overflow-hidden z-50" style={{ background: 'rgba(30,20,15,0.97)', border: '1px solid rgba(200,160,80,0.3)', boxShadow: '0 8px 24px rgba(0,0,0,0.5)' }}>
+                    {chatGameMode && (
+                      <button onClick={() => { setChatGameMode(null); setChatGameData(null); setChatGamePicker(false); }}
+                        className="w-full text-left px-3 py-2 text-xs text-red-400 hover:bg-stone-800/50 border-b border-stone-700/30">
+                        End Game
+                      </button>
+                    )}
+                    {[
+                      { id: 'wordChain', name: '接龙', desc: 'Word Chain' },
+                      { id: 'echo', name: '回声', desc: 'Echo Drill' },
+                      { id: 'finishSentence', name: '接话', desc: 'Finish Sentence' },
+                      { id: 'whatAmI', name: '猜猜看', desc: 'What Am I?' },
+                      { id: 'twoTruths', name: '两真一假', desc: '2 Truths 1 Lie' },
+                      { id: 'expandIt', name: '变长', desc: 'Expand It' },
+                      { id: 'opposites', name: '反义词', desc: 'Opposites' },
+                    ].map(g => (
+                      <button key={g.id}
+                        onClick={() => {
+                          setChatGamePicker(false);
+                          setChatGameMode(g.id);
+                          setChatGameData({ score: 0, round: 0 });
+                          sendChatMessage(`Let's play ${g.id}!`, g.id);
+                        }}
+                        disabled={chatGameMode === g.id}
+                        className="w-full text-left px-3 py-2 text-xs hover:bg-stone-800/50 transition-colors"
+                        style={{ color: chatGameMode === g.id ? '#5a4a3a' : '#c8a868', opacity: chatGameMode === g.id ? 0.5 : 1 }}>
+                        <span className="font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{g.name}</span>
+                        <span className="text-stone-500 ml-1.5">{g.desc}</span>
+                      </button>
+                    ))}
+                  </div>
+                  </>
+                )}
+              </div>
               <button
                 onClick={() => {
                   if (chatAudioRef.current) { chatAudioRef.current.pause(); chatAudioRef.current = null; }
                   if (window.speechSynthesis) window.speechSynthesis.cancel();
                   if (chatRecognitionRef.current) { chatRecognitionRef.current.stop(); chatRecognitionRef.current = null; }
+                  setChatGameMode(null); setChatGameData(null); setChatGamePicker(false);
                   // Persist chatStats
                   try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); s.chatStats = chatStats; localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (_) {}
                   setGameState('menu');
@@ -10550,6 +10632,17 @@ export default function HanziSamurai() {
             </div>
           </div>
         </div>
+
+        {/* Game score banner */}
+        {chatGameMode && chatGameData && (
+          <div className="px-3 py-1.5 text-center shrink-0" style={{ background: 'rgba(200,160,80,0.08)', borderBottom: '1px solid rgba(200,160,80,0.15)' }}>
+            <span className="text-xs font-bold text-amber-500/70" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>
+              {{ wordChain: '接龙', echo: '回声', finishSentence: '接话', whatAmI: '猜猜看', twoTruths: '两真一假', expandIt: '变长', opposites: '反义词' }[chatGameMode]}
+            </span>
+            <span className="text-xs text-amber-400 ml-3">Score: {chatGameData.score || 0}</span>
+            {chatGameData.round > 0 && <span className="text-xs text-stone-500 ml-2">Round {chatGameData.round}</span>}
+          </div>
+        )}
 
         {/* Chat messages area */}
         <div ref={chatScrollRef} className="flex-1 overflow-y-auto px-3 md:px-6 py-3 md:py-4">
@@ -10626,6 +10719,21 @@ export default function HanziSamurai() {
                           {chatPlayingIdx === i ? '◼' : '▶'} {msg.audioBlob ? '' : '🔊'}
                         </button>
                       </div>
+                      {/* Two Truths tappable options */}
+                      {msg.gameData?.options && msg.gameData.event === 'round_start' && i === chatMessages.length - 1 && (
+                        <div className="mt-2 space-y-1.5">
+                          {msg.gameData.options.map((opt, oi) => (
+                            <button
+                              key={oi}
+                              onClick={() => sendChatMessage(`${'一二三'[oi]}`)}
+                              className="block w-full text-left px-3 py-2 rounded text-sm transition-all hover:brightness-110"
+                              style={{ background: 'rgba(80,60,40,0.3)', color: '#c8a868', border: '1px solid rgba(200,160,80,0.2)' }}
+                            >
+                              <span className="font-bold mr-1">{'一二三'[oi]}、</span>{opt}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                     </>
                   ) : (
                     <p className="text-sm md:text-base text-stone-300">{msg.content}</p>

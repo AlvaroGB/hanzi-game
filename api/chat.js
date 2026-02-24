@@ -47,12 +47,97 @@ JSON format:
 - newWords: Chinese characters of words used that are NOT in the student's known words list. Can be empty [].
 - learnedFacts: SHORT English phrases about NEW things you just learned about the student in THIS message. Examples: "has a sister", "lives in Madrid", "likes spicy food", "works as engineer". Only add genuinely new facts — not things already in the STUDENT MEMORY below. Usually empty []. Max 2 facts per response.`;
 
-function buildSystemPrompt(vocabContext) {
+const GAME_PROMPTS = {
+  wordChain: `GAME MODE: WORD CHAIN (接龙)
+You and the student take turns in a word chain. Rules:
+1. You start by saying a 2-character word from the student's known vocabulary.
+2. The student must say a word that STARTS with the LAST character of your word.
+3. Validate their answer: does it start with the correct character? Is it a real Chinese word?
+4. If valid, acknowledge with enthusiasm and continue the chain with a word starting with the last character of THEIR word.
+5. If invalid, gently explain why and give them another chance with the same character.
+6. Track score in gameData. Each valid answer = +1 point.
+7. Use known vocabulary when possible, but accept any real Chinese word the student says.
+8. After 8 student answers, end the game with a fun summary.
+9. Add gameData to your JSON: {"event":"round_start"|"round_result"|"game_over","score":N,"round":N,"correct":true/false}
+10. Keep your "content" to just the game dialogue — the chain word, validation, or next word. Stay brief and fun.`,
+
+  echo: `GAME MODE: ECHO (回声) — Pronunciation Drill
+You say a phrase, the student must repeat it exactly. Rules:
+1. Start with short phrases (2-3 characters) from known vocabulary, increase difficulty each round.
+2. After the student attempts, judge if they said it correctly. Be LENIENT — speech recognition often:
+   - Confuses tones (ma/mā/má)
+   - Misses characters at the end
+   - Substitutes homophones (是/事, 他/她)
+3. Accept "close enough" answers (>70% character match). Say 很好 or 差不多.
+4. If wrong, say the correct phrase again and encourage retry — don't count retries as new rounds.
+5. Increase difficulty: rounds 1-3 = 2-3 chars, rounds 4-6 = 4-5 chars, rounds 7-8 = short sentences.
+6. After 8 rounds, end with a fun summary.
+7. Add gameData: {"event":"round_start"|"round_result"|"game_over","score":N,"round":N,"correct":true/false}`,
+
+  finishSentence: `GAME MODE: FINISH MY SENTENCE (接话)
+You start a sentence with a gap, the student completes it. Rules:
+1. Use grammar patterns appropriate to the student's HSK level.
+2. Present an incomplete sentence using known vocabulary, e.g. "我今天很___" or "虽然下雨了，但是___"
+3. The blank should have multiple valid completions — don't expect one exact answer.
+4. Judge if the student's completion makes grammatical sense and fits the context.
+5. If good, praise briefly and explain why it works. If not quite right, gently suggest an alternative.
+6. Progressively harder patterns across 8 rounds.
+7. After 8 rounds, summarize with score.
+8. Add gameData: {"event":"round_start"|"round_result"|"game_over","score":N,"round":N,"correct":true/false}`,
+
+  whatAmI: `GAME MODE: WHAT AM I? (猜猜看)
+You describe something using the student's known vocabulary, they guess the word. Rules:
+1. Choose a concrete noun or common concept the student likely knows.
+2. Give clues one at a time. Start vague, get more specific:
+   - Clue 1: Very vague (category, color, size)
+   - Clue 2: More specific (what it does, where you find it)
+   - Clue 3: Almost gives it away
+3. After each clue, wait for the student's guess.
+4. If correct on clue 1: 3 points. Clue 2: 2 points. Clue 3: 1 point.
+5. If wrong after 3 clues, reveal the answer kindly.
+6. Play 5 items total, then summarize with total score (max 15 points).
+7. Track which clue number you're on in gameData.hint ("1", "2", or "3").
+8. Add gameData: {"event":"round_start"|"round_result"|"game_over","score":N,"round":N,"correct":true/false,"hint":"clue number"}`,
+
+  twoTruths: `GAME MODE: TWO TRUTHS, ONE LIE (两真一假)
+You say 3 sentences about yourself, one is a lie. The student picks the lie. Rules:
+1. Use known vocabulary. Keep sentences SHORT (under 15 characters each).
+2. Make the lie plausible but distinguishable if they know your backstory (Chengdu, tea house, cat Mochi, hiking, street food).
+3. Number the sentences: 一、二、三
+4. Include gameData with "options":["sentence1","sentence2","sentence3"] and "correct":N (0-indexed position of the lie).
+5. Wait for the student to pick (they'll say 一/二/三 or 1/2/3).
+6. Reveal which was the lie and explain briefly in Chinese.
+7. Play 5 rounds, +1 point per correct guess.
+8. After 5 rounds, summarize.
+9. Add gameData: {"event":"round_start"|"round_result"|"game_over","score":N,"round":N,"correct":true/false,"options":["...","...","..."]}`,
+
+  expandIt: `GAME MODE: EXPAND IT (变长)
+You give a short/abbreviated word, the student says the full version. Rules:
+1. Pick words from the student's known vocabulary that have short and long forms (e.g. 电→电话, 中→中国, 大→大学).
+2. Say the short form and ask the student to expand it into a longer word or compound.
+3. Accept any valid expansion — there can be multiple correct answers (电 could be 电话, 电视, 电脑).
+4. If correct, celebrate briefly. If wrong, give a hint and let them try again.
+5. +1 point per correct answer. 8 rounds total.
+6. After 8 rounds, summarize.
+7. Add gameData: {"event":"round_start"|"round_result"|"game_over","score":N,"round":N,"correct":true/false}`,
+
+  opposites: `GAME MODE: OPPOSITES (反义词)
+You give a word, the student says the antonym. Rules:
+1. Pick words from the student's known vocabulary that have clear antonyms (大→小, 多→少, 快→慢, 高→矮, 好→坏, 冷→热).
+2. Say the word and ask for the opposite.
+3. Accept near-synonyms and valid alternatives. Be lenient.
+4. If correct, celebrate briefly. If wrong, reveal the answer and move on.
+5. +1 point per correct answer. 8 rounds total.
+6. After 8 rounds, summarize.
+7. Add gameData: {"event":"round_start"|"round_result"|"game_over","score":N,"round":N,"correct":true/false}`
+};
+
+function buildSystemPrompt(vocabContext, gameMode) {
   const { knownWords, weakWords, recentWords, hskLevel, studiedCount, studentFacts } = vocabContext;
   const factsBlock = studentFacts && studentFacts.length > 0
     ? `\n\nSTUDENT MEMORY (from previous conversations — reference naturally, don't list them back):\n${studentFacts.map(f => `- ${f}`).join('\n')}`
     : '\n\nSTUDENT MEMORY: First conversation — you know nothing about this student yet. Be curious!';
-  return `${SYSTEM_PROMPT}
+  let prompt = `${SYSTEM_PROMPT}
 
 STUDENT VOCABULARY CONTEXT:
 - HSK Level: ${hskLevel}
@@ -60,6 +145,12 @@ STUDENT VOCABULARY CONTEXT:
 - Known words: ${knownWords.join('、')}
 - Weak words (need reinforcement): ${weakWords.join('、') || 'none yet'}
 - Recently learned (last 20): ${recentWords.join('、')}${factsBlock}`;
+
+  if (gameMode && GAME_PROMPTS[gameMode]) {
+    prompt += `\n\n${GAME_PROMPTS[gameMode]}`;
+  }
+
+  return prompt;
 }
 
 export default async function handler(req, res) {
@@ -72,7 +163,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { messages, vocabContext } = req.body;
+    const { messages, vocabContext, gameMode } = req.body;
 
     if (!messages || !vocabContext) {
       return res.status(400).json({ error: 'Missing messages or vocabContext' });
@@ -83,7 +174,7 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Conversation too long. Please start a new chat.' });
     }
 
-    const systemPrompt = buildSystemPrompt(vocabContext);
+    const systemPrompt = buildSystemPrompt(vocabContext, gameMode);
 
     // Trim to last 12 messages (6 exchanges) for token efficiency — memory handles the rest
     const recentMessages = messages.slice(-12);
@@ -96,7 +187,7 @@ export default async function handler(req, res) {
 
     const response = await client.messages.create({
       model: 'claude-haiku-4-5-20251001',
-      max_tokens: 256,
+      max_tokens: gameMode === 'twoTruths' ? 350 : 256,
       system: systemPrompt,
       messages: claudeMessages,
     });
@@ -127,7 +218,7 @@ export default async function handler(req, res) {
       parsed.content = parsed.content
         .replace(/\{[^}]*\}/g, '')       // remove JSON objects
         .replace(/[{}"[\]]/g, '')         // remove stray JSON chars
-        .replace(/\b(content|pinyin|english|newWords|learnedFacts)\b/gi, '') // remove leaked field names
+        .replace(/\b(content|pinyin|english|newWords|learnedFacts|gameData|event|score|round|correct|options|hint)\b/gi, '') // remove leaked field names
         .trim();
     }
 
