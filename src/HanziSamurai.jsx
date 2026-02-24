@@ -10401,16 +10401,13 @@ export default function HanziSamurai() {
         chatRecognitionRef.current = null;
       }
       setChatRecording(false);
-      // Send the transcript if we have one
-      if (chatTranscript.trim()) {
-        // Delay slightly to capture final result
-        setTimeout(() => {
-          setChatTranscript(prev => {
-            if (prev.trim()) sendChatMessage(prev.trim());
-            return '';
-          });
-        }, 200);
-      }
+      // Delay to let the final onresult fire, then read latest transcript via setState callback
+      setTimeout(() => {
+        setChatTranscript(prev => {
+          if (prev.trim()) sendChatMessage(prev.trim());
+          return '';
+        });
+      }, 350);
     };
 
     return (
@@ -10845,64 +10842,55 @@ export default function HanziSamurai() {
   // ============================================================
   if (gameState === 'forgeSpiceSelect') {
     const spiceLevels = [
-      { level: 1, label: 'Mild',    emoji: '🌿', desc: 'Short sentences, fill-in-the-blank only',               color: '#6ab04c' },
-      { level: 2, label: 'Warm',    emoji: '🌶', desc: 'Longer sentences, listening drills unlock',              color: '#f0932b' },
-      { level: 3, label: 'Medium',  emoji: '🌶🌶', desc: 'All drill types — cloze, ordering, typing, listening', color: '#eb4d4b' },
-      { level: 4, label: 'Hot',     emoji: '🌶🌶🌶', desc: 'Trickier distractors, tests real recall',             color: '#d63031' },
-      { level: 5, label: 'Inferno', emoji: '🔥', desc: 'Max complexity, every drill type, no mercy',            color: '#c0392b' },
+      { level: 1, label: 'Mild',    desc: 'Fill-in-the-blank only',         rgb: '120,180,80' },
+      { level: 2, label: 'Warm',    desc: '+ listening drills',             rgb: '240,150,40' },
+      { level: 3, label: 'Medium',  desc: 'All drill types',               rgb: '235,80,75' },
+      { level: 4, label: 'Hot',     desc: 'Longer, trickier',              rgb: '210,50,50' },
+      { level: 5, label: 'Inferno', desc: 'No mercy',                      rgb: '190,55,45' },
     ];
+    const sel = spiceLevels[forgeSpice - 1];
 
     return (
-      <div className="w-screen h-[100dvh] bg-gradient-to-b from-stone-950 via-stone-900 to-stone-950 flex flex-col" style={{ paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
-        {/* Scrollable content area */}
-        <div className="flex-1 overflow-y-auto flex flex-col items-center justify-center px-4 py-4">
-          <div className="w-full max-w-sm" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
-            {/* Title */}
-            <div className="text-center mb-3 md:mb-4">
-              <span className="text-xl">⚒️</span>
-              <h2 className="text-base md:text-lg font-bold text-amber-400" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>Forge</h2>
-              <p className="text-stone-500 text-[10px] md:text-xs">Choose your spice level</p>
+      <div className="w-screen h-[100dvh] flex flex-col" style={{ background: '#0c0906', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
+        <div className="flex-1 overflow-y-auto flex flex-col items-center justify-center px-5 py-6">
+          <div className="w-full max-w-xs" style={{ animation: 'fadeInUp 0.35s ease-out' }}>
+
+            {/* Anvil icon + title */}
+            <div className="text-center mb-5">
+              <div className="text-3xl mb-1" style={{ filter: `drop-shadow(0 0 12px rgba(${sel.rgb},0.4))` }}>⚒️</div>
+              <h2 className="text-xl font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive", color: `rgb(${sel.rgb})`, transition: 'color 0.3s' }}>Forge</h2>
             </div>
 
-            {/* Spice options */}
-            <div className="space-y-1.5 md:space-y-2 mb-4">
-              {spiceLevels.map(s => {
-                const selected = forgeSpice === s.level;
-                return (
-                  <button
-                    key={s.level}
-                    onClick={() => setForgeSpice(s.level)}
-                    className="w-full text-left rounded-lg md:rounded-xl px-3 md:px-4 py-2 md:py-2.5 transition-all active:scale-[0.98]"
-                    style={{
-                      background: selected ? 'rgba(200,160,80,0.15)' : 'rgba(40,30,20,0.5)',
-                      border: selected ? `2px solid ${s.color}` : '2px solid rgba(60,45,30,0.3)',
-                    }}
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <span className="text-base md:text-lg w-7 md:w-8 text-center shrink-0">{s.emoji}</span>
-                      <div className="flex-1 min-w-0">
-                        <span className="text-xs md:text-sm font-bold" style={{ color: selected ? s.color : '#8a7a6a' }}>{s.label}</span>
-                        <span className="text-[9px] md:text-[10px] ml-1.5" style={{ color: '#5a5040' }}>{s.level}/5</span>
-                        <p className="text-[10px] md:text-[11px] leading-snug" style={{ color: selected ? '#b0a080' : '#5a4a3a' }}>{s.desc}</p>
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
+            {/* Heat bar — 5 segments */}
+            <div className="flex gap-1 mb-2 px-1">
+              {spiceLevels.map(s => (
+                <button
+                  key={s.level}
+                  onClick={() => setForgeSpice(s.level)}
+                  className="flex-1 relative transition-all duration-200 active:scale-95"
+                  style={{
+                    height: s.level <= forgeSpice ? '28px' : '20px',
+                    marginTop: s.level <= forgeSpice ? '0px' : '8px',
+                    borderRadius: '6px',
+                    background: s.level <= forgeSpice ? `rgba(${s.rgb},${s.level === forgeSpice ? 1 : 0.5})` : 'rgba(60,45,30,0.25)',
+                    boxShadow: s.level === forgeSpice ? `0 0 16px rgba(${s.rgb},0.5), inset 0 1px 0 rgba(255,255,255,0.15)` : 'none',
+                    border: s.level === forgeSpice ? `1px solid rgba(${s.rgb},0.7)` : '1px solid rgba(60,45,30,0.2)',
+                  }}
+                >
+                  {s.level === forgeSpice && (
+                    <span className="absolute inset-0 flex items-center justify-center text-[10px] font-black tracking-wide" style={{ color: 'rgba(255,255,255,0.9)', textShadow: '0 1px 3px rgba(0,0,0,0.5)' }}>{s.level}</span>
+                  )}
+                </button>
+              ))}
             </div>
-          </div>
-        </div>
 
-        {/* Fixed bottom buttons */}
-        <div className="shrink-0 px-4 pb-3 pt-2">
-          <div className="flex gap-3 max-w-sm mx-auto">
-            <button
-              onClick={() => setGameState('menu')}
-              className="flex-1 py-2.5 md:py-3 rounded-xl text-xs md:text-sm font-bold transition-all"
-              style={{ background: '#2a1a12', color: '#8a7a6a', border: '1px solid #3a2a1a' }}
-            >
-              Back
-            </button>
+            {/* Selected level label + description */}
+            <div className="text-center mb-6 h-10">
+              <p className="text-sm font-bold tracking-wide" style={{ color: `rgb(${sel.rgb})`, transition: 'color 0.3s' }}>{sel.label}</p>
+              <p className="text-[11px]" style={{ color: 'rgba(180,160,130,0.6)' }}>{sel.desc}</p>
+            </div>
+
+            {/* Start button */}
             <button
               onClick={() => {
                 const exercises = selectSentenceExercises(srsMap, null, 20, forgeSpice);
@@ -10918,10 +10906,25 @@ export default function HanziSamurai() {
                   setGameState('sentenceForge');
                 }
               }}
-              className="flex-[2] py-2.5 md:py-3 rounded-xl text-xs md:text-sm font-bold transition-all active:scale-95"
-              style={{ background: '#c8a050', color: '#1a120c' }}
+              className="w-full py-3.5 rounded-xl text-sm font-bold tracking-wide transition-all active:scale-[0.97]"
+              style={{
+                background: `linear-gradient(135deg, rgba(${sel.rgb},0.8), rgba(${sel.rgb},0.5))`,
+                color: '#fff',
+                boxShadow: `0 4px 20px rgba(${sel.rgb},0.3)`,
+                border: 'none',
+                transition: 'background 0.3s, box-shadow 0.3s',
+              }}
             >
               Start Forging
+            </button>
+
+            {/* Back link */}
+            <button
+              onClick={() => setGameState('menu')}
+              className="w-full mt-3 py-2 text-xs transition-colors"
+              style={{ color: '#6a5a4a', background: 'none', border: 'none' }}
+            >
+              ← Back to menu
             </button>
           </div>
         </div>
