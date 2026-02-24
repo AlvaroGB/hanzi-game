@@ -11232,7 +11232,7 @@ export default function HanziSamurai() {
             {/* Anvil icon + title */}
             <div className="text-center mb-6">
               <div className="text-4xl mb-2" style={{ filter: `drop-shadow(0 0 20px rgba(${sel.rgb},0.5))` }}>⚒️</div>
-              <h2 className="text-2xl font-black tracking-wider" style={{ fontFamily: "'Cinzel', serif", background: `linear-gradient(135deg, rgb(${sel.rgb}), rgba(${sel.rgb},0.6))`, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>FORGE</h2>
+              <h2 className="text-2xl font-black tracking-wider" style={{ fontFamily: "'Cinzel', serif", color: `rgb(${sel.rgb})`, textShadow: `0 0 24px rgba(${sel.rgb},0.4)` }}>FORGE</h2>
               <p className="text-stone-500 text-xs mt-1">Sentence building drills</p>
             </div>
 
@@ -11296,7 +11296,6 @@ export default function HanziSamurai() {
                 boxShadow: `0 6px 30px rgba(${sel.rgb},0.35), 0 0 0 1px rgba(${sel.rgb},0.3)`,
                 border: 'none',
                 textShadow: '0 1px 2px rgba(0,0,0,0.3)',
-                transition: 'all 0.3s',
               }}
             >
               Start Forging
