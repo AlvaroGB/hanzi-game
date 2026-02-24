@@ -6,11 +6,11 @@ const TOPIC_DEFS = {
     "icon": "🌸"
   },
   "weather": {
-    "name": "Weather & Climate",
+    "name": "Weather",
     "icon": "🌤️"
   },
   "nature": {
-    "name": "Nature & Landscape",
+    "name": "Nature",
     "icon": "🌿"
   },
   "animals": {
@@ -18,23 +18,23 @@ const TOPIC_DEFS = {
     "icon": "🐾"
   },
   "family": {
-    "name": "Family & Relatives",
+    "name": "Family",
     "icon": "👨‍👩‍👧‍👦"
   },
   "people": {
-    "name": "People & Identity",
+    "name": "People",
     "icon": "👤"
   },
   "body": {
-    "name": "Body & Health",
+    "name": "Body",
     "icon": "🫀"
   },
   "health": {
-    "name": "Health & Medicine",
+    "name": "Health",
     "icon": "🏥"
   },
   "emotions": {
-    "name": "Emotions & Feelings",
+    "name": "Emotions",
     "icon": "💭"
   },
   "colors": {
@@ -42,127 +42,127 @@ const TOPIC_DEFS = {
     "icon": "🎨"
   },
   "numbers": {
-    "name": "Numbers & Counting",
+    "name": "Numbers",
     "icon": "🔢"
   },
   "time": {
-    "name": "Time & Duration",
+    "name": "Time",
     "icon": "⏰"
   },
   "calendar": {
-    "name": "Calendar & Dates",
+    "name": "Calendar",
     "icon": "📅"
   },
   "food": {
-    "name": "Food & Cooking",
+    "name": "Food",
     "icon": "🍜"
   },
   "drinks": {
-    "name": "Drinks & Beverages",
+    "name": "Drinks",
     "icon": "🍵"
   },
   "school": {
-    "name": "School & Education",
+    "name": "School",
     "icon": "🎓"
   },
   "transport": {
-    "name": "Transportation",
+    "name": "Transport",
     "icon": "🚗"
   },
   "directions": {
-    "name": "Directions & Position",
+    "name": "Directions",
     "icon": "🧭"
   },
   "places": {
-    "name": "Places & Buildings",
+    "name": "Places",
     "icon": "🏛️"
   },
   "home": {
-    "name": "Home & Furniture",
+    "name": "Home",
     "icon": "🏠"
   },
   "jobs": {
-    "name": "Jobs & Professions",
+    "name": "Jobs",
     "icon": "💼"
   },
   "sports": {
-    "name": "Sports & Exercise",
+    "name": "Sports",
     "icon": "⚽"
   },
   "clothing": {
-    "name": "Clothing & Accessories",
+    "name": "Clothing",
     "icon": "👔"
   },
   "tech": {
-    "name": "Technology & Internet",
+    "name": "Tech",
     "icon": "💻"
   },
   "money": {
-    "name": "Money & Shopping",
+    "name": "Money",
     "icon": "💰"
   },
   "communication": {
-    "name": "Communication & Language",
+    "name": "Communication",
     "icon": "💬"
   },
   "entertainment": {
-    "name": "Arts & Entertainment",
+    "name": "Entertainment",
     "icon": "🎭"
   },
   "geography": {
-    "name": "Geography & Countries",
+    "name": "Geography",
     "icon": "🌍"
   },
   "travel": {
-    "name": "Travel & Tourism",
+    "name": "Travel",
     "icon": "✈️"
   },
   "work": {
-    "name": "Work & Business",
+    "name": "Work",
     "icon": "🏢"
   },
   "society": {
-    "name": "Society & Government",
+    "name": "Society",
     "icon": "🏛️"
   },
   "science": {
-    "name": "Science & Industry",
+    "name": "Science",
     "icon": "🔬"
   },
   "daily life": {
-    "name": "Daily Life",
+    "name": "Daily",
     "icon": "🌅"
   },
   "social": {
-    "name": "Social & Greetings",
+    "name": "Social",
     "icon": "🤝"
   },
   "thinking": {
-    "name": "Thinking & Knowledge",
+    "name": "Thinking",
     "icon": "🧠"
   },
   "movement": {
-    "name": "Movement & Action",
+    "name": "Movement",
     "icon": "🏃"
   },
   "descriptions": {
-    "name": "Descriptions & Properties",
+    "name": "Descriptions",
     "icon": "📝"
   },
   "evaluation": {
-    "name": "Evaluation & Quality",
+    "name": "Evaluation",
     "icon": "⭐"
   },
   "change": {
-    "name": "Change & Process",
+    "name": "Change",
     "icon": "🔄"
   },
   "quantity": {
-    "name": "Quantity & Degree",
+    "name": "Quantity",
     "icon": "📊"
   },
   "reading & writing": {
-    "name": "Reading & Writing",
+    "name": "Reading",
     "icon": "📖"
   },
   "relationships": {
@@ -170,15 +170,15 @@ const TOPIC_DEFS = {
     "icon": "💑"
   },
   "competition": {
-    "name": "Competition & Success",
+    "name": "Competition",
     "icon": "🏆"
   },
   "life": {
-    "name": "Life & Existence",
+    "name": "Life",
     "icon": "🌱"
   },
   "ability": {
-    "name": "Ability & Effort",
+    "name": "Ability",
     "icon": "💪"
   }
 };
