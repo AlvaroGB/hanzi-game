@@ -3389,10 +3389,14 @@ export default function HanziSamurai() {
   const [chatSlowMode, setChatSlowMode] = useState(false);
   const [chatPlayingIdx, setChatPlayingIdx] = useState(-1);
   const [chatError, setChatError] = useState(null);
+  const [chatTappedWord, setChatTappedWord] = useState(null); // { word, msgIdx } for new word popup
   const [chatInput, setChatInput] = useState(''); // keyboard text input
   const chatScrollRef = useRef(null);
   const chatAudioRef = useRef(null);
   const chatRecognitionRef = useRef(null); // separate STT instance for chat
+  const [chatStudentFacts, setChatStudentFacts] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('hanzi_yun_memory') || '[]'); } catch { return []; }
+  });
   const [chatStats, setChatStats] = useState({ messagesExchanged: 0, sessionsStarted: 0 });
   const [howToPlayStep, setHowToPlayStep] = useState(null); // null=hidden, 0+=current slide index
   const rafRef = useRef(null);
@@ -8375,9 +8379,9 @@ export default function HanziSamurai() {
                 {/* Icon */}
                 <div className="text-4xl mb-3" style={{ animation: 'fadeIn 0.3s ease-out' }}>{s.icon}</div>
                 {/* Title */}
-                <h3 className="text-lg font-bold mb-2 tracking-wide" style={{ color: '#e8c868', fontFamily: 'Cinzel, serif', animation: 'fadeIn 0.3s ease-out' }}>{s.title}</h3>
+                <h3 className="text-xl md:text-2xl font-bold mb-2 tracking-wide" style={{ color: '#e8c868', fontFamily: 'Cinzel, serif', animation: 'fadeIn 0.3s ease-out' }}>{s.title}</h3>
                 {/* Body */}
-                <p className="text-xs leading-relaxed mb-8" style={{ color: '#b0a080', animation: 'fadeIn 0.3s ease-out 0.1s both' }}>{s.body}</p>
+                <p className="text-sm md:text-base leading-relaxed mb-8" style={{ color: '#b0a080', animation: 'fadeIn 0.3s ease-out 0.1s both' }}>{s.body}</p>
                 {/* Navigation */}
                 <div className="flex items-center gap-3">
                   {step > 0 && (
@@ -9108,7 +9112,7 @@ export default function HanziSamurai() {
                 <div className={`px-3 md:px-4 pb-3 md:pb-4 pt-0 space-y-2 md:space-y-3 ${theme.borderTop}`}>
                   <div className="pt-2">
                     <div className={`${theme.label} text-[10px] md:text-xs font-bold mb-1`}>Pattern</div>
-                    <div className="text-stone-300 text-xs md:text-sm font-medium" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{g.pattern}</div>
+                    <div className="text-stone-300 text-xs md:text-sm font-medium" style={{ fontFamily: "'Cinzel', serif" }}>{g.pattern}</div>
                   </div>
                   <div>
                     <div className={`${theme.label} text-[10px] md:text-xs font-bold mb-1`}>Tip</div>
@@ -9408,19 +9412,19 @@ export default function HanziSamurai() {
                   <h4 className="text-violet-300/80 font-bold text-xs md:text-base mb-1 md:mb-2">Common Split Patterns</h4>
                   <div className="space-y-1.5 md:space-y-2">
                     <div className="bg-stone-900/50 rounded px-2.5 md:px-4 py-1.5 md:py-2">
-                      <p className="text-violet-200/80 font-medium md:text-base" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>V + 了 + O</p>
+                      <p className="text-violet-200/80 font-medium md:text-base" style={{ fontFamily: "'Cinzel', serif" }}>V + 了 + O</p>
                       <p className="text-stone-500 text-[10px] md:text-sm">Past tense: 吃了饭 (ate), 见了面 (met)</p>
                     </div>
                     <div className="bg-stone-900/50 rounded px-2.5 md:px-4 py-1.5 md:py-2">
-                      <p className="text-violet-200/80 font-medium md:text-base" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>V + 过 + O</p>
+                      <p className="text-violet-200/80 font-medium md:text-base" style={{ fontFamily: "'Cinzel', serif" }}>V + 过 + O</p>
                       <p className="text-stone-500 text-[10px] md:text-sm">Experience: 见过面 (have met), 结过婚 (been married)</p>
                     </div>
                     <div className="bg-stone-900/50 rounded px-2.5 md:px-4 py-1.5 md:py-2">
-                      <p className="text-violet-200/80 font-medium md:text-base" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>V + 不/不了 + O</p>
+                      <p className="text-violet-200/80 font-medium md:text-base" style={{ fontFamily: "'Cinzel', serif" }}>V + 不/不了 + O</p>
                       <p className="text-stone-500 text-[10px] md:text-sm">Inability: 睡不着觉 (can't sleep), 帮不了忙 (can't help)</p>
                     </div>
                     <div className="bg-stone-900/50 rounded px-2.5 md:px-4 py-1.5 md:py-2">
-                      <p className="text-violet-200/80 font-medium md:text-base" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>V + modifier + O</p>
+                      <p className="text-violet-200/80 font-medium md:text-base" style={{ fontFamily: "'Cinzel', serif" }}>V + modifier + O</p>
                       <p className="text-stone-500 text-[10px] md:text-sm">Insert quantity/adjective: 唱一首歌 (sing a song), 生他的气 (angry at him)</p>
                     </div>
                   </div>
@@ -9461,17 +9465,17 @@ export default function HanziSamurai() {
                   <h4 className="text-amber-300/80 font-bold text-xs md:text-base mb-1 md:mb-2">Common Patterns</h4>
                   <div className="space-y-1.5 md:space-y-2">
                     <div className="bg-stone-900/50 rounded px-2.5 md:px-4 py-1.5 md:py-2">
-                      <p className="text-amber-200/80 font-medium md:text-base" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>Dropping a character</p>
+                      <p className="text-amber-200/80 font-medium md:text-base" style={{ fontFamily: "'Cinzel', serif" }}>Dropping a character</p>
                       <p className="text-stone-500 text-[10px] md:text-sm">记得→记 (remember), 觉得→觉 (feel), 认识→识 (know)</p>
                       <p className="text-stone-600 text-[9px] md:text-xs mt-0.5 italic">The shorter form is more informal and often used in fast speech.</p>
                     </div>
                     <div className="bg-stone-900/50 rounded px-2.5 md:px-4 py-1.5 md:py-2">
-                      <p className="text-amber-200/80 font-medium md:text-base" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>Adding a complement</p>
+                      <p className="text-amber-200/80 font-medium md:text-base" style={{ fontFamily: "'Cinzel', serif" }}>Adding a complement</p>
                       <p className="text-stone-500 text-[10px] md:text-sm">看→看见 (see/spot), 听→听见 (hear), 找→找到 (find)</p>
                       <p className="text-stone-600 text-[9px] md:text-xs mt-0.5 italic">The longer form adds a result complement emphasizing completion.</p>
                     </div>
                     <div className="bg-stone-900/50 rounded px-2.5 md:px-4 py-1.5 md:py-2">
-                      <p className="text-amber-200/80 font-medium md:text-base" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>Formal ↔ casual register</p>
+                      <p className="text-amber-200/80 font-medium md:text-base" style={{ fontFamily: "'Cinzel', serif" }}>Formal ↔ casual register</p>
                       <p className="text-stone-500 text-[10px] md:text-sm">牛奶→奶 (milk), 妈妈→妈 (mom), 爸爸→爸 (dad)</p>
                       <p className="text-stone-600 text-[9px] md:text-xs mt-0.5 italic">Shortened forms are intimate or colloquial; full forms are neutral.</p>
                     </div>
@@ -10127,7 +10131,7 @@ export default function HanziSamurai() {
         <div className="px-3 md:px-6 lg:px-8 py-2 md:py-3 border-b border-stone-700/50 shrink-0">
           <div className="flex justify-between items-center max-w-5xl mx-auto">
             <div>
-              <h2 className="text-base md:text-2xl font-bold text-amber-400" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>戰績 War Record</h2>
+              <h2 className="text-base md:text-2xl font-bold text-amber-400" style={{ fontFamily: "'Cinzel', serif" }}>戰績 War Record</h2>
               <p className="text-stone-400 text-[10px] md:text-sm">Your journey so far</p>
             </div>
             <button onClick={() => setGameState('menu')} className="px-2 md:px-4 py-1 md:py-2 bg-stone-700 text-stone-300 rounded hover:bg-stone-600 text-[10px] md:text-sm transition-colors">✕ Back</button>
@@ -10281,7 +10285,7 @@ export default function HanziSamurai() {
       const maxHsk = hskLevels
         ? (hskLevels[2] ? 3 : hskLevels[1] ? 2 : 1)
         : getMaxHsk(stageNum);
-      return { knownWords, weakWords, recentWords, hskLevel: maxHsk, studiedCount: studied.length };
+      return { knownWords, weakWords, recentWords, hskLevel: maxHsk, studiedCount: studied.length, studentFacts: chatStudentFacts };
     };
 
     // ── Helper: send message to AI ──
@@ -10322,6 +10326,15 @@ export default function HanziSamurai() {
         };
         setChatMessages(prev => [...prev, aiMsg]);
         setChatStats(prev => ({ ...prev, messagesExchanged: prev.messagesExchanged + 1 }));
+
+        // Accumulate learned facts about the student (cross-session memory)
+        if (data.learnedFacts && data.learnedFacts.length > 0) {
+          setChatStudentFacts(prev => {
+            const updated = [...prev, ...data.learnedFacts.filter(f => !prev.includes(f))].slice(-30); // cap at 30 facts
+            try { localStorage.setItem('hanzi_yun_memory', JSON.stringify(updated)); } catch (_) {}
+            return updated;
+          });
+        }
 
         // Instant TTS via Web Speech
         if (data.content && typeof window !== 'undefined' && window.speechSynthesis) {
@@ -10388,6 +10401,14 @@ export default function HanziSamurai() {
             role: 'assistant', content: data.content || '你好！', pinyin: data.pinyin || '',
             english: data.english || '', newWords: data.newWords || [], audioBlob: null, timestamp: Date.now(),
           }]);
+          // Accumulate any learned facts from greeting
+          if (data.learnedFacts && data.learnedFacts.length > 0) {
+            setChatStudentFacts(prev => {
+              const updated = [...prev, ...data.learnedFacts.filter(f => !prev.includes(f))].slice(-30);
+              try { localStorage.setItem('hanzi_yun_memory', JSON.stringify(updated)); } catch (_) {}
+              return updated;
+            });
+          }
           if (data.content && window.speechSynthesis) {
             try {
               const utt = new SpeechSynthesisUtterance(data.content);
@@ -10399,8 +10420,8 @@ export default function HanziSamurai() {
           console.error('Tea House greeting error:', err);
           // Fallback: show a hardcoded greeting so the user isn't stuck
           setChatMessages([{
-            role: 'assistant', content: '你好！今天怎么样？', pinyin: 'Nǐ hǎo! Jīntiān zěnme yàng?',
-            english: 'Hello! How are you today?', newWords: [], audioBlob: null, timestamp: Date.now(),
+            role: 'assistant', content: '你好！欢迎来茶馆坐坐！', pinyin: 'Nǐ hǎo! Huānyíng lái cháguǎn zuòzuo!',
+            english: 'Hello! Welcome to the tea house, take a seat!', newWords: [], audioBlob: null, timestamp: Date.now(),
           }]);
         } finally {
           setChatLoading(false);
@@ -10498,7 +10519,7 @@ export default function HanziSamurai() {
           <div className="flex justify-between items-center max-w-2xl mx-auto">
             <div className="flex items-center gap-2">
               <span className="text-sm md:text-lg">🍵</span>
-              <span className="text-amber-400 text-xs md:text-base font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>Tea House</span>
+              <span className="text-amber-400 text-xs md:text-base font-bold" style={{ fontFamily: "'Cinzel', serif" }}>Tea House</span>
               <span className="text-stone-600 text-[10px] md:text-sm">with Yun</span>
             </div>
             <div className="flex items-center gap-2">
@@ -10545,21 +10566,56 @@ export default function HanziSamurai() {
                 >
                   {msg.role === 'assistant' ? (
                     <>
-                      {/* Chinese text with new words highlighted */}
+                      {/* Chinese text with new words highlighted — tap to reveal */}
                       <p className="text-sm md:text-lg text-stone-200 leading-relaxed">
                         {msg.newWords && msg.newWords.length > 0
-                          ? msg.content.split('').map((ch, ci) => {
-                              const isNew = msg.newWords.some(w => msg.content.indexOf(w) <= ci && ci < msg.content.indexOf(w) + w.length);
-                              return <span key={ci} style={isNew ? { color: '#e8c868', textDecoration: 'underline', textDecorationColor: 'rgba(200,160,80,0.4)', textUnderlineOffset: '3px' } : undefined}>{ch}</span>;
-                            })
+                          ? (() => {
+                              // Build segments: split content into [normal, newWord, normal, ...]
+                              const parts = [];
+                              let remaining = msg.content;
+                              let pos = 0;
+                              // Sort new words by their first appearance
+                              const sortedWords = [...msg.newWords].sort((a, b) => msg.content.indexOf(a) - msg.content.indexOf(b));
+                              for (const w of sortedWords) {
+                                const idx = remaining.indexOf(w);
+                                if (idx === -1) continue;
+                                if (idx > 0) parts.push({ text: remaining.slice(0, idx), isNew: false });
+                                parts.push({ text: w, isNew: true, word: w });
+                                remaining = remaining.slice(idx + w.length);
+                                pos += idx + w.length;
+                              }
+                              if (remaining) parts.push({ text: remaining, isNew: false });
+                              return parts.map((part, pi) =>
+                                part.isNew ? (
+                                  <span
+                                    key={pi}
+                                    onClick={(e) => { e.stopPropagation(); setChatTappedWord(chatTappedWord?.word === part.word && chatTappedWord?.msgIdx === i ? null : { word: part.word, msgIdx: i }); }}
+                                    style={{ color: '#e8c868', textDecoration: 'underline', textDecorationColor: 'rgba(200,160,80,0.5)', textUnderlineOffset: '3px', cursor: 'pointer', borderRadius: '2px', padding: '0 1px', background: chatTappedWord?.word === part.word && chatTappedWord?.msgIdx === i ? 'rgba(200,160,80,0.15)' : 'transparent', transition: 'background 0.2s' }}
+                                  >{part.text}</span>
+                                ) : <span key={pi}>{part.text}</span>
+                              );
+                            })()
                           : msg.content
                         }
                       </p>
+                      {/* New word popup card — tap highlighted word to toggle */}
+                      {chatTappedWord && chatTappedWord.msgIdx === i && (() => {
+                        const w = chatTappedWord.word;
+                        const ids = HANZI_TO_IDS[w] || [];
+                        const vocabEntry = ids.length > 0 ? VOCAB_BY_ID[ids[0]] : null;
+                        return (
+                          <div className="mt-1.5 rounded-lg px-3 py-2" style={{ background: 'rgba(200,160,80,0.1)', border: '1px solid rgba(200,160,80,0.25)' }} onClick={(e) => e.stopPropagation()}>
+                            <div className="flex items-baseline gap-2">
+                              <span className="text-base md:text-xl font-bold text-amber-300" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{w}</span>
+                              {vocabEntry && <span className="text-xs text-amber-500/70">{vocabEntry.pinyin}</span>}
+                            </div>
+                            {vocabEntry && <p className="text-xs text-stone-400 mt-0.5">{vocabEntry.english}</p>}
+                            {!vocabEntry && <p className="text-xs text-stone-500 mt-0.5 italic">New expression</p>}
+                          </div>
+                        );
+                      })()}
                       {msg.pinyin && <p className="text-xs text-amber-500/60 mt-1">{msg.pinyin}</p>}
                       {msg.english && <p className="text-xs text-stone-500 mt-0.5">{msg.english}</p>}
-                      {msg.newWords && msg.newWords.length > 0 && (
-                        <p className="text-[10px] md:text-xs text-amber-600/50 mt-1">New: {msg.newWords.join(', ')}</p>
-                      )}
                       {/* Play button */}
                       <div className="flex items-center gap-2 mt-1.5">
                         <button
@@ -10954,7 +11010,7 @@ export default function HanziSamurai() {
             {/* Anvil icon + title */}
             <div className="text-center mb-5">
               <div className="text-3xl mb-1" style={{ filter: `drop-shadow(0 0 12px rgba(${sel.rgb},0.4))` }}>⚒️</div>
-              <h2 className="text-xl font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive", color: `rgb(${sel.rgb})`, transition: 'color 0.3s' }}>Forge</h2>
+              <h2 className="text-xl font-bold" style={{ fontFamily: "'Cinzel', serif", color: `rgb(${sel.rgb})`, transition: 'color 0.3s' }}>Forge</h2>
             </div>
 
             {/* Heat bar — 5 segments */}
