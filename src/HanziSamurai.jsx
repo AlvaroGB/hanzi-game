@@ -3351,7 +3351,7 @@ export default function HanziSamurai() {
   const [vocabDetail, setVocabDetail] = useState(null); // null or vocab object {hanzi,pinyin,english,hsk}
   const [vocabDetailOrigin, setVocabDetailOrigin] = useState(null); // tracks the word initially tapped from grid
   const [lockedWordPopup, setLockedWordPopup] = useState(null); // null or vocab object — unlock confirmation
-  const [vocabHideLocked, setVocabHideLocked] = useState(false); // hide locked words in vocabulary grid
+  const [vocabLockFilter, setVocabLockFilter] = useState('unlocked'); // 'all' | 'unlocked' | 'locked'
   const [breakdownOpen, setBreakdownOpen] = useState(false); // character breakdown toggle in vocab modal
   const [fontReady, setFontReady] = useState(false);
   const [isEndless, setIsEndless] = useState(false);
@@ -8937,7 +8937,8 @@ export default function HanziSamurai() {
 
     // Filter vocab: show ALL words (locked ones are dimmed + tappable to unlock)
     let filtered = ALL_VOCAB.slice();
-    if (vocabHideLocked) filtered = filtered.filter(isStudied);
+    if (vocabLockFilter === 'unlocked') filtered = filtered.filter(isStudied);
+    if (vocabLockFilter === 'locked') filtered = filtered.filter(v => !isStudied(v));
     if (vocabHskFilter > 0) filtered = filtered.filter(v => (v.hsk || 1) === vocabHskFilter);
     if (vocabTypeFilter) filtered = filtered.filter(v => v.type === vocabTypeFilter);
     if (vocabTopicFilter) filtered = filtered.filter(v => v.topics && v.topics.includes(vocabTopicFilter));
@@ -9002,7 +9003,7 @@ export default function HanziSamurai() {
           {/* Top row: back + tabs + word count */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 md:gap-3">
-              <button onClick={() => { setGameState('menu'); setVocabSearch(''); setVocabHskFilter(0); setVocabTypeFilter(''); setVocabTopicFilter(''); setVocabSort('default'); setVocabTab('words'); setVocabDetail(null); setVocabDetailOrigin(null); setGrammarFilter('all'); setGrammarExpandedKey(null); }} className="text-stone-400 hover:text-stone-200 text-sm md:text-base transition-colors flex items-center gap-0.5 pr-1 md:pr-2">
+              <button onClick={() => { setGameState('menu'); setVocabSearch(''); setVocabHskFilter(0); setVocabTypeFilter(''); setVocabTopicFilter(''); setVocabSort('default'); setVocabLockFilter('unlocked'); setVocabTab('words'); setVocabDetail(null); setVocabDetailOrigin(null); setGrammarFilter('all'); setGrammarExpandedKey(null); }} className="text-stone-400 hover:text-stone-200 text-sm md:text-base transition-colors flex items-center gap-0.5 pr-1 md:pr-2">
                 <span className="text-base md:text-lg">‹</span> Back
               </button>
               <div className="w-px h-4 bg-stone-700/40" />
@@ -9041,10 +9042,10 @@ export default function HanziSamurai() {
           {/* Search + Filters (words tab only) — single compact row */}
           {vocabTab === 'words' && (
             <div className="mt-2 flex flex-col gap-1.5">
-              {/* All filters in one row: Search + HSK + Type + Topic + Sort + Lock */}
-              <div className="flex items-center gap-1.5 md:gap-2">
+              {/* All filters — wraps gracefully on narrow screens */}
+              <div className="flex items-center gap-1.5 md:gap-2 flex-wrap">
                 {/* Short search input */}
-                <div className="relative w-24 md:w-36 shrink-0">
+                <div className="relative w-20 md:w-36 shrink-0">
                   <input
                     type="text"
                     placeholder="Search..."
@@ -9079,7 +9080,7 @@ export default function HanziSamurai() {
                     <select
                       value={vocabTypeFilter}
                       onChange={(e) => setVocabTypeFilter(e.target.value)}
-                      className="bg-stone-800/60 border border-stone-700/40 rounded-md px-1.5 md:px-3 py-0.5 md:py-1.5 text-[10px] md:text-sm text-stone-400 focus:outline-none focus:border-amber-500/40 transition-colors cursor-pointer"
+                      className="bg-stone-800/60 border border-stone-700/40 rounded-md px-1.5 md:px-3 py-0.5 md:py-1.5 text-[10px] md:text-sm text-stone-400 focus:outline-none focus:border-amber-500/40 transition-colors cursor-pointer max-w-[5.5rem] md:max-w-none"
                       style={vocabTypeFilter && TYPE_STYLES[vocabTypeFilter]?.accent ? { borderColor: TYPE_STYLES[vocabTypeFilter].accent + '60' } : undefined}
                     >
                       <option value="">All Types</option>
@@ -9092,11 +9093,23 @@ export default function HanziSamurai() {
                   );
                 })()}
 
-                {/* Topic filter */}
+                {/* Topic filter — compact "Topic 🎭" on mobile, full name on desktop */}
                 <select
                   value={vocabTopicFilter}
                   onChange={(e) => setVocabTopicFilter(e.target.value)}
-                  className={`bg-stone-800/60 border border-stone-700/40 rounded-md px-1.5 md:px-3 py-0.5 md:py-1.5 text-[10px] md:text-sm text-stone-400 focus:outline-none focus:border-amber-500/40 transition-colors cursor-pointer ${vocabTopicFilter ? 'border-amber-500/40' : ''}`}
+                  className={`md:hidden bg-stone-800/60 border rounded-md px-1.5 py-0.5 text-[10px] text-stone-400 focus:outline-none focus:border-amber-500/40 transition-colors cursor-pointer ${vocabTopicFilter ? 'border-amber-500/40' : 'border-stone-700/40'}`}
+                >
+                  <option value="">All Topics</option>
+                  {Object.entries(TOPIC_DEFS)
+                    .sort((a, b) => (TOPIC_MAP[b[0]]?.length || 0) - (TOPIC_MAP[a[0]]?.length || 0))
+                    .map(([id, def]) => (
+                    <option key={id} value={id}>Topic {def.icon}</option>
+                  ))}
+                </select>
+                <select
+                  value={vocabTopicFilter}
+                  onChange={(e) => setVocabTopicFilter(e.target.value)}
+                  className={`hidden md:block bg-stone-800/60 border rounded-md px-3 py-1.5 text-sm text-stone-400 focus:outline-none focus:border-amber-500/40 transition-colors cursor-pointer ${vocabTopicFilter ? 'border-amber-500/40' : 'border-stone-700/40'}`}
                 >
                   <option value="">All Topics</option>
                   {Object.entries(TOPIC_DEFS)
@@ -9108,25 +9121,25 @@ export default function HanziSamurai() {
                   ))}
                 </select>
 
-                {/* Sort dropdown */}
-                <select
-                  value={vocabSort}
-                  onChange={(e) => setVocabSort(e.target.value)}
-                  className="bg-stone-800/60 border border-stone-700/40 rounded-md px-1.5 md:px-3 py-0.5 md:py-1.5 text-[10px] md:text-sm text-stone-400 focus:outline-none focus:border-amber-500/40 transition-colors cursor-pointer ml-auto"
-                >
-                  <option value="default">Default</option>
-                  <option value="alpha">A → Z</option>
-                  <option value="alpha-desc">Z → A</option>
-                  <option value="mastery-desc">Best first</option>
-                  <option value="mastery">Weakest first</option>
-                </select>
-
-                {/* Hide locked toggle */}
-                <button
-                  onClick={() => setVocabHideLocked(h => !h)}
-                  className={`shrink-0 px-1.5 md:px-2.5 py-0.5 md:py-1.5 rounded-md text-[10px] md:text-sm border transition-colors ${vocabHideLocked ? 'bg-amber-700/40 border-amber-500/50 text-amber-300' : 'bg-stone-800/60 border-stone-700/40 text-stone-500 hover:text-stone-300'}`}
-                  title={vocabHideLocked ? 'Showing studied only' : 'Showing all words'}
-                >{vocabHideLocked ? '🔓' : '🔒'}</button>
+                {/* Sort + lock — push right */}
+                <div className="flex items-center gap-1.5 ml-auto">
+                  <select
+                    value={vocabSort}
+                    onChange={(e) => setVocabSort(e.target.value)}
+                    className="bg-stone-800/60 border border-stone-700/40 rounded-md px-1.5 md:px-3 py-0.5 md:py-1.5 text-[10px] md:text-sm text-stone-400 focus:outline-none focus:border-amber-500/40 transition-colors cursor-pointer"
+                  >
+                    <option value="default">Default</option>
+                    <option value="alpha">A → Z</option>
+                    <option value="alpha-desc">Z → A</option>
+                    <option value="mastery-desc">Best ↓</option>
+                    <option value="mastery">Weak ↓</option>
+                  </select>
+                  <button
+                    onClick={() => setVocabLockFilter(f => f === 'unlocked' ? 'locked' : f === 'locked' ? 'all' : 'unlocked')}
+                    className={`shrink-0 px-1.5 md:px-2.5 py-0.5 md:py-1.5 rounded-md text-[10px] md:text-sm border transition-colors ${vocabLockFilter === 'all' ? 'bg-stone-800/60 border-stone-700/40 text-stone-500 hover:text-stone-300' : vocabLockFilter === 'unlocked' ? 'bg-amber-700/40 border-amber-500/50 text-amber-300' : 'bg-stone-700/40 border-stone-500/50 text-stone-300'}`}
+                    title={vocabLockFilter === 'all' ? 'Showing all words' : vocabLockFilter === 'unlocked' ? 'Showing unlocked only' : 'Showing locked only'}
+                  >{vocabLockFilter === 'all' ? '🌐' : vocabLockFilter === 'unlocked' ? '🔓' : '🔒'}</button>
+                </div>
               </div>
 
               {/* Active filter count */}
@@ -9134,7 +9147,7 @@ export default function HanziSamurai() {
                 <div className="flex items-center justify-between">
                   <span className="text-stone-600 text-[10px] md:text-sm">{filtered.length} results</span>
                   <button
-                    onClick={() => { setVocabSearch(''); setVocabHskFilter(0); setVocabTypeFilter(''); setVocabTopicFilter(''); setVocabSort('default'); }}
+                    onClick={() => { setVocabSearch(''); setVocabHskFilter(0); setVocabTypeFilter(''); setVocabTopicFilter(''); setVocabSort('default'); setVocabLockFilter('unlocked'); }}
                     className="text-stone-600 hover:text-stone-400 text-[9px] md:text-sm transition-colors"
                   >Clear filters</button>
                 </div>
