@@ -300,7 +300,7 @@ const WORD_BREAKDOWN = {
   '黑色': [{ char: '黑', meaning: 'black' }, { char: '色', meaning: 'color' }],
   '银行卡': [{ char: '银', meaning: 'silver' }, { char: '行', meaning: 'go' }, { char: '卡', meaning: 'card' }],
   '出国': [{ char: '出', meaning: 'out' }, { char: '国', meaning: 'country' }],
-  '感觉': [{ char: '感', meaning: 'feel' }, { char: '觉', meaning: 'feel' }],
+  '感觉': [{ char: '感', meaning: 'sense' }, { char: '觉', meaning: 'perceive' }],
   '瓶子': [{ char: '瓶', meaning: 'bottle' }, { char: '子', meaning: 'child' }],
   '红色': [{ char: '红', meaning: 'red' }, { char: '色', meaning: 'color' }],
   '西医': [{ char: '西', meaning: 'west' }, { char: '医', meaning: 'doctor' }],

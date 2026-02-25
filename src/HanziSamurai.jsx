@@ -11538,9 +11538,12 @@ export default function HanziSamurai() {
       setSrsMap(newMap);
       setVisionsResults(prev => [...prev, { vocabId: currentCard.id, rating, srsBefore: cardBefore, srsAfter: { ...cardAfter } }]);
       if (visionsIndex < visionsCards.length - 1) {
-        setVisionsIndex(visionsIndex + 1);
         setVisionsFlipped(false);
         visionsAutoPlayRef.current = -1;
+        // Delay advancing to next card until flip-back animation completes
+        // so the back face of the next card is never briefly visible
+        const nextIdx = visionsIndex + 1;
+        setTimeout(() => setVisionsIndex(nextIdx), 560);
       }
     };
 
@@ -11563,16 +11566,15 @@ export default function HanziSamurai() {
     });
 
     const getDisambiguationHint = (vocab) => {
-      // Same-hanzi polysemy
+      // Same-hanzi polysemy — use pinyin since type badge is already visible top-right
       if (MULTI_MEANING.has(vocab.hanzi)) {
         const siblings = HANZI_TO_IDS[vocab.hanzi].filter(id => id !== vocab.id).map(id => VOCAB_BY_ID[id]).filter(Boolean);
-        if (siblings.length > 0 && vocab.type) return `(${vocab.type})`;
+        if (siblings.length > 0) return `(${vocab.pinyin})`;
       }
-      // Same-English overlap within session
+      // Same-English overlap within session — use pinyin to differentiate
       const primaryEn = vocab.english.toLowerCase().split(/[,;/]/)[0].trim();
       const overlapping = englishOverlapMap.get(primaryEn);
       if (overlapping && overlapping.length > 1) {
-        if (vocab.type) return `(${vocab.type})`;
         return `(${vocab.pinyin})`;
       }
       return null;
@@ -11637,7 +11639,7 @@ export default function HanziSamurai() {
         { id: 'listening', icon: '🎧', title: 'Listening', desc: 'Audio → Full Card', gradient: 'from-purple-950/60 to-stone-950' },
       ];
       return (
-        <div className="w-screen bg-gradient-to-b from-stone-950 via-stone-900 to-stone-950 flex flex-col" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh' }}>
+        <div className="w-screen bg-gradient-to-b from-stone-950 via-stone-900 to-stone-950 flex flex-col" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
           <style>{`
             .visions-card { perspective: 1200px; }
             .visions-card-inner { transition: transform 0.55s cubic-bezier(0.175, 0.885, 0.32, 1.275); transform-style: preserve-3d; position: relative; }
@@ -11706,94 +11708,94 @@ export default function HanziSamurai() {
       const ratingLabels = { 0: '不知道', 3: '忘了', 4: '有点难', 5: '记住了' };
 
       return (
-        <div className="w-screen bg-gradient-to-b from-stone-950 via-stone-900 to-stone-950 flex flex-col" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh' }}>
-          <div className="px-4 md:px-8 py-2.5 md:py-3 border-b border-stone-700/50 shrink-0">
+        <div className="w-screen bg-gradient-to-b from-stone-950 via-stone-900 to-stone-950 flex flex-col" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
+          {/* Header */}
+          <div className="px-4 md:px-8 pt-2 pb-1.5 md:pt-3 md:pb-2 border-b border-stone-700/50 shrink-0">
             <div className="text-center">
               <span className="text-violet-300 text-sm md:text-base font-bold tracking-wider" style={{ fontFamily: "'Cinzel', serif" }}>🔮 Session Complete</span>
             </div>
           </div>
-          <div className="flex-1 overflow-y-auto px-4 md:px-8 py-3 md:py-4">
-            <div className="max-w-lg mx-auto">
-              {/* Stats bar */}
-              <div className="flex items-center justify-between mb-3 px-1">
-                <div className="flex gap-3">
-                  {visionsRatingOptions.map(opt => (
-                    <div key={opt.value} className="text-center">
-                      <div className="text-base md:text-lg font-bold" style={{ color: opt.color }}>{ratingCounts[opt.value]}</div>
-                      <div className="text-[8px] text-stone-600">{opt.label}</div>
-                    </div>
-                  ))}
-                </div>
-                <div className="text-right">
-                  <div className="text-xs text-stone-400">Avg <span className="text-violet-300 font-bold">{avgRating}</span></div>
-                  <div className="text-[10px] text-stone-500">Mastered <span className="text-green-400">{masteredCount}</span>/{visionsResults.length}</div>
-                </div>
-              </div>
 
-              {/* Per-word session log */}
-              <div className="space-y-2 mb-4" style={{ maxHeight: isPortrait ? '55vh' : isMobile ? '40vh' : '50vh', overflowY: 'auto', scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
-                {visionsResults.map((r, ri) => {
-                  const v = VOCAB_BY_ID[r.vocabId];
-                  if (!v) return null;
-                  const delta = r.srsBefore && r.srsAfter ? formatSrsDelta(r.srsBefore, r.srsAfter, r.rating) : null;
-                  return (
-                    <div
-                      key={ri}
-                      className="flex items-center gap-2.5 md:gap-3 rounded-lg px-3 md:px-4 py-2 md:py-2.5 bg-stone-900/60 border border-stone-800/40"
-                      style={{ animation: `fadeInUp 0.3s ease-out ${ri * 0.04}s both` }}
-                    >
-                      {/* Hanzi */}
-                      <span className="text-lg md:text-xl text-white font-bold shrink-0 w-12 md:w-14 text-center" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{v.hanzi}</span>
-                      {/* Pinyin + English */}
-                      <div className="flex-1 min-w-0">
-                        <span className="text-xs md:text-sm text-amber-300 block truncate">{v.pinyin}</span>
-                        <span className="text-[11px] md:text-xs text-stone-500 block truncate">{v.english?.split(/[,;]/)[0]}</span>
-                      </div>
-                      {/* Rating badge */}
-                      <span className="shrink-0 px-2 py-0.5 md:py-1 rounded text-[11px] md:text-xs font-bold" style={{ background: `${visionsRatingOptions.find(o => o.value === r.rating)?.color || '#78716c'}22`, color: visionsRatingOptions.find(o => o.value === r.rating)?.color || '#78716c' }}>
-                        {ratingLabels[r.rating] || '?'}
-                      </span>
-                      {/* SRS delta */}
-                      {delta && (
-                        <div className="shrink-0 text-right" style={{ minWidth: '58px' }}>
-                          <span className="text-[11px] md:text-xs font-bold block" style={{ color: delta.color }}>{delta.label}</span>
-                          <span className="text-[9px] md:text-[10px] text-stone-600 block">{delta.detail}</span>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Action buttons */}
+          {/* Stats bar — pinned below header */}
+          <div className="px-4 md:px-8 py-2 shrink-0">
+            <div className="max-w-lg mx-auto flex items-center justify-between px-1">
               <div className="flex gap-3">
-                <button
-                  onClick={() => {
-                    const cards = selectVisionsCards(15);
-                    if (cards.length === 0) return;
-                    setVisionsCards(cards);
-                    setVisionsIndex(0);
-                    setVisionsFlipped(false);
-                    setVisionsResults([]);
-                    visionsAutoPlayRef.current = -1;
-                  }}
-                  className="flex-1 py-2.5 md:py-3 rounded-xl font-bold text-sm transition-all hover:brightness-110"
-                  style={{ background: 'rgba(139,92,246,0.2)', color: '#c4b5fd', border: '1px solid rgba(139,92,246,0.3)' }}
-                >
-                  Another Round
-                </button>
-                <button
-                  onClick={() => {
-                    saveGame(stageNum, srsMap);
-                    setVisionsMode(null);
-                    setGameState('menu');
-                  }}
-                  className="flex-1 py-2.5 md:py-3 rounded-xl font-bold text-sm transition-all hover:brightness-110"
-                  style={{ background: 'rgba(120,113,108,0.2)', color: '#a8a29e', border: '1px solid rgba(120,113,108,0.3)' }}
-                >
-                  Back to Menu
-                </button>
+                {visionsRatingOptions.map(opt => (
+                  <div key={opt.value} className="text-center">
+                    <div className="text-base md:text-lg font-bold" style={{ color: opt.color }}>{ratingCounts[opt.value]}</div>
+                    <div className="text-[8px] text-stone-600">{opt.label}</div>
+                  </div>
+                ))}
               </div>
+              <div className="text-right">
+                <div className="text-xs text-stone-400">Avg <span className="text-violet-300 font-bold">{avgRating}</span></div>
+                <div className="text-[10px] text-stone-500">Mastered <span className="text-green-400">{masteredCount}</span>/{visionsResults.length}</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Scrollable word list — fills all remaining space between stats and buttons */}
+          <div className="flex-1 overflow-y-auto px-4 md:px-8" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+            <div className="max-w-lg mx-auto space-y-1.5 py-1">
+              {visionsResults.map((r, ri) => {
+                const v = VOCAB_BY_ID[r.vocabId];
+                if (!v) return null;
+                const delta = r.srsBefore && r.srsAfter ? formatSrsDelta(r.srsBefore, r.srsAfter, r.rating) : null;
+                return (
+                  <div
+                    key={ri}
+                    className="flex items-center gap-2.5 md:gap-3 rounded-lg px-3 md:px-4 py-1.5 md:py-2 bg-stone-900/60 border border-stone-800/40"
+                    style={{ animation: `fadeInUp 0.3s ease-out ${ri * 0.04}s both` }}
+                  >
+                    <span className="text-lg md:text-xl text-white font-bold shrink-0 w-12 md:w-14 text-center" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{v.hanzi}</span>
+                    <div className="flex-1 min-w-0">
+                      <span className="text-xs md:text-sm text-amber-300 block truncate">{v.pinyin}</span>
+                      <span className="text-[11px] md:text-xs text-stone-500 block truncate">{v.english?.split(/[,;]/)[0]}</span>
+                    </div>
+                    <span className="shrink-0 px-2 py-0.5 md:py-1 rounded text-[11px] md:text-xs font-bold" style={{ background: `${visionsRatingOptions.find(o => o.value === r.rating)?.color || '#78716c'}22`, color: visionsRatingOptions.find(o => o.value === r.rating)?.color || '#78716c' }}>
+                      {ratingLabels[r.rating] || '?'}
+                    </span>
+                    {delta && (
+                      <div className="shrink-0 text-right" style={{ minWidth: '58px' }}>
+                        <span className="text-[11px] md:text-xs font-bold block" style={{ color: delta.color }}>{delta.label}</span>
+                        <span className="text-[9px] md:text-[10px] text-stone-600 block">{delta.detail}</span>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Action buttons — pinned at bottom */}
+          <div className="px-4 md:px-8 py-2.5 md:py-3 shrink-0">
+            <div className="max-w-lg mx-auto flex gap-3">
+              <button
+                onClick={() => {
+                  const cards = selectVisionsCards(15);
+                  if (cards.length === 0) return;
+                  setVisionsCards(cards);
+                  setVisionsIndex(0);
+                  setVisionsFlipped(false);
+                  setVisionsResults([]);
+                  visionsAutoPlayRef.current = -1;
+                }}
+                className="flex-1 py-2.5 md:py-3 rounded-xl font-bold text-sm transition-all hover:brightness-110"
+                style={{ background: 'rgba(139,92,246,0.2)', color: '#c4b5fd', border: '1px solid rgba(139,92,246,0.3)' }}
+              >
+                Another Round
+              </button>
+              <button
+                onClick={() => {
+                  saveGame(stageNum, srsMap);
+                  setVisionsMode(null);
+                  setGameState('menu');
+                }}
+                className="flex-1 py-2.5 md:py-3 rounded-xl font-bold text-sm transition-all hover:brightness-110"
+                style={{ background: 'rgba(120,113,108,0.2)', color: '#a8a29e', border: '1px solid rgba(120,113,108,0.3)' }}
+              >
+                Back to Menu
+              </button>
             </div>
           </div>
         </div>
@@ -11895,6 +11897,9 @@ export default function HanziSamurai() {
 
     // Determine front/back content based on mode
     const hanziSizeClass = currentVocab.hanzi.length <= 2 ? 'text-4xl md:text-6xl' : currentVocab.hanzi.length === 3 ? 'text-3xl md:text-5xl' : 'text-2xl md:text-4xl';
+    const charCountHint = currentVocab.hanzi.length === 1
+      ? '1 character'
+      : `${currentVocab.hanzi.length} characters`;
     let frontContent, backContent;
     if (visionsMode === 'activeRecall') {
       frontContent = (
@@ -11902,6 +11907,7 @@ export default function HanziSamurai() {
           {frontBadges}
           <p className="text-stone-600 text-xs md:text-sm mb-3 uppercase tracking-wider font-bold">What is this in Chinese?</p>
           <p className="text-2xl md:text-3xl text-stone-200 font-medium leading-relaxed">{currentVocab.english}</p>
+          <p className="text-stone-600 text-[11px] md:text-xs mt-2 tracking-wide">{charCountHint}</p>
           {disambigLine}
         </div>
       );
@@ -11945,6 +11951,7 @@ export default function HanziSamurai() {
             <span className="text-xl md:text-2xl">🔊</span>
           </button>
           <p className="text-stone-600 text-xs mt-3">Tap to replay</p>
+          <p className="text-stone-600 text-[11px] md:text-xs mt-1 tracking-wide">{charCountHint}</p>
         </div>
       );
       backContent = (
@@ -11958,7 +11965,7 @@ export default function HanziSamurai() {
     }
 
     return (
-      <div className="w-screen bg-gradient-to-b from-stone-950 via-stone-900 to-stone-950 flex flex-col" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh' }}>
+      <div className="w-screen bg-gradient-to-b from-stone-950 via-stone-900 to-stone-950 flex flex-col" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
         <style>{`
           .visions-card { perspective: 1200px; }
           .visions-card-inner { transition: transform 0.55s cubic-bezier(0.175, 0.885, 0.32, 1.275); transform-style: preserve-3d; position: relative; }
