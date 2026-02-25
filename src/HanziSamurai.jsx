@@ -3387,7 +3387,7 @@ export default function HanziSamurai() {
   const [fontReady, setFontReady] = useState(false);
   const [isEndless, setIsEndless] = useState(false);
   // ── Visions flashcard state ──
-  const [visionsMode, setVisionsMode] = useState(null); // null | 'activeRecall' | 'recognition' | 'listening'
+  const [visionsMode, setVisionsMode] = useState(null); // null | 'activeRecall' | 'recognition' | 'listening' | 'measureWord' | 'antonym'
   const [visionsCards, setVisionsCards] = useState([]);
   const [visionsIndex, setVisionsIndex] = useState(0);
   const [visionsFlipped, setVisionsFlipped] = useState(false);
@@ -8398,7 +8398,7 @@ export default function HanziSamurai() {
                 onClick={menuAction(() => {
                   if (!canEndless) return;
                   // Auto-start Smart Mix directly
-                  const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15);
+                  const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID });
                   const { batches: smartBatches } = smartResult;
                   if (!smartBatches || smartBatches.length === 0) {
                     // Fallback: open mode selection if no smart cards
@@ -11607,15 +11607,37 @@ export default function HanziSamurai() {
       if (!currentCard) return;
       const responseTimeMs = visionsCardStartRef.current > 0 ? Date.now() - visionsCardStartRef.current : undefined;
       const newMap = { ...srsMap };
+      const drillType = currentCard._drillType; // 'measureWord' | 'antonym' | undefined
       const skillKey = getCurrentSkillKey(visionsIndex);
       const entryBefore = newMap[currentCard.id];
-      const srsBefore = getSkillCard(entryBefore, skillKey);
-      newMap[currentCard.id] = updateSrsSkill(entryBefore, skillKey, rating, { isContext: false, responseTimeMs });
+      let srsBefore, srsAfter;
+
+      if (drillType === 'measureWord') {
+        // MW drill: update recognition for the noun (front word)
+        srsBefore = getSkillCard(entryBefore, 'recognition');
+        newMap[currentCard.id] = updateSrsSkill(entryBefore, 'recognition', rating, { isContext: false, responseTimeMs });
+        srsAfter = getSkillCard(newMap[currentCard.id], 'recognition');
+      } else if (drillType === 'antonym') {
+        // Antonym drill: update recognition for front word + recall for antonym word (back)
+        srsBefore = getSkillCard(entryBefore, 'recognition');
+        newMap[currentCard.id] = updateSrsSkill(entryBefore, 'recognition', rating, { isContext: false, responseTimeMs });
+        srsAfter = getSkillCard(newMap[currentCard.id], 'recognition');
+        // Also update recall for the antonym word on back
+        const antVocab = currentCard._antonymVocab;
+        if (antVocab && newMap[antVocab.id]) {
+          newMap[antVocab.id] = updateSrsSkill(newMap[antVocab.id], 'recall', rating, { isContext: false, responseTimeMs });
+        }
+      } else {
+        // Standard skill drill
+        srsBefore = getSkillCard(entryBefore, skillKey);
+        newMap[currentCard.id] = updateSrsSkill(entryBefore, skillKey, rating, { isContext: false, responseTimeMs });
+        srsAfter = getSkillCard(newMap[currentCard.id], skillKey);
+      }
+
       // Apply cross-word relationship bonus on successful review
       if (rating >= 3) {
         Object.assign(newMap, applyCrossWordBonus(newMap, currentCard.id, rating, ANTONYM_MAP, SYNONYM_MAP, FAMILY_MAP));
       }
-      const srsAfter = getSkillCard(newMap[currentCard.id], skillKey);
       // Check if mastery level increased → trigger unlock animation
       const masteryBefore = getDisplayMastery(entryBefore);
       const masteryAfter = getDisplayMastery(newMap[currentCard.id]);
@@ -11624,7 +11646,7 @@ export default function HanziSamurai() {
         setTimeout(() => setVisionsUnlockAnim(null), 2800);
       }
       setSrsMap(newMap);
-      setVisionsResults(prev => [...prev, { vocabId: currentCard.id, rating, srsBefore, srsAfter }]);
+      setVisionsResults(prev => [...prev, { vocabId: currentCard.id, rating, srsBefore, srsAfter, drillType }]);
       if (visionsIndex < visionsCards.length - 1) {
         setVisionsTransitioning(true);
         visionsAutoPlayRef.current = -1;
@@ -11737,7 +11759,7 @@ export default function HanziSamurai() {
     // ── MODE SELECT ──
     if (!visionsMode) {
       // Smart selection: analyze weakest skills across studied vocab
-      const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15);
+      const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID });
       const { recommendedMode, skillBreakdown, batches: smartBatches } = smartResult;
       const totalSmartCards = smartBatches ? smartBatches.reduce((s, b) => s + b.cards.length, 0) : 0;
       const modes = [
@@ -11914,6 +11936,7 @@ export default function HanziSamurai() {
                     style={{ animation: `fadeInUp 0.3s ease-out ${ri * 0.04}s both` }}
                   >
                     <span className="text-lg md:text-xl text-white font-bold shrink-0 w-12 md:w-14 text-right" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{v.hanzi}</span>
+                    {r.drillType && <span className="text-[10px] shrink-0">{r.drillType === 'measureWord' ? '📏' : '🔄'}</span>}
                     <div className="flex-1 min-w-0">
                       <span className="text-xs md:text-sm text-amber-300 block truncate">{v.pinyin}</span>
                       <span className="text-[11px] md:text-xs text-stone-500 block truncate">{v.english?.split(/[,;]/)[0]}</span>
@@ -11940,7 +11963,7 @@ export default function HanziSamurai() {
                 onClick={() => {
                   if (visionsSmartMix) {
                     // Re-run full smart selection with batches
-                    const { batches: newBatches } = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15);
+                    const { batches: newBatches } = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID });
                     if (!newBatches || newBatches.length === 0) return;
                     const allCards = [];
                     const boundaries = [];
@@ -12134,6 +12157,67 @@ export default function HanziSamurai() {
           {backEnrichment}
         </div>
       );
+    } else if (visionsMode === 'measureWord') {
+      // Measure Word drill: "What measure word goes with this noun?"
+      const mwAnswer = currentVocab._mwAnswer;
+      frontContent = (
+        <div className="text-center px-6 relative w-full h-full flex flex-col items-center justify-center">
+          {frontBadges}
+          <p className="text-stone-600 text-xs md:text-sm mb-3 uppercase tracking-wider font-bold">What measure word?</p>
+          <p className={`${hanziSizeClass} text-white font-bold mb-1`} style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{currentVocab.hanzi}</p>
+          <p className="text-sm md:text-base text-stone-400 mb-3">{currentVocab.english?.split(/[,;]/)[0]}</p>
+          <p className="text-lg md:text-xl text-teal-400/60 font-bold tracking-wide" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>
+            一 <span className="text-teal-400/30">___</span> {currentVocab.hanzi}
+          </p>
+        </div>
+      );
+      backContent = (
+        <div className="text-center w-full h-full flex flex-col items-center visions-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
+          {frontBadges}
+          <p className={`${hanziSizeClass} text-white font-bold mb-1`} style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{currentVocab.hanzi}</p>
+          <p className="text-sm md:text-base text-stone-400 mb-3">{currentVocab.english?.split(/[,;]/)[0]}</p>
+          {mwAnswer && (
+            <div className="bg-teal-900/25 border border-teal-600/30 rounded-xl px-5 py-3 mb-3">
+              <p className="text-2xl md:text-3xl text-teal-300 font-bold mb-1" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{mwAnswer.hz}</p>
+              <p className="text-sm md:text-base text-teal-400/70">{mwAnswer.py}</p>
+              <p className="text-xs text-stone-500">{mwAnswer.en}</p>
+            </div>
+          )}
+          <p className="text-lg md:text-xl text-teal-300/80 font-bold tracking-wide mb-3" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>
+            一{mwAnswer?.hz || '?'}{currentVocab.hanzi}
+          </p>
+          {backEnrichment}
+        </div>
+      );
+    } else if (visionsMode === 'antonym') {
+      // Antonym drill: "What is the opposite?"
+      const antVocab = currentVocab._antonymVocab;
+      frontContent = (
+        <div className="text-center px-6 relative w-full h-full flex flex-col items-center justify-center">
+          {frontBadges}
+          <p className="text-stone-600 text-xs md:text-sm mb-3 uppercase tracking-wider font-bold">What is the opposite?</p>
+          <p className={`${hanziSizeClass} text-white font-bold mb-1`} style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{currentVocab.hanzi}</p>
+          <p className="text-base md:text-lg text-amber-300 font-medium">{currentVocab.pinyin}</p>
+          <p className="text-sm md:text-base text-stone-400">{currentVocab.english}</p>
+        </div>
+      );
+      const antHanziSize = antVocab && antVocab.hanzi?.length <= 2 ? 'text-3xl md:text-5xl' : 'text-2xl md:text-4xl';
+      backContent = (
+        <div className="text-center w-full h-full flex flex-col items-center visions-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
+          {frontBadges}
+          <p className="text-lg md:text-xl text-stone-500 font-bold mb-1" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{currentVocab.hanzi}</p>
+          <p className="text-xs text-stone-600 mb-3">{currentVocab.english?.split(/[,;]/)[0]}</p>
+          <p className="text-stone-500 text-xs uppercase tracking-wider mb-2">opposite</p>
+          {antVocab && (
+            <div className="bg-rose-900/25 border border-rose-600/30 rounded-xl px-5 py-3 mb-3">
+              <p className={`${antHanziSize} text-rose-300 font-bold mb-1`} style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{antVocab.hanzi}</p>
+              <p className="text-base md:text-lg text-rose-400/70">{antVocab.pinyin}</p>
+              <p className="text-sm text-stone-400">{antVocab.english}</p>
+            </div>
+          )}
+          {backEnrichment}
+        </div>
+      );
     } else {
       // listening
       frontContent = (
@@ -12185,7 +12269,7 @@ export default function HanziSamurai() {
                 <span className="text-amber-400/70 text-[9px] font-bold uppercase tracking-wider block">Smart Mix — Batch {visionsBatchIndex + 1}/{visionsBatches.length}</span>
               )}
               <span className="text-violet-300 text-xs font-bold tracking-wider" style={{ fontFamily: "'Cinzel', serif" }}>
-                {visionsMode === 'activeRecall' ? '📖 Active Recall' : visionsMode === 'recognition' ? '👁️ Recognition' : '🎧 Listening'}
+                {visionsMode === 'activeRecall' ? '📖 Active Recall' : visionsMode === 'recognition' ? '👁️ Recognition' : visionsMode === 'measureWord' ? '📏 Measure Word' : visionsMode === 'antonym' ? '🔄 Antonym' : '🎧 Listening'}
               </span>
               <span className="text-stone-600 text-[10px] block">{visionsIndex + 1} / {visionsCards.length}</span>
             </div>

@@ -174,7 +174,8 @@ export const getWeakestSkill = (entry) => {
 };
 
 // Smart card selection for Visions: prioritizes weakest skill dimension per word
-export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredSkill = null) => {
+// Optional drillData: { nounMW, mwDefs, antonymMap, vocabById } for MW/antonym bonus cards
+export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredSkill = null, drillData = null) => {
   const now = Date.now();
   const studied = allVocab.filter(v => srsMap[v.id]?.lastSeen > 0);
   if (studied.length === 0) return { cards: [], recommendedMode: 'activeRecall', skillBreakdown: { recall: 0, recognition: 0, listening: 0 } };
@@ -214,6 +215,7 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredS
   scored.sort((a, b) => b.score - a.score);
 
   const result = scored.slice(0, count);
+  const coreIds = new Set(result.map(s => s.v.id));
   const skillCounts = { recall: 0, recognition: 0, listening: 0 };
   result.forEach(s => skillCounts[s.weakest]++);
 
@@ -235,8 +237,67 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredS
       cards: cards.sort(() => Math.random() - 0.5),
     }));
 
+  // ── Bonus drill cards: Measure Word + Antonym ──
+  if (drillData) {
+    const { nounMW, mwDefs, antonymMap, vocabById } = drillData;
+
+    // MW bonus: studied nouns with measure words (prefer non-个)
+    if (nounMW && mwDefs) {
+      const mwPool = studied.filter(v => {
+        if (coreIds.has(v.id)) return false;
+        const mwKeys = nounMW[v.hanzi];
+        if (!mwKeys || !mwKeys.length) return false;
+        // 90% chance to skip 个-only nouns (too easy)
+        if (mwKeys[0] === 'ge' && Math.random() > 0.1) return false;
+        return true;
+      });
+      // Score by overdue recognition skill
+      const mwScored = mwPool.map(v => {
+        const entry = srsMap[v.id];
+        const recCard = getSkillCard(entry, 'recognition');
+        const overdueDays = (now - (recCard.nextReview || 0)) / 86400000;
+        return { v, score: overdueDays + Math.random() * 0.5 };
+      }).sort((a, b) => b.score - a.score);
+      const mwCards = mwScored.slice(0, 2).map(s => {
+        const mwKey = nounMW[s.v.hanzi][0];
+        return { ...s.v, _drillType: 'measureWord', _mwAnswer: mwDefs[mwKey] };
+      });
+      if (mwCards.length > 0) {
+        mwCards.forEach(c => coreIds.add(c.id));
+        batches.push({ skill: 'recognition', mode: 'measureWord', cards: mwCards });
+      }
+    }
+
+    // Antonym bonus: studied words where at least one antonym is also studied
+    if (antonymMap && vocabById) {
+      const antPool = studied.filter(v => {
+        if (coreIds.has(v.id)) return false;
+        if (!antonymMap.has(v.id)) return false;
+        const antIds = antonymMap.get(v.id);
+        return antIds.some(id => srsMap[id]?.lastSeen > 0);
+      });
+      const antScored = antPool.map(v => {
+        const entry = srsMap[v.id];
+        const recCard = getSkillCard(entry, 'recognition');
+        const overdueDays = (now - (recCard.nextReview || 0)) / 86400000;
+        return { v, score: overdueDays + Math.random() * 0.5 };
+      }).sort((a, b) => b.score - a.score);
+      const antCards = antScored.slice(0, 2).map(s => {
+        const antIds = antonymMap.get(s.v.id);
+        const studiedAnt = antIds.map(id => vocabById[id]).find(a => a && srsMap[a.id]?.lastSeen > 0);
+        return { ...s.v, _drillType: 'antonym', _antonymVocab: studiedAnt || vocabById[antIds[0]] };
+      });
+      if (antCards.length > 0) {
+        batches.push({ skill: 'recognition', mode: 'antonym', cards: antCards });
+      }
+    }
+  }
+
+  const allCards = [];
+  for (const b of batches) allCards.push(...b.cards);
+
   return {
-    cards: result.map(s => s.v).sort(() => Math.random() - 0.5),
+    cards: allCards,
     batches,
     recommendedMode: modeMap[topSkill],
     skillBreakdown: skillCounts,
