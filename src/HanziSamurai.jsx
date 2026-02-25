@@ -12084,6 +12084,7 @@ export default function HanziSamurai() {
             {enrichment.exampleSentences.map((ex, i) => (
               <div key={i} className="rounded-lg px-3 md:px-4 py-1.5 md:py-2.5 bg-stone-900/50 border border-stone-800/30 text-left">
                 <p className="text-xs md:text-base text-white leading-snug">{ex.zh}</p>
+                {ex.py && <p className="text-[11px] md:text-sm text-amber-300/50 leading-snug">{ex.py}</p>}
                 <p className="text-[11px] md:text-sm text-stone-500 leading-snug">{ex.en}</p>
               </div>
             ))}
