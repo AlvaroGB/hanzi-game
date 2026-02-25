@@ -9975,7 +9975,7 @@ export default function HanziSamurai() {
                       const altMws = mwKeys.slice(1).map(k => MW_DEFS[k]).filter(Boolean);
                       return (
                         <div className="flex items-center gap-2 md:gap-3 px-3 md:px-5 pb-1.5 md:pb-2 flex-wrap">
-                          <span className="text-teal-500/60 text-[11px] md:text-sm">MW</span>
+                          <span className="text-teal-500/60 text-[11px] md:text-sm"><span className="md:hidden">MW</span><span className="hidden md:inline">Measure word</span></span>
                           <div className="flex items-center gap-1.5 md:gap-2 bg-teal-950/40 border border-teal-600/20 rounded-lg px-2 md:px-3 py-0.5 md:py-1">
                             <span className="text-teal-200 text-sm md:text-xl font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{primaryMw.hz}</span>
                             <span className="text-teal-400/60 text-[11px] md:text-sm">{primaryMw.py}</span>
