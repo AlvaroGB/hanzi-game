@@ -1668,8 +1668,8 @@ const seedPart2 = (seed, mod) => ((seed * 340573321 + 7919) >>> 0) % mod;
 const seedPart3 = (seed, mod) => ((seed * 1103515245 + 12345) >>> 0) % mod;
 const seedPart4 = (seed, mod) => ((seed * 6364136223 + 1442695) >>> 0) % mod;
 
-const drawEnemy = (ctx, e, frame, skills) => {
-  if (e.type === 5) { drawSwarm(ctx, e, frame, skills); return; }
+const drawEnemy = (ctx, e, frame, skills, isReverse) => {
+  if (e.type === 5) { drawSwarm(ctx, e, frame, skills, isReverse); return; }
 
   const et = ENEMY_TYPES[e.type], c = et.colors;
   const seed = e.appearSeed || 0;
@@ -2144,7 +2144,7 @@ const drawEnemy = (ctx, e, frame, skills) => {
     // For reverse stages, display English on shields; compute display text early for sizing
     let shieldDisplayText = e.shieldVocab.hanzi;
     let shieldIsEnglish = false;
-    if (s?.isReverseStage) {
+    if (isReverse) {
       shieldIsEnglish = true;
       let eng = e.shieldVocab.english.split(/[,;/]/)[0].trim();
       if (eng.startsWith('to ')) eng = eng.slice(3);
@@ -2275,7 +2275,7 @@ const drawEnemy = (ctx, e, frame, skills) => {
   }
 };
 
-const drawSwarm = (ctx, e, frame, skills) => {
+const drawSwarm = (ctx, e, frame, skills, isReverse) => {
   if (!e.swarmOffsets) return;
 
   const cx = e.x + e.w / 2;
@@ -2340,7 +2340,19 @@ const drawSwarm = (ctx, e, frame, skills) => {
     ctx.rotate(shieldTilt);
 
     const hanziLen = e.shieldVocab.hanzi.length;
-    const shieldW = Math.max(30, 20 + hanziLen * 8);
+    // For reverse stages, display English on shields
+    let shieldDisplayText = e.shieldVocab.hanzi;
+    let shieldIsEnglish = false;
+    if (isReverse) {
+      shieldIsEnglish = true;
+      let eng = e.shieldVocab.english.split(/[,;/]/)[0].trim();
+      if (eng.startsWith('to ')) eng = eng.slice(3);
+      if (eng.length > 12) eng = eng.slice(0, 11) + '\u2026';
+      shieldDisplayText = eng;
+    }
+    const shieldW = shieldIsEnglish
+      ? Math.max(38, 16 + shieldDisplayText.length * 7)
+      : Math.max(30, 20 + hanziLen * 8);
     const shieldH = 38;
 
     // Shield shadow
@@ -2380,17 +2392,19 @@ const drawSwarm = (ctx, e, frame, skills) => {
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    // Hanzi text (WHITE) — scale down for longer terms
-    const fontSize = hanziLen <= 2 ? Math.max(16, Math.min(20, shieldW * 0.5)) : hanziLen === 3 ? 12 : 10;
-    ctx.font = `bold ${fontSize}px "Noto Serif SC", serif`;
+    // Shield text (WHITE) — scale down for longer terms
+    const fontSize = shieldIsEnglish
+      ? (shieldDisplayText.length <= 4 ? 14 : shieldDisplayText.length <= 8 ? 11 : 9)
+      : (hanziLen <= 2 ? Math.max(16, Math.min(20, shieldW * 0.5)) : hanziLen === 3 ? 12 : 10);
+    ctx.font = `bold ${fontSize}px ${shieldIsEnglish ? 'sans-serif' : '"Noto Serif SC", serif'}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
     ctx.fillStyle = 'rgba(0,0,0,0.5)';
-    ctx.fillText(e.shieldVocab.hanzi, 1, 1);
+    ctx.fillText(shieldDisplayText, 1, 1);
 
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(e.shieldVocab.hanzi, 0, 0);
+    ctx.fillText(shieldDisplayText, 0, 0);
 
     ctx.restore();
     ctx.textAlign = 'left';
@@ -3379,6 +3393,11 @@ export default function HanziSamurai() {
   const [visionsFlipped, setVisionsFlipped] = useState(false);
   const [visionsTransitioning, setVisionsTransitioning] = useState(false);
   const [visionsResults, setVisionsResults] = useState([]);
+  const [visionsBatches, setVisionsBatches] = useState(null); // Smart Mix: array of {skill, mode, cards}
+  const [visionsBatchIndex, setVisionsBatchIndex] = useState(0);
+  const [visionsSmartMix, setVisionsSmartMix] = useState(false); // true when in Smart Mix mode
+  const [visionsFamilyExpanded, setVisionsFamilyExpanded] = useState(false); // collapsible families on card back
+  const [visionsUnlockAnim, setVisionsUnlockAnim] = useState(null); // {vocab} when a new word is unlocked
   const visionsAutoPlayRef = useRef(-1);
   const visionsCardStartRef = useRef(0);  // timestamp when current card was shown
   const forgeExerciseStartRef = useRef(0);  // timestamp when current forge exercise was shown
@@ -6774,7 +6793,7 @@ export default function HanziSamurai() {
             ctx.translate(cx, cy);
             ctx.scale(1 + flashT * 0.12, 1 + flashT * 0.12);
             ctx.translate(-cx, -cy);
-            drawEnemy(ctx, e, s.frame, s.skills);
+            drawEnemy(ctx, e, s.frame, s.skills, s.isReverseStage);
             // White flash overlay
             ctx.globalCompositeOperation = 'lighter';
             ctx.fillStyle = `rgba(255,255,255,${0.6 * (1 - flashT)})`;
@@ -6792,7 +6811,7 @@ export default function HanziSamurai() {
               ctx.rect(e.x - 15, e.y + sy, e.w + 30, sliceH);
               ctx.clip();
               ctx.translate(offset, -dissolveT * sy * 0.18);
-              drawEnemy(ctx, e, s.frame, s.skills);
+              drawEnemy(ctx, e, s.frame, s.skills, s.isReverseStage);
               ctx.restore();
             }
             // Continuous rising ink particles
@@ -6805,7 +6824,7 @@ export default function HanziSamurai() {
           } else {
             // Phase 3: Final burst (frames 15-0) — rapid fade + expanding ink wash
             ctx.globalAlpha = (t / 15) * 0.3;
-            drawEnemy(ctx, e, s.frame, s.skills);
+            drawEnemy(ctx, e, s.frame, s.skills, s.isReverseStage);
             const burstT = 1 - t / 15;
             ctx.globalAlpha = 0.35 * (1 - burstT);
             drawInkWash(ctx, e.x + e.w / 2, e.y + e.h / 2, 35 * burstT,
@@ -6894,7 +6913,7 @@ export default function HanziSamurai() {
 
         ctx.restore();
 
-        drawEnemy(ctx, e, s.frame, s.skills);
+        drawEnemy(ctx, e, s.frame, s.skills, s.isReverseStage);
 
         // Restore original position
         e.x = origX; e.y = origY;
@@ -7181,6 +7200,9 @@ export default function HanziSamurai() {
       });
 
       } finally { ctx.restore(); } // ← camera restore ALWAYS runs (matches try after camera.apply)
+
+      // Safety net: force screen-space transform for HUD regardless of save/restore stack
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       // ===== HUD — MODERN MINIMAL FLOATING PILLS =====
       ctx.save(); // anchor save for HUD
@@ -8371,17 +8393,46 @@ export default function HanziSamurai() {
 
             {/* 2x2 grid for secondary modes */}
             <div className={`grid grid-cols-2 ${isPortrait ? 'gap-2.5' : 'gap-2'}`}>
-              {/* Visions — soft violet */}
+              {/* Visions — soft violet — auto-starts Smart Mix */}
               <button
                 onClick={menuAction(() => {
                   if (!canEndless) return;
-                  setVisionsMode(null);
-                  setVisionsCards([]);
+                  // Auto-start Smart Mix directly
+                  const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15);
+                  const { batches: smartBatches } = smartResult;
+                  if (!smartBatches || smartBatches.length === 0) {
+                    // Fallback: open mode selection if no smart cards
+                    setVisionsMode(null);
+                    setVisionsCards([]);
+                    setVisionsIndex(0);
+                    setVisionsFlipped(false);
+                    setVisionsTransitioning(false);
+                    setVisionsResults([]);
+                    visionsAutoPlayRef.current = -1;
+                    setGameState('visions');
+                    return;
+                  }
+                  const allCards = [];
+                  const boundaries = [];
+                  let idx = 0;
+                  for (const b of smartBatches) {
+                    boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length });
+                    allCards.push(...b.cards);
+                    idx += b.cards.length;
+                  }
+                  setVisionsSmartMix(true);
+                  setVisionsBatches(boundaries);
+                  setVisionsBatchIndex(0);
+                  setVisionsMode(boundaries[0].mode);
+                  setVisionsCards(allCards);
                   setVisionsIndex(0);
                   setVisionsFlipped(false);
                   setVisionsTransitioning(false);
                   setVisionsResults([]);
+                  setVisionsFamilyExpanded(false);
+                  setVisionsUnlockAnim(null);
                   visionsAutoPlayRef.current = -1;
+                  visionsCardStartRef.current = Date.now();
                   setGameState('visions');
                 })}
                 disabled={!canEndless}
@@ -11541,15 +11592,22 @@ export default function HanziSamurai() {
   // VISIONS — Anki-style flashcards with SRS
   // ============================================================
   if (gameState === 'visions') {
+    // Helper: get the current batch's skill for Smart Mix, or derive from visionsMode
+    const getCurrentSkillKey = (idx) => {
+      if (visionsSmartMix && visionsBatches) {
+        for (let i = visionsBatches.length - 1; i >= 0; i--) {
+          if (idx >= visionsBatches[i].startIdx) return visionsBatches[i].skill;
+        }
+      }
+      return visionsMode === 'activeRecall' ? 'recall' : visionsMode === 'recognition' ? 'recognition' : 'listening';
+    };
+
     const handleVisionsRate = (rating) => {
       const currentCard = visionsCards[visionsIndex];
       if (!currentCard) return;
       const responseTimeMs = visionsCardStartRef.current > 0 ? Date.now() - visionsCardStartRef.current : undefined;
       const newMap = { ...srsMap };
-      // Route to the correct skill based on Visions mode
-      const skillKey = visionsMode === 'activeRecall' ? 'recall'
-                     : visionsMode === 'recognition' ? 'recognition'
-                     : 'listening';
+      const skillKey = getCurrentSkillKey(visionsIndex);
       const entryBefore = newMap[currentCard.id];
       const srsBefore = getSkillCard(entryBefore, skillKey);
       newMap[currentCard.id] = updateSrsSkill(entryBefore, skillKey, rating, { isContext: false, responseTimeMs });
@@ -11558,14 +11616,30 @@ export default function HanziSamurai() {
         Object.assign(newMap, applyCrossWordBonus(newMap, currentCard.id, rating, ANTONYM_MAP, SYNONYM_MAP, FAMILY_MAP));
       }
       const srsAfter = getSkillCard(newMap[currentCard.id], skillKey);
+      // Check if mastery level increased → trigger unlock animation
+      const masteryBefore = getDisplayMastery(entryBefore);
+      const masteryAfter = getDisplayMastery(newMap[currentCard.id]);
+      if (masteryAfter > masteryBefore && rating >= 4) {
+        setVisionsUnlockAnim({ vocab: currentCard, mastery: masteryAfter });
+        setTimeout(() => setVisionsUnlockAnim(null), 2800);
+      }
       setSrsMap(newMap);
       setVisionsResults(prev => [...prev, { vocabId: currentCard.id, rating, srsBefore, srsAfter }]);
       if (visionsIndex < visionsCards.length - 1) {
         setVisionsTransitioning(true);
         visionsAutoPlayRef.current = -1;
         const nextIdx = visionsIndex + 1;
+        // Smart Mix: switch visionsMode if crossing a batch boundary
+        if (visionsSmartMix && visionsBatches) {
+          const nextBatch = visionsBatches.find(b => b.startIdx === nextIdx);
+          if (nextBatch) {
+            setVisionsMode(nextBatch.mode);
+            setVisionsBatchIndex(visionsBatches.indexOf(nextBatch));
+          }
+        }
         setTimeout(() => {
           setVisionsFlipped(false);
+          setVisionsFamilyExpanded(false);
           setVisionsIndex(nextIdx);
           visionsCardStartRef.current = Date.now(); // reset timer for next card
           requestAnimationFrame(() => setVisionsTransitioning(false));
@@ -11620,28 +11694,31 @@ export default function HanziSamurai() {
       let family = null;
       if (FAMILY_MAP.has(vocab.id)) {
         const families = FAMILY_MAP.get(vocab.id);
-        if (families.length > 0) family = { name: families[0].name, icon: families[0].icon };
+        if (families.length > 0) {
+          const fam = families[0];
+          const members = fam.members
+            .filter(id => id !== vocab.id)
+            .map(id => VOCAB_BY_ID[id])
+            .filter(v => v && srsMap[v.id]?.lastSeen > 0);
+          family = { name: fam.name, icon: fam.icon, members };
+        }
       }
       const examples = EXAMPLE_SENTENCES[vocab.id] || [];
-      const exampleSentence = examples.length > 0 ? examples[0] : null;
+      const exampleSentences = examples.length > 0 ? examples : [];
       let measureWord = null;
       if (vocab.type === 'noun' && NOUN_MW[vocab.hanzi]) {
         const mwKey = NOUN_MW[vocab.hanzi][0];
         measureWord = MW_DEFS[mwKey] || null;
       }
       const disambigHint = getDisambiguationHint(vocab);
-      return { hskColor, hskLabel, typeStyle, breakdown, antonym, family, exampleSentence, measureWord, disambigHint };
+      return { hskColor, hskLabel, typeStyle, breakdown, antonym, family, exampleSentences, measureWord, disambigHint };
     };
 
     const formatSrsDelta = (before, after, rating) => {
-      if (rating < 3) {
-        return { label: 'Reset', detail: `${before.interval}d \u2192 0d`, color: '#dc2626' };
-      }
-      const intStr = `${before.interval}d \u2192 ${after.interval}d`;
-      const easeStr = `${(before.easeFactor || 2.5).toFixed(2)} \u2192 ${(after.easeFactor || 2.5).toFixed(2)}`;
-      if (rating === 3) return { label: 'Forgot', detail: `${intStr}`, color: '#ea580c' };
-      if (rating === 4) return { label: '+Hard', detail: `${intStr}, e${easeStr}`, color: '#ca8a04' };
-      return { label: '+Easy', detail: `${intStr}, e${easeStr}`, color: '#16a34a' };
+      if (rating < 3) return { label: 'Reset', detail: 'Starting over', color: '#dc2626' };
+      if (rating === 3) return { label: 'Forgot', detail: 'Show more often', color: '#ea580c' };
+      if (rating === 4) return { label: 'Improved', detail: 'Show less often', color: '#ca8a04' };
+      return { label: 'Mastered', detail: 'Show much less', color: '#16a34a' };
     };
 
     const showFullBack = isPortrait || !isMobile;
@@ -11661,12 +11738,14 @@ export default function HanziSamurai() {
     if (!visionsMode) {
       // Smart selection: analyze weakest skills across studied vocab
       const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15);
-      const { recommendedMode, skillBreakdown } = smartResult;
+      const { recommendedMode, skillBreakdown, batches: smartBatches } = smartResult;
+      const totalSmartCards = smartBatches ? smartBatches.reduce((s, b) => s + b.cards.length, 0) : 0;
       const modes = [
         { id: 'activeRecall', icon: '📖', title: 'Active Recall', desc: 'English → Hanzi + Pinyin', gradient: 'from-violet-950/60 to-stone-950', skillKey: 'recall' },
         { id: 'recognition', icon: '👁️', title: 'Recognition', desc: 'Hanzi → Pinyin + English', gradient: 'from-indigo-950/60 to-stone-950', skillKey: 'recognition' },
         { id: 'listening', icon: '🎧', title: 'Listening', desc: 'Audio → Full Card', gradient: 'from-purple-950/60 to-stone-950', skillKey: 'listening' },
       ];
+      const modeDescs = { activeRecall: 'Active Recall', recognition: 'Recognition', listening: 'Listening' };
       return (
         <div className="w-screen bg-gradient-to-b from-stone-950 via-stone-900 to-stone-950 flex flex-col" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
           <style>{`
@@ -11685,7 +11764,7 @@ export default function HanziSamurai() {
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
               </button>
               <div className="text-center">
-                <span className="text-violet-300 text-sm md:text-base font-bold tracking-wider" style={{ fontFamily: "'Cinzel', serif" }}>🔮 VISIONS</span>
+                <span className="text-violet-300 text-sm md:text-base font-bold tracking-wider" style={{ fontFamily: "'Cinzel', serif" }}>VISIONS</span>
               </div>
               <div className="w-6" />
             </div>
@@ -11693,8 +11772,55 @@ export default function HanziSamurai() {
           {/* Mode cards */}
           <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 gap-3 md:gap-4 max-w-lg mx-auto w-full">
             <p className="text-stone-500 text-xs md:text-sm mb-2">Choose your training mode</p>
+            {/* Smart Mix — primary option */}
+            {totalSmartCards > 0 && (
+              <button
+                onClick={() => {
+                  if (!smartBatches || smartBatches.length === 0) return;
+                  // Concatenate all batch cards in order; store boundaries for mode switching
+                  const allCards = [];
+                  const boundaries = []; // [{startIdx, mode, skill, count}]
+                  let idx = 0;
+                  for (const b of smartBatches) {
+                    boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length });
+                    allCards.push(...b.cards);
+                    idx += b.cards.length;
+                  }
+                  setVisionsSmartMix(true);
+                  setVisionsBatches(boundaries);
+                  setVisionsBatchIndex(0);
+                  setVisionsMode(boundaries[0].mode);
+                  setVisionsCards(allCards);
+                  setVisionsIndex(0);
+                  setVisionsFlipped(false);
+                  setVisionsTransitioning(false);
+                  setVisionsResults([]);
+                  visionsAutoPlayRef.current = -1;
+                  visionsCardStartRef.current = Date.now();
+                }}
+                className="w-full py-4 md:py-5 px-5 md:px-6 rounded-xl text-left transition-all hover:brightness-110 bg-gradient-to-r from-amber-950/60 to-stone-950"
+                style={{ border: '1px solid rgba(217,169,78,0.5)', boxShadow: '0 0 24px rgba(217,169,78,0.12)' }}
+              >
+                <div className="flex items-center gap-3">
+                  <span className="text-2xl">✨</span>
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-amber-200 font-bold text-sm md:text-base">Smart Mix</span>
+                      <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-wider text-amber-400 bg-amber-900/40 px-1.5 py-0.5 rounded">Recommended</span>
+                    </div>
+                    <span className="block text-stone-500 text-xs md:text-sm">Optimal practice — skills grouped in batches</span>
+                    <span className="block text-amber-400/50 text-[10px] md:text-xs mt-0.5">{totalSmartCards} cards: {smartBatches.map(b => `${b.cards.length} ${modeDescs[b.mode]}`).join(', ')}</span>
+                  </div>
+                </div>
+              </button>
+            )}
+            {/* Divider */}
+            <div className="flex items-center gap-3 w-full px-2">
+              <div className="flex-1 border-t border-stone-800/60" />
+              <span className="text-stone-600 text-[10px] uppercase tracking-wider">or pick a skill</span>
+              <div className="flex-1 border-t border-stone-800/60" />
+            </div>
             {modes.map(m => {
-              const isRecommended = m.id === recommendedMode;
               const needCount = skillBreakdown[m.skillKey] || 0;
               return (
                 <button
@@ -11703,6 +11829,9 @@ export default function HanziSamurai() {
                     // Re-select with preference for this mode's skill
                     const { cards } = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, m.skillKey);
                     if (cards.length === 0) return;
+                    setVisionsSmartMix(false);
+                    setVisionsBatches(null);
+                    setVisionsBatchIndex(0);
                     setVisionsMode(m.id);
                     setVisionsCards(cards);
                     setVisionsIndex(0);
@@ -11712,16 +11841,13 @@ export default function HanziSamurai() {
                     visionsAutoPlayRef.current = -1;
                     visionsCardStartRef.current = Date.now();
                   }}
-                  className={`w-full py-4 md:py-5 px-5 md:px-6 rounded-xl text-left transition-all hover:brightness-110 bg-gradient-to-r ${m.gradient}`}
-                  style={{ border: isRecommended ? '1px solid rgba(139,92,246,0.6)' : '1px solid rgba(139,92,246,0.25)', boxShadow: isRecommended ? '0 0 20px rgba(139,92,246,0.15)' : 'none' }}
+                  className={`w-full py-3 md:py-4 px-5 md:px-6 rounded-xl text-left transition-all hover:brightness-110 bg-gradient-to-r ${m.gradient}`}
+                  style={{ border: '1px solid rgba(139,92,246,0.25)' }}
                 >
                   <div className="flex items-center gap-3">
                     <span className="text-2xl">{m.icon}</span>
                     <div className="flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className="text-violet-200 font-bold text-sm md:text-base">{m.title}</span>
-                        {isRecommended && <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-wider text-violet-400 bg-violet-900/40 px-1.5 py-0.5 rounded">Recommended</span>}
-                      </div>
+                      <span className="text-violet-200 font-bold text-sm md:text-base">{m.title}</span>
                       <span className="block text-stone-500 text-xs md:text-sm">{m.desc}</span>
                       {needCount > 0 && <span className="block text-violet-400/50 text-[10px] md:text-xs mt-0.5">{needCount} words need this most</span>}
                     </div>
@@ -11768,7 +11894,7 @@ export default function HanziSamurai() {
                 ))}
               </div>
               <div className="text-right">
-                <div className="text-xs text-stone-400">Avg <span className="text-violet-300 font-bold">{avgRating}</span></div>
+                <div className="text-xs text-stone-400">Avg <span className="text-violet-300 font-bold">{avgRating}</span><span className="text-stone-600">/5</span></div>
                 <div className="text-[10px] text-stone-500">Mastered <span className="text-green-400">{masteredCount}</span>/{visionsResults.length}</div>
               </div>
             </div>
@@ -11787,7 +11913,7 @@ export default function HanziSamurai() {
                     className="flex items-center gap-2.5 md:gap-3 rounded-lg px-3 md:px-4 py-1.5 md:py-2 bg-stone-900/60 border border-stone-800/40"
                     style={{ animation: `fadeInUp 0.3s ease-out ${ri * 0.04}s both` }}
                   >
-                    <span className="text-lg md:text-xl text-white font-bold shrink-0 w-12 md:w-14 text-center" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{v.hanzi}</span>
+                    <span className="text-lg md:text-xl text-white font-bold shrink-0 w-12 md:w-14 text-right" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{v.hanzi}</span>
                     <div className="flex-1 min-w-0">
                       <span className="text-xs md:text-sm text-amber-300 block truncate">{v.pinyin}</span>
                       <span className="text-[11px] md:text-xs text-stone-500 block truncate">{v.english?.split(/[,;]/)[0]}</span>
@@ -11812,10 +11938,28 @@ export default function HanziSamurai() {
             <div className="max-w-lg mx-auto flex gap-3">
               <button
                 onClick={() => {
-                  const skillKey = visionsMode === 'activeRecall' ? 'recall' : visionsMode === 'listening' ? 'listening' : 'recognition';
-                  const { cards } = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, skillKey);
-                  if (cards.length === 0) return;
-                  setVisionsCards(cards);
+                  if (visionsSmartMix) {
+                    // Re-run full smart selection with batches
+                    const { batches: newBatches } = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15);
+                    if (!newBatches || newBatches.length === 0) return;
+                    const allCards = [];
+                    const boundaries = [];
+                    let idx = 0;
+                    for (const b of newBatches) {
+                      boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length });
+                      allCards.push(...b.cards);
+                      idx += b.cards.length;
+                    }
+                    setVisionsBatches(boundaries);
+                    setVisionsBatchIndex(0);
+                    setVisionsMode(boundaries[0].mode);
+                    setVisionsCards(allCards);
+                  } else {
+                    const skillKey = visionsMode === 'activeRecall' ? 'recall' : visionsMode === 'listening' ? 'listening' : 'recognition';
+                    const { cards } = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, skillKey);
+                    if (cards.length === 0) return;
+                    setVisionsCards(cards);
+                  }
                   setVisionsIndex(0);
                   setVisionsFlipped(false);
                   setVisionsTransitioning(false);
@@ -11832,6 +11976,8 @@ export default function HanziSamurai() {
                 onClick={() => {
                   saveGame(stageNum, srsMap);
                   setVisionsMode(null);
+                  setVisionsSmartMix(false);
+                  setVisionsBatches(null);
                   setGameState('menu');
                 }}
                 className="flex-1 py-2.5 md:py-3 rounded-xl font-bold text-sm transition-all hover:brightness-110"
@@ -11906,17 +12052,41 @@ export default function HanziSamurai() {
             </div>
           </div>
         )}
-        {/* Family hint — styled like vocab modal family section */}
+        {/* Family — collapsible, collapsed by default */}
         {showFullBack && enrichment.family && (
-          <div className="rounded-lg px-3 md:px-4 py-1.5 md:py-2 bg-teal-950/40 border border-teal-600/20">
-            <span className="text-teal-500/70 text-[11px] md:text-sm uppercase tracking-wider font-bold">{enrichment.family.icon} {enrichment.family.name}</span>
+          <div className="rounded-lg bg-teal-950/40 border border-teal-600/20 overflow-hidden">
+            <button onClick={(e) => { e.stopPropagation(); setVisionsFamilyExpanded(prev => !prev); }} className="w-full flex items-center justify-between px-3 md:px-4 py-1.5 md:py-2 cursor-pointer hover:bg-teal-900/20 transition-colors">
+              <span className="text-teal-500/70 text-[11px] md:text-sm uppercase tracking-wider font-bold">{enrichment.family.icon} {enrichment.family.name}</span>
+              {enrichment.family.members.length > 0 && (
+                <span className="flex items-center gap-1.5">
+                  <span className="text-teal-500/40 text-[11px] md:text-xs">{enrichment.family.members.length}</span>
+                  <span className={`text-teal-500/40 text-[11px] md:text-xs transition-transform ${visionsFamilyExpanded ? 'rotate-180' : ''}`}>▼</span>
+                </span>
+              )}
+            </button>
+            {visionsFamilyExpanded && enrichment.family.members.length > 0 && (
+              <div className="px-3 md:px-4 pb-2 md:pb-3">
+                <div className="flex flex-wrap gap-1.5 md:gap-2">
+                  {enrichment.family.members.map(v => (
+                    <div key={v.id} className="bg-teal-900/20 border border-teal-700/15 rounded-lg px-2 md:px-3 py-1 md:py-1.5 text-center min-w-[40px] md:min-w-[52px]">
+                      <div className="text-white text-sm md:text-xl font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{v.hanzi}</div>
+                      <div className="text-teal-400/60 text-[10px] md:text-xs">{v.english?.split(/[,;]/)[0]}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
-        {/* Example sentence — styled like vocab modal examples */}
-        {showFullBack && enrichment.exampleSentence && (
-          <div className="rounded-lg px-3 md:px-4 py-1.5 md:py-2.5 bg-stone-900/50 border border-stone-800/30 text-left">
-            <p className="text-xs md:text-base text-white leading-snug">{enrichment.exampleSentence.zh}</p>
-            <p className="text-[11px] md:text-sm text-stone-500 leading-snug">{enrichment.exampleSentence.en}</p>
+        {/* Example sentences */}
+        {showFullBack && enrichment.exampleSentences?.length > 0 && (
+          <div className="space-y-1.5">
+            {enrichment.exampleSentences.map((ex, i) => (
+              <div key={i} className="rounded-lg px-3 md:px-4 py-1.5 md:py-2.5 bg-stone-900/50 border border-stone-800/30 text-left">
+                <p className="text-xs md:text-base text-white leading-snug">{ex.zh}</p>
+                <p className="text-[11px] md:text-sm text-stone-500 leading-snug">{ex.en}</p>
+              </div>
+            ))}
           </div>
         )}
       </div>
@@ -11952,7 +12122,6 @@ export default function HanziSamurai() {
           {frontBadges}
           <p className="text-stone-600 text-xs md:text-sm mb-3 uppercase tracking-wider font-bold">What does this mean?</p>
           <p className={`${hanziSizeClass} text-white font-bold`} style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{currentVocab.hanzi}</p>
-          <button onClick={(e) => { e.stopPropagation(); speakChinese(currentVocab.hanzi); }} className="mt-3 w-9 h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center mx-auto transition-colors bg-stone-800/50 hover:bg-stone-700/50 text-stone-400">🔊</button>
         </div>
       );
       backContent = (
@@ -12007,10 +12176,13 @@ export default function HanziSamurai() {
         {/* Header with progress */}
         <div className="px-4 md:px-8 py-2.5 md:py-3 border-b border-stone-700/50 shrink-0">
           <div className="flex justify-between items-center max-w-lg mx-auto">
-            <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1">
+            <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
             </button>
             <div className="text-center">
+              {visionsSmartMix && visionsBatches && (
+                <span className="text-amber-400/70 text-[9px] font-bold uppercase tracking-wider block">Smart Mix — Batch {visionsBatchIndex + 1}/{visionsBatches.length}</span>
+              )}
               <span className="text-violet-300 text-xs font-bold tracking-wider" style={{ fontFamily: "'Cinzel', serif" }}>
                 {visionsMode === 'activeRecall' ? '📖 Active Recall' : visionsMode === 'recognition' ? '👁️ Recognition' : '🎧 Listening'}
               </span>
@@ -12063,6 +12235,89 @@ export default function HanziSamurai() {
             </div>
           </div>
         </div>
+
+        {/* Mastery unlock animation overlay */}
+        {visionsUnlockAnim && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none" style={{ animation: 'visions-unlock-fade 2.8s ease-out forwards' }}>
+            <style>{`
+              @keyframes visions-unlock-fade {
+                0% { opacity: 0; }
+                8% { opacity: 1; }
+                70% { opacity: 1; }
+                100% { opacity: 0; }
+              }
+              @keyframes visions-unlock-scale {
+                0% { transform: scale(0.3) rotate(-8deg); opacity: 0; }
+                15% { transform: scale(1.15) rotate(2deg); opacity: 1; }
+                25% { transform: scale(1) rotate(0deg); }
+                70% { transform: scale(1) rotate(0deg); opacity: 1; }
+                100% { transform: scale(1.1) rotate(0deg); opacity: 0; }
+              }
+              @keyframes visions-unlock-glow {
+                0%, 100% { box-shadow: 0 0 40px rgba(168,85,247,0.3), 0 0 80px rgba(168,85,247,0.1); }
+                50% { box-shadow: 0 0 60px rgba(168,85,247,0.5), 0 0 120px rgba(168,85,247,0.2), 0 0 200px rgba(59,130,246,0.1); }
+              }
+              @keyframes visions-sparkle {
+                0% { transform: translate(0,0) scale(0); opacity: 0; }
+                20% { opacity: 1; }
+                100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+              }
+              @keyframes visions-ring {
+                0% { transform: scale(0.5); opacity: 0.8; }
+                100% { transform: scale(3); opacity: 0; }
+              }
+              @keyframes visions-stars-rotate {
+                0% { transform: rotate(0deg); }
+                100% { transform: rotate(360deg); }
+              }
+            `}</style>
+            {/* Background dim */}
+            <div className="absolute inset-0 bg-black/60" />
+            {/* Expanding ring */}
+            <div className="absolute rounded-full border-2 border-violet-400/40" style={{ width: 200, height: 200, animation: 'visions-ring 1.5s ease-out forwards' }} />
+            <div className="absolute rounded-full border border-amber-400/30" style={{ width: 160, height: 160, animation: 'visions-ring 1.8s ease-out 0.2s forwards' }} />
+            {/* Sparkle particles */}
+            {[...Array(12)].map((_, i) => {
+              const angle = (i / 12) * 360;
+              const dist = 80 + Math.random() * 60;
+              const tx = Math.cos(angle * Math.PI / 180) * dist;
+              const ty = Math.sin(angle * Math.PI / 180) * dist;
+              const colors = ['#a78bfa', '#f59e0b', '#34d399', '#60a5fa', '#f472b6', '#fbbf24'];
+              return <div key={i} className="absolute rounded-full" style={{
+                width: 6 + Math.random() * 6, height: 6 + Math.random() * 6,
+                background: colors[i % colors.length],
+                '--tx': `${tx}px`, '--ty': `${ty}px`,
+                animation: `visions-sparkle ${0.8 + Math.random() * 0.6}s ease-out ${0.1 + i * 0.05}s forwards`,
+                opacity: 0,
+              }} />;
+            })}
+            {/* Main card */}
+            <div className="relative flex flex-col items-center" style={{ animation: 'visions-unlock-scale 2.8s ease-out forwards' }}>
+              <div className="rounded-2xl px-8 py-6 md:px-12 md:py-8 text-center" style={{
+                background: 'linear-gradient(135deg, rgba(88,28,135,0.9) 0%, rgba(15,23,42,0.95) 50%, rgba(30,58,138,0.9) 100%)',
+                border: '2px solid rgba(168,85,247,0.5)',
+                animation: 'visions-unlock-glow 1.5s ease-in-out infinite',
+              }}>
+                <p className="text-amber-400 text-[10px] md:text-xs font-bold uppercase tracking-[0.2em] mb-2">
+                  {visionsUnlockAnim.mastery >= 5 ? '✦ FULLY MASTERED ✦' : visionsUnlockAnim.mastery >= 3 ? '★ LEVEL UP ★' : '⚡ UNLOCKED ⚡'}
+                </p>
+                <p className="text-white text-4xl md:text-6xl font-bold mb-2" style={{ fontFamily: "'Ma Shan Zheng', cursive", textShadow: '0 0 30px rgba(168,85,247,0.5)' }}>
+                  {visionsUnlockAnim.vocab.hanzi}
+                </p>
+                <p className="text-violet-300 text-base md:text-lg">{visionsUnlockAnim.vocab.pinyin}</p>
+                <p className="text-stone-400 text-sm md:text-base">{visionsUnlockAnim.vocab.english}</p>
+                <div className="flex gap-1 justify-center mt-3">
+                  {[...Array(5)].map((_, i) => (
+                    <div key={i} className="w-2 h-2 md:w-2.5 md:h-2.5 rounded-full transition-all" style={{
+                      background: i < visionsUnlockAnim.mastery ? 'linear-gradient(135deg, #a78bfa, #7c3aed)' : '#374151',
+                      boxShadow: i < visionsUnlockAnim.mastery ? '0 0 8px rgba(167,139,250,0.5)' : 'none',
+                    }} />
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }

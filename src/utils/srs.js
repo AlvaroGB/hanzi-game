@@ -221,8 +221,23 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredS
   const modeMap = { recall: 'activeRecall', recognition: 'recognition', listening: 'listening' };
   const topSkill = Object.entries(skillCounts).sort((a, b) => b[1] - a[1])[0][0];
 
+  // Build batches: group cards by weakest skill, sorted largest batch first
+  const groups = {};
+  result.forEach(s => {
+    if (!groups[s.weakest]) groups[s.weakest] = [];
+    groups[s.weakest].push(s.v);
+  });
+  const batches = Object.entries(groups)
+    .sort((a, b) => b[1].length - a[1].length)
+    .map(([skill, cards]) => ({
+      skill,
+      mode: modeMap[skill],
+      cards: cards.sort(() => Math.random() - 0.5),
+    }));
+
   return {
     cards: result.map(s => s.v).sort(() => Math.random() - 0.5),
+    batches,
     recommendedMode: modeMap[topSkill],
     skillBreakdown: skillCounts,
   };
