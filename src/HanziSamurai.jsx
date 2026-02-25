@@ -9531,7 +9531,7 @@ export default function HanziSamurai() {
               <div className="px-4 md:px-6 pt-3 md:pt-4 pb-2 md:pb-3 flex items-center justify-between border-b border-stone-800/50">
                 <div className="flex items-center gap-2 md:gap-3">
                   <span className="text-violet-300 font-bold text-sm md:text-lg">💡 Grammar Tip</span>
-                  <span className="text-violet-400/60 text-[10px] md:text-sm">离合词</span>
+                  <span className="text-violet-400/60 text-xs md:text-sm">离合词</span>
                 </div>
                 <button onClick={() => setGrammarTipOpen(null)} className="text-stone-600 hover:text-stone-400 text-xs md:text-base transition-colors">✕</button>
               </div>
@@ -9545,19 +9545,19 @@ export default function HanziSamurai() {
                   <div className="space-y-1.5 md:space-y-2">
                     <div className="bg-stone-900/50 rounded px-2.5 md:px-4 py-1.5 md:py-2">
                       <p className="text-violet-200/80 font-medium md:text-base" style={{ fontFamily: "'Cinzel', serif" }}>V + 了 + O</p>
-                      <p className="text-stone-500 text-[10px] md:text-sm">Past tense: 吃了饭 (ate), 见了面 (met)</p>
+                      <p className="text-stone-500 text-xs md:text-sm">Past tense: 吃了饭 (ate), 见了面 (met)</p>
                     </div>
                     <div className="bg-stone-900/50 rounded px-2.5 md:px-4 py-1.5 md:py-2">
                       <p className="text-violet-200/80 font-medium md:text-base" style={{ fontFamily: "'Cinzel', serif" }}>V + 过 + O</p>
-                      <p className="text-stone-500 text-[10px] md:text-sm">Experience: 见过面 (have met), 结过婚 (been married)</p>
+                      <p className="text-stone-500 text-xs md:text-sm">Experience: 见过面 (have met), 结过婚 (been married)</p>
                     </div>
                     <div className="bg-stone-900/50 rounded px-2.5 md:px-4 py-1.5 md:py-2">
                       <p className="text-violet-200/80 font-medium md:text-base" style={{ fontFamily: "'Cinzel', serif" }}>V + 不/不了 + O</p>
-                      <p className="text-stone-500 text-[10px] md:text-sm">Inability: 睡不着觉 (can't sleep), 帮不了忙 (can't help)</p>
+                      <p className="text-stone-500 text-xs md:text-sm">Inability: 睡不着觉 (can't sleep), 帮不了忙 (can't help)</p>
                     </div>
                     <div className="bg-stone-900/50 rounded px-2.5 md:px-4 py-1.5 md:py-2">
                       <p className="text-violet-200/80 font-medium md:text-base" style={{ fontFamily: "'Cinzel', serif" }}>V + modifier + O</p>
-                      <p className="text-stone-500 text-[10px] md:text-sm">Insert quantity/adjective: 唱一首歌 (sing a song), 生他的气 (angry at him)</p>
+                      <p className="text-stone-500 text-xs md:text-sm">Insert quantity/adjective: 唱一首歌 (sing a song), 生他的气 (angry at him)</p>
                     </div>
                   </div>
                 </div>
@@ -9566,7 +9566,7 @@ export default function HanziSamurai() {
                   <p className="text-stone-400">You <strong className="text-stone-300">cannot</strong> put 了 <em>after</em> the whole word. Say 吃了饭, not 吃饭了. The aspect marker goes <em>between</em> the verb and object.</p>
                 </div>
                 <div className="bg-violet-950/40 border border-violet-500/20 rounded px-2.5 md:px-4 py-2 md:py-3">
-                  <p className="text-violet-300/70 text-[10px] md:text-sm">Tip: When you see a Separable badge on a word, try making sentences where you split it — this is key to sounding natural in Chinese!</p>
+                  <p className="text-violet-300/70 text-xs md:text-sm">Tip: When you see a Separable badge on a word, try making sentences where you split it — this is key to sounding natural in Chinese!</p>
                 </div>
               </div>
             </div>
@@ -9584,7 +9584,7 @@ export default function HanziSamurai() {
               <div className="px-4 md:px-6 pt-3 md:pt-4 pb-2 md:pb-3 flex items-center justify-between border-b border-stone-800/50">
                 <div className="flex items-center gap-2 md:gap-3">
                   <span className="text-amber-300 font-bold text-sm md:text-lg">💡 Grammar Tip</span>
-                  <span className="text-amber-400/60 text-[10px] md:text-sm">词语变体</span>
+                  <span className="text-amber-400/60 text-xs md:text-sm">词语变体</span>
                 </div>
                 <button onClick={() => setGrammarTipOpen(null)} className="text-stone-600 hover:text-stone-400 text-xs md:text-base transition-colors">✕</button>
               </div>
@@ -9598,18 +9598,18 @@ export default function HanziSamurai() {
                   <div className="space-y-1.5 md:space-y-2">
                     <div className="bg-stone-900/50 rounded px-2.5 md:px-4 py-1.5 md:py-2">
                       <p className="text-amber-200/80 font-medium md:text-base" style={{ fontFamily: "'Cinzel', serif" }}>Dropping a character</p>
-                      <p className="text-stone-500 text-[10px] md:text-sm">记得→记 (remember), 觉得→觉 (feel), 认识→识 (know)</p>
-                      <p className="text-stone-600 text-[9px] md:text-xs mt-0.5 italic">The shorter form is more informal and often used in fast speech.</p>
+                      <p className="text-stone-500 text-xs md:text-sm">记得→记 (remember), 觉得→觉 (feel), 认识→识 (know)</p>
+                      <p className="text-stone-600 text-[11px] md:text-xs mt-0.5 italic">The shorter form is more informal and often used in fast speech.</p>
                     </div>
                     <div className="bg-stone-900/50 rounded px-2.5 md:px-4 py-1.5 md:py-2">
                       <p className="text-amber-200/80 font-medium md:text-base" style={{ fontFamily: "'Cinzel', serif" }}>Adding a complement</p>
-                      <p className="text-stone-500 text-[10px] md:text-sm">看→看见 (see/spot), 听→听见 (hear), 找→找到 (find)</p>
-                      <p className="text-stone-600 text-[9px] md:text-xs mt-0.5 italic">The longer form adds a result complement emphasizing completion.</p>
+                      <p className="text-stone-500 text-xs md:text-sm">看→看见 (see/spot), 听→听见 (hear), 找→找到 (find)</p>
+                      <p className="text-stone-600 text-[11px] md:text-xs mt-0.5 italic">The longer form adds a result complement emphasizing completion.</p>
                     </div>
                     <div className="bg-stone-900/50 rounded px-2.5 md:px-4 py-1.5 md:py-2">
                       <p className="text-amber-200/80 font-medium md:text-base" style={{ fontFamily: "'Cinzel', serif" }}>Formal ↔ casual register</p>
-                      <p className="text-stone-500 text-[10px] md:text-sm">牛奶→奶 (milk), 妈妈→妈 (mom), 爸爸→爸 (dad)</p>
-                      <p className="text-stone-600 text-[9px] md:text-xs mt-0.5 italic">Shortened forms are intimate or colloquial; full forms are neutral.</p>
+                      <p className="text-stone-500 text-xs md:text-sm">牛奶→奶 (milk), 妈妈→妈 (mom), 爸爸→爸 (dad)</p>
+                      <p className="text-stone-600 text-[11px] md:text-xs mt-0.5 italic">Shortened forms are intimate or colloquial; full forms are neutral.</p>
                     </div>
                   </div>
                 </div>
@@ -9618,7 +9618,7 @@ export default function HanziSamurai() {
                   <p className="text-stone-400">Adding <strong className="text-stone-300">子/儿/们</strong> usually changes the word's meaning or register, so these are tracked as separate entries rather than variants.</p>
                 </div>
                 <div className="bg-amber-950/40 border border-amber-500/20 rounded px-2.5 md:px-4 py-2 md:py-3">
-                  <p className="text-amber-300/70 text-[10px] md:text-sm">Tip: Both forms appear as separate study cards. Learning to recognize and use both makes you sound natural — short forms in conversation, long forms in writing.</p>
+                  <p className="text-amber-300/70 text-xs md:text-sm">Tip: Both forms appear as separate study cards. Learning to recognize and use both makes you sound natural — short forms in conversation, long forms in writing.</p>
                 </div>
               </div>
             </div>
@@ -9722,8 +9722,8 @@ export default function HanziSamurai() {
             return (
               <div className="mx-4 md:mx-6 mb-2 md:mb-3 px-3 md:px-4 py-2 md:py-3 rounded-lg bg-amber-950/40 border border-amber-600/20">
                 <div className="flex items-center justify-between mb-1.5 md:mb-2">
-                  <p className="text-amber-500/70 text-[9px] md:text-sm uppercase tracking-wider font-bold">Also appears as</p>
-                  <button onClick={(e) => { e.stopPropagation(); setGrammarTipOpen('synonym'); }} className="text-amber-400/50 hover:text-amber-300 text-[9px] md:text-sm transition-colors">Tap for grammar</button>
+                  <p className="text-amber-500/70 text-[11px] md:text-sm uppercase tracking-wider font-bold">Also appears as</p>
+                  <button onClick={(e) => { e.stopPropagation(); setGrammarTipOpen('synonym'); }} className="text-amber-400/50 hover:text-amber-300 text-[11px] md:text-sm transition-colors">Tap for grammar</button>
                 </div>
                 <div className="space-y-1.5 md:space-y-2">
                   {studiedSyns.map(sib => {
@@ -9734,18 +9734,18 @@ export default function HanziSamurai() {
                         <div className="flex items-center gap-2 md:gap-3">
                           <span className="text-white text-sm md:text-xl font-bold shrink-0" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{sib.hanzi}</span>
                           <div className="flex-1 min-w-0">
-                            <div className="text-amber-400/70 text-[10px] md:text-sm">{sib.pinyin}</div>
-                            <div className="text-amber-300/40 text-[9px] md:text-xs truncate">{sib.english}</div>
+                            <div className="text-amber-400/70 text-xs md:text-sm">{sib.pinyin}</div>
+                            <div className="text-amber-300/40 text-[11px] md:text-xs truncate">{sib.english}</div>
                           </div>
                         </div>
                         <div className="flex items-center gap-2 mt-1 md:mt-1.5">
-                          {sib.type && TYPE_STYLES[sib.type] && <span className={`text-[8px] md:text-xs px-1 md:px-1.5 py-px rounded ${TYPE_STYLES[sib.type].bg}`}>{TYPE_STYLES[sib.type].label}</span>}
+                          {sib.type && TYPE_STYLES[sib.type] && <span className={`text-[10px] md:text-xs px-1 md:px-1.5 py-px rounded ${TYPE_STYLES[sib.type].bg}`}>{TYPE_STYLES[sib.type].label}</span>}
                           <div className="flex gap-0.5 md:gap-1">{[...Array(5)].map((_, s) => <div key={s} className={`w-1 h-1 md:w-1.5 md:h-1.5 rounded-full ${s < sibMastery ? 'bg-amber-500' : 'bg-stone-700'}`} />)}</div>
                         </div>
                       </div>
                     );
                   })}
-                  {unstudiedSyns.length > 0 && <div className="text-stone-600 text-[9px] md:text-xs flex items-center gap-1 px-1"><span>🔒</span><span>{unstudiedSyns.length} more variant{unstudiedSyns.length > 1 ? 's' : ''} to discover</span></div>}
+                  {unstudiedSyns.length > 0 && <div className="text-stone-600 text-[11px] md:text-xs flex items-center gap-1 px-1"><span>🔒</span><span>{unstudiedSyns.length} more variant{unstudiedSyns.length > 1 ? 's' : ''} to discover</span></div>}
                 </div>
               </div>
             );
@@ -9760,7 +9760,7 @@ export default function HanziSamurai() {
             if (studiedAnts.length === 0 && unstudiedAnts.length === 0) return null;
             return (
               <div className="mx-4 md:mx-6 mb-2 md:mb-3 px-3 md:px-4 py-2 md:py-3 rounded-lg bg-rose-950/40 border border-rose-600/20">
-                <p className="text-rose-500/70 text-[9px] md:text-sm uppercase tracking-wider font-bold mb-1.5 md:mb-2">Antonym</p>
+                <p className="text-rose-500/70 text-[11px] md:text-sm uppercase tracking-wider font-bold mb-1.5 md:mb-2">Antonym</p>
                 {studiedAnts.length > 0 ? (
                   <div className="space-y-1.5 md:space-y-2">
                     {studiedAnts.map(ant => {
@@ -9771,8 +9771,8 @@ export default function HanziSamurai() {
                           <div className="flex items-center gap-2 md:gap-3">
                             <span className="text-white text-sm md:text-xl font-bold shrink-0" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{ant.hanzi}</span>
                             <div className="flex-1 min-w-0">
-                              <div className="text-rose-400/70 text-[10px] md:text-sm">{ant.pinyin}</div>
-                              <div className="text-rose-300/40 text-[9px] md:text-xs truncate">{ant.english}</div>
+                              <div className="text-rose-400/70 text-xs md:text-sm">{ant.pinyin}</div>
+                              <div className="text-rose-300/40 text-[11px] md:text-xs truncate">{ant.english}</div>
                             </div>
                           </div>
                           <div className="flex items-center gap-2 mt-1 md:mt-1.5">
@@ -9781,10 +9781,10 @@ export default function HanziSamurai() {
                         </div>
                       );
                     })}
-                    {unstudiedAnts.length > 0 && <p className="text-rose-400/30 text-[9px] md:text-xs mt-1">🔒 {unstudiedAnts.length} more antonym{unstudiedAnts.length > 1 ? 's' : ''} to discover</p>}
+                    {unstudiedAnts.length > 0 && <p className="text-rose-400/30 text-[11px] md:text-xs mt-1">🔒 {unstudiedAnts.length} more antonym{unstudiedAnts.length > 1 ? 's' : ''} to discover</p>}
                   </div>
                 ) : (
-                  <p className="text-rose-400/30 text-[9px] md:text-xs">🔒 {unstudiedAnts.length} antonym{unstudiedAnts.length > 1 ? 's' : ''} to discover</p>
+                  <p className="text-rose-400/30 text-[11px] md:text-xs">🔒 {unstudiedAnts.length} antonym{unstudiedAnts.length > 1 ? 's' : ''} to discover</p>
                 )}
               </div>
             );
@@ -9799,7 +9799,7 @@ export default function HanziSamurai() {
             if (studiedNums.length === 0 && unstudiedNums.length === 0) return null;
             return (
               <div className="mx-4 md:mx-6 mb-2 md:mb-3 px-3 md:px-4 py-2 md:py-3 rounded-lg bg-indigo-950/40 border border-indigo-600/20">
-                <p className="text-indigo-400/70 text-[9px] md:text-sm uppercase tracking-wider font-bold mb-1.5 md:mb-2">Related Quantity Words</p>
+                <p className="text-indigo-400/70 text-[11px] md:text-sm uppercase tracking-wider font-bold mb-1.5 md:mb-2">Related Quantity Words</p>
                 {studiedNums.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 md:gap-2">
                     {studiedNums.map(num => {
@@ -9808,14 +9808,14 @@ export default function HanziSamurai() {
                       return (
                         <div key={num.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabDetail(num); }} className="bg-indigo-900/20 border border-indigo-700/15 rounded-lg px-2 md:px-3 py-1 md:py-1.5 cursor-pointer hover:bg-indigo-900/30 active:scale-[0.98] transition-all text-center min-w-[40px] md:min-w-[52px]">
                           <div className="text-white text-sm md:text-xl font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{num.hanzi}</div>
-                          <div className="text-indigo-400/60 text-[8px] md:text-xs">{num.english}</div>
+                          <div className="text-indigo-400/60 text-[10px] md:text-xs">{num.english}</div>
                           <div className="flex gap-0.5 md:gap-1 justify-center mt-0.5">{[...Array(5)].map((_, s) => <div key={s} className={`w-1 h-1 md:w-1.5 md:h-1.5 rounded-full ${s < numMastery ? 'bg-indigo-500' : 'bg-stone-700'}`} />)}</div>
                         </div>
                       );
                     })}
                   </div>
                 )}
-                {unstudiedNums.length > 0 && <p className={`text-indigo-400/30 text-[9px] md:text-xs ${studiedNums.length > 0 ? 'mt-1.5' : ''}`}>🔒 {unstudiedNums.length} more to discover</p>}
+                {unstudiedNums.length > 0 && <p className={`text-indigo-400/30 text-[11px] md:text-xs ${studiedNums.length > 0 ? 'mt-1.5' : ''}`}>🔒 {unstudiedNums.length} more to discover</p>}
               </div>
             );
           };
@@ -9837,10 +9837,10 @@ export default function HanziSamurai() {
               return (
                 <div key={fam.id} className="mx-4 md:mx-6 mb-2 md:mb-3 rounded-lg bg-teal-950/40 border border-teal-600/20">
                   <button onClick={() => setExpandedFamilies(prev => { const next = new Set(prev); if (next.has(fam.id)) next.delete(fam.id); else next.add(fam.id); return next; })} className="w-full flex items-center justify-between px-3 md:px-4 py-2 md:py-2.5 cursor-pointer hover:bg-teal-900/20 rounded-lg transition-colors">
-                    <span className="text-teal-500/70 text-[9px] md:text-sm uppercase tracking-wider font-bold">{fam.icon} {fam.name}</span>
+                    <span className="text-teal-500/70 text-[11px] md:text-sm uppercase tracking-wider font-bold">{fam.icon} {fam.name}</span>
                     <span className="flex items-center gap-1.5">
-                      <span className="text-teal-500/40 text-[9px] md:text-xs">{studied.length}</span>
-                      <span className={`text-teal-500/40 text-[9px] md:text-xs transition-transform ${isExpanded ? 'rotate-180' : ''}`}>▼</span>
+                      <span className="text-teal-500/40 text-[11px] md:text-xs">{studied.length}</span>
+                      <span className={`text-teal-500/40 text-[11px] md:text-xs transition-transform ${isExpanded ? 'rotate-180' : ''}`}>▼</span>
                     </span>
                   </button>
                   {isExpanded && (
@@ -9852,7 +9852,7 @@ export default function HanziSamurai() {
                           return (
                             <div key={v.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabDetail(v); }} className="bg-teal-900/20 border border-teal-700/15 rounded-lg px-2 md:px-3 py-1 md:py-1.5 cursor-pointer hover:bg-teal-900/30 active:scale-[0.98] transition-all text-center min-w-[40px] md:min-w-[52px]">
                               <div className="text-white text-sm md:text-xl font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{v.hanzi}</div>
-                              <div className="text-teal-400/60 text-[8px] md:text-xs">{v.english}</div>
+                              <div className="text-teal-400/60 text-[10px] md:text-xs">{v.english}</div>
                               <div className="flex gap-0.5 md:gap-1 justify-center mt-0.5">{[...Array(5)].map((_, s) => <div key={s} className={`w-1 h-1 md:w-1.5 md:h-1.5 rounded-full ${s < mastery ? 'bg-teal-500' : 'bg-stone-700'}`} />)}</div>
                             </div>
                           );
@@ -9874,7 +9874,7 @@ export default function HanziSamurai() {
             return (
               <div className="px-4 md:px-6 pb-3 md:pb-4">
                 <div className="pt-1">
-                  <p className="text-stone-600 text-[9px] md:text-sm uppercase tracking-wider font-bold mb-1.5 md:mb-2">Other meanings of {dv.hanzi}</p>
+                  <p className="text-stone-600 text-[11px] md:text-sm uppercase tracking-wider font-bold mb-1.5 md:mb-2">Other meanings of {dv.hanzi}</p>
                   <div className="space-y-1.5 md:space-y-2">
                     {studiedSibs.map(sib => {
                       const sibCard = srsMap[sib.id];
@@ -9884,17 +9884,17 @@ export default function HanziSamurai() {
                           <div className="flex items-center gap-2 md:gap-3">
                             <div className="flex-1 min-w-0">
                               <div className="text-white text-xs md:text-base font-medium">{sib.english}</div>
-                              <div className="text-stone-500 text-[9px] md:text-sm">{sib.pinyin}</div>
+                              <div className="text-stone-500 text-[11px] md:text-sm">{sib.pinyin}</div>
                             </div>
                           </div>
                           <div className="flex items-center gap-2 mt-0.5 md:mt-1">
-                            {sib.type && TYPE_STYLES[sib.type] && <span className={`text-[8px] md:text-xs px-1 md:px-1.5 py-px rounded ${TYPE_STYLES[sib.type].bg}`}>{TYPE_STYLES[sib.type].label}</span>}
+                            {sib.type && TYPE_STYLES[sib.type] && <span className={`text-[10px] md:text-xs px-1 md:px-1.5 py-px rounded ${TYPE_STYLES[sib.type].bg}`}>{TYPE_STYLES[sib.type].label}</span>}
                             <div className="flex gap-0.5 md:gap-1">{[...Array(5)].map((_, s) => <div key={s} className={`w-1 h-1 md:w-1.5 md:h-1.5 rounded-full ${s < sibMastery ? dvC.bar : 'bg-stone-700'}`} />)}</div>
                           </div>
                         </div>
                       );
                     })}
-                    {unstudiedSibs.length > 0 && <div className="text-stone-600 text-[9px] md:text-xs flex items-center gap-1 px-1"><span>🔒</span><span>{unstudiedSibs.length} more meaning{unstudiedSibs.length > 1 ? 's' : ''} to discover</span></div>}
+                    {unstudiedSibs.length > 0 && <div className="text-stone-600 text-[11px] md:text-xs flex items-center gap-1 px-1"><span>🔒</span><span>{unstudiedSibs.length} more meaning{unstudiedSibs.length > 1 ? 's' : ''} to discover</span></div>}
                   </div>
                 </div>
               </div>
@@ -9943,17 +9943,17 @@ export default function HanziSamurai() {
                       {fontReady && <div className={`text-white font-bold leading-none shrink-0 ${dv.hanzi.length <= 2 ? 'text-3xl md:text-5xl' : 'text-2xl md:text-4xl'}`} style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{dv.hanzi}</div>}
                       <div className="flex-1 min-w-0">
                         <div className="text-sm md:text-xl text-amber-300 font-medium leading-tight">{dv.pinyin}</div>
-                        <div className="text-[10px] md:text-base text-stone-400 leading-tight truncate">{dv.english}</div>
+                        <div className="text-xs md:text-base text-stone-400 leading-tight truncate">{dv.english}</div>
                       </div>
-                      <button onClick={() => speakChinese(dv.hanzi)} className="shrink-0 w-6 h-6 md:w-9 md:h-9 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-[10px] md:text-base transition-colors">🔊</button>
+                      <button onClick={() => speakChinese(dv.hanzi)} className="shrink-0 w-6 h-6 md:w-9 md:h-9 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-xs md:text-base transition-colors">🔊</button>
                       <button onClick={() => { setSwipeAnim(null); setVocabDetail(null); setVocabDetailOrigin(null); }} className="shrink-0 text-stone-600 hover:text-stone-400 text-xs md:text-base transition-colors">✕</button>
                     </div>
                     {/* Badges row */}
                     <div className="flex items-center gap-2 md:gap-3 px-3 md:px-5 pb-1.5 md:pb-2 flex-wrap">
-                      <span className={`${dvC.badge} text-[9px] md:text-sm font-bold px-1.5 md:px-2.5 py-0.5 md:py-1 rounded`}>HSK {dvLvl}</span>
-                      {dv.type && TYPE_STYLES[dv.type] && <span className={`px-1.5 md:px-2.5 py-0.5 md:py-1 rounded text-[9px] md:text-sm font-bold ${TYPE_STYLES[dv.type].bg}`}>{TYPE_STYLES[dv.type].label}</span>}
+                      <span className={`${dvC.badge} text-[11px] md:text-sm font-bold px-1.5 md:px-2.5 py-0.5 md:py-1 rounded`}>HSK {dvLvl}</span>
+                      {dv.type && TYPE_STYLES[dv.type] && <span className={`px-1.5 md:px-2.5 py-0.5 md:py-1 rounded text-[11px] md:text-sm font-bold ${TYPE_STYLES[dv.type].bg}`}>{TYPE_STYLES[dv.type].label}</span>}
                       <div className="flex items-center gap-1 md:gap-1.5">
-                        <span className="text-stone-600 text-[9px] md:text-sm">Mastery</span>
+                        <span className="text-stone-600 text-[11px] md:text-sm">Mastery</span>
                         <div className="flex gap-0.5 md:gap-1">{[...Array(5)].map((_, s) => <div key={s} className={`w-1.5 h-1.5 md:w-2.5 md:h-2.5 rounded-full ${s < dvMastery ? dvC.bar : 'bg-stone-700'}`} />)}</div>
                       </div>
                     </div>
@@ -9961,7 +9961,7 @@ export default function HanziSamurai() {
                     {dv.topics && dv.topics.length > 0 && (
                       <div className="flex items-center gap-1 md:gap-1.5 px-3 md:px-5 pb-1.5 md:pb-2 flex-wrap">
                         {dv.topics.map(t => TOPIC_DEFS[t] && (
-                          <button key={t} onClick={() => { setVocabDetail(null); setVocabDetailOrigin(null); setVocabTopicFilter(t); }} className="px-1.5 md:px-2 py-0.5 rounded-full bg-stone-800/60 border border-stone-700/30 text-[8px] md:text-xs text-stone-400 hover:text-stone-200 hover:border-stone-600 transition-colors cursor-pointer">
+                          <button key={t} onClick={() => { setVocabDetail(null); setVocabDetailOrigin(null); setVocabTopicFilter(t); }} className="px-1.5 md:px-2 py-0.5 rounded-full bg-stone-800/60 border border-stone-700/30 text-[10px] md:text-xs text-stone-400 hover:text-stone-200 hover:border-stone-600 transition-colors cursor-pointer">
                             {TOPIC_DEFS[t].icon} {TOPIC_DEFS[t].name}
                           </button>
                         ))}
@@ -9975,12 +9975,12 @@ export default function HanziSamurai() {
                       const altMws = mwKeys.slice(1).map(k => MW_DEFS[k]).filter(Boolean);
                       return (
                         <div className="flex items-center gap-2 md:gap-3 px-3 md:px-5 pb-1.5 md:pb-2 flex-wrap">
-                          <span className="text-teal-500/60 text-[9px] md:text-sm">MW</span>
+                          <span className="text-teal-500/60 text-[11px] md:text-sm">MW</span>
                           <div className="flex items-center gap-1.5 md:gap-2 bg-teal-950/40 border border-teal-600/20 rounded-lg px-2 md:px-3 py-0.5 md:py-1">
                             <span className="text-teal-200 text-sm md:text-xl font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{primaryMw.hz}</span>
-                            <span className="text-teal-400/60 text-[9px] md:text-sm">{primaryMw.py}</span>
+                            <span className="text-teal-400/60 text-[11px] md:text-sm">{primaryMw.py}</span>
                           </div>
-                          {altMws.length > 0 && <span className="text-stone-600 text-[8px] md:text-xs">also: {altMws.map(m => m.hz + ' ' + m.py).join(', ')}</span>}
+                          {altMws.length > 0 && <span className="text-stone-600 text-[10px] md:text-xs">also: {altMws.map(m => m.hz + ' ' + m.py).join(', ')}</span>}
                         </div>
                       );
                     })()}
@@ -9988,8 +9988,8 @@ export default function HanziSamurai() {
                     {WORD_BREAKDOWN[dv.hanzi] && (
                       <div className="px-3 md:px-5 pb-1.5 md:pb-2">
                         <button onClick={() => setBreakdownOpen(o => !o)} className="flex items-center gap-1 md:gap-1.5 w-full text-left group">
-                          <span className={`text-stone-600 text-[9px] md:text-sm transition-transform ${breakdownOpen ? 'rotate-90' : ''}`}>▶</span>
-                          <span className="text-stone-600 text-[9px] md:text-sm uppercase tracking-wider font-bold group-hover:text-stone-400 transition-colors">Breakdown</span>
+                          <span className={`text-stone-600 text-[11px] md:text-sm transition-transform ${breakdownOpen ? 'rotate-90' : ''}`}>▶</span>
+                          <span className="text-stone-600 text-[11px] md:text-sm uppercase tracking-wider font-bold group-hover:text-stone-400 transition-colors">Breakdown</span>
                         </button>
                         {breakdownOpen && (
                           <div className="flex items-center gap-1 md:gap-2 flex-wrap mt-1 md:mt-2" style={{ animation: 'fadeInUp 0.15s ease-out' }}>
@@ -9998,7 +9998,7 @@ export default function HanziSamurai() {
                                 {i > 0 && <span className="text-stone-600 text-xs md:text-base">+</span>}
                                 <div className="bg-stone-900/60 border border-stone-800/40 rounded-lg px-1.5 md:px-3 py-0.5 md:py-1.5 text-center min-w-[32px] md:min-w-[48px]">
                                   <div className="text-white text-xs md:text-lg font-bold">{part.char}</div>
-                                  <div className="text-stone-500 text-[7px] md:text-xs leading-tight">{part.meaning}</div>
+                                  <div className="text-stone-500 text-[9px] md:text-xs leading-tight">{part.meaning}</div>
                                 </div>
                               </React.Fragment>
                             ))}
@@ -10034,14 +10034,14 @@ export default function HanziSamurai() {
 
                 {/* HSK badge + mastery — inline bar */}
                 <div className="flex items-center gap-3 md:gap-4 px-4 md:px-6 pb-2 md:pb-3">
-                  <span className={`${dvC.badge} text-[10px] md:text-sm font-bold px-1.5 md:px-2.5 py-0.5 md:py-1 rounded`}>HSK {dvLvl}</span>
+                  <span className={`${dvC.badge} text-xs md:text-sm font-bold px-1.5 md:px-2.5 py-0.5 md:py-1 rounded`}>HSK {dvLvl}</span>
                   {dv.type && TYPE_STYLES[dv.type] && (
-                    <span className={`px-1.5 md:px-2.5 py-0.5 md:py-1 rounded text-[10px] md:text-sm font-bold ${TYPE_STYLES[dv.type].bg}`}>
+                    <span className={`px-1.5 md:px-2.5 py-0.5 md:py-1 rounded text-xs md:text-sm font-bold ${TYPE_STYLES[dv.type].bg}`}>
                       {TYPE_STYLES[dv.type].label}
                     </span>
                   )}
                   <div className="flex items-center gap-1 md:gap-1.5">
-                    <span className="text-stone-600 text-[10px] md:text-sm">Mastery</span>
+                    <span className="text-stone-600 text-xs md:text-sm">Mastery</span>
                     <div className="flex gap-0.5 md:gap-1">
                       {[...Array(5)].map((_, s) => (
                         <div key={s} className={`w-2 h-2 md:w-2.5 md:h-2.5 rounded-full ${s < dvMastery ? dvC.bar : 'bg-stone-700'}`} />
@@ -10054,7 +10054,7 @@ export default function HanziSamurai() {
                 {dv.topics && dv.topics.length > 0 && (
                   <div className="flex items-center gap-1 md:gap-1.5 px-4 md:px-6 pb-2 md:pb-3 flex-wrap">
                     {dv.topics.map(t => TOPIC_DEFS[t] && (
-                      <button key={t} onClick={() => { setVocabDetail(null); setVocabDetailOrigin(null); setVocabTopicFilter(t); }} className="px-1.5 md:px-2 py-0.5 rounded-full bg-stone-800/60 border border-stone-700/30 text-[9px] md:text-xs text-stone-400 hover:text-stone-200 hover:border-stone-600 transition-colors cursor-pointer">
+                      <button key={t} onClick={() => { setVocabDetail(null); setVocabDetailOrigin(null); setVocabTopicFilter(t); }} className="px-1.5 md:px-2 py-0.5 rounded-full bg-stone-800/60 border border-stone-700/30 text-[11px] md:text-xs text-stone-400 hover:text-stone-200 hover:border-stone-600 transition-colors cursor-pointer">
                         {TOPIC_DEFS[t].icon} {TOPIC_DEFS[t].name}
                       </button>
                     ))}
@@ -10069,15 +10069,15 @@ export default function HanziSamurai() {
                   const altMws = mwKeys.slice(1).map(k => MW_DEFS[k]).filter(Boolean);
                   return (
                     <div className="flex items-center gap-2 md:gap-3 px-4 md:px-6 pb-2 md:pb-3">
-                      <span className="text-teal-500/60 text-[9px] md:text-sm">Measure word</span>
+                      <span className="text-teal-500/60 text-[11px] md:text-sm">Measure word</span>
                       <div className="flex items-center gap-1.5 md:gap-2 bg-teal-950/40 border border-teal-600/20 rounded-lg px-2 md:px-3 py-0.5 md:py-1">
                         <span className="text-teal-200 text-sm md:text-xl font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>
                           {primaryMw.hz}
                         </span>
-                        <span className="text-teal-400/60 text-[9px] md:text-sm">{primaryMw.py}</span>
+                        <span className="text-teal-400/60 text-[11px] md:text-sm">{primaryMw.py}</span>
                       </div>
                       {altMws.length > 0 && (
-                        <span className="text-stone-600 text-[8px] md:text-xs">
+                        <span className="text-stone-600 text-[10px] md:text-xs">
                           also: {altMws.map(m => m.hz + ' ' + m.py).join(', ')}
                         </span>
                       )}
@@ -10092,8 +10092,8 @@ export default function HanziSamurai() {
                       onClick={() => setBreakdownOpen(o => !o)}
                       className="flex items-center gap-1 md:gap-1.5 w-full text-left group"
                     >
-                      <span className={`text-stone-600 text-[9px] md:text-sm transition-transform ${breakdownOpen ? 'rotate-90' : ''}`}>▶</span>
-                      <span className="text-stone-600 text-[9px] md:text-sm uppercase tracking-wider font-bold group-hover:text-stone-400 transition-colors">Character Breakdown</span>
+                      <span className={`text-stone-600 text-[11px] md:text-sm transition-transform ${breakdownOpen ? 'rotate-90' : ''}`}>▶</span>
+                      <span className="text-stone-600 text-[11px] md:text-sm uppercase tracking-wider font-bold group-hover:text-stone-400 transition-colors">Character Breakdown</span>
                     </button>
                     {breakdownOpen && (
                       <div className="flex items-center gap-1 md:gap-2 flex-wrap mt-1 md:mt-2" style={{ animation: 'fadeInUp 0.15s ease-out' }}>
@@ -10102,7 +10102,7 @@ export default function HanziSamurai() {
                             {i > 0 && <span className="text-stone-600 text-xs md:text-base">+</span>}
                             <div className="bg-stone-900/60 border border-stone-800/40 rounded-lg px-2 md:px-3 py-1 md:py-1.5 text-center min-w-[36px] md:min-w-[48px]">
                               <div className="text-white text-sm md:text-lg font-bold">{part.char}</div>
-                              <div className="text-stone-500 text-[8px] md:text-xs leading-tight">{part.meaning}</div>
+                              <div className="text-stone-500 text-[10px] md:text-xs leading-tight">{part.meaning}</div>
                             </div>
                           </React.Fragment>
                         ))}
@@ -10121,7 +10121,7 @@ export default function HanziSamurai() {
                 {/* Example sentences — compact */}
                 {dvExamples.length > 0 ? (
                   <div className="px-4 md:px-6 py-2.5 md:py-4 space-y-1.5 md:space-y-2.5">
-                    <p className="text-stone-600 text-[9px] md:text-sm uppercase tracking-wider font-bold">Examples</p>
+                    <p className="text-stone-600 text-[11px] md:text-sm uppercase tracking-wider font-bold">Examples</p>
                     {dvExamples.map((ex, i) => (
                       <div key={i} className="bg-stone-900/50 border border-stone-800/30 rounded-lg px-2.5 md:px-4 py-1.5 md:py-2.5">
                         <div className="flex items-start justify-between gap-1.5 md:gap-2">
@@ -10131,12 +10131,12 @@ export default function HanziSamurai() {
                               if (idx === -1) return ex.zh;
                               return <>{ex.zh.slice(0, idx)}<span className="text-amber-300 font-bold">{dv.hanzi}</span>{ex.zh.slice(idx + dv.hanzi.length)}</>;
                             })()}</div>
-                            <div className="text-[9px] md:text-sm text-amber-400/60 leading-snug">{ex.py}</div>
-                            <div className="text-[9px] md:text-sm text-stone-500 leading-snug">{ex.en}</div>
+                            <div className="text-[11px] md:text-sm text-amber-400/60 leading-snug">{ex.py}</div>
+                            <div className="text-[11px] md:text-sm text-stone-500 leading-snug">{ex.en}</div>
                           </div>
                           <button
                             onClick={() => speakChinese(ex.zh)}
-                            className="shrink-0 mt-0.5 w-5 h-5 md:w-8 md:h-8 rounded-full bg-stone-800/50 hover:bg-stone-700/50 flex items-center justify-center text-stone-500 text-[9px] md:text-sm transition-colors"
+                            className="shrink-0 mt-0.5 w-5 h-5 md:w-8 md:h-8 rounded-full bg-stone-800/50 hover:bg-stone-700/50 flex items-center justify-center text-stone-500 text-[11px] md:text-sm transition-colors"
                           >🔊</button>
                         </div>
                       </div>
@@ -10169,12 +10169,12 @@ export default function HanziSamurai() {
                         onClick={() => setSepVerbExpanded(o => !o)}
                       >
                         <div className="flex items-center gap-2 md:gap-3">
-                          <span className={`text-violet-500/60 text-[9px] md:text-sm transition-transform ${sepVerbExpanded ? 'rotate-90' : ''}`}>▶</span>
+                          <span className={`text-violet-500/60 text-[11px] md:text-sm transition-transform ${sepVerbExpanded ? 'rotate-90' : ''}`}>▶</span>
                           <span className="text-violet-300 font-bold text-xs md:text-base">Separable Verb</span>
-                          <span className="text-violet-400/50 text-[10px] md:text-sm">离合词</span>
+                          <span className="text-violet-400/50 text-xs md:text-sm">离合词</span>
                         </div>
                         {!sepVerbExpanded && (
-                          <span className="text-violet-500/40 text-[9px] md:text-sm">tap to expand</span>
+                          <span className="text-violet-500/40 text-[11px] md:text-sm">tap to expand</span>
                         )}
                       </div>
                       {sepVerbExpanded && (<>
@@ -10182,9 +10182,9 @@ export default function HanziSamurai() {
                       {chars.length >= 2 && (
                         <div className="flex items-center justify-center gap-2 md:gap-3 px-3 md:px-4 py-1.5 md:py-2">
                           <span className="text-violet-200 text-lg md:text-2xl font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{verbPart}</span>
-                          <span className="text-violet-500/60 text-[10px] md:text-sm">···</span>
+                          <span className="text-violet-500/60 text-xs md:text-sm">···</span>
                           <span className="text-violet-200 text-lg md:text-2xl font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{objPart}</span>
-                          <span className="text-violet-500/40 text-[9px] md:text-sm ml-1">V + insert + O</span>
+                          <span className="text-violet-500/40 text-[11px] md:text-sm ml-1">V + insert + O</span>
                         </div>
                       )}
                       {/* Examples */}
@@ -10194,9 +10194,9 @@ export default function HanziSamurai() {
                             <div key={j} className="bg-violet-900/30 rounded px-2 md:px-3 py-1 md:py-1.5">
                               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                                 <span className="text-violet-200/90 font-medium text-xs md:text-base" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{ex.zh}</span>
-                                <span className="text-violet-400/50 text-[9px] md:text-sm">{ex.py}</span>
+                                <span className="text-violet-400/50 text-[11px] md:text-sm">{ex.py}</span>
                               </div>
-                              <div className="text-violet-300/40 text-[9px] md:text-sm italic">{ex.en}</div>
+                              <div className="text-violet-300/40 text-[11px] md:text-sm italic">{ex.en}</div>
                             </div>
                           ))}
                         </div>
@@ -10204,13 +10204,13 @@ export default function HanziSamurai() {
                       {/* Inline grammar tip */}
                       <div className="px-3 md:px-4 py-1.5 md:py-2 bg-violet-900/20 border-t border-violet-500/15">
                         <div className="flex items-center justify-between">
-                          <p className="text-violet-400/50 text-[9px] md:text-sm leading-relaxed">
+                          <p className="text-violet-400/50 text-[11px] md:text-sm leading-relaxed">
                             <span className="text-violet-300/60 font-medium">Tip:</span> Insert 了/过/modifier between verb and object —
                             {verbPart && objPart ? <> e.g. <span className="text-violet-300/70">{verbPart}了{objPart}</span></> : ' e.g. V了O'}
                           </p>
                           <button
                             onClick={(e) => { e.stopPropagation(); setGrammarTipOpen('separable'); }}
-                            className="text-violet-400/50 hover:text-violet-300 text-[9px] md:text-sm transition-colors shrink-0 ml-2"
+                            className="text-violet-400/50 hover:text-violet-300 text-[11px] md:text-sm transition-colors shrink-0 ml-2"
                           >Tap for grammar</button>
                         </div>
                       </div>
@@ -10229,12 +10229,12 @@ export default function HanziSamurai() {
                         onClick={() => setParticleGrammarOpen(o => !o)}
                       >
                         <div className="flex items-center gap-2 md:gap-3">
-                          <span className={`text-stone-500/60 text-[9px] md:text-sm transition-transform ${particleGrammarOpen ? 'rotate-90' : ''}`}>▶</span>
+                          <span className={`text-stone-500/60 text-[11px] md:text-sm transition-transform ${particleGrammarOpen ? 'rotate-90' : ''}`}>▶</span>
                           <span className="text-stone-300 font-bold text-xs md:text-base">助词</span>
-                          <span className="text-stone-400/70 text-[10px] md:text-sm">{pg.function}</span>
+                          <span className="text-stone-400/70 text-xs md:text-sm">{pg.function}</span>
                         </div>
                         {!particleGrammarOpen && (
-                          <span className="text-stone-500/40 text-[9px] md:text-sm">tap to expand</span>
+                          <span className="text-stone-500/40 text-[11px] md:text-sm">tap to expand</span>
                         )}
                       </div>
                       {particleGrammarOpen && (<>
@@ -10242,7 +10242,7 @@ export default function HanziSamurai() {
                         <span className="text-stone-200 text-sm md:text-lg font-mono tracking-wide bg-stone-700/40 px-3 md:px-4 py-1 md:py-1.5 rounded">{pg.pattern}</span>
                       </div>
                       <div className="px-3 md:px-4 pb-1.5 md:pb-2">
-                        <p className="text-stone-400/80 text-[10px] md:text-sm leading-relaxed">{pg.tip}</p>
+                        <p className="text-stone-400/80 text-xs md:text-sm leading-relaxed">{pg.tip}</p>
                       </div>
                       {pg.examples.length > 0 && (
                         <div className="px-3 md:px-4 pb-2 md:pb-3 space-y-1 md:space-y-2">
@@ -10256,9 +10256,9 @@ export default function HanziSamurai() {
                                     return <>{ex.zh.slice(0, idx)}<span className="text-amber-300 font-bold">{dv.hanzi}</span>{ex.zh.slice(idx + dv.hanzi.length)}</>;
                                   })()}
                                 </span>
-                                <span className="text-stone-500/50 text-[9px] md:text-sm">{ex.py}</span>
+                                <span className="text-stone-500/50 text-[11px] md:text-sm">{ex.py}</span>
                               </div>
-                              <div className="text-stone-400/40 text-[9px] md:text-sm italic">{ex.en}</div>
+                              <div className="text-stone-400/40 text-[11px] md:text-sm italic">{ex.en}</div>
                             </div>
                           ))}
                         </div>
@@ -10278,12 +10278,12 @@ export default function HanziSamurai() {
                         onClick={() => setPrepGrammarOpen(o => !o)}
                       >
                         <div className="flex items-center gap-2 md:gap-3">
-                          <span className={`text-sky-500/60 text-[9px] md:text-sm transition-transform ${prepGrammarOpen ? 'rotate-90' : ''}`}>▶</span>
+                          <span className={`text-sky-500/60 text-[11px] md:text-sm transition-transform ${prepGrammarOpen ? 'rotate-90' : ''}`}>▶</span>
                           <span className="text-sky-300 font-bold text-xs md:text-base">介词</span>
-                          <span className="text-sky-400/70 text-[10px] md:text-sm">{pg.function}</span>
+                          <span className="text-sky-400/70 text-xs md:text-sm">{pg.function}</span>
                         </div>
                         {!prepGrammarOpen && (
-                          <span className="text-sky-500/40 text-[9px] md:text-sm">tap to expand</span>
+                          <span className="text-sky-500/40 text-[11px] md:text-sm">tap to expand</span>
                         )}
                       </div>
                       {prepGrammarOpen && (<>
@@ -10291,7 +10291,7 @@ export default function HanziSamurai() {
                         <span className="text-sky-200 text-sm md:text-lg font-mono tracking-wide bg-sky-900/40 px-3 md:px-4 py-1 md:py-1.5 rounded">{pg.pattern}</span>
                       </div>
                       <div className="px-3 md:px-4 pb-1.5 md:pb-2">
-                        <p className="text-sky-400/70 text-[10px] md:text-sm leading-relaxed">{pg.tip}</p>
+                        <p className="text-sky-400/70 text-xs md:text-sm leading-relaxed">{pg.tip}</p>
                       </div>
                       {pg.examples.length > 0 && (
                         <div className="px-3 md:px-4 pb-2 md:pb-3 space-y-1 md:space-y-2">
@@ -10305,9 +10305,9 @@ export default function HanziSamurai() {
                                     return <>{ex.zh.slice(0, idx)}<span className="text-amber-300 font-bold">{dv.hanzi}</span>{ex.zh.slice(idx + dv.hanzi.length)}</>;
                                   })()}
                                 </span>
-                                <span className="text-sky-500/50 text-[9px] md:text-sm">{ex.py}</span>
+                                <span className="text-sky-500/50 text-[11px] md:text-sm">{ex.py}</span>
                               </div>
-                              <div className="text-sky-400/40 text-[9px] md:text-sm italic">{ex.en}</div>
+                              <div className="text-sky-400/40 text-[11px] md:text-sm italic">{ex.en}</div>
                             </div>
                           ))}
                         </div>
