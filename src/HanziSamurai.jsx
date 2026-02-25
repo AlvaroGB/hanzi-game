@@ -3364,6 +3364,7 @@ export default function HanziSamurai() {
   const [visionsCards, setVisionsCards] = useState([]);
   const [visionsIndex, setVisionsIndex] = useState(0);
   const [visionsFlipped, setVisionsFlipped] = useState(false);
+  const [visionsTransitioning, setVisionsTransitioning] = useState(false);
   const [visionsResults, setVisionsResults] = useState([]);
   const visionsAutoPlayRef = useRef(-1);
   const [waveTransition, setWaveTransition] = useState(null);  // { wave: N } during wave transitions
@@ -8360,6 +8361,7 @@ export default function HanziSamurai() {
                   setVisionsCards([]);
                   setVisionsIndex(0);
                   setVisionsFlipped(false);
+                  setVisionsTransitioning(false);
                   setVisionsResults([]);
                   visionsAutoPlayRef.current = -1;
                   setGameState('visions');
@@ -11538,12 +11540,17 @@ export default function HanziSamurai() {
       setSrsMap(newMap);
       setVisionsResults(prev => [...prev, { vocabId: currentCard.id, rating, srsBefore: cardBefore, srsAfter: { ...cardAfter } }]);
       if (visionsIndex < visionsCards.length - 1) {
-        setVisionsFlipped(false);
+        // Fade out card, swap content while invisible, then fade back in
+        // This avoids any backface-visibility glitches during flip transitions
+        setVisionsTransitioning(true);
         visionsAutoPlayRef.current = -1;
-        // Delay advancing to next card until flip-back animation completes
-        // so the back face of the next card is never briefly visible
         const nextIdx = visionsIndex + 1;
-        setTimeout(() => setVisionsIndex(nextIdx), 560);
+        setTimeout(() => {
+          setVisionsFlipped(false);
+          setVisionsIndex(nextIdx);
+          // Allow one frame for React to render new content before fading in
+          requestAnimationFrame(() => setVisionsTransitioning(false));
+        }, 250);
       }
     };
 
@@ -11674,6 +11681,7 @@ export default function HanziSamurai() {
                   setVisionsCards(cards);
                   setVisionsIndex(0);
                   setVisionsFlipped(false);
+                  setVisionsTransitioning(false);
                   setVisionsResults([]);
                   visionsAutoPlayRef.current = -1;
                 }}
@@ -11777,6 +11785,7 @@ export default function HanziSamurai() {
                   setVisionsCards(cards);
                   setVisionsIndex(0);
                   setVisionsFlipped(false);
+                  setVisionsTransitioning(false);
                   setVisionsResults([]);
                   visionsAutoPlayRef.current = -1;
                 }}
@@ -12001,8 +12010,8 @@ export default function HanziSamurai() {
         <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 max-w-lg mx-auto w-full">
           <div
             className="visions-card w-full cursor-pointer select-none"
-            style={{ height: cardHeight }}
-            onClick={() => { if (!visionsFlipped) setVisionsFlipped(true); }}
+            style={{ height: cardHeight, opacity: visionsTransitioning ? 0 : 1, transition: 'opacity 0.2s ease-out' }}
+            onClick={() => { if (!visionsFlipped && !visionsTransitioning) setVisionsFlipped(true); }}
           >
             <div className={`visions-card-inner w-full h-full ${visionsFlipped ? 'flipped' : ''}`}>
               {/* Front */}
@@ -12024,7 +12033,7 @@ export default function HanziSamurai() {
           </div>
 
           {/* Rating buttons — only visible after flip */}
-          <div className={`w-full mt-2 md:mt-3 transition-all duration-200 ${visionsFlipped ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'}`}>
+          <div className={`w-full mt-2 md:mt-3 transition-all duration-200 ${visionsFlipped && !visionsTransitioning ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'}`}>
             <div className="grid grid-cols-4 gap-1.5 md:gap-2">
               {visionsRatingOptions.map(opt => (
                 <button
