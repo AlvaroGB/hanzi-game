@@ -11819,7 +11819,6 @@ export default function HanziSamurai() {
 
     const progress = visionsCards.length > 0 ? (visionsIndex / visionsCards.length) : 0;
     const mastery = srsMap[currentVocab.id];
-    const masteryDots = mastery ? Math.min(5, Math.floor((mastery.easeFactor - 1.3) / 0.24)) : 0;
 
     // ── HSK badge colors (matching vocab modal levelColors) ──
     const hskBadgeClass = { 1: 'bg-emerald-700 text-emerald-100', 2: 'bg-sky-700 text-sky-100', 3: 'bg-violet-700 text-violet-100' };
@@ -11838,24 +11837,24 @@ export default function HanziSamurai() {
       </div>
     );
 
-    const disambigLine = enrichment.disambigHint ? (
-      <p className="text-xs md:text-sm italic mt-2 px-3 py-1 rounded" style={{ color: '#d97706', background: 'rgba(217,119,6,0.1)' }}>{enrichment.disambigHint}</p>
-    ) : null;
 
     // ── Back enrichment sections (styled like vocab modal) ──
     const backEnrichment = (
       <div className="w-full px-4 md:px-5 mt-3 space-y-2 text-center">
-        {/* Inline metadata row — speaker + HSK + type + MW */}
+        {/* Speaker + breakdown row (or speaker + MW if no breakdown) */}
         <div className="flex items-center justify-center gap-2 md:gap-3 flex-wrap">
           <button onClick={(e) => { e.stopPropagation(); speakChinese(currentVocab.hanzi); }} className="w-8 h-8 md:w-9 md:h-9 rounded-full flex items-center justify-center transition-colors shrink-0 bg-stone-800/50 hover:bg-stone-700/50 text-stone-400">
             <span className="text-sm">🔊</span>
           </button>
-          <span className={`${hskBadgeClass[currentVocab.hsk] || 'bg-stone-700 text-stone-300'} text-[11px] md:text-sm font-bold px-1.5 md:px-2.5 py-0.5 md:py-1 rounded`}>
-            {enrichment.hskLabel}
-          </span>
-          {enrichment.typeStyle && (
-            <span className={`px-1.5 md:px-2.5 py-0.5 md:py-1 rounded text-[11px] md:text-sm font-bold ${enrichment.typeStyle.bg}`}>{enrichment.typeStyle.label}</span>
-          )}
+          {enrichment.breakdown && enrichment.breakdown.map((b, bi) => (
+            <span key={bi} className="flex items-center gap-1 md:gap-1.5">
+              {bi > 0 && <span className="text-stone-600 text-xs md:text-base">+</span>}
+              <span className="bg-stone-900/60 border border-stone-800/40 rounded-lg px-2 md:px-3 py-0.5 md:py-1 text-center">
+                <span className="text-white text-sm md:text-lg font-bold block" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{b.char}</span>
+                <span className="text-stone-500 text-[10px] md:text-xs block leading-tight">{b.meaning}</span>
+              </span>
+            </span>
+          ))}
           {enrichment.measureWord && (
             <span className="flex items-center gap-1.5 bg-teal-950/40 border border-teal-600/20 rounded-lg px-2 md:px-3 py-0.5 md:py-1">
               <span className="text-teal-200 text-sm md:text-base font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{enrichment.measureWord.hz}</span>
@@ -11863,20 +11862,6 @@ export default function HanziSamurai() {
             </span>
           )}
         </div>
-        {/* Word breakdown — styled like vocab modal breakdown */}
-        {enrichment.breakdown && (
-          <div className="flex items-center justify-center gap-1.5 md:gap-2 flex-wrap">
-            {enrichment.breakdown.map((b, bi) => (
-              <span key={bi} className="flex items-center gap-1 md:gap-1.5">
-                {bi > 0 && <span className="text-stone-600 text-xs md:text-base">+</span>}
-                <span className="bg-stone-900/60 border border-stone-800/40 rounded-lg px-2 md:px-3 py-0.5 md:py-1 text-center">
-                  <span className="text-white text-sm md:text-lg font-bold block" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{b.char}</span>
-                  <span className="text-stone-500 text-[10px] md:text-xs block leading-tight">{b.meaning}</span>
-                </span>
-              </span>
-            ))}
-          </div>
-        )}
         {/* Antonym — styled like vocab modal antonym section */}
         {enrichment.antonym && (
           <div className="rounded-lg px-3 md:px-4 py-1.5 md:py-2 bg-rose-950/40 border border-rose-600/20">
@@ -11917,11 +11902,11 @@ export default function HanziSamurai() {
           <p className="text-stone-600 text-xs md:text-sm mb-3 uppercase tracking-wider font-bold">What is this in Chinese?</p>
           <p className="text-2xl md:text-3xl text-stone-200 font-medium leading-relaxed">{currentVocab.english}</p>
           <p className="text-stone-600 text-[11px] md:text-xs mt-2 tracking-wide">{charCountHint}</p>
-          {disambigLine}
         </div>
       );
       backContent = (
-        <div className="text-center w-full h-full flex flex-col items-center visions-back-scroll" style={{ paddingTop: '20px', paddingBottom: '28px', overflowY: 'auto' }}>
+        <div className="text-center w-full h-full flex flex-col items-center visions-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
+          {frontBadges}
           <p className={`${hanziSizeClass} text-white font-bold mb-1`} style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{currentVocab.hanzi}</p>
           <p className="text-base md:text-xl text-amber-300 font-medium">{currentVocab.pinyin}</p>
           <p className="text-sm md:text-base text-stone-400 mb-1">{currentVocab.english}</p>
@@ -11938,7 +11923,8 @@ export default function HanziSamurai() {
         </div>
       );
       backContent = (
-        <div className="text-center w-full h-full flex flex-col items-center visions-back-scroll" style={{ paddingTop: '20px', paddingBottom: '28px', overflowY: 'auto' }}>
+        <div className="text-center w-full h-full flex flex-col items-center visions-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
+          {frontBadges}
           <p className={`${hanziSizeClass} text-white font-bold mb-1`} style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{currentVocab.hanzi}</p>
           <p className="text-base md:text-xl text-amber-300 font-medium">{currentVocab.pinyin}</p>
           <p className="text-lg md:text-xl text-stone-200 mb-1">{currentVocab.english}</p>
@@ -11964,7 +11950,8 @@ export default function HanziSamurai() {
         </div>
       );
       backContent = (
-        <div className="text-center w-full h-full flex flex-col items-center visions-back-scroll" style={{ paddingTop: '20px', paddingBottom: '28px', overflowY: 'auto' }}>
+        <div className="text-center w-full h-full flex flex-col items-center visions-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
+          {frontBadges}
           <p className={`${hanziSizeClass} text-white font-bold mb-1`} style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{currentVocab.hanzi}</p>
           <p className="text-base md:text-xl text-amber-300 font-medium">{currentVocab.pinyin}</p>
           <p className="text-sm md:text-base text-stone-400 mb-1">{currentVocab.english}</p>
@@ -12022,12 +12009,6 @@ export default function HanziSamurai() {
               {/* Back */}
               <div className="visions-card-back bg-stone-950" style={{ border: '1px solid rgba(168,162,158,0.2)', boxShadow: `0 0 30px ${enrichment.hskColor}12` }}>
                 {backContent}
-                {/* Mastery dots */}
-                <div className="absolute bottom-2.5 flex gap-1">
-                  {[...Array(5)].map((_, di) => (
-                    <div key={di} className="w-1.5 h-1.5 rounded-full" style={{ background: di < masteryDots ? '#a78bfa' : 'rgba(120,113,108,0.3)' }} />
-                  ))}
-                </div>
               </div>
             </div>
           </div>
