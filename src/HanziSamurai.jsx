@@ -3684,7 +3684,16 @@ export default function HanziSamurai() {
   // ============================================================
   useEffect(() => {
     const checkMobile = () => {
-      const mobile = 'ontouchstart' in window || navigator.maxTouchPoints > 0 || window.innerWidth < 768;
+      // Use media queries for reliable detection — `maxTouchPoints > 0` is
+      // true on many desktop Chrome browsers (Windows reports 256 even without
+      // a touchscreen), which wrongly triggers mobile mode (touch overlay,
+      // no canvas skill bar, no keyboard hints).
+      // pointer:coarse + hover:none = true mobile device (phone/tablet).
+      // Fallback to width < 768 for edge cases.
+      const mobile = (
+        window.matchMedia('(pointer: coarse)').matches &&
+        !window.matchMedia('(hover: hover)').matches
+      ) || window.innerWidth < 768;
       setIsMobile(mobile);
       isMobileRef.current = mobile;
     };
@@ -6701,6 +6710,7 @@ export default function HanziSamurai() {
       }
 
       s.enemies.forEach(e => {
+        try { // per-enemy error isolation — one bad enemy can't kill the whole frame
         if (e.hp <= 0 && !e.dying) return;
         // During last stand, still draw all enemies (they're frozen, not vanished)
 
@@ -6939,8 +6949,10 @@ export default function HanziSamurai() {
           ctx.fillText(e.dlg.pinyin, e.x + e.w / 2, dy + 31);
           ctx.textAlign = 'left'; ctx.globalAlpha = 1;
         }
+        } catch (eErr) { console.error('Enemy draw error:', e?.type, eErr); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
       });
 
+      try {
       if (s.iframes === 0 || s.frame % 4 < 2) {
         const playerPose = getPlayerPose(s.animState, s.animFrame, s.facing);
         drawPlayer(ctx, s.px, s.py, s.facing, s.grounded, s.frame, s.pvx, s.pvy, playerPose);
@@ -6949,6 +6961,7 @@ export default function HanziSamurai() {
           particles.spawn('dust', s.px + s.pw / 2, s.py + s.ph, { count: 2 });
         }
       }
+      } catch (pErr) { console.error('Player draw error:', pErr); }
 
       // === LAST STAND — knowledge test overlay ===
       if (s.masterEncounter) {
@@ -7104,6 +7117,7 @@ export default function HanziSamurai() {
       } finally { ctx.restore(); } // ← camera restore ALWAYS runs (matches try after camera.apply)
 
       // ===== HUD — MODERN MINIMAL FLOATING PILLS =====
+      try {
       {
       const mob = isMobileRef.current;
       const sa = safeAreaRef.current;
@@ -7402,6 +7416,8 @@ export default function HanziSamurai() {
         ctx.fillStyle = `rgba(255,240,180,${0.08 * glowT})`;
         ctx.fillRect(0, 0, W, H);
       }
+
+      } catch (hudErr) { console.error('HUD draw error:', hudErr); }
 
       // ===== STAGE INTRO CARD (tap to start) =====
       // Fade out counter after dismiss

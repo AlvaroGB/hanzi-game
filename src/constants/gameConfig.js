@@ -5,7 +5,9 @@
 // Base design resolution — height is fixed, width adapts to screen aspect ratio
 const BASE_W = 800, BASE_H = 450;
 const H = BASE_H;
-const _isMobileInit = typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0 || window.innerWidth < 768);
+const _isMobileInit = typeof window !== 'undefined' && (
+  (window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(hover: hover)').matches) || window.innerWidth < 768
+);
 const _screenAR = typeof window !== 'undefined' ? Math.max(window.innerWidth, window.innerHeight) / Math.min(window.innerWidth, window.innerHeight) : (16/9);
 const GROUND = 395;
 const SKILL_COOLDOWN = 30; // 0.5s at 60fps
