@@ -5413,7 +5413,13 @@ export default function HanziSamurai() {
       // Apply screen shake + camera zoom
       screenShake.update();
       const shakeOffset = screenShake.getOffset();
+      // SAFETY: reset transform to clean DPR base before camera.apply().
+      // If a previous frame threw between camera.apply(ctx.save) and
+      // ctx.restore(), the save-stack would be corrupted. This forces a
+      // known-good state so transforms never accumulate across frames.
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       camera.apply(ctx, W, H, shakeOffset);
+      try { // ← paired with finally{ctx.restore()} so camera restore ALWAYS runs
 
       // === THEMED BACKGROUND based on stage (read from ref to stay in sync during wave transitions) ===
       const theme = LOCATION_THEMES[stage.themeIdx ?? ((stageNumRef.current - 1) % LOCATION_THEMES.length)];
@@ -7095,7 +7101,7 @@ export default function HanziSamurai() {
         ctx.restore();
       });
 
-      ctx.restore();
+      } finally { ctx.restore(); } // ← camera restore ALWAYS runs (matches try after camera.apply)
 
       // ===== HUD — MODERN MINIMAL FLOATING PILLS =====
       {
@@ -7467,7 +7473,12 @@ export default function HanziSamurai() {
       screenFade.draw(ctx, W, H);
       if (uiFadeRef.current) uiFadeRef.current.style.opacity = screenFade.alpha;
 
-      } catch (err) { console.error('Game loop error:', err); }
+      } catch (err) {
+        console.error('Game loop error:', err);
+        // Nuclear safety: force-reset canvas transform so next frame
+        // starts clean even if every other safeguard somehow failed.
+        try { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); } catch (_) {}
+      }
       scheduleNext();
     };
     scheduleNext();
