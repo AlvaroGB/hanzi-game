@@ -884,7 +884,7 @@ const MUSIC_TRACKS = {
 // Map game states → pool name
 const STATE_TO_POOL = {
   menu: 'menu', hskSelect: 'menu', intro: 'menu', skillSelect: 'menu',
-  review: 'menu', vocabulary: 'menu', stats: 'menu', voiceChat: 'menu', forgeSpiceSelect: 'menu',
+  review: 'menu', vocabulary: 'menu', stats: 'menu', voiceChat: 'menu', forgeSpiceSelect: 'menu', visions: 'menu',
   playing: 'gameplay',
   gameover: 'gameover',
 };
@@ -3359,6 +3359,13 @@ export default function HanziSamurai() {
   const [breakdownOpen, setBreakdownOpen] = useState(false); // character breakdown toggle in vocab modal
   const [fontReady, setFontReady] = useState(false);
   const [isEndless, setIsEndless] = useState(false);
+  // ── Visions flashcard state ──
+  const [visionsMode, setVisionsMode] = useState(null); // null | 'activeRecall' | 'recognition' | 'listening'
+  const [visionsCards, setVisionsCards] = useState([]);
+  const [visionsIndex, setVisionsIndex] = useState(0);
+  const [visionsFlipped, setVisionsFlipped] = useState(false);
+  const [visionsResults, setVisionsResults] = useState([]);
+  const visionsAutoPlayRef = useRef(-1);
   const [waveTransition, setWaveTransition] = useState(null);  // { wave: N } during wave transitions
   const [vocabSearch, setVocabSearch] = useState('');
   const [vocabHskFilter, setVocabHskFilter] = useState(0); // 0=All, 1/2/3=specific HSK level
@@ -3411,6 +3418,7 @@ export default function HanziSamurai() {
   const [chatTranscript, setChatTranscript] = useState('');
   const [chatSlowMode, setChatSlowMode] = useState(false);
   const [chatShowPinyin, setChatShowPinyin] = useState(false);
+  const [chatRevealedMsgs, setChatRevealedMsgs] = useState(new Set());
   const [chatAutoSend, setChatAutoSend] = useState(false);
   const [chatPlayingIdx, setChatPlayingIdx] = useState(-1);
   const [chatError, setChatError] = useState(null);
@@ -7716,7 +7724,7 @@ export default function HanziSamurai() {
   }
 
   // Portrait orientation gate — these modes work in portrait
-  if (isMobile && isPortrait && gameState !== 'menu' && gameState !== 'hskSelect' && gameState !== 'intro' && gameState !== 'vocabulary' && gameState !== 'stats' && gameState !== 'voiceChat' && gameState !== 'sentenceForge' && gameState !== 'forgeSpiceSelect') {
+  if (isMobile && isPortrait && gameState !== 'menu' && gameState !== 'hskSelect' && gameState !== 'intro' && gameState !== 'vocabulary' && gameState !== 'stats' && gameState !== 'voiceChat' && gameState !== 'sentenceForge' && gameState !== 'forgeSpiceSelect' && gameState !== 'visions') {
     return (
       <div className="w-screen h-[100dvh] bg-slate-900 flex flex-col items-center justify-center gap-4 text-center" style={{ padding: 'calc(32px + env(safe-area-inset-top, 0px)) calc(32px + env(safe-area-inset-right, 0px)) calc(32px + env(safe-area-inset-bottom, 0px)) calc(32px + env(safe-area-inset-left, 0px))' }}>
         <div className="text-6xl" style={{ animation: 'rotatePhone 2s ease-in-out infinite' }}>📱</div>
@@ -8344,27 +8352,29 @@ export default function HanziSamurai() {
 
             {/* 2x2 grid for secondary modes */}
             <div className={`grid grid-cols-2 ${isPortrait ? 'gap-2.5' : 'gap-2'}`}>
-              {/* Endless Trial — dark plum */}
+              {/* Visions — soft violet */}
               <button
                 onClick={menuAction(() => {
                   if (!canEndless) return;
-                  setIsEndless(true);
-                  masterUsedThisGame.current = false;
-                  const skills = selectStageSkills(ALL_VOCAB, srsMap, stageNum, hskLevels);
-                  setStageSkills(skills);
-                  setGameState('skillSelect');
+                  setVisionsMode(null);
+                  setVisionsCards([]);
+                  setVisionsIndex(0);
+                  setVisionsFlipped(false);
+                  setVisionsResults([]);
+                  visionsAutoPlayRef.current = -1;
+                  setGameState('visions');
                 })}
                 disabled={!canEndless}
                 className={`${isPortrait ? 'py-2.5' : 'py-2'} text-sm font-bold rounded transition-all text-left px-3`}
                 style={{
-                  background: canEndless ? '#4a1942' : '#2a1a12',
-                  color: canEndless ? '#e0c0e0' : '#5a4a3a',
-                  borderLeft: canEndless ? '3px solid #8a3080' : '3px solid #3a2a1a',
+                  background: canEndless ? '#2a1a4a' : '#2a1a12',
+                  color: canEndless ? '#d0b8f0' : '#5a4a3a',
+                  borderLeft: canEndless ? '3px solid #7040b0' : '3px solid #3a2a1a',
                   cursor: canEndless ? 'pointer' : 'not-allowed',
                   opacity: canEndless ? 1 : 0.5,
                 }}
               >
-                <span className="block">♾️ Endless</span>
+                <span className="block">🔮 Visions</span>
                 {!canEndless && <span className="block text-[9px] font-normal" style={{ color: '#5a4a3a' }}>{studiedWords}/50 words</span>}
               </button>
 
@@ -8410,6 +8420,7 @@ export default function HanziSamurai() {
                       setChatGameMode(null);
                       setChatGameData(null);
                       setChatGamePicker(false);
+                      setChatRevealedMsgs(new Set());
                       setChatStats(prev => ({ ...prev, sessionsStarted: prev.sessionsStarted + 1 }));
                       setGameState('voiceChat');
                     })}
@@ -8537,7 +8548,7 @@ export default function HanziSamurai() {
             { icon: '🛡️', title: 'Break Shields', body: 'From stage 2, enemies carry shields with Chinese characters. Tap the matching skill to break through, or hold the 🎤 button and say the word aloud in Chinese — speaking the character shatters the shield instantly!' },
             { icon: '💬', title: 'Battle Cries', body: 'From stage 3, enemies shout Chinese phrases mid-combat. Read the phrase carefully, then defeat them — the last phrase they shouted is saved to your collection. Let them speak, study the sentence, then strike!' },
             { icon: '📖', title: 'Vocabulary', body: 'Browse every word and phrase you\'ve collected. Tap any word to see example sentences with pinyin, listen to pronunciation, and track your mastery level. Switch to the Battle Cries tab to review collected phrases.' },
-            { icon: '♾️', title: 'Endless Mode', body: 'Once you\'ve studied 50+ words, unlock Endless Mode — pure combat with no new scrolls. Survive waves of shielded enemies to reinforce your vocabulary through intense, fast-paced review.' },
+            { icon: '🔮', title: 'Visions', body: 'Once you\'ve studied 50+ words, unlock Visions — Anki-style flashcards with three modes: Active Recall (English→Hanzi), Recognition (Hanzi→meaning), and Listening (audio→full card). Rate each card to update your SRS mastery level.' },
             { icon: '⚒', title: 'Forge', body: 'After each stage review (15+ words studied), practice combining words into sentences. Fill in blanks, arrange word tiles, and learn Chinese grammar patterns — all using sentences built from words you\'ve already learned.' },
             { icon: '🍵', title: 'Tea House', body: 'Chat with Yun (云), an AI native speaker who knows your vocabulary. Exchange short voice messages or type in Chinese. Yun uses words you know, reinforces weak spots, and introduces new expressions. Play messages at 0.75x speed to catch every tone.' },
             { icon: '🧠', title: 'Spaced Repetition', body: 'After each stage, rate how well you remembered each word. The game uses spaced repetition to prioritize words you find harder — so you review what you need most, right when you need it.' },
@@ -10855,9 +10866,13 @@ export default function HanziSamurai() {
           setChatRecording(false);
           setTimeout(() => {
             setChatTranscript(prev => {
-              if (prev.trim()) {
-                setChatInput(prev.trim());
-                if (chatAutoSend) sendChatMessage(prev.trim());
+              const t = prev.trim();
+              if (t) {
+                setChatInput(cur => {
+                  const combined = cur ? cur + t : t;
+                  if (chatAutoSend) sendChatMessage(combined);
+                  return combined;
+                });
               }
               return '';
             });
@@ -10894,7 +10909,13 @@ export default function HanziSamurai() {
                 Slow
               </button>
               <button
-                onClick={() => setChatShowPinyin(s => !s)}
+                onClick={() => {
+                  setChatShowPinyin(s => {
+                    if (!s) setChatRevealedMsgs(new Set(chatMessages.map((_, idx) => idx)));
+                    else setChatRevealedMsgs(new Set());
+                    return !s;
+                  });
+                }}
                 className="text-xs px-2.5 py-1.5 rounded transition-all"
                 style={{
                   background: chatShowPinyin ? 'rgba(200,160,80,0.3)' : 'rgba(80,60,40,0.3)',
@@ -11007,6 +11028,17 @@ export default function HanziSamurai() {
                     background: msg.role === 'user' ? 'rgba(80,60,40,0.4)' : 'rgba(42,28,20,0.6)',
                     borderLeft: msg.role === 'assistant' ? '3px solid rgba(200,160,80,0.4)' : 'none',
                     borderRight: msg.role === 'user' ? '3px solid rgba(100,80,60,0.3)' : 'none',
+                    cursor: msg.role === 'assistant' && (msg.pinyin || msg.english) ? 'pointer' : undefined,
+                  }}
+                  onClick={() => {
+                    if (msg.role === 'assistant' && (msg.pinyin || msg.english)) {
+                      setChatRevealedMsgs(prev => {
+                        const next = new Set(prev);
+                        if (next.has(i)) next.delete(i);
+                        else next.add(i);
+                        return next;
+                      });
+                    }
                   }}
                 >
                   {msg.role === 'assistant' ? (
@@ -11089,8 +11121,11 @@ export default function HanziSamurai() {
                           </div>
                         );
                       })()}
-                      {chatShowPinyin && msg.pinyin && <p className="text-xs text-amber-500/60 mt-1">{msg.pinyin}</p>}
-                      {msg.english && <p className="text-xs text-stone-500 mt-0.5">{msg.english}</p>}
+                      {(chatShowPinyin || chatRevealedMsgs.has(i)) && msg.pinyin && <p className="text-xs text-amber-500/60 mt-1" style={{ animation: 'fadeIn 0.2s ease-out' }}>{msg.pinyin}</p>}
+                      {(chatShowPinyin || chatRevealedMsgs.has(i)) && msg.english && <p className="text-xs text-stone-500 mt-0.5" style={{ animation: 'fadeIn 0.2s ease-out' }}>{msg.english}</p>}
+                      {msg.role === 'assistant' && (msg.pinyin || msg.english) && !chatShowPinyin && !chatRevealedMsgs.has(i) && (
+                        <p className="text-[9px] text-stone-600 mt-1 select-none">tap to translate</p>
+                      )}
                       {/* Speaker button */}
                       <button
                         onClick={() => playChatAudio(i)}
@@ -11171,7 +11206,7 @@ export default function HanziSamurai() {
                 data-form-type="other"
                 data-lpignore="true"
                 data-1p-ignore="true"
-                value={chatRecording ? '' : chatInput}
+                value={chatInput}
                 onChange={e => setChatInput(e.target.value)}
                 onFocus={() => {
                   setTimeout(() => {
@@ -11180,8 +11215,7 @@ export default function HanziSamurai() {
                 }}
                 placeholder={chatRecording ? 'Listening...' : 'Type in Chinese...'}
                 className="flex-1 bg-stone-800/50 border border-stone-700/30 rounded-full px-4 py-2.5 text-sm text-stone-200 placeholder-stone-600 outline-none focus:border-amber-600/40 transition-colors [&::-webkit-search-decoration]:hidden [&::-webkit-search-cancel-button]:hidden"
-                disabled={chatLoading || chatRecording}
-                readOnly={chatRecording}
+                disabled={chatLoading}
               />
               {/* Context-sensitive action button: Send when text, Mic when empty */}
               {chatInput.trim() && !chatRecording ? (
@@ -11473,6 +11507,532 @@ export default function HanziSamurai() {
             >Back to Menu</button>
           </div>
         )}
+      </div>
+    );
+  }
+
+  // ============================================================
+  // VISIONS — Anki-style flashcards with SRS
+  // ============================================================
+  if (gameState === 'visions') {
+    const selectVisionsCards = (count = 15) => {
+      const now = Date.now();
+      const studied = ALL_VOCAB.filter(v => srsMap[v.id]?.lastSeen > 0);
+      const scored = studied.map(v => {
+        const card = srsMap[v.id];
+        const overdueDays = (now - (card.nextReview || 0)) / 86400000;
+        const masteryPenalty = 1 / (card.easeFactor || 2.5);
+        return { v, score: overdueDays + masteryPenalty + Math.random() * 0.5 };
+      });
+      scored.sort((a, b) => b.score - a.score);
+      return scored.slice(0, count).map(s => s.v).sort(() => Math.random() - 0.5);
+    };
+
+    const handleVisionsRate = (rating) => {
+      const currentCard = visionsCards[visionsIndex];
+      if (!currentCard) return;
+      const newMap = { ...srsMap };
+      const cardBefore = { ...(newMap[currentCard.id] || newSrsCard()) };
+      const cardAfter = sm2Update(cardBefore, rating);
+      newMap[currentCard.id] = cardAfter;
+      setSrsMap(newMap);
+      setVisionsResults(prev => [...prev, { vocabId: currentCard.id, rating, srsBefore: cardBefore, srsAfter: { ...cardAfter } }]);
+      if (visionsIndex < visionsCards.length - 1) {
+        setVisionsIndex(visionsIndex + 1);
+        setVisionsFlipped(false);
+        visionsAutoPlayRef.current = -1;
+      }
+    };
+
+    const visionsRatingOptions = [
+      { value: 0, label: '不认识', desc: "Didn't know", color: '#dc2626', hoverColor: '#ef4444' },
+      { value: 3, label: '完全忘了', desc: 'Forgot it', color: '#ea580c', hoverColor: '#f97316' },
+      { value: 4, label: '有点难', desc: 'Hard', color: '#ca8a04', hoverColor: '#eab308' },
+      { value: 5, label: '记住了', desc: 'Easy', color: '#16a34a', hoverColor: '#22c55e' },
+    ];
+
+    // ── Enrichment helpers ──
+    const hskColors = { 1: '#10b981', 2: '#0ea5e9', 3: '#8b5cf6' };
+
+    // Build disambiguation map from session cards
+    const englishOverlapMap = new Map();
+    visionsCards.forEach(v => {
+      const key = v.english.toLowerCase().split(/[,;/]/)[0].trim();
+      if (!englishOverlapMap.has(key)) englishOverlapMap.set(key, []);
+      englishOverlapMap.get(key).push(v.id);
+    });
+
+    const getDisambiguationHint = (vocab) => {
+      // Same-hanzi polysemy
+      if (MULTI_MEANING.has(vocab.hanzi)) {
+        const siblings = HANZI_TO_IDS[vocab.hanzi].filter(id => id !== vocab.id).map(id => VOCAB_BY_ID[id]).filter(Boolean);
+        if (siblings.length > 0 && vocab.type) return `(${vocab.type})`;
+      }
+      // Same-English overlap within session
+      const primaryEn = vocab.english.toLowerCase().split(/[,;/]/)[0].trim();
+      const overlapping = englishOverlapMap.get(primaryEn);
+      if (overlapping && overlapping.length > 1) {
+        if (vocab.type) return `(${vocab.type})`;
+        return `(${vocab.pinyin})`;
+      }
+      return null;
+    };
+
+    const getCardEnrichment = (vocab) => {
+      if (!vocab) return {};
+      const hskColor = hskColors[vocab.hsk] || '#78716c';
+      const hskLabel = `HSK ${vocab.hsk}`;
+      const typeStyle = vocab.type ? TYPE_STYLES[vocab.type] : null;
+      const breakdown = WORD_BREAKDOWN[vocab.hanzi] || null;
+      let antonym = null;
+      if (ANTONYM_MAP.has(vocab.id)) {
+        const antIds = ANTONYM_MAP.get(vocab.id);
+        antonym = antIds.map(id => VOCAB_BY_ID[id]).find(a => a && srsMap[a.id]?.lastSeen > 0) || VOCAB_BY_ID[antIds[0]] || null;
+      }
+      let family = null;
+      if (FAMILY_MAP.has(vocab.id)) {
+        const families = FAMILY_MAP.get(vocab.id);
+        if (families.length > 0) family = { name: families[0].name, icon: families[0].icon };
+      }
+      const examples = EXAMPLE_SENTENCES[vocab.id] || [];
+      const exampleSentence = examples.length > 0 ? examples[0] : null;
+      let measureWord = null;
+      if (vocab.type === 'noun' && NOUN_MW[vocab.hanzi]) {
+        const mwKey = NOUN_MW[vocab.hanzi][0];
+        measureWord = MW_DEFS[mwKey] || null;
+      }
+      const disambigHint = getDisambiguationHint(vocab);
+      return { hskColor, hskLabel, typeStyle, breakdown, antonym, family, exampleSentence, measureWord, disambigHint };
+    };
+
+    const formatSrsDelta = (before, after, rating) => {
+      if (rating < 3) {
+        return { label: 'Reset', detail: `${before.interval}d \u2192 0d`, color: '#dc2626' };
+      }
+      const intStr = `${before.interval}d \u2192 ${after.interval}d`;
+      const easeStr = `${(before.easeFactor || 2.5).toFixed(2)} \u2192 ${(after.easeFactor || 2.5).toFixed(2)}`;
+      if (rating === 3) return { label: 'Forgot', detail: `${intStr}`, color: '#ea580c' };
+      if (rating === 4) return { label: '+Hard', detail: `${intStr}, e${easeStr}`, color: '#ca8a04' };
+      return { label: '+Easy', detail: `${intStr}, e${easeStr}`, color: '#16a34a' };
+    };
+
+    const showFullBack = isPortrait || !isMobile;
+    const cardHeight = isPortrait ? 'min(60vh, 500px)' : isMobile ? 'min(50vh, 340px)' : 'min(55vh, 440px)';
+
+    const sessionDone = visionsResults.length >= visionsCards.length && visionsCards.length > 0;
+    const currentVocab = visionsCards[visionsIndex] || null;
+    const enrichment = getCardEnrichment(currentVocab);
+
+    // Listening mode auto-play
+    if (visionsMode === 'listening' && !visionsFlipped && currentVocab && visionsAutoPlayRef.current !== visionsIndex) {
+      visionsAutoPlayRef.current = visionsIndex;
+      setTimeout(() => speakChinese(currentVocab.hanzi), 400);
+    }
+
+    // ── MODE SELECT ──
+    if (!visionsMode) {
+      const modes = [
+        { id: 'activeRecall', icon: '📖', title: 'Active Recall', desc: 'English → Hanzi + Pinyin', gradient: 'from-violet-950/60 to-stone-950' },
+        { id: 'recognition', icon: '👁️', title: 'Recognition', desc: 'Hanzi → Pinyin + English', gradient: 'from-indigo-950/60 to-stone-950' },
+        { id: 'listening', icon: '🎧', title: 'Listening', desc: 'Audio → Full Card', gradient: 'from-purple-950/60 to-stone-950' },
+      ];
+      return (
+        <div className="w-screen bg-gradient-to-b from-stone-950 via-stone-900 to-stone-950 flex flex-col" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh' }}>
+          <style>{`
+            .visions-card { perspective: 1200px; }
+            .visions-card-inner { transition: transform 0.55s cubic-bezier(0.175, 0.885, 0.32, 1.275); transform-style: preserve-3d; position: relative; }
+            .visions-card-inner.flipped { transform: rotateY(180deg); }
+            .visions-card-front, .visions-card-back { backface-visibility: hidden; position: absolute; width: 100%; height: 100%; top: 0; left: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 1rem; }
+            .visions-card-back { transform: rotateY(180deg); justify-content: flex-start; }
+            .visions-back-scroll { scrollbar-width: none; -ms-overflow-style: none; }
+            .visions-back-scroll::-webkit-scrollbar { display: none; }
+          `}</style>
+          {/* Header */}
+          <div className="px-4 md:px-8 py-3 md:py-4 border-b border-stone-700/50 shrink-0">
+            <div className="flex justify-between items-center max-w-lg mx-auto">
+              <button onClick={() => setGameState('menu')} className="text-stone-500 hover:text-stone-300 transition-colors p-1">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
+              </button>
+              <div className="text-center">
+                <span className="text-violet-300 text-sm md:text-base font-bold tracking-wider" style={{ fontFamily: "'Cinzel', serif" }}>🔮 VISIONS</span>
+              </div>
+              <div className="w-6" />
+            </div>
+          </div>
+          {/* Mode cards */}
+          <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 gap-3 md:gap-4 max-w-lg mx-auto w-full">
+            <p className="text-stone-500 text-xs md:text-sm mb-2">Choose your training mode</p>
+            {modes.map(m => (
+              <button
+                key={m.id}
+                onClick={() => {
+                  const cards = selectVisionsCards(15);
+                  if (cards.length === 0) return;
+                  setVisionsMode(m.id);
+                  setVisionsCards(cards);
+                  setVisionsIndex(0);
+                  setVisionsFlipped(false);
+                  setVisionsResults([]);
+                  visionsAutoPlayRef.current = -1;
+                }}
+                className={`w-full py-4 md:py-5 px-5 md:px-6 rounded-xl text-left transition-all hover:brightness-110 bg-gradient-to-r ${m.gradient}`}
+                style={{ border: '1px solid rgba(139,92,246,0.25)' }}
+              >
+                <div className="flex items-center gap-3">
+                  <span className="text-2xl">{m.icon}</span>
+                  <div>
+                    <span className="block text-violet-200 font-bold text-sm md:text-base">{m.title}</span>
+                    <span className="block text-stone-500 text-xs md:text-sm">{m.desc}</span>
+                  </div>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // ── SESSION LOG ──
+    if (sessionDone) {
+      const ratingCounts = { 0: 0, 3: 0, 4: 0, 5: 0 };
+      let ratingSum = 0;
+      let masteredCount = 0;
+      visionsResults.forEach(r => {
+        ratingCounts[r.rating] = (ratingCounts[r.rating] || 0) + 1;
+        ratingSum += r.rating;
+        if (r.rating >= 4) masteredCount++;
+      });
+      const avgRating = visionsResults.length > 0 ? (ratingSum / visionsResults.length).toFixed(1) : '0';
+      const ratingLabels = { 0: '不知道', 3: '忘了', 4: '有点难', 5: '记住了' };
+
+      return (
+        <div className="w-screen bg-gradient-to-b from-stone-950 via-stone-900 to-stone-950 flex flex-col" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh' }}>
+          <div className="px-4 md:px-8 py-2.5 md:py-3 border-b border-stone-700/50 shrink-0">
+            <div className="text-center">
+              <span className="text-violet-300 text-sm md:text-base font-bold tracking-wider" style={{ fontFamily: "'Cinzel', serif" }}>🔮 Session Complete</span>
+            </div>
+          </div>
+          <div className="flex-1 overflow-y-auto px-4 md:px-8 py-3 md:py-4">
+            <div className="max-w-lg mx-auto">
+              {/* Stats bar */}
+              <div className="flex items-center justify-between mb-3 px-1">
+                <div className="flex gap-3">
+                  {visionsRatingOptions.map(opt => (
+                    <div key={opt.value} className="text-center">
+                      <div className="text-base md:text-lg font-bold" style={{ color: opt.color }}>{ratingCounts[opt.value]}</div>
+                      <div className="text-[8px] text-stone-600">{opt.label}</div>
+                    </div>
+                  ))}
+                </div>
+                <div className="text-right">
+                  <div className="text-xs text-stone-400">Avg <span className="text-violet-300 font-bold">{avgRating}</span></div>
+                  <div className="text-[10px] text-stone-500">Mastered <span className="text-green-400">{masteredCount}</span>/{visionsResults.length}</div>
+                </div>
+              </div>
+
+              {/* Per-word session log */}
+              <div className="space-y-2 mb-4" style={{ maxHeight: isPortrait ? '55vh' : isMobile ? '40vh' : '50vh', overflowY: 'auto', scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+                {visionsResults.map((r, ri) => {
+                  const v = VOCAB_BY_ID[r.vocabId];
+                  if (!v) return null;
+                  const delta = r.srsBefore && r.srsAfter ? formatSrsDelta(r.srsBefore, r.srsAfter, r.rating) : null;
+                  return (
+                    <div
+                      key={ri}
+                      className="flex items-center gap-2.5 md:gap-3 rounded-lg px-3 md:px-4 py-2 md:py-2.5 bg-stone-900/60 border border-stone-800/40"
+                      style={{ animation: `fadeInUp 0.3s ease-out ${ri * 0.04}s both` }}
+                    >
+                      {/* Hanzi */}
+                      <span className="text-lg md:text-xl text-white font-bold shrink-0 w-12 md:w-14 text-center" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{v.hanzi}</span>
+                      {/* Pinyin + English */}
+                      <div className="flex-1 min-w-0">
+                        <span className="text-xs md:text-sm text-amber-300 block truncate">{v.pinyin}</span>
+                        <span className="text-[11px] md:text-xs text-stone-500 block truncate">{v.english?.split(/[,;]/)[0]}</span>
+                      </div>
+                      {/* Rating badge */}
+                      <span className="shrink-0 px-2 py-0.5 md:py-1 rounded text-[11px] md:text-xs font-bold" style={{ background: `${visionsRatingOptions.find(o => o.value === r.rating)?.color || '#78716c'}22`, color: visionsRatingOptions.find(o => o.value === r.rating)?.color || '#78716c' }}>
+                        {ratingLabels[r.rating] || '?'}
+                      </span>
+                      {/* SRS delta */}
+                      {delta && (
+                        <div className="shrink-0 text-right" style={{ minWidth: '58px' }}>
+                          <span className="text-[11px] md:text-xs font-bold block" style={{ color: delta.color }}>{delta.label}</span>
+                          <span className="text-[9px] md:text-[10px] text-stone-600 block">{delta.detail}</span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Action buttons */}
+              <div className="flex gap-3">
+                <button
+                  onClick={() => {
+                    const cards = selectVisionsCards(15);
+                    if (cards.length === 0) return;
+                    setVisionsCards(cards);
+                    setVisionsIndex(0);
+                    setVisionsFlipped(false);
+                    setVisionsResults([]);
+                    visionsAutoPlayRef.current = -1;
+                  }}
+                  className="flex-1 py-2.5 md:py-3 rounded-xl font-bold text-sm transition-all hover:brightness-110"
+                  style={{ background: 'rgba(139,92,246,0.2)', color: '#c4b5fd', border: '1px solid rgba(139,92,246,0.3)' }}
+                >
+                  Another Round
+                </button>
+                <button
+                  onClick={() => {
+                    saveGame(stageNum, srsMap);
+                    setVisionsMode(null);
+                    setGameState('menu');
+                  }}
+                  className="flex-1 py-2.5 md:py-3 rounded-xl font-bold text-sm transition-all hover:brightness-110"
+                  style={{ background: 'rgba(120,113,108,0.2)', color: '#a8a29e', border: '1px solid rgba(120,113,108,0.3)' }}
+                >
+                  Back to Menu
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ── ACTIVE SESSION ──
+    if (!currentVocab) {
+      setVisionsMode(null);
+      return null;
+    }
+
+    const progress = visionsCards.length > 0 ? (visionsIndex / visionsCards.length) : 0;
+    const mastery = srsMap[currentVocab.id];
+    const masteryDots = mastery ? Math.min(5, Math.floor((mastery.easeFactor - 1.3) / 0.24)) : 0;
+
+    // ── HSK badge colors (matching vocab modal levelColors) ──
+    const hskBadgeClass = { 1: 'bg-emerald-700 text-emerald-100', 2: 'bg-sky-700 text-sky-100', 3: 'bg-violet-700 text-violet-100' };
+
+    // ── Front badge row (shared across modes) ──
+    const frontBadges = (
+      <div className="absolute top-3 left-4 right-4 flex justify-between items-start pointer-events-none">
+        <span className={`${hskBadgeClass[currentVocab.hsk] || 'bg-stone-700 text-stone-300'} text-[11px] md:text-sm font-bold px-1.5 md:px-2.5 py-0.5 md:py-1 rounded`}>
+          {enrichment.hskLabel}
+        </span>
+        {enrichment.typeStyle && (
+          <span className={`px-1.5 md:px-2.5 py-0.5 md:py-1 rounded text-[11px] md:text-sm font-bold ${enrichment.typeStyle.bg}`}>
+            {enrichment.typeStyle.label}
+          </span>
+        )}
+      </div>
+    );
+
+    const disambigLine = enrichment.disambigHint ? (
+      <p className="text-xs md:text-sm italic mt-2 px-3 py-1 rounded" style={{ color: '#d97706', background: 'rgba(217,119,6,0.1)' }}>{enrichment.disambigHint}</p>
+    ) : null;
+
+    // ── Back enrichment sections (styled like vocab modal) ──
+    const backEnrichment = (
+      <div className="w-full px-4 md:px-5 mt-3 space-y-2 text-center">
+        {/* Inline metadata row — speaker + HSK + type + MW */}
+        <div className="flex items-center justify-center gap-2 md:gap-3 flex-wrap">
+          <button onClick={(e) => { e.stopPropagation(); speakChinese(currentVocab.hanzi); }} className="w-8 h-8 md:w-9 md:h-9 rounded-full flex items-center justify-center transition-colors shrink-0 bg-stone-800/50 hover:bg-stone-700/50 text-stone-400">
+            <span className="text-sm">🔊</span>
+          </button>
+          <span className={`${hskBadgeClass[currentVocab.hsk] || 'bg-stone-700 text-stone-300'} text-[11px] md:text-sm font-bold px-1.5 md:px-2.5 py-0.5 md:py-1 rounded`}>
+            {enrichment.hskLabel}
+          </span>
+          {enrichment.typeStyle && (
+            <span className={`px-1.5 md:px-2.5 py-0.5 md:py-1 rounded text-[11px] md:text-sm font-bold ${enrichment.typeStyle.bg}`}>{enrichment.typeStyle.label}</span>
+          )}
+          {enrichment.measureWord && (
+            <span className="flex items-center gap-1.5 bg-teal-950/40 border border-teal-600/20 rounded-lg px-2 md:px-3 py-0.5 md:py-1">
+              <span className="text-teal-200 text-sm md:text-base font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{enrichment.measureWord.hz}</span>
+              <span className="text-teal-400/60 text-[11px] md:text-sm">{enrichment.measureWord.py}</span>
+            </span>
+          )}
+        </div>
+        {/* Word breakdown — styled like vocab modal breakdown */}
+        {enrichment.breakdown && (
+          <div className="flex items-center justify-center gap-1.5 md:gap-2 flex-wrap">
+            {enrichment.breakdown.map((b, bi) => (
+              <span key={bi} className="flex items-center gap-1 md:gap-1.5">
+                {bi > 0 && <span className="text-stone-600 text-xs md:text-base">+</span>}
+                <span className="bg-stone-900/60 border border-stone-800/40 rounded-lg px-2 md:px-3 py-0.5 md:py-1 text-center">
+                  <span className="text-white text-sm md:text-lg font-bold block" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{b.char}</span>
+                  <span className="text-stone-500 text-[10px] md:text-xs block leading-tight">{b.meaning}</span>
+                </span>
+              </span>
+            ))}
+          </div>
+        )}
+        {/* Antonym — styled like vocab modal antonym section */}
+        {enrichment.antonym && (
+          <div className="rounded-lg px-3 md:px-4 py-1.5 md:py-2 bg-rose-950/40 border border-rose-600/20">
+            <div className="flex items-center justify-center gap-2 md:gap-3">
+              <span className="text-rose-500/70 text-[11px] md:text-sm uppercase tracking-wider font-bold">Antonym</span>
+              <span className="text-white text-sm md:text-lg font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{enrichment.antonym.hanzi}</span>
+              <span className="text-rose-400/70 text-xs md:text-sm">{enrichment.antonym.pinyin}</span>
+              <span className="text-rose-300/40 text-[11px] md:text-xs">{enrichment.antonym.english?.split(/[,;]/)[0]}</span>
+            </div>
+          </div>
+        )}
+        {/* Family hint — styled like vocab modal family section */}
+        {showFullBack && enrichment.family && (
+          <div className="rounded-lg px-3 md:px-4 py-1.5 md:py-2 bg-teal-950/40 border border-teal-600/20">
+            <span className="text-teal-500/70 text-[11px] md:text-sm uppercase tracking-wider font-bold">{enrichment.family.icon} {enrichment.family.name}</span>
+          </div>
+        )}
+        {/* Example sentence — styled like vocab modal examples */}
+        {showFullBack && enrichment.exampleSentence && (
+          <div className="rounded-lg px-3 md:px-4 py-1.5 md:py-2.5 bg-stone-900/50 border border-stone-800/30 text-left">
+            <p className="text-xs md:text-base text-white leading-snug">{enrichment.exampleSentence.zh}</p>
+            <p className="text-[11px] md:text-sm text-stone-500 leading-snug">{enrichment.exampleSentence.en}</p>
+          </div>
+        )}
+      </div>
+    );
+
+    // Determine front/back content based on mode
+    const hanziSizeClass = currentVocab.hanzi.length <= 2 ? 'text-4xl md:text-6xl' : currentVocab.hanzi.length === 3 ? 'text-3xl md:text-5xl' : 'text-2xl md:text-4xl';
+    let frontContent, backContent;
+    if (visionsMode === 'activeRecall') {
+      frontContent = (
+        <div className="text-center px-6 relative w-full h-full flex flex-col items-center justify-center">
+          {frontBadges}
+          <p className="text-stone-600 text-xs md:text-sm mb-3 uppercase tracking-wider font-bold">What is this in Chinese?</p>
+          <p className="text-2xl md:text-3xl text-stone-200 font-medium leading-relaxed">{currentVocab.english}</p>
+          {disambigLine}
+        </div>
+      );
+      backContent = (
+        <div className="text-center w-full h-full flex flex-col items-center visions-back-scroll" style={{ paddingTop: '20px', paddingBottom: '28px', overflowY: 'auto' }}>
+          <p className={`${hanziSizeClass} text-white font-bold mb-1`} style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{currentVocab.hanzi}</p>
+          <p className="text-base md:text-xl text-amber-300 font-medium">{currentVocab.pinyin}</p>
+          <p className="text-sm md:text-base text-stone-400 mb-1">{currentVocab.english}</p>
+          {backEnrichment}
+        </div>
+      );
+    } else if (visionsMode === 'recognition') {
+      frontContent = (
+        <div className="text-center px-6 relative w-full h-full flex flex-col items-center justify-center">
+          {frontBadges}
+          <p className="text-stone-600 text-xs md:text-sm mb-3 uppercase tracking-wider font-bold">What does this mean?</p>
+          <p className={`${hanziSizeClass} text-white font-bold`} style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{currentVocab.hanzi}</p>
+          <button onClick={(e) => { e.stopPropagation(); speakChinese(currentVocab.hanzi); }} className="mt-3 w-9 h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center mx-auto transition-colors bg-stone-800/50 hover:bg-stone-700/50 text-stone-400">🔊</button>
+        </div>
+      );
+      backContent = (
+        <div className="text-center w-full h-full flex flex-col items-center visions-back-scroll" style={{ paddingTop: '20px', paddingBottom: '28px', overflowY: 'auto' }}>
+          <p className={`${hanziSizeClass} text-white font-bold mb-1`} style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{currentVocab.hanzi}</p>
+          <p className="text-base md:text-xl text-amber-300 font-medium">{currentVocab.pinyin}</p>
+          <p className="text-lg md:text-xl text-stone-200 mb-1">{currentVocab.english}</p>
+          {backEnrichment}
+        </div>
+      );
+    } else {
+      // listening
+      frontContent = (
+        <div className="text-center px-6 relative w-full h-full flex flex-col items-center justify-center">
+          <div className="absolute top-3 left-4">
+            <span className={`${hskBadgeClass[currentVocab.hsk] || 'bg-stone-700 text-stone-300'} text-[11px] md:text-sm font-bold px-1.5 md:px-2.5 py-0.5 md:py-1 rounded`}>
+              {enrichment.hskLabel}
+            </span>
+          </div>
+          <p className="text-stone-600 text-xs md:text-sm mb-3 uppercase tracking-wider font-bold">Listen and identify</p>
+          <div className="text-5xl md:text-6xl mb-3 opacity-50">🎧</div>
+          <button onClick={(e) => { e.stopPropagation(); speakChinese(currentVocab.hanzi); }} className="w-12 h-12 md:w-14 md:h-14 rounded-full flex items-center justify-center mx-auto transition-all hover:brightness-110" style={{ background: 'rgba(139,92,246,0.2)', color: '#c4b5fd', border: '1px solid rgba(139,92,246,0.25)' }}>
+            <span className="text-xl md:text-2xl">🔊</span>
+          </button>
+          <p className="text-stone-600 text-xs mt-3">Tap to replay</p>
+        </div>
+      );
+      backContent = (
+        <div className="text-center w-full h-full flex flex-col items-center visions-back-scroll" style={{ paddingTop: '20px', paddingBottom: '28px', overflowY: 'auto' }}>
+          <p className={`${hanziSizeClass} text-white font-bold mb-1`} style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{currentVocab.hanzi}</p>
+          <p className="text-base md:text-xl text-amber-300 font-medium">{currentVocab.pinyin}</p>
+          <p className="text-sm md:text-base text-stone-400 mb-1">{currentVocab.english}</p>
+          {backEnrichment}
+        </div>
+      );
+    }
+
+    return (
+      <div className="w-screen bg-gradient-to-b from-stone-950 via-stone-900 to-stone-950 flex flex-col" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh' }}>
+        <style>{`
+          .visions-card { perspective: 1200px; }
+          .visions-card-inner { transition: transform 0.55s cubic-bezier(0.175, 0.885, 0.32, 1.275); transform-style: preserve-3d; position: relative; }
+          .visions-card-inner.flipped { transform: rotateY(180deg); }
+          .visions-card-front, .visions-card-back { backface-visibility: hidden; position: absolute; width: 100%; height: 100%; top: 0; left: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 1rem; }
+          .visions-card-back { transform: rotateY(180deg); justify-content: flex-start; }
+          .visions-back-scroll { scrollbar-width: none; -ms-overflow-style: none; }
+          .visions-back-scroll::-webkit-scrollbar { display: none; }
+        `}</style>
+        {/* Header with progress */}
+        <div className="px-4 md:px-8 py-2.5 md:py-3 border-b border-stone-700/50 shrink-0">
+          <div className="flex justify-between items-center max-w-lg mx-auto">
+            <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
+            </button>
+            <div className="text-center">
+              <span className="text-violet-300 text-xs font-bold tracking-wider" style={{ fontFamily: "'Cinzel', serif" }}>
+                {visionsMode === 'activeRecall' ? '📖 Active Recall' : visionsMode === 'recognition' ? '👁️ Recognition' : '🎧 Listening'}
+              </span>
+              <span className="text-stone-600 text-[10px] block">{visionsIndex + 1} / {visionsCards.length}</span>
+            </div>
+            <div className="w-6" />
+          </div>
+          {/* Progress bar */}
+          <div className="max-w-lg mx-auto mt-1.5">
+            <div className="h-1 bg-stone-800 rounded-full overflow-hidden">
+              <div className="h-full rounded-full transition-all duration-300" style={{ width: `${progress * 100}%`, background: 'linear-gradient(90deg, #7c3aed, #a78bfa)' }} />
+            </div>
+          </div>
+        </div>
+
+        {/* Card area */}
+        <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 max-w-lg mx-auto w-full">
+          <div
+            className="visions-card w-full cursor-pointer select-none"
+            style={{ height: cardHeight }}
+            onClick={() => { if (!visionsFlipped) setVisionsFlipped(true); }}
+          >
+            <div className={`visions-card-inner w-full h-full ${visionsFlipped ? 'flipped' : ''}`}>
+              {/* Front */}
+              <div className="visions-card-front bg-stone-950" style={{ border: '1px solid rgba(168,162,158,0.2)', boxShadow: `0 0 30px ${enrichment.hskColor}12` }}>
+                {frontContent}
+                {!visionsFlipped && <p className="absolute bottom-4 text-stone-600 text-xs tracking-wider">TAP TO REVEAL</p>}
+              </div>
+              {/* Back */}
+              <div className="visions-card-back bg-stone-950" style={{ border: '1px solid rgba(168,162,158,0.2)', boxShadow: `0 0 30px ${enrichment.hskColor}12` }}>
+                {backContent}
+                {/* Mastery dots */}
+                <div className="absolute bottom-2.5 flex gap-1">
+                  {[...Array(5)].map((_, di) => (
+                    <div key={di} className="w-1.5 h-1.5 rounded-full" style={{ background: di < masteryDots ? '#a78bfa' : 'rgba(120,113,108,0.3)' }} />
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Rating buttons — only visible after flip */}
+          <div className={`w-full mt-2 md:mt-3 transition-all duration-200 ${visionsFlipped ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'}`}>
+            <div className="grid grid-cols-4 gap-1.5 md:gap-2">
+              {visionsRatingOptions.map(opt => (
+                <button
+                  key={opt.value}
+                  onClick={() => handleVisionsRate(opt.value)}
+                  className="py-2 md:py-3 rounded-xl text-center transition-all duration-100 hover:brightness-110 active:scale-95"
+                  style={{ background: `${opt.color}22`, border: `1px solid ${opt.color}55`, color: opt.color }}
+                >
+                  <span className="block text-sm md:text-base font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{opt.label}</span>
+                  <span className="block text-[8px] md:text-[9px] opacity-70">{opt.desc}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
     );
   }

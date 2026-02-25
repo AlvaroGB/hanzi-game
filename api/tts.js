@@ -22,8 +22,8 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Missing text' });
     }
 
-    // Yun voice — elegant Chinese female (user's preferred voice)
-    const voiceId = 'YxbjaPemDJV2xlfvkiIG';
+    // Lily — native Mandarin female, clear Beijing accent (swap ID to change voice)
+    const voiceId = 'pFZP5JQG7iQjIQuC4Bku';
 
     const response = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`, {
       method: 'POST',
@@ -37,9 +37,9 @@ export default async function handler(req, res) {
         model_id: 'eleven_v3',
         output_format: 'mp3_44100_128',
         voice_settings: {
-          stability: 0.8,
-          similarity_boost: 0.8,
-          style: 0.3,
+          stability: 0.75,
+          similarity_boost: 0.85,
+          style: 0.2,
           speed: Math.max(0.5, Math.min(1.5, speed)),
         },
       }),
