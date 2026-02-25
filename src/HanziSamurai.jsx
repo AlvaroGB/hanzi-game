@@ -5427,11 +5427,14 @@ export default function HanziSamurai() {
       // ctx.restore(), the save-stack would be corrupted. This forces a
       // known-good state so transforms never accumulate across frames.
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // Theme must be declared OUTSIDE the camera try-finally block because
+      // the stage intro overlay (after camera restore) also references it.
+      const theme = LOCATION_THEMES[stage.themeIdx ?? ((stageNumRef.current - 1) % LOCATION_THEMES.length)];
+
       camera.apply(ctx, W, H, shakeOffset);
       try { // ← paired with finally{ctx.restore()} so camera restore ALWAYS runs
 
       // === THEMED BACKGROUND based on stage (read from ref to stay in sync during wave transitions) ===
-      const theme = LOCATION_THEMES[stage.themeIdx ?? ((stageNumRef.current - 1) % LOCATION_THEMES.length)];
 
       // Sky gradient based on theme
       const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
