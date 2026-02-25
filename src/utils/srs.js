@@ -1,12 +1,14 @@
 // ============================================================
-// SM-2 SPACED REPETITION
+// SM-2 SPACED REPETITION — Multi-Dimensional Mastery Tracking
 // ============================================================
 import { ELEMENTS } from '../constants/gameConfig.js';
 
+// --- Flat SM-2 card (still used internally per skill track) ---
 export const newSrsCard = () => ({
   interval: 0, repetitions: 0, easeFactor: 2.5, nextReview: 0, lastSeen: 0,
 });
 
+// Legacy flat SM-2 update (kept for backward compat — use updateSrsSkill for new code)
 export const sm2Update = (card, quality) => {
   const c = { ...card };
   c.lastSeen = Date.now();
@@ -21,6 +23,241 @@ export const sm2Update = (card, quality) => {
     c.nextReview = Date.now() + c.interval * 86400000;
   }
   return c;
+};
+
+// ============================================================
+// MULTI-DIMENSIONAL MASTERY SYSTEM
+// ============================================================
+// Each word has 3 independent skill tracks: recall, recognition, listening
+// Plus enhancement dimensions: context, speed, confusable pairs
+
+// Per-skill SM-2 parameter tuning
+// Recognition decays slower than recall (cognitive science)
+// Listening is between recall and recognition
+export const SKILL_PARAMS = {
+  recall:      { initialIntervals: [1, 3], easeFloor: 1.3, easeBonus: 0 },
+  recognition: { initialIntervals: [1, 6], easeFloor: 1.5, easeBonus: 0.15 },
+  listening:   { initialIntervals: [1, 4], easeFloor: 1.3, easeBonus: 0.05 },
+};
+
+// SM-2 with per-skill tuning parameters
+export const sm2UpdateTuned = (card, quality, params = {}) => {
+  const c = { ...(card || newSrsCard()) };
+  c.lastSeen = Date.now();
+  const { initialIntervals = [1, 3], easeFloor = 1.3, easeBonus = 0 } = params;
+  if (quality < 3) {
+    c.repetitions = 0; c.interval = 0; c.nextReview = Date.now();
+  } else {
+    if (c.repetitions === 0) c.interval = initialIntervals[0];
+    else if (c.repetitions === 1) c.interval = initialIntervals[1];
+    else c.interval = Math.round(c.interval * c.easeFactor);
+    c.repetitions++;
+    c.easeFactor = Math.max(easeFloor,
+      c.easeFactor + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02)) + easeBonus);
+    c.nextReview = Date.now() + c.interval * 86400000;
+  }
+  return c;
+};
+
+// Check if an entry is the new multi-dimensional format (v7+)
+export const isMultiEntry = (entry) =>
+  entry != null && typeof entry.recall === 'object' && entry.recall !== null;
+
+// Create a full multi-dimensional entry
+export const newMultiSrsEntry = () => ({
+  recall:      newSrsCard(),
+  recognition: newSrsCard(),
+  listening:   newSrsCard(),
+  context:     { isolationHits: 0, isolationMisses: 0, contextHits: 0, contextMisses: 0 },
+  speed:       { recall: null, recognition: null, listening: null },
+  confusedWith: {},
+  lastSeen: 0,
+});
+
+// Safe accessor: get a skill sub-card from either v6 flat or v7 multi entry
+export const getSkillCard = (entry, skill) => {
+  if (!entry) return newSrsCard();
+  if (isMultiEntry(entry)) return { ...(entry[skill] || newSrsCard()) };
+  // Flat v6 card: return itself as the skill card
+  return { ...entry };
+};
+
+// Adjust quality based on response time (speed/confidence tracking)
+const adjustQualityForSpeed = (quality, responseTimeMs, skill) => {
+  if (!responseTimeMs || responseTimeMs <= 0 || quality < 3) return quality;
+  const thresholds = {
+    recall:      { fast: 3000, slow: 12000 },
+    recognition: { fast: 2000, slow: 8000 },
+    listening:   { fast: 4000, slow: 15000 },
+  };
+  const t = thresholds[skill] || thresholds.recall;
+  if (responseTimeMs < t.fast && quality < 5) return Math.min(5, quality + 0.5);
+  if (responseTimeMs > t.slow && quality > 3) return Math.max(3, quality - 0.5);
+  return quality;
+};
+
+// Unified SRS update: routes to the correct skill track + tracks context/speed/confusables
+// skill: 'recall' | 'recognition' | 'listening'
+// options: { isContext?: boolean, responseTimeMs?: number, confusedWithId?: string }
+export const updateSrsSkill = (entry, skill, quality, options = {}) => {
+  const e = isMultiEntry(entry) ? { ...entry,
+    recall: { ...entry.recall }, recognition: { ...entry.recognition }, listening: { ...entry.listening },
+    context: { ...entry.context }, speed: { ...entry.speed },
+    confusedWith: { ...(entry.confusedWith || {}) },
+  } : newMultiSrsEntry();
+
+  // 1. Apply speed adjustment to quality
+  const adjustedQuality = adjustQualityForSpeed(quality, options.responseTimeMs, skill);
+
+  // 2. Update the specific skill card via tuned SM-2
+  const params = SKILL_PARAMS[skill] || {};
+  e[skill] = sm2UpdateTuned(e[skill], adjustedQuality, params);
+
+  // 3. Update top-level lastSeen (max across all 3 skills)
+  e.lastSeen = Math.max(e.recall.lastSeen, e.recognition.lastSeen, e.listening.lastSeen);
+
+  // 4. Context vs isolation tracking
+  if (options.isContext !== undefined) {
+    if (options.isContext) {
+      if (quality >= 3) e.context.contextHits++;
+      else e.context.contextMisses++;
+    } else {
+      if (quality >= 3) e.context.isolationHits++;
+      else e.context.isolationMisses++;
+    }
+  }
+
+  // 5. Speed tracking (exponential moving average)
+  if (options.responseTimeMs && options.responseTimeMs > 0) {
+    const prev = e.speed[skill];
+    e.speed[skill] = prev === null
+      ? options.responseTimeMs
+      : Math.round(prev * 0.7 + options.responseTimeMs * 0.3);
+  }
+
+  // 6. Confusable pair tracking
+  if (options.confusedWithId && quality < 3) {
+    e.confusedWith[options.confusedWithId] = (e.confusedWith[options.confusedWithId] || 0) + 1;
+  }
+
+  return e;
+};
+
+// Get composite mastery level (0-5) for display purposes
+export const getDisplayMastery = (entry) => {
+  if (!entry) return 0;
+  if (isMultiEntry(entry)) {
+    // Mastery = min of all 3 skills (weakest link determines mastery)
+    const reps = Math.min(entry.recall.repetitions, entry.recognition.repetitions, entry.listening.repetitions);
+    return Math.min(5, Math.floor(reps / 2));
+  }
+  // Flat v6 card
+  return Math.min(5, Math.floor((entry.repetitions || 0) / 2));
+};
+
+// Find the weakest skill dimension for a word (most needing review)
+export const getWeakestSkill = (entry) => {
+  if (!entry || !isMultiEntry(entry)) return 'recall';
+  const now = Date.now();
+  const skillScore = (card) => {
+    if (!card || card.lastSeen === 0) return Infinity; // never tested = most urgent
+    const overdue = (now - (card.nextReview || 0)) / 86400000;
+    const strength = (card.easeFactor || 2.5) * Math.max(0.5, card.repetitions || 0.5);
+    return overdue / strength;
+  };
+  const scores = {
+    recall:      skillScore(entry.recall),
+    recognition: skillScore(entry.recognition),
+    listening:   skillScore(entry.listening),
+  };
+  return Object.entries(scores).sort((a, b) => b[1] - a[1])[0][0];
+};
+
+// Smart card selection for Visions: prioritizes weakest skill dimension per word
+export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredSkill = null) => {
+  const now = Date.now();
+  const studied = allVocab.filter(v => srsMap[v.id]?.lastSeen > 0);
+  if (studied.length === 0) return { cards: [], recommendedMode: 'activeRecall', skillBreakdown: { recall: 0, recognition: 0, listening: 0 } };
+
+  const scored = studied.map(v => {
+    const entry = srsMap[v.id];
+    const weakest = getWeakestSkill(entry);
+    const weakCard = getSkillCard(entry, weakest);
+
+    const overdueDays = (now - (weakCard.nextReview || 0)) / 86400000;
+    const masteryPenalty = 1 / (weakCard.easeFactor || 2.5);
+
+    // Context gap bonus: strong in isolation but weak in context
+    let contextBonus = 0;
+    if (isMultiEntry(entry) && entry.context) {
+      const isoTotal = entry.context.isolationHits + entry.context.isolationMisses;
+      const ctxTotal = entry.context.contextHits + entry.context.contextMisses;
+      if (isoTotal >= 3 && ctxTotal >= 2) {
+        const isoRate = entry.context.isolationHits / isoTotal;
+        const ctxRate = entry.context.contextHits / ctxTotal;
+        if (isoRate > 0.7 && ctxRate < 0.5) contextBonus = 2;
+      }
+    }
+
+    // Preferred skill filter: boost words where preferredSkill is the weakest
+    const skillMatchBonus = (preferredSkill && weakest === preferredSkill) ? 3 : 0;
+
+    // Confusable boost: words with confusion partners get priority
+    const confusableBonus = (isMultiEntry(entry) && entry.confusedWith && Object.keys(entry.confusedWith).length > 0) ? 1.5 : 0;
+
+    return {
+      v, weakest,
+      score: overdueDays + masteryPenalty + contextBonus + skillMatchBonus + confusableBonus + Math.random() * 0.5,
+    };
+  });
+
+  scored.sort((a, b) => b.score - a.score);
+
+  const result = scored.slice(0, count);
+  const skillCounts = { recall: 0, recognition: 0, listening: 0 };
+  result.forEach(s => skillCounts[s.weakest]++);
+
+  // Recommended mode: the skill that most cards are weakest in
+  const modeMap = { recall: 'activeRecall', recognition: 'recognition', listening: 'listening' };
+  const topSkill = Object.entries(skillCounts).sort((a, b) => b[1] - a[1])[0][0];
+
+  return {
+    cards: result.map(s => s.v).sort(() => Math.random() - 0.5),
+    recommendedMode: modeMap[topSkill],
+    skillBreakdown: skillCounts,
+  };
+};
+
+// Cross-word relationship bonus: nudge related words' review schedule 10% earlier
+export const applyCrossWordBonus = (srsMap, vocabId, quality, antonymMap, synonymMap, familyMap) => {
+  if (quality < 3) return srsMap; // only on successful review
+
+  const bonusIds = new Set();
+  (antonymMap?.get(vocabId) || []).forEach(id => bonusIds.add(id));
+  (synonymMap?.get(vocabId) || []).forEach(id => bonusIds.add(id));
+  const families = familyMap?.get(vocabId) || [];
+  families.forEach(fam => { if (fam.members) fam.members.forEach(m => { if (m !== vocabId) bonusIds.add(m); }); });
+
+  if (bonusIds.size === 0) return srsMap;
+
+  const updated = { ...srsMap };
+  const now = Date.now();
+  for (const relId of bonusIds) {
+    const rel = updated[relId];
+    if (!rel || !rel.lastSeen || rel.lastSeen === 0) continue;
+    if (!isMultiEntry(rel)) continue;
+    const nudged = { ...rel,
+      recall: { ...rel.recall }, recognition: { ...rel.recognition }, listening: { ...rel.listening },
+    };
+    ['recall', 'recognition', 'listening'].forEach(skill => {
+      if (nudged[skill].nextReview > now) {
+        const remaining = nudged[skill].nextReview - now;
+        nudged[skill].nextReview = now + Math.round(remaining * 0.9);
+      }
+    });
+    updated[relId] = nudged;
+  }
+  return updated;
 };
 
 // HSK level gating: unlock vocabulary progressively by stage
@@ -160,9 +397,12 @@ export const selectStageSkills = (allVocab, srsMap, stageNum, hskLevels = null) 
 
   // Prioritize words that are due for review (SRS-aware) and recently learned.
   // This makes skills complementary to scroll learning — reinforcing fresh vocabulary.
+  // Uses recognition skill (since skills test hanzi reading in combat) or composite for v6 entries.
   const now = Date.now();
   const scored = studied.map(v => {
-    const srs = srsMap[v.id];
+    const entry = srsMap[v.id];
+    // Use recognition track for combat skills, or fall back to flat entry
+    const srs = isMultiEntry(entry) ? entry.recognition : entry;
     const interval = (srs.interval || 1) * 86400000; // days → ms
     const elapsed = now - (srs.lastSeen || 0);
     // Higher score = more urgently needs review

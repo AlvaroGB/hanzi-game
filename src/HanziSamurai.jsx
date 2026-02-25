@@ -16,7 +16,7 @@ import { selectSentenceExercises, getExerciseCount, getGrammarHint, SPICE_PROFIL
 import { LOCATION_THEMES, getLocationTheme } from './constants/locationThemes.js';
 import { BASE_W, BASE_H, H, GROUND, SKILL_COOLDOWN, LAST_STAND, ELEMENTS, STATUS_EFFECTS, INK, ENEMY_TYPES, WOKOU_PARTS, ENEMY_ATTACKS, PLATFORM_TYPES, CLUSTER_TEMPLATES, _isMobileInit, _screenAR } from './constants/gameConfig.js';
 // ── Extracted utilities ──
-import { newSrsCard, sm2Update, getMaxHsk, getEnabledHskLevels, selectStageHanzi, ELEMENT_VOCAB, selectStageSkills } from './utils/srs.js';
+import { newSrsCard, sm2Update, getMaxHsk, getEnabledHskLevels, selectStageHanzi, ELEMENT_VOCAB, selectStageSkills, updateSrsSkill, newMultiSrsEntry, isMultiEntry, getSkillCard, getDisplayMastery, getWeakestSkill, selectVisionsCardsMulti, applyCrossWordBonus, SKILL_PARAMS } from './utils/srs.js';
 import { SAVE_KEY, SAVE_VERSION, defaultStats, saveGame, loadGame, clearSave } from './utils/saveLoad.js';
 import { HEIGHTMAP_STEP, generateHeightmap, getGroundY, seededRandom, generateStage } from './utils/stageGeneration.js';
 // Music assets — imported as Vite assets so they are bundled into dist/assets/
@@ -3320,6 +3320,19 @@ export default function HanziSamurai() {
   const [srsMap, setSrsMap] = useState({});
   const srsMapRef = useRef(srsMap);
   srsMapRef.current = srsMap; // keep ref in sync for game loop reads without re-mounting effect
+  const [grammarMap, setGrammarMap] = useState({});
+  // Sync grammarMap to localStorage whenever it changes (avoids modifying all saveGame call sites)
+  useEffect(() => {
+    if (Object.keys(grammarMap).length === 0) return; // skip initial empty
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        const data = JSON.parse(raw);
+        data.grammarMap = grammarMap;
+        localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+      }
+    } catch (e) {}
+  }, [grammarMap]);
   // vocabulary state removed — vocabulary screen reads directly from ALL_VOCAB + srsMap
   const [playerHP, setPlayerHP] = useState(5);
   const [stageNum, setStageNum] = useState(1);
@@ -3367,6 +3380,8 @@ export default function HanziSamurai() {
   const [visionsTransitioning, setVisionsTransitioning] = useState(false);
   const [visionsResults, setVisionsResults] = useState([]);
   const visionsAutoPlayRef = useRef(-1);
+  const visionsCardStartRef = useRef(0);  // timestamp when current card was shown
+  const forgeExerciseStartRef = useRef(0);  // timestamp when current forge exercise was shown
   const [waveTransition, setWaveTransition] = useState(null);  // { wave: N } during wave transitions
   const [vocabSearch, setVocabSearch] = useState('');
   const [vocabHskFilter, setVocabHskFilter] = useState(0); // 0=All, 1/2/3=specific HSK level
@@ -3507,6 +3522,7 @@ export default function HanziSamurai() {
             if (cloudData.chatStats) setChatStats(cloudData.chatStats);
             if (cloudData.encounteredDialogues) setEncounteredDialogues(cloudData.encounteredDialogues);
             if (cloudData.hskLevels) setHskLevels(cloudData.hskLevels);
+            if (cloudData.grammarMap) setGrammarMap(cloudData.grammarMap);
             // Also cache locally
             try { localStorage.setItem(SAVE_KEY, JSON.stringify(cloudData)); } catch (e) {}
           } else {
@@ -3520,6 +3536,7 @@ export default function HanziSamurai() {
               if (local.chatStats) setChatStats(local.chatStats);
               if (local.encounteredDialogues) setEncounteredDialogues(local.encounteredDialogues);
               if (local.hskLevels) setHskLevels(local.hskLevels);
+              if (local.grammarMap) setGrammarMap(local.grammarMap);
             }
           }
         }).catch(() => {
@@ -3531,6 +3548,7 @@ export default function HanziSamurai() {
             if (local.stats) setGameStats(local.stats);
             if (local.encounteredDialogues) setEncounteredDialogues(local.encounteredDialogues);
             if (local.hskLevels) setHskLevels(local.hskLevels);
+            if (local.grammarMap) setGrammarMap(local.grammarMap);
           }
         });
       } else if (!firebaseUser) {
@@ -3868,9 +3886,10 @@ export default function HanziSamurai() {
 
     // Calculate mastery-based cooldowns for each skill
     const skillsWithMastery = skills.map(sk => {
-      const card = srsMap[sk.vocab.id];
-      const reps = card?.repetitions || 0;
-      const masteryStars = Math.min(5, Math.floor(reps / 2) + (card?.easeFactor > 2.5 ? 1 : 0));
+      const entry = srsMap[sk.vocab.id];
+      const masteryStars = getDisplayMastery(entry);
+      const recCard = getSkillCard(entry, 'recognition');
+      const reps = recCard.repetitions || 0;
       const baseCooldown = 90;
       const masteryBonus = Math.min(50, reps * 10);
       return {
@@ -5342,18 +5361,17 @@ export default function HanziSamurai() {
           } else {
             // Normal mode: commit SRS immediately
             const newMap = { ...srsMapRef.current };
-            // Update SRS for collected scrolls (new words learned)
+            // Update SRS for collected scrolls (new words learned) → recall skill
             if (s.pendingVocab && s.pendingVocab.length > 0) {
               s.pendingVocab.forEach(v => {
-                const card = newMap[v.id] || newSrsCard();
-                newMap[v.id] = sm2Update(card, 4);
+                newMap[v.id] = updateSrsSkill(newMap[v.id], 'recall', 4, { isContext: false });
               });
             }
-            // Update SRS for skill vocab (reviewed words) — keeps them rotating
+            // Update SRS for skill vocab (reviewed words) → recognition skill (combat = reading hanzi)
             if (s.skills) {
               s.skills.forEach(sk => {
-                if (sk.vocab?.id && newMap[sk.vocab.id]) {
-                  newMap[sk.vocab.id] = sm2Update(newMap[sk.vocab.id], 4);
+                if (sk.vocab?.id) {
+                  newMap[sk.vocab.id] = updateSrsSkill(newMap[sk.vocab.id], 'recognition', 4, { isContext: false });
                 }
               });
             }
@@ -7714,7 +7732,7 @@ export default function HanziSamurai() {
           onClick={() => {
             setIsGuest(true);
             const local = loadGame();
-            if (local) { setSrsMap(local.srsMap); setStageNum(local.stageNum); if (local.stats) setGameStats(local.stats); if (local.sentenceStats) setSentenceStats(local.sentenceStats); if (local.chatStats) setChatStats(local.chatStats); if (local.encounteredDialogues) setEncounteredDialogues(local.encounteredDialogues); if (local.hskLevels) setHskLevels(local.hskLevels); }
+            if (local) { setSrsMap(local.srsMap); setStageNum(local.stageNum); if (local.stats) setGameStats(local.stats); if (local.sentenceStats) setSentenceStats(local.sentenceStats); if (local.chatStats) setChatStats(local.chatStats); if (local.encounteredDialogues) setEncounteredDialogues(local.encounteredDialogues); if (local.hskLevels) setHskLevels(local.hskLevels); if (local.grammarMap) setGrammarMap(local.grammarMap); }
           }}
           className="text-stone-500 hover:text-stone-300 text-sm underline transition-colors mt-2"
         >
@@ -9056,12 +9074,17 @@ export default function HanziSamurai() {
     }
 
     // Sort within each level (or globally if sorting is active)
-    // Granular sort score: repetitions * 1000 + easeFactor * 100 + interval
-    // This differentiates words that the bucketed mastery (0-5 stars) treats the same.
+    // Granular sort score: composite of all 3 skill tracks
     const getSortScore = (v) => {
-      const c = srsMap[v.id];
-      if (!c) return 0;
-      return (c.repetitions || 0) * 1000 + (c.easeFactor || 2.5) * 100 + (c.interval || 0);
+      const entry = srsMap[v.id];
+      if (!entry) return 0;
+      if (isMultiEntry(entry)) {
+        const r = entry.recall, g = entry.recognition, l = entry.listening;
+        return ((r.repetitions + g.repetitions + l.repetitions) / 3) * 1000
+          + ((r.easeFactor + g.easeFactor + l.easeFactor) / 3) * 100
+          + ((r.interval + g.interval + l.interval) / 3);
+      }
+      return (entry.repetitions || 0) * 1000 + (entry.easeFactor || 2.5) * 100 + (entry.interval || 0);
     };
     if (vocabSort === 'alpha') filtered.sort((a, b) => a.pinyin.localeCompare(b.pinyin));
     else if (vocabSort === 'alpha-desc') filtered.sort((a, b) => b.pinyin.localeCompare(a.pinyin));
@@ -9558,9 +9581,7 @@ export default function HanziSamurai() {
                     <div className={`grid gap-1 md:gap-2.5 ${isPortrait ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-3 sm:grid-cols-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6'}`}>
                       {words.map((v, i) => {
                         const studied = isStudied(v);
-                        const card = srsMap[v.id];
-                        const reps = card?.repetitions || 0;
-                        const mastery = Math.min(5, Math.floor(reps / 2));
+                        const mastery = getDisplayMastery(srsMap[v.id]);
 
                         return (
                           <div
@@ -9748,7 +9769,12 @@ export default function HanziSamurai() {
                   <button onClick={() => {
                             const id = w.id;
                             setSrsMap(prev => {
-                              const next = { ...prev, [id]: { ...newSrsCard(), lastSeen: Date.now() } };
+                              const fresh = newMultiSrsEntry();
+                              fresh.recall.lastSeen = Date.now();
+                              fresh.recognition.lastSeen = Date.now();
+                              fresh.listening.lastSeen = Date.now();
+                              fresh.lastSeen = Date.now();
+                              const next = { ...prev, [id]: fresh };
                               srsMapRef.current = next;
                               saveGame(stageNum, next);
                               return next;
@@ -9768,9 +9794,7 @@ export default function HanziSamurai() {
         {vocabDetail && (() => {
           const dv = vocabDetail;
           const dvExamples = EXAMPLE_SENTENCES[dv.id] || [];
-          const dvCard = srsMap[dv.id];
-          const dvReps = dvCard?.repetitions || 0;
-          const dvMastery = Math.min(5, Math.floor(dvReps / 2));
+          const dvMastery = getDisplayMastery(srsMap[dv.id]);
           const dvLvl = dv.hsk || 1;
           const dvC = levelColors[dvLvl] || levelColors[1];
           // Swipe navigation: find current index in the flat ordered list
@@ -9942,7 +9966,7 @@ export default function HanziSamurai() {
                       <div className="flex flex-wrap gap-1.5 md:gap-2">
                         {studied.map(v => {
                           const card = srsMap[v.id];
-                          const mastery = Math.min(5, Math.floor((card?.repetitions || 0) / 2));
+                          const mastery = getDisplayMastery(card);
                           return (
                             <div key={v.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabDetail(v); }} className="bg-teal-900/20 border border-teal-700/15 rounded-lg px-2 md:px-3 py-1 md:py-1.5 cursor-pointer hover:bg-teal-900/30 active:scale-[0.98] transition-all text-center min-w-[40px] md:min-w-[52px]">
                               <div className="text-white text-sm md:text-xl font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{v.hanzi}</div>
@@ -11280,10 +11304,9 @@ export default function HanziSamurai() {
     ];
 
     const handleRate = (rating) => {
-      // Update SRS with the rating
+      // Update SRS with the rating → recall skill (post-combat review shows English → rate)
       const newMap = { ...srsMap };
-      const card = newMap[currentWord.id] || newSrsCard();
-      newMap[currentWord.id] = sm2Update(card, rating);
+      newMap[currentWord.id] = updateSrsSkill(newMap[currentWord.id], 'recall', rating, { isContext: false });
       setSrsMap(newMap);
 
       // Save rating and move to next
@@ -11315,6 +11338,7 @@ export default function HanziSamurai() {
           setSentenceAnswer(null);
           setSentenceFeedback(null);
           setOrderingPlaced([]);
+          forgeExerciseStartRef.current = Date.now();
           setGameState('sentenceForge');
           return;
         }
@@ -11329,8 +11353,8 @@ export default function HanziSamurai() {
     const examples = currentWord ? (EXAMPLE_SENTENCES[currentWord.id] || []) : [];
     // SRS card info
     const srsCard = currentWord ? (srsMap[currentWord.id] || null) : null;
-    const reps = srsCard?.repetitions || 0;
-    const mastery = Math.min(5, Math.floor(reps / 2));
+    const mastery = getDisplayMastery(srsCard);
+    const reps = mastery; // for display conditional (reps > 0 → mastery > 0)
 
     // ===== REVIEW INTRO — dreamy night preamble =====
     if (reviewIntro) {
@@ -11517,38 +11541,33 @@ export default function HanziSamurai() {
   // VISIONS — Anki-style flashcards with SRS
   // ============================================================
   if (gameState === 'visions') {
-    const selectVisionsCards = (count = 15) => {
-      const now = Date.now();
-      const studied = ALL_VOCAB.filter(v => srsMap[v.id]?.lastSeen > 0);
-      const scored = studied.map(v => {
-        const card = srsMap[v.id];
-        const overdueDays = (now - (card.nextReview || 0)) / 86400000;
-        const masteryPenalty = 1 / (card.easeFactor || 2.5);
-        return { v, score: overdueDays + masteryPenalty + Math.random() * 0.5 };
-      });
-      scored.sort((a, b) => b.score - a.score);
-      return scored.slice(0, count).map(s => s.v).sort(() => Math.random() - 0.5);
-    };
-
     const handleVisionsRate = (rating) => {
       const currentCard = visionsCards[visionsIndex];
       if (!currentCard) return;
+      const responseTimeMs = visionsCardStartRef.current > 0 ? Date.now() - visionsCardStartRef.current : undefined;
       const newMap = { ...srsMap };
-      const cardBefore = { ...(newMap[currentCard.id] || newSrsCard()) };
-      const cardAfter = sm2Update(cardBefore, rating);
-      newMap[currentCard.id] = cardAfter;
+      // Route to the correct skill based on Visions mode
+      const skillKey = visionsMode === 'activeRecall' ? 'recall'
+                     : visionsMode === 'recognition' ? 'recognition'
+                     : 'listening';
+      const entryBefore = newMap[currentCard.id];
+      const srsBefore = getSkillCard(entryBefore, skillKey);
+      newMap[currentCard.id] = updateSrsSkill(entryBefore, skillKey, rating, { isContext: false, responseTimeMs });
+      // Apply cross-word relationship bonus on successful review
+      if (rating >= 3) {
+        Object.assign(newMap, applyCrossWordBonus(newMap, currentCard.id, rating, ANTONYM_MAP, SYNONYM_MAP, FAMILY_MAP));
+      }
+      const srsAfter = getSkillCard(newMap[currentCard.id], skillKey);
       setSrsMap(newMap);
-      setVisionsResults(prev => [...prev, { vocabId: currentCard.id, rating, srsBefore: cardBefore, srsAfter: { ...cardAfter } }]);
+      setVisionsResults(prev => [...prev, { vocabId: currentCard.id, rating, srsBefore, srsAfter }]);
       if (visionsIndex < visionsCards.length - 1) {
-        // Fade out card, swap content while invisible, then fade back in
-        // This avoids any backface-visibility glitches during flip transitions
         setVisionsTransitioning(true);
         visionsAutoPlayRef.current = -1;
         const nextIdx = visionsIndex + 1;
         setTimeout(() => {
           setVisionsFlipped(false);
           setVisionsIndex(nextIdx);
-          // Allow one frame for React to render new content before fading in
+          visionsCardStartRef.current = Date.now(); // reset timer for next card
           requestAnimationFrame(() => setVisionsTransitioning(false));
         }, 250);
       }
@@ -11640,10 +11659,13 @@ export default function HanziSamurai() {
 
     // ── MODE SELECT ──
     if (!visionsMode) {
+      // Smart selection: analyze weakest skills across studied vocab
+      const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15);
+      const { recommendedMode, skillBreakdown } = smartResult;
       const modes = [
-        { id: 'activeRecall', icon: '📖', title: 'Active Recall', desc: 'English → Hanzi + Pinyin', gradient: 'from-violet-950/60 to-stone-950' },
-        { id: 'recognition', icon: '👁️', title: 'Recognition', desc: 'Hanzi → Pinyin + English', gradient: 'from-indigo-950/60 to-stone-950' },
-        { id: 'listening', icon: '🎧', title: 'Listening', desc: 'Audio → Full Card', gradient: 'from-purple-950/60 to-stone-950' },
+        { id: 'activeRecall', icon: '📖', title: 'Active Recall', desc: 'English → Hanzi + Pinyin', gradient: 'from-violet-950/60 to-stone-950', skillKey: 'recall' },
+        { id: 'recognition', icon: '👁️', title: 'Recognition', desc: 'Hanzi → Pinyin + English', gradient: 'from-indigo-950/60 to-stone-950', skillKey: 'recognition' },
+        { id: 'listening', icon: '🎧', title: 'Listening', desc: 'Audio → Full Card', gradient: 'from-purple-950/60 to-stone-950', skillKey: 'listening' },
       ];
       return (
         <div className="w-screen bg-gradient-to-b from-stone-950 via-stone-900 to-stone-950 flex flex-col" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
@@ -11671,32 +11693,42 @@ export default function HanziSamurai() {
           {/* Mode cards */}
           <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 gap-3 md:gap-4 max-w-lg mx-auto w-full">
             <p className="text-stone-500 text-xs md:text-sm mb-2">Choose your training mode</p>
-            {modes.map(m => (
-              <button
-                key={m.id}
-                onClick={() => {
-                  const cards = selectVisionsCards(15);
-                  if (cards.length === 0) return;
-                  setVisionsMode(m.id);
-                  setVisionsCards(cards);
-                  setVisionsIndex(0);
-                  setVisionsFlipped(false);
-                  setVisionsTransitioning(false);
-                  setVisionsResults([]);
-                  visionsAutoPlayRef.current = -1;
-                }}
-                className={`w-full py-4 md:py-5 px-5 md:px-6 rounded-xl text-left transition-all hover:brightness-110 bg-gradient-to-r ${m.gradient}`}
-                style={{ border: '1px solid rgba(139,92,246,0.25)' }}
-              >
-                <div className="flex items-center gap-3">
-                  <span className="text-2xl">{m.icon}</span>
-                  <div>
-                    <span className="block text-violet-200 font-bold text-sm md:text-base">{m.title}</span>
-                    <span className="block text-stone-500 text-xs md:text-sm">{m.desc}</span>
+            {modes.map(m => {
+              const isRecommended = m.id === recommendedMode;
+              const needCount = skillBreakdown[m.skillKey] || 0;
+              return (
+                <button
+                  key={m.id}
+                  onClick={() => {
+                    // Re-select with preference for this mode's skill
+                    const { cards } = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, m.skillKey);
+                    if (cards.length === 0) return;
+                    setVisionsMode(m.id);
+                    setVisionsCards(cards);
+                    setVisionsIndex(0);
+                    setVisionsFlipped(false);
+                    setVisionsTransitioning(false);
+                    setVisionsResults([]);
+                    visionsAutoPlayRef.current = -1;
+                    visionsCardStartRef.current = Date.now();
+                  }}
+                  className={`w-full py-4 md:py-5 px-5 md:px-6 rounded-xl text-left transition-all hover:brightness-110 bg-gradient-to-r ${m.gradient}`}
+                  style={{ border: isRecommended ? '1px solid rgba(139,92,246,0.6)' : '1px solid rgba(139,92,246,0.25)', boxShadow: isRecommended ? '0 0 20px rgba(139,92,246,0.15)' : 'none' }}
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="text-2xl">{m.icon}</span>
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="text-violet-200 font-bold text-sm md:text-base">{m.title}</span>
+                        {isRecommended && <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-wider text-violet-400 bg-violet-900/40 px-1.5 py-0.5 rounded">Recommended</span>}
+                      </div>
+                      <span className="block text-stone-500 text-xs md:text-sm">{m.desc}</span>
+                      {needCount > 0 && <span className="block text-violet-400/50 text-[10px] md:text-xs mt-0.5">{needCount} words need this most</span>}
+                    </div>
                   </div>
-                </div>
-              </button>
-            ))}
+                </button>
+              );
+            })}
           </div>
         </div>
       );
@@ -11780,7 +11812,8 @@ export default function HanziSamurai() {
             <div className="max-w-lg mx-auto flex gap-3">
               <button
                 onClick={() => {
-                  const cards = selectVisionsCards(15);
+                  const skillKey = visionsMode === 'activeRecall' ? 'recall' : visionsMode === 'listening' ? 'listening' : 'recognition';
+                  const { cards } = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, skillKey);
                   if (cards.length === 0) return;
                   setVisionsCards(cards);
                   setVisionsIndex(0);
@@ -11788,6 +11821,7 @@ export default function HanziSamurai() {
                   setVisionsTransitioning(false);
                   setVisionsResults([]);
                   visionsAutoPlayRef.current = -1;
+                  visionsCardStartRef.current = Date.now();
                 }}
                 className="flex-1 py-2.5 md:py-3 rounded-xl font-bold text-sm transition-all hover:brightness-110"
                 style={{ background: 'rgba(139,92,246,0.2)', color: '#c4b5fd', border: '1px solid rgba(139,92,246,0.3)' }}
@@ -11818,7 +11852,6 @@ export default function HanziSamurai() {
     }
 
     const progress = visionsCards.length > 0 ? (visionsIndex / visionsCards.length) : 0;
-    const mastery = srsMap[currentVocab.id];
 
     // ── HSK badge colors (matching vocab modal levelColors) ──
     const hskBadgeClass = { 1: 'bg-emerald-700 text-emerald-100', 2: 'bg-sky-700 text-sky-100', 3: 'bg-violet-700 text-violet-100' };
@@ -12109,6 +12142,7 @@ export default function HanziSamurai() {
                   setSentenceFeedback(null);
                   setOrderingPlaced([]);
                   setForgeCheckpoint(false);
+                  forgeExerciseStartRef.current = Date.now();
                   setGameState('sentenceForge');
                 }
               }}
@@ -12149,6 +12183,27 @@ export default function HanziSamurai() {
     const SPICE_COLORS = { 1: '74,222,128', 2: '251,191,36', 3: '251,146,60', 4: '239,68,68', 5: '244,63,94' };
     const spiceRgb = SPICE_COLORS[forgeSpice] || '251,146,60';
 
+    // ── Track grammar patterns from exercise tokens ──
+    const trackGrammar = (ex, correct) => {
+      if (!ex?.tokens) return;
+      const updates = {};
+      for (const t of ex.tokens) {
+        if ((t.type === 'particle' && PARTICLE_GRAMMAR[t.hanzi]) || (t.type === 'preposition' && PREPOSITION_GRAMMAR[t.hanzi])) {
+          const key = t.hanzi;
+          const prev = grammarMap[key] || { hits: 0, misses: 0, lastSeen: 0, streak: 0 };
+          updates[key] = {
+            hits: prev.hits + (correct ? 1 : 0),
+            misses: prev.misses + (correct ? 0 : 1),
+            lastSeen: Date.now(),
+            streak: correct ? prev.streak + 1 : 0,
+          };
+        }
+      }
+      if (Object.keys(updates).length > 0) {
+        setGrammarMap(prev => ({ ...prev, ...updates }));
+      }
+    };
+
     // ── Skip / proceed to next stage ──
     const finishSentenceForge = () => {
       setSentenceExercises([]);
@@ -12172,6 +12227,7 @@ export default function HanziSamurai() {
     // ── Handle cloze answer selection ──
     const handleClozeSelect = (option, idx) => {
       if (sentenceFeedback) return; // already answered
+      const responseTimeMs = forgeExerciseStartRef.current > 0 ? Date.now() - forgeExerciseStartRef.current : undefined;
       setSentenceAnswer(idx);
       const correct = option.correct;
       setSentenceFeedback(correct ? 'correct' : 'wrong');
@@ -12182,11 +12238,11 @@ export default function HanziSamurai() {
         streak: correct ? prev.streak + 1 : 0,
       }));
       setSentenceResults(prev => [...prev, { correct, exercise }]);
-      // Update SRS mastery for the exercised word
+      trackGrammar(exercise, correct);
+      // Update SRS mastery for the exercised word → recall skill (cloze = produce the right word)
       if (exercise.sourceWord) {
         const newMap = { ...srsMap };
-        const card = newMap[exercise.sourceWord] || newSrsCard();
-        newMap[exercise.sourceWord] = sm2Update(card, correct ? 4 : 1);
+        newMap[exercise.sourceWord] = updateSrsSkill(newMap[exercise.sourceWord], 'recall', correct ? 4 : 1, { isContext: true, responseTimeMs, confusedWithId: (!correct && option.id) ? option.id : undefined });
         setSrsMap(newMap);
       }
     };
@@ -12204,6 +12260,7 @@ export default function HanziSamurai() {
     // ── Check ordering answer (auto-triggered when all placed) ──
     const checkOrdering = (placed) => {
       if (!exercise || exercise.type !== 'ordering') return;
+      const responseTimeMs = forgeExerciseStartRef.current > 0 ? Date.now() - forgeExerciseStartRef.current : undefined;
       const correctOrder = exercise.tokens.map(t => t.hanzi).join('');
       const playerOrder = placed.map(si => exercise.tokens[exercise.shuffledIndices[si]].hanzi).join('');
       const correct = playerOrder === correctOrder;
@@ -12215,11 +12272,11 @@ export default function HanziSamurai() {
         streak: correct ? prev.streak + 1 : 0,
       }));
       setSentenceResults(prev => [...prev, { correct, exercise }]);
-      // Update SRS mastery for the exercised word
+      trackGrammar(exercise, correct);
+      // Update SRS mastery → recognition skill (ordering = rearrange visible hanzi)
       if (exercise.sourceWord) {
         const newMap = { ...srsMap };
-        const card = newMap[exercise.sourceWord] || newSrsCard();
-        newMap[exercise.sourceWord] = sm2Update(card, correct ? 4 : 1);
+        newMap[exercise.sourceWord] = updateSrsSkill(newMap[exercise.sourceWord], 'recognition', correct ? 4 : 1, { isContext: true, responseTimeMs });
         setSrsMap(newMap);
       }
     };
@@ -12227,6 +12284,7 @@ export default function HanziSamurai() {
     // ── Handle typing exercise submit ──
     const handleTypingSubmit = () => {
       if (!exercise || exercise.type !== 'typing' || sentenceFeedback) return;
+      const responseTimeMs = forgeExerciseStartRef.current > 0 ? Date.now() - forgeExerciseStartRef.current : undefined;
       const cleaned = typingInput.trim().replace(/[。，！？、；：""''（）…—\s]/g, '');
       // Accept exact match OR any synonym of the expected answer
       let correct = cleaned === exercise.answer;
@@ -12248,10 +12306,11 @@ export default function HanziSamurai() {
         streak: correct ? prev.streak + 1 : 0,
       }));
       setSentenceResults(prev => [...prev, { correct, exercise }]);
+      trackGrammar(exercise, correct);
+      // Update SRS mastery → recall skill (typing = produce hanzi from memory)
       if (exercise.sourceWord) {
         const newMap = { ...srsMap };
-        const card = newMap[exercise.sourceWord] || newSrsCard();
-        newMap[exercise.sourceWord] = sm2Update(card, correct ? 4 : 1);
+        newMap[exercise.sourceWord] = updateSrsSkill(newMap[exercise.sourceWord], 'recall', correct ? 4 : 1, { isContext: true, responseTimeMs });
         setSrsMap(newMap);
       }
     };
@@ -12259,6 +12318,7 @@ export default function HanziSamurai() {
     // ── Handle listening exercise selection ──
     const handleListeningSelect = (option) => {
       if (sentenceFeedback) return;
+      const responseTimeMs = forgeExerciseStartRef.current > 0 ? Date.now() - forgeExerciseStartRef.current : undefined;
       const correct = option.correct;
       setSentenceFeedback(correct ? 'correct' : 'wrong');
       playSound(correct ? 'collect' : 'damage');
@@ -12268,10 +12328,11 @@ export default function HanziSamurai() {
         streak: correct ? prev.streak + 1 : 0,
       }));
       setSentenceResults(prev => [...prev, { correct, exercise }]);
+      trackGrammar(exercise, correct);
+      // Update SRS mastery → listening skill (audio → pick matching word)
       if (exercise.sourceWord) {
         const newMap = { ...srsMap };
-        const card = newMap[exercise.sourceWord] || newSrsCard();
-        newMap[exercise.sourceWord] = sm2Update(card, correct ? 4 : 1);
+        newMap[exercise.sourceWord] = updateSrsSkill(newMap[exercise.sourceWord], 'listening', correct ? 4 : 1, { isContext: true, responseTimeMs, confusedWithId: (!correct && option.id) ? option.id : undefined });
         setSrsMap(newMap);
       }
     };
@@ -12302,6 +12363,7 @@ export default function HanziSamurai() {
             setSentenceFeedback(null);
             setOrderingPlaced([]);
             setTypingInput('');
+            forgeExerciseStartRef.current = Date.now();
             return;
           }
         }
@@ -12312,6 +12374,7 @@ export default function HanziSamurai() {
         setSentenceFeedback(null);
         setOrderingPlaced([]);
         setTypingInput('');
+        forgeExerciseStartRef.current = Date.now();
       }
     };
 
@@ -12328,6 +12391,7 @@ export default function HanziSamurai() {
       setSentenceFeedback(null);
       setOrderingPlaced([]);
       setTypingInput('');
+      forgeExerciseStartRef.current = Date.now();
     };
 
     // Grammar hint for wrong answers (not applicable to listening exercises which have no tokens)

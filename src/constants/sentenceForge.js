@@ -135,7 +135,7 @@ function generateClozeExercise(sentence, tokens, sourceWordId, knownHanzi, numDi
     if (v.type !== targetType) continue;
     if (!knownHanzi.has(v.hanzi) && !CORE_FUNCTION_WORDS.has(v.hanzi)) continue;
     if (Math.abs((v.hsk || 1) - targetHsk) > 1) continue;
-    distractors.push({ hanzi: v.hanzi, pinyin: v.pinyin, english: v.english });
+    distractors.push({ hanzi: v.hanzi, pinyin: v.pinyin, english: v.english, id: v.id });
     used.add(v.hanzi);
   }
 
@@ -145,14 +145,14 @@ function generateClozeExercise(sentence, tokens, sourceWordId, knownHanzi, numDi
       if (distractors.length >= numDistractors) break;
       if (used.has(v.hanzi)) continue;
       if (!knownHanzi.has(v.hanzi) && !CORE_FUNCTION_WORDS.has(v.hanzi)) continue;
-      distractors.push({ hanzi: v.hanzi, pinyin: v.pinyin, english: v.english });
+      distractors.push({ hanzi: v.hanzi, pinyin: v.pinyin, english: v.english, id: v.id });
       used.add(v.hanzi);
     }
   }
 
   // Shuffle options
   const options = [
-    { hanzi: answer.hanzi, pinyin: answer.pinyin, english: answer.english, correct: true },
+    { hanzi: answer.hanzi, pinyin: answer.pinyin, english: answer.english, id: answer.id, correct: true },
     ...distractors.map(d => ({ ...d, correct: false })),
   ];
   for (let i = options.length - 1; i > 0; i--) {

@@ -5,7 +5,7 @@ import { HANZI_TO_IDS, VOCAB_BY_ID } from '../constants/vocabData.js';
 import { auth, saveToCloud, deleteCloudSave } from '../firebase';
 
 export const SAVE_KEY = 'hanziSamurai_save';
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 export const defaultStats = () => ({
   gamesPlayed: 0,
@@ -17,13 +17,14 @@ export const defaultStats = () => ({
 });
 
 export const saveGame = (stageNum, srsMap, stats, hskLevels) => {
-  const data = { version: SAVE_VERSION, stageNum, srsMap, stats: stats || defaultStats(), sentenceStats: { attempted: 0, correct: 0, streak: 0 }, chatStats: { messagesExchanged: 0, sessionsStarted: 0 }, encounteredDialogues: [], hskLevels: hskLevels || null, timestamp: Date.now() };
+  const data = { version: SAVE_VERSION, stageNum, srsMap, stats: stats || defaultStats(), sentenceStats: { attempted: 0, correct: 0, streak: 0 }, chatStats: { messagesExchanged: 0, sessionsStarted: 0 }, grammarMap: {}, encounteredDialogues: [], hskLevels: hskLevels || null, timestamp: Date.now() };
   // Preserve existing fields from current save
   try {
     const existing = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
     if (existing.encounteredDialogues) data.encounteredDialogues = existing.encounteredDialogues;
     if (existing.sentenceStats) data.sentenceStats = existing.sentenceStats;
     if (existing.chatStats) data.chatStats = existing.chatStats;
+    if (existing.grammarMap) data.grammarMap = existing.grammarMap;
     if (existing.stats && !stats) data.stats = existing.stats;
     if (existing.hskLevels && !hskLevels) data.hskLevels = existing.hskLevels;
   } catch (e) {}
@@ -96,9 +97,33 @@ export const loadGame = () => {
       if (!data.chatStats) data.chatStats = { messagesExchanged: 0, sessionsStarted: 0 };
       data.version = 6;
     }
+    // Migrate v6 → v7: flat SRS cards → multi-dimensional per-skill cards
+    if (data.version < 7) {
+      const newSrs = {};
+      for (const [id, card] of Object.entries(data.srsMap)) {
+        if (card && typeof card === 'object') {
+          const flat = {
+            interval: card.interval || 0, repetitions: card.repetitions || 0,
+            easeFactor: card.easeFactor || 2.5, nextReview: card.nextReview || 0,
+            lastSeen: card.lastSeen || 0,
+          };
+          newSrs[id] = {
+            recall: { ...flat }, recognition: { ...flat }, listening: { ...flat },
+            context: { isolationHits: 0, isolationMisses: 0, contextHits: 0, contextMisses: 0 },
+            speed: { recall: null, recognition: null, listening: null },
+            confusedWith: {},
+            lastSeen: flat.lastSeen,
+          };
+        }
+      }
+      data.srsMap = newSrs;
+      if (!data.grammarMap) data.grammarMap = {};
+      data.version = 7;
+    }
     if (!data.stats) data.stats = defaultStats();
     if (!data.sentenceStats) data.sentenceStats = { attempted: 0, correct: 0, streak: 0 };
     if (!data.chatStats) data.chatStats = { messagesExchanged: 0, sessionsStarted: 0 };
+    if (!data.grammarMap) data.grammarMap = {};
     if (!data.encounteredDialogues) data.encounteredDialogues = [];
     if (data.hskLevels && !Array.isArray(data.hskLevels)) data.hskLevels = null;
     return data;
