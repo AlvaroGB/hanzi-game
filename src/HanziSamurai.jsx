@@ -5422,11 +5422,27 @@ export default function HanziSamurai() {
       // Apply screen shake + camera zoom
       screenShake.update();
       const shakeOffset = screenShake.getOffset();
-      // SAFETY: reset transform to clean DPR base before camera.apply().
-      // If a previous frame threw between camera.apply(ctx.save) and
-      // ctx.restore(), the save-stack would be corrupted. This forces a
-      // known-good state so transforms never accumulate across frames.
+      // NUCLEAR FRAME RESET: drain the entire canvas save stack left by
+      // previous frames.  If any drawing code threw between a ctx.save() and
+      // its matching ctx.restore(), orphaned saves accumulate on the stack
+      // forever — leaking clip regions, alpha, composite-ops, and transforms.
+      // On mobile this compounds fast (touch-timing errors, NaN coords, etc.)
+      // causing the classic "canvas flying around / duplicating" corruption.
+      // restore() is a harmless no-op once the stack is empty, so a bounded
+      // loop is cheap and guaranteed to leave us at stack-depth 0.
+      for (let _drain = 0; _drain < 64; _drain++) ctx.restore();
+      // Force clean visual state — setTransform fixes transforms; we also
+      // reset every mutable context property that could have leaked.
+      // Use identity transform + full backing-store clear to wipe ANY
+      // leftover pixels (clips are gone after drain, so clear reaches everything).
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.shadowBlur = 0;
+      ctx.shadowColor = 'rgba(0,0,0,0)';
+      ctx.filter = 'none';
       // Theme must be declared OUTSIDE the camera try-finally block because
       // the stage intro overlay (after camera restore) also references it.
       const theme = LOCATION_THEMES[stage.themeIdx ?? ((stageNumRef.current - 1) % LOCATION_THEMES.length)];
@@ -6713,6 +6729,7 @@ export default function HanziSamurai() {
       }
 
       s.enemies.forEach(e => {
+        ctx.save(); // anchor save — restored in finally so leaked inner saves + clips can't escape
         try { // per-enemy error isolation — one bad enemy can't kill the whole frame
         if (e.hp <= 0 && !e.dying) return;
         // During last stand, still draw all enemies (they're frozen, not vanished)
@@ -6952,9 +6969,21 @@ export default function HanziSamurai() {
           ctx.fillText(e.dlg.pinyin, e.x + e.w / 2, dy + 31);
           ctx.textAlign = 'left'; ctx.globalAlpha = 1;
         }
-        } catch (eErr) { console.error('Enemy draw error:', e?.type, eErr); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
+        } catch (eErr) {
+          console.error('Enemy draw error:', e?.type, eErr);
+        } finally {
+          // Pop anchor save (or the most recent leaked inner save on error).
+          // If inner saves leaked, some remain on the stack this frame but the
+          // frame-start drain loop clears them at the next frame boundary.
+          ctx.restore();
+          // Force-reset visual properties that leak through the save stack
+          ctx.globalAlpha = 1;
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.shadowBlur = 0;
+        }
       });
 
+      ctx.save(); // anchor save for player
       try {
       if (s.iframes === 0 || s.frame % 4 < 2) {
         const playerPose = getPlayerPose(s.animState, s.animFrame, s.facing);
@@ -6964,7 +6993,14 @@ export default function HanziSamurai() {
           particles.spawn('dust', s.px + s.pw / 2, s.py + s.ph, { count: 2 });
         }
       }
-      } catch (pErr) { console.error('Player draw error:', pErr); }
+      } catch (pErr) {
+        console.error('Player draw error:', pErr);
+      } finally {
+        ctx.restore();
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.shadowBlur = 0;
+      }
 
       // === LAST STAND — knowledge test overlay ===
       if (s.masterEncounter) {
@@ -7120,6 +7156,7 @@ export default function HanziSamurai() {
       } finally { ctx.restore(); } // ← camera restore ALWAYS runs (matches try after camera.apply)
 
       // ===== HUD — MODERN MINIMAL FLOATING PILLS =====
+      ctx.save(); // anchor save for HUD
       try {
       {
       const mob = isMobileRef.current;
@@ -7420,7 +7457,14 @@ export default function HanziSamurai() {
         ctx.fillRect(0, 0, W, H);
       }
 
-      } catch (hudErr) { console.error('HUD draw error:', hudErr); }
+      } catch (hudErr) {
+        console.error('HUD draw error:', hudErr);
+      } finally {
+        ctx.restore();
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.shadowBlur = 0;
+      }
 
       // ===== STAGE INTRO CARD (tap to start) =====
       // Fade out counter after dismiss
@@ -7494,9 +7538,16 @@ export default function HanziSamurai() {
 
       } catch (err) {
         console.error('Game loop error:', err);
-        // Nuclear safety: force-reset canvas transform so next frame
-        // starts clean even if every other safeguard somehow failed.
-        try { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); } catch (_) {}
+        // Nuclear safety: drain save stack + reset all canvas state
+        try {
+          for (let _d = 0; _d < 64; _d++) ctx.restore();
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.globalAlpha = 1;
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.shadowBlur = 0;
+          ctx.shadowColor = 'rgba(0,0,0,0)';
+          ctx.filter = 'none';
+        } catch (_) {}
       }
       scheduleNext();
     };
