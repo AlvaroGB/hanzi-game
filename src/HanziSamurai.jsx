@@ -12576,8 +12576,8 @@ export default function HanziSamurai() {
   if (gameState === 'forgeSpiceSelect') {
     const spiceLevels = [
       { level: 1, label: 'Mild',    desc: 'Cloze, tones & listening',        rgb: '74,222,128',  bg: 'from-emerald-950/40 to-stone-950' },
-      { level: 2, label: 'Warm',    desc: '+ ordering, translation & transform', rgb: '251,191,36',   bg: 'from-amber-950/40 to-stone-950' },
-      { level: 3, label: 'Medium',  desc: 'All 8 drill types',             rgb: '251,146,60',   bg: 'from-orange-950/40 to-stone-950' },
+      { level: 2, label: 'Warm',    desc: '+ ordering, translation, spot & transform', rgb: '251,191,36',   bg: 'from-amber-950/40 to-stone-950' },
+      { level: 3, label: 'Medium',  desc: 'All 9 drill types',             rgb: '251,146,60',   bg: 'from-orange-950/40 to-stone-950' },
       { level: 4, label: 'Hot',     desc: 'Longer, trickier',              rgb: '239,68,68',    bg: 'from-red-950/40 to-stone-950' },
       { level: 5, label: 'Inferno', desc: 'No mercy',                      rgb: '244,63,94',    bg: 'from-rose-950/40 to-stone-950' },
     ];
