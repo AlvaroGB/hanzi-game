@@ -10121,6 +10121,7 @@ export default function HanziSamurai() {
                     <div className="flex items-center gap-2 md:gap-3 px-3 md:px-5 pb-1.5 md:pb-2 flex-wrap">
                       <span className={`${dvC.badge} text-[11px] md:text-sm font-bold px-1.5 md:px-2.5 py-0.5 md:py-1 rounded`}>HSK {dvLvl}</span>
                       {dv.type && TYPE_STYLES[dv.type] && <span className={`px-1.5 md:px-2.5 py-0.5 md:py-1 rounded text-[11px] md:text-sm font-bold ${TYPE_STYLES[dv.type].bg}`}>{TYPE_STYLES[dv.type].label}</span>}
+                      {dv.register && dv.register !== 'informal' && <span className={`px-1.5 md:px-2.5 py-0.5 md:py-1 rounded text-[11px] md:text-sm font-bold ${dv.register === 'literary' ? 'bg-violet-900/60 text-violet-300' : 'bg-sky-900/60 text-sky-300'}`}>{dv.register}</span>}
                       <div className="flex items-center gap-1 md:gap-1.5">
                         <span className="text-stone-600 text-[11px] md:text-sm">Mastery</span>
                         <div className="flex gap-0.5 md:gap-1">{[...Array(5)].map((_, s) => <div key={s} className={`w-1.5 h-1.5 md:w-2.5 md:h-2.5 rounded-full ${s < dvMastery ? dvC.bar : 'bg-stone-700'}`} />)}</div>
@@ -10209,6 +10210,7 @@ export default function HanziSamurai() {
                       {TYPE_STYLES[dv.type].label}
                     </span>
                   )}
+                  {dv.register && dv.register !== 'informal' && <span className={`px-1.5 md:px-2.5 py-0.5 md:py-1 rounded text-xs md:text-sm font-bold ${dv.register === 'literary' ? 'bg-violet-900/60 text-violet-300' : 'bg-sky-900/60 text-sky-300'}`}>{dv.register}</span>}
                   <div className="flex items-center gap-1 md:gap-1.5">
                     <span className="text-stone-600 text-xs md:text-sm">Mastery</span>
                     <div className="flex gap-0.5 md:gap-1">
@@ -12136,7 +12138,7 @@ export default function HanziSamurai() {
           {frontBadges}
           <p className={`${hanziSizeClass} text-white font-bold mb-1`} style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{currentVocab.hanzi}</p>
           <p className="text-base md:text-xl text-amber-300 font-medium">{currentVocab.pinyin}</p>
-          <p className="text-sm md:text-base text-stone-400 mb-1">{currentVocab.english}</p>
+          <p className="text-sm md:text-base text-stone-400 mb-1">{currentVocab.english}{currentVocab.register && currentVocab.register !== 'informal' && <span className={`ml-1.5 text-[10px] md:text-xs px-1.5 py-0.5 rounded ${currentVocab.register === 'literary' ? 'bg-violet-900/60 text-violet-300' : 'bg-sky-900/60 text-sky-300'}`}>{currentVocab.register}</span>}</p>
           {backEnrichment}
         </div>
       );
@@ -12153,7 +12155,7 @@ export default function HanziSamurai() {
           {frontBadges}
           <p className={`${hanziSizeClass} text-white font-bold mb-1`} style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{currentVocab.hanzi}</p>
           <p className="text-base md:text-xl text-amber-300 font-medium">{currentVocab.pinyin}</p>
-          <p className="text-lg md:text-xl text-stone-200 mb-1">{currentVocab.english}</p>
+          <p className="text-lg md:text-xl text-stone-200 mb-1">{currentVocab.english}{currentVocab.register && currentVocab.register !== 'informal' && <span className={`ml-1.5 text-[10px] md:text-xs px-1.5 py-0.5 rounded ${currentVocab.register === 'literary' ? 'bg-violet-900/60 text-violet-300' : 'bg-sky-900/60 text-sky-300'}`}>{currentVocab.register}</span>}</p>
           {backEnrichment}
         </div>
       );
@@ -12241,7 +12243,7 @@ export default function HanziSamurai() {
           {frontBadges}
           <p className={`${hanziSizeClass} text-white font-bold mb-1`} style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{currentVocab.hanzi}</p>
           <p className="text-base md:text-xl text-amber-300 font-medium">{currentVocab.pinyin}</p>
-          <p className="text-sm md:text-base text-stone-400 mb-1">{currentVocab.english}</p>
+          <p className="text-sm md:text-base text-stone-400 mb-1">{currentVocab.english}{currentVocab.register && currentVocab.register !== 'informal' && <span className={`ml-1.5 text-[10px] md:text-xs px-1.5 py-0.5 rounded ${currentVocab.register === 'literary' ? 'bg-violet-900/60 text-violet-300' : 'bg-sky-900/60 text-sky-300'}`}>{currentVocab.register}</span>}</p>
           {backEnrichment}
         </div>
       );
