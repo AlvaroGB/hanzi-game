@@ -4,6 +4,7 @@
 // that teach beginners to combine words into sentences.
 // ============================================================
 import { ALL_VOCAB, VOCAB_BY_ID, EXAMPLE_SENTENCES, MULTI_MEANING, HANZI_TO_IDS } from './vocabData.js';
+import { getConfusablesForWord } from './confusables.js';
 import PARTICLE_GRAMMAR from './particleGrammar.js';
 import PREPOSITION_GRAMMAR from './prepositionGrammar.js';
 
@@ -687,24 +688,91 @@ function getGrammarHint(tokens) {
   return { word: null, pattern: 'Subject + Verb + Object', tip: 'Chinese follows Subject-Verb-Object order, like English. But time and place come BEFORE the verb.' };
 }
 
+// ── Generate a hanzi pick exercise (visual discrimination) ──
+function generateHanziPickExercise(sourceWordId) {
+  const vocab = VOCAB_BY_ID[sourceWordId];
+  if (!vocab) return null;
+  const confusableInfo = getConfusablesForWord(vocab.hanzi);
+  if (confusableInfo.length === 0) return null;
+
+  const isSingleChar = vocab.hanzi.length === 1;
+
+  if (isSingleChar) {
+    // Single char: distractors are the confusable chars directly
+    const pool = confusableInfo[0].confusables.slice();
+    // Shuffle and pick up to 3
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    const distractors = pool.slice(0, 3);
+    if (distractors.length === 0) return null;
+    const options = [...distractors.map(h => ({ hanzi: h })), { hanzi: vocab.hanzi }];
+    // Shuffle options
+    for (let i = options.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [options[i], options[j]] = [options[j], options[i]];
+    }
+    return {
+      type: 'hanziPick',
+      targetWord: { hanzi: vocab.hanzi, pinyin: vocab.pinyin, english: vocab.english, id: vocab.id },
+      options,
+      correctIdx: options.findIndex(o => o.hanzi === vocab.hanzi),
+      sourceWord: sourceWordId,
+      difficulty: vocab.hsk || 1,
+    };
+  } else {
+    // Multi-char: swap one character to create distractor words
+    // Pick a character that has confusables
+    const eligible = confusableInfo.filter(c => c.confusables.length > 0);
+    if (eligible.length === 0) return null;
+    const target = eligible[Math.floor(Math.random() * eligible.length)];
+    const charIdx = vocab.hanzi.indexOf(target.char);
+    const pool = target.confusables.slice();
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    const distractors = pool.slice(0, 3).map(confChar => {
+      const chars = [...vocab.hanzi];
+      chars[charIdx] = confChar;
+      return { hanzi: chars.join('') };
+    });
+    if (distractors.length === 0) return null;
+    const options = [...distractors, { hanzi: vocab.hanzi }];
+    for (let i = options.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [options[i], options[j]] = [options[j], options[i]];
+    }
+    return {
+      type: 'hanziPick',
+      targetWord: { hanzi: vocab.hanzi, pinyin: vocab.pinyin, english: vocab.english, id: vocab.id },
+      options,
+      correctIdx: options.findIndex(o => o.hanzi === vocab.hanzi),
+      sourceWord: sourceWordId,
+      difficulty: vocab.hsk || 1,
+    };
+  }
+}
+
 // ── Spice profiles (1-5): control difficulty, length, and exercise types ──
 const SPICE_PROFILES = {
   1: { maxDifficulty: 1, maxLen: 8,  minLen: 2, maxTokens: 5, distractors: 2, label: 'Mild',
        types: ['cloze', 'tonePick', 'listening'] },
   2: { maxDifficulty: 2, maxLen: 10, minLen: 2, maxTokens: 6, distractors: 2, label: 'Warm',
-       types: ['cloze', 'tonePick', 'listening', 'ordering', 'translationPick', 'transform'] },
+       types: ['cloze', 'tonePick', 'listening', 'ordering', 'translationPick', 'transform', 'hanziPick'] },
   3: { maxDifficulty: 3, maxLen: 12, minLen: 2, maxTokens: 8, distractors: 3, label: 'Medium',
-       types: ['cloze', 'tonePick', 'listening', 'ordering', 'translationPick', 'meaningInContext', 'extension', 'transform'] },
+       types: ['cloze', 'tonePick', 'listening', 'ordering', 'translationPick', 'meaningInContext', 'extension', 'transform', 'hanziPick'] },
   4: { maxDifficulty: 4, maxLen: 16, minLen: 3, maxTokens: 9, distractors: 3, label: 'Hot',
-       types: ['cloze', 'tonePick', 'listening', 'ordering', 'translationPick', 'meaningInContext', 'extension', 'transform'] },
+       types: ['cloze', 'tonePick', 'listening', 'ordering', 'translationPick', 'meaningInContext', 'extension', 'transform', 'hanziPick'] },
   5: { maxDifficulty: 5, maxLen: 20, minLen: 4, maxTokens: 10, distractors: 4, label: 'Inferno',
-       types: ['cloze', 'tonePick', 'listening', 'ordering', 'translationPick', 'meaningInContext', 'extension', 'transform'] },
+       types: ['cloze', 'tonePick', 'listening', 'ordering', 'translationPick', 'meaningInContext', 'extension', 'transform', 'hanziPick'] },
 };
 
 // Minimum studied words needed for each exercise type to become available
 const TYPE_THRESHOLDS = {
   cloze: 0, tonePick: 0, listening: 15, ordering: 30, translationPick: 20, meaningInContext: 30,
-  extension: 40, transform: 25,
+  extension: 40, transform: 25, hanziPick: 15,
 };
 
 // ── Main sentence selector: pick exercises for the player ──
@@ -814,6 +882,10 @@ function selectSentenceExercises(srsMap, recentWords, count, spice = 3) {
     }
     if (type === 'transform') {
       const ex = generateTransformExercise(c.sentence, c.tokens, c.sourceWord);
+      if (ex) return ex;
+    }
+    if (type === 'hanziPick') {
+      const ex = generateHanziPickExercise(c.sourceWord);
       if (ex) return ex;
     }
     if (type === 'ordering' && c.tokens.length > 3) {

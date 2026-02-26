@@ -11,6 +11,7 @@ import PREPOSITION_GRAMMAR from './constants/prepositionGrammar.js';
 import HSK_GRAMMAR from './constants/hskGrammar.js';
 import { MW_DEFS, NOUN_MW } from './constants/measureWords.js';
 import WORD_BREAKDOWN from './constants/wordBreakdown.js';
+import { getConfusablesForWord } from './constants/confusables.js';
 import ENEMY_DIALOGUES from './constants/enemyDialogues.js';
 import { selectSentenceExercises, getExerciseCount, getGrammarHint, SPICE_PROFILES } from './constants/sentenceForge.js';
 import { LOCATION_THEMES, getLocationTheme } from './constants/locationThemes.js';
@@ -9098,7 +9099,7 @@ export default function HanziSamurai() {
     let filtered = ALL_VOCAB.slice();
     if (vocabLockFilter === 'unlocked') filtered = filtered.filter(isStudied);
     if (vocabLockFilter === 'locked') filtered = filtered.filter(v => !isStudied(v));
-    if (vocabHskFilter > 0) filtered = filtered.filter(v => (v.hsk || 1) === vocabHskFilter);
+    if (vocabHskFilter > 0) filtered = filtered.filter(v => v.hsk === vocabHskFilter);
     if (vocabTypeFilter) filtered = filtered.filter(v => v.type === vocabTypeFilter);
     if (vocabTopicFilter) filtered = filtered.filter(v => v.topics && v.topics.includes(vocabTopicFilter));
     if (searchLower) {
@@ -11740,7 +11741,7 @@ export default function HanziSamurai() {
     const getCardEnrichment = (vocab) => {
       if (!vocab) return {};
       const hskColor = hskColors[vocab.hsk] || '#78716c';
-      const hskLabel = `HSK ${vocab.hsk}`;
+      const hskLabel = vocab.hsk === 0 ? 'Extra' : `HSK ${vocab.hsk}`;
       const typeStyle = vocab.type ? TYPE_STYLES[vocab.type] : null;
       const breakdown = WORD_BREAKDOWN[vocab.hanzi] || null;
       let antonym = null;
@@ -11768,7 +11769,8 @@ export default function HanziSamurai() {
         measureWord = MW_DEFS[mwKey] || null;
       }
       const disambigHint = getDisambiguationHint(vocab);
-      return { hskColor, hskLabel, typeStyle, breakdown, antonym, family, exampleSentences, measureWord, disambigHint, transitivity: vocab.transitivity };
+      const confusables = getConfusablesForWord(vocab.hanzi);
+      return { hskColor, hskLabel, typeStyle, breakdown, antonym, family, exampleSentences, measureWord, disambigHint, transitivity: vocab.transitivity, confusables };
     };
 
     const formatSrsDelta = (before, after, rating) => {
@@ -12109,6 +12111,24 @@ export default function HanziSamurai() {
             </div>
           </div>
         )}
+        {/* Confusables — easily confused characters */}
+        {enrichment.confusables && enrichment.confusables.length > 0 && (
+          <div className="rounded-lg px-3 md:px-4 py-1.5 md:py-2 bg-amber-950/30 border border-amber-600/20">
+            <div className="flex items-center justify-center gap-1.5 md:gap-2 flex-wrap">
+              <span className="text-amber-500/70 text-[11px] md:text-sm uppercase tracking-wider font-bold shrink-0">Looks like</span>
+              {enrichment.confusables.map((c, ci) => (
+                <span key={ci} className="flex items-center gap-1">
+                  <span className="text-white text-sm md:text-base font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{c.char}</span>
+                  <span className="text-amber-400/50 text-[11px] md:text-xs">≈</span>
+                  {c.confusables.slice(0, 3).map((cf, fi) => (
+                    <span key={fi} className="text-amber-300/70 text-sm md:text-base" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{cf}</span>
+                  ))}
+                  {ci < enrichment.confusables.length - 1 && <span className="text-stone-700 mx-0.5">·</span>}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
         {/* Family — collapsible, collapsed by default */}
         {showFullBack && enrichment.family && (
           <div className="rounded-lg bg-teal-950/40 border border-teal-600/20 overflow-hidden">
@@ -12187,9 +12207,10 @@ export default function HanziSamurai() {
 
     // Determine front/back content based on mode
     const hanziSizeClass = currentVocab.hanzi.length <= 2 ? 'text-4xl md:text-6xl' : currentVocab.hanzi.length === 3 ? 'text-3xl md:text-5xl' : 'text-2xl md:text-4xl';
+    const ziUnlocked = srsMap['字']?.lastSeen > 0;
     const charCountHint = currentVocab.hanzi.length === 1
-      ? '1 character'
-      : `${currentVocab.hanzi.length} characters`;
+      ? (ziUnlocked ? '1 字' : '1 character')
+      : (ziUnlocked ? `${currentVocab.hanzi.length} 字` : `${currentVocab.hanzi.length} characters`);
     let frontContent, backContent;
     if (visionsMode === 'activeRecall') {
       frontContent = (
@@ -12327,7 +12348,7 @@ export default function HanziSamurai() {
       frontContent = (
         <div className="text-center px-6 relative w-full h-full flex flex-col items-center justify-center">
           {frontBadges}
-          <p className="text-stone-600 text-xs md:text-sm mb-3 uppercase tracking-wider font-bold">What does this character mean?</p>
+          <p className="text-stone-600 text-xs md:text-sm mb-3 uppercase tracking-wider font-bold">{ziUnlocked ? 'What does this 字 mean?' : 'What does this character mean?'}</p>
           <p className="text-3xl md:text-5xl text-white font-bold mb-2 tracking-wider" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>
             {currentVocab.hanzi.split('').map((ch, i) => (
               <span key={i} className={breakdown && i === targetIdx ? 'text-violet-400 underline decoration-violet-500/50 underline-offset-4' : 'text-stone-500'}>{ch}</span>
@@ -12370,7 +12391,7 @@ export default function HanziSamurai() {
             </span>
           </div>
           <p className="text-stone-600 text-xs md:text-sm mb-3 uppercase tracking-wider font-bold">Listen and identify</p>
-          <div className="text-5xl md:text-6xl mb-3 opacity-50">🎧</div>
+          {/* headset icon removed for simplicity — speaker button is sufficient */}
           <button onClick={(e) => { e.stopPropagation(); speakChinese(currentVocab.hanzi); }} className="w-12 h-12 md:w-14 md:h-14 rounded-full flex items-center justify-center mx-auto transition-all hover:brightness-110" style={{ background: 'rgba(139,92,246,0.2)', color: '#c4b5fd', border: '1px solid rgba(139,92,246,0.25)' }}>
             <span className="text-xl md:text-2xl">🔊</span>
           </button>
@@ -12928,6 +12949,27 @@ export default function HanziSamurai() {
       }
     };
 
+    // ── Hanzi pick handler ──
+    const handleHanziPickSelect = (idx) => {
+      if (sentenceFeedback) return;
+      const responseTimeMs = forgeExerciseStartRef.current > 0 ? Date.now() - forgeExerciseStartRef.current : undefined;
+      const correct = idx === exercise.correctIdx;
+      setSentenceFeedback(correct ? 'correct' : 'wrong');
+      playSound(correct ? 'collect' : 'damage');
+      setSentenceStats(prev => ({
+        attempted: prev.attempted + 1,
+        correct: prev.correct + (correct ? 1 : 0),
+        streak: correct ? prev.streak + 1 : 0,
+      }));
+      setSentenceResults(prev => [...prev, { correct, exercise }]);
+      if (correct) setForgeFlyUp(Date.now());
+      if (exercise.sourceWord) {
+        const newMap = { ...srsMap };
+        newMap[exercise.sourceWord] = updateSrsSkill(newMap[exercise.sourceWord], 'recognition', correct ? 4 : 1, { isContext: true, responseTimeMs });
+        setSrsMap(newMap);
+      }
+    };
+
     // ── Advance to next exercise ──
     const handleNextExercise = () => {
       // Save sentenceStats periodically
@@ -13082,34 +13124,84 @@ export default function HanziSamurai() {
         <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-5 md:px-8 overflow-y-auto" style={{ animation: sentenceFeedback === 'wrong' ? 'forgeShakeWrong 0.4s ease-out' : undefined }}>
 
           {/* ===== CHECKPOINT ===== */}
-          {forgeCheckpoint && (
-            <div className="w-full max-w-md text-center" style={{ animation: 'fadeInUp 0.4s ease-out' }}>
-              <div className="text-5xl mb-4" style={{ filter: `drop-shadow(0 0 24px rgba(${spiceRgb},0.5))` }}>⚒️</div>
-              <h3 className="text-2xl font-black mb-1 tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: `rgb(${spiceRgb})` }}>Checkpoint</h3>
-              <p className="text-stone-500 text-sm mb-6">{sentenceIndex + 1} exercises completed</p>
-              <div className="rounded-3xl p-6 mb-8" style={{
+          {forgeCheckpoint && (() => {
+            const correctCount = sentenceResults.filter(r => r.correct).length;
+            const wrongCount = sentenceResults.filter(r => !r.correct).length;
+            const accuracy = sentenceResults.length > 0 ? Math.round((correctCount / sentenceResults.length) * 100) : 0;
+            const drillIcons = { cloze: '📝', ordering: '🔀', listening: '🔊', tonePick: '🎵', translationPick: '🌐', meaningInContext: '💡', extension: '🧩', transform: '🔄', hanziPick: '👁️' };
+            return (
+            <div className="w-full max-w-md flex flex-col" style={{ animation: 'fadeInUp 0.4s ease-out', maxHeight: '85vh' }}>
+              {/* Header */}
+              <div className="text-center shrink-0">
+                <div className="text-4xl mb-3" style={{ filter: `drop-shadow(0 0 24px rgba(${spiceRgb},0.5))` }}>⚒️</div>
+                <h3 className="text-2xl font-black mb-1 tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: `rgb(${spiceRgb})` }}>Checkpoint</h3>
+                <p className="text-stone-500 text-sm mb-4">{sentenceIndex + 1} exercises completed</p>
+              </div>
+
+              {/* Stats bar */}
+              <div className="rounded-2xl px-4 py-3 mb-4 shrink-0" style={{
                 background: `linear-gradient(135deg, rgba(${spiceRgb},0.1), rgba(${spiceRgb},0.04))`,
                 border: `1px solid rgba(${spiceRgb},0.2)`,
-                boxShadow: `0 8px 32px rgba(${spiceRgb},0.1)`,
               }}>
                 <div className="flex items-center justify-around text-center">
                   <div>
-                    <div className="text-4xl font-black text-emerald-400" style={{ textShadow: '0 0 20px rgba(52,211,153,0.3)' }}>{sentenceResults.filter(r => r.correct).length}</div>
-                    <div className="text-xs text-emerald-400/60 mt-1 font-medium">Correct</div>
+                    <div className="text-2xl font-black" style={{ color: `rgb(${spiceRgb})`, textShadow: `0 0 16px rgba(${spiceRgb},0.3)` }}>{accuracy}%</div>
+                    <div className="text-[10px] mt-0.5 font-medium" style={{ color: `rgba(${spiceRgb},0.5)` }}>Accuracy</div>
                   </div>
-                  <div className="w-px h-12" style={{ background: `rgba(${spiceRgb},0.2)` }} />
+                  <div className="w-px h-10" style={{ background: `rgba(${spiceRgb},0.15)` }} />
                   <div>
-                    <div className="text-4xl font-black text-red-400" style={{ textShadow: '0 0 20px rgba(248,113,113,0.3)' }}>{sentenceResults.filter(r => !r.correct).length}</div>
-                    <div className="text-xs text-red-400/60 mt-1 font-medium">Wrong</div>
+                    <div className="text-2xl font-black text-emerald-400" style={{ textShadow: '0 0 16px rgba(52,211,153,0.3)' }}>{correctCount}</div>
+                    <div className="text-[10px] text-emerald-400/60 mt-0.5 font-medium">Correct</div>
                   </div>
-                  <div className="w-px h-12" style={{ background: `rgba(${spiceRgb},0.2)` }} />
+                  <div className="w-px h-10" style={{ background: `rgba(${spiceRgb},0.15)` }} />
                   <div>
-                    <div className="text-4xl font-black" style={{ color: `rgb(${spiceRgb})`, textShadow: `0 0 20px rgba(${spiceRgb},0.3)` }}>{sentenceStats.streak > 0 ? sentenceStats.streak : '0'}</div>
-                    <div className="text-xs mt-1 font-medium" style={{ color: `rgba(${spiceRgb},0.6)` }}>{sentenceStats.streak > 0 ? '🔥 Streak' : 'Streak'}</div>
+                    <div className="text-2xl font-black text-red-400" style={{ textShadow: '0 0 16px rgba(248,113,113,0.3)' }}>{wrongCount}</div>
+                    <div className="text-[10px] text-red-400/60 mt-0.5 font-medium">Wrong</div>
+                  </div>
+                  <div className="w-px h-10" style={{ background: `rgba(${spiceRgb},0.15)` }} />
+                  <div>
+                    <div className="text-2xl font-black" style={{ color: `rgb(${spiceRgb})`, textShadow: `0 0 16px rgba(${spiceRgb},0.3)` }}>{sentenceStats.streak > 0 ? sentenceStats.streak : '0'}</div>
+                    <div className="text-[10px] mt-0.5 font-medium" style={{ color: `rgba(${spiceRgb},0.5)` }}>{sentenceStats.streak > 0 ? 'Streak' : 'Streak'}</div>
                   </div>
                 </div>
               </div>
-              <div className="flex flex-col gap-3">
+
+              {/* Per-exercise list */}
+              <div className="flex-1 overflow-y-auto mb-4 rounded-2xl" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', maxHeight: '40vh' }}>
+                <div className="space-y-1.5">
+                  {sentenceResults.map((r, ri) => {
+                    const v = VOCAB_BY_ID[r.exercise?.sourceWord];
+                    return (
+                      <div
+                        key={ri}
+                        className="flex items-center gap-2.5 rounded-lg px-3 py-1.5"
+                        style={{
+                          background: r.correct ? 'rgba(52,211,153,0.06)' : 'rgba(248,113,113,0.06)',
+                          border: `1px solid ${r.correct ? 'rgba(52,211,153,0.12)' : 'rgba(248,113,113,0.12)'}`,
+                          animation: `fadeInUp 0.3s ease-out ${ri * 0.03}s both`,
+                        }}
+                      >
+                        <span className="text-[10px] shrink-0">{drillIcons[r.exercise?.type] || '🧠'}</span>
+                        <div className="flex-1 min-w-0">
+                          {v ? (
+                            <>
+                              <span className="text-xs text-amber-300 font-medium">{v.hanzi}</span>
+                              <span className="text-[10px] text-stone-500 ml-1.5">{v.pinyin}</span>
+                            </>
+                          ) : (
+                            <span className="text-xs text-stone-400">{r.exercise?.type || 'exercise'}</span>
+                          )}
+                        </div>
+                        <span className="text-[10px] text-stone-600 shrink-0">{r.exercise?.type === 'cloze' ? 'Fill' : r.exercise?.type === 'ordering' ? 'Order' : r.exercise?.type === 'listening' ? 'Listen' : r.exercise?.type === 'tonePick' ? 'Tones' : r.exercise?.type === 'translationPick' ? 'Translate' : r.exercise?.type === 'meaningInContext' ? 'Meaning' : r.exercise?.type === 'extension' ? 'Build' : r.exercise?.type === 'transform' ? 'Transform' : r.exercise?.type === 'hanziPick' ? 'Spot' : ''}</span>
+                        <span className={`shrink-0 text-xs font-bold ${r.correct ? 'text-emerald-400' : 'text-red-400'}`}>{r.correct ? '✓' : '✗'}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Action buttons */}
+              <div className="flex flex-col gap-3 shrink-0">
                 <button onClick={handleForgeCheckpointContinue} className="w-full py-4 text-white font-bold rounded-2xl text-base transition-all active:scale-[0.97]" style={{ background: `linear-gradient(135deg, rgb(${spiceRgb}), rgba(${spiceRgb},0.6))`, boxShadow: `0 6px 24px rgba(${spiceRgb},0.35), inset 0 1px 0 rgba(255,255,255,0.15)` }}>
                   Keep forging →
                 </button>
@@ -13118,7 +13210,8 @@ export default function HanziSamurai() {
                 </button>
               </div>
             </div>
-          )}
+            );
+          })()}
 
           {/* ===== CLOZE ===== */}
           {!forgeCheckpoint && exercise && exercise.type === 'cloze' && (
@@ -13465,7 +13558,7 @@ export default function HanziSamurai() {
                     </span>
                   ))}
                 </div>
-                <div className="text-stone-400 text-sm italic">"{exercise.sentence.en}"</div>
+                {sentenceFeedback && <div className="text-stone-400 text-sm italic">"{exercise.sentence.en}"</div>}
               </div>
 
               {!sentenceFeedback ? (
@@ -13737,6 +13830,60 @@ export default function HanziSamurai() {
               </div>
             );
           })()}
+
+          {/* ===== HANZI PICK (confusable characters) ===== */}
+          {!forgeCheckpoint && exercise && exercise.type === 'hanziPick' && (
+            <div className="w-full max-w-lg" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
+              <div className="text-center mb-8 md:mb-6">
+                <div className="text-[10px] font-bold tracking-widest uppercase mb-4" style={{ color: `rgba(${spiceRgb},0.5)` }}>Pick the right hanzi</div>
+                <div className="text-lg md:text-xl text-white font-medium mb-1">{exercise.targetWord.english}</div>
+                <div className="text-stone-500 text-sm">{exercise.targetWord.pinyin}</div>
+              </div>
+
+              {!sentenceFeedback ? (
+                <div className="grid grid-cols-2 gap-3 px-4">
+                  {exercise.options.map((opt, i) => (
+                    <button
+                      key={i}
+                      onClick={() => handleHanziPickSelect(i)}
+                      className="rounded-2xl py-5 px-3 text-center active:scale-95 transition-all"
+                      style={{ background: `rgba(${spiceRgb},0.06)`, border: `1px solid rgba(${spiceRgb},0.15)`, boxShadow: '0 2px 8px rgba(0,0,0,0.2)' }}
+                      onPointerEnter={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.5)`; e.currentTarget.style.background = `rgba(${spiceRgb},0.12)`; }}
+                      onPointerLeave={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.15)`; e.currentTarget.style.background = `rgba(${spiceRgb},0.06)`; }}
+                    >
+                      <div className="text-3xl md:text-4xl font-bold text-white" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{opt.hanzi}</div>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center" style={{ animation: 'fadeInUp 0.2s ease-out' }}>
+                  {/* Show correct answer large */}
+                  <div className="text-4xl font-bold mb-1" style={{ fontFamily: "'Ma Shan Zheng', cursive", color: `rgb(${spiceRgb})`, textShadow: `0 0 20px rgba(${spiceRgb},0.3)` }}>{exercise.targetWord.hanzi}</div>
+                  <div className="text-sm mb-3" style={{ color: `rgba(${spiceRgb},0.7)` }}>{exercise.targetWord.pinyin} — {exercise.targetWord.english}</div>
+                  {/* Show the options with correct/wrong highlighting */}
+                  <div className="grid grid-cols-2 gap-2 px-6 mb-4 max-w-xs mx-auto">
+                    {exercise.options.map((opt, i) => {
+                      const isCorrect = i === exercise.correctIdx;
+                      return (
+                        <div key={i} className="rounded-xl py-2 px-2 text-center" style={{
+                          background: isCorrect ? 'rgba(52,211,153,0.12)' : 'rgba(255,255,255,0.03)',
+                          border: isCorrect ? '1px solid rgba(52,211,153,0.4)' : '1px solid rgba(255,255,255,0.06)',
+                        }}>
+                          <div className="text-xl font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive", color: isCorrect ? '#34d399' : '#78716c' }}>{opt.hanzi}</div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  {sentenceFeedback === 'correct' ? (
+                    <div className="text-emerald-400 text-xl font-black mb-5" style={{ textShadow: '0 0 20px rgba(52,211,153,0.3)' }}>✓ Correct!</div>
+                  ) : (
+                    <div className="text-red-400 text-base font-bold mb-5">✗ The correct one was: <span className="text-emerald-400">{exercise.targetWord.hanzi}</span></div>
+                  )}
+                  {nextBtn}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* No exercises edge case */}
           {!forgeCheckpoint && !exercise && (

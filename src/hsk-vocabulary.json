@@ -27249,5 +27249,72 @@
     "type": "verb",
     "topics": [],
     "transitivity": "vt"
+  },
+  {
+    "id": "瘦",
+    "hanzi": "瘦",
+    "pinyin": "shòu",
+    "hsk": 0,
+    "english": "thin, slim",
+    "type": "adjective",
+    "topics": [
+      "body"
+    ]
+  },
+  {
+    "id": "弱",
+    "hanzi": "弱",
+    "pinyin": "ruò",
+    "hsk": 0,
+    "english": "weak",
+    "type": "adjective",
+    "topics": [
+      "body"
+    ]
+  },
+  {
+    "id": "醒",
+    "hanzi": "醒",
+    "pinyin": "xǐng",
+    "hsk": 0,
+    "english": "to wake up, awake",
+    "type": "verb",
+    "topics": [
+      "daily life"
+    ],
+    "transitivity": "vi"
+  },
+  {
+    "id": "聪明",
+    "hanzi": "聪明",
+    "pinyin": "cōngming",
+    "hsk": 0,
+    "english": "smart, clever",
+    "type": "adjective",
+    "topics": [
+      "people"
+    ]
+  },
+  {
+    "id": "笨",
+    "hanzi": "笨",
+    "pinyin": "bèn",
+    "hsk": 0,
+    "english": "stupid, clumsy",
+    "type": "adjective",
+    "topics": [
+      "people"
+    ]
+  },
+  {
+    "id": "浅",
+    "hanzi": "浅",
+    "pinyin": "qiǎn",
+    "hsk": 0,
+    "english": "shallow, light (color)",
+    "type": "adjective",
+    "topics": [
+      "nature"
+    ]
   }
 ]
