@@ -237,34 +237,64 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredS
       cards: cards.sort(() => Math.random() - 0.5),
     }));
 
-  // ── Bonus drill cards: Measure Word + Antonym ──
+  // ── Bonus drill cards (order: cloze → charMeaning → antonym → MW) ──
   if (drillData) {
-    const { nounMW, mwDefs, antonymMap, vocabById } = drillData;
+    const { nounMW, mwDefs, antonymMap, vocabById, exampleSentences, wordBreakdown } = drillData;
 
-    // MW bonus: studied nouns with measure words (prefer non-个)
-    if (nounMW && mwDefs) {
-      const mwPool = studied.filter(v => {
+    // Sentence Cloze bonus: fill-in-the-blank with example sentences
+    if (exampleSentences) {
+      const clozePool = studied.filter(v => {
         if (coreIds.has(v.id)) return false;
-        const mwKeys = nounMW[v.hanzi];
-        if (!mwKeys || !mwKeys.length) return false;
-        // 90% chance to skip 个-only nouns (too easy)
-        if (mwKeys[0] === 'ge' && Math.random() > 0.1) return false;
-        return true;
+        const sents = exampleSentences[v.id];
+        if (!sents || !sents.length) return false;
+        return sents.some(s => s.zh.includes(v.hanzi) && s.zh.length >= 4);
       });
-      // Score by overdue recognition skill
-      const mwScored = mwPool.map(v => {
+      const clozeScored = clozePool.map(v => {
+        const entry = srsMap[v.id];
+        const recCard = getSkillCard(entry, 'recall');
+        const overdueDays = (now - (recCard.nextReview || 0)) / 86400000;
+        return { v, score: overdueDays + Math.random() * 0.5 };
+      }).sort((a, b) => b.score - a.score);
+      const clozeCards = clozeScored.slice(0, 2).map(s => {
+        const sents = exampleSentences[s.v.id].filter(st => st.zh.includes(s.v.hanzi) && st.zh.length >= 4);
+        // Prefer shortest sentence where hanzi appears exactly once
+        const sorted = [...sents].sort((a, b) => {
+          const aCount = a.zh.split(s.v.hanzi).length - 1;
+          const bCount = b.zh.split(s.v.hanzi).length - 1;
+          if (aCount === 1 && bCount !== 1) return -1;
+          if (bCount === 1 && aCount !== 1) return 1;
+          return a.zh.length - b.zh.length;
+        });
+        return { ...s.v, _drillType: 'cloze', _sentence: sorted[0] };
+      });
+      if (clozeCards.length > 0) {
+        clozeCards.forEach(c => coreIds.add(c.id));
+        batches.push({ skill: 'recall', mode: 'cloze', cards: clozeCards });
+      }
+    }
+
+    // Character Meaning bonus: what does a character mean inside a compound word?
+    if (wordBreakdown) {
+      const charPool = studied.filter(v => {
+        if (coreIds.has(v.id)) return false;
+        if (v.hanzi.length < 2) return false;
+        const bd = wordBreakdown[v.hanzi];
+        return bd && bd.length >= 2;
+      });
+      const charScored = charPool.map(v => {
         const entry = srsMap[v.id];
         const recCard = getSkillCard(entry, 'recognition');
         const overdueDays = (now - (recCard.nextReview || 0)) / 86400000;
         return { v, score: overdueDays + Math.random() * 0.5 };
       }).sort((a, b) => b.score - a.score);
-      const mwCards = mwScored.slice(0, 2).map(s => {
-        const mwKey = nounMW[s.v.hanzi][0];
-        return { ...s.v, _drillType: 'measureWord', _mwAnswer: mwDefs[mwKey] };
+      const charCards = charScored.slice(0, 1).map(s => {
+        const bd = wordBreakdown[s.v.hanzi];
+        const targetIdx = Math.floor(Math.random() * bd.length);
+        return { ...s.v, _drillType: 'charMeaning', _breakdown: bd, _targetChar: bd[targetIdx], _targetIdx: targetIdx };
       });
-      if (mwCards.length > 0) {
-        mwCards.forEach(c => coreIds.add(c.id));
-        batches.push({ skill: 'recognition', mode: 'measureWord', cards: mwCards });
+      if (charCards.length > 0) {
+        charCards.forEach(c => coreIds.add(c.id));
+        batches.push({ skill: 'recognition', mode: 'charMeaning', cards: charCards });
       }
     }
 
@@ -282,13 +312,38 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredS
         const overdueDays = (now - (recCard.nextReview || 0)) / 86400000;
         return { v, score: overdueDays + Math.random() * 0.5 };
       }).sort((a, b) => b.score - a.score);
-      const antCards = antScored.slice(0, 2).map(s => {
+      const antCards = antScored.slice(0, 1).map(s => {
         const antIds = antonymMap.get(s.v.id);
         const studiedAnt = antIds.map(id => vocabById[id]).find(a => a && srsMap[a.id]?.lastSeen > 0);
         return { ...s.v, _drillType: 'antonym', _antonymVocab: studiedAnt || vocabById[antIds[0]] };
       });
       if (antCards.length > 0) {
         batches.push({ skill: 'recognition', mode: 'antonym', cards: antCards });
+      }
+    }
+
+    // MW bonus: studied nouns with measure words (prefer non-个)
+    if (nounMW && mwDefs) {
+      const mwPool = studied.filter(v => {
+        if (coreIds.has(v.id)) return false;
+        const mwKeys = nounMW[v.hanzi];
+        if (!mwKeys || !mwKeys.length) return false;
+        if (mwKeys[0] === 'ge' && Math.random() > 0.1) return false;
+        return true;
+      });
+      const mwScored = mwPool.map(v => {
+        const entry = srsMap[v.id];
+        const recCard = getSkillCard(entry, 'recognition');
+        const overdueDays = (now - (recCard.nextReview || 0)) / 86400000;
+        return { v, score: overdueDays + Math.random() * 0.5 };
+      }).sort((a, b) => b.score - a.score);
+      const mwCards = mwScored.slice(0, 1).map(s => {
+        const mwKey = nounMW[s.v.hanzi][0];
+        return { ...s.v, _drillType: 'measureWord', _mwAnswer: mwDefs[mwKey] };
+      });
+      if (mwCards.length > 0) {
+        mwCards.forEach(c => coreIds.add(c.id));
+        batches.push({ skill: 'recognition', mode: 'measureWord', cards: mwCards });
       }
     }
   }

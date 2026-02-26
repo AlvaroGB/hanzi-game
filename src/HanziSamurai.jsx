@@ -8398,7 +8398,7 @@ export default function HanziSamurai() {
                 onClick={menuAction(() => {
                   if (!canEndless) return;
                   // Auto-start Smart Mix directly
-                  const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID });
+                  const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN });
                   const { batches: smartBatches } = smartResult;
                   if (!smartBatches || smartBatches.length === 0) {
                     // Fallback: open mode selection if no smart cards
@@ -8474,42 +8474,21 @@ export default function HanziSamurai() {
                 );
               })()}
 
-              {/* Tea House — warm amber/gold */}
-              {(() => {
-                const canTalk = studiedWords >= 30;
-                return (
-                  <button
-                    onClick={menuAction(() => {
-                      if (!canTalk) return;
-                      setChatMessages([]);
-                      setChatError(null);
-                      setChatInput('');
-                      setChatTranscript('');
-                      setChatLoading(false);
-                      setChatRecording(false);
-                      setChatPlayingIdx(-1);
-                      setChatGameMode(null);
-                      setChatGameData(null);
-                      setChatGamePicker(false);
-                      setChatRevealedMsgs(new Set());
-                      setChatStats(prev => ({ ...prev, sessionsStarted: prev.sessionsStarted + 1 }));
-                      setGameState('voiceChat');
-                    })}
-                    disabled={!canTalk}
-                    className={`${isPortrait ? 'py-2.5' : 'py-2'} text-sm font-bold rounded transition-all text-left px-3`}
-                    style={{
-                      background: canTalk ? '#4a3a1a' : '#2a1a12',
-                      color: canTalk ? '#e8c868' : '#5a4a3a',
-                      borderLeft: canTalk ? '3px solid #c8a050' : '3px solid #3a2a1a',
-                      cursor: canTalk ? 'pointer' : 'not-allowed',
-                      opacity: canTalk ? 1 : 0.5,
-                    }}
-                  >
-                    <span className="block whitespace-nowrap">🍵 Tea House</span>
-                    {!canTalk && <span className="block text-[9px] font-normal" style={{ color: '#5a4a3a' }}>{studiedWords}/30 words</span>}
-                  </button>
-                );
-              })()}
+              {/* Tea House — temporarily disabled (ElevenLabs credits exhausted) */}
+              <button
+                disabled
+                className={`${isPortrait ? 'py-2.5' : 'py-2'} text-sm font-bold rounded transition-all text-left px-3`}
+                style={{
+                  background: '#2a1a12',
+                  color: '#5a4a3a',
+                  borderLeft: '3px solid #3a2a1a',
+                  cursor: 'not-allowed',
+                  opacity: 0.5,
+                }}
+              >
+                <span className="block whitespace-nowrap">🍵 Tea House</span>
+                <span className="block text-[9px] font-normal" style={{ color: '#5a4a3a' }}>Coming back soon</span>
+              </button>
 
               {/* Library — forest green */}
               <button
@@ -11609,12 +11588,22 @@ export default function HanziSamurai() {
       if (!currentCard) return;
       const responseTimeMs = visionsCardStartRef.current > 0 ? Date.now() - visionsCardStartRef.current : undefined;
       const newMap = { ...srsMap };
-      const drillType = currentCard._drillType; // 'measureWord' | 'antonym' | undefined
+      const drillType = currentCard._drillType; // 'measureWord' | 'antonym' | 'cloze' | 'charMeaning' | undefined
       const skillKey = getCurrentSkillKey(visionsIndex);
       const entryBefore = newMap[currentCard.id];
       let srsBefore, srsAfter;
 
-      if (drillType === 'measureWord') {
+      if (drillType === 'cloze') {
+        // Cloze drill: update recall (producing word from sentence context)
+        srsBefore = getSkillCard(entryBefore, 'recall');
+        newMap[currentCard.id] = updateSrsSkill(entryBefore, 'recall', rating, { isContext: false, responseTimeMs });
+        srsAfter = getSkillCard(newMap[currentCard.id], 'recall');
+      } else if (drillType === 'charMeaning') {
+        // Character Meaning drill: update recognition
+        srsBefore = getSkillCard(entryBefore, 'recognition');
+        newMap[currentCard.id] = updateSrsSkill(entryBefore, 'recognition', rating, { isContext: false, responseTimeMs });
+        srsAfter = getSkillCard(newMap[currentCard.id], 'recognition');
+      } else if (drillType === 'measureWord') {
         // MW drill: update recognition for the noun (front word)
         srsBefore = getSkillCard(entryBefore, 'recognition');
         newMap[currentCard.id] = updateSrsSkill(entryBefore, 'recognition', rating, { isContext: false, responseTimeMs });
@@ -11761,7 +11750,7 @@ export default function HanziSamurai() {
     // ── MODE SELECT ──
     if (!visionsMode) {
       // Smart selection: analyze weakest skills across studied vocab
-      const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID });
+      const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN });
       const { recommendedMode, skillBreakdown, batches: smartBatches } = smartResult;
       const totalSmartCards = smartBatches ? smartBatches.reduce((s, b) => s + b.cards.length, 0) : 0;
       const modes = [
@@ -11938,7 +11927,7 @@ export default function HanziSamurai() {
                     style={{ animation: `fadeInUp 0.3s ease-out ${ri * 0.04}s both` }}
                   >
                     <span className="text-lg md:text-xl text-white font-bold shrink-0 w-12 md:w-14 text-right" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{v.hanzi}</span>
-                    {r.drillType && <span className="text-[10px] shrink-0">{r.drillType === 'measureWord' ? '📏' : '🔄'}</span>}
+                    {r.drillType && <span className="text-[10px] shrink-0">{r.drillType === 'cloze' ? '📝' : r.drillType === 'charMeaning' ? '🔤' : r.drillType === 'measureWord' ? '📏' : '🔄'}</span>}
                     <div className="flex-1 min-w-0">
                       <span className="text-xs md:text-sm text-amber-300 block truncate">{v.pinyin}</span>
                       <span className="text-[11px] md:text-xs text-stone-500 block truncate">{v.english?.split(/[,;]/)[0]}</span>
@@ -11965,7 +11954,7 @@ export default function HanziSamurai() {
                 onClick={() => {
                   if (visionsSmartMix) {
                     // Re-run full smart selection with batches
-                    const { batches: newBatches } = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID });
+                    const { batches: newBatches } = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN });
                     if (!newBatches || newBatches.length === 0) return;
                     const allCards = [];
                     const boundaries = [];
@@ -12220,6 +12209,79 @@ export default function HanziSamurai() {
           {backEnrichment}
         </div>
       );
+    } else if (visionsMode === 'cloze') {
+      // Sentence Cloze drill: fill in the blank
+      const sentence = currentVocab._sentence;
+      const blankedZh = sentence ? sentence.zh.replace(currentVocab.hanzi, '______') : '';
+      frontContent = (
+        <div className="text-center px-6 relative w-full h-full flex flex-col items-center justify-center">
+          {frontBadges}
+          <p className="text-stone-600 text-xs md:text-sm mb-3 uppercase tracking-wider font-bold">Fill in the blank</p>
+          <p className="text-xl md:text-2xl text-stone-200 leading-relaxed mb-3" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{blankedZh}</p>
+          {sentence && <p className="text-xs md:text-sm text-stone-500 leading-relaxed">{sentence.en}</p>}
+          <p className="text-stone-600 text-[11px] md:text-xs mt-3 tracking-wide">{currentVocab.hanzi.length} 字</p>
+        </div>
+      );
+      backContent = (
+        <div className="text-center w-full h-full flex flex-col items-center visions-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
+          {frontBadges}
+          {sentence && (
+            <p className="text-lg md:text-xl text-stone-300 leading-relaxed mb-1" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>
+              {sentence.zh.split(currentVocab.hanzi).map((part, i, arr) => (
+                <span key={i}>{part}{i < arr.length - 1 && <span className="text-amber-300 font-bold">{currentVocab.hanzi}</span>}</span>
+              ))}
+            </p>
+          )}
+          {sentence?.py && <p className="text-xs md:text-sm text-amber-300/50 mb-3">{sentence.py}</p>}
+          <div className="bg-amber-900/25 border border-amber-600/30 rounded-xl px-5 py-3 mb-3">
+            <p className="text-2xl md:text-3xl text-amber-300 font-bold mb-1" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{currentVocab.hanzi}</p>
+            <p className="text-sm md:text-base text-amber-400/70">{currentVocab.pinyin}</p>
+            <p className="text-xs text-stone-400">{currentVocab.english}</p>
+          </div>
+          {backEnrichment}
+        </div>
+      );
+    } else if (visionsMode === 'charMeaning') {
+      // Character Meaning drill: what does this character mean?
+      const breakdown = currentVocab._breakdown;
+      const targetChar = currentVocab._targetChar;
+      const targetIdx = currentVocab._targetIdx;
+      frontContent = (
+        <div className="text-center px-6 relative w-full h-full flex flex-col items-center justify-center">
+          {frontBadges}
+          <p className="text-stone-600 text-xs md:text-sm mb-3 uppercase tracking-wider font-bold">What does this character mean?</p>
+          <p className="text-3xl md:text-5xl text-white font-bold mb-2 tracking-wider" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>
+            {currentVocab.hanzi.split('').map((ch, i) => (
+              <span key={i} className={breakdown && i === targetIdx ? 'text-violet-400 underline decoration-violet-500/50 underline-offset-4' : 'text-stone-500'}>{ch}</span>
+            ))}
+          </p>
+          <p className="text-sm md:text-base text-stone-500 mt-1">{currentVocab.english}</p>
+        </div>
+      );
+      backContent = (
+        <div className="text-center w-full h-full flex flex-col items-center visions-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
+          {frontBadges}
+          <p className={`${hanziSizeClass} text-white font-bold mb-2`} style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{currentVocab.hanzi}</p>
+          <p className="text-sm md:text-base text-stone-400 mb-3">{currentVocab.english}</p>
+          {breakdown && (
+            <div className="bg-violet-900/20 border border-violet-600/30 rounded-xl px-5 py-3 mb-3 w-full max-w-xs">
+              <div className="flex items-center justify-center gap-1 flex-wrap">
+                {breakdown.map((part, i) => (
+                  <span key={i} className="flex flex-col items-center">
+                    <span className={`text-2xl md:text-3xl font-bold ${i === targetIdx ? 'text-violet-300' : 'text-stone-400'}`} style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{part.char}</span>
+                    <span className={`text-[11px] md:text-xs ${i === targetIdx ? 'text-violet-400 font-bold' : 'text-stone-500'}`}>{part.meaning}</span>
+                    {i < breakdown.length - 1 && <span className="text-stone-600 text-xs mx-0.5">+</span>}
+                  </span>
+                ))}
+              </div>
+              <p className="text-xs text-stone-500 mt-2 border-t border-violet-800/30 pt-2">
+                {breakdown.map(p => p.meaning).join(' + ')} → {currentVocab.english}
+              </p>
+            </div>
+          )}
+          {backEnrichment}
+        </div>
+      );
     } else {
       // listening
       frontContent = (
@@ -12271,7 +12333,7 @@ export default function HanziSamurai() {
                 <span className="text-amber-400/70 text-[9px] font-bold uppercase tracking-wider block">Smart Mix — Batch {visionsBatchIndex + 1}/{visionsBatches.length}</span>
               )}
               <span className="text-violet-300 text-xs font-bold tracking-wider" style={{ fontFamily: "'Cinzel', serif" }}>
-                {visionsMode === 'activeRecall' ? '📖 Active Recall' : visionsMode === 'recognition' ? '👁️ Recognition' : visionsMode === 'measureWord' ? '📏 Measure Word' : visionsMode === 'antonym' ? '🔄 Antonym' : '🎧 Listening'}
+                {visionsMode === 'activeRecall' ? '📖 Active Recall' : visionsMode === 'recognition' ? '👁️ Recognition' : visionsMode === 'cloze' ? '📝 Sentence Cloze' : visionsMode === 'charMeaning' ? '🔤 Character Meaning' : visionsMode === 'measureWord' ? '📏 Measure Word' : visionsMode === 'antonym' ? '🔄 Antonym' : '🎧 Listening'}
               </span>
               <span className="text-stone-600 text-[10px] block">{visionsIndex + 1} / {visionsCards.length}</span>
             </div>
