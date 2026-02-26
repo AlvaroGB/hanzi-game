@@ -412,6 +412,242 @@ function generateMeaningInContextExercise(sentence, tokens, sourceWordId) {
   };
 }
 
+// ── Generate a progressive extension exercise ──
+// Player builds a sentence step-by-step: start with core (subject+verb+object),
+// then insert extensions (time, place, manner, particles) one at a time.
+function generateExtensionExercise(sentence, tokens, sourceWordId) {
+  if (tokens.length < 3) return null;
+
+  // Extension-classifiable token types
+  const TIME_WORDS = new Set(['今天', '明天', '昨天', '现在', '以前', '以后', '每天', '每年', '刚才', '马上', '已经', '常常', '经常', '总是', '一直', '平时', '有时候', '最近']);
+  const MANNER_ADVERBS = new Set(['很', '也', '都', '真', '非常', '特别', '比较', '最', '更', '太', '还', '又', '再', '才', '就', '只', '一起']);
+  const LOCATION_PREPS = new Set(['在', '从', '到', '往', '向', '对', '跟', '和', '给', '离', '把', '被']);
+
+  // Step 1: pre-classify known extension tokens FIRST, before core detection
+  const roles = new Array(tokens.length).fill(null);
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    // Sentence-final particles
+    if (t.type === 'particle' && (t.hanzi === '吗' || t.hanzi === '呢' || t.hanzi === '吧' || t.hanzi === '啊')) { roles[i] = 'final_particle'; continue; }
+    // Verb-attached particles
+    if (t.type === 'particle' && (t.hanzi === '了' || t.hanzi === '过' || t.hanzi === '着')) { roles[i] = 'verb_particle'; continue; }
+    // Structural
+    if (t.hanzi === '的' || t.hanzi === '得') { roles[i] = 'core'; continue; }
+    // Negation markers → extension
+    if (t.hanzi === '不' || t.hanzi === '没' || t.hanzi === '没有') { roles[i] = 'negation'; continue; }
+    // Time words → extension
+    if (TIME_WORDS.has(t.hanzi) || t.type === 'time') { roles[i] = 'time'; continue; }
+    // Manner adverbs → extension
+    if (MANNER_ADVERBS.has(t.hanzi)) { roles[i] = 'manner'; continue; }
+    // Adverbs → extension
+    if (t.type === 'adverb') { roles[i] = 'manner'; continue; }
+    // Prepositions → extension
+    if (t.type === 'preposition' || LOCATION_PREPS.has(t.hanzi)) { roles[i] = 'location'; continue; }
+  }
+
+  // Step 2: among the remaining un-classified tokens, identify core (subject + verb/adj + object)
+  let foundSubject = false, foundPredicate = false, foundObject = false;
+  for (let i = 0; i < tokens.length; i++) {
+    if (roles[i]) continue; // already extension or structural
+    const t = tokens[i];
+    if (!foundSubject && (t.type === 'pronoun' || t.type === 'noun')) {
+      roles[i] = 'core'; foundSubject = true; continue;
+    }
+    if (!foundPredicate && (t.type === 'verb' || t.type === 'adjective')) {
+      roles[i] = 'core'; foundPredicate = true; continue;
+    }
+    if (foundPredicate && !foundObject && (t.type === 'noun' || t.type === 'measure')) {
+      roles[i] = 'core'; foundObject = true; continue;
+    }
+  }
+
+  // If no predicate found, try any remaining verb
+  if (!foundPredicate) {
+    for (let i = 0; i < tokens.length; i++) {
+      if (!roles[i] && (tokens[i].type === 'verb' || tokens[i].type === 'adjective')) {
+        roles[i] = 'core'; foundPredicate = true; break;
+      }
+    }
+  }
+  if (!foundPredicate) return null;
+
+  // Step 3: everything else un-classified becomes 'extra' extension
+  for (let i = 0; i < tokens.length; i++) {
+    if (!roles[i]) roles[i] = 'extra';
+  }
+
+  // Collect core and extension indices
+  const coreIndices = [];
+  const extensionIndices = [];
+  for (let i = 0; i < tokens.length; i++) {
+    if (roles[i] === 'core') coreIndices.push(i);
+    else extensionIndices.push(i);
+  }
+
+  // Need at least 1 core + 1 extension, and at least 2 total core tokens for a meaningful base
+  if (coreIndices.length < 1 || extensionIndices.length < 1) return null;
+  // Cap at 3 extension steps (keep it manageable)
+  if (extensionIndices.length > 3) return null;
+
+  // Build steps: each extension token must be inserted into the growing sentence.
+  // The "growing sentence" starts as coreIndices, then each step inserts one token.
+  // correctPosition = where in the growing array this token belongs.
+  const LABEL_MAP = {
+    time: 'WHEN', location: 'WHERE', manner: 'HOW',
+    verb_particle: 'ASPECT', final_particle: 'TONE',
+    negation: 'NEGATE', extra: 'ADD',
+  };
+
+  // Sort extensions by their role priority (mirrors Chinese grammar order)
+  const ROLE_ORDER = { negation: 0, time: 1, location: 2, manner: 3, extra: 4, verb_particle: 5, final_particle: 6 };
+  const sortedExtensions = [...extensionIndices].sort((a, b) =>
+    (ROLE_ORDER[roles[a]] ?? 5) - (ROLE_ORDER[roles[b]] ?? 5)
+  );
+
+  // Simulate the growing sentence to compute correct insertion positions
+  const steps = [];
+  const growing = [...coreIndices]; // indices into original tokens array
+  for (const extIdx of sortedExtensions) {
+    // Find where extIdx belongs in the original token order within the growing array
+    let insertPos = growing.length; // default: end
+    for (let g = 0; g < growing.length; g++) {
+      if (growing[g] > extIdx) { insertPos = g; break; }
+    }
+    const t = tokens[extIdx];
+    steps.push({
+      tokenIndex: extIdx,
+      label: LABEL_MAP[roles[extIdx]] || 'ADD',
+      hint: `${t.hanzi} — ${t.english}`,
+      correctPosition: insertPos,
+    });
+    growing.splice(insertPos, 0, extIdx);
+  }
+
+  return {
+    type: 'extension',
+    sentence,
+    tokens,
+    coreIndices,
+    steps,
+    sourceWord: sourceWordId,
+    difficulty: getSentenceDifficulty(tokens),
+  };
+}
+
+// ── Transformation drill rules ──
+const TRANSFORM_RULES = [
+  {
+    id: 'negate_bu', label: 'Make it negative', emoji: '🚫',
+    canApply(tokens) {
+      // Need a verb, no existing negation
+      return tokens.some(t => t.type === 'verb') &&
+        !tokens.some(t => t.hanzi === '不' || t.hanzi === '没' || t.hanzi === '没有') &&
+        !tokens.some(t => t.hanzi === '了'); // 不 doesn't negate 了 sentences
+    },
+    apply(tokens) {
+      const result = [];
+      let inserted = false;
+      for (const t of tokens) {
+        if (!inserted && t.type === 'verb') {
+          result.push({ hanzi: '不', pinyin: 'bù', english: 'not', type: 'adverb', id: '不' });
+          inserted = true;
+        }
+        result.push(t);
+      }
+      return { newTokens: result, explanation: '不 goes directly before the verb to negate it' };
+    }
+  },
+  {
+    id: 'question_ma', label: 'Make it a question', emoji: '❓',
+    canApply(tokens) {
+      // No existing question markers
+      return !tokens.some(t => t.hanzi === '吗' || t.hanzi === '呢' || t.hanzi === '什么' || t.hanzi === '谁' || t.hanzi === '哪');
+    },
+    apply(tokens) {
+      const result = [...tokens];
+      // Remove sentence-final 了 if present (吗 replaces statement mood)
+      result.push({ hanzi: '吗', pinyin: 'ma', english: '(question)', type: 'particle', id: '吗' });
+      return { newTokens: result, explanation: '吗 goes at the end of a statement to turn it into a yes/no question' };
+    }
+  },
+  {
+    id: 'add_le', label: 'Mark as completed', emoji: '✅',
+    canApply(tokens) {
+      return tokens.some(t => t.type === 'verb') &&
+        !tokens.some(t => t.hanzi === '了') &&
+        !tokens.some(t => t.hanzi === '没' || t.hanzi === '没有');
+    },
+    apply(tokens) {
+      const result = [];
+      let inserted = false;
+      for (const t of tokens) {
+        result.push(t);
+        if (!inserted && t.type === 'verb') {
+          result.push({ hanzi: '了', pinyin: 'le', english: '(completed)', type: 'particle', id: '了' });
+          inserted = true;
+        }
+      }
+      return { newTokens: result, explanation: '了 after a verb marks the action as completed' };
+    }
+  },
+  {
+    id: 'negate_mei', label: 'Negate the past action', emoji: '🚫',
+    canApply(tokens) {
+      // Must have 了 to negate with 没
+      return tokens.some(t => t.hanzi === '了') && tokens.some(t => t.type === 'verb') &&
+        !tokens.some(t => t.hanzi === '没' || t.hanzi === '没有' || t.hanzi === '不');
+    },
+    apply(tokens) {
+      const result = [];
+      let inserted = false;
+      for (const t of tokens) {
+        if (t.hanzi === '了') continue; // remove 了
+        if (!inserted && t.type === 'verb') {
+          result.push({ hanzi: '没', pinyin: 'méi', english: 'not (past)', type: 'adverb', id: '没' });
+          inserted = true;
+        }
+        result.push(t);
+      }
+      return { newTokens: result, explanation: '没 before the verb negates past actions — 了 is removed' };
+    }
+  },
+];
+
+// ── Generate a transformation drill exercise ──
+function generateTransformExercise(sentence, tokens, sourceWordId) {
+  if (tokens.length < 2) return null;
+
+  // Filter applicable rules
+  const applicable = TRANSFORM_RULES.filter(r => r.canApply(tokens));
+  if (applicable.length === 0) return null;
+
+  const rule = applicable[Math.floor(Math.random() * applicable.length)];
+  const { newTokens, explanation } = rule.apply(tokens);
+
+  // Create shuffled indices for the target tokens
+  const indices = newTokens.map((_, i) => i);
+  let attempts = 0;
+  do {
+    for (let i = indices.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [indices[i], indices[j]] = [indices[j], indices[i]];
+    }
+    attempts++;
+  } while (attempts < 10 && indices.every((v, i) => v === i));
+
+  return {
+    type: 'transform',
+    sentence,
+    tokens,
+    rule: { id: rule.id, label: rule.label, emoji: rule.emoji },
+    targetTokens: newTokens,
+    shuffledTargetIndices: indices,
+    explanation,
+    sourceWord: sourceWordId,
+    difficulty: getSentenceDifficulty(tokens),
+  };
+}
+
 // ── Get grammar hint for a sentence (for wrong-answer feedback) ──
 function getGrammarHint(tokens) {
   for (const t of tokens) {
@@ -433,18 +669,19 @@ const SPICE_PROFILES = {
   1: { maxDifficulty: 1, maxLen: 8,  minLen: 2, maxTokens: 5, distractors: 2, label: 'Mild',
        types: ['cloze', 'tonePick', 'listening'] },
   2: { maxDifficulty: 2, maxLen: 10, minLen: 2, maxTokens: 6, distractors: 2, label: 'Warm',
-       types: ['cloze', 'tonePick', 'listening', 'ordering', 'translationPick'] },
+       types: ['cloze', 'tonePick', 'listening', 'ordering', 'translationPick', 'transform'] },
   3: { maxDifficulty: 3, maxLen: 12, minLen: 2, maxTokens: 8, distractors: 3, label: 'Medium',
-       types: ['cloze', 'tonePick', 'listening', 'ordering', 'translationPick', 'meaningInContext'] },
+       types: ['cloze', 'tonePick', 'listening', 'ordering', 'translationPick', 'meaningInContext', 'extension', 'transform'] },
   4: { maxDifficulty: 4, maxLen: 16, minLen: 3, maxTokens: 9, distractors: 3, label: 'Hot',
-       types: ['cloze', 'tonePick', 'listening', 'ordering', 'translationPick', 'meaningInContext'] },
+       types: ['cloze', 'tonePick', 'listening', 'ordering', 'translationPick', 'meaningInContext', 'extension', 'transform'] },
   5: { maxDifficulty: 5, maxLen: 20, minLen: 4, maxTokens: 10, distractors: 4, label: 'Inferno',
-       types: ['cloze', 'tonePick', 'listening', 'ordering', 'translationPick', 'meaningInContext'] },
+       types: ['cloze', 'tonePick', 'listening', 'ordering', 'translationPick', 'meaningInContext', 'extension', 'transform'] },
 };
 
 // Minimum studied words needed for each exercise type to become available
 const TYPE_THRESHOLDS = {
   cloze: 0, tonePick: 0, listening: 15, ordering: 30, translationPick: 20, meaningInContext: 30,
+  extension: 40, transform: 25,
 };
 
 // ── Main sentence selector: pick exercises for the player ──
@@ -548,6 +785,14 @@ function selectSentenceExercises(srsMap, recentWords, count, spice = 3) {
       const ex = generateMeaningInContextExercise(c.sentence, c.tokens, c.sourceWord);
       if (ex) return ex;
     }
+    if (type === 'extension' && c.tokens.length >= 4) {
+      const ex = generateExtensionExercise(c.sentence, c.tokens, c.sourceWord);
+      if (ex) return ex;
+    }
+    if (type === 'transform') {
+      const ex = generateTransformExercise(c.sentence, c.tokens, c.sourceWord);
+      if (ex) return ex;
+    }
     if (type === 'ordering' && c.tokens.length > 3) {
       return generateOrderingExercise(c.sentence, c.tokens, c.sourceWord);
     }
@@ -576,6 +821,8 @@ export {
   generateTonePickExercise,
   generateTranslationPickExercise,
   generateMeaningInContextExercise,
+  generateExtensionExercise,
+  generateTransformExercise,
   getGrammarHint,
   selectSentenceExercises,
   getExerciseCount,

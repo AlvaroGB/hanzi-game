@@ -3445,6 +3445,12 @@ export default function HanziSamurai() {
   const [forgeCheckpoint, setForgeCheckpoint] = useState(false); // true when showing checkpoint every 20 exercises
   const [forgeSpice, setForgeSpice] = useState(3); // 1-5 spice level
   const [forgeFlyUp, setForgeFlyUp] = useState(null); // score +1 fly-up animation key
+  // Extension exercise state
+  const [extensionStep, setExtensionStep] = useState(0);
+  const [extensionStepFeedback, setExtensionStepFeedback] = useState(null); // null|'correct'|'wrong'
+  const [extensionHadError, setExtensionHadError] = useState(false);
+  // Transform exercise state (reuses orderingPlaced for tile placement)
+  const [transformPlaced, setTransformPlaced] = useState([]);
   const listeningPlayedRef = useRef(-1); // track which listening exercise index was auto-played
   // ── Voice Chat state ──
   const [chatMessages, setChatMessages] = useState([]); // { role, content, pinyin, english, newWords, audioBlob, timestamp }
@@ -11370,6 +11376,8 @@ export default function HanziSamurai() {
           setSentenceAnswer(null);
           setSentenceFeedback(null);
           setOrderingPlaced([]);
+          setExtensionStep(0); setExtensionStepFeedback(null); setExtensionHadError(false);
+          setTransformPlaced([]);
           forgeExerciseStartRef.current = Date.now();
           setGameState('sentenceForge');
           return;
@@ -11926,8 +11934,7 @@ export default function HanziSamurai() {
                     className="flex items-center gap-2.5 md:gap-3 rounded-lg px-3 md:px-4 py-1.5 md:py-2 bg-stone-900/60 border border-stone-800/40"
                     style={{ animation: `fadeInUp 0.3s ease-out ${ri * 0.04}s both` }}
                   >
-                    <span className="text-lg md:text-xl text-white font-bold shrink-0 w-12 md:w-14 text-right" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{v.hanzi}</span>
-                    {r.drillType && <span className="text-[10px] shrink-0">{r.drillType === 'cloze' ? '📝' : r.drillType === 'charMeaning' ? '🔤' : r.drillType === 'measureWord' ? '📏' : '🔄'}</span>}
+                    <span className="text-[10px] shrink-0">{r.drillType === 'cloze' ? '📝' : r.drillType === 'charMeaning' ? '🔤' : r.drillType === 'measureWord' ? '📏' : r.drillType === 'antonym' ? '🔄' : '🧠'}</span>
                     <div className="flex-1 min-w-0">
                       <span className="text-xs md:text-sm text-amber-300 block truncate">{v.pinyin}</span>
                       <span className="text-[11px] md:text-xs text-stone-500 block truncate">{v.english?.split(/[,;]/)[0]}</span>
@@ -12477,8 +12484,8 @@ export default function HanziSamurai() {
   if (gameState === 'forgeSpiceSelect') {
     const spiceLevels = [
       { level: 1, label: 'Mild',    desc: 'Cloze, tones & listening',        rgb: '74,222,128',  bg: 'from-emerald-950/40 to-stone-950' },
-      { level: 2, label: 'Warm',    desc: '+ ordering & translation',      rgb: '251,191,36',   bg: 'from-amber-950/40 to-stone-950' },
-      { level: 3, label: 'Medium',  desc: 'All 6 drill types',             rgb: '251,146,60',   bg: 'from-orange-950/40 to-stone-950' },
+      { level: 2, label: 'Warm',    desc: '+ ordering, translation & transform', rgb: '251,191,36',   bg: 'from-amber-950/40 to-stone-950' },
+      { level: 3, label: 'Medium',  desc: 'All 8 drill types',             rgb: '251,146,60',   bg: 'from-orange-950/40 to-stone-950' },
       { level: 4, label: 'Hot',     desc: 'Longer, trickier',              rgb: '239,68,68',    bg: 'from-red-950/40 to-stone-950' },
       { level: 5, label: 'Inferno', desc: 'No mercy',                      rgb: '244,63,94',    bg: 'from-rose-950/40 to-stone-950' },
     ];
@@ -12493,7 +12500,7 @@ export default function HanziSamurai() {
             <div className="text-center mb-6">
               <div className="text-4xl mb-2" style={{ filter: `drop-shadow(0 0 20px rgba(${sel.rgb},0.5))` }}>⚒️</div>
               <h2 className="text-2xl font-black tracking-wider" style={{ fontFamily: "'Cinzel', serif", color: `rgb(${sel.rgb})`, textShadow: `0 0 24px rgba(${sel.rgb},0.4)` }}>FORGE</h2>
-              <p className="text-stone-500 text-xs mt-1">Sentence building drills</p>
+              <p className="text-stone-500 text-xs mt-1">Select a difficulty level for this session:</p>
             </div>
 
             {/* Spice selector — 5 pill buttons */}
@@ -12545,6 +12552,8 @@ export default function HanziSamurai() {
                   setSentenceAnswer(null);
                   setSentenceFeedback(null);
                   setOrderingPlaced([]);
+                  setExtensionStep(0); setExtensionStepFeedback(null); setExtensionHadError(false);
+                  setTransformPlaced([]);
                   setForgeCheckpoint(false);
                   forgeExerciseStartRef.current = Date.now();
                   setGameState('sentenceForge');
@@ -12617,6 +12626,10 @@ export default function HanziSamurai() {
       setSentenceAnswer(null);
       setSentenceFeedback(null);
       setOrderingPlaced([]);
+      setExtensionStep(0);
+      setExtensionStepFeedback(null);
+      setExtensionHadError(false);
+      setTransformPlaced([]);
       setForgeCheckpoint(false);
       if (sentenceForgeMode === 'postReview') {
         const skills = selectStageSkills(ALL_VOCAB, srsMap, stageNum, hskLevels);
@@ -12772,6 +12785,78 @@ export default function HanziSamurai() {
       }
     };
 
+    // ── Handle extension exercise: user taps an insertion gap ──
+    const handleExtensionInsert = (insertPosition) => {
+      if (sentenceFeedback) return; // exercise already done
+      if (extensionStepFeedback) return; // mid-step animation
+      const step = exercise.steps[extensionStep];
+      const correct = insertPosition === step.correctPosition;
+
+      setExtensionStepFeedback(correct ? 'correct' : 'wrong');
+      if (!correct) setExtensionHadError(true);
+      playSound(correct ? 'collect' : 'damage');
+
+      // After brief delay, advance or finish
+      setTimeout(() => {
+        setExtensionStepFeedback(null);
+        if (extensionStep + 1 >= exercise.steps.length) {
+          // All steps done — set overall feedback
+          const overallCorrect = correct && !extensionHadError;
+          setSentenceFeedback(overallCorrect ? 'correct' : 'wrong');
+          playSound(overallCorrect ? 'collect' : 'damage');
+          setSentenceStats(prev => ({
+            attempted: prev.attempted + 1,
+            correct: prev.correct + (overallCorrect ? 1 : 0),
+            streak: overallCorrect ? prev.streak + 1 : 0,
+          }));
+          setSentenceResults(prev => [...prev, { correct: overallCorrect, exercise }]);
+          if (overallCorrect) setForgeFlyUp(Date.now());
+          trackGrammar(exercise, overallCorrect);
+          if (exercise.sourceWord) {
+            const newMap = { ...srsMap };
+            newMap[exercise.sourceWord] = updateSrsSkill(newMap[exercise.sourceWord], 'recognition', overallCorrect ? 4 : 1, { isContext: true });
+            setSrsMap(newMap);
+          }
+        } else {
+          setExtensionStep(prev => prev + 1);
+        }
+      }, correct ? 600 : 1000);
+    };
+
+    // ── Handle transform tile placement (separate from ordering) ──
+    const handleTransformPlace = (shuffledIdx) => {
+      if (sentenceFeedback) return;
+      setTransformPlaced(prev => [...prev, shuffledIdx]);
+    };
+    const handleTransformUnplace = (placedIdx) => {
+      if (sentenceFeedback) return;
+      setTransformPlaced(prev => prev.filter((_, i) => i !== placedIdx));
+    };
+
+    // ── Check transform answer (auto-triggered when all placed) ──
+    const checkTransform = (placed) => {
+      if (!exercise || exercise.type !== 'transform') return;
+      const responseTimeMs = forgeExerciseStartRef.current > 0 ? Date.now() - forgeExerciseStartRef.current : undefined;
+      const correctOrder = exercise.targetTokens.map(t => t.hanzi).join('');
+      const playerOrder = placed.map(si => exercise.targetTokens[exercise.shuffledTargetIndices[si]].hanzi).join('');
+      const correct = playerOrder === correctOrder;
+      setSentenceFeedback(correct ? 'correct' : 'wrong');
+      playSound(correct ? 'collect' : 'damage');
+      setSentenceStats(prev => ({
+        attempted: prev.attempted + 1,
+        correct: prev.correct + (correct ? 1 : 0),
+        streak: correct ? prev.streak + 1 : 0,
+      }));
+      setSentenceResults(prev => [...prev, { correct, exercise }]);
+      if (correct) setForgeFlyUp(Date.now());
+      trackGrammar(exercise, correct);
+      if (exercise.sourceWord) {
+        const newMap = { ...srsMap };
+        newMap[exercise.sourceWord] = updateSrsSkill(newMap[exercise.sourceWord], 'recognition', correct ? 4 : 1, { isContext: true, responseTimeMs });
+        setSrsMap(newMap);
+      }
+    };
+
     // ── Advance to next exercise ──
     const handleNextExercise = () => {
       // Save sentenceStats periodically
@@ -12797,6 +12882,8 @@ export default function HanziSamurai() {
             setSentenceAnswer(null);
             setSentenceFeedback(null);
             setOrderingPlaced([]);
+            setExtensionStep(0); setExtensionStepFeedback(null); setExtensionHadError(false);
+            setTransformPlaced([]);
             forgeExerciseStartRef.current = Date.now();
             return;
           }
@@ -12807,6 +12894,8 @@ export default function HanziSamurai() {
         setSentenceAnswer(null);
         setSentenceFeedback(null);
         setOrderingPlaced([]);
+        setExtensionStep(0); setExtensionStepFeedback(null); setExtensionHadError(false);
+        setTransformPlaced([]);
         forgeExerciseStartRef.current = Date.now();
       }
     };
@@ -12823,6 +12912,8 @@ export default function HanziSamurai() {
       setSentenceAnswer(null);
       setSentenceFeedback(null);
       setOrderingPlaced([]);
+      setExtensionStep(0); setExtensionStepFeedback(null); setExtensionHadError(false);
+      setTransformPlaced([]);
       forgeExerciseStartRef.current = Date.now();
     };
 
@@ -13338,6 +13429,243 @@ export default function HanziSamurai() {
               )}
             </div>
           )}
+
+          {/* ===== EXTENSION ===== */}
+          {!forgeCheckpoint && exercise && exercise.type === 'extension' && (() => {
+            const step = exercise.steps[extensionStep];
+            // Build the growing sentence: core + already-inserted extensions
+            const growing = [...exercise.coreIndices];
+            for (let s = 0; s < extensionStep; s++) {
+              const prev = exercise.steps[s];
+              let insertPos = growing.length;
+              for (let g = 0; g < growing.length; g++) {
+                if (growing[g] > prev.tokenIndex) { insertPos = g; break; }
+              }
+              growing.splice(insertPos, 0, prev.tokenIndex);
+            }
+            // If current step just finished correctly, include it too (for visual)
+            const showInserted = extensionStepFeedback === 'correct';
+            if (showInserted) {
+              let insertPos = growing.length;
+              for (let g = 0; g < growing.length; g++) {
+                if (growing[g] > step.tokenIndex) { insertPos = g; break; }
+              }
+              growing.splice(insertPos, 0, step.tokenIndex);
+            }
+            // Compute insertion gap positions (0 = before first, 1 = between 0 & 1, ... N = after last)
+            const gapCount = growing.length + 1;
+            const allDone = sentenceFeedback !== null;
+
+            return (
+              <div className="w-full max-w-lg" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
+                <div className="text-center mb-6">
+                  <div className="text-[10px] font-bold tracking-widest uppercase mb-4" style={{ color: `rgba(${spiceRgb},0.5)` }}>Build step by step</div>
+
+                  {/* Growing sentence with insertion gaps */}
+                  <div className="flex flex-wrap items-center justify-center gap-0 mb-6 min-h-[56px]">
+                    {!allDone && growing.map((tokenIdx, g) => (
+                      <React.Fragment key={`g${g}`}>
+                        {/* Insertion gap BEFORE this token */}
+                        <button
+                          onClick={() => handleExtensionInsert(g)}
+                          className="flex items-center justify-center mx-0.5 transition-all active:scale-110"
+                          style={{
+                            width: 24, height: 44,
+                            borderRadius: 8,
+                            background: extensionStepFeedback === 'wrong' && step.correctPosition === g
+                              ? 'rgba(52,211,153,0.25)' : 'rgba(255,255,255,0.04)',
+                            border: extensionStepFeedback === 'wrong' && step.correctPosition === g
+                              ? '2px solid rgba(52,211,153,0.6)' : '1px dashed rgba(255,255,255,0.12)',
+                            animation: extensionStepFeedback === 'wrong' && step.correctPosition === g
+                              ? 'pulse 0.6s ease-in-out 2' : undefined,
+                          }}
+                          disabled={!!extensionStepFeedback}
+                        >
+                          <span className="text-xs text-white/20">+</span>
+                        </button>
+                        {/* Token */}
+                        <div
+                          className="px-3 py-2 rounded-xl text-base font-bold text-white"
+                          style={{
+                            fontFamily: "'Ma Shan Zheng', cursive",
+                            background: tokenIdx === step?.tokenIndex && showInserted ? 'rgba(52,211,153,0.2)' : 'rgba(255,255,255,0.06)',
+                            border: tokenIdx === step?.tokenIndex && showInserted ? '1px solid rgba(52,211,153,0.4)' : '1px solid rgba(255,255,255,0.08)',
+                            animation: tokenIdx === step?.tokenIndex && showInserted ? 'fadeInUp 0.3s ease-out' : undefined,
+                          }}
+                        >
+                          {exercise.tokens[tokenIdx].hanzi}
+                        </div>
+                      </React.Fragment>
+                    ))}
+                    {/* Last insertion gap (after last token) */}
+                    {!allDone && (
+                      <button
+                        onClick={() => handleExtensionInsert(growing.length)}
+                        className="flex items-center justify-center mx-0.5 transition-all active:scale-110"
+                        style={{
+                          width: 24, height: 44, borderRadius: 8,
+                          background: extensionStepFeedback === 'wrong' && step.correctPosition === growing.length
+                            ? 'rgba(52,211,153,0.25)' : 'rgba(255,255,255,0.04)',
+                          border: extensionStepFeedback === 'wrong' && step.correctPosition === growing.length
+                            ? '2px solid rgba(52,211,153,0.6)' : '1px dashed rgba(255,255,255,0.12)',
+                        }}
+                        disabled={!!extensionStepFeedback}
+                      >
+                        <span className="text-xs text-white/20">+</span>
+                      </button>
+                    )}
+
+                    {/* All done: show full sentence */}
+                    {allDone && (
+                      <div className="flex flex-wrap items-center justify-center gap-1">
+                        {exercise.tokens.map((t, i) => (
+                          <span key={i} className="px-2 py-1 rounded-lg text-lg font-bold text-white" style={{ fontFamily: "'Ma Shan Zheng', cursive", background: 'rgba(255,255,255,0.06)' }}>{t.hanzi}</span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Step instruction */}
+                  {!allDone && step && (
+                    <div className="rounded-2xl px-5 py-4 mb-4" style={{
+                      background: extensionStepFeedback === 'wrong' ? 'rgba(239,68,68,0.08)' : `rgba(${spiceRgb},0.06)`,
+                      border: extensionStepFeedback === 'wrong' ? '1px solid rgba(239,68,68,0.3)' : `1px solid rgba(${spiceRgb},0.15)`,
+                      animation: extensionStepFeedback === 'wrong' ? 'forgeShakeWrong 0.5s ease-out' : undefined,
+                    }}>
+                      <div className="text-[10px] font-bold tracking-widest uppercase mb-1" style={{ color: `rgba(${spiceRgb},0.6)` }}>{step.label}</div>
+                      <div className="text-lg text-white font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>
+                        Where does <span style={{ color: `rgb(${spiceRgb})` }}>{exercise.tokens[step.tokenIndex].hanzi}</span> go?
+                      </div>
+                      <div className="text-xs text-stone-400 mt-1">{step.hint}</div>
+                    </div>
+                  )}
+
+                  {/* Step progress dots */}
+                  {!allDone && (
+                    <div className="flex items-center justify-center gap-2 mb-2">
+                      {exercise.steps.map((_, si) => (
+                        <div key={si} className="w-2 h-2 rounded-full transition-all" style={{
+                          background: si < extensionStep ? 'rgba(52,211,153,0.7)' : si === extensionStep ? `rgb(${spiceRgb})` : 'rgba(255,255,255,0.15)',
+                          transform: si === extensionStep ? 'scale(1.3)' : 'scale(1)',
+                        }} />
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Final feedback */}
+                  {allDone && (
+                    <div className="text-center" style={{ animation: 'fadeInUp 0.2s ease-out' }}>
+                      <div className="text-stone-500 text-sm mb-2 italic">"{exercise.sentence.en}"</div>
+                      {sentenceFeedback === 'correct' ? (
+                        <div className="text-emerald-400 text-xl font-black mb-5" style={{ textShadow: '0 0 20px rgba(52,211,153,0.3)' }}>✓ Perfect build!</div>
+                      ) : (
+                        <div className="mb-4">
+                          <div className="text-red-400 text-base font-bold mb-3">Almost — review the word order</div>
+                          {hintCard}
+                        </div>
+                      )}
+                      {nextBtn}
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* ===== TRANSFORM ===== */}
+          {!forgeCheckpoint && exercise && exercise.type === 'transform' && (() => {
+            const placedSet = new Set(transformPlaced);
+            const available = exercise.shuffledTargetIndices.map((_, i) => i).filter(i => !placedSet.has(i));
+            const allPlaced = transformPlaced.length === exercise.targetTokens.length;
+
+            if (allPlaced && !sentenceFeedback) {
+              setTimeout(() => checkTransform(transformPlaced), 150);
+            }
+
+            return (
+              <div className="w-full max-w-lg" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
+                <div className="text-center mb-6">
+                  <div className="text-[10px] font-bold tracking-widest uppercase mb-2" style={{ color: `rgba(${spiceRgb},0.5)` }}>Transform the sentence</div>
+                  {/* Original sentence */}
+                  <div className="rounded-2xl px-4 py-3 mb-4" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                    <div className="text-lg text-stone-400 font-bold mb-1" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>
+                      {exercise.tokens.map(t => t.hanzi).join('')}
+                    </div>
+                    <div className="text-xs text-stone-500 italic">"{exercise.sentence.en}"</div>
+                  </div>
+                  {/* Challenge instruction */}
+                  <div className="text-lg font-bold mb-5" style={{ color: `rgb(${spiceRgb})` }}>
+                    {exercise.rule.emoji} {exercise.rule.label}
+                  </div>
+                </div>
+
+                {/* Placed tokens (answer row) */}
+                <div className="flex flex-wrap items-center justify-center gap-2 mb-4 min-h-[52px] rounded-2xl px-3 py-3" style={{ background: 'rgba(255,255,255,0.02)', border: '1px dashed rgba(255,255,255,0.08)' }}>
+                  {transformPlaced.length === 0 && <span className="text-stone-600 text-sm">Tap tiles to build the answer...</span>}
+                  {transformPlaced.map((si, pi) => {
+                    const tokenIdx = exercise.shuffledTargetIndices[si];
+                    const t = exercise.targetTokens[tokenIdx];
+                    const isWrong = sentenceFeedback === 'wrong' && t.hanzi !== exercise.targetTokens[pi]?.hanzi;
+                    return (
+                      <button
+                        key={`p${pi}`}
+                        onClick={() => handleTransformUnplace(pi)}
+                        className="px-3 py-2 rounded-xl text-base font-bold transition-all active:scale-95"
+                        style={{
+                          fontFamily: "'Ma Shan Zheng', cursive",
+                          color: 'white',
+                          background: sentenceFeedback === 'correct' ? 'rgba(52,211,153,0.15)' : isWrong ? 'rgba(239,68,68,0.15)' : `rgba(${spiceRgb},0.12)`,
+                          border: sentenceFeedback === 'correct' ? '1px solid rgba(52,211,153,0.3)' : isWrong ? '1px solid rgba(239,68,68,0.3)' : `1px solid rgba(${spiceRgb},0.25)`,
+                          animation: sentenceFeedback === 'wrong' ? 'forgeShakeWrong 0.5s ease-out' : undefined,
+                        }}
+                        disabled={!!sentenceFeedback}
+                      >
+                        {t.hanzi}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Available tiles */}
+                {!sentenceFeedback && (
+                  <div className="flex flex-wrap items-center justify-center gap-2 mb-6">
+                    {available.map(si => {
+                      const tokenIdx = exercise.shuffledTargetIndices[si];
+                      const t = exercise.targetTokens[tokenIdx];
+                      return (
+                        <button
+                          key={`a${si}`}
+                          onClick={() => handleTransformPlace(si)}
+                          className="px-3 py-2 rounded-xl text-base font-bold transition-all active:scale-95"
+                          style={{ fontFamily: "'Ma Shan Zheng', cursive", color: 'white', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 2px 8px rgba(0,0,0,0.2)' }}
+                        >
+                          {t.hanzi}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Feedback */}
+                {sentenceFeedback && (
+                  <div className="text-center" style={{ animation: 'fadeInUp 0.2s ease-out' }}>
+                    {/* Show correct answer */}
+                    <div className="text-sm text-stone-400 mb-1">Correct: <span className="text-white font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{exercise.targetTokens.map(t => t.hanzi).join('')}</span></div>
+                    {/* Explanation */}
+                    <div className="rounded-xl px-4 py-3 mb-4 text-sm text-stone-300 italic" style={{ background: `rgba(${spiceRgb},0.06)`, border: `1px solid rgba(${spiceRgb},0.15)` }}>
+                      {exercise.explanation}
+                    </div>
+                    {sentenceFeedback === 'correct' ? (
+                      <div className="text-emerald-400 text-xl font-black mb-5" style={{ textShadow: '0 0 20px rgba(52,211,153,0.3)' }}>✓ Correct!</div>
+                    ) : (
+                      <div className="text-red-400 text-base font-bold mb-5">✗ Not quite</div>
+                    )}
+                    {nextBtn}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           {/* No exercises edge case */}
           {!forgeCheckpoint && !exercise && (

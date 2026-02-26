@@ -31,7 +31,8 @@
     "type": "verb",
     "topics": [
       "health"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "请坐",
@@ -53,7 +54,8 @@
     "type": "verb",
     "topics": [
       "thinking"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "上班",
@@ -64,7 +66,8 @@
     "type": "verb",
     "topics": [
       "work"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "这儿",
@@ -87,7 +90,8 @@
     "topics": [
       "daily life",
       "movement"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "一点儿",
@@ -118,7 +122,8 @@
     "hsk": 1,
     "english": "to hear",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "回去",
@@ -129,7 +134,8 @@
     "type": "verb",
     "topics": [
       "daily life"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "哪里",
@@ -244,7 +250,8 @@
     "type": "verb",
     "topics": [
       "social"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "下班",
@@ -255,7 +262,8 @@
     "type": "verb",
     "topics": [
       "work"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "一边",
@@ -319,7 +327,8 @@
     "type": "verb",
     "topics": [
       "thinking"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "左边",
@@ -440,7 +449,8 @@
     "topics": [
       "daily life",
       "movement"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "没什么",
@@ -462,7 +472,8 @@
     "type": "verb",
     "topics": [
       "daily life"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "汉字",
@@ -495,7 +506,8 @@
     "type": "verb",
     "topics": [
       "entertainment"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "男孩儿",
@@ -539,7 +551,8 @@
     "type": "verb",
     "topics": [
       "school"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "下次",
@@ -561,7 +574,8 @@
     "type": "verb",
     "topics": [
       "daily life"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "吃饭",
@@ -573,7 +587,8 @@
     "topics": [
       "food",
       "daily life"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "网友",
@@ -597,7 +612,8 @@
     "type": "verb",
     "topics": [
       "movement"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "走路",
@@ -608,7 +624,8 @@
     "type": "verb",
     "topics": [
       "daily life"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "外边",
@@ -692,7 +709,8 @@
     "type": "verb",
     "topics": [
       "movement"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "日期",
@@ -873,7 +891,8 @@
     "hsk": 1,
     "english": "to be at",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "在_at",
@@ -915,7 +934,8 @@
     "type": "verb",
     "topics": [
       "movement"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "到_to",
@@ -957,7 +977,8 @@
     "type": "verb",
     "topics": [
       "daily life"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "休息_rest_n",
@@ -990,7 +1011,8 @@
     "type": "verb",
     "topics": [
       "communication"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "玩儿",
@@ -1001,7 +1023,8 @@
     "type": "verb",
     "topics": [
       "entertainment"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "东西",
@@ -1021,7 +1044,8 @@
     "type": "verb",
     "topics": [
       "communication"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "路口",
@@ -1245,7 +1269,8 @@
     "type": "verb",
     "topics": [
       "school"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "得到",
@@ -1254,7 +1279,8 @@
     "hsk": 1,
     "english": "to obtain",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt/vi"
   },
   {
     "id": "后",
@@ -1308,7 +1334,8 @@
     "topics": [
       "weather",
       "nature"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "会_meet",
@@ -1317,7 +1344,8 @@
     "hsk": 1,
     "english": "to meet",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "会_can",
@@ -1401,7 +1429,8 @@
     "type": "verb",
     "topics": [
       "sports"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "课",
@@ -1424,7 +1453,8 @@
     "topics": [
       "tech",
       "communication"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "课文",
@@ -1446,7 +1476,8 @@
     "type": "verb",
     "topics": [
       "daily life"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "哥哥",
@@ -1468,7 +1499,8 @@
     "type": "verb",
     "topics": [
       "movement"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "打_play",
@@ -1477,7 +1509,8 @@
     "hsk": 1,
     "english": "to play (ball)",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "打_make",
@@ -1486,7 +1519,8 @@
     "hsk": 1,
     "english": "to make (a phone call)",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "岁",
@@ -1506,7 +1540,8 @@
     "type": "verb",
     "topics": [
       "transport"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "九",
@@ -1548,7 +1583,8 @@
     "hsk": 1,
     "english": "to want",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "要_will",
@@ -1599,7 +1635,8 @@
     "type": "verb",
     "topics": [
       "thinking"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "想_miss",
@@ -1610,7 +1647,8 @@
     "type": "verb",
     "topics": [
       "thinking"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "放学",
@@ -1621,7 +1659,8 @@
     "type": "verb",
     "topics": [
       "school"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "生病",
@@ -1632,7 +1671,8 @@
     "type": "verb",
     "topics": [
       "health"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "放假",
@@ -1643,7 +1683,8 @@
     "type": "verb",
     "topics": [
       "calendar"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "生日",
@@ -1666,7 +1707,8 @@
     "topics": [
       "daily life",
       "movement"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "树",
@@ -1718,7 +1760,8 @@
     "hsk": 1,
     "english": "to find",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "非常",
@@ -1738,7 +1781,8 @@
     "hsk": 1,
     "english": "to look for",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "医院",
@@ -1772,7 +1816,8 @@
     "type": "verb",
     "topics": [
       "movement"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "差",
@@ -1815,7 +1860,8 @@
     "type": "verb",
     "topics": [
       "movement"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "教学楼",
@@ -1860,7 +1906,8 @@
     "type": "verb",
     "topics": [
       "school"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "教_religion",
@@ -1950,7 +1997,8 @@
     "hsk": 1,
     "english": "to be",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "电",
@@ -1985,7 +2033,8 @@
     "topics": [
       "school",
       "communication"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "班",
@@ -2018,7 +2067,8 @@
     "type": "verb",
     "topics": [
       "school"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "包子",
@@ -2040,7 +2090,8 @@
     "type": "verb",
     "topics": [
       "money"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "年",
@@ -2074,7 +2125,8 @@
     "topics": [
       "school",
       "communication"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "还是",
@@ -2362,7 +2414,8 @@
     "type": "verb",
     "topics": [
       "daily life"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "送_deliver",
@@ -2371,7 +2424,8 @@
     "hsk": 1,
     "english": "to deliver",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "洗",
@@ -2383,7 +2437,8 @@
     "topics": [
       "home",
       "daily life"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "面条儿",
@@ -2427,7 +2482,8 @@
     "type": "verb",
     "topics": [
       "thinking"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "米饭",
@@ -2449,7 +2505,8 @@
     "type": "verb",
     "topics": [
       "movement"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "出去",
@@ -2461,7 +2518,8 @@
     "topics": [
       "daily life",
       "movement"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "喝",
@@ -2473,7 +2531,8 @@
     "topics": [
       "drinks",
       "daily life"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "出",
@@ -2485,7 +2544,8 @@
     "topics": [
       "daily life",
       "movement"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "话",
@@ -2506,7 +2566,8 @@
     "topics": [
       "daily life",
       "movement"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "歌",
@@ -2682,7 +2743,8 @@
     "type": "verb",
     "topics": [
       "movement"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "过_spend",
@@ -2691,7 +2753,8 @@
     "hsk": 1,
     "english": "to spend (time)",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "过_exp",
@@ -2722,7 +2785,8 @@
     "type": "verb",
     "topics": [
       "communication"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "人",
@@ -2815,7 +2879,8 @@
     "hsk": 1,
     "english": "to have",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "再见",
@@ -2855,7 +2920,8 @@
     "hsk": 2,
     "english": "to touch",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "再",
@@ -2885,7 +2951,8 @@
     "hsk": 1,
     "english": "to follow",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "跟_with",
@@ -2962,7 +3029,8 @@
     "topics": [
       "emotions",
       "relationships"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "爱_like_to",
@@ -2993,7 +3061,8 @@
     "type": "verb",
     "topics": [
       "thinking"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "爱好",
@@ -3059,7 +3128,8 @@
     "type": "verb",
     "topics": [
       "movement"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "高兴",
@@ -3081,7 +3151,8 @@
     "type": "verb",
     "topics": [
       "movement"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "国外",
@@ -3103,7 +3174,8 @@
     "type": "verb",
     "topics": [
       "movement"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "高",
@@ -3202,7 +3274,8 @@
     "type": "verb",
     "topics": [
       "communication"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "贵",
@@ -3225,7 +3298,8 @@
     "topics": [
       "daily life",
       "movement"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "五",
@@ -3256,7 +3330,8 @@
     "hsk": 1,
     "english": "not have",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "都",
@@ -3322,7 +3397,8 @@
     "type": "verb",
     "topics": [
       "work"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "奶",
@@ -3344,7 +3420,8 @@
     "type": "verb",
     "topics": [
       "transport"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "图书馆",
@@ -3377,7 +3454,8 @@
     "type": "verb",
     "topics": [
       "entertainment"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "给_give",
@@ -3386,7 +3464,8 @@
     "hsk": 1,
     "english": "to give",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "给_for",
@@ -3406,7 +3485,8 @@
     "type": "verb",
     "topics": [
       "daily life"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "开_drive",
@@ -3417,7 +3497,8 @@
     "type": "verb",
     "topics": [
       "movement"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "先生",
@@ -3446,7 +3527,8 @@
     "hsk": 1,
     "english": "to use",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "用_with",
@@ -3529,7 +3611,8 @@
     "topics": [
       "clothing",
       "daily life"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "住",
@@ -3540,7 +3623,8 @@
     "type": "verb",
     "topics": [
       "home"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "号_number",
@@ -3598,7 +3682,8 @@
     "type": "verb",
     "topics": [
       "work"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "工作_job",
@@ -3698,7 +3783,8 @@
     "hsk": 1,
     "english": "to travel",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "十",
@@ -3720,7 +3806,8 @@
     "type": "verb",
     "topics": [
       "social"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "最好",
@@ -3753,7 +3840,8 @@
     "type": "verb",
     "topics": [
       "social"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "最后",
@@ -3806,7 +3894,8 @@
     "type": "verb",
     "topics": [
       "thinking"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "房子",
@@ -3884,7 +3973,8 @@
     "type": "verb",
     "topics": [
       "movement"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "个",
@@ -4014,7 +4104,8 @@
     "type": "verb",
     "topics": [
       "money"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "门票",
@@ -4036,7 +4127,8 @@
     "type": "verb",
     "topics": [
       "school"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "叫",
@@ -4047,7 +4139,8 @@
     "type": "verb",
     "topics": [
       "communication"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "钱包",
@@ -4125,7 +4218,8 @@
     "type": "verb",
     "topics": [
       "movement"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "小学生",
@@ -4248,7 +4342,8 @@
     "type": "verb",
     "topics": [
       "social"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "地_ground",
@@ -4306,7 +4401,8 @@
     "hsk": 1,
     "english": "to do",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "谢谢",
@@ -4335,7 +4431,8 @@
     "hsk": 1,
     "english": "to try",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "间",
@@ -4356,7 +4453,8 @@
     "topics": [
       "sports",
       "movement"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "准备_prepare",
@@ -4365,7 +4463,8 @@
     "hsk": 1,
     "english": "to prepare",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "准备_preparation",
@@ -4406,7 +4505,8 @@
     "type": "verb",
     "topics": [
       "school"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "考试_exam",
@@ -4558,7 +4658,8 @@
     "type": "verb",
     "topics": [
       "school"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "牛奶",
@@ -4620,7 +4721,8 @@
     "hsk": 1,
     "english": "to compare",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt/vi"
   },
   {
     "id": "比_than",
@@ -4741,7 +4843,8 @@
     "topics": [
       "directions",
       "movement"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "上_previous",
@@ -4770,7 +4873,8 @@
     "type": "verb",
     "topics": [
       "school"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "白",
@@ -4812,7 +4916,8 @@
     "type": "verb",
     "topics": [
       "transport"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "知道",
@@ -4823,7 +4928,8 @@
     "type": "verb",
     "topics": [
       "thinking"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "回答_answer_v",
@@ -4834,7 +4940,8 @@
     "type": "verb",
     "topics": [
       "communication"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "回答_answer_n",
@@ -4865,7 +4972,8 @@
     "type": "verb",
     "topics": [
       "daily life"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "雨",
@@ -4897,7 +5005,8 @@
     "type": "verb",
     "topics": [
       "emotions"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "干净",
@@ -4940,7 +5049,8 @@
     "hsk": 1,
     "english": "to do (colloquial)",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt/vi"
   },
   {
     "id": "朋友",
@@ -4983,7 +5093,8 @@
     "type": "verb",
     "topics": [
       "social"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "介绍_introduction",
@@ -5005,7 +5116,8 @@
     "type": "verb",
     "topics": [
       "emotions"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "早",
@@ -5048,7 +5160,8 @@
     "hsk": 1,
     "english": "to wait",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "点_spot",
@@ -5212,7 +5325,8 @@
     "type": "verb",
     "topics": [
       "daily life"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "身上",
@@ -5234,7 +5348,8 @@
     "type": "verb",
     "topics": [
       "movement"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "日",
@@ -5277,7 +5392,8 @@
     "hsk": 1,
     "english": "not have",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "男",
@@ -5308,7 +5424,8 @@
     "type": "verb",
     "topics": [
       "movement"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "听",
@@ -5317,7 +5434,8 @@
     "hsk": 1,
     "english": "to listen",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt/vi"
   },
   {
     "id": "看",
@@ -5326,7 +5444,8 @@
     "hsk": 1,
     "english": "to look",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "中学",
@@ -5357,7 +5476,8 @@
     "hsk": 1,
     "english": "to catch sight of",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "请进",
@@ -5379,7 +5499,8 @@
     "type": "verb",
     "topics": [
       "thinking"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "上网",
@@ -5390,7 +5511,8 @@
     "type": "verb",
     "topics": [
       "tech"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "这里",
@@ -5412,7 +5534,8 @@
     "type": "verb",
     "topics": [
       "movement"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "一下儿",
@@ -5443,7 +5566,8 @@
     "hsk": 1,
     "english": "to hear",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "回家",
@@ -5455,7 +5579,8 @@
     "topics": [
       "home",
       "daily life"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "哪儿",
@@ -5559,7 +5684,8 @@
     "type": "verb",
     "topics": [
       "social"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "下车",
@@ -5570,7 +5696,8 @@
     "type": "verb",
     "topics": [
       "transport"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "一",
@@ -5636,7 +5763,8 @@
     "type": "verb",
     "topics": [
       "thinking"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "左",
@@ -5797,7 +5925,8 @@
     "topics": [
       "daily life",
       "movement"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "没事儿",
@@ -5819,7 +5948,8 @@
     "type": "verb",
     "topics": [
       "daily life"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "汉语",
@@ -5852,7 +5982,8 @@
     "type": "verb",
     "topics": [
       "entertainment"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "男生",
@@ -5896,7 +6027,8 @@
     "type": "verb",
     "topics": [
       "school"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "学习_studies",
@@ -5938,7 +6070,8 @@
     "type": "verb",
     "topics": [
       "daily life"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "关_about",
@@ -5958,7 +6091,8 @@
     "type": "verb",
     "topics": [
       "daily life"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "网上",
@@ -5981,7 +6115,8 @@
     "topics": [
       "daily life",
       "movement"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "回_time",
@@ -6002,7 +6137,8 @@
     "topics": [
       "daily life",
       "movement"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "外",
@@ -6031,7 +6167,8 @@
     "hsk": 1,
     "english": "to notice",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt/vi"
   },
   {
     "id": "半",
@@ -6073,7 +6210,8 @@
     "type": "verb",
     "topics": [
       "social"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "记",
@@ -6084,7 +6222,8 @@
     "type": "verb",
     "topics": [
       "thinking"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "上学",
@@ -6095,7 +6234,8 @@
     "type": "verb",
     "topics": [
       "school"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "中",
@@ -6159,7 +6299,8 @@
     "type": "verb",
     "topics": [
       "communication"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "练习_practice_v",
@@ -6170,7 +6311,8 @@
     "type": "verb",
     "topics": [
       "school"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "练习_exercise",
@@ -6214,7 +6356,8 @@
     "type": "verb",
     "topics": [
       "travel"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "感觉_feel",
@@ -6225,7 +6368,8 @@
     "type": "verb",
     "topics": [
       "emotions"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "感觉_feeling",
@@ -6347,7 +6491,8 @@
     "type": "verb",
     "topics": [
       "change"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "接着",
@@ -6385,7 +6530,8 @@
     "hsk": 2,
     "english": "to run into",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "中医",
@@ -6416,7 +6562,8 @@
     "hsk": 2,
     "english": "to hand over",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "成为",
@@ -6427,7 +6574,8 @@
     "type": "verb",
     "topics": [
       "change"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "英语",
@@ -6491,7 +6639,8 @@
     "hsk": 2,
     "english": "to stay behind",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "节日",
@@ -6553,7 +6702,8 @@
     "type": "verb",
     "topics": [
       "transport"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "地铁站",
@@ -6622,7 +6772,8 @@
     "hsk": 2,
     "english": "to bring (here)",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "懂得",
@@ -6633,7 +6784,8 @@
     "type": "verb",
     "topics": [
       "thinking"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "同样",
@@ -6771,7 +6923,8 @@
     "type": "verb",
     "topics": [
       "movement"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "气温",
@@ -6825,7 +6978,8 @@
     "hsk": 2,
     "english": "to leave",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "完全",
@@ -6845,7 +6999,8 @@
     "hsk": 2,
     "english": "to be called",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "完",
@@ -6856,7 +7011,8 @@
     "type": "verb",
     "topics": [
       "change"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "椅子",
@@ -6878,7 +7034,8 @@
     "type": "verb",
     "topics": [
       "change"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "遍",
@@ -6963,7 +7120,8 @@
     "type": "verb",
     "topics": [
       "calendar"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "重新",
@@ -7003,7 +7161,8 @@
     "hsk": 2,
     "english": "to repeat",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt/vi"
   },
   {
     "id": "正好",
@@ -7043,7 +7202,8 @@
     "hsk": 2,
     "english": "to nod",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "重视",
@@ -7052,7 +7212,8 @@
     "hsk": 2,
     "english": "to value",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "习惯_get_used_to",
@@ -7064,7 +7225,8 @@
     "topics": [
       "emotions",
       "daily life"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "习惯_habit",
@@ -7313,7 +7475,8 @@
     "type": "verb",
     "topics": [
       "movement"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "拉",
@@ -7324,7 +7487,8 @@
     "type": "verb",
     "topics": [
       "movement"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "方法",
@@ -7381,7 +7545,8 @@
     "type": "verb",
     "topics": [
       "money"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "信心",
@@ -7434,7 +7599,8 @@
     "hsk": 2,
     "english": "to carry on back",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "背_recite",
@@ -7443,7 +7609,8 @@
     "hsk": 2,
     "english": "to recite",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "国际",
@@ -7574,7 +7741,8 @@
     "type": "verb",
     "topics": [
       "thinking"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "药店",
@@ -7597,7 +7765,8 @@
     "type": "verb",
     "topics": [
       "daily life"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "药片",
@@ -7628,7 +7797,8 @@
     "hsk": 2,
     "english": "to rest assured",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "药水",
@@ -7648,7 +7818,8 @@
     "hsk": 2,
     "english": "to line up",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "药",
@@ -7763,7 +7934,8 @@
     "hsk": 2,
     "english": "to come from",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "为",
@@ -7781,7 +7953,8 @@
     "hsk": 2,
     "english": "to be, act as",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "音节",
@@ -7866,7 +8039,8 @@
     "topics": [
       "science",
       "thinking"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "机会",
@@ -7886,7 +8060,8 @@
     "type": "verb",
     "topics": [
       "movement"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "掉_away",
@@ -7906,7 +8081,8 @@
     "type": "verb",
     "topics": [
       "communication"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "发_hair",
@@ -7994,7 +8170,8 @@
     "type": "verb",
     "topics": [
       "movement"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "活动_activity",
@@ -8067,7 +8244,8 @@
     "type": "verb",
     "topics": [
       "life"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "动物园",
@@ -8090,7 +8268,8 @@
     "type": "verb",
     "topics": [
       "health"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "意思",
@@ -8110,7 +8289,8 @@
     "type": "verb",
     "topics": [
       "travel"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "努力",
@@ -8157,7 +8337,8 @@
     "type": "verb",
     "topics": [
       "travel"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "动物",
@@ -8195,7 +8376,8 @@
     "hsk": 2,
     "english": "to blow",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt/vi"
   },
   {
     "id": "饭馆",
@@ -8217,7 +8399,8 @@
     "type": "verb",
     "topics": [
       "change"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "意见",
@@ -8271,7 +8454,8 @@
     "hsk": 2,
     "english": "to lean on",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "靠_near",
@@ -8345,7 +8529,8 @@
     "topics": [
       "thinking"
     ],
-    "register": "formal"
+    "register": "formal",
+    "transitivity": "vt"
   },
   {
     "id": "嘴",
@@ -8397,7 +8582,8 @@
     "hsk": 2,
     "english": "to pretend",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt/vi"
   },
   {
     "id": "装_install",
@@ -8406,7 +8592,8 @@
     "hsk": 2,
     "english": "to install",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "以外",
@@ -8491,7 +8678,8 @@
     "type": "verb",
     "topics": [
       "emotions"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "感谢_gratitude",
@@ -8525,7 +8713,8 @@
     "type": "verb",
     "topics": [
       "tech"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "办",
@@ -8536,7 +8725,8 @@
     "type": "verb",
     "topics": [
       "work"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "广场",
@@ -8558,7 +8748,8 @@
     "type": "verb",
     "topics": [
       "emotions"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "感动_touched",
@@ -8602,7 +8793,8 @@
     "type": "verb",
     "topics": [
       "travel"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "网",
@@ -8622,7 +8814,8 @@
     "hsk": 2,
     "english": "to participate in",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "网球",
@@ -8699,7 +8892,8 @@
     "type": "verb",
     "topics": [
       "money"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "收_receive",
@@ -8708,7 +8902,8 @@
     "hsk": 2,
     "english": "to receive",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "西南",
@@ -8728,7 +8923,8 @@
     "hsk": 2,
     "english": "to get (delivery)",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "西北",
@@ -8770,7 +8966,8 @@
     "type": "verb",
     "topics": [
       "travel"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "的话",
@@ -8800,7 +8997,8 @@
     "english": "to use",
     "type": "verb",
     "topics": [],
-    "register": "formal"
+    "register": "formal",
+    "transitivity": "vt"
   },
   {
     "id": "个子",
@@ -8865,7 +9063,8 @@
     "type": "verb",
     "topics": [
       "communication"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "说明_explanation",
@@ -8934,7 +9133,8 @@
     "hsk": 2,
     "english": "not as good as",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "不久",
@@ -9208,7 +9408,8 @@
     "type": "verb",
     "topics": [
       "school"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "教育_education",
@@ -9351,7 +9552,8 @@
     "hsk": 2,
     "english": "to resemble",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt/vi"
   },
   {
     "id": "分钟",
@@ -9380,7 +9582,8 @@
     "hsk": 2,
     "english": "to separate",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "笔记",
@@ -9424,7 +9627,8 @@
     "type": "verb",
     "topics": [
       "emotions"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "笔记本",
@@ -9446,7 +9650,8 @@
     "type": "verb",
     "topics": [
       "thinking"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "干活儿",
@@ -9455,7 +9660,8 @@
     "hsk": 2,
     "english": "to do manual work",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt/vi"
   },
   {
     "id": "米",
@@ -9475,7 +9681,8 @@
     "type": "verb",
     "topics": [
       "thinking"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "干杯",
@@ -9553,7 +9760,8 @@
     "type": "verb",
     "topics": [
       "communication"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "位",
@@ -9573,7 +9781,8 @@
     "type": "verb",
     "topics": [
       "communication"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "超过",
@@ -9582,7 +9791,8 @@
     "hsk": 2,
     "english": "to exceed",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "漂亮",
@@ -9604,7 +9814,8 @@
     "type": "verb",
     "topics": [
       "change"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "超市",
@@ -9625,7 +9836,8 @@
     "hsk": 2,
     "english": "to carry (by hand)",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "提_mention",
@@ -9634,7 +9846,8 @@
     "hsk": 2,
     "english": "to mention",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "运动_exercise_v",
@@ -9645,7 +9858,8 @@
     "type": "verb",
     "topics": [
       "sports"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "运动_sports",
@@ -9665,7 +9879,8 @@
     "hsk": 2,
     "english": "to smell",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "鸟",
@@ -9872,7 +10087,8 @@
     "type": "verb",
     "topics": [
       "daily life"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "里头",
@@ -9903,7 +10119,8 @@
     "type": "verb",
     "topics": [
       "movement"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "经过_after",
@@ -9921,7 +10138,8 @@
     "hsk": 2,
     "english": "to make up",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "图片",
@@ -9941,7 +10159,8 @@
     "type": "verb",
     "topics": [
       "travel"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "礼物",
@@ -9983,7 +10202,8 @@
     "type": "verb",
     "topics": [
       "travel"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "普通话",
@@ -10066,7 +10286,8 @@
     "hsk": 2,
     "english": "to be careful",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "南方",
@@ -10131,7 +10352,8 @@
     "type": "verb",
     "topics": [
       "communication"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "表示_expression",
@@ -10164,7 +10386,8 @@
     "type": "verb",
     "topics": [
       "health"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "表",
@@ -10185,7 +10408,8 @@
     "hsk": 2,
     "english": "to express",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "主要",
@@ -10218,7 +10442,8 @@
     "type": "verb",
     "topics": [
       "daily life"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "主人",
@@ -10251,7 +10476,8 @@
     "type": "verb",
     "topics": [
       "daily life"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "比如说",
@@ -10281,7 +10507,8 @@
     "hsk": 2,
     "english": "to look up",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "比如",
@@ -10386,7 +10613,8 @@
     "hsk": 2,
     "english": "to serve",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt/vi"
   },
   {
     "id": "服务_service",
@@ -10415,7 +10643,8 @@
     "hsk": 2,
     "english": "to hold (ceremony)",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "请求",
@@ -10426,7 +10655,8 @@
     "type": "verb",
     "topics": [
       "social"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "举",
@@ -10435,7 +10665,8 @@
     "hsk": 2,
     "english": "to lift",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "低",
@@ -10456,7 +10687,8 @@
     "hsk": 2,
     "english": "to raise hand",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "请客",
@@ -10467,7 +10699,8 @@
     "type": "verb",
     "topics": [
       "social"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "这时候",
@@ -10513,7 +10746,8 @@
     "topics": [
       "food",
       "daily life"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "停",
@@ -10525,7 +10759,8 @@
     "topics": [
       "transport",
       "movement"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "做法",
@@ -10547,7 +10782,8 @@
     "type": "verb",
     "topics": [
       "transport"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "做到",
@@ -10556,7 +10792,8 @@
     "hsk": 2,
     "english": "to manage to do",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "北方",
@@ -10577,7 +10814,8 @@
     "hsk": 2,
     "english": "to accept",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "走开",
@@ -10586,7 +10824,8 @@
     "hsk": 2,
     "english": "to go away",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "称_call",
@@ -10596,7 +10835,8 @@
     "english": "to call",
     "type": "verb",
     "topics": [],
-    "register": "formal"
+    "register": "formal",
+    "transitivity": "vt"
   },
   {
     "id": "称_weigh",
@@ -10605,7 +10845,8 @@
     "hsk": 2,
     "english": "to weigh",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt/vi"
   },
   {
     "id": "零下",
@@ -10626,7 +10867,8 @@
     "hsk": 2,
     "english": "to get (news)",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "手表",
@@ -10649,7 +10891,8 @@
     "type": "verb",
     "topics": [
       "movement"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "接_answer",
@@ -10658,7 +10901,8 @@
     "hsk": 2,
     "english": "to answer (phone)",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "读音",
@@ -10707,7 +10951,8 @@
     "type": "verb",
     "topics": [
       "movement"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "坏人",
@@ -10747,7 +10992,8 @@
     "type": "verb",
     "topics": [
       "communication"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "通知_notice",
@@ -10798,7 +11044,8 @@
     "hsk": 2,
     "english": "to have seen",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "好多",
@@ -10850,7 +11097,8 @@
     "hsk": 2,
     "english": "to meet (see)",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "好处",
@@ -10892,7 +11140,8 @@
     "hsk": 2,
     "english": "to get (in hand)",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "有人",
@@ -10943,7 +11192,8 @@
     "type": "verb",
     "topics": [
       "daily life"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "有空儿",
@@ -10963,7 +11213,8 @@
     "type": "verb",
     "topics": [
       "thinking"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "当时",
@@ -10996,7 +11247,8 @@
     "type": "verb",
     "topics": [
       "money"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "相同",
@@ -11014,7 +11266,8 @@
     "hsk": 2,
     "english": "to serve as",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "当_when",
@@ -11088,7 +11341,8 @@
     "topics": [
       "home",
       "daily life"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "爱人",
@@ -11154,7 +11408,8 @@
     "type": "verb",
     "topics": [
       "communication"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "讨论_discussion",
@@ -11200,7 +11455,8 @@
     "topics": [
       "sports",
       "movement"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "球场",
@@ -11223,7 +11479,8 @@
     "type": "verb",
     "topics": [
       "sports"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "球队",
@@ -11276,7 +11533,8 @@
     "hsk": 2,
     "english": "to bump",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "碰_bump_into",
@@ -11285,7 +11543,8 @@
     "hsk": 2,
     "english": "to bump into",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "怕",
@@ -11308,7 +11567,8 @@
     "topics": [
       "weather",
       "nature"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "凉",
@@ -11351,7 +11611,8 @@
     "hsk": 2,
     "english": "to let",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt/vi"
   },
   {
     "id": "让_yield",
@@ -11360,7 +11621,8 @@
     "hsk": 2,
     "english": "to yield",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "住院",
@@ -11371,7 +11633,8 @@
     "type": "verb",
     "topics": [
       "health"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "少数",
@@ -11518,7 +11781,8 @@
     "hsk": 2,
     "english": "to beg",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "站住",
@@ -11529,7 +11793,8 @@
     "type": "verb",
     "topics": [
       "movement"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "作家",
@@ -11551,7 +11816,8 @@
     "type": "verb",
     "topics": [
       "social"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "快要",
@@ -11571,7 +11837,8 @@
     "type": "verb",
     "topics": [
       "communication"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "交通",
@@ -11668,7 +11935,8 @@
     "type": "verb",
     "topics": [
       "work"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "短信",
@@ -11745,7 +12013,8 @@
     "type": "verb",
     "topics": [
       "school"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "复习_review_n",
@@ -11789,7 +12058,8 @@
     "type": "verb",
     "topics": [
       "transport"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "面_mw",
@@ -11842,7 +12112,8 @@
     "type": "verb",
     "topics": [
       "numbers"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "数_number",
@@ -11980,7 +12251,8 @@
     "hsk": 2,
     "english": "to pour",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "倒_fall",
@@ -11991,7 +12263,8 @@
     "type": "verb",
     "topics": [
       "movement"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "它",
@@ -12188,7 +12461,8 @@
     "hsk": 2,
     "english": "to calculate",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt/vi"
   },
   {
     "id": "受到",
@@ -12206,7 +12480,8 @@
     "hsk": 2,
     "english": "to refuel",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt/vi"
   },
   {
     "id": "加油_goforit",
@@ -12257,7 +12532,8 @@
     "hsk": 2,
     "english": "to add",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "过年",
@@ -12268,7 +12544,8 @@
     "type": "verb",
     "topics": [
       "calendar"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "喂",
@@ -12286,7 +12563,8 @@
     "hsk": 2,
     "english": "to come over",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "碗",
@@ -12329,7 +12607,8 @@
     "hsk": 2,
     "english": "to go over",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "过去_past",
@@ -12347,7 +12626,8 @@
     "hsk": 2,
     "english": "to promise",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "答应_respond",
@@ -12356,7 +12636,8 @@
     "hsk": 2,
     "english": "to respond",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt/vi"
   },
   {
     "id": "借",
@@ -12368,7 +12649,8 @@
     "topics": [
       "money",
       "daily life"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "听说",
@@ -12377,7 +12659,8 @@
     "hsk": 2,
     "english": "to hear that",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "道理",
@@ -12406,7 +12689,8 @@
     "hsk": 2,
     "english": "to attend a lecture",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "选",
@@ -12417,7 +12701,8 @@
     "type": "verb",
     "topics": [
       "thinking"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "永远",
@@ -12439,7 +12724,8 @@
     "type": "verb",
     "topics": [
       "thinking"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "影响_influence",
@@ -12461,7 +12747,8 @@
     "type": "verb",
     "topics": [
       "change"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "车辆",
@@ -12494,7 +12781,8 @@
     "type": "verb",
     "topics": [
       "change"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "热情",
@@ -12532,7 +12820,8 @@
     "hsk": 2,
     "english": "to raise",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "养_keep",
@@ -12541,7 +12830,8 @@
     "hsk": 2,
     "english": "to keep (a pet)",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "结果_result",
@@ -12570,7 +12860,8 @@
     "hsk": 2,
     "english": "to wait until",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "特别",
@@ -12604,7 +12895,8 @@
     "type": "verb",
     "topics": [
       "social"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "空气",
@@ -12659,7 +12951,8 @@
     "type": "verb",
     "topics": [
       "daily life"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "家长",
@@ -12681,7 +12974,8 @@
     "type": "verb",
     "topics": [
       "entertainment"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "向_face",
@@ -12690,7 +12984,8 @@
     "hsk": 2,
     "english": "to face (direction)",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "向_toward",
@@ -12756,7 +13051,8 @@
     "type": "verb",
     "topics": [
       "health"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "如果",
@@ -12975,7 +13271,8 @@
     "type": "verb",
     "topics": [
       "school"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "公司",
@@ -12995,7 +13292,8 @@
     "hsk": 2,
     "english": "to obtain",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "公斤",
@@ -13037,7 +13335,8 @@
     "type": "verb",
     "topics": [
       "tech"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "公里",
@@ -13055,7 +13354,8 @@
     "hsk": 2,
     "english": "to fetch",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "入口",
@@ -13149,7 +13449,8 @@
     "hsk": 2,
     "english": "to shout",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt/vi"
   },
   {
     "id": "弄",
@@ -13158,7 +13459,8 @@
     "hsk": 2,
     "english": "to fiddle with",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "班长",
@@ -13328,7 +13630,8 @@
     "hsk": 2,
     "english": "to gain",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "得_de",
@@ -13382,7 +13685,8 @@
     "hsk": 2,
     "english": "to ask for directions",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "难受",
@@ -13473,7 +13777,8 @@
     "type": "verb",
     "topics": [
       "work"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "计划_plan_n",
@@ -13580,7 +13885,8 @@
     "type": "verb",
     "topics": [
       "social"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "帮助_help_n",
@@ -13611,7 +13917,8 @@
     "hsk": 2,
     "english": "to occupy",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "实习_intern_v",
@@ -13622,7 +13929,8 @@
     "type": "verb",
     "topics": [
       "work"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "实习_internship",
@@ -13653,7 +13961,8 @@
     "hsk": 2,
     "english": "to grow",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "片",
@@ -13714,7 +14023,8 @@
     "hsk": 2,
     "english": "to realize",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "狗",
@@ -13736,7 +14046,8 @@
     "type": "verb",
     "topics": [
       "life"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "实际",
@@ -13758,7 +14069,8 @@
     "type": "verb",
     "topics": [
       "work"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "要求_requirement",
@@ -13861,7 +14173,8 @@
     "type": "verb",
     "topics": [
       "social"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "友好",
@@ -13914,7 +14227,8 @@
     "hsk": 2,
     "english": "to carry out",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "进行_progress",
@@ -13943,7 +14257,8 @@
     "hsk": 2,
     "english": "to reach (an age/amount)",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "纸",
@@ -13966,7 +14281,8 @@
     "topics": [
       "movement"
     ],
-    "register": "formal"
+    "register": "formal",
+    "transitivity": "vi"
   },
   {
     "id": "满意",
@@ -14031,7 +14347,8 @@
     "hsk": 2,
     "english": "to flow",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt/vi"
   },
   {
     "id": "生词",
@@ -14051,7 +14368,8 @@
     "hsk": 2,
     "english": "to be popular",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "生",
@@ -14062,7 +14380,8 @@
     "type": "verb",
     "topics": [
       "life"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "生_raw",
@@ -14119,7 +14438,8 @@
     "topics": [
       "school",
       "tech"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "故事",
@@ -14141,7 +14461,8 @@
     "type": "verb",
     "topics": [
       "work"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "省_save",
@@ -14150,7 +14471,8 @@
     "hsk": 2,
     "english": "to save",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "省_province",
@@ -14190,7 +14512,8 @@
     "hsk": 2,
     "english": "to plan (intend)",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "打算_plan_n",
@@ -14282,7 +14605,8 @@
     "hsk": 2,
     "english": "to find out",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "人们",
@@ -14391,7 +14715,8 @@
     "type": "verb",
     "topics": [
       "movement"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "这么",
@@ -14641,7 +14966,8 @@
     "type": "verb",
     "topics": [
       "communication"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "练",
@@ -14652,7 +14978,8 @@
     "type": "verb",
     "topics": [
       "school"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "黑",
@@ -14688,7 +15015,8 @@
     "topics": [
       "daily life",
       "movement"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "感到",
@@ -14697,7 +15025,8 @@
     "hsk": 2,
     "english": "to feel",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "瓶",
@@ -14817,7 +15146,8 @@
     "type": "verb",
     "topics": [
       "art"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "组",
@@ -14862,7 +15192,8 @@
     "type": "verb",
     "topics": [
       "change"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "接下来",
@@ -14899,7 +15230,8 @@
     "hsk": 2,
     "english": "to run into",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "中餐",
@@ -14929,7 +15261,8 @@
     "hsk": 2,
     "english": "to submit",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "成_finish",
@@ -14938,7 +15271,8 @@
     "hsk": 2,
     "english": "to complete",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "成_become",
@@ -14947,7 +15281,8 @@
     "hsk": 2,
     "english": "to become",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "英文",
@@ -15012,7 +15347,8 @@
     "hsk": 2,
     "english": "to stay",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "留_keep",
@@ -15021,7 +15357,8 @@
     "hsk": 2,
     "english": "to keep",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "节_measure",
@@ -15092,7 +15429,8 @@
     "type": "verb",
     "topics": [
       "transport"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "地铁",
@@ -15176,7 +15514,8 @@
     "type": "verb",
     "topics": [
       "movement"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "通_general",
@@ -15194,7 +15533,8 @@
     "hsk": 2,
     "english": "to bring",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "懂",
@@ -15205,7 +15545,8 @@
     "type": "verb",
     "topics": [
       "thinking"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "同时",
@@ -15261,7 +15602,8 @@
     "topics": [
       "communication",
       "reading & writing"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "报道_report_n",
@@ -15329,7 +15671,8 @@
     "type": "verb",
     "topics": [
       "change"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "古代",
@@ -15393,7 +15736,8 @@
     "type": "verb",
     "topics": [
       "change"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "经历_undergo",
@@ -15404,7 +15748,8 @@
     "type": "verb",
     "topics": [
       "life"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "经历_experience",
@@ -15512,7 +15857,8 @@
     "hsk": 3,
     "english": "to open up",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "游泳",
@@ -15523,7 +15869,8 @@
     "type": "verb",
     "topics": [
       "sports"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "形式",
@@ -15541,7 +15888,8 @@
     "hsk": 3,
     "english": "to grab hold of",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "管理_manage",
@@ -15552,7 +15900,8 @@
     "type": "verb",
     "topics": [
       "work"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "管理_management",
@@ -15574,7 +15923,8 @@
     "type": "verb",
     "topics": [
       "thinking"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "搬家",
@@ -15585,7 +15935,8 @@
     "type": "verb",
     "topics": [
       "home"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "保",
@@ -15594,7 +15945,8 @@
     "hsk": 3,
     "english": "to protect",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "缺少",
@@ -15603,7 +15955,8 @@
     "hsk": 3,
     "english": "to lack",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "值得",
@@ -15612,7 +15965,8 @@
     "hsk": 3,
     "english": "to be worth",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "各自",
@@ -15630,7 +15984,8 @@
     "hsk": 3,
     "english": "to promote",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "赶紧",
@@ -15650,7 +16005,8 @@
     "type": "verb",
     "topics": [
       "entertainment"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "创作_work",
@@ -15670,7 +16026,8 @@
     "hsk": 3,
     "english": "to lead (ahead)",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "进展",
@@ -15710,7 +16067,8 @@
     "type": "verb",
     "topics": [
       "change"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "开始_beginning",
@@ -15743,7 +16101,8 @@
     "type": "verb",
     "topics": [
       "life"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "力量",
@@ -15763,7 +16122,8 @@
     "hsk": 3,
     "english": "to popularize",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "仅仅",
@@ -15807,7 +16167,8 @@
     "type": "verb",
     "topics": [
       "change"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "建设_construction",
@@ -15885,7 +16246,8 @@
     "type": "verb",
     "topics": [
       "science"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "试验_experiment",
@@ -15930,7 +16292,8 @@
     "type": "verb",
     "topics": [
       "entertainment"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "满足",
@@ -15939,7 +16302,8 @@
     "hsk": 3,
     "english": "to satisfy",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "演",
@@ -15950,7 +16314,8 @@
     "type": "verb",
     "topics": [
       "entertainment"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "歌声",
@@ -15972,7 +16337,8 @@
     "type": "verb",
     "topics": [
       "entertainment"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "演出_show",
@@ -16038,7 +16404,8 @@
     "topics": [
       "thinking",
       "competition"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "比较_relatively",
@@ -16072,7 +16439,8 @@
     "topics": [
       "sports",
       "competition"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "比赛_competition",
@@ -16104,7 +16472,8 @@
     "hsk": 3,
     "english": "to merge",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "制度",
@@ -16139,7 +16508,8 @@
     "type": "verb",
     "topics": [
       "relationships"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "制造",
@@ -16150,7 +16520,8 @@
     "type": "verb",
     "topics": [
       "work"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "果汁",
@@ -16203,7 +16574,8 @@
     "type": "verb",
     "topics": [
       "change"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "结束_end_n",
@@ -16225,7 +16597,8 @@
     "type": "verb",
     "topics": [
       "work"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "结实",
@@ -16243,7 +16616,8 @@
     "hsk": 3,
     "english": "to formulate",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "念",
@@ -16255,7 +16629,8 @@
     "topics": [
       "school",
       "communication"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "持续",
@@ -16267,7 +16642,8 @@
     "topics": [
       "time",
       "change"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "身份证",
@@ -16298,7 +16674,8 @@
     "hsk": 3,
     "english": "to roll out",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "中部",
@@ -16319,7 +16696,8 @@
     "hsk": 3,
     "english": "to develop (build)",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "中华民族",
@@ -16362,7 +16740,8 @@
     "hsk": 3,
     "english": "to shine",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "照_photograph",
@@ -16371,7 +16750,8 @@
     "hsk": 2,
     "english": "to photograph",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "破坏",
@@ -16380,7 +16760,8 @@
     "hsk": 3,
     "english": "to destroy",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "首都",
@@ -16409,7 +16790,8 @@
     "hsk": 3,
     "english": "to break",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "破_broken",
@@ -16458,7 +16840,8 @@
     "hsk": 3,
     "english": "to connect",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "连_even",
@@ -16601,7 +16984,8 @@
     "hsk": 3,
     "english": "to kiss",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "亲_relative",
@@ -16632,7 +17016,8 @@
     "hsk": 3,
     "english": "to rescue",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "合格",
@@ -16666,7 +17051,8 @@
     "type": "verb",
     "topics": [
       "work"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "空儿",
@@ -16686,7 +17072,8 @@
     "type": "verb",
     "topics": [
       "change"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "先进",
@@ -16791,7 +17178,8 @@
     "hsk": 3,
     "english": "to close (eyes)",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "合_total",
@@ -16800,7 +17188,8 @@
     "hsk": 3,
     "english": "to add up to",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "死_die",
@@ -16811,7 +17200,8 @@
     "type": "verb",
     "topics": [
       "life"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "死_dead",
@@ -16853,7 +17243,8 @@
     "type": "verb",
     "topics": [
       "change"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "效果",
@@ -16875,7 +17266,8 @@
     "type": "verb",
     "topics": [
       "health"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "具体",
@@ -16895,7 +17287,8 @@
     "hsk": 3,
     "english": "to cancel",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "适用",
@@ -16915,7 +17308,8 @@
     "hsk": 3,
     "english": "to possess",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "受_receive",
@@ -16924,7 +17318,8 @@
     "hsk": 3,
     "english": "to endure",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "受_suffer",
@@ -16933,7 +17328,8 @@
     "hsk": 3,
     "english": "to suffer",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "改造",
@@ -16966,7 +17362,8 @@
     "type": "verb",
     "topics": [
       "competition"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "改进",
@@ -16997,7 +17394,8 @@
     "hsk": 3,
     "english": "to waste",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "去世",
@@ -17008,7 +17406,8 @@
     "type": "verb",
     "topics": [
       "life"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "沙发",
@@ -17031,7 +17430,8 @@
     "topics": [
       "movement",
       "change"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "所",
@@ -17051,7 +17451,8 @@
     "type": "verb",
     "topics": [
       "movement"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "所长",
@@ -17127,7 +17528,8 @@
     "type": "verb",
     "topics": [
       "health"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "场所",
@@ -17201,7 +17603,8 @@
     "topics": [
       "sports",
       "competition"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "咖啡",
@@ -17265,7 +17668,8 @@
     "hsk": 3,
     "english": "to embody",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "员",
@@ -17312,7 +17716,8 @@
     "hsk": 3,
     "english": "to allow",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "按_press",
@@ -17321,7 +17726,8 @@
     "hsk": 3,
     "english": "to press (button)",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "按_according_to",
@@ -17339,7 +17745,8 @@
     "hsk": 3,
     "english": "to display",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "围",
@@ -17348,7 +17755,8 @@
     "hsk": 3,
     "english": "to surround",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "胖",
@@ -17369,7 +17777,8 @@
     "hsk": 3,
     "english": "to seem",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "成员",
@@ -17401,7 +17810,8 @@
     "topics": [
       "change",
       "life"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "卫生间",
@@ -17455,7 +17865,8 @@
     "topics": [
       "change",
       "competition"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "成功_success",
@@ -17479,7 +17890,8 @@
     "topics": [
       "work"
     ],
-    "register": "formal"
+    "register": "formal",
+    "transitivity": "vt"
   },
   {
     "id": "成果",
@@ -17510,7 +17922,8 @@
     "hsk": 3,
     "english": "to found",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "计算",
@@ -17521,7 +17934,8 @@
     "type": "verb",
     "topics": [
       "science"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "成就",
@@ -17607,7 +18021,8 @@
     "type": "verb",
     "topics": [
       "tech"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "定期",
@@ -17625,7 +18040,8 @@
     "hsk": 3,
     "english": "to transport",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt/vi"
   },
   {
     "id": "欢乐",
@@ -17645,7 +18061,8 @@
     "hsk": 3,
     "english": "to be full of",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "否认",
@@ -17654,7 +18071,8 @@
     "hsk": 3,
     "english": "to deny",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "幸福",
@@ -17686,7 +18104,8 @@
     "hsk": 3,
     "english": "to negate",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "幸运",
@@ -17706,7 +18125,8 @@
     "hsk": 3,
     "english": "to fall behind",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "修改",
@@ -17717,7 +18137,8 @@
     "type": "verb",
     "topics": [
       "change"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "散步",
@@ -17729,7 +18150,8 @@
     "topics": [
       "sports",
       "daily life"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "注意",
@@ -17740,7 +18162,8 @@
     "type": "verb",
     "topics": [
       "thinking"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "告别",
@@ -17749,7 +18172,8 @@
     "hsk": 3,
     "english": "to say goodbye",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "修_repair",
@@ -17760,7 +18184,8 @@
     "type": "verb",
     "topics": [
       "change"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "修_build",
@@ -17771,7 +18196,8 @@
     "type": "verb",
     "topics": [
       "change"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "眼前_before_eyes",
@@ -17812,7 +18238,8 @@
     "hsk": 3,
     "english": "to lead (guide)",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "工具",
@@ -17834,7 +18261,8 @@
     "type": "verb",
     "topics": [
       "communication"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "声明_statement",
@@ -17868,7 +18296,8 @@
     "type": "verb",
     "topics": [
       "communication"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "班级",
@@ -17899,7 +18328,8 @@
     "hsk": 3,
     "english": "to drive (motivate)",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "工程师",
@@ -17943,7 +18373,8 @@
     "hsk": 3,
     "english": "to do in advance",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "早已",
@@ -17986,7 +18417,8 @@
     "type": "verb",
     "topics": [
       "relationships"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "互联网",
@@ -18020,7 +18452,8 @@
     "type": "verb",
     "topics": [
       "sports"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "自然",
@@ -18134,7 +18567,8 @@
     "hsk": 3,
     "english": "to group",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt/vi"
   },
   {
     "id": "做客",
@@ -18145,7 +18579,8 @@
     "type": "verb",
     "topics": [
       "social"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "因此",
@@ -18183,7 +18618,8 @@
     "hsk": 3,
     "english": "to distribute",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "配合",
@@ -18192,7 +18628,8 @@
     "hsk": 3,
     "english": "to coordinate",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt/vi"
   },
   {
     "id": "接近",
@@ -18201,7 +18638,8 @@
     "hsk": 3,
     "english": "to approach",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "市场",
@@ -18222,7 +18660,8 @@
     "hsk": 3,
     "english": "to match",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "配_deserve",
@@ -18231,7 +18670,8 @@
     "hsk": 3,
     "english": "to deserve",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "接待",
@@ -18240,7 +18680,8 @@
     "hsk": 3,
     "english": "to receive guests",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "排名",
@@ -18272,7 +18713,8 @@
     "hsk": 3,
     "english": "to shake hands",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "采用",
@@ -18281,7 +18723,8 @@
     "hsk": 3,
     "english": "to adopt",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "游戏",
@@ -18304,7 +18747,8 @@
     "topics": [
       "movement"
     ],
-    "register": "formal"
+    "register": "formal",
+    "transitivity": "vt"
   },
   {
     "id": "采取",
@@ -18313,7 +18757,8 @@
     "hsk": 3,
     "english": "to take measures",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "步",
@@ -18421,7 +18866,8 @@
     "english": "to handle",
     "type": "verb",
     "topics": [],
-    "register": "formal"
+    "register": "formal",
+    "transitivity": "vi"
   },
   {
     "id": "烟",
@@ -18461,7 +18907,8 @@
     "hsk": 3,
     "english": "to plant",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "相关",
@@ -18504,7 +18951,8 @@
     "hsk": 3,
     "english": "to solve",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "相比",
@@ -18555,7 +19003,8 @@
     "hsk": 3,
     "english": "to untie",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "相互",
@@ -18609,7 +19058,8 @@
     "hsk": 3,
     "english": "to behave",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "表现_behavior",
@@ -18649,7 +19099,8 @@
     "hsk": 3,
     "english": "to perform",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "表演_performance",
@@ -18678,7 +19129,8 @@
     "hsk": 3,
     "english": "to indicate",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt/vi"
   },
   {
     "id": "支持_support_v",
@@ -18689,7 +19141,8 @@
     "type": "verb",
     "topics": [
       "society"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "支持_support_n",
@@ -18732,7 +19185,8 @@
     "topics": [
       "money"
     ],
-    "register": "formal"
+    "register": "formal",
+    "transitivity": "vt"
   },
   {
     "id": "表格",
@@ -18761,7 +19215,8 @@
     "type": "verb",
     "topics": [
       "thinking"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "证明_prove",
@@ -18770,7 +19225,8 @@
     "hsk": 3,
     "english": "to prove",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "证明_proof",
@@ -18819,7 +19275,8 @@
     "type": "verb",
     "topics": [
       "communication"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "表达_expression_n",
@@ -18882,7 +19339,8 @@
     "type": "verb",
     "topics": [
       "travel"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "录音",
@@ -18924,7 +19382,8 @@
     "type": "verb",
     "topics": [
       "tech"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "录_record_n",
@@ -18945,7 +19404,8 @@
     "topics": [
       "sports",
       "competition"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "可乐",
@@ -19067,7 +19527,8 @@
     "hsk": 3,
     "english": "to -ify (suffix)",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "化_ize",
@@ -19087,7 +19548,8 @@
     "type": "verb",
     "topics": [
       "transport"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "等待",
@@ -19116,7 +19578,8 @@
     "type": "verb",
     "topics": [
       "thinking"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "作者",
@@ -19139,7 +19602,8 @@
     "type": "verb",
     "topics": [
       "thinking"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "京剧",
@@ -19196,7 +19660,8 @@
     "type": "verb",
     "topics": [
       "thinking"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "判断_judgment",
@@ -19229,7 +19694,8 @@
     "type": "verb",
     "topics": [
       "communication"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "广播_broadcast_n",
@@ -19363,7 +19829,8 @@
     "type": "verb",
     "topics": [
       "emotions"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "当初",
@@ -19392,7 +19859,8 @@
     "hsk": 3,
     "english": "to dispatch",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "安装",
@@ -19402,7 +19870,8 @@
     "english": "to install",
     "type": "verb",
     "topics": [],
-    "register": "formal"
+    "register": "formal",
+    "transitivity": "vt"
   },
   {
     "id": "久",
@@ -19422,7 +19891,8 @@
     "hsk": 3,
     "english": "to cause",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "安排",
@@ -19431,7 +19901,8 @@
     "hsk": 3,
     "english": "to arrange",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "麻烦",
@@ -19483,7 +19954,8 @@
     "hsk": 3,
     "english": "to commemorate",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "纪念_memorial",
@@ -19514,7 +19986,8 @@
     "type": "verb",
     "topics": [
       "social"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "约_approximately",
@@ -19693,7 +20166,8 @@
     "hsk": 3,
     "english": "to quit",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "属于",
@@ -19702,7 +20176,8 @@
     "hsk": 3,
     "english": "to belong to",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt/vi"
   },
   {
     "id": "火_fire",
@@ -19742,7 +20217,8 @@
     "hsk": 3,
     "english": "to be born in year of",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "退休",
@@ -19753,7 +20229,8 @@
     "type": "verb",
     "topics": [
       "work"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "老百姓",
@@ -19785,7 +20262,8 @@
     "hsk": 3,
     "english": "to retreat",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "老板",
@@ -19850,7 +20328,8 @@
     "hsk": 3,
     "english": "to be engaged in",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "外文",
@@ -19901,7 +20380,8 @@
     "hsk": 3,
     "english": "to watch",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "绿茶",
@@ -19955,7 +20435,8 @@
     "hsk": 3,
     "english": "to observe",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "客观",
@@ -19986,7 +20467,8 @@
     "type": "verb",
     "topics": [
       "relationships"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "代表_represent",
@@ -19997,7 +20479,8 @@
     "type": "verb",
     "topics": [
       "society"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "代表_representative",
@@ -20041,7 +20524,8 @@
     "type": "verb",
     "topics": [
       "money"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "社会",
@@ -20064,7 +20548,8 @@
     "type": "verb",
     "topics": [
       "relationships"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "交流_exchange_n",
@@ -20108,7 +20593,8 @@
     "type": "verb",
     "topics": [
       "work"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "交易_trade_n",
@@ -20128,7 +20614,8 @@
     "hsk": 3,
     "english": "to substitute",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "长城",
@@ -20252,7 +20739,8 @@
     "type": "verb",
     "topics": [
       "reading & writing"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "写作_writing",
@@ -20301,7 +20789,8 @@
     "hsk": 3,
     "english": "to investigate",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "调查_investigation",
@@ -20330,7 +20819,8 @@
     "type": "verb",
     "topics": [
       "change"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "只是",
@@ -20350,7 +20840,8 @@
     "type": "verb",
     "topics": [
       "change"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "调_tone",
@@ -20381,7 +20872,8 @@
     "type": "verb",
     "topics": [
       "change"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "部",
@@ -20444,7 +20936,8 @@
     "type": "verb",
     "topics": [
       "change"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "部长",
@@ -20563,7 +21056,8 @@
     "type": "verb",
     "topics": [
       "movement"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "乐观",
@@ -20597,7 +21091,8 @@
     "topics": [
       "sports",
       "entertainment"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "上来",
@@ -20608,7 +21103,8 @@
     "type": "verb",
     "topics": [
       "movement"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "跳远",
@@ -20619,7 +21115,8 @@
     "type": "verb",
     "topics": [
       "sports"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "上去",
@@ -20630,7 +21127,8 @@
     "type": "verb",
     "topics": [
       "movement"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "跳高",
@@ -20641,7 +21139,8 @@
     "type": "verb",
     "topics": [
       "sports"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "武器",
@@ -20661,7 +21160,8 @@
     "type": "verb",
     "topics": [
       "work"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "跳",
@@ -20673,7 +21173,8 @@
     "topics": [
       "sports",
       "movement"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "武术",
@@ -20715,7 +21216,8 @@
     "type": "verb",
     "topics": [
       "sports"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "由_from",
@@ -20734,7 +21236,8 @@
     "hsk": 3,
     "english": "to be up to",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "补",
@@ -20743,7 +21246,8 @@
     "hsk": 3,
     "english": "to mend",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "展开",
@@ -20752,7 +21256,8 @@
     "hsk": 3,
     "english": "to unfold",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "认可",
@@ -20761,7 +21266,8 @@
     "hsk": 3,
     "english": "to approve",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "补充",
@@ -20770,7 +21276,8 @@
     "hsk": 3,
     "english": "to supplement",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "线",
@@ -20802,7 +21309,8 @@
     "type": "verb",
     "topics": [
       "competition"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "风险",
@@ -20822,7 +21330,8 @@
     "hsk": 3,
     "english": "to celebrate",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "庆祝_celebration",
@@ -20849,7 +21358,8 @@
     "hsk": 3,
     "english": "to save (conserve)",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "超级",
@@ -20893,7 +21403,8 @@
     "type": "verb",
     "topics": [
       "social"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "哈哈",
@@ -21326,7 +21837,8 @@
     "hsk": 3,
     "english": "to put into",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "共有",
@@ -21335,7 +21847,8 @@
     "hsk": 3,
     "english": "to have in total",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "谈判_negotiate",
@@ -21346,7 +21859,8 @@
     "type": "verb",
     "topics": [
       "communication"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "谈判_negotiation",
@@ -21421,7 +21935,8 @@
     "type": "verb",
     "topics": [
       "communication"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "双方",
@@ -21486,7 +22001,8 @@
     "type": "verb",
     "topics": [
       "communication"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "联系_connection",
@@ -21517,7 +22033,8 @@
     "hsk": 3,
     "english": "to ally",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "对待",
@@ -21526,7 +22043,8 @@
     "hsk": 3,
     "english": "to treat",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "防止",
@@ -21535,7 +22053,8 @@
     "hsk": 3,
     "english": "to prevent",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "教练",
@@ -21569,7 +22088,8 @@
     "hsk": 3,
     "english": "to guard against",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "教材",
@@ -21678,7 +22198,8 @@
     "type": "verb",
     "topics": [
       "emotions"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "希望_hope_n",
@@ -21765,7 +22286,8 @@
     "type": "verb",
     "topics": [
       "communication"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "通信_communication",
@@ -21799,7 +22321,8 @@
     "type": "verb",
     "topics": [
       "money"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "拍",
@@ -21810,7 +22333,8 @@
     "type": "verb",
     "topics": [
       "movement"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "拍_photograph",
@@ -21819,7 +22343,8 @@
     "hsk": 3,
     "english": "to snap",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "厂",
@@ -21912,7 +22437,8 @@
     "topics": [
       "sports",
       "competition"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "慢慢",
@@ -21932,7 +22458,8 @@
     "type": "verb",
     "topics": [
       "daily life"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "胜利",
@@ -21977,7 +22504,8 @@
     "type": "verb",
     "topics": [
       "change"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "变化_change_n",
@@ -22008,7 +22536,8 @@
     "type": "verb",
     "topics": [
       "daily life"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "食品",
@@ -22050,7 +22579,8 @@
     "hsk": 3,
     "english": "to summarize",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "总结_summary",
@@ -22134,7 +22664,8 @@
     "type": "verb",
     "topics": [
       "school"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "民族",
@@ -22225,7 +22756,8 @@
     "hsk": 3,
     "english": "to come through",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "事件",
@@ -22246,7 +22778,8 @@
     "hsk": 3,
     "english": "to spread",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt/vi"
   },
   {
     "id": "传播_dissemination",
@@ -22288,7 +22821,8 @@
     "hsk": 3,
     "english": "to pass on",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "书架",
@@ -22311,7 +22845,8 @@
     "type": "verb",
     "topics": [
       "thinking"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "争取_strive",
@@ -22320,7 +22855,8 @@
     "hsk": 3,
     "english": "to strive for",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "争取_effort",
@@ -22362,7 +22898,8 @@
     "type": "verb",
     "topics": [
       "competition"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "内心",
@@ -22458,7 +22995,8 @@
     "hsk": 3,
     "english": "to unite (solidarity)",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt/vi"
   },
   {
     "id": "实际上",
@@ -22487,7 +23025,8 @@
     "hsk": 3,
     "english": "to implement",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "规定",
@@ -22542,7 +23081,8 @@
     "type": "verb",
     "topics": [
       "change"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "大使馆",
@@ -22597,7 +23137,8 @@
     "hsk": 3,
     "english": "to preserve",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt/vi"
   },
   {
     "id": "好好",
@@ -22637,7 +23178,8 @@
     "hsk": 3,
     "english": "to retain",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "负责",
@@ -22646,7 +23188,8 @@
     "hsk": 3,
     "english": "to be responsible for",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "大概",
@@ -22666,7 +23209,8 @@
     "hsk": 3,
     "english": "to guarantee",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "区别",
@@ -22696,7 +23240,8 @@
     "hsk": 3,
     "english": "to agree",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "概念",
@@ -22728,7 +23273,8 @@
     "hsk": 3,
     "english": "to hold",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "把_ba",
@@ -22746,7 +23292,8 @@
     "hsk": 3,
     "english": "to rise",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "把握",
@@ -22788,7 +23335,8 @@
     "type": "verb",
     "topics": [
       "movement"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "达到",
@@ -22797,7 +23345,8 @@
     "hsk": 3,
     "english": "to reach",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "记录_record_v",
@@ -22808,7 +23357,8 @@
     "type": "verb",
     "topics": [
       "reading & writing"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "记录_record_n",
@@ -22828,7 +23378,8 @@
     "hsk": 3,
     "english": "to transform",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "邮箱",
@@ -22908,7 +23459,8 @@
     "type": "verb",
     "topics": [
       "tech"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "手续",
@@ -22942,7 +23494,8 @@
     "type": "verb",
     "topics": [
       "tech"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "手指",
@@ -22985,7 +23538,8 @@
     "hsk": 3,
     "english": "to ring",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "者",
@@ -23061,7 +23615,8 @@
     "english": "to be called",
     "type": "verb",
     "topics": [],
-    "register": "formal"
+    "register": "formal",
+    "transitivity": "vi"
   },
   {
     "id": "杂志",
@@ -23091,7 +23646,8 @@
     "hsk": 3,
     "english": "to scheme",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "访问_visit_v",
@@ -23100,7 +23656,8 @@
     "hsk": 3,
     "english": "to visit (formally)",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt/vi"
   },
   {
     "id": "访问_interview",
@@ -23109,7 +23666,8 @@
     "hsk": 3,
     "english": "to interview",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt/vi"
   },
   {
     "id": "访问_visit_n",
@@ -23179,7 +23737,8 @@
     "hsk": 3,
     "english": "to advance",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "建立",
@@ -23190,7 +23749,8 @@
     "type": "verb",
     "topics": [
       "change"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "断_break_off",
@@ -23199,7 +23759,8 @@
     "hsk": 3,
     "english": "to break off",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "断_broken",
@@ -23221,7 +23782,8 @@
     "type": "verb",
     "topics": [
       "travel"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "建成",
@@ -23232,7 +23794,8 @@
     "type": "verb",
     "topics": [
       "change"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "衣架",
@@ -23263,7 +23826,8 @@
     "hsk": 3,
     "english": "to suggest",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "建议_suggestion",
@@ -23308,7 +23872,8 @@
     "hsk": 3,
     "english": "to demand",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "需求_demand_n",
@@ -23337,7 +23902,8 @@
     "hsk": 3,
     "english": "to follow",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "随_as_one_wishes",
@@ -23355,7 +23921,8 @@
     "hsk": 3,
     "english": "to assemble",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "状况",
@@ -23421,7 +23988,8 @@
     "type": "verb",
     "topics": [
       "work"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "宣传_promotion",
@@ -23453,7 +24021,8 @@
     "hsk": 3,
     "english": "to emphasize",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "现场",
@@ -23491,7 +24060,8 @@
     "type": "verb",
     "topics": [
       "society"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "追",
@@ -23502,7 +24072,8 @@
     "type": "verb",
     "topics": [
       "movement"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "现象",
@@ -23531,7 +24102,8 @@
     "hsk": 3,
     "english": "to inquire",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "艺术",
@@ -23563,7 +24135,8 @@
     "hsk": 3,
     "english": "to smash",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "警察",
@@ -23617,7 +24190,8 @@
     "hsk": 3,
     "english": "to love deeply",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "必然",
@@ -23648,7 +24222,8 @@
     "hsk": 3,
     "english": "to happen",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "有的是",
@@ -23669,7 +24244,8 @@
     "topics": [
       "work",
       "change"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "发展_development",
@@ -23703,7 +24279,8 @@
     "type": "verb",
     "topics": [
       "science"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "发明_invention",
@@ -23734,7 +24311,8 @@
     "hsk": 3,
     "english": "to mobilize",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "类似",
@@ -23757,7 +24335,8 @@
     "topics": [
       "communication"
     ],
-    "register": "formal"
+    "register": "formal",
+    "transitivity": "vi"
   },
   {
     "id": "发言_speech",
@@ -23789,7 +24368,8 @@
     "hsk": 3,
     "english": "to emit",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "会员",
@@ -23811,7 +24391,8 @@
     "type": "verb",
     "topics": [
       "communication"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "容易",
@@ -23895,7 +24476,8 @@
     "hsk": 3,
     "english": "to publish",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "危险",
@@ -23958,7 +24540,8 @@
     "hsk": 3,
     "english": "to evaluate",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "评价_evaluation",
@@ -23978,7 +24561,8 @@
     "type": "verb",
     "topics": [
       "change"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "至少",
@@ -23998,7 +24582,8 @@
     "type": "verb",
     "topics": [
       "work"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "速度",
@@ -24040,7 +24625,8 @@
     "type": "verb",
     "topics": [
       "change"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "至今",
@@ -24060,7 +24646,8 @@
     "type": "verb",
     "topics": [
       "work"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "张",
@@ -24078,7 +24665,8 @@
     "hsk": 3,
     "english": "to host (event)",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "地区",
@@ -24152,7 +24740,8 @@
     "hsk": 3,
     "english": "to focus",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "本领",
@@ -24245,7 +24834,8 @@
     "hsk": 3,
     "english": "to face",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt/vi"
   },
   {
     "id": "彩色",
@@ -24423,7 +25013,8 @@
     "type": "verb",
     "topics": [
       "money"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "消费_consumption",
@@ -24443,7 +25034,8 @@
     "hsk": 3,
     "english": "to guide",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "据说",
@@ -24461,7 +25053,8 @@
     "hsk": 3,
     "english": "to point at",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "指_finger",
@@ -24483,7 +25076,8 @@
     "type": "verb",
     "topics": [
       "change"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "影视",
@@ -24512,7 +25106,8 @@
     "hsk": 3,
     "english": "to push open",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "得分",
@@ -24571,7 +25166,8 @@
     "hsk": 3,
     "english": "to push forward",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "暖和",
@@ -24624,7 +25220,8 @@
     "type": "verb",
     "topics": [
       "social"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "技术",
@@ -24658,7 +25255,8 @@
     "topics": [
       "sports",
       "competition"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "训练_training",
@@ -24714,7 +25312,8 @@
     "type": "verb",
     "topics": [
       "science"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "应用_application",
@@ -24766,7 +25365,8 @@
     "hsk": 3,
     "english": "to rush to",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "应当",
@@ -24878,7 +25478,8 @@
     "type": "verb",
     "topics": [
       "society"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "群",
@@ -24966,7 +25567,8 @@
     "type": "verb",
     "topics": [
       "society"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "决心",
@@ -25010,7 +25612,8 @@
     "type": "verb",
     "topics": [
       "thinking"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "决定_decision",
@@ -25032,7 +25635,8 @@
     "type": "verb",
     "topics": [
       "life"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "学费",
@@ -25065,7 +25669,8 @@
     "type": "verb",
     "topics": [
       "science"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "创新_innovation",
@@ -25107,7 +25712,8 @@
     "type": "verb",
     "topics": [
       "work"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "基本上",
@@ -25127,7 +25733,8 @@
     "type": "verb",
     "topics": [
       "life"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "基本",
@@ -25179,7 +25786,8 @@
     "hsk": 3,
     "english": "to press (down)",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "整齐",
@@ -25202,7 +25810,8 @@
     "topics": [
       "competition",
       "ability"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "整理",
@@ -25213,7 +25822,8 @@
     "type": "verb",
     "topics": [
       "daily life"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "收看",
@@ -25222,7 +25832,8 @@
     "hsk": 3,
     "english": "to watch (broadcast)",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "进一步",
@@ -25251,7 +25862,8 @@
     "hsk": 3,
     "english": "to listen to (broadcast)",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "领导",
@@ -25275,7 +25887,8 @@
     "type": "verb",
     "topics": [
       "money"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "另一方面",
@@ -25383,7 +25996,8 @@
     "hsk": 3,
     "english": "to utilize",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "糖",
@@ -25428,7 +26042,8 @@
     "type": "verb",
     "topics": [
       "science"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "设计_design_n",
@@ -25491,7 +26106,8 @@
     "hsk": 3,
     "english": "to set up",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "继续",
@@ -25502,7 +26118,8 @@
     "type": "verb",
     "topics": [
       "change"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "祝",
@@ -25511,7 +26128,8 @@
     "hsk": 3,
     "english": "to wish",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "考验",
@@ -25549,7 +26167,8 @@
     "hsk": 3,
     "english": "to appoint",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "将来",
@@ -25569,7 +26188,8 @@
     "hsk": 3,
     "english": "to react",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "反应_reaction",
@@ -25669,7 +26289,8 @@
     "type": "verb",
     "topics": [
       "life"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "将近",
@@ -25720,7 +26341,8 @@
     "type": "verb",
     "topics": [
       "change"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "人才",
@@ -25743,7 +26365,8 @@
     "type": "verb",
     "topics": [
       "society"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "人群",
@@ -25820,7 +26443,8 @@
     "type": "verb",
     "topics": [
       "money"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "感情",
@@ -25840,7 +26464,8 @@
     "hsk": 3,
     "english": "to face (toward)",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "朝_toward",
@@ -25878,7 +26503,8 @@
     "hsk": 3,
     "english": "to criticize",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "批评_criticism",
@@ -26023,7 +26649,8 @@
     "type": "verb",
     "topics": [
       "change"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "强",
@@ -26106,7 +26733,8 @@
     "topics": [
       "work",
       "reading & writing"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "报告_report_n",
@@ -26249,7 +26877,8 @@
     "topics": [
       "ability",
       "thinking"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "经验_experience_n",
@@ -26354,7 +26983,8 @@
     "hsk": 3,
     "english": "to open a business",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vi"
   },
   {
     "id": "游",
@@ -26365,7 +26995,8 @@
     "type": "verb",
     "topics": [
       "sports"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "形成",
@@ -26376,7 +27007,8 @@
     "type": "verb",
     "topics": [
       "change"
-    ]
+    ],
+    "transitivity": "vi"
   },
   {
     "id": "抓",
@@ -26385,7 +27017,8 @@
     "hsk": 3,
     "english": "to grab",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "管_manage",
@@ -26394,7 +27027,8 @@
     "hsk": 3,
     "english": "to manage",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "管_pipe",
@@ -26425,7 +27059,8 @@
     "type": "verb",
     "topics": [
       "home"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "紧急",
@@ -26447,7 +27082,8 @@
     "type": "verb",
     "topics": [
       "society"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "保护_protection",
@@ -26467,7 +27103,8 @@
     "hsk": 3,
     "english": "to lack",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "值",
@@ -26516,7 +27153,8 @@
     "type": "verb",
     "topics": [
       "movement"
-    ]
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "创造_create",
@@ -26525,7 +27163,8 @@
     "hsk": 3,
     "english": "to create",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "创造_creation",
@@ -26543,7 +27182,8 @@
     "hsk": 3,
     "english": "to collect",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "领_lead",
@@ -26552,7 +27192,8 @@
     "hsk": 3,
     "english": "to lead",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   },
   {
     "id": "进步_improve",
@@ -26563,7 +27204,8 @@
     "type": "verb",
     "topics": [
       "change"
-    ]
+    ],
+    "transitivity": "vt/vi"
   },
   {
     "id": "进步_progress",
@@ -26605,6 +27247,7 @@
     "hsk": 3,
     "english": "to report",
     "type": "verb",
-    "topics": []
+    "topics": [],
+    "transitivity": "vt"
   }
 ]
