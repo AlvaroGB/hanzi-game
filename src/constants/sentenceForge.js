@@ -3,7 +3,7 @@
 // Transforms the 4,836 example sentences into interactive exercises
 // that teach beginners to combine words into sentences.
 // ============================================================
-import { ALL_VOCAB, VOCAB_BY_ID, EXAMPLE_SENTENCES } from './vocabData.js';
+import { ALL_VOCAB, VOCAB_BY_ID, EXAMPLE_SENTENCES, MULTI_MEANING, HANZI_TO_IDS } from './vocabData.js';
 import PARTICLE_GRAMMAR from './particleGrammar.js';
 import PREPOSITION_GRAMMAR from './prepositionGrammar.js';
 
@@ -103,7 +103,7 @@ function isComposable(tokens, knownHanzi) {
 }
 
 // ── Generate a cloze (gap fill) exercise ──
-function generateClozeExercise(sentence, tokens, sourceWordId, knownHanzi, numDistractors = 2) {
+function generateClozeExercise(sentence, tokens, sourceWordId, knownHanzi, numDistractors = 2, srsMap = null) {
   // Pick the blank: prefer non-core words the player has studied (most reviewable)
   // Avoid blanking single-char function words (too easy / too common)
   let blankIdx = -1;
@@ -127,6 +127,20 @@ function generateClozeExercise(sentence, tokens, sourceWordId, knownHanzi, numDi
   const targetType = answer.type;
   const targetHsk = VOCAB_BY_ID[answer.id]?.hsk || 1;
   const used = new Set([answer.hanzi]);
+
+  // Pass 0: confusedWith words (words the student actually mixes up)
+  if (srsMap && answer.id && srsMap[answer.id]?.confusedWith) {
+    const confused = Object.entries(srsMap[answer.id].confusedWith)
+      .sort((a, b) => b[1] - a[1])
+      .map(([id]) => VOCAB_BY_ID[id])
+      .filter(Boolean);
+    for (const v of confused) {
+      if (distractors.length >= numDistractors) break;
+      if (used.has(v.hanzi)) continue;
+      distractors.push({ hanzi: v.hanzi, pinyin: v.pinyin, english: v.english, id: v.id });
+      used.add(v.hanzi);
+    }
+  }
 
   // First pass: same type + known
   for (const v of ALL_VOCAB) {
@@ -195,36 +209,6 @@ function generateOrderingExercise(sentence, tokens, sourceWordId) {
   };
 }
 
-// ── Generate a typing (free input) exercise ──
-function generateTypingExercise(sentence, tokens, sourceWordId, knownHanzi) {
-  // Same blank selection as cloze
-  let blankIdx = -1;
-  let bestScore = -1;
-  tokens.forEach((t, i) => {
-    let score = 0;
-    if (t.id === sourceWordId) score += 10;
-    if (knownHanzi.has(t.hanzi) && !CORE_FUNCTION_WORDS.has(t.hanzi)) score += 5;
-    if (t.hanzi.length >= 2) score += 3;
-    if (t.type === 'noun' || t.type === 'verb' || t.type === 'adjective') score += 2;
-    if (CORE_FUNCTION_WORDS.has(t.hanzi) && t.hanzi.length === 1) score -= 5;
-    if (score > bestScore) { bestScore = score; blankIdx = i; }
-  });
-  if (blankIdx === -1) blankIdx = 0;
-  const answer = tokens[blankIdx];
-
-  return {
-    type: 'typing',
-    sentence,
-    tokens,
-    blankIndex: blankIdx,
-    answer: answer.hanzi,
-    answerPinyin: answer.pinyin,
-    answerEnglish: answer.english,
-    sourceWord: sourceWordId,
-    difficulty: getSentenceDifficulty(tokens),
-  };
-}
-
 // ── Generate a listening (audio recognition) exercise ──
 function generateListeningExercise(srsMap, knownHanzi) {
   const studied = ALL_VOCAB.filter(v => srsMap[v.id]?.lastSeen > 0);
@@ -279,6 +263,155 @@ function generateListeningExercise(srsMap, knownHanzi) {
   };
 }
 
+// ── Tone manipulation helpers for tonePick exercises ──
+const _TONE_ALTS = {
+  'ā': 'áǎà', 'á': 'āǎà', 'ǎ': 'āáà', 'à': 'āáǎ',
+  'ē': 'éěè', 'é': 'ēěè', 'ě': 'ēéè', 'è': 'ēéě',
+  'ī': 'íǐì', 'í': 'īǐì', 'ǐ': 'īíì', 'ì': 'īíǐ',
+  'ō': 'óǒò', 'ó': 'ōǒò', 'ǒ': 'ōóò', 'ò': 'ōóǒ',
+  'ū': 'úǔù', 'ú': 'ūǔù', 'ǔ': 'ūúù', 'ù': 'ūúǔ',
+  'ǖ': 'ǘǚǜ', 'ǘ': 'ǖǚǜ', 'ǚ': 'ǖǘǜ', 'ǜ': 'ǖǘǚ',
+};
+
+function _wrongTones(pinyin) {
+  const chars = [...pinyin];
+  const positions = [];
+  chars.forEach((ch, i) => { if (_TONE_ALTS[ch]) positions.push(i); });
+  if (positions.length === 0) return [];
+  const pos = positions[Math.floor(Math.random() * positions.length)];
+  const alts = _TONE_ALTS[chars[pos]];
+  return [...alts].map(alt => {
+    const newChars = [...chars];
+    newChars[pos] = alt;
+    return newChars.join('');
+  });
+}
+
+// ── Generate a tone pick exercise ──
+function generateTonePickExercise(sentence, tokens, sourceWordId) {
+  let target = null;
+  let bestScore = -1;
+  tokens.forEach(t => {
+    if (!t.pinyin || t.pinyin === '?') return;
+    const hasTone = [...t.pinyin].some(ch => _TONE_ALTS[ch]);
+    if (!hasTone) return;
+    let score = 0;
+    if (t.id === sourceWordId) score += 10;
+    if (t.hanzi.length >= 2) score += 5;
+    if (!CORE_FUNCTION_WORDS.has(t.hanzi)) score += 3;
+    score += Math.random();
+    if (score > bestScore) { bestScore = score; target = t; }
+  });
+  if (!target) return null;
+  const wrongTones = _wrongTones(target.pinyin);
+  if (wrongTones.length < 3) return null;
+  const options = [
+    { pinyin: target.pinyin, correct: true },
+    ...wrongTones.slice(0, 3).map(p => ({ pinyin: p, correct: false })),
+  ];
+  for (let i = options.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [options[i], options[j]] = [options[j], options[i]];
+  }
+  return {
+    type: 'tonePick',
+    sentence,
+    tokens,
+    targetWord: { hanzi: target.hanzi, pinyin: target.pinyin, english: target.english },
+    options: options.map(o => o.pinyin),
+    correctIdx: options.findIndex(o => o.correct),
+    sourceWord: sourceWordId,
+    difficulty: getSentenceDifficulty(tokens),
+  };
+}
+
+// ── Generate a translation pick exercise ──
+function generateTranslationPickExercise(sentence, tokens, sourceWordId, sentencePool) {
+  const correctEn = sentence.en;
+  const pool = sentencePool
+    .filter(s => s.en !== correctEn)
+    .map(s => ({ en: s.en, lenDiff: Math.abs(s.en.length - correctEn.length) }))
+    .sort((a, b) => a.lenDiff - b.lenDiff);
+  if (pool.length < 3) return null;
+  const top = pool.slice(0, Math.min(12, pool.length));
+  const shuffled = top.sort(() => Math.random() - 0.5);
+  const distractors = shuffled.slice(0, 3).map(d => d.en);
+  const options = [
+    { en: correctEn, correct: true },
+    ...distractors.map(en => ({ en, correct: false })),
+  ];
+  for (let i = options.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [options[i], options[j]] = [options[j], options[i]];
+  }
+  return {
+    type: 'translationPick',
+    sentence,
+    tokens,
+    options: options.map(o => o.en),
+    correctIdx: options.findIndex(o => o.correct),
+    sourceWord: sourceWordId,
+    difficulty: getSentenceDifficulty(tokens),
+  };
+}
+
+// ── Generate a meaning-in-context exercise (multi-meaning word disambiguation) ──
+function generateMeaningInContextExercise(sentence, tokens, sourceWordId) {
+  let target = null;
+  let siblings = [];
+  for (const t of tokens) {
+    if (!t.id || !MULTI_MEANING.has(t.hanzi)) continue;
+    const allIds = HANZI_TO_IDS[t.hanzi];
+    const sibs = allIds.filter(id => id !== t.id).map(id => VOCAB_BY_ID[id]).filter(Boolean);
+    if (sibs.length > 0) { target = t; siblings = sibs; break; }
+  }
+  if (!target) return null;
+  const correctMeaning = target.english;
+  const used = new Set([correctMeaning.toLowerCase()]);
+  const distractors = [];
+  for (const sib of siblings) {
+    if (distractors.length >= 3) break;
+    if (used.has(sib.english.toLowerCase())) continue;
+    distractors.push(sib.english);
+    used.add(sib.english.toLowerCase());
+  }
+  if (distractors.length < 3) {
+    const shuffledVocab = [...ALL_VOCAB].sort(() => Math.random() - 0.5);
+    for (const v of shuffledVocab) {
+      if (distractors.length >= 3) break;
+      if (used.has(v.english.toLowerCase())) continue;
+      if (v.type === target.type) { distractors.push(v.english); used.add(v.english.toLowerCase()); }
+    }
+  }
+  if (distractors.length < 3) {
+    const shuffledVocab = [...ALL_VOCAB].sort(() => Math.random() - 0.5);
+    for (const v of shuffledVocab) {
+      if (distractors.length >= 3) break;
+      if (used.has(v.english.toLowerCase())) continue;
+      distractors.push(v.english); used.add(v.english.toLowerCase());
+    }
+  }
+  if (distractors.length < 3) return null;
+  const options = [
+    { en: correctMeaning, correct: true },
+    ...distractors.slice(0, 3).map(en => ({ en, correct: false })),
+  ];
+  for (let i = options.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [options[i], options[j]] = [options[j], options[i]];
+  }
+  return {
+    type: 'meaningInContext',
+    sentence,
+    tokens,
+    targetWord: { hanzi: target.hanzi, pinyin: target.pinyin, english: target.english, id: target.id },
+    options: options.map(o => o.en),
+    correctIdx: options.findIndex(o => o.correct),
+    sourceWord: sourceWordId,
+    difficulty: getSentenceDifficulty(tokens),
+  };
+}
+
 // ── Get grammar hint for a sentence (for wrong-answer feedback) ──
 function getGrammarHint(tokens) {
   for (const t of tokens) {
@@ -297,11 +430,21 @@ function getGrammarHint(tokens) {
 
 // ── Spice profiles (1-5): control difficulty, length, and exercise types ──
 const SPICE_PROFILES = {
-  1: { maxDifficulty: 1, maxLen: 8,  minLen: 2, maxTokens: 5, orderingThreshold: 999, typingThreshold: 999, listeningThreshold: 999, distractors: 2, label: 'Mild' },
-  2: { maxDifficulty: 2, maxLen: 10, minLen: 2, maxTokens: 6, orderingThreshold: 80,  typingThreshold: 999, listeningThreshold: 200, distractors: 2, label: 'Warm' },
-  3: { maxDifficulty: 3, maxLen: 12, minLen: 2, maxTokens: 8, orderingThreshold: 30,  typingThreshold: 120, listeningThreshold: 80,  distractors: 3, label: 'Medium' },
-  4: { maxDifficulty: 4, maxLen: 16, minLen: 3, maxTokens: 9, orderingThreshold: 15,  typingThreshold: 50,  listeningThreshold: 30,  distractors: 3, label: 'Hot' },
-  5: { maxDifficulty: 5, maxLen: 20, minLen: 4, maxTokens: 10, orderingThreshold: 0,  typingThreshold: 20,  listeningThreshold: 15,  distractors: 4, label: 'Inferno' },
+  1: { maxDifficulty: 1, maxLen: 8,  minLen: 2, maxTokens: 5, distractors: 2, label: 'Mild',
+       types: ['cloze', 'tonePick', 'listening'] },
+  2: { maxDifficulty: 2, maxLen: 10, minLen: 2, maxTokens: 6, distractors: 2, label: 'Warm',
+       types: ['cloze', 'tonePick', 'listening', 'ordering', 'translationPick'] },
+  3: { maxDifficulty: 3, maxLen: 12, minLen: 2, maxTokens: 8, distractors: 3, label: 'Medium',
+       types: ['cloze', 'tonePick', 'listening', 'ordering', 'translationPick', 'meaningInContext'] },
+  4: { maxDifficulty: 4, maxLen: 16, minLen: 3, maxTokens: 9, distractors: 3, label: 'Hot',
+       types: ['cloze', 'tonePick', 'listening', 'ordering', 'translationPick', 'meaningInContext'] },
+  5: { maxDifficulty: 5, maxLen: 20, minLen: 4, maxTokens: 10, distractors: 4, label: 'Inferno',
+       types: ['cloze', 'tonePick', 'listening', 'ordering', 'translationPick', 'meaningInContext'] },
+};
+
+// Minimum studied words needed for each exercise type to become available
+const TYPE_THRESHOLDS = {
+  cloze: 0, tonePick: 0, listening: 15, ordering: 30, translationPick: 20, meaningInContext: 30,
 };
 
 // ── Main sentence selector: pick exercises for the player ──
@@ -368,29 +511,24 @@ function selectSentenceExercises(srsMap, recentWords, count, spice = 3) {
     picked.push(c);
   }
 
-  // Determine exercise types in PACKS of 4-5 (same type per pack to reduce fatigue)
-  // Build list of eligible types, then assign packs
-  const canOrder = studiedCount >= profile.orderingThreshold;
-  const canType = studiedCount >= profile.typingThreshold;
-  const canListen = studiedCount >= profile.listeningThreshold;
+  // Determine eligible exercise types from spice profile + studied count thresholds
+  const typePool = profile.types.filter(t => studiedCount >= TYPE_THRESHOLDS[t]);
+  if (typePool.length === 0) typePool.push('cloze');
 
-  const typePool = ['cloze']; // always available
-  if (canOrder) typePool.push('ordering');
-  if (canType) typePool.push('typing');
-  if (canListen) typePool.push('listening');
-
-  // Assign pack types: groups of 4-5 same-type exercises
+  // Assign pack types: groups of 4 same-type exercises, no back-to-back repeat
   const PACK_SIZE = 4;
   const packTypes = [];
   let lastType = null;
   for (let i = 0; i < picked.length; i++) {
     if (i % PACK_SIZE === 0) {
-      // Pick a new pack type (avoid repeating same type back-to-back between packs)
       const choices = typePool.length > 1 ? typePool.filter(t => t !== lastType) : typePool;
       lastType = choices[Math.floor(Math.random() * choices.length)];
     }
     packTypes.push(lastType);
   }
+
+  // Build sentence pool for translationPick distractors
+  const sentencePool = candidates.map(c => c.sentence);
 
   return picked.map((c, idx) => {
     const type = packTypes[idx];
@@ -398,14 +536,23 @@ function selectSentenceExercises(srsMap, recentWords, count, spice = 3) {
       const ex = generateListeningExercise(srsMap, knownHanzi);
       if (ex) return ex;
     }
-    if (type === 'typing') {
-      return generateTypingExercise(c.sentence, c.tokens, c.sourceWord, knownHanzi);
+    if (type === 'tonePick') {
+      const ex = generateTonePickExercise(c.sentence, c.tokens, c.sourceWord);
+      if (ex) return ex;
+    }
+    if (type === 'translationPick') {
+      const ex = generateTranslationPickExercise(c.sentence, c.tokens, c.sourceWord, sentencePool);
+      if (ex) return ex;
+    }
+    if (type === 'meaningInContext') {
+      const ex = generateMeaningInContextExercise(c.sentence, c.tokens, c.sourceWord);
+      if (ex) return ex;
     }
     if (type === 'ordering' && c.tokens.length > 3) {
       return generateOrderingExercise(c.sentence, c.tokens, c.sourceWord);
     }
-    // Fallback to cloze (also for ordering with too-short sentences)
-    return generateClozeExercise(c.sentence, c.tokens, c.sourceWord, knownHanzi, profile.distractors);
+    // Fallback to cloze
+    return generateClozeExercise(c.sentence, c.tokens, c.sourceWord, knownHanzi, profile.distractors, srsMap);
   });
 }
 
@@ -425,8 +572,10 @@ export {
   isComposable,
   generateClozeExercise,
   generateOrderingExercise,
-  generateTypingExercise,
   generateListeningExercise,
+  generateTonePickExercise,
+  generateTranslationPickExercise,
+  generateMeaningInContextExercise,
   getGrammarHint,
   selectSentenceExercises,
   getExerciseCount,
