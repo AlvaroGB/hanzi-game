@@ -220,7 +220,7 @@ const WORD_BREAKDOWN = {
   '地点': [{ char: '地', meaning: 'ground' }, { char: '点', meaning: 'point' }],
   '小姐': [{ char: '小', meaning: 'small' }, { char: '姐', meaning: 'older sister' }],
   '地图': [{ char: '地', meaning: 'ground' }, { char: '图', meaning: 'picture' }],
-  '请假': [{ char: '请', meaning: 'please' }, { char: '假', meaning: 'fake' }],
+  '请假': [{ char: '请', meaning: 'request' }, { char: '假', meaning: 'leave' }],
   '请问': [{ char: '请', meaning: 'please' }, { char: '问', meaning: 'ask' }],
   '地方': [{ char: '地', meaning: 'ground' }, { char: '方', meaning: 'direction' }],
   '他们': [{ char: '他', meaning: 'he' }, { char: '们', meaning: '(plural)' }],

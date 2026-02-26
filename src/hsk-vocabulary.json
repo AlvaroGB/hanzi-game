@@ -804,6 +804,15 @@
     ]
   },
   {
+    "id": "坏_broken",
+    "hanzi": "坏",
+    "pinyin": "huài",
+    "hsk": 1,
+    "english": "broken",
+    "type": "adjective",
+    "topics": []
+  },
+  {
     "id": "本",
     "hanzi": "本",
     "pinyin": "běn",
@@ -1781,7 +1790,7 @@
     "hanzi": "差",
     "pinyin": "chà",
     "hsk": 2,
-    "english": "poor, bad",
+    "english": "poor (quality)",
     "type": "adjective",
     "topics": []
   },

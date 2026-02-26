@@ -769,14 +769,26 @@
   ],
   "坏": [
     {
+      "zh": "天气很坏，别出去了。",
+      "py": "Tiānqì hěn huài, bié chūqù le.",
+      "en": "The weather is bad, don't go out."
+    },
+    {
+      "zh": "不要在别人背后说坏话。",
+      "py": "Bùyào zài biérén bèihòu shuō huàihuà.",
+      "en": "Don't talk badly behind people's backs."
+    }
+  ],
+  "坏_broken": [
+    {
       "zh": "这个东西坏了。",
       "py": "Zhège dōngxi huài le.",
       "en": "This thing is broken."
     },
     {
-      "zh": "天气很坏，别出去了。",
-      "py": "Tiānqì hěn huài, bié chūqù le.",
-      "en": "The weather is bad, don't go out."
+      "zh": "洗衣机坏了。",
+      "py": "Xǐyījī huài le.",
+      "en": "The washing machine is broken."
     }
   ],
   "本": [
