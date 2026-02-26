@@ -1777,6 +1777,15 @@
     ]
   },
   {
+    "id": "差_poor",
+    "hanzi": "差",
+    "pinyin": "chà",
+    "hsk": 2,
+    "english": "poor, bad",
+    "type": "adjective",
+    "topics": []
+  },
+  {
     "id": "医生",
     "hanzi": "医生",
     "pinyin": "yīshēng",
@@ -1845,6 +1854,15 @@
     ]
   },
   {
+    "id": "教_religion",
+    "hanzi": "教",
+    "pinyin": "jiào",
+    "hsk": 3,
+    "english": "teaching, religion",
+    "type": "noun",
+    "topics": []
+  },
+  {
     "id": "电影院",
     "hanzi": "电影院",
     "pinyin": "diànyǐngyuàn",
@@ -1894,6 +1912,15 @@
     "hsk": 1,
     "english": "don't",
     "type": "adverb",
+    "topics": []
+  },
+  {
+    "id": "别_other",
+    "hanzi": "别",
+    "pinyin": "bié",
+    "hsk": 1,
+    "english": "other",
+    "type": "adjective",
     "topics": []
   },
   {
@@ -2187,6 +2214,15 @@
     ]
   },
   {
+    "id": "重_again",
+    "hanzi": "重",
+    "pinyin": "chóng",
+    "hsk": 2,
+    "english": "again",
+    "type": "adverb",
+    "topics": []
+  },
+  {
     "id": "妈妈",
     "hanzi": "妈妈",
     "pinyin": "māma",
@@ -2207,6 +2243,17 @@
     "topics": [
       "descriptions",
       "quantity"
+    ]
+  },
+  {
+    "id": "少_young",
+    "hanzi": "少",
+    "pinyin": "shào",
+    "hsk": 2,
+    "english": "young",
+    "type": "adjective",
+    "topics": [
+      "people"
     ]
   },
   {
@@ -2307,6 +2354,15 @@
     "topics": [
       "daily life"
     ]
+  },
+  {
+    "id": "送_deliver",
+    "hanzi": "送",
+    "pinyin": "sòng",
+    "hsk": 1,
+    "english": "to deliver",
+    "type": "verb",
+    "topics": []
   },
   {
     "id": "洗",
@@ -2784,6 +2840,15 @@
     "topics": []
   },
   {
+    "id": "着_touch",
+    "hanzi": "着",
+    "pinyin": "zháo",
+    "hsk": 2,
+    "english": "to touch",
+    "type": "verb",
+    "topics": []
+  },
+  {
     "id": "再",
     "hanzi": "再",
     "pinyin": "zài",
@@ -2889,6 +2954,15 @@
       "emotions",
       "relationships"
     ]
+  },
+  {
+    "id": "爱_like_to",
+    "hanzi": "爱",
+    "pinyin": "ài",
+    "hsk": 2,
+    "english": "tend to",
+    "type": "adverb",
+    "topics": []
   },
   {
     "id": "菜",
@@ -3498,6 +3572,15 @@
     ]
   },
   {
+    "id": "正_upright",
+    "hanzi": "正",
+    "pinyin": "zhèng",
+    "hsk": 2,
+    "english": "upright, proper",
+    "type": "adjective",
+    "topics": []
+  },
+  {
     "id": "工作_do",
     "hanzi": "工作",
     "pinyin": "gōngzuò",
@@ -4025,6 +4108,17 @@
     ]
   },
   {
+    "id": "站_stand",
+    "hanzi": "站",
+    "pinyin": "zhàn",
+    "hsk": 1,
+    "english": "to stand",
+    "type": "verb",
+    "topics": [
+      "movement"
+    ]
+  },
+  {
     "id": "小学生",
     "hanzi": "小学生",
     "pinyin": "xiǎoxuéshēng",
@@ -4480,6 +4574,15 @@
     ]
   },
   {
+    "id": "快_soon",
+    "hanzi": "快",
+    "pinyin": "kuài",
+    "hsk": 1,
+    "english": "soon",
+    "type": "adverb",
+    "topics": []
+  },
+  {
     "id": "天气",
     "hanzi": "天气",
     "pinyin": "tiānqì",
@@ -4632,6 +4735,15 @@
     ]
   },
   {
+    "id": "上_previous",
+    "hanzi": "上",
+    "pinyin": "shàng",
+    "hsk": 1,
+    "english": "previous",
+    "type": "adjective",
+    "topics": []
+  },
+  {
     "id": "您",
     "hanzi": "您",
     "pinyin": "nín",
@@ -4661,6 +4773,15 @@
     "topics": [
       "colors"
     ]
+  },
+  {
+    "id": "白_in_vain",
+    "hanzi": "白",
+    "pinyin": "bái",
+    "hsk": 3,
+    "english": "in vain",
+    "type": "adverb",
+    "topics": []
   },
   {
     "id": "忙",
@@ -5024,6 +5145,15 @@
     ]
   },
   {
+    "id": "好_easy_to",
+    "hanzi": "好",
+    "pinyin": "hǎo",
+    "hsk": 2,
+    "english": "easy to (prefix)",
+    "type": "adverb",
+    "topics": []
+  },
+  {
     "id": "老",
     "hanzi": "老",
     "pinyin": "lǎo",
@@ -5034,6 +5164,15 @@
       "descriptions",
       "life"
     ]
+  },
+  {
+    "id": "老_always",
+    "hanzi": "老",
+    "pinyin": "lǎo",
+    "hsk": 2,
+    "english": "always",
+    "type": "adverb",
+    "topics": []
   },
   {
     "id": "别人",
@@ -5793,6 +5932,15 @@
     ]
   },
   {
+    "id": "关_about",
+    "hanzi": "关",
+    "pinyin": "guān",
+    "hsk": 2,
+    "english": "about, regarding",
+    "type": "preposition",
+    "topics": []
+  },
+  {
     "id": "吃",
     "hanzi": "吃",
     "pinyin": "chī",
@@ -5906,6 +6054,17 @@
     "english": "please",
     "type": "adverb",
     "topics": []
+  },
+  {
+    "id": "请_invite",
+    "hanzi": "请",
+    "pinyin": "qǐng",
+    "hsk": 1,
+    "english": "to invite",
+    "type": "verb",
+    "topics": [
+      "social"
+    ]
   },
   {
     "id": "记",
@@ -7604,6 +7763,15 @@
     "topics": []
   },
   {
+    "id": "为_act_as",
+    "hanzi": "为",
+    "pinyin": "wéi",
+    "hsk": 2,
+    "english": "to be, act as",
+    "type": "verb",
+    "topics": []
+  },
+  {
     "id": "音节",
     "hanzi": "音节",
     "pinyin": "yīnjié",
@@ -7709,6 +7877,15 @@
     ]
   },
   {
+    "id": "掉_away",
+    "hanzi": "掉",
+    "pinyin": "diào",
+    "hsk": 2,
+    "english": "away (complement)",
+    "type": "particle",
+    "topics": []
+  },
+  {
     "id": "发",
     "hanzi": "发",
     "pinyin": "fā",
@@ -7717,6 +7894,17 @@
     "type": "verb",
     "topics": [
       "communication"
+    ]
+  },
+  {
+    "id": "发_hair",
+    "hanzi": "发",
+    "pinyin": "fà",
+    "hsk": 2,
+    "english": "hair",
+    "type": "noun",
+    "topics": [
+      "body"
     ]
   },
   {
@@ -8199,6 +8387,15 @@
     "topics": []
   },
   {
+    "id": "装_install",
+    "hanzi": "装",
+    "pinyin": "zhuāng",
+    "hsk": 2,
+    "english": "to install",
+    "type": "verb",
+    "topics": []
+  },
+  {
     "id": "以外",
     "hanzi": "以外",
     "pinyin": "yǐwài",
@@ -8490,6 +8687,15 @@
     "topics": [
       "money"
     ]
+  },
+  {
+    "id": "收_receive",
+    "hanzi": "收",
+    "pinyin": "shōu",
+    "hsk": 2,
+    "english": "to receive",
+    "type": "verb",
+    "topics": []
   },
   {
     "id": "西南",
@@ -9297,6 +9503,15 @@
     ]
   },
   {
+    "id": "只_mw",
+    "hanzi": "只",
+    "pinyin": "zhī",
+    "hsk": 1,
+    "english": "MW: animals",
+    "type": "measure word",
+    "topics": []
+  },
+  {
     "id": "部分",
     "hanzi": "部分",
     "pinyin": "bùfen",
@@ -9394,6 +9609,15 @@
     "pinyin": "tí",
     "hsk": 2,
     "english": "to carry (by hand)",
+    "type": "verb",
+    "topics": []
+  },
+  {
+    "id": "提_mention",
+    "hanzi": "提",
+    "pinyin": "tí",
+    "hsk": 2,
+    "english": "to mention",
     "type": "verb",
     "topics": []
   },
@@ -9937,6 +10161,15 @@
       "home",
       "clothing"
     ]
+  },
+  {
+    "id": "表_express",
+    "hanzi": "表",
+    "pinyin": "biǎo",
+    "hsk": 2,
+    "english": "to express",
+    "type": "verb",
+    "topics": []
   },
   {
     "id": "主要",
@@ -13810,6 +14043,17 @@
     ]
   },
   {
+    "id": "生_raw",
+    "hanzi": "生",
+    "pinyin": "shēng",
+    "hsk": 3,
+    "english": "raw, unfamiliar",
+    "type": "adjective",
+    "topics": [
+      "food"
+    ]
+  },
+  {
     "id": "鞋",
     "hanzi": "鞋",
     "pinyin": "xié",
@@ -14539,6 +14783,17 @@
     "type": "noun",
     "topics": [
       "entertainment"
+    ]
+  },
+  {
+    "id": "画_draw",
+    "hanzi": "画",
+    "pinyin": "huà",
+    "hsk": 1,
+    "english": "to draw",
+    "type": "verb",
+    "topics": [
+      "art"
     ]
   },
   {
@@ -16080,6 +16335,15 @@
     "topics": []
   },
   {
+    "id": "照_photograph",
+    "hanzi": "照",
+    "pinyin": "zhào",
+    "hsk": 2,
+    "english": "to photograph",
+    "type": "verb",
+    "topics": []
+  },
+  {
     "id": "破坏",
     "hanzi": "破坏",
     "pinyin": "pòhuài",
@@ -16308,6 +16572,17 @@
     "english": "to kiss",
     "type": "verb",
     "topics": []
+  },
+  {
+    "id": "亲_relative",
+    "hanzi": "亲",
+    "pinyin": "qīn",
+    "hsk": 2,
+    "english": "relative",
+    "type": "noun",
+    "topics": [
+      "family"
+    ]
   },
   {
     "id": "年初",
@@ -19202,6 +19477,15 @@
     ]
   },
   {
+    "id": "约_approximately",
+    "hanzi": "约",
+    "pinyin": "yuē",
+    "hsk": 3,
+    "english": "approximately",
+    "type": "adverb",
+    "topics": []
+  },
+  {
     "id": "纪录",
     "hanzi": "纪录",
     "pinyin": "jìlù",
@@ -21479,6 +21763,15 @@
     "topics": [
       "movement"
     ]
+  },
+  {
+    "id": "拍_photograph",
+    "hanzi": "拍",
+    "pinyin": "pāi",
+    "hsk": 3,
+    "english": "to photograph",
+    "type": "verb",
+    "topics": []
   },
   {
     "id": "厂",

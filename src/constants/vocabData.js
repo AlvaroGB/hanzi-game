@@ -131,7 +131,11 @@ const ANTONYM_MAP = new Map();
     ['精彩', '普通'], ['伟大', '普通'], ['生动', '普通'],
     ['丰富', '空_empty'],
     // ── Sequence & position ──
+    ['上_previous', '下_next'], ['上', '下_below'],
     ['近期', '长期'],
+    // ── New multi-meaning antonyms ──
+    ['少_young', '老'], ['生_raw', '熟_cooked'], ['生_raw', '熟_familiar'],
+    ['差_poor', '好'], ['收_receive', '发'], ['送_deliver', '收_receive'],
     // ── Busy & free ──
     ['忙', '自由'], ['自由', '紧张'],
     // ── Cute & scary ──
