@@ -9199,30 +9199,66 @@ export default function HanziSamurai() {
             </div>
           </div>
 
-          {/* ── Zone 2: Full-width search bar (words tab only) ── */}
+          {/* ── Zone 2: Search + inline HSK/Type filters (mobile) ── */}
           {vocabTab === 'words' && (
-            <div className="relative">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="absolute left-2.5 md:left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 md:w-4 md:h-4 text-stone-600 pointer-events-none"><path fillRule="evenodd" d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clipRule="evenodd" /></svg>
-              <input
-                type="text"
-                placeholder="Search hanzi, pinyin, or english..."
-                value={vocabSearch}
-                onChange={(e) => setVocabSearch(e.target.value)}
-                className="w-full bg-stone-800/50 border border-stone-700/30 rounded-lg pl-8 md:pl-10 pr-8 py-2 md:py-2.5 text-stone-200 text-sm md:text-base placeholder-stone-600 focus:outline-none focus:border-amber-500/50 focus:ring-1 focus:ring-amber-500/20 transition-all"
-              />
-              {vocabSearch && (
-                <button onClick={() => setVocabSearch('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-300 transition-colors p-0.5">
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5 md:w-4 md:h-4"><path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" /></svg>
-                </button>
-              )}
+            <div className="flex items-center gap-1.5 md:block">
+              <div className="relative flex-1 min-w-0 md:flex-initial">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="absolute left-2.5 md:left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 md:w-4 md:h-4 text-stone-600 pointer-events-none"><path fillRule="evenodd" d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clipRule="evenodd" /></svg>
+                <input
+                  type="text"
+                  placeholder="Search hanzi, pinyin, or english..."
+                  value={vocabSearch}
+                  onChange={(e) => setVocabSearch(e.target.value)}
+                  className="w-full bg-stone-800/50 border border-stone-700/30 rounded-lg pl-8 md:pl-10 pr-8 py-1.5 md:py-2.5 text-stone-200 text-xs md:text-base placeholder-stone-600 focus:outline-none focus:border-amber-500/50 focus:ring-1 focus:ring-amber-500/20 transition-all"
+                />
+                {vocabSearch && (
+                  <button onClick={() => setVocabSearch('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-300 transition-colors p-0.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5 md:w-4 md:h-4"><path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" /></svg>
+                  </button>
+                )}
+              </div>
+              {/* HSK pill — inline on mobile, hidden on md+ */}
+              <div className="relative shrink-0 md:hidden">
+                <div className={`pointer-events-none flex items-center gap-0.5 px-2.5 py-1.5 rounded-full text-[11px] font-medium border transition-all duration-150 ${vocabHskFilter > 0 ? 'bg-amber-500/15 border-amber-500/40 text-amber-300' : 'bg-stone-800/60 border-stone-700/30 text-stone-400'}`}>
+                  {vocabHskFilter > 0 ? `HSK ${vocabHskFilter}` : 'HSK'}<span className="text-[8px] ml-0.5 opacity-60">▾</span>
+                </div>
+                <select value={vocabHskFilter} onChange={(e) => setVocabHskFilter(Number(e.target.value))} className="absolute inset-0 opacity-0 cursor-pointer w-full">
+                  <option value={0}>All HSK</option>
+                  <option value={1}>HSK 1</option>
+                  <option value={2}>HSK 2</option>
+                  <option value={3}>HSK 3</option>
+                </select>
+              </div>
+              {/* Type pill — inline on mobile, hidden on md+ */}
+              {(() => {
+                const studiedTypes = [...new Set(ALL_VOCAB.filter(isStudied).map(v => v.type).filter(Boolean))];
+                const typeCounts = {};
+                ALL_VOCAB.filter(isStudied).forEach(v => { if (v.type) typeCounts[v.type] = (typeCounts[v.type] || 0) + 1; });
+                studiedTypes.sort((a, b) => (typeCounts[b] || 0) - (typeCounts[a] || 0));
+                if (studiedTypes.length === 0) return null;
+                const activeAccent = vocabTypeFilter && TYPE_STYLES[vocabTypeFilter]?.accent;
+                return (
+                  <div className="relative shrink-0 md:hidden">
+                    <div className={`pointer-events-none flex items-center gap-0.5 px-2.5 py-1.5 rounded-full text-[11px] font-medium border transition-all duration-150 ${vocabTypeFilter ? 'bg-amber-500/15 border-amber-500/40 text-amber-300' : 'bg-stone-800/60 border-stone-700/30 text-stone-400'}`} style={activeAccent ? { borderColor: activeAccent + '60', color: activeAccent, backgroundColor: activeAccent + '15' } : undefined}>
+                      {vocabTypeFilter ? (TYPE_STYLES[vocabTypeFilter]?.label.split(' ').slice(1).join(' ') || vocabTypeFilter) : 'Type'}<span className="text-[8px] ml-0.5 opacity-60">▾</span>
+                    </div>
+                    <select value={vocabTypeFilter} onChange={(e) => setVocabTypeFilter(e.target.value)} className="absolute inset-0 opacity-0 cursor-pointer w-full">
+                      <option value="">All Types</option>
+                      {studiedTypes.map(t => (
+                        <option key={t} value={t}>{(TYPE_STYLES[t]?.label.split(' ').slice(1).join(' ') || t)} ({typeCounts[t]})</option>
+                      ))}
+                    </select>
+                  </div>
+                );
+              })()}
             </div>
           )}
 
           {/* ── Zone 3: Filter strip (words tab only) ── */}
           {vocabTab === 'words' && (
             <div className="flex items-center gap-1.5 md:gap-2 overflow-x-auto scrollbar-hide -mx-3 px-3 md:-mx-6 md:px-6 lg:-mx-8 lg:px-8">
-              {/* HSK level pill */}
-              <div className="relative shrink-0">
+              {/* HSK level pill — desktop only (mobile has it inline with search) */}
+              <div className="relative shrink-0 hidden md:block">
                 <div className={`pointer-events-none flex items-center gap-1 px-2.5 md:px-3 py-1 md:py-1.5 rounded-full text-[11px] md:text-xs font-medium border transition-all duration-150 ${vocabHskFilter > 0 ? 'bg-amber-500/15 border-amber-500/40 text-amber-300' : 'bg-stone-800/60 border-stone-700/30 text-stone-400'}`}>
                   {vocabHskFilter > 0 ? `HSK ${vocabHskFilter}` : 'All HSK'}<span className="text-[8px] md:text-[9px] ml-0.5 opacity-60">▾</span>
                 </div>
@@ -9234,7 +9270,7 @@ export default function HanziSamurai() {
                 </select>
               </div>
 
-              {/* Type filter pill */}
+              {/* Type filter pill — desktop only (mobile has it inline with search) */}
               {(() => {
                 const studiedTypes = [...new Set(ALL_VOCAB.filter(isStudied).map(v => v.type).filter(Boolean))];
                 const typeCounts = {};
@@ -9243,7 +9279,7 @@ export default function HanziSamurai() {
                 if (studiedTypes.length === 0) return null;
                 const activeAccent = vocabTypeFilter && TYPE_STYLES[vocabTypeFilter]?.accent;
                 return (
-                  <div className="relative shrink-0">
+                  <div className="relative shrink-0 hidden md:block">
                     <div className={`pointer-events-none flex items-center gap-1 px-2.5 md:px-3 py-1 md:py-1.5 rounded-full text-[11px] md:text-xs font-medium border transition-all duration-150 ${vocabTypeFilter ? 'bg-amber-500/15 border-amber-500/40 text-amber-300' : 'bg-stone-800/60 border-stone-700/30 text-stone-400'}`} style={activeAccent ? { borderColor: activeAccent + '60', color: activeAccent, backgroundColor: activeAccent + '15' } : undefined}>
                       {vocabTypeFilter ? (TYPE_STYLES[vocabTypeFilter]?.label.split(' ').slice(1).join(' ') || vocabTypeFilter) : 'All Types'}<span className="text-[8px] md:text-[9px] ml-0.5 opacity-60">▾</span>
                     </div>
@@ -11732,7 +11768,7 @@ export default function HanziSamurai() {
         measureWord = MW_DEFS[mwKey] || null;
       }
       const disambigHint = getDisambiguationHint(vocab);
-      return { hskColor, hskLabel, typeStyle, breakdown, antonym, family, exampleSentences, measureWord, disambigHint };
+      return { hskColor, hskLabel, typeStyle, breakdown, antonym, family, exampleSentences, measureWord, disambigHint, transitivity: vocab.transitivity };
     };
 
     const formatSrsDelta = (before, after, rating) => {
@@ -12062,8 +12098,8 @@ export default function HanziSamurai() {
             </span>
           )}
         </div>
-        {/* Antonym — styled like vocab modal antonym section */}
-        {enrichment.antonym && (
+        {/* Antonym — styled like vocab modal antonym section (hidden in antonym mode to avoid duplicate) */}
+        {enrichment.antonym && visionsMode !== 'antonym' && (
           <div className="rounded-lg px-3 md:px-4 py-1.5 md:py-2 bg-rose-950/40 border border-rose-600/20">
             <div className="flex items-center justify-center gap-2 md:gap-3">
               <span className="text-rose-500/70 text-[11px] md:text-sm uppercase tracking-wider font-bold">Antonym</span>
@@ -12100,17 +12136,52 @@ export default function HanziSamurai() {
           </div>
         )}
         {/* Example sentences */}
-        {showFullBack && enrichment.exampleSentences?.length > 0 && (
-          <div className="space-y-1.5">
-            {enrichment.exampleSentences.map((ex, i) => (
-              <div key={i} className="rounded-lg px-3 md:px-4 py-1.5 md:py-2.5 bg-stone-900/50 border border-stone-800/30 text-left">
-                <p className="text-xs md:text-base text-white leading-snug">{ex.zh}</p>
-                {ex.py && <p className="text-[11px] md:text-sm text-amber-300/50 leading-snug">{ex.py}</p>}
-                <p className="text-[11px] md:text-sm text-stone-500 leading-snug">{ex.en}</p>
+        {showFullBack && enrichment.exampleSentences?.length > 0 && (() => {
+          const hasUsageTags = enrichment.transitivity === 'vt/vi' && enrichment.exampleSentences.some(ex => ex.usage);
+          if (hasUsageTags) {
+            const vtExamples = enrichment.exampleSentences.filter(ex => ex.usage === 'vt');
+            const viExamples = enrichment.exampleSentences.filter(ex => ex.usage === 'vi');
+            return (
+              <div className="space-y-2">
+                {vtExamples.length > 0 && (
+                  <div className="space-y-1.5">
+                    <p className="text-[10px] md:text-xs text-amber-400/60 font-medium uppercase tracking-wider px-1">With object</p>
+                    {vtExamples.map((ex, i) => (
+                      <div key={`vt-${i}`} className="rounded-lg px-3 md:px-4 py-1.5 md:py-2.5 bg-stone-900/50 border border-stone-800/30 text-left">
+                        <p className="text-xs md:text-base text-white leading-snug">{ex.zh}</p>
+                        {ex.py && <p className="text-[11px] md:text-sm text-amber-300/50 leading-snug">{ex.py}</p>}
+                        <p className="text-[11px] md:text-sm text-stone-500 leading-snug">{ex.en}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {viExamples.length > 0 && (
+                  <div className="space-y-1.5">
+                    <p className="text-[10px] md:text-xs text-sky-400/60 font-medium uppercase tracking-wider px-1">Without object</p>
+                    {viExamples.map((ex, i) => (
+                      <div key={`vi-${i}`} className="rounded-lg px-3 md:px-4 py-1.5 md:py-2.5 bg-stone-900/50 border border-stone-800/30 text-left">
+                        <p className="text-xs md:text-base text-white leading-snug">{ex.zh}</p>
+                        {ex.py && <p className="text-[11px] md:text-sm text-amber-300/50 leading-snug">{ex.py}</p>}
+                        <p className="text-[11px] md:text-sm text-stone-500 leading-snug">{ex.en}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
-            ))}
-          </div>
-        )}
+            );
+          }
+          return (
+            <div className="space-y-1.5">
+              {enrichment.exampleSentences.map((ex, i) => (
+                <div key={i} className="rounded-lg px-3 md:px-4 py-1.5 md:py-2.5 bg-stone-900/50 border border-stone-800/30 text-left">
+                  <p className="text-xs md:text-base text-white leading-snug">{ex.zh}</p>
+                  {ex.py && <p className="text-[11px] md:text-sm text-amber-300/50 leading-snug">{ex.py}</p>}
+                  <p className="text-[11px] md:text-sm text-stone-500 leading-snug">{ex.en}</p>
+                </div>
+              ))}
+            </div>
+          );
+        })()}
       </div>
     );
 

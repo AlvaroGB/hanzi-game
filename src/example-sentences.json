@@ -387,12 +387,26 @@
     {
       "zh": "他来到了北京。",
       "py": "Tā láidào le Běijīng.",
-      "en": "He arrived in Beijing."
+      "en": "He arrived in Beijing.",
+      "usage": "vt"
     },
     {
       "zh": "我们来到了一个很大的公园。",
       "py": "Wǒmen láidào le yī gè hěn dà de gōngyuán.",
-      "en": "We arrived at a very large park."
+      "en": "We arrived at a very large park.",
+      "usage": "vt"
+    },
+    {
+      "zh": "春天来到了。",
+      "py": "Chūntiān láidào le.",
+      "en": "Spring has arrived.",
+      "usage": "vi"
+    },
+    {
+      "zh": "等了很久，客人终于来到了。",
+      "py": "Děng le hěn jiǔ, kèrén zhōngyú láidào le.",
+      "en": "After waiting a long time, the guests finally arrived.",
+      "usage": "vi"
     }
   ],
   "女孩儿": [
@@ -879,12 +893,26 @@
     {
       "zh": "我学中文。",
       "py": "Wǒ xué Zhōngwén.",
-      "en": "I study Chinese."
+      "en": "I study Chinese.",
+      "usage": "vt"
     },
     {
       "zh": "你想学什么？告诉我。",
       "py": "Nǐ xiǎng xué shénme? Gàosu wǒ.",
-      "en": "What do you want to study? Tell me."
+      "en": "What do you want to study? Tell me.",
+      "usage": "vt"
+    },
+    {
+      "zh": "我在学。",
+      "py": "Wǒ zài xué.",
+      "en": "I'm learning.",
+      "usage": "vi"
+    },
+    {
+      "zh": "他学了三年了，学得不错。",
+      "py": "Tā xué le sān nián le, xué de búcuò.",
+      "en": "He's been learning for three years, doing quite well.",
+      "usage": "vi"
     }
   ],
   "学院": [
@@ -937,14 +965,28 @@
   ],
   "玩儿": [
     {
-      "zh": "我们去玩儿。",
-      "py": "Wǒmen qù wánr.",
-      "en": "Let's go play."
-    },
-    {
       "zh": "孩子们在外边玩儿呢。",
       "py": "Háizimen zài wàibian wánr ne.",
-      "en": "The children are playing outside."
+      "en": "The children are playing outside.",
+      "usage": "vt"
+    },
+    {
+      "zh": "我们玩儿游戏吧。",
+      "py": "Wǒmen wánr yóuxì ba.",
+      "en": "Let's play a game.",
+      "usage": "vt"
+    },
+    {
+      "zh": "我们去玩儿。",
+      "py": "Wǒmen qù wánr.",
+      "en": "Let's go play.",
+      "usage": "vi"
+    },
+    {
+      "zh": "小朋友们在外面玩儿。",
+      "py": "Xiǎo péngyǒumen zài wàimiàn wánr.",
+      "en": "The children are playing outside.",
+      "usage": "vi"
     }
   ],
   "东西": [
@@ -963,12 +1005,26 @@
     {
       "zh": "你说什么？",
       "py": "Nǐ shuō shénme?",
-      "en": "What did you say?"
+      "en": "What did you say?",
+      "usage": "vt"
     },
     {
       "zh": "请你再说一次好吗？",
       "py": "Qǐng nǐ zài shuō yī cì hǎo ma?",
-      "en": "Could you please say it again?"
+      "en": "Could you please say it again?",
+      "usage": "vt"
+    },
+    {
+      "zh": "你说！",
+      "py": "Nǐ shuō!",
+      "en": "Speak!",
+      "usage": "vi"
+    },
+    {
+      "zh": "他说得很快，我听不懂。",
+      "py": "Tā shuō de hěn kuài, wǒ tīng bù dǒng.",
+      "en": "He speaks too fast, I can't understand.",
+      "usage": "vi"
     }
   ],
   "路口": [
@@ -1419,12 +1475,26 @@
     {
       "zh": "打开门。",
       "py": "Dǎkāi mén.",
-      "en": "Open the door."
+      "en": "Open the door.",
+      "usage": "vt"
     },
     {
       "zh": "请打开你的课本。",
       "py": "Qǐng dǎkāi nǐ de kèběn.",
-      "en": "Please open your textbook."
+      "en": "Please open your textbook.",
+      "usage": "vt"
+    },
+    {
+      "zh": "窗户打开了。",
+      "py": "Chuānghù dǎkāi le.",
+      "en": "The window opened.",
+      "usage": "vi"
+    },
+    {
+      "zh": "我的电脑打不开了。",
+      "py": "Wǒ de diànnǎo dǎ bù kāi le.",
+      "en": "My computer won't turn on.",
+      "usage": "vi"
     }
   ],
   "哥哥": [
@@ -1503,12 +1573,26 @@
     {
       "zh": "我想一想。",
       "py": "Wǒ xiǎng yi xiǎng.",
-      "en": "Let me think."
+      "en": "Let me think.",
+      "usage": "vt"
     },
     {
       "zh": "你想去哪儿吃饭？",
       "py": "Nǐ xiǎng qù nǎr chīfàn?",
-      "en": "Where do you want to eat?"
+      "en": "Where do you want to eat?",
+      "usage": "vt"
+    },
+    {
+      "zh": "让我想想。",
+      "py": "Ràng wǒ xiǎngxiǎng.",
+      "en": "Let me think.",
+      "usage": "vi"
+    },
+    {
+      "zh": "你不要想太多了。",
+      "py": "Nǐ bùyào xiǎng tài duō le.",
+      "en": "Don't think too much about it.",
+      "usage": "vi"
     }
   ],
   "想_miss": [
@@ -1647,12 +1731,26 @@
     {
       "zh": "关上门。",
       "py": "Guānshang mén.",
-      "en": "Close the door."
+      "en": "Close the door.",
+      "usage": "vt"
     },
     {
       "zh": "请把窗户关上。",
-      "py": "Qǐng bǎ chuānghu guānshang.",
-      "en": "Please close the window."
+      "py": "Qǐng bǎ chuānghù guānshàng.",
+      "en": "Please shut the window.",
+      "usage": "vt"
+    },
+    {
+      "zh": "窗户被风关上了。",
+      "py": "Chuānghù bèi fēng guānshàng le.",
+      "en": "The window was blown shut by the wind.",
+      "usage": "vi"
+    },
+    {
+      "zh": "门自己关上了。",
+      "py": "Mén zìjǐ guānshàng le.",
+      "en": "The door shut by itself.",
+      "usage": "vi"
     }
   ],
   "找到": [
@@ -1683,12 +1781,26 @@
     {
       "zh": "关灯吧。",
       "py": "Guān dēng ba.",
-      "en": "Turn off the light."
+      "en": "Turn off the light.",
+      "usage": "vt"
     },
     {
       "zh": "请帮我关一下门。",
       "py": "Qǐng bāng wǒ guān yīxià mén.",
-      "en": "Please help me close the door."
+      "en": "Please help me close the door.",
+      "usage": "vt"
+    },
+    {
+      "zh": "门关了。",
+      "py": "Mén guān le.",
+      "en": "The door closed.",
+      "usage": "vi"
+    },
+    {
+      "zh": "那家商店已经关了。",
+      "py": "Nà jiā shāngdiàn yǐjīng guān le.",
+      "en": "That store has already closed.",
+      "usage": "vi"
     }
   ],
   "找": [
@@ -1741,14 +1853,28 @@
   ],
   "动": [
     {
+      "zh": "别动我的东西。",
+      "py": "Bié dòng wǒ de dōngxi.",
+      "en": "Don't touch my things.",
+      "usage": "vt"
+    },
+    {
+      "zh": "请帮我动一下这张桌子。",
+      "py": "Qǐng bāng wǒ dòng yīxià zhè zhāng zhuōzi.",
+      "en": "Please help me move this table.",
+      "usage": "vt"
+    },
+    {
       "zh": "别动！",
       "py": "Bié dòng!",
-      "en": "Don't move!"
+      "en": "Don't move!",
+      "usage": "vi"
     },
     {
       "zh": "这个箱子太重，我搬不动。",
       "py": "Zhè ge xiāngzi tài zhòng, wǒ bān bù dòng.",
-      "en": "This box is too heavy, I can't move it."
+      "en": "This box is too heavy, I can't move it.",
+      "usage": "vi"
     }
   ],
   "教学楼": [
@@ -1911,12 +2037,26 @@
     {
       "zh": "请读课文。",
       "py": "Qǐng dú kèwén.",
-      "en": "Please read the text."
+      "en": "Please read the text.",
+      "usage": "vt"
     },
     {
       "zh": "你读一下这个字。",
       "py": "Nǐ dú yīxià zhè ge zì.",
-      "en": "Read this character please."
+      "en": "Read this character please.",
+      "usage": "vt"
+    },
+    {
+      "zh": "请跟我读。",
+      "py": "Qǐng gēn wǒ dú.",
+      "en": "Please read after me.",
+      "usage": "vi"
+    },
+    {
+      "zh": "他每天读半个小时。",
+      "py": "Tā měi tiān dú bàn gè xiǎoshí.",
+      "en": "He reads for half an hour every day.",
+      "usage": "vi"
     }
   ],
   "班": [
@@ -2007,12 +2147,26 @@
     {
       "zh": "请写你的名字。",
       "py": "Qǐng xiě nǐ de míngzi.",
-      "en": "Please write your name."
+      "en": "Please write your name.",
+      "usage": "vt"
     },
     {
       "zh": "这个字你会写吗？",
       "py": "Zhè ge zì nǐ huì xiě ma?",
-      "en": "Can you write this character?"
+      "en": "Can you write this character?",
+      "usage": "vt"
+    },
+    {
+      "zh": "他写得很好。",
+      "py": "Tā xiě de hěn hǎo.",
+      "en": "He writes well.",
+      "usage": "vi"
+    },
+    {
+      "zh": "我每天都写，越写越好了。",
+      "py": "Wǒ měi tiān dōu xiě, yuè xiě yuè hǎo le.",
+      "en": "I write every day, and I'm getting better and better.",
+      "usage": "vi"
     }
   ],
   "还是": [
@@ -2067,12 +2221,26 @@
     {
       "zh": "你吃了吗？",
       "py": "Nǐ chī le ma?",
-      "en": "Have you eaten?"
+      "en": "Have you eaten?",
+      "usage": "vt"
     },
     {
       "zh": "我喜欢吃中国菜。",
       "py": "Wǒ xǐhuan chī Zhōngguó cài.",
-      "en": "I like eating Chinese food."
+      "en": "I like eating Chinese food.",
+      "usage": "vt"
+    },
+    {
+      "zh": "我们去吃吧。",
+      "py": "Wǒmen qù chī ba.",
+      "en": "Let's go eat.",
+      "usage": "vi"
+    },
+    {
+      "zh": "我不饿，不想吃了。",
+      "py": "Wǒ bù è, bù xiǎng chī le.",
+      "en": "I'm not hungry, I don't want to eat.",
+      "usage": "vi"
     }
   ],
   "晚上": [
@@ -2379,24 +2547,52 @@
     {
       "zh": "喝水吧。",
       "py": "hē shuǐ ba",
-      "en": "Have some water."
+      "en": "Have some water.",
+      "usage": "vt"
     },
     {
       "zh": "你想喝什么茶？",
       "py": "nǐ xiǎng hē shénme chá",
-      "en": "What tea would you like to drink?"
+      "en": "What tea would you like to drink?",
+      "usage": "vt"
+    },
+    {
+      "zh": "你喝吧。",
+      "py": "Nǐ hē ba.",
+      "en": "Go ahead and drink.",
+      "usage": "vi"
+    },
+    {
+      "zh": "不要喝太多，对身体不好。",
+      "py": "Bùyào hē tài duō, duì shēntǐ bù hǎo.",
+      "en": "Don't drink too much, it's bad for your health.",
+      "usage": "vi"
     }
   ],
   "出": [
     {
       "zh": "他出门了。",
       "py": "tā chū mén le",
-      "en": "He went out."
+      "en": "He went out.",
+      "usage": "vt"
     },
     {
       "zh": "太阳从东边出来了。",
       "py": "tàiyáng cóng dōngbian chūlái le",
-      "en": "The sun came out from the east."
+      "en": "The sun came out from the east.",
+      "usage": "vt"
+    },
+    {
+      "zh": "他出去了。",
+      "py": "Tā chūqù le.",
+      "en": "He went out.",
+      "usage": "vi"
+    },
+    {
+      "zh": "外面下雨了，你不要出去。",
+      "py": "Wàimiàn xiàyǔ le, nǐ bùyào chūqù.",
+      "en": "It's raining outside, don't go out.",
+      "usage": "vi"
     }
   ],
   "话": [
@@ -2977,14 +3173,28 @@
   ],
   "进": [
     {
-      "zh": "请进。",
-      "py": "qǐng jìn",
-      "en": "Please enter."
-    },
-    {
       "zh": "他走进了教室。",
       "py": "tā zǒu jìn le jiàoshì",
-      "en": "He walked into the classroom."
+      "en": "He walked into the classroom.",
+      "usage": "vt"
+    },
+    {
+      "zh": "请进房间。",
+      "py": "Qǐng jìn fángjiān.",
+      "en": "Please enter the room.",
+      "usage": "vt"
+    },
+    {
+      "zh": "请进。",
+      "py": "qǐng jìn",
+      "en": "Please enter.",
+      "usage": "vi"
+    },
+    {
+      "zh": "外面太冷了，快进来。",
+      "py": "Wàimiàn tài lěng le, kuài jìnlái.",
+      "en": "It's too cold outside, come in quickly.",
+      "usage": "vi"
     }
   ],
   "国外": [
@@ -3435,12 +3645,26 @@
     {
       "zh": "你住哪里？",
       "py": "nǐ zhù nǎlǐ",
-      "en": "Where do you live?"
+      "en": "Where do you live?",
+      "usage": "vt"
     },
     {
       "zh": "我住在学校旁边。",
       "py": "wǒ zhù zài xuéxiào pángbiān",
-      "en": "I live next to the school."
+      "en": "I live next to the school.",
+      "usage": "vt"
+    },
+    {
+      "zh": "这里住得很好。",
+      "py": "Zhèlǐ zhù de hěn hǎo.",
+      "en": "It's nice living here.",
+      "usage": "vi"
+    },
+    {
+      "zh": "我在北京住了两年了。",
+      "py": "Wǒ zài Běijīng zhù le liǎng nián le.",
+      "en": "I've been living in Beijing for two years.",
+      "usage": "vi"
     }
   ],
   "穿": [
@@ -3637,14 +3861,28 @@
   ],
   "明白": [
     {
-      "zh": "我明白了。",
-      "py": "Wǒ míngbai le.",
-      "en": "I understand."
-    },
-    {
       "zh": "你明白我的意思吗？",
       "py": "Nǐ míngbai wǒ de yìsi ma?",
-      "en": "Do you understand what I mean?"
+      "en": "Do you understand what I mean?",
+      "usage": "vt"
+    },
+    {
+      "zh": "我明白你说的话。",
+      "py": "Wǒ míngbai nǐ shuō de huà.",
+      "en": "I understand what you said.",
+      "usage": "vt"
+    },
+    {
+      "zh": "我明白了。",
+      "py": "Wǒ míngbai le.",
+      "en": "I understand.",
+      "usage": "vi"
+    },
+    {
+      "zh": "我现在明白了。",
+      "py": "Wǒ xiànzài míngbai le.",
+      "en": "I understand now.",
+      "usage": "vi"
     }
   ],
   "房子": [
@@ -3723,12 +3961,26 @@
     {
       "zh": "我去学校。",
       "py": "Wǒ qù xuéxiào.",
-      "en": "I go to school."
+      "en": "I go to school.",
+      "usage": "vt"
     },
     {
       "zh": "你想去哪里玩？",
       "py": "Nǐ xiǎng qù nǎlǐ wán?",
-      "en": "Where do you want to go for fun?"
+      "en": "Where do you want to go for fun?",
+      "usage": "vt"
+    },
+    {
+      "zh": "我不想去。",
+      "py": "Wǒ bù xiǎng qù.",
+      "en": "I don't want to go.",
+      "usage": "vi"
+    },
+    {
+      "zh": "你去不去？我们一起去吧。",
+      "py": "Nǐ qù bù qù? Wǒmen yīqǐ qù ba.",
+      "en": "Are you going? Let's go together.",
+      "usage": "vi"
     }
   ],
   "个": [
@@ -3841,14 +4093,28 @@
   ],
   "听写": [
     {
-      "zh": "今天有听写。",
-      "py": "Jīntiān yǒu tīngxiě.",
-      "en": "There is dictation today."
-    },
-    {
       "zh": "老师让我们听写生词。",
       "py": "Lǎoshī ràng wǒmen tīngxiě shēngcí.",
-      "en": "The teacher had us do dictation of new words."
+      "en": "The teacher had us do dictation of new words.",
+      "usage": "vt"
+    },
+    {
+      "zh": "请听写这五个词。",
+      "py": "Qǐng tīngxiě zhè wǔ gè cí.",
+      "en": "Please take dictation of these five words.",
+      "usage": "vt"
+    },
+    {
+      "zh": "今天有听写。",
+      "py": "Jīntiān yǒu tīngxiě.",
+      "en": "There is dictation today.",
+      "usage": "vi"
+    },
+    {
+      "zh": "我们今天听写了。",
+      "py": "Wǒmen jīntiān tīngxiě le.",
+      "en": "We had a dictation today.",
+      "usage": "vi"
     }
   ],
   "看见": [
@@ -4131,12 +4397,26 @@
     {
       "zh": "你试试。",
       "py": "Nǐ shìshi.",
-      "en": "Give it a try."
+      "en": "Give it a try.",
+      "usage": "vt"
     },
     {
       "zh": "我想试一下这件衣服。",
       "py": "Wǒ xiǎng shì yīxià zhè jiàn yīfu.",
-      "en": "I want to try on this piece of clothing."
+      "en": "I want to try on this piece of clothing.",
+      "usage": "vt"
+    },
+    {
+      "zh": "这个你也试一下吧。",
+      "py": "Zhège nǐ yě shì yīxià ba.",
+      "en": "Try this one too.",
+      "usage": "vi"
+    },
+    {
+      "zh": "我想试一下，可以吗？",
+      "py": "Wǒ xiǎng shì yīxià, kěyǐ ma?",
+      "en": "I'd like to try, may I?",
+      "usage": "vi"
     }
   ],
   "间": [
@@ -4263,12 +4543,26 @@
     {
       "zh": "明天考中文。",
       "py": "Míngtiān kǎo Zhōngwén.",
-      "en": "Chinese test tomorrow."
+      "en": "Chinese test tomorrow.",
+      "usage": "vt"
     },
     {
       "zh": "这次我考了九十分。",
       "py": "Zhè cì wǒ kǎo le jiǔshí fēn.",
-      "en": "I scored ninety on this test."
+      "en": "I scored ninety on this test.",
+      "usage": "vt"
+    },
+    {
+      "zh": "明天要考了。",
+      "py": "Míngtiān yào kǎo le.",
+      "en": "The exam is tomorrow.",
+      "usage": "vi"
+    },
+    {
+      "zh": "他每次考都考得很好。",
+      "py": "Tā měi cì kǎo dōu kǎo de hěn hǎo.",
+      "en": "He does well on every exam.",
+      "usage": "vi"
     }
   ],
   "牛奶": [
@@ -4431,12 +4725,26 @@
     {
       "zh": "上楼去。",
       "py": "Shàng lóu qù.",
-      "en": "Go upstairs."
+      "en": "Go upstairs.",
+      "usage": "vt"
     },
     {
       "zh": "请你上来一下。",
       "py": "Qǐng nǐ shàng lái yīxià.",
-      "en": "Please come up for a moment."
+      "en": "Please come up for a moment.",
+      "usage": "vt"
+    },
+    {
+      "zh": "快上！",
+      "py": "Kuài shàng!",
+      "en": "Hurry and get on!",
+      "usage": "vi"
+    },
+    {
+      "zh": "你先上，我在后面。",
+      "py": "Nǐ xiān shàng, wǒ zài hòumiàn.",
+      "en": "You go up first, I'm behind.",
+      "usage": "vi"
     }
   ],
   "您": [
@@ -4719,12 +5027,26 @@
     {
       "zh": "等一下。",
       "py": "Děng yīxià.",
-      "en": "Wait a moment."
+      "en": "Wait a moment.",
+      "usage": "vt"
     },
     {
       "zh": "请在这里等我。",
       "py": "Qǐng zài zhèlǐ děng wǒ.",
-      "en": "Please wait for me here."
+      "en": "Please wait for me here.",
+      "usage": "vt"
+    },
+    {
+      "zh": "请等一下。",
+      "py": "Qǐng děng yīxià.",
+      "en": "Please wait a moment.",
+      "usage": "vi"
+    },
+    {
+      "zh": "我等了很久，不想再等了。",
+      "py": "Wǒ děng le hěn jiǔ, bù xiǎng zài děng le.",
+      "en": "I've waited a long time, I don't want to wait anymore.",
+      "usage": "vi"
     }
   ],
   "远": [
@@ -5187,12 +5509,26 @@
     {
       "zh": "你来吗？",
       "py": "Nǐ lái ma?",
-      "en": "Are you coming?"
+      "en": "Are you coming?",
+      "usage": "vt"
     },
     {
       "zh": "欢迎你来我家。",
       "py": "Huānyíng nǐ lái wǒ jiā.",
-      "en": "Welcome to my home."
+      "en": "Welcome to my home.",
+      "usage": "vt"
+    },
+    {
+      "zh": "快来！",
+      "py": "Kuài lái!",
+      "en": "Come quickly!",
+      "usage": "vi"
+    },
+    {
+      "zh": "下雨了，他没有来。",
+      "py": "Xià yǔ le, tā méiyǒu lái.",
+      "en": "It rained, he didn't come.",
+      "usage": "vi"
     }
   ],
   "女生": [
@@ -5463,12 +5799,26 @@
     {
       "zh": "她在唱歌。",
       "py": "Tā zài chànggē.",
-      "en": "She is singing."
+      "en": "She is singing.",
+      "usage": "vt"
     },
     {
       "zh": "你喜欢唱什么歌？",
       "py": "Nǐ xǐhuan chàng shénme gē?",
-      "en": "What songs do you like to sing?"
+      "en": "What songs do you like to sing?",
+      "usage": "vt"
+    },
+    {
+      "zh": "她唱得很好。",
+      "py": "Tā chàng de hěn hǎo.",
+      "en": "She sings very well.",
+      "usage": "vi"
+    },
+    {
+      "zh": "大家一起唱，好不好？",
+      "py": "Dàjiā yīqǐ chàng, hǎo bù hǎo?",
+      "en": "Let's all sing together, shall we?",
+      "usage": "vi"
     }
   ],
   "男生": [
@@ -5607,24 +5957,52 @@
     {
       "zh": "听音乐。",
       "py": "Tīng yīnyuè.",
-      "en": "Listen to music."
+      "en": "Listen to music.",
+      "usage": "vt"
     },
     {
       "zh": "请听老师说话。",
       "py": "Qǐng tīng lǎoshī shuōhuà.",
-      "en": "Please listen to the teacher."
+      "en": "Please listen to the teacher.",
+      "usage": "vt"
+    },
+    {
+      "zh": "你听！",
+      "py": "Nǐ tīng!",
+      "en": "Listen!",
+      "usage": "vi"
+    },
+    {
+      "zh": "好好听，不要说话。",
+      "py": "Hǎohǎo tīng, bùyào shuōhuà.",
+      "en": "Listen carefully, don't talk.",
+      "usage": "vi"
     }
   ],
   "看": [
     {
       "zh": "看这个。",
       "py": "Kàn zhège.",
-      "en": "Look at this."
+      "en": "Look at this.",
+      "usage": "vt"
     },
     {
       "zh": "我喜欢看电影。",
       "py": "Wǒ xǐhuan kàn diànyǐng.",
-      "en": "I like watching movies."
+      "en": "I like watching movies.",
+      "usage": "vt"
+    },
+    {
+      "zh": "你看！",
+      "py": "Nǐ kàn!",
+      "en": "Look!",
+      "usage": "vi"
+    },
+    {
+      "zh": "你只看不买，行不行？",
+      "py": "Nǐ zhǐ kàn bù mǎi, xíng bù xíng?",
+      "en": "Is it OK if you just look without buying?",
+      "usage": "vi"
     }
   ],
   "请": [
@@ -5967,12 +6345,26 @@
     {
       "zh": "他改变了主意。",
       "py": "Tā gǎibiàn le zhǔyì.",
-      "en": "He changed his mind."
+      "en": "He changed his mind.",
+      "usage": "vt"
     },
     {
       "zh": "这件事改变了我的生活。",
       "py": "Zhè jiàn shì gǎibiàn le wǒ de shēnghuó.",
-      "en": "This event changed my life."
+      "en": "This event changed my life.",
+      "usage": "vt"
+    },
+    {
+      "zh": "情况改变了。",
+      "py": "Qíngkuàng gǎibiàn le.",
+      "en": "The situation has changed.",
+      "usage": "vi"
+    },
+    {
+      "zh": "这几年，城市改变了很多。",
+      "py": "Zhè jǐ nián, chéngshì gǎibiàn le hěn duō.",
+      "en": "In recent years, the city has changed a lot.",
+      "usage": "vi"
     }
   ],
   "这样": [
@@ -6219,12 +6611,26 @@
     {
       "zh": "请留下来吧。",
       "py": "Qǐng liúxia lái ba.",
-      "en": "Please stay."
+      "en": "Please stay.",
+      "usage": "vt"
     },
     {
       "zh": "他决定留下来工作。",
       "py": "Tā juédìng liúxia lái gōngzuò.",
-      "en": "He decided to stay and work."
+      "en": "He decided to stay and work.",
+      "usage": "vt"
+    },
+    {
+      "zh": "他留下了。",
+      "py": "Tā liúxià le.",
+      "en": "He stayed behind.",
+      "usage": "vi"
+    },
+    {
+      "zh": "下课以后，老师让他留下。",
+      "py": "Xiàkè yǐhòu, lǎoshī ràng tā liúxià.",
+      "en": "After class, the teacher asked him to stay.",
+      "usage": "vi"
     }
   ],
   "体育馆": [
@@ -6505,14 +6911,28 @@
   ],
   "重复": [
     {
-      "zh": "请不要重复。",
-      "py": "Qǐng bùyào chóngfù.",
-      "en": "Please don't repeat."
-    },
-    {
       "zh": "老师让我们重复这个句子。",
       "py": "Lǎoshī ràng wǒmen chóngfù zhège jùzi.",
-      "en": "The teacher asked us to repeat this sentence."
+      "en": "The teacher asked us to repeat this sentence.",
+      "usage": "vt"
+    },
+    {
+      "zh": "请重复你刚才说的话。",
+      "py": "Qǐng chóngfù nǐ gāngcái shuō de huà.",
+      "en": "Please repeat what you just said.",
+      "usage": "vt"
+    },
+    {
+      "zh": "请不要重复。",
+      "py": "Qǐng bùyào chóngfù.",
+      "en": "Please don't repeat.",
+      "usage": "vi"
+    },
+    {
+      "zh": "不要重复，说一次就好。",
+      "py": "Bùyào chóngfù, shuō yī cì jiù hǎo.",
+      "en": "Don't repeat, saying it once is enough.",
+      "usage": "vi"
     }
   ],
   "正好": [
@@ -7381,14 +7801,28 @@
   ],
   "掉": [
     {
-      "zh": "手机掉了。",
-      "py": "Shǒujī diào le.",
-      "en": "The phone dropped."
-    },
-    {
       "zh": "小心别把杯子掉到地上。",
       "py": "Xiǎoxīn bié bǎ bēizi diào dào dì shàng.",
-      "en": "Be careful not to drop the cup on the floor."
+      "en": "Be careful not to drop the cup on the floor.",
+      "usage": "vt"
+    },
+    {
+      "zh": "我不小心掉了钱包。",
+      "py": "Wǒ bù xiǎoxīn diào le qiánbāo.",
+      "en": "I accidentally dropped my wallet.",
+      "usage": "vt"
+    },
+    {
+      "zh": "手机掉了。",
+      "py": "Shǒujī diào le.",
+      "en": "The phone dropped.",
+      "usage": "vi"
+    },
+    {
+      "zh": "杯子掉了。",
+      "py": "Bēizi diào le.",
+      "en": "The cup fell.",
+      "usage": "vi"
     }
   ],
   "发": [
@@ -7657,14 +8091,28 @@
   ],
   "吹": [
     {
-      "zh": "风在吹。",
-      "py": "Fēng zài chuī.",
-      "en": "The wind is blowing."
-    },
-    {
       "zh": "外面的风吹得很大。",
       "py": "Wàimiàn de fēng chuī de hěn dà.",
-      "en": "The wind outside is blowing hard."
+      "en": "The wind outside is blowing hard.",
+      "usage": "vt"
+    },
+    {
+      "zh": "她在吹蜡烛。",
+      "py": "Tā zài chuī làzhú.",
+      "en": "She's blowing out the candles.",
+      "usage": "vt"
+    },
+    {
+      "zh": "风在吹。",
+      "py": "Fēng zài chuī.",
+      "en": "The wind is blowing.",
+      "usage": "vi"
+    },
+    {
+      "zh": "外面风吹得很大。",
+      "py": "Wàimiàn fēng chuī de hěn dà.",
+      "en": "The wind is blowing hard outside.",
+      "usage": "vi"
     }
   ],
   "饭馆": [
@@ -7861,14 +8309,28 @@
   ],
   "装": [
     {
-      "zh": "别装了。",
-      "py": "Bié zhuāng le.",
-      "en": "Stop pretending."
-    },
-    {
       "zh": "他装作没有看见我。",
       "py": "Tā zhuāng zuò méiyǒu kànjiàn wǒ.",
-      "en": "He pretended not to see me."
+      "en": "He pretended not to see me.",
+      "usage": "vt"
+    },
+    {
+      "zh": "他装病不去上班。",
+      "py": "Tā zhuāng bìng bú qù shàngbān.",
+      "en": "He pretended to be sick to skip work.",
+      "usage": "vt"
+    },
+    {
+      "zh": "别装了。",
+      "py": "Bié zhuāng le.",
+      "en": "Stop pretending.",
+      "usage": "vi"
+    },
+    {
+      "zh": "别装了，我都知道。",
+      "py": "Bié zhuāng le, wǒ dōu zhīdào.",
+      "en": "Stop pretending, I know everything.",
+      "usage": "vi"
     }
   ],
   "以外": [
@@ -8031,12 +8493,26 @@
     {
       "zh": "来参观一下。",
       "py": "Lái cānguān yīxià.",
-      "en": "Come visit."
+      "en": "Come visit.",
+      "usage": "vt"
     },
     {
       "zh": "我们明天去参观博物馆。",
       "py": "Wǒmen míngtiān qù cānguān bówùguǎn.",
-      "en": "We'll visit the museum tomorrow."
+      "en": "We'll visit the museum tomorrow.",
+      "usage": "vt"
+    },
+    {
+      "zh": "我们去参观吧。",
+      "py": "Wǒmen qù cānguān ba.",
+      "en": "Let's go visit.",
+      "usage": "vi"
+    },
+    {
+      "zh": "今天有很多人来参观。",
+      "py": "Jīntiān yǒu hěn duō rén lái cānguān.",
+      "en": "Many people came to visit today.",
+      "usage": "vi"
     }
   ],
   "网": [
@@ -8895,12 +9371,26 @@
     {
       "zh": "她像她妈妈。",
       "py": "Tā xiàng tā māma.",
-      "en": "She looks like her mom."
+      "en": "She looks like her mom.",
+      "usage": "vt"
     },
     {
       "zh": "今天的天气像春天一样。",
       "py": "Jīntiān de tiānqì xiàng chūntiān yīyàng.",
-      "en": "Today's weather is like spring."
+      "en": "Today's weather is like spring.",
+      "usage": "vt"
+    },
+    {
+      "zh": "你们两个真像。",
+      "py": "Nǐmen liǎng gè zhēn xiàng.",
+      "en": "You two really look alike.",
+      "usage": "vi"
+    },
+    {
+      "zh": "这两个颜色越看越像。",
+      "py": "Zhè liǎng gè yánsè yuè kàn yuè xiàng.",
+      "en": "The more you look at these two colors, the more similar they seem.",
+      "usage": "vi"
     }
   ],
   "分钟": [
@@ -8931,12 +9421,26 @@
     {
       "zh": "我们分开走。",
       "py": "Wǒmen fēnkāi zǒu.",
-      "en": "Let's go separately."
+      "en": "Let's go separately.",
+      "usage": "vt"
     },
     {
       "zh": "他们分开已经三年了。",
       "py": "Tāmen fēnkāi yǐjīng sān nián le.",
-      "en": "They have been separated for three years."
+      "en": "They have been separated for three years.",
+      "usage": "vt"
+    },
+    {
+      "zh": "他们分开了。",
+      "py": "Tāmen fēnkāi le.",
+      "en": "They separated.",
+      "usage": "vi"
+    },
+    {
+      "zh": "毕业以后，大家就分开了。",
+      "py": "Bìyè yǐhòu, dàjiā jiù fēnkāi le.",
+      "en": "After graduation, everyone went their separate ways.",
+      "usage": "vi"
     }
   ],
   "笔记": [
@@ -9183,12 +9687,26 @@
     {
       "zh": "要提高水平。",
       "py": "Yào tígāo shuǐpíng.",
-      "en": "Need to improve the level."
+      "en": "Need to improve the level.",
+      "usage": "vt"
     },
     {
       "zh": "多练习可以提高你的中文。",
       "py": "Duō liànxí kěyǐ tígāo nǐ de Zhōngwén.",
-      "en": "More practice can improve your Chinese."
+      "en": "More practice can improve your Chinese.",
+      "usage": "vt"
+    },
+    {
+      "zh": "他的水平提高了。",
+      "py": "Tā de shuǐpíng tígāo le.",
+      "en": "His level has improved.",
+      "usage": "vi"
+    },
+    {
+      "zh": "经过练习，我的中文提高了很多。",
+      "py": "Jīngguò liànxí, wǒ de Zhōngwén tígāo le hěn duō.",
+      "en": "Through practice, my Chinese has improved a lot.",
+      "usage": "vi"
     }
   ],
   "超市": [
@@ -10081,14 +10599,28 @@
   ],
   "停": [
     {
-      "zh": "雨停了。",
-      "py": "Yǔ tíng le.",
-      "en": "The rain stopped."
-    },
-    {
       "zh": "请在这里停一下。",
       "py": "Qǐng zài zhèlǐ tíng yíxià.",
-      "en": "Please stop here for a moment."
+      "en": "Please stop here for a moment.",
+      "usage": "vt"
+    },
+    {
+      "zh": "请把车停在这里。",
+      "py": "Qǐng bǎ chē tíng zài zhèlǐ.",
+      "en": "Please park the car here.",
+      "usage": "vt"
+    },
+    {
+      "zh": "雨停了。",
+      "py": "Yǔ tíng le.",
+      "en": "The rain stopped.",
+      "usage": "vi"
+    },
+    {
+      "zh": "风停了，天晴了。",
+      "py": "Fēng tíng le, tiān qíng le.",
+      "en": "The wind stopped and the sky cleared.",
+      "usage": "vi"
     }
   ],
   "做法": [
@@ -10251,12 +10783,26 @@
     {
       "zh": "他通过了考试。",
       "py": "Tā tōngguò le kǎoshì.",
-      "en": "He passed the exam."
+      "en": "He passed the exam.",
+      "usage": "vt"
     },
     {
       "zh": "所有人都通过了面试。",
       "py": "Suǒyǒu rén dōu tōngguò le miànshì.",
-      "en": "Everyone passed the interview."
+      "en": "Everyone passed the interview.",
+      "usage": "vt"
+    },
+    {
+      "zh": "考试通过了。",
+      "py": "Kǎoshì tōngguò le.",
+      "en": "The exam was passed.",
+      "usage": "vi"
+    },
+    {
+      "zh": "很多人申请了，只有几个通过。",
+      "py": "Hěn duō rén shēnqǐng le, zhǐyǒu jǐ gè tōngguò.",
+      "en": "Many people applied, but only a few passed.",
+      "usage": "vi"
     }
   ],
   "通过_through": [
@@ -10887,12 +11433,26 @@
     {
       "zh": "让我想想。",
       "py": "Ràng wǒ xiǎngxiang.",
-      "en": "Let me think."
+      "en": "Let me think.",
+      "usage": "vt"
     },
     {
       "zh": "妈妈让我早点睡觉。",
       "py": "Māma ràng wǒ zǎo diǎn shuìjiào.",
-      "en": "Mom told me to go to bed early."
+      "en": "Mom told me to go to bed early.",
+      "usage": "vt"
+    },
+    {
+      "zh": "让一让。",
+      "py": "Ràng yī ràng.",
+      "en": "Make way, please.",
+      "usage": "vi"
+    },
+    {
+      "zh": "大家互相让一让，别争了。",
+      "py": "Dàjiā hùxiāng ràng yī ràng, bié zhēng le.",
+      "en": "Everyone yield a little, stop arguing.",
+      "usage": "vi"
     }
   ],
   "让_yield": [
@@ -11163,12 +11723,26 @@
     {
       "zh": "我们商量一下。",
       "py": "Wǒmen shāngliang yíxià.",
-      "en": "Let's discuss it."
+      "en": "Let's discuss it.",
+      "usage": "vt"
+    },
+    {
+      "zh": "我们商量一下这件事吧。",
+      "py": "Wǒmen shāngliang yīxià zhè jiàn shì ba.",
+      "en": "Let's discuss this matter.",
+      "usage": "vt"
     },
     {
       "zh": "这件事我要和家人商量。",
       "py": "Zhè jiàn shì wǒ yào hé jiārén shāngliang.",
-      "en": "I need to discuss this with my family."
+      "en": "I need to discuss this with my family.",
+      "usage": "vi"
+    },
+    {
+      "zh": "大家先商量，然后再决定。",
+      "py": "Dàjiā xiān shāngliang, ránhòu zài juédìng.",
+      "en": "Let's discuss first, then decide.",
+      "usage": "vi"
     }
   ],
   "交通": [
@@ -11763,12 +12337,26 @@
     {
       "zh": "你算一算。",
       "py": "Nǐ suàn yī suàn.",
-      "en": "Calculate it."
+      "en": "Calculate it.",
+      "usage": "vt"
     },
     {
       "zh": "这道题你会算吗？",
       "py": "Zhè dào tí nǐ huì suàn ma?",
-      "en": "Can you calculate this problem?"
+      "en": "Can you calculate this problem?",
+      "usage": "vt"
+    },
+    {
+      "zh": "你算得对。",
+      "py": "Nǐ suàn de duì.",
+      "en": "You calculated correctly.",
+      "usage": "vi"
+    },
+    {
+      "zh": "这道题太难了，我算不出来。",
+      "py": "Zhè dào tí tài nán le, wǒ suàn bù chūlái.",
+      "en": "This problem is too hard, I can't figure it out.",
+      "usage": "vi"
     }
   ],
   "食物": [
@@ -11967,12 +12555,26 @@
     {
       "zh": "你选哪个？",
       "py": "Nǐ xuǎn nǎge?",
-      "en": "Which one do you choose?"
+      "en": "Which one do you choose?",
+      "usage": "vt"
     },
     {
       "zh": "请从中选一个答案。",
       "py": "Qǐng cóng zhōng xuǎn yī gè dá'àn.",
-      "en": "Please choose one answer from these."
+      "en": "Please choose one answer from these.",
+      "usage": "vt"
+    },
+    {
+      "zh": "你选好了吗？",
+      "py": "Nǐ xuǎn hǎo le ma?",
+      "en": "Have you made your choice?",
+      "usage": "vi"
+    },
+    {
+      "zh": "选了很久，还是选不好。",
+      "py": "Xuǎn le hěn jiǔ, háishì xuǎn bù hǎo.",
+      "en": "I've been choosing for a long time but still can't decide.",
+      "usage": "vi"
     }
   ],
   "永远": [
@@ -11989,14 +12591,28 @@
   ],
   "变": [
     {
-      "zh": "天气变了。",
-      "py": "Tiānqì biàn le.",
-      "en": "The weather changed."
-    },
-    {
       "zh": "他的想法变了很多。",
       "py": "Tā de xiǎngfǎ biànle hěn duō.",
-      "en": "His thinking has changed a lot."
+      "en": "His thinking has changed a lot.",
+      "usage": "vt"
+    },
+    {
+      "zh": "他变了一个魔术。",
+      "py": "Tā biàn le yī gè móshù.",
+      "en": "He performed a magic trick.",
+      "usage": "vt"
+    },
+    {
+      "zh": "天气变了。",
+      "py": "Tiānqì biàn le.",
+      "en": "The weather changed.",
+      "usage": "vi"
+    },
+    {
+      "zh": "他长大了，变了很多。",
+      "py": "Tā zhǎngdà le, biàn le hěn duō.",
+      "en": "He grew up and changed a lot.",
+      "usage": "vi"
     }
   ],
   "车辆": [
@@ -12661,14 +13277,28 @@
   ],
   "喊": [
     {
-      "zh": "别喊了！",
-      "py": "Bié hǎn le!",
-      "en": "Stop shouting!"
-    },
-    {
       "zh": "他大声喊我的名字。",
       "py": "Tā dàshēng hǎn wǒ de míngzi.",
-      "en": "He shouted my name loudly."
+      "en": "He shouted my name loudly.",
+      "usage": "vt"
+    },
+    {
+      "zh": "他在喊你的名字。",
+      "py": "Tā zài hǎn nǐ de míngzi.",
+      "en": "He's calling your name.",
+      "usage": "vt"
+    },
+    {
+      "zh": "别喊了！",
+      "py": "Bié hǎn le!",
+      "en": "Stop shouting!",
+      "usage": "vi"
+    },
+    {
+      "zh": "别喊了，太吵了。",
+      "py": "Bié hǎn le, tài chǎo le.",
+      "en": "Stop shouting, it's too noisy.",
+      "usage": "vi"
     }
   ],
   "弄": [
@@ -13357,14 +13987,28 @@
   ],
   "流": [
     {
-      "zh": "河水在流。",
-      "py": "Héshuǐ zài liú.",
-      "en": "The river is flowing."
-    },
-    {
       "zh": "眼泪从她脸上流下来。",
       "py": "Yǎnlèi cóng tā liǎn shang liú xiàlai.",
-      "en": "Tears flowed down her face."
+      "en": "Tears flowed down her face.",
+      "usage": "vt"
+    },
+    {
+      "zh": "他流了很多血。",
+      "py": "Tā liú le hěn duō xiě.",
+      "en": "He lost a lot of blood.",
+      "usage": "vt"
+    },
+    {
+      "zh": "河水在流。",
+      "py": "Héshuǐ zài liú.",
+      "en": "The river is flowing.",
+      "usage": "vi"
+    },
+    {
+      "zh": "河水慢慢地流。",
+      "py": "Héshuǐ mànmàn de liú.",
+      "en": "The river flows slowly.",
+      "usage": "vi"
     }
   ],
   "生词": [
@@ -13441,14 +14085,28 @@
   ],
   "懂": [
     {
-      "zh": "我懂了。",
-      "py": "Wǒ dǒng le.",
-      "en": "I understand."
-    },
-    {
       "zh": "这句话你懂不懂？",
       "py": "Zhè jù huà nǐ dǒng bu dǒng?",
-      "en": "Do you understand this sentence?"
+      "en": "Do you understand this sentence?",
+      "usage": "vt"
+    },
+    {
+      "zh": "你懂中文吗？",
+      "py": "Nǐ dǒng Zhōngwén ma?",
+      "en": "Do you understand Chinese?",
+      "usage": "vt"
+    },
+    {
+      "zh": "我懂了。",
+      "py": "Wǒ dǒng le.",
+      "en": "I understand.",
+      "usage": "vi"
+    },
+    {
+      "zh": "不懂就问。",
+      "py": "Bù dǒng jiù wèn.",
+      "en": "If you don't understand, just ask.",
+      "usage": "vi"
     }
   ],
   "十分": [
@@ -13465,14 +14123,28 @@
   ],
   "打印": [
     {
-      "zh": "请帮我打印。",
-      "py": "Qǐng bāng wǒ dǎyìn.",
-      "en": "Please print for me."
-    },
-    {
       "zh": "我需要打印三份文件。",
       "py": "Wǒ xūyào dǎyìn sān fèn wénjiàn.",
-      "en": "I need to print three copies of the document."
+      "en": "I need to print three copies of the document.",
+      "usage": "vt"
+    },
+    {
+      "zh": "请帮我打印这个文件。",
+      "py": "Qǐng bāng wǒ dǎyìn zhège wénjiàn.",
+      "en": "Please help me print this document.",
+      "usage": "vt"
+    },
+    {
+      "zh": "请帮我打印。",
+      "py": "Qǐng bāng wǒ dǎyìn.",
+      "en": "Please print for me.",
+      "usage": "vi"
+    },
+    {
+      "zh": "打印机正在打印。",
+      "py": "Dǎyìnjī zhèngzài dǎyìn.",
+      "en": "The printer is printing.",
+      "usage": "vi"
     }
   ],
   "故事": [
@@ -13707,24 +14379,52 @@
     {
       "zh": "请讲慢一点。",
       "py": "Qǐng jiǎng màn yīdiǎn.",
-      "en": "Please speak slower."
+      "en": "Please speak slower.",
+      "usage": "vt"
     },
     {
       "zh": "老师正在讲新课文。",
       "py": "Lǎoshī zhèngzài jiǎng xīn kèwén.",
-      "en": "The teacher is teaching a new lesson."
+      "en": "The teacher is teaching a new lesson.",
+      "usage": "vt"
+    },
+    {
+      "zh": "他讲得很好。",
+      "py": "Tā jiǎng de hěn hǎo.",
+      "en": "He explains well.",
+      "usage": "vi"
+    },
+    {
+      "zh": "老师讲了一个小时了。",
+      "py": "Lǎoshī jiǎng le yī gè xiǎoshí le.",
+      "en": "The teacher has been lecturing for an hour.",
+      "usage": "vi"
     }
   ],
   "练": [
     {
       "zh": "多练就好了。",
       "py": "Duō liàn jiù hǎo le.",
-      "en": "Practice more and you'll improve."
+      "en": "Practice more and you'll improve.",
+      "usage": "vt"
     },
     {
       "zh": "她每天练习弹钢琴。",
       "py": "Tā měitiān liànxí tán gāngqín.",
-      "en": "She practices piano every day."
+      "en": "She practices piano every day.",
+      "usage": "vt"
+    },
+    {
+      "zh": "多练练。",
+      "py": "Duō liànliàn.",
+      "en": "Practice more.",
+      "usage": "vi"
+    },
+    {
+      "zh": "他每天都在练，进步很大。",
+      "py": "Tā měi tiān dōu zài liàn, jìnbù hěn dà.",
+      "en": "He practices every day, making great progress.",
+      "usage": "vi"
     }
   ],
   "越": [
@@ -13959,12 +14659,26 @@
     {
       "zh": "你得改一改。",
       "py": "Nǐ děi gǎi yī gǎi.",
-      "en": "You need to make changes."
+      "en": "You need to make changes.",
+      "usage": "vt"
     },
     {
       "zh": "请把这个句子改一下。",
       "py": "Qǐng bǎ zhège jùzi gǎi yīxià.",
-      "en": "Please change this sentence a bit."
+      "en": "Please change this sentence a bit.",
+      "usage": "vt"
+    },
+    {
+      "zh": "错了就改。",
+      "py": "Cuò le jiù gǎi.",
+      "en": "If wrong, correct it.",
+      "usage": "vi"
+    },
+    {
+      "zh": "这个毛病很难改。",
+      "py": "Zhège máobìng hěn nán gǎi.",
+      "en": "This bad habit is hard to change.",
+      "usage": "vi"
     }
   ],
   "这么": [
@@ -14017,14 +14731,28 @@
   ],
   "走过": [
     {
-      "zh": "他从我身边走过。",
-      "py": "Tā cóng wǒ shēnbiān zǒuguò.",
-      "en": "He walked past me."
-    },
-    {
       "zh": "我每天都走过这条街。",
       "py": "Wǒ měitiān dōu zǒuguò zhè tiáo jiē.",
-      "en": "I pass by this street every day."
+      "en": "I pass by this street every day.",
+      "usage": "vt"
+    },
+    {
+      "zh": "我们走过了那座桥。",
+      "py": "Wǒmen zǒuguò le nà zuò qiáo.",
+      "en": "We walked across that bridge.",
+      "usage": "vt"
+    },
+    {
+      "zh": "他从我身边走过。",
+      "py": "Tā cóng wǒ shēnbiān zǒuguò.",
+      "en": "He walked past me.",
+      "usage": "vi"
+    },
+    {
+      "zh": "一个人从我旁边走过。",
+      "py": "Yī gè rén cóng wǒ pángbiān zǒuguò.",
+      "en": "A person walked past me.",
+      "usage": "vi"
     }
   ],
   "好事": [
@@ -14449,14 +15177,28 @@
   ],
   "体验": [
     {
-      "zh": "这是一次好体验。",
-      "py": "Zhè shì yī cì hǎo tǐyàn.",
-      "en": "This is a good experience."
-    },
-    {
       "zh": "来中国体验一下生活吧。",
       "py": "Lái Zhōngguó tǐyàn yīxià shēnghuó ba.",
-      "en": "Come to China and experience life here."
+      "en": "Come to China and experience life here.",
+      "usage": "vt"
+    },
+    {
+      "zh": "你应该体验一下中国文化。",
+      "py": "Nǐ yīnggāi tǐyàn yīxià Zhōngguó wénhuà.",
+      "en": "You should experience Chinese culture.",
+      "usage": "vt"
+    },
+    {
+      "zh": "这是一次好体验。",
+      "py": "Zhè shì yī cì hǎo tǐyàn.",
+      "en": "This is a good experience.",
+      "usage": "vi"
+    },
+    {
+      "zh": "来了就好好体验。",
+      "py": "Lái le jiù hǎohǎo tǐyàn.",
+      "en": "Since you're here, experience it fully.",
+      "usage": "vi"
     }
   ],
   "优势": [
@@ -14473,14 +15215,28 @@
   ],
   "完善": [
     {
-      "zh": "制度还需完善。",
-      "py": "Zhìdù hái xū wánshàn.",
-      "en": "The system needs improvement."
-    },
-    {
       "zh": "我们要不断完善自己。",
       "py": "Wǒmen yào búduàn wánshàn zìjǐ.",
-      "en": "We must keep improving ourselves."
+      "en": "We must keep improving ourselves.",
+      "usage": "vt"
+    },
+    {
+      "zh": "我们要完善这个计划。",
+      "py": "Wǒmen yào wánshàn zhège jìhuà.",
+      "en": "We need to improve this plan.",
+      "usage": "vt"
+    },
+    {
+      "zh": "制度还需完善。",
+      "py": "Zhìdù hái xū wánshàn.",
+      "en": "The system needs improvement.",
+      "usage": "vi"
+    },
+    {
+      "zh": "制度正在不断完善。",
+      "py": "Zhìdù zhèngzài búduàn wánshàn.",
+      "en": "The system is constantly being improved.",
+      "usage": "vi"
     }
   ],
   "古代": [
@@ -14557,26 +15313,54 @@
   ],
   "增长": [
     {
-      "zh": "人口在增长。",
-      "py": "Rénkǒu zài zēngzhǎng.",
-      "en": "The population is increasing."
-    },
-    {
       "zh": "今年的收入增长了百分之十。",
       "py": "Jīnnián de shōurù zēngzhǎng le bǎifēnzhī shí.",
-      "en": "This year's income increased by ten percent."
+      "en": "This year's income increased by ten percent.",
+      "usage": "vt"
+    },
+    {
+      "zh": "阅读可以增长知识。",
+      "py": "Yuèdú kěyǐ zēngzhǎng zhīshi.",
+      "en": "Reading can increase knowledge.",
+      "usage": "vt"
+    },
+    {
+      "zh": "人口在增长。",
+      "py": "Rénkǒu zài zēngzhǎng.",
+      "en": "The population is increasing.",
+      "usage": "vi"
+    },
+    {
+      "zh": "人口增长得很快。",
+      "py": "Rénkǒu zēngzhǎng de hěn kuài.",
+      "en": "The population is growing rapidly.",
+      "usage": "vi"
     }
   ],
   "普及": [
     {
+      "zh": "学校普及了电脑知识。",
+      "py": "Xuéxiào pǔjí le diànnǎo zhīshi.",
+      "en": "The school popularized computer knowledge.",
+      "usage": "vt"
+    },
+    {
+      "zh": "政府正在普及基本的健康知识。",
+      "py": "Zhèngfǔ zhèngzài pǔjí jīběn de jiànkāng zhīshi.",
+      "en": "The government is spreading basic health knowledge.",
+      "usage": "vt"
+    },
+    {
       "zh": "手机已经普及了。",
       "py": "Shǒujī yǐjīng pǔjí le.",
-      "en": "Cell phones are already widespread."
+      "en": "Cell phones are already widespread.",
+      "usage": "vi"
     },
     {
       "zh": "互联网在农村也普及了。",
       "py": "Hùliánwǎng zài nóngcūn yě pǔjí le.",
-      "en": "The internet has spread to rural areas too."
+      "en": "The internet has spread to rural areas too.",
+      "usage": "vi"
     }
   ],
   "仅仅": [
@@ -14799,36 +15583,78 @@
     {
       "zh": "她演唱了一首歌。",
       "py": "Tā yǎnchàng le yī shǒu gē.",
-      "en": "She sang a song."
+      "en": "She sang a song.",
+      "usage": "vt"
     },
     {
       "zh": "歌手在舞台上演唱新歌。",
       "py": "Gēshǒu zài wǔtái shang yǎnchàng xīn gē.",
-      "en": "The singer performed a new song on stage."
+      "en": "The singer performed a new song on stage.",
+      "usage": "vt"
+    },
+    {
+      "zh": "她在舞台上演唱。",
+      "py": "Tā zài wǔtái shàng yǎnchàng.",
+      "en": "She's singing on stage.",
+      "usage": "vi"
+    },
+    {
+      "zh": "他第一次在很多人面前演唱。",
+      "py": "Tā dì yī cì zài hěn duō rén miànqián yǎnchàng.",
+      "en": "It's his first time performing in front of many people.",
+      "usage": "vi"
     }
   ],
   "满足": [
     {
+      "zh": "这不能满足大家的需要。",
+      "py": "Zhè bù néng mǎnzú dàjiā de xūyào.",
+      "en": "This can't satisfy everyone's needs.",
+      "usage": "vt"
+    },
+    {
+      "zh": "他们努力满足客户的要求。",
+      "py": "Tāmen nǔlì mǎnzú kèhù de yāoqiú.",
+      "en": "They work hard to meet client requirements.",
+      "usage": "vt"
+    },
+    {
       "zh": "他很容易满足。",
       "py": "Tā hěn róngyì mǎnzú.",
-      "en": "He is easily satisfied."
+      "en": "He is easily satisfied.",
+      "usage": "vi"
     },
     {
       "zh": "这个结果让大家很满足。",
       "py": "Zhège jiéguǒ ràng dàjiā hěn mǎnzú.",
-      "en": "This result satisfied everyone."
+      "en": "This result satisfied everyone.",
+      "usage": "vi"
     }
   ],
   "演": [
     {
       "zh": "她演得很好。",
       "py": "Tā yǎn de hěn hǎo.",
-      "en": "She performed very well."
+      "en": "She performed very well.",
+      "usage": "vt"
     },
     {
       "zh": "他在电影里演了一个医生。",
       "py": "Tā zài diànyǐng lǐ yǎn le yī ge yīshēng.",
-      "en": "He played a doctor in the movie."
+      "en": "He played a doctor in the movie.",
+      "usage": "vt"
+    },
+    {
+      "zh": "他很会演。",
+      "py": "Tā hěn huì yǎn.",
+      "en": "He's good at performing.",
+      "usage": "vi"
+    },
+    {
+      "zh": "他演得很好，大家都鼓掌了。",
+      "py": "Tā yǎn de hěn hǎo, dàjiā dōu gǔzhǎng le.",
+      "en": "He performed well, everyone applauded.",
+      "usage": "vi"
     }
   ],
   "歌声": [
@@ -14919,12 +15745,26 @@
     {
       "zh": "理论结合实践。",
       "py": "Lǐlùn jiéhé shíjiàn.",
-      "en": "Combine theory with practice."
+      "en": "Combine theory with practice.",
+      "usage": "vt"
     },
     {
       "zh": "这个方案结合了大家的意见。",
       "py": "Zhège fāng'àn jiéhé le dàjiā de yìjiàn.",
-      "en": "This plan combines everyone's input."
+      "en": "This plan combines everyone's input.",
+      "usage": "vt"
+    },
+    {
+      "zh": "两种方法结合了。",
+      "py": "Liǎng zhǒng fāngfǎ jiéhé le.",
+      "en": "The two methods were combined.",
+      "usage": "vi"
+    },
+    {
+      "zh": "理论和实践应该结合起来。",
+      "py": "Lǐlùn hé shíjiàn yīnggāi jiéhé qǐlái.",
+      "en": "Theory and practice should be combined.",
+      "usage": "vi"
     }
   ],
   "制度": [
@@ -15063,12 +15903,26 @@
     {
       "zh": "请念这个字。",
       "py": "Qǐng niàn zhège zì",
-      "en": "Please read this character aloud."
+      "en": "Please read this character aloud.",
+      "usage": "vt"
     },
     {
       "zh": "老师让学生念课文。",
       "py": "Lǎoshī ràng xuéshēng niàn kèwén",
-      "en": "The teacher asked students to read the text aloud."
+      "en": "The teacher asked students to read the text aloud.",
+      "usage": "vt"
+    },
+    {
+      "zh": "请跟我念。",
+      "py": "Qǐng gēn wǒ niàn.",
+      "en": "Please read along with me.",
+      "usage": "vi"
+    },
+    {
+      "zh": "他念得很慢，大家都能听清楚。",
+      "py": "Tā niàn de hěn màn, dàjiā dōu néng tīng qīngchǔ.",
+      "en": "He reads slowly, so everyone can hear clearly.",
+      "usage": "vi"
     }
   ],
   "持续": [
@@ -15157,14 +16011,28 @@
   ],
   "开放": [
     {
+      "zh": "学校开放了体育馆。",
+      "py": "Xuéxiào kāifàng le tǐyùguǎn.",
+      "en": "The school opened up the gymnasium.",
+      "usage": "vt"
+    },
+    {
+      "zh": "政府决定开放更多公共场所。",
+      "py": "Zhèngfǔ juédìng kāifàng gèng duō gōnggòng chǎngsuǒ.",
+      "en": "The government decided to open up more public places.",
+      "usage": "vt"
+    },
+    {
       "zh": "公园免费开放。",
       "py": "Gōngyuán miǎnfèi kāifàng",
-      "en": "The park is open for free."
+      "en": "The park is open for free.",
+      "usage": "vi"
     },
     {
       "zh": "图书馆每天九点开放。",
       "py": "Túshūguǎn měi tiān jiǔ diǎn kāifàng",
-      "en": "The library opens at nine every day."
+      "en": "The library opens at nine every day.",
+      "usage": "vi"
     }
   ],
   "世纪": [
@@ -15421,14 +16289,28 @@
   ],
   "亲": [
     {
+      "zh": "妈妈亲了孩子。",
+      "py": "Māma qīn le háizi.",
+      "en": "Mom kissed the child.",
+      "usage": "vt"
+    },
+    {
+      "zh": "她亲了一下他的脸。",
+      "py": "Tā qīn le yīxià tā de liǎn.",
+      "en": "She kissed him on the cheek.",
+      "usage": "vt"
+    },
+    {
       "zh": "他们很亲。",
       "py": "Tāmen hěn qīn",
-      "en": "They are very close."
+      "en": "They are very close.",
+      "usage": "vi"
     },
     {
       "zh": "她和奶奶特别亲。",
       "py": "Tā hé nǎinai tèbié qīn",
-      "en": "She is especially close with her grandma."
+      "en": "She is especially close with her grandma.",
+      "usage": "vi"
     }
   ],
   "年初": [
@@ -15879,12 +16761,26 @@
     {
       "zh": "别伤了自己。",
       "py": "Bié shāng le zìjǐ",
-      "en": "Don't hurt yourself."
+      "en": "Don't hurt yourself.",
+      "usage": "vt"
+    },
+    {
+      "zh": "不要伤到别人。",
+      "py": "Bùyào shāng dào biérén.",
+      "en": "Don't hurt others.",
+      "usage": "vt"
     },
     {
       "zh": "他的手被刀伤了。",
       "py": "Tā de shǒu bèi dāo shāng le",
-      "en": "His hand was injured by a knife."
+      "en": "His hand was injured by a knife.",
+      "usage": "vi"
+    },
+    {
+      "zh": "他的手伤了。",
+      "py": "Tā de shǒu shāng le.",
+      "en": "His hand is injured.",
+      "usage": "vi"
     }
   ],
   "场所": [
@@ -15925,14 +16821,28 @@
   ],
   "赢": [
     {
-      "zh": "我们赢了！",
-      "py": "Wǒmen yíng le!",
-      "en": "We won!"
-    },
-    {
       "zh": "他在比赛中赢了对手。",
       "py": "Tā zài bǐsài zhōng yíng le duìshǒu",
-      "en": "He beat his opponent in the competition."
+      "en": "He beat his opponent in the competition.",
+      "usage": "vt"
+    },
+    {
+      "zh": "我们赢了比赛。",
+      "py": "Wǒmen yíng le bǐsài.",
+      "en": "We won the match.",
+      "usage": "vt"
+    },
+    {
+      "zh": "我们赢了！",
+      "py": "Wǒmen yíng le!",
+      "en": "We won!",
+      "usage": "vi"
+    },
+    {
+      "zh": "最后谁赢了？",
+      "py": "Zuìhòu shéi yíng le?",
+      "en": "Who won in the end?",
+      "usage": "vi"
     }
   ],
   "咖啡": [
@@ -16237,26 +17147,54 @@
   ],
   "成立": [
     {
-      "zh": "公司刚成立。",
-      "py": "Gōngsī gāng chénglì.",
-      "en": "The company was just established."
-    },
-    {
       "zh": "这所学校是十年前成立的。",
       "py": "Zhè suǒ xuéxiào shì shí nián qián chénglì de.",
-      "en": "This school was established ten years ago."
+      "en": "This school was established ten years ago.",
+      "usage": "vt"
+    },
+    {
+      "zh": "他们成立了一家新公司。",
+      "py": "Tāmen chénglì le yī jiā xīn gōngsī.",
+      "en": "They founded a new company.",
+      "usage": "vt"
+    },
+    {
+      "zh": "公司刚成立。",
+      "py": "Gōngsī gāng chénglì.",
+      "en": "The company was just established.",
+      "usage": "vi"
+    },
+    {
+      "zh": "这个组织刚刚成立。",
+      "py": "Zhège zǔzhī gānggāng chénglì.",
+      "en": "This organization was just established.",
+      "usage": "vi"
     }
   ],
   "计算": [
     {
-      "zh": "请帮我计算。",
-      "py": "Qǐng bāng wǒ jìsuàn.",
-      "en": "Please help me calculate."
-    },
-    {
       "zh": "用电脑计算比手算快多了。",
       "py": "Yòng diànnǎo jìsuàn bǐ shǒu suàn kuài duō le.",
-      "en": "Calculating by computer is much faster than by hand."
+      "en": "Calculating by computer is much faster than by hand.",
+      "usage": "vt"
+    },
+    {
+      "zh": "请计算一下总共多少钱。",
+      "py": "Qǐng jìsuàn yīxià zǒnggòng duōshǎo qián.",
+      "en": "Please calculate the total cost.",
+      "usage": "vt"
+    },
+    {
+      "zh": "请帮我计算。",
+      "py": "Qǐng bāng wǒ jìsuàn.",
+      "en": "Please help me calculate.",
+      "usage": "vi"
+    },
+    {
+      "zh": "电脑计算得比人快。",
+      "py": "Diànnǎo jìsuàn de bǐ rén kuài.",
+      "en": "Computers calculate faster than people.",
+      "usage": "vi"
     }
   ],
   "成就": [
@@ -16345,14 +17283,28 @@
   ],
   "直播": [
     {
+      "zh": "电视台直播了这场比赛。",
+      "py": "Diànshìtái zhíbō le zhè chǎng bǐsài.",
+      "en": "The TV station livestreamed this match.",
+      "usage": "vt"
+    },
+    {
+      "zh": "他们正在直播今天的音乐会。",
+      "py": "Tāmen zhèngzài zhíbō jīntiān de yīnyuèhuì.",
+      "en": "They are livestreaming today's concert.",
+      "usage": "vt"
+    },
+    {
       "zh": "她在看直播。",
       "py": "Tā zài kàn zhíbō.",
-      "en": "She is watching a livestream."
+      "en": "She is watching a livestream.",
+      "usage": "vi"
     },
     {
       "zh": "今天晚上有一场足球比赛直播。",
       "py": "Jīntiān wǎnshang yǒu yì chǎng zúqiú bǐsài zhíbō.",
-      "en": "There is a football match livestream tonight."
+      "en": "There is a football match livestream tonight.",
+      "usage": "vi"
     }
   ],
   "定期": [
@@ -16371,12 +17323,26 @@
     {
       "zh": "货物在运输中。",
       "py": "Huòwù zài yùnshū zhōng.",
-      "en": "The goods are being transported."
+      "en": "The goods are being transported.",
+      "usage": "vt"
+    },
+    {
+      "zh": "这家公司运输水果到各地。",
+      "py": "Zhè jiā gōngsī yùnshū shuǐguǒ dào gè dì.",
+      "en": "This company transports fruit to various places.",
+      "usage": "vt"
     },
     {
       "zh": "这家公司主要从事货物运输。",
       "py": "Zhè jiā gōngsī zhǔyào cóngshì huòwù yùnshū.",
-      "en": "This company mainly engages in goods transport."
+      "en": "This company mainly engages in goods transport.",
+      "usage": "vi"
+    },
+    {
+      "zh": "货物正在运输中。",
+      "py": "Huòwù zhèngzài yùnshū zhōng.",
+      "en": "The goods are being transported.",
+      "usage": "vi"
     }
   ],
   "欢乐": [
@@ -16563,12 +17529,26 @@
     {
       "zh": "我来告别的。",
       "py": "Wǒ lái gàobié de.",
-      "en": "I came to say goodbye."
+      "en": "I came to say goodbye.",
+      "usage": "vt"
     },
     {
       "zh": "他和朋友们一一告别后就走了。",
       "py": "Tā hé péngyǒumen yīyī gàobié hòu jiù zǒu le.",
-      "en": "He said goodbye to his friends one by one and left."
+      "en": "He said goodbye to his friends one by one and left.",
+      "usage": "vt"
+    },
+    {
+      "zh": "我们该告别了。",
+      "py": "Wǒmen gāi gàobié le.",
+      "en": "It's time to say goodbye.",
+      "usage": "vi"
+    },
+    {
+      "zh": "他不想告别，可是必须走了。",
+      "py": "Tā bù xiǎng gàobié, kěshì bìxū zǒu le.",
+      "en": "He didn't want to say goodbye, but had to leave.",
+      "usage": "vi"
     }
   ],
   "工业": [
@@ -16621,14 +17601,28 @@
   ],
   "提问": [
     {
+      "zh": "他提问了老师。",
+      "py": "Tā tíwèn le lǎoshī.",
+      "en": "He asked the teacher a question.",
+      "usage": "vt"
+    },
+    {
+      "zh": "记者提问了几个重要的问题。",
+      "py": "Jìzhě tíwèn le jǐ gè zhòngyào de wèntí.",
+      "en": "The reporter asked several important questions.",
+      "usage": "vt"
+    },
+    {
       "zh": "请大家提问。",
       "py": "Qǐng dàjiā tíwèn.",
-      "en": "Please ask questions."
+      "en": "Please ask questions.",
+      "usage": "vi"
     },
     {
       "zh": "老师讲完后，学生可以提问。",
       "py": "Lǎoshī jiǎng wán hòu, xuéshēng kěyǐ tíwèn.",
-      "en": "After the teacher finishes, students can ask questions."
+      "en": "After the teacher finishes, students can ask questions.",
+      "usage": "vi"
     }
   ],
   "班级": [
@@ -16707,12 +17701,26 @@
     {
       "zh": "请提前通知。",
       "py": "Qǐng tíqián tōngzhī.",
-      "en": "Please notify in advance."
+      "en": "Please notify in advance.",
+      "usage": "vt"
     },
     {
       "zh": "考试提前了一天，你知道吗？",
       "py": "Kǎoshì tíqiánle yì tiān, nǐ zhīdào ma?",
-      "en": "The exam was moved up one day, did you know?"
+      "en": "The exam was moved up one day, did you know?",
+      "usage": "vt"
+    },
+    {
+      "zh": "你可以提前到。",
+      "py": "Nǐ kěyǐ tíqián dào.",
+      "en": "You can arrive early.",
+      "usage": "vi"
+    },
+    {
+      "zh": "会议提前了，请大家注意。",
+      "py": "Huìyì tíqián le, qǐng dàjiā zhùyì.",
+      "en": "The meeting has been moved up, please take note.",
+      "usage": "vi"
     }
   ],
   "早已": [
@@ -16921,14 +17929,28 @@
   ],
   "分组": [
     {
-      "zh": "我们来分组。",
-      "py": "Wǒmen lái fēnzǔ.",
-      "en": "Let's form groups."
-    },
-    {
       "zh": "老师把学生分组进行讨论。",
       "py": "Lǎoshī bǎ xuéshēng fēnzǔ jìnxíng tǎolùn.",
-      "en": "The teacher grouped the students for discussion."
+      "en": "The teacher grouped the students for discussion.",
+      "usage": "vt"
+    },
+    {
+      "zh": "老师把学生分组了。",
+      "py": "Lǎoshī bǎ xuéshēng fēnzǔ le.",
+      "en": "The teacher divided the students into groups.",
+      "usage": "vt"
+    },
+    {
+      "zh": "我们来分组。",
+      "py": "Wǒmen lái fēnzǔ.",
+      "en": "Let's form groups.",
+      "usage": "vi"
+    },
+    {
+      "zh": "大家自己分组。",
+      "py": "Dàjiā zìjǐ fēnzǔ.",
+      "en": "Everyone form groups yourselves.",
+      "usage": "vi"
     }
   ],
   "做客": [
@@ -16993,14 +18015,28 @@
   ],
   "配合": [
     {
-      "zh": "请大家配合。",
-      "py": "Qǐng dàjiā pèihé.",
-      "en": "Please cooperate, everyone."
-    },
-    {
       "zh": "他们两个配合得非常默契。",
       "py": "Tāmen liǎng gè pèihé de fēicháng mòqì.",
-      "en": "The two of them cooperate very tacitly."
+      "en": "The two of them cooperate very tacitly.",
+      "usage": "vt"
+    },
+    {
+      "zh": "请配合我们的工作。",
+      "py": "Qǐng pèihé wǒmen de gōngzuò.",
+      "en": "Please cooperate with our work.",
+      "usage": "vt"
+    },
+    {
+      "zh": "请大家配合。",
+      "py": "Qǐng dàjiā pèihé.",
+      "en": "Please cooperate, everyone.",
+      "usage": "vi"
+    },
+    {
+      "zh": "他们配合得很好。",
+      "py": "Tāmen pèihé de hěn hǎo.",
+      "en": "They coordinated very well.",
+      "usage": "vi"
     }
   ],
   "接近": [
@@ -17103,12 +18139,26 @@
     {
       "zh": "请停止说话。",
       "py": "Qǐng tíngzhǐ shuōhuà.",
-      "en": "Please stop talking."
+      "en": "Please stop talking.",
+      "usage": "vt"
+    },
+    {
+      "zh": "请停止你的行为。",
+      "py": "Qǐng tíngzhǐ nǐ de xíngwéi.",
+      "en": "Please stop your behavior.",
+      "usage": "vt"
     },
     {
       "zh": "雨已经停止了，我们出去走走吧。",
       "py": "Yǔ yǐjīng tíngzhǐ le, wǒmen chūqù zǒuzǒu ba.",
-      "en": "The rain has stopped, let's go out for a walk."
+      "en": "The rain has stopped, let's go out for a walk.",
+      "usage": "vi"
+    },
+    {
+      "zh": "雨已经停止了。",
+      "py": "Yǔ yǐjīng tíngzhǐ le.",
+      "en": "The rain has already stopped.",
+      "usage": "vi"
     }
   ],
   "采取": [
@@ -17329,14 +18379,28 @@
   ],
   "形成": [
     {
-      "zh": "习惯已形成。",
-      "py": "Xíguàn yǐ xíngchéng.",
-      "en": "The habit has formed."
-    },
-    {
       "zh": "这条河流形成了一个湖。",
       "py": "Zhè tiáo héliú xíngchéng le yí gè hú.",
-      "en": "This river formed a lake."
+      "en": "This river formed a lake.",
+      "usage": "vt"
+    },
+    {
+      "zh": "长期的练习形成了好习惯。",
+      "py": "Chángqī de liànxí xíngchéng le hǎo xíguàn.",
+      "en": "Long-term practice formed good habits.",
+      "usage": "vt"
+    },
+    {
+      "zh": "习惯已形成。",
+      "py": "Xíguàn yǐ xíngchéng.",
+      "en": "The habit has formed.",
+      "usage": "vi"
+    },
+    {
+      "zh": "新的文化正在形成。",
+      "py": "Xīn de wénhuà zhèngzài xíngchéng.",
+      "en": "A new culture is forming.",
+      "usage": "vi"
     }
   ],
   "玩具": [
@@ -17461,14 +18525,28 @@
   ],
   "表明": [
     {
-      "zh": "数据表明了。",
-      "py": "Shùjù biǎomíng le.",
-      "en": "The data indicates it."
-    },
-    {
       "zh": "研究结果表明这很有效。",
       "py": "Yánjiū jiéguǒ biǎomíng zhè hěn yǒuxiào.",
-      "en": "Research results indicate this is very effective."
+      "en": "Research results indicate this is very effective.",
+      "usage": "vt"
+    },
+    {
+      "zh": "他表明了自己的态度。",
+      "py": "Tā biǎomíng le zìjǐ de tàidù.",
+      "en": "He expressed his attitude.",
+      "usage": "vt"
+    },
+    {
+      "zh": "数据表明了。",
+      "py": "Shùjù biǎomíng le.",
+      "en": "The data indicates it.",
+      "usage": "vi"
+    },
+    {
+      "zh": "数据已经清楚地表明了。",
+      "py": "Shùjù yǐjīng qīngchǔ de biǎomíng le.",
+      "en": "The data has already clearly shown.",
+      "usage": "vi"
     }
   ],
   "表面": [
@@ -17665,14 +18743,28 @@
   ],
   "输": [
     {
-      "zh": "我们输了。",
-      "py": "Wǒmen shū le.",
-      "en": "We lost."
-    },
-    {
       "zh": "这场比赛他们输了两分。",
       "py": "Zhè chǎng bǐsài tāmen shū le liǎng fēn.",
-      "en": "They lost by two points in this game."
+      "en": "They lost by two points in this game.",
+      "usage": "vt"
+    },
+    {
+      "zh": "他输了那场比赛。",
+      "py": "Tā shū le nà chǎng bǐsài.",
+      "en": "He lost that match.",
+      "usage": "vt"
+    },
+    {
+      "zh": "我们输了。",
+      "py": "Wǒmen shū le.",
+      "en": "We lost.",
+      "usage": "vi"
+    },
+    {
+      "zh": "我不想输！",
+      "py": "Wǒ bù xiǎng shū!",
+      "en": "I don't want to lose!",
+      "usage": "vi"
     }
   ],
   "可乐": [
@@ -17847,12 +18939,26 @@
     {
       "zh": "你确定吗？",
       "py": "Nǐ quèdìng ma?",
-      "en": "Are you sure?"
+      "en": "Are you sure?",
+      "usage": "vt"
     },
     {
       "zh": "我们还没有确定出发时间。",
       "py": "Wǒmen hái méiyǒu quèdìng chūfā shíjiān.",
-      "en": "We haven't determined the departure time yet."
+      "en": "We haven't determined the departure time yet.",
+      "usage": "vt"
+    },
+    {
+      "zh": "还没确定呢。",
+      "py": "Hái méi quèdìng ne.",
+      "en": "It hasn't been confirmed yet.",
+      "usage": "vi"
+    },
+    {
+      "zh": "他还没确定，需要再想想。",
+      "py": "Tā hái méi quèdìng, xūyào zài xiǎngxiǎng.",
+      "en": "He hasn't decided yet, needs to think more.",
+      "usage": "vi"
     }
   ],
   "作者": [
@@ -18541,14 +19647,28 @@
   ],
   "退": [
     {
-      "zh": "请往后退。",
-      "py": "Qǐng wǎng hòu tuì.",
-      "en": "Please step back."
-    },
-    {
       "zh": "敌人被迫退了十公里。",
       "py": "Dírén bèi pò tuìle shí gōnglǐ.",
-      "en": "The enemy was forced to retreat ten kilometers."
+      "en": "The enemy was forced to retreat ten kilometers.",
+      "usage": "vt"
+    },
+    {
+      "zh": "我想退这件衣服。",
+      "py": "Wǒ xiǎng tuì zhè jiàn yīfu.",
+      "en": "I want to return this clothing.",
+      "usage": "vt"
+    },
+    {
+      "zh": "请往后退。",
+      "py": "Qǐng wǎng hòu tuì.",
+      "en": "Please step back.",
+      "usage": "vi"
+    },
+    {
+      "zh": "洪水退了。",
+      "py": "Hóngshuǐ tuì le.",
+      "en": "The floodwater receded.",
+      "usage": "vi"
     }
   ],
   "老板": [
@@ -19381,14 +20501,28 @@
   ],
   "展开": [
     {
-      "zh": "工作已展开。",
-      "py": "Gōngzuò yǐ zhǎnkāi.",
-      "en": "The work has begun."
-    },
-    {
       "zh": "两支球队展开了激烈的比赛。",
       "py": "Liǎng zhī qiúduì zhǎnkāile jīliè de bǐsài.",
-      "en": "The two teams launched an intense match."
+      "en": "The two teams launched an intense match.",
+      "usage": "vt"
+    },
+    {
+      "zh": "他们展开了新的讨论。",
+      "py": "Tāmen zhǎnkāi le xīn de tǎolùn.",
+      "en": "They launched a new discussion.",
+      "usage": "vt"
+    },
+    {
+      "zh": "工作已展开。",
+      "py": "Gōngzuò yǐ zhǎnkāi.",
+      "en": "The work has begun.",
+      "usage": "vi"
+    },
+    {
+      "zh": "工作已经全面展开了。",
+      "py": "Gōngzuò yǐjīng quánmiàn zhǎnkāi le.",
+      "en": "The work has fully commenced.",
+      "usage": "vi"
     }
   ],
   "线": [
@@ -20079,12 +21213,26 @@
     {
       "zh": "我们谈谈吧。",
       "py": "Wǒmen tántan ba.",
-      "en": "Let's talk."
+      "en": "Let's talk.",
+      "usage": "vt"
     },
     {
       "zh": "他喜欢和朋友谈音乐。",
       "py": "Tā xǐhuan hé péngyou tán yīnyuè.",
-      "en": "He likes to talk about music with friends."
+      "en": "He likes to talk about music with friends.",
+      "usage": "vt"
+    },
+    {
+      "zh": "我们来谈谈。",
+      "py": "Wǒmen lái tántán.",
+      "en": "Let's have a chat.",
+      "usage": "vi"
+    },
+    {
+      "zh": "他们谈了很久，还没有结果。",
+      "py": "Tāmen tán le hěn jiǔ, hái méiyǒu jiéguǒ.",
+      "en": "They talked for a long time but still have no result.",
+      "usage": "vi"
     }
   ],
   "双方": [
@@ -20533,14 +21681,28 @@
   ],
   "胜": [
     {
-      "zh": "我们胜了！",
-      "py": "Wǒmen shèng le!",
-      "en": "We won!"
-    },
-    {
       "zh": "这场比赛谁能胜出？",
       "py": "Zhè chǎng bǐsài shéi néng shèng chū?",
-      "en": "Who can win this competition?"
+      "en": "Who can win this competition?",
+      "usage": "vt"
+    },
+    {
+      "zh": "我们队胜了对方。",
+      "py": "Wǒmen duì shèng le duìfāng.",
+      "en": "Our team defeated the opponent.",
+      "usage": "vt"
+    },
+    {
+      "zh": "我们胜了！",
+      "py": "Wǒmen shèng le!",
+      "en": "We won!",
+      "usage": "vi"
+    },
+    {
+      "zh": "最后我们胜了。",
+      "py": "Zuìhòu wǒmen shèng le.",
+      "en": "In the end we won.",
+      "usage": "vi"
     }
   ],
   "慢慢": [
@@ -20631,12 +21793,26 @@
     {
       "zh": "墙上挂着画。",
       "py": "Qiáng shàng guà zhe huà.",
-      "en": "A painting hangs on the wall."
+      "en": "A painting hangs on the wall.",
+      "usage": "vt"
     },
     {
       "zh": "请把衣服挂在衣架上。",
       "py": "Qǐng bǎ yīfu guà zài yījià shàng.",
-      "en": "Please hang the clothes on the hanger."
+      "en": "Please hang the clothes on the hanger.",
+      "usage": "vt"
+    },
+    {
+      "zh": "画挂好了。",
+      "py": "Huà guà hǎo le.",
+      "en": "The painting is hung up.",
+      "usage": "vi"
+    },
+    {
+      "zh": "墙上挂着一张地图。",
+      "py": "Qiáng shàng guà zhe yī zhāng dìtú.",
+      "en": "A map is hanging on the wall.",
+      "usage": "vi"
     }
   ],
   "食品": [
@@ -20667,12 +21843,26 @@
     {
       "zh": "帮我搬箱子。",
       "py": "Bāng wǒ bān xiāngzi.",
-      "en": "Help me move the boxes."
+      "en": "Help me move the boxes.",
+      "usage": "vt"
     },
     {
       "zh": "请把桌子搬到外面去。",
       "py": "Qǐng bǎ zhuōzi bān dào wàimiàn qù.",
-      "en": "Please move the table outside."
+      "en": "Please move the table outside.",
+      "usage": "vt"
+    },
+    {
+      "zh": "他们搬走了。",
+      "py": "Tāmen bān zǒu le.",
+      "en": "They moved away.",
+      "usage": "vi"
+    },
+    {
+      "zh": "明天就要搬了，东西还没收好。",
+      "py": "Míngtiān jiù yào bān le, dōngxi hái méi shōu hǎo.",
+      "en": "Moving tomorrow, but things aren't packed yet.",
+      "usage": "vi"
     }
   ],
   "初": [
@@ -20943,12 +22133,26 @@
     {
       "zh": "我很信任他。",
       "py": "Wǒ hěn xìnrèn tā.",
-      "en": "I trust him a lot."
+      "en": "I trust him a lot.",
+      "usage": "vt"
+    },
+    {
+      "zh": "我完全信任我的朋友。",
+      "py": "Wǒ wánquán xìnrèn wǒ de péngyǒu.",
+      "en": "I completely trust my friend.",
+      "usage": "vt"
     },
     {
       "zh": "朋友之间需要互相信任。",
       "py": "Péngyou zhījiān xūyào hùxiāng xìnrèn.",
-      "en": "Friends need to trust each other."
+      "en": "Friends need to trust each other.",
+      "usage": "vi"
+    },
+    {
+      "zh": "互相信任很重要。",
+      "py": "Hùxiāng xìnrèn hěn zhòngyào.",
+      "en": "Mutual trust is very important.",
+      "usage": "vi"
     }
   ],
   "根本": [
@@ -21085,14 +22289,28 @@
   ],
   "团结": [
     {
-      "zh": "我们要团结。",
-      "py": "Wǒmen yào tuánjié.",
-      "en": "We must unite."
-    },
-    {
       "zh": "只有团结才能取得胜利。",
       "py": "Zhǐyǒu tuánjié cáinéng qǔdé shènglì.",
-      "en": "Only by uniting can we achieve victory."
+      "en": "Only by uniting can we achieve victory.",
+      "usage": "vt"
+    },
+    {
+      "zh": "他团结了大家的力量。",
+      "py": "Tā tuánjié le dàjiā de lìliàng.",
+      "en": "He united everyone's strength.",
+      "usage": "vt"
+    },
+    {
+      "zh": "我们要团结。",
+      "py": "Wǒmen yào tuánjié.",
+      "en": "We must unite.",
+      "usage": "vi"
+    },
+    {
+      "zh": "我们一定要团结。",
+      "py": "Wǒmen yīdìng yào tuánjié.",
+      "en": "We must stay united.",
+      "usage": "vi"
     }
   ],
   "实际上": [
@@ -21243,12 +22461,26 @@
     {
       "zh": "请保存文件。",
       "py": "Qǐng bǎocún wénjiàn.",
-      "en": "Please save the file."
+      "en": "Please save the file.",
+      "usage": "vt"
+    },
+    {
+      "zh": "请保存好你的文件。",
+      "py": "Qǐng bǎocún hǎo nǐ de wénjiàn.",
+      "en": "Please save your files properly.",
+      "usage": "vt"
     },
     {
       "zh": "这些食物需要放冰箱保存。",
       "py": "Zhèxiē shíwù xūyào fàng bīngxiāng bǎocún.",
-      "en": "These foods need to be preserved in the fridge."
+      "en": "These foods need to be preserved in the fridge.",
+      "usage": "vi"
+    },
+    {
+      "zh": "这些食物保存得很好。",
+      "py": "Zhèxiē shíwù bǎocún de hěn hǎo.",
+      "en": "This food is well preserved.",
+      "usage": "vi"
     }
   ],
   "好好": [
@@ -21303,12 +22535,26 @@
     {
       "zh": "谁负责这件事？",
       "py": "Shéi fùzé zhè jiàn shì?",
-      "en": "Who is responsible for this?"
+      "en": "Who is responsible for this?",
+      "usage": "vt"
     },
     {
       "zh": "他负责公司的市场推广。",
       "py": "Tā fùzé gōngsī de shìchǎng tuīguǎng.",
-      "en": "He is responsible for the company's marketing."
+      "en": "He is responsible for the company's marketing.",
+      "usage": "vt"
+    },
+    {
+      "zh": "谁来负责？",
+      "py": "Shéi lái fùzé?",
+      "en": "Who will be responsible?",
+      "usage": "vi"
+    },
+    {
+      "zh": "出了问题，必须有人负责。",
+      "py": "Chū le wèntí, bìxū yǒu rén fùzé.",
+      "en": "When problems arise, someone must be responsible.",
+      "usage": "vi"
     }
   ],
   "保": [
@@ -21339,12 +22585,26 @@
     {
       "zh": "我保证不迟到。",
       "py": "Wǒ bǎozhèng bù chídào.",
-      "en": "I guarantee I won't be late."
+      "en": "I guarantee I won't be late.",
+      "usage": "vt"
     },
     {
       "zh": "我们保证产品的质量。",
       "py": "Wǒmen bǎozhèng chǎnpǐn de zhìliàng.",
-      "en": "We guarantee the quality of our products."
+      "en": "We guarantee the quality of our products.",
+      "usage": "vt"
+    },
+    {
+      "zh": "我保证！",
+      "py": "Wǒ bǎozhèng!",
+      "en": "I guarantee!",
+      "usage": "vi"
+    },
+    {
+      "zh": "他每次都保证，可是做不到。",
+      "py": "Tā měi cì dōu bǎozhèng, kěshì zuò bú dào.",
+      "en": "He guarantees every time, but can't deliver.",
+      "usage": "vi"
     }
   ],
   "区别": [
@@ -21457,14 +22717,28 @@
   ],
   "转": [
     {
-      "zh": "向右转。",
-      "py": "Xiàng yòu zhuǎn.",
-      "en": "Turn right."
-    },
-    {
       "zh": "前面路口左转就到了。",
       "py": "Qiánmiàn lùkǒu zuǒ zhuǎn jiù dào le.",
-      "en": "Turn left at the intersection ahead and you'll be there."
+      "en": "Turn left at the intersection ahead and you'll be there.",
+      "usage": "vt"
+    },
+    {
+      "zh": "请转一下方向盘。",
+      "py": "Qǐng zhuǎn yīxià fāngxiàngpán.",
+      "en": "Please turn the steering wheel.",
+      "usage": "vt"
+    },
+    {
+      "zh": "向右转。",
+      "py": "Xiàng yòu zhuǎn.",
+      "en": "Turn right.",
+      "usage": "vi"
+    },
+    {
+      "zh": "地球在转。",
+      "py": "Dìqiú zài zhuǎn.",
+      "en": "The earth is spinning.",
+      "usage": "vi"
     }
   ],
   "达到": [
@@ -21481,14 +22755,28 @@
   ],
   "转变": [
     {
+      "zh": "他转变了自己的看法。",
+      "py": "Tā zhuǎnbiàn le zìjǐ de kànfǎ.",
+      "en": "He changed his viewpoint.",
+      "usage": "vt"
+    },
+    {
+      "zh": "公司正在转变发展方向。",
+      "py": "Gōngsī zhèngzài zhuǎnbiàn fāzhǎn fāngxiàng.",
+      "en": "The company is transforming its development direction.",
+      "usage": "vt"
+    },
+    {
       "zh": "态度转变了。",
       "py": "Tàidù zhuǎnbiàn le.",
-      "en": "The attitude has changed."
+      "en": "The attitude has changed.",
+      "usage": "vi"
     },
     {
       "zh": "他的想法发生了很大转变。",
       "py": "Tā de xiǎngfǎ fāshēng le hěn dà zhuǎnbiàn.",
-      "en": "His thinking has undergone a big transformation."
+      "en": "His thinking has undergone a big transformation.",
+      "usage": "vi"
     }
   ],
   "邮箱": [
@@ -21829,14 +23117,28 @@
   ],
   "建成": [
     {
-      "zh": "大桥已建成。",
-      "py": "Dàqiáo yǐ jiànchéng.",
-      "en": "The bridge has been completed."
-    },
-    {
       "zh": "这座学校是去年建成的。",
       "py": "Zhè zuò xuéxiào shì qùnián jiànchéng de.",
-      "en": "This school was completed last year."
+      "en": "This school was completed last year.",
+      "usage": "vt"
+    },
+    {
+      "zh": "工人们建成了一座新桥。",
+      "py": "Gōngrénmen jiànchéng le yī zuò xīn qiáo.",
+      "en": "The workers completed a new bridge.",
+      "usage": "vt"
+    },
+    {
+      "zh": "大桥已建成。",
+      "py": "Dàqiáo yǐ jiànchéng.",
+      "en": "The bridge has been completed.",
+      "usage": "vi"
+    },
+    {
+      "zh": "新学校已经建成了。",
+      "py": "Xīn xuéxiào yǐjīng jiànchéng le.",
+      "en": "The new school has been completed.",
+      "usage": "vi"
     }
   ],
   "衣架": [
@@ -21951,12 +23253,26 @@
     {
       "zh": "家里缺盐了。",
       "py": "Jiālǐ quē yán le.",
-      "en": "We're out of salt at home."
+      "en": "We're out of salt at home.",
+      "usage": "vt"
     },
     {
       "zh": "这个班还缺一个老师。",
       "py": "Zhège bān hái quē yí gè lǎoshī.",
-      "en": "This class still lacks one teacher."
+      "en": "This class still lacks one teacher.",
+      "usage": "vt"
+    },
+    {
+      "zh": "什么都不缺。",
+      "py": "Shénme dōu bù quē.",
+      "en": "Nothing is lacking.",
+      "usage": "vi"
+    },
+    {
+      "zh": "人手不够，还缺呢。",
+      "py": "Rénshǒu bú gòu, hái quē ne.",
+      "en": "Not enough people, still short-handed.",
+      "usage": "vi"
     }
   ],
   "状态": [
@@ -22575,12 +23891,26 @@
     {
       "zh": "请加快速度。",
       "py": "Qǐng jiākuài sùdù.",
-      "en": "Please speed up."
+      "en": "Please speed up.",
+      "usage": "vt"
     },
     {
       "zh": "我们需要加快工作进度。",
       "py": "Wǒmen xūyào jiākuài gōngzuò jìndù.",
-      "en": "We need to speed up our work progress."
+      "en": "We need to speed up our work progress.",
+      "usage": "vt"
+    },
+    {
+      "zh": "速度加快了。",
+      "py": "Sùdù jiākuài le.",
+      "en": "The speed increased.",
+      "usage": "vi"
+    },
+    {
+      "zh": "经济发展不断加快。",
+      "py": "Jīngjì fāzhǎn búduàn jiākuài.",
+      "en": "Economic development is constantly accelerating.",
+      "usage": "vi"
     }
   ],
   "至今": [
@@ -22707,12 +24037,26 @@
     {
       "zh": "请集中注意力。",
       "py": "Qǐng jízhōng zhùyìlì.",
-      "en": "Please focus your attention."
+      "en": "Please focus your attention.",
+      "usage": "vt"
     },
     {
       "zh": "他无法集中精力学习。",
       "py": "Tā wúfǎ jízhōng jīnglì xuéxí.",
-      "en": "He can't concentrate on studying."
+      "en": "He can't concentrate on studying.",
+      "usage": "vt"
+    },
+    {
+      "zh": "请集中！",
+      "py": "Qǐng jízhōng!",
+      "en": "Please focus!",
+      "usage": "vi"
+    },
+    {
+      "zh": "大家集中在一起开会。",
+      "py": "Dàjiā jízhōng zài yīqǐ kāihuì.",
+      "en": "Everyone gathered together for a meeting.",
+      "usage": "vi"
     }
   ],
   "本领": [
@@ -23557,14 +24901,28 @@
   ],
   "公开": [
     {
-      "zh": "信息已经公开。",
-      "py": "Xìnxī yǐjīng gōngkāi.",
-      "en": "The information is now public."
-    },
-    {
       "zh": "政府公开了相关的数据。",
       "py": "Zhèngfǔ gōngkāi le xiāngguān de shùjù.",
-      "en": "The government released the relevant data."
+      "en": "The government released the relevant data.",
+      "usage": "vt"
+    },
+    {
+      "zh": "他们公开了调查结果。",
+      "py": "Tāmen gōngkāi le diàochá jiéguǒ.",
+      "en": "They made the investigation results public.",
+      "usage": "vt"
+    },
+    {
+      "zh": "信息已经公开。",
+      "py": "Xìnxī yǐjīng gōngkāi.",
+      "en": "The information is now public.",
+      "usage": "vi"
+    },
+    {
+      "zh": "这件事已经公开了。",
+      "py": "Zhè jiàn shì yǐjīng gōngkāi le.",
+      "en": "This matter has already been made public.",
+      "usage": "vi"
     }
   ],
   "决心": [
@@ -23775,12 +25133,26 @@
     {
       "zh": "你要坚持下去。",
       "py": "Nǐ yào jiānchí xiàqù.",
-      "en": "You must keep going."
+      "en": "You must keep going.",
+      "usage": "vt"
     },
     {
       "zh": "他坚持每天跑步五公里。",
       "py": "Tā jiānchí měi tiān pǎobù wǔ gōnglǐ.",
-      "en": "He persists in running five kilometers every day."
+      "en": "He persists in running five kilometers every day.",
+      "usage": "vt"
+    },
+    {
+      "zh": "你要坚持！",
+      "py": "Nǐ yào jiānchí!",
+      "en": "You must persist!",
+      "usage": "vi"
+    },
+    {
+      "zh": "坚持了三年，他终于成功了。",
+      "py": "Jiānchí le sān nián, tā zhōngyú chénggōng le.",
+      "en": "After persisting for three years, he finally succeeded.",
+      "usage": "vi"
     }
   ],
   "整理": [
@@ -24171,12 +25543,26 @@
     {
       "zh": "请继续说。",
       "py": "Qǐng jìxù shuō.",
-      "en": "Please continue."
+      "en": "Please continue.",
+      "usage": "vt"
     },
     {
       "zh": "雨停了，我们继续走吧。",
       "py": "Yǔ tíng le, wǒmen jìxù zǒu ba.",
-      "en": "The rain stopped, let's continue walking."
+      "en": "The rain stopped, let's continue walking.",
+      "usage": "vt"
+    },
+    {
+      "zh": "请继续。",
+      "py": "Qǐng jìxù.",
+      "en": "Please continue.",
+      "usage": "vi"
+    },
+    {
+      "zh": "雨一直在下，还在继续。",
+      "py": "Yǔ yīzhí zài xià, hái zài jìxù.",
+      "en": "It keeps raining, still continuing.",
+      "usage": "vi"
     }
   ],
   "祝": [
@@ -24399,12 +25785,26 @@
     {
       "zh": "产生了变化。",
       "py": "Chǎnshēng le biànhuà.",
-      "en": "Changes have occurred."
+      "en": "Changes have occurred.",
+      "usage": "vt"
     },
     {
       "zh": "这件事对他产生了很大影响。",
       "py": "Zhè jiàn shì duì tā chǎnshēng le hěn dà yǐngxiǎng.",
-      "en": "This matter had a great impact on him."
+      "en": "This matter had a great impact on him.",
+      "usage": "vt"
+    },
+    {
+      "zh": "问题已经产生了。",
+      "py": "Wèntí yǐjīng chǎnshēng le.",
+      "en": "The problem has already arisen.",
+      "usage": "vi"
+    },
+    {
+      "zh": "变化不会马上产生，需要时间。",
+      "py": "Biànhuà bú huì mǎshàng chǎnshēng, xūyào shíjiān.",
+      "en": "Changes won't happen immediately, they need time.",
+      "usage": "vi"
     }
   ],
   "人才": [
@@ -25069,14 +26469,28 @@
   ],
   "到_arrive": [
     {
-      "zh": "我到了。",
-      "py": "Wǒ dào le.",
-      "en": "I've arrived."
-    },
-    {
       "zh": "火车什么时候到北京？",
       "py": "Huǒchē shénme shíhou dào Běijīng?",
-      "en": "When does the train arrive in Beijing?"
+      "en": "When does the train arrive in Beijing?",
+      "usage": "vt"
+    },
+    {
+      "zh": "火车八点到北京。",
+      "py": "Huǒchē bā diǎn dào Běijīng.",
+      "en": "The train arrives in Beijing at eight.",
+      "usage": "vt"
+    },
+    {
+      "zh": "我到了。",
+      "py": "Wǒ dào le.",
+      "en": "I've arrived.",
+      "usage": "vi"
+    },
+    {
+      "zh": "快到了！",
+      "py": "Kuài dào le!",
+      "en": "Almost there!",
+      "usage": "vi"
     }
   ],
   "到_to": [
@@ -25095,12 +26509,26 @@
     {
       "zh": "我在学习中文。",
       "py": "Wǒ zài xuéxí Zhōngwén.",
-      "en": "I am studying Chinese."
+      "en": "I am studying Chinese.",
+      "usage": "vt"
     },
     {
       "zh": "她每天学习六个小时。",
       "py": "Tā měitiān xuéxí liù ge xiǎoshí.",
-      "en": "She studies six hours every day."
+      "en": "She studies six hours every day.",
+      "usage": "vt"
+    },
+    {
+      "zh": "我每天学习。",
+      "py": "Wǒ měi tiān xuéxí.",
+      "en": "I study every day.",
+      "usage": "vi"
+    },
+    {
+      "zh": "他在家学习，不去学校。",
+      "py": "Tā zài jiā xuéxí, bú qù xuéxiào.",
+      "en": "He studies at home, doesn't go to school.",
+      "usage": "vi"
     }
   ],
   "学习_studies": [
@@ -25275,12 +26703,26 @@
     {
       "zh": "时间过得很快。",
       "py": "Shíjiān guò de hěn kuài.",
-      "en": "Time passes very quickly."
+      "en": "Time passes very quickly.",
+      "usage": "vt"
     },
     {
       "zh": "我们过了那座桥就到了。",
       "py": "Wǒmen guò le nà zuò qiáo jiù dào le.",
-      "en": "Once we cross that bridge, we'll be there."
+      "en": "Once we cross that bridge, we'll be there.",
+      "usage": "vt"
+    },
+    {
+      "zh": "你先过。",
+      "py": "Nǐ xiān guò.",
+      "en": "You go first.",
+      "usage": "vi"
+    },
+    {
+      "zh": "绿灯了，我们可以过了。",
+      "py": "Lǜdēng le, wǒmen kěyǐ guò le.",
+      "en": "The light is green, we can cross now.",
+      "usage": "vi"
     }
   ],
   "过_exp": [
@@ -25347,12 +26789,26 @@
     {
       "zh": "请开门。",
       "py": "Qǐng kāi mén.",
-      "en": "Please open the door."
+      "en": "Please open the door.",
+      "usage": "vt"
     },
     {
       "zh": "商店每天早上八点开门。",
       "py": "Shāngdiàn měitiān zǎoshang bā diǎn kāi mén.",
-      "en": "The store opens at eight every morning."
+      "en": "The store opens at eight every morning.",
+      "usage": "vt"
+    },
+    {
+      "zh": "门开了。",
+      "py": "Mén kāi le.",
+      "en": "The door opened.",
+      "usage": "vi"
+    },
+    {
+      "zh": "花都开了，春天来了。",
+      "py": "Huā dōu kāi le, chūntiān lái le.",
+      "en": "The flowers have all bloomed, spring is here.",
+      "usage": "vi"
     }
   ],
   "开_drive": [
@@ -25575,12 +27031,26 @@
     {
       "zh": "我在准备晚饭。",
       "py": "Wǒ zài zhǔnbèi wǎnfàn.",
-      "en": "I am preparing dinner."
+      "en": "I am preparing dinner.",
+      "usage": "vt"
     },
     {
       "zh": "你准备好了吗？我们该出发了。",
       "py": "Nǐ zhǔnbèi hǎo le ma? Wǒmen gāi chūfā le.",
-      "en": "Are you prepared? We should set off now."
+      "en": "Are you prepared? We should set off now.",
+      "usage": "vt"
+    },
+    {
+      "zh": "你准备好了吗？",
+      "py": "Nǐ zhǔnbèi hǎo le ma?",
+      "en": "Are you ready?",
+      "usage": "vi"
+    },
+    {
+      "zh": "他正在准备，请等一会儿。",
+      "py": "Tā zhèngzài zhǔnbèi, qǐng děng yīhuìr.",
+      "en": "He's preparing, please wait a moment.",
+      "usage": "vi"
     }
   ],
   "准备_preparation": [
@@ -25623,12 +27093,26 @@
     {
       "zh": "你比一比这两个。",
       "py": "Nǐ bǐ yi bǐ zhè liǎng ge.",
-      "en": "Compare these two."
+      "en": "Compare these two.",
+      "usage": "vt"
     },
     {
       "zh": "我们来比比谁跑得更快。",
       "py": "Wǒmen lái bǐ bi shéi pǎo de gèng kuài.",
-      "en": "Let's see who runs faster."
+      "en": "Let's see who runs faster.",
+      "usage": "vt"
+    },
+    {
+      "zh": "没法比。",
+      "py": "Méi fǎ bǐ.",
+      "en": "There's no comparison.",
+      "usage": "vi"
+    },
+    {
+      "zh": "这两个不能比，完全不一样。",
+      "py": "Zhè liǎng gè bù néng bǐ, wánquán bù yīyàng.",
+      "en": "These two can't be compared, they're completely different.",
+      "usage": "vi"
     }
   ],
   "比_than": [
@@ -25647,12 +27131,26 @@
     {
       "zh": "请回答这个问题。",
       "py": "Qǐng huídá zhège wèntí.",
-      "en": "Please answer this question."
+      "en": "Please answer this question.",
+      "usage": "vt"
     },
     {
       "zh": "他想了很久才回答了老师的问题。",
       "py": "Tā xiǎng le hěn jiǔ cái huídá le lǎoshī de wèntí.",
-      "en": "He thought for a long time before answering the teacher's question."
+      "en": "He thought for a long time before answering the teacher's question.",
+      "usage": "vt"
+    },
+    {
+      "zh": "请回答。",
+      "py": "Qǐng huídá.",
+      "en": "Please answer.",
+      "usage": "vi"
+    },
+    {
+      "zh": "老师问了问题，没有人回答。",
+      "py": "Lǎoshī wèn le wèntí, méiyǒu rén huídá.",
+      "en": "The teacher asked a question, no one answered.",
+      "usage": "vi"
     }
   ],
   "回答_answer_n": [
@@ -25683,12 +27181,26 @@
     {
       "zh": "你在干什么？",
       "py": "Nǐ zài gàn shénme?",
-      "en": "What are you doing?"
+      "en": "What are you doing?",
+      "usage": "vt"
+    },
+    {
+      "zh": "他在干一件重要的事。",
+      "py": "Tā zài gàn yī jiàn zhòngyào de shì.",
+      "en": "He's doing something important.",
+      "usage": "vt"
     },
     {
       "zh": "这件事你打算怎么干？",
       "py": "Zhè jiàn shì nǐ dǎsuàn zěnme gàn?",
-      "en": "How do you plan to handle this matter?"
+      "en": "How do you plan to handle this matter?",
+      "usage": "vi"
+    },
+    {
+      "zh": "别说了，快干吧。",
+      "py": "Bié shuō le, kuài gàn ba.",
+      "en": "Stop talking, let's get to work.",
+      "usage": "vi"
     }
   ],
   "介绍_introduce": [
@@ -25743,12 +27255,26 @@
     {
       "zh": "我想回家。",
       "py": "Wǒ xiǎng huí jiā.",
-      "en": "I want to go back home."
+      "en": "I want to go back home.",
+      "usage": "vt"
     },
     {
       "zh": "她每年春节都回老家看父母。",
       "py": "Tā měinián Chūnjié dōu huí lǎojiā kàn fùmǔ.",
-      "en": "She goes back to her hometown to visit her parents every Spring Festival."
+      "en": "She goes back to her hometown to visit her parents every Spring Festival.",
+      "usage": "vt"
+    },
+    {
+      "zh": "我要回了。",
+      "py": "Wǒ yào huí le.",
+      "en": "I have to go back.",
+      "usage": "vi"
+    },
+    {
+      "zh": "太晚了，我们早点回吧。",
+      "py": "Tài wǎn le, wǒmen zǎo diǎn huí ba.",
+      "en": "It's too late, let's go back early.",
+      "usage": "vi"
     }
   ],
   "回_time": [
@@ -25767,12 +27293,26 @@
     {
       "zh": "我每天练习写汉字。",
       "py": "Wǒ měitiān liànxí xiě Hànzì.",
-      "en": "I practice writing Chinese characters every day."
+      "en": "I practice writing Chinese characters every day.",
+      "usage": "vt"
+    },
+    {
+      "zh": "你要多练习写汉字。",
+      "py": "Nǐ yào duō liànxí xiě Hànzì.",
+      "en": "You should practice writing Chinese characters more.",
+      "usage": "vt"
     },
     {
       "zh": "要想弹好钢琴，就得多练习。",
       "py": "Yào xiǎng tán hǎo gāngqín, jiù děi duō liànxí.",
-      "en": "If you want to play the piano well, you need to practice more."
+      "en": "If you want to play the piano well, you need to practice more.",
+      "usage": "vi"
+    },
+    {
+      "zh": "学了就要多练习。",
+      "py": "Xué le jiù yào duō liànxí.",
+      "en": "Once you've learned it, practice more.",
+      "usage": "vi"
     }
   ],
   "练习_exercise": [
@@ -25995,12 +27535,26 @@
     {
       "zh": "这个故事感动了很多人。",
       "py": "Zhège gùshi gǎndòng le hěn duō rén.",
-      "en": "This story moved many people."
+      "en": "This story moved many people.",
+      "usage": "vt"
     },
     {
       "zh": "他的真诚深深地感动了她。",
       "py": "Tā de zhēnchéng shēnshēn de gǎndòng le tā.",
-      "en": "His sincerity deeply moved her."
+      "en": "His sincerity deeply moved her.",
+      "usage": "vt"
+    },
+    {
+      "zh": "我很感动。",
+      "py": "Wǒ hěn gǎndòng.",
+      "en": "I'm very moved.",
+      "usage": "vi"
+    },
+    {
+      "zh": "大家都感动了，有人哭了。",
+      "py": "Dàjiā dōu gǎndòng le, yǒu rén kū le.",
+      "en": "Everyone was moved, some people cried.",
+      "usage": "vi"
     }
   ],
   "感动_touched": [
@@ -26139,12 +27693,26 @@
     {
       "zh": "这家餐厅服务得很好。",
       "py": "Zhè jiā cāntīng fúwù de hěn hǎo.",
-      "en": "This restaurant serves very well."
+      "en": "This restaurant serves very well.",
+      "usage": "vt"
+    },
+    {
+      "zh": "他们服务了两百多位客人。",
+      "py": "Tāmen fúwù le liǎng bǎi duō wèi kèrén.",
+      "en": "They served over two hundred guests.",
+      "usage": "vt"
     },
     {
       "zh": "他一直在为社区居民服务。",
       "py": "Tā yīzhí zài wèi shèqū jūmín fúwù.",
-      "en": "He has been serving the community residents."
+      "en": "He has been serving the community residents.",
+      "usage": "vi"
+    },
+    {
+      "zh": "这家酒店服务得很好。",
+      "py": "Zhè jiā jiǔdiàn fúwù de hěn hǎo.",
+      "en": "This hotel provides great service.",
+      "usage": "vi"
     }
   ],
   "服务_service": [
@@ -26175,12 +27743,26 @@
     {
       "zh": "请帮我称一下这些水果。",
       "py": "Qǐng bāng wǒ chēng yīxià zhèxiē shuǐguǒ.",
-      "en": "Please help me weigh these fruits."
+      "en": "Please help me weigh these fruits.",
+      "usage": "vt"
     },
     {
       "zh": "她在药房称了一些中药。",
       "py": "Tā zài yàofáng chēng le yīxiē zhōngyào.",
-      "en": "She weighed some Chinese medicine at the pharmacy."
+      "en": "She weighed some Chinese medicine at the pharmacy.",
+      "usage": "vt"
+    },
+    {
+      "zh": "去称一下。",
+      "py": "Qù chēng yīxià.",
+      "en": "Go weigh it.",
+      "usage": "vi"
+    },
+    {
+      "zh": "先称再买，别买多了。",
+      "py": "Xiān chēng zài mǎi, bié mǎi duō le.",
+      "en": "Weigh first then buy, don't buy too much.",
+      "usage": "vi"
     }
   ],
   "通_pass_through": [
@@ -26259,12 +27841,26 @@
     {
       "zh": "我们来讨论一下这个问题。",
       "py": "Wǒmen lái tǎolùn yīxià zhège wèntí.",
-      "en": "Let's discuss this problem."
+      "en": "Let's discuss this problem.",
+      "usage": "vt"
     },
     {
       "zh": "同学们正在讨论明天去哪里玩。",
       "py": "Tóngxuémen zhèngzài tǎolùn míngtiān qù nǎli wán.",
-      "en": "The classmates are discussing where to go for fun tomorrow."
+      "en": "The classmates are discussing where to go for fun tomorrow.",
+      "usage": "vt"
+    },
+    {
+      "zh": "大家来讨论吧。",
+      "py": "Dàjiā lái tǎolùn ba.",
+      "en": "Let's all discuss.",
+      "usage": "vi"
+    },
+    {
+      "zh": "我们讨论了两个小时。",
+      "py": "Wǒmen tǎolùn le liǎng gè xiǎoshí.",
+      "en": "We discussed for two hours.",
+      "usage": "vi"
     }
   ],
   "讨论_discussion": [
@@ -26281,14 +27877,28 @@
   ],
   "复习_review_v": [
     {
-      "zh": "考试前我要好好复习。",
-      "py": "Kǎoshì qián wǒ yào hǎohǎo fùxí.",
-      "en": "I need to review well before the exam."
-    },
-    {
       "zh": "她每天晚上都会复习当天学的内容。",
       "py": "Tā měitiān wǎnshang dōu huì fùxí dāngtiān xué de nèiróng.",
-      "en": "She reviews the content she learned that day every evening."
+      "en": "She reviews the content she learned that day every evening.",
+      "usage": "vt"
+    },
+    {
+      "zh": "我要复习今天学的内容。",
+      "py": "Wǒ yào fùxí jīntiān xué de nèiróng.",
+      "en": "I need to review what we learned today.",
+      "usage": "vt"
+    },
+    {
+      "zh": "考试前我要好好复习。",
+      "py": "Kǎoshì qián wǒ yào hǎohǎo fùxí.",
+      "en": "I need to review well before the exam.",
+      "usage": "vi"
+    },
+    {
+      "zh": "考试前要好好复习。",
+      "py": "Kǎoshì qián yào hǎohǎo fùxí.",
+      "en": "Review well before the exam.",
+      "usage": "vi"
     }
   ],
   "复习_review_n": [
@@ -26341,14 +27951,28 @@
   ],
   "答应_respond": [
     {
+      "zh": "他答应了我的请求。",
+      "py": "Tā dāying le wǒ de qǐngqiú.",
+      "en": "He agreed to my request.",
+      "usage": "vt"
+    },
+    {
+      "zh": "妈妈答应明天带我去买东西。",
+      "py": "Māma dāying míngtiān dài wǒ qù mǎi dōngxi.",
+      "en": "Mom promised to take me shopping tomorrow.",
+      "usage": "vt"
+    },
+    {
       "zh": "我叫了他好几次，他才答应。",
       "py": "Wǒ jiào le tā hǎo jǐ cì, tā cái dāying.",
-      "en": "I called him several times before he responded."
+      "en": "I called him several times before he responded.",
+      "usage": "vi"
     },
     {
       "zh": "有人敲门，但是没有人答应。",
       "py": "Yǒu rén qiāo mén, dànshì méi yǒu rén dāying.",
-      "en": "Someone knocked on the door, but no one answered."
+      "en": "Someone knocked on the door, but no one answered.",
+      "usage": "vi"
     }
   ],
   "影响_affect": [
@@ -26691,12 +28315,26 @@
     {
       "zh": "他决定留在中国工作。",
       "py": "Tā juédìng liú zài Zhōngguó gōngzuò.",
-      "en": "He decided to stay in China to work."
+      "en": "He decided to stay in China to work.",
+      "usage": "vt"
     },
     {
       "zh": "外面在下雨，你就留在这里吃晚饭吧。",
       "py": "Wàimiàn zài xià yǔ, nǐ jiù liú zài zhèlǐ chī wǎnfàn ba.",
-      "en": "It's raining outside; just stay here for dinner."
+      "en": "It's raining outside; just stay here for dinner.",
+      "usage": "vt"
+    },
+    {
+      "zh": "他不想留。",
+      "py": "Tā bù xiǎng liú.",
+      "en": "He doesn't want to stay.",
+      "usage": "vi"
+    },
+    {
+      "zh": "你走吧，我再留一会儿。",
+      "py": "Nǐ zǒu ba, wǒ zài liú yīhuìr.",
+      "en": "You go ahead, I'll stay a bit longer.",
+      "usage": "vi"
     }
   ],
   "留_keep": [
@@ -26715,12 +28353,26 @@
     {
       "zh": "我们开始上课吧。",
       "py": "Wǒmen kāishǐ shàngkè ba.",
-      "en": "Let's start class."
+      "en": "Let's start class.",
+      "usage": "vt"
     },
     {
       "zh": "他决定从明天开始学习中文。",
       "py": "Tā juédìng cóng míngtiān kāishǐ xuéxí Zhōngwén.",
-      "en": "He decided to start learning Chinese from tomorrow."
+      "en": "He decided to start learning Chinese from tomorrow.",
+      "usage": "vt"
+    },
+    {
+      "zh": "比赛开始了！",
+      "py": "Bǐsài kāishǐ le!",
+      "en": "The match has started!",
+      "usage": "vi"
+    },
+    {
+      "zh": "别着急，还没有开始呢。",
+      "py": "Bié zhāojí, hái méiyǒu kāishǐ ne.",
+      "en": "Don't worry, it hasn't started yet.",
+      "usage": "vi"
     }
   ],
   "开始_beginning": [
@@ -26739,12 +28391,26 @@
     {
       "zh": "他经历了很多困难。",
       "py": "Tā jīnglì le hěn duō kùnnan.",
-      "en": "He underwent many difficulties."
+      "en": "He underwent many difficulties.",
+      "usage": "vt"
     },
     {
       "zh": "经历过失败以后，她变得更加坚强了。",
       "py": "Jīnglì guò shībài yǐhòu, tā biàn de gèngjiā jiānqiáng le.",
-      "en": "After experiencing failure, she became even stronger."
+      "en": "After experiencing failure, she became even stronger.",
+      "usage": "vt"
+    },
+    {
+      "zh": "经历过才会懂。",
+      "py": "Jīnglì guò cái huì dǒng.",
+      "en": "You'll only understand after going through it.",
+      "usage": "vi"
+    },
+    {
+      "zh": "只有经历过，才能真正理解。",
+      "py": "Zhǐyǒu jīnglì guò, cái néng zhēnzhèng lǐjiě.",
+      "en": "Only by experiencing it can you truly understand.",
+      "usage": "vi"
     }
   ],
   "经历_experience": [
@@ -26811,12 +28477,26 @@
     {
       "zh": "他们今晚要演出一个话剧。",
       "py": "Tāmen jīnwǎn yào yǎnchū yí gè huàjù.",
-      "en": "They are going to perform a play tonight."
+      "en": "They are going to perform a play tonight.",
+      "usage": "vt"
     },
     {
       "zh": "这位歌手将在北京演出三场。",
       "py": "Zhè wèi gēshǒu jiāng zài Běijīng yǎnchū sān chǎng.",
-      "en": "This singer will perform three shows in Beijing."
+      "en": "This singer will perform three shows in Beijing.",
+      "usage": "vt"
+    },
+    {
+      "zh": "他们在演出。",
+      "py": "Tāmen zài yǎnchū.",
+      "en": "They are performing.",
+      "usage": "vi"
+    },
+    {
+      "zh": "剧团下周在这里演出。",
+      "py": "Jùtuán xià zhōu zài zhèlǐ yǎnchū.",
+      "en": "The theater troupe is performing here next week.",
+      "usage": "vi"
     }
   ],
   "演出_show": [
@@ -26881,14 +28561,28 @@
   ],
   "结束_end_v": [
     {
+      "zh": "他结束了今天的工作。",
+      "py": "Tā jiéshù le jīntiān de gōngzuò.",
+      "en": "He finished today's work.",
+      "usage": "vt"
+    },
+    {
+      "zh": "老师结束了这堂课的讨论。",
+      "py": "Lǎoshī jiéshù le zhè táng kè de tǎolùn.",
+      "en": "The teacher ended the class discussion.",
+      "usage": "vt"
+    },
+    {
       "zh": "会议已经结束了。",
       "py": "Huìyì yǐjīng jiéshù le.",
-      "en": "The meeting has already ended."
+      "en": "The meeting has already ended.",
+      "usage": "vi"
     },
     {
       "zh": "电影还没有结束，请不要离开。",
       "py": "Diànyǐng hái méiyǒu jiéshù, qǐng bú yào líkāi.",
-      "en": "The movie hasn't ended yet, please don't leave."
+      "en": "The movie hasn't ended yet, please don't leave.",
+      "usage": "vi"
     }
   ],
   "结束_end_n": [
@@ -26905,14 +28599,28 @@
   ],
   "破_break": [
     {
-      "zh": "他不小心把杯子打破了。",
-      "py": "Tā bù xiǎoxīn bǎ bēizi dǎpò le.",
-      "en": "He accidentally broke the cup."
-    },
-    {
       "zh": "小偷破了窗户，从外面爬了进来。",
       "py": "Xiǎotōu pò le chuānghù, cóng wàimiàn pá le jìnlái.",
-      "en": "The thief broke the window and climbed in from outside."
+      "en": "The thief broke the window and climbed in from outside.",
+      "usage": "vt"
+    },
+    {
+      "zh": "他破了世界纪录。",
+      "py": "Tā pò le shìjiè jìlù.",
+      "en": "He broke the world record.",
+      "usage": "vt"
+    },
+    {
+      "zh": "他不小心把杯子打破了。",
+      "py": "Tā bù xiǎoxīn bǎ bēizi dǎpò le.",
+      "en": "He accidentally broke the cup.",
+      "usage": "vi"
+    },
+    {
+      "zh": "气球破了。",
+      "py": "Qìqiú pò le.",
+      "en": "The balloon popped.",
+      "usage": "vi"
     }
   ],
   "破_broken": [
@@ -27171,12 +28879,26 @@
     {
       "zh": "他今天表现得很好。",
       "py": "Tā jīntiān biǎoxiàn de hěn hǎo.",
-      "en": "He behaved very well today."
+      "en": "He behaved very well today.",
+      "usage": "vt"
     },
     {
       "zh": "学生们在考试中表现得非常出色。",
       "py": "Xuéshēngmen zài kǎoshì zhōng biǎoxiàn de fēicháng chūsè.",
-      "en": "The students performed exceptionally well on the exam."
+      "en": "The students performed exceptionally well on the exam.",
+      "usage": "vt"
+    },
+    {
+      "zh": "他今天表现很好。",
+      "py": "Tā jīntiān biǎoxiàn hěn hǎo.",
+      "en": "He performed very well today.",
+      "usage": "vi"
+    },
+    {
+      "zh": "在比赛中，每个人都表现得很出色。",
+      "py": "Zài bǐsài zhōng, měi gè rén dōu biǎoxiàn de hěn chūsè.",
+      "en": "In the competition, everyone performed excellently.",
+      "usage": "vi"
     }
   ],
   "表现_behavior": [
@@ -27195,12 +28917,26 @@
     {
       "zh": "她在舞台上表演了一支舞。",
       "py": "Tā zài wǔtái shàng biǎoyǎn le yì zhī wǔ.",
-      "en": "She performed a dance on stage."
+      "en": "She performed a dance on stage.",
+      "usage": "vt"
+    },
+    {
+      "zh": "她表演了一个舞蹈。",
+      "py": "Tā biǎoyǎn le yī gè wǔdǎo.",
+      "en": "She performed a dance.",
+      "usage": "vt"
     },
     {
       "zh": "孩子们准备了一个节目，要在晚会上表演。",
       "py": "Háizimen zhǔnbèi le yí gè jiémù, yào zài wǎnhuì shàng biǎoyǎn.",
-      "en": "The children prepared a program to perform at the party."
+      "en": "The children prepared a program to perform at the party.",
+      "usage": "vi"
+    },
+    {
+      "zh": "他正在台上表演。",
+      "py": "Tā zhèngzài tái shàng biǎoyǎn.",
+      "en": "He's performing on stage.",
+      "usage": "vi"
     }
   ],
   "表演_performance": [
@@ -27363,12 +29099,26 @@
     {
       "zh": "电台每天广播新闻。",
       "py": "Diàntái měi tiān guǎngbō xīnwén.",
-      "en": "The radio station broadcasts news every day."
+      "en": "The radio station broadcasts news every day.",
+      "usage": "vt"
     },
     {
       "zh": "学校在中午通过喇叭广播了一条重要通知。",
       "py": "Xuéxiào zài zhōngwǔ tōngguò lǎba guǎngbō le yì tiáo zhòngyào tōngzhī.",
-      "en": "The school broadcast an important notice through the loudspeaker at noon."
+      "en": "The school broadcast an important notice through the loudspeaker at noon.",
+      "usage": "vt"
+    },
+    {
+      "zh": "电台正在广播。",
+      "py": "Diàntái zhèngzài guǎngbō.",
+      "en": "The radio station is broadcasting.",
+      "usage": "vi"
+    },
+    {
+      "zh": "每天早上七点开始广播。",
+      "py": "Měi tiān zǎoshang qī diǎn kāishǐ guǎngbō.",
+      "en": "Broadcasting starts at seven every morning.",
+      "usage": "vi"
     }
   ],
   "广播_broadcast_n": [
@@ -27435,12 +29185,26 @@
     {
       "zh": "我们经常交流学习经验。",
       "py": "Wǒmen jīngcháng jiāoliú xuéxí jīngyàn.",
-      "en": "We often exchange study experiences."
+      "en": "We often exchange study experiences.",
+      "usage": "vt"
     },
     {
       "zh": "他喜欢和不同国家的人交流文化。",
       "py": "Tā xǐhuān hé bùtóng guójiā de rén jiāoliú wénhuà.",
-      "en": "He likes to exchange cultural ideas with people from different countries."
+      "en": "He likes to exchange cultural ideas with people from different countries.",
+      "usage": "vt"
+    },
+    {
+      "zh": "我们多交流。",
+      "py": "Wǒmen duō jiāoliú.",
+      "en": "Let's communicate more.",
+      "usage": "vi"
+    },
+    {
+      "zh": "大家应该多交流，这样才能进步。",
+      "py": "Dàjiā yīnggāi duō jiāoliú, zhèyàng cái néng jìnbù.",
+      "en": "We should communicate more, only then can we improve.",
+      "usage": "vi"
     }
   ],
   "交流_exchange_n": [
@@ -27459,12 +29223,26 @@
     {
       "zh": "他们在网上交易商品。",
       "py": "Tāmen zài wǎngshàng jiāoyì shāngpǐn.",
-      "en": "They trade goods online."
+      "en": "They trade goods online.",
+      "usage": "vt"
     },
     {
       "zh": "这两家公司已经交易了很多年了。",
       "py": "Zhè liǎng jiā gōngsī yǐjīng jiāoyì le hěn duō nián le.",
-      "en": "These two companies have been trading for many years."
+      "en": "These two companies have been trading for many years.",
+      "usage": "vt"
+    },
+    {
+      "zh": "他们开始交易了。",
+      "py": "Tāmen kāishǐ jiāoyì le.",
+      "en": "They started trading.",
+      "usage": "vi"
+    },
+    {
+      "zh": "在这个市场上，每天都有人交易。",
+      "py": "Zài zhège shìchǎng shàng, měi tiān dōu yǒu rén jiāoyì.",
+      "en": "In this market, people trade every day.",
+      "usage": "vi"
     }
   ],
   "交易_trade_n": [
@@ -27699,12 +29477,26 @@
     {
       "zh": "两家公司正在谈判合作。",
       "py": "Liǎng jiā gōngsī zhèngzài tánpàn hézuò.",
-      "en": "The two companies are negotiating a partnership."
+      "en": "The two companies are negotiating a partnership.",
+      "usage": "vt"
     },
     {
       "zh": "他们花了三天时间谈判价格，终于达成了一致。",
       "py": "Tāmen huāle sān tiān shíjiān tánpàn jiàgé, zhōngyú dáchéngle yízhì.",
-      "en": "They spent three days negotiating the price and finally reached an agreement."
+      "en": "They spent three days negotiating the price and finally reached an agreement.",
+      "usage": "vt"
+    },
+    {
+      "zh": "双方正在谈判。",
+      "py": "Shuāngfāng zhèngzài tánpàn.",
+      "en": "Both sides are negotiating.",
+      "usage": "vi"
+    },
+    {
+      "zh": "谈判进行了一整天，终于达成了协议。",
+      "py": "Tánpàn jìnxíng le yī zhěng tiān, zhōngyú dáchéng le xiéyì.",
+      "en": "The negotiation lasted a whole day and finally reached an agreement.",
+      "usage": "vi"
     }
   ],
   "谈判_negotiation": [
@@ -27843,12 +29635,26 @@
     {
       "zh": "消息传播得很快。",
       "py": "Xiāoxi chuánbō de hěn kuài.",
-      "en": "The news spread very quickly."
+      "en": "The news spread very quickly.",
+      "usage": "vt"
+    },
+    {
+      "zh": "网络传播了这个消息。",
+      "py": "Wǎngluò chuánbō le zhège xiāoxi.",
+      "en": "The internet spread this news.",
+      "usage": "vt"
     },
     {
       "zh": "互联网让信息能够在全世界快速传播。",
       "py": "Hùliánwǎng ràng xìnxī nénggòu zài quán shìjiè kuàisù chuánbō.",
-      "en": "The internet allows information to spread rapidly around the world."
+      "en": "The internet allows information to spread rapidly around the world.",
+      "usage": "vi"
+    },
+    {
+      "zh": "谣言在网上传播了。",
+      "py": "Yáoyán zài wǎng shàng chuánbō le.",
+      "en": "Rumors spread online.",
+      "usage": "vi"
     }
   ],
   "传播_dissemination": [
@@ -27963,24 +29769,52 @@
     {
       "zh": "总统将访问日本。",
       "py": "Zǒngtǒng jiāng fǎngwèn Rìběn.",
-      "en": "The president will visit Japan."
+      "en": "The president will visit Japan.",
+      "usage": "vt"
     },
     {
       "zh": "代表团下周访问法国。",
       "py": "Dàibiǎotuán xià zhōu fǎngwèn Fàguó.",
-      "en": "The delegation will visit France next week."
+      "en": "The delegation will visit France next week.",
+      "usage": "vt"
+    },
+    {
+      "zh": "总统明天来访问。",
+      "py": "Zǒngtǒng míngtiān lái fǎngwèn.",
+      "en": "The president is coming to visit tomorrow.",
+      "usage": "vi"
+    },
+    {
+      "zh": "代表团已经访问了三天了。",
+      "py": "Dàibiǎotuán yǐjīng fǎngwèn le sān tiān le.",
+      "en": "The delegation has been visiting for three days.",
+      "usage": "vi"
     }
   ],
   "访问_interview": [
     {
       "zh": "记者访问了那位著名的科学家。",
       "py": "Jìzhě fǎngwènle nà wèi zhùmíng de kēxuéjiā.",
-      "en": "The journalist interviewed the famous scientist."
+      "en": "The journalist interviewed the famous scientist.",
+      "usage": "vt"
     },
     {
       "zh": "电视台来访问我们学校的校长。",
       "py": "Diànshìtái lái fǎngwèn wǒmen xuéxiào de xiàozhǎng.",
-      "en": "The TV station came to interview our school's principal."
+      "en": "The TV station came to interview our school's principal.",
+      "usage": "vt"
+    },
+    {
+      "zh": "记者来访问了。",
+      "py": "Jìzhě lái fǎngwèn le.",
+      "en": "The reporter came to interview.",
+      "usage": "vi"
+    },
+    {
+      "zh": "他第一次在电视上访问。",
+      "py": "Tā dì yī cì zài diànshì shàng fǎngwèn.",
+      "en": "It's his first time interviewing on TV.",
+      "usage": "vi"
     }
   ],
   "访问_visit_n": [
@@ -27997,14 +29831,28 @@
   ],
   "断_break_off": [
     {
+      "zh": "他断了和朋友的联系。",
+      "py": "Tā duàn le hé péngyǒu de liánxì.",
+      "en": "He cut off contact with his friend.",
+      "usage": "vt"
+    },
+    {
+      "zh": "大风断了好几根电线。",
+      "py": "Dà fēng duàn le hǎo jǐ gēn diànxiàn.",
+      "en": "The strong wind broke several power lines.",
+      "usage": "vt"
+    },
+    {
       "zh": "绳子断了。",
       "py": "Shéngzi duàn le.",
-      "en": "The rope broke."
+      "en": "The rope broke.",
+      "usage": "vi"
     },
     {
       "zh": "暴风雨把电线刮断了，整个小区都停电了。",
       "py": "Bàofēngyǔ bǎ diànxiàn guāduàn le, zhěnggè xiǎoqū dōu tíngdiàn le.",
-      "en": "The storm blew the power line off, and the whole neighborhood lost electricity."
+      "en": "The storm blew the power line off, and the whole neighborhood lost electricity.",
+      "usage": "vi"
     }
   ],
   "断_broken": [
@@ -28119,12 +29967,26 @@
     {
       "zh": "这座城市发展得很快。",
       "py": "Zhè zuò chéngshì fāzhǎn de hěn kuài.",
-      "en": "This city has developed very quickly."
+      "en": "This city has developed very quickly.",
+      "usage": "vt"
     },
     {
       "zh": "中国的科技行业在过去几年发展迅速。",
       "py": "Zhōngguó de kējì hángyè zài guòqù jǐ nián fāzhǎn xùnsù.",
-      "en": "China's technology industry has developed rapidly in recent years."
+      "en": "China's technology industry has developed rapidly in recent years.",
+      "usage": "vt"
+    },
+    {
+      "zh": "经济发展了。",
+      "py": "Jīngjì fāzhǎn le.",
+      "en": "The economy developed.",
+      "usage": "vi"
+    },
+    {
+      "zh": "这个城市发展得越来越快。",
+      "py": "Zhège chéngshì fāzhǎn de yuè lái yuè kuài.",
+      "en": "This city is developing faster and faster.",
+      "usage": "vi"
     }
   ],
   "发展_development": [
@@ -28239,12 +30101,26 @@
     {
       "zh": "教练每天训练运动员。",
       "py": "Jiàoliàn měi tiān xùnliàn yùndòngyuán.",
-      "en": "The coach trains the athletes every day."
+      "en": "The coach trains the athletes every day.",
+      "usage": "vt"
     },
     {
       "zh": "他训练了半年，终于能跑完马拉松了。",
       "py": "Tā xùnliànle bàn nián, zhōngyú néng pǎowán mǎlāsōng le.",
-      "en": "He trained for half a year and could finally finish a marathon."
+      "en": "He trained for half a year and could finally finish a marathon.",
+      "usage": "vt"
+    },
+    {
+      "zh": "他每天训练。",
+      "py": "Tā měi tiān xùnliàn.",
+      "en": "He trains every day.",
+      "usage": "vi"
+    },
+    {
+      "zh": "运动员从小就开始训练了。",
+      "py": "Yùndòngyuán cóng xiǎo jiù kāishǐ xùnliàn le.",
+      "en": "Athletes start training from a young age.",
+      "usage": "vi"
     }
   ],
   "训练_training": [
@@ -28263,12 +30139,26 @@
     {
       "zh": "你决定了吗？",
       "py": "Nǐ juédìng le ma?",
-      "en": "Have you decided?"
+      "en": "Have you decided?",
+      "usage": "vt"
     },
     {
       "zh": "她决定辞职去创业。",
       "py": "Tā juédìng cízhí qù chuàngyè.",
-      "en": "She decided to resign and start her own business."
+      "en": "She decided to resign and start her own business.",
+      "usage": "vt"
+    },
+    {
+      "zh": "快点决定吧。",
+      "py": "Kuài diǎn juédìng ba.",
+      "en": "Decide quickly.",
+      "usage": "vi"
+    },
+    {
+      "zh": "别着急决定，再想想。",
+      "py": "Bié zhāojí juédìng, zài xiǎngxiǎng.",
+      "en": "Don't rush to decide, think about it more.",
+      "usage": "vi"
     }
   ],
   "决定_decision": [
@@ -28333,14 +30223,28 @@
   ],
   "创新_innovate": [
     {
+      "zh": "他们创新了一种新方法。",
+      "py": "Tāmen chuàngxīn le yī zhǒng xīn fāngfǎ.",
+      "en": "They innovated a new method.",
+      "usage": "vt"
+    },
+    {
+      "zh": "公司正在创新产品设计。",
+      "py": "Gōngsī zhèngzài chuàngxīn chǎnpǐn shèjì.",
+      "en": "The company is innovating its product design.",
+      "usage": "vt"
+    },
+    {
       "zh": "企业需要不断创新。",
       "py": "Qǐyè xūyào búduàn chuàngxīn.",
-      "en": "Enterprises need to continuously innovate."
+      "en": "Enterprises need to continuously innovate.",
+      "usage": "vi"
     },
     {
       "zh": "只有敢于创新，才能在市场上保持竞争力。",
       "py": "Zhǐyǒu gǎnyú chuàngxīn, cái néng zài shìchǎng shàng bǎochí jìngzhēnglì.",
-      "en": "Only by daring to innovate can you stay competitive in the market."
+      "en": "Only by daring to innovate can you stay competitive in the market.",
+      "usage": "vi"
     }
   ],
   "创新_innovation": [
@@ -28947,12 +30851,26 @@
     {
       "zh": "这个应用很好。",
       "py": "Zhège yìngyòng hěn hǎo.",
-      "en": "This application is great."
+      "en": "This application is great.",
+      "usage": "vt"
+    },
+    {
+      "zh": "这种方法可以应用到很多地方。",
+      "py": "Zhè zhǒng fāngfǎ kěyǐ yìngyòng dào hěn duō dìfāng.",
+      "en": "This method can be applied in many areas.",
+      "usage": "vt"
     },
     {
       "zh": "这项技术被广泛应用。",
       "py": "Zhè xiàng jìshù bèi guǎngfàn yìngyòng.",
-      "en": "This technology is widely applied."
+      "en": "This technology is widely applied.",
+      "usage": "vi"
+    },
+    {
+      "zh": "新技术已经开始应用了。",
+      "py": "Xīn jìshù yǐjīng kāishǐ yìngyòng le.",
+      "en": "New technology has started to be applied.",
+      "usage": "vi"
     }
   ],
   "应用_application": [
@@ -29025,6 +30943,32 @@
       "zh": "他走过去帮了她。",
       "py": "Tā zǒu guòqù bāngle tā.",
       "en": "He walked over and helped her."
+    }
+  ],
+  "画_draw": [
+    {
+      "zh": "他在画一朵花。",
+      "py": "Tā zài huà yī duǒ huā.",
+      "en": "He's drawing a flower.",
+      "usage": "vt"
+    },
+    {
+      "zh": "老师让我们画自己的家。",
+      "py": "Lǎoshī ràng wǒmen huà zìjǐ de jiā.",
+      "en": "The teacher asked us to draw our home.",
+      "usage": "vt"
+    },
+    {
+      "zh": "他很会画。",
+      "py": "Tā hěn huì huà.",
+      "en": "He's good at drawing.",
+      "usage": "vi"
+    },
+    {
+      "zh": "她每天都画，画得越来越好。",
+      "py": "Tā měi tiān dōu huà, huà de yuè lái yuè hǎo.",
+      "en": "She draws every day, getting better and better.",
+      "usage": "vi"
     }
   ]
 }

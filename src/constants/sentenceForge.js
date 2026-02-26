@@ -534,21 +534,33 @@ function generateExtensionExercise(sentence, tokens, sourceWordId) {
   };
 }
 
+// ── Transformation drill helpers ──
+// Detect V得C (verb-degree complement) pattern: verb immediately followed by 得
+const _hasDeComplement = (tokens) => tokens.some((t, i) =>
+  t.hanzi === '得' && i > 0 && (tokens[i - 1].type === 'verb' || tokens[i - 1].type === 'modal verb')
+);
+// Check if a token is any kind of verb (including modal verbs like 愿意, 会, 能)
+const _isAnyVerb = (t) => t.type === 'verb' || t.type === 'modal verb';
+
 // ── Transformation drill rules ──
 const TRANSFORM_RULES = [
   {
     id: 'negate_bu', label: 'Make it negative', emoji: '🚫',
     canApply(tokens) {
-      // Need a verb, no existing negation
-      return tokens.some(t => t.type === 'verb') &&
+      // Need a verb/modal verb, no existing negation
+      // Skip V得C structures — negation requires restructuring (说得不对, not 不说得对)
+      return tokens.some(_isAnyVerb) &&
         !tokens.some(t => t.hanzi === '不' || t.hanzi === '没' || t.hanzi === '没有') &&
-        !tokens.some(t => t.hanzi === '了'); // 不 doesn't negate 了 sentences
+        !tokens.some(t => t.hanzi === '了') && // 不 doesn't negate 了 sentences
+        !_hasDeComplement(tokens);
     },
     apply(tokens) {
       const result = [];
       let inserted = false;
+      // Insert 不 before the first modal verb if present, else before first regular verb
+      const hasModal = tokens.some(t => t.type === 'modal verb');
       for (const t of tokens) {
-        if (!inserted && t.type === 'verb') {
+        if (!inserted && (hasModal ? t.type === 'modal verb' : t.type === 'verb')) {
           result.push({ hanzi: '不', pinyin: 'bù', english: 'not', type: 'adverb', id: '不' });
           inserted = true;
         }
@@ -565,7 +577,6 @@ const TRANSFORM_RULES = [
     },
     apply(tokens) {
       const result = [...tokens];
-      // Remove sentence-final 了 if present (吗 replaces statement mood)
       result.push({ hanzi: '吗', pinyin: 'ma', english: '(question)', type: 'particle', id: '吗' });
       return { newTokens: result, explanation: '吗 goes at the end of a statement to turn it into a yes/no question' };
     }
@@ -575,9 +586,17 @@ const TRANSFORM_RULES = [
     canApply(tokens) {
       return tokens.some(t => t.type === 'verb') &&
         !tokens.some(t => t.hanzi === '了') &&
-        !tokens.some(t => t.hanzi === '没' || t.hanzi === '没有');
+        !tokens.some(t => t.hanzi === '没' || t.hanzi === '没有') &&
+        !tokens.some(t => t.hanzi === '着'); // progressive 着 contradicts completion 了
     },
     apply(tokens) {
+      // V得C pattern: 了 goes at the end, not between verb and 得
+      if (_hasDeComplement(tokens)) {
+        const result = [...tokens];
+        result.push({ hanzi: '了', pinyin: 'le', english: '(completed)', type: 'particle', id: '了' });
+        return { newTokens: result, explanation: '了 goes at the end when a verb has a 得 complement' };
+      }
+      // Normal case: 了 after the main verb (skip modal verbs — 愿意了 is wrong, 帮忙了 is right)
       const result = [];
       let inserted = false;
       for (const t of tokens) {
@@ -593,16 +612,20 @@ const TRANSFORM_RULES = [
   {
     id: 'negate_mei', label: 'Negate the past action', emoji: '🚫',
     canApply(tokens) {
-      // Must have 了 to negate with 没
+      // Must have 了 to negate with 没 (没 negates past actions)
+      // Skip V得C — 没 + V得C requires restructuring
       return tokens.some(t => t.hanzi === '了') && tokens.some(t => t.type === 'verb') &&
-        !tokens.some(t => t.hanzi === '没' || t.hanzi === '没有' || t.hanzi === '不');
+        !tokens.some(t => t.hanzi === '没' || t.hanzi === '没有' || t.hanzi === '不') &&
+        !_hasDeComplement(tokens);
     },
     apply(tokens) {
       const result = [];
       let inserted = false;
+      // Insert 没 before modal verb if present, else before main verb
+      const hasModal = tokens.some(t => t.type === 'modal verb');
       for (const t of tokens) {
         if (t.hanzi === '了') continue; // remove 了
-        if (!inserted && t.type === 'verb') {
+        if (!inserted && (hasModal ? t.type === 'modal verb' : t.type === 'verb')) {
           result.push({ hanzi: '没', pinyin: 'méi', english: 'not (past)', type: 'adverb', id: '没' });
           inserted = true;
         }
