@@ -147,8 +147,8 @@ export const updateSrsSkill = (entry, skill, quality, options = {}) => {
 export const getDisplayMastery = (entry) => {
   if (!entry) return 0;
   if (isMultiEntry(entry)) {
-    // Mastery = min of all 3 skills (weakest link determines mastery)
-    const reps = Math.min(entry.recall.repetitions, entry.recognition.repetitions, entry.listening.repetitions);
+    // Mastery = average of all 3 skills (shows progress as any skill improves)
+    const reps = Math.round((entry.recall.repetitions + entry.recognition.repetitions + entry.listening.repetitions) / 3);
     return Math.min(5, Math.floor(reps / 2));
   }
   // Flat v6 card
