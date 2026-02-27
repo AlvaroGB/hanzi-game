@@ -8379,48 +8379,49 @@ export default function HanziSamurai() {
 
           {/* LEFT SIDE — Navigation */}
           <div className={`flex flex-col shrink-0 ${isPortrait ? 'gap-2.5 w-full max-w-[340px]' : 'gap-2 w-60 lg:w-72 lg:gap-2.5'}`}>
-            {/* Journey — full width, primary */}
-            {!savedGame && (
-              <button
-                onClick={menuAction(() => {
-                  setIsEndless(false);
-                  clearSave();
-                  setSrsMap({});
-                  setStageNum(1);
-                  setHskLevels(null);
-                  masterUsedThisGame.current = false;
-                  setGameState('hskSelect');
-                })}
-                className={`w-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-4 lg:px-5`}
-                style={{ background: '#a52422', color: '#f5e6d0', borderLeft: '3px solid #d4442e', ...(studiedWords === 0 ? { animation: 'gentlePulse 2s ease-in-out infinite' } : {}) }}
-              >
-                ⚔️ Journey {studiedWords === 0 && <span className="text-[10px] font-normal opacity-70 ml-1">← Start here</span>}
-              </button>
-            )}
-            {savedGame && (
-              <button
-                onClick={menuAction(() => {
-                  setIsEndless(false);
-                  setSrsMap(savedGame.srsMap);
-                  setStageNum(savedGame.stageNum);
-                  if (savedGame.hskLevels) setHskLevels(savedGame.hskLevels);
-                  masterUsedThisGame.current = false;
-                  const skills = selectStageSkills(ALL_VOCAB, savedGame.srsMap, savedGame.stageNum, savedGame.hskLevels);
-                  setStageSkills(skills);
-                  setGameState('skillSelect');
-                })}
-                className={`w-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-4 lg:px-5`}
-                style={{ background: '#a52422', color: '#f5e6d0', borderLeft: '3px solid #d4442e' }}
-              >
-                <span className="block">⚔️ Journey</span>
-                <span className="block text-[10px] font-normal" style={{ color: '#d4a080' }}>
-                  Stage {savedGame.stageNum} • {studiedCount} words • HSK {getMaxHsk(savedGame.stageNum)}
-                </span>
-              </button>
-            )}
-
-            {/* 2x2 grid for secondary modes */}
+            {/* 2x2 grid — all modes */}
             <div className={`grid grid-cols-2 ${isPortrait ? 'gap-2.5' : 'gap-2'}`}>
+              {/* Journey — crimson */}
+              {!savedGame && (
+                <button
+                  onClick={menuAction(() => {
+                    setIsEndless(false);
+                    clearSave();
+                    setSrsMap({});
+                    setStageNum(1);
+                    setHskLevels(null);
+                    masterUsedThisGame.current = false;
+                    setGameState('hskSelect');
+                  })}
+                  className={`${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
+                  style={{ background: '#a52422', color: '#f5e6d0', borderLeft: '3px solid #d4442e', ...(studiedWords === 0 ? { animation: 'gentlePulse 2s ease-in-out infinite' } : {}) }}
+                >
+                  <span className="block">⚔️ Journey</span>
+                  {studiedWords === 0 && <span className="block text-[9px] font-normal opacity-70">← Start here</span>}
+                </button>
+              )}
+              {savedGame && (
+                <button
+                  onClick={menuAction(() => {
+                    setIsEndless(false);
+                    setSrsMap(savedGame.srsMap);
+                    setStageNum(savedGame.stageNum);
+                    if (savedGame.hskLevels) setHskLevels(savedGame.hskLevels);
+                    masterUsedThisGame.current = false;
+                    const skills = selectStageSkills(ALL_VOCAB, savedGame.srsMap, savedGame.stageNum, savedGame.hskLevels);
+                    setStageSkills(skills);
+                    setGameState('skillSelect');
+                  })}
+                  className={`${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
+                  style={{ background: '#a52422', color: '#f5e6d0', borderLeft: '3px solid #d4442e' }}
+                >
+                  <span className="block">⚔️ Journey</span>
+                  <span className="block text-[9px] font-normal" style={{ color: '#d4a080' }}>
+                    Stage {savedGame.stageNum} • {studiedCount} words
+                  </span>
+                </button>
+              )}
+
               {/* Visions — soft violet — auto-starts Smart Mix */}
               <button
                 onClick={menuAction(() => {
@@ -8502,8 +8503,6 @@ export default function HanziSamurai() {
                   </button>
                 );
               })()}
-
-              {/* Tea House — hidden until re-enabled */}
 
               {/* Library — forest green */}
               <button
