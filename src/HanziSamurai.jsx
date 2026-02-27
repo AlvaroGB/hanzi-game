@@ -984,7 +984,7 @@ class MusicEngine {
     const loaded = Object.keys(this._mp3Buffers).length;
     const total = Object.keys(MUSIC_TRACKS).length;
     if (loaded === 0) console.warn('[MusicEngine] No music tracks loaded — check asset imports');
-    else console.log(`[MusicEngine] Loaded ${loaded}/${total} music tracks`);
+    else if (loaded === total) console.debug(`[MusicEngine] All ${total} tracks loaded`);
     // Buffers are now ready — start music if we were waiting
     this._tryStartPending();
   }
@@ -1280,7 +1280,7 @@ const matchesVoiceInput = (alternatives, targetHanzi) => {
 const initSpeechRecognition = () => {
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRecognition) {
-    console.log('Speech Recognition not supported in this browser');
+    console.debug('Speech Recognition not supported in this browser');
     return null;
   }
 
@@ -1290,7 +1290,10 @@ const initSpeechRecognition = () => {
   recognition.interimResults = true;
   recognition.maxAlternatives = 5;
 
+  let errorRetries = 0;
+
   recognition.onresult = (event) => {
+    errorRetries = 0; // reset on successful recognition
     // Only use the latest result from this session
     const last = event.results[event.results.length - 1];
     const alternatives = [];
@@ -1306,6 +1309,12 @@ const initSpeechRecognition = () => {
 
   recognition.onerror = (event) => {
     if (event.error === 'no-speech' || event.error === 'audio-capture') {
+      errorRetries++;
+      if (errorRetries >= 5) {
+        recognitionActive = false;
+        voiceModeEnabled = false;
+        return;
+      }
       if (recognitionActive && voiceModeEnabled) {
         try { recognition.start(); } catch (e) {}
       }
@@ -3391,6 +3400,7 @@ export default function HanziSamurai() {
   const [dialogueCapture, setDialogueCapture] = useState(null);
   const [scrollBanners, setScrollBanners] = useState([]);  // Array of banners for stacking
   const [chargingSkillIdx, setChargingSkillIdx] = useState(null);  // React state mirror for mobile button re-render
+  const [saveWarning, setSaveWarning] = useState(null);
   const [showNewGameConfirm, setShowNewGameConfirm] = useState(false);
   const [eraseConfirmText, setEraseConfirmText] = useState('');
   const [showExternalLinkConfirm, setShowExternalLinkConfirm] = useState(false);
@@ -3547,6 +3557,16 @@ export default function HanziSamurai() {
   // Flat vocab list ref for keyboard navigation in vocab detail modal
   const flatVocabListRef = useRef([]);
 
+  // Save error listener — show warning when localStorage is full
+  useEffect(() => {
+    const handler = () => {
+      setSaveWarning('Storage full — progress may not be saved');
+      setTimeout(() => setSaveWarning(null), 6000);
+    };
+    window.addEventListener('save-error', handler);
+    return () => window.removeEventListener('save-error', handler);
+  }, []);
+
   // Auth listener — loads cloud save on login (only once per session)
   const hasLoadedSave = useRef(false);
   useEffect(() => {
@@ -3591,6 +3611,41 @@ export default function HanziSamurai() {
               }
               cloudData.srsMap = newSrs4;
               cloudData.version = 4;
+            }
+            // Migrate cloud data v4 → v5: add sentenceStats
+            if (cloudData.version < 5) {
+              if (!cloudData.sentenceStats) cloudData.sentenceStats = { attempted: 0, correct: 0, streak: 0 };
+              cloudData.version = 5;
+            }
+            // Migrate cloud data v5 → v6: add chatStats
+            if (cloudData.version < 6) {
+              if (!cloudData.chatStats) cloudData.chatStats = { messagesExchanged: 0, sessionsStarted: 0 };
+              cloudData.version = 6;
+            }
+            // Migrate cloud data v6 → v7: flat SRS cards → multi-dimensional per-skill cards
+            if (cloudData.version < 7) {
+              const newSrs7 = {};
+              for (const [id, card] of Object.entries(cloudData.srsMap)) {
+                if (card && typeof card === 'object' && !card.recall) {
+                  const flat = {
+                    interval: card.interval || 0, repetitions: card.repetitions || 0,
+                    easeFactor: card.easeFactor || 2.5, nextReview: card.nextReview || 0,
+                    lastSeen: card.lastSeen || 0,
+                  };
+                  newSrs7[id] = {
+                    recall: { ...flat }, recognition: { ...flat }, listening: { ...flat },
+                    context: { isolationHits: 0, isolationMisses: 0, contextHits: 0, contextMisses: 0 },
+                    speed: { recall: null, recognition: null, listening: null },
+                    confusedWith: {},
+                    lastSeen: flat.lastSeen,
+                  };
+                } else {
+                  newSrs7[id] = card; // already v7 shape
+                }
+              }
+              cloudData.srsMap = newSrs7;
+              if (!cloudData.grammarMap) cloudData.grammarMap = {};
+              cloudData.version = 7;
             }
             setSrsMap(cloudData.srsMap);
             setStageNum(cloudData.stageNum || 1);
@@ -7773,7 +7828,7 @@ export default function HanziSamurai() {
           onClick={() => {
             signInWithGoogle().then((result) => {
               // Popup flow returns UserCredential; redirect flow returns undefined (handled on reload)
-              if (result?.user) console.log('Popup sign-in OK:', result.user.displayName);
+              if (result?.user) console.debug('Popup sign-in OK:', result.user.displayName);
             }).catch(e => {
               console.error('Sign-in failed:', e.code, e.message);
               if (e.code === 'auth/unauthorized-domain') {
@@ -14695,6 +14750,13 @@ export default function HanziSamurai() {
 
       {/* UI fade overlay — synced to screenFade via ref for zero re-renders */}
       <div ref={uiFadeRef} className="absolute inset-0 pointer-events-none z-[60]" style={{ background: '#000', opacity: 0 }} />
+
+      {/* Save error toast */}
+      {saveWarning && (
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[100] bg-red-900/90 text-red-200 text-xs px-4 py-2 rounded-lg border border-red-700/50 shadow-lg" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
+          ⚠ {saveWarning}
+        </div>
+      )}
     </div>
   );
 }
