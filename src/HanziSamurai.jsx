@@ -9099,7 +9099,8 @@ export default function HanziSamurai() {
     let filtered = ALL_VOCAB.slice();
     if (vocabLockFilter === 'unlocked') filtered = filtered.filter(isStudied);
     if (vocabLockFilter === 'locked') filtered = filtered.filter(v => !isStudied(v));
-    if (vocabHskFilter > 0) filtered = filtered.filter(v => v.hsk === vocabHskFilter);
+    if (vocabHskFilter === -1) filtered = filtered.filter(v => v.hsk === 0);
+    else if (vocabHskFilter > 0) filtered = filtered.filter(v => v.hsk === vocabHskFilter);
     if (vocabTypeFilter) filtered = filtered.filter(v => v.type === vocabTypeFilter);
     if (vocabTopicFilter) filtered = filtered.filter(v => v.topics && v.topics.includes(vocabTopicFilter));
     if (searchLower) {
@@ -9128,14 +9129,14 @@ export default function HanziSamurai() {
     else if (vocabSort === 'mastery') filtered.sort((a, b) => getSortScore(a) - getSortScore(b) || a.pinyin.localeCompare(b.pinyin));
     else if (vocabSort === 'mastery-desc') filtered.sort((a, b) => getSortScore(b) - getSortScore(a) || a.pinyin.localeCompare(b.pinyin));
 
-    // Group by HSK level
+    // Group by HSK level (0 = off-HSK "Extra" words)
     const byLevel = {};
     for (const v of filtered) {
-      const lvl = v.hsk || 1;
+      const lvl = v.hsk ?? 1;
       if (!byLevel[lvl]) byLevel[lvl] = [];
       byLevel[lvl].push(v);
     }
-    const levels = Object.keys(byLevel).sort((a, b) => a - b);
+    const levels = Object.keys(byLevel).sort((a, b) => (a === '0' ? 99 : a) - (b === '0' ? 99 : b));
 
     // Flat ordered list for modal swipe navigation (respects current sort + filters)
     const flatVocabList = levels.flatMap(lvl => byLevel[lvl]);
@@ -9144,18 +9145,19 @@ export default function HanziSamurai() {
     // HSK level totals for progress bars
     const hskTotals = {};
     for (const v of ALL_VOCAB) {
-      const lvl = v.hsk || 1;
+      const lvl = v.hsk ?? 1;
       hskTotals[lvl] = (hskTotals[lvl] || 0) + 1;
     }
     const hskStudied = {};
     for (const v of ALL_VOCAB) {
       if (isStudied(v)) {
-        const lvl = v.hsk || 1;
+        const lvl = v.hsk ?? 1;
         hskStudied[lvl] = (hskStudied[lvl] || 0) + 1;
       }
     }
 
     const levelColors = {
+      0: { bg: 'bg-stone-800/40', border: 'border-stone-600/60', badge: 'bg-stone-600 text-stone-200', bar: 'bg-stone-400', text: 'text-stone-400' },
       1: { bg: 'bg-emerald-900/40', border: 'border-emerald-700/60', badge: 'bg-emerald-700 text-emerald-100', bar: 'bg-emerald-500', text: 'text-emerald-400' },
       2: { bg: 'bg-sky-900/40', border: 'border-sky-700/60', badge: 'bg-sky-700 text-sky-100', bar: 'bg-sky-500', text: 'text-sky-400' },
       3: { bg: 'bg-violet-900/40', border: 'border-violet-700/60', badge: 'bg-violet-700 text-violet-100', bar: 'bg-violet-500', text: 'text-violet-400' },
@@ -9220,14 +9222,15 @@ export default function HanziSamurai() {
               </div>
               {/* HSK pill — inline on mobile, hidden on md+ */}
               <div className="relative shrink-0 md:hidden">
-                <div className={`pointer-events-none flex items-center gap-0.5 px-2.5 py-1.5 rounded-full text-[11px] font-medium border transition-all duration-150 ${vocabHskFilter > 0 ? 'bg-amber-500/15 border-amber-500/40 text-amber-300' : 'bg-stone-800/60 border-stone-700/30 text-stone-400'}`}>
-                  {vocabHskFilter > 0 ? `HSK ${vocabHskFilter}` : 'HSK'}<span className="text-[8px] ml-0.5 opacity-60">▾</span>
+                <div className={`pointer-events-none flex items-center gap-0.5 px-2.5 py-1.5 rounded-full text-[11px] font-medium border transition-all duration-150 ${vocabHskFilter !== 0 ? 'bg-amber-500/15 border-amber-500/40 text-amber-300' : 'bg-stone-800/60 border-stone-700/30 text-stone-400'}`}>
+                  {vocabHskFilter === -1 ? 'Extra' : vocabHskFilter > 0 ? `HSK ${vocabHskFilter}` : 'HSK'}<span className="text-[8px] ml-0.5 opacity-60">▾</span>
                 </div>
                 <select value={vocabHskFilter} onChange={(e) => setVocabHskFilter(Number(e.target.value))} className="absolute inset-0 opacity-0 cursor-pointer w-full">
                   <option value={0}>All HSK</option>
                   <option value={1}>HSK 1</option>
                   <option value={2}>HSK 2</option>
                   <option value={3}>HSK 3</option>
+                  <option value={-1}>Extra</option>
                 </select>
               </div>
               {/* Type pill — inline on mobile, hidden on md+ */}
@@ -9260,14 +9263,15 @@ export default function HanziSamurai() {
             <div className="flex items-center gap-1.5 md:gap-2 overflow-x-auto scrollbar-hide -mx-3 px-3 md:-mx-6 md:px-6 lg:-mx-8 lg:px-8">
               {/* HSK level pill — desktop only (mobile has it inline with search) */}
               <div className="relative shrink-0 hidden md:block">
-                <div className={`pointer-events-none flex items-center gap-1 px-2.5 md:px-3 py-1 md:py-1.5 rounded-full text-[11px] md:text-xs font-medium border transition-all duration-150 ${vocabHskFilter > 0 ? 'bg-amber-500/15 border-amber-500/40 text-amber-300' : 'bg-stone-800/60 border-stone-700/30 text-stone-400'}`}>
-                  {vocabHskFilter > 0 ? `HSK ${vocabHskFilter}` : 'All HSK'}<span className="text-[8px] md:text-[9px] ml-0.5 opacity-60">▾</span>
+                <div className={`pointer-events-none flex items-center gap-1 px-2.5 md:px-3 py-1 md:py-1.5 rounded-full text-[11px] md:text-xs font-medium border transition-all duration-150 ${vocabHskFilter !== 0 ? 'bg-amber-500/15 border-amber-500/40 text-amber-300' : 'bg-stone-800/60 border-stone-700/30 text-stone-400'}`}>
+                  {vocabHskFilter === -1 ? 'Extra' : vocabHskFilter > 0 ? `HSK ${vocabHskFilter}` : 'All HSK'}<span className="text-[8px] md:text-[9px] ml-0.5 opacity-60">▾</span>
                 </div>
                 <select value={vocabHskFilter} onChange={(e) => setVocabHskFilter(Number(e.target.value))} className="absolute inset-0 opacity-0 cursor-pointer w-full">
                   <option value={0}>All HSK</option>
                   <option value={1}>HSK 1</option>
                   <option value={2}>HSK 2</option>
                   <option value={3}>HSK 3</option>
+                  <option value={-1}>Extra</option>
                 </select>
               </div>
 
@@ -9584,7 +9588,7 @@ export default function HanziSamurai() {
                     return (
                       <div key={lvl} className="mb-3">
                         <div className="flex items-center gap-2 md:gap-3 mb-1.5 md:mb-2 sticky top-0 bg-stone-950 py-1.5 md:py-2 z-10">
-                          <span className={`${c.badge} text-[10px] md:text-sm font-bold px-2 md:px-3 py-0.5 md:py-1 rounded`}>HSK {lvl}</span>
+                          <span className={`${c.badge} text-[10px] md:text-sm font-bold px-2 md:px-3 py-0.5 md:py-1 rounded`}>{lvl === '0' ? 'Extra' : `HSK ${lvl}`}</span>
                           <div className="flex-1 h-1.5 md:h-3 bg-stone-800 rounded-full overflow-hidden">
                             <div className={`h-full ${c.bar} rounded-full transition-all`} style={{ width: `${pct}%` }} />
                           </div>
@@ -9644,7 +9648,7 @@ export default function HanziSamurai() {
                 return (
                   <div key={lvl} className="mb-3">
                     <div className="flex items-center gap-2 md:gap-3 mb-1.5 md:mb-2 sticky top-0 bg-stone-950 py-1.5 md:py-2 z-10">
-                      <span className={`${c.badge} text-[10px] md:text-sm font-bold px-2 md:px-3 py-0.5 md:py-1 rounded`}>HSK {lvl}</span>
+                      <span className={`${c.badge} text-[10px] md:text-sm font-bold px-2 md:px-3 py-0.5 md:py-1 rounded`}>{lvl === '0' ? 'Extra' : `HSK ${lvl}`}</span>
                       <div className="flex-1 h-1.5 md:h-3 bg-stone-800 rounded-full overflow-hidden">
                         <div className={`h-full ${c.bar} rounded-full transition-all`} style={{ width: `${pct}%` }} />
                       </div>
