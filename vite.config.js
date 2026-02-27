@@ -18,7 +18,7 @@ export default defineConfig({
       manifest: {
         name: '漢字俠 Hanzi Samurai',
         short_name: 'Hanzi Samurai',
-        description: 'Learn Chinese characters through samurai combat — HSK 1-3 vocabulary with spaced repetition',
+        description: 'Learn Chinese through samurai discipline: HSK 1-3 and beyond with spaced repetition',
         theme_color: '#0f0a06',
         background_color: '#0f0a06',
         display: 'standalone',
