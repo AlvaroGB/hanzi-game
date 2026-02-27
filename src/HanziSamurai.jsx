@@ -3319,7 +3319,7 @@ function SlotCounter({ target, duration = 1200, style = {} }) {
   const digits = String(target).split('');
   const len = digits.length;
   return (
-    <span style={{ display: 'inline-flex', overflow: 'hidden', ...style }}>
+    <span style={{ display: 'inline-flex', overflow: 'hidden', verticalAlign: 'text-bottom', ...style }}>
       {digits.map((d, i) => {
         const digit = parseInt(d, 10);
         // Each digit starts slightly later (stagger) and rolls through 0-9 before landing
@@ -8645,7 +8645,7 @@ export default function HanziSamurai() {
 
             {/* Tagline */}
             <p style={{ fontSize: window.innerWidth >= 1024 ? '16px' : '13px', color: '#7a6a55', letterSpacing: '0.08em' }}>
-              Learn Chinese through combat
+              Learn Chinese through discipline
             </p>
             <p style={{ fontSize: window.innerWidth >= 1024 ? '13px' : '11px', color: '#5a4a3a', marginTop: '4px' }}>
               HSK 1–3 and Beyond • <SlotCounter target={ALL_VOCAB.length} duration={1400} /> Meanings

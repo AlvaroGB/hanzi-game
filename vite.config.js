@@ -23,6 +23,7 @@ export default defineConfig({
         background_color: '#0f0a06',
         display: 'standalone',
         orientation: 'any',
+        id: '/',
         start_url: '/',
         scope: '/',
         lang: 'en',
@@ -32,7 +33,12 @@ export default defineConfig({
           { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
           { src: '/icons/icon-512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
-        screenshots: [],
+        screenshots: [
+          { src: '/screenshots/mobile-1.jpg', sizes: '1440x3168', type: 'image/jpeg', form_factor: 'narrow', label: 'Main menu' },
+          { src: '/screenshots/mobile-2.jpg', sizes: '1440x3168', type: 'image/jpeg', form_factor: 'narrow', label: 'Smart flashcard review' },
+          { src: '/screenshots/mobile-3.jpg', sizes: '1440x3168', type: 'image/jpeg', form_factor: 'narrow', label: 'Vocabulary detail' },
+          { src: '/screenshots/mobile-4.jpg', sizes: '1440x3168', type: 'image/jpeg', form_factor: 'narrow', label: 'Library browser' },
+        ],
         prefer_related_applications: false,
       },
       workbox: {
