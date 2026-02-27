@@ -3486,7 +3486,6 @@ export default function HanziSamurai() {
   const [chatGameData, setChatGameData] = useState(null); // null | { score, round }
   const [chatGamePicker, setChatGamePicker] = useState(false);
   const [howToPlayStep, setHowToPlayStep] = useState(null); // null=hidden, 0+=current slide index
-  const autoGuideShown = useRef(false); // prevent showing guide more than once per session
   const rafRef = useRef(null);
   const uiFadeRef = useRef(null); // DOM ref for UI fade overlay
   const scrollBannersRef = useRef([]);
@@ -8695,8 +8694,6 @@ export default function HanziSamurai() {
           </div>
         </div>
 
-        {/* Auto-show Guide for newcomers (0 studied words, once per session, only after save loaded) */}
-        {studiedWords === 0 && hasLoadedSave.current && !autoGuideShown.current && howToPlayStep === null && (() => { autoGuideShown.current = true; setTimeout(() => setHowToPlayStep(0), 600); return null; })()}
 
         {/* Bottom footer — secondary nav + attribution */}
         <div className="absolute w-full text-center z-10 flex flex-col items-center gap-1" style={{ bottom: 'calc(8px + env(safe-area-inset-bottom, 0px))' }}>
@@ -10220,10 +10217,10 @@ export default function HanziSamurai() {
                           <span className="text-stone-600 text-[11px] md:text-sm uppercase tracking-wider font-bold group-hover:text-stone-400 transition-colors">Breakdown</span>
                         </button>
                         {breakdownOpen && (
-                          <div className="flex items-center gap-1 md:gap-2 flex-wrap mt-1 md:mt-2" style={{ animation: 'fadeInUp 0.15s ease-out' }}>
+                          <div className="flex items-center gap-1 md:gap-2 mt-1 md:mt-2" style={{ animation: 'fadeInUp 0.15s ease-out' }}>
                             {WORD_BREAKDOWN[dv.hanzi].map((part, i) => (
                               <React.Fragment key={i}>
-                                {i > 0 && <span className="text-stone-600 text-xs md:text-base">+</span>}
+                                {i > 0 && <span className="text-stone-600 text-xs md:text-base leading-none">+</span>}
                                 <div className="bg-stone-900/60 border border-stone-800/40 rounded-lg px-1.5 md:px-3 py-0.5 md:py-1.5 text-center min-w-[32px] md:min-w-[48px]">
                                   <div className="text-white text-xs md:text-lg font-bold">{part.char}</div>
                                   <div className="text-stone-500 text-[9px] md:text-xs leading-tight">{part.meaning}</div>
@@ -10326,10 +10323,10 @@ export default function HanziSamurai() {
                       <span className="text-stone-600 text-[11px] md:text-sm uppercase tracking-wider font-bold group-hover:text-stone-400 transition-colors">Character Breakdown</span>
                     </button>
                     {breakdownOpen && (
-                      <div className="flex items-center gap-1 md:gap-2 flex-wrap mt-1 md:mt-2" style={{ animation: 'fadeInUp 0.15s ease-out' }}>
+                      <div className="flex items-center gap-1 md:gap-2 mt-1 md:mt-2" style={{ animation: 'fadeInUp 0.15s ease-out' }}>
                         {WORD_BREAKDOWN[dv.hanzi].map((part, i) => (
                           <React.Fragment key={i}>
-                            {i > 0 && <span className="text-stone-600 text-xs md:text-base">+</span>}
+                            {i > 0 && <span className="text-stone-600 text-xs md:text-base leading-none">+</span>}
                             <div className="bg-stone-900/60 border border-stone-800/40 rounded-lg px-2 md:px-3 py-1 md:py-1.5 text-center min-w-[36px] md:min-w-[48px]">
                               <div className="text-white text-sm md:text-lg font-bold">{part.char}</div>
                               <div className="text-stone-500 text-[10px] md:text-xs leading-tight">{part.meaning}</div>
@@ -12343,18 +12340,18 @@ export default function HanziSamurai() {
     const backEnrichment = (
       <div className="w-full px-4 md:px-5 mt-3 space-y-2 text-center">
         {/* Speaker + breakdown row (or speaker + MW if no breakdown) */}
-        <div className="flex items-center justify-center gap-2 md:gap-3 flex-wrap">
+        <div className="flex items-center justify-center gap-1.5 md:gap-2.5">
           <button onClick={(e) => { e.stopPropagation(); speakChinese(currentVocab.hanzi); }} className="w-8 h-8 md:w-9 md:h-9 rounded-full flex items-center justify-center transition-colors shrink-0 bg-stone-800/50 hover:bg-stone-700/50 text-stone-400">
             <span className="text-sm">🔊</span>
           </button>
           {enrichment.breakdown && enrichment.breakdown.map((b, bi) => (
-            <span key={bi} className="flex items-center gap-1 md:gap-1.5">
-              {bi > 0 && <span className="text-stone-600 text-xs md:text-base">+</span>}
-              <span className="bg-stone-900/60 border border-stone-800/40 rounded-lg px-2 md:px-3 py-0.5 md:py-1 text-center">
-                <span className="text-white text-sm md:text-lg font-bold block" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{b.char}</span>
-                <span className="text-stone-500 text-[10px] md:text-xs block leading-tight">{b.meaning}</span>
+            <React.Fragment key={bi}>
+              {bi > 0 && <span className="text-stone-600 text-xs md:text-base leading-none">+</span>}
+              <span className="bg-stone-900/60 border border-stone-800/40 rounded-lg px-2 md:px-3 py-0.5 md:py-1 text-center inline-flex flex-col items-center">
+                <span className="text-white text-sm md:text-lg font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{b.char}</span>
+                <span className="text-stone-500 text-[10px] md:text-xs leading-tight">{b.meaning}</span>
               </span>
-            </span>
+            </React.Fragment>
           ))}
           {enrichment.measureWord && (
             <span className="flex items-center gap-1.5 bg-teal-950/40 border border-teal-600/20 rounded-lg px-2 md:px-3 py-0.5 md:py-1">
