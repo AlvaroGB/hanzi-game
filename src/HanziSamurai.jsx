@@ -3495,6 +3495,8 @@ export default function HanziSamurai() {
   const [isPortrait, setIsPortrait] = useState(false);
   const isMobileRef = useRef(false);
   const isTabletRef = useRef(false);
+  // CSS pixel offset for "below HUD" — computed from canvas→screen scale
+  const [hudCssBottom, setHudCssBottom] = useState(48);
   const touchRef = useRef({ left: false, right: false, jump: false, skills: [false, false, false, false] });
   const joystickRef = useRef({ active: false, startX: 0, startY: 0, currentX: 0, currentY: 0, jumpTriggered: false });
   // Safe area insets (in canvas-space pixels) for HUD positioning
@@ -3789,6 +3791,13 @@ export default function HanziSamurai() {
       const ar = Math.max(window.innerWidth, window.innerHeight) / Math.min(window.innerWidth, window.innerHeight);
       W = isMobileRef.current ? Math.round(H * ar) : BASE_W;
       setIsPortrait(window.innerHeight > window.innerWidth);
+      // Compute CSS offset below canvas HUD: (hudY + pillH) scaled to screen, + gap
+      if (isMobileRef.current) {
+        const tab = isTabletRef.current;
+        const canvasHudBottom = (tab ? 12 : 10) + (tab ? 30 : 22); // hudY + pillH
+        const cssScale = window.innerHeight / H; // canvas→screen scale
+        setHudCssBottom(Math.ceil(canvasHudBottom * cssScale) + (tab ? 10 : 6));
+      }
       // Read CSS safe area insets and convert to canvas-space pixels
       if (isMobileRef.current) {
         const cs = getComputedStyle(document.documentElement);
@@ -7252,9 +7261,9 @@ export default function HanziSamurai() {
       const mob = isMobileRef.current;
       const tab = isTabletRef.current;
       const sa = safeAreaRef.current;
-      const hudPad = (tab ? 14 : mob ? 10 : 8) + sa.left;
-      const hudY = (tab ? 14 : mob ? 10 : 8) + sa.top;
-      const hudPadR = (tab ? 14 : mob ? 10 : 8) + sa.right;
+      const hudPad = (tab ? 12 : mob ? 10 : 8) + sa.left;
+      const hudY = (tab ? 12 : mob ? 10 : 8) + sa.top;
+      const hudPadR = (tab ? 12 : mob ? 10 : 8) + sa.right;
       const pillR = tab ? 14 : mob ? 12 : 10;
 
       // Helper: draw rounded pill background
@@ -7266,10 +7275,10 @@ export default function HanziSamurai() {
       };
 
       // --- LEFT: HP dots in a pill ---
-      const dotR = tab ? 7 : mob ? 5 : 4;
-      const dotGap = tab ? 18 : mob ? 14 : 12;
-      const hpPillW = s.maxHP * dotGap + (tab ? 16 : mob ? 12 : 10);
-      const hpPillH = tab ? 28 : mob ? 22 : 18;
+      const dotR = tab ? 8 : mob ? 5 : 4;
+      const dotGap = tab ? 20 : mob ? 14 : 12;
+      const hpPillW = s.maxHP * dotGap + (tab ? 18 : mob ? 12 : 10);
+      const hpPillH = tab ? 30 : mob ? 22 : 18;
       drawPill(hudPad, hudY, hpPillW, hpPillH);
 
       for (let i = 0; i < s.maxHP; i++) {
@@ -7304,13 +7313,13 @@ export default function HanziSamurai() {
 
       const scrollStr = `📜 ${collected}/${tot}`;
       const enemyStr = s.isEndless ? `💀 ${killedEnemies}` : `💀 ${killedEnemies}/${totalEnemies}`;
-      ctx.font = tab ? 'bold 16px sans-serif' : mob ? 'bold 13px sans-serif' : 'bold 11px sans-serif';
+      ctx.font = tab ? 'bold 17px sans-serif' : mob ? 'bold 13px sans-serif' : 'bold 11px sans-serif';
       const scrollTW = ctx.measureText(scrollStr).width;
       const enemyTW = ctx.measureText(enemyStr).width;
-      const counterGap = tab ? 10 : mob ? 8 : 6;
-      const scrollPillW = scrollTW + (tab ? 22 : mob ? 18 : 14);
-      const enemyPillW = enemyTW + (tab ? 22 : mob ? 18 : 14);
-      const counterPillH = tab ? 28 : mob ? 22 : 18;
+      const counterGap = tab ? 12 : mob ? 8 : 6;
+      const scrollPillW = scrollTW + (tab ? 24 : mob ? 18 : 14);
+      const enemyPillW = enemyTW + (tab ? 24 : mob ? 18 : 14);
+      const counterPillH = tab ? 30 : mob ? 22 : 18;
       const totalCounterW = scrollPillW + counterGap + enemyPillW;
       const scrollPillX = W / 2 - totalCounterW / 2;
       const enemyPillX = scrollPillX + scrollPillW + counterGap;
@@ -7319,21 +7328,21 @@ export default function HanziSamurai() {
       drawPill(scrollPillX, hudY, scrollPillW, counterPillH);
       ctx.fillStyle = scrollsDone ? '#4ade80' : '#fff';
       ctx.textAlign = 'center';
-      ctx.fillText(scrollStr, scrollPillX + scrollPillW / 2, hudY + counterPillH / 2 + (tab ? 5.5 : mob ? 4.5 : 4));
+      ctx.fillText(scrollStr, scrollPillX + scrollPillW / 2, hudY + counterPillH / 2 + (tab ? 6 : mob ? 4.5 : 4));
 
       // Enemy pill
       drawPill(enemyPillX, hudY, enemyPillW, counterPillH);
       ctx.fillStyle = enemiesDone ? '#4ade80' : '#fff';
       ctx.textAlign = 'center';
-      ctx.fillText(enemyStr, enemyPillX + enemyPillW / 2, hudY + counterPillH / 2 + (tab ? 5.5 : mob ? 4.5 : 4));
+      ctx.fillText(enemyStr, enemyPillX + enemyPillW / 2, hudY + counterPillH / 2 + (tab ? 6 : mob ? 4.5 : 4));
       ctx.textAlign = 'left';
 
       // Missed warning (below counters)
       if (s.passed.size > 0 && s.frame % 60 < 40) {
         ctx.fillStyle = '#fca5a5';
-        ctx.font = tab ? 'bold 13px sans-serif' : mob ? 'bold 10px sans-serif' : 'bold 9px sans-serif';
+        ctx.font = tab ? 'bold 14px sans-serif' : mob ? 'bold 10px sans-serif' : 'bold 9px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(`${s.passed.size} missed`, W / 2, hudY + counterPillH + (tab ? 16 : mob ? 12 : 10));
+        ctx.fillText(`${s.passed.size} missed`, W / 2, hudY + counterPillH + (tab ? 18 : mob ? 12 : 10));
         ctx.textAlign = 'left';
       }
 
@@ -7342,21 +7351,21 @@ export default function HanziSamurai() {
       const hskLabel = _hskEnabled.size === 3 ? 'HSK1-3' : [..._hskEnabled].sort().map(l => l).join('+');
       const hskPrefix = _hskEnabled.size === 3 ? hskLabel : `HSK${hskLabel}`;
       const stageStr = s.isEndless ? `${hskPrefix}  ∞ W${s.endlessWave || 1}` : `${hskPrefix}  第${stageNumRef.current}關`;
-      ctx.font = tab ? 'bold 15px sans-serif' : mob ? 'bold 12px sans-serif' : 'bold 10px sans-serif';
+      ctx.font = tab ? 'bold 16px sans-serif' : mob ? 'bold 12px sans-serif' : 'bold 10px sans-serif';
       const stageTW = ctx.measureText(stageStr).width;
       const stagePillW = stageTW + (tab ? 28 : mob ? 24 : 20);
-      const stagePillH = tab ? 28 : mob ? 22 : 18;
+      const stagePillH = tab ? 30 : mob ? 22 : 18;
       const stagePillX = W - hudPadR - stagePillW;
       drawPill(stagePillX, hudY, stagePillW, stagePillH);
 
       // Stage text (centered in pill)
       ctx.fillStyle = '#fff';
       ctx.textAlign = 'center';
-      ctx.fillText(stageStr, stagePillX + stagePillW / 2, hudY + stagePillH / 2 + (tab ? 5 : mob ? 4 : 3.5));
+      ctx.fillText(stageStr, stagePillX + stagePillW / 2, hudY + stagePillH / 2 + (tab ? 5.5 : mob ? 4 : 3.5));
       ctx.textAlign = 'left';
 
       // === PROGRESS BAR (thin, bottom) ===
-      const progH = tab ? 4 : mob ? 3 : 2;
+      const progH = tab ? 5 : mob ? 3 : 2;
       const progY = H - progH - 1 - sa.bottom;
       const progW = W;
       const progFill = progW * (s.px / s.stageW);
@@ -14413,15 +14422,15 @@ export default function HanziSamurai() {
           />
 
           {/* Right side: Attack + Skill buttons */}
-          <div className="absolute pointer-events-auto flex flex-col items-end gap-2" style={{ right: `calc(${isTablet ? '14px' : '8px'} + env(safe-area-inset-right, 0px))`, bottom: `calc(${isTablet ? '14px' : '8px'} + env(safe-area-inset-bottom, 0px))` }}>
+          <div className="absolute pointer-events-auto flex flex-col items-end gap-2" style={{ right: `calc(${isTablet ? '16px' : '8px'} + env(safe-area-inset-right, 0px))`, bottom: `calc(${isTablet ? '16px' : '8px'} + env(safe-area-inset-bottom, 0px))` }}>
             {/* Skill buttons (2x2 grid) */}
-            <div className={`grid grid-cols-2 ${isTablet ? 'gap-2.5' : 'gap-1.5'}`}>
+            <div className={`grid grid-cols-2 ${isTablet ? 'gap-3' : 'gap-1.5'}`}>
               {stageSkills.map((skill, i) => {
                 const isCharging = chargingSkillIdx === i;
                 const s = sRef.current;
                 const onCooldown = s && s.skills[i] && s.skills[i].cooldown > 0;
                 const duringIntro = s && s.stageIntro;
-                const btnSize = isTablet ? 80 : 60;
+                const btnSize = isTablet ? 88 : 60;
                 return (
                   <div key={i} className="relative" style={{ width: btnSize, height: btnSize }}>
                     <div
@@ -14442,7 +14451,7 @@ export default function HanziSamurai() {
                       onTouchCancel={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchEnd(`skill${i}`); }}
                       onContextMenu={(e) => e.preventDefault()}
                     >
-                      <span style={{ color: '#fff', fontSize: sRef.current?.isReverseStage ? (isTablet ? '18px' : '13px') : (isTablet ? '15px' : '11px'), lineHeight: 1.1, fontWeight: 'bold', textAlign: 'center', wordBreak: 'break-word', maxWidth: isTablet ? '70px' : '54px', overflow: 'visible', userSelect: 'none', WebkitUserSelect: 'none', pointerEvents: 'none', fontFamily: sRef.current?.isReverseStage ? '"Noto Serif SC", serif' : undefined }}>{sRef.current?.isReverseStage ? skill.vocab.hanzi : skill.vocab.pinyin}</span>
+                      <span style={{ color: '#fff', fontSize: sRef.current?.isReverseStage ? (isTablet ? '22px' : '13px') : (isTablet ? '17px' : '11px'), lineHeight: 1.1, fontWeight: 'bold', textAlign: 'center', wordBreak: 'break-word', maxWidth: isTablet ? '78px' : '54px', overflow: 'visible', userSelect: 'none', WebkitUserSelect: 'none', pointerEvents: 'none', fontFamily: sRef.current?.isReverseStage ? '"Noto Serif SC", serif' : undefined }}>{sRef.current?.isReverseStage ? skill.vocab.hanzi : skill.vocab.pinyin}</span>
                     </div>
                     {/* Charge ring indicator — CSS animated from 0 to full over 600ms */}
                     {isCharging && (
@@ -14469,7 +14478,7 @@ export default function HanziSamurai() {
           {/* Voice push-to-talk button (right side, below HUD bar) — hold to speak */}
           <button
             className={`absolute pointer-events-auto rounded-full flex items-center justify-center border-2 ${voiceHeld ? 'bg-green-700/80 border-green-400/60 animate-pulse' : 'bg-black/60 border-white/20'}`}
-            style={{ width: isTablet ? 52 : 44, height: isTablet ? 52 : 44, top: isTablet ? '52px' : '60px', right: `calc(${isTablet ? '14px' : '8px'} + env(safe-area-inset-right, 0px))`, padding: 0, fontSize: isTablet ? '24px' : '20px', lineHeight: 1, userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}
+            style={{ width: isTablet ? 56 : 44, height: isTablet ? 56 : 44, top: `${hudCssBottom}px`, right: `calc(${isTablet ? '16px' : '8px'} + env(safe-area-inset-right, 0px))`, padding: 0, fontSize: isTablet ? '24px' : '20px', lineHeight: 1, userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}
             onTouchStart={(e) => { e.preventDefault(); startVoiceRecognition(); playSound('scroll_collect'); }}
             onTouchEnd={(e) => { e.preventDefault(); stopVoiceRecognition(); }}
             onTouchCancel={(e) => { e.preventDefault(); stopVoiceRecognition(); }}
@@ -14496,14 +14505,14 @@ export default function HanziSamurai() {
 
       {/* Unified notification stack — top-left under HP bar */}
       {(scrollBanners.length > 0 || dialogueCapture) && (
-        <div className="absolute flex flex-col gap-0.5 pointer-events-none z-20" style={{ left: `calc(${isTablet ? '14px' : '8px'} + env(safe-area-inset-left, 0px))`, top: isTablet ? '52px' : '48px' }}>
+        <div className="absolute flex flex-col gap-0.5 pointer-events-none z-20" style={{ left: `calc(${isTablet ? '16px' : '8px'} + env(safe-area-inset-left, 0px))`, top: `${hudCssBottom}px` }}>
           {scrollBanners.map((banner) => {
             const isNew = banner.isNew;
             const accent = isNew ? 'border-green-500' : 'border-blue-500';
             const highlight = isNew ? 'text-green-400' : 'text-blue-400';
             return (
-              <div key={banner.id} className={`bg-black/80 ${accent} rounded px-2 py-0.5 flex items-center gap-2`} style={{ width: isTablet ? 240 : 180, animation: 'fadeInUp 0.2s ease-out', borderLeftWidth: '3px', borderLeftStyle: 'solid' }}>
-                <span className={`text-white font-bold shrink-0 ${banner.hanzi.length <= 2 ? (isTablet ? 'text-lg' : 'text-base') : (isTablet ? 'text-base' : 'text-sm')}`}>{banner.hanzi}</span>
+              <div key={banner.id} className={`bg-black/80 ${accent} rounded px-2 py-0.5 flex items-center gap-2`} style={{ width: isTablet ? 260 : 180, animation: 'fadeInUp 0.2s ease-out', borderLeftWidth: '3px', borderLeftStyle: 'solid' }}>
+                <span className={`text-white font-bold shrink-0 ${banner.hanzi.length <= 2 ? (isTablet ? 'text-xl' : 'text-base') : (isTablet ? 'text-lg' : 'text-sm')}`}>{banner.hanzi}</span>
                 <div className="min-w-0">
                   <div className="flex items-baseline gap-1">
                     <span className={`${highlight} font-bold ${isTablet ? 'text-xs' : 'text-[10px]'}`}>{banner.pinyin}</span>
@@ -14515,8 +14524,8 @@ export default function HanziSamurai() {
             );
           })}
           {dialogueCapture && (
-            <div key={dialogueCapture.key} className="bg-black/80 border-amber-500 rounded px-2 py-1" style={{ width: isTablet ? 240 : 180, animation: 'fadeInUp 0.2s ease-out', borderLeftWidth: '3px', borderLeftStyle: 'solid' }}>
-              <div className={`text-white font-bold leading-snug ${isTablet ? 'text-base' : 'text-sm'}`}>{dialogueCapture.hanzi}</div>
+            <div key={dialogueCapture.key} className="bg-black/80 border-amber-500 rounded px-2 py-1" style={{ width: isTablet ? 260 : 180, animation: 'fadeInUp 0.2s ease-out', borderLeftWidth: '3px', borderLeftStyle: 'solid' }}>
+              <div className={`text-white font-bold leading-snug ${isTablet ? 'text-lg' : 'text-sm'}`}>{dialogueCapture.hanzi}</div>
               <div className="flex items-baseline gap-1">
                 <span className={`text-amber-400 font-bold ${isTablet ? 'text-xs' : 'text-[10px]'}`}>{dialogueCapture.pinyin}</span>
                 {dialogueCapture.isNew && <span className={`text-amber-400 uppercase opacity-50 ${isTablet ? 'text-[9px]' : 'text-[7px]'}`}>NEW</span>}
