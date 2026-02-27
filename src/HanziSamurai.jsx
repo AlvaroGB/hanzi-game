@@ -3399,6 +3399,7 @@ export default function HanziSamurai() {
   const [visionsSmartMix, setVisionsSmartMix] = useState(false); // true when in Smart Mix mode
   const [visionsFamilyExpanded, setVisionsFamilyExpanded] = useState(false); // collapsible families on card back
   const [visionsUnlockAnim, setVisionsUnlockAnim] = useState(null); // {vocab} when a new word is unlocked
+  const [visionsDrillIntro, setVisionsDrillIntro] = useState(null); // {mode, skill} — brief interstitial on drill type change
   const visionsAutoPlayRef = useRef(-1);
   const visionsCardStartRef = useRef(0);  // timestamp when current card was shown
   const forgeExerciseStartRef = useRef(0);  // timestamp when current forge exercise was shown
@@ -3612,6 +3613,21 @@ export default function HanziSamurai() {
       wakeLock?.release().catch(() => {});
     };
   }, [gameState]);
+
+  // Pause all audio (music, ambient, SFX) when app is minimized / tab hidden
+  useEffect(() => {
+    const onVisChange = () => {
+      const ctx = _audioCtx;
+      if (!ctx) return;
+      if (document.visibilityState === 'hidden') {
+        ctx.suspend().catch(() => {});
+      } else {
+        ctx.resume().catch(() => {});
+      }
+    };
+    document.addEventListener('visibilitychange', onVisChange);
+    return () => document.removeEventListener('visibilitychange', onVisChange);
+  }, []);
 
   // Android back button — navigate to menu instead of closing the TWA
   useEffect(() => {
@@ -7971,6 +7987,10 @@ export default function HanziSamurai() {
             from { opacity: 0; }
             to { opacity: 1; }
           }
+          @keyframes fadeOut {
+            from { opacity: 1; }
+            to { opacity: 0; }
+          }
         `}</style>
       </div>
     );
@@ -8438,6 +8458,8 @@ export default function HanziSamurai() {
                   setVisionsResults([]);
                   setVisionsFamilyExpanded(false);
                   setVisionsUnlockAnim(null);
+                  setVisionsDrillIntro({ mode: boundaries[0].mode, skill: boundaries[0].skill });
+                  setTimeout(() => setVisionsDrillIntro(null), 1400);
                   visionsAutoPlayRef.current = -1;
                   visionsCardStartRef.current = Date.now();
                   setGameState('visions');
@@ -10141,6 +10163,7 @@ export default function HanziSamurai() {
                         <div className="text-xs md:text-base text-stone-400 leading-tight truncate">{dv.english}</div>
                       </div>
                       <button onClick={() => speakChinese(dv.hanzi)} className="shrink-0 w-6 h-6 md:w-9 md:h-9 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-xs md:text-base transition-colors">🔊</button>
+                      <button onClick={() => { setFeedbackText(`[${dv.id}] ${dv.hanzi} — ${dv.english}\n`); setFeedbackSent(false); setShowFeedback(true); }} className="shrink-0 w-6 h-6 md:w-9 md:h-9 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-[10px] md:text-sm transition-colors" title="Report issue with this word">💬</button>
                       <button onClick={() => { setSwipeAnim(null); setVocabDetail(null); setVocabDetailOrigin(null); }} className="shrink-0 text-stone-600 hover:text-stone-400 text-xs md:text-base transition-colors">✕</button>
                     </div>
                     {/* Badges row */}
@@ -10225,6 +10248,7 @@ export default function HanziSamurai() {
                     onClick={() => speakChinese(dv.hanzi)}
                     className="shrink-0 w-7 h-7 md:w-10 md:h-10 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-xs md:text-base transition-colors"
                   >🔊</button>
+                  <button onClick={() => { setFeedbackText(`[${dv.id}] ${dv.hanzi} — ${dv.english}\n`); setFeedbackSent(false); setShowFeedback(true); }} className="shrink-0 w-7 h-7 md:w-10 md:h-10 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-[10px] md:text-sm transition-colors" title="Report issue with this word">💬</button>
                   <button onClick={() => { setSwipeAnim(null); setVocabDetail(null); setVocabDetailOrigin(null); }} className="shrink-0 text-stone-600 hover:text-stone-400 text-xs md:text-base transition-colors ml-0.5">✕</button>
                 </div>
 
@@ -11692,11 +11716,15 @@ export default function HanziSamurai() {
         visionsAutoPlayRef.current = -1;
         const nextIdx = visionsIndex + 1;
         // Smart Mix: switch visionsMode if crossing a batch boundary
+        let drillChanged = false;
         if (visionsSmartMix && visionsBatches) {
           const nextBatch = visionsBatches.find(b => b.startIdx === nextIdx);
           if (nextBatch) {
             setVisionsMode(nextBatch.mode);
             setVisionsBatchIndex(visionsBatches.indexOf(nextBatch));
+            drillChanged = true;
+            setVisionsDrillIntro({ mode: nextBatch.mode, skill: nextBatch.skill });
+            setTimeout(() => setVisionsDrillIntro(null), 1400);
           }
         }
         setTimeout(() => {
@@ -11705,7 +11733,7 @@ export default function HanziSamurai() {
           setVisionsIndex(nextIdx);
           visionsCardStartRef.current = Date.now(); // reset timer for next card
           requestAnimationFrame(() => setVisionsTransitioning(false));
-        }, 250);
+        }, drillChanged ? 1200 : 250);
       }
     };
 
@@ -11858,6 +11886,8 @@ export default function HanziSamurai() {
                   setVisionsFlipped(false);
                   setVisionsTransitioning(false);
                   setVisionsResults([]);
+                  setVisionsDrillIntro({ mode: boundaries[0].mode, skill: boundaries[0].skill });
+                  setTimeout(() => setVisionsDrillIntro(null), 1400);
                   visionsAutoPlayRef.current = -1;
                   visionsCardStartRef.current = Date.now();
                 }}
@@ -12450,11 +12480,26 @@ export default function HanziSamurai() {
           </div>
         </div>
 
+        {/* Drill type intro overlay */}
+        {visionsDrillIntro && (() => {
+          const modeLabels = { activeRecall: ['📖', 'Active Recall'], recognition: ['👁️', 'Recognition'], listening: ['🎧', 'Listening'], measureWord: ['📏', 'Measure Word'], antonym: ['🔄', 'Antonym'], cloze: ['📝', 'Sentence Cloze'], charMeaning: ['🔤', 'Character Meaning'] };
+          const [icon, label] = modeLabels[visionsDrillIntro.mode] || ['✨', visionsDrillIntro.mode];
+          return (
+            <div className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none" style={{ animation: 'fadeIn 0.3s ease-out, fadeOut 0.4s ease-in 1s forwards' }}>
+              <div className="text-center">
+                <div className="text-5xl mb-3" style={{ animation: 'fadeIn 0.4s ease-out' }}>{icon}</div>
+                <div className="text-violet-300 text-xl md:text-2xl font-bold tracking-wider uppercase" style={{ fontFamily: "'Cinzel', serif", textShadow: '0 0 20px rgba(139,92,246,0.4)' }}>{label}</div>
+                {visionsDrillIntro.skill && <div className="text-stone-500 text-xs mt-1 uppercase tracking-widest">{visionsDrillIntro.skill}</div>}
+              </div>
+            </div>
+          );
+        })()}
+
         {/* Card area */}
         <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 max-w-lg mx-auto w-full">
           <div
             className="visions-card w-full cursor-pointer select-none"
-            style={{ height: cardHeight, opacity: visionsTransitioning ? 0 : 1, transition: 'opacity 0.2s ease-out' }}
+            style={{ height: cardHeight, opacity: visionsTransitioning ? 0 : (visionsDrillIntro ? 0 : 1), transition: 'opacity 0.2s ease-out' }}
             onClick={() => { if (!visionsFlipped && !visionsTransitioning) setVisionsFlipped(true); }}
           >
             <div className={`visions-card-inner w-full h-full ${visionsFlipped ? 'flipped' : ''}`}>
