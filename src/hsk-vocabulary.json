@@ -27255,7 +27255,7 @@
     "hanzi": "瘦",
     "pinyin": "shòu",
     "hsk": 0,
-    "english": "thin, slim",
+    "english": "thin",
     "type": "adjective",
     "topics": [
       "body"
@@ -27277,7 +27277,7 @@
     "hanzi": "醒",
     "pinyin": "xǐng",
     "hsk": 0,
-    "english": "to wake up, awake",
+    "english": "to wake up",
     "type": "verb",
     "topics": [
       "daily life"
@@ -27289,7 +27289,7 @@
     "hanzi": "聪明",
     "pinyin": "cōngming",
     "hsk": 0,
-    "english": "smart, clever",
+    "english": "smart",
     "type": "adjective",
     "topics": [
       "people"
@@ -27300,21 +27300,32 @@
     "hanzi": "笨",
     "pinyin": "bèn",
     "hsk": 0,
-    "english": "stupid, clumsy",
+    "english": "stupid",
     "type": "adjective",
     "topics": [
       "people"
     ]
   },
   {
-    "id": "浅",
+    "id": "浅_shallow",
     "hanzi": "浅",
     "pinyin": "qiǎn",
     "hsk": 0,
-    "english": "shallow, light (color)",
+    "english": "shallow",
     "type": "adjective",
     "topics": [
       "nature"
+    ]
+  },
+  {
+    "id": "浅_light",
+    "hanzi": "浅",
+    "pinyin": "qiǎn",
+    "hsk": 0,
+    "english": "light (color)",
+    "type": "adjective",
+    "topics": [
+      "colors"
     ]
   }
 ]

@@ -30970,5 +30970,89 @@
       "en": "She draws every day, getting better and better.",
       "usage": "vi"
     }
+  ],
+  "瘦": [
+    {
+      "zh": "他很瘦。",
+      "py": "Tā hěn shòu.",
+      "en": "He is thin."
+    },
+    {
+      "zh": "她比我瘦。",
+      "py": "Tā bǐ wǒ shòu.",
+      "en": "She is thinner than me."
+    }
+  ],
+  "弱": [
+    {
+      "zh": "他的身体很弱。",
+      "py": "Tā de shēntǐ hěn ruò.",
+      "en": "His body is weak."
+    },
+    {
+      "zh": "这个信号太弱了。",
+      "py": "Zhège xìnhào tài ruò le.",
+      "en": "This signal is too weak."
+    }
+  ],
+  "醒": [
+    {
+      "zh": "我六点就醒了。",
+      "py": "Wǒ liù diǎn jiù xǐng le.",
+      "en": "I woke up at six."
+    },
+    {
+      "zh": "他还没醒。",
+      "py": "Tā hái méi xǐng.",
+      "en": "He hasn't woken up yet."
+    }
+  ],
+  "聪明": [
+    {
+      "zh": "这个孩子很聪明。",
+      "py": "Zhège háizi hěn cōngming.",
+      "en": "This child is very smart."
+    },
+    {
+      "zh": "她是我们班最聪明的学生。",
+      "py": "Tā shì wǒmen bān zuì cōngming de xuéshēng.",
+      "en": "She is the smartest student in our class."
+    }
+  ],
+  "笨": [
+    {
+      "zh": "我不笨。",
+      "py": "Wǒ bù bèn.",
+      "en": "I'm not stupid."
+    },
+    {
+      "zh": "这个办法太笨了。",
+      "py": "Zhège bànfǎ tài bèn le.",
+      "en": "This method is too stupid."
+    }
+  ],
+  "浅_shallow": [
+    {
+      "zh": "这条河很浅。",
+      "py": "Zhè tiáo hé hěn qiǎn.",
+      "en": "This river is shallow."
+    },
+    {
+      "zh": "水太浅了，不能游泳。",
+      "py": "Shuǐ tài qiǎn le, bù néng yóuyǒng.",
+      "en": "The water is too shallow to swim."
+    }
+  ],
+  "浅_light": [
+    {
+      "zh": "她穿了一件浅蓝色的衣服。",
+      "py": "Tā chuān le yī jiàn qiǎn lán sè de yīfu.",
+      "en": "She wore a light blue dress."
+    },
+    {
+      "zh": "我喜欢浅色。",
+      "py": "Wǒ xǐhuan qiǎn sè.",
+      "en": "I like light colors."
+    }
   ]
 }

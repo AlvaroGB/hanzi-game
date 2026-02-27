@@ -1657,6 +1657,7 @@ const WORD_BREAKDOWN = {
   '推动': [{ char: '推', meaning: 'push' }, { char: '动', meaning: 'move' }],
   '创造': [{ char: '创', meaning: 'create' }, { char: '造', meaning: 'make' }],
   '进步': [{ char: '进', meaning: 'enter' }, { char: '步', meaning: 'step' }],
+  '聪明': [{ char: '聪', meaning: 'sharp-eared' }, { char: '明', meaning: 'bright' }],
 };
 
 export default WORD_BREAKDOWN;
