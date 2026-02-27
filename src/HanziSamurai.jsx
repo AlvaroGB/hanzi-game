@@ -7204,10 +7204,12 @@ export default function HanziSamurai() {
             ctx.fillText(skill.vocab.hanzi, cx, cy);
             ctx.shadowBlur = 0;
 
-            // Hint line (pinyin normally, english in reverse)
-            ctx.font = '12px "Noto Serif SC", serif';
-            ctx.fillStyle = 'rgba(255,200,150,0.7)';
-            ctx.fillText(s.isReverseStage ? skill.vocab.english.split(/[,;/]/)[0].trim() : skill.vocab.pinyin, cx, cy + 26);
+            // Hint line — only show english on reverse stages (pinyin would spoil the visual quiz)
+            if (s.isReverseStage) {
+              ctx.font = '12px "Noto Serif SC", serif';
+              ctx.fillStyle = 'rgba(255,200,150,0.7)';
+              ctx.fillText(skill.vocab.english.split(/[,;/]/)[0].trim(), cx, cy + 26);
+            }
 
             // Previous results
             for (let i = 0; i < ls.results.length; i++) {
