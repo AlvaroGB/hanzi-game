@@ -12051,6 +12051,8 @@ export default function HanziSamurai() {
               setVisionsBatchIndex(visionsBatches.indexOf(nextBatch));
               drillChanged = true;
               setVisionsDrillIntro({ mode: nextBatch.mode, skill: nextBatch.skill });
+              // Save progress at batch boundaries so mid-session crashes don't lose work
+              saveGame(stageNum, srsMap);
             }
           }
           setTimeout(() => {
@@ -12109,6 +12111,8 @@ export default function HanziSamurai() {
       }
       setSrsMap(newMap);
       setVisionsResults(prev => [...prev, { vocabId: currentCard.id, rating, srsBefore, srsAfter, drillType }]);
+      // Save on last card so progress survives if user closes before hitting "Back to Menu"
+      if (visionsIndex >= visionsCards.length - 1) saveGame(stageNum, newMap);
       if (visionsIndex < visionsCards.length - 1) {
         setVisionsTransitioning(true);
         visionsAutoPlayRef.current = -1;
@@ -13572,6 +13576,7 @@ export default function HanziSamurai() {
 
       // Checkpoint every 20 exercises (standalone mode only)
       if (sentenceForgeMode === 'standalone' && (sentenceIndex + 1) % 20 === 0) {
+        saveGame(stageNum, srsMap); // persist SRS updates so checkpoint progress survives app close
         setForgeCheckpoint(true);
         return;
       }
