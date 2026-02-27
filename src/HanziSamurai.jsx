@@ -8439,7 +8439,7 @@ export default function HanziSamurai() {
           {/* LEFT SIDE — Navigation */}
           <div className={`flex flex-col shrink-0 ${isPortrait ? 'gap-2.5 w-full max-w-[340px]' : 'gap-2 w-60 lg:w-72 lg:gap-2.5'}`}>
             {/* 2x2 grid — all modes */}
-            <div className={`grid grid-cols-2 ${isPortrait ? 'gap-2.5' : 'gap-2'}`}>
+            <div className={`grid grid-cols-2 grid-rows-2 ${isPortrait ? 'gap-2.5' : 'gap-2'}`}>
               {/* Journey — crimson */}
               {!savedGame && (
                 <button
@@ -8452,7 +8452,7 @@ export default function HanziSamurai() {
                     masterUsedThisGame.current = false;
                     setGameState('hskSelect');
                   })}
-                  className={`${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
+                  className={`h-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
                   style={{ background: '#a52422', color: '#f5e6d0', borderLeft: '3px solid #d4442e', ...(studiedWords === 0 ? { animation: 'gentlePulse 2s ease-in-out infinite' } : {}) }}
                 >
                   <span className="block">⚔️ Journey</span>
@@ -8471,7 +8471,7 @@ export default function HanziSamurai() {
                     setStageSkills(skills);
                     setGameState('skillSelect');
                   })}
-                  className={`${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
+                  className={`h-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
                   style={{ background: '#a52422', color: '#f5e6d0', borderLeft: '3px solid #d4442e' }}
                 >
                   <span className="block">⚔️ Journey</span>
@@ -8526,7 +8526,7 @@ export default function HanziSamurai() {
                   setGameState('visions');
                 })}
                 disabled={!canEndless}
-                className={`${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
+                className={`h-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
                 style={{
                   background: canEndless ? '#2a1a4a' : '#2a1a12',
                   color: canEndless ? '#d0b8f0' : '#5a4a3a',
@@ -8548,7 +8548,7 @@ export default function HanziSamurai() {
                       setGameState('forgeSpiceSelect');
                     })}
                     disabled={!canForge}
-                    className={`${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
+                    className={`h-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
                     style={{
                       background: canForge ? '#1a2a4a' : '#2a1a12',
                       color: canForge ? '#c0d0f0' : '#5a4a3a',
@@ -8566,7 +8566,7 @@ export default function HanziSamurai() {
               {/* Library — forest green */}
               <button
                 onClick={menuAction(() => setGameState('vocabulary'))}
-                className={`${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
+                className={`h-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
                 style={{ background: '#1a3a2a', color: '#a0d0b0', borderLeft: '3px solid #308050' }}
               >
                 📖 Library
