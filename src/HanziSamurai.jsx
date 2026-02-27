@@ -3317,14 +3317,6 @@ function IntroStoryScreen({ pages, onDone }) {
 // ============================================================
 export default function HanziSamurai() {
   // ── Password gate ──
-  const [gamePassword, setGamePassword] = useState(() => {
-    try { return sessionStorage.getItem('hanzi_game_pw') || ''; } catch { return ''; }
-  });
-  const [passwordVerified, setPasswordVerified] = useState(() => {
-    try { return sessionStorage.getItem('hanzi_game_pw_ok') === '1'; } catch { return false; }
-  });
-  const [passwordInput, setPasswordInput] = useState('');
-  const [passwordError, setPasswordError] = useState('');
 
   const canvasRef = useRef(null);
   const containerRef = useRef(null);
@@ -7696,61 +7688,6 @@ export default function HanziSamurai() {
     maxHeight: '100dvh',
   };
 
-  // ── Password gate — protect API keys from unauthorized access ──
-  if (!passwordVerified) {
-    const handlePasswordSubmit = async (e) => {
-      e.preventDefault();
-      setPasswordError('');
-      try {
-        const resp = await fetch('/api/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-game-password': passwordInput },
-          body: JSON.stringify({ messages: [{ role: 'user', content: 'ping' }], vocabContext: { knownWords: [], weakWords: [], recentWords: [], hskLevel: 1, studiedCount: 0, studentFacts: [] } }),
-        });
-        if (resp.status === 401) {
-          setPasswordError('Wrong password');
-          return;
-        }
-        // Password works (or no password configured — 200 or other non-401)
-        setGamePassword(passwordInput);
-        setPasswordVerified(true);
-        try {
-          sessionStorage.setItem('hanzi_game_pw', passwordInput);
-          sessionStorage.setItem('hanzi_game_pw_ok', '1');
-        } catch (_) {}
-      } catch {
-        // Network error — let them through (game works offline for non-API features)
-        setGamePassword(passwordInput);
-        setPasswordVerified(true);
-        try {
-          sessionStorage.setItem('hanzi_game_pw', passwordInput);
-          sessionStorage.setItem('hanzi_game_pw_ok', '1');
-        } catch (_) {}
-      }
-    };
-    return (
-      <div className="w-screen h-[100dvh] bg-slate-900 flex flex-col items-center justify-center gap-6" style={{ padding: '32px' }}>
-        <div className="text-center">
-          <h1 className="text-4xl font-bold text-amber-400 mb-2" style={{ textShadow: '0 0 30px rgba(255,200,0,0.5)' }}>汉字侠</h1>
-          <p className="text-amber-200 text-lg">Hanzi Samurai</p>
-        </div>
-        <form onSubmit={handlePasswordSubmit} className="flex flex-col items-center gap-3 w-full max-w-xs">
-          <input
-            type="password"
-            value={passwordInput}
-            onChange={(e) => setPasswordInput(e.target.value)}
-            placeholder="Enter password"
-            autoFocus
-            className="w-full px-4 py-3 rounded-lg bg-stone-800 text-stone-200 border border-stone-600 focus:border-amber-500 focus:outline-none text-center"
-          />
-          {passwordError && <p className="text-red-400 text-xs">{passwordError}</p>}
-          <button type="submit" className="px-6 py-2.5 bg-amber-700 hover:bg-amber-600 text-amber-100 rounded-lg font-bold text-sm transition-colors">
-            Enter
-          </button>
-        </form>
-      </div>
-    );
-  }
 
   // Auth loading screen (skip for auto-guest in PWA/TWA)
   if (authLoading && !isGuest) {
@@ -8566,21 +8503,7 @@ export default function HanziSamurai() {
                 );
               })()}
 
-              {/* Tea House — temporarily disabled (ElevenLabs credits exhausted) */}
-              <button
-                disabled
-                className={`${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
-                style={{
-                  background: '#2a1a12',
-                  color: '#5a4a3a',
-                  borderLeft: '3px solid #3a2a1a',
-                  cursor: 'not-allowed',
-                  opacity: 0.5,
-                }}
-              >
-                <span className="block whitespace-nowrap">🍵 Tea House</span>
-                <span className="block text-[9px] font-normal" style={{ color: '#5a4a3a' }}>Coming back soon</span>
-              </button>
+              {/* Tea House — hidden until re-enabled */}
 
               {/* Library — forest green */}
               <button
@@ -8718,7 +8641,7 @@ export default function HanziSamurai() {
             { icon: '📖', title: 'Vocabulary', body: 'Browse every word and phrase you\'ve collected. Tap any word to see example sentences with pinyin, listen to pronunciation, and track your mastery level. Switch to the Battle Cries tab to review collected phrases.' },
             { icon: '🔮', title: 'Visions', body: 'After studying 15+ words, unlock Visions — Anki-style flashcards with Smart Mix: Active Recall, Recognition, Listening, plus bonus drills like Sentence Cloze, Measure Words, Antonyms, and Grammar rules. Rate each card to update your SRS mastery.' },
             { icon: '⚒', title: 'Forge', body: 'Once you\'ve studied 50+ words, unlock the Forge — practice combining words into sentences. Fill in blanks, arrange word tiles, pick translations, and learn Chinese grammar patterns — all using sentences built from words you\'ve already learned.' },
-            { icon: '🍵', title: 'Tea House', body: 'Chat with Yun (云), an AI native speaker who knows your vocabulary. Exchange short voice messages or type in Chinese. Yun uses words you know, reinforces weak spots, and introduces new expressions. Play messages at 0.75x speed to catch every tone.' },
+            /* Tea House — hidden from feature list until re-enabled */
             { icon: '🧠', title: 'Spaced Repetition', body: 'After each stage, rate how well you remembered each word. The game uses spaced repetition to prioritize words you find harder — so you review what you need most, right when you need it.' },
           ];
           const step = Math.min(howToPlayStep, slides.length - 1);
@@ -8949,6 +8872,11 @@ export default function HanziSamurai() {
                         <input
                           type="text"
                           autoComplete="off"
+                          autoCorrect="off"
+                          autoCapitalize="off"
+                          spellCheck={false}
+                          data-lpignore="true"
+                          data-form-type="other"
                           value={eraseConfirmText}
                           onChange={e => setEraseConfirmText(e.target.value.toLowerCase())}
                           placeholder="type erase"
@@ -8999,7 +8927,7 @@ export default function HanziSamurai() {
               <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
                 <label className="text-[10px] font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>Data &amp; Privacy</label>
                 <div className="flex items-center justify-between">
-                  <a href="/privacy-policy.html" target="_blank" rel="noopener" className="text-[10px]" style={{ color: '#7a6a52', textDecoration: 'underline' }}>Privacy Policy</a>
+                  <a href="/privacy.html" target="_blank" rel="noopener" className="text-[10px]" style={{ color: '#7a6a52', textDecoration: 'underline' }}>Privacy Policy</a>
                   {user && (
                     <button
                       onClick={() => {
@@ -9239,10 +9167,16 @@ export default function HanziSamurai() {
               <div className="relative flex-1 min-w-0 md:flex-initial">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="absolute left-2.5 md:left-3 lg:left-4 top-1/2 -translate-y-1/2 w-3.5 h-3.5 md:w-4 md:h-4 lg:w-5 lg:h-5 text-stone-600 pointer-events-none"><path fillRule="evenodd" d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clipRule="evenodd" /></svg>
                 <input
-                  type="text"
+                  type="search"
                   placeholder="Search"
                   value={vocabSearch}
                   onChange={(e) => setVocabSearch(e.target.value)}
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
+                  data-lpignore="true"
+                  data-form-type="other"
                   className="w-full bg-stone-800/50 border border-stone-700/30 rounded-lg pl-8 md:pl-10 lg:pl-12 pr-8 py-1.5 md:py-2.5 lg:py-3 text-stone-200 text-xs md:text-base lg:text-lg placeholder-stone-600 focus:outline-none focus:border-amber-500/50 focus:ring-1 focus:ring-amber-500/20 transition-all"
                 />
                 {vocabSearch && (
@@ -9618,7 +9552,7 @@ export default function HanziSamurai() {
 
                     return (
                       <div key={lvl} className="mb-3 lg:mb-5">
-                        <div className="flex items-center gap-2 md:gap-3 lg:gap-4 mb-1.5 md:mb-2 lg:mb-3 sticky top-0 bg-stone-950 py-1.5 md:py-2 lg:py-3 z-10">
+                        <div className="flex items-center gap-2 md:gap-3 lg:gap-4 mb-1.5 md:mb-2 lg:mb-3 sticky top-0 bg-stone-950 py-1.5 md:py-2 lg:py-3 px-1 md:px-2 lg:px-3 z-10">
                           <span className={`${c.badge} text-[10px] md:text-sm lg:text-base font-bold px-2 md:px-3 lg:px-4 py-0.5 md:py-1 lg:py-1.5 rounded`}>{lvl === '0' ? 'Extra' : `HSK ${lvl}`}</span>
                           <div className="flex-1 h-1.5 md:h-3 lg:h-4 bg-stone-800 rounded-full overflow-hidden">
                             <div className={`h-full ${c.bar} rounded-full transition-all`} style={{ width: `${pct}%` }} />
@@ -9678,7 +9612,7 @@ export default function HanziSamurai() {
 
                 return (
                   <div key={lvl} className="mb-3 lg:mb-5">
-                    <div className="flex items-center gap-2 md:gap-3 lg:gap-4 mb-1.5 md:mb-2 lg:mb-3 sticky top-0 bg-stone-950 py-1.5 md:py-2 lg:py-3 z-10">
+                    <div className="flex items-center gap-2 md:gap-3 lg:gap-4 mb-1.5 md:mb-2 lg:mb-3 sticky top-0 bg-stone-950 py-1.5 md:py-2 lg:py-3 px-1 md:px-2 lg:px-3 z-10">
                       <span className={`${c.badge} text-[10px] md:text-sm lg:text-base font-bold px-2 md:px-3 lg:px-4 py-0.5 md:py-1 lg:py-1.5 rounded`}>{lvl === '0' ? 'Extra' : `HSK ${lvl}`}</span>
                       <div className="flex-1 h-1.5 md:h-3 lg:h-4 bg-stone-800 rounded-full overflow-hidden">
                         <div className={`h-full ${c.bar} rounded-full transition-all`} style={{ width: `${pct}%` }} />
@@ -10720,6 +10654,9 @@ export default function HanziSamurai() {
                     className="w-full rounded-lg text-xs resize-none focus:outline-none"
                     style={{ background: '#1a120c', color: '#d4c4a0', border: '1px solid #3a2a1a', padding: '10px 12px', fontFamily: 'inherit', lineHeight: 1.6 }}
                     autoFocus
+                    autoComplete="off"
+                    data-lpignore="true"
+                    data-form-type="other"
                   />
                   <div className="flex items-center justify-between mt-3">
                     <span style={{ fontSize: '9px', color: '#4a3a2a' }}>{feedbackText.length}/1000</span>
@@ -10745,39 +10682,38 @@ export default function HanziSamurai() {
                 </>
               )}
             </div>
-          </div>
-        )}
-
-        {/* "What's an object?" grammar tip overlay */}
-        {vtGrammarTip && (
-          <div className="absolute inset-0 flex items-center justify-center z-[60]" style={{ background: 'rgba(20,12,8,0.85)', backdropFilter: 'blur(4px)' }} onClick={() => setVtGrammarTip(false)}>
-            <div className="rounded-xl p-5 w-80 max-w-[90vw]" style={{ background: 'linear-gradient(160deg, #1a1c24 0%, #14161e 100%)', border: '1px solid #2a3a4a', boxShadow: '0 8px 32px rgba(0,0,0,0.5)' }} onClick={e => e.stopPropagation()}>
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-bold tracking-wide text-cyan-300" style={{ fontFamily: 'Cinzel, serif' }}>What's an Object?</h3>
-                <button onClick={() => setVtGrammarTip(false)} className="text-sm text-stone-500 hover:text-stone-300 transition-colors" style={{ padding: 0, background: 'none', border: 'none' }}>✕</button>
-              </div>
-              <div className="space-y-2.5 text-[11px] md:text-xs leading-relaxed text-stone-300">
-                <p>The <span className="text-cyan-300 font-medium">object</span> is the thing or person that receives the action of the verb.</p>
-                <div className="bg-stone-900/60 rounded-lg px-3 py-2 space-y-1.5 border border-stone-800/40">
-                  <p className="text-white">我 <span className="text-amber-300 font-bold">吃</span> <span className="text-cyan-300 font-medium">苹果</span>。</p>
-                  <p className="text-stone-500">I <span className="text-amber-300/70">eat</span> <span className="text-cyan-300/70">an apple</span>.</p>
-                  <p className="text-stone-600 text-[10px]">Subject + <span className="text-amber-300/50">Verb</span> + <span className="text-cyan-300/50">Object</span></p>
+          {/* "What's an object?" grammar tip overlay — INSIDE modal so stacking context works */}
+          {vtGrammarTip && (
+            <div className="absolute inset-0 flex items-center justify-center z-[60] rounded-xl" style={{ background: 'rgba(20,12,8,0.85)', backdropFilter: 'blur(4px)' }} onClick={() => setVtGrammarTip(false)}>
+              <div className="rounded-xl p-5 w-80 max-w-[90vw]" style={{ background: 'linear-gradient(160deg, #1a1c24 0%, #14161e 100%)', border: '1px solid #2a3a4a', boxShadow: '0 8px 32px rgba(0,0,0,0.5)' }} onClick={e => e.stopPropagation()}>
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-sm font-bold tracking-wide text-cyan-300" style={{ fontFamily: 'Cinzel, serif' }}>What's an Object?</h3>
+                  <button onClick={() => setVtGrammarTip(false)} className="text-sm text-stone-500 hover:text-stone-300 transition-colors" style={{ padding: 0, background: 'none', border: 'none' }}>✕</button>
                 </div>
-                <p>Some verbs can work <span className="font-medium text-amber-300/80">with</span> an object (transitive) or <span className="font-medium text-sky-300/80">without</span> one (intransitive):</p>
-                <div className="bg-stone-900/60 rounded-lg px-3 py-2 space-y-1.5 border border-stone-800/40">
-                  <div>
-                    <p className="text-white">她 <span className="text-amber-300 font-bold">唱</span> <span className="text-cyan-300 font-medium">歌</span>。</p>
-                    <p className="text-stone-500 text-[10px]">She <span className="text-amber-300/70">sings</span> <span className="text-cyan-300/70">a song</span>. (transitive)</p>
+                <div className="space-y-2.5 text-[11px] md:text-xs leading-relaxed text-stone-300">
+                  <p>The <span className="text-cyan-300 font-medium">object</span> is the thing or person that receives the action of the verb.</p>
+                  <div className="bg-stone-900/60 rounded-lg px-3 py-2 space-y-1.5 border border-stone-800/40">
+                    <p className="text-white">我 <span className="text-amber-300 font-bold">吃</span> <span className="text-cyan-300 font-medium">苹果</span>。</p>
+                    <p className="text-stone-500">I <span className="text-amber-300/70">eat</span> <span className="text-cyan-300/70">an apple</span>.</p>
+                    <p className="text-stone-600 text-[10px]">Subject + <span className="text-amber-300/50">Verb</span> + <span className="text-cyan-300/50">Object</span></p>
                   </div>
-                  <div className="border-t border-stone-800/40 pt-1.5">
-                    <p className="text-white">她 <span className="text-amber-300 font-bold">唱</span> 得很好。</p>
-                    <p className="text-stone-500 text-[10px]">She <span className="text-amber-300/70">sings</span> very well. (intransitive)</p>
+                  <p>Some verbs can work <span className="font-medium text-amber-300/80">with</span> an object (transitive) or <span className="font-medium text-sky-300/80">without</span> one (intransitive):</p>
+                  <div className="bg-stone-900/60 rounded-lg px-3 py-2 space-y-1.5 border border-stone-800/40">
+                    <div>
+                      <p className="text-white">她 <span className="text-amber-300 font-bold">唱</span> <span className="text-cyan-300 font-medium">歌</span>。</p>
+                      <p className="text-stone-500 text-[10px]">She <span className="text-amber-300/70">sings</span> <span className="text-cyan-300/70">a song</span>. (transitive)</p>
+                    </div>
+                    <div className="border-t border-stone-800/40 pt-1.5">
+                      <p className="text-white">她 <span className="text-amber-300 font-bold">唱</span> 得很好。</p>
+                      <p className="text-stone-500 text-[10px]">She <span className="text-amber-300/70">sings</span> very well. (intransitive)</p>
                   </div>
                 </div>
-                <p className="text-stone-500 text-[10px]">In these examples, the <span className="text-amber-300/60">verb</span> is in gold and the <span className="text-cyan-300/60">object</span> is in blue.</p>
+                  <p className="text-stone-500 text-[10px]">In these examples, the <span className="text-amber-300/60">verb</span> is in gold and the <span className="text-cyan-300/60">object</span> is in blue.</p>
+                </div>
+                <button onClick={() => setVtGrammarTip(false)} className="mt-4 w-full py-1.5 rounded text-xs font-bold text-cyan-200 transition-all" style={{ background: '#1a2a3a', border: '1px solid #2a3a4a' }}>Got it</button>
               </div>
-              <button onClick={() => setVtGrammarTip(false)} className="mt-4 w-full py-1.5 rounded text-xs font-bold text-cyan-200 transition-all" style={{ background: '#1a2a3a', border: '1px solid #2a3a4a' }}>Got it</button>
             </div>
+          )}
           </div>
         )}
       </div>
@@ -10998,7 +10934,7 @@ export default function HanziSamurai() {
         const apiMessages = newMessages.map(m => ({ role: m.role, content: m.content }));
         const resp = await fetch('/api/chat', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-game-password': gamePassword },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ messages: apiMessages, vocabContext, gameMode: gameModeOverride ?? chatGameMode }),
         });
         if (!resp.ok) {
@@ -11059,7 +10995,7 @@ export default function HanziSamurai() {
         if (data.content) {
           fetch('/api/tts', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'x-game-password': gamePassword },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ text: data.content, speed: chatSlowMode ? 0.75 : 1.0 }),
           })
             .then(r => r.ok ? r.blob() : null)
@@ -11095,7 +11031,7 @@ export default function HanziSamurai() {
           const vocabContext = buildVocabContext();
           const resp = await fetch('/api/chat', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'x-game-password': gamePassword },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               messages: [{ role: 'user', content: chatGameMode
                 ? `Start the ${chatGameMode} game with the student (this is an automatic game start)`
