@@ -35,7 +35,7 @@ export default defineConfig({
         ],
         screenshots: [
           { src: '/screenshots/mobile-1.jpg', sizes: '1440x3168', type: 'image/jpeg', form_factor: 'narrow', label: 'Main menu' },
-          { src: '/screenshots/mobile-2.jpg', sizes: '1440x3168', type: 'image/jpeg', form_factor: 'narrow', label: 'Smart flashcard review' },
+          { src: '/screenshots/mobile-2.jpg', sizes: '3168x1440', type: 'image/jpeg', form_factor: 'wide', label: 'Smart flashcard review' },
           { src: '/screenshots/mobile-3.jpg', sizes: '1440x3168', type: 'image/jpeg', form_factor: 'narrow', label: 'Vocabulary detail' },
           { src: '/screenshots/mobile-4.jpg', sizes: '1440x3168', type: 'image/jpeg', form_factor: 'narrow', label: 'Library browser' },
         ],
