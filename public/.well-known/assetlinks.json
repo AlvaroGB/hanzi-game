@@ -2,7 +2,7 @@
   "relation": ["delegate_permission/common.handle_all_urls"],
   "target": {
     "namespace": "android_app",
-    "package_name": "com.alvarogb.hanzisamurai",
+    "package_name": "com.alvaroga.hanzisamurai",
     "sha256_cert_fingerprints": [
       "EA:90:86:CB:92:DD:47:F5:DA:61:3E:8E:E7:9D:44:E1:5D:4D:BC:F9:C0:FB:76:2E:43:96:3A:08:2A:DD:F8:1E"
     ]
