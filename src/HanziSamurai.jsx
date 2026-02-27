@@ -3445,6 +3445,7 @@ export default function HanziSamurai() {
   const [prepGrammarOpen, setPrepGrammarOpen] = useState(false); // collapsible preposition grammar in modal
   const [vtGrammarTip, setVtGrammarTip] = useState(false); // "What's an object?" grammar overlay
   const [expandedFamilies, setExpandedFamilies] = useState(new Set()); // expanded lexical family IDs in vocab detail modal
+  const [vocabConfusExpanded, setVocabConfusExpanded] = useState(false); // expanded confusables in vocab detail modal
   // ── Sentence Forge state ──
   const [sentenceExercises, setSentenceExercises] = useState([]); // array of exercise objects
   const [sentenceIndex, setSentenceIndex] = useState(0); // current exercise index
@@ -9935,7 +9936,7 @@ export default function HanziSamurai() {
             ? { animation: 'swipeEnterRight 0.25s ease-out both' }
             : swipeAnim === 'done'
             ? {}
-            : { animation: 'fadeInUp 0.25s ease-out' };
+            : { animation: 'fadeInUp 0.2s ease-out' };
 
           // ── Reusable section renderers (used in different panes for portrait vs landscape) ──
           const renderSynonyms = () => {
@@ -9955,7 +9956,7 @@ export default function HanziSamurai() {
                     const sibCard = srsMap[sib.id];
                     const sibMastery = Math.min(5, Math.floor((sibCard?.repetitions || 0) / 2));
                     return (
-                      <div key={sib.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabDetail(sib); }} className="bg-amber-900/20 border border-amber-700/15 rounded-lg px-2.5 md:px-3.5 py-1.5 md:py-2 cursor-pointer hover:bg-amber-900/30 active:scale-[0.98] transition-all">
+                      <div key={sib.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(false); setVocabDetail(sib); }} className="bg-amber-900/20 border border-amber-700/15 rounded-lg px-2.5 md:px-3.5 py-1.5 md:py-2 cursor-pointer hover:bg-amber-900/30 active:scale-[0.98] transition-all">
                         <div className="flex items-center gap-2 md:gap-3">
                           <span className="text-white text-sm md:text-xl font-bold shrink-0" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{sib.hanzi}</span>
                           <div className="flex-1 min-w-0">
@@ -9992,7 +9993,7 @@ export default function HanziSamurai() {
                       const antCard = srsMap[ant.id];
                       const antMastery = Math.min(5, Math.floor((antCard?.repetitions || 0) / 2));
                       return (
-                        <div key={ant.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabDetail(ant); }} className="bg-rose-900/20 border border-rose-700/15 rounded-lg px-2.5 md:px-3.5 py-1.5 md:py-2 cursor-pointer hover:bg-rose-900/30 active:scale-[0.98] transition-all">
+                        <div key={ant.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(false); setVocabDetail(ant); }} className="bg-rose-900/20 border border-rose-700/15 rounded-lg px-2.5 md:px-3.5 py-1.5 md:py-2 cursor-pointer hover:bg-rose-900/30 active:scale-[0.98] transition-all">
                           <div className="flex items-center gap-2 md:gap-3">
                             <span className="text-white text-sm md:text-xl font-bold shrink-0" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{ant.hanzi}</span>
                             <div className="flex-1 min-w-0">
@@ -10031,7 +10032,7 @@ export default function HanziSamurai() {
                       const numCard = srsMap[num.id];
                       const numMastery = Math.min(5, Math.floor((numCard?.repetitions || 0) / 2));
                       return (
-                        <div key={num.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabDetail(num); }} className="bg-indigo-900/20 border border-indigo-700/15 rounded-lg px-2 md:px-3 py-1 md:py-1.5 cursor-pointer hover:bg-indigo-900/30 active:scale-[0.98] transition-all text-center min-w-[40px] md:min-w-[52px]">
+                        <div key={num.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(false); setVocabDetail(num); }} className="bg-indigo-900/20 border border-indigo-700/15 rounded-lg px-2 md:px-3 py-1 md:py-1.5 cursor-pointer hover:bg-indigo-900/30 active:scale-[0.98] transition-all text-center min-w-[40px] md:min-w-[52px]">
                           <div className="text-white text-sm md:text-xl font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{num.hanzi}</div>
                           <div className="text-indigo-400/60 text-[10px] md:text-xs">{num.english}</div>
                           <div className="flex gap-0.5 md:gap-1 justify-center mt-0.5">{[...Array(5)].map((_, s) => <div key={s} className={`w-1 h-1 md:w-1.5 md:h-1.5 rounded-full ${s < numMastery ? 'bg-indigo-500' : 'bg-stone-700'}`} />)}</div>
@@ -10075,7 +10076,7 @@ export default function HanziSamurai() {
                           const card = srsMap[v.id];
                           const mastery = getDisplayMastery(card);
                           return (
-                            <div key={v.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabDetail(v); }} className="bg-teal-900/20 border border-teal-700/15 rounded-lg px-2 md:px-3 py-1 md:py-1.5 cursor-pointer hover:bg-teal-900/30 active:scale-[0.98] transition-all text-center min-w-[40px] md:min-w-[52px]">
+                            <div key={v.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(false); setVocabDetail(v); }} className="bg-teal-900/20 border border-teal-700/15 rounded-lg px-2 md:px-3 py-1 md:py-1.5 cursor-pointer hover:bg-teal-900/30 active:scale-[0.98] transition-all text-center min-w-[40px] md:min-w-[52px]">
                               <div className="text-white text-sm md:text-xl font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{v.hanzi}</div>
                               <div className="text-teal-400/60 text-[10px] md:text-xs">{v.english}</div>
                               <div className="flex gap-0.5 md:gap-1 justify-center mt-0.5">{[...Array(5)].map((_, s) => <div key={s} className={`w-1 h-1 md:w-1.5 md:h-1.5 rounded-full ${s < mastery ? 'bg-teal-500' : 'bg-stone-700'}`} />)}</div>
@@ -10105,7 +10106,7 @@ export default function HanziSamurai() {
                       const sibCard = srsMap[sib.id];
                       const sibMastery = Math.min(5, Math.floor((sibCard?.repetitions || 0) / 2));
                       return (
-                        <div key={sib.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabDetail(sib); }} className="bg-stone-800/40 border border-stone-700/30 rounded-lg px-2.5 md:px-3.5 py-1.5 md:py-2 cursor-pointer hover:bg-stone-800/60 active:scale-[0.98] transition-all" style={sib.type && TYPE_STYLES[sib.type]?.accent ? { borderLeftWidth: '3px', borderLeftColor: TYPE_STYLES[sib.type].accent + '60' } : undefined}>
+                        <div key={sib.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(false); setVocabDetail(sib); }} className="bg-stone-800/40 border border-stone-700/30 rounded-lg px-2.5 md:px-3.5 py-1.5 md:py-2 cursor-pointer hover:bg-stone-800/60 active:scale-[0.98] transition-all" style={sib.type && TYPE_STYLES[sib.type]?.accent ? { borderLeftWidth: '3px', borderLeftColor: TYPE_STYLES[sib.type].accent + '60' } : undefined}>
                           <div className="flex items-center gap-2 md:gap-3">
                             <div className="flex-1 min-w-0">
                               <div className="text-white text-xs md:text-base font-medium">{sib.english}</div>
@@ -10126,6 +10127,47 @@ export default function HanziSamurai() {
             );
           };
 
+          // Confusables renderer for vocab modal
+          const renderConfusables = () => {
+            const confusData = getConfusablesForWord(dv.hanzi, VOCAB_BY_ID);
+            if (!confusData || confusData.length === 0) return null;
+            return (
+              <div className="mx-4 md:mx-6 mb-2 md:mb-3 rounded-lg bg-amber-950/30 border border-amber-600/20 overflow-hidden">
+                <button onClick={() => setVocabConfusExpanded(prev => !prev)} className="w-full flex items-center justify-between px-3 md:px-4 py-2 md:py-2.5 cursor-pointer hover:bg-amber-900/20 transition-colors">
+                  <span className="text-amber-500/70 text-[11px] md:text-sm uppercase tracking-wider font-bold">Looks like</span>
+                  <span className={`text-amber-500/40 text-[11px] md:text-xs transition-transform ${vocabConfusExpanded ? 'rotate-180' : ''}`}>▼</span>
+                </button>
+                {vocabConfusExpanded && (
+                  <div className="px-3 md:px-4 pb-2 md:pb-3">
+                    <div className="space-y-2">
+                      {confusData.map((c, ci) => (
+                        <div key={ci} className="space-y-1">
+                          {c.confusables.slice(0, 4).map((cf, fi) => {
+                            const cfChar = cf.char || cf;
+                            const cfPinyin = cf.pinyin || null;
+                            const cfEnglish = cf.english || null;
+                            return (
+                              <div key={fi} className="flex items-center gap-2 md:gap-3 bg-amber-900/15 border border-amber-700/15 rounded-lg px-3 md:px-4 py-1.5 md:py-2">
+                                <span className="text-white text-2xl md:text-3xl font-bold shrink-0 w-9 md:w-11 text-center" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{c.char}</span>
+                                <span className="text-amber-500/40 text-sm md:text-base shrink-0">vs</span>
+                                <span className="text-amber-200 text-2xl md:text-3xl font-bold shrink-0 w-9 md:w-11 text-center" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{cfChar}</span>
+                                <div className="min-w-0 flex-1">
+                                  {cfPinyin && <p className="text-amber-400/70 text-xs md:text-sm leading-tight">{cfPinyin}</p>}
+                                  {cfEnglish && <p className="text-stone-500 text-[10px] md:text-xs leading-tight truncate">{cfEnglish}</p>}
+                                  {!cfPinyin && !cfEnglish && <p className="text-stone-600 text-[10px] md:text-xs italic">rare / non-HSK</p>}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          };
+
           // Check if there are any expanded knowledge sections (grammar/sep verb)
           const hasGrammarSections = SEPARABLE_VERBS.has(dv.hanzi) || (dv.type === 'particle' && PARTICLE_GRAMMAR[dv.hanzi]) || (dv.type === 'preposition' && PREPOSITION_GRAMMAR[dv.hanzi]);
           // Check if there are relationship sections
@@ -10134,14 +10176,14 @@ export default function HanziSamurai() {
           return (
             <div
               className="absolute inset-0 z-50 flex items-center justify-center"
-              style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(6px)' }}
+              style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(6px)', animation: 'fadeIn 0.15s ease-out' }}
               onClick={(e) => { if (e.target === e.currentTarget) { setSwipeAnim(null); setVocabDetail(null); setVocabDetailOrigin(null); } }}
             >
               <div className={`flex flex-col items-center w-[92%] ${isPortrait ? 'max-w-sm md:max-w-xl' : 'max-w-2xl md:max-w-4xl'}`}>
               {/* Back button — visible when navigated away from origin word */}
               {vocabDetailOrigin && vocabDetail && vocabDetailOrigin.id !== vocabDetail.id && (
                 <button
-                  onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabDetail(vocabDetailOrigin); }}
+                  onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(false); setVocabDetail(vocabDetailOrigin); }}
                   className="mb-2 px-3 md:px-4 py-1 md:py-1.5 text-xs md:text-sm text-stone-400 hover:text-stone-200 transition-colors flex items-center gap-1"
                 >
                   <span>‹</span> Back to {vocabDetailOrigin.hanzi}
@@ -10241,6 +10283,7 @@ export default function HanziSamurai() {
                     {renderNumbers()}
                     {renderFamilies()}
                     {renderOtherMeanings()}
+                    {renderConfusables()}
                   </div>
                 )}
                 {/* ── PORTRAIT: Inline header + identity (hidden in landscape — shown in left pane instead) ── */}
@@ -10636,6 +10679,7 @@ export default function HanziSamurai() {
                   {renderNumbers()}
                   {renderFamilies()}
                   {renderOtherMeanings()}
+                  {renderConfusables()}
                 </>)}
                 </div>{/* end scrollable content pane */}
               </div>
@@ -12451,6 +12495,13 @@ export default function HanziSamurai() {
         {/* Example sentences */}
         {showFullBack && enrichment.exampleSentences?.length > 0 && (() => {
           const hasUsageTags = enrichment.transitivity === 'vt/vi' && enrichment.exampleSentences.some(ex => ex.usage);
+          // Helper: highlight the studied term in amber within any sentence
+          const highlightTerm = (zh) => {
+            const term = currentVocab.hanzi;
+            const idx = zh.indexOf(term);
+            if (idx === -1) return zh;
+            return <>{zh.slice(0, idx)}<span className="text-amber-300 font-bold">{term}</span>{zh.slice(idx + term.length)}</>;
+          };
           // Helper: highlight verb (amber) and extract object (cyan) for vt examples
           const highlightVtZh = (zh) => {
             const verb = currentVocab.hanzi;
@@ -12502,7 +12553,7 @@ export default function HanziSamurai() {
                     </div>
                     {viExamples.map((ex, i) => (
                       <div key={`vi-${i}`} className="rounded-lg px-3 md:px-4 py-1.5 md:py-2.5 bg-stone-900/50 border border-stone-800/30 text-left">
-                        <p className="text-xs md:text-base text-white leading-snug">{ex.zh}</p>
+                        <p className="text-xs md:text-base text-white leading-snug">{highlightTerm(ex.zh)}</p>
                         {ex.py && <p className="text-[11px] md:text-sm text-amber-300/50 leading-snug">{ex.py}</p>}
                         <p className="text-[11px] md:text-sm text-stone-500 leading-snug">{ex.en}</p>
                       </div>
@@ -12516,7 +12567,7 @@ export default function HanziSamurai() {
             <div className="space-y-1.5">
               {enrichment.exampleSentences.map((ex, i) => (
                 <div key={i} className="rounded-lg px-3 md:px-4 py-1.5 md:py-2.5 bg-stone-900/50 border border-stone-800/30 text-left">
-                  <p className="text-xs md:text-base text-white leading-snug">{ex.zh}</p>
+                  <p className="text-xs md:text-base text-white leading-snug">{highlightTerm(ex.zh)}</p>
                   {ex.py && <p className="text-[11px] md:text-sm text-amber-300/50 leading-snug">{ex.py}</p>}
                   <p className="text-[11px] md:text-sm text-stone-500 leading-snug">{ex.en}</p>
                 </div>
