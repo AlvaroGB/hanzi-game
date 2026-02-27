@@ -3313,6 +3313,49 @@ function IntroStoryScreen({ pages, onDone }) {
 }
 
 // ============================================================
+// SLOT-MACHINE COUNTER — digits roll up individually
+// ============================================================
+function SlotCounter({ target, duration = 1200, style = {} }) {
+  const digits = String(target).split('');
+  const len = digits.length;
+  return (
+    <span style={{ display: 'inline-flex', overflow: 'hidden', ...style }}>
+      {digits.map((d, i) => {
+        const digit = parseInt(d, 10);
+        // Each digit starts slightly later (stagger) and rolls through 0-9 before landing
+        const delay = (i / len) * duration * 0.3;
+        const dur = duration * (0.6 + (i / len) * 0.4);
+        // We animate translateY from -(10+digit)*1em to -digit*1em
+        // This shows digits cycling before settling
+        const cycles = 2; // full 0-9 cycles before landing
+        const totalTravel = (cycles * 10 + digit);
+        return (
+          <span key={i} style={{ display: 'inline-block', height: '1.2em', overflow: 'hidden', lineHeight: '1.2em' }}>
+            <span style={{
+              display: 'inline-block',
+              animation: `slotRoll${i} ${dur}ms cubic-bezier(0.16, 1, 0.3, 1) ${delay}ms both`,
+            }}>
+              {/* Render cycling digits: go through cycles*10 + final digit */}
+              {Array.from({ length: totalTravel + 1 }, (_, j) => (
+                <span key={j} style={{ display: 'block', height: '1.2em', textAlign: 'center' }}>
+                  {j % 10}
+                </span>
+              ))}
+            </span>
+            <style>{`
+              @keyframes slotRoll${i} {
+                from { transform: translateY(0); }
+                to   { transform: translateY(-${totalTravel * 1.2}em); }
+              }
+            `}</style>
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+// ============================================================
 // MAIN COMPONENT
 // ============================================================
 export default function HanziSamurai() {
@@ -7722,7 +7765,7 @@ export default function HanziSamurai() {
         <div className="text-center">
           <h1 className="text-4xl md:text-5xl font-bold text-amber-400 mb-2" style={{ textShadow: '0 0 30px rgba(255,200,0,0.5)' }}>汉字侠</h1>
           <p className="text-amber-200 text-lg">Hanzi Samurai</p>
-          <p className="text-stone-500 text-sm mt-1">HSK 1-3 • {ALL_VOCAB.length} Meanings</p>
+          <p className="text-stone-500 text-sm mt-1">HSK 1–3 and Beyond • <SlotCounter target={ALL_VOCAB.length} duration={1400} /> Meanings</p>
         </div>
         <button
           onClick={() => {
@@ -8605,7 +8648,7 @@ export default function HanziSamurai() {
               Learn Chinese through combat
             </p>
             <p style={{ fontSize: window.innerWidth >= 1024 ? '13px' : '11px', color: '#5a4a3a', marginTop: '4px' }}>
-              HSK 1–3 • {ALL_VOCAB.length} Words
+              HSK 1–3 and Beyond • <SlotCounter target={ALL_VOCAB.length} duration={1400} /> Meanings
             </p>
             {/* Motivational unlock line */}
             {(() => {
@@ -10756,6 +10799,31 @@ export default function HanziSamurai() {
     });
     const hskColors = { 1: { main: '#10b981', bg: 'bg-emerald-950/30', border: 'border-emerald-700/30', ring: '#065f46' }, 2: { main: '#0ea5e9', bg: 'bg-sky-950/30', border: 'border-sky-700/30', ring: '#0c4a6e' }, 3: { main: '#8b5cf6', bg: 'bg-violet-950/30', border: 'border-violet-700/30', ring: '#4c1d95' } };
 
+    // ── Visions / SRS stats ──
+    const studiedEntries = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).map(k => srsMap[k]);
+    const masteryDist = [0, 0, 0, 0, 0, 0]; // levels 0-5
+    let totalRecallReps = 0, totalRecogReps = 0, totalListenReps = 0;
+    studiedEntries.forEach(e => {
+      masteryDist[getDisplayMastery(e)]++;
+      if (isMultiEntry(e)) {
+        totalRecallReps += e.recall.repetitions || 0;
+        totalRecogReps += e.recognition.repetitions || 0;
+        totalListenReps += e.listening.repetitions || 0;
+      }
+    });
+    const totalReviews = totalRecallReps + totalRecogReps + totalListenReps;
+    const fullyMastered = masteryDist[5];
+    const masteryColors = ['#78716c', '#ef4444', '#f97316', '#eab308', '#22c55e', '#a78bfa'];
+    const masteryLabels = ['New', '★', '★★', '★★★', '★★★★', '★★★★★'];
+
+    // ── Content coverage stats ──
+    const mwCount = Object.keys(NOUN_MW).length;
+    const antonymCount = Object.keys(ANTONYM_MAP).length;
+    const grammarTotal = Object.keys(PARTICLE_GRAMMAR).length + Object.keys(PREPOSITION_GRAMMAR).length + Object.keys(HSK_GRAMMAR).length;
+    const sentenceCount = Object.keys(EXAMPLE_SENTENCES).length;
+    const breakdownCount = Object.keys(WORD_BREAKDOWN).length;
+    const familyCount = Object.keys(FAMILY_MAP).length;
+
     const statItems = [
       { label: 'Words Learned', value: wordsLearned, icon: '📖', color: '#4ade80' },
       { label: 'Current Stage', value: stageNum, icon: '🏯', color: '#fbbf24' },
@@ -10831,7 +10899,80 @@ export default function HanziSamurai() {
               </div>
             </div>
 
-            {/* C. Forge Stats */}
+            {/* C. Visions Stats — mastery & skill breakdown */}
+            {studiedEntries.length > 0 && (
+              <div>
+                <h3 className="text-[11px] md:text-base font-bold text-amber-400/80 mb-2 md:mb-3 tracking-wide uppercase">🔮 Visions</h3>
+                <div className="bg-stone-800/50 border border-stone-700/30 rounded-lg p-2.5 md:p-4" style={{ animation: 'fadeInUp 0.3s ease-out 0.5s both' }}>
+                  {/* Top row: total reviews + fully mastered */}
+                  <div className="flex items-center justify-around text-center mb-3">
+                    <div>
+                      <div className="text-sm md:text-xl font-bold text-indigo-400">{totalReviews.toLocaleString()}</div>
+                      <div className="text-[8px] md:text-xs text-stone-500">Total Reviews</div>
+                    </div>
+                    <div className="text-stone-700">|</div>
+                    <div>
+                      <div className="text-sm md:text-xl font-bold text-purple-400">{fullyMastered}</div>
+                      <div className="text-[8px] md:text-xs text-stone-500">Fully Mastered</div>
+                    </div>
+                    <div className="text-stone-700">|</div>
+                    <div>
+                      <div className="text-sm md:text-xl font-bold text-cyan-400">{totalRecallReps}</div>
+                      <div className="text-[8px] md:text-xs text-stone-500">Recall</div>
+                    </div>
+                    <div className="text-stone-700">|</div>
+                    <div>
+                      <div className="text-sm md:text-xl font-bold text-amber-400">{totalRecogReps}</div>
+                      <div className="text-[8px] md:text-xs text-stone-500">Recognition</div>
+                    </div>
+                    <div className="text-stone-700">|</div>
+                    <div>
+                      <div className="text-sm md:text-xl font-bold text-teal-400">{totalListenReps}</div>
+                      <div className="text-[8px] md:text-xs text-stone-500">Listening</div>
+                    </div>
+                  </div>
+                  {/* Mastery distribution bar */}
+                  <div className="text-[8px] md:text-xs text-stone-500 mb-1">Mastery Distribution</div>
+                  <div className="flex h-3 md:h-4 rounded-full overflow-hidden">
+                    {masteryDist.map((count, lvl) => count > 0 ? (
+                      <div key={lvl} style={{ width: `${(count / studiedEntries.length) * 100}%`, background: masteryColors[lvl] }} title={`${masteryLabels[lvl]}: ${count}`} />
+                    ) : null)}
+                  </div>
+                  <div className="flex justify-between mt-1">
+                    {masteryDist.map((count, lvl) => count > 0 ? (
+                      <div key={lvl} className="text-center" style={{ flex: count / studiedEntries.length }}>
+                        <div className="text-[7px] md:text-[9px]" style={{ color: masteryColors[lvl] }}>{count}</div>
+                      </div>
+                    ) : null)}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* C2. Content Coverage — what the app offers */}
+            <div>
+              <h3 className="text-[11px] md:text-base font-bold text-amber-400/80 mb-2 md:mb-3 tracking-wide uppercase">📚 Content</h3>
+              <div className={`grid ${isPortrait ? 'grid-cols-2' : 'grid-cols-3 lg:grid-cols-6'} gap-1.5 md:gap-2`}>
+                {[
+                  { label: 'Meanings', value: ALL_VOCAB.length.toLocaleString(), icon: '📖', color: '#4ade80' },
+                  { label: 'Example Sentences', value: sentenceCount.toLocaleString(), icon: '💬', color: '#38bdf8' },
+                  { label: 'Measure Words', value: mwCount.toLocaleString(), icon: '📏', color: '#fb923c' },
+                  { label: 'Antonym Pairs', value: antonymCount.toLocaleString(), icon: '🔄', color: '#f472b6' },
+                  { label: 'Grammar Rules', value: grammarTotal.toLocaleString(), icon: '📐', color: '#a78bfa' },
+                  { label: 'Word Families', value: familyCount.toLocaleString(), icon: '🌳', color: '#34d399' },
+                ].map((item, i) => (
+                  <div key={i} className="bg-stone-800/50 border border-stone-700/30 rounded-lg p-2 md:p-3" style={{ animation: `fadeInUp 0.3s ease-out ${0.55 + i * 0.05}s both` }}>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-sm md:text-lg">{item.icon}</span>
+                      <span className="text-sm md:text-xl font-bold" style={{ color: item.color }}>{item.value}</span>
+                    </div>
+                    <div className="text-[8px] md:text-xs text-stone-500 mt-0.5">{item.label}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* E. Forge Stats */}
             <div>
               <h3 className="text-[11px] md:text-base font-bold text-amber-400/80 mb-2 md:mb-3 tracking-wide uppercase">鍛造 Forge</h3>
               <div className="bg-stone-800/50 border border-stone-700/30 rounded-lg p-2.5 md:p-4" style={{ animation: 'fadeInUp 0.3s ease-out 0.6s both' }}>
@@ -10865,27 +11006,7 @@ export default function HanziSamurai() {
               </div>
             </div>
 
-            {/* D. Tea House Stats */}
-            {chatStats.sessionsStarted > 0 && (
-              <div>
-                <h3 className="text-[11px] md:text-base font-bold text-amber-400/80 mb-2 md:mb-3 tracking-wide uppercase">🍵 Tea House</h3>
-                <div className="bg-stone-800/50 border border-stone-700/30 rounded-lg p-2.5 md:p-4" style={{ animation: 'fadeInUp 0.3s ease-out 0.65s both' }}>
-                  <div className="flex items-center justify-around text-center">
-                    <div>
-                      <div className="text-sm md:text-xl font-bold text-stone-300">{chatStats.sessionsStarted}</div>
-                      <div className="text-[8px] md:text-xs text-stone-500">Sessions</div>
-                    </div>
-                    <div className="text-stone-700">|</div>
-                    <div>
-                      <div className="text-sm md:text-xl font-bold text-amber-400">{chatStats.messagesExchanged}</div>
-                      <div className="text-[8px] md:text-xs text-stone-500">Messages</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* E. Battle Cries Collection */}
+            {/* F. Battle Cries Collection */}
             <div>
               <h3 className="text-[11px] md:text-base font-bold text-rose-400/80 mb-2 md:mb-3 tracking-wide uppercase">Battle Cries</h3>
               <div className="bg-stone-800/50 border border-stone-700/30 rounded-lg p-2.5 md:p-4" style={{ animation: 'fadeInUp 0.3s ease-out 0.7s both' }}>
