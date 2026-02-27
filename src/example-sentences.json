@@ -31054,5 +31054,365 @@
       "py": "Wǒ xǐhuan qiǎn sè.",
       "en": "I like light colors."
     }
+  ],
+  "差_poor": [
+    {
+      "zh": "这家饭店的服务很差。",
+      "py": "Zhè jiā fàndiàn de fúwù hěn chà.",
+      "en": "This restaurant's service is very poor."
+    },
+    {
+      "zh": "他的成绩太差了。",
+      "py": "Tā de chéngjì tài chà le.",
+      "en": "His grades are too poor."
+    }
+  ],
+  "教_religion": [
+    {
+      "zh": "佛教在中国有很长的历史。",
+      "py": "Fójiào zài Zhōngguó yǒu hěn cháng de lìshǐ.",
+      "en": "Buddhism has a long history in China."
+    },
+    {
+      "zh": "他信什么教？",
+      "py": "Tā xìn shénme jiào?",
+      "en": "What religion does he follow?"
+    }
+  ],
+  "别_other": [
+    {
+      "zh": "别人都走了，就我还在。",
+      "py": "Bié rén dōu zǒu le, jiù wǒ hái zài.",
+      "en": "Everyone else left, only I'm still here."
+    },
+    {
+      "zh": "你有别的想法吗？",
+      "py": "Nǐ yǒu bié de xiǎngfǎ ma?",
+      "en": "Do you have other ideas?"
+    }
+  ],
+  "重_again": [
+    {
+      "zh": "请你重说一遍。",
+      "py": "Qǐng nǐ chóng shuō yí biàn.",
+      "en": "Please say it again."
+    },
+    {
+      "zh": "这件事要重新做。",
+      "py": "Zhè jiàn shì yào chóngxīn zuò.",
+      "en": "This needs to be done again."
+    }
+  ],
+  "少_young": [
+    {
+      "zh": "少年时代是最快乐的。",
+      "py": "Shàonián shídài shì zuì kuàilè de.",
+      "en": "Youth is the happiest time."
+    },
+    {
+      "zh": "他是一个有为的少年。",
+      "py": "Tā shì yí gè yǒuwéi de shàonián.",
+      "en": "He is a promising young person."
+    }
+  ],
+  "送_deliver": [
+    {
+      "zh": "快递员把包裹送到家了。",
+      "py": "Kuàidìyuán bǎ bāoguǒ sòng dào jiā le.",
+      "en": "The courier delivered the package to our home."
+    },
+    {
+      "zh": "我帮你送过去吧。",
+      "py": "Wǒ bāng nǐ sòng guòqù ba.",
+      "en": "Let me deliver it for you."
+    }
+  ],
+  "着_touch": [
+    {
+      "zh": "火柴怎么也点不着。",
+      "py": "Huǒchái zěnme yě diǎn bù zháo.",
+      "en": "The match won't light no matter what."
+    },
+    {
+      "zh": "别让雨水淋着你。",
+      "py": "Bié ràng yǔshuǐ lín zháo nǐ.",
+      "en": "Don't let the rain touch you."
+    }
+  ],
+  "爱_like_to": [
+    {
+      "zh": "他爱迟到，大家都习惯了。",
+      "py": "Tā ài chídào, dàjiā dōu xíguàn le.",
+      "en": "He tends to be late; everyone is used to it."
+    },
+    {
+      "zh": "北京的春天爱刮风。",
+      "py": "Běijīng de chūntiān ài guāfēng.",
+      "en": "Spring in Beijing tends to be windy."
+    }
+  ],
+  "正_upright": [
+    {
+      "zh": "他是一个很正的人。",
+      "py": "Tā shì yí gè hěn zhèng de rén.",
+      "en": "He is a very upright person."
+    },
+    {
+      "zh": "把画挂正一点。",
+      "py": "Bǎ huà guà zhèng yìdiǎn.",
+      "en": "Hang the painting a bit more straight."
+    }
+  ],
+  "站_stand": [
+    {
+      "zh": "请大家站起来。",
+      "py": "Qǐng dàjiā zhàn qǐlái.",
+      "en": "Please everyone stand up."
+    },
+    {
+      "zh": "他在门口站了很久。",
+      "py": "Tā zài ménkǒu zhàn le hěn jiǔ.",
+      "en": "He stood at the door for a long time."
+    }
+  ],
+  "快_soon": [
+    {
+      "zh": "快下雨了，我们回去吧。",
+      "py": "Kuài xià yǔ le, wǒmen huíqù ba.",
+      "en": "It's going to rain soon, let's go back."
+    },
+    {
+      "zh": "电影快开始了。",
+      "py": "Diànyǐng kuài kāishǐ le.",
+      "en": "The movie is about to start soon."
+    }
+  ],
+  "上_previous": [
+    {
+      "zh": "上个月我去了北京。",
+      "py": "Shàng gè yuè wǒ qù le Běijīng.",
+      "en": "I went to Beijing last month."
+    },
+    {
+      "zh": "上次见面是什么时候？",
+      "py": "Shàng cì jiànmiàn shì shénme shíhòu?",
+      "en": "When was the previous time we met?"
+    }
+  ],
+  "白_in_vain": [
+    {
+      "zh": "我白跑了一趟。",
+      "py": "Wǒ bái pǎo le yí tàng.",
+      "en": "I made the trip in vain."
+    },
+    {
+      "zh": "别白费力气了。",
+      "py": "Bié bái fèi lìqì le.",
+      "en": "Don't waste your effort in vain."
+    }
+  ],
+  "好_easy_to": [
+    {
+      "zh": "这首歌很好听。",
+      "py": "Zhè shǒu gē hěn hǎotīng.",
+      "en": "This song is pleasant to listen to."
+    },
+    {
+      "zh": "这个字好写吗？",
+      "py": "Zhège zì hǎo xiě ma?",
+      "en": "Is this character easy to write?"
+    }
+  ],
+  "老_always": [
+    {
+      "zh": "他老忘记带钥匙。",
+      "py": "Tā lǎo wàngjì dài yàoshi.",
+      "en": "He always forgets to bring his keys."
+    },
+    {
+      "zh": "你怎么老迟到？",
+      "py": "Nǐ zěnme lǎo chídào?",
+      "en": "Why are you always late?"
+    }
+  ],
+  "关_about": [
+    {
+      "zh": "关于这件事，我有话要说。",
+      "py": "Guānyú zhè jiàn shì, wǒ yǒu huà yào shuō.",
+      "en": "Regarding this matter, I have something to say."
+    },
+    {
+      "zh": "这本书是关于中国历史的。",
+      "py": "Zhè běn shū shì guānyú Zhōngguó lìshǐ de.",
+      "en": "This book is about Chinese history."
+    }
+  ],
+  "请_invite": [
+    {
+      "zh": "我请你吃饭吧。",
+      "py": "Wǒ qǐng nǐ chīfàn ba.",
+      "en": "Let me invite you to dinner."
+    },
+    {
+      "zh": "他请了很多朋友来参加聚会。",
+      "py": "Tā qǐng le hěn duō péngyǒu lái cānjiā jùhuì.",
+      "en": "He invited many friends to the party."
+    }
+  ],
+  "为_act_as": [
+    {
+      "zh": "他为人很热情。",
+      "py": "Tā wéirén hěn rèqíng.",
+      "en": "He is a very warm person by nature."
+    },
+    {
+      "zh": "大家选他为班长。",
+      "py": "Dàjiā xuǎn tā wéi bānzhǎng.",
+      "en": "Everyone chose him to be class president."
+    }
+  ],
+  "掉_away": [
+    {
+      "zh": "把这些旧东西扔掉吧。",
+      "py": "Bǎ zhèxiē jiù dōngxi rēng diào ba.",
+      "en": "Throw away these old things."
+    },
+    {
+      "zh": "他把坏习惯改掉了。",
+      "py": "Tā bǎ huài xíguàn gǎi diào le.",
+      "en": "He got rid of his bad habits."
+    }
+  ],
+  "发_hair": [
+    {
+      "zh": "她的头发很长。",
+      "py": "Tā de tóufa hěn cháng.",
+      "en": "Her hair is very long."
+    },
+    {
+      "zh": "他去理发了。",
+      "py": "Tā qù lǐfà le.",
+      "en": "He went to get a haircut."
+    }
+  ],
+  "装_install": [
+    {
+      "zh": "师傅来装空调了。",
+      "py": "Shīfu lái zhuāng kōngtiáo le.",
+      "en": "The technician came to install the air conditioner."
+    },
+    {
+      "zh": "我在手机上装了一个新软件。",
+      "py": "Wǒ zài shǒujī shàng zhuāng le yí gè xīn ruǎnjiàn.",
+      "en": "I installed a new app on my phone."
+    }
+  ],
+  "收_receive": [
+    {
+      "zh": "你收到我的邮件了吗？",
+      "py": "Nǐ shōudào wǒ de yóujiàn le ma?",
+      "en": "Did you receive my email?"
+    },
+    {
+      "zh": "我刚收到一个快递。",
+      "py": "Wǒ gāng shōudào yí gè kuàidì.",
+      "en": "I just received a delivery."
+    }
+  ],
+  "只_mw": [
+    {
+      "zh": "我养了两只猫。",
+      "py": "Wǒ yǎng le liǎng zhī māo.",
+      "en": "I have two cats."
+    },
+    {
+      "zh": "树上有一只小鸟。",
+      "py": "Shù shàng yǒu yì zhī xiǎo niǎo.",
+      "en": "There's a bird in the tree."
+    }
+  ],
+  "提_mention": [
+    {
+      "zh": "他提到了你的名字。",
+      "py": "Tā tí dào le nǐ de míngzì.",
+      "en": "He mentioned your name."
+    },
+    {
+      "zh": "别提这件事了。",
+      "py": "Bié tí zhè jiàn shì le.",
+      "en": "Don't mention this matter."
+    }
+  ],
+  "表_express": [
+    {
+      "zh": "我不知道怎么表达。",
+      "py": "Wǒ bù zhīdào zěnme biǎodá.",
+      "en": "I don't know how to express it."
+    },
+    {
+      "zh": "他想表达自己的想法。",
+      "py": "Tā xiǎng biǎodá zìjǐ de xiǎngfǎ.",
+      "en": "He wants to express his own thoughts."
+    }
+  ],
+  "生_raw": [
+    {
+      "zh": "这个菜是生的，不能吃。",
+      "py": "Zhège cài shì shēng de, bù néng chī.",
+      "en": "This dish is raw, you can't eat it."
+    },
+    {
+      "zh": "这些生词我都不认识。",
+      "py": "Zhèxiē shēngcí wǒ dōu bú rènshi.",
+      "en": "I don't recognize any of these unfamiliar words."
+    }
+  ],
+  "照_photograph": [
+    {
+      "zh": "我们一起照张相吧。",
+      "py": "Wǒmen yìqǐ zhào zhāng xiàng ba.",
+      "en": "Let's take a photo together."
+    },
+    {
+      "zh": "他喜欢照风景。",
+      "py": "Tā xǐhuān zhào fēngjǐng.",
+      "en": "He likes to photograph scenery."
+    }
+  ],
+  "亲_relative": [
+    {
+      "zh": "过年的时候我们去看亲戚。",
+      "py": "Guònián de shíhòu wǒmen qù kàn qīnqi.",
+      "en": "During New Year we visit relatives."
+    },
+    {
+      "zh": "他在这个城市没有亲人。",
+      "py": "Tā zài zhège chéngshì méiyǒu qīnrén.",
+      "en": "He has no relatives in this city."
+    }
+  ],
+  "约_approximately": [
+    {
+      "zh": "大约有五十个人来了。",
+      "py": "Dàyuē yǒu wǔshí gè rén lái le.",
+      "en": "Approximately fifty people came."
+    },
+    {
+      "zh": "从这儿到学校约二十分钟。",
+      "py": "Cóng zhèr dào xuéxiào yuē èrshí fēnzhōng.",
+      "en": "It takes approximately twenty minutes from here to school."
+    }
+  ],
+  "拍_photograph": [
+    {
+      "zh": "他用手机拍了一张照片。",
+      "py": "Tā yòng shǒujī pāi le yì zhāng zhàopiàn.",
+      "en": "He snapped a photo with his phone."
+    },
+    {
+      "zh": "我拍了几张风景照。",
+      "py": "Wǒ pāi le jǐ zhāng fēngjǐng zhào.",
+      "en": "I snapped a few landscape photos."
+    }
   ]
 }
