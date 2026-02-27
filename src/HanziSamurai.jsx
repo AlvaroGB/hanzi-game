@@ -3364,6 +3364,7 @@ export default function HanziSamurai() {
   const [feedbackText, setFeedbackText] = useState('');
   const [feedbackSent, setFeedbackSent] = useState(false);
   const [feedbackSource, setFeedbackSource] = useState('menu'); // 'menu' | 'vocab' — tracks where feedback was triggered
+  const [feedbackCardCtx, setFeedbackCardCtx] = useState(null); // hidden card context appended on submit only
   const [showNews, setShowNews] = useState(false);
   const [screenShakeEnabled, setScreenShakeEnabled] = useState(true);
   const [slowMoEnabled, setSlowMoEnabled] = useState(true);
@@ -8412,7 +8413,7 @@ export default function HanziSamurai() {
             📰
           </button>
           <button
-            onClick={(e) => { e.stopPropagation(); setFeedbackSource('menu'); setShowFeedback(true); setFeedbackText(''); setFeedbackSent(false); }}
+            onClick={(e) => { e.stopPropagation(); setFeedbackSource('menu'); setFeedbackCardCtx(null); setShowFeedback(true); setFeedbackText(''); setFeedbackSent(false); }}
             className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-full"
             style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '15px', lineHeight: 1 }}
             title="Send Feedback"
@@ -10170,7 +10171,7 @@ export default function HanziSamurai() {
                         <div className="text-xs md:text-base text-stone-400 leading-tight truncate">{dv.english}</div>
                       </div>
                       <button onClick={() => speakChinese(dv.hanzi)} className="shrink-0 w-6 h-6 md:w-9 md:h-9 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-xs md:text-base transition-colors">🔊</button>
-                      <button onClick={() => { setFeedbackSource('vocab'); setFeedbackText(`[${dv.id}] ${dv.hanzi} — ${dv.english}\n`); setFeedbackSent(false); setShowFeedback(true); }} className="shrink-0 w-6 h-6 md:w-9 md:h-9 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-[10px] md:text-sm transition-colors" title="Report issue with this word">💬</button>
+                      <button onClick={() => { setFeedbackSource('vocab'); setFeedbackCardCtx(`[${dv.id}] ${dv.hanzi} — ${dv.english}`); setFeedbackText(''); setFeedbackSent(false); setShowFeedback(true); }} className="shrink-0 w-6 h-6 md:w-9 md:h-9 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-[10px] md:text-sm transition-colors" title="Report issue with this word">💬</button>
                       <button onClick={() => { setSwipeAnim(null); setVocabDetail(null); setVocabDetailOrigin(null); }} className="shrink-0 text-stone-600 hover:text-stone-400 text-xs md:text-base transition-colors">✕</button>
                     </div>
                     {/* Badges row */}
@@ -10255,7 +10256,7 @@ export default function HanziSamurai() {
                     onClick={() => speakChinese(dv.hanzi)}
                     className="shrink-0 w-7 h-7 md:w-10 md:h-10 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-xs md:text-base transition-colors"
                   >🔊</button>
-                  <button onClick={() => { setFeedbackSource('vocab'); setFeedbackText(`[${dv.id}] ${dv.hanzi} — ${dv.english}\n`); setFeedbackSent(false); setShowFeedback(true); }} className="shrink-0 w-7 h-7 md:w-10 md:h-10 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-[10px] md:text-sm transition-colors" title="Report issue with this word">💬</button>
+                  <button onClick={() => { setFeedbackSource('vocab'); setFeedbackCardCtx(`[${dv.id}] ${dv.hanzi} — ${dv.english}`); setFeedbackText(''); setFeedbackSent(false); setShowFeedback(true); }} className="shrink-0 w-7 h-7 md:w-10 md:h-10 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-[10px] md:text-sm transition-colors" title="Report issue with this word">💬</button>
                   <button onClick={() => { setSwipeAnim(null); setVocabDetail(null); setVocabDetailOrigin(null); }} className="shrink-0 text-stone-600 hover:text-stone-400 text-xs md:text-base transition-colors ml-0.5">✕</button>
                 </div>
 
@@ -10418,14 +10419,16 @@ export default function HanziSamurai() {
                               <div className="space-y-1.5">
                                 <div className="flex items-center justify-between">
                                   <p className="text-[10px] md:text-xs text-amber-400/70 font-medium uppercase tracking-wider">With object <span className="text-cyan-400/60">(highlighted)</span></p>
-                                  <button onClick={() => setVtGrammarTip(true)} className="text-[9px] md:text-[11px] text-stone-500 hover:text-stone-300 transition-colors underline decoration-dotted underline-offset-2">What's an object?</button>
+                                  <button onClick={(e) => { e.stopPropagation(); setVtGrammarTip(true); }} className="text-[9px] md:text-[11px] text-stone-500 hover:text-stone-300 transition-colors underline decoration-dotted underline-offset-2">What's an object?</button>
                                 </div>
                                 {vtExs.map(renderVtEx)}
                               </div>
                             )}
                             {viExs.length > 0 && (
                               <div className="space-y-1.5">
-                                <p className="text-[10px] md:text-xs text-amber-400/70 font-medium uppercase tracking-wider">Without object (intransitive)</p>
+                                <div className="flex items-center">
+                                  <p className="text-[10px] md:text-xs text-amber-400/70 font-medium uppercase tracking-wider">Without object</p>
+                                </div>
                                 {viExs.map(renderViEx)}
                               </div>
                             )}
@@ -10682,6 +10685,7 @@ export default function HanziSamurai() {
                         submitFeedback({
                           message: feedbackText.trim(),
                           source: feedbackSource,
+                          ...(feedbackCardCtx ? { card: feedbackCardCtx } : {}),
                           stage: stageNum,
                           words: Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length,
                           hsk: hskLevels ? hskLevels.map((on, i) => on ? i + 1 : null).filter(Boolean).join('+') : 'auto',
@@ -12386,19 +12390,7 @@ export default function HanziSamurai() {
         {enrichment.confusables && enrichment.confusables.length > 0 && (
           <div className="rounded-lg bg-amber-950/30 border border-amber-600/20 overflow-hidden">
             <button onClick={(e) => { e.stopPropagation(); setVisionsConfusExpanded(prev => !prev); }} className="w-full flex items-center justify-between px-3 md:px-4 py-1.5 md:py-2 cursor-pointer hover:bg-amber-900/20 transition-colors">
-              <div className="flex items-center gap-1.5 md:gap-2">
-                <span className="text-amber-500/70 text-[11px] md:text-sm uppercase tracking-wider font-bold shrink-0">Looks like</span>
-                {enrichment.confusables.map((c, ci) => (
-                  <React.Fragment key={ci}>
-                    {ci > 0 && <span className="text-stone-700">·</span>}
-                    <span className="text-white text-lg md:text-2xl font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{c.char}</span>
-                    <span className="text-amber-400/40 text-xs">≈</span>
-                    {c.confusables.slice(0, 3).map((cf, fi) => (
-                      <span key={fi} className="text-amber-300/70 text-lg md:text-2xl" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{cf.char || cf}</span>
-                    ))}
-                  </React.Fragment>
-                ))}
-              </div>
+              <span className="text-amber-500/70 text-[11px] md:text-sm uppercase tracking-wider font-bold">Looks like</span>
               <span className={`text-amber-500/40 text-[11px] md:text-xs transition-transform ${visionsConfusExpanded ? 'rotate-180' : ''}`}>▼</span>
             </button>
             {visionsConfusExpanded && (
@@ -12505,7 +12497,9 @@ export default function HanziSamurai() {
                 )}
                 {viExamples.length > 0 && (
                   <div className="space-y-1.5">
-                    <p className="text-[10px] md:text-xs text-amber-400/70 font-medium uppercase tracking-wider px-1">Without object</p>
+                    <div className="flex items-center px-1">
+                      <p className="text-[10px] md:text-xs text-amber-400/70 font-medium uppercase tracking-wider">Without object</p>
+                    </div>
                     {viExamples.map((ex, i) => (
                       <div key={`vi-${i}`} className="rounded-lg px-3 md:px-4 py-1.5 md:py-2.5 bg-stone-900/50 border border-stone-800/30 text-left">
                         <p className="text-xs md:text-base text-white leading-snug">{ex.zh}</p>
@@ -12829,11 +12823,11 @@ export default function HanziSamurai() {
             activeRecall: ['You see the English meaning.', 'Try to remember the hanzi and pinyin, then tap to check.', 'Builds your ability to produce Chinese from memory.'],
             recognition: ['You see the Chinese character.', 'Try to recall the pinyin and meaning, then tap to check.', 'Strengthens reading comprehension.'],
             listening: ['You hear the Chinese word spoken aloud.', 'Try to identify the word, then tap to reveal it.', 'Trains your ear for spoken Mandarin.'],
-            measureWord: ['Match the noun with its correct measure word (量词).', 'Tap the right answer from the options.', 'Essential for natural-sounding Chinese.'],
-            antonym: ['Find the opposite of the word shown.', 'Tap the correct antonym from the options.', 'Expands your vocabulary through word relationships.'],
-            cloze: ['Fill in the missing word in a Chinese sentence.', 'Pick the word that completes the sentence.', 'Builds sentence-level understanding.'],
-            charMeaning: ['Break down a word into its component characters.', 'Match each character to its meaning.', 'Deepens understanding of how words are built.'],
-            grammar: ['Apply a grammar pattern correctly.', 'Choose the right structure for the sentence.', 'Strengthens your grasp of Chinese grammar.'],
+            measureWord: ['You see a noun — try to recall its measure word (量词).', 'Then tap to check your answer.', 'Essential for natural-sounding Chinese.'],
+            antonym: ['You see a word — try to think of its opposite.', 'Then tap to check your answer.', 'Expands your vocabulary through word relationships.'],
+            cloze: ['A sentence is missing a word — try to guess it.', 'Then tap to reveal the answer.', 'Builds sentence-level understanding.'],
+            charMeaning: ['You see a word — try to recall what each character means.', 'Then tap to check the breakdown.', 'Deepens understanding of how words are built.'],
+            grammar: ['You see a grammar pattern — try to recall how it works.', 'Then tap to check the structure.', 'Strengthens your grasp of Chinese grammar.'],
           };
           const [icon, label] = modeLabels[visionsDrillIntro.mode] || ['✨', visionsDrillIntro.mode];
           const instructions = modeInstructions[visionsDrillIntro.mode] || ['Tap the card, then rate yourself.', '', ''];
@@ -12845,7 +12839,7 @@ export default function HanziSamurai() {
                 <div className="space-y-1.5 mb-5">
                   {instructions[0] && <p className="text-stone-300 text-sm">{instructions[0]}</p>}
                   {instructions[1] && <p className="text-stone-400 text-sm">{instructions[1]}</p>}
-                  {instructions[2] && <p className="text-violet-400/70 text-xs mt-2 italic">{instructions[2]}</p>}
+                  {instructions[2] && <p className="text-emerald-400/70 text-xs mt-2 italic">⚡ {instructions[2]}</p>}
                 </div>
                 <p className="text-stone-600 text-xs tracking-wider uppercase animate-pulse">Tap to start</p>
               </div>
