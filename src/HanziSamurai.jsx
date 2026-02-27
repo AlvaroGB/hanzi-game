@@ -3399,6 +3399,7 @@ export default function HanziSamurai() {
   const [visionsBatchIndex, setVisionsBatchIndex] = useState(0);
   const [visionsSmartMix, setVisionsSmartMix] = useState(false); // true when in Smart Mix mode
   const [visionsFamilyExpanded, setVisionsFamilyExpanded] = useState(false); // collapsible families on card back
+  const [visionsConfusExpanded, setVisionsConfusExpanded] = useState(false); // collapsible confusables on card back
   const [visionsUnlockAnim, setVisionsUnlockAnim] = useState(null); // {vocab} when a new word is unlocked
   const [visionsDrillIntro, setVisionsDrillIntro] = useState(null); // {mode, skill} — brief interstitial on drill type change
   const visionsAutoPlayRef = useRef(-1);
@@ -8517,7 +8518,7 @@ export default function HanziSamurai() {
                   setVisionsFlipped(false);
                   setVisionsTransitioning(false);
                   setVisionsResults([]);
-                  setVisionsFamilyExpanded(false);
+                  setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false);
                   setVisionsUnlockAnim(null);
                   setVisionsDrillIntro({ mode: boundaries[0].mode, skill: boundaries[0].skill });
                   // Drill intro dismissed by tap (see overlay onClick)
@@ -10357,12 +10358,22 @@ export default function HanziSamurai() {
                         if (vIdx === -1) return zh;
                         const before = zh.slice(0, vIdx);
                         const after = zh.slice(vIdx + verb.length);
-                        // Extract object: text after verb until first major punctuation, skipping aspect particles
                         let rest = after;
-                        const stopIdx = rest.search(/[，。？！；]/);
+                        // Stop at major punctuation
+                        const stopIdx = rest.search(/[，。？！；：]/);
                         if (stopIdx !== -1) rest = rest.slice(0, stopIdx);
-                        rest = rest.replace(/^[了过着]/, '');
-                        rest = rest.replace(/[吧呢吗啊啦嘛]+$/, '');
+                        // Skip leading aspect particles (了过着) + directional complements
+                        rest = rest.replace(/^[了过着]+/, '');
+                        // If starts with complement marker 得 or locative/directional prep, no object to highlight
+                        if (/^[得在到向从]/.test(rest)) {
+                          return <>{before}<span className="text-amber-300 font-bold">{verb}</span>{after}</>;
+                        }
+                        // Stop at complement marker 得 or locative 在/到 within object text
+                        const compIdx = rest.search(/[得在到]/);
+                        if (compIdx > 0) rest = rest.slice(0, compIdx);
+                        // Strip trailing sentence/modal particles
+                        rest = rest.replace(/[吧呢吗啊啦嘛了的]+$/, '');
+                        rest = rest.trim();
                         if (rest.length > 0) {
                           const objStart = after.indexOf(rest);
                           return <>{before}<span className="text-amber-300 font-bold">{verb}</span>{after.slice(0, objStart)}<span className="text-cyan-300 font-medium">{rest}</span>{after.slice(objStart + rest.length)}</>;
@@ -10405,16 +10416,16 @@ export default function HanziSamurai() {
                           <>
                             {vtExs.length > 0 && (
                               <div className="space-y-1.5">
-                                <div className="flex items-center gap-2">
-                                  <p className="text-[10px] md:text-xs text-amber-400/60 font-medium uppercase tracking-wider">With object <span className="text-cyan-400/50">(highlighted)</span></p>
-                                  <button onClick={() => setVtGrammarTip(true)} className="text-[9px] md:text-[11px] text-cyan-400/50 hover:text-cyan-300/70 transition-colors underline decoration-dotted underline-offset-2">What's an object?</button>
+                                <div className="flex items-center justify-between">
+                                  <p className="text-[10px] md:text-xs text-amber-400/70 font-medium uppercase tracking-wider">With object <span className="text-cyan-400/60">(highlighted)</span></p>
+                                  <button onClick={() => setVtGrammarTip(true)} className="text-[9px] md:text-[11px] text-stone-500 hover:text-stone-300 transition-colors underline decoration-dotted underline-offset-2">What's an object?</button>
                                 </div>
                                 {vtExs.map(renderVtEx)}
                               </div>
                             )}
                             {viExs.length > 0 && (
                               <div className="space-y-1.5">
-                                <p className="text-[10px] md:text-xs text-sky-400/60 font-medium uppercase tracking-wider">Without object (intransitive)</p>
+                                <p className="text-[10px] md:text-xs text-amber-400/70 font-medium uppercase tracking-wider">Without object (intransitive)</p>
                                 {viExs.map(renderViEx)}
                               </div>
                             )}
@@ -11867,7 +11878,7 @@ export default function HanziSamurai() {
           }
           setTimeout(() => {
             setVisionsFlipped(false);
-            setVisionsFamilyExpanded(false);
+            setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false);
             setVisionsIndex(nextIdx);
             visionsCardStartRef.current = Date.now();
             requestAnimationFrame(() => setVisionsTransitioning(false));
@@ -11938,7 +11949,7 @@ export default function HanziSamurai() {
         }
         setTimeout(() => {
           setVisionsFlipped(false);
-          setVisionsFamilyExpanded(false);
+          setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false);
           setVisionsIndex(nextIdx);
           visionsCardStartRef.current = Date.now(); // reset timer for next card
           requestAnimationFrame(() => setVisionsTransitioning(false));
@@ -12012,7 +12023,7 @@ export default function HanziSamurai() {
         measureWord = MW_DEFS[mwKey] || null;
       }
       const disambigHint = getDisambiguationHint(vocab);
-      const confusables = getConfusablesForWord(vocab.hanzi);
+      const confusables = getConfusablesForWord(vocab.hanzi, VOCAB_BY_ID);
       return { hskColor, hskLabel, typeStyle, breakdown, antonym, family, exampleSentences, measureWord, disambigHint, transitivity: vocab.transitivity, confusables };
     };
 
@@ -12371,22 +12382,52 @@ export default function HanziSamurai() {
             </div>
           </div>
         )}
-        {/* Confusables — easily confused characters */}
+        {/* Confusables — easily confused characters, expandable */}
         {enrichment.confusables && enrichment.confusables.length > 0 && (
-          <div className="rounded-lg px-3 md:px-4 py-1.5 md:py-2 bg-amber-950/30 border border-amber-600/20">
-            <div className="flex items-center justify-center gap-1.5 md:gap-2 flex-wrap">
-              <span className="text-amber-500/70 text-[11px] md:text-sm uppercase tracking-wider font-bold shrink-0">Looks like</span>
-              {enrichment.confusables.map((c, ci) => (
-                <span key={ci} className="flex items-center gap-1">
-                  <span className="text-white text-sm md:text-base font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{c.char}</span>
-                  <span className="text-amber-400/50 text-[11px] md:text-xs">≈</span>
-                  {c.confusables.slice(0, 3).map((cf, fi) => (
-                    <span key={fi} className="text-amber-300/70 text-sm md:text-base" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{cf}</span>
+          <div className="rounded-lg bg-amber-950/30 border border-amber-600/20 overflow-hidden">
+            <button onClick={(e) => { e.stopPropagation(); setVisionsConfusExpanded(prev => !prev); }} className="w-full flex items-center justify-between px-3 md:px-4 py-1.5 md:py-2 cursor-pointer hover:bg-amber-900/20 transition-colors">
+              <div className="flex items-center gap-1.5 md:gap-2">
+                <span className="text-amber-500/70 text-[11px] md:text-sm uppercase tracking-wider font-bold shrink-0">Looks like</span>
+                {enrichment.confusables.map((c, ci) => (
+                  <React.Fragment key={ci}>
+                    {ci > 0 && <span className="text-stone-700">·</span>}
+                    <span className="text-white text-lg md:text-2xl font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{c.char}</span>
+                    <span className="text-amber-400/40 text-xs">≈</span>
+                    {c.confusables.slice(0, 3).map((cf, fi) => (
+                      <span key={fi} className="text-amber-300/70 text-lg md:text-2xl" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{cf.char || cf}</span>
+                    ))}
+                  </React.Fragment>
+                ))}
+              </div>
+              <span className={`text-amber-500/40 text-[11px] md:text-xs transition-transform ${visionsConfusExpanded ? 'rotate-180' : ''}`}>▼</span>
+            </button>
+            {visionsConfusExpanded && (
+              <div className="px-3 md:px-4 pb-2 md:pb-3">
+                <div className="space-y-2">
+                  {enrichment.confusables.map((c, ci) => (
+                    <div key={ci} className="space-y-1">
+                      {c.confusables.slice(0, 4).map((cf, fi) => {
+                        const cfChar = cf.char || cf;
+                        const cfPinyin = cf.pinyin || null;
+                        const cfEnglish = cf.english || null;
+                        return (
+                          <div key={fi} className="flex items-center gap-2 md:gap-3 bg-amber-900/15 border border-amber-700/15 rounded-lg px-3 md:px-4 py-1.5 md:py-2">
+                            <span className="text-white text-2xl md:text-3xl font-bold shrink-0 w-9 md:w-11 text-center" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{c.char}</span>
+                            <span className="text-amber-500/40 text-sm md:text-base shrink-0">vs</span>
+                            <span className="text-amber-200 text-2xl md:text-3xl font-bold shrink-0 w-9 md:w-11 text-center" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{cfChar}</span>
+                            <div className="min-w-0 flex-1">
+                              {cfPinyin && <p className="text-amber-400/70 text-xs md:text-sm leading-tight">{cfPinyin}</p>}
+                              {cfEnglish && <p className="text-stone-500 text-[10px] md:text-xs leading-tight truncate">{cfEnglish}</p>}
+                              {!cfPinyin && !cfEnglish && <p className="text-stone-600 text-[10px] md:text-xs italic">rare / non-HSK</p>}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
                   ))}
-                  {ci < enrichment.confusables.length - 1 && <span className="text-stone-700 mx-0.5">·</span>}
-                </span>
-              ))}
-            </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
         {/* Family — collapsible, collapsed by default */}
@@ -12426,10 +12467,16 @@ export default function HanziSamurai() {
             const before = zh.slice(0, vIdx);
             const after = zh.slice(vIdx + verb.length);
             let rest = after;
-            const stopIdx = rest.search(/[，。？！；]/);
+            const stopIdx = rest.search(/[，。？！；：]/);
             if (stopIdx !== -1) rest = rest.slice(0, stopIdx);
-            rest = rest.replace(/^[了过着]/, '');
-            rest = rest.replace(/[吧呢吗啊啦嘛]+$/, '');
+            rest = rest.replace(/^[了过着]+/, '');
+            if (/^[得在到向从]/.test(rest)) {
+              return <>{before}<span className="text-amber-300 font-bold">{verb}</span>{after}</>;
+            }
+            const compIdx = rest.search(/[得在到]/);
+            if (compIdx > 0) rest = rest.slice(0, compIdx);
+            rest = rest.replace(/[吧呢吗啊啦嘛了的]+$/, '');
+            rest = rest.trim();
             if (rest.length > 0) {
               const objStart = after.indexOf(rest);
               return <>{before}<span className="text-amber-300 font-bold">{verb}</span>{after.slice(0, objStart)}<span className="text-cyan-300 font-medium">{rest}</span>{after.slice(objStart + rest.length)}</>;
@@ -12443,9 +12490,9 @@ export default function HanziSamurai() {
               <div className="space-y-2">
                 {vtExamples.length > 0 && (
                   <div className="space-y-1.5">
-                    <div className="flex items-center gap-2 px-1">
-                      <p className="text-[10px] md:text-xs text-amber-400/60 font-medium uppercase tracking-wider">With object <span className="text-cyan-400/50">(highlighted)</span></p>
-                      <button onClick={(e) => { e.stopPropagation(); setVtGrammarTip(true); }} className="text-[9px] md:text-[11px] text-cyan-400/50 hover:text-cyan-300/70 transition-colors underline decoration-dotted underline-offset-2">What's an object?</button>
+                    <div className="flex items-center justify-between px-1">
+                      <p className="text-[10px] md:text-xs text-amber-400/70 font-medium uppercase tracking-wider">With object <span className="text-cyan-400/60">(highlighted)</span></p>
+                      <button onClick={(e) => { e.stopPropagation(); setVtGrammarTip(true); }} className="text-[9px] md:text-[11px] text-stone-500 hover:text-stone-300 transition-colors underline decoration-dotted underline-offset-2">What's an object?</button>
                     </div>
                     {vtExamples.map((ex, i) => (
                       <div key={`vt-${i}`} className="rounded-lg px-3 md:px-4 py-1.5 md:py-2.5 bg-stone-900/50 border border-stone-800/30 text-left">
@@ -12458,7 +12505,7 @@ export default function HanziSamurai() {
                 )}
                 {viExamples.length > 0 && (
                   <div className="space-y-1.5">
-                    <p className="text-[10px] md:text-xs text-sky-400/60 font-medium uppercase tracking-wider px-1">Without object</p>
+                    <p className="text-[10px] md:text-xs text-amber-400/70 font-medium uppercase tracking-wider px-1">Without object</p>
                     {viExamples.map((ex, i) => (
                       <div key={`vi-${i}`} className="rounded-lg px-3 md:px-4 py-1.5 md:py-2.5 bg-stone-900/50 border border-stone-800/30 text-left">
                         <p className="text-xs md:text-base text-white leading-snug">{ex.zh}</p>
