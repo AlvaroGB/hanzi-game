@@ -12221,7 +12221,8 @@ export default function HanziSamurai() {
     // Listening mode auto-play
     if (visionsMode === 'listening' && !visionsFlipped && currentVocab && visionsAutoPlayRef.current !== visionsIndex) {
       visionsAutoPlayRef.current = visionsIndex;
-      setTimeout(() => speakChinese(currentVocab.hanzi), 400);
+      const hanziToSpeak = currentVocab.hanzi;
+      setTimeout(() => { if (gameState === 'visions') speakChinese(hanziToSpeak); }, 400);
     }
 
     // ── MODE SELECT ──
@@ -13265,6 +13266,15 @@ export default function HanziSamurai() {
     const totalExercises = sentenceExercises.length;
     const isLastExercise = sentenceIndex >= totalExercises - 1;
 
+    // Guard: if exercise is undefined (exhausted array), finish the forge
+    if (!exercise) {
+      return (
+        <div className="w-full h-full flex items-center justify-center" style={{ background: '#0f0a06' }}>
+          <button onClick={() => { setGameState('menu'); setSentenceExercises([]); setSentenceIndex(0); }} className="text-amber-400 text-lg font-bold px-6 py-3 rounded-lg border border-amber-700/50 bg-amber-950/30">Return to Menu</button>
+        </div>
+      );
+    }
+
     // Spice color for progress bar + accents
     const SPICE_COLORS = { 1: '74,222,128', 2: '251,191,36', 3: '251,146,60', 4: '239,68,68', 5: '244,63,94' };
     const spiceRgb = SPICE_COLORS[forgeSpice] || '251,146,60';
@@ -13617,7 +13627,8 @@ export default function HanziSamurai() {
     // Auto-play audio for listening exercises
     if (exercise?.type === 'listening' && sentenceIndex !== listeningPlayedRef.current && !sentenceFeedback) {
       listeningPlayedRef.current = sentenceIndex;
-      setTimeout(() => speakChinese(exercise.audioWord), 400);
+      const wordToSpeak = exercise.audioWord;
+      setTimeout(() => { if (gameState === 'sentenceForge') speakChinese(wordToSpeak); }, 400);
     }
 
     // Derived spice colors for the vibrant redesign
