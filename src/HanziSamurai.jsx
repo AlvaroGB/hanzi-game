@@ -3932,7 +3932,7 @@ export default function HanziSamurai() {
     if (!s || s.stageComplete) return;
 
     // Dismiss stage intro on any touch
-    if (s.stageIntro) { s.stageIntro = false; s.stageIntroFade = 30; return; }
+    if (s.stageIntro) { s.stageIntro = false; s.stageIntroFade = 30; /* continue rather than returning; treat this touch normally */ }
 
     if (action === 'left') touchRef.current.left = true;
     if (action === 'right') touchRef.current.right = true;
@@ -4108,6 +4108,9 @@ export default function HanziSamurai() {
       // Victory sequence
       victoryTimer: -1,
     };
+    // clear any leftover input state from previous stage so controls never stick
+    touchRef.current = { left: false, right: false, jump: false, skills: [false, false, false, false] };
+    joystickRef.current = { active: false, startX: 0, startY: 0, currentX: 0, currentY: 0, jumpTriggered: false };
     setPlayerHP(5);
     setScrollBanners([]);
     setDialogueCapture(null);
@@ -9987,6 +9990,42 @@ export default function HanziSamurai() {
             ? {}
             : { animation: 'fadeInUp 0.2s ease-out' };
 
+          {/* ===== OBJECT GRAMMAR OVERLAY (global) ===== */}
+          {vtGrammarTip && (
+            <div
+              className="fixed inset-0 z-[60] flex items-center justify-center"
+              style={{ background: 'rgba(20,12,8,0.85)', backdropFilter: 'blur(4px)' }}
+              onClick={() => setVtGrammarTip(false)}
+            >
+              <div className="rounded-xl p-5 w-80 max-w-[90vw]" style={{ background: 'linear-gradient(160deg, #1a1c24 0%, #14161e 100%)', border: '1px solid #2a3a4a', boxShadow: '0 8px 32px rgba(0,0,0,0.5)' }} onClick={e => e.stopPropagation()}>
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-sm font-bold tracking-wide text-cyan-300" style={{ fontFamily: 'Cinzel, serif' }}>What's an Object?</h3>
+                  <button onClick={() => setVtGrammarTip(false)} className="text-sm text-stone-500 hover:text-stone-300 transition-colors" style={{ padding: 0, background: 'none', border: 'none' }}>✕</button>
+                </div>
+                <div className="space-y-2.5 text-[11px] md:text-xs leading-relaxed text-stone-300">
+                  <p>The <span className="text-cyan-300 font-medium">object</span> is the thing or person that receives the action of the verb.</p>
+                  <div className="bg-stone-900/60 rounded-lg px-3 py-2 space-y-1.5 border border-stone-800/40">
+                    <p className="text-white">我 <span className="text-amber-300 font-bold">吃</span> <span className="text-cyan-300 font-medium">苹果</span>。</p>
+                    <p className="text-stone-500">I <span className="text-amber-300/70">eat</span> <span className="text-cyan-300/70">an apple</span>.</p>
+                    <p className="text-stone-600 text-[10px]">Subject + <span className="text-amber-300/50">Verb</span> + <span className="text-cyan-300/50">Object</span></p>
+                  </div>
+                  <p>Some verbs can work <span className="font-medium text-amber-300/80">with</span> an object (transitive) or <span className="font-medium text-sky-300/80">without</span> one (intransitive):</p>
+                  <div className="bg-stone-900/60 rounded-lg px-3 py-2 space-y-1.5 border border-stone-800/40">
+                    <div>
+                      <p className="text-white">她 <span className="text-amber-300 font-bold">唱</span> <span className="text-cyan-300 font-medium">歌</span>。</p>
+                      <p className="text-stone-500 text-[10px]">She <span className="text-amber-300/70">sings</span> <span className="text-cyan-300/70">a song</span>. (transitive)</p>
+                    </div>
+                    <div className="border-t border-stone-800/40 pt-1.5">
+                      <p className="text-white">她 <span className="text-amber-300 font-bold">唱</span> 得很好。</p>
+                      <p className="text-stone-500 text-[10px]">She <span className="text-amber-300/70">sings</span> very well. (intransitive)</p>
+                    </div>
+                  </div>
+                  <p className="text-stone-500 text-[10px]">In these examples, the <span className="text-amber-300/60">verb</span> is in gold and the <span className="text-cyan-300/60">object</span> is in blue.</p>
+                </div>
+                <button onClick={() => setVtGrammarTip(false)} className="mt-4 w-full py-1.5 rounded text-xs font-bold text-cyan-200 transition-all" style={{ background: '#1a2a3a', border: '1px solid #2a3a4a' }}>Got it</button>
+              </div>
+            </div>
+          )}
           // ── Reusable section renderers (used in different panes for portrait vs landscape) ──
           const renderSynonyms = () => {
             if (!SYNONYM_MAP.has(dv.id)) return null;
@@ -10797,38 +10836,6 @@ export default function HanziSamurai() {
                 </>
               )}
             </div>
-          {/* "What's an object?" grammar tip overlay — INSIDE modal so stacking context works */}
-          {vtGrammarTip && (
-            <div className="absolute inset-0 flex items-center justify-center z-[60] rounded-xl" style={{ background: 'rgba(20,12,8,0.85)', backdropFilter: 'blur(4px)' }} onClick={() => setVtGrammarTip(false)}>
-              <div className="rounded-xl p-5 w-80 max-w-[90vw]" style={{ background: 'linear-gradient(160deg, #1a1c24 0%, #14161e 100%)', border: '1px solid #2a3a4a', boxShadow: '0 8px 32px rgba(0,0,0,0.5)' }} onClick={e => e.stopPropagation()}>
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-sm font-bold tracking-wide text-cyan-300" style={{ fontFamily: 'Cinzel, serif' }}>What's an Object?</h3>
-                  <button onClick={() => setVtGrammarTip(false)} className="text-sm text-stone-500 hover:text-stone-300 transition-colors" style={{ padding: 0, background: 'none', border: 'none' }}>✕</button>
-                </div>
-                <div className="space-y-2.5 text-[11px] md:text-xs leading-relaxed text-stone-300">
-                  <p>The <span className="text-cyan-300 font-medium">object</span> is the thing or person that receives the action of the verb.</p>
-                  <div className="bg-stone-900/60 rounded-lg px-3 py-2 space-y-1.5 border border-stone-800/40">
-                    <p className="text-white">我 <span className="text-amber-300 font-bold">吃</span> <span className="text-cyan-300 font-medium">苹果</span>。</p>
-                    <p className="text-stone-500">I <span className="text-amber-300/70">eat</span> <span className="text-cyan-300/70">an apple</span>.</p>
-                    <p className="text-stone-600 text-[10px]">Subject + <span className="text-amber-300/50">Verb</span> + <span className="text-cyan-300/50">Object</span></p>
-                  </div>
-                  <p>Some verbs can work <span className="font-medium text-amber-300/80">with</span> an object (transitive) or <span className="font-medium text-sky-300/80">without</span> one (intransitive):</p>
-                  <div className="bg-stone-900/60 rounded-lg px-3 py-2 space-y-1.5 border border-stone-800/40">
-                    <div>
-                      <p className="text-white">她 <span className="text-amber-300 font-bold">唱</span> <span className="text-cyan-300 font-medium">歌</span>。</p>
-                      <p className="text-stone-500 text-[10px]">She <span className="text-amber-300/70">sings</span> <span className="text-cyan-300/70">a song</span>. (transitive)</p>
-                    </div>
-                    <div className="border-t border-stone-800/40 pt-1.5">
-                      <p className="text-white">她 <span className="text-amber-300 font-bold">唱</span> 得很好。</p>
-                      <p className="text-stone-500 text-[10px]">She <span className="text-amber-300/70">sings</span> very well. (intransitive)</p>
-                  </div>
-                </div>
-                  <p className="text-stone-500 text-[10px]">In these examples, the <span className="text-amber-300/60">verb</span> is in gold and the <span className="text-cyan-300/60">object</span> is in blue.</p>
-                </div>
-                <button onClick={() => setVtGrammarTip(false)} className="mt-4 w-full py-1.5 rounded text-xs font-bold text-cyan-200 transition-all" style={{ background: '#1a2a3a', border: '1px solid #2a3a4a' }}>Got it</button>
-              </div>
-            </div>
-          )}
           </div>
         )}
       </div>
@@ -14571,7 +14578,11 @@ export default function HanziSamurai() {
               tryFullscreen();
               // Dismiss stage intro on any touch (including joystick zone)
               const s = sRef.current;
-              if (s && s.stageIntro) { s.stageIntro = false; s.stageIntroFade = 30; return; }
+              if (s && s.stageIntro) {
+                s.stageIntro = false;
+                s.stageIntroFade = 30;
+                // fall through so the initial contact also activates joystick
+              }
               const touch = e.touches[0];
               const rect = e.currentTarget.getBoundingClientRect();
               joystickRef.current.active = true;
