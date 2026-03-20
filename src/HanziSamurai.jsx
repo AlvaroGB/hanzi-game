@@ -8630,6 +8630,16 @@ export default function HanziSamurai() {
               </button>
             </div>
 
+            {/* Tea House — AI conversation mode */}
+            <button
+              onClick={menuAction(() => setGameState('voiceChat'))}
+              className={`w-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-2.5'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
+              style={{ background: 'rgba(40,28,18,0.9)', color: '#c8a868', border: '1px solid rgba(200,160,80,0.3)' }}
+            >
+              <span className="block">🍵 Tea House</span>
+              <span className="block text-[9px] font-normal" style={{ color: '#8a7050' }}>Chat in Chinese with Yun</span>
+            </button>
+
             {/* Divider */}
             <div style={{ height: '1px', background: 'linear-gradient(90deg, transparent, #5a4030, transparent)', margin: '0' }} />
 
@@ -8756,7 +8766,7 @@ export default function HanziSamurai() {
             { icon: '📖', title: 'Vocabulary', body: 'Browse every word and phrase you\'ve collected. Tap any word to see example sentences with pinyin, listen to pronunciation, and track your mastery level. Switch to the Battle Cries tab to review collected phrases.' },
             { icon: '🔮', title: 'Visions', body: 'After studying 15+ words, unlock Visions — Anki-style flashcards with Smart Mix: Active Recall, Recognition, Listening, plus bonus drills like Sentence Cloze, Measure Words, Antonyms, and Grammar rules. Rate each card to update your SRS mastery.' },
             { icon: '⚒', title: 'Forge', body: 'Once you\'ve studied 50+ words, unlock the Forge — practice combining words into sentences. Fill in blanks, arrange word tiles, pick translations, and learn Chinese grammar patterns — all using sentences built from words you\'ve already learned.' },
-            /* Tea House — hidden from feature list until re-enabled */
+            { icon: '🍵', title: 'Tea House', body: 'Chat in Chinese with Yun — a friendly local from Chengdu who works at a tea house. She meets you at your level, weaves in words you\'re struggling with, and remembers what you\'ve talked about. Play games like Echo, Finish the Sentence, or What Am I? for structured practice.' },
             { icon: '🧠', title: 'Spaced Repetition', body: 'After each stage, rate how well you remembered each word. The game uses spaced repetition to prioritize words you find harder — so you review what you need most, right when you need it.' },
           ];
           const step = Math.min(howToPlayStep, slides.length - 1);
@@ -11112,11 +11122,12 @@ export default function HanziSamurai() {
     };
 
     // ── Helper: send message to AI ──
-    const sendChatMessage = async (userText, gameModeOverride) => {
+    // hidden=true sends the message to the API without showing it in chat (used for game start triggers)
+    const sendChatMessage = async (userText, gameModeOverride, hidden = false) => {
       if (!userText.trim() || chatLoading) return;
       const userMsg = { role: 'user', content: userText.trim(), timestamp: Date.now() };
-      const newMessages = [...chatMessages, userMsg];
-      setChatMessages(newMessages);
+      const messagesWithTrigger = [...chatMessages, userMsg];
+      if (!hidden) setChatMessages(messagesWithTrigger);
       setChatInput('');
       setChatTranscript('');
       setChatLoading(true);
@@ -11124,7 +11135,7 @@ export default function HanziSamurai() {
 
       try {
         const vocabContext = buildVocabContext();
-        const apiMessages = newMessages.map(m => ({ role: m.role, content: m.content }));
+        const apiMessages = messagesWithTrigger.map(m => ({ role: m.role, content: m.content }));
         const resp = await fetch('/api/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -11461,7 +11472,7 @@ export default function HanziSamurai() {
                           setChatGamePicker(false);
                           setChatGameMode(g.id);
                           setChatGameData({ score: 0, round: 0 });
-                          sendChatMessage(`Let's play ${g.id}!`, g.id);
+                          sendChatMessage(`Start the ${g.id} game now`, g.id, true);
                         }}
                         disabled={chatGameMode === g.id}
                         className="w-full text-left px-3 py-2 text-xs hover:bg-stone-800/50 transition-colors"
@@ -11661,7 +11672,7 @@ export default function HanziSamurai() {
               <div className="text-center py-3 px-4">
                 <p className="text-xs text-red-400/80 mb-2">{chatError}</p>
                 <div className="flex justify-center gap-3">
-                  <button onClick={() => { setChatError(null); sendChatMessage(chatMessages.length === 0 ? '你好！' : chatMessages[chatMessages.length - 1]?.content || '你好'); }} className="text-xs text-amber-400 px-3 py-1 rounded bg-stone-800/50 border border-stone-700/30">Retry</button>
+                  <button onClick={() => { setChatError(null); const lastUser = [...chatMessages].reverse().find(m => m.role === 'user'); sendChatMessage(lastUser?.content || '你好！'); }} className="text-xs text-amber-400 px-3 py-1 rounded bg-stone-800/50 border border-stone-700/30">Retry</button>
                   <button onClick={() => setChatError(null)} className="text-xs text-stone-500 px-3 py-1">Dismiss</button>
                 </div>
               </div>
