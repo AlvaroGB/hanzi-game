@@ -4108,6 +4108,9 @@ export default function HanziSamurai() {
       // Victory sequence
       victoryTimer: -1,
     };
+    // Reset touch/joystick state so stale input from the previous stage doesn't carry over
+    touchRef.current = { left: false, right: false, jump: false, skills: [false, false, false, false] };
+    joystickRef.current = { active: false, startX: 0, startY: 0, currentX: 0, currentY: 0, jumpTriggered: false };
     setPlayerHP(5);
     setScrollBanners([]);
     setDialogueCapture(null);
@@ -14580,16 +14583,20 @@ export default function HanziSamurai() {
             onTouchStart={(e) => {
               e.preventDefault();
               tryFullscreen();
-              // Dismiss stage intro on any touch (including joystick zone)
-              const s = sRef.current;
-              if (s && s.stageIntro) { s.stageIntro = false; s.stageIntroFade = 30; return; }
               const touch = e.touches[0];
-              const rect = e.currentTarget.getBoundingClientRect();
+              // Always initialize the joystick on touchstart so the move gesture works
+              // even when it simultaneously dismisses the stage intro.
+              // (Previously an early return here left active=false, causing dead movement
+              // until the player lifted and re-touched.)
               joystickRef.current.active = true;
               joystickRef.current.startX = touch.clientX;
               joystickRef.current.startY = touch.clientY;
               joystickRef.current.currentX = touch.clientX;
               joystickRef.current.currentY = touch.clientY;
+              joystickRef.current.jumpTriggered = false;
+              // Dismiss stage intro (no early return — joystick is already initialized above)
+              const s = sRef.current;
+              if (s && s.stageIntro) { s.stageIntro = false; s.stageIntroFade = 30; }
             }}
             onTouchMove={(e) => {
               e.preventDefault();
