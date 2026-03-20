@@ -3729,14 +3729,16 @@ export default function HanziSamurai() {
   }, [gameState]);
 
   // Pause all audio (music, ambient, SFX) when app is minimized / tab hidden
+  // Also re-request fullscreen on resume — Android drops fullscreen when the app
+  // is backgrounded, causing a black status-bar banner when returning.
   useEffect(() => {
     const onVisChange = () => {
       const ctx = _audioCtx;
-      if (!ctx) return;
       if (document.visibilityState === 'hidden') {
-        ctx.suspend().catch(() => {});
+        ctx?.suspend().catch(() => {});
       } else {
-        ctx.resume().catch(() => {});
+        ctx?.resume().catch(() => {});
+        tryFullscreen(); // re-acquire fullscreen after returning from background
       }
     };
     document.addEventListener('visibilitychange', onVisChange);
