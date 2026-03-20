@@ -20,31 +20,8 @@ import { BASE_W, BASE_H, H, GROUND, SKILL_COOLDOWN, LAST_STAND, ELEMENTS, STATUS
 import { newSrsCard, sm2Update, getMaxHsk, getEnabledHskLevels, selectStageHanzi, ELEMENT_VOCAB, selectStageSkills, updateSrsSkill, newMultiSrsEntry, isMultiEntry, getSkillCard, getDisplayMastery, getWeakestSkill, selectVisionsCardsMulti, applyCrossWordBonus, SKILL_PARAMS } from './utils/srs.js';
 import { SAVE_KEY, SAVE_VERSION, defaultStats, saveGame, loadGame, clearSave } from './utils/saveLoad.js';
 import { HEIGHTMAP_STEP, generateHeightmap, getGroundY, seededRandom, generateStage } from './utils/stageGeneration.js';
-// Music assets — imported as Vite assets so they are bundled into dist/assets/
-// and cannot be lost from the working tree. Vite returns hashed URLs at build time.
-import musicMenuStudy from './assets/music/menu-study.mp3';
-import musicGameplay from './assets/music/gameplay.mp3';
-import musicGameover from './assets/music/gameover.mp3';
-// SFX assets — pre-generated via ElevenLabs Sound Effects API
-import sfxJump from './assets/sfx/jump.mp3';
-import sfxCollect from './assets/sfx/collect.mp3';
-import sfxHit from './assets/sfx/hit.mp3';
-import sfxVictory from './assets/sfx/victory.mp3';
-import sfxDamage from './assets/sfx/damage.mp3';
-import sfxGameover from './assets/sfx/gameover.mp3';
-import sfxSkillFire from './assets/sfx/skill_fire.mp3';
-import sfxSkillIce from './assets/sfx/skill_ice.mp3';
-import sfxSkillLightning from './assets/sfx/skill_lightning.mp3';
-import sfxSkillStone from './assets/sfx/skill_stone.mp3';
-import sfxShieldBreak from './assets/sfx/shield_break.mp3';
-import sfxShieldDeflect from './assets/sfx/shield_deflect.mp3';
-import sfxEnemyAttack from './assets/sfx/enemy_attack.mp3';
-import sfxKunaiThrow from './assets/sfx/kunai_throw.mp3';
-import sfxHeal from './assets/sfx/heal.mp3';
-// Ambient environmental loops — subtle background atmosphere
-import ambientWind from './assets/ambient/wind.mp3';
-import ambientBirds from './assets/ambient/birds.mp3';
-import ambientNight from './assets/ambient/night.mp3';
+// ── Audio system (extracted) ──
+import AudioSystem from './systems/AudioSystem.js';
 
 // Mutable canvas width (adapts on resize)
 let W = _isMobileInit ? Math.round(H * _screenAR) : BASE_W;
@@ -625,631 +602,6 @@ const tryFullscreen = () => {
   (el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen)?.call(el)?.catch(() => {});
 };
 
-// ============================================================
-// AUDIO — single pooled AudioContext
-// ============================================================
-let _audioCtx = null;
-const getAudioCtx = () => {
-  if (!_audioCtx) {
-    try { _audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
-  }
-  if (_audioCtx && _audioCtx.state === 'suspended') _audioCtx.resume().catch(() => {});
-  return _audioCtx;
-};
-
-// ── SFX buffer system — pre-generated MP3s decoded into AudioBuffers ──
-const SFX_URLS = {
-  jump: sfxJump, collect: sfxCollect, hit: sfxHit, victory: sfxVictory,
-  damage: sfxDamage, gameover: sfxGameover, skill_fire: sfxSkillFire,
-  skill_ice: sfxSkillIce, skill_lightning: sfxSkillLightning,
-  skill_stone: sfxSkillStone, shield_break: sfxShieldBreak,
-  shield_deflect: sfxShieldDeflect, enemy_attack: sfxEnemyAttack,
-  kunai_throw: sfxKunaiThrow, heal: sfxHeal,
-};
-const _sfxBuffers = new Map(); // name → AudioBuffer
-let _sfxLoaded = false;
-
-const loadSfxBuffers = async () => {
-  if (_sfxLoaded) return;
-  _sfxLoaded = true;
-  const ctx = getAudioCtx();
-  if (!ctx) return;
-  const entries = Object.entries(SFX_URLS);
-  const results = await Promise.allSettled(entries.map(async ([name, url]) => {
-    const resp = await fetch(url);
-    const arrayBuf = await resp.arrayBuffer();
-    const audioBuf = await ctx.decodeAudioData(arrayBuf);
-    _sfxBuffers.set(name, audioBuf);
-  }));
-  const ok = results.filter(r => r.status === 'fulfilled').length;
-  if (ok < entries.length) console.warn(`SFX: loaded ${ok}/${entries.length} buffers`);
-};
-
-const playSound = (t) => {
-  // scroll_collect reuses collect
-  const name = t === 'scroll_collect' ? 'collect' : t;
-  const ctx = getAudioCtx();
-  if (!ctx) return;
-  const buf = _sfxBuffers.get(name);
-  if (!buf) return; // buffer not loaded yet — skip silently
-  try {
-    const source = ctx.createBufferSource();
-    source.buffer = buf;
-    const sfxDest = musicEngine.initialized ? musicEngine.getSfxGain() : ctx.destination;
-    source.connect(sfxDest);
-    source.start(0);
-  } catch (_) {}
-};
-
-// ============================================================
-// CHINESE SPEECH — Pre-generated MP3 (ElevenLabs) with Web Speech API fallback
-// ============================================================
-
-// ── Audio manifest & cache for pre-generated MP3 files ──
-let _audioManifest = null;
-const _audioCache = new Map(); // LRU cache of HTMLAudioElement instances
-const AUDIO_CACHE_MAX = 50;
-const AUDIO_BASE = '/audio/';
-let _currentAudio = null; // track currently playing audio for cancel
-let _speechVolScale = 1.0; // synced from component's sfxVolume state
-
-const loadAudioManifest = async () => {
-  try {
-    const resp = await fetch('/audio/manifest.json');
-    if (resp.ok) _audioManifest = await resp.json();
-  } catch (_) { /* manifest not available — will use Web Speech fallback */ }
-};
-if (typeof window !== 'undefined') loadAudioManifest();
-
-const playPregenAudio = (text, category = 'words') => {
-  if (!_audioManifest) return false;
-
-  // Look up text in the relevant manifest categories
-  const cats = category === 'cries' ? ['cries'] : ['words', 'sentences'];
-  let audioPath = null;
-  for (const cat of cats) {
-    if (_audioManifest[cat]?.[text]) {
-      audioPath = AUDIO_BASE + _audioManifest[cat][text];
-      break;
-    }
-  }
-  if (!audioPath) return false;
-
-  // Stop any currently playing audio
-  if (_currentAudio) {
-    _currentAudio.pause();
-    _currentAudio.currentTime = 0;
-  }
-  // Also cancel any Web Speech that might be playing
-  if (window.speechSynthesis) window.speechSynthesis.cancel();
-
-  // Get or create Audio element (LRU cache)
-  let audio = _audioCache.get(audioPath);
-  if (!audio) {
-    audio = new Audio(audioPath);
-    audio.preload = 'auto';
-    // LRU eviction
-    if (_audioCache.size >= AUDIO_CACHE_MAX) {
-      const oldest = _audioCache.keys().next().value;
-      _audioCache.delete(oldest);
-    }
-    _audioCache.set(audioPath, audio);
-  }
-
-  audio.currentTime = 0;
-  audio.volume = _speechVolScale;
-  _currentAudio = audio;
-  audio.play().catch(() => {});
-  return true;
-};
-
-// Preload audio for a list of vocab items (called at stage start / review open)
-const preloadStageAudio = (vocabList) => {
-  if (!_audioManifest) return;
-  for (const v of vocabList) {
-    const hanzi = typeof v === 'string' ? v : v.hanzi;
-    const path = _audioManifest.words?.[hanzi];
-    if (path && !_audioCache.has(AUDIO_BASE + path)) {
-      const a = new Audio(AUDIO_BASE + path);
-      a.preload = 'auto';
-      // Don't add to LRU yet — just trigger browser fetch
-    }
-  }
-};
-
-// ── Web Speech API fallback (used when no pre-generated audio) ──
-let _chineseVoicePool = [];
-let _voicePoolReady = false;
-let _voiceRotationIdx = 0;
-
-const buildChineseVoicePool = () => {
-  const voices = window.speechSynthesis.getVoices();
-  const chinese = voices.filter(v => v.lang.startsWith('zh') && v.lang.includes('CN'));
-  if (chinese.length === 0) {
-    const anyChinese = voices.filter(v => v.lang.startsWith('zh'));
-    if (anyChinese.length > 0) { _chineseVoicePool = anyChinese; return; }
-    return;
-  }
-
-  const naturalKeywords = ['natural', 'premium', 'enhanced', 'neural', 'online'];
-  const preferredNames = ['tingting', 'lili', 'meijia', 'sinji', 'tian-tian', 'yue'];
-
-  const scored = chinese.map(v => {
-    const nameLower = v.name.toLowerCase();
-    let score = 0;
-    if (naturalKeywords.some(k => nameLower.includes(k))) score += 100;
-    if (preferredNames.some(k => nameLower.includes(k))) score += 50;
-    if (!nameLower.includes('google')) score += 20;
-    if (!v.localService) score += 5;
-    return { voice: v, score };
-  });
-
-  scored.sort((a, b) => b.score - a.score);
-  _chineseVoicePool = scored.map(s => s.voice);
-};
-
-if (typeof window !== 'undefined' && window.speechSynthesis) {
-  const cacheVoices = () => {
-    buildChineseVoicePool();
-    _voicePoolReady = true;
-  };
-  window.speechSynthesis.addEventListener?.('voiceschanged', cacheVoices);
-  cacheVoices();
-}
-
-const speakChineseFallback = (text) => {
-  if (!window.speechSynthesis) return;
-  window.speechSynthesis.cancel();
-
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = 'zh-CN';
-  utterance.rate = 0.9;
-  utterance.volume = _speechVolScale;
-
-  if (!_voicePoolReady) { buildChineseVoicePool(); _voicePoolReady = true; }
-
-  if (_chineseVoicePool.length > 0) {
-    const voice = _chineseVoicePool[_voiceRotationIdx % _chineseVoicePool.length];
-    utterance.voice = voice;
-    utterance.pitch = 0.95 + (_voiceRotationIdx % 3) * 0.05;
-    _voiceRotationIdx++;
-  } else {
-    utterance.pitch = 1.05;
-  }
-
-  window.speechSynthesis.speak(utterance);
-};
-
-const speakChineseMaleFallback = (text) => {
-  if (!window.speechSynthesis) return;
-  window.speechSynthesis.cancel();
-
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = 'zh-CN';
-  utterance.rate = 0.75;
-  utterance.pitch = 0.6;
-  utterance.volume = _speechVolScale;
-
-  if (!_voicePoolReady) { buildChineseVoicePool(); _voicePoolReady = true; }
-
-  if (_chineseVoicePool.length > 0) {
-    const maleKeywords = ['male', 'man', 'yun', 'kangkang', 'zhiyu', 'yunyang', 'yunxi', 'yunze'];
-    const maleVoice = _chineseVoicePool.find(v =>
-      maleKeywords.some(k => v.name.toLowerCase().includes(k))
-    );
-    utterance.voice = maleVoice || _chineseVoicePool[_chineseVoicePool.length - 1];
-    utterance.pitch = 0.55 + Math.random() * 0.15;
-    utterance.rate = 0.7 + Math.random() * 0.15;
-  } else {
-    utterance.pitch = 0.6;
-  }
-
-  window.speechSynthesis.speak(utterance);
-};
-
-// ── Public API — tries pre-generated MP3 first, falls back to Web Speech ──
-const speakChinese = (text) => {
-  if (!text) return;
-  if (playPregenAudio(text, 'words')) return;
-  speakChineseFallback(text);
-};
-
-const speakChineseMale = (text) => {
-  if (!text) return;
-  if (playPregenAudio(text, 'cries')) return;
-  speakChineseMaleFallback(text);
-};
-
-// ============================================================
-// PROCEDURAL MUSIC ENGINE — pentatonic melodies via Web Audio API
-// ============================================================
-// MP3 music track pool — multiple tracks per category for variety
-const MUSIC_TRACKS = {
-  // Menu / study pool (gentle ambient, looping)
-  // Existing tracks use Vite asset imports (bundled into dist, never lost)
-  'menu-study':   { file: musicMenuStudy,                  loop: true, pool: 'menu' },
-  'menu-study-2': { file: '/audio/music/menu-study-2.mp3', loop: true, pool: 'menu' },
-  'menu-study-3': { file: '/audio/music/menu-study-3.mp3', loop: true, pool: 'menu' },
-  'menu-study-4': { file: '/audio/music/menu-study-4.mp3', loop: true, pool: 'menu' },
-  // Gameplay pool (action, looping)
-  'gameplay':   { file: musicGameplay,                   loop: true, pool: 'gameplay' },
-  'gameplay-2': { file: '/audio/music/gameplay-2.mp3', loop: true, pool: 'gameplay' },
-  'gameplay-3': { file: '/audio/music/gameplay-3.mp3', loop: true, pool: 'gameplay' },
-  'gameplay-4': { file: '/audio/music/gameplay-4.mp3', loop: true, pool: 'gameplay' },
-  'gameplay-5': { file: '/audio/music/gameplay-5.mp3', loop: true, pool: 'gameplay' },
-  // Special one-shot tracks
-  'gameover': { file: musicGameover,                 loop: false, pool: 'gameover' },
-  'victory':  { file: '/audio/music/victory.mp3',  loop: false, pool: 'victory' },
-  'master':   { file: '/audio/music/master.mp3',   loop: false, pool: 'master' },
-};
-// Map game states → pool name
-const STATE_TO_POOL = {
-  menu: 'menu', hskSelect: 'menu', intro: 'menu', skillSelect: 'menu',
-  review: 'menu', vocabulary: 'menu', stats: 'menu', voiceChat: 'menu', forgeSpiceSelect: 'menu', visions: 'menu',
-  playing: 'gameplay',
-  gameover: 'gameover',
-};
-
-class MusicEngine {
-  constructor() {
-    this.masterGain = null;
-    this.musicGain = null;
-    this.sfxGain = null;
-    this.initialized = false;
-    this.playing = false;
-    this.currentState = null;
-    this.currentTheme = -1;
-    this.volume = 0.5;
-    this._musicVol = 0.35;
-    this._sfxVol = 1.0;
-    this._fadingOut = false;
-    // MP3 multi-track support
-    this._mp3Buffers = {};        // trackName → decoded AudioBuffer
-    this._mp3Source = null;        // current AudioBufferSourceNode
-    this._mp3Gain = null;          // gain node for MP3 playback
-    this._mp3CurrentTrack = null;  // which track is currently playing
-    this._currentPool = null;      // which pool is active ('menu', 'gameplay', etc.)
-    this._lastPlayed = {};         // pool → last track name (avoid immediate repeats)
-    // Ambient environmental sounds
-    this.ambientGain = null;
-    this._ambientBuffers = {};      // trackName → decoded AudioBuffer
-    this._ambientSources = {};      // trackName → { source, gain } (currently playing)
-    this._ambientTarget = [];       // target ambient layers for current state
-  }
-
-  init() {
-    const ctx = getAudioCtx();
-    if (!ctx || this.initialized) return;
-
-    this.masterGain = ctx.createGain();
-    this.masterGain.gain.value = this.volume;
-    this.masterGain.connect(ctx.destination);
-
-    this.musicGain = ctx.createGain();
-    this.musicGain.gain.value = this._musicVol;
-    this.musicGain.connect(this.masterGain);
-
-    this.sfxGain = ctx.createGain();
-    this.sfxGain.gain.value = this._sfxVol;
-    this.sfxGain.connect(this.masterGain);
-
-    this.ambientGain = ctx.createGain();
-    this.ambientGain.gain.value = this._musicVol; // ambient follows music volume
-    this.ambientGain.connect(this.masterGain);
-
-    this.initialized = true;
-
-    // When the AudioContext transitions from 'suspended' to 'running'
-    // (i.e. after a user gesture resumes it), auto-start music if we
-    // were supposed to be playing but had no live audio yet.
-    ctx.addEventListener('statechange', () => {
-      if (ctx.state === 'running') this._tryStartPending();
-    });
-
-    // Load all MP3 music tracks asynchronously (non-blocking)
-    this._loadAllMp3s();
-    this._loadAmbient();
-  }
-
-  // Attempt to start music if we're in a "want to play" state but
-  // nothing is actually sounding yet (buffers weren't ready, or
-  // AudioContext was suspended). Called from _loadAllMp3s and statechange.
-  _tryStartPending() {
-    if (!this.playing || this._mp3Source || !this.currentState) return;
-    const ctx = getAudioCtx();
-    if (!ctx || ctx.state !== 'running') return;
-    const pool = STATE_TO_POOL[this.currentState];
-    if (!pool) return;
-    const trackName = this._pickFromPool(pool);
-    if (trackName) {
-      this._playMp3(trackName);
-      this._currentPool = pool;
-    }
-  }
-
-  async _loadAllMp3s() {
-    const ctx = getAudioCtx();
-    if (!ctx) return;
-    // Load all tracks in parallel
-    await Promise.allSettled(
-      Object.entries(MUSIC_TRACKS).map(async ([name, { file }]) => {
-        try {
-          const resp = await fetch(file);
-          if (!resp.ok) return;
-          const arrayBuf = await resp.arrayBuffer();
-          this._mp3Buffers[name] = await ctx.decodeAudioData(arrayBuf);
-        } catch (_) { /* track unavailable — silently skip */ }
-      })
-    );
-    const loaded = Object.keys(this._mp3Buffers).length;
-    const total = Object.keys(MUSIC_TRACKS).length;
-    if (loaded === 0) console.warn('[MusicEngine] No music tracks loaded — check asset imports');
-    else console.log(`[MusicEngine] Loaded ${loaded}/${total} music tracks`);
-    // Buffers are now ready — start music if we were waiting
-    this._tryStartPending();
-  }
-
-  // Play an MP3 track by name through musicGain
-  _playMp3(trackName) {
-    const ctx = this._getCtx();
-    const buffer = this._mp3Buffers[trackName];
-    if (!ctx || !buffer) return false;
-    const trackDef = MUSIC_TRACKS[trackName];
-    try {
-      this._stopMp3();
-      this._mp3Source = ctx.createBufferSource();
-      this._mp3Source.buffer = buffer;
-      this._mp3Source.loop = !!trackDef?.loop;
-      this._mp3Gain = ctx.createGain();
-      this._mp3Gain.gain.value = 1.0;
-      this._mp3Source.connect(this._mp3Gain);
-      this._mp3Gain.connect(this.musicGain);
-      // Looping tracks start at a random offset for variety
-      const offset = trackDef?.loop ? Math.random() * buffer.duration : 0;
-      this._mp3Source.start(0, offset);
-      this._mp3CurrentTrack = trackName;
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  _stopMp3() {
-    try { if (this._mp3Source) { this._mp3Source.stop(); this._mp3Source.disconnect(); } } catch (_) {}
-    try { if (this._mp3Gain) this._mp3Gain.disconnect(); } catch (_) {}
-    this._mp3Source = null;
-    this._mp3Gain = null;
-    this._mp3CurrentTrack = null;
-  }
-
-  _getCtx() {
-    const ctx = getAudioCtx();
-    if (!this.initialized && ctx) this.init();
-    return ctx;
-  }
-
-  // Start playing music for a game state + theme
-  play(gameState, themeIdx) {
-    const ctx = this._getCtx();
-    if (!ctx) return;
-
-    this.stop();
-    this.currentState = gameState;
-    this.currentTheme = themeIdx;
-    this.playing = true;
-    this._fadingOut = false;
-
-    // Look up which pool this game state uses, then pick a random track
-    const pool = STATE_TO_POOL[gameState];
-    if (pool) {
-      const trackName = this._pickFromPool(pool);
-      if (trackName) {
-        this._playMp3(trackName);
-        this._currentPool = pool;
-      }
-    }
-    // No MP3 available for this state — silence (tracks load async)
-  }
-
-  // Play a specific named track (for master encounter, victory, etc.)
-  playTrack(trackName) {
-    const ctx = this._getCtx();
-    if (!ctx) return;
-    this.stop();
-    this.playing = true;
-    this._fadingOut = false;
-    if (this._mp3Buffers[trackName]) {
-      this._playMp3(trackName);
-      this._currentPool = MUSIC_TRACKS[trackName]?.pool || null;
-    }
-  }
-
-  // Pick a random track from a pool, avoiding immediate repeats
-  _pickFromPool(pool) {
-    const candidates = Object.entries(MUSIC_TRACKS)
-      .filter(([name, t]) => t.pool === pool && this._mp3Buffers[name])
-      .map(([name]) => name);
-    if (candidates.length === 0) return null;
-    if (candidates.length === 1) return candidates[0];
-    // Avoid repeating the last track played from this pool
-    const last = this._lastPlayed[pool];
-    const filtered = candidates.filter(n => n !== last);
-    const pick = filtered[Math.floor(Math.random() * filtered.length)] || candidates[0];
-    this._lastPlayed[pool] = pick;
-    return pick;
-  }
-
-  // Stop all current music
-  stop() {
-    this.playing = false;
-    this._stopMp3();
-  }
-
-  // Crossfade to new state/theme over ~1.5s
-  crossfadeTo(gameState, themeIdx) {
-    // Skip if we're already playing from the same pool (e.g. menu → hskSelect)
-    const newPool = STATE_TO_POOL[gameState];
-    if (this._currentPool && this._currentPool === newPool && this.playing) {
-      this.currentState = gameState;
-      this.currentTheme = themeIdx;
-      return;
-    }
-    if (this.currentState === gameState && this.currentTheme === themeIdx) return;
-    const ctx = this._getCtx();
-    if (!ctx) return;
-
-    if (!this.playing) {
-      this.play(gameState, themeIdx);
-      return;
-    }
-
-    // Fade out current music over 1s, then start new track
-    this._fadingOut = true;
-    const now = ctx.currentTime;
-    try {
-      if (this.musicGain) {
-        this.musicGain.gain.setValueAtTime(this.musicGain.gain.value, now);
-        this.musicGain.gain.linearRampToValueAtTime(0, now + 1.0);
-      }
-    } catch (_) {}
-
-    setTimeout(() => {
-      this.stop();
-      try {
-        if (this.musicGain) this.musicGain.gain.value = this._musicVol;
-      } catch (_) {}
-      this.play(gameState, themeIdx);
-    }, 1100);
-  }
-
-  setVolume(v) {
-    this.volume = Math.max(0, Math.min(1, v));
-    try { if (this.masterGain) this.masterGain.gain.value = this.volume; } catch (_) {}
-  }
-
-  getSfxGain() {
-    if (!this.initialized) this.init();
-    return this.sfxGain;
-  }
-
-  setMusicVolume(v) {
-    this._musicVol = Math.max(0, Math.min(1, v));
-    try { if (this.musicGain) this.musicGain.gain.value = this._musicVol; } catch (_) {}
-    try { if (this.ambientGain) this.ambientGain.gain.value = this._musicVol; } catch (_) {}
-  }
-
-  setSfxVolume(v) {
-    this._sfxVol = Math.max(0, Math.min(1, v));
-    try { if (this.sfxGain) this.sfxGain.gain.value = this._sfxVol; } catch (_) {}
-  }
-
-  setMuted(muted) {
-    try {
-      if (this.masterGain) this.masterGain.gain.value = muted ? 0 : this.volume;
-    } catch (_) {}
-  }
-
-  // ── Ambient environmental sounds ──────────────────────────
-  async _loadAmbient() {
-    const ctx = getAudioCtx();
-    if (!ctx) return;
-    await Promise.allSettled(
-      Object.entries(AMBIENT_TRACKS).map(async ([name, { file }]) => {
-        try {
-          const resp = await fetch(file);
-          if (!resp.ok) return;
-          const buf = await resp.arrayBuffer();
-          this._ambientBuffers[name] = await ctx.decodeAudioData(buf);
-        } catch (_) {}
-      })
-    );
-    // If we already have a target state, start ambient now
-    if (this._ambientTarget.length > 0) this._applyAmbient();
-  }
-
-  // Set which ambient layers should play (with crossfade)
-  setAmbient(layers) {
-    // layers = [{ track: 'wind', gain: 0.10 }, ...]
-    this._ambientTarget = layers || [];
-    this._applyAmbient();
-  }
-
-  _applyAmbient() {
-    const ctx = getAudioCtx();
-    if (!ctx || !this.ambientGain) return;
-    const now = ctx.currentTime;
-    const targetNames = new Set(this._ambientTarget.map(l => l.track));
-    const targetGains = {};
-    for (const l of this._ambientTarget) targetGains[l.track] = l.gain;
-
-    // Fade out layers no longer needed
-    for (const [name, s] of Object.entries(this._ambientSources)) {
-      if (!targetNames.has(name)) {
-        try {
-          s.gain.gain.setValueAtTime(s.gain.gain.value, now);
-          s.gain.gain.linearRampToValueAtTime(0, now + 2.0);
-        } catch (_) {}
-        const src = s.source;
-        const gn = s.gain;
-        setTimeout(() => { try { src.stop(); src.disconnect(); gn.disconnect(); } catch (_) {} }, 2500);
-        delete this._ambientSources[name];
-      }
-    }
-
-    // Start or adjust layers
-    for (const l of this._ambientTarget) {
-      const buf = this._ambientBuffers[l.track];
-      if (!buf) continue;
-      if (this._ambientSources[l.track]) {
-        // Already playing — just adjust gain
-        try {
-          const g = this._ambientSources[l.track].gain;
-          g.gain.setValueAtTime(g.gain.value, now);
-          g.gain.linearRampToValueAtTime(l.gain, now + 1.5);
-        } catch (_) {}
-      } else {
-        // Start new ambient layer with fade-in
-        try {
-          const source = ctx.createBufferSource();
-          source.buffer = buf;
-          source.loop = true;
-          source.start(0, Math.random() * buf.duration); // random offset
-          const gain = ctx.createGain();
-          gain.gain.setValueAtTime(0, now);
-          gain.gain.linearRampToValueAtTime(l.gain, now + 3.0); // 3s fade in
-          source.connect(gain);
-          gain.connect(this.ambientGain);
-          this._ambientSources[l.track] = { source, gain };
-        } catch (_) {}
-      }
-    }
-  }
-
-  stopAmbient() {
-    this._ambientTarget = [];
-    this._applyAmbient();
-  }
-}
-
-// ── Ambient environmental sound definitions ──
-const AMBIENT_TRACKS = {
-  wind:  { file: ambientWind,  loop: true },
-  birds: { file: ambientBirds, loop: true },
-  night: { file: ambientNight, loop: true },
-};
-// Map game states (+ optional theme index) → which ambient layers to play
-// Each entry is an array of { track, gain } — multiple can layer
-const STATE_TO_AMBIENT = {
-  menu:        [{ track: 'wind', gain: 0.10 }, { track: 'birds', gain: 0.06 }],
-  hskSelect:   [{ track: 'wind', gain: 0.08 }],
-  playing:     [{ track: 'wind', gain: 0.08 }, { track: 'birds', gain: 0.05 }],
-  gameover:    [{ track: 'wind', gain: 0.12 }],
-  voiceChat:   [{ track: 'wind', gain: 0.04 }],
-};
-// Night theme override — swap birds for night crickets
-const NIGHT_AMBIENT = [{ track: 'wind', gain: 0.06 }, { track: 'night', gain: 0.10 }];
-
-const musicEngine = new MusicEngine();
 
 // ============================================================
 // CHINESE SPEECH RECOGNITION (Web Speech API) - Voice Shield Breaking
@@ -1280,7 +632,7 @@ const matchesVoiceInput = (alternatives, targetHanzi) => {
 const initSpeechRecognition = () => {
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRecognition) {
-    console.log('Speech Recognition not supported in this browser');
+    console.debug('Speech Recognition not supported in this browser');
     return null;
   }
 
@@ -1290,7 +642,10 @@ const initSpeechRecognition = () => {
   recognition.interimResults = true;
   recognition.maxAlternatives = 5;
 
+  let errorRetries = 0;
+
   recognition.onresult = (event) => {
+    errorRetries = 0; // reset on successful recognition
     // Only use the latest result from this session
     const last = event.results[event.results.length - 1];
     const alternatives = [];
@@ -1306,6 +661,12 @@ const initSpeechRecognition = () => {
 
   recognition.onerror = (event) => {
     if (event.error === 'no-speech' || event.error === 'audio-capture') {
+      errorRetries++;
+      if (errorRetries >= 5) {
+        recognitionActive = false;
+        voiceModeEnabled = false;
+        return;
+      }
       if (recognitionActive && voiceModeEnabled) {
         try { recognition.start(); } catch (e) {}
       }
@@ -2504,8 +1865,8 @@ const spawnElementSkill = (s, skill, idx, chargeLevel, size, damage, speed, onKi
         if (e.shieldActive && idx === e.shieldSkillIdx) {
           e.shieldActive = false;
           e.shieldCooldown = 600;
-          playSound('shield_break');
-          if (e.shieldVocab?.hanzi) speakChinese(e.shieldVocab.hanzi);
+          AudioSystem.playSound('shield_break');
+          if (e.shieldVocab?.hanzi) AudioSystem.speak(e.shieldVocab.hanzi);
         }
         if (!e.shieldActive) {
           e.hp -= damage;
@@ -2513,7 +1874,7 @@ const spawnElementSkill = (s, skill, idx, chargeLevel, size, damage, speed, onKi
           spawnExplosion(ex, ey, elem.color, 0.5 + damage * 0.15);
           if (e.hp <= 0 && !e.dying) { e.dying = true; e.deathTimer = 45; if (onKill) onKill(e); }
         } else {
-          playSound('shield_deflect');
+          AudioSystem.playSound('shield_deflect');
           for (let j = 0; j < 4; j++) {
             particles.spawn('spark', ex, ey, {
               vx: (Math.random() - 0.5) * 3,
@@ -3313,18 +2674,53 @@ function IntroStoryScreen({ pages, onDone }) {
 }
 
 // ============================================================
+// SLOT-MACHINE COUNTER — digits roll up individually
+// ============================================================
+function SlotCounter({ target, duration = 1200, style = {} }) {
+  const digits = String(target).split('');
+  const len = digits.length;
+  return (
+    <span style={{ display: 'inline-flex', overflow: 'hidden', verticalAlign: 'text-bottom', ...style }}>
+      {digits.map((d, i) => {
+        const digit = parseInt(d, 10);
+        // Each digit starts slightly later (stagger) and rolls through 0-9 before landing
+        const delay = (i / len) * duration * 0.3;
+        const dur = duration * (0.6 + (i / len) * 0.4);
+        // We animate translateY from -(10+digit)*1em to -digit*1em
+        // This shows digits cycling before settling
+        const cycles = 2; // full 0-9 cycles before landing
+        const totalTravel = (cycles * 10 + digit);
+        return (
+          <span key={i} style={{ display: 'inline-block', height: '1.2em', overflow: 'hidden', lineHeight: '1.2em' }}>
+            <span style={{
+              display: 'inline-block',
+              animation: `slotRoll${i} ${dur}ms cubic-bezier(0.16, 1, 0.3, 1) ${delay}ms both`,
+            }}>
+              {/* Render cycling digits: go through cycles*10 + final digit */}
+              {Array.from({ length: totalTravel + 1 }, (_, j) => (
+                <span key={j} style={{ display: 'block', height: '1.2em', textAlign: 'center' }}>
+                  {j % 10}
+                </span>
+              ))}
+            </span>
+            <style>{`
+              @keyframes slotRoll${i} {
+                from { transform: translateY(0); }
+                to   { transform: translateY(-${totalTravel * 1.2}em); }
+              }
+            `}</style>
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+// ============================================================
 // MAIN COMPONENT
 // ============================================================
 export default function HanziSamurai() {
   // ── Password gate ──
-  const [gamePassword, setGamePassword] = useState(() => {
-    try { return sessionStorage.getItem('hanzi_game_pw') || ''; } catch { return ''; }
-  });
-  const [passwordVerified, setPasswordVerified] = useState(() => {
-    try { return sessionStorage.getItem('hanzi_game_pw_ok') === '1'; } catch { return false; }
-  });
-  const [passwordInput, setPasswordInput] = useState('');
-  const [passwordError, setPasswordError] = useState('');
 
   const canvasRef = useRef(null);
   const containerRef = useRef(null);
@@ -3356,6 +2752,7 @@ export default function HanziSamurai() {
   const [dialogueCapture, setDialogueCapture] = useState(null);
   const [scrollBanners, setScrollBanners] = useState([]);  // Array of banners for stacking
   const [chargingSkillIdx, setChargingSkillIdx] = useState(null);  // React state mirror for mobile button re-render
+  const [saveWarning, setSaveWarning] = useState(null);
   const [showNewGameConfirm, setShowNewGameConfirm] = useState(false);
   const [eraseConfirmText, setEraseConfirmText] = useState('');
   const [showExternalLinkConfirm, setShowExternalLinkConfirm] = useState(false);
@@ -3363,6 +2760,8 @@ export default function HanziSamurai() {
   const [showFeedback, setShowFeedback] = useState(false);
   const [feedbackText, setFeedbackText] = useState('');
   const [feedbackSent, setFeedbackSent] = useState(false);
+  const [feedbackSource, setFeedbackSource] = useState('menu'); // 'menu' | 'vocab' — tracks where feedback was triggered
+  const [feedbackCardCtx, setFeedbackCardCtx] = useState(null); // hidden card context appended on submit only
   const [showNews, setShowNews] = useState(false);
   const [screenShakeEnabled, setScreenShakeEnabled] = useState(true);
   const [slowMoEnabled, setSlowMoEnabled] = useState(true);
@@ -3398,6 +2797,7 @@ export default function HanziSamurai() {
   const [visionsBatchIndex, setVisionsBatchIndex] = useState(0);
   const [visionsSmartMix, setVisionsSmartMix] = useState(false); // true when in Smart Mix mode
   const [visionsFamilyExpanded, setVisionsFamilyExpanded] = useState(false); // collapsible families on card back
+  const [visionsConfusExpanded, setVisionsConfusExpanded] = useState(false); // collapsible confusables on card back
   const [visionsUnlockAnim, setVisionsUnlockAnim] = useState(null); // {vocab} when a new word is unlocked
   const [visionsDrillIntro, setVisionsDrillIntro] = useState(null); // {mode, skill} — brief interstitial on drill type change
   const visionsAutoPlayRef = useRef(-1);
@@ -3417,7 +2817,13 @@ export default function HanziSamurai() {
   const swipeHintShown = useRef(false);
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
-  const [isGuest, setIsGuest] = useState(false);
+  const [isGuest, setIsGuest] = useState(() => {
+    // Auto-skip login when installed as PWA / TWA (Google Play)
+    if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) return true;
+    // Also detect TWA via document.referrer
+    if (document.referrer.includes('android-app://')) return true;
+    return false;
+  });
   const [gameStats, setGameStats] = useState(defaultStats);
   const gameStatsRef = useRef(defaultStats());
   const playTimeRef = useRef({ lastTick: 0 }); // for tracking timePlayed
@@ -3434,7 +2840,9 @@ export default function HanziSamurai() {
   const [sepVerbExpanded, setSepVerbExpanded] = useState(false); // expanded state for separable verb examples
   const [particleGrammarOpen, setParticleGrammarOpen] = useState(false); // collapsible particle grammar in modal
   const [prepGrammarOpen, setPrepGrammarOpen] = useState(false); // collapsible preposition grammar in modal
+  const [vtGrammarTip, setVtGrammarTip] = useState(false); // "What's an object?" grammar overlay
   const [expandedFamilies, setExpandedFamilies] = useState(new Set()); // expanded lexical family IDs in vocab detail modal
+  const [vocabConfusExpanded, setVocabConfusExpanded] = useState(false); // expanded confusables in vocab detail modal
   // ── Sentence Forge state ──
   const [sentenceExercises, setSentenceExercises] = useState([]); // array of exercise objects
   const [sentenceIndex, setSentenceIndex] = useState(0); // current exercise index
@@ -3488,14 +2896,28 @@ export default function HanziSamurai() {
 
   // Mobile/responsive state
   const [isMobile, setIsMobile] = useState(false);
+  const [isTablet, setIsTablet] = useState(false);
   const [isPortrait, setIsPortrait] = useState(false);
   const isMobileRef = useRef(false);
+  const isTabletRef = useRef(false);
+  // CSS pixel offset for "below HUD" — computed from canvas→screen scale
+  const [hudCssBottom, setHudCssBottom] = useState(48);
   const touchRef = useRef({ left: false, right: false, jump: false, skills: [false, false, false, false] });
   const joystickRef = useRef({ active: false, startX: 0, startY: 0, currentX: 0, currentY: 0, jumpTriggered: false });
   // Safe area insets (in canvas-space pixels) for HUD positioning
   const safeAreaRef = useRef({ top: 0, right: 0, bottom: 0, left: 0 });
   // Flat vocab list ref for keyboard navigation in vocab detail modal
   const flatVocabListRef = useRef([]);
+
+  // Save error listener — show warning when localStorage is full
+  useEffect(() => {
+    const handler = () => {
+      setSaveWarning('Storage full — progress may not be saved');
+      setTimeout(() => setSaveWarning(null), 6000);
+    };
+    window.addEventListener('save-error', handler);
+    return () => window.removeEventListener('save-error', handler);
+  }, []);
 
   // Auth listener — loads cloud save on login (only once per session)
   const hasLoadedSave = useRef(false);
@@ -3542,6 +2964,41 @@ export default function HanziSamurai() {
               cloudData.srsMap = newSrs4;
               cloudData.version = 4;
             }
+            // Migrate cloud data v4 → v5: add sentenceStats
+            if (cloudData.version < 5) {
+              if (!cloudData.sentenceStats) cloudData.sentenceStats = { attempted: 0, correct: 0, streak: 0 };
+              cloudData.version = 5;
+            }
+            // Migrate cloud data v5 → v6: add chatStats
+            if (cloudData.version < 6) {
+              if (!cloudData.chatStats) cloudData.chatStats = { messagesExchanged: 0, sessionsStarted: 0 };
+              cloudData.version = 6;
+            }
+            // Migrate cloud data v6 → v7: flat SRS cards → multi-dimensional per-skill cards
+            if (cloudData.version < 7) {
+              const newSrs7 = {};
+              for (const [id, card] of Object.entries(cloudData.srsMap)) {
+                if (card && typeof card === 'object' && !card.recall) {
+                  const flat = {
+                    interval: card.interval || 0, repetitions: card.repetitions || 0,
+                    easeFactor: card.easeFactor || 2.5, nextReview: card.nextReview || 0,
+                    lastSeen: card.lastSeen || 0,
+                  };
+                  newSrs7[id] = {
+                    recall: { ...flat }, recognition: { ...flat }, listening: { ...flat },
+                    context: { isolationHits: 0, isolationMisses: 0, contextHits: 0, contextMisses: 0 },
+                    speed: { recall: null, recognition: null, listening: null },
+                    confusedWith: {},
+                    lastSeen: flat.lastSeen,
+                  };
+                } else {
+                  newSrs7[id] = card; // already v7 shape
+                }
+              }
+              cloudData.srsMap = newSrs7;
+              if (!cloudData.grammarMap) cloudData.grammarMap = {};
+              cloudData.version = 7;
+            }
             setSrsMap(cloudData.srsMap);
             setStageNum(cloudData.stageNum || 1);
             if (cloudData.stats) setGameStats(cloudData.stats);
@@ -3585,6 +3042,15 @@ export default function HanziSamurai() {
     return unsub;
   }, []);
 
+  // Auto-load local save when entering as guest via PWA/TWA auto-skip
+  useEffect(() => {
+    if (isGuest && !user && !hasLoadedSave.current) {
+      hasLoadedSave.current = true;
+      const local = loadGame();
+      if (local) { setSrsMap(local.srsMap); setStageNum(local.stageNum); if (local.stats) setGameStats(local.stats); if (local.sentenceStats) setSentenceStats(local.sentenceStats); if (local.chatStats) setChatStats(local.chatStats); if (local.encounteredDialogues) setEncounteredDialogues(local.encounteredDialogues); if (local.hskLevels) setHskLevels(local.hskLevels); if (local.grammarMap) setGrammarMap(local.grammarMap); }
+    }
+  }, [isGuest, user]);
+
   useEffect(() => { scrollBannersRef.current = scrollBanners; }, [scrollBanners]);
   useEffect(() => { gameStateRef.current = gameState; }, [gameState]);
   useEffect(() => { skillsRef.current = stageSkills; }, [stageSkills]);
@@ -3617,12 +3083,10 @@ export default function HanziSamurai() {
   // Pause all audio (music, ambient, SFX) when app is minimized / tab hidden
   useEffect(() => {
     const onVisChange = () => {
-      const ctx = _audioCtx;
-      if (!ctx) return;
       if (document.visibilityState === 'hidden') {
-        ctx.suspend().catch(() => {});
+        AudioSystem.suspend();
       } else {
-        ctx.resume().catch(() => {});
+        AudioSystem.resume();
       }
     };
     document.addEventListener('visibilitychange', onVisChange);
@@ -3645,14 +3109,8 @@ export default function HanziSamurai() {
   useEffect(() => {
     const themeIdx = sRef.current ? (sRef.current.themeIdx || 0) : 0;
     currentThemeRef.current = themeIdx;
-    musicEngine.crossfadeTo(gameState, themeIdx);
-    // Ambient environmental sounds — pick layers based on state + theme
-    const isNightTheme = themeIdx === 5; // Theme 5 = 月夜清辉 (Moonlit Night)
-    if (isNightTheme && (gameState === 'playing' || gameState === 'menu')) {
-      musicEngine.setAmbient(NIGHT_AMBIENT);
-    } else {
-      musicEngine.setAmbient(STATE_TO_AMBIENT[gameState] || []);
-    }
+    AudioSystem.playMusic(gameState, themeIdx);
+    AudioSystem.setAmbientForState(gameState, themeIdx);
   }, [gameState, stageNum]);
 
   // Browsers require a user gesture to unlock AudioContext.
@@ -3662,22 +3120,12 @@ export default function HanziSamurai() {
     const unlockAudio = () => {
       document.removeEventListener('click', unlockAudio, true);
       document.removeEventListener('touchstart', unlockAudio, true);
-      if (!musicEngine.initialized) musicEngine.init();
-      const ctx = getAudioCtx();
-      if (ctx && ctx.state === 'suspended') {
-        ctx.resume().then(() => {
-          // Context is now running — kick music if it hasn't started yet
-          musicEngine._tryStartPending();
-        }).catch(() => {});
-      } else {
-        // Already running — try start immediately
-        musicEngine._tryStartPending();
-      }
-      loadSfxBuffers();
+      AudioSystem.init();
+      AudioSystem.resume();
     };
     document.addEventListener('click', unlockAudio, true);
     document.addEventListener('touchstart', unlockAudio, true);
-    loadSfxBuffers(); // also try eagerly (works if AudioContext auto-resumes)
+    AudioSystem.init(); // also try eagerly (works if AudioContext auto-resumes)
     return () => {
       document.removeEventListener('click', unlockAudio, true);
       document.removeEventListener('touchstart', unlockAudio, true);
@@ -3685,14 +3133,14 @@ export default function HanziSamurai() {
   }, []);
 
   // Sync volume
-  useEffect(() => { musicEngine.setVolume(masterVolume); }, [masterVolume]);
-  useEffect(() => { musicEngine.setMusicVolume(musicVolume); }, [musicVolume]);
-  useEffect(() => { musicEngine.setSfxVolume(sfxVolume); }, [sfxVolume]);
-  useEffect(() => { _speechVolScale = voiceVolume; }, [voiceVolume]);
-  useEffect(() => { musicEngine.setMuted(musicMuted); }, [musicMuted]);
+  useEffect(() => { AudioSystem.setVolume('master', masterVolume); }, [masterVolume]);
+  useEffect(() => { AudioSystem.setVolume('music', musicVolume); }, [musicVolume]);
+  useEffect(() => { AudioSystem.setVolume('sfx', sfxVolume); }, [sfxVolume]);
+  useEffect(() => { AudioSystem.setSpeechVolume(voiceVolume); }, [voiceVolume]);
+  useEffect(() => { AudioSystem.setMuted(musicMuted); }, [musicMuted]);
 
   // Cleanup music on unmount
-  useEffect(() => () => { musicEngine.stop(); }, []);
+  useEffect(() => () => { AudioSystem.stopMusic(); }, []);
 
   // Detect when Ma Shan Zheng font is loaded to prevent flash of unstyled text
   useEffect(() => {
@@ -3765,12 +3213,23 @@ export default function HanziSamurai() {
       ) || window.innerWidth < 768;
       setIsMobile(mobile);
       isMobileRef.current = mobile;
+      // Tablet detection: touch device with screen width >= 768 (landscape tablets 1024×600 or 1280×800)
+      const tablet = mobile && window.innerWidth >= 768;
+      setIsTablet(tablet);
+      isTabletRef.current = tablet;
     };
     const recalcDimensions = () => {
       checkMobile();
       const ar = Math.max(window.innerWidth, window.innerHeight) / Math.min(window.innerWidth, window.innerHeight);
       W = isMobileRef.current ? Math.round(H * ar) : BASE_W;
       setIsPortrait(window.innerHeight > window.innerWidth);
+      // Compute CSS offset below canvas HUD: (hudY + pillH) scaled to screen, + gap
+      if (isMobileRef.current) {
+        const tab = isTabletRef.current;
+        const canvasHudBottom = (tab ? 12 : 10) + (tab ? 30 : 22); // hudY + pillH
+        const cssScale = window.innerHeight / H; // canvas→screen scale
+        setHudCssBottom(Math.ceil(canvasHudBottom * cssScale) + (tab ? 10 : 6));
+      }
       // Read CSS safe area insets and convert to canvas-space pixels
       if (isMobileRef.current) {
         const cs = getComputedStyle(document.documentElement);
@@ -3802,12 +3261,12 @@ export default function HanziSamurai() {
 
   // Touch control handlers for mobile
   const handleTouchStart = useCallback((action) => {
-    if (!musicEngine.initialized) musicEngine.init();
+    AudioSystem.init();
     const s = sRef.current;
     if (!s || s.stageComplete) return;
 
     // Dismiss stage intro on any touch
-    if (s.stageIntro) { s.stageIntro = false; s.stageIntroFade = 30; return; }
+    if (s.stageIntro) { s.stageIntro = false; s.stageIntroFade = 30; /* continue rather than returning; treat this touch normally */ }
 
     if (action === 'left') touchRef.current.left = true;
     if (action === 'right') touchRef.current.right = true;
@@ -3817,12 +3276,12 @@ export default function HanziSamurai() {
       if (s.grounded) {
         s.pvy = -11;
         s.grounded = false;
-        playSound('jump');
+        AudioSystem.playSound('jump');
       } else if (s.canDoubleJump) {
         s.pvy = -9;
         s.canDoubleJump = false;
         s.isDoubleJumping = true;
-        playSound('jump');
+        AudioSystem.playSound('jump');
         for (let i = 0; i < 6; i++) {
           particles.spawn('dust', s.px + s.pw / 2, s.py + s.ph, {
             vx: (Math.random() - 0.5) * 3,
@@ -3869,7 +3328,7 @@ export default function HanziSamurai() {
         newProjs.forEach(p => s.skillProjectiles.push(p));
         const baseCd = s.skills[idx].baseCooldown || SKILL_COOLDOWN;
         s.skills[idx].cooldown = baseCd + (chargeLevel - 1) * 10;
-        playSound(`skill_${skill.element.id}`);
+        AudioSystem.playSound(`skill_${skill.element.id}`);
         s.chargingSkill = null;
         s.chargeStart = 0;
         s.attackTimer = 15;
@@ -3890,7 +3349,7 @@ export default function HanziSamurai() {
     let scrolls = [];
     if (!isEndless) {
       const stageHanzi = selectStageHanzi(ALL_VOCAB, srsMap, stageNum, stage.scrollsPerStage, hskLevels);
-      preloadStageAudio(stageHanzi);
+      AudioSystem.preloadStageAudio(stageHanzi);
       const scrollCount = Math.min(stage.scrollPositions.length, stageHanzi.length);
       scrolls = stage.scrollPositions.slice(0, scrollCount).map((pos, i) => {
         const vocab = stageHanzi[i];
@@ -3983,6 +3442,9 @@ export default function HanziSamurai() {
       // Victory sequence
       victoryTimer: -1,
     };
+    // clear any leftover input state from previous stage so controls never stick
+    touchRef.current = { left: false, right: false, jump: false, skills: [false, false, false, false] };
+    joystickRef.current = { active: false, startX: 0, startY: 0, currentX: 0, currentY: 0, jumpTriggered: false };
     setPlayerHP(5);
     setScrollBanners([]);
     setDialogueCapture(null);
@@ -4026,7 +3488,7 @@ export default function HanziSamurai() {
   // ============================================================
   useEffect(() => {
     const kd = (e) => {
-      if (!musicEngine.initialized) musicEngine.init();
+      AudioSystem.init();
       keysRef.current[e.code] = true;
       const s = sRef.current;
       if (!s || s.stageComplete) return;
@@ -4053,7 +3515,7 @@ export default function HanziSamurai() {
       // Voice push-to-talk (V key) — hold to speak
       if (e.code === 'KeyV' && !e.repeat) {
         startVoiceRecognition();
-        playSound('scroll_collect');
+        AudioSystem.playSound('scroll_collect');
       }
     };
     const ku = (e) => {
@@ -4094,7 +3556,7 @@ export default function HanziSamurai() {
           // Mastery-based cooldown: mastered skills recover faster
           const baseCd = s.skills[idx].baseCooldown || SKILL_COOLDOWN;
           s.skills[idx].cooldown = baseCd + (chargeLevel - 1) * 10;  // Higher charge = longer cooldown
-          playSound(`skill_${skill.element.id}`);
+          AudioSystem.playSound(`skill_${skill.element.id}`);
           s.chargingSkill = null;
           s.chargeStart = 0;
           s.attackTimer = 15;
@@ -4280,13 +3742,13 @@ export default function HanziSamurai() {
             s.pvy = -10;
             s.grounded = false;
             s.canDoubleJump = true;  // Enable double jump after first jump
-            playSound('jump');
+            AudioSystem.playSound('jump');
           } else if (s.canDoubleJump) {
             // Double jump in mid-air
             s.pvy = -9;  // Slightly weaker than first jump
             s.canDoubleJump = false;
             s.isDoubleJumping = true;
-            playSound('jump');
+            AudioSystem.playSound('jump');
             // Visual feedback: small puff particles
             for (let i = 0; i < 6; i++) {
               particles.spawn('dust', s.px + s.pw / 2, s.py + s.ph, {
@@ -4356,7 +3818,7 @@ export default function HanziSamurai() {
         }
         if (s.px < 0) s.px = 0;
         if (s.px > s.stageW - s.pw) s.px = s.stageW - s.pw;
-        if (s.py > H + 50) { s.px = 60; s.py = getGroundY(60, s.heightmap) - s.ph; s.pvy = 0; s.hp--; setPlayerHP(s.hp); playSound('damage'); }
+        if (s.py > H + 50) { s.px = 60; s.py = getGroundY(60, s.heightmap) - s.ph; s.pvy = 0; s.hp--; setPlayerHP(s.hp); AudioSystem.playSound('damage'); }
 
         if (s.iframes > 0) s.iframes--;
         if (s.attackTimer > 0) s.attackTimer--;
@@ -4392,7 +3854,7 @@ export default function HanziSamurai() {
           if (dialogueTimeoutRef.current) { clearTimeout(dialogueTimeoutRef.current); dialogueTimeoutRef.current = null; }
           s.slowMo = 0.1; s.slowMoTimer = 60;
           screenShake.add(8, 15);
-          playSound('damage');
+          AudioSystem.playSound('damage');
           s.masterEncounter = {
             phase: 'intro', timer: 0,
             currentIdx: 0, questionTimer: 0, results: [],
@@ -4422,7 +3884,7 @@ export default function HanziSamurai() {
               const correct = pressed === ls.currentIdx;
               ls.results.push(correct);
               if (correct) {
-                playSound('shield_break');
+                AudioSystem.playSound('shield_break');
                 for (let i = 0; i < 8; i++) {
                   particles.spawn('spark', s.px + s.pw / 2, s.py - 30, {
                     vx: (Math.random() - 0.5) * 5, vy: -2 - Math.random() * 3,
@@ -4430,7 +3892,7 @@ export default function HanziSamurai() {
                   });
                 }
               } else {
-                playSound('damage');
+                AudioSystem.playSound('damage');
                 screenShake.add(3, 6);
               }
               ls.currentIdx++;
@@ -4438,8 +3900,8 @@ export default function HanziSamurai() {
                 const correctCount = ls.results.filter(Boolean).length;
                 ls.success = correctCount >= LAST_STAND.MIN_CORRECT;
                 ls.phase = 'result'; ls.timer = 0;
-                if (ls.success) { playSound('victory'); screenShake.add(5, 8); }
-                else playSound('gameover');
+                if (ls.success) { AudioSystem.playSound('victory'); screenShake.add(5, 8); }
+                else AudioSystem.playSound('gameover');
               } else {
                 ls.questionTimer = LAST_STAND.QUIZ_TIME;
               }
@@ -4459,7 +3921,7 @@ export default function HanziSamurai() {
               );
               if (isMatch) {
                 ls.results.push(true);
-                playSound('shield_break');
+                AudioSystem.playSound('shield_break');
                 for (let i = 0; i < 8; i++) {
                   particles.spawn('spark', s.px + s.pw / 2, s.py - 30, {
                     vx: (Math.random() - 0.5) * 5, vy: -2 - Math.random() * 3,
@@ -4471,8 +3933,8 @@ export default function HanziSamurai() {
                   const correctCount = ls.results.filter(Boolean).length;
                   ls.success = correctCount >= LAST_STAND.MIN_CORRECT;
                   ls.phase = 'result'; ls.timer = 0;
-                  if (ls.success) { playSound('victory'); screenShake.add(5, 8); }
-                  else playSound('gameover');
+                  if (ls.success) { AudioSystem.playSound('victory'); screenShake.add(5, 8); }
+                  else AudioSystem.playSound('gameover');
                 } else {
                   ls.questionTimer = LAST_STAND.QUIZ_TIME;
                 }
@@ -4482,14 +3944,14 @@ export default function HanziSamurai() {
             // Timeout — count as wrong
             if (ls.phase === 'testing' && ls.questionTimer <= 0) {
               ls.results.push(false);
-              playSound('damage');
+              AudioSystem.playSound('damage');
               ls.currentIdx++;
               if (ls.currentIdx >= 4) {
                 const correctCount = ls.results.filter(Boolean).length;
                 ls.success = correctCount >= LAST_STAND.MIN_CORRECT;
                 ls.phase = 'result'; ls.timer = 0;
-                if (ls.success) playSound('victory');
-                else playSound('gameover');
+                if (ls.success) AudioSystem.playSound('victory');
+                else AudioSystem.playSound('gameover');
               } else {
                 ls.questionTimer = LAST_STAND.QUIZ_TIME;
               }
@@ -4505,7 +3967,7 @@ export default function HanziSamurai() {
             if (ls.timer === 1 && ls.success) {
               s.hp = Math.min(s.maxHP, s.hp + LAST_STAND.HEAL_AMOUNT);
               setPlayerHP(s.hp);
-              playSound('heal');
+              AudioSystem.playSound('heal');
             }
             if (ls.timer >= LAST_STAND.RESULT_FRAMES) {
               s.masterEncounter = null;
@@ -4516,7 +3978,7 @@ export default function HanziSamurai() {
 
         // Game over — cinematic death sequence
         if (s.hp <= 0 && !s.stageComplete && !s.masterEncounter) {
-          playSound('gameover');
+          AudioSystem.playSound('gameover');
           s.stageComplete = true;
           s.deathSequence = true;
           s.deathFrame = 0;
@@ -4533,8 +3995,8 @@ export default function HanziSamurai() {
           const scrollCenterX = sc.x + scrollW / 2;
           const scrollCenterY = sc.y + 19;  // Half of scrollH (38/2)
           if (!sc.collected && Math.abs(s.px + s.pw / 2 - scrollCenterX) < scrollW / 2 + 12 && Math.abs(s.py + s.ph / 2 - scrollCenterY) < 28) {
-            playSound('collect');
-            speakChinese(sc.hanzi);  // Pronounce the word!
+            AudioSystem.playSound('collect');
+            AudioSystem.speak(sc.hanzi);  // Pronounce the word!
             s.scrolls[i] = { ...sc, collected: true };
             s.collected.push(sc);
 
@@ -4590,8 +4052,8 @@ export default function HanziSamurai() {
                 // Break shield via voice!
                 e.shieldActive = false;
                 e.shieldCooldown = 600;  // 10 seconds
-                playSound('shield_break');
-                speakChinese(e.shieldVocab.hanzi);  // Echo back the word
+                AudioSystem.playSound('shield_break');
+                AudioSystem.speak(e.shieldVocab.hanzi);  // Echo back the word
 
                 // === TALISMAN SHATTER EFFECT (voice) ===
                 const centerX = e.x + e.w / 2;
@@ -4801,7 +4263,7 @@ export default function HanziSamurai() {
                 const cx = (e.x + e.w / 2 + partner.x + partner.w / 2) / 2;
                 const cy = e.y + e.h / 2;
                 particles.spawn('spark', cx, cy, { vx: (Math.random() - 0.5) * 4, vy: -2, color: '#FFD700', life: 20, size: 2 });
-                playSound('shield_deflect');
+                AudioSystem.playSound('shield_deflect');
               } else if (phase < 30) {
                 // Pull back
                 e.x -= e.dir * 0.8;
@@ -4848,7 +4310,7 @@ export default function HanziSamurai() {
           if (e.type === 5) {
             e.swarmBuzzTimer--;
             if (e.swarmBuzzTimer <= 0 && Math.abs(s.px - e.x) < 200) {
-              playSound('skill_stone'); // Reuse as buzz
+              AudioSystem.playSound('skill_stone'); // Reuse as buzz
               e.swarmBuzzTimer = 90;
             }
           }
@@ -4870,14 +4332,14 @@ export default function HanziSamurai() {
               if (atkCfg.projectile) {
                 const projType = ENEMY_TYPES[e.type]?.name === 'archer' ? 'arrow' : 'kunai';
                 s.enemyProjectiles.push({ x: e.x + e.w / 2, y: e.y + e.h / 2, vx: e.dir * atkCfg.projSpeed, damage: atkCfg.dmg, life: atkCfg.projLife, type: projType });
-                playSound('kunai_throw');
+                AudioSystem.playSound('kunai_throw');
               } else {
-                playSound('enemy_attack');
+                AudioSystem.playSound('enemy_attack');
                 const hitDist = Math.abs((s.px + s.pw / 2) - (e.x + e.w / 2));
                 if (hitDist < atkCfg.range && ady < 50 && s.iframes === 0) {
                   s.hp -= atkCfg.dmg; setPlayerHP(s.hp); s.iframes = 60;
                   s.pvx = (s.px < e.x ? -6 : 6); s.pvy = -5;
-                  playSound('damage'); screenShake.add(6, 10);
+                  AudioSystem.playSound('damage'); screenShake.add(6, 10);
                   camera.focusOn(s.px + s.pw / 2, s.py + s.ph / 2, 1.05, 12, 0.1);
                 }
               }
@@ -4971,7 +4433,7 @@ export default function HanziSamurai() {
           // Contact with player (damage) — disabled during attack sequence (attacks handle their own damage)
           const overlapping = s.px + s.pw > e.x && s.px < e.x + e.w && s.py + s.ph > e.y && s.py < e.y + e.h;
           if (s.iframes === 0 && !e.attackState && overlapping) {
-            s.hp--; setPlayerHP(s.hp); s.iframes = 60; playSound('damage');
+            s.hp--; setPlayerHP(s.hp); s.iframes = 60; AudioSystem.playSound('damage');
             s.pvx = (s.px < e.x ? -6 : 6); s.pvy = -5;
             // Enemy staggers back after dealing contact damage
             e.attackCooldown = Math.max(e.attackCooldown || 0, 45);
@@ -5065,8 +4527,8 @@ export default function HanziSamurai() {
                 if (proj.skillIdx === e.shieldSkillIdx) {
                   // Correct skill! Break shield with dramatic feedback
                   e.shieldActive = false;
-                  playSound('shield_break');
-                  speakChinese(e.shieldVocab?.hanzi || '');  // Pronounce the matched word!
+                  AudioSystem.playSound('shield_break');
+                  AudioSystem.speak(e.shieldVocab?.hanzi || '');  // Pronounce the matched word!
 
                   // Elite double-shield: first break re-shields with different element
                   if (e.isElite && e.doubleShield && (e.shieldBreaks || 0) < 1) {
@@ -5133,7 +4595,7 @@ export default function HanziSamurai() {
                   if (e.hp <= 0 && !e.dying) { e.dying = true; e.deathTimer = 45; _handleEnemyKillRef(e); }
                 } else {
                   // Wrong skill - deflect with feedback
-                  playSound('shield_deflect');
+                  AudioSystem.playSound('shield_deflect');
                   screenShake.add(4, 8);
 
                   // Small spark effect
@@ -5151,7 +4613,7 @@ export default function HanziSamurai() {
                 const dmg = proj.damage || 1;
                 e.hp -= dmg;
                 if (proj.piercing && proj.hitEnemies) { proj.hitEnemies.add(e); } else { alive = false; }
-                playSound('hit');
+                AudioSystem.playSound('hit');
 
                 // === DRAGON BALL EXPLOSION on direct hit (bigger for charged) ===
                 screenShake.add(4 + dmg * 2, 6 + dmg * 2);
@@ -5188,7 +4650,7 @@ export default function HanziSamurai() {
               s.py + s.ph > proj.y - 4 && s.py < proj.y + 4) {
             s.hp -= proj.damage; setPlayerHP(s.hp); s.iframes = 60;
             s.pvx = (proj.vx > 0 ? 5 : -5); s.pvy = -4;
-            playSound('damage'); screenShake.add(4, 8);
+            AudioSystem.playSound('damage'); screenShake.add(4, 8);
             camera.focusOn(s.px + s.pw / 2, s.py + s.ph / 2, 1.05, 12, 0.1);
             return false;
           }
@@ -5217,7 +4679,7 @@ export default function HanziSamurai() {
                 h.x = spawnRight;
                 h.y = getGroundY(spawnRight, s.heightmap) - h.radius;
                 h.vx = h.rollSpeed;
-                playSound('enemy_attack');
+                AudioSystem.playSound('enemy_attack');
               }
               if (!h.triggered) return;
 
@@ -5235,7 +4697,7 @@ export default function HanziSamurai() {
               if (dist < h.radius + 14 && s.iframes === 0) {
                 s.hp -= 0.5; setPlayerHP(s.hp); s.iframes = 45;
                 s.pvx = (s.px < h.x ? -7 : 7); s.pvy = -6;
-                playSound('damage'); screenShake.add(8, 12);
+                AudioSystem.playSound('damage'); screenShake.add(8, 12);
               }
 
               // Remove if off left edge
@@ -5281,8 +4743,8 @@ export default function HanziSamurai() {
                   h.hp = 0;
                   h.shattered = true;
                   h.shatterTimer = 30;
-                  playSound('shield_break');
-                  speakChinese(h.vocab?.hanzi || '');
+                  AudioSystem.playSound('shield_break');
+                  AudioSystem.speak(h.vocab?.hanzi || '');
                   screenShake.add(8, 12);
                   // Debris particles
                   const cx = h.type === 'boulder' ? h.x : h.x + h.w / 2;
@@ -5298,7 +4760,7 @@ export default function HanziSamurai() {
                   spawnExplosion(cx, cy, proj.element.color, 1.0);
                 } else {
                   // Wrong skill → deflect
-                  playSound('shield_deflect');
+                  AudioSystem.playSound('shield_deflect');
                   for (let i = 0; i < 4; i++) {
                     particles.spawn('spark', proj.x, proj.y, {
                       vx: -proj.vx * 0.3 + (Math.random() - 0.5) * 3,
@@ -5321,8 +4783,8 @@ export default function HanziSamurai() {
               const dist = Math.sqrt((cx - proj.x) ** 2 + (cy - proj.y) ** 2);
               if (dist < proj.radius && proj.skillIdx === h.skillIdx) {
                 h.hp = 0; h.shattered = true; h.shatterTimer = 30;
-                playSound('shield_break');
-                speakChinese(h.vocab?.hanzi || '');
+                AudioSystem.playSound('shield_break');
+                AudioSystem.speak(h.vocab?.hanzi || '');
                 for (let i = 0; i < 8; i++) {
                   particles.spawn('spark', cx, cy, {
                     vx: (Math.random() - 0.5) * 6, vy: -2 - Math.random() * 4,
@@ -5365,9 +4827,9 @@ export default function HanziSamurai() {
         if (allScrollsCollected && allEnemiesDefeated && !s.stageComplete) {
           s.stageComplete = true;
           s.victoryTimer = 0;
-          playSound('victory');
+          AudioSystem.playSound('victory');
           // Play victory music track
-          musicEngine.playTrack('victory');
+          AudioSystem.playTrack('victory');
 
           // Camera zoom on player for victory moment
           camera.focusOn(s.px + s.pw / 2, s.py + s.ph / 2, 1.12, 120, 0.04);
@@ -5459,7 +4921,7 @@ export default function HanziSamurai() {
             }, 500);
           } else {
             setReviewData([...s.collected]);
-            preloadStageAudio(s.collected);
+            AudioSystem.preloadStageAudio(s.collected);
             setReviewRevealed(false);
             setReviewIntro(true);
             setGameState('review');
@@ -7134,10 +6596,12 @@ export default function HanziSamurai() {
             ctx.fillText(skill.vocab.hanzi, cx, cy);
             ctx.shadowBlur = 0;
 
-            // Hint line (pinyin normally, english in reverse)
-            ctx.font = '12px "Noto Serif SC", serif';
-            ctx.fillStyle = 'rgba(255,200,150,0.7)';
-            ctx.fillText(s.isReverseStage ? skill.vocab.english.split(/[,;/]/)[0].trim() : skill.vocab.pinyin, cx, cy + 26);
+            // Hint line — only show english on reverse stages (pinyin would spoil the visual quiz)
+            if (s.isReverseStage) {
+              ctx.font = '12px "Noto Serif SC", serif';
+              ctx.fillStyle = 'rgba(255,200,150,0.7)';
+              ctx.fillText(skill.vocab.english.split(/[,;/]/)[0].trim(), cx, cy + 26);
+            }
 
             // Previous results
             for (let i = 0; i < ls.results.length; i++) {
@@ -7232,11 +6696,12 @@ export default function HanziSamurai() {
       try {
       {
       const mob = isMobileRef.current;
+      const tab = isTabletRef.current;
       const sa = safeAreaRef.current;
-      const hudPad = (mob ? 10 : 8) + sa.left;
-      const hudY = (mob ? 10 : 8) + sa.top;
-      const hudPadR = (mob ? 10 : 8) + sa.right;
-      const pillR = mob ? 12 : 10;
+      const hudPad = (tab ? 12 : mob ? 10 : 8) + sa.left;
+      const hudY = (tab ? 12 : mob ? 10 : 8) + sa.top;
+      const hudPadR = (tab ? 12 : mob ? 10 : 8) + sa.right;
+      const pillR = tab ? 14 : mob ? 12 : 10;
 
       // Helper: draw rounded pill background
       const drawPill = (px, py, pw, ph, alpha = 0.35) => {
@@ -7247,14 +6712,14 @@ export default function HanziSamurai() {
       };
 
       // --- LEFT: HP dots in a pill ---
-      const dotR = mob ? 5 : 4;
-      const dotGap = mob ? 14 : 12;
-      const hpPillW = s.maxHP * dotGap + (mob ? 12 : 10);
-      const hpPillH = mob ? 22 : 18;
+      const dotR = tab ? 8 : mob ? 5 : 4;
+      const dotGap = tab ? 20 : mob ? 14 : 12;
+      const hpPillW = s.maxHP * dotGap + (tab ? 18 : mob ? 12 : 10);
+      const hpPillH = tab ? 30 : mob ? 22 : 18;
       drawPill(hudPad, hudY, hpPillW, hpPillH);
 
       for (let i = 0; i < s.maxHP; i++) {
-        const cx = hudPad + (mob ? 10 : 8) + i * dotGap;
+        const cx = hudPad + (tab ? 12 : mob ? 10 : 8) + i * dotGap;
         const cy = hudY + hpPillH / 2;
         if (i < s.hp) {
           ctx.fillStyle = '#ef4444';
@@ -7285,13 +6750,13 @@ export default function HanziSamurai() {
 
       const scrollStr = `📜 ${collected}/${tot}`;
       const enemyStr = s.isEndless ? `💀 ${killedEnemies}` : `💀 ${killedEnemies}/${totalEnemies}`;
-      ctx.font = mob ? 'bold 13px sans-serif' : 'bold 11px sans-serif';
+      ctx.font = tab ? 'bold 17px sans-serif' : mob ? 'bold 13px sans-serif' : 'bold 11px sans-serif';
       const scrollTW = ctx.measureText(scrollStr).width;
       const enemyTW = ctx.measureText(enemyStr).width;
-      const counterGap = mob ? 8 : 6;
-      const scrollPillW = scrollTW + (mob ? 18 : 14);
-      const enemyPillW = enemyTW + (mob ? 18 : 14);
-      const counterPillH = mob ? 22 : 18;
+      const counterGap = tab ? 12 : mob ? 8 : 6;
+      const scrollPillW = scrollTW + (tab ? 24 : mob ? 18 : 14);
+      const enemyPillW = enemyTW + (tab ? 24 : mob ? 18 : 14);
+      const counterPillH = tab ? 30 : mob ? 22 : 18;
       const totalCounterW = scrollPillW + counterGap + enemyPillW;
       const scrollPillX = W / 2 - totalCounterW / 2;
       const enemyPillX = scrollPillX + scrollPillW + counterGap;
@@ -7300,21 +6765,21 @@ export default function HanziSamurai() {
       drawPill(scrollPillX, hudY, scrollPillW, counterPillH);
       ctx.fillStyle = scrollsDone ? '#4ade80' : '#fff';
       ctx.textAlign = 'center';
-      ctx.fillText(scrollStr, scrollPillX + scrollPillW / 2, hudY + counterPillH / 2 + (mob ? 4.5 : 4));
+      ctx.fillText(scrollStr, scrollPillX + scrollPillW / 2, hudY + counterPillH / 2 + (tab ? 6 : mob ? 4.5 : 4));
 
       // Enemy pill
       drawPill(enemyPillX, hudY, enemyPillW, counterPillH);
       ctx.fillStyle = enemiesDone ? '#4ade80' : '#fff';
       ctx.textAlign = 'center';
-      ctx.fillText(enemyStr, enemyPillX + enemyPillW / 2, hudY + counterPillH / 2 + (mob ? 4.5 : 4));
+      ctx.fillText(enemyStr, enemyPillX + enemyPillW / 2, hudY + counterPillH / 2 + (tab ? 6 : mob ? 4.5 : 4));
       ctx.textAlign = 'left';
 
       // Missed warning (below counters)
       if (s.passed.size > 0 && s.frame % 60 < 40) {
         ctx.fillStyle = '#fca5a5';
-        ctx.font = mob ? 'bold 10px sans-serif' : 'bold 9px sans-serif';
+        ctx.font = tab ? 'bold 14px sans-serif' : mob ? 'bold 10px sans-serif' : 'bold 9px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(`${s.passed.size} missed`, W / 2, hudY + counterPillH + (mob ? 12 : 10));
+        ctx.fillText(`${s.passed.size} missed`, W / 2, hudY + counterPillH + (tab ? 18 : mob ? 12 : 10));
         ctx.textAlign = 'left';
       }
 
@@ -7323,21 +6788,21 @@ export default function HanziSamurai() {
       const hskLabel = _hskEnabled.size === 3 ? 'HSK1-3' : [..._hskEnabled].sort().map(l => l).join('+');
       const hskPrefix = _hskEnabled.size === 3 ? hskLabel : `HSK${hskLabel}`;
       const stageStr = s.isEndless ? `${hskPrefix}  ∞ W${s.endlessWave || 1}` : `${hskPrefix}  第${stageNumRef.current}關`;
-      ctx.font = mob ? 'bold 12px sans-serif' : 'bold 10px sans-serif';
+      ctx.font = tab ? 'bold 16px sans-serif' : mob ? 'bold 12px sans-serif' : 'bold 10px sans-serif';
       const stageTW = ctx.measureText(stageStr).width;
-      const stagePillW = stageTW + (mob ? 24 : 20);
-      const stagePillH = mob ? 22 : 18;
+      const stagePillW = stageTW + (tab ? 28 : mob ? 24 : 20);
+      const stagePillH = tab ? 30 : mob ? 22 : 18;
       const stagePillX = W - hudPadR - stagePillW;
       drawPill(stagePillX, hudY, stagePillW, stagePillH);
 
       // Stage text (centered in pill)
       ctx.fillStyle = '#fff';
       ctx.textAlign = 'center';
-      ctx.fillText(stageStr, stagePillX + stagePillW / 2, hudY + stagePillH / 2 + (mob ? 4 : 3.5));
+      ctx.fillText(stageStr, stagePillX + stagePillW / 2, hudY + stagePillH / 2 + (tab ? 5.5 : mob ? 4 : 3.5));
       ctx.textAlign = 'left';
 
       // === PROGRESS BAR (thin, bottom) ===
-      const progH = mob ? 3 : 2;
+      const progH = tab ? 5 : mob ? 3 : 2;
       const progY = H - progH - 1 - sa.bottom;
       const progW = W;
       const progFill = progW * (s.px / s.stageW);
@@ -7676,64 +7141,9 @@ export default function HanziSamurai() {
     maxHeight: '100dvh',
   };
 
-  // ── Password gate — protect API keys from unauthorized access ──
-  if (!passwordVerified) {
-    const handlePasswordSubmit = async (e) => {
-      e.preventDefault();
-      setPasswordError('');
-      try {
-        const resp = await fetch('/api/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-game-password': passwordInput },
-          body: JSON.stringify({ messages: [{ role: 'user', content: 'ping' }], vocabContext: { knownWords: [], weakWords: [], recentWords: [], hskLevel: 1, studiedCount: 0, studentFacts: [] } }),
-        });
-        if (resp.status === 401) {
-          setPasswordError('Wrong password');
-          return;
-        }
-        // Password works (or no password configured — 200 or other non-401)
-        setGamePassword(passwordInput);
-        setPasswordVerified(true);
-        try {
-          sessionStorage.setItem('hanzi_game_pw', passwordInput);
-          sessionStorage.setItem('hanzi_game_pw_ok', '1');
-        } catch (_) {}
-      } catch {
-        // Network error — let them through (game works offline for non-API features)
-        setGamePassword(passwordInput);
-        setPasswordVerified(true);
-        try {
-          sessionStorage.setItem('hanzi_game_pw', passwordInput);
-          sessionStorage.setItem('hanzi_game_pw_ok', '1');
-        } catch (_) {}
-      }
-    };
-    return (
-      <div className="w-screen h-[100dvh] bg-slate-900 flex flex-col items-center justify-center gap-6" style={{ padding: '32px' }}>
-        <div className="text-center">
-          <h1 className="text-4xl font-bold text-amber-400 mb-2" style={{ textShadow: '0 0 30px rgba(255,200,0,0.5)' }}>汉字侠</h1>
-          <p className="text-amber-200 text-lg">Hanzi Samurai</p>
-        </div>
-        <form onSubmit={handlePasswordSubmit} className="flex flex-col items-center gap-3 w-full max-w-xs">
-          <input
-            type="password"
-            value={passwordInput}
-            onChange={(e) => setPasswordInput(e.target.value)}
-            placeholder="Enter password"
-            autoFocus
-            className="w-full px-4 py-3 rounded-lg bg-stone-800 text-stone-200 border border-stone-600 focus:border-amber-500 focus:outline-none text-center"
-          />
-          {passwordError && <p className="text-red-400 text-xs">{passwordError}</p>}
-          <button type="submit" className="px-6 py-2.5 bg-amber-700 hover:bg-amber-600 text-amber-100 rounded-lg font-bold text-sm transition-colors">
-            Enter
-          </button>
-        </form>
-      </div>
-    );
-  }
 
-  // Auth loading screen
-  if (authLoading) {
+  // Auth loading screen (skip for auto-guest in PWA/TWA)
+  if (authLoading && !isGuest) {
     return (
       <div className="w-screen h-[100dvh] bg-slate-900 flex flex-col items-center justify-center gap-4" style={{ padding: 'env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)' }}>
         <h1 className="text-3xl font-bold text-amber-400" style={{ textShadow: '0 0 30px rgba(255,200,0,0.5)' }}>汉字侠</h1>
@@ -7749,13 +7159,13 @@ export default function HanziSamurai() {
         <div className="text-center">
           <h1 className="text-4xl md:text-5xl font-bold text-amber-400 mb-2" style={{ textShadow: '0 0 30px rgba(255,200,0,0.5)' }}>汉字侠</h1>
           <p className="text-amber-200 text-lg">Hanzi Samurai</p>
-          <p className="text-stone-500 text-sm mt-1">HSK 1-3 • {ALL_VOCAB.length} Meanings</p>
+          <p className="text-stone-500 text-sm mt-1">HSK 1–3 and Beyond • <SlotCounter target={ALL_VOCAB.length} duration={1400} /> Meanings</p>
         </div>
         <button
           onClick={() => {
             signInWithGoogle().then((result) => {
               // Popup flow returns UserCredential; redirect flow returns undefined (handled on reload)
-              if (result?.user) console.log('Popup sign-in OK:', result.user.displayName);
+              if (result?.user) console.debug('Popup sign-in OK:', result.user.displayName);
             }).catch(e => {
               console.error('Sign-in failed:', e.code, e.message);
               if (e.code === 'auth/unauthorized-domain') {
@@ -7776,6 +7186,7 @@ export default function HanziSamurai() {
         <button
           onClick={() => {
             setIsGuest(true);
+            hasLoadedSave.current = true;
             const local = loadGame();
             if (local) { setSrsMap(local.srsMap); setStageNum(local.stageNum); if (local.stats) setGameStats(local.stats); if (local.sentenceStats) setSentenceStats(local.sentenceStats); if (local.chatStats) setChatStats(local.chatStats); if (local.encounteredDialogues) setEncounteredDialogues(local.encounteredDialogues); if (local.hskLevels) setHskLevels(local.hskLevels); if (local.grammarMap) setGrammarMap(local.grammarMap); }
           }}
@@ -7991,6 +7402,10 @@ export default function HanziSamurai() {
             from { opacity: 1; }
             to { opacity: 0; }
           }
+          @keyframes gentlePulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(200,160,80,0.4); }
+            50% { box-shadow: 0 0 12px 4px rgba(200,160,80,0.25); }
+          }
         `}</style>
       </div>
     );
@@ -8044,7 +7459,7 @@ export default function HanziSamurai() {
         next[i] = true;
         setFlippedCards(next);
         // Play word audio on first flip
-        if (stageSkills[i]?.vocab?.hanzi) speakChinese(stageSkills[i].vocab.hanzi);
+        if (stageSkills[i]?.vocab?.hanzi) AudioSystem.speak(stageSkills[i].vocab.hanzi);
       }
     };
     return (
@@ -8083,7 +7498,7 @@ export default function HanziSamurai() {
                 onClick={() => {
                   if (flippedCards[i]) {
                     // Re-tap: replay audio
-                    if (stageSkills[i]?.vocab?.hanzi) speakChinese(stageSkills[i].vocab.hanzi);
+                    if (stageSkills[i]?.vocab?.hanzi) AudioSystem.speak(stageSkills[i].vocab.hanzi);
                   } else {
                     handleFlip(i);
                   }
@@ -8272,7 +7687,7 @@ export default function HanziSamurai() {
           <button
             onClick={() => {
               if (!allFlipped) return;
-              if (!musicEngine.initialized) musicEngine.init();
+              AudioSystem.init();
               if (!isEndless) saveGame(stageNum, srsMap);
               initState(stageSkills);
               setGameState('playing');
@@ -8298,6 +7713,44 @@ export default function HanziSamurai() {
     );
   }
 
+  // ── Helper: inject grammar card into Smart Mix batches ──
+  const injectGrammarBatch = (batches, studiedCount) => {
+    // Collect all unlocked grammar rules
+    const unlocked = [];
+    HSK_GRAMMAR.forEach(t => {
+      if (studiedCount >= t.wordsRequired) unlocked.push({ kind: 'topic', id: t.id, data: t });
+    });
+    Object.entries(PARTICLE_GRAMMAR).forEach(([hanzi, g]) => {
+      const ids = HANZI_TO_IDS[hanzi];
+      const seen = ids ? ids.some(id => srsMap[id]?.lastSeen > 0) : srsMap[hanzi]?.lastSeen > 0;
+      if (seen) unlocked.push({ kind: 'particle', id: `p_${hanzi}`, hanzi, data: g });
+    });
+    Object.entries(PREPOSITION_GRAMMAR).forEach(([hanzi, g]) => {
+      const ids = HANZI_TO_IDS[hanzi];
+      const seen = ids ? ids.some(id => srsMap[id]?.lastSeen > 0) : srsMap[hanzi]?.lastSeen > 0;
+      if (seen) unlocked.push({ kind: 'preposition', id: `pr_${hanzi}`, hanzi, data: g });
+    });
+    if (unlocked.length === 0) return batches;
+
+    // Track which grammar rules have been shown (localStorage)
+    let grammarSeen = [];
+    try { grammarSeen = JSON.parse(localStorage.getItem('hanzi_grammar_seen') || '[]'); } catch {}
+    const seenSet = new Set(grammarSeen);
+    const unseen = unlocked.filter(g => !seenSet.has(g.id));
+    const pick = unseen.length > 0 ? unseen[Math.floor(Math.random() * Math.min(3, unseen.length))] : unlocked[Math.floor(Math.random() * unlocked.length)];
+
+    // Mark as seen
+    if (!seenSet.has(pick.id)) {
+      grammarSeen.push(pick.id);
+      try { localStorage.setItem('hanzi_grammar_seen', JSON.stringify(grammarSeen)); } catch {}
+    }
+
+    // Create grammar card and add as last batch
+    const grammarCard = { id: `grammar_${pick.id}`, hanzi: pick.hanzi || pick.data.title, _drillType: 'grammar', _grammarRule: pick };
+    batches.push({ skill: 'knowledge', mode: 'grammar', cards: [grammarCard] });
+    return batches;
+  };
+
   // ============================================================
   // MENU SCREEN
   // ============================================================
@@ -8305,7 +7758,8 @@ export default function HanziSamurai() {
     const savedGame = loadGame();
     const studiedCount = savedGame ? Object.keys(savedGame.srsMap).filter(k => savedGame.srsMap[k]?.lastSeen > 0).length : 0;
     const studiedWords = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
-    const canEndless = studiedWords >= 50;
+    const canEndless = studiedWords >= 15;
+    const canForge = studiedWords >= 50;
 
     // Menu action with auto-fullscreen
     const menuAction = (fn) => () => { tryFullscreen(); fn(); };
@@ -8333,25 +7787,25 @@ export default function HanziSamurai() {
         </div>
 
         {/* Top-right utility buttons — settings, news, feedback */}
-        <div className="absolute z-20 flex flex-col items-center gap-2" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', right: 'calc(12px + env(safe-area-inset-right, 0px))' }}>
+        <div className="absolute z-20 flex flex-col items-center gap-2 lg:gap-3" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', right: 'calc(12px + env(safe-area-inset-right, 0px))' }}>
           <button
             onClick={() => setShowSettings(true)}
-            className="w-9 h-9 flex items-center justify-center rounded-full"
+            className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-full"
             style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '16px', lineHeight: 1 }}
           >
             ☀
           </button>
           <button
             onClick={(e) => { e.stopPropagation(); setShowNews(true); }}
-            className="w-9 h-9 flex items-center justify-center rounded-full"
+            className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-full"
             style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '15px', lineHeight: 1 }}
             title="What's New"
           >
             📰
           </button>
           <button
-            onClick={(e) => { e.stopPropagation(); setShowFeedback(true); setFeedbackText(''); setFeedbackSent(false); }}
-            className="w-9 h-9 flex items-center justify-center rounded-full"
+            onClick={(e) => { e.stopPropagation(); setFeedbackSource('menu'); setFeedbackCardCtx(null); setShowFeedback(true); setFeedbackText(''); setFeedbackSent(false); }}
+            className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-full"
             style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '15px', lineHeight: 1 }}
             title="Send Feedback"
           >
@@ -8374,59 +7828,60 @@ export default function HanziSamurai() {
         ) : null}
 
         {/* ====== MAIN CONTENT: Left buttons + Right title ====== */}
-        <div className={`relative z-10 flex items-center justify-center w-full max-w-[700px] px-4 ${isPortrait ? 'flex-col-reverse gap-8 pt-6' : 'flex-row gap-8'}`}>
+        <div className={`relative z-10 flex items-center justify-center w-full max-w-[700px] lg:max-w-[900px] px-4 ${isPortrait ? 'flex-col-reverse gap-8 pt-6' : 'flex-row gap-8 lg:gap-14'}`}>
 
           {/* LEFT SIDE — Navigation */}
-          <div className={`flex flex-col shrink-0 ${isPortrait ? 'gap-2.5 w-full max-w-[340px]' : 'gap-2 w-60'}`}>
-            {/* Journey — full width, primary */}
-            {!savedGame && (
-              <button
-                onClick={menuAction(() => {
-                  setIsEndless(false);
-                  clearSave();
-                  setSrsMap({});
-                  setStageNum(1);
-                  setHskLevels(null);
-                  masterUsedThisGame.current = false;
-                  setGameState('hskSelect');
-                })}
-                className={`w-full ${isPortrait ? 'py-2.5' : 'py-2'} text-sm font-bold rounded transition-all text-left px-4`}
-                style={{ background: '#a52422', color: '#f5e6d0', borderLeft: '3px solid #d4442e' }}
-              >
-                ⚔️ Journey
-              </button>
-            )}
-            {savedGame && (
-              <button
-                onClick={menuAction(() => {
-                  setIsEndless(false);
-                  setSrsMap(savedGame.srsMap);
-                  setStageNum(savedGame.stageNum);
-                  if (savedGame.hskLevels) setHskLevels(savedGame.hskLevels);
-                  masterUsedThisGame.current = false;
-                  const skills = selectStageSkills(ALL_VOCAB, savedGame.srsMap, savedGame.stageNum, savedGame.hskLevels);
-                  setStageSkills(skills);
-                  setGameState('skillSelect');
-                })}
-                className={`w-full ${isPortrait ? 'py-2.5' : 'py-2'} text-sm font-bold rounded transition-all text-left px-4`}
-                style={{ background: '#a52422', color: '#f5e6d0', borderLeft: '3px solid #d4442e' }}
-              >
-                <span className="block">⚔️ Journey</span>
-                <span className="block text-[10px] font-normal" style={{ color: '#d4a080' }}>
-                  Stage {savedGame.stageNum} • {studiedCount} words • HSK {getMaxHsk(savedGame.stageNum)}
-                </span>
-              </button>
-            )}
+          <div className={`flex flex-col shrink-0 ${isPortrait ? 'gap-2.5 w-full max-w-[340px]' : 'gap-2 w-60 lg:w-72 lg:gap-2.5'}`}>
+            {/* 2x2 grid — all modes */}
+            <div className={`grid grid-cols-2 grid-rows-2 ${isPortrait ? 'gap-2.5' : 'gap-2'}`}>
+              {/* Journey — crimson */}
+              {!savedGame && (
+                <button
+                  onClick={menuAction(() => {
+                    setIsEndless(false);
+                    clearSave();
+                    setSrsMap({});
+                    setStageNum(1);
+                    setHskLevels(null);
+                    masterUsedThisGame.current = false;
+                    setGameState('hskSelect');
+                  })}
+                  className={`h-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
+                  style={{ background: '#a52422', color: '#f5e6d0', borderLeft: '3px solid #d4442e', ...(studiedWords === 0 ? { animation: 'gentlePulse 2s ease-in-out infinite' } : {}) }}
+                >
+                  <span className="block">⚔️ Journey</span>
+                  {studiedWords === 0 && <span className="block text-[9px] font-normal opacity-70">← Start here</span>}
+                </button>
+              )}
+              {savedGame && (
+                <button
+                  onClick={menuAction(() => {
+                    setIsEndless(false);
+                    setSrsMap(savedGame.srsMap);
+                    setStageNum(savedGame.stageNum);
+                    if (savedGame.hskLevels) setHskLevels(savedGame.hskLevels);
+                    masterUsedThisGame.current = false;
+                    const skills = selectStageSkills(ALL_VOCAB, savedGame.srsMap, savedGame.stageNum, savedGame.hskLevels);
+                    setStageSkills(skills);
+                    setGameState('skillSelect');
+                  })}
+                  className={`h-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
+                  style={{ background: '#a52422', color: '#f5e6d0', borderLeft: '3px solid #d4442e' }}
+                >
+                  <span className="block">⚔️ Journey</span>
+                  <span className="block text-[9px] font-normal" style={{ color: '#d4a080' }}>
+                    Stage {savedGame.stageNum} • {studiedCount} words
+                  </span>
+                </button>
+              )}
 
-            {/* 2x2 grid for secondary modes */}
-            <div className={`grid grid-cols-2 ${isPortrait ? 'gap-2.5' : 'gap-2'}`}>
               {/* Visions — soft violet — auto-starts Smart Mix */}
               <button
                 onClick={menuAction(() => {
                   if (!canEndless) return;
                   // Auto-start Smart Mix directly
                   const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN });
-                  const { batches: smartBatches } = smartResult;
+                  const smartBatches = injectGrammarBatch(smartResult.batches || [], studiedWords);
                   if (!smartBatches || smartBatches.length === 0) {
                     // Fallback: open mode selection if no smart cards
                     setVisionsMode(null);
@@ -8456,16 +7911,16 @@ export default function HanziSamurai() {
                   setVisionsFlipped(false);
                   setVisionsTransitioning(false);
                   setVisionsResults([]);
-                  setVisionsFamilyExpanded(false);
+                  setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false);
                   setVisionsUnlockAnim(null);
                   setVisionsDrillIntro({ mode: boundaries[0].mode, skill: boundaries[0].skill });
-                  setTimeout(() => setVisionsDrillIntro(null), 1400);
+                  // Drill intro dismissed by tap (see overlay onClick)
                   visionsAutoPlayRef.current = -1;
                   visionsCardStartRef.current = Date.now();
                   setGameState('visions');
                 })}
                 disabled={!canEndless}
-                className={`${isPortrait ? 'py-2.5' : 'py-2'} text-sm font-bold rounded transition-all text-left px-3`}
+                className={`h-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
                 style={{
                   background: canEndless ? '#2a1a4a' : '#2a1a12',
                   color: canEndless ? '#d0b8f0' : '#5a4a3a',
@@ -8475,12 +7930,11 @@ export default function HanziSamurai() {
                 }}
               >
                 <span className="block">🔮 Visions</span>
-                {!canEndless && <span className="block text-[9px] font-normal" style={{ color: '#5a4a3a' }}>{studiedWords}/50 words</span>}
+                {!canEndless && <span className="block text-[9px] font-normal" style={{ color: '#5a4a3a' }}>{studiedWords}/15 · Play Journey ⚔️</span>}
               </button>
 
               {/* Forge — dark indigo */}
               {(() => {
-                const canForge = studiedWords >= 15;
                 return (
                   <button
                     onClick={menuAction(() => {
@@ -8488,7 +7942,7 @@ export default function HanziSamurai() {
                       setGameState('forgeSpiceSelect');
                     })}
                     disabled={!canForge}
-                    className={`${isPortrait ? 'py-2.5' : 'py-2'} text-sm font-bold rounded transition-all text-left px-3`}
+                    className={`h-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
                     style={{
                       background: canForge ? '#1a2a4a' : '#2a1a12',
                       color: canForge ? '#c0d0f0' : '#5a4a3a',
@@ -8498,31 +7952,15 @@ export default function HanziSamurai() {
                     }}
                   >
                     <span className="block">⚒️ Forge</span>
-                    {!canForge && <span className="block text-[9px] font-normal" style={{ color: '#5a4a3a' }}>{studiedWords}/15 words</span>}
+                    {!canForge && <span className="block text-[9px] font-normal" style={{ color: '#5a4a3a' }}>{studiedWords}/50 · Play Journey ⚔️</span>}
                   </button>
                 );
               })()}
 
-              {/* Tea House — temporarily disabled (ElevenLabs credits exhausted) */}
-              <button
-                disabled
-                className={`${isPortrait ? 'py-2.5' : 'py-2'} text-sm font-bold rounded transition-all text-left px-3`}
-                style={{
-                  background: '#2a1a12',
-                  color: '#5a4a3a',
-                  borderLeft: '3px solid #3a2a1a',
-                  cursor: 'not-allowed',
-                  opacity: 0.5,
-                }}
-              >
-                <span className="block whitespace-nowrap">🍵 Tea House</span>
-                <span className="block text-[9px] font-normal" style={{ color: '#5a4a3a' }}>Coming back soon</span>
-              </button>
-
               {/* Library — forest green */}
               <button
                 onClick={menuAction(() => setGameState('vocabulary'))}
-                className={`${isPortrait ? 'py-2.5' : 'py-2'} text-sm font-bold rounded transition-all text-left px-3`}
+                className={`h-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
                 style={{ background: '#1a3a2a', color: '#a0d0b0', borderLeft: '3px solid #308050' }}
               >
                 📖 Library
@@ -8535,7 +7973,7 @@ export default function HanziSamurai() {
             {/* Support the Developer — golden highlight */}
             <button
               onClick={() => setShowExternalLinkConfirm(true)}
-              className={`w-full ${isPortrait ? 'py-2.5' : 'py-2'} text-xs font-bold rounded transition-all text-center`}
+              className={`w-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-2.5'} text-xs lg:text-sm font-bold rounded transition-all text-center`}
               style={{ background: 'rgba(200,160,80,0.15)', color: '#e8c868', border: '1px solid rgba(200,160,80,0.4)' }}
             >
               Support the Developer
@@ -8574,7 +8012,7 @@ export default function HanziSamurai() {
             {/* Chinese title — calligraphy font (hidden until font loaded to prevent FOUT) */}
             {fontReady && <h1 style={{
               fontFamily: '"Ma Shan Zheng", cursive',
-              fontSize: isPortrait ? '52px' : '72px',
+              fontSize: isPortrait ? '52px' : window.innerWidth >= 1024 ? '88px' : '72px',
               lineHeight: 1,
               color: '#e8c868',
               textShadow: '0 2px 20px rgba(200,160,60,0.3), 0 0 60px rgba(200,160,60,0.1)',
@@ -8587,7 +8025,7 @@ export default function HanziSamurai() {
             {/* English subtitle — elegant serif */}
             <p style={{
               fontFamily: '"Cinzel", serif',
-              fontSize: isPortrait ? '15px' : '17px',
+              fontSize: isPortrait ? '15px' : window.innerWidth >= 1024 ? '20px' : '17px',
               letterSpacing: '0.3em',
               color: '#a08050',
               textTransform: 'uppercase',
@@ -8600,20 +8038,46 @@ export default function HanziSamurai() {
             <div style={{ width: '80px', height: '1px', background: 'linear-gradient(90deg, transparent, #8a6a40, transparent)', marginBottom: isPortrait ? '10px' : '12px' }} />
 
             {/* Tagline */}
-            <p style={{ fontSize: '13px', color: '#7a6a55', letterSpacing: '0.08em' }}>
-              Learn Chinese through combat
+            <p style={{ fontSize: window.innerWidth >= 1024 ? '16px' : '13px', color: '#7a6a55', letterSpacing: '0.08em' }}>
+              Learn Chinese through discipline
             </p>
-            <p style={{ fontSize: '11px', color: '#5a4a3a', marginTop: '4px' }}>
-              HSK 1–3 • {ALL_VOCAB.length} Words
+            <p style={{ fontSize: window.innerWidth >= 1024 ? '13px' : '11px', color: '#5a4a3a', marginTop: '4px' }}>
+              HSK 1–3 and Beyond • <SlotCounter target={ALL_VOCAB.length} duration={1400} /> Meanings
             </p>
+            {/* Motivational unlock line */}
+            {(() => {
+              if (studiedWords < 15) {
+                return <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '6px', letterSpacing: '0.05em' }}>Only {15 - studiedWords} meanings left to unlock Visions!</p>;
+              }
+              if (studiedWords < 50) {
+                return <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '6px', letterSpacing: '0.05em' }}>Only {50 - studiedWords} meanings left to unlock Forge!</p>;
+              }
+              const hsk1Total = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 1).length;
+              const hsk1Studied = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 1 && srsMap[v.id]?.lastSeen > 0).length;
+              if (hsk1Studied < hsk1Total) {
+                return <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '6px', letterSpacing: '0.05em' }}>{hsk1Total - hsk1Studied} meanings left to beat HSK 1!</p>;
+              }
+              const hsk2Total = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 2).length;
+              const hsk2Studied = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 2 && srsMap[v.id]?.lastSeen > 0).length;
+              if (hsk2Studied < hsk2Total) {
+                return <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '6px', letterSpacing: '0.05em' }}>{hsk2Total - hsk2Studied} meanings left to beat HSK 2!</p>;
+              }
+              const hsk3Total = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 3).length;
+              const hsk3Studied = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 3 && srsMap[v.id]?.lastSeen > 0).length;
+              if (hsk3Studied < hsk3Total) {
+                return <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '6px', letterSpacing: '0.05em' }}>{hsk3Total - hsk3Studied} meanings left to beat HSK 3!</p>;
+              }
+              return <p style={{ fontSize: '11px', color: '#e8c868', marginTop: '6px', letterSpacing: '0.05em' }}>HSK 1–3 Complete!</p>;
+            })()}
           </div>
         </div>
+
 
         {/* Bottom footer — secondary nav + attribution */}
         <div className="absolute w-full text-center z-10 flex flex-col items-center gap-1" style={{ bottom: 'calc(8px + env(safe-area-inset-bottom, 0px))' }}>
           <div className="flex items-center gap-3">
-            <button onClick={menuAction(() => setGameState('stats'))} className="transition-all" style={{ fontSize: '11px', color: '#8a7a6a', background: 'rgba(60,45,30,0.4)', border: '1px solid rgba(100,80,60,0.3)', borderRadius: '4px', cursor: 'pointer', padding: '4px 12px', letterSpacing: '0.05em' }} onMouseEnter={e => { e.target.style.color = '#c0a080'; e.target.style.borderColor = 'rgba(160,120,80,0.5)'; e.target.style.background = 'rgba(80,60,40,0.5)'; }} onMouseLeave={e => { e.target.style.color = '#8a7a6a'; e.target.style.borderColor = 'rgba(100,80,60,0.3)'; e.target.style.background = 'rgba(60,45,30,0.4)'; }}>戰績 Record</button>
-            <button onClick={() => setHowToPlayStep(0)} className="transition-all" style={{ fontSize: '11px', color: '#8a7a6a', background: 'rgba(60,45,30,0.4)', border: '1px solid rgba(100,80,60,0.3)', borderRadius: '4px', cursor: 'pointer', padding: '4px 12px', letterSpacing: '0.05em' }} onMouseEnter={e => { e.target.style.color = '#c0a080'; e.target.style.borderColor = 'rgba(160,120,80,0.5)'; e.target.style.background = 'rgba(80,60,40,0.5)'; }} onMouseLeave={e => { e.target.style.color = '#8a7a6a'; e.target.style.borderColor = 'rgba(100,80,60,0.3)'; e.target.style.background = 'rgba(60,45,30,0.4)'; }}>指南 Guide</button>
+            <button onClick={menuAction(() => setGameState('stats'))} className="transition-all" style={{ fontSize: window.innerWidth >= 1024 ? '13px' : '11px', color: '#8a7a6a', background: 'rgba(60,45,30,0.4)', border: '1px solid rgba(100,80,60,0.3)', borderRadius: '4px', cursor: 'pointer', padding: window.innerWidth >= 1024 ? '6px 16px' : '4px 12px', letterSpacing: '0.05em' }} onMouseEnter={e => { e.target.style.color = '#c0a080'; e.target.style.borderColor = 'rgba(160,120,80,0.5)'; e.target.style.background = 'rgba(80,60,40,0.5)'; }} onMouseLeave={e => { e.target.style.color = '#8a7a6a'; e.target.style.borderColor = 'rgba(100,80,60,0.3)'; e.target.style.background = 'rgba(60,45,30,0.4)'; }}>戰績 Record</button>
+            <button onClick={() => setHowToPlayStep(0)} className="transition-all" style={{ fontSize: window.innerWidth >= 1024 ? '13px' : '11px', color: '#8a7a6a', background: 'rgba(60,45,30,0.4)', border: '1px solid rgba(100,80,60,0.3)', borderRadius: '4px', cursor: 'pointer', padding: window.innerWidth >= 1024 ? '6px 16px' : '4px 12px', letterSpacing: '0.05em' }} onMouseEnter={e => { e.target.style.color = '#c0a080'; e.target.style.borderColor = 'rgba(160,120,80,0.5)'; e.target.style.background = 'rgba(80,60,40,0.5)'; }} onMouseLeave={e => { e.target.style.color = '#8a7a6a'; e.target.style.borderColor = 'rgba(100,80,60,0.3)'; e.target.style.background = 'rgba(60,45,30,0.4)'; }}>指南 Guide</button>
           </div>
           <p style={{ fontSize: '9px', color: '#4a3a2a', letterSpacing: '0.1em' }}>Accidental Learning • v0.7.2 • {BUILD_HASH}</p>
         </div>
@@ -8627,9 +8091,9 @@ export default function HanziSamurai() {
             { icon: '🛡️', title: 'Break Shields', body: 'From stage 2, enemies carry shields with Chinese characters. Tap the matching skill to break through, or hold the 🎤 button and say the word aloud in Chinese — speaking the character shatters the shield instantly!' },
             { icon: '💬', title: 'Battle Cries', body: 'From stage 3, enemies shout Chinese phrases mid-combat. Read the phrase carefully, then defeat them — the last phrase they shouted is saved to your collection. Let them speak, study the sentence, then strike!' },
             { icon: '📖', title: 'Vocabulary', body: 'Browse every word and phrase you\'ve collected. Tap any word to see example sentences with pinyin, listen to pronunciation, and track your mastery level. Switch to the Battle Cries tab to review collected phrases.' },
-            { icon: '🔮', title: 'Visions', body: 'Once you\'ve studied 50+ words, unlock Visions — Anki-style flashcards with three modes: Active Recall (English→Hanzi), Recognition (Hanzi→meaning), and Listening (audio→full card). Rate each card to update your SRS mastery level.' },
-            { icon: '⚒', title: 'Forge', body: 'After each stage review (15+ words studied), practice combining words into sentences. Fill in blanks, arrange word tiles, and learn Chinese grammar patterns — all using sentences built from words you\'ve already learned.' },
-            { icon: '🍵', title: 'Tea House', body: 'Chat with Yun (云), an AI native speaker who knows your vocabulary. Exchange short voice messages or type in Chinese. Yun uses words you know, reinforces weak spots, and introduces new expressions. Play messages at 0.75x speed to catch every tone.' },
+            { icon: '🔮', title: 'Visions', body: 'After studying 15+ words, unlock Visions — Anki-style flashcards with Smart Mix: Active Recall, Recognition, Listening, plus bonus drills like Sentence Cloze, Measure Words, Antonyms, and Grammar rules. Rate each card to update your SRS mastery.' },
+            { icon: '⚒', title: 'Forge', body: 'Once you\'ve studied 50+ words, unlock the Forge — practice combining words into sentences. Fill in blanks, arrange word tiles, pick translations, and learn Chinese grammar patterns — all using sentences built from words you\'ve already learned.' },
+            /* Tea House — hidden from feature list until re-enabled */
             { icon: '🧠', title: 'Spaced Repetition', body: 'After each stage, rate how well you remembered each word. The game uses spaced repetition to prioritize words you find harder — so you review what you need most, right when you need it.' },
           ];
           const step = Math.min(howToPlayStep, slides.length - 1);
@@ -8675,58 +8139,58 @@ export default function HanziSamurai() {
         {/* Settings modal */}
         {showSettings && (
           <div className="absolute inset-0 flex items-center justify-center z-50" style={{ background: 'rgba(20,12,8,0.75)', backdropFilter: 'blur(4px)' }} onClick={() => setShowSettings(false)}>
-            <div className="rounded-xl p-4 w-72 max-w-[90vw] max-h-[85dvh] overflow-y-auto" style={{ background: 'linear-gradient(160deg, #2a1c14 0%, #1e140e 100%)', border: '1px solid #4a3a2a', boxShadow: '0 8px 32px rgba(0,0,0,0.5), inset 0 1px 0 rgba(200,160,80,0.08)' }} onClick={e => e.stopPropagation()}>
+            <div className="rounded-xl p-4 lg:p-5 w-72 lg:w-96 max-w-[90vw] max-h-[85dvh] overflow-y-auto" style={{ background: 'linear-gradient(160deg, #2a1c14 0%, #1e140e 100%)', border: '1px solid #4a3a2a', boxShadow: '0 8px 32px rgba(0,0,0,0.5), inset 0 1px 0 rgba(200,160,80,0.08)' }} onClick={e => e.stopPropagation()}>
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-bold tracking-wide" style={{ color: '#c8a050', fontFamily: 'Cinzel, serif' }}>Settings</h3>
-                <button onClick={() => setShowSettings(false)} className="text-sm" style={{ color: '#7a6a52', padding: 0, background: 'none', border: 'none' }}>✕</button>
+                <h3 className="text-sm lg:text-base font-bold tracking-wide" style={{ color: '#c8a050', fontFamily: 'Cinzel, serif' }}>Settings</h3>
+                <button onClick={() => setShowSettings(false)} className="text-sm lg:text-base" style={{ color: '#7a6a52', padding: 0, background: 'none', border: 'none' }}>✕</button>
               </div>
 
               {/* Volume — separate Music and Sound controls */}
-              <div className="mb-3 space-y-2">
+              <div className="mb-3 lg:mb-4 space-y-2 lg:space-y-2.5">
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-[10px] font-bold" style={{ color: '#9a8a6a' }}>Audio</label>
+                  <label className="text-[10px] lg:text-xs font-bold" style={{ color: '#9a8a6a' }}>Audio</label>
                   <button
-                    onClick={() => { if (!musicEngine.initialized) musicEngine.init(); setMusicMuted(m => !m); }}
-                    className="text-sm" style={{ background: 'none', border: 'none', padding: 0, lineHeight: 1 }}
+                    onClick={() => { AudioSystem.init(); setMusicMuted(m => !m); }}
+                    className="text-sm lg:text-base" style={{ background: 'none', border: 'none', padding: 0, lineHeight: 1 }}
                   >{musicMuted ? '🔇' : '🔊'}</button>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] w-11 shrink-0" style={{ color: '#d4c4a0' }}>Music</span>
+                <div className="flex items-center gap-2 lg:gap-3">
+                  <span className="text-[10px] lg:text-xs w-11 lg:w-14 shrink-0" style={{ color: '#d4c4a0' }}>Music</span>
                   <input
                     type="range" min="0" max="100" value={Math.round(musicVolume * 100)}
-                    onChange={e => { if (!musicEngine.initialized) musicEngine.init(); setMusicVolume(e.target.value / 100); }}
-                    className="flex-1 h-1.5 cursor-pointer" style={{ accentColor: '#c8a050' }}
+                    onChange={e => { AudioSystem.init(); setMusicVolume(e.target.value / 100); }}
+                    className="flex-1 h-1.5 lg:h-2 cursor-pointer" style={{ accentColor: '#c8a050' }}
                   />
-                  <span className="text-[10px] w-7 text-right tabular-nums" style={{ color: '#7a6a52' }}>{Math.round(musicVolume * 100)}%</span>
+                  <span className="text-[10px] lg:text-xs w-7 lg:w-9 text-right tabular-nums" style={{ color: '#7a6a52' }}>{Math.round(musicVolume * 100)}%</span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] w-11 shrink-0" style={{ color: '#d4c4a0' }}>Effects</span>
+                <div className="flex items-center gap-2 lg:gap-3">
+                  <span className="text-[10px] lg:text-xs w-11 lg:w-14 shrink-0" style={{ color: '#d4c4a0' }}>Effects</span>
                   <input
                     type="range" min="0" max="100" value={Math.round(sfxVolume * 100)}
-                    onChange={e => { if (!musicEngine.initialized) musicEngine.init(); setSfxVolume(e.target.value / 100); }}
-                    className="flex-1 h-1.5 cursor-pointer" style={{ accentColor: '#c8a050' }}
+                    onChange={e => { AudioSystem.init(); setSfxVolume(e.target.value / 100); }}
+                    className="flex-1 h-1.5 lg:h-2 cursor-pointer" style={{ accentColor: '#c8a050' }}
                   />
-                  <span className="text-[10px] w-7 text-right tabular-nums" style={{ color: '#7a6a52' }}>{Math.round(sfxVolume * 100)}%</span>
+                  <span className="text-[10px] lg:text-xs w-7 lg:w-9 text-right tabular-nums" style={{ color: '#7a6a52' }}>{Math.round(sfxVolume * 100)}%</span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] w-11 shrink-0" style={{ color: '#d4c4a0' }}>Voice</span>
+                <div className="flex items-center gap-2 lg:gap-3">
+                  <span className="text-[10px] lg:text-xs w-11 lg:w-14 shrink-0" style={{ color: '#d4c4a0' }}>Voice</span>
                   <input
                     type="range" min="0" max="100" value={Math.round(voiceVolume * 100)}
                     onChange={e => setVoiceVolume(e.target.value / 100)}
-                    className="flex-1 h-1.5 cursor-pointer" style={{ accentColor: '#c8a050' }}
+                    className="flex-1 h-1.5 lg:h-2 cursor-pointer" style={{ accentColor: '#c8a050' }}
                   />
-                  <span className="text-[10px] w-7 text-right tabular-nums" style={{ color: '#7a6a52' }}>{Math.round(voiceVolume * 100)}%</span>
+                  <span className="text-[10px] lg:text-xs w-7 lg:w-9 text-right tabular-nums" style={{ color: '#7a6a52' }}>{Math.round(voiceVolume * 100)}%</span>
                 </div>
               </div>
 
               {/* Toggles */}
-              <div className="space-y-2">
+              <div className="space-y-2 lg:space-y-2.5">
                 {/* Screen Shake */}
                 <div className="flex items-center justify-between">
-                  <span className="text-xs" style={{ color: '#d4c4a0' }}>Screen Shake</span>
+                  <span className="text-xs lg:text-sm" style={{ color: '#d4c4a0' }}>Screen Shake</span>
                   <button
                     onClick={() => setScreenShakeEnabled(v => !v)}
-                    className="w-10 h-5 rounded-full relative transition-colors"
+                    className="w-10 h-5 lg:w-12 lg:h-6 rounded-full relative transition-colors"
                     style={{ background: screenShakeEnabled ? '#5a7a3a' : '#1a120c', padding: 0 }}
                   >
                     <div className="w-4 h-4 rounded-full absolute top-0.5 transition-all" style={{ background: '#f0e6d0', left: screenShakeEnabled ? '22px' : '2px' }} />
@@ -8735,10 +8199,10 @@ export default function HanziSamurai() {
 
                 {/* Slow-Mo */}
                 <div className="flex items-center justify-between">
-                  <span className="text-xs" style={{ color: '#d4c4a0' }}>Slow Motion</span>
+                  <span className="text-xs lg:text-sm" style={{ color: '#d4c4a0' }}>Slow Motion</span>
                   <button
                     onClick={() => setSlowMoEnabled(v => !v)}
-                    className="w-10 h-5 rounded-full relative transition-colors"
+                    className="w-10 h-5 lg:w-12 lg:h-6 rounded-full relative transition-colors"
                     style={{ background: slowMoEnabled ? '#5a7a3a' : '#1a120c', padding: 0 }}
                   >
                     <div className="w-4 h-4 rounded-full absolute top-0.5 transition-all" style={{ background: '#f0e6d0', left: slowMoEnabled ? '22px' : '2px' }} />
@@ -8747,7 +8211,7 @@ export default function HanziSamurai() {
 
                 {/* Fullscreen */}
                 <div className="flex items-center justify-between">
-                  <span className="text-xs" style={{ color: '#d4c4a0' }}>Fullscreen</span>
+                  <span className="text-xs lg:text-sm" style={{ color: '#d4c4a0' }}>Fullscreen</span>
                   <button
                     onClick={() => {
                       const el = document.documentElement;
@@ -8767,7 +8231,7 @@ export default function HanziSamurai() {
 
               {/* HSK Vocabulary Levels — cumulative: selecting N enables 1..N */}
               <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
-                <label className="text-[10px] font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>Target Level</label>
+                <label className="text-[10px] lg:text-xs font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>Target Level</label>
                 <div className="flex items-center gap-1.5 mb-1.5">
                   {[1, 2, 3].map(level => {
                     const isAuto = !hskLevels;
@@ -8784,7 +8248,7 @@ export default function HanziSamurai() {
                           setHskLevels(next);
                           saveGame(stageNum, srsMap, undefined, next);
                         }}
-                        className="flex-1 py-1.5 rounded text-[11px] font-bold transition-all"
+                        className="flex-1 py-1.5 lg:py-2 rounded text-[11px] lg:text-xs font-bold transition-all"
                         style={{
                           background: isOn ? (level === 1 ? '#2d5a1e' : level === 2 ? '#1e4a5a' : '#5a1e4a') : '#1a120c',
                           color: isOn ? '#e0f0d0' : '#5a4a3a',
@@ -8815,7 +8279,7 @@ export default function HanziSamurai() {
 
               {/* Account */}
               <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
-                <label className="text-[10px] font-bold block mb-1" style={{ color: '#9a8a6a' }}>Account</label>
+                <label className="text-[10px] lg:text-xs font-bold block mb-1" style={{ color: '#9a8a6a' }}>Account</label>
                 {user ? (
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
@@ -8837,10 +8301,10 @@ export default function HanziSamurai() {
               {/* New Game — opens a centered modal popup */}
               {savedGame && (
                 <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
-                  <label className="text-[10px] font-bold block mb-1" style={{ color: '#9a8a6a' }}>Reset Progress</label>
+                  <label className="text-[10px] lg:text-xs font-bold block mb-1" style={{ color: '#9a8a6a' }}>Reset Progress</label>
                   <button
                     onClick={() => { setShowNewGameConfirm(true); setEraseConfirmText(''); }}
-                    className="text-[10px]"
+                    className="text-[10px] lg:text-xs"
                     style={{ color: '#a04040', padding: 0, background: 'none', border: 'none' }}
                   >
                     Start New Game
@@ -8860,6 +8324,11 @@ export default function HanziSamurai() {
                         <input
                           type="text"
                           autoComplete="off"
+                          autoCorrect="off"
+                          autoCapitalize="off"
+                          spellCheck={false}
+                          data-lpignore="true"
+                          data-form-type="other"
                           value={eraseConfirmText}
                           onChange={e => setEraseConfirmText(e.target.value.toLowerCase())}
                           placeholder="type erase"
@@ -8908,9 +8377,9 @@ export default function HanziSamurai() {
 
               {/* Data & Privacy */}
               <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
-                <label className="text-[10px] font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>Data &amp; Privacy</label>
+                <label className="text-[10px] lg:text-xs font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>Data &amp; Privacy</label>
                 <div className="flex items-center justify-between">
-                  <a href="/privacy-policy.html" target="_blank" rel="noopener" className="text-[10px]" style={{ color: '#7a6a52', textDecoration: 'underline' }}>Privacy Policy</a>
+                  <a href="/privacy.html" target="_blank" rel="noopener" className="text-[10px] lg:text-xs" style={{ color: '#7a6a52', textDecoration: 'underline' }}>Privacy Policy</a>
                   {user && (
                     <button
                       onClick={() => {
@@ -8930,7 +8399,7 @@ export default function HanziSamurai() {
                           });
                         }
                       }}
-                      className="text-[10px]"
+                      className="text-[10px] lg:text-xs"
                       style={{ color: '#a04040', padding: 0, background: 'none', border: 'none' }}
                     >
                       Delete My Data
@@ -8938,86 +8407,6 @@ export default function HanziSamurai() {
                   )}
                 </div>
               </div>
-            </div>
-          </div>
-        )}
-
-        {/* Feedback modal */}
-        {showFeedback && (
-          <div className="absolute inset-0 flex items-center justify-center z-50" style={{ background: 'rgba(20,12,8,0.85)', backdropFilter: 'blur(4px)' }} onClick={() => setShowFeedback(false)}>
-            <div className="rounded-xl p-5 w-80 max-w-[90vw]" style={{ background: 'linear-gradient(160deg, #2a1c14 0%, #1e140e 100%)', border: '1px solid #4a3a2a', boxShadow: '0 8px 32px rgba(0,0,0,0.5)' }} onClick={e => e.stopPropagation()}>
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-bold tracking-wide" style={{ color: '#c8a050', fontFamily: 'Cinzel, serif' }}>Send Feedback</h3>
-                <button onClick={() => setShowFeedback(false)} className="text-sm" style={{ color: '#7a6a52', padding: 0, background: 'none', border: 'none' }}>✕</button>
-              </div>
-
-              {feedbackSent ? (
-                <div className="text-center py-4">
-                  <p style={{ fontSize: '24px', marginBottom: '8px' }}>🙏</p>
-                  <p style={{ fontSize: '12px', color: '#a0d0b0', marginBottom: '4px' }}>Thank you for your feedback!</p>
-                  <p style={{ fontSize: '10px', color: '#6a5a4a' }}>Your message has been sent.</p>
-                  <button
-                    onClick={() => setShowFeedback(false)}
-                    className="mt-4 px-4 py-1.5 rounded text-xs font-bold"
-                    style={{ background: '#3a2a1a', color: '#c8a050', border: '1px solid #4a3a2a' }}
-                  >
-                    Close
-                  </button>
-                </div>
-              ) : (
-                <>
-                  <p style={{ fontSize: '10px', color: '#7a6a55', marginBottom: '10px', lineHeight: 1.5 }}>
-                    Bug reports, ideas, or anything on your mind — we read every message.
-                  </p>
-                  <textarea
-                    value={feedbackText}
-                    onChange={e => setFeedbackText(e.target.value)}
-                    placeholder="Write your feedback here..."
-                    rows={4}
-                    className="w-full rounded-lg text-xs resize-none focus:outline-none"
-                    style={{
-                      background: '#1a120c',
-                      color: '#d4c4a0',
-                      border: '1px solid #3a2a1a',
-                      padding: '10px 12px',
-                      fontFamily: 'inherit',
-                      lineHeight: 1.6,
-                    }}
-                    autoFocus
-                  />
-                  <div className="flex items-center justify-between mt-3">
-                    <span style={{ fontSize: '9px', color: '#4a3a2a' }}>{feedbackText.length}/1000</span>
-                    <button
-                      onClick={() => {
-                        if (!feedbackText.trim() || feedbackText.length > 1000) return;
-                        submitFeedback({
-                          message: feedbackText.trim(),
-                          stage: stageNum,
-                          words: Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length,
-                          hsk: hskLevels ? hskLevels.map((on, i) => on ? i + 1 : null).filter(Boolean).join('+') : 'auto',
-                          platform: isMobile ? 'mobile' : 'desktop',
-                          user: user?.displayName || (isGuest ? 'guest' : 'anon'),
-                        }).then(() => {
-                          setFeedbackSent(true);
-                        }).catch((err) => {
-                          console.error('Feedback submit failed:', err);
-                          alert('Failed to send feedback. Please try again.');
-                        });
-                      }}
-                      disabled={!feedbackText.trim() || feedbackText.length > 1000}
-                      className="px-5 py-1.5 rounded text-xs font-bold transition-all"
-                      style={{
-                        background: feedbackText.trim() && feedbackText.length <= 1000 ? '#a52422' : '#2a1a12',
-                        color: feedbackText.trim() && feedbackText.length <= 1000 ? '#f5e6d0' : '#5a4a3a',
-                        border: 'none',
-                        cursor: feedbackText.trim() && feedbackText.length <= 1000 ? 'pointer' : 'not-allowed',
-                      }}
-                    >
-                      Send
-                    </button>
-                  </div>
-                </>
-              )}
             </div>
           </div>
         )}
@@ -9188,26 +8577,26 @@ export default function HanziSamurai() {
     return (
       <div className="w-screen h-[100dvh] bg-gradient-to-b from-stone-950 to-stone-900 flex flex-col overflow-hidden relative" style={{ paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
         {/* ═══ HEADER — Three-zone layout ═══ */}
-        <div className="px-3 md:px-6 lg:px-8 pt-2.5 md:pt-4 pb-2 md:pb-3 shrink-0 max-w-7xl mx-auto w-full space-y-2 md:space-y-3">
+        <div className="px-3 md:px-6 lg:px-8 pt-2.5 md:pt-4 lg:pt-5 pb-2 md:pb-3 lg:pb-4 shrink-0 max-w-7xl lg:max-w-[1100px] mx-auto w-full space-y-2 md:space-y-3 lg:space-y-4">
 
           {/* ── Zone 1: Navigation bar ── */}
-          <div className="flex items-center gap-2 md:gap-3">
+          <div className="flex items-center gap-2 md:gap-3 lg:gap-4">
             {/* Back arrow */}
-            <button onClick={() => { setGameState('menu'); setVocabSearch(''); setVocabHskFilter(0); setVocabTypeFilter(''); setVocabTopicFilter(''); setVocabSort('default'); setVocabLockFilter('unlocked'); setVocabTab('words'); setVocabDetail(null); setVocabDetailOrigin(null); setGrammarFilter('all'); setGrammarExpandedKey(null); }} className="p-1.5 md:p-2 -ml-1.5 rounded-lg text-stone-500 hover:text-stone-200 hover:bg-stone-800/60 transition-all" aria-label="Back to menu">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4 md:w-5 md:h-5"><path fillRule="evenodd" d="M17 10a.75.75 0 01-.75.75H5.612l4.158 3.96a.75.75 0 11-1.04 1.08l-5.5-5.25a.75.75 0 010-1.08l5.5-5.25a.75.75 0 111.04 1.08L5.612 9.25H16.25A.75.75 0 0117 10z" clipRule="evenodd" /></svg>
+            <button onClick={() => { setGameState('menu'); setVocabSearch(''); setVocabHskFilter(0); setVocabTypeFilter(''); setVocabTopicFilter(''); setVocabSort('default'); setVocabLockFilter('unlocked'); setVocabTab('words'); setVocabDetail(null); setVocabDetailOrigin(null); setGrammarFilter('all'); setGrammarExpandedKey(null); }} className="p-1.5 md:p-2 lg:p-2.5 -ml-1.5 rounded-lg text-stone-500 hover:text-stone-200 hover:bg-stone-800/60 transition-all" aria-label="Back to menu">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4 md:w-5 md:h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M17 10a.75.75 0 01-.75.75H5.612l4.158 3.96a.75.75 0 11-1.04 1.08l-5.5-5.25a.75.75 0 010-1.08l5.5-5.25a.75.75 0 111.04 1.08L5.612 9.25H16.25A.75.75 0 0117 10z" clipRule="evenodd" /></svg>
             </button>
 
             {/* Segmented tab control */}
-            <div className="flex bg-stone-800/80 rounded-full p-0.5 md:p-1 gap-0.5">
-              <button onClick={() => setVocabTab('words')} className={`px-3 md:px-4 py-1 md:py-1.5 rounded-full text-xs md:text-sm font-semibold transition-all duration-150 ${vocabTab === 'words' ? 'bg-stone-700 text-amber-400 shadow-sm' : 'text-stone-500 hover:text-stone-300'}`}>Words</button>
-              <button onClick={() => setVocabTab('grammar')} className={`px-3 md:px-4 py-1 md:py-1.5 rounded-full text-xs md:text-sm font-semibold transition-all duration-150 ${vocabTab === 'grammar' ? 'bg-stone-700 text-violet-400 shadow-sm' : 'text-stone-500 hover:text-stone-300'}`}>Grammar</button>
-              <button onClick={() => setVocabTab('cries')} className={`px-3 md:px-4 py-1 md:py-1.5 rounded-full text-xs md:text-sm font-semibold transition-all duration-150 ${vocabTab === 'cries' ? 'bg-stone-700 text-red-400 shadow-sm' : 'text-stone-500 hover:text-stone-300'}`}>Battle Cries</button>
+            <div className="flex bg-stone-800/80 rounded-full p-0.5 md:p-1 lg:p-1.5 gap-0.5">
+              <button onClick={() => setVocabTab('words')} className={`px-3 md:px-4 lg:px-5 py-1 md:py-1.5 lg:py-2 rounded-full text-xs md:text-sm lg:text-base font-semibold transition-all duration-150 ${vocabTab === 'words' ? 'bg-stone-700 text-amber-400 shadow-sm' : 'text-stone-500 hover:text-stone-300'}`}>Words</button>
+              <button onClick={() => setVocabTab('grammar')} className={`px-3 md:px-4 lg:px-5 py-1 md:py-1.5 lg:py-2 rounded-full text-xs md:text-sm lg:text-base font-semibold transition-all duration-150 ${vocabTab === 'grammar' ? 'bg-stone-700 text-violet-400 shadow-sm' : 'text-stone-500 hover:text-stone-300'}`}>Grammar</button>
+              <button onClick={() => setVocabTab('cries')} className={`px-3 md:px-4 lg:px-5 py-1 md:py-1.5 lg:py-2 rounded-full text-xs md:text-sm lg:text-base font-semibold transition-all duration-150 ${vocabTab === 'cries' ? 'bg-stone-700 text-red-400 shadow-sm' : 'text-stone-500 hover:text-stone-300'}`}>Battle Cries</button>
             </div>
 
             {/* Word count — pushed right */}
             <div className="ml-auto">
               {vocabTab === 'words' && (
-                <span className="text-stone-500 text-xs md:text-sm tabular-nums">{totalStudied}<span className="text-stone-700 mx-0.5">/</span>{ALL_VOCAB.length}</span>
+                <span className="text-stone-500 text-xs md:text-sm lg:text-base tabular-nums">{totalStudied}<span className="text-stone-700 mx-0.5">/</span>{ALL_VOCAB.length}</span>
               )}
               {vocabTab === 'grammar' && (() => {
                 const totalGrammar = Object.keys(PARTICLE_GRAMMAR).length + Object.keys(PREPOSITION_GRAMMAR).length + HSK_GRAMMAR.length;
@@ -9216,10 +8605,10 @@ export default function HanziSamurai() {
                   return ids ? ids.some(id => srsMap[id]?.lastSeen > 0) : srsMap[h]?.lastSeen > 0;
                 }).length;
                 const unlockedTopics = HSK_GRAMMAR.filter(t => totalStudied >= t.wordsRequired).length;
-                return <span className="text-stone-500 text-xs md:text-sm tabular-nums">{unlockedWords + unlockedTopics}<span className="text-stone-700 mx-0.5">/</span>{totalGrammar}</span>;
+                return <span className="text-stone-500 text-xs md:text-sm lg:text-base tabular-nums">{unlockedWords + unlockedTopics}<span className="text-stone-700 mx-0.5">/</span>{totalGrammar}</span>;
               })()}
               {vocabTab === 'cries' && (
-                <span className="text-stone-500 text-xs md:text-sm tabular-nums">{encounteredDialogues.length}<span className="text-stone-700 mx-0.5">/</span>{ENEMY_DIALOGUES.length}</span>
+                <span className="text-stone-500 text-xs md:text-sm lg:text-base tabular-nums">{encounteredDialogues.length}<span className="text-stone-700 mx-0.5">/</span>{ENEMY_DIALOGUES.length}</span>
               )}
             </div>
           </div>
@@ -9228,13 +8617,19 @@ export default function HanziSamurai() {
           {vocabTab === 'words' && (
             <div className="flex items-center gap-1.5 md:block">
               <div className="relative flex-1 min-w-0 md:flex-initial">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="absolute left-2.5 md:left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 md:w-4 md:h-4 text-stone-600 pointer-events-none"><path fillRule="evenodd" d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clipRule="evenodd" /></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="absolute left-2.5 md:left-3 lg:left-4 top-1/2 -translate-y-1/2 w-3.5 h-3.5 md:w-4 md:h-4 lg:w-5 lg:h-5 text-stone-600 pointer-events-none"><path fillRule="evenodd" d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clipRule="evenodd" /></svg>
                 <input
-                  type="text"
-                  placeholder="Search hanzi, pinyin, or english..."
+                  type="search"
+                  placeholder="Search"
                   value={vocabSearch}
                   onChange={(e) => setVocabSearch(e.target.value)}
-                  className="w-full bg-stone-800/50 border border-stone-700/30 rounded-lg pl-8 md:pl-10 pr-8 py-1.5 md:py-2.5 text-stone-200 text-xs md:text-base placeholder-stone-600 focus:outline-none focus:border-amber-500/50 focus:ring-1 focus:ring-amber-500/20 transition-all"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
+                  data-lpignore="true"
+                  data-form-type="other"
+                  className="w-full bg-stone-800/50 border border-stone-700/30 rounded-lg pl-8 md:pl-10 lg:pl-12 pr-8 py-1.5 md:py-2.5 lg:py-3 text-stone-200 text-xs md:text-base lg:text-lg placeholder-stone-600 focus:outline-none focus:border-amber-500/50 focus:ring-1 focus:ring-amber-500/20 transition-all"
                 />
                 {vocabSearch && (
                   <button onClick={() => setVocabSearch('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-300 transition-colors p-0.5">
@@ -9282,11 +8677,11 @@ export default function HanziSamurai() {
 
           {/* ── Zone 3: Filter strip (words tab only) ── */}
           {vocabTab === 'words' && (
-            <div className="flex items-center gap-1.5 md:gap-2 overflow-x-auto scrollbar-hide -mx-3 px-3 md:-mx-6 md:px-6 lg:-mx-8 lg:px-8">
+            <div className="flex items-center gap-1.5 md:gap-2 lg:gap-3 overflow-x-auto scrollbar-hide -mx-3 px-3 md:-mx-6 md:px-6 lg:-mx-8 lg:px-8">
               {/* HSK level pill — desktop only (mobile has it inline with search) */}
               <div className="relative shrink-0 hidden md:block">
-                <div className={`pointer-events-none flex items-center gap-1 px-2.5 md:px-3 py-1 md:py-1.5 rounded-full text-[11px] md:text-xs font-medium border transition-all duration-150 ${vocabHskFilter !== 0 ? 'bg-amber-500/15 border-amber-500/40 text-amber-300' : 'bg-stone-800/60 border-stone-700/30 text-stone-400'}`}>
-                  {vocabHskFilter === -1 ? 'Extra' : vocabHskFilter > 0 ? `HSK ${vocabHskFilter}` : 'All HSK'}<span className="text-[8px] md:text-[9px] ml-0.5 opacity-60">▾</span>
+                <div className={`pointer-events-none flex items-center gap-1 px-2.5 md:px-3 lg:px-4 py-1 md:py-1.5 lg:py-2 rounded-full text-[11px] md:text-xs lg:text-sm font-medium border transition-all duration-150 ${vocabHskFilter !== 0 ? 'bg-amber-500/15 border-amber-500/40 text-amber-300' : 'bg-stone-800/60 border-stone-700/30 text-stone-400'}`}>
+                  {vocabHskFilter === -1 ? 'Extra' : vocabHskFilter > 0 ? `HSK ${vocabHskFilter}` : 'All HSK'}<span className="text-[8px] md:text-[9px] lg:text-[10px] ml-0.5 opacity-60">▾</span>
                 </div>
                 <select value={vocabHskFilter} onChange={(e) => setVocabHskFilter(Number(e.target.value))} className="absolute inset-0 opacity-0 cursor-pointer w-full">
                   <option value={0}>All HSK</option>
@@ -9307,8 +8702,8 @@ export default function HanziSamurai() {
                 const activeAccent = vocabTypeFilter && TYPE_STYLES[vocabTypeFilter]?.accent;
                 return (
                   <div className="relative shrink-0 hidden md:block">
-                    <div className={`pointer-events-none flex items-center gap-1 px-2.5 md:px-3 py-1 md:py-1.5 rounded-full text-[11px] md:text-xs font-medium border transition-all duration-150 ${vocabTypeFilter ? 'bg-amber-500/15 border-amber-500/40 text-amber-300' : 'bg-stone-800/60 border-stone-700/30 text-stone-400'}`} style={activeAccent ? { borderColor: activeAccent + '60', color: activeAccent, backgroundColor: activeAccent + '15' } : undefined}>
-                      {vocabTypeFilter ? (TYPE_STYLES[vocabTypeFilter]?.label.split(' ').slice(1).join(' ') || vocabTypeFilter) : 'All Types'}<span className="text-[8px] md:text-[9px] ml-0.5 opacity-60">▾</span>
+                    <div className={`pointer-events-none flex items-center gap-1 px-2.5 md:px-3 lg:px-4 py-1 md:py-1.5 lg:py-2 rounded-full text-[11px] md:text-xs lg:text-sm font-medium border transition-all duration-150 ${vocabTypeFilter ? 'bg-amber-500/15 border-amber-500/40 text-amber-300' : 'bg-stone-800/60 border-stone-700/30 text-stone-400'}`} style={activeAccent ? { borderColor: activeAccent + '60', color: activeAccent, backgroundColor: activeAccent + '15' } : undefined}>
+                      {vocabTypeFilter ? (TYPE_STYLES[vocabTypeFilter]?.label.split(' ').slice(1).join(' ') || vocabTypeFilter) : 'All Types'}<span className="text-[8px] md:text-[9px] lg:text-[10px] ml-0.5 opacity-60">▾</span>
                     </div>
                     <select value={vocabTypeFilter} onChange={(e) => setVocabTypeFilter(e.target.value)} className="absolute inset-0 opacity-0 cursor-pointer w-full">
                       <option value="">All Types</option>
@@ -9322,8 +8717,8 @@ export default function HanziSamurai() {
 
               {/* Topic filter pill */}
               <div className="relative shrink-0">
-                <div className={`pointer-events-none flex items-center gap-1 px-2.5 md:px-3 py-1 md:py-1.5 rounded-full text-[11px] md:text-xs font-medium border transition-all duration-150 ${vocabTopicFilter ? 'bg-amber-500/15 border-amber-500/40 text-amber-300' : 'bg-stone-800/60 border-stone-700/30 text-stone-400'}`}>
-                  {vocabTopicFilter ? `${TOPIC_DEFS[vocabTopicFilter]?.icon || ''} ${TOPIC_DEFS[vocabTopicFilter]?.name || vocabTopicFilter}` : 'All Topics'}<span className="text-[8px] md:text-[9px] ml-0.5 opacity-60">▾</span>
+                <div className={`pointer-events-none flex items-center gap-1 px-2.5 md:px-3 lg:px-4 py-1 md:py-1.5 lg:py-2 rounded-full text-[11px] md:text-xs lg:text-sm font-medium border transition-all duration-150 ${vocabTopicFilter ? 'bg-amber-500/15 border-amber-500/40 text-amber-300' : 'bg-stone-800/60 border-stone-700/30 text-stone-400'}`}>
+                  {vocabTopicFilter ? `${TOPIC_DEFS[vocabTopicFilter]?.icon || ''} ${TOPIC_DEFS[vocabTopicFilter]?.name || vocabTopicFilter}` : 'All Topics'}<span className="text-[8px] md:text-[9px] lg:text-[10px] ml-0.5 opacity-60">▾</span>
                 </div>
                 <select value={vocabTopicFilter} onChange={(e) => setVocabTopicFilter(e.target.value)} className="absolute inset-0 opacity-0 cursor-pointer w-full">
                   <option value="">All Topics</option>
@@ -9337,8 +8732,8 @@ export default function HanziSamurai() {
 
               {/* Sort pill */}
               <div className="relative shrink-0">
-                <div className={`pointer-events-none flex items-center gap-1 px-2.5 md:px-3 py-1 md:py-1.5 rounded-full text-[11px] md:text-xs font-medium border transition-all duration-150 ${vocabSort !== 'default' ? 'bg-amber-500/15 border-amber-500/40 text-amber-300' : 'bg-stone-800/60 border-stone-700/30 text-stone-400'}`}>
-                  {{ default: 'Unsorted', alpha: 'A → Z', 'alpha-desc': 'Z → A', 'mastery-desc': 'Best ↓', mastery: 'Weak ↓' }[vocabSort]}<span className="text-[8px] md:text-[9px] ml-0.5 opacity-60">▾</span>
+                <div className={`pointer-events-none flex items-center gap-1 px-2.5 md:px-3 lg:px-4 py-1 md:py-1.5 lg:py-2 rounded-full text-[11px] md:text-xs lg:text-sm font-medium border transition-all duration-150 ${vocabSort !== 'default' ? 'bg-amber-500/15 border-amber-500/40 text-amber-300' : 'bg-stone-800/60 border-stone-700/30 text-stone-400'}`}>
+                  {{ default: 'Unsorted', alpha: 'A → Z', 'alpha-desc': 'Z → A', 'mastery-desc': 'Best ↓', mastery: 'Weak ↓' }[vocabSort]}<span className="text-[8px] md:text-[9px] lg:text-[10px] ml-0.5 opacity-60">▾</span>
                 </div>
                 <select value={vocabSort} onChange={(e) => setVocabSort(e.target.value)} className="absolute inset-0 opacity-0 cursor-pointer w-full">
                   <option value="default">Unsorted</option>
@@ -9352,19 +8747,19 @@ export default function HanziSamurai() {
               {/* Lock toggle pill */}
               <button
                 onClick={() => setVocabLockFilter(f => f === 'unlocked' ? 'locked' : f === 'locked' ? 'all' : 'unlocked')}
-                className={`shrink-0 px-2.5 md:px-3 py-1 md:py-1.5 rounded-full text-[11px] md:text-xs font-medium border transition-all duration-150 ${vocabLockFilter === 'all' ? 'bg-stone-800/60 border-stone-700/30 text-stone-500 hover:text-stone-300' : vocabLockFilter === 'unlocked' ? 'bg-amber-500/15 border-amber-500/40 text-amber-300' : 'bg-stone-700/40 border-stone-500/40 text-stone-300'}`}
+                className={`shrink-0 px-2.5 md:px-3 lg:px-4 py-1 md:py-1.5 lg:py-2 rounded-full text-[11px] md:text-xs lg:text-sm font-medium border transition-all duration-150 ${vocabLockFilter === 'all' ? 'bg-stone-800/60 border-stone-700/30 text-stone-500 hover:text-stone-300' : vocabLockFilter === 'unlocked' ? 'bg-amber-500/15 border-amber-500/40 text-amber-300' : 'bg-stone-700/40 border-stone-500/40 text-stone-300'}`}
                 title={vocabLockFilter === 'all' ? 'Showing all words' : vocabLockFilter === 'unlocked' ? 'Showing unlocked only' : 'Showing locked only'}
               >{vocabLockFilter === 'all' ? '🌐 All' : vocabLockFilter === 'unlocked' ? '🔓 Unlocked' : '🔒 Locked'}</button>
 
-              {/* Results count + clear (when filters active) */}
+              {/* Clear + results count (when filters active) */}
               {(vocabSearch || vocabHskFilter > 0 || vocabTypeFilter || vocabTopicFilter) && (
-                <div className="flex items-center gap-2 ml-auto shrink-0 pl-2">
-                  <span className="text-stone-600 text-[11px] md:text-xs tabular-nums whitespace-nowrap">{filtered.length} results</span>
-                  <button
-                    onClick={() => { setVocabSearch(''); setVocabHskFilter(0); setVocabTypeFilter(''); setVocabTopicFilter(''); setVocabSort('default'); setVocabLockFilter('unlocked'); }}
-                    className="text-stone-500 hover:text-stone-300 text-[11px] md:text-xs transition-colors whitespace-nowrap"
-                  >Clear all</button>
-                </div>
+                <button
+                  onClick={() => { setVocabSearch(''); setVocabHskFilter(0); setVocabTypeFilter(''); setVocabTopicFilter(''); setVocabSort('default'); setVocabLockFilter('unlocked'); }}
+                  className="shrink-0 text-stone-500 hover:text-stone-300 text-[11px] md:text-xs lg:text-sm transition-colors whitespace-nowrap order-first"
+                >Clear</button>
+              )}
+              {(vocabSearch || vocabHskFilter > 0 || vocabTypeFilter || vocabTopicFilter) && (
+                <span className="text-stone-600 text-[11px] md:text-xs lg:text-sm tabular-nums whitespace-nowrap ml-auto shrink-0">{filtered.length} 🔍</span>
               )}
             </div>
           )}
@@ -9374,7 +8769,7 @@ export default function HanziSamurai() {
         <div className="h-px bg-gradient-to-r from-transparent via-stone-700/30 to-transparent" />
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto px-2 md:px-6 lg:px-8 pb-2 md:pb-4">
+        <div className="flex-1 overflow-y-auto px-2 md:px-6 lg:px-8 pb-2 md:pb-4 lg:pb-6">
           {vocabTab === 'grammar' ? (
             /* ===== GRAMMAR TAB — HSK-grouped, matches Words tab ===== */
             (() => {
@@ -9466,29 +8861,29 @@ export default function HanziSamurai() {
 
               // Shared expanded content renderer
               const renderExpanded = (g, theme) => (
-                <div className={`px-3 md:px-4 pb-3 md:pb-4 pt-0 space-y-2 md:space-y-3 ${theme.borderTop}`}>
+                <div className={`px-3 md:px-4 lg:px-5 pb-3 md:pb-4 lg:pb-5 pt-0 space-y-2 md:space-y-3 lg:space-y-4 ${theme.borderTop}`}>
                   <div className="pt-2">
-                    <div className={`${theme.label} text-[10px] md:text-xs font-bold mb-1`}>Pattern</div>
-                    <div className="text-stone-300 text-xs md:text-sm font-medium" style={{ fontFamily: "'Cinzel', serif" }}>{g.pattern}</div>
+                    <div className={`${theme.label} text-[10px] md:text-xs lg:text-sm font-bold mb-1`}>Pattern</div>
+                    <div className="text-stone-300 text-xs md:text-sm lg:text-base font-medium" style={{ fontFamily: "'Cinzel', serif" }}>{g.pattern}</div>
                   </div>
                   <div>
-                    <div className={`${theme.label} text-[10px] md:text-xs font-bold mb-1`}>Tip</div>
-                    <div className="text-stone-400 text-[10px] md:text-sm leading-relaxed">{g.tip}</div>
+                    <div className={`${theme.label} text-[10px] md:text-xs lg:text-sm font-bold mb-1`}>Tip</div>
+                    <div className="text-stone-400 text-[10px] md:text-sm lg:text-base leading-relaxed">{g.tip}</div>
                   </div>
                   {g.examples?.length > 0 && (
                     <div>
-                      <div className={`${theme.label} text-[10px] md:text-xs font-bold mb-1`}>Examples</div>
-                      <div className="space-y-1.5 md:space-y-2">
+                      <div className={`${theme.label} text-[10px] md:text-xs lg:text-sm font-bold mb-1`}>Examples</div>
+                      <div className="space-y-1.5 md:space-y-2 lg:space-y-3">
                         {g.examples.map((ex, i) => (
-                          <div key={i} className="bg-stone-900/50 rounded-md px-2.5 md:px-3 py-1.5 md:py-2 flex items-start gap-2">
+                          <div key={i} className="bg-stone-900/50 rounded-md px-2.5 md:px-3 lg:px-4 py-1.5 md:py-2 lg:py-3 flex items-start gap-2 lg:gap-3">
                             <button
-                              onClick={(e) => { e.stopPropagation(); speakChineseMale(ex.zh); }}
-                              className={`shrink-0 w-6 h-6 md:w-8 md:h-8 rounded-full ${theme.btn} flex items-center justify-center text-[10px] md:text-sm mt-0.5 transition-colors`}
+                              onClick={(e) => { e.stopPropagation(); AudioSystem.speakMale(ex.zh); }}
+                              className={`shrink-0 w-6 h-6 md:w-8 md:h-8 lg:w-10 lg:h-10 rounded-full ${theme.btn} flex items-center justify-center text-[10px] md:text-sm lg:text-base mt-0.5 transition-colors`}
                             >🔊</button>
                             <div className="min-w-0">
-                              <div className="text-white text-sm md:text-base font-medium" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{ex.zh}</div>
-                              <div className={`${theme.py} text-[10px] md:text-xs`}>{ex.py}</div>
-                              <div className="text-stone-500 text-[10px] md:text-xs">{ex.en}</div>
+                              <div className="text-white text-sm md:text-base lg:text-lg font-medium" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{ex.zh}</div>
+                              <div className={`${theme.py} text-[10px] md:text-xs lg:text-sm`}>{ex.py}</div>
+                              <div className="text-stone-500 text-[10px] md:text-xs lg:text-sm">{ex.en}</div>
                             </div>
                           </div>
                         ))}
@@ -9515,18 +8910,18 @@ export default function HanziSamurai() {
                       className={`${theme.card} rounded-lg md:rounded-xl overflow-hidden transition-all ${unlocked ? `cursor-pointer ${theme.hoverCard}` : 'opacity-40'}`}
                       onClick={unlocked ? () => setGrammarExpandedKey(isExpanded ? null : key) : undefined}
                     >
-                      <div className="px-3 md:px-4 py-2 md:py-3 flex items-center gap-2 md:gap-3">
-                        <span className={`text-[8px] md:text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0 ${badge.cls}`}>{badge.label}</span>
+                      <div className="px-3 md:px-4 lg:px-5 py-2 md:py-3 lg:py-4 flex items-center gap-2 md:gap-3 lg:gap-4">
+                        <span className={`text-[8px] md:text-[10px] lg:text-xs font-bold px-1.5 lg:px-2 py-0.5 lg:py-1 rounded shrink-0 ${badge.cls}`}>{badge.label}</span>
                         <div className="flex-1 min-w-0">
-                          <div className={`${theme.title} text-xs md:text-sm font-medium`}>{topic.title}</div>
+                          <div className={`${theme.title} text-xs md:text-sm lg:text-base font-medium`}>{topic.title}</div>
                           {unlocked
-                            ? <div className="text-stone-500 text-[10px] md:text-xs truncate">{topic.pattern}</div>
-                            : <div className="text-stone-700 text-[10px] md:text-xs">Study {remaining} more word{remaining !== 1 ? 's' : ''} to unlock</div>
+                            ? <div className="text-stone-500 text-[10px] md:text-xs lg:text-sm truncate">{topic.pattern}</div>
+                            : <div className="text-stone-700 text-[10px] md:text-xs lg:text-sm">Study {remaining} more word{remaining !== 1 ? 's' : ''} to unlock</div>
                           }
                         </div>
                         {unlocked
-                          ? <span className={`text-stone-600 text-xs md:text-base transition-transform ${isExpanded ? 'rotate-180' : ''}`}>▾</span>
-                          : <span className="text-stone-700 text-xs">🔒</span>
+                          ? <span className={`text-stone-600 text-xs md:text-base lg:text-lg transition-transform ${isExpanded ? 'rotate-180' : ''}`}>▾</span>
+                          : <span className="text-stone-700 text-xs lg:text-sm">🔒</span>
                         }
                       </div>
                       {isExpanded && unlocked && renderExpanded(topic, theme)}
@@ -9545,21 +8940,21 @@ export default function HanziSamurai() {
                     className={`${theme.card} rounded-lg md:rounded-xl overflow-hidden transition-all ${unlocked ? `cursor-pointer ${theme.hoverCard}` : 'opacity-40'}`}
                     onClick={unlocked ? () => setGrammarExpandedKey(isExpanded ? null : key) : undefined}
                   >
-                    <div className="px-3 md:px-4 py-2 md:py-3 flex items-center gap-2 md:gap-3">
-                      <span className="text-xl md:text-3xl font-bold text-white shrink-0" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{hanzi}</span>
+                    <div className="px-3 md:px-4 lg:px-5 py-2 md:py-3 lg:py-4 flex items-center gap-2 md:gap-3 lg:gap-4">
+                      <span className="text-xl md:text-3xl lg:text-4xl font-bold text-white shrink-0" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{hanzi}</span>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className={`text-[8px] md:text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0 ${badge.cls}`}>{badge.label}</span>
-                          <span className={`${theme.title} text-xs md:text-sm font-medium`}>{g.function}</span>
+                          <span className={`text-[8px] md:text-[10px] lg:text-xs font-bold px-1.5 lg:px-2 py-0.5 lg:py-1 rounded shrink-0 ${badge.cls}`}>{badge.label}</span>
+                          <span className={`${theme.title} text-xs md:text-sm lg:text-base font-medium`}>{g.function}</span>
                         </div>
                         {unlocked
-                          ? <div className="text-stone-500 text-[10px] md:text-xs truncate">{g.pattern}</div>
-                          : <div className="text-stone-700 text-[10px] md:text-xs">Study this word to unlock</div>
+                          ? <div className="text-stone-500 text-[10px] md:text-xs lg:text-sm truncate">{g.pattern}</div>
+                          : <div className="text-stone-700 text-[10px] md:text-xs lg:text-sm">Study this word to unlock</div>
                         }
                       </div>
                       {unlocked
-                        ? <span className={`text-stone-600 text-xs md:text-base transition-transform ${isExpanded ? 'rotate-180' : ''}`}>▾</span>
-                        : <span className="text-stone-700 text-xs">🔒</span>
+                        ? <span className={`text-stone-600 text-xs md:text-base lg:text-lg transition-transform ${isExpanded ? 'rotate-180' : ''}`}>▾</span>
+                        : <span className="text-stone-700 text-xs lg:text-sm">🔒</span>
                       }
                     </div>
                     {isExpanded && unlocked && renderExpanded(g, theme)}
@@ -9568,13 +8963,13 @@ export default function HanziSamurai() {
               };
 
               return (
-                <div className="mt-2 max-w-7xl mx-auto space-y-3">
+                <div className="mt-2 max-w-7xl lg:max-w-[1100px] mx-auto space-y-3 lg:space-y-4">
                   {/* Filter dropdowns — matching Words tab style */}
-                  <div className="flex items-center gap-1.5 md:gap-2">
+                  <div className="flex items-center gap-1.5 md:gap-2 lg:gap-3">
                     <select
                       value={grammarHskFilter}
                       onChange={(e) => setGrammarHskFilter(Number(e.target.value))}
-                      className="bg-stone-800/60 border border-stone-700/40 rounded-md px-1.5 md:px-3 py-0.5 md:py-1.5 text-[10px] md:text-sm text-stone-400 focus:outline-none focus:border-amber-500/40 transition-colors cursor-pointer"
+                      className="bg-stone-800/60 border border-stone-700/40 rounded-md px-1.5 md:px-3 lg:px-4 py-0.5 md:py-1.5 lg:py-2 text-[10px] md:text-sm lg:text-base text-stone-400 focus:outline-none focus:border-amber-500/40 transition-colors cursor-pointer"
                     >
                       <option value={0}>All HSK</option>
                       <option value={1}>HSK 1</option>
@@ -9584,7 +8979,7 @@ export default function HanziSamurai() {
                     <select
                       value={grammarFilter}
                       onChange={(e) => setGrammarFilter(e.target.value)}
-                      className="bg-stone-800/60 border border-stone-700/40 rounded-md px-1.5 md:px-3 py-0.5 md:py-1.5 text-[10px] md:text-sm text-stone-400 focus:outline-none focus:border-amber-500/40 transition-colors cursor-pointer"
+                      className="bg-stone-800/60 border border-stone-700/40 rounded-md px-1.5 md:px-3 lg:px-4 py-0.5 md:py-1.5 lg:py-2 text-[10px] md:text-sm lg:text-base text-stone-400 focus:outline-none focus:border-amber-500/40 transition-colors cursor-pointer"
                     >
                       <option value="all">All Types</option>
                       <option value="topics">Patterns</option>
@@ -9594,7 +8989,7 @@ export default function HanziSamurai() {
                     {(grammarHskFilter > 0 || grammarFilter !== 'all') && (
                       <button
                         onClick={() => { setGrammarHskFilter(0); setGrammarFilter('all'); }}
-                        className="text-stone-600 hover:text-stone-400 text-[9px] md:text-sm transition-colors ml-auto"
+                        className="text-stone-600 hover:text-stone-400 text-[9px] md:text-sm lg:text-base transition-colors ml-auto"
                       >Clear</button>
                     )}
                   </div>
@@ -9608,15 +9003,15 @@ export default function HanziSamurai() {
                     const theme = HSK_THEMES[lvl] || HSK_THEMES[1];
 
                     return (
-                      <div key={lvl} className="mb-3">
-                        <div className="flex items-center gap-2 md:gap-3 mb-1.5 md:mb-2 sticky top-0 bg-stone-950 py-1.5 md:py-2 z-10">
-                          <span className={`${c.badge} text-[10px] md:text-sm font-bold px-2 md:px-3 py-0.5 md:py-1 rounded`}>{lvl === '0' ? 'Extra' : `HSK ${lvl}`}</span>
-                          <div className="flex-1 h-1.5 md:h-3 bg-stone-800 rounded-full overflow-hidden">
+                      <div key={lvl} className="mb-3 lg:mb-5">
+                        <div className="flex items-center gap-2 md:gap-3 lg:gap-4 mb-1.5 md:mb-2 lg:mb-3 sticky top-0 bg-stone-950 py-1.5 md:py-2 lg:py-3 px-1 md:px-2 lg:px-3 z-10">
+                          <span className={`${c.badge} text-[10px] md:text-sm lg:text-base font-bold px-2 md:px-3 lg:px-4 py-0.5 md:py-1 lg:py-1.5 rounded`}>{lvl === '0' ? 'Extra' : `HSK ${lvl}`}</span>
+                          <div className="flex-1 h-1.5 md:h-3 lg:h-4 bg-stone-800 rounded-full overflow-hidden">
                             <div className={`h-full ${c.bar} rounded-full transition-all`} style={{ width: `${pct}%` }} />
                           </div>
-                          <span className="text-stone-500 text-[10px] md:text-sm">{progress.unlocked}/{progress.total}</span>
+                          <span className="text-stone-500 text-[10px] md:text-sm lg:text-base">{progress.unlocked}/{progress.total}</span>
                         </div>
-                        <div className="space-y-1.5 md:space-y-2">
+                        <div className="space-y-1.5 md:space-y-2 lg:space-y-3">
                           {items.map(item => renderGrammarCard(item))}
                         </div>
                       </div>
@@ -9629,25 +9024,25 @@ export default function HanziSamurai() {
             /* ===== BATTLE CRIES TAB ===== */
             encounteredDialogues.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-full text-stone-500">
-                <p className="text-2xl mb-2">⚔️</p>
-                <p className="text-sm">No battle cries collected yet</p>
-                <p className="text-[10px] mt-1">Defeat enemies to discover their battle cries!</p>
+                <p className="text-2xl lg:text-3xl mb-2">⚔️</p>
+                <p className="text-sm lg:text-base">No battle cries collected yet</p>
+                <p className="text-[10px] lg:text-sm mt-1">Defeat enemies to discover their battle cries!</p>
               </div>
             ) : (
-              <div className={`grid gap-1.5 md:gap-2 mt-2 max-w-7xl mx-auto ${isPortrait ? 'grid-cols-1' : 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4'}`}>
+              <div className={`grid gap-1.5 md:gap-2 lg:gap-3 mt-2 max-w-7xl lg:max-w-[1100px] mx-auto ${isPortrait ? 'grid-cols-1' : 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4'}`}>
                 {encounteredDialogues.map((d, i) => (
                   <div
                     key={i}
-                    className="bg-red-950/30 border border-red-800/40 rounded md:rounded-lg px-2.5 md:px-4 py-1.5 md:py-2.5 flex items-center gap-2 md:gap-3"
+                    className="bg-red-950/30 border border-red-800/40 rounded md:rounded-lg lg:rounded-xl px-2.5 md:px-4 lg:px-5 py-1.5 md:py-2.5 lg:py-3.5 flex items-center gap-2 md:gap-3 lg:gap-4"
                   >
                     <div className="flex-1 min-w-0">
-                      <div className="text-base md:text-2xl font-bold text-white leading-tight">{d.hanzi}</div>
-                      <div className="text-[10px] md:text-base text-red-300 leading-tight">{d.pinyin}</div>
-                      <div className="text-[9px] md:text-sm text-stone-400 leading-tight truncate">{d.english}</div>
+                      <div className="text-base md:text-2xl lg:text-3xl font-bold text-white leading-tight">{d.hanzi}</div>
+                      <div className="text-[10px] md:text-base lg:text-lg text-red-300 leading-tight">{d.pinyin}</div>
+                      <div className="text-[9px] md:text-sm lg:text-base text-stone-400 leading-tight truncate">{d.english}</div>
                     </div>
                     <button
-                      onClick={() => speakChineseMale(d.hanzi)}
-                      className="shrink-0 w-7 h-7 md:w-11 md:h-11 rounded-full bg-red-800/50 hover:bg-red-700/60 flex items-center justify-center text-red-200 text-sm md:text-lg transition-colors"
+                      onClick={() => AudioSystem.speakMale(d.hanzi)}
+                      className="shrink-0 w-7 h-7 md:w-11 md:h-11 lg:w-12 lg:h-12 rounded-full bg-red-800/50 hover:bg-red-700/60 flex items-center justify-center text-red-200 text-sm md:text-lg lg:text-xl transition-colors"
                     >🔊</button>
                   </div>
                 ))}
@@ -9668,16 +9063,16 @@ export default function HanziSamurai() {
                 const c = levelColors[lvl] || levelColors[1];
 
                 return (
-                  <div key={lvl} className="mb-3">
-                    <div className="flex items-center gap-2 md:gap-3 mb-1.5 md:mb-2 sticky top-0 bg-stone-950 py-1.5 md:py-2 z-10">
-                      <span className={`${c.badge} text-[10px] md:text-sm font-bold px-2 md:px-3 py-0.5 md:py-1 rounded`}>{lvl === '0' ? 'Extra' : `HSK ${lvl}`}</span>
-                      <div className="flex-1 h-1.5 md:h-3 bg-stone-800 rounded-full overflow-hidden">
+                  <div key={lvl} className="mb-3 lg:mb-5">
+                    <div className="flex items-center gap-2 md:gap-3 lg:gap-4 mb-1.5 md:mb-2 lg:mb-3 sticky top-0 bg-stone-950 py-1.5 md:py-2 lg:py-3 px-1 md:px-2 lg:px-3 z-10">
+                      <span className={`${c.badge} text-[10px] md:text-sm lg:text-base font-bold px-2 md:px-3 lg:px-4 py-0.5 md:py-1 lg:py-1.5 rounded`}>{lvl === '0' ? 'Extra' : `HSK ${lvl}`}</span>
+                      <div className="flex-1 h-1.5 md:h-3 lg:h-4 bg-stone-800 rounded-full overflow-hidden">
                         <div className={`h-full ${c.bar} rounded-full transition-all`} style={{ width: `${pct}%` }} />
                       </div>
-                      <span className="text-stone-500 text-[10px] md:text-sm">{studiedInLevel}/{total}</span>
+                      <span className="text-stone-500 text-[10px] md:text-sm lg:text-base">{studiedInLevel}/{total}</span>
                     </div>
 
-                    <div className={`grid gap-1 md:gap-2.5 ${isPortrait ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-3 sm:grid-cols-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6'}`}>
+                    <div className={`grid gap-1 md:gap-2.5 lg:gap-3 ${isPortrait ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-3 sm:grid-cols-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6'}`}>
                       {words.map((v, i) => {
                         const studied = isStudied(v);
                         const mastery = getDisplayMastery(srsMap[v.id]);
@@ -9689,39 +9084,39 @@ export default function HanziSamurai() {
                               if (studied) { setBreakdownOpen(false); setVocabDetailOrigin(v); setVocabDetail(v); }
                               else setLockedWordPopup(v);
                             }}
-                            className={`relative ${studied ? c.bg : 'bg-stone-900/40'} border ${studied ? c.border : 'border-stone-700/30'} rounded md:rounded-xl px-1.5 md:px-3.5 py-1 md:py-3 text-center cursor-pointer active:scale-95 transition-transform ${!studied ? 'opacity-50' : ''}`}
+                            className={`relative ${studied ? c.bg : 'bg-stone-900/40'} border ${studied ? c.border : 'border-stone-700/30'} rounded md:rounded-xl px-1.5 md:px-3.5 lg:px-4 py-1 md:py-3 lg:py-4 text-center cursor-pointer active:scale-95 transition-transform ${!studied ? 'opacity-50' : ''}`}
                             style={studied && v.type && TYPE_STYLES[v.type]?.accent ? { borderLeftWidth: '3px', borderLeftColor: TYPE_STYLES[v.type].accent + '80' } : undefined}
                           >
-                            {!studied && <span className="absolute top-0.5 left-1 text-[8px] md:text-xs opacity-60">🔒</span>}
+                            {!studied && <span className="absolute top-0.5 left-1 text-[8px] md:text-xs lg:text-sm opacity-60">🔒</span>}
                             {MULTI_MEANING.has(v.hanzi) && (() => {
                               const allIds = HANZI_TO_IDS[v.hanzi];
                               const unlockedCount = allIds.filter(id => srsMap[id]?.lastSeen > 0).length;
                               if (unlockedCount < 2) return null;
                               const thisIdx = allIds.indexOf(v.id);
                               const unlockedBefore = allIds.slice(0, thisIdx + 1).filter(id => srsMap[id]?.lastSeen > 0).length;
-                              return <span className="absolute top-0.5 right-1 text-[7px] md:text-xs text-amber-500/70 font-mono">{unlockedBefore}/{unlockedCount}</span>;
+                              return <span className="absolute top-0.5 right-1 text-[7px] md:text-xs lg:text-sm text-amber-500/70 font-mono">{unlockedBefore}/{unlockedCount}</span>;
                             })()}
-                            <div className={`font-bold leading-tight ${studied ? 'text-white' : 'text-stone-500'} ${v.hanzi.length <= 2 ? 'text-xl md:text-3xl' : v.hanzi.length === 3 ? 'text-base md:text-2xl' : 'text-sm md:text-xl'}`}>{v.hanzi}</div>
-                            <div className={`text-xs md:text-base leading-tight truncate ${studied ? 'text-amber-300' : 'text-stone-600'}`}>{v.pinyin}</div>
-                            <div className={`text-[10px] md:text-sm leading-tight truncate ${studied ? 'text-stone-400' : 'text-stone-600'}`}>{v.english}</div>
+                            <div className={`font-bold leading-tight ${studied ? 'text-white' : 'text-stone-500'} ${v.hanzi.length <= 2 ? 'text-xl md:text-3xl lg:text-4xl' : v.hanzi.length === 3 ? 'text-base md:text-2xl lg:text-3xl' : 'text-sm md:text-xl lg:text-2xl'}`}>{v.hanzi}</div>
+                            <div className={`text-xs md:text-base lg:text-lg leading-tight truncate ${studied ? 'text-amber-300' : 'text-stone-600'}`}>{v.pinyin}</div>
+                            <div className={`text-[10px] md:text-sm lg:text-base leading-tight truncate ${studied ? 'text-stone-400' : 'text-stone-600'}`}>{v.english}</div>
                             {studied ? (
-                              <div className="flex justify-center gap-px md:gap-1 mt-0.5 md:mt-1.5">
+                              <div className="flex justify-center gap-px md:gap-1 lg:gap-1.5 mt-0.5 md:mt-1.5 lg:mt-2">
                                 {[...Array(5)].map((_, s) => (
-                                  <div key={s} className={`w-1.5 h-1.5 md:w-2.5 md:h-2.5 rounded-full ${s < mastery ? c.bar : 'bg-stone-700'}`} />
+                                  <div key={s} className={`w-1.5 h-1.5 md:w-2.5 md:h-2.5 lg:w-3 lg:h-3 rounded-full ${s < mastery ? c.bar : 'bg-stone-700'}`} />
                                 ))}
                               </div>
                             ) : (
-                              <div className="text-stone-600 text-[7px] md:text-xs mt-0.5">tap to unlock</div>
+                              <div className="text-stone-600 text-[7px] md:text-xs lg:text-sm mt-0.5">tap to unlock</div>
                             )}
                             {/* Type + annotation indicators */}
-                            <div className="flex justify-center items-center gap-1 mt-0.5 md:mt-1.5 flex-wrap">
+                            <div className="flex justify-center items-center gap-1 mt-0.5 md:mt-1.5 lg:mt-2 flex-wrap">
                               {v.type && TYPE_STYLES[v.type] && (
-                                <span className={`text-[7px] md:text-xs px-1 md:px-2 py-px md:py-0.5 rounded ${TYPE_STYLES[v.type].bg}`}>
+                                <span className={`text-[7px] md:text-xs lg:text-sm px-1 md:px-2 lg:px-2.5 py-px md:py-0.5 rounded ${TYPE_STYLES[v.type].bg}`}>
                                   {TYPE_STYLES[v.type].label.split(' ').slice(1).join(' ')}
                                 </span>
                               )}
-                              {SEPARABLE_VERBS.has(v.hanzi) && <span className="text-[7px] md:text-xs text-violet-400/80 font-medium" title="Separable verb">Separable</span>}
-                              {SYNONYM_MAP.has(v.id) && <span className="text-[7px] md:text-xs text-amber-500/70 font-medium" title="Has alternate form">Mutant</span>}
+                              {SEPARABLE_VERBS.has(v.hanzi) && <span className="text-[7px] md:text-xs lg:text-sm text-violet-400/80 font-medium" title="Separable verb">Separable</span>}
+                              {SYNONYM_MAP.has(v.id) && <span className="text-[7px] md:text-xs lg:text-sm text-amber-500/70 font-medium" title="Has alternate form">Mutant</span>}
                             </div>
                           </div>
                         );
@@ -9927,8 +9322,44 @@ export default function HanziSamurai() {
             ? { animation: 'swipeEnterRight 0.25s ease-out both' }
             : swipeAnim === 'done'
             ? {}
-            : { animation: 'fadeInUp 0.25s ease-out' };
+            : { animation: 'fadeInUp 0.2s ease-out' };
 
+          {/* ===== OBJECT GRAMMAR OVERLAY (global) ===== */}
+          {vtGrammarTip && (
+            <div
+              className="fixed inset-0 z-[60] flex items-center justify-center"
+              style={{ background: 'rgba(20,12,8,0.85)', backdropFilter: 'blur(4px)' }}
+              onClick={() => setVtGrammarTip(false)}
+            >
+              <div className="rounded-xl p-5 w-80 max-w-[90vw]" style={{ background: 'linear-gradient(160deg, #1a1c24 0%, #14161e 100%)', border: '1px solid #2a3a4a', boxShadow: '0 8px 32px rgba(0,0,0,0.5)' }} onClick={e => e.stopPropagation()}>
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-sm font-bold tracking-wide text-cyan-300" style={{ fontFamily: 'Cinzel, serif' }}>What's an Object?</h3>
+                  <button onClick={() => setVtGrammarTip(false)} className="text-sm text-stone-500 hover:text-stone-300 transition-colors" style={{ padding: 0, background: 'none', border: 'none' }}>✕</button>
+                </div>
+                <div className="space-y-2.5 text-[11px] md:text-xs leading-relaxed text-stone-300">
+                  <p>The <span className="text-cyan-300 font-medium">object</span> is the thing or person that receives the action of the verb.</p>
+                  <div className="bg-stone-900/60 rounded-lg px-3 py-2 space-y-1.5 border border-stone-800/40">
+                    <p className="text-white">我 <span className="text-amber-300 font-bold">吃</span> <span className="text-cyan-300 font-medium">苹果</span>。</p>
+                    <p className="text-stone-500">I <span className="text-amber-300/70">eat</span> <span className="text-cyan-300/70">an apple</span>.</p>
+                    <p className="text-stone-600 text-[10px]">Subject + <span className="text-amber-300/50">Verb</span> + <span className="text-cyan-300/50">Object</span></p>
+                  </div>
+                  <p>Some verbs can work <span className="font-medium text-amber-300/80">with</span> an object (transitive) or <span className="font-medium text-sky-300/80">without</span> one (intransitive):</p>
+                  <div className="bg-stone-900/60 rounded-lg px-3 py-2 space-y-1.5 border border-stone-800/40">
+                    <div>
+                      <p className="text-white">她 <span className="text-amber-300 font-bold">唱</span> <span className="text-cyan-300 font-medium">歌</span>。</p>
+                      <p className="text-stone-500 text-[10px]">She <span className="text-amber-300/70">sings</span> <span className="text-cyan-300/70">a song</span>. (transitive)</p>
+                    </div>
+                    <div className="border-t border-stone-800/40 pt-1.5">
+                      <p className="text-white">她 <span className="text-amber-300 font-bold">唱</span> 得很好。</p>
+                      <p className="text-stone-500 text-[10px]">She <span className="text-amber-300/70">sings</span> very well. (intransitive)</p>
+                    </div>
+                  </div>
+                  <p className="text-stone-500 text-[10px]">In these examples, the <span className="text-amber-300/60">verb</span> is in gold and the <span className="text-cyan-300/60">object</span> is in blue.</p>
+                </div>
+                <button onClick={() => setVtGrammarTip(false)} className="mt-4 w-full py-1.5 rounded text-xs font-bold text-cyan-200 transition-all" style={{ background: '#1a2a3a', border: '1px solid #2a3a4a' }}>Got it</button>
+              </div>
+            </div>
+          )}
           // ── Reusable section renderers (used in different panes for portrait vs landscape) ──
           const renderSynonyms = () => {
             if (!SYNONYM_MAP.has(dv.id)) return null;
@@ -9937,8 +9368,8 @@ export default function HanziSamurai() {
             const unstudiedSyns = allSynonyms.filter(sib => !srsMap[sib.id]?.lastSeen);
             if (studiedSyns.length === 0 && unstudiedSyns.length === 0) return null;
             return (
-              <div className="mx-4 md:mx-6 mb-2 md:mb-3 px-3 md:px-4 py-2 md:py-3 rounded-lg bg-amber-950/40 border border-amber-600/20">
-                <div className="flex items-center justify-between mb-1.5 md:mb-2">
+              <div className="mx-3 md:mx-4 mb-1.5 md:mb-2 px-2.5 md:px-3 py-1.5 md:py-2 rounded-lg bg-amber-950/40 border border-amber-600/20">
+                <div className="flex items-center justify-between mb-1 md:mb-1.5">
                   <p className="text-amber-500/70 text-[11px] md:text-sm uppercase tracking-wider font-bold">Also appears as</p>
                   <button onClick={(e) => { e.stopPropagation(); setGrammarTipOpen('synonym'); }} className="text-amber-400/50 hover:text-amber-300 text-[11px] md:text-sm transition-colors">Tap for grammar</button>
                 </div>
@@ -9947,7 +9378,7 @@ export default function HanziSamurai() {
                     const sibCard = srsMap[sib.id];
                     const sibMastery = Math.min(5, Math.floor((sibCard?.repetitions || 0) / 2));
                     return (
-                      <div key={sib.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabDetail(sib); }} className="bg-amber-900/20 border border-amber-700/15 rounded-lg px-2.5 md:px-3.5 py-1.5 md:py-2 cursor-pointer hover:bg-amber-900/30 active:scale-[0.98] transition-all">
+                      <div key={sib.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(false); setVocabDetail(sib); }} className="bg-amber-900/20 border border-amber-700/15 rounded-lg px-2.5 md:px-3.5 py-1.5 md:py-2 cursor-pointer hover:bg-amber-900/30 active:scale-[0.98] transition-all">
                         <div className="flex items-center gap-2 md:gap-3">
                           <span className="text-white text-sm md:text-xl font-bold shrink-0" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{sib.hanzi}</span>
                           <div className="flex-1 min-w-0">
@@ -9976,15 +9407,15 @@ export default function HanziSamurai() {
             const unstudiedAnts = antonyms.filter(ant => !srsMap[ant.id]?.lastSeen);
             if (studiedAnts.length === 0 && unstudiedAnts.length === 0) return null;
             return (
-              <div className="mx-4 md:mx-6 mb-2 md:mb-3 px-3 md:px-4 py-2 md:py-3 rounded-lg bg-rose-950/40 border border-rose-600/20">
-                <p className="text-rose-500/70 text-[11px] md:text-sm uppercase tracking-wider font-bold mb-1.5 md:mb-2">Antonym</p>
+              <div className="mx-3 md:mx-4 mb-1.5 md:mb-2 px-2.5 md:px-3 py-1.5 md:py-2 rounded-lg bg-rose-950/40 border border-rose-600/20">
+                <p className="text-rose-500/70 text-[11px] md:text-sm uppercase tracking-wider font-bold mb-1 md:mb-1.5">Antonym</p>
                 {studiedAnts.length > 0 ? (
                   <div className="space-y-1.5 md:space-y-2">
                     {studiedAnts.map(ant => {
                       const antCard = srsMap[ant.id];
                       const antMastery = Math.min(5, Math.floor((antCard?.repetitions || 0) / 2));
                       return (
-                        <div key={ant.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabDetail(ant); }} className="bg-rose-900/20 border border-rose-700/15 rounded-lg px-2.5 md:px-3.5 py-1.5 md:py-2 cursor-pointer hover:bg-rose-900/30 active:scale-[0.98] transition-all">
+                        <div key={ant.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(false); setVocabDetail(ant); }} className="bg-rose-900/20 border border-rose-700/15 rounded-lg px-2.5 md:px-3.5 py-1.5 md:py-2 cursor-pointer hover:bg-rose-900/30 active:scale-[0.98] transition-all">
                           <div className="flex items-center gap-2 md:gap-3">
                             <span className="text-white text-sm md:text-xl font-bold shrink-0" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{ant.hanzi}</span>
                             <div className="flex-1 min-w-0">
@@ -10015,15 +9446,15 @@ export default function HanziSamurai() {
             const unstudiedNums = allNums.filter(v => !srsMap[v.id]?.lastSeen);
             if (studiedNums.length === 0 && unstudiedNums.length === 0) return null;
             return (
-              <div className="mx-4 md:mx-6 mb-2 md:mb-3 px-3 md:px-4 py-2 md:py-3 rounded-lg bg-indigo-950/40 border border-indigo-600/20">
-                <p className="text-indigo-400/70 text-[11px] md:text-sm uppercase tracking-wider font-bold mb-1.5 md:mb-2">Related Quantity Words</p>
+              <div className="mx-3 md:mx-4 mb-1.5 md:mb-2 px-2.5 md:px-3 py-1.5 md:py-2 rounded-lg bg-indigo-950/40 border border-indigo-600/20">
+                <p className="text-indigo-400/70 text-[11px] md:text-sm uppercase tracking-wider font-bold mb-1 md:mb-1.5">Related Quantity Words</p>
                 {studiedNums.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 md:gap-2">
                     {studiedNums.map(num => {
                       const numCard = srsMap[num.id];
                       const numMastery = Math.min(5, Math.floor((numCard?.repetitions || 0) / 2));
                       return (
-                        <div key={num.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabDetail(num); }} className="bg-indigo-900/20 border border-indigo-700/15 rounded-lg px-2 md:px-3 py-1 md:py-1.5 cursor-pointer hover:bg-indigo-900/30 active:scale-[0.98] transition-all text-center min-w-[40px] md:min-w-[52px]">
+                        <div key={num.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(false); setVocabDetail(num); }} className="bg-indigo-900/20 border border-indigo-700/15 rounded-lg px-2 md:px-3 py-1 md:py-1.5 cursor-pointer hover:bg-indigo-900/30 active:scale-[0.98] transition-all text-center min-w-[40px] md:min-w-[52px]">
                           <div className="text-white text-sm md:text-xl font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{num.hanzi}</div>
                           <div className="text-indigo-400/60 text-[10px] md:text-xs">{num.english}</div>
                           <div className="flex gap-0.5 md:gap-1 justify-center mt-0.5">{[...Array(5)].map((_, s) => <div key={s} className={`w-1 h-1 md:w-1.5 md:h-1.5 rounded-full ${s < numMastery ? 'bg-indigo-500' : 'bg-stone-700'}`} />)}</div>
@@ -10052,8 +9483,8 @@ export default function HanziSamurai() {
             return sections.map(({ fam, studied }) => {
               const isExpanded = expandedFamilies.has(fam.id);
               return (
-                <div key={fam.id} className="mx-4 md:mx-6 mb-2 md:mb-3 rounded-lg bg-teal-950/40 border border-teal-600/20">
-                  <button onClick={() => setExpandedFamilies(prev => { const next = new Set(prev); if (next.has(fam.id)) next.delete(fam.id); else next.add(fam.id); return next; })} className="w-full flex items-center justify-between px-3 md:px-4 py-2 md:py-2.5 cursor-pointer hover:bg-teal-900/20 rounded-lg transition-colors">
+                <div key={fam.id} className="mx-3 md:mx-4 mb-1.5 md:mb-2 rounded-lg bg-teal-950/40 border border-teal-600/20">
+                  <button onClick={() => setExpandedFamilies(prev => { const next = new Set(prev); if (next.has(fam.id)) next.delete(fam.id); else next.add(fam.id); return next; })} className="w-full flex items-center justify-between px-2.5 md:px-3 py-1.5 md:py-2 cursor-pointer hover:bg-teal-900/20 rounded-lg transition-colors">
                     <span className="text-teal-500/70 text-[11px] md:text-sm uppercase tracking-wider font-bold">{fam.icon} {fam.name}</span>
                     <span className="flex items-center gap-1.5">
                       <span className="text-teal-500/40 text-[11px] md:text-xs">{studied.length}</span>
@@ -10061,13 +9492,13 @@ export default function HanziSamurai() {
                     </span>
                   </button>
                   {isExpanded && (
-                    <div className="px-3 md:px-4 pb-2 md:pb-3">
+                    <div className="px-2.5 md:px-3 pb-1.5 md:pb-2">
                       <div className="flex flex-wrap gap-1.5 md:gap-2">
                         {studied.map(v => {
                           const card = srsMap[v.id];
                           const mastery = getDisplayMastery(card);
                           return (
-                            <div key={v.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabDetail(v); }} className="bg-teal-900/20 border border-teal-700/15 rounded-lg px-2 md:px-3 py-1 md:py-1.5 cursor-pointer hover:bg-teal-900/30 active:scale-[0.98] transition-all text-center min-w-[40px] md:min-w-[52px]">
+                            <div key={v.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(false); setVocabDetail(v); }} className="bg-teal-900/20 border border-teal-700/15 rounded-lg px-2 md:px-3 py-1 md:py-1.5 cursor-pointer hover:bg-teal-900/30 active:scale-[0.98] transition-all text-center min-w-[40px] md:min-w-[52px]">
                               <div className="text-white text-sm md:text-xl font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{v.hanzi}</div>
                               <div className="text-teal-400/60 text-[10px] md:text-xs">{v.english}</div>
                               <div className="flex gap-0.5 md:gap-1 justify-center mt-0.5">{[...Array(5)].map((_, s) => <div key={s} className={`w-1 h-1 md:w-1.5 md:h-1.5 rounded-full ${s < mastery ? 'bg-teal-500' : 'bg-stone-700'}`} />)}</div>
@@ -10089,15 +9520,15 @@ export default function HanziSamurai() {
             const unstudiedSibs = siblings.filter(sib => !srsMap[sib.id]?.lastSeen);
             if (studiedSibs.length === 0 && unstudiedSibs.length === 0) return null;
             return (
-              <div className="px-4 md:px-6 pb-3 md:pb-4">
+              <div className="px-3 md:px-4 pb-2 md:pb-3">
                 <div className="pt-1">
-                  <p className="text-stone-600 text-[11px] md:text-sm uppercase tracking-wider font-bold mb-1.5 md:mb-2">Other meanings of {dv.hanzi}</p>
+                  <p className="text-stone-600 text-[11px] md:text-sm uppercase tracking-wider font-bold mb-1 md:mb-1.5">Other meanings of {dv.hanzi}</p>
                   <div className="space-y-1.5 md:space-y-2">
                     {studiedSibs.map(sib => {
                       const sibCard = srsMap[sib.id];
                       const sibMastery = Math.min(5, Math.floor((sibCard?.repetitions || 0) / 2));
                       return (
-                        <div key={sib.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabDetail(sib); }} className="bg-stone-800/40 border border-stone-700/30 rounded-lg px-2.5 md:px-3.5 py-1.5 md:py-2 cursor-pointer hover:bg-stone-800/60 active:scale-[0.98] transition-all" style={sib.type && TYPE_STYLES[sib.type]?.accent ? { borderLeftWidth: '3px', borderLeftColor: TYPE_STYLES[sib.type].accent + '60' } : undefined}>
+                        <div key={sib.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(false); setVocabDetail(sib); }} className="bg-stone-800/40 border border-stone-700/30 rounded-lg px-2.5 md:px-3.5 py-1.5 md:py-2 cursor-pointer hover:bg-stone-800/60 active:scale-[0.98] transition-all" style={sib.type && TYPE_STYLES[sib.type]?.accent ? { borderLeftWidth: '3px', borderLeftColor: TYPE_STYLES[sib.type].accent + '60' } : undefined}>
                           <div className="flex items-center gap-2 md:gap-3">
                             <div className="flex-1 min-w-0">
                               <div className="text-white text-xs md:text-base font-medium">{sib.english}</div>
@@ -10118,6 +9549,47 @@ export default function HanziSamurai() {
             );
           };
 
+          // Confusables renderer for vocab modal
+          const renderConfusables = () => {
+            const confusData = getConfusablesForWord(dv.hanzi, VOCAB_BY_ID);
+            if (!confusData || confusData.length === 0) return null;
+            return (
+              <div className="mx-3 md:mx-4 mb-1.5 md:mb-2 rounded-lg bg-amber-950/30 border border-amber-600/20 overflow-hidden">
+                <button onClick={() => setVocabConfusExpanded(prev => !prev)} className="w-full flex items-center justify-between px-2.5 md:px-3 py-1.5 md:py-2 cursor-pointer hover:bg-amber-900/20 transition-colors">
+                  <span className="text-amber-500/70 text-[11px] md:text-sm uppercase tracking-wider font-bold">Looks like</span>
+                  <span className={`text-amber-500/40 text-[11px] md:text-xs transition-transform ${vocabConfusExpanded ? 'rotate-180' : ''}`}>▼</span>
+                </button>
+                {vocabConfusExpanded && (
+                  <div className="px-3 md:px-4 pb-2 md:pb-3">
+                    <div className="space-y-2">
+                      {confusData.map((c, ci) => (
+                        <div key={ci} className="space-y-1">
+                          {c.confusables.slice(0, 4).map((cf, fi) => {
+                            const cfChar = cf.char || cf;
+                            const cfPinyin = cf.pinyin || null;
+                            const cfEnglish = cf.english || null;
+                            return (
+                              <div key={fi} className="flex items-center gap-2 md:gap-3 bg-amber-900/15 border border-amber-700/15 rounded-lg px-3 md:px-4 py-1.5 md:py-2">
+                                <span className="text-white text-2xl md:text-3xl font-bold shrink-0 w-9 md:w-11 text-center" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{c.char}</span>
+                                <span className="text-amber-500/40 text-sm md:text-base shrink-0">vs</span>
+                                <span className="text-amber-200 text-2xl md:text-3xl font-bold shrink-0 w-9 md:w-11 text-center" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{cfChar}</span>
+                                <div className="min-w-0 flex-1">
+                                  {cfPinyin && <p className="text-amber-400/70 text-xs md:text-sm leading-tight">{cfPinyin}</p>}
+                                  {cfEnglish && <p className="text-stone-500 text-[10px] md:text-xs leading-tight truncate">{cfEnglish}</p>}
+                                  {!cfPinyin && !cfEnglish && <p className="text-stone-600 text-[10px] md:text-xs italic">rare / non-HSK</p>}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          };
+
           // Check if there are any expanded knowledge sections (grammar/sep verb)
           const hasGrammarSections = SEPARABLE_VERBS.has(dv.hanzi) || (dv.type === 'particle' && PARTICLE_GRAMMAR[dv.hanzi]) || (dv.type === 'preposition' && PREPOSITION_GRAMMAR[dv.hanzi]);
           // Check if there are relationship sections
@@ -10126,21 +9598,21 @@ export default function HanziSamurai() {
           return (
             <div
               className="absolute inset-0 z-50 flex items-center justify-center"
-              style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(6px)' }}
+              style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(6px)', animation: 'fadeIn 0.15s ease-out' }}
               onClick={(e) => { if (e.target === e.currentTarget) { setSwipeAnim(null); setVocabDetail(null); setVocabDetailOrigin(null); } }}
             >
-              <div className={`flex flex-col items-center w-[92%] ${isPortrait ? 'max-w-sm md:max-w-xl' : 'max-w-2xl md:max-w-4xl'}`}>
+              <div className={`flex flex-col items-center w-[92%] ${isPortrait ? 'max-w-sm md:max-w-xl' : 'max-w-2xl md:max-w-4xl lg:max-w-5xl'}`}>
               {/* Back button — visible when navigated away from origin word */}
               {vocabDetailOrigin && vocabDetail && vocabDetailOrigin.id !== vocabDetail.id && (
                 <button
-                  onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabDetail(vocabDetailOrigin); }}
+                  onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(false); setVocabDetail(vocabDetailOrigin); }}
                   className="mb-2 px-3 md:px-4 py-1 md:py-1.5 text-xs md:text-sm text-stone-400 hover:text-stone-200 transition-colors flex items-center gap-1"
                 >
                   <span>‹</span> Back to {vocabDetailOrigin.hanzi}
                 </button>
               )}
               <div
-                className={`bg-stone-950 border border-stone-700/50 rounded-2xl w-full shadow-2xl ${isPortrait ? 'max-h-[75dvh] overflow-y-auto' : 'max-h-[90dvh] overflow-hidden flex'}`}
+                className={`bg-stone-950 border border-stone-700/50 rounded-2xl w-full shadow-2xl ${isPortrait ? 'max-h-[75dvh] overflow-y-auto' : 'max-h-[92dvh] overflow-hidden flex'}`}
                 style={cardStyle}
                 onTouchStart={(e) => { e.currentTarget._swipeX = e.touches[0].clientX; e.currentTarget._swipeY = e.touches[0].clientY; }}
                 onTouchEnd={(e) => {
@@ -10154,31 +9626,31 @@ export default function HanziSamurai() {
               >
                 {/* ── LANDSCAPE: Left pane — identity + relationships ── */}
                 {!isPortrait && (
-                  <div className="w-[40%] shrink-0 flex flex-col border-r border-stone-700/40 overflow-y-auto">
+                  <div className="w-[40%] lg:w-[36%] shrink-0 flex flex-col border-r border-stone-700/40 overflow-y-auto">
                     {/* Compact header row: hanzi + info + close */}
-                    <div className="flex items-center gap-2.5 md:gap-3 px-3 md:px-5 pt-3 md:pt-4 pb-1.5 md:pb-2">
-                      {fontReady && <div className={`text-white font-bold leading-none shrink-0 ${dv.hanzi.length <= 2 ? 'text-3xl md:text-5xl' : 'text-2xl md:text-4xl'}`} style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{dv.hanzi}</div>}
+                    <div className="flex items-center gap-2 md:gap-3 lg:gap-3 px-3 md:px-4 lg:px-5 pt-2 md:pt-3 pb-1 md:pb-1.5">
+                      {fontReady && <div className={`text-white font-bold leading-none shrink-0 ${dv.hanzi.length <= 2 ? 'text-3xl md:text-5xl lg:text-6xl' : 'text-2xl md:text-4xl lg:text-5xl'}`} style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{dv.hanzi}</div>}
                       <div className="flex-1 min-w-0">
-                        <div className="text-sm md:text-xl text-amber-300 font-medium leading-tight">{dv.pinyin}</div>
-                        <div className="text-xs md:text-base text-stone-400 leading-tight truncate">{dv.english}</div>
+                        <div className="text-sm md:text-xl lg:text-2xl text-amber-300 font-medium leading-tight">{dv.pinyin}</div>
+                        <div className="text-xs md:text-base lg:text-lg text-stone-400 leading-tight">{dv.english}</div>
                       </div>
-                      <button onClick={() => speakChinese(dv.hanzi)} className="shrink-0 w-6 h-6 md:w-9 md:h-9 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-xs md:text-base transition-colors">🔊</button>
-                      <button onClick={() => { setFeedbackText(`[${dv.id}] ${dv.hanzi} — ${dv.english}\n`); setFeedbackSent(false); setShowFeedback(true); }} className="shrink-0 w-6 h-6 md:w-9 md:h-9 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-[10px] md:text-sm transition-colors" title="Report issue with this word">💬</button>
-                      <button onClick={() => { setSwipeAnim(null); setVocabDetail(null); setVocabDetailOrigin(null); }} className="shrink-0 text-stone-600 hover:text-stone-400 text-xs md:text-base transition-colors">✕</button>
+                      <button onClick={() => AudioSystem.speak(dv.hanzi)} className="shrink-0 w-6 h-6 md:w-9 md:h-9 lg:w-11 lg:h-11 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-xs md:text-base lg:text-lg transition-colors">🔊</button>
+                      <button onClick={() => { setFeedbackSource('vocab'); setFeedbackCardCtx(`[${dv.id}] ${dv.hanzi} — ${dv.english}`); setFeedbackText(''); setFeedbackSent(false); setShowFeedback(true); }} className="shrink-0 w-6 h-6 md:w-9 md:h-9 lg:w-11 lg:h-11 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-[10px] md:text-sm lg:text-base transition-colors" title="Report issue with this word">💬</button>
+                      <button onClick={() => { setSwipeAnim(null); setVocabDetail(null); setVocabDetailOrigin(null); }} className="shrink-0 text-stone-600 hover:text-stone-400 text-xs md:text-base lg:text-lg transition-colors">✕</button>
                     </div>
                     {/* Badges row */}
-                    <div className="flex items-center gap-2 md:gap-3 px-3 md:px-5 pb-1.5 md:pb-2 flex-wrap">
-                      <span className={`${dvC.badge} text-[11px] md:text-sm font-bold px-1.5 md:px-2.5 py-0.5 md:py-1 rounded`}>HSK {dvLvl}</span>
-                      {dv.type && TYPE_STYLES[dv.type] && <span className={`px-1.5 md:px-2.5 py-0.5 md:py-1 rounded text-[11px] md:text-sm font-bold ${TYPE_STYLES[dv.type].bg}`}>{TYPE_STYLES[dv.type].label}</span>}
-                      {dv.register && dv.register !== 'informal' && <span className={`px-1.5 md:px-2.5 py-0.5 md:py-1 rounded text-[11px] md:text-sm font-bold ${dv.register === 'literary' ? 'bg-violet-900/60 text-violet-300' : 'bg-sky-900/60 text-sky-300'}`}>{dv.register}</span>}
+                    <div className="flex items-center gap-1.5 md:gap-2 px-3 md:px-4 lg:px-5 pb-1 md:pb-1.5 flex-wrap">
+                      <span className={`${dvC.badge} text-[11px] md:text-sm font-bold px-1.5 md:px-2 py-0.5 rounded`}>HSK {dvLvl}</span>
+                      {dv.type && TYPE_STYLES[dv.type] && <span className={`px-1.5 md:px-2 py-0.5 rounded text-[11px] md:text-sm font-bold ${TYPE_STYLES[dv.type].bg}`}>{TYPE_STYLES[dv.type].label}</span>}
+                      {dv.register && dv.register !== 'informal' && <span className={`px-1.5 md:px-2 py-0.5 rounded text-[11px] md:text-sm font-bold ${dv.register === 'literary' ? 'bg-violet-900/60 text-violet-300' : 'bg-sky-900/60 text-sky-300'}`}>{dv.register}</span>}
                       <div className="flex items-center gap-1 md:gap-1.5">
                         <span className="text-stone-600 text-[11px] md:text-sm">Mastery</span>
-                        <div className="flex gap-0.5 md:gap-1">{[...Array(5)].map((_, s) => <div key={s} className={`w-1.5 h-1.5 md:w-2.5 md:h-2.5 rounded-full ${s < dvMastery ? dvC.bar : 'bg-stone-700'}`} />)}</div>
+                        <div className="flex gap-0.5 md:gap-1">{[...Array(5)].map((_, s) => <div key={s} className={`w-1.5 h-1.5 md:w-2 md:h-2 rounded-full ${s < dvMastery ? dvC.bar : 'bg-stone-700'}`} />)}</div>
                       </div>
                     </div>
                     {/* Topic tags */}
                     {dv.topics && dv.topics.length > 0 && (
-                      <div className="flex items-center gap-1 md:gap-1.5 px-3 md:px-5 pb-1.5 md:pb-2 flex-wrap">
+                      <div className="flex items-center gap-1 md:gap-1.5 px-3 md:px-4 lg:px-5 pb-1 md:pb-1.5 flex-wrap">
                         {dv.topics.map(t => TOPIC_DEFS[t] && (
                           <button key={t} onClick={() => { setVocabDetail(null); setVocabDetailOrigin(null); setVocabTopicFilter(t); }} className="px-1.5 md:px-2 py-0.5 rounded-full bg-stone-800/60 border border-stone-700/30 text-[10px] md:text-xs text-stone-400 hover:text-stone-200 hover:border-stone-600 transition-colors cursor-pointer">
                             {TOPIC_DEFS[t].icon} {TOPIC_DEFS[t].name}
@@ -10193,7 +9665,7 @@ export default function HanziSamurai() {
                       if (!primaryMw) return null;
                       const altMws = mwKeys.slice(1).map(k => MW_DEFS[k]).filter(Boolean);
                       return (
-                        <div className="flex items-center gap-2 md:gap-3 px-3 md:px-5 pb-1.5 md:pb-2 flex-wrap">
+                        <div className="flex items-center gap-1.5 md:gap-2 px-3 md:px-4 lg:px-5 pb-1 md:pb-1.5 flex-wrap">
                           <span className="text-teal-500/60 text-[11px] md:text-sm"><span className="md:hidden">MW</span><span className="hidden md:inline">Measure word</span></span>
                           <div className="flex items-center gap-1.5 md:gap-2 bg-teal-950/40 border border-teal-600/20 rounded-lg px-2 md:px-3 py-0.5 md:py-1">
                             <span className="text-teal-200 text-sm md:text-xl font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{primaryMw.hz}</span>
@@ -10205,16 +9677,16 @@ export default function HanziSamurai() {
                     })()}
                     {/* Character breakdown */}
                     {WORD_BREAKDOWN[dv.hanzi] && (
-                      <div className="px-3 md:px-5 pb-1.5 md:pb-2">
+                      <div className="px-3 md:px-4 lg:px-5 pb-1 md:pb-1.5">
                         <button onClick={() => setBreakdownOpen(o => !o)} className="flex items-center gap-1 md:gap-1.5 w-full text-left group">
                           <span className={`text-stone-600 text-[11px] md:text-sm transition-transform ${breakdownOpen ? 'rotate-90' : ''}`}>▶</span>
                           <span className="text-stone-600 text-[11px] md:text-sm uppercase tracking-wider font-bold group-hover:text-stone-400 transition-colors">Breakdown</span>
                         </button>
                         {breakdownOpen && (
-                          <div className="flex items-center gap-1 md:gap-2 flex-wrap mt-1 md:mt-2" style={{ animation: 'fadeInUp 0.15s ease-out' }}>
+                          <div className="flex items-center gap-1 md:gap-2 mt-1 md:mt-2" style={{ animation: 'fadeInUp 0.15s ease-out' }}>
                             {WORD_BREAKDOWN[dv.hanzi].map((part, i) => (
                               <React.Fragment key={i}>
-                                {i > 0 && <span className="text-stone-600 text-xs md:text-base">+</span>}
+                                {i > 0 && <span className="text-stone-600 text-xs md:text-base leading-none">+</span>}
                                 <div className="bg-stone-900/60 border border-stone-800/40 rounded-lg px-1.5 md:px-3 py-0.5 md:py-1.5 text-center min-w-[32px] md:min-w-[48px]">
                                   <div className="text-white text-xs md:text-lg font-bold">{part.char}</div>
                                   <div className="text-stone-500 text-[9px] md:text-xs leading-tight">{part.meaning}</div>
@@ -10226,13 +9698,14 @@ export default function HanziSamurai() {
                       </div>
                     )}
                     {/* Divider before relationship sections */}
-                    {hasRelationships && <div className="border-t border-stone-700/40 mx-3 my-1.5" />}
+                    {hasRelationships && <div className="border-t border-stone-700/40 mx-3 my-1" />}
                     {/* Relationship sections — in left pane for landscape */}
                     {renderSynonyms()}
                     {renderAntonyms()}
                     {renderNumbers()}
                     {renderFamilies()}
                     {renderOtherMeanings()}
+                    {renderConfusables()}
                   </div>
                 )}
                 {/* ── PORTRAIT: Inline header + identity (hidden in landscape — shown in left pane instead) ── */}
@@ -10245,10 +9718,10 @@ export default function HanziSamurai() {
                     <div className="text-sm md:text-base text-stone-400 leading-tight">{dv.english}</div>
                   </div>
                   <button
-                    onClick={() => speakChinese(dv.hanzi)}
+                    onClick={() => AudioSystem.speak(dv.hanzi)}
                     className="shrink-0 w-7 h-7 md:w-10 md:h-10 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-xs md:text-base transition-colors"
                   >🔊</button>
-                  <button onClick={() => { setFeedbackText(`[${dv.id}] ${dv.hanzi} — ${dv.english}\n`); setFeedbackSent(false); setShowFeedback(true); }} className="shrink-0 w-7 h-7 md:w-10 md:h-10 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-[10px] md:text-sm transition-colors" title="Report issue with this word">💬</button>
+                  <button onClick={() => { setFeedbackSource('vocab'); setFeedbackCardCtx(`[${dv.id}] ${dv.hanzi} — ${dv.english}`); setFeedbackText(''); setFeedbackSent(false); setShowFeedback(true); }} className="shrink-0 w-7 h-7 md:w-10 md:h-10 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-[10px] md:text-sm transition-colors" title="Report issue with this word">💬</button>
                   <button onClick={() => { setSwipeAnim(null); setVocabDetail(null); setVocabDetailOrigin(null); }} className="shrink-0 text-stone-600 hover:text-stone-400 text-xs md:text-base transition-colors ml-0.5">✕</button>
                 </div>
 
@@ -10317,10 +9790,10 @@ export default function HanziSamurai() {
                       <span className="text-stone-600 text-[11px] md:text-sm uppercase tracking-wider font-bold group-hover:text-stone-400 transition-colors">Character Breakdown</span>
                     </button>
                     {breakdownOpen && (
-                      <div className="flex items-center gap-1 md:gap-2 flex-wrap mt-1 md:mt-2" style={{ animation: 'fadeInUp 0.15s ease-out' }}>
+                      <div className="flex items-center gap-1 md:gap-2 mt-1 md:mt-2" style={{ animation: 'fadeInUp 0.15s ease-out' }}>
                         {WORD_BREAKDOWN[dv.hanzi].map((part, i) => (
                           <React.Fragment key={i}>
-                            {i > 0 && <span className="text-stone-600 text-xs md:text-base">+</span>}
+                            {i > 0 && <span className="text-stone-600 text-xs md:text-base leading-none">+</span>}
                             <div className="bg-stone-900/60 border border-stone-800/40 rounded-lg px-2 md:px-3 py-1 md:py-1.5 text-center min-w-[36px] md:min-w-[48px]">
                               <div className="text-white text-sm md:text-lg font-bold">{part.char}</div>
                               <div className="text-stone-500 text-[10px] md:text-xs leading-tight">{part.meaning}</div>
@@ -10339,29 +9812,112 @@ export default function HanziSamurai() {
                 {/* ── Scrollable content pane (right pane in landscape, inline in portrait) ── */}
                 <div className={!isPortrait ? 'flex-1 min-w-0 overflow-y-auto' : undefined}>
 
-                {/* Example sentences — compact */}
+                {/* Example sentences — grouped by vt/vi for dual-transitivity verbs */}
                 {dvExamples.length > 0 ? (
-                  <div className="px-4 md:px-6 py-2.5 md:py-4 space-y-1.5 md:space-y-2.5">
+                  <div className="px-4 md:px-6 lg:px-5 py-2.5 md:py-4 lg:py-3 space-y-1.5 md:space-y-2.5">
                     <p className="text-stone-600 text-[11px] md:text-sm uppercase tracking-wider font-bold">Examples</p>
-                    {dvExamples.map((ex, i) => (
-                      <div key={i} className="bg-stone-900/50 border border-stone-800/30 rounded-lg px-2.5 md:px-4 py-1.5 md:py-2.5">
-                        <div className="flex items-start justify-between gap-1.5 md:gap-2">
-                          <div className="min-w-0 flex-1">
-                            <div className="text-xs md:text-base text-white leading-snug">{(() => {
-                              const idx = ex.zh.indexOf(dv.hanzi);
-                              if (idx === -1) return ex.zh;
-                              return <>{ex.zh.slice(0, idx)}<span className="text-amber-300 font-bold">{dv.hanzi}</span>{ex.zh.slice(idx + dv.hanzi.length)}</>;
-                            })()}</div>
-                            <div className="text-[11px] md:text-sm text-amber-400/60 leading-snug">{ex.py}</div>
-                            <div className="text-[11px] md:text-sm text-stone-500 leading-snug">{ex.en}</div>
+                    {(() => {
+                      const hasVtVi = dv.transitivity === 'vt/vi' && dvExamples.some(ex => ex.usage);
+                      // Helper: highlight verb (amber) and extract object (cyan) for vt examples
+                      const highlightWithObject = (zh, verb) => {
+                        const vIdx = zh.indexOf(verb);
+                        if (vIdx === -1) return zh;
+                        const before = zh.slice(0, vIdx);
+                        const after = zh.slice(vIdx + verb.length);
+                        let rest = after;
+                        // Stop at major punctuation
+                        const stopIdx = rest.search(/[，。？！；：]/);
+                        if (stopIdx !== -1) rest = rest.slice(0, stopIdx);
+                        // Skip leading aspect particles (了过着) + directional complements
+                        rest = rest.replace(/^[了过着]+/, '');
+                        // If starts with complement marker 得 or locative/directional prep, no object to highlight
+                        if (/^[得在到向从]/.test(rest)) {
+                          return <>{before}<span className="text-amber-300 font-bold">{verb}</span>{after}</>;
+                        }
+                        // Stop at complement marker 得 or locative 在/到 within object text
+                        const compIdx = rest.search(/[得在到]/);
+                        if (compIdx > 0) rest = rest.slice(0, compIdx);
+                        // Strip trailing sentence/modal particles
+                        rest = rest.replace(/[吧呢吗啊啦嘛了的]+$/, '');
+                        rest = rest.trim();
+                        if (rest.length > 0) {
+                          const objStart = after.indexOf(rest);
+                          return <>{before}<span className="text-amber-300 font-bold">{verb}</span>{after.slice(0, objStart)}<span className="text-cyan-300 font-medium">{rest}</span>{after.slice(objStart + rest.length)}</>;
+                        }
+                        return <>{before}<span className="text-amber-300 font-bold">{verb}</span>{after}</>;
+                      };
+                      if (hasVtVi) {
+                        const vtExs = dvExamples.filter(ex => ex.usage === 'vt');
+                        const viExs = dvExamples.filter(ex => ex.usage === 'vi');
+                        const otherExs = dvExamples.filter(ex => !ex.usage);
+                        const renderVtEx = (ex, i) => (
+                          <div key={i} className="bg-stone-900/50 border border-stone-800/30 rounded-lg px-2.5 md:px-4 py-1.5 md:py-2.5">
+                            <div className="flex items-start justify-between gap-1.5 md:gap-2">
+                              <div className="min-w-0 flex-1">
+                                <div className="text-xs md:text-base text-white leading-snug">{highlightWithObject(ex.zh, dv.hanzi)}</div>
+                                <div className="text-[11px] md:text-sm text-amber-400/60 leading-snug">{ex.py}</div>
+                                <div className="text-[11px] md:text-sm text-stone-500 leading-snug">{ex.en}</div>
+                              </div>
+                              <button onClick={() => AudioSystem.speak(ex.zh)} className="shrink-0 mt-0.5 w-5 h-5 md:w-8 md:h-8 rounded-full bg-stone-800/50 hover:bg-stone-700/50 flex items-center justify-center text-stone-500 text-[11px] md:text-sm transition-colors">🔊</button>
+                            </div>
                           </div>
-                          <button
-                            onClick={() => speakChinese(ex.zh)}
-                            className="shrink-0 mt-0.5 w-5 h-5 md:w-8 md:h-8 rounded-full bg-stone-800/50 hover:bg-stone-700/50 flex items-center justify-center text-stone-500 text-[11px] md:text-sm transition-colors"
-                          >🔊</button>
+                        );
+                        const renderViEx = (ex, i) => (
+                          <div key={i} className="bg-stone-900/50 border border-stone-800/30 rounded-lg px-2.5 md:px-4 py-1.5 md:py-2.5">
+                            <div className="flex items-start justify-between gap-1.5 md:gap-2">
+                              <div className="min-w-0 flex-1">
+                                <div className="text-xs md:text-base text-white leading-snug">{(() => {
+                                  const idx = ex.zh.indexOf(dv.hanzi);
+                                  if (idx === -1) return ex.zh;
+                                  return <>{ex.zh.slice(0, idx)}<span className="text-amber-300 font-bold">{dv.hanzi}</span>{ex.zh.slice(idx + dv.hanzi.length)}</>;
+                                })()}</div>
+                                <div className="text-[11px] md:text-sm text-amber-400/60 leading-snug">{ex.py}</div>
+                                <div className="text-[11px] md:text-sm text-stone-500 leading-snug">{ex.en}</div>
+                              </div>
+                              <button onClick={() => AudioSystem.speak(ex.zh)} className="shrink-0 mt-0.5 w-5 h-5 md:w-8 md:h-8 rounded-full bg-stone-800/50 hover:bg-stone-700/50 flex items-center justify-center text-stone-500 text-[11px] md:text-sm transition-colors">🔊</button>
+                            </div>
+                          </div>
+                        );
+                        return (
+                          <>
+                            {vtExs.length > 0 && (
+                              <div className="space-y-1.5">
+                                <div className="flex items-center justify-between">
+                                  <p className="text-[10px] md:text-xs text-amber-400/70 font-medium uppercase tracking-wider">With object <span className="text-cyan-400/60">(highlighted)</span></p>
+                                  <button onClick={(e) => { e.stopPropagation(); setVtGrammarTip(true); }} className="text-[9px] md:text-[11px] text-stone-500 hover:text-stone-300 transition-colors underline decoration-dotted underline-offset-2">What's an object?</button>
+                                </div>
+                                {vtExs.map(renderVtEx)}
+                              </div>
+                            )}
+                            {viExs.length > 0 && (
+                              <div className="space-y-1.5">
+                                <div className="flex items-center">
+                                  <p className="text-[10px] md:text-xs text-amber-400/70 font-medium uppercase tracking-wider">Without object</p>
+                                </div>
+                                {viExs.map(renderViEx)}
+                              </div>
+                            )}
+                            {otherExs.map(renderViEx)}
+                          </>
+                        );
+                      }
+                      return dvExamples.map((ex, i) => (
+                        <div key={i} className="bg-stone-900/50 border border-stone-800/30 rounded-lg px-2.5 md:px-4 py-1.5 md:py-2.5">
+                          <div className="flex items-start justify-between gap-1.5 md:gap-2">
+                            <div className="min-w-0 flex-1">
+                              <div className="text-xs md:text-base text-white leading-snug">{(() => {
+                                const idx = ex.zh.indexOf(dv.hanzi);
+                                if (idx === -1) return ex.zh;
+                                return <>{ex.zh.slice(0, idx)}<span className="text-amber-300 font-bold">{dv.hanzi}</span>{ex.zh.slice(idx + dv.hanzi.length)}</>;
+                              })()}</div>
+                              <div className="text-[11px] md:text-sm text-amber-400/60 leading-snug">{ex.py}</div>
+                              <div className="text-[11px] md:text-sm text-stone-500 leading-snug">{ex.en}</div>
+                            </div>
+                            <button onClick={() => AudioSystem.speak(ex.zh)} className="shrink-0 mt-0.5 w-5 h-5 md:w-8 md:h-8 rounded-full bg-stone-800/50 hover:bg-stone-700/50 flex items-center justify-center text-stone-500 text-[11px] md:text-sm transition-colors">🔊</button>
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      ));
+                    })()}
                   </div>
                 ) : (
                   <div className="px-4 md:px-6 py-3 md:py-4 text-center">
@@ -10383,7 +9939,7 @@ export default function HanziSamurai() {
                   const verbPart = chars.length >= 2 ? chars[0] : dv.hanzi;
                   const objPart = chars.length >= 2 ? chars.slice(1).join('') : '';
                   return (
-                    <div className="mx-4 md:mx-6 mb-2 md:mb-3 rounded-lg bg-violet-950/60 border border-violet-500/30 overflow-hidden">
+                    <div className="mx-3 md:mx-5 lg:mx-4 mb-2 md:mb-3 rounded-lg bg-violet-950/60 border border-violet-500/30 overflow-hidden">
                       {/* Header — clickable to expand/collapse */}
                       <div
                         className="flex items-center justify-between px-3 md:px-4 pt-2 md:pt-3 pb-1 md:pb-2 cursor-pointer active:bg-violet-900/20 transition-colors"
@@ -10444,7 +10000,7 @@ export default function HanziSamurai() {
                 {dv.type === 'particle' && PARTICLE_GRAMMAR[dv.hanzi] && (() => {
                   const pg = PARTICLE_GRAMMAR[dv.hanzi];
                   return (
-                    <div className="mx-4 md:mx-6 mb-2 md:mb-3 rounded-lg bg-stone-800/60 border border-stone-600/30 overflow-hidden">
+                    <div className="mx-3 md:mx-5 lg:mx-4 mb-2 md:mb-3 rounded-lg bg-stone-800/60 border border-stone-600/30 overflow-hidden">
                       <div
                         className="flex items-center justify-between px-3 md:px-4 pt-2 md:pt-3 pb-1 md:pb-2 cursor-pointer active:bg-stone-700/20 transition-colors"
                         onClick={() => setParticleGrammarOpen(o => !o)}
@@ -10493,7 +10049,7 @@ export default function HanziSamurai() {
                 {dv.type === 'preposition' && PREPOSITION_GRAMMAR[dv.hanzi] && (() => {
                   const pg = PREPOSITION_GRAMMAR[dv.hanzi];
                   return (
-                    <div className="mx-4 md:mx-6 mb-2 md:mb-3 rounded-lg bg-sky-950/50 border border-sky-600/25 overflow-hidden">
+                    <div className="mx-3 md:mx-5 lg:mx-4 mb-2 md:mb-3 rounded-lg bg-sky-950/50 border border-sky-600/25 overflow-hidden">
                       <div
                         className="flex items-center justify-between px-3 md:px-4 pt-2 md:pt-3 pb-1 md:pb-2 cursor-pointer active:bg-sky-900/20 transition-colors"
                         onClick={() => setPrepGrammarOpen(o => !o)}
@@ -10545,6 +10101,7 @@ export default function HanziSamurai() {
                   {renderNumbers()}
                   {renderFamilies()}
                   {renderOtherMeanings()}
+                  {renderConfusables()}
                 </>)}
                 </div>{/* end scrollable content pane */}
               </div>
@@ -10552,6 +10109,69 @@ export default function HanziSamurai() {
             </div>
           );
         })()}
+
+        {/* Feedback modal — rendered after vocab detail so it stacks on top */}
+        {showFeedback && (
+          <div className="absolute inset-0 flex items-center justify-center z-[60]" style={{ background: 'rgba(20,12,8,0.85)', backdropFilter: 'blur(4px)' }} onClick={() => setShowFeedback(false)}>
+            <div className="rounded-xl p-5 w-80 max-w-[90vw]" style={{ background: 'linear-gradient(160deg, #2a1c14 0%, #1e140e 100%)', border: '1px solid #4a3a2a', boxShadow: '0 8px 32px rgba(0,0,0,0.5)' }} onClick={e => e.stopPropagation()}>
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-sm font-bold tracking-wide" style={{ color: '#c8a050', fontFamily: 'Cinzel, serif' }}>Send Feedback</h3>
+                <button onClick={() => setShowFeedback(false)} className="text-sm" style={{ color: '#7a6a52', padding: 0, background: 'none', border: 'none' }}>✕</button>
+              </div>
+              {feedbackSent ? (
+                <div className="text-center py-4">
+                  <p style={{ fontSize: '24px', marginBottom: '8px' }}>🙏</p>
+                  <p style={{ fontSize: '12px', color: '#a0d0b0', marginBottom: '4px' }}>Thank you for your feedback!</p>
+                  <p style={{ fontSize: '10px', color: '#6a5a4a' }}>Your message has been sent.</p>
+                  <button
+                    onClick={() => setShowFeedback(false)}
+                    className="mt-4 px-4 py-1.5 rounded text-xs font-bold"
+                    style={{ background: '#3a2a1a', color: '#c8a050', border: '1px solid #4a3a2a' }}
+                  >Close</button>
+                </div>
+              ) : (
+                <>
+                  <p style={{ fontSize: '10px', color: '#7a6a55', marginBottom: '10px', lineHeight: 1.5 }}>
+                    Bug reports, ideas, or anything on your mind — we read every message.
+                  </p>
+                  <textarea
+                    value={feedbackText}
+                    onChange={e => setFeedbackText(e.target.value)}
+                    placeholder="Write your feedback here..."
+                    rows={4}
+                    className="w-full rounded-lg text-xs resize-none focus:outline-none"
+                    style={{ background: '#1a120c', color: '#d4c4a0', border: '1px solid #3a2a1a', padding: '10px 12px', fontFamily: 'inherit', lineHeight: 1.6 }}
+                    autoFocus
+                    autoComplete="off"
+                    data-lpignore="true"
+                    data-form-type="other"
+                  />
+                  <div className="flex items-center justify-between mt-3">
+                    <span style={{ fontSize: '9px', color: '#4a3a2a' }}>{feedbackText.length}/1000</span>
+                    <button
+                      onClick={() => {
+                        if (!feedbackText.trim() || feedbackText.length > 1000) return;
+                        submitFeedback({
+                          message: feedbackText.trim(),
+                          source: feedbackSource,
+                          ...(feedbackCardCtx ? { card: feedbackCardCtx } : {}),
+                          stage: stageNum,
+                          words: Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length,
+                          hsk: hskLevels ? hskLevels.map((on, i) => on ? i + 1 : null).filter(Boolean).join('+') : 'auto',
+                          platform: isMobile ? 'mobile' : 'desktop',
+                          user: user?.displayName || (isGuest ? 'guest' : 'anon'),
+                        }).then(() => setFeedbackSent(true)).catch((err) => { console.error('Feedback submit failed:', err); alert('Failed to send feedback. Please try again.'); });
+                      }}
+                      disabled={!feedbackText.trim() || feedbackText.length > 1000}
+                      className="px-5 py-1.5 rounded text-xs font-bold transition-all"
+                      style={{ background: feedbackText.trim() && feedbackText.length <= 1000 ? '#a52422' : '#2a1a12', color: feedbackText.trim() && feedbackText.length <= 1000 ? '#f5e6d0' : '#5a4a3a', border: 'none', cursor: feedbackText.trim() && feedbackText.length <= 1000 ? 'pointer' : 'not-allowed' }}
+                    >Send</button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -10576,6 +10196,31 @@ export default function HanziSamurai() {
       return { lvl, total, studied, pct };
     });
     const hskColors = { 1: { main: '#10b981', bg: 'bg-emerald-950/30', border: 'border-emerald-700/30', ring: '#065f46' }, 2: { main: '#0ea5e9', bg: 'bg-sky-950/30', border: 'border-sky-700/30', ring: '#0c4a6e' }, 3: { main: '#8b5cf6', bg: 'bg-violet-950/30', border: 'border-violet-700/30', ring: '#4c1d95' } };
+
+    // ── Visions / SRS stats ──
+    const studiedEntries = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).map(k => srsMap[k]);
+    const masteryDist = [0, 0, 0, 0, 0, 0]; // levels 0-5
+    let totalRecallReps = 0, totalRecogReps = 0, totalListenReps = 0;
+    studiedEntries.forEach(e => {
+      masteryDist[getDisplayMastery(e)]++;
+      if (isMultiEntry(e)) {
+        totalRecallReps += e.recall.repetitions || 0;
+        totalRecogReps += e.recognition.repetitions || 0;
+        totalListenReps += e.listening.repetitions || 0;
+      }
+    });
+    const totalReviews = totalRecallReps + totalRecogReps + totalListenReps;
+    const fullyMastered = masteryDist[5];
+    const masteryColors = ['#78716c', '#ef4444', '#f97316', '#eab308', '#22c55e', '#a78bfa'];
+    const masteryLabels = ['New', '★', '★★', '★★★', '★★★★', '★★★★★'];
+
+    // ── Content coverage stats ──
+    const mwCount = Object.keys(NOUN_MW).length;
+    const antonymCount = Object.keys(ANTONYM_MAP).length;
+    const grammarTotal = Object.keys(PARTICLE_GRAMMAR).length + Object.keys(PREPOSITION_GRAMMAR).length + Object.keys(HSK_GRAMMAR).length;
+    const sentenceCount = Object.keys(EXAMPLE_SENTENCES).length;
+    const breakdownCount = Object.keys(WORD_BREAKDOWN).length;
+    const familyCount = Object.keys(FAMILY_MAP).length;
 
     const statItems = [
       { label: 'Words Learned', value: wordsLearned, icon: '📖', color: '#4ade80' },
@@ -10652,7 +10297,80 @@ export default function HanziSamurai() {
               </div>
             </div>
 
-            {/* C. Forge Stats */}
+            {/* C. Visions Stats — mastery & skill breakdown */}
+            {studiedEntries.length > 0 && (
+              <div>
+                <h3 className="text-[11px] md:text-base font-bold text-amber-400/80 mb-2 md:mb-3 tracking-wide uppercase">🔮 Visions</h3>
+                <div className="bg-stone-800/50 border border-stone-700/30 rounded-lg p-2.5 md:p-4" style={{ animation: 'fadeInUp 0.3s ease-out 0.5s both' }}>
+                  {/* Top row: total reviews + fully mastered */}
+                  <div className="flex items-center justify-around text-center mb-3">
+                    <div>
+                      <div className="text-sm md:text-xl font-bold text-indigo-400">{totalReviews.toLocaleString()}</div>
+                      <div className="text-[8px] md:text-xs text-stone-500">Total Reviews</div>
+                    </div>
+                    <div className="text-stone-700">|</div>
+                    <div>
+                      <div className="text-sm md:text-xl font-bold text-purple-400">{fullyMastered}</div>
+                      <div className="text-[8px] md:text-xs text-stone-500">Fully Mastered</div>
+                    </div>
+                    <div className="text-stone-700">|</div>
+                    <div>
+                      <div className="text-sm md:text-xl font-bold text-cyan-400">{totalRecallReps}</div>
+                      <div className="text-[8px] md:text-xs text-stone-500">Recall</div>
+                    </div>
+                    <div className="text-stone-700">|</div>
+                    <div>
+                      <div className="text-sm md:text-xl font-bold text-amber-400">{totalRecogReps}</div>
+                      <div className="text-[8px] md:text-xs text-stone-500">Recognition</div>
+                    </div>
+                    <div className="text-stone-700">|</div>
+                    <div>
+                      <div className="text-sm md:text-xl font-bold text-teal-400">{totalListenReps}</div>
+                      <div className="text-[8px] md:text-xs text-stone-500">Listening</div>
+                    </div>
+                  </div>
+                  {/* Mastery distribution bar */}
+                  <div className="text-[8px] md:text-xs text-stone-500 mb-1">Mastery Distribution</div>
+                  <div className="flex h-3 md:h-4 rounded-full overflow-hidden">
+                    {masteryDist.map((count, lvl) => count > 0 ? (
+                      <div key={lvl} style={{ width: `${(count / studiedEntries.length) * 100}%`, background: masteryColors[lvl] }} title={`${masteryLabels[lvl]}: ${count}`} />
+                    ) : null)}
+                  </div>
+                  <div className="flex justify-between mt-1">
+                    {masteryDist.map((count, lvl) => count > 0 ? (
+                      <div key={lvl} className="text-center" style={{ flex: count / studiedEntries.length }}>
+                        <div className="text-[7px] md:text-[9px]" style={{ color: masteryColors[lvl] }}>{count}</div>
+                      </div>
+                    ) : null)}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* C2. Content Coverage — what the app offers */}
+            <div>
+              <h3 className="text-[11px] md:text-base font-bold text-amber-400/80 mb-2 md:mb-3 tracking-wide uppercase">📚 Content</h3>
+              <div className={`grid ${isPortrait ? 'grid-cols-2' : 'grid-cols-3 lg:grid-cols-6'} gap-1.5 md:gap-2`}>
+                {[
+                  { label: 'Meanings', value: ALL_VOCAB.length.toLocaleString(), icon: '📖', color: '#4ade80' },
+                  { label: 'Example Sentences', value: sentenceCount.toLocaleString(), icon: '💬', color: '#38bdf8' },
+                  { label: 'Measure Words', value: mwCount.toLocaleString(), icon: '📏', color: '#fb923c' },
+                  { label: 'Antonym Pairs', value: antonymCount.toLocaleString(), icon: '🔄', color: '#f472b6' },
+                  { label: 'Grammar Rules', value: grammarTotal.toLocaleString(), icon: '📐', color: '#a78bfa' },
+                  { label: 'Word Families', value: familyCount.toLocaleString(), icon: '🌳', color: '#34d399' },
+                ].map((item, i) => (
+                  <div key={i} className="bg-stone-800/50 border border-stone-700/30 rounded-lg p-2 md:p-3" style={{ animation: `fadeInUp 0.3s ease-out ${0.55 + i * 0.05}s both` }}>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-sm md:text-lg">{item.icon}</span>
+                      <span className="text-sm md:text-xl font-bold" style={{ color: item.color }}>{item.value}</span>
+                    </div>
+                    <div className="text-[8px] md:text-xs text-stone-500 mt-0.5">{item.label}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* E. Forge Stats */}
             <div>
               <h3 className="text-[11px] md:text-base font-bold text-amber-400/80 mb-2 md:mb-3 tracking-wide uppercase">鍛造 Forge</h3>
               <div className="bg-stone-800/50 border border-stone-700/30 rounded-lg p-2.5 md:p-4" style={{ animation: 'fadeInUp 0.3s ease-out 0.6s both' }}>
@@ -10686,27 +10404,7 @@ export default function HanziSamurai() {
               </div>
             </div>
 
-            {/* D. Tea House Stats */}
-            {chatStats.sessionsStarted > 0 && (
-              <div>
-                <h3 className="text-[11px] md:text-base font-bold text-amber-400/80 mb-2 md:mb-3 tracking-wide uppercase">🍵 Tea House</h3>
-                <div className="bg-stone-800/50 border border-stone-700/30 rounded-lg p-2.5 md:p-4" style={{ animation: 'fadeInUp 0.3s ease-out 0.65s both' }}>
-                  <div className="flex items-center justify-around text-center">
-                    <div>
-                      <div className="text-sm md:text-xl font-bold text-stone-300">{chatStats.sessionsStarted}</div>
-                      <div className="text-[8px] md:text-xs text-stone-500">Sessions</div>
-                    </div>
-                    <div className="text-stone-700">|</div>
-                    <div>
-                      <div className="text-sm md:text-xl font-bold text-amber-400">{chatStats.messagesExchanged}</div>
-                      <div className="text-[8px] md:text-xs text-stone-500">Messages</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* E. Battle Cries Collection */}
+            {/* F. Battle Cries Collection */}
             <div>
               <h3 className="text-[11px] md:text-base font-bold text-rose-400/80 mb-2 md:mb-3 tracking-wide uppercase">Battle Cries</h3>
               <div className="bg-stone-800/50 border border-stone-700/30 rounded-lg p-2.5 md:p-4" style={{ animation: 'fadeInUp 0.3s ease-out 0.7s both' }}>
@@ -10770,7 +10468,7 @@ export default function HanziSamurai() {
         const apiMessages = newMessages.map(m => ({ role: m.role, content: m.content }));
         const resp = await fetch('/api/chat', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-game-password': gamePassword },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ messages: apiMessages, vocabContext, gameMode: gameModeOverride ?? chatGameMode }),
         });
         if (!resp.ok) {
@@ -10821,7 +10519,7 @@ export default function HanziSamurai() {
             const utt = new SpeechSynthesisUtterance(data.content);
             utt.lang = 'zh-CN';
             utt.rate = chatSlowMode ? 0.65 : 0.9;
-            utt.volume = _speechVolScale;
+            utt.volume = AudioSystem.speechVolume;
             window.speechSynthesis.cancel();
             window.speechSynthesis.speak(utt);
           } catch (_) { /* fallback silently */ }
@@ -10831,7 +10529,7 @@ export default function HanziSamurai() {
         if (data.content) {
           fetch('/api/tts', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'x-game-password': gamePassword },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ text: data.content, speed: chatSlowMode ? 0.75 : 1.0 }),
           })
             .then(r => r.ok ? r.blob() : null)
@@ -10867,7 +10565,7 @@ export default function HanziSamurai() {
           const vocabContext = buildVocabContext();
           const resp = await fetch('/api/chat', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'x-game-password': gamePassword },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               messages: [{ role: 'user', content: chatGameMode
                 ? `Start the ${chatGameMode} game with the student (this is an automatic game start)`
@@ -10903,7 +10601,7 @@ export default function HanziSamurai() {
           if (data.content && window.speechSynthesis) {
             try {
               const utt = new SpeechSynthesisUtterance(data.content);
-              utt.lang = 'zh-CN'; utt.rate = chatSlowMode ? 0.65 : 0.9; utt.volume = _speechVolScale;
+              utt.lang = 'zh-CN'; utt.rate = chatSlowMode ? 0.65 : 0.9; utt.volume = AudioSystem.speechVolume;
               window.speechSynthesis.cancel(); window.speechSynthesis.speak(utt);
             } catch (_) {}
           }
@@ -10938,7 +10636,7 @@ export default function HanziSamurai() {
         // Premium ElevenLabs audio available
         const audio = new Audio(msg.audioBlob);
         audio.playbackRate = chatSlowMode ? 0.75 : 1.0;
-        audio.volume = _speechVolScale;
+        audio.volume = AudioSystem.speechVolume;
         audio.onended = () => setChatPlayingIdx(-1);
         audio.onerror = () => setChatPlayingIdx(-1);
         chatAudioRef.current = audio;
@@ -10948,7 +10646,7 @@ export default function HanziSamurai() {
         const utt = new SpeechSynthesisUtterance(msg.content);
         utt.lang = 'zh-CN';
         utt.rate = chatSlowMode ? 0.65 : 0.9;
-        utt.volume = _speechVolScale;
+        utt.volume = AudioSystem.speechVolume;
         utt.onend = () => setChatPlayingIdx(-1);
         window.speechSynthesis.speak(utt);
       }
@@ -11498,15 +11196,15 @@ export default function HanziSamurai() {
                       setReviewIndex(reviewIndex - 1);
                       setReviewRevealed(true);
                     }}
-                    className="text-stone-500 hover:text-stone-300 text-[10px] md:text-xs transition-colors"
+                    className="text-stone-500 hover:text-stone-300 text-[10px] md:text-xs lg:text-sm transition-colors"
                   >← Back</button>
                 )}
-                <span className="text-green-400 text-[10px] md:text-xs font-bold">Stage {stageNum - 1}</span>
-                <div className="flex gap-0.5">
+                <span className="text-green-400 text-[10px] md:text-xs lg:text-sm font-bold">Stage {stageNum - 1}</span>
+                <div className="flex gap-0.5 lg:gap-1">
                   {reviewData.map((_, i) => (
                     <div
                       key={i}
-                      className={`w-1.5 h-1.5 md:w-2 md:h-2 rounded-full transition-colors ${
+                      className={`w-1.5 h-1.5 md:w-2 md:h-2 lg:w-2.5 lg:h-2.5 rounded-full transition-colors ${
                         reviewRatings[reviewData[i]?.id] !== undefined
                           ? 'bg-green-400'
                           : i === reviewIndex
@@ -11516,11 +11214,11 @@ export default function HanziSamurai() {
                     />
                   ))}
                 </div>
-                <span className="text-stone-500 text-[10px] md:text-xs">{reviewIndex + 1}/{reviewData.length}</span>
+                <span className="text-stone-500 text-[10px] md:text-xs lg:text-sm">{reviewIndex + 1}/{reviewData.length}</span>
               </div>
               <button
                 onClick={() => { saveGame(stageNum, srsMap); setReviewIndex(0); setReviewRatings({}); setReviewRevealed(false); setGameState('menu'); }}
-                className="text-stone-600 hover:text-stone-400 text-[10px] md:text-xs transition-colors"
+                className="text-stone-600 hover:text-stone-400 text-[10px] md:text-xs lg:text-sm transition-colors"
               >Skip</button>
             </div>
 
@@ -11531,41 +11229,41 @@ export default function HanziSamurai() {
                 /* ===== PRE-REVEAL: large centered hanzi ===== */
                 <div
                   className="flex-1 flex flex-col items-center justify-center cursor-pointer select-none"
-                  onClick={() => { setReviewRevealed(true); speakChinese(currentWord.hanzi); }}
+                  onClick={() => { setReviewRevealed(true); AudioSystem.speak(currentWord.hanzi); }}
                 >
-                  {fontReady && <div className={`text-white font-bold leading-tight ${currentWord.hanzi.length <= 2 ? 'text-5xl md:text-7xl' : currentWord.hanzi.length === 3 ? 'text-4xl md:text-6xl' : 'text-3xl md:text-5xl'}`} style={{ fontFamily: "'Ma Shan Zheng', cursive", letterSpacing: currentWord.hanzi.length >= 3 ? '0.08em' : '0' }}>{currentWord.hanzi}</div>}
-                  <p className="text-stone-500 text-[10px] md:text-xs animate-pulse mt-2">{fontReady ? 'tap to reveal' : ''}</p>
+                  {fontReady && <div className={`text-white font-bold leading-tight ${currentWord.hanzi.length <= 2 ? 'text-5xl md:text-7xl lg:text-8xl' : currentWord.hanzi.length === 3 ? 'text-4xl md:text-6xl lg:text-7xl' : 'text-3xl md:text-5xl lg:text-6xl'}`} style={{ fontFamily: "'Ma Shan Zheng', cursive", letterSpacing: currentWord.hanzi.length >= 3 ? '0.08em' : '0' }}>{currentWord.hanzi}</div>}
+                  <p className="text-stone-500 text-[10px] md:text-xs lg:text-sm animate-pulse mt-2">{fontReady ? 'tap to reveal' : ''}</p>
                 </div>
               ) : (
                 /* ===== POST-REVEAL: vertically centered layout ===== */
                 <div className="flex-1 flex flex-col items-center justify-center px-1" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
-                  <div className="w-full max-w-md flex flex-col gap-2">
+                  <div className="w-full max-w-md lg:max-w-lg flex flex-col gap-2 lg:gap-3">
                     {/* Header row: hanzi left + pinyin/meaning right + speaker */}
-                    <div className="flex items-center gap-3">
-                      {fontReady && <div className={`text-white font-bold leading-none shrink-0 ${currentWord.hanzi.length <= 2 ? 'text-3xl md:text-5xl' : currentWord.hanzi.length === 3 ? 'text-2xl md:text-4xl' : 'text-xl md:text-3xl'}`} style={{ fontFamily: "'Ma Shan Zheng', cursive", letterSpacing: currentWord.hanzi.length >= 3 ? '0.05em' : '0' }}>{currentWord.hanzi}</div>}
+                    <div className="flex items-center gap-3 lg:gap-4">
+                      {fontReady && <div className={`text-white font-bold leading-none shrink-0 ${currentWord.hanzi.length <= 2 ? 'text-3xl md:text-5xl lg:text-6xl' : currentWord.hanzi.length === 3 ? 'text-2xl md:text-4xl lg:text-5xl' : 'text-xl md:text-3xl lg:text-4xl'}`} style={{ fontFamily: "'Ma Shan Zheng', cursive", letterSpacing: currentWord.hanzi.length >= 3 ? '0.05em' : '0' }}>{currentWord.hanzi}</div>}
                       <div className="flex-1 min-w-0">
-                        <div className="text-base md:text-xl text-green-300 font-medium leading-tight">{currentWord.pinyin}</div>
-                        <div className="text-xs md:text-base text-stone-400 leading-tight truncate">{currentWord.english}</div>
+                        <div className="text-base md:text-xl lg:text-2xl text-green-300 font-medium leading-tight">{currentWord.pinyin}</div>
+                        <div className="text-xs md:text-base lg:text-lg text-stone-400 leading-tight truncate">{currentWord.english}</div>
                         {MULTI_MEANING.has(currentWord.hanzi) && (() => {
                           const studiedAlts = HANZI_TO_IDS[currentWord.hanzi]
                             .filter(id => id !== currentWord.id && srsMap[id]?.lastSeen > 0)
                             .map(id => VOCAB_BY_ID[id]?.english)
                             .filter(Boolean);
                           return studiedAlts.length > 0 ? (
-                            <div className="text-amber-500/70 text-[9px] leading-tight">
+                            <div className="text-amber-500/70 text-[9px] lg:text-xs leading-tight">
                               also: {studiedAlts.join(', ')}
                             </div>
                           ) : null;
                         })()}
                       </div>
                       <button
-                        onClick={() => speakChinese(currentWord.hanzi)}
-                        className="shrink-0 w-7 h-7 md:w-10 md:h-10 rounded-full bg-green-800/40 hover:bg-green-700/50 flex items-center justify-center text-green-200 text-xs md:text-base transition-colors"
+                        onClick={() => AudioSystem.speak(currentWord.hanzi)}
+                        className="shrink-0 w-7 h-7 md:w-10 md:h-10 lg:w-12 lg:h-12 rounded-full bg-green-800/40 hover:bg-green-700/50 flex items-center justify-center text-green-200 text-xs md:text-base lg:text-lg transition-colors"
                       >🔊</button>
                       {reps > 0 && (
-                        <div className="flex gap-0.5 shrink-0">
+                        <div className="flex gap-0.5 lg:gap-1 shrink-0">
                           {[...Array(5)].map((_, s) => (
-                            <div key={s} className={`w-1 h-1 md:w-2 md:h-2 rounded-full ${s < mastery ? 'bg-green-500' : 'bg-stone-700'}`} />
+                            <div key={s} className={`w-1 h-1 md:w-2 md:h-2 lg:w-2.5 lg:h-2.5 rounded-full ${s < mastery ? 'bg-green-500' : 'bg-stone-700'}`} />
                           ))}
                         </div>
                       )}
@@ -11573,18 +11271,18 @@ export default function HanziSamurai() {
 
                     {/* Example sentences */}
                     {examples.length > 0 && (
-                      <div className="space-y-1.5">
+                      <div className="space-y-1.5 lg:space-y-2">
                         {examples.map((ex, i) => (
-                          <div key={i} className="bg-stone-900/50 border border-stone-800/40 rounded-lg px-2.5 py-1.5">
-                            <div className="flex items-start justify-between gap-1.5">
+                          <div key={i} className="bg-stone-900/50 border border-stone-800/40 rounded-lg px-2.5 py-1.5 lg:px-4 lg:py-2.5">
+                            <div className="flex items-start justify-between gap-1.5 lg:gap-2.5">
                               <div className="min-w-0 flex-1">
-                                <div className="text-sm md:text-lg text-white leading-snug">{ex.zh}</div>
-                                <div className="text-[10px] md:text-sm text-green-400/70 leading-snug">{ex.py}</div>
-                                <div className="text-[10px] md:text-sm text-stone-500 leading-snug">{ex.en}</div>
+                                <div className="text-sm md:text-lg lg:text-xl text-white leading-snug">{ex.zh}</div>
+                                <div className="text-[10px] md:text-sm lg:text-base text-green-400/70 leading-snug">{ex.py}</div>
+                                <div className="text-[10px] md:text-sm lg:text-base text-stone-500 leading-snug">{ex.en}</div>
                               </div>
                               <button
-                                onClick={() => speakChinese(ex.zh)}
-                                className="shrink-0 w-5 h-5 md:w-8 md:h-8 rounded-full bg-stone-800/50 hover:bg-stone-700/50 flex items-center justify-center text-stone-500 text-[9px] md:text-sm transition-colors"
+                                onClick={() => AudioSystem.speak(ex.zh)}
+                                className="shrink-0 w-5 h-5 md:w-8 md:h-8 lg:w-10 lg:h-10 rounded-full bg-stone-800/50 hover:bg-stone-700/50 flex items-center justify-center text-stone-500 text-[9px] md:text-sm lg:text-base transition-colors"
                               >🔊</button>
                             </div>
                           </div>
@@ -11593,15 +11291,15 @@ export default function HanziSamurai() {
                     )}
 
                     {/* Rating buttons — compact row */}
-                    <div className="flex gap-1 pt-1">
+                    <div className="flex gap-1 lg:gap-2 pt-1 lg:pt-2">
                       {ratingOptions.map((opt) => (
                         <button
                           key={opt.value}
                           onClick={() => handleRate(opt.value)}
-                          className={`${opt.color} text-white rounded-lg py-1.5 flex-1 text-center transition-all active:scale-95`}
+                          className={`${opt.color} text-white rounded-lg py-1.5 lg:py-2.5 flex-1 text-center transition-all active:scale-95`}
                         >
-                          <div className="text-[9px] md:text-sm font-bold leading-tight">{opt.label}</div>
-                          <div className="text-[7px] md:text-xs opacity-70 leading-tight">{opt.desc}</div>
+                          <div className="text-[9px] md:text-sm lg:text-base font-bold leading-tight">{opt.label}</div>
+                          <div className="text-[7px] md:text-xs lg:text-sm opacity-70 leading-tight">{opt.desc}</div>
                         </button>
                       ))}
                     </div>
@@ -11613,28 +11311,41 @@ export default function HanziSamurai() {
         ) : (
           /* ===== ALL RATED — Summary screen ===== */
           <div className="flex-1 flex flex-col items-center justify-center px-3">
-            <h2 className="text-lg md:text-3xl font-bold text-green-400 mb-1">Stage {stageNum - 1} Complete!</h2>
-            <p className="text-stone-400 text-xs md:text-base mb-3">All {reviewData.length} words reviewed</p>
-            <div className="grid grid-cols-7 gap-1 max-h-24 overflow-y-auto px-2 mb-3">
+            <h2 className="text-lg md:text-3xl lg:text-4xl font-bold text-green-400 mb-1">Stage {stageNum - 1} Complete!</h2>
+            <p className="text-stone-400 text-xs md:text-base lg:text-lg mb-3">All {reviewData.length} words reviewed</p>
+            {/* Grammar unlock notification */}
+            {(() => {
+              const totalNow = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
+              const newGrammar = HSK_GRAMMAR.filter(t => totalNow >= t.wordsRequired && totalNow - reviewData.length < t.wordsRequired);
+              if (newGrammar.length === 0) return null;
+              return (
+                <div className="mb-3 px-4 py-2 rounded-lg bg-green-950/40 border border-green-600/30 text-center max-w-xs">
+                  <p className="text-green-400 text-xs font-bold mb-0.5">New Grammar Unlocked!</p>
+                  {newGrammar.map(g => <p key={g.id} className="text-green-300/70 text-[11px]">{g.title}</p>)}
+                  <p className="text-stone-500 text-[10px] mt-1">Check Visions or Library → Grammar</p>
+                </div>
+              );
+            })()}
+            <div className="grid grid-cols-7 gap-1 lg:gap-1.5 max-h-24 lg:max-h-32 overflow-y-auto px-2 mb-3">
               {reviewData.map((v, i) => {
                 const rating = reviewRatings[v.id];
                 const bgColor = rating === 5 ? 'bg-green-600' : rating === 4 ? 'bg-yellow-600' : rating === 3 ? 'bg-orange-600' : 'bg-red-600';
                 return (
-                  <div key={i} className={`${bgColor}/60 p-1 rounded text-center`}>
-                    <div className="text-sm md:text-xl text-white font-bold">{v.hanzi}</div>
+                  <div key={i} className={`${bgColor}/60 p-1 lg:p-1.5 rounded text-center`}>
+                    <div className="text-sm md:text-xl lg:text-2xl text-white font-bold">{v.hanzi}</div>
                   </div>
                 );
               })}
             </div>
             <button
               onClick={handleFinish}
-              className="px-6 md:px-10 py-2 md:py-3.5 bg-green-600 text-white font-bold rounded-lg hover:bg-green-500 text-sm md:text-lg transition-colors"
+              className="px-6 md:px-10 lg:px-14 py-2 md:py-3.5 lg:py-4 bg-green-600 text-white font-bold rounded-lg hover:bg-green-500 text-sm md:text-lg lg:text-xl transition-colors"
             >
               Next Stage →
             </button>
             <button
               onClick={() => { saveGame(stageNum, srsMap); setReviewIndex(0); setReviewRatings({}); setReviewRevealed(false); setGameState('menu'); }}
-              className="mt-2 text-stone-600 hover:text-stone-400 text-[10px] md:text-sm transition-colors"
+              className="mt-2 text-stone-600 hover:text-stone-400 text-[10px] md:text-sm lg:text-base transition-colors"
             >Back to Menu</button>
           </div>
         )}
@@ -11661,10 +11372,40 @@ export default function HanziSamurai() {
       if (!currentCard) return;
       const responseTimeMs = visionsCardStartRef.current > 0 ? Date.now() - visionsCardStartRef.current : undefined;
       const newMap = { ...srsMap };
-      const drillType = currentCard._drillType; // 'measureWord' | 'antonym' | 'cloze' | 'charMeaning' | undefined
+      const drillType = currentCard._drillType; // 'measureWord' | 'antonym' | 'cloze' | 'charMeaning' | 'grammar' | undefined
       const skillKey = getCurrentSkillKey(visionsIndex);
       const entryBefore = newMap[currentCard.id];
       let srsBefore, srsAfter;
+
+      if (drillType === 'grammar') {
+        // Grammar cards: no SRS update, just record the result and advance
+        setVisionsResults(prev => [...prev, { vocabId: currentCard.id, rating, drillType: 'grammar' }]);
+        if (visionsIndex < visionsCards.length - 1) {
+          setVisionsTransitioning(true);
+          visionsAutoPlayRef.current = -1;
+          const nextIdx = visionsIndex + 1;
+          let drillChanged = false;
+          if (visionsSmartMix && visionsBatches) {
+            const nextBatch = visionsBatches.find(b => b.startIdx === nextIdx);
+            if (nextBatch) {
+              setVisionsMode(nextBatch.mode);
+              setVisionsBatchIndex(visionsBatches.indexOf(nextBatch));
+              drillChanged = true;
+              setVisionsDrillIntro({ mode: nextBatch.mode, skill: nextBatch.skill });
+              // Save progress at batch boundaries so mid-session crashes don't lose work
+              saveGame(stageNum, srsMap);
+            }
+          }
+          setTimeout(() => {
+            setVisionsFlipped(false);
+            setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false);
+            setVisionsIndex(nextIdx);
+            visionsCardStartRef.current = Date.now();
+            requestAnimationFrame(() => setVisionsTransitioning(false));
+          }, drillChanged ? 1200 : 250);
+        }
+        return;
+      }
 
       if (drillType === 'cloze') {
         // Cloze drill: update recall (producing word from sentence context)
@@ -11711,6 +11452,8 @@ export default function HanziSamurai() {
       }
       setSrsMap(newMap);
       setVisionsResults(prev => [...prev, { vocabId: currentCard.id, rating, srsBefore, srsAfter, drillType }]);
+      // Save on last card so progress survives if user closes before hitting "Back to Menu"
+      if (visionsIndex >= visionsCards.length - 1) saveGame(stageNum, newMap);
       if (visionsIndex < visionsCards.length - 1) {
         setVisionsTransitioning(true);
         visionsAutoPlayRef.current = -1;
@@ -11724,12 +11467,11 @@ export default function HanziSamurai() {
             setVisionsBatchIndex(visionsBatches.indexOf(nextBatch));
             drillChanged = true;
             setVisionsDrillIntro({ mode: nextBatch.mode, skill: nextBatch.skill });
-            setTimeout(() => setVisionsDrillIntro(null), 1400);
           }
         }
         setTimeout(() => {
           setVisionsFlipped(false);
-          setVisionsFamilyExpanded(false);
+          setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false);
           setVisionsIndex(nextIdx);
           visionsCardStartRef.current = Date.now(); // reset timer for next card
           requestAnimationFrame(() => setVisionsTransitioning(false));
@@ -11750,12 +11492,14 @@ export default function HanziSamurai() {
     // Build disambiguation map from session cards
     const englishOverlapMap = new Map();
     visionsCards.forEach(v => {
+      if (!v.english) return; // skip grammar/special drill cards
       const key = v.english.toLowerCase().split(/[,;/]/)[0].trim();
       if (!englishOverlapMap.has(key)) englishOverlapMap.set(key, []);
       englishOverlapMap.get(key).push(v.id);
     });
 
     const getDisambiguationHint = (vocab) => {
+      if (!vocab.english) return null; // grammar/special cards have no english
       // Same-hanzi polysemy — use pinyin since type badge is already visible top-right
       if (MULTI_MEANING.has(vocab.hanzi)) {
         const siblings = HANZI_TO_IDS[vocab.hanzi].filter(id => id !== vocab.id).map(id => VOCAB_BY_ID[id]).filter(Boolean);
@@ -11801,7 +11545,7 @@ export default function HanziSamurai() {
         measureWord = MW_DEFS[mwKey] || null;
       }
       const disambigHint = getDisambiguationHint(vocab);
-      const confusables = getConfusablesForWord(vocab.hanzi);
+      const confusables = getConfusablesForWord(vocab.hanzi, VOCAB_BY_ID);
       return { hskColor, hskLabel, typeStyle, breakdown, antonym, family, exampleSentences, measureWord, disambigHint, transitivity: vocab.transitivity, confusables };
     };
 
@@ -11812,8 +11556,8 @@ export default function HanziSamurai() {
       return { label: 'Mastered', detail: 'Show much less', color: '#16a34a' };
     };
 
-    const showFullBack = isPortrait || !isMobile;
-    const cardHeight = isPortrait ? 'min(60vh, 500px)' : isMobile ? 'min(50vh, 340px)' : 'min(55vh, 440px)';
+    const showFullBack = isPortrait || !isMobile || isTablet;
+    const cardHeight = isPortrait ? 'min(60vh, 500px)' : isTablet ? 'min(65vh, 480px)' : isMobile ? 'min(50vh, 340px)' : 'min(55vh, 440px)';
 
     const sessionDone = visionsResults.length >= visionsCards.length && visionsCards.length > 0;
     const currentVocab = visionsCards[visionsIndex] || null;
@@ -11822,14 +11566,17 @@ export default function HanziSamurai() {
     // Listening mode auto-play
     if (visionsMode === 'listening' && !visionsFlipped && currentVocab && visionsAutoPlayRef.current !== visionsIndex) {
       visionsAutoPlayRef.current = visionsIndex;
-      setTimeout(() => speakChinese(currentVocab.hanzi), 400);
+      const hanziToSpeak = currentVocab.hanzi;
+      setTimeout(() => { if (gameState === 'visions') AudioSystem.speak(hanziToSpeak); }, 400);
     }
 
     // ── MODE SELECT ──
     if (!visionsMode) {
       // Smart selection: analyze weakest skills across studied vocab
       const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN });
-      const { recommendedMode, skillBreakdown, batches: smartBatches } = smartResult;
+      const { recommendedMode, skillBreakdown } = smartResult;
+      const studiedCountForGrammar = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
+      const smartBatches = injectGrammarBatch(smartResult.batches || [], studiedCountForGrammar);
       const totalSmartCards = smartBatches ? smartBatches.reduce((s, b) => s + b.cards.length, 0) : 0;
       const modes = [
         { id: 'activeRecall', icon: '📖', title: 'Active Recall', desc: 'English → Hanzi + Pinyin', gradient: 'from-violet-950/60 to-stone-950', skillKey: 'recall' },
@@ -11849,19 +11596,19 @@ export default function HanziSamurai() {
             .visions-back-scroll::-webkit-scrollbar { display: none; }
           `}</style>
           {/* Header */}
-          <div className="px-4 md:px-8 py-3 md:py-4 border-b border-stone-700/50 shrink-0">
-            <div className="flex justify-between items-center max-w-lg mx-auto">
+          <div className="px-4 md:px-8 lg:px-10 py-3 md:py-4 border-b border-stone-700/50 shrink-0">
+            <div className="flex justify-between items-center max-w-lg lg:max-w-2xl mx-auto">
               <button onClick={() => setGameState('menu')} className="text-stone-500 hover:text-stone-300 transition-colors p-1">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
               </button>
               <div className="text-center">
-                <span className="text-violet-300 text-sm md:text-base font-bold tracking-wider" style={{ fontFamily: "'Cinzel', serif" }}>VISIONS</span>
+                <span className="text-violet-300 text-sm md:text-base lg:text-lg font-bold tracking-wider" style={{ fontFamily: "'Cinzel', serif" }}>VISIONS</span>
               </div>
               <div className="w-6" />
             </div>
           </div>
           {/* Mode cards */}
-          <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 gap-3 md:gap-4 max-w-lg mx-auto w-full">
+          <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 lg:px-10 gap-3 md:gap-4 max-w-lg lg:max-w-2xl mx-auto w-full">
             <p className="text-stone-500 text-xs md:text-sm mb-2">Choose your training mode</p>
             {/* Smart Mix — primary option */}
             {totalSmartCards > 0 && (
@@ -11887,7 +11634,7 @@ export default function HanziSamurai() {
                   setVisionsTransitioning(false);
                   setVisionsResults([]);
                   setVisionsDrillIntro({ mode: boundaries[0].mode, skill: boundaries[0].skill });
-                  setTimeout(() => setVisionsDrillIntro(null), 1400);
+                  // Drill intro dismissed by tap (see overlay onClick)
                   visionsAutoPlayRef.current = -1;
                   visionsCardStartRef.current = Date.now();
                 }}
@@ -11969,15 +11716,15 @@ export default function HanziSamurai() {
       return (
         <div className="w-screen bg-gradient-to-b from-stone-950 via-stone-900 to-stone-950 flex flex-col" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
           {/* Header */}
-          <div className="px-4 md:px-8 pt-2 pb-1.5 md:pt-3 md:pb-2 border-b border-stone-700/50 shrink-0">
+          <div className="px-4 md:px-8 lg:px-10 pt-2 pb-1.5 md:pt-3 md:pb-2 border-b border-stone-700/50 shrink-0">
             <div className="text-center">
-              <span className="text-violet-300 text-sm md:text-base font-bold tracking-wider" style={{ fontFamily: "'Cinzel', serif" }}>🔮 Session Complete</span>
+              <span className="text-violet-300 text-sm md:text-base lg:text-lg font-bold tracking-wider" style={{ fontFamily: "'Cinzel', serif" }}>🔮 Session Complete</span>
             </div>
           </div>
 
           {/* Stats bar — pinned below header */}
-          <div className="px-4 md:px-8 py-2 shrink-0">
-            <div className="max-w-lg mx-auto flex items-center justify-between px-1">
+          <div className="px-4 md:px-8 lg:px-10 py-2 shrink-0">
+            <div className="max-w-lg lg:max-w-2xl mx-auto flex items-center justify-between px-1">
               <div className="flex gap-3">
                 {visionsRatingOptions.map(opt => (
                   <div key={opt.value} className="text-center">
@@ -11994,9 +11741,20 @@ export default function HanziSamurai() {
           </div>
 
           {/* Scrollable word list — fills all remaining space between stats and buttons */}
-          <div className="flex-1 overflow-y-auto px-4 md:px-8" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
-            <div className="max-w-lg mx-auto space-y-1.5 py-1">
+          <div className="flex-1 overflow-y-auto px-4 md:px-8 lg:px-10" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+            <div className="max-w-lg lg:max-w-2xl mx-auto space-y-1.5 py-1">
               {visionsResults.map((r, ri) => {
+                if (r.drillType === 'grammar') {
+                  return (
+                    <div key={ri} className="flex items-center gap-2.5 md:gap-3 rounded-lg px-3 md:px-4 py-1.5 md:py-2 bg-stone-900/60 border border-stone-800/40" style={{ animation: `fadeInUp 0.3s ease-out ${ri * 0.04}s both` }}>
+                      <span className="text-[10px] shrink-0">📐</span>
+                      <div className="flex-1 min-w-0">
+                        <span className="text-xs md:text-sm text-green-300 block truncate">Grammar Rule</span>
+                        <span className="text-[11px] md:text-xs text-stone-500 block truncate">Reviewed</span>
+                      </div>
+                    </div>
+                  );
+                }
                 const v = VOCAB_BY_ID[r.vocabId];
                 if (!v) return null;
                 const delta = r.srsBefore && r.srsAfter ? formatSrsDelta(r.srsBefore, r.srsAfter, r.rating) : null;
@@ -12027,13 +11785,15 @@ export default function HanziSamurai() {
           </div>
 
           {/* Action buttons — pinned at bottom */}
-          <div className="px-4 md:px-8 py-2.5 md:py-3 shrink-0">
-            <div className="max-w-lg mx-auto flex gap-3">
+          <div className="px-4 md:px-8 lg:px-10 py-2.5 md:py-3 shrink-0">
+            <div className="max-w-lg lg:max-w-2xl mx-auto flex gap-3">
               <button
                 onClick={() => {
                   if (visionsSmartMix) {
                     // Re-run full smart selection with batches
-                    const { batches: newBatches } = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN });
+                    const _smartR = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN });
+                    const _studiedForG = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
+                    const newBatches = injectGrammarBatch(_smartR.batches || [], _studiedForG);
                     if (!newBatches || newBatches.length === 0) return;
                     const allCards = [];
                     const boundaries = [];
@@ -12097,12 +11857,12 @@ export default function HanziSamurai() {
 
     // ── Front badge row (shared across modes) ──
     const frontBadges = (
-      <div className="absolute top-3 left-4 right-4 flex justify-between items-start pointer-events-none">
-        <span className={`${hskBadgeClass[currentVocab.hsk] || 'bg-stone-700 text-stone-300'} text-[11px] md:text-sm font-bold px-1.5 md:px-2.5 py-0.5 md:py-1 rounded`}>
+      <div className="absolute top-3 lg:top-4 left-4 right-4 flex justify-between items-start pointer-events-none">
+        <span className={`${hskBadgeClass[currentVocab.hsk] || 'bg-stone-700 text-stone-300'} text-[11px] md:text-sm lg:text-base font-bold px-1.5 md:px-2.5 lg:px-3 py-0.5 md:py-1 rounded`}>
           {enrichment.hskLabel}
         </span>
         {enrichment.typeStyle && (
-          <span className={`px-1.5 md:px-2.5 py-0.5 md:py-1 rounded text-[11px] md:text-sm font-bold ${enrichment.typeStyle.bg}`}>
+          <span className={`px-1.5 md:px-2.5 lg:px-3 py-0.5 md:py-1 rounded text-[11px] md:text-sm lg:text-base font-bold ${enrichment.typeStyle.bg}`}>
             {enrichment.typeStyle.label}
           </span>
         )}
@@ -12112,25 +11872,25 @@ export default function HanziSamurai() {
 
     // ── Back enrichment sections (styled like vocab modal) ──
     const backEnrichment = (
-      <div className="w-full px-4 md:px-5 mt-3 space-y-2 text-center">
+      <div className="w-full px-4 md:px-5 lg:px-6 mt-3 space-y-2 lg:space-y-3 text-center">
         {/* Speaker + breakdown row (or speaker + MW if no breakdown) */}
-        <div className="flex items-center justify-center gap-2 md:gap-3 flex-wrap">
-          <button onClick={(e) => { e.stopPropagation(); speakChinese(currentVocab.hanzi); }} className="w-8 h-8 md:w-9 md:h-9 rounded-full flex items-center justify-center transition-colors shrink-0 bg-stone-800/50 hover:bg-stone-700/50 text-stone-400">
-            <span className="text-sm">🔊</span>
+        <div className="flex items-center justify-center gap-1.5 md:gap-2.5 lg:gap-3">
+          <button onClick={(e) => { e.stopPropagation(); AudioSystem.speak(currentVocab.hanzi); }} className="w-8 h-8 md:w-9 md:h-9 lg:w-10 lg:h-10 rounded-full flex items-center justify-center transition-colors shrink-0 bg-stone-800/50 hover:bg-stone-700/50 text-stone-400">
+            <span className="text-sm lg:text-base">🔊</span>
           </button>
           {enrichment.breakdown && enrichment.breakdown.map((b, bi) => (
-            <span key={bi} className="flex items-center gap-1 md:gap-1.5">
-              {bi > 0 && <span className="text-stone-600 text-xs md:text-base">+</span>}
-              <span className="bg-stone-900/60 border border-stone-800/40 rounded-lg px-2 md:px-3 py-0.5 md:py-1 text-center">
-                <span className="text-white text-sm md:text-lg font-bold block" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{b.char}</span>
-                <span className="text-stone-500 text-[10px] md:text-xs block leading-tight">{b.meaning}</span>
+            <React.Fragment key={bi}>
+              {bi > 0 && <span className="text-stone-600 text-xs md:text-base lg:text-lg leading-none">+</span>}
+              <span className="bg-stone-900/60 border border-stone-800/40 rounded-lg px-2 md:px-3 lg:px-4 py-0.5 md:py-1 lg:py-1.5 text-center inline-flex flex-col items-center">
+                <span className="text-white text-sm md:text-lg lg:text-xl font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{b.char}</span>
+                <span className="text-stone-500 text-[10px] md:text-xs lg:text-sm leading-tight">{b.meaning}</span>
               </span>
-            </span>
+            </React.Fragment>
           ))}
           {enrichment.measureWord && (
-            <span className="flex items-center gap-1.5 bg-teal-950/40 border border-teal-600/20 rounded-lg px-2 md:px-3 py-0.5 md:py-1">
-              <span className="text-teal-200 text-sm md:text-base font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{enrichment.measureWord.hz}</span>
-              <span className="text-teal-400/60 text-[11px] md:text-sm">{enrichment.measureWord.py}</span>
+            <span className="flex items-center gap-1.5 bg-teal-950/40 border border-teal-600/20 rounded-lg px-2 md:px-3 lg:px-4 py-0.5 md:py-1 lg:py-1.5">
+              <span className="text-teal-200 text-sm md:text-base lg:text-lg font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{enrichment.measureWord.hz}</span>
+              <span className="text-teal-400/60 text-[11px] md:text-sm lg:text-base">{enrichment.measureWord.py}</span>
             </span>
           )}
         </div>
@@ -12145,22 +11905,40 @@ export default function HanziSamurai() {
             </div>
           </div>
         )}
-        {/* Confusables — easily confused characters */}
+        {/* Confusables — easily confused characters, expandable */}
         {enrichment.confusables && enrichment.confusables.length > 0 && (
-          <div className="rounded-lg px-3 md:px-4 py-1.5 md:py-2 bg-amber-950/30 border border-amber-600/20">
-            <div className="flex items-center justify-center gap-1.5 md:gap-2 flex-wrap">
-              <span className="text-amber-500/70 text-[11px] md:text-sm uppercase tracking-wider font-bold shrink-0">Looks like</span>
-              {enrichment.confusables.map((c, ci) => (
-                <span key={ci} className="flex items-center gap-1">
-                  <span className="text-white text-sm md:text-base font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{c.char}</span>
-                  <span className="text-amber-400/50 text-[11px] md:text-xs">≈</span>
-                  {c.confusables.slice(0, 3).map((cf, fi) => (
-                    <span key={fi} className="text-amber-300/70 text-sm md:text-base" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{cf}</span>
+          <div className="rounded-lg bg-amber-950/30 border border-amber-600/20 overflow-hidden">
+            <button onClick={(e) => { e.stopPropagation(); setVisionsConfusExpanded(prev => !prev); }} className="w-full flex items-center justify-between px-3 md:px-4 py-1.5 md:py-2 cursor-pointer hover:bg-amber-900/20 transition-colors">
+              <span className="text-amber-500/70 text-[11px] md:text-sm uppercase tracking-wider font-bold">Looks like</span>
+              <span className={`text-amber-500/40 text-[11px] md:text-xs transition-transform ${visionsConfusExpanded ? 'rotate-180' : ''}`}>▼</span>
+            </button>
+            {visionsConfusExpanded && (
+              <div className="px-3 md:px-4 pb-2 md:pb-3">
+                <div className="space-y-2">
+                  {enrichment.confusables.map((c, ci) => (
+                    <div key={ci} className="space-y-1">
+                      {c.confusables.slice(0, 4).map((cf, fi) => {
+                        const cfChar = cf.char || cf;
+                        const cfPinyin = cf.pinyin || null;
+                        const cfEnglish = cf.english || null;
+                        return (
+                          <div key={fi} className="flex items-center gap-2 md:gap-3 bg-amber-900/15 border border-amber-700/15 rounded-lg px-3 md:px-4 py-1.5 md:py-2">
+                            <span className="text-white text-2xl md:text-3xl font-bold shrink-0 w-9 md:w-11 text-center" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{c.char}</span>
+                            <span className="text-amber-500/40 text-sm md:text-base shrink-0">vs</span>
+                            <span className="text-amber-200 text-2xl md:text-3xl font-bold shrink-0 w-9 md:w-11 text-center" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{cfChar}</span>
+                            <div className="min-w-0 flex-1">
+                              {cfPinyin && <p className="text-amber-400/70 text-xs md:text-sm leading-tight">{cfPinyin}</p>}
+                              {cfEnglish && <p className="text-stone-500 text-[10px] md:text-xs leading-tight truncate">{cfEnglish}</p>}
+                              {!cfPinyin && !cfEnglish && <p className="text-stone-600 text-[10px] md:text-xs italic">rare / non-HSK</p>}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
                   ))}
-                  {ci < enrichment.confusables.length - 1 && <span className="text-stone-700 mx-0.5">·</span>}
-                </span>
-              ))}
-            </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
         {/* Family — collapsible, collapsed by default */}
@@ -12192,6 +11970,37 @@ export default function HanziSamurai() {
         {/* Example sentences */}
         {showFullBack && enrichment.exampleSentences?.length > 0 && (() => {
           const hasUsageTags = enrichment.transitivity === 'vt/vi' && enrichment.exampleSentences.some(ex => ex.usage);
+          // Helper: highlight the studied term in amber within any sentence
+          const highlightTerm = (zh) => {
+            const term = currentVocab.hanzi;
+            const idx = zh.indexOf(term);
+            if (idx === -1) return zh;
+            return <>{zh.slice(0, idx)}<span className="text-amber-300 font-bold">{term}</span>{zh.slice(idx + term.length)}</>;
+          };
+          // Helper: highlight verb (amber) and extract object (cyan) for vt examples
+          const highlightVtZh = (zh) => {
+            const verb = currentVocab.hanzi;
+            const vIdx = zh.indexOf(verb);
+            if (vIdx === -1) return zh;
+            const before = zh.slice(0, vIdx);
+            const after = zh.slice(vIdx + verb.length);
+            let rest = after;
+            const stopIdx = rest.search(/[，。？！；：]/);
+            if (stopIdx !== -1) rest = rest.slice(0, stopIdx);
+            rest = rest.replace(/^[了过着]+/, '');
+            if (/^[得在到向从]/.test(rest)) {
+              return <>{before}<span className="text-amber-300 font-bold">{verb}</span>{after}</>;
+            }
+            const compIdx = rest.search(/[得在到]/);
+            if (compIdx > 0) rest = rest.slice(0, compIdx);
+            rest = rest.replace(/[吧呢吗啊啦嘛了的]+$/, '');
+            rest = rest.trim();
+            if (rest.length > 0) {
+              const objStart = after.indexOf(rest);
+              return <>{before}<span className="text-amber-300 font-bold">{verb}</span>{after.slice(0, objStart)}<span className="text-cyan-300 font-medium">{rest}</span>{after.slice(objStart + rest.length)}</>;
+            }
+            return <>{before}<span className="text-amber-300 font-bold">{verb}</span>{after}</>;
+          };
           if (hasUsageTags) {
             const vtExamples = enrichment.exampleSentences.filter(ex => ex.usage === 'vt');
             const viExamples = enrichment.exampleSentences.filter(ex => ex.usage === 'vi');
@@ -12199,10 +12008,13 @@ export default function HanziSamurai() {
               <div className="space-y-2">
                 {vtExamples.length > 0 && (
                   <div className="space-y-1.5">
-                    <p className="text-[10px] md:text-xs text-amber-400/60 font-medium uppercase tracking-wider px-1">With object</p>
+                    <div className="flex items-center justify-between px-1">
+                      <p className="text-[10px] md:text-xs text-amber-400/70 font-medium uppercase tracking-wider">With object <span className="text-cyan-400/60">(highlighted)</span></p>
+                      <button onClick={(e) => { e.stopPropagation(); setVtGrammarTip(true); }} className="text-[9px] md:text-[11px] text-stone-500 hover:text-stone-300 transition-colors underline decoration-dotted underline-offset-2">What's an object?</button>
+                    </div>
                     {vtExamples.map((ex, i) => (
                       <div key={`vt-${i}`} className="rounded-lg px-3 md:px-4 py-1.5 md:py-2.5 bg-stone-900/50 border border-stone-800/30 text-left">
-                        <p className="text-xs md:text-base text-white leading-snug">{ex.zh}</p>
+                        <p className="text-xs md:text-base text-white leading-snug">{highlightVtZh(ex.zh)}</p>
                         {ex.py && <p className="text-[11px] md:text-sm text-amber-300/50 leading-snug">{ex.py}</p>}
                         <p className="text-[11px] md:text-sm text-stone-500 leading-snug">{ex.en}</p>
                       </div>
@@ -12211,10 +12023,12 @@ export default function HanziSamurai() {
                 )}
                 {viExamples.length > 0 && (
                   <div className="space-y-1.5">
-                    <p className="text-[10px] md:text-xs text-sky-400/60 font-medium uppercase tracking-wider px-1">Without object</p>
+                    <div className="flex items-center px-1">
+                      <p className="text-[10px] md:text-xs text-amber-400/70 font-medium uppercase tracking-wider">Without object</p>
+                    </div>
                     {viExamples.map((ex, i) => (
                       <div key={`vi-${i}`} className="rounded-lg px-3 md:px-4 py-1.5 md:py-2.5 bg-stone-900/50 border border-stone-800/30 text-left">
-                        <p className="text-xs md:text-base text-white leading-snug">{ex.zh}</p>
+                        <p className="text-xs md:text-base text-white leading-snug">{highlightTerm(ex.zh)}</p>
                         {ex.py && <p className="text-[11px] md:text-sm text-amber-300/50 leading-snug">{ex.py}</p>}
                         <p className="text-[11px] md:text-sm text-stone-500 leading-snug">{ex.en}</p>
                       </div>
@@ -12228,7 +12042,7 @@ export default function HanziSamurai() {
             <div className="space-y-1.5">
               {enrichment.exampleSentences.map((ex, i) => (
                 <div key={i} className="rounded-lg px-3 md:px-4 py-1.5 md:py-2.5 bg-stone-900/50 border border-stone-800/30 text-left">
-                  <p className="text-xs md:text-base text-white leading-snug">{ex.zh}</p>
+                  <p className="text-xs md:text-base text-white leading-snug">{highlightTerm(ex.zh)}</p>
                   {ex.py && <p className="text-[11px] md:text-sm text-amber-300/50 leading-snug">{ex.py}</p>}
                   <p className="text-[11px] md:text-sm text-stone-500 leading-snug">{ex.en}</p>
                 </div>
@@ -12240,7 +12054,7 @@ export default function HanziSamurai() {
     );
 
     // Determine front/back content based on mode
-    const hanziSizeClass = currentVocab.hanzi.length <= 2 ? 'text-4xl md:text-6xl' : currentVocab.hanzi.length === 3 ? 'text-3xl md:text-5xl' : 'text-2xl md:text-4xl';
+    const hanziSizeClass = currentVocab.hanzi.length <= 2 ? 'text-4xl md:text-6xl lg:text-7xl' : currentVocab.hanzi.length === 3 ? 'text-3xl md:text-5xl lg:text-6xl' : 'text-2xl md:text-4xl lg:text-5xl';
     const ziUnlocked = srsMap['字']?.lastSeen > 0;
     const charCountHint = currentVocab.hanzi.length === 1
       ? (ziUnlocked ? '1 字' : '1 character')
@@ -12415,6 +12229,54 @@ export default function HanziSamurai() {
           {backEnrichment}
         </div>
       );
+    } else if (visionsMode === 'grammar') {
+      // Grammar rule card: front shows title + pattern, back shows full explanation
+      const rule = currentVocab._grammarRule;
+      const gData = rule?.data || {};
+      const gKind = rule?.kind || 'topic';
+      const gHsk = gData.hsk || 1;
+      const gColor = gHsk === 1 ? { accent: '#4ade80', bg: 'rgba(34,197,94,0.1)', border: 'rgba(34,197,94,0.25)' }
+        : gHsk === 2 ? { accent: '#38bdf8', bg: 'rgba(56,189,248,0.1)', border: 'rgba(56,189,248,0.25)' }
+        : { accent: '#a78bfa', bg: 'rgba(167,139,250,0.1)', border: 'rgba(167,139,250,0.25)' };
+      frontContent = (
+        <div className="text-center px-6 relative w-full h-full flex flex-col items-center justify-center">
+          <div className="absolute top-3 left-4">
+            <span className="text-[11px] md:text-sm font-bold px-1.5 md:px-2.5 py-0.5 md:py-1 rounded" style={{ background: gColor.bg, color: gColor.accent, border: `1px solid ${gColor.border}` }}>
+              HSK {gHsk} Grammar
+            </span>
+          </div>
+          <p className="text-stone-500 text-xs md:text-sm mb-2 uppercase tracking-wider font-bold">Grammar Rule</p>
+          <p className="text-xl md:text-2xl font-bold mb-3" style={{ color: gColor.accent, fontFamily: "'Cinzel', serif" }}>
+            {gData.title || (rule?.hanzi ? `${rule.hanzi} — ${gData.function}` : gData.function)}
+          </p>
+          {gData.pattern && <p className="text-sm md:text-base text-stone-300 leading-relaxed" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{gData.pattern}</p>}
+          <p className="text-stone-600 text-[11px] md:text-xs mt-4">Flip to see explanation</p>
+        </div>
+      );
+      backContent = (
+        <div className="text-left w-full h-full flex flex-col visions-back-scroll relative px-5 md:px-6" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
+          <div className="absolute top-3 left-4">
+            <span className="text-[11px] md:text-sm font-bold px-1.5 md:px-2.5 py-0.5 md:py-1 rounded" style={{ background: gColor.bg, color: gColor.accent, border: `1px solid ${gColor.border}` }}>
+              HSK {gHsk} {gKind === 'particle' ? '助词' : gKind === 'preposition' ? '介词' : 'Grammar'}
+            </span>
+          </div>
+          <p className="text-base md:text-lg font-bold mb-1 mt-2" style={{ color: gColor.accent }}>{gData.title || rule?.hanzi}</p>
+          {gData.function && <p className="text-xs md:text-sm text-stone-400 mb-2">{gData.function}</p>}
+          {gData.pattern && <p className="text-sm md:text-base text-stone-300 mb-2 font-medium" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{gData.pattern}</p>}
+          {gData.tip && <p className="text-xs md:text-sm text-stone-500 leading-relaxed mb-3">{gData.tip}</p>}
+          {gData.examples && gData.examples.length > 0 && (
+            <div className="space-y-1.5 mt-auto">
+              {gData.examples.slice(0, 3).map((ex, i) => (
+                <div key={i} className="rounded-lg px-3 py-1.5 border" style={{ background: gColor.bg, borderColor: gColor.border }}>
+                  <p className="text-xs md:text-base text-white leading-snug" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{ex.zh}</p>
+                  <p className="text-[11px] md:text-sm leading-snug" style={{ color: gColor.accent, opacity: 0.7 }}>{ex.py}</p>
+                  <p className="text-[11px] md:text-sm text-stone-500 leading-snug">{ex.en}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      );
     } else {
       // listening
       frontContent = (
@@ -12426,7 +12288,7 @@ export default function HanziSamurai() {
           </div>
           <p className="text-stone-600 text-xs md:text-sm mb-3 uppercase tracking-wider font-bold">Listen and identify</p>
           {/* headset icon removed for simplicity — speaker button is sufficient */}
-          <button onClick={(e) => { e.stopPropagation(); speakChinese(currentVocab.hanzi); }} className="w-12 h-12 md:w-14 md:h-14 rounded-full flex items-center justify-center mx-auto transition-all hover:brightness-110" style={{ background: 'rgba(139,92,246,0.2)', color: '#c4b5fd', border: '1px solid rgba(139,92,246,0.25)' }}>
+          <button onClick={(e) => { e.stopPropagation(); AudioSystem.speak(currentVocab.hanzi); }} className="w-12 h-12 md:w-14 md:h-14 rounded-full flex items-center justify-center mx-auto transition-all hover:brightness-110" style={{ background: 'rgba(139,92,246,0.2)', color: '#c4b5fd', border: '1px solid rgba(139,92,246,0.25)' }}>
             <span className="text-xl md:text-2xl">🔊</span>
           </button>
           <p className="text-stone-600 text-xs mt-3">Tap to replay</p>
@@ -12456,47 +12318,63 @@ export default function HanziSamurai() {
           .visions-back-scroll::-webkit-scrollbar { display: none; }
         `}</style>
         {/* Header with progress */}
-        <div className="px-4 md:px-8 py-2.5 md:py-3 border-b border-stone-700/50 shrink-0">
-          <div className="flex justify-between items-center max-w-lg mx-auto">
+        <div className="px-4 md:px-8 lg:px-10 py-2.5 md:py-3 border-b border-stone-700/50 shrink-0">
+          <div className="flex justify-between items-center max-w-lg lg:max-w-2xl mx-auto">
             <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
             </button>
             <div className="text-center">
               {visionsSmartMix && visionsBatches && (
-                <span className="text-amber-400/70 text-[9px] font-bold uppercase tracking-wider block">Smart Mix — Batch {visionsBatchIndex + 1}/{visionsBatches.length}</span>
+                <span className="text-amber-400/70 text-[9px] lg:text-[11px] font-bold uppercase tracking-wider block">Smart Mix — Batch {visionsBatchIndex + 1}/{visionsBatches.length}</span>
               )}
-              <span className="text-violet-300 text-xs font-bold tracking-wider" style={{ fontFamily: "'Cinzel', serif" }}>
-                {visionsMode === 'activeRecall' ? '📖 Active Recall' : visionsMode === 'recognition' ? '👁️ Recognition' : visionsMode === 'cloze' ? '📝 Sentence Cloze' : visionsMode === 'charMeaning' ? '🔤 Character Meaning' : visionsMode === 'measureWord' ? '📏 Measure Word' : visionsMode === 'antonym' ? '🔄 Antonym' : '🎧 Listening'}
+              <span className="text-violet-300 text-xs lg:text-sm font-bold tracking-wider" style={{ fontFamily: "'Cinzel', serif" }}>
+                {visionsMode === 'activeRecall' ? '📖 Active Recall' : visionsMode === 'recognition' ? '👁️ Recognition' : visionsMode === 'cloze' ? '📝 Sentence Cloze' : visionsMode === 'charMeaning' ? '🔤 Character Meaning' : visionsMode === 'measureWord' ? '📏 Measure Word' : visionsMode === 'antonym' ? '🔄 Antonym' : visionsMode === 'grammar' ? '📐 Grammar' : '🎧 Listening'}
               </span>
-              <span className="text-stone-600 text-[10px] block">{visionsIndex + 1} / {visionsCards.length}</span>
+              <span className="text-stone-600 text-[10px] lg:text-xs block">{visionsIndex + 1} / {visionsCards.length}</span>
             </div>
             <div className="w-6" />
           </div>
           {/* Progress bar */}
-          <div className="max-w-lg mx-auto mt-1.5">
-            <div className="h-1 bg-stone-800 rounded-full overflow-hidden">
+          <div className="max-w-lg lg:max-w-2xl mx-auto mt-1.5">
+            <div className="h-1 lg:h-1.5 bg-stone-800 rounded-full overflow-hidden">
               <div className="h-full rounded-full transition-all duration-300" style={{ width: `${progress * 100}%`, background: 'linear-gradient(90deg, #7c3aed, #a78bfa)' }} />
             </div>
           </div>
         </div>
 
-        {/* Drill type intro overlay */}
+        {/* Drill type intro overlay — tap to dismiss */}
         {visionsDrillIntro && (() => {
-          const modeLabels = { activeRecall: ['📖', 'Active Recall'], recognition: ['👁️', 'Recognition'], listening: ['🎧', 'Listening'], measureWord: ['📏', 'Measure Word'], antonym: ['🔄', 'Antonym'], cloze: ['📝', 'Sentence Cloze'], charMeaning: ['🔤', 'Character Meaning'] };
+          const modeLabels = { activeRecall: ['📖', 'Active Recall'], recognition: ['👁️', 'Recognition'], listening: ['🎧', 'Listening'], measureWord: ['📏', 'Measure Word'], antonym: ['🔄', 'Antonym'], cloze: ['📝', 'Sentence Cloze'], charMeaning: ['🔤', 'Character Meaning'], grammar: ['📐', 'Grammar'] };
+          const modeInstructions = {
+            activeRecall: ['You see the English meaning.', 'Try to remember the hanzi and pinyin, then tap to check.', 'Builds your ability to produce Chinese from memory.'],
+            recognition: ['You see the Chinese character.', 'Try to recall the pinyin and meaning, then tap to check.', 'Strengthens reading comprehension.'],
+            listening: ['You hear the Chinese word spoken aloud.', 'Try to identify the word, then tap to reveal it.', 'Trains your ear for spoken Mandarin.'],
+            measureWord: ['You see a noun — try to recall its measure word (量词).', 'Then tap to check your answer.', 'Essential for natural-sounding Chinese.'],
+            antonym: ['You see a word — try to think of its opposite.', 'Then tap to check your answer.', 'Expands your vocabulary through word relationships.'],
+            cloze: ['A sentence is missing a word — try to guess it.', 'Then tap to reveal the answer.', 'Builds sentence-level understanding.'],
+            charMeaning: ['You see a word — try to recall what each character means.', 'Then tap to check the breakdown.', 'Deepens understanding of how words are built.'],
+            grammar: ['You see a grammar pattern — try to recall how it works.', 'Then tap to check the structure.', 'Strengthens your grasp of Chinese grammar.'],
+          };
           const [icon, label] = modeLabels[visionsDrillIntro.mode] || ['✨', visionsDrillIntro.mode];
+          const instructions = modeInstructions[visionsDrillIntro.mode] || ['Tap the card, then rate yourself.', '', ''];
           return (
-            <div className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none" style={{ animation: 'fadeIn 0.3s ease-out, fadeOut 0.4s ease-in 1s forwards' }}>
-              <div className="text-center">
-                <div className="text-5xl mb-3" style={{ animation: 'fadeIn 0.4s ease-out' }}>{icon}</div>
-                <div className="text-violet-300 text-xl md:text-2xl font-bold tracking-wider uppercase" style={{ fontFamily: "'Cinzel', serif", textShadow: '0 0 20px rgba(139,92,246,0.4)' }}>{label}</div>
-                {visionsDrillIntro.skill && <div className="text-stone-500 text-xs mt-1 uppercase tracking-widest">{visionsDrillIntro.skill}</div>}
+            <div className="absolute inset-0 z-30 flex items-center justify-center bg-stone-950/90 cursor-pointer" onClick={() => setVisionsDrillIntro(null)} style={{ animation: 'fadeIn 0.3s ease-out' }}>
+              <div className="text-center px-6 max-w-sm lg:max-w-md">
+                <div className="text-5xl lg:text-6xl mb-3">{icon}</div>
+                <div className="text-violet-300 text-xl md:text-2xl lg:text-3xl font-bold tracking-wider uppercase mb-4" style={{ fontFamily: "'Cinzel', serif", textShadow: '0 0 20px rgba(139,92,246,0.4)' }}>{label}</div>
+                <div className="space-y-1.5 mb-5">
+                  {instructions[0] && <p className="text-stone-300 text-sm lg:text-base">{instructions[0]}</p>}
+                  {instructions[1] && <p className="text-stone-400 text-sm lg:text-base">{instructions[1]}</p>}
+                  {instructions[2] && <p className="text-emerald-400/70 text-xs lg:text-sm mt-2 italic">⚡ {instructions[2]}</p>}
+                </div>
+                <p className="text-stone-600 text-xs lg:text-sm tracking-wider uppercase animate-pulse">Tap to start</p>
               </div>
             </div>
           );
         })()}
 
         {/* Card area */}
-        <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 max-w-lg mx-auto w-full">
+        <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 lg:px-10 max-w-lg lg:max-w-2xl mx-auto w-full">
           <div
             className="visions-card w-full cursor-pointer select-none"
             style={{ height: cardHeight, opacity: visionsTransitioning ? 0 : (visionsDrillIntro ? 0 : 1), transition: 'opacity 0.2s ease-out' }}
@@ -12506,7 +12384,7 @@ export default function HanziSamurai() {
               {/* Front */}
               <div className="visions-card-front bg-stone-950" style={{ border: '1px solid rgba(168,162,158,0.2)', boxShadow: `0 0 30px ${enrichment.hskColor}12` }}>
                 {frontContent}
-                {!visionsFlipped && <p className="absolute bottom-4 text-stone-600 text-xs tracking-wider">TAP TO REVEAL</p>}
+                {!visionsFlipped && <p className="absolute bottom-4 text-stone-600 text-xs lg:text-sm tracking-wider">TAP TO REVEAL</p>}
               </div>
               {/* Back */}
               <div className="visions-card-back bg-stone-950" style={{ border: '1px solid rgba(168,162,158,0.2)', boxShadow: `0 0 30px ${enrichment.hskColor}12` }}>
@@ -12517,16 +12395,16 @@ export default function HanziSamurai() {
 
           {/* Rating buttons — only visible after flip */}
           <div className={`w-full mt-2 md:mt-3 transition-all duration-200 ${visionsFlipped && !visionsTransitioning ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'}`}>
-            <div className="grid grid-cols-4 gap-1.5 md:gap-2">
+            <div className="grid grid-cols-4 gap-1.5 md:gap-2 lg:gap-3">
               {visionsRatingOptions.map(opt => (
                 <button
                   key={opt.value}
                   onClick={() => handleVisionsRate(opt.value)}
-                  className="py-2 md:py-3 rounded-xl text-center transition-all duration-100 hover:brightness-110 active:scale-95"
+                  className="py-2.5 md:py-3 lg:py-4 rounded-xl text-center transition-all duration-100 hover:brightness-110 active:scale-95"
                   style={{ background: `${opt.color}22`, border: `1px solid ${opt.color}55`, color: opt.color }}
                 >
-                  <span className="block text-sm md:text-base font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{opt.label}</span>
-                  <span className="block text-[8px] md:text-[9px] opacity-70">{opt.desc}</span>
+                  <span className="block text-sm md:text-base lg:text-xl font-bold" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{opt.label}</span>
+                  <span className="block text-[8px] md:text-[9px] lg:text-xs opacity-70">{opt.desc}</span>
                 </button>
               ))}
             </div>
@@ -12733,6 +12611,15 @@ export default function HanziSamurai() {
     const totalExercises = sentenceExercises.length;
     const isLastExercise = sentenceIndex >= totalExercises - 1;
 
+    // Guard: if exercise is undefined (exhausted array), finish the forge
+    if (!exercise) {
+      return (
+        <div className="w-full h-full flex items-center justify-center" style={{ background: '#0f0a06' }}>
+          <button onClick={() => { setGameState('menu'); setSentenceExercises([]); setSentenceIndex(0); }} className="text-amber-400 text-lg font-bold px-6 py-3 rounded-lg border border-amber-700/50 bg-amber-950/30">Return to Menu</button>
+        </div>
+      );
+    }
+
     // Spice color for progress bar + accents
     const SPICE_COLORS = { 1: '74,222,128', 2: '251,191,36', 3: '251,146,60', 4: '239,68,68', 5: '244,63,94' };
     const spiceRgb = SPICE_COLORS[forgeSpice] || '251,146,60';
@@ -12788,7 +12675,7 @@ export default function HanziSamurai() {
       setSentenceAnswer(idx);
       const correct = option.correct;
       setSentenceFeedback(correct ? 'correct' : 'wrong');
-      playSound(correct ? 'collect' : 'damage');
+      AudioSystem.playSound(correct ? 'collect' : 'damage');
       setSentenceStats(prev => ({
         attempted: prev.attempted + 1,
         correct: prev.correct + (correct ? 1 : 0),
@@ -12823,7 +12710,7 @@ export default function HanziSamurai() {
       const playerOrder = placed.map(si => exercise.tokens[exercise.shuffledIndices[si]].hanzi).join('');
       const correct = playerOrder === correctOrder;
       setSentenceFeedback(correct ? 'correct' : 'wrong');
-      playSound(correct ? 'collect' : 'damage');
+      AudioSystem.playSound(correct ? 'collect' : 'damage');
       setSentenceStats(prev => ({
         attempted: prev.attempted + 1,
         correct: prev.correct + (correct ? 1 : 0),
@@ -12846,7 +12733,7 @@ export default function HanziSamurai() {
       const responseTimeMs = forgeExerciseStartRef.current > 0 ? Date.now() - forgeExerciseStartRef.current : undefined;
       const correct = option.correct;
       setSentenceFeedback(correct ? 'correct' : 'wrong');
-      playSound(correct ? 'collect' : 'damage');
+      AudioSystem.playSound(correct ? 'collect' : 'damage');
       setSentenceStats(prev => ({
         attempted: prev.attempted + 1,
         correct: prev.correct + (correct ? 1 : 0),
@@ -12869,7 +12756,7 @@ export default function HanziSamurai() {
       const responseTimeMs = forgeExerciseStartRef.current > 0 ? Date.now() - forgeExerciseStartRef.current : undefined;
       const correct = idx === exercise.correctIdx;
       setSentenceFeedback(correct ? 'correct' : 'wrong');
-      playSound(correct ? 'collect' : 'damage');
+      AudioSystem.playSound(correct ? 'collect' : 'damage');
       setSentenceStats(prev => ({
         attempted: prev.attempted + 1,
         correct: prev.correct + (correct ? 1 : 0),
@@ -12890,7 +12777,7 @@ export default function HanziSamurai() {
       const responseTimeMs = forgeExerciseStartRef.current > 0 ? Date.now() - forgeExerciseStartRef.current : undefined;
       const correct = idx === exercise.correctIdx;
       setSentenceFeedback(correct ? 'correct' : 'wrong');
-      playSound(correct ? 'collect' : 'damage');
+      AudioSystem.playSound(correct ? 'collect' : 'damage');
       setSentenceStats(prev => ({
         attempted: prev.attempted + 1,
         correct: prev.correct + (correct ? 1 : 0),
@@ -12911,7 +12798,7 @@ export default function HanziSamurai() {
       const responseTimeMs = forgeExerciseStartRef.current > 0 ? Date.now() - forgeExerciseStartRef.current : undefined;
       const correct = idx === exercise.correctIdx;
       setSentenceFeedback(correct ? 'correct' : 'wrong');
-      playSound(correct ? 'collect' : 'damage');
+      AudioSystem.playSound(correct ? 'collect' : 'damage');
       setSentenceStats(prev => ({
         attempted: prev.attempted + 1,
         correct: prev.correct + (correct ? 1 : 0),
@@ -12935,7 +12822,7 @@ export default function HanziSamurai() {
 
       setExtensionStepFeedback(correct ? 'correct' : 'wrong');
       if (!correct) setExtensionHadError(true);
-      playSound(correct ? 'collect' : 'damage');
+      AudioSystem.playSound(correct ? 'collect' : 'damage');
 
       // After brief delay, advance or finish
       setTimeout(() => {
@@ -12944,7 +12831,7 @@ export default function HanziSamurai() {
           // All steps done — set overall feedback
           const overallCorrect = correct && !extensionHadError;
           setSentenceFeedback(overallCorrect ? 'correct' : 'wrong');
-          playSound(overallCorrect ? 'collect' : 'damage');
+          AudioSystem.playSound(overallCorrect ? 'collect' : 'damage');
           setSentenceStats(prev => ({
             attempted: prev.attempted + 1,
             correct: prev.correct + (overallCorrect ? 1 : 0),
@@ -12982,7 +12869,7 @@ export default function HanziSamurai() {
       const playerOrder = placed.map(si => exercise.targetTokens[exercise.shuffledTargetIndices[si]].hanzi).join('');
       const correct = playerOrder === correctOrder;
       setSentenceFeedback(correct ? 'correct' : 'wrong');
-      playSound(correct ? 'collect' : 'damage');
+      AudioSystem.playSound(correct ? 'collect' : 'damage');
       setSentenceStats(prev => ({
         attempted: prev.attempted + 1,
         correct: prev.correct + (correct ? 1 : 0),
@@ -13004,7 +12891,7 @@ export default function HanziSamurai() {
       const responseTimeMs = forgeExerciseStartRef.current > 0 ? Date.now() - forgeExerciseStartRef.current : undefined;
       const correct = idx === exercise.correctIdx;
       setSentenceFeedback(correct ? 'correct' : 'wrong');
-      playSound(correct ? 'collect' : 'damage');
+      AudioSystem.playSound(correct ? 'collect' : 'damage');
       setSentenceStats(prev => ({
         attempted: prev.attempted + 1,
         correct: prev.correct + (correct ? 1 : 0),
@@ -13030,6 +12917,7 @@ export default function HanziSamurai() {
 
       // Checkpoint every 20 exercises (standalone mode only)
       if (sentenceForgeMode === 'standalone' && (sentenceIndex + 1) % 20 === 0) {
+        saveGame(stageNum, srsMap); // persist SRS updates so checkpoint progress survives app close
         setForgeCheckpoint(true);
         return;
       }
@@ -13085,7 +12973,8 @@ export default function HanziSamurai() {
     // Auto-play audio for listening exercises
     if (exercise?.type === 'listening' && sentenceIndex !== listeningPlayedRef.current && !sentenceFeedback) {
       listeningPlayedRef.current = sentenceIndex;
-      setTimeout(() => speakChinese(exercise.audioWord), 400);
+      const wordToSpeak = exercise.audioWord;
+      setTimeout(() => { if (gameState === 'sentenceForge') AudioSystem.speak(wordToSpeak); }, 400);
     }
 
     // Derived spice colors for the vibrant redesign
@@ -13096,7 +12985,7 @@ export default function HanziSamurai() {
     const nextBtn = (
       <button
         onClick={handleNextExercise}
-        className="px-10 py-3.5 text-white font-bold rounded-2xl text-base transition-all active:scale-[0.97]"
+        className="px-10 lg:px-14 py-3.5 lg:py-4 text-white font-bold rounded-2xl text-base lg:text-lg transition-all active:scale-[0.97]"
         style={{ background: `linear-gradient(135deg, rgb(${spiceRgb}), rgba(${spiceRgb},0.6))`, boxShadow: `0 6px 24px rgba(${spiceRgb},0.35), inset 0 1px 0 rgba(255,255,255,0.15)` }}
       >
         Next →
@@ -13105,10 +12994,10 @@ export default function HanziSamurai() {
 
     // Shared grammar hint renderer
     const hintCard = grammarHint && (
-      <div className="rounded-2xl px-4 py-3 text-left max-w-sm mx-auto mb-4" style={{ background: `rgba(${spiceRgb},0.08)`, border: `1px solid rgba(${spiceRgb},0.2)`, boxShadow: `0 2px 12px rgba(${spiceRgb},0.08)` }}>
-        <div className="text-xs font-bold mb-1" style={{ color: `rgb(${spiceRgb})` }}>💡 {grammarHint.word || 'Grammar'}</div>
-        <div className="text-stone-300 text-xs mb-0.5">{grammarHint.pattern}</div>
-        <div className="text-stone-500 text-xs">{grammarHint.tip}</div>
+      <div className="rounded-2xl px-4 lg:px-5 py-3 text-left max-w-sm lg:max-w-md mx-auto mb-4" style={{ background: `rgba(${spiceRgb},0.08)`, border: `1px solid rgba(${spiceRgb},0.2)`, boxShadow: `0 2px 12px rgba(${spiceRgb},0.08)` }}>
+        <div className="text-xs lg:text-sm font-bold mb-1" style={{ color: `rgb(${spiceRgb})` }}>💡 {grammarHint.word || 'Grammar'}</div>
+        <div className="text-stone-300 text-xs lg:text-sm mb-0.5">{grammarHint.pattern}</div>
+        <div className="text-stone-500 text-xs lg:text-sm">{grammarHint.tip}</div>
       </div>
     );
 
@@ -13125,11 +13014,11 @@ export default function HanziSamurai() {
         </div>
 
         {/* Header */}
-        <div className="relative z-10 px-4 md:px-6 pt-3 pb-2 shrink-0 flex items-center justify-between">
+        <div className="relative z-10 px-4 md:px-6 lg:px-8 pt-3 pb-2 shrink-0 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <span className="text-lg md:text-xl" style={{ filter: `drop-shadow(0 0 8px rgba(${spiceRgb},0.5))` }}>⚒️</span>
-            <span className="text-sm md:text-base font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: `rgb(${spiceRgb})` }}>FORGE</span>
-            <span className="text-xs md:text-sm font-medium px-2 py-0.5 rounded-full" style={{ background: `rgba(${spiceRgb},0.12)`, color: `rgba(${spiceRgb},0.8)` }}>
+            <span className="text-lg md:text-xl lg:text-2xl" style={{ filter: `drop-shadow(0 0 8px rgba(${spiceRgb},0.5))` }}>⚒️</span>
+            <span className="text-sm md:text-base lg:text-lg font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: `rgb(${spiceRgb})` }}>FORGE</span>
+            <span className="text-xs md:text-sm lg:text-base font-medium px-2 py-0.5 rounded-full" style={{ background: `rgba(${spiceRgb},0.12)`, color: `rgba(${spiceRgb},0.8)` }}>
               {sentenceForgeMode === 'standalone' ? `${(sentenceIndex % 20) + 1}/20` : `${sentenceIndex + 1}/${totalExercises}`}
             </span>
             {sentenceIndex > 0 && sentenceIndex % 4 === 0 && !sentenceFeedback && (
@@ -13156,8 +13045,8 @@ export default function HanziSamurai() {
         </div>
 
         {/* Progress bar — thicker with glow */}
-        <div className="relative z-10 px-4 md:px-6 pb-3">
-          <div className="h-2 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.06)' }}>
+        <div className="relative z-10 px-4 md:px-6 lg:px-8 pb-3">
+          <div className="h-2 lg:h-2.5 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.06)' }}>
             <div
               className="h-full rounded-full transition-all duration-500 ease-out"
               style={{
@@ -13170,7 +13059,7 @@ export default function HanziSamurai() {
         </div>
 
         {/* Exercise content */}
-        <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-5 md:px-8 overflow-y-auto" style={{ animation: sentenceFeedback === 'wrong' ? 'forgeShakeWrong 0.4s ease-out' : undefined }}>
+        <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-5 md:px-8 lg:px-12 overflow-y-auto" style={{ animation: sentenceFeedback === 'wrong' ? 'forgeShakeWrong 0.4s ease-out' : undefined }}>
 
           {/* ===== CHECKPOINT ===== */}
           {forgeCheckpoint && (() => {
@@ -13179,7 +13068,7 @@ export default function HanziSamurai() {
             const accuracy = sentenceResults.length > 0 ? Math.round((correctCount / sentenceResults.length) * 100) : 0;
             const drillIcons = { cloze: '📝', ordering: '🔀', listening: '🔊', tonePick: '🎵', translationPick: '🌐', meaningInContext: '💡', extension: '🧩', transform: '🔄', hanziPick: '👁️' };
             return (
-            <div className="w-full max-w-md flex flex-col" style={{ animation: 'fadeInUp 0.4s ease-out', maxHeight: '85vh' }}>
+            <div className="w-full max-w-md lg:max-w-xl flex flex-col" style={{ animation: 'fadeInUp 0.4s ease-out', maxHeight: '85vh' }}>
               {/* Header */}
               <div className="text-center shrink-0">
                 <div className="text-4xl mb-3" style={{ filter: `drop-shadow(0 0 24px rgba(${spiceRgb},0.5))` }}>⚒️</div>
@@ -13264,11 +13153,11 @@ export default function HanziSamurai() {
 
           {/* ===== CLOZE ===== */}
           {!forgeCheckpoint && exercise && exercise.type === 'cloze' && (
-            <div className="w-full max-w-lg" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
+            <div className="w-full max-w-lg lg:max-w-2xl" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
               <div className="text-center mb-8 md:mb-6">
                 {/* Exercise type label */}
-                <div className="text-[10px] font-bold tracking-widest uppercase mb-4" style={{ color: `rgba(${spiceRgb},0.5)` }}>Fill in the blank</div>
-                <div className="text-2xl md:text-3xl font-bold text-white mb-3 leading-relaxed" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>
+                <div className="text-[10px] lg:text-xs font-bold tracking-widest uppercase mb-4" style={{ color: `rgba(${spiceRgb},0.5)` }}>Fill in the blank</div>
+                <div className="text-2xl md:text-3xl lg:text-4xl font-bold text-white mb-3 leading-relaxed" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>
                   {exercise.tokens.map((t, i) => (
                     <span key={i}>
                       {i === exercise.blankIndex ? (
@@ -13286,7 +13175,7 @@ export default function HanziSamurai() {
                   ))}
                   <span className="text-stone-500">{exercise.sentence.zh.match(/[。？！]$/)?.[0] || ''}</span>
                 </div>
-                <div className="text-stone-500 text-sm md:text-base mb-1.5">
+                <div className="text-stone-500 text-sm md:text-base lg:text-lg mb-1.5">
                   {exercise.tokens.map((t, i) => (
                     <span key={i}>
                       {i === exercise.blankIndex ? (
@@ -13298,22 +13187,22 @@ export default function HanziSamurai() {
                     </span>
                   ))}
                 </div>
-                <div className="text-stone-400 text-sm md:text-base italic">"{exercise.sentence.en}"</div>
+                <div className="text-stone-400 text-sm md:text-base lg:text-lg italic">"{exercise.sentence.en}"</div>
               </div>
 
               {!sentenceFeedback && (
-                <div className="flex flex-wrap justify-center gap-3 md:gap-4">
+                <div className="flex flex-wrap justify-center gap-3 md:gap-4 lg:gap-5">
                   {exercise.options.map((opt, i) => (
                     <button
                       key={i}
                       onClick={() => handleClozeSelect(opt, i)}
-                      className="rounded-2xl px-5 md:px-7 py-3.5 md:py-4 text-center active:scale-95 transition-all min-w-[80px] md:min-w-[96px]"
+                      className="rounded-2xl px-5 md:px-7 lg:px-8 py-3.5 md:py-4 lg:py-5 text-center active:scale-95 transition-all min-w-[80px] md:min-w-[96px] lg:min-w-[110px]"
                       style={{ background: `rgba(${spiceRgb},0.06)`, border: `1px solid rgba(${spiceRgb},0.15)`, boxShadow: `0 2px 8px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.04)` }}
                       onPointerEnter={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.5)`; e.currentTarget.style.background = `rgba(${spiceRgb},0.12)`; e.currentTarget.style.boxShadow = `0 4px 16px rgba(${spiceRgb},0.15), inset 0 1px 0 rgba(255,255,255,0.04)`; }}
                       onPointerLeave={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.15)`; e.currentTarget.style.background = `rgba(${spiceRgb},0.06)`; e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.04)'; }}
                     >
-                      <div className="text-xl md:text-2xl font-bold text-white" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{opt.hanzi}</div>
-                      <div className="text-xs md:text-sm mt-1" style={{ color: `rgba(${spiceRgb},0.6)` }}>{opt.pinyin}</div>
+                      <div className="text-xl md:text-2xl lg:text-3xl font-bold text-white" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{opt.hanzi}</div>
+                      <div className="text-xs md:text-sm lg:text-base mt-1" style={{ color: `rgba(${spiceRgb},0.6)` }}>{opt.pinyin}</div>
                     </button>
                   ))}
                 </div>
@@ -13348,7 +13237,7 @@ export default function HanziSamurai() {
             const correctTokens = exercise.tokens;
 
             return (
-              <div className="w-full max-w-lg" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
+              <div className="w-full max-w-lg lg:max-w-2xl" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
                 <div className="text-center mb-6">
                   <div className="text-[10px] font-bold tracking-widest uppercase mb-3" style={{ color: `rgba(${spiceRgb},0.5)` }}>Arrange the words</div>
                   <div className="text-white text-xl md:text-2xl font-bold leading-snug">"{exercise.sentence.en}"</div>
@@ -13439,11 +13328,11 @@ export default function HanziSamurai() {
 
           {/* ===== LISTENING ===== */}
           {!forgeCheckpoint && exercise && exercise.type === 'listening' && (
-            <div className="w-full max-w-lg" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
+            <div className="w-full max-w-lg lg:max-w-2xl" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
               <div className="text-center mb-8">
                 <div className="text-[10px] font-bold tracking-widest uppercase mb-5" style={{ color: `rgba(${spiceRgb},0.5)` }}>Listen &amp; choose</div>
                 <button
-                  onClick={() => speakChinese(exercise.audioWord)}
+                  onClick={() => AudioSystem.speak(exercise.audioWord)}
                   className="w-24 h-24 mx-auto rounded-full flex items-center justify-center transition-all active:scale-95"
                   style={{
                     background: `radial-gradient(circle, rgba(${spiceRgb},0.2) 0%, rgba(${spiceRgb},0.06) 70%)`,
@@ -13490,7 +13379,7 @@ export default function HanziSamurai() {
 
           {/* ===== TONE PICK ===== */}
           {!forgeCheckpoint && exercise && exercise.type === 'tonePick' && (
-            <div className="w-full max-w-lg" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
+            <div className="w-full max-w-lg lg:max-w-2xl" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
               <div className="text-center mb-8 md:mb-6">
                 <div className="text-[10px] font-bold tracking-widest uppercase mb-4" style={{ color: `rgba(${spiceRgb},0.5)` }}>Pick the correct tones</div>
                 <div className="text-4xl md:text-5xl font-bold text-white mb-2" style={{ fontFamily: "'Ma Shan Zheng', cursive", textShadow: `0 0 24px rgba(${spiceRgb},0.3)` }}>
@@ -13541,7 +13430,7 @@ export default function HanziSamurai() {
 
           {/* ===== TRANSLATION PICK ===== */}
           {!forgeCheckpoint && exercise && exercise.type === 'translationPick' && (
-            <div className="w-full max-w-lg" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
+            <div className="w-full max-w-lg lg:max-w-2xl" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
               <div className="text-center mb-8 md:mb-6">
                 <div className="text-[10px] font-bold tracking-widest uppercase mb-4" style={{ color: `rgba(${spiceRgb},0.5)` }}>What does this mean?</div>
                 <div className="text-2xl md:text-3xl font-bold text-white mb-2 leading-relaxed" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>
@@ -13587,7 +13476,7 @@ export default function HanziSamurai() {
 
           {/* ===== MEANING IN CONTEXT ===== */}
           {!forgeCheckpoint && exercise && exercise.type === 'meaningInContext' && (
-            <div className="w-full max-w-lg" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
+            <div className="w-full max-w-lg lg:max-w-2xl" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
               <div className="text-center mb-8 md:mb-6">
                 <div className="text-[10px] font-bold tracking-widest uppercase mb-4" style={{ color: `rgba(${spiceRgb},0.5)` }}>What does <span className="text-violet-400">{exercise.targetWord.hanzi}</span> mean here?</div>
                 <div className="text-2xl md:text-3xl font-bold text-white mb-2 leading-relaxed" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>
@@ -13670,7 +13559,7 @@ export default function HanziSamurai() {
             const allDone = sentenceFeedback !== null;
 
             return (
-              <div className="w-full max-w-lg" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
+              <div className="w-full max-w-lg lg:max-w-2xl" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
                 <div className="text-center mb-6">
                   <div className="text-[10px] font-bold tracking-widest uppercase mb-4" style={{ color: `rgba(${spiceRgb},0.5)` }}>Build step by step</div>
 
@@ -13796,7 +13685,7 @@ export default function HanziSamurai() {
             }
 
             return (
-              <div className="w-full max-w-lg" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
+              <div className="w-full max-w-lg lg:max-w-2xl" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
                 <div className="text-center mb-6">
                   <div className="text-[10px] font-bold tracking-widest uppercase mb-2" style={{ color: `rgba(${spiceRgb},0.5)` }}>Transform the sentence</div>
                   {/* Original sentence */}
@@ -13882,7 +13771,7 @@ export default function HanziSamurai() {
 
           {/* ===== HANZI PICK (confusable characters) ===== */}
           {!forgeCheckpoint && exercise && exercise.type === 'hanziPick' && (
-            <div className="w-full max-w-lg" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
+            <div className="w-full max-w-lg lg:max-w-2xl" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
               <div className="text-center mb-8 md:mb-6">
                 <div className="text-[10px] font-bold tracking-widest uppercase mb-4" style={{ color: `rgba(${spiceRgb},0.5)` }}>Pick the right hanzi</div>
                 <div className="text-lg md:text-xl text-white font-medium mb-1">{exercise.targetWord.english}</div>
@@ -14023,7 +13912,11 @@ export default function HanziSamurai() {
               tryFullscreen();
               // Dismiss stage intro on any touch (including joystick zone)
               const s = sRef.current;
-              if (s && s.stageIntro) { s.stageIntro = false; s.stageIntroFade = 30; return; }
+              if (s && s.stageIntro) {
+                s.stageIntro = false;
+                s.stageIntroFade = 30;
+                // fall through so the initial contact also activates joystick
+              }
               const touch = e.touches[0];
               const rect = e.currentTarget.getBoundingClientRect();
               joystickRef.current.active = true;
@@ -14068,16 +13961,17 @@ export default function HanziSamurai() {
           />
 
           {/* Right side: Attack + Skill buttons */}
-          <div className="absolute pointer-events-auto flex flex-col items-end gap-2" style={{ right: 'calc(8px + env(safe-area-inset-right, 0px))', bottom: 'calc(8px + env(safe-area-inset-bottom, 0px))' }}>
+          <div className="absolute pointer-events-auto flex flex-col items-end gap-2" style={{ right: `calc(${isTablet ? '16px' : '8px'} + env(safe-area-inset-right, 0px))`, bottom: `calc(${isTablet ? '16px' : '8px'} + env(safe-area-inset-bottom, 0px))` }}>
             {/* Skill buttons (2x2 grid) */}
-            <div className="grid grid-cols-2 gap-1.5">
+            <div className={`grid grid-cols-2 ${isTablet ? 'gap-3' : 'gap-1.5'}`}>
               {stageSkills.map((skill, i) => {
                 const isCharging = chargingSkillIdx === i;
                 const s = sRef.current;
                 const onCooldown = s && s.skills[i] && s.skills[i].cooldown > 0;
                 const duringIntro = s && s.stageIntro;
+                const btnSize = isTablet ? 88 : 60;
                 return (
-                  <div key={i} className="relative w-[60px] h-[60px]">
+                  <div key={i} className="relative" style={{ width: btnSize, height: btnSize }}>
                     <div
                       role="button"
                       className="w-full h-full rounded-xl flex items-center justify-center border-2"
@@ -14096,7 +13990,7 @@ export default function HanziSamurai() {
                       onTouchCancel={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchEnd(`skill${i}`); }}
                       onContextMenu={(e) => e.preventDefault()}
                     >
-                      <span style={{ color: '#fff', fontSize: sRef.current?.isReverseStage ? '13px' : '11px', lineHeight: 1.1, fontWeight: 'bold', textAlign: 'center', wordBreak: 'break-word', maxWidth: '54px', overflow: 'visible', userSelect: 'none', WebkitUserSelect: 'none', pointerEvents: 'none', fontFamily: sRef.current?.isReverseStage ? '"Noto Serif SC", serif' : undefined }}>{sRef.current?.isReverseStage ? skill.vocab.hanzi : skill.vocab.pinyin}</span>
+                      <span style={{ color: '#fff', fontSize: sRef.current?.isReverseStage ? (isTablet ? '22px' : '13px') : (isTablet ? '17px' : '11px'), lineHeight: 1.1, fontWeight: 'bold', textAlign: 'center', wordBreak: 'break-word', maxWidth: isTablet ? '78px' : '54px', overflow: 'visible', userSelect: 'none', WebkitUserSelect: 'none', pointerEvents: 'none', fontFamily: sRef.current?.isReverseStage ? '"Noto Serif SC", serif' : undefined }}>{sRef.current?.isReverseStage ? skill.vocab.hanzi : skill.vocab.pinyin}</span>
                     </div>
                     {/* Charge ring indicator — CSS animated from 0 to full over 600ms */}
                     {isCharging && (
@@ -14122,9 +14016,9 @@ export default function HanziSamurai() {
 
           {/* Voice push-to-talk button (right side, below HUD bar) — hold to speak */}
           <button
-            className={`absolute pointer-events-auto w-11 h-11 rounded-full flex items-center justify-center border-2 ${voiceHeld ? 'bg-green-700/80 border-green-400/60 animate-pulse' : 'bg-black/60 border-white/20'}`}
-            style={{ top: '60px', right: 'calc(8px + env(safe-area-inset-right, 0px))', padding: 0, fontSize: '20px', lineHeight: 1, userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}
-            onTouchStart={(e) => { e.preventDefault(); startVoiceRecognition(); playSound('scroll_collect'); }}
+            className={`absolute pointer-events-auto rounded-full flex items-center justify-center border-2 ${voiceHeld ? 'bg-green-700/80 border-green-400/60 animate-pulse' : 'bg-black/60 border-white/20'}`}
+            style={{ width: isTablet ? 56 : 44, height: isTablet ? 56 : 44, top: `${hudCssBottom}px`, right: `calc(${isTablet ? '16px' : '8px'} + env(safe-area-inset-right, 0px))`, padding: 0, fontSize: isTablet ? '24px' : '20px', lineHeight: 1, userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}
+            onTouchStart={(e) => { e.preventDefault(); startVoiceRecognition(); AudioSystem.playSound('scroll_collect'); }}
             onTouchEnd={(e) => { e.preventDefault(); stopVoiceRecognition(); }}
             onTouchCancel={(e) => { e.preventDefault(); stopVoiceRecognition(); }}
             onContextMenu={(e) => e.preventDefault()}
@@ -14139,7 +14033,7 @@ export default function HanziSamurai() {
         <div className="absolute z-30 flex items-center gap-2 pointer-events-auto" style={{ top: '60px', right: '12px' }}>
           <button
             className={`w-10 h-10 rounded-full flex items-center justify-center border-2 text-lg transition-all ${voiceHeld ? 'bg-green-700/80 border-green-400/60 animate-pulse' : 'bg-black/50 border-white/20 hover:bg-black/70 hover:border-white/40'}`}
-            onMouseDown={(e) => { e.preventDefault(); startVoiceRecognition(); playSound('scroll_collect'); }}
+            onMouseDown={(e) => { e.preventDefault(); startVoiceRecognition(); AudioSystem.playSound('scroll_collect'); }}
             onMouseUp={(e) => { e.preventDefault(); stopVoiceRecognition(); }}
             onMouseLeave={() => { if (voiceHeld) stopVoiceRecognition(); }}
             title="Hold to speak (or press V)"
@@ -14150,32 +14044,32 @@ export default function HanziSamurai() {
 
       {/* Unified notification stack — top-left under HP bar */}
       {(scrollBanners.length > 0 || dialogueCapture) && (
-        <div className="absolute flex flex-col gap-0.5 pointer-events-none z-20" style={{ left: 'calc(8px + env(safe-area-inset-left, 0px))', top: '48px' }}>
+        <div className="absolute flex flex-col gap-0.5 pointer-events-none z-20" style={{ left: `calc(${isTablet ? '16px' : '8px'} + env(safe-area-inset-left, 0px))`, top: `${hudCssBottom}px` }}>
           {scrollBanners.map((banner) => {
             const isNew = banner.isNew;
             const accent = isNew ? 'border-green-500' : 'border-blue-500';
             const highlight = isNew ? 'text-green-400' : 'text-blue-400';
             return (
-              <div key={banner.id} className={`bg-black/80 ${accent} rounded px-2 py-0.5 flex items-center gap-2 w-[180px]`} style={{ animation: 'fadeInUp 0.2s ease-out', borderLeftWidth: '3px', borderLeftStyle: 'solid' }}>
-                <span className={`text-white font-bold shrink-0 ${banner.hanzi.length <= 2 ? 'text-base' : 'text-sm'}`}>{banner.hanzi}</span>
+              <div key={banner.id} className={`bg-black/80 ${accent} rounded px-2 py-0.5 flex items-center gap-2`} style={{ width: isTablet ? 260 : 180, animation: 'fadeInUp 0.2s ease-out', borderLeftWidth: '3px', borderLeftStyle: 'solid' }}>
+                <span className={`text-white font-bold shrink-0 ${banner.hanzi.length <= 2 ? (isTablet ? 'text-xl' : 'text-base') : (isTablet ? 'text-lg' : 'text-sm')}`}>{banner.hanzi}</span>
                 <div className="min-w-0">
                   <div className="flex items-baseline gap-1">
-                    <span className={`${highlight} text-[10px] font-bold`}>{banner.pinyin}</span>
-                    <span className={`${highlight} text-[7px] uppercase opacity-50`}>{isNew ? 'NEW' : 'REVIEW'}</span>
+                    <span className={`${highlight} font-bold ${isTablet ? 'text-xs' : 'text-[10px]'}`}>{banner.pinyin}</span>
+                    <span className={`${highlight} uppercase opacity-50 ${isTablet ? 'text-[9px]' : 'text-[7px]'}`}>{isNew ? 'NEW' : 'REVIEW'}</span>
                   </div>
-                  <p className="text-stone-400 text-[8px] truncate">{banner.english}</p>
+                  <p className={`text-stone-400 truncate ${isTablet ? 'text-[10px]' : 'text-[8px]'}`}>{banner.english}</p>
                 </div>
               </div>
             );
           })}
           {dialogueCapture && (
-            <div key={dialogueCapture.key} className="bg-black/80 border-amber-500 rounded px-2 py-1 w-[180px]" style={{ animation: 'fadeInUp 0.2s ease-out', borderLeftWidth: '3px', borderLeftStyle: 'solid' }}>
-              <div className="text-white font-bold text-sm leading-snug">{dialogueCapture.hanzi}</div>
+            <div key={dialogueCapture.key} className="bg-black/80 border-amber-500 rounded px-2 py-1" style={{ width: isTablet ? 260 : 180, animation: 'fadeInUp 0.2s ease-out', borderLeftWidth: '3px', borderLeftStyle: 'solid' }}>
+              <div className={`text-white font-bold leading-snug ${isTablet ? 'text-lg' : 'text-sm'}`}>{dialogueCapture.hanzi}</div>
               <div className="flex items-baseline gap-1">
-                <span className="text-amber-400 text-[10px] font-bold">{dialogueCapture.pinyin}</span>
-                {dialogueCapture.isNew && <span className="text-amber-400 text-[7px] uppercase opacity-50">NEW</span>}
+                <span className={`text-amber-400 font-bold ${isTablet ? 'text-xs' : 'text-[10px]'}`}>{dialogueCapture.pinyin}</span>
+                {dialogueCapture.isNew && <span className={`text-amber-400 uppercase opacity-50 ${isTablet ? 'text-[9px]' : 'text-[7px]'}`}>NEW</span>}
               </div>
-              <div className="text-stone-400 text-[8px]">{dialogueCapture.english}</div>
+              <div className={`text-stone-400 ${isTablet ? 'text-[10px]' : 'text-[8px]'}`}>{dialogueCapture.english}</div>
             </div>
           )}
         </div>
@@ -14217,6 +14111,13 @@ export default function HanziSamurai() {
 
       {/* UI fade overlay — synced to screenFade via ref for zero re-renders */}
       <div ref={uiFadeRef} className="absolute inset-0 pointer-events-none z-[60]" style={{ background: '#000', opacity: 0 }} />
+
+      {/* Save error toast */}
+      {saveWarning && (
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[100] bg-red-900/90 text-red-200 text-xs px-4 py-2 rounded-lg border border-red-700/50 shadow-lg" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
+          ⚠ {saveWarning}
+        </div>
+      )}
     </div>
   );
 }
