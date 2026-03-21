@@ -92,7 +92,7 @@ const HSK_GRAMMAR = [
   },
   {
     id: 'measure_words',
-    title: 'Counting things — the counter word between number and noun',
+    title: 'Counting things (number + counter + noun)',
     hsk: 1,
     wordsRequired: 160,
     function: 'Every noun needs a measure word inserted between the number and the noun',
@@ -120,7 +120,7 @@ const HSK_GRAMMAR = [
   },
   {
     id: 'de_possession',
-    title: 'Showing ownership and describing nouns (的)',
+    title: 'Ownership and description (的)',
     hsk: 1,
     wordsRequired: 210,
     function: "Link an owner or modifier to a noun, like English 's",
@@ -180,7 +180,7 @@ const HSK_GRAMMAR = [
   },
   {
     id: 'degree_complement',
-    title: 'Saying how well something is done (得)',
+    title: 'How well it was done (得)',
     hsk: 2,
     wordsRequired: 320,
     function: 'Describe the quality or degree of an action using 得',
@@ -194,7 +194,7 @@ const HSK_GRAMMAR = [
   },
   {
     id: 'duration_after_verb',
-    title: 'Saying how long something lasted',
+    title: 'How long it lasted',
     hsk: 2,
     wordsRequired: 350,
     function: 'Express duration by placing a time span directly after the verb',
@@ -208,7 +208,7 @@ const HSK_GRAMMAR = [
   },
   {
     id: 'progressive_zai',
-    title: 'Saying something is happening right now (在)',
+    title: 'Happening right now (在)',
     hsk: 2,
     wordsRequired: 380,
     function: 'Mark an action as currently in progress using 在',
@@ -222,7 +222,7 @@ const HSK_GRAMMAR = [
   },
   {
     id: 'result_completion',
-    title: 'Showing an action was fully completed (完, 好)',
+    title: 'Finished completely (完, 好)',
     hsk: 2,
     wordsRequired: 410,
     function: 'Attach a completion result to show the action finished or reached a good state',
@@ -236,7 +236,7 @@ const HSK_GRAMMAR = [
   },
   {
     id: 'result_perception',
-    title: 'Showing you saw, heard, or found something (见, 到, 懂)',
+    title: 'Saw it, heard it, understood it (见, 到, 懂)',
     hsk: 2,
     wordsRequired: 440,
     function: 'Attach a perception or arrival result to show what the action achieved',
@@ -250,7 +250,7 @@ const HSK_GRAMMAR = [
   },
   {
     id: 'shi_de_emphasis',
-    title: 'Highlighting when, where, or how something happened (是…的)',
+    title: 'Stressing when or how it happened (是…的)',
     hsk: 2,
     wordsRequired: 470,
     function: 'Put focus on one specific detail of a past event',
@@ -264,7 +264,7 @@ const HSK_GRAMMAR = [
   },
   {
     id: 'separable_verbs',
-    title: 'Verb-object pairs that split apart',
+    title: 'Words that split when you add details',
     hsk: 2,
     wordsRequired: 500,
     function: 'Verb-object compounds must be separated when you insert 了, 过, or a modifier',
@@ -278,7 +278,7 @@ const HSK_GRAMMAR = [
   },
   {
     id: 'yue_lai_yue',
-    title: 'Getting more and more (越来越)',
+    title: 'More and more (越来越)',
     hsk: 2,
     wordsRequired: 530,
     function: 'Express a gradual increase or ongoing change',
@@ -348,7 +348,7 @@ const HSK_GRAMMAR = [
   },
   {
     id: 'frequency_adverbs',
-    title: 'Saying how often something happens',
+    title: 'How often (always, sometimes, never)',
     hsk: 2,
     wordsRequired: 680,
     function: 'Place frequency adverbs before the verb to express always, often, sometimes, or never',
@@ -366,7 +366,7 @@ const HSK_GRAMMAR = [
   // ═══════════════════════════════════════════════════════════
   {
     id: 'ba_construction',
-    title: 'Moving the object first to spotlight what happens to it (把)',
+    title: 'What happened to it (把)',
     hsk: 3,
     wordsRequired: 720,
     function: 'Front a definite object before the verb to emphasize its fate',
@@ -380,7 +380,7 @@ const HSK_GRAMMAR = [
   },
   {
     id: 'bei_passive',
-    title: 'Something was done TO the subject (被)',
+    title: 'It was done to me (被)',
     hsk: 3,
     wordsRequired: 800,
     function: 'Express that the subject received an action — passive voice',
@@ -394,7 +394,7 @@ const HSK_GRAMMAR = [
   },
   {
     id: 'direction_complements',
-    title: 'Showing which way movement goes (来/去)',
+    title: 'Coming toward or going away (来/去)',
     hsk: 3,
     wordsRequired: 880,
     function: 'Attach 来 or 去 to a verb to show movement toward or away from the speaker',
@@ -408,7 +408,7 @@ const HSK_GRAMMAR = [
   },
   {
     id: 'potential_complement',
-    title: 'Can you achieve the result or not? (V得/V不)',
+    title: 'Can you manage it or not? (V得/V不)',
     hsk: 3,
     wordsRequired: 960,
     function: 'Insert 得 or 不 between a verb and its result to say whether the result is achievable',
@@ -422,7 +422,7 @@ const HSK_GRAMMAR = [
   },
   {
     id: 'guo_experience',
-    title: 'Saying you have experienced something in your life (过)',
+    title: 'Things you\'ve done before (过)',
     hsk: 3,
     wordsRequired: 1040,
     function: 'Use 过 after a verb to mark a lifetime experience',
@@ -436,7 +436,7 @@ const HSK_GRAMMAR = [
   },
   {
     id: 'zhe_ongoing_state',
-    title: 'Describing a state that is still in effect (着)',
+    title: 'A state still in progress (着)',
     hsk: 3,
     wordsRequired: 1120,
     function: 'Use 着 after a verb to show a resulting state that continues',
@@ -450,7 +450,7 @@ const HSK_GRAMMAR = [
   },
   {
     id: 'suiran_danshi',
-    title: '"Although X, but Y" — acknowledging and contrasting (虽然…但是)',
+    title: 'Although X, but Y (虽然…但是)',
     hsk: 3,
     wordsRequired: 1200,
     function: 'Acknowledge one fact while asserting a contrasting one',
@@ -464,7 +464,7 @@ const HSK_GRAMMAR = [
   },
   {
     id: 'yinwei_suoyi',
-    title: '"Because X, so Y" — cause and effect (因为…所以)',
+    title: 'Because X, so Y (因为…所以)',
     hsk: 3,
     wordsRequired: 1280,
     function: 'Express a reason and its result across two clauses',
@@ -478,7 +478,7 @@ const HSK_GRAMMAR = [
   },
   {
     id: 'budan_erqie',
-    title: '"Not only X, but also Y" — adding and escalating (不但…而且)',
+    title: 'Not only X, but also Y (不但…而且)',
     hsk: 3,
     wordsRequired: 1360,
     function: 'Add a second point that is stronger or more surprising than the first',
@@ -492,7 +492,7 @@ const HSK_GRAMMAR = [
   },
   {
     id: 'cai_vs_jiu',
-    title: 'Earlier than expected vs. later than expected (就 / 才)',
+    title: 'Sooner than expected / later than expected (就 / 才)',
     hsk: 3,
     wordsRequired: 1460,
     function: 'Express whether something happened sooner or later than the speaker expected',
