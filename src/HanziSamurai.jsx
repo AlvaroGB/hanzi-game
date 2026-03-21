@@ -14799,16 +14799,35 @@ export default function HanziSamurai() {
             const isNew = banner.isNew;
             const accent = isNew ? 'border-green-500' : 'border-blue-500';
             const highlight = isNew ? 'text-green-400' : 'text-blue-400';
+            // Pick best example sentence for first-encounter words
+            let exSentence = null;
+            if (isNew) {
+              const sents = (EXAMPLE_SENTENCES[banner.id] || []).filter(s => s.zh.includes(banner.hanzi));
+              const preferred = sents.filter(s => {
+                const hits = (s.zh.match(new RegExp(banner.hanzi, 'g')) || []).length;
+                return hits === 1 && s.zh.length <= 12;
+              });
+              exSentence = (preferred.length > 0 ? preferred : sents).sort((a, b) => a.zh.length - b.zh.length)[0] || null;
+            }
             return (
-              <div key={banner.id} className={`bg-black/80 ${accent} rounded px-2 py-0.5 flex items-center gap-2`} style={{ width: isTablet ? 260 : 180, animation: 'fadeInUp 0.2s ease-out', borderLeftWidth: '3px', borderLeftStyle: 'solid' }}>
-                <span className={`text-white font-bold shrink-0 ${banner.hanzi.length <= 2 ? (isTablet ? 'text-xl' : 'text-base') : (isTablet ? 'text-lg' : 'text-sm')}`}>{banner.hanzi}</span>
-                <div className="min-w-0">
-                  <div className="flex items-baseline gap-1">
-                    <span className={`${highlight} font-bold ${isTablet ? 'text-xs' : 'text-[10px]'}`}>{banner.pinyin}</span>
-                    <span className={`${highlight} uppercase opacity-50 ${isTablet ? 'text-[9px]' : 'text-[7px]'}`}>{isNew ? 'NEW' : 'REVIEW'}</span>
+              <div key={banner.id} className={`bg-black/80 ${accent} rounded px-2 py-1 flex flex-col`} style={{ width: isTablet ? 260 : 180, animation: 'fadeInUp 0.2s ease-out', borderLeftWidth: '3px', borderLeftStyle: 'solid' }}>
+                <div className="flex items-center gap-2">
+                  <span className={`text-white font-bold shrink-0 ${banner.hanzi.length <= 2 ? (isTablet ? 'text-xl' : 'text-base') : (isTablet ? 'text-lg' : 'text-sm')}`}>{banner.hanzi}</span>
+                  <div className="min-w-0">
+                    <div className="flex items-baseline gap-1">
+                      <span className={`${highlight} font-bold ${isTablet ? 'text-xs' : 'text-[10px]'}`}>{banner.pinyin}</span>
+                      <span className={`${highlight} uppercase opacity-50 ${isTablet ? 'text-[9px]' : 'text-[7px]'}`}>{isNew ? 'NEW' : 'REVIEW'}</span>
+                    </div>
+                    <p className={`text-stone-400 truncate ${isTablet ? 'text-[10px]' : 'text-[8px]'}`}>{banner.english}</p>
                   </div>
-                  <p className={`text-stone-400 truncate ${isTablet ? 'text-[10px]' : 'text-[8px]'}`}>{banner.english}</p>
                 </div>
+                {exSentence && (
+                  <div style={{ borderTop: '1px solid rgba(200,170,100,0.15)', marginTop: '3px', paddingTop: '3px' }}>
+                    <p className={`text-amber-100/60 truncate ${isTablet ? 'text-[10px]' : 'text-[9px]'}`} style={{ fontFamily: '"Noto Serif SC", serif' }}>{exSentence.zh}</p>
+                    <p className={`text-stone-500 truncate ${isTablet ? 'text-[9px]' : 'text-[7px]'}`}>{exSentence.py}</p>
+                    <p className={`text-stone-600 truncate ${isTablet ? 'text-[8px]' : 'text-[7px]'}`}>{exSentence.en}</p>
+                  </div>
+                )}
               </div>
             );
           })}
