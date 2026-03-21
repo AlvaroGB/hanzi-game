@@ -1622,7 +1622,7 @@ const _drawScroll = (ctx, s, frame) => {
   // Hanzi character - high contrast black on white (centered both horizontally and vertically)
   const hanziFontSize = hanziLen <= 2 ? 18 : hanziLen === 3 ? 14 : 12;
   ctx.fillStyle = '#1a1a2e';
-  ctx.font = `bold ${hanziFontSize}px serif`;
+  ctx.font = `bold ${hanziFontSize}px "Noto Serif SC", serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(s.hanzi, centerX, sy + scrollH / 2 + 2);  // +2 accounts for rod offset
