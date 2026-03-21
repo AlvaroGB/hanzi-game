@@ -38,6 +38,7 @@ export const SKILL_PARAMS = {
   recall:      { initialIntervals: [1, 3], easeFloor: 1.3, easeBonus: 0 },
   recognition: { initialIntervals: [1, 6], easeFloor: 1.5, easeBonus: 0.15 },
   listening:   { initialIntervals: [1, 4], easeFloor: 1.3, easeBonus: 0.05 },
+  production:  { initialIntervals: [1, 2], easeFloor: 1.2, easeBonus: -0.05 },
 };
 
 // SM-2 with per-skill tuning parameters
@@ -63,13 +64,17 @@ export const sm2UpdateTuned = (card, quality, params = {}) => {
 export const isMultiEntry = (entry) =>
   entry != null && typeof entry.recall === 'object' && entry.recall !== null;
 
+// All skill names in the multi-entry
+export const ALL_SKILLS = ['recall', 'recognition', 'listening', 'production'];
+
 // Create a full multi-dimensional entry
 export const newMultiSrsEntry = () => ({
   recall:      newSrsCard(),
   recognition: newSrsCard(),
   listening:   newSrsCard(),
+  production:  newSrsCard(),
   context:     { isolationHits: 0, isolationMisses: 0, contextHits: 0, contextMisses: 0 },
-  speed:       { recall: null, recognition: null, listening: null },
+  speed:       { recall: null, recognition: null, listening: null, production: null },
   confusedWith: {},
   lastSeen: 0,
 });
@@ -89,6 +94,7 @@ const adjustQualityForSpeed = (quality, responseTimeMs, skill) => {
     recall:      { fast: 3000, slow: 12000 },
     recognition: { fast: 2000, slow: 8000 },
     listening:   { fast: 4000, slow: 15000 },
+    production:  { fast: 4000, slow: 15000 },
   };
   const t = thresholds[skill] || thresholds.recall;
   if (responseTimeMs < t.fast && quality < 5) return Math.min(5, quality + 0.5);
@@ -102,6 +108,7 @@ const adjustQualityForSpeed = (quality, responseTimeMs, skill) => {
 export const updateSrsSkill = (entry, skill, quality, options = {}) => {
   const e = isMultiEntry(entry) ? { ...entry,
     recall: { ...entry.recall }, recognition: { ...entry.recognition }, listening: { ...entry.listening },
+    production: { ...(entry.production || newSrsCard()) },
     context: { ...entry.context }, speed: { ...entry.speed },
     confusedWith: { ...(entry.confusedWith || {}) },
   } : newMultiSrsEntry();
@@ -113,8 +120,8 @@ export const updateSrsSkill = (entry, skill, quality, options = {}) => {
   const params = SKILL_PARAMS[skill] || {};
   e[skill] = sm2UpdateTuned(e[skill], adjustedQuality, params);
 
-  // 3. Update top-level lastSeen (max across all 3 skills)
-  e.lastSeen = Math.max(e.recall.lastSeen, e.recognition.lastSeen, e.listening.lastSeen);
+  // 3. Update top-level lastSeen (max across all 4 skills)
+  e.lastSeen = Math.max(e.recall.lastSeen, e.recognition.lastSeen, e.listening.lastSeen, e.production.lastSeen);
 
   // 4. Context vs isolation tracking
   if (options.isContext !== undefined) {
@@ -143,12 +150,43 @@ export const updateSrsSkill = (entry, skill, quality, options = {}) => {
   return e;
 };
 
+// Shared SRS update for multi-meaning words (same hanzi, different meanings).
+// For recognition: apply same update to ALL siblings (same hanzi).
+// For listening: apply same update to siblings with identical pinyin (skip polyphonics).
+// recall and production are meaning-specific — NOT shared.
+// allVocab: array of all vocab objects; hanziToIds: { hanzi → [id, ...] }
+export const updateSrsSkillWithSiblings = (srsMap, vocabId, skill, quality, options = {}, allVocab, hanziToIds) => {
+  const updated = { ...srsMap };
+  // Update primary entry
+  updated[vocabId] = updateSrsSkill(updated[vocabId], skill, quality, options);
+
+  if (!allVocab || !hanziToIds) return updated;
+  const vocab = allVocab.find(v => v.id === vocabId);
+  if (!vocab) return updated;
+
+  const siblingIds = (hanziToIds[vocab.hanzi] || []).filter(id => id !== vocabId);
+  for (const sibId of siblingIds) {
+    if (!updated[sibId] || !(updated[sibId].lastSeen > 0)) continue; // only update studied entries
+    if (skill === 'recognition') {
+      updated[sibId] = updateSrsSkill(updated[sibId], skill, quality, options);
+    } else if (skill === 'listening') {
+      const sibVocab = allVocab.find(v => v.id === sibId);
+      if (sibVocab && sibVocab.pinyin === vocab.pinyin) {
+        updated[sibId] = updateSrsSkill(updated[sibId], skill, quality, options);
+      }
+    }
+    // recall and production are NOT shared
+  }
+  return updated;
+};
+
 // Get composite mastery level (0-5) for display purposes
 export const getDisplayMastery = (entry) => {
   if (!entry) return 0;
   if (isMultiEntry(entry)) {
-    // Mastery = average of all 3 skills (shows progress as any skill improves)
-    const reps = Math.round((entry.recall.repetitions + entry.recognition.repetitions + entry.listening.repetitions) / 3);
+    // Mastery = average of all 4 skills (shows progress as any skill improves)
+    const prodReps = (entry.production || newSrsCard()).repetitions;
+    const reps = Math.round((entry.recall.repetitions + entry.recognition.repetitions + entry.listening.repetitions + prodReps) / 4);
     return Math.min(5, Math.floor(reps / 2));
   }
   // Flat v6 card
@@ -169,6 +207,7 @@ export const getWeakestSkill = (entry) => {
     recall:      skillScore(entry.recall),
     recognition: skillScore(entry.recognition),
     listening:   skillScore(entry.listening),
+    production:  skillScore(entry.production || newSrsCard()),
   };
   return Object.entries(scores).sort((a, b) => b[1] - a[1])[0][0];
 };
@@ -193,7 +232,7 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredS
     if (isMultiEntry(entry) && entry.context) {
       const isoTotal = entry.context.isolationHits + entry.context.isolationMisses;
       const ctxTotal = entry.context.contextHits + entry.context.contextMisses;
-      if (isoTotal >= 3 && ctxTotal >= 2) {
+      if (isoTotal >= 2 && ctxTotal >= 1) {
         const isoRate = entry.context.isolationHits / isoTotal;
         const ctxRate = entry.context.contextHits / ctxTotal;
         if (isoRate > 0.7 && ctxRate < 0.5) contextBonus = 2;
@@ -216,11 +255,11 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredS
 
   const result = scored.slice(0, count);
   const coreIds = new Set(result.map(s => s.v.id));
-  const skillCounts = { recall: 0, recognition: 0, listening: 0 };
+  const skillCounts = { recall: 0, recognition: 0, listening: 0, production: 0 };
   result.forEach(s => skillCounts[s.weakest]++);
 
   // Recommended mode: the skill that most cards are weakest in
-  const modeMap = { recall: 'activeRecall', recognition: 'recognition', listening: 'listening' };
+  const modeMap = { recall: 'activeRecall', recognition: 'recognition', listening: 'listening', production: 'activeRecall' };
   const topSkill = Object.entries(skillCounts).sort((a, b) => b[1] - a[1])[0][0];
 
   // Build batches: group cards by weakest skill, sorted largest batch first
@@ -379,8 +418,9 @@ export const applyCrossWordBonus = (srsMap, vocabId, quality, antonymMap, synony
     if (!isMultiEntry(rel)) continue;
     const nudged = { ...rel,
       recall: { ...rel.recall }, recognition: { ...rel.recognition }, listening: { ...rel.listening },
+      production: { ...(rel.production || newSrsCard()) },
     };
-    ['recall', 'recognition', 'listening'].forEach(skill => {
+    ['recall', 'recognition', 'listening', 'production'].forEach(skill => {
       if (nudged[skill].nextReview > now) {
         const remaining = nudged[skill].nextReview - now;
         nudged[skill].nextReview = now + Math.round(remaining * 0.9);
