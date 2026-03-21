@@ -91,6 +91,27 @@ const CONFUSABLE_PAIRS = [
   ['香','杏'],['香','杳'],['乡','幺'],['辛','幸'],['杏','杳'],['戌','戉'],
   ['压','庄'],['昜','易'],['冶','治'],['義','羲'],['因','闲'],
   ['匀','勺'],['暂','哲'],['住','隹'],
+  // 日/目/口 group
+  ['日','目'],['口','日'],['口','目'],
+  // 大/太/天/夫 group (大 itself was missing)
+  ['大','太'],['大','天'],['大','夫'],
+  // 木/本/末/未/术 group
+  ['木','本'],['木','末'],['木','未'],['木','术'],
+  ['本','末'],['本','未'],
+  // 少/小
+  ['少','小'],
+  // 月/用
+  ['月','用'],
+  // 力/刀
+  ['力','刀'],
+  // 又/友
+  ['又','友'],
+  // 工/土/士
+  ['工','土'],['工','士'],
+  // 们/门
+  ['们','门'],
+  // 星 group
+  ['星','是'],['星','晶'],['星','昆'],
 ];
 
 // ── Build bidirectional map: char → Set<confusable chars> ──
@@ -157,12 +178,16 @@ const CHAR_PINYIN = {
   '托':'tuō','拖':'tuō','玉':'yù','㓁':'wān','往':'wǎng','住':'zhù','尢':'wāng','冘':'yín',
   '尤':'yóu','朱':'zhū','微':'wēi','我':'wǒ','找':'zhǎo','乂':'yì','㐅':'wǔ','咸':'xián',
   '幺':'yāo','昜':'yáng','易':'yì','冶':'yě','治':'zhì','義':'yì','羲':'xī','暂':'zàn','哲':'zhé',
+  '晶':'jīng','昆':'kūn',
 };
 
 // For a vocab word, get confusable info per character (enriched with pinyin/english from vocab)
 export function getConfusablesForWord(hanzi, vocabById) {
   const result = [];
+  const seen = new Set();
   for (const ch of hanzi) {
+    if (seen.has(ch)) continue;
+    seen.add(ch);
     const confSet = CONFUSABLE_MAP.get(ch);
     if (confSet && confSet.size > 0) {
       const enriched = [...confSet].map(cf => {
