@@ -202,6 +202,7 @@ export default function MainMenu({
                 style={{ background: '#a52422', color: '#f5e6d0', borderLeft: '3px solid #d4442e', ...(studiedWords === 0 ? { animation: 'gentlePulse 2s ease-in-out infinite' } : {}) }}
               >
                 <span className="block">⚔️ Journey</span>
+                <span className="block font-normal" style={{ fontSize: '10px', color: 'rgba(245,230,208,0.6)', marginTop: '1px' }}>Progress through stages, unlock new vocabulary</span>
                 {studiedWords === 0 && <span className="block text-[9px] font-normal opacity-70">← Start here</span>}
               </button>
             )}
@@ -274,15 +275,22 @@ export default function MainMenu({
               disabled={!canEndless}
               className={`h-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
               style={{
-                background: canEndless ? '#2a1a4a' : '#2a1a12',
-                color: canEndless ? '#d0b8f0' : '#5a4a3a',
-                borderLeft: canEndless ? '3px solid #7040b0' : '3px solid #3a2a1a',
+                background: canEndless ? '#2a1a4a' : '#1a1220',
+                color: canEndless ? '#d0b8f0' : '#9080a8',
+                borderLeft: canEndless ? '3px solid #7040b0' : '3px solid #4a3a5a',
                 cursor: canEndless ? 'pointer' : 'not-allowed',
-                opacity: canEndless ? 1 : 0.5,
               }}
             >
               <span className="block">🔮 Visions</span>
-              {!canEndless && <span className="block text-[9px] font-normal" style={{ color: '#5a4a3a' }}>{studiedWords}/15 · Play Journey ⚔️</span>}
+              <span className="block font-normal" style={{ fontSize: '10px', color: canEndless ? '#9a88c8' : '#7a6a8a', marginTop: '1px' }}>Multi-dimensional review — recall, listening, and recognition in one session</span>
+              {!canEndless && (
+                <>
+                  <div style={{ marginTop: '5px', background: '#2a1a3a', borderRadius: '3px', height: '3px', overflow: 'hidden' }}>
+                    <div style={{ width: `${Math.min((studiedWords / 15) * 100, 100)}%`, background: '#c8a050', borderRadius: '3px', height: '100%' }} />
+                  </div>
+                  <span className="block font-normal" style={{ fontSize: '9px', color: '#8a7a68', marginTop: '3px' }}>🔒 {15 - studiedWords} more words to unlock</span>
+                </>
+              )}
             </button>
 
             {/* Forge — dark indigo */}
@@ -296,15 +304,22 @@ export default function MainMenu({
                   disabled={!canForge}
                   className={`h-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
                   style={{
-                    background: canForge ? '#1a2a4a' : '#2a1a12',
-                    color: canForge ? '#c0d0f0' : '#5a4a3a',
-                    borderLeft: canForge ? '3px solid #4060a0' : '3px solid #3a2a1a',
+                    background: canForge ? '#1a2a4a' : '#101820',
+                    color: canForge ? '#c0d0f0' : '#8090a8',
+                    borderLeft: canForge ? '3px solid #4060a0' : '3px solid #2a3a5a',
                     cursor: canForge ? 'pointer' : 'not-allowed',
-                    opacity: canForge ? 1 : 0.5,
                   }}
                 >
                   <span className="block">⚒️ Forge</span>
-                  {!canForge && <span className="block text-[9px] font-normal" style={{ color: '#5a4a3a' }}>{studiedWords}/50 · Play Journey ⚔️</span>}
+                  <span className="block font-normal" style={{ fontSize: '10px', color: canForge ? '#8090c0' : '#6a7888', marginTop: '1px' }}>Build real sentences. Move from knowing words to using them</span>
+                  {!canForge && (
+                    <>
+                      <div style={{ marginTop: '5px', background: '#1a2a3a', borderRadius: '3px', height: '3px', overflow: 'hidden' }}>
+                        <div style={{ width: `${Math.min((studiedWords / 50) * 100, 100)}%`, background: '#c8a050', borderRadius: '3px', height: '100%' }} />
+                      </div>
+                      <span className="block font-normal" style={{ fontSize: '9px', color: '#8a7a68', marginTop: '3px' }}>🔒 {50 - studiedWords} more words to unlock</span>
+                    </>
+                  )}
                 </button>
               );
             })()}
@@ -315,7 +330,8 @@ export default function MainMenu({
               className={`h-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
               style={{ background: '#1a3a2a', color: '#a0d0b0', borderLeft: '3px solid #308050' }}
             >
-              📖 Library
+              <span className="block">📖 Library</span>
+              <span className="block font-normal" style={{ fontSize: '10px', color: '#6aa080', marginTop: '1px' }}>Browse all your learned words and review progress</span>
             </button>
           </div>
 
