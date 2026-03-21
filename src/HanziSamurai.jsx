@@ -8483,39 +8483,59 @@ export default function HanziSamurai() {
       ];
       const modeDescs = { activeRecall: 'Active Recall', recognition: 'Recognition', listening: 'Listening' };
       return (
-        <div className="w-screen bg-gradient-to-b from-stone-950 via-stone-900 to-stone-950 flex flex-col" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
+        <div className="w-screen relative flex flex-col items-center justify-center overflow-hidden"
+          style={{ height: vvHeight ? `${vvHeight}px` : '100dvh', background: 'radial-gradient(ellipse at 50% 25%, rgba(109,40,217,0.1) 0%, transparent 65%), linear-gradient(180deg, #0c0a09 0%, #1c1917 60%, #0c0a09 100%)', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
           <style>{`
-            .visions-card { perspective: 1200px; }
-            .visions-card-inner { transition: transform 0.55s cubic-bezier(0.175, 0.885, 0.32, 1.275); transform-style: preserve-3d; position: relative; }
-            .visions-card-inner.flipped { transform: rotateY(180deg); }
-            .visions-card-front, .visions-card-back { backface-visibility: hidden; position: absolute; width: 100%; height: 100%; top: 0; left: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 1rem; }
-            .visions-card-back { transform: rotateY(180deg); justify-content: flex-start; }
-            .visions-back-scroll { scrollbar-width: none; -ms-overflow-style: none; }
-            .visions-back-scroll::-webkit-scrollbar { display: none; }
+            @keyframes visionsIntroReveal { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
           `}</style>
-          {/* Header */}
-          <div className="px-4 md:px-8 lg:px-10 py-3 md:py-4 border-b border-stone-700/50 shrink-0">
-            <div className="flex justify-between items-center max-w-lg lg:max-w-2xl mx-auto">
-              <button onClick={() => setGameState('menu')} className="text-stone-500 hover:text-stone-300 transition-colors p-1">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
-              </button>
-              <div className="text-center">
-                <span className="text-violet-300 text-sm md:text-base lg:text-lg font-bold tracking-wider" style={{ fontFamily: "'Cinzel', serif" }}>VISIONS</span>
-              </div>
-              <div className="w-6" />
-            </div>
+
+          {/* Ink-wash background glyph */}
+          <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center pointer-events-none select-none overflow-hidden" style={{ marginTop: '-8%' }}>
+            <span style={{ fontFamily: "'Ma Shan Zheng', cursive", fontSize: 'clamp(260px, 65vw, 460px)', color: 'rgba(109,40,217,0.038)', lineHeight: 1, userSelect: 'none' }}>幻</span>
           </div>
-          {/* Mode cards */}
-          <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 lg:px-10 gap-3 md:gap-4 max-w-lg lg:max-w-2xl mx-auto w-full">
-            <p className="text-stone-500 text-xs md:text-sm mb-2">Choose your training mode</p>
-            {/* Smart Mix — primary option */}
+
+          {/* Back button */}
+          <button onClick={() => setGameState('menu')} className="absolute top-4 left-4 text-stone-600 hover:text-stone-400 transition-colors p-2 z-10">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
+          </button>
+
+          {/* Main content */}
+          <div className="relative z-10 flex flex-col items-center px-6 max-w-xs md:max-w-sm w-full" style={{ animation: 'visionsIntroReveal 0.55s ease-out' }}>
+
+            {/* Hero title */}
+            <div className="text-center mb-6 md:mb-8">
+              <div style={{ fontFamily: "'Ma Shan Zheng', cursive", fontSize: 'clamp(70px, 18vw, 104px)', color: 'rgba(196,181,253,0.9)', textShadow: '0 0 60px rgba(139,92,246,0.22), 0 2px 4px rgba(0,0,0,0.6)', lineHeight: 1, letterSpacing: '-0.02em' }}>幻境</div>
+              <div className="text-violet-400/50 tracking-[0.4em] text-[10px] md:text-[11px] font-semibold uppercase mt-2" style={{ fontFamily: "'Cinzel', serif" }}>VISIONS</div>
+              <p className="text-stone-600 text-[11px] mt-2 tracking-wide">Spaced repetition · Flash card review</p>
+            </div>
+
+            {/* Stats panel */}
             {totalSmartCards > 0 && (
+              <div className="flex items-stretch gap-px mb-6 md:mb-7 w-full rounded-xl overflow-hidden" style={{ border: '1px solid rgba(139,92,246,0.12)', background: 'rgba(0,0,0,0.25)' }}>
+                <div className="flex-1 py-3 text-center">
+                  <div className="text-xl font-bold text-violet-300" style={{ fontFamily: "'Cinzel', serif" }}>{totalSmartCards}</div>
+                  <div className="text-[9px] text-stone-600 uppercase tracking-wider mt-0.5">due</div>
+                </div>
+                <div className="w-px bg-stone-800/60" />
+                <div className="flex-1 py-3 text-center">
+                  <div className="text-xl font-bold text-amber-300/70" style={{ fontFamily: "'Cinzel', serif" }}>{studiedCountForGrammar}</div>
+                  <div className="text-[9px] text-stone-600 uppercase tracking-wider mt-0.5">studied</div>
+                </div>
+                <div className="w-px bg-stone-800/60" />
+                <div className="flex-1 py-3 text-center">
+                  <div className="text-xl font-bold text-stone-400" style={{ fontFamily: "'Cinzel', serif" }}>{smartBatches ? smartBatches.length : 1}</div>
+                  <div className="text-[9px] text-stone-600 uppercase tracking-wider mt-0.5">rounds</div>
+                </div>
+              </div>
+            )}
+
+            {/* Primary CTA — Smart Mix */}
+            {totalSmartCards > 0 ? (
               <button
                 onClick={() => {
                   if (!smartBatches || smartBatches.length === 0) return;
-                  // Concatenate all batch cards in order; store boundaries for mode switching
                   const allCards = [];
-                  const boundaries = []; // [{startIdx, mode, skill, count}]
+                  const boundaries = [];
                   let idx = 0;
                   for (const b of smartBatches) {
                     boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length });
@@ -8532,67 +8552,58 @@ export default function HanziSamurai() {
                   setVisionsTransitioning(false);
                   setVisionsResults([]);
                   setVisionsDrillIntro({ mode: boundaries[0].mode, skill: boundaries[0].skill });
-                  // Drill intro dismissed by tap (see overlay onClick)
                   visionsAutoPlayRef.current = -1;
                   visionsCardStartRef.current = Date.now();
                 }}
-                className="w-full py-4 md:py-5 px-5 md:px-6 rounded-xl text-left transition-all hover:brightness-110 bg-gradient-to-r from-amber-950/60 to-stone-950"
-                style={{ border: '1px solid rgba(217,169,78,0.5)', boxShadow: '0 0 24px rgba(217,169,78,0.12)' }}
+                className="w-full py-4 rounded-2xl font-semibold tracking-[0.18em] text-sm mb-5 transition-all hover:brightness-110 active:scale-[0.98]"
+                style={{ background: 'linear-gradient(135deg, rgba(139,92,246,0.75), rgba(109,40,217,0.65))', color: 'rgba(237,233,254,0.95)', boxShadow: '0 4px 28px rgba(139,92,246,0.22), 0 0 0 1px rgba(139,92,246,0.18)', border: 'none', textShadow: '0 1px 2px rgba(0,0,0,0.3)', fontFamily: "'Cinzel', serif" }}
               >
-                <div className="flex items-center gap-3">
-                  <span className="text-2xl">✨</span>
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-amber-200 font-bold text-sm md:text-base">Smart Mix</span>
-                      <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-wider text-amber-400 bg-amber-900/40 px-1.5 py-0.5 rounded">Recommended</span>
-                    </div>
-                    <span className="block text-stone-500 text-xs md:text-sm">Optimal practice — skills grouped in batches</span>
-                    <span className="block text-amber-400/50 text-[10px] md:text-xs mt-0.5">{totalSmartCards} cards: {smartBatches.map(b => `${b.cards.length} ${modeDescs[b.mode]}`).join(', ')}</span>
-                  </div>
-                </div>
+                BEGIN · 开始
               </button>
+            ) : (
+              <div className="text-center mb-6 py-4 px-4 rounded-xl w-full" style={{ border: '1px solid rgba(120,113,108,0.18)', background: 'rgba(0,0,0,0.2)' }}>
+                <p className="text-stone-500 text-sm">No cards due for review.</p>
+                <p className="text-stone-600 text-xs mt-1">Study more vocabulary to unlock reviews.</p>
+              </div>
             )}
-            {/* Divider */}
-            <div className="flex items-center gap-3 w-full px-2">
-              <div className="flex-1 border-t border-stone-800/60" />
-              <span className="text-stone-600 text-[10px] uppercase tracking-wider">or pick a skill</span>
-              <div className="flex-1 border-t border-stone-800/60" />
+
+            {/* Secondary skill options */}
+            <div className="flex items-center gap-3 w-full mb-3">
+              <div className="flex-1 border-t border-stone-800/40" />
+              <span className="text-stone-700 text-[9px] uppercase tracking-widest">or train a skill</span>
+              <div className="flex-1 border-t border-stone-800/40" />
             </div>
-            {modes.map(m => {
-              const needCount = skillBreakdown[m.skillKey] || 0;
-              return (
-                <button
-                  key={m.id}
-                  onClick={() => {
-                    // Re-select with preference for this mode's skill
-                    const { cards } = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, m.skillKey);
-                    if (cards.length === 0) return;
-                    setVisionsSmartMix(false);
-                    setVisionsBatches(null);
-                    setVisionsBatchIndex(0);
-                    setVisionsMode(m.id);
-                    setVisionsCards(cards);
-                    setVisionsIndex(0);
-                    setVisionsFlipped(false);
-                    setVisionsTransitioning(false);
-                    setVisionsResults([]);
-                    visionsAutoPlayRef.current = -1;
-                    visionsCardStartRef.current = Date.now();
-                  }}
-                  className={`w-full py-3 md:py-4 px-5 md:px-6 rounded-xl text-left transition-all hover:brightness-110 bg-gradient-to-r ${m.gradient}`}
-                  style={{ border: '1px solid rgba(139,92,246,0.25)' }}
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="text-2xl">{m.icon}</span>
-                    <div className="flex-1">
-                      <span className="text-violet-200 font-bold text-sm md:text-base">{m.title}</span>
-                      <span className="block text-stone-500 text-xs md:text-sm">{m.desc}</span>
-                      {needCount > 0 && <span className="block text-violet-400/50 text-[10px] md:text-xs mt-0.5">{needCount} words need this most</span>}
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
+            <div className="grid grid-cols-3 gap-2 w-full">
+              {modes.map(m => {
+                const needCount = skillBreakdown[m.skillKey] || 0;
+                return (
+                  <button
+                    key={m.id}
+                    onClick={() => {
+                      const { cards } = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, m.skillKey);
+                      if (cards.length === 0) return;
+                      setVisionsSmartMix(false);
+                      setVisionsBatches(null);
+                      setVisionsBatchIndex(0);
+                      setVisionsMode(m.id);
+                      setVisionsCards(cards);
+                      setVisionsIndex(0);
+                      setVisionsFlipped(false);
+                      setVisionsTransitioning(false);
+                      setVisionsResults([]);
+                      visionsAutoPlayRef.current = -1;
+                      visionsCardStartRef.current = Date.now();
+                    }}
+                    className="py-3 rounded-xl text-center transition-all hover:brightness-110 active:scale-95"
+                    style={{ background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(120,113,108,0.13)' }}
+                  >
+                    <div className="text-lg mb-1">{m.icon}</div>
+                    <div className="text-stone-400 text-[10px] font-medium leading-tight">{m.title}</div>
+                    {needCount > 0 && <div className="text-violet-500/50 text-[9px] mt-0.5">{needCount}</div>}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       );
@@ -9409,93 +9420,100 @@ export default function HanziSamurai() {
     const sel = spiceLevels[forgeSpice - 1];
 
     return (
-      <div className={`w-screen h-[100dvh] flex flex-col bg-gradient-to-b ${sel.bg}`} style={{ paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', transition: 'background 0.4s' }}>
-        <div className="flex-1 overflow-y-auto flex flex-col items-center justify-center px-5 py-6">
-          <div className="w-full max-w-xs" style={{ animation: 'fadeInUp 0.35s ease-out' }}>
+      <div className="w-screen relative flex flex-col items-center justify-center overflow-hidden"
+        style={{ height: '100dvh', background: `radial-gradient(ellipse at 50% 30%, rgba(${sel.rgb},0.07) 0%, transparent 60%), linear-gradient(180deg, #0c0a09 0%, #1a1008 60%, #0c0a09 100%)`, paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', transition: 'background 0.4s' }}>
+        <style>{`
+          @keyframes forgeIntroReveal { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+        `}</style>
 
-            {/* Anvil icon + title */}
-            <div className="text-center mb-6">
-              <div className="text-4xl mb-2" style={{ filter: `drop-shadow(0 0 20px rgba(${sel.rgb},0.5))` }}>⚒️</div>
-              <h2 className="text-2xl font-black tracking-wider" style={{ fontFamily: "'Cinzel', serif", color: `rgb(${sel.rgb})`, textShadow: `0 0 24px rgba(${sel.rgb},0.4)` }}>FORGE</h2>
-              <p className="text-stone-500 text-xs mt-1">Select a difficulty level for this session:</p>
-            </div>
+        {/* Ink-wash background glyph */}
+        <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center pointer-events-none select-none overflow-hidden" style={{ marginTop: '-10%' }}>
+          <span style={{ fontFamily: "'Ma Shan Zheng', cursive", fontSize: 'clamp(240px, 60vw, 420px)', lineHeight: 1, userSelect: 'none', color: `rgba(${sel.rgb},0.04)`, transition: 'color 0.4s' }}>锻</span>
+        </div>
 
-            {/* Spice selector — 5 pill buttons */}
-            <div className="flex gap-1.5 mb-4 px-1">
-              {spiceLevels.map(s => {
-                const isActive = s.level === forgeSpice;
-                const isFilled = s.level <= forgeSpice;
-                return (
-                  <button
-                    key={s.level}
-                    onClick={() => setForgeSpice(s.level)}
-                    className="flex-1 relative transition-all duration-300 active:scale-90"
-                    style={{
-                      height: isActive ? '40px' : '32px',
-                      marginTop: isActive ? '0px' : '8px',
-                      borderRadius: '10px',
-                      background: isFilled
-                        ? `linear-gradient(180deg, rgba(${s.rgb},${isActive ? 0.9 : 0.45}), rgba(${s.rgb},${isActive ? 0.6 : 0.2}))`
-                        : 'rgba(255,255,255,0.04)',
-                      boxShadow: isActive
-                        ? `0 4px 24px rgba(${s.rgb},0.4), 0 0 0 1px rgba(${s.rgb},0.5), inset 0 1px 0 rgba(255,255,255,0.2)`
-                        : isFilled ? `inset 0 1px 0 rgba(255,255,255,0.05)` : 'none',
-                      border: isFilled ? 'none' : '1px solid rgba(255,255,255,0.06)',
-                    }}
-                  >
-                    {isActive && (
-                      <span className="absolute inset-0 flex items-center justify-center text-xs font-black tracking-wider" style={{ color: '#fff', textShadow: '0 1px 4px rgba(0,0,0,0.4)' }}>{s.level}</span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+        {/* Back button */}
+        <button onClick={() => setGameState('menu')} className="absolute top-4 left-4 text-stone-600 hover:text-stone-400 transition-colors p-2 z-10">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
+        </button>
 
-            {/* Selected level label + description */}
-            <div className="text-center mb-8 h-12">
-              <p className="text-base font-bold tracking-wide mb-0.5" style={{ color: `rgb(${sel.rgb})`, transition: 'color 0.3s' }}>{sel.label}</p>
-              <p className="text-xs text-stone-500">{sel.desc}</p>
-            </div>
+        {/* Main content */}
+        <div className="relative z-10 flex flex-col items-center px-6 max-w-xs md:max-w-sm w-full" style={{ animation: 'forgeIntroReveal 0.5s ease-out' }}>
 
-            {/* Start button */}
-            <button
-              onClick={() => {
-                const exercises = selectSentenceExercises(srsMap, null, 20, forgeSpice);
-                if (exercises.length > 0) {
-                  setSentenceExercises(exercises);
-                  setSentenceIndex(0);
-                  setSentenceResults([]);
-                  setSentenceForgeMode('standalone');
-                  setSentenceAnswer(null);
-                  setSentenceFeedback(null);
-                  setOrderingPlaced([]);
-                  setExtensionStep(0); setExtensionStepFeedback(null); setExtensionHadError(false);
-                  setTransformPlaced([]);
-                  setForgeCheckpoint(false);
-                  forgeExerciseStartRef.current = Date.now();
-                  setGameState('sentenceForge');
-                }
-              }}
-              className="w-full py-4 rounded-2xl text-base font-bold tracking-wide transition-all duration-300 active:scale-[0.97]"
-              style={{
-                background: `linear-gradient(135deg, rgb(${sel.rgb}), rgba(${sel.rgb},0.7))`,
-                color: '#fff',
-                boxShadow: `0 6px 30px rgba(${sel.rgb},0.35), 0 0 0 1px rgba(${sel.rgb},0.3)`,
-                border: 'none',
-                textShadow: '0 1px 2px rgba(0,0,0,0.3)',
-              }}
-            >
-              Start Forging
-            </button>
-
-            {/* Back link */}
-            <button
-              onClick={() => setGameState('menu')}
-              className="w-full mt-4 py-2 text-xs text-stone-600 hover:text-stone-400 transition-colors"
-            >
-              ← Back to menu
-            </button>
+          {/* Hero title */}
+          <div className="text-center mb-7">
+            <div style={{ fontFamily: "'Ma Shan Zheng', cursive", fontSize: 'clamp(68px, 17vw, 100px)', lineHeight: 1, letterSpacing: '-0.02em', color: `rgba(${sel.rgb},0.92)`, textShadow: `0 0 60px rgba(${sel.rgb},0.22), 0 2px 4px rgba(0,0,0,0.6)`, transition: 'color 0.4s, text-shadow 0.4s' }}>锻炼</div>
+            <div className="tracking-[0.4em] text-[10px] md:text-[11px] font-semibold uppercase mt-2" style={{ fontFamily: "'Cinzel', serif", color: `rgba(${sel.rgb},0.5)`, transition: 'color 0.4s' }}>FORGE</div>
+            <p className="text-stone-600 text-[11px] mt-2 tracking-wide">Sentence-level drills · Grammar in context</p>
           </div>
+
+          {/* Spice selector — 5 pill buttons */}
+          <div className="flex gap-1.5 mb-4 w-full px-1">
+            {spiceLevels.map(s => {
+              const isActive = s.level === forgeSpice;
+              const isFilled = s.level <= forgeSpice;
+              return (
+                <button
+                  key={s.level}
+                  onClick={() => setForgeSpice(s.level)}
+                  className="flex-1 relative transition-all duration-300 active:scale-90"
+                  style={{
+                    height: isActive ? '40px' : '32px',
+                    marginTop: isActive ? '0px' : '8px',
+                    borderRadius: '10px',
+                    background: isFilled
+                      ? `linear-gradient(180deg, rgba(${s.rgb},${isActive ? 0.9 : 0.45}), rgba(${s.rgb},${isActive ? 0.6 : 0.2}))`
+                      : 'rgba(255,255,255,0.04)',
+                    boxShadow: isActive
+                      ? `0 4px 24px rgba(${s.rgb},0.4), 0 0 0 1px rgba(${s.rgb},0.5), inset 0 1px 0 rgba(255,255,255,0.2)`
+                      : isFilled ? `inset 0 1px 0 rgba(255,255,255,0.05)` : 'none',
+                    border: isFilled ? 'none' : '1px solid rgba(255,255,255,0.06)',
+                  }}
+                >
+                  {isActive && (
+                    <span className="absolute inset-0 flex items-center justify-center text-xs font-black tracking-wider" style={{ color: '#fff', textShadow: '0 1px 4px rgba(0,0,0,0.4)' }}>{s.level}</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Selected level label + description */}
+          <div className="text-center mb-7 h-10">
+            <p className="text-sm font-bold tracking-widest uppercase mb-0.5" style={{ color: `rgb(${sel.rgb})`, transition: 'color 0.3s', fontFamily: "'Cinzel', serif" }}>{sel.label}</p>
+            <p className="text-[11px] text-stone-600">{sel.desc}</p>
+          </div>
+
+          {/* Start button */}
+          <button
+            onClick={() => {
+              const exercises = selectSentenceExercises(srsMap, null, 20, forgeSpice);
+              if (exercises.length > 0) {
+                setSentenceExercises(exercises);
+                setSentenceIndex(0);
+                setSentenceResults([]);
+                setSentenceForgeMode('standalone');
+                setSentenceAnswer(null);
+                setSentenceFeedback(null);
+                setOrderingPlaced([]);
+                setExtensionStep(0); setExtensionStepFeedback(null); setExtensionHadError(false);
+                setTransformPlaced([]);
+                setForgeCheckpoint(false);
+                forgeExerciseStartRef.current = Date.now();
+                setGameState('sentenceForge');
+              }
+            }}
+            className="w-full py-4 rounded-2xl font-semibold tracking-[0.18em] text-sm transition-all duration-300 active:scale-[0.97] hover:brightness-110"
+            style={{
+              background: `linear-gradient(135deg, rgb(${sel.rgb}), rgba(${sel.rgb},0.72))`,
+              color: '#fff',
+              boxShadow: `0 4px 28px rgba(${sel.rgb},0.28), 0 0 0 1px rgba(${sel.rgb},0.25)`,
+              border: 'none',
+              textShadow: '0 1px 2px rgba(0,0,0,0.3)',
+              fontFamily: "'Cinzel', serif",
+            }}
+          >
+            BEGIN · 开始
+          </button>
         </div>
       </div>
     );
