@@ -17,7 +17,7 @@ import { selectSentenceExercises, getExerciseCount, getGrammarHint, SPICE_PROFIL
 import { LOCATION_THEMES, getLocationTheme } from './constants/locationThemes.js';
 import { BASE_W, BASE_H, H, GROUND, SKILL_COOLDOWN, LAST_STAND, ELEMENTS, STATUS_EFFECTS, INK, ENEMY_TYPES, WOKOU_PARTS, ENEMY_ATTACKS, PLATFORM_TYPES, CLUSTER_TEMPLATES, _isMobileInit, _screenAR } from './constants/gameConfig.js';
 // ── Extracted utilities ──
-import { newSrsCard, sm2Update, getMaxHsk, getEnabledHskLevels, selectStageHanzi, ELEMENT_VOCAB, selectStageSkills, updateSrsSkill, newMultiSrsEntry, isMultiEntry, getSkillCard, getDisplayMastery, getWeakestSkill, selectVisionsCardsMulti, applyCrossWordBonus, SKILL_PARAMS } from './utils/srs.js';
+import { newSrsCard, sm2Update, getMaxHsk, getEnabledHskLevels, selectStageHanzi, ELEMENT_VOCAB, selectStageSkills, updateSrsSkill, updateSrsSkillWithSiblings, newMultiSrsEntry, isMultiEntry, getSkillCard, getDisplayMastery, getWeakestSkill, selectVisionsCardsMulti, applyCrossWordBonus, SKILL_PARAMS } from './utils/srs.js';
 import { SAVE_KEY, SAVE_VERSION, defaultStats, saveGame, loadGame, clearSave } from './utils/saveLoad.js';
 import { HEIGHTMAP_STEP, generateHeightmap, getGroundY, seededRandom, generateStage } from './utils/stageGeneration.js';
 // Music assets — imported as Vite assets so they are bundled into dist/assets/
@@ -5539,12 +5539,18 @@ export default function HanziSamurai() {
                 newMap[v.id] = updateSrsSkill(newMap[v.id], 'recall', 4, { isContext: false });
               });
             }
-            // Update SRS for skill vocab (reviewed words) → recognition skill (combat = reading hanzi)
+            // Update SRS for skill vocab (reviewed words) → recognition skill (combat = reading hanzi; shared across siblings)
             if (s.skills) {
               s.skills.forEach(sk => {
                 if (sk.vocab?.id) {
-                  newMap[sk.vocab.id] = updateSrsSkill(newMap[sk.vocab.id], 'recognition', 4, { isContext: false });
+                  Object.assign(newMap, updateSrsSkillWithSiblings(newMap, sk.vocab.id, 'recognition', 4, { isContext: false }, ALL_VOCAB, HANZI_TO_IDS));
                 }
+              });
+            }
+            // Update SRS for missed scrolls (passed without collecting) → recognition failure
+            if (s.passed && s.passed.size > 0) {
+              s.passed.forEach(id => {
+                newMap[id] = updateSrsSkill(newMap[id], 'recognition', 1, { isContext: false });
               });
             }
             setSrsMap(newMap);
@@ -12088,19 +12094,19 @@ export default function HanziSamurai() {
         newMap[currentCard.id] = updateSrsSkill(entryBefore, 'recall', rating, { isContext: false, responseTimeMs });
         srsAfter = getSkillCard(newMap[currentCard.id], 'recall');
       } else if (drillType === 'charMeaning') {
-        // Character Meaning drill: update recognition
+        // Character Meaning drill: update recognition (shared across same-hanzi siblings)
         srsBefore = getSkillCard(entryBefore, 'recognition');
-        newMap[currentCard.id] = updateSrsSkill(entryBefore, 'recognition', rating, { isContext: false, responseTimeMs });
+        Object.assign(newMap, updateSrsSkillWithSiblings(newMap, currentCard.id, 'recognition', rating, { isContext: false, responseTimeMs }, ALL_VOCAB, HANZI_TO_IDS));
         srsAfter = getSkillCard(newMap[currentCard.id], 'recognition');
       } else if (drillType === 'measureWord') {
-        // MW drill: update recognition for the noun (front word)
+        // MW drill: update recognition for the noun (front word; shared across siblings)
         srsBefore = getSkillCard(entryBefore, 'recognition');
-        newMap[currentCard.id] = updateSrsSkill(entryBefore, 'recognition', rating, { isContext: false, responseTimeMs });
+        Object.assign(newMap, updateSrsSkillWithSiblings(newMap, currentCard.id, 'recognition', rating, { isContext: false, responseTimeMs }, ALL_VOCAB, HANZI_TO_IDS));
         srsAfter = getSkillCard(newMap[currentCard.id], 'recognition');
       } else if (drillType === 'antonym') {
         // Antonym drill: update recognition for front word + recall for antonym word (back)
         srsBefore = getSkillCard(entryBefore, 'recognition');
-        newMap[currentCard.id] = updateSrsSkill(entryBefore, 'recognition', rating, { isContext: false, responseTimeMs });
+        Object.assign(newMap, updateSrsSkillWithSiblings(newMap, currentCard.id, 'recognition', rating, { isContext: false, responseTimeMs }, ALL_VOCAB, HANZI_TO_IDS));
         srsAfter = getSkillCard(newMap[currentCard.id], 'recognition');
         // Also update recall for the antonym word on back
         const antVocab = currentCard._antonymVocab;
@@ -12110,7 +12116,11 @@ export default function HanziSamurai() {
       } else {
         // Standard skill drill
         srsBefore = getSkillCard(entryBefore, skillKey);
-        newMap[currentCard.id] = updateSrsSkill(entryBefore, skillKey, rating, { isContext: false, responseTimeMs });
+        if (skillKey === 'recognition' || skillKey === 'listening') {
+          Object.assign(newMap, updateSrsSkillWithSiblings(newMap, currentCard.id, skillKey, rating, { isContext: false, responseTimeMs }, ALL_VOCAB, HANZI_TO_IDS));
+        } else {
+          newMap[currentCard.id] = updateSrsSkill(entryBefore, skillKey, rating, { isContext: false, responseTimeMs });
+        }
         srsAfter = getSkillCard(newMap[currentCard.id], skillKey);
       }
 
@@ -13359,10 +13369,10 @@ export default function HanziSamurai() {
       setSentenceResults(prev => [...prev, { correct, exercise }]);
       if (correct) setForgeFlyUp(Date.now());
       trackGrammar(exercise, correct);
-      // Update SRS mastery for the exercised word → recall skill (cloze = produce the right word)
+      // Update SRS mastery for the exercised word → production skill (cloze = produce the right word in context)
       if (exercise.sourceWord) {
         const newMap = { ...srsMap };
-        newMap[exercise.sourceWord] = updateSrsSkill(newMap[exercise.sourceWord], 'recall', correct ? 4 : 1, { isContext: true, responseTimeMs, confusedWithId: (!correct && option.id) ? option.id : undefined });
+        newMap[exercise.sourceWord] = updateSrsSkill(newMap[exercise.sourceWord], 'production', correct ? 4 : 1, { isContext: true, responseTimeMs, confusedWithId: (!correct && option.id) ? option.id : undefined });
         setSrsMap(newMap);
       }
     };
@@ -13394,10 +13404,10 @@ export default function HanziSamurai() {
       setSentenceResults(prev => [...prev, { correct, exercise }]);
       if (correct) setForgeFlyUp(Date.now());
       trackGrammar(exercise, correct);
-      // Update SRS mastery → recognition skill (ordering = rearrange visible hanzi)
+      // Update SRS mastery → production skill (ordering = arrange hanzi in correct order)
       if (exercise.sourceWord) {
         const newMap = { ...srsMap };
-        newMap[exercise.sourceWord] = updateSrsSkill(newMap[exercise.sourceWord], 'recognition', correct ? 4 : 1, { isContext: true, responseTimeMs });
+        newMap[exercise.sourceWord] = updateSrsSkill(newMap[exercise.sourceWord], 'production', correct ? 4 : 1, { isContext: true, responseTimeMs });
         setSrsMap(newMap);
       }
     };
@@ -13417,10 +13427,9 @@ export default function HanziSamurai() {
       setSentenceResults(prev => [...prev, { correct, exercise }]);
       if (correct) setForgeFlyUp(Date.now());
       trackGrammar(exercise, correct);
-      // Update SRS mastery → listening skill (audio → pick matching word)
+      // Update SRS mastery → listening skill (audio → pick matching word); shared across same-pinyin siblings
       if (exercise.sourceWord) {
-        const newMap = { ...srsMap };
-        newMap[exercise.sourceWord] = updateSrsSkill(newMap[exercise.sourceWord], 'listening', correct ? 4 : 1, { isContext: true, responseTimeMs, confusedWithId: (!correct && option.id) ? option.id : undefined });
+        const newMap = updateSrsSkillWithSiblings({ ...srsMap }, exercise.sourceWord, 'listening', correct ? 4 : 1, { isContext: true, responseTimeMs, confusedWithId: (!correct && option.id) ? option.id : undefined }, ALL_VOCAB, HANZI_TO_IDS);
         setSrsMap(newMap);
       }
     };
@@ -13440,9 +13449,7 @@ export default function HanziSamurai() {
       setSentenceResults(prev => [...prev, { correct, exercise }]);
       if (correct) setForgeFlyUp(Date.now());
       if (exercise.sourceWord) {
-        const newMap = { ...srsMap };
-        newMap[exercise.sourceWord] = updateSrsSkill(newMap[exercise.sourceWord], 'recognition', correct ? 4 : 1, { isContext: true, responseTimeMs });
-        setSrsMap(newMap);
+        setSrsMap(updateSrsSkillWithSiblings({ ...srsMap }, exercise.sourceWord, 'recognition', correct ? 4 : 1, { isContext: true, responseTimeMs }, ALL_VOCAB, HANZI_TO_IDS));
       }
     };
 
@@ -13461,9 +13468,7 @@ export default function HanziSamurai() {
       setSentenceResults(prev => [...prev, { correct, exercise }]);
       if (correct) setForgeFlyUp(Date.now());
       if (exercise.sourceWord) {
-        const newMap = { ...srsMap };
-        newMap[exercise.sourceWord] = updateSrsSkill(newMap[exercise.sourceWord], 'recognition', correct ? 4 : 1, { isContext: true, responseTimeMs });
-        setSrsMap(newMap);
+        setSrsMap(updateSrsSkillWithSiblings({ ...srsMap }, exercise.sourceWord, 'recognition', correct ? 4 : 1, { isContext: true, responseTimeMs }, ALL_VOCAB, HANZI_TO_IDS));
       }
     };
 
@@ -13482,9 +13487,7 @@ export default function HanziSamurai() {
       setSentenceResults(prev => [...prev, { correct, exercise }]);
       if (correct) setForgeFlyUp(Date.now());
       if (exercise.sourceWord) {
-        const newMap = { ...srsMap };
-        newMap[exercise.sourceWord] = updateSrsSkill(newMap[exercise.sourceWord], 'recognition', correct ? 4 : 1, { isContext: true, responseTimeMs });
-        setSrsMap(newMap);
+        setSrsMap(updateSrsSkillWithSiblings({ ...srsMap }, exercise.sourceWord, 'recognition', correct ? 4 : 1, { isContext: true, responseTimeMs }, ALL_VOCAB, HANZI_TO_IDS));
       }
     };
 
@@ -13516,9 +13519,7 @@ export default function HanziSamurai() {
           if (overallCorrect) setForgeFlyUp(Date.now());
           trackGrammar(exercise, overallCorrect);
           if (exercise.sourceWord) {
-            const newMap = { ...srsMap };
-            newMap[exercise.sourceWord] = updateSrsSkill(newMap[exercise.sourceWord], 'recognition', overallCorrect ? 4 : 1, { isContext: true });
-            setSrsMap(newMap);
+            setSrsMap(updateSrsSkillWithSiblings({ ...srsMap }, exercise.sourceWord, 'recognition', overallCorrect ? 4 : 1, { isContext: true }, ALL_VOCAB, HANZI_TO_IDS));
           }
         } else {
           setExtensionStep(prev => prev + 1);
@@ -13554,9 +13555,7 @@ export default function HanziSamurai() {
       if (correct) setForgeFlyUp(Date.now());
       trackGrammar(exercise, correct);
       if (exercise.sourceWord) {
-        const newMap = { ...srsMap };
-        newMap[exercise.sourceWord] = updateSrsSkill(newMap[exercise.sourceWord], 'recognition', correct ? 4 : 1, { isContext: true, responseTimeMs });
-        setSrsMap(newMap);
+        setSrsMap(updateSrsSkillWithSiblings({ ...srsMap }, exercise.sourceWord, 'recognition', correct ? 4 : 1, { isContext: true, responseTimeMs }, ALL_VOCAB, HANZI_TO_IDS));
       }
     };
 
@@ -13575,9 +13574,7 @@ export default function HanziSamurai() {
       setSentenceResults(prev => [...prev, { correct, exercise }]);
       if (correct) setForgeFlyUp(Date.now());
       if (exercise.sourceWord) {
-        const newMap = { ...srsMap };
-        newMap[exercise.sourceWord] = updateSrsSkill(newMap[exercise.sourceWord], 'recognition', correct ? 4 : 1, { isContext: true, responseTimeMs });
-        setSrsMap(newMap);
+        setSrsMap(updateSrsSkillWithSiblings({ ...srsMap }, exercise.sourceWord, 'recognition', correct ? 4 : 1, { isContext: true, responseTimeMs }, ALL_VOCAB, HANZI_TO_IDS));
       }
     };
 
