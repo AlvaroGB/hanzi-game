@@ -36,6 +36,7 @@ export default defineConfig({
         prefer_related_applications: false,
       },
       workbox: {
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         globPatterns: ['**/*.{js,css,html,woff2,png,json}'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
