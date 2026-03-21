@@ -22,6 +22,7 @@ import { SAVE_KEY, SAVE_VERSION, defaultStats, saveGame, loadGame, clearSave } f
 import { HEIGHTMAP_STEP, generateHeightmap, getGroundY, seededRandom, generateStage } from './utils/stageGeneration.js';
 // ── Audio system (extracted) ──
 import AudioSystem from './systems/AudioSystem.js';
+import { GameLoop } from './systems/GameLoop.js';
 // ── Renderer system (extracted) ──
 import Renderer, { particles, screenShake, hitstop, camera, getPlayerPose } from './systems/Renderer.js';
 
@@ -693,7 +694,8 @@ export default function HanziSamurai() {
   const [chatGameData, setChatGameData] = useState(null); // null | { score, round }
   const [chatGamePicker, setChatGamePicker] = useState(false);
   const [howToPlayStep, setHowToPlayStep] = useState(null); // null=hidden, 0+=current slide index
-  const rafRef = useRef(null);
+  const rafRef = useRef(null); // kept for legacy; GameLoop manages its own RAF id
+  const gameLoopRef = useRef(null);
   const uiFadeRef = useRef(null); // DOM ref for UI fade overlay
   const scrollBannersRef = useRef([]);
   const dialogueTimeoutRef = useRef(null);
@@ -1460,28 +1462,16 @@ export default function HanziSamurai() {
     let _prevW = W;
     if (!stageDataRef.current) return;
 
-    // Abort flag — prevents stale loops from running after cleanup
-    let aborted = false;
+    // GameLoop handles RAF scheduling and the 60fps cap
+    const gameLoop = new GameLoop();
+    gameLoopRef.current = gameLoop;
 
-    // 60fps cap — prevents game running 2-3× fast on high-refresh desktop monitors
-    // Mobile is typically 60Hz already so this is effectively a no-op there
-    let _lastFrameTime = 0;
-    const FRAME_MIN_MS = 1000 / 62; // ~16.1ms — slightly generous to avoid skipping 60Hz frames
-
-    // Helper: schedule next frame only if loop hasn't been torn down
-    const scheduleNext = () => { if (!aborted) rafRef.current = requestAnimationFrame(loop); };
-
-    const loop = (timestamp) => {
-      if (aborted) return;
-      // Skip frame if called too soon (high-refresh monitor)
-      if (timestamp - _lastFrameTime < FRAME_MIN_MS) { scheduleNext(); return; }
-      _lastFrameTime = timestamp;
-
+    const loop = (deltaTime) => {
       const s = sRef.current;
-      if (!s || gameStateRef.current !== 'playing') { scheduleNext(); return; }
+      if (!s || gameStateRef.current !== 'playing') { return; }
       // Read stage from ref each frame so endless wave transitions pick up new stages
       const stage = stageDataRef.current;
-      if (!stage) { scheduleNext(); return; }
+      if (!stage) { return; }
       try {
       // Re-sync canvas if W changed (fullscreen toggle / resize)
       if (W !== _prevW) {
@@ -4892,10 +4882,9 @@ export default function HanziSamurai() {
           ctx.filter = 'none';
         } catch (_) {}
       }
-      scheduleNext();
     };
-    scheduleNext();
-    return () => { aborted = true; if (rafRef.current) cancelAnimationFrame(rafRef.current); };
+    gameLoop.start(loop);
+    return () => { gameLoop.stop(); gameLoopRef.current = null; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   // stageNum and hskLevels removed from deps — read via refs to avoid
   // tearing down the RAF loop mid-gameplay (causes canvas corruption).
