@@ -25,6 +25,13 @@ import AudioSystem from './systems/AudioSystem.js';
 import { GameLoop } from './systems/GameLoop.js';
 // ── Renderer system (extracted) ──
 import Renderer, { particles, screenShake, hitstop, camera, getPlayerPose } from './systems/Renderer.js';
+// ── Extracted UI components ──
+import MainMenu from './components/MainMenu.jsx';
+import GameOver from './components/GameOver.jsx';
+import SkillPanel from './components/SkillPanel.jsx';
+import DialogueBox from './components/DialogueBox.jsx';
+import QuizOverlay from './components/QuizOverlay.jsx';
+import HUD from './components/HUD.jsx';
 
 // Mutable canvas width (adapts on resize)
 let W = _isMobileInit ? Math.round(H * _screenAR) : BASE_W;
@@ -5247,266 +5254,24 @@ export default function HanziSamurai() {
   }
 
   if (gameState === 'skillSelect') {
-    const allFlipped = flippedCards.slice(0, stageSkills.length).every(Boolean);
-    const handleFlip = (i) => {
-      if (!flippedCards[i]) {
-        const next = [...flippedCards];
-        next[i] = true;
-        setFlippedCards(next);
-        // Play word audio on first flip
-        if (stageSkills[i]?.vocab?.hanzi) AudioSystem.speak(stageSkills[i].vocab.hanzi);
-      }
-    };
     return (
-      <div className="w-screen h-[100dvh] flex flex-col items-center justify-center select-none overflow-hidden"
-        style={{
-          background: 'radial-gradient(ellipse at 50% 30%, #1a2744 0%, #0f172a 50%, #0a0e1a 100%)',
-          padding: 'env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)',
-        }}>
-        {/* Header */}
-        <div className="text-center mb-4" style={{ animation: 'fadeInUp 0.8s ease-out' }}>
-          <h1 className="text-xl md:text-2xl font-bold text-amber-400/90 mb-1" style={{ fontFamily: '"Noto Serif SC", serif', letterSpacing: '0.05em' }}>
-            {isEndless ? '∞ 無盡模式' : `第 ${stageNum} 關`}
-          </h1>
-          <span className="text-[10px] md:text-xs px-3 py-0.5 bg-amber-900/40 text-amber-300/80 rounded-full font-medium border border-amber-700/30">
-            {isEndless ? 'Review' : (() => { const e = getEnabledHskLevels(stageNum, hskLevels); return e.size === 3 ? 'HSK 1-3' : `HSK ${[...e].sort().join('+')}`; })()}
-          </span>
-          {!isEndless && stageNum >= 8 && stageNum % 4 === 0 && (
-            <span className="text-[10px] md:text-xs px-2 py-0.5 bg-purple-900/40 text-purple-300/80 rounded-full font-medium border border-purple-700/30 ml-1">⟲ Reverse</span>
-          )}
-        </div>
-
-        {/* Instruction */}
-        <p className="text-stone-500 text-[11px] md:text-xs mb-4 tracking-wide" style={{ animation: 'fadeInUp 1s ease-out 0.2s both' }}>
-          {allFlipped ? 'Ready for battle' : 'Tap each card to study your skills'}
-        </p>
-
-        {/* Skill cards — 3D flip */}
-        <div className="flex flex-row flex-wrap items-center justify-center gap-3 md:gap-4 px-3 mb-6">
-          {stageSkills.map((skill, i) => {
-            const isFlipped = flippedCards[i];
-            const cardW = isMobile ? 100 : 130;
-            const cardH = isMobile ? 140 : 170;
-            return (
-              <div
-                key={i}
-                onClick={() => {
-                  if (flippedCards[i]) {
-                    // Re-tap: replay audio
-                    if (stageSkills[i]?.vocab?.hanzi) AudioSystem.speak(stageSkills[i].vocab.hanzi);
-                  } else {
-                    handleFlip(i);
-                  }
-                }}
-                style={{
-                  width: `${cardW}px`, height: `${cardH}px`,
-                  perspective: '600px',
-                  cursor: 'pointer',
-                  animation: `fadeInUp 0.6s ease-out ${0.15 * i + 0.3}s both`,
-                }}
-              >
-                <div style={{
-                  width: '100%', height: '100%',
-                  position: 'relative',
-                  transformStyle: 'preserve-3d',
-                  transition: 'transform 0.6s cubic-bezier(0.4, 0, 0.2, 1)',
-                  transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
-                }}>
-                  {/* FRONT — hanzi only */}
-                  <div style={{
-                    position: 'absolute', inset: 0,
-                    backfaceVisibility: 'hidden',
-                    WebkitBackfaceVisibility: 'hidden',
-                    background: 'linear-gradient(145deg, #1e293b 0%, #0f172a 100%)',
-                    border: `2px solid ${skill.element.color}55`,
-                    borderRadius: '12px',
-                    display: 'flex', flexDirection: 'column',
-                    alignItems: 'center', justifyContent: 'center',
-                    boxShadow: `0 4px 24px ${skill.element.color}22, inset 0 1px 0 rgba(255,255,255,0.05)`,
-                  }}>
-                    {/* Element badge */}
-                    <div style={{
-                      position: 'absolute', top: '8px', left: '8px',
-                      width: '22px', height: '22px', borderRadius: '50%',
-                      background: `${skill.element.color}cc`,
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: '12px', color: 'white',
-                      fontFamily: '"Noto Serif SC", serif',
-                      boxShadow: `0 2px 6px ${skill.element.color}44`,
-                    }}>
-                      {skill.element.name}
-                    </div>
-                    {/* Key number */}
-                    <div style={{
-                      position: 'absolute', top: '8px', right: '8px',
-                      fontSize: '11px', color: 'rgba(255,255,255,0.25)',
-                      fontWeight: 'bold',
-                    }}>
-                      {skill.key}
-                    </div>
-                    {/* Front text — hanzi (normal) or English (reverse) */}
-                    {(() => {
-                      const isReverse = !isEndless && stageNum >= 8 && stageNum % 4 === 0;
-                      if (isReverse) {
-                        // Show English on front for reverse stages
-                        let eng = skill.vocab.english.split(/[,;]/)[0].replace(/^to /, '').trim();
-                        if (eng.length > 14) eng = eng.slice(0, 12) + '…';
-                        const fs = eng.length <= 5 ? (isMobile ? 18 : 22) : eng.length <= 10 ? (isMobile ? 14 : 17) : (isMobile ? 11 : 13);
-                        return (
-                          <div style={{
-                            fontSize: `${fs}px`,
-                            fontFamily: 'sans-serif',
-                            fontWeight: 'bold',
-                            color: '#e2e8f0',
-                            textShadow: `0 0 20px ${skill.element.color}44`,
-                            lineHeight: 1.3,
-                            textAlign: 'center',
-                            padding: '0 6px',
-                          }}>
-                            {eng}
-                          </div>
-                        );
-                      }
-                      const len = skill.vocab.hanzi.length;
-                      const base = isMobile ? 36 : 44;
-                      const fs = len <= 1 ? base : len === 2 ? base * 0.85 : len === 3 ? base * 0.6 : base * 0.48;
-                      return (
-                        <div style={{
-                          fontSize: `${fs}px`,
-                          fontFamily: '"Noto Serif SC", serif',
-                          color: '#e2e8f0',
-                          textShadow: `0 0 20px ${skill.element.color}44`,
-                          lineHeight: 1.2,
-                          letterSpacing: len >= 3 ? '0.05em' : '0',
-                          textAlign: 'center',
-                        }}>
-                          {skill.vocab.hanzi}
-                        </div>
-                      );
-                    })()}
-                    {/* Subtle tap hint */}
-                    <div style={{
-                      position: 'absolute', bottom: '10px',
-                      fontSize: '9px', color: 'rgba(255,255,255,0.2)',
-                      letterSpacing: '0.1em',
-                    }}>
-                      TAP
-                    </div>
-                  </div>
-
-                  {/* BACK — full info revealed */}
-                  <div style={{
-                    position: 'absolute', inset: 0,
-                    backfaceVisibility: 'hidden',
-                    WebkitBackfaceVisibility: 'hidden',
-                    transform: 'rotateY(180deg)',
-                    background: `linear-gradient(145deg, #f8f6f0 0%, #ede8dc 100%)`,
-                    border: `2px solid ${skill.element.color}`,
-                    borderRadius: '12px',
-                    display: 'flex', flexDirection: 'column',
-                    alignItems: 'center', justifyContent: 'center',
-                    padding: '8px 6px',
-                    boxShadow: `0 4px 24px ${skill.element.color}33, inset 0 1px 0 rgba(255,255,255,0.8)`,
-                  }}>
-                    {/* Element badge */}
-                    <div style={{
-                      position: 'absolute', top: '8px', left: '8px',
-                      width: '22px', height: '22px', borderRadius: '50%',
-                      background: skill.element.color,
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: '12px', color: 'white',
-                      fontFamily: '"Noto Serif SC", serif',
-                      boxShadow: `0 2px 6px ${skill.element.color}66`,
-                    }}>
-                      {skill.element.name}
-                    </div>
-                    {/* Key number */}
-                    <div style={{
-                      position: 'absolute', top: '8px', right: '8px',
-                      fontSize: '11px', fontWeight: 'bold',
-                      color: skill.element.color,
-                    }}>
-                      {skill.key}
-                    </div>
-                    {/* Back content — reveal */}
-                    {(() => {
-                      const isReverse = !isEndless && stageNum >= 8 && stageNum % 4 === 0;
-                      const len = skill.vocab.hanzi.length;
-                      const base = isReverse ? (isMobile ? 32 : 38) : (isMobile ? 28 : 34);
-                      const fs = len <= 1 ? base : len === 2 ? base * 0.85 : len === 3 ? base * 0.6 : base * 0.48;
-                      return (
-                        <>
-                          <div style={{
-                            fontSize: `${fs}px`,
-                            fontFamily: '"Noto Serif SC", serif',
-                            color: isReverse ? skill.element.color : '#1e293b',
-                            lineHeight: 1.2,
-                            letterSpacing: len >= 3 ? '0.05em' : '0',
-                            textAlign: 'center',
-                            textShadow: isReverse ? `0 0 8px ${skill.element.color}44` : 'none',
-                          }}>
-                            {skill.vocab.hanzi}
-                          </div>
-                          <div style={{
-                            fontSize: isMobile ? '13px' : '15px',
-                            fontWeight: 'bold', color: isReverse ? '#1e293b' : skill.element.color,
-                            marginTop: '4px',
-                          }}>
-                            {skill.vocab.pinyin}
-                          </div>
-                          {!isReverse && (
-                            <div style={{
-                              fontSize: isMobile ? '10px' : '11px',
-                              color: '#64748b', marginTop: '2px',
-                            }}>
-                              {skill.vocab.english}
-                            </div>
-                          )}
-                        </>
-                      );
-                    })()}
-                    {/* Speaker hint */}
-                    <div style={{
-                      position: 'absolute', bottom: '6px', right: '8px',
-                      fontSize: '10px', color: '#94a3b8', opacity: 0.5,
-                    }}>🔊</div>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Begin button — only active when all flipped */}
-        <div className="flex flex-col items-center gap-2" style={{ animation: 'fadeInUp 0.6s ease-out 0.9s both' }}>
-          <button
-            onClick={() => {
-              if (!allFlipped) return;
-              AudioSystem.init();
-              if (!isEndless) saveGame(stageNum, srsMap);
-              initState(stageSkills);
-              setGameState('playing');
-              setTimeout(() => canvasRef.current?.focus(), 100);
-            }}
-            style={{
-              padding: '12px 44px',
-              background: allFlipped ? 'linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)' : '#374151',
-              color: allFlipped ? 'white' : '#6b7280',
-              fontSize: '17px', fontWeight: 'bold',
-              borderRadius: '10px', border: 'none',
-              cursor: allFlipped ? 'pointer' : 'not-allowed',
-              boxShadow: allFlipped ? '0 4px 20px rgba(220,38,38,0.5)' : 'none',
-              transition: 'all 0.4s ease',
-              fontFamily: '"Noto Serif SC", serif',
-              letterSpacing: '0.05em',
-            }}
-          >
-            {allFlipped ? 'Start' : `Study ${flippedCards.filter(Boolean).length}/${stageSkills.length}`}
-          </button>
-        </div>
-      </div>
+      <SkillPanel
+        stageSkills={stageSkills}
+        flippedCards={flippedCards}
+        setFlippedCards={setFlippedCards}
+        isEndless={isEndless}
+        stageNum={stageNum}
+        hskLevels={hskLevels}
+        isMobile={isMobile}
+        isPortrait={isPortrait}
+        canvasRef={canvasRef}
+        srsMap={srsMap}
+        setGameState={setGameState}
+        initState={initState}
+      />
     );
   }
+
 
   // ── Helper: inject grammar card into Smart Mix batches ──
   const injectGrammarBatch = (batches, studiedCount) => {
@@ -5550,745 +5315,83 @@ export default function HanziSamurai() {
   // MENU SCREEN
   // ============================================================
   if (gameState === 'menu') {
-    const savedGame = loadGame();
-    const studiedCount = savedGame ? Object.keys(savedGame.srsMap).filter(k => savedGame.srsMap[k]?.lastSeen > 0).length : 0;
-    const studiedWords = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
-    const canEndless = studiedWords >= 15;
-    const canForge = studiedWords >= 50;
-
-    // Menu action with auto-fullscreen
-    const menuAction = (fn) => () => { tryFullscreen(); fn(); };
-
     return (
-      <div className="w-screen h-[100dvh] relative flex items-center justify-center overflow-hidden"
-        style={{ background: '#2c1810', padding: 'env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)' }}
-        onClick={tryFullscreen}>
-
-        {/* Layered background — warm rice paper with ink wash atmosphere */}
-        <div className="absolute inset-0 pointer-events-none">
-          {/* Base warm gradient */}
-          <div className="absolute inset-0" style={{ background: 'linear-gradient(135deg, #3d2418 0%, #2a1a12 35%, #1f1510 65%, #2d1c14 100%)' }} />
-          {/* Vermilion accent wash — top right */}
-          <div className="absolute" style={{ width: '70%', height: '80%', top: '-15%', right: '-10%', background: 'radial-gradient(ellipse, rgba(180,50,30,0.12) 0%, transparent 65%)', transform: 'rotate(-15deg)' }} />
-          {/* Gold accent wash — bottom left */}
-          <div className="absolute" style={{ width: '50%', height: '60%', bottom: '-10%', left: '-5%', background: 'radial-gradient(ellipse, rgba(200,160,50,0.08) 0%, transparent 60%)' }} />
-          {/* Subtle paper texture noise (CSS pattern) */}
-          <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg viewBox=\'0 0 256 256\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'n\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.9\' numOctaves=\'4\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23n)\' opacity=\'1\'/%3E%3C/svg%3E")' }} />
-          {/* Vertical ink stroke decorations */}
-          <div className="absolute opacity-[0.04]" style={{ width: '2px', height: '40%', top: '30%', left: '8%', background: 'linear-gradient(to bottom, transparent, #c8a050, transparent)' }} />
-          <div className="absolute opacity-[0.03]" style={{ width: '1px', height: '50%', top: '20%', right: '12%', background: 'linear-gradient(to bottom, transparent, #a06030, transparent)' }} />
-          {/* Circular seal/chop watermark */}
-          <div className="absolute opacity-[0.025]" style={{ width: '180px', height: '180px', bottom: '10%', right: '8%', border: '3px solid #b03020', borderRadius: '50%' }} />
-        </div>
-
-        {/* Top-right utility buttons — settings, news, feedback */}
-        <div className="absolute z-20 flex flex-col items-center gap-2 lg:gap-3" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', right: 'calc(12px + env(safe-area-inset-right, 0px))' }}>
-          <button
-            onClick={() => setShowSettings(true)}
-            className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-full"
-            style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '16px', lineHeight: 1 }}
-          >
-            ☀
-          </button>
-          <button
-            onClick={(e) => { e.stopPropagation(); setShowNews(true); }}
-            className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-full"
-            style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '15px', lineHeight: 1 }}
-            title="What's New"
-          >
-            📰
-          </button>
-          <button
-            onClick={(e) => { e.stopPropagation(); setFeedbackSource('menu'); setFeedbackCardCtx(null); setShowFeedback(true); setFeedbackText(''); setFeedbackSent(false); }}
-            className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-full"
-            style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '15px', lineHeight: 1 }}
-            title="Send Feedback"
-          >
-            💬
-          </button>
-        </div>
-
-        {/* User indicator — top left */}
-        {user ? (
-          <div className="absolute flex items-center gap-2 z-10" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', left: 'calc(12px + env(safe-area-inset-left, 0px))' }}>
-            {user.photoURL && <img src={user.photoURL} alt="" className="w-5 h-5 rounded-full" referrerPolicy="no-referrer" />}
-            <span className="text-[10px]" style={{ color: '#8a7560' }}>{user.displayName?.split(' ')[0]}</span>
-            <button onClick={() => { signOutUser(); setIsGuest(false); }} className="text-[10px] hover:opacity-80" style={{ color: '#6a5540', padding: 0, border: 'none', background: 'transparent', borderRadius: 0, fontSize: '10px' }}>Sign out</button>
-          </div>
-        ) : isGuest ? (
-          <div className="absolute flex items-center gap-2 z-10" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', left: 'calc(12px + env(safe-area-inset-left, 0px))' }}>
-            <span className="text-[10px]" style={{ color: '#6a5540' }}>Guest</span>
-            <button onClick={() => { setIsGuest(false); signInWithGoogle().then(() => setIsGuest(false)).catch(e => console.warn('Sign-in failed:', e)); }} className="text-[10px] hover:opacity-80" style={{ color: '#c8a050', padding: 0, border: 'none', background: 'transparent', borderRadius: 0, fontSize: '10px' }}>Sign in</button>
-          </div>
-        ) : null}
-
-        {/* ====== MAIN CONTENT: Left buttons + Right title ====== */}
-        <div className={`relative z-10 flex items-center justify-center w-full max-w-[700px] lg:max-w-[900px] px-4 ${isPortrait ? 'flex-col-reverse gap-8 pt-6' : 'flex-row gap-8 lg:gap-14'}`}>
-
-          {/* LEFT SIDE — Navigation */}
-          <div className={`flex flex-col shrink-0 ${isPortrait ? 'gap-2.5 w-full max-w-[340px]' : 'gap-2 w-60 lg:w-72 lg:gap-2.5'}`}>
-            {/* 2x2 grid — all modes */}
-            <div className={`grid grid-cols-2 grid-rows-2 ${isPortrait ? 'gap-2.5' : 'gap-2'}`}>
-              {/* Journey — crimson */}
-              {!savedGame && (
-                <button
-                  onClick={menuAction(() => {
-                    setIsEndless(false);
-                    clearSave();
-                    setSrsMap({});
-                    setStageNum(1);
-                    setHskLevels(null);
-                    masterUsedThisGame.current = false;
-                    setGameState('hskSelect');
-                  })}
-                  className={`h-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
-                  style={{ background: '#a52422', color: '#f5e6d0', borderLeft: '3px solid #d4442e', ...(studiedWords === 0 ? { animation: 'gentlePulse 2s ease-in-out infinite' } : {}) }}
-                >
-                  <span className="block">⚔️ Journey</span>
-                  {studiedWords === 0 && <span className="block text-[9px] font-normal opacity-70">← Start here</span>}
-                </button>
-              )}
-              {savedGame && (
-                <button
-                  onClick={menuAction(() => {
-                    setIsEndless(false);
-                    setSrsMap(savedGame.srsMap);
-                    setStageNum(savedGame.stageNum);
-                    if (savedGame.hskLevels) setHskLevels(savedGame.hskLevels);
-                    masterUsedThisGame.current = false;
-                    const skills = selectStageSkills(ALL_VOCAB, savedGame.srsMap, savedGame.stageNum, savedGame.hskLevels);
-                    setStageSkills(skills);
-                    setGameState('skillSelect');
-                  })}
-                  className={`h-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
-                  style={{ background: '#a52422', color: '#f5e6d0', borderLeft: '3px solid #d4442e' }}
-                >
-                  <span className="block">⚔️ Journey</span>
-                  <span className="block text-[9px] font-normal" style={{ color: '#d4a080' }}>
-                    Stage {savedGame.stageNum} • {studiedCount} words
-                  </span>
-                </button>
-              )}
-
-              {/* Visions — soft violet — auto-starts Smart Mix */}
-              <button
-                onClick={menuAction(() => {
-                  if (!canEndless) return;
-                  // Auto-start Smart Mix directly
-                  const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN });
-                  const smartBatches = injectGrammarBatch(smartResult.batches || [], studiedWords);
-                  if (!smartBatches || smartBatches.length === 0) {
-                    // Fallback: open mode selection if no smart cards
-                    setVisionsMode(null);
-                    setVisionsCards([]);
-                    setVisionsIndex(0);
-                    setVisionsFlipped(false);
-                    setVisionsTransitioning(false);
-                    setVisionsResults([]);
-                    visionsAutoPlayRef.current = -1;
-                    setGameState('visions');
-                    return;
-                  }
-                  const allCards = [];
-                  const boundaries = [];
-                  let idx = 0;
-                  for (const b of smartBatches) {
-                    boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length });
-                    allCards.push(...b.cards);
-                    idx += b.cards.length;
-                  }
-                  setVisionsSmartMix(true);
-                  setVisionsBatches(boundaries);
-                  setVisionsBatchIndex(0);
-                  setVisionsMode(boundaries[0].mode);
-                  setVisionsCards(allCards);
-                  setVisionsIndex(0);
-                  setVisionsFlipped(false);
-                  setVisionsTransitioning(false);
-                  setVisionsResults([]);
-                  setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false);
-                  setVisionsUnlockAnim(null);
-                  setVisionsDrillIntro({ mode: boundaries[0].mode, skill: boundaries[0].skill });
-                  // Drill intro dismissed by tap (see overlay onClick)
-                  visionsAutoPlayRef.current = -1;
-                  visionsCardStartRef.current = Date.now();
-                  setGameState('visions');
-                })}
-                disabled={!canEndless}
-                className={`h-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
-                style={{
-                  background: canEndless ? '#2a1a4a' : '#2a1a12',
-                  color: canEndless ? '#d0b8f0' : '#5a4a3a',
-                  borderLeft: canEndless ? '3px solid #7040b0' : '3px solid #3a2a1a',
-                  cursor: canEndless ? 'pointer' : 'not-allowed',
-                  opacity: canEndless ? 1 : 0.5,
-                }}
-              >
-                <span className="block">🔮 Visions</span>
-                {!canEndless && <span className="block text-[9px] font-normal" style={{ color: '#5a4a3a' }}>{studiedWords}/15 · Play Journey ⚔️</span>}
-              </button>
-
-              {/* Forge — dark indigo */}
-              {(() => {
-                return (
-                  <button
-                    onClick={menuAction(() => {
-                      if (!canForge) return;
-                      setGameState('forgeSpiceSelect');
-                    })}
-                    disabled={!canForge}
-                    className={`h-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
-                    style={{
-                      background: canForge ? '#1a2a4a' : '#2a1a12',
-                      color: canForge ? '#c0d0f0' : '#5a4a3a',
-                      borderLeft: canForge ? '3px solid #4060a0' : '3px solid #3a2a1a',
-                      cursor: canForge ? 'pointer' : 'not-allowed',
-                      opacity: canForge ? 1 : 0.5,
-                    }}
-                  >
-                    <span className="block">⚒️ Forge</span>
-                    {!canForge && <span className="block text-[9px] font-normal" style={{ color: '#5a4a3a' }}>{studiedWords}/50 · Play Journey ⚔️</span>}
-                  </button>
-                );
-              })()}
-
-              {/* Library — forest green */}
-              <button
-                onClick={menuAction(() => setGameState('vocabulary'))}
-                className={`h-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
-                style={{ background: '#1a3a2a', color: '#a0d0b0', borderLeft: '3px solid #308050' }}
-              >
-                📖 Library
-              </button>
-            </div>
-
-            {/* Divider */}
-            <div style={{ height: '1px', background: 'linear-gradient(90deg, transparent, #5a4030, transparent)', margin: '0' }} />
-
-            {/* Support the Developer — golden highlight */}
-            <button
-              onClick={() => setShowExternalLinkConfirm(true)}
-              className={`w-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-2.5'} text-xs lg:text-sm font-bold rounded transition-all text-center`}
-              style={{ background: 'rgba(200,160,80,0.15)', color: '#e8c868', border: '1px solid rgba(200,160,80,0.4)' }}
-            >
-              Support the Developer
-            </button>
-
-            {/* External link confirmation modal */}
-            {showExternalLinkConfirm && (
-              <div className="fixed inset-0 z-[9999] flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.7)' }} onClick={() => setShowExternalLinkConfirm(false)}>
-                <div className="mx-4 p-5 rounded-xl max-w-sm w-full text-center" style={{ background: '#1a0f0a', border: '1px solid rgba(200,160,80,0.3)' }} onClick={e => e.stopPropagation()}>
-                  <p className="text-amber-400 font-bold text-sm mb-2">Leaving Hanzi Samurai</p>
-                  <p className="text-stone-400 text-xs mb-4">You'll be taken to an external site (ko-fi.com). Your game progress is saved automatically.</p>
-                  <div className="flex gap-3 justify-center">
-                    <button
-                      onClick={() => setShowExternalLinkConfirm(false)}
-                      className="px-4 py-2 rounded-lg text-xs font-bold transition-all"
-                      style={{ background: 'rgba(60,45,30,0.5)', color: '#8a7a6a', border: '1px solid rgba(100,80,60,0.3)' }}
-                    >
-                      Stay
-                    </button>
-                    <button
-                      onClick={() => { setShowExternalLinkConfirm(false); window.open('https://ko-fi.com/alvarogarcia3724', '_blank', 'noopener'); }}
-                      className="px-4 py-2 rounded-lg text-xs font-bold transition-all"
-                      style={{ background: 'rgba(200,160,80,0.25)', color: '#e8c868', border: '1px solid rgba(200,160,80,0.4)' }}
-                    >
-                      Continue to Ko-fi
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-
-          </div>
-
-          {/* RIGHT SIDE — Title & branding */}
-          <div className="flex flex-col items-center text-center flex-1">
-            {/* Chinese title — calligraphy font (hidden until font loaded to prevent FOUT) */}
-            {fontReady && <h1 style={{
-              fontFamily: '"Ma Shan Zheng", cursive',
-              fontSize: isPortrait ? '52px' : window.innerWidth >= 1024 ? '88px' : '72px',
-              lineHeight: 1,
-              color: '#e8c868',
-              textShadow: '0 2px 20px rgba(200,160,60,0.3), 0 0 60px rgba(200,160,60,0.1)',
-              letterSpacing: '0.05em',
-              marginBottom: '6px',
-            }}>
-              汉字侠
-            </h1>}
-
-            {/* English subtitle — elegant serif */}
-            <p style={{
-              fontFamily: '"Cinzel", serif',
-              fontSize: isPortrait ? '15px' : window.innerWidth >= 1024 ? '20px' : '17px',
-              letterSpacing: '0.3em',
-              color: '#a08050',
-              textTransform: 'uppercase',
-              marginBottom: isPortrait ? '8px' : '12px',
-            }}>
-              Hanzi Samurai
-            </p>
-
-            {/* Decorative line */}
-            <div style={{ width: '80px', height: '1px', background: 'linear-gradient(90deg, transparent, #8a6a40, transparent)', marginBottom: isPortrait ? '10px' : '12px' }} />
-
-            {/* Tagline */}
-            <p style={{ fontSize: window.innerWidth >= 1024 ? '16px' : '13px', color: '#7a6a55', letterSpacing: '0.08em' }}>
-              Learn Chinese through discipline
-            </p>
-            <p style={{ fontSize: window.innerWidth >= 1024 ? '13px' : '11px', color: '#5a4a3a', marginTop: '4px' }}>
-              HSK 1–3 and Beyond • <SlotCounter target={ALL_VOCAB.length} duration={1400} /> Meanings
-            </p>
-            {/* Motivational unlock line */}
-            {(() => {
-              if (studiedWords < 15) {
-                return <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '6px', letterSpacing: '0.05em' }}>Only {15 - studiedWords} meanings left to unlock Visions!</p>;
-              }
-              if (studiedWords < 50) {
-                return <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '6px', letterSpacing: '0.05em' }}>Only {50 - studiedWords} meanings left to unlock Forge!</p>;
-              }
-              const hsk1Total = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 1).length;
-              const hsk1Studied = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 1 && srsMap[v.id]?.lastSeen > 0).length;
-              if (hsk1Studied < hsk1Total) {
-                return <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '6px', letterSpacing: '0.05em' }}>{hsk1Total - hsk1Studied} meanings left to beat HSK 1!</p>;
-              }
-              const hsk2Total = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 2).length;
-              const hsk2Studied = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 2 && srsMap[v.id]?.lastSeen > 0).length;
-              if (hsk2Studied < hsk2Total) {
-                return <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '6px', letterSpacing: '0.05em' }}>{hsk2Total - hsk2Studied} meanings left to beat HSK 2!</p>;
-              }
-              const hsk3Total = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 3).length;
-              const hsk3Studied = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 3 && srsMap[v.id]?.lastSeen > 0).length;
-              if (hsk3Studied < hsk3Total) {
-                return <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '6px', letterSpacing: '0.05em' }}>{hsk3Total - hsk3Studied} meanings left to beat HSK 3!</p>;
-              }
-              return <p style={{ fontSize: '11px', color: '#e8c868', marginTop: '6px', letterSpacing: '0.05em' }}>HSK 1–3 Complete!</p>;
-            })()}
-          </div>
-        </div>
-
-
-        {/* Bottom footer — secondary nav + attribution */}
-        <div className="absolute w-full text-center z-10 flex flex-col items-center gap-1" style={{ bottom: 'calc(8px + env(safe-area-inset-bottom, 0px))' }}>
-          <div className="flex items-center gap-3">
-            <button onClick={menuAction(() => setGameState('stats'))} className="transition-all" style={{ fontSize: window.innerWidth >= 1024 ? '13px' : '11px', color: '#8a7a6a', background: 'rgba(60,45,30,0.4)', border: '1px solid rgba(100,80,60,0.3)', borderRadius: '4px', cursor: 'pointer', padding: window.innerWidth >= 1024 ? '6px 16px' : '4px 12px', letterSpacing: '0.05em' }} onMouseEnter={e => { e.target.style.color = '#c0a080'; e.target.style.borderColor = 'rgba(160,120,80,0.5)'; e.target.style.background = 'rgba(80,60,40,0.5)'; }} onMouseLeave={e => { e.target.style.color = '#8a7a6a'; e.target.style.borderColor = 'rgba(100,80,60,0.3)'; e.target.style.background = 'rgba(60,45,30,0.4)'; }}>戰績 Record</button>
-            <button onClick={() => setHowToPlayStep(0)} className="transition-all" style={{ fontSize: window.innerWidth >= 1024 ? '13px' : '11px', color: '#8a7a6a', background: 'rgba(60,45,30,0.4)', border: '1px solid rgba(100,80,60,0.3)', borderRadius: '4px', cursor: 'pointer', padding: window.innerWidth >= 1024 ? '6px 16px' : '4px 12px', letterSpacing: '0.05em' }} onMouseEnter={e => { e.target.style.color = '#c0a080'; e.target.style.borderColor = 'rgba(160,120,80,0.5)'; e.target.style.background = 'rgba(80,60,40,0.5)'; }} onMouseLeave={e => { e.target.style.color = '#8a7a6a'; e.target.style.borderColor = 'rgba(100,80,60,0.3)'; e.target.style.background = 'rgba(60,45,30,0.4)'; }}>指南 Guide</button>
-          </div>
-          <p style={{ fontSize: '9px', color: '#4a3a2a', letterSpacing: '0.1em' }}>Accidental Learning • v0.7.2 • {BUILD_HASH}</p>
-        </div>
-
-        {/* How to Play overlay */}
-        {howToPlayStep !== null && (() => {
-          const slides = [
-            { icon: '⚔️', title: 'Move & Jump', body: 'Swipe or use arrow keys to move your samurai. Jump over gaps and dodge enemies as you explore each stage — every stage introduces new vocabulary.' },
-            { icon: '📜', title: 'Collect Scrolls', body: 'Pick up glowing scrolls scattered across each stage. Each one teaches a new hanzi character with its pinyin and meaning — building your vocabulary word by word.' },
-            { icon: '🔥', title: 'Study & Attack', body: 'Before each stage, study your skill cards — each one is a word you\'ve learned. In combat, tap a skill to attack, or hold it down to charge a more powerful strike with a bigger blast radius.' },
-            { icon: '🛡️', title: 'Break Shields', body: 'From stage 2, enemies carry shields with Chinese characters. Tap the matching skill to break through, or hold the 🎤 button and say the word aloud in Chinese — speaking the character shatters the shield instantly!' },
-            { icon: '💬', title: 'Battle Cries', body: 'From stage 3, enemies shout Chinese phrases mid-combat. Read the phrase carefully, then defeat them — the last phrase they shouted is saved to your collection. Let them speak, study the sentence, then strike!' },
-            { icon: '📖', title: 'Vocabulary', body: 'Browse every word and phrase you\'ve collected. Tap any word to see example sentences with pinyin, listen to pronunciation, and track your mastery level. Switch to the Battle Cries tab to review collected phrases.' },
-            { icon: '🔮', title: 'Visions', body: 'After studying 15+ words, unlock Visions — Anki-style flashcards with Smart Mix: Active Recall, Recognition, Listening, plus bonus drills like Sentence Cloze, Measure Words, Antonyms, and Grammar rules. Rate each card to update your SRS mastery.' },
-            { icon: '⚒', title: 'Forge', body: 'Once you\'ve studied 50+ words, unlock the Forge — practice combining words into sentences. Fill in blanks, arrange word tiles, pick translations, and learn Chinese grammar patterns — all using sentences built from words you\'ve already learned.' },
-            /* Tea House — hidden from feature list until re-enabled */
-            { icon: '🧠', title: 'Spaced Repetition', body: 'After each stage, rate how well you remembered each word. The game uses spaced repetition to prioritize words you find harder — so you review what you need most, right when you need it.' },
-          ];
-          const step = Math.min(howToPlayStep, slides.length - 1);
-          const s = slides[step];
-          const isLast = step === slides.length - 1;
-          return (
-            <div className="absolute inset-0 flex items-center justify-center z-50" style={{ background: 'rgba(20,12,8,0.85)', backdropFilter: 'blur(6px)' }} onClick={() => isLast ? setHowToPlayStep(null) : setHowToPlayStep(step + 1)}>
-              <div className="flex flex-col items-center text-center px-6 max-w-xs" onClick={e => e.stopPropagation()}>
-                {/* Progress dots */}
-                <div className="flex gap-1.5 mb-6">
-                  {slides.map((_, i) => (
-                    <div key={i} className="rounded-full transition-all" style={{ width: i === step ? '16px' : '6px', height: '6px', background: i === step ? '#c8a050' : i < step ? '#8a7050' : '#3a3025' }} />
-                  ))}
-                </div>
-                {/* Icon */}
-                <div className="text-4xl mb-3" style={{ animation: 'fadeIn 0.3s ease-out' }}>{s.icon}</div>
-                {/* Title */}
-                <h3 className="text-xl md:text-2xl font-bold mb-2 tracking-wide" style={{ color: '#e8c868', fontFamily: 'Cinzel, serif', animation: 'fadeIn 0.3s ease-out' }}>{s.title}</h3>
-                {/* Body */}
-                <p className="text-sm md:text-base leading-relaxed mb-8" style={{ color: '#b0a080', animation: 'fadeIn 0.3s ease-out 0.1s both' }}>{s.body}</p>
-                {/* Navigation */}
-                <div className="flex items-center gap-3">
-                  {step > 0 && (
-                    <button onClick={(e) => { e.stopPropagation(); setHowToPlayStep(step - 1); }} className="px-3 py-1.5 rounded text-[11px]" style={{ background: '#3a2a1a', color: '#8a7a6a', border: '1px solid #4a3a2a' }}>
-                      ← Back
-                    </button>
-                  )}
-                  <button onClick={(e) => { e.stopPropagation(); isLast ? setHowToPlayStep(null) : setHowToPlayStep(step + 1); }} className="px-5 py-1.5 rounded text-xs font-bold" style={{ background: isLast ? '#8a7050' : '#c8a050', color: '#1a1208' }}>
-                    {isLast ? 'Got it!' : 'Next →'}
-                  </button>
-                </div>
-                {/* Skip */}
-                {!isLast && (
-                  <button onClick={(e) => { e.stopPropagation(); setHowToPlayStep(null); }} className="mt-4 text-[10px]" style={{ color: '#5a4a3a', background: 'none', border: 'none', padding: 0 }}>
-                    Skip
-                  </button>
-                )}
-              </div>
-            </div>
-          );
-        })()}
-
-        {/* Settings modal */}
-        {showSettings && (
-          <div className="absolute inset-0 flex items-center justify-center z-50" style={{ background: 'rgba(20,12,8,0.75)', backdropFilter: 'blur(4px)' }} onClick={() => setShowSettings(false)}>
-            <div className="rounded-xl p-4 lg:p-5 w-72 lg:w-96 max-w-[90vw] max-h-[85dvh] overflow-y-auto" style={{ background: 'linear-gradient(160deg, #2a1c14 0%, #1e140e 100%)', border: '1px solid #4a3a2a', boxShadow: '0 8px 32px rgba(0,0,0,0.5), inset 0 1px 0 rgba(200,160,80,0.08)' }} onClick={e => e.stopPropagation()}>
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm lg:text-base font-bold tracking-wide" style={{ color: '#c8a050', fontFamily: 'Cinzel, serif' }}>Settings</h3>
-                <button onClick={() => setShowSettings(false)} className="text-sm lg:text-base" style={{ color: '#7a6a52', padding: 0, background: 'none', border: 'none' }}>✕</button>
-              </div>
-
-              {/* Volume — separate Music and Sound controls */}
-              <div className="mb-3 lg:mb-4 space-y-2 lg:space-y-2.5">
-                <div className="flex items-center justify-between mb-1">
-                  <label className="text-[10px] lg:text-xs font-bold" style={{ color: '#9a8a6a' }}>Audio</label>
-                  <button
-                    onClick={() => { AudioSystem.init(); setMusicMuted(m => !m); }}
-                    className="text-sm lg:text-base" style={{ background: 'none', border: 'none', padding: 0, lineHeight: 1 }}
-                  >{musicMuted ? '🔇' : '🔊'}</button>
-                </div>
-                <div className="flex items-center gap-2 lg:gap-3">
-                  <span className="text-[10px] lg:text-xs w-11 lg:w-14 shrink-0" style={{ color: '#d4c4a0' }}>Music</span>
-                  <input
-                    type="range" min="0" max="100" value={Math.round(musicVolume * 100)}
-                    onChange={e => { AudioSystem.init(); setMusicVolume(e.target.value / 100); }}
-                    className="flex-1 h-1.5 lg:h-2 cursor-pointer" style={{ accentColor: '#c8a050' }}
-                  />
-                  <span className="text-[10px] lg:text-xs w-7 lg:w-9 text-right tabular-nums" style={{ color: '#7a6a52' }}>{Math.round(musicVolume * 100)}%</span>
-                </div>
-                <div className="flex items-center gap-2 lg:gap-3">
-                  <span className="text-[10px] lg:text-xs w-11 lg:w-14 shrink-0" style={{ color: '#d4c4a0' }}>Effects</span>
-                  <input
-                    type="range" min="0" max="100" value={Math.round(sfxVolume * 100)}
-                    onChange={e => { AudioSystem.init(); setSfxVolume(e.target.value / 100); }}
-                    className="flex-1 h-1.5 lg:h-2 cursor-pointer" style={{ accentColor: '#c8a050' }}
-                  />
-                  <span className="text-[10px] lg:text-xs w-7 lg:w-9 text-right tabular-nums" style={{ color: '#7a6a52' }}>{Math.round(sfxVolume * 100)}%</span>
-                </div>
-                <div className="flex items-center gap-2 lg:gap-3">
-                  <span className="text-[10px] lg:text-xs w-11 lg:w-14 shrink-0" style={{ color: '#d4c4a0' }}>Voice</span>
-                  <input
-                    type="range" min="0" max="100" value={Math.round(voiceVolume * 100)}
-                    onChange={e => setVoiceVolume(e.target.value / 100)}
-                    className="flex-1 h-1.5 lg:h-2 cursor-pointer" style={{ accentColor: '#c8a050' }}
-                  />
-                  <span className="text-[10px] lg:text-xs w-7 lg:w-9 text-right tabular-nums" style={{ color: '#7a6a52' }}>{Math.round(voiceVolume * 100)}%</span>
-                </div>
-              </div>
-
-              {/* Toggles */}
-              <div className="space-y-2 lg:space-y-2.5">
-                {/* Screen Shake */}
-                <div className="flex items-center justify-between">
-                  <span className="text-xs lg:text-sm" style={{ color: '#d4c4a0' }}>Screen Shake</span>
-                  <button
-                    onClick={() => setScreenShakeEnabled(v => !v)}
-                    className="w-10 h-5 lg:w-12 lg:h-6 rounded-full relative transition-colors"
-                    style={{ background: screenShakeEnabled ? '#5a7a3a' : '#1a120c', padding: 0 }}
-                  >
-                    <div className="w-4 h-4 rounded-full absolute top-0.5 transition-all" style={{ background: '#f0e6d0', left: screenShakeEnabled ? '22px' : '2px' }} />
-                  </button>
-                </div>
-
-                {/* Slow-Mo */}
-                <div className="flex items-center justify-between">
-                  <span className="text-xs lg:text-sm" style={{ color: '#d4c4a0' }}>Slow Motion</span>
-                  <button
-                    onClick={() => setSlowMoEnabled(v => !v)}
-                    className="w-10 h-5 lg:w-12 lg:h-6 rounded-full relative transition-colors"
-                    style={{ background: slowMoEnabled ? '#5a7a3a' : '#1a120c', padding: 0 }}
-                  >
-                    <div className="w-4 h-4 rounded-full absolute top-0.5 transition-all" style={{ background: '#f0e6d0', left: slowMoEnabled ? '22px' : '2px' }} />
-                  </button>
-                </div>
-
-                {/* Fullscreen */}
-                <div className="flex items-center justify-between">
-                  <span className="text-xs lg:text-sm" style={{ color: '#d4c4a0' }}>Fullscreen</span>
-                  <button
-                    onClick={() => {
-                      const el = document.documentElement;
-                      if (!document.fullscreenElement) {
-                        (el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen)?.call(el);
-                      } else {
-                        (document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen)?.call(document);
-                      }
-                    }}
-                    className="w-10 h-5 rounded-full relative transition-colors"
-                    style={{ background: typeof document !== 'undefined' && document.fullscreenElement ? '#5a7a3a' : '#1a120c', padding: 0 }}
-                  >
-                    <div className="w-4 h-4 rounded-full absolute top-0.5 transition-all" style={{ background: '#f0e6d0', left: typeof document !== 'undefined' && document.fullscreenElement ? '22px' : '2px' }} />
-                  </button>
-                </div>
-              </div>
-
-              {/* HSK Vocabulary Levels — cumulative: selecting N enables 1..N */}
-              <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
-                <label className="text-[10px] lg:text-xs font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>Target Level</label>
-                <div className="flex items-center gap-1.5 mb-1.5">
-                  {[1, 2, 3].map(level => {
-                    const isAuto = !hskLevels;
-                    const autoMax = getMaxHsk(stageNum);
-                    const currentMax = isAuto ? autoMax : (hskLevels[2] ? 3 : hskLevels[1] ? 2 : 1);
-                    const isOn = isAuto ? level <= autoMax : level <= currentMax;
-                    const isTarget = !isAuto && level === currentMax;
-                    return (
-                      <button
-                        key={level}
-                        onClick={() => {
-                          // Cumulative: selecting level N enables HSK 1 through N
-                          const next = [level >= 1, level >= 2, level >= 3];
-                          setHskLevels(next);
-                          saveGame(stageNum, srsMap, undefined, next);
-                        }}
-                        className="flex-1 py-1.5 lg:py-2 rounded text-[11px] lg:text-xs font-bold transition-all"
-                        style={{
-                          background: isOn ? (level === 1 ? '#2d5a1e' : level === 2 ? '#1e4a5a' : '#5a1e4a') : '#1a120c',
-                          color: isOn ? '#e0f0d0' : '#5a4a3a',
-                          border: `1px solid ${isTarget ? '#f0e6d0' : isOn ? (level === 1 ? '#4a8a2e' : level === 2 ? '#2e6a8a' : '#8a2e6a') : '#2a1a12'}`,
-                          padding: 0,
-                        }}
-                      >
-                        HSK {level}
-                      </button>
-                    );
-                  })}
-                </div>
-                {hskLevels && (
-                  <button
-                    onClick={() => { setHskLevels(null); saveGame(stageNum, srsMap, undefined, null); }}
-                    className="text-[9px] w-full text-center"
-                    style={{ color: '#7a6a52', padding: '2px 0', background: 'none', border: 'none' }}
-                  >
-                    Reset to auto-progression
-                  </button>
-                )}
-                {!hskLevels && (
-                  <p className="text-[9px] text-center" style={{ color: '#5a4a3a' }}>
-                    Auto: unlocks levels as you progress
-                  </p>
-                )}
-              </div>
-
-              {/* Account */}
-              <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
-                <label className="text-[10px] lg:text-xs font-bold block mb-1" style={{ color: '#9a8a6a' }}>Account</label>
-                {user ? (
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      {user.photoURL && <img src={user.photoURL} alt="" className="w-5 h-5 rounded-full" referrerPolicy="no-referrer" />}
-                      <span className="text-xs" style={{ color: '#d4c4a0' }}>{user.displayName?.split(' ')[0]}</span>
-                    </div>
-                    <button onClick={() => { signOutUser(); setIsGuest(false); }} className="text-[10px]" style={{ color: '#7a6a52', padding: 0, background: 'none', border: 'none' }}>Sign out</button>
-                  </div>
-                ) : isGuest ? (
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs" style={{ color: '#7a6a52' }}>Playing as Guest</span>
-                    <button onClick={() => { setShowSettings(false); setIsGuest(false); signInWithGoogle().then(() => setIsGuest(false)).catch(e => console.warn('Sign-in failed:', e)); }} className="text-[10px]" style={{ color: '#c8a050', padding: 0, background: 'none', border: 'none' }}>Sign in with Google</button>
-                  </div>
-                ) : (
-                  <span className="text-xs" style={{ color: '#6a5a42' }}>Not signed in</span>
-                )}
-              </div>
-
-              {/* New Game — opens a centered modal popup */}
-              {savedGame && (
-                <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
-                  <label className="text-[10px] lg:text-xs font-bold block mb-1" style={{ color: '#9a8a6a' }}>Reset Progress</label>
-                  <button
-                    onClick={() => { setShowNewGameConfirm(true); setEraseConfirmText(''); }}
-                    className="text-[10px] lg:text-xs"
-                    style={{ color: '#a04040', padding: 0, background: 'none', border: 'none' }}
-                  >
-                    Start New Game
-                  </button>
-                  {/* Erase confirmation modal */}
-                  {showNewGameConfirm && (
-                    <div className="fixed inset-0 z-[9999] flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.7)' }} onClick={() => { setShowNewGameConfirm(false); setEraseConfirmText(''); }}>
-                      <div
-                        className="mx-4 w-full max-w-xs rounded-xl p-5"
-                        style={{ background: '#1e1610', border: '1px solid #3a2a1a', animation: 'fadeInUp 0.2s ease-out' }}
-                        onClick={e => e.stopPropagation()}
-                      >
-                        <h3 className="text-sm font-bold mb-2" style={{ color: '#d4442e' }}>Start New Game?</h3>
-                        <p className="text-xs mb-4" style={{ color: '#8a7a6a' }}>
-                          This will erase all progress ({studiedCount} words, stage {savedGame.stageNum}). Type <strong style={{ color: '#d4442e' }}>erase</strong> to confirm.
-                        </p>
-                        <input
-                          type="text"
-                          autoComplete="off"
-                          autoCorrect="off"
-                          autoCapitalize="off"
-                          spellCheck={false}
-                          data-lpignore="true"
-                          data-form-type="other"
-                          value={eraseConfirmText}
-                          onChange={e => setEraseConfirmText(e.target.value.toLowerCase())}
-                          placeholder="type erase"
-                          className="w-full text-sm px-3 py-2 rounded-lg mb-4"
-                          style={{ background: '#0f0a06', color: '#d4c4a0', border: '1px solid #3a2a1a', outline: 'none' }}
-                          autoFocus
-                        />
-                        <div className="flex gap-2 justify-end">
-                          <button
-                            onClick={() => { setShowNewGameConfirm(false); setEraseConfirmText(''); }}
-                            className="text-xs px-4 py-2 rounded-lg"
-                            style={{ color: '#8a7a6a', background: '#2a1a12' }}
-                          >
-                            Cancel
-                          </button>
-                          <button
-                            onClick={() => {
-                              if (eraseConfirmText === 'erase') {
-                                setShowNewGameConfirm(false);
-                                setEraseConfirmText('');
-                                setShowSettings(false);
-                                setIsEndless(false);
-                                clearSave();
-                                setSrsMap({});
-                                setStageNum(1);
-                                setHskLevels(null);
-                                masterUsedThisGame.current = false;
-                                setGameState('hskSelect');
-                              }
-                            }}
-                            className="text-xs font-bold px-4 py-2 rounded-lg transition-all"
-                            style={{
-                              background: eraseConfirmText === 'erase' ? '#a52422' : '#2a1a12',
-                              color: eraseConfirmText === 'erase' ? '#f5e6d0' : '#5a4a3a',
-                            }}
-                            disabled={eraseConfirmText !== 'erase'}
-                          >
-                            Erase & Reset
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Data & Privacy */}
-              <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
-                <label className="text-[10px] lg:text-xs font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>Data &amp; Privacy</label>
-                <div className="flex items-center justify-between">
-                  <a href="/privacy.html" target="_blank" rel="noopener" className="text-[10px] lg:text-xs" style={{ color: '#7a6a52', textDecoration: 'underline' }}>Privacy Policy</a>
-                  {user && (
-                    <button
-                      onClick={() => {
-                        if (window.confirm('This will permanently delete your account and all saved progress. This cannot be undone. Continue?')) {
-                          deleteUserData().then(() => {
-                            localStorage.removeItem('hanziSamurai_save');
-                            setSrsMap({});
-                            setStageNum(1);
-                            setGameStats(defaultStats());
-                            setHskLevels(null);
-                            setIsGuest(false);
-                            setShowSettings(false);
-                            setGameState('menu');
-                          }).catch(e => {
-                            console.warn('Delete failed:', e);
-                            window.alert('Failed to delete data. Please try again or contact hello@alvaroga.com');
-                          });
-                        }
-                      }}
-                      className="text-[10px] lg:text-xs"
-                      style={{ color: '#a04040', padding: 0, background: 'none', border: 'none' }}
-                    >
-                      Delete My Data
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* News / Release Notes modal */}
-        {showNews && (
-          <div className="absolute inset-0 flex items-center justify-center z-50" style={{ background: 'rgba(20,12,8,0.85)', backdropFilter: 'blur(4px)' }} onClick={() => setShowNews(false)}>
-            <div className="rounded-xl p-5 w-80 max-w-[90vw] max-h-[80dvh] overflow-y-auto" style={{ background: 'linear-gradient(160deg, #2a1c14 0%, #1e140e 100%)', border: '1px solid #4a3a2a', boxShadow: '0 8px 32px rgba(0,0,0,0.5)' }} onClick={e => e.stopPropagation()}>
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-bold tracking-wide" style={{ color: '#c8a050', fontFamily: 'Cinzel, serif' }}>What's New</h3>
-                <button onClick={() => setShowNews(false)} className="text-sm" style={{ color: '#7a6a52', padding: 0, background: 'none', border: 'none' }}>✕</button>
-              </div>
-
-              <div className="space-y-4">
-                {/* --- Release entries --- */}
-                <div>
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#d4c4a0' }}>v0.7.2</span>
-                    <span style={{ fontSize: '9px', color: '#5a4a3a', letterSpacing: '0.05em' }}>Feb 2026</span>
-                  </div>
-                  <ul className="space-y-1" style={{ paddingLeft: '12px', listStyleType: 'none' }}>
-                    {[
-                      'HSK level selection on new game',
-                      'Intro story with typewriter animation',
-                      'Improved skill word diversity',
-                      'Tutorial hints for new players',
-                      'Voice recognition (push-to-talk)',
-                      'Feedback & news from main menu',
-                    ].map((item, i) => (
-                      <li key={i} style={{ fontSize: '10px', color: '#8a7a6a', lineHeight: 1.6, position: 'relative' }}>
-                        <span style={{ position: 'absolute', left: '-10px', color: '#5a4a3a' }}>·</span>
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div style={{ height: '1px', background: 'linear-gradient(90deg, transparent, #3a2a1a, transparent)' }} />
-
-                <div>
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#d4c4a0' }}>v0.6.0</span>
-                    <span style={{ fontSize: '9px', color: '#5a4a3a', letterSpacing: '0.05em' }}>Jan 2026</span>
-                  </div>
-                  <ul className="space-y-1" style={{ paddingLeft: '12px', listStyleType: 'none' }}>
-                    {[
-                      'Cloud saves with Google sign-in',
-                      'SM-2 spaced repetition system',
-                      'Endless review mode',
-                      'Vocabulary browser with SRS stats',
-                      'Stage progression & statistics',
-                    ].map((item, i) => (
-                      <li key={i} style={{ fontSize: '10px', color: '#8a7a6a', lineHeight: 1.6, position: 'relative' }}>
-                        <span style={{ position: 'absolute', left: '-10px', color: '#5a4a3a' }}>·</span>
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div style={{ height: '1px', background: 'linear-gradient(90deg, transparent, #3a2a1a, transparent)' }} />
-
-                <div>
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#d4c4a0' }}>v0.5.0</span>
-                    <span style={{ fontSize: '9px', color: '#5a4a3a', letterSpacing: '0.05em' }}>Dec 2025</span>
-                  </div>
-                  <ul className="space-y-1" style={{ paddingLeft: '12px', listStyleType: 'none' }}>
-                    {[
-                      'Core gameplay: side-scrolling action',
-                      'Four elemental skills system',
-                      'HSK 1-3 vocabulary (2,194 words)',
-                      'Enemy types & boss encounters',
-                      'Sound effects & dynamic music',
-                    ].map((item, i) => (
-                      <li key={i} style={{ fontSize: '10px', color: '#8a7a6a', lineHeight: 1.6, position: 'relative' }}>
-                        <span style={{ position: 'absolute', left: '-10px', color: '#5a4a3a' }}>·</span>
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
+      <MainMenu
+        srsMap={srsMap}
+        stageNum={stageNum}
+        isEndless={isEndless}
+        hskLevels={hskLevels}
+        user={user}
+        isGuest={isGuest}
+        isMobile={isMobile}
+        isPortrait={isPortrait}
+        isTablet={isTablet}
+        fontReady={fontReady}
+        gameStats={gameStats}
+        showSettings={showSettings}
+        setShowSettings={setShowSettings}
+        showNews={showNews}
+        setShowNews={setShowNews}
+        showExternalLinkConfirm={showExternalLinkConfirm}
+        setShowExternalLinkConfirm={setShowExternalLinkConfirm}
+        howToPlayStep={howToPlayStep}
+        setHowToPlayStep={setHowToPlayStep}
+        showNewGameConfirm={showNewGameConfirm}
+        setShowNewGameConfirm={setShowNewGameConfirm}
+        eraseConfirmText={eraseConfirmText}
+        setEraseConfirmText={setEraseConfirmText}
+        musicMuted={musicMuted}
+        setMusicMuted={setMusicMuted}
+        musicVolume={musicVolume}
+        setMusicVolume={setMusicVolume}
+        sfxVolume={sfxVolume}
+        setSfxVolume={setSfxVolume}
+        voiceVolume={voiceVolume}
+        setVoiceVolume={setVoiceVolume}
+        screenShakeEnabled={screenShakeEnabled}
+        setScreenShakeEnabled={setScreenShakeEnabled}
+        slowMoEnabled={slowMoEnabled}
+        setSlowMoEnabled={setSlowMoEnabled}
+        setGameState={setGameState}
+        setIsEndless={setIsEndless}
+        setSrsMap={setSrsMap}
+        setStageNum={setStageNum}
+        setHskLevels={setHskLevels}
+        setStageSkills={setStageSkills}
+        masterUsedThisGame={masterUsedThisGame}
+        setVisionsMode={setVisionsMode}
+        setVisionsCards={setVisionsCards}
+        setVisionsIndex={setVisionsIndex}
+        setVisionsFlipped={setVisionsFlipped}
+        setVisionsTransitioning={setVisionsTransitioning}
+        setVisionsResults={setVisionsResults}
+        visionsAutoPlayRef={visionsAutoPlayRef}
+        visionsCardStartRef={visionsCardStartRef}
+        setVisionsSmartMix={setVisionsSmartMix}
+        setVisionsBatches={setVisionsBatches}
+        setVisionsBatchIndex={setVisionsBatchIndex}
+        setVisionsDrillIntro={setVisionsDrillIntro}
+        setVisionsFamilyExpanded={setVisionsFamilyExpanded}
+        setVisionsConfusExpanded={setVisionsConfusExpanded}
+        setVisionsUnlockAnim={setVisionsUnlockAnim}
+        setFeedbackSource={setFeedbackSource}
+        setFeedbackCardCtx={setFeedbackCardCtx}
+        setShowFeedback={setShowFeedback}
+        setFeedbackText={setFeedbackText}
+        setFeedbackSent={setFeedbackSent}
+        setIsGuest={setIsGuest}
+        setGameStats={setGameStats}
+        tryFullscreen={tryFullscreen}
+        signInWithGoogle={signInWithGoogle}
+        signOutUser={signOutUser}
+        deleteUserData={deleteUserData}
+        NOUN_MW={NOUN_MW}
+        MW_DEFS={MW_DEFS}
+        ANTONYM_MAP={ANTONYM_MAP}
+        VOCAB_BY_ID={VOCAB_BY_ID}
+        EXAMPLE_SENTENCES={EXAMPLE_SENTENCES}
+        WORD_BREAKDOWN={WORD_BREAKDOWN}
+      />
     );
   }
 
@@ -11651,36 +10754,19 @@ export default function HanziSamurai() {
   // GAME OVER
   // ============================================================
   if (gameState === 'gameover') {
-    const endlessWave = sRef.current?.endlessWave || 0;
     return (
-      <div className={`${landscapeContainer} bg-gradient-to-b from-red-900 to-red-950 flex flex-col items-center justify-center p-2 md:p-4`} style={{ ...landscapeStyle, animation: 'screenFadeIn 0.8s ease-out', paddingTop: 'calc(8px + env(safe-area-inset-top, 0px))', paddingRight: 'calc(8px + env(safe-area-inset-right, 0px))', paddingBottom: 'calc(8px + env(safe-area-inset-bottom, 0px))', paddingLeft: 'calc(8px + env(safe-area-inset-left, 0px))' }}>
-        <h2 className="text-2xl md:text-4xl font-bold text-red-400 mb-2 md:mb-4" style={{ animation: 'fadeInUp 0.6s ease-out 0.3s both' }}>Game Over</h2>
-        <p className="text-red-200 mb-1 md:mb-2 text-sm md:text-base">{isEndless ? `Wave ${endlessWave}` : `Stage ${stageNum}`}</p>
-        <p className="text-red-300 mb-4 md:mb-6 text-sm md:text-base">{isEndless ? `Enemies defeated: ${sRef.current?.enemiesKilled || 0}` : `Words collected: ${sRef.current?.collected?.length || 0}`}</p>
-        <div className="flex gap-2 md:gap-4">
-          <button
-            onClick={() => {
-              if (isEndless) {
-                // Restart endless from wave 1
-                const skills = selectStageSkills(ALL_VOCAB, srsMap, stageNum, hskLevels);
-                setStageSkills(skills);
-                setGameState('skillSelect');
-              } else {
-                saveGame(stageNum, srsMap);
-                const skills = selectStageSkills(ALL_VOCAB, srsMap, stageNum, hskLevels);
-                setStageSkills(skills);
-                setGameState('skillSelect');
-              }
-            }}
-            className="px-4 md:px-6 py-2 md:py-3 bg-red-600 text-white font-bold rounded-lg hover:bg-red-500 text-sm md:text-base min-h-[44px]"
-          >
-            Retry
-          </button>
-          <button onClick={() => { if (!isEndless) saveGame(stageNum, srsMap); setIsEndless(false); setGameState('menu'); }} className="px-4 md:px-6 py-2 md:py-3 bg-stone-600 text-white font-bold rounded-lg hover:bg-stone-500 text-sm md:text-base min-h-[44px]">
-            Menu
-          </button>
-        </div>
-      </div>
+      <GameOver
+        sRef={sRef}
+        isEndless={isEndless}
+        stageNum={stageNum}
+        srsMap={srsMap}
+        hskLevels={hskLevels}
+        setStageSkills={setStageSkills}
+        setGameState={setGameState}
+        setIsEndless={setIsEndless}
+        landscapeContainer={landscapeContainer}
+        landscapeStyle={landscapeStyle}
+      />
     );
   }
 
@@ -11837,82 +10923,20 @@ export default function HanziSamurai() {
         </div>
       )}
 
-      {/* Unified notification stack — top-left under HP bar */}
-      {(scrollBanners.length > 0 || dialogueCapture) && (
-        <div className="absolute flex flex-col gap-0.5 pointer-events-none z-20" style={{ left: `calc(${isTablet ? '16px' : '8px'} + env(safe-area-inset-left, 0px))`, top: `${hudCssBottom}px` }}>
-          {scrollBanners.map((banner) => {
-            const isNew = banner.isNew;
-            const accent = isNew ? 'border-green-500' : 'border-blue-500';
-            const highlight = isNew ? 'text-green-400' : 'text-blue-400';
-            return (
-              <div key={banner.id} className={`bg-black/80 ${accent} rounded px-2 py-0.5 flex items-center gap-2`} style={{ width: isTablet ? 260 : 180, animation: 'fadeInUp 0.2s ease-out', borderLeftWidth: '3px', borderLeftStyle: 'solid' }}>
-                <span className={`text-white font-bold shrink-0 ${banner.hanzi.length <= 2 ? (isTablet ? 'text-xl' : 'text-base') : (isTablet ? 'text-lg' : 'text-sm')}`}>{banner.hanzi}</span>
-                <div className="min-w-0">
-                  <div className="flex items-baseline gap-1">
-                    <span className={`${highlight} font-bold ${isTablet ? 'text-xs' : 'text-[10px]'}`}>{banner.pinyin}</span>
-                    <span className={`${highlight} uppercase opacity-50 ${isTablet ? 'text-[9px]' : 'text-[7px]'}`}>{isNew ? 'NEW' : 'REVIEW'}</span>
-                  </div>
-                  <p className={`text-stone-400 truncate ${isTablet ? 'text-[10px]' : 'text-[8px]'}`}>{banner.english}</p>
-                </div>
-              </div>
-            );
-          })}
-          {dialogueCapture && (
-            <div key={dialogueCapture.key} className="bg-black/80 border-amber-500 rounded px-2 py-1" style={{ width: isTablet ? 260 : 180, animation: 'fadeInUp 0.2s ease-out', borderLeftWidth: '3px', borderLeftStyle: 'solid' }}>
-              <div className={`text-white font-bold leading-snug ${isTablet ? 'text-lg' : 'text-sm'}`}>{dialogueCapture.hanzi}</div>
-              <div className="flex items-baseline gap-1">
-                <span className={`text-amber-400 font-bold ${isTablet ? 'text-xs' : 'text-[10px]'}`}>{dialogueCapture.pinyin}</span>
-                {dialogueCapture.isNew && <span className={`text-amber-400 uppercase opacity-50 ${isTablet ? 'text-[9px]' : 'text-[7px]'}`}>NEW</span>}
-              </div>
-              <div className={`text-stone-400 ${isTablet ? 'text-[10px]' : 'text-[8px]'}`}>{dialogueCapture.english}</div>
-            </div>
-          )}
-        </div>
-      )}
+      <DialogueBox
+        scrollBanners={scrollBanners}
+        dialogueCapture={dialogueCapture}
+        isTablet={isTablet}
+        hudCssBottom={hudCssBottom}
+      />
 
-      {/* Endless mode wave transition overlay */}
-      {waveTransition && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center z-50 pointer-events-none" style={{ background: 'rgba(0,0,0,0.6)' }}>
-          <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
-            <div className="rounded-full bg-purple-500/40" style={{ width: '120px', height: '120px', animation: 'wavePulse 1.2s ease-out forwards' }} />
-          </div>
-          <div className="absolute inset-0 flex items-center justify-center overflow-hidden" style={{ animationDelay: '0.3s' }}>
-            <div className="rounded-full bg-purple-400/30" style={{ width: '120px', height: '120px', animation: 'wavePulse 1.2s ease-out 0.3s forwards' }} />
-          </div>
-          <h2 className="text-3xl md:text-5xl font-bold text-purple-300 z-10" style={{ textShadow: '0 0 30px rgba(168,85,247,0.8)', animation: 'fadeInUp 0.4s ease-out' }}>
-            Wave {waveTransition.wave}
-          </h2>
-          <p className="text-purple-200 text-sm mt-2 z-10" style={{ animation: 'fadeInUp 0.4s ease-out 0.2s both' }}>New skills incoming...</p>
-        </div>
-      )}
+      <QuizOverlay waveTransition={waveTransition} />
 
-      {/* Tutorial hint overlay — top center */}
-      {tutorialHint && (
-        <div className="absolute inset-x-0 flex justify-center pointer-events-none z-40" style={{ top: '12%' }}>
-          <div
-            className="px-4 py-2 rounded-lg text-center max-w-xs"
-            style={{
-              background: 'rgba(0,0,0,0.8)',
-              border: '1px solid rgba(200,160,80,0.3)',
-              animation: 'fadeInUp 0.4s ease-out',
-            }}
-          >
-            <p style={{ color: '#d4c4a0', fontSize: '12px', lineHeight: '1.5', letterSpacing: '0.02em' }}>
-              {tutorialHint}
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* UI fade overlay — synced to screenFade via ref for zero re-renders */}
-      <div ref={uiFadeRef} className="absolute inset-0 pointer-events-none z-[60]" style={{ background: '#000', opacity: 0 }} />
-
-      {/* Save error toast */}
-      {saveWarning && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[100] bg-red-900/90 text-red-200 text-xs px-4 py-2 rounded-lg border border-red-700/50 shadow-lg" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
-          ⚠ {saveWarning}
-        </div>
-      )}
+      <HUD
+        tutorialHint={tutorialHint}
+        saveWarning={saveWarning}
+        uiFadeRef={uiFadeRef}
+      />
     </div>
   );
 }
