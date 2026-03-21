@@ -8658,7 +8658,7 @@ export default function HanziSamurai() {
               </button>
             </div>
 
-            {/* Tea House — AI conversation mode */}
+            {/* TEA HOUSE — disabled for redesign
             <button
               onClick={menuAction(() => setGameState('voiceChat'))}
               className={`w-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-2.5'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
@@ -8667,6 +8667,7 @@ export default function HanziSamurai() {
               <span className="block">🍵 Tea House</span>
               <span className="block text-[9px] font-normal" style={{ color: '#8a7050' }}>Chat in Chinese with Yun</span>
             </button>
+            */}
 
             {/* Divider */}
             <div style={{ height: '1px', background: 'linear-gradient(90deg, transparent, #5a4030, transparent)', margin: '0' }} />
@@ -11106,9 +11107,10 @@ export default function HanziSamurai() {
   }
 
   // ============================================================
-  // VOICE CHAT — 🍵 Tea House
+  // VOICE CHAT — 🍵 Tea House  [DISABLED — pending redesign]
   // ============================================================
-  if (gameState === 'voiceChat') {
+  // eslint-disable-next-line no-constant-condition
+  if (false && gameState === 'voiceChat') { /* TEA HOUSE — disabled for redesign */
     // ── Helper: build vocab context for the AI ──
     const buildVocabContext = () => {
       const studied = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0);
