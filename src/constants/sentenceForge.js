@@ -820,7 +820,21 @@ function selectSentenceExercises(srsMap, recentWords, count, spice = 3) {
       const recencyBonus = recentIds.has(wordId) ? 10 : 0;
       // Higher spice favors harder sentences
       const difficultyBias = spice >= 4 ? difficulty * 1.5 : (5 - difficulty);
-      const score = recencyBonus + difficultyBias + (Math.random() * 2);
+      // Production weakness bonus: prioritise words where production skill is most overdue/unseen
+      let productionBonus = 0;
+      if (srsMap) {
+        const entry = srsMap[wordId];
+        if (entry && typeof entry.recall === 'object') {
+          const prodCard = entry.production || { lastSeen: 0, nextReview: 0 };
+          if (prodCard.lastSeen === 0) {
+            productionBonus = 5; // never tested in production mode
+          } else {
+            const overdueDays = (Date.now() - (prodCard.nextReview || 0)) / 86400000;
+            if (overdueDays > 0) productionBonus = Math.min(5, overdueDays * 2);
+          }
+        }
+      }
+      const score = recencyBonus + difficultyBias + productionBonus + (Math.random() * 2);
 
       candidates.push({ sentence: sent, tokens, sourceWord: wordId, difficulty, score });
     }
