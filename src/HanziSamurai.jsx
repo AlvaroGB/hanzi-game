@@ -18,6 +18,7 @@ import { LOCATION_THEMES, getLocationTheme } from './constants/locationThemes.js
 import { BASE_W, BASE_H, H, GROUND, SKILL_COOLDOWN, LAST_STAND, ELEMENTS, STATUS_EFFECTS, INK, ENEMY_TYPES, WOKOU_PARTS, ENEMY_ATTACKS, PLATFORM_TYPES, CLUSTER_TEMPLATES, _isMobileInit, _screenAR } from './constants/gameConfig.js';
 // ── Extracted utilities ──
 import { newSrsCard, sm2Update, getMaxHsk, getEnabledHskLevels, selectStageHanzi, ELEMENT_VOCAB, selectStageSkills, updateSrsSkill, updateSrsSkillWithSiblings, newMultiSrsEntry, isMultiEntry, getSkillCard, getDisplayMastery, getWeakestSkill, selectVisionsCardsMulti, applyCrossWordBonus, SKILL_PARAMS, isStruggling } from './utils/srs.js';
+import { findWordIndex, highlightWordInSentence } from './utils/highlightWord.js';
 import { SAVE_KEY, SAVE_VERSION, defaultStats, saveGame, loadGame, clearSave } from './utils/saveLoad.js';
 import { HEIGHTMAP_STEP, generateHeightmap, getGroundY, seededRandom, generateStage } from './utils/stageGeneration.js';
 // Music assets — imported as Vite assets so they are bundled into dist/assets/
@@ -10484,7 +10485,7 @@ export default function HanziSamurai() {
                       const hasVtVi = dv.transitivity === 'vt/vi' && dvExamples.some(ex => ex.usage);
                       // Helper: highlight verb (amber) and extract object (cyan) for vt examples
                       const highlightWithObject = (zh, verb) => {
-                        const vIdx = zh.indexOf(verb);
+                        const vIdx = findWordIndex(zh, verb);
                         if (vIdx === -1) return zh;
                         const before = zh.slice(0, vIdx);
                         const after = zh.slice(vIdx + verb.length);
@@ -10530,11 +10531,7 @@ export default function HanziSamurai() {
                           <div key={i} className="bg-stone-900/50 border border-stone-800/30 rounded-lg px-2.5 md:px-4 py-1.5 md:py-2.5">
                             <div className="flex items-start justify-between gap-1.5 md:gap-2">
                               <div className="min-w-0 flex-1">
-                                <div className="text-xs md:text-base text-white leading-snug">{(() => {
-                                  const idx = ex.zh.indexOf(dv.hanzi);
-                                  if (idx === -1) return ex.zh;
-                                  return <>{ex.zh.slice(0, idx)}<span className="text-amber-300 font-bold">{dv.hanzi}</span>{ex.zh.slice(idx + dv.hanzi.length)}</>;
-                                })()}</div>
+                                <div className="text-xs md:text-base text-white leading-snug">{highlightWordInSentence(ex.zh, dv.hanzi).map((seg, i) => seg.highlighted ? <span key={i} className="text-amber-300 font-bold">{seg.text}</span> : <span key={i}>{seg.text}</span>)}</div>
                                 <div className="text-[11px] md:text-sm text-amber-400/60 leading-snug">{ex.py}</div>
                                 <div className="text-[11px] md:text-sm text-stone-500 leading-snug">{ex.en}</div>
                               </div>
@@ -10569,11 +10566,7 @@ export default function HanziSamurai() {
                         <div key={i} className="bg-stone-900/50 border border-stone-800/30 rounded-lg px-2.5 md:px-4 py-1.5 md:py-2.5">
                           <div className="flex items-start justify-between gap-1.5 md:gap-2">
                             <div className="min-w-0 flex-1">
-                              <div className="text-xs md:text-base text-white leading-snug">{(() => {
-                                const idx = ex.zh.indexOf(dv.hanzi);
-                                if (idx === -1) return ex.zh;
-                                return <>{ex.zh.slice(0, idx)}<span className="text-amber-300 font-bold">{dv.hanzi}</span>{ex.zh.slice(idx + dv.hanzi.length)}</>;
-                              })()}</div>
+                              <div className="text-xs md:text-base text-white leading-snug">{highlightWordInSentence(ex.zh, dv.hanzi).map((seg, i) => seg.highlighted ? <span key={i} className="text-amber-300 font-bold">{seg.text}</span> : <span key={i}>{seg.text}</span>)}</div>
                               <div className="text-[11px] md:text-sm text-amber-400/60 leading-snug">{ex.py}</div>
                               <div className="text-[11px] md:text-sm text-stone-500 leading-snug">{ex.en}</div>
                             </div>
@@ -10691,11 +10684,7 @@ export default function HanziSamurai() {
                             <div key={j} className="bg-stone-700/25 rounded px-2 md:px-3 py-1 md:py-1.5">
                               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                                 <span className="text-stone-200/90 font-medium text-xs md:text-base" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>
-                                  {(() => {
-                                    const idx = ex.zh.indexOf(dv.hanzi);
-                                    if (idx === -1) return ex.zh;
-                                    return <>{ex.zh.slice(0, idx)}<span className="text-amber-300 font-bold">{dv.hanzi}</span>{ex.zh.slice(idx + dv.hanzi.length)}</>;
-                                  })()}
+                                  {highlightWordInSentence(ex.zh, dv.hanzi).map((seg, i) => seg.highlighted ? <span key={i} className="text-amber-300 font-bold">{seg.text}</span> : <span key={i}>{seg.text}</span>)}
                                 </span>
                                 <span className="text-stone-500/50 text-[11px] md:text-sm">{ex.py}</span>
                               </div>
@@ -10740,11 +10729,7 @@ export default function HanziSamurai() {
                             <div key={j} className="bg-sky-900/20 rounded px-2 md:px-3 py-1 md:py-1.5">
                               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                                 <span className="text-sky-200/90 font-medium text-xs md:text-base" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>
-                                  {(() => {
-                                    const idx = ex.zh.indexOf(dv.hanzi);
-                                    if (idx === -1) return ex.zh;
-                                    return <>{ex.zh.slice(0, idx)}<span className="text-amber-300 font-bold">{dv.hanzi}</span>{ex.zh.slice(idx + dv.hanzi.length)}</>;
-                                  })()}
+                                  {highlightWordInSentence(ex.zh, dv.hanzi).map((seg, i) => seg.highlighted ? <span key={i} className="text-amber-300 font-bold">{seg.text}</span> : <span key={i}>{seg.text}</span>)}
                                 </span>
                                 <span className="text-sky-500/50 text-[11px] md:text-sm">{ex.py}</span>
                               </div>
@@ -12684,15 +12669,14 @@ export default function HanziSamurai() {
           const hasUsageTags = enrichment.transitivity === 'vt/vi' && enrichment.exampleSentences.some(ex => ex.usage);
           // Helper: highlight the studied term in amber within any sentence
           const highlightTerm = (zh) => {
-            const term = currentVocab.hanzi;
-            const idx = zh.indexOf(term);
-            if (idx === -1) return zh;
-            return <>{zh.slice(0, idx)}<span className="text-amber-300 font-bold">{term}</span>{zh.slice(idx + term.length)}</>;
+            return highlightWordInSentence(zh, currentVocab.hanzi).map((seg, i) =>
+              seg.highlighted ? <span key={i} className="text-amber-300 font-bold">{seg.text}</span> : <span key={i}>{seg.text}</span>
+            );
           };
           // Helper: highlight verb (amber) and extract object (cyan) for vt examples
           const highlightVtZh = (zh) => {
             const verb = currentVocab.hanzi;
-            const vIdx = zh.indexOf(verb);
+            const vIdx = findWordIndex(zh, verb);
             if (vIdx === -1) return zh;
             const before = zh.slice(0, vIdx);
             const after = zh.slice(vIdx + verb.length);
@@ -12886,9 +12870,9 @@ export default function HanziSamurai() {
           {frontBadges}
           {sentence && (
             <p className="text-lg md:text-xl text-stone-300 leading-relaxed mb-1" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>
-              {sentence.zh.split(currentVocab.hanzi).map((part, i, arr) => (
-                <span key={i}>{part}{i < arr.length - 1 && <span className="text-amber-300 font-bold">{currentVocab.hanzi}</span>}</span>
-              ))}
+              {highlightWordInSentence(sentence.zh, currentVocab.hanzi).map((seg, i) =>
+                seg.highlighted ? <span key={i} className="text-amber-300 font-bold">{seg.text}</span> : <span key={i}>{seg.text}</span>
+              )}
             </p>
           )}
           {sentence?.py && <p className="text-xs md:text-sm text-amber-300/50 mb-3">{sentence.py}</p>}
