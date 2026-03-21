@@ -17,7 +17,7 @@ import { selectSentenceExercises, getExerciseCount, getGrammarHint, SPICE_PROFIL
 import { LOCATION_THEMES, getLocationTheme } from './constants/locationThemes.js';
 import { BASE_W, BASE_H, H, GROUND, SKILL_COOLDOWN, LAST_STAND, ELEMENTS, STATUS_EFFECTS, INK, ENEMY_TYPES, WOKOU_PARTS, ENEMY_ATTACKS, PLATFORM_TYPES, CLUSTER_TEMPLATES, _isMobileInit, _screenAR } from './constants/gameConfig.js';
 // ── Extracted utilities ──
-import { newSrsCard, sm2Update, getMaxHsk, getEnabledHskLevels, selectStageHanzi, ELEMENT_VOCAB, selectStageSkills, updateSrsSkill, updateSrsSkillWithSiblings, newMultiSrsEntry, isMultiEntry, getSkillCard, getDisplayMastery, getWeakestSkill, selectVisionsCardsMulti, applyCrossWordBonus, SKILL_PARAMS } from './utils/srs.js';
+import { newSrsCard, sm2Update, getMaxHsk, getEnabledHskLevels, selectStageHanzi, ELEMENT_VOCAB, selectStageSkills, updateSrsSkill, updateSrsSkillWithSiblings, newMultiSrsEntry, isMultiEntry, getSkillCard, getDisplayMastery, getWeakestSkill, selectVisionsCardsMulti, applyCrossWordBonus, SKILL_PARAMS, isStruggling } from './utils/srs.js';
 import { SAVE_KEY, SAVE_VERSION, defaultStats, saveGame, loadGame, clearSave } from './utils/saveLoad.js';
 import { HEIGHTMAP_STEP, generateHeightmap, getGroundY, seededRandom, generateStage } from './utils/stageGeneration.js';
 // Music assets — imported as Vite assets so they are bundled into dist/assets/
@@ -3448,6 +3448,7 @@ export default function HanziSamurai() {
   const [visionsConfusExpanded, setVisionsConfusExpanded] = useState(false); // collapsible confusables on card back
   const [visionsUnlockAnim, setVisionsUnlockAnim] = useState(null); // {vocab} when a new word is unlocked
   const [visionsDrillIntro, setVisionsDrillIntro] = useState(null); // {mode, skill} — brief interstitial on drill type change
+  const [visionsRecoveryCard, setVisionsRecoveryCard] = useState(null); // vocab obj when recovery interstitial is active
   const visionsAutoPlayRef = useRef(-1);
   const visionsCardStartRef = useRef(0);  // timestamp when current card was shown
   const forgeExerciseStartRef = useRef(0);  // timestamp when current forge exercise was shown
@@ -3809,6 +3810,21 @@ export default function HanziSamurai() {
 
   // Cleanup music on unmount
   useEffect(() => () => { musicEngine.stop(); }, []);
+
+  // Recovery card: show interstitial when a struggling word comes up in Visions
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (gameState !== 'visions' || !visionsCards.length) { setVisionsRecoveryCard(null); return; }
+    if (visionsDrillIntro) return; // drill intro takes precedence; we'll re-check when it's dismissed
+    const card = visionsCards[visionsIndex];
+    if (!card?.id) return;
+    const entry = srsMap[card.id];
+    if (entry && isStruggling(entry) && !entry.recoveryShown) {
+      setVisionsRecoveryCard(card);
+    } else {
+      setVisionsRecoveryCard(null);
+    }
+  }, [visionsIndex, visionsCards, visionsDrillIntro, gameState]); // srsMap intentionally omitted — we only re-check on card/index change
 
   // Detect when Ma Shan Zheng font is loaded to prevent flash of unstyled text
   useEffect(() => {
@@ -12164,6 +12180,17 @@ export default function HanziSamurai() {
       }
     };
 
+    // Dismiss recovery interstitial — mark recoveryShown so it won't reappear for this struggling episode
+    const handleRecoveryDismiss = () => {
+      if (visionsRecoveryCard?.id) {
+        setSrsMap(prev => ({
+          ...prev,
+          [visionsRecoveryCard.id]: { ...(prev[visionsRecoveryCard.id] || newMultiSrsEntry()), recoveryShown: Date.now() },
+        }));
+      }
+      setVisionsRecoveryCard(null);
+    };
+
     const visionsRatingOptions = [
       { value: 0, label: '不认识', desc: "Didn't know", color: '#dc2626', hoverColor: '#ef4444' },
       { value: 3, label: '完全忘了', desc: 'Forgot it', color: '#ea580c', hoverColor: '#f97316' },
@@ -13005,7 +13032,7 @@ export default function HanziSamurai() {
         {/* Header with progress */}
         <div className="px-4 md:px-8 lg:px-10 py-2.5 md:py-3 border-b border-stone-700/50 shrink-0">
           <div className="flex justify-between items-center max-w-lg lg:max-w-2xl mx-auto">
-            <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1">
+            <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setVisionsRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
             </button>
             <div className="text-center">
@@ -13026,6 +13053,71 @@ export default function HanziSamurai() {
             </div>
           </div>
         </div>
+
+        {/* Recovery card interstitial — shown once per struggling episode before the quiz */}
+        {visionsRecoveryCard && (() => {
+          const rc = visionsRecoveryCard;
+          const rcBreakdown = WORD_BREAKDOWN[rc.hanzi] || null;
+          const rcSentences = EXAMPLE_SENTENCES[rc.id] || [];
+          const rcShortest = rcSentences.length > 0
+            ? rcSentences.reduce((a, b) => a.zh.length <= b.zh.length ? a : b)
+            : null;
+          return (
+            <div className="absolute inset-0 z-40 flex items-center justify-center bg-stone-950/95" style={{ animation: 'fadeIn 0.35s ease-out' }}>
+              <div className="max-w-sm lg:max-w-md w-full mx-4 rounded-2xl overflow-hidden" style={{ border: '2px solid rgba(251,191,36,0.35)', boxShadow: '0 0 40px rgba(251,191,36,0.12), 0 0 0 1px rgba(251,191,36,0.08)' }}>
+                {/* Header */}
+                <div className="px-5 py-3 text-center" style={{ background: 'rgba(251,191,36,0.07)' }}>
+                  <span className="text-amber-400/70 text-[11px] font-bold tracking-widest uppercase">温习 · Let's revisit</span>
+                </div>
+                {/* Body */}
+                <div className="bg-stone-950 px-6 py-5 text-center space-y-2.5">
+                  {/* Big hanzi */}
+                  <p className="text-6xl md:text-7xl text-white font-bold leading-none" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{rc.hanzi}</p>
+                  {/* Pinyin */}
+                  <p className="text-xl md:text-2xl text-amber-300/90 font-medium">{rc.pinyin}</p>
+                  {/* English */}
+                  <p className="text-sm md:text-base text-stone-400">{rc.english}</p>
+                  {/* Character breakdown */}
+                  {rcBreakdown && rcBreakdown.length > 1 && (
+                    <div className="flex justify-center gap-4 flex-wrap pt-1">
+                      {rcBreakdown.map((b, i) => (
+                        <div key={i} className="text-center">
+                          <span className="block text-xl text-stone-300" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{b.char}</span>
+                          <span className="block text-[11px] text-stone-600 mt-0.5">{b.meaning}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {/* Shortest example sentence */}
+                  {rcShortest && (
+                    <div className="mt-1 px-3 py-2.5 rounded-lg text-left" style={{ background: 'rgba(251,191,36,0.05)', border: '1px solid rgba(251,191,36,0.1)' }}>
+                      <p className="text-sm text-stone-300" style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>{rcShortest.zh}</p>
+                      <p className="text-xs text-stone-500 mt-0.5">{rcShortest.py}</p>
+                      <p className="text-xs text-stone-600 mt-0.5">{rcShortest.en}</p>
+                    </div>
+                  )}
+                </div>
+                {/* Actions */}
+                <div className="grid grid-cols-2 border-t border-stone-800/80">
+                  <button
+                    onClick={handleRecoveryDismiss}
+                    className="py-3.5 text-sm font-medium text-stone-500 hover:bg-stone-800/40 transition-colors border-r border-stone-800/80"
+                  >
+                    再看一遍
+                    <span className="block text-[11px] font-normal text-stone-700 mt-0.5">Show me again</span>
+                  </button>
+                  <button
+                    onClick={handleRecoveryDismiss}
+                    className="py-3.5 text-sm font-semibold text-amber-400/80 hover:bg-amber-900/20 transition-colors"
+                  >
+                    我懂了
+                    <span className="block text-[11px] font-normal text-stone-600 mt-0.5">I've got it</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Drill type intro overlay — tap to dismiss */}
         {visionsDrillIntro && (() => {

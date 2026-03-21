@@ -67,6 +67,16 @@ export const isMultiEntry = (entry) =>
 // All skill names in the multi-entry
 export const ALL_SKILLS = ['recall', 'recognition', 'listening', 'production'];
 
+// A word is "struggling" if ANY skill track has easeFactor < 1.5 AND repetitions > 2
+// (i.e. has been seen and failed repeatedly, not just new)
+export const isStruggling = (entry) => {
+  if (!entry || !isMultiEntry(entry)) return false;
+  return ALL_SKILLS.some(skill => {
+    const card = entry[skill] || newSrsCard();
+    return card.easeFactor < 1.5 && card.repetitions > 2;
+  });
+};
+
 // Create a full multi-dimensional entry
 export const newMultiSrsEntry = () => ({
   recall:      newSrsCard(),
@@ -77,6 +87,7 @@ export const newMultiSrsEntry = () => ({
   speed:       { recall: null, recognition: null, listening: null, production: null },
   confusedWith: {},
   lastSeen: 0,
+  recoveryShown: null, // timestamp of last recovery card shown; cleared when word recovers
 });
 
 // Safe accessor: get a skill sub-card from either v6 flat or v7 multi entry
@@ -145,6 +156,11 @@ export const updateSrsSkill = (entry, skill, quality, options = {}) => {
   // 6. Confusable pair tracking
   if (options.confusedWithId && quality < 3) {
     e.confusedWith[options.confusedWithId] = (e.confusedWith[options.confusedWithId] || 0) + 1;
+  }
+
+  // 7. Clear recoveryShown when word has recovered above struggling threshold
+  if (e.recoveryShown && !isStruggling(e)) {
+    e.recoveryShown = null;
   }
 
   return e;
