@@ -12251,7 +12251,7 @@ export default function HanziSamurai() {
     const formatSrsDelta = (before, after, rating) => {
       if (rating < 3) return { label: 'Reset', detail: 'Starting over', color: '#dc2626' };
       if (rating === 3) return { label: 'Forgot', detail: 'Show more often', color: '#ea580c' };
-      if (rating === 4) return { label: 'Improved', detail: 'Show less often', color: '#ca8a04' };
+      if (rating === 4) return { label: 'Needs Work', detail: 'Show more often', color: '#ca8a04' };
       return { label: 'Mastered', detail: 'Show much less', color: '#16a34a' };
     };
 
@@ -12261,6 +12261,7 @@ export default function HanziSamurai() {
     const sessionDone = visionsResults.length >= visionsCards.length && visionsCards.length > 0;
     const currentVocab = visionsCards[visionsIndex] || null;
     const enrichment = getCardEnrichment(currentVocab);
+    const antEnrichment = currentVocab?._antonymVocab ? getCardEnrichment(currentVocab._antonymVocab) : null;
 
     // Listening mode auto-play
     if (visionsMode === 'listening' && !visionsFlipped && currentVocab && visionsAutoPlayRef.current !== visionsIndex) {
@@ -12451,6 +12452,9 @@ export default function HanziSamurai() {
                         <span className="text-xs md:text-sm text-green-300 block truncate">Grammar Rule</span>
                         <span className="text-[11px] md:text-xs text-stone-500 block truncate">Reviewed</span>
                       </div>
+                      <span className="shrink-0 px-2 py-0.5 md:py-1 rounded text-[11px] md:text-xs font-bold" style={{ background: `${visionsRatingOptions.find(o => o.value === r.rating)?.color || '#78716c'}22`, color: visionsRatingOptions.find(o => o.value === r.rating)?.color || '#78716c' }}>
+                        {ratingLabels[r.rating] || '?'}
+                      </span>
                     </div>
                   );
                 }
@@ -12667,17 +12671,20 @@ export default function HanziSamurai() {
           </div>
         )}
         {/* Example sentences */}
-        {showFullBack && enrichment.exampleSentences?.length > 0 && (() => {
-          const hasUsageTags = enrichment.transitivity === 'vt/vi' && enrichment.exampleSentences.some(ex => ex.usage);
+        {showFullBack && (() => {
+          const exEnrichment = visionsMode === 'antonym' && antEnrichment ? antEnrichment : enrichment;
+          const exWord = visionsMode === 'antonym' && currentVocab._antonymVocab ? currentVocab._antonymVocab.hanzi : currentVocab.hanzi;
+          if (!exEnrichment.exampleSentences?.length) return null;
+          const hasUsageTags = exEnrichment.transitivity === 'vt/vi' && exEnrichment.exampleSentences.some(ex => ex.usage);
           // Helper: highlight the studied term in amber within any sentence
           const highlightTerm = (zh) => {
-            return highlightWordInSentence(zh, currentVocab.hanzi).map((seg, i) =>
+            return highlightWordInSentence(zh, exWord).map((seg, i) =>
               seg.highlighted ? <span key={i} className="text-amber-300 font-bold">{seg.text}</span> : <span key={i}>{seg.text}</span>
             );
           };
           // Helper: highlight verb (amber) and extract object (cyan) for vt examples
           const highlightVtZh = (zh) => {
-            const verb = currentVocab.hanzi;
+            const verb = exWord;
             const vIdx = findWordIndex(zh, verb);
             if (vIdx === -1) return zh;
             const before = zh.slice(0, vIdx);
@@ -12700,8 +12707,8 @@ export default function HanziSamurai() {
             return <>{before}<span className="text-amber-300 font-bold">{verb}</span>{after}</>;
           };
           if (hasUsageTags) {
-            const vtExamples = enrichment.exampleSentences.filter(ex => ex.usage === 'vt');
-            const viExamples = enrichment.exampleSentences.filter(ex => ex.usage === 'vi');
+            const vtExamples = exEnrichment.exampleSentences.filter(ex => ex.usage === 'vt');
+            const viExamples = exEnrichment.exampleSentences.filter(ex => ex.usage === 'vi');
             return (
               <div className="space-y-2">
                 {vtExamples.length > 0 && (
@@ -12738,7 +12745,7 @@ export default function HanziSamurai() {
           }
           return (
             <div className="space-y-1.5">
-              {enrichment.exampleSentences.map((ex, i) => (
+              {exEnrichment.exampleSentences.map((ex, i) => (
                 <div key={i} className="rounded-lg px-3 md:px-4 py-1.5 md:py-2.5 bg-stone-900/50 border border-stone-800/30 text-left">
                   <p className="text-xs md:text-base text-white leading-snug">{highlightTerm(ex.zh)}</p>
                   {ex.py && <p className="text-[11px] md:text-sm text-amber-300/50 leading-snug">{ex.py}</p>}

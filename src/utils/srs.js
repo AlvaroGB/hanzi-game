@@ -48,6 +48,11 @@ export const sm2UpdateTuned = (card, quality, params = {}) => {
   const { initialIntervals = [1, 3], easeFloor = 1.3, easeBonus = 0 } = params;
   if (quality < 3) {
     c.repetitions = 0; c.interval = 0; c.nextReview = Date.now();
+  } else if (quality === 4) {
+    // Hard: shorten the interval so the card comes back sooner
+    c.interval = 1;
+    c.easeFactor = Math.max(easeFloor, c.easeFactor - 0.15);
+    c.nextReview = Date.now() + c.interval * 86400000;
   } else {
     if (c.repetitions === 0) c.interval = initialIntervals[0];
     else if (c.repetitions === 1) c.interval = initialIntervals[1];
