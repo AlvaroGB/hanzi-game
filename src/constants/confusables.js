@@ -102,13 +102,82 @@ for (const [a, b] of CONFUSABLE_PAIRS) {
   CONFUSABLE_MAP.get(b).add(a);
 }
 
-// For a vocab word, get confusable info per character
-export function getConfusablesForWord(hanzi) {
+// ── Pinyin lookup for common confusable chars (non-HSK chars that appear in pairs) ──
+const CHAR_PINYIN = {
+  '臼':'jiù','曰':'yuē','爰':'yuán','衰':'shuāi','衷':'zhōng','卬':'áng','卯':'mǎo','卵':'luǎn',
+  '昴':'mǎo','粤':'yuè','犮':'bá','辦':'bàn','辨':'biàn','貝':'bèi','見':'jiàn','孛':'bèi',
+  '匕':'bǐ','卞':'biàn','釆':'biàn','采':'cǎi','氷':'bīng','冫':'bīng','氵':'shuǐ','撥':'bō',
+  '潑':'pō','仓':'cāng','仑':'lún','曾':'céng','會':'huì','杏':'xìng','杳':'yǎo','萘':'nài',
+  '荼':'tú','蹅':'chǎ','馋':'chán','搀':'chān','車':'chē','東':'dōng','戊':'wù','戌':'xū',
+  '戍':'shù','戎':'róng','戒':'jiè','戉':'yuè','丞':'chéng','承':'chéng','遲':'chí','達':'dá',
+  '斥':'chì','斤':'jīn','赤':'chì','亦':'yì','庞':'páng','㐬':'liú','抽':'chōu','押':'yā',
+  '揣':'chuāi','踹':'chuài','囱':'cōng','囟':'xìn','伺':'sì','剌':'lá','刺':'cì','朿':'cì',
+  '柬':'jiǎn','束':'shù','匆':'cōng','勿':'wù','怱':'cōng','忽':'hū','貸':'dài','賃':'lìn',
+  '待':'dài','侍':'shì','歹':'dǎi','夕':'xī','旦':'dàn','亘':'gèn','丹':'dān','凡':'fán',
+  '舟':'zhōu','登':'dēng','癸':'guǐ','敌':'dí','故':'gù','厎':'dǐ','氐':'dī','氏':'shì',
+  '堤':'dī','提':'tí','典':'diǎn','曲':'qū','巾':'jīn','市':'shì','刁':'diāo','匀':'yún',
+  '勺':'sháo','東':'dōng','果':'guǒ','乐':'lè','叚':'jiǎ','殳':'shū','厄':'è','危':'wēi',
+  '卮':'zhī','恩':'ēn','思':'sī','匚':'fāng','匸':'xì','夆':'féng','奉':'fèng','圣':'shèng',
+  '拳':'quán','券':'quàn','風':'fēng','虱':'shī','丰':'fēng','缶':'fǒu','击':'jī','巿':'fú',
+  '甫':'fǔ','膚':'fū','劇':'jù','慮':'lǜ','夭':'yāo','尃':'fū','專':'zhuān','複':'fù',
+  '復':'fù','惑':'huò','廿':'niàn','綱':'gāng','網':'wǎng','凶':'xiōng','戈':'gē','弋':'yì',
+  '戋':'jiān','亘':'gèn','宣':'xuān','艮':'gèn','良':'liáng','民':'mín','桹':'láng','吏':'lì',
+  '史':'shǐ','廾':'gǒng','丌':'jī','構':'gòu','横':'héng','冓':'gòu','黄':'huáng','鈎':'gōu',
+  '鉱':'kuàng','佝':'gōu','穀':'gǔ','殻':'ké','叧':'guǎ','瓜':'guā','爪':'zhǎo','夬':'guài',
+  '央':'yāng','怿':'yì','贯':'guàn','贵':'guì','裹':'guǒ','裏':'lǐ','亥':'hài','玄':'xuán',
+  '冝':'yí','熏':'xūn','狠':'hěn','狼':'láng','亨':'hēng','享':'xiǎng','侯':'hóu','候':'hòu',
+  '倏':'shū','條':'tiáo','後':'hòu','俊':'jùn','戶':'hù','尸':'shī','乎':'hū','吁':'xū',
+  '畫':'huà','書':'shū','晝':'zhòu','坏':'huài','环':'huán','奂':'huàn','幻':'huàn','幼':'yòu',
+  '皇':'huáng','星':'xīng','肓':'huāng','盲':'máng','囙':'yīn','叵':'pǒ','徽':'huī','微':'wēi',
+  '徵':'zhēng','隼':'sǔn','即':'jí','既':'jì','吉':'jí','古':'gǔ','季':'jì','李':'lǐ','孝':'xiào',
+  '己':'jǐ','巳':'sì','已':'yǐ','兀':'wù','棊':'qí','申':'shēn','田':'tián','岬':'jiǎ','岫':'xiù',
+  '冡':'méng','冢':'zhǒng','隹':'zhuī','柬':'jiǎn','紧':'jǐn','洚':'jiàng','泽':'zé','绛':'jiàng',
+  '绎':'yì','甩':'shuǎi','甬':'yǒng','孑':'jié','孓':'jué','晋':'jìn','普':'pǔ','全':'quán',
+  '令':'lìng','睛':'jīng','晴':'qíng','兢':'jīng','兟':'shēn','竞':'jìng','竟':'jìng','冋':'jiōng',
+  '酒':'jiǔ','洒':'sǎ','究':'jiū','穷':'qióng','具':'jù','其':'qí','句':'jù','旬':'xún',
+  '卷':'juǎn','巷':'xiàng','掘':'jué','堀':'kū','可':'kě','司':'sī','科':'kē','料':'liào',
+  '珢':'yín','琅':'láng','库':'kù','厍':'shè','困':'kùn','因':'yīn','闲':'xián','篮':'lán',
+  '蓝':'lán','鋃':'láng','銀':'yín','埌':'làng','垠':'yín','羸':'léi','蠃':'luǒ','赢':'yíng',
+  '肋':'lèi','助':'zhù','耒':'lěi','末':'mò','未':'wèi','禽':'qín','梁':'liáng','粱':'liáng',
+  '聊':'liáo','卿':'qīng','撂':'liào','摞':'luò','另':'lìng','召':'zhào','穴':'xué','卢':'lú',
+  '輪':'lún','輸':'shū','侖':'lún','俞':'yú','惀':'lún','愉':'yú','論':'lùn','諭':'yù',
+  '抡':'lún','抢':'qiǎng','毛':'máo','乇':'tuō','矛':'máo','予':'yǔ','卯':'mǎo','印':'yìn',
+  '冖':'mì','宀':'mián','亠':'tóu','泌':'mì','沁':'qìn','眠':'mián','眼':'yǎn','灭':'miè',
+  '灾':'zāi','乜':'miē','皿':'mǐn','血':'xuè','名':'míng','目':'mù','自':'zì','母':'mǔ',
+  '毋':'wú','宗':'zōng','柰':'nài','禸':'róu','闪':'shǎn','鳥':'niǎo','烏':'wū','鸟':'niǎo',
+  '乌':'wū','牜':'niú','扌':'shǒu','牛':'niú','午':'wǔ','侬':'nóng','依':'yī','攵':'pū','夂':'zhǐ',
+  '菐':'pú','業':'yè','亓':'qí','元':'yuán','辛':'xīn','幸':'xìng','厌':'yàn','酋':'qiú',
+  '酉':'yǒu','犭':'quǎn','豸':'zhì','寉':'hè','隺':'hè','卸':'xiè','缺':'quē','冉':'rǎn',
+  '再':'zài','熱':'rè','熟':'shú','壬':'rén','王':'wáng','⺼':'ròu','月':'yuè',
+  '佘':'shé','余':'yú','沈':'shěn','沉':'chén','勝':'shèng','騰':'téng','右':'yòu','肘':'zhǒu',
+  '士':'shì','土':'tǔ','礻':'shì','衤':'yī','豕':'shǐ','㒸':'suì','矢':'shǐ','先':'xiān',
+  '失':'shī','帅':'shuài','售':'shòu','耍':'shuǎ','要':'yào','順':'shùn','須':'xū','訴':'sù',
+  '訢':'xīn','素':'sù','索':'suǒ','遂':'suì','逐':'zhú','羍':'dá','它':'tā','宅':'zhái',
+  '態':'tài','熊':'xióng','体':'tǐ','休':'xiū','廷':'tíng','延':'yán','蜓':'tíng','蜒':'yán',
+  '托':'tuō','拖':'tuō','玉':'yù','㓁':'wān','往':'wǎng','住':'zhù','尢':'wāng','冘':'yín',
+  '尤':'yóu','朱':'zhū','微':'wēi','我':'wǒ','找':'zhǎo','乂':'yì','㐅':'wǔ','咸':'xián',
+  '幺':'yāo','昜':'yáng','易':'yì','冶':'yě','治':'zhì','義':'yì','羲':'xī','暂':'zàn','哲':'zhé',
+};
+
+// For a vocab word, get confusable info per character (enriched with pinyin/english from vocab)
+export function getConfusablesForWord(hanzi, vocabById) {
   const result = [];
   for (const ch of hanzi) {
     const confSet = CONFUSABLE_MAP.get(ch);
     if (confSet && confSet.size > 0) {
-      result.push({ char: ch, confusables: [...confSet] });
+      const enriched = [...confSet].map(cf => {
+        // Try to find in vocab (single-char entries)
+        let pinyin = null, english = null;
+        if (vocabById) {
+          for (const v of Object.values(vocabById)) {
+            if (v.hanzi === cf) { pinyin = v.pinyin; english = v.english?.split(/[,;]/)[0]; break; }
+          }
+        }
+        // Fall back to static pinyin table
+        if (!pinyin && CHAR_PINYIN[cf]) pinyin = CHAR_PINYIN[cf];
+        return { char: cf, pinyin, english };
+      });
+      result.push({ char: ch, confusables: enriched });
     }
   }
   return result;

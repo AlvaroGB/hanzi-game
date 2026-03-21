@@ -29,7 +29,9 @@ export const saveGame = (stageNum, srsMap, stats, hskLevels) => {
     if (existing.hskLevels && !hskLevels) data.hskLevels = existing.hskLevels;
   } catch (e) {}
   // Local cache (instant)
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) {}
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) {
+    window.dispatchEvent(new CustomEvent('save-error', { detail: 'localStorage full' }));
+  }
   // Cloud save (non-blocking)
   if (auth.currentUser) {
     saveToCloud(auth.currentUser.uid, data).catch(e => console.warn('Cloud save failed:', e));

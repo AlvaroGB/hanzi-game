@@ -647,6 +647,11 @@ export const selectStageSkills = (allVocab, srsMap, stageNum, hskLevels = null) 
       if (!selected.some(s => s.id === v.id)) selected.push(v);
     }
   }
+  // Final safety: if still < 4 (very few vocab available), duplicate to fill slots
+  const baseLen = selected.length;
+  while (selected.length < 4 && baseLen > 0) {
+    selected.push({ ...selected[selected.length % baseLen] });
+  }
 
   return selected.slice(0, 4).map((v, i) => ({
     element: ELEMENTS[i],

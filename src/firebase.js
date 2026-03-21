@@ -37,7 +37,7 @@ const googleProvider = new GoogleAuthProvider();
 // Must be called early — resolving this unblocks onAuthStateChanged on some browsers
 getRedirectResult(auth).then((result) => {
   if (result?.user) {
-    console.log('Redirect sign-in successful:', result.user.displayName);
+    console.debug('Redirect sign-in successful:', result.user.displayName);
   }
 }).catch((err) => {
   if (err.code !== 'auth/popup-closed-by-user') {
