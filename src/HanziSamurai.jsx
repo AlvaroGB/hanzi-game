@@ -9762,44 +9762,6 @@ export default function HanziSamurai() {
               </div>
             ) : (
               <>
-                {/* ── Skill progress summary bar ── */}
-                {(() => {
-                  const VOCAB_SKILLS = ['recall', 'recognition', 'listening', 'production'];
-                  const SKILL_LABELS = { recall: 'Recall Meaning', recognition: 'Recognize Hanzi', listening: 'Recognize Sound', production: 'Pronounce' };
-                  const studiedVocab = ALL_VOCAB.filter(v => srsMap[v.id]?.lastSeen > 0);
-                  if (studiedVocab.length === 0) return null;
-                  const skillStats = {};
-                  for (const sk of VOCAB_SKILLS) {
-                    let studied = 0, mastered = 0;
-                    for (const v of studiedVocab) {
-                      const entry = srsMap[v.id];
-                      if (!entry) continue;
-                      const card = isMultiEntry(entry) ? entry[sk] : (sk === 'recall' ? entry : null);
-                      if (!card) continue;
-                      if ((card.repetitions ?? 0) <= 0) continue;
-                      studied++;
-                      if ((card.interval ?? 0) >= 14) mastered++;
-                    }
-                    skillStats[sk] = { studied, mastered };
-                  }
-                  return (
-                    <div className="flex gap-2 overflow-x-auto scrollbar-hide py-2 -mx-2 px-2 mb-2">
-                      {VOCAB_SKILLS.map(sk => {
-                        const { studied, mastered } = skillStats[sk];
-                        const pct = studied > 0 ? Math.round((mastered / studied) * 100) : 0;
-                        return (
-                          <div key={sk} className="shrink-0 bg-stone-800/60 border border-stone-700/30 rounded-lg px-2.5 py-1.5" style={{ minWidth: 78 }}>
-                            <div className="text-[9px] text-amber-400/70 font-semibold uppercase tracking-wide mb-1">{SKILL_LABELS[sk]}</div>
-                            <div className="h-1 bg-stone-700/60 rounded-full overflow-hidden mb-1">
-                              <div className="h-full bg-amber-500 rounded-full transition-all" style={{ width: `${pct}%` }} />
-                            </div>
-                            <div className="text-[9px] text-stone-500 tabular-nums">{mastered}<span className="text-stone-700 mx-px">/</span>{studied}</div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  );
-                })()}
                 {levels.map(lvl => {
                 const words = byLevel[lvl];
                 const studiedInLevel = hskStudied[lvl] || 0;
@@ -11104,6 +11066,23 @@ export default function HanziSamurai() {
     });
     const totalReviews = totalRecallReps + totalRecogReps + totalListenReps;
     const fullyMastered = masteryDist[5];
+
+    // ── Skill Mastery stats ──
+    const RECORD_SKILLS = ['recall', 'recognition', 'listening', 'production'];
+    const RECORD_SKILL_LABELS = { recall: 'Recall Meaning', recognition: 'Recognize Hanzi', listening: 'Recognize Sound', production: 'Pronounce' };
+    const RECORD_SKILL_COLORS = { recall: '#22d3ee', recognition: '#fbbf24', listening: '#2dd4bf', production: '#f472b6' };
+    const skillMastery = {};
+    for (const sk of RECORD_SKILLS) {
+      let studied = 0, strong = 0;
+      for (const e of studiedEntries) {
+        const card = isMultiEntry(e) ? e[sk] : (sk === 'recall' ? e : null);
+        if (!card) continue;
+        if ((card.repetitions ?? 0) <= 0) continue;
+        studied++;
+        if ((card.interval ?? 0) >= 14) strong++;
+      }
+      skillMastery[sk] = { studied, strong };
+    }
     const masteryColors = ['#78716c', '#ef4444', '#f97316', '#eab308', '#22c55e', '#a78bfa'];
     const masteryLabels = ['New', '★', '★★', '★★★', '★★★★', '★★★★★'];
 
@@ -11240,7 +11219,31 @@ export default function HanziSamurai() {
               </div>
             )}
 
-            {/* C2. Content Coverage — what the app offers */}
+            {/* C2. Skill Mastery — per-skill strong/studied breakdown */}
+            {studiedEntries.length > 0 && (
+              <div>
+                <h3 className="text-[11px] md:text-base font-bold text-amber-400/80 mb-2 md:mb-3 tracking-wide uppercase">🗡 Skill Mastery</h3>
+                <div className={`grid ${isPortrait ? 'grid-cols-2' : 'grid-cols-4'} gap-2 md:gap-3`}>
+                  {RECORD_SKILLS.map((sk, i) => {
+                    const { studied, strong } = skillMastery[sk];
+                    const pct = studied > 0 ? Math.round((strong / studied) * 100) : 0;
+                    const color = RECORD_SKILL_COLORS[sk];
+                    return (
+                      <div key={sk} className="bg-stone-800/50 border border-stone-700/30 rounded-xl p-3 md:p-4 text-center" style={{ animation: `fadeInUp 0.3s ease-out ${0.5 + i * 0.05}s both` }}>
+                        <div className="text-[9px] md:text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: `${color}99` }}>{RECORD_SKILL_LABELS[sk]}</div>
+                        <div className="text-xl md:text-3xl font-bold mb-1.5" style={{ color }}>{pct}%</div>
+                        <div className="h-1.5 md:h-2 rounded-full overflow-hidden mb-1.5" style={{ background: `${color}20` }}>
+                          <div className="h-full rounded-full transition-all duration-700" style={{ width: `${pct}%`, background: color }} />
+                        </div>
+                        <div className="text-[9px] md:text-xs tabular-nums" style={{ color: `${color}80` }}>{strong} strong / {studied} studied</div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* C3. Content Coverage — what the app offers */}
             <div>
               <h3 className="text-[11px] md:text-base font-bold text-amber-400/80 mb-2 md:mb-3 tracking-wide uppercase">📚 Content</h3>
               <div className={`grid ${isPortrait ? 'grid-cols-2' : 'grid-cols-3 lg:grid-cols-6'} gap-1.5 md:gap-2`}>
