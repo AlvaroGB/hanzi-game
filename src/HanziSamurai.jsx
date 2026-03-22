@@ -9988,6 +9988,42 @@ export default function HanziSamurai() {
                   })}
                 </div>
 
+                {/* Compact stats */}
+                {(() => {
+                  if (!entry) return null;
+                  const skillKeys = ['recall', 'recognition', 'listening', 'production'];
+                  let totalReps = 0, minLastSeen = Infinity, anyGrowing = false, anyStarted = false;
+                  skillKeys.forEach(sk => {
+                    const card = isMultiEntry(entry) ? entry[sk] : (sk === 'recall' ? entry : null);
+                    if (!card) return;
+                    totalReps += card.repetitions ?? 0;
+                    if ((card.repetitions ?? 0) > 0) anyStarted = true;
+                    if (card.lastSeen && card.lastSeen < minLastSeen) minLastSeen = card.lastSeen;
+                    if ((card.interval ?? 0) > 1) anyGrowing = true;
+                  });
+                  if (!anyStarted) return null;
+                  const trend = anyGrowing ? '↑' : '→';
+                  const now = new Date();
+                  const seen = minLastSeen < Infinity ? new Date(minLastSeen) : null;
+                  let seenStr = '';
+                  if (seen) {
+                    const day = seen.getDate();
+                    const month = seen.toLocaleString('en-GB', { month: 'short' });
+                    seenStr = seen.getFullYear() !== now.getFullYear()
+                      ? `${day} ${month} ${seen.getFullYear()}`
+                      : `${day} ${month}`;
+                  }
+                  const parts = [];
+                  if (seenStr) parts.push(`First seen ${seenStr}`);
+                  if (totalReps > 0) parts.push(`${totalReps} review${totalReps !== 1 ? 's' : ''}`);
+                  parts.push(trend);
+                  return (
+                    <div style={{ textAlign: 'center', color: '#78716c', fontSize: '0.72rem', letterSpacing: '0.04em', paddingBottom: '6px', paddingTop: '2px' }}>
+                      {parts.join(' · ')}
+                    </div>
+                  );
+                })()}
+
                 {/* See full card link */}
                 <div className="flex justify-center pb-4">
                   <button
