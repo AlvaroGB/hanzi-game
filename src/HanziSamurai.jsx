@@ -12880,6 +12880,7 @@ export default function HanziSamurai() {
               key={visionsIndex}
               card={currentVocab._phonCard}
               onResult={handleVisionsRate}
+              playAudio={(hanzi) => playPregenAudio(hanzi)}
             />
           </div>
         </div>
