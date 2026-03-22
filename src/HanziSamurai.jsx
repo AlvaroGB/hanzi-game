@@ -13404,7 +13404,6 @@ export default function HanziSamurai() {
           <p className="text-xl md:text-2xl font-bold mb-3" style={{ color: gColor.accent, fontFamily: "'Cinzel', serif" }}>
             {gData.title || (rule?.hanzi ? `${rule.hanzi} — ${gData.function}` : gData.function)}
           </p>
-          {gData.pattern && <p className="text-sm md:text-base text-stone-300 leading-relaxed" style={{ fontFamily: "'Noto Serif SC', serif" }}>{gData.pattern}</p>}
           <p className="text-stone-400 text-[11px] md:text-xs mt-4">Flip to see explanation</p>
         </div>
       );
