@@ -9865,22 +9865,7 @@ export default function HanziSamurai() {
                             <div className={`font-bold leading-tight ${studied ? 'text-white' : 'text-stone-500'} ${v.hanzi.length <= 2 ? 'text-xl md:text-3xl lg:text-4xl' : v.hanzi.length === 3 ? 'text-base md:text-2xl lg:text-3xl' : 'text-sm md:text-xl lg:text-2xl'}`}>{v.hanzi}</div>
                             <div className={`text-xs md:text-base lg:text-lg leading-tight truncate ${studied ? 'text-amber-300' : 'text-stone-600'}`}>{v.pinyin}</div>
                             <div className={`text-[10px] md:text-sm lg:text-base leading-tight truncate ${studied ? 'text-stone-400' : 'text-stone-600'}`}>{v.english}</div>
-                            {studied ? (
-                              <div className="flex justify-center gap-1 mt-0.5 md:mt-1.5 lg:mt-2">
-                                {(() => {
-                                  const entry = srsMap[v.id];
-                                  if (!entry) return null;
-                                  return ['recall', 'recognition', 'listening', 'production'].map(sk => {
-                                    const card = isMultiEntry(entry) ? entry[sk] : (sk === 'recall' ? entry : null);
-                                    const reps = card?.repetitions ?? 0;
-                                    const strong = reps > 0 && (card.interval ?? 0) >= 7 && (card.easeFactor ?? 0) >= 2.0;
-                                    const learning = reps > 0 && !strong;
-                                    const color = strong ? '#22c55e' : learning ? '#f59e0b' : '#44403c';
-                                    return <div key={sk} style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: color, flexShrink: 0 }} />;
-                                  });
-                                })()}
-                              </div>
-                            ) : (
+                            {!studied && (
                               <div className="text-stone-600 text-[7px] md:text-xs lg:text-sm mt-0.5">tap to unlock</div>
                             )}
                             {/* Desktop mastery button — pointer:fine devices only */}
@@ -9978,40 +9963,37 @@ export default function HanziSamurai() {
                   {skills.map(sk => {
                     const card = entry ? (isMultiEntry(entry) ? entry[sk] : (sk === 'recall' ? entry : null)) : null;
                     const reps = card?.repetitions ?? 0;
-                    const strong = reps > 0 && (card?.interval ?? 0) >= 7 && (card?.easeFactor ?? 0) >= 2.0;
-                    const learning = reps > 0 && !strong;
-                    const dotColor = strong ? '#22c55e' : learning ? '#f59e0b' : '#44403c';
+                    const interval = card?.interval ?? 0;
 
-                    let statusText;
-                    let statusColor;
-                    if (!card || reps === 0) {
-                      statusText = 'Not started';
-                      statusColor = 'rgba(120,100,80,0.6)';
+                    let dotColor, label;
+                    if (reps === 0) {
+                      dotColor = '#6b7280'; label = 'Untouched';
+                    } else if (interval < 4) {
+                      dotColor = '#f59e0b'; label = 'Learning';
+                    } else if (interval < 14) {
+                      dotColor = '#86efac'; label = 'Good';
                     } else {
-                      const interval = card.interval ?? 0;
-                      const msUntil = (card.nextReview || 0) - now;
-                      if (msUntil <= 0) {
-                        statusText = `Due now · ${reps} review${reps === 1 ? '' : 's'}`;
-                        statusColor = '#f59e0b';
-                      } else if (strong) {
-                        statusText = `Strong · every ${Math.round(interval)}d`;
-                        statusColor = '#4ade80';
-                      } else {
-                        statusText = `${reps} review${reps === 1 ? '' : 's'} · every ${Math.round(interval)}d`;
-                        statusColor = '#fbbf24';
-                      }
+                      dotColor = '#22c55e'; label = 'Strong';
                     }
 
                     return (
                       <div key={sk} className="flex items-center justify-between">
                         <span style={{ color: 'rgba(180,140,60,0.65)', fontSize: '0.7rem', letterSpacing: '0.14em', textTransform: 'uppercase', fontWeight: 500 }}>{skillLabels[sk]}</span>
                         <div className="flex items-center gap-2">
-                          <div style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: dotColor, boxShadow: dotColor !== '#44403c' ? `0 0 6px ${dotColor}88` : 'none', flexShrink: 0 }} />
-                          <span style={{ color: statusColor, fontSize: '0.78rem', letterSpacing: '0.04em' }}>{statusText}</span>
+                          <div style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: dotColor, boxShadow: dotColor !== '#6b7280' ? `0 0 6px ${dotColor}88` : 'none', flexShrink: 0 }} />
+                          <span style={{ color: dotColor, fontSize: '0.78rem', letterSpacing: '0.04em' }}>{label}</span>
                         </div>
                       </div>
                     );
                   })}
+                </div>
+
+                {/* See full card link */}
+                <div className="flex justify-center pb-4">
+                  <button
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#c8a050', fontSize: '0.78rem', fontFamily: "'Cinzel', Georgia, serif", letterSpacing: '0.06em', padding: '4px 8px' }}
+                    onClick={() => { const word = selectedWord; setSelectedWord(null); setVocabDetail(word); }}
+                  >See full card →</button>
                 </div>
 
                 <div className="pb-5" />
