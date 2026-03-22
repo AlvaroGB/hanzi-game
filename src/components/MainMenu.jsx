@@ -1,5 +1,5 @@
 /* global __BUILD_HASH__ */
-import React from 'react';
+import React, { useState, useRef } from 'react';
 import { ALL_VOCAB, HANZI_TO_IDS } from '../constants/vocabData.js';
 import PARTICLE_GRAMMAR from '../constants/particleGrammar.js';
 import PREPOSITION_GRAMMAR from '../constants/prepositionGrammar.js';
@@ -115,6 +115,100 @@ export default function MainMenu({
     batches.push({ skill: 'knowledge', mode: 'grammar', cards: [grammarCard] });
     return batches;
   };
+
+  // ── Dev unlock: long-press (3s) on version string ──────────────────────────
+  const [devToast, setDevToast] = useState(null);
+  const devTimerRef = useRef(null);
+
+  const startDevPress = () => {
+    devTimerRef.current = setTimeout(() => {
+      devTimerRef.current = null;
+      const isDevLoaded = localStorage.getItem('hanziSamurai_devMode') === '1';
+      if (isDevLoaded) {
+        clearSave();
+        localStorage.removeItem('hanziSamurai_devMode');
+        setDevToast('Dev data cleared — reloading…');
+        setTimeout(() => window.location.reload(), 1200);
+        return;
+      }
+      const now = Date.now();
+      const day = 86400000;
+      const makeSkill = (interval, reps, ease, daysAgo) => ({
+        interval, repetitions: reps, easeFactor: ease,
+        nextReview: now + interval * day,
+        lastSeen: now - daysAgo * day,
+      });
+      const makeCard = (state) => {
+        let recall, recognition, listening, production, phonetics;
+        if (state === 'untouched') {
+          const b = makeSkill(0, 0, 2.5, 0.5);
+          recall = b; recognition = { ...b }; listening = { ...b }; production = { ...b }; phonetics = { ...b };
+        } else if (state === 'learning') {
+          recall      = makeSkill(2, 2, 2.0, 1);
+          recognition = makeSkill(4, 2, 2.2, 1);
+          listening   = makeSkill(1, 1, 1.8, 2);
+          production  = makeSkill(1, 1, 1.7, 2);
+          phonetics   = makeSkill(2, 1, 2.0, 3);
+        } else if (state === 'good') {
+          recall      = makeSkill(10, 3, 2.3, 3);
+          recognition = makeSkill(14, 4, 2.5, 4);
+          listening   = makeSkill(8,  3, 2.2, 5);
+          production  = makeSkill(6,  3, 2.1, 4);
+          phonetics   = makeSkill(10, 3, 2.3, 6);
+        } else {
+          recall      = makeSkill(60,  6, 2.8, 10);
+          recognition = makeSkill(90,  7, 3.0, 12);
+          listening   = makeSkill(45,  5, 2.6,  8);
+          production  = makeSkill(30,  5, 2.5,  9);
+          phonetics   = makeSkill(60,  6, 2.7, 11);
+        }
+        const ls = Math.max(recall.lastSeen, recognition.lastSeen, listening.lastSeen);
+        return {
+          recall, recognition, listening, production, phonetics,
+          context: { isolationHits: 0, isolationMisses: 0, contextHits: 0, contextMisses: 0 },
+          speed:   { recall: null, recognition: null, listening: null, production: null, phonetics: null },
+          confusedWith: {},
+          lastSeen: ls,
+        };
+      };
+      const untouchedIds = ['中学生','半年','看病','请坐','记得','上班','这儿','起床','一点儿','那里'];
+      const learningIds  = ['听到','回去','哪里','西边','东边','哪些','路上','北边','车上','你们','下边','一起','帮忙','下班','一边'];
+      const goodIds      = ['星期日','常常','电视','女孩儿','忘记','左边','前边','有些','杯子','真的','家里','新年','时间','国家','外国'];
+      const strongIds    = ['坐下','没什么','睡觉','汉字','南边','唱歌','男孩儿','小朋友','右边','学'];
+      const mockSrsMap = {};
+      untouchedIds.forEach(id => { mockSrsMap[id] = makeCard('untouched'); });
+      learningIds.forEach(id  => { mockSrsMap[id] = makeCard('learning');  });
+      goodIds.forEach(id      => { mockSrsMap[id] = makeCard('good');      });
+      strongIds.forEach(id    => { mockSrsMap[id] = makeCard('strong');    });
+      const mockStats = {
+        gamesPlayed: 12, stagesCompleted: 4, timePlayed: 3600000,
+        enemiesDefeated: 47, highestWave: 8, longestCombo: 5,
+      };
+      const mockSave = {
+        version: 7, stageNum: 5, srsMap: mockSrsMap, stats: mockStats,
+        sentenceStats: { attempted: 24, correct: 18, streak: 3 },
+        chatStats: { messagesExchanged: 0, sessionsStarted: 0 },
+        grammarMap: {}, encounteredDialogues: [], hskLevels: null,
+        timestamp: now, _devState: true,
+      };
+      try {
+        localStorage.setItem('hanziSamurai_save', JSON.stringify(mockSave));
+        localStorage.setItem('hanziSamurai_devMode', '1');
+      } catch (e) {
+        setDevToast('Error: could not write to localStorage');
+        return;
+      }
+      setSrsMap(mockSrsMap);
+      setStageNum(5);
+      setGameStats(mockStats);
+      setDevToast('Dev mode: save state injected');
+      setTimeout(() => setDevToast(null), 3000);
+    }, 3000);
+  };
+  const cancelDevPress = () => {
+    if (devTimerRef.current) { clearTimeout(devTimerRef.current); devTimerRef.current = null; }
+  };
+  // ────────────────────────────────────────────────────────────────────────────
 
   return (
     <div className="w-screen h-[100dvh] relative flex items-center justify-center overflow-hidden"
@@ -447,7 +541,19 @@ export default function MainMenu({
           <button onClick={menuAction(() => setGameState('stats'))} className="transition-all" style={{ fontSize: window.innerWidth >= 1024 ? '13px' : '11px', color: '#8a7a6a', background: 'rgba(60,45,30,0.4)', border: '1px solid rgba(100,80,60,0.3)', borderRadius: '4px', cursor: 'pointer', padding: window.innerWidth >= 1024 ? '6px 16px' : '4px 12px', letterSpacing: '0.05em' }} onMouseEnter={e => { e.target.style.color = '#c0a080'; e.target.style.borderColor = 'rgba(160,120,80,0.5)'; e.target.style.background = 'rgba(80,60,40,0.5)'; }} onMouseLeave={e => { e.target.style.color = '#8a7a6a'; e.target.style.borderColor = 'rgba(100,80,60,0.3)'; e.target.style.background = 'rgba(60,45,30,0.4)'; }}>戰績 Record</button>
           <button onClick={() => setHowToPlayStep(0)} className="transition-all" style={{ fontSize: window.innerWidth >= 1024 ? '13px' : '11px', color: '#8a7a6a', background: 'rgba(60,45,30,0.4)', border: '1px solid rgba(100,80,60,0.3)', borderRadius: '4px', cursor: 'pointer', padding: window.innerWidth >= 1024 ? '6px 16px' : '4px 12px', letterSpacing: '0.05em' }} onMouseEnter={e => { e.target.style.color = '#c0a080'; e.target.style.borderColor = 'rgba(160,120,80,0.5)'; e.target.style.background = 'rgba(80,60,40,0.5)'; }} onMouseLeave={e => { e.target.style.color = '#8a7a6a'; e.target.style.borderColor = 'rgba(100,80,60,0.3)'; e.target.style.background = 'rgba(60,45,30,0.4)'; }}>指南 Guide</button>
         </div>
-        <p style={{ fontSize: '9px', color: '#4a3a2a', letterSpacing: '0.1em' }}>Accidental Learning • v0.7.2 • {BUILD_HASH}</p>
+        <p
+          style={{ fontSize: '9px', color: '#4a3a2a', letterSpacing: '0.1em', userSelect: 'none', WebkitUserSelect: 'none' }}
+          onMouseDown={startDevPress} onMouseUp={cancelDevPress} onMouseLeave={cancelDevPress}
+          onTouchStart={startDevPress} onTouchEnd={cancelDevPress} onTouchCancel={cancelDevPress}
+        >Accidental Learning • v0.7.2 • {BUILD_HASH}</p>
+        {devToast && (
+          <div style={{
+            position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
+            background: 'rgba(20,12,8,0.95)', border: '1px solid rgba(200,160,80,0.5)',
+            color: '#d4c4a0', fontSize: '13px', padding: '10px 20px', borderRadius: '6px',
+            letterSpacing: '0.05em', pointerEvents: 'none', zIndex: 9999,
+          }}>{devToast}</div>
+        )}
       </div>
 
       {/* How to Play overlay */}
