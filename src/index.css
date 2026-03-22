@@ -32,12 +32,11 @@ a:hover {
 
 body {
   margin: 0;
-  display: flex;
-  place-items: center;
   min-width: 320px;
-  min-height: 100vh;
-  min-height: 100dvh;
+  height: 100dvh;
   overflow: hidden;
+  /* Black fallback — eliminates dark-grey (#242424) bleed-through gaps on mobile */
+  background-color: #000;
   /* Prevent text selection & long-press context menus on mobile */
   -webkit-user-select: none;
   -moz-user-select: none;
@@ -48,6 +47,7 @@ body {
 #root {
   width: 100%;
   height: 100%;
+  background-color: #000;
 }
 
 button {
