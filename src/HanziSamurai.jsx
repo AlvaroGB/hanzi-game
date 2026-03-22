@@ -9847,9 +9847,11 @@ export default function HanziSamurai() {
                                   if (!entry) return null;
                                   return ['recall', 'recognition', 'listening', 'production'].map(sk => {
                                     const card = isMultiEntry(entry) ? entry[sk] : (sk === 'recall' ? entry : null);
-                                    if (!card || (card.repetitions ?? 0) <= 0) return null;
-                                    const strong = (card.interval ?? 0) >= 7 && (card.easeFactor ?? 0) >= 2.0;
-                                    return <div key={sk} style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: strong ? '#22c55e' : '#f59e0b', flexShrink: 0 }} />;
+                                    const reps = card?.repetitions ?? 0;
+                                    const strong = reps > 0 && (card.interval ?? 0) >= 7 && (card.easeFactor ?? 0) >= 2.0;
+                                    const learning = reps > 0 && !strong;
+                                    const color = strong ? '#22c55e' : learning ? '#f59e0b' : '#44403c';
+                                    return <div key={sk} style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: color, flexShrink: 0 }} />;
                                   });
                                 })()}
                               </div>
