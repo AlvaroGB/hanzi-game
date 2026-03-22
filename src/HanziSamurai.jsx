@@ -18,6 +18,8 @@ import { LOCATION_THEMES, getLocationTheme } from './constants/locationThemes.js
 import { BASE_W, BASE_H, H, GROUND, SKILL_COOLDOWN, LAST_STAND, ELEMENTS, STATUS_EFFECTS, INK, ENEMY_TYPES, WOKOU_PARTS, ENEMY_ATTACKS, PLATFORM_TYPES, CLUSTER_TEMPLATES, _isMobileInit, _screenAR } from './constants/gameConfig.js';
 // ── Extracted utilities ──
 import { newSrsCard, sm2Update, getMaxHsk, getEnabledHskLevels, selectStageHanzi, ELEMENT_VOCAB, selectStageSkills, updateSrsSkill, updateSrsSkillWithSiblings, newMultiSrsEntry, isMultiEntry, getSkillCard, getDisplayMastery, getWeakestSkill, selectVisionsCardsMulti, applyCrossWordBonus, SKILL_PARAMS, isStruggling } from './utils/srs.js';
+import { getTonePairs, getSoundConfusionPairs } from './utils/phoneticPairs.js';
+import PhoneticsDrillCard from './components/PhoneticsDrillCard.jsx';
 import { findWordIndex, highlightWordInSentence } from './utils/highlightWord.js';
 import { SAVE_KEY, SAVE_VERSION, defaultStats, saveGame, loadGame, clearSave } from './utils/saveLoad.js';
 import { HEIGHTMAP_STEP, generateHeightmap, getGroundY, seededRandom, generateStage } from './utils/stageGeneration.js';
@@ -8571,7 +8573,7 @@ export default function HanziSamurai() {
                 onClick={menuAction(() => {
                   if (!canEndless) return;
                   // Auto-start Smart Mix directly
-                  const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN });
+                  const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null });
                   const smartBatches = injectGrammarBatch(smartResult.batches || [], studiedWords);
                   if (!smartBatches || smartBatches.length === 0) {
                     // Fallback: open mode selection if no smart cards
@@ -12065,6 +12067,45 @@ export default function HanziSamurai() {
       const entryBefore = newMap[currentCard.id];
       let srsBefore, srsAfter;
 
+      if (drillType === 'phonetics') {
+        // Phonetics drill: update phonetics sub-skill for studied words only (no side effects on unseen words)
+        if (newMap[currentCard.id]?.lastSeen > 0) {
+          srsBefore = getSkillCard(newMap[currentCard.id], 'phonetics');
+          newMap[currentCard.id] = updateSrsSkill(newMap[currentCard.id], 'phonetics', rating, { responseTimeMs });
+          srsAfter = getSkillCard(newMap[currentCard.id], 'phonetics');
+        }
+        if (currentCard._secondaryId && newMap[currentCard._secondaryId]?.lastSeen > 0) {
+          newMap[currentCard._secondaryId] = updateSrsSkill(newMap[currentCard._secondaryId], 'phonetics', rating, { responseTimeMs });
+        }
+        setSrsMap(newMap);
+        setVisionsResults(prev => [...prev, { vocabId: currentCard.id, rating, srsBefore, srsAfter, drillType: 'phonetics' }]);
+        if (visionsIndex >= visionsCards.length - 1) saveGame(stageNum, newMap);
+        if (visionsIndex < visionsCards.length - 1) {
+          setVisionsTransitioning(true);
+          visionsAutoPlayRef.current = -1;
+          const nextIdx = visionsIndex + 1;
+          let drillChanged = false;
+          if (visionsSmartMix && visionsBatches) {
+            const nextBatch = visionsBatches.find(b => b.startIdx === nextIdx);
+            if (nextBatch) {
+              setVisionsMode(nextBatch.mode);
+              setVisionsBatchIndex(visionsBatches.indexOf(nextBatch));
+              drillChanged = true;
+              setVisionsDrillIntro({ mode: nextBatch.mode, skill: nextBatch.skill });
+              saveGame(stageNum, newMap);
+            }
+          }
+          setTimeout(() => {
+            setVisionsFlipped(false);
+            setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false);
+            setVisionsIndex(nextIdx);
+            visionsCardStartRef.current = Date.now();
+            requestAnimationFrame(() => setVisionsTransitioning(false));
+          }, drillChanged ? 1200 : 250);
+        }
+        return;
+      }
+
       if (drillType === 'grammar') {
         // Grammar cards: no SRS update, just record the result and advance
         setVisionsResults(prev => [...prev, { vocabId: currentCard.id, rating, drillType: 'grammar' }]);
@@ -12277,7 +12318,7 @@ export default function HanziSamurai() {
     // ── MODE SELECT ──
     if (!visionsMode) {
       // Smart selection: analyze weakest skills across studied vocab
-      const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN });
+      const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null });
       const { recommendedMode, skillBreakdown } = smartResult;
       const studiedCountForGrammar = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
       const smartBatches = injectGrammarBatch(smartResult.batches || [], studiedCountForGrammar);
@@ -12287,7 +12328,7 @@ export default function HanziSamurai() {
         { id: 'recognition', icon: '👁️', title: 'Recognition', desc: 'Hanzi → Pinyin + English', gradient: 'from-indigo-950/60 to-stone-950', skillKey: 'recognition' },
         { id: 'listening', icon: '🎧', title: 'Listening', desc: 'Audio → Full Card', gradient: 'from-purple-950/60 to-stone-950', skillKey: 'listening' },
       ];
-      const modeDescs = { activeRecall: 'Active Recall', recognition: 'Recognition', listening: 'Listening' };
+      const modeDescs = { activeRecall: 'Active Recall', recognition: 'Recognition', listening: 'Listening', phonetics: 'Phonetics' };
       return (
         <div className="w-screen bg-gradient-to-b from-stone-950 via-stone-900 to-stone-950 flex flex-col" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
           <style>{`
@@ -12471,7 +12512,7 @@ export default function HanziSamurai() {
                     className="flex items-center gap-2.5 md:gap-3 rounded-lg px-3 md:px-4 py-1.5 md:py-2 bg-stone-900/60 border border-stone-800/40"
                     style={{ animation: `fadeInUp 0.3s ease-out ${ri * 0.04}s both` }}
                   >
-                    <span className="text-[10px] shrink-0">{r.drillType === 'cloze' ? '📝' : r.drillType === 'charMeaning' ? '🔤' : r.drillType === 'measureWord' ? '📏' : r.drillType === 'antonym' ? '🔄' : '🧠'}</span>
+                    <span className="text-[10px] shrink-0">{r.drillType === 'cloze' ? '📝' : r.drillType === 'charMeaning' ? '🔤' : r.drillType === 'measureWord' ? '📏' : r.drillType === 'antonym' ? '🔄' : r.drillType === 'phonetics' ? '🎤' : '🧠'}</span>
                     <div className="flex-1 min-w-0">
                       <span className="text-xs md:text-sm text-amber-300 block truncate">{v.pinyin}</span>
                       <span className="text-[11px] md:text-xs text-stone-500 block truncate">{v.english?.split(/[,;]/)[0]}</span>
@@ -12498,7 +12539,7 @@ export default function HanziSamurai() {
                 onClick={() => {
                   if (visionsSmartMix) {
                     // Re-run full smart selection with batches
-                    const _smartR = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN });
+                    const _smartR = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null });
                     const _studiedForG = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
                     const newBatches = injectGrammarBatch(_smartR.batches || [], _studiedForG);
                     if (!newBatches || newBatches.length === 0) return;
@@ -12558,6 +12599,43 @@ export default function HanziSamurai() {
     }
 
     const progress = visionsCards.length > 0 ? (visionsIndex / visionsCards.length) : 0;
+
+    // ── Phonetics drill card — completely separate UI, bypass flip-card system ──
+    if (currentVocab._drillType === 'phonetics') {
+      return (
+        <div className="w-screen flex flex-col relative" style={{ background: '#0f0a06', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
+          {/* Header */}
+          <div className="px-4 md:px-8 py-2.5 border-b shrink-0" style={{ borderColor: 'rgba(139,92,46,0.3)' }}>
+            <div className="flex justify-between items-center max-w-lg mx-auto">
+              <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setVisionsRecoveryCard(null); setGameState('menu'); }} className="p-1 transition-colors" style={{ color: '#57534e' }}>
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
+              </button>
+              <div className="text-center">
+                {visionsSmartMix && visionsBatches && (
+                  <span className="text-[9px] font-bold uppercase tracking-wider block" style={{ color: 'rgba(217,169,78,0.6)' }}>Smart Mix — Batch {visionsBatchIndex + 1}/{visionsBatches.length}</span>
+                )}
+                <span className="text-xs font-bold tracking-wider" style={{ fontFamily: "'Cinzel', serif", color: '#d9a94e' }}>PHONETICS · 语音</span>
+                <span className="block text-[10px]" style={{ color: '#57534e' }}>{visionsIndex + 1} / {visionsCards.length}</span>
+              </div>
+              <div className="w-6" />
+            </div>
+            <div className="max-w-lg mx-auto mt-1.5">
+              <div className="h-1 rounded-full overflow-hidden" style={{ background: 'rgba(139,92,46,0.25)' }}>
+                <div className="h-full rounded-full transition-all duration-300" style={{ width: `${progress * 100}%`, background: 'linear-gradient(90deg, #92400e, #d97706)' }} />
+              </div>
+            </div>
+          </div>
+          {/* Card area */}
+          <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 max-w-lg mx-auto w-full">
+            <PhoneticsDrillCard
+              key={visionsIndex}
+              card={currentVocab._phonCard}
+              onResult={handleVisionsRate}
+            />
+          </div>
+        </div>
+      );
+    }
 
     // ── HSK badge colors (matching vocab modal levelColors) ──
     const hskBadgeClass = { 1: 'bg-emerald-700 text-emerald-100', 2: 'bg-sky-700 text-sky-100', 3: 'bg-violet-700 text-violet-100' };
@@ -13037,7 +13115,7 @@ export default function HanziSamurai() {
                 <span className="text-amber-400/70 text-[9px] lg:text-[11px] font-bold uppercase tracking-wider block">Smart Mix — Batch {visionsBatchIndex + 1}/{visionsBatches.length}</span>
               )}
               <span className="text-violet-300 text-xs lg:text-sm font-bold tracking-wider" style={{ fontFamily: "'Cinzel', serif" }}>
-                {visionsMode === 'activeRecall' ? '📖 Active Recall' : visionsMode === 'recognition' ? '👁️ Recognition' : visionsMode === 'cloze' ? '📝 Sentence Cloze' : visionsMode === 'charMeaning' ? '🔤 Character Meaning' : visionsMode === 'measureWord' ? '📏 Measure Word' : visionsMode === 'antonym' ? '🔄 Antonym' : visionsMode === 'grammar' ? '📐 Grammar' : '🎧 Listening'}
+                {visionsMode === 'activeRecall' ? '📖 Active Recall' : visionsMode === 'recognition' ? '👁️ Recognition' : visionsMode === 'cloze' ? '📝 Sentence Cloze' : visionsMode === 'charMeaning' ? '🔤 Character Meaning' : visionsMode === 'measureWord' ? '📏 Measure Word' : visionsMode === 'antonym' ? '🔄 Antonym' : visionsMode === 'grammar' ? '📐 Grammar' : visionsMode === 'phonetics' ? '🎤 Phonetics' : '🎧 Listening'}
               </span>
               <span className="text-stone-600 text-[10px] lg:text-xs block">{visionsIndex + 1} / {visionsCards.length}</span>
             </div>
