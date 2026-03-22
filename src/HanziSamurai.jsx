@@ -9757,7 +9757,46 @@ export default function HanziSamurai() {
                 <p className="text-sm">{searchLower ? 'No words match your search' : 'Play stages to discover new words!'}</p>
               </div>
             ) : (
-              levels.map(lvl => {
+              <>
+                {/* ── Skill progress summary bar ── */}
+                {(() => {
+                  const VOCAB_SKILLS = ['recall', 'recognition', 'listening', 'production'];
+                  const SKILL_LABELS = { recall: 'Recall', recognition: 'Recog.', listening: 'Listen', production: 'Speak' };
+                  const studiedVocab = ALL_VOCAB.filter(v => srsMap[v.id]?.lastSeen > 0);
+                  const skillStats = {};
+                  for (const sk of VOCAB_SKILLS) {
+                    let studied = 0, mastered = 0;
+                    for (const v of studiedVocab) {
+                      const entry = srsMap[v.id];
+                      if (!entry) continue;
+                      const card = isMultiEntry(entry) ? entry[sk] : (sk === 'recall' ? entry : null);
+                      if (!card || (card.repetitions ?? 0) <= 0) continue;
+                      studied++;
+                      if ((card.interval ?? 0) >= 7 && (card.easeFactor ?? 0) >= 2.0) mastered++;
+                    }
+                    if (studied > 0) skillStats[sk] = { studied, mastered };
+                  }
+                  const activeSkills = VOCAB_SKILLS.filter(sk => skillStats[sk]);
+                  if (activeSkills.length === 0) return null;
+                  return (
+                    <div className="flex gap-2 overflow-x-auto scrollbar-hide py-2 -mx-2 px-2 mb-2">
+                      {activeSkills.map(sk => {
+                        const { studied, mastered } = skillStats[sk];
+                        const pct = Math.round((mastered / studied) * 100);
+                        return (
+                          <div key={sk} className="shrink-0 bg-stone-800/60 border border-stone-700/30 rounded-lg px-2.5 py-1.5" style={{ minWidth: 78 }}>
+                            <div className="text-[9px] text-amber-400/70 font-semibold uppercase tracking-wide mb-1">{SKILL_LABELS[sk]}</div>
+                            <div className="h-1 bg-stone-700/60 rounded-full overflow-hidden mb-1">
+                              <div className="h-full bg-amber-500 rounded-full transition-all" style={{ width: `${pct}%` }} />
+                            </div>
+                            <div className="text-[9px] text-stone-500 tabular-nums">{mastered}<span className="text-stone-700 mx-px">/</span>{studied}</div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
+                {levels.map(lvl => {
                 const words = byLevel[lvl];
                 const studiedInLevel = hskStudied[lvl] || 0;
                 const total = hskTotals[lvl] || words.length;
@@ -9802,10 +9841,17 @@ export default function HanziSamurai() {
                             <div className={`text-xs md:text-base lg:text-lg leading-tight truncate ${studied ? 'text-amber-300' : 'text-stone-600'}`}>{v.pinyin}</div>
                             <div className={`text-[10px] md:text-sm lg:text-base leading-tight truncate ${studied ? 'text-stone-400' : 'text-stone-600'}`}>{v.english}</div>
                             {studied ? (
-                              <div className="flex justify-center gap-px md:gap-1 lg:gap-1.5 mt-0.5 md:mt-1.5 lg:mt-2">
-                                {[...Array(5)].map((_, s) => (
-                                  <div key={s} className={`w-1.5 h-1.5 md:w-2.5 md:h-2.5 lg:w-3 lg:h-3 rounded-full ${s < mastery ? c.bar : 'bg-stone-700'}`} />
-                                ))}
+                              <div className="flex justify-center gap-1 mt-0.5 md:mt-1.5 lg:mt-2">
+                                {(() => {
+                                  const entry = srsMap[v.id];
+                                  if (!entry) return null;
+                                  return ['recall', 'recognition', 'listening', 'production'].map(sk => {
+                                    const card = isMultiEntry(entry) ? entry[sk] : (sk === 'recall' ? entry : null);
+                                    if (!card || (card.repetitions ?? 0) <= 0) return null;
+                                    const strong = (card.interval ?? 0) >= 7 && (card.easeFactor ?? 0) >= 2.0;
+                                    return <div key={sk} style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: strong ? '#22c55e' : '#f59e0b', flexShrink: 0 }} />;
+                                  });
+                                })()}
                               </div>
                             ) : (
                               <div className="text-stone-600 text-[7px] md:text-xs lg:text-sm mt-0.5">tap to unlock</div>
@@ -9826,7 +9872,8 @@ export default function HanziSamurai() {
                     </div>
                   </div>
                 );
-              })
+                })}
+              </>
             )
           )}
         </div>
