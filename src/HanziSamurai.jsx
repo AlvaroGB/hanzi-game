@@ -13199,7 +13199,7 @@ export default function HanziSamurai() {
         `}</style>
         {/* Header with progress */}
         <div className="shrink-0">
-          <div className="px-4 md:px-8 lg:px-10 py-2 md:py-3" style={{ background: 'rgba(0,0,0,0.4)' }}>
+          <div className="px-4 md:px-8 lg:px-10 py-2 md:py-3" style={{ background: 'rgba(20,14,8,0.75)', borderBottom: '1px solid rgba(200,160,80,0.12)' }}>
             <div className="flex justify-between items-center max-w-lg lg:max-w-2xl mx-auto">
               <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setVisionsRecoveryCard(null); setGameState('menu'); }} className="text-stone-600 hover:text-stone-400 transition-colors p-1">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4 lg:w-5 lg:h-5"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
