@@ -9988,7 +9988,7 @@ export default function HanziSamurai() {
                   })}
                 </div>
 
-                {/* Compact stats */}
+                {/* Stats row */}
                 {(() => {
                   if (!entry) return null;
                   const skillKeys = ['recall', 'recognition', 'listening', 'production'];
@@ -10002,10 +10002,9 @@ export default function HanziSamurai() {
                     if ((card.interval ?? 0) > 1) anyGrowing = true;
                   });
                   if (!anyStarted) return null;
-                  const trend = anyGrowing ? '↑' : '→';
                   const now = new Date();
                   const seen = minLastSeen < Infinity ? new Date(minLastSeen) : null;
-                  let seenStr = '';
+                  let seenStr = '—';
                   if (seen) {
                     const day = seen.getDate();
                     const month = seen.toLocaleString('en-GB', { month: 'short' });
@@ -10013,13 +10012,25 @@ export default function HanziSamurai() {
                       ? `${day} ${month} ${seen.getFullYear()}`
                       : `${day} ${month}`;
                   }
-                  const parts = [];
-                  if (seenStr) parts.push(`First seen ${seenStr}`);
-                  if (totalReps > 0) parts.push(`${totalReps} review${totalReps !== 1 ? 's' : ''}`);
-                  parts.push(trend);
+                  const trendIcon = anyGrowing ? '↑' : '→';
+                  const trendLabel = anyGrowing ? 'Growing' : 'Stable';
+                  const trendColor = anyGrowing ? '#86efac' : '#fcd34d';
+                  const statItem = (icon, label, value, valueColor) => (
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3px', flex: 1 }}>
+                      <span style={{ fontSize: '1.1rem', lineHeight: 1 }}>{icon}</span>
+                      <span style={{ color: '#92400e', fontSize: '0.6rem', fontFamily: "'Cinzel', Georgia, serif", letterSpacing: '0.08em', textTransform: 'uppercase' }}>{label}</span>
+                      <span style={{ color: valueColor ?? '#fbbf24', fontSize: '0.95rem', fontWeight: 700, letterSpacing: '0.02em', lineHeight: 1 }}>{value}</span>
+                    </div>
+                  );
                   return (
-                    <div style={{ textAlign: 'center', color: '#78716c', fontSize: '0.72rem', letterSpacing: '0.04em', paddingBottom: '6px', paddingTop: '2px' }}>
-                      {parts.join(' · ')}
+                    <div style={{ margin: '4px 12px 8px', borderRadius: '10px', background: 'rgba(120,53,15,0.18)', border: '1px solid rgba(180,100,20,0.25)', padding: '10px 8px 8px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'flex-start' }}>
+                        {statItem('📅', 'First Seen', seenStr)}
+                        <div style={{ width: '1px', background: 'rgba(180,100,20,0.25)', alignSelf: 'stretch', margin: '0 4px' }} />
+                        {statItem('🔁', 'Reviews', totalReps)}
+                        <div style={{ width: '1px', background: 'rgba(180,100,20,0.25)', alignSelf: 'stretch', margin: '0 4px' }} />
+                        {statItem('📈', 'Trend', `${trendIcon} ${trendLabel}`, trendColor)}
+                      </div>
                     </div>
                   );
                 })()}
