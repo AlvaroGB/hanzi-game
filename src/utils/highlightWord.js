@@ -25,7 +25,7 @@ export function findWordIndex(sentence, targetHanzi) {
   let idx = 0;
   while (idx <= sentence.length - targetHanzi.length) {
     const pos = sentence.indexOf(targetHanzi, idx);
-    if (pos === -1) return -1;
+    if (pos === -1) break;
     const charBefore = pos > 0 ? sentence[pos - 1] : null;
     const charAfter = pos + targetHanzi.length < sentence.length ? sentence[pos + targetHanzi.length] : null;
     if (!isChineseChar(charBefore) && !isChineseChar(charAfter)) {
@@ -33,7 +33,10 @@ export function findWordIndex(sentence, targetHanzi) {
     }
     idx = pos + 1;
   }
-  return -1;
+  // Fallback: return the first occurrence when no standalone match was found.
+  // Example sentences are crafted for the target word, so false positives
+  // from substring matches are unlikely in practice.
+  return sentence.indexOf(targetHanzi);
 }
 
 /**
