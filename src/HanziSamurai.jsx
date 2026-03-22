@@ -3430,6 +3430,7 @@ export default function HanziSamurai() {
   const masterUsedThisGame = useRef(false); // Chinese Master: once per game (across all stages)
   const [vocabDetail, setVocabDetail] = useState(null); // null or vocab object {hanzi,pinyin,english,hsk}
   const [vocabDetailOrigin, setVocabDetailOrigin] = useState(null); // tracks the word initially tapped from grid
+  const [selectedWord, setSelectedWord] = useState(null); // null or vocab object — quick-look bottom sheet
   const [lockedWordPopup, setLockedWordPopup] = useState(null); // null or vocab object — unlock confirmation
   const [vocabLockFilter, setVocabLockFilter] = useState('unlocked'); // 'all' | 'unlocked' | 'locked'
   const [breakdownOpen, setBreakdownOpen] = useState(false); // character breakdown toggle in vocab modal
@@ -9822,7 +9823,7 @@ export default function HanziSamurai() {
                           <div
                             key={i}
                             onClick={() => {
-                              if (studied) { setBreakdownOpen(false); setVocabDetailOrigin(v); setVocabDetail(v); }
+                              if (studied) setSelectedWord(v);
                               else setLockedWordPopup(v);
                             }}
                             className={`relative ${studied ? c.bg : 'bg-stone-900/40'} border ${studied ? c.border : 'border-stone-700/30'} rounded md:rounded-xl px-1.5 md:px-3.5 lg:px-4 py-1 md:py-3 lg:py-4 text-center cursor-pointer active:scale-95 transition-transform ${!studied ? 'opacity-50' : ''}`}
@@ -9879,6 +9880,129 @@ export default function HanziSamurai() {
             )
           )}
         </div>
+
+        {/* ===== WORD DETAIL BOTTOM SHEET ===== */}
+        {selectedWord && (() => {
+          const sw = selectedWord;
+          const entry = srsMap[sw.id];
+          const now = Date.now();
+          const skills = ['recall', 'recognition', 'listening', 'production'];
+          const skillLabels = { recall: 'Recall', recognition: 'Recognition', listening: 'Listening', production: 'Production' };
+          return (
+            <div
+              className="fixed inset-0 z-[70] flex items-end justify-center"
+              style={{ background: 'rgba(10,6,4,0.75)', backdropFilter: 'blur(6px)', animation: 'fadeIn 0.18s ease-out' }}
+              onClick={() => setSelectedWord(null)}
+            >
+              <div
+                className="w-full max-w-lg mx-auto rounded-t-2xl overflow-hidden"
+                style={{
+                  background: 'linear-gradient(170deg, #221810 0%, #1a1410 60%, #150f0a 100%)',
+                  border: '1px solid rgba(200,160,80,0.18)',
+                  borderBottom: 'none',
+                  boxShadow: '0 -8px 48px rgba(0,0,0,0.7), 0 0 0 1px rgba(200,160,80,0.06)',
+                  animation: 'slideUpSheet 0.28s cubic-bezier(0.22,1,0.36,1)',
+                  paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+                }}
+                onClick={e => e.stopPropagation()}
+              >
+                {/* Drag handle + close */}
+                <div className="flex items-center justify-between px-5 pt-3 pb-1">
+                  <div style={{ width: 36, height: 4, borderRadius: 2, background: 'rgba(200,160,80,0.25)', margin: '0 auto' }} className="flex-1" />
+                  <button
+                    onClick={() => setSelectedWord(null)}
+                    style={{ color: 'rgba(180,140,60,0.5)', fontSize: 18, lineHeight: 1, padding: '2px 0 2px 16px', background: 'none', border: 'none', cursor: 'pointer', flexShrink: 0 }}
+                    className="hover:text-amber-300 transition-colors"
+                  >✕</button>
+                </div>
+
+                {/* Hanzi */}
+                <div className="text-center px-6 pt-2 pb-1">
+                  <div
+                    style={{
+                      fontFamily: "'Zhi Mang Xing', cursive",
+                      fontSize: sw.hanzi.length <= 2 ? '5rem' : sw.hanzi.length === 3 ? '3.8rem' : '3rem',
+                      lineHeight: 1.1,
+                      color: '#e8c868',
+                      textShadow: '0 0 32px rgba(232,200,104,0.45), 0 0 8px rgba(200,160,80,0.3)',
+                      letterSpacing: '0.03em',
+                    }}
+                  >{sw.hanzi}</div>
+                </div>
+
+                {/* Pinyin */}
+                <div className="text-center px-6 pb-0.5">
+                  <div style={{ color: '#c8a050', fontSize: '1.05rem', letterSpacing: '0.18em', fontWeight: 300 }}>{sw.pinyin}</div>
+                </div>
+
+                {/* English */}
+                <div className="text-center px-6 pb-4">
+                  <div style={{ color: '#a89070', fontSize: '0.85rem', letterSpacing: '0.08em', fontVariant: 'small-caps', fontFamily: 'Georgia, serif' }}>{sw.english}</div>
+                </div>
+
+                {/* Divider */}
+                <div style={{ height: 1, background: 'linear-gradient(90deg, transparent, rgba(200,160,80,0.25) 30%, rgba(200,160,80,0.25) 70%, transparent)', margin: '0 24px' }} />
+
+                {/* Skill rows */}
+                <div className="px-5 py-4 space-y-2.5">
+                  {skills.map(sk => {
+                    const card = entry ? (isMultiEntry(entry) ? entry[sk] : (sk === 'recall' ? entry : null)) : null;
+                    const reps = card?.repetitions ?? 0;
+                    const strong = reps > 0 && (card?.interval ?? 0) >= 7 && (card?.easeFactor ?? 0) >= 2.0;
+                    const learning = reps > 0 && !strong;
+                    const dotColor = strong ? '#22c55e' : learning ? '#f59e0b' : '#44403c';
+
+                    let statusText;
+                    let statusColor;
+                    if (!card || reps === 0) {
+                      statusText = 'Not studied';
+                      statusColor = 'rgba(120,100,80,0.6)';
+                    } else if (strong) {
+                      const msUntil = (card.nextReview || 0) - now;
+                      if (msUntil <= 0) {
+                        statusText = 'Due now';
+                        statusColor = '#f59e0b';
+                      } else {
+                        const daysUntil = Math.ceil(msUntil / 86400000);
+                        statusText = `Strong — next in ${daysUntil}d`;
+                        statusColor = '#4ade80';
+                      }
+                    } else {
+                      const msUntil = (card.nextReview || 0) - now;
+                      if (msUntil <= 0) {
+                        statusText = 'Due now';
+                        statusColor = '#f59e0b';
+                      } else {
+                        const daysUntil = Math.ceil(msUntil / 86400000);
+                        statusText = `Learning — next in ${daysUntil}d`;
+                        statusColor = '#fbbf24';
+                      }
+                    }
+
+                    return (
+                      <div key={sk} className="flex items-center justify-between">
+                        <span style={{ color: 'rgba(180,140,60,0.65)', fontSize: '0.7rem', letterSpacing: '0.14em', textTransform: 'uppercase', fontWeight: 500 }}>{skillLabels[sk]}</span>
+                        <div className="flex items-center gap-2">
+                          <div style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: dotColor, boxShadow: dotColor !== '#44403c' ? `0 0 6px ${dotColor}88` : 'none', flexShrink: 0 }} />
+                          <span style={{ color: statusColor, fontSize: '0.78rem', letterSpacing: '0.04em' }}>{statusText}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Full details link */}
+                <div className="text-center pb-5 pt-1">
+                  <button
+                    onClick={() => { setSelectedWord(null); setBreakdownOpen(false); setVocabDetailOrigin(sw); setVocabDetail(sw); }}
+                    style={{ color: 'rgba(200,160,80,0.45)', fontSize: '0.72rem', letterSpacing: '0.12em', textTransform: 'uppercase', background: 'none', border: 'none', cursor: 'pointer' }}
+                    className="hover:text-amber-400 transition-colors"
+                  >Full Details →</button>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* ===== GRAMMAR TIPS MODAL ===== */}
         {grammarTipOpen === 'separable' && (
