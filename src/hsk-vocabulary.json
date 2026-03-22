@@ -5151,7 +5151,8 @@
     "topics": [
       "directions",
       "descriptions"
-    ]
+    ],
+    "audioFlag": "wrong_pronunciation"
   },
   {
     "id": "等",

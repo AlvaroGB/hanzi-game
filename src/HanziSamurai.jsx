@@ -9763,30 +9763,28 @@ export default function HanziSamurai() {
                 {/* ── Skill progress summary bar ── */}
                 {(() => {
                   const VOCAB_SKILLS = ['recall', 'recognition', 'listening', 'production'];
-                  const SKILL_LABELS = { recall: 'Recall', recognition: 'Recog.', listening: 'Listen', production: 'Speak' };
+                  const SKILL_LABELS = { recall: 'Recall Meaning', recognition: 'Recognize Hanzi', listening: 'Recognize Sound', production: 'Pronounce' };
                   const studiedVocab = ALL_VOCAB.filter(v => srsMap[v.id]?.lastSeen > 0);
+                  if (studiedVocab.length === 0) return null;
                   const skillStats = {};
                   for (const sk of VOCAB_SKILLS) {
-                    let total = 0, studied = 0, mastered = 0;
+                    let studied = 0, mastered = 0;
                     for (const v of studiedVocab) {
                       const entry = srsMap[v.id];
                       if (!entry) continue;
                       const card = isMultiEntry(entry) ? entry[sk] : (sk === 'recall' ? entry : null);
                       if (!card) continue;
-                      total++;
                       if ((card.repetitions ?? 0) <= 0) continue;
                       studied++;
-                      if ((card.interval ?? 0) >= 7 && (card.easeFactor ?? 0) >= 2.0) mastered++;
+                      if ((card.interval ?? 0) >= 14) mastered++;
                     }
-                    if (total > 0) skillStats[sk] = { studied, mastered };
+                    skillStats[sk] = { studied, mastered };
                   }
-                  const activeSkills = VOCAB_SKILLS.filter(sk => skillStats[sk]);
-                  if (activeSkills.length === 0) return null;
                   return (
                     <div className="flex gap-2 overflow-x-auto scrollbar-hide py-2 -mx-2 px-2 mb-2">
-                      {activeSkills.map(sk => {
+                      {VOCAB_SKILLS.map(sk => {
                         const { studied, mastered } = skillStats[sk];
-                        const pct = Math.round((mastered / studied) * 100);
+                        const pct = studied > 0 ? Math.round((mastered / studied) * 100) : 0;
                         return (
                           <div key={sk} className="shrink-0 bg-stone-800/60 border border-stone-700/30 rounded-lg px-2.5 py-1.5" style={{ minWidth: 78 }}>
                             <div className="text-[9px] text-amber-400/70 font-semibold uppercase tracking-wide mb-1">{SKILL_LABELS[sk]}</div>
@@ -9905,7 +9903,7 @@ export default function HanziSamurai() {
           const entry = srsMap[sw.id];
           const now = Date.now();
           const skills = ['recall', 'recognition', 'listening', 'production'];
-          const skillLabels = { recall: 'Recall', recognition: 'Recognition', listening: 'Listening', production: 'Production' };
+          const skillLabels = { recall: 'Recall Meaning', recognition: 'Recognize Hanzi', listening: 'Recognize Sound', production: 'Pronounce' };
           return (
             <div
               className="fixed inset-0 z-[70] flex items-center justify-center"
@@ -11173,17 +11171,17 @@ export default function HanziSamurai() {
                     <div className="text-stone-700">|</div>
                     <div>
                       <div className="text-sm md:text-xl font-bold text-cyan-400">{totalRecallReps}</div>
-                      <div className="text-[8px] md:text-xs text-stone-500">Recall</div>
+                      <div className="text-[8px] md:text-xs text-stone-500">Recall Meaning</div>
                     </div>
                     <div className="text-stone-700">|</div>
                     <div>
                       <div className="text-sm md:text-xl font-bold text-amber-400">{totalRecogReps}</div>
-                      <div className="text-[8px] md:text-xs text-stone-500">Recognition</div>
+                      <div className="text-[8px] md:text-xs text-stone-500">Recognize Hanzi</div>
                     </div>
                     <div className="text-stone-700">|</div>
                     <div>
                       <div className="text-sm md:text-xl font-bold text-teal-400">{totalListenReps}</div>
-                      <div className="text-[8px] md:text-xs text-stone-500">Listening</div>
+                      <div className="text-[8px] md:text-xs text-stone-500">Recognize Sound</div>
                     </div>
                   </div>
                   {/* Mastery distribution bar */}
@@ -12354,10 +12352,10 @@ export default function HanziSamurai() {
     };
 
     const visionsRatingOptions = [
-      { value: 0, label: 'Again', color: '#dc2626', hoverColor: '#ef4444' },
-      { value: 3, label: 'Hard', color: '#ea580c', hoverColor: '#f97316' },
-      { value: 4, label: 'Good', color: '#ca8a04', hoverColor: '#eab308' },
-      { value: 5, label: 'Easy', color: '#16a34a', hoverColor: '#22c55e' },
+      { value: 0, label: 'Forgot', color: '#dc2626', hoverColor: '#ef4444' },
+      { value: 3, label: 'Barely', color: '#d97706', hoverColor: '#f59e0b' },
+      { value: 4, label: 'Got it', color: '#16a34a', hoverColor: '#22c55e' },
+      { value: 5, label: 'Obvious', color: '#2563eb', hoverColor: '#60a5fa' },
     ];
 
     // ── Enrichment helpers ──
@@ -12424,10 +12422,10 @@ export default function HanziSamurai() {
     };
 
     const formatSrsDelta = (before, after, rating) => {
-      if (rating < 3) return { label: 'Reset', detail: 'Starting over', color: '#dc2626' };
-      if (rating === 3) return { label: 'Forgot', detail: 'Show more often', color: '#ea580c' };
-      if (rating === 4) return { label: 'Needs Work', detail: 'Show more often', color: '#ca8a04' };
-      return { label: 'Mastered', detail: 'Show much less', color: '#16a34a' };
+      if (rating < 3) return { label: 'Forgot', detail: 'Show more often', color: '#dc2626' };
+      if (rating === 3) return { label: 'Keep going', detail: 'Back tomorrow', color: '#d97706' };
+      if (rating === 4) return { label: 'Got it', detail: 'Interval growing', color: '#16a34a' };
+      return { label: 'Obvious', detail: 'Big interval skip', color: '#60a5fa' };
     };
 
     const showFullBack = isPortrait || !isMobile || isTablet;
@@ -12454,13 +12452,13 @@ export default function HanziSamurai() {
       const smartBatches = injectGrammarBatch(smartResult.batches || [], studiedCountForGrammar);
       const totalSmartCards = smartBatches ? smartBatches.reduce((s, b) => s + b.cards.length, 0) : 0;
       const modes = [
-        { id: 'activeRecall', icon: '📖', title: 'Active Recall', desc: 'English → Hanzi + Pinyin', gradient: 'from-violet-950/60 to-stone-950', skillKey: 'recall' },
-        { id: 'recognition', icon: '👁️', title: 'Recognition', desc: 'Hanzi → Pinyin + English', gradient: 'from-indigo-950/60 to-stone-950', skillKey: 'recognition' },
-        { id: 'listening', icon: '🎧', title: 'Listening', desc: 'Audio → Full Card', gradient: 'from-purple-950/60 to-stone-950', skillKey: 'listening' },
+        { id: 'activeRecall', title: 'Active Recall', desc: 'English → Hanzi + Pinyin', skillKey: 'recall' },
+        { id: 'recognition', title: 'Recognition', desc: 'Hanzi → Pinyin + English', skillKey: 'recognition' },
+        { id: 'listening', title: 'Listening', desc: 'Audio → Full Card', skillKey: 'listening' },
       ];
       const modeDescs = { activeRecall: 'Active Recall', recognition: 'Recognition', listening: 'Listening' };
       return (
-        <div className="w-screen bg-gradient-to-b from-stone-950 via-stone-900 to-stone-950 flex flex-col" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
+        <div className="w-screen flex flex-col" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh', background: '#0f0d0b', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
           <style>{`
             .visions-card { perspective: 1200px; }
             .visions-card-inner { transition: transform 0.55s cubic-bezier(0.175, 0.885, 0.32, 1.275); transform-style: preserve-3d; position: relative; }
@@ -12471,20 +12469,20 @@ export default function HanziSamurai() {
             .visions-back-scroll::-webkit-scrollbar { display: none; }
           `}</style>
           {/* Header */}
-          <div className="px-4 md:px-8 lg:px-10 py-3 md:py-4 border-b border-stone-700/50 shrink-0">
+          <div className="px-4 md:px-8 lg:px-10 py-3 md:py-4 shrink-0" style={{ borderBottom: '1px solid rgba(200,160,80,0.12)' }}>
             <div className="flex justify-between items-center max-w-lg lg:max-w-2xl mx-auto">
-              <button onClick={() => setGameState('menu')} className="text-stone-500 hover:text-stone-300 transition-colors p-1">
+              <button onClick={() => setGameState('menu')} className="text-stone-600 hover:text-stone-400 transition-colors p-1">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
               </button>
               <div className="text-center">
-                <span className="text-violet-300 text-sm md:text-base lg:text-lg font-bold tracking-wider" style={{ fontFamily: "'Cinzel', serif" }}>VISIONS</span>
+                <span className="text-sm md:text-base lg:text-lg font-bold tracking-[0.2em]" style={{ fontFamily: "'Cinzel', serif", color: '#c8a050' }}>VISIONS</span>
               </div>
               <div className="w-6" />
             </div>
           </div>
-          {/* Mode cards */}
-          <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 lg:px-10 gap-3 md:gap-4 max-w-lg lg:max-w-2xl mx-auto w-full">
-            <p className="text-stone-500 text-xs md:text-sm mb-2">Choose your training mode</p>
+          {/* Mode list */}
+          <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 lg:px-10 gap-2.5 md:gap-3 max-w-lg lg:max-w-2xl mx-auto w-full">
+            <p className="text-stone-600 text-xs md:text-sm mb-1 tracking-wide">Choose your training mode</p>
             {/* Smart Mix — primary option */}
             {totalSmartCards > 0 && (
               <button
@@ -12513,27 +12511,36 @@ export default function HanziSamurai() {
                   visionsAutoPlayRef.current = -1;
                   visionsCardStartRef.current = Date.now();
                 }}
-                className="w-full py-4 md:py-5 px-5 md:px-6 rounded-xl text-left transition-all hover:brightness-110 bg-gradient-to-r from-amber-950/60 to-stone-950"
-                style={{ border: '1px solid rgba(217,169,78,0.5)', boxShadow: '0 0 24px rgba(217,169,78,0.12)' }}
+                className="w-full py-4 md:py-5 px-5 md:px-6 text-left transition-all hover:brightness-110"
+                style={{ background: 'rgba(200,160,80,0.06)', border: '1px solid rgba(200,160,80,0.35)', borderRadius: '8px' }}
               >
-                <div className="flex items-center gap-3">
-                  <span className="text-2xl">✨</span>
+                <div className="flex items-center justify-between gap-3">
                   <div className="flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-amber-200 font-bold text-sm md:text-base">Smart Mix</span>
-                      <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-wider text-amber-400 bg-amber-900/40 px-1.5 py-0.5 rounded">Recommended</span>
+                    <div className="flex items-center gap-2.5 mb-0.5">
+                      <span className="font-semibold text-sm md:text-base" style={{ color: '#c8a050', fontFamily: "'Cinzel', serif", letterSpacing: '0.06em' }}>Smart Mix</span>
+                      <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5" style={{ color: '#c8a050', background: 'rgba(200,160,80,0.12)', border: '1px solid rgba(200,160,80,0.2)', borderRadius: '3px' }}>Recommended</span>
                     </div>
                     <span className="block text-stone-500 text-xs md:text-sm">Optimal practice — skills grouped in batches</span>
-                    <span className="block text-amber-400/50 text-[10px] md:text-xs mt-0.5">{totalSmartCards} cards: {smartBatches.map(b => `${b.cards.length} ${modeDescs[b.mode]}`).join(', ')}</span>
                   </div>
+                  <div className="text-right shrink-0">
+                    <span className="block text-lg font-bold" style={{ color: '#c8a050' }}>{totalSmartCards}</span>
+                    <span className="block text-[10px] text-stone-600">cards</span>
+                  </div>
+                </div>
+                <div className="flex gap-2 mt-2 flex-wrap">
+                  {smartBatches.map((b, bi) => (
+                    <span key={bi} className="text-[10px] md:text-xs text-stone-500 px-2 py-0.5" style={{ background: 'rgba(200,160,80,0.05)', border: '1px solid rgba(200,160,80,0.12)', borderRadius: '3px' }}>
+                      {b.cards.length} {modeDescs[b.mode]}
+                    </span>
+                  ))}
                 </div>
               </button>
             )}
             {/* Divider */}
-            <div className="flex items-center gap-3 w-full px-2">
-              <div className="flex-1 border-t border-stone-800/60" />
-              <span className="text-stone-600 text-[10px] uppercase tracking-wider">or pick a skill</span>
-              <div className="flex-1 border-t border-stone-800/60" />
+            <div className="flex items-center gap-3 w-full px-1 my-0.5">
+              <div className="flex-1" style={{ height: '1px', background: 'rgba(200,160,80,0.08)' }} />
+              <span className="text-stone-700 text-[10px] uppercase tracking-wider">or pick a skill</span>
+              <div className="flex-1" style={{ height: '1px', background: 'rgba(200,160,80,0.08)' }} />
             </div>
             {modes.map(m => {
               const needCount = skillBreakdown[m.skillKey] || 0;
@@ -12556,16 +12563,20 @@ export default function HanziSamurai() {
                     visionsAutoPlayRef.current = -1;
                     visionsCardStartRef.current = Date.now();
                   }}
-                  className={`w-full py-3 md:py-4 px-5 md:px-6 rounded-xl text-left transition-all hover:brightness-110 bg-gradient-to-r ${m.gradient}`}
-                  style={{ border: '1px solid rgba(139,92,246,0.25)' }}
+                  className="w-full py-3 md:py-3.5 px-5 md:px-6 text-left transition-all hover:brightness-110"
+                  style={{ background: 'rgba(200,160,80,0.03)', border: '1px solid rgba(200,160,80,0.12)', borderRadius: '8px' }}
                 >
-                  <div className="flex items-center gap-3">
-                    <span className="text-2xl">{m.icon}</span>
+                  <div className="flex items-center justify-between gap-3">
                     <div className="flex-1">
-                      <span className="text-violet-200 font-bold text-sm md:text-base">{m.title}</span>
-                      <span className="block text-stone-500 text-xs md:text-sm">{m.desc}</span>
-                      {needCount > 0 && <span className="block text-violet-400/50 text-[10px] md:text-xs mt-0.5">{needCount} words need this most</span>}
+                      <span className="text-stone-300 font-medium text-sm md:text-base" style={{ fontFamily: "'Cinzel', serif", letterSpacing: '0.05em' }}>{m.title}</span>
+                      <span className="block text-stone-600 text-xs md:text-sm mt-0.5">{m.desc}</span>
                     </div>
+                    {needCount > 0 && (
+                      <div className="text-right shrink-0">
+                        <span className="block text-sm font-bold" style={{ color: 'rgba(200,160,80,0.6)' }}>{needCount}</span>
+                        <span className="block text-[10px] text-stone-700">to review</span>
+                      </div>
+                    )}
                   </div>
                 </button>
               );
@@ -12586,10 +12597,10 @@ export default function HanziSamurai() {
         if (r.rating >= 4) masteredCount++;
       });
       const avgRating = visionsResults.length > 0 ? (ratingSum / visionsResults.length).toFixed(1) : '0';
-      const ratingLabels = { 0: 'Again', 3: 'Hard', 4: 'Good', 5: 'Easy' };
+      const ratingLabels = { 0: 'Forgot', 3: 'Barely', 4: 'Got it', 5: 'Obvious' };
 
       return (
-        <div className="w-screen bg-gradient-to-b from-stone-950 via-stone-900 to-stone-950 flex flex-col" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
+        <div className="w-screen flex flex-col" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh', background: '#0f0d0b', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
           {/* Header */}
           <div className="px-4 md:px-8 lg:px-10 pt-2 pb-1.5 md:pt-3 md:pb-2 shrink-0">
             <div className="text-center">
@@ -12610,8 +12621,8 @@ export default function HanziSamurai() {
                 ))}
               </div>
               <div className="text-right">
-                <div className="text-xs text-stone-400">Avg <span className="text-violet-300 font-bold">{avgRating}</span><span className="text-stone-600">/5</span></div>
-                <div className="text-[10px] text-stone-500">Mastered <span className="text-green-400">{masteredCount}</span>/{visionsResults.length}</div>
+                <div className="text-xs text-stone-400">Avg <span className="font-bold" style={{ color: '#c8a050' }}>{avgRating}</span><span className="text-stone-600">/5</span></div>
+                <div className="text-[10px] text-stone-500">Got it <span className="text-green-400">{masteredCount}</span>/{visionsResults.length}</div>
               </div>
             </div>
           </div>
@@ -12699,8 +12710,8 @@ export default function HanziSamurai() {
                   visionsAutoPlayRef.current = -1;
                   visionsCardStartRef.current = Date.now();
                 }}
-                className="flex-1 py-2.5 md:py-3 rounded-xl font-bold text-sm transition-all hover:brightness-110"
-                style={{ background: 'rgba(139,92,246,0.2)', color: '#c4b5fd', border: '1px solid rgba(139,92,246,0.3)' }}
+                className="flex-1 py-2.5 md:py-3 font-medium text-sm transition-all hover:brightness-110"
+                style={{ background: 'transparent', color: '#c8a050', border: '1px solid rgba(200,160,80,0.4)', borderRadius: '6px', fontFamily: "'Cinzel', serif", letterSpacing: '0.05em' }}
               >
                 Another Round
               </button>
@@ -12712,8 +12723,8 @@ export default function HanziSamurai() {
                   setVisionsBatches(null);
                   setGameState('menu');
                 }}
-                className="flex-1 py-2.5 md:py-3 rounded-xl font-bold text-sm transition-all hover:brightness-110"
-                style={{ background: 'rgba(120,113,108,0.2)', color: '#a8a29e', border: '1px solid rgba(120,113,108,0.3)' }}
+                className="flex-1 py-2.5 md:py-3 font-medium text-sm transition-all hover:brightness-110"
+                style={{ background: 'transparent', color: '#78716c', border: '1px solid rgba(120,113,108,0.25)', borderRadius: '6px' }}
               >
                 Back to Menu
               </button>
@@ -13199,7 +13210,7 @@ export default function HanziSamurai() {
         `}</style>
         {/* Header with progress */}
         <div className="shrink-0">
-          <div className="px-4 md:px-8 lg:px-10 py-2 md:py-3" style={{ background: 'rgba(0,0,0,0.4)' }}>
+          <div className="px-4 md:px-8 lg:px-10 py-2 md:py-3" style={{ background: 'rgba(20,14,8,0.75)', borderBottom: '1px solid rgba(200,160,80,0.12)' }}>
             <div className="flex justify-between items-center max-w-lg lg:max-w-2xl mx-auto">
               <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setVisionsRecoveryCard(null); setGameState('menu'); }} className="text-stone-600 hover:text-stone-400 transition-colors p-1">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4 lg:w-5 lg:h-5"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
@@ -13302,16 +13313,15 @@ export default function HanziSamurai() {
           const [icon, label] = modeLabels[visionsDrillIntro.mode] || ['✨', visionsDrillIntro.mode];
           const instructions = modeInstructions[visionsDrillIntro.mode] || ['Tap the card, then rate yourself.', '', ''];
           return (
-            <div className="absolute inset-0 z-30 flex items-center justify-center bg-stone-950/90 cursor-pointer" onClick={() => setVisionsDrillIntro(null)} style={{ animation: 'fadeIn 0.3s ease-out' }}>
-              <div className="text-center px-6 max-w-sm lg:max-w-md">
-                <div className="text-5xl lg:text-6xl mb-3">{icon}</div>
-                <div className="text-violet-300 text-xl md:text-2xl lg:text-3xl font-bold tracking-wider uppercase mb-4" style={{ fontFamily: "'Cinzel', serif", textShadow: '0 0 20px rgba(139,92,246,0.4)' }}>{label}</div>
-                <div className="space-y-1.5 mb-5">
-                  {instructions[0] && <p className="text-stone-300 text-sm lg:text-base">{instructions[0]}</p>}
-                  {instructions[1] && <p className="text-stone-400 text-sm lg:text-base">{instructions[1]}</p>}
-                  {instructions[2] && <p className="text-emerald-400/70 text-xs lg:text-sm mt-2 italic">⚡ {instructions[2]}</p>}
+            <div className="absolute inset-0 z-30 flex items-center justify-center cursor-pointer" style={{ background: 'rgba(15,13,11,0.93)', animation: 'fadeIn 0.3s ease-out' }} onClick={() => setVisionsDrillIntro(null)}>
+              <div className="text-center px-8 max-w-sm lg:max-w-md">
+                <div className="text-xl md:text-2xl lg:text-3xl font-bold tracking-[0.15em] uppercase mb-4" style={{ fontFamily: "'Cinzel', serif", color: '#c8a050', textShadow: '0 0 24px rgba(200,160,80,0.3)' }}>{label}</div>
+                <div className="space-y-2 mb-6">
+                  {instructions[0] && <p className="text-stone-300 text-sm lg:text-base leading-relaxed">{instructions[0]}</p>}
+                  {instructions[1] && <p className="text-stone-500 text-sm lg:text-base">{instructions[1]}</p>}
+                  {instructions[2] && <p className="text-xs lg:text-sm mt-1" style={{ color: 'rgba(200,160,80,0.55)' }}>{instructions[2]}</p>}
                 </div>
-                <p className="text-stone-600 text-xs lg:text-sm tracking-wider uppercase animate-pulse">Tap to start</p>
+                <p className="text-stone-700 text-xs lg:text-sm tracking-[0.2em] uppercase">Tap to begin</p>
               </div>
             </div>
           );
