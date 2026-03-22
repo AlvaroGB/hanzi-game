@@ -12424,10 +12424,10 @@ export default function HanziSamurai() {
     };
 
     const formatSrsDelta = (before, after, rating) => {
-      if (rating < 3) return { label: 'Reset', detail: 'Starting over', color: '#dc2626' };
-      if (rating === 3) return { label: 'Forgot', detail: 'Show more often', color: '#ea580c' };
-      if (rating === 4) return { label: 'Needs Work', detail: 'Show more often', color: '#ca8a04' };
-      return { label: 'Mastered', detail: 'Show much less', color: '#16a34a' };
+      if (rating < 3) return { label: 'Forgot', detail: 'Show more often', color: '#dc2626' };
+      if (rating === 3) return { label: 'Keep going', detail: 'Back tomorrow', color: '#d97706' };
+      if (rating === 4) return { label: 'Got it', detail: 'Interval growing', color: '#16a34a' };
+      return { label: 'Obvious', detail: 'Big interval skip', color: '#60a5fa' };
     };
 
     const showFullBack = isPortrait || !isMobile || isTablet;
@@ -12624,7 +12624,7 @@ export default function HanziSamurai() {
               </div>
               <div className="text-right">
                 <div className="text-xs text-stone-400">Avg <span className="font-bold" style={{ color: '#c8a050' }}>{avgRating}</span><span className="text-stone-600">/5</span></div>
-                <div className="text-[10px] text-stone-500">Mastered <span className="text-green-400">{masteredCount}</span>/{visionsResults.length}</div>
+                <div className="text-[10px] text-stone-500">Got it <span className="text-green-400">{masteredCount}</span>/{visionsResults.length}</div>
               </div>
             </div>
           </div>
