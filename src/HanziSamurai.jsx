@@ -13342,16 +13342,16 @@ export default function HanziSamurai() {
 
           {/* Rating buttons — only visible after flip */}
           <div className={`w-full mt-2 md:mt-3 transition-all duration-200 ${visionsFlipped && !visionsTransitioning ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'}`}>
-            <div className="grid grid-cols-4 gap-1.5 md:gap-2 lg:gap-3">
+            <div className="grid grid-cols-4 gap-1 md:gap-2 lg:gap-3">
               {visionsRatingOptions.map(opt => (
                 <button
                   key={opt.value}
                   onClick={() => handleVisionsRate(opt.value)}
-                  className="py-2.5 md:py-3 lg:py-4 rounded-xl text-center transition-all duration-100 hover:brightness-110 active:scale-95"
+                  className="py-2 md:py-3 lg:py-4 rounded-xl text-center transition-all duration-100 hover:brightness-110 active:scale-95"
                   style={{ background: `${opt.color}22`, border: `1px solid ${opt.color}55`, color: opt.color }}
                 >
-                  <span className="block text-sm md:text-base lg:text-xl font-bold" style={{ fontFamily: "'Noto Serif SC', serif" }}>{opt.label}</span>
-                  <span className="block text-[8px] md:text-[9px] lg:text-xs opacity-70">{opt.desc}</span>
+                  <span className="block text-xs md:text-base lg:text-xl font-bold" style={{ fontFamily: "'Noto Serif SC', serif" }}>{opt.label}</span>
+                  <span className="block text-[7px] md:text-[9px] lg:text-xs opacity-70">{opt.desc}</span>
                 </button>
               ))}
             </div>
@@ -14125,18 +14125,18 @@ export default function HanziSamurai() {
               </div>
 
               {!sentenceFeedback && (
-                <div className="flex flex-wrap justify-center gap-3 md:gap-4 lg:gap-5">
+                <div className="flex flex-wrap justify-center gap-2 md:gap-4 lg:gap-5">
                   {exercise.options.map((opt, i) => (
                     <button
                       key={i}
                       onClick={() => handleClozeSelect(opt, i)}
-                      className="rounded-2xl px-5 md:px-7 lg:px-8 py-3.5 md:py-4 lg:py-5 text-center active:scale-95 transition-all min-w-[80px] md:min-w-[96px] lg:min-w-[110px]"
+                      className="rounded-2xl px-3 md:px-7 lg:px-8 py-2 md:py-4 lg:py-5 text-center active:scale-95 transition-all min-w-[64px] md:min-w-[96px] lg:min-w-[110px]"
                       style={{ background: `rgba(${spiceRgb},0.06)`, border: `1px solid rgba(${spiceRgb},0.15)`, boxShadow: `0 2px 8px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.04)` }}
                       onPointerEnter={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.5)`; e.currentTarget.style.background = `rgba(${spiceRgb},0.12)`; e.currentTarget.style.boxShadow = `0 4px 16px rgba(${spiceRgb},0.15), inset 0 1px 0 rgba(255,255,255,0.04)`; }}
                       onPointerLeave={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.15)`; e.currentTarget.style.background = `rgba(${spiceRgb},0.06)`; e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.04)'; }}
                     >
-                      <div className="text-xl md:text-2xl lg:text-3xl font-bold text-white" style={{ fontFamily: "'Noto Serif SC', serif" }}>{opt.hanzi}</div>
-                      <div className="text-xs md:text-sm lg:text-base mt-1" style={{ color: `rgba(${spiceRgb},0.6)` }}>{opt.pinyin}</div>
+                      <div className="text-base md:text-2xl lg:text-3xl font-bold text-white" style={{ fontFamily: "'Noto Serif SC', serif" }}>{opt.hanzi}</div>
+                      <div className="text-[10px] md:text-sm lg:text-base mt-0.5" style={{ color: `rgba(${spiceRgb},0.6)` }}>{opt.pinyin}</div>
                     </button>
                   ))}
                 </div>
