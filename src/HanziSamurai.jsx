@@ -12354,10 +12354,10 @@ export default function HanziSamurai() {
     };
 
     const visionsRatingOptions = [
-      { value: 0, label: 'Again', color: '#dc2626', hoverColor: '#ef4444' },
-      { value: 3, label: 'Hard', color: '#ea580c', hoverColor: '#f97316' },
-      { value: 4, label: 'Good', color: '#ca8a04', hoverColor: '#eab308' },
-      { value: 5, label: 'Easy', color: '#16a34a', hoverColor: '#22c55e' },
+      { value: 0, label: 'Forgot', color: '#dc2626', hoverColor: '#ef4444' },
+      { value: 3, label: 'Barely', color: '#d97706', hoverColor: '#f59e0b' },
+      { value: 4, label: 'Got it', color: '#16a34a', hoverColor: '#22c55e' },
+      { value: 5, label: 'Obvious', color: '#2563eb', hoverColor: '#60a5fa' },
     ];
 
     // ── Enrichment helpers ──
@@ -12586,7 +12586,7 @@ export default function HanziSamurai() {
         if (r.rating >= 4) masteredCount++;
       });
       const avgRating = visionsResults.length > 0 ? (ratingSum / visionsResults.length).toFixed(1) : '0';
-      const ratingLabels = { 0: 'Again', 3: 'Hard', 4: 'Good', 5: 'Easy' };
+      const ratingLabels = { 0: 'Forgot', 3: 'Barely', 4: 'Got it', 5: 'Obvious' };
 
       return (
         <div className="w-screen bg-gradient-to-b from-stone-950 via-stone-900 to-stone-950 flex flex-col" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
