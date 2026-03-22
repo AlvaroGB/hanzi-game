@@ -9763,30 +9763,28 @@ export default function HanziSamurai() {
                 {/* ── Skill progress summary bar ── */}
                 {(() => {
                   const VOCAB_SKILLS = ['recall', 'recognition', 'listening', 'production'];
-                  const SKILL_LABELS = { recall: 'Recall', recognition: 'Recog.', listening: 'Listen', production: 'Speak' };
+                  const SKILL_LABELS = { recall: 'Recall Meaning', recognition: 'Recognize Hanzi', listening: 'Recognize Sound', production: 'Pronounce' };
                   const studiedVocab = ALL_VOCAB.filter(v => srsMap[v.id]?.lastSeen > 0);
+                  if (studiedVocab.length === 0) return null;
                   const skillStats = {};
                   for (const sk of VOCAB_SKILLS) {
-                    let total = 0, studied = 0, mastered = 0;
+                    let studied = 0, mastered = 0;
                     for (const v of studiedVocab) {
                       const entry = srsMap[v.id];
                       if (!entry) continue;
                       const card = isMultiEntry(entry) ? entry[sk] : (sk === 'recall' ? entry : null);
                       if (!card) continue;
-                      total++;
                       if ((card.repetitions ?? 0) <= 0) continue;
                       studied++;
-                      if ((card.interval ?? 0) >= 7 && (card.easeFactor ?? 0) >= 2.0) mastered++;
+                      if ((card.interval ?? 0) >= 14) mastered++;
                     }
-                    if (total > 0) skillStats[sk] = { studied, mastered };
+                    skillStats[sk] = { studied, mastered };
                   }
-                  const activeSkills = VOCAB_SKILLS.filter(sk => skillStats[sk]);
-                  if (activeSkills.length === 0) return null;
                   return (
                     <div className="flex gap-2 overflow-x-auto scrollbar-hide py-2 -mx-2 px-2 mb-2">
-                      {activeSkills.map(sk => {
+                      {VOCAB_SKILLS.map(sk => {
                         const { studied, mastered } = skillStats[sk];
-                        const pct = Math.round((mastered / studied) * 100);
+                        const pct = studied > 0 ? Math.round((mastered / studied) * 100) : 0;
                         return (
                           <div key={sk} className="shrink-0 bg-stone-800/60 border border-stone-700/30 rounded-lg px-2.5 py-1.5" style={{ minWidth: 78 }}>
                             <div className="text-[9px] text-amber-400/70 font-semibold uppercase tracking-wide mb-1">{SKILL_LABELS[sk]}</div>
@@ -9905,7 +9903,7 @@ export default function HanziSamurai() {
           const entry = srsMap[sw.id];
           const now = Date.now();
           const skills = ['recall', 'recognition', 'listening', 'production'];
-          const skillLabels = { recall: 'Recall', recognition: 'Recognition', listening: 'Listening', production: 'Production' };
+          const skillLabels = { recall: 'Recall Meaning', recognition: 'Recognize Hanzi', listening: 'Recognize Sound', production: 'Pronounce' };
           return (
             <div
               className="fixed inset-0 z-[70] flex items-center justify-center"
@@ -11173,17 +11171,17 @@ export default function HanziSamurai() {
                     <div className="text-stone-700">|</div>
                     <div>
                       <div className="text-sm md:text-xl font-bold text-cyan-400">{totalRecallReps}</div>
-                      <div className="text-[8px] md:text-xs text-stone-500">Recall</div>
+                      <div className="text-[8px] md:text-xs text-stone-500">Recall Meaning</div>
                     </div>
                     <div className="text-stone-700">|</div>
                     <div>
                       <div className="text-sm md:text-xl font-bold text-amber-400">{totalRecogReps}</div>
-                      <div className="text-[8px] md:text-xs text-stone-500">Recognition</div>
+                      <div className="text-[8px] md:text-xs text-stone-500">Recognize Hanzi</div>
                     </div>
                     <div className="text-stone-700">|</div>
                     <div>
                       <div className="text-sm md:text-xl font-bold text-teal-400">{totalListenReps}</div>
-                      <div className="text-[8px] md:text-xs text-stone-500">Listening</div>
+                      <div className="text-[8px] md:text-xs text-stone-500">Recognize Sound</div>
                     </div>
                   </div>
                   {/* Mastery distribution bar */}
