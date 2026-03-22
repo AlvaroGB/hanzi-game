@@ -4,8 +4,9 @@ import React, { useState, useEffect, useRef } from 'react';
  * PhoneticsDrillCard — renders Format C (toneDiscrim) and Format D (soundConfusion)
  *
  * Props:
- *   card     — phonetics drill card object (see shape below)
- *   onResult — (rating: number) => void  [2 = wrong, 5 = correct]
+ *   card      — phonetics drill card object (see shape below)
+ *   onResult  — (rating: number) => void  [2 = wrong, 5 = correct]
+ *   playAudio — (hanzi: string) => void   caller-provided audio lookup
  *
  * Card shape (Format C):
  *   { type: 'toneDiscrim', wordA, wordB, targetId: 'wordA'|'wordB' }
@@ -15,11 +16,10 @@ import React, { useState, useEffect, useRef } from 'react';
  *
  * Each word: { id, hanzi, pinyin, english, hsk? }
  */
-export default function PhoneticsDrillCard({ card, onResult }) {
+export default function PhoneticsDrillCard({ card, onResult, playAudio }) {
   const [selected, setSelected] = useState(null);  // 'wordA' | 'wordB' | null
   const [revealed, setRevealed] = useState(false);
   const autoAdvanceRef = useRef(null);
-  const audioRef = useRef(null);
 
   const targetWord = card[card.targetId];
 
@@ -27,16 +27,10 @@ export default function PhoneticsDrillCard({ card, onResult }) {
   useEffect(() => {
     setSelected(null);
     setRevealed(false);
-    const audio = new Audio(`/audio/${targetWord.id}.mp3`);
-    audioRef.current = audio;
-    const t = setTimeout(() => { audio.play().catch(() => {}); }, 400);
-    return () => {
-      clearTimeout(t);
-      audio.pause();
-      audioRef.current = null;
-    };
+    const t = setTimeout(() => { playAudio?.(targetWord.hanzi); }, 400);
+    return () => { clearTimeout(t); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [card.targetId, targetWord.id]);
+  }, [card.targetId, targetWord.hanzi]);
 
   // Auto-advance after 1.2 s when correct answer is selected
   useEffect(() => {
@@ -49,10 +43,7 @@ export default function PhoneticsDrillCard({ card, onResult }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [revealed, selected]);
 
-  const playAudio = () => {
-    const audio = new Audio(`/audio/${targetWord.id}.mp3`);
-    audio.play().catch(() => {});
-  };
+  const handlePlayAudio = () => { playAudio?.(targetWord.hanzi); };
 
   const handleSelect = (choice) => {
     if (revealed) return;
@@ -100,7 +91,7 @@ export default function PhoneticsDrillCard({ card, onResult }) {
       {/* Play button */}
       <div className="flex flex-col items-center gap-1.5">
         <button
-          onClick={playAudio}
+          onClick={handlePlayAudio}
           className="w-14 h-14 rounded-full flex items-center justify-center transition-all hover:brightness-125 active:scale-95"
           style={{ background: 'rgba(217,169,78,0.15)', border: '1px solid rgba(217,169,78,0.4)', color: '#d9a94e' }}
           aria-label="Play audio"
@@ -110,10 +101,10 @@ export default function PhoneticsDrillCard({ card, onResult }) {
             <path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" />
           </svg>
         </button>
-        <p className="text-stone-600 text-[10px]">Which word did you hear?</p>
+        <p className="text-stone-500 text-[11px]">Which word did you hear?</p>
       </div>
 
-      {/* Two option cards */}
+      {/* Two option cards — hanzi + pinyin + english always visible */}
       <div className="flex gap-3 w-full">
         {(['wordA', 'wordB']).map((key) => {
           const word = card[key];
@@ -122,23 +113,29 @@ export default function PhoneticsDrillCard({ card, onResult }) {
             <button
               key={key}
               onClick={() => handleSelect(key)}
-              className="flex-1 py-5 px-2 rounded-xl flex flex-col items-center gap-1.5 transition-all active:scale-95"
+              className="flex-1 py-5 px-2 rounded-xl flex flex-col items-center gap-1 transition-all active:scale-95"
               style={style}
             >
+              {/* Hanzi — 48px, Noto Serif SC, warm white */}
               <span
-                className="text-white font-bold leading-none"
-                style={{ fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif", fontSize: '2.25rem' }}
+                style={{
+                  fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif",
+                  fontSize: '3rem',
+                  lineHeight: 1,
+                  color: '#faf5eb',
+                  fontWeight: 700,
+                }}
               >
                 {word.hanzi}
               </span>
-              {revealed && (
-                <span className="text-amber-300 text-sm font-medium">{word.pinyin}</span>
-              )}
-              {revealed && (
-                <span className="text-stone-500 text-[11px] text-center leading-tight">
-                  {word.english?.split(/[,;]/)[0]}
-                </span>
-              )}
+              {/* Pinyin — 16px, amber */}
+              <span style={{ fontSize: '16px', color: '#d9a94e', fontWeight: 500, lineHeight: 1.4 }}>
+                {word.pinyin}
+              </span>
+              {/* English — 13px, stone-300 */}
+              <span style={{ fontSize: '13px', color: '#d6d3d1', lineHeight: 1.3, textAlign: 'center' }}>
+                {word.english?.split(/[,;]/)[0]}
+              </span>
             </button>
           );
         })}

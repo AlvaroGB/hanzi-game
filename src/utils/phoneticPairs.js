@@ -62,8 +62,18 @@ export function getTonePairs(vocabById) {
     groups[base].push({ id: v.id, hanzi: v.hanzi, pinyin: v.pinyin, english: v.english, hsk: v.hsk });
   }
   return Object.entries(groups)
-    .filter(([, words]) => words.length >= 2)
-    .map(([base, words]) => ({ base, words }));
+    .map(([base, words]) => {
+      // Deduplicate by hanzi — polyphonic chars (e.g. 好 hǎo / 好 hào) must not
+      // appear as both options since the user cannot distinguish them visually.
+      const seen = new Set();
+      const unique = words.filter(w => {
+        if (seen.has(w.hanzi)) return false;
+        seen.add(w.hanzi);
+        return true;
+      });
+      return { base, words: unique };
+    })
+    .filter(({ words }) => words.length >= 2);
 }
 
 /**
