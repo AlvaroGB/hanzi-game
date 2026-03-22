@@ -12512,11 +12512,13 @@ export default function HanziSamurai() {
       return { hskColor, hskLabel, typeStyle, breakdown, antonym, family, exampleSentences, measureWord, disambigHint, transitivity: vocab.transitivity, confusables };
     };
 
-    const formatSrsDelta = (before, after, rating) => {
-      if (rating < 3) return { label: 'Forgot', detail: 'Show more often', color: '#dc2626' };
-      if (rating === 3) return { label: 'Keep going', detail: 'Back tomorrow', color: '#d97706' };
-      if (rating === 4) return { label: 'Got it', detail: 'Interval growing', color: '#16a34a' };
-      return { label: 'Obvious', detail: 'Big interval skip', color: '#60a5fa' };
+    const getMasteryTier = (srsCard) => {
+      const reps = srsCard?.repetitions ?? 0;
+      const interval = srsCard?.interval ?? 0;
+      if (reps === 0) return { label: 'Untouched', color: '#6b7280' };
+      if (interval < 4) return { label: 'Learning', color: '#f59e0b' };
+      if (interval < 14) return { label: 'Good', color: '#86efac' };
+      return { label: 'Strong', color: '#60a5fa' };
     };
 
     const showFullBack = isPortrait || !isMobile || isTablet;
@@ -12733,51 +12735,77 @@ export default function HanziSamurai() {
           {/* Scrollable word list — fills all remaining space between stats and buttons */}
           <div className="flex-1 overflow-y-auto px-4 md:px-8 lg:px-10 relative z-10" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
             <div className="max-w-lg lg:max-w-2xl mx-auto space-y-1.5 py-1">
-              {visionsResults.map((r, ri) => {
-                if (r.drillType === 'grammar') {
-                  const grammarCard = visionsCards.find(c => c.id === r.vocabId);
-                  const ruleTitle = grammarCard?._grammarRule?.data?.title || grammarCard?._grammarRule?.data?.function || grammarCard?.hanzi || 'Grammar Rule';
-                  return (
-                    <div key={ri} className="flex items-center gap-2.5 md:gap-3 rounded-lg px-3 md:px-4 py-1.5 md:py-2 border" style={{ background: 'rgba(34,197,94,0.04)', borderColor: 'rgba(34,197,94,0.15)', animation: `fadeInUp 0.3s ease-out ${ri * 0.04}s both` }}>
-                      <div className="shrink-0 w-6 text-center">
-                        <span className="text-green-400/60 text-xs font-bold" style={{ fontFamily: "'Cinzel', serif" }}>文</span>
+              {(() => {
+                const renderRow = (r, ri) => {
+                  if (r.drillType === 'grammar') {
+                    const grammarCard = visionsCards.find(c => c.id === r.vocabId);
+                    const ruleTitle = grammarCard?._grammarRule?.data?.title || grammarCard?._grammarRule?.data?.function || grammarCard?.hanzi || 'Grammar Rule';
+                    return (
+                      <div key={`g-${ri}`} className="flex items-center gap-2.5 md:gap-3 rounded-lg px-3 md:px-4 py-1.5 md:py-2 border" style={{ background: 'rgba(34,197,94,0.04)', borderColor: 'rgba(34,197,94,0.15)', animation: `fadeInUp 0.3s ease-out ${ri * 0.04}s both` }}>
+                        <div className="shrink-0 w-6 text-center">
+                          <span className="text-green-400/60 text-xs font-bold" style={{ fontFamily: "'Cinzel', serif" }}>文</span>
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <span className="text-xs md:text-sm text-green-300 block truncate" style={{ fontFamily: "'Cinzel', serif" }}>{ruleTitle}</span>
+                          <span className="text-[13px] md:text-xs text-stone-300 block truncate">Grammar · Reviewed</span>
+                        </div>
+                        <span className="shrink-0 px-2 py-0.5 md:py-1 rounded text-[11px] md:text-xs font-bold" style={{ background: `${visionsRatingOptions.find(o => o.value === r.rating)?.color || '#78716c'}22`, color: visionsRatingOptions.find(o => o.value === r.rating)?.color || '#78716c' }}>
+                          {ratingLabels[r.rating] || '?'}
+                        </span>
                       </div>
+                    );
+                  }
+                  const v = VOCAB_BY_ID[r.vocabId];
+                  if (!v) return null;
+                  const tier = r.srsAfter ? getMasteryTier(r.srsAfter) : null;
+                  return (
+                    <div
+                      key={`v-${ri}`}
+                      className="flex items-center gap-2.5 md:gap-3 rounded-lg px-3 md:px-4 py-1.5 md:py-2 border"
+                      style={{ background: 'rgba(120,53,15,0.12)', borderColor: 'rgba(180,83,9,0.2)', animation: `fadeInUp 0.3s ease-out ${ri * 0.04}s both` }}
+                    >
+                      <span className="text-lg md:text-xl font-bold shrink-0 w-8 text-center" style={{ fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif", color: 'rgba(217,169,78,0.85)' }}>{v.hanzi}</span>
                       <div className="flex-1 min-w-0">
-                        <span className="text-xs md:text-sm text-green-300 block truncate" style={{ fontFamily: "'Cinzel', serif" }}>{ruleTitle}</span>
-                        <span className="text-[13px] md:text-xs text-stone-300 block truncate">Grammar · Reviewed</span>
+                        <span className="text-xs md:text-sm text-amber-300/80 block truncate">{v.pinyin}</span>
+                        <span className="text-[13px] md:text-xs text-stone-300 block truncate">{v.english?.split(/[,;]/)[0]}</span>
                       </div>
                       <span className="shrink-0 px-2 py-0.5 md:py-1 rounded text-[11px] md:text-xs font-bold" style={{ background: `${visionsRatingOptions.find(o => o.value === r.rating)?.color || '#78716c'}22`, color: visionsRatingOptions.find(o => o.value === r.rating)?.color || '#78716c' }}>
                         {ratingLabels[r.rating] || '?'}
                       </span>
+                      {tier && (
+                        <div className="shrink-0 flex flex-col items-center" style={{ minWidth: '44px' }}>
+                          <span style={{ color: tier.color, fontSize: '10px', lineHeight: 1 }}>●</span>
+                          <span className="text-[9px] md:text-[10px] text-stone-400">{tier.label}</span>
+                        </div>
+                      )}
                     </div>
                   );
-                }
-                const v = VOCAB_BY_ID[r.vocabId];
-                if (!v) return null;
-                const delta = r.srsBefore && r.srsAfter ? formatSrsDelta(r.srsBefore, r.srsAfter, r.rating) : null;
+                };
+
+                const positiveResults = visionsResults.filter(r => r.rating >= 4);
+                const struggleResults = visionsResults.filter(r => r.rating < 4);
+
                 return (
-                  <div
-                    key={ri}
-                    className="flex items-center gap-2.5 md:gap-3 rounded-lg px-3 md:px-4 py-1.5 md:py-2 border"
-                    style={{ background: 'rgba(120,53,15,0.12)', borderColor: 'rgba(180,83,9,0.2)', animation: `fadeInUp 0.3s ease-out ${ri * 0.04}s both` }}
-                  >
-                    <span className="text-lg md:text-xl font-bold shrink-0 w-8 text-center" style={{ fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif", color: 'rgba(217,169,78,0.85)' }}>{v.hanzi}</span>
-                    <div className="flex-1 min-w-0">
-                      <span className="text-xs md:text-sm text-amber-300/80 block truncate">{v.pinyin}</span>
-                      <span className="text-[13px] md:text-xs text-stone-300 block truncate">{v.english?.split(/[,;]/)[0]}</span>
-                    </div>
-                    <span className="shrink-0 px-2 py-0.5 md:py-1 rounded text-[11px] md:text-xs font-bold" style={{ background: `${visionsRatingOptions.find(o => o.value === r.rating)?.color || '#78716c'}22`, color: visionsRatingOptions.find(o => o.value === r.rating)?.color || '#78716c' }}>
-                      {ratingLabels[r.rating] || '?'}
-                    </span>
-                    {delta && (
-                      <div className="shrink-0 text-right" style={{ minWidth: '58px' }}>
-                        <span className="text-[11px] md:text-xs font-bold block" style={{ color: delta.color }}>{delta.label}</span>
-                        <span className="text-[9px] md:text-[10px] text-stone-400 block">{delta.detail}</span>
-                      </div>
+                  <>
+                    {positiveResults.length > 0 && (
+                      <>
+                        <div className="text-[10px] md:text-[11px] text-green-400/60 uppercase tracking-wider font-bold pt-1 pb-0.5">
+                          Knew it · {positiveResults.length} word{positiveResults.length !== 1 ? 's' : ''}
+                        </div>
+                        {positiveResults.map((r, ri) => renderRow(r, ri))}
+                      </>
                     )}
-                  </div>
+                    {struggleResults.length > 0 && (
+                      <>
+                        <div className={`text-[10px] md:text-[11px] text-amber-500/60 uppercase tracking-wider font-bold pb-0.5 ${positiveResults.length > 0 ? 'pt-3' : 'pt-1'}`}>
+                          Needs practice · {struggleResults.length} word{struggleResults.length !== 1 ? 's' : ''}
+                        </div>
+                        {struggleResults.map((r, ri) => renderRow(r, positiveResults.length + ri))}
+                      </>
+                    )}
+                  </>
                 );
-              })}
+              })()}
             </div>
           </div>
 
