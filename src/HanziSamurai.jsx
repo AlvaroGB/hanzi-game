@@ -3827,7 +3827,7 @@ export default function HanziSamurai() {
     }
   }, [visionsIndex, visionsCards, visionsDrillIntro, gameState]); // srsMap intentionally omitted — we only re-check on card/index change
 
-  // Detect when Ma Shan Zheng font is loaded to prevent flash of unstyled text
+  // Detect when Zhi Mang Xing font is loaded to prevent flash of unstyled text
   useEffect(() => {
     let cancelled = false;
     const done = () => { if (!cancelled) setFontReady(true); };
