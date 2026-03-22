@@ -380,10 +380,10 @@ export default function MainMenu({
           {/* Chinese title — calligraphy font (hidden until font loaded to prevent FOUT) */}
           {fontReady && <h1 style={{
             fontFamily: '"Zhi Mang Xing", cursive',
-            fontSize: isPortrait ? '52px' : window.innerWidth >= 1024 ? '88px' : '72px',
+            fontSize: isPortrait ? '72px' : window.innerWidth >= 1024 ? '120px' : '96px',
             lineHeight: 1,
             color: '#e8c868',
-            textShadow: '0 2px 20px rgba(200,160,60,0.3), 0 0 60px rgba(200,160,60,0.1)',
+            textShadow: '0 0 30px rgba(200,160,40,0.9), 0 0 60px rgba(200,160,40,0.5), 0 0 100px rgba(200,160,40,0.2), 0 2px 4px rgba(0,0,0,0.8)',
             letterSpacing: '0.05em',
             marginBottom: '6px',
           }}>
