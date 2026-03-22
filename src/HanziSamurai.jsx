@@ -9825,16 +9825,23 @@ export default function HanziSamurai() {
                         return (
                           <div
                             key={i}
-                            onPointerDown={() => {
+                            onTouchStart={(e) => {
                               if (!studied) return;
                               vocabLongPress.current.fired = false;
+                              vocabLongPress.current.startX = e.touches[0].clientX;
+                              vocabLongPress.current.startY = e.touches[0].clientY;
+                              e.preventDefault();
                               vocabLongPress.current.timer = setTimeout(() => {
                                 vocabLongPress.current.fired = true;
                                 setSelectedWord(v);
                               }, 500);
                             }}
-                            onPointerUp={() => clearTimeout(vocabLongPress.current.timer)}
-                            onPointerMove={() => { clearTimeout(vocabLongPress.current.timer); }}
+                            onTouchMove={(e) => {
+                              const dx = e.touches[0].clientX - (vocabLongPress.current.startX || 0);
+                              const dy = e.touches[0].clientY - (vocabLongPress.current.startY || 0);
+                              if (Math.abs(dx) > 10 || Math.abs(dy) > 10) clearTimeout(vocabLongPress.current.timer);
+                            }}
+                            onTouchEnd={() => clearTimeout(vocabLongPress.current.timer)}
                             onClick={() => {
                               if (!studied) { setLockedWordPopup(v); return; }
                               if (vocabLongPress.current.fired) { vocabLongPress.current.fired = false; return; }
@@ -9876,6 +9883,15 @@ export default function HanziSamurai() {
                             ) : (
                               <div className="text-stone-600 text-[7px] md:text-xs lg:text-sm mt-0.5">tap to unlock</div>
                             )}
+                            {/* Desktop mastery button — pointer:fine devices only */}
+                            {studied && (
+                              <button
+                                className="absolute bottom-1 right-1 hidden [@media(hover:hover)]:flex items-center justify-center text-stone-600 hover:text-stone-400 transition-colors"
+                                style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.65rem', lineHeight: 1, padding: '2px' }}
+                                onClick={(e) => { e.stopPropagation(); setSelectedWord(v); }}
+                                title="View mastery details"
+                              >◎</button>
+                            )}
                             {/* Type + annotation indicators */}
                             <div className="flex justify-center items-center gap-1 mt-0.5 md:mt-1.5 lg:mt-2 flex-wrap">
                               {v.type && TYPE_STYLES[v.type] && (
@@ -9898,7 +9914,7 @@ export default function HanziSamurai() {
           )}
         </div>
 
-        {/* ===== WORD DETAIL BOTTOM SHEET ===== */}
+        {/* ===== WORD DETAIL MODAL ===== */}
         {selectedWord && (() => {
           const sw = selectedWord;
           const entry = srsMap[sw.id];
@@ -9907,28 +9923,25 @@ export default function HanziSamurai() {
           const skillLabels = { recall: 'Recall', recognition: 'Recognition', listening: 'Listening', production: 'Production' };
           return (
             <div
-              className="fixed inset-0 z-[70] flex items-end justify-center"
+              className="fixed inset-0 z-[70] flex items-center justify-center"
               style={{ background: 'rgba(10,6,4,0.75)', backdropFilter: 'blur(6px)', animation: 'fadeIn 0.18s ease-out' }}
               onClick={() => setSelectedWord(null)}
             >
               <div
-                className="w-full max-w-lg mx-auto rounded-t-2xl overflow-hidden"
+                className="w-[92%] max-w-[360px] mx-auto rounded-2xl overflow-hidden"
                 style={{
                   background: 'linear-gradient(170deg, #221810 0%, #1a1410 60%, #150f0a 100%)',
                   border: '1px solid rgba(200,160,80,0.18)',
-                  borderBottom: 'none',
-                  boxShadow: '0 -8px 48px rgba(0,0,0,0.7), 0 0 0 1px rgba(200,160,80,0.06)',
-                  animation: 'slideUpSheet 0.28s cubic-bezier(0.22,1,0.36,1)',
-                  paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+                  boxShadow: '0 8px 48px rgba(0,0,0,0.8), 0 0 0 1px rgba(200,160,80,0.06)',
+                  animation: 'fadeInUp 0.22s cubic-bezier(0.22,1,0.36,1)',
                 }}
                 onClick={e => e.stopPropagation()}
               >
-                {/* Drag handle + close */}
-                <div className="flex items-center justify-between px-5 pt-3 pb-1">
-                  <div style={{ width: 36, height: 4, borderRadius: 2, background: 'rgba(200,160,80,0.25)', margin: '0 auto' }} className="flex-1" />
+                {/* Close button */}
+                <div className="flex items-center justify-end px-5 pt-3 pb-1">
                   <button
                     onClick={() => setSelectedWord(null)}
-                    style={{ color: 'rgba(180,140,60,0.5)', fontSize: 18, lineHeight: 1, padding: '2px 0 2px 16px', background: 'none', border: 'none', cursor: 'pointer', flexShrink: 0 }}
+                    style={{ color: 'rgba(180,140,60,0.5)', fontSize: 18, lineHeight: 1, padding: '2px', background: 'none', border: 'none', cursor: 'pointer' }}
                     className="hover:text-amber-300 transition-colors"
                   >✕</button>
                 </div>
@@ -10001,7 +10014,7 @@ export default function HanziSamurai() {
                   })}
                 </div>
 
-                <div className="pb-4" />
+                <div className="pb-5" />
               </div>
             </div>
           );
