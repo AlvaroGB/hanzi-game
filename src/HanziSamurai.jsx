@@ -3496,6 +3496,9 @@ export default function HanziSamurai() {
   const [vtGrammarTip, setVtGrammarTip] = useState(false); // "What's an object?" grammar overlay
   const [expandedFamilies, setExpandedFamilies] = useState(new Set()); // expanded lexical family IDs in vocab detail modal
   const [vocabConfusExpanded, setVocabConfusExpanded] = useState(false); // expanded confusables in vocab detail modal
+  // ── One-time onboarding UI flags ──
+  const [showIntroSplash, setShowIntroSplash] = useState(() => !localStorage.getItem('hanzi_seen_intro'));
+  const [showVocabTooltip, setShowVocabTooltip] = useState(() => !localStorage.getItem('hanzi_vocab_tip_seen'));
   // ── Sentence Forge state ──
   const [sentenceExercises, setSentenceExercises] = useState([]); // array of exercise objects
   const [sentenceIndex, setSentenceIndex] = useState(0); // current exercise index
@@ -3815,6 +3818,17 @@ export default function HanziSamurai() {
 
   // Cleanup music on unmount
   useEffect(() => () => { musicEngine.stop(); }, []);
+
+  // Auto-dismiss vocabulary long-press tooltip after 3 seconds on first visit
+  useEffect(() => {
+    if (gameState === 'vocabulary' && showVocabTooltip) {
+      const timer = setTimeout(() => {
+        setShowVocabTooltip(false);
+        try { localStorage.setItem('hanzi_vocab_tip_seen', '1'); } catch {}
+      }, 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [gameState]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Recovery card: show interstitial when a struggling word comes up in Visions
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -8647,7 +8661,17 @@ export default function HanziSamurai() {
                     }}
                   >
                     <span className="block">⚒️ Forge</span>
-                    {!canForge && <span className="block text-[9px] font-normal" style={{ color: '#5a4a3a' }}>{studiedWords}/50 · Play Journey ⚔️</span>}
+                    {!canForge && (
+                      <>
+                        {/* Blurred cloze preview — teaser of what Forge looks like */}
+                        <div style={{ margin: '4px 0 3px', padding: '4px 7px', background: 'rgba(0,0,0,0.35)', borderRadius: '4px', opacity: 0.4, filter: 'blur(0.5px)', userSelect: 'none', pointerEvents: 'none' }}>
+                          <span style={{ fontSize: '9px', color: '#8090b8', fontFamily: "'Noto Serif SC', serif", letterSpacing: '0.06em' }}>
+                            我 <span style={{ display: 'inline-block', width: '16px', height: '10px', background: '#3a4a6a', borderRadius: '2px', verticalAlign: 'middle', marginInline: '1px' }} /> 一杯茶。
+                          </span>
+                        </div>
+                        <span className="block text-[9px] font-normal" style={{ color: '#5a4a3a' }}>🔒 Unlocks at 50 words · You have {studiedWords}</span>
+                      </>
+                    )}
                   </button>
                 );
               })()}
@@ -9113,6 +9137,23 @@ export default function HanziSamurai() {
                   )}
                 </div>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* First-open splash overlay — shown once on very first launch */}
+        {showIntroSplash && (
+          <div
+            className="absolute inset-0 z-[200] flex items-center justify-center cursor-pointer"
+            style={{ background: 'rgba(18,10,6,0.97)', animation: 'fadeIn 0.6s ease-out' }}
+            onClick={() => { try { localStorage.setItem('hanzi_seen_intro', '1'); } catch {} setShowIntroSplash(false); }}
+          >
+            <div className="text-center px-10 max-w-sm">
+              <div style={{ fontFamily: "'Zhi Mang Xing', cursive", fontSize: '72px', color: '#e8c868', textShadow: '0 0 30px rgba(200,160,40,0.8), 0 0 60px rgba(200,160,40,0.4)', lineHeight: 1, letterSpacing: '0.1em', marginBottom: '32px' }}>汉字侠</div>
+              <p style={{ fontFamily: "'Cinzel', serif", fontSize: '15px', color: '#d4c4a0', letterSpacing: '0.04em', lineHeight: 1.7 }}>
+                Learn Chinese through combat. Fight enemies, collect words, master them from every angle.
+              </p>
+              <p style={{ marginTop: '40px', fontSize: '10px', color: '#4a3a2a', letterSpacing: '0.3em', textTransform: 'uppercase' }}>Tap to begin</p>
             </div>
           </div>
         )}
@@ -11038,6 +11079,19 @@ export default function HanziSamurai() {
             </div>
           </div>
         )}
+
+        {/* Long-press mastery tooltip — shown once on first vocabulary visit */}
+        {showVocabTooltip && vocabTab === 'words' && (
+          <div
+            className="pointer-events-none absolute z-50"
+            style={{ bottom: '15%', left: '50%', transform: 'translateX(-50%)', animation: 'vocabTipFadeOut 3s ease-in-out forwards' }}
+          >
+            <style>{`@keyframes vocabTipFadeOut { 0% { opacity: 0; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }`}</style>
+            <div style={{ background: 'rgba(30,20,12,0.92)', border: '1px solid rgba(200,160,80,0.3)', borderRadius: '10px', padding: '8px 14px', backdropFilter: 'blur(8px)', boxShadow: '0 4px 20px rgba(0,0,0,0.5)', whiteSpace: 'nowrap' }}>
+              <p style={{ color: '#d4c4a0', fontSize: '12px', letterSpacing: '0.02em' }}>Hold any word to see your mastery</p>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -12256,6 +12310,43 @@ export default function HanziSamurai() {
               onClick={() => { saveGame(stageNum, srsMap); setReviewIndex(0); setReviewRatings({}); setReviewRevealed(false); setGameState('menu'); }}
               className="mt-2 text-stone-600 hover:text-stone-400 text-[10px] md:text-sm lg:text-base transition-colors"
             >Back to Menu</button>
+
+            {/* Post-stage contextual nudge */}
+            {(() => {
+              const totalNow = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
+              const visionsJustUnlocked = totalNow >= 15 && totalNow - reviewData.length < 15;
+              const forgeClose = totalNow >= 40 && totalNow < 50;
+              if (visionsJustUnlocked) {
+                const goToVisions = () => {
+                  const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null });
+                  const allBatches = smartResult.batches || [];
+                  if (allBatches.length === 0) { setReviewIndex(0); setReviewRatings({}); setReviewRevealed(false); setGameState('visions'); return; }
+                  const allCards = []; const boundaries = []; let idx = 0;
+                  for (const b of allBatches) { boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length }); allCards.push(...b.cards); idx += b.cards.length; }
+                  setVisionsSmartMix(true); setVisionsBatches(boundaries); setVisionsBatchIndex(0);
+                  setVisionsMode(boundaries[0].mode); setVisionsCards(allCards); setVisionsIndex(0);
+                  setVisionsFlipped(false); setVisionsTransitioning(false); setVisionsResults([]);
+                  setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false); setVisionsUnlockAnim(null);
+                  setVisionsDrillIntro({ mode: boundaries[0].mode, skill: boundaries[0].skill });
+                  visionsAutoPlayRef.current = -1; visionsCardStartRef.current = Date.now();
+                  setReviewIndex(0); setReviewRatings({}); setReviewRevealed(false);
+                  setGameState('visions');
+                };
+                return (
+                  <button onClick={goToVisions} style={{ marginTop: '12px', background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: '#b090e8', fontSize: '11px', letterSpacing: '0.02em' }}>
+                    Visions is now unlocked — test what you learned →
+                  </button>
+                );
+              }
+              if (forgeClose) {
+                return (
+                  <p style={{ marginTop: '12px', color: '#6a5a4a', fontSize: '11px' }}>
+                    Forge unlocks in {50 - totalNow} more words
+                  </p>
+                );
+              }
+              return null;
+            })()}
           </div>
         )}
       </div>
@@ -13480,9 +13571,22 @@ export default function HanziSamurai() {
             cloze: ['A sentence is missing a word — try to guess it.', 'Then tap to reveal the answer.', 'Builds sentence-level understanding.'],
             charMeaning: ['You see a word — try to recall what each character means.', 'Then tap to check the breakdown.', 'Deepens understanding of how words are built.'],
             grammar: ['You see a grammar pattern — try to recall how it works.', 'Then tap to check the structure.', 'Strengthens your grasp of Chinese grammar.'],
+            phonetics: ['You hear two words — decide if they sound the same or different.', 'Tap to reveal the answer.', 'Sharpens your ear for Mandarin tones and sounds.'],
+          };
+          const modeConnectionLine = {
+            activeRecall: 'Same words you\'ve fought — tested from every angle',
+            recognition: 'Same words you\'ve fought — tested from every angle',
+            listening: 'Same words you\'ve fought — tested from every angle',
+            measureWord: 'Same words you\'ve fought — tested from every angle',
+            antonym: 'Same words you\'ve fought — tested from every angle',
+            cloze: 'Same words you\'ve fought — tested from every angle',
+            charMeaning: 'Same words you\'ve fought — tested from every angle',
+            grammar: 'Same words you\'ve fought — tested from every angle',
+            phonetics: 'Train your ear on words from your own vocabulary',
           };
           const [icon, label] = modeLabels[visionsDrillIntro.mode] || ['✨', visionsDrillIntro.mode];
           const instructions = modeInstructions[visionsDrillIntro.mode] || ['Tap the card, then rate yourself.', '', ''];
+          const connectionLine = modeConnectionLine[visionsDrillIntro.mode];
           return (
             <div className="absolute inset-0 z-30 flex items-center justify-center cursor-pointer" style={{ background: 'rgba(15,13,11,0.93)', animation: 'fadeIn 0.3s ease-out' }} onClick={() => setVisionsDrillIntro(null)}>
               <div className="text-center px-8 max-w-sm lg:max-w-md">
@@ -13492,6 +13596,7 @@ export default function HanziSamurai() {
                   {instructions[1] && <p className="text-stone-500 text-sm lg:text-base">{instructions[1]}</p>}
                   {instructions[2] && <p className="text-xs lg:text-sm mt-1" style={{ color: 'rgba(200,160,80,0.55)' }}>{instructions[2]}</p>}
                 </div>
+                {connectionLine && <p className="text-xs lg:text-sm mb-5 italic" style={{ color: 'rgba(200,160,80,0.38)' }}>{connectionLine}</p>}
                 <p className="text-stone-700 text-xs lg:text-sm tracking-[0.2em] uppercase">Tap to begin</p>
               </div>
             </div>
@@ -13652,6 +13757,7 @@ export default function HanziSamurai() {
               <div className="text-4xl mb-2" style={{ filter: `drop-shadow(0 0 20px rgba(${sel.rgb},0.5))` }}>⚒️</div>
               <h2 className="text-2xl font-black tracking-wider" style={{ fontFamily: "'Cinzel', serif", color: `rgb(${sel.rgb})`, textShadow: `0 0 24px rgba(${sel.rgb},0.4)` }}>FORGE</h2>
               <p className="text-stone-300 text-xs mt-1">Select a difficulty level for this session:</p>
+              <p className="text-xs italic mt-2" style={{ color: `rgba(${sel.rgb},0.4)` }}>Build sentences with words you already know</p>
             </div>
 
             {/* Spice selector — 5 pill buttons */}
