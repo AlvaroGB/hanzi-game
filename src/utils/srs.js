@@ -39,6 +39,7 @@ export const SKILL_PARAMS = {
   recognition: { initialIntervals: [1, 6], easeFloor: 1.5, easeBonus: 0.15 },
   listening:   { initialIntervals: [1, 4], easeFloor: 1.3, easeBonus: 0.05 },
   production:  { initialIntervals: [1, 2], easeFloor: 1.2, easeBonus: -0.05 },
+  phonetics:   { initialIntervals: [1, 3], easeFloor: 1.3, easeBonus: 0.05 },
 };
 
 // SM-2 with per-skill tuning parameters
@@ -70,7 +71,7 @@ export const isMultiEntry = (entry) =>
   entry != null && typeof entry.recall === 'object' && entry.recall !== null;
 
 // All skill names in the multi-entry
-export const ALL_SKILLS = ['recall', 'recognition', 'listening', 'production'];
+export const ALL_SKILLS = ['recall', 'recognition', 'listening', 'production', 'phonetics'];
 
 // A word is "struggling" if ANY skill track has easeFactor < 1.5 AND repetitions > 2
 // (i.e. has been seen and failed repeatedly, not just new)
@@ -88,8 +89,9 @@ export const newMultiSrsEntry = () => ({
   recognition: newSrsCard(),
   listening:   newSrsCard(),
   production:  newSrsCard(),
+  phonetics:   newSrsCard(),
   context:     { isolationHits: 0, isolationMisses: 0, contextHits: 0, contextMisses: 0 },
-  speed:       { recall: null, recognition: null, listening: null, production: null },
+  speed:       { recall: null, recognition: null, listening: null, production: null, phonetics: null },
   confusedWith: {},
   lastSeen: 0,
   recoveryShown: null, // timestamp of last recovery card shown; cleared when word recovers
@@ -125,6 +127,7 @@ export const updateSrsSkill = (entry, skill, quality, options = {}) => {
   const e = isMultiEntry(entry) ? { ...entry,
     recall: { ...entry.recall }, recognition: { ...entry.recognition }, listening: { ...entry.listening },
     production: { ...(entry.production || newSrsCard()) },
+    phonetics: { ...(entry.phonetics || newSrsCard()) },
     context: { ...entry.context }, speed: { ...entry.speed },
     confusedWith: { ...(entry.confusedWith || {}) },
   } : newMultiSrsEntry();
@@ -136,7 +139,8 @@ export const updateSrsSkill = (entry, skill, quality, options = {}) => {
   const params = SKILL_PARAMS[skill] || {};
   e[skill] = sm2UpdateTuned(e[skill], adjustedQuality, params);
 
-  // 3. Update top-level lastSeen (max across all 4 skills)
+  // 3. Update top-level lastSeen (max across core vocab skills — phonetics intentionally excluded
+  //    so phonetics-only encounters don't count a word as "studied" for the main vocab flow)
   e.lastSeen = Math.max(e.recall.lastSeen, e.recognition.lastSeen, e.listening.lastSeen, e.production.lastSeen);
 
   // 4. Context vs isolation tracking
@@ -195,6 +199,12 @@ export const updateSrsSkillWithSiblings = (srsMap, vocabId, skill, quality, opti
       if (sibVocab && sibVocab.pinyin === vocab.pinyin) {
         updated[sibId] = updateSrsSkill(updated[sibId], skill, quality, options);
       }
+    } else if (skill === 'phonetics') {
+      // Phonetics shared across homophones (same pinyin = same sound patterns)
+      const sibVocab = allVocab.find(v => v.id === sibId);
+      if (sibVocab && sibVocab.pinyin === vocab.pinyin) {
+        updated[sibId] = updateSrsSkill(updated[sibId], skill, quality, options);
+      }
     }
     // recall and production are NOT shared
   }
@@ -205,9 +215,12 @@ export const updateSrsSkillWithSiblings = (srsMap, vocabId, skill, quality, opti
 export const getDisplayMastery = (entry) => {
   if (!entry) return 0;
   if (isMultiEntry(entry)) {
-    // Mastery = average of all 4 skills (shows progress as any skill improves)
+    // Mastery = average of core vocab skills + phonetics (if tested)
     const prodReps = (entry.production || newSrsCard()).repetitions;
-    const reps = Math.round((entry.recall.repetitions + entry.recognition.repetitions + entry.listening.repetitions + prodReps) / 4);
+    const phonTested = entry.phonetics && entry.phonetics.lastSeen > 0;
+    const phonReps = phonTested ? entry.phonetics.repetitions : null;
+    const divisor = phonReps !== null ? 5 : 4;
+    const reps = Math.round((entry.recall.repetitions + entry.recognition.repetitions + entry.listening.repetitions + prodReps + (phonReps || 0)) / divisor);
     return Math.min(5, Math.floor(reps / 2));
   }
   // Flat v6 card
@@ -230,6 +243,10 @@ export const getWeakestSkill = (entry) => {
     listening:   skillScore(entry.listening),
     production:  skillScore(entry.production || newSrsCard()),
   };
+  // Include phonetics only if it has been tested (avoids flooding batches with phonetics-as-weakest for all words)
+  if (entry.phonetics && entry.phonetics.lastSeen > 0) {
+    scores.phonetics = skillScore(entry.phonetics);
+  }
   return Object.entries(scores).sort((a, b) => b[1] - a[1])[0][0];
 };
 
@@ -276,11 +293,11 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredS
 
   const result = scored.slice(0, count);
   const coreIds = new Set(result.map(s => s.v.id));
-  const skillCounts = { recall: 0, recognition: 0, listening: 0, production: 0 };
+  const skillCounts = { recall: 0, recognition: 0, listening: 0, production: 0, phonetics: 0 };
   result.forEach(s => skillCounts[s.weakest]++);
 
   // Recommended mode: the skill that most cards are weakest in
-  const modeMap = { recall: 'activeRecall', recognition: 'recognition', listening: 'listening', production: 'activeRecall' };
+  const modeMap = { recall: 'activeRecall', recognition: 'recognition', listening: 'listening', production: 'activeRecall', phonetics: 'phonetics' };
   const topSkill = Object.entries(skillCounts).sort((a, b) => b[1] - a[1])[0][0];
 
   // Build batches: group cards by weakest skill, sorted largest batch first
@@ -404,6 +421,59 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredS
       if (mwCards.length > 0) {
         mwCards.forEach(c => coreIds.add(c.id));
         batches.push({ skill: 'recognition', mode: 'measureWord', cards: mwCards });
+      }
+    }
+
+    // ── Phonetics bonus: tone discrimination (Format C) + sound confusion (Format D) ──
+    // Cards use all HSK vocab (not just studied) — see phoneticPairs.js.
+    // Gated by drillData.phoneticsUnlocked — caller must pass true after first stage cleared.
+    if (drillData.phoneticsUnlocked && (drillData.tonePairs?.length || drillData.soundConfusionPairs?.length)) {
+      const phonCards = [];
+      const maxPhon = 4;
+
+      // Format C — tone discrimination (2 pairs max)
+      if (drillData.tonePairs?.length > 0) {
+        const shuffled = [...drillData.tonePairs].sort(() => Math.random() - 0.5);
+        for (const pair of shuffled) {
+          if (phonCards.length >= Math.floor(maxPhon / 2)) break;
+          const words = [...pair.words].sort(() => Math.random() - 0.5);
+          const [wordA, wordB] = words;
+          const targetId = Math.random() < 0.5 ? 'wordA' : 'wordB';
+          phonCards.push({
+            id: wordA.id,
+            hanzi: wordA.hanzi,
+            english: wordA.english,
+            pinyin: wordA.pinyin,
+            hsk: wordA.hsk || 0,
+            _drillType: 'phonetics',
+            _phonCard: { type: 'toneDiscrim', wordA, wordB, targetId },
+            _secondaryId: wordB.id,
+          });
+        }
+      }
+
+      // Format D — sound confusion (2 pairs max)
+      if (drillData.soundConfusionPairs?.length > 0) {
+        const shuffled = [...drillData.soundConfusionPairs].sort(() => Math.random() - 0.5);
+        for (const pair of shuffled) {
+          if (phonCards.length >= maxPhon) break;
+          const { wordA, wordB, typeLabel, tip } = pair;
+          const targetId = Math.random() < 0.5 ? 'wordA' : 'wordB';
+          phonCards.push({
+            id: wordA.id,
+            hanzi: wordA.hanzi,
+            english: wordA.english,
+            pinyin: wordA.pinyin,
+            hsk: wordA.hsk || 0,
+            _drillType: 'phonetics',
+            _phonCard: { type: 'soundConfusion', wordA, wordB, targetId, typeLabel, tip },
+            _secondaryId: wordB.id,
+          });
+        }
+      }
+
+      if (phonCards.length > 0) {
+        batches.push({ skill: 'phonetics', mode: 'phonetics', cards: phonCards });
       }
     }
   }
