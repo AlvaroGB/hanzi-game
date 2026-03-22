@@ -3542,6 +3542,7 @@ export default function HanziSamurai() {
   const scrollBannersRef = useRef([]);
   const dialogueTimeoutRef = useRef(null);
   const gameStateRef = useRef('menu');
+  const vocabLongPress = useRef({ timer: null, fired: false });
   const stageDataRef = useRef(null);
   const skillsRef = useRef([]);
 
@@ -9766,16 +9767,18 @@ export default function HanziSamurai() {
                   const studiedVocab = ALL_VOCAB.filter(v => srsMap[v.id]?.lastSeen > 0);
                   const skillStats = {};
                   for (const sk of VOCAB_SKILLS) {
-                    let studied = 0, mastered = 0;
+                    let total = 0, studied = 0, mastered = 0;
                     for (const v of studiedVocab) {
                       const entry = srsMap[v.id];
                       if (!entry) continue;
                       const card = isMultiEntry(entry) ? entry[sk] : (sk === 'recall' ? entry : null);
-                      if (!card || (card.repetitions ?? 0) <= 0) continue;
+                      if (!card) continue;
+                      total++;
+                      if ((card.repetitions ?? 0) <= 0) continue;
                       studied++;
                       if ((card.interval ?? 0) >= 7 && (card.easeFactor ?? 0) >= 2.0) mastered++;
                     }
-                    if (studied > 0) skillStats[sk] = { studied, mastered };
+                    if (total > 0) skillStats[sk] = { studied, mastered };
                   }
                   const activeSkills = VOCAB_SKILLS.filter(sk => skillStats[sk]);
                   if (activeSkills.length === 0) return null;
@@ -9822,9 +9825,23 @@ export default function HanziSamurai() {
                         return (
                           <div
                             key={i}
+                            onPointerDown={() => {
+                              if (!studied) return;
+                              vocabLongPress.current.fired = false;
+                              vocabLongPress.current.timer = setTimeout(() => {
+                                vocabLongPress.current.fired = true;
+                                setSelectedWord(v);
+                              }, 500);
+                            }}
+                            onPointerUp={() => clearTimeout(vocabLongPress.current.timer)}
+                            onPointerMove={() => { clearTimeout(vocabLongPress.current.timer); }}
                             onClick={() => {
-                              if (studied) setSelectedWord(v);
-                              else setLockedWordPopup(v);
+                              if (!studied) { setLockedWordPopup(v); return; }
+                              if (vocabLongPress.current.fired) { vocabLongPress.current.fired = false; return; }
+                              clearTimeout(vocabLongPress.current.timer);
+                              setBreakdownOpen(false);
+                              setVocabDetailOrigin(v);
+                              setVocabDetail(v);
                             }}
                             className={`relative ${studied ? c.bg : 'bg-stone-900/40'} border ${studied ? c.border : 'border-stone-700/30'} rounded md:rounded-xl px-1.5 md:px-3.5 lg:px-4 py-1 md:py-3 lg:py-4 text-center cursor-pointer active:scale-95 transition-transform ${!studied ? 'opacity-50' : ''}`}
                             style={studied && v.type && TYPE_STYLES[v.type]?.accent ? { borderLeftWidth: '3px', borderLeftColor: TYPE_STYLES[v.type].accent + '80' } : undefined}
@@ -9955,26 +9972,19 @@ export default function HanziSamurai() {
                     let statusText;
                     let statusColor;
                     if (!card || reps === 0) {
-                      statusText = 'Not studied';
+                      statusText = 'Not started';
                       statusColor = 'rgba(120,100,80,0.6)';
-                    } else if (strong) {
-                      const msUntil = (card.nextReview || 0) - now;
-                      if (msUntil <= 0) {
-                        statusText = 'Due now';
-                        statusColor = '#f59e0b';
-                      } else {
-                        const daysUntil = Math.ceil(msUntil / 86400000);
-                        statusText = `Strong — next in ${daysUntil}d`;
-                        statusColor = '#4ade80';
-                      }
                     } else {
+                      const interval = card.interval ?? 0;
                       const msUntil = (card.nextReview || 0) - now;
                       if (msUntil <= 0) {
-                        statusText = 'Due now';
+                        statusText = `Due now · ${reps} review${reps === 1 ? '' : 's'}`;
                         statusColor = '#f59e0b';
+                      } else if (strong) {
+                        statusText = `Strong · every ${Math.round(interval)}d`;
+                        statusColor = '#4ade80';
                       } else {
-                        const daysUntil = Math.ceil(msUntil / 86400000);
-                        statusText = `Learning — next in ${daysUntil}d`;
+                        statusText = `${reps} review${reps === 1 ? '' : 's'} · every ${Math.round(interval)}d`;
                         statusColor = '#fbbf24';
                       }
                     }
@@ -9991,14 +10001,7 @@ export default function HanziSamurai() {
                   })}
                 </div>
 
-                {/* Full details link */}
-                <div className="text-center pb-5 pt-1">
-                  <button
-                    onClick={() => { setSelectedWord(null); setBreakdownOpen(false); setVocabDetailOrigin(sw); setVocabDetail(sw); }}
-                    style={{ color: 'rgba(200,160,80,0.45)', fontSize: '0.72rem', letterSpacing: '0.12em', textTransform: 'uppercase', background: 'none', border: 'none', cursor: 'pointer' }}
-                    className="hover:text-amber-400 transition-colors"
-                  >Full Details →</button>
-                </div>
+                <div className="pb-4" />
               </div>
             </div>
           );
