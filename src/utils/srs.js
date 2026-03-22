@@ -446,7 +446,7 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredS
             pinyin: wordA.pinyin,
             hsk: wordA.hsk || 0,
             _drillType: 'phonetics',
-            _phonCard: { type: 'toneDiscrim', wordA, wordB, targetId },
+            _phonCard: { type: 'toneDiscrim', wordA, wordB, targetId, typeLabel: `${wordA.hanzi} (${wordA.pinyin}) vs ${wordB.hanzi} (${wordB.pinyin})` },
             _secondaryId: wordB.id,
           });
         }

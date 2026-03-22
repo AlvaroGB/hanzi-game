@@ -23,12 +23,11 @@ export default function PhoneticsDrillCard({ card, onResult, playAudio }) {
 
   const targetWord = card[card.targetId];
 
-  // Auto-play audio on mount (slight delay so UI settles)
+  // Reset state when card changes (no auto-play — browsers block HTMLMediaElement.play()
+  // without a direct user gesture; the speaker button handles playback explicitly)
   useEffect(() => {
     setSelected(null);
     setRevealed(false);
-    const t = setTimeout(() => { playAudio?.(targetWord.hanzi); }, 400);
-    return () => { clearTimeout(t); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [card.targetId, targetWord.hanzi]);
 
@@ -78,8 +77,8 @@ export default function PhoneticsDrillCard({ card, onResult, playAudio }) {
         PHONETICS · 语音
       </p>
 
-      {/* Format D type label */}
-      {card.type === 'soundConfusion' && card.typeLabel && (
+      {/* Type label — shown for both toneDiscrim and soundConfusion */}
+      {card.typeLabel && (
         <span
           className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full"
           style={{ background: 'rgba(217,169,78,0.12)', color: '#d9a94e', border: '1px solid rgba(217,169,78,0.25)' }}

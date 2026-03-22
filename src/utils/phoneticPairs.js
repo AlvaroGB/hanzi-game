@@ -65,10 +65,18 @@ export function getTonePairs(vocabById) {
     .map(([base, words]) => {
       // Deduplicate by hanzi — polyphonic chars (e.g. 好 hǎo / 好 hào) must not
       // appear as both options since the user cannot distinguish them visually.
-      const seen = new Set();
-      const unique = words.filter(w => {
-        if (seen.has(w.hanzi)) return false;
-        seen.add(w.hanzi);
+      const seenHanzi = new Set();
+      const uniqueHanzi = words.filter(w => {
+        if (seenHanzi.has(w.hanzi)) return false;
+        seenHanzi.add(w.hanzi);
+        return true;
+      });
+      // Deduplicate by full pinyin (including tone) — homophones cannot be
+      // distinguished by ear and must never form a pair.
+      const seenPinyin = new Set();
+      const unique = uniqueHanzi.filter(w => {
+        if (seenPinyin.has(w.pinyin)) return false;
+        seenPinyin.add(w.pinyin);
         return true;
       });
       return { base, words: unique };
