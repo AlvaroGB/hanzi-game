@@ -11171,12 +11171,14 @@ export default function HanziSamurai() {
       <div className="w-screen h-[100dvh] bg-gradient-to-b from-stone-950 via-stone-900 to-stone-950 flex flex-col overflow-hidden" style={{ paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
         {/* Header */}
         <div className="px-3 md:px-6 lg:px-8 py-2 md:py-3 border-b border-stone-700/50 shrink-0">
-          <div className="flex justify-between items-center max-w-5xl mx-auto">
+          <div className="flex items-center gap-3 max-w-5xl mx-auto">
+            <button onClick={() => setGameState('menu')} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
+            </button>
             <div>
               <h2 className="text-base md:text-2xl font-bold text-amber-400" style={{ fontFamily: "'Cinzel', serif" }}>戰績 War Record</h2>
               <p className="text-stone-400 text-[10px] md:text-sm">Your journey so far</p>
             </div>
-            <button onClick={() => setGameState('menu')} className="px-2 md:px-4 py-1 md:py-2 bg-stone-700 text-stone-300 rounded hover:bg-stone-600 text-[10px] md:text-sm transition-colors">✕ Back</button>
           </div>
         </div>
 
@@ -12987,19 +12989,21 @@ export default function HanziSamurai() {
       return (
         <div className="w-screen flex flex-col relative" style={{ background: '#0f0a06', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
           <div className="shrink-0">
-            <div className="px-4 md:px-8 py-2.5">
-              <div className="flex items-center max-w-lg mx-auto">
-                <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setVisionsRecoveryCard(null); setGameState('menu'); }} className="p-1 transition-colors shrink-0" style={{ color: '#a8a29e' }}>
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
+            <div className="px-4 md:px-6 lg:px-8 py-2.5">
+              <div className="flex items-center gap-3">
+                <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setVisionsRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
                 </button>
-                <div className="flex-1 text-center">
+                <div className="flex items-center gap-2.5">
+                  <span className="text-lg md:text-xl lg:text-2xl">👁️</span>
+                  <span className="text-sm md:text-base lg:text-lg font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: '#d9a94e' }}>Collocation</span>
+                  <span className="text-xs md:text-sm font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.12)', color: 'rgba(217,169,78,0.8)' }}>
+                    {visionsIndex + 1}/{visionsCards.length}
+                  </span>
                   {visionsSmartMix && visionsBatches && (
-                    <span className="text-[9px] font-bold uppercase tracking-wider block" style={{ color: 'rgba(217,169,78,0.6)' }}>Smart Mix</span>
+                    <span className="text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.08)', color: 'rgba(217,169,78,0.7)' }}>SMART MIX</span>
                   )}
-                  <span className="text-base font-bold tracking-wider leading-tight block" style={{ fontFamily: "'Cinzel', serif", color: '#d9a94e' }}>Collocation</span>
-                  <span className="block text-[10px]" style={{ color: '#a8a29e' }}>{visionsIndex + 1} / {visionsCards.length}</span>
                 </div>
-                <div className="w-7 h-7 shrink-0" />
               </div>
             </div>
             <div className="w-full" style={{ height: '3px', background: 'rgba(139,92,46,0.2)' }}>
@@ -13026,19 +13030,21 @@ export default function HanziSamurai() {
         <div className="w-screen flex flex-col relative" style={{ background: '#0f0a06', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
           {/* Header */}
           <div className="shrink-0">
-            <div className="px-4 md:px-8 py-2.5">
-              <div className="flex items-center max-w-lg mx-auto">
-                <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setVisionsRecoveryCard(null); setGameState('menu'); }} className="p-1 transition-colors shrink-0" style={{ color: '#a8a29e' }}>
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
+            <div className="px-4 md:px-6 lg:px-8 py-2.5">
+              <div className="flex items-center gap-3">
+                <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setVisionsRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
                 </button>
-                <div className="flex-1 text-center">
+                <div className="flex items-center gap-2.5">
+                  <span className="text-lg md:text-xl lg:text-2xl">👁️</span>
+                  <span className="text-sm md:text-base lg:text-lg font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: '#d9a94e' }}>In Context</span>
+                  <span className="text-xs md:text-sm font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.12)', color: 'rgba(217,169,78,0.8)' }}>
+                    {visionsIndex + 1}/{visionsCards.length}
+                  </span>
                   {visionsSmartMix && visionsBatches && (
-                    <span className="text-[9px] font-bold uppercase tracking-wider block" style={{ color: 'rgba(217,169,78,0.6)' }}>Smart Mix</span>
+                    <span className="text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.08)', color: 'rgba(217,169,78,0.7)' }}>SMART MIX</span>
                   )}
-                  <span className="text-base font-bold tracking-wider leading-tight block" style={{ fontFamily: "'Cinzel', serif", color: '#d9a94e' }}>In Context</span>
-                  <span className="block text-[10px]" style={{ color: '#a8a29e' }}>{visionsIndex + 1} / {visionsCards.length}</span>
                 </div>
-                <div className="w-7 h-7 shrink-0" />
               </div>
             </div>
             {/* Progress bar */}
@@ -13067,19 +13073,21 @@ export default function HanziSamurai() {
         <div className="w-screen flex flex-col relative" style={{ background: '#0f0a06', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
           {/* Header */}
           <div className="shrink-0">
-            <div className="px-4 md:px-8 py-2.5">
-              <div className="flex items-center max-w-lg mx-auto">
-                <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setVisionsRecoveryCard(null); setGameState('menu'); }} className="p-1 transition-colors shrink-0" style={{ color: '#a8a29e' }}>
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
+            <div className="px-4 md:px-6 lg:px-8 py-2.5">
+              <div className="flex items-center gap-3">
+                <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setVisionsRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
                 </button>
-                <div className="flex-1 text-center">
+                <div className="flex items-center gap-2.5">
+                  <span className="text-lg md:text-xl lg:text-2xl">👁️</span>
+                  <span className="text-sm md:text-base lg:text-lg font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: '#d9a94e' }}>Spot Difference</span>
+                  <span className="text-xs md:text-sm font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.12)', color: 'rgba(217,169,78,0.8)' }}>
+                    {visionsIndex + 1}/{visionsCards.length}
+                  </span>
                   {visionsSmartMix && visionsBatches && (
-                    <span className="text-[9px] font-bold uppercase tracking-wider block" style={{ color: 'rgba(217,169,78,0.6)' }}>Smart Mix</span>
+                    <span className="text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.08)', color: 'rgba(217,169,78,0.7)' }}>SMART MIX</span>
                   )}
-                  <span className="text-base font-bold tracking-wider leading-tight block" style={{ fontFamily: "'Cinzel', serif", color: '#d9a94e' }}>Spot the Difference</span>
-                  <span className="block text-[10px]" style={{ color: '#a8a29e' }}>{visionsIndex + 1} / {visionsCards.length}</span>
                 </div>
-                <div className="w-7 h-7 shrink-0" />
               </div>
             </div>
             {/* Progress bar */}
@@ -13111,19 +13119,21 @@ export default function HanziSamurai() {
         <div className="w-screen flex flex-col relative" style={{ background: '#0f0a06', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
           {/* Header */}
           <div className="shrink-0">
-            <div className="px-4 md:px-8 py-2.5">
-              <div className="flex items-center max-w-lg mx-auto">
-                <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setVisionsRecoveryCard(null); setGameState('menu'); }} className="p-1 transition-colors shrink-0" style={{ color: '#a8a29e' }}>
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
+            <div className="px-4 md:px-6 lg:px-8 py-2.5">
+              <div className="flex items-center gap-3">
+                <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setVisionsRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
                 </button>
-                <div className="flex-1 text-center">
+                <div className="flex items-center gap-2.5">
+                  <span className="text-lg md:text-xl lg:text-2xl">👁️</span>
+                  <span className="text-sm md:text-base lg:text-lg font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: '#d9a94e' }}>Components</span>
+                  <span className="text-xs md:text-sm font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.12)', color: 'rgba(217,169,78,0.8)' }}>
+                    {visionsIndex + 1}/{visionsCards.length}
+                  </span>
                   {visionsSmartMix && visionsBatches && (
-                    <span className="text-[9px] font-bold uppercase tracking-wider block" style={{ color: 'rgba(217,169,78,0.6)' }}>Smart Mix</span>
+                    <span className="text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.08)', color: 'rgba(217,169,78,0.7)' }}>SMART MIX</span>
                   )}
-                  <span className="text-base font-bold tracking-wider leading-tight block" style={{ fontFamily: "'Cinzel', serif", color: '#d9a94e' }}>Components</span>
-                  <span className="block text-[10px]" style={{ color: '#a8a29e' }}>{visionsIndex + 1} / {visionsCards.length}</span>
                 </div>
-                <div className="w-7 h-7 shrink-0" />
               </div>
             </div>
             {/* Progress bar */}
@@ -13153,19 +13163,21 @@ export default function HanziSamurai() {
         <div className="w-screen flex flex-col relative" style={{ background: '#0f0a06', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
           {/* Header */}
           <div className="shrink-0">
-            <div className="px-4 md:px-8 py-2.5">
-              <div className="flex items-center max-w-lg mx-auto">
-                <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setVisionsRecoveryCard(null); setGameState('menu'); }} className="p-1 transition-colors shrink-0" style={{ color: '#a8a29e' }}>
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
+            <div className="px-4 md:px-6 lg:px-8 py-2.5">
+              <div className="flex items-center gap-3">
+                <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setVisionsRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
                 </button>
-                <div className="flex-1 text-center">
+                <div className="flex items-center gap-2.5">
+                  <span className="text-lg md:text-xl lg:text-2xl">👁️</span>
+                  <span className="text-sm md:text-base lg:text-lg font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: '#d9a94e' }}>Phonetics</span>
+                  <span className="text-xs md:text-sm font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.12)', color: 'rgba(217,169,78,0.8)' }}>
+                    {visionsIndex + 1}/{visionsCards.length}
+                  </span>
                   {visionsSmartMix && visionsBatches && (
-                    <span className="text-[9px] font-bold uppercase tracking-wider block" style={{ color: 'rgba(217,169,78,0.6)' }}>Smart Mix</span>
+                    <span className="text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.08)', color: 'rgba(217,169,78,0.7)' }}>SMART MIX</span>
                   )}
-                  <span className="text-base font-bold tracking-wider leading-tight block" style={{ fontFamily: "'Cinzel', serif", color: '#d9a94e' }}>Phonetics</span>
-                  <span className="block text-[10px]" style={{ color: '#a8a29e' }}>{visionsIndex + 1} / {visionsCards.length}</span>
                 </div>
-                <div className="w-7 h-7 shrink-0" />
               </div>
             </div>
             {/* Progress bar — full width at bottom edge, 3px, amber/gold */}
@@ -13647,21 +13659,25 @@ export default function HanziSamurai() {
         `}</style>
         {/* Header with progress */}
         <div className="shrink-0 relative z-10">
-          <div className="px-4 md:px-8 lg:px-10 py-2.5 md:py-3">
-            <div className="flex items-center max-w-lg lg:max-w-2xl mx-auto">
+          <div className="px-4 md:px-6 lg:px-8 py-2.5 md:py-3">
+            <div className="flex items-center gap-3">
+              {/* Back button — TOP LEFT */}
               <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setVisionsRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
               </button>
-              <div className="flex-1 text-center">
-                {visionsSmartMix && visionsBatches && (
-                  <span className="text-amber-400/60 text-[9px] lg:text-[10px] font-bold uppercase tracking-wider block">Smart Mix</span>
-                )}
-                <span className="text-violet-300 text-base lg:text-lg font-bold tracking-wider leading-tight block" style={{ fontFamily: "'Cinzel', serif" }}>
-                  {visionsMode === 'activeRecall' ? 'Active Recall' : visionsMode === 'recognition' ? 'Recognition' : visionsMode === 'cloze' ? 'Sentence Cloze' : visionsMode === 'charMeaning' ? 'Character Meaning' : visionsMode === 'measureWord' ? 'Measure Word' : visionsMode === 'antonym' ? 'Antonym' : visionsMode === 'grammar' ? 'Grammar' : visionsMode === 'phonetics' ? 'Phonetics' : visionsMode === 'charDisc' ? 'Spot the Difference' : visionsMode === 'radicalQuiz' ? 'Components' : visionsMode === 'context' ? 'In Context' : visionsMode === 'collocation' ? 'Collocation' : 'Listening'}
+              {/* Icon + Title + Counter badge */}
+              <div className="flex items-center gap-2.5">
+                <span className="text-lg md:text-xl lg:text-2xl">👁️</span>
+                <span className="text-sm md:text-base lg:text-lg font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: 'rgb(167,139,250)' }}>
+                  {visionsMode === 'activeRecall' ? 'Active Recall' : visionsMode === 'recognition' ? 'Recognition' : visionsMode === 'cloze' ? 'Sentence Cloze' : visionsMode === 'charMeaning' ? 'Char Meaning' : visionsMode === 'measureWord' ? 'Measure Word' : visionsMode === 'antonym' ? 'Antonym' : visionsMode === 'grammar' ? 'Grammar' : visionsMode === 'phonetics' ? 'Phonetics' : visionsMode === 'charDisc' ? 'Spot Difference' : visionsMode === 'radicalQuiz' ? 'Components' : visionsMode === 'context' ? 'In Context' : visionsMode === 'collocation' ? 'Collocation' : 'Listening'}
                 </span>
-                <span className="text-stone-400 text-[10px] lg:text-xs block">{visionsIndex + 1} / {visionsCards.length}</span>
+                <span className="text-xs md:text-sm font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(167,139,250,0.12)', color: 'rgba(167,139,250,0.8)' }}>
+                  {visionsIndex + 1}/{visionsCards.length}
+                </span>
+                {visionsSmartMix && visionsBatches && (
+                  <span className="text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.08)', color: 'rgba(217,169,78,0.7)' }}>SMART MIX</span>
+                )}
               </div>
-              <div className="w-7 h-7 shrink-0" />
             </div>
           </div>
           {/* Progress bar — full width at bottom edge, 3px, amber/gold */}
@@ -14459,8 +14475,13 @@ export default function HanziSamurai() {
         </div>
 
         {/* Header */}
-        <div className="relative z-10 px-4 md:px-6 lg:px-8 pt-3 pb-2 shrink-0 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
+        <div className="relative z-10 px-4 md:px-6 lg:px-8 pt-3 pb-2 shrink-0 flex items-center gap-3">
+          {/* Back button — TOP LEFT */}
+          <button onClick={finishSentenceForge} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
+          </button>
+          {/* Icon + Title + Progress */}
+          <div className="flex items-center gap-2.5 flex-1">
             <span className="text-lg md:text-xl lg:text-2xl" style={{ filter: `drop-shadow(0 0 8px rgba(${spiceRgb},0.5))` }}>⚒️</span>
             <span className="text-sm md:text-base lg:text-lg font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: `rgb(${spiceRgb})` }}>FORGE</span>
             <span className="text-xs md:text-sm lg:text-base font-medium px-2 py-0.5 rounded-full" style={{ background: `rgba(${spiceRgb},0.12)`, color: `rgba(${spiceRgb},0.8)` }}>
@@ -14472,21 +14493,19 @@ export default function HanziSamurai() {
               </span>
             )}
           </div>
-          <div className="flex items-center gap-3">
-            {sentenceForgeMode === 'standalone' && (
-              <div className="flex items-center gap-0.5 px-2 py-1 rounded-full" style={{ background: 'rgba(255,255,255,0.04)' }}>
-                {[1,2,3,4,5].map(level => (
-                  <button
-                    key={level}
-                    onClick={() => setForgeSpice(level)}
-                    className="text-sm transition-all px-0.5"
-                    style={{ opacity: level <= forgeSpice ? 1 : 0.2, filter: level <= forgeSpice ? 'none' : 'grayscale(1)' }}
-                  >🌶</button>
-                ))}
-              </div>
-            )}
-            <button onClick={finishSentenceForge} className="w-8 h-8 rounded-full flex items-center justify-center transition-all" style={{ background: 'rgba(255,255,255,0.06)', color: '#888' }}>✕</button>
-          </div>
+          {/* Spice level selector */}
+          {sentenceForgeMode === 'standalone' && (
+            <div className="flex items-center gap-0.5 px-2 py-1 rounded-full shrink-0" style={{ background: 'rgba(255,255,255,0.04)' }}>
+              {[1,2,3,4,5].map(level => (
+                <button
+                  key={level}
+                  onClick={() => setForgeSpice(level)}
+                  className="text-sm transition-all px-0.5"
+                  style={{ opacity: level <= forgeSpice ? 1 : 0.2, filter: level <= forgeSpice ? 'none' : 'grayscale(1)' }}
+                >🌶</button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Progress bar — refined thin line with glow */}
