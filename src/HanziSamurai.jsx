@@ -12873,13 +12873,22 @@ export default function HanziSamurai() {
       const smartBatches = injectGrammarBatch(smartResult.batches || [], studiedCountForGrammar);
       const totalSmartCards = smartBatches ? smartBatches.reduce((s, b) => s + b.cards.length, 0) : 0;
       const modes = [
-        { id: 'activeRecall', icon: '📖', title: 'Active Recall', chineseLabel: '主动回忆', desc: 'English → Hanzi + Pinyin', gradient: 'from-violet-950/60 to-stone-950', skillKey: 'recall', accentColor: 'rgba(139,92,246,0.8)', borderColor: 'rgba(139,92,246,0.2)' },
-        { id: 'recognition', icon: '👁️', title: 'Recognition', chineseLabel: '识别', desc: 'Hanzi → Pinyin + English', gradient: 'from-indigo-950/60 to-stone-950', skillKey: 'recognition', accentColor: 'rgba(99,102,241,0.8)', borderColor: 'rgba(99,102,241,0.2)' },
-        { id: 'listening', icon: '🎧', title: 'Listening', chineseLabel: '听力', desc: 'Audio → Full Card', gradient: 'from-purple-950/60 to-stone-950', skillKey: 'listening', accentColor: 'rgba(168,85,247,0.8)', borderColor: 'rgba(168,85,247,0.2)' },
+        { id: 'activeRecall', icon: '📖', title: 'Active Recall', chineseLabel: '主动回忆', desc: 'English → Hanzi + Pinyin', skillKey: 'recall' },
+        { id: 'recognition', icon: '👁️', title: 'Recognition', chineseLabel: '识别', desc: 'Hanzi → Pinyin + English', skillKey: 'recognition' },
+        { id: 'listening', icon: '🎧', title: 'Listening', chineseLabel: '听力', desc: 'Audio → Full Card', skillKey: 'listening' },
       ];
       const modeDescs = { activeRecall: 'Active Recall', recognition: 'Recognition', listening: 'Listening', phonetics: 'Phonetics', charDisc: 'Spot the Diff', measureWord: 'Measure Word', antonym: 'Antonym', cloze: 'Cloze', charMeaning: 'Char Meaning', grammar: 'Grammar', radicalQuiz: 'Components', context: 'In Context', collocation: 'Collocation' };
       return (
-        <div className="w-screen flex flex-col relative overflow-hidden" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh', background: '#0f0a06', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
+        <div className="w-screen flex flex-col relative overflow-hidden" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh', background: 'linear-gradient(135deg, #261608 0%, #180f06 40%, #0f0a06 70%, #1a1108 100%)', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
+          {/* Title-screen decorative layer */}
+          <div className="absolute inset-0 pointer-events-none" style={{ zIndex: 0 }}>
+            <div className="absolute" style={{ width: '60%', height: '70%', top: '-10%', right: '-5%', background: 'radial-gradient(ellipse, rgba(180,50,30,0.07) 0%, transparent 65%)', transform: 'rotate(-15deg)' }} />
+            <div className="absolute" style={{ width: '45%', height: '55%', bottom: '-5%', left: '-5%', background: 'radial-gradient(ellipse, rgba(200,160,50,0.05) 0%, transparent 60%)' }} />
+            <div className="absolute inset-0 opacity-[0.025]" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg viewBox=\'0 0 256 256\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'n\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.9\' numOctaves=\'4\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23n)\' opacity=\'1\'/%3E%3C/svg%3E")' }} />
+            <div className="absolute opacity-[0.04]" style={{ width: '2px', height: '40%', top: '25%', left: '6%', background: 'linear-gradient(to bottom, transparent, #c8a050, transparent)' }} />
+            <div className="absolute opacity-[0.025]" style={{ width: '1px', height: '50%', top: '15%', right: '10%', background: 'linear-gradient(to bottom, transparent, #a06030, transparent)' }} />
+            <div className="absolute opacity-[0.018]" style={{ width: '140px', height: '140px', bottom: '8%', right: '6%', border: '2px solid #b03020', borderRadius: '50%' }} />
+          </div>
           <style>{`
             .visions-card { perspective: 1200px; }
             .visions-card-inner { transition: transform 0.55s cubic-bezier(0.175, 0.885, 0.32, 1.275); transform-style: preserve-3d; position: relative; }
@@ -12989,16 +12998,16 @@ export default function HanziSamurai() {
                     visionsCardStartRef.current = Date.now();
                   }}
                   className="w-full py-3 md:py-4 px-5 md:px-6 rounded-xl text-left transition-all hover:brightness-110 overflow-hidden"
-                  style={{ background: 'rgba(15,10,6,0.85)', border: `1px solid ${m.borderColor}`, borderLeft: `3px solid ${m.accentColor}`, boxShadow: `0 0 16px rgba(0,0,0,0.3)` }}
+                  style={{ background: 'rgba(15,10,6,0.7)', border: '1px solid rgba(200,160,80,0.12)', borderLeft: '2px solid rgba(200,160,80,0.35)', boxShadow: '0 0 16px rgba(0,0,0,0.3)' }}
                 >
                   <div className="flex items-center gap-3">
                     <div className="flex-1">
-                      <div className="flex items-baseline gap-2 mb-0.5">
-                        <span className="text-violet-200 font-bold text-sm md:text-base" style={{ fontFamily: "'Cinzel', serif" }}>{m.title}</span>
-                        <span className="text-base md:text-lg font-bold" style={{ fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif", color: m.accentColor }}>{m.chineseLabel}</span>
+                      <div className="flex items-baseline gap-2.5 mb-0.5">
+                        <span className="text-stone-200 font-bold text-sm md:text-base" style={{ fontFamily: "'Cinzel', serif" }}>{m.title}</span>
+                        <span className="text-sm md:text-base font-medium" style={{ fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif", color: 'rgba(200,160,80,0.5)' }}>{m.chineseLabel}</span>
                       </div>
-                      <span className="block text-stone-300 text-xs md:text-sm">{m.desc}</span>
-                      {needCount > 0 && <span className="block text-violet-400/50 text-[10px] md:text-xs mt-0.5">{needCount} words need this most</span>}
+                      <span className="block text-stone-400 text-xs md:text-sm">{m.desc}</span>
+                      {needCount > 0 && <span className="block text-amber-700/60 text-[10px] md:text-xs mt-0.5">{needCount} words need this most</span>}
                     </div>
                     {needCount > 0 && (
                       <div className="text-right shrink-0">
@@ -13029,7 +13038,15 @@ export default function HanziSamurai() {
       const ratingLabels = { 0: 'Forgot', 3: 'Barely', 4: 'Got it', 5: 'Obvious' };
 
       return (
-        <div className="w-screen flex flex-col relative overflow-hidden" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh', background: '#0f0a06', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
+        <div className="w-screen flex flex-col relative overflow-hidden" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh', background: 'linear-gradient(135deg, #261608 0%, #180f06 40%, #0f0a06 70%, #1a1108 100%)', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
+          {/* Title-screen decorative layer */}
+          <div className="absolute inset-0 pointer-events-none" style={{ zIndex: 0 }}>
+            <div className="absolute" style={{ width: '60%', height: '70%', top: '-10%', right: '-5%', background: 'radial-gradient(ellipse, rgba(180,50,30,0.07) 0%, transparent 65%)', transform: 'rotate(-15deg)' }} />
+            <div className="absolute" style={{ width: '45%', height: '55%', bottom: '-5%', left: '-5%', background: 'radial-gradient(ellipse, rgba(200,160,50,0.05) 0%, transparent 60%)' }} />
+            <div className="absolute inset-0 opacity-[0.025]" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg viewBox=\'0 0 256 256\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'n\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.9\' numOctaves=\'4\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23n)\' opacity=\'1\'/%3E%3C/svg%3E")' }} />
+            <div className="absolute opacity-[0.04]" style={{ width: '2px', height: '40%', top: '25%', left: '6%', background: 'linear-gradient(to bottom, transparent, #c8a050, transparent)' }} />
+            <div className="absolute opacity-[0.018]" style={{ width: '140px', height: '140px', bottom: '8%', right: '6%', border: '2px solid #b03020', borderRadius: '50%' }} />
+          </div>
           {/* Ink-wash 完 background glyph */}
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none" aria-hidden="true" style={{ zIndex: 0 }}>
             <span style={{ fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif", fontSize: 'clamp(180px, 45vw, 320px)', color: 'rgba(139,92,246,0.06)', lineHeight: 1, userSelect: 'none' }}>完</span>
@@ -13208,7 +13225,7 @@ export default function HanziSamurai() {
     // ── Collocation card — bypass flip-card system ──────────────────────────
     if (currentVocab._drillType === 'collocation') {
       return (
-        <div className="w-screen flex flex-col relative" style={{ background: '#0f0a06', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
+        <div className="w-screen flex flex-col relative" style={{ background: 'linear-gradient(160deg, #1e1208 0%, #130d07 50%, #0f0a06 100%)', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
           <div className="shrink-0">
             <div className="px-4 md:px-8 py-2.5">
               <div className="flex items-center max-w-lg mx-auto">
@@ -13246,7 +13263,7 @@ export default function HanziSamurai() {
     // ── Reading in Context card — bypass flip-card system ──────────────────
     if (currentVocab._drillType === 'context') {
       return (
-        <div className="w-screen flex flex-col relative" style={{ background: '#0f0a06', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
+        <div className="w-screen flex flex-col relative" style={{ background: 'linear-gradient(160deg, #1e1208 0%, #130d07 50%, #0f0a06 100%)', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
           {/* Header */}
           <div className="shrink-0">
             <div className="px-4 md:px-8 py-2.5">
@@ -13287,7 +13304,7 @@ export default function HanziSamurai() {
 
     if (currentVocab._drillType === 'charDisc') {
       return (
-        <div className="w-screen flex flex-col relative" style={{ background: '#0f0a06', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
+        <div className="w-screen flex flex-col relative" style={{ background: 'linear-gradient(160deg, #1e1208 0%, #130d07 50%, #0f0a06 100%)', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
           {/* Header */}
           <div className="shrink-0">
             <div className="px-4 md:px-8 py-2.5">
@@ -13331,7 +13348,7 @@ export default function HanziSamurai() {
       const radDef = currentVocab._radicalDef || {};
       const radicalDisplay = radDef.form || radDef.hz || '?';
       return (
-        <div className="w-screen flex flex-col relative" style={{ background: '#0f0a06', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
+        <div className="w-screen flex flex-col relative" style={{ background: 'linear-gradient(160deg, #1e1208 0%, #130d07 50%, #0f0a06 100%)', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
           {/* Header */}
           <div className="shrink-0">
             <div className="px-4 md:px-8 py-2.5">
@@ -13373,7 +13390,7 @@ export default function HanziSamurai() {
     // ── Phonetics drill card — completely separate UI, bypass flip-card system ──
     if (currentVocab._drillType === 'phonetics') {
       return (
-        <div className="w-screen flex flex-col relative" style={{ background: '#0f0a06', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
+        <div className="w-screen flex flex-col relative" style={{ background: 'linear-gradient(160deg, #1e1208 0%, #130d07 50%, #0f0a06 100%)', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
           {/* Header */}
           <div className="shrink-0">
             <div className="px-4 md:px-8 py-2.5">
@@ -13864,7 +13881,7 @@ export default function HanziSamurai() {
     }
 
     return (
-      <div className="w-screen flex flex-col relative overflow-hidden" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh', background: '#0f0a06', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
+      <div className="w-screen flex flex-col relative overflow-hidden" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh', background: 'linear-gradient(160deg, #1e1208 0%, #130d07 50%, #0f0a06 100%)', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
         <style>{`
           .visions-card { perspective: 1200px; }
           .visions-card-inner { transition: transform 0.55s cubic-bezier(0.175, 0.885, 0.32, 1.275); transform-style: preserve-3d; position: relative; }
@@ -14640,8 +14657,8 @@ export default function HanziSamurai() {
     const nextBtn = (
       <button
         onClick={handleNextExercise}
-        className="px-10 lg:px-14 py-3.5 lg:py-4 text-white font-bold rounded-2xl text-base lg:text-lg transition-all active:scale-[0.97]"
-        style={{ background: `linear-gradient(135deg, rgb(${spiceRgb}), rgba(${spiceRgb},0.6))`, boxShadow: `0 6px 24px rgba(${spiceRgb},0.35), inset 0 1px 0 rgba(255,255,255,0.15)` }}
+        className="px-10 lg:px-14 py-3.5 lg:py-4 font-bold rounded-2xl text-base lg:text-lg transition-all active:scale-[0.97]"
+        style={{ background: 'linear-gradient(135deg, rgba(200,160,80,0.85), rgba(160,110,40,0.7))', color: '#1a1008', boxShadow: '0 4px 16px rgba(200,160,80,0.2), inset 0 1px 0 rgba(255,255,255,0.15)' }}
       >
         Next →
       </button>
@@ -14658,26 +14675,30 @@ export default function HanziSamurai() {
 
     return (
       <div className="w-screen h-[100dvh] flex flex-col overflow-hidden" style={{
-        background: `radial-gradient(ellipse at 50% 0%, rgba(${spiceRgb},0.15) 0%, rgba(${darkRgb},0.6) 40%, #0a0a0a 70%)`,
+        background: `linear-gradient(135deg, #261608 0%, #180f06 35%, #0f0a06 65%, rgba(${spiceRgb},0.03) 100%)`,
         paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', animation: 'screenFadeIn 0.5s ease-out',
       }}>
 
-        {/* Decorative background elements */}
+        {/* Title-screen decorative layer */}
         <div className="absolute inset-0 pointer-events-none overflow-hidden">
-          <div className="absolute" style={{ width: '300px', height: '300px', top: '-80px', right: '-60px', background: `radial-gradient(circle, rgba(${spiceRgb},0.08) 0%, transparent 70%)`, borderRadius: '50%' }} />
-          <div className="absolute" style={{ width: '200px', height: '200px', bottom: '10%', left: '-40px', background: `radial-gradient(circle, rgba(${spiceRgb},0.05) 0%, transparent 70%)`, borderRadius: '50%' }} />
+          <div className="absolute" style={{ width: '60%', height: '70%', top: '-10%', right: '-5%', background: 'radial-gradient(ellipse, rgba(180,50,30,0.07) 0%, transparent 65%)', transform: 'rotate(-15deg)' }} />
+          <div className="absolute" style={{ width: '45%', height: '55%', bottom: '-5%', left: '-5%', background: 'radial-gradient(ellipse, rgba(200,160,50,0.05) 0%, transparent 60%)' }} />
+          <div className="absolute inset-0 opacity-[0.025]" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg viewBox=\'0 0 256 256\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'n\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.9\' numOctaves=\'4\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23n)\' opacity=\'1\'/%3E%3C/svg%3E")' }} />
+          <div className="absolute opacity-[0.04]" style={{ width: '2px', height: '40%', top: '25%', left: '6%', background: 'linear-gradient(to bottom, transparent, #c8a050, transparent)' }} />
+          <div className="absolute opacity-[0.018]" style={{ width: '140px', height: '140px', bottom: '8%', right: '6%', border: '2px solid #b03020', borderRadius: '50%' }} />
+          {/* Very subtle spice tint top-right */}
+          <div className="absolute" style={{ width: '250px', height: '250px', top: '-60px', right: '-40px', background: `radial-gradient(circle, rgba(${spiceRgb},0.04) 0%, transparent 70%)`, borderRadius: '50%' }} />
           {/* Ink-wash 锻 glyph */}
           <div className="absolute inset-0 flex items-center justify-center select-none" aria-hidden="true">
-            <span style={{ fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: `rgba(${spiceRgb},0.04)`, lineHeight: 1, userSelect: 'none' }}>锻</span>
+            <span style={{ fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(200,160,80,0.04)', lineHeight: 1, userSelect: 'none' }}>锻</span>
           </div>
         </div>
 
         {/* Header */}
         <div className="relative z-10 px-4 md:px-6 lg:px-8 pt-3 pb-2 shrink-0 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <span className="text-lg md:text-xl lg:text-2xl" style={{ filter: `drop-shadow(0 0 8px rgba(${spiceRgb},0.5))` }}>⚒️</span>
-            <span className="text-sm md:text-base lg:text-lg font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: `rgb(${spiceRgb})` }}>FORGE</span>
-            <span className="text-xs md:text-sm lg:text-base font-medium px-2 py-0.5 rounded-full" style={{ background: `rgba(${spiceRgb},0.12)`, color: `rgba(${spiceRgb},0.8)` }}>
+            <span className="text-sm md:text-base lg:text-lg font-bold tracking-[0.15em]" style={{ fontFamily: "'Cinzel', serif", color: '#c8a050' }}>FORGE</span>
+            <span className="text-xs md:text-sm lg:text-base font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(200,160,80,0.08)', color: 'rgba(200,160,80,0.6)', border: '1px solid rgba(200,160,80,0.15)' }}>
               {sentenceForgeMode === 'standalone' ? `${(sentenceIndex % 20) + 1}/20` : `${sentenceIndex + 1}/${totalExercises}`}
             </span>
             {sentenceIndex > 0 && sentenceIndex % 4 === 0 && !sentenceFeedback && (
@@ -14732,8 +14753,7 @@ export default function HanziSamurai() {
             <div className="w-full max-w-md lg:max-w-xl flex flex-col" style={{ animation: 'fadeInUp 0.4s ease-out', maxHeight: '85vh' }}>
               {/* Header */}
               <div className="text-center shrink-0">
-                <div className="text-4xl mb-3" style={{ filter: `drop-shadow(0 0 24px rgba(${spiceRgb},0.5))` }}>⚒️</div>
-                <h3 className="text-2xl font-black mb-1 tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: `rgb(${spiceRgb})` }}>Checkpoint</h3>
+                <h3 className="text-2xl font-bold mb-1 tracking-[0.15em]" style={{ fontFamily: "'Cinzel', serif", color: '#c8a050' }}>Checkpoint</h3>
                 <p className="text-stone-300 text-sm mb-4">{sentenceIndex + 1} exercises completed</p>
               </div>
 
@@ -14801,7 +14821,7 @@ export default function HanziSamurai() {
 
               {/* Action buttons */}
               <div className="flex flex-col gap-3 shrink-0">
-                <button onClick={handleForgeCheckpointContinue} className="w-full py-4 text-white font-bold rounded-2xl text-base transition-all active:scale-[0.97]" style={{ background: `linear-gradient(135deg, rgb(${spiceRgb}), rgba(${spiceRgb},0.6))`, boxShadow: `0 6px 24px rgba(${spiceRgb},0.35), inset 0 1px 0 rgba(255,255,255,0.15)` }}>
+                <button onClick={handleForgeCheckpointContinue} className="w-full py-4 font-bold rounded-2xl text-base transition-all active:scale-[0.97]" style={{ background: 'linear-gradient(135deg, rgba(200,160,80,0.85), rgba(160,110,40,0.7))', color: '#1a1008', boxShadow: '0 4px 16px rgba(200,160,80,0.2), inset 0 1px 0 rgba(255,255,255,0.15)' }}>
                   Keep forging →
                 </button>
                 <button onClick={finishSentenceForge} className="w-full py-3 rounded-2xl text-sm transition-all" style={{ color: 'rgba(255,255,255,0.4)', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.06)' }}>
@@ -14817,7 +14837,7 @@ export default function HanziSamurai() {
             <div className="w-full max-w-lg lg:max-w-2xl" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
               <div className="text-center mb-8 md:mb-6">
                 {/* Exercise type label */}
-                <div className="text-[10px] lg:text-xs font-bold tracking-widest uppercase mb-4" style={{ color: `rgba(${spiceRgb},0.5)` }}>Fill in the blank</div>
+                <div className="text-[10px] lg:text-xs font-bold tracking-widest uppercase mb-4" style={{ color: 'rgba(200,160,80,0.45)' }}>Fill in the blank</div>
                 <div className="text-2xl md:text-3xl lg:text-4xl font-bold text-white mb-3 leading-relaxed" style={{ fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif" }}>
                   {exercise.tokens.map((t, i) => (
                     <span key={i}>
@@ -14858,12 +14878,12 @@ export default function HanziSamurai() {
                       key={i}
                       onClick={() => handleClozeSelect(opt, i)}
                       className="rounded-2xl px-3 md:px-7 lg:px-8 py-2 md:py-4 lg:py-5 text-center active:scale-95 transition-all min-w-[64px] md:min-w-[96px] lg:min-w-[110px]"
-                      style={{ background: `rgba(${spiceRgb},0.06)`, border: `1px solid rgba(${spiceRgb},0.15)`, boxShadow: `0 2px 8px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.04)` }}
-                      onPointerEnter={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.5)`; e.currentTarget.style.background = `rgba(${spiceRgb},0.12)`; e.currentTarget.style.boxShadow = `0 4px 16px rgba(${spiceRgb},0.15), inset 0 1px 0 rgba(255,255,255,0.04)`; }}
-                      onPointerLeave={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.15)`; e.currentTarget.style.background = `rgba(${spiceRgb},0.06)`; e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.04)'; }}
+                      style={{ background: 'rgba(200,160,80,0.04)', border: '1px solid rgba(200,160,80,0.14)', boxShadow: '0 2px 8px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.03)' }}
+                      onPointerEnter={e => { e.currentTarget.style.borderColor = 'rgba(200,160,80,0.45)'; e.currentTarget.style.background = 'rgba(200,160,80,0.09)'; }}
+                      onPointerLeave={e => { e.currentTarget.style.borderColor = 'rgba(200,160,80,0.14)'; e.currentTarget.style.background = 'rgba(200,160,80,0.04)'; }}
                     >
                       <div className="text-base md:text-2xl lg:text-3xl font-bold text-white" style={{ fontFamily: "'Noto Serif SC', serif" }}>{opt.hanzi}</div>
-                      <div className="text-[10px] md:text-sm lg:text-base mt-0.5" style={{ color: `rgba(${spiceRgb},0.6)` }}>{opt.pinyin}</div>
+                      <div className="text-[10px] md:text-sm lg:text-base mt-0.5" style={{ color: 'rgba(200,160,80,0.5)' }}>{opt.pinyin}</div>
                     </button>
                   ))}
                 </div>
@@ -14900,7 +14920,7 @@ export default function HanziSamurai() {
             return (
               <div className="w-full max-w-lg lg:max-w-2xl" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
                 <div className="text-center mb-6">
-                  <div className="text-[10px] font-bold tracking-widest uppercase mb-3" style={{ color: `rgba(${spiceRgb},0.5)` }}>Arrange the words</div>
+                  <div className="text-[10px] font-bold tracking-widest uppercase mb-3" style={{ color: 'rgba(200,160,80,0.45)' }}>Arrange the words</div>
                   <div className="text-white text-xl md:text-2xl font-bold leading-snug">"{exercise.sentence.en}"</div>
                 </div>
 
@@ -14991,7 +15011,7 @@ export default function HanziSamurai() {
           {!forgeCheckpoint && exercise && exercise.type === 'listening' && (
             <div className="w-full max-w-lg lg:max-w-2xl" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
               <div className="text-center mb-8">
-                <div className="text-[10px] font-bold tracking-widest uppercase mb-5" style={{ color: `rgba(${spiceRgb},0.5)` }}>Listen &amp; choose</div>
+                <div className="text-[10px] font-bold tracking-widest uppercase mb-5" style={{ color: 'rgba(200,160,80,0.45)' }}>Listen &amp; choose</div>
                 <button
                   onClick={() => speakChinese(exercise.audioWord)}
                   className="w-24 h-24 mx-auto rounded-full flex items-center justify-center transition-all active:scale-95"
@@ -15042,7 +15062,7 @@ export default function HanziSamurai() {
           {!forgeCheckpoint && exercise && exercise.type === 'tonePick' && (
             <div className="w-full max-w-lg lg:max-w-2xl" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
               <div className="text-center mb-8 md:mb-6">
-                <div className="text-[10px] font-bold tracking-widest uppercase mb-4" style={{ color: `rgba(${spiceRgb},0.5)` }}>Pick the correct tones</div>
+                <div className="text-[10px] font-bold tracking-widest uppercase mb-4" style={{ color: 'rgba(200,160,80,0.45)' }}>Pick the correct tones</div>
                 <div className="text-4xl md:text-5xl font-bold text-white mb-2" style={{ fontFamily: "'Noto Serif SC', serif", textShadow: `0 0 24px rgba(${spiceRgb},0.3)` }}>
                   {exercise.targetWord.hanzi}
                 </div>
@@ -15093,7 +15113,7 @@ export default function HanziSamurai() {
           {!forgeCheckpoint && exercise && exercise.type === 'translationPick' && (
             <div className="w-full max-w-lg lg:max-w-2xl" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
               <div className="text-center mb-8 md:mb-6">
-                <div className="text-[10px] font-bold tracking-widest uppercase mb-4" style={{ color: `rgba(${spiceRgb},0.5)` }}>What does this mean?</div>
+                <div className="text-[10px] font-bold tracking-widest uppercase mb-4" style={{ color: 'rgba(200,160,80,0.45)' }}>What does this mean?</div>
                 <div className="text-2xl md:text-3xl font-bold text-white mb-2 leading-relaxed" style={{ fontFamily: "'Noto Serif SC', serif" }}>
                   {exercise.tokens.map((t, i) => <span key={i} className="text-stone-100">{t.hanzi}</span>)}
                 </div>
@@ -15139,7 +15159,7 @@ export default function HanziSamurai() {
           {!forgeCheckpoint && exercise && exercise.type === 'meaningInContext' && (
             <div className="w-full max-w-lg lg:max-w-2xl" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
               <div className="text-center mb-8 md:mb-6">
-                <div className="text-[10px] font-bold tracking-widest uppercase mb-4" style={{ color: `rgba(${spiceRgb},0.5)` }}>What does <span className="text-violet-400">{exercise.targetWord.hanzi}</span> mean here?</div>
+                <div className="text-[10px] font-bold tracking-widest uppercase mb-4" style={{ color: 'rgba(200,160,80,0.45)' }}>What does <span style={{ color: 'rgba(200,160,80,0.8)' }}>{exercise.targetWord.hanzi}</span> mean here?</div>
                 <div className="text-2xl md:text-3xl font-bold text-white mb-2 leading-relaxed" style={{ fontFamily: "'Noto Serif SC', serif" }}>
                   {exercise.tokens.map((t, i) => (
                     <span key={i} style={{
@@ -15222,7 +15242,7 @@ export default function HanziSamurai() {
             return (
               <div className="w-full max-w-lg lg:max-w-2xl" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
                 <div className="text-center mb-6">
-                  <div className="text-[10px] font-bold tracking-widest uppercase mb-4" style={{ color: `rgba(${spiceRgb},0.5)` }}>Build step by step</div>
+                  <div className="text-[10px] font-bold tracking-widest uppercase mb-4" style={{ color: 'rgba(200,160,80,0.45)' }}>Build step by step</div>
 
                   {/* Growing sentence with insertion gaps */}
                   <div className="flex flex-wrap items-center justify-center gap-0 mb-6 min-h-[56px]">
@@ -15295,9 +15315,9 @@ export default function HanziSamurai() {
                       border: extensionStepFeedback === 'wrong' ? '1px solid rgba(239,68,68,0.3)' : `1px solid rgba(${spiceRgb},0.15)`,
                       animation: extensionStepFeedback === 'wrong' ? 'forgeShakeWrong 0.5s ease-out' : undefined,
                     }}>
-                      <div className="text-[10px] font-bold tracking-widest uppercase mb-1" style={{ color: `rgba(${spiceRgb},0.6)` }}>{step.label}</div>
+                      <div className="text-[10px] font-bold tracking-widest uppercase mb-1" style={{ color: 'rgba(200,160,80,0.55)' }}>{step.label}</div>
                       <div className="text-lg text-white font-bold" style={{ fontFamily: "'Noto Serif SC', serif" }}>
-                        Where does <span style={{ color: `rgb(${spiceRgb})` }}>{exercise.tokens[step.tokenIndex].hanzi}</span> go?
+                        Where does <span style={{ color: '#c8a050' }}>{exercise.tokens[step.tokenIndex].hanzi}</span> go?
                       </div>
                       <div className="text-xs text-stone-200 mt-1">{step.hint}</div>
                     </div>
@@ -15348,7 +15368,7 @@ export default function HanziSamurai() {
             return (
               <div className="w-full max-w-lg lg:max-w-2xl" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
                 <div className="text-center mb-6">
-                  <div className="text-[10px] font-bold tracking-widest uppercase mb-2" style={{ color: `rgba(${spiceRgb},0.5)` }}>Transform the sentence</div>
+                  <div className="text-[10px] font-bold tracking-widest uppercase mb-2" style={{ color: 'rgba(200,160,80,0.45)' }}>Transform the sentence</div>
                   {/* Original sentence */}
                   <div className="rounded-2xl px-4 py-3 mb-4" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
                     <div className="text-lg text-stone-400 font-bold mb-1" style={{ fontFamily: "'Noto Serif SC', serif" }}>
@@ -15434,7 +15454,7 @@ export default function HanziSamurai() {
           {!forgeCheckpoint && exercise && exercise.type === 'hanziPick' && (
             <div className="w-full max-w-lg lg:max-w-2xl" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
               <div className="text-center mb-8 md:mb-6">
-                <div className="text-[10px] font-bold tracking-widest uppercase mb-4" style={{ color: `rgba(${spiceRgb},0.5)` }}>Pick the right hanzi</div>
+                <div className="text-[10px] font-bold tracking-widest uppercase mb-4" style={{ color: 'rgba(200,160,80,0.45)' }}>Pick the right hanzi</div>
                 <div className="text-lg md:text-xl text-white font-medium mb-1">{exercise.targetWord.english}</div>
                 <div className="text-stone-300 text-sm">{exercise.targetWord.pinyin}</div>
               </div>
