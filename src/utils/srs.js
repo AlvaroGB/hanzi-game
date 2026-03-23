@@ -714,6 +714,61 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredS
         batches.push({ skill: 'recognition', mode: 'context', cards: contextCards });
       }
     }
+
+    // ── Collocation bonus: curated pair → "which word fits?" ─────────────
+    // Trigger: both words in a curated pair have recognition repetitions >= 2.
+    // Requires collocationPairs + vocabById in drillData.  Max 1 card/session.
+    if (drillData.collocationPairs && drillData.vocabById) {
+      const { collocationPairs } = drillData;
+
+      // Build hanzi → vocab entry from studied words
+      const hanziToVocab = new Map();
+      for (const v of studied) {
+        if (!hanziToVocab.has(v.hanzi)) hanziToVocab.set(v.hanzi, v);
+      }
+
+      // Find eligible pairs: both words studied with recognition reps >= 2
+      const eligible = [];
+      for (const pair of collocationPairs) {
+        const correctVocab = hanziToVocab.get(pair.correctHanzi);
+        const foilVocab = hanziToVocab.get(pair.foilHanzi);
+        if (!correctVocab || !foilVocab) continue;
+
+        const correctRec = getSkillCard(srsMap[correctVocab.id], 'recognition');
+        const foilRec = getSkillCard(srsMap[foilVocab.id], 'recognition');
+        if ((correctRec.repetitions || 0) < 2) continue;
+        if ((foilRec.repetitions || 0) < 2) continue;
+
+        eligible.push({ pair, correctVocab, foilVocab });
+      }
+
+      if (eligible.length > 0) {
+        const { pair, correctVocab, foilVocab } =
+          eligible[Math.floor(Math.random() * eligible.length)];
+
+        const options = [
+          { hanzi: pair.correctHanzi, english: correctVocab.english },
+          { hanzi: pair.foilHanzi,    english: foilVocab.english },
+        ].sort(() => Math.random() - 0.5);
+
+        const colCard = {
+          ...correctVocab,
+          _drillType: 'collocation',
+          _sentence: {
+            zh: pair.sentence.replace('＿＿', pair.correctHanzi),
+            py: pair.pinyin,
+            en: pair.english,
+          },
+          _blankSentence: pair.sentence,
+          _correctHanzi:  pair.correctHanzi,
+          _correctMeaning: correctVocab.english,
+          _note: pair.note,
+          _options: options,
+        };
+        coreIds.add(correctVocab.id);
+        batches.push({ skill: 'recall', mode: 'collocation', cards: [colCard] });
+      }
+    }
   }
 
   const allCards = [];
