@@ -3519,7 +3519,7 @@ export default function HanziSamurai() {
   const [selectedWord, setSelectedWord] = useState(null); // null or vocab object — quick-look bottom sheet
   const [lockedWordPopup, setLockedWordPopup] = useState(null); // null or vocab object — unlock confirmation
   const [vocabLockFilter, setVocabLockFilter] = useState('unlocked'); // 'all' | 'unlocked' | 'locked'
-  const [breakdownOpen, setBreakdownOpen] = useState(false); // character breakdown toggle in vocab modal
+  const [breakdownOpen, setBreakdownOpen] = useState(true); // character breakdown toggle in vocab modal
   const [vocabDetailTab, setVocabDetailTab] = useState('use'); // 'use' | 'build' | 'link' | 'track'
   const [fontReady, setFontReady] = useState(false);
   const [isEndless, setIsEndless] = useState(false);
@@ -3576,12 +3576,12 @@ export default function HanziSamurai() {
   const [vocabTypeFilter, setVocabTypeFilter] = useState(''); // '' = all, 'noun' / 'verb' / etc.
   const [vocabTopicFilter, setVocabTopicFilter] = useState(''); // '' = all, or a topic id like 'food'
   const [grammarTipOpen, setGrammarTipOpen] = useState(null); // null or string key (e.g., 'separable')
-  const [sepVerbExpanded, setSepVerbExpanded] = useState(false); // expanded state for separable verb examples
-  const [particleGrammarOpen, setParticleGrammarOpen] = useState(false); // collapsible particle grammar in modal
-  const [prepGrammarOpen, setPrepGrammarOpen] = useState(false); // collapsible preposition grammar in modal
+  const [sepVerbExpanded, setSepVerbExpanded] = useState(true); // expanded state for separable verb examples
+  const [particleGrammarOpen, setParticleGrammarOpen] = useState(true); // collapsible particle grammar in modal
+  const [prepGrammarOpen, setPrepGrammarOpen] = useState(true); // collapsible preposition grammar in modal
   const [vtGrammarTip, setVtGrammarTip] = useState(false); // "What's an object?" grammar overlay
   const [expandedFamilies, setExpandedFamilies] = useState(new Set()); // expanded lexical family IDs in vocab detail modal
-  const [vocabConfusExpanded, setVocabConfusExpanded] = useState(false); // expanded confusables in vocab detail modal
+  const [vocabConfusExpanded, setVocabConfusExpanded] = useState(true); // expanded confusables in vocab detail modal
   // ── One-time onboarding UI flags ──
   const [showIntroSplash, setShowIntroSplash] = useState(() => !localStorage.getItem('hanzi_seen_intro'));
   const [showVocabTooltip, setShowVocabTooltip] = useState(() => !localStorage.getItem('hanzi_vocab_tip_seen'));
@@ -3970,10 +3970,10 @@ export default function HanziSamurai() {
         swipeHintShown.current = true;
         setSwipeAnim(dir === 'left' ? 'exit-left' : 'exit-right');
         setTimeout(() => {
-          setBreakdownOpen(false);
-          setSepVerbExpanded(false);
-          setParticleGrammarOpen(false);
-          setPrepGrammarOpen(false);
+          setBreakdownOpen(true);
+          setSepVerbExpanded(true);
+          setParticleGrammarOpen(true);
+          setPrepGrammarOpen(true);
           setVocabDetailOrigin(target);
           setVocabDetail(target);
           setSwipeAnim(dir === 'left' ? 'enter-right' : 'enter-left');
@@ -10102,7 +10102,7 @@ export default function HanziSamurai() {
                               if (!studied) { setLockedWordPopup(v); return; }
                               if (vocabLongPress.current.fired) { vocabLongPress.current.fired = false; return; }
                               clearTimeout(vocabLongPress.current.timer);
-                              setBreakdownOpen(false);
+                              setBreakdownOpen(true);
                               setVocabDetailOrigin(v);
                               setVocabDetail(v);
                             }}
@@ -10155,8 +10155,8 @@ export default function HanziSamurai() {
           )}
         </div>
 
-        {/* ===== WORD DETAIL MODAL ===== */}
-        {selectedWord && (() => {
+        {/* ===== WORD DETAIL MODAL (golden long-press) — commented out, Track tab in word modal covers this ===== */}
+        {false && selectedWord && (() => {
           const sw = selectedWord;
           const entry = srsMap[sw.id];
           const now = Date.now();
@@ -10475,10 +10475,10 @@ export default function HanziSamurai() {
             swipeHintShown.current = true;
             setSwipeAnim(dir === 'left' ? 'exit-left' : 'exit-right');
             setTimeout(() => {
-              setBreakdownOpen(false);
-              setSepVerbExpanded(false);
-              setParticleGrammarOpen(false);
-              setPrepGrammarOpen(false);
+              setBreakdownOpen(true);
+              setSepVerbExpanded(true);
+              setParticleGrammarOpen(true);
+              setPrepGrammarOpen(true);
               setVocabDetailTab('use');
               setVocabDetailOrigin(target);
               setVocabDetail(target);
@@ -10555,7 +10555,7 @@ export default function HanziSamurai() {
                     const sibCard = srsMap[sib.id];
                     const sibMastery = Math.min(5, Math.floor((sibCard?.repetitions || 0) / 2));
                     return (
-                      <div key={sib.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(false); setVocabDetailTab('use'); setVocabDetail(sib); }} className="bg-amber-900/20 border border-amber-700/15 rounded-lg px-2.5 md:px-3.5 py-1.5 md:py-2 cursor-pointer hover:bg-amber-900/30 active:scale-[0.98] transition-all">
+                      <div key={sib.id} onClick={() => { setBreakdownOpen(true); setSepVerbExpanded(true); setParticleGrammarOpen(true); setPrepGrammarOpen(true); setExpandedFamilies(new Set()); setVocabConfusExpanded(true); setVocabDetailTab('use'); setVocabDetail(sib); }} className="bg-amber-900/20 border border-amber-700/15 rounded-lg px-2.5 md:px-3.5 py-1.5 md:py-2 cursor-pointer hover:bg-amber-900/30 active:scale-[0.98] transition-all">
                         <div className="flex items-center gap-2 md:gap-3">
                           <span className="text-white text-sm md:text-xl font-bold shrink-0" style={{ fontFamily: "'Noto Serif SC', serif" }}>{sib.hanzi}</span>
                           <div className="flex-1 min-w-0">
@@ -10592,7 +10592,7 @@ export default function HanziSamurai() {
                       const antCard = srsMap[ant.id];
                       const antMastery = Math.min(5, Math.floor((antCard?.repetitions || 0) / 2));
                       return (
-                        <div key={ant.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(false); setVocabDetailTab('use'); setVocabDetail(ant); }} className="bg-rose-900/20 border border-rose-700/15 rounded-lg px-2.5 md:px-3.5 py-1.5 md:py-2 cursor-pointer hover:bg-rose-900/30 active:scale-[0.98] transition-all">
+                        <div key={ant.id} onClick={() => { setBreakdownOpen(true); setSepVerbExpanded(true); setParticleGrammarOpen(true); setPrepGrammarOpen(true); setExpandedFamilies(new Set()); setVocabConfusExpanded(true); setVocabDetailTab('use'); setVocabDetail(ant); }} className="bg-rose-900/20 border border-rose-700/15 rounded-lg px-2.5 md:px-3.5 py-1.5 md:py-2 cursor-pointer hover:bg-rose-900/30 active:scale-[0.98] transition-all">
                           <div className="flex items-center gap-2 md:gap-3">
                             <span className="text-white text-sm md:text-xl font-bold shrink-0" style={{ fontFamily: "'Noto Serif SC', serif" }}>{ant.hanzi}</span>
                             <div className="flex-1 min-w-0">
@@ -10631,7 +10631,7 @@ export default function HanziSamurai() {
                       const numCard = srsMap[num.id];
                       const numMastery = Math.min(5, Math.floor((numCard?.repetitions || 0) / 2));
                       return (
-                        <div key={num.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(false); setVocabDetailTab('use'); setVocabDetail(num); }} className="bg-indigo-900/20 border border-indigo-700/15 rounded-lg px-2 md:px-3 py-1 md:py-1.5 cursor-pointer hover:bg-indigo-900/30 active:scale-[0.98] transition-all text-center min-w-[40px] md:min-w-[52px]">
+                        <div key={num.id} onClick={() => { setBreakdownOpen(true); setSepVerbExpanded(true); setParticleGrammarOpen(true); setPrepGrammarOpen(true); setExpandedFamilies(new Set()); setVocabConfusExpanded(true); setVocabDetailTab('use'); setVocabDetail(num); }} className="bg-indigo-900/20 border border-indigo-700/15 rounded-lg px-2 md:px-3 py-1 md:py-1.5 cursor-pointer hover:bg-indigo-900/30 active:scale-[0.98] transition-all text-center min-w-[40px] md:min-w-[52px]">
                           <div className="text-white text-sm md:text-xl font-bold" style={{ fontFamily: "'Noto Serif SC', serif" }}>{num.hanzi}</div>
                           <div className="text-indigo-400/60 text-[10px] md:text-xs">{num.english}</div>
                           <div className="flex gap-0.5 md:gap-1 justify-center mt-0.5">{[...Array(5)].map((_, s) => <div key={s} className={`w-1 h-1 md:w-1.5 md:h-1.5 rounded-full ${s < numMastery ? 'bg-indigo-500' : 'bg-stone-700'}`} />)}</div>
@@ -10675,7 +10675,7 @@ export default function HanziSamurai() {
                           const card = srsMap[v.id];
                           const mastery = getDisplayMastery(card);
                           return (
-                            <div key={v.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(false); setVocabDetailTab('use'); setVocabDetail(v); }} className="bg-teal-900/20 border border-teal-700/15 rounded-lg px-2 md:px-3 py-1 md:py-1.5 cursor-pointer hover:bg-teal-900/30 active:scale-[0.98] transition-all text-center min-w-[40px] md:min-w-[52px]">
+                            <div key={v.id} onClick={() => { setBreakdownOpen(true); setSepVerbExpanded(true); setParticleGrammarOpen(true); setPrepGrammarOpen(true); setExpandedFamilies(new Set()); setVocabConfusExpanded(true); setVocabDetailTab('use'); setVocabDetail(v); }} className="bg-teal-900/20 border border-teal-700/15 rounded-lg px-2 md:px-3 py-1 md:py-1.5 cursor-pointer hover:bg-teal-900/30 active:scale-[0.98] transition-all text-center min-w-[40px] md:min-w-[52px]">
                               <div className="text-white text-sm md:text-xl font-bold" style={{ fontFamily: "'Noto Serif SC', serif" }}>{v.hanzi}</div>
                               <div className="text-teal-400/60 text-[10px] md:text-xs">{v.english}</div>
                               <div className="flex gap-0.5 md:gap-1 justify-center mt-0.5">{[...Array(5)].map((_, s) => <div key={s} className={`w-1 h-1 md:w-1.5 md:h-1.5 rounded-full ${s < mastery ? 'bg-teal-500' : 'bg-stone-700'}`} />)}</div>
@@ -10705,7 +10705,7 @@ export default function HanziSamurai() {
                       const sibCard = srsMap[sib.id];
                       const sibMastery = Math.min(5, Math.floor((sibCard?.repetitions || 0) / 2));
                       return (
-                        <div key={sib.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(false); setVocabDetailTab('use'); setVocabDetail(sib); }} className="bg-stone-800/40 border border-stone-700/30 rounded-lg px-2.5 md:px-3.5 py-1.5 md:py-2 cursor-pointer hover:bg-stone-800/60 active:scale-[0.98] transition-all" style={sib.type && TYPE_STYLES[sib.type]?.accent ? { borderLeftWidth: '3px', borderLeftColor: TYPE_STYLES[sib.type].accent + '60' } : undefined}>
+                        <div key={sib.id} onClick={() => { setBreakdownOpen(true); setSepVerbExpanded(true); setParticleGrammarOpen(true); setPrepGrammarOpen(true); setExpandedFamilies(new Set()); setVocabConfusExpanded(true); setVocabDetailTab('use'); setVocabDetail(sib); }} className="bg-stone-800/40 border border-stone-700/30 rounded-lg px-2.5 md:px-3.5 py-1.5 md:py-2 cursor-pointer hover:bg-stone-800/60 active:scale-[0.98] transition-all" style={sib.type && TYPE_STYLES[sib.type]?.accent ? { borderLeftWidth: '3px', borderLeftColor: TYPE_STYLES[sib.type].accent + '60' } : undefined}>
                           <div className="flex items-center gap-2 md:gap-3">
                             <div className="flex-1 min-w-0">
                               <div className="text-white text-xs md:text-base font-medium">{sib.english}</div>
@@ -10774,14 +10774,10 @@ export default function HanziSamurai() {
           const hasUseContent = dvExamples.length > 0 || !!NOUN_MW[dv.id] || (dv.topics && dv.topics.length > 0);
           const hasBuildContent = !!WORD_BREAKDOWN[dv.hanzi] || hasGrammarSections;
           const hasLinkContent = hasRelationships || !!getConfusablesForWord(dv.hanzi, VOCAB_BY_ID)?.length;
-          const hasTrackContent = !!srsMap[dv.id]?.lastSeen;
-          const availableTabs = [
-            hasUseContent && 'use',
-            hasBuildContent && 'build',
-            hasLinkContent && 'link',
-            hasTrackContent && 'track',
-          ].filter(Boolean);
-          const activeTab = availableTabs.includes(vocabDetailTab) ? vocabDetailTab : (availableTabs[0] || 'use');
+          const hasTrackContent = true; // always show Track
+          const tabAvailable = { use: hasUseContent, build: hasBuildContent, link: hasLinkContent, track: hasTrackContent };
+          const availableTabs = ['use', 'build', 'link', 'track'].filter(t => tabAvailable[t]);
+          const activeTab = tabAvailable[vocabDetailTab] ? vocabDetailTab : (availableTabs[0] || 'use');
 
           return (
             <div
@@ -10793,7 +10789,7 @@ export default function HanziSamurai() {
               {/* Back button — visible when navigated away from origin word */}
               {vocabDetailOrigin && vocabDetail && vocabDetailOrigin.id !== vocabDetail.id && (
                 <button
-                  onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(false); setVocabDetailTab('use'); setVocabDetail(vocabDetailOrigin); }}
+                  onClick={() => { setBreakdownOpen(true); setSepVerbExpanded(true); setParticleGrammarOpen(true); setPrepGrammarOpen(true); setExpandedFamilies(new Set()); setVocabConfusExpanded(true); setVocabDetailTab('use'); setVocabDetail(vocabDetailOrigin); }}
                   className="mb-2 px-3 md:px-4 py-1 md:py-1.5 text-xs md:text-sm text-stone-400 hover:text-stone-200 transition-colors flex items-center gap-1"
                 >
                   <span>‹</span> Back to {vocabDetailOrigin.hanzi}
@@ -10835,30 +10831,33 @@ export default function HanziSamurai() {
                       <div className="flex gap-0.5 md:gap-1">{[...Array(5)].map((_, s) => <div key={s} className={`w-1.5 h-1.5 md:w-2 md:h-2 rounded-full ${s < dvMastery ? dvC.bar : 'bg-stone-700'}`} />)}</div>
                     </div>
                   </div>
-                  {/* Tab bar — only show if multiple tabs available */}
-                  {availableTabs.length > 1 && (
-                    <div className="flex gap-1 md:gap-1.5 border-t border-stone-700/40 pt-2 md:pt-2.5">
-                      {['use', 'build', 'link', 'track'].map(tab => {
-                        const tabConfigs = { use: { label: 'Use', available: hasUseContent }, build: { label: 'Build', available: hasBuildContent }, link: { label: 'Link', available: hasLinkContent }, track: { label: 'Track', available: hasTrackContent } };
-                        const config = tabConfigs[tab];
-                        if (!config.available) return null;
-                        const isActive = activeTab === tab;
-                        return (
-                          <button
-                            key={tab}
-                            onClick={() => setVocabDetailTab(tab)}
-                            className={`px-3 md:px-4 py-1 md:py-1.5 rounded text-xs md:text-sm font-medium transition-colors ${isActive ? 'bg-amber-700 text-amber-50' : 'bg-stone-800/40 text-stone-400 hover:bg-stone-800/60 hover:text-stone-200'}`}
-                          >
-                            {config.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
+                  {/* Tab bar — always show all 4 tabs full-width */}
+                  <div className="flex border-t border-stone-700/40 pt-2 md:pt-2.5">
+                    {[
+                      { id: 'use', label: 'Use', available: hasUseContent },
+                      { id: 'build', label: 'Build', available: hasBuildContent },
+                      { id: 'link', label: 'Link', available: hasLinkContent },
+                      { id: 'track', label: 'Track', available: hasTrackContent },
+                    ].map(({ id, label, available }) => {
+                      const isActive = activeTab === id;
+                      return (
+                        <button
+                          key={id}
+                          onClick={() => available && setVocabDetailTab(id)}
+                          className={`flex-1 py-1 md:py-1.5 rounded text-xs md:text-sm font-medium transition-colors mx-0.5
+                            ${isActive ? 'bg-amber-700 text-amber-50' :
+                              available ? 'bg-stone-800/40 text-stone-400 hover:bg-stone-800/60 hover:text-stone-200' :
+                              'bg-stone-800/20 text-stone-600 cursor-default'}`}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 {/* ── SCROLLABLE TAB CONTENT ── */}
-                <div className="flex-1 overflow-y-auto">
+                <div className="flex-1 overflow-y-auto min-h-[18rem] md:min-h-[22rem]">
 
                 {/* ═══ USE TAB ═══ */}
                 {activeTab === 'use' && (<>
@@ -11136,7 +11135,6 @@ export default function HanziSamurai() {
                 {/* ═══ TRACK TAB ═══ */}
                 {activeTab === 'track' && (() => {
                   const card = srsMap[dv.id];
-                  if (!card) return <div className="px-4 md:px-6 py-6 text-center"><p className="text-stone-600 text-xs md:text-base">Not yet studied</p></div>;
                   const skills = ['recall', 'recognition', 'listening', 'production'];
                   const skillLabels = { recall: 'Recall', recognition: 'Recognition', listening: 'Listening', production: 'Production' };
                   const skillColors = { recall: 'bg-amber-500', recognition: 'bg-emerald-500', listening: 'bg-cyan-500', production: 'bg-violet-500' };
@@ -11148,31 +11146,32 @@ export default function HanziSamurai() {
                         <p className="text-stone-500 text-[11px] md:text-sm uppercase tracking-wider font-bold mb-2">Skill Progress</p>
                         <div className="space-y-2">
                           {skills.map(sk => {
-                            const skData = card[sk];
-                            if (!skData || !skData.lastSeen) return null;
+                            const skData = card?.[sk];
+                            const studied = skData && skData.lastSeen;
                             const maxInterval = 30 * 24 * 60 * 60 * 1000;
-                            const pct = Math.min(100, Math.round((skData.interval / maxInterval) * 100));
-                            const nextReview = skData.lastSeen + skData.interval;
-                            const isOverdue = nextReview < now;
-                            const timeDiff = Math.abs(nextReview - now);
-                            const hours = Math.floor(timeDiff / (1000 * 60 * 60));
+                            const pct = studied ? Math.min(100, Math.round((skData.interval / maxInterval) * 100)) : 0;
+                            const nextReview = studied ? skData.lastSeen + skData.interval : null;
+                            const isOverdue = studied && nextReview < now;
+                            const timeDiff = studied ? Math.abs(nextReview - now) : null;
+                            const hours = timeDiff ? Math.floor(timeDiff / (1000 * 60 * 60)) : 0;
                             const days = Math.floor(hours / 24);
                             const timeStr = days > 0 ? `${days}d` : `${hours}h`;
                             return (
                               <div key={sk} className="flex items-center gap-2">
-                                <span className="text-stone-400 text-[11px] md:text-sm w-20 md:w-24 shrink-0">{skillLabels[sk]}</span>
+                                <span className={`text-[11px] md:text-sm w-20 md:w-24 shrink-0 ${studied ? 'text-stone-400' : 'text-stone-600'}`}>{skillLabels[sk]}</span>
                                 <div className="flex-1 h-1.5 md:h-2 bg-stone-800 rounded-full overflow-hidden">
-                                  <div className={`h-full rounded-full ${skillColors[sk]}`} style={{ width: `${pct}%` }} />
+                                  <div className={`h-full rounded-full ${studied ? skillColors[sk] : 'bg-stone-700'}`} style={{ width: `${pct}%` }} />
                                 </div>
-                                <span className={`text-[10px] md:text-xs w-12 text-right ${isOverdue ? 'text-rose-400' : 'text-stone-500'}`}>
-                                  {isOverdue ? `${timeStr} ago` : `in ${timeStr}`}
+                                <span className={`text-[10px] md:text-xs w-16 text-right ${!studied ? 'text-stone-700 italic' : isOverdue ? 'text-rose-400' : 'text-stone-500'}`}>
+                                  {!studied ? 'Untouched' : isOverdue ? `${timeStr} ago` : `in ${timeStr}`}
                                 </span>
                               </div>
                             );
                           })}
                         </div>
                       </div>
-                      {/* Stats */}
+                      {/* Stats — only if card exists */}
+                      {card && (
                       <div>
                         <p className="text-stone-500 text-[11px] md:text-sm uppercase tracking-wider font-bold mb-2">Stats</p>
                         <div className="grid grid-cols-2 gap-2 md:gap-3">
@@ -11200,8 +11199,9 @@ export default function HanziSamurai() {
                           )}
                         </div>
                       </div>
+                      )}
                       {/* Confused with */}
-                      {card.confusedWith && Object.keys(card.confusedWith).length > 0 && (
+                      {card?.confusedWith && Object.keys(card.confusedWith).length > 0 && (
                         <div>
                           <p className="text-stone-500 text-[11px] md:text-sm uppercase tracking-wider font-bold mb-2">Often confused with</p>
                           <div className="space-y-1.5">
