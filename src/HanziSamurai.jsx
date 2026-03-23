@@ -3460,7 +3460,8 @@ export default function HanziSamurai() {
   const sRef = useRef(null);
   const keysRef = useRef({});
   const [reviewData, setReviewData] = useState([]);
-  const [srsMap, setSrsMap] = useState({});
+  // Initialise synchronously from localStorage so the menu never flashes with studiedWords=0
+  const [srsMap, setSrsMap] = useState(() => { try { const s = loadGame(); return s?.srsMap || {}; } catch { return {}; } });
   const srsMapRef = useRef(srsMap);
   srsMapRef.current = srsMap; // keep ref in sync for game loop reads without re-mounting effect
   const [grammarMap, setGrammarMap] = useState({});
@@ -11396,7 +11397,9 @@ export default function HanziSamurai() {
               <h2 className="text-base md:text-2xl font-bold text-amber-400" style={{ fontFamily: "'Cinzel', serif" }}>戰績 War Record</h2>
               <p className="text-stone-400 text-[10px] md:text-sm">Your journey so far</p>
             </div>
-            <button onClick={() => setGameState('menu')} className="px-2 md:px-4 py-1 md:py-2 bg-stone-700 text-stone-300 rounded hover:bg-stone-600 text-[10px] md:text-sm transition-colors">✕ Back</button>
+            <button onClick={() => setGameState('menu')} className="p-1.5 md:p-2 rounded-lg text-stone-500 hover:text-stone-200 hover:bg-stone-800/60 transition-all" aria-label="Back to menu">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4 md:w-5 md:h-5"><path fillRule="evenodd" d="M17 10a.75.75 0 01-.75.75H5.612l4.158 3.96a.75.75 0 11-1.04 1.08l-5.5-5.25a.75.75 0 010-1.08l5.5-5.25a.75.75 0 111.04 1.08L5.612 9.25H16.25A.75.75 0 0117 10z" clipRule="evenodd" /></svg>
+            </button>
           </div>
         </div>
 
