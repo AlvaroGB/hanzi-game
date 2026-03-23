@@ -133,31 +133,70 @@ export function getTonePairs(vocabById) {
 
 /**
  * Format D — sound confusion pairs
- * Scans all HSK vocab to find word pairs that exemplify each curated confusion.
+ * Scans HSK vocab to find word pairs that exemplify each curated confusion.
  * Returns array of { typeLabel, tip, wordA, wordB }.
- * Uses all vocab (no srsMap filter) per spec.
+ *
+ * Requires SINGLE-SYLLABLE words so the target sound isn't buried in
+ * unrelated syllables. For initial-consonant pairs (g/k, b/p, zh/z…)
+ * we also try to find a MINIMAL PAIR — words with the same rime so the
+ * only audible difference is the initial consonant.
  */
 export function getSoundConfusionPairs(vocabById) {
   const allVocab = Object.values(vocabById);
+
+  // Only single-syllable vocab (one pinyin syllable = one character words).
+  // This keeps the confusion sound isolated instead of buried in a longer word.
+  const singleSyl = allVocab.filter(v => v.pinyin && splitPinyin(v.pinyin).length === 1);
+
+  // Extract the rime of a stripped single-syllable pinyin given its initial pattern.
+  // e.g. stripTones('gǎn')='gan', pattern='g' → rime='an'
+  const extractRime = (stripped, pat) =>
+    stripped.startsWith(pat) ? stripped.slice(pat.length) : stripped;
+
   const results = [];
 
   for (const conf of CONFUSION_PAIRS) {
-    const poolA = allVocab.filter(v => matchesPinyinPattern(stripTones(v.pinyin), conf.a));
-    const poolB = allVocab.filter(v => matchesPinyinPattern(stripTones(v.pinyin), conf.b));
+    const poolA = singleSyl.filter(v => matchesPinyinPattern(stripTones(v.pinyin), conf.a));
+    const poolB = singleSyl.filter(v => matchesPinyinPattern(stripTones(v.pinyin), conf.b));
 
     if (poolA.length === 0 || poolB.length === 0) continue;
 
-    // Shuffle to get variety across sessions
-    const shuffledA = [...poolA].sort(() => Math.random() - 0.5);
-    const shuffledB = [...poolB].sort(() => Math.random() - 0.5);
-    const vA = shuffledA[0];
-    const vB = shuffledB[0];
+    let bestA = null, bestB = null;
+
+    // For initial-consonant pairs try to find a minimal pair (same rime).
+    if (INITIAL_PATTERNS.has(conf.a)) {
+      // Build rime → [wordB candidates] map
+      const rimeToB = new Map();
+      for (const vB of poolB) {
+        const rime = extractRime(stripTones(vB.pinyin), conf.b);
+        if (!rimeToB.has(rime)) rimeToB.set(rime, []);
+        rimeToB.get(rime).push(vB);
+      }
+
+      // Walk shuffled poolA looking for a matching rime in poolB
+      const shuffledA = [...poolA].sort(() => Math.random() - 0.5);
+      for (const vA of shuffledA) {
+        const rime = extractRime(stripTones(vA.pinyin), conf.a);
+        const bCands = rimeToB.get(rime);
+        if (bCands?.length) {
+          bestA = vA;
+          bestB = bCands[Math.floor(Math.random() * bCands.length)];
+          break;
+        }
+      }
+    }
+
+    // Fall back to a random single-syllable pair if no minimal pair was found
+    if (!bestA) {
+      bestA = [...poolA].sort(() => Math.random() - 0.5)[0];
+      bestB = [...poolB].sort(() => Math.random() - 0.5)[0];
+    }
 
     results.push({
       typeLabel: `${conf.a} vs ${conf.b}`,
       tip: conf.tip,
-      wordA: { id: vA.id, hanzi: vA.hanzi, pinyin: vA.pinyin, english: vA.english, hsk: vA.hsk },
-      wordB: { id: vB.id, hanzi: vB.hanzi, pinyin: vB.pinyin, english: vB.english, hsk: vB.hsk },
+      wordA: { id: bestA.id, hanzi: bestA.hanzi, pinyin: bestA.pinyin, english: bestA.english, hsk: bestA.hsk },
+      wordB: { id: bestB.id, hanzi: bestB.hanzi, pinyin: bestB.pinyin, english: bestB.english, hsk: bestB.hsk },
     });
   }
 

@@ -748,7 +748,10 @@ const playPregenAudio = (text, category = 'words') => {
   audio.currentTime = 0;
   audio.volume = _speechVolScale;
   _currentAudio = audio;
-  audio.play().catch(() => {});
+  audio.play().catch(() => {
+    // File failed to load/play — fall through to TTS so the user always hears something
+    speakChineseFallback(text);
+  });
   return true;
 };
 
