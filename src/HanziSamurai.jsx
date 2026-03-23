@@ -4109,10 +4109,29 @@ export default function HanziSamurai() {
       if (s.chargingSkill === idx && s.skills[idx]) {
         const skill = s.skills[idx];
         const chargeTime = Date.now() - s.chargeStart;
+        const masteryStars = skill.masteryStars || 0;
+        // 3★+: +30% charge speed — thresholds scale down by ÷1.3
+        const t1 = masteryStars >= 3 ? 154 : 200;
+        const t2 = masteryStars >= 3 ? 462 : 600;
         let chargeLevel = 1, size = 1, damage = 2, speed = 8;
-        if (chargeTime > 600) { chargeLevel = 3; size = 2.0; damage = 6; speed = 10; }
-        else if (chargeTime > 200) { chargeLevel = 2; size = 1.4; damage = 4; speed = 9; }
+        if (chargeTime > t2) { chargeLevel = 3; size = 2.0; damage = 6; speed = 10; }
+        else if (chargeTime > t1) { chargeLevel = 2; size = 1.4; damage = 4; speed = 9; }
+        // 2★+: slightly larger projectile
+        if (masteryStars >= 2) size *= 1.15;
         const newProjs = spawnElementSkill(s, skill, idx, chargeLevel, size, damage, speed, _handleEnemyKillRef);
+        // 4★+: piercing projectile
+        if (masteryStars >= 4) newProjs.forEach(p => { if ((p.damage || 0) > 0) { p.piercing = true; p.hitEnemies = new Set(); } });
+        // 5★: AOE — hit all unshielded on-screen enemies
+        if (masteryStars >= 5) {
+          const aoeDmg = chargeLevel;
+          s.enemies.forEach(e => {
+            if (e.hp <= 0 || e.dying || e.shieldActive) return;
+            e.hp -= aoeDmg;
+            spawnExplosion(e.x + e.w / 2, e.y + e.h / 2, skill.element.color, 0.4 + aoeDmg * 0.1);
+            if (e.hp <= 0 && !e.dying) { e.dying = true; e.deathTimer = 45; _handleEnemyKillRef(e); }
+          });
+          screenShake.add(14, 25);
+        }
         newProjs.forEach(p => s.skillProjectiles.push(p));
         const baseCd = s.skills[idx].baseCooldown || SKILL_COOLDOWN;
         s.skills[idx].cooldown = baseCd + (chargeLevel - 1) * 10;
@@ -4221,11 +4240,14 @@ export default function HanziSamurai() {
       const reps = recCard.repetitions || 0;
       const baseCooldown = 90;
       const masteryBonus = Math.min(50, reps * 10);
+      // Mastery tier cooldown multipliers: 0-1★ none, 2-3★ -15%, 4★ -40%, 5★ -50%
+      const cdMultipliers = [1.0, 1.0, 0.85, 0.85, 0.60, 0.50];
+      const cdMult = cdMultipliers[Math.min(masteryStars, 5)] || 1.0;
       return {
         ...sk,
         cooldown: 0,
         masteryStars,
-        baseCooldown: baseCooldown - masteryBonus,
+        baseCooldown: Math.round((baseCooldown - masteryBonus) * cdMult),
       };
     });
 
@@ -4360,26 +4382,44 @@ export default function HanziSamurai() {
         if (s.chargingSkill === idx && s.skills[idx]) {
           const skill = s.skills[idx];
           const chargeTime = Date.now() - s.chargeStart;
-
-          // Charge levels: 0-200ms = level 1, 200-600ms = level 2, 600ms+ = level 3
+          const masteryStars = skill.masteryStars || 0;
+          // 3★+: +30% charge speed — thresholds scale down by ÷1.3
+          const t1 = masteryStars >= 3 ? 154 : 200;
+          const t2 = masteryStars >= 3 ? 462 : 600;
+          // Charge levels: 0-t1 = level 1, t1-t2 = level 2, t2+ = level 3
           let chargeLevel = 1;
           let size = 1;
           let damage = 2;
           let speed = 8;
 
-          if (chargeTime > 600) {
+          if (chargeTime > t2) {
             chargeLevel = 3;
             size = 2.0;
             damage = 6;
             speed = 10;
-          } else if (chargeTime > 200) {
+          } else if (chargeTime > t1) {
             chargeLevel = 2;
             size = 1.4;
             damage = 4;
             speed = 9;
           }
+          // 2★+: slightly larger projectile
+          if (masteryStars >= 2) size *= 1.15;
 
           const newProjs = spawnElementSkill(s, skill, idx, chargeLevel, size, damage, speed, _handleEnemyKillRef);
+          // 4★+: piercing projectile
+          if (masteryStars >= 4) newProjs.forEach(p => { if ((p.damage || 0) > 0) { p.piercing = true; p.hitEnemies = new Set(); } });
+          // 5★: AOE — hit all unshielded on-screen enemies
+          if (masteryStars >= 5) {
+            const aoeDmg = chargeLevel;
+            s.enemies.forEach(e => {
+              if (e.hp <= 0 || e.dying || e.shieldActive) return;
+              e.hp -= aoeDmg;
+              spawnExplosion(e.x + e.w / 2, e.y + e.h / 2, skill.element.color, 0.4 + aoeDmg * 0.1);
+              if (e.hp <= 0 && !e.dying) { e.dying = true; e.deathTimer = 45; _handleEnemyKillRef(e); }
+            });
+            screenShake.add(14, 25);
+          }
           newProjs.forEach(p => s.skillProjectiles.push(p));
           // Mastery-based cooldown: mastered skills recover faster
           const baseCd = s.skills[idx].baseCooldown || SKILL_COOLDOWN;
@@ -5472,6 +5512,11 @@ export default function HanziSamurai() {
                   // === APPLY ELEMENTAL STATUS EFFECT ===
                   if (e.hp > 0) {
                     applyStatusEffect(e, proj.element.id);
+                    // 3★+ mastery: shield break stuns the enemy briefly
+                    const firingSkill = s.skills[proj.skillIdx];
+                    if (firingSkill && (firingSkill.masteryStars || 0) >= 3) {
+                      e.stunned = Math.max(e.stunned || 0, 90); // 1.5 sec stun
+                    }
                   }
 
                   if (e.hp <= 0 && !e.dying) { e.dying = true; e.deathTimer = 45; _handleEnemyKillRef(e); }
@@ -7769,8 +7814,11 @@ export default function HanziSamurai() {
         // === CHARGE INDICATOR (when holding skill key) ===
         if (isCharging && s.chargeStart > 0) {
           const chargeTime = Date.now() - s.chargeStart;
-          const chargeProgress = Math.min(1, chargeTime / 600);
-          const chargeLevel = chargeTime > 600 ? 3 : (chargeTime > 200 ? 2 : 1);
+          const hudMastery = skill.masteryStars || 0;
+          const hudT1 = hudMastery >= 3 ? 154 : 200;
+          const hudT2 = hudMastery >= 3 ? 462 : 600;
+          const chargeProgress = Math.min(1, chargeTime / hudT2);
+          const chargeLevel = chargeTime > hudT2 ? 3 : (chargeTime > hudT1 ? 2 : 1);
 
           // Charge bar below slot
           ctx.fillStyle = 'rgba(0,0,0,0.3)';
