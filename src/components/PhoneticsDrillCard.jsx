@@ -1,34 +1,129 @@
 import React, { useState, useEffect, useRef } from 'react';
 
 /**
- * PhoneticsDrillCard — renders Format C (toneDiscrim) and Format D (soundConfusion)
+ * PhoneticsDrillCard — renders Formats C, D, E, F
  *
  * Props:
- *   card      — phonetics drill card object (see shape below)
+ *   card      — phonetics drill card object
  *   onResult  — (rating: number) => void  [2 = wrong, 5 = correct]
  *   playAudio — (hanzi: string) => void   caller-provided audio lookup
  *
- * Card shape (Format C):
- *   { type: 'toneDiscrim', wordA, wordB, targetId: 'wordA'|'wordB' }
- *
- * Card shape (Format D):
- *   { type: 'soundConfusion', typeLabel, tip, wordA, wordB, targetId: 'wordA'|'wordB' }
- *
- * Each word: { id, hanzi, pinyin, english, hsk? }
+ * Format C: { type: 'toneDiscrim', wordA, wordB, targetId }
+ * Format D: { type: 'soundConfusion', typeLabel, tip, wordA, wordB, targetId }
+ * Format E: { type: 'sandhiPair', hanzi, english, writtenPinyin, spokenPinyin,
+ *              rule, optionA, optionB, correctOption: 'A'|'B' }
+ * Format F: { type: 'sandhiRule', ruleChar, combinedHanzi, contextEnglish,
+ *              writtenPinyin, spokenPinyin, rule, optionA, optionB, correctOption }
  */
+// ── Format E / F: Sandhi card ─────────────────────────────────────────────
+function SandhiCard({ card, onResult }) {
+  const [selected, setSelected] = useState(null);  // 'A' | 'B' | null
+  const answered = selected !== null;
+  const correct = selected === card.correctOption;
+
+  const handleTap = (opt) => {
+    if (answered) return;
+    setSelected(opt);
+    setTimeout(() => onResult(opt === card.correctOption ? 5 : 2), 1800);
+  };
+
+  const isSandhiPair = card.type === 'sandhiPair';
+  const displayHanzi = card.combinedHanzi || card.hanzi;
+  const displayEnglish = isSandhiPair
+    ? card.english
+    : `${card.ruleChar} + ${card.contextWord} (${card.contextEnglish})`;
+
+  const optionStyle = (opt) => {
+    if (!answered) {
+      return { background: 'rgba(30,20,10,0.85)', border: '1px solid rgba(168,162,158,0.2)', color: '#f5ede0' };
+    }
+    const isCorrect = opt === card.correctOption;
+    const isSel = opt === selected;
+    if (isCorrect)  return { background: 'rgba(74,222,128,0.10)', border: '2px solid rgba(74,222,128,0.7)', color: '#4ade80' };
+    if (isSel)      return { background: 'rgba(248,113,113,0.10)', border: '2px solid rgba(248,113,113,0.7)', color: '#f87171' };
+    return { background: 'rgba(30,20,10,0.5)', border: '1px solid rgba(100,100,100,0.1)', color: '#44403c' };
+  };
+
+  return (
+    <div className="w-full flex flex-col items-center gap-4">
+      {/* Skill label */}
+      <p className="text-amber-200/50 text-[11px] tracking-widest uppercase font-bold" style={{ fontFamily: "'Cinzel', serif" }}>
+        PHONETICS · 语音
+      </p>
+
+      {/* Sandhi type badge */}
+      <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full"
+        style={{ background: 'rgba(217,169,78,0.12)', color: '#d9a94e', border: '1px solid rgba(217,169,78,0.25)' }}>
+        {isSandhiPair ? 'Tone Sandhi — 变调' : `${card.ruleChar} Rule — 变调`}
+      </span>
+
+      {/* Character display */}
+      <div className="flex flex-col items-center gap-1">
+        <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(40px, 10vw, 56px)', color: '#faf5eb', lineHeight: 1 }}>
+          {displayHanzi}
+        </span>
+        <p className="text-stone-400 text-xs text-center">{displayEnglish}</p>
+      </div>
+
+      {/* Question */}
+      <p className="text-stone-300 text-sm text-center leading-snug px-2">
+        Which pinyin matches how this is{' '}
+        <span style={{ color: '#d9a94e', fontWeight: 600 }}>actually spoken</span>?
+      </p>
+
+      {/* Two pinyin options */}
+      <div className="flex flex-col gap-2.5 w-full max-w-xs">
+        {(['A', 'B']).map(opt => {
+          const py = opt === 'A' ? card.optionA : card.optionB;
+          const st = optionStyle(opt);
+          return (
+            <button
+              key={opt}
+              onClick={() => handleTap(opt)}
+              disabled={answered}
+              className="w-full rounded-xl py-3.5 px-4 text-center transition-all duration-300"
+              style={{ ...st, fontSize: 'clamp(13px, 3.5vw, 15px)', fontWeight: 500, cursor: answered ? 'default' : 'pointer', letterSpacing: '0.02em' }}
+            >
+              {py}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Post-answer explanation */}
+      {answered && (
+        <div className="text-center px-3" style={{ animation: 'fadeIn 0.4s ease-out 0.1s both' }}>
+          <p className="text-sm font-semibold mb-1" style={{ color: correct ? '#10b981' : '#f59e0b' }}>
+            {correct ? '✓ 正确 · Correct' : '✗ 错了'}
+          </p>
+          <p className="text-xs text-amber-400/60 leading-relaxed">{card.rule}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Dispatcher: routes to SandhiCard (E/F) or classic C/D card ────────────
 export default function PhoneticsDrillCard({ card, onResult, playAudio }) {
+  if (card.type === 'sandhiPair' || card.type === 'sandhiRule') {
+    return <SandhiCard card={card} onResult={onResult} />;
+  }
+  return <ClassicPhoneticsDrillCard card={card} onResult={onResult} playAudio={playAudio} />;
+}
+
+// ── Format C + D card ─────────────────────────────────────────────────────
+function ClassicPhoneticsDrillCard({ card, onResult, playAudio }) {
   const [selected, setSelected] = useState(null);  // 'wordA' | 'wordB' | null
   const [revealed, setRevealed] = useState(false);
   const autoAdvanceRef = useRef(null);
 
   const targetWord = card[card.targetId];
 
-  // Auto-play audio on mount (slight delay so UI settles)
+  // Reset state when card changes (no auto-play — browsers block HTMLMediaElement.play()
+  // without a direct user gesture; the speaker button handles playback explicitly)
   useEffect(() => {
     setSelected(null);
     setRevealed(false);
-    const t = setTimeout(() => { playAudio?.(targetWord.hanzi); }, 400);
-    return () => { clearTimeout(t); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [card.targetId, targetWord.hanzi]);
 
@@ -78,8 +173,8 @@ export default function PhoneticsDrillCard({ card, onResult, playAudio }) {
         PHONETICS · 语音
       </p>
 
-      {/* Format D type label */}
-      {card.type === 'soundConfusion' && card.typeLabel && (
+      {/* Type label — shown for both toneDiscrim and soundConfusion */}
+      {card.typeLabel && (
         <span
           className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full"
           style={{ background: 'rgba(217,169,78,0.12)', color: '#d9a94e', border: '1px solid rgba(217,169,78,0.25)' }}

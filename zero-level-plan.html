@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zero Level Plan — True Beginners</title>
+<style>
+  :root {
+    --bg: #0f0f14; --surface: #1a1a24; --surface2: #22222f;
+    --border: #2a2a3a; --text: #e0e0e8; --muted: #8888a0;
+    --red: #ef4444; --gold: #f59e0b; --green: #10b981; --cyan: #22d3ee; --violet: #8b5cf6; --orange: #f97316;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.65; padding: 2rem; max-width: 960px; margin: 0 auto; }
+  h1 { font-size: 1.7rem; font-weight: 700; margin-bottom: 0.3rem; background: linear-gradient(135deg, var(--green), var(--cyan)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .subtitle { color: var(--muted); margin-bottom: 2.5rem; font-size: 0.9rem; }
+  h2 { font-size: 1.15rem; font-weight: 600; margin: 2.5rem 0 0.75rem; padding-bottom: 0.4rem; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 0.95rem; font-weight: 600; margin: 1.25rem 0 0.5rem; }
+  .box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; margin-bottom: 1rem; }
+  .box p { font-size: 0.88rem; margin-bottom: 0.5rem; }
+  .box p:last-child { margin-bottom: 0; }
+  .diag { border-left: 4px solid var(--red); } .diag strong { color: #fca5a5; }
+  .idea { border-left: 4px solid var(--cyan); } .idea strong { color: #67e8f9; }
+  .impl { border-left: 4px solid var(--green); } .impl strong { color: #6ee7b7; }
+  .ux { border-left: 4px solid var(--violet); } .ux strong { color: #c4b5fd; }
+  .warn { border-left: 4px solid var(--orange); } .warn strong { color: #fdba74; }
+  .persona { border-left: 4px solid var(--gold); } .persona strong { color: #fbbf24; }
+  .screen { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 1rem 1.25rem; margin: 0.75rem 0; }
+  .screen-label { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 0.4rem; }
+  .screen p { font-size: 0.85rem; color: #b0b0c0; margin-bottom: 0.3rem; }
+  .screen .highlight { color: var(--gold); font-weight: 600; }
+  .screen .char { font-family: "Noto Serif SC", serif; font-size: 1.8rem; color: var(--gold); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin: 0.75rem 0; }
+  th, td { padding: 0.5rem 0.65rem; text-align: left; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  tr:last-child td { border-bottom: none; }
+  .tag { display: inline-block; font-size: 0.65rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; padding: 0.12em 0.45em; border-radius: 3px; line-height: 1.4; }
+  .tag.current { background: rgba(239,68,68,0.15); color: #f87171; }
+  .tag.new { background: rgba(34,211,238,0.15); color: #22d3ee; }
+  .tag.change { background: rgba(251,191,36,0.15); color: #fbbf24; }
+</style>
+</head>
+<body>
+
+<h1>Zero-Level Beginner Plan</h1>
+<p class="subtitle">Making the app work for someone who has never seen a Chinese character — or studied any language at all</p>
+
+<!-- ════════════════════════════════════════ -->
+<h2>Who We're Designing For</h2>
+
+<div class="box persona">
+  <p><strong>Persona 1 — "The Curious Gamer"</strong></p>
+  <p>Saw the app, thought "cool samurai game," has zero Chinese knowledge. Doesn't know what hanzi, pinyin, or tones are. Might not even know Chinese uses characters instead of an alphabet. Will bounce in 30 seconds if confused.</p>
+</div>
+
+<div class="box persona">
+  <p><strong>Persona 2 — "The First-Time Language Learner"</strong></p>
+  <p>Interested in learning Chinese but has never studied any foreign language. Doesn't know what SRS is, doesn't understand why you'd drill recognition separately from recall. Needs motivation and clear progress signals. Might feel overwhelmed by the sheer foreignness of Chinese characters.</p>
+</div>
+
+<div class="box persona">
+  <p><strong>Persona 3 — "The Duolingo Refugee"</strong></p>
+  <p>Tried Duolingo Chinese, found it repetitive, wants something more engaging. Has basic awareness of tones and pinyin but nothing solid. Knows what characters look like but can't read any. Will stay if the game is fun; will compare everything to Duolingo.</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h2>What Breaks Right Now for These Users</h2>
+
+<div class="box diag">
+  <p><strong>1. HSK Select is immediately alien.</strong> The first interactive screen says "词汇等级" and asks you to pick HSK levels labeled 初/中/高. A zero-level user doesn't know what HSK is, doesn't know what these characters mean, and has no basis to choose. "Beginner" helps, but "497 words" and "Essential words for daily life" assume you've already decided to learn Chinese.</p>
+</div>
+
+<div class="box diag">
+  <p><strong>2. No conceptual scaffolding.</strong> The intro story is beautifully written but it's about a samurai's mission, not about the language itself. After the story, you're thrown into Skill Select with 4 Chinese characters on cards. No one has explained: what these symbols are, why they look like that, what the romanized text below them means, or why there are little marks above the letters.</p>
+</div>
+
+<div class="box diag">
+  <p><strong>3. First combat is cognitively brutal.</strong> Stage 1 has 5 scrolls and enemies. You have 4 skill buttons showing Chinese characters with pinyin. The tutorial hints explain game mechanics ("tap skill buttons to attack") but not language mechanics ("the symbol on the shield matches one of your four skills — find the matching one"). A true beginner doesn't even know how to compare two Chinese characters visually.</p>
+</div>
+
+<div class="box diag">
+  <p><strong>4. Terminology assumes knowledge.</strong> "Pinyin," "HSK," "SRS," "Active Recall," "Recognition," "Cloze" — these terms are scattered throughout the UI. Even "hanzi" in the game title (Hanzi Samurai) is opaque to someone who doesn't know the word.</p>
+</div>
+
+<div class="box diag">
+  <p><strong>5. No "why should I care" moment.</strong> The app assumes intrinsic motivation to learn Chinese. For a casual user, there's no hook that says "this is why Chinese is worth your time" or "here's what you'll be able to do after 10 minutes."</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h2>The Fix: A Zero-Level Onboarding Layer</h2>
+
+<div class="box impl">
+  <p><strong>Core principle:</strong> The onboarding doesn't teach Chinese. It teaches you enough <em>about</em> Chinese that the game can teach you Chinese. Three things need to land before Stage 1: (1) characters are picture-words, (2) pronunciation uses tones, (3) you can match characters by looking at them carefully.</p>
+  <p>Total onboarding time: under 90 seconds. Fast, visual, interactive — not a lecture.</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h3>Step 1: Replace HSK Select with a Path Chooser</h3>
+
+<div class="box idea">
+  <p><strong>Kill HSK Select for new users.</strong> An absolute beginner should never see "HSK." Instead, show a simple fork:</p>
+</div>
+
+<div class="screen">
+  <div class="screen-label">New screen — Path Chooser</div>
+  <p style="text-align:center; font-size:1.1rem; color:var(--gold); margin-bottom:0.75rem;">How much Chinese do you know?</p>
+  <p style="text-align:center; margin-bottom:1rem; color:var(--muted); font-size:0.82rem;">Be honest — we'll start you at exactly the right place.</p>
+  <p><span class="highlight">None at all</span> — "I've never studied Chinese. I might not even know what a character is."</p>
+  <p style="color:var(--muted); font-size:0.8rem; margin-bottom:0.6rem;">→ Triggers full onboarding + HSK 1 auto-selected + protected first 5 stages</p>
+  <p><span class="highlight">A little</span> — "I know some basics — maybe pinyin, a few words, the idea of tones."</p>
+  <p style="color:var(--muted); font-size:0.8rem; margin-bottom:0.6rem;">→ Triggers abbreviated onboarding + HSK 1 auto-selected + skip to normal Stage 1</p>
+  <p><span class="highlight">I've studied before</span> — "I can read some characters. I know what HSK levels are."</p>
+  <p style="color:var(--muted); font-size:0.8rem;">→ Shows current HSK Select screen</p>
+</div>
+
+<div class="box ux">
+  <p><strong>Why three options instead of a placement test:</strong> A placement test for zero-level users is demoralizing — they'll fail every question and feel stupid. A self-assessment with warmly worded options lets them opt into the right track without shame. The "None at all" wording is key: it normalizes total inexperience.</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h3>Step 2: The "What Is Chinese?" Primer (45 seconds)</h3>
+
+<div class="box idea">
+  <p><strong>Triggered only for "None at all" users.</strong> Four quick, interactive screens. Not a video, not a wall of text — tappable moments that plant three seeds.</p>
+</div>
+
+<div class="screen">
+  <div class="screen-label">Primer Screen 1 — Characters Are Picture-Words</div>
+  <p style="text-align:center;">English uses 26 letters to build words.</p>
+  <p style="text-align:center;">Chinese uses <span class="highlight">characters</span> — each one is already a complete word.</p>
+  <p style="text-align:center; margin-top:0.5rem;"><span class="char">山</span></p>
+  <p style="text-align:center; color:var(--muted);">This is "mountain." Can you see it?</p>
+  <p style="text-align:center; color:var(--muted); font-size:0.8rem; margin-top:0.4rem;">The three peaks. Once you see it, you can't unsee it.</p>
+  <p style="text-align:center; color:var(--muted); font-size:0.78rem; margin-top:0.6rem;">[Tap to continue]</p>
+</div>
+
+<div class="screen">
+  <div class="screen-label">Primer Screen 2 — Characters Are Called Hanzi</div>
+  <p style="text-align:center;">These characters are called <span class="highlight">hànzì</span> (汉字).</p>
+  <p style="text-align:center; color:var(--muted);">It literally means "Han characters" — the writing system of the Han people.</p>
+  <p style="text-align:center; color:var(--muted);">In this game, every character you learn becomes a weapon.</p>
+  <p style="text-align:center; color:var(--muted); font-size:0.8rem; margin-top:0.4rem;">The more you learn, the stronger you fight.</p>
+</div>
+
+<div class="screen">
+  <div class="screen-label">Primer Screen 3 — Tones Change Meaning (interactive)</div>
+  <p style="text-align:center;">Chinese is a <span class="highlight">tonal language</span>. The same sound with a different pitch means a different thing.</p>
+  <p style="text-align:center; margin-top:0.5rem; color:var(--muted);">Listen — same sound, four meanings:</p>
+  <p style="text-align:center; margin-top:0.4rem;">
+    <span class="highlight">mā</span> 妈 mother &nbsp;&nbsp;
+    <span class="highlight">má</span> 麻 hemp &nbsp;&nbsp;
+    <span class="highlight">mǎ</span> 马 horse &nbsp;&nbsp;
+    <span class="highlight">mà</span> 骂 scold
+  </p>
+  <p style="text-align:center; color:var(--muted); font-size:0.8rem; margin-top:0.5rem;">[Tap each one to hear the difference]</p>
+  <p style="text-align:center; color:var(--muted); font-size:0.78rem; margin-top:0.3rem;">Don't worry about mastering these yet. You'll develop an ear as you play.</p>
+</div>
+
+<div class="screen">
+  <div class="screen-label">Primer Screen 4 — Pinyin Is Your Pronunciation Guide</div>
+  <p style="text-align:center;">You'll see romanized text under each character, like <span class="highlight">shān</span> for 山.</p>
+  <p style="text-align:center; color:var(--muted);">This is called <span class="highlight">pinyin</span> — it shows you how to pronounce the character using letters you already know. The marks above the letters show the tone.</p>
+  <p style="text-align:center; color:var(--muted); font-size:0.8rem; margin-top:0.4rem;">Think of it as training wheels. Eventually you won't need it.</p>
+  <p style="text-align:center; margin-top:0.6rem; color:var(--green); font-size:0.9rem; font-weight:600;">[Ready — Let the journey begin]</p>
+</div>
+
+<div class="box impl">
+  <p><strong>Design notes:</strong> Each screen is one idea, one visual, one interaction. No jargon dump. The mā/má/mǎ/mà screen must play audio on tap — hearing is believing. The tone of voice throughout is "this is fascinating and you can do it," not "here's a lecture about linguistics." Total time: ~45 seconds if you tap through, ~90 seconds if you listen to all the audio examples.</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h3>Step 3: Protected First Stages (Stage 0–5)</h3>
+
+<div class="box idea">
+  <p><strong>The first 5 stages should be a guided tutorial arc, not regular stages.</strong> Currently Stage 1 is already a gentler stage, but it's not gentle enough for someone who just learned what a character is 20 seconds ago. The key shift: these stages teach you how to <em>see</em> Chinese, not just how to play the game.</p>
+</div>
+
+<h3>Stage 0 — "The Training Ground" (new)</h3>
+
+<div class="box idea">
+  <p><strong>A pre-stage that doesn't exist yet.</strong> No enemies. No combat. Just you and 2 scrolls in a calm environment. The entire purpose is to teach the core loop in slow motion:</p>
+  <p>1. Walk right → encounter first scroll → game pauses → full-screen character reveal with animation showing the character being "painted" stroke by stroke. Audio plays. Pinyin appears. English appears. "This is 火 (huǒ) — it means fire. It's also your first weapon."</p>
+  <p>2. Walk right → second scroll → same treatment for 冰 (bīng) — ice.</p>
+  <p>3. A practice target appears (not an enemy — a wooden post with a shield). The shield shows 火. The UI highlights the matching skill button with a pulsing glow and a tooltip: "This shield shows the same character as your Fire skill. Tap it!"</p>
+  <p>4. A second target with 冰. Same guidance, but slightly less hand-holding — the glow is fainter.</p>
+  <p>5. "You've learned your first two Chinese characters. Every stage, you'll learn more — and every one becomes a weapon."</p>
+  <p style="color:var(--muted); font-size:0.82rem;">Duration: ~60-90 seconds. It feels like a tutorial but it's also genuinely teaching 2 real characters.</p>
+</div>
+
+<h3>Stages 1–5 — Graduated Difficulty</h3>
+
+<table>
+  <tr><th>Stage</th><th>Scrolls</th><th>Skills</th><th>Enemies</th><th>Special Protection</th></tr>
+  <tr>
+    <td>0 (new)</td><td>2</td><td>2</td><td>0 (practice targets)</td>
+    <td>Full guided walkthrough, stroke animation, highlighted UI</td>
+  </tr>
+  <tr>
+    <td>1</td><td>3 <span class="tag change">was 5</span></td><td>3</td><td>2-3, no shields</td>
+    <td>Scroll reveals still have full animation + audio repeat. Combat hints persistent.</td>
+  </tr>
+  <tr>
+    <td>2</td><td>4</td><td>4</td><td>3-4, shields appear</td>
+    <td>First shield encounter: game pauses, explains matching. "Look at the character on the shield. Now look at your skills. Find the match!" Wrong taps get gentle feedback, not just deflection.</td>
+  </tr>
+  <tr>
+    <td>3</td><td>5 (normal)</td><td>4</td><td>Normal</td>
+    <td>Battle cries introduced with pause + explanation. "Enemies sometimes shout phrases. Read them carefully!"</td>
+  </tr>
+  <tr>
+    <td>4</td><td>5</td><td>4</td><td>Normal</td>
+    <td>First "review words" prompt after stage. Explains rating system: "How well do you remember this word?"</td>
+  </tr>
+  <tr>
+    <td>5</td><td>5</td><td>4</td><td>Normal</td>
+    <td>Visions teaser after review: "You've learned 15+ words! A new training mode has unlocked..." Brief 10-second intro to what Visions is and why it helps.</td>
+  </tr>
+</table>
+
+<div class="box ux">
+  <p><strong>The guiding principle for protected stages:</strong> Every new game mechanic is introduced with a pause, an explanation, and a guided first attempt. The current tutorial hints ("Tap skill buttons to attack") are too terse for zero-level users. They explain the <em>how</em> but not the <em>why</em>. A zero-level user needs: "The character on the shield is the same as one of your skills. Look carefully at the shapes — find the one that matches."</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h3>Step 4: Enhanced Scroll Discovery for Beginners</h3>
+
+<div class="box idea">
+  <p><strong>Current scroll collection:</strong> Walk over → hear audio → see a brief banner with hanzi/pinyin/meaning → keep running. Total exposure: ~1.5 seconds.</p>
+  <p><strong>Zero-level scroll collection:</strong> Walk over → game pauses briefly → full-screen reveal:</p>
+</div>
+
+<div class="screen">
+  <div class="screen-label">Beginner Scroll Reveal (first 20 words)</div>
+  <p style="text-align:center;"><span class="char">水</span></p>
+  <p style="text-align:center; color:var(--cyan); font-size:1rem; margin-top:0.3rem;">shuǐ</p>
+  <p style="text-align:center; color:var(--muted); margin-top:0.2rem;">water</p>
+  <p style="text-align:center; color:#6a6a7a; font-size:0.78rem; margin-top:0.5rem;">See the flowing lines? This character was originally a picture of a river.</p>
+  <p style="text-align:center; color:#4a4a5a; font-size:0.72rem; margin-top:0.3rem;">[Tap to hear it again] &nbsp; [Tap anywhere to continue]</p>
+</div>
+
+<div class="box impl">
+  <p><strong>The origin hint line</strong> (like "originally a picture of a river") should appear only for the first ~20-30 characters, and only where there's a genuinely helpful visual etymology. This plants the seed that characters aren't random squiggles — they evolved from pictures. Don't force it for abstract characters where the etymology doesn't help.</p>
+  <p><strong>After 20 words studied:</strong> Scroll reveals transition to the current brief banner system. The player has graduated. Don't keep slowing them down.</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h3>Step 5: Contextual Jargon Replacement</h3>
+
+<div class="box idea">
+  <p><strong>The app should never use a Chinese linguistics term without first introducing it in context.</strong> For zero-level users, replace or annotate jargon throughout the UI:</p>
+</div>
+
+<table>
+  <tr><th>Current Term</th><th>Zero-Level Replacement</th><th>When to Transition</th></tr>
+  <tr><td>HSK 1 / HSK 2 / HSK 3</td><td>Beginner / Intermediate / Advanced</td><td>Show HSK labels only after stage 10, as a parenthetical</td></tr>
+  <tr><td>Hanzi</td><td>"Character" (first 10 uses), then "hanzi (character)"</td><td>After ~20 words, use hanzi freely</td></tr>
+  <tr><td>Pinyin</td><td>"Pronunciation guide" (first use), then "pinyin"</td><td>After the primer screen, use pinyin freely — it was explained there</td></tr>
+  <tr><td>SRS / Spaced Repetition</td><td>"Smart review" or "The game tracks what you need to practice"</td><td>Never use "SRS" in the UI — always "smart review"</td></tr>
+  <tr><td>Active Recall</td><td>"English → Chinese" or "Can you remember the Chinese?"</td><td>After 5+ Visions sessions, parenthetical: "(Active Recall)"</td></tr>
+  <tr><td>Recognition</td><td>"Chinese → English" or "What does this mean?"</td><td>Same graduation</td></tr>
+  <tr><td>Cloze</td><td>"Fill the Blank"</td><td>Never use "cloze" in the UI — always "fill the blank"</td></tr>
+  <tr><td>Tones (1st/2nd/3rd/4th)</td><td>"Rising/falling pitch" (first use), with audio example</td><td>After primer, use "1st/2nd/3rd/4th tone" freely</td></tr>
+</table>
+
+<div class="box ux">
+  <p><strong>Implementation:</strong> A simple flag system. Track a `beginnerMode` boolean (default true for "None at all" users). When `beginnerMode` is active, UI strings are swapped to the plain-language versions. After a threshold (e.g. 30 words studied, or manually toggled in settings), flip to standard terminology. The user should barely notice the transition.</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h3>Step 6: Skill Select — Teach, Don't Just Show</h3>
+
+<div class="box idea">
+  <p><strong>Current Skill Select:</strong> 4 cards, tap to flip, see hanzi/pinyin/meaning on the back. Audio plays. "Ready for battle."</p>
+  <p><strong>Zero-level Skill Select (first 5 stages):</strong> Same cards, but flipping is guided and annotated:</p>
+</div>
+
+<div class="screen">
+  <div class="screen-label">Enhanced Skill Select — Beginner Mode</div>
+  <p style="margin-bottom:0.5rem;">Card front shows: <span class="char" style="font-size:1.4rem;">火</span></p>
+  <p>Card flips to reveal:</p>
+  <p><span class="highlight">huǒ</span> <span style="color:var(--muted); font-size:0.8rem;">← this is the pronunciation (pinyin)</span></p>
+  <p><span class="highlight">fire</span> <span style="color:var(--muted); font-size:0.8rem;">← this is the meaning</span></p>
+  <p style="color:var(--muted); font-size:0.82rem; margin-top:0.4rem;">[Speaker icon] Tap to hear it spoken</p>
+  <p style="color:#6a6a7a; font-size:0.78rem; margin-top:0.3rem;">Study this card. You'll need to recognize this character during battle.</p>
+</div>
+
+<div class="box impl">
+  <p><strong>The annotations ("← this is the pronunciation") appear only on the first 2-3 skill selects.</strong> After that, the cards revert to the current clean design. The training wheels come off quickly — but they need to be there at the start.</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h3>Step 7: "Why Am I Doing This?" — Early Motivation Hooks</h3>
+
+<div class="box warn">
+  <p><strong>The biggest risk for zero-level users isn't confusion — it's "so what?"</strong> A user who doesn't already want to learn Chinese needs to be hooked by the game first and the learning second. Three motivation levers:</p>
+</div>
+
+<div class="box idea">
+  <p><strong>a) Power fantasy first.</strong> The combat should feel good before the learning kicks in. Stage 0 (training ground) should have satisfying visual/audio feedback when you hit the practice targets — particles, screen shake, sound effects. The user thinks "this game feels cool" before they think "I'm learning Chinese."</p>
+</div>
+
+<div class="box idea">
+  <p><strong>b) Concrete milestone celebrations.</strong> At specific word counts, celebrate with a full-screen moment:</p>
+  <p style="color:var(--muted); font-size:0.85rem;">• 5 words: "You can now read 5 Chinese characters. Most people never learn one."</p>
+  <p style="color:var(--muted); font-size:0.85rem;">• 15 words: "You've unlocked Visions. Your vocabulary is growing fast."</p>
+  <p style="color:var(--muted); font-size:0.85rem;">• 30 words: "You know more Chinese characters than most tourists in Beijing."</p>
+  <p style="color:var(--muted); font-size:0.85rem;">• 50 words: "You've unlocked the Forge. You can now build sentences."</p>
+  <p style="color:var(--muted); font-size:0.85rem;">• 100 words: "You can recognize 100 characters. That covers ~40% of everyday Chinese text."</p>
+  <p style="color:var(--muted); font-size:0.85rem;">• 200 words: "You're halfway through HSK 1. That's a real credential."</p>
+  <p>These are factually true and motivating. The "most tourists in Beijing" line and the "40% of everyday text" statistic are genuinely powerful hooks for someone who didn't think they could learn Chinese.</p>
+</div>
+
+<div class="box idea">
+  <p><strong>c) "What you can read now" moments.</strong> Periodically (every 10-15 words), show a real-world Chinese phrase or sign that the player can now partially read. A photo of a restaurant sign where they recognize 3 of 5 characters. A screenshot of a WeChat message. "See? You can already read part of this." This bridges the gap between "game skill" and "real-world ability."</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h3>Step 8: Mode Unlocking — Don't Overwhelm</h3>
+
+<div class="box idea">
+  <p><strong>Currently:</strong> The menu shows Journey, Visions (locked), Forge (locked), Tea House, Vocabulary. A zero-level user sees 5 options on day one.</p>
+  <p><strong>Proposed for zero-level users:</strong> Show only Journey at first. Everything else reveals progressively:</p>
+</div>
+
+<table>
+  <tr><th>Words Studied</th><th>Menu Shows</th><th>Unlock Message</th></tr>
+  <tr><td>0</td><td>Journey only</td><td>—</td></tr>
+  <tr><td>10</td><td>+ Vocabulary</td><td>"You've collected 10 words! Browse your collection anytime."</td></tr>
+  <tr><td>15</td><td>+ Visions</td><td>Full unlock animation (already exists) + brief "what this is" tooltip</td></tr>
+  <tr><td>30</td><td>+ Stats</td><td>"See how far you've come."</td></tr>
+  <tr><td>50</td><td>+ Forge</td><td>"You know enough words to start building sentences."</td></tr>
+  <tr><td>75</td><td>+ Tea House</td><td>"Ready for conversation? Meet Yun at the Tea House."</td></tr>
+</table>
+
+<div class="box ux">
+  <p><strong>This is progressive disclosure applied to the entire app.</strong> A zero-level user's first session has one button: "Start Journey." That's it. No decision paralysis. As they grow, the app grows with them. Each unlock feels earned and exciting — not overwhelming.</p>
+  <p><strong>For returning users who picked "I've studied before":</strong> Everything is unlocked from the start. This gating only applies to the zero-level path.</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h3>Step 9: Visions and Forge — Beginner-Mode Variants</h3>
+
+<div class="box idea">
+  <p><strong>When zero-level users first enter Visions:</strong> Don't show the mode picker or Smart Mix label. Just say "Let's review what you've learned" and start a simple recognition session. The first 3 Visions sessions should be recognition-only (see character → what does it mean?). Introduce listening cards in session 4. Active recall in session 5. Smart Mix in session 6.</p>
+  <p style="color:var(--muted); font-size:0.82rem;">The full mode picker appears after ~5 sessions. Before that, the app auto-selects appropriate drills. The user doesn't need to understand drill taxonomy to benefit from it.</p>
+</div>
+
+<div class="box idea">
+  <p><strong>When zero-level users first enter Forge:</strong> Start at Spice 1 with only Cloze exercises. No spice selector visible. After 3 sessions, introduce the spice UI. After 5 sessions, show all drill types. Same principle: reveal complexity gradually.</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h3>Step 10: Character Comparison Training</h3>
+
+<div class="box idea">
+  <p><strong>The hidden skill zero-level users lack:</strong> They don't know how to <em>look at</em> Chinese characters. To a beginner, 大 and 太 look identical. 日 and 目 look identical. They don't know to count strokes, check for dots, or notice structural differences.</p>
+  <p><strong>Solution: a "Spot the Difference" micro-game</strong> that appears in the first 10 stages. After collecting 2+ scrolls, occasionally show a quick "Which one is 火?" with two visually similar characters side by side. 2-second exercise. Teaches the eye to discriminate Chinese shapes.</p>
+  <p style="color:var(--muted); font-size:0.82rem;">This is the Character Discrimination milestone from the milestone map, but front-loaded for beginners as a visual training exercise rather than a knowledge test.</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h2>What NOT to Change</h2>
+
+<div class="box warn">
+  <p><strong>Don't dumb down the game.</strong> The combat, the art, the music, the narrative — these are what make the app special. The zero-level layer is additional scaffolding, not a different game. A zero-level user should play the same Journey as everyone else, just with more guidance in the first 5 stages.</p>
+  <p><strong>Don't slow down progression.</strong> Protected stages should still be completable in the same time as regular stages. The extra scaffolding (scroll reveals, guided shield-matching) replaces dead time, not playtime.</p>
+  <p><strong>Don't patronize.</strong> The tone should be "this is fascinating and here's how it works" — not "don't worry, Chinese is easy!" Chinese isn't easy. Respecting the difficulty while making it approachable is the right balance.</p>
+  <p><strong>Don't make beginnerMode permanent.</strong> Every piece of scaffolding should have a natural expiry. By stage 10, the experience should be indistinguishable from the normal path.</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h2>Implementation Priority</h2>
+
+<table>
+  <tr><th>Feature</th><th>Impact</th><th>Effort</th><th>Priority</th></tr>
+  <tr>
+    <td>Path Chooser (replace HSK Select for new users)</td>
+    <td><span class="tag current">Critical</span></td>
+    <td>0.5 days</td>
+    <td>1st — first screen, first impression</td>
+  </tr>
+  <tr>
+    <td>"What Is Chinese?" primer (4 screens)</td>
+    <td><span class="tag current">Critical</span></td>
+    <td>1-2 days</td>
+    <td>2nd — conceptual foundation</td>
+  </tr>
+  <tr>
+    <td>Stage 0 training ground</td>
+    <td><span class="tag current">Critical</span></td>
+    <td>2-3 days</td>
+    <td>3rd — guided first experience</td>
+  </tr>
+  <tr>
+    <td>Progressive mode unlocking</td>
+    <td><span class="tag new">High</span></td>
+    <td>0.5 days</td>
+    <td>4th — prevents overwhelm, easy build</td>
+  </tr>
+  <tr>
+    <td>Enhanced scroll reveals (first 20 words)</td>
+    <td><span class="tag new">High</span></td>
+    <td>1-2 days</td>
+    <td>5th — deeper first contact with characters</td>
+  </tr>
+  <tr>
+    <td>Jargon replacement system (beginnerMode flag)</td>
+    <td><span class="tag new">High</span></td>
+    <td>1-2 days</td>
+    <td>6th — removes jargon barriers across UI</td>
+  </tr>
+  <tr>
+    <td>Milestone celebrations (word count moments)</td>
+    <td><span class="tag change">Medium</span></td>
+    <td>1 day</td>
+    <td>7th — motivation, easy build</td>
+  </tr>
+  <tr>
+    <td>Enhanced Skill Select annotations</td>
+    <td><span class="tag change">Medium</span></td>
+    <td>0.5 days</td>
+    <td>8th — small tweak, big clarity</td>
+  </tr>
+  <tr>
+    <td>Character comparison micro-game</td>
+    <td><span class="tag change">Medium</span></td>
+    <td>1-2 days</td>
+    <td>9th — trains the eye</td>
+  </tr>
+  <tr>
+    <td>"What you can read now" real-world moments</td>
+    <td><span class="tag change">Medium</span></td>
+    <td>2-3 days (needs photo assets)</td>
+    <td>10th — powerful but needs content curation</td>
+  </tr>
+  <tr>
+    <td>Gradual Visions/Forge complexity reveal</td>
+    <td><span class="tag change">Medium</span></td>
+    <td>1 day</td>
+    <td>11th — prevents mode overwhelm</td>
+  </tr>
+</table>
+
+<div class="box impl">
+  <p><strong>Total estimated effort: ~12-16 days.</strong> But items 1-4 alone (5-6 days) cover 80% of the zero-level problem. The rest is polish.</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h2>Summary</h2>
+
+<div class="box" style="text-align:center; padding:1.5rem;">
+  <p style="font-size:0.95rem; font-weight:600; color:var(--cyan); margin-bottom:0.5rem;">The app doesn't need a "beginner version."</p>
+  <p style="font-size:0.88rem; color:var(--muted);">It needs a 90-second scaffolding layer that teaches three things — characters are picture-words, pronunciation uses tones, pinyin is your guide — and then a protected first 5 stages where every new mechanic is introduced with a pause, an explanation, and a guided attempt. After that, the scaffolding dissolves and the user is on the same path as everyone else.</p>
+  <p style="font-size:0.88rem; margin-top:0.75rem;">
+    <span style="color:var(--green)">45 seconds of primer</span>
+    <span style="color:var(--muted);"> + </span>
+    <span style="color:var(--gold)">5 protected stages</span>
+    <span style="color:var(--muted);"> + </span>
+    <span style="color:var(--cyan)">progressive unlocking</span>
+    <span style="color:var(--muted);"> = </span>
+    <span style="color:var(--text)">zero to samurai</span>
+  </p>
+</div>
+
+</body>
+</html>

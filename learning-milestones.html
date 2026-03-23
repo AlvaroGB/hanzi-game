@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hanzi Game — Learning Milestone Map</title>
+<style>
+  :root {
+    --bg: #0f0f14;
+    --surface: #1a1a24;
+    --border: #2a2a3a;
+    --text: #e0e0e8;
+    --muted: #8888a0;
+    --accent-discovery: #f59e0b;
+    --accent-passive: #6366f1;
+    --accent-active: #ec4899;
+    --accent-production: #10b981;
+    --accent-mastery: #f43f5e;
+    --new-badge: #22d3ee;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    padding: 2rem;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    background: linear-gradient(135deg, #f59e0b, #ec4899, #6366f1);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .subtitle { color: var(--muted); margin-bottom: 2.5rem; font-size: 0.95rem; }
+
+  .phase {
+    margin-bottom: 2.5rem;
+    border-left: 3px solid var(--border);
+    padding-left: 1.5rem;
+    position: relative;
+  }
+  .phase::before {
+    content: '';
+    position: absolute;
+    left: -7px; top: 0;
+    width: 11px; height: 11px;
+    border-radius: 50%;
+    background: var(--border);
+  }
+  .phase.discovery::before { background: var(--accent-discovery); }
+  .phase.passive::before { background: var(--accent-passive); }
+  .phase.active::before { background: var(--accent-active); }
+  .phase.production::before { background: var(--accent-production); }
+  .phase.mastery::before { background: var(--accent-mastery); }
+
+  .phase-title {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .phase.discovery .phase-title { color: var(--accent-discovery); }
+  .phase.passive .phase-title { color: var(--accent-passive); }
+  .phase.active .phase-title { color: var(--accent-active); }
+  .phase.production .phase-title { color: var(--accent-production); }
+  .phase.mastery .phase-title { color: var(--accent-mastery); }
+
+  .milestone {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 0.75rem;
+    display: grid;
+    grid-template-columns: 2.5rem 1fr;
+    gap: 0 1rem;
+    align-items: start;
+    transition: border-color 0.2s;
+  }
+  .milestone:hover { border-color: #444466; }
+  .milestone .num {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--muted);
+    text-align: center;
+    line-height: 1.2;
+  }
+  .milestone .name {
+    font-weight: 600;
+    font-size: 0.95rem;
+    margin-bottom: 0.2rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .milestone .desc {
+    font-size: 0.85rem;
+    color: var(--muted);
+    grid-column: 2;
+  }
+  .milestone .mapping {
+    grid-column: 2;
+    margin-top: 0.4rem;
+    font-size: 0.8rem;
+    color: #6b7280;
+    font-style: italic;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 0.65rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0.15em 0.5em;
+    border-radius: 4px;
+    line-height: 1.4;
+  }
+  .badge.new {
+    background: rgba(34, 211, 238, 0.15);
+    color: var(--new-badge);
+    border: 1px solid rgba(34, 211, 238, 0.3);
+  }
+  .badge.exists {
+    background: rgba(16, 185, 129, 0.15);
+    color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+  }
+  .badge.partial {
+    background: rgba(251, 191, 36, 0.15);
+    color: #fbbf24;
+    border: 1px solid rgba(251, 191, 36, 0.3);
+  }
+  .badge.renamed {
+    background: rgba(168, 85, 247, 0.15);
+    color: #c084fc;
+    border: 1px solid rgba(168, 85, 247, 0.3);
+  }
+
+  .legend {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 2rem;
+    padding: 1rem;
+    background: var(--surface);
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    font-size: 0.8rem;
+  }
+  .legend-item { display: flex; align-items: center; gap: 0.4rem; }
+
+  .notes {
+    margin-top: 2rem;
+    padding: 1.25rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 0.88rem;
+    color: var(--muted);
+  }
+  .notes h3 {
+    color: var(--text);
+    font-size: 0.95rem;
+    margin-bottom: 0.75rem;
+  }
+  .notes p { margin-bottom: 0.5rem; }
+  .notes strong { color: var(--text); }
+
+  .srs-row {
+    grid-column: 2;
+    margin-top: 0.35rem;
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+  }
+  .srs-tag {
+    font-size: 0.7rem;
+    padding: 0.1em 0.45em;
+    border-radius: 3px;
+    background: rgba(99, 102, 241, 0.12);
+    color: #818cf8;
+    border: 1px solid rgba(99, 102, 241, 0.2);
+  }
+</style>
+</head>
+<body>
+
+<h1>Learning Milestone Map</h1>
+<p class="subtitle">Revised progression for Hanzi Game — 18 milestones across 5 phases</p>
+
+<div class="legend">
+  <div class="legend-item"><span class="badge exists">Implemented</span> Already in the app</div>
+  <div class="legend-item"><span class="badge partial">Partial</span> Data tracked but no dedicated drill</div>
+  <div class="legend-item"><span class="badge new">New</span> Suggested addition</div>
+  <div class="legend-item"><span class="badge renamed">Revised</span> Renamed or reframed</div>
+</div>
+
+<!-- ═══════════════ PHASE 1 ═══════════════ -->
+<div class="phase discovery">
+  <div class="phase-title">Phase 1 — Discovery & Decomposition</div>
+
+  <div class="milestone">
+    <div class="num">1</div>
+    <div class="name">Character Discovery <span class="badge exists">Implemented</span></div>
+    <div class="desc">First encounter with a new character — its shape, sound, and meaning are introduced together.</div>
+    <div class="mapping">Journey scrolls · stage progression</div>
+  </div>
+
+  <div class="milestone">
+    <div class="num">2</div>
+    <div class="name">Radical & Component Recognition <span class="badge new">New</span></div>
+    <div class="desc">Identify the semantic and phonetic building blocks inside characters. Knowing 氵= water unlocks meaning-guessing for 河 海 湖. This is the single biggest accelerator for long-term retention and should appear early.</div>
+    <div class="mapping">Suggested: component breakdown drill after discovery · could extend the word-breakdown data already in Visions "Character Meaning" cards</div>
+  </div>
+
+  <div class="milestone">
+    <div class="num">3</div>
+    <div class="name">Char → Pronunciation Association <span class="badge exists">Implemented</span></div>
+    <div class="desc">Connect the written form to its spoken sound (pinyin + tone).</div>
+    <div class="mapping">Journey + Visions recognition cards</div>
+  </div>
+
+  <div class="milestone">
+    <div class="num">4</div>
+    <div class="name">Char → Meaning Association <span class="badge exists">Implemented</span></div>
+    <div class="desc">Connect the written form to its English meaning.</div>
+    <div class="mapping">Journey + Visions recognition cards</div>
+  </div>
+</div>
+
+<!-- ═══════════════ PHASE 2 ═══════════════ -->
+<div class="phase passive">
+  <div class="phase-title">Phase 2 — Passive Recognition</div>
+
+  <div class="milestone">
+    <div class="num">5</div>
+    <div class="name">Recall Meaning <span class="badge exists">Implemented</span></div>
+    <div class="desc">See the character → retrieve what it means. Passive direction.</div>
+    <div class="mapping">Visions recognition skill · SRS: <code>recognition</code></div>
+    <div class="srs-row"><span class="srs-tag">recognition</span></div>
+  </div>
+
+  <div class="milestone">
+    <div class="num">6</div>
+    <div class="name">Word Discrimination <span class="badge exists">Implemented</span></div>
+    <div class="desc">Identify the correct character among visually or semantically similar alternatives.</div>
+    <div class="mapping">Visions multiple-choice + confusedWith tracking</div>
+    <div class="srs-row"><span class="srs-tag">recognition</span><span class="srs-tag">confusedWith</span></div>
+  </div>
+
+  <div class="milestone">
+    <div class="num">7</div>
+    <div class="name">Character Discrimination <span class="badge partial">Partial</span></div>
+    <div class="desc">Distinguish between visually similar characters (e.g. 大/太/犬, 己/已/巳). Goes beyond word discrimination: focuses specifically on near-identical glyphs.</div>
+    <div class="mapping">confusedWith data is tracked but there's no dedicated "spot the difference" drill</div>
+    <div class="srs-row"><span class="srs-tag">confusedWith</span></div>
+  </div>
+
+  <div class="milestone">
+    <div class="num">8</div>
+    <div class="name">Hearing <span class="badge exists">Implemented</span></div>
+    <div class="desc">Identify the word from audio alone — no written cues.</div>
+    <div class="mapping">Visions listening skill · auto-play audio cards</div>
+    <div class="srs-row"><span class="srs-tag">listening</span></div>
+  </div>
+
+  <div class="milestone">
+    <div class="num">9</div>
+    <div class="name">Reading in Context <span class="badge new">New</span></div>
+    <div class="desc">Recognize a character within a sentence or compound, not in isolation. 打 means "hit" alone, but changes in 打电话 (call) or 打算 (plan). Bridges the gap between isolated recognition and real usage.</div>
+    <div class="mapping">Suggested: sentence-level reading comprehension cards · could leverage existing sentenceForge data + context tracking</div>
+    <div class="srs-row"><span class="srs-tag">context</span></div>
+  </div>
+</div>
+
+<!-- ═══════════════ PHASE 3 ═══════════════ -->
+<div class="phase active">
+  <div class="phase-title">Phase 3 — Active Recall & Discrimination</div>
+
+  <div class="milestone">
+    <div class="num">10</div>
+    <div class="name">Recall Form <span class="badge exists">Implemented</span></div>
+    <div class="desc">See the English meaning → retrieve the Chinese word (hanzi + pinyin). Active direction.</div>
+    <div class="mapping">Visions Active Recall (📖) · SRS: <code>recall</code></div>
+    <div class="srs-row"><span class="srs-tag">recall</span></div>
+  </div>
+
+  <div class="milestone">
+    <div class="num">11</div>
+    <div class="name">Tone Discrimination <span class="badge exists">Implemented</span></div>
+    <div class="desc">Distinguish between words that differ only by tone (e.g. mā vs. má vs. mǎ vs. mà).</div>
+    <div class="mapping">Phonetics drill Format C (tone pairs) + Format D (sound confusion)</div>
+    <div class="srs-row"><span class="srs-tag">phonetics</span></div>
+  </div>
+
+  <div class="milestone">
+    <div class="num">12</div>
+    <div class="name">Tone Perfecting <span class="badge exists">Implemented</span></div>
+    <div class="desc">Accurately recall the correct tone for every syllable in a multi-syllable word, not just discriminate between options.</div>
+    <div class="mapping">Phonetics drill · tracked via phonetics SRS card</div>
+    <div class="srs-row"><span class="srs-tag">phonetics</span></div>
+  </div>
+
+  <div class="milestone">
+    <div class="num">13</div>
+    <div class="name">Tone Sandhi Awareness <span class="badge renamed">Revised</span></div>
+    <div class="desc">Previously "Word Stress." Mandarin doesn't have stress patterns. Instead, this covers how tones change in combination: 3rd+3rd → 2nd+3rd (你好 = ní hǎo), 一/不 tone changes, and neutral tone (轻声) awareness like 妈妈.</div>
+    <div class="mapping">Suggested: extend Phonetics drills with sandhi-specific exercises · could auto-generate from multi-syllable words in HSK data</div>
+    <div class="srs-row"><span class="srs-tag">phonetics</span></div>
+  </div>
+
+  <div class="milestone">
+    <div class="num">14</div>
+    <div class="name">Measure Word Pairing <span class="badge exists">Implemented</span></div>
+    <div class="desc">Know which measure word (量词) goes with which noun: 一本书 not 一个书. A distinct Chinese-specific knowledge type.</div>
+    <div class="mapping">Visions Measure Words drill (📏) · uses measureWords.js data</div>
+    <div class="srs-row"><span class="srs-tag">recognition</span></div>
+  </div>
+
+  <div class="milestone">
+    <div class="num">15</div>
+    <div class="name">Reading Fluency <span class="badge partial">Partial</span></div>
+    <div class="desc">Speed of recognition — not just accuracy. Recognizing 学 in 200ms vs 2 seconds represents qualitatively different mastery. The jump from "I know this" to "this is automatic" is a real milestone.</div>
+    <div class="mapping">EMA speed data is already tracked per skill — no dedicated drill or threshold yet</div>
+    <div class="srs-row"><span class="srs-tag">speed.recognition</span><span class="srs-tag">speed.recall</span></div>
+  </div>
+</div>
+
+<!-- ═══════════════ PHASE 4 ═══════════════ -->
+<div class="phase production">
+  <div class="phase-title">Phase 4 — Production</div>
+
+  <div class="milestone">
+    <div class="num">16</div>
+    <div class="name">Production (Pronunciation) <span class="badge exists">Implemented</span></div>
+    <div class="desc">Produce the word yourself — say it with correct pronunciation and tones.</div>
+    <div class="mapping">Production SRS skill</div>
+    <div class="srs-row"><span class="srs-tag">production</span></div>
+  </div>
+
+  <div class="milestone">
+    <div class="num">17</div>
+    <div class="name">Usage in Context <span class="badge exists">Implemented</span></div>
+    <div class="desc">Use the word correctly in a sentence — choosing appropriate grammar, collocations, and register.</div>
+    <div class="mapping">Sentence Forge + Cloze drills · context tracking (isolationHits vs contextHits)</div>
+    <div class="srs-row"><span class="srs-tag">context</span><span class="srs-tag">recall</span></div>
+  </div>
+
+  <div class="milestone">
+    <div class="num">18</div>
+    <div class="name">Collocation Awareness <span class="badge new">New</span></div>
+    <div class="desc">Know which words naturally co-occur. 开心 vs 高兴 — both mean "happy" but they appear in different constructions. Goes beyond grammar into natural-sounding Chinese. Could use antonym/synonym maps already in vocabData.js as a starting point.</div>
+    <div class="mapping">Suggested: "which word fits?" drill using synonym sets + example sentences</div>
+    <div class="srs-row"><span class="srs-tag">recall</span><span class="srs-tag">context</span></div>
+  </div>
+</div>
+
+<!-- ═══════════════ PHASE 5 ═══════════════ -->
+<div class="phase mastery">
+  <div class="phase-title">Phase 5 — Mastery & Writing</div>
+
+  <div class="milestone">
+    <div class="num">19</div>
+    <div class="name">Handwriting (Approximate) <span class="badge new">New</span></div>
+    <div class="desc">Write the character freehand — recognizable but not stroke-perfect. An intermediate step before full stroke-order mastery. Lower barrier, builds muscle memory, and is more realistic for daily use.</div>
+    <div class="mapping">Suggested: canvas-based freehand input with fuzzy matching</div>
+  </div>
+
+  <div class="milestone">
+    <div class="num">20</div>
+    <div class="name">Writing (Stroke Order) <span class="badge new">New</span></div>
+    <div class="desc">Reproduce the character with correct stroke order and proportions. The final, most demanding milestone — true mastery of the character's physical form.</div>
+    <div class="mapping">Suggested: guided stroke-order drill with visual feedback</div>
+  </div>
+</div>
+
+<!-- ═══════════════ NOTES ═══════════════ -->
+<div class="notes">
+  <h3>Implementation Notes</h3>
+  <p><strong>Already well-covered:</strong> Your app's multi-dimensional SRS (5 skills + speed + context + confusedWith) is genuinely strong. Most apps track 1-2 dimensions; you track 7+. The Smart Mix batching in Visions already covers milestones 5, 6, 8, 10-12, 14, 16-17.</p>
+
+  <p><strong>Lowest-hanging fruit (new):</strong> <em>Radical/Component Recognition (#2)</em> — you already have word-breakdown data in the Character Meaning cards. Surfacing components as their own learning objects would be a relatively small build with outsized impact on retention.</p>
+
+  <p><strong>Already tracked, needs a drill:</strong> <em>Reading Fluency (#15)</em> — speed EMA data exists per skill. Adding a speed threshold (e.g., &lt;1.5s = "fluent") and a timed recognition mode would surface this data to the learner. <em>Character Discrimination (#7)</em> — confusedWith data exists. A "spot the difference" drill targeting high-confusion pairs would close this gap.</p>
+
+  <p><strong>Renamed:</strong> <em>Tone Sandhi Awareness (#13)</em> replaces "Word Stress." Chinese doesn't have word stress — but tone sandhi (3rd+3rd → 2nd+3rd, 一/不 changes, neutral tones) is the real equivalent challenge and is often undertaught.</p>
+
+  <p><strong>Scope note on Writing (#19-20):</strong> Handwriting is high-effort to build (canvas input, stroke recognition, fuzzy matching) but increasingly relevant as HSK exams require it. Consider whether this fits your current HSK 1-3 scope or is better as a later addition.</p>
+</div>
+
+</body>
+</html>

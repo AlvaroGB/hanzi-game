@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Milestone Implementation Plan</title>
+<style>
+  :root {
+    --bg: #0f0f14;
+    --surface: #1a1a24;
+    --surface2: #22222f;
+    --border: #2a2a3a;
+    --text: #e0e0e8;
+    --muted: #8888a0;
+    --w1: #f59e0b;
+    --w2: #6366f1;
+    --w3: #10b981;
+    --w4: #ec4899;
+    --w0: #22d3ee;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.65;
+    padding: 2rem;
+    max-width: 960px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-size: 1.7rem;
+    font-weight: 700;
+    margin-bottom: 0.3rem;
+    background: linear-gradient(135deg, #f59e0b, #6366f1);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .subtitle { color: var(--muted); margin-bottom: 2rem; font-size: 0.9rem; }
+  h2 {
+    font-size: 1.2rem;
+    font-weight: 600;
+    margin: 2rem 0 0.75rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 1.25rem 0 0.5rem;
+  }
+
+  .principle-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+  .principle-box p { font-size: 0.9rem; margin-bottom: 0.5rem; }
+  .principle-box p:last-child { margin-bottom: 0; }
+  .principle-box strong { color: var(--w0); }
+
+  .wave {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1.25rem;
+    border-left: 4px solid var(--border);
+  }
+  .wave.w0 { border-left-color: var(--w0); }
+  .wave.w1 { border-left-color: var(--w1); }
+  .wave.w2 { border-left-color: var(--w2); }
+  .wave.w3 { border-left-color: var(--w3); }
+  .wave.w4 { border-left-color: var(--w4); }
+
+  .wave-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 0.75rem;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .wave-title { font-size: 1.05rem; font-weight: 700; }
+  .wave.w0 .wave-title { color: var(--w0); }
+  .wave.w1 .wave-title { color: var(--w1); }
+  .wave.w2 .wave-title { color: var(--w2); }
+  .wave.w3 .wave-title { color: var(--w3); }
+  .wave.w4 .wave-title { color: var(--w4); }
+  .wave-effort {
+    font-size: 0.75rem;
+    color: var(--muted);
+    background: var(--surface2);
+    padding: 0.2em 0.6em;
+    border-radius: 4px;
+  }
+  .wave-rationale {
+    font-size: 0.85rem;
+    color: var(--muted);
+    font-style: italic;
+    margin-bottom: 0.75rem;
+  }
+
+  .item {
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 0.9rem 1rem;
+    margin-bottom: 0.6rem;
+  }
+  .item:last-child { margin-bottom: 0; }
+  .item-title {
+    font-weight: 600;
+    font-size: 0.9rem;
+    margin-bottom: 0.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .item p, .item-detail {
+    font-size: 0.83rem;
+    color: var(--muted);
+    margin-bottom: 0.3rem;
+  }
+  .item-detail:last-child { margin-bottom: 0; }
+
+  .tag {
+    display: inline-block;
+    font-size: 0.65rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 0.12em 0.45em;
+    border-radius: 3px;
+    line-height: 1.4;
+  }
+  .tag.ui { background: rgba(99,102,241,0.15); color: #818cf8; }
+  .tag.logic { background: rgba(16,185,129,0.15); color: #34d399; }
+  .tag.data { background: rgba(251,191,36,0.15); color: #fbbf24; }
+  .tag.infra { background: rgba(236,72,153,0.15); color: #f472b6; }
+
+  .ux-note {
+    background: rgba(34,211,238,0.06);
+    border: 1px solid rgba(34,211,238,0.15);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    margin: 0.6rem 0;
+    font-size: 0.83rem;
+    color: #67e8f9;
+  }
+  .ux-note::before { content: "UX → "; font-weight: 600; }
+
+  .section-note {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-bottom: 1rem;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.83rem;
+    margin: 1rem 0;
+  }
+  th, td {
+    padding: 0.5rem 0.75rem;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  th {
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  td { color: var(--text); }
+  tr:last-child td { border-bottom: none; }
+</style>
+</head>
+<body>
+
+<h1>Milestone Implementation Plan</h1>
+<p class="subtitle">How to ship 20 milestones without overwhelming the learner or cluttering the UI</p>
+
+<!-- ═══════════════════════════════════════════ -->
+<h2>Core UX Principle</h2>
+
+<div class="principle-box">
+  <p><strong>The learner never sees "20 milestones."</strong> They see the same UI they already know — Journey, Visions, Sentence Forge. New milestones are delivered as new card types inside the existing Smart Mix, or as subtle new drill formats within existing modes. The milestone framework is internal architecture, not a user-facing menu.</p>
+  <p>Think of it like this: Netflix doesn't show you its recommendation algorithm. It just shows you better movies. The milestones improve <em>what</em> the Smart Mix serves and <em>when</em> — the learner just notices that practice feels more targeted.</p>
+</div>
+
+<div class="principle-box">
+  <p><strong>Three rules to prevent clutter:</strong></p>
+  <p>1. <strong>No new screens</strong> unless the drill needs fundamentally different interaction (like handwriting canvas). Everything else is a new card type in Visions Smart Mix.</p>
+  <p>2. <strong>Progressive disclosure</strong> — new drill types unlock silently based on SRS data thresholds, not stage numbers. They appear when the learner is ready, not when a counter ticks over.</p>
+  <p>3. <strong>One thing at a time</strong> — Smart Mix already batches drills. New milestones add new card types to the rotation. The learner sees one card, answers it, moves on. No cognitive overhead.</p>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<h2>Implementation Waves</h2>
+<p class="section-note">Ordered by impact-to-effort ratio. Each wave is independently shippable.</p>
+
+<!-- WAVE 0 -->
+<div class="wave w0">
+  <div class="wave-header">
+    <span class="wave-title">Wave 0 — Surface What You Already Track</span>
+    <span class="wave-effort">~1-2 days each</span>
+  </div>
+  <div class="wave-rationale">You already collect speed EMA data and confusedWith pairs. These just need a UI surface — no new data pipelines.</div>
+
+  <div class="item">
+    <div class="item-title">Reading Fluency — speed thresholds <span class="tag logic">Logic</span></div>
+    <p class="item-detail"><strong>What:</strong> Define fluency tiers per skill (e.g. recognition &lt;1.2s = fluent, &lt;2.5s = comfortable, &gt;2.5s = learning). Show a subtle speed indicator on Visions cards — a small color dot or response-time bar that fades after the answer. No new screen needed.</p>
+    <p class="item-detail"><strong>How it surfaces:</strong> Inside Visions, after answering a card. A tiny colored bar shows response time. In Stats, add a "fluency %" metric alongside accuracy.</p>
+    <p class="item-detail"><strong>SRS impact:</strong> Cards where speed is slow despite high accuracy get re-surfaced at shorter intervals (they're "known but not automatic").</p>
+    <div class="ux-note">The speed bar appears only after the answer is revealed. It should feel informative, not pressuring. No countdown timers.</div>
+  </div>
+
+  <div class="item">
+    <div class="item-title">Character Discrimination — confusedWith drill <span class="tag logic">Logic</span> <span class="tag ui">UI</span></div>
+    <p class="item-detail"><strong>What:</strong> New Visions card type: "Spot the Difference." When confusedWith count for a pair exceeds a threshold (e.g. 3+), inject a card showing both characters side by side and asking the learner to identify which one matches a given meaning/pronunciation.</p>
+    <p class="item-detail"><strong>How it surfaces:</strong> As a Smart Mix card type, appearing automatically when confusion data warrants it. No menu entry — it just shows up.</p>
+    <p class="item-detail"><strong>Trigger:</strong> <code>confusedWith[otherId] >= 3</code></p>
+    <div class="ux-note">Show the two characters large, side by side, with their differences subtly highlighted after the answer. "Did you know? 大 has no dot; 太 does." Teaching moment, not just a test.</div>
+  </div>
+</div>
+
+<!-- WAVE 1 -->
+<div class="wave w1">
+  <div class="wave-header">
+    <span class="wave-title">Wave 1 — Radical/Component Recognition</span>
+    <span class="wave-effort">~3-5 days</span>
+  </div>
+  <div class="wave-rationale">Highest-impact new addition. You already have word-breakdown data in "Character Meaning" cards. This builds on that foundation.</div>
+
+  <div class="item">
+    <div class="item-title">Step 1 — Component data layer <span class="tag data">Data</span></div>
+    <p class="item-detail"><strong>What:</strong> Create a radicals/components constant file mapping HSK 1-3 characters to their components. For HSK 1-3 scope, you need ~50-80 common radicals (氵水 木 口 人 女 日 月 etc). Each entry: radical → meaning → example characters.</p>
+    <p class="item-detail"><strong>Source:</strong> This data is well-documented. The Kangxi 214 radicals list, filtered to the ones that appear in your HSK 1-3 vocabulary, covers it. Could be generated programmatically from Unihan database or hand-curated for the ~80 you need.</p>
+  </div>
+
+  <div class="item">
+    <div class="item-title">Step 2 — Component intro in Journey <span class="tag ui">UI</span></div>
+    <p class="item-detail"><strong>What:</strong> When a new character is discovered via a scroll, if it contains a component the learner hasn't seen before, show a brief "component card" — just the radical, its meaning, and 2-3 other characters that share it. 3 seconds of exposure, max.</p>
+    <p class="item-detail"><strong>Where:</strong> Inside the existing scroll reveal animation. Not a new screen — an additional panel in the reveal sequence.</p>
+    <div class="ux-note">This is passive exposure, not a quiz. Keep it light: "This character contains 氵(water). You'll see it again in 海 河 湖." Then move on. Don't ask the learner to do anything.</div>
+  </div>
+
+  <div class="item">
+    <div class="item-title">Step 3 — Component quiz in Visions <span class="tag logic">Logic</span></div>
+    <p class="item-detail"><strong>What:</strong> New Smart Mix card type: show a character and ask "What does the component 氵 tell you about this character?" Multiple choice: a) related to water, b) related to fire, c) related to wood, d) related to earth. Or reverse: "Which of these characters contains the 'water' component?"</p>
+    <p class="item-detail"><strong>Trigger:</strong> After the learner has seen 5+ characters containing the same radical, the component quiz unlocks. This ensures they have enough examples to reason about.</p>
+    <p class="item-detail"><strong>SRS:</strong> Track component familiarity separately — could be a lightweight map (radicalId → { hits, misses, lastSeen }) without full SRS machinery.</p>
+  </div>
+</div>
+
+<!-- WAVE 2 -->
+<div class="wave w2">
+  <div class="wave-header">
+    <span class="wave-title">Wave 2 — Contextual Understanding</span>
+    <span class="wave-effort">~2-4 days each</span>
+  </div>
+  <div class="wave-rationale">Bridge the gap between "I know this word in isolation" and "I understand it in use." Leverages existing sentenceForge data and context tracking.</div>
+
+  <div class="item">
+    <div class="item-title">Reading in Context — sentence cards <span class="tag logic">Logic</span> <span class="tag ui">UI</span></div>
+    <p class="item-detail"><strong>What:</strong> New Visions card type: show a short Chinese sentence with the target word highlighted. Ask "What does [word] mean in this sentence?" with multiple choice options that include the word's other meanings (since many Chinese words are polysemous).</p>
+    <p class="item-detail"><strong>Data:</strong> Reuse example sentences from sentenceForge.js. For polysemous words (打, 会, 了, 下, etc.), ensure the options include the alternative meanings.</p>
+    <p class="item-detail"><strong>Trigger:</strong> When a word's recognition SRS reaches repetition 3+ (learner knows it in isolation) but context.contextHits is low.</p>
+    <div class="ux-note">The sentence should be short — 6-10 characters max. The question is about the target word's meaning, not about translating the whole sentence. Keep cognitive load focused.</div>
+  </div>
+
+  <div class="item">
+    <div class="item-title">Tone Sandhi Awareness <span class="tag logic">Logic</span> <span class="tag data">Data</span></div>
+    <p class="item-detail"><strong>What:</strong> Extend the existing Phonetics drill with sandhi-specific formats:</p>
+    <p class="item-detail"><strong>Format E — Sandhi pairs:</strong> "你好 is written as 3rd+3rd. How is it actually pronounced?" → 2nd+3rd. Show audio for both the "dictionary" tones and the actual spoken tones.</p>
+    <p class="item-detail"><strong>Format F — 一/不 rules:</strong> "一 before 4th tone becomes ___" → 2nd tone. Drill the two most common sandhi rules.</p>
+    <p class="item-detail"><strong>Data:</strong> Auto-generate sandhi pairs from your HSK vocabulary: filter for 3rd+3rd sequences in multi-syllable words. For 一/不, filter words containing these characters and generate per-context tone drills.</p>
+    <p class="item-detail"><strong>Trigger:</strong> Unlocks when the learner completes Phonetics Format C (basic tone discrimination). Don't front-load sandhi — it's confusing before tones themselves are solid.</p>
+  </div>
+
+  <div class="item">
+    <div class="item-title">Collocation Awareness — "which word fits?" <span class="tag logic">Logic</span></div>
+    <p class="item-detail"><strong>What:</strong> New Visions card type: show a sentence with a blank and 2-3 synonym options. "我很___地笑了" → 开心 / 高兴 / 快乐. The answer depends on collocation, not just meaning.</p>
+    <p class="item-detail"><strong>Data:</strong> Start with the existing ANTONYM_MAP and synonym groups. For each synonym pair, you need 2-3 example sentences where only one fits. This is the most labor-intensive data to prepare — consider generating with an LLM and then hand-reviewing.</p>
+    <p class="item-detail"><strong>Trigger:</strong> When both words in a synonym pair have recall SRS repetition 4+. The learner needs to know both words individually before you test the distinction.</p>
+    <div class="ux-note">After answering, show a brief explanation: "开心 works with 地 as an adverb; 高兴 doesn't usually." One line. Don't lecture.</div>
+  </div>
+</div>
+
+<!-- WAVE 3 -->
+<div class="wave w3">
+  <div class="wave-header">
+    <span class="wave-title">Wave 3 — Writing (Big Build)</span>
+    <span class="wave-effort">~1-2 weeks</span>
+  </div>
+  <div class="wave-rationale">Highest effort, but the only milestone that requires a fundamentally new interaction mode (canvas input). Ship as an opt-in mode.</div>
+
+  <div class="item">
+    <div class="item-title">Step 1 — Stroke order data <span class="tag data">Data</span></div>
+    <p class="item-detail"><strong>What:</strong> Integrate a stroke order dataset. Best open-source option: Make Me a Hanzi project (GitHub: skishore/makemeahanzi) — provides SVG stroke paths and stroke order for 9,000+ characters. MIT licensed. Filter to your HSK 1-3 set (~950 characters).</p>
+    <p class="item-detail"><strong>Format:</strong> Each character → ordered array of SVG paths + median stroke lines.</p>
+  </div>
+
+  <div class="item">
+    <div class="item-title">Step 2 — Guided stroke practice (new screen) <span class="tag ui">UI</span> <span class="tag infra">Infra</span></div>
+    <p class="item-detail"><strong>What:</strong> A canvas-based writing pad. Two sub-modes:</p>
+    <p class="item-detail"><strong>Guided mode (Handwriting Approximate):</strong> Ghost strokes shown, learner traces over them. Fuzzy matching — close enough counts. Builds muscle memory with low frustration. This is milestone #19.</p>
+    <p class="item-detail"><strong>Free mode (Stroke Order):</strong> Empty grid, learner writes from memory. Stroke recognition validates both shape and order. This is milestone #20.</p>
+    <p class="item-detail"><strong>Where:</strong> This is the one exception to the "no new screens" rule. Add "Writing" as a new mode alongside Journey/Visions/Sentence Forge. Accessible from the main menu, but only visible after the learner has studied 50+ words (don't show it to beginners — it's intimidating and premature).</p>
+    <div class="ux-note">Make guided mode the default. Free mode is opt-in within the Writing screen. The learner should feel successful from the first stroke — guided tracing feels good and builds confidence before free recall.</div>
+  </div>
+
+  <div class="item">
+    <div class="item-title">Step 3 — Integrate with SRS <span class="tag logic">Logic</span></div>
+    <p class="item-detail"><strong>What:</strong> Add a <code>writing</code> skill to the multi-SRS entry. Track separately from the other 5 skills. Writing SRS should have very short initial intervals (writing fades fast from muscle memory): <code>initialIntervals: [0.5, 1]</code>, <code>easeFloor: 1.2</code>.</p>
+    <p class="item-detail"><strong>Important:</strong> Writing skill should NOT affect the mastery level calculation unless the learner has opted into Writing mode. Don't penalize learners who choose not to write.</p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<h2>How Milestones Surface — Summary</h2>
+<p class="section-note">Where each milestone lives in the existing UI architecture.</p>
+
+<table>
+  <tr>
+    <th>Milestone</th>
+    <th>Where it lives</th>
+    <th>How it appears</th>
+  </tr>
+  <tr><td>1. Character Discovery</td><td>Journey scrolls</td><td>Already exists — no change</td></tr>
+  <tr><td>2. Radical Recognition</td><td>Journey scroll reveal + Visions card</td><td>Passive intro during reveal, quiz in Smart Mix</td></tr>
+  <tr><td>3-4. Char→Pronunciation/Meaning</td><td>Journey + Visions</td><td>Already exists — no change</td></tr>
+  <tr><td>5. Recall Meaning</td><td>Visions recognition cards</td><td>Already exists — no change</td></tr>
+  <tr><td>6. Word Discrimination</td><td>Visions multiple choice</td><td>Already exists — no change</td></tr>
+  <tr><td>7. Character Discrimination</td><td>Visions "Spot the Difference" card</td><td>Auto-triggered by confusedWith data</td></tr>
+  <tr><td>8. Hearing</td><td>Visions listening cards</td><td>Already exists — no change</td></tr>
+  <tr><td>9. Reading in Context</td><td>Visions sentence card</td><td>Triggered when isolation is strong but context is weak</td></tr>
+  <tr><td>10. Recall Form</td><td>Visions Active Recall</td><td>Already exists — no change</td></tr>
+  <tr><td>11-12. Tone Disc/Perfecting</td><td>Phonetics drill</td><td>Already exists — no change</td></tr>
+  <tr><td>13. Tone Sandhi</td><td>Phonetics drill (new formats E/F)</td><td>Unlocks after basic tone mastery</td></tr>
+  <tr><td>14. Measure Words</td><td>Visions MW cards</td><td>Already exists — no change</td></tr>
+  <tr><td>15. Reading Fluency</td><td>Visions (speed indicator) + Stats</td><td>Passive feedback, no new drill</td></tr>
+  <tr><td>16. Production</td><td>Production SRS</td><td>Already exists — no change</td></tr>
+  <tr><td>17. Usage in Context</td><td>Sentence Forge + Cloze</td><td>Already exists — no change</td></tr>
+  <tr><td>18. Collocation</td><td>Visions "which word fits?" card</td><td>Triggered when synonym pairs are both known</td></tr>
+  <tr><td>19-20. Writing</td><td>New Writing mode (menu entry)</td><td>Visible after 50+ words studied</td></tr>
+</table>
+
+<!-- ═══════════════════════════════════════════ -->
+<h2>Internal Milestone Tracking (for Stats)</h2>
+
+<div class="principle-box">
+  <p>While the learner doesn't see "milestones" as a concept, you <em>can</em> surface milestone progress in the <strong>Stats screen</strong> as a mastery radar chart or progress wheel per word. This gives a sense of depth without cluttering the active learning flow.</p>
+  <p><strong>Per-word mastery radar:</strong> A small spider chart showing the 6-8 skill dimensions for a selected word. The learner taps a word in the vocabulary browser and sees: recognition ✓, recall ✓, listening ~, production ✗, phonetics ✓, context ✗. This makes the milestone framework visible as a diagnostic tool, not a to-do list.</p>
+  <p><strong>Overall mastery heatmap:</strong> In Stats, show a grid of all studied characters, colored by "weakest skill." Red = something needs attention. Green = solid across all dimensions. The learner sees at a glance where their gaps are without needing to understand the milestone taxonomy.</p>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<h2>Wave Priority & Dependencies</h2>
+
+<table>
+  <tr>
+    <th>Wave</th>
+    <th>Effort</th>
+    <th>Impact</th>
+    <th>Dependencies</th>
+  </tr>
+  <tr><td style="color:var(--w0)">0 — Surface existing data</td><td>1-2 days</td><td>Medium</td><td>None — pure UI/logic</td></tr>
+  <tr><td style="color:var(--w1)">1 — Radicals</td><td>3-5 days</td><td>Very high</td><td>Component data file</td></tr>
+  <tr><td style="color:var(--w2)">2 — Context & sandhi</td><td>2-4 days each</td><td>High</td><td>Sentence data (mostly exists)</td></tr>
+  <tr><td style="color:var(--w3)">3 — Writing</td><td>1-2 weeks</td><td>High (niche)</td><td>Stroke order dataset (external)</td></tr>
+</table>
+
+<div class="principle-box">
+  <p><strong>Recommended order:</strong> Wave 0 → Wave 1 → Wave 2 items (in any order) → Wave 3.</p>
+  <p>Waves 0-2 can all be shipped without the learner ever noticing a "new version." They'll just feel that Visions practice is more varied and targeted. Wave 3 is the only one that adds a visible new feature.</p>
+</div>
+
+</body>
+</html>

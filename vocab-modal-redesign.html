@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vocabulary Modal — Information Architecture Redesign</title>
+<style>
+  :root {
+    --bg: #0f0f14; --surface: #1a1a24; --surface2: #22222f;
+    --border: #2a2a3a; --text: #e0e0e8; --muted: #8888a0;
+    --gold: #c8a050; --red: #ef4444; --green: #10b981; --cyan: #22d3ee; --violet: #8b5cf6; --orange: #f97316; --teal: #14b8a6; --rose: #f43f5e;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.65; padding: 2rem; max-width: 960px; margin: 0 auto; }
+  h1 { font-size: 1.7rem; font-weight: 700; margin-bottom: 0.3rem; background: linear-gradient(135deg, var(--gold), var(--teal)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .subtitle { color: var(--muted); margin-bottom: 2.5rem; font-size: 0.9rem; }
+  h2 { font-size: 1.15rem; font-weight: 600; margin: 2.5rem 0 0.75rem; padding-bottom: 0.4rem; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 0.95rem; font-weight: 600; margin: 1.25rem 0 0.5rem; }
+  .box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; margin-bottom: 1rem; }
+  .box p { font-size: 0.88rem; margin-bottom: 0.5rem; }
+  .box p:last-child { margin-bottom: 0; }
+  .diag { border-left: 4px solid var(--red); } .diag strong { color: #fca5a5; }
+  .idea { border-left: 4px solid var(--cyan); } .idea strong { color: #67e8f9; }
+  .impl { border-left: 4px solid var(--green); } .impl strong { color: #6ee7b7; }
+  .ux { border-left: 4px solid var(--violet); } .ux strong { color: #c4b5fd; }
+
+  /* Mock modal styles */
+  .mock { background: #0e0b08; border: 1px solid rgba(200,160,80,0.2); border-radius: 16px; max-width: 380px; margin: 1rem auto; overflow: hidden; box-shadow: 0 8px 48px rgba(0,0,0,0.6); }
+  .mock-header { padding: 1rem 1.25rem 0.5rem; display: flex; align-items: center; gap: 0.75rem; }
+  .mock-hanzi { font-family: "Noto Serif SC", serif; font-size: 2.8rem; color: #e8c868; line-height: 1; text-shadow: 0 0 24px rgba(232,200,104,0.3); }
+  .mock-info { flex: 1; }
+  .mock-pinyin { color: var(--gold); font-size: 1rem; letter-spacing: 0.15em; }
+  .mock-english { color: #a89070; font-size: 0.82rem; }
+  .mock-badges { padding: 0 1.25rem 0.5rem; display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center; }
+  .mock-badge { font-size: 0.65rem; font-weight: 600; padding: 0.15em 0.45em; border-radius: 3px; }
+  .mock-nav { display: flex; gap: 0; border-bottom: 1px solid rgba(200,160,80,0.12); margin: 0 0.75rem; }
+  .mock-tab { flex: 1; text-align: center; padding: 0.5rem 0.25rem; font-size: 0.7rem; color: #6a5a4a; cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s; letter-spacing: 0.04em; }
+  .mock-tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+  .mock-tab:hover { color: #a89070; }
+  .mock-content { padding: 0.75rem 1rem 1rem; min-height: 180px; }
+  .mock-section { margin-bottom: 0.6rem; }
+  .mock-section-label { font-size: 0.65rem; color: #6a5a4a; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; margin-bottom: 0.35rem; }
+  .mock-ex { background: rgba(40,30,20,0.6); border: 1px solid rgba(100,80,60,0.2); border-radius: 8px; padding: 0.5rem 0.65rem; margin-bottom: 0.4rem; }
+  .mock-ex .zh { font-size: 0.82rem; color: #e0d8c8; }
+  .mock-ex .py { font-size: 0.72rem; color: rgba(200,160,80,0.5); }
+  .mock-ex .en { font-size: 0.72rem; color: #7a6a5a; }
+  .mock-chip { display: inline-flex; align-items: center; gap: 0.3rem; background: rgba(60,45,30,0.5); border: 1px solid rgba(100,80,60,0.25); border-radius: 6px; padding: 0.3rem 0.5rem; font-size: 0.72rem; color: #b0a080; cursor: pointer; }
+  .mock-chip:hover { border-color: rgba(200,160,80,0.4); color: #e8c868; }
+  .mock-stat-row { display: flex; gap: 0.5rem; margin-bottom: 0.35rem; align-items: center; }
+  .mock-stat-label { font-size: 0.7rem; color: #6a5a4a; width: 5.5rem; flex-shrink: 0; }
+  .mock-stat-bar { flex: 1; height: 6px; background: rgba(60,45,30,0.5); border-radius: 3px; overflow: hidden; }
+  .mock-stat-fill { height: 100%; border-radius: 3px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin: 0.75rem 0; }
+  th, td { padding: 0.5rem 0.65rem; text-align: left; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  tr:last-child td { border-bottom: none; }
+</style>
+</head>
+<body>
+
+<h1>Vocabulary Modal Redesign</h1>
+<p class="subtitle">Scaling word-level information from "packed" to "infinite" without clutter</p>
+
+<!-- ════════════════════════════════════════ -->
+<h2>The Problem</h2>
+
+<div class="box diag">
+  <p><strong>The modal is already carrying 12 distinct content types</strong> — and we haven't added radicals, per-skill SRS detail, speed data, confusedWith drill history, tone sandhi notes, or collocations yet. The current solution (collapsible dropdowns) works for 3-4 sections. At 8+, it becomes an accordion nightmare — the user scrolls through a wall of collapsed headers hunting for the one thing they want.</p>
+</div>
+
+<div class="box diag">
+  <p><strong>Current content inventory (full detail modal):</strong></p>
+  <p>Identity: hanzi, pinyin, english, audio, HSK badge, type badge, register, mastery dots, topic tags, measure word. Character breakdown (collapsible). Example sentences (with vt/vi grouping, object highlighting, per-sentence audio). Separable verb grammar (collapsible). Particle grammar (collapsible). Preposition grammar (collapsible). Synonyms. Antonyms. Related numbers. Families (collapsible). Other meanings. Confusables (collapsible).</p>
+  <p><strong>What we want to add:</strong> Radical/component data. Per-skill SRS bars (recall, recognition, listening, production, phonetics — with speed, ease, next review). confusedWith history. Context performance (isolation vs sentence). Tone sandhi notes. Collocations. Usage notes/register guidance.</p>
+  <p>That's <strong>~20 content types</strong>. No amount of dropdowns will save you.</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h2>The Solution: Fixed Header + Tabbed Panes</h2>
+
+<div class="box idea">
+  <p><strong>The insight:</strong> Users open the word modal for different reasons at different times. "What does this word mean?" is a different intent than "How is my SRS doing on this word?" is different from "What words are related to this?" No single view should try to answer all of these simultaneously.</p>
+  <p><strong>The structure:</strong> A sticky identity header (always visible, never scrolls away) + 4 tabbed content panes below. Each pane answers one question. Tabs only appear if they have content — a simple word with no grammar notes and no relationships might show only 2 tabs.</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h3>Portrait Mockup</h3>
+
+<div class="mock">
+  <!-- Header — always visible -->
+  <div class="mock-header">
+    <div class="mock-hanzi">吃</div>
+    <div class="mock-info">
+      <div class="mock-pinyin">chī</div>
+      <div class="mock-english">to eat</div>
+    </div>
+    <div style="display:flex; gap:0.35rem; flex-direction: column; align-items: center;">
+      <div style="width:28px; height:28px; border-radius:50%; background:rgba(60,45,30,0.6); display:flex; align-items:center; justify-content:center; font-size:0.8rem; cursor:pointer;">🔊</div>
+      <div style="font-size:0.55rem; color:#6a5a4a;">✕</div>
+    </div>
+  </div>
+  <div class="mock-badges">
+    <span class="mock-badge" style="background:rgba(74,138,46,0.3); color:#86efac;">HSK 1</span>
+    <span class="mock-badge" style="background:rgba(200,160,80,0.15); color:#c8a050;">Verb</span>
+    <span style="display:flex; gap:2px; align-items:center; margin-left:auto;">
+      <span style="font-size:0.6rem; color:#6a5a4a;">Mastery</span>
+      <span style="width:6px; height:6px; border-radius:50%; background:#86efac;"></span>
+      <span style="width:6px; height:6px; border-radius:50%; background:#86efac;"></span>
+      <span style="width:6px; height:6px; border-radius:50%; background:#86efac;"></span>
+      <span style="width:6px; height:6px; border-radius:50%; background:#3a3530;"></span>
+      <span style="width:6px; height:6px; border-radius:50%; background:#3a3530;"></span>
+    </span>
+  </div>
+
+  <!-- Tab navigation -->
+  <div class="mock-nav">
+    <div class="mock-tab active">Use</div>
+    <div class="mock-tab">Build</div>
+    <div class="mock-tab">Link</div>
+    <div class="mock-tab">Track</div>
+  </div>
+
+  <!-- Tab content (showing "Use" tab) -->
+  <div class="mock-content">
+    <div class="mock-section">
+      <div class="mock-section-label">Examples</div>
+      <div class="mock-ex">
+        <div class="zh">我<span style="color:#fbbf24; font-weight:600;">吃</span><span style="color:#67e8f9;">苹果</span>。</div>
+        <div class="py">wǒ chī píngguǒ.</div>
+        <div class="en">I eat an apple.</div>
+      </div>
+      <div class="mock-ex">
+        <div class="zh">你<span style="color:#fbbf24; font-weight:600;">吃</span><span style="color:#67e8f9;">饭</span>了吗？</div>
+        <div class="py">nǐ chī fàn le ma?</div>
+        <div class="en">Have you eaten?</div>
+      </div>
+    </div>
+    <div class="mock-section">
+      <div class="mock-section-label">Measure word</div>
+      <div style="display:flex; gap:0.4rem; align-items:center;">
+        <span class="mock-chip" style="border-color:rgba(20,184,166,0.3);">
+          <span style="font-family:'Noto Serif SC',serif; color:#5eead4; font-weight:600;">顿</span>
+          <span style="color:#5eead4; opacity:0.6;">dùn</span>
+          <span style="color:#6a5a4a;">meal (一顿饭)</span>
+        </span>
+      </div>
+    </div>
+    <div class="mock-section">
+      <div class="mock-section-label">Topic</div>
+      <div style="display:flex; gap:0.3rem; flex-wrap:wrap;">
+        <span class="mock-chip">🍜 Food</span>
+        <span class="mock-chip">🏠 Daily life</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Second mockup showing "Build" tab -->
+<div class="mock">
+  <div class="mock-header">
+    <div class="mock-hanzi" style="font-size:2.4rem;">帮助</div>
+    <div class="mock-info">
+      <div class="mock-pinyin">bāngzhù</div>
+      <div class="mock-english">to help; help</div>
+    </div>
+    <div style="width:28px; height:28px; border-radius:50%; background:rgba(60,45,30,0.6); display:flex; align-items:center; justify-content:center; font-size:0.8rem;">🔊</div>
+  </div>
+  <div class="mock-badges">
+    <span class="mock-badge" style="background:rgba(46,122,154,0.3); color:#7dd3fc;">HSK 2</span>
+    <span class="mock-badge" style="background:rgba(200,160,80,0.15); color:#c8a050;">Verb</span>
+  </div>
+  <div class="mock-nav">
+    <div class="mock-tab">Use</div>
+    <div class="mock-tab active">Build</div>
+    <div class="mock-tab">Link</div>
+    <div class="mock-tab">Track</div>
+  </div>
+  <div class="mock-content">
+    <div class="mock-section">
+      <div class="mock-section-label">Character Breakdown</div>
+      <div style="display:flex; gap:0.4rem; align-items:center;">
+        <div style="background:rgba(40,30,20,0.6); border:1px solid rgba(100,80,60,0.2); border-radius:8px; padding:0.35rem 0.6rem; text-align:center;">
+          <div style="color:#fff; font-size:1rem; font-weight:600;">帮</div>
+          <div style="color:#7a6a5a; font-size:0.65rem;">assist</div>
+        </div>
+        <span style="color:#5a4a3a;">+</span>
+        <div style="background:rgba(40,30,20,0.6); border:1px solid rgba(100,80,60,0.2); border-radius:8px; padding:0.35rem 0.6rem; text-align:center;">
+          <div style="color:#fff; font-size:1rem; font-weight:600;">助</div>
+          <div style="color:#7a6a5a; font-size:0.65rem;">aid</div>
+        </div>
+      </div>
+    </div>
+    <div class="mock-section">
+      <div class="mock-section-label">Components</div>
+      <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+        <span class="mock-chip">
+          <span style="font-family:'Noto Serif SC',serif; font-size:1rem; color:#c8a050;">帛</span>
+          <span style="color:#7a6a5a;">silk → value/wealth</span>
+        </span>
+        <span class="mock-chip">
+          <span style="font-family:'Noto Serif SC',serif; font-size:1rem; color:#c8a050;">力</span>
+          <span style="color:#7a6a5a;">strength/power</span>
+        </span>
+      </div>
+    </div>
+    <div class="mock-section">
+      <div class="mock-section-label">Tone Notes</div>
+      <div style="background:rgba(40,30,20,0.6); border:1px solid rgba(100,80,60,0.2); border-radius:8px; padding:0.45rem 0.65rem; font-size:0.75rem; color:#a89070;">
+        1st + 4th tone. No sandhi changes. The 助 is naturally strong and falling.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Third mockup showing "Track" tab -->
+<div class="mock">
+  <div class="mock-header">
+    <div class="mock-hanzi">水</div>
+    <div class="mock-info">
+      <div class="mock-pinyin">shuǐ</div>
+      <div class="mock-english">water</div>
+    </div>
+    <div style="width:28px; height:28px; border-radius:50%; background:rgba(60,45,30,0.6); display:flex; align-items:center; justify-content:center; font-size:0.8rem;">🔊</div>
+  </div>
+  <div class="mock-badges">
+    <span class="mock-badge" style="background:rgba(74,138,46,0.3); color:#86efac;">HSK 1</span>
+    <span class="mock-badge" style="background:rgba(200,160,80,0.15); color:#c8a050;">Noun</span>
+  </div>
+  <div class="mock-nav">
+    <div class="mock-tab">Use</div>
+    <div class="mock-tab">Build</div>
+    <div class="mock-tab">Link</div>
+    <div class="mock-tab active">Track</div>
+  </div>
+  <div class="mock-content">
+    <div class="mock-section">
+      <div class="mock-section-label">Skill Mastery</div>
+      <div class="mock-stat-row">
+        <div class="mock-stat-label">Recall</div>
+        <div class="mock-stat-bar"><div class="mock-stat-fill" style="width:80%; background:linear-gradient(90deg,#22c55e,#86efac);"></div></div>
+        <span style="font-size:0.65rem; color:#86efac; width:2.5rem; text-align:right;">Strong</span>
+      </div>
+      <div class="mock-stat-row">
+        <div class="mock-stat-label">Recognition</div>
+        <div class="mock-stat-bar"><div class="mock-stat-fill" style="width:90%; background:linear-gradient(90deg,#22c55e,#86efac);"></div></div>
+        <span style="font-size:0.65rem; color:#86efac; width:2.5rem; text-align:right;">Strong</span>
+      </div>
+      <div class="mock-stat-row">
+        <div class="mock-stat-label">Listening</div>
+        <div class="mock-stat-bar"><div class="mock-stat-fill" style="width:45%; background:linear-gradient(90deg,#f59e0b,#fbbf24);"></div></div>
+        <span style="font-size:0.65rem; color:#fbbf24; width:2.5rem; text-align:right;">Learning</span>
+      </div>
+      <div class="mock-stat-row">
+        <div class="mock-stat-label">Production</div>
+        <div class="mock-stat-bar"><div class="mock-stat-fill" style="width:20%; background:linear-gradient(90deg,#ef4444,#f87171);"></div></div>
+        <span style="font-size:0.65rem; color:#f87171; width:2.5rem; text-align:right;">Weak</span>
+      </div>
+      <div class="mock-stat-row">
+        <div class="mock-stat-label">Phonetics</div>
+        <div class="mock-stat-bar"><div class="mock-stat-fill" style="width:60%; background:linear-gradient(90deg,#f59e0b,#fbbf24);"></div></div>
+        <span style="font-size:0.65rem; color:#fbbf24; width:2.5rem; text-align:right;">Good</span>
+      </div>
+    </div>
+    <div class="mock-section">
+      <div class="mock-section-label">Speed</div>
+      <div style="display:flex; gap:0.75rem;">
+        <div style="text-align:center;">
+          <div style="font-size:1.2rem; font-weight:700; color:#86efac;">0.8s</div>
+          <div style="font-size:0.6rem; color:#6a5a4a;">Recognition</div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:1.2rem; font-weight:700; color:#fbbf24;">2.1s</div>
+          <div style="font-size:0.6rem; color:#6a5a4a;">Recall</div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:1.2rem; font-weight:700; color:#f87171;">3.4s</div>
+          <div style="font-size:0.6rem; color:#6a5a4a;">Listening</div>
+        </div>
+      </div>
+    </div>
+    <div class="mock-section">
+      <div class="mock-section-label">Often confused with</div>
+      <div style="display:flex; gap:0.4rem;">
+        <span class="mock-chip">
+          <span style="font-family:'Noto Serif SC',serif; color:#fbbf24; font-size:0.9rem;">冰</span>
+          <span>bīng (ice)</span>
+          <span style="color:#f87171; font-size:0.6rem;">7×</span>
+        </span>
+      </div>
+    </div>
+    <div class="mock-section">
+      <div style="display:flex; gap:0.75rem;">
+        <div style="text-align:center;">
+          <div style="font-size:0.65rem; color:#6a5a4a;">First Seen</div>
+          <div style="font-size:0.78rem; color:#a89070;">12 Mar</div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:0.65rem; color:#6a5a4a;">Reviews</div>
+          <div style="font-size:0.78rem; color:#a89070;">24</div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:0.65rem; color:#6a5a4a;">Next Due</div>
+          <div style="font-size:0.78rem; color:#a89070;">Tomorrow</div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:0.65rem; color:#6a5a4a;">Context</div>
+          <div style="font-size:0.78rem; color:#86efac;">72%</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h2>Tab Design: The Four Panes</h2>
+
+<div class="box idea">
+  <p><strong>Each tab answers one question. The tab names are short, evocative, and non-technical.</strong></p>
+</div>
+
+<table>
+  <tr><th>Tab</th><th>Question It Answers</th><th>Contains</th></tr>
+  <tr>
+    <td style="color:var(--gold); font-weight:600;">Use</td>
+    <td>"How do I use this word?"</td>
+    <td>Example sentences (vt/vi grouped, audio). Measure word. Topic tags. Collocations (new). Usage notes / register guidance.</td>
+  </tr>
+  <tr>
+    <td style="color:var(--teal); font-weight:600;">Build</td>
+    <td>"How is this word built?"</td>
+    <td>Character breakdown. Radical/component data (new). Tone notes + sandhi (new). Separable verb grammar. Particle grammar. Preposition grammar.</td>
+  </tr>
+  <tr>
+    <td style="color:var(--violet); font-weight:600;">Link</td>
+    <td>"What's connected to this word?"</td>
+    <td>Synonyms. Antonyms. Other meanings (same hanzi). Families. Related numbers. Confusables ("looks like").</td>
+  </tr>
+  <tr>
+    <td style="color:var(--orange); font-weight:600;">Track</td>
+    <td>"How am I doing with this word?"</td>
+    <td>Per-skill mastery bars (5 skills). Speed data. confusedWith history (new). Context performance (new). First seen / total reviews / next due / trend.</td>
+  </tr>
+</table>
+
+<!-- ════════════════════════════════════════ -->
+<h2>Why This Works</h2>
+
+<div class="box impl">
+  <p><strong>1. Infinite scalability.</strong> Each pane is independently scrollable. Adding "collocations" to the Use tab or "writing skill" to the Track tab doesn't affect any other pane. You can keep adding content types for years without redesigning the modal.</p>
+</div>
+
+<div class="box impl">
+  <p><strong>2. Zero-scroll default view.</strong> The Use tab (default) shows examples + measure word + topics. For most words, this fits on one screen with no scrolling. The user sees immediately useful content without hunting. The current modal requires scrolling past identity → badges → breakdown → divider → examples just to reach the first actionable content.</p>
+</div>
+
+<div class="box impl">
+  <p><strong>3. Tabs are self-documenting.</strong> "Use / Build / Link / Track" is instantly understandable. Unlike collapsed sections (where the user has to mentally parse "Character Breakdown," "Separable Verb," "Also Appears As," "Looks Like" to figure out which to open), the 4 tabs group content by <em>intent</em>. The user thinks "I want to see my progress" and taps Track — they don't need to know what "confusedWith" or "ease factor" means.</p>
+</div>
+
+<div class="box impl">
+  <p><strong>4. Conditional tabs.</strong> Not every word has content for every tab. If a word has no grammar notes, no breakdown, and no radicals, the Build tab simply doesn't appear. A simple single-character HSK 1 word might show only Use and Track. A complex particle like 了 might show all four. The tab bar adapts to the word's richness.</p>
+</div>
+
+<div class="box impl">
+  <p><strong>5. Dropdowns survive <em>within</em> tabs.</strong> Dropdowns aren't eliminated — they're relocated. Within the Link tab, families can still be collapsible (they have sub-groups). Within Build, separable verb examples can still expand. But there are at most 2-3 collapsibles per pane, not 8. Each pane is simple enough that dropdowns work again.</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h2>The Header: What Stays Fixed</h2>
+
+<div class="box ux">
+  <p><strong>The header is the identity card. It never changes between tabs.</strong> It contains only what you always need to see: hanzi (large), pinyin, english, audio button, close button, and a single row of badges (HSK level + type + mastery dots). That's it.</p>
+  <p><strong>What moves out of the header:</strong> Topics tags → Use tab. Measure word → Use tab. Character breakdown → Build tab. These are detail, not identity. Putting them in the header was a symptom of "nowhere else to put them" — tabs give them a proper home.</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h2>Landscape Layout</h2>
+
+<div class="box idea">
+  <p><strong>Current landscape:</strong> Two-pane — identity + relationships on the left, examples + grammar on the right. This breaks down as content grows because both panes get long.</p>
+  <p><strong>New landscape:</strong> The header spans the full width (compact horizontal bar). Below it, the 4 tabs control a single content area that uses the full width. For wide screens, the content area can use a 2-column layout within the active tab — e.g., examples on the left, measure word + topics on the right within the Use tab.</p>
+  <p>This is simpler and more scalable than the current split-pane approach.</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h2>Quick-Look Sheet → Full Modal Transition</h2>
+
+<div class="box idea">
+  <p><strong>Current quick-look bottom sheet</strong> shows: hanzi, pinyin, english, 4 skill rows, stats, "See full card →". This is actually well-designed already — it's the right amount for a quick glance.</p>
+  <p><strong>Enhancement:</strong> The "See full card →" link could specify which tab to open based on context. If the user tapped from the Vocabulary grid → open to Use tab (default). If they long-pressed a word during a Visions review → open to Track tab. If they tapped a confusable → open to Link tab. The entry point determines the default tab, saving one tap.</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h2>Content Distribution — Full Mapping</h2>
+
+<table>
+  <tr><th>Content Type</th><th>Current Location</th><th>New Tab</th><th>Notes</th></tr>
+  <tr><td>Hanzi / Pinyin / English / Audio</td><td>Header</td><td>Header (stays)</td><td>Always visible</td></tr>
+  <tr><td>HSK badge / Type badge / Register</td><td>Header</td><td>Header (stays)</td><td>Compact badge row</td></tr>
+  <tr><td>Mastery dots</td><td>Header</td><td>Header (stays)</td><td>Quick-glance indicator</td></tr>
+  <tr><td>Topic tags</td><td>Header</td><td><strong>Use</strong></td><td>Context for how the word is used</td></tr>
+  <tr><td>Measure word</td><td>Header</td><td><strong>Use</strong></td><td>Part of "how to use this noun"</td></tr>
+  <tr><td>Example sentences</td><td>Content pane</td><td><strong>Use</strong></td><td>Primary Use content</td></tr>
+  <tr><td>Collocations (new)</td><td>—</td><td><strong>Use</strong></td><td>"常 + [verb]" patterns</td></tr>
+  <tr><td>Usage notes (new)</td><td>—</td><td><strong>Use</strong></td><td>Register, formality, common mistakes</td></tr>
+  <tr><td>Character breakdown</td><td>Header (collapsible)</td><td><strong>Build</strong></td><td>How the word is composed</td></tr>
+  <tr><td>Radical/component data (new)</td><td>—</td><td><strong>Build</strong></td><td>What radicals appear, their meaning</td></tr>
+  <tr><td>Tone notes + sandhi (new)</td><td>—</td><td><strong>Build</strong></td><td>Pronunciation construction details</td></tr>
+  <tr><td>Separable verb grammar</td><td>Content (collapsible)</td><td><strong>Build</strong></td><td>How the verb splits</td></tr>
+  <tr><td>Particle grammar</td><td>Content (collapsible)</td><td><strong>Build</strong></td><td>How the particle works</td></tr>
+  <tr><td>Preposition grammar</td><td>Content (collapsible)</td><td><strong>Build</strong></td><td>How the preposition works</td></tr>
+  <tr><td>Synonyms</td><td>Left pane / below</td><td><strong>Link</strong></td><td>Word relationships</td></tr>
+  <tr><td>Antonyms</td><td>Left pane / below</td><td><strong>Link</strong></td><td>Word relationships</td></tr>
+  <tr><td>Other meanings</td><td>Left pane / below</td><td><strong>Link</strong></td><td>Same hanzi, different sense</td></tr>
+  <tr><td>Families (thematic groups)</td><td>Left pane / below</td><td><strong>Link</strong></td><td>Thematic connections</td></tr>
+  <tr><td>Related numbers</td><td>Left pane / below</td><td><strong>Link</strong></td><td>Number family</td></tr>
+  <tr><td>Confusables ("looks like")</td><td>Left pane / below</td><td><strong>Link</strong></td><td>Visual similarity</td></tr>
+  <tr><td>Per-skill mastery bars (new detail)</td><td>Quick-look only</td><td><strong>Track</strong></td><td>5 skills with visual bars</td></tr>
+  <tr><td>Speed data (new)</td><td>—</td><td><strong>Track</strong></td><td>Response time per skill</td></tr>
+  <tr><td>confusedWith history (new)</td><td>—</td><td><strong>Track</strong></td><td>Which words cause mix-ups</td></tr>
+  <tr><td>Context performance (new)</td><td>—</td><td><strong>Track</strong></td><td>Isolation vs sentence accuracy</td></tr>
+  <tr><td>First seen / Reviews / Trend</td><td>Quick-look stats</td><td><strong>Track</strong></td><td>Timeline data</td></tr>
+  <tr><td>Next due date (new)</td><td>—</td><td><strong>Track</strong></td><td>When this word comes up again</td></tr>
+</table>
+
+<!-- ════════════════════════════════════════ -->
+<h2>Interaction Details</h2>
+
+<div class="box ux">
+  <p><strong>Tab memory:</strong> Remember the last-active tab per session. If you open 水, check Track, close, then open 火, it opens to Track too. The user is probably doing a review pass — respect their intent.</p>
+</div>
+
+<div class="box ux">
+  <p><strong>Swipe navigation:</strong> Keep the current left/right swipe to navigate between words. The tabs should <em>not</em> respond to horizontal swipe (since that conflicts with word navigation). Tabs are tap-only.</p>
+</div>
+
+<div class="box ux">
+  <p><strong>Tab indicators:</strong> A subtle dot or number badge on tabs that have "notable" content. The Link tab could show a small count ("3") indicating 3 relationship types available. The Track tab could show a red dot if any skill is below "Learning" threshold. This guides attention without requiring the user to check every tab.</p>
+</div>
+
+<div class="box ux">
+  <p><strong>Cross-tab navigation:</strong> Tapping a synonym in the Link tab opens that word's modal (already works). The new modal should open to the same tab — if you're exploring links, you want to keep seeing links.</p>
+</div>
+
+<div class="box ux">
+  <p><strong>Empty states:</strong> If a tab has no content yet, show a graceful message: "No relationships discovered yet" (Link) or "Study this word in Visions to start tracking" (Track). These double as soft nudges toward other modes.</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h2>Migration Path</h2>
+
+<div class="box impl">
+  <p><strong>This is a refactor, not a rewrite.</strong> All the render functions (renderSynonyms, renderAntonyms, renderFamilies, renderNumbers, renderOtherMeanings, renderConfusables) already exist as isolated functions. The example sentence renderer is already self-contained. The grammar sections (separable verb, particle, preposition) are already collapsible blocks. Moving them into tabs is a matter of wrapping them in conditional renders based on the active tab — not rebuilding them.</p>
+  <p><strong>Step 1:</strong> Add a tab state variable and the tab bar UI. Wrap existing content in tab conditionals. Everything moves, nothing is rebuilt.</p>
+  <p><strong>Step 2:</strong> Move topic tags and measure word from header into Use tab. Move breakdown from header into Build tab.</p>
+  <p><strong>Step 3:</strong> Build Track tab using data already in srsMap (the quick-look sheet already reads all of this — just present it differently).</p>
+  <p><strong>Step 4:</strong> Add new content (radicals, speed, confusedWith) into their respective tabs incrementally.</p>
+  <p style="color:var(--muted); font-size:0.82rem;">Estimated effort: 1-2 days for the tab infrastructure + content migration. New content types added incrementally after that.</p>
+</div>
+
+</body>
+</html>

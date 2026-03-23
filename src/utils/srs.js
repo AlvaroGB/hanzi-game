@@ -446,7 +446,7 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredS
             pinyin: wordA.pinyin,
             hsk: wordA.hsk || 0,
             _drillType: 'phonetics',
-            _phonCard: { type: 'toneDiscrim', wordA, wordB, targetId },
+            _phonCard: { type: 'toneDiscrim', wordA, wordB, targetId, typeLabel: `${wordA.hanzi} (${wordA.pinyin}) vs ${wordB.hanzi} (${wordB.pinyin})` },
             _secondaryId: wordB.id,
           });
         }
@@ -472,8 +472,301 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredS
         }
       }
 
+      // Format E — Tone Sandhi pairs (1 card, gated by sandhiUnlocked)
+      if (drillData.sandhiUnlocked && drillData.sandhiPairs?.length > 0) {
+        const pair = drillData.sandhiPairs[Math.floor(Math.random() * drillData.sandhiPairs.length)];
+        phonCards.push({
+          id: pair.id,
+          hanzi: pair.hanzi,
+          english: pair.english,
+          pinyin: pair.writtenPinyin,
+          hsk: 0,
+          _drillType: 'phonetics',
+          _phonCard: pair,
+        });
+      }
+
+      // Format F — 一/不 sandhi rules (1 card, gated by sandhiUnlocked)
+      if (drillData.sandhiUnlocked && drillData.sandhiRules?.length > 0) {
+        const rule = drillData.sandhiRules[Math.floor(Math.random() * drillData.sandhiRules.length)];
+        phonCards.push({
+          id: rule.id,
+          hanzi: rule.combinedHanzi,
+          english: rule.contextEnglish,
+          pinyin: rule.writtenPinyin,
+          hsk: 0,
+          _drillType: 'phonetics',
+          _phonCard: rule,
+        });
+      }
+
       if (phonCards.length > 0) {
         batches.push({ skill: 'phonetics', mode: 'phonetics', cards: phonCards });
+      }
+    }
+
+    // ── Character Discrimination bonus: target word vs visual look-alike ──
+    // Triggered when confusedWith data exists OR statically via confusableMap.
+    // Max 1 card per session so it doesn't crowd out core drills.
+    if (drillData.confusableMap) {
+      const { confusableMap } = drillData;
+
+      // Build hanzi → first vocab lookup from allVocab (in-scope parameter)
+      const hanziToFirstVocab = new Map();
+      allVocab.forEach(v => { if (!hanziToFirstVocab.has(v.hanzi)) hanziToFirstVocab.set(v.hanzi, v); });
+
+      const discPool = studied.filter(v => {
+        if (coreIds.has(v.id)) return false;
+        const confSet = confusableMap.get(v.hanzi);
+        return confSet && confSet.size > 0;
+      });
+
+      const discScored = discPool.map(v => {
+        const entry = srsMap[v.id];
+        const recCard = getSkillCard(entry, 'recognition');
+        const overdueDays = (now - (recCard.nextReview || 0)) / 86400000;
+        // Priority boost when the learner has actually confused this word with something
+        const confusedBonus = (isMultiEntry(entry) && entry.confusedWith &&
+          Object.values(entry.confusedWith).some(c => c >= 1)) ? 4 : 0;
+        return { v, score: overdueDays + confusedBonus + Math.random() * 0.3 };
+      }).sort((a, b) => b.score - a.score);
+
+      const discCards = [];
+      for (const { v } of discScored) {
+        if (discCards.length >= 1) break;
+        const confSet = confusableMap.get(v.hanzi);
+        if (!confSet || confSet.size === 0) continue;
+        const foilChars = [...confSet];
+        // Prefer in-vocab foils (richer teaching moment)
+        const inVocabFoils = foilChars.filter(fc => hanziToFirstVocab.has(fc));
+        const foilChar = inVocabFoils.length > 0
+          ? inVocabFoils[Math.floor(Math.random() * inVocabFoils.length)]
+          : foilChars[Math.floor(Math.random() * foilChars.length)];
+        const foilVocab = hanziToFirstVocab.get(foilChar) || null;
+        discCards.push({
+          ...v,
+          _drillType: 'charDisc',
+          _foilChar: foilChar,
+          _foilVocab: foilVocab,
+          _targetOnLeft: Math.random() < 0.5,
+        });
+        coreIds.add(v.id);
+      }
+
+      if (discCards.length > 0) {
+        batches.push({ skill: 'recognition', mode: 'charDisc', cards: discCards });
+      }
+    }
+
+    // ── Radical Quiz bonus: "What does 氵 mean?" / "Which char contains 氵?" ──
+    // Appears when 5+ studied words share a radical.  Max 1 per session.
+    if (drillData.radicalDefs && drillData.getRadicalsForChar) {
+      const { radicalDefs, getRadicalsForChar: getRadicals } = drillData;
+
+      // Tally studied vocab per radical key
+      const radicalVocab = new Map(); // radicalKey → [vocab, ...]
+      studied.forEach(v => {
+        getRadicals(v.hanzi).forEach(k => {
+          if (!radicalVocab.has(k)) radicalVocab.set(k, []);
+          radicalVocab.get(k).push(v);
+        });
+      });
+
+      // Eligible radicals: 5+ studied chars AND defined in radicalDefs
+      const eligible = [...radicalVocab.entries()]
+        .filter(([k, vList]) => vList.length >= 5 && radicalDefs[k])
+        .sort(() => Math.random() - 0.5);
+
+      if (eligible.length > 0) {
+        const [radKey, vocabList] = eligible[0];
+        const def = radicalDefs[radKey];
+
+        // Representative vocab: most-overdue recognition, not already a core card
+        const rep = vocabList
+          .filter(v => !coreIds.has(v.id))
+          .sort((a, b) => {
+            const aNext = getSkillCard(srsMap[a.id], 'recognition').nextReview || 0;
+            const bNext = getSkillCard(srsMap[b.id], 'recognition').nextReview || 0;
+            return aNext - bNext; // lowest nextReview = most overdue
+          })[0];
+
+        if (rep) {
+          const questionType = Math.random() < 0.5 ? 'meaning' : 'identify';
+          let radCard = null;
+
+          if (questionType === 'meaning') {
+            // 4 choices: correct + 3 wrong meanings from other radicals
+            const wrongKeys = Object.keys(radicalDefs)
+              .filter(k => k !== radKey)
+              .sort(() => Math.random() - 0.5)
+              .slice(0, 3);
+            const choices = [def.meaning, ...wrongKeys.map(k => radicalDefs[k].meaning)]
+              .sort(() => Math.random() - 0.5);
+            radCard = {
+              ...rep,
+              _drillType: 'radicalQuiz',
+              _radicalKey: radKey,
+              _radicalDef: def,
+              _questionType: 'meaning',
+              _correctMeaning: def.meaning,
+              _choices: choices,
+            };
+          } else {
+            // identify: 3 chars — 1 correct (contains radical), 2 foils (don't)
+            const targetChar = vocabList[Math.floor(Math.random() * vocabList.length)].hanzi;
+            const foilVocab = studied
+              .filter(v => !getRadicals(v.hanzi).includes(radKey) && v.hanzi !== targetChar)
+              .sort(() => Math.random() - 0.5)
+              .slice(0, 2);
+            if (foilVocab.length >= 2) {
+              const options = [targetChar, foilVocab[0].hanzi, foilVocab[1].hanzi]
+                .sort(() => Math.random() - 0.5);
+              radCard = {
+                ...rep,
+                _drillType: 'radicalQuiz',
+                _radicalKey: radKey,
+                _radicalDef: def,
+                _questionType: 'identify',
+                _targetChar: targetChar,
+                _options: options,
+              };
+            }
+          }
+
+          if (radCard) {
+            coreIds.add(rep.id);
+            batches.push({ skill: 'recognition', mode: 'radicalQuiz', cards: [radCard] });
+          }
+        }
+      }
+    }
+
+    // ── Reading in Context bonus: sentence card for polysemous / context-weak words ──
+    // Trigger: recognition repetitions >= 3 (known in isolation) + contextHits < 3.
+    // Max 2 cards per session. Requires exampleSentences + vocabById in drillData.
+    if (drillData.exampleSentences && drillData.vocabById) {
+      const { exampleSentences, vocabById } = drillData;
+
+      // Build hanziToVocabs for distractor lookup
+      const hanziToVocabs = new Map();
+      allVocab.forEach(v => {
+        if (!hanziToVocabs.has(v.hanzi)) hanziToVocabs.set(v.hanzi, []);
+        hanziToVocabs.get(v.hanzi).push(v);
+      });
+
+      const contextPool = studied.filter(v => {
+        if (coreIds.has(v.id)) return false;
+        const entry = srsMap[v.id];
+        if (!isMultiEntry(entry)) return false;
+        const recCard = getSkillCard(entry, 'recognition');
+        if ((recCard.repetitions || 0) < 3) return false; // not solid enough in isolation
+        if (entry.context.contextHits >= 3) return false;  // already has context data
+        const sents = exampleSentences[v.id] || [];
+        // Need a short sentence (≤ 14 chars) that actually contains the hanzi
+        return sents.some(s => s.zh.includes(v.hanzi) && s.zh.length <= 14);
+      });
+
+      // Score: more overdue context → higher priority
+      const contextScored = contextPool.map(v => {
+        const entry = srsMap[v.id];
+        const ctxHits = entry.context.contextHits || 0;
+        const recReps = getSkillCard(entry, 'recognition').repetitions || 0;
+        return { v, score: recReps - ctxHits * 2 + Math.random() * 0.5 };
+      }).sort((a, b) => b.score - a.score);
+
+      const contextCards = [];
+      for (const { v } of contextScored) {
+        if (contextCards.length >= 2) break;
+
+        // Pick best sentence (prefer short, contains hanzi exactly once)
+        const sents = (exampleSentences[v.id] || [])
+          .filter(s => s.zh.includes(v.hanzi) && s.zh.length <= 14);
+        if (sents.length === 0) continue;
+        const sentence = sents.sort((a, b) => a.zh.length - b.zh.length)[0];
+
+        // Build 3 choices: correct + 2 distractors
+        const correctMeaning = v.english;
+        // Prefer sibling meanings (same hanzi, different vocab entry)
+        const siblings = (hanziToVocabs.get(v.hanzi) || [])
+          .filter(s => s.id !== v.id && s.english !== correctMeaning);
+        const distractorPool = siblings.length >= 1
+          ? siblings.map(s => s.english)
+          : allVocab.filter(x => x.id !== v.id && x.english !== correctMeaning)
+              .sort(() => Math.random() - 0.5)
+              .slice(0, 8)
+              .map(x => x.english);
+        const distractors = [...new Set(distractorPool)].slice(0, 2);
+        if (distractors.length < 2) continue; // can't make a valid question
+
+        const choices = [correctMeaning, ...distractors].sort(() => Math.random() - 0.5);
+
+        contextCards.push({
+          ...v,
+          _drillType: 'context',
+          _sentence: sentence,
+          _correctMeaning: correctMeaning,
+          _choices: choices,
+        });
+        coreIds.add(v.id);
+      }
+
+      if (contextCards.length > 0) {
+        batches.push({ skill: 'recognition', mode: 'context', cards: contextCards });
+      }
+    }
+
+    // ── Collocation bonus: curated pair → "which word fits?" ─────────────
+    // Trigger: both words in a curated pair have recognition repetitions >= 2.
+    // Requires collocationPairs + vocabById in drillData.  Max 1 card/session.
+    if (drillData.collocationPairs && drillData.vocabById) {
+      const { collocationPairs } = drillData;
+
+      // Build hanzi → vocab entry from studied words
+      const hanziToVocab = new Map();
+      for (const v of studied) {
+        if (!hanziToVocab.has(v.hanzi)) hanziToVocab.set(v.hanzi, v);
+      }
+
+      // Find eligible pairs: both words studied with recognition reps >= 2
+      const eligible = [];
+      for (const pair of collocationPairs) {
+        const correctVocab = hanziToVocab.get(pair.correctHanzi);
+        const foilVocab = hanziToVocab.get(pair.foilHanzi);
+        if (!correctVocab || !foilVocab) continue;
+
+        const correctRec = getSkillCard(srsMap[correctVocab.id], 'recognition');
+        const foilRec = getSkillCard(srsMap[foilVocab.id], 'recognition');
+        if ((correctRec.repetitions || 0) < 2) continue;
+        if ((foilRec.repetitions || 0) < 2) continue;
+
+        eligible.push({ pair, correctVocab, foilVocab });
+      }
+
+      if (eligible.length > 0) {
+        const { pair, correctVocab, foilVocab } =
+          eligible[Math.floor(Math.random() * eligible.length)];
+
+        const options = [
+          { hanzi: pair.correctHanzi, english: correctVocab.english },
+          { hanzi: pair.foilHanzi,    english: foilVocab.english },
+        ].sort(() => Math.random() - 0.5);
+
+        const colCard = {
+          ...correctVocab,
+          _drillType: 'collocation',
+          _sentence: {
+            zh: pair.sentence.replace('＿＿', pair.correctHanzi),
+            py: pair.pinyin,
+            en: pair.english,
+          },
+          _blankSentence: pair.sentence,
+          _correctHanzi:  pair.correctHanzi,
+          _correctMeaning: correctVocab.english,
+          _note: pair.note,
+          _options: options,
+        };
+        coreIds.add(correctVocab.id);
+        batches.push({ skill: 'recall', mode: 'collocation', cards: [colCard] });
       }
     }
   }
