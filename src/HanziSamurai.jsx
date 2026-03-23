@@ -12634,8 +12634,8 @@ export default function HanziSamurai() {
     const enrichment = getCardEnrichment(currentVocab);
     const antEnrichment = currentVocab?._antonymVocab ? getCardEnrichment(currentVocab._antonymVocab) : null;
 
-    // Listening mode auto-play
-    if (visionsMode === 'listening' && !visionsFlipped && currentVocab && visionsAutoPlayRef.current !== visionsIndex) {
+    // Listening mode auto-play — only once the drill intro is dismissed
+    if (visionsMode === 'listening' && !visionsFlipped && !visionsDrillIntro && currentVocab && visionsAutoPlayRef.current !== visionsIndex) {
       visionsAutoPlayRef.current = visionsIndex;
       const hanziToSpeak = currentVocab.hanzi;
       setTimeout(() => { if (gameState === 'visions') speakChinese(hanziToSpeak); }, 400);
@@ -13301,91 +13301,6 @@ export default function HanziSamurai() {
             )}
           </div>
         )}
-        {/* Example sentences */}
-        {showFullBack && (() => {
-          const exEnrichment = visionsMode === 'antonym' && antEnrichment ? antEnrichment : enrichment;
-          const exWord = visionsMode === 'antonym' && currentVocab._antonymVocab ? currentVocab._antonymVocab.hanzi : currentVocab.hanzi;
-          if (!exEnrichment.exampleSentences?.length) return null;
-          const hasUsageTags = exEnrichment.transitivity === 'vt/vi' && exEnrichment.exampleSentences.some(ex => ex.usage);
-          // Helper: highlight the studied term in amber within any sentence
-          const highlightTerm = (zh) => {
-            return highlightWordInSentence(zh, exWord).map((seg, i) =>
-              seg.highlighted ? <span key={i} className="text-amber-300 font-bold">{seg.text}</span> : <span key={i}>{seg.text}</span>
-            );
-          };
-          // Helper: highlight verb (amber) and extract object (cyan) for vt examples
-          const highlightVtZh = (zh) => {
-            const verb = exWord;
-            const vIdx = findWordIndex(zh, verb);
-            if (vIdx === -1) return zh;
-            const before = zh.slice(0, vIdx);
-            const after = zh.slice(vIdx + verb.length);
-            let rest = after;
-            const stopIdx = rest.search(/[，。？！；：]/);
-            if (stopIdx !== -1) rest = rest.slice(0, stopIdx);
-            rest = rest.replace(/^[了过着]+/, '');
-            if (/^[得在到向从]/.test(rest)) {
-              return <>{before}<span className="text-amber-300 font-bold">{verb}</span>{after}</>;
-            }
-            const compIdx = rest.search(/[得在到]/);
-            if (compIdx > 0) rest = rest.slice(0, compIdx);
-            rest = rest.replace(/[吧呢吗啊啦嘛了的]+$/, '');
-            rest = rest.trim();
-            if (rest.length > 0) {
-              const objStart = after.indexOf(rest);
-              return <>{before}<span className="text-amber-300 font-bold">{verb}</span>{after.slice(0, objStart)}<span className="text-cyan-300 font-medium">{rest}</span>{after.slice(objStart + rest.length)}</>;
-            }
-            return <>{before}<span className="text-amber-300 font-bold">{verb}</span>{after}</>;
-          };
-          if (hasUsageTags) {
-            const vtExamples = exEnrichment.exampleSentences.filter(ex => ex.usage === 'vt');
-            const viExamples = exEnrichment.exampleSentences.filter(ex => ex.usage === 'vi');
-            return (
-              <div className="space-y-2">
-                {vtExamples.length > 0 && (
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between px-1">
-                      <p className="text-[10px] md:text-xs text-amber-400/70 font-medium uppercase tracking-wider">With object <span className="text-cyan-400/60">(highlighted)</span></p>
-                      <button onClick={(e) => { e.stopPropagation(); setVtGrammarTip(true); }} className="text-[9px] md:text-[11px] text-stone-500 hover:text-stone-300 transition-colors underline decoration-dotted underline-offset-2">What's an object?</button>
-                    </div>
-                    {vtExamples.map((ex, i) => (
-                      <div key={`vt-${i}`} className="rounded-lg px-3 md:px-4 py-1.5 md:py-2.5 bg-stone-900/50 border border-stone-800/30 text-left">
-                        <p className="text-xs md:text-base text-white leading-snug">{highlightVtZh(ex.zh)}</p>
-                        {ex.py && <p className="text-[11px] md:text-sm text-amber-300/70 leading-snug">{ex.py}</p>}
-                        <p className="text-[12px] md:text-sm text-stone-300 leading-snug">{ex.en}</p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-                {viExamples.length > 0 && (
-                  <div className="space-y-1.5">
-                    <div className="flex items-center px-1">
-                      <p className="text-[10px] md:text-xs text-amber-400/70 font-medium uppercase tracking-wider">Without object</p>
-                    </div>
-                    {viExamples.map((ex, i) => (
-                      <div key={`vi-${i}`} className="rounded-lg px-3 md:px-4 py-1.5 md:py-2.5 bg-stone-900/50 border border-stone-800/30 text-left">
-                        <p className="text-xs md:text-base text-white leading-snug">{highlightTerm(ex.zh)}</p>
-                        {ex.py && <p className="text-[11px] md:text-sm text-amber-300/70 leading-snug">{ex.py}</p>}
-                        <p className="text-[12px] md:text-sm text-stone-300 leading-snug">{ex.en}</p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          }
-          return (
-            <div className="space-y-1.5">
-              {exEnrichment.exampleSentences.map((ex, i) => (
-                <div key={i} className="rounded-lg px-3 md:px-4 py-1.5 md:py-2.5 bg-stone-900/50 border border-stone-800/30 text-left">
-                  <p className="text-xs md:text-base text-white leading-snug">{highlightTerm(ex.zh)}</p>
-                  {ex.py && <p className="text-[11px] md:text-sm text-amber-300/70 leading-snug">{ex.py}</p>}
-                  <p className="text-[12px] md:text-sm text-stone-300 leading-snug">{ex.en}</p>
-                </div>
-              ))}
-            </div>
-          );
-        })()}
       </div>
     );
 
@@ -13409,8 +13324,7 @@ export default function HanziSamurai() {
         <div className="text-center w-full h-full flex flex-col items-center visions-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
           {frontBadges}
           <p className={`${hanziSizeClass} font-bold mb-1`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
-          <p className="text-base md:text-xl font-medium" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
-          <p className="text-sm md:text-base mb-1" style={{ color: '#f0e6d3' }}>{currentVocab.english}{currentVocab.register && currentVocab.register !== 'informal' && <span className="ml-1.5 text-[10px] md:text-xs px-1.5 py-0.5 rounded bg-stone-800/60 text-stone-400">{currentVocab.register}</span>}</p>
+          <p className="text-base md:text-xl font-medium mb-1" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
           {backEnrichment}
         </div>
       );
@@ -13448,8 +13362,7 @@ export default function HanziSamurai() {
       backContent = (
         <div className="text-center w-full h-full flex flex-col items-center visions-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
           {frontBadges}
-          <p className={`${hanziSizeClass} font-bold mb-1`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
-          <p className="text-sm md:text-base mb-3" style={{ color: '#f0e6d3' }}>{currentVocab.english?.split(/[,;]/)[0]}</p>
+          <p className={`${hanziSizeClass} font-bold mb-3`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
           {mwAnswer && (
             <div className="bg-teal-900/25 border border-teal-600/30 rounded-xl px-5 py-3 mb-3">
               <p className="text-2xl md:text-3xl text-teal-300 font-bold mb-1" style={{ fontFamily: "'Noto Serif SC', serif" }}>{mwAnswer.hz}</p>
@@ -13479,8 +13392,7 @@ export default function HanziSamurai() {
       backContent = (
         <div className="text-center w-full h-full flex flex-col items-center visions-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
           {frontBadges}
-          <p className="text-lg md:text-xl text-stone-400 font-bold mb-1" style={{ fontFamily: "'Noto Serif SC', serif" }}>{currentVocab.hanzi}</p>
-          <p className="text-xs text-stone-400 mb-3">{currentVocab.english?.split(/[,;]/)[0]}</p>
+          <p className="text-lg md:text-xl text-stone-400 font-bold mb-3" style={{ fontFamily: "'Noto Serif SC', serif" }}>{currentVocab.hanzi}</p>
           <p className="text-stone-300 text-xs uppercase tracking-wider mb-2">opposite</p>
           {antVocab && (
             <div className="bg-rose-900/25 border border-rose-600/30 rounded-xl px-5 py-3 mb-3">
@@ -13515,11 +13427,9 @@ export default function HanziSamurai() {
               )}
             </p>
           )}
-          {sentence?.py && <p className="text-xs md:text-sm text-amber-300/70 mb-3">{sentence.py}</p>}
-          <div className="bg-amber-900/25 border border-amber-600/30 rounded-xl px-5 py-3 mb-3">
+          <div className="bg-amber-900/25 border border-amber-600/30 rounded-xl px-5 py-3 mb-3 mt-1">
             <p className="text-2xl md:text-3xl text-amber-300 font-bold mb-1" style={{ fontFamily: "'Noto Serif SC', serif" }}>{currentVocab.hanzi}</p>
             <p className="text-sm md:text-base text-amber-400/70">{currentVocab.pinyin}</p>
-            <p className="text-xs text-stone-200">{currentVocab.english}</p>
           </div>
           {backEnrichment}
         </div>
@@ -13544,8 +13454,7 @@ export default function HanziSamurai() {
       backContent = (
         <div className="text-center w-full h-full flex flex-col items-center visions-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
           {frontBadges}
-          <p className={`${hanziSizeClass} font-bold mb-2`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
-          <p className="text-sm md:text-base mb-3" style={{ color: '#d4c4a0' }}>{currentVocab.english}</p>
+          <p className={`${hanziSizeClass} font-bold mb-3`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
           {breakdown && (
             <div className="bg-violet-900/20 border border-violet-600/30 rounded-xl px-5 py-3 mb-3 w-full max-w-xs">
               <div className="flex items-center justify-center gap-1 flex-wrap">
