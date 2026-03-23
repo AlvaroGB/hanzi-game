@@ -27328,5 +27328,62 @@
     "topics": [
       "colors"
     ]
+  },
+  {
+    "id": "没事",
+    "hanzi": "没事",
+    "pinyin": "méishì",
+    "hsk": 0,
+    "english": "no worries / it's nothing",
+    "type": "phrase",
+    "topics": [
+      "social"
+    ]
+  },
+  {
+    "id": "算了",
+    "hanzi": "算了",
+    "pinyin": "suàn le",
+    "hsk": 0,
+    "english": "forget it / let it go",
+    "type": "phrase",
+    "topics": [
+      "social"
+    ]
+  },
+  {
+    "id": "辛苦了",
+    "hanzi": "辛苦了",
+    "pinyin": "xīnkǔ le",
+    "hsk": 0,
+    "english": "you've worked hard",
+    "type": "phrase",
+    "topics": [
+      "social",
+      "work"
+    ]
+  },
+  {
+    "id": "难怪",
+    "hanzi": "难怪",
+    "pinyin": "nánguài",
+    "hsk": 0,
+    "english": "no wonder",
+    "type": "adverb",
+    "topics": [
+      "social"
+    ]
+  },
+  {
+    "id": "怎么了",
+    "hanzi": "怎么了",
+    "pinyin": "zěnme le",
+    "hsk": 0,
+    "english": "what's wrong / what happened",
+    "type": "phrase",
+    "topics": [
+      "social",
+      "health"
+    ]
   }
 ]
