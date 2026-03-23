@@ -13965,35 +13965,21 @@ export default function HanziSamurai() {
         {visionsDrillIntro && (() => {
           const modeLabels = { activeRecall: ['📖', 'Active Recall'], recognition: ['👁️', 'Recognition'], listening: ['🎧', 'Listening'], measureWord: ['📏', 'Measure Word'], antonym: ['🔄', 'Antonym'], cloze: ['📝', 'Sentence Cloze'], charMeaning: ['🔤', 'Character Meaning'], grammar: ['📐', 'Grammar'], charDisc: ['🔍', 'Spot the Difference'], radicalQuiz: ['⊞', 'Components'], context: ['📄', 'In Context'], collocation: ['🎯', 'Collocation'] };
           const modeInstructions = {
-            activeRecall: ['You see the English meaning.', 'Try to remember the hanzi and pinyin, then tap to check.', 'Builds your ability to produce Chinese from memory.'],
-            recognition: ['You see the Chinese character.', 'Try to recall the pinyin and meaning, then tap to check.', 'Strengthens reading comprehension.'],
-            listening: ['You hear the Chinese word spoken aloud.', 'Try to identify the word, then tap to reveal it.', 'Trains your ear for spoken Mandarin.'],
-            measureWord: ['You see a noun — try to recall its measure word (量词).', 'Then tap to check your answer.', 'Essential for natural-sounding Chinese.'],
-            antonym: ['You see a word — try to think of its opposite.', 'Then tap to check your answer.', 'Expands your vocabulary through word relationships.'],
-            cloze: ['A sentence is missing a word — try to guess it.', 'Then tap to reveal the answer.', 'Builds sentence-level understanding.'],
-            charMeaning: ['You see a word — try to recall what each character means.', 'Then tap to check the breakdown.', 'Deepens understanding of how words are built.'],
-            grammar: ['You see a grammar pattern — try to recall how it works.', 'Then tap to check the structure.', 'Strengthens your grasp of Chinese grammar.'],
-            phonetics: ['You hear two words — decide if they sound the same or different.', 'Tap to reveal the answer.', 'Sharpens your ear for Mandarin tones and sounds.'],
-            charDisc: ['Two characters that look alike — one of them is your word.', 'Tap the correct one. No flip needed — instant feedback.', 'Trains you to spot visual differences between similar characters.'],
-            radicalQuiz: ['You\'ve learned enough characters to spot a pattern.', 'Identify what a component means — or find which character contains it.', 'Understanding radicals unlocks the logic inside thousands of characters.'],
-            context: ['You know this word in isolation — now see it in use.', 'Read the sentence and decide what the highlighted word means here.', 'Many Chinese words shift meaning depending on context.'],
-            collocation: ['Two words with similar meanings — but only one fits here.', 'Read the sentence and choose which word belongs in the blank.', 'Collocations are what separate textbook Chinese from natural Chinese.'],
+            activeRecall: ['Read the English meaning to recall hanzi and pinyin.', 'Builds your ability to produce Chinese from memory.', 'Same words you\'ve fought — tested from every angle.'],
+            recognition: ['See the character. Recall the meaning and pinyin.', 'Strengthens reading comprehension.', 'Same words you\'ve fought — tested from every angle.'],
+            listening: ['Hear the word. Identify it before the reveal.', 'Trains your ear for spoken Mandarin.', 'Same words you\'ve fought — tested from every angle.'],
+            measureWord: ['See the noun. Recall its measure word (量词).', 'Essential for natural-sounding Chinese.', 'Same words you\'ve fought — tested from every angle.'],
+            antonym: ['See the word. Think of its opposite.', 'Expands vocabulary through word relationships.', 'Same words you\'ve fought — tested from every angle.'],
+            cloze: ['A sentence is missing a word — choose which fits.', 'Builds sentence-level understanding.', 'Same words you\'ve fought — tested from every angle.'],
+            charMeaning: ['See the word. Break down what each character means.', 'Deepens how you understand the way words are built.', 'Same words you\'ve fought — tested from every angle.'],
+            grammar: ['See the pattern. Recall how it works.', 'Strengthens your grasp of Chinese grammar.', 'Same words you\'ve fought — tested from every angle.'],
+            phonetics: ['Hear two words. Same sound or different?', 'Sharpens your ear for Mandarin tones and initials.', 'Train your ear on words from your own vocabulary.'],
+            charDisc: ['Two similar characters — one is your word. Tap the correct one.', 'Trains you to spot visual differences at a glance.', 'Based on the pairs Chinese learners confuse most.'],
+            radicalQuiz: ['Identify what a component means — or find which character contains it.', 'Understanding radicals unlocks the logic inside thousands of characters.', 'The characters you know reveal the patterns within.'],
+            context: ['See the word in a sentence. Choose what it means here.', 'Many Chinese words shift meaning with context.', 'Sentences drawn from your studied vocabulary.'],
+            collocation: ['Two similar words — only one fits. Choose which belongs in the blank.', 'What separates textbook Chinese from natural Chinese.', 'Triggered when you know both words well enough.'],
           };
-          const modeConnectionLine = {
-            activeRecall: 'Same words you\'ve fought — tested from every angle',
-            recognition: 'Same words you\'ve fought — tested from every angle',
-            listening: 'Same words you\'ve fought — tested from every angle',
-            measureWord: 'Same words you\'ve fought — tested from every angle',
-            antonym: 'Same words you\'ve fought — tested from every angle',
-            cloze: 'Same words you\'ve fought — tested from every angle',
-            charMeaning: 'Same words you\'ve fought — tested from every angle',
-            grammar: 'Same words you\'ve fought — tested from every angle',
-            phonetics: 'Train your ear on words from your own vocabulary',
-            charDisc: 'Based on the pairs Chinese learners confuse most',
-            radicalQuiz: 'The characters you know reveal the patterns within',
-            context: 'Sentences drawn from your studied vocabulary',
-            collocation: 'Triggered when you know both words in a synonym pair',
-          };
+          const modeConnectionLine = {};
           const [icon, label] = modeLabels[visionsDrillIntro.mode] || ['✨', visionsDrillIntro.mode];
           const instructions = modeInstructions[visionsDrillIntro.mode] || ['Tap the card, then rate yourself.', '', ''];
           const connectionLine = modeConnectionLine[visionsDrillIntro.mode];
@@ -14007,7 +13993,6 @@ export default function HanziSamurai() {
                   {instructions[2] && <p className="text-xs lg:text-sm mt-1" style={{ color: 'rgba(200,160,80,0.55)' }}>{instructions[2]}</p>}
                 </div>
                 {connectionLine && <p className="text-xs lg:text-sm mb-5 italic" style={{ color: 'rgba(200,160,80,0.38)' }}>{connectionLine}</p>}
-                <p className="text-stone-700 text-xs lg:text-sm tracking-[0.2em] uppercase">Tap to begin</p>
               </div>
             </div>
           );
