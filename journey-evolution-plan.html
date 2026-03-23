@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Journey Evolution — Hyperconnected Combat</title>
+<style>
+  :root {
+    --bg: #0f0f14; --surface: #1a1a24; --surface2: #22222f;
+    --border: #2a2a3a; --text: #e0e0e8; --muted: #8888a0;
+    --journey: #ef4444; --visions: #8b5cf6; --forge: #f97316; --green: #10b981; --cyan: #22d3ee;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.65; padding: 2rem; max-width: 960px; margin: 0 auto; }
+  h1 { font-size: 1.7rem; font-weight: 700; margin-bottom: 0.3rem; background: linear-gradient(135deg, var(--journey), #ff8c00); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .subtitle { color: var(--muted); margin-bottom: 2.5rem; font-size: 0.9rem; }
+  h2 { font-size: 1.15rem; font-weight: 600; margin: 2.5rem 0 0.75rem; padding-bottom: 0.4rem; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 0.95rem; font-weight: 600; margin: 1.25rem 0 0.5rem; }
+  .box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; margin-bottom: 1rem; }
+  .box p { font-size: 0.88rem; margin-bottom: 0.5rem; }
+  .box p:last-child { margin-bottom: 0; }
+  .diag { border-left: 4px solid var(--journey); }
+  .diag strong { color: #fca5a5; }
+  .idea { border-left: 4px solid var(--cyan); }
+  .idea strong { color: #67e8f9; }
+  .conn { border-left: 4px solid var(--visions); }
+  .conn strong { color: #c4b5fd; }
+  .forge-conn { border-left: 4px solid var(--forge); }
+  .forge-conn strong { color: #fdba74; }
+  .impl { border-left: 4px solid var(--green); }
+  .impl strong { color: #6ee7b7; }
+  .tag { display: inline-block; font-size: 0.65rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; padding: 0.12em 0.45em; border-radius: 3px; line-height: 1.4; }
+  .tag.high { background: rgba(239,68,68,0.15); color: #f87171; }
+  .tag.med { background: rgba(251,191,36,0.15); color: #fbbf24; }
+  .tag.low { background: rgba(34,211,238,0.15); color: #22d3ee; }
+  .tag.vision { background: rgba(139,92,246,0.15); color: #a78bfa; }
+  .tag.forgetag { background: rgba(249,115,22,0.15); color: #fb923c; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin: 0.75rem 0; }
+  th, td { padding: 0.5rem 0.65rem; text-align: left; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  tr:last-child td { border-bottom: none; }
+  .flow { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin: 0.5rem 0; font-size: 0.85rem; }
+  .flow-node { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 0.3em 0.7em; font-weight: 600; font-size: 0.82rem; }
+  .flow-arrow { color: var(--muted); font-size: 1.2rem; }
+</style>
+</head>
+<body>
+
+<h1>Journey Evolution Plan</h1>
+<p class="subtitle">Making combat the beating heart of the app — not just an intro funnel</p>
+
+<!-- ════════════════════════════════════════ -->
+<h2>Diagnosis: What Journey Does Well & Where It Falls Short</h2>
+
+<div class="box diag">
+  <p><strong>What works beautifully:</strong> The "words as weapons" metaphor is brilliant. Collecting scrolls to learn vocabulary, then using those words as attack skills against shielded enemies — that's a genuinely original language-learning mechanic. The mastery-based cooldown system (better-known words recharge faster) is smart. Voice shield-breaking is incredible. Reverse stages flip the recall direction. Last Stand is a high-stakes knowledge test.</p>
+</div>
+
+<div class="box diag">
+  <p><strong>Where it falls short:</strong></p>
+  <p>1. <strong>One-way pipeline.</strong> Journey feeds words into Visions/Forge, but nothing flows back. What you do in Visions and Forge doesn't change how Journey plays. There's no reason to go to Visions first — Journey doesn't reward it.</p>
+  <p>2. <strong>Shallow skill testing.</strong> Shield matching is just "tap the button with the matching character." You don't need to know the word — you need to visually match two Chinese strings. A player who can't read Chinese at all could still match 你 on a shield to 你 on a skill button.</p>
+  <p>3. <strong>Static combat loop.</strong> Every stage plays the same: move right, collect scrolls, tap matching skill on shields, kill enemies. Stage 5 and stage 50 feel mechanically identical. The only variance is reverse stages (every 4th from stage 8).</p>
+  <p>4. <strong>Scroll discovery is passive.</strong> You walk over a scroll, hear the word, see a banner. There's no moment of active engagement with the new vocabulary — it's just "collect and move on."</p>
+  <p>5. <strong>No comeback loop from Visions/Forge.</strong> If you struggle with a word in Visions, Journey doesn't know or care. The modes are silos connected only through the SRS map.</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h2>Big Idea: Journey as the Arena Where All Learning Is Tested</h2>
+
+<div class="box idea">
+  <p><strong>The metaphor shift:</strong> Journey is not just where you discover words. It's where you prove you know them — under pressure, in combination, in context. Visions sharpens individual words. Forge teaches you to build with them. Journey is where you take both into battle.</p>
+  <p>The combat loop should test <em>every milestone</em> that Visions and Forge train, creating a feedback loop: struggle in Journey → know what to practice in Visions/Forge → return stronger.</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h2>1. Shield Types — Test Different Skills</h2>
+
+<p style="font-size:0.88rem; color:var(--muted); margin-bottom:0.75rem;">Right now, all shields work the same way: show a character, match the skill. Introduce shield variants that test different cognitive skills.</p>
+
+<div class="box idea">
+  <p><strong>Visual Shield (current)</strong> — Shows hanzi. Match the skill button. Tests recognition. This stays as the baseline.</p>
+</div>
+
+<div class="box idea">
+  <p><strong>Audio Shield 🔊</strong> — No text on the shield. Instead, the enemy periodically speaks the word aloud (TTS). You must identify which skill matches what you heard. Tests <em>listening</em> — the milestone Visions trains.</p>
+  <p style="color:var(--muted); font-size:0.82rem;">Implementation: Shield renders as a speaker icon with sound waves. Audio loops every ~3 seconds. Player must match by ear. Unlocks at stage 5+ (after Visions listening is available).</p>
+</div>
+
+<div class="box idea">
+  <p><strong>Meaning Shield 🇬🇧</strong> — Shows the English meaning. You must know which of your 4 skills matches that meaning. Tests <em>active recall</em> (English → Chinese) — the direction Visions trains.</p>
+  <p style="color:var(--muted); font-size:0.82rem;">Implementation: You already have reverse stages that do this! But instead of being an all-or-nothing stage variant, make it a shield type that can appear on individual enemies at any stage. Mix visual and meaning shields in the same stage.</p>
+</div>
+
+<div class="box idea">
+  <p><strong>Pinyin Shield 拼</strong> — Shows only pinyin (no hanzi). You must match the character by its romanized pronunciation. Tests the <em>pronunciation → character</em> link. Good for phonetics milestone.</p>
+  <p style="color:var(--muted); font-size:0.82rem;">Implementation: Shield renders pinyin with tone marks. Particularly useful for characters with identical pinyin but different hanzi (homophones). Unlocks at stage 10+.</p>
+</div>
+
+<div class="box idea">
+  <p><strong>Radical Shield 部</strong> — Shows a radical (e.g. 氵). Any skill whose character contains that radical will work. Tests <em>radical recognition</em> — the milestone from Wave 1. Multiple skills might match, rewarding knowledge of character composition.</p>
+  <p style="color:var(--muted); font-size:0.82rem;">Implementation: Shield has a distinctive visual style (ancient seal script aesthetic). Accepts any skill containing the displayed radical. Could give bonus damage if you hit with the most relevant skill. Unlocks after radical intro in Visions.</p>
+</div>
+
+<div class="box impl">
+  <p><strong>How shield types are selected:</strong> Not random — driven by the player's SRS data. If your listening scores are weak, more audio shields appear. If your recall is strong but recognition is weak, more meaning shields. Journey becomes a <em>personalized assessment</em> that adapts to your gaps.</p>
+  <p style="color:var(--muted); font-size:0.82rem;">Each shield type maps to a Visions skill: Visual → recognition, Audio → listening, Meaning → recall, Pinyin → phonetics, Radical → component recognition. The stage generator weights shield types inversely to the player's average skill score in each area.</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h2>2. Scroll Discovery — Make It Active</h2>
+
+<div class="box idea">
+  <p><strong>Current:</strong> Walk over scroll → hear word → see banner → keep moving. ~1 second of passive exposure.</p>
+  <p><strong>Proposed:</strong> Walk over scroll → game briefly pauses → "Scroll Challenge" micro-interaction → resume.</p>
+</div>
+
+<div class="box idea">
+  <p><strong>Scroll Challenge (2-4 seconds max):</strong> A brief moment of active engagement before the word becomes a skill. Three variants, rotated:</p>
+  <p>1. <strong>Tone Tap:</strong> Hear the word, tap to indicate the tone (1st/2nd/3rd/4th) — builds tone awareness from first encounter.</p>
+  <p>2. <strong>Component Spot:</strong> The character appears with 3 radicals below. Tap the one that's in the character — plants the radical seed immediately.</p>
+  <p>3. <strong>Meaning Match:</strong> Show the hanzi with 3 English options. Tap the correct meaning — confirms first comprehension.</p>
+  <p style="color:var(--muted); font-size:0.82rem;">Getting it wrong is fine — you still get the skill. But getting it right gives a small bonus (e.g. the skill starts slightly charged, or brief invincibility). This rewards engagement without punishing errors during discovery.</p>
+</div>
+
+<div class="box impl">
+  <p><strong>UX guardrails:</strong> The pause must be SHORT (2-4 seconds). Journey is an action game — break the flow for too long and you kill the energy. The micro-challenge should feel like a quick "catch" moment, not a quiz. No wrong-answer penalty. Subtle screen dim, not a full modal. Enemies freeze during the challenge.</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h2>3. Visions → Journey: Mastery Powers</h2>
+
+<p style="font-size:0.88rem; color:var(--muted); margin-bottom:0.75rem;">The core connection: what you master in Visions makes you stronger in Journey. Not just shorter cooldowns (which you already have) — visible, exciting power upgrades.</p>
+
+<div class="box conn">
+  <p><strong>Mastery-Tier Skill Effects</strong> — Your existing mastery calculation (0-5 stars) already reflects multi-skill SRS depth. Tie visual and mechanical upgrades to it:</p>
+</div>
+
+<table>
+  <tr><th>Mastery</th><th>Projectile Effect</th><th>Gameplay Benefit</th></tr>
+  <tr>
+    <td>★☆☆☆☆ (1)</td>
+    <td>Base projectile, basic element color</td>
+    <td>Standard damage, standard cooldown</td>
+  </tr>
+  <tr>
+    <td>★★☆☆☆ (2)</td>
+    <td>Brighter glow, slight trail</td>
+    <td>−15% cooldown (you already do this), projectile is slightly larger</td>
+  </tr>
+  <tr>
+    <td>★★★☆☆ (3)</td>
+    <td>Elemental particle trail, richer color</td>
+    <td>Charge speed +30% (reach max charge faster), shield-break stuns nearby enemies briefly</td>
+  </tr>
+  <tr>
+    <td>★★★★☆ (4)</td>
+    <td>Glowing aura around skill button, dramatic trail</td>
+    <td>Charged attack pierces through first enemy, cooldown −40%</td>
+  </tr>
+  <tr>
+    <td>★★★★★ (5)</td>
+    <td>Legendary particle effects, screen-flash on max charge</td>
+    <td>Max-charge attack hits all enemies on screen, cooldown −50%. The word is your ultimate weapon.</td>
+  </tr>
+</table>
+
+<div class="box conn">
+  <p><strong>Why this is a game-changer:</strong> The player visually <em>sees</em> their Visions work pay off. A word they've drilled to 5 stars literally glows and devastates enemies. A word they've neglected in Visions is weak and slow. The incentive to practice in Visions is no longer abstract ("better SRS scores") — it's "my 火 attack just went legendary."</p>
+</div>
+
+<div class="box conn">
+  <p><strong>Speed Tier → Reaction Bonus:</strong> Use Visions speed EMA data in combat. If recognition speed for a word is in Tier 3 (fluent, &lt;1.5s), the skill button glows faintly when it's the correct shield match — a subtle "instinct" indicator. The player has internalized the word so deeply that their character reacts faster. This is optional, non-essential — just a visual nudge that rewards fluency.</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h2>4. Forge → Journey: Crafted Combos</h2>
+
+<p style="font-size:0.88rem; color:var(--muted); margin-bottom:0.75rem;">The most original connection: what you build in Forge becomes usable in Journey.</p>
+
+<div class="box forge-conn">
+  <p><strong>Sentence Combos:</strong> When you successfully complete a Forge sentence exercise (especially ordering or cloze), that sentence is "forged" into a combo attack. In Journey, pressing two skill buttons in sequence that form part of a forged sentence triggers the combo: a bigger, flashier attack with bonus damage.</p>
+  <p style="color:var(--muted); font-size:0.82rem;"><em>Example:</em> You completed "我喜欢吃苹果" in Forge. In Journey, if 我 and 喜欢 are among your 4 skills, pressing them in order triggers a combo attack: both projectiles merge into a larger one with a sentence fragment floating behind it.</p>
+</div>
+
+<div class="box forge-conn">
+  <p><strong>Grammar Shield Breaker:</strong> Some elite enemies (stage 15+) have "grammar shields" that can't be broken by a single skill. Instead, a sentence fragment appears on the shield with a blank: "我___吃饭" and you must press the correct skill to fill the blank (了). This is a mini-Forge test inside Journey — testing grammar under combat pressure.</p>
+  <p style="color:var(--muted); font-size:0.82rem;">The fragments come from grammar patterns the player has practiced in Forge. If they haven't practiced a pattern, it doesn't appear. The combat adapts to what you've learned.</p>
+</div>
+
+<div class="box forge-conn">
+  <p><strong>Measure Word Gates:</strong> Occasionally, a treasure chest or bonus scroll appears behind a gate. The gate shows "一___书" and 4 measure word options. Tap the correct one (本) to open it. Quick, rewarding, and tests Forge knowledge. Wrong answer = gate stays closed, no penalty, move on.</p>
+</div>
+
+<div class="box impl">
+  <p><strong>Implementation note:</strong> These Forge connections should appear sparingly — 1-2 per stage max. They're spice, not the main course. Too many interruptions and Journey stops being an action game. The default shield-matching combat remains the backbone.</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h2>5. Journey → Visions/Forge: Struggle Feedback</h2>
+
+<p style="font-size:0.88rem; color:var(--muted); margin-bottom:0.75rem;">The reverse flow: Journey tells you what to practice.</p>
+
+<div class="box idea">
+  <p><strong>Post-Stage Debrief (enhanced review):</strong> After each stage, instead of just rating words, show a brief performance analysis:</p>
+  <p>"You matched 火 shields in 0.8s (fast!) but took 3.2s on 水 shields. You missed 2 audio shields."</p>
+  <p>Below that, direct links:</p>
+  <p>→ <span style="color:var(--visions)">"Practice 水 recognition in Visions"</span></p>
+  <p>→ <span style="color:var(--visions)">"Train your listening in Visions"</span></p>
+  <p>→ <span style="color:var(--forge)">"Use 水 in sentences in Forge"</span></p>
+  <p style="color:var(--muted); font-size:0.82rem;">This closes the loop. The player sees exactly where they struggled and gets a one-tap path to fix it. Journey becomes the diagnostic, Visions/Forge become the treatment.</p>
+</div>
+
+<div class="box idea">
+  <p><strong>Struggle Words as Empowered Enemies:</strong> Words the player is struggling with in Visions (low ease factor, high confusedWith) appear as special "nemesis" enemies in Journey — visually distinct (red aura, larger), with guaranteed shields. Defeating them gives bonus XP/particles. Failing against them reinforces that this word needs practice.</p>
+  <p style="color:var(--muted); font-size:0.82rem;">This is the strongest reverse-flow mechanic: Visions data shapes Journey content. The player keeps encountering their weak words in combat until they master them.</p>
+</div>
+
+<div class="box idea">
+  <p><strong>Forge-Earned Safe Zones:</strong> Grammar patterns mastered in Forge could appear as environmental elements — a 因为...所以 banner across a platform means enemies in that section are frozen for 2 seconds. The player literally built this safety through Forge practice. Missing Forge practice = no safe zones.</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h2>6. Stage Variety — Break the Sameness</h2>
+
+<div class="box idea">
+  <p><strong>Stage Modifiers:</strong> Instead of every stage being "move right, collect, fight," introduce rotating modifiers that keep stages feeling fresh:</p>
+</div>
+
+<table>
+  <tr><th>Modifier</th><th>What Changes</th><th>Learning Focus</th><th>Unlocks At</th></tr>
+  <tr>
+    <td><strong>Fog Stage 🌫️</strong></td>
+    <td>Visibility reduced. Enemy shields only visible when close. Must rely on audio cues — enemies speak their shield word.</td>
+    <td>Listening, audio recognition</td>
+    <td>Stage 8+</td>
+  </tr>
+  <tr>
+    <td><strong>Mirror Stage 🪞</strong></td>
+    <td>Your skill buttons show English. Shields show hanzi. Full recall reversal.</td>
+    <td>Active recall (this generalizes your current reverse stages)</td>
+    <td>Stage 8+ (replaces current reverse-stage system)</td>
+  </tr>
+  <tr>
+    <td><strong>Speed Stage ⚡</strong></td>
+    <td>Auto-scrolling — the camera moves right automatically. You must keep up. Faster pace, tests reaction time.</td>
+    <td>Reading fluency, speed recognition</td>
+    <td>Stage 12+</td>
+  </tr>
+  <tr>
+    <td><strong>Radical Storm 部</strong></td>
+    <td>All shields are radical shields. Enemies come in waves sharing the same radical family. Environmental kanji float in the background.</td>
+    <td>Radical/component recognition</td>
+    <td>After radical intro in Visions</td>
+  </tr>
+  <tr>
+    <td><strong>Boss Rush 👹</strong></td>
+    <td>No scrolls. Just 3-4 tough enemies with multi-phase shields (visual → audio → meaning). A gauntlet that tests all skills.</td>
+    <td>All milestones combined</td>
+    <td>Every 10th stage</td>
+  </tr>
+  <tr>
+    <td><strong>Survival 🏯</strong></td>
+    <td>Defend a position. Enemies approach from both sides. No scrolling — pure combat endurance. Endless waves until HP runs out.</td>
+    <td>Recognition speed, all shield types</td>
+    <td>Unlockable from menu after stage 20</td>
+  </tr>
+</table>
+
+<div class="box impl">
+  <p><strong>Modifier selection:</strong> Not random. The stage generator picks modifiers based on what the player most needs to practice (from SRS data) and what they haven't seen recently (variety). The player doesn't choose — it just happens, keeping Journey surprising.</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h2>7. Last Stand Evolution</h2>
+
+<div class="box idea">
+  <p><strong>Current Last Stand:</strong> At 1HP, a knowledge quiz. Good concept but it's disconnected from the combat — it's a pure quiz interrupting an action game.</p>
+  <p><strong>Evolved Last Stand:</strong> Three possible variants, randomly selected:</p>
+  <p><strong>a) Classic Quiz (current):</strong> Rapid-fire word recognition questions. Keep this as one option.</p>
+  <p><strong>b) Sentence Forge Challenge:</strong> A sentence puzzle appears. Arrange tiles in correct order under extreme time pressure. Successfully building the sentence restores HP. This tests Forge skills in Journey's most dramatic moment.</p>
+  <p><strong>c) Audio Gauntlet:</strong> 4 audio clips play in sequence. Match each to the correct skill button. Pure listening under pressure. Tests Visions listening mastery.</p>
+  <p style="color:var(--muted); font-size:0.82rem;">The variant selected should target the player's weakest skill area — making Last Stand a personalized clutch moment.</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h2>8. The Hyperconnection Map</h2>
+
+<p style="font-size:0.88rem; color:var(--muted); margin-bottom:0.75rem;">How every piece connects to every other piece:</p>
+
+<div class="box" style="font-size:0.85rem;">
+  <h3 style="color:var(--visions); margin-top:0;">Visions → Journey</h3>
+  <p>• Mastery stars → skill power tier (visual + mechanical upgrades)</p>
+  <p>• Speed EMA → instinct glow on matching shield</p>
+  <p>• Phonetics mastery → unlocks pinyin shields</p>
+  <p>• Listening mastery → unlocks audio shields</p>
+  <p>• Radical mastery → unlocks radical shields + radical storm stages</p>
+  <p>• Struggling words (low ease) → nemesis enemies</p>
+
+  <h3 style="color:var(--forge);">Forge → Journey</h3>
+  <p>• Completed sentences → combo attacks (press skills in sentence order)</p>
+  <p>• Grammar patterns mastered → grammar shields on elite enemies</p>
+  <p>• Measure word knowledge → treasure gate challenges</p>
+  <p>• Grammar mastery → environmental safe zones</p>
+
+  <h3 style="color:var(--journey);">Journey → Visions</h3>
+  <p>• Shield response times → inform Visions card priority (slow matches get drilled)</p>
+  <p>• Failed audio shields → boost listening cards in next Visions session</p>
+  <p>• confusedWith data from wrong shield taps → character discrimination cards</p>
+  <p>• Post-stage debrief → direct links to relevant Visions drills</p>
+
+  <h3 style="color:var(--journey);">Journey → Forge</h3>
+  <p>• Failed grammar shields → boost grammar drills in next Forge session</p>
+  <p>• Failed measure word gates → trigger MW drills</p>
+  <p>• Post-stage debrief → direct links to relevant Forge exercises</p>
+  <p>• New words collected → seed new Forge sentence templates</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h2>Implementation Priority</h2>
+
+<table>
+  <tr><th>Feature</th><th>Impact</th><th>Effort</th><th>Priority</th></tr>
+  <tr>
+    <td>Mastery-tier skill effects (visual + mechanical)</td>
+    <td><span class="tag high">Very High</span></td>
+    <td>3-4 days</td>
+    <td>1st — most visible "Visions matters" signal</td>
+  </tr>
+  <tr>
+    <td>Shield types (audio, meaning, pinyin)</td>
+    <td><span class="tag high">Very High</span></td>
+    <td>3-5 days</td>
+    <td>2nd — transforms combat from matching to real testing</td>
+  </tr>
+  <tr>
+    <td>Struggle/nemesis enemies</td>
+    <td><span class="tag high">Very High</span></td>
+    <td>1-2 days</td>
+    <td>3rd — easy build, strong feedback loop</td>
+  </tr>
+  <tr>
+    <td>Post-stage debrief with mode links</td>
+    <td><span class="tag high">Very High</span></td>
+    <td>1-2 days</td>
+    <td>4th — closes the loop, low effort</td>
+  </tr>
+  <tr>
+    <td>Active scroll challenges</td>
+    <td><span class="tag med">High</span></td>
+    <td>2-3 days</td>
+    <td>5th — improves discovery depth</td>
+  </tr>
+  <tr>
+    <td>Stage modifiers (fog, speed, radical storm)</td>
+    <td><span class="tag med">High</span></td>
+    <td>3-5 days</td>
+    <td>6th — variety, keeps Journey fresh long-term</td>
+  </tr>
+  <tr>
+    <td>Grammar shields on elite enemies</td>
+    <td><span class="tag med">High</span></td>
+    <td>2-3 days</td>
+    <td>7th — Forge→Journey connection</td>
+  </tr>
+  <tr>
+    <td>Sentence combo attacks</td>
+    <td><span class="tag low">Medium</span></td>
+    <td>3-4 days</td>
+    <td>8th — cool but complex, defer</td>
+  </tr>
+  <tr>
+    <td>Last Stand variants</td>
+    <td><span class="tag low">Medium</span></td>
+    <td>2-3 days</td>
+    <td>9th — enhancement to existing system</td>
+  </tr>
+  <tr>
+    <td>Radical shields</td>
+    <td><span class="tag low">Medium</span></td>
+    <td>2-3 days</td>
+    <td>10th — depends on radical data from Wave 1</td>
+  </tr>
+  <tr>
+    <td>Measure word gates</td>
+    <td><span class="tag low">Medium</span></td>
+    <td>1-2 days</td>
+    <td>11th — small build, nice flavor</td>
+  </tr>
+</table>
+
+<!-- ════════════════════════════════════════ -->
+<h2>Summary: The New Journey</h2>
+
+<div class="box" style="text-align:center; padding:1.5rem;">
+  <p style="font-size:0.95rem; margin-bottom:0.75rem;">
+    <strong style="color:var(--journey)">Journey is no longer just where you meet words.</strong>
+  </p>
+  <p style="font-size:0.88rem; color:var(--muted);">
+    It's the arena where all your training converges. Visions mastery makes your attacks devastating. Forge practice unlocks combo moves and grammar shields. Your weaknesses spawn as nemesis enemies. Your speed shows as instinct. Every session in Visions or Forge makes the next Journey stage feel tangibly different.
+  </p>
+  <p style="font-size:0.88rem; margin-top:1rem;">
+    <span style="color:var(--visions)">Train it in Visions.</span>
+    <span style="color:var(--muted);"> → </span>
+    <span style="color:var(--forge)">Build it in Forge.</span>
+    <span style="color:var(--muted);"> → </span>
+    <span style="color:var(--journey)">Prove it in Journey.</span>
+  </p>
+</div>
+
+</body>
+</html>

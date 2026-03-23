@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mode Architecture — Preventing the Smart Mix Blob</title>
+<style>
+  :root {
+    --bg: #0f0f14; --surface: #1a1a24; --surface2: #22222f;
+    --border: #2a2a3a; --text: #e0e0e8; --muted: #8888a0;
+    --journey: #ef4444; --visions: #8b5cf6; --forge: #f97316; --writing: #10b981;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.65; padding: 2rem; max-width: 960px; margin: 0 auto; }
+  h1 { font-size: 1.7rem; font-weight: 700; margin-bottom: 0.3rem; background: linear-gradient(135deg, var(--journey), var(--visions), var(--forge)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .subtitle { color: var(--muted); margin-bottom: 2.5rem; font-size: 0.9rem; }
+  h2 { font-size: 1.15rem; font-weight: 600; margin: 2.5rem 0 0.75rem; padding-bottom: 0.4rem; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 0.95rem; font-weight: 600; margin: 1.25rem 0 0.5rem; }
+
+  .box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; margin-bottom: 1rem; }
+  .box p { font-size: 0.88rem; margin-bottom: 0.5rem; }
+  .box p:last-child { margin-bottom: 0; }
+  .box strong { color: #93c5fd; }
+
+  .problem { border-left: 4px solid #ef4444; }
+  .problem strong { color: #fca5a5; }
+  .solution { border-left: 4px solid #10b981; }
+  .solution strong { color: #6ee7b7; }
+  .ux { border-left: 4px solid #8b5cf6; }
+  .ux strong { color: #c4b5fd; }
+  .forge-drill { border-left: 4px solid var(--forge); }
+  .forge-drill strong { color: #fdba74; }
+
+  .mode-card { display: grid; grid-template-columns: 3.5rem 1fr; gap: 0 1rem; align-items: start; }
+  .mode-icon { font-size: 2rem; text-align: center; line-height: 1.2; }
+  .mode-name { font-weight: 700; font-size: 0.95rem; margin-bottom: 0.15rem; }
+  .mode-role { font-size: 0.82rem; color: var(--muted); margin-bottom: 0.3rem; }
+  .mode-owns { font-size: 0.82rem; }
+  .mode-owns span { display: inline-block; background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: 0.1em 0.4em; margin: 0.1em 0.15em; font-size: 0.78rem; }
+
+  .tag { display: inline-block; font-size: 0.65rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; padding: 0.12em 0.45em; border-radius: 3px; line-height: 1.4; }
+  .tag.move { background: rgba(251,191,36,0.15); color: #fbbf24; }
+  .tag.new { background: rgba(34,211,238,0.15); color: #22d3ee; }
+  .tag.keep { background: rgba(16,185,129,0.15); color: #34d399; }
+
+  .flow-step { display: flex; gap: 0.75rem; align-items: flex-start; margin-bottom: 0.6rem; }
+  .flow-num { flex-shrink: 0; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--surface2); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; color: var(--muted); }
+  .flow-text { font-size: 0.85rem; padding-top: 0.1rem; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin: 0.75rem 0; }
+  th, td { padding: 0.45rem 0.6rem; text-align: left; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  tr:last-child td { border-bottom: none; }
+
+  .divider { border: none; border-top: 1px dashed var(--border); margin: 2rem 0; }
+</style>
+</head>
+<body>
+
+<h1>Mode Architecture</h1>
+<p class="subtitle">Preventing the Smart Mix blob — giving each mode a clear identity and reason to exist</p>
+
+<!-- ════════════════════════════════════════ -->
+<h2>The Problem</h2>
+
+<div class="box problem">
+  <p><strong>Smart Mix is becoming a black hole.</strong> It currently handles: Active Recall, Recognition, Listening, Cloze, Measure Words, Antonyms, Character Meaning, Grammar, and Phonetics. That's 9 drill types in one mode. With the milestone plan, it would absorb Radical Recognition, Character Discrimination, Reading in Context, Collocation, and Tone Sandhi — bringing it to 14.</p>
+  <p>When one mode does everything, two things break:</p>
+  <p>1. <strong>The learner can't build intentionality.</strong> They press "Visions" and get a smoothie of drills. They can't say "I want to work on my listening" without navigating past Smart Mix to the manual drill picker — which most users will never do.</p>
+  <p>2. <strong>Journey and Forge lose their reason to exist.</strong> If Visions does cloze, grammar, and sentence-level drills, why would anyone open Forge? If Visions does recall and recognition, what does the Journey review phase add?</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h2>The Fix: Each Mode Owns a Learning Phase</h2>
+
+<p style="font-size:0.88rem; color:var(--muted); margin-bottom:1rem;">The principle: a drill type belongs to exactly one mode. Modes correspond to cognitive phases, not UI styles.</p>
+
+<div class="box" style="display:grid; gap:1.25rem;">
+
+  <div class="mode-card">
+    <div class="mode-icon">⚔️</div>
+    <div>
+      <div class="mode-name" style="color:var(--journey)">Journey — "Meet & Survive"</div>
+      <div class="mode-role">You discover new words and fight to keep them. High adrenaline, low accuracy pressure. This is where vocabulary enters your life.</div>
+      <div class="mode-owns">
+        <strong>Owns:</strong>
+        <span>Character Discovery</span>
+        <span>Radical Intro (passive)</span>
+        <span>Char→Pronunciation</span>
+        <span>Char→Meaning</span>
+        <span>First-contact Recall (review phase)</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="mode-card">
+    <div class="mode-icon">🔮</div>
+    <div>
+      <div class="mode-name" style="color:var(--visions)">Visions — "Know & Recognize"</div>
+      <div class="mode-role">You sharpen recognition of individual words across modalities. Single-word focus. The "gym" where you drill fundamentals until they're automatic.</div>
+      <div class="mode-owns">
+        <strong>Owns:</strong>
+        <span>Recall Form</span>
+        <span>Recall Meaning</span>
+        <span>Listening</span>
+        <span>Phonetics / Tone Discrimination</span>
+        <span>Tone Perfecting</span>
+        <span>Tone Sandhi</span>
+        <span>Character Discrimination</span>
+        <span>Radical Quiz</span>
+        <span>Reading Fluency (speed)</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="mode-card">
+    <div class="mode-icon">⚒️</div>
+    <div>
+      <div class="mode-name" style="color:var(--forge)">Forge — "Build & Use"</div>
+      <div class="mode-role">You combine words into sentences and structures. Multi-word focus. This is where isolated knowledge becomes usable Chinese. The "workshop" where you construct things.</div>
+      <div class="mode-owns">
+        <strong>Owns:</strong>
+        <span>Cloze</span>
+        <span>Grammar</span>
+        <span>Measure Words</span>
+        <span>Collocation</span>
+        <span>Reading in Context</span>
+        <span>Antonyms/Synonyms</span>
+        <span>Sentence Ordering</span>
+        <span>Translation</span>
+        <span>Error Correction</span>
+        <span>+ new drills below</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="mode-card">
+    <div class="mode-icon">✍️</div>
+    <div>
+      <div class="mode-name" style="color:var(--writing)">Writing — "Trace & Produce" (future)</div>
+      <div class="mode-role">You reproduce characters physically. Hand-eye focus. Separate because it needs a fundamentally different input surface (canvas).</div>
+      <div class="mode-owns">
+        <span>Guided Tracing</span>
+        <span>Free Stroke Recall</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h2>What Moves Where</h2>
+
+<table>
+  <tr><th>Drill Type</th><th>Currently In</th><th>Move To</th><th>Reason</th></tr>
+  <tr><td>Cloze</td><td>Visions Smart Mix</td><td style="color:var(--forge)">Forge <span class="tag move">Move</span></td><td>Cloze is sentence-level production — it's a Forge task dressed up as a Visions card</td></tr>
+  <tr><td>Grammar</td><td>Visions Smart Mix</td><td style="color:var(--forge)">Forge <span class="tag move">Move</span></td><td>Grammar rules are structural/compositional — they belong in the "build sentences" mode</td></tr>
+  <tr><td>Measure Words</td><td>Visions Smart Mix</td><td style="color:var(--forge)">Forge <span class="tag move">Move</span></td><td>Measure words are about combining noun + classifier — a construction task, not a word-level recognition task</td></tr>
+  <tr><td>Antonyms</td><td>Visions Smart Mix</td><td style="color:var(--forge)">Forge <span class="tag move">Move</span></td><td>Antonym/synonym discrimination is about word relationships in context — Forge territory</td></tr>
+  <tr><td>Character Meaning</td><td>Visions Smart Mix</td><td style="color:var(--visions)">Stay <span class="tag keep">Keep</span></td><td>Single-character, single-word level — fits Visions</td></tr>
+  <tr><td>Phonetics</td><td>Visions Smart Mix</td><td style="color:var(--visions)">Stay <span class="tag keep">Keep</span></td><td>Sound-level discrimination — core Visions territory</td></tr>
+  <tr><td>Collocation</td><td>Not yet built</td><td style="color:var(--forge)">Forge <span class="tag new">New</span></td><td>"Which word fits this sentence?" = compositional reasoning</td></tr>
+  <tr><td>Reading in Context</td><td>Not yet built</td><td style="color:var(--forge)">Forge <span class="tag new">New</span></td><td>Understanding a word within a sentence = sentence-level comprehension</td></tr>
+</table>
+
+<div class="box ux">
+  <p><strong>What this does to Smart Mix:</strong> It drops from 9 card types to 5-6 (Recall, Recognition, Listening, Phonetics, Character Meaning, Character Discrimination, Radical Quiz). That's a focused, coherent session: "do I know these words?" Smart Mix stops being a smoothie and becomes a targeted recognition workout.</p>
+  <p><strong>What this does to Forge:</strong> It goes from "just cloze at different spice levels" to the compositional counterpart of Visions. Forge becomes the place where you <em>use</em> what Visions made you <em>know</em>.</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h2>Making Users Appreciate Each Mode</h2>
+
+<div class="box solution">
+  <p><strong>The Session Flow — guide, don't force.</strong> Instead of dumping the user at a menu with 4 equal buttons, suggest a session based on their current SRS state. This is the single biggest UX change.</p>
+</div>
+
+<h3>Recommended Session System</h3>
+
+<p style="font-size:0.88rem; color:var(--muted); margin-bottom:0.75rem;">When the user opens the app, instead of showing the bare menu, show a "Today's Session" recommendation. Something like:</p>
+
+<div class="box" style="background: linear-gradient(135deg, rgba(139,92,246,0.08), rgba(249,115,22,0.08));">
+  <p style="font-size: 0.95rem; font-weight: 600; margin-bottom: 0.5rem; color: #c4b5fd;">Today's Session</p>
+  <div class="flow-step">
+    <div class="flow-num" style="border-color:var(--journey); color:var(--journey)">1</div>
+    <div class="flow-text"><strong style="color:var(--journey)">Journey</strong> — Stage 14: 5 new words waiting <span style="color:var(--muted); font-size:0.78rem;">(~5 min)</span></div>
+  </div>
+  <div class="flow-step">
+    <div class="flow-num" style="border-color:var(--visions); color:var(--visions)">2</div>
+    <div class="flow-text"><strong style="color:var(--visions)">Visions</strong> — 12 words due for review, 3 struggling <span style="color:var(--muted); font-size:0.78rem;">(~8 min)</span></div>
+  </div>
+  <div class="flow-step">
+    <div class="flow-num" style="border-color:var(--forge); color:var(--forge)">3</div>
+    <div class="flow-text"><strong style="color:var(--forge)">Forge</strong> — Grammar unlocked: 了 as completion marker <span style="color:var(--muted); font-size:0.78rem;">(~5 min)</span></div>
+  </div>
+  <p style="font-size:0.78rem; color:var(--muted); margin-top:0.5rem;">Tap any step to start there. Or tap "Free Practice" for the full menu.</p>
+</div>
+
+<div class="box solution">
+  <p><strong>Why this works:</strong> The user sees the three modes as chapters in a single session, not competing alternatives. Journey feeds Visions (new words → drill them). Visions feeds Forge (known words → use them). Each mode has a clear "why now" reason attached. The user isn't choosing between modes — they're flowing through a learning arc.</p>
+</div>
+
+<h3>Progression Gates Between Modes</h3>
+
+<p style="font-size:0.88rem; color:var(--muted); margin-bottom:0.75rem;">Make the modes feed each other with soft gates:</p>
+
+<div class="box">
+  <p><strong>Journey → Visions:</strong> Words discovered in Journey scrolls appear in Visions review the next day. This already works via SRS. The connection just needs to be made visible: "5 new words from yesterday's Journey are ready for Visions review."</p>
+  <p><strong>Visions → Forge:</strong> A word only appears in Forge drills after its Visions recognition + recall both reach repetition 2+. You can't use a word in a sentence if you can't even recognize it. Show in Forge: "12 words ready for Forge practice" — implying that more Visions work unlocks more Forge content.</p>
+  <p><strong>Forge → Journey:</strong> Strong Forge performance on grammar patterns could unlock tougher Journey stages (enemy phrases use those patterns). The loop closes: you need Journey to get words, Visions to know them, Forge to use them, and Journey again to encounter them in the wild.</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h2>Visions Smart Mix — Slimmed Down</h2>
+
+<div class="box ux">
+  <p><strong>After moving compositional drills to Forge, Smart Mix becomes focused:</strong></p>
+  <p>A Smart Mix session now batches: <strong>Active Recall → Recognition → Listening → Phonetics</strong> (the 4 core word-level skills), with Character Meaning and Radical Quiz cards sprinkled in as bonus drills. That's coherent: every card in a Visions session asks "do you know this word?" in a different way.</p>
+  <p><strong>Focused mode still available:</strong> The manual drill picker stays. A learner who says "I just want to work on listening" can still do that. But the default Smart Mix path is now clean enough that most users won't need to.</p>
+</div>
+
+<h3>Speed Tiers as Silent Progression</h3>
+
+<div class="box">
+  <p>Within Visions, use the speed EMA data to create invisible tiers that affect card selection:</p>
+  <p><strong>Tier 1 — Learning</strong> (>3s response): Card appears at normal SRS intervals. Full reveal with pinyin, meaning, audio.</p>
+  <p><strong>Tier 2 — Comfortable</strong> (1.5-3s): Card can appear in "rapid fire" mini-batches — 5 cards, answer quickly. Less hand-holding on reveal.</p>
+  <p><strong>Tier 3 — Fluent</strong> (<1.5s): Card graduates to maintenance. Appears rarely, in listening-only or context-only variants. The learner feels it "disappear" from drills as a reward.</p>
+  <p style="color:var(--muted); font-size:0.82rem;">The user never sees these tier labels. They just notice: "I'm getting through Visions sessions faster" and "I'm seeing harder variants of words I know well." That <em>is</em> the fluency milestone.</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h2>Forge — Expanded Drill Roster</h2>
+
+<p style="font-size:0.88rem; color:var(--muted); margin-bottom:0.75rem;">With Forge now owning the "build & use" phase, here are drill types ranked by value. The first 4 are migrated from Visions; the rest are new.</p>
+
+<h3>Migrated from Visions</h3>
+
+<div class="box forge-drill">
+  <p><strong>Cloze (already exists)</strong> — Fill the blank in a sentence. Core Forge drill. No changes needed except moving it out of Visions Smart Mix. Updates <code>production</code> SRS skill.</p>
+</div>
+
+<div class="box forge-drill">
+  <p><strong>Grammar Rule Practice (already exists)</strong> — Review particles, prepositions, structural patterns. Currently no SRS update — consider adding one. This is Forge's "theory" component.</p>
+</div>
+
+<div class="box forge-drill">
+  <p><strong>Measure Word Pairing (already exists)</strong> — "一___书" → 本. Natural fit for Forge since it's about word combinations, not single-word recognition.</p>
+</div>
+
+<div class="box forge-drill">
+  <p><strong>Antonym/Synonym Discrimination (already exists)</strong> — "The opposite of 大 is ___." Moved here because the semantic relationship is compositional knowledge.</p>
+</div>
+
+<h3>New High-Value Drills</h3>
+
+<div class="box forge-drill">
+  <p><strong>Word Order Scramble</strong> <span class="tag new">New</span> — Show a sentence as shuffled tiles. Learner arranges them in correct order. This is the #1 most valuable new drill for Chinese. Chinese word order (SVO but with topic-comment, time-before-place, and modifier-before-modified) is radically different from English. You already have Ordering as an exercise type at Spice 2+ — promote it to a first-class drill at all spice levels.</p>
+  <p style="color:var(--muted); font-size:0.82rem;"><em>Example:</em> Tiles: [我 / 昨天 / 在 / 图书馆 / 看 / 了 / 一本书] → 我昨天在图书馆看了一本书</p>
+  <p style="color:var(--muted); font-size:0.82rem;"><em>Why it works:</em> Forces the learner to internalize Chinese syntax physically, by manipulating pieces. Much more effective than reading a grammar rule about time expressions.</p>
+</div>
+
+<div class="box forge-drill">
+  <p><strong>Particle Showdown (的/地/得 and 了/过/着)</strong> <span class="tag new">New</span> — Show a sentence with a highlighted slot. Three particle options. Learner picks the correct one. These six particles are the most common errors for Chinese learners at every level.</p>
+  <p style="color:var(--muted); font-size:0.82rem;"><em>Example:</em> 她跑___很快 → [的 / 地 / 得] → 得 (complement marker)</p>
+  <p style="color:var(--muted); font-size:0.82rem;"><em>Variant:</em> 我吃___饭了 → [了 / 过 / 着] → Context-dependent! Show two sentences with different answers to highlight aspect vs. completion.</p>
+  <p style="color:var(--muted); font-size:0.82rem;"><em>Data:</em> Can auto-generate from sentenceForge.js by extracting sentences containing these particles and blanking them out.</p>
+</div>
+
+<div class="box forge-drill">
+  <p><strong>Error Correction (找错误)</strong> <span class="tag new">New</span> — Show a Chinese sentence with one deliberate error (wrong word order, wrong particle, wrong measure word, missing 了, etc.). Learner taps the error and selects the fix. This is extremely effective because finding errors requires deeper processing than just answering questions.</p>
+  <p style="color:var(--muted); font-size:0.82rem;"><em>Example:</em> ❌ "我在图书馆昨天看了书" → tap 昨天 → move before 在 → ✓ "我昨天在图书馆看了书"</p>
+  <p style="color:var(--muted); font-size:0.82rem;"><em>Generation:</em> Take a correct sentence from your data, apply one of N error templates (swap time/place, wrong 的/地/得, wrong MW, drop 了), present the broken version.</p>
+</div>
+
+<div class="box forge-drill">
+  <p><strong>Sentence Transformation</strong> <span class="tag new">New</span> — Show a sentence and a target transformation: "Make this negative" / "Make this a question" / "Add 'because'" / "Change to past." Learner rearranges or fills tiles to produce the transformed version. Teaches grammar operations, not just grammar facts.</p>
+  <p style="color:var(--muted); font-size:0.82rem;"><em>Example:</em> "他喜欢唱歌" + instruction "Make it negative" → 他不喜欢唱歌</p>
+  <p style="color:var(--muted); font-size:0.82rem;"><em>Example:</em> "她去了北京" + instruction "Make it a question" → 她去了北京吗？ or 她去了哪里？</p>
+  <p style="color:var(--muted); font-size:0.82rem;"><em>Why it works:</em> Transformations are how real conversation works — you take a thought and reshape it. Much more natural than "translate this English sentence."</p>
+</div>
+
+<div class="box forge-drill">
+  <p><strong>Collocation Match (which word fits?)</strong> <span class="tag new">New</span> — Show a sentence with a blank and 2-3 near-synonyms. Only one is natural in context. As discussed in the milestone plan — this is the synonym/near-synonym distinction drill.</p>
+  <p style="color:var(--muted); font-size:0.82rem;"><em>Example:</em> "这件事让我很___" → [开心 / 高兴 / 快乐] → 开心 (most natural with 让...很)</p>
+</div>
+
+<div class="box forge-drill">
+  <p><strong>Contextual Meaning (polysemy drill)</strong> <span class="tag new">New</span> — Show a sentence containing a polysemous word. Ask "What does [word] mean here?" with multiple choice including its other meanings. This is the "Reading in Context" milestone from the milestone map.</p>
+  <p style="color:var(--muted); font-size:0.82rem;"><em>Example:</em> "你会不会游泳？" — 会 means here: [a) meeting b) can/able to c) will/future] → b</p>
+  <p style="color:var(--muted); font-size:0.82rem;"><em>Best candidates:</em> 会, 打, 了, 下, 上, 过, 开, 到, 就, 还 — the most polysemous HSK 1-3 words.</p>
+</div>
+
+<div class="box forge-drill">
+  <p><strong>Negation Drill (不 vs 没)</strong> <span class="tag new">New</span> — Quick-fire: show a sentence, learner picks 不 or 没 (or 别 for imperatives). The 不/没 distinction (habitual/future vs. completed action) is one of the top-3 persistent errors for learners.</p>
+  <p style="color:var(--muted); font-size:0.82rem;"><em>Example:</em> "我___去过中国" → 没 (haven't been — completed experience)</p>
+  <p style="color:var(--muted); font-size:0.82rem;"><em>Example:</em> "他___喜欢吃鱼" → 不 (doesn't like — habitual state)</p>
+</div>
+
+<div class="box forge-drill">
+  <p><strong>Connector Chains (因为...所以, 虽然...但是, etc.)</strong> <span class="tag new">New</span> — Show two short clauses and a set of connector pairs. Learner picks the right pair and places them. Chinese paired connectors are structurally unique and very common from HSK 2 onward.</p>
+  <p style="color:var(--muted); font-size:0.82rem;"><em>Example:</em> "___下雨了, ___我不去了" → 因为...所以 (because...therefore)</p>
+  <p style="color:var(--muted); font-size:0.82rem;"><em>Pairs to drill:</em> 因为...所以, 虽然...但是, 如果...就, 不但...而且, 一边...一边</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h2>Forge Spice Levels — Revised</h2>
+
+<p style="font-size:0.88rem; color:var(--muted); margin-bottom:0.75rem;">With the expanded drill roster, the spice levels map to which drill types appear:</p>
+
+<table>
+  <tr><th>Spice</th><th>Name</th><th>Drill Types Available</th></tr>
+  <tr>
+    <td style="color:#86efac">1</td><td>Mild</td>
+    <td>Cloze, Measure Words, Negation (不/没)</td>
+  </tr>
+  <tr>
+    <td style="color:#fde047">2</td><td>Warm</td>
+    <td>+ Word Order, Antonym/Synonym, Contextual Meaning</td>
+  </tr>
+  <tr>
+    <td style="color:#fdba74">3</td><td>Medium</td>
+    <td>+ Particle Showdown, Collocation, Grammar Rules</td>
+  </tr>
+  <tr>
+    <td style="color:#fca5a5">4</td><td>Hot</td>
+    <td>+ Sentence Transformation, Error Correction, Connector Chains — longer sentences</td>
+  </tr>
+  <tr>
+    <td style="color:#ef4444">5</td><td>Inferno</td>
+    <td>All drill types — complex sentences, multiple clauses, minimal hints</td>
+  </tr>
+</table>
+
+<!-- ════════════════════════════════════════ -->
+<h2>Forge Smart Mix</h2>
+
+<div class="box solution">
+  <p><strong>Forge gets its own Smart Mix.</strong> Just like Visions has a Smart Mix that rotates through word-level drills, Forge should have one that rotates through sentence-level drills. Same UX pattern — the learner enters Forge, Smart Mix auto-selects a balanced batch of exercises based on what's due and what's weak, with drill-type transitions announced briefly.</p>
+  <p>The spice selector remains as a difficulty knob, but within each spice level, Smart Mix handles the drill rotation. This gives Forge the same "just press play" convenience that makes Visions work, while the spice level lets the learner control intensity.</p>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<h2>Summary: The Learning Loop</h2>
+
+<div class="box" style="text-align:center; padding:1.5rem;">
+  <p style="font-size:1.1rem; font-weight:600; margin-bottom:0.75rem;">
+    <span style="color:var(--journey)">Journey</span>
+    <span style="color:var(--muted);margin:0 0.5rem;">→</span>
+    <span style="color:var(--visions)">Visions</span>
+    <span style="color:var(--muted);margin:0 0.5rem;">→</span>
+    <span style="color:var(--forge)">Forge</span>
+    <span style="color:var(--muted);margin:0 0.5rem;">→</span>
+    <span style="color:var(--journey)">Journey</span>
+  </p>
+  <p style="font-size:0.82rem; color:var(--muted);">
+    Meet words → Know words → Use words → Meet harder words
+  </p>
+  <p style="font-size:0.82rem; color:var(--muted); margin-top:0.5rem;">
+    Each mode is necessary. None is sufficient alone. The learner feels the loop.
+  </p>
+</div>
+
+</body>
+</html>
