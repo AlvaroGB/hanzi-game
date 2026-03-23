@@ -8506,6 +8506,39 @@ export default function HanziSamurai() {
     // Menu action with auto-fullscreen
     const menuAction = (fn) => () => { tryFullscreen(); fn(); };
 
+    // Recommended mode logic
+    const now = Date.now();
+    const dueForVisions = canEndless
+      ? Object.values(srsMap).filter(entry => {
+          if (!entry) return false;
+          const skills = ['recall', 'recognition', 'listening', 'production'];
+          return skills.some(sk => {
+            const s = entry[sk];
+            return s && s.lastSeen > 0 && s.nextReview != null && s.nextReview <= now;
+          });
+        }).length
+      : 0;
+    const lastOpenedToday = (() => {
+      try {
+        const d = localStorage.getItem('hanzi_last_open');
+        if (!d) return false;
+        return new Date(parseInt(d, 10)).toDateString() === new Date().toDateString();
+      } catch { return false; }
+    })();
+    // Save today's open time
+    try { localStorage.setItem('hanzi_last_open', String(now)); } catch {}
+
+    let recommendation = null;
+    if (dueForVisions > 0) {
+      recommendation = { mode: 'visions', label: '🔮 Visions', reason: `${dueForVisions} word${dueForVisions !== 1 ? 's' : ''} ready to review` };
+    } else if (savedGame && !lastOpenedToday) {
+      recommendation = { mode: 'journey', label: '⚔️ Journey', reason: `Continue from Stage ${savedGame.stageNum}` };
+    } else if (!savedGame && studiedWords === 0) {
+      recommendation = { mode: 'journey', label: '⚔️ Journey', reason: 'Start your first lesson' };
+    } else {
+      recommendation = { mode: 'journey', label: '⚔️ Journey', reason: 'Keep building your vocabulary' };
+    }
+
     return (
       <div className="w-screen h-[100dvh] relative flex items-center justify-center overflow-hidden"
         style={{ background: '#2c1810', padding: 'env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)' }}
@@ -8574,6 +8607,52 @@ export default function HanziSamurai() {
 
           {/* LEFT SIDE — Navigation */}
           <div className={`flex flex-col shrink-0 ${isPortrait ? 'gap-2.5 w-full max-w-[340px]' : 'gap-2 w-60 lg:w-72 lg:gap-2.5'}`}>
+            {/* Recommended action */}
+            {recommendation && (
+              <button
+                onClick={menuAction(() => {
+                  if (recommendation.mode === 'visions') {
+                    const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar });
+                    const smartBatches = injectGrammarBatch(smartResult.batches || [], studiedWords);
+                    if (smartBatches && smartBatches.length > 0) {
+                      const allCards = []; const boundaries = []; let idx = 0;
+                      for (const b of smartBatches) { boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length }); allCards.push(...b.cards); idx += b.cards.length; }
+                      setVisionsSmartMix(true); setVisionsBatches(boundaries); setVisionsBatchIndex(0);
+                      setVisionsMode(boundaries[0].mode); setVisionsCards(allCards); setVisionsIndex(0);
+                      setVisionsFlipped(false); setVisionsTransitioning(false); setVisionsResults([]);
+                      setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false); setVisionsUnlockAnim(null);
+                      setVisionsDrillIntro({ mode: boundaries[0].mode, skill: boundaries[0].skill });
+                      visionsAutoPlayRef.current = -1; visionsCardStartRef.current = Date.now();
+                      setGameState('visions');
+                    }
+                  } else {
+                    // Journey
+                    if (savedGame) {
+                      setIsEndless(false); setSrsMap(savedGame.srsMap); setStageNum(savedGame.stageNum);
+                      if (savedGame.hskLevels) setHskLevels(savedGame.hskLevels);
+                      masterUsedThisGame.current = false;
+                      const skills = selectStageSkills(ALL_VOCAB, savedGame.srsMap, savedGame.stageNum, savedGame.hskLevels);
+                      setStageSkills(skills); setGameState('skillSelect');
+                    } else {
+                      setIsEndless(false); clearSave(); setSrsMap({}); setStageNum(1); setHskLevels(null);
+                      masterUsedThisGame.current = false; setGameState('hskSelect');
+                    }
+                  }
+                })}
+                className={`w-full text-left px-3 lg:px-4 rounded-lg font-bold transition-all ${isPortrait ? 'py-3' : 'py-2.5 lg:py-3'}`}
+                style={{
+                  background: recommendation.mode === 'visions'
+                    ? 'linear-gradient(135deg, #2a1a4a, #3a2060)'
+                    : 'linear-gradient(135deg, #7a1a18, #a52422)',
+                  border: `2px solid ${recommendation.mode === 'visions' ? '#7040b0' : '#d4442e'}`,
+                  color: recommendation.mode === 'visions' ? '#d0b8f0' : '#f5e6d0',
+                  boxShadow: `0 0 14px ${recommendation.mode === 'visions' ? 'rgba(112,64,176,0.3)' : 'rgba(180,40,30,0.3)'}`,
+                }}
+              >
+                <span className="block text-sm lg:text-base">{recommendation.label}</span>
+                <span className="block text-[10px] font-normal mt-0.5 opacity-80">{recommendation.reason}</span>
+              </button>
+            )}
             {/* 2x2 grid — all modes */}
             <div className={`grid grid-cols-2 grid-rows-2 ${isPortrait ? 'gap-2.5' : 'gap-2'}`}>
               {/* Journey — crimson */}
