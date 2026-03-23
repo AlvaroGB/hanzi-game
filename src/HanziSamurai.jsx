@@ -9593,7 +9593,7 @@ export default function HanziSamurai() {
             </div>
 
             {/* Word count — pushed right */}
-            <div className="ml-auto">
+            {/* <div className="ml-auto">
               {vocabTab === 'words' && (
                 <span className="text-stone-500 text-xs md:text-sm lg:text-base tabular-nums">{totalStudied}<span className="text-stone-700 mx-0.5">/</span>{ALL_VOCAB.length}</span>
               )}
@@ -9609,14 +9609,14 @@ export default function HanziSamurai() {
               {vocabTab === 'cries' && (
                 <span className="text-stone-500 text-xs md:text-sm lg:text-base tabular-nums">{encounteredDialogues.length}<span className="text-stone-700 mx-0.5">/</span>{ENEMY_DIALOGUES.length}</span>
               )}
-            </div>
+            </div> */}
           </div>
 
           {/* ── Zone 2: Search + inline HSK/Type filters (mobile) ── */}
           {vocabTab === 'words' && (
             <div className="flex items-center gap-1.5 md:block">
-              <div className="relative flex-1 min-w-0 md:flex-initial">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="absolute left-2.5 md:left-3 lg:left-4 top-1/2 -translate-y-1/2 w-3.5 h-3.5 md:w-4 md:h-4 lg:w-5 lg:h-5 text-stone-600 pointer-events-none"><path fillRule="evenodd" d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clipRule="evenodd" /></svg>
+              <div className="relative w-[5.5rem] md:w-auto md:flex-initial">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="absolute left-2 md:left-3 lg:left-4 top-1/2 -translate-y-1/2 w-3 h-3 md:w-4 md:h-4 lg:w-5 lg:h-5 text-stone-600 pointer-events-none"><path fillRule="evenodd" d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clipRule="evenodd" /></svg>
                 <input
                   type="search"
                   placeholder="Search"
@@ -9628,7 +9628,7 @@ export default function HanziSamurai() {
                   spellCheck={false}
                   data-lpignore="true"
                   data-form-type="other"
-                  className="w-full bg-stone-800/50 border border-stone-700/30 rounded-lg pl-8 md:pl-10 lg:pl-12 pr-8 py-1.5 md:py-2.5 lg:py-3 text-stone-200 text-xs md:text-base lg:text-lg placeholder-stone-600 focus:outline-none focus:border-amber-500/50 focus:ring-1 focus:ring-amber-500/20 transition-all"
+                  className="w-full bg-stone-800/50 border border-stone-700/30 rounded-lg pl-7 md:pl-10 lg:pl-12 pr-6 py-1.5 md:py-2.5 lg:py-3 text-stone-200 text-xs md:text-base lg:text-lg placeholder-stone-600 focus:outline-none focus:border-amber-500/50 focus:ring-1 focus:ring-amber-500/20 transition-all"
                 />
                 {vocabSearch && (
                   <button onClick={() => setVocabSearch('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-300 transition-colors p-0.5">
@@ -9714,8 +9714,8 @@ export default function HanziSamurai() {
                 );
               })()}
 
-              {/* Topic filter pill */}
-              <div className="relative shrink-0">
+              {/* Topic filter pill — hidden for now */}
+              {/* <div className="relative shrink-0">
                 <div className={`pointer-events-none flex items-center gap-1 px-2.5 md:px-3 lg:px-4 py-1 md:py-1.5 lg:py-2 rounded-full text-[11px] md:text-xs lg:text-sm font-medium border transition-all duration-150 ${vocabTopicFilter ? 'bg-amber-500/15 border-amber-500/40 text-amber-300' : 'bg-stone-800/60 border-stone-700/30 text-stone-400'}`}>
                   {vocabTopicFilter ? `${TOPIC_DEFS[vocabTopicFilter]?.icon || ''} ${TOPIC_DEFS[vocabTopicFilter]?.name || vocabTopicFilter}` : 'All Topics'}<span className="text-[8px] md:text-[9px] lg:text-[10px] ml-0.5 opacity-60">▾</span>
                 </div>
@@ -9727,7 +9727,7 @@ export default function HanziSamurai() {
                     <option key={id} value={id}>{def.icon} {def.name} ({TOPIC_MAP[id]?.length || 0})</option>
                   ))}
                 </select>
-              </div>
+              </div> */}
 
               {/* Sort pill */}
               <div className="relative shrink-0">
@@ -10861,8 +10861,8 @@ export default function HanziSamurai() {
 
                 {/* ═══ USE TAB ═══ */}
                 {activeTab === 'use' && (<>
-                  {/* Topic tags */}
-                  {dv.topics && dv.topics.length > 0 && (
+                  {/* Topic tags — hidden for now */}
+                  {/* {dv.topics && dv.topics.length > 0 && (
                     <div className="flex items-center gap-1 md:gap-1.5 px-4 md:px-6 pt-3 pb-1 flex-wrap">
                       {dv.topics.map(t => TOPIC_DEFS[t] && (
                         <button key={t} onClick={() => { setVocabDetail(null); setVocabDetailOrigin(null); setVocabTopicFilter(t); }} className="px-1.5 md:px-2 py-0.5 rounded-full bg-stone-800/60 border border-stone-700/30 text-[11px] md:text-xs text-stone-400 hover:text-stone-200 hover:border-stone-600 transition-colors cursor-pointer">
@@ -10870,7 +10870,7 @@ export default function HanziSamurai() {
                         </button>
                       ))}
                     </div>
-                  )}
+                  )} */}
                   {/* Measure word */}
                   {NOUN_MW[dv.id] && (() => {
                     const mwKeys = NOUN_MW[dv.id];
@@ -14696,7 +14696,9 @@ export default function HanziSamurai() {
                 ))}
               </div>
             )}
-            <button onClick={finishSentenceForge} className="w-8 h-8 rounded-full flex items-center justify-center transition-all" style={{ background: 'rgba(255,255,255,0.06)', color: '#888' }}>✕</button>
+            <button onClick={finishSentenceForge} className="p-1.5 rounded-lg text-stone-500 hover:text-stone-200 hover:bg-stone-800/60 transition-all" aria-label="Back to menu">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4"><path fillRule="evenodd" d="M17 10a.75.75 0 01-.75.75H5.612l4.158 3.96a.75.75 0 11-1.04 1.08l-5.5-5.25a.75.75 0 010-1.08l5.5-5.25a.75.75 0 111.04 1.08L5.612 9.25H16.25A.75.75 0 0117 10z" clipRule="evenodd" /></svg>
+            </button>
           </div>
         </div>
 
