@@ -13301,6 +13301,91 @@ export default function HanziSamurai() {
             )}
           </div>
         )}
+        {/* Example sentences */}
+        {showFullBack && (() => {
+          const exEnrichment = visionsMode === 'antonym' && antEnrichment ? antEnrichment : enrichment;
+          const exWord = visionsMode === 'antonym' && currentVocab._antonymVocab ? currentVocab._antonymVocab.hanzi : currentVocab.hanzi;
+          if (!exEnrichment.exampleSentences?.length) return null;
+          const hasUsageTags = exEnrichment.transitivity === 'vt/vi' && exEnrichment.exampleSentences.some(ex => ex.usage);
+          // Helper: highlight the studied term in amber within any sentence
+          const highlightTerm = (zh) => {
+            return highlightWordInSentence(zh, exWord).map((seg, i) =>
+              seg.highlighted ? <span key={i} className="text-amber-300 font-bold">{seg.text}</span> : <span key={i}>{seg.text}</span>
+            );
+          };
+          // Helper: highlight verb (amber) and extract object (cyan) for vt examples
+          const highlightVtZh = (zh) => {
+            const verb = exWord;
+            const vIdx = findWordIndex(zh, verb);
+            if (vIdx === -1) return zh;
+            const before = zh.slice(0, vIdx);
+            const after = zh.slice(vIdx + verb.length);
+            let rest = after;
+            const stopIdx = rest.search(/[，。？！；：]/);
+            if (stopIdx !== -1) rest = rest.slice(0, stopIdx);
+            rest = rest.replace(/^[了过着]+/, '');
+            if (/^[得在到向从]/.test(rest)) {
+              return <>{before}<span className="text-amber-300 font-bold">{verb}</span>{after}</>;
+            }
+            const compIdx = rest.search(/[得在到]/);
+            if (compIdx > 0) rest = rest.slice(0, compIdx);
+            rest = rest.replace(/[吧呢吗啊啦嘛了的]+$/, '');
+            rest = rest.trim();
+            if (rest.length > 0) {
+              const objStart = after.indexOf(rest);
+              return <>{before}<span className="text-amber-300 font-bold">{verb}</span>{after.slice(0, objStart)}<span className="text-cyan-300 font-medium">{rest}</span>{after.slice(objStart + rest.length)}</>;
+            }
+            return <>{before}<span className="text-amber-300 font-bold">{verb}</span>{after}</>;
+          };
+          if (hasUsageTags) {
+            const vtExamples = exEnrichment.exampleSentences.filter(ex => ex.usage === 'vt');
+            const viExamples = exEnrichment.exampleSentences.filter(ex => ex.usage === 'vi');
+            return (
+              <div className="space-y-2">
+                {vtExamples.length > 0 && (
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between px-1">
+                      <p className="text-[10px] md:text-xs text-amber-400/70 font-medium uppercase tracking-wider">With object <span className="text-cyan-400/60">(highlighted)</span></p>
+                      <button onClick={(e) => { e.stopPropagation(); setVtGrammarTip(true); }} className="text-[9px] md:text-[11px] text-stone-500 hover:text-stone-300 transition-colors underline decoration-dotted underline-offset-2">What's an object?</button>
+                    </div>
+                    {vtExamples.map((ex, i) => (
+                      <div key={`vt-${i}`} className="rounded-lg px-3 md:px-4 py-1.5 md:py-2.5 bg-stone-900/50 border border-stone-800/30 text-left">
+                        <p className="text-xs md:text-base text-white leading-snug">{highlightVtZh(ex.zh)}</p>
+                        {ex.py && <p className="text-[11px] md:text-sm text-amber-300/70 leading-snug">{ex.py}</p>}
+                        <p className="text-[12px] md:text-sm text-stone-300 leading-snug">{ex.en}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {viExamples.length > 0 && (
+                  <div className="space-y-1.5">
+                    <div className="flex items-center px-1">
+                      <p className="text-[10px] md:text-xs text-amber-400/70 font-medium uppercase tracking-wider">Without object</p>
+                    </div>
+                    {viExamples.map((ex, i) => (
+                      <div key={`vi-${i}`} className="rounded-lg px-3 md:px-4 py-1.5 md:py-2.5 bg-stone-900/50 border border-stone-800/30 text-left">
+                        <p className="text-xs md:text-base text-white leading-snug">{highlightTerm(ex.zh)}</p>
+                        {ex.py && <p className="text-[11px] md:text-sm text-amber-300/70 leading-snug">{ex.py}</p>}
+                        <p className="text-[12px] md:text-sm text-stone-300 leading-snug">{ex.en}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          }
+          return (
+            <div className="space-y-1.5">
+              {exEnrichment.exampleSentences.map((ex, i) => (
+                <div key={i} className="rounded-lg px-3 md:px-4 py-1.5 md:py-2.5 bg-stone-900/50 border border-stone-800/30 text-left">
+                  <p className="text-xs md:text-base text-white leading-snug">{highlightTerm(ex.zh)}</p>
+                  {ex.py && <p className="text-[11px] md:text-sm text-amber-300/70 leading-snug">{ex.py}</p>}
+                  <p className="text-[12px] md:text-sm text-stone-300 leading-snug">{ex.en}</p>
+                </div>
+              ))}
+            </div>
+          );
+        })()}
       </div>
     );
 
