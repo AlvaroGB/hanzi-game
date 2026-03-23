@@ -27385,5 +27385,16 @@
       "social",
       "health"
     ]
+  },
+  {
+    "id": "超",
+    "hanzi": "超",
+    "pinyin": "chāo",
+    "hsk": 0,
+    "english": "super / extremely",
+    "type": "adverb",
+    "topics": [
+      "social"
+    ]
   }
 ]
