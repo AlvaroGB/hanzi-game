@@ -2190,21 +2190,37 @@ const drawEnemy = (ctx, e, frame, skills, isReverse) => {
     ctx.translate(shieldX, shieldY);
     ctx.rotate(shieldTilt);
 
-    // Shield dimensions (scale with text length)
+    // Shield dimensions & display text — determined by shieldType
     const hanziLen = e.shieldVocab.hanzi.length;
-    // For reverse stages, display English on shields; compute display text early for sizing
-    let shieldDisplayText = e.shieldVocab.hanzi;
+    const sType = e.shieldType || 'recognition';
+
+    let shieldDisplayText;
     let shieldIsEnglish = false;
-    if (isReverse) {
+    let shieldIsPinyin  = false;
+    let shieldIsAudio   = false;
+
+    if (sType === 'listening') {
+      shieldDisplayText = '🔊';
+      shieldIsAudio = true;
+    } else if (sType === 'recall' || isReverse) {
       shieldIsEnglish = true;
       let eng = e.shieldVocab.english.split(/[,;/]/)[0].trim();
       if (eng.startsWith('to ')) eng = eng.slice(3);
       if (eng.length > 12) eng = eng.slice(0, 11) + '…';
       shieldDisplayText = eng;
+    } else if (sType === 'pinyin') {
+      shieldIsPinyin = true;
+      shieldDisplayText = e.shieldVocab.pinyin || e.shieldVocab.hanzi;
+    } else {
+      // recognition (default)
+      shieldDisplayText = e.shieldVocab.hanzi;
     }
-    const shieldW = shieldIsEnglish
-      ? Math.max(44, 16 + shieldDisplayText.length * 7)
-      : Math.max(36, 24 + hanziLen * 10);
+
+    const shieldW = shieldIsAudio
+      ? 38
+      : shieldIsEnglish || shieldIsPinyin
+        ? Math.max(44, 16 + shieldDisplayText.length * 7)
+        : Math.max(36, 24 + hanziLen * 10);
     const shieldH = 44;
 
     // Shield shadow
@@ -2258,8 +2274,14 @@ const drawEnemy = (ctx, e, frame, skills, isReverse) => {
     ctx.fillStyle = shieldGrad;
     ctx.fill();
 
-    // Shield border (dark edge)
-    ctx.strokeStyle = '#2a2420';
+    // Shield border — tinted by type
+    const borderColors = {
+      listening: '#2a4060',
+      recall:    '#1e3a28',
+      pinyin:    '#3a2e10',
+      recognition: '#2a2420',
+    };
+    ctx.strokeStyle = borderColors[sType] || '#2a2420';
     ctx.lineWidth = 2.5;
     ctx.stroke();
 
@@ -2296,29 +2318,50 @@ const drawEnemy = (ctx, e, frame, skills, isReverse) => {
       ctx.fill();
     });
 
-    // Shield text (WHITE for contrast against dark shield) — scale down for longer terms
-    const fontSize = shieldIsEnglish
-      ? (shieldDisplayText.length <= 4 ? 14 : shieldDisplayText.length <= 8 ? 11 : 9)
-      : (hanziLen <= 2 ? Math.max(18, Math.min(24, shieldW * 0.5)) : hanziLen === 3 ? 14 : 11);
-    ctx.font = `bold ${fontSize}px ${shieldIsEnglish ? 'sans-serif' : '"Noto Serif SC", serif'}`;
+    // Shield text — style varies by type
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
-    // Text shadow for depth
-    ctx.fillStyle = 'rgba(0,0,0,0.6)';
-    ctx.fillText(shieldDisplayText, 1, 2);
+    if (shieldIsAudio) {
+      // Listening shield: large speaker emoji, no hanzi visible
+      ctx.font = 'bold 20px sans-serif';
+      // Pulse opacity to hint the player to listen
+      const audioPulse = 0.7 + Math.sin(frame * 0.08) * 0.3;
+      ctx.globalAlpha = audioPulse;
+      ctx.fillText('🔊', 0, 1);
+      ctx.globalAlpha = 1;
+    } else {
+      const fontSize = (shieldIsEnglish || shieldIsPinyin)
+        ? (shieldDisplayText.length <= 4 ? 14 : shieldDisplayText.length <= 8 ? 11 : 9)
+        : (hanziLen <= 2 ? Math.max(18, Math.min(24, shieldW * 0.5)) : hanziLen === 3 ? 14 : 11);
+      const fontFace = (shieldIsEnglish || shieldIsPinyin) ? 'sans-serif' : '"Noto Serif SC", serif';
+      ctx.font = `bold ${fontSize}px ${fontFace}`;
 
-    // Main white text
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(shieldDisplayText, 0, 0);
+      // Type-tinted text colour
+      const textColors = {
+        listening:   '#88ccff',
+        recall:      '#88ffbb',
+        pinyin:      '#ffd080',
+        recognition: '#ffffff',
+      };
+      const textColor = textColors[sType] || '#ffffff';
 
-    // Subtle glow effect
-    ctx.save();
-    ctx.globalAlpha = 0.25;
-    ctx.shadowColor = '#ffffff';
-    ctx.shadowBlur = 6;
-    ctx.fillText(shieldDisplayText, 0, 0);
-    ctx.restore();
+      // Shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      ctx.fillText(shieldDisplayText, 1, 2);
+
+      // Main text
+      ctx.fillStyle = textColor;
+      ctx.fillText(shieldDisplayText, 0, 0);
+
+      // Subtle glow
+      ctx.save();
+      ctx.globalAlpha = 0.25;
+      ctx.shadowColor = textColor;
+      ctx.shadowBlur = 6;
+      ctx.fillText(shieldDisplayText, 0, 0);
+      ctx.restore();
+    }
 
     ctx.restore();
     ctx.textAlign = 'left';
@@ -4119,6 +4162,31 @@ export default function HanziSamurai() {
         e.shieldActive = false;
       }
 
+      // Shield type: what information is shown on the shield face.
+      // Driven by the weakest SRS dimension for this word; defaults to recognition.
+      // Gates: listening/recall only after ≥ 3 recognition reps; pinyin after ≥ 5.
+      e.shieldType = 'recognition';
+      if (e.shieldVocab && srsMap) {
+        const sv = srsMap[e.shieldVocab.id];
+        const recReps = sv?.recognition?.repetitions || 0;
+        if (recReps >= 3) {
+          const recEase   = sv?.recognition?.easeFactor ?? 2.5;
+          const lisEase   = sv?.listening?.easeFactor   ?? 2.5;
+          const recallEase = sv?.recall?.easeFactor     ?? 2.5;
+          // Whichever of listening / recall is weaker (and below threshold) wins.
+          // Pinyin only after 5+ reps and if production hasn't been practiced.
+          const prodReps = sv?.production?.repetitions || 0;
+          if (lisEase <= recallEase && lisEase < 2.3) {
+            e.shieldType = 'listening';
+            e.shieldAudioTimer = 0; // play immediately when shield activates
+          } else if (recallEase < 2.3) {
+            e.shieldType = 'recall';
+          } else if (recReps >= 5 && prodReps < 3) {
+            e.shieldType = 'pinyin';
+          }
+        }
+      }
+
       // Nemesis: shield word is one the learner has actively struggled with in Visions.
       // Criteria: recognition ease < 2.0 after ≥ 3 reviews, OR confused with another word ≥ 2 times.
       // Nemesis enemies show a red aura and award a bonus when defeated.
@@ -5089,6 +5157,34 @@ export default function HanziSamurai() {
               e.shieldVocab = s.skills[skillIdx].vocab;
               e.shieldElement = s.skills[skillIdx].element;
               e.shieldActive = true;
+              // Re-derive shield type for the new word
+              const sv2 = srsMap[e.shieldVocab.id];
+              const recReps2 = sv2?.recognition?.repetitions || 0;
+              e.shieldType = 'recognition';
+              if (recReps2 >= 3) {
+                const lisEase2   = sv2?.listening?.easeFactor ?? 2.5;
+                const recallEase2 = sv2?.recall?.easeFactor  ?? 2.5;
+                const prodReps2  = sv2?.production?.repetitions || 0;
+                if (lisEase2 <= recallEase2 && lisEase2 < 2.3) {
+                  e.shieldType = 'listening';
+                  e.shieldAudioTimer = 0;
+                } else if (recallEase2 < 2.3) {
+                  e.shieldType = 'recall';
+                } else if (recReps2 >= 5 && prodReps2 < 3) {
+                  e.shieldType = 'pinyin';
+                }
+              }
+            }
+          }
+
+          // Listening shields: play audio every ~3.5 s while the shield is active
+          if (e.shieldActive && e.shieldType === 'listening' && e.shieldVocab) {
+            if (e.shieldAudioTimer === undefined) e.shieldAudioTimer = 0;
+            if (e.shieldAudioTimer <= 0) {
+              speakChinese(e.shieldVocab.hanzi);
+              e.shieldAudioTimer = 210; // ~3.5 s at 60 fps
+            } else {
+              e.shieldAudioTimer--;
             }
           }
 
