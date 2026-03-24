@@ -12909,7 +12909,15 @@ export default function HanziSamurai() {
       return null;
     }
 
-    const progress = visionsCards.length > 0 ? (visionsIndex / visionsCards.length) : 0;
+    // Compute current drill batch boundaries by _drillType
+    const currentDrillType = currentVocab._drillType;
+    let batchStart = visionsIndex;
+    while (batchStart > 0 && visionsCards[batchStart - 1]._drillType === currentDrillType) batchStart--;
+    let batchEnd = visionsIndex;
+    while (batchEnd < visionsCards.length - 1 && visionsCards[batchEnd + 1]._drillType === currentDrillType) batchEnd++;
+    const batchTotal = batchEnd - batchStart + 1;
+    const batchAnswered = visionsIndex - batchStart;
+    const progress = batchTotal > 0 ? (batchAnswered / batchTotal) : 0;
 
     // ── Collocation card — bypass flip-card system ──────────────────────────
     if (currentVocab._drillType === 'collocation') {
@@ -12925,11 +12933,8 @@ export default function HanziSamurai() {
                   <span className="text-lg md:text-xl lg:text-2xl">👁️</span>
                   <span className="text-sm md:text-base lg:text-lg font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: '#d9a94e' }}>Collocation</span>
                   <span className="text-xs md:text-sm font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.12)', color: 'rgba(217,169,78,0.8)' }}>
-                    {visionsIndex + 1}/{visionsCards.length}
+                    {batchAnswered}/{batchTotal}
                   </span>
-                  {visionsSmartMix && visionsBatches && (
-                    <span className="text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.08)', color: 'rgba(217,169,78,0.7)' }}>SMART MIX</span>
-                  )}
                 </div>
               </div>
             </div>
@@ -12966,11 +12971,8 @@ export default function HanziSamurai() {
                   <span className="text-lg md:text-xl lg:text-2xl">👁️</span>
                   <span className="text-sm md:text-base lg:text-lg font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: '#d9a94e' }}>In Context</span>
                   <span className="text-xs md:text-sm font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.12)', color: 'rgba(217,169,78,0.8)' }}>
-                    {visionsIndex + 1}/{visionsCards.length}
+                    {batchAnswered}/{batchTotal}
                   </span>
-                  {visionsSmartMix && visionsBatches && (
-                    <span className="text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.08)', color: 'rgba(217,169,78,0.7)' }}>SMART MIX</span>
-                  )}
                 </div>
               </div>
             </div>
@@ -13009,11 +13011,8 @@ export default function HanziSamurai() {
                   <span className="text-lg md:text-xl lg:text-2xl">👁️</span>
                   <span className="text-sm md:text-base lg:text-lg font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: '#d9a94e' }}>Spot Difference</span>
                   <span className="text-xs md:text-sm font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.12)', color: 'rgba(217,169,78,0.8)' }}>
-                    {visionsIndex + 1}/{visionsCards.length}
+                    {batchAnswered}/{batchTotal}
                   </span>
-                  {visionsSmartMix && visionsBatches && (
-                    <span className="text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.08)', color: 'rgba(217,169,78,0.7)' }}>SMART MIX</span>
-                  )}
                 </div>
               </div>
             </div>
@@ -13053,11 +13052,8 @@ export default function HanziSamurai() {
                   <span className="text-lg md:text-xl lg:text-2xl">✍️</span>
                   <span className="text-sm md:text-base lg:text-lg font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: 'rgb(167,139,250)' }}>Writing</span>
                   <span className="text-xs md:text-sm font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(167,139,250,0.12)', color: 'rgba(167,139,250,0.8)' }}>
-                    {visionsIndex + 1}/{visionsCards.length}
+                    {batchAnswered}/{batchTotal}
                   </span>
-                  {visionsSmartMix && visionsBatches && (
-                    <span className="text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.08)', color: 'rgba(217,169,78,0.7)' }}>SMART MIX</span>
-                  )}
                 </div>
               </div>
             </div>
@@ -13109,11 +13105,8 @@ export default function HanziSamurai() {
                   <span className="text-lg md:text-xl lg:text-2xl">👁️</span>
                   <span className="text-sm md:text-base lg:text-lg font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: '#d9a94e' }}>Components</span>
                   <span className="text-xs md:text-sm font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.12)', color: 'rgba(217,169,78,0.8)' }}>
-                    {visionsIndex + 1}/{visionsCards.length}
+                    {batchAnswered}/{batchTotal}
                   </span>
-                  {visionsSmartMix && visionsBatches && (
-                    <span className="text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.08)', color: 'rgba(217,169,78,0.7)' }}>SMART MIX</span>
-                  )}
                 </div>
               </div>
             </div>
@@ -13153,11 +13146,8 @@ export default function HanziSamurai() {
                   <span className="text-lg md:text-xl lg:text-2xl">👁️</span>
                   <span className="text-sm md:text-base lg:text-lg font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: '#d9a94e' }}>Phonetics</span>
                   <span className="text-xs md:text-sm font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.12)', color: 'rgba(217,169,78,0.8)' }}>
-                    {visionsIndex + 1}/{visionsCards.length}
+                    {batchAnswered}/{batchTotal}
                   </span>
-                  {visionsSmartMix && visionsBatches && (
-                    <span className="text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.08)', color: 'rgba(217,169,78,0.7)' }}>SMART MIX</span>
-                  )}
                 </div>
               </div>
             </div>
@@ -13661,11 +13651,8 @@ export default function HanziSamurai() {
                   {visionsMode === 'activeRecall' ? 'Active Recall' : visionsMode === 'recognition' ? 'Recognition' : visionsMode === 'cloze' ? 'Sentence Cloze' : visionsMode === 'charMeaning' ? 'Char Meaning' : visionsMode === 'measureWord' ? 'Measure Word' : visionsMode === 'antonym' ? 'Antonym' : visionsMode === 'grammar' ? 'Grammar' : visionsMode === 'phonetics' ? 'Phonetics' : visionsMode === 'charDisc' ? 'Spot Difference' : visionsMode === 'radicalQuiz' ? 'Components' : visionsMode === 'context' ? 'In Context' : visionsMode === 'collocation' ? 'Collocation' : visionsMode === 'writing' ? 'Writing' : 'Listening'}
                 </span>
                 <span className="text-xs md:text-sm font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(167,139,250,0.12)', color: 'rgba(167,139,250,0.8)' }}>
-                  {visionsIndex + 1}/{visionsCards.length}
+                  {batchAnswered}/{batchTotal}
                 </span>
-                {visionsSmartMix && visionsBatches && (
-                  <span className="text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.08)', color: 'rgba(217,169,78,0.7)' }}>SMART MIX</span>
-                )}
               </div>
             </div>
           </div>
