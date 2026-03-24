@@ -13718,37 +13718,6 @@ export default function HanziSamurai() {
             </div>
           </div>
 
-          {/* Speed fluency indicator — tiny colored dot + time, appears after flip, fades with transition */}
-          {visionsFlipped && visionsResponseMs > 0 && currentVocab?._drillType !== 'grammar' && (() => {
-            const skillKey = getCurrentSkillKey(visionsIndex);
-            const SPEED_T = { recall: [3000, 12000], recognition: [2000, 8000], listening: [4000, 15000], production: [4000, 15000] };
-            const [fast, slow] = SPEED_T[skillKey] || SPEED_T.recall;
-            const ms = visionsResponseMs;
-            const color = ms < fast ? '#10b981' : ms < slow ? '#f59e0b' : '#6b7280';
-            const label = ms < fast ? '流畅' : ms < slow ? '良好' : '练习';
-            const secs = (ms / 1000).toFixed(1);
-            // thin fill bar: green segment fills 0→fast, amber fills fast→slow, gray fills slow→2×slow
-            const barPct = ms < fast
-              ? (ms / fast) * 100
-              : ms < slow
-                ? 100
-                : Math.min(100, ((ms - slow) / slow) * 50 + 100); // >slow just stays at 100
-            const barWidth = Math.min(100, ms < fast ? (ms / fast) * 60 : ms < slow ? 60 + ((ms - fast) / (slow - fast)) * 30 : 90 + Math.min(10, ((ms - slow) / slow) * 10));
-            return (
-              <div className="w-full flex items-center gap-2 mt-2 mb-0.5 px-0.5" style={{ opacity: visionsTransitioning ? 0 : 1, transition: 'opacity 0.25s ease-out' }}>
-                {/* Fill bar */}
-                <div className="flex-1 h-0.5 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.05)' }}>
-                  <div className="h-full rounded-full" style={{ width: `${barWidth}%`, background: color, transition: 'width 0.6s ease-out' }} />
-                </div>
-                {/* Dot + time + tier label */}
-                <div className="flex items-center gap-1 shrink-0">
-                  <div className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: color }} />
-                  <span className="text-[10px] tabular-nums font-medium" style={{ color: `${color}cc` }}>{secs}s</span>
-                  <span className="text-[10px]" style={{ color: `${color}60`, fontFamily: "'Noto Serif SC', serif" }}>{label}</span>
-                </div>
-              </div>
-            );
-          })()}
 
           {/* Rating buttons — only visible after flip */}
           <div className={`w-full mt-2 md:mt-3 transition-all duration-200 ${visionsFlipped && !visionsTransitioning ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'}`}>
@@ -13757,11 +13726,11 @@ export default function HanziSamurai() {
                 <button
                   key={opt.value}
                   onClick={() => handleVisionsRate(opt.value)}
-                  className="py-3 md:py-3.5 lg:py-4 rounded-2xl text-center transition-all duration-100 hover:brightness-115 active:scale-95 flex flex-col items-center gap-0.5"
+                  className="py-2.5 md:py-3 lg:py-2.5 rounded-2xl text-center transition-all duration-100 hover:brightness-115 active:scale-95 flex flex-col items-center gap-0.5"
                   style={{ background: `${opt.color}18`, border: `1px solid ${opt.color}50`, boxShadow: `0 2px 12px ${opt.color}15` }}
                 >
-                  <span className="block text-base md:text-xl lg:text-2xl font-bold" style={{ fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif", color: opt.color }}>{opt.label}</span>
-                  <span className="block text-[9px] md:text-[10px] lg:text-xs tracking-wide" style={{ color: `${opt.color}80` }}>{opt.desc}</span>
+                  <span className="block text-base md:text-lg lg:text-base font-bold" style={{ fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif", color: opt.color }}>{opt.label}</span>
+                  <span className="block text-[9px] md:text-[10px] tracking-wide" style={{ color: `${opt.color}80` }}>{opt.desc}</span>
                 </button>
               ))}
             </div>
