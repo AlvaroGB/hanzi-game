@@ -10633,14 +10633,10 @@ export default function HanziSamurai() {
           const hasUseContent = dvExamples.length > 0 || !!NOUN_MW[dv.id] || (dv.topics && dv.topics.length > 0);
           const hasBuildContent = !!WORD_BREAKDOWN[dv.hanzi] || hasGrammarSections;
           const hasLinkContent = hasRelationships || !!getConfusablesForWord(dv.hanzi, VOCAB_BY_ID)?.length;
-          const hasTrackContent = !!srsMap[dv.id]?.lastSeen;
-          const availableTabs = [
-            hasUseContent && 'use',
-            hasBuildContent && 'build',
-            hasLinkContent && 'link',
-            hasTrackContent && 'track',
-          ].filter(Boolean);
-          const activeTab = availableTabs.includes(vocabDetailTab) ? vocabDetailTab : (availableTabs[0] || 'use');
+          const hasTrackContent = true; // always show Track
+          const tabAvailable = { use: hasUseContent, build: hasBuildContent, link: hasLinkContent, track: hasTrackContent };
+          const availableTabs = ['use', 'build', 'link', 'track'].filter(t => tabAvailable[t]);
+          const activeTab = tabAvailable[vocabDetailTab] ? vocabDetailTab : (availableTabs[0] || 'use');
 
           return (
             <div
@@ -10694,30 +10690,33 @@ export default function HanziSamurai() {
                       <div className="flex gap-0.5 md:gap-1">{[...Array(5)].map((_, s) => <div key={s} className={`w-1.5 h-1.5 md:w-2 md:h-2 rounded-full ${s < dvMastery ? dvC.bar : 'bg-stone-700'}`} />)}</div>
                     </div>
                   </div>
-                  {/* Tab bar — only show if multiple tabs available */}
-                  {availableTabs.length > 1 && (
-                    <div className="flex gap-1 md:gap-1.5 border-t border-stone-700/40 pt-2 md:pt-2.5">
-                      {['use', 'build', 'link', 'track'].map(tab => {
-                        const tabConfigs = { use: { label: 'Use', available: hasUseContent }, build: { label: 'Build', available: hasBuildContent }, link: { label: 'Link', available: hasLinkContent }, track: { label: 'Track', available: hasTrackContent } };
-                        const config = tabConfigs[tab];
-                        if (!config.available) return null;
-                        const isActive = activeTab === tab;
-                        return (
-                          <button
-                            key={tab}
-                            onClick={() => setVocabDetailTab(tab)}
-                            className={`px-3 md:px-4 py-1 md:py-1.5 rounded text-xs md:text-sm font-medium transition-colors ${isActive ? 'bg-amber-700 text-amber-50' : 'bg-stone-800/40 text-stone-400 hover:bg-stone-800/60 hover:text-stone-200'}`}
-                          >
-                            {config.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
+                  {/* Tab bar — always show all 4 tabs full-width */}
+                  <div className="flex border-t border-stone-700/40 pt-2 md:pt-2.5">
+                    {[
+                      { id: 'use', label: 'Use', available: hasUseContent },
+                      { id: 'build', label: 'Build', available: hasBuildContent },
+                      { id: 'link', label: 'Link', available: hasLinkContent },
+                      { id: 'track', label: 'Track', available: hasTrackContent },
+                    ].map(({ id, label, available }) => {
+                      const isActive = activeTab === id;
+                      return (
+                        <button
+                          key={id}
+                          onClick={() => available && setVocabDetailTab(id)}
+                          className={`flex-1 py-1 md:py-1.5 rounded text-xs md:text-sm font-medium transition-colors mx-0.5
+                            ${isActive ? 'bg-amber-700 text-amber-50' :
+                              available ? 'bg-stone-800/40 text-stone-400 hover:bg-stone-800/60 hover:text-stone-200' :
+                              'bg-stone-800/20 text-stone-600 cursor-default'}`}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 {/* ── SCROLLABLE TAB CONTENT ── */}
-                <div className="flex-1 overflow-y-auto">
+                <div className="flex-1 overflow-y-auto min-h-[18rem] md:min-h-[22rem]">
 
                 {/* ═══ USE TAB ═══ */}
                 {activeTab === 'use' && (<>
@@ -10995,7 +10994,6 @@ export default function HanziSamurai() {
                 {/* ═══ TRACK TAB ═══ */}
                 {activeTab === 'track' && (() => {
                   const card = srsMap[dv.id];
-                  if (!card) return <div className="px-4 md:px-6 py-6 text-center"><p className="text-stone-600 text-xs md:text-base">Not yet studied</p></div>;
                   const skills = ['recall', 'recognition', 'listening', 'production'];
                   const skillLabels = { recall: 'Recall', recognition: 'Recognition', listening: 'Listening', production: 'Production' };
                   const skillColors = { recall: 'bg-amber-500', recognition: 'bg-emerald-500', listening: 'bg-cyan-500', production: 'bg-violet-500' };
@@ -11007,24 +11005,24 @@ export default function HanziSamurai() {
                         <p className="text-stone-500 text-[11px] md:text-sm uppercase tracking-wider font-bold mb-2">Skill Progress</p>
                         <div className="space-y-2">
                           {skills.map(sk => {
-                            const skData = card[sk];
-                            if (!skData || !skData.lastSeen) return null;
+                            const skData = card?.[sk];
+                            const studied = skData && skData.lastSeen;
                             const maxInterval = 30 * 24 * 60 * 60 * 1000;
-                            const pct = Math.min(100, Math.round((skData.interval / maxInterval) * 100));
-                            const nextReview = skData.lastSeen + skData.interval;
-                            const isOverdue = nextReview < now;
-                            const timeDiff = Math.abs(nextReview - now);
-                            const hours = Math.floor(timeDiff / (1000 * 60 * 60));
+                            const pct = studied ? Math.min(100, Math.round((skData.interval / maxInterval) * 100)) : 0;
+                            const nextReview = studied ? skData.lastSeen + skData.interval : null;
+                            const isOverdue = studied && nextReview < now;
+                            const timeDiff = studied ? Math.abs(nextReview - now) : null;
+                            const hours = timeDiff ? Math.floor(timeDiff / (1000 * 60 * 60)) : 0;
                             const days = Math.floor(hours / 24);
                             const timeStr = days > 0 ? `${days}d` : `${hours}h`;
                             return (
                               <div key={sk} className="flex items-center gap-2">
-                                <span className="text-stone-400 text-[11px] md:text-sm w-20 md:w-24 shrink-0">{skillLabels[sk]}</span>
+                                <span className={`text-[11px] md:text-sm w-20 md:w-24 shrink-0 ${studied ? 'text-stone-400' : 'text-stone-600'}`}>{skillLabels[sk]}</span>
                                 <div className="flex-1 h-1.5 md:h-2 bg-stone-800 rounded-full overflow-hidden">
-                                  <div className={`h-full rounded-full ${skillColors[sk]}`} style={{ width: `${pct}%` }} />
+                                  <div className={`h-full rounded-full ${studied ? skillColors[sk] : 'bg-stone-700'}`} style={{ width: `${pct}%` }} />
                                 </div>
-                                <span className={`text-[10px] md:text-xs w-12 text-right ${isOverdue ? 'text-rose-400' : 'text-stone-500'}`}>
-                                  {isOverdue ? `${timeStr} ago` : `in ${timeStr}`}
+                                <span className={`text-[10px] md:text-xs w-16 text-right ${!studied ? 'text-stone-700 italic' : isOverdue ? 'text-rose-400' : 'text-stone-500'}`}>
+                                  {!studied ? 'Untouched' : isOverdue ? `${timeStr} ago` : `in ${timeStr}`}
                                 </span>
                               </div>
                             );
@@ -11032,7 +11030,7 @@ export default function HanziSamurai() {
                         </div>
                       </div>
                       {/* Stats */}
-                      <div>
+                      {card && <div>
                         <p className="text-stone-500 text-[11px] md:text-sm uppercase tracking-wider font-bold mb-2">Stats</p>
                         <div className="grid grid-cols-2 gap-2 md:gap-3">
                           <div className="bg-stone-900/50 border border-stone-800/30 rounded-lg px-3 py-2 text-center">
@@ -11058,9 +11056,9 @@ export default function HanziSamurai() {
                             </div>
                           )}
                         </div>
-                      </div>
+                      </div>}
                       {/* Confused with */}
-                      {card.confusedWith && Object.keys(card.confusedWith).length > 0 && (
+                      {card?.confusedWith && Object.keys(card.confusedWith).length > 0 && (
                         <div>
                           <p className="text-stone-500 text-[11px] md:text-sm uppercase tracking-wider font-bold mb-2">Often confused with</p>
                           <div className="space-y-1.5">
