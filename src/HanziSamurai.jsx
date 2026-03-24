@@ -10118,15 +10118,15 @@ export default function HanziSamurai() {
         {/* ===== LOCKED WORD UNLOCK POPUP ===== */}
         {lockedWordPopup && (() => {
           const w = lockedWordPopup;
-          const wLvl = w.hsk || 1;
-          const wC = levelColors[wLvl] || levelColors[1];
+          const wLvl = w.hsk ?? 1;
+          const wC = levelColors[wLvl] ?? levelColors[1];
           return (
             <div className="fixed inset-0 z-[60] flex items-center justify-center"
                  style={{ background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(8px)' }}
                  onClick={(e) => { if (e.target === e.currentTarget) setLockedWordPopup(null); }}>
               <div className="bg-stone-950 border border-stone-700/50 rounded-2xl w-[80%] max-w-xs p-5 text-center"
                    style={{ animation: 'fadeInUp 0.25s ease-out' }}>
-                <span className={`${wC.badge} text-[10px] md:text-sm font-bold px-2 md:px-3 py-0.5 md:py-1 rounded`}>HSK {wLvl}</span>
+                <span className={`${wC.badge} text-[10px] md:text-sm font-bold px-2 md:px-3 py-0.5 md:py-1 rounded`}>{wLvl === 0 ? 'Extra' : `HSK ${wLvl}`}</span>
                 <div className="text-4xl md:text-5xl font-bold text-white mt-3">{w.hanzi}</div>
                 <div className="text-amber-300 text-sm md:text-base mt-1">{w.pinyin}</div>
                 <div className="text-stone-400 text-sm md:text-base mt-0.5">{w.english}</div>
@@ -10170,8 +10170,8 @@ export default function HanziSamurai() {
           const dv = vocabDetail;
           const dvExamples = EXAMPLE_SENTENCES[dv.id] || [];
           const dvMastery = getDisplayMastery(srsMap[dv.id]);
-          const dvLvl = dv.hsk || 1;
-          const dvC = levelColors[dvLvl] || levelColors[1];
+          const dvLvl = dv.hsk ?? 1;
+          const dvC = levelColors[dvLvl] ?? levelColors[1];
           // Swipe navigation: find current index in the flat ordered list
           const dvIdx = flatVocabList.findIndex(v => v.id === dv.id);
           const dvPrev = dvIdx > 0 ? flatVocabList[dvIdx - 1] : null;
@@ -10528,7 +10528,7 @@ export default function HanziSamurai() {
                   </div>
                   {/* Badges row */}
                   <div className="flex items-center gap-1.5 md:gap-2 mb-2.5 md:mb-3 flex-wrap">
-                    <span className={`${dvC.badge} text-[11px] md:text-sm font-bold px-1.5 md:px-2 py-0.5 rounded`}>HSK {dvLvl}</span>
+                    <span className={`${dvC.badge} text-[11px] md:text-sm font-bold px-1.5 md:px-2 py-0.5 rounded`}>{dvLvl === 0 ? 'Extra' : `HSK ${dvLvl}`}</span>
                     {dv.type && TYPE_STYLES[dv.type] && <span className={`px-1.5 md:px-2 py-0.5 rounded text-[11px] md:text-sm font-bold ${TYPE_STYLES[dv.type].bg}`}>{TYPE_STYLES[dv.type].label}</span>}
                     {dv.register && dv.register !== 'informal' && <span className={`px-1.5 md:px-2 py-0.5 rounded text-[11px] md:text-sm font-bold ${dv.register === 'literary' ? 'bg-violet-900/60 text-violet-300' : 'bg-sky-900/60 text-sky-300'}`}>{dv.register}</span>}
                     <div className="flex items-center gap-1 md:gap-1.5">
