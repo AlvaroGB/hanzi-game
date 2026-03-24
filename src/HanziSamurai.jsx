@@ -3465,6 +3465,7 @@ export default function HanziSamurai() {
   const [visionsUnlockAnim, setVisionsUnlockAnim] = useState(null); // {vocab} when a new word is unlocked
   const [visionsDrillIntro, setVisionsDrillIntro] = useState(null); // {mode, skill} — brief interstitial on drill type change
   const [visionsRecoveryCard, setVisionsRecoveryCard] = useState(null); // vocab obj when recovery interstitial is active
+  const [showModePicker, setShowModePicker] = useState(false); // home screen: inline mode picker under recommended card
   const visionsAutoPlayRef = useRef(-1);
   const visionsCardStartRef = useRef(0);  // timestamp when current card was shown
   const [visionsResponseMs, setVisionsResponseMs] = useState(null); // ms from card shown → flip (for speed indicator)
@@ -8653,149 +8654,99 @@ export default function HanziSamurai() {
                 <span className="block text-[10px] font-normal mt-0.5 opacity-80">{recommendation.reason}</span>
               </button>
             )}
-            {/* 2x2 grid — all modes */}
-            <div className={`grid grid-cols-2 grid-rows-2 ${isPortrait ? 'gap-2.5' : 'gap-2'}`}>
-              {/* Journey — crimson */}
-              {!savedGame && (
-                <button
-                  onClick={menuAction(() => {
-                    setIsEndless(false);
-                    clearSave();
-                    setSrsMap({});
-                    setStageNum(1);
-                    setHskLevels(null);
-                    masterUsedThisGame.current = false;
-                    setGameState('hskSelect');
-                  })}
-                  className={`h-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
-                  style={{ background: '#a52422', color: '#f5e6d0', borderLeft: '3px solid #d4442e', ...(studiedWords === 0 ? { animation: 'gentlePulse 2s ease-in-out infinite' } : {}) }}
-                >
-                  <span className="block">⚔️ Journey</span>
-                  {studiedWords === 0 && <span className="block text-[9px] font-normal opacity-70">← Start here</span>}
-                </button>
-              )}
-              {savedGame && (
-                <button
-                  onClick={menuAction(() => {
-                    setIsEndless(false);
-                    setSrsMap(savedGame.srsMap);
-                    setStageNum(savedGame.stageNum);
-                    if (savedGame.hskLevels) setHskLevels(savedGame.hskLevels);
-                    masterUsedThisGame.current = false;
-                    const skills = selectStageSkills(ALL_VOCAB, savedGame.srsMap, savedGame.stageNum, savedGame.hskLevels);
-                    setStageSkills(skills);
-                    setGameState('skillSelect');
-                  })}
-                  className={`h-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
-                  style={{ background: '#a52422', color: '#f5e6d0', borderLeft: '3px solid #d4442e' }}
-                >
-                  <span className="block">⚔️ Journey</span>
-                  <span className="block text-[9px] font-normal" style={{ color: '#d4a080' }}>
-                    Stage {savedGame.stageNum} • {studiedCount} words
-                  </span>
-                </button>
-              )}
-
-              {/* Visions — soft violet — auto-starts Smart Mix */}
+            {/* Change mode — secondary link + inline picker */}
+            <div>
               <button
-                onClick={menuAction(() => {
-                  if (!canEndless) return;
-                  // Auto-start Smart Mix directly
-                  const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar });
-                  const smartBatches = injectGrammarBatch(smartResult.batches || [], studiedWords);
-                  if (!smartBatches || smartBatches.length === 0) {
-                    // Fallback: open mode selection if no smart cards
-                    setVisionsMode(null);
-                    setVisionsCards([]);
-                    setVisionsIndex(0);
-                    setVisionsFlipped(false);
-                    setVisionsTransitioning(false);
-                    setVisionsResults([]);
-                    visionsAutoPlayRef.current = -1;
-                    setGameState('visions');
-                    return;
-                  }
-                  const allCards = [];
-                  const boundaries = [];
-                  let idx = 0;
-                  for (const b of smartBatches) {
-                    boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length });
-                    allCards.push(...b.cards);
-                    idx += b.cards.length;
-                  }
-                  setVisionsSmartMix(true);
-                  setVisionsBatches(boundaries);
-                  setVisionsBatchIndex(0);
-                  setVisionsMode(boundaries[0].mode);
-                  setVisionsCards(allCards);
-                  setVisionsIndex(0);
-                  setVisionsFlipped(false);
-                  setVisionsTransitioning(false);
-                  setVisionsResults([]);
-                  setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false);
-                  setVisionsUnlockAnim(null);
-                  setVisionsDrillIntro({ mode: boundaries[0].mode, skill: boundaries[0].skill });
-                  // Drill intro dismissed by tap (see overlay onClick)
-                  visionsAutoPlayRef.current = -1;
-                  visionsCardStartRef.current = Date.now();
-                  setGameState('visions');
-                })}
-                disabled={!canEndless}
-                className={`h-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
-                style={{
-                  background: canEndless ? '#2a1a4a' : '#2a1a12',
-                  color: canEndless ? '#d0b8f0' : '#5a4a3a',
-                  borderLeft: canEndless ? '3px solid #7040b0' : '3px solid #3a2a1a',
-                  cursor: canEndless ? 'pointer' : 'not-allowed',
-                  opacity: canEndless ? 1 : 0.5,
-                }}
+                onClick={() => setShowModePicker(p => !p)}
+                className="w-full text-center text-xs tracking-wider transition-all"
+                style={{ color: '#6a5a48', background: 'none', border: 'none', padding: '4px 0', cursor: 'pointer' }}
               >
-                <span className="block">🔮 Visions</span>
-                {!canEndless && <span className="block text-[9px] font-normal" style={{ color: '#5a4a3a' }}>{studiedWords}/15 · Play Journey ⚔️</span>}
+                Change mode {showModePicker ? '▲' : '→'}
               </button>
-
-              {/* Forge — dark indigo */}
-              {(() => {
-                return (
+              {showModePicker && (
+                <div className="mt-1.5 flex flex-col gap-1.5">
+                  {/* Journey */}
                   <button
                     onClick={menuAction(() => {
-                      if (!canForge) return;
-                      setGameState('forgeSpiceSelect');
+                      setShowModePicker(false);
+                      if (savedGame) {
+                        setIsEndless(false); setSrsMap(savedGame.srsMap); setStageNum(savedGame.stageNum);
+                        if (savedGame.hskLevels) setHskLevels(savedGame.hskLevels);
+                        masterUsedThisGame.current = false;
+                        const skills = selectStageSkills(ALL_VOCAB, savedGame.srsMap, savedGame.stageNum, savedGame.hskLevels);
+                        setStageSkills(skills); setGameState('skillSelect');
+                      } else {
+                        setIsEndless(false); clearSave(); setSrsMap({}); setStageNum(1); setHskLevels(null);
+                        masterUsedThisGame.current = false; setGameState('hskSelect');
+                      }
                     })}
-                    disabled={!canForge}
-                    className={`h-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
+                    className="w-full text-left px-3 py-2 rounded text-sm font-bold"
+                    style={{ background: '#a52422', color: '#f5e6d0', borderLeft: '3px solid #d4442e' }}
+                  >
+                    ⚔️ Journey
+                    {savedGame && <span className="ml-2 text-[10px] font-normal opacity-70">Stage {savedGame.stageNum} · {studiedCount} words</span>}
+                  </button>
+                  {/* Visions */}
+                  <button
+                    onClick={menuAction(() => {
+                      if (!canEndless) return;
+                      setShowModePicker(false);
+                      const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar });
+                      const smartBatches = injectGrammarBatch(smartResult.batches || [], studiedWords);
+                      if (!smartBatches || smartBatches.length === 0) {
+                        setVisionsMode(null); setVisionsCards([]); setVisionsIndex(0); setVisionsFlipped(false);
+                        setVisionsTransitioning(false); setVisionsResults([]); visionsAutoPlayRef.current = -1;
+                        setGameState('visions'); return;
+                      }
+                      const allCards = []; const boundaries = []; let idx = 0;
+                      for (const b of smartBatches) { boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length }); allCards.push(...b.cards); idx += b.cards.length; }
+                      setVisionsSmartMix(true); setVisionsBatches(boundaries); setVisionsBatchIndex(0);
+                      setVisionsMode(boundaries[0].mode); setVisionsCards(allCards); setVisionsIndex(0);
+                      setVisionsFlipped(false); setVisionsTransitioning(false); setVisionsResults([]);
+                      setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false); setVisionsUnlockAnim(null);
+                      setVisionsDrillIntro({ mode: boundaries[0].mode, skill: boundaries[0].skill });
+                      visionsAutoPlayRef.current = -1; visionsCardStartRef.current = Date.now();
+                      setGameState('visions');
+                    })}
+                    disabled={!canEndless}
+                    className="w-full text-left px-3 py-2 rounded text-sm font-bold"
                     style={{
-                      background: canForge ? '#1a2a4a' : '#2a1a12',
-                      color: canForge ? '#c0d0f0' : '#5a4a3a',
-                      borderLeft: canForge ? '3px solid #4060a0' : '3px solid #3a2a1a',
-                      cursor: canForge ? 'pointer' : 'not-allowed',
-                      opacity: canForge ? 1 : 0.5,
+                      background: canEndless ? '#2a1a4a' : '#1a1220',
+                      color: canEndless ? '#d0b8f0' : '#5a4a6a',
+                      borderLeft: canEndless ? '3px solid #7040b0' : '3px solid #3a2a4a',
+                      cursor: canEndless ? 'pointer' : 'not-allowed',
+                      opacity: canEndless ? 1 : 0.55,
                     }}
                   >
-                    <span className="block">⚒️ Forge</span>
-                    {!canForge && (
-                      <>
-                        {/* Blurred cloze preview — teaser of what Forge looks like */}
-                        <div style={{ margin: '4px 0 3px', padding: '4px 7px', background: 'rgba(0,0,0,0.35)', borderRadius: '4px', opacity: 0.4, filter: 'blur(0.5px)', userSelect: 'none', pointerEvents: 'none' }}>
-                          <span style={{ fontSize: '9px', color: '#8090b8', fontFamily: "'Noto Serif SC', serif", letterSpacing: '0.06em' }}>
-                            我 <span style={{ display: 'inline-block', width: '16px', height: '10px', background: '#3a4a6a', borderRadius: '2px', verticalAlign: 'middle', marginInline: '1px' }} /> 一杯茶。
-                          </span>
-                        </div>
-                        <span className="block text-[9px] font-normal" style={{ color: '#5a4a3a' }}>🔒 Unlocks at 50 words · You have {studiedWords}</span>
-                      </>
-                    )}
+                    🔮 Visions
+                    {!canEndless && <span className="ml-2 text-[10px] font-normal">🔒 {15 - studiedWords} more words</span>}
                   </button>
-                );
-              })()}
-
-              {/* Library — forest green */}
-              <button
-                onClick={menuAction(() => setGameState('vocabulary'))}
-                className={`h-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
-                style={{ background: '#1a3a2a', color: '#a0d0b0', borderLeft: '3px solid #308050' }}
-              >
-                📖 Library
-              </button>
+                  {/* Forge */}
+                  <button
+                    onClick={menuAction(() => { if (!canForge) return; setShowModePicker(false); setGameState('forgeSpiceSelect'); })}
+                    disabled={!canForge}
+                    className="w-full text-left px-3 py-2 rounded text-sm font-bold"
+                    style={{
+                      background: canForge ? '#1a2a4a' : '#101820',
+                      color: canForge ? '#c0d0f0' : '#4a5868',
+                      borderLeft: canForge ? '3px solid #4060a0' : '3px solid #2a3a4a',
+                      cursor: canForge ? 'pointer' : 'not-allowed',
+                      opacity: canForge ? 1 : 0.55,
+                    }}
+                  >
+                    ⚒️ Forge
+                    {!canForge && <span className="ml-2 text-[10px] font-normal">🔒 {50 - studiedWords} more words</span>}
+                  </button>
+                  {/* Library */}
+                  <button
+                    onClick={menuAction(() => { setShowModePicker(false); setGameState('vocabulary'); })}
+                    className="w-full text-left px-3 py-2 rounded text-sm font-bold"
+                    style={{ background: '#1a3a2a', color: '#a0d0b0', borderLeft: '3px solid #308050' }}
+                  >
+                    📖 Library
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* TEA HOUSE — disabled for redesign
@@ -13643,7 +13594,7 @@ export default function HanziSamurai() {
                 ))}
               </div>
               <p className="text-xs text-stone-300 mt-2 border-t border-violet-800/30 pt-2">
-                {breakdown.map(p => p.meaning).join(' + ')} → {currentVocab.english}
+                {breakdown.map(p => p.meaning).join(' + ')}
               </p>
             </div>
           )}
@@ -13833,49 +13784,27 @@ export default function HanziSamurai() {
         {/* Drill type intro overlay — tap to dismiss */}
         {visionsDrillIntro && (() => {
           const modeLabels = { activeRecall: ['📖', 'Active Recall'], recognition: ['👁️', 'Recognition'], listening: ['🎧', 'Listening'], measureWord: ['📏', 'Measure Word'], antonym: ['🔄', 'Antonym'], cloze: ['📝', 'Sentence Cloze'], charMeaning: ['🔤', 'Character Meaning'], grammar: ['📐', 'Grammar'], charDisc: ['🔍', 'Spot the Difference'], radicalQuiz: ['⊞', 'Components'], context: ['📄', 'In Context'], collocation: ['🎯', 'Collocation'] };
-          const modeInstructions = {
-            activeRecall: ['You see the English meaning.', 'Try to remember the hanzi and pinyin, then tap to check.', 'Builds your ability to produce Chinese from memory.'],
-            recognition: ['You see the Chinese character.', 'Try to recall the pinyin and meaning, then tap to check.', 'Strengthens reading comprehension.'],
-            listening: ['You hear the Chinese word spoken aloud.', 'Try to identify the word, then tap to reveal it.', 'Trains your ear for spoken Mandarin.'],
-            measureWord: ['You see a noun — try to recall its measure word (量词).', 'Then tap to check your answer.', 'Essential for natural-sounding Chinese.'],
-            antonym: ['You see a word — try to think of its opposite.', 'Then tap to check your answer.', 'Expands your vocabulary through word relationships.'],
-            cloze: ['A sentence is missing a word — try to guess it.', 'Then tap to reveal the answer.', 'Builds sentence-level understanding.'],
-            charMeaning: ['You see a word — try to recall what each character means.', 'Then tap to check the breakdown.', 'Deepens understanding of how words are built.'],
-            grammar: ['You see a grammar pattern — try to recall how it works.', 'Then tap to check the structure.', 'Strengthens your grasp of Chinese grammar.'],
-            phonetics: ['You hear two words — decide if they sound the same or different.', 'Tap to reveal the answer.', 'Sharpens your ear for Mandarin tones and sounds.'],
-            charDisc: ['Two characters that look alike — one of them is your word.', 'Tap the correct one. No flip needed — instant feedback.', 'Trains you to spot visual differences between similar characters.'],
-            radicalQuiz: ['You\'ve learned enough characters to spot a pattern.', 'Identify what a component means — or find which character contains it.', 'Understanding radicals unlocks the logic inside thousands of characters.'],
-            context: ['You know this word in isolation — now see it in use.', 'Read the sentence and decide what the highlighted word means here.', 'Many Chinese words shift meaning depending on context.'],
-            collocation: ['Two words with similar meanings — but only one fits here.', 'Read the sentence and choose which word belongs in the blank.', 'Collocations are what separate textbook Chinese from natural Chinese.'],
-          };
-          const modeConnectionLine = {
-            activeRecall: 'Same words you\'ve fought — tested from every angle',
-            recognition: 'Same words you\'ve fought — tested from every angle',
-            listening: 'Same words you\'ve fought — tested from every angle',
-            measureWord: 'Same words you\'ve fought — tested from every angle',
-            antonym: 'Same words you\'ve fought — tested from every angle',
-            cloze: 'Same words you\'ve fought — tested from every angle',
-            charMeaning: 'Same words you\'ve fought — tested from every angle',
-            grammar: 'Same words you\'ve fought — tested from every angle',
-            phonetics: 'Train your ear on words from your own vocabulary',
-            charDisc: 'Based on the pairs Chinese learners confuse most',
-            radicalQuiz: 'The characters you know reveal the patterns within',
-            context: 'Sentences drawn from your studied vocabulary',
-            collocation: 'Triggered when you know both words in a synonym pair',
+          const modeDesc = {
+            activeRecall: 'Recall the hanzi and pinyin from the English meaning.',
+            recognition: 'Recall the meaning and pinyin from the hanzi.',
+            listening: 'Identify the word from audio only.',
+            measureWord: 'Recall which measure word (量词) goes with this noun.',
+            antonym: 'Think of the opposite of this word.',
+            cloze: 'Fill in the missing word in the sentence.',
+            charMeaning: 'Identify what the highlighted character means.',
+            grammar: 'Recall how this grammar pattern works.',
+            phonetics: 'Decide whether two words sound the same or different.',
+            charDisc: 'Tap the character that matches your word.',
+            radicalQuiz: 'Identify what the component means — or which character contains it.',
+            context: 'Choose what the highlighted word means in this sentence.',
+            collocation: 'Choose which word fits naturally in the blank.',
           };
           const [icon, label] = modeLabels[visionsDrillIntro.mode] || ['✨', visionsDrillIntro.mode];
-          const instructions = modeInstructions[visionsDrillIntro.mode] || ['Tap the card, then rate yourself.', '', ''];
-          const connectionLine = modeConnectionLine[visionsDrillIntro.mode];
           return (
             <div className="absolute inset-0 z-30 flex items-center justify-center cursor-pointer" style={{ background: 'rgba(15,13,11,0.93)', animation: 'fadeIn 0.3s ease-out' }} onClick={() => setVisionsDrillIntro(null)}>
               <div className="text-center px-8 max-w-sm lg:max-w-md">
                 <div className="text-xl md:text-2xl lg:text-3xl font-bold tracking-[0.15em] uppercase mb-4" style={{ fontFamily: "'Cinzel', serif", color: '#c8a050', textShadow: '0 0 24px rgba(200,160,80,0.3)' }}>{label}</div>
-                <div className="space-y-2 mb-6">
-                  {instructions[0] && <p className="text-stone-300 text-sm lg:text-base leading-relaxed">{instructions[0]}</p>}
-                  {instructions[1] && <p className="text-stone-500 text-sm lg:text-base">{instructions[1]}</p>}
-                  {instructions[2] && <p className="text-xs lg:text-sm mt-1" style={{ color: 'rgba(200,160,80,0.55)' }}>{instructions[2]}</p>}
-                </div>
-                {connectionLine && <p className="text-xs lg:text-sm mb-5 italic" style={{ color: 'rgba(200,160,80,0.38)' }}>{connectionLine}</p>}
+                <p className="text-stone-300 text-sm lg:text-base leading-relaxed mb-6">{modeDesc[visionsDrillIntro.mode] || 'Tap the card, then rate yourself.'}</p>
                 <p className="text-stone-700 text-xs lg:text-sm tracking-[0.2em] uppercase">Tap to begin</p>
               </div>
             </div>
