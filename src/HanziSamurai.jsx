@@ -13605,16 +13605,21 @@ export default function HanziSamurai() {
       );
       backContent = (() => {
         const homophones = ALL_VOCAB.filter(v => v.pinyin === currentVocab.pinyin && srsMap[v.id]?.lastSeen > 0);
+        // When there are multiple homophones all are correct — no highlighting.
+        // Only highlight when there is exactly one match (unambiguous).
+        const highlightTarget = homophones.length === 1;
         return (
           <div className="text-center w-full h-full flex flex-col items-center visions-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
             {frontBadges}
             {/* Pinyin — the "answer" to a listening drill */}
             <p className="text-3xl md:text-4xl font-medium mb-2" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
-            <p className="text-stone-500 text-[10px] uppercase tracking-widest mb-5">{homophones.length > 1 ? `${homophones.length} matches in your vocab` : 'your vocab'}</p>
+            <p className="text-stone-500 text-[10px] uppercase tracking-widest mb-5">
+              {homophones.length > 1 ? `${homophones.length} matches — all correct` : 'your vocab'}
+            </p>
             {/* All studied homophones */}
             <div className="flex flex-wrap justify-center gap-3 px-4 w-full">
               {homophones.map(v => {
-                const isTarget = v.id === currentVocab.id;
+                const isTarget = highlightTarget && v.id === currentVocab.id;
                 return (
                   <div key={v.id} className="flex flex-col items-center rounded-xl px-4 py-3" style={{
                     background: isTarget ? 'rgba(94,234,212,0.08)' : 'rgba(120,113,108,0.08)',
@@ -13622,7 +13627,7 @@ export default function HanziSamurai() {
                     minWidth: '72px'
                   }}>
                     <p className="text-3xl md:text-4xl font-bold mb-1" style={{ fontFamily: "'Noto Serif SC', serif", color: isTarget ? '#5eead4' : '#f5ede0' }}>{v.hanzi}</p>
-                    <p className="text-[11px] md:text-xs leading-snug text-center max-w-[96px]" style={{ color: isTarget ? 'rgba(94,234,212,0.75)' : 'rgba(240,230,211,0.6)' }}>{v.english?.split(/[,;]/)[0]}</p>
+                    <p className="text-[11px] md:text-xs leading-snug text-center max-w-[96px]" style={{ color: 'rgba(240,230,211,0.6)' }}>{v.english?.split(/[,;]/)[0]}</p>
                   </div>
                 );
               })}

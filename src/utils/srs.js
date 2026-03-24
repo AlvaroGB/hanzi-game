@@ -591,8 +591,9 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredS
       }
     }
 
-    // ── Radical Quiz bonus: "What does 氵 mean?" / "Which char contains 氵?" ──
-    // Appears when 5+ studied words share a radical.  Max 1 per session.
+    // ── Radical Quiz bonus: "Think of a hanzi with this component" ──
+    // Shows the radical on front; back reveals all studied vocab that share it.
+    // Gated at 3+ studied words per radical.  Max 1 per session.
     if (drillData.radicalDefs && drillData.getRadicalsForChar) {
       const { radicalDefs, getRadicalsForChar: getRadicals } = drillData;
 
@@ -605,9 +606,9 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredS
         });
       });
 
-      // Eligible radicals: 5+ studied chars AND defined in radicalDefs
+      // Eligible radicals: 3+ studied chars AND defined in radicalDefs
       const eligible = [...radicalVocab.entries()]
-        .filter(([k, vList]) => vList.length >= 5 && radicalDefs[k])
+        .filter(([k, vList]) => vList.length >= 3 && radicalDefs[k])
         .sort(() => Math.random() - 0.5);
 
       if (eligible.length > 0) {
@@ -620,56 +621,20 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredS
           .sort((a, b) => {
             const aNext = getSkillCard(srsMap[a.id], 'recognition').nextReview || 0;
             const bNext = getSkillCard(srsMap[b.id], 'recognition').nextReview || 0;
-            return aNext - bNext; // lowest nextReview = most overdue
+            return aNext - bNext;
           })[0];
 
         if (rep) {
-          const questionType = Math.random() < 0.5 ? 'meaning' : 'identify';
-          let radCard = null;
-
-          if (questionType === 'meaning') {
-            // 4 choices: correct + 3 wrong meanings from other radicals
-            const wrongKeys = Object.keys(radicalDefs)
-              .filter(k => k !== radKey)
-              .sort(() => Math.random() - 0.5)
-              .slice(0, 3);
-            const choices = [def.meaning, ...wrongKeys.map(k => radicalDefs[k].meaning)]
-              .sort(() => Math.random() - 0.5);
-            radCard = {
-              ...rep,
-              _drillType: 'radicalQuiz',
-              _radicalKey: radKey,
-              _radicalDef: def,
-              _questionType: 'meaning',
-              _correctMeaning: def.meaning,
-              _choices: choices,
-            };
-          } else {
-            // identify: 3 chars — 1 correct (contains radical), 2 foils (don't)
-            const targetChar = vocabList[Math.floor(Math.random() * vocabList.length)].hanzi;
-            const foilVocab = studied
-              .filter(v => !getRadicals(v.hanzi).includes(radKey) && v.hanzi !== targetChar)
-              .sort(() => Math.random() - 0.5)
-              .slice(0, 2);
-            if (foilVocab.length >= 2) {
-              const options = [targetChar, foilVocab[0].hanzi, foilVocab[1].hanzi]
-                .sort(() => Math.random() - 0.5);
-              radCard = {
-                ...rep,
-                _drillType: 'radicalQuiz',
-                _radicalKey: radKey,
-                _radicalDef: def,
-                _questionType: 'identify',
-                _targetChar: targetChar,
-                _options: options,
-              };
-            }
-          }
-
-          if (radCard) {
-            coreIds.add(rep.id);
-            batches.push({ skill: 'recognition', mode: 'radicalQuiz', cards: [radCard] });
-          }
+          const radCard = {
+            ...rep,
+            _drillType: 'radicalQuiz',
+            _radicalKey: radKey,
+            _radicalDef: def,
+            // All studied vocab that share this radical — shown on the back
+            _studiedWithRadical: vocabList.slice().sort((a, b) => (a.hsk || 0) - (b.hsk || 0)),
+          };
+          coreIds.add(rep.id);
+          batches.push({ skill: 'recognition', mode: 'radicalQuiz', cards: [radCard] });
         }
       }
     }
