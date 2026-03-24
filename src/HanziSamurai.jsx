@@ -8853,7 +8853,7 @@ export default function HanziSamurai() {
           <div className="flex flex-col items-center text-center flex-1">
             {/* Chinese title — calligraphy font (hidden until font loaded to prevent FOUT) */}
             {fontReady && <h1 style={{
-              fontFamily: '"Noto Serif SC", serif',
+              fontFamily: "'Zhi Mang Xing', cursive",
               fontSize: isPortrait ? '52px' : window.innerWidth >= 1024 ? '88px' : '72px',
               lineHeight: 1,
               color: '#e8c868',
