@@ -13543,15 +13543,33 @@ export default function HanziSamurai() {
           <p className="text-stone-500 text-[9px] md:text-[10px] mt-1 tracking-wider">{charCountHint}</p>
         </div>
       );
-      backContent = (
-        <div className="text-center w-full h-full flex flex-col items-center visions-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
-          {frontBadges}
-          <p className={`${hanziSizeClass} font-bold mb-1`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
-          <p className="text-base md:text-xl font-medium" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
-          <p className="text-sm md:text-base mb-1" style={{ color: '#f0e6d3' }}>{currentVocab.english}{currentVocab.register && currentVocab.register !== 'informal' && <span className="ml-1.5 text-[10px] md:text-xs px-1.5 py-0.5 rounded bg-stone-800/60 text-stone-400">{currentVocab.register}</span>}</p>
-          {backEnrichment}
-        </div>
-      );
+      backContent = (() => {
+        const homophones = ALL_VOCAB.filter(v => v.pinyin === currentVocab.pinyin && srsMap[v.id]?.lastSeen > 0);
+        return (
+          <div className="text-center w-full h-full flex flex-col items-center visions-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
+            {frontBadges}
+            {/* Pinyin — the "answer" to a listening drill */}
+            <p className="text-3xl md:text-4xl font-medium mb-2" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
+            <p className="text-stone-500 text-[10px] uppercase tracking-widest mb-5">{homophones.length > 1 ? `${homophones.length} matches in your vocab` : 'your vocab'}</p>
+            {/* All studied homophones */}
+            <div className="flex flex-wrap justify-center gap-3 px-4 w-full">
+              {homophones.map(v => {
+                const isTarget = v.id === currentVocab.id;
+                return (
+                  <div key={v.id} className="flex flex-col items-center rounded-xl px-4 py-3" style={{
+                    background: isTarget ? 'rgba(94,234,212,0.08)' : 'rgba(120,113,108,0.08)',
+                    border: `1px solid ${isTarget ? 'rgba(94,234,212,0.28)' : 'rgba(120,113,108,0.18)'}`,
+                    minWidth: '72px'
+                  }}>
+                    <p className="text-3xl md:text-4xl font-bold mb-1" style={{ fontFamily: "'Noto Serif SC', serif", color: isTarget ? '#5eead4' : '#f5ede0' }}>{v.hanzi}</p>
+                    <p className="text-[11px] md:text-xs leading-snug text-center max-w-[96px]" style={{ color: isTarget ? 'rgba(94,234,212,0.75)' : 'rgba(240,230,211,0.6)' }}>{v.english?.split(/[,;]/)[0]}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })();
     }
 
     return (
