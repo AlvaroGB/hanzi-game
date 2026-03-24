@@ -3781,6 +3781,16 @@
     "hanzi": "行",
     "pinyin": "xíng",
     "hsk": 1,
+    "english": "to walk",
+    "type": "verb",
+    "topics": [],
+    "transitivity": "vi"
+  },
+  {
+    "id": "行_travel",
+    "hanzi": "行",
+    "pinyin": "xíng",
+    "hsk": 1,
     "english": "to travel",
     "type": "verb",
     "topics": [],

@@ -26921,6 +26921,18 @@
   ],
   "行_walk": [
     {
+      "zh": "这条路不好行，小心点。",
+      "py": "Zhè tiáo lù bù hǎo xíng, xiǎoxīn diǎn.",
+      "en": "This road is hard to walk on — be careful."
+    },
+    {
+      "zh": "他喜欢在山里行走。",
+      "py": "Tā xǐhuān zài shānlǐ xíngzǒu.",
+      "en": "He likes to walk in the mountains."
+    }
+  ],
+  "行_travel": [
+    {
       "zh": "我们今天出行，要早点出发。",
       "py": "Wǒmen jīntiān chūxíng, yào zǎodiǎn chūfā.",
       "en": "We're traveling today — we should leave early."
