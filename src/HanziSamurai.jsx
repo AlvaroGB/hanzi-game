@@ -8650,6 +8650,10 @@ export default function HanziSamurai() {
                   boxShadow: `0 0 14px ${recommendation.mode === 'visions' ? 'rgba(112,64,176,0.3)' : 'rgba(180,40,30,0.3)'}`,
                 }}
               >
+                <div className="flex items-center gap-1 mb-1">
+                  <span className="text-[9px]" style={{ color: recommendation.mode === 'visions' ? '#a080e0' : '#e07060', opacity: 0.8 }}>✦</span>
+                  <span className="text-[9px] uppercase tracking-widest font-bold" style={{ color: recommendation.mode === 'visions' ? '#a080e0' : '#e07060', opacity: 0.7, fontFamily: "'Cinzel', serif" }}>Recommended next</span>
+                </div>
                 <span className="block text-sm lg:text-base">{recommendation.label}</span>
                 <span className="block text-[10px] font-normal mt-0.5 opacity-80">{recommendation.reason}</span>
               </button>
@@ -8663,7 +8667,7 @@ export default function HanziSamurai() {
               >
                 Change mode {showModePicker ? '▲' : '→'}
               </button>
-              {showModePicker && (
+              <div style={{ overflow: 'hidden', maxHeight: showModePicker ? '320px' : '0', transition: 'max-height 0.28s cubic-bezier(0.4,0,0.2,1)', opacity: showModePicker ? 1 : 0, transitionProperty: 'max-height, opacity' }}>
                 <div className="mt-1.5 flex flex-col gap-1.5">
                   {/* Journey — hidden if it's the current recommendation */}
                   {recommendation?.mode !== 'journey' && <button
@@ -8746,7 +8750,7 @@ export default function HanziSamurai() {
                     📖 Library
                   </button>
                 </div>
-              )}
+              </div>
             </div>
 
             {/* TEA HOUSE — disabled for redesign
