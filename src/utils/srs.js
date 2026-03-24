@@ -250,9 +250,9 @@ export const getWeakestSkill = (entry) => {
   if (entry.phonetics && entry.phonetics.lastSeen > 0) {
     scores.phonetics = skillScore(entry.phonetics);
   }
-  // Include writing only after recall is somewhat established (≥ 3 reps)
-  // Writing is the deepest skill — only surfaces once the word is known
-  if ((entry.recall?.repetitions || 0) >= 3) {
+  // Writing is eligible once the word is reasonably established (recall ≥ 1).
+  // Detailed complexity-based gating is handled in the bonus card section.
+  if ((entry.recall?.repetitions || 0) >= 1) {
     scores.writing = skillScore(entry.writing || newSrsCard());
   }
   return Object.entries(scores).sort((a, b) => b[1] - a[1])[0][0];
@@ -433,26 +433,73 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredS
     }
 
     // ── Writing bonus: stroke-order practice ──
-    // Gated: recall.repetitions >= 3 (word must be reasonably known first)
-    // Weight: up to 2 cards per session, overdue writing prioritised
+    //
+    // Always includes at least 1 writing card per session.
+    // Eligibility gate (complexity-based):
+    //   - 1-char words: any studied word (lastSeen > 0)
+    //   - 2-char words: recall.repetitions >= 2
+    //   - 3+ char words: recall.repetitions >= 3
+    //
+    // Ordering priority:
+    //   1. Simplicity: single-char before multi, lower HSK before higher
+    //   2. Radical-like chars (from radicalDefs if available) get a small bonus
+    //   3. Never-practised writing > overdue > not yet due
+    //
+    // Cap: 1 guaranteed + up to 2 more if overdue. Max 3 per session.
     {
-      const writingPool = studied.filter(v => {
-        if (coreIds.has(v.id)) return false;
-        const entry = srsMap[v.id];
-        if ((entry?.recall?.repetitions || 0) < 3) return false;
-        const wCard = getSkillCard(entry, 'writing');
-        // Show if never practised or overdue
-        return wCard.lastSeen === 0 || (now - (wCard.nextReview || 0)) > 0;
-      });
-      const writingScored = writingPool.map(v => {
-        const entry = srsMap[v.id];
-        const wCard = getSkillCard(entry, 'writing');
-        const overdueDays = (now - (wCard.nextReview || 0)) / 86400000;
-        return { v, score: overdueDays + Math.random() * 0.3 };
-      }).sort((a, b) => b.score - a.score);
-      const writingCards = writingScored.slice(0, 2).map(s => ({ ...s.v, _drillType: 'writing' }));
-      if (writingCards.length > 0) {
-        writingCards.forEach(c => coreIds.add(c.id));
+      // Complexity score — lower = simpler / higher priority
+      const complexityScore = (v) => v.hanzi.length * 20 + (v.hsk || 5);
+
+      // Check if char is itself a known radical/component (bonus: radical chars first)
+      const radicalKeys = drillData?.radicalDefs ? new Set(
+        Object.values(drillData.radicalDefs).map(d => d.form || d.hz).filter(Boolean)
+      ) : new Set();
+
+      const isEligible = (v, entry) => {
+        if (!entry || entry.lastSeen === 0) return false;
+        const len = v.hanzi.length;
+        if (len === 1) return true;
+        return (entry.recall?.repetitions || 0) >= len;
+      };
+
+      const writingPool = studied
+        .filter(v => !coreIds.has(v.id) && isEligible(v, srsMap[v.id]))
+        .map(v => {
+          const entry  = srsMap[v.id];
+          const wCard  = getSkillCard(entry, 'writing');
+          const overdueDays = wCard.lastSeen === 0
+            ? 9999  // never practised → highest urgency
+            : (now - (wCard.nextReview || 0)) / 86400000;
+          const isRadical = radicalKeys.has(v.hanzi);
+          return {
+            v,
+            complexity: complexityScore(v) - (isRadical ? 5 : 0), // radical chars rank higher
+            overdueDays,
+          };
+        })
+        .sort((a, b) => {
+          // Primary: simplicity (low complexity first)
+          if (a.complexity !== b.complexity) return a.complexity - b.complexity;
+          // Secondary: most overdue first
+          return b.overdueDays - a.overdueDays;
+        });
+
+      if (writingPool.length > 0) {
+        const writingCards = [];
+
+        // Always include the simplest / most-due card (guaranteed 1 per session)
+        writingCards.push({ ...writingPool[0].v, _drillType: 'writing' });
+        coreIds.add(writingPool[0].v.id);
+
+        // Add up to 2 more if they are overdue or never practised
+        for (const item of writingPool.slice(1)) {
+          if (writingCards.length >= 3) break;
+          if (item.overdueDays > 0 && !coreIds.has(item.v.id)) {
+            writingCards.push({ ...item.v, _drillType: 'writing' });
+            coreIds.add(item.v.id);
+          }
+        }
+
         batches.push({ skill: 'writing', mode: 'writing', cards: writingCards });
       }
     }
