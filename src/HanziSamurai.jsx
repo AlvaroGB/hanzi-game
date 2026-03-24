@@ -625,9 +625,21 @@ const hitstop = new HitstopManager();
 const camera = new CameraManager();
 let _slowMoEnabled = true; // Toggled by settings
 
-// Auto-fullscreen: request on first meaningful button press
+// Auto-fullscreen: one-time listener fires on the earliest user gesture (mobile only).
+// Android requires a user gesture — this captures it before any React handler runs.
+if (/Mobi|Android/i.test(navigator.userAgent)) {
+  const _fsOnce = () => {
+    if (!document.fullscreenElement) {
+      const el = document.documentElement;
+      (el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen)?.call(el)?.catch(() => {});
+    }
+  };
+  document.addEventListener('touchstart', _fsOnce, { once: true, capture: true, passive: true });
+  document.addEventListener('click', _fsOnce, { once: true, capture: true });
+}
+
+// tryFullscreen is kept for re-acquiring fullscreen after the app returns from background
 const tryFullscreen = () => {
-  // Only request fullscreen on mobile/TWA — desktop browsers should stay windowed
   if (!/Mobi|Android/i.test(navigator.userAgent)) return;
   if (document.fullscreenElement) return;
   const el = document.documentElement;
@@ -3730,8 +3742,6 @@ export default function HanziSamurai() {
 
   // Reset flip cards when entering skill select
   useEffect(() => { if (gameState === 'skillSelect') setFlippedCards([false, false, false, false]); }, [gameState]);
-  // Auto-fullscreen on every game state change (aggressive)
-  useEffect(() => { tryFullscreen(); }, [gameState]);
 
   // Screen wake lock — prevent screen sleep during gameplay
   useEffect(() => {
