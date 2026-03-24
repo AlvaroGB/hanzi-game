@@ -3478,6 +3478,7 @@ export default function HanziSamurai() {
   const [visionsUnlockAnim, setVisionsUnlockAnim] = useState(null); // {vocab} when a new word is unlocked
   const [visionsDrillIntro, setVisionsDrillIntro] = useState(null); // {mode, skill} — brief interstitial on drill type change
   const [visionsDrillIntroFading, setVisionsDrillIntroFading] = useState(false); // true during fade-out animation
+  const [visionsSessionPlan, setVisionsSessionPlan] = useState(false); // true → show session plan roadmap overlay
   const [visionsRecoveryCard, setVisionsRecoveryCard] = useState(null); // vocab obj when recovery interstitial is active
   const [showModePicker, setShowModePicker] = useState(false); // home screen: inline mode picker under recommended card
   const visionsAutoPlayRef = useRef(-1);
@@ -8653,7 +8654,7 @@ export default function HanziSamurai() {
                       setVisionsMode(boundaries[0].mode); setVisionsCards(allCards); setVisionsIndex(0);
                       setVisionsFlipped(false); setVisionsTransitioning(false); setVisionsResults([]);
                       setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false); setVisionsUnlockAnim(null);
-                      setVisionsDrillIntro({ mode: boundaries[0].mode, skill: boundaries[0].skill });
+                      setVisionsDrillIntro(null); setVisionsSessionPlan(true);
                       visionsAutoPlayRef.current = -1; visionsCardStartRef.current = Date.now();
                       setGameState('visions');
                     }
@@ -8739,7 +8740,7 @@ export default function HanziSamurai() {
                       setVisionsMode(boundaries[0].mode); setVisionsCards(allCards); setVisionsIndex(0);
                       setVisionsFlipped(false); setVisionsTransitioning(false); setVisionsResults([]);
                       setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false); setVisionsUnlockAnim(null);
-                      setVisionsDrillIntro({ mode: boundaries[0].mode, skill: boundaries[0].skill });
+                      setVisionsDrillIntro(null); setVisionsSessionPlan(true);
                       visionsAutoPlayRef.current = -1; visionsCardStartRef.current = Date.now();
                       setGameState('visions');
                     })}
@@ -12263,7 +12264,7 @@ export default function HanziSamurai() {
                   setVisionsMode(boundaries[0].mode); setVisionsCards(allCards); setVisionsIndex(0);
                   setVisionsFlipped(false); setVisionsTransitioning(false); setVisionsResults([]);
                   setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false); setVisionsUnlockAnim(null);
-                  setVisionsDrillIntro({ mode: boundaries[0].mode, skill: boundaries[0].skill });
+                  setVisionsDrillIntro(null); setVisionsSessionPlan(true);
                   visionsAutoPlayRef.current = -1; visionsCardStartRef.current = Date.now();
                   setReviewIndex(0); setReviewRatings({}); setReviewRevealed(false);
                   setGameState('visions');
@@ -12337,8 +12338,8 @@ export default function HanziSamurai() {
               setVisionsMode(nextBatch.mode);
               setVisionsBatchIndex(visionsBatches.indexOf(nextBatch));
               drillChanged = true;
-              setVisionsDrillIntro({ mode: nextBatch.mode, skill: nextBatch.skill });
-              saveGame(stageNum, newMap);
+              setVisionsSessionPlan(true); // show session plan between drills
+              saveGame(stageNum, newMap); // save progress after each drill
             }
           }
           setTimeout(() => {
@@ -12366,9 +12367,8 @@ export default function HanziSamurai() {
               setVisionsMode(nextBatch.mode);
               setVisionsBatchIndex(visionsBatches.indexOf(nextBatch));
               drillChanged = true;
-              setVisionsDrillIntro({ mode: nextBatch.mode, skill: nextBatch.skill });
-              // Save progress at batch boundaries so mid-session crashes don't lose work
-              saveGame(stageNum, srsMap);
+              setVisionsSessionPlan(true); // show session plan between drills
+              saveGame(stageNum, srsMap); // save progress after each drill
             }
           }
           setTimeout(() => {
@@ -12471,7 +12471,8 @@ export default function HanziSamurai() {
             setVisionsMode(nextBatch.mode);
             setVisionsBatchIndex(visionsBatches.indexOf(nextBatch));
             drillChanged = true;
-            setVisionsDrillIntro({ mode: nextBatch.mode, skill: nextBatch.skill });
+            setVisionsSessionPlan(true); // show session plan between drills
+            saveGame(stageNum, newMap); // save progress after each drill
           }
         }
         setTimeout(() => {
@@ -12582,8 +12583,8 @@ export default function HanziSamurai() {
     const enrichment = getCardEnrichment(currentVocab);
     const antEnrichment = currentVocab?._antonymVocab ? getCardEnrichment(currentVocab._antonymVocab) : null;
 
-    // Listening mode auto-play — only once the drill intro is dismissed
-    if (visionsMode === 'listening' && !visionsFlipped && !visionsDrillIntro && currentVocab && visionsAutoPlayRef.current !== visionsIndex) {
+    // Listening mode auto-play — only once the drill intro / session plan is dismissed
+    if (visionsMode === 'listening' && !visionsFlipped && !visionsDrillIntro && !visionsSessionPlan && currentVocab && visionsAutoPlayRef.current !== visionsIndex) {
       visionsAutoPlayRef.current = visionsIndex;
       const hanziToSpeak = currentVocab.hanzi;
       setTimeout(() => { if (gameState === 'visions') speakChinese(hanziToSpeak); }, 400);
@@ -12656,7 +12657,7 @@ export default function HanziSamurai() {
                   setVisionsFlipped(false);
                   setVisionsTransitioning(false);
                   setVisionsResults([]);
-                  setVisionsDrillIntro({ mode: boundaries[0].mode, skill: boundaries[0].skill });
+                  setVisionsDrillIntro(null); setVisionsSessionPlan(true);
                   // Drill intro dismissed by tap (see overlay onClick)
                   visionsAutoPlayRef.current = -1;
                   visionsCardStartRef.current = Date.now();
@@ -13757,94 +13758,184 @@ export default function HanziSamurai() {
           );
         })()}
 
-        {/* Drill type intro overlay — tap to dismiss */}
-        {visionsDrillIntro && (() => {
-          const modeLabels = {
-            activeRecall: ['📖', 'Recall Meaning'],  recognition: ['👁️', 'Recognize Hanzi'],
-            listening:    ['🎧', 'Listening'],        production:  ['🗣️', 'Pronounce'],
-            measureWord:  ['📏', 'Measure Word'],     antonym:     ['🔄', 'Antonym'],
-            cloze:        ['📝', 'Fill the Gap'],     charMeaning: ['🔤', 'Character Breakdown'],
-            grammar:      ['📐', 'Grammar'],          charDisc:    ['🔍', 'Spot Difference'],
-            radicalQuiz:  ['⬡', 'Components'],       context:     ['📄', 'In Context'],
-            collocation:  ['🎯', 'Collocation'],      phonetics:   ['🎵', 'Phonetics'],
+        {/* ====== SESSION PLAN OVERLAY — roadmap of all drills ====== */}
+        {visionsSessionPlan && visionsSmartMix && visionsBatches && (() => {
+          const _modeLabels = {
+            activeRecall: ['📖', 'Recall'],           recognition: ['👁️', 'Recognition'],
+            listening:    ['🎧', 'Listening'],         production:  ['🗣️', 'Pronunciation'],
+            measureWord:  ['📏', 'Measure Words'],     antonym:     ['🔄', 'Antonyms'],
+            cloze:        ['📝', 'Fill the Gap'],      charMeaning: ['🔤', 'Char Breakdown'],
+            grammar:      ['📐', 'Grammar'],           charDisc:    ['🔍', 'Spot Difference'],
+            radicalQuiz:  ['⬡', 'Components'],        context:     ['📄', 'In Context'],
+            collocation:  ['🎯', 'Collocation'],       phonetics:   ['🎵', 'Phonetics'],
             writing:      ['✍️', 'Writing'],
           };
-          // Per-mode accent color — warm palette in line with title screen
-          const modeColors = {
+          const _modeColors = {
             activeRecall: '#e8a030', recognition: '#a78bfa', listening:   '#5eead4',
             writing:      '#4ade80', measureWord:  '#fb923c', antonym:     '#f87171',
             cloze:        '#60a5fa', charMeaning:  '#c084fc', grammar:     '#34d399',
             charDisc:     '#fbbf24', radicalQuiz:  '#d9a94e', context:     '#38bdf8',
             collocation:  '#a3e635', phonetics:    '#f472b6', production:  '#e8a030',
           };
-          const modeContent = {
-            activeRecall: { instruction: 'See the English — write or recall the hanzi.',           benefit: 'Trains production from meaning, the core of real fluency.',          connection: 'The same words you battle in Journey, now without hints.' },
-            recognition:  { instruction: 'See the hanzi — recall what it means.',                  benefit: 'Builds the visual link between character and concept.',               connection: 'Reinforces everything you\'ve encountered in Journey.' },
-            listening:    { instruction: 'Listen — identify the word you hear.',                   benefit: 'Trains your ear to parse real spoken Mandarin.',                      connection: 'Bridges written study with actual conversation.' },
-            production:   { instruction: 'See the hanzi — recall the pinyin and tones.',           benefit: 'Builds active speaking recall, not just passive recognition.',        connection: 'Prepares you to actually say words, not just read them.' },
-            measureWord:  { instruction: 'Pick the correct measure word for the noun.',            benefit: 'Measure words are unavoidable in Chinese — this makes them automatic.', connection: 'You\'ll need these the moment you form sentences in Forge.' },
-            antonym:      { instruction: 'Find the opposite of the word shown.',                   benefit: 'Learning opposites deepens understanding of both words.',             connection: 'Antonym pairs appear throughout Forge grammar drills too.' },
-            cloze:        { instruction: 'Pick the word that completes the sentence.',             benefit: 'Trains words in context — the way real language works.',              connection: 'Same sentence patterns as Forge exercises.' },
-            charMeaning:  { instruction: 'What does this character mean inside the word?',         benefit: 'Reveals the logic inside hanzi — makes new words guessable.',         connection: 'Character knowledge accelerates everything in Journey.' },
-            context:      { instruction: 'Find the word being used in this sentence.',             benefit: 'Trains reading comprehension in authentic contexts.',                 connection: 'Mirrors how Journey introduces words through real examples.' },
-            phonetics:    { instruction: 'Listen — choose the word you hear.',                     benefit: 'Sharpens tone and sound discrimination.',                             connection: 'Tones are the most common source of confusion in speech.' },
-            collocation:  { instruction: 'Choose which word fits naturally in the blank.',         benefit: 'Trains natural word pairings — vocabulary plus fluency.',             connection: 'Collocations make your output sound native.' },
-            charDisc:     { instruction: 'Tap the character that matches your word.',              benefit: 'Sharpens visual discrimination between similar-looking hanzi.',       connection: 'Reduces the confusion that trips up Journey battles.' },
-            radicalQuiz:  { instruction: 'Think of a hanzi you know that uses this component.',   benefit: 'Radicals are the building blocks of every Chinese character.',        connection: 'Flip to see all the words you\'ve learned that share it.' },
-            writing:      { instruction: 'Draw each stroke in the correct order.',                 benefit: 'Muscle memory for characters — the deepest form of mastery.',         connection: 'Starts with the simplest radicals, expands with your level.' },
-            grammar:      { instruction: 'Study the pattern — see how it works in sentences.',    benefit: 'Grammar rules make your output structurally correct.',                connection: 'Patterns you\'ll apply immediately in Forge exercises.' },
-          };
-          const [icon, label] = modeLabels[visionsDrillIntro.mode] || ['✨', visionsDrillIntro.mode];
-          const content   = modeContent[visionsDrillIntro.mode]  || { instruction: 'Tap the card, then rate yourself.', benefit: '', connection: '' };
-          const accent    = modeColors[visionsDrillIntro.mode]   || '#c8a050';
+
+          // Determine which batch is current (next to be played)
+          const currentBatchIdx = visionsBatchIndex;
+          // Count completed cards per batch
+          const completedPerBatch = visionsBatches.map((b, i) => {
+            const nextStart = i < visionsBatches.length - 1 ? visionsBatches[i + 1].startIdx : visionsCards.length;
+            return Math.max(0, Math.min(visionsIndex, nextStart) - b.startIdx);
+          });
+          const totalCards = visionsCards.length;
+          const totalDone = visionsResults.length;
+          const isFirstView = totalDone === 0;
+
           return (
             <div
-              className="absolute inset-0 z-30 flex items-center justify-center cursor-pointer select-none"
-              style={{ background: 'linear-gradient(145deg, #3a2015 0%, #271510 40%, #1a0e09 70%, #2c1a10 100%)', animation: 'fadeIn 0.3s ease-out' }}
-              onClick={() => setVisionsDrillIntro(null)}
+              className="absolute inset-0 z-40 flex flex-col items-center justify-center select-none"
+              style={{ background: 'linear-gradient(165deg, #1a1028 0%, #0f0a06 40%, #12080a 70%, #1a1028 100%)', animation: 'fadeIn 0.35s ease-out' }}
             >
-              {/* Per-mode colored radial wash */}
+              {/* Animated background particles */}
               <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                <div style={{ position: 'absolute', width: '70%', height: '70%', top: '10%', left: '15%', background: `radial-gradient(ellipse, ${accent}18 0%, transparent 65%)` }} />
-                {/* Ink stroke accents matching title screen */}
-                <div style={{ position: 'absolute', width: '2px', height: '30%', top: '35%', left: '8%',  background: `linear-gradient(to bottom, transparent, ${accent}44, transparent)` }} />
-                <div style={{ position: 'absolute', width: '1px', height: '22%', top: '42%', right: '11%', background: `linear-gradient(to bottom, transparent, rgba(200,160,80,0.3), transparent)` }} />
+                {visionsBatches.map((b, i) => {
+                  const col = _modeColors[b.mode] || '#c8a050';
+                  return (
+                    <div key={i} style={{
+                      position: 'absolute',
+                      width: `${30 + i * 15}%`, height: `${30 + i * 10}%`,
+                      top: `${10 + i * 18}%`, left: `${20 + (i % 2 ? 30 : -10)}%`,
+                      background: `radial-gradient(ellipse, ${col}0c 0%, transparent 60%)`,
+                      animation: `pulse ${3 + i * 0.7}s ease-in-out infinite alternate`,
+                    }} />
+                  );
+                })}
               </div>
 
-              {/* Content card */}
-              <div className="relative text-center px-8 max-w-xs md:max-w-sm lg:max-w-md">
-                {/* Icon */}
-                <div className="text-5xl md:text-6xl mb-4" style={{ filter: `drop-shadow(0 0 18px ${accent}88)`, lineHeight: 1 }}>{icon}</div>
-
-                {/* Drill name */}
-                <p className="font-bold tracking-[0.14em] uppercase mb-5"
-                  style={{ fontFamily: "'Cinzel', serif", fontSize: 'clamp(18px, 5vw, 26px)', color: accent, textShadow: `0 0 18px ${accent}55, 0 0 36px ${accent}28` }}
-                >
-                  {label}
+              {/* Header */}
+              <div className="relative z-10 text-center mb-6 md:mb-8">
+                <p className="text-[10px] md:text-xs tracking-[0.3em] uppercase mb-2"
+                  style={{ color: '#6a5a4a', fontFamily: "'Cinzel', serif" }}>
+                  {isFirstView ? 'Session Plan' : 'Progress'}
                 </p>
-
-                {/* Instruction (prominent) */}
-                <p className="font-medium leading-relaxed mb-3" style={{ color: '#f0e6d3', fontSize: 'clamp(13px, 3.5vw, 16px)' }}>
-                  {content.instruction}
-                </p>
-
-                {/* Benefit */}
-                {content.benefit && (
-                  <p className="leading-relaxed mb-2" style={{ color: '#a09080', fontSize: 'clamp(11px, 3vw, 13px)' }}>
-                    {content.benefit}
-                  </p>
+                <h2 className="font-bold tracking-[0.12em]"
+                  style={{ fontFamily: "'Cinzel', serif", fontSize: 'clamp(22px, 5vw, 32px)', color: '#c8a050',
+                    textShadow: '0 0 24px rgba(200,160,80,0.3)' }}>
+                  {isFirstView ? 'VISIONS' : `${totalDone} / ${totalCards}`}
+                </h2>
+                {!isFirstView && (
+                  <div className="mt-2 mx-auto rounded-full overflow-hidden" style={{ width: '120px', height: '4px', background: 'rgba(200,160,80,0.1)' }}>
+                    <div className="h-full rounded-full transition-all duration-700" style={{ width: `${(totalDone / totalCards) * 100}%`, background: 'linear-gradient(90deg, #c8a050, #e8c060)' }} />
+                  </div>
                 )}
-
-                {/* Connection */}
-                {content.connection && (
-                  <p className="leading-relaxed mt-2" style={{ color: '#5a4535', fontSize: 'clamp(10px, 2.5vw, 12px)' }}>
-                    {content.connection}
-                  </p>
-                )}
-
-                {/* Tap prompt */}
-                <p className="mt-7 uppercase tracking-[0.28em]" style={{ color: '#3a2a1a', fontSize: '9px' }}>Tap anywhere to begin</p>
               </div>
+
+              {/* Drill timeline */}
+              <div className="relative z-10 flex flex-col gap-0 w-full max-w-xs md:max-w-sm px-4">
+                {visionsBatches.map((batch, i) => {
+                  const [icon, label] = _modeLabels[batch.mode] || ['✨', batch.mode];
+                  const accent = _modeColors[batch.mode] || '#c8a050';
+                  const isCurrent = i === currentBatchIdx;
+                  const isDone = completedPerBatch[i] >= batch.count;
+                  const isPast = i < currentBatchIdx;
+                  const isUpcoming = i > currentBatchIdx;
+
+                  return (
+                    <div key={i} style={{ animation: `fadeInUp 0.4s ease-out ${0.1 + i * 0.08}s both` }}>
+                      {/* Connecting line */}
+                      {i > 0 && (
+                        <div className="flex justify-center" style={{ height: '20px' }}>
+                          <div style={{
+                            width: '2px', height: '100%',
+                            background: isPast || isCurrent ? `linear-gradient(to bottom, ${_modeColors[visionsBatches[i-1].mode] || '#c8a050'}60, ${accent}60)` : 'rgba(100,80,60,0.15)',
+                          }} />
+                        </div>
+                      )}
+
+                      {/* Drill node */}
+                      <div
+                        className="flex items-center gap-3 rounded-xl transition-all duration-500"
+                        style={{
+                          padding: isCurrent ? '14px 16px' : '10px 14px',
+                          background: isCurrent ? `${accent}15` : (isPast ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.01)'),
+                          border: isCurrent ? `2px solid ${accent}50` : `1px solid ${isPast ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.03)'}`,
+                          boxShadow: isCurrent ? `0 0 24px ${accent}18, inset 0 0 16px ${accent}08` : 'none',
+                          opacity: isUpcoming ? 0.45 : 1,
+                          transform: isCurrent ? 'scale(1.02)' : 'scale(1)',
+                        }}
+                      >
+                        {/* Status icon */}
+                        <div className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center text-lg"
+                          style={{
+                            background: isDone || isPast ? `${accent}25` : (isCurrent ? `${accent}20` : 'rgba(100,80,60,0.1)'),
+                            border: `2px solid ${isDone || isPast ? accent : (isCurrent ? `${accent}80` : 'rgba(100,80,60,0.15)')}`,
+                            boxShadow: isCurrent ? `0 0 12px ${accent}30` : 'none',
+                          }}>
+                          {isDone || isPast ? (
+                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                              <path d="M3 8.5L6.5 12L13 4" stroke={accent} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
+                                style={{ animation: isPast ? 'none' : 'drawCheck 0.4s ease-out 0.3s both' }} />
+                            </svg>
+                          ) : (
+                            <span style={{ fontSize: '18px', filter: isCurrent ? `drop-shadow(0 0 6px ${accent}88)` : 'none' }}>{icon}</span>
+                          )}
+                        </div>
+
+                        {/* Label + card count */}
+                        <div className="flex-1 min-w-0">
+                          <p className="font-semibold text-sm truncate"
+                            style={{ color: isDone || isPast ? `${accent}aa` : (isCurrent ? accent : '#6a5a4a'),
+                              textDecoration: isDone || isPast ? 'line-through' : 'none',
+                              textDecorationColor: `${accent}40` }}>
+                            {label}
+                          </p>
+                          <p className="text-[11px]" style={{ color: isCurrent ? '#8a7a6a' : '#4a3a2a' }}>
+                            {isDone || isPast ? `${batch.count} cards done` : `${batch.count} card${batch.count !== 1 ? 's' : ''}`}
+                          </p>
+                        </div>
+
+                        {/* Current indicator pulse */}
+                        {isCurrent && !isDone && (
+                          <div className="shrink-0 w-2.5 h-2.5 rounded-full"
+                            style={{ background: accent, boxShadow: `0 0 8px ${accent}`, animation: 'pulse 1.5s ease-in-out infinite' }} />
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Begin / Continue button */}
+              <button
+                className="relative z-10 mt-8 px-10 py-3.5 rounded-xl font-bold text-sm tracking-wider uppercase transition-all hover:brightness-110 active:scale-95"
+                style={{
+                  background: `linear-gradient(135deg, ${_modeColors[visionsBatches[currentBatchIdx]?.mode] || '#c8a050'}35, ${_modeColors[visionsBatches[currentBatchIdx]?.mode] || '#c8a050'}15)`,
+                  border: `2px solid ${_modeColors[visionsBatches[currentBatchIdx]?.mode] || '#c8a050'}60`,
+                  color: _modeColors[visionsBatches[currentBatchIdx]?.mode] || '#c8a050',
+                  boxShadow: `0 0 20px ${_modeColors[visionsBatches[currentBatchIdx]?.mode] || '#c8a050'}20`,
+                  fontFamily: "'Cinzel', serif",
+                  animation: 'fadeInUp 0.4s ease-out 0.5s both',
+                }}
+                onClick={() => {
+                  setVisionsSessionPlan(false);
+                  visionsCardStartRef.current = Date.now();
+                }}
+              >
+                {isFirstView ? 'Begin Session' : 'Continue'}
+              </button>
+
+              {/* Back to menu */}
+              <button
+                className="relative z-10 mt-3 text-[11px] tracking-wider uppercase"
+                style={{ color: '#4a3a2a', background: 'none', border: 'none', fontFamily: "'Cinzel', serif", animation: 'fadeIn 0.4s ease-out 0.7s both' }}
+                onClick={() => { setVisionsSessionPlan(false); setVisionsMode(null); setVisionsSmartMix(false); }}
+              >
+                Back to menu
+              </button>
+
+              {/* Keyframe styles */}
+              <style>{`
+                @keyframes fadeInUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+                @keyframes drawCheck { from { stroke-dasharray: 20; stroke-dashoffset: 20; } to { stroke-dasharray: 20; stroke-dashoffset: 0; } }
+              `}</style>
             </div>
           );
         })()}

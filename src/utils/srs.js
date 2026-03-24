@@ -340,7 +340,7 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredS
         const overdueDays = (now - (recCard.nextReview || 0)) / 86400000;
         return { v, score: overdueDays + Math.random() * 0.5 };
       }).sort((a, b) => b.score - a.score);
-      const clozeCards = clozeScored.slice(0, 2).map(s => {
+      const clozeCards = clozeScored.slice(0, 4).map(s => {
         const sents = exampleSentences[s.v.id].filter(st => st.zh.includes(s.v.hanzi) && st.zh.length >= 4);
         // Prefer shortest sentence where hanzi appears exactly once
         const sorted = [...sents].sort((a, b) => {
@@ -372,7 +372,7 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredS
         const overdueDays = (now - (recCard.nextReview || 0)) / 86400000;
         return { v, score: overdueDays + Math.random() * 0.5 };
       }).sort((a, b) => b.score - a.score);
-      const charCards = charScored.slice(0, 1).map(s => {
+      const charCards = charScored.slice(0, 3).map(s => {
         const bd = wordBreakdown[s.v.hanzi];
         const targetIdx = Math.floor(Math.random() * bd.length);
         return { ...s.v, _drillType: 'charMeaning', _breakdown: bd, _targetChar: bd[targetIdx], _targetIdx: targetIdx };
@@ -397,7 +397,7 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredS
         const overdueDays = (now - (recCard.nextReview || 0)) / 86400000;
         return { v, score: overdueDays + Math.random() * 0.5 };
       }).sort((a, b) => b.score - a.score);
-      const antCards = antScored.slice(0, 1).map(s => {
+      const antCards = antScored.slice(0, 3).map(s => {
         const antIds = antonymMap.get(s.v.id);
         const studiedAnt = antIds.map(id => vocabById[id]).find(a => a && srsMap[a.id]?.lastSeen > 0);
         return { ...s.v, _drillType: 'antonym', _antonymVocab: studiedAnt || vocabById[antIds[0]] };
@@ -422,7 +422,7 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredS
         const overdueDays = (now - (recCard.nextReview || 0)) / 86400000;
         return { v, score: overdueDays + Math.random() * 0.5 };
       }).sort((a, b) => b.score - a.score);
-      const mwCards = mwScored.slice(0, 1).map(s => {
+      const mwCards = mwScored.slice(0, 3).map(s => {
         const mwKey = nounMW[s.v.hanzi][0];
         return { ...s.v, _drillType: 'measureWord', _mwAnswer: mwDefs[mwKey] };
       });
@@ -613,7 +613,7 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredS
 
       const discCards = [];
       for (const { v } of discScored) {
-        if (discCards.length >= 1) break;
+        if (discCards.length >= 3) break;
         const confSet = confusableMap.get(v.hanzi);
         if (!confSet || confSet.size === 0) continue;
         const foilChars = [...confSet];
@@ -721,7 +721,7 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredS
 
       const contextCards = [];
       for (const { v } of contextScored) {
-        if (contextCards.length >= 2) break;
+        if (contextCards.length >= 4) break;
 
         // Pick best sentence (prefer short, contains hanzi exactly once)
         const sents = (exampleSentences[v.id] || [])
@@ -788,40 +788,73 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredS
       }
 
       if (eligible.length > 0) {
-        const { pair, correctVocab, foilVocab } =
-          eligible[Math.floor(Math.random() * eligible.length)];
+        // Pick up to 3 collocation cards from different eligible pairs
+        const shuffledEligible = eligible.sort(() => Math.random() - 0.5);
+        const colCards = [];
+        for (const { pair, correctVocab, foilVocab } of shuffledEligible) {
+          if (colCards.length >= 3) break;
+          if (coreIds.has(correctVocab.id)) continue;
 
-        const options = [
-          { hanzi: pair.correctHanzi, english: correctVocab.english },
-          { hanzi: pair.foilHanzi,    english: foilVocab.english },
-        ].sort(() => Math.random() - 0.5);
+          const options = [
+            { hanzi: pair.correctHanzi, english: correctVocab.english },
+            { hanzi: pair.foilHanzi,    english: foilVocab.english },
+          ].sort(() => Math.random() - 0.5);
 
-        const colCard = {
-          ...correctVocab,
-          _drillType: 'collocation',
-          _sentence: {
-            zh: pair.sentence.replace('＿＿', pair.correctHanzi),
-            py: pair.pinyin,
-            en: pair.english,
-          },
-          _blankSentence: pair.sentence,
-          _correctHanzi:  pair.correctHanzi,
-          _correctMeaning: correctVocab.english,
-          _note: pair.note,
-          _options: options,
-        };
-        coreIds.add(correctVocab.id);
-        batches.push({ skill: 'recall', mode: 'collocation', cards: [colCard] });
+          colCards.push({
+            ...correctVocab,
+            _drillType: 'collocation',
+            _sentence: {
+              zh: pair.sentence.replace('＿＿', pair.correctHanzi),
+              py: pair.pinyin,
+              en: pair.english,
+            },
+            _blankSentence: pair.sentence,
+            _correctHanzi:  pair.correctHanzi,
+            _correctMeaning: correctVocab.english,
+            _note: pair.note,
+            _options: options,
+          });
+          coreIds.add(correctVocab.id);
+        }
+        if (colCards.length > 0) {
+          batches.push({ skill: 'recall', mode: 'collocation', cards: colCards });
+        }
       }
     }
   }
 
+  // ── Post-processing: merge same-mode batches, enforce minimum size ──
+  const MIN_BATCH_SIZE = 3;
+
+  // 1. Merge batches with the same mode (no duplicate drill types)
+  const mergedMap = new Map();
+  for (const b of batches) {
+    if (mergedMap.has(b.mode)) {
+      mergedMap.get(b.mode).cards.push(...b.cards);
+    } else {
+      mergedMap.set(b.mode, { skill: b.skill, mode: b.mode, cards: [...b.cards] });
+    }
+  }
+
+  // 2. Remove batches below minimum size (unless it's the only batch)
+  let finalBatches = [...mergedMap.values()];
+  if (finalBatches.length > 1) {
+    finalBatches = finalBatches.filter(b => b.cards.length >= MIN_BATCH_SIZE);
+  }
+  // If everything got filtered out, keep the largest original batch
+  if (finalBatches.length === 0 && mergedMap.size > 0) {
+    finalBatches = [[...mergedMap.values()].sort((a, b) => b.cards.length - a.cards.length)[0]];
+  }
+
+  // 3. Sort batches: largest first (core skills before short bonus drills)
+  finalBatches.sort((a, b) => b.cards.length - a.cards.length);
+
   const allCards = [];
-  for (const b of batches) allCards.push(...b.cards);
+  for (const b of finalBatches) allCards.push(...b.cards);
 
   return {
     cards: allCards,
-    batches,
+    batches: finalBatches,
     recommendedMode: modeMap[topSkill],
     skillBreakdown: skillCounts,
   };
