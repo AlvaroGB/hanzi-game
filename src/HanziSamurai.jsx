@@ -13805,8 +13805,7 @@ export default function HanziSamurai() {
                 <div className="text-xl md:text-2xl lg:text-3xl font-bold tracking-[0.15em] uppercase mb-5" style={{ fontFamily: "'Cinzel', serif", color: '#c8a050', textShadow: '0 0 24px rgba(200,160,80,0.3)' }}>{icon} {label}</div>
                 <p className="text-stone-200 text-sm lg:text-base font-medium leading-relaxed mb-2">{content.instruction}</p>
                 {content.benefit && <p className="text-stone-400 text-xs lg:text-sm leading-relaxed mb-3">{content.benefit}</p>}
-                {content.connection && <p className="text-xs lg:text-sm leading-relaxed mb-6" style={{ color: '#8a7040' }}>{content.connection}</p>}
-                <p className="text-stone-700 text-xs lg:text-sm tracking-[0.2em] uppercase">Tap to begin</p>
+                {content.connection && <p className="text-xs lg:text-sm leading-relaxed mt-3" style={{ color: '#8a7040' }}>{content.connection}</p>}
               </div>
             </div>
           );
