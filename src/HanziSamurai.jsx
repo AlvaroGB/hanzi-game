@@ -13364,9 +13364,7 @@ export default function HanziSamurai() {
     // Determine front/back content based on mode
     const hanziSizeClass = currentVocab.hanzi.length <= 2 ? 'text-4xl md:text-6xl lg:text-7xl' : currentVocab.hanzi.length === 3 ? 'text-3xl md:text-5xl lg:text-6xl' : 'text-2xl md:text-4xl lg:text-5xl';
     const ziUnlocked = srsMap['字']?.lastSeen > 0;
-    const charCountHint = currentVocab.hanzi.length === 1
-      ? (ziUnlocked ? '1 字' : '1 character')
-      : (ziUnlocked ? `${currentVocab.hanzi.length} 字` : `${currentVocab.hanzi.length} characters`);
+    const charCountHint = `Has ${currentVocab.hanzi.length} hanzi.`;
     let frontContent, backContent;
     if (visionsMode === 'activeRecall') {
       frontContent = (
@@ -13763,13 +13761,27 @@ export default function HanziSamurai() {
           const [icon, label] = modeLabels[visionsDrillIntro.mode] || ['✨', visionsDrillIntro.mode];
           const content = modeContent[visionsDrillIntro.mode] || { instruction: 'Tap the card, then rate yourself.', benefit: '', connection: '' };
           return (
-            <div className="absolute inset-0 z-30 flex items-center justify-center cursor-pointer" style={{ background: 'rgba(15,13,11,0.93)', animation: 'fadeIn 0.3s ease-out' }} onClick={() => setVisionsDrillIntro(null)}>
-              <div className="text-center px-8 max-w-sm lg:max-w-md">
-                <div className="text-xl md:text-2xl lg:text-3xl font-bold tracking-[0.15em] uppercase mb-5" style={{ fontFamily: "'Cinzel', serif", color: '#c8a050', textShadow: '0 0 24px rgba(200,160,80,0.3)' }}>{icon} {label}</div>
-                <p className="text-stone-200 text-sm lg:text-base font-medium leading-relaxed mb-2">{content.instruction}</p>
-                {content.benefit && <p className="text-stone-400 text-xs lg:text-sm leading-relaxed mb-3">{content.benefit}</p>}
-                {content.connection && <p className="text-xs lg:text-sm leading-relaxed mt-3" style={{ color: '#8a7040' }}>{content.connection}</p>}
+            <div
+              className="absolute inset-0 z-30 flex flex-col items-center justify-between cursor-pointer"
+              onClick={() => setVisionsDrillIntro(null)}
+              style={{ background: 'linear-gradient(135deg, #3d2418 0%, #2a1a12 35%, #1f1510 65%, #2d1c14 100%)', animation: 'fadeIn 0.3s ease-out', padding: '10% 1.5rem 8%' }}
+            >
+              {/* Top label */}
+              <p className="text-amber-700/80 text-[10px] md:text-xs tracking-widest uppercase" style={{ fontFamily: "'Cinzel', serif" }}>Next Drill</p>
+
+              {/* Centre content */}
+              <div className="text-center flex flex-col items-center gap-3 max-w-sm lg:max-w-md">
+                <div className="text-5xl lg:text-6xl">{icon}</div>
+                <div className="text-amber-200 text-xl md:text-2xl lg:text-3xl font-bold tracking-wider uppercase" style={{ fontFamily: "'Cinzel', serif", textShadow: '0 0 24px rgba(251,191,36,0.25)' }}>{label}</div>
+                <div className="space-y-1.5 mt-1">
+                  <p className="text-stone-300 text-sm lg:text-base font-medium leading-relaxed">{content.instruction}</p>
+                  {content.benefit && <p className="text-stone-400 text-xs lg:text-sm leading-relaxed">{content.benefit}</p>}
+                  {content.connection && <p className="text-amber-500/60 text-xs lg:text-sm mt-2 italic">⚡ {content.connection}</p>}
+                </div>
               </div>
+
+              {/* Bottom cue */}
+              <p className="text-stone-600 text-xs lg:text-sm tracking-widest uppercase animate-pulse">Tap anywhere to begin</p>
             </div>
           );
         })()}
