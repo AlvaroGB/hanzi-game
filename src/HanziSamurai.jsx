@@ -8617,10 +8617,10 @@ export default function HanziSamurai() {
         ) : null}
 
         {/* ====== MAIN CONTENT: Left buttons + Right title ====== */}
-        <div className={`relative z-10 flex w-full max-w-[700px] lg:max-w-[900px] px-4 ${isPortrait ? 'flex-col-reverse items-center justify-center gap-8 py-12' : 'flex-row items-center justify-center gap-8 lg:gap-14'}`}>
+        <div className={`relative z-10 flex items-center justify-center w-full max-w-[700px] lg:max-w-[1100px] xl:max-w-[1200px] px-4 lg:px-8 ${isPortrait ? 'flex-col-reverse gap-8 pt-6' : 'flex-row gap-8 lg:gap-16 xl:gap-20'}`}>
 
           {/* LEFT SIDE — Navigation */}
-          <div className={`flex flex-col shrink-0 ${isPortrait ? 'gap-2.5 w-full max-w-[340px]' : 'gap-2 w-60 lg:w-72 lg:gap-2.5'}`}>
+          <div className={`flex flex-col shrink-0 ${isPortrait ? 'gap-2.5 w-full max-w-[340px]' : 'gap-2 w-60 lg:w-80 xl:w-96 lg:gap-2.5'}`}>
             {/* Recommended action */}
             {recommendation && (
               <button
@@ -8653,7 +8653,7 @@ export default function HanziSamurai() {
                     }
                   }
                 })}
-                className={`w-full text-left px-3 lg:px-4 rounded-lg font-bold transition-all ${isPortrait ? 'py-3' : 'py-2.5 lg:py-3'}`}
+                className={`w-full text-left px-3 lg:px-5 xl:px-6 rounded-lg font-bold transition-all ${isPortrait ? 'py-3' : 'py-2.5 lg:py-3.5 xl:py-4'}`}
                 style={{
                   background: recommendation.mode === 'visions'
                     ? 'linear-gradient(135deg, #2a1a4a, #3a2060)'
@@ -8664,18 +8664,18 @@ export default function HanziSamurai() {
                 }}
               >
                 <div className="flex items-center gap-1 mb-1">
-                  <span className="text-[9px]" style={{ color: recommendation.mode === 'visions' ? '#a080e0' : '#e07060', opacity: 0.8 }}>✦</span>
-                  <span className="text-[9px] uppercase tracking-widest font-bold" style={{ color: recommendation.mode === 'visions' ? '#a080e0' : '#e07060', opacity: 0.7, fontFamily: "'Cinzel', serif" }}>Recommended next</span>
+                  <span className="text-[9px] lg:text-[10px]" style={{ color: recommendation.mode === 'visions' ? '#a080e0' : '#e07060', opacity: 0.8 }}>✦</span>
+                  <span className="text-[9px] lg:text-[10px] uppercase tracking-widest font-bold" style={{ color: recommendation.mode === 'visions' ? '#a080e0' : '#e07060', opacity: 0.7, fontFamily: "'Cinzel', serif" }}>Recommended next</span>
                 </div>
-                <span className="block text-sm lg:text-base">{recommendation.label}</span>
-                <span className="block text-[10px] font-normal mt-0.5 opacity-80">{recommendation.reason}</span>
+                <span className="block text-sm lg:text-base xl:text-lg">{recommendation.label}</span>
+                <span className="block text-[10px] lg:text-xs font-normal mt-0.5 opacity-80">{recommendation.reason}</span>
               </button>
             )}
             {/* Change mode — secondary link + inline picker */}
             <div>
               <button
                 onClick={() => setShowModePicker(p => !p)}
-                className="w-full text-center text-xs tracking-wider transition-all"
+                className="w-full text-center text-xs lg:text-sm tracking-wider transition-all"
                 style={{ color: '#6a5a48', background: 'none', border: 'none', padding: '4px 0', cursor: 'pointer' }}
               >
                 Change mode {showModePicker ? '▲' : '→'}
@@ -8697,11 +8697,11 @@ export default function HanziSamurai() {
                         masterUsedThisGame.current = false; setGameState('hskSelect');
                       }
                     })}
-                    className="w-full text-left px-3 py-2 rounded text-sm font-bold"
+                    className="w-full text-left px-3 lg:px-4 py-2 lg:py-2.5 rounded text-sm lg:text-base font-bold"
                     style={{ background: '#a52422', color: '#f5e6d0', borderLeft: '3px solid #d4442e' }}
                   >
                     ⚔️ Journey
-                    {savedGame && <span className="ml-2 text-[10px] font-normal opacity-70">Stage {savedGame.stageNum} · {studiedCount} words</span>}
+                    {savedGame && <span className="ml-2 text-[10px] lg:text-xs font-normal opacity-70">Stage {savedGame.stageNum} · {studiedCount} words</span>}
                   </button>}
                   {/* Visions — hidden if it's the current recommendation */}
                   {recommendation?.mode !== 'visions' && <button
@@ -8726,7 +8726,7 @@ export default function HanziSamurai() {
                       setGameState('visions');
                     })}
                     disabled={!canEndless}
-                    className="w-full text-left px-3 py-2 rounded text-sm font-bold"
+                    className="w-full text-left px-3 lg:px-4 py-2 lg:py-2.5 rounded text-sm lg:text-base font-bold"
                     style={{
                       background: canEndless ? '#2a1a4a' : '#1a1220',
                       color: canEndless ? '#d0b8f0' : '#5a4a6a',
@@ -8736,13 +8736,13 @@ export default function HanziSamurai() {
                     }}
                   >
                     🔮 Visions
-                    {!canEndless && <span className="ml-2 text-[10px] font-normal">🔒 {15 - studiedWords} more words</span>}
+                    {!canEndless && <span className="ml-2 text-[10px] lg:text-xs font-normal">🔒 {15 - studiedWords} more words</span>}
                   </button>}
                   {/* Forge */}
                   <button
                     onClick={menuAction(() => { if (!canForge) return; setShowModePicker(false); setGameState('forgeSpiceSelect'); })}
                     disabled={!canForge}
-                    className="w-full text-left px-3 py-2 rounded text-sm font-bold"
+                    className="w-full text-left px-3 lg:px-4 py-2 lg:py-2.5 rounded text-sm lg:text-base font-bold"
                     style={{
                       background: canForge ? '#1a2a4a' : '#101820',
                       color: canForge ? '#c0d0f0' : '#4a5868',
@@ -8757,7 +8757,7 @@ export default function HanziSamurai() {
                   {/* Library */}
                   <button
                     onClick={menuAction(() => { setShowModePicker(false); setGameState('vocabulary'); })}
-                    className="w-full text-left px-3 py-2 rounded text-sm font-bold"
+                    className="w-full text-left px-3 lg:px-4 py-2 lg:py-2.5 rounded text-sm lg:text-base font-bold"
                     style={{ background: '#1a3a2a', color: '#a0d0b0', borderLeft: '3px solid #308050' }}
                   >
                     📖 Library
@@ -8822,7 +8822,7 @@ export default function HanziSamurai() {
             {/* Chinese title — calligraphy font (hidden until font loaded to prevent FOUT) */}
             {fontReady && <h1 style={{
               fontFamily: "'Zhi Mang Xing', cursive",
-              fontSize: isPortrait ? '52px' : window.innerWidth >= 1024 ? '88px' : '72px',
+              fontSize: isPortrait ? '52px' : window.innerWidth >= 1280 ? '120px' : window.innerWidth >= 1024 ? '96px' : '72px',
               lineHeight: 1,
               color: '#e8c868',
               textShadow: '0 2px 20px rgba(200,160,60,0.3), 0 0 60px rgba(200,160,60,0.1)',
@@ -8835,7 +8835,7 @@ export default function HanziSamurai() {
             {/* English subtitle — elegant serif */}
             <p style={{
               fontFamily: '"Cinzel", serif',
-              fontSize: isPortrait ? '15px' : window.innerWidth >= 1024 ? '20px' : '17px',
+              fontSize: isPortrait ? '15px' : window.innerWidth >= 1280 ? '24px' : window.innerWidth >= 1024 ? '20px' : '17px',
               letterSpacing: '0.3em',
               color: '#a08050',
               textTransform: 'uppercase',
@@ -8845,13 +8845,13 @@ export default function HanziSamurai() {
             </p>
 
             {/* Decorative line */}
-            <div style={{ width: '80px', height: '1px', background: 'linear-gradient(90deg, transparent, #8a6a40, transparent)', marginBottom: isPortrait ? '10px' : '12px' }} />
+            <div style={{ width: window.innerWidth >= 1024 ? '120px' : '80px', height: '1px', background: 'linear-gradient(90deg, transparent, #8a6a40, transparent)', marginBottom: isPortrait ? '10px' : '12px' }} />
 
             {/* Tagline */}
-            <p style={{ fontSize: window.innerWidth >= 1024 ? '16px' : '13px', color: '#7a6a55', letterSpacing: '0.08em' }}>
+            <p style={{ fontSize: window.innerWidth >= 1280 ? '18px' : window.innerWidth >= 1024 ? '16px' : '13px', color: '#7a6a55', letterSpacing: '0.08em' }}>
               Learn Chinese through discipline
             </p>
-            <p style={{ fontSize: window.innerWidth >= 1024 ? '13px' : '11px', color: '#5a4a3a', marginTop: '4px' }}>
+            <p style={{ fontSize: window.innerWidth >= 1280 ? '15px' : window.innerWidth >= 1024 ? '13px' : '11px', color: '#5a4a3a', marginTop: '4px' }}>
               HSK 1–3 and Beyond • <SlotCounter target={ALL_VOCAB.length} duration={1400} /> Meanings
             </p>
             {/* Motivational unlock line */}

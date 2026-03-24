@@ -274,10 +274,10 @@ export default function MainMenu({
       ) : null}
 
       {/* ====== MAIN CONTENT: Left buttons + Right title ====== */}
-      <div className={`relative z-10 flex items-center justify-center w-full max-w-[700px] lg:max-w-[900px] px-4 ${isPortrait ? 'flex-col-reverse gap-8 pt-6' : 'flex-row gap-8 lg:gap-14'}`}>
+      <div className={`relative z-10 flex items-center justify-center w-full max-w-[700px] lg:max-w-[1100px] xl:max-w-[1200px] px-4 lg:px-8 ${isPortrait ? 'flex-col-reverse gap-8 pt-6' : 'flex-row gap-8 lg:gap-16 xl:gap-20'}`}>
 
         {/* LEFT SIDE — Navigation */}
-        <div className={`flex flex-col shrink-0 ${isPortrait ? 'gap-2.5 w-full max-w-[340px]' : 'gap-2 w-60 lg:w-72 lg:gap-2.5'}`}>
+        <div className={`flex flex-col shrink-0 ${isPortrait ? 'gap-2.5 w-full max-w-[340px]' : 'gap-2 w-60 lg:w-80 xl:w-96 lg:gap-2.5'}`}>
           {/* 2x2 grid — all modes */}
           <div className={`grid grid-cols-2 grid-rows-2 ${isPortrait ? 'gap-2.5' : 'gap-2'}`}>
             {/* Journey — crimson */}
@@ -474,7 +474,7 @@ export default function MainMenu({
           {/* Chinese title — calligraphy font (hidden until font loaded to prevent FOUT) */}
           {fontReady && <h1 style={{
             fontFamily: '"Zhi Mang Xing", cursive',
-            fontSize: isPortrait ? '72px' : window.innerWidth >= 1024 ? '120px' : '96px',
+            fontSize: isPortrait ? '72px' : window.innerWidth >= 1280 ? '140px' : window.innerWidth >= 1024 ? '120px' : '96px',
             lineHeight: 1,
             color: '#e8c868',
             textShadow: '0 0 30px rgba(200,160,40,0.9), 0 0 60px rgba(200,160,40,0.5), 0 0 100px rgba(200,160,40,0.2), 0 2px 4px rgba(0,0,0,0.8)',
@@ -487,7 +487,7 @@ export default function MainMenu({
           {/* English subtitle — elegant serif */}
           <p style={{
             fontFamily: '"Cinzel", serif',
-            fontSize: isPortrait ? '15px' : window.innerWidth >= 1024 ? '20px' : '17px',
+            fontSize: isPortrait ? '15px' : window.innerWidth >= 1280 ? '24px' : window.innerWidth >= 1024 ? '20px' : '17px',
             letterSpacing: '0.3em',
             color: '#a08050',
             textTransform: 'uppercase',
