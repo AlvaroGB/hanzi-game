@@ -26,6 +26,7 @@ import { newSrsCard, sm2Update, getMaxHsk, getEnabledHskLevels, selectStageHanzi
 import { getTonePairs, getSoundConfusionPairs, getSandhiPairs, getSandhiRules } from './utils/phoneticPairs.js';
 import PhoneticsDrillCard from './components/PhoneticsDrillCard.jsx';
 import CharDiscCard from './components/CharDiscCard.jsx';
+import WritingCard from './components/WritingCard.jsx';
 import { findWordIndex, highlightWordInSentence } from './utils/highlightWord.js';
 import { SAVE_KEY, SAVE_VERSION, defaultStats, saveGame, loadGame, clearSave } from './utils/saveLoad.js';
 import { HEIGHTMAP_STEP, generateHeightmap, getGroundY, seededRandom, generateStage } from './utils/stageGeneration.js';
@@ -12408,6 +12409,11 @@ export default function HanziSamurai() {
         srsBefore = getSkillCard(entryBefore, 'recall');
         newMap[currentCard.id] = updateSrsSkill(entryBefore, 'recall', rating, { isContext: true, responseTimeMs });
         srsAfter = getSkillCard(newMap[currentCard.id], 'recall');
+      } else if (drillType === 'writing') {
+        // Writing drill: update the writing skill track (meaning-specific — not shared across siblings)
+        srsBefore = getSkillCard(entryBefore, 'writing');
+        newMap[currentCard.id] = updateSrsSkill(entryBefore, 'writing', rating, { isContext: false, responseTimeMs });
+        srsAfter = getSkillCard(newMap[currentCard.id], 'writing');
       } else {
         // Standard skill drill
         srsBefore = getSkillCard(entryBefore, skillKey);
@@ -12577,7 +12583,7 @@ export default function HanziSamurai() {
         { id: 'recognition', icon: '👁️', title: 'Recognition', chineseLabel: '识别', desc: 'Hanzi → Pinyin + English', gradient: 'from-indigo-950/60 to-stone-950', skillKey: 'recognition', accentColor: 'rgba(99,102,241,0.8)', borderColor: 'rgba(99,102,241,0.2)' },
         { id: 'listening', icon: '🎧', title: 'Listening', chineseLabel: '听力', desc: 'Audio → Full Card', gradient: 'from-purple-950/60 to-stone-950', skillKey: 'listening', accentColor: 'rgba(168,85,247,0.8)', borderColor: 'rgba(168,85,247,0.2)' },
       ];
-      const modeDescs = { activeRecall: 'Active Recall', recognition: 'Recognition', listening: 'Listening', phonetics: 'Phonetics', charDisc: 'Spot the Diff', measureWord: 'Measure Word', antonym: 'Antonym', cloze: 'Cloze', charMeaning: 'Char Meaning', grammar: 'Grammar', radicalQuiz: 'Components', context: 'In Context', collocation: 'Collocation' };
+      const modeDescs = { activeRecall: 'Active Recall', recognition: 'Recognition', listening: 'Listening', phonetics: 'Phonetics', charDisc: 'Spot the Diff', measureWord: 'Measure Word', antonym: 'Antonym', cloze: 'Cloze', charMeaning: 'Char Meaning', grammar: 'Grammar', radicalQuiz: 'Components', context: 'In Context', collocation: 'Collocation', writing: 'Writing' };
       return (
         <div className="w-screen flex flex-col relative overflow-hidden" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh', background: '#0f0a06', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
           <style>{`
@@ -13027,6 +13033,60 @@ export default function HanziSamurai() {
               card={currentVocab}
               onResult={handleVisionsRate}
             />
+          </div>
+        </div>
+      );
+    }
+
+    // ── Writing drill — bypass flip-card system ───────────────────────────
+    if (currentVocab._drillType === 'writing') {
+      return (
+        <div className="w-screen flex flex-col relative" style={{ background: '#0f0a06', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
+          {/* Header */}
+          <div className="shrink-0">
+            <div className="px-4 md:px-6 lg:px-8 py-2.5">
+              <div className="flex items-center gap-3">
+                <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setVisionsRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
+                </button>
+                <div className="flex items-center gap-2.5">
+                  <span className="text-lg md:text-xl lg:text-2xl">✍️</span>
+                  <span className="text-sm md:text-base lg:text-lg font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: 'rgb(167,139,250)' }}>Writing</span>
+                  <span className="text-xs md:text-sm font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(167,139,250,0.12)', color: 'rgba(167,139,250,0.8)' }}>
+                    {visionsIndex + 1}/{visionsCards.length}
+                  </span>
+                  {visionsSmartMix && visionsBatches && (
+                    <span className="text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.08)', color: 'rgba(217,169,78,0.7)' }}>SMART MIX</span>
+                  )}
+                </div>
+              </div>
+            </div>
+            <div className="w-full" style={{ height: '3px', background: 'rgba(120,113,108,0.15)' }}>
+              <div className="h-full transition-all duration-500" style={{ width: `${progress * 100}%`, background: '#c8a050' }} />
+            </div>
+          </div>
+          {/* Card */}
+          <div className="flex-1 flex items-center justify-center px-4 md:px-8 max-w-lg lg:max-w-2xl mx-auto w-full">
+            <div
+              className="w-full rounded-2xl"
+              style={{
+                height: cardHeight,
+                background: '#0c0906',
+                border: '1px solid rgba(167,139,250,0.18)',
+                boxShadow: '0 0 40px rgba(167,139,250,0.06)',
+                opacity: visionsTransitioning ? 0 : 1,
+                transition: 'opacity 0.2s ease-out',
+              }}
+            >
+              <WritingCard
+                key={`${currentVocab.id}-${visionsIndex}`}
+                vocab={currentVocab}
+                onResult={(ratingStr) => {
+                  const numRating = ratingStr === 'easy' ? 5 : ratingStr === 'good' ? 4 : 2;
+                  handleVisionsRate(numRating);
+                }}
+              />
+            </div>
           </div>
         </div>
       );
@@ -13595,7 +13655,7 @@ export default function HanziSamurai() {
               <div className="flex items-center gap-2.5">
                 <span className="text-lg md:text-xl lg:text-2xl">👁️</span>
                 <span className="text-sm md:text-base lg:text-lg font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: 'rgb(167,139,250)' }}>
-                  {visionsMode === 'activeRecall' ? 'Active Recall' : visionsMode === 'recognition' ? 'Recognition' : visionsMode === 'cloze' ? 'Sentence Cloze' : visionsMode === 'charMeaning' ? 'Char Meaning' : visionsMode === 'measureWord' ? 'Measure Word' : visionsMode === 'antonym' ? 'Antonym' : visionsMode === 'grammar' ? 'Grammar' : visionsMode === 'phonetics' ? 'Phonetics' : visionsMode === 'charDisc' ? 'Spot Difference' : visionsMode === 'radicalQuiz' ? 'Components' : visionsMode === 'context' ? 'In Context' : visionsMode === 'collocation' ? 'Collocation' : 'Listening'}
+                  {visionsMode === 'activeRecall' ? 'Active Recall' : visionsMode === 'recognition' ? 'Recognition' : visionsMode === 'cloze' ? 'Sentence Cloze' : visionsMode === 'charMeaning' ? 'Char Meaning' : visionsMode === 'measureWord' ? 'Measure Word' : visionsMode === 'antonym' ? 'Antonym' : visionsMode === 'grammar' ? 'Grammar' : visionsMode === 'phonetics' ? 'Phonetics' : visionsMode === 'charDisc' ? 'Spot Difference' : visionsMode === 'radicalQuiz' ? 'Components' : visionsMode === 'context' ? 'In Context' : visionsMode === 'collocation' ? 'Collocation' : visionsMode === 'writing' ? 'Writing' : 'Listening'}
                 </span>
                 <span className="text-xs md:text-sm font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(167,139,250,0.12)', color: 'rgba(167,139,250,0.8)' }}>
                   {visionsIndex + 1}/{visionsCards.length}

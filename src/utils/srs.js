@@ -40,6 +40,7 @@ export const SKILL_PARAMS = {
   listening:   { initialIntervals: [1, 4], easeFloor: 1.3, easeBonus: 0.05 },
   production:  { initialIntervals: [1, 2], easeFloor: 1.2, easeBonus: -0.05 },
   phonetics:   { initialIntervals: [1, 3], easeFloor: 1.3, easeBonus: 0.05 },
+  writing:     { initialIntervals: [1, 2], easeFloor: 1.2, easeBonus: -0.05 },
 };
 
 // SM-2 with per-skill tuning parameters
@@ -90,8 +91,9 @@ export const newMultiSrsEntry = () => ({
   listening:   newSrsCard(),
   production:  newSrsCard(),
   phonetics:   newSrsCard(),
+  writing:     newSrsCard(),
   context:     { isolationHits: 0, isolationMisses: 0, contextHits: 0, contextMisses: 0 },
-  speed:       { recall: null, recognition: null, listening: null, production: null, phonetics: null },
+  speed:       { recall: null, recognition: null, listening: null, production: null, phonetics: null, writing: null },
   confusedWith: {},
   lastSeen: 0,
   recoveryShown: null, // timestamp of last recovery card shown; cleared when word recovers
@@ -128,6 +130,7 @@ export const updateSrsSkill = (entry, skill, quality, options = {}) => {
     recall: { ...entry.recall }, recognition: { ...entry.recognition }, listening: { ...entry.listening },
     production: { ...(entry.production || newSrsCard()) },
     phonetics: { ...(entry.phonetics || newSrsCard()) },
+    writing: { ...(entry.writing || newSrsCard()) },
     context: { ...entry.context }, speed: { ...entry.speed },
     confusedWith: { ...(entry.confusedWith || {}) },
   } : newMultiSrsEntry();
@@ -247,6 +250,11 @@ export const getWeakestSkill = (entry) => {
   if (entry.phonetics && entry.phonetics.lastSeen > 0) {
     scores.phonetics = skillScore(entry.phonetics);
   }
+  // Include writing only after recall is somewhat established (≥ 3 reps)
+  // Writing is the deepest skill — only surfaces once the word is known
+  if ((entry.recall?.repetitions || 0) >= 3) {
+    scores.writing = skillScore(entry.writing || newSrsCard());
+  }
   return Object.entries(scores).sort((a, b) => b[1] - a[1])[0][0];
 };
 
@@ -293,11 +301,11 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredS
 
   const result = scored.slice(0, count);
   const coreIds = new Set(result.map(s => s.v.id));
-  const skillCounts = { recall: 0, recognition: 0, listening: 0, production: 0, phonetics: 0 };
+  const skillCounts = { recall: 0, recognition: 0, listening: 0, production: 0, phonetics: 0, writing: 0 };
   result.forEach(s => skillCounts[s.weakest]++);
 
   // Recommended mode: the skill that most cards are weakest in
-  const modeMap = { recall: 'activeRecall', recognition: 'recognition', listening: 'listening', production: 'activeRecall', phonetics: 'phonetics' };
+  const modeMap = { recall: 'activeRecall', recognition: 'recognition', listening: 'listening', production: 'activeRecall', phonetics: 'phonetics', writing: 'writing' };
   const topSkill = Object.entries(skillCounts).sort((a, b) => b[1] - a[1])[0][0];
 
   // Build batches: group cards by weakest skill, sorted largest batch first
@@ -421,6 +429,31 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredS
       if (mwCards.length > 0) {
         mwCards.forEach(c => coreIds.add(c.id));
         batches.push({ skill: 'recognition', mode: 'measureWord', cards: mwCards });
+      }
+    }
+
+    // ── Writing bonus: stroke-order practice ──
+    // Gated: recall.repetitions >= 3 (word must be reasonably known first)
+    // Weight: up to 2 cards per session, overdue writing prioritised
+    {
+      const writingPool = studied.filter(v => {
+        if (coreIds.has(v.id)) return false;
+        const entry = srsMap[v.id];
+        if ((entry?.recall?.repetitions || 0) < 3) return false;
+        const wCard = getSkillCard(entry, 'writing');
+        // Show if never practised or overdue
+        return wCard.lastSeen === 0 || (now - (wCard.nextReview || 0)) > 0;
+      });
+      const writingScored = writingPool.map(v => {
+        const entry = srsMap[v.id];
+        const wCard = getSkillCard(entry, 'writing');
+        const overdueDays = (now - (wCard.nextReview || 0)) / 86400000;
+        return { v, score: overdueDays + Math.random() * 0.3 };
+      }).sort((a, b) => b.score - a.score);
+      const writingCards = writingScored.slice(0, 2).map(s => ({ ...s.v, _drillType: 'writing' }));
+      if (writingCards.length > 0) {
+        writingCards.forEach(c => coreIds.add(c.id));
+        batches.push({ skill: 'writing', mode: 'writing', cards: writingCards });
       }
     }
 
