@@ -8616,7 +8616,7 @@ export default function HanziSamurai() {
         ) : null}
 
         {/* ====== MAIN CONTENT: Left buttons + Right title ====== */}
-        <div className={`relative z-10 flex items-center justify-center w-full max-w-[700px] lg:max-w-[900px] px-4 ${isPortrait ? 'flex-col-reverse gap-8 pt-6' : 'flex-row gap-8 lg:gap-14'}`}>
+        <div className={`relative z-10 flex w-full max-w-[700px] lg:max-w-[900px] px-4 ${isPortrait ? 'flex-col-reverse items-center justify-between h-full py-12' : 'flex-row items-center justify-center gap-8 lg:gap-14'}`}>
 
           {/* LEFT SIDE — Navigation */}
           <div className={`flex flex-col shrink-0 ${isPortrait ? 'gap-2.5 w-full max-w-[340px]' : 'gap-2 w-60 lg:w-72 lg:gap-2.5'}`}>
