@@ -8665,8 +8665,8 @@ export default function HanziSamurai() {
               </button>
               {showModePicker && (
                 <div className="mt-1.5 flex flex-col gap-1.5">
-                  {/* Journey */}
-                  <button
+                  {/* Journey — hidden if it's the current recommendation */}
+                  {recommendation?.mode !== 'journey' && <button
                     onClick={menuAction(() => {
                       setShowModePicker(false);
                       if (savedGame) {
@@ -8685,9 +8685,9 @@ export default function HanziSamurai() {
                   >
                     ⚔️ Journey
                     {savedGame && <span className="ml-2 text-[10px] font-normal opacity-70">Stage {savedGame.stageNum} · {studiedCount} words</span>}
-                  </button>
-                  {/* Visions */}
-                  <button
+                  </button>}
+                  {/* Visions — hidden if it's the current recommendation */}
+                  {recommendation?.mode !== 'visions' && <button
                     onClick={menuAction(() => {
                       if (!canEndless) return;
                       setShowModePicker(false);
@@ -8720,7 +8720,7 @@ export default function HanziSamurai() {
                   >
                     🔮 Visions
                     {!canEndless && <span className="ml-2 text-[10px] font-normal">🔒 {15 - studiedWords} more words</span>}
-                  </button>
+                  </button>}
                   {/* Forge */}
                   <button
                     onClick={menuAction(() => { if (!canForge) return; setShowModePicker(false); setGameState('forgeSpiceSelect'); })}
@@ -13099,12 +13099,12 @@ export default function HanziSamurai() {
     // ── Back enrichment sections (styled like vocab modal) ──
     const backEnrichment = (
       <div className="w-full px-4 md:px-5 lg:px-6 mt-3 space-y-2 lg:space-y-3 text-center">
-        {/* Speaker + breakdown row (or speaker + MW if no breakdown) */}
+        {/* Speaker + breakdown row (breakdown only in charMeaning drill) */}
         <div className="flex items-center justify-center gap-1.5 md:gap-2.5 lg:gap-3">
           <button onClick={(e) => { e.stopPropagation(); speakChinese(currentVocab.hanzi); }} className="w-7 h-7 md:w-8 md:h-8 rounded-full flex items-center justify-center transition-all shrink-0 hover:opacity-100 opacity-60" style={{ background: 'rgba(200,160,80,0.08)', border: '1px solid rgba(200,160,80,0.15)', color: '#c8a050' }}>
             <span className="text-xs md:text-sm">🔊</span>
           </button>
-          {enrichment.breakdown && enrichment.breakdown.map((b, bi) => (
+          {visionsMode === 'charMeaning' && enrichment.breakdown && enrichment.breakdown.map((b, bi) => (
             <React.Fragment key={bi}>
               {bi > 0 && <span className="text-stone-400 text-xs md:text-base lg:text-lg leading-none">+</span>}
               <span className="bg-stone-900/60 border border-stone-800/40 rounded-lg px-2 md:px-3 lg:px-4 py-0.5 md:py-1 lg:py-1.5 text-center inline-flex flex-col items-center">
@@ -13120,8 +13120,8 @@ export default function HanziSamurai() {
             </span>
           )}
         </div>
-        {/* Antonym — styled like vocab modal antonym section (hidden in antonym mode to avoid duplicate) */}
-        {enrichment.antonym && visionsMode !== 'antonym' && (
+        {/* Antonym — only shown in antonym drill (card back handles its own display there too, so this is suppressed entirely) */}
+        {false && enrichment.antonym && (
           <div className="rounded-lg px-3 md:px-4 py-1.5 md:py-2 bg-rose-950/40 border border-rose-600/20">
             <div className="flex items-center justify-center gap-2 md:gap-3">
               <span className="text-rose-400 text-[11px] md:text-sm uppercase tracking-wider font-bold">Antonym</span>
@@ -13131,8 +13131,8 @@ export default function HanziSamurai() {
             </div>
           </div>
         )}
-        {/* Confusables — easily confused characters, expandable */}
-        {enrichment.confusables && enrichment.confusables.length > 0 && (
+        {/* Confusables — only shown in character discrimination drill */}
+        {currentVocab?._drillType === 'charDisc' && enrichment.confusables && enrichment.confusables.length > 0 && (
           <div className="rounded-lg bg-amber-950/30 border border-amber-600/20 overflow-hidden">
             <button onClick={(e) => { e.stopPropagation(); setVisionsConfusExpanded(prev => !prev); }} className="w-full flex items-center justify-between px-3 md:px-4 py-1.5 md:py-2 cursor-pointer hover:bg-amber-900/20 transition-colors">
               <span className="text-amber-400 text-[11px] md:text-sm uppercase tracking-wider font-bold">Looks like</span>
