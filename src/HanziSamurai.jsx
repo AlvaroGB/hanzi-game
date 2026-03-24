@@ -3591,6 +3591,7 @@ export default function HanziSamurai() {
   const joystickRef = useRef({ active: false, startX: 0, startY: 0, currentX: 0, currentY: 0, jumpTriggered: false });
   // Safe area insets (in canvas-space pixels) for HUD positioning
   const safeAreaRef = useRef({ top: 0, right: 0, bottom: 0, left: 0 });
+  const desktopScaleRef = useRef(1); // extra canvas scale for crisp desktop rendering
   // Flat vocab list ref for keyboard navigation in vocab detail modal
   const flatVocabListRef = useRef([]);
 
@@ -3975,6 +3976,13 @@ export default function HanziSamurai() {
         };
       } else {
         safeAreaRef.current = { top: 0, right: 0, bottom: 0, left: 0 };
+        // Desktop: compute scale factor so canvas pixels match CSS display size
+        // Leave 72px for skill bar below
+        const availH = window.innerHeight - 72;
+        const availW = window.innerWidth;
+        const fitByW = availW / BASE_W;
+        const fitByH = availH / BASE_H;
+        desktopScaleRef.current = Math.min(fitByW, fitByH);
       }
     };
     recalcDimensions();
@@ -4375,10 +4383,11 @@ export default function HanziSamurai() {
     if (!canvas) return;
     const dpr = window.devicePixelRatio || 1;
     const ctx = canvas.getContext('2d');
-    // Initial DPI setup
-    canvas.width = W * dpr;
-    canvas.height = H * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // Initial DPI setup — desktop uses extra scale for crisp rendering at larger CSS size
+    const ds = isMobileRef.current ? 1 : desktopScaleRef.current;
+    canvas.width = W * dpr * ds;
+    canvas.height = H * dpr * ds;
+    ctx.setTransform(dpr * ds, 0, 0, dpr * ds, 0, 0);
     let _prevW = W;
     if (!stageDataRef.current) return;
 
@@ -4407,9 +4416,10 @@ export default function HanziSamurai() {
       try {
       // Re-sync canvas if W changed (fullscreen toggle / resize)
       if (W !== _prevW) {
-        canvas.width = W * dpr;
-        canvas.height = H * dpr;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const ds2 = isMobileRef.current ? 1 : desktopScaleRef.current;
+        canvas.width = W * dpr * ds2;
+        canvas.height = H * dpr * ds2;
+        ctx.setTransform(dpr * ds2, 0, 0, dpr * ds2, 0, 0);
         _prevW = W;
       }
 
@@ -7571,8 +7581,8 @@ export default function HanziSamurai() {
       }
       }
 
-      // ===== SKILL BAR (COMPACT INK BRUSH) — hidden on mobile (touch overlay has buttons) =====
-      if (!isMobileRef.current) {
+      // ===== SKILL BAR (COMPACT INK BRUSH) — hidden on mobile (touch) and desktop (HTML bar below canvas) =====
+      if (false) { // Desktop skill bar moved to HTML; mobile uses touch overlay
       const skillBarH = 30;
       const skillBarY = H - skillBarH - 4 - safeAreaRef.current.bottom;  // Bottom-anchored, just above progress bar
       const skillBarW = 360;
@@ -7889,11 +7899,19 @@ export default function HanziSamurai() {
   // ============================================================
   // SKILL SELECT SCREEN (Mobile-friendly grid layout)
   // ============================================================
-  // Responsive container: mobile fills entire screen, desktop keeps 16:9 box
+  // Responsive container: mobile fills entire screen, desktop fills viewport with skill bar below
   const landscapeContainer = isMobile ? "w-screen h-[100dvh]" : "w-full max-w-[800px] lg:max-w-[960px] mx-auto";
   const landscapeStyle = isMobile ? {} : {
     aspectRatio: `${BASE_W} / ${BASE_H}`,
     maxHeight: '100dvh',
+  };
+  // Desktop playing mode: larger canvas that fills the screen, skill bar below
+  const desktopPlayingContainer = "w-screen h-[100dvh] flex flex-col items-center justify-center";
+  const desktopPlayingCanvasStyle = {
+    aspectRatio: `${BASE_W} / ${BASE_H}`,
+    maxHeight: 'calc(100vh - 72px)',  // leave room for skill bar
+    maxWidth: '100vw',
+    width: '100%',
   };
 
 
@@ -15353,6 +15371,183 @@ export default function HanziSamurai() {
   // ============================================================
   // PLAYING
   // ============================================================
+
+  // Desktop: full-viewport layout with canvas centered + HTML skill bar below
+  if (!isMobile) {
+    return (
+      <div ref={containerRef} className={desktopPlayingContainer} style={{ touchAction: 'none', background: '#1a1a2e' }}>
+        {/* Canvas wrapper — maintains aspect ratio and fills available space */}
+        <div className="relative overflow-hidden shrink" style={desktopPlayingCanvasStyle}>
+          <canvas ref={canvasRef} className="w-full h-full block" style={{ touchAction: 'none' }} tabIndex={0} onClick={() => {
+            tryFullscreen();
+            const s = sRef.current;
+            if (s && s.stageIntro) { s.stageIntro = false; s.stageIntroFade = 30; }
+          }} />
+
+          {/* Desktop: Mic button + hint (visible, top-right under HUD) */}
+          <div className="absolute z-30 flex items-center gap-2 pointer-events-auto" style={{ top: '60px', right: '12px' }}>
+            <button
+              className={`w-10 h-10 rounded-full flex items-center justify-center border-2 text-lg transition-all ${voiceHeld ? 'bg-green-700/80 border-green-400/60 animate-pulse' : 'bg-black/50 border-white/20 hover:bg-black/70 hover:border-white/40'}`}
+              onMouseDown={(e) => { e.preventDefault(); startVoiceRecognition(); playSound('scroll_collect'); }}
+              onMouseUp={(e) => { e.preventDefault(); stopVoiceRecognition(); }}
+              onMouseLeave={() => { if (voiceHeld) stopVoiceRecognition(); }}
+              title="Hold to speak (or press V)"
+            >🎤</button>
+            <span className="text-stone-500 text-[10px] select-none pointer-events-none">[V]</span>
+          </div>
+
+          {/* Unified notification stack — top-left under HP bar */}
+          {(scrollBanners.length > 0 || dialogueCapture) && (
+            <div className="absolute flex flex-col gap-0.5 pointer-events-none z-20" style={{ left: '8px', top: '50px' }}>
+              {scrollBanners.map((banner) => {
+                const isNew = banner.isNew;
+                const accent = isNew ? 'border-green-500' : 'border-blue-500';
+                const highlight = isNew ? 'text-green-400' : 'text-blue-400';
+                let exSentence = null;
+                if (isNew) {
+                  const sents = (EXAMPLE_SENTENCES[banner.id] || []).filter(s => s.zh.includes(banner.hanzi));
+                  const preferred = sents.filter(s => {
+                    const hits = (s.zh.match(new RegExp(banner.hanzi, 'g')) || []).length;
+                    return hits === 1 && s.zh.length <= 12;
+                  });
+                  exSentence = (preferred.length > 0 ? preferred : sents).sort((a, b) => a.zh.length - b.zh.length)[0] || null;
+                }
+                return (
+                  <div key={banner.id} className={`bg-black/80 ${accent} rounded px-2 py-1 flex flex-col`} style={{ width: 200, animation: 'fadeInUp 0.2s ease-out', borderLeftWidth: '3px', borderLeftStyle: 'solid' }}>
+                    <div className="flex items-center gap-2">
+                      <span className={`text-white font-bold shrink-0 ${banner.hanzi.length <= 2 ? 'text-base' : 'text-sm'}`}>{banner.hanzi}</span>
+                      <div className="min-w-0">
+                        <div className="flex items-baseline gap-1">
+                          <span className={`${highlight} font-bold text-[10px]`}>{banner.pinyin}</span>
+                          <span className={`${highlight} uppercase opacity-50 text-[7px]`}>{isNew ? 'NEW' : 'REVIEW'}</span>
+                        </div>
+                        <p className="text-stone-400 truncate text-[8px]">{banner.english}</p>
+                      </div>
+                    </div>
+                    {exSentence && (
+                      <div style={{ borderTop: '1px solid rgba(200,170,100,0.15)', marginTop: '3px', paddingTop: '3px' }}>
+                        <p className="text-amber-100/60 truncate text-[9px]" style={{ fontFamily: '"Noto Serif SC", serif' }}>{exSentence.zh}</p>
+                        <p className="text-stone-500 truncate text-[7px]">{exSentence.py}</p>
+                        <p className="text-stone-600 truncate text-[7px]">{exSentence.en}</p>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+              {dialogueCapture && (
+                <div key={dialogueCapture.key} className="bg-black/80 border-amber-500 rounded px-2 py-1" style={{ width: 200, animation: 'fadeInUp 0.2s ease-out', borderLeftWidth: '3px', borderLeftStyle: 'solid' }}>
+                  <div className="text-white font-bold leading-snug text-sm">{dialogueCapture.hanzi}</div>
+                  <div className="text-amber-400 text-[10px] font-medium">{dialogueCapture.pinyin}</div>
+                  <div className="text-stone-300 text-[8px]">{dialogueCapture.english}</div>
+                  <div className="text-amber-600 text-[7px] mt-0.5">📜 Battle Cry captured!</div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* ===== DESKTOP SKILL BAR (HTML below canvas) ===== */}
+        <div className="shrink-0 flex items-center justify-center gap-3 lg:gap-4 py-2 px-4" style={{ background: 'rgba(245,240,230,0.06)', borderTop: '1px solid rgba(200,170,120,0.15)' }}>
+          {stageSkills.map((skill, i) => {
+            const s = sRef.current;
+            const isCharging = chargingSkillIdx === i;
+            const onCooldown = s && s.skills[i] && s.skills[i].cooldown > 0;
+            const duringIntro = s && s.stageIntro;
+            const elem = skill.element;
+            const skillLabel = s?.isReverseStage ? skill.vocab.hanzi : skill.vocab.pinyin;
+            const fontFamily = s?.isReverseStage ? '"Noto Serif SC", serif' : 'sans-serif';
+            return (
+              <button
+                key={i}
+                className="relative flex items-center gap-2.5 rounded-lg transition-all select-none"
+                style={{
+                  padding: '8px 18px',
+                  background: onCooldown ? 'rgba(50,50,60,0.6)' : (isCharging ? `${elem.color}30` : 'rgba(30,25,20,0.8)'),
+                  border: `2px solid ${onCooldown ? 'rgba(100,100,110,0.3)' : (isCharging ? elem.color : `${elem.color}60`)}`,
+                  boxShadow: isCharging ? `0 0 20px ${elem.color}40, inset 0 0 12px ${elem.color}15` : 'none',
+                  opacity: duringIntro ? 0.3 : (onCooldown ? 0.35 : 1),
+                  cursor: 'default',
+                  minWidth: '140px',
+                }}
+                onMouseDown={() => {
+                  const s2 = sRef.current;
+                  if (!s2 || s2.stageComplete) return;
+                  if (s2.masterEncounter && s2.masterEncounter.phase === 'testing') {
+                    s2.masterSkillPressed = i;
+                    return;
+                  }
+                  if (s2.skills[i] && s2.skills[i].cooldown <= 0 && s2.chargingSkill === null) {
+                    s2.chargingSkill = i;
+                    s2.chargeStart = Date.now();
+                    s2.chargeLevel = 0;
+                    setChargingSkillIdx(i);
+                  }
+                }}
+                onMouseUp={() => {
+                  const s2 = sRef.current;
+                  if (!s2 || s2.stageComplete || s2.masterEncounter) return;
+                  if (s2.chargingSkill === i && s2.skills[i]) {
+                    const sk = s2.skills[i];
+                    const chargeTime = Date.now() - s2.chargeStart;
+                    let chargeLevel = 1, size = 1, damage = 2, speed = 8;
+                    if (chargeTime > 600) { chargeLevel = 3; size = 2.0; damage = 6; speed = 10; }
+                    else if (chargeTime > 200) { chargeLevel = 2; size = 1.4; damage = 4; speed = 9; }
+                    const newProjs = spawnElementSkill(s2, sk, i, chargeLevel, size, damage, speed, _handleEnemyKillRef);
+                    newProjs.forEach(p => s2.skillProjectiles.push(p));
+                    const baseCd = s2.skills[i].baseCooldown || SKILL_COOLDOWN;
+                    s2.skills[i].cooldown = baseCd + (chargeLevel - 1) * 10;
+                    playSound(`skill_${sk.element.id}`);
+                    s2.chargingSkill = null;
+                    s2.chargeStart = 0;
+                    s2.attackTimer = 15;
+                    setChargingSkillIdx(null);
+                  }
+                }}
+              >
+                {/* Key number badge */}
+                <span className="flex items-center justify-center rounded shrink-0 font-bold text-xs"
+                  style={{
+                    width: '22px', height: '22px',
+                    background: onCooldown ? 'rgba(100,100,110,0.4)' : elem.color,
+                    color: '#fff',
+                    fontSize: '12px',
+                    boxShadow: isCharging ? `0 0 8px ${elem.color}` : 'none',
+                  }}
+                >
+                  {i + 1}
+                </span>
+                {/* Skill label */}
+                <span className="font-bold text-sm truncate" style={{
+                  color: onCooldown ? 'rgba(150,150,160,0.5)' : '#f0ece4',
+                  fontFamily,
+                  maxWidth: '100px',
+                  textShadow: isCharging ? `0 0 8px ${elem.color}` : 'none',
+                }}>
+                  {skillLabel}
+                </span>
+                {/* Charge bar */}
+                {isCharging && s?.chargeStart > 0 && (() => {
+                  const chargeTime = Date.now() - s.chargeStart;
+                  const chargeProgress = Math.min(1, chargeTime / 600);
+                  return (
+                    <div className="absolute bottom-0 left-0 right-0 h-1 rounded-b-lg overflow-hidden" style={{ background: 'rgba(0,0,0,0.3)' }}>
+                      <div className="h-full transition-none" style={{ width: `${chargeProgress * 100}%`, background: chargeProgress >= 1 ? '#ffdd00' : elem.color }} />
+                    </div>
+                  );
+                })()}
+                {/* Cooldown overlay */}
+                {onCooldown && (
+                  <div className="absolute inset-0 rounded-lg" style={{ background: 'rgba(20,20,30,0.5)' }} />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  // Mobile: original layout
   return (
     <div ref={containerRef} className={`${landscapeContainer} relative overflow-hidden`} style={{ ...landscapeStyle, touchAction: 'none', background: '#2a3a5c' }}>
       <canvas ref={canvasRef} className="w-full h-full block" style={{ touchAction: 'none' }} tabIndex={0} onClick={() => {
@@ -15489,19 +15684,7 @@ export default function HanziSamurai() {
         </div>
       )}
 
-      {/* Desktop: Mic button + hint (visible, top-right under HUD) */}
-      {!isMobile && (
-        <div className="absolute z-30 flex items-center gap-2 pointer-events-auto" style={{ top: '60px', right: '12px' }}>
-          <button
-            className={`w-10 h-10 rounded-full flex items-center justify-center border-2 text-lg transition-all ${voiceHeld ? 'bg-green-700/80 border-green-400/60 animate-pulse' : 'bg-black/50 border-white/20 hover:bg-black/70 hover:border-white/40'}`}
-            onMouseDown={(e) => { e.preventDefault(); startVoiceRecognition(); playSound('scroll_collect'); }}
-            onMouseUp={(e) => { e.preventDefault(); stopVoiceRecognition(); }}
-            onMouseLeave={() => { if (voiceHeld) stopVoiceRecognition(); }}
-            title="Hold to speak (or press V)"
-          >🎤</button>
-          <span className="text-stone-500 text-[10px] select-none pointer-events-none">[V]</span>
-        </div>
-      )}
+      {/* Desktop mic is now in the desktop-specific PLAYING return above */}
 
       {/* Unified notification stack — top-left under HP bar */}
       {(scrollBanners.length > 0 || dialogueCapture) && (
