@@ -3477,6 +3477,7 @@ export default function HanziSamurai() {
   const [visionsConfusExpanded, setVisionsConfusExpanded] = useState(false); // collapsible confusables on card back
   const [visionsUnlockAnim, setVisionsUnlockAnim] = useState(null); // {vocab} when a new word is unlocked
   const [visionsDrillIntro, setVisionsDrillIntro] = useState(null); // {mode, skill} — brief interstitial on drill type change
+  const [visionsDrillIntroFading, setVisionsDrillIntroFading] = useState(false); // true during fade-out animation
   const [visionsRecoveryCard, setVisionsRecoveryCard] = useState(null); // vocab obj when recovery interstitial is active
   const [showModePicker, setShowModePicker] = useState(false); // home screen: inline mode picker under recommended card
   const visionsAutoPlayRef = useRef(-1);
@@ -13729,7 +13730,7 @@ export default function HanziSamurai() {
 
         {/* Drill type intro overlay — tap to dismiss */}
         {visionsDrillIntro && (() => {
-          const modeLabels = { activeRecall: ['📖', 'Recall Meaning'], recognition: ['👁️', 'Recognize Hanzi'], listening: ['🎧', 'Recognize Sound'], production: ['🗣️', 'Pronounce'], measureWord: ['📏', 'Measure Word'], antonym: ['🔄', 'Antonym'], cloze: ['📝', 'Fill the Gap'], charMeaning: ['🔤', 'Character Breakdown'], grammar: ['📐', 'Grammar'], charDisc: ['🔍', 'Spot the Difference'], radicalQuiz: ['⊞', 'Components'], context: ['📄', 'In Context'], collocation: ['🎯', 'Collocation'], phonetics: ['🎵', 'Phonetics'] };
+          const modeLabels = { activeRecall: ['📖', 'Active Recall'], recognition: ['👁️', 'Recognition'], listening: ['🎧', 'Listening'], production: ['🗣️', 'Pronounce'], measureWord: ['📏', 'Measure Word'], antonym: ['🔄', 'Antonym'], cloze: ['📝', 'Sentence Cloze'], charMeaning: ['🔤', 'Char Meaning'], grammar: ['📐', 'Grammar'], charDisc: ['🔍', 'Spot Difference'], radicalQuiz: ['⊞', 'Components'], context: ['📄', 'In Context'], collocation: ['🎯', 'Collocation'], phonetics: ['🎵', 'Phonetics'] };
           const modeContent = {
             activeRecall:  { instruction: 'See the hanzi — recall the meaning.',        benefit: 'Trains instant recognition, the core of reading fluency.',     connection: 'The same words you battle in Journey, now without hints.' },
             recognition:   { instruction: 'Hear the meaning — pick the right hanzi.',   benefit: 'Builds the visual link between concept and character.',        connection: 'Reinforces characters you\'ve already encountered in Journey.' },
@@ -13749,26 +13750,22 @@ export default function HanziSamurai() {
           const content = modeContent[visionsDrillIntro.mode] || { instruction: 'Tap the card, then rate yourself.', benefit: '', connection: '' };
           return (
             <div
-              className="absolute inset-0 z-30 flex flex-col items-center justify-between cursor-pointer"
-              onClick={() => setVisionsDrillIntro(null)}
-              style={{ background: 'linear-gradient(135deg, #3d2418 0%, #2a1a12 35%, #1f1510 65%, #2d1c14 100%)', animation: 'fadeIn 0.3s ease-out', padding: '10% 1.5rem 8%' }}
+              className="absolute inset-0 z-30 flex flex-col items-center justify-center cursor-pointer"
+              onClick={() => { setVisionsDrillIntroFading(true); setTimeout(() => { setVisionsDrillIntro(null); setVisionsDrillIntroFading(false); }, 300); }}
+              style={{ background: 'linear-gradient(135deg, #3d2418 0%, #2a1a12 35%, #1f1510 65%, #2d1c14 100%)', animation: 'fadeIn 0.3s ease-out', padding: '10% 1.5rem 8%', opacity: visionsDrillIntroFading ? 0 : 1, transition: visionsDrillIntroFading ? 'opacity 0.3s ease-out' : 'none' }}
             >
-              {/* Top label */}
-              <p className="text-amber-700/80 text-[10px] md:text-xs tracking-widest uppercase" style={{ fontFamily: "'Cinzel', serif" }}>Next Drill</p>
-
-              {/* Centre content */}
-              <div className="text-center flex flex-col items-center gap-3 max-w-sm lg:max-w-md">
-                <div className="text-5xl lg:text-6xl">{icon}</div>
-                <div className="text-amber-200 text-xl md:text-2xl lg:text-3xl font-bold tracking-wider uppercase" style={{ fontFamily: "'Cinzel', serif", textShadow: '0 0 24px rgba(251,191,36,0.25)' }}>{label}</div>
-                <div className="space-y-1.5 mt-1">
+              {/* Centre content — icon, then "Next Drill" eyebrow directly above drill name */}
+              <div className="text-center flex flex-col items-center max-w-sm lg:max-w-md">
+                <div className="text-5xl lg:text-6xl mb-3">{icon}</div>
+                <p className="text-amber-700/80 text-xs md:text-sm tracking-widest uppercase mb-1" style={{ fontFamily: "'Cinzel', serif" }}>Next Drill</p>
+                <div className="text-amber-200 text-xl md:text-2xl lg:text-3xl font-bold tracking-wider uppercase mb-4" style={{ fontFamily: "'Cinzel', serif", textShadow: '0 0 24px rgba(251,191,36,0.25)' }}>{label}</div>
+                <div className="space-y-1.5 mb-6">
                   <p className="text-stone-300 text-sm lg:text-base font-medium leading-relaxed">{content.instruction}</p>
                   {content.benefit && <p className="text-stone-400 text-xs lg:text-sm leading-relaxed">{content.benefit}</p>}
                   {content.connection && <p className="text-amber-500/60 text-xs lg:text-sm mt-2 italic">⚡ {content.connection}</p>}
                 </div>
+                <p className="text-stone-600 text-xs lg:text-sm tracking-widest uppercase animate-pulse">Tap anywhere to begin</p>
               </div>
-
-              {/* Bottom cue */}
-              <p className="text-stone-600 text-xs lg:text-sm tracking-widest uppercase animate-pulse">Tap anywhere to begin</p>
             </div>
           );
         })()}
