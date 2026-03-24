@@ -13099,27 +13099,6 @@ export default function HanziSamurai() {
     // ── Back enrichment sections (styled like vocab modal) ──
     const backEnrichment = (
       <div className="w-full px-4 md:px-5 lg:px-6 mt-3 space-y-2 lg:space-y-3 text-center">
-        {/* Speaker + breakdown row (breakdown only in charMeaning drill) */}
-        <div className="flex items-center justify-center gap-1.5 md:gap-2.5 lg:gap-3">
-          <button onClick={(e) => { e.stopPropagation(); speakChinese(currentVocab.hanzi); }} className="w-7 h-7 md:w-8 md:h-8 rounded-full flex items-center justify-center transition-all shrink-0 hover:opacity-100 opacity-60" style={{ background: 'rgba(200,160,80,0.08)', border: '1px solid rgba(200,160,80,0.15)', color: '#c8a050' }}>
-            <span className="text-xs md:text-sm">🔊</span>
-          </button>
-          {visionsMode === 'charMeaning' && enrichment.breakdown && enrichment.breakdown.map((b, bi) => (
-            <React.Fragment key={bi}>
-              {bi > 0 && <span className="text-stone-400 text-xs md:text-base lg:text-lg leading-none">+</span>}
-              <span className="bg-stone-900/60 border border-stone-800/40 rounded-lg px-2 md:px-3 lg:px-4 py-0.5 md:py-1 lg:py-1.5 text-center inline-flex flex-col items-center">
-                <span className="text-white text-sm md:text-lg lg:text-xl font-bold" style={{ fontFamily: "'Noto Serif SC', serif" }}>{b.char}</span>
-                <span className="text-stone-300 text-[10px] md:text-xs lg:text-sm leading-tight">{b.meaning}</span>
-              </span>
-            </React.Fragment>
-          ))}
-          {enrichment.measureWord && (
-            <span className="flex items-center gap-1.5 bg-teal-950/40 border border-teal-600/20 rounded-lg px-2 md:px-3 lg:px-4 py-0.5 md:py-1 lg:py-1.5">
-              <span className="text-teal-200 text-sm md:text-base lg:text-lg font-bold" style={{ fontFamily: "'Noto Serif SC', serif" }}>{enrichment.measureWord.hz}</span>
-              <span className="text-teal-400/60 text-[11px] md:text-sm lg:text-base">{enrichment.measureWord.py}</span>
-            </span>
-          )}
-        </div>
         {/* Antonym — only shown in antonym drill (card back handles its own display there too, so this is suppressed entirely) */}
         {false && enrichment.antonym && (
           <div className="rounded-lg px-3 md:px-4 py-1.5 md:py-2 bg-rose-950/40 border border-rose-600/20">
@@ -13300,7 +13279,11 @@ export default function HanziSamurai() {
       backContent = (
         <div className="text-center w-full h-full flex flex-col items-center visions-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
           {frontBadges}
-          <p className={`${hanziSizeClass} font-bold mb-1`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
+          <div className="flex items-center justify-center gap-2 w-full mb-1">
+            <div className="w-7 h-7 md:w-8 md:h-8 shrink-0" />
+            <p className={`${hanziSizeClass} font-bold`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
+            <button onClick={(e) => { e.stopPropagation(); speakChinese(currentVocab.hanzi); }} className="w-7 h-7 md:w-8 md:h-8 rounded-full flex items-center justify-center shrink-0 hover:opacity-100 opacity-50 transition-all" style={{ background: 'rgba(200,160,80,0.08)', border: '1px solid rgba(200,160,80,0.15)', color: '#c8a050' }}><span className="text-xs md:text-sm">🔊</span></button>
+          </div>
           <p className="text-base md:text-xl font-medium mb-1" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
           {backEnrichment}
         </div>
@@ -13316,7 +13299,11 @@ export default function HanziSamurai() {
       backContent = (
         <div className="text-center w-full h-full flex flex-col items-center visions-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
           {frontBadges}
-          <p className={`${hanziSizeClass} font-bold mb-1`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
+          <div className="flex items-center justify-center gap-2 w-full mb-1">
+            <div className="w-7 h-7 md:w-8 md:h-8 shrink-0" />
+            <p className={`${hanziSizeClass} font-bold`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
+            <button onClick={(e) => { e.stopPropagation(); speakChinese(currentVocab.hanzi); }} className="w-7 h-7 md:w-8 md:h-8 rounded-full flex items-center justify-center shrink-0 hover:opacity-100 opacity-50 transition-all" style={{ background: 'rgba(200,160,80,0.08)', border: '1px solid rgba(200,160,80,0.15)', color: '#c8a050' }}><span className="text-xs md:text-sm">🔊</span></button>
+          </div>
           <p className="text-base md:text-xl font-medium" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
           <p className="text-lg md:text-xl mb-1" style={{ color: '#f0e6d3' }}>{currentVocab.english}{currentVocab.register && currentVocab.register !== 'informal' && <span className="ml-1.5 text-[10px] md:text-xs px-1.5 py-0.5 rounded bg-stone-800/60 text-stone-400">{currentVocab.register}</span>}</p>
           {backEnrichment}
