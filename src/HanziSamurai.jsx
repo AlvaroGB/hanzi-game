@@ -13781,28 +13781,31 @@ export default function HanziSamurai() {
 
         {/* Drill type intro overlay — tap to dismiss */}
         {visionsDrillIntro && (() => {
-          const modeLabels = { activeRecall: ['📖', 'Active Recall'], recognition: ['👁️', 'Recognition'], listening: ['🎧', 'Listening'], measureWord: ['📏', 'Measure Word'], antonym: ['🔄', 'Antonym'], cloze: ['📝', 'Sentence Cloze'], charMeaning: ['🔤', 'Character Meaning'], grammar: ['📐', 'Grammar'], charDisc: ['🔍', 'Spot the Difference'], radicalQuiz: ['⊞', 'Components'], context: ['📄', 'In Context'], collocation: ['🎯', 'Collocation'] };
-          const modeDesc = {
-            activeRecall: 'Recall the hanzi and pinyin from the English meaning.',
-            recognition: 'Recall the meaning and pinyin from the hanzi.',
-            listening: 'Identify the word from audio only.',
-            measureWord: 'Recall which measure word (量词) goes with this noun.',
-            antonym: 'Think of the opposite of this word.',
-            cloze: 'Fill in the missing word in the sentence.',
-            charMeaning: 'Identify what the highlighted character means.',
-            grammar: 'Recall how this grammar pattern works.',
-            phonetics: 'Decide whether two words sound the same or different.',
-            charDisc: 'Tap the character that matches your word.',
-            radicalQuiz: 'Identify what the component means — or which character contains it.',
-            context: 'Choose what the highlighted word means in this sentence.',
-            collocation: 'Choose which word fits naturally in the blank.',
+          const modeLabels = { activeRecall: ['📖', 'Recall Meaning'], recognition: ['👁️', 'Recognize Hanzi'], listening: ['🎧', 'Recognize Sound'], production: ['🗣️', 'Pronounce'], measureWord: ['📏', 'Measure Word'], antonym: ['🔄', 'Antonym'], cloze: ['📝', 'Fill the Gap'], charMeaning: ['🔤', 'Character Breakdown'], grammar: ['📐', 'Grammar'], charDisc: ['🔍', 'Spot the Difference'], radicalQuiz: ['⊞', 'Components'], context: ['📄', 'In Context'], collocation: ['🎯', 'Collocation'], phonetics: ['🎵', 'Phonetics'] };
+          const modeContent = {
+            activeRecall:  { instruction: 'See the hanzi — recall the meaning.',        benefit: 'Trains instant recognition, the core of reading fluency.',     connection: 'The same words you battle in Journey, now without hints.' },
+            recognition:   { instruction: 'Hear the meaning — pick the right hanzi.',   benefit: 'Builds the visual link between concept and character.',        connection: 'Reinforces characters you\'ve already encountered in Journey.' },
+            listening:     { instruction: 'Listen — identify the word you hear.',        benefit: 'Trains your ear to parse real spoken Mandarin.',              connection: 'Bridges what you learn here with real conversation.' },
+            production:    { instruction: 'See the hanzi — recall the pinyin and tones.',benefit: 'Builds active speaking recall, not just passive recognition.', connection: 'Prepares you to actually use words, not just read them.' },
+            measureWord:   { instruction: 'Pick the correct measure word for the noun.', benefit: 'Measure words are unavoidable in Chinese — this makes them automatic.', connection: 'You\'ll need these the moment you form sentences in Forge.' },
+            antonym:       { instruction: 'Find the opposite of the word shown.',        benefit: 'Learning opposites deepens understanding of both words.',      connection: 'Antonym pairs also appear throughout Forge grammar drills.' },
+            cloze:         { instruction: 'Choose the word that completes the sentence.',benefit: 'Trains words in context, not in isolation.',                  connection: 'Same sentence patterns as Forge exercises.' },
+            charMeaning:   { instruction: 'Guess the meaning from the character\'s components.', benefit: 'Reveals the logic inside hanzi — makes new words guessable.', connection: 'Character knowledge accelerates everything you learn in Journey.' },
+            context:       { instruction: 'Find the word being used in this sentence.',  benefit: 'Trains reading comprehension in authentic contexts.',          connection: 'Mirrors how Journey introduces words through real examples.' },
+            phonetics:     { instruction: 'Listen — choose the word you hear.',          benefit: 'Sharpens tone and sound discrimination.',                     connection: 'Tones are the most common source of misunderstanding in real speech.' },
+            collocation:   { instruction: 'Choose which word fits naturally in the blank.', benefit: 'Trains natural word pairings — not just vocabulary, but fluency.', connection: 'Collocations make your output sound native in real speech.' },
+            charDisc:      { instruction: 'Tap the character that matches your word.',   benefit: 'Sharpens visual discrimination between similar-looking hanzi.', connection: 'Reduces confusion between characters that trip up Journey battles.' },
+            radicalQuiz:   { instruction: 'Identify what the component means.',          benefit: 'Learning radicals unlocks the meaning of thousands of characters.', connection: 'Radicals are the building blocks of every word in your Journey.' },
           };
           const [icon, label] = modeLabels[visionsDrillIntro.mode] || ['✨', visionsDrillIntro.mode];
+          const content = modeContent[visionsDrillIntro.mode] || { instruction: 'Tap the card, then rate yourself.', benefit: '', connection: '' };
           return (
             <div className="absolute inset-0 z-30 flex items-center justify-center cursor-pointer" style={{ background: 'rgba(15,13,11,0.93)', animation: 'fadeIn 0.3s ease-out' }} onClick={() => setVisionsDrillIntro(null)}>
               <div className="text-center px-8 max-w-sm lg:max-w-md">
-                <div className="text-xl md:text-2xl lg:text-3xl font-bold tracking-[0.15em] uppercase mb-4" style={{ fontFamily: "'Cinzel', serif", color: '#c8a050', textShadow: '0 0 24px rgba(200,160,80,0.3)' }}>{label}</div>
-                <p className="text-stone-300 text-sm lg:text-base leading-relaxed mb-6">{modeDesc[visionsDrillIntro.mode] || 'Tap the card, then rate yourself.'}</p>
+                <div className="text-xl md:text-2xl lg:text-3xl font-bold tracking-[0.15em] uppercase mb-5" style={{ fontFamily: "'Cinzel', serif", color: '#c8a050', textShadow: '0 0 24px rgba(200,160,80,0.3)' }}>{icon} {label}</div>
+                <p className="text-stone-200 text-sm lg:text-base font-medium leading-relaxed mb-2">{content.instruction}</p>
+                {content.benefit && <p className="text-stone-400 text-xs lg:text-sm leading-relaxed mb-3">{content.benefit}</p>}
+                {content.connection && <p className="text-xs lg:text-sm leading-relaxed mb-6" style={{ color: '#8a7040' }}>{content.connection}</p>}
                 <p className="text-stone-700 text-xs lg:text-sm tracking-[0.2em] uppercase">Tap to begin</p>
               </div>
             </div>
