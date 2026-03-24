@@ -46,11 +46,6 @@ function SandhiCard({ card, onResult }) {
 
   return (
     <div className="w-full flex flex-col items-center gap-4">
-      {/* Skill label */}
-      <p className="text-amber-200/50 text-[11px] tracking-widest uppercase font-bold" style={{ fontFamily: "'Cinzel', serif" }}>
-        PHONETICS · 语音
-      </p>
-
       {/* Sandhi type badge */}
       <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full"
         style={{ background: 'rgba(217,169,78,0.12)', color: '#d9a94e', border: '1px solid rgba(217,169,78,0.25)' }}>
@@ -165,14 +160,6 @@ function ClassicPhoneticsDrillCard({ card, onResult, playAudio }) {
 
   return (
     <div className="w-full flex flex-col items-center gap-4">
-      {/* Skill label */}
-      <p
-        className="text-amber-200/50 text-[11px] tracking-widest uppercase font-bold"
-        style={{ fontFamily: "'Cinzel', serif" }}
-      >
-        PHONETICS · 语音
-      </p>
-
       {/* Type label — shown for both toneDiscrim and soundConfusion */}
       {card.typeLabel && (
         <span
