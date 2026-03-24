@@ -11979,10 +11979,10 @@ export default function HanziSamurai() {
 
     // Rating descriptions
     const ratingOptions = [
-      { value: 0, label: '不认识', desc: "Didn't know this", color: 'bg-red-600 hover:bg-red-500' },
-      { value: 3, label: '完全忘了', desc: 'Forgot it completely', color: 'bg-orange-600 hover:bg-orange-500' },
-      { value: 4, label: '有点难', desc: 'Hard to remember', color: 'bg-yellow-600 hover:bg-yellow-500' },
-      { value: 5, label: '记住了', desc: 'Remembered easily', color: 'bg-green-600 hover:bg-green-500' },
+      { value: 0, label: 'Again', color: 'bg-red-600 hover:bg-red-500' },
+      { value: 3, label: 'Hard', color: 'bg-orange-600 hover:bg-orange-500' },
+      { value: 4, label: 'Good', color: 'bg-yellow-600 hover:bg-yellow-500' },
+      { value: 5, label: 'Easy', color: 'bg-green-600 hover:bg-green-500' },
     ];
 
     const handleRate = (rating) => {
@@ -12179,8 +12179,7 @@ export default function HanziSamurai() {
                           onClick={() => handleRate(opt.value)}
                           className={`${opt.color} text-white rounded-lg py-1.5 lg:py-2.5 flex-1 text-center transition-all active:scale-95`}
                         >
-                          <div className="text-[9px] md:text-sm lg:text-base font-bold leading-tight">{opt.label}</div>
-                          <div className="text-[7px] md:text-xs lg:text-sm opacity-70 leading-tight">{opt.desc}</div>
+                          <div className="text-xs md:text-sm lg:text-base font-bold leading-tight">{opt.label}</div>
                         </button>
                       ))}
                     </div>
@@ -12478,10 +12477,10 @@ export default function HanziSamurai() {
     };
 
     const visionsRatingOptions = [
-      { value: 0, label: 'Forgot', color: '#dc2626', hoverColor: '#ef4444' },
-      { value: 3, label: 'Barely', color: '#d97706', hoverColor: '#f59e0b' },
-      { value: 4, label: 'Got it', color: '#16a34a', hoverColor: '#22c55e' },
-      { value: 5, label: 'Obvious', color: '#2563eb', hoverColor: '#60a5fa' },
+      { value: 0, label: 'Again', color: '#dc2626', hoverColor: '#ef4444' },
+      { value: 3, label: 'Hard', color: '#ea580c', hoverColor: '#f97316' },
+      { value: 4, label: 'Good', color: '#ca8a04', hoverColor: '#eab308' },
+      { value: 5, label: 'Easy', color: '#16a34a', hoverColor: '#22c55e' },
     ];
 
     // ── Enrichment helpers ──
@@ -12733,7 +12732,7 @@ export default function HanziSamurai() {
         if (r.rating >= 4) masteredCount++;
       });
       const avgRating = visionsResults.length > 0 ? (ratingSum / visionsResults.length).toFixed(1) : '0';
-      const ratingLabels = { 0: 'Forgot', 3: 'Barely', 4: 'Got it', 5: 'Obvious' };
+      const ratingLabels = { 0: 'Again', 3: 'Hard', 4: 'Good', 5: 'Easy' };
 
       return (
         <div className="w-screen flex flex-col relative overflow-hidden" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh', background: '#0f0a06', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
@@ -13757,7 +13756,7 @@ export default function HanziSamurai() {
               {/* Centre content — icon, then "Next Drill" eyebrow directly above drill name */}
               <div className="text-center flex flex-col items-center max-w-sm lg:max-w-md">
                 <div className="text-5xl lg:text-6xl mb-3">{icon}</div>
-                <p className="text-amber-700/80 text-xs md:text-sm tracking-widest uppercase mb-1" style={{ fontFamily: "'Cinzel', serif" }}>Next Drill</p>
+                <p className="text-amber-200/80 text-sm md:text-base font-black tracking-widest uppercase mb-1">NEXT DRILL</p>
                 <div className="text-amber-200 text-xl md:text-2xl lg:text-3xl font-bold tracking-wider uppercase mb-4" style={{ fontFamily: "'Cinzel', serif", textShadow: '0 0 24px rgba(251,191,36,0.25)' }}>{label}</div>
                 <div className="space-y-1.5 mb-6">
                   <p className="text-stone-300 text-sm lg:text-base font-medium leading-relaxed">{content.instruction}</p>
@@ -13808,8 +13807,7 @@ export default function HanziSamurai() {
                   className="py-2.5 md:py-3 lg:py-2.5 rounded-2xl text-center transition-all duration-100 hover:brightness-115 active:scale-95 flex flex-col items-center gap-0.5"
                   style={{ background: `${opt.color}18`, border: `1px solid ${opt.color}50`, boxShadow: `0 2px 12px ${opt.color}15` }}
                 >
-                  <span className="block text-base md:text-lg lg:text-base font-bold" style={{ fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif", color: opt.color }}>{opt.label}</span>
-                  <span className="block text-[9px] md:text-[10px] tracking-wide" style={{ color: `${opt.color}80` }}>{opt.desc}</span>
+                  <span className="block text-base md:text-lg lg:text-base font-bold" style={{ color: opt.color }}>{opt.label}</span>
                 </button>
               ))}
             </div>
