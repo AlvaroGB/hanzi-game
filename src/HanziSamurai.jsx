@@ -9899,7 +9899,7 @@ export default function HanziSamurai() {
                               e.preventDefault();
                               vocabLongPress.current.timer = setTimeout(() => {
                                 vocabLongPress.current.fired = true;
-                                setSelectedWord(v);
+                                setBreakdownOpen(false); setVocabDetailOrigin(v); setVocabDetail(v);
                               }, 500);
                             }}
                             onTouchMove={(e) => {
@@ -9939,7 +9939,7 @@ export default function HanziSamurai() {
                               <button
                                 className="absolute bottom-1 right-1 hidden [@media(hover:hover)]:flex items-center justify-center text-stone-600 hover:text-stone-400 transition-colors"
                                 style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.65rem', lineHeight: 1, padding: '2px' }}
-                                onClick={(e) => { e.stopPropagation(); setSelectedWord(v); }}
+                                onClick={(e) => { e.stopPropagation(); setBreakdownOpen(false); setVocabDetailOrigin(v); setVocabDetail(v); }}
                                 title="View mastery details"
                               >◎</button>
                             )}
@@ -9966,154 +9966,6 @@ export default function HanziSamurai() {
         </div>
 
         {/* ===== WORD DETAIL MODAL ===== */}
-        {selectedWord && (() => {
-          const sw = selectedWord;
-          const entry = srsMap[sw.id];
-          const now = Date.now();
-          const skills = ['recall', 'recognition', 'listening', 'production'];
-          const skillLabels = { recall: 'Recall Meaning', recognition: 'Recognize Hanzi', listening: 'Recognize Sound', production: 'Pronounce' };
-          return (
-            <div
-              className="fixed inset-0 z-[70] flex items-center justify-center"
-              style={{ background: 'rgba(10,6,4,0.75)', backdropFilter: 'blur(6px)', animation: 'fadeIn 0.18s ease-out' }}
-              onClick={() => setSelectedWord(null)}
-            >
-              <div
-                className="w-[92%] max-w-[360px] mx-auto rounded-2xl overflow-hidden"
-                style={{
-                  background: 'linear-gradient(170deg, #221810 0%, #1a1410 60%, #150f0a 100%)',
-                  border: '1px solid rgba(200,160,80,0.18)',
-                  boxShadow: '0 8px 48px rgba(0,0,0,0.8), 0 0 0 1px rgba(200,160,80,0.06)',
-                  animation: 'fadeInUp 0.22s cubic-bezier(0.22,1,0.36,1)',
-                }}
-                onClick={e => e.stopPropagation()}
-              >
-                {/* Close button */}
-                <div className="flex items-center justify-end px-5 pt-3 pb-1">
-                  <button
-                    onClick={() => setSelectedWord(null)}
-                    style={{ color: 'rgba(180,140,60,0.5)', fontSize: 18, lineHeight: 1, padding: '2px', background: 'none', border: 'none', cursor: 'pointer' }}
-                    className="hover:text-amber-300 transition-colors"
-                  >✕</button>
-                </div>
-
-                {/* Hanzi */}
-                <div className="text-center px-6 pt-2 pb-1">
-                  <div
-                    style={{
-                      fontFamily: "'Noto Serif SC', serif",
-                      fontSize: sw.hanzi.length <= 2 ? '5rem' : sw.hanzi.length === 3 ? '3.8rem' : '3rem',
-                      lineHeight: 1.1,
-                      color: '#e8c868',
-                      textShadow: '0 0 32px rgba(232,200,104,0.45), 0 0 8px rgba(200,160,80,0.3)',
-                      letterSpacing: '0.03em',
-                    }}
-                  >{sw.hanzi}</div>
-                </div>
-
-                {/* Pinyin */}
-                <div className="text-center px-6 pb-0.5">
-                  <div style={{ color: '#c8a050', fontSize: '1.05rem', letterSpacing: '0.18em', fontWeight: 300 }}>{sw.pinyin}</div>
-                </div>
-
-                {/* English */}
-                <div className="text-center px-6 pb-4">
-                  <div style={{ color: '#a89070', fontSize: '0.85rem', letterSpacing: '0.08em', fontVariant: 'small-caps', fontFamily: 'Georgia, serif' }}>{sw.english}</div>
-                </div>
-
-                {/* Divider */}
-                <div style={{ height: 1, background: 'linear-gradient(90deg, transparent, rgba(200,160,80,0.25) 30%, rgba(200,160,80,0.25) 70%, transparent)', margin: '0 24px' }} />
-
-                {/* Skill rows */}
-                <div className="px-5 py-4 space-y-2.5">
-                  {skills.map(sk => {
-                    const card = entry ? (isMultiEntry(entry) ? entry[sk] : (sk === 'recall' ? entry : null)) : null;
-                    const reps = card?.repetitions ?? 0;
-                    const interval = card?.interval ?? 0;
-
-                    let dotColor, label;
-                    if (reps === 0) {
-                      dotColor = '#6b7280'; label = 'Untouched';
-                    } else if (interval < 4) {
-                      dotColor = '#f59e0b'; label = 'Learning';
-                    } else if (interval < 14) {
-                      dotColor = '#86efac'; label = 'Good';
-                    } else {
-                      dotColor = '#22c55e'; label = 'Strong';
-                    }
-
-                    return (
-                      <div key={sk} className="flex items-center justify-between">
-                        <span style={{ color: 'rgba(180,140,60,0.65)', fontSize: '0.7rem', letterSpacing: '0.14em', textTransform: 'uppercase', fontWeight: 500 }}>{skillLabels[sk]}</span>
-                        <div className="flex items-center gap-2">
-                          <div style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: dotColor, boxShadow: dotColor !== '#6b7280' ? `0 0 6px ${dotColor}88` : 'none', flexShrink: 0 }} />
-                          <span style={{ color: dotColor, fontSize: '0.78rem', letterSpacing: '0.04em' }}>{label}</span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Stats row */}
-                {(() => {
-                  if (!entry) return null;
-                  const skillKeys = ['recall', 'recognition', 'listening', 'production'];
-                  let totalReps = 0, minLastSeen = Infinity, anyGrowing = false, anyStarted = false;
-                  skillKeys.forEach(sk => {
-                    const card = isMultiEntry(entry) ? entry[sk] : (sk === 'recall' ? entry : null);
-                    if (!card) return;
-                    totalReps += card.repetitions ?? 0;
-                    if ((card.repetitions ?? 0) > 0) anyStarted = true;
-                    if (card.lastSeen && card.lastSeen < minLastSeen) minLastSeen = card.lastSeen;
-                    if ((card.interval ?? 0) > 1) anyGrowing = true;
-                  });
-                  if (!anyStarted) return null;
-                  const now = new Date();
-                  const seen = minLastSeen < Infinity ? new Date(minLastSeen) : null;
-                  let seenStr = '—';
-                  if (seen) {
-                    const day = seen.getDate();
-                    const month = seen.toLocaleString('en-GB', { month: 'short' });
-                    seenStr = seen.getFullYear() !== now.getFullYear()
-                      ? `${day} ${month} ${seen.getFullYear()}`
-                      : `${day} ${month}`;
-                  }
-                  const trendIcon = anyGrowing ? '↑' : '→';
-                  const trendLabel = anyGrowing ? 'Growing' : 'Stable';
-                  const trendColor = anyGrowing ? '#86efac' : '#fcd34d';
-                  const statItem = (icon, label, value, valueColor) => (
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3px', flex: 1 }}>
-                      <span style={{ fontSize: '1.1rem', lineHeight: 1 }}>{icon}</span>
-                      <span style={{ color: '#92400e', fontSize: '0.6rem', fontFamily: "'Cinzel', Georgia, serif", letterSpacing: '0.08em', textTransform: 'uppercase' }}>{label}</span>
-                      <span style={{ color: valueColor ?? '#fbbf24', fontSize: '0.95rem', fontWeight: 700, letterSpacing: '0.02em', lineHeight: 1 }}>{value}</span>
-                    </div>
-                  );
-                  return (
-                    <div style={{ margin: '4px 12px 8px', borderRadius: '10px', background: 'rgba(120,53,15,0.18)', border: '1px solid rgba(180,100,20,0.25)', padding: '10px 8px 8px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'flex-start' }}>
-                        {statItem('📅', 'First Seen', seenStr)}
-                        <div style={{ width: '1px', background: 'rgba(180,100,20,0.25)', alignSelf: 'stretch', margin: '0 4px' }} />
-                        {statItem('🔁', 'Reviews', totalReps)}
-                        <div style={{ width: '1px', background: 'rgba(180,100,20,0.25)', alignSelf: 'stretch', margin: '0 4px' }} />
-                        {statItem('📈', 'Trend', `${trendIcon} ${trendLabel}`, trendColor)}
-                      </div>
-                    </div>
-                  );
-                })()}
-
-                {/* See full card link */}
-                <div className="flex justify-center pb-4">
-                  <button
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#c8a050', fontSize: '0.78rem', fontFamily: "'Cinzel', Georgia, serif", letterSpacing: '0.06em', padding: '4px 8px' }}
-                    onClick={() => { const word = selectedWord; setSelectedWord(null); setVocabDetail(word); }}
-                  >See full card →</button>
-                </div>
-
-                <div className="pb-5" />
-              </div>
-            </div>
-          );
-        })()}
 
         {/* ===== GRAMMAR TIPS MODAL ===== */}
         {grammarTipOpen === 'separable' && (
