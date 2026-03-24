@@ -9248,6 +9248,33 @@ export default function HanziSamurai() {
                 {/* --- Release entries --- */}
                 <div>
                   <div className="flex items-center gap-2 mb-1.5">
+                    <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#d4c4a0' }}>v0.8.0</span>
+                    <span style={{ fontSize: '9px', color: '#5a4a3a', letterSpacing: '0.05em' }}>Mar 2026</span>
+                    <span style={{ fontSize: '8px', fontWeight: 'bold', color: '#7040b0', background: 'rgba(112,64,176,0.15)', border: '1px solid rgba(112,64,176,0.3)', borderRadius: '4px', padding: '1px 5px', letterSpacing: '0.05em' }}>NEW</span>
+                  </div>
+                  <ul className="space-y-1" style={{ paddingLeft: '12px', listStyleType: 'none' }}>
+                    {[
+                      'AI-recommended next session on home screen',
+                      'Visions: smarter card backs — each drill shows only relevant info',
+                      'Visions: drill intro screens redesigned (instruction · benefit · connection)',
+                      'Library: long-press opens full word detail directly',
+                      'Home: smooth animated mode picker',
+                      'Android: fullscreen on launch with no jitter',
+                      'New everyday spoken Mandarin words (没事, 辛苦了, 超…)',
+                      'Multi-skill mastery: recall, recognition, listening, production',
+                    ].map((item, i) => (
+                      <li key={i} style={{ fontSize: '10px', color: '#8a7a6a', lineHeight: 1.6, position: 'relative' }}>
+                        <span style={{ position: 'absolute', left: '-10px', color: '#5a4a3a' }}>·</span>
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div style={{ height: '1px', background: 'linear-gradient(90deg, transparent, #3a2a1a, transparent)' }} />
+
+                <div>
+                  <div className="flex items-center gap-2 mb-1.5">
                     <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#d4c4a0' }}>v0.7.2</span>
                     <span style={{ fontSize: '9px', color: '#5a4a3a', letterSpacing: '0.05em' }}>Feb 2026</span>
                   </div>
