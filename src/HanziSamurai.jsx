@@ -12909,13 +12909,19 @@ export default function HanziSamurai() {
       return null;
     }
 
-    // Compute current drill batch boundaries by _drillType
-    const currentDrillType = currentVocab._drillType;
-    let batchStart = visionsIndex;
-    while (batchStart > 0 && visionsCards[batchStart - 1]._drillType === currentDrillType) batchStart--;
-    let batchEnd = visionsIndex;
-    while (batchEnd < visionsCards.length - 1 && visionsCards[batchEnd + 1]._drillType === currentDrillType) batchEnd++;
-    const batchTotal = batchEnd - batchStart + 1;
+    // Compute per-drill batch boundaries for the progress counter.
+    // In Smart Mix mode use the pre-computed visionsBatches boundaries so that
+    // batches of regular cards (activeRecall/recognition/listening, all with
+    // _drillType === undefined) are distinguished correctly.
+    // In single-mode the whole session is one batch.
+    let batchStart, batchTotal;
+    if (visionsSmartMix && visionsBatches && visionsBatches[visionsBatchIndex]) {
+      batchStart = visionsBatches[visionsBatchIndex].startIdx;
+      batchTotal = visionsBatches[visionsBatchIndex].count;
+    } else {
+      batchStart = 0;
+      batchTotal = visionsCards.length;
+    }
     const batchAnswered = visionsIndex - batchStart;
     const progress = batchTotal > 0 ? (batchAnswered / batchTotal) : 0;
 
