@@ -26921,14 +26921,14 @@
   ],
   "行_walk": [
     {
-      "zh": "我们步行去吧。",
-      "py": "Wǒmen bùxíng qù ba.",
-      "en": "Let's walk there."
+      "zh": "我们今天出行，要早点出发。",
+      "py": "Wǒmen jīntiān chūxíng, yào zǎodiǎn chūfā.",
+      "en": "We're traveling today — we should leave early."
     },
     {
-      "zh": "他们在沙漠中行走了三天三夜。",
-      "py": "Tāmen zài shāmò zhōng xíngzǒu le sān tiān sān yè.",
-      "en": "They walked through the desert for three days and three nights."
+      "zh": "他骑车行了很长的路。",
+      "py": "Tā qí chē xíng le hěn cháng de lù.",
+      "en": "He traveled a long distance by bike."
     }
   ],
   "病_illness": [
