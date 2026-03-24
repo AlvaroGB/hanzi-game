@@ -67,7 +67,7 @@ function SandhiCard({ card, onResult }) {
       </p>
 
       {/* Two pinyin options */}
-      <div className="flex flex-col gap-2.5 w-full max-w-xs">
+      <div className="flex flex-col gap-2.5 w-full max-w-xs lg:max-w-md">
         {(['A', 'B']).map(opt => {
           const py = opt === 'A' ? card.optionA : card.optionB;
           const st = optionStyle(opt);
@@ -187,7 +187,7 @@ function ClassicPhoneticsDrillCard({ card, onResult, playAudio }) {
       </div>
 
       {/* Two option cards — hanzi + pinyin + english always visible */}
-      <div className="flex gap-3 w-full">
+      <div className="flex gap-3 lg:gap-5 w-full max-w-xs lg:max-w-lg mx-auto">
         {(['wordA', 'wordB']).map((key) => {
           const word = card[key];
           const style = getOptionStyle(key);
@@ -232,7 +232,7 @@ function ClassicPhoneticsDrillCard({ card, onResult, playAudio }) {
 
       {/* Rating buttons — appear after reveal */}
       <div
-        className="flex gap-3 w-full transition-all duration-200"
+        className="flex gap-3 lg:gap-5 w-full max-w-xs lg:max-w-lg mx-auto transition-all duration-200"
         style={{ opacity: revealed ? 1 : 0, pointerEvents: revealed ? 'auto' : 'none', transform: revealed ? 'translateY(0)' : 'translateY(8px)' }}
       >
         <button

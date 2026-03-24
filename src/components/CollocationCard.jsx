@@ -102,7 +102,7 @@ export default function CollocationCard({ card, onResult }) {
       </p>
 
       {/* Option buttons */}
-      <div className="flex flex-col gap-2 w-full max-w-xs md:max-w-sm">
+      <div className="flex flex-col gap-2 w-full max-w-xs md:max-w-sm lg:max-w-lg">
         {card._options.map((opt) => {
           const st = optStyle(opt.hanzi);
           return (

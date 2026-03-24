@@ -29,7 +29,9 @@ export default function WritingCard({ vocab, onResult }) {
   const [hintsUsed,     setHintsUsed]     = useState(0);
   const [allDone,       setAllDone]       = useState(false);
 
-  const CANVAS = supportsPointer ? 256 : 220;
+  // Desktop (non-pointer) gets a larger canvas; check for lg screens
+  const isDesktopLg = typeof window !== 'undefined' && window.innerWidth >= 1024;
+  const CANVAS = supportsPointer ? 256 : (isDesktopLg ? 320 : 220);
 
   // ── Interactive quiz (touch / stylus) ─────────────────────────────────────
   useEffect(() => {

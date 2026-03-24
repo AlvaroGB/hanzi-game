@@ -127,7 +127,7 @@ export default function ContextCard({ card, onResult }) {
       </p>
 
       {/* Choice buttons */}
-      <div className="flex flex-col gap-2 w-full max-w-xs md:max-w-sm">
+      <div className="flex flex-col gap-2 w-full max-w-xs md:max-w-sm lg:max-w-lg">
         {_choices.map((choice) => {
           const st = buttonStyle(choice);
           return (

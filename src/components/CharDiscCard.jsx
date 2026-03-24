@@ -82,7 +82,7 @@ export default function CharDiscCard({ card, onResult }) {
       </p>
 
       {/* Two character buttons */}
-      <div className="flex gap-4 md:gap-6 w-full max-w-xs md:max-w-sm">
+      <div className="flex gap-4 md:gap-6 w-full max-w-xs md:max-w-sm lg:max-w-lg">
         {(['left', 'right']).map((side) => {
           const char  = side === 'left' ? leftChar  : rightChar;
           const vocab = side === 'left' ? leftVocab : rightVocab;

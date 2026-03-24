@@ -4,6 +4,7 @@ import { saveGame } from '../utils/saveLoad.js';
 import AudioSystem from '../systems/AudioSystem.js';
 
 export default function SkillPanel({ stageSkills, flippedCards, setFlippedCards, isEndless, stageNum, hskLevels, isMobile, isPortrait, canvasRef, srsMap, setGameState, initState }) {
+  const isLgDesktop = !isMobile && typeof window !== 'undefined' && window.innerWidth >= 1024;
   const allFlipped = flippedCards.slice(0, stageSkills.length).every(Boolean);
   const handleFlip = (i) => {
     if (!flippedCards[i]) {
@@ -22,7 +23,7 @@ export default function SkillPanel({ stageSkills, flippedCards, setFlippedCards,
       }}>
       {/* Header */}
       <div className="text-center mb-4" style={{ animation: 'fadeInUp 0.8s ease-out' }}>
-        <h1 className="text-xl md:text-2xl font-bold text-amber-400/90 mb-1" style={{ fontFamily: '"Noto Serif SC", serif', letterSpacing: '0.05em' }}>
+        <h1 className="text-xl md:text-2xl lg:text-3xl font-bold text-amber-400/90 mb-1" style={{ fontFamily: '"Noto Serif SC", serif', letterSpacing: '0.05em' }}>
           {isEndless ? '∞ 無盡模式' : `第 ${stageNum} 關`}
         </h1>
         <span className="text-[10px] md:text-xs px-3 py-0.5 bg-amber-900/40 text-amber-300/80 rounded-full font-medium border border-amber-700/30">
@@ -42,8 +43,8 @@ export default function SkillPanel({ stageSkills, flippedCards, setFlippedCards,
       <div className="flex flex-row flex-wrap items-center justify-center gap-3 md:gap-4 px-3 mb-6">
         {stageSkills.map((skill, i) => {
           const isFlipped = flippedCards[i];
-          const cardW = isMobile ? 100 : 130;
-          const cardH = isMobile ? 140 : 170;
+          const cardW = isMobile ? 100 : (isLgDesktop ? 160 : 130);
+          const cardH = isMobile ? 140 : (isLgDesktop ? 210 : 170);
           return (
             <div
               key={i}
@@ -108,7 +109,7 @@ export default function SkillPanel({ stageSkills, flippedCards, setFlippedCards,
                       // Show English on front for reverse stages
                       let eng = skill.vocab.english.split(/[,;]/)[0].replace(/^to /, '').trim();
                       if (eng.length > 14) eng = eng.slice(0, 12) + '…';
-                      const fs = eng.length <= 5 ? (isMobile ? 18 : 22) : eng.length <= 10 ? (isMobile ? 14 : 17) : (isMobile ? 11 : 13);
+                      const fs = eng.length <= 5 ? (isMobile ? 18 : (isLgDesktop ? 28 : 22)) : eng.length <= 10 ? (isMobile ? 14 : (isLgDesktop ? 22 : 17)) : (isMobile ? 11 : (isLgDesktop ? 17 : 13));
                       return (
                         <div style={{
                           fontSize: `${fs}px`,
@@ -125,7 +126,7 @@ export default function SkillPanel({ stageSkills, flippedCards, setFlippedCards,
                       );
                     }
                     const len = skill.vocab.hanzi.length;
-                    const base = isMobile ? 36 : 44;
+                    const base = isMobile ? 36 : (isLgDesktop ? 54 : 44);
                     const fs = len <= 1 ? base : len === 2 ? base * 0.85 : len === 3 ? base * 0.6 : base * 0.48;
                     return (
                       <div style={{
@@ -189,7 +190,7 @@ export default function SkillPanel({ stageSkills, flippedCards, setFlippedCards,
                   {(() => {
                     const isReverse = !isEndless && stageNum >= 8 && stageNum % 4 === 0;
                     const len = skill.vocab.hanzi.length;
-                    const base = isReverse ? (isMobile ? 32 : 38) : (isMobile ? 28 : 34);
+                    const base = isReverse ? (isMobile ? 32 : (isLgDesktop ? 48 : 38)) : (isMobile ? 28 : (isLgDesktop ? 44 : 34));
                     const fs = len <= 1 ? base : len === 2 ? base * 0.85 : len === 3 ? base * 0.6 : base * 0.48;
                     return (
                       <>
@@ -205,7 +206,7 @@ export default function SkillPanel({ stageSkills, flippedCards, setFlippedCards,
                           {skill.vocab.hanzi}
                         </div>
                         <div style={{
-                          fontSize: isMobile ? '13px' : '15px',
+                          fontSize: isMobile ? '13px' : (isLgDesktop ? '18px' : '15px'),
                           fontWeight: 'bold', color: isReverse ? '#1e293b' : skill.element.color,
                           marginTop: '4px',
                         }}>
@@ -213,7 +214,7 @@ export default function SkillPanel({ stageSkills, flippedCards, setFlippedCards,
                         </div>
                         {!isReverse && (
                           <div style={{
-                            fontSize: isMobile ? '10px' : '11px',
+                            fontSize: isMobile ? '10px' : (isLgDesktop ? '13px' : '11px'),
                             color: '#64748b', marginTop: '2px',
                           }}>
                             {skill.vocab.english}
@@ -246,10 +247,10 @@ export default function SkillPanel({ stageSkills, flippedCards, setFlippedCards,
             setTimeout(() => canvasRef.current?.focus(), 100);
           }}
           style={{
-            padding: '12px 44px',
+            padding: isLgDesktop ? '14px 56px' : '12px 44px',
             background: allFlipped ? 'linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)' : '#374151',
             color: allFlipped ? 'white' : '#6b7280',
-            fontSize: '17px', fontWeight: 'bold',
+            fontSize: isLgDesktop ? '20px' : '17px', fontWeight: 'bold',
             borderRadius: '10px', border: 'none',
             cursor: allFlipped ? 'pointer' : 'not-allowed',
             boxShadow: allFlipped ? '0 4px 20px rgba(220,38,38,0.5)' : 'none',

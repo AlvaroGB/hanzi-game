@@ -7890,7 +7890,7 @@ export default function HanziSamurai() {
   // SKILL SELECT SCREEN (Mobile-friendly grid layout)
   // ============================================================
   // Responsive container: mobile fills entire screen, desktop keeps 16:9 box
-  const landscapeContainer = isMobile ? "w-screen h-[100dvh]" : "w-full max-w-[800px] mx-auto";
+  const landscapeContainer = isMobile ? "w-screen h-[100dvh]" : "w-full max-w-[800px] lg:max-w-[960px] mx-auto";
   const landscapeStyle = isMobile ? {} : {
     aspectRatio: `${BASE_W} / ${BASE_H}`,
     maxHeight: '100dvh',
@@ -8025,7 +8025,7 @@ export default function HanziSamurai() {
         </div>
 
         {/* HSK Level Cards — single-select, cumulative */}
-        <div className={`flex ${isPortrait ? 'flex-col' : 'flex-row'} gap-3 px-4`} style={{ maxWidth: isPortrait ? '320px' : '680px', width: '100%', animation: 'fadeInUp 0.8s ease-out 0.15s both' }}>
+        <div className={`flex ${isPortrait ? 'flex-col' : 'flex-row'} gap-3 lg:gap-4 px-4`} style={{ maxWidth: isPortrait ? '320px' : (typeof window !== 'undefined' && window.innerWidth >= 1024 ? '800px' : '680px'), width: '100%', animation: 'fadeInUp 0.8s ease-out 0.15s both' }}>
           {hskData.map((h, idx) => {
             const isSelected = selectedMax === h.level;
             const isIncluded = h.level <= selectedMax; // levels below selected are implicitly included
@@ -8245,8 +8245,9 @@ export default function HanziSamurai() {
         <div className="flex flex-row flex-wrap items-center justify-center gap-3 md:gap-4 px-3 mb-6">
           {stageSkills.map((skill, i) => {
             const isFlipped = flippedCards[i];
-            const cardW = isMobile ? 100 : 130;
-            const cardH = isMobile ? 140 : 170;
+            const isLgDesktop = !isMobile && typeof window !== 'undefined' && window.innerWidth >= 1024;
+            const cardW = isMobile ? 100 : (isLgDesktop ? 160 : 130);
+            const cardH = isMobile ? 140 : (isLgDesktop ? 210 : 170);
             return (
               <div
                 key={i}
@@ -8311,7 +8312,7 @@ export default function HanziSamurai() {
                         // Show English on front for reverse stages
                         let eng = skill.vocab.english.split(/[,;]/)[0].replace(/^to /, '').trim();
                         if (eng.length > 14) eng = eng.slice(0, 12) + '…';
-                        const fs = eng.length <= 5 ? (isMobile ? 18 : 22) : eng.length <= 10 ? (isMobile ? 14 : 17) : (isMobile ? 11 : 13);
+                        const fs = eng.length <= 5 ? (isMobile ? 18 : (isLgDesktop ? 28 : 22)) : eng.length <= 10 ? (isMobile ? 14 : (isLgDesktop ? 22 : 17)) : (isMobile ? 11 : (isLgDesktop ? 17 : 13));
                         return (
                           <div style={{
                             fontSize: `${fs}px`,
@@ -8328,7 +8329,7 @@ export default function HanziSamurai() {
                         );
                       }
                       const len = skill.vocab.hanzi.length;
-                      const base = isMobile ? 36 : 44;
+                      const base = isMobile ? 36 : (isLgDesktop ? 54 : 44);
                       const fs = len <= 1 ? base : len === 2 ? base * 0.85 : len === 3 ? base * 0.6 : base * 0.48;
                       return (
                         <div style={{
@@ -8392,7 +8393,7 @@ export default function HanziSamurai() {
                     {(() => {
                       const isReverse = !isEndless && stageNum >= 8 && stageNum % 4 === 0;
                       const len = skill.vocab.hanzi.length;
-                      const base = isReverse ? (isMobile ? 32 : 38) : (isMobile ? 28 : 34);
+                      const base = isReverse ? (isMobile ? 32 : (isLgDesktop ? 48 : 38)) : (isMobile ? 28 : (isLgDesktop ? 44 : 34));
                       const fs = len <= 1 ? base : len === 2 ? base * 0.85 : len === 3 ? base * 0.6 : base * 0.48;
                       return (
                         <>
@@ -8408,7 +8409,7 @@ export default function HanziSamurai() {
                             {skill.vocab.hanzi}
                           </div>
                           <div style={{
-                            fontSize: isMobile ? '13px' : '15px',
+                            fontSize: isMobile ? '13px' : (isLgDesktop ? '18px' : '15px'),
                             fontWeight: 'bold', color: isReverse ? '#1e293b' : skill.element.color,
                             marginTop: '4px',
                           }}>
@@ -8416,7 +8417,7 @@ export default function HanziSamurai() {
                           </div>
                           {!isReverse && (
                             <div style={{
-                              fontSize: isMobile ? '10px' : '11px',
+                              fontSize: isMobile ? '10px' : (isLgDesktop ? '13px' : '11px'),
                               color: '#64748b', marginTop: '2px',
                             }}>
                               {skill.vocab.english}
@@ -12556,7 +12557,7 @@ export default function HanziSamurai() {
     };
 
     const showFullBack = isPortrait || !isMobile || isTablet;
-    const cardHeight = isPortrait ? 'min(60vh, 500px)' : isTablet ? 'min(65vh, 480px)' : isMobile ? 'min(50vh, 340px)' : 'min(55vh, 440px)';
+    const cardHeight = isPortrait ? 'min(60vh, 500px)' : isTablet ? 'min(65vh, 480px)' : isMobile ? 'min(50vh, 340px)' : 'min(70vh, 600px)';
 
     const sessionDone = visionsResults.length >= visionsCards.length && visionsCards.length > 0;
     const currentVocab = visionsCards[visionsIndex] || null;
@@ -12951,7 +12952,7 @@ export default function HanziSamurai() {
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none" aria-hidden="true" style={{ zIndex: 0 }}>
             <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(217,169,78,0.04)', lineHeight: 1, userSelect: 'none' }}>{currentVocab.hanzi[0]}</span>
           </div>
-          <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 max-w-lg mx-auto w-full relative z-10">
+          <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 lg:px-10 max-w-lg lg:max-w-2xl mx-auto w-full relative z-10">
             <CollocationCard
               key={visionsIndex}
               card={currentVocab}
@@ -12992,7 +12993,7 @@ export default function HanziSamurai() {
             <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(217,169,78,0.04)', lineHeight: 1, userSelect: 'none' }}>{currentVocab.hanzi[0]}</span>
           </div>
           {/* Card area */}
-          <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 max-w-lg mx-auto w-full relative z-10">
+          <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 lg:px-10 max-w-lg lg:max-w-2xl mx-auto w-full relative z-10">
             <ContextCard
               key={visionsIndex}
               card={currentVocab}
@@ -13032,7 +13033,7 @@ export default function HanziSamurai() {
             <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(217,169,78,0.04)', lineHeight: 1, userSelect: 'none' }}>{currentVocab.hanzi[0]}</span>
           </div>
           {/* Card area */}
-          <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 max-w-lg mx-auto w-full relative z-10">
+          <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 lg:px-10 max-w-lg lg:max-w-2xl mx-auto w-full relative z-10">
             <CharDiscCard
               key={visionsIndex}
               card={currentVocab}
@@ -13126,7 +13127,7 @@ export default function HanziSamurai() {
             <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(217,169,78,0.04)', lineHeight: 1, userSelect: 'none' }}>{radicalDisplay}</span>
           </div>
           {/* Card area */}
-          <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 max-w-lg mx-auto w-full relative z-10">
+          <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 lg:px-10 max-w-lg lg:max-w-2xl mx-auto w-full relative z-10">
             <RadicalQuizCard
               key={visionsIndex}
               card={currentVocab}
@@ -13163,7 +13164,7 @@ export default function HanziSamurai() {
             </div>
           </div>
           {/* Card area */}
-          <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 max-w-lg mx-auto w-full">
+          <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 lg:px-10 max-w-lg lg:max-w-2xl mx-auto w-full">
             <PhoneticsDrillCard
               key={visionsIndex}
               card={currentVocab._phonCard}
@@ -13740,41 +13741,91 @@ export default function HanziSamurai() {
 
         {/* Drill type intro overlay — tap to dismiss */}
         {visionsDrillIntro && (() => {
-          const modeLabels = { activeRecall: ['📖', 'Active Recall'], recognition: ['👁️', 'Recognition'], listening: ['🎧', 'Listening'], production: ['🗣️', 'Pronounce'], measureWord: ['📏', 'Measure Word'], antonym: ['🔄', 'Antonym'], cloze: ['📝', 'Sentence Cloze'], charMeaning: ['🔤', 'Char Meaning'], grammar: ['📐', 'Grammar'], charDisc: ['🔍', 'Spot Difference'], radicalQuiz: ['⊞', 'Components'], context: ['📄', 'In Context'], collocation: ['🎯', 'Collocation'], phonetics: ['🎵', 'Phonetics'] };
+          const modeLabels = {
+            activeRecall: ['📖', 'Recall Meaning'],  recognition: ['👁️', 'Recognize Hanzi'],
+            listening:    ['🎧', 'Listening'],        production:  ['🗣️', 'Pronounce'],
+            measureWord:  ['📏', 'Measure Word'],     antonym:     ['🔄', 'Antonym'],
+            cloze:        ['📝', 'Fill the Gap'],     charMeaning: ['🔤', 'Character Breakdown'],
+            grammar:      ['📐', 'Grammar'],          charDisc:    ['🔍', 'Spot Difference'],
+            radicalQuiz:  ['⬡', 'Components'],       context:     ['📄', 'In Context'],
+            collocation:  ['🎯', 'Collocation'],      phonetics:   ['🎵', 'Phonetics'],
+            writing:      ['✍️', 'Writing'],
+          };
+          // Per-mode accent color — warm palette in line with title screen
+          const modeColors = {
+            activeRecall: '#e8a030', recognition: '#a78bfa', listening:   '#5eead4',
+            writing:      '#4ade80', measureWord:  '#fb923c', antonym:     '#f87171',
+            cloze:        '#60a5fa', charMeaning:  '#c084fc', grammar:     '#34d399',
+            charDisc:     '#fbbf24', radicalQuiz:  '#d9a94e', context:     '#38bdf8',
+            collocation:  '#a3e635', phonetics:    '#f472b6', production:  '#e8a030',
+          };
           const modeContent = {
-            activeRecall:  { instruction: 'See the hanzi — recall the meaning.',        benefit: 'Trains instant recognition, the core of reading fluency.',     connection: 'The same words you battle in Journey, now without hints.' },
-            recognition:   { instruction: 'Hear the meaning — pick the right hanzi.',   benefit: 'Builds the visual link between concept and character.',        connection: 'Reinforces characters you\'ve already encountered in Journey.' },
-            listening:     { instruction: 'Listen — identify the word you hear.',        benefit: 'Trains your ear to parse real spoken Mandarin.',              connection: 'Bridges what you learn here with real conversation.' },
-            production:    { instruction: 'See the hanzi — recall the pinyin and tones.',benefit: 'Builds active speaking recall, not just passive recognition.', connection: 'Prepares you to actually use words, not just read them.' },
-            measureWord:   { instruction: 'Pick the correct measure word for the noun.', benefit: 'Measure words are unavoidable in Chinese — this makes them automatic.', connection: 'You\'ll need these the moment you form sentences in Forge.' },
-            antonym:       { instruction: 'Find the opposite of the word shown.',        benefit: 'Learning opposites deepens understanding of both words.',      connection: 'Antonym pairs also appear throughout Forge grammar drills.' },
-            cloze:         { instruction: 'Choose the word that completes the sentence.',benefit: 'Trains words in context, not in isolation.',                  connection: 'Same sentence patterns as Forge exercises.' },
-            charMeaning:   { instruction: 'Guess the meaning from the character\'s components.', benefit: 'Reveals the logic inside hanzi — makes new words guessable.', connection: 'Character knowledge accelerates everything you learn in Journey.' },
-            context:       { instruction: 'Find the word being used in this sentence.',  benefit: 'Trains reading comprehension in authentic contexts.',          connection: 'Mirrors how Journey introduces words through real examples.' },
-            phonetics:     { instruction: 'Listen — choose the word you hear.',          benefit: 'Sharpens tone and sound discrimination.',                     connection: 'Tones are the most common source of misunderstanding in real speech.' },
-            collocation:   { instruction: 'Choose which word fits naturally in the blank.', benefit: 'Trains natural word pairings — not just vocabulary, but fluency.', connection: 'Collocations make your output sound native in real speech.' },
-            charDisc:      { instruction: 'Tap the character that matches your word.',   benefit: 'Sharpens visual discrimination between similar-looking hanzi.', connection: 'Reduces confusion between characters that trip up Journey battles.' },
-            radicalQuiz:   { instruction: 'Identify what the component means.',          benefit: 'Learning radicals unlocks the meaning of thousands of characters.', connection: 'Radicals are the building blocks of every word in your Journey.' },
+            activeRecall: { instruction: 'See the English — write or recall the hanzi.',           benefit: 'Trains production from meaning, the core of real fluency.',          connection: 'The same words you battle in Journey, now without hints.' },
+            recognition:  { instruction: 'See the hanzi — recall what it means.',                  benefit: 'Builds the visual link between character and concept.',               connection: 'Reinforces everything you\'ve encountered in Journey.' },
+            listening:    { instruction: 'Listen — identify the word you hear.',                   benefit: 'Trains your ear to parse real spoken Mandarin.',                      connection: 'Bridges written study with actual conversation.' },
+            production:   { instruction: 'See the hanzi — recall the pinyin and tones.',           benefit: 'Builds active speaking recall, not just passive recognition.',        connection: 'Prepares you to actually say words, not just read them.' },
+            measureWord:  { instruction: 'Pick the correct measure word for the noun.',            benefit: 'Measure words are unavoidable in Chinese — this makes them automatic.', connection: 'You\'ll need these the moment you form sentences in Forge.' },
+            antonym:      { instruction: 'Find the opposite of the word shown.',                   benefit: 'Learning opposites deepens understanding of both words.',             connection: 'Antonym pairs appear throughout Forge grammar drills too.' },
+            cloze:        { instruction: 'Pick the word that completes the sentence.',             benefit: 'Trains words in context — the way real language works.',              connection: 'Same sentence patterns as Forge exercises.' },
+            charMeaning:  { instruction: 'What does this character mean inside the word?',         benefit: 'Reveals the logic inside hanzi — makes new words guessable.',         connection: 'Character knowledge accelerates everything in Journey.' },
+            context:      { instruction: 'Find the word being used in this sentence.',             benefit: 'Trains reading comprehension in authentic contexts.',                 connection: 'Mirrors how Journey introduces words through real examples.' },
+            phonetics:    { instruction: 'Listen — choose the word you hear.',                     benefit: 'Sharpens tone and sound discrimination.',                             connection: 'Tones are the most common source of confusion in speech.' },
+            collocation:  { instruction: 'Choose which word fits naturally in the blank.',         benefit: 'Trains natural word pairings — vocabulary plus fluency.',             connection: 'Collocations make your output sound native.' },
+            charDisc:     { instruction: 'Tap the character that matches your word.',              benefit: 'Sharpens visual discrimination between similar-looking hanzi.',       connection: 'Reduces the confusion that trips up Journey battles.' },
+            radicalQuiz:  { instruction: 'Think of a hanzi you know that uses this component.',   benefit: 'Radicals are the building blocks of every Chinese character.',        connection: 'Flip to see all the words you\'ve learned that share it.' },
+            writing:      { instruction: 'Draw each stroke in the correct order.',                 benefit: 'Muscle memory for characters — the deepest form of mastery.',         connection: 'Starts with the simplest radicals, expands with your level.' },
+            grammar:      { instruction: 'Study the pattern — see how it works in sentences.',    benefit: 'Grammar rules make your output structurally correct.',                connection: 'Patterns you\'ll apply immediately in Forge exercises.' },
           };
           const [icon, label] = modeLabels[visionsDrillIntro.mode] || ['✨', visionsDrillIntro.mode];
-          const content = modeContent[visionsDrillIntro.mode] || { instruction: 'Tap the card, then rate yourself.', benefit: '', connection: '' };
+          const content   = modeContent[visionsDrillIntro.mode]  || { instruction: 'Tap the card, then rate yourself.', benefit: '', connection: '' };
+          const accent    = modeColors[visionsDrillIntro.mode]   || '#c8a050';
           return (
             <div
-              className="absolute inset-0 z-30 flex flex-col items-center justify-center cursor-pointer"
-              onClick={() => { setVisionsDrillIntroFading(true); setTimeout(() => { setVisionsDrillIntro(null); setVisionsDrillIntroFading(false); }, 300); }}
-              style={{ background: 'linear-gradient(135deg, #3d2418 0%, #2a1a12 35%, #1f1510 65%, #2d1c14 100%)', animation: 'fadeIn 0.3s ease-out', padding: '10% 1.5rem 8%', opacity: visionsDrillIntroFading ? 0 : 1, transition: visionsDrillIntroFading ? 'opacity 0.3s ease-out' : 'none' }}
+              className="absolute inset-0 z-30 flex items-center justify-center cursor-pointer select-none"
+              style={{ background: 'linear-gradient(145deg, #3a2015 0%, #271510 40%, #1a0e09 70%, #2c1a10 100%)', animation: 'fadeIn 0.3s ease-out' }}
+              onClick={() => setVisionsDrillIntro(null)}
             >
-              {/* Centre content — icon, then "Next Drill" eyebrow directly above drill name */}
-              <div className="text-center flex flex-col items-center max-w-sm lg:max-w-md">
-                <div className="text-5xl lg:text-6xl mb-3">{icon}</div>
-                <p className="text-amber-200/80 text-sm md:text-base font-black tracking-widest uppercase mb-1">NEXT DRILL</p>
-                <div className="text-amber-200 text-xl md:text-2xl lg:text-3xl font-bold tracking-wider uppercase mb-4" style={{ fontFamily: "'Cinzel', serif", textShadow: '0 0 24px rgba(251,191,36,0.25)' }}>{label}</div>
-                <div className="space-y-1.5 mb-6">
-                  <p className="text-stone-300 text-sm lg:text-base font-medium leading-relaxed">{content.instruction}</p>
-                  {content.benefit && <p className="text-stone-400 text-xs lg:text-sm leading-relaxed">{content.benefit}</p>}
-                  {content.connection && <p className="text-amber-500/60 text-xs lg:text-sm mt-2 italic">⚡ {content.connection}</p>}
-                </div>
-                <p className="text-stone-600 text-xs lg:text-sm tracking-widest uppercase animate-pulse">Tap anywhere to begin</p>
+              {/* Per-mode colored radial wash */}
+              <div className="absolute inset-0 pointer-events-none overflow-hidden">
+                <div style={{ position: 'absolute', width: '70%', height: '70%', top: '10%', left: '15%', background: `radial-gradient(ellipse, ${accent}18 0%, transparent 65%)` }} />
+                {/* Ink stroke accents matching title screen */}
+                <div style={{ position: 'absolute', width: '2px', height: '30%', top: '35%', left: '8%',  background: `linear-gradient(to bottom, transparent, ${accent}44, transparent)` }} />
+                <div style={{ position: 'absolute', width: '1px', height: '22%', top: '42%', right: '11%', background: `linear-gradient(to bottom, transparent, rgba(200,160,80,0.3), transparent)` }} />
+              </div>
+
+              {/* Content card */}
+              <div className="relative text-center px-8 max-w-xs md:max-w-sm lg:max-w-md">
+                {/* Icon */}
+                <div className="text-5xl md:text-6xl mb-4" style={{ filter: `drop-shadow(0 0 18px ${accent}88)`, lineHeight: 1 }}>{icon}</div>
+
+                {/* Drill name */}
+                <p className="font-bold tracking-[0.14em] uppercase mb-5"
+                  style={{ fontFamily: "'Cinzel', serif", fontSize: 'clamp(18px, 5vw, 26px)', color: accent, textShadow: `0 0 18px ${accent}55, 0 0 36px ${accent}28` }}
+                >
+                  {label}
+                </p>
+
+                {/* Instruction (prominent) */}
+                <p className="font-medium leading-relaxed mb-3" style={{ color: '#f0e6d3', fontSize: 'clamp(13px, 3.5vw, 16px)' }}>
+                  {content.instruction}
+                </p>
+
+                {/* Benefit */}
+                {content.benefit && (
+                  <p className="leading-relaxed mb-2" style={{ color: '#a09080', fontSize: 'clamp(11px, 3vw, 13px)' }}>
+                    {content.benefit}
+                  </p>
+                )}
+
+                {/* Connection */}
+                {content.connection && (
+                  <p className="leading-relaxed mt-2" style={{ color: '#5a4535', fontSize: 'clamp(10px, 2.5vw, 12px)' }}>
+                    {content.connection}
+                  </p>
+                )}
+
+                {/* Tap prompt */}
+                <p className="mt-7 uppercase tracking-[0.28em]" style={{ color: '#3a2a1a', fontSize: '9px' }}>Tap anywhere to begin</p>
               </div>
             </div>
           );
@@ -13928,11 +13979,11 @@ export default function HanziSamurai() {
     return (
       <div className={`w-screen h-[100dvh] flex flex-col bg-gradient-to-b ${sel.bg}`} style={{ paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', transition: 'background 0.4s' }}>
         <div className="flex-1 overflow-y-auto flex flex-col items-center justify-center px-5 py-6">
-          <div className="w-full max-w-xs" style={{ animation: 'fadeInUp 0.35s ease-out' }}>
+          <div className="w-full max-w-xs lg:max-w-sm" style={{ animation: 'fadeInUp 0.35s ease-out' }}>
 
             {/* Anvil icon + title */}
             <div className="text-center mb-6">
-              <div className="text-4xl mb-2" style={{ filter: `drop-shadow(0 0 20px rgba(${sel.rgb},0.5))` }}>⚒️</div>
+              <div className="text-4xl lg:text-5xl mb-2" style={{ filter: `drop-shadow(0 0 20px rgba(${sel.rgb},0.5))` }}>⚒️</div>
               <h2 className="text-2xl font-black tracking-wider" style={{ fontFamily: "'Cinzel', serif", color: `rgb(${sel.rgb})`, textShadow: `0 0 24px rgba(${sel.rgb},0.4)` }}>FORGE</h2>
               <p className="text-stone-300 text-xs mt-1">Select a difficulty level for this session:</p>
               <p className="text-xs italic mt-2" style={{ color: `rgba(${sel.rgb},0.4)` }}>Build sentences with words you already know</p>
