@@ -7907,12 +7907,13 @@ export default function HanziSamurai() {
     maxHeight: '100dvh',
   };
   // Desktop playing mode: larger canvas that fills the screen, skill bar below
-  const desktopPlayingContainer = "w-screen h-[100dvh] flex flex-col items-center justify-center";
+  const desktopPlayingContainer = "w-screen h-[100dvh] flex flex-col items-center justify-center overflow-hidden";
   const desktopPlayingCanvasStyle = {
     aspectRatio: `${BASE_W} / ${BASE_H}`,
-    maxHeight: 'calc(100vh - 72px)',  // leave room for skill bar
-    maxWidth: '100vw',
-    width: '100%',
+    // Constrain width by viewport width OR available height → width (via aspect ratio).
+    // This prevents the canvas from overflowing when maxHeight would clip height but
+    // `width: 100%` kept the full viewport width, breaking the aspect ratio.
+    width: `min(100vw, calc((100dvh - 72px) * ${BASE_W} / ${BASE_H}))`,
   };
 
 
