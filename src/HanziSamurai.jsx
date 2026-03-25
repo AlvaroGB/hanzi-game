@@ -13789,6 +13789,15 @@ export default function HanziSamurai() {
               className="absolute inset-0 z-40 overflow-hidden select-none"
               style={{ background: 'linear-gradient(165deg, #1a1028 0%, #0f0a06 40%, #12080a 70%, #1a1028 100%)', animation: 'fadeIn 0.35s ease-out' }}
             >
+              {/* Back arrow */}
+              <button
+                onClick={() => { saveGame(stageNum, srsMap); setVisionsSessionPlan(false); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setVisionsRecoveryCard(null); setGameState('menu'); }}
+                className="absolute top-3 left-3 z-20 text-stone-500 hover:text-stone-300 transition-colors p-1"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5">
+                  <path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" />
+                </svg>
+              </button>
               {/* Animated background particles */}
               <div className="absolute inset-0 pointer-events-none overflow-hidden">
                 {visionsBatches.map((b, i) => {
@@ -13812,7 +13821,7 @@ export default function HanziSamurai() {
                   <div className="relative z-10 w-full max-w-2xl mx-auto flex flex-col items-center">
 
               {/* Header */}
-              <div className="text-center mb-6 md:mb-8">
+              <div className="text-center mb-3 md:mb-6">
                 <p className="text-[10px] md:text-xs lg:text-sm tracking-[0.3em] uppercase mb-2"
                   style={{ color: '#6a5a4a', fontFamily: "'Cinzel', serif" }}>
                   {isFirstView ? 'Session Plan' : 'Progress'}
@@ -13829,8 +13838,8 @@ export default function HanziSamurai() {
                 )}
               </div>
 
-              {/* Drill timeline — scrollable if many drills */}
-              <div className="flex flex-col gap-0 w-full max-w-sm lg:max-w-md xl:max-w-lg overflow-y-auto" style={{ maxHeight: '55vh', scrollbarWidth: 'none' }}>
+              {/* Drill timeline */}
+              <div className="flex flex-col gap-0 w-full max-w-xs">
                 {visionsBatches.map((batch, i) => {
                   const [icon, label] = _modeLabels[batch.mode] || ['✨', batch.mode];
                   const accent = _modeColors[batch.mode] || '#c8a050';
@@ -13843,7 +13852,7 @@ export default function HanziSamurai() {
                     <div key={i} style={{ animation: `fadeInUp 0.4s ease-out ${0.1 + i * 0.08}s both` }}>
                       {/* Connecting line */}
                       {i > 0 && (
-                        <div className="flex justify-center" style={{ height: '20px' }}>
+                        <div className="flex justify-center" style={{ height: '12px' }}>
                           <div style={{
                             width: '2px', height: '100%',
                             background: isPast || isCurrent ? `linear-gradient(to bottom, ${_modeColors[visionsBatches[i-1].mode] || '#c8a050'}60, ${accent}60)` : 'rgba(100,80,60,0.15)',
@@ -13855,7 +13864,7 @@ export default function HanziSamurai() {
                       <div
                         className="flex items-center gap-3 rounded-xl transition-all duration-500"
                         style={{
-                          padding: isCurrent ? '14px 16px' : '10px 14px',
+                          padding: isCurrent ? '8px 12px' : '7px 10px',
                           background: isCurrent ? `${accent}15` : (isPast ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.01)'),
                           border: isCurrent ? `2px solid ${accent}50` : `1px solid ${isPast ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.03)'}`,
                           boxShadow: isCurrent ? `0 0 24px ${accent}18, inset 0 0 16px ${accent}08` : 'none',
@@ -13864,19 +13873,19 @@ export default function HanziSamurai() {
                         }}
                       >
                         {/* Status icon */}
-                        <div className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center text-lg"
+                        <div className="shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-lg"
                           style={{
                             background: isDone || isPast ? `${accent}25` : (isCurrent ? `${accent}20` : 'rgba(100,80,60,0.1)'),
                             border: `2px solid ${isDone || isPast ? accent : (isCurrent ? `${accent}80` : 'rgba(100,80,60,0.15)')}`,
                             boxShadow: isCurrent ? `0 0 12px ${accent}30` : 'none',
                           }}>
                           {isDone || isPast ? (
-                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                            <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
                               <path d="M3 8.5L6.5 12L13 4" stroke={accent} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
                                 style={{ animation: isPast ? 'none' : 'drawCheck 0.4s ease-out 0.3s both' }} />
                             </svg>
                           ) : (
-                            <span style={{ fontSize: '18px', filter: isCurrent ? `drop-shadow(0 0 6px ${accent}88)` : 'none' }}>{icon}</span>
+                            <span style={{ fontSize: '15px', filter: isCurrent ? `drop-shadow(0 0 6px ${accent}88)` : 'none' }}>{icon}</span>
                           )}
                         </div>
 
@@ -13906,7 +13915,7 @@ export default function HanziSamurai() {
 
               {/* Begin / Continue button */}
               <button
-                className="mt-8 px-10 py-3.5 rounded-xl font-bold text-sm lg:text-base xl:text-lg tracking-wider uppercase transition-all hover:brightness-110 active:scale-95"
+                className="mt-5 px-10 py-3.5 rounded-xl font-bold text-sm lg:text-base xl:text-lg tracking-wider uppercase transition-all hover:brightness-110 active:scale-95"
                 style={{
                   background: `linear-gradient(135deg, ${_modeColors[visionsBatches[currentBatchIdx]?.mode] || '#c8a050'}35, ${_modeColors[visionsBatches[currentBatchIdx]?.mode] || '#c8a050'}15)`,
                   border: `2px solid ${_modeColors[visionsBatches[currentBatchIdx]?.mode] || '#c8a050'}60`,
@@ -13925,15 +13934,6 @@ export default function HanziSamurai() {
                 }}
               >
                 {isFirstView ? 'Begin Session' : 'Continue'}
-              </button>
-
-              {/* Back to menu */}
-              <button
-                className="mt-3 text-[11px] tracking-wider uppercase"
-                style={{ color: '#4a3a2a', background: 'none', border: 'none', fontFamily: "'Cinzel', serif", animation: 'fadeIn 0.4s ease-out 0.7s both' }}
-                onClick={() => { setVisionsSessionPlan(false); setVisionsMode(null); setVisionsSmartMix(false); }}
-              >
-                Back to menu
               </button>
 
               {/* Keyframe styles */}
