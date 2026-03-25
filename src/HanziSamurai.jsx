@@ -1,5 +1,6 @@
 /* global __BUILD_HASH__ */
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { flushSync } from 'react-dom';
 const BUILD_HASH = typeof __BUILD_HASH__ !== 'undefined' ? __BUILD_HASH__ : 'dev';
 import { signInWithGoogle, signOutUser, deleteUserData, submitFeedback } from './firebase';
 import { useFirebaseAuth } from './hooks/useFirebaseAuth';
@@ -14001,11 +14002,13 @@ export default function HanziSamurai() {
                   animation: 'fadeInUp 0.4s ease-out 0.5s both',
                 }}
                 onClick={() => {
-                  setVisionsSessionPlan(false);
                   const batch = visionsBatches[currentBatchIdx];
                   if (batch) {
-                    setVisionsDrillIntro({ mode: batch.mode, skill: batch.mode });
+                    flushSync(() => {
+                      setVisionsDrillIntro({ mode: batch.mode, skill: batch.mode });
+                    });
                   }
+                  setVisionsSessionPlan(false);
                   visionsCardStartRef.current = Date.now();
                 }}
               >
