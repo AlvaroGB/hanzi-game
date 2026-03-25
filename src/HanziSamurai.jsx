@@ -8645,7 +8645,7 @@ export default function HanziSamurai() {
               <button
                 onClick={menuAction(() => {
                   if (recommendation.mode === 'visions') {
-                    const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar });
+                    const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar });
                     const smartBatches = injectGrammarBatch(smartResult.batches || [], studiedWords);
                     if (smartBatches && smartBatches.length > 0) {
                       const allCards = []; const boundaries = []; let idx = 0;
@@ -8727,7 +8727,7 @@ export default function HanziSamurai() {
                     onClick={menuAction(() => {
                       if (!canEndless) return;
                       setShowModePicker(false);
-                      const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar });
+                      const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar });
                       const smartBatches = injectGrammarBatch(smartResult.batches || [], studiedWords);
                       if (!smartBatches || smartBatches.length === 0) {
                         setVisionsMode(null); setVisionsCards([]); setVisionsIndex(0); setVisionsFlipped(false);
@@ -12255,7 +12255,7 @@ export default function HanziSamurai() {
               const forgeClose = totalNow >= 40 && totalNow < 50;
               if (visionsJustUnlocked) {
                 const goToVisions = () => {
-                  const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar });
+                  const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar });
                   const allBatches = smartResult.batches || [];
                   if (allBatches.length === 0) { setReviewIndex(0); setReviewRatings({}); setReviewRevealed(false); setGameState('visions'); return; }
                   const allCards = []; const boundaries = []; let idx = 0;
@@ -12593,7 +12593,7 @@ export default function HanziSamurai() {
     // ── MODE SELECT ──
     if (!visionsMode) {
       // Smart selection: analyze weakest skills across studied vocab
-      const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar });
+      const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar });
       const { recommendedMode, skillBreakdown } = smartResult;
       const studiedCountForGrammar = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
       const smartBatches = injectGrammarBatch(smartResult.batches || [], studiedCountForGrammar);
@@ -12700,7 +12700,7 @@ export default function HanziSamurai() {
                   key={m.id}
                   onClick={() => {
                     // Re-select with preference for this mode's skill
-                    const { cards } = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, m.skillKey);
+                    const { cards } = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, m.skillKey);
                     if (cards.length === 0) return;
                     setVisionsSmartMix(false);
                     setVisionsBatches(null);
@@ -12870,7 +12870,7 @@ export default function HanziSamurai() {
                 onClick={() => {
                   if (visionsSmartMix) {
                     // Re-run full smart selection with batches
-                    const _smartR = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar });
+                    const _smartR = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar });
                     const _studiedForG = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
                     const newBatches = injectGrammarBatch(_smartR.batches || [], _studiedForG);
                     if (!newBatches || newBatches.length === 0) return;
@@ -12888,7 +12888,7 @@ export default function HanziSamurai() {
                     setVisionsCards(allCards);
                   } else {
                     const skillKey = visionsMode === 'activeRecall' ? 'recall' : visionsMode === 'listening' ? 'listening' : 'recognition';
-                    const { cards } = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, skillKey);
+                    const { cards } = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, skillKey);
                     if (cards.length === 0) return;
                     setVisionsCards(cards);
                   }

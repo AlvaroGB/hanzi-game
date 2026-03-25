@@ -260,7 +260,7 @@ export const getWeakestSkill = (entry) => {
 
 // Smart card selection for Visions: prioritizes weakest skill dimension per word
 // Optional drillData: { nounMW, mwDefs, antonymMap, vocabById } for MW/antonym bonus cards
-export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredSkill = null, drillData = null) => {
+export const selectVisionsCardsMulti = (allVocab, srsMap, count = 45, preferredSkill = null, drillData = null) => {
   const now = Date.now();
   const studied = allVocab.filter(v => srsMap[v.id]?.lastSeen > 0);
   if (studied.length === 0) return { cards: [], recommendedMode: 'activeRecall', skillBreakdown: { recall: 0, recognition: 0, listening: 0 } };
@@ -340,7 +340,7 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredS
         const overdueDays = (now - (recCard.nextReview || 0)) / 86400000;
         return { v, score: overdueDays + Math.random() * 0.5 };
       }).sort((a, b) => b.score - a.score);
-      const clozeCards = clozeScored.slice(0, 4).map(s => {
+      const clozeCards = clozeScored.slice(0, 12).map(s => {
         const sents = exampleSentences[s.v.id].filter(st => st.zh.includes(s.v.hanzi) && st.zh.length >= 4);
         // Prefer shortest sentence where hanzi appears exactly once
         const sorted = [...sents].sort((a, b) => {
@@ -372,7 +372,7 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredS
         const overdueDays = (now - (recCard.nextReview || 0)) / 86400000;
         return { v, score: overdueDays + Math.random() * 0.5 };
       }).sort((a, b) => b.score - a.score);
-      const charCards = charScored.slice(0, 3).map(s => {
+      const charCards = charScored.slice(0, 9).map(s => {
         const bd = wordBreakdown[s.v.hanzi];
         const targetIdx = Math.floor(Math.random() * bd.length);
         return { ...s.v, _drillType: 'charMeaning', _breakdown: bd, _targetChar: bd[targetIdx], _targetIdx: targetIdx };
@@ -397,7 +397,7 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredS
         const overdueDays = (now - (recCard.nextReview || 0)) / 86400000;
         return { v, score: overdueDays + Math.random() * 0.5 };
       }).sort((a, b) => b.score - a.score);
-      const antCards = antScored.slice(0, 3).map(s => {
+      const antCards = antScored.slice(0, 9).map(s => {
         const antIds = antonymMap.get(s.v.id);
         const studiedAnt = antIds.map(id => vocabById[id]).find(a => a && srsMap[a.id]?.lastSeen > 0);
         return { ...s.v, _drillType: 'antonym', _antonymVocab: studiedAnt || vocabById[antIds[0]] };
@@ -422,7 +422,7 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredS
         const overdueDays = (now - (recCard.nextReview || 0)) / 86400000;
         return { v, score: overdueDays + Math.random() * 0.5 };
       }).sort((a, b) => b.score - a.score);
-      const mwCards = mwScored.slice(0, 3).map(s => {
+      const mwCards = mwScored.slice(0, 9).map(s => {
         const mwKey = nounMW[s.v.hanzi][0];
         return { ...s.v, _drillType: 'measureWord', _mwAnswer: mwDefs[mwKey] };
       });
@@ -445,7 +445,7 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredS
     //   2. Radical-like chars (from radicalDefs if available) get a small bonus
     //   3. Never-practised writing > overdue > not yet due
     //
-    // Cap: 1 guaranteed + up to 2 more if overdue. Max 3 per session.
+    // Cap: 3 guaranteed + up to 6 more if overdue. Max 9 per session.
     {
       // Complexity score — lower = simpler / higher priority
       const complexityScore = (v) => v.hanzi.length * 20 + (v.hsk || 5);
@@ -487,13 +487,16 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredS
       if (writingPool.length > 0) {
         const writingCards = [];
 
-        // Always include the simplest / most-due card (guaranteed 1 per session)
-        writingCards.push({ ...writingPool[0].v, _drillType: 'writing' });
-        coreIds.add(writingPool[0].v.id);
+        // Always include the 3 simplest / most-due cards (guaranteed 3 per session)
+        for (const item of writingPool.slice(0, 3)) {
+          if (coreIds.has(item.v.id)) continue;
+          writingCards.push({ ...item.v, _drillType: 'writing' });
+          coreIds.add(item.v.id);
+        }
 
-        // Add up to 2 more if they are overdue or never practised
-        for (const item of writingPool.slice(1)) {
-          if (writingCards.length >= 3) break;
+        // Add up to 6 more if they are overdue or never practised
+        for (const item of writingPool.slice(3)) {
+          if (writingCards.length >= 9) break;
           if (item.overdueDays > 0 && !coreIds.has(item.v.id)) {
             writingCards.push({ ...item.v, _drillType: 'writing' });
             coreIds.add(item.v.id);
@@ -509,7 +512,7 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredS
     // Gated by drillData.phoneticsUnlocked — caller must pass true after first stage cleared.
     if (drillData.phoneticsUnlocked && (drillData.tonePairs?.length || drillData.soundConfusionPairs?.length)) {
       const phonCards = [];
-      const maxPhon = 4;
+      const maxPhon = 12;
 
       // Format C — tone discrimination (2 pairs max)
       if (drillData.tonePairs?.length > 0) {
@@ -613,7 +616,7 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredS
 
       const discCards = [];
       for (const { v } of discScored) {
-        if (discCards.length >= 3) break;
+        if (discCards.length >= 9) break;
         const confSet = confusableMap.get(v.hanzi);
         if (!confSet || confSet.size === 0) continue;
         const foilChars = [...confSet];
@@ -658,8 +661,8 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredS
         .filter(([k, vList]) => vList.length >= 3 && radicalDefs[k])
         .sort(() => Math.random() - 0.5);
 
-      if (eligible.length > 0) {
-        const [radKey, vocabList] = eligible[0];
+      const radCards = [];
+      for (const [radKey, vocabList] of eligible.slice(0, 3)) {
         const def = radicalDefs[radKey];
 
         // Representative vocab: most-overdue recognition, not already a core card
@@ -672,17 +675,19 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredS
           })[0];
 
         if (rep) {
-          const radCard = {
+          radCards.push({
             ...rep,
             _drillType: 'radicalQuiz',
             _radicalKey: radKey,
             _radicalDef: def,
             // All studied vocab that share this radical — shown on the back
             _studiedWithRadical: vocabList.slice().sort((a, b) => (a.hsk || 0) - (b.hsk || 0)),
-          };
+          });
           coreIds.add(rep.id);
-          batches.push({ skill: 'recognition', mode: 'radicalQuiz', cards: [radCard] });
         }
+      }
+      if (radCards.length > 0) {
+        batches.push({ skill: 'recognition', mode: 'radicalQuiz', cards: radCards });
       }
     }
 
@@ -721,7 +726,7 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 15, preferredS
 
       const contextCards = [];
       for (const { v } of contextScored) {
-        if (contextCards.length >= 4) break;
+        if (contextCards.length >= 12) break;
 
         // Pick best sentence (prefer short, contains hanzi exactly once)
         const sents = (exampleSentences[v.id] || [])

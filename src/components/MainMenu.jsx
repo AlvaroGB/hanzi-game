@@ -327,7 +327,7 @@ export default function MainMenu({
               onClick={menuAction(() => {
                 if (!canEndless) return;
                 // Auto-start Smart Mix directly
-                const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 15, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN });
+                const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN });
                 const smartBatches = injectGrammarBatch(smartResult.batches || [], studiedWords);
                 if (!smartBatches || smartBatches.length === 0) {
                   // Fallback: open mode selection if no smart cards
