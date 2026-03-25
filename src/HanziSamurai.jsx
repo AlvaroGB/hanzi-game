@@ -12687,9 +12687,11 @@ export default function HanziSamurai() {
             .visions-back-scroll { scrollbar-width: none; -ms-overflow-style: none; }
             .visions-back-scroll::-webkit-scrollbar { display: none; }
           `}</style>
-          {/* Ink-wash 幻 background glyph */}
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none" aria-hidden="true" style={{ zIndex: 0 }}>
-            <span style={{ fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif", fontSize: 'clamp(200px, 50vw, 360px)', color: 'rgba(217,169,78,0.06)', lineHeight: 1, userSelect: 'none', animation: 'fadeIn 1.4s ease-out' }}>幻</span>
+          {/* Great Wall silhouette background — decorative */}
+          <div className="absolute inset-0 flex items-end justify-center pointer-events-none select-none overflow-hidden" aria-hidden="true" style={{ zIndex: 0, opacity: 0.06 }}>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 200" preserveAspectRatio="xMidYMid meet" width="100%" style={{ display: 'block' }}>
+              <path d="M0,180 L0,140 L15,140 L15,120 L25,120 L25,110 L35,110 L35,120 L45,120 L45,140 L60,140 Q80,130 100,118 L100,105 L110,105 L110,95 L120,95 L120,85 L130,85 L130,95 L140,95 L140,105 L155,105 Q175,98 195,88 L195,75 L205,75 L205,65 L215,65 L215,55 L225,55 L225,65 L235,65 L235,75 L250,75 Q270,72 290,70 L290,58 L300,58 L300,48 L310,48 L310,38 L320,38 L320,48 L330,48 L330,58 L345,58 Q365,60 385,65 L385,52 L395,52 L395,42 L405,42 L405,32 L415,32 L415,42 L425,42 L425,52 L440,52 Q460,58 480,68 L480,55 L490,55 L490,45 L500,45 L500,35 L510,35 L510,45 L520,45 L520,55 L535,55 Q555,65 575,78 L575,65 L585,65 L585,55 L595,55 L595,45 L605,45 L605,55 L615,55 L615,65 L630,65 Q650,75 670,88 L670,75 L680,75 L680,65 L690,65 L690,55 L700,55 L700,65 L710,65 L710,75 L725,75 Q745,85 765,98 L765,88 L775,88 L775,78 L785,78 L785,90 L800,95 L800,200 L0,200 Z" fill="#c8a87a"/>
+            </svg>
           </div>
           {/* Header */}
           <div className="px-4 md:px-8 lg:px-10 py-3 md:py-4 border-b border-amber-900/20 shrink-0 relative z-10">
@@ -12828,9 +12830,11 @@ export default function HanziSamurai() {
 
       return (
         <div className="w-screen flex flex-col relative overflow-hidden" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh', background: '#0f0a06', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
-          {/* Ink-wash 完 background glyph */}
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none" aria-hidden="true" style={{ zIndex: 0 }}>
-            <span style={{ fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif", fontSize: 'clamp(180px, 45vw, 320px)', color: 'rgba(139,92,246,0.06)', lineHeight: 1, userSelect: 'none' }}>完</span>
+          {/* Great Wall silhouette background — decorative */}
+          <div className="absolute inset-0 flex items-end justify-center pointer-events-none select-none overflow-hidden" aria-hidden="true" style={{ zIndex: 0, opacity: 0.06 }}>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 200" preserveAspectRatio="xMidYMid meet" width="100%" style={{ display: 'block' }}>
+              <path d="M0,180 L0,140 L15,140 L15,120 L25,120 L25,110 L35,110 L35,120 L45,120 L45,140 L60,140 Q80,130 100,118 L100,105 L110,105 L110,95 L120,95 L120,85 L130,85 L130,95 L140,95 L140,105 L155,105 Q175,98 195,88 L195,75 L205,75 L205,65 L215,65 L215,55 L225,55 L225,65 L235,65 L235,75 L250,75 Q270,72 290,70 L290,58 L300,58 L300,48 L310,48 L310,38 L320,38 L320,48 L330,48 L330,58 L345,58 Q365,60 385,65 L385,52 L395,52 L395,42 L405,42 L405,32 L415,32 L415,42 L425,42 L425,52 L440,52 Q460,58 480,68 L480,55 L490,55 L490,45 L500,45 L500,35 L510,35 L510,45 L520,45 L520,55 L535,55 Q555,65 575,78 L575,65 L585,65 L585,55 L595,55 L595,45 L605,45 L605,55 L615,55 L615,65 L630,65 Q650,75 670,88 L670,75 L680,75 L680,65 L690,65 L690,55 L700,55 L700,65 L710,65 L710,75 L725,75 Q745,85 765,98 L765,88 L775,88 L775,78 L785,78 L785,90 L800,95 L800,200 L0,200 Z" fill="#c8a87a"/>
+            </svg>
           </div>
           {/* Header */}
           <div className="px-4 md:px-8 lg:px-10 pt-2 pb-1.5 md:pt-3 md:pb-2 border-b border-amber-900/20 shrink-0 relative z-10">
@@ -13079,9 +13083,11 @@ export default function HanziSamurai() {
               <div className="h-full transition-all duration-300" style={{ width: `${progress * 100}%`, background: 'linear-gradient(90deg, #92400e, #d97706)' }} />
             </div>
           </div>
-          {/* Ink-wash background glyph */}
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none" aria-hidden="true" style={{ zIndex: 0 }}>
-            <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(217,169,78,0.04)', lineHeight: 1, userSelect: 'none' }}>{currentVocab.hanzi[0]}</span>
+          {/* Great Wall silhouette background — decorative */}
+          <div className="absolute inset-0 flex items-end justify-center pointer-events-none select-none overflow-hidden" aria-hidden="true" style={{ zIndex: 0, opacity: 0.04 }}>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 200" preserveAspectRatio="xMidYMid meet" width="100%" style={{ display: 'block' }}>
+              <path d="M0,180 L0,140 L15,140 L15,120 L25,120 L25,110 L35,110 L35,120 L45,120 L45,140 L60,140 Q80,130 100,118 L100,105 L110,105 L110,95 L120,95 L120,85 L130,85 L130,95 L140,95 L140,105 L155,105 Q175,98 195,88 L195,75 L205,75 L205,65 L215,65 L215,55 L225,55 L225,65 L235,65 L235,75 L250,75 Q270,72 290,70 L290,58 L300,58 L300,48 L310,48 L310,38 L320,38 L320,48 L330,48 L330,58 L345,58 Q365,60 385,65 L385,52 L395,52 L395,42 L405,42 L405,32 L415,32 L415,42 L425,42 L425,52 L440,52 Q460,58 480,68 L480,55 L490,55 L490,45 L500,45 L500,35 L510,35 L510,45 L520,45 L520,55 L535,55 Q555,65 575,78 L575,65 L585,65 L585,55 L595,55 L595,45 L605,45 L605,55 L615,55 L615,65 L630,65 Q650,75 670,88 L670,75 L680,75 L680,65 L690,65 L690,55 L700,55 L700,65 L710,65 L710,75 L725,75 Q745,85 765,98 L765,88 L775,88 L775,78 L785,78 L785,90 L800,95 L800,200 L0,200 Z" fill="#c8a87a"/>
+            </svg>
           </div>
           {/* Card area */}
           <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
@@ -13119,9 +13125,11 @@ export default function HanziSamurai() {
               <div className="h-full transition-all duration-300" style={{ width: `${progress * 100}%`, background: 'linear-gradient(90deg, #92400e, #d97706)' }} />
             </div>
           </div>
-          {/* Ink-wash background glyph */}
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none" aria-hidden="true" style={{ zIndex: 0 }}>
-            <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(217,169,78,0.04)', lineHeight: 1, userSelect: 'none' }}>{currentVocab.hanzi[0]}</span>
+          {/* Great Wall silhouette background — decorative */}
+          <div className="absolute inset-0 flex items-end justify-center pointer-events-none select-none overflow-hidden" aria-hidden="true" style={{ zIndex: 0, opacity: 0.04 }}>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 200" preserveAspectRatio="xMidYMid meet" width="100%" style={{ display: 'block' }}>
+              <path d="M0,180 L0,140 L15,140 L15,120 L25,120 L25,110 L35,110 L35,120 L45,120 L45,140 L60,140 Q80,130 100,118 L100,105 L110,105 L110,95 L120,95 L120,85 L130,85 L130,95 L140,95 L140,105 L155,105 Q175,98 195,88 L195,75 L205,75 L205,65 L215,65 L215,55 L225,55 L225,65 L235,65 L235,75 L250,75 Q270,72 290,70 L290,58 L300,58 L300,48 L310,48 L310,38 L320,38 L320,48 L330,48 L330,58 L345,58 Q365,60 385,65 L385,52 L395,52 L395,42 L405,42 L405,32 L415,32 L415,42 L425,42 L425,52 L440,52 Q460,58 480,68 L480,55 L490,55 L490,45 L500,45 L500,35 L510,35 L510,45 L520,45 L520,55 L535,55 Q555,65 575,78 L575,65 L585,65 L585,55 L595,55 L595,45 L605,45 L605,55 L615,55 L615,65 L630,65 Q650,75 670,88 L670,75 L680,75 L680,65 L690,65 L690,55 L700,55 L700,65 L710,65 L710,75 L725,75 Q745,85 765,98 L765,88 L775,88 L775,78 L785,78 L785,90 L800,95 L800,200 L0,200 Z" fill="#c8a87a"/>
+            </svg>
           </div>
           {/* Card area */}
           <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
@@ -13213,9 +13221,11 @@ export default function HanziSamurai() {
               <div className="h-full transition-all duration-300" style={{ width: `${progress * 100}%`, background: 'linear-gradient(90deg, #92400e, #d97706)' }} />
             </div>
           </div>
-          {/* Ink-wash background glyph */}
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none" aria-hidden="true" style={{ zIndex: 0 }}>
-            <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(217,169,78,0.04)', lineHeight: 1, userSelect: 'none' }}>{radicalDisplay}</span>
+          {/* Great Wall silhouette background — decorative */}
+          <div className="absolute inset-0 flex items-end justify-center pointer-events-none select-none overflow-hidden" aria-hidden="true" style={{ zIndex: 0, opacity: 0.04 }}>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 200" preserveAspectRatio="xMidYMid meet" width="100%" style={{ display: 'block' }}>
+              <path d="M0,180 L0,140 L15,140 L15,120 L25,120 L25,110 L35,110 L35,120 L45,120 L45,140 L60,140 Q80,130 100,118 L100,105 L110,105 L110,95 L120,95 L120,85 L130,85 L130,95 L140,95 L140,105 L155,105 Q175,98 195,88 L195,75 L205,75 L205,65 L215,65 L215,55 L225,55 L225,65 L235,65 L235,75 L250,75 Q270,72 290,70 L290,58 L300,58 L300,48 L310,48 L310,38 L320,38 L320,48 L330,48 L330,58 L345,58 Q365,60 385,65 L385,52 L395,52 L395,42 L405,42 L405,32 L415,32 L415,42 L425,42 L425,52 L440,52 Q460,58 480,68 L480,55 L490,55 L490,45 L500,45 L500,35 L510,35 L510,45 L520,45 L520,55 L535,55 Q555,65 575,78 L575,65 L585,65 L585,55 L595,55 L595,45 L605,45 L605,55 L615,55 L615,65 L630,65 Q650,75 670,88 L670,75 L680,75 L680,65 L690,65 L690,55 L700,55 L700,65 L710,65 L710,75 L725,75 Q745,85 765,98 L765,88 L775,88 L775,78 L785,78 L785,90 L800,95 L800,200 L0,200 Z" fill="#c8a87a"/>
+            </svg>
           </div>
           {/* Card area */}
           <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
@@ -14107,12 +14117,12 @@ export default function HanziSamurai() {
           );
         })()}
 
-        {/* Ink-wash background glyph — current card's hanzi at ~8% opacity */}
-        {currentVocab?.hanzi && !currentVocab._grammarRule && (
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none overflow-hidden" aria-hidden="true" style={{ zIndex: 0 }}>
-            <span style={{ fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(217,169,78,0.055)', lineHeight: 1, userSelect: 'none', transition: 'opacity 0.3s' }}>{currentVocab.hanzi[0]}</span>
-          </div>
-        )}
+        {/* Great Wall silhouette background — decorative */}
+        <div className="absolute inset-0 flex items-end justify-center pointer-events-none select-none overflow-hidden" aria-hidden="true" style={{ zIndex: 0, opacity: 0.055 }}>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 200" preserveAspectRatio="xMidYMid meet" width="100%" style={{ display: 'block' }}>
+            <path d="M0,180 L0,140 L15,140 L15,120 L25,120 L25,110 L35,110 L35,120 L45,120 L45,140 L60,140 Q80,130 100,118 L100,105 L110,105 L110,95 L120,95 L120,85 L130,85 L130,95 L140,95 L140,105 L155,105 Q175,98 195,88 L195,75 L205,75 L205,65 L215,65 L215,55 L225,55 L225,65 L235,65 L235,75 L250,75 Q270,72 290,70 L290,58 L300,58 L300,48 L310,48 L310,38 L320,38 L320,48 L330,48 L330,58 L345,58 Q365,60 385,65 L385,52 L395,52 L395,42 L405,42 L405,32 L415,32 L415,42 L425,42 L425,52 L440,52 Q460,58 480,68 L480,55 L490,55 L490,45 L500,45 L500,35 L510,35 L510,45 L520,45 L520,55 L535,55 Q555,65 575,78 L575,65 L585,65 L585,55 L595,55 L595,45 L605,45 L605,55 L615,55 L615,65 L630,65 Q650,75 670,88 L670,75 L680,75 L680,65 L690,65 L690,55 L700,55 L700,65 L710,65 L710,75 L725,75 Q745,85 765,98 L765,88 L775,88 L775,78 L785,78 L785,90 L800,95 L800,200 L0,200 Z" fill="#c8a87a"/>
+          </svg>
+        </div>
 
         {/* Card area */}
         <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
