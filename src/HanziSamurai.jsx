@@ -13869,7 +13869,7 @@ export default function HanziSamurai() {
                           border: isCurrent ? `2px solid ${accent}50` : `1px solid ${isPast ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.03)'}`,
                           boxShadow: isCurrent ? `0 0 24px ${accent}18, inset 0 0 16px ${accent}08` : 'none',
                           opacity: isUpcoming ? 0.45 : 1,
-                          transform: isCurrent ? 'scale(1.02)' : 'scale(1)',
+                          transform: 'scale(1)',
                         }}
                       >
                         {/* Status icon */}
