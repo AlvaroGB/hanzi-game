@@ -13791,7 +13791,7 @@ export default function HanziSamurai() {
 
           return (
             <div
-              className="absolute inset-0 z-40 flex flex-col items-center justify-center select-none"
+              className="absolute inset-0 z-40 overflow-hidden select-none"
               style={{ background: 'linear-gradient(165deg, #1a1028 0%, #0f0a06 40%, #12080a 70%, #1a1028 100%)', animation: 'fadeIn 0.35s ease-out' }}
             >
               {/* Animated background particles */}
@@ -13810,8 +13810,14 @@ export default function HanziSamurai() {
                 })}
               </div>
 
+              {/* Scrollable inner wrapper — centers when content fits, scrolls when it doesn't */}
+              <div className="absolute inset-0 overflow-y-auto overflow-x-hidden">
+                <div className="min-h-full flex flex-col items-center justify-center py-8 px-4">
+                  {/* Content column — capped width for desktop */}
+                  <div className="relative z-10 w-full max-w-2xl mx-auto flex flex-col items-center">
+
               {/* Header */}
-              <div className="relative z-10 text-center mb-6 md:mb-8">
+              <div className="text-center mb-6 md:mb-8">
                 <p className="text-[10px] md:text-xs tracking-[0.3em] uppercase mb-2"
                   style={{ color: '#6a5a4a', fontFamily: "'Cinzel', serif" }}>
                   {isFirstView ? 'Session Plan' : 'Progress'}
@@ -13828,8 +13834,8 @@ export default function HanziSamurai() {
                 )}
               </div>
 
-              {/* Drill timeline */}
-              <div className="relative z-10 flex flex-col gap-0 w-full max-w-xs md:max-w-sm px-4">
+              {/* Drill timeline — scrollable if many drills */}
+              <div className="flex flex-col gap-0 w-full max-w-sm lg:max-w-md overflow-y-auto" style={{ maxHeight: '55vh', scrollbarWidth: 'none' }}>
                 {visionsBatches.map((batch, i) => {
                   const [icon, label] = _modeLabels[batch.mode] || ['✨', batch.mode];
                   const accent = _modeColors[batch.mode] || '#c8a050';
@@ -13905,7 +13911,7 @@ export default function HanziSamurai() {
 
               {/* Begin / Continue button */}
               <button
-                className="relative z-10 mt-8 px-10 py-3.5 rounded-xl font-bold text-sm tracking-wider uppercase transition-all hover:brightness-110 active:scale-95"
+                className="mt-8 px-10 py-3.5 rounded-xl font-bold text-sm tracking-wider uppercase transition-all hover:brightness-110 active:scale-95"
                 style={{
                   background: `linear-gradient(135deg, ${_modeColors[visionsBatches[currentBatchIdx]?.mode] || '#c8a050'}35, ${_modeColors[visionsBatches[currentBatchIdx]?.mode] || '#c8a050'}15)`,
                   border: `2px solid ${_modeColors[visionsBatches[currentBatchIdx]?.mode] || '#c8a050'}60`,
@@ -13924,7 +13930,7 @@ export default function HanziSamurai() {
 
               {/* Back to menu */}
               <button
-                className="relative z-10 mt-3 text-[11px] tracking-wider uppercase"
+                className="mt-3 text-[11px] tracking-wider uppercase"
                 style={{ color: '#4a3a2a', background: 'none', border: 'none', fontFamily: "'Cinzel', serif", animation: 'fadeIn 0.4s ease-out 0.7s both' }}
                 onClick={() => { setVisionsSessionPlan(false); setVisionsMode(null); setVisionsSmartMix(false); }}
               >
@@ -13936,6 +13942,10 @@ export default function HanziSamurai() {
                 @keyframes fadeInUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
                 @keyframes drawCheck { from { stroke-dasharray: 20; stroke-dashoffset: 20; } to { stroke-dasharray: 20; stroke-dashoffset: 0; } }
               `}</style>
+
+                  </div>{/* /content column */}
+                </div>{/* /min-h-full centering wrapper */}
+              </div>{/* /scrollable inner */}
             </div>
           );
         })()}
