@@ -13944,7 +13944,7 @@ export default function HanziSamurai() {
                           background: isCurrent ? `${accent}15` : (isPast ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.01)'),
                           border: isCurrent ? `2px solid ${accent}50` : `1px solid ${isPast ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.03)'}`,
                           boxShadow: isCurrent ? `0 0 24px ${accent}18, inset 0 0 16px ${accent}08` : 'none',
-                          opacity: isUpcoming ? 0.45 : 1,
+                          opacity: isUpcoming ? 0.82 : 1,
                           transform: 'scale(1)',
                         }}
                       >
@@ -13968,12 +13968,12 @@ export default function HanziSamurai() {
                         {/* Label + card count */}
                         <div className="flex-1 min-w-0">
                           <p className="font-semibold text-sm lg:text-base truncate"
-                            style={{ color: isDone || isPast ? `${accent}aa` : (isCurrent ? accent : '#6a5a4a'),
+                            style={{ color: isDone || isPast ? `${accent}aa` : (isCurrent ? accent : '#b8a890'),
                               textDecoration: isDone || isPast ? 'line-through' : 'none',
                               textDecorationColor: `${accent}40` }}>
                             {label}
                           </p>
-                          <p className="text-[11px] lg:text-sm" style={{ color: isCurrent ? '#8a7a6a' : '#4a3a2a' }}>
+                          <p className="text-[11px] lg:text-sm" style={{ color: isCurrent ? '#a09080' : '#8a7a6a' }}>
                             {isDone || isPast ? `${batch.count} cards done` : `${batch.count} card${batch.count !== 1 ? 's' : ''}`}
                           </p>
                         </div>
