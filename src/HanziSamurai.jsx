@@ -8746,7 +8746,7 @@ export default function HanziSamurai() {
                     }
                   }
                 })}
-                className={`w-full text-left px-3 lg:px-5 xl:px-6 rounded-lg font-bold transition-all ${isPortrait ? 'py-3' : 'py-2.5 lg:py-3.5 xl:py-4'}`}
+                className={`w-full text-left px-3 lg:px-5 xl:px-6 rounded-lg font-bold transition-all mt-6 lg:mt-8 ${isPortrait ? 'py-3' : 'py-2.5 lg:py-3.5 xl:py-4'}`}
                 style={{
                   background: recommendation.mode === 'visions'
                     ? 'linear-gradient(135deg, #2a1a4a, #3a2060)'
