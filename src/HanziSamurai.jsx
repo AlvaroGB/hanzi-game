@@ -7931,9 +7931,9 @@ export default function HanziSamurai() {
     return (
       <div className="w-screen h-[100dvh] bg-slate-900 flex flex-col items-center justify-center gap-6" style={{ padding: 'calc(32px + env(safe-area-inset-top, 0px)) calc(32px + env(safe-area-inset-right, 0px)) calc(32px + env(safe-area-inset-bottom, 0px)) calc(32px + env(safe-area-inset-left, 0px))' }}>
         <div className="text-center">
-          <h1 className="text-4xl md:text-5xl font-bold text-amber-400 mb-2" style={{ textShadow: '0 0 30px rgba(255,200,0,0.5)' }}>汉字侠</h1>
-          <p className="text-amber-200 text-lg">Hanzi Samurai</p>
-          <p className="text-stone-500 text-sm mt-1">HSK 1–3 and Beyond • <SlotCounter target={ALL_VOCAB.length} duration={1400} /> Meanings</p>
+          <h1 className="text-4xl md:text-5xl lg:text-7xl xl:text-8xl font-bold text-amber-400 mb-2" style={{ textShadow: '0 0 30px rgba(255,200,0,0.5)' }}>汉字侠</h1>
+          <p className="text-amber-200 text-lg lg:text-2xl xl:text-3xl">Hanzi Samurai</p>
+          <p className="text-stone-500 text-sm lg:text-base mt-1">HSK 1–3 and Beyond • <SlotCounter target={ALL_VOCAB.length} duration={1400} /> Meanings</p>
         </div>
         <button
           onClick={() => {
@@ -9991,9 +9991,9 @@ export default function HanziSamurai() {
                               const unlockedBefore = allIds.slice(0, thisIdx + 1).filter(id => srsMap[id]?.lastSeen > 0).length;
                               return <span className="absolute top-0.5 right-1 text-[7px] md:text-xs lg:text-sm text-amber-500/70 font-mono">{unlockedBefore}/{unlockedCount}</span>;
                             })()}
-                            <div className={`font-bold leading-tight ${studied ? 'text-white' : 'text-stone-500'} ${v.hanzi.length <= 2 ? 'text-xl md:text-3xl lg:text-4xl' : v.hanzi.length === 3 ? 'text-base md:text-2xl lg:text-3xl' : 'text-sm md:text-xl lg:text-2xl'}`}>{v.hanzi}</div>
-                            <div className={`text-xs md:text-base lg:text-lg leading-tight truncate ${studied ? 'text-amber-300' : 'text-stone-600'}`}>{v.pinyin}</div>
-                            <div className={`text-[10px] md:text-sm lg:text-base leading-tight truncate ${studied ? 'text-stone-400' : 'text-stone-600'}`}>{v.english}</div>
+                            <div className={`font-bold leading-tight ${studied ? 'text-white' : 'text-stone-500'} ${v.hanzi.length <= 2 ? 'text-xl md:text-3xl lg:text-4xl xl:text-5xl' : v.hanzi.length === 3 ? 'text-base md:text-2xl lg:text-3xl xl:text-4xl' : 'text-sm md:text-xl lg:text-2xl xl:text-3xl'}`}>{v.hanzi}</div>
+                            <div className={`text-xs md:text-base lg:text-lg xl:text-xl leading-tight truncate ${studied ? 'text-amber-300' : 'text-stone-600'}`}>{v.pinyin}</div>
+                            <div className={`text-[10px] md:text-sm lg:text-base xl:text-lg leading-tight truncate ${studied ? 'text-stone-400' : 'text-stone-600'}`}>{v.english}</div>
                             {!studied && (
                               <div className="text-stone-600 text-[7px] md:text-xs lg:text-sm mt-0.5">tap to unlock</div>
                             )}
@@ -10537,10 +10537,10 @@ export default function HanziSamurai() {
                 <div className="shrink-0 border-b border-stone-700/40 px-3 md:px-4 lg:px-5 py-2 md:py-3">
                   {/* Header row: hanzi + info + close */}
                   <div className="flex items-center gap-2 md:gap-3 lg:gap-3 mb-2 md:mb-2.5">
-                    {fontReady && <div className={`text-white font-bold leading-none shrink-0 ${dv.hanzi.length <= 2 ? 'text-3xl md:text-5xl lg:text-6xl' : 'text-2xl md:text-4xl lg:text-5xl'}`} style={{ fontFamily: "'Noto Serif SC', serif" }}>{dv.hanzi}</div>}
+                    {fontReady && <div className={`text-white font-bold leading-none shrink-0 ${dv.hanzi.length <= 2 ? 'text-3xl md:text-5xl lg:text-6xl xl:text-7xl' : 'text-2xl md:text-4xl lg:text-5xl xl:text-6xl'}`} style={{ fontFamily: "'Noto Serif SC', serif" }}>{dv.hanzi}</div>}
                     <div className="flex-1 min-w-0">
-                      <div className="text-sm md:text-xl lg:text-2xl text-amber-300 font-medium leading-tight">{dv.pinyin}</div>
-                      <div className="text-xs md:text-base lg:text-lg text-stone-400 leading-tight">{dv.english}</div>
+                      <div className="text-sm md:text-xl lg:text-2xl xl:text-3xl text-amber-300 font-medium leading-tight">{dv.pinyin}</div>
+                      <div className="text-xs md:text-base lg:text-lg xl:text-xl text-stone-400 leading-tight">{dv.english}</div>
                     </div>
                     <button onClick={() => speakChinese(dv.hanzi)} className="shrink-0 w-6 h-6 md:w-9 md:h-9 lg:w-11 lg:h-11 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-xs md:text-base lg:text-lg transition-colors">🔊</button>
                     <button onClick={() => { setFeedbackSource('vocab'); setFeedbackCardCtx(`[${dv.id}] ${dv.hanzi} — ${dv.english}`); setFeedbackText(''); setFeedbackSent(false); setShowFeedback(true); }} className="shrink-0 w-6 h-6 md:w-9 md:h-9 lg:w-11 lg:h-11 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-[10px] md:text-sm lg:text-base transition-colors" title="Report issue with this word">💬</button>
@@ -12143,8 +12143,8 @@ export default function HanziSamurai() {
                     <div className="flex items-center gap-3 lg:gap-4">
                       {fontReady && <div className={`text-white font-bold leading-none shrink-0 ${currentWord.hanzi.length <= 2 ? 'text-3xl md:text-5xl lg:text-6xl' : currentWord.hanzi.length === 3 ? 'text-2xl md:text-4xl lg:text-5xl' : 'text-xl md:text-3xl lg:text-4xl'}`} style={{ fontFamily: "'Zhi Mang Xing', cursive", letterSpacing: currentWord.hanzi.length >= 3 ? '0.05em' : '0' }}>{currentWord.hanzi}</div>}
                       <div className="flex-1 min-w-0">
-                        <div className="text-base md:text-xl lg:text-2xl text-green-300 font-medium leading-tight">{currentWord.pinyin}</div>
-                        <div className="text-xs md:text-base lg:text-lg text-stone-400 leading-tight truncate">{currentWord.english}</div>
+                        <div className="text-base md:text-xl lg:text-2xl xl:text-3xl text-green-300 font-medium leading-tight">{currentWord.pinyin}</div>
+                        <div className="text-xs md:text-base lg:text-lg xl:text-xl text-stone-400 leading-tight truncate">{currentWord.english}</div>
                         {MULTI_MEANING.has(currentWord.hanzi) && (() => {
                           const studiedAlts = HANZI_TO_IDS[currentWord.hanzi]
                             .filter(id => id !== currentWord.id && srsMap[id]?.lastSeen > 0)
@@ -12576,7 +12576,7 @@ export default function HanziSamurai() {
     };
 
     const showFullBack = isPortrait || !isMobile || isTablet;
-    const cardHeight = isPortrait ? 'min(60vh, 500px)' : isTablet ? 'min(65vh, 480px)' : isMobile ? 'min(50vh, 340px)' : 'min(70vh, 600px)';
+    const cardHeight = isPortrait ? 'min(60vh, 500px)' : isTablet ? 'min(65vh, 480px)' : isMobile ? 'min(50vh, 340px)' : 'min(70vh, 680px)';
 
     const sessionDone = visionsResults.length >= visionsCards.length && visionsCards.length > 0;
     const currentVocab = visionsCards[visionsIndex] || null;
@@ -12632,7 +12632,7 @@ export default function HanziSamurai() {
             </div>
           </div>
           {/* Mode cards */}
-          <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 lg:px-10 gap-3 md:gap-4 max-w-lg lg:max-w-2xl mx-auto w-full relative z-10">
+          <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 lg:px-10 gap-3 md:gap-4 max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
             <p className="text-amber-400/40 text-[10px] md:text-xs mb-2 tracking-widest uppercase" style={{ fontFamily: "'Cinzel', serif" }}>Choose your training mode</p>
             {/* Smart Mix — primary option */}
             {totalSmartCards > 0 && (
@@ -12957,8 +12957,8 @@ export default function HanziSamurai() {
                 </button>
                 <div className="flex items-center gap-2.5">
                   <span className="text-lg md:text-xl lg:text-2xl">👁️</span>
-                  <span className="text-sm md:text-base lg:text-lg font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: '#d9a94e' }}>Collocation</span>
-                  <span className="text-xs md:text-sm font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.12)', color: 'rgba(217,169,78,0.8)' }}>
+                  <span className="text-sm md:text-base lg:text-xl xl:text-2xl font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: '#d9a94e' }}>Collocation</span>
+                  <span className="text-xs md:text-sm lg:text-base font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.12)', color: 'rgba(217,169,78,0.8)' }}>
                     {batchAnswered}/{batchTotal}
                   </span>
                 </div>
@@ -12971,7 +12971,7 @@ export default function HanziSamurai() {
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none" aria-hidden="true" style={{ zIndex: 0 }}>
             <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(217,169,78,0.04)', lineHeight: 1, userSelect: 'none' }}>{currentVocab.hanzi[0]}</span>
           </div>
-          <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 lg:px-10 max-w-lg lg:max-w-2xl mx-auto w-full relative z-10">
+          <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 lg:px-10 max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
             <CollocationCard
               key={visionsIndex}
               card={currentVocab}
@@ -12995,8 +12995,8 @@ export default function HanziSamurai() {
                 </button>
                 <div className="flex items-center gap-2.5">
                   <span className="text-lg md:text-xl lg:text-2xl">👁️</span>
-                  <span className="text-sm md:text-base lg:text-lg font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: '#d9a94e' }}>In Context</span>
-                  <span className="text-xs md:text-sm font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.12)', color: 'rgba(217,169,78,0.8)' }}>
+                  <span className="text-sm md:text-base lg:text-xl xl:text-2xl font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: '#d9a94e' }}>In Context</span>
+                  <span className="text-xs md:text-sm lg:text-base font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.12)', color: 'rgba(217,169,78,0.8)' }}>
                     {batchAnswered}/{batchTotal}
                   </span>
                 </div>
@@ -13012,7 +13012,7 @@ export default function HanziSamurai() {
             <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(217,169,78,0.04)', lineHeight: 1, userSelect: 'none' }}>{currentVocab.hanzi[0]}</span>
           </div>
           {/* Card area */}
-          <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 lg:px-10 max-w-lg lg:max-w-2xl mx-auto w-full relative z-10">
+          <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 lg:px-10 max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
             <ContextCard
               key={visionsIndex}
               card={currentVocab}
@@ -13035,8 +13035,8 @@ export default function HanziSamurai() {
                 </button>
                 <div className="flex items-center gap-2.5">
                   <span className="text-lg md:text-xl lg:text-2xl">👁️</span>
-                  <span className="text-sm md:text-base lg:text-lg font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: '#d9a94e' }}>Spot Difference</span>
-                  <span className="text-xs md:text-sm font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.12)', color: 'rgba(217,169,78,0.8)' }}>
+                  <span className="text-sm md:text-base lg:text-xl xl:text-2xl font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: '#d9a94e' }}>Spot Difference</span>
+                  <span className="text-xs md:text-sm lg:text-base font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.12)', color: 'rgba(217,169,78,0.8)' }}>
                     {batchAnswered}/{batchTotal}
                   </span>
                 </div>
@@ -13052,7 +13052,7 @@ export default function HanziSamurai() {
             <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(217,169,78,0.04)', lineHeight: 1, userSelect: 'none' }}>{currentVocab.hanzi[0]}</span>
           </div>
           {/* Card area */}
-          <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 lg:px-10 max-w-lg lg:max-w-2xl mx-auto w-full relative z-10">
+          <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 lg:px-10 max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
             <CharDiscCard
               key={visionsIndex}
               card={currentVocab}
@@ -13076,8 +13076,8 @@ export default function HanziSamurai() {
                 </button>
                 <div className="flex items-center gap-2.5">
                   <span className="text-lg md:text-xl lg:text-2xl">✍️</span>
-                  <span className="text-sm md:text-base lg:text-lg font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: 'rgb(167,139,250)' }}>Writing</span>
-                  <span className="text-xs md:text-sm font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(167,139,250,0.12)', color: 'rgba(167,139,250,0.8)' }}>
+                  <span className="text-sm md:text-base lg:text-xl xl:text-2xl font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: 'rgb(167,139,250)' }}>Writing</span>
+                  <span className="text-xs md:text-sm lg:text-base font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(167,139,250,0.12)', color: 'rgba(167,139,250,0.8)' }}>
                     {batchAnswered}/{batchTotal}
                   </span>
                 </div>
@@ -13088,7 +13088,7 @@ export default function HanziSamurai() {
             </div>
           </div>
           {/* Card */}
-          <div className="flex-1 flex items-center justify-center px-4 md:px-8 max-w-lg lg:max-w-2xl mx-auto w-full">
+          <div className="flex-1 flex items-center justify-center px-4 md:px-8 max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full">
             <div
               className="w-full rounded-2xl"
               style={{
@@ -13129,8 +13129,8 @@ export default function HanziSamurai() {
                 </button>
                 <div className="flex items-center gap-2.5">
                   <span className="text-lg md:text-xl lg:text-2xl">👁️</span>
-                  <span className="text-sm md:text-base lg:text-lg font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: '#d9a94e' }}>Components</span>
-                  <span className="text-xs md:text-sm font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.12)', color: 'rgba(217,169,78,0.8)' }}>
+                  <span className="text-sm md:text-base lg:text-xl xl:text-2xl font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: '#d9a94e' }}>Components</span>
+                  <span className="text-xs md:text-sm lg:text-base font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.12)', color: 'rgba(217,169,78,0.8)' }}>
                     {batchAnswered}/{batchTotal}
                   </span>
                 </div>
@@ -13146,7 +13146,7 @@ export default function HanziSamurai() {
             <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(217,169,78,0.04)', lineHeight: 1, userSelect: 'none' }}>{radicalDisplay}</span>
           </div>
           {/* Card area */}
-          <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 lg:px-10 max-w-lg lg:max-w-2xl mx-auto w-full relative z-10">
+          <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 lg:px-10 max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
             <RadicalQuizCard
               key={visionsIndex}
               card={currentVocab}
@@ -13170,8 +13170,8 @@ export default function HanziSamurai() {
                 </button>
                 <div className="flex items-center gap-2.5">
                   <span className="text-lg md:text-xl lg:text-2xl">👁️</span>
-                  <span className="text-sm md:text-base lg:text-lg font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: '#d9a94e' }}>Phonetics</span>
-                  <span className="text-xs md:text-sm font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.12)', color: 'rgba(217,169,78,0.8)' }}>
+                  <span className="text-sm md:text-base lg:text-xl xl:text-2xl font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: '#d9a94e' }}>Phonetics</span>
+                  <span className="text-xs md:text-sm lg:text-base font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.12)', color: 'rgba(217,169,78,0.8)' }}>
                     {batchAnswered}/{batchTotal}
                   </span>
                 </div>
@@ -13183,7 +13183,7 @@ export default function HanziSamurai() {
             </div>
           </div>
           {/* Card area */}
-          <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 lg:px-10 max-w-lg lg:max-w-2xl mx-auto w-full">
+          <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 lg:px-10 max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full">
             <PhoneticsDrillCard
               key={visionsIndex}
               card={currentVocab._phonCard}
@@ -13378,7 +13378,7 @@ export default function HanziSamurai() {
     );
 
     // Determine front/back content based on mode
-    const hanziSizeClass = currentVocab.hanzi.length <= 2 ? 'text-4xl md:text-6xl lg:text-7xl' : currentVocab.hanzi.length === 3 ? 'text-3xl md:text-5xl lg:text-6xl' : 'text-2xl md:text-4xl lg:text-5xl';
+    const hanziSizeClass = currentVocab.hanzi.length <= 2 ? 'text-4xl md:text-6xl lg:text-7xl xl:text-8xl' : currentVocab.hanzi.length === 3 ? 'text-3xl md:text-5xl lg:text-6xl xl:text-7xl' : 'text-2xl md:text-4xl lg:text-5xl xl:text-6xl';
     const ziUnlocked = srsMap['字']?.lastSeen > 0;
     const charCountHint = `Has ${currentVocab.hanzi.length} hanzi.`;
     let frontContent, backContent;
@@ -13386,8 +13386,8 @@ export default function HanziSamurai() {
       frontContent = (
         <div className="text-center px-6 relative w-full h-full flex flex-col items-center justify-center">
           {frontBadges}
-          <p className="text-xs md:text-sm mb-3 uppercase tracking-widest" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif", opacity: 0.7 }}>What is this in Chinese?</p>
-          <p className="text-2xl md:text-3xl font-medium leading-relaxed" style={{ color: '#d4c4a0' }}>{currentVocab.english}</p>
+          <p className="text-xs md:text-sm lg:text-base mb-3 uppercase tracking-widest" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif", opacity: 0.7 }}>What is this in Chinese?</p>
+          <p className="text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-medium leading-relaxed" style={{ color: '#d4c4a0' }}>{currentVocab.english}</p>
           <p className="text-stone-500 text-[9px] md:text-[10px] mt-2 tracking-wider">{charCountHint}</p>
         </div>
       );
@@ -13399,8 +13399,8 @@ export default function HanziSamurai() {
             <p className={`${hanziSizeClass} font-bold`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
             <button onClick={(e) => { e.stopPropagation(); speakChinese(currentVocab.hanzi); }} className="w-7 h-7 md:w-8 md:h-8 rounded-full flex items-center justify-center shrink-0 hover:opacity-100 opacity-50 transition-all" style={{ background: 'rgba(200,160,80,0.08)', border: '1px solid rgba(200,160,80,0.15)', color: '#c8a050' }}><span className="text-xs md:text-sm">🔊</span></button>
           </div>
-          <p className="text-base md:text-xl font-medium" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
-          <p className="text-sm md:text-base mb-1" style={{ color: 'rgba(240,230,211,0.6)' }}>{currentVocab.english}{currentVocab.register && currentVocab.register !== 'informal' && <span className={`ml-1.5 text-[10px] md:text-xs px-1.5 py-0.5 rounded ${currentVocab.register === 'literary' ? 'bg-violet-900/60 text-violet-300' : 'bg-sky-900/60 text-sky-300'}`}>{currentVocab.register}</span>}</p>
+          <p className="text-base md:text-xl lg:text-2xl xl:text-3xl font-medium" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
+          <p className="text-sm md:text-base lg:text-lg xl:text-xl mb-1" style={{ color: 'rgba(240,230,211,0.6)' }}>{currentVocab.english}{currentVocab.register && currentVocab.register !== 'informal' && <span className={`ml-1.5 text-[10px] md:text-xs px-1.5 py-0.5 rounded ${currentVocab.register === 'literary' ? 'bg-violet-900/60 text-violet-300' : 'bg-sky-900/60 text-sky-300'}`}>{currentVocab.register}</span>}</p>
           {backEnrichment}
         </div>
       );
@@ -13408,7 +13408,7 @@ export default function HanziSamurai() {
       frontContent = (
         <div className="text-center px-6 relative w-full h-full flex flex-col items-center justify-center">
           {frontBadges}
-          <p className="text-xs md:text-sm mb-3 uppercase tracking-widest" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif", opacity: 0.7 }}>What does this mean?</p>
+          <p className="text-xs md:text-sm lg:text-base mb-3 uppercase tracking-widest" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif", opacity: 0.7 }}>What does this mean?</p>
           <p className={`${hanziSizeClass} font-bold`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
         </div>
       );
@@ -13420,8 +13420,8 @@ export default function HanziSamurai() {
             <p className={`${hanziSizeClass} font-bold`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
             <button onClick={(e) => { e.stopPropagation(); speakChinese(currentVocab.hanzi); }} className="w-7 h-7 md:w-8 md:h-8 rounded-full flex items-center justify-center shrink-0 hover:opacity-100 opacity-50 transition-all" style={{ background: 'rgba(200,160,80,0.08)', border: '1px solid rgba(200,160,80,0.15)', color: '#c8a050' }}><span className="text-xs md:text-sm">🔊</span></button>
           </div>
-          <p className="text-base md:text-xl font-medium" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
-          <p className="text-lg md:text-xl mb-1" style={{ color: 'rgba(240,230,211,0.6)' }}>{currentVocab.english}{currentVocab.register && currentVocab.register !== 'informal' && <span className={`ml-1.5 text-[10px] md:text-xs px-1.5 py-0.5 rounded ${currentVocab.register === 'literary' ? 'bg-violet-900/60 text-violet-300' : 'bg-sky-900/60 text-sky-300'}`}>{currentVocab.register}</span>}</p>
+          <p className="text-base md:text-xl lg:text-2xl xl:text-3xl font-medium" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
+          <p className="text-lg md:text-xl lg:text-2xl xl:text-3xl mb-1" style={{ color: 'rgba(240,230,211,0.6)' }}>{currentVocab.english}{currentVocab.register && currentVocab.register !== 'informal' && <span className={`ml-1.5 text-[10px] md:text-xs px-1.5 py-0.5 rounded ${currentVocab.register === 'literary' ? 'bg-violet-900/60 text-violet-300' : 'bg-sky-900/60 text-sky-300'}`}>{currentVocab.register}</span>}</p>
           {backEnrichment}
         </div>
       );
@@ -13431,7 +13431,7 @@ export default function HanziSamurai() {
       frontContent = (
         <div className="text-center px-6 relative w-full h-full flex flex-col items-center justify-center">
           {frontBadges}
-          <p className="text-xs md:text-sm mb-3 uppercase tracking-widest" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif", opacity: 0.7 }}>What measure word?</p>
+          <p className="text-xs md:text-sm lg:text-base mb-3 uppercase tracking-widest" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif", opacity: 0.7 }}>What measure word?</p>
           <p className={`${hanziSizeClass} font-bold mb-1`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
           <p className="text-sm md:text-base mb-3" style={{ color: '#f0e6d3' }}>{currentVocab.english?.split(/[,;]/)[0]}</p>
           <p className="text-lg md:text-xl text-teal-400/60 font-bold tracking-wide" style={{ fontFamily: "'Noto Serif SC', serif" }}>
@@ -13462,13 +13462,13 @@ export default function HanziSamurai() {
       frontContent = (
         <div className="text-center px-6 relative w-full h-full flex flex-col items-center justify-center">
           {frontBadges}
-          <p className="text-xs md:text-sm mb-3 uppercase tracking-widest" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif", opacity: 0.7 }}>What is the opposite?</p>
+          <p className="text-xs md:text-sm lg:text-base mb-3 uppercase tracking-widest" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif", opacity: 0.7 }}>What is the opposite?</p>
           <p className={`${hanziSizeClass} font-bold mb-1`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
-          <p className="text-base md:text-lg font-medium" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
-          <p className="text-sm md:text-base" style={{ color: '#f0e6d3' }}>{currentVocab.english}</p>
+          <p className="text-base md:text-lg lg:text-xl xl:text-2xl font-medium" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
+          <p className="text-sm md:text-base lg:text-lg xl:text-xl" style={{ color: '#f0e6d3' }}>{currentVocab.english}</p>
         </div>
       );
-      const antHanziSize = antVocab && antVocab.hanzi?.length <= 2 ? 'text-3xl md:text-5xl' : 'text-2xl md:text-4xl';
+      const antHanziSize = antVocab && antVocab.hanzi?.length <= 2 ? 'text-3xl md:text-5xl lg:text-6xl xl:text-7xl' : 'text-2xl md:text-4xl lg:text-5xl xl:text-6xl';
       backContent = (
         <div className="text-center w-full h-full flex flex-col items-center visions-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
           {frontBadges}
@@ -13478,7 +13478,7 @@ export default function HanziSamurai() {
           {antVocab && (
             <div className="bg-rose-900/25 border border-rose-600/30 rounded-xl px-5 py-3 mb-3">
               <p className={`${antHanziSize} font-bold mb-1`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#fca5a5' }}>{antVocab.hanzi}</p>
-              <p className="text-base md:text-lg" style={{ color: 'rgba(252,165,165,0.7)' }}>{antVocab.pinyin}</p>
+              <p className="text-base md:text-lg lg:text-xl xl:text-2xl" style={{ color: 'rgba(252,165,165,0.7)' }}>{antVocab.pinyin}</p>
               <p className="text-sm" style={{ color: 'rgba(240,230,211,0.6)' }}>{antVocab.english}</p>
             </div>
           )}
@@ -13492,9 +13492,9 @@ export default function HanziSamurai() {
       frontContent = (
         <div className="text-center px-6 relative w-full h-full flex flex-col items-center justify-center">
           {frontBadges}
-          <p className="text-xs md:text-sm mb-3 uppercase tracking-widest" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif", opacity: 0.7 }}>Fill in the blank</p>
-          <p className="text-xl md:text-2xl leading-relaxed mb-3" style={{ fontFamily: "'Noto Serif SC', serif", color: '#d4c4a0' }}>{blankedZh}</p>
-          {sentence && <p className="text-[13px] md:text-sm text-stone-300 leading-relaxed">{sentence.en}</p>}
+          <p className="text-xs md:text-sm lg:text-base mb-3 uppercase tracking-widest" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif", opacity: 0.7 }}>Fill in the blank</p>
+          <p className="text-xl md:text-2xl lg:text-3xl xl:text-4xl leading-relaxed mb-3" style={{ fontFamily: "'Noto Serif SC', serif", color: '#d4c4a0' }}>{blankedZh}</p>
+          {sentence && <p className="text-[13px] md:text-sm lg:text-base text-stone-300 leading-relaxed">{sentence.en}</p>}
           <p className="text-stone-400 text-[10px] md:text-xs mt-3 tracking-wider">{currentVocab.hanzi.length} 字</p>
         </div>
       );
@@ -13502,15 +13502,15 @@ export default function HanziSamurai() {
         <div className="text-center w-full h-full flex flex-col items-center visions-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
           {frontBadges}
           {sentence && (
-            <p className="text-lg md:text-xl text-stone-300 leading-relaxed mb-1" style={{ fontFamily: "'Noto Serif SC', serif" }}>
+            <p className="text-lg md:text-xl lg:text-2xl xl:text-3xl text-stone-300 leading-relaxed mb-1" style={{ fontFamily: "'Noto Serif SC', serif" }}>
               {highlightWordInSentence(sentence.zh, currentVocab.hanzi).map((seg, i) =>
                 seg.highlighted ? <span key={i} className="text-amber-300 font-bold">{seg.text}</span> : <span key={i}>{seg.text}</span>
               )}
             </p>
           )}
           <div className="bg-amber-900/25 border border-amber-600/30 rounded-xl px-5 py-3 mb-3 mt-1">
-            <p className="text-2xl md:text-3xl font-bold mb-1" style={{ fontFamily: "'Noto Serif SC', serif", color: '#fbbf24' }}>{currentVocab.hanzi}</p>
-            <p className="text-sm md:text-base" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
+            <p className="text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-bold mb-1" style={{ fontFamily: "'Noto Serif SC', serif", color: '#fbbf24' }}>{currentVocab.hanzi}</p>
+            <p className="text-sm md:text-base lg:text-lg xl:text-xl" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
             <p className="text-xs" style={{ color: 'rgba(240,230,211,0.6)' }}>{currentVocab.english}</p>
           </div>
           {backEnrichment}
@@ -13525,19 +13525,19 @@ export default function HanziSamurai() {
         <div className="text-center px-6 relative w-full h-full flex flex-col items-center justify-center">
           {frontBadges}
           <p className="text-xs md:text-sm mb-3 uppercase tracking-widest" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif", opacity: 0.7 }}>{ziUnlocked ? 'What does this 字 mean?' : 'What does this character mean?'}</p>
-          <p className="text-3xl md:text-5xl font-bold mb-2 tracking-wider" style={{ fontFamily: "'Noto Serif SC', serif" }}>
+          <p className="text-3xl md:text-5xl lg:text-6xl xl:text-7xl font-bold mb-2 tracking-wider" style={{ fontFamily: "'Noto Serif SC', serif" }}>
             {currentVocab.hanzi.split('').map((ch, i) => (
               <span key={i} className={breakdown && i === targetIdx ? 'underline decoration-violet-500/50 underline-offset-4' : ''} style={{ color: breakdown && i === targetIdx ? '#a78bfa' : 'rgba(240,230,211,0.3)' }}>{ch}</span>
             ))}
           </p>
-          <p className="text-sm md:text-base mt-1" style={{ color: 'rgba(240,230,211,0.5)' }}>{currentVocab.english}</p>
+          <p className="text-sm md:text-base lg:text-lg mt-1" style={{ color: 'rgba(240,230,211,0.5)' }}>{currentVocab.english}</p>
         </div>
       );
       backContent = (
         <div className="text-center w-full h-full flex flex-col items-center visions-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
           {frontBadges}
           <p className={`${hanziSizeClass} font-bold mb-2`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
-          <p className="text-sm md:text-base mb-3" style={{ color: 'rgba(240,230,211,0.6)' }}>{currentVocab.english}</p>
+          <p className="text-sm md:text-base lg:text-lg mb-3" style={{ color: 'rgba(240,230,211,0.6)' }}>{currentVocab.english}</p>
           {breakdown && (
             <div className="bg-violet-900/20 border border-violet-600/30 rounded-xl px-5 py-3 mb-3 w-full max-w-xs">
               <div className="flex items-center justify-center gap-1 flex-wrap">
@@ -13574,10 +13574,10 @@ export default function HanziSamurai() {
             </span>
           </div>
           <p className="text-xs md:text-sm mb-2 uppercase tracking-widest" style={{ color: gColor.accent, fontFamily: "'Cinzel', serif", opacity: 0.7 }}>Grammar Rule</p>
-          <p className="text-xl md:text-2xl font-bold mb-3" style={{ color: gColor.accent, fontFamily: "'Cinzel', serif" }}>
+          <p className="text-xl md:text-2xl lg:text-3xl xl:text-4xl font-bold mb-3" style={{ color: gColor.accent, fontFamily: "'Cinzel', serif" }}>
             {gData.title || (rule?.hanzi ? `${rule.hanzi} — ${gData.function}` : gData.function)}
           </p>
-          {gData.pattern && <p className="text-sm md:text-base leading-relaxed mb-2" style={{ fontFamily: "'Noto Serif SC', serif", color: 'rgba(240,230,211,0.8)' }}>{gData.pattern}</p>}
+          {gData.pattern && <p className="text-sm md:text-base lg:text-lg leading-relaxed mb-2" style={{ fontFamily: "'Noto Serif SC', serif", color: 'rgba(240,230,211,0.8)' }}>{gData.pattern}</p>}
           <p className="text-[11px] md:text-xs mt-4" style={{ color: 'rgba(240,230,211,0.3)', fontFamily: "'Cinzel', serif" }}>Flip to see explanation</p>
         </div>
       );
@@ -13588,9 +13588,9 @@ export default function HanziSamurai() {
               HSK {gHsk} {gKind === 'particle' ? '助词' : gKind === 'preposition' ? '介词' : ''}
             </span>
           </div>
-          <p className="text-base md:text-lg font-bold mb-1 mt-2" style={{ color: gColor.accent, fontFamily: "'Cinzel', serif" }}>{gData.title || rule?.hanzi}</p>
-          {gData.function && <p className="text-xs md:text-sm mb-2" style={{ color: 'rgba(240,230,211,0.6)' }}>{gData.function}</p>}
-          {gData.pattern && <p className="text-sm md:text-base mb-2 font-medium" style={{ fontFamily: "'Noto Serif SC', serif", color: 'rgba(240,230,211,0.85)' }}>{gData.pattern}</p>}
+          <p className="text-base md:text-lg lg:text-xl font-bold mb-1 mt-2" style={{ color: gColor.accent, fontFamily: "'Cinzel', serif" }}>{gData.title || rule?.hanzi}</p>
+          {gData.function && <p className="text-xs md:text-sm lg:text-base mb-2" style={{ color: 'rgba(240,230,211,0.6)' }}>{gData.function}</p>}
+          {gData.pattern && <p className="text-sm md:text-base lg:text-lg mb-2 font-medium" style={{ fontFamily: "'Noto Serif SC', serif", color: 'rgba(240,230,211,0.85)' }}>{gData.pattern}</p>}
           {gData.tip && <p className="text-xs md:text-sm leading-relaxed mb-3" style={{ color: 'rgba(240,230,211,0.45)' }}>{gData.tip}</p>}
           {gData.examples && gData.examples.length > 0 && (
             <div className="space-y-1.5 mt-auto">
@@ -13631,7 +13631,7 @@ export default function HanziSamurai() {
           <div className="text-center w-full h-full flex flex-col items-center visions-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
             {frontBadges}
             {/* Pinyin — the "answer" to a listening drill */}
-            <p className="text-3xl md:text-4xl font-medium mb-2" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
+            <p className="text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-medium mb-2" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
             <p className="text-stone-500 text-[10px] uppercase tracking-widest mb-5">
               {homophones.length > 1 ? `${homophones.length} matches — all correct` : 'your vocab'}
             </p>
@@ -13645,7 +13645,7 @@ export default function HanziSamurai() {
                     border: `1px solid ${isTarget ? 'rgba(94,234,212,0.28)' : 'rgba(120,113,108,0.18)'}`,
                     minWidth: '72px'
                   }}>
-                    <p className="text-3xl md:text-4xl font-bold mb-1" style={{ fontFamily: "'Noto Serif SC', serif", color: isTarget ? '#5eead4' : '#f5ede0' }}>{v.hanzi}</p>
+                    <p className="text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold mb-1" style={{ fontFamily: "'Noto Serif SC', serif", color: isTarget ? '#5eead4' : '#f5ede0' }}>{v.hanzi}</p>
                     <p className="text-[11px] md:text-xs leading-snug text-center max-w-[96px]" style={{ color: 'rgba(240,230,211,0.6)' }}>{v.english?.split(/[,;]/)[0]}</p>
                   </div>
                 );
@@ -13678,10 +13678,10 @@ export default function HanziSamurai() {
               {/* Icon + Title + Counter badge */}
               <div className="flex items-center gap-2.5">
                 <span className="text-lg md:text-xl lg:text-2xl">👁️</span>
-                <span className="text-sm md:text-base lg:text-lg font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: 'rgb(167,139,250)' }}>
+                <span className="text-sm md:text-base lg:text-xl xl:text-2xl font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: 'rgb(167,139,250)' }}>
                   {visionsMode === 'activeRecall' ? 'Active Recall' : visionsMode === 'recognition' ? 'Recognition' : visionsMode === 'cloze' ? 'Sentence Cloze' : visionsMode === 'charMeaning' ? 'Char Meaning' : visionsMode === 'measureWord' ? 'Measure Word' : visionsMode === 'antonym' ? 'Antonym' : visionsMode === 'grammar' ? 'Grammar' : visionsMode === 'phonetics' ? 'Phonetics' : visionsMode === 'charDisc' ? 'Spot Difference' : visionsMode === 'radicalQuiz' ? 'Components' : visionsMode === 'context' ? 'In Context' : visionsMode === 'collocation' ? 'Collocation' : visionsMode === 'writing' ? 'Writing' : 'Listening'}
                 </span>
-                <span className="text-xs md:text-sm font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(167,139,250,0.12)', color: 'rgba(167,139,250,0.8)' }}>
+                <span className="text-xs md:text-sm lg:text-base font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(167,139,250,0.12)', color: 'rgba(167,139,250,0.8)' }}>
                   {batchAnswered}/{batchTotal}
                 </span>
               </div>
@@ -13818,12 +13818,12 @@ export default function HanziSamurai() {
 
               {/* Header */}
               <div className="text-center mb-6 md:mb-8">
-                <p className="text-[10px] md:text-xs tracking-[0.3em] uppercase mb-2"
+                <p className="text-[10px] md:text-xs lg:text-sm tracking-[0.3em] uppercase mb-2"
                   style={{ color: '#6a5a4a', fontFamily: "'Cinzel', serif" }}>
                   {isFirstView ? 'Session Plan' : 'Progress'}
                 </p>
                 <h2 className="font-bold tracking-[0.12em]"
-                  style={{ fontFamily: "'Cinzel', serif", fontSize: 'clamp(22px, 5vw, 32px)', color: '#c8a050',
+                  style={{ fontFamily: "'Cinzel', serif", fontSize: 'clamp(22px, 4vw, 48px)', color: '#c8a050',
                     textShadow: '0 0 24px rgba(200,160,80,0.3)' }}>
                   {isFirstView ? 'VISIONS' : `${totalDone} / ${totalCards}`}
                 </h2>
@@ -13835,7 +13835,7 @@ export default function HanziSamurai() {
               </div>
 
               {/* Drill timeline — scrollable if many drills */}
-              <div className="flex flex-col gap-0 w-full max-w-sm lg:max-w-md overflow-y-auto" style={{ maxHeight: '55vh', scrollbarWidth: 'none' }}>
+              <div className="flex flex-col gap-0 w-full max-w-sm lg:max-w-md xl:max-w-lg overflow-y-auto" style={{ maxHeight: '55vh', scrollbarWidth: 'none' }}>
                 {visionsBatches.map((batch, i) => {
                   const [icon, label] = _modeLabels[batch.mode] || ['✨', batch.mode];
                   const accent = _modeColors[batch.mode] || '#c8a050';
@@ -13887,13 +13887,13 @@ export default function HanziSamurai() {
 
                         {/* Label + card count */}
                         <div className="flex-1 min-w-0">
-                          <p className="font-semibold text-sm truncate"
+                          <p className="font-semibold text-sm lg:text-base truncate"
                             style={{ color: isDone || isPast ? `${accent}aa` : (isCurrent ? accent : '#6a5a4a'),
                               textDecoration: isDone || isPast ? 'line-through' : 'none',
                               textDecorationColor: `${accent}40` }}>
                             {label}
                           </p>
-                          <p className="text-[11px]" style={{ color: isCurrent ? '#8a7a6a' : '#4a3a2a' }}>
+                          <p className="text-[11px] lg:text-sm" style={{ color: isCurrent ? '#8a7a6a' : '#4a3a2a' }}>
                             {isDone || isPast ? `${batch.count} cards done` : `${batch.count} card${batch.count !== 1 ? 's' : ''}`}
                           </p>
                         </div>
@@ -13911,7 +13911,7 @@ export default function HanziSamurai() {
 
               {/* Begin / Continue button */}
               <button
-                className="mt-8 px-10 py-3.5 rounded-xl font-bold text-sm tracking-wider uppercase transition-all hover:brightness-110 active:scale-95"
+                className="mt-8 px-10 py-3.5 rounded-xl font-bold text-sm lg:text-base xl:text-lg tracking-wider uppercase transition-all hover:brightness-110 active:scale-95"
                 style={{
                   background: `linear-gradient(135deg, ${_modeColors[visionsBatches[currentBatchIdx]?.mode] || '#c8a050'}35, ${_modeColors[visionsBatches[currentBatchIdx]?.mode] || '#c8a050'}15)`,
                   border: `2px solid ${_modeColors[visionsBatches[currentBatchIdx]?.mode] || '#c8a050'}60`,
@@ -13958,7 +13958,7 @@ export default function HanziSamurai() {
         )}
 
         {/* Card area */}
-        <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 lg:px-10 max-w-lg lg:max-w-2xl mx-auto w-full relative z-10">
+        <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 lg:px-10 max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
           <div
             className="visions-card w-full cursor-pointer select-none"
             style={{ height: cardHeight, opacity: visionsTransitioning ? 0 : (visionsDrillIntro ? 0 : 1), transition: 'opacity 0.2s ease-out' }}
@@ -13968,7 +13968,7 @@ export default function HanziSamurai() {
               {/* Front */}
               <div className="visions-card-front" style={{ background: 'rgba(15,10,6,0.95)', border: '1px solid rgba(217,169,78,0.18)', boxShadow: `0 0 40px rgba(217,169,78,0.06), 0 0 30px ${enrichment.hskColor}10` }}>
                 {frontContent}
-                {!visionsFlipped && <p className="absolute bottom-4 text-stone-400 text-xs lg:text-sm tracking-widest uppercase" style={{ fontFamily: "'Cinzel', serif", fontSize: '10px' }}>Tap to Reveal</p>}
+                {!visionsFlipped && <p className="absolute bottom-4 text-stone-400 text-xs lg:text-sm xl:text-base tracking-widest uppercase" style={{ fontFamily: "'Cinzel', serif", fontSize: '10px' }}>Tap to Reveal</p>}
               </div>
               {/* Back */}
               <div className="visions-card-back" style={{ background: 'rgba(15,10,6,0.95)', border: '1px solid rgba(217,169,78,0.18)', boxShadow: `0 0 40px rgba(217,169,78,0.06), 0 0 30px ${enrichment.hskColor}10` }}>
@@ -13988,7 +13988,7 @@ export default function HanziSamurai() {
                   className="py-2.5 md:py-3 lg:py-2.5 rounded-2xl text-center transition-all duration-150 hover:brightness-110 active:scale-95 flex flex-col items-center gap-0.5"
                   style={{ background: opt.bg, border: `1px solid ${opt.border}`, boxShadow: `0 2px 12px ${opt.color}15` }}
                 >
-                  <span className="block text-base md:text-lg lg:text-base font-bold" style={{ color: opt.color }}>{opt.label}</span>
+                  <span className="block text-base md:text-lg lg:text-xl xl:text-2xl font-bold" style={{ color: opt.color }}>{opt.label}</span>
                   <span className="block text-[9px] md:text-[10px] tracking-wide uppercase" style={{ color: `${opt.color}80` }}>{opt.desc}</span>
                 </button>
               ))}

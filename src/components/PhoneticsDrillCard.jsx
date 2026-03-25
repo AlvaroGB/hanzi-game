@@ -85,14 +85,14 @@ function SandhiCard({ card, onResult }) {
 
       {/* Character display */}
       <div className="flex flex-col items-center gap-1">
-        <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(40px, 10vw, 56px)', color: '#faf5eb', lineHeight: 1 }}>
+        <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(40px, 8vw, 84px)', color: '#faf5eb', lineHeight: 1 }}>
           {displayHanzi}
         </span>
-        <p className="text-stone-400 text-xs text-center">{displayEnglish}</p>
+        <p className="text-stone-400 text-xs lg:text-sm text-center">{displayEnglish}</p>
       </div>
 
       {/* Question */}
-      <p className="text-stone-300 text-sm text-center leading-snug px-2">
+      <p className="text-stone-300 text-sm lg:text-base xl:text-lg text-center leading-snug px-2">
         Which pinyin matches how this is{' '}
         <span style={{ color: '#d9a94e', fontWeight: 600 }}>actually spoken</span>?
       </p>
@@ -108,7 +108,7 @@ function SandhiCard({ card, onResult }) {
               onClick={() => handleTap(opt)}
               disabled={answered}
               className="w-full rounded-xl py-3.5 px-4 text-center transition-all duration-300"
-              style={{ ...st, fontSize: 'clamp(13px, 3.5vw, 15px)', fontWeight: 500, cursor: answered ? 'default' : 'pointer', letterSpacing: '0.02em' }}
+              style={{ ...st, fontSize: 'clamp(14px, 2.5vw, 22px)', fontWeight: 500, cursor: answered ? 'default' : 'pointer', letterSpacing: '0.02em' }}
             >
               {py}
             </button>
@@ -120,13 +120,13 @@ function SandhiCard({ card, onResult }) {
       {answered && (
         <div className="flex flex-col items-center gap-3 w-full max-w-xs lg:max-w-md"
           style={{ animation: 'fadeIn 0.4s ease-out 0.1s both' }}>
-          <p className="text-sm font-semibold text-center" style={{ color: correct ? '#10b981' : '#f59e0b' }}>
+          <p className="text-sm lg:text-base font-semibold text-center" style={{ color: correct ? '#10b981' : '#f59e0b' }}>
             {correct ? '✓ 正确 · Correct' : '✗ 错了'}
           </p>
           {card.rule && <TipBox text={card.rule} />}
           <button
             onClick={handleNext}
-            className="w-full py-3 rounded-xl font-semibold text-sm transition-all hover:brightness-110 active:scale-95"
+            className="w-full py-3 rounded-xl font-semibold text-sm lg:text-base transition-all hover:brightness-110 active:scale-95"
             style={{ background: 'rgba(217,169,78,0.18)', border: '1px solid rgba(217,169,78,0.5)', color: '#d9a94e' }}
           >
             Next →
@@ -209,7 +209,7 @@ function ClassicPhoneticsDrillCard({ card, onResult, playAudio }) {
             <path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" />
           </svg>
         </button>
-        <p className="text-stone-500 text-[11px]">Which word did you hear?</p>
+        <p className="text-stone-500 text-[11px] lg:text-sm">Which word did you hear?</p>
       </div>
 
       {/* Two option cards */}
@@ -228,9 +228,9 @@ function ClassicPhoneticsDrillCard({ card, onResult, playAudio }) {
               {/* Before answering: hanzi; after answering: english (larger) */}
               {!revealed ? (
                 <span
+                  className="text-5xl lg:text-7xl xl:text-8xl"
                   style={{
                     fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif",
-                    fontSize: '3rem',
                     lineHeight: 1,
                     color: '#faf5eb',
                     fontWeight: 700,
@@ -239,17 +239,17 @@ function ClassicPhoneticsDrillCard({ card, onResult, playAudio }) {
                   {word.hanzi}
                 </span>
               ) : (
-                <span style={{ fontSize: '15px', color: '#faf5eb', fontWeight: 600, lineHeight: 1.3, textAlign: 'center' }}>
+                <span className="text-base lg:text-xl" style={{ color: '#faf5eb', fontWeight: 600, lineHeight: 1.3, textAlign: 'center' }}>
                   {word.english?.split(/[,;]/)[0]}
                 </span>
               )}
               {/* Pinyin — always visible */}
-              <span style={{ fontSize: '16px', color: '#d9a94e', fontWeight: 500, lineHeight: 1.4 }}>
+              <span className="text-base lg:text-xl xl:text-2xl" style={{ color: '#d9a94e', fontWeight: 500, lineHeight: 1.4 }}>
                 {word.pinyin}
               </span>
               {/* English — only before answering (small, supplementary) */}
               {!revealed && (
-                <span style={{ fontSize: '13px', color: '#d6d3d1', lineHeight: 1.3, textAlign: 'center' }}>
+                <span className="text-sm lg:text-base xl:text-lg" style={{ color: '#d6d3d1', lineHeight: 1.3, textAlign: 'center' }}>
                   {word.english?.split(/[,;]/)[0]}
                 </span>
               )}
@@ -273,7 +273,7 @@ function ClassicPhoneticsDrillCard({ card, onResult, playAudio }) {
         >
           <button
             onClick={handleNext}
-            className="w-full py-3 rounded-xl font-semibold text-sm transition-all hover:brightness-110 active:scale-95"
+            className="w-full py-3 rounded-xl font-semibold text-sm lg:text-base transition-all hover:brightness-110 active:scale-95"
             style={{ background: 'rgba(217,169,78,0.18)', border: '1px solid rgba(217,169,78,0.5)', color: '#d9a94e' }}
           >
             Next →

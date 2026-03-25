@@ -211,14 +211,14 @@ export default function WritingCard({ vocab, onResult }) {
     <div className="flex flex-col items-center w-full h-full px-4 pt-3 pb-2">
 
       {/* Phase label */}
-      <p className="text-xs font-medium mb-2" style={{ color: phase === 'demo' ? 'rgba(251,191,36,0.6)' : 'rgba(240,230,211,0.4)' }}>
+      <p className="text-xs lg:text-sm font-medium mb-2" style={{ color: phase === 'demo' ? 'rgba(251,191,36,0.6)' : 'rgba(240,230,211,0.4)' }}>
         {phase === 'demo' ? 'Watch the stroke order' : 'Now you try'}
       </p>
 
       {/* Pinyin + meaning */}
       <div className="text-center mb-3">
-        <p className="text-base font-medium" style={{ color: '#5eead4' }}>{vocab.pinyin}</p>
-        <p className="text-sm" style={{ color: 'rgba(240,230,211,0.55)' }}>{vocab.english?.split(/[,;]/)[0]}</p>
+        <p className="text-base lg:text-xl font-medium" style={{ color: '#5eead4' }}>{vocab.pinyin}</p>
+        <p className="text-sm lg:text-base" style={{ color: 'rgba(240,230,211,0.55)' }}>{vocab.english?.split(/[,;]/)[0]}</p>
       </div>
 
       {/* Multi-character progress dots */}
@@ -256,7 +256,7 @@ export default function WritingCard({ vocab, onResult }) {
           <button
             onClick={handleProceed}
             disabled={!demoComplete}
-            className="px-5 py-1.5 rounded-lg text-xs font-medium transition-all hover:brightness-110 active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed"
+            className="px-5 py-1.5 rounded-lg text-xs lg:text-sm font-medium transition-all hover:brightness-110 active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed"
             style={{ background: 'rgba(167,139,250,0.12)', color: '#c4b5fd', border: '1px solid rgba(167,139,250,0.25)' }}
           >
             I got it → Practice
@@ -266,7 +266,7 @@ export default function WritingCard({ vocab, onResult }) {
           <>
             <button
               onClick={handleHint}
-              className="px-5 py-1.5 rounded-lg text-xs font-medium transition-all hover:brightness-110 active:scale-95"
+              className="px-5 py-1.5 rounded-lg text-xs lg:text-sm font-medium transition-all hover:brightness-110 active:scale-95"
               style={{ background: 'rgba(167,139,250,0.08)', color: '#c4b5fd', border: '1px solid rgba(167,139,250,0.2)' }}
             >
               Show hint 提示{hintsUsed > 0 ? ` (${hintsUsed})` : ''}

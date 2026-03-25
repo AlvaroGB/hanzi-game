@@ -37,7 +37,7 @@ export default function RadicalQuizCard({ card, onResult }) {
           className="leading-none"
           style={{
             fontFamily: "'Noto Serif SC', serif",
-            fontSize: 'clamp(72px, 20vw, 104px)',
+            fontSize: 'clamp(72px, 15vw, 148px)',
             color: '#d9a94e',
           }}
         >
@@ -46,7 +46,7 @@ export default function RadicalQuizCard({ card, onResult }) {
 
         {/* Meaning */}
         <p
-          className="text-base md:text-xl font-medium text-center"
+          className="text-base md:text-xl lg:text-2xl xl:text-3xl font-medium text-center"
           style={{ color: '#c8a050' }}
         >
           {def.meaning}
@@ -54,17 +54,17 @@ export default function RadicalQuizCard({ card, onResult }) {
 
         {/* Mnemonic / note */}
         {def.mnemonic && (
-          <p className="text-xs md:text-sm text-stone-500 text-center italic max-w-xs leading-snug">
+          <p className="text-xs md:text-sm lg:text-base text-stone-500 text-center italic max-w-xs leading-snug">
             "{def.mnemonic}"
           </p>
         )}
 
         {/* Prompt */}
-        <p className="text-stone-400 text-[13px] md:text-sm text-center leading-relaxed max-w-xs mt-2">
+        <p className="text-stone-400 text-[13px] md:text-sm lg:text-base text-center leading-relaxed max-w-xs mt-2">
           Think of at least one character you know that uses this component.
         </p>
 
-        <p className="text-stone-600 text-[10px] uppercase tracking-widest mt-3">Tap to reveal</p>
+        <p className="text-stone-600 text-[10px] lg:text-xs uppercase tracking-widest mt-3">Tap to reveal</p>
       </div>
     );
   }
@@ -75,11 +75,12 @@ export default function RadicalQuizCard({ card, onResult }) {
       {/* Radical header */}
       <div className="flex items-baseline justify-center gap-3 mb-1 shrink-0">
         <span
-          style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 40, color: '#d9a94e', lineHeight: 1 }}
+          className="text-4xl lg:text-5xl xl:text-6xl"
+          style={{ fontFamily: "'Noto Serif SC', serif", fontSize: undefined, color: '#d9a94e', lineHeight: 1 }}
         >
           {radical}
         </span>
-        <span className="text-sm font-medium" style={{ color: '#c8a050' }}>{def.meaning}</span>
+        <span className="text-sm lg:text-lg xl:text-xl font-medium" style={{ color: '#c8a050' }}>{def.meaning}</span>
       </div>
       <p className="text-stone-600 text-[9px] uppercase tracking-widest text-center mb-3 shrink-0">
         {matches.length} {matches.length === 1 ? 'character' : 'characters'} in your vocab
@@ -105,7 +106,7 @@ export default function RadicalQuizCard({ card, onResult }) {
                 className="font-bold leading-none mb-0.5"
                 style={{
                   fontFamily: "'Noto Serif SC', serif",
-                  fontSize: v.hanzi.length <= 2 ? 32 : 24,
+                  fontSize: v.hanzi.length <= 2 ? 40 : 30,
                   color: '#f5ede0',
                 }}
               >
@@ -131,7 +132,7 @@ export default function RadicalQuizCard({ card, onResult }) {
             className="py-2.5 rounded-xl text-center transition-all hover:brightness-110 active:scale-95"
             style={{ background: opt.bg, border: `1px solid ${opt.border}`, color: opt.color }}
           >
-            <span className="block text-base font-bold" style={{ fontFamily: "'Noto Serif SC', serif" }}>{opt.labelZh}</span>
+            <span className="block text-base lg:text-lg xl:text-xl font-bold" style={{ fontFamily: "'Noto Serif SC', serif" }}>{opt.labelZh}</span>
             <span className="block text-[9px] opacity-60 uppercase tracking-wide">{opt.labelEn}</span>
           </button>
         ))}
