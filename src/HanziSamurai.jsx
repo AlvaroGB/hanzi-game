@@ -3359,6 +3359,7 @@ export default function HanziSamurai() {
 
   const canvasRef = useRef(null);
   const containerRef = useRef(null);
+  const canvasWrapperRef = useRef(null);
   const [gameState, setGameState] = useState('menu');
   const sRef = useRef(null);
   const keysRef = useRef({});
@@ -3557,6 +3558,7 @@ export default function HanziSamurai() {
   // Safe area insets (in canvas-space pixels) for HUD positioning
   const safeAreaRef = useRef({ top: 0, right: 0, bottom: 0, left: 0 });
   const desktopScaleRef = useRef(1); // extra canvas scale for crisp desktop rendering
+  const canvasCtxRef = useRef(null); // canvas 2d context — stored so ResizeObserver can update setTransform
   // Flat vocab list ref for keyboard navigation in vocab detail modal
   const flatVocabListRef = useRef([]);
 
@@ -4346,6 +4348,32 @@ export default function HanziSamurai() {
     }
   };
 
+  // Desktop canvas ResizeObserver — keeps canvas pixel buffer in sync with actual rendered wrapper size
+  useEffect(() => {
+    if (isMobile || gameState !== 'playing') return;
+    const wrapper = canvasWrapperRef.current;
+    if (!wrapper) return;
+    const dpr = window.devicePixelRatio || 1;
+    const sync = () => {
+      const w = wrapper.offsetWidth;
+      const h = wrapper.offsetHeight;
+      if (!w || !h) return;
+      const newDs = w / BASE_W;
+      desktopScaleRef.current = newDs;
+      const canvas = canvasRef.current;
+      if (canvas) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        const ctx = canvasCtxRef.current;
+        if (ctx) ctx.setTransform(dpr * newDs, 0, 0, dpr * newDs, 0, 0);
+      }
+    };
+    sync();
+    const obs = new ResizeObserver(sync);
+    obs.observe(wrapper);
+    return () => obs.disconnect();
+  }, [gameState, isMobile]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // ============================================================
   // GAME LOOP
   // ============================================================
@@ -4355,6 +4383,7 @@ export default function HanziSamurai() {
     if (!canvas) return;
     const dpr = window.devicePixelRatio || 1;
     const ctx = canvas.getContext('2d');
+    canvasCtxRef.current = ctx; // stored so ResizeObserver can re-apply setTransform on window resize
     // Initial DPI setup — desktop uses extra scale for crisp rendering at larger CSS size
     const ds = isMobileRef.current ? 1 : desktopScaleRef.current;
     canvas.width = W * dpr * ds;
@@ -5705,7 +5734,7 @@ export default function HanziSamurai() {
       // leftover pixels (clips are gone after drain, so clear reaches everything).
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.setTransform(dpr * desktopScaleRef.current, 0, 0, dpr * desktopScaleRef.current, 0, 0);
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = 'source-over';
       ctx.shadowBlur = 0;
@@ -7277,7 +7306,7 @@ export default function HanziSamurai() {
 
         // Dark overlay (screen-space)
         ctx.save();
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.setTransform(dpr * desktopScaleRef.current, 0, 0, dpr * desktopScaleRef.current, 0, 0);
         const introFade = ls.phase === 'intro' ? Math.min(1, ls.timer / 20) : 1;
         const resultFade = ls.phase === 'result' ? Math.max(0, 1 - ls.timer / LAST_STAND.RESULT_FRAMES) : 1;
         const overlayAlpha = introFade * resultFade * 0.65;
@@ -7426,7 +7455,7 @@ export default function HanziSamurai() {
       } finally { ctx.restore(); } // ← camera restore ALWAYS runs (matches try after camera.apply)
 
       // Safety net: force screen-space transform for HUD regardless of save/restore stack
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.setTransform(dpr * desktopScaleRef.current, 0, 0, dpr * desktopScaleRef.current, 0, 0);
 
       // ===== HUD — MODERN MINIMAL FLOATING PILLS =====
       ctx.save(); // anchor save for HUD
@@ -7815,7 +7844,7 @@ export default function HanziSamurai() {
         // Nuclear safety: drain save stack + reset all canvas state
         try {
           for (let _d = 0; _d < 64; _d++) ctx.restore();
-          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.setTransform(dpr * desktopScaleRef.current, 0, 0, dpr * desktopScaleRef.current, 0, 0);
           ctx.globalAlpha = 1;
           ctx.globalCompositeOperation = 'source-over';
           ctx.shadowBlur = 0;
@@ -13920,6 +13949,85 @@ export default function HanziSamurai() {
           );
         })()}
 
+        {/* ====== DRILL INTRO OVERLAY — brief interstitial shown before each drill type ====== */}
+        {visionsDrillIntro && (() => {
+          const _modeLabels = {
+            activeRecall: ['📖', 'Recall'],           recognition: ['👁️', 'Recognition'],
+            listening:    ['🎧', 'Listening'],         production:  ['🗣️', 'Pronunciation'],
+            measureWord:  ['📏', 'Measure Words'],     antonym:     ['🔄', 'Antonyms'],
+            cloze:        ['📝', 'Fill the Gap'],      charMeaning: ['🔤', 'Char Breakdown'],
+            grammar:      ['📐', 'Grammar'],           charDisc:    ['🔍', 'Spot Difference'],
+            radicalQuiz:  ['⬡', 'Components'],        context:     ['📄', 'In Context'],
+            collocation:  ['🎯', 'Collocation'],       phonetics:   ['🎵', 'Phonetics'],
+            writing:      ['✍️', 'Writing'],
+          };
+          const _modeColors = {
+            activeRecall: '#e8a030', recognition: '#a78bfa', listening:   '#5eead4',
+            writing:      '#4ade80', measureWord:  '#fb923c', antonym:     '#f87171',
+            cloze:        '#60a5fa', charMeaning:  '#c084fc', grammar:     '#34d399',
+            charDisc:     '#fbbf24', radicalQuiz:  '#d9a94e', context:     '#38bdf8',
+            collocation:  '#a3e635', phonetics:    '#f472b6', production:  '#e8a030',
+          };
+          const _modeInstructions = {
+            activeRecall: ['See the translation', 'Recall the Chinese word from memory'],
+            recognition:  ['See the Chinese word', 'Choose or confirm the meaning'],
+            listening:    ['Hear the pronunciation', 'Identify the word you hear'],
+            production:   ['See the Chinese word', 'Say it aloud — pronunciation drill'],
+            measureWord:  ['See a noun', 'Pick the correct measure word (量词)'],
+            antonym:      ['See a word', 'Find its opposite'],
+            cloze:        ['Read a sentence', 'Fill in the missing word'],
+            charMeaning:  ['See a character', 'Break it down by component meaning'],
+            grammar:      ['See a sentence', 'Identify the grammar pattern'],
+            charDisc:     ['See similar characters', 'Spot the one that matches the clue'],
+            radicalQuiz:  ['See a radical', 'Identify what it contributes to meaning'],
+            context:      ['Read a passage', 'Answer questions about it'],
+            collocation:  ['See a word', 'Find its natural partner'],
+            phonetics:    ['See pinyin', 'Match it to the right character'],
+            writing:      ['See a meaning', 'Write the character from memory'],
+          };
+          const mode = visionsDrillIntro.mode;
+          const [icon, label] = _modeLabels[mode] || ['🃏', mode];
+          const color = _modeColors[mode] || '#c8a050';
+          const [instruction, benefit] = _modeInstructions[mode] || ['', ''];
+          return (
+            <div
+              className="absolute inset-0 z-40 flex items-center justify-center select-none cursor-pointer"
+              style={{
+                background: 'linear-gradient(165deg, #12080a 0%, #0f0a06 50%, #1a1028 100%)',
+                opacity: visionsDrillIntroFading ? 0 : 1,
+                transition: visionsDrillIntroFading ? 'opacity 0.3s ease-out' : 'none',
+                animation: visionsDrillIntroFading ? undefined : 'fadeIn 0.35s ease-out',
+              }}
+              onClick={() => {
+                if (visionsDrillIntroFading) return;
+                setVisionsDrillIntroFading(true);
+                setTimeout(() => { setVisionsDrillIntro(null); setVisionsDrillIntroFading(false); }, 300);
+              }}
+            >
+              <style>{`@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }`}</style>
+              {/* Ambient glow */}
+              <div className="absolute inset-0 pointer-events-none" style={{ background: `radial-gradient(ellipse 60% 50% at 50% 50%, ${color}12 0%, transparent 70%)` }} />
+              <div className="relative z-10 flex flex-col items-center gap-4 px-8 max-w-xs md:max-w-sm text-center">
+                {/* Mode icon */}
+                <span style={{ fontSize: 'clamp(40px, 8vw, 64px)', lineHeight: 1 }}>{icon}</span>
+                {/* Mode name */}
+                <h2 style={{ fontFamily: "'Cinzel', serif", fontSize: 'clamp(20px, 4vw, 32px)', color, letterSpacing: '0.12em', textShadow: `0 0 24px ${color}50` }}>
+                  {label.toUpperCase()}
+                </h2>
+                {/* Instruction lines */}
+                {instruction && (
+                  <div className="flex flex-col gap-1.5">
+                    <p style={{ fontSize: 'clamp(12px, 2.5vw, 15px)', color: 'rgba(220,200,170,0.85)', lineHeight: 1.4 }}>{instruction}</p>
+                    {benefit && <p style={{ fontSize: 'clamp(11px, 2vw, 13px)', color: 'rgba(160,140,110,0.7)', lineHeight: 1.4 }}>{benefit}</p>}
+                  </div>
+                )}
+                {/* Tap hint */}
+                <p style={{ fontFamily: "'Cinzel', serif", fontSize: 'clamp(9px, 1.5vw, 11px)', color: `${color}60`, letterSpacing: '0.25em', marginTop: '8px' }}>TAP TO BEGIN</p>
+              </div>
+            </div>
+          );
+        })()}
+
         {/* Ink-wash background glyph — current card's hanzi at ~8% opacity */}
         {currentVocab?.hanzi && !currentVocab._grammarRule && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none overflow-hidden" aria-hidden="true" style={{ zIndex: 0 }}>
@@ -15434,9 +15542,11 @@ export default function HanziSamurai() {
   // Desktop: full-viewport layout with canvas centered + HTML skill bar below
   if (!isMobile) {
     return (
-      <div ref={containerRef} className={desktopPlayingContainer} style={{ touchAction: 'none', background: '#1a1a2e' }}>
-        {/* Canvas wrapper — maintains aspect ratio and fills available space */}
-        <div className="relative overflow-hidden shrink-0" style={desktopPlayingCanvasStyle}>
+      <div ref={containerRef} className="w-screen h-[100dvh] flex flex-col overflow-hidden" style={{ touchAction: 'none', background: '#1a1a2e' }}>
+        {/* Centering wrapper — fills all space above skill bar */}
+        <div className="flex-1 min-h-0 flex items-center justify-center overflow-hidden">
+        {/* Canvas wrapper — fills available space, maintains 16:9 aspect ratio via ResizeObserver */}
+        <div ref={canvasWrapperRef} className="relative overflow-hidden" style={{ aspectRatio: `${BASE_W} / ${BASE_H}`, maxWidth: '100%', maxHeight: '100%' }}>
           <canvas ref={canvasRef} className="w-full h-full block" style={{ touchAction: 'none' }} tabIndex={0} onClick={() => {
             tryFullscreen();
             const s = sRef.current;
@@ -15504,6 +15614,7 @@ export default function HanziSamurai() {
             </div>
           )}
         </div>
+        </div>{/* /centering wrapper */}
 
         {/* ===== DESKTOP SKILL BAR (HTML below canvas) ===== */}
         <div className="shrink-0 flex items-center justify-center gap-3 lg:gap-4 py-2 px-4" style={{ background: 'rgba(245,240,230,0.06)', borderTop: '1px solid rgba(200,170,120,0.15)' }}>
