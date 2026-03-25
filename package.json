@@ -13,7 +13,8 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "convert-vocab": "node scripts/convert-hsk-vocab.mjs",
-    "generate-audio": "node scripts/generate-audio.mjs"
+    "generate-audio": "node scripts/generate-audio.mjs",
+    "test": "vitest run"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.78.0",
@@ -36,6 +37,7 @@
     "sharp": "^0.34.5",
     "tailwindcss": "^4.1.18",
     "vite": "^7.2.4",
-    "vite-plugin-pwa": "^1.2.0"
+    "vite-plugin-pwa": "^1.2.0",
+    "vitest": "^4.1.1"
   }
 }
