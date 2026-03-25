@@ -250,11 +250,11 @@ export const getWeakestSkill = (entry) => {
   if (entry.phonetics && entry.phonetics.lastSeen > 0) {
     scores.phonetics = skillScore(entry.phonetics);
   }
-  // Writing is eligible once the word is reasonably established (recall ≥ 1).
-  // Detailed complexity-based gating is handled in the bonus card section.
-  if ((entry.recall?.repetitions || 0) >= 1) {
-    scores.writing = skillScore(entry.writing || newSrsCard());
-  }
+  // Writing is intentionally excluded here: writing cards have their own bonus-card
+  // mechanism (selectVisionsCardsMulti lines 435-503) that sets _drillType:'writing'
+  // and uses the WritingCard component. Including writing in getWeakestSkill caused
+  // core-batch cards to land in a 'writing' batch without _drillType set, making them
+  // render as listening-style flip-cards while the top bar showed "Writing".
   return Object.entries(scores).sort((a, b) => b[1] - a[1])[0][0];
 };
 
