@@ -1720,6 +1720,35 @@ const drawEnemy = (ctx, e, frame, skills, isReverse) => {
   const robeVariant = WOKOU_PARTS.robeVariants[seedPart(seed + 7, WOKOU_PARTS.robeVariants.length)];
   const robeColor = robeVariant[seedPart2(seed + 3, robeVariant.length)];
 
+  // ── Nemesis aura (drawn in world space, before ctx.save transform) ──
+  if (e.isNemesis && !e.dying) {
+    const nx = e.x + e.w / 2;
+    const ny = e.y + e.h / 2;
+    const pulse = 0.85 + Math.sin(frame * 0.07) * 0.15;
+
+    // Outer red glow ring
+    const grad = ctx.createRadialGradient(nx, ny, e.w * 0.3, nx, ny, e.w * 0.9 * pulse);
+    grad.addColorStop(0, 'rgba(255,60,60,0.18)');
+    grad.addColorStop(1, 'rgba(200,30,30,0)');
+    ctx.beginPath();
+    ctx.ellipse(nx, ny, e.w * 0.9 * pulse, e.h * 0.65 * pulse, 0, 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Pulsing red ground ellipse
+    ctx.beginPath();
+    ctx.ellipse(nx, e.y + e.h + 1, e.w * 0.6 * pulse, e.w * 0.18, 0, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(220,40,40,${0.2 + Math.sin(frame * 0.07) * 0.08})`;
+    ctx.fill();
+
+    // Skull marker above head
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = `rgba(255,100,100,${0.7 + Math.sin(frame * 0.09) * 0.3})`;
+    ctx.fillText('☠', nx, e.y - 4);
+    ctx.textAlign = 'left';
+  }
+
   ctx.save();
 
   ctx.translate(e.x + e.w / 2, e.y);
@@ -2158,10 +2187,10 @@ const drawEnemy = (ctx, e, frame, skills, isReverse) => {
     const centerX = e.x + e.w / 2;
     const centerY = e.y + e.h / 2;
 
-    // Subtle ground aura (mystical glow)
+    // Subtle ground aura (mystical glow — red for nemesis)
     const auraRadius = e.w * 0.7;
     const auraPulse = 1 + Math.sin(frame * 0.03) * 0.1;
-    ctx.fillStyle = 'rgba(120,80,60,0.15)';
+    ctx.fillStyle = e.isNemesis ? 'rgba(220,50,50,0.25)' : 'rgba(120,80,60,0.15)';
     ctx.beginPath();
     ctx.ellipse(centerX, e.y + e.h + 2, auraRadius * auraPulse, auraRadius * 0.25, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -4084,6 +4113,21 @@ export default function HanziSamurai() {
       } else {
         e.shieldActive = false;
       }
+
+      // Nemesis: shield word is one the learner has actively struggled with in Visions.
+      // Criteria: recognition ease < 2.0 after ≥ 3 reviews, OR confused with another word ≥ 2 times.
+      // Nemesis enemies show a red aura and award a bonus when defeated.
+      e.isNemesis = false;
+      if (e.shieldVocab && srsMap) {
+        const entry = srsMap[e.shieldVocab.id];
+        if (entry) {
+          const rec = entry.recognition;
+          const hasLowEase = rec && rec.repetitions >= 3 && rec.easeFactor < 2.0;
+          const hasConfusion = entry.confusedWith &&
+            Object.values(entry.confusedWith).some(count => count >= 2);
+          e.isNemesis = !!(hasLowEase || hasConfusion);
+        }
+      }
     });
 
     // Assign skills to environmental hazards
@@ -4286,6 +4330,12 @@ export default function HanziSamurai() {
   const handleEnemyKill = (e) => {
     if (sRef.current) sRef.current.enemiesKilled = (sRef.current.enemiesKilled || 0) + 1;
     const s = sRef.current;
+
+    // Nemesis bonus: track defeats and queue a brief canvas flash
+    if (e.isNemesis && s) {
+      s.nemesisKills = (s.nemesisKills || 0) + 1;
+      s.nemesisFlash = { timer: 110, word: e.shieldVocab?.hanzi || '' };
+    }
 
     // Camera zoom + slow-mo on kill
     const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
@@ -5611,6 +5661,7 @@ export default function HanziSamurai() {
               ...prev,
               stagesCompleted: (prev.stagesCompleted || 0) + 1,
               enemiesDefeated: (prev.enemiesDefeated || 0) + (s.enemiesKilled || 0),
+              nemesisDefeated: (prev.nemesisDefeated || 0) + (s.nemesisKills || 0),
               timePlayed: (prev.timePlayed || 0) + Math.round(elapsed / 1000),
               longestCombo: Math.max(prev.longestCombo || 0, s.maxCombo || 0),
               highestWave: s.isEndless ? Math.max(prev.highestWave || 0, (s.endlessWave || 1)) : (prev.highestWave || 0),
@@ -7758,6 +7809,30 @@ export default function HanziSamurai() {
         const glowT = Math.min(1, s.victoryTimer / 30);
         ctx.fillStyle = `rgba(255,240,180,${0.08 * glowT})`;
         ctx.fillRect(0, 0, W, H);
+      }
+
+      // ── Nemesis kill flash ──
+      if (s.nemesisFlash && s.nemesisFlash.timer > 0) {
+        s.nemesisFlash.timer--;
+        const t = s.nemesisFlash.timer;
+        // Fade in over first 15 frames, hold, fade out over last 30 frames
+        const alpha = t > 80 ? Math.min(1, (110 - t) / 15) : t < 30 ? t / 30 : 1;
+        const y = H * 0.38;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = 'bold 13px "Noto Serif SC", serif';
+        ctx.fillStyle = '#ff4444';
+        ctx.shadowColor = 'rgba(255,0,0,0.6)';
+        ctx.shadowBlur = 12;
+        ctx.fillText(`☠ 敌人克服  ${s.nemesisFlash.word}`, W / 2, y);
+        ctx.font = '10px "Noto Serif SC", serif';
+        ctx.fillStyle = 'rgba(255,180,180,0.9)';
+        ctx.shadowBlur = 0;
+        ctx.fillText('NEMESIS DEFEATED', W / 2, y + 18);
+        ctx.restore();
+        if (s.nemesisFlash.timer <= 0) s.nemesisFlash = null;
       }
 
       } catch (hudErr) {
@@ -11099,6 +11174,7 @@ export default function HanziSamurai() {
       { label: 'Current Stage', value: stageNum, icon: '🏯', color: '#fbbf24' },
       { label: 'Stages Cleared', value: st.stagesCompleted || 0, icon: '⚔', color: '#f87171' },
       { label: 'Enemies Defeated', value: st.enemiesDefeated || 0, icon: '💀', color: '#c084fc' },
+      { label: 'Nemesis Slain', value: st.nemesisDefeated || 0, icon: '☠', color: '#ff6060' },
       { label: 'Time Played', value: formatTime(st.timePlayed), icon: '⏱', color: '#fb923c' },
       { label: 'Highest Wave', value: st.highestWave || 0, icon: '∞', color: '#e879f9' },
     ];
