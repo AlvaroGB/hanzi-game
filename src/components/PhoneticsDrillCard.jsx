@@ -1,4 +1,32 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
+
+// ── Shared tip/rule display box ────────────────────────────────────────────
+function TipBox({ text }) {
+  if (!text) return null;
+  return (
+    <div
+      className="w-full max-w-xs lg:max-w-md rounded-xl px-4 py-3"
+      style={{
+        background: 'rgba(28,20,10,0.80)',
+        border: '1px solid rgba(168,162,158,0.12)',
+        borderLeft: '3px solid rgba(217,169,78,0.55)',
+      }}
+    >
+      <p
+        className="mb-1.5 tracking-widest uppercase"
+        style={{ fontFamily: "'Cinzel', serif", fontSize: '10px', color: 'rgba(217,169,78,0.65)', fontWeight: 600 }}
+      >
+        💡 Tip
+      </p>
+      <p
+        className="leading-relaxed text-sm"
+        style={{ color: 'rgba(240,230,211,0.75)' }}
+      >
+        {text}
+      </p>
+    </div>
+  );
+}
 
 /**
  * PhoneticsDrillCard — renders Formats C, D, E, F
@@ -24,7 +52,10 @@ function SandhiCard({ card, onResult }) {
   const handleTap = (opt) => {
     if (answered) return;
     setSelected(opt);
-    setTimeout(() => onResult(opt === card.correctOption ? 5 : 2), 1800);
+  };
+
+  const handleNext = () => {
+    onResult(correct ? 5 : 2);
   };
 
   const isSandhiPair = card.type === 'sandhiPair';
@@ -85,13 +116,21 @@ function SandhiCard({ card, onResult }) {
         })}
       </div>
 
-      {/* Post-answer explanation */}
+      {/* Post-answer explanation + Next button */}
       {answered && (
-        <div className="text-center px-3" style={{ animation: 'fadeIn 0.4s ease-out 0.1s both' }}>
-          <p className="text-sm font-semibold mb-1" style={{ color: correct ? '#10b981' : '#f59e0b' }}>
+        <div className="flex flex-col items-center gap-3 w-full max-w-xs lg:max-w-md"
+          style={{ animation: 'fadeIn 0.4s ease-out 0.1s both' }}>
+          <p className="text-sm font-semibold text-center" style={{ color: correct ? '#10b981' : '#f59e0b' }}>
             {correct ? '✓ 正确 · Correct' : '✗ 错了'}
           </p>
-          <p className="text-xs text-amber-400/60 leading-relaxed">{card.rule}</p>
+          {card.rule && <TipBox text={card.rule} />}
+          <button
+            onClick={handleNext}
+            className="w-full py-3 rounded-xl font-semibold text-sm transition-all hover:brightness-110 active:scale-95"
+            style={{ background: 'rgba(217,169,78,0.18)', border: '1px solid rgba(217,169,78,0.5)', color: '#d9a94e' }}
+          >
+            Next →
+          </button>
         </div>
       )}
     </div>
@@ -110,28 +149,15 @@ export default function PhoneticsDrillCard({ card, onResult, playAudio }) {
 function ClassicPhoneticsDrillCard({ card, onResult, playAudio }) {
   const [selected, setSelected] = useState(null);  // 'wordA' | 'wordB' | null
   const [revealed, setRevealed] = useState(false);
-  const autoAdvanceRef = useRef(null);
 
   const targetWord = card[card.targetId];
 
-  // Reset state when card changes (no auto-play — browsers block HTMLMediaElement.play()
-  // without a direct user gesture; the speaker button handles playback explicitly)
+  // Reset state when card changes
   useEffect(() => {
     setSelected(null);
     setRevealed(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [card.targetId, targetWord.hanzi]);
-
-  // Auto-advance after 1.2 s when correct answer is selected
-  useEffect(() => {
-    if (!revealed || !selected) return;
-    const isCorrect = selected === card.targetId;
-    if (isCorrect) {
-      autoAdvanceRef.current = setTimeout(() => { onResult(5); }, 1200);
-    }
-    return () => { if (autoAdvanceRef.current) clearTimeout(autoAdvanceRef.current); };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [revealed, selected]);
 
   const handlePlayAudio = () => { playAudio?.(targetWord.hanzi); };
 
@@ -141,9 +167,9 @@ function ClassicPhoneticsDrillCard({ card, onResult, playAudio }) {
     setRevealed(true);
   };
 
-  const handleRate = (rating) => {
-    if (autoAdvanceRef.current) clearTimeout(autoAdvanceRef.current);
-    onResult(rating);
+  const handleNext = () => {
+    const isCorrect = selected === card.targetId;
+    onResult(isCorrect ? 5 : 2);
   };
 
   const getOptionStyle = (key) => {
@@ -186,7 +212,7 @@ function ClassicPhoneticsDrillCard({ card, onResult, playAudio }) {
         <p className="text-stone-500 text-[11px]">Which word did you hear?</p>
       </div>
 
-      {/* Two option cards — hanzi + pinyin + english always visible */}
+      {/* Two option cards */}
       <div className="flex gap-3 lg:gap-5 w-full max-w-xs lg:max-w-lg mx-auto">
         {(['wordA', 'wordB']).map((key) => {
           const word = card[key];
@@ -195,29 +221,38 @@ function ClassicPhoneticsDrillCard({ card, onResult, playAudio }) {
             <button
               key={key}
               onClick={() => handleSelect(key)}
+              disabled={revealed}
               className="flex-1 py-5 px-2 rounded-xl flex flex-col items-center gap-1 transition-all active:scale-95"
-              style={style}
+              style={{ ...style, cursor: revealed ? 'default' : 'pointer' }}
             >
-              {/* Hanzi — 48px, Noto Serif SC, warm white */}
-              <span
-                style={{
-                  fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif",
-                  fontSize: '3rem',
-                  lineHeight: 1,
-                  color: '#faf5eb',
-                  fontWeight: 700,
-                }}
-              >
-                {word.hanzi}
-              </span>
-              {/* Pinyin — 16px, amber */}
+              {/* Before answering: hanzi; after answering: english (larger) */}
+              {!revealed ? (
+                <span
+                  style={{
+                    fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif",
+                    fontSize: '3rem',
+                    lineHeight: 1,
+                    color: '#faf5eb',
+                    fontWeight: 700,
+                  }}
+                >
+                  {word.hanzi}
+                </span>
+              ) : (
+                <span style={{ fontSize: '15px', color: '#faf5eb', fontWeight: 600, lineHeight: 1.3, textAlign: 'center' }}>
+                  {word.english?.split(/[,;]/)[0]}
+                </span>
+              )}
+              {/* Pinyin — always visible */}
               <span style={{ fontSize: '16px', color: '#d9a94e', fontWeight: 500, lineHeight: 1.4 }}>
                 {word.pinyin}
               </span>
-              {/* English — 13px, stone-300 */}
-              <span style={{ fontSize: '13px', color: '#d6d3d1', lineHeight: 1.3, textAlign: 'center' }}>
-                {word.english?.split(/[,;]/)[0]}
-              </span>
+              {/* English — only before answering (small, supplementary) */}
+              {!revealed && (
+                <span style={{ fontSize: '13px', color: '#d6d3d1', lineHeight: 1.3, textAlign: 'center' }}>
+                  {word.english?.split(/[,;]/)[0]}
+                </span>
+              )}
             </button>
           );
         })}
@@ -225,31 +260,26 @@ function ClassicPhoneticsDrillCard({ card, onResult, playAudio }) {
 
       {/* Tip for Format D — always visible */}
       {card.type === 'soundConfusion' && card.tip && (
-        <p className="text-amber-400/60 text-xs text-center max-w-xs leading-relaxed">
-          {card.tip}
-        </p>
+        <div className="w-full max-w-xs lg:max-w-lg mx-auto">
+          <TipBox text={card.tip} />
+        </div>
       )}
 
-      {/* Rating buttons — appear after reveal */}
-      <div
-        className="flex gap-3 lg:gap-5 w-full max-w-xs lg:max-w-lg mx-auto transition-all duration-200"
-        style={{ opacity: revealed ? 1 : 0, pointerEvents: revealed ? 'auto' : 'none', transform: revealed ? 'translateY(0)' : 'translateY(8px)' }}
-      >
-        <button
-          onClick={() => handleRate(2)}
-          className="flex-1 py-3 rounded-xl font-bold text-sm transition-all hover:brightness-110 active:scale-95"
-          style={{ background: 'rgba(248,113,113,0.15)', border: '1px solid rgba(248,113,113,0.4)', color: '#f87171' }}
+      {/* Next button — appears after reveal */}
+      {revealed && (
+        <div
+          className="w-full max-w-xs lg:max-w-lg mx-auto"
+          style={{ animation: 'fadeIn 0.3s ease-out both' }}
         >
-          <span style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>不对</span>
-        </button>
-        <button
-          onClick={() => handleRate(5)}
-          className="flex-1 py-3 rounded-xl font-bold text-sm transition-all hover:brightness-110 active:scale-95"
-          style={{ background: 'rgba(74,222,128,0.15)', border: '1px solid rgba(74,222,128,0.4)', color: '#4ade80' }}
-        >
-          <span style={{ fontFamily: "'Ma Shan Zheng', cursive" }}>对了</span>
-        </button>
-      </div>
+          <button
+            onClick={handleNext}
+            className="w-full py-3 rounded-xl font-semibold text-sm transition-all hover:brightness-110 active:scale-95"
+            style={{ background: 'rgba(217,169,78,0.18)', border: '1px solid rgba(217,169,78,0.5)', color: '#d9a94e' }}
+          >
+            Next →
+          </button>
+        </div>
+      )}
     </div>
   );
 }
