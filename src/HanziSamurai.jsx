@@ -13941,10 +13941,10 @@ export default function HanziSamurai() {
                       <div
                         className="flex items-center gap-3 rounded-xl transition-all duration-500"
                         style={{
-                          padding: isCurrent ? '8px 12px' : '7px 10px',
-                          background: isCurrent ? `${accent}15` : (isPast ? 'rgba(110,80,50,0.18)' : 'rgba(110,80,50,0.14)'),
-                          border: isCurrent ? `2px solid ${accent}50` : `1px solid ${isPast ? 'rgba(180,150,110,0.45)' : 'rgba(180,150,110,0.38)'}`,
-                          boxShadow: isCurrent ? `0 0 24px ${accent}18, inset 0 0 16px ${accent}08` : 'none',
+                          padding: isCurrent ? '10px 14px' : '7px 10px',
+                          background: isCurrent ? `${accent}40` : (isPast ? 'rgba(110,80,50,0.18)' : 'rgba(110,80,50,0.14)'),
+                          border: isCurrent ? `2px solid ${accent}e6` : `1px solid ${isPast ? 'rgba(180,150,110,0.45)' : 'rgba(180,150,110,0.38)'}`,
+                          boxShadow: isCurrent ? `0 0 12px ${accent}59, 0 0 24px ${accent}30` : 'none',
                           opacity: isUpcoming ? 0.82 : 1,
                           transform: 'scale(1)',
                         }}
@@ -13952,9 +13952,9 @@ export default function HanziSamurai() {
                         {/* Status icon */}
                         <div className="shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-lg"
                           style={{
-                            background: isDone || isPast ? `${accent}25` : (isCurrent ? `${accent}20` : 'rgba(100,80,60,0.1)'),
-                            border: `2px solid ${isDone || isPast ? accent : (isCurrent ? `${accent}80` : 'rgba(180,150,110,0.5)')}`,
-                            boxShadow: isCurrent ? `0 0 12px ${accent}30` : 'none',
+                            background: isDone || isPast ? `${accent}25` : (isCurrent ? `${accent}55` : 'rgba(100,80,60,0.1)'),
+                            border: `2px solid ${isDone || isPast ? accent : (isCurrent ? accent : 'rgba(180,150,110,0.5)')}`,
+                            boxShadow: isCurrent ? `0 0 14px ${accent}66` : 'none',
                           }}>
                           {isDone || isPast ? (
                             <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
@@ -13962,19 +13962,19 @@ export default function HanziSamurai() {
                                 style={{ animation: isPast ? 'none' : 'drawCheck 0.4s ease-out 0.3s both' }} />
                             </svg>
                           ) : (
-                            <span style={{ fontSize: '15px', filter: isCurrent ? `drop-shadow(0 0 6px ${accent}88)` : 'none' }}>{icon}</span>
+                            <span style={{ fontSize: '15px', filter: isCurrent ? `drop-shadow(0 0 8px ${accent}cc)` : 'none' }}>{icon}</span>
                           )}
                         </div>
 
                         {/* Label + card count */}
                         <div className="flex-1 min-w-0">
                           <p className="font-semibold text-sm lg:text-base truncate"
-                            style={{ color: isDone || isPast ? `${accent}aa` : (isCurrent ? accent : '#b8a890'),
+                            style={{ color: isDone || isPast ? `${accent}aa` : (isCurrent ? '#f5e8cc' : '#b8a890'),
                               textDecoration: isDone || isPast ? 'line-through' : 'none',
                               textDecorationColor: `${accent}40` }}>
                             {label}
                           </p>
-                          <p className="text-[11px] lg:text-sm" style={{ color: isCurrent ? '#a09080' : '#8a7a6a' }}>
+                          <p className="text-[11px] lg:text-sm" style={{ color: isCurrent ? '#c8b89a' : '#8a7a6a' }}>
                             {isDone || isPast ? `${batch.count} cards done` : `${batch.count} card${batch.count !== 1 ? 's' : ''}`}
                           </p>
                         </div>
