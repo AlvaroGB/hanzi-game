@@ -298,16 +298,17 @@ describe('selectVisionsCardsMulti', () => {
     expect(result.cards).toEqual([]);
   });
 
-  it('returns no more cards than available studied words (no drillData)', () => {
+  it('total cards ≤ studied words × 3 core drills when no drillData', () => {
+    // Each word can appear in up to 3 core batches (recall, recognition, listening)
     const vocabList = makeVocab(3);
     const result = selectVisionsCardsMulti(vocabList, makeSrsMap(vocabList), 20);
-    expect(result.cards.length).toBeLessThanOrEqual(3);
+    expect(result.cards.length).toBeLessThanOrEqual(9); // 3 words × 3 core drills
   });
 
-  it('respects count limit: core cards ≤ count', () => {
+  it('count parameter caps each individual batch', () => {
     const vocabList = makeVocab(20);
     const result = selectVisionsCardsMulti(vocabList, makeSrsMap(vocabList), 5);
-    expect(result.cards.length).toBeLessThanOrEqual(5);
+    result.batches.forEach(b => expect(b.cards.length).toBeLessThanOrEqual(5));
   });
 
   it('returns a recommendedMode string', () => {
@@ -324,14 +325,17 @@ describe('selectVisionsCardsMulti', () => {
     expect(unexpected).toHaveLength(0);
   });
 
-  it('overdue cards are prioritised over not-yet-due cards', () => {
-    // w0–w2: 1 day overdue (score ≈ 1.4); w3–w5: due 5 days from now (score ≈ -4.6)
-    // Ranges don't overlap so top-3 always come from the overdue set
+  it('overdue cards are prioritised over not-yet-due cards in core drills', () => {
+    // w0–w2: 1 day overdue; w3–w5: due 5 days from now (score ranges don't overlap)
+    // Core batches (recall/recognition/listening) must only contain w0–w2.
+    // Bonus batches (e.g. writing) may legitimately include w3–w5.
     const vocabList = makeVocab(6);
     const srsMap = {};
     vocabList.forEach((v, i) => { srsMap[v.id] = studiedEntry(i < 3 ? 1 : -5); });
     const result = selectVisionsCardsMulti(vocabList, srsMap, 3);
-    (result.cards || []).forEach(c => expect(['w0', 'w1', 'w2']).toContain(c.id));
+    const coreModes = ['activeRecall', 'recognition', 'listening'];
+    const coreBatches = (result.batches || []).filter(b => coreModes.includes(b.mode));
+    coreBatches.forEach(b => b.cards.forEach(c => expect(['w0', 'w1', 'w2']).toContain(c.id)));
   });
 
   // Writing bonus: count=0 keeps coreIds empty so every studied word is a writing candidate.
