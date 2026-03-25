@@ -13932,7 +13932,7 @@ export default function HanziSamurai() {
                         <div className="flex justify-center" style={{ height: '12px' }}>
                           <div style={{
                             width: '2px', height: '100%',
-                            background: isPast || isCurrent ? `linear-gradient(to bottom, ${_modeColors[visionsBatches[i-1].mode] || '#c8a050'}60, ${accent}60)` : 'rgba(100,80,60,0.15)',
+                            background: isPast || isCurrent ? `linear-gradient(to bottom, ${_modeColors[visionsBatches[i-1].mode] || '#c8a050'}60, ${accent}60)` : 'rgba(180,150,110,0.55)',
                           }} />
                         </div>
                       )}
@@ -13942,8 +13942,8 @@ export default function HanziSamurai() {
                         className="flex items-center gap-3 rounded-xl transition-all duration-500"
                         style={{
                           padding: isCurrent ? '8px 12px' : '7px 10px',
-                          background: isCurrent ? `${accent}15` : (isPast ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.01)'),
-                          border: isCurrent ? `2px solid ${accent}50` : `1px solid ${isPast ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.03)'}`,
+                          background: isCurrent ? `${accent}15` : (isPast ? 'rgba(110,80,50,0.18)' : 'rgba(110,80,50,0.14)'),
+                          border: isCurrent ? `2px solid ${accent}50` : `1px solid ${isPast ? 'rgba(180,150,110,0.45)' : 'rgba(180,150,110,0.38)'}`,
                           boxShadow: isCurrent ? `0 0 24px ${accent}18, inset 0 0 16px ${accent}08` : 'none',
                           opacity: isUpcoming ? 0.82 : 1,
                           transform: 'scale(1)',
@@ -13953,7 +13953,7 @@ export default function HanziSamurai() {
                         <div className="shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-lg"
                           style={{
                             background: isDone || isPast ? `${accent}25` : (isCurrent ? `${accent}20` : 'rgba(100,80,60,0.1)'),
-                            border: `2px solid ${isDone || isPast ? accent : (isCurrent ? `${accent}80` : 'rgba(100,80,60,0.15)')}`,
+                            border: `2px solid ${isDone || isPast ? accent : (isCurrent ? `${accent}80` : 'rgba(180,150,110,0.5)')}`,
                             boxShadow: isCurrent ? `0 0 12px ${accent}30` : 'none',
                           }}>
                           {isDone || isPast ? (
