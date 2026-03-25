@@ -1,7 +1,9 @@
 /* global __BUILD_HASH__ */
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 const BUILD_HASH = typeof __BUILD_HASH__ !== 'undefined' ? __BUILD_HASH__ : 'dev';
-import { auth, signInWithGoogle, signOutUser, onAuthChange, saveToCloud, loadFromCloud, deleteCloudSave, deleteUserData, submitFeedback } from './firebase';
+import { signInWithGoogle, signOutUser, deleteUserData, submitFeedback } from './firebase';
+import { useFirebaseAuth } from './hooks/useFirebaseAuth';
+import { useCloudSync } from './hooks/useCloudSync';
 // ── Extracted constants ──
 import { ALL_VOCAB, HANZI_TO_IDS, MULTI_MEANING, VOCAB_BY_ID, SYNONYM_MAP, ANTONYM_MAP, EXAMPLE_SENTENCES, TOPIC_DEFS, TOPIC_MAP, FAMILY_MAP } from './constants/vocabData.js';
 import { SEPARABLE_VERBS, SEPARABLE_EXAMPLES } from './constants/separableVerbs.js';
@@ -3497,8 +3499,8 @@ export default function HanziSamurai() {
   const [musicMuted, setMusicMuted] = useState(false);
   const [swipeAnim, setSwipeAnim] = useState(null);     // null | 'exit-left' | 'exit-right' | 'enter-left' | 'enter-right'
   const swipeHintShown = useRef(false);
-  const [user, setUser] = useState(null);
-  const [authLoading, setAuthLoading] = useState(true);
+  const { user, authLoading } = useFirebaseAuth();
+  const { loadFromCloud } = useCloudSync();
   const [isGuest, setIsGuest] = useState(() => {
     // Auto-skip login when installed as PWA / TWA (Google Play)
     if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) return true;
@@ -3606,15 +3608,16 @@ export default function HanziSamurai() {
     return () => window.removeEventListener('save-error', handler);
   }, []);
 
-  // Auth listener — loads cloud save on login (only once per session)
+  // Load cloud save once per session when auth resolves
   const hasLoadedSave = useRef(false);
   useEffect(() => {
-    const unsub = onAuthChange((firebaseUser) => {
-      setUser(firebaseUser);
-      setAuthLoading(false);
-      if (firebaseUser && !hasLoadedSave.current) {
-        hasLoadedSave.current = true;
-        loadFromCloud(firebaseUser.uid).then(cloudData => {
+    if (!user) {
+      hasLoadedSave.current = false;
+      return;
+    }
+    if (hasLoadedSave.current) return;
+    hasLoadedSave.current = true;
+    loadFromCloud(user.uid).then(cloudData => {
           if (cloudData && cloudData.srsMap) {
             // Migrate cloud data v2 → v3 if needed
             if (!cloudData.version || cloudData.version < 3) {
@@ -3722,12 +3725,7 @@ export default function HanziSamurai() {
             if (local.grammarMap) setGrammarMap(local.grammarMap);
           }
         });
-      } else if (!firebaseUser) {
-        hasLoadedSave.current = false; // Reset on sign-out so next login loads again
-      }
-    });
-    return unsub;
-  }, []);
+  }, [user]);
 
   // Auto-load local save when entering as guest via PWA/TWA auto-skip
   useEffect(() => {
