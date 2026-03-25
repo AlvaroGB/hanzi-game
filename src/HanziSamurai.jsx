@@ -3551,6 +3551,7 @@ export default function HanziSamurai() {
   const isTabletRef = useRef(false);
   // CSS pixel offset for "below HUD" — computed from canvas→screen scale
   const [hudCssBottom, setHudCssBottom] = useState(48);
+  const [desktopCanvasSize, setDesktopCanvasSize] = useState({ w: BASE_W, h: BASE_H });
   const touchRef = useRef({ left: false, right: false, jump: false, skills: [false, false, false, false] });
   const joystickRef = useRef({ active: false, startX: 0, startY: 0, currentX: 0, currentY: 0, jumpTriggered: false });
   // Safe area insets (in canvas-space pixels) for HUD positioning
@@ -3951,7 +3952,9 @@ export default function HanziSamurai() {
         const availW = window.innerWidth;
         const fitByW = availW / BASE_W;
         const fitByH = availH / BASE_H;
-        desktopScaleRef.current = Math.min(fitByW, fitByH);
+        const ds = Math.min(fitByW, fitByH);
+        desktopScaleRef.current = ds;
+        setDesktopCanvasSize({ w: Math.round(BASE_W * ds), h: Math.round(BASE_H * ds) });
       }
     };
     recalcDimensions();
@@ -7877,11 +7880,8 @@ export default function HanziSamurai() {
   // Desktop playing mode: larger canvas that fills the screen, skill bar below
   const desktopPlayingContainer = "w-screen h-[100dvh] flex flex-col items-center justify-center overflow-hidden";
   const desktopPlayingCanvasStyle = {
-    aspectRatio: `${BASE_W} / ${BASE_H}`,
-    // Constrain width by viewport width OR available height → width (via aspect ratio).
-    // This prevents the canvas from overflowing when maxHeight would clip height but
-    // `width: 100%` kept the full viewport width, breaking the aspect ratio.
-    width: `min(100vw, calc((100dvh - 72px) * ${BASE_W} / ${BASE_H}))`,
+    width: desktopCanvasSize.w + 'px',
+    height: desktopCanvasSize.h + 'px',
   };
 
 
@@ -15436,7 +15436,7 @@ export default function HanziSamurai() {
     return (
       <div ref={containerRef} className={desktopPlayingContainer} style={{ touchAction: 'none', background: '#1a1a2e' }}>
         {/* Canvas wrapper — maintains aspect ratio and fills available space */}
-        <div className="relative overflow-hidden shrink" style={desktopPlayingCanvasStyle}>
+        <div className="relative overflow-hidden shrink-0" style={desktopPlayingCanvasStyle}>
           <canvas ref={canvasRef} className="w-full h-full block" style={{ touchAction: 'none' }} tabIndex={0} onClick={() => {
             tryFullscreen();
             const s = sRef.current;
