@@ -3445,6 +3445,7 @@ export default function HanziSamurai() {
   const [showModePicker, setShowModePicker] = useState(false); // home screen: inline mode picker under recommended card
   const visionsAutoPlayRef = useRef(-1);
   const visionsCardStartRef = useRef(0);  // timestamp when current card was shown
+  const ratingCountRef = useRef(0);
   const [visionsResponseMs, setVisionsResponseMs] = useState(null); // ms from card shown → flip (for speed indicator)
   const forgeExerciseStartRef = useRef(0);  // timestamp when current forge exercise was shown
   const [waveTransition, setWaveTransition] = useState(null);  // { wave: N } during wave transitions
@@ -3704,6 +3705,15 @@ export default function HanziSamurai() {
 
   // Reset flip cards when entering skill select
   useEffect(() => { if (gameState === 'skillSelect') setFlippedCards([false, false, false, false]); }, [gameState]);
+
+  // Listening mode auto-play — trigger once per card when conditions are met
+  useEffect(() => {
+    if (visionsMode === 'listening' && !visionsFlipped && !visionsDrillIntro && !visionsSessionPlan && visionsCards[visionsIndex] && visionsAutoPlayRef.current !== visionsIndex) {
+      visionsAutoPlayRef.current = visionsIndex;
+      const hanziToSpeak = visionsCards[visionsIndex].hanzi;
+      setTimeout(() => { if (gameState === 'visions') speakChinese(hanziToSpeak); }, 400);
+    }
+  }, [visionsIndex, visionsMode, visionsFlipped, visionsDrillIntro, visionsSessionPlan, visionsCards[visionsIndex]?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Screen wake lock — prevent screen sleep during gameplay
   useEffect(() => {
@@ -12414,6 +12424,10 @@ export default function HanziSamurai() {
         setVisionsUnlockAnim({ vocab: currentCard, mastery: masteryAfter });
         setTimeout(() => setVisionsUnlockAnim(null), 2800);
       }
+      ratingCountRef.current += 1;
+      if (ratingCountRef.current % 3 === 0) {
+        saveGame(stageNum, newMap);
+      }
       setSrsMap(newMap);
       setVisionsResults(prev => [...prev, { vocabId: currentCard.id, rating, srsBefore, srsAfter, drillType }]);
       // Save on last card so progress survives if user closes before hitting "Back to Menu"
@@ -12456,10 +12470,10 @@ export default function HanziSamurai() {
     };
 
     const visionsRatingOptions = [
-      { value: 0, label: 'Again', desc: 'Repeat soon', color: '#f87171', bg: 'rgba(248,113,113,0.10)', border: 'rgba(248,113,113,0.30)' },
-      { value: 3, label: 'Hard',  desc: 'Show more',   color: '#fb923c', bg: 'rgba(251,146,60,0.10)',  border: 'rgba(251,146,60,0.30)'  },
-      { value: 4, label: 'Good',  desc: 'Got it',      color: '#fbbf24', bg: 'rgba(251,191,36,0.10)',  border: 'rgba(251,191,36,0.30)'  },
-      { value: 5, label: 'Easy',  desc: 'Show less',   color: '#4ade80', bg: 'rgba(74,222,128,0.10)',  border: 'rgba(74,222,128,0.30)'  },
+      { value: 0, label: 'Forgot',  color: '#f87171', bg: 'rgba(248,113,113,0.10)', border: 'rgba(248,113,113,0.30)' },
+      { value: 3, label: 'Barely',  color: '#fb923c', bg: 'rgba(251,146,60,0.10)',  border: 'rgba(251,146,60,0.30)'  },
+      { value: 4, label: 'Got it',  color: '#fbbf24', bg: 'rgba(251,191,36,0.10)',  border: 'rgba(251,191,36,0.30)'  },
+      { value: 5, label: 'Obvious', color: '#4ade80', bg: 'rgba(74,222,128,0.10)',  border: 'rgba(74,222,128,0.30)'  },
     ];
 
     // ── Enrichment helpers ──
@@ -12541,13 +12555,6 @@ export default function HanziSamurai() {
     const currentVocab = visionsCards[visionsIndex] || null;
     const enrichment = getCardEnrichment(currentVocab);
     const antEnrichment = currentVocab?._antonymVocab ? getCardEnrichment(currentVocab._antonymVocab) : null;
-
-    // Listening mode auto-play — only once the drill intro / session plan is dismissed
-    if (visionsMode === 'listening' && !visionsFlipped && !visionsDrillIntro && !visionsSessionPlan && currentVocab && visionsAutoPlayRef.current !== visionsIndex) {
-      visionsAutoPlayRef.current = visionsIndex;
-      const hanziToSpeak = currentVocab.hanzi;
-      setTimeout(() => { if (gameState === 'visions') speakChinese(hanziToSpeak); }, 400);
-    }
 
     // ── MODE SELECT ──
     if (!visionsMode) {
@@ -12930,7 +12937,7 @@ export default function HanziSamurai() {
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none" aria-hidden="true" style={{ zIndex: 0 }}>
             <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(217,169,78,0.04)', lineHeight: 1, userSelect: 'none' }}>{currentVocab.hanzi[0]}</span>
           </div>
-          <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 lg:px-10 max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
+          <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
             <CollocationCard
               key={visionsIndex}
               card={currentVocab}
@@ -12971,7 +12978,7 @@ export default function HanziSamurai() {
             <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(217,169,78,0.04)', lineHeight: 1, userSelect: 'none' }}>{currentVocab.hanzi[0]}</span>
           </div>
           {/* Card area */}
-          <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 lg:px-10 max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
+          <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
             <ContextCard
               key={visionsIndex}
               card={currentVocab}
@@ -13011,7 +13018,7 @@ export default function HanziSamurai() {
             <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(217,169,78,0.04)', lineHeight: 1, userSelect: 'none' }}>{currentVocab.hanzi[0]}</span>
           </div>
           {/* Card area */}
-          <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 lg:px-10 max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
+          <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
             <CharDiscCard
               key={visionsIndex}
               card={currentVocab}
@@ -13105,7 +13112,7 @@ export default function HanziSamurai() {
             <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(217,169,78,0.04)', lineHeight: 1, userSelect: 'none' }}>{radicalDisplay}</span>
           </div>
           {/* Card area */}
-          <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 lg:px-10 max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
+          <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
             <RadicalQuizCard
               key={visionsIndex}
               card={currentVocab}
@@ -13142,7 +13149,7 @@ export default function HanziSamurai() {
             </div>
           </div>
           {/* Card area */}
-          <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 lg:px-10 max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full">
+          <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full">
             <PhoneticsDrillCard
               key={visionsIndex}
               card={currentVocab._phonCard}
@@ -13881,6 +13888,10 @@ export default function HanziSamurai() {
                 }}
                 onClick={() => {
                   setVisionsSessionPlan(false);
+                  const batch = visionsBatches[currentBatchIdx];
+                  if (batch) {
+                    setVisionsDrillIntro({ mode: batch.mode, skill: batch.mode });
+                  }
                   visionsCardStartRef.current = Date.now();
                 }}
               >
@@ -13917,7 +13928,7 @@ export default function HanziSamurai() {
         )}
 
         {/* Card area */}
-        <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 lg:px-10 max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
+        <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
           <div
             className="visions-card w-full cursor-pointer select-none"
             style={{ height: cardHeight, opacity: visionsTransitioning ? 0 : (visionsDrillIntro ? 0 : 1), transition: 'opacity 0.2s ease-out' }}
@@ -13938,7 +13949,7 @@ export default function HanziSamurai() {
 
 
           {/* Rating buttons — only visible after flip */}
-          <div className="w-full mt-2 md:mt-3">
+          <div className="w-full mt-2 md:mt-3 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto">
             <RatingButtons options={visionsRatingOptions} onRate={handleVisionsRate} visible={visionsFlipped && !visionsTransitioning} />
           </div>
         </div>
