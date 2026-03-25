@@ -19,6 +19,8 @@ import { RADICAL_DEFS, getRadicalsForChar } from './constants/radicals.js';
 import RadicalQuizCard from './components/RadicalQuizCard.jsx';
 import ContextCard from './components/ContextCard.jsx';
 import CollocationCard from './components/CollocationCard.jsx';
+import SlotCounter from './components/SlotCounter.jsx';
+import RatingButtons from './components/RatingButtons.jsx';
 import ENEMY_DIALOGUES from './constants/enemyDialogues.js';
 import { selectSentenceExercises, getExerciseCount, getGrammarHint, SPICE_PROFILES } from './constants/sentenceForge.js';
 import { LOCATION_THEMES, getLocationTheme } from './constants/locationThemes.js';
@@ -3348,48 +3350,6 @@ function IntroStoryScreen({ pages, onDone }) {
   );
 }
 
-// ============================================================
-// SLOT-MACHINE COUNTER — digits roll up individually
-// ============================================================
-function SlotCounter({ target, duration = 1200, style = {} }) {
-  const digits = String(target).split('');
-  const len = digits.length;
-  return (
-    <span style={{ display: 'inline-flex', overflow: 'hidden', verticalAlign: 'text-bottom', ...style }}>
-      {digits.map((d, i) => {
-        const digit = parseInt(d, 10);
-        // Each digit starts slightly later (stagger) and rolls through 0-9 before landing
-        const delay = (i / len) * duration * 0.3;
-        const dur = duration * (0.6 + (i / len) * 0.4);
-        // We animate translateY from -(10+digit)*1em to -digit*1em
-        // This shows digits cycling before settling
-        const cycles = 2; // full 0-9 cycles before landing
-        const totalTravel = (cycles * 10 + digit);
-        return (
-          <span key={i} style={{ display: 'inline-block', height: '1.2em', overflow: 'hidden', lineHeight: '1.2em' }}>
-            <span style={{
-              display: 'inline-block',
-              animation: `slotRoll${i} ${dur}ms cubic-bezier(0.16, 1, 0.3, 1) ${delay}ms both`,
-            }}>
-              {/* Render cycling digits: go through cycles*10 + final digit */}
-              {Array.from({ length: totalTravel + 1 }, (_, j) => (
-                <span key={j} style={{ display: 'block', height: '1.2em', textAlign: 'center' }}>
-                  {j % 10}
-                </span>
-              ))}
-            </span>
-            <style>{`
-              @keyframes slotRoll${i} {
-                from { transform: translateY(0); }
-                to   { transform: translateY(-${totalTravel * 1.2}em); }
-              }
-            `}</style>
-          </span>
-        );
-      })}
-    </span>
-  );
-}
 
 // ============================================================
 // MAIN COMPONENT
@@ -13978,20 +13938,8 @@ export default function HanziSamurai() {
 
 
           {/* Rating buttons — only visible after flip */}
-          <div className={`w-full mt-2 md:mt-3 transition-all duration-200 ${visionsFlipped && !visionsTransitioning ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'}`}>
-            <div className="grid grid-cols-2 gap-1.5 md:gap-2 lg:gap-2.5">
-              {visionsRatingOptions.map(opt => (
-                <button
-                  key={opt.value}
-                  onClick={() => handleVisionsRate(opt.value)}
-                  className="py-2.5 md:py-3 lg:py-2.5 rounded-2xl text-center transition-all duration-150 hover:brightness-110 active:scale-95 flex flex-col items-center gap-0.5"
-                  style={{ background: opt.bg, border: `1px solid ${opt.border}`, boxShadow: `0 2px 12px ${opt.color}15` }}
-                >
-                  <span className="block text-base md:text-lg lg:text-xl xl:text-2xl font-bold" style={{ color: opt.color }}>{opt.label}</span>
-                  <span className="block text-[9px] md:text-[10px] tracking-wide uppercase" style={{ color: `${opt.color}80` }}>{opt.desc}</span>
-                </button>
-              ))}
-            </div>
+          <div className="w-full mt-2 md:mt-3">
+            <RatingButtons options={visionsRatingOptions} onRate={handleVisionsRate} visible={visionsFlipped && !visionsTransitioning} />
           </div>
         </div>
 
