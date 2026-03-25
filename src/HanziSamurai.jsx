@@ -13905,7 +13905,7 @@ export default function HanziSamurai() {
                 <h2 className="font-bold tracking-[0.12em]"
                   style={{ fontFamily: "'Cinzel', serif", fontSize: 'clamp(22px, 4vw, 48px)', color: '#c8a050',
                     textShadow: '0 0 24px rgba(200,160,80,0.3)' }}>
-                  {isFirstView ? 'VISIONS' : `${totalDone} / ${totalCards}`}
+                  {isFirstView ? 'VISIONS' : `${totalCards > 0 ? Math.round((totalDone / totalCards) * 100) : 0}%`}
                 </h2>
                 {!isFirstView && (
                   <div className="mt-2 mx-auto rounded-full overflow-hidden" style={{ width: '120px', height: '4px', background: 'rgba(200,160,80,0.1)' }}>
@@ -13915,7 +13915,7 @@ export default function HanziSamurai() {
               </div>
 
               {/* Drill timeline */}
-              <div className="flex flex-col gap-0 w-full max-w-xs">
+              <div className="flex flex-col gap-0 w-full max-w-xs mt-4 mb-4">
                 {visionsBatches.map((batch, i) => {
                   const [icon, label] = _modeLabels[batch.mode] || ['✨', batch.mode];
                   const accent = _modeColors[batch.mode] || '#c8a050';
