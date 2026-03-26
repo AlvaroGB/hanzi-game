@@ -28968,5 +28968,455 @@
     "english": "unbelievable / inconceivable",
     "type": "adjective",
     "topics": []
+  },
+  {
+    "id": "选择_verb",
+    "hanzi": "选择",
+    "pinyin": "xuǎnzé",
+    "hsk": 0,
+    "english": "to choose / to select",
+    "type": "verb",
+    "topics": []
+  },
+  {
+    "id": "选择_noun",
+    "hanzi": "选择",
+    "pinyin": "xuǎnzé",
+    "hsk": 0,
+    "english": "choice / option",
+    "type": "noun",
+    "topics": []
+  },
+  {
+    "id": "拒绝",
+    "hanzi": "拒绝",
+    "pinyin": "jùjué",
+    "hsk": 0,
+    "english": "to refuse / to reject",
+    "type": "verb",
+    "topics": []
+  },
+  {
+    "id": "允许",
+    "hanzi": "允许",
+    "pinyin": "yǔnxǔ",
+    "hsk": 0,
+    "english": "to allow / to permit",
+    "type": "verb",
+    "topics": []
+  },
+  {
+    "id": "尝试",
+    "hanzi": "尝试",
+    "pinyin": "chángshì",
+    "hsk": 0,
+    "english": "to try / to attempt",
+    "type": "verb",
+    "topics": []
+  },
+  {
+    "id": "放弃",
+    "hanzi": "放弃",
+    "pinyin": "fàngqì",
+    "hsk": 0,
+    "english": "to give up / to abandon",
+    "type": "verb",
+    "topics": []
+  },
+  {
+    "id": "鼓励",
+    "hanzi": "鼓励",
+    "pinyin": "gǔlì",
+    "hsk": 0,
+    "english": "to encourage / encouragement",
+    "type": "verb",
+    "topics": []
+  },
+  {
+    "id": "安慰",
+    "hanzi": "安慰",
+    "pinyin": "ānwèi",
+    "hsk": 0,
+    "english": "to comfort / comfort",
+    "type": "verb",
+    "topics": []
+  },
+  {
+    "id": "警告",
+    "hanzi": "警告",
+    "pinyin": "jǐnggào",
+    "hsk": 0,
+    "english": "to warn / warning",
+    "type": "verb",
+    "topics": []
+  },
+  {
+    "id": "确认",
+    "hanzi": "确认",
+    "pinyin": "quèrèn",
+    "hsk": 0,
+    "english": "to confirm / to verify",
+    "type": "verb",
+    "topics": []
+  },
+  {
+    "id": "描述",
+    "hanzi": "描述",
+    "pinyin": "miáoshù",
+    "hsk": 0,
+    "english": "to describe / description",
+    "type": "verb",
+    "topics": []
+  },
+  {
+    "id": "抱怨",
+    "hanzi": "抱怨",
+    "pinyin": "bàoyuàn",
+    "hsk": 0,
+    "english": "to complain / complaint",
+    "type": "verb",
+    "topics": []
+  },
+  {
+    "id": "称赞",
+    "hanzi": "称赞",
+    "pinyin": "chēngzàn",
+    "hsk": 0,
+    "english": "to praise / praise",
+    "type": "verb",
+    "topics": []
+  },
+  {
+    "id": "减少",
+    "hanzi": "减少",
+    "pinyin": "jiǎnshǎo",
+    "hsk": 0,
+    "english": "to reduce / to decrease",
+    "type": "verb",
+    "topics": []
+  },
+  {
+    "id": "降低",
+    "hanzi": "降低",
+    "pinyin": "jiàngdī",
+    "hsk": 0,
+    "english": "to lower / to reduce",
+    "type": "verb",
+    "topics": []
+  },
+  {
+    "id": "改善",
+    "hanzi": "改善",
+    "pinyin": "gǎishàn",
+    "hsk": 0,
+    "english": "to improve / to better",
+    "type": "verb",
+    "topics": []
+  },
+  {
+    "id": "稍微",
+    "hanzi": "稍微",
+    "pinyin": "shāowēi",
+    "hsk": 0,
+    "english": "slightly / a little",
+    "type": "adverb",
+    "topics": []
+  },
+  {
+    "id": "偶尔",
+    "hanzi": "偶尔",
+    "pinyin": "ǒu'ěr",
+    "hsk": 0,
+    "english": "occasionally / once in a while",
+    "type": "adverb",
+    "topics": []
+  },
+  {
+    "id": "渐渐",
+    "hanzi": "渐渐",
+    "pinyin": "jiànjiàn",
+    "hsk": 0,
+    "english": "gradually / little by little",
+    "type": "adverb",
+    "topics": []
+  },
+  {
+    "id": "迅速",
+    "hanzi": "迅速",
+    "pinyin": "xùnsù",
+    "hsk": 0,
+    "english": "rapid / swift",
+    "type": "adjective",
+    "topics": []
+  },
+  {
+    "id": "彻底",
+    "hanzi": "彻底",
+    "pinyin": "chèdǐ",
+    "hsk": 0,
+    "english": "thorough / complete",
+    "type": "adjective",
+    "topics": []
+  },
+  {
+    "id": "暂时",
+    "hanzi": "暂时",
+    "pinyin": "zànshí",
+    "hsk": 0,
+    "english": "temporary / for now",
+    "type": "adverb",
+    "topics": []
+  },
+  {
+    "id": "尤其",
+    "hanzi": "尤其",
+    "pinyin": "yóuqí",
+    "hsk": 0,
+    "english": "especially / particularly",
+    "type": "adverb",
+    "topics": []
+  },
+  {
+    "id": "万一",
+    "hanzi": "万一",
+    "pinyin": "wànyī",
+    "hsk": 0,
+    "english": "just in case / what if",
+    "type": "conjunction",
+    "topics": []
+  },
+  {
+    "id": "毕竟",
+    "hanzi": "毕竟",
+    "pinyin": "bìjìng",
+    "hsk": 0,
+    "english": "after all / in the end",
+    "type": "adverb",
+    "topics": []
+  },
+  {
+    "id": "至于",
+    "hanzi": "至于",
+    "pinyin": "zhìyú",
+    "hsk": 0,
+    "english": "as for / regarding",
+    "type": "conjunction",
+    "topics": []
+  },
+  {
+    "id": "就算",
+    "hanzi": "就算",
+    "pinyin": "jiùsuàn",
+    "hsk": 0,
+    "english": "even if / even though",
+    "type": "conjunction",
+    "topics": []
+  },
+  {
+    "id": "哪怕",
+    "hanzi": "哪怕",
+    "pinyin": "nǎpà",
+    "hsk": 0,
+    "english": "even if / no matter",
+    "type": "conjunction",
+    "topics": []
+  },
+  {
+    "id": "一旦",
+    "hanzi": "一旦",
+    "pinyin": "yīdàn",
+    "hsk": 0,
+    "english": "once / if ever",
+    "type": "conjunction",
+    "topics": []
+  },
+  {
+    "id": "总之",
+    "hanzi": "总之",
+    "pinyin": "zǒngzhī",
+    "hsk": 0,
+    "english": "in short / in sum",
+    "type": "conjunction",
+    "topics": []
+  },
+  {
+    "id": "此外",
+    "hanzi": "此外",
+    "pinyin": "cǐwài",
+    "hsk": 0,
+    "english": "besides / furthermore",
+    "type": "conjunction",
+    "topics": []
+  },
+  {
+    "id": "相反",
+    "hanzi": "相反",
+    "pinyin": "xiāngfǎn",
+    "hsk": 0,
+    "english": "on the contrary / opposite",
+    "type": "adverb",
+    "topics": []
+  },
+  {
+    "id": "趁",
+    "hanzi": "趁",
+    "pinyin": "chèn",
+    "hsk": 0,
+    "english": "while / taking advantage of",
+    "type": "preposition",
+    "topics": []
+  },
+  {
+    "id": "凭",
+    "hanzi": "凭",
+    "pinyin": "píng",
+    "hsk": 0,
+    "english": "based on / relying on",
+    "type": "preposition",
+    "topics": []
+  },
+  {
+    "id": "措施",
+    "hanzi": "措施",
+    "pinyin": "cuòshī",
+    "hsk": 0,
+    "english": "measure / step",
+    "type": "noun",
+    "topics": ["formal"]
+  },
+  {
+    "id": "阶段",
+    "hanzi": "阶段",
+    "pinyin": "jiēduàn",
+    "hsk": 0,
+    "english": "stage / phase",
+    "type": "noun",
+    "topics": []
+  },
+  {
+    "id": "步骤",
+    "hanzi": "步骤",
+    "pinyin": "bùzhòu",
+    "hsk": 0,
+    "english": "step / procedure",
+    "type": "noun",
+    "topics": []
+  },
+  {
+    "id": "途径",
+    "hanzi": "途径",
+    "pinyin": "tújìng",
+    "hsk": 0,
+    "english": "way / channel / approach",
+    "type": "noun",
+    "topics": []
+  },
+  {
+    "id": "答案",
+    "hanzi": "答案",
+    "pinyin": "dá'àn",
+    "hsk": 0,
+    "english": "answer / solution",
+    "type": "noun",
+    "topics": []
+  },
+  {
+    "id": "损失",
+    "hanzi": "损失",
+    "pinyin": "sǔnshī",
+    "hsk": 0,
+    "english": "loss / damage",
+    "type": "noun",
+    "topics": []
+  },
+  {
+    "id": "原则",
+    "hanzi": "原则",
+    "pinyin": "yuánzé",
+    "hsk": 0,
+    "english": "principle / rule",
+    "type": "noun",
+    "topics": []
+  },
+  {
+    "id": "特征",
+    "hanzi": "特征",
+    "pinyin": "tèzhēng",
+    "hsk": 0,
+    "english": "feature / characteristic",
+    "type": "noun",
+    "topics": []
+  },
+  {
+    "id": "立场",
+    "hanzi": "立场",
+    "pinyin": "lìchǎng",
+    "hsk": 0,
+    "english": "standpoint / position",
+    "type": "noun",
+    "topics": []
+  },
+  {
+    "id": "特殊",
+    "hanzi": "特殊",
+    "pinyin": "tèshū",
+    "hsk": 0,
+    "english": "special / exceptional",
+    "type": "adjective",
+    "topics": []
+  },
+  {
+    "id": "严重",
+    "hanzi": "严重",
+    "pinyin": "yánzhòng",
+    "hsk": 0,
+    "english": "serious / severe",
+    "type": "adjective",
+    "topics": []
+  },
+  {
+    "id": "稳定",
+    "hanzi": "稳定",
+    "pinyin": "wěndìng",
+    "hsk": 0,
+    "english": "stable / steady",
+    "type": "adjective",
+    "topics": []
+  },
+  {
+    "id": "仔细",
+    "hanzi": "仔细",
+    "pinyin": "zǐxì",
+    "hsk": 0,
+    "english": "careful / detailed",
+    "type": "adjective",
+    "topics": []
+  },
+  {
+    "id": "耐心",
+    "hanzi": "耐心",
+    "pinyin": "nàixīn",
+    "hsk": 0,
+    "english": "patient / patience",
+    "type": "adjective",
+    "topics": []
+  },
+  {
+    "id": "换句话说",
+    "hanzi": "换句话说",
+    "pinyin": "huànjùhuàshuō",
+    "hsk": 0,
+    "english": "in other words",
+    "type": "phrase",
+    "topics": []
+  },
+  {
+    "id": "也就是说",
+    "hanzi": "也就是说",
+    "pinyin": "yějiùshìshuō",
+    "hsk": 0,
+    "english": "that is to say / namely",
+    "type": "phrase",
+    "topics": []
   }
 ]
