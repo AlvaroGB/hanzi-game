@@ -258,6 +258,60 @@ export const getWeakestSkill = (entry) => {
   return Object.entries(scores).sort((a, b) => b[1] - a[1])[0][0];
 };
 
+// ── Module-level memoisation caches ─────────────────────────────────────────
+// These avoid re-scanning the full vocabulary array on back-to-back calls that
+// receive the same object references (e.g. multiple selectVisionsCardsMulti
+// calls while the mode-picker is open, or repeated selectStageSkills calls
+// during a session before any SRS rating has occurred).
+//
+// _getVocabStatic   keyed on allVocab identity — rebuilt once per vocab list.
+//   Provides byHsk (Map<hsk, word[]>) for O(1) HSK-level look-ups.
+//
+// _getSrsIndex      keyed on (allVocab, srsMap) identity — rebuilt whenever
+//   srsMap is replaced with a new object (i.e. after every card rating).
+//   Provides: studied (words with lastSeen > 0), unseen (others),
+//             unseenByHsk (Map<hsk, word[]> of unseen words only).
+
+let _vocabStaticRef = null;
+let _vocabStaticData = null;
+
+const _getVocabStatic = (allVocab) => {
+  if (_vocabStaticRef === allVocab && _vocabStaticData) return _vocabStaticData;
+  const byHsk = new Map();
+  for (const v of allVocab) {
+    if (!byHsk.has(v.hsk)) byHsk.set(v.hsk, []);
+    byHsk.get(v.hsk).push(v);
+  }
+  _vocabStaticRef = allVocab;
+  _vocabStaticData = { byHsk };
+  return _vocabStaticData;
+};
+
+let _srsIndexKey = null; // [allVocab, srsMap] tuple (compared by identity)
+let _srsIndexData = null;
+
+const _getSrsIndex = (allVocab, srsMap) => {
+  if (_srsIndexKey && _srsIndexKey[0] === allVocab && _srsIndexKey[1] === srsMap && _srsIndexData) {
+    return _srsIndexData;
+  }
+  const studied = [];
+  const unseen = [];
+  const unseenByHsk = new Map();
+  for (const v of allVocab) {
+    const entry = srsMap[v.id];
+    if (entry && entry.lastSeen > 0) {
+      studied.push(v);
+    } else {
+      unseen.push(v);
+      if (!unseenByHsk.has(v.hsk)) unseenByHsk.set(v.hsk, []);
+      unseenByHsk.get(v.hsk).push(v);
+    }
+  }
+  _srsIndexKey = [allVocab, srsMap];
+  _srsIndexData = { studied, unseen, unseenByHsk };
+  return _srsIndexData;
+};
+
 // ── Visions Smart Mix — session composition constants ──
 // Core drills always appear; bonus drills are selected by which skill has the most overdue cards.
 const CORE_RECALL_CAP      = 20;
@@ -548,7 +602,7 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
 // Optional drillData: { nounMW, mwDefs, antonymMap, vocabById, ... } for bonus types.
 export const selectVisionsCardsMulti = (allVocab, srsMap, count = 45, preferredSkill = null, drillData = null) => {
   const now = Date.now();
-  const studied = allVocab.filter(v => srsMap[v.id]?.lastSeen > 0);
+  const { studied } = _getSrsIndex(allVocab, srsMap);
   if (studied.length === 0) return { cards: [], recommendedMode: 'activeRecall', skillBreakdown: { recall: 0, recognition: 0, listening: 0 } };
 
   // Per-skill urgency: overdue time + mastery weakness + jitter
@@ -704,14 +758,13 @@ export const selectStageHanzi = (allVocab, srsMap, stageNum, count = 5, hskLevel
   const shuffle = arr => [...arr].sort(() => Math.random() - 0.5);
   const enabled = getEnabledHskLevels(stageNum, hskLevels);
 
-  // Get unseen words from enabled HSK levels
-  let unseen = allVocab
-    .filter(v => enabled.has(v.hsk) && (!srsMap[v.id] || srsMap[v.id].lastSeen === 0));
+  // Get unseen words from enabled HSK levels (O(k) over unseen subset, not O(n) over all vocab)
+  const { unseen: allUnseen, unseenByHsk } = _getSrsIndex(allVocab, srsMap);
+  let unseen = [...enabled].flatMap(h => unseenByHsk.get(h) || []);
 
   // If not enough unseen in enabled levels, expand to all levels (auto-unlock)
   if (unseen.length < count) {
-    unseen = allVocab
-      .filter(v => (!srsMap[v.id] || srsMap[v.id].lastSeen === 0));
+    unseen = allUnseen;
   }
 
   // Prioritize lower HSK levels first, then shuffle within each level for variety
@@ -794,9 +847,11 @@ export const ELEMENT_VOCAB = [
 
 export const selectStageSkills = (allVocab, srsMap, stageNum, hskLevels = null) => {
   const enabled = getEnabledHskLevels(stageNum, hskLevels);
-  const available = allVocab.filter(v => enabled.has(v.hsk));
-  // Review pool: ANY previously studied word regardless of HSK level toggle
-  const studied = allVocab.filter(v => srsMap[v.id]?.lastSeen > 0);
+  // Review pool: ANY previously studied word regardless of HSK level toggle (cached)
+  const { studied } = _getSrsIndex(allVocab, srsMap);
+  // Fallback pool for beginners: vocab in enabled HSK levels (uses static vocab index)
+  const { byHsk } = _getVocabStatic(allVocab);
+  const available = [...enabled].flatMap(h => byHsk.get(h) || []);
   const shuffle = arr => [...arr].sort(() => Math.random() - 0.5);
 
   // Stage 1 ALWAYS uses element names as skills — no shields to break,
