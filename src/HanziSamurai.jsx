@@ -3343,7 +3343,7 @@ function IntroStoryScreen({ pages, onDone }) {
               key={`${pageIdx}-${i}`}
               style={{
                 fontFamily: isQuote ? '"Cinzel", serif' : 'inherit',
-                fontSize: '13px',
+                fontSize: '15px',
                 lineHeight: '1.9',
                 color: revealed > 0 ? textColor : 'transparent',
                 fontStyle: isQuote ? 'italic' : 'normal',
@@ -8330,7 +8330,7 @@ export default function HanziSamurai() {
         </div>
 
         {/* Instruction */}
-        <p className="text-stone-500 text-[11px] md:text-xs mb-4 tracking-wide" style={{ animation: 'fadeInUp 1s ease-out 0.2s both' }}>
+        <p className="text-stone-500 text-xs md:text-sm lg:text-sm mb-4 tracking-wide" style={{ animation: 'fadeInUp 1s ease-out 0.2s both' }}>
           {allFlipped ? 'Ready for battle' : 'Tap each card to study your skills'}
         </p>
 
@@ -8510,7 +8510,7 @@ export default function HanziSamurai() {
                           </div>
                           {!isReverse && (
                             <div style={{
-                              fontSize: isMobile ? '10px' : (isLgDesktop ? '13px' : '11px'),
+                              fontSize: isMobile ? '10px' : (isLgDesktop ? '15px' : '12px'),
                               color: '#64748b', marginTop: '2px',
                             }}>
                               {skill.vocab.english}
@@ -13468,9 +13468,9 @@ export default function HanziSamurai() {
       frontContent = (
         <div className="text-center px-6 relative w-full h-full flex flex-col items-center justify-center">
           {frontBadges}
-          <p className="text-xs md:text-sm lg:text-base mb-3 uppercase tracking-widest" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif", opacity: 0.7 }}>What is this in Chinese?</p>
+          <p className="text-sm md:text-base lg:text-lg mb-3 uppercase tracking-widest" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif", opacity: 0.7 }}>What is this in Chinese?</p>
           <p className="text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-medium leading-relaxed" style={{ color: '#d4c4a0' }}>{currentVocab.english}</p>
-          <p className="text-stone-500 text-[9px] md:text-[10px] mt-2 tracking-wider">{charCountHint}</p>
+          <p className="text-stone-500 text-xs md:text-sm lg:text-sm mt-2 tracking-wider">{charCountHint}</p>
         </div>
       );
       backContent = (
@@ -13490,7 +13490,7 @@ export default function HanziSamurai() {
       frontContent = (
         <div className="text-center px-6 relative w-full h-full flex flex-col items-center justify-center">
           {frontBadges}
-          <p className="text-xs md:text-sm lg:text-base mb-3 uppercase tracking-widest" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif", opacity: 0.7 }}>What does this mean?</p>
+          <p className="text-sm md:text-base lg:text-lg mb-3 uppercase tracking-widest" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif", opacity: 0.7 }}>What does this mean?</p>
           <p className={`${hanziSizeClass} font-bold`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
         </div>
       );
