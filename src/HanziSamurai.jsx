@@ -18,6 +18,7 @@ import { COLLOCATION_PAIRS } from './constants/collocations.js';
 import { getConfusablesForWord, CONFUSABLE_MAP } from './constants/confusables.js';
 import { RADICAL_DEFS, getRadicalsForChar } from './constants/radicals.js';
 import RadicalQuizCard from './components/RadicalQuizCard.jsx';
+import ForgeMode from './components/ForgeMode.jsx';
 import ContextCard from './components/ContextCard.jsx';
 import CollocationCard from './components/CollocationCard.jsx';
 import SlotCounter from './components/SlotCounter.jsx';
@@ -8638,13 +8639,19 @@ export default function HanziSamurai() {
     let recommendation = null;
     if (dueForVisions > 0) {
       recommendation = { mode: 'visions', label: '🔮 Visions', reason: `${dueForVisions} word${dueForVisions !== 1 ? 's' : ''} ready to review` };
-    } else if (savedGame && !lastOpenedToday) {
-      recommendation = { mode: 'journey', label: '⚔️ Journey', reason: `Continue from Stage ${savedGame.stageNum}` };
-    } else if (!savedGame && studiedWords === 0) {
-      recommendation = { mode: 'journey', label: '⚔️ Journey', reason: 'Start your first lesson' };
-    } else {
-      recommendation = { mode: 'journey', label: '⚔️ Journey', reason: 'Keep building your vocabulary' };
+    } else if (canForge) {
+      recommendation = { mode: 'forge', label: '⚒️ Forge', reason: 'Practice using words you know' };
+    } else if (canEndless) {
+      recommendation = { mode: 'visions', label: '🔮 Visions', reason: 'Keep building your vocabulary' };
     }
+    // JOURNEY HIDDEN — restore by un-commenting the else branches below:
+    // } else if (savedGame && !lastOpenedToday) {
+    //   recommendation = { mode: 'journey', label: '⚔️ Journey', reason: `Continue from Stage ${savedGame.stageNum}` };
+    // } else if (!savedGame && studiedWords === 0) {
+    //   recommendation = { mode: 'journey', label: '⚔️ Journey', reason: 'Start your first lesson' };
+    // } else {
+    //   recommendation = { mode: 'journey', label: '⚔️ Journey', reason: 'Keep building your vocabulary' };
+    // }
 
     return (
       <div className="w-screen h-[100dvh] relative flex items-center justify-center overflow-hidden"
@@ -8732,28 +8739,33 @@ export default function HanziSamurai() {
                       visionsAutoPlayRef.current = -1; visionsCardStartRef.current = Date.now();
                       setGameState('visions');
                     }
-                  } else {
-                    // Journey
-                    if (savedGame) {
-                      setIsEndless(false); setSrsMap(savedGame.srsMap); setStageNum(savedGame.stageNum);
-                      if (savedGame.hskLevels) setHskLevels(savedGame.hskLevels);
-                      masterUsedThisGame.current = false;
-                      const skills = selectStageSkills(ALL_VOCAB, savedGame.srsMap, savedGame.stageNum, savedGame.hskLevels);
-                      setStageSkills(skills); setGameState('skillSelect');
-                    } else {
-                      setIsEndless(false); clearSave(); setSrsMap({}); setStageNum(1); setHskLevels(null);
-                      masterUsedThisGame.current = false; setGameState('hskSelect');
-                    }
+                  } else if (recommendation.mode === 'forge') {
+                    setGameState('forge');
                   }
+                  // JOURNEY HIDDEN — restore by un-commenting the else block below:
+                  // else {
+                  //   if (savedGame) {
+                  //     setIsEndless(false); setSrsMap(savedGame.srsMap); setStageNum(savedGame.stageNum);
+                  //     if (savedGame.hskLevels) setHskLevels(savedGame.hskLevels);
+                  //     masterUsedThisGame.current = false;
+                  //     const skills = selectStageSkills(ALL_VOCAB, savedGame.srsMap, savedGame.stageNum, savedGame.hskLevels);
+                  //     setStageSkills(skills); setGameState('skillSelect');
+                  //   } else {
+                  //     setIsEndless(false); clearSave(); setSrsMap({}); setStageNum(1); setHskLevels(null);
+                  //     masterUsedThisGame.current = false; setGameState('hskSelect');
+                  //   }
+                  // }
                 })}
                 className={`w-full text-left px-3 lg:px-5 xl:px-6 rounded-lg font-bold transition-all ${isPortrait ? 'py-3' : 'py-2.5 lg:py-3.5 xl:py-4'}`}
                 style={{
                   background: recommendation.mode === 'visions'
                     ? 'linear-gradient(135deg, #2a1a4a, #3a2060)'
+                    : recommendation.mode === 'forge'
+                    ? 'linear-gradient(135deg, #0f1e3a, #1a2a50)'
                     : 'linear-gradient(135deg, #7a1a18, #a52422)',
-                  border: `2px solid ${recommendation.mode === 'visions' ? '#7040b0' : '#d4442e'}`,
-                  color: recommendation.mode === 'visions' ? '#d0b8f0' : '#f5e6d0',
-                  boxShadow: `0 0 14px ${recommendation.mode === 'visions' ? 'rgba(112,64,176,0.3)' : 'rgba(180,40,30,0.3)'}`,
+                  border: `2px solid ${recommendation.mode === 'visions' ? '#7040b0' : recommendation.mode === 'forge' ? '#4060a0' : '#d4442e'}`,
+                  color: recommendation.mode === 'visions' ? '#d0b8f0' : recommendation.mode === 'forge' ? '#c0d0f0' : '#f5e6d0',
+                  boxShadow: `0 0 14px ${recommendation.mode === 'visions' ? 'rgba(112,64,176,0.3)' : recommendation.mode === 'forge' ? 'rgba(64,96,160,0.3)' : 'rgba(180,40,30,0.3)'}`,
                 }}
               >
                 <div className="flex items-center gap-1 mb-1">
@@ -8775,7 +8787,7 @@ export default function HanziSamurai() {
               </button>
               <div style={{ overflow: 'hidden', maxHeight: showModePicker ? '320px' : '0', transition: 'max-height 0.28s cubic-bezier(0.4,0,0.2,1)', opacity: showModePicker ? 1 : 0, transitionProperty: 'max-height, opacity' }}>
                 <div className="mt-1.5 flex flex-col gap-1.5">
-                  {/* Journey — hidden if it's the current recommendation */}
+                  {/* JOURNEY HIDDEN — restore by un-commenting the block below:
                   {recommendation?.mode !== 'journey' && <button
                     onClick={menuAction(() => {
                       setShowModePicker(false);
@@ -8796,6 +8808,7 @@ export default function HanziSamurai() {
                     ⚔️ Journey
                     {savedGame && <span className="ml-2 text-[10px] lg:text-xs font-normal opacity-70">Stage {savedGame.stageNum} · {studiedCount} words</span>}
                   </button>}
+                  END JOURNEY */}
                   {/* Visions — hidden if it's the current recommendation */}
                   {recommendation?.mode !== 'visions' && <button
                     onClick={menuAction(() => {
@@ -8833,7 +8846,7 @@ export default function HanziSamurai() {
                   </button>}
                   {/* Forge */}
                   <button
-                    onClick={menuAction(() => { if (!canForge) return; setShowModePicker(false); setGameState('forgeSpiceSelect'); })}
+                    onClick={menuAction(() => { if (!canForge) return; setShowModePicker(false); setGameState('forge'); })}
                     disabled={!canForge}
                     className="w-full text-left px-3 lg:px-4 py-2 lg:py-2.5 rounded text-sm lg:text-base font-bold"
                     style={{
@@ -9537,7 +9550,9 @@ export default function HanziSamurai() {
             <div className="flex bg-stone-800/80 rounded-full p-0.5 md:p-1 lg:p-1.5 gap-0.5">
               <button onClick={() => setVocabTab('words')} className={`px-3 md:px-4 lg:px-5 py-1 md:py-1.5 lg:py-2 rounded-full text-xs md:text-sm lg:text-base font-semibold transition-all duration-150 ${vocabTab === 'words' ? 'bg-stone-700 text-amber-400 shadow-sm' : 'text-stone-500 hover:text-stone-300'}`}>Words</button>
               <button onClick={() => setVocabTab('grammar')} className={`px-3 md:px-4 lg:px-5 py-1 md:py-1.5 lg:py-2 rounded-full text-xs md:text-sm lg:text-base font-semibold transition-all duration-150 ${vocabTab === 'grammar' ? 'bg-stone-700 text-violet-400 shadow-sm' : 'text-stone-500 hover:text-stone-300'}`}>Grammar</button>
+              {/* BATTLE CRIES — hidden; tied to Journey mode. Restore by un-commenting:
               <button onClick={() => setVocabTab('cries')} className={`px-3 md:px-4 lg:px-5 py-1 md:py-1.5 lg:py-2 rounded-full text-xs md:text-sm lg:text-base font-semibold transition-all duration-150 ${vocabTab === 'cries' ? 'bg-stone-700 text-red-400 shadow-sm' : 'text-stone-500 hover:text-stone-300'}`}>Battle Cries</button>
+              */}
             </div>
 
             {/* Word count — pushed right */}
@@ -9554,9 +9569,11 @@ export default function HanziSamurai() {
                 const unlockedTopics = HSK_GRAMMAR.filter(t => totalStudied >= t.wordsRequired).length;
                 return <span className="text-stone-500 text-xs md:text-sm lg:text-base tabular-nums">{unlockedWords + unlockedTopics}<span className="text-stone-700 mx-0.5">/</span>{totalGrammar}</span>;
               })()}
+              {/* BATTLE CRIES count — hidden with Journey. Restore by un-commenting:
               {vocabTab === 'cries' && (
                 <span className="text-stone-500 text-xs md:text-sm lg:text-base tabular-nums">{encounteredDialogues.length}<span className="text-stone-700 mx-0.5">/</span>{ENEMY_DIALOGUES.length}</span>
               )}
+              */}
             </div>
           </div>
 
@@ -9967,8 +9984,8 @@ export default function HanziSamurai() {
                 </div>
               );
             })()
+          /* BATTLE CRIES TAB — hidden with Journey. Restore by un-commenting:
           ) : vocabTab === 'cries' ? (
-            /* ===== BATTLE CRIES TAB ===== */
             encounteredDialogues.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-full text-stone-500">
                 <p className="text-2xl lg:text-3xl mb-2">⚔️</p>
@@ -9995,6 +10012,7 @@ export default function HanziSamurai() {
                 ))}
               </div>
             )
+          END BATTLE CRIES */
           ) : (
             /* ===== WORDS TAB ===== */
             filtered.length === 0 ? (
@@ -14228,9 +14246,26 @@ export default function HanziSamurai() {
   }
 
   // ============================================================
-  // FORGE SPICE SELECT — Choose difficulty before starting
+  // NEW FORGE — Production-focused practice mode
   // ============================================================
-  if (gameState === 'forgeSpiceSelect') {
+  if (gameState === 'forge') {
+    return (
+      <ForgeMode
+        srsMap={srsMap}
+        ALL_VOCAB={ALL_VOCAB}
+        EXAMPLE_SENTENCES={EXAMPLE_SENTENCES}
+        setGameState={setGameState}
+        isMobile={isMobile}
+        isPortrait={isPortrait}
+      />
+    );
+  }
+
+  // ============================================================
+  // FORGE SPICE SELECT — disabled; replaced by new Forge above.
+  // Restore by changing `false` back to `gameState === 'forgeSpiceSelect'`
+  // ============================================================
+  if (false /* LEGACY — gameState === 'forgeSpiceSelect' */) {
     const spiceLevels = [
       { level: 1, label: 'Mild',    desc: 'Cloze, tones & listening',        rgb: '74,222,128',  bg: 'from-emerald-950/40 to-stone-950' },
       { level: 2, label: 'Warm',    desc: '+ ordering, translation, spot & transform', rgb: '251,191,36',   bg: 'from-amber-950/40 to-stone-950' },
@@ -14335,9 +14370,10 @@ export default function HanziSamurai() {
   }
 
   // ============================================================
-  // SENTENCE FORGE — Interactive sentence-building exercises
+  // SENTENCE FORGE — disabled; replaced by new Forge above.
+  // Restore by changing `false` back to `gameState === 'sentenceForge'`
   // ============================================================
-  if (gameState === 'sentenceForge') {
+  if (false /* LEGACY — gameState === 'sentenceForge' */) {
     const exercise = sentenceExercises[sentenceIndex];
     const totalExercises = sentenceExercises.length;
     const isLastExercise = sentenceIndex >= totalExercises - 1;
