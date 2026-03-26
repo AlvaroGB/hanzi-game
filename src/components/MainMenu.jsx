@@ -6,6 +6,7 @@ import PREPOSITION_GRAMMAR from '../constants/prepositionGrammar.js';
 import HSK_GRAMMAR from '../constants/hskGrammar.js';
 import { selectStageSkills, selectVisionsCardsMulti, getEnabledHskLevels, getMaxHsk } from '../utils/srs.js';
 import { loadGame, saveGame, clearSave, defaultStats } from '../utils/saveLoad.js';
+import { getStreak } from '../utils/streak.js';
 import AudioSystem from '../systems/AudioSystem.js';
 
 const BUILD_HASH = typeof __BUILD_HASH__ !== 'undefined' ? __BUILD_HASH__ : 'dev';
@@ -44,6 +45,15 @@ export default function MainMenu({
   const studiedCount = savedGame ? Object.keys(savedGame.srsMap).filter(k => savedGame.srsMap[k]?.lastSeen > 0).length : 0;
   const studiedWords = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
   const canEndless = studiedWords >= 15;
+
+  // ── Retention loop ──
+  const streak = getStreak();
+  const _now = Date.now();
+  const CORE_SKILLS = ['recall', 'recognition', 'listening', 'production', 'phonetics'];
+  const dueCount = Object.values(srsMap).filter(card =>
+    card?.lastSeen > 0 &&
+    CORE_SKILLS.some(s => card[s]?.lastSeen > 0 && card[s]?.nextReview <= _now)
+  ).length;
   const canForge = studiedWords >= 50;
 
   // Menu action with auto-fullscreen
@@ -468,7 +478,30 @@ export default function MainMenu({
           </p>
 
           {/* Decorative line */}
-          <div style={{ width: '80px', height: '1px', background: 'linear-gradient(90deg, transparent, #8a6a40, transparent)', marginBottom: isPortrait ? '10px' : '12px' }} />
+          <div style={{ width: '80px', height: '1px', background: 'linear-gradient(90deg, transparent, #8a6a40, transparent)', marginBottom: isPortrait ? '8px' : '10px' }} />
+
+          {/* Streak + Due count */}
+          {(streak.count > 0 || dueCount > 0) && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: isPortrait ? '8px' : '10px' }}>
+              {streak.count > 0 && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <span style={{ fontSize: '13px', lineHeight: 1 }}>🔥</span>
+                  <span style={{ fontSize: '12px', color: '#c8a050', fontFamily: "'Cinzel', serif", letterSpacing: '0.05em' }}>{streak.count}</span>
+                  <span style={{ fontSize: '10px', color: '#6a5540', letterSpacing: '0.05em' }}>{streak.count === 1 ? 'day' : 'days'}</span>
+                </div>
+              )}
+              {streak.count > 0 && dueCount > 0 && (
+                <div style={{ width: '1px', height: '12px', background: '#3a2a1a' }} />
+              )}
+              {dueCount > 0 && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <span style={{ fontSize: '11px', lineHeight: 1, opacity: 0.7 }}>牌</span>
+                  <span style={{ fontSize: '12px', color: '#9a88c8', fontFamily: "'Cinzel', serif", letterSpacing: '0.05em' }}>{dueCount}</span>
+                  <span style={{ fontSize: '10px', color: '#6a5540', letterSpacing: '0.05em' }}>due</span>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Tagline */}
           <p style={{ fontSize: window.innerWidth >= 1024 ? '16px' : '13px', color: '#7a6a55', letterSpacing: '0.08em' }}>

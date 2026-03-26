@@ -28,6 +28,7 @@ import { LOCATION_THEMES, getLocationTheme } from './constants/locationThemes.js
 import { BASE_W, BASE_H, H, GROUND, SKILL_COOLDOWN, LAST_STAND, ELEMENTS, STATUS_EFFECTS, INK, ENEMY_TYPES, WOKOU_PARTS, ENEMY_ATTACKS, PLATFORM_TYPES, CLUSTER_TEMPLATES, _isMobileInit, _screenAR } from './constants/gameConfig.js';
 // ── Extracted utilities ──
 import { newSrsCard, sm2Update, getMaxHsk, getEnabledHskLevels, selectStageHanzi, ELEMENT_VOCAB, selectStageSkills, updateSrsSkill, updateSrsSkillWithSiblings, newMultiSrsEntry, isMultiEntry, getSkillCard, getDisplayMastery, getWeakestSkill, selectVisionsCardsMulti, applyCrossWordBonus, SKILL_PARAMS, isStruggling } from './utils/srs.js';
+import { updateStreak } from './utils/streak.js';
 import { getTonePairs, getSoundConfusionPairs, getSandhiPairs, getSandhiRules } from './utils/phoneticPairs.js';
 import PhoneticsDrillCard from './components/PhoneticsDrillCard.jsx';
 import CharDiscCard from './components/CharDiscCard.jsx';
@@ -3476,6 +3477,7 @@ export default function HanziSamurai() {
   const [showModePicker, setShowModePicker] = useState(false); // home screen: inline mode picker under recommended card
   const visionsAutoPlayRef = useRef(-1);
   const visionsCardStartRef = useRef(0);  // timestamp when current card was shown
+  const streakUpdatedRef = useRef(false); // guard: only call updateStreak once per session
   const ratingCountRef = useRef(0);
   const [visionsResponseMs, setVisionsResponseMs] = useState(null); // ms from card shown → flip (for speed indicator)
   const forgeExerciseStartRef = useRef(0);  // timestamp when current forge exercise was shown
@@ -12815,6 +12817,10 @@ export default function HanziSamurai() {
 
     // ── SESSION LOG ──
     if (sessionDone) {
+      if (!streakUpdatedRef.current) {
+        updateStreak();
+        streakUpdatedRef.current = true;
+      }
       const ratingCounts = { 0: 0, 3: 0, 4: 0, 5: 0 };
       let ratingSum = 0;
       let masteredCount = 0;
@@ -12968,6 +12974,7 @@ export default function HanziSamurai() {
                   setVisionsFlipped(false);
                   setVisionsTransitioning(false);
                   setVisionsResults([]);
+                  streakUpdatedRef.current = false;
                   visionsAutoPlayRef.current = -1;
                   visionsCardStartRef.current = Date.now();
                 }}
