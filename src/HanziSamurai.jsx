@@ -3470,6 +3470,7 @@ export default function HanziSamurai() {
   const [visionsFamilyExpanded, setVisionsFamilyExpanded] = useState(false); // collapsible families on card back
   const [visionsConfusExpanded, setVisionsConfusExpanded] = useState(false); // collapsible confusables on card back
   const [visionsUnlockAnim, setVisionsUnlockAnim] = useState(null); // {vocab} when a new word is unlocked
+  const [visionsWordDiscovery, setVisionsWordDiscovery] = useState(null); // {words:[{vocab,relation}], fromVocab} — "you might also learn" moment
   const [visionsDrillIntro, setVisionsDrillIntro] = useState(null); // {mode, skill} — brief interstitial on drill type change
   const [visionsDrillIntroFading, setVisionsDrillIntroFading] = useState(false); // true during fade-out animation
   const [visionsSessionPlan, setVisionsSessionPlan] = useState(false); // true → show session plan roadmap overlay
@@ -12548,6 +12549,23 @@ export default function HanziSamurai() {
         setVisionsUnlockAnim({ vocab: currentCard, mastery: masteryAfter });
         setTimeout(() => setVisionsUnlockAnim(null), 2800);
       }
+      // Word Discovery: after rating a well-known word ≥4, surface 1-2 unlearned related words
+      if (rating >= 4 && masteryAfter >= 3) {
+        const candidateMap = new Map(); // id → {vocab, relation}
+        const addCandidate = (id, relation) => {
+          if (candidateMap.has(id)) return;
+          const v = VOCAB_BY_ID[id];
+          if (v && !newMap[id]?.lastSeen) candidateMap.set(id, { vocab: v, relation });
+        };
+        if (ANTONYM_MAP.has(currentCard.id)) ANTONYM_MAP.get(currentCard.id).forEach(id => addCandidate(id, 'antonym of'));
+        if (SYNONYM_MAP.has(currentCard.id)) SYNONYM_MAP.get(currentCard.id).forEach(id => addCandidate(id, 'variant of'));
+        if (FAMILY_MAP.has(currentCard.id)) FAMILY_MAP.get(currentCard.id).forEach(fam => fam.members.forEach(id => { if (id !== currentCard.id) addCandidate(id, 'related to'); }));
+        const candidates = [...candidateMap.values()].sort(() => Math.random() - 0.5);
+        if (candidates.length > 0) {
+          setVisionsWordDiscovery({ words: candidates.slice(0, 2), fromVocab: currentCard });
+          setTimeout(() => setVisionsWordDiscovery(null), 5000);
+        }
+      }
       ratingCountRef.current += 1;
       if (ratingCountRef.current % 3 === 0) {
         saveGame(stageNum, newMap);
@@ -14160,6 +14178,40 @@ export default function HanziSamurai() {
         </div>
 
         {/* Mastery unlock animation overlay */}
+        {visionsWordDiscovery && (
+          <div
+            className="fixed bottom-0 left-0 right-0 z-40 flex justify-center pb-6 pointer-events-auto"
+            style={{ animation: 'visions-discovery-slide 5s ease-out forwards' }}
+            onClick={() => setVisionsWordDiscovery(null)}
+          >
+            <style>{`
+              @keyframes visions-discovery-slide {
+                0% { opacity: 0; transform: translateY(24px); }
+                8% { opacity: 1; transform: translateY(0); }
+                75% { opacity: 1; transform: translateY(0); }
+                100% { opacity: 0; transform: translateY(8px); }
+              }
+            `}</style>
+            <div className="mx-4 rounded-2xl px-4 py-3 max-w-sm w-full" style={{
+              background: 'linear-gradient(135deg, rgba(15,23,42,0.96) 0%, rgba(30,27,75,0.96) 100%)',
+              border: '1px solid rgba(139,92,246,0.35)',
+              boxShadow: '0 8px 32px rgba(0,0,0,0.4), 0 0 20px rgba(139,92,246,0.12)',
+            }}>
+              <p className="text-indigo-400/70 text-[9px] uppercase tracking-[0.18em] font-bold mb-2">✦ You might also learn</p>
+              <div className="flex gap-3">
+                {visionsWordDiscovery.words.map(({ vocab, relation }) => (
+                  <div key={vocab.id} className="flex-1 rounded-xl px-3 py-2 text-center" style={{ background: 'rgba(139,92,246,0.08)', border: '1px solid rgba(139,92,246,0.2)' }}>
+                    <p className="text-white text-xl md:text-2xl font-bold" style={{ fontFamily: "'Noto Serif SC', serif" }}>{vocab.hanzi}</p>
+                    <p className="text-violet-300/80 text-[10px] md:text-xs mt-0.5">{vocab.pinyin}</p>
+                    <p className="text-stone-400 text-[9px] md:text-[10px] mt-0.5 leading-snug">{vocab.english}</p>
+                    <p className="text-indigo-500/50 text-[8px] uppercase tracking-wide mt-1">{relation} {visionsWordDiscovery.fromVocab.hanzi}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
         {visionsUnlockAnim && (
           <div className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none" style={{ animation: 'visions-unlock-fade 2.8s ease-out forwards' }}>
             <style>{`
