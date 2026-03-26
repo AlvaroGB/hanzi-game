@@ -27344,7 +27344,7 @@
     "hanzi": "没事",
     "pinyin": "méishì",
     "hsk": 0,
-    "english": "no worries / it's nothing",
+    "english": "never mind",
     "type": "phrase",
     "topics": [
       "social"
@@ -27355,7 +27355,7 @@
     "hanzi": "算了",
     "pinyin": "suàn le",
     "hsk": 0,
-    "english": "forget it / let it go",
+    "english": "forget it",
     "type": "phrase",
     "topics": [
       "social"
@@ -27389,7 +27389,7 @@
     "hanzi": "怎么了",
     "pinyin": "zěnme le",
     "hsk": 0,
-    "english": "what's wrong / what happened",
+    "english": "what's wrong",
     "type": "phrase",
     "topics": [
       "social",
@@ -27401,7 +27401,7 @@
     "hanzi": "超",
     "pinyin": "chāo",
     "hsk": 0,
-    "english": "super / extremely",
+    "english": "super",
     "type": "adverb",
     "topics": [
       "social"
