@@ -12707,7 +12707,23 @@ export default function HanziSamurai() {
           </div>
           {/* Mode cards */}
           <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 lg:px-10 gap-3 md:gap-4 max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
-            <p className="text-amber-400/40 text-[10px] md:text-xs mb-2 tracking-widest uppercase" style={{ fontFamily: "'Cinzel', serif" }}>Choose your training mode</p>
+            {/* Empty state — no cards due */}
+            {totalSmartCards === 0 && studiedCountForGrammar === 0 && (
+              <div className="flex flex-col items-center gap-3 text-center py-8">
+                <span style={{ fontSize: 'clamp(36px, 8vw, 52px)' }}>⚔️</span>
+                <p className="text-amber-400/80 text-sm md:text-base font-semibold" style={{ fontFamily: "'Cinzel', serif", letterSpacing: '0.06em' }}>No Words Yet</p>
+                <p className="text-stone-400 text-xs md:text-sm max-w-xs">Play Journey to learn your first words, then come back to drill them here.</p>
+                <button onClick={() => setGameState('menu')} className="mt-2 px-5 py-2 text-xs font-medium transition-all hover:brightness-110" style={{ background: 'transparent', color: '#c8a050', border: '1px solid rgba(200,160,80,0.4)', borderRadius: '6px', fontFamily: "'Cinzel', serif", letterSpacing: '0.05em' }}>Back to Menu</button>
+              </div>
+            )}
+            {totalSmartCards === 0 && studiedCountForGrammar > 0 && (
+              <div className="flex flex-col items-center gap-2 text-center py-4 mb-1">
+                <span style={{ fontSize: 'clamp(28px, 6vw, 40px)' }}>✦</span>
+                <p className="text-amber-400/70 text-sm font-semibold" style={{ fontFamily: "'Cinzel', serif", letterSpacing: '0.06em' }}>All Caught Up</p>
+                <p className="text-stone-400 text-xs md:text-sm max-w-xs">No reviews are due right now. You can still drill any skill below, or come back later.</p>
+              </div>
+            )}
+            {totalSmartCards > 0 && <p className="text-amber-400/40 text-[10px] md:text-xs mb-2 tracking-widest uppercase" style={{ fontFamily: "'Cinzel', serif" }}>Choose your training mode</p>}
             {/* Smart Mix — primary option */}
             {totalSmartCards > 0 && (
               <button
@@ -12785,6 +12801,7 @@ export default function HanziSamurai() {
                     setVisionsFlipped(false);
                     setVisionsTransitioning(false);
                     setVisionsResults([]);
+                    setVisionsDrillIntro({ mode: m.id, skill: m.skillKey });
                     visionsAutoPlayRef.current = -1;
                     visionsCardStartRef.current = Date.now();
                   }}
@@ -12826,7 +12843,7 @@ export default function HanziSamurai() {
         if (r.rating >= 4) masteredCount++;
       });
       const avgRating = visionsResults.length > 0 ? (ratingSum / visionsResults.length).toFixed(1) : '0';
-      const ratingLabels = { 0: 'Again', 3: 'Hard', 4: 'Good', 5: 'Easy' };
+      const ratingLabels = { 0: 'Forgot', 3: 'Barely', 4: 'Got it', 5: 'Obvious' };
 
       return (
         <div className="w-screen flex flex-col relative overflow-hidden" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh', background: '#0f0a06', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
@@ -12949,7 +12966,10 @@ export default function HanziSamurai() {
                     const _smartR = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar });
                     const _studiedForG = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
                     const newBatches = injectGrammarBatch(_smartR.batches || [], _studiedForG);
-                    if (!newBatches || newBatches.length === 0) return;
+                    if (!newBatches || newBatches.length === 0) {
+                      // Nothing new to review — go back to mode select
+                      setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); return;
+                    }
                     const allCards = [];
                     const boundaries = [];
                     let idx = 0;
@@ -12965,7 +12985,10 @@ export default function HanziSamurai() {
                   } else {
                     const skillKey = visionsMode === 'activeRecall' ? 'recall' : visionsMode === 'listening' ? 'listening' : 'recognition';
                     const { cards } = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, skillKey);
-                    if (cards.length === 0) return;
+                    if (cards.length === 0) {
+                      // Nothing new to review — go back to mode select
+                      setVisionsMode(null); return;
+                    }
                     setVisionsCards(cards);
                   }
                   setVisionsIndex(0);
