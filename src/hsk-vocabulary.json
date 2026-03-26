@@ -27921,5 +27921,1052 @@
       "adverbs",
       "discourse-markers"
     ]
+  },
+  {
+    "id": "哦",
+    "hanzi": "哦",
+    "pinyin": "ò",
+    "hsk": 0,
+    "english": "(acknowledgment particle: oh / I see)",
+    "type": "particle",
+    "topics": []
+  },
+  {
+    "id": "嘿",
+    "hanzi": "嘿",
+    "pinyin": "hēi",
+    "hsk": 0,
+    "english": "hey (interjection)",
+    "type": "interjection",
+    "topics": []
+  },
+  {
+    "id": "么",
+    "hanzi": "么",
+    "pinyin": "me",
+    "hsk": 0,
+    "english": "(sentence-final softening particle)",
+    "type": "particle",
+    "topics": []
+  },
+  {
+    "id": "嗯",
+    "hanzi": "嗯",
+    "pinyin": "ń",
+    "hsk": 0,
+    "english": "mm-hmm / yeah (affirmative backchannel)",
+    "type": "particle",
+    "topics": []
+  },
+  {
+    "id": "噢",
+    "hanzi": "噢",
+    "pinyin": "ō",
+    "hsk": 0,
+    "english": "oh! (surprise or sudden realization)",
+    "type": "interjection",
+    "topics": []
+  },
+  {
+    "id": "嗨",
+    "hanzi": "嗨",
+    "pinyin": "hāi",
+    "hsk": 0,
+    "english": "hi! (casual greeting)",
+    "type": "interjection",
+    "topics": [
+      "social"
+    ]
+  },
+  {
+    "id": "呃",
+    "hanzi": "呃",
+    "pinyin": "è",
+    "hsk": 0,
+    "english": "uh / er (hesitation filler)",
+    "type": "particle",
+    "topics": []
+  },
+  {
+    "id": "嘛",
+    "hanzi": "嘛",
+    "pinyin": "ma",
+    "hsk": 0,
+    "english": "(obviously / of course — modal particle)",
+    "type": "particle",
+    "topics": []
+  },
+  {
+    "id": "啦",
+    "hanzi": "啦",
+    "pinyin": "la",
+    "hsk": 0,
+    "english": "(softened 了+啊 — change of state with warmth)",
+    "type": "particle",
+    "topics": []
+  },
+  {
+    "id": "呀",
+    "hanzi": "呀",
+    "pinyin": "ya",
+    "hsk": 0,
+    "english": "(softened 啊 after vowel ending)",
+    "type": "particle",
+    "topics": []
+  },
+  {
+    "id": "哇",
+    "hanzi": "哇",
+    "pinyin": "wā",
+    "hsk": 0,
+    "english": "wow! (exclamation of amazement)",
+    "type": "interjection",
+    "topics": []
+  },
+  {
+    "id": "喔",
+    "hanzi": "喔",
+    "pinyin": "wō",
+    "hsk": 0,
+    "english": "oh, I see (acknowledgment)",
+    "type": "particle",
+    "topics": []
+  },
+  {
+    "id": "哈",
+    "hanzi": "哈",
+    "pinyin": "hā",
+    "hsk": 0,
+    "english": "ha (laughter sound)",
+    "type": "interjection",
+    "topics": []
+  },
+  {
+    "id": "而已",
+    "hanzi": "而已",
+    "pinyin": "éryǐ",
+    "hsk": 0,
+    "english": "(nothing more / that's all — closing particle)",
+    "type": "particle",
+    "topics": []
+  },
+  {
+    "id": "耶",
+    "hanzi": "耶",
+    "pinyin": "yē",
+    "hsk": 0,
+    "english": "yeah! / yay! (exclamation of delight)",
+    "type": "interjection",
+    "topics": []
+  },
+  {
+    "id": "似的",
+    "hanzi": "似的",
+    "pinyin": "shìde",
+    "hsk": 0,
+    "english": "(seems like / as if — comparison particle)",
+    "type": "particle",
+    "topics": []
+  },
+  {
+    "id": "罢了",
+    "hanzi": "罢了",
+    "pinyin": "bàle",
+    "hsk": 0,
+    "english": "(just that / nothing more — dismissive closing)",
+    "type": "particle",
+    "topics": []
+  },
+  {
+    "id": "一个",
+    "hanzi": "一个",
+    "pinyin": "yīgè",
+    "hsk": 0,
+    "english": "a / one (numeral + generic classifier)",
+    "type": "phrase",
+    "topics": []
+  },
+  {
+    "id": "这个",
+    "hanzi": "这个",
+    "pinyin": "zhège",
+    "hsk": 0,
+    "english": "this / this one",
+    "type": "pronoun",
+    "topics": []
+  },
+  {
+    "id": "那个",
+    "hanzi": "那个",
+    "pinyin": "nàge",
+    "hsk": 0,
+    "english": "that / that one",
+    "type": "pronoun",
+    "topics": []
+  },
+  {
+    "id": "这种",
+    "hanzi": "这种",
+    "pinyin": "zhèzhǒng",
+    "hsk": 0,
+    "english": "this kind of / this type",
+    "type": "phrase",
+    "topics": []
+  },
+  {
+    "id": "另",
+    "hanzi": "另",
+    "pinyin": "lìng",
+    "hsk": 0,
+    "english": "other / another",
+    "type": "adjective",
+    "topics": []
+  },
+  {
+    "id": "每个",
+    "hanzi": "每个",
+    "pinyin": "měigè",
+    "hsk": 0,
+    "english": "each / every one",
+    "type": "phrase",
+    "topics": []
+  },
+  {
+    "id": "如此",
+    "hanzi": "如此",
+    "pinyin": "rúcǐ",
+    "hsk": 0,
+    "english": "like this / in this way (formal)",
+    "type": "adverb",
+    "topics": []
+  },
+  {
+    "id": "此",
+    "hanzi": "此",
+    "pinyin": "cǐ",
+    "hsk": 0,
+    "english": "this (literary/formal demonstrative)",
+    "type": "pronoun",
+    "topics": []
+  },
+  {
+    "id": "啥",
+    "hanzi": "啥",
+    "pinyin": "shá",
+    "hsk": 0,
+    "english": "what (northern dialect / colloquial)",
+    "type": "pronoun",
+    "topics": []
+  },
+  {
+    "id": "每天",
+    "hanzi": "每天",
+    "pinyin": "měitiān",
+    "hsk": 0,
+    "english": "every day",
+    "type": "phrase",
+    "topics": [
+      "calendar"
+    ]
+  },
+  {
+    "id": "那天",
+    "hanzi": "那天",
+    "pinyin": "nàtiān",
+    "hsk": 0,
+    "english": "that day",
+    "type": "phrase",
+    "topics": [
+      "calendar"
+    ]
+  },
+  {
+    "id": "那种",
+    "hanzi": "那种",
+    "pinyin": "nàzhǒng",
+    "hsk": 0,
+    "english": "that kind of / that type",
+    "type": "phrase",
+    "topics": []
+  },
+  {
+    "id": "哪个",
+    "hanzi": "哪个",
+    "pinyin": "nǎgè",
+    "hsk": 0,
+    "english": "which one",
+    "type": "pronoun",
+    "topics": []
+  },
+  {
+    "id": "一下",
+    "hanzi": "一下",
+    "pinyin": "yīxià",
+    "hsk": 0,
+    "english": "briefly / give it a try (post-verbal complement)",
+    "type": "phrase",
+    "topics": []
+  },
+  {
+    "id": "些",
+    "hanzi": "些",
+    "pinyin": "xiē",
+    "hsk": 0,
+    "english": "(plural quantifier: some / a few)",
+    "type": "particle",
+    "topics": []
+  },
+  {
+    "id": "一点",
+    "hanzi": "一点",
+    "pinyin": "yīdiǎn",
+    "hsk": 0,
+    "english": "a little / a bit",
+    "type": "phrase",
+    "topics": []
+  },
+  {
+    "id": "第一",
+    "hanzi": "第一",
+    "pinyin": "dìyī",
+    "hsk": 0,
+    "english": "first / number one",
+    "type": "phrase",
+    "topics": []
+  },
+  {
+    "id": "很多",
+    "hanzi": "很多",
+    "pinyin": "hěnduō",
+    "hsk": 0,
+    "english": "many / a lot",
+    "type": "phrase",
+    "topics": []
+  },
+  {
+    "id": "俩",
+    "hanzi": "俩",
+    "pinyin": "liǎ",
+    "hsk": 0,
+    "english": "two / both of us (colloquial)",
+    "type": "phrase",
+    "topics": []
+  },
+  {
+    "id": "第二",
+    "hanzi": "第二",
+    "pinyin": "dìèr",
+    "hsk": 0,
+    "english": "second",
+    "type": "phrase",
+    "topics": []
+  },
+  {
+    "id": "季",
+    "hanzi": "季",
+    "pinyin": "jì",
+    "hsk": 0,
+    "english": "season (of year / TV series)",
+    "type": "noun",
+    "topics": [
+      "calendar",
+      "entertainment"
+    ]
+  },
+  {
+    "id": "点儿",
+    "hanzi": "点儿",
+    "pinyin": "diǎnr",
+    "hsk": 0,
+    "english": "a bit / a little (spoken erhua form)",
+    "type": "phrase",
+    "topics": []
+  },
+  {
+    "id": "集",
+    "hanzi": "集",
+    "pinyin": "jí",
+    "hsk": 0,
+    "english": "episode (classifier for TV/film installments)",
+    "type": "noun",
+    "topics": [
+      "entertainment"
+    ]
+  },
+  {
+    "id": "第三",
+    "hanzi": "第三",
+    "pinyin": "dìsān",
+    "hsk": 0,
+    "english": "third",
+    "type": "phrase",
+    "topics": []
+  },
+  {
+    "id": "之",
+    "hanzi": "之",
+    "pinyin": "zhī",
+    "hsk": 0,
+    "english": "(literary possessive particle — formal equiv. of 的)",
+    "type": "particle",
+    "topics": []
+  },
+  {
+    "id": "之前",
+    "hanzi": "之前",
+    "pinyin": "zhīqián",
+    "hsk": 0,
+    "english": "before / prior to (formal)",
+    "type": "preposition",
+    "topics": []
+  },
+  {
+    "id": "之后",
+    "hanzi": "之后",
+    "pinyin": "zhīhòu",
+    "hsk": 0,
+    "english": "after / following (formal)",
+    "type": "preposition",
+    "topics": []
+  },
+  {
+    "id": "之间",
+    "hanzi": "之间",
+    "pinyin": "zhījiān",
+    "hsk": 0,
+    "english": "between / among (formal)",
+    "type": "preposition",
+    "topics": []
+  },
+  {
+    "id": "是的",
+    "hanzi": "是的",
+    "pinyin": "shìde",
+    "hsk": 0,
+    "english": "yes / that's right (spoken affirmation)",
+    "type": "phrase",
+    "topics": [
+      "social"
+    ]
+  },
+  {
+    "id": "看看",
+    "hanzi": "看看",
+    "pinyin": "kànkan",
+    "hsk": 0,
+    "english": "to take a look / to try and see",
+    "type": "verb",
+    "topics": [],
+    "transitivity": "vt"
+  },
+  {
+    "id": "抱歉",
+    "hanzi": "抱歉",
+    "pinyin": "bàoqiàn",
+    "hsk": 0,
+    "english": "sorry / apologetic",
+    "type": "adjective",
+    "topics": [
+      "social"
+    ]
+  },
+  {
+    "id": "搞",
+    "hanzi": "搞",
+    "pinyin": "gǎo",
+    "hsk": 0,
+    "english": "to do / to make / to get (colloquial)",
+    "type": "verb",
+    "topics": [],
+    "transitivity": "vt"
+  },
+  {
+    "id": "棒",
+    "hanzi": "棒",
+    "pinyin": "bàng",
+    "hsk": 0,
+    "english": "great / awesome / excellent",
+    "type": "adjective",
+    "topics": [
+      "social"
+    ]
+  },
+  {
+    "id": "妈",
+    "hanzi": "妈",
+    "pinyin": "mā",
+    "hsk": 0,
+    "english": "mom (informal address)",
+    "type": "noun",
+    "topics": [
+      "people",
+      "family"
+    ]
+  },
+  {
+    "id": "等等_wait",
+    "hanzi": "等等",
+    "pinyin": "děngděng",
+    "hsk": 0,
+    "english": "wait a moment / hold on",
+    "type": "phrase",
+    "topics": [
+      "social"
+    ]
+  },
+  {
+    "id": "等等_etc",
+    "hanzi": "等等",
+    "pinyin": "děngděng",
+    "hsk": 0,
+    "english": "et cetera / and so on",
+    "type": "phrase",
+    "topics": []
+  },
+  {
+    "id": "伙计",
+    "hanzi": "伙计",
+    "pinyin": "huǒji",
+    "hsk": 0,
+    "english": "buddy / pal / mate (colloquial address)",
+    "type": "noun",
+    "topics": [
+      "people",
+      "social"
+    ]
+  },
+  {
+    "id": "家伙",
+    "hanzi": "家伙",
+    "pinyin": "jiāhuo",
+    "hsk": 0,
+    "english": "fellow / guy / this character (colloquial)",
+    "type": "noun",
+    "topics": [
+      "people",
+      "social"
+    ]
+  },
+  {
+    "id": "担心",
+    "hanzi": "担心",
+    "pinyin": "dānxīn",
+    "hsk": 0,
+    "english": "to worry / to be anxious",
+    "type": "verb",
+    "topics": [
+      "emotions"
+    ],
+    "transitivity": "vt"
+  },
+  {
+    "id": "女孩",
+    "hanzi": "女孩",
+    "pinyin": "nǚhái",
+    "hsk": 0,
+    "english": "girl / young woman",
+    "type": "noun",
+    "topics": [
+      "people"
+    ]
+  },
+  {
+    "id": "玩",
+    "hanzi": "玩",
+    "pinyin": "wán",
+    "hsk": 0,
+    "english": "to play / to have fun",
+    "type": "verb",
+    "topics": [
+      "leisure"
+    ],
+    "transitivity": "vt"
+  },
+  {
+    "id": "亲爱",
+    "hanzi": "亲爱",
+    "pinyin": "qīn'ài",
+    "hsk": 0,
+    "english": "dear / beloved (term of address)",
+    "type": "adjective",
+    "topics": [
+      "people",
+      "social"
+    ]
+  },
+  {
+    "id": "宝贝",
+    "hanzi": "宝贝",
+    "pinyin": "bǎobèi",
+    "hsk": 0,
+    "english": "darling / sweetheart / treasure",
+    "type": "noun",
+    "topics": [
+      "people",
+      "social"
+    ]
+  },
+  {
+    "id": "枪",
+    "hanzi": "枪",
+    "pinyin": "qiāng",
+    "hsk": 0,
+    "english": "gun / firearm",
+    "type": "noun",
+    "topics": []
+  },
+  {
+    "id": "女士",
+    "hanzi": "女士",
+    "pinyin": "nǚshì",
+    "hsk": 0,
+    "english": "Ms. / lady / madam (honorific)",
+    "type": "noun",
+    "topics": [
+      "people",
+      "social"
+    ]
+  },
+  {
+    "id": "了解",
+    "hanzi": "了解",
+    "pinyin": "liǎojiě",
+    "hsk": 0,
+    "english": "to understand / to know about",
+    "type": "verb",
+    "topics": [
+      "thinking"
+    ],
+    "transitivity": "vt"
+  },
+  {
+    "id": "爸",
+    "hanzi": "爸",
+    "pinyin": "bà",
+    "hsk": 0,
+    "english": "dad (informal address)",
+    "type": "noun",
+    "topics": [
+      "people",
+      "family"
+    ]
+  },
+  {
+    "id": "兄弟",
+    "hanzi": "兄弟",
+    "pinyin": "xiōngdì",
+    "hsk": 0,
+    "english": "brother(s) / bro (colloquial address)",
+    "type": "noun",
+    "topics": [
+      "people",
+      "family",
+      "social"
+    ]
+  },
+  {
+    "id": "拜托",
+    "hanzi": "拜托",
+    "pinyin": "bàituō",
+    "hsk": 0,
+    "english": "please! / I beg you / come on",
+    "type": "phrase",
+    "topics": [
+      "social"
+    ]
+  },
+  {
+    "id": "呆_stay",
+    "hanzi": "呆",
+    "pinyin": "dāi",
+    "hsk": 0,
+    "english": "to stay / to remain (in a place)",
+    "type": "verb",
+    "topics": [],
+    "transitivity": "vi"
+  },
+  {
+    "id": "呆_dazed",
+    "hanzi": "呆",
+    "pinyin": "dāi",
+    "hsk": 0,
+    "english": "dazed / blank / dull",
+    "type": "adjective",
+    "topics": []
+  },
+  {
+    "id": "律师",
+    "hanzi": "律师",
+    "pinyin": "lǜshī",
+    "hsk": 0,
+    "english": "lawyer / attorney",
+    "type": "noun",
+    "topics": [
+      "work"
+    ]
+  },
+  {
+    "id": "疯",
+    "hanzi": "疯",
+    "pinyin": "fēng",
+    "hsk": 0,
+    "english": "crazy / insane / wild",
+    "type": "adjective",
+    "topics": [
+      "emotions"
+    ]
+  },
+  {
+    "id": "猜",
+    "hanzi": "猜",
+    "pinyin": "cāi",
+    "hsk": 0,
+    "english": "to guess",
+    "type": "verb",
+    "topics": [
+      "thinking"
+    ],
+    "transitivity": "vt"
+  },
+  {
+    "id": "妻子",
+    "hanzi": "妻子",
+    "pinyin": "qīzi",
+    "hsk": 0,
+    "english": "wife",
+    "type": "noun",
+    "topics": [
+      "people",
+      "family"
+    ]
+  },
+  {
+    "id": "案子",
+    "hanzi": "案子",
+    "pinyin": "ànzi",
+    "hsk": 0,
+    "english": "case (police / legal)",
+    "type": "noun",
+    "topics": [
+      "work"
+    ]
+  },
+  {
+    "id": "考虑",
+    "hanzi": "考虑",
+    "pinyin": "kǎolǜ",
+    "hsk": 0,
+    "english": "to consider / to think about",
+    "type": "verb",
+    "topics": [
+      "thinking"
+    ],
+    "transitivity": "vt"
+  },
+  {
+    "id": "约会_noun",
+    "hanzi": "约会",
+    "pinyin": "yuēhuì",
+    "hsk": 0,
+    "english": "date / romantic meeting",
+    "type": "noun",
+    "topics": [
+      "social"
+    ]
+  },
+  {
+    "id": "约会_verb",
+    "hanzi": "约会",
+    "pinyin": "yuēhuì",
+    "hsk": 0,
+    "english": "to go on a date / to meet up",
+    "type": "verb",
+    "topics": [
+      "social"
+    ],
+    "transitivity": "vi"
+  },
+  {
+    "id": "丈夫",
+    "hanzi": "丈夫",
+    "pinyin": "zhàngfu",
+    "hsk": 0,
+    "english": "husband",
+    "type": "noun",
+    "topics": [
+      "people",
+      "family"
+    ]
+  },
+  {
+    "id": "解释",
+    "hanzi": "解释",
+    "pinyin": "jiěshì",
+    "hsk": 0,
+    "english": "to explain",
+    "type": "verb",
+    "topics": [],
+    "transitivity": "vt"
+  },
+  {
+    "id": "讨厌_adj",
+    "hanzi": "讨厌",
+    "pinyin": "tǎoyàn",
+    "hsk": 0,
+    "english": "annoying / hateful / ugh",
+    "type": "adjective",
+    "topics": [
+      "emotions"
+    ]
+  },
+  {
+    "id": "讨厌_verb",
+    "hanzi": "讨厌",
+    "pinyin": "tǎoyàn",
+    "hsk": 0,
+    "english": "to dislike / to hate",
+    "type": "verb",
+    "topics": [
+      "emotions"
+    ],
+    "transitivity": "vt"
+  },
+  {
+    "id": "总统",
+    "hanzi": "总统",
+    "pinyin": "zǒngtǒng",
+    "hsk": 0,
+    "english": "president (of a country)",
+    "type": "noun",
+    "topics": [
+      "government"
+    ]
+  },
+  {
+    "id": "伤害_verb",
+    "hanzi": "伤害",
+    "pinyin": "shānghài",
+    "hsk": 0,
+    "english": "to hurt / to harm",
+    "type": "verb",
+    "topics": [
+      "emotions",
+      "health"
+    ],
+    "transitivity": "vt"
+  },
+  {
+    "id": "伤害_noun",
+    "hanzi": "伤害",
+    "pinyin": "shānghài",
+    "hsk": 0,
+    "english": "harm / injury / hurt",
+    "type": "noun",
+    "topics": [
+      "emotions",
+      "health"
+    ]
+  },
+  {
+    "id": "控制",
+    "hanzi": "控制",
+    "pinyin": "kòngzhì",
+    "hsk": 0,
+    "english": "to control",
+    "type": "verb",
+    "topics": [],
+    "transitivity": "vt"
+  },
+  {
+    "id": "偷",
+    "hanzi": "偷",
+    "pinyin": "tōu",
+    "hsk": 0,
+    "english": "to steal / stealthily",
+    "type": "verb",
+    "topics": [],
+    "transitivity": "vt"
+  },
+  {
+    "id": "昨晚",
+    "hanzi": "昨晚",
+    "pinyin": "zuówǎn",
+    "hsk": 0,
+    "english": "last night",
+    "type": "noun",
+    "topics": [
+      "calendar"
+    ]
+  },
+  {
+    "id": "有趣",
+    "hanzi": "有趣",
+    "pinyin": "yǒuqù",
+    "hsk": 0,
+    "english": "interesting / fun",
+    "type": "adjective",
+    "topics": []
+  },
+  {
+    "id": "糟糕",
+    "hanzi": "糟糕",
+    "pinyin": "zāogāo",
+    "hsk": 0,
+    "english": "terrible / what a mess",
+    "type": "adjective",
+    "topics": [
+      "social"
+    ]
+  },
+  {
+    "id": "夫人",
+    "hanzi": "夫人",
+    "pinyin": "fūren",
+    "hsk": 0,
+    "english": "madam / Mrs. (formal address)",
+    "type": "noun",
+    "topics": [
+      "people",
+      "social"
+    ]
+  },
+  {
+    "id": "有关",
+    "hanzi": "有关",
+    "pinyin": "yǒuguān",
+    "hsk": 0,
+    "english": "related to / connected with / concerning",
+    "type": "adjective",
+    "topics": []
+  },
+  {
+    "id": "底_bottom",
+    "hanzi": "底",
+    "pinyin": "dǐ",
+    "hsk": 0,
+    "english": "bottom / base / underside",
+    "type": "noun",
+    "topics": []
+  },
+  {
+    "id": "底_end",
+    "hanzi": "底",
+    "pinyin": "dǐ",
+    "hsk": 0,
+    "english": "end (of a month or year)",
+    "type": "noun",
+    "topics": [
+      "calendar"
+    ]
+  },
+  {
+    "id": "任何人",
+    "hanzi": "任何人",
+    "pinyin": "rènhérén",
+    "hsk": 0,
+    "english": "anyone / anybody",
+    "type": "pronoun",
+    "topics": []
+  },
+  {
+    "id": "犯罪_verb",
+    "hanzi": "犯罪",
+    "pinyin": "fànzuì",
+    "hsk": 0,
+    "english": "to commit a crime",
+    "type": "verb",
+    "topics": [
+      "work"
+    ],
+    "transitivity": "vi"
+  },
+  {
+    "id": "犯罪_noun",
+    "hanzi": "犯罪",
+    "pinyin": "fànzuì",
+    "hsk": 0,
+    "english": "crime / criminal act",
+    "type": "noun",
+    "topics": [
+      "work"
+    ]
+  },
+  {
+    "id": "未来",
+    "hanzi": "未来",
+    "pinyin": "wèilái",
+    "hsk": 0,
+    "english": "future / the future",
+    "type": "noun",
+    "topics": [
+      "calendar"
+    ]
+  },
+  {
+    "id": "研究_verb",
+    "hanzi": "研究",
+    "pinyin": "yánjiū",
+    "hsk": 0,
+    "english": "to research / to study",
+    "type": "verb",
+    "topics": [
+      "school",
+      "work"
+    ],
+    "transitivity": "vt"
+  },
+  {
+    "id": "研究_noun",
+    "hanzi": "研究",
+    "pinyin": "yánjiū",
+    "hsk": 0,
+    "english": "research / study",
+    "type": "noun",
+    "topics": [
+      "school",
+      "work"
+    ]
+  },
+  {
+    "id": "帅",
+    "hanzi": "帅",
+    "pinyin": "shuài",
+    "hsk": 0,
+    "english": "handsome / cool",
+    "type": "adjective",
+    "topics": [
+      "people"
+    ]
+  },
+  {
+    "id": "赛",
+    "hanzi": "赛",
+    "pinyin": "sài",
+    "hsk": 0,
+    "english": "competition / match / to compete",
+    "type": "noun",
+    "topics": [
+      "sports"
+    ]
+  },
+  {
+    "id": "圣诞",
+    "hanzi": "圣诞",
+    "pinyin": "Shèngdàn",
+    "hsk": 0,
+    "english": "Christmas",
+    "type": "noun",
+    "topics": [
+      "calendar"
+    ]
+  },
+  {
+    "id": "不可思议",
+    "hanzi": "不可思议",
+    "pinyin": "bùkěsīyì",
+    "hsk": 0,
+    "english": "unbelievable / inconceivable",
+    "type": "adjective",
+    "topics": []
   }
 ]
