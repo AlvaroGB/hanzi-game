@@ -1,6 +1,7 @@
 // ============================================================
 // SM-2 SPACED REPETITION — Multi-Dimensional Mastery Tracking
 // ============================================================
+// lastDrillType is stored per-word in srsMap entries to avoid repeating same drill back-to-back.
 import { ELEMENTS } from '../constants/gameConfig.js';
 
 // --- Flat SM-2 card (still used internally per skill track) ---
@@ -97,6 +98,7 @@ export const newMultiSrsEntry = () => ({
   confusedWith: {},
   lastSeen: 0,
   recoveryShown: null, // timestamp of last recovery card shown; cleared when word recovers
+  lastDrillType: null, // last drill mode used for this word (avoids back-to-back repetition)
 });
 
 // Safe accessor: get a skill sub-card from either v6 flat or v7 multi entry
@@ -640,6 +642,131 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 45, preferredS
     recommendedMode: 'activeRecall',
     skillBreakdown,
   };
+};
+
+// ============================================================
+// DAILY QUEUE BUILDER — Due reviews + new word intake
+// ============================================================
+// Replaces the arbitrary-count Smart Mix for daily sessions.
+// Returns batches in the same format as selectVisionsCardsMulti so existing
+// rendering / session-plan logic works without changes.
+//
+// Drill assignment by SRS interval:
+//   0–1 day  → activeRecall or listening  (intro / recent)
+//   2–7 days → recognition, listening, or activeRecall  (building)
+//   7+ days  → activeRecall or production  (harder recall)
+//
+// Avoids repeating the same mode as lastDrillType stored on the entry.
+
+export const buildDailyQueue = (allVocab, srsMap, newWordsPerDay = 5) => {
+  const now = Date.now();
+  const CORE_SKILLS = ['recall', 'recognition', 'listening', 'production'];
+
+  const assignMode = (interval, lastDrillType) => {
+    let pool;
+    if (interval <= 1) {
+      pool = ['activeRecall', 'listening'];
+    } else if (interval <= 7) {
+      pool = ['recognition', 'listening', 'activeRecall'];
+    } else {
+      pool = ['activeRecall', 'production'];
+    }
+    const filtered = pool.filter(m => m !== lastDrillType);
+    const candidates = filtered.length > 0 ? filtered : pool;
+    return candidates[Math.floor(Math.random() * candidates.length)];
+  };
+
+  // --- 1. Due cards: nextReview <= now for any core skill ---
+  const seenIds = new Set();
+  const dueItems = [];
+
+  for (const vocab of allVocab) {
+    const entry = srsMap[vocab.id];
+    if (!entry || !isMultiEntry(entry) || !entry.lastSeen || entry.lastSeen === 0) continue;
+    let bestSkill = null;
+    let bestOverdue = -Infinity;
+    for (const skill of CORE_SKILLS) {
+      const c = entry[skill];
+      if (!c || !c.lastSeen || c.lastSeen === 0) continue;
+      if (!c.nextReview || c.nextReview === 0) continue;
+      if (c.nextReview <= now) {
+        const od = now - c.nextReview;
+        if (od > bestOverdue) { bestOverdue = od; bestSkill = skill; }
+      }
+    }
+    if (bestSkill && !seenIds.has(vocab.id)) {
+      dueItems.push({
+        vocab,
+        skill: bestSkill,
+        interval: entry[bestSkill].interval || 0,
+        overdue: bestOverdue,
+        lastDrillType: entry.lastDrillType || null,
+      });
+      seenIds.add(vocab.id);
+    }
+  }
+  dueItems.sort((a, b) => b.overdue - a.overdue); // most overdue first
+
+  // --- 2. New words: up to newWordsPerDay minus today's already-introduced count ---
+  const today = new Date().toDateString();
+  let dailyNewRecord = { date: '', count: 0 };
+  try {
+    const raw = localStorage.getItem('hanzi_daily_new');
+    if (raw) { const p = JSON.parse(raw); if (p.date === today) dailyNewRecord = p; }
+  } catch {}
+  const newWordsRemaining = Math.max(0, newWordsPerDay - dailyNewRecord.count);
+
+  const newItems = [];
+  if (newWordsRemaining > 0) {
+    for (const vocab of allVocab) {
+      if (newItems.length >= newWordsRemaining) break;
+      if (seenIds.has(vocab.id)) continue;
+      const entry = srsMap[vocab.id];
+      if (entry && entry.lastSeen > 0) continue;
+      newItems.push({ vocab, skill: 'recall', interval: 0, overdue: 0, lastDrillType: null, isNew: true });
+      seenIds.add(vocab.id);
+    }
+  }
+
+  // --- 3. Assign modes, group into batches ---
+  const BATCH_ORDER = ['activeRecall', 'recognition', 'listening', 'production'];
+  const batchMap = {};
+  for (const m of BATCH_ORDER) batchMap[m] = [];
+
+  for (const item of dueItems) {
+    const mode = assignMode(item.interval, item.lastDrillType);
+    batchMap[mode].push({ ...item.vocab, _skill: item.skill });
+  }
+  for (const item of newItems) {
+    const mode = assignMode(0, item.lastDrillType);
+    batchMap[mode].push({ ...item.vocab, _skill: item.skill, _isNew: true });
+  }
+
+  const batches = [];
+  for (const mode of BATCH_ORDER) {
+    const cards = batchMap[mode];
+    if (cards.length === 0) continue;
+    const skill = mode === 'production' ? 'production'
+      : mode === 'listening'    ? 'listening'
+      : mode === 'recognition'  ? 'recognition'
+      : 'recall';
+    batches.push({ skill, mode, cards });
+  }
+
+  return { batches, dueCount: dueItems.length, newCount: newItems.length };
+};
+
+// Call after a session to persist new-word intake count for today.
+export const recordDailyNewWords = (count) => {
+  if (count <= 0) return;
+  const today = new Date().toDateString();
+  try {
+    let rec = { date: today, count: 0 };
+    const raw = localStorage.getItem('hanzi_daily_new');
+    if (raw) { const p = JSON.parse(raw); if (p.date === today) rec = p; }
+    rec.count += count;
+    localStorage.setItem('hanzi_daily_new', JSON.stringify(rec));
+  } catch {}
 };
 
 // Cross-word relationship bonus: nudge related words' review schedule 10% earlier

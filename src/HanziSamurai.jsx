@@ -27,7 +27,7 @@ import { selectSentenceExercises, getExerciseCount, getGrammarHint, SPICE_PROFIL
 import { LOCATION_THEMES, getLocationTheme } from './constants/locationThemes.js';
 import { BASE_W, BASE_H, H, GROUND, SKILL_COOLDOWN, LAST_STAND, ELEMENTS, STATUS_EFFECTS, INK, ENEMY_TYPES, WOKOU_PARTS, ENEMY_ATTACKS, PLATFORM_TYPES, CLUSTER_TEMPLATES, _isMobileInit, _screenAR } from './constants/gameConfig.js';
 // ── Extracted utilities ──
-import { newSrsCard, sm2Update, getMaxHsk, getEnabledHskLevels, selectStageHanzi, ELEMENT_VOCAB, selectStageSkills, updateSrsSkill, updateSrsSkillWithSiblings, newMultiSrsEntry, isMultiEntry, getSkillCard, getDisplayMastery, getWeakestSkill, selectVisionsCardsMulti, applyCrossWordBonus, SKILL_PARAMS, isStruggling } from './utils/srs.js';
+import { newSrsCard, sm2Update, getMaxHsk, getEnabledHskLevels, selectStageHanzi, ELEMENT_VOCAB, selectStageSkills, updateSrsSkill, updateSrsSkillWithSiblings, newMultiSrsEntry, isMultiEntry, getSkillCard, getDisplayMastery, getWeakestSkill, selectVisionsCardsMulti, buildDailyQueue, recordDailyNewWords, applyCrossWordBonus, SKILL_PARAMS, isStruggling } from './utils/srs.js';
 import { getTonePairs, getSoundConfusionPairs, getSandhiPairs, getSandhiRules } from './utils/phoneticPairs.js';
 import PhoneticsDrillCard from './components/PhoneticsDrillCard.jsx';
 import CharDiscCard from './components/CharDiscCard.jsx';
@@ -3473,7 +3473,13 @@ export default function HanziSamurai() {
   const [visionsDrillIntroFading, setVisionsDrillIntroFading] = useState(false); // true during fade-out animation
   const [visionsSessionPlan, setVisionsSessionPlan] = useState(false); // true → show session plan roadmap overlay
   const [visionsRecoveryCard, setVisionsRecoveryCard] = useState(null); // vocab obj when recovery interstitial is active
+  const [visionsDueCount, setVisionsDueCount] = useState(0);   // # due-review cards in current session
+  const [visionsNewCount, setVisionsNewCount] = useState(0);   // # new words in current session
   const [showModePicker, setShowModePicker] = useState(false); // home screen: inline mode picker under recommended card
+  // newWordsPerDay: persisted in localStorage (3 | 5 | 10)
+  const [newWordsPerDay, setNewWordsPerDay] = useState(() => {
+    try { const v = parseInt(localStorage.getItem('hanzi_new_per_day') || '5', 10); return [3, 5, 10].includes(v) ? v : 5; } catch { return 5; }
+  });
   const visionsAutoPlayRef = useRef(-1);
   const visionsCardStartRef = useRef(0);  // timestamp when current card was shown
   const ratingCountRef = useRef(0);
@@ -8600,6 +8606,31 @@ export default function HanziSamurai() {
     return batches;
   };
 
+  // ── Daily Visions launcher — shared by recommendation button, mode picker, post-stage nudge ──
+  const startDailyVisions = (currentSrsMap = srsMap) => {
+    const studiedCount = Object.keys(currentSrsMap).filter(k => currentSrsMap[k]?.lastSeen > 0).length;
+    const result = buildDailyQueue(ALL_VOCAB, currentSrsMap, newWordsPerDay);
+    const withGrammar = injectGrammarBatch(result.batches || [], studiedCount);
+    const usedBatches = withGrammar && withGrammar.length > 0 ? withGrammar : result.batches;
+    if (!usedBatches || usedBatches.length === 0) return false;
+    const allCards = []; const boundaries = []; let idx = 0;
+    for (const b of usedBatches) {
+      boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length });
+      allCards.push(...b.cards);
+      idx += b.cards.length;
+    }
+    setVisionsDueCount(result.dueCount);
+    setVisionsNewCount(result.newCount);
+    setVisionsSmartMix(true); setVisionsBatches(boundaries); setVisionsBatchIndex(0);
+    setVisionsMode(boundaries[0].mode); setVisionsCards(allCards); setVisionsIndex(0);
+    setVisionsFlipped(false); setVisionsTransitioning(false); setVisionsResults([]);
+    setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false); setVisionsUnlockAnim(null);
+    setVisionsDrillIntro(null); setVisionsSessionPlan(true);
+    visionsAutoPlayRef.current = -1; visionsCardStartRef.current = Date.now();
+    setGameState('visions');
+    return true;
+  };
+
   // ============================================================
   // MENU SCREEN
   // ============================================================
@@ -8615,16 +8646,10 @@ export default function HanziSamurai() {
 
     // Recommended mode logic
     const now = Date.now();
-    const dueForVisions = canEndless
-      ? Object.values(srsMap).filter(entry => {
-          if (!entry) return false;
-          const skills = ['recall', 'recognition', 'listening', 'production'];
-          return skills.some(sk => {
-            const s = entry[sk];
-            return s && s.lastSeen > 0 && s.nextReview != null && s.nextReview <= now;
-          });
-        }).length
-      : 0;
+    // Build daily queue preview for recommendation label
+    const menuDailyQueue = canEndless ? buildDailyQueue(ALL_VOCAB, srsMap, newWordsPerDay) : null;
+    const dueForVisions = menuDailyQueue ? menuDailyQueue.dueCount : 0;
+    const newForToday = menuDailyQueue ? menuDailyQueue.newCount : 0;
     const lastOpenedToday = (() => {
       try {
         const d = localStorage.getItem('hanzi_last_open');
@@ -8636,8 +8661,11 @@ export default function HanziSamurai() {
     try { localStorage.setItem('hanzi_last_open', String(now)); } catch {}
 
     let recommendation = null;
-    if (dueForVisions > 0) {
-      recommendation = { mode: 'visions', label: '🔮 Visions', reason: `${dueForVisions} word${dueForVisions !== 1 ? 's' : ''} ready to review` };
+    if (dueForVisions > 0 || newForToday > 0) {
+      const parts = [];
+      if (dueForVisions > 0) parts.push(`${dueForVisions} review${dueForVisions !== 1 ? 's' : ''}`);
+      if (newForToday > 0) parts.push(`${newForToday} new`);
+      recommendation = { mode: 'visions', label: '🔮 Visions', reason: parts.join(' · ') + ' today' };
     } else if (savedGame && !lastOpenedToday) {
       recommendation = { mode: 'journey', label: '⚔️ Journey', reason: `Continue from Stage ${savedGame.stageNum}` };
     } else if (!savedGame && studiedWords === 0) {
@@ -8719,19 +8747,7 @@ export default function HanziSamurai() {
               <button
                 onClick={menuAction(() => {
                   if (recommendation.mode === 'visions') {
-                    const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar });
-                    const smartBatches = injectGrammarBatch(smartResult.batches || [], studiedWords);
-                    if (smartBatches && smartBatches.length > 0) {
-                      const allCards = []; const boundaries = []; let idx = 0;
-                      for (const b of smartBatches) { boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length }); allCards.push(...b.cards); idx += b.cards.length; }
-                      setVisionsSmartMix(true); setVisionsBatches(boundaries); setVisionsBatchIndex(0);
-                      setVisionsMode(boundaries[0].mode); setVisionsCards(allCards); setVisionsIndex(0);
-                      setVisionsFlipped(false); setVisionsTransitioning(false); setVisionsResults([]);
-                      setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false); setVisionsUnlockAnim(null);
-                      setVisionsDrillIntro(null); setVisionsSessionPlan(true);
-                      visionsAutoPlayRef.current = -1; visionsCardStartRef.current = Date.now();
-                      setGameState('visions');
-                    }
+                    startDailyVisions();
                   } else {
                     // Journey
                     if (savedGame) {
@@ -8801,22 +8817,7 @@ export default function HanziSamurai() {
                     onClick={menuAction(() => {
                       if (!canEndless) return;
                       setShowModePicker(false);
-                      const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar });
-                      const smartBatches = injectGrammarBatch(smartResult.batches || [], studiedWords);
-                      if (!smartBatches || smartBatches.length === 0) {
-                        setVisionsMode(null); setVisionsCards([]); setVisionsIndex(0); setVisionsFlipped(false);
-                        setVisionsTransitioning(false); setVisionsResults([]); visionsAutoPlayRef.current = -1;
-                        setGameState('visions'); return;
-                      }
-                      const allCards = []; const boundaries = []; let idx = 0;
-                      for (const b of smartBatches) { boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length }); allCards.push(...b.cards); idx += b.cards.length; }
-                      setVisionsSmartMix(true); setVisionsBatches(boundaries); setVisionsBatchIndex(0);
-                      setVisionsMode(boundaries[0].mode); setVisionsCards(allCards); setVisionsIndex(0);
-                      setVisionsFlipped(false); setVisionsTransitioning(false); setVisionsResults([]);
-                      setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false); setVisionsUnlockAnim(null);
-                      setVisionsDrillIntro(null); setVisionsSessionPlan(true);
-                      visionsAutoPlayRef.current = -1; visionsCardStartRef.current = Date.now();
-                      setGameState('visions');
+                      startDailyVisions();
                     })}
                     disabled={!canEndless}
                     className="w-full text-left px-3 lg:px-4 py-2 lg:py-2.5 rounded text-sm lg:text-base font-bold"
@@ -8829,6 +8830,11 @@ export default function HanziSamurai() {
                     }}
                   >
                     🔮 Visions
+                    {canEndless && (dueForVisions > 0 || newForToday > 0) && (
+                      <span className="ml-2 text-[10px] font-normal" style={{ color: '#9a78d8' }}>
+                        {[dueForVisions > 0 && `${dueForVisions} reviews`, newForToday > 0 && `${newForToday} new`].filter(Boolean).join(' · ')}
+                      </span>
+                    )}
                     {!canEndless && <span className="ml-2 text-[10px] lg:text-xs font-normal">🔒 {15 - studiedWords} more words</span>}
                   </button>}
                   {/* Forge */}
@@ -9129,6 +9135,26 @@ export default function HanziSamurai() {
                   >
                     <div className="w-4 h-4 rounded-full absolute top-0.5 transition-all" style={{ background: '#f0e6d0', left: typeof document !== 'undefined' && document.fullscreenElement ? '22px' : '2px' }} />
                   </button>
+                </div>
+              </div>
+
+              {/* New words per day */}
+              <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
+                <label className="text-[10px] lg:text-xs font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>New Words per Day (Visions)</label>
+                <div className="flex items-center gap-1.5">
+                  {[3, 5, 10].map(n => (
+                    <button
+                      key={n}
+                      onClick={() => { setNewWordsPerDay(n); try { localStorage.setItem('hanzi_new_per_day', String(n)); } catch {} }}
+                      className="flex-1 py-1.5 rounded text-[11px] lg:text-xs font-bold transition-all"
+                      style={{
+                        background: newWordsPerDay === n ? '#2a1a4a' : '#1a120c',
+                        color: newWordsPerDay === n ? '#d0b8f0' : '#5a4a6a',
+                        border: `1px solid ${newWordsPerDay === n ? '#7040b0' : '#2a1a12'}`,
+                        padding: 0,
+                      }}
+                    >{n}</button>
+                  ))}
                 </div>
               </div>
 
@@ -12330,19 +12356,8 @@ export default function HanziSamurai() {
               const forgeClose = totalNow >= 40 && totalNow < 50;
               if (visionsJustUnlocked) {
                 const goToVisions = () => {
-                  const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar });
-                  const allBatches = smartResult.batches || [];
-                  if (allBatches.length === 0) { setReviewIndex(0); setReviewRatings({}); setReviewRevealed(false); setGameState('visions'); return; }
-                  const allCards = []; const boundaries = []; let idx = 0;
-                  for (const b of allBatches) { boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length }); allCards.push(...b.cards); idx += b.cards.length; }
-                  setVisionsSmartMix(true); setVisionsBatches(boundaries); setVisionsBatchIndex(0);
-                  setVisionsMode(boundaries[0].mode); setVisionsCards(allCards); setVisionsIndex(0);
-                  setVisionsFlipped(false); setVisionsTransitioning(false); setVisionsResults([]);
-                  setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false); setVisionsUnlockAnim(null);
-                  setVisionsDrillIntro(null); setVisionsSessionPlan(true);
-                  visionsAutoPlayRef.current = -1; visionsCardStartRef.current = Date.now();
                   setReviewIndex(0); setReviewRatings({}); setReviewRevealed(false);
-                  setGameState('visions');
+                  startDailyVisions();
                 };
                 return (
                   <button onClick={goToVisions} style={{ marginTop: '12px', background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: '#b090e8', fontSize: '11px', letterSpacing: '0.02em' }}>
@@ -12398,6 +12413,9 @@ export default function HanziSamurai() {
         }
         if (currentCard._secondaryId && newMap[currentCard._secondaryId]?.lastSeen > 0) {
           newMap[currentCard._secondaryId] = updateSrsSkill(newMap[currentCard._secondaryId], 'phonetics', rating, { responseTimeMs });
+        }
+        if (newMap[currentCard.id] && isMultiEntry(newMap[currentCard.id])) {
+          newMap[currentCard.id] = { ...newMap[currentCard.id], lastDrillType: 'phonetics' };
         }
         setSrsMap(newMap);
         setVisionsResults(prev => [...prev, { vocabId: currentCard.id, rating, srsBefore, srsAfter, drillType: 'phonetics' }]);
@@ -12529,6 +12547,14 @@ export default function HanziSamurai() {
       if (masteryAfter > masteryBefore && rating >= 4) {
         setVisionsUnlockAnim({ vocab: currentCard, mastery: masteryAfter });
         setTimeout(() => setVisionsUnlockAnim(null), 2800);
+      }
+      // Persist the drill mode used for this card so next session can avoid repeating it
+      if (newMap[currentCard.id] && isMultiEntry(newMap[currentCard.id])) {
+        newMap[currentCard.id] = { ...newMap[currentCard.id], lastDrillType: visionsMode };
+      }
+      // Record new words introduced in this session (for daily quota tracking)
+      if (currentCard._isNew) {
+        recordDailyNewWords(1);
       }
       ratingCountRef.current += 1;
       if (ratingCountRef.current % 3 === 0) {
@@ -12936,61 +12962,78 @@ export default function HanziSamurai() {
           </div>
 
           {/* Action buttons — pinned at bottom */}
-          <div className="px-4 md:px-8 lg:px-10 py-2.5 md:py-3 shrink-0 relative z-10">
-            <div className="max-w-lg lg:max-w-2xl mx-auto flex gap-3">
-              <button
-                onClick={() => {
-                  if (visionsSmartMix) {
-                    // Re-run full smart selection with batches
-                    const _smartR = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar });
-                    const _studiedForG = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
-                    const newBatches = injectGrammarBatch(_smartR.batches || [], _studiedForG);
-                    if (!newBatches || newBatches.length === 0) return;
-                    const allCards = [];
-                    const boundaries = [];
-                    let idx = 0;
-                    for (const b of newBatches) {
-                      boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length });
-                      allCards.push(...b.cards);
-                      idx += b.cards.length;
-                    }
-                    setVisionsBatches(boundaries);
-                    setVisionsBatchIndex(0);
-                    setVisionsMode(boundaries[0].mode);
-                    setVisionsCards(allCards);
-                  } else {
-                    const skillKey = visionsMode === 'activeRecall' ? 'recall' : visionsMode === 'listening' ? 'listening' : 'recognition';
-                    const { cards } = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, skillKey);
-                    if (cards.length === 0) return;
-                    setVisionsCards(cards);
-                  }
-                  setVisionsIndex(0);
-                  setVisionsFlipped(false);
-                  setVisionsTransitioning(false);
-                  setVisionsResults([]);
-                  visionsAutoPlayRef.current = -1;
-                  visionsCardStartRef.current = Date.now();
-                }}
-                className="flex-1 py-2.5 md:py-3 font-medium text-sm transition-all hover:brightness-110"
-                style={{ background: 'transparent', color: '#c8a050', border: '1px solid rgba(200,160,80,0.4)', borderRadius: '6px', fontFamily: "'Cinzel', serif", letterSpacing: '0.05em' }}
-              >
-                Another Round
-              </button>
-              <button
-                onClick={() => {
-                  saveGame(stageNum, srsMap);
-                  setVisionsMode(null);
-                  setVisionsSmartMix(false);
-                  setVisionsBatches(null);
-                  setGameState('menu');
-                }}
-                className="flex-1 py-2.5 md:py-3 font-medium text-sm transition-all hover:brightness-110"
-                style={{ background: 'transparent', color: '#78716c', border: '1px solid rgba(120,113,108,0.25)', borderRadius: '6px' }}
-              >
-                Back to Menu
-              </button>
-            </div>
-          </div>
+          {(() => {
+            // Check if today's queue is fully cleared (daily done state)
+            const remainingQueue = buildDailyQueue(ALL_VOCAB, srsMap, newWordsPerDay);
+            const queueCleared = remainingQueue.dueCount === 0 && remainingQueue.newCount === 0;
+
+            // Compute / update daily streak
+            const today = new Date().toDateString();
+            let streakCount = 1;
+            if (queueCleared) {
+              try {
+                const raw = localStorage.getItem('hanzi_visions_streak');
+                let rec = { lastDate: '', count: 0 };
+                if (raw) rec = JSON.parse(raw);
+                const yesterday = new Date(Date.now() - 86400000).toDateString();
+                if (rec.lastDate === today) {
+                  streakCount = rec.count; // already updated today
+                } else if (rec.lastDate === yesterday) {
+                  streakCount = rec.count + 1;
+                  localStorage.setItem('hanzi_visions_streak', JSON.stringify({ lastDate: today, count: streakCount }));
+                } else {
+                  streakCount = 1;
+                  localStorage.setItem('hanzi_visions_streak', JSON.stringify({ lastDate: today, count: 1 }));
+                }
+              } catch {}
+            }
+
+            if (queueCleared) {
+              return (
+                <div className="px-4 md:px-8 lg:px-10 py-4 shrink-0 relative z-10 text-center">
+                  <div className="max-w-lg lg:max-w-2xl mx-auto">
+                    <p className="text-2xl md:text-3xl mb-1" style={{ lineHeight: 1 }}>
+                      {streakCount >= 7 ? '🔥' : streakCount >= 3 ? '⭐' : '✨'}
+                    </p>
+                    <p className="font-bold text-sm md:text-base mb-0.5" style={{ color: '#c8a050', fontFamily: "'Cinzel', serif", letterSpacing: '0.08em' }}>
+                      You're done for today.
+                    </p>
+                    <p className="text-xs md:text-sm mb-3" style={{ color: '#7a6a52' }}>
+                      Come back tomorrow.{streakCount > 1 ? ` ${streakCount}-day streak.` : ''}
+                    </p>
+                    <button
+                      onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setGameState('menu'); }}
+                      className="px-8 py-2.5 font-medium text-sm transition-all hover:brightness-110"
+                      style={{ background: 'transparent', color: '#78716c', border: '1px solid rgba(120,113,108,0.25)', borderRadius: '6px' }}
+                    >
+                      Back to Menu
+                    </button>
+                  </div>
+                </div>
+              );
+            }
+
+            return (
+              <div className="px-4 md:px-8 lg:px-10 py-2.5 md:py-3 shrink-0 relative z-10">
+                <div className="max-w-lg lg:max-w-2xl mx-auto flex gap-3">
+                  <button
+                    onClick={() => { startDailyVisions(); }}
+                    className="flex-1 py-2.5 md:py-3 font-medium text-sm transition-all hover:brightness-110"
+                    style={{ background: 'transparent', color: '#c8a050', border: '1px solid rgba(200,160,80,0.4)', borderRadius: '6px', fontFamily: "'Cinzel', serif", letterSpacing: '0.05em' }}
+                  >
+                    {remainingQueue.dueCount > 0 ? `${remainingQueue.dueCount} more review${remainingQueue.dueCount !== 1 ? 's' : ''}` : 'Continue'}
+                  </button>
+                  <button
+                    onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setGameState('menu'); }}
+                    className="flex-1 py-2.5 md:py-3 font-medium text-sm transition-all hover:brightness-110"
+                    style={{ background: 'transparent', color: '#78716c', border: '1px solid rgba(120,113,108,0.25)', borderRadius: '6px' }}
+                  >
+                    Back to Menu
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       );
     }
@@ -13901,13 +13944,18 @@ export default function HanziSamurai() {
               <div className="text-center mb-3 md:mb-6">
                 <p className="text-[10px] md:text-xs lg:text-sm tracking-[0.3em] uppercase mb-2"
                   style={{ color: '#6a5a4a', fontFamily: "'Cinzel', serif" }}>
-                  {isFirstView ? 'Session Plan' : 'Progress'}
+                  {isFirstView ? 'Today\'s Session' : 'Progress'}
                 </p>
                 <h2 className="font-bold tracking-[0.12em]"
                   style={{ fontFamily: "'Cinzel', serif", fontSize: 'clamp(22px, 4vw, 48px)', color: '#c8a050',
                     textShadow: '0 0 24px rgba(200,160,80,0.3)' }}>
                   {isFirstView ? 'VISIONS' : `${totalCards > 0 ? Math.round((totalDone / totalCards) * 100) : 0}%`}
                 </h2>
+                {isFirstView && (visionsDueCount > 0 || visionsNewCount > 0) && (
+                  <p className="text-xs md:text-sm mt-2" style={{ color: '#9a88c8' }}>
+                    {[visionsDueCount > 0 && `${visionsDueCount} review${visionsDueCount !== 1 ? 's' : ''}`, visionsNewCount > 0 && `${visionsNewCount} new word${visionsNewCount !== 1 ? 's' : ''}`].filter(Boolean).join(' · ')} today
+                  </p>
+                )}
                 {!isFirstView && (
                   <div className="mt-2 mx-auto rounded-full overflow-hidden" style={{ width: '120px', height: '4px', background: 'rgba(200,160,80,0.1)' }}>
                     <div className="h-full rounded-full transition-all duration-700" style={{ width: `${(totalDone / totalCards) * 100}%`, background: 'linear-gradient(90deg, #c8a050, #e8c060)' }} />

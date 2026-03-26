@@ -12,12 +12,15 @@ const useSettingsStore = create(
       // hskLevel: max HSK level enabled (null = not yet chosen, number = 1|2|3)
       // Mirrors hskLevels state (array) — stored here as the selected max level integer
       hskLevel: null,
+      // newWordsPerDay: daily new-word intake for Visions (3 | 5 | 10)
+      newWordsPerDay: 5,
 
       setSfxEnabled: (sfxEnabled) => set({ sfxEnabled }),
       setMusicEnabled: (musicEnabled) => set({ musicEnabled }),
       setScreenShakeEnabled: (screenShakeEnabled) => set({ screenShakeEnabled }),
       setSlowMoEnabled: (slowMoEnabled) => set({ slowMoEnabled }),
       setHskLevel: (hskLevel) => set({ hskLevel }),
+      setNewWordsPerDay: (newWordsPerDay) => set({ newWordsPerDay }),
     }),
     {
       name: 'hanzi-settings-state',
