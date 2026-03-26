@@ -8605,384 +8605,282 @@ export default function HanziSamurai() {
   // ============================================================
   if (gameState === 'menu') {
     const savedGame = loadGame();
-    const studiedCount = savedGame ? Object.keys(savedGame.srsMap).filter(k => savedGame.srsMap[k]?.lastSeen > 0).length : 0;
     const studiedWords = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
     const canEndless = studiedWords >= 15;
     const canForge = studiedWords >= 50;
+    const isNewUser = studiedWords === 0;
 
     // Menu action with auto-fullscreen
     const menuAction = (fn) => () => { tryFullscreen(); fn(); };
 
-    // Recommended mode logic
     const now = Date.now();
-    const dueForVisions = canEndless
+
+    // ── Daily streak ─────────────────────────────────────────────
+    const todayStr = new Date().toLocaleDateString('en-CA');
+    let streakCount = 0;
+    try {
+      const s = JSON.parse(localStorage.getItem('hanzi_streak') || '{"count":0,"lastDate":""}');
+      const yd = new Date(); yd.setDate(yd.getDate() - 1);
+      const yesterdayStr = yd.toLocaleDateString('en-CA');
+      if (s.lastDate === todayStr) {
+        streakCount = s.count;
+      } else if (s.lastDate === yesterdayStr && s.count > 0) {
+        streakCount = s.count; // carry forward; will bump on session start
+      }
+      // else: streak broken, stays 0
+    } catch { streakCount = 0; }
+
+    // ── Queue counts ─────────────────────────────────────────────
+    const reviewCount = canEndless
       ? Object.values(srsMap).filter(entry => {
           if (!entry) return false;
-          const skills = ['recall', 'recognition', 'listening', 'production'];
-          return skills.some(sk => {
+          return ['recall', 'recognition', 'listening'].some(sk => {
             const s = entry[sk];
             return s && s.lastSeen > 0 && s.nextReview != null && s.nextReview <= now;
           });
         }).length
       : 0;
-    const lastOpenedToday = (() => {
-      try {
-        const d = localStorage.getItem('hanzi_last_open');
-        if (!d) return false;
-        return new Date(parseInt(d, 10)).toDateString() === new Date().toDateString();
-      } catch { return false; }
-    })();
-    // Save today's open time
-    try { localStorage.setItem('hanzi_last_open', String(now)); } catch {}
+    const newWordCount = canEndless
+      ? Object.values(srsMap).filter(entry => entry?.recall?.lastSeen > 0 && (entry.recall.repetitions || 0) <= 1).length
+      : 0;
+    const sessionDoneToday = canEndless && reviewCount === 0;
 
-    let recommendation = null;
-    if (dueForVisions > 0) {
-      recommendation = { mode: 'visions', label: '🔮 Visions', reason: `${dueForVisions} word${dueForVisions !== 1 ? 's' : ''} ready to review` };
-    } else if (savedGame && !lastOpenedToday) {
-      recommendation = { mode: 'journey', label: '⚔️ Journey', reason: `Continue from Stage ${savedGame.stageNum}` };
-    } else if (!savedGame && studiedWords === 0) {
-      recommendation = { mode: 'journey', label: '⚔️ Journey', reason: 'Start your first lesson' };
-    } else {
-      recommendation = { mode: 'journey', label: '⚔️ Journey', reason: 'Keep building your vocabulary' };
-    }
+    // ── Start Visions ────────────────────────────────────────────
+    const startVisions = () => {
+      try {
+        const s = JSON.parse(localStorage.getItem('hanzi_streak') || '{"count":0,"lastDate":""}');
+        const yd = new Date(); yd.setDate(yd.getDate() - 1);
+        const yesterdayStr = yd.toLocaleDateString('en-CA');
+        let newCount;
+        if (s.lastDate === todayStr) newCount = s.count;
+        else if (s.lastDate === yesterdayStr && s.count > 0) newCount = s.count + 1;
+        else newCount = 1;
+        localStorage.setItem('hanzi_streak', JSON.stringify({ count: newCount, lastDate: todayStr }));
+      } catch {}
+      const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar });
+      const smartBatches = injectGrammarBatch(smartResult.batches || [], studiedWords);
+      if (!smartBatches || smartBatches.length === 0) {
+        setVisionsMode(null); setVisionsCards([]); setVisionsIndex(0); setVisionsFlipped(false);
+        setVisionsTransitioning(false); setVisionsResults([]); visionsAutoPlayRef.current = -1;
+        setGameState('visions'); return;
+      }
+      const allCards = []; const boundaries = []; let idx = 0;
+      for (const b of smartBatches) { boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length }); allCards.push(...b.cards); idx += b.cards.length; }
+      setVisionsSmartMix(true); setVisionsBatches(boundaries); setVisionsBatchIndex(0);
+      setVisionsMode(boundaries[0].mode); setVisionsCards(allCards); setVisionsIndex(0);
+      setVisionsFlipped(false); setVisionsTransitioning(false); setVisionsResults([]);
+      setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false); setVisionsUnlockAnim(null);
+      setVisionsDrillIntro(null); setVisionsSessionPlan(true);
+      visionsAutoPlayRef.current = -1; visionsCardStartRef.current = Date.now();
+      setGameState('visions');
+    };
+
+    // ── Start Journey ────────────────────────────────────────────
+    const startJourney = () => {
+      if (savedGame) {
+        setIsEndless(false); setSrsMap(savedGame.srsMap); setStageNum(savedGame.stageNum);
+        if (savedGame.hskLevels) setHskLevels(savedGame.hskLevels);
+        masterUsedThisGame.current = false;
+        const skills = selectStageSkills(ALL_VOCAB, savedGame.srsMap, savedGame.stageNum, savedGame.hskLevels);
+        setStageSkills(skills); setGameState('skillSelect');
+      } else {
+        setIsEndless(false); clearSave(); setSrsMap({}); setStageNum(1); setHskLevels(null);
+        masterUsedThisGame.current = false; setGameState('hskSelect');
+      }
+    };
 
     return (
-      <div className="w-screen h-[100dvh] relative flex items-center justify-center overflow-hidden"
+      <div className="w-screen h-[100dvh] relative flex flex-col items-center overflow-hidden"
         style={{ background: '#2c1810', padding: 'env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)' }}
         onClick={tryFullscreen}>
 
         {/* Layered background — warm rice paper with ink wash atmosphere */}
         <div className="absolute inset-0 pointer-events-none">
-          {/* Base warm gradient */}
           <div className="absolute inset-0" style={{ background: 'linear-gradient(135deg, #3d2418 0%, #2a1a12 35%, #1f1510 65%, #2d1c14 100%)' }} />
-          {/* Vermilion accent wash — top right */}
           <div className="absolute" style={{ width: '70%', height: '80%', top: '-15%', right: '-10%', background: 'radial-gradient(ellipse, rgba(180,50,30,0.12) 0%, transparent 65%)', transform: 'rotate(-15deg)' }} />
-          {/* Gold accent wash — bottom left */}
           <div className="absolute" style={{ width: '50%', height: '60%', bottom: '-10%', left: '-5%', background: 'radial-gradient(ellipse, rgba(200,160,50,0.08) 0%, transparent 60%)' }} />
-          {/* Subtle paper texture noise (CSS pattern) */}
           <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg viewBox=\'0 0 256 256\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'n\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.9\' numOctaves=\'4\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23n)\' opacity=\'1\'/%3E%3C/svg%3E")' }} />
-          {/* Vertical ink stroke decorations */}
           <div className="absolute opacity-[0.04]" style={{ width: '2px', height: '40%', top: '30%', left: '8%', background: 'linear-gradient(to bottom, transparent, #c8a050, transparent)' }} />
           <div className="absolute opacity-[0.03]" style={{ width: '1px', height: '50%', top: '20%', right: '12%', background: 'linear-gradient(to bottom, transparent, #a06030, transparent)' }} />
-          {/* Circular seal/chop watermark */}
           <div className="absolute opacity-[0.025]" style={{ width: '180px', height: '180px', bottom: '10%', right: '8%', border: '3px solid #b03020', borderRadius: '50%' }} />
         </div>
 
-        {/* Top-right utility buttons — settings, news, feedback */}
-        <div className="absolute z-20 flex flex-col items-center gap-2 lg:gap-3" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', right: 'calc(12px + env(safe-area-inset-right, 0px))' }}>
-          <button
-            onClick={() => setShowSettings(true)}
-            className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-full"
-            style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '16px', lineHeight: 1 }}
-          >
-            ☀
-          </button>
-          <button
-            onClick={(e) => { e.stopPropagation(); setShowNews(true); }}
-            className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-full"
-            style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '15px', lineHeight: 1 }}
-            title="What's New"
-          >
-            📰
-          </button>
-          <button
-            onClick={(e) => { e.stopPropagation(); setFeedbackSource('menu'); setFeedbackCardCtx(null); setShowFeedback(true); setFeedbackText(''); setFeedbackSent(false); }}
-            className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-full"
-            style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '15px', lineHeight: 1 }}
-            title="Send Feedback"
-          >
-            💬
-          </button>
+        {/* Top-right utility buttons */}
+        <div className="absolute z-20 flex flex-col items-center gap-2" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', right: 'calc(12px + env(safe-area-inset-right, 0px))' }}>
+          <button onClick={() => setShowSettings(true)} className="w-9 h-9 flex items-center justify-center rounded-full" style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '16px', lineHeight: 1 }}>☀</button>
+          <button onClick={(e) => { e.stopPropagation(); setShowNews(true); }} className="w-9 h-9 flex items-center justify-center rounded-full" style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '15px', lineHeight: 1 }} title="What's New">📰</button>
+          <button onClick={(e) => { e.stopPropagation(); setFeedbackSource('menu'); setFeedbackCardCtx(null); setShowFeedback(true); setFeedbackText(''); setFeedbackSent(false); }} className="w-9 h-9 flex items-center justify-center rounded-full" style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '15px', lineHeight: 1 }} title="Send Feedback">💬</button>
         </div>
 
         {/* User indicator — top left */}
         {user ? (
-          <div className="absolute flex items-center gap-2 z-10" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', left: 'calc(12px + env(safe-area-inset-left, 0px))' }}>
+          <div className="absolute flex items-center gap-2 z-10" style={{ top: 'calc(14px + env(safe-area-inset-top, 0px))', left: 'calc(14px + env(safe-area-inset-left, 0px))' }}>
             {user.photoURL && <img src={user.photoURL} alt="" className="w-5 h-5 rounded-full" referrerPolicy="no-referrer" />}
-            <span className="text-[10px]" style={{ color: '#8a7560' }}>{user.displayName?.split(' ')[0]}</span>
-            <button onClick={() => { signOutUser(); setIsGuest(false); }} className="text-[10px] hover:opacity-80" style={{ color: '#6a5540', padding: 0, border: 'none', background: 'transparent', borderRadius: 0, fontSize: '10px' }}>Sign out</button>
+            <span style={{ fontSize: '10px', color: '#8a7560' }}>{user.displayName?.split(' ')[0]}</span>
+            <button onClick={() => { signOutUser(); setIsGuest(false); }} style={{ fontSize: '10px', color: '#6a5540', padding: 0, border: 'none', background: 'transparent' }}>Sign out</button>
           </div>
         ) : isGuest ? (
-          <div className="absolute flex items-center gap-2 z-10" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', left: 'calc(12px + env(safe-area-inset-left, 0px))' }}>
-            <span className="text-[10px]" style={{ color: '#6a5540' }}>Guest</span>
-            <button onClick={() => { setIsGuest(false); signInWithGoogle().then(() => setIsGuest(false)).catch(e => console.warn('Sign-in failed:', e)); }} className="text-[10px] hover:opacity-80" style={{ color: '#c8a050', padding: 0, border: 'none', background: 'transparent', borderRadius: 0, fontSize: '10px' }}>Sign in</button>
+          <div className="absolute flex items-center gap-2 z-10" style={{ top: 'calc(14px + env(safe-area-inset-top, 0px))', left: 'calc(14px + env(safe-area-inset-left, 0px))' }}>
+            <span style={{ fontSize: '10px', color: '#6a5540' }}>Guest</span>
+            <button onClick={() => { setIsGuest(false); signInWithGoogle().then(() => setIsGuest(false)).catch(e => console.warn('Sign-in failed:', e)); }} style={{ fontSize: '10px', color: '#c8a050', padding: 0, border: 'none', background: 'transparent' }}>Sign in</button>
           </div>
         ) : null}
 
-        {/* ====== MAIN CONTENT: Left buttons + Right title ====== */}
-        <div className={`relative z-10 flex items-center justify-center w-full max-w-[700px] lg:max-w-[1100px] xl:max-w-[1200px] px-4 lg:px-8 ${isPortrait ? 'flex-col-reverse gap-8 pt-6' : 'flex-row gap-8 lg:gap-16 xl:gap-20'}`}>
+        {/* ── MAIN CONTENT — single centered column ── */}
+        <div className="relative z-10 flex flex-col items-center w-full flex-1 overflow-y-auto" style={{ paddingTop: 'max(52px, calc(48px + env(safe-area-inset-top, 0px)))', paddingBottom: 'max(56px, calc(52px + env(safe-area-inset-bottom, 0px)))', paddingLeft: '20px', paddingRight: '52px' }}>
+          <div className="flex flex-col items-center w-full" style={{ maxWidth: '380px' }}>
 
-          {/* LEFT SIDE — Navigation */}
-          <div className={`flex flex-col shrink-0 ${isPortrait ? 'gap-2.5 w-full max-w-[340px]' : 'gap-2 w-60 lg:w-80 xl:w-96 lg:gap-2.5'}`}>
-            {/* Recommended action */}
-            {recommendation && (
-              <button
-                onClick={menuAction(() => {
-                  if (recommendation.mode === 'visions') {
-                    const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar });
-                    const smartBatches = injectGrammarBatch(smartResult.batches || [], studiedWords);
-                    if (smartBatches && smartBatches.length > 0) {
-                      const allCards = []; const boundaries = []; let idx = 0;
-                      for (const b of smartBatches) { boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length }); allCards.push(...b.cards); idx += b.cards.length; }
-                      setVisionsSmartMix(true); setVisionsBatches(boundaries); setVisionsBatchIndex(0);
-                      setVisionsMode(boundaries[0].mode); setVisionsCards(allCards); setVisionsIndex(0);
-                      setVisionsFlipped(false); setVisionsTransitioning(false); setVisionsResults([]);
-                      setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false); setVisionsUnlockAnim(null);
-                      setVisionsDrillIntro(null); setVisionsSessionPlan(true);
-                      visionsAutoPlayRef.current = -1; visionsCardStartRef.current = Date.now();
-                      setGameState('visions');
-                    }
-                  } else {
-                    // Journey
-                    if (savedGame) {
-                      setIsEndless(false); setSrsMap(savedGame.srsMap); setStageNum(savedGame.stageNum);
-                      if (savedGame.hskLevels) setHskLevels(savedGame.hskLevels);
-                      masterUsedThisGame.current = false;
-                      const skills = selectStageSkills(ALL_VOCAB, savedGame.srsMap, savedGame.stageNum, savedGame.hskLevels);
-                      setStageSkills(skills); setGameState('skillSelect');
-                    } else {
-                      setIsEndless(false); clearSave(); setSrsMap({}); setStageNum(1); setHskLevels(null);
-                      masterUsedThisGame.current = false; setGameState('hskSelect');
-                    }
-                  }
-                })}
-                className={`w-full text-left px-3 lg:px-5 xl:px-6 rounded-lg font-bold transition-all ${isPortrait ? 'py-3' : 'py-2.5 lg:py-3.5 xl:py-4'}`}
-                style={{
-                  background: recommendation.mode === 'visions'
-                    ? 'linear-gradient(135deg, #2a1a4a, #3a2060)'
-                    : 'linear-gradient(135deg, #7a1a18, #a52422)',
-                  border: `2px solid ${recommendation.mode === 'visions' ? '#7040b0' : '#d4442e'}`,
-                  color: recommendation.mode === 'visions' ? '#d0b8f0' : '#f5e6d0',
-                  boxShadow: `0 0 14px ${recommendation.mode === 'visions' ? 'rgba(112,64,176,0.3)' : 'rgba(180,40,30,0.3)'}`,
-                }}
-              >
-                <div className="flex items-center gap-1 mb-1">
-                  <span className="text-[9px] lg:text-[10px]" style={{ color: recommendation.mode === 'visions' ? '#a080e0' : '#e07060', opacity: 0.8 }}>✦</span>
-                  <span className="text-[9px] lg:text-[10px] uppercase tracking-widest font-bold" style={{ color: recommendation.mode === 'visions' ? '#a080e0' : '#e07060', opacity: 0.7, fontFamily: "'Cinzel', serif" }}>Recommended next</span>
-                </div>
-                <span className="block text-sm lg:text-base xl:text-lg">{recommendation.label}</span>
-                <span className="block text-[10px] lg:text-xs font-normal mt-0.5 opacity-80">{recommendation.reason}</span>
-              </button>
-            )}
-            {/* Change mode — secondary link + inline picker */}
-            <div>
-              <button
-                onClick={() => setShowModePicker(p => !p)}
-                className="w-full text-center text-xs lg:text-sm tracking-wider transition-all"
-                style={{ color: '#6a5a48', background: 'none', border: 'none', padding: '4px 0', cursor: 'pointer' }}
-              >
-                Change mode {showModePicker ? '▲' : '→'}
-              </button>
-              <div style={{ overflow: 'hidden', maxHeight: showModePicker ? '320px' : '0', transition: 'max-height 0.28s cubic-bezier(0.4,0,0.2,1)', opacity: showModePicker ? 1 : 0, transitionProperty: 'max-height, opacity' }}>
-                <div className="mt-1.5 flex flex-col gap-1.5">
-                  {/* Journey — hidden if it's the current recommendation */}
-                  {recommendation?.mode !== 'journey' && <button
-                    onClick={menuAction(() => {
-                      setShowModePicker(false);
-                      if (savedGame) {
-                        setIsEndless(false); setSrsMap(savedGame.srsMap); setStageNum(savedGame.stageNum);
-                        if (savedGame.hskLevels) setHskLevels(savedGame.hskLevels);
-                        masterUsedThisGame.current = false;
-                        const skills = selectStageSkills(ALL_VOCAB, savedGame.srsMap, savedGame.stageNum, savedGame.hskLevels);
-                        setStageSkills(skills); setGameState('skillSelect');
-                      } else {
-                        setIsEndless(false); clearSave(); setSrsMap({}); setStageNum(1); setHskLevels(null);
-                        masterUsedThisGame.current = false; setGameState('hskSelect');
-                      }
-                    })}
-                    className="w-full text-left px-3 lg:px-4 py-2 lg:py-2.5 rounded text-sm lg:text-base font-bold"
-                    style={{ background: '#a52422', color: '#f5e6d0', borderLeft: '3px solid #d4442e' }}
-                  >
-                    ⚔️ Journey
-                    {savedGame && <span className="ml-2 text-[10px] lg:text-xs font-normal opacity-70">Stage {savedGame.stageNum} · {studiedCount} words</span>}
-                  </button>}
-                  {/* Visions — hidden if it's the current recommendation */}
-                  {recommendation?.mode !== 'visions' && <button
-                    onClick={menuAction(() => {
-                      if (!canEndless) return;
-                      setShowModePicker(false);
-                      const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar });
-                      const smartBatches = injectGrammarBatch(smartResult.batches || [], studiedWords);
-                      if (!smartBatches || smartBatches.length === 0) {
-                        setVisionsMode(null); setVisionsCards([]); setVisionsIndex(0); setVisionsFlipped(false);
-                        setVisionsTransitioning(false); setVisionsResults([]); visionsAutoPlayRef.current = -1;
-                        setGameState('visions'); return;
-                      }
-                      const allCards = []; const boundaries = []; let idx = 0;
-                      for (const b of smartBatches) { boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length }); allCards.push(...b.cards); idx += b.cards.length; }
-                      setVisionsSmartMix(true); setVisionsBatches(boundaries); setVisionsBatchIndex(0);
-                      setVisionsMode(boundaries[0].mode); setVisionsCards(allCards); setVisionsIndex(0);
-                      setVisionsFlipped(false); setVisionsTransitioning(false); setVisionsResults([]);
-                      setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false); setVisionsUnlockAnim(null);
-                      setVisionsDrillIntro(null); setVisionsSessionPlan(true);
-                      visionsAutoPlayRef.current = -1; visionsCardStartRef.current = Date.now();
-                      setGameState('visions');
-                    })}
-                    disabled={!canEndless}
-                    className="w-full text-left px-3 lg:px-4 py-2 lg:py-2.5 rounded text-sm lg:text-base font-bold"
-                    style={{
-                      background: canEndless ? '#2a1a4a' : '#1a1220',
-                      color: canEndless ? '#d0b8f0' : '#5a4a6a',
-                      borderLeft: canEndless ? '3px solid #7040b0' : '3px solid #3a2a4a',
-                      cursor: canEndless ? 'pointer' : 'not-allowed',
-                      opacity: canEndless ? 1 : 0.55,
-                    }}
-                  >
-                    🔮 Visions
-                    {!canEndless && <span className="ml-2 text-[10px] lg:text-xs font-normal">🔒 {15 - studiedWords} more words</span>}
-                  </button>}
-                  {/* Forge */}
-                  <button
-                    onClick={menuAction(() => { if (!canForge) return; setShowModePicker(false); setGameState('forgeSpiceSelect'); })}
-                    disabled={!canForge}
-                    className="w-full text-left px-3 lg:px-4 py-2 lg:py-2.5 rounded text-sm lg:text-base font-bold"
-                    style={{
-                      background: canForge ? '#1a2a4a' : '#101820',
-                      color: canForge ? '#c0d0f0' : '#4a5868',
-                      borderLeft: canForge ? '3px solid #4060a0' : '3px solid #2a3a4a',
-                      cursor: canForge ? 'pointer' : 'not-allowed',
-                      opacity: canForge ? 1 : 0.55,
-                    }}
-                  >
-                    ⚒️ Forge
-                    {!canForge && <span className="ml-2 text-[10px] font-normal">🔒 {50 - studiedWords} more words</span>}
-                  </button>
-                  {/* Library */}
-                  <button
-                    onClick={menuAction(() => { setShowModePicker(false); setGameState('vocabulary'); })}
-                    className="w-full text-left px-3 lg:px-4 py-2 lg:py-2.5 rounded text-sm lg:text-base font-bold"
-                    style={{ background: '#1a3a2a', color: '#a0d0b0', borderLeft: '3px solid #308050' }}
-                  >
-                    📖 Library
-                  </button>
-                </div>
-              </div>
+            {/* ── Title ── */}
+            <div className="text-center" style={{ marginBottom: streakCount > 0 || studiedWords > 0 ? '20px' : '32px' }}>
+              {fontReady && (
+                <h1 style={{ fontFamily: "'Zhi Mang Xing', cursive", fontSize: isPortrait ? '64px' : '88px', lineHeight: 1, color: '#e8c868', textShadow: '0 2px 28px rgba(200,160,60,0.4), 0 0 70px rgba(200,160,60,0.15)', letterSpacing: '0.05em', marginBottom: '6px' }}>
+                  汉字侠
+                </h1>
+              )}
+              <p style={{ fontFamily: '"Cinzel", serif', fontSize: '10px', letterSpacing: '0.35em', color: '#6a5030', textTransform: 'uppercase' }}>
+                Hanzi Samurai
+              </p>
             </div>
 
-            {/* TEA HOUSE — disabled for redesign
+            {/* ── Streak + stats — returning user ── */}
+            {streakCount > 0 ? (
+              <div className="flex items-center gap-5" style={{ padding: '8px 22px', background: 'rgba(0,0,0,0.2)', borderRadius: '22px', border: '1px solid rgba(200,160,80,0.1)', marginBottom: '20px' }}>
+                <div className="flex flex-col items-center" style={{ gap: '1px' }}>
+                  <span style={{ fontSize: '14px', lineHeight: 1 }}>🔥</span>
+                  <span style={{ fontSize: '22px', fontWeight: '800', color: '#e8c868', lineHeight: 1, letterSpacing: '-0.02em' }}>{streakCount}</span>
+                  <span style={{ fontSize: '7px', color: '#5a4a2a', letterSpacing: '0.14em', textTransform: 'uppercase' }}>day streak</span>
+                </div>
+                <div style={{ width: '1px', height: '34px', background: '#2a1e10' }} />
+                <div className="flex flex-col items-center" style={{ gap: '1px' }}>
+                  <span style={{ fontSize: '22px', fontWeight: '800', color: '#a0b8cc', lineHeight: 1, letterSpacing: '-0.02em' }}>{studiedWords}</span>
+                  <span style={{ fontSize: '7px', color: '#5a4a2a', letterSpacing: '0.14em', textTransform: 'uppercase' }}>words known</span>
+                </div>
+              </div>
+            ) : studiedWords > 0 ? (
+              <p style={{ fontSize: '11px', color: '#5a4a38', marginBottom: '18px', letterSpacing: '0.06em' }}>{studiedWords} words known</p>
+            ) : null}
+
+            {/* ── Hero CTA — Today's session ── */}
+            {isNewUser ? (
+              /* First-timer: journey is the entry point */
+              <button
+                onClick={menuAction(startJourney)}
+                className="w-full text-left rounded-xl"
+                style={{ background: 'linear-gradient(140deg, #7a1a18, #a32020)', border: '2px solid #b83828', padding: '18px 20px', boxShadow: '0 4px 28px rgba(160,30,20,0.28), inset 0 1px 0 rgba(255,200,180,0.06)', animation: 'gentlePulse 2.4s ease-in-out infinite', cursor: 'pointer' }}
+              >
+                <div style={{ fontSize: '8px', color: '#d06050', letterSpacing: '0.22em', textTransform: 'uppercase', fontFamily: 'Cinzel, serif', marginBottom: '7px', opacity: 0.8 }}>開始 · Begin</div>
+                <div style={{ fontSize: '20px', fontWeight: '800', color: '#f5e6d0', marginBottom: '4px', lineHeight: 1.1 }}>Start learning</div>
+                <div style={{ fontSize: '12px', color: 'rgba(245,230,208,0.5)', lineHeight: 1.3 }}>Your first lesson awaits</div>
+              </button>
+            ) : canEndless && !sessionDoneToday ? (
+              /* Returning user with reviews due */
+              <button
+                onClick={menuAction(startVisions)}
+                className="w-full text-left rounded-xl"
+                style={{ background: 'linear-gradient(140deg, #160d30, #1e1240)', border: '2px solid #5028a0', padding: '18px 20px', boxShadow: '0 4px 32px rgba(80,40,160,0.28), inset 0 1px 0 rgba(180,140,255,0.04)', cursor: 'pointer' }}
+              >
+                <div style={{ fontSize: '8px', color: '#8050d0', letterSpacing: '0.22em', textTransform: 'uppercase', fontFamily: 'Cinzel, serif', marginBottom: '7px', opacity: 0.9 }}>今日練習</div>
+                <div style={{ fontSize: '20px', fontWeight: '800', color: '#ddd0f8', marginBottom: '5px', lineHeight: 1.1 }}>Today's Practice</div>
+                <div style={{ fontSize: '12px', color: 'rgba(180,160,240,0.6)', lineHeight: 1.3 }}>
+                  {reviewCount > 0
+                    ? `${reviewCount} review${reviewCount !== 1 ? 's' : ''}${newWordCount > 0 ? ` · ${newWordCount} to cement` : ''}`
+                    : newWordCount > 0
+                    ? `${newWordCount} words to cement`
+                    : 'Mixed practice session'}
+                </div>
+              </button>
+            ) : canEndless && sessionDoneToday ? (
+              /* Queue cleared — done state */
+              <div
+                className="w-full rounded-xl text-center"
+                style={{ background: 'linear-gradient(140deg, #0a160a, #0c1c0c)', border: '1px solid #204020', padding: '18px 20px' }}
+              >
+                <div style={{ fontSize: '20px', color: '#50905a', marginBottom: '5px' }}>✓</div>
+                <div style={{ fontSize: '17px', fontWeight: '700', color: '#4a8050' }}>Done for today</div>
+                <div style={{ fontSize: '11px', color: '#2a5030', marginTop: '5px', lineHeight: 1.4 }}>
+                  {streakCount > 0 ? `🔥 ${streakCount} day streak — come back tomorrow` : 'Come back tomorrow'}
+                </div>
+              </div>
+            ) : (
+              /* Visions locked — Journey is the daily path */
+              <button
+                onClick={menuAction(startJourney)}
+                className="w-full text-left rounded-xl"
+                style={{ background: 'linear-gradient(140deg, #7a1a18, #a32020)', border: '2px solid #b83828', padding: '18px 20px', boxShadow: '0 4px 28px rgba(160,30,20,0.22), inset 0 1px 0 rgba(255,200,180,0.05)', cursor: 'pointer' }}
+              >
+                <div style={{ fontSize: '8px', color: '#d06050', letterSpacing: '0.22em', textTransform: 'uppercase', fontFamily: 'Cinzel, serif', marginBottom: '7px', opacity: 0.8 }}>繼續 · Continue</div>
+                <div style={{ fontSize: '20px', fontWeight: '800', color: '#f5e6d0', marginBottom: '4px', lineHeight: 1.1 }}>
+                  {savedGame ? `Stage ${savedGame.stageNum}` : 'Learn to unlock review'}
+                </div>
+                <div style={{ fontSize: '12px', color: 'rgba(245,230,208,0.45)', lineHeight: 1.3 }}>
+                  {15 - studiedWords} more words to unlock daily practice
+                </div>
+              </button>
+            )}
+
+            {/* ── Forge — secondary ── */}
+            <div className="w-full" style={{ marginTop: '10px' }}>
+              <button
+                onClick={menuAction(() => { if (!canForge) return; setGameState('forgeSpiceSelect'); })}
+                className="w-full text-left rounded-lg"
+                style={{
+                  background: canForge ? 'linear-gradient(135deg, #0c1828, #0e1e38)' : '#080e18',
+                  border: `1px solid ${canForge ? '#283a68' : '#141e2a'}`,
+                  padding: '12px 16px',
+                  opacity: canForge ? 1 : 0.5,
+                  cursor: canForge ? 'pointer' : 'default',
+                  boxShadow: canForge ? '0 2px 16px rgba(40,58,104,0.2)' : 'none',
+                }}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <span style={{ fontSize: '13px', fontWeight: '700', color: canForge ? '#7088bb' : '#2c3848' }}>⚒</span>
+                    <div>
+                      <span style={{ fontSize: '13px', fontWeight: '700', color: canForge ? '#7088bb' : '#2c3848' }}>Forge</span>
+                      <span style={{ fontSize: '10px', color: canForge ? '#3a4e78' : '#1c2432', marginLeft: '7px' }}>Put it to use</span>
+                    </div>
+                  </div>
+                  {!canForge && (
+                    <span style={{ fontSize: '9px', color: '#2a3040', letterSpacing: '0.04em' }}>Learn {50 - studiedWords} more words</span>
+                  )}
+                </div>
+              </button>
+            </div>
+
+            {/* ── Library — utility link ── */}
             <button
-              onClick={menuAction(() => setGameState('voiceChat'))}
-              className={`w-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-2.5'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
-              style={{ background: 'rgba(40,28,18,0.9)', color: '#c8a868', border: '1px solid rgba(200,160,80,0.3)' }}
+              onClick={menuAction(() => setGameState('vocabulary'))}
+              style={{ background: 'none', border: 'none', padding: '6px 10px', marginTop: '10px', fontSize: '12px', color: '#5a6860', letterSpacing: '0.05em', cursor: 'pointer' }}
+              onMouseEnter={e => e.currentTarget.style.color = '#8a9890'}
+              onMouseLeave={e => e.currentTarget.style.color = '#5a6860'}
             >
-              <span className="block">🍵 Tea House</span>
-              <span className="block text-[9px] font-normal" style={{ color: '#8a7050' }}>Chat in Chinese with Yun</span>
+              📖 Library
             </button>
-            */}
 
             {/* Divider */}
-            <div style={{ height: '1px', background: 'linear-gradient(90deg, transparent, #5a4030, transparent)', margin: '0' }} />
+            <div style={{ height: '1px', width: '100%', background: 'linear-gradient(90deg, transparent, #2a1e10, transparent)', margin: '14px 0 10px' }} />
 
-            {/* Support the Developer — golden highlight */}
+            {/* Support developer — quiet */}
             <button
               onClick={() => setShowExternalLinkConfirm(true)}
-              className={`w-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-2.5'} text-xs lg:text-sm font-bold rounded transition-all text-center`}
-              style={{ background: 'rgba(200,160,80,0.15)', color: '#e8c868', border: '1px solid rgba(200,160,80,0.4)' }}
+              style={{ background: 'none', border: 'none', padding: '2px 8px', fontSize: '10px', color: '#5a4828', letterSpacing: '0.06em', cursor: 'pointer' }}
+              onMouseEnter={e => e.currentTarget.style.color = '#a07830'}
+              onMouseLeave={e => e.currentTarget.style.color = '#5a4828'}
             >
               Support the Developer
             </button>
 
-            {/* External link confirmation modal */}
-            {showExternalLinkConfirm && (
-              <div className="fixed inset-0 z-[9999] flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.7)' }} onClick={() => setShowExternalLinkConfirm(false)}>
-                <div className="mx-4 p-5 rounded-xl max-w-sm w-full text-center" style={{ background: '#1a0f0a', border: '1px solid rgba(200,160,80,0.3)' }} onClick={e => e.stopPropagation()}>
-                  <p className="text-amber-400 font-bold text-sm mb-2">Leaving Hanzi Samurai</p>
-                  <p className="text-stone-400 text-xs mb-4">You'll be taken to an external site (ko-fi.com). Your game progress is saved automatically.</p>
-                  <div className="flex gap-3 justify-center">
-                    <button
-                      onClick={() => setShowExternalLinkConfirm(false)}
-                      className="px-4 py-2 rounded-lg text-xs font-bold transition-all"
-                      style={{ background: 'rgba(60,45,30,0.5)', color: '#8a7a6a', border: '1px solid rgba(100,80,60,0.3)' }}
-                    >
-                      Stay
-                    </button>
-                    <button
-                      onClick={() => { setShowExternalLinkConfirm(false); window.open('https://ko-fi.com/alvarogarcia3724', '_blank', 'noopener'); }}
-                      className="px-4 py-2 rounded-lg text-xs font-bold transition-all"
-                      style={{ background: 'rgba(200,160,80,0.25)', color: '#e8c868', border: '1px solid rgba(200,160,80,0.4)' }}
-                    >
-                      Continue to Ko-fi
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-
-          </div>
-
-          {/* RIGHT SIDE — Title & branding */}
-          <div className={`flex flex-col items-center text-center ${isPortrait ? '' : 'flex-1'}`}>
-            {/* Chinese title — calligraphy font (hidden until font loaded to prevent FOUT) */}
-            {fontReady && <h1 style={{
-              fontFamily: "'Zhi Mang Xing', cursive",
-              fontSize: isPortrait ? '52px' : window.innerWidth >= 1280 ? '120px' : window.innerWidth >= 1024 ? '96px' : '72px',
-              lineHeight: 1,
-              color: '#e8c868',
-              textShadow: '0 2px 20px rgba(200,160,60,0.3), 0 0 60px rgba(200,160,60,0.1)',
-              letterSpacing: '0.05em',
-              marginBottom: '6px',
-            }}>
-              汉字侠
-            </h1>}
-
-            {/* English subtitle — elegant serif */}
-            <p style={{
-              fontFamily: '"Cinzel", serif',
-              fontSize: isPortrait ? '15px' : window.innerWidth >= 1280 ? '24px' : window.innerWidth >= 1024 ? '20px' : '17px',
-              letterSpacing: '0.3em',
-              color: '#a08050',
-              textTransform: 'uppercase',
-              marginBottom: isPortrait ? '8px' : '12px',
-            }}>
-              Hanzi Samurai
-            </p>
-
-            {/* Decorative line */}
-            <div style={{ width: window.innerWidth >= 1024 ? '120px' : '80px', height: '1px', background: 'linear-gradient(90deg, transparent, #8a6a40, transparent)', marginBottom: isPortrait ? '10px' : '12px' }} />
-
-            {/* Tagline */}
-            <p style={{ fontSize: window.innerWidth >= 1280 ? '18px' : window.innerWidth >= 1024 ? '16px' : '13px', color: '#7a6a55', letterSpacing: '0.08em' }}>
-              Learn Chinese through discipline
-            </p>
-            <p style={{ fontSize: window.innerWidth >= 1280 ? '15px' : window.innerWidth >= 1024 ? '13px' : '11px', color: '#5a4a3a', marginTop: '4px' }}>
-              HSK 1–3 and Beyond • <SlotCounter target={ALL_VOCAB.length} duration={1400} /> Meanings
-            </p>
-            {/* Motivational unlock line */}
-            {(() => {
-              if (studiedWords < 15) {
-                return <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '6px', letterSpacing: '0.05em' }}>Only {15 - studiedWords} meanings left to unlock Visions!</p>;
-              }
-              if (studiedWords < 50) {
-                return <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '6px', letterSpacing: '0.05em' }}>Only {50 - studiedWords} meanings left to unlock Forge!</p>;
-              }
-              const hsk1Total = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 1).length;
-              const hsk1Studied = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 1 && srsMap[v.id]?.lastSeen > 0).length;
-              if (hsk1Studied < hsk1Total) {
-                return <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '6px', letterSpacing: '0.05em' }}>{hsk1Total - hsk1Studied} meanings left to beat HSK 1!</p>;
-              }
-              const hsk2Total = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 2).length;
-              const hsk2Studied = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 2 && srsMap[v.id]?.lastSeen > 0).length;
-              if (hsk2Studied < hsk2Total) {
-                return <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '6px', letterSpacing: '0.05em' }}>{hsk2Total - hsk2Studied} meanings left to beat HSK 2!</p>;
-              }
-              const hsk3Total = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 3).length;
-              const hsk3Studied = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 3 && srsMap[v.id]?.lastSeen > 0).length;
-              if (hsk3Studied < hsk3Total) {
-                return <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '6px', letterSpacing: '0.05em' }}>{hsk3Total - hsk3Studied} meanings left to beat HSK 3!</p>;
-              }
-              return <p style={{ fontSize: '11px', color: '#e8c868', marginTop: '6px', letterSpacing: '0.05em' }}>HSK 1–3 Complete!</p>;
-            })()}
           </div>
         </div>
 
-
-        {/* Bottom footer — secondary nav + attribution */}
+        {/* Bottom footer — record · guide · version */}
         <div className="absolute w-full text-center z-10 flex flex-col items-center gap-1" style={{ bottom: 'calc(8px + env(safe-area-inset-bottom, 0px))' }}>
-          <div className="flex items-center gap-3">
-            <button onClick={menuAction(() => setGameState('stats'))} className="transition-all" style={{ fontSize: window.innerWidth >= 1024 ? '13px' : '11px', color: '#8a7a6a', background: 'rgba(60,45,30,0.4)', border: '1px solid rgba(100,80,60,0.3)', borderRadius: '4px', cursor: 'pointer', padding: window.innerWidth >= 1024 ? '6px 16px' : '4px 12px', letterSpacing: '0.05em' }} onMouseEnter={e => { e.target.style.color = '#c0a080'; e.target.style.borderColor = 'rgba(160,120,80,0.5)'; e.target.style.background = 'rgba(80,60,40,0.5)'; }} onMouseLeave={e => { e.target.style.color = '#8a7a6a'; e.target.style.borderColor = 'rgba(100,80,60,0.3)'; e.target.style.background = 'rgba(60,45,30,0.4)'; }}>Record</button>
-            <button onClick={() => setHowToPlayStep(0)} className="transition-all" style={{ fontSize: window.innerWidth >= 1024 ? '13px' : '11px', color: '#8a7a6a', background: 'rgba(60,45,30,0.4)', border: '1px solid rgba(100,80,60,0.3)', borderRadius: '4px', cursor: 'pointer', padding: window.innerWidth >= 1024 ? '6px 16px' : '4px 12px', letterSpacing: '0.05em' }} onMouseEnter={e => { e.target.style.color = '#c0a080'; e.target.style.borderColor = 'rgba(160,120,80,0.5)'; e.target.style.background = 'rgba(80,60,40,0.5)'; }} onMouseLeave={e => { e.target.style.color = '#8a7a6a'; e.target.style.borderColor = 'rgba(100,80,60,0.3)'; e.target.style.background = 'rgba(60,45,30,0.4)'; }}>Guide</button>
+          <div className="flex items-center gap-1">
+            <button onClick={menuAction(() => setGameState('stats'))} style={{ fontSize: '11px', color: '#5a4a38', background: 'none', border: 'none', padding: '4px 10px', letterSpacing: '0.06em', cursor: 'pointer' }} onMouseEnter={e => e.currentTarget.style.color = '#8a7050'} onMouseLeave={e => e.currentTarget.style.color = '#5a4a38'}>戰績 Record</button>
+            <span style={{ color: '#2a1e10', fontSize: '10px' }}>·</span>
+            <button onClick={() => setHowToPlayStep(0)} style={{ fontSize: '11px', color: '#5a4a38', background: 'none', border: 'none', padding: '4px 10px', letterSpacing: '0.06em', cursor: 'pointer' }} onMouseEnter={e => e.currentTarget.style.color = '#8a7050'} onMouseLeave={e => e.currentTarget.style.color = '#5a4a38'}>指南 Guide</button>
           </div>
-          <p style={{ fontSize: '9px', color: '#4a3a2a', letterSpacing: '0.1em' }}>Accidental Learning • v0.7.2 • {BUILD_HASH}</p>
+          <p style={{ fontSize: '9px', color: '#3a2a18', letterSpacing: '0.1em' }}>Accidental Learning • v0.7.2 • {BUILD_HASH}</p>
         </div>
 
         {/* How to Play overlay */}
