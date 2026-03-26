@@ -10,6 +10,7 @@ const TYPE_STYLES = {
   'measure word': { label: '量 Measure Word', bg: 'bg-teal-900/60 text-teal-300',    accent: '#14b8a6' },
   number:        { label: '数 Number',        bg: 'bg-orange-900/60 text-orange-300', accent: '#f97316' },
   preposition:   { label: '介 Preposition',   bg: 'bg-cyan-900/60 text-cyan-300',    accent: '#06b6d4' },
+  localizer:     { label: '方 Localizer',     bg: 'bg-sky-900/60 text-sky-300',      accent: '#0ea5e9' },
   conjunction:   { label: '连 Conjunction',   bg: 'bg-pink-900/60 text-pink-300',    accent: '#ec4899' },
   particle:      { label: '助 Particle',      bg: 'bg-stone-700/60 text-stone-300',  accent: '#78716c' },
   'modal verb':  { label: '能 Modal Verb',    bg: 'bg-rose-900/60 text-rose-300',    accent: '#f43f5e' },
