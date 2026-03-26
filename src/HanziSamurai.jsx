@@ -3473,6 +3473,8 @@ export default function HanziSamurai() {
   const [visionsDrillIntroFading, setVisionsDrillIntroFading] = useState(false); // true during fade-out animation
   const [visionsSessionPlan, setVisionsSessionPlan] = useState(false); // true → show session plan roadmap overlay
   const [visionsRecoveryCard, setVisionsRecoveryCard] = useState(null); // vocab obj when recovery interstitial is active
+  const [visionsChoices, setVisionsChoices] = useState([]); // [{text, isCorrect}] — MC options for recognition drill
+  const [visionsChoiceResult, setVisionsChoiceResult] = useState(null); // null | {text, isCorrect} — tapped answer
   const [showModePicker, setShowModePicker] = useState(false); // home screen: inline mode picker under recommended card
   const visionsAutoPlayRef = useRef(-1);
   const visionsCardStartRef = useRef(0);  // timestamp when current card was shown
@@ -3747,6 +3749,28 @@ export default function HanziSamurai() {
       setTimeout(() => { if (gameState === 'visions') speakChinese(hanziToSpeak); }, 400);
     }
   }, [visionsIndex, visionsMode, visionsFlipped, visionsDrillIntro, visionsSessionPlan, visionsCards[visionsIndex]?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Recognition drill: generate 4 multiple-choice options whenever the card changes
+  useEffect(() => {
+    if (visionsMode !== 'recognition') { setVisionsChoices([]); setVisionsChoiceResult(null); return; }
+    const vocab = visionsCards[visionsIndex];
+    if (!vocab?.english) { setVisionsChoices([]); return; }
+    const correctText = vocab.english.split(/[,;]/)[0].trim();
+    const usedTexts = new Set([correctText.toLowerCase()]);
+    const shuffle = arr => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    // Prefer same-POS distractors; fall back to any other POS
+    const samePOS = ALL_VOCAB.filter(v => v.id !== vocab.id && v.hanzi !== vocab.hanzi && v.english && v.type === vocab.type);
+    const otherPOS = ALL_VOCAB.filter(v => v.id !== vocab.id && v.hanzi !== vocab.hanzi && v.english && v.type !== vocab.type);
+    const pool = [...shuffle(samePOS), ...shuffle(otherPOS)];
+    const distractors = [];
+    for (const v of pool) {
+      if (distractors.length >= 3) break;
+      const text = v.english.split(/[,;]/)[0].trim();
+      if (text && !usedTexts.has(text.toLowerCase())) { usedTexts.add(text.toLowerCase()); distractors.push({ text, isCorrect: false }); }
+    }
+    setVisionsChoices(shuffle([{ text: correctText, isCorrect: true }, ...distractors]));
+    setVisionsChoiceResult(null);
+  }, [visionsIndex, visionsMode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Screen wake lock — prevent screen sleep during gameplay
   useEffect(() => {
@@ -12656,6 +12680,7 @@ export default function HanziSamurai() {
 
     const showFullBack = isPortrait || !isMobile || isTablet;
     const cardHeight = isPortrait ? 'min(60vh, 500px)' : isTablet ? 'min(65vh, 480px)' : isMobile ? 'min(50vh, 340px)' : 'min(70vh, 680px)';
+    const recognitionCardHeight = 'clamp(148px, 28vh, 210px)'; // smaller — leaves room for MC choice buttons below
 
     const sessionDone = visionsResults.length >= visionsCards.length && visionsCards.length > 0;
     const currentVocab = visionsCards[visionsIndex] || null;
@@ -14049,7 +14074,7 @@ export default function HanziSamurai() {
           };
           const _modeInstructions = {
             activeRecall: ['See the translation', 'Recall the Chinese word from memory'],
-            recognition:  ['See the Chinese word', 'Choose or confirm the meaning'],
+            recognition:  ['See the Chinese word', 'Pick the correct meaning from 4 options'],
             listening:    ['Hear the pronunciation', 'Identify the word you hear'],
             production:   ['See the Chinese word', 'Say it aloud — pronunciation drill'],
             measureWord:  ['See a noun', 'Pick the correct measure word (量词)'],
@@ -14117,15 +14142,15 @@ export default function HanziSamurai() {
         {/* Card area */}
         <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
           <div
-            className="visions-card w-full cursor-pointer select-none"
-            style={{ height: cardHeight, opacity: (visionsTransitioning || visionsDrillIntro || visionsSessionPlan) ? 0 : 1, transition: 'opacity 0.2s ease-out' }}
-            onClick={() => { if (!visionsFlipped && !visionsTransitioning) { setVisionsResponseMs(visionsCardStartRef.current > 0 ? Date.now() - visionsCardStartRef.current : null); setVisionsFlipped(true); } }}
+            className={`visions-card w-full select-none ${visionsMode !== 'recognition' ? 'cursor-pointer' : ''}`}
+            style={{ height: visionsMode === 'recognition' ? recognitionCardHeight : cardHeight, opacity: (visionsTransitioning || visionsDrillIntro || visionsSessionPlan) ? 0 : 1, transition: 'opacity 0.2s ease-out' }}
+            onClick={() => { if (visionsMode !== 'recognition' && !visionsFlipped && !visionsTransitioning) { setVisionsResponseMs(visionsCardStartRef.current > 0 ? Date.now() - visionsCardStartRef.current : null); setVisionsFlipped(true); } }}
           >
             <div className={`visions-card-inner w-full h-full ${visionsFlipped ? 'flipped' : ''}`}>
               {/* Front */}
               <div className="visions-card-front" style={{ background: 'rgba(15,10,6,0.95)', border: '1px solid rgba(217,169,78,0.18)', boxShadow: `0 0 40px rgba(217,169,78,0.06), 0 0 30px ${enrichment.hskColor}10` }}>
                 {frontContent}
-                {!visionsFlipped && <p className="absolute bottom-4 text-stone-400 text-xs lg:text-sm xl:text-base tracking-widest uppercase" style={{ fontFamily: "'Cinzel', serif", fontSize: '10px' }}>Tap to Reveal</p>}
+                {!visionsFlipped && visionsMode !== 'recognition' && <p className="absolute bottom-4 text-stone-400 text-xs lg:text-sm xl:text-base tracking-widest uppercase" style={{ fontFamily: "'Cinzel', serif", fontSize: '10px' }}>Tap to Reveal</p>}
               </div>
               {/* Back */}
               <div className="visions-card-back" style={{ background: 'rgba(15,10,6,0.95)', border: '1px solid rgba(217,169,78,0.18)', boxShadow: `0 0 40px rgba(217,169,78,0.06), 0 0 30px ${enrichment.hskColor}10` }}>
@@ -14135,10 +14160,48 @@ export default function HanziSamurai() {
           </div>
 
 
-          {/* Rating buttons — only visible after flip */}
-          <div className="w-full mt-2 md:mt-3 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto">
-            <RatingButtons options={visionsRatingOptions} onRate={handleVisionsRate} visible={visionsFlipped && !visionsTransitioning} />
-          </div>
+          {/* Recognition: multiple-choice grid — OR — flip-card rating buttons */}
+          {visionsMode === 'recognition' ? (
+            <div
+              className="w-full mt-2 md:mt-3 grid grid-cols-2 gap-2 md:gap-3"
+              style={{ opacity: (visionsTransitioning || visionsDrillIntro || visionsSessionPlan) ? 0 : 1, transition: 'opacity 0.2s ease-out' }}
+            >
+              {visionsChoices.map((choice, i) => {
+                const answered = visionsChoiceResult !== null;
+                let btnBg = 'rgba(15,10,6,0.75)';
+                let btnBorder = 'rgba(167,139,250,0.25)';
+                let btnColor = '#c8b89a';
+                if (answered) {
+                  if (choice.isCorrect) {
+                    btnBg = 'rgba(74,222,128,0.12)'; btnBorder = 'rgba(74,222,128,0.55)'; btnColor = '#4ade80';
+                  } else if (choice.text === visionsChoiceResult?.text) {
+                    btnBg = 'rgba(248,113,113,0.12)'; btnBorder = 'rgba(248,113,113,0.55)'; btnColor = '#f87171';
+                  } else {
+                    btnBorder = 'rgba(167,139,250,0.08)'; btnColor = 'rgba(200,184,154,0.3)';
+                  }
+                }
+                return (
+                  <button
+                    key={i}
+                    disabled={answered}
+                    onClick={() => {
+                      if (visionsChoiceResult !== null || visionsTransitioning) return;
+                      setVisionsChoiceResult({ text: choice.text, isCorrect: choice.isCorrect });
+                      setTimeout(() => handleVisionsRate(choice.isCorrect ? 4 : 0), 700);
+                    }}
+                    className="py-3 md:py-4 px-3 md:px-4 rounded-xl text-center transition-all duration-300 hover:brightness-110 active:scale-95 disabled:active:scale-100"
+                    style={{ background: btnBg, border: `1px solid ${btnBorder}`, color: btnColor }}
+                  >
+                    <span className="text-sm md:text-base leading-snug">{choice.text}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="w-full mt-2 md:mt-3 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto">
+              <RatingButtons options={visionsRatingOptions} onRate={handleVisionsRate} visible={visionsFlipped && !visionsTransitioning} />
+            </div>
+          )}
         </div>
 
         {/* Mastery unlock animation overlay */}
