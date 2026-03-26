@@ -27406,5 +27406,520 @@
     "topics": [
       "social"
     ]
+  },
+  {
+    "id": "要不然",
+    "hanzi": "要不然",
+    "pinyin": "yàobùrán",
+    "hsk": 3,
+    "english": "otherwise / or else",
+    "type": "conjunction",
+    "topics": [
+      "conjunctions",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "既然",
+    "hanzi": "既然",
+    "pinyin": "jìrán",
+    "hsk": 3,
+    "english": "since / given that",
+    "type": "conjunction",
+    "topics": [
+      "conjunctions",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "除非",
+    "hanzi": "除非",
+    "pinyin": "chúfēi",
+    "hsk": 4,
+    "english": "unless / only if",
+    "type": "conjunction",
+    "topics": [
+      "conjunctions",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "否则",
+    "hanzi": "否则",
+    "pinyin": "fǒuzé",
+    "hsk": 3,
+    "english": "otherwise / or else",
+    "type": "conjunction",
+    "topics": [
+      "conjunctions",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "而",
+    "hanzi": "而",
+    "pinyin": "ér",
+    "hsk": 3,
+    "english": "and yet / while / but (formal adversative)",
+    "type": "conjunction",
+    "topics": [
+      "conjunctions",
+      "discourse-markers"
+    ],
+    "register": "formal"
+  },
+  {
+    "id": "却",
+    "hanzi": "却",
+    "pinyin": "què",
+    "hsk": 3,
+    "english": "but / yet / however (concessive)",
+    "type": "conjunction",
+    "topics": [
+      "conjunctions",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "不管",
+    "hanzi": "不管",
+    "pinyin": "bùguǎn",
+    "hsk": 3,
+    "english": "no matter (what / how / who)",
+    "type": "conjunction",
+    "topics": [
+      "conjunctions",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "以及",
+    "hanzi": "以及",
+    "pinyin": "yǐjí",
+    "hsk": 3,
+    "english": "as well as / and (formal)",
+    "type": "conjunction",
+    "topics": [
+      "conjunctions",
+      "discourse-markers"
+    ],
+    "register": "formal"
+  },
+  {
+    "id": "即使",
+    "hanzi": "即使",
+    "pinyin": "jíshǐ",
+    "hsk": 4,
+    "english": "even if / even though",
+    "type": "conjunction",
+    "topics": [
+      "conjunctions",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "无论",
+    "hanzi": "无论",
+    "pinyin": "wúlùn",
+    "hsk": 4,
+    "english": "no matter what / regardless of",
+    "type": "conjunction",
+    "topics": [
+      "conjunctions",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "不然",
+    "hanzi": "不然",
+    "pinyin": "bùrán",
+    "hsk": 3,
+    "english": "otherwise / if not",
+    "type": "conjunction",
+    "topics": [
+      "conjunctions",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "尽管",
+    "hanzi": "尽管",
+    "pinyin": "jǐnguǎn",
+    "hsk": 4,
+    "english": "despite / even though / feel free to",
+    "type": "conjunction",
+    "topics": [
+      "conjunctions",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "要么",
+    "hanzi": "要么",
+    "pinyin": "yàome",
+    "hsk": 4,
+    "english": "either ... or ...",
+    "type": "conjunction",
+    "topics": [
+      "conjunctions",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "而是",
+    "hanzi": "而是",
+    "pinyin": "érshì",
+    "hsk": 3,
+    "english": "but rather / instead",
+    "type": "conjunction",
+    "topics": [
+      "conjunctions",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "于是",
+    "hanzi": "于是",
+    "pinyin": "yúshì",
+    "hsk": 3,
+    "english": "and so / thereupon / as a result",
+    "type": "conjunction",
+    "topics": [
+      "conjunctions",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "与",
+    "hanzi": "与",
+    "pinyin": "yǔ",
+    "hsk": 3,
+    "english": "with / and (formal equiv. of 和)",
+    "type": "preposition",
+    "topics": [
+      "prepositions"
+    ],
+    "register": "formal"
+  },
+  {
+    "id": "以",
+    "hanzi": "以",
+    "pinyin": "yǐ",
+    "hsk": 3,
+    "english": "by means of / with / in order to (formal)",
+    "type": "preposition",
+    "topics": [
+      "prepositions"
+    ],
+    "register": "formal"
+  },
+  {
+    "id": "关于",
+    "hanzi": "关于",
+    "pinyin": "guānyú",
+    "hsk": 3,
+    "english": "regarding / about / concerning",
+    "type": "preposition",
+    "topics": [
+      "prepositions",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "于",
+    "hanzi": "于",
+    "pinyin": "yú",
+    "hsk": 4,
+    "english": "in / at / from / than (literary preposition)",
+    "type": "preposition",
+    "topics": [
+      "prepositions"
+    ],
+    "register": "formal"
+  },
+  {
+    "id": "作为",
+    "hanzi": "作为",
+    "pinyin": "zuòwéi",
+    "hsk": 3,
+    "english": "as / in the capacity of / in the role of",
+    "type": "preposition",
+    "topics": [
+      "prepositions"
+    ]
+  },
+  {
+    "id": "同",
+    "hanzi": "同",
+    "pinyin": "tóng",
+    "hsk": 3,
+    "english": "with / together with (formal equiv. of 跟/和)",
+    "type": "preposition",
+    "topics": [
+      "prepositions"
+    ],
+    "register": "formal"
+  },
+  {
+    "id": "对于",
+    "hanzi": "对于",
+    "pinyin": "duìyú",
+    "hsk": 3,
+    "english": "regarding / with respect to / as far as ... is concerned",
+    "type": "preposition",
+    "topics": [
+      "prepositions",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "替",
+    "hanzi": "替",
+    "pinyin": "tì",
+    "hsk": 3,
+    "english": "for / on behalf of / instead of",
+    "type": "preposition",
+    "topics": [
+      "prepositions"
+    ]
+  },
+  {
+    "id": "自",
+    "hanzi": "自",
+    "pinyin": "zì",
+    "hsk": 4,
+    "english": "from / since / oneself (literary)",
+    "type": "preposition",
+    "topics": [
+      "prepositions"
+    ],
+    "register": "formal"
+  },
+  {
+    "id": "根据",
+    "hanzi": "根据",
+    "pinyin": "gēnjù",
+    "hsk": 3,
+    "english": "according to / based on",
+    "type": "preposition",
+    "topics": [
+      "prepositions",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "竟然",
+    "hanzi": "竟然",
+    "pinyin": "jìngrán",
+    "hsk": 4,
+    "english": "unexpectedly / to one's surprise / actually (indignant)",
+    "type": "adverb",
+    "topics": [
+      "adverbs",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "居然",
+    "hanzi": "居然",
+    "pinyin": "jūrán",
+    "hsk": 4,
+    "english": "unexpectedly / surprisingly / to one's amazement",
+    "type": "adverb",
+    "topics": [
+      "adverbs",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "究竟",
+    "hanzi": "究竟",
+    "pinyin": "jiūjìng",
+    "hsk": 4,
+    "english": "after all / in the end / exactly (in questions)",
+    "type": "adverb",
+    "topics": [
+      "adverbs",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "处处",
+    "hanzi": "处处",
+    "pinyin": "chùchù",
+    "hsk": 3,
+    "english": "everywhere / in all places",
+    "type": "adverb",
+    "topics": [
+      "adverbs"
+    ]
+  },
+  {
+    "id": "将",
+    "hanzi": "将",
+    "pinyin": "jiāng",
+    "hsk": 3,
+    "english": "will / shall / about to (formal future marker)",
+    "type": "adverb",
+    "topics": [
+      "adverbs",
+      "time"
+    ],
+    "register": "formal"
+  },
+  {
+    "id": "肯定",
+    "hanzi": "肯定",
+    "pinyin": "kěndìng",
+    "hsk": 3,
+    "english": "definitely / certainly / sure",
+    "type": "adverb",
+    "topics": [
+      "adverbs"
+    ]
+  },
+  {
+    "id": "或许",
+    "hanzi": "或许",
+    "pinyin": "huòxǔ",
+    "hsk": 3,
+    "english": "perhaps / maybe",
+    "type": "adverb",
+    "topics": [
+      "adverbs"
+    ]
+  },
+  {
+    "id": "甚至",
+    "hanzi": "甚至",
+    "pinyin": "shènzhì",
+    "hsk": 4,
+    "english": "even / even to the point of",
+    "type": "adverb",
+    "topics": [
+      "adverbs",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "有点",
+    "hanzi": "有点",
+    "pinyin": "yǒudiǎn",
+    "hsk": 2,
+    "english": "a little / somewhat / slightly",
+    "type": "adverb",
+    "topics": [
+      "adverbs",
+      "quantity"
+    ]
+  },
+  {
+    "id": "曾",
+    "hanzi": "曾",
+    "pinyin": "céng",
+    "hsk": 3,
+    "english": "once / previously / at some point (literary 曾经)",
+    "type": "adverb",
+    "topics": [
+      "adverbs",
+      "time"
+    ],
+    "register": "formal"
+  },
+  {
+    "id": "的确",
+    "hanzi": "的确",
+    "pinyin": "díquè",
+    "hsk": 3,
+    "english": "indeed / certainly / it's true that",
+    "type": "adverb",
+    "topics": [
+      "adverbs",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "不再",
+    "hanzi": "不再",
+    "pinyin": "bùzài",
+    "hsk": 3,
+    "english": "no longer / not anymore",
+    "type": "adverb",
+    "topics": [
+      "adverbs",
+      "time"
+    ]
+  },
+  {
+    "id": "从没",
+    "hanzi": "从没",
+    "pinyin": "cóngméi",
+    "hsk": 3,
+    "english": "never (in the past) / have never",
+    "type": "adverb",
+    "topics": [
+      "adverbs",
+      "time"
+    ]
+  },
+  {
+    "id": "似乎",
+    "hanzi": "似乎",
+    "pinyin": "sìhū",
+    "hsk": 4,
+    "english": "apparently / it seems / as if",
+    "type": "adverb",
+    "topics": [
+      "adverbs",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "几乎",
+    "hanzi": "几乎",
+    "pinyin": "jīhū",
+    "hsk": 3,
+    "english": "almost / nearly / practically",
+    "type": "adverb",
+    "topics": [
+      "adverbs",
+      "quantity"
+    ]
+  },
+  {
+    "id": "再次",
+    "hanzi": "再次",
+    "pinyin": "zàicì",
+    "hsk": 3,
+    "english": "once more / again / a second time",
+    "type": "adverb",
+    "topics": [
+      "adverbs",
+      "time"
+    ]
+  },
+  {
+    "id": "有时",
+    "hanzi": "有时",
+    "pinyin": "yǒushí",
+    "hsk": 2,
+    "english": "sometimes / at times",
+    "type": "adverb",
+    "topics": [
+      "adverbs",
+      "time"
+    ]
+  },
+  {
+    "id": "真是",
+    "hanzi": "真是",
+    "pinyin": "zhēnshi",
+    "hsk": 2,
+    "english": "it really is / honestly / what a ...",
+    "type": "adverb",
+    "topics": [
+      "adverbs",
+      "discourse-markers"
+    ]
   }
 ]
