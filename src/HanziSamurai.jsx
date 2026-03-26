@@ -10934,9 +10934,9 @@ export default function HanziSamurai() {
                 {/* ═══ TRACK TAB ═══ */}
                 {activeTab === 'track' && (() => {
                   const card = srsMap[dv.id];
-                  const skills = ['recall', 'recognition', 'listening', 'production'];
-                  const skillLabels = { recall: 'Recall', recognition: 'Recognition', listening: 'Listening', production: 'Production' };
-                  const skillColors = { recall: 'bg-amber-500', recognition: 'bg-emerald-500', listening: 'bg-cyan-500', production: 'bg-violet-500' };
+                  const skills = ['recall', 'recognition', 'listening', 'production', 'writing'];
+                  const skillLabels = { recall: 'Recall', recognition: 'Recognition', listening: 'Listening', production: 'Production', writing: 'Writing' };
+                  const skillColors = { recall: 'bg-amber-500', recognition: 'bg-emerald-500', listening: 'bg-cyan-500', production: 'bg-violet-500', writing: 'bg-rose-500' };
                   const now = Date.now();
                   return (
                     <div className="px-4 md:px-6 py-3 md:py-4 space-y-3 md:space-y-4">
