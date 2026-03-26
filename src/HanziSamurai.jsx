@@ -3473,9 +3473,12 @@ export default function HanziSamurai() {
   const [visionsDrillIntroFading, setVisionsDrillIntroFading] = useState(false); // true during fade-out animation
   const [visionsSessionPlan, setVisionsSessionPlan] = useState(false); // true → show session plan roadmap overlay
   const [visionsRecoveryCard, setVisionsRecoveryCard] = useState(null); // vocab obj when recovery interstitial is active
+  const [visionsNewWordIntro, setVisionsNewWordIntro] = useState(null); // vocab obj when new-word intro overlay is active
+  const [visionsNewWordIntroFading, setVisionsNewWordIntroFading] = useState(false); // true during fade-out animation
   const [showModePicker, setShowModePicker] = useState(false); // home screen: inline mode picker under recommended card
   const visionsAutoPlayRef = useRef(-1);
   const visionsCardStartRef = useRef(0);  // timestamp when current card was shown
+  const visionsIntroShownRef = useRef(new Set()); // set of card indices that have already shown the new-word intro this session
   const ratingCountRef = useRef(0);
   const [visionsResponseMs, setVisionsResponseMs] = useState(null); // ms from card shown → flip (for speed indicator)
   const forgeExerciseStartRef = useRef(0);  // timestamp when current forge exercise was shown
@@ -3741,12 +3744,12 @@ export default function HanziSamurai() {
 
   // Listening mode auto-play — trigger once per card when conditions are met
   useEffect(() => {
-    if (visionsMode === 'listening' && !visionsFlipped && !visionsDrillIntro && !visionsSessionPlan && visionsCards[visionsIndex] && visionsAutoPlayRef.current !== visionsIndex) {
+    if (visionsMode === 'listening' && !visionsFlipped && !visionsDrillIntro && !visionsSessionPlan && !visionsNewWordIntro && visionsCards[visionsIndex] && visionsAutoPlayRef.current !== visionsIndex) {
       visionsAutoPlayRef.current = visionsIndex;
       const hanziToSpeak = visionsCards[visionsIndex].hanzi;
       setTimeout(() => { if (gameState === 'visions') speakChinese(hanziToSpeak); }, 400);
     }
-  }, [visionsIndex, visionsMode, visionsFlipped, visionsDrillIntro, visionsSessionPlan, visionsCards[visionsIndex]?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [visionsIndex, visionsMode, visionsFlipped, visionsDrillIntro, visionsSessionPlan, visionsNewWordIntro, visionsCards[visionsIndex]?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Screen wake lock — prevent screen sleep during gameplay
   useEffect(() => {
@@ -3873,6 +3876,34 @@ export default function HanziSamurai() {
       setVisionsRecoveryCard(null);
     }
   }, [visionsIndex, visionsCards, visionsDrillIntro, gameState]); // srsMap intentionally omitted — we only re-check on card/index change
+
+  // Clear intro-shown set when a new session begins (visionsCards array replaced)
+  useEffect(() => { visionsIntroShownRef.current.clear(); }, [visionsCards]);
+
+  // New-word intro: show a brief "meet this word" overlay before the first drill encounter
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (gameState !== 'visions' || !visionsCards.length) { setVisionsNewWordIntro(null); return; }
+    if (visionsDrillIntro || visionsSessionPlan) return; // wait until drill intro / session plan are dismissed
+    const card = visionsCards[visionsIndex];
+    if (!card?.id) return;
+    // Skip drill types where a word intro doesn't apply (grammar rules, phonetics pairs, etc.)
+    if (card._drillType && ['grammar', 'radicalQuiz', 'phonetics'].includes(card._drillType)) return;
+    // Skip if we already showed the intro for this card index this session
+    if (visionsIntroShownRef.current.has(visionsIndex)) return;
+    // Show intro only for words the learner has truly never reviewed in any skill
+    const entry = srsMap[card.id];
+    const isNewWord = !entry || entry.lastSeen === 0;
+    if (!isNewWord) return;
+    visionsIntroShownRef.current.add(visionsIndex);
+    setVisionsNewWordIntro(card);
+    // Auto-advance after 2.5 s — learner can also tap to dismiss early
+    const timer = setTimeout(() => {
+      setVisionsNewWordIntroFading(true);
+      setTimeout(() => { setVisionsNewWordIntro(null); setVisionsNewWordIntroFading(false); }, 300);
+    }, 2500);
+    return () => clearTimeout(timer);
+  }, [visionsIndex, visionsCards, visionsDrillIntro, visionsSessionPlan, gameState]); // srsMap intentionally omitted
 
   // Detect when Zhi Mang Xing font is loaded to prevent flash of unstyled text
   useEffect(() => {
@@ -14028,6 +14059,63 @@ export default function HanziSamurai() {
           );
         })()}
 
+        {/* ====== NEW WORD INTRO OVERLAY — "input before output": show word in full before first drill ====== */}
+        {visionsNewWordIntro && (() => {
+          const nw = visionsNewWordIntro;
+          const nwSentences = EXAMPLE_SENTENCES[nw.id] || [];
+          const nwExample = nwSentences.length > 0
+            ? nwSentences.reduce((a, b) => a.zh.length <= b.zh.length ? a : b)
+            : null;
+          return (
+            <div
+              className="absolute inset-0 z-40 flex items-center justify-center select-none cursor-pointer"
+              style={{
+                background: 'linear-gradient(165deg, #0a0e14 0%, #0f0a06 55%, #0d1018 100%)',
+                opacity: visionsNewWordIntroFading ? 0 : 1,
+                transition: visionsNewWordIntroFading ? 'opacity 0.3s ease-out' : 'none',
+                animation: visionsNewWordIntroFading ? undefined : 'fadeIn 0.35s ease-out',
+              }}
+              onClick={() => {
+                if (visionsNewWordIntroFading) return;
+                setVisionsNewWordIntroFading(true);
+                setTimeout(() => { setVisionsNewWordIntro(null); setVisionsNewWordIntroFading(false); }, 300);
+              }}
+            >
+              <style>{`@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }`}</style>
+              {/* Ambient glow */}
+              <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse 55% 45% at 50% 50%, rgba(100,180,255,0.07) 0%, transparent 70%)' }} />
+              <div className="relative z-10 flex flex-col items-center gap-3 px-6 max-w-xs md:max-w-sm text-center">
+                {/* Badge */}
+                <span className="text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full" style={{ color: '#7dd3fc', background: 'rgba(125,211,252,0.08)', border: '1px solid rgba(125,211,252,0.22)' }}>
+                  新词 · New Word
+                </span>
+                {/* Hanzi */}
+                <p style={{ fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif", fontSize: 'clamp(52px, 14vw, 88px)', color: '#f5e6c8', lineHeight: 1, textShadow: '0 0 40px rgba(245,230,200,0.25)' }}>
+                  {nw.hanzi}
+                </p>
+                {/* Pinyin */}
+                <p style={{ fontSize: 'clamp(16px, 4vw, 22px)', color: 'rgba(125,211,252,0.9)', fontWeight: 500 }}>
+                  {nw.pinyin}
+                </p>
+                {/* English */}
+                <p style={{ fontSize: 'clamp(13px, 3vw, 17px)', color: 'rgba(220,200,170,0.78)' }}>
+                  {nw.english}
+                </p>
+                {/* Shortest example sentence */}
+                {nwExample && (
+                  <div className="w-full mt-1 px-3 py-2.5 rounded-lg text-left" style={{ background: 'rgba(125,211,252,0.04)', border: '1px solid rgba(125,211,252,0.12)' }}>
+                    <p style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(13px, 3vw, 16px)', color: 'rgba(240,230,210,0.85)' }}>{nwExample.zh}</p>
+                    <p style={{ fontSize: 'clamp(10px, 2.2vw, 12px)', color: 'rgba(125,211,252,0.6)', marginTop: '3px' }}>{nwExample.py}</p>
+                    <p style={{ fontSize: 'clamp(10px, 2.2vw, 12px)', color: 'rgba(160,140,120,0.65)', marginTop: '1px' }}>{nwExample.en}</p>
+                  </div>
+                )}
+                {/* Tap hint */}
+                <p style={{ fontFamily: "'Cinzel', serif", fontSize: 'clamp(9px, 1.5vw, 11px)', color: 'rgba(125,211,252,0.38)', letterSpacing: '0.25em', marginTop: '4px' }}>TAP TO STUDY</p>
+              </div>
+            </div>
+          );
+        })()}
+
         {/* ====== DRILL INTRO OVERLAY — brief interstitial shown before each drill type ====== */}
         {visionsDrillIntro && (() => {
           const _modeLabels = {
@@ -14118,7 +14206,7 @@ export default function HanziSamurai() {
         <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
           <div
             className="visions-card w-full cursor-pointer select-none"
-            style={{ height: cardHeight, opacity: (visionsTransitioning || visionsDrillIntro || visionsSessionPlan) ? 0 : 1, transition: 'opacity 0.2s ease-out' }}
+            style={{ height: cardHeight, opacity: (visionsTransitioning || visionsDrillIntro || visionsSessionPlan || visionsNewWordIntro) ? 0 : 1, transition: 'opacity 0.2s ease-out' }}
             onClick={() => { if (!visionsFlipped && !visionsTransitioning) { setVisionsResponseMs(visionsCardStartRef.current > 0 ? Date.now() - visionsCardStartRef.current : null); setVisionsFlipped(true); } }}
           >
             <div className={`visions-card-inner w-full h-full ${visionsFlipped ? 'flipped' : ''}`}>
