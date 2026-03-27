@@ -33,6 +33,7 @@ import { getTonePairs, getSoundConfusionPairs, getSandhiPairs, getSandhiRules } 
 import PhoneticsDrillCard from './components/PhoneticsDrillCard.jsx';
 import CharDiscCard from './components/CharDiscCard.jsx';
 import WritingCard from './components/WritingCard.jsx';
+import OnboardingFlow from './components/OnboardingFlow.jsx';
 import { findWordIndex, highlightWordInSentence } from './utils/highlightWord.js';
 import { SAVE_KEY, SAVE_VERSION, defaultStats, saveGame, loadGame, clearSave, loadDailyStreak, touchDailyStreak } from './utils/saveLoad.js';
 import { HEIGHTMAP_STEP, generateHeightmap, getGroundY, seededRandom, generateStage } from './utils/stageGeneration.js';
@@ -3537,6 +3538,23 @@ export default function HanziSamurai() {
   // ── One-time onboarding UI flags ──
   const [showIntroSplash, setShowIntroSplash] = useState(() => !localStorage.getItem('hanzi_seen_intro'));
   const [showVocabTooltip, setShowVocabTooltip] = useState(() => !localStorage.getItem('hanzi_vocab_tip_seen'));
+  // ── Level Zero onboarding (shown to brand-new users before the app loads) ──
+  const [showOnboarding, setShowOnboarding] = useState(() => {
+    if (localStorage.getItem('hanzi_onboarded')) return false;
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        const d = JSON.parse(raw);
+        if (d.srsMap && Object.keys(d.srsMap).length > 0) return false;
+      }
+    } catch {}
+    return true;
+  });
+  const handleOnboardingComplete = (seededSrsMap) => {
+    setSrsMap(seededSrsMap);
+    saveGame(1, seededSrsMap, defaultStats(), null);
+    setShowOnboarding(false);
+  };
   // ── Sentence Forge state ──
   const [sentenceExercises, setSentenceExercises] = useState([]); // array of exercise objects
   const [sentenceIndex, setSentenceIndex] = useState(0); // current exercise index
@@ -9348,6 +9366,11 @@ export default function HanziSamurai() {
               <p style={{ marginTop: '40px', fontSize: '10px', color: '#4a3a2a', letterSpacing: '0.3em', textTransform: 'uppercase' }}>Tap to begin</p>
             </div>
           </div>
+        )}
+
+        {/* Level Zero onboarding — full-screen overlay for first-time users */}
+        {showOnboarding && (
+          <OnboardingFlow srsMap={srsMap} onComplete={handleOnboardingComplete} />
         )}
 
         {/* News / Release Notes modal */}
