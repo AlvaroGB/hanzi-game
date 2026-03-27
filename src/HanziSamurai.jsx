@@ -12835,7 +12835,9 @@ export default function HanziSamurai() {
                     setVisionsFlipped(false);
                     setVisionsTransitioning(false);
                     setVisionsResults([]);
-                    setVisionsDrillIntro({ mode: m.id, skill: m.skillKey });
+                    flushSync(() => {
+                      setVisionsDrillIntro({ mode: m.id, skill: m.skillKey });
+                    });
                     visionsAutoPlayRef.current = -1;
                     visionsCardStartRef.current = Date.now();
                   }}
@@ -14311,7 +14313,7 @@ export default function HanziSamurai() {
         <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-3xl xl:max-w-4xl mx-auto w-full relative z-10">
           <div
             className={`visions-card w-full select-none ${visionsMode !== 'recognition' ? 'cursor-pointer' : ''}`}
-            style={{ height: visionsMode === 'recognition' ? recognitionCardHeight : cardHeight, opacity: (visionsTransitioning || visionsDrillIntro || visionsSessionPlan || visionsNewWordIntro) ? 0 : 1, transition: 'opacity 0.2s ease-out' }}
+            style={{ height: visionsMode === 'recognition' ? recognitionCardHeight : cardHeight, visibility: (visionsTransitioning || visionsDrillIntro || visionsSessionPlan || visionsNewWordIntro) ? 'hidden' : 'visible', opacity: (visionsTransitioning || visionsDrillIntro || visionsSessionPlan || visionsNewWordIntro) ? 0 : 1, transition: 'opacity 0.2s ease-out' }}
             onClick={() => { if (visionsMode !== 'recognition' && !visionsFlipped && !visionsTransitioning) { setVisionsResponseMs(visionsCardStartRef.current > 0 ? Date.now() - visionsCardStartRef.current : null); setVisionsFlipped(true); } }}
           >
             <div className={`visions-card-inner w-full h-full ${visionsFlipped ? 'flipped' : ''}`}>
@@ -14332,7 +14334,7 @@ export default function HanziSamurai() {
           {visionsMode === 'recognition' ? (
             <div
               className="w-full mt-2 md:mt-3 grid grid-cols-2 gap-2 md:gap-3"
-              style={{ opacity: (visionsTransitioning || visionsDrillIntro || visionsSessionPlan) ? 0 : 1, transition: 'opacity 0.2s ease-out' }}
+              style={{ visibility: (visionsTransitioning || visionsDrillIntro || visionsSessionPlan || visionsNewWordIntro) ? 'hidden' : 'visible', opacity: (visionsTransitioning || visionsDrillIntro || visionsSessionPlan || visionsNewWordIntro) ? 0 : 1, transition: 'opacity 0.2s ease-out' }}
             >
               {visionsChoices.map((choice, i) => {
                 const answered = visionsChoiceResult !== null;
