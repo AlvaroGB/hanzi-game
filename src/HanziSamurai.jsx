@@ -19,6 +19,7 @@ import { getConfusablesForWord, CONFUSABLE_MAP } from './constants/confusables.j
 import { RADICAL_DEFS, getRadicalsForChar } from './constants/radicals.js';
 import RadicalQuizCard from './components/RadicalQuizCard.jsx';
 import GuideScreen from './components/GuideScreen.jsx';
+import MainMenu from './components/MainMenu.jsx';
 import ContextCard from './components/ContextCard.jsx';
 import CollocationCard from './components/CollocationCard.jsx';
 import SlotCounter from './components/SlotCounter.jsx';
@@ -8651,759 +8652,91 @@ export default function HanziSamurai() {
     return batches;
   };
 
+
   // ============================================================
   // MENU SCREEN
   // ============================================================
   if (gameState === 'menu') {
-    const savedGame = loadGame();
-    const studiedCount = savedGame ? Object.keys(savedGame.srsMap).filter(k => savedGame.srsMap[k]?.lastSeen > 0).length : 0;
-    const studiedWords = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
-    const canEndless = studiedWords >= 15;
-    const canForge = studiedWords >= 50;
-
-    // Menu action with auto-fullscreen
-    const menuAction = (fn) => () => { tryFullscreen(); fn(); };
-
-    // Recommended mode logic — only Visions when cards are due
-    const now = Date.now();
-    const dueForVisions = canEndless
-      ? Object.values(srsMap).filter(entry => {
-          if (!entry) return false;
-          const skills = ['recall', 'recognition', 'listening', 'production'];
-          return skills.some(sk => {
-            const s = entry[sk];
-            return s && s.lastSeen > 0 && s.nextReview != null && s.nextReview <= now;
-          });
-        }).length
-      : 0;
-
-    const recommendation = dueForVisions > 0
-      ? { mode: 'visions', label: '🔮 Visions', reason: `${dueForVisions} word${dueForVisions !== 1 ? 's' : ''} ready to review` }
-      : null;
-
     return (
-      <div className="w-screen h-[100dvh] relative flex items-center justify-center overflow-hidden"
-        style={{ background: '#2c1810', padding: 'env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)' }}
-        onClick={tryFullscreen}>
-
-        {/* Layered background — warm rice paper with ink wash atmosphere */}
-        <div className="absolute inset-0 pointer-events-none">
-          {/* Base warm gradient */}
-          <div className="absolute inset-0" style={{ background: 'linear-gradient(135deg, #3d2418 0%, #2a1a12 35%, #1f1510 65%, #2d1c14 100%)' }} />
-          {/* Vermilion accent wash — top right */}
-          <div className="absolute" style={{ width: '70%', height: '80%', top: '-15%', right: '-10%', background: 'radial-gradient(ellipse, rgba(180,50,30,0.12) 0%, transparent 65%)', transform: 'rotate(-15deg)' }} />
-          {/* Gold accent wash — bottom left */}
-          <div className="absolute" style={{ width: '50%', height: '60%', bottom: '-10%', left: '-5%', background: 'radial-gradient(ellipse, rgba(200,160,50,0.08) 0%, transparent 60%)' }} />
-          {/* Subtle paper texture noise (CSS pattern) */}
-          <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg viewBox=\'0 0 256 256\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'n\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.9\' numOctaves=\'4\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23n)\' opacity=\'1\'/%3E%3C/svg%3E")' }} />
-          {/* Vertical ink stroke decorations */}
-          <div className="absolute opacity-[0.04]" style={{ width: '2px', height: '40%', top: '30%', left: '8%', background: 'linear-gradient(to bottom, transparent, #c8a050, transparent)' }} />
-          <div className="absolute opacity-[0.03]" style={{ width: '1px', height: '50%', top: '20%', right: '12%', background: 'linear-gradient(to bottom, transparent, #a06030, transparent)' }} />
-          {/* Circular seal/chop watermark */}
-          <div className="absolute opacity-[0.025]" style={{ width: '180px', height: '180px', bottom: '10%', right: '8%', border: '3px solid #b03020', borderRadius: '50%' }} />
-        </div>
-
-        {/* Top-right utility buttons — settings, news, feedback */}
-        <div className="absolute z-20 flex flex-col items-center gap-2 lg:gap-3" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', right: 'calc(12px + env(safe-area-inset-right, 0px))' }}>
-          <button
-            onClick={() => setShowSettings(true)}
-            className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-full"
-            style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '16px', lineHeight: 1 }}
-          >
-            ☀
-          </button>
-          <button
-            onClick={(e) => { e.stopPropagation(); setShowNews(true); }}
-            className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-full"
-            style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '15px', lineHeight: 1 }}
-            title="What's New"
-          >
-            📰
-          </button>
-          <button
-            onClick={(e) => { e.stopPropagation(); setFeedbackSource('menu'); setFeedbackCardCtx(null); setShowFeedback(true); setFeedbackText(''); setFeedbackSent(false); }}
-            className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-full"
-            style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '15px', lineHeight: 1 }}
-            title="Send Feedback"
-          >
-            💬
-          </button>
-        </div>
-
-        {/* User indicator — top left */}
-        {user ? (
-          <div className="absolute flex items-center gap-2 z-10" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', left: 'calc(12px + env(safe-area-inset-left, 0px))' }}>
-            {user.photoURL && <img src={user.photoURL} alt="" className="w-5 h-5 rounded-full" referrerPolicy="no-referrer" />}
-            <span className="text-[10px]" style={{ color: '#8a7560' }}>{user.displayName?.split(' ')[0]}</span>
-            <button onClick={() => { signOutUser(); setIsGuest(false); }} className="text-[10px] hover:opacity-80" style={{ color: '#6a5540', padding: 0, border: 'none', background: 'transparent', borderRadius: 0, fontSize: '10px' }}>Sign out</button>
-          </div>
-        ) : isGuest ? (
-          <div className="absolute flex items-center gap-2 z-10" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', left: 'calc(12px + env(safe-area-inset-left, 0px))' }}>
-            <span className="text-[10px]" style={{ color: '#6a5540' }}>Guest</span>
-            <button onClick={() => { setIsGuest(false); signInWithGoogle().then(() => setIsGuest(false)).catch(e => console.warn('Sign-in failed:', e)); }} className="text-[10px] hover:opacity-80" style={{ color: '#c8a050', padding: 0, border: 'none', background: 'transparent', borderRadius: 0, fontSize: '10px' }}>Sign in</button>
-          </div>
-        ) : null}
-
-        {/* ====== MAIN CONTENT: Left buttons + Right title ====== */}
-        <div className={`relative z-10 flex flex-col-reverse items-center justify-center w-full px-4 ${isPortrait ? 'gap-8 pt-6 max-w-[700px]' : 'gap-5 max-w-[480px] md:max-w-[520px]'}`}>
-
-          {/* LEFT SIDE — Navigation */}
-          <div className={`flex flex-col ${isPortrait ? 'shrink-0 gap-2.5 w-full max-w-[340px]' : 'gap-2.5 w-full'}`}>
-            {/* Recommended action */}
-            {recommendation && (
-              <button
-                onClick={menuAction(() => {
-                  const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar });
-                  const smartBatches = injectGrammarBatch(smartResult.batches || [], studiedWords);
-                  if (smartBatches && smartBatches.length > 0) {
-                    const allCards = []; const boundaries = []; let idx = 0;
-                    for (const b of smartBatches) { boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length }); allCards.push(...b.cards); idx += b.cards.length; }
-                    setVisionsSmartMix(true); setVisionsBatches(boundaries); setVisionsBatchIndex(0);
-                    setVisionsMode(boundaries[0].mode); setVisionsCards(allCards); setVisionsIndex(0);
-                    setVisionsFlipped(false); setVisionsTransitioning(false); setVisionsResults([]);
-                    setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false); setVisionsUnlockAnim(null);
-                    setVisionsDrillIntro(null); setVisionsSessionPlan(true);
-                    visionsAutoPlayRef.current = -1; visionsCardStartRef.current = Date.now();
-                    setGameState('visions');
-                  }
-                })}
-                className={`w-full text-left px-3 lg:px-5 xl:px-6 rounded-lg font-bold transition-all ${isPortrait ? 'py-3' : 'py-2.5 lg:py-3.5 xl:py-4'}`}
-                style={{
-                  background: 'linear-gradient(135deg, #2a1a4a, #3a2060)',
-                  border: '2px solid #7040b0',
-                  color: '#d0b8f0',
-                  boxShadow: '0 0 14px rgba(112,64,176,0.3)',
-                }}
-              >
-                <div className="flex items-center gap-1 mb-1">
-                  <span className="text-[9px] lg:text-[10px]" style={{ color: '#a080e0', opacity: 0.8 }}>✦</span>
-                  <span className="text-[9px] lg:text-[10px] uppercase tracking-widest font-bold" style={{ color: '#a080e0', opacity: 0.7, fontFamily: "'Cinzel', serif" }}>Recommended next</span>
-                </div>
-                <span className="block text-sm lg:text-base xl:text-lg">{recommendation.label}</span>
-                <span className="block text-[10px] lg:text-xs font-normal mt-0.5 opacity-80">{recommendation.reason}</span>
-              </button>
-            )}
-            {/* Change mode — secondary link + inline picker */}
-            <div>
-              <button
-                onClick={() => setShowModePicker(p => !p)}
-                className="w-full text-center text-xs lg:text-sm tracking-wider transition-all"
-                style={{ color: '#8a7a68', background: 'none', border: 'none', padding: '4px 0', cursor: 'pointer' }}
-              >
-                Change mode {showModePicker ? '▲' : '→'}
-              </button>
-              <div style={{ overflow: 'hidden', maxHeight: showModePicker ? '320px' : '0', transition: 'max-height 0.28s cubic-bezier(0.4,0,0.2,1)', opacity: showModePicker ? 1 : 0, transitionProperty: 'max-height, opacity' }}>
-                <div className="mt-1.5 flex flex-col gap-1.5">
-                  {/* Visions — hidden if it's the current recommendation */}
-                  {recommendation?.mode !== 'visions' && <button
-                    onClick={menuAction(() => {
-                      if (!canEndless) return;
-                      setShowModePicker(false);
-                      const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar });
-                      const smartBatches = injectGrammarBatch(smartResult.batches || [], studiedWords);
-                      if (!smartBatches || smartBatches.length === 0) {
-                        setVisionsMode(null); setVisionsCards([]); setVisionsIndex(0); setVisionsFlipped(false);
-                        setVisionsTransitioning(false); setVisionsResults([]); visionsAutoPlayRef.current = -1;
-                        setGameState('visions'); return;
-                      }
-                      const allCards = []; const boundaries = []; let idx = 0;
-                      for (const b of smartBatches) { boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length }); allCards.push(...b.cards); idx += b.cards.length; }
-                      setVisionsSmartMix(true); setVisionsBatches(boundaries); setVisionsBatchIndex(0);
-                      setVisionsMode(boundaries[0].mode); setVisionsCards(allCards); setVisionsIndex(0);
-                      setVisionsFlipped(false); setVisionsTransitioning(false); setVisionsResults([]);
-                      setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false); setVisionsUnlockAnim(null);
-                      setVisionsDrillIntro(null); setVisionsSessionPlan(true);
-                      visionsAutoPlayRef.current = -1; visionsCardStartRef.current = Date.now();
-                      setGameState('visions');
-                    })}
-                    disabled={!canEndless}
-                    className="w-full text-left px-3 lg:px-4 py-2 lg:py-2.5 rounded text-sm lg:text-base font-bold"
-                    style={{
-                      background: canEndless ? '#2a1a4a' : '#1a1220',
-                      color: canEndless ? '#d0b8f0' : '#5a4a6a',
-                      borderLeft: canEndless ? '3px solid #7040b0' : '3px solid #3a2a4a',
-                      cursor: canEndless ? 'pointer' : 'not-allowed',
-                      opacity: canEndless ? 1 : 0.55,
-                    }}
-                  >
-                    🔮 Visions
-                    {!canEndless && <span className="ml-2 text-[10px] lg:text-xs font-normal">🔒 {15 - studiedWords} more words</span>}
-                  </button>}
-                  {/* Forge */}
-                  <button
-                    onClick={menuAction(() => { if (!canForge) return; setShowModePicker(false); setGameState('forgeSpiceSelect'); })}
-                    disabled={!canForge}
-                    className="w-full text-left px-3 lg:px-4 py-2 lg:py-2.5 rounded text-sm lg:text-base font-bold"
-                    style={{
-                      background: canForge ? '#1a2a4a' : '#101820',
-                      color: canForge ? '#c0d0f0' : '#4a5868',
-                      borderLeft: canForge ? '3px solid #4060a0' : '3px solid #2a3a4a',
-                      cursor: canForge ? 'pointer' : 'not-allowed',
-                      opacity: canForge ? 1 : 0.55,
-                    }}
-                  >
-                    ⚒️ Forge
-                    {!canForge && <span className="ml-2 text-[10px] font-normal">🔒 {50 - studiedWords} more words</span>}
-                  </button>
-                  {/* Library */}
-                  <button
-                    onClick={menuAction(() => { setShowModePicker(false); setGameState('vocabulary'); })}
-                    className="w-full text-left px-3 lg:px-4 py-2 lg:py-2.5 rounded text-sm lg:text-base font-bold"
-                    style={{ background: '#1a3a2a', color: '#a0d0b0', borderLeft: '3px solid #308050' }}
-                  >
-                    📖 Library
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* TEA HOUSE — disabled for redesign
-            <button
-              onClick={menuAction(() => setGameState('voiceChat'))}
-              className={`w-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-2.5'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
-              style={{ background: 'rgba(40,28,18,0.9)', color: '#c8a868', border: '1px solid rgba(200,160,80,0.3)' }}
-            >
-              <span className="block">🍵 Tea House</span>
-              <span className="block text-[9px] font-normal" style={{ color: '#8a7050' }}>Chat in Chinese with Yun</span>
-            </button>
-            */}
-
-            {/* Divider — only on mobile */}
-            {isPortrait && <div style={{ height: '1px', background: 'linear-gradient(90deg, transparent, #5a4030, transparent)', margin: '0' }} />}
-
-            {/* Support the Developer — full button on mobile, demoted text link on desktop */}
-            {isPortrait ? (
-              <button
-                onClick={() => setShowExternalLinkConfirm(true)}
-                className="w-full py-2.5 text-xs font-bold rounded transition-all text-center"
-                style={{ background: 'rgba(200,160,80,0.15)', color: '#e8c868', border: '1px solid rgba(200,160,80,0.4)' }}
-              >
-                Support the Developer
-              </button>
-            ) : (
-              <button
-                onClick={() => setShowExternalLinkConfirm(true)}
-                className="text-xs opacity-30 hover:opacity-60 transition-opacity text-center"
-                style={{ color: '#c8a050', background: 'none', border: 'none', padding: '2px 0', cursor: 'pointer' }}
-              >
-                Support the Developer
-              </button>
-            )}
-
-            {/* External link confirmation modal */}
-            {showExternalLinkConfirm && (
-              <div className="fixed inset-0 z-[9999] flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.7)' }} onClick={() => setShowExternalLinkConfirm(false)}>
-                <div className="mx-4 p-5 rounded-xl max-w-sm w-full text-center" style={{ background: '#1a0f0a', border: '1px solid rgba(200,160,80,0.3)' }} onClick={e => e.stopPropagation()}>
-                  <p className="text-amber-400 font-bold text-sm mb-2">Leaving Hanzi Samurai</p>
-                  <p className="text-stone-400 text-xs mb-4">You'll be taken to an external site (ko-fi.com). Your game progress is saved automatically.</p>
-                  <div className="flex gap-3 justify-center">
-                    <button
-                      onClick={() => setShowExternalLinkConfirm(false)}
-                      className="px-4 py-2 rounded-lg text-xs font-bold transition-all"
-                      style={{ background: 'rgba(60,45,30,0.5)', color: '#8a7a6a', border: '1px solid rgba(100,80,60,0.3)' }}
-                    >
-                      Stay
-                    </button>
-                    <button
-                      onClick={() => { setShowExternalLinkConfirm(false); window.open('https://ko-fi.com/alvarogarcia3724', '_blank', 'noopener'); }}
-                      className="px-4 py-2 rounded-lg text-xs font-bold transition-all"
-                      style={{ background: 'rgba(200,160,80,0.25)', color: '#e8c868', border: '1px solid rgba(200,160,80,0.4)' }}
-                    >
-                      Continue to Ko-fi
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-
-          </div>
-
-          {/* RIGHT SIDE — Title & branding */}
-          <div className="flex flex-col items-center text-center w-full">
-            {/* Chinese title — calligraphy font (hidden until font loaded to prevent FOUT) */}
-            {fontReady && <h1 style={{
-              fontFamily: "'Zhi Mang Xing', cursive",
-              fontSize: isPortrait ? '52px' : window.innerWidth >= 1280 ? '120px' : window.innerWidth >= 1024 ? '96px' : '72px',
-              lineHeight: 1,
-              color: '#e8c868',
-              textShadow: '0 2px 20px rgba(200,160,60,0.3), 0 0 60px rgba(200,160,60,0.1)',
-              letterSpacing: '0.05em',
-              marginBottom: '6px',
-            }}>
-              汉字侠
-            </h1>}
-
-            {/* English subtitle — elegant serif */}
-            <p style={{
-              fontFamily: '"Cinzel", serif',
-              fontSize: isPortrait ? '15px' : window.innerWidth >= 1280 ? '24px' : window.innerWidth >= 1024 ? '20px' : '17px',
-              letterSpacing: '0.3em',
-              color: '#a08050',
-              textTransform: 'uppercase',
-              marginBottom: isPortrait ? '8px' : '12px',
-            }}>
-              Hanzi Samurai
-            </p>
-
-            {/* Decorative line */}
-            <div style={{ width: window.innerWidth >= 1024 ? '120px' : '80px', height: '1px', background: 'linear-gradient(90deg, transparent, #8a6a40, transparent)', marginBottom: isPortrait ? '10px' : '12px' }} />
-
-            {/* Tagline */}
-            <p style={{ fontSize: window.innerWidth >= 1280 ? '18px' : window.innerWidth >= 1024 ? '16px' : '13px', color: '#7a6a55', letterSpacing: '0.08em' }}>
-              Learn Chinese through discipline
-            </p>
-            <p style={{ fontSize: window.innerWidth >= 1280 ? '15px' : window.innerWidth >= 1024 ? '13px' : '11px', color: '#5a4a3a', marginTop: '4px' }}>
-              HSK 1–3 and Beyond • <SlotCounter target={ALL_VOCAB.length} duration={1400} /> Meanings
-            </p>
-            {/* Motivational unlock line */}
-            {(() => {
-              if (studiedWords < 15) {
-                return <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '6px', letterSpacing: '0.05em' }}>Only {15 - studiedWords} meanings left to unlock Visions!</p>;
-              }
-              if (studiedWords < 50) {
-                return <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '6px', letterSpacing: '0.05em' }}>Only {50 - studiedWords} meanings left to unlock Forge!</p>;
-              }
-              const hsk1Total = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 1).length;
-              const hsk1Studied = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 1 && srsMap[v.id]?.lastSeen > 0).length;
-              if (hsk1Studied < hsk1Total) {
-                return <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '6px', letterSpacing: '0.05em' }}>{hsk1Total - hsk1Studied} meanings left to beat HSK 1!</p>;
-              }
-              const hsk2Total = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 2).length;
-              const hsk2Studied = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 2 && srsMap[v.id]?.lastSeen > 0).length;
-              if (hsk2Studied < hsk2Total) {
-                return <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '6px', letterSpacing: '0.05em' }}>{hsk2Total - hsk2Studied} meanings left to beat HSK 2!</p>;
-              }
-              const hsk3Total = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 3).length;
-              const hsk3Studied = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 3 && srsMap[v.id]?.lastSeen > 0).length;
-              if (hsk3Studied < hsk3Total) {
-                return <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '6px', letterSpacing: '0.05em' }}>{hsk3Total - hsk3Studied} meanings left to beat HSK 3!</p>;
-              }
-              return <p style={{ fontSize: '11px', color: '#e8c868', marginTop: '6px', letterSpacing: '0.05em' }}>HSK 1–3 Complete!</p>;
-            })()}
-          </div>
-        </div>
-
-
-        {/* Bottom footer — secondary nav + attribution */}
-        <div className="absolute w-full text-center z-10 flex flex-col items-center gap-1" style={{ bottom: 'calc(8px + env(safe-area-inset-bottom, 0px))' }}>
-          <div className="flex items-center gap-3">
-            <button onClick={menuAction(() => setGameState('stats'))} className="transition-all" style={{ fontSize: window.innerWidth >= 1024 ? '13px' : '11px', color: '#8a7a6a', background: 'rgba(60,45,30,0.4)', border: '1px solid rgba(100,80,60,0.3)', borderRadius: '4px', cursor: 'pointer', padding: window.innerWidth >= 1024 ? '6px 16px' : '4px 12px', letterSpacing: '0.05em' }} onMouseEnter={e => { e.target.style.color = '#c0a080'; e.target.style.borderColor = 'rgba(160,120,80,0.5)'; e.target.style.background = 'rgba(80,60,40,0.5)'; }} onMouseLeave={e => { e.target.style.color = '#8a7a6a'; e.target.style.borderColor = 'rgba(100,80,60,0.3)'; e.target.style.background = 'rgba(60,45,30,0.4)'; }}>Record</button>
-            <button onClick={() => setHowToPlayStep(0)} className="transition-all" style={{ fontSize: window.innerWidth >= 1024 ? '13px' : '11px', color: '#8a7a6a', background: 'rgba(60,45,30,0.4)', border: '1px solid rgba(100,80,60,0.3)', borderRadius: '4px', cursor: 'pointer', padding: window.innerWidth >= 1024 ? '6px 16px' : '4px 12px', letterSpacing: '0.05em' }} onMouseEnter={e => { e.target.style.color = '#c0a080'; e.target.style.borderColor = 'rgba(160,120,80,0.5)'; e.target.style.background = 'rgba(80,60,40,0.5)'; }} onMouseLeave={e => { e.target.style.color = '#8a7a6a'; e.target.style.borderColor = 'rgba(100,80,60,0.3)'; e.target.style.background = 'rgba(60,45,30,0.4)'; }}>Guide</button>
-          </div>
-          <p style={{ fontSize: '9px', color: '#4a3a2a', letterSpacing: '0.1em' }}>Accidental Learning • v0.7.2 • {BUILD_HASH}</p>
-        </div>
-
-        {/* Guide overlay */}
-        {howToPlayStep !== null && (
-          <GuideScreen onClose={() => setHowToPlayStep(null)} />
-        )}
-
-        {/* Settings modal */}
-        {showSettings && (
-          <div className="absolute inset-0 flex items-center justify-center z-50" style={{ background: 'rgba(20,12,8,0.75)', backdropFilter: 'blur(4px)' }} onClick={() => setShowSettings(false)}>
-            <div className="rounded-xl p-4 lg:p-5 w-72 lg:w-96 max-w-[90vw] max-h-[85dvh] overflow-y-auto" style={{ background: 'linear-gradient(160deg, #2a1c14 0%, #1e140e 100%)', border: '1px solid #4a3a2a', boxShadow: '0 8px 32px rgba(0,0,0,0.5), inset 0 1px 0 rgba(200,160,80,0.08)' }} onClick={e => e.stopPropagation()}>
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm lg:text-base font-bold tracking-wide" style={{ color: '#c8a050', fontFamily: 'Cinzel, serif' }}>Settings</h3>
-                <button onClick={() => setShowSettings(false)} className="text-sm lg:text-base" style={{ color: '#7a6a52', padding: 0, background: 'none', border: 'none' }}>✕</button>
-              </div>
-
-              {/* Volume — separate Music and Sound controls */}
-              <div className="mb-3 lg:mb-4 space-y-2 lg:space-y-2.5">
-                <div className="flex items-center justify-between mb-1">
-                  <label className="text-[10px] lg:text-xs font-bold" style={{ color: '#9a8a6a' }}>Audio</label>
-                  <button
-                    onClick={() => { if (!musicEngine.initialized) musicEngine.init(); setMusicMuted(m => !m); }}
-                    className="text-sm lg:text-base" style={{ background: 'none', border: 'none', padding: 0, lineHeight: 1 }}
-                  >{musicMuted ? '🔇' : '🔊'}</button>
-                </div>
-                <div className="flex items-center gap-2 lg:gap-3">
-                  <span className="text-[10px] lg:text-xs w-11 lg:w-14 shrink-0" style={{ color: '#d4c4a0' }}>Music</span>
-                  <input
-                    type="range" min="0" max="100" value={Math.round(musicVolume * 100)}
-                    onChange={e => { if (!musicEngine.initialized) musicEngine.init(); setMusicVolume(e.target.value / 100); }}
-                    className="flex-1 h-1.5 lg:h-2 cursor-pointer" style={{ accentColor: '#c8a050' }}
-                  />
-                  <span className="text-[10px] lg:text-xs w-7 lg:w-9 text-right tabular-nums" style={{ color: '#7a6a52' }}>{Math.round(musicVolume * 100)}%</span>
-                </div>
-                <div className="flex items-center gap-2 lg:gap-3">
-                  <span className="text-[10px] lg:text-xs w-11 lg:w-14 shrink-0" style={{ color: '#d4c4a0' }}>Effects</span>
-                  <input
-                    type="range" min="0" max="100" value={Math.round(sfxVolume * 100)}
-                    onChange={e => { if (!musicEngine.initialized) musicEngine.init(); setSfxVolume(e.target.value / 100); }}
-                    className="flex-1 h-1.5 lg:h-2 cursor-pointer" style={{ accentColor: '#c8a050' }}
-                  />
-                  <span className="text-[10px] lg:text-xs w-7 lg:w-9 text-right tabular-nums" style={{ color: '#7a6a52' }}>{Math.round(sfxVolume * 100)}%</span>
-                </div>
-                <div className="flex items-center gap-2 lg:gap-3">
-                  <span className="text-[10px] lg:text-xs w-11 lg:w-14 shrink-0" style={{ color: '#d4c4a0' }}>Voice</span>
-                  <input
-                    type="range" min="0" max="100" value={Math.round(voiceVolume * 100)}
-                    onChange={e => setVoiceVolume(e.target.value / 100)}
-                    className="flex-1 h-1.5 lg:h-2 cursor-pointer" style={{ accentColor: '#c8a050' }}
-                  />
-                  <span className="text-[10px] lg:text-xs w-7 lg:w-9 text-right tabular-nums" style={{ color: '#7a6a52' }}>{Math.round(voiceVolume * 100)}%</span>
-                </div>
-              </div>
-
-              {/* Toggles */}
-              <div className="space-y-2 lg:space-y-2.5">
-                {/* Screen Shake */}
-                <div className="flex items-center justify-between">
-                  <span className="text-xs lg:text-sm" style={{ color: '#d4c4a0' }}>Screen Shake</span>
-                  <button
-                    onClick={() => setScreenShakeEnabled(v => !v)}
-                    className="w-10 h-5 lg:w-12 lg:h-6 rounded-full relative transition-colors"
-                    style={{ background: screenShakeEnabled ? '#5a7a3a' : '#1a120c', padding: 0 }}
-                  >
-                    <div className="w-4 h-4 rounded-full absolute top-0.5 transition-all" style={{ background: '#f0e6d0', left: screenShakeEnabled ? '22px' : '2px' }} />
-                  </button>
-                </div>
-
-                {/* Slow-Mo */}
-                <div className="flex items-center justify-between">
-                  <span className="text-xs lg:text-sm" style={{ color: '#d4c4a0' }}>Slow Motion</span>
-                  <button
-                    onClick={() => setSlowMoEnabled(v => !v)}
-                    className="w-10 h-5 lg:w-12 lg:h-6 rounded-full relative transition-colors"
-                    style={{ background: slowMoEnabled ? '#5a7a3a' : '#1a120c', padding: 0 }}
-                  >
-                    <div className="w-4 h-4 rounded-full absolute top-0.5 transition-all" style={{ background: '#f0e6d0', left: slowMoEnabled ? '22px' : '2px' }} />
-                  </button>
-                </div>
-
-                {/* Fullscreen */}
-                <div className="flex items-center justify-between">
-                  <span className="text-xs lg:text-sm" style={{ color: '#d4c4a0' }}>Fullscreen</span>
-                  <button
-                    onClick={() => {
-                      const el = document.documentElement;
-                      if (!document.fullscreenElement) {
-                        (el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen)?.call(el);
-                      } else {
-                        (document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen)?.call(document);
-                      }
-                    }}
-                    className="w-10 h-5 rounded-full relative transition-colors"
-                    style={{ background: typeof document !== 'undefined' && document.fullscreenElement ? '#5a7a3a' : '#1a120c', padding: 0 }}
-                  >
-                    <div className="w-4 h-4 rounded-full absolute top-0.5 transition-all" style={{ background: '#f0e6d0', left: typeof document !== 'undefined' && document.fullscreenElement ? '22px' : '2px' }} />
-                  </button>
-                </div>
-              </div>
-
-              {/* HSK Vocabulary Levels — cumulative: selecting N enables 1..N */}
-              <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
-                <label className="text-[10px] lg:text-xs font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>Target Level</label>
-                <div className="flex items-center gap-1.5 mb-1.5">
-                  {[1, 2, 3].map(level => {
-                    const isAuto = !hskLevels;
-                    const autoMax = getMaxHsk(stageNum);
-                    const currentMax = isAuto ? autoMax : (hskLevels[2] ? 3 : hskLevels[1] ? 2 : 1);
-                    const isOn = isAuto ? level <= autoMax : level <= currentMax;
-                    const isTarget = !isAuto && level === currentMax;
-                    return (
-                      <button
-                        key={level}
-                        onClick={() => {
-                          // Cumulative: selecting level N enables HSK 1 through N
-                          const next = [level >= 1, level >= 2, level >= 3];
-                          setHskLevels(next);
-                          saveGame(stageNum, srsMap, undefined, next);
-                        }}
-                        className="flex-1 py-1.5 lg:py-2 rounded text-[11px] lg:text-xs font-bold transition-all"
-                        style={{
-                          background: isOn ? (level === 1 ? '#2d5a1e' : level === 2 ? '#1e4a5a' : '#5a1e4a') : '#1a120c',
-                          color: isOn ? '#e0f0d0' : '#5a4a3a',
-                          border: `1px solid ${isTarget ? '#f0e6d0' : isOn ? (level === 1 ? '#4a8a2e' : level === 2 ? '#2e6a8a' : '#8a2e6a') : '#2a1a12'}`,
-                          padding: 0,
-                        }}
-                      >
-                        HSK {level}
-                      </button>
-                    );
-                  })}
-                </div>
-                {hskLevels && (
-                  <button
-                    onClick={() => { setHskLevels(null); saveGame(stageNum, srsMap, undefined, null); }}
-                    className="text-[9px] w-full text-center"
-                    style={{ color: '#7a6a52', padding: '2px 0', background: 'none', border: 'none' }}
-                  >
-                    Reset to auto-progression
-                  </button>
-                )}
-                {!hskLevels && (
-                  <p className="text-[9px] text-center" style={{ color: '#5a4a3a' }}>
-                    Auto: unlocks levels as you progress
-                  </p>
-                )}
-              </div>
-
-              {/* Account */}
-              <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
-                <label className="text-[10px] lg:text-xs font-bold block mb-1" style={{ color: '#9a8a6a' }}>Account</label>
-                {user ? (
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      {user.photoURL && <img src={user.photoURL} alt="" className="w-5 h-5 rounded-full" referrerPolicy="no-referrer" />}
-                      <span className="text-xs" style={{ color: '#d4c4a0' }}>{user.displayName?.split(' ')[0]}</span>
-                    </div>
-                    <button onClick={() => { signOutUser(); setIsGuest(false); }} className="text-[10px]" style={{ color: '#7a6a52', padding: 0, background: 'none', border: 'none' }}>Sign out</button>
-                  </div>
-                ) : isGuest ? (
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs" style={{ color: '#7a6a52' }}>Playing as Guest</span>
-                    <button onClick={() => { setShowSettings(false); setIsGuest(false); signInWithGoogle().then(() => setIsGuest(false)).catch(e => console.warn('Sign-in failed:', e)); }} className="text-[10px]" style={{ color: '#c8a050', padding: 0, background: 'none', border: 'none' }}>Sign in with Google</button>
-                  </div>
-                ) : (
-                  <span className="text-xs" style={{ color: '#6a5a42' }}>Not signed in</span>
-                )}
-              </div>
-
-              {/* New Game — opens a centered modal popup */}
-              {savedGame && (
-                <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
-                  <label className="text-[10px] lg:text-xs font-bold block mb-1" style={{ color: '#9a8a6a' }}>Reset Progress</label>
-                  <button
-                    onClick={() => { setShowNewGameConfirm(true); setEraseConfirmText(''); }}
-                    className="text-[10px] lg:text-xs"
-                    style={{ color: '#a04040', padding: 0, background: 'none', border: 'none' }}
-                  >
-                    Start New Game
-                  </button>
-                  {/* Erase confirmation modal */}
-                  {showNewGameConfirm && (
-                    <div className="fixed inset-0 z-[9999] flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.7)' }} onClick={() => { setShowNewGameConfirm(false); setEraseConfirmText(''); }}>
-                      <div
-                        className="mx-4 w-full max-w-xs rounded-xl p-5"
-                        style={{ background: '#1e1610', border: '1px solid #3a2a1a', animation: 'fadeInUp 0.2s ease-out' }}
-                        onClick={e => e.stopPropagation()}
-                      >
-                        <h3 className="text-sm font-bold mb-2" style={{ color: '#d4442e' }}>Start New Game?</h3>
-                        <p className="text-xs mb-4" style={{ color: '#8a7a6a' }}>
-                          This will erase all progress ({studiedCount} words, stage {savedGame.stageNum}). Type <strong style={{ color: '#d4442e' }}>erase</strong> to confirm.
-                        </p>
-                        <input
-                          type="text"
-                          autoComplete="off"
-                          autoCorrect="off"
-                          autoCapitalize="off"
-                          spellCheck={false}
-                          data-lpignore="true"
-                          data-form-type="other"
-                          value={eraseConfirmText}
-                          onChange={e => setEraseConfirmText(e.target.value.toLowerCase())}
-                          placeholder="type erase"
-                          className="w-full text-sm px-3 py-2 rounded-lg mb-4"
-                          style={{ background: '#0f0a06', color: '#d4c4a0', border: '1px solid #3a2a1a', outline: 'none' }}
-                          autoFocus
-                        />
-                        <div className="flex gap-2 justify-end">
-                          <button
-                            onClick={() => { setShowNewGameConfirm(false); setEraseConfirmText(''); }}
-                            className="text-xs px-4 py-2 rounded-lg"
-                            style={{ color: '#8a7a6a', background: '#2a1a12' }}
-                          >
-                            Cancel
-                          </button>
-                          <button
-                            onClick={() => {
-                              if (eraseConfirmText === 'erase') {
-                                setShowNewGameConfirm(false);
-                                setEraseConfirmText('');
-                                setShowSettings(false);
-                                setIsEndless(false);
-                                clearSave();
-                                setSrsMap({});
-                                setStageNum(1);
-                                setHskLevels(null);
-                                masterUsedThisGame.current = false;
-                                setGameState('hskSelect');
-                              }
-                            }}
-                            className="text-xs font-bold px-4 py-2 rounded-lg transition-all"
-                            style={{
-                              background: eraseConfirmText === 'erase' ? '#a52422' : '#2a1a12',
-                              color: eraseConfirmText === 'erase' ? '#f5e6d0' : '#5a4a3a',
-                            }}
-                            disabled={eraseConfirmText !== 'erase'}
-                          >
-                            Erase & Reset
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Data & Privacy */}
-              <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
-                <label className="text-[10px] lg:text-xs font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>Data &amp; Privacy</label>
-                <div className="flex items-center justify-between">
-                  <a href="/privacy.html" target="_blank" rel="noopener" className="text-[10px] lg:text-xs" style={{ color: '#7a6a52', textDecoration: 'underline' }}>Privacy Policy</a>
-                  {user && (
-                    <button
-                      onClick={() => {
-                        if (window.confirm('This will permanently delete your account and all saved progress. This cannot be undone. Continue?')) {
-                          deleteUserData().then(() => {
-                            localStorage.removeItem('hanziSamurai_save');
-                            setSrsMap({});
-                            setStageNum(1);
-                            setGameStats(defaultStats());
-                            setHskLevels(null);
-                            setIsGuest(false);
-                            setShowSettings(false);
-                            setGameState('menu');
-                          }).catch(e => {
-                            console.warn('Delete failed:', e);
-                            window.alert('Failed to delete data. Please try again or contact hello@alvaroga.com');
-                          });
-                        }
-                      }}
-                      className="text-[10px] lg:text-xs"
-                      style={{ color: '#a04040', padding: 0, background: 'none', border: 'none' }}
-                    >
-                      Delete My Data
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* First-open splash overlay — shown once on very first launch */}
-        {showIntroSplash && (
-          <div
-            className="absolute inset-0 z-[200] flex items-center justify-center cursor-pointer"
-            style={{ background: 'rgba(18,10,6,0.97)', animation: 'fadeIn 0.6s ease-out' }}
-            onClick={() => { try { localStorage.setItem('hanzi_seen_intro', '1'); } catch {} setShowIntroSplash(false); }}
-          >
-            <div className="text-center px-10 max-w-sm">
-              <div style={{ fontFamily: "'Zhi Mang Xing', cursive", fontSize: '72px', color: '#e8c868', textShadow: '0 0 30px rgba(200,160,40,0.8), 0 0 60px rgba(200,160,40,0.4)', lineHeight: 1, letterSpacing: '0.1em', marginBottom: '32px' }}>汉字侠</div>
-              <p style={{ fontFamily: "'Cinzel', serif", fontSize: '15px', color: '#d4c4a0', letterSpacing: '0.04em', lineHeight: 1.7 }}>
-                Learn Chinese through combat. Fight enemies, collect words, master them from every angle.
-              </p>
-              <p style={{ marginTop: '40px', fontSize: '10px', color: '#4a3a2a', letterSpacing: '0.3em', textTransform: 'uppercase' }}>Tap to begin</p>
-            </div>
-          </div>
-        )}
-
-        {/* News / Release Notes modal */}
-        {showNews && (
-          <div className="absolute inset-0 flex items-center justify-center z-50" style={{ background: 'rgba(20,12,8,0.85)', backdropFilter: 'blur(4px)' }} onClick={() => setShowNews(false)}>
-            <div className="rounded-xl p-5 w-80 max-w-[90vw] max-h-[80dvh] overflow-y-auto" style={{ background: 'linear-gradient(160deg, #2a1c14 0%, #1e140e 100%)', border: '1px solid #4a3a2a', boxShadow: '0 8px 32px rgba(0,0,0,0.5)' }} onClick={e => e.stopPropagation()}>
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-bold tracking-wide" style={{ color: '#c8a050', fontFamily: 'Cinzel, serif' }}>What's New</h3>
-                <button onClick={() => setShowNews(false)} className="text-sm" style={{ color: '#7a6a52', padding: 0, background: 'none', border: 'none' }}>✕</button>
-              </div>
-
-              <div className="space-y-4">
-                {/* --- Release entries --- */}
-                <div>
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#d4c4a0' }}>v0.8.0</span>
-                    <span style={{ fontSize: '9px', color: '#5a4a3a', letterSpacing: '0.05em' }}>Mar 2026</span>
-                    <span style={{ fontSize: '8px', fontWeight: 'bold', color: '#7040b0', background: 'rgba(112,64,176,0.15)', border: '1px solid rgba(112,64,176,0.3)', borderRadius: '4px', padding: '1px 5px', letterSpacing: '0.05em' }}>NEW</span>
-                  </div>
-                  <ul className="space-y-1" style={{ paddingLeft: '12px', listStyleType: 'none' }}>
-                    {[
-                      'AI-recommended next session on home screen',
-                      'Visions: smarter card backs — each drill shows only relevant info',
-                      'Visions: drill intro screens redesigned (instruction · benefit · connection)',
-                      'Library: long-press opens full word detail directly',
-                      'Home: smooth animated mode picker',
-                      'Android: fullscreen on launch with no jitter',
-                      'New everyday spoken Mandarin words (没事, 辛苦了, 超…)',
-                      'Multi-skill mastery: recall, recognition, listening, production',
-                    ].map((item, i) => (
-                      <li key={i} style={{ fontSize: '10px', color: '#8a7a6a', lineHeight: 1.6, position: 'relative' }}>
-                        <span style={{ position: 'absolute', left: '-10px', color: '#5a4a3a' }}>·</span>
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div style={{ height: '1px', background: 'linear-gradient(90deg, transparent, #3a2a1a, transparent)' }} />
-
-                <div>
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#d4c4a0' }}>v0.7.2</span>
-                    <span style={{ fontSize: '9px', color: '#5a4a3a', letterSpacing: '0.05em' }}>Feb 2026</span>
-                  </div>
-                  <ul className="space-y-1" style={{ paddingLeft: '12px', listStyleType: 'none' }}>
-                    {[
-                      'HSK level selection on new game',
-                      'Intro story with typewriter animation',
-                      'Improved skill word diversity',
-                      'Tutorial hints for new players',
-                      'Voice recognition (push-to-talk)',
-                      'Feedback & news from main menu',
-                    ].map((item, i) => (
-                      <li key={i} style={{ fontSize: '10px', color: '#8a7a6a', lineHeight: 1.6, position: 'relative' }}>
-                        <span style={{ position: 'absolute', left: '-10px', color: '#5a4a3a' }}>·</span>
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div style={{ height: '1px', background: 'linear-gradient(90deg, transparent, #3a2a1a, transparent)' }} />
-
-                <div>
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#d4c4a0' }}>v0.6.0</span>
-                    <span style={{ fontSize: '9px', color: '#5a4a3a', letterSpacing: '0.05em' }}>Jan 2026</span>
-                  </div>
-                  <ul className="space-y-1" style={{ paddingLeft: '12px', listStyleType: 'none' }}>
-                    {[
-                      'Cloud saves with Google sign-in',
-                      'SM-2 spaced repetition system',
-                      'Endless review mode',
-                      'Vocabulary browser with SRS stats',
-                      'Stage progression & statistics',
-                    ].map((item, i) => (
-                      <li key={i} style={{ fontSize: '10px', color: '#8a7a6a', lineHeight: 1.6, position: 'relative' }}>
-                        <span style={{ position: 'absolute', left: '-10px', color: '#5a4a3a' }}>·</span>
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div style={{ height: '1px', background: 'linear-gradient(90deg, transparent, #3a2a1a, transparent)' }} />
-
-                <div>
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#d4c4a0' }}>v0.5.0</span>
-                    <span style={{ fontSize: '9px', color: '#5a4a3a', letterSpacing: '0.05em' }}>Dec 2025</span>
-                  </div>
-                  <ul className="space-y-1" style={{ paddingLeft: '12px', listStyleType: 'none' }}>
-                    {[
-                      'Core gameplay: side-scrolling action',
-                      'Four elemental skills system',
-                      'HSK 1-3 vocabulary (2,194 words)',
-                      'Enemy types & boss encounters',
-                      'Sound effects & dynamic music',
-                    ].map((item, i) => (
-                      <li key={i} style={{ fontSize: '10px', color: '#8a7a6a', lineHeight: 1.6, position: 'relative' }}>
-                        <span style={{ position: 'absolute', left: '-10px', color: '#5a4a3a' }}>·</span>
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
+      <MainMenu
+        srsMap={srsMap}
+        stageNum={stageNum}
+        isEndless={isEndless}
+        hskLevels={hskLevels}
+        user={user}
+        isGuest={isGuest}
+        showSettings={showSettings}
+        setShowSettings={setShowSettings}
+        showNews={showNews}
+        setShowNews={setShowNews}
+        isMobile={isMobile}
+        isPortrait={isPortrait}
+        isTablet={isTablet}
+        fontReady={fontReady}
+        gameStats={gameStats}
+        showExternalLinkConfirm={showExternalLinkConfirm}
+        setShowExternalLinkConfirm={setShowExternalLinkConfirm}
+        howToPlayStep={howToPlayStep}
+        setHowToPlayStep={setHowToPlayStep}
+        showNewGameConfirm={showNewGameConfirm}
+        setShowNewGameConfirm={setShowNewGameConfirm}
+        eraseConfirmText={eraseConfirmText}
+        setEraseConfirmText={setEraseConfirmText}
+        musicMuted={musicMuted}
+        setMusicMuted={setMusicMuted}
+        musicVolume={musicVolume}
+        setMusicVolume={setMusicVolume}
+        sfxVolume={sfxVolume}
+        setSfxVolume={setSfxVolume}
+        voiceVolume={voiceVolume}
+        setVoiceVolume={setVoiceVolume}
+        screenShakeEnabled={screenShakeEnabled}
+        setScreenShakeEnabled={setScreenShakeEnabled}
+        slowMoEnabled={slowMoEnabled}
+        setSlowMoEnabled={setSlowMoEnabled}
+        setGameState={setGameState}
+        setIsEndless={setIsEndless}
+        setSrsMap={setSrsMap}
+        setStageNum={setStageNum}
+        setHskLevels={setHskLevels}
+        setStageSkills={setStageSkills}
+        masterUsedThisGame={masterUsedThisGame}
+        setVisionsMode={setVisionsMode}
+        setVisionsCards={setVisionsCards}
+        setVisionsIndex={setVisionsIndex}
+        setVisionsFlipped={setVisionsFlipped}
+        setVisionsTransitioning={setVisionsTransitioning}
+        setVisionsResults={setVisionsResults}
+        visionsAutoPlayRef={visionsAutoPlayRef}
+        visionsCardStartRef={visionsCardStartRef}
+        setVisionsSmartMix={setVisionsSmartMix}
+        setVisionsBatches={setVisionsBatches}
+        setVisionsBatchIndex={setVisionsBatchIndex}
+        setVisionsDrillIntro={setVisionsDrillIntro}
+        setVisionsFamilyExpanded={setVisionsFamilyExpanded}
+        setVisionsConfusExpanded={setVisionsConfusExpanded}
+        setVisionsUnlockAnim={setVisionsUnlockAnim}
+        setFeedbackSource={setFeedbackSource}
+        setFeedbackCardCtx={setFeedbackCardCtx}
+        setShowFeedback={setShowFeedback}
+        setFeedbackText={setFeedbackText}
+        setFeedbackSent={setFeedbackSent}
+        setIsGuest={setIsGuest}
+        setGameStats={setGameStats}
+        tryFullscreen={tryFullscreen}
+        signInWithGoogle={signInWithGoogle}
+        signOutUser={signOutUser}
+        deleteUserData={deleteUserData}
+        NOUN_MW={NOUN_MW}
+        MW_DEFS={MW_DEFS}
+        ANTONYM_MAP={ANTONYM_MAP}
+        VOCAB_BY_ID={VOCAB_BY_ID}
+        EXAMPLE_SENTENCES={EXAMPLE_SENTENCES}
+        WORD_BREAKDOWN={WORD_BREAKDOWN}
+      />
     );
   }
 
-  // ============================================================
   // VOCABULARY SCREEN — Only studied words, grouped by HSK level
   // ============================================================
   if (gameState === 'vocabulary') {
