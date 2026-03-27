@@ -28,7 +28,6 @@ import { LOCATION_THEMES, getLocationTheme } from './constants/locationThemes.js
 import { BASE_W, BASE_H, H, GROUND, SKILL_COOLDOWN, LAST_STAND, ELEMENTS, STATUS_EFFECTS, INK, ENEMY_TYPES, WOKOU_PARTS, ENEMY_ATTACKS, PLATFORM_TYPES, CLUSTER_TEMPLATES, _isMobileInit, _screenAR } from './constants/gameConfig.js';
 // ── Extracted utilities ──
 import { newSrsCard, sm2Update, getMaxHsk, getEnabledHskLevels, selectStageHanzi, ELEMENT_VOCAB, selectStageSkills, updateSrsSkill, updateSrsSkillWithSiblings, newMultiSrsEntry, isMultiEntry, getSkillCard, getDisplayMastery, getWeakestSkill, selectVisionsCardsMulti, applyCrossWordBonus, SKILL_PARAMS, isStruggling } from './utils/srs.js';
-import { updateStreak } from './utils/streak.js';
 import { getTonePairs, getSoundConfusionPairs, getSandhiPairs, getSandhiRules } from './utils/phoneticPairs.js';
 import PhoneticsDrillCard from './components/PhoneticsDrillCard.jsx';
 import CharDiscCard from './components/CharDiscCard.jsx';
@@ -3477,7 +3476,6 @@ export default function HanziSamurai() {
   const [showModePicker, setShowModePicker] = useState(false); // home screen: inline mode picker under recommended card
   const visionsAutoPlayRef = useRef(-1);
   const visionsCardStartRef = useRef(0);  // timestamp when current card was shown
-  const streakUpdatedRef = useRef(false); // guard: only call updateStreak once per session
   const ratingCountRef = useRef(0);
   const [visionsResponseMs, setVisionsResponseMs] = useState(null); // ms from card shown → flip (for speed indicator)
   const forgeExerciseStartRef = useRef(0);  // timestamp when current forge exercise was shown
@@ -12817,10 +12815,6 @@ export default function HanziSamurai() {
 
     // ── SESSION LOG ──
     if (sessionDone) {
-      if (!streakUpdatedRef.current) {
-        updateStreak();
-        streakUpdatedRef.current = true;
-      }
       const ratingCounts = { 0: 0, 3: 0, 4: 0, 5: 0 };
       let ratingSum = 0;
       let masteredCount = 0;
@@ -12974,7 +12968,6 @@ export default function HanziSamurai() {
                   setVisionsFlipped(false);
                   setVisionsTransitioning(false);
                   setVisionsResults([]);
-                  streakUpdatedRef.current = false;
                   visionsAutoPlayRef.current = -1;
                   visionsCardStartRef.current = Date.now();
                 }}
@@ -13939,7 +13932,7 @@ export default function HanziSamurai() {
                         <div className="flex justify-center" style={{ height: '12px' }}>
                           <div style={{
                             width: '2px', height: '100%',
-                            background: isPast || isCurrent ? `linear-gradient(to bottom, ${_modeColors[visionsBatches[i-1].mode] || '#c8a050'}60, ${accent}60)` : 'rgba(180,150,110,0.55)',
+                            background: isPast || isCurrent ? `linear-gradient(to bottom, ${_modeColors[visionsBatches[i-1].mode] || '#c8a050'}60, ${accent}60)` : 'rgba(100,80,60,0.15)',
                           }} />
                         </div>
                       )}
@@ -13949,8 +13942,8 @@ export default function HanziSamurai() {
                         className="flex items-center gap-3 rounded-xl transition-all duration-500"
                         style={{
                           padding: isCurrent ? '10px 14px' : '7px 10px',
-                          background: isCurrent ? `${accent}40` : (isPast ? 'rgba(110,80,50,0.18)' : 'rgba(110,80,50,0.14)'),
-                          border: isCurrent ? `2px solid ${accent}e6` : `1px solid ${isPast ? 'rgba(180,150,110,0.45)' : 'rgba(180,150,110,0.38)'}`,
+                          background: isCurrent ? `${accent}40` : (isPast ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.01)'),
+                          border: isCurrent ? `2px solid ${accent}e6` : `1px solid ${isPast ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.03)'}`,
                           boxShadow: isCurrent ? `0 0 12px ${accent}59, 0 0 24px ${accent}30` : 'none',
                           opacity: isUpcoming ? 0.82 : 1,
                           transform: 'scale(1)',
@@ -13960,7 +13953,7 @@ export default function HanziSamurai() {
                         <div className="shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-lg"
                           style={{
                             background: isDone || isPast ? `${accent}25` : (isCurrent ? `${accent}55` : 'rgba(100,80,60,0.1)'),
-                            border: `2px solid ${isDone || isPast ? accent : (isCurrent ? accent : 'rgba(180,150,110,0.5)')}`,
+                            border: `2px solid ${isDone || isPast ? accent : (isCurrent ? accent : 'rgba(100,80,60,0.15)')}`,
                             boxShadow: isCurrent ? `0 0 14px ${accent}66` : 'none',
                           }}>
                           {isDone || isPast ? (
