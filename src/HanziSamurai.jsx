@@ -10053,18 +10053,7 @@ export default function HanziSamurai() {
                               {SEPARABLE_VERBS.has(v.hanzi) && <span className="text-[7px] md:text-xs lg:text-sm text-violet-400/80 font-medium" title="Separable verb">Separable</span>}
                               {SYNONYM_MAP.has(v.id) && <span className="text-[7px] md:text-xs lg:text-sm text-amber-500/70 font-medium" title="Has alternate form">Mutant</span>}
                             </div>
-                            {/* Weakest skill badge */}
-                            {studied && (() => {
-                              const ws = getWeakestSkill(v.id, srsMap);
-                              if (!ws) return null;
-                              const wsIcons = { recall: '⚡', recognition: '👁', listening: '👂', production: '💬', phonetics: '🎵', writing: '✍️' };
-                              const wsColors = { recall: 'text-amber-500/70', recognition: 'text-emerald-500/70', listening: 'text-cyan-500/70', production: 'text-violet-500/70', phonetics: 'text-orange-500/70', writing: 'text-rose-500/70' };
-                              return (
-                                <div className={`text-[7px] md:text-[10px] ${wsColors[ws] || 'text-stone-500'} mt-0.5`}>
-                                  {wsIcons[ws]} {ws}
-                                </div>
-                              );
-                            })()}
+                            {/* Weakest skill badge removed */}
                           </div>
                         );
                       })}
@@ -10916,6 +10905,7 @@ export default function HanziSamurai() {
                   return (
                     <div className="px-4 md:px-6 py-3 md:py-4 space-y-3 md:space-y-4">
                       {/* ── Radar chart ── */}
+                      <p style={{fontFamily:'Cinzel,serif', fontSize:'11px', letterSpacing:'0.1em', color:'#8a7a68', textTransform:'uppercase', marginBottom:'8px'}}>Skill Progress</p>
                       {card && (() => {
                         const radarSkills = ['recall', 'recognition', 'listening', 'production', 'phonetics', 'writing'];
                         const radarLabels = ['Recall', 'Recog.', 'Listen', 'Output', 'Phonetics', 'Write'];
