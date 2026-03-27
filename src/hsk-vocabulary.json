@@ -2323,7 +2323,7 @@
     "pinyin": "pángbiān",
     "hsk": 1,
     "english": "beside",
-    "type": "adverb",
+    "type": "localizer",
     "topics": [
       "directions"
     ]
@@ -2717,8 +2717,8 @@
     "hanzi": "里",
     "pinyin": "lǐ",
     "hsk": 1,
-    "english": "in",
-    "type": "preposition",
+    "english": "inside",
+    "type": "localizer",
     "topics": [
       "directions"
     ]
@@ -6058,7 +6058,7 @@
     "pinyin": "xià",
     "hsk": 1,
     "english": "below",
-    "type": "noun",
+    "type": "localizer",
     "topics": [
       "movement"
     ]
@@ -6157,7 +6157,7 @@
     "pinyin": "wài",
     "hsk": 1,
     "english": "outside",
-    "type": "preposition",
+    "type": "localizer",
     "topics": [
       "directions"
     ]
@@ -13860,9 +13860,9 @@
         "en": "We will arrive in 45 minutes."
       },
       {
-        "zh": "公交车每隔一刻钟来一班。",
-        "py": "Gōngjiāochē měi gé yí kè zhōng lái yì bān.",
-        "en": "A bus comes every quarter hour."
+        "zh": "公共汽车每隔一刻钟来一班。",
+        "py": "Gōnggòng qìchē měi gé yí kè zhōng lái yì bān.",
+        "en": "A bus comes every quarter of an hour."
       }
     ],
     "topics": []
@@ -14015,9 +14015,9 @@
         "en": "Take two tablets of medicine."
       },
       {
-        "zh": "前面是一大片森林。",
-        "py": "Qiánmiàn shì yí dà piàn sēnlín.",
-        "en": "Ahead lies a large stretch of forest."
+        "zh": "山上有一大片森林。",
+        "py": "Shān shàng yǒu yí dà piàn sēnlín.",
+        "en": "There is a large expanse of forest on the mountain."
       },
       {
         "zh": "他看了一片叶子。",
@@ -20696,9 +20696,9 @@
     "type": "measure word",
     "examples": [
       {
-        "zh": "我还没看第三期杂志。",
-        "py": "Wǒ hái méi kàn dì-sān qī zázhì.",
-        "en": "I haven't read issue three of the magazine yet."
+        "zh": "第三期杂志已经出版了。",
+        "py": "Dì-sān qī zázhì yǐjīng chūbǎn le.",
+        "en": "The third issue of the magazine has already been published."
       },
       {
         "zh": "下一期什么时候出？",
