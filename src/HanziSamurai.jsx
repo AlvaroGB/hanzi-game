@@ -10958,12 +10958,59 @@ export default function HanziSamurai() {
                 {/* ═══ TRACK TAB ═══ */}
                 {activeTab === 'track' && (() => {
                   const card = srsMap[dv.id];
-                  const skills = ['recall', 'recognition', 'listening', 'production', 'writing'];
-                  const skillLabels = { recall: 'Recall', recognition: 'Recognition', listening: 'Listening', production: 'Production', writing: 'Writing' };
-                  const skillColors = { recall: 'bg-amber-500', recognition: 'bg-emerald-500', listening: 'bg-cyan-500', production: 'bg-violet-500', writing: 'bg-rose-500' };
+                  const skills = ['recall', 'recognition', 'listening', 'production', 'phonetics', 'writing'];
+                  const skillLabels = { recall: 'Recall', recognition: 'Recognition', listening: 'Listening', production: 'Production', phonetics: 'Phonetics', writing: 'Writing' };
+                  const skillColors = { recall: 'bg-amber-500', recognition: 'bg-emerald-500', listening: 'bg-cyan-500', production: 'bg-violet-500', phonetics: 'bg-pink-400', writing: 'bg-rose-500' };
                   const now = Date.now();
                   return (
                     <div className="px-4 md:px-6 py-3 md:py-4 space-y-3 md:space-y-4">
+                      {/* Skill Radar Chart */}
+                      {(() => {
+                        const radarSkills = ['recall', 'recognition', 'production', 'writing', 'phonetics', 'listening'];
+                        const radarLabels = { recall: 'Recall', recognition: 'Recognition', listening: 'Listening', production: 'Production', phonetics: 'Phonetics', writing: 'Writing' };
+                        const radarSub = { recall: '记忆', recognition: '辨认', listening: '听力', production: '产出', phonetics: '拼音', writing: '书写' };
+                        const maxInterval = 30 * 24 * 60 * 60 * 1000;
+                        const cx = 100, cy = 100, r = 65, labelR = 84.5;
+                        const N = radarSkills.length;
+                        const ang = i => -Math.PI / 2 + (2 * Math.PI / N) * i;
+                        const pt = (i, v) => { const a = ang(i); return [cx + v * r * Math.cos(a), cy + v * r * Math.sin(a)]; };
+                        const vals = radarSkills.map(sk => { const d = card?.[sk]; return d?.lastSeen ? Math.min(d.interval / maxInterval, 1) : 0; });
+                        const allZero = vals.every(v => v === 0);
+                        const ringPts = s => radarSkills.map((_, i) => pt(i, s)).map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+                        const dataPts = vals.map((v, i) => pt(i, allZero ? 0 : Math.max(v, 0.03))).map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+                        return (
+                          <div className="flex flex-col items-center gap-1 pb-1">
+                            <svg viewBox="-35 -25 270 250" width="200" height="185" style={{ display: 'block' }}>
+                              {[0.25, 0.5, 0.75, 1].map((s, ri) => (
+                                <polygon key={ri} points={ringPts(s)} fill="none"
+                                  stroke={s === 1 ? 'rgba(100,85,45,0.55)' : 'rgba(70,60,38,0.3)'}
+                                  strokeWidth={s === 1 ? 1 : 0.75}
+                                  strokeDasharray={s < 1 ? '2.5,2.5' : undefined} />
+                              ))}
+                              {radarSkills.map((_, i) => { const [ex, ey] = pt(i, 1); return <line key={i} x1={cx} y1={cy} x2={ex} y2={ey} stroke="rgba(70,60,38,0.35)" strokeWidth="0.75" />; })}
+                              {allZero
+                                ? <circle cx={cx} cy={cy} r="3.5" fill="rgba(52,211,153,0.4)" stroke="rgba(52,211,153,0.7)" strokeWidth="1" />
+                                : <>
+                                    <polygon points={dataPts} fill="rgba(52,211,153,0.18)" stroke="rgba(52,211,153,0.85)" strokeWidth="1.5" strokeLinejoin="round" />
+                                    {vals.map((v, i) => { if (v === 0) return null; const [dx, dy] = pt(i, v); return <circle key={i} cx={dx} cy={dy} r="2.5" fill="rgba(52,211,153,0.9)" />; })}
+                                  </>
+                              }
+                              {radarSkills.map((sk, i) => {
+                                const a = ang(i);
+                                const lx = cx + labelR * Math.cos(a), ly = cy + labelR * Math.sin(a);
+                                const anchor = Math.cos(a) > 0.1 ? 'start' : Math.cos(a) < -0.1 ? 'end' : 'middle';
+                                return (
+                                  <g key={sk}>
+                                    <text x={lx} y={ly - 1} textAnchor={anchor} fontSize="9" fill="rgba(205,175,100,0.92)" fontFamily="system-ui,sans-serif" fontWeight="600">{radarLabels[sk]}</text>
+                                    <text x={lx} y={ly + 9} textAnchor={anchor} fontSize="7.5" fill="rgba(125,110,70,0.75)" fontFamily="'Noto Serif SC',serif">{radarSub[sk]}</text>
+                                  </g>
+                                );
+                              })}
+                            </svg>
+                            {allZero && <p className="text-stone-600 text-[10px] italic text-center -mt-2">Start practicing to see your skill profile</p>}
+                          </div>
+                        );
+                      })()}
                       {/* Per-skill progress */}
                       <div>
                         <p className="text-stone-500 text-[11px] md:text-sm uppercase tracking-wider font-bold mb-2">Skill Progress</p>
