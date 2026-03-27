@@ -4,10 +4,35 @@
 // lastDrillType is stored per-word in srsMap entries to avoid repeating same drill back-to-back.
 import { ELEMENTS } from '../constants/gameConfig.js';
 
+// ============================================================
+// PER-SKILL SM-2 PARAMETERS (SLA-based decay tuning)
+// ============================================================
+// SLA research shows different retention curves per skill type:
+//   Recognition — passive ID is durable, decays slowest
+//   Phonetics   — tonal memory stabilizes quickly once acquired
+//   Recall      — active retrieval fades faster than recognition
+//   Listening   — moderately durable, exposure-dependent
+//   Production  — active output is the most fragile skill
+//   Writing     — motor/visual memory needs frequent reinforcement
+//
+// initialInterval: days until first review after a successful rep
+// easeFactor:      starting ease multiplier for new cards in this skill
+// easeFloor:       minimum ease multiplier (lower → more frequent reviews)
+export const SKILL_SRS_PARAMS = {
+  recall:      { initialInterval: 1, easeFactor: 2.5, easeFloor: 1.3 },
+  recognition: { initialInterval: 2, easeFactor: 2.7, easeFloor: 1.6 }, // slower decay
+  listening:   { initialInterval: 1, easeFactor: 2.5, easeFloor: 1.3 },
+  production:  { initialInterval: 1, easeFactor: 2.2, easeFloor: 1.1 }, // faster decay
+  phonetics:   { initialInterval: 2, easeFactor: 2.6, easeFloor: 1.5 }, // stable once learned
+  writing:     { initialInterval: 1, easeFactor: 2.1, easeFloor: 1.1 }, // fast decay
+};
+
 // --- Flat SM-2 card (still used internally per skill track) ---
-export const newSrsCard = () => ({
-  interval: 0, repetitions: 0, easeFactor: 2.5, nextReview: 0, lastSeen: 0,
-});
+// Pass skill name to seed easeFactor from per-skill params.
+export const newSrsCard = (skill = null) => {
+  const easeFactor = skill && SKILL_SRS_PARAMS[skill] ? SKILL_SRS_PARAMS[skill].easeFactor : 2.5;
+  return { interval: 0, repetitions: 0, easeFactor, nextReview: 0, lastSeen: 0 };
+};
 
 // Legacy flat SM-2 update (kept for backward compat — use updateSrsSkill for new code)
 export const sm2Update = (card, quality) => {
@@ -32,23 +57,13 @@ export const sm2Update = (card, quality) => {
 // Each word has 3 independent skill tracks: recall, recognition, listening
 // Plus enhancement dimensions: context, speed, confusable pairs
 
-// Per-skill SM-2 parameter tuning
-// Recognition decays slower than recall (cognitive science)
-// Listening is between recall and recognition
-export const SKILL_PARAMS = {
-  recall:      { initialIntervals: [1, 3], easeFloor: 1.3, easeBonus: 0 },
-  recognition: { initialIntervals: [1, 6], easeFloor: 1.5, easeBonus: 0.15 },
-  listening:   { initialIntervals: [1, 4], easeFloor: 1.3, easeBonus: 0.05 },
-  production:  { initialIntervals: [1, 2], easeFloor: 1.2, easeBonus: -0.05 },
-  phonetics:   { initialIntervals: [1, 3], easeFloor: 1.3, easeBonus: 0.05 },
-  writing:     { initialIntervals: [1, 2], easeFloor: 1.2, easeBonus: -0.05 },
-};
-
-// SM-2 with per-skill tuning parameters
+// SM-2 with per-skill tuning parameters (see SKILL_SRS_PARAMS above)
+// params shape: { initialInterval, easeFloor }
+// rep 0 → initialInterval days; rep 1 → initialInterval*3 days; rep n → prev*easeFactor
 export const sm2UpdateTuned = (card, quality, params = {}) => {
   const c = { ...(card || newSrsCard()) };
   c.lastSeen = Date.now();
-  const { initialIntervals = [1, 3], easeFloor = 1.3, easeBonus = 0 } = params;
+  const { initialInterval = 1, easeFloor = 1.3 } = params;
   if (quality < 3) {
     c.repetitions = 0; c.interval = 0; c.nextReview = Date.now();
   } else if (quality === 3) {
@@ -57,12 +72,12 @@ export const sm2UpdateTuned = (card, quality, params = {}) => {
     c.easeFactor = Math.max(easeFloor, c.easeFactor - 0.15);
     c.nextReview = Date.now() + c.interval * 86400000;
   } else {
-    if (c.repetitions === 0) c.interval = initialIntervals[0];
-    else if (c.repetitions === 1) c.interval = initialIntervals[1];
+    if (c.repetitions === 0) c.interval = initialInterval;
+    else if (c.repetitions === 1) c.interval = initialInterval * 3;
     else c.interval = Math.round(c.interval * c.easeFactor);
     c.repetitions++;
     c.easeFactor = Math.max(easeFloor,
-      c.easeFactor + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02)) + easeBonus);
+      c.easeFactor + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02)));
     c.nextReview = Date.now() + c.interval * 86400000;
   }
   return c;
@@ -85,14 +100,14 @@ export const isStruggling = (entry) => {
   });
 };
 
-// Create a full multi-dimensional entry
+// Create a full multi-dimensional entry (each skill seeded with its own easeFactor)
 export const newMultiSrsEntry = () => ({
-  recall:      newSrsCard(),
-  recognition: newSrsCard(),
-  listening:   newSrsCard(),
-  production:  newSrsCard(),
-  phonetics:   newSrsCard(),
-  writing:     newSrsCard(),
+  recall:      newSrsCard('recall'),
+  recognition: newSrsCard('recognition'),
+  listening:   newSrsCard('listening'),
+  production:  newSrsCard('production'),
+  phonetics:   newSrsCard('phonetics'),
+  writing:     newSrsCard('writing'),
   context:     { isolationHits: 0, isolationMisses: 0, contextHits: 0, contextMisses: 0 },
   speed:       { recall: null, recognition: null, listening: null, production: null, phonetics: null, writing: null },
   confusedWith: {},
@@ -130,9 +145,9 @@ const adjustQualityForSpeed = (quality, responseTimeMs, skill) => {
 export const updateSrsSkill = (entry, skill, quality, options = {}) => {
   const e = isMultiEntry(entry) ? { ...entry,
     recall: { ...entry.recall }, recognition: { ...entry.recognition }, listening: { ...entry.listening },
-    production: { ...(entry.production || newSrsCard()) },
-    phonetics: { ...(entry.phonetics || newSrsCard()) },
-    writing: { ...(entry.writing || newSrsCard()) },
+    production: { ...(entry.production || newSrsCard('production')) },
+    phonetics: { ...(entry.phonetics || newSrsCard('phonetics')) },
+    writing: { ...(entry.writing || newSrsCard('writing')) },
     context: { ...entry.context }, speed: { ...entry.speed },
     confusedWith: { ...(entry.confusedWith || {}) },
   } : newMultiSrsEntry();
@@ -141,7 +156,7 @@ export const updateSrsSkill = (entry, skill, quality, options = {}) => {
   const adjustedQuality = adjustQualityForSpeed(quality, options.responseTimeMs, skill);
 
   // 2. Update the specific skill card via tuned SM-2
-  const params = SKILL_PARAMS[skill] || {};
+  const params = SKILL_SRS_PARAMS[skill] || {};
   e[skill] = sm2UpdateTuned(e[skill], adjustedQuality, params);
 
   // 3. Update top-level lastSeen (max across core vocab skills — phonetics intentionally excluded
