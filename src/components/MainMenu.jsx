@@ -193,24 +193,15 @@ export default function MainMenu({
 
   return (
     <div className="w-screen h-[100dvh] relative flex items-center justify-center overflow-hidden"
-      style={{ background: '#2c1810', padding: 'env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)' }}
+      style={{ background: '#0e0905', padding: 'env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)' }}
       onClick={tryFullscreen}>
 
       {/* Layered background — warm rice paper with ink wash atmosphere */}
       <div className="absolute inset-0 pointer-events-none">
-        {/* Base warm gradient */}
-        <div className="absolute inset-0" style={{ background: 'linear-gradient(135deg, #3d2418 0%, #2a1a12 35%, #1f1510 65%, #2d1c14 100%)' }} />
-        {/* Vermilion accent wash — top right */}
-        <div className="absolute" style={{ width: '70%', height: '80%', top: '-15%', right: '-10%', background: 'radial-gradient(ellipse, rgba(180,50,30,0.12) 0%, transparent 65%)', transform: 'rotate(-15deg)' }} />
-        {/* Gold accent wash — bottom left */}
-        <div className="absolute" style={{ width: '50%', height: '60%', bottom: '-10%', left: '-5%', background: 'radial-gradient(ellipse, rgba(200,160,50,0.08) 0%, transparent 60%)' }} />
-        {/* Subtle paper texture noise (CSS pattern) */}
-        <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg viewBox=\'0 0 256 256\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'n\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.9\' numOctaves=\'4\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23n)\' opacity=\'1\'/%3E%3C/svg%3E")' }} />
-        {/* Vertical ink stroke decorations */}
-        <div className="absolute opacity-[0.04]" style={{ width: '2px', height: '40%', top: '30%', left: '8%', background: 'linear-gradient(to bottom, transparent, #c8a050, transparent)' }} />
-        <div className="absolute opacity-[0.03]" style={{ width: '1px', height: '50%', top: '20%', right: '12%', background: 'linear-gradient(to bottom, transparent, #a06030, transparent)' }} />
-        {/* Circular seal/chop watermark */}
-        <div className="absolute opacity-[0.025]" style={{ width: '180px', height: '180px', bottom: '10%', right: '8%', border: '3px solid #b03020', borderRadius: '50%' }} />
+        {/* Amber glow — top center */}
+        <div className="absolute" style={{ width: '70%', height: '55%', top: '-5%', left: '15%', background: 'radial-gradient(ellipse, rgba(180,120,40,0.07) 0%, transparent 70%)' }} />
+        {/* Subtle vignette */}
+        <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at 50% 40%, transparent 45%, rgba(0,0,0,0.45) 100%)' }} />
       </div>
 
       {/* Top-right utility buttons — settings, news, feedback */}
@@ -255,55 +246,52 @@ export default function MainMenu({
       ) : null}
 
       {/* ====== MAIN CONTENT ====== */}
-      <div className="relative z-10 flex flex-col items-center w-full max-w-[440px] px-5 gap-4 md:gap-5">
+      <div className="relative z-10 flex flex-col items-center w-full max-w-sm px-5 gap-3">
 
         {/* ── HERO ── */}
-        <div className="flex flex-col items-center text-center gap-2">
+        <div className="flex flex-col items-center text-center mb-1">
           {fontReady && (
             <h1 style={{
               fontFamily: '"Cinzel", serif',
-              fontSize: 'clamp(2.5rem, 14vw, 4rem)',
+              fontSize: 'clamp(2.8rem, 16vw, 4.5rem)',
               lineHeight: 1.05,
               color: '#e8c868',
-              textShadow: '0 0 28px rgba(200,160,40,0.8), 0 0 56px rgba(200,160,40,0.35), 0 2px 6px rgba(0,0,0,0.9)',
-              letterSpacing: '0.08em',
+              textShadow: '0 0 40px rgba(180,120,40,0.4)',
+              letterSpacing: '0.1em',
               fontWeight: 700,
             }}>汉字侠</h1>
           )}
+          <div style={{ width: '120px', height: '1px', background: 'rgba(200,140,40,0.2)', margin: '8px auto 6px' }} />
           <p style={{
-            fontFamily: '"Cinzel", serif',
-            fontSize: '10px',
+            fontSize: '9px',
             letterSpacing: '0.28em',
-            color: '#7a6040',
+            color: 'rgba(180,140,60,0.45)',
             textTransform: 'uppercase',
-            marginTop: '2px',
           }}>Master Chinese. One character at a time.</p>
 
           {/* Streak + Due badges — only when non-zero */}
           {(streak.count > 0 || dueCount > 0) && (
-            <div className="flex items-center gap-2 mt-1">
+            <div className="flex items-center gap-2 mt-3">
               {streak.count > 0 && (
                 <span style={{
-                  background: 'rgba(200,100,30,0.14)',
-                  border: '1px solid rgba(200,100,30,0.28)',
+                  background: 'rgba(200,100,30,0.12)',
+                  border: '1px solid rgba(200,100,30,0.25)',
                   borderRadius: '999px',
                   padding: '3px 12px',
                   fontSize: '11px',
                   color: '#d4884a',
                   letterSpacing: '0.04em',
-                  fontFamily: "'Cinzel', serif",
                 }}>🔥 {streak.count} {streak.count === 1 ? 'day' : 'days'}</span>
               )}
               {dueCount > 0 && (
                 <span style={{
-                  background: 'rgba(100,80,180,0.14)',
-                  border: '1px solid rgba(100,80,180,0.28)',
+                  background: 'rgba(100,80,180,0.12)',
+                  border: '1px solid rgba(100,80,180,0.25)',
                   borderRadius: '999px',
                   padding: '3px 12px',
                   fontSize: '11px',
                   color: '#9a88c8',
                   letterSpacing: '0.04em',
-                  fontFamily: "'Cinzel', serif",
                 }}>⚡ {dueCount} due</span>
               )}
             </div>
@@ -352,37 +340,43 @@ export default function MainMenu({
             setGameState('visions');
           })}
           disabled={!canEndless}
-          className="w-full text-left rounded-2xl transition-all hover:brightness-110 active:scale-[0.98] relative overflow-hidden"
+          className="w-full text-left rounded-2xl active:scale-[0.98] relative overflow-hidden"
           style={{
-            minHeight: '120px',
-            padding: '22px 24px',
+            minHeight: '100px',
             background: canEndless
-              ? 'linear-gradient(135deg, #3d2808 0%, #271606 55%, #170e04 100%)'
+              ? 'linear-gradient(135deg, #2d1a06 0%, #1a0d03 100%)'
               : '#110c06',
-            border: canEndless ? '1px solid rgba(200,140,40,0.38)' : '1px solid #221608',
-            boxShadow: canEndless ? '0 4px 28px rgba(160,100,20,0.22), inset 0 1px 0 rgba(220,170,60,0.07)' : 'none',
+            border: canEndless ? '1px solid rgba(200,140,40,0.4)' : '1px solid #1e1408',
             cursor: canEndless ? 'pointer' : 'not-allowed',
+            transition: 'border-color 0.2s, box-shadow 0.2s, background 0.2s',
           }}
+          onMouseEnter={e => { if (canEndless) { e.currentTarget.style.borderColor = 'rgba(220,160,60,0.7)'; e.currentTarget.style.boxShadow = '0 0 24px rgba(180,120,40,0.18)'; e.currentTarget.style.background = 'linear-gradient(135deg, #381f07 0%, #200f04 100%)'; } }}
+          onMouseLeave={e => { if (canEndless) { e.currentTarget.style.borderColor = 'rgba(200,140,40,0.4)'; e.currentTarget.style.boxShadow = ''; e.currentTarget.style.background = 'linear-gradient(135deg, #2d1a06 0%, #1a0d03 100%)'; } }}
         >
-          {canEndless && <div aria-hidden="true" style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at 15% 50%, rgba(180,110,20,0.10) 0%, transparent 60%)', pointerEvents: 'none' }} />}
-          {canEndless && fontReady && <div aria-hidden="true" style={{ position: 'absolute', right: '16px', top: '50%', transform: 'translateY(-50%)', fontSize: '96px', lineHeight: 1, color: 'rgba(200,150,40,0.06)', fontFamily: "'Noto Serif SC', serif", pointerEvents: 'none', userSelect: 'none' }}>幻</div>}
-          <span className="block font-bold mb-1.5 relative" style={{
-            fontFamily: "'Cinzel', serif",
-            fontSize: '22px',
-            letterSpacing: '0.12em',
-            color: canEndless ? '#d4a030' : '#5a3a10',
-          }}>VISIONS</span>
-          <span className="block text-sm relative" style={{ color: canEndless ? '#9a7428' : '#3a2808', letterSpacing: '0.04em', lineHeight: 1.5 }}>
-            Daily practice{canEndless && dueCount > 0 ? ` · ${dueCount} card${dueCount !== 1 ? 's' : ''} due` : ''}
-          </span>
-          {!canEndless && (
-            <div className="relative mt-3">
-              <div style={{ background: '#1a1006', borderRadius: '3px', height: '3px', overflow: 'hidden' }}>
-                <div style={{ width: `${Math.min((studiedWords / 15) * 100, 100)}%`, background: '#c8a050', borderRadius: '3px', height: '100%' }} />
-              </div>
-              <span className="block mt-1" style={{ fontSize: '10px', color: '#6a5030', letterSpacing: '0.04em' }}>🔒 {15 - studiedWords} more words to unlock</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px', padding: '20px 24px', position: 'relative' }}>
+            {fontReady && <span aria-hidden="true" style={{ fontSize: '68px', lineHeight: 1, color: 'rgba(200,140,40,0.15)', fontFamily: "'Noto Serif SC', serif", flexShrink: 0, userSelect: 'none' }}>眼</span>}
+            <div>
+              <span style={{
+                display: 'block',
+                fontFamily: "'Cinzel', serif",
+                fontSize: '20px',
+                fontWeight: 700,
+                letterSpacing: '0.14em',
+                color: canEndless ? '#d4a030' : '#5a3a10',
+                marginBottom: '4px',
+              }}>VISIONS</span>
+              <span style={{ display: 'block', fontSize: '12px', color: canEndless ? '#9a7428' : '#3a2808', letterSpacing: '0.04em' }}>
+                {canEndless
+                  ? (dueCount > 0 ? `Daily practice · ${dueCount} due` : 'Daily practice')
+                  : `🔒 ${15 - studiedWords} more words to unlock`}
+              </span>
+              {!canEndless && (
+                <div style={{ marginTop: '8px', background: '#1a1006', borderRadius: '3px', height: '2px', overflow: 'hidden', maxWidth: '120px' }}>
+                  <div style={{ width: `${Math.min((studiedWords / 15) * 100, 100)}%`, background: '#c8a050', borderRadius: '3px', height: '100%' }} />
+                </div>
+              )}
             </div>
-          )}
+          </div>
         </button>
 
         {/* ── Forge — secondary ── */}
@@ -392,36 +386,45 @@ export default function MainMenu({
             setGameState('forge');
           })}
           disabled={!canForge}
-          className="w-full text-left rounded-xl transition-all hover:brightness-110 active:scale-[0.98]"
+          className="w-full text-left rounded-xl active:scale-[0.98]"
           style={{
-            minHeight: '80px',
-            padding: '14px 20px',
-            background: canForge ? '#0d1622' : '#090e18',
-            border: canForge ? '1px solid rgba(60,90,160,0.42)' : '1px solid #181e2e',
+            minHeight: '72px',
+            background: canForge ? '#110c08' : '#0b0806',
+            border: canForge ? '1px solid rgba(120,90,50,0.3)' : '1px solid #181410',
             cursor: canForge ? 'pointer' : 'not-allowed',
+            transition: 'border-color 0.2s, background 0.2s',
           }}
+          onMouseEnter={e => { if (canForge) { e.currentTarget.style.borderColor = 'rgba(140,100,60,0.5)'; e.currentTarget.style.background = '#150f0a'; } }}
+          onMouseLeave={e => { if (canForge) { e.currentTarget.style.borderColor = 'rgba(120,90,50,0.3)'; e.currentTarget.style.background = '#110c08'; } }}
         >
-          <span className="block font-bold mb-0.5" style={{
-            fontFamily: "'Cinzel', serif",
-            fontSize: '16px',
-            letterSpacing: '0.14em',
-            color: canForge ? '#6888c0' : '#323850',
-          }}>FORGE</span>
-          <span className="block text-xs" style={{ color: canForge ? '#4a5e88' : '#252d40', letterSpacing: '0.04em' }}>Character writing</span>
-          {!canForge && (
-            <div className="mt-2">
-              <div style={{ background: '#0c1220', borderRadius: '3px', height: '2px', overflow: 'hidden' }}>
-                <div style={{ width: `${Math.min((studiedWords / 50) * 100, 100)}%`, background: '#3a5090', borderRadius: '3px', height: '100%' }} />
-              </div>
-              <span className="block mt-1" style={{ fontSize: '10px', color: '#323850', letterSpacing: '0.04em' }}>🔒 {50 - studiedWords} more words to unlock</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '14px', padding: '14px 20px' }}>
+            {fontReady && <span aria-hidden="true" style={{ fontSize: '50px', lineHeight: 1, color: 'rgba(200,140,40,0.12)', fontFamily: "'Noto Serif SC', serif", flexShrink: 0, userSelect: 'none' }}>锻</span>}
+            <div>
+              <span style={{
+                display: 'block',
+                fontFamily: "'Cinzel', serif",
+                fontSize: '16px',
+                fontWeight: 700,
+                letterSpacing: '0.14em',
+                color: canForge ? '#6888c0' : '#323850',
+                marginBottom: '3px',
+              }}>FORGE</span>
+              <span style={{ display: 'block', fontSize: '11px', color: canForge ? '#4a5e88' : '#252d40', letterSpacing: '0.04em' }}>
+                {canForge ? 'Character writing' : `🔒 ${50 - studiedWords} more words to unlock`}
+              </span>
+              {!canForge && (
+                <div style={{ marginTop: '6px', background: '#0c1220', borderRadius: '3px', height: '2px', overflow: 'hidden', maxWidth: '100px' }}>
+                  <div style={{ width: `${Math.min((studiedWords / 50) * 100, 100)}%`, background: '#3a5090', borderRadius: '3px', height: '100%' }} />
+                </div>
+              )}
             </div>
-          )}
+          </div>
         </button>
 
         {/* ── LIBRARY — tertiary row ── */}
         <button
           onClick={menuAction(() => setGameState('vocabulary'))}
-          className="w-full flex items-center gap-3 transition-all hover:opacity-80 active:scale-[0.98]"
+          className="w-full flex items-center justify-center gap-2 transition-all hover:opacity-80 active:scale-[0.98]"
           style={{
             minHeight: '44px',
             padding: '8px 14px',
@@ -430,16 +433,16 @@ export default function MainMenu({
             cursor: 'pointer',
           }}
         >
-          <span style={{ fontSize: '17px', lineHeight: 1 }}>📚</span>
-          <span style={{ flex: 1, textAlign: 'left', fontSize: '13px', color: '#7a6a50', letterSpacing: '0.05em' }}>Browse vocabulary</span>
-          <span style={{ fontSize: '16px', color: '#4a3a28' }}>›</span>
+          <span style={{ fontSize: '15px', lineHeight: 1 }}>📚</span>
+          <span style={{ fontSize: '13px', color: 'rgba(180,140,60,0.45)', letterSpacing: '0.05em' }}>Browse vocabulary</span>
+          <span style={{ fontSize: '14px', color: 'rgba(180,140,60,0.25)' }}>›</span>
         </button>
 
         {/* ── Support the Developer ── */}
         <button
           onClick={() => setShowExternalLinkConfirm(true)}
-          className="transition-all hover:opacity-80"
-          style={{ background: 'none', border: 'none', color: 'rgba(90,70,40,0.55)', fontSize: '10px', letterSpacing: '0.08em', cursor: 'pointer', padding: '2px 0' }}
+          className="transition-all hover:opacity-60"
+          style={{ background: 'none', border: 'none', color: 'rgba(180,140,60,0.2)', fontSize: '10px', letterSpacing: '0.08em', cursor: 'pointer', padding: '2px 0' }}
         >
           Support the Developer
         </button>
@@ -473,14 +476,13 @@ export default function MainMenu({
       </div>
 
 
-      {/* Bottom footer — secondary nav + attribution */}
+      {/* Bottom footer — attribution + Record link */}
       <div className="absolute w-full text-center z-10 flex flex-col items-center gap-1" style={{ bottom: 'calc(8px + env(safe-area-inset-bottom, 0px))' }}>
         <div className="flex items-center gap-3">
-          <button onClick={menuAction(() => setGameState('stats'))} className="transition-all" style={{ fontSize: window.innerWidth >= 1024 ? '13px' : '11px', color: '#8a7a6a', background: 'rgba(60,45,30,0.4)', border: '1px solid rgba(100,80,60,0.3)', borderRadius: '4px', cursor: 'pointer', padding: window.innerWidth >= 1024 ? '6px 16px' : '4px 12px', letterSpacing: '0.05em' }} onMouseEnter={e => { e.target.style.color = '#c0a080'; e.target.style.borderColor = 'rgba(160,120,80,0.5)'; e.target.style.background = 'rgba(80,60,40,0.5)'; }} onMouseLeave={e => { e.target.style.color = '#8a7a6a'; e.target.style.borderColor = 'rgba(100,80,60,0.3)'; e.target.style.background = 'rgba(60,45,30,0.4)'; }}>戰績 Record</button>
-          <button onClick={() => setHowToPlayStep(0)} className="transition-all" style={{ fontSize: window.innerWidth >= 1024 ? '13px' : '11px', color: '#8a7a6a', background: 'rgba(60,45,30,0.4)', border: '1px solid rgba(100,80,60,0.3)', borderRadius: '4px', cursor: 'pointer', padding: window.innerWidth >= 1024 ? '6px 16px' : '4px 12px', letterSpacing: '0.05em' }} onMouseEnter={e => { e.target.style.color = '#c0a080'; e.target.style.borderColor = 'rgba(160,120,80,0.5)'; e.target.style.background = 'rgba(80,60,40,0.5)'; }} onMouseLeave={e => { e.target.style.color = '#8a7a6a'; e.target.style.borderColor = 'rgba(100,80,60,0.3)'; e.target.style.background = 'rgba(60,45,30,0.4)'; }}>指南 Guide</button>
+          <button onClick={menuAction(() => setGameState('stats'))} className="transition-all hover:opacity-70" style={{ fontSize: '11px', color: 'rgba(180,150,80,0.35)', background: 'none', border: 'none', cursor: 'pointer', padding: '4px 8px', letterSpacing: '0.05em' }}>戰績 Record</button>
         </div>
         <p
-          style={{ fontSize: '9px', color: '#4a3a2a', letterSpacing: '0.1em', userSelect: 'none', WebkitUserSelect: 'none' }}
+          style={{ fontSize: '9px', color: '#3a2a1a', letterSpacing: '0.1em', userSelect: 'none', WebkitUserSelect: 'none' }}
           onMouseDown={startDevPress} onMouseUp={cancelDevPress} onMouseLeave={cancelDevPress}
           onTouchStart={startDevPress} onTouchEnd={cancelDevPress} onTouchCancel={cancelDevPress}
         >Accidental Learning • v0.7.2 • {BUILD_HASH}</p>
@@ -493,6 +495,23 @@ export default function MainMenu({
           }}>{devToast}</div>
         )}
       </div>
+
+      {/* Guide link — bottom right corner */}
+      <button
+        onClick={() => setHowToPlayStep(0)}
+        className="absolute z-10 transition-all hover:opacity-70"
+        style={{
+          bottom: 'calc(10px + env(safe-area-inset-bottom, 0px))',
+          right: 'calc(14px + env(safe-area-inset-right, 0px))',
+          background: 'none',
+          border: 'none',
+          cursor: 'pointer',
+          fontSize: '11px',
+          color: 'rgba(180,150,80,0.3)',
+          letterSpacing: '0.06em',
+          padding: '4px 6px',
+        }}
+      >Guide ?</button>
 
       {/* How to Play overlay */}
       {howToPlayStep !== null && (() => {

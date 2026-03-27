@@ -10918,7 +10918,7 @@ export default function HanziSamurai() {
                       {/* ── Radar chart ── */}
                       {card && (() => {
                         const radarSkills = ['recall', 'recognition', 'listening', 'production', 'phonetics', 'writing'];
-                        const radarLabels = ['Recall', 'Recog.', 'Listen', 'Produce', 'Tones', 'Write'];
+                        const radarLabels = ['Recall', 'Recog.', 'Listen', 'Output', 'Phonetics', 'Write'];
                         const MAX_INTERVAL_DAYS = 90;
                         const MS_PER_DAY = 24 * 60 * 60 * 1000;
                         const toRadarRadius = (interval) => {
@@ -10962,33 +10962,6 @@ export default function HanziSamurai() {
                           </svg>
                         );
                       })()}
-                      {/* Skill labels — compact 2-col grid under radar */}
-                      <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 px-2">
-                        {skills.map(sk => {
-                          const skData = card?.[sk];
-                          const studied = skData && skData.lastSeen && skData.interval;
-                          const intervalMs = studied ? skData.interval : 0;
-                          const intervalDays = Math.round(intervalMs / (24 * 60 * 60 * 1000));
-                          const intervalHours = Math.round(intervalMs / (60 * 60 * 1000));
-                          const intervalStr = intervalDays >= 1 ? `${intervalDays}d` : intervalHours >= 1 ? `${intervalHours}h` : '<1h';
-                          const reps = skData?.repetitions || 0;
-                          return (
-                            <div key={sk} className="text-[11px] md:text-[12px] leading-snug">
-                              <span className={studied ? 'text-stone-300' : 'text-stone-600'}>{skillLabels[sk]}</span>
-                              {studied ? (
-                                <>
-                                  <span className="text-stone-600"> · </span>
-                                  <span className="text-amber-600/70">{intervalStr}</span>
-                                  <span className="text-stone-600"> · </span>
-                                  <span className="text-stone-500">×{reps}</span>
-                                </>
-                              ) : (
-                                <span className="text-stone-700"> —</span>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
                       {/* Stats */}
                       {card && <div>
                         <p className="text-stone-500 text-[11px] md:text-sm uppercase tracking-wider font-bold mb-2">Stats</p>
