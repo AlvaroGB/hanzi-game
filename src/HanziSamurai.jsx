@@ -33,7 +33,7 @@ import PhoneticsDrillCard from './components/PhoneticsDrillCard.jsx';
 import CharDiscCard from './components/CharDiscCard.jsx';
 import WritingCard from './components/WritingCard.jsx';
 import { findWordIndex, highlightWordInSentence } from './utils/highlightWord.js';
-import { SAVE_KEY, SAVE_VERSION, defaultStats, saveGame, loadGame, clearSave } from './utils/saveLoad.js';
+import { SAVE_KEY, SAVE_VERSION, defaultStats, saveGame, loadGame, clearSave, loadDailyStreak, touchDailyStreak } from './utils/saveLoad.js';
 import { HEIGHTMAP_STEP, generateHeightmap, getGroundY, seededRandom, generateStage } from './utils/stageGeneration.js';
 // Music assets — imported as Vite assets so they are bundled into dist/assets/
 // and cannot be lost from the working tree. Vite returns hashed URLs at build time.
@@ -3472,6 +3472,8 @@ export default function HanziSamurai() {
   const [visionsDrillIntro, setVisionsDrillIntro] = useState(null); // {mode, skill} — brief interstitial on drill type change
   const [visionsDrillIntroFading, setVisionsDrillIntroFading] = useState(false); // true during fade-out animation
   const [visionsSessionPlan, setVisionsSessionPlan] = useState(false); // true → show session plan roadmap overlay
+  const [dailyStreak, setDailyStreak] = useState(() => loadDailyStreak().streak || 0);
+  const streakTouchedRef = useRef(false); // prevent double-counting within one session
   const [visionsRecoveryCard, setVisionsRecoveryCard] = useState(null); // vocab obj when recovery interstitial is active
   const [visionsDueCount, setVisionsDueCount] = useState(0);   // # due-review cards in current session
   const [visionsNewCount, setVisionsNewCount] = useState(0);   // # new words in current session
@@ -3799,6 +3801,17 @@ export default function HanziSamurai() {
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, [gameState]);
+
+  // Update daily streak once per session when all visions cards are done
+  useEffect(() => {
+    const done = visionsResults.length >= visionsCards.length && visionsCards.length > 0;
+    if (done && !streakTouchedRef.current) {
+      streakTouchedRef.current = true;
+      const newStreak = touchDailyStreak();
+      setDailyStreak(newStreak);
+    }
+    if (!done) streakTouchedRef.current = false;
+  }, [visionsResults.length, visionsCards.length]);
 
   // Music engine — crossfade on game state or theme change
   const currentThemeRef = useRef(0);
@@ -12794,41 +12807,112 @@ export default function HanziSamurai() {
       const avgRating = visionsResults.length > 0 ? (ratingSum / visionsResults.length).toFixed(1) : '0';
       const ratingLabels = { 0: 'Forgot', 3: 'Barely', 4: 'Got it', 5: 'Obvious' };
 
+      // Compute earliest upcoming review from the SRS map
+      const computeNextReview = () => {
+        const now = Date.now();
+        let earliest = Infinity;
+        for (const entry of Object.values(srsMap)) {
+          if (!entry) continue;
+          for (const sk of ['recall', 'recognition', 'listening', 'production', 'phonetics']) {
+            const card = entry[sk];
+            if (card && card.nextReview > now) earliest = Math.min(earliest, card.nextReview);
+          }
+        }
+        if (earliest === Infinity) return null;
+        const diffMs = earliest - now;
+        const diffMins = Math.round(diffMs / 60000);
+        const diffHours = Math.round(diffMs / 3600000);
+        const diffDays = Math.round(diffMs / 86400000);
+        if (diffMins < 60) return `${diffMins}m`;
+        if (diffHours < 24) return `${diffHours}h`;
+        return `${diffDays}d`;
+      };
+      const nextReviewIn = computeNextReview();
+
       return (
         <div className="w-screen flex flex-col relative overflow-hidden" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh', background: '#0f0a06', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
-          {/* Great Wall silhouette background — decorative */}
-          <div className="absolute inset-0 flex items-end justify-center pointer-events-none select-none overflow-hidden" aria-hidden="true" style={{ zIndex: 0, opacity: 0.06 }}>
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 200" preserveAspectRatio="xMidYMid meet" width="100%" style={{ display: 'block' }}>
-              <path d="M0,180 L0,140 L15,140 L15,120 L25,120 L25,110 L35,110 L35,120 L45,120 L45,140 L60,140 Q80,130 100,118 L100,105 L110,105 L110,95 L120,95 L120,85 L130,85 L130,95 L140,95 L140,105 L155,105 Q175,98 195,88 L195,75 L205,75 L205,65 L215,65 L215,55 L225,55 L225,65 L235,65 L235,75 L250,75 Q270,72 290,70 L290,58 L300,58 L300,48 L310,48 L310,38 L320,38 L320,48 L330,48 L330,58 L345,58 Q365,60 385,65 L385,52 L395,52 L395,42 L405,42 L405,32 L415,32 L415,42 L425,42 L425,52 L440,52 Q460,58 480,68 L480,55 L490,55 L490,45 L500,45 L500,35 L510,35 L510,45 L520,45 L520,55 L535,55 Q555,65 575,78 L575,65 L585,65 L585,55 L595,55 L595,45 L605,45 L605,55 L615,55 L615,65 L630,65 Q650,75 670,88 L670,75 L680,75 L680,65 L690,65 L690,55 L700,55 L700,65 L710,65 L710,75 L725,75 Q745,85 765,98 L765,88 L775,88 L775,78 L785,78 L785,90 L800,95 L800,200 L0,200 Z" fill="#c8a87a"/>
-            </svg>
+          <style>{`
+            @keyframes scComplete {
+              0%   { opacity: 0; transform: translateY(-8px) scale(0.97); }
+              100% { opacity: 1; transform: translateY(0) scale(1); }
+            }
+            @keyframes scGlow {
+              0%, 100% { text-shadow: 0 0 0px rgba(200,160,80,0); }
+              50%       { text-shadow: 0 0 18px rgba(200,160,80,0.45); }
+            }
+            @keyframes scFadeUp {
+              from { opacity: 0; transform: translateY(6px); }
+              to   { opacity: 1; transform: translateY(0); }
+            }
+          `}</style>
+
+          {/* Background 完 glyph */}
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none" aria-hidden="true" style={{ zIndex: 0 }}>
+            <span style={{ fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif", fontSize: 'clamp(180px, 45vw, 320px)', color: 'rgba(139,92,246,0.06)', lineHeight: 1, userSelect: 'none' }}>完</span>
           </div>
-          {/* Header */}
-          <div className="px-4 md:px-8 lg:px-10 pt-2 pb-1.5 md:pt-3 md:pb-2 border-b border-amber-900/20 shrink-0 relative z-10">
-            <div className="text-center">
-              <span className="text-violet-300 text-sm md:text-base lg:text-lg font-bold tracking-widest uppercase" style={{ fontFamily: "'Cinzel', serif" }}>Session Complete</span>
+
+          {/* ── Hero celebration block ── */}
+          <div className="px-4 md:px-8 lg:px-10 pt-4 md:pt-6 pb-3 shrink-0 relative z-10">
+            <div className="max-w-lg lg:max-w-2xl mx-auto">
+              {/* "Session Complete!" */}
+              <div className="text-center mb-3" style={{ animation: 'scComplete 0.5s cubic-bezier(0.34,1.56,0.64,1) both' }}>
+                <div className="text-2xl md:text-3xl lg:text-4xl font-black tracking-tight" style={{ fontFamily: "'Cinzel', serif", color: '#c8a050', animation: 'scGlow 2.4s ease-in-out 0.5s infinite' }}>
+                  Session Complete
+                </div>
+              </div>
+
+              {/* Streak + Next review row */}
+              <div className="flex items-center justify-center gap-4 md:gap-6" style={{ animation: 'scFadeUp 0.4s ease-out 0.2s both' }}>
+                {/* Streak */}
+                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg" style={{ background: 'rgba(251,146,60,0.1)', border: '1px solid rgba(251,146,60,0.25)' }}>
+                  <span style={{ fontSize: '18px', lineHeight: 1 }}>🔥</span>
+                  <div>
+                    <span className="text-orange-300 font-black text-base md:text-lg leading-none">{dailyStreak}</span>
+                    <span className="text-orange-400/60 text-[11px] ml-1">{dailyStreak === 1 ? 'day' : 'days'}</span>
+                  </div>
+                </div>
+
+                {/* Divider */}
+                <div style={{ width: '1px', height: '28px', background: 'rgba(200,160,80,0.15)' }} />
+
+                {/* Next review */}
+                {nextReviewIn ? (
+                  <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg" style={{ background: 'rgba(139,92,246,0.08)', border: '1px solid rgba(139,92,246,0.2)' }}>
+                    <span style={{ fontSize: '15px', lineHeight: 1 }}>⏰</span>
+                    <div>
+                      <span className="text-violet-300 font-bold text-base md:text-lg leading-none">{nextReviewIn}</span>
+                      <span className="text-violet-400/50 text-[11px] ml-1">next review</span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg" style={{ background: 'rgba(34,197,94,0.07)', border: '1px solid rgba(34,197,94,0.18)' }}>
+                    <span style={{ fontSize: '15px', lineHeight: 1 }}>✓</span>
+                    <span className="text-green-400/70 text-[11px]">All caught up</span>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
-          <div className="w-full" style={{ height: '1px', background: 'rgba(200,160,80,0.15)' }} />
 
-          {/* Stats bar — pinned below header */}
-          <div className="px-4 md:px-8 lg:px-10 py-2 shrink-0 relative z-10">
-            <div className="max-w-lg lg:max-w-2xl mx-auto flex items-center justify-between px-1">
-              <div className="flex gap-3">
+          {/* ── Stats bar (secondary) ── */}
+          <div className="px-4 md:px-8 lg:px-10 py-1.5 shrink-0 relative z-10" style={{ animation: 'scFadeUp 0.4s ease-out 0.35s both' }}>
+            <div className="max-w-lg lg:max-w-2xl mx-auto flex items-center justify-between px-1 py-1.5 rounded-lg" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(200,160,80,0.1)' }}>
+              <div className="flex gap-3 pl-1">
                 {visionsRatingOptions.map(opt => (
                   <div key={opt.value} className="text-center">
-                    <div className="text-base md:text-lg font-bold" style={{ color: opt.color }}>{ratingCounts[opt.value]}</div>
-                    <div className="text-[9px] text-stone-400">{opt.label}</div>
+                    <div className="text-sm md:text-base font-bold" style={{ color: opt.color }}>{ratingCounts[opt.value]}</div>
+                    <div className="text-[9px] text-stone-500">{opt.label}</div>
                   </div>
                 ))}
               </div>
-              <div className="text-right">
-                <div className="text-xs text-stone-300">Avg <span className="font-bold" style={{ color: '#c8a050' }}>{avgRating}</span><span className="text-stone-400">/5</span></div>
-                <div className="text-[10px] text-stone-300">Got it <span className="text-green-400">{masteredCount}</span>/{visionsResults.length}</div>
+              <div className="text-right pr-1">
+                <div className="text-xs text-stone-400">Avg <span className="font-bold" style={{ color: '#c8a050' }}>{avgRating}</span><span className="text-stone-500">/5</span></div>
+                <div className="text-[10px] text-stone-400">Got it <span className="text-green-400">{masteredCount}</span>/{visionsResults.length}</div>
               </div>
             </div>
           </div>
 
-          {/* Scrollable word list — fills all remaining space between stats and buttons */}
+          {/* ── Scrollable word list ── */}
           <div className="flex-1 overflow-y-auto px-4 md:px-8 lg:px-10 relative z-10" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
             <div className="max-w-lg lg:max-w-2xl mx-auto space-y-1.5 py-1">
               {(() => {
@@ -12905,79 +12989,61 @@ export default function HanziSamurai() {
             </div>
           </div>
 
-          {/* Action buttons — pinned at bottom */}
-          {(() => {
-            // Check if today's queue is fully cleared (daily done state)
-            const remainingQueue = buildDailyQueue(ALL_VOCAB, srsMap, newWordsPerDay);
-            const queueCleared = remainingQueue.dueCount === 0 && remainingQueue.newCount === 0;
-
-            // Compute / update daily streak
-            const today = new Date().toDateString();
-            let streakCount = 1;
-            if (queueCleared) {
-              try {
-                const raw = localStorage.getItem('hanzi_visions_streak');
-                let rec = { lastDate: '', count: 0 };
-                if (raw) rec = JSON.parse(raw);
-                const yesterday = new Date(Date.now() - 86400000).toDateString();
-                if (rec.lastDate === today) {
-                  streakCount = rec.count; // already updated today
-                } else if (rec.lastDate === yesterday) {
-                  streakCount = rec.count + 1;
-                  localStorage.setItem('hanzi_visions_streak', JSON.stringify({ lastDate: today, count: streakCount }));
-                } else {
-                  streakCount = 1;
-                  localStorage.setItem('hanzi_visions_streak', JSON.stringify({ lastDate: today, count: 1 }));
-                }
-              } catch {}
-            }
-
-            if (queueCleared) {
-              return (
-                <div className="px-4 md:px-8 lg:px-10 py-4 shrink-0 relative z-10 text-center">
-                  <div className="max-w-lg lg:max-w-2xl mx-auto">
-                    <p className="text-2xl md:text-3xl mb-1" style={{ lineHeight: 1 }}>
-                      {streakCount >= 7 ? '🔥' : streakCount >= 3 ? '⭐' : '✨'}
-                    </p>
-                    <p className="font-bold text-sm md:text-base mb-0.5" style={{ color: '#c8a050', fontFamily: "'Cinzel', serif", letterSpacing: '0.08em' }}>
-                      You're done for today.
-                    </p>
-                    <p className="text-xs md:text-sm mb-3" style={{ color: '#7a6a52' }}>
-                      Come back tomorrow.{streakCount > 1 ? ` ${streakCount}-day streak.` : ''}
-                    </p>
-                    <button
-                      onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setGameState('menu'); }}
-                      className="px-8 py-2.5 font-medium text-sm transition-all hover:brightness-110"
-                      style={{ background: 'transparent', color: '#78716c', border: '1px solid rgba(120,113,108,0.25)', borderRadius: '6px' }}
-                    >
-                      Back to Menu
-                    </button>
-                  </div>
-                </div>
-              );
-            }
-
-            return (
-              <div className="px-4 md:px-8 lg:px-10 py-2.5 md:py-3 shrink-0 relative z-10">
-                <div className="max-w-lg lg:max-w-2xl mx-auto flex gap-3">
-                  <button
-                    onClick={() => { startDailyVisions(); }}
-                    className="flex-1 py-2.5 md:py-3 font-medium text-sm transition-all hover:brightness-110"
-                    style={{ background: 'transparent', color: '#c8a050', border: '1px solid rgba(200,160,80,0.4)', borderRadius: '6px', fontFamily: "'Cinzel', serif", letterSpacing: '0.05em' }}
-                  >
-                    {remainingQueue.dueCount > 0 ? `${remainingQueue.dueCount} more review${remainingQueue.dueCount !== 1 ? 's' : ''}` : 'Continue'}
-                  </button>
-                  <button
-                    onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setGameState('menu'); }}
-                    className="flex-1 py-2.5 md:py-3 font-medium text-sm transition-all hover:brightness-110"
-                    style={{ background: 'transparent', color: '#78716c', border: '1px solid rgba(120,113,108,0.25)', borderRadius: '6px' }}
-                  >
-                    Back to Menu
-                  </button>
-                </div>
-              </div>
-            );
-          })()}
+          {/* ── Action buttons ── */}
+          <div className="px-4 md:px-8 lg:px-10 py-2.5 md:py-3 shrink-0 relative z-10">
+            <div className="max-w-lg lg:max-w-2xl mx-auto flex gap-3">
+              <button
+                onClick={() => {
+                  if (visionsSmartMix) {
+                    const _smartR = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar });
+                    const _studiedForG = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
+                    const newBatches = injectGrammarBatch(_smartR.batches || [], _studiedForG);
+                    if (!newBatches || newBatches.length === 0) return;
+                    const allCards = [];
+                    const boundaries = [];
+                    let idx = 0;
+                    for (const b of newBatches) {
+                      boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length });
+                      allCards.push(...b.cards);
+                      idx += b.cards.length;
+                    }
+                    setVisionsBatches(boundaries);
+                    setVisionsBatchIndex(0);
+                    setVisionsMode(boundaries[0].mode);
+                    setVisionsCards(allCards);
+                  } else {
+                    const skillKey = visionsMode === 'activeRecall' ? 'recall' : visionsMode === 'listening' ? 'listening' : 'recognition';
+                    const { cards } = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, skillKey);
+                    if (cards.length === 0) return;
+                    setVisionsCards(cards);
+                  }
+                  setVisionsIndex(0);
+                  setVisionsFlipped(false);
+                  setVisionsTransitioning(false);
+                  setVisionsResults([]);
+                  visionsAutoPlayRef.current = -1;
+                  visionsCardStartRef.current = Date.now();
+                }}
+                className="flex-1 py-2.5 md:py-3 font-medium text-sm transition-all hover:brightness-110"
+                style={{ background: 'transparent', color: '#c8a050', border: '1px solid rgba(200,160,80,0.4)', borderRadius: '6px', fontFamily: "'Cinzel', serif", letterSpacing: '0.05em' }}
+              >
+                Practice Again
+              </button>
+              <button
+                onClick={() => {
+                  saveGame(stageNum, srsMap);
+                  setVisionsMode(null);
+                  setVisionsSmartMix(false);
+                  setVisionsBatches(null);
+                  setGameState('menu');
+                }}
+                className="flex-1 py-2.5 md:py-3 font-bold text-sm transition-all hover:brightness-110"
+                style={{ background: 'rgba(200,160,80,0.08)', color: '#c8a050', border: '1px solid rgba(200,160,80,0.35)', borderRadius: '6px' }}
+              >
+                Done for Today
+              </button>
+            </div>
+          </div>
         </div>
       );
     }

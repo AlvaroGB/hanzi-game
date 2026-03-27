@@ -140,3 +140,36 @@ export const clearSave = () => {
     deleteCloudSave(auth.currentUser.uid).catch(e => console.warn('Cloud delete failed:', e));
   }
 };
+
+// ── Daily streak helpers ──────────────────────────────────────
+const STREAK_KEY = 'hanzi_daily_streak';
+
+export const loadDailyStreak = () => {
+  try {
+    const raw = localStorage.getItem(STREAK_KEY);
+    if (!raw) return { streak: 0, lastDate: null };
+    return JSON.parse(raw);
+  } catch { return { streak: 0, lastDate: null }; }
+};
+
+// Call once at the end of a study session.
+// Returns the new streak value.
+export const touchDailyStreak = () => {
+  const today = new Date().toISOString().slice(0, 10); // 'YYYY-MM-DD'
+  const { streak, lastDate } = loadDailyStreak();
+
+  let newStreak;
+  if (lastDate === today) {
+    // Already counted today
+    newStreak = streak || 1;
+  } else if (lastDate === new Date(Date.now() - 86400000).toISOString().slice(0, 10)) {
+    // Studied yesterday → extend streak
+    newStreak = (streak || 0) + 1;
+  } else {
+    // Gap → reset
+    newStreak = 1;
+  }
+
+  try { localStorage.setItem(STREAK_KEY, JSON.stringify({ streak: newStreak, lastDate: today })); } catch {}
+  return newStreak;
+};
