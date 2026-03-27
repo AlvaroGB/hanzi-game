@@ -60,7 +60,7 @@ const FeedbackRow = ({ value, label, color, desc }) => (
     <div className="rounded-lg px-3 py-1.5 text-center min-w-[72px]" style={{ background: `${color}14`, border: `1px solid ${color}35` }}>
       <span className="text-sm font-bold" style={{ color }}>{label}</span>
     </div>
-    <p className="text-xs leading-snug flex-1" style={{ color: C.text }}>{desc}</p>
+    <p className="text-xs leading-relaxed flex-1" style={{ color: C.text }}>{desc}</p>
   </div>
 );
 
@@ -106,7 +106,7 @@ export default function GuideScreen({ onClose }) {
         style={{ background: 'rgba(18,13,7,0.97)', borderBottom: `1px solid ${C.border}`, backdropFilter: 'blur(8px)' }}>
         <div>
           <h1 className="font-bold text-base tracking-widest" style={{ color: C.goldLight, fontFamily: 'Cinzel, serif' }}>Guide</h1>
-          <p className="text-[10px] tracking-wider" style={{ color: C.textDim }}>HanziSamurai • Reference</p>
+          <p className="text-xs tracking-wider" style={{ color: C.textDim }}>HanziSamurai • Reference</p>
         </div>
         <button
           onClick={onClose}
@@ -128,7 +128,7 @@ export default function GuideScreen({ onClose }) {
           ══════════════════════════════════════════ */}
           <div className="text-center mb-8">
             <div style={{ fontSize: '40px', marginBottom: '12px' }}>⚔️</div>
-            <h2 className="text-xl font-bold mb-2" style={{ color: C.goldLight, fontFamily: 'Cinzel, serif' }}>
+            <h2 className="text-2xl md:text-3xl font-bold mb-2" style={{ color: C.goldLight, fontFamily: 'Cinzel, serif' }}>
               HanziSamurai
             </h2>
             <p className="text-sm leading-relaxed mb-4" style={{ color: C.text }}>
@@ -143,7 +143,7 @@ export default function GuideScreen({ onClose }) {
               <SkillBadge skill="Phonetics"   color={C.orange} icon="🔤" />
               <SkillBadge skill="Writing"     color={C.green}  icon="🖊️" />
             </div>
-            <p className="text-[11px] leading-relaxed" style={{ color: C.textDim }}>
+            <p className="text-xs leading-relaxed" style={{ color: C.textDim }}>
               You can know a word in one dimension and still struggle in another. The system tracks each skill independently so reviews are always targeted.
             </p>
           </div>
@@ -216,7 +216,7 @@ export default function GuideScreen({ onClose }) {
               <Row icon="🖊️" title="Character Writing" titleColor={C.green}
                 desc="Trace strokes in the correct order. Accuracy and stroke sequence both matter — this feeds your Writing skill score." />
             </Card>
-            <p className="text-[11px] leading-relaxed" style={{ color: C.textDim }}>
+            <p className="text-xs leading-relaxed" style={{ color: C.textDim }}>
               Choose a Spice level when entering Forge — higher spice introduces more unfamiliar grammar patterns and longer sentences.
             </p>
           </div>

@@ -198,10 +198,21 @@ export default function MainMenu({
 
       {/* Layered background — warm rice paper with ink wash atmosphere */}
       <div className="absolute inset-0 pointer-events-none">
-        {/* Amber glow — top center */}
-        <div className="absolute" style={{ width: '70%', height: '55%', top: '-5%', left: '15%', background: 'radial-gradient(ellipse, rgba(180,120,40,0.07) 0%, transparent 70%)' }} />
+        {/* Base warm gradient */}
+        <div className="absolute inset-0" style={{ background: 'linear-gradient(135deg, #3d2418 0%, #2a1a12 35%, #1f1510 65%, #2d1c14 100%)' }} />
+        {/* Vermilion accent wash — top right */}
+        <div className="absolute" style={{ width: '70%', height: '80%', top: '-15%', right: '-10%', background: 'radial-gradient(ellipse, rgba(180,50,30,0.12) 0%, transparent 65%)', transform: 'rotate(-15deg)' }} />
+        {/* Gold accent wash — bottom left */}
+        <div className="absolute" style={{ width: '50%', height: '60%', bottom: '-10%', left: '-5%', background: 'radial-gradient(ellipse, rgba(200,160,50,0.08) 0%, transparent 60%)' }} />
+        {/* Subtle paper texture noise */}
+        <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg viewBox=\'0 0 256 256\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'n\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.9\' numOctaves=\'4\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23n)\' opacity=\'1\'/%3E%3C/svg%3E")' }} />
+        {/* Vertical ink stroke decorations */}
+        <div className="absolute opacity-[0.04]" style={{ width: '2px', height: '40%', top: '30%', left: '8%', background: 'linear-gradient(to bottom, transparent, #c8a050, transparent)' }} />
+        <div className="absolute opacity-[0.03]" style={{ width: '1px', height: '50%', top: '20%', right: '12%', background: 'linear-gradient(to bottom, transparent, #a06030, transparent)' }} />
+        {/* Circular seal/chop watermark */}
+        <div className="absolute opacity-[0.025]" style={{ width: '180px', height: '180px', bottom: '10%', right: '8%', border: '3px solid #b03020', borderRadius: '50%' }} />
         {/* Subtle vignette */}
-        <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at 50% 40%, transparent 45%, rgba(0,0,0,0.45) 100%)' }} />
+        <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at 50% 40%, transparent 45%, rgba(0,0,0,0.4) 100%)' }} />
       </div>
 
       {/* Top-right utility buttons — settings, news, feedback */}
@@ -256,16 +267,17 @@ export default function MainMenu({
               fontSize: 'clamp(2.8rem, 16vw, 4.5rem)',
               lineHeight: 1.05,
               color: '#e8c868',
-              textShadow: '0 0 40px rgba(180,120,40,0.4)',
+              textShadow: '0 0 28px rgba(200,160,40,0.8), 0 0 56px rgba(200,160,40,0.35), 0 2px 6px rgba(0,0,0,0.9)',
               letterSpacing: '0.1em',
               fontWeight: 700,
             }}>汉字侠</h1>
           )}
           <div style={{ width: '120px', height: '1px', background: 'rgba(200,140,40,0.2)', margin: '8px auto 6px' }} />
           <p style={{
-            fontSize: '9px',
+            fontFamily: '"Cinzel", serif',
+            fontSize: 'clamp(9px, 2.5vw, 11px)',
             letterSpacing: '0.28em',
-            color: 'rgba(180,140,60,0.45)',
+            color: '#7a6040',
             textTransform: 'uppercase',
           }}>Master Chinese. One character at a time.</p>
 
@@ -360,13 +372,13 @@ export default function MainMenu({
               <span style={{
                 display: 'block',
                 fontFamily: "'Cinzel', serif",
-                fontSize: '20px',
+                fontSize: 'clamp(18px, 1.6vw, 24px)',
                 fontWeight: 700,
                 letterSpacing: '0.14em',
                 color: canEndless ? '#d4a030' : '#5a3a10',
                 marginBottom: '4px',
               }}>VISIONS</span>
-              <span style={{ display: 'block', fontSize: '12px', color: canEndless ? '#9a7428' : '#3a2808', letterSpacing: '0.04em' }}>
+              <span style={{ display: 'block', fontSize: 'clamp(11px, 1.4vw, 14px)', color: canEndless ? '#9a7428' : '#3a2808', letterSpacing: '0.04em' }}>
                 {canEndless
                   ? (dueCount > 0 ? `Daily practice · ${dueCount} due` : 'Daily practice')
                   : `🔒 ${15 - studiedWords} more words to unlock`}
@@ -404,13 +416,13 @@ export default function MainMenu({
               <span style={{
                 display: 'block',
                 fontFamily: "'Cinzel', serif",
-                fontSize: '16px',
+                fontSize: 'clamp(15px, 1.3vw, 20px)',
                 fontWeight: 700,
                 letterSpacing: '0.14em',
                 color: canForge ? '#6888c0' : '#323850',
                 marginBottom: '3px',
               }}>FORGE</span>
-              <span style={{ display: 'block', fontSize: '11px', color: canForge ? '#4a5e88' : '#252d40', letterSpacing: '0.04em' }}>
+              <span style={{ display: 'block', fontSize: 'clamp(10px, 1.2vw, 13px)', color: canForge ? '#4a5e88' : '#252d40', letterSpacing: '0.04em' }}>
                 {canForge ? 'Character writing' : `🔒 ${50 - studiedWords} more words to unlock`}
               </span>
               {!canForge && (
