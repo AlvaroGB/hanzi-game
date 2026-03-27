@@ -8828,8 +8828,8 @@ export default function HanziSamurai() {
         ) : null}
 
         {/* ── MAIN CONTENT — single centered column ── */}
-        <div className="relative z-10 flex flex-col items-center w-full flex-1 overflow-y-auto" style={{ paddingTop: 'max(52px, calc(48px + env(safe-area-inset-top, 0px)))', paddingBottom: 'max(56px, calc(52px + env(safe-area-inset-bottom, 0px)))', paddingLeft: '20px', paddingRight: '52px' }}>
-          <div className="flex flex-col items-center w-full" style={{ maxWidth: '380px' }}>
+        <div className="relative z-10 flex flex-col items-center w-full flex-1 overflow-y-auto" style={{ paddingTop: 'max(52px, calc(48px + env(safe-area-inset-top, 0px)))', paddingBottom: 'max(56px, calc(52px + env(safe-area-inset-bottom, 0px)))', paddingLeft: '24px', paddingRight: '60px' }}>
+          <div className="flex flex-col items-center w-full max-w-sm md:max-w-md lg:max-w-lg">
 
             {/* ── Title ── */}
             <div className="text-center" style={{ marginBottom: streakCount > 0 || studiedWords > 0 ? '20px' : '32px' }}>
@@ -8922,7 +8922,7 @@ export default function HanziSamurai() {
             {/* ── Forge — secondary ── */}
             <div className="w-full" style={{ marginTop: '10px' }}>
               <button
-                onClick={menuAction(() => { if (!canForge) return; setGameState('forgeSpiceSelect'); })}
+                onClick={menuAction(() => { if (!canForge) return; setGameState('forge'); })}
                 className="w-full text-left rounded-lg"
                 style={{
                   background: canForge ? 'linear-gradient(135deg, #0c1828, #0e1e38)' : '#080e18',
