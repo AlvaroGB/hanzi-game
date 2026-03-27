@@ -255,108 +255,59 @@ export default function MainMenu({
       ) : null}
 
       {/* ====== MAIN CONTENT ====== */}
-      <div className="relative z-10 flex flex-col items-center w-full max-w-[440px] lg:max-w-[520px] px-5 gap-4">
+      <div className="relative z-10 flex flex-col items-center w-full max-w-[440px] px-5 gap-4 md:gap-5">
 
-        {/* ── Branding ── */}
-        <div className="flex flex-col items-center text-center">
+        {/* ── HERO ── */}
+        <div className="flex flex-col items-center text-center gap-2">
           {fontReady && (
             <h1 style={{
-              fontFamily: '"Zhi Mang Xing", cursive',
-              fontSize: 'clamp(90px, 22vw, 120px)',
-              lineHeight: 0.95,
-              color: '#edd060',
-              textShadow: '0 0 25px rgba(240,185,40,1), 0 0 60px rgba(210,150,30,0.7), 0 0 120px rgba(180,110,20,0.35), 0 3px 10px rgba(0,0,0,0.95)',
-              letterSpacing: '0.05em',
-              marginBottom: '10px',
+              fontFamily: '"Cinzel", serif',
+              fontSize: 'clamp(2.5rem, 14vw, 4rem)',
+              lineHeight: 1.05,
+              color: '#e8c868',
+              textShadow: '0 0 28px rgba(200,160,40,0.8), 0 0 56px rgba(200,160,40,0.35), 0 2px 6px rgba(0,0,0,0.9)',
+              letterSpacing: '0.08em',
+              fontWeight: 700,
             }}>汉字侠</h1>
           )}
           <p style={{
             fontFamily: '"Cinzel", serif',
-            fontSize: '12px',
-            letterSpacing: '0.42em',
-            color: '#8a6835',
+            fontSize: '10px',
+            letterSpacing: '0.28em',
+            color: '#7a6040',
             textTransform: 'uppercase',
-            marginBottom: '14px',
-          }}>Hanzi Samurai</p>
-          <div style={{ width: '100px', height: '1px', background: 'linear-gradient(90deg, transparent, #7a5a28, transparent)', marginBottom: '14px' }} />
+            marginTop: '2px',
+          }}>Master Chinese. One character at a time.</p>
 
-          {/* Streak + Due count */}
+          {/* Streak + Due badges — only when non-zero */}
           {(streak.count > 0 || dueCount > 0) && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '10px', background: 'rgba(0,0,0,0.25)', borderRadius: '999px', padding: '6px 20px', border: '1px solid rgba(100,75,40,0.3)' }}>
+            <div className="flex items-center gap-2 mt-1">
               {streak.count > 0 && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                  <span style={{ fontSize: '14px', lineHeight: 1 }}>🔥</span>
-                  <span style={{ fontSize: '13px', color: '#e8a030', fontFamily: "'Cinzel', serif", fontWeight: 700 }}>{streak.count}</span>
-                  <span style={{ fontSize: '10px', color: '#6a5035' }}>{streak.count === 1 ? 'day' : 'days'}</span>
-                </div>
-              )}
-              {streak.count > 0 && dueCount > 0 && (
-                <div style={{ width: '1px', height: '13px', background: '#3a2a1a' }} />
+                <span style={{
+                  background: 'rgba(200,100,30,0.14)',
+                  border: '1px solid rgba(200,100,30,0.28)',
+                  borderRadius: '999px',
+                  padding: '3px 12px',
+                  fontSize: '11px',
+                  color: '#d4884a',
+                  letterSpacing: '0.04em',
+                  fontFamily: "'Cinzel', serif",
+                }}>🔥 {streak.count} {streak.count === 1 ? 'day' : 'days'}</span>
               )}
               {dueCount > 0 && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                  <span style={{ fontSize: '11px', lineHeight: 1, opacity: 0.7 }}>牌</span>
-                  <span style={{ fontSize: '13px', color: '#9a88c8', fontFamily: "'Cinzel', serif", fontWeight: 700 }}>{dueCount}</span>
-                  <span style={{ fontSize: '10px', color: '#6a5035' }}>due</span>
-                </div>
+                <span style={{
+                  background: 'rgba(100,80,180,0.14)',
+                  border: '1px solid rgba(100,80,180,0.28)',
+                  borderRadius: '999px',
+                  padding: '3px 12px',
+                  fontSize: '11px',
+                  color: '#9a88c8',
+                  letterSpacing: '0.04em',
+                  fontFamily: "'Cinzel', serif",
+                }}>⚡ {dueCount} due</span>
               )}
             </div>
           )}
-
-          {/* Motivational unlock line */}
-          {(() => {
-            if (studiedWords < 15) {
-              return <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '6px', letterSpacing: '0.05em' }}>Only {15 - studiedWords} meanings left to unlock Visions!</p>;
-            }
-            if (studiedWords < 50) {
-              return <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '6px', letterSpacing: '0.05em' }}>Only {50 - studiedWords} meanings left to unlock Forge!</p>;
-            }
-            const hsk1Total = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 1).length;
-            const hsk1Studied = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 1 && srsMap[v.id]?.lastSeen > 0).length;
-            if (hsk1Studied < hsk1Total) {
-              return <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '6px', letterSpacing: '0.05em' }}>{hsk1Total - hsk1Studied} word{(hsk1Total - hsk1Studied) !== 1 ? 's' : ''} left to complete HSK 1</p>;
-            }
-            const hsk2Total = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 2).length;
-            const hsk2Studied = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 2 && srsMap[v.id]?.lastSeen > 0).length;
-            if (hsk2Studied < hsk2Total) {
-              return <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '6px', letterSpacing: '0.05em' }}>{hsk2Total - hsk2Studied} word{(hsk2Total - hsk2Studied) !== 1 ? 's' : ''} left to complete HSK 2</p>;
-            }
-            const hsk3Total = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 3).length;
-            const hsk3Studied = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 3 && srsMap[v.id]?.lastSeen > 0).length;
-            if (hsk3Studied < hsk3Total) {
-              return <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '6px', letterSpacing: '0.05em' }}>{hsk3Total - hsk3Studied} word{(hsk3Total - hsk3Studied) !== 1 ? 's' : ''} left to complete HSK 3</p>;
-            }
-            return <p style={{ fontSize: '11px', color: '#e8c868', marginTop: '6px', letterSpacing: '0.05em' }}>HSK 1–3 Complete!</p>;
-          })()}
-
-          {/* Skill gap insight — shown once ≥10 words studied */}
-          {studiedWords >= 10 && (() => {
-            const profile = computeSkillProfile(srsMap);
-            if (!profile.weakestSkill) return null;
-            const SKILL_DRILL = {
-              recall: 'Recall drills',
-              recognition: 'Recognition drills',
-              listening: 'Listening drills',
-              production: 'Fill the Gap drills',
-              phonetics: 'Phonetics drills',
-              writing: 'Char Breakdown drills',
-            };
-            const SKILL_LABEL = {
-              recall: 'Recall', recognition: 'Recognition', listening: 'Listening',
-              production: 'Production', phonetics: 'Phonetics', writing: 'Writing',
-            };
-            const tested = ['recall', 'recognition', 'listening', 'production', 'phonetics', 'writing'].filter(s => profile[s] > 0);
-            const isBalanced = tested.length >= 3 &&
-              Math.max(...tested.map(s => profile[s])) - Math.min(...tested.map(s => profile[s])) < 0.15;
-            if (isBalanced) {
-              return <p style={{ fontSize: '11px', color: '#4a8a4a', marginTop: '8px', letterSpacing: '0.04em' }}>Great balance across all skills — keep it up!</p>;
-            }
-            return (
-              <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '8px', letterSpacing: '0.04em' }}>
-                {SKILL_LABEL[profile.weakestSkill]} is your weakest skill — today&apos;s session prioritizes {SKILL_DRILL[profile.weakestSkill]}.
-              </p>
-            );
-          })()}
         </div>
 
         {/* ── Visions — primary CTA ── */}
@@ -403,27 +354,33 @@ export default function MainMenu({
           disabled={!canEndless}
           className="w-full text-left rounded-2xl transition-all hover:brightness-110 active:scale-[0.98] relative overflow-hidden"
           style={{
-            padding: '24px 22px',
+            minHeight: '120px',
+            padding: '22px 24px',
             background: canEndless
-              ? 'linear-gradient(135deg, #3e2070 0%, #2b1652 50%, #1e1040 100%)'
-              : '#161020',
-            border: canEndless ? '1px solid rgba(160,100,245,0.45)' : '1px solid #2a1a40',
-            boxShadow: canEndless ? '0 6px 36px rgba(120,60,210,0.32), inset 0 1px 0 rgba(200,150,255,0.09)' : 'none',
+              ? 'linear-gradient(135deg, #3d2808 0%, #271606 55%, #170e04 100%)'
+              : '#110c06',
+            border: canEndless ? '1px solid rgba(200,140,40,0.38)' : '1px solid #221608',
+            boxShadow: canEndless ? '0 4px 28px rgba(160,100,20,0.22), inset 0 1px 0 rgba(220,170,60,0.07)' : 'none',
             cursor: canEndless ? 'pointer' : 'not-allowed',
           }}
         >
-          {/* Atmospheric glow */}
-          {canEndless && <div aria-hidden="true" style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at 20% 50%, rgba(140,80,250,0.11) 0%, transparent 65%)', pointerEvents: 'none' }} />}
-          {/* Ghost character art */}
-          {canEndless && fontReady && <div aria-hidden="true" style={{ position: 'absolute', right: '14px', top: '50%', transform: 'translateY(-50%)', fontSize: '100px', lineHeight: 1, color: 'rgba(190,130,255,0.055)', fontFamily: "'Noto Serif SC', serif", pointerEvents: 'none', userSelect: 'none' }}>幻</div>}
-          <span className="block font-bold mb-2 relative" style={{ color: canEndless ? '#d8b8ff' : '#7060a0', fontFamily: "'Cinzel', serif", letterSpacing: '0.04em', fontSize: '20px' }}>🔮 Visions</span>
-          <span className="block text-sm font-normal relative" style={{ color: canEndless ? '#9a78cc' : '#50407a', lineHeight: 1.55 }}>Multi-dimensional review — recall, listening & recognition</span>
+          {canEndless && <div aria-hidden="true" style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at 15% 50%, rgba(180,110,20,0.10) 0%, transparent 60%)', pointerEvents: 'none' }} />}
+          {canEndless && fontReady && <div aria-hidden="true" style={{ position: 'absolute', right: '16px', top: '50%', transform: 'translateY(-50%)', fontSize: '96px', lineHeight: 1, color: 'rgba(200,150,40,0.06)', fontFamily: "'Noto Serif SC', serif", pointerEvents: 'none', userSelect: 'none' }}>幻</div>}
+          <span className="block font-bold mb-1.5 relative" style={{
+            fontFamily: "'Cinzel', serif",
+            fontSize: '22px',
+            letterSpacing: '0.12em',
+            color: canEndless ? '#d4a030' : '#5a3a10',
+          }}>VISIONS</span>
+          <span className="block text-sm relative" style={{ color: canEndless ? '#9a7428' : '#3a2808', letterSpacing: '0.04em', lineHeight: 1.5 }}>
+            Daily practice{canEndless && dueCount > 0 ? ` · ${dueCount} card${dueCount !== 1 ? 's' : ''} due` : ''}
+          </span>
           {!canEndless && (
             <div className="relative mt-3">
-              <div style={{ background: '#1e1430', borderRadius: '3px', height: '3px', overflow: 'hidden' }}>
+              <div style={{ background: '#1a1006', borderRadius: '3px', height: '3px', overflow: 'hidden' }}>
                 <div style={{ width: `${Math.min((studiedWords / 15) * 100, 100)}%`, background: '#c8a050', borderRadius: '3px', height: '100%' }} />
               </div>
-              <span className="block font-normal mt-1" style={{ fontSize: '10px', color: '#7a6a55' }}>🔒 {15 - studiedWords} more words to unlock</span>
+              <span className="block mt-1" style={{ fontSize: '10px', color: '#6a5030', letterSpacing: '0.04em' }}>🔒 {15 - studiedWords} more words to unlock</span>
             </div>
           )}
         </button>
@@ -437,49 +394,52 @@ export default function MainMenu({
           disabled={!canForge}
           className="w-full text-left rounded-xl transition-all hover:brightness-110 active:scale-[0.98]"
           style={{
-            padding: '15px 18px',
-            background: canForge ? 'linear-gradient(135deg, #162240 0%, #101830 100%)' : '#0e121c',
-            border: canForge ? '1px solid rgba(72,112,195,0.45)' : '1px solid #1e2840',
-            boxShadow: canForge ? '0 4px 20px rgba(50,90,160,0.2)' : 'none',
+            minHeight: '80px',
+            padding: '14px 20px',
+            background: canForge ? '#0d1622' : '#090e18',
+            border: canForge ? '1px solid rgba(60,90,160,0.42)' : '1px solid #181e2e',
             cursor: canForge ? 'pointer' : 'not-allowed',
           }}
         >
-          <span className="block font-bold mb-1" style={{ color: canForge ? '#a8bce8' : '#506080', fontFamily: "'Cinzel', serif", letterSpacing: '0.04em', fontSize: '15px' }}>⚒️ Forge</span>
-          <span className="block text-xs font-normal" style={{ color: canForge ? '#6878a8' : '#3a4860', lineHeight: 1.5 }}>Build real sentences — move from knowing words to using them</span>
+          <span className="block font-bold mb-0.5" style={{
+            fontFamily: "'Cinzel', serif",
+            fontSize: '16px',
+            letterSpacing: '0.14em',
+            color: canForge ? '#6888c0' : '#323850',
+          }}>FORGE</span>
+          <span className="block text-xs" style={{ color: canForge ? '#4a5e88' : '#252d40', letterSpacing: '0.04em' }}>Character writing</span>
           {!canForge && (
-            <div className="mt-2.5">
-              <div style={{ background: '#14181e', borderRadius: '3px', height: '3px', overflow: 'hidden' }}>
-                <div style={{ width: `${Math.min((studiedWords / 50) * 100, 100)}%`, background: '#c8a050', borderRadius: '3px', height: '100%' }} />
+            <div className="mt-2">
+              <div style={{ background: '#0c1220', borderRadius: '3px', height: '2px', overflow: 'hidden' }}>
+                <div style={{ width: `${Math.min((studiedWords / 50) * 100, 100)}%`, background: '#3a5090', borderRadius: '3px', height: '100%' }} />
               </div>
-              <span className="block font-normal mt-1" style={{ fontSize: '10px', color: '#6a5a45' }}>🔒 {50 - studiedWords} more words to unlock</span>
+              <span className="block mt-1" style={{ fontSize: '10px', color: '#323850', letterSpacing: '0.04em' }}>🔒 {50 - studiedWords} more words to unlock</span>
             </div>
           )}
         </button>
 
-        {/* ── Library — elegant pill ── */}
+        {/* ── LIBRARY — tertiary row ── */}
         <button
           onClick={menuAction(() => setGameState('vocabulary'))}
-          className="flex items-center gap-2 transition-all hover:brightness-110 active:scale-[0.98]"
+          className="w-full flex items-center gap-3 transition-all hover:opacity-80 active:scale-[0.98]"
           style={{
-            background: 'rgba(40,110,65,0.12)',
-            border: '1px solid rgba(80,160,100,0.25)',
-            borderRadius: '999px',
-            color: '#72b886',
-            fontSize: '13px',
+            minHeight: '44px',
+            padding: '8px 14px',
+            background: 'transparent',
+            border: 'none',
             cursor: 'pointer',
-            padding: '8px 28px',
-            letterSpacing: '0.07em',
-            fontFamily: "'Cinzel', serif",
           }}
         >
-          📚 Library
+          <span style={{ fontSize: '17px', lineHeight: 1 }}>📚</span>
+          <span style={{ flex: 1, textAlign: 'left', fontSize: '13px', color: '#7a6a50', letterSpacing: '0.05em' }}>Browse vocabulary</span>
+          <span style={{ fontSize: '16px', color: '#4a3a28' }}>›</span>
         </button>
 
         {/* ── Support the Developer ── */}
         <button
           onClick={() => setShowExternalLinkConfirm(true)}
-          className="lg:opacity-30 transition-all hover:opacity-80"
-          style={{ background: 'none', border: 'none', color: 'rgba(200,160,80,0.8)', fontSize: '10px', letterSpacing: '0.08em', cursor: 'pointer', padding: '2px 0' }}
+          className="transition-all hover:opacity-80"
+          style={{ background: 'none', border: 'none', color: 'rgba(90,70,40,0.55)', fontSize: '10px', letterSpacing: '0.08em', cursor: 'pointer', padding: '2px 0' }}
         >
           Support the Developer
         </button>
