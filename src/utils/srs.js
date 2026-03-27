@@ -323,6 +323,38 @@ const BONUS_PRIMARY_CAP    = 8;
 const BONUS_SECONDARY_CAP  = 6;
 const MIN_BONUS_ELIGIBLE   = 3;
 
+// ── Skill → preferred drill type mapping ──
+// Used to bias card ordering so words with a given weakest skill surface first
+// in the drill slot that exercises that skill.
+export const drillTypeForSkill = {
+  recall:      'activeRecall',
+  recognition: 'recognition',
+  listening:   'listening',
+  production:  'production',
+  writing:     'writing',
+  phonetics:   'phonetics',
+};
+
+// Returns the skill name with the lowest SRS interval among studied skills,
+// or null if the word has no SRS entry or hasn't been studied yet.
+// A skill is "studied" when it has at least one repetition recorded.
+export const getWeakestSkill = (wordId, srsMap) => {
+  const entry = srsMap[wordId];
+  if (!entry) return null;
+  const skills = Object.keys(drillTypeForSkill);
+  let weakest = null;
+  let lowestInterval = Infinity;
+  for (const skill of skills) {
+    const card = entry[skill];
+    if (!card || (card.repetitions || 0) === 0) continue;
+    if (card.interval < lowestInterval) {
+      lowestInterval = card.interval;
+      weakest = skill;
+    }
+  }
+  return weakest;
+};
+
 // Build one bonus batch for the given drill type.
 // The card pool is sorted most-overdue-first for srsMap-backed skills.
 // Returns { skill, mode, cards } or null if not enough eligible cards.
@@ -345,9 +377,10 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
           const wCard = getSkillCard(srsMap[v.id], 'writing');
           const overdueDays = wCard.lastSeen === 0 ? 9999 : (now - (wCard.nextReview || 0)) / 86400000;
           const isRadical = radicalKeys.has(v.hanzi);
-          return { v, complexity: complexityScore(v) - (isRadical ? 5 : 0), overdueDays };
+          const weakSkillBonus = getWeakestSkill(v.id, srsMap) === 'writing' ? 1 : 0;
+          return { v, complexity: complexityScore(v) - (isRadical ? 5 : 0), overdueDays, weakSkillBonus };
         })
-        .sort((a, b) => a.complexity !== b.complexity ? a.complexity - b.complexity : b.overdueDays - a.overdueDays)
+        .sort((a, b) => (b.weakSkillBonus - a.weakSkillBonus) || (a.complexity !== b.complexity ? a.complexity - b.complexity : b.overdueDays - a.overdueDays))
         .slice(0, cap);
       if (pool.length === 0) return null;
       return { skill: 'writing', mode: 'writing', cards: pool.map(s => ({ ...s.v, _drillType: 'writing' })) };
@@ -403,9 +436,9 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
         .filter(v => !coreIds.has(v.id))
         .map(v => {
           const card = getSkillCard(srsMap[v.id], 'production');
-          return { v, overdueDays: (now - (card.nextReview || 0)) / 86400000 };
+          return { v, overdueDays: (now - (card.nextReview || 0)) / 86400000, weakSkillBonus: getWeakestSkill(v.id, srsMap) === 'production' ? 1 : 0 };
         })
-        .sort((a, b) => b.overdueDays - a.overdueDays)
+        .sort((a, b) => (b.weakSkillBonus - a.weakSkillBonus) || (b.overdueDays - a.overdueDays))
         .slice(0, cap);
       if (pool.length === 0) return null;
       return { skill: 'production', mode: 'activeRecall', cards: pool.map(s => s.v).sort(() => Math.random() - 0.5) };
@@ -416,8 +449,8 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
       const { exampleSentences } = drillData;
       const pool = studied
         .filter(v => !coreIds.has(v.id) && exampleSentences[v.id]?.some(s => s.zh.includes(v.hanzi) && s.zh.length >= 4))
-        .map(v => ({ v, overdueDays: (now - (getSkillCard(srsMap[v.id], 'recall').nextReview || 0)) / 86400000 }))
-        .sort((a, b) => b.overdueDays - a.overdueDays)
+        .map(v => ({ v, overdueDays: (now - (getSkillCard(srsMap[v.id], 'recall').nextReview || 0)) / 86400000, weakSkillBonus: getWeakestSkill(v.id, srsMap) === 'recall' ? 1 : 0 }))
+        .sort((a, b) => (b.weakSkillBonus - a.weakSkillBonus) || (b.overdueDays - a.overdueDays))
         .slice(0, cap);
       if (pool.length === 0) return null;
       const cards = pool.map(s => {
@@ -439,8 +472,8 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
       const { wordBreakdown } = drillData;
       const pool = studied
         .filter(v => !coreIds.has(v.id) && v.hanzi.length >= 2 && wordBreakdown[v.hanzi]?.length >= 2)
-        .map(v => ({ v, overdueDays: (now - (getSkillCard(srsMap[v.id], 'recognition').nextReview || 0)) / 86400000 }))
-        .sort((a, b) => b.overdueDays - a.overdueDays)
+        .map(v => ({ v, overdueDays: (now - (getSkillCard(srsMap[v.id], 'recognition').nextReview || 0)) / 86400000, weakSkillBonus: getWeakestSkill(v.id, srsMap) === 'recognition' ? 1 : 0 }))
+        .sort((a, b) => (b.weakSkillBonus - a.weakSkillBonus) || (b.overdueDays - a.overdueDays))
         .slice(0, cap);
       if (pool.length === 0) return null;
       const cards = pool.map(s => {
@@ -456,8 +489,8 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
       const { antonymMap, vocabById } = drillData;
       const pool = studied
         .filter(v => !coreIds.has(v.id) && antonymMap.has(v.id) && antonymMap.get(v.id).some(id => srsMap[id]?.lastSeen > 0))
-        .map(v => ({ v, overdueDays: (now - (getSkillCard(srsMap[v.id], 'recognition').nextReview || 0)) / 86400000 }))
-        .sort((a, b) => b.overdueDays - a.overdueDays)
+        .map(v => ({ v, overdueDays: (now - (getSkillCard(srsMap[v.id], 'recognition').nextReview || 0)) / 86400000, weakSkillBonus: getWeakestSkill(v.id, srsMap) === 'recognition' ? 1 : 0 }))
+        .sort((a, b) => (b.weakSkillBonus - a.weakSkillBonus) || (b.overdueDays - a.overdueDays))
         .slice(0, cap);
       if (pool.length === 0) return null;
       const cards = pool.map(s => {
@@ -479,8 +512,8 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
           if (mwKeys[0] === 'ge' && Math.random() > 0.1) return false;
           return true;
         })
-        .map(v => ({ v, overdueDays: (now - (getSkillCard(srsMap[v.id], 'recognition').nextReview || 0)) / 86400000 }))
-        .sort((a, b) => b.overdueDays - a.overdueDays)
+        .map(v => ({ v, overdueDays: (now - (getSkillCard(srsMap[v.id], 'recognition').nextReview || 0)) / 86400000, weakSkillBonus: getWeakestSkill(v.id, srsMap) === 'recognition' ? 1 : 0 }))
+        .sort((a, b) => (b.weakSkillBonus - a.weakSkillBonus) || (b.overdueDays - a.overdueDays))
         .slice(0, cap);
       if (pool.length === 0) return null;
       return { skill: 'recognition', mode: 'measureWord', cards: pool.map(s => ({ ...s.v, _drillType: 'measureWord', _mwAnswer: mwDefs[nounMW[s.v.hanzi][0]] })) };
@@ -560,7 +593,8 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
           const entry = srsMap[v.id];
           const overdueDays = (now - (getSkillCard(entry, 'recognition').nextReview || 0)) / 86400000;
           const confusedBonus = (isMultiEntry(entry) && Object.values(entry.confusedWith || {}).some(c => c >= 1)) ? 4 : 0;
-          return { v, score: overdueDays + confusedBonus };
+          const weakSkillBonus = getWeakestSkill(v.id, srsMap) === 'recognition' ? 1 : 0;
+          return { v, score: overdueDays + confusedBonus + weakSkillBonus };
         })
         .sort((a, b) => b.score - a.score);
       const cards = [];
@@ -626,8 +660,13 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 45, preferredS
   for (const { skill, mode, cap } of coreDefs) {
     if (cap <= 0) continue;
     const cards = studied
-      .map(v => ({ v, score: skillUrgency(srsMap[v.id], skill) }))
-      .sort((a, b) => b.score - a.score)
+      .map(v => ({
+        v,
+        score: skillUrgency(srsMap[v.id], skill),
+        // Boost words whose weakest skill maps to this drill type so they surface first
+        weakSkillBonus: getWeakestSkill(v.id, srsMap) === skill ? 1 : 0,
+      }))
+      .sort((a, b) => (b.weakSkillBonus - a.weakSkillBonus) || (b.score - a.score))
       .slice(0, cap)
       .map(s => s.v)
       .sort(() => Math.random() - 0.5);
