@@ -8744,10 +8744,10 @@ export default function HanziSamurai() {
         ) : null}
 
         {/* ====== MAIN CONTENT: Left buttons + Right title ====== */}
-        <div className={`relative z-10 flex items-center justify-center w-full max-w-[700px] lg:max-w-[1100px] xl:max-w-[1200px] px-4 lg:px-8 ${isPortrait ? 'flex-col-reverse gap-8 pt-6' : 'flex-row gap-8 lg:gap-16 xl:gap-20'}`}>
+        <div className={`relative z-10 flex flex-col-reverse items-center justify-center w-full px-4 ${isPortrait ? 'gap-8 pt-6 max-w-[700px]' : 'gap-5 max-w-[480px] md:max-w-[520px]'}`}>
 
           {/* LEFT SIDE — Navigation */}
-          <div className={`flex flex-col shrink-0 ${isPortrait ? 'gap-2.5 w-full max-w-[340px]' : 'gap-2 w-60 lg:w-80 xl:w-96 lg:gap-2.5'}`}>
+          <div className={`flex flex-col ${isPortrait ? 'shrink-0 gap-2.5 w-full max-w-[340px]' : 'gap-2.5 w-full'}`}>
             {/* Recommended action */}
             {recommendation && (
               <button
@@ -8787,7 +8787,7 @@ export default function HanziSamurai() {
               <button
                 onClick={() => setShowModePicker(p => !p)}
                 className="w-full text-center text-xs lg:text-sm tracking-wider transition-all"
-                style={{ color: '#6a5a48', background: 'none', border: 'none', padding: '4px 0', cursor: 'pointer' }}
+                style={{ color: '#8a7a68', background: 'none', border: 'none', padding: '4px 0', cursor: 'pointer' }}
               >
                 Change mode {showModePicker ? '▲' : '→'}
               </button>
@@ -8867,17 +8867,27 @@ export default function HanziSamurai() {
             </button>
             */}
 
-            {/* Divider */}
-            <div style={{ height: '1px', background: 'linear-gradient(90deg, transparent, #5a4030, transparent)', margin: '0' }} />
+            {/* Divider — only on mobile */}
+            {isPortrait && <div style={{ height: '1px', background: 'linear-gradient(90deg, transparent, #5a4030, transparent)', margin: '0' }} />}
 
-            {/* Support the Developer — golden highlight */}
-            <button
-              onClick={() => setShowExternalLinkConfirm(true)}
-              className={`w-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-2.5'} text-xs lg:text-sm font-bold rounded transition-all text-center`}
-              style={{ background: 'rgba(200,160,80,0.15)', color: '#e8c868', border: '1px solid rgba(200,160,80,0.4)' }}
-            >
-              Support the Developer
-            </button>
+            {/* Support the Developer — full button on mobile, demoted text link on desktop */}
+            {isPortrait ? (
+              <button
+                onClick={() => setShowExternalLinkConfirm(true)}
+                className="w-full py-2.5 text-xs font-bold rounded transition-all text-center"
+                style={{ background: 'rgba(200,160,80,0.15)', color: '#e8c868', border: '1px solid rgba(200,160,80,0.4)' }}
+              >
+                Support the Developer
+              </button>
+            ) : (
+              <button
+                onClick={() => setShowExternalLinkConfirm(true)}
+                className="text-xs opacity-30 hover:opacity-60 transition-opacity text-center"
+                style={{ color: '#c8a050', background: 'none', border: 'none', padding: '2px 0', cursor: 'pointer' }}
+              >
+                Support the Developer
+              </button>
+            )}
 
             {/* External link confirmation modal */}
             {showExternalLinkConfirm && (
@@ -8908,7 +8918,7 @@ export default function HanziSamurai() {
           </div>
 
           {/* RIGHT SIDE — Title & branding */}
-          <div className={`flex flex-col items-center text-center ${isPortrait ? '' : 'flex-1'}`}>
+          <div className="flex flex-col items-center text-center w-full">
             {/* Chinese title — calligraphy font (hidden until font loaded to prevent FOUT) */}
             {fontReady && <h1 style={{
               fontFamily: "'Zhi Mang Xing', cursive",
@@ -13455,7 +13465,7 @@ export default function HanziSamurai() {
       frontContent = (
         <div className="text-center px-6 relative w-full h-full flex flex-col items-center justify-center">
           {frontBadges}
-          <p className="text-xs md:text-sm lg:text-base mb-3 uppercase tracking-widest" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif", opacity: 0.7 }}>What is this in Chinese?</p>
+          <p className="text-xs md:text-sm lg:text-base mb-3 tracking-widest" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif", opacity: 0.7 }}>→ 中文?</p>
           <p className="text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-medium leading-relaxed" style={{ color: '#d4c4a0' }}>{currentVocab.english}</p>
           <p className="text-stone-500 text-[9px] md:text-[10px] mt-2 tracking-wider">{charCountHint}</p>
         </div>
@@ -13913,7 +13923,7 @@ export default function HanziSamurai() {
               </div>
 
               {/* Drill timeline */}
-              <div className="flex flex-col gap-0 w-full max-w-xs mt-4 mb-4">
+              <div className="flex flex-col gap-0 w-full max-w-xs md:max-w-sm lg:max-w-md mt-4 mb-4">
                 {visionsBatches.map((batch, i) => {
                   const [icon, label] = _modeLabels[batch.mode] || ['✨', batch.mode];
                   const accent = _modeColors[batch.mode] || '#c8a050';
@@ -13989,7 +13999,7 @@ export default function HanziSamurai() {
 
               {/* Begin / Continue button */}
               <button
-                className="mt-5 px-10 py-3.5 rounded-xl font-bold text-sm lg:text-base xl:text-lg tracking-wider uppercase transition-all hover:brightness-110 active:scale-95"
+                className="w-full max-w-xs md:max-w-sm lg:max-w-md mt-5 py-3.5 rounded-xl font-bold text-sm lg:text-base xl:text-lg tracking-wider uppercase transition-all hover:brightness-110 active:scale-95"
                 style={{
                   background: `linear-gradient(135deg, ${_modeColors[visionsBatches[currentBatchIdx]?.mode] || '#c8a050'}35, ${_modeColors[visionsBatches[currentBatchIdx]?.mode] || '#c8a050'}15)`,
                   border: `2px solid ${_modeColors[visionsBatches[currentBatchIdx]?.mode] || '#c8a050'}60`,
