@@ -9576,7 +9576,6 @@ export default function HanziSamurai() {
               setSepVerbExpanded(false);
               setParticleGrammarOpen(false);
               setPrepGrammarOpen(false);
-              setVocabDetailTab('use');
               setVocabDetailOrigin(target);
               setVocabDetail(target);
               setSwipeAnim(dir === 'left' ? 'enter-right' : 'enter-left');
