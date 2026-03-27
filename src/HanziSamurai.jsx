@@ -34,6 +34,7 @@ import CharDiscCard from './components/CharDiscCard.jsx';
 import WritingCard from './components/WritingCard.jsx';
 import { findWordIndex, highlightWordInSentence } from './utils/highlightWord.js';
 import { SAVE_KEY, SAVE_VERSION, defaultStats, saveGame, loadGame, clearSave } from './utils/saveLoad.js';
+import { updateStreak } from './utils/streak.js';
 import { HEIGHTMAP_STEP, generateHeightmap, getGroundY, seededRandom, generateStage } from './utils/stageGeneration.js';
 // Music assets — imported as Vite assets so they are bundled into dist/assets/
 // and cannot be lost from the working tree. Vite returns hashed URLs at build time.
@@ -3472,9 +3473,13 @@ export default function HanziSamurai() {
   const [visionsDrillIntro, setVisionsDrillIntro] = useState(null); // {mode, skill} — brief interstitial on drill type change
   const [visionsDrillIntroFading, setVisionsDrillIntroFading] = useState(false); // true during fade-out animation
   const [visionsSessionPlan, setVisionsSessionPlan] = useState(false); // true → show session plan roadmap overlay
+  const [visionsNewWordIntro, setVisionsNewWordIntro] = useState(null); // vocab obj when new-word intro overlay is active
+  const [visionsNewWordIntroFading, setVisionsNewWordIntroFading] = useState(false); // true during fade-out animation
   const [visionsRecoveryCard, setVisionsRecoveryCard] = useState(null); // vocab obj when recovery interstitial is active
   const [showModePicker, setShowModePicker] = useState(false); // home screen: inline mode picker under recommended card
   const visionsAutoPlayRef = useRef(-1);
+  const visionsIntroShownRef = useRef(new Set()); // set of card indices that have already shown the new-word intro this session
+  const streakUpdatedRef = useRef(false); // guard: only call updateStreak once per session
   const visionsCardStartRef = useRef(0);  // timestamp when current card was shown
   const ratingCountRef = useRef(0);
   const [visionsResponseMs, setVisionsResponseMs] = useState(null); // ms from card shown → flip (for speed indicator)
@@ -3736,17 +3741,24 @@ export default function HanziSamurai() {
   useEffect(() => { gameStatsRef.current = gameStats; }, [gameStats]);
   useEffect(() => { encounteredDialoguesRef.current = new Set(encounteredDialogues.map(d => d.hanzi)); }, [encounteredDialogues]);
 
+  // Record the timestamp each time the home screen is opened (used for "last opened today" Visions recommendation)
+  useEffect(() => {
+    if (gameState === 'menu') {
+      try { localStorage.setItem('hanzi_last_open', String(Date.now())); } catch {}
+    }
+  }, [gameState]);
+
   // Reset flip cards when entering skill select
   useEffect(() => { if (gameState === 'skillSelect') setFlippedCards([false, false, false, false]); }, [gameState]);
 
   // Listening mode auto-play — trigger once per card when conditions are met
   useEffect(() => {
-    if (visionsMode === 'listening' && !visionsFlipped && !visionsDrillIntro && !visionsSessionPlan && visionsCards[visionsIndex] && visionsAutoPlayRef.current !== visionsIndex) {
+    if (visionsMode === 'listening' && !visionsFlipped && !visionsDrillIntro && !visionsSessionPlan && !visionsNewWordIntro && visionsCards[visionsIndex] && visionsAutoPlayRef.current !== visionsIndex) {
       visionsAutoPlayRef.current = visionsIndex;
       const hanziToSpeak = visionsCards[visionsIndex].hanzi;
       setTimeout(() => { if (gameState === 'visions') speakChinese(hanziToSpeak); }, 400);
     }
-  }, [visionsIndex, visionsMode, visionsFlipped, visionsDrillIntro, visionsSessionPlan, visionsCards[visionsIndex]?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [visionsIndex, visionsMode, visionsFlipped, visionsDrillIntro, visionsSessionPlan, visionsNewWordIntro, visionsCards[visionsIndex]?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Screen wake lock — prevent screen sleep during gameplay
   useEffect(() => {
@@ -3873,6 +3885,44 @@ export default function HanziSamurai() {
       setVisionsRecoveryCard(null);
     }
   }, [visionsIndex, visionsCards, visionsDrillIntro, gameState]); // srsMap intentionally omitted — we only re-check on card/index change
+
+  // Clear intro-shown set when a new session begins (visionsCards array replaced)
+  useEffect(() => { visionsIntroShownRef.current.clear(); }, [visionsCards]);
+
+  // New-word intro: show a brief "meet this word" overlay before the first drill encounter
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (gameState !== 'visions' || !visionsCards.length) { setVisionsNewWordIntro(null); return; }
+    if (visionsDrillIntro || visionsSessionPlan) return; // wait until drill intro / session plan are dismissed
+    const card = visionsCards[visionsIndex];
+    if (!card?.id) return;
+    // Skip drill types where a word intro doesn't apply (grammar rules, phonetics pairs, etc.)
+    if (card._drillType && ['grammar', 'radicalQuiz', 'phonetics'].includes(card._drillType)) return;
+    // Skip if we already showed the intro for this card index this session
+    if (visionsIntroShownRef.current.has(visionsIndex)) return;
+    // Show intro only for words the learner has truly never reviewed in any skill
+    const entry = srsMap[card.id];
+    const isNewWord = !entry || entry.lastSeen === 0;
+    if (!isNewWord) return;
+    visionsIntroShownRef.current.add(visionsIndex);
+    setVisionsNewWordIntro(card);
+    // Auto-advance after 2.5 s — learner can also tap to dismiss early
+    const timer = setTimeout(() => {
+      setVisionsNewWordIntroFading(true);
+      setTimeout(() => { setVisionsNewWordIntro(null); setVisionsNewWordIntroFading(false); }, 300);
+    }, 2500);
+    return () => clearTimeout(timer);
+  }, [visionsIndex, visionsCards, visionsDrillIntro, visionsSessionPlan, gameState]); // srsMap intentionally omitted
+
+  // Streak: call updateStreak once when a Visions session completes
+  useEffect(() => {
+    const done = visionsResults.length >= visionsCards.length && visionsCards.length > 0;
+    if (done && !streakUpdatedRef.current) {
+      streakUpdatedRef.current = true;
+      updateStreak();
+    }
+    if (!done) streakUpdatedRef.current = false;
+  }, [visionsResults.length, visionsCards.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Detect when Zhi Mang Xing font is loaded to prevent flash of unstyled text
   useEffect(() => {
@@ -8613,7 +8663,7 @@ export default function HanziSamurai() {
     // Menu action with auto-fullscreen
     const menuAction = (fn) => () => { tryFullscreen(); fn(); };
 
-    // Recommended mode logic
+    // Recommended mode logic — only Visions when cards are due
     const now = Date.now();
     const dueForVisions = canEndless
       ? Object.values(srsMap).filter(entry => {
@@ -8625,26 +8675,10 @@ export default function HanziSamurai() {
           });
         }).length
       : 0;
-    const lastOpenedToday = (() => {
-      try {
-        const d = localStorage.getItem('hanzi_last_open');
-        if (!d) return false;
-        return new Date(parseInt(d, 10)).toDateString() === new Date().toDateString();
-      } catch { return false; }
-    })();
-    // Save today's open time
-    try { localStorage.setItem('hanzi_last_open', String(now)); } catch {}
 
-    let recommendation = null;
-    if (dueForVisions > 0) {
-      recommendation = { mode: 'visions', label: '🔮 Visions', reason: `${dueForVisions} word${dueForVisions !== 1 ? 's' : ''} ready to review` };
-    } else if (savedGame && !lastOpenedToday) {
-      recommendation = { mode: 'journey', label: '⚔️ Journey', reason: `Continue from Stage ${savedGame.stageNum}` };
-    } else if (!savedGame && studiedWords === 0) {
-      recommendation = { mode: 'journey', label: '⚔️ Journey', reason: 'Start your first lesson' };
-    } else {
-      recommendation = { mode: 'journey', label: '⚔️ Journey', reason: 'Keep building your vocabulary' };
-    }
+    const recommendation = dueForVisions > 0
+      ? { mode: 'visions', label: '🔮 Visions', reason: `${dueForVisions} word${dueForVisions !== 1 ? 's' : ''} ready to review` }
+      : null;
 
     return (
       <div className="w-screen h-[100dvh] relative flex items-center justify-center overflow-hidden"
@@ -8718,47 +8752,31 @@ export default function HanziSamurai() {
             {recommendation && (
               <button
                 onClick={menuAction(() => {
-                  if (recommendation.mode === 'visions') {
-                    const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar });
-                    const smartBatches = injectGrammarBatch(smartResult.batches || [], studiedWords);
-                    if (smartBatches && smartBatches.length > 0) {
-                      const allCards = []; const boundaries = []; let idx = 0;
-                      for (const b of smartBatches) { boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length }); allCards.push(...b.cards); idx += b.cards.length; }
-                      setVisionsSmartMix(true); setVisionsBatches(boundaries); setVisionsBatchIndex(0);
-                      setVisionsMode(boundaries[0].mode); setVisionsCards(allCards); setVisionsIndex(0);
-                      setVisionsFlipped(false); setVisionsTransitioning(false); setVisionsResults([]);
-                      setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false); setVisionsUnlockAnim(null);
-                      setVisionsDrillIntro(null); setVisionsSessionPlan(true);
-                      visionsAutoPlayRef.current = -1; visionsCardStartRef.current = Date.now();
-                      setGameState('visions');
-                    }
-                  } else {
-                    // Journey
-                    if (savedGame) {
-                      setIsEndless(false); setSrsMap(savedGame.srsMap); setStageNum(savedGame.stageNum);
-                      if (savedGame.hskLevels) setHskLevels(savedGame.hskLevels);
-                      masterUsedThisGame.current = false;
-                      const skills = selectStageSkills(ALL_VOCAB, savedGame.srsMap, savedGame.stageNum, savedGame.hskLevels);
-                      setStageSkills(skills); setGameState('skillSelect');
-                    } else {
-                      setIsEndless(false); clearSave(); setSrsMap({}); setStageNum(1); setHskLevels(null);
-                      masterUsedThisGame.current = false; setGameState('hskSelect');
-                    }
+                  const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar });
+                  const smartBatches = injectGrammarBatch(smartResult.batches || [], studiedWords);
+                  if (smartBatches && smartBatches.length > 0) {
+                    const allCards = []; const boundaries = []; let idx = 0;
+                    for (const b of smartBatches) { boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length }); allCards.push(...b.cards); idx += b.cards.length; }
+                    setVisionsSmartMix(true); setVisionsBatches(boundaries); setVisionsBatchIndex(0);
+                    setVisionsMode(boundaries[0].mode); setVisionsCards(allCards); setVisionsIndex(0);
+                    setVisionsFlipped(false); setVisionsTransitioning(false); setVisionsResults([]);
+                    setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false); setVisionsUnlockAnim(null);
+                    setVisionsDrillIntro(null); setVisionsSessionPlan(true);
+                    visionsAutoPlayRef.current = -1; visionsCardStartRef.current = Date.now();
+                    setGameState('visions');
                   }
                 })}
                 className={`w-full text-left px-3 lg:px-5 xl:px-6 rounded-lg font-bold transition-all ${isPortrait ? 'py-3' : 'py-2.5 lg:py-3.5 xl:py-4'}`}
                 style={{
-                  background: recommendation.mode === 'visions'
-                    ? 'linear-gradient(135deg, #2a1a4a, #3a2060)'
-                    : 'linear-gradient(135deg, #7a1a18, #a52422)',
-                  border: `2px solid ${recommendation.mode === 'visions' ? '#7040b0' : '#d4442e'}`,
-                  color: recommendation.mode === 'visions' ? '#d0b8f0' : '#f5e6d0',
-                  boxShadow: `0 0 14px ${recommendation.mode === 'visions' ? 'rgba(112,64,176,0.3)' : 'rgba(180,40,30,0.3)'}`,
+                  background: 'linear-gradient(135deg, #2a1a4a, #3a2060)',
+                  border: '2px solid #7040b0',
+                  color: '#d0b8f0',
+                  boxShadow: '0 0 14px rgba(112,64,176,0.3)',
                 }}
               >
                 <div className="flex items-center gap-1 mb-1">
-                  <span className="text-[9px] lg:text-[10px]" style={{ color: recommendation.mode === 'visions' ? '#a080e0' : '#e07060', opacity: 0.8 }}>✦</span>
-                  <span className="text-[9px] lg:text-[10px] uppercase tracking-widest font-bold" style={{ color: recommendation.mode === 'visions' ? '#a080e0' : '#e07060', opacity: 0.7, fontFamily: "'Cinzel', serif" }}>Recommended next</span>
+                  <span className="text-[9px] lg:text-[10px]" style={{ color: '#a080e0', opacity: 0.8 }}>✦</span>
+                  <span className="text-[9px] lg:text-[10px] uppercase tracking-widest font-bold" style={{ color: '#a080e0', opacity: 0.7, fontFamily: "'Cinzel', serif" }}>Recommended next</span>
                 </div>
                 <span className="block text-sm lg:text-base xl:text-lg">{recommendation.label}</span>
                 <span className="block text-[10px] lg:text-xs font-normal mt-0.5 opacity-80">{recommendation.reason}</span>
@@ -8775,27 +8793,6 @@ export default function HanziSamurai() {
               </button>
               <div style={{ overflow: 'hidden', maxHeight: showModePicker ? '320px' : '0', transition: 'max-height 0.28s cubic-bezier(0.4,0,0.2,1)', opacity: showModePicker ? 1 : 0, transitionProperty: 'max-height, opacity' }}>
                 <div className="mt-1.5 flex flex-col gap-1.5">
-                  {/* Journey — hidden if it's the current recommendation */}
-                  {recommendation?.mode !== 'journey' && <button
-                    onClick={menuAction(() => {
-                      setShowModePicker(false);
-                      if (savedGame) {
-                        setIsEndless(false); setSrsMap(savedGame.srsMap); setStageNum(savedGame.stageNum);
-                        if (savedGame.hskLevels) setHskLevels(savedGame.hskLevels);
-                        masterUsedThisGame.current = false;
-                        const skills = selectStageSkills(ALL_VOCAB, savedGame.srsMap, savedGame.stageNum, savedGame.hskLevels);
-                        setStageSkills(skills); setGameState('skillSelect');
-                      } else {
-                        setIsEndless(false); clearSave(); setSrsMap({}); setStageNum(1); setHskLevels(null);
-                        masterUsedThisGame.current = false; setGameState('hskSelect');
-                      }
-                    })}
-                    className="w-full text-left px-3 lg:px-4 py-2 lg:py-2.5 rounded text-sm lg:text-base font-bold"
-                    style={{ background: '#a52422', color: '#f5e6d0', borderLeft: '3px solid #d4442e' }}
-                  >
-                    ⚔️ Journey
-                    {savedGame && <span className="ml-2 text-[10px] lg:text-xs font-normal opacity-70">Stage {savedGame.stageNum} · {studiedCount} words</span>}
-                  </button>}
                   {/* Visions — hidden if it's the current recommendation */}
                   {recommendation?.mode !== 'visions' && <button
                     onClick={menuAction(() => {
@@ -14028,6 +14025,63 @@ export default function HanziSamurai() {
           );
         })()}
 
+        {/* ====== NEW WORD INTRO OVERLAY — "input before output": show word in full before first drill ====== */}
+        {visionsNewWordIntro && (() => {
+          const nw = visionsNewWordIntro;
+          const nwSentences = EXAMPLE_SENTENCES[nw.id] || [];
+          const nwExample = nwSentences.length > 0
+            ? nwSentences.reduce((a, b) => a.zh.length <= b.zh.length ? a : b)
+            : null;
+          return (
+            <div
+              className="absolute inset-0 z-40 flex items-center justify-center select-none cursor-pointer"
+              style={{
+                background: 'linear-gradient(165deg, #0a0e14 0%, #0f0a06 55%, #0d1018 100%)',
+                opacity: visionsNewWordIntroFading ? 0 : 1,
+                transition: visionsNewWordIntroFading ? 'opacity 0.3s ease-out' : 'none',
+                animation: visionsNewWordIntroFading ? undefined : 'fadeIn 0.35s ease-out',
+              }}
+              onClick={() => {
+                if (visionsNewWordIntroFading) return;
+                setVisionsNewWordIntroFading(true);
+                setTimeout(() => { setVisionsNewWordIntro(null); setVisionsNewWordIntroFading(false); }, 300);
+              }}
+            >
+              <style>{`@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }`}</style>
+              {/* Ambient glow */}
+              <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse 55% 45% at 50% 50%, rgba(100,180,255,0.07) 0%, transparent 70%)' }} />
+              <div className="relative z-10 flex flex-col items-center gap-3 px-6 max-w-xs md:max-w-sm text-center">
+                {/* Badge */}
+                <span className="text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full" style={{ color: '#7dd3fc', background: 'rgba(125,211,252,0.08)', border: '1px solid rgba(125,211,252,0.22)' }}>
+                  新词 · New Word
+                </span>
+                {/* Hanzi */}
+                <p style={{ fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif", fontSize: 'clamp(52px, 14vw, 88px)', color: '#f5e6c8', lineHeight: 1, textShadow: '0 0 40px rgba(245,230,200,0.25)' }}>
+                  {nw.hanzi}
+                </p>
+                {/* Pinyin */}
+                <p style={{ fontSize: 'clamp(16px, 4vw, 22px)', color: 'rgba(125,211,252,0.9)', fontWeight: 500 }}>
+                  {nw.pinyin}
+                </p>
+                {/* English */}
+                <p style={{ fontSize: 'clamp(13px, 3vw, 17px)', color: 'rgba(220,200,170,0.78)' }}>
+                  {nw.english}
+                </p>
+                {/* Shortest example sentence */}
+                {nwExample && (
+                  <div className="w-full mt-1 px-3 py-2.5 rounded-lg text-left" style={{ background: 'rgba(125,211,252,0.04)', border: '1px solid rgba(125,211,252,0.12)' }}>
+                    <p style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(13px, 3vw, 16px)', color: 'rgba(240,230,210,0.85)' }}>{nwExample.zh}</p>
+                    <p style={{ fontSize: 'clamp(10px, 2.2vw, 12px)', color: 'rgba(125,211,252,0.6)', marginTop: '3px' }}>{nwExample.py}</p>
+                    <p style={{ fontSize: 'clamp(10px, 2.2vw, 12px)', color: 'rgba(160,140,120,0.65)', marginTop: '1px' }}>{nwExample.en}</p>
+                  </div>
+                )}
+                {/* Tap hint */}
+                <p style={{ fontFamily: "'Cinzel', serif", fontSize: 'clamp(9px, 1.5vw, 11px)', color: 'rgba(125,211,252,0.38)', letterSpacing: '0.25em', marginTop: '4px' }}>TAP TO STUDY</p>
+              </div>
+            </div>
+          );
+        })()}
+
         {/* ====== DRILL INTRO OVERLAY — brief interstitial shown before each drill type ====== */}
         {visionsDrillIntro && (() => {
           const _modeLabels = {
@@ -14118,7 +14172,7 @@ export default function HanziSamurai() {
         <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
           <div
             className="visions-card w-full cursor-pointer select-none"
-            style={{ height: cardHeight, opacity: (visionsTransitioning || visionsDrillIntro || visionsSessionPlan) ? 0 : 1, transition: 'opacity 0.2s ease-out' }}
+            style={{ height: cardHeight, opacity: (visionsTransitioning || visionsDrillIntro || visionsSessionPlan || visionsNewWordIntro) ? 0 : 1, transition: 'opacity 0.2s ease-out' }}
             onClick={() => { if (!visionsFlipped && !visionsTransitioning) { setVisionsResponseMs(visionsCardStartRef.current > 0 ? Date.now() - visionsCardStartRef.current : null); setVisionsFlipped(true); } }}
           >
             <div className={`visions-card-inner w-full h-full ${visionsFlipped ? 'flipped' : ''}`}>
