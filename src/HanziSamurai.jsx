@@ -65,6 +65,33 @@ import ambientNight from './assets/ambient/night.mp3';
 // Mutable canvas width (adapts on resize)
 let W = _isMobileInit ? Math.round(H * _screenAR) : BASE_W;
 
+// ── Library weakest-skill badge ──────────────────────────────────────────────
+const WEAKEST_SKILL_BADGE = {
+  recall:      { label: 'Recall',  cls: 'text-slate-400 border-slate-600/60' },
+  recognition: { label: 'Recog.', cls: 'text-blue-400 border-blue-600/60' },
+  listening:   { label: 'Listen', cls: 'text-purple-400 border-purple-600/60' },
+  production:  { label: 'Produce',cls: 'text-amber-400 border-amber-600/60' },
+  phonetics:   { label: 'Pinyin', cls: 'text-sky-400 border-sky-600/60' },
+  writing:     { label: 'Write',  cls: 'text-rose-400 border-rose-600/60' },
+};
+const _BADGE_SKILLS = ['recall', 'recognition', 'listening', 'production', 'phonetics', 'writing'];
+// Returns the weakest studied skill key, or null if indeterminate.
+// "Weakest" = lowest interval among skills with repetitions > 0.
+// Returns null when fewer than 2 skills have been studied or all share the same interval.
+function getLibraryWeakestSkill(entry) {
+  if (!entry) return null;
+  const studied = _BADGE_SKILLS.filter(s => (entry[s]?.repetitions ?? 0) > 0);
+  if (studied.length < 2) return null;
+  const intervals = studied.map(s => entry[s].interval ?? 0);
+  if (intervals.every(iv => iv === intervals[0])) return null;
+  let weakest = null, minInterval = Infinity;
+  for (const s of studied) {
+    const iv = entry[s]?.interval ?? 0;
+    if (iv < minInterval) { minInterval = iv; weakest = s; }
+  }
+  return weakest;
+}
+
 
 
 
@@ -10048,6 +10075,7 @@ export default function HanziSamurai() {
                       {words.map((v, i) => {
                         const studied = isStudied(v);
                         const mastery = getDisplayMastery(srsMap[v.id]);
+                        const weakestSkill = studied ? getLibraryWeakestSkill(srsMap[v.id]) : null;
 
                         return (
                           <div
@@ -10103,6 +10131,15 @@ export default function HanziSamurai() {
                                 onClick={(e) => { e.stopPropagation(); setBreakdownOpen(false); setVocabDetailOrigin(v); setVocabDetail(v); }}
                                 title="View mastery details"
                               >◎</button>
+                            )}
+                            {/* Weakest skill badge */}
+                            {weakestSkill && (
+                              <span
+                                className={`absolute bottom-1 left-1 text-[9px] leading-none px-1.5 py-0.5 rounded-full border bg-stone-950/80 ${WEAKEST_SKILL_BADGE[weakestSkill].cls}`}
+                                title={`Weakest skill: ${WEAKEST_SKILL_BADGE[weakestSkill].label} — keep drilling!`}
+                              >
+                                {WEAKEST_SKILL_BADGE[weakestSkill].label}
+                              </span>
                             )}
                             {/* Type + annotation indicators */}
                             <div className="flex justify-center items-center gap-1 mt-0.5 md:mt-1.5 lg:mt-2 flex-wrap">
