@@ -28,7 +28,7 @@ import { selectSentenceExercises, getExerciseCount, getGrammarHint, SPICE_PROFIL
 import { LOCATION_THEMES, getLocationTheme } from './constants/locationThemes.js';
 import { BASE_W, BASE_H, H, GROUND, SKILL_COOLDOWN, LAST_STAND, ELEMENTS, STATUS_EFFECTS, INK, ENEMY_TYPES, WOKOU_PARTS, ENEMY_ATTACKS, PLATFORM_TYPES, CLUSTER_TEMPLATES, _isMobileInit, _screenAR } from './constants/gameConfig.js';
 // ── Extracted utilities ──
-import { newSrsCard, sm2Update, getMaxHsk, getEnabledHskLevels, selectStageHanzi, ELEMENT_VOCAB, selectStageSkills, updateSrsSkill, updateSrsSkillWithSiblings, newMultiSrsEntry, isMultiEntry, getSkillCard, getDisplayMastery, getWeakestSkill, selectVisionsCardsMulti, buildDailyQueue, recordDailyNewWords, applyCrossWordBonus, SKILL_SRS_PARAMS, isStruggling } from './utils/srs.js';
+import { newSrsCard, sm2Update, getMaxHsk, getEnabledHskLevels, selectStageHanzi, ELEMENT_VOCAB, selectStageSkills, updateSrsSkill, updateSrsSkillWithSiblings, newMultiSrsEntry, isMultiEntry, getSkillCard, getDisplayMastery, getWeakestSkill, selectVisionsCardsMulti, buildDailyQueue, recordDailyNewWords, applyCrossWordBonus, SKILL_PARAMS, isStruggling, computeSkillProfile } from './utils/srs.js';
 import { getTonePairs, getSoundConfusionPairs, getSandhiPairs, getSandhiRules } from './utils/phoneticPairs.js';
 import PhoneticsDrillCard from './components/PhoneticsDrillCard.jsx';
 import CharDiscCard from './components/CharDiscCard.jsx';
@@ -64,33 +64,6 @@ import ambientNight from './assets/ambient/night.mp3';
 
 // Mutable canvas width (adapts on resize)
 let W = _isMobileInit ? Math.round(H * _screenAR) : BASE_W;
-
-// ── Library weakest-skill badge ──────────────────────────────────────────────
-const WEAKEST_SKILL_BADGE = {
-  recall:      { label: 'Recall',  cls: 'text-slate-400 border-slate-600/60' },
-  recognition: { label: 'Recog.', cls: 'text-blue-400 border-blue-600/60' },
-  listening:   { label: 'Listen', cls: 'text-purple-400 border-purple-600/60' },
-  production:  { label: 'Produce',cls: 'text-amber-400 border-amber-600/60' },
-  phonetics:   { label: 'Pinyin', cls: 'text-sky-400 border-sky-600/60' },
-  writing:     { label: 'Write',  cls: 'text-rose-400 border-rose-600/60' },
-};
-const _BADGE_SKILLS = ['recall', 'recognition', 'listening', 'production', 'phonetics', 'writing'];
-// Returns the weakest studied skill key, or null if indeterminate.
-// "Weakest" = lowest interval among skills with repetitions > 0.
-// Returns null when fewer than 2 skills have been studied or all share the same interval.
-function getLibraryWeakestSkill(entry) {
-  if (!entry) return null;
-  const studied = _BADGE_SKILLS.filter(s => (entry[s]?.repetitions ?? 0) > 0);
-  if (studied.length < 2) return null;
-  const intervals = studied.map(s => entry[s].interval ?? 0);
-  if (intervals.every(iv => iv === intervals[0])) return null;
-  let weakest = null, minInterval = Infinity;
-  for (const s of studied) {
-    const iv = entry[s]?.interval ?? 0;
-    if (iv < minInterval) { minInterval = iv; weakest = s; }
-  }
-  return weakest;
-}
 
 
 
@@ -8855,8 +8828,8 @@ export default function HanziSamurai() {
         ) : null}
 
         {/* ── MAIN CONTENT — single centered column ── */}
-        <div className="relative z-10 flex flex-col items-center w-full flex-1 overflow-y-auto" style={{ paddingTop: 'max(52px, calc(48px + env(safe-area-inset-top, 0px)))', paddingBottom: 'max(56px, calc(52px + env(safe-area-inset-bottom, 0px)))', paddingLeft: '24px', paddingRight: '60px' }}>
-          <div className="flex flex-col items-center w-full max-w-sm md:max-w-md lg:max-w-lg">
+        <div className="relative z-10 flex flex-col items-center w-full flex-1 overflow-y-auto" style={{ paddingTop: 'max(52px, calc(48px + env(safe-area-inset-top, 0px)))', paddingBottom: 'max(56px, calc(52px + env(safe-area-inset-bottom, 0px)))', paddingLeft: '20px', paddingRight: '52px' }}>
+          <div className="flex flex-col items-center w-full" style={{ maxWidth: '380px' }}>
 
             {/* ── Title ── */}
             <div className="text-center" style={{ marginBottom: streakCount > 0 || studiedWords > 0 ? '20px' : '32px' }}>
@@ -8949,7 +8922,7 @@ export default function HanziSamurai() {
             {/* ── Forge — secondary ── */}
             <div className="w-full" style={{ marginTop: '10px' }}>
               <button
-                onClick={menuAction(() => { if (!canForge) return; setGameState('forge'); })}
+                onClick={menuAction(() => { if (!canForge) return; setGameState('forgeSpiceSelect'); })}
                 className="w-full text-left rounded-lg"
                 style={{
                   background: canForge ? 'linear-gradient(135deg, #0c1828, #0e1e38)' : '#080e18',
@@ -10075,7 +10048,6 @@ export default function HanziSamurai() {
                       {words.map((v, i) => {
                         const studied = isStudied(v);
                         const mastery = getDisplayMastery(srsMap[v.id]);
-                        const weakestSkill = studied ? getLibraryWeakestSkill(srsMap[v.id]) : null;
 
                         return (
                           <div
@@ -10131,15 +10103,6 @@ export default function HanziSamurai() {
                                 onClick={(e) => { e.stopPropagation(); setBreakdownOpen(false); setVocabDetailOrigin(v); setVocabDetail(v); }}
                                 title="View mastery details"
                               >◎</button>
-                            )}
-                            {/* Weakest skill badge */}
-                            {weakestSkill && (
-                              <span
-                                className={`absolute bottom-1 left-1 text-[9px] leading-none px-1.5 py-0.5 rounded-full border bg-stone-950/80 ${WEAKEST_SKILL_BADGE[weakestSkill].cls}`}
-                                title={`Weakest skill: ${WEAKEST_SKILL_BADGE[weakestSkill].label} — keep drilling!`}
-                              >
-                                {WEAKEST_SKILL_BADGE[weakestSkill].label}
-                              </span>
                             )}
                             {/* Type + annotation indicators */}
                             <div className="flex justify-center items-center gap-1 mt-0.5 md:mt-1.5 lg:mt-2 flex-wrap">
@@ -10995,59 +10958,12 @@ export default function HanziSamurai() {
                 {/* ═══ TRACK TAB ═══ */}
                 {activeTab === 'track' && (() => {
                   const card = srsMap[dv.id];
-                  const skills = ['recall', 'recognition', 'listening', 'production', 'phonetics', 'writing'];
-                  const skillLabels = { recall: 'Recall', recognition: 'Recognition', listening: 'Listening', production: 'Production', phonetics: 'Phonetics', writing: 'Writing' };
-                  const skillColors = { recall: 'bg-amber-500', recognition: 'bg-emerald-500', listening: 'bg-cyan-500', production: 'bg-violet-500', phonetics: 'bg-pink-400', writing: 'bg-rose-500' };
+                  const skills = ['recall', 'recognition', 'listening', 'production', 'writing'];
+                  const skillLabels = { recall: 'Recall', recognition: 'Recognition', listening: 'Listening', production: 'Production', writing: 'Writing' };
+                  const skillColors = { recall: 'bg-amber-500', recognition: 'bg-emerald-500', listening: 'bg-cyan-500', production: 'bg-violet-500', writing: 'bg-rose-500' };
                   const now = Date.now();
                   return (
                     <div className="px-4 md:px-6 py-3 md:py-4 space-y-3 md:space-y-4">
-                      {/* Skill Radar Chart */}
-                      {(() => {
-                        const radarSkills = ['recall', 'recognition', 'production', 'writing', 'phonetics', 'listening'];
-                        const radarLabels = { recall: 'Recall', recognition: 'Recognition', listening: 'Listening', production: 'Production', phonetics: 'Phonetics', writing: 'Writing' };
-                        const radarSub = { recall: '记忆', recognition: '辨认', listening: '听力', production: '产出', phonetics: '拼音', writing: '书写' };
-                        const maxInterval = 30 * 24 * 60 * 60 * 1000;
-                        const cx = 100, cy = 100, r = 65, labelR = 84.5;
-                        const N = radarSkills.length;
-                        const ang = i => -Math.PI / 2 + (2 * Math.PI / N) * i;
-                        const pt = (i, v) => { const a = ang(i); return [cx + v * r * Math.cos(a), cy + v * r * Math.sin(a)]; };
-                        const vals = radarSkills.map(sk => { const d = card?.[sk]; return d?.lastSeen ? Math.min(d.interval / maxInterval, 1) : 0; });
-                        const allZero = vals.every(v => v === 0);
-                        const ringPts = s => radarSkills.map((_, i) => pt(i, s)).map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
-                        const dataPts = vals.map((v, i) => pt(i, allZero ? 0 : Math.max(v, 0.03))).map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
-                        return (
-                          <div className="flex flex-col items-center gap-1 pb-1">
-                            <svg viewBox="-35 -25 270 250" width="200" height="185" style={{ display: 'block' }}>
-                              {[0.25, 0.5, 0.75, 1].map((s, ri) => (
-                                <polygon key={ri} points={ringPts(s)} fill="none"
-                                  stroke={s === 1 ? 'rgba(100,85,45,0.55)' : 'rgba(70,60,38,0.3)'}
-                                  strokeWidth={s === 1 ? 1 : 0.75}
-                                  strokeDasharray={s < 1 ? '2.5,2.5' : undefined} />
-                              ))}
-                              {radarSkills.map((_, i) => { const [ex, ey] = pt(i, 1); return <line key={i} x1={cx} y1={cy} x2={ex} y2={ey} stroke="rgba(70,60,38,0.35)" strokeWidth="0.75" />; })}
-                              {allZero
-                                ? <circle cx={cx} cy={cy} r="3.5" fill="rgba(52,211,153,0.4)" stroke="rgba(52,211,153,0.7)" strokeWidth="1" />
-                                : <>
-                                    <polygon points={dataPts} fill="rgba(52,211,153,0.18)" stroke="rgba(52,211,153,0.85)" strokeWidth="1.5" strokeLinejoin="round" />
-                                    {vals.map((v, i) => { if (v === 0) return null; const [dx, dy] = pt(i, v); return <circle key={i} cx={dx} cy={dy} r="2.5" fill="rgba(52,211,153,0.9)" />; })}
-                                  </>
-                              }
-                              {radarSkills.map((sk, i) => {
-                                const a = ang(i);
-                                const lx = cx + labelR * Math.cos(a), ly = cy + labelR * Math.sin(a);
-                                const anchor = Math.cos(a) > 0.1 ? 'start' : Math.cos(a) < -0.1 ? 'end' : 'middle';
-                                return (
-                                  <g key={sk}>
-                                    <text x={lx} y={ly - 1} textAnchor={anchor} fontSize="9" fill="rgba(205,175,100,0.92)" fontFamily="system-ui,sans-serif" fontWeight="600">{radarLabels[sk]}</text>
-                                    <text x={lx} y={ly + 9} textAnchor={anchor} fontSize="7.5" fill="rgba(125,110,70,0.75)" fontFamily="'Noto Serif SC',serif">{radarSub[sk]}</text>
-                                  </g>
-                                );
-                              })}
-                            </svg>
-                            {allZero && <p className="text-stone-600 text-[10px] italic text-center -mt-2">Start practicing to see your skill profile</p>}
-                          </div>
-                        );
-                      })()}
                       {/* Per-skill progress */}
                       <div>
                         <p className="text-stone-500 text-[11px] md:text-sm uppercase tracking-wider font-bold mb-2">Skill Progress</p>
@@ -11334,6 +11250,42 @@ export default function HanziSamurai() {
                 </div>
               </div>
             )}
+
+            {/* A2. Skill Profile — cross-word skill gap breakdown */}
+            {studiedEntries.length >= 10 && (() => {
+              const profile = computeSkillProfile(srsMap);
+              const PROFILE_SKILLS_ORDERED = ['recall', 'recognition', 'listening', 'production', 'phonetics', 'writing'];
+              const PROFILE_LABELS = { recall: 'Recall', recognition: 'Recognition', listening: 'Listening', production: 'Production', phonetics: 'Phonetics', writing: 'Writing' };
+              const testedSkills = PROFILE_SKILLS_ORDERED.filter(s => profile[s] > 0);
+              if (testedSkills.length < 2) return null;
+              return (
+                <div>
+                  <h3 className="text-[11px] md:text-base font-bold text-amber-400/80 mb-2 md:mb-3 tracking-wide uppercase">Skill Profile</h3>
+                  <div className="bg-stone-800/50 border border-stone-700/30 rounded-xl p-3 md:p-4 space-y-2 md:space-y-2.5">
+                    {PROFILE_SKILLS_ORDERED.map(skill => {
+                      const score = profile[skill];
+                      const isWeak = skill === profile.weakestSkill;
+                      const isStrong = skill === profile.strongestSkill;
+                      const barColor = isWeak ? '#c8a050' : isStrong ? '#4a8a4a' : '#6a7a8a';
+                      const pct = Math.round(score * 100);
+                      return (
+                        <div key={skill} className="flex items-center gap-2 md:gap-3">
+                          <div className="text-[9px] md:text-xs w-20 md:w-24 shrink-0 text-right" style={{ color: isWeak ? '#c8a050' : isStrong ? '#4a8a4a' : '#8a7a6a' }}>
+                            {PROFILE_LABELS[skill]}
+                          </div>
+                          <div className="flex-1 h-2 md:h-2.5 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.06)' }}>
+                            <div className="h-full rounded-full transition-all duration-700" style={{ width: `${pct}%`, background: barColor }} />
+                          </div>
+                          <div className="text-[9px] md:text-xs w-7 md:w-9 shrink-0 tabular-nums" style={{ color: isWeak ? '#c8a050' : isStrong ? '#4a8a4a' : '#6a7a8a' }}>
+                            {score > 0 ? `${pct}%` : '—'}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* B. HSK Progress — prominent top section */}
             <div>
