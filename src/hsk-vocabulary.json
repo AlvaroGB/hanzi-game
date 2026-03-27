@@ -4629,14 +4629,14 @@
     "type": "measure word",
     "examples": [
       {
-        "zh": "五毛钱。",
-        "py": "Wǔ máo qián.",
-        "en": "Fifty cents (0.5 yuan)."
+        "zh": "一瓶水五毛钱。",
+        "py": "Yì píng shuǐ wǔ máo qián.",
+        "en": "A bottle of water costs fifty cents."
       },
       {
-        "zh": "两块三毛。",
-        "py": "Liǎng kuài sān máo.",
-        "en": "Two yuan and thirty cents."
+        "zh": "车票两块三毛。",
+        "py": "Chēpiào liǎng kuài sān máo.",
+        "en": "The bus fare is two yuan thirty cents."
       },
       {
         "zh": "找你八毛。",
@@ -7675,14 +7675,14 @@
         "en": "Bought two sets of clothes."
       },
       {
-        "zh": "一套试卷。",
-        "py": "Yí tào shìjuàn.",
-        "en": "A set of exam papers."
+        "zh": "老师发了一套试卷。",
+        "py": "Lǎoshī fāle yí tào shìjuàn.",
+        "en": "The teacher handed out a set of exam papers."
       },
       {
-        "zh": "三套方案。",
-        "py": "Sān tào fāng'àn.",
-        "en": "Three sets of plans."
+        "zh": "他们准备了三套方案。",
+        "py": "Tāmen zhǔnbèile sān tào fāng'àn.",
+        "en": "They prepared three sets of plans."
       }
     ],
     "topics": []
@@ -12442,14 +12442,14 @@
         "en": "Climbed ten steps of stairs."
       },
       {
-        "zh": "八级大风。",
-        "py": "Bā jí dà fēng.",
-        "en": "Force eight gale."
+        "zh": "外面刮着八级大风。",
+        "py": "Wàimiàn guāzhe bā jí dà fēng.",
+        "en": "There is a force eight gale outside."
       },
       {
-        "zh": "三级考试。",
-        "py": "Sān jí kǎoshì.",
-        "en": "Level three exam."
+        "zh": "他通过了三级考试。",
+        "py": "Tā tōngguòle sān jí kǎoshì.",
+        "en": "He passed the level three exam."
       }
     ],
     "topics": []
@@ -13860,9 +13860,9 @@
         "en": "We will arrive in 45 minutes."
       },
       {
-        "zh": "每隔一刻钟。",
-        "py": "Měi gé yí kè zhōng.",
-        "en": "Every quarter hour."
+        "zh": "公交车每隔一刻钟来一班。",
+        "py": "Gōngjiāochē měi gé yí kè zhōng lái yì bān.",
+        "en": "A bus comes every quarter hour."
       }
     ],
     "topics": []
@@ -14015,9 +14015,9 @@
         "en": "Take two tablets of medicine."
       },
       {
-        "zh": "一大片森林。",
-        "py": "Yí dà piàn sēnlín.",
-        "en": "A large stretch of forest."
+        "zh": "前面是一大片森林。",
+        "py": "Qiánmiàn shì yí dà piàn sēnlín.",
+        "en": "Ahead lies a large stretch of forest."
       },
       {
         "zh": "他看了一片叶子。",
@@ -14791,7 +14791,7 @@
     "hanzi": "名",
     "pinyin": "míng",
     "hsk": 2,
-    "english": "measure word (people, formal)",
+    "english": "measure word (people)",
     "type": "measure word",
     "examples": [
       {
@@ -14810,7 +14810,8 @@
         "en": "Sent one representative."
       }
     ],
-    "topics": []
+    "topics": [],
+    "register": "formal"
   },
   {
     "id": "队",
@@ -20695,9 +20696,9 @@
     "type": "measure word",
     "examples": [
       {
-        "zh": "第三期杂志。",
-        "py": "Dì-sān qī zázhì.",
-        "en": "Issue three of the magazine."
+        "zh": "我还没看第三期杂志。",
+        "py": "Wǒ hái méi kàn dì-sān qī zázhì.",
+        "en": "I haven't read issue three of the magazine yet."
       },
       {
         "zh": "下一期什么时候出？",
@@ -23665,9 +23666,10 @@
     "hanzi": "访问",
     "pinyin": "fǎngwèn",
     "hsk": 3,
-    "english": "to visit (formally)",
+    "english": "to visit",
     "type": "verb",
     "topics": [],
+    "register": "formal",
     "transitivity": "vt/vi"
   },
   {
@@ -23708,9 +23710,9 @@
         "en": "The lunch meal was generous."
       },
       {
-        "zh": "一日三顿。",
-        "py": "Yí rì sān dùn.",
-        "en": "Three meals a day."
+        "zh": "他一日三顿都在外面吃。",
+        "py": "Tā yí rì sān dùn dōu zài wàimiàn chī.",
+        "en": "He eats all three meals out every day."
       }
     ],
     "topics": []
@@ -24473,9 +24475,9 @@
         "en": "This type of problem is common."
       },
       {
-        "zh": "两类不同的方法。",
-        "py": "Liǎng lèi bùtóng de fāngfǎ.",
-        "en": "Two different types of methods."
+        "zh": "老师介绍了两类不同的方法。",
+        "py": "Lǎoshī jièshàole liǎng lèi bùtóng de fāngfǎ.",
+        "en": "The teacher introduced two different types of methods."
       }
     ],
     "topics": []
@@ -27344,7 +27346,7 @@
     "hanzi": "没事",
     "pinyin": "méishì",
     "hsk": 0,
-    "english": "no worries / it's nothing",
+    "english": "never mind",
     "type": "phrase",
     "topics": [
       "social"
@@ -27355,7 +27357,7 @@
     "hanzi": "算了",
     "pinyin": "suàn le",
     "hsk": 0,
-    "english": "forget it / let it go",
+    "english": "forget it",
     "type": "phrase",
     "topics": [
       "social"
@@ -27389,7 +27391,7 @@
     "hanzi": "怎么了",
     "pinyin": "zěnme le",
     "hsk": 0,
-    "english": "what's wrong / what happened",
+    "english": "what's wrong",
     "type": "phrase",
     "topics": [
       "social",
@@ -27401,7 +27403,7 @@
     "hanzi": "超",
     "pinyin": "chāo",
     "hsk": 0,
-    "english": "super / extremely",
+    "english": "super",
     "type": "adverb",
     "topics": [
       "social"
