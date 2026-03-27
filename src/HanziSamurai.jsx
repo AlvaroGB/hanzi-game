@@ -12652,8 +12652,8 @@ export default function HanziSamurai() {
             )}
           </div>
         )}
-        {/* Family — collapsible, collapsed by default */}
-        {showFullBack && enrichment.family && (
+        {/* Family — reserved for dedicated drill, not shown on flashcard backs */}
+        {/* {showFullBack && enrichment.family && (
           <div className="rounded-lg bg-teal-950/40 border border-teal-600/20 overflow-hidden">
             <button onClick={(e) => { e.stopPropagation(); setVisionsFamilyExpanded(prev => !prev); }} className="w-full flex items-center justify-between px-3 md:px-4 py-1.5 md:py-2 cursor-pointer hover:bg-teal-900/20 transition-colors">
               <span className="text-teal-400 text-[11px] md:text-sm uppercase tracking-wider font-bold">{enrichment.family.icon} {enrichment.family.name}</span>
@@ -12677,7 +12677,7 @@ export default function HanziSamurai() {
               </div>
             )}
           </div>
-        )}
+        )} */}
         {/* Example sentences */}
         {showFullBack && (() => {
           const exEnrichment = visionsMode === 'antonym' && antEnrichment ? antEnrichment : enrichment;
