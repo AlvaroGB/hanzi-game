@@ -251,7 +251,7 @@ export default function MainMenu({
         <div className={`flex flex-col shrink-0 ${isPortrait ? 'gap-2.5 w-full max-w-[340px]' : 'gap-2 w-60 lg:w-80 xl:w-96 lg:gap-2.5'}`}>
           {/* 2x2 grid — all modes */}
           <div className={`grid grid-cols-2 grid-rows-2 ${isPortrait ? 'gap-2.5' : 'gap-2'}`}>
-            {/* Journey — crimson */}
+            {/* JOURNEY — hidden from menu; restore by un-commenting the blocks below.
             {!savedGame && (
               <button
                 onClick={menuAction(() => {
@@ -292,6 +292,7 @@ export default function MainMenu({
                 </span>
               </button>
             )}
+            END JOURNEY */}
 
             {/* Visions — soft violet — auto-starts Smart Mix */}
             <button
@@ -364,7 +365,7 @@ export default function MainMenu({
                 <button
                   onClick={menuAction(() => {
                     if (!canForge) return;
-                    setGameState('forgeSpiceSelect');
+                    setGameState('forge');
                   })}
                   disabled={!canForge}
                   className={`h-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}

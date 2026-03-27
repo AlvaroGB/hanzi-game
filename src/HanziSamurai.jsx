@@ -18,6 +18,7 @@ import { COLLOCATION_PAIRS } from './constants/collocations.js';
 import { getConfusablesForWord, CONFUSABLE_MAP } from './constants/confusables.js';
 import { RADICAL_DEFS, getRadicalsForChar } from './constants/radicals.js';
 import RadicalQuizCard from './components/RadicalQuizCard.jsx';
+import ForgeMode from './components/ForgeMode.jsx';
 import ContextCard from './components/ContextCard.jsx';
 import CollocationCard from './components/CollocationCard.jsx';
 import SlotCounter from './components/SlotCounter.jsx';
@@ -3469,6 +3470,7 @@ export default function HanziSamurai() {
   const [visionsFamilyExpanded, setVisionsFamilyExpanded] = useState(false); // collapsible families on card back
   const [visionsConfusExpanded, setVisionsConfusExpanded] = useState(false); // collapsible confusables on card back
   const [visionsUnlockAnim, setVisionsUnlockAnim] = useState(null); // {vocab} when a new word is unlocked
+  const [visionsWordDiscovery, setVisionsWordDiscovery] = useState(null); // {words:[{vocab,relation}], fromVocab} — "you might also learn" moment
   const [visionsDrillIntro, setVisionsDrillIntro] = useState(null); // {mode, skill} — brief interstitial on drill type change
   const [visionsDrillIntroFading, setVisionsDrillIntroFading] = useState(false); // true during fade-out animation
   const [visionsSessionPlan, setVisionsSessionPlan] = useState(false); // true → show session plan roadmap overlay
@@ -9554,7 +9556,9 @@ export default function HanziSamurai() {
             <div className="flex bg-stone-800/80 rounded-full p-0.5 md:p-1 lg:p-1.5 gap-0.5">
               <button onClick={() => setVocabTab('words')} className={`px-3 md:px-4 lg:px-5 py-1 md:py-1.5 lg:py-2 rounded-full text-xs md:text-sm lg:text-base font-semibold transition-all duration-150 ${vocabTab === 'words' ? 'bg-stone-700 text-amber-400 shadow-sm' : 'text-stone-500 hover:text-stone-300'}`}>Words</button>
               <button onClick={() => setVocabTab('grammar')} className={`px-3 md:px-4 lg:px-5 py-1 md:py-1.5 lg:py-2 rounded-full text-xs md:text-sm lg:text-base font-semibold transition-all duration-150 ${vocabTab === 'grammar' ? 'bg-stone-700 text-violet-400 shadow-sm' : 'text-stone-500 hover:text-stone-300'}`}>Grammar</button>
+              {/* BATTLE CRIES — hidden; tied to Journey mode. Restore by un-commenting:
               <button onClick={() => setVocabTab('cries')} className={`px-3 md:px-4 lg:px-5 py-1 md:py-1.5 lg:py-2 rounded-full text-xs md:text-sm lg:text-base font-semibold transition-all duration-150 ${vocabTab === 'cries' ? 'bg-stone-700 text-red-400 shadow-sm' : 'text-stone-500 hover:text-stone-300'}`}>Battle Cries</button>
+              */}
             </div>
 
             {/* Word count — pushed right */}
@@ -9571,9 +9575,11 @@ export default function HanziSamurai() {
                 const unlockedTopics = HSK_GRAMMAR.filter(t => totalStudied >= t.wordsRequired).length;
                 return <span className="text-stone-500 text-xs md:text-sm lg:text-base tabular-nums">{unlockedWords + unlockedTopics}<span className="text-stone-700 mx-0.5">/</span>{totalGrammar}</span>;
               })()}
+              {/* BATTLE CRIES count — hidden with Journey. Restore by un-commenting:
               {vocabTab === 'cries' && (
                 <span className="text-stone-500 text-xs md:text-sm lg:text-base tabular-nums">{encounteredDialogues.length}<span className="text-stone-700 mx-0.5">/</span>{ENEMY_DIALOGUES.length}</span>
               )}
+              */}
             </div>
           </div>
 
@@ -9984,8 +9990,8 @@ export default function HanziSamurai() {
                 </div>
               );
             })()
+          /* BATTLE CRIES TAB — hidden with Journey. Restore by un-commenting:
           ) : vocabTab === 'cries' ? (
-            /* ===== BATTLE CRIES TAB ===== */
             encounteredDialogues.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-full text-stone-500">
                 <p className="text-2xl lg:text-3xl mb-2">⚔️</p>
@@ -10012,6 +10018,7 @@ export default function HanziSamurai() {
                 ))}
               </div>
             )
+          END BATTLE CRIES */
           ) : (
             /* ===== WORDS TAB ===== */
             filtered.length === 0 ? (
@@ -12539,13 +12546,22 @@ export default function HanziSamurai() {
         setVisionsUnlockAnim({ vocab: currentCard, mastery: masteryAfter });
         setTimeout(() => setVisionsUnlockAnim(null), 2800);
       }
-      // Persist the drill mode used for this card so next session can avoid repeating it
-      if (newMap[currentCard.id] && isMultiEntry(newMap[currentCard.id])) {
-        newMap[currentCard.id] = { ...newMap[currentCard.id], lastDrillType: visionsMode };
-      }
-      // Record new words introduced in this session (for daily quota tracking)
-      if (currentCard._isNew) {
-        recordDailyNewWords(1);
+      // Word Discovery: after rating a well-known word ≥4, surface 1-2 unlearned related words
+      if (rating >= 4 && masteryAfter >= 3) {
+        const candidateMap = new Map(); // id → {vocab, relation}
+        const addCandidate = (id, relation) => {
+          if (candidateMap.has(id)) return;
+          const v = VOCAB_BY_ID[id];
+          if (v && !newMap[id]?.lastSeen) candidateMap.set(id, { vocab: v, relation });
+        };
+        if (ANTONYM_MAP.has(currentCard.id)) ANTONYM_MAP.get(currentCard.id).forEach(id => addCandidate(id, 'antonym of'));
+        if (SYNONYM_MAP.has(currentCard.id)) SYNONYM_MAP.get(currentCard.id).forEach(id => addCandidate(id, 'variant of'));
+        if (FAMILY_MAP.has(currentCard.id)) FAMILY_MAP.get(currentCard.id).forEach(fam => fam.members.forEach(id => { if (id !== currentCard.id) addCandidate(id, 'related to'); }));
+        const candidates = [...candidateMap.values()].sort(() => Math.random() - 0.5);
+        if (candidates.length > 0) {
+          setVisionsWordDiscovery({ words: candidates.slice(0, 2), fromVocab: currentCard });
+          setTimeout(() => setVisionsWordDiscovery(null), 5000);
+        }
       }
       ratingCountRef.current += 1;
       if (ratingCountRef.current % 3 === 0) {
@@ -14357,6 +14373,40 @@ export default function HanziSamurai() {
         </div>
 
         {/* Mastery unlock animation overlay */}
+        {visionsWordDiscovery && (
+          <div
+            className="fixed bottom-0 left-0 right-0 z-40 flex justify-center pb-6 pointer-events-auto"
+            style={{ animation: 'visions-discovery-slide 5s ease-out forwards' }}
+            onClick={() => setVisionsWordDiscovery(null)}
+          >
+            <style>{`
+              @keyframes visions-discovery-slide {
+                0% { opacity: 0; transform: translateY(24px); }
+                8% { opacity: 1; transform: translateY(0); }
+                75% { opacity: 1; transform: translateY(0); }
+                100% { opacity: 0; transform: translateY(8px); }
+              }
+            `}</style>
+            <div className="mx-4 rounded-2xl px-4 py-3 max-w-sm w-full" style={{
+              background: 'linear-gradient(135deg, rgba(15,23,42,0.96) 0%, rgba(30,27,75,0.96) 100%)',
+              border: '1px solid rgba(139,92,246,0.35)',
+              boxShadow: '0 8px 32px rgba(0,0,0,0.4), 0 0 20px rgba(139,92,246,0.12)',
+            }}>
+              <p className="text-indigo-400/70 text-[9px] uppercase tracking-[0.18em] font-bold mb-2">✦ You might also learn</p>
+              <div className="flex gap-3">
+                {visionsWordDiscovery.words.map(({ vocab, relation }) => (
+                  <div key={vocab.id} className="flex-1 rounded-xl px-3 py-2 text-center" style={{ background: 'rgba(139,92,246,0.08)', border: '1px solid rgba(139,92,246,0.2)' }}>
+                    <p className="text-white text-xl md:text-2xl font-bold" style={{ fontFamily: "'Noto Serif SC', serif" }}>{vocab.hanzi}</p>
+                    <p className="text-violet-300/80 text-[10px] md:text-xs mt-0.5">{vocab.pinyin}</p>
+                    <p className="text-stone-400 text-[9px] md:text-[10px] mt-0.5 leading-snug">{vocab.english}</p>
+                    <p className="text-indigo-500/50 text-[8px] uppercase tracking-wide mt-1">{relation} {visionsWordDiscovery.fromVocab.hanzi}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
         {visionsUnlockAnim && (
           <div className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none" style={{ animation: 'visions-unlock-fade 2.8s ease-out forwards' }}>
             <style>{`
@@ -14443,9 +14493,26 @@ export default function HanziSamurai() {
   }
 
   // ============================================================
-  // FORGE SPICE SELECT — Choose difficulty before starting
+  // NEW FORGE — Production-focused practice mode
   // ============================================================
-  if (gameState === 'forgeSpiceSelect') {
+  if (gameState === 'forge') {
+    return (
+      <ForgeMode
+        srsMap={srsMap}
+        ALL_VOCAB={ALL_VOCAB}
+        EXAMPLE_SENTENCES={EXAMPLE_SENTENCES}
+        setGameState={setGameState}
+        isMobile={isMobile}
+        isPortrait={isPortrait}
+      />
+    );
+  }
+
+  // ============================================================
+  // FORGE SPICE SELECT — disabled; replaced by new Forge above.
+  // Restore by changing `false` back to `gameState === 'forgeSpiceSelect'`
+  // ============================================================
+  if (false /* LEGACY — gameState === 'forgeSpiceSelect' */) {
     const spiceLevels = [
       { level: 1, label: 'Mild',    desc: 'Cloze, tones & listening',        rgb: '74,222,128',  bg: 'from-emerald-950/40 to-stone-950' },
       { level: 2, label: 'Warm',    desc: '+ ordering, translation, spot & transform', rgb: '251,191,36',   bg: 'from-amber-950/40 to-stone-950' },
@@ -14550,9 +14617,10 @@ export default function HanziSamurai() {
   }
 
   // ============================================================
-  // SENTENCE FORGE — Interactive sentence-building exercises
+  // SENTENCE FORGE — disabled; replaced by new Forge above.
+  // Restore by changing `false` back to `gameState === 'sentenceForge'`
   // ============================================================
-  if (gameState === 'sentenceForge') {
+  if (false /* LEGACY — gameState === 'sentenceForge' */) {
     const exercise = sentenceExercises[sentenceIndex];
     const totalExercises = sentenceExercises.length;
     const isLastExercise = sentenceIndex >= totalExercises - 1;
