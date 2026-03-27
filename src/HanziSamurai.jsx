@@ -8123,7 +8123,7 @@ export default function HanziSamurai() {
   }
 
   // Portrait orientation gate — these modes work in portrait
-  if (isMobile && isPortrait && gameState !== 'menu' && gameState !== 'hskSelect' && gameState !== 'intro' && gameState !== 'vocabulary' && gameState !== 'stats' && gameState !== 'voiceChat' && gameState !== 'sentenceForge' && gameState !== 'forgeSpiceSelect' && gameState !== 'visions') {
+  if (isMobile && isPortrait && gameState !== 'menu' && gameState !== 'hskSelect' && gameState !== 'intro' && gameState !== 'vocabulary' && gameState !== 'stats' && gameState !== 'voiceChat' && gameState !== 'sentenceForge' && gameState !== 'forgeSpiceSelect' && gameState !== 'visions' && gameState !== 'forge') {
     return (
       <div className="w-screen h-[100dvh] bg-slate-900 flex flex-col items-center justify-center gap-4 text-center" style={{ padding: 'calc(32px + env(safe-area-inset-top, 0px)) calc(32px + env(safe-area-inset-right, 0px)) calc(32px + env(safe-area-inset-bottom, 0px)) calc(32px + env(safe-area-inset-left, 0px))' }}>
         <div className="text-6xl" style={{ animation: 'rotatePhone 2s ease-in-out infinite' }}>📱</div>
