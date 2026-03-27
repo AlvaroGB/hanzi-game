@@ -10930,8 +10930,8 @@ export default function HanziSamurai() {
                         const angles = radarSkills.map((_, i) => (i / 6) * Math.PI * 2 - Math.PI / 2);
                         const ax = angles.map(a => cx + R * Math.cos(a));
                         const ay = angles.map(a => cy + R * Math.sin(a));
-                        const lx = angles.map(a => cx + (R + 22) * Math.cos(a));
-                        const ly = angles.map(a => cy + (R + 22) * Math.sin(a));
+                        const lx = angles.map(a => cx + (R + 27) * Math.cos(a));
+                        const ly = angles.map(a => cy + (R + 27) * Math.sin(a));
                         const fracs = radarSkills.map(sk => {
                           const c = card[sk];
                           return (c && c.lastSeen && c.interval) ? toRadarRadius(c.interval) : 0;
@@ -10943,7 +10943,7 @@ export default function HanziSamurai() {
                         const anchors = ['middle', 'start', 'start', 'middle', 'end', 'end'];
                         const hasAny = fracs.some(f => f > 0);
                         return (
-                          <svg viewBox="0 0 200 200" className="w-full max-w-[180px] md:max-w-[220px] mx-auto block">
+                          <svg viewBox="-22 -14 244 228" className="w-full max-w-[210px] md:max-w-[270px] mx-auto block">
                             {[0.25, 0.5, 0.75, 1].map(f => (
                               <path key={f} d={hexPath(f)} fill="none" stroke="#44403c" strokeWidth={f === 1 ? 0.8 : 0.4} />
                             ))}
@@ -10957,38 +10957,37 @@ export default function HanziSamurai() {
                               <circle key={i} cx={vx[i].toFixed(1)} cy={vy[i].toFixed(1)} r="2.5" fill="#f59e0b" />
                             ) : null)}
                             {radarLabels.map((label, i) => (
-                              <text key={i} x={lx[i].toFixed(1)} y={ly[i].toFixed(1)} textAnchor={anchors[i]} dominantBaseline="central" fontSize="8" fill="#78716c">{label}</text>
+                              <text key={i} x={lx[i].toFixed(1)} y={ly[i].toFixed(1)} textAnchor={anchors[i]} dominantBaseline="central" fontSize="13" fontWeight="500" fill="#a8a29e">{label}</text>
                             ))}
                           </svg>
                         );
                       })()}
-                      {/* Per-skill progress */}
-                      <div>
-                        <p className="text-stone-500 text-[11px] md:text-sm uppercase tracking-wider font-bold mb-2">Skill Progress</p>
-                        <div className="space-y-2">
-                          {skills.map(sk => {
-                            const skData = card?.[sk];
-                            const studied = skData && skData.lastSeen;
-                            const pct = studied ? Math.round(Math.min(1, Math.log(skData.interval / (24*60*60*1000) + 1) / Math.log(91)) * 100) : 0;
-                            const nextReview = studied ? skData.lastSeen + skData.interval : null;
-                            const isOverdue = studied && nextReview < now;
-                            const timeDiff = studied ? Math.abs(nextReview - now) : null;
-                            const hours = timeDiff ? Math.floor(timeDiff / (1000 * 60 * 60)) : 0;
-                            const days = Math.floor(hours / 24);
-                            const timeStr = days > 0 ? `${days}d` : `${hours}h`;
-                            return (
-                              <div key={sk} className="flex items-center gap-2">
-                                <span className={`text-[11px] md:text-sm w-20 md:w-24 shrink-0 ${studied ? 'text-stone-400' : 'text-stone-600'}`}>{skillLabels[sk]}</span>
-                                <div className="flex-1 h-1.5 md:h-2 bg-stone-800 rounded-full overflow-hidden">
-                                  <div className={`h-full rounded-full ${studied ? skillColors[sk] : 'bg-stone-700'}`} style={{ width: `${pct}%` }} />
-                                </div>
-                                <span className={`text-[10px] md:text-xs w-16 text-right ${!studied ? 'text-stone-700 italic' : isOverdue ? 'text-rose-400' : 'text-stone-500'}`}>
-                                  {!studied ? 'Untouched' : isOverdue ? `${timeStr} ago` : `in ${timeStr}`}
-                                </span>
-                              </div>
-                            );
-                          })}
-                        </div>
+                      {/* Skill labels — compact 2-col grid under radar */}
+                      <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 px-2">
+                        {skills.map(sk => {
+                          const skData = card?.[sk];
+                          const studied = skData && skData.lastSeen && skData.interval;
+                          const intervalMs = studied ? skData.interval : 0;
+                          const intervalDays = Math.round(intervalMs / (24 * 60 * 60 * 1000));
+                          const intervalHours = Math.round(intervalMs / (60 * 60 * 1000));
+                          const intervalStr = intervalDays >= 1 ? `${intervalDays}d` : intervalHours >= 1 ? `${intervalHours}h` : '<1h';
+                          const reps = skData?.repetitions || 0;
+                          return (
+                            <div key={sk} className="text-[11px] md:text-[12px] leading-snug">
+                              <span className={studied ? 'text-stone-300' : 'text-stone-600'}>{skillLabels[sk]}</span>
+                              {studied ? (
+                                <>
+                                  <span className="text-stone-600"> · </span>
+                                  <span className="text-amber-600/70">{intervalStr}</span>
+                                  <span className="text-stone-600"> · </span>
+                                  <span className="text-stone-500">×{reps}</span>
+                                </>
+                              ) : (
+                                <span className="text-stone-700"> —</span>
+                              )}
+                            </div>
+                          );
+                        })}
                       </div>
                       {/* Stats */}
                       {card && <div>
