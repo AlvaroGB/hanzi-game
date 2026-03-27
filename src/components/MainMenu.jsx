@@ -400,14 +400,11 @@ export default function MainMenu({
             </button>
           </div>
 
-          {/* Divider */}
-          <div style={{ height: '1px', background: 'linear-gradient(90deg, transparent, #5a4030, transparent)', margin: '0' }} />
-
-          {/* Support the Developer — golden highlight */}
+          {/* Support the Developer — unobtrusive text link */}
           <button
             onClick={() => setShowExternalLinkConfirm(true)}
-            className={`w-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-2.5'} text-xs lg:text-sm font-bold rounded transition-all text-center`}
-            style={{ background: 'rgba(200,160,80,0.15)', color: '#e8c868', border: '1px solid rgba(200,160,80,0.4)' }}
+            className="w-full text-center py-1 transition-all hover:opacity-80"
+            style={{ background: 'none', border: 'none', color: 'rgba(200,160,80,0.38)', fontSize: '10px', letterSpacing: '0.08em', cursor: 'pointer' }}
           >
             Support the Developer
           </button>
@@ -488,17 +485,17 @@ export default function MainMenu({
             const hsk1Total = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 1).length;
             const hsk1Studied = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 1 && srsMap[v.id]?.lastSeen > 0).length;
             if (hsk1Studied < hsk1Total) {
-              return <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '6px', letterSpacing: '0.05em' }}>{hsk1Total - hsk1Studied} meanings left to beat HSK 1!</p>;
+              return <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '6px', letterSpacing: '0.05em' }}>{hsk1Total - hsk1Studied} word{(hsk1Total - hsk1Studied) !== 1 ? 's' : ''} left to complete HSK 1</p>;
             }
             const hsk2Total = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 2).length;
             const hsk2Studied = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 2 && srsMap[v.id]?.lastSeen > 0).length;
             if (hsk2Studied < hsk2Total) {
-              return <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '6px', letterSpacing: '0.05em' }}>{hsk2Total - hsk2Studied} meanings left to beat HSK 2!</p>;
+              return <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '6px', letterSpacing: '0.05em' }}>{hsk2Total - hsk2Studied} word{(hsk2Total - hsk2Studied) !== 1 ? 's' : ''} left to complete HSK 2</p>;
             }
             const hsk3Total = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 3).length;
             const hsk3Studied = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 3 && srsMap[v.id]?.lastSeen > 0).length;
             if (hsk3Studied < hsk3Total) {
-              return <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '6px', letterSpacing: '0.05em' }}>{hsk3Total - hsk3Studied} meanings left to beat HSK 3!</p>;
+              return <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '6px', letterSpacing: '0.05em' }}>{hsk3Total - hsk3Studied} word{(hsk3Total - hsk3Studied) !== 1 ? 's' : ''} left to complete HSK 3</p>;
             }
             return <p style={{ fontSize: '11px', color: '#e8c868', marginTop: '6px', letterSpacing: '0.05em' }}>HSK 1–3 Complete!</p>;
           })()}
