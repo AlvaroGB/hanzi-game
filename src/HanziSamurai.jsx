@@ -18,7 +18,6 @@ import { COLLOCATION_PAIRS } from './constants/collocations.js';
 import { getConfusablesForWord, CONFUSABLE_MAP } from './constants/confusables.js';
 import { RADICAL_DEFS, getRadicalsForChar } from './constants/radicals.js';
 import RadicalQuizCard from './components/RadicalQuizCard.jsx';
-import ForgeMode from './components/ForgeMode.jsx';
 import ContextCard from './components/ContextCard.jsx';
 import CollocationCard from './components/CollocationCard.jsx';
 import SlotCounter from './components/SlotCounter.jsx';
@@ -28,14 +27,14 @@ import { selectSentenceExercises, getExerciseCount, getGrammarHint, SPICE_PROFIL
 import { LOCATION_THEMES, getLocationTheme } from './constants/locationThemes.js';
 import { BASE_W, BASE_H, H, GROUND, SKILL_COOLDOWN, LAST_STAND, ELEMENTS, STATUS_EFFECTS, INK, ENEMY_TYPES, WOKOU_PARTS, ENEMY_ATTACKS, PLATFORM_TYPES, CLUSTER_TEMPLATES, _isMobileInit, _screenAR } from './constants/gameConfig.js';
 // ── Extracted utilities ──
-import { newSrsCard, sm2Update, getMaxHsk, getEnabledHskLevels, selectStageHanzi, ELEMENT_VOCAB, selectStageSkills, updateSrsSkill, updateSrsSkillWithSiblings, newMultiSrsEntry, isMultiEntry, getSkillCard, getDisplayMastery, getWeakestSkill, selectVisionsCardsMulti, buildDailyQueue, recordDailyNewWords, applyCrossWordBonus, SKILL_PARAMS, isStruggling, computeSkillProfile } from './utils/srs.js';
+import { newSrsCard, sm2Update, getMaxHsk, getEnabledHskLevels, selectStageHanzi, ELEMENT_VOCAB, selectStageSkills, updateSrsSkill, updateSrsSkillWithSiblings, newMultiSrsEntry, isMultiEntry, getSkillCard, getDisplayMastery, getWeakestSkill, selectVisionsCardsMulti, applyCrossWordBonus, SKILL_PARAMS, isStruggling } from './utils/srs.js';
+import { updateStreak } from './utils/streak.js';
 import { getTonePairs, getSoundConfusionPairs, getSandhiPairs, getSandhiRules } from './utils/phoneticPairs.js';
 import PhoneticsDrillCard from './components/PhoneticsDrillCard.jsx';
 import CharDiscCard from './components/CharDiscCard.jsx';
 import WritingCard from './components/WritingCard.jsx';
-import OnboardingFlow from './components/OnboardingFlow.jsx';
 import { findWordIndex, highlightWordInSentence } from './utils/highlightWord.js';
-import { SAVE_KEY, SAVE_VERSION, defaultStats, saveGame, loadGame, clearSave, loadDailyStreak, touchDailyStreak } from './utils/saveLoad.js';
+import { SAVE_KEY, SAVE_VERSION, defaultStats, saveGame, loadGame, clearSave } from './utils/saveLoad.js';
 import { HEIGHTMAP_STEP, generateHeightmap, getGroundY, seededRandom, generateStage } from './utils/stageGeneration.js';
 // Music assets — imported as Vite assets so they are bundled into dist/assets/
 // and cannot be lost from the working tree. Vite returns hashed URLs at build time.
@@ -3345,7 +3344,7 @@ function IntroStoryScreen({ pages, onDone }) {
               key={`${pageIdx}-${i}`}
               style={{
                 fontFamily: isQuote ? '"Cinzel", serif' : 'inherit',
-                fontSize: '15px',
+                fontSize: '13px',
                 lineHeight: '1.9',
                 color: revealed > 0 ? textColor : 'transparent',
                 fontStyle: isQuote ? 'italic' : 'normal',
@@ -3471,27 +3470,14 @@ export default function HanziSamurai() {
   const [visionsFamilyExpanded, setVisionsFamilyExpanded] = useState(false); // collapsible families on card back
   const [visionsConfusExpanded, setVisionsConfusExpanded] = useState(false); // collapsible confusables on card back
   const [visionsUnlockAnim, setVisionsUnlockAnim] = useState(null); // {vocab} when a new word is unlocked
-  const [visionsWordDiscovery, setVisionsWordDiscovery] = useState(null); // {words:[{vocab,relation}], fromVocab} — "you might also learn" moment
   const [visionsDrillIntro, setVisionsDrillIntro] = useState(null); // {mode, skill} — brief interstitial on drill type change
   const [visionsDrillIntroFading, setVisionsDrillIntroFading] = useState(false); // true during fade-out animation
   const [visionsSessionPlan, setVisionsSessionPlan] = useState(false); // true → show session plan roadmap overlay
-  const [dailyStreak, setDailyStreak] = useState(() => loadDailyStreak().streak || 0);
-  const streakTouchedRef = useRef(false); // prevent double-counting within one session
   const [visionsRecoveryCard, setVisionsRecoveryCard] = useState(null); // vocab obj when recovery interstitial is active
-  const [visionsDueCount, setVisionsDueCount] = useState(0);   // # due-review cards in current session
-  const [visionsNewCount, setVisionsNewCount] = useState(0);   // # new words in current session
-  const [visionsNewWordIntro, setVisionsNewWordIntro] = useState(null); // vocab obj when new-word intro overlay is active
-  const [visionsNewWordIntroFading, setVisionsNewWordIntroFading] = useState(false); // true during fade-out animation
-  const [visionsChoices, setVisionsChoices] = useState([]); // [{text, isCorrect}] — MC options for recognition drill
-  const [visionsChoiceResult, setVisionsChoiceResult] = useState(null); // null | {text, isCorrect} — tapped answer
   const [showModePicker, setShowModePicker] = useState(false); // home screen: inline mode picker under recommended card
-  // newWordsPerDay: persisted in localStorage (3 | 5 | 10)
-  const [newWordsPerDay, setNewWordsPerDay] = useState(() => {
-    try { const v = parseInt(localStorage.getItem('hanzi_new_per_day') || '5', 10); return [3, 5, 10].includes(v) ? v : 5; } catch { return 5; }
-  });
   const visionsAutoPlayRef = useRef(-1);
   const visionsCardStartRef = useRef(0);  // timestamp when current card was shown
-  const visionsIntroShownRef = useRef(new Set()); // set of card indices that have already shown the new-word intro this session
+  const streakUpdatedRef = useRef(false); // guard: only call updateStreak once per session
   const ratingCountRef = useRef(0);
   const [visionsResponseMs, setVisionsResponseMs] = useState(null); // ms from card shown → flip (for speed indicator)
   const forgeExerciseStartRef = useRef(0);  // timestamp when current forge exercise was shown
@@ -3538,23 +3524,6 @@ export default function HanziSamurai() {
   // ── One-time onboarding UI flags ──
   const [showIntroSplash, setShowIntroSplash] = useState(() => !localStorage.getItem('hanzi_seen_intro'));
   const [showVocabTooltip, setShowVocabTooltip] = useState(() => !localStorage.getItem('hanzi_vocab_tip_seen'));
-  // ── Level Zero onboarding (shown to brand-new users before the app loads) ──
-  const [showOnboarding, setShowOnboarding] = useState(() => {
-    if (localStorage.getItem('hanzi_onboarded')) return false;
-    try {
-      const raw = localStorage.getItem(SAVE_KEY);
-      if (raw) {
-        const d = JSON.parse(raw);
-        if (d.srsMap && Object.keys(d.srsMap).length > 0) return false;
-      }
-    } catch {}
-    return true;
-  });
-  const handleOnboardingComplete = (seededSrsMap) => {
-    setSrsMap(seededSrsMap);
-    saveGame(1, seededSrsMap, defaultStats(), null);
-    setShowOnboarding(false);
-  };
   // ── Sentence Forge state ──
   const [sentenceExercises, setSentenceExercises] = useState([]); // array of exercise objects
   const [sentenceIndex, setSentenceIndex] = useState(0); // current exercise index
@@ -3774,34 +3743,12 @@ export default function HanziSamurai() {
 
   // Listening mode auto-play — trigger once per card when conditions are met
   useEffect(() => {
-    if (visionsMode === 'listening' && !visionsFlipped && !visionsDrillIntro && !visionsSessionPlan && !visionsNewWordIntro && visionsCards[visionsIndex] && visionsAutoPlayRef.current !== visionsIndex) {
+    if (visionsMode === 'listening' && !visionsFlipped && !visionsDrillIntro && !visionsSessionPlan && visionsCards[visionsIndex] && visionsAutoPlayRef.current !== visionsIndex) {
       visionsAutoPlayRef.current = visionsIndex;
       const hanziToSpeak = visionsCards[visionsIndex].hanzi;
       setTimeout(() => { if (gameState === 'visions') speakChinese(hanziToSpeak); }, 400);
     }
-  }, [visionsIndex, visionsMode, visionsFlipped, visionsDrillIntro, visionsSessionPlan, visionsNewWordIntro, visionsCards[visionsIndex]?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Recognition drill: generate 4 multiple-choice options whenever the card changes
-  useEffect(() => {
-    if (visionsMode !== 'recognition') { setVisionsChoices([]); setVisionsChoiceResult(null); return; }
-    const vocab = visionsCards[visionsIndex];
-    if (!vocab?.english) { setVisionsChoices([]); return; }
-    const correctText = vocab.english.split(/[,;]/)[0].trim();
-    const usedTexts = new Set([correctText.toLowerCase()]);
-    const shuffle = arr => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-    // Prefer same-POS distractors; fall back to any other POS
-    const samePOS = ALL_VOCAB.filter(v => v.id !== vocab.id && v.hanzi !== vocab.hanzi && v.english && v.type === vocab.type);
-    const otherPOS = ALL_VOCAB.filter(v => v.id !== vocab.id && v.hanzi !== vocab.hanzi && v.english && v.type !== vocab.type);
-    const pool = [...shuffle(samePOS), ...shuffle(otherPOS)];
-    const distractors = [];
-    for (const v of pool) {
-      if (distractors.length >= 3) break;
-      const text = v.english.split(/[,;]/)[0].trim();
-      if (text && !usedTexts.has(text.toLowerCase())) { usedTexts.add(text.toLowerCase()); distractors.push({ text, isCorrect: false }); }
-    }
-    setVisionsChoices(shuffle([{ text: correctText, isCorrect: true }, ...distractors]));
-    setVisionsChoiceResult(null);
-  }, [visionsIndex, visionsMode]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [visionsIndex, visionsMode, visionsFlipped, visionsDrillIntro, visionsSessionPlan, visionsCards[visionsIndex]?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Screen wake lock — prevent screen sleep during gameplay
   useEffect(() => {
@@ -3848,17 +3795,6 @@ export default function HanziSamurai() {
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, [gameState]);
-
-  // Update daily streak once per session when all visions cards are done
-  useEffect(() => {
-    const done = visionsResults.length >= visionsCards.length && visionsCards.length > 0;
-    if (done && !streakTouchedRef.current) {
-      streakTouchedRef.current = true;
-      const newStreak = touchDailyStreak();
-      setDailyStreak(newStreak);
-    }
-    if (!done) streakTouchedRef.current = false;
-  }, [visionsResults.length, visionsCards.length]);
 
   // Music engine — crossfade on game state or theme change
   const currentThemeRef = useRef(0);
@@ -3939,34 +3875,6 @@ export default function HanziSamurai() {
       setVisionsRecoveryCard(null);
     }
   }, [visionsIndex, visionsCards, visionsDrillIntro, gameState]); // srsMap intentionally omitted — we only re-check on card/index change
-
-  // Clear intro-shown set when a new session begins (visionsCards array replaced)
-  useEffect(() => { visionsIntroShownRef.current.clear(); }, [visionsCards]);
-
-  // New-word intro: show a brief "meet this word" overlay before the first drill encounter
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (gameState !== 'visions' || !visionsCards.length) { setVisionsNewWordIntro(null); return; }
-    if (visionsDrillIntro || visionsSessionPlan) return; // wait until drill intro / session plan are dismissed
-    const card = visionsCards[visionsIndex];
-    if (!card?.id) return;
-    // Skip drill types where a word intro doesn't apply (grammar rules, phonetics pairs, etc.)
-    if (card._drillType && ['grammar', 'radicalQuiz', 'phonetics'].includes(card._drillType)) return;
-    // Skip if we already showed the intro for this card index this session
-    if (visionsIntroShownRef.current.has(visionsIndex)) return;
-    // Show intro only for words the learner has truly never reviewed in any skill
-    const entry = srsMap[card.id];
-    const isNewWord = !entry || entry.lastSeen === 0;
-    if (!isNewWord) return;
-    visionsIntroShownRef.current.add(visionsIndex);
-    setVisionsNewWordIntro(card);
-    // Auto-advance after 2.5 s — learner can also tap to dismiss early
-    const timer = setTimeout(() => {
-      setVisionsNewWordIntroFading(true);
-      setTimeout(() => { setVisionsNewWordIntro(null); setVisionsNewWordIntroFading(false); }, 300);
-    }, 2500);
-    return () => clearTimeout(timer);
-  }, [visionsIndex, visionsCards, visionsDrillIntro, visionsSessionPlan, gameState]); // srsMap intentionally omitted
 
   // Detect when Zhi Mang Xing font is loaded to prevent flash of unstyled text
   useEffect(() => {
@@ -8141,7 +8049,7 @@ export default function HanziSamurai() {
   }
 
   // Portrait orientation gate — these modes work in portrait
-  if (isMobile && isPortrait && gameState !== 'menu' && gameState !== 'hskSelect' && gameState !== 'intro' && gameState !== 'vocabulary' && gameState !== 'stats' && gameState !== 'voiceChat' && gameState !== 'sentenceForge' && gameState !== 'forgeSpiceSelect' && gameState !== 'visions' && gameState !== 'forge') {
+  if (isMobile && isPortrait && gameState !== 'menu' && gameState !== 'hskSelect' && gameState !== 'intro' && gameState !== 'vocabulary' && gameState !== 'stats' && gameState !== 'voiceChat' && gameState !== 'sentenceForge' && gameState !== 'forgeSpiceSelect' && gameState !== 'visions') {
     return (
       <div className="w-screen h-[100dvh] bg-slate-900 flex flex-col items-center justify-center gap-4 text-center" style={{ padding: 'calc(32px + env(safe-area-inset-top, 0px)) calc(32px + env(safe-area-inset-right, 0px)) calc(32px + env(safe-area-inset-bottom, 0px)) calc(32px + env(safe-area-inset-left, 0px))' }}>
         <div className="text-6xl" style={{ animation: 'rotatePhone 2s ease-in-out infinite' }}>📱</div>
@@ -8424,7 +8332,7 @@ export default function HanziSamurai() {
         </div>
 
         {/* Instruction */}
-        <p className="text-stone-500 text-xs md:text-sm lg:text-sm mb-4 tracking-wide" style={{ animation: 'fadeInUp 1s ease-out 0.2s both' }}>
+        <p className="text-stone-500 text-[11px] md:text-xs mb-4 tracking-wide" style={{ animation: 'fadeInUp 1s ease-out 0.2s both' }}>
           {allFlipped ? 'Ready for battle' : 'Tap each card to study your skills'}
         </p>
 
@@ -8604,7 +8512,7 @@ export default function HanziSamurai() {
                           </div>
                           {!isReverse && (
                             <div style={{
-                              fontSize: isMobile ? '10px' : (isLgDesktop ? '15px' : '12px'),
+                              fontSize: isMobile ? '10px' : (isLgDesktop ? '13px' : '11px'),
                               color: '#64748b', marginTop: '2px',
                             }}>
                               {skill.vocab.english}
@@ -8694,312 +8602,389 @@ export default function HanziSamurai() {
     return batches;
   };
 
-  // ── Daily Visions launcher — shared by recommendation button, mode picker, post-stage nudge ──
-  const startDailyVisions = (currentSrsMap = srsMap) => {
-    const studiedCount = Object.keys(currentSrsMap).filter(k => currentSrsMap[k]?.lastSeen > 0).length;
-    const result = buildDailyQueue(ALL_VOCAB, currentSrsMap, newWordsPerDay);
-    const withGrammar = injectGrammarBatch(result.batches || [], studiedCount);
-    const usedBatches = withGrammar && withGrammar.length > 0 ? withGrammar : result.batches;
-    if (!usedBatches || usedBatches.length === 0) return false;
-    const allCards = []; const boundaries = []; let idx = 0;
-    for (const b of usedBatches) {
-      boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length });
-      allCards.push(...b.cards);
-      idx += b.cards.length;
-    }
-    setVisionsDueCount(result.dueCount);
-    setVisionsNewCount(result.newCount);
-    setVisionsSmartMix(true); setVisionsBatches(boundaries); setVisionsBatchIndex(0);
-    setVisionsMode(boundaries[0].mode); setVisionsCards(allCards); setVisionsIndex(0);
-    setVisionsFlipped(false); setVisionsTransitioning(false); setVisionsResults([]);
-    setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false); setVisionsUnlockAnim(null);
-    setVisionsDrillIntro(null); setVisionsSessionPlan(true);
-    visionsAutoPlayRef.current = -1; visionsCardStartRef.current = Date.now();
-    setGameState('visions');
-    return true;
-  };
-
   // ============================================================
   // MENU SCREEN
   // ============================================================
   if (gameState === 'menu') {
     const savedGame = loadGame();
+    const studiedCount = savedGame ? Object.keys(savedGame.srsMap).filter(k => savedGame.srsMap[k]?.lastSeen > 0).length : 0;
     const studiedWords = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
     const canEndless = studiedWords >= 15;
     const canForge = studiedWords >= 50;
-    const isNewUser = studiedWords === 0;
 
     // Menu action with auto-fullscreen
     const menuAction = (fn) => () => { tryFullscreen(); fn(); };
 
+    // Recommended mode logic
     const now = Date.now();
-
-    // ── Daily streak ─────────────────────────────────────────────
-    const todayStr = new Date().toLocaleDateString('en-CA');
-    let streakCount = 0;
-    try {
-      const s = JSON.parse(localStorage.getItem('hanzi_streak') || '{"count":0,"lastDate":""}');
-      const yd = new Date(); yd.setDate(yd.getDate() - 1);
-      const yesterdayStr = yd.toLocaleDateString('en-CA');
-      if (s.lastDate === todayStr) {
-        streakCount = s.count;
-      } else if (s.lastDate === yesterdayStr && s.count > 0) {
-        streakCount = s.count; // carry forward; will bump on session start
-      }
-      // else: streak broken, stays 0
-    } catch { streakCount = 0; }
-
-    // ── Queue counts ─────────────────────────────────────────────
-    const reviewCount = canEndless
+    const dueForVisions = canEndless
       ? Object.values(srsMap).filter(entry => {
           if (!entry) return false;
-          return ['recall', 'recognition', 'listening'].some(sk => {
+          const skills = ['recall', 'recognition', 'listening', 'production'];
+          return skills.some(sk => {
             const s = entry[sk];
             return s && s.lastSeen > 0 && s.nextReview != null && s.nextReview <= now;
           });
         }).length
       : 0;
-    const newWordCount = canEndless
-      ? Object.values(srsMap).filter(entry => entry?.recall?.lastSeen > 0 && (entry.recall.repetitions || 0) <= 1).length
-      : 0;
-    const sessionDoneToday = canEndless && reviewCount === 0;
-
-    // ── Start Visions ────────────────────────────────────────────
-    const startVisions = () => {
+    const lastOpenedToday = (() => {
       try {
-        const s = JSON.parse(localStorage.getItem('hanzi_streak') || '{"count":0,"lastDate":""}');
-        const yd = new Date(); yd.setDate(yd.getDate() - 1);
-        const yesterdayStr = yd.toLocaleDateString('en-CA');
-        let newCount;
-        if (s.lastDate === todayStr) newCount = s.count;
-        else if (s.lastDate === yesterdayStr && s.count > 0) newCount = s.count + 1;
-        else newCount = 1;
-        localStorage.setItem('hanzi_streak', JSON.stringify({ count: newCount, lastDate: todayStr }));
-      } catch {}
-      const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar });
-      const smartBatches = injectGrammarBatch(smartResult.batches || [], studiedWords);
-      if (!smartBatches || smartBatches.length === 0) {
-        setVisionsMode(null); setVisionsCards([]); setVisionsIndex(0); setVisionsFlipped(false);
-        setVisionsTransitioning(false); setVisionsResults([]); visionsAutoPlayRef.current = -1;
-        setGameState('visions'); return;
-      }
-      const allCards = []; const boundaries = []; let idx = 0;
-      for (const b of smartBatches) { boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length }); allCards.push(...b.cards); idx += b.cards.length; }
-      setVisionsSmartMix(true); setVisionsBatches(boundaries); setVisionsBatchIndex(0);
-      setVisionsMode(boundaries[0].mode); setVisionsCards(allCards); setVisionsIndex(0);
-      setVisionsFlipped(false); setVisionsTransitioning(false); setVisionsResults([]);
-      setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false); setVisionsUnlockAnim(null);
-      setVisionsDrillIntro(null); setVisionsSessionPlan(true);
-      visionsAutoPlayRef.current = -1; visionsCardStartRef.current = Date.now();
-      setGameState('visions');
-    };
+        const d = localStorage.getItem('hanzi_last_open');
+        if (!d) return false;
+        return new Date(parseInt(d, 10)).toDateString() === new Date().toDateString();
+      } catch { return false; }
+    })();
+    // Save today's open time
+    try { localStorage.setItem('hanzi_last_open', String(now)); } catch {}
 
-    // ── Start Journey ────────────────────────────────────────────
-    const startJourney = () => {
-      if (savedGame) {
-        setIsEndless(false); setSrsMap(savedGame.srsMap); setStageNum(savedGame.stageNum);
-        if (savedGame.hskLevels) setHskLevels(savedGame.hskLevels);
-        masterUsedThisGame.current = false;
-        const skills = selectStageSkills(ALL_VOCAB, savedGame.srsMap, savedGame.stageNum, savedGame.hskLevels);
-        setStageSkills(skills); setGameState('skillSelect');
-      } else {
-        setIsEndless(false); clearSave(); setSrsMap({}); setStageNum(1); setHskLevels(null);
-        masterUsedThisGame.current = false; setGameState('hskSelect');
-      }
-    };
+    let recommendation = null;
+    if (dueForVisions > 0) {
+      recommendation = { mode: 'visions', label: '🔮 Visions', reason: `${dueForVisions} word${dueForVisions !== 1 ? 's' : ''} ready to review` };
+    } else if (savedGame && !lastOpenedToday) {
+      recommendation = { mode: 'journey', label: '⚔️ Journey', reason: `Continue from Stage ${savedGame.stageNum}` };
+    } else if (!savedGame && studiedWords === 0) {
+      recommendation = { mode: 'journey', label: '⚔️ Journey', reason: 'Start your first lesson' };
+    } else {
+      recommendation = { mode: 'journey', label: '⚔️ Journey', reason: 'Keep building your vocabulary' };
+    }
 
     return (
-      <div className="w-screen h-[100dvh] relative flex flex-col items-center overflow-hidden"
+      <div className="w-screen h-[100dvh] relative flex items-center justify-center overflow-hidden"
         style={{ background: '#2c1810', padding: 'env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)' }}
         onClick={tryFullscreen}>
 
         {/* Layered background — warm rice paper with ink wash atmosphere */}
         <div className="absolute inset-0 pointer-events-none">
+          {/* Base warm gradient */}
           <div className="absolute inset-0" style={{ background: 'linear-gradient(135deg, #3d2418 0%, #2a1a12 35%, #1f1510 65%, #2d1c14 100%)' }} />
+          {/* Vermilion accent wash — top right */}
           <div className="absolute" style={{ width: '70%', height: '80%', top: '-15%', right: '-10%', background: 'radial-gradient(ellipse, rgba(180,50,30,0.12) 0%, transparent 65%)', transform: 'rotate(-15deg)' }} />
+          {/* Gold accent wash — bottom left */}
           <div className="absolute" style={{ width: '50%', height: '60%', bottom: '-10%', left: '-5%', background: 'radial-gradient(ellipse, rgba(200,160,50,0.08) 0%, transparent 60%)' }} />
+          {/* Subtle paper texture noise (CSS pattern) */}
           <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg viewBox=\'0 0 256 256\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'n\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.9\' numOctaves=\'4\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23n)\' opacity=\'1\'/%3E%3C/svg%3E")' }} />
+          {/* Vertical ink stroke decorations */}
           <div className="absolute opacity-[0.04]" style={{ width: '2px', height: '40%', top: '30%', left: '8%', background: 'linear-gradient(to bottom, transparent, #c8a050, transparent)' }} />
           <div className="absolute opacity-[0.03]" style={{ width: '1px', height: '50%', top: '20%', right: '12%', background: 'linear-gradient(to bottom, transparent, #a06030, transparent)' }} />
+          {/* Circular seal/chop watermark */}
           <div className="absolute opacity-[0.025]" style={{ width: '180px', height: '180px', bottom: '10%', right: '8%', border: '3px solid #b03020', borderRadius: '50%' }} />
         </div>
 
-        {/* Top-right utility buttons */}
-        <div className="absolute z-20 flex flex-col items-center gap-2" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', right: 'calc(12px + env(safe-area-inset-right, 0px))' }}>
-          <button onClick={() => setShowSettings(true)} className="w-9 h-9 flex items-center justify-center rounded-full" style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '16px', lineHeight: 1 }}>☀</button>
-          <button onClick={(e) => { e.stopPropagation(); setShowNews(true); }} className="w-9 h-9 flex items-center justify-center rounded-full" style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '15px', lineHeight: 1 }} title="What's New">📰</button>
-          <button onClick={(e) => { e.stopPropagation(); setFeedbackSource('menu'); setFeedbackCardCtx(null); setShowFeedback(true); setFeedbackText(''); setFeedbackSent(false); }} className="w-9 h-9 flex items-center justify-center rounded-full" style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '15px', lineHeight: 1 }} title="Send Feedback">💬</button>
+        {/* Top-right utility buttons — settings, news, feedback */}
+        <div className="absolute z-20 flex flex-col items-center gap-2 lg:gap-3" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', right: 'calc(12px + env(safe-area-inset-right, 0px))' }}>
+          <button
+            onClick={() => setShowSettings(true)}
+            className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-full"
+            style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '16px', lineHeight: 1 }}
+          >
+            ☀
+          </button>
+          <button
+            onClick={(e) => { e.stopPropagation(); setShowNews(true); }}
+            className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-full"
+            style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '15px', lineHeight: 1 }}
+            title="What's New"
+          >
+            📰
+          </button>
+          <button
+            onClick={(e) => { e.stopPropagation(); setFeedbackSource('menu'); setFeedbackCardCtx(null); setShowFeedback(true); setFeedbackText(''); setFeedbackSent(false); }}
+            className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-full"
+            style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '15px', lineHeight: 1 }}
+            title="Send Feedback"
+          >
+            💬
+          </button>
         </div>
 
         {/* User indicator — top left */}
         {user ? (
-          <div className="absolute flex items-center gap-2 z-10" style={{ top: 'calc(14px + env(safe-area-inset-top, 0px))', left: 'calc(14px + env(safe-area-inset-left, 0px))' }}>
+          <div className="absolute flex items-center gap-2 z-10" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', left: 'calc(12px + env(safe-area-inset-left, 0px))' }}>
             {user.photoURL && <img src={user.photoURL} alt="" className="w-5 h-5 rounded-full" referrerPolicy="no-referrer" />}
-            <span style={{ fontSize: '10px', color: '#8a7560' }}>{user.displayName?.split(' ')[0]}</span>
-            <button onClick={() => { signOutUser(); setIsGuest(false); }} style={{ fontSize: '10px', color: '#6a5540', padding: 0, border: 'none', background: 'transparent' }}>Sign out</button>
+            <span className="text-[10px]" style={{ color: '#8a7560' }}>{user.displayName?.split(' ')[0]}</span>
+            <button onClick={() => { signOutUser(); setIsGuest(false); }} className="text-[10px] hover:opacity-80" style={{ color: '#6a5540', padding: 0, border: 'none', background: 'transparent', borderRadius: 0, fontSize: '10px' }}>Sign out</button>
           </div>
         ) : isGuest ? (
-          <div className="absolute flex items-center gap-2 z-10" style={{ top: 'calc(14px + env(safe-area-inset-top, 0px))', left: 'calc(14px + env(safe-area-inset-left, 0px))' }}>
-            <span style={{ fontSize: '10px', color: '#6a5540' }}>Guest</span>
-            <button onClick={() => { setIsGuest(false); signInWithGoogle().then(() => setIsGuest(false)).catch(e => console.warn('Sign-in failed:', e)); }} style={{ fontSize: '10px', color: '#c8a050', padding: 0, border: 'none', background: 'transparent' }}>Sign in</button>
+          <div className="absolute flex items-center gap-2 z-10" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', left: 'calc(12px + env(safe-area-inset-left, 0px))' }}>
+            <span className="text-[10px]" style={{ color: '#6a5540' }}>Guest</span>
+            <button onClick={() => { setIsGuest(false); signInWithGoogle().then(() => setIsGuest(false)).catch(e => console.warn('Sign-in failed:', e)); }} className="text-[10px] hover:opacity-80" style={{ color: '#c8a050', padding: 0, border: 'none', background: 'transparent', borderRadius: 0, fontSize: '10px' }}>Sign in</button>
           </div>
         ) : null}
 
-        {/* ── MAIN CONTENT — single centered column ── */}
-        <div className="relative z-10 flex flex-col items-center w-full flex-1 overflow-y-auto" style={{ paddingTop: 'max(52px, calc(48px + env(safe-area-inset-top, 0px)))', paddingBottom: 'max(56px, calc(52px + env(safe-area-inset-bottom, 0px)))', paddingLeft: '20px', paddingRight: '52px' }}>
-          <div className="flex flex-col items-center w-full" style={{ maxWidth: '380px' }}>
+        {/* ====== MAIN CONTENT: Left buttons + Right title ====== */}
+        <div className={`relative z-10 flex items-center justify-center w-full max-w-[700px] lg:max-w-[1100px] xl:max-w-[1200px] px-4 lg:px-8 ${isPortrait ? 'flex-col-reverse gap-8 pt-6' : 'flex-row gap-8 lg:gap-16 xl:gap-20'}`}>
 
-            {/* ── Title ── */}
-            <div className="text-center" style={{ marginBottom: streakCount > 0 || studiedWords > 0 ? '20px' : '32px' }}>
-              {fontReady && (
-                <h1 style={{ fontFamily: "'Zhi Mang Xing', cursive", fontSize: isPortrait ? '64px' : '88px', lineHeight: 1, color: '#e8c868', textShadow: '0 2px 28px rgba(200,160,60,0.4), 0 0 70px rgba(200,160,60,0.15)', letterSpacing: '0.05em', marginBottom: '6px' }}>
-                  汉字侠
-                </h1>
-              )}
-              <p style={{ fontFamily: '"Cinzel", serif', fontSize: '10px', letterSpacing: '0.35em', color: '#6a5030', textTransform: 'uppercase' }}>
-                Hanzi Samurai
-              </p>
-            </div>
-
-            {/* ── Streak + stats — returning user ── */}
-            {streakCount > 0 ? (
-              <div className="flex items-center gap-5" style={{ padding: '8px 22px', background: 'rgba(0,0,0,0.2)', borderRadius: '22px', border: '1px solid rgba(200,160,80,0.1)', marginBottom: '20px' }}>
-                <div className="flex flex-col items-center" style={{ gap: '1px' }}>
-                  <span style={{ fontSize: '14px', lineHeight: 1 }}>🔥</span>
-                  <span style={{ fontSize: '22px', fontWeight: '800', color: '#e8c868', lineHeight: 1, letterSpacing: '-0.02em' }}>{streakCount}</span>
-                  <span style={{ fontSize: '7px', color: '#5a4a2a', letterSpacing: '0.14em', textTransform: 'uppercase' }}>day streak</span>
-                </div>
-                <div style={{ width: '1px', height: '34px', background: '#2a1e10' }} />
-                <div className="flex flex-col items-center" style={{ gap: '1px' }}>
-                  <span style={{ fontSize: '22px', fontWeight: '800', color: '#a0b8cc', lineHeight: 1, letterSpacing: '-0.02em' }}>{studiedWords}</span>
-                  <span style={{ fontSize: '7px', color: '#5a4a2a', letterSpacing: '0.14em', textTransform: 'uppercase' }}>words known</span>
-                </div>
-              </div>
-            ) : studiedWords > 0 ? (
-              <p style={{ fontSize: '11px', color: '#5a4a38', marginBottom: '18px', letterSpacing: '0.06em' }}>{studiedWords} words known</p>
-            ) : null}
-
-            {/* ── Hero CTA — Today's session ── */}
-            {isNewUser ? (
-              /* First-timer: journey is the entry point */
+          {/* LEFT SIDE — Navigation */}
+          <div className={`flex flex-col shrink-0 ${isPortrait ? 'gap-2.5 w-full max-w-[340px]' : 'gap-2 w-60 lg:w-80 xl:w-96 lg:gap-2.5'}`}>
+            {/* Recommended action */}
+            {recommendation && (
               <button
-                onClick={menuAction(startJourney)}
-                className="w-full text-left rounded-xl"
-                style={{ background: 'linear-gradient(140deg, #7a1a18, #a32020)', border: '2px solid #b83828', padding: '18px 20px', boxShadow: '0 4px 28px rgba(160,30,20,0.28), inset 0 1px 0 rgba(255,200,180,0.06)', animation: 'gentlePulse 2.4s ease-in-out infinite', cursor: 'pointer' }}
-              >
-                <div style={{ fontSize: '8px', color: '#d06050', letterSpacing: '0.22em', textTransform: 'uppercase', fontFamily: 'Cinzel, serif', marginBottom: '7px', opacity: 0.8 }}>開始 · Begin</div>
-                <div style={{ fontSize: '20px', fontWeight: '800', color: '#f5e6d0', marginBottom: '4px', lineHeight: 1.1 }}>Start learning</div>
-                <div style={{ fontSize: '12px', color: 'rgba(245,230,208,0.5)', lineHeight: 1.3 }}>Your first lesson awaits</div>
-              </button>
-            ) : canEndless && !sessionDoneToday ? (
-              /* Returning user with reviews due */
-              <button
-                onClick={menuAction(startVisions)}
-                className="w-full text-left rounded-xl"
-                style={{ background: 'linear-gradient(140deg, #160d30, #1e1240)', border: '2px solid #5028a0', padding: '18px 20px', boxShadow: '0 4px 32px rgba(80,40,160,0.28), inset 0 1px 0 rgba(180,140,255,0.04)', cursor: 'pointer' }}
-              >
-                <div style={{ fontSize: '8px', color: '#8050d0', letterSpacing: '0.22em', textTransform: 'uppercase', fontFamily: 'Cinzel, serif', marginBottom: '7px', opacity: 0.9 }}>今日練習</div>
-                <div style={{ fontSize: '20px', fontWeight: '800', color: '#ddd0f8', marginBottom: '5px', lineHeight: 1.1 }}>Today's Practice</div>
-                <div style={{ fontSize: '12px', color: 'rgba(180,160,240,0.6)', lineHeight: 1.3 }}>
-                  {reviewCount > 0
-                    ? `${reviewCount} review${reviewCount !== 1 ? 's' : ''}${newWordCount > 0 ? ` · ${newWordCount} to cement` : ''}`
-                    : newWordCount > 0
-                    ? `${newWordCount} words to cement`
-                    : 'Mixed practice session'}
-                </div>
-              </button>
-            ) : canEndless && sessionDoneToday ? (
-              /* Queue cleared — done state */
-              <div
-                className="w-full rounded-xl text-center"
-                style={{ background: 'linear-gradient(140deg, #0a160a, #0c1c0c)', border: '1px solid #204020', padding: '18px 20px' }}
-              >
-                <div style={{ fontSize: '20px', color: '#50905a', marginBottom: '5px' }}>✓</div>
-                <div style={{ fontSize: '17px', fontWeight: '700', color: '#4a8050' }}>Done for today</div>
-                <div style={{ fontSize: '11px', color: '#2a5030', marginTop: '5px', lineHeight: 1.4 }}>
-                  {streakCount > 0 ? `🔥 ${streakCount} day streak — come back tomorrow` : 'Come back tomorrow'}
-                </div>
-              </div>
-            ) : (
-              /* Visions locked — Journey is the daily path */
-              <button
-                onClick={menuAction(startJourney)}
-                className="w-full text-left rounded-xl"
-                style={{ background: 'linear-gradient(140deg, #7a1a18, #a32020)', border: '2px solid #b83828', padding: '18px 20px', boxShadow: '0 4px 28px rgba(160,30,20,0.22), inset 0 1px 0 rgba(255,200,180,0.05)', cursor: 'pointer' }}
-              >
-                <div style={{ fontSize: '8px', color: '#d06050', letterSpacing: '0.22em', textTransform: 'uppercase', fontFamily: 'Cinzel, serif', marginBottom: '7px', opacity: 0.8 }}>繼續 · Continue</div>
-                <div style={{ fontSize: '20px', fontWeight: '800', color: '#f5e6d0', marginBottom: '4px', lineHeight: 1.1 }}>
-                  {savedGame ? `Stage ${savedGame.stageNum}` : 'Learn to unlock review'}
-                </div>
-                <div style={{ fontSize: '12px', color: 'rgba(245,230,208,0.45)', lineHeight: 1.3 }}>
-                  {15 - studiedWords} more words to unlock daily practice
-                </div>
-              </button>
-            )}
-
-            {/* ── Forge — secondary ── */}
-            <div className="w-full" style={{ marginTop: '10px' }}>
-              <button
-                onClick={menuAction(() => { if (!canForge) return; setGameState('forgeSpiceSelect'); })}
-                className="w-full text-left rounded-lg"
+                onClick={menuAction(() => {
+                  if (recommendation.mode === 'visions') {
+                    const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar });
+                    const smartBatches = injectGrammarBatch(smartResult.batches || [], studiedWords);
+                    if (smartBatches && smartBatches.length > 0) {
+                      const allCards = []; const boundaries = []; let idx = 0;
+                      for (const b of smartBatches) { boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length }); allCards.push(...b.cards); idx += b.cards.length; }
+                      setVisionsSmartMix(true); setVisionsBatches(boundaries); setVisionsBatchIndex(0);
+                      setVisionsMode(boundaries[0].mode); setVisionsCards(allCards); setVisionsIndex(0);
+                      setVisionsFlipped(false); setVisionsTransitioning(false); setVisionsResults([]);
+                      setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false); setVisionsUnlockAnim(null);
+                      setVisionsDrillIntro(null); setVisionsSessionPlan(true);
+                      visionsAutoPlayRef.current = -1; visionsCardStartRef.current = Date.now();
+                      setGameState('visions');
+                    }
+                  } else {
+                    // Journey
+                    if (savedGame) {
+                      setIsEndless(false); setSrsMap(savedGame.srsMap); setStageNum(savedGame.stageNum);
+                      if (savedGame.hskLevels) setHskLevels(savedGame.hskLevels);
+                      masterUsedThisGame.current = false;
+                      const skills = selectStageSkills(ALL_VOCAB, savedGame.srsMap, savedGame.stageNum, savedGame.hskLevels);
+                      setStageSkills(skills); setGameState('skillSelect');
+                    } else {
+                      setIsEndless(false); clearSave(); setSrsMap({}); setStageNum(1); setHskLevels(null);
+                      masterUsedThisGame.current = false; setGameState('hskSelect');
+                    }
+                  }
+                })}
+                className={`w-full text-left px-3 lg:px-5 xl:px-6 rounded-lg font-bold transition-all ${isPortrait ? 'py-3' : 'py-2.5 lg:py-3.5 xl:py-4'}`}
                 style={{
-                  background: canForge ? 'linear-gradient(135deg, #0c1828, #0e1e38)' : '#080e18',
-                  border: `1px solid ${canForge ? '#283a68' : '#141e2a'}`,
-                  padding: '12px 16px',
-                  opacity: canForge ? 1 : 0.5,
-                  cursor: canForge ? 'pointer' : 'default',
-                  boxShadow: canForge ? '0 2px 16px rgba(40,58,104,0.2)' : 'none',
+                  background: recommendation.mode === 'visions'
+                    ? 'linear-gradient(135deg, #2a1a4a, #3a2060)'
+                    : 'linear-gradient(135deg, #7a1a18, #a52422)',
+                  border: `2px solid ${recommendation.mode === 'visions' ? '#7040b0' : '#d4442e'}`,
+                  color: recommendation.mode === 'visions' ? '#d0b8f0' : '#f5e6d0',
+                  boxShadow: `0 0 14px ${recommendation.mode === 'visions' ? 'rgba(112,64,176,0.3)' : 'rgba(180,40,30,0.3)'}`,
                 }}
               >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <span style={{ fontSize: '13px', fontWeight: '700', color: canForge ? '#7088bb' : '#2c3848' }}>⚒</span>
-                    <div>
-                      <span style={{ fontSize: '13px', fontWeight: '700', color: canForge ? '#7088bb' : '#2c3848' }}>Forge</span>
-                      <span style={{ fontSize: '10px', color: canForge ? '#3a4e78' : '#1c2432', marginLeft: '7px' }}>Put it to use</span>
-                    </div>
-                  </div>
-                  {!canForge && (
-                    <span style={{ fontSize: '9px', color: '#2a3040', letterSpacing: '0.04em' }}>Learn {50 - studiedWords} more words</span>
-                  )}
+                <div className="flex items-center gap-1 mb-1">
+                  <span className="text-[9px] lg:text-[10px]" style={{ color: recommendation.mode === 'visions' ? '#a080e0' : '#e07060', opacity: 0.8 }}>✦</span>
+                  <span className="text-[9px] lg:text-[10px] uppercase tracking-widest font-bold" style={{ color: recommendation.mode === 'visions' ? '#a080e0' : '#e07060', opacity: 0.7, fontFamily: "'Cinzel', serif" }}>Recommended next</span>
                 </div>
+                <span className="block text-sm lg:text-base xl:text-lg">{recommendation.label}</span>
+                <span className="block text-[10px] lg:text-xs font-normal mt-0.5 opacity-80">{recommendation.reason}</span>
               </button>
+            )}
+            {/* Change mode — secondary link + inline picker */}
+            <div>
+              <button
+                onClick={() => setShowModePicker(p => !p)}
+                className="w-full text-center text-xs lg:text-sm tracking-wider transition-all"
+                style={{ color: '#6a5a48', background: 'none', border: 'none', padding: '4px 0', cursor: 'pointer' }}
+              >
+                Change mode {showModePicker ? '▲' : '→'}
+              </button>
+              <div style={{ overflow: 'hidden', maxHeight: showModePicker ? '320px' : '0', transition: 'max-height 0.28s cubic-bezier(0.4,0,0.2,1)', opacity: showModePicker ? 1 : 0, transitionProperty: 'max-height, opacity' }}>
+                <div className="mt-1.5 flex flex-col gap-1.5">
+                  {/* Journey — hidden if it's the current recommendation */}
+                  {recommendation?.mode !== 'journey' && <button
+                    onClick={menuAction(() => {
+                      setShowModePicker(false);
+                      if (savedGame) {
+                        setIsEndless(false); setSrsMap(savedGame.srsMap); setStageNum(savedGame.stageNum);
+                        if (savedGame.hskLevels) setHskLevels(savedGame.hskLevels);
+                        masterUsedThisGame.current = false;
+                        const skills = selectStageSkills(ALL_VOCAB, savedGame.srsMap, savedGame.stageNum, savedGame.hskLevels);
+                        setStageSkills(skills); setGameState('skillSelect');
+                      } else {
+                        setIsEndless(false); clearSave(); setSrsMap({}); setStageNum(1); setHskLevels(null);
+                        masterUsedThisGame.current = false; setGameState('hskSelect');
+                      }
+                    })}
+                    className="w-full text-left px-3 lg:px-4 py-2 lg:py-2.5 rounded text-sm lg:text-base font-bold"
+                    style={{ background: '#a52422', color: '#f5e6d0', borderLeft: '3px solid #d4442e' }}
+                  >
+                    ⚔️ Journey
+                    {savedGame && <span className="ml-2 text-[10px] lg:text-xs font-normal opacity-70">Stage {savedGame.stageNum} · {studiedCount} words</span>}
+                  </button>}
+                  {/* Visions — hidden if it's the current recommendation */}
+                  {recommendation?.mode !== 'visions' && <button
+                    onClick={menuAction(() => {
+                      if (!canEndless) return;
+                      setShowModePicker(false);
+                      const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar });
+                      const smartBatches = injectGrammarBatch(smartResult.batches || [], studiedWords);
+                      if (!smartBatches || smartBatches.length === 0) {
+                        setVisionsMode(null); setVisionsCards([]); setVisionsIndex(0); setVisionsFlipped(false);
+                        setVisionsTransitioning(false); setVisionsResults([]); visionsAutoPlayRef.current = -1;
+                        setGameState('visions'); return;
+                      }
+                      const allCards = []; const boundaries = []; let idx = 0;
+                      for (const b of smartBatches) { boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length }); allCards.push(...b.cards); idx += b.cards.length; }
+                      setVisionsSmartMix(true); setVisionsBatches(boundaries); setVisionsBatchIndex(0);
+                      setVisionsMode(boundaries[0].mode); setVisionsCards(allCards); setVisionsIndex(0);
+                      setVisionsFlipped(false); setVisionsTransitioning(false); setVisionsResults([]);
+                      setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false); setVisionsUnlockAnim(null);
+                      setVisionsDrillIntro(null); setVisionsSessionPlan(true);
+                      visionsAutoPlayRef.current = -1; visionsCardStartRef.current = Date.now();
+                      setGameState('visions');
+                    })}
+                    disabled={!canEndless}
+                    className="w-full text-left px-3 lg:px-4 py-2 lg:py-2.5 rounded text-sm lg:text-base font-bold"
+                    style={{
+                      background: canEndless ? '#2a1a4a' : '#1a1220',
+                      color: canEndless ? '#d0b8f0' : '#5a4a6a',
+                      borderLeft: canEndless ? '3px solid #7040b0' : '3px solid #3a2a4a',
+                      cursor: canEndless ? 'pointer' : 'not-allowed',
+                      opacity: canEndless ? 1 : 0.55,
+                    }}
+                  >
+                    🔮 Visions
+                    {!canEndless && <span className="ml-2 text-[10px] lg:text-xs font-normal">🔒 {15 - studiedWords} more words</span>}
+                  </button>}
+                  {/* Forge */}
+                  <button
+                    onClick={menuAction(() => { if (!canForge) return; setShowModePicker(false); setGameState('forgeSpiceSelect'); })}
+                    disabled={!canForge}
+                    className="w-full text-left px-3 lg:px-4 py-2 lg:py-2.5 rounded text-sm lg:text-base font-bold"
+                    style={{
+                      background: canForge ? '#1a2a4a' : '#101820',
+                      color: canForge ? '#c0d0f0' : '#4a5868',
+                      borderLeft: canForge ? '3px solid #4060a0' : '3px solid #2a3a4a',
+                      cursor: canForge ? 'pointer' : 'not-allowed',
+                      opacity: canForge ? 1 : 0.55,
+                    }}
+                  >
+                    ⚒️ Forge
+                    {!canForge && <span className="ml-2 text-[10px] font-normal">🔒 {50 - studiedWords} more words</span>}
+                  </button>
+                  {/* Library */}
+                  <button
+                    onClick={menuAction(() => { setShowModePicker(false); setGameState('vocabulary'); })}
+                    className="w-full text-left px-3 lg:px-4 py-2 lg:py-2.5 rounded text-sm lg:text-base font-bold"
+                    style={{ background: '#1a3a2a', color: '#a0d0b0', borderLeft: '3px solid #308050' }}
+                  >
+                    📖 Library
+                  </button>
+                </div>
+              </div>
             </div>
 
-            {/* ── Library — utility link ── */}
+            {/* TEA HOUSE — disabled for redesign
             <button
-              onClick={menuAction(() => setGameState('vocabulary'))}
-              style={{ background: 'none', border: 'none', padding: '6px 10px', marginTop: '10px', fontSize: '12px', color: '#5a6860', letterSpacing: '0.05em', cursor: 'pointer' }}
-              onMouseEnter={e => e.currentTarget.style.color = '#8a9890'}
-              onMouseLeave={e => e.currentTarget.style.color = '#5a6860'}
+              onClick={menuAction(() => setGameState('voiceChat'))}
+              className={`w-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-2.5'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
+              style={{ background: 'rgba(40,28,18,0.9)', color: '#c8a868', border: '1px solid rgba(200,160,80,0.3)' }}
             >
-              📖 Library
+              <span className="block">🍵 Tea House</span>
+              <span className="block text-[9px] font-normal" style={{ color: '#8a7050' }}>Chat in Chinese with Yun</span>
             </button>
+            */}
 
             {/* Divider */}
-            <div style={{ height: '1px', width: '100%', background: 'linear-gradient(90deg, transparent, #2a1e10, transparent)', margin: '14px 0 10px' }} />
+            <div style={{ height: '1px', background: 'linear-gradient(90deg, transparent, #5a4030, transparent)', margin: '0' }} />
 
-            {/* Support developer — quiet */}
+            {/* Support the Developer — golden highlight */}
             <button
               onClick={() => setShowExternalLinkConfirm(true)}
-              style={{ background: 'none', border: 'none', padding: '2px 8px', fontSize: '10px', color: '#5a4828', letterSpacing: '0.06em', cursor: 'pointer' }}
-              onMouseEnter={e => e.currentTarget.style.color = '#a07830'}
-              onMouseLeave={e => e.currentTarget.style.color = '#5a4828'}
+              className={`w-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-2.5'} text-xs lg:text-sm font-bold rounded transition-all text-center`}
+              style={{ background: 'rgba(200,160,80,0.15)', color: '#e8c868', border: '1px solid rgba(200,160,80,0.4)' }}
             >
               Support the Developer
             </button>
 
+            {/* External link confirmation modal */}
+            {showExternalLinkConfirm && (
+              <div className="fixed inset-0 z-[9999] flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.7)' }} onClick={() => setShowExternalLinkConfirm(false)}>
+                <div className="mx-4 p-5 rounded-xl max-w-sm w-full text-center" style={{ background: '#1a0f0a', border: '1px solid rgba(200,160,80,0.3)' }} onClick={e => e.stopPropagation()}>
+                  <p className="text-amber-400 font-bold text-sm mb-2">Leaving Hanzi Samurai</p>
+                  <p className="text-stone-400 text-xs mb-4">You'll be taken to an external site (ko-fi.com). Your game progress is saved automatically.</p>
+                  <div className="flex gap-3 justify-center">
+                    <button
+                      onClick={() => setShowExternalLinkConfirm(false)}
+                      className="px-4 py-2 rounded-lg text-xs font-bold transition-all"
+                      style={{ background: 'rgba(60,45,30,0.5)', color: '#8a7a6a', border: '1px solid rgba(100,80,60,0.3)' }}
+                    >
+                      Stay
+                    </button>
+                    <button
+                      onClick={() => { setShowExternalLinkConfirm(false); window.open('https://ko-fi.com/alvarogarcia3724', '_blank', 'noopener'); }}
+                      className="px-4 py-2 rounded-lg text-xs font-bold transition-all"
+                      style={{ background: 'rgba(200,160,80,0.25)', color: '#e8c868', border: '1px solid rgba(200,160,80,0.4)' }}
+                    >
+                      Continue to Ko-fi
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+          </div>
+
+          {/* RIGHT SIDE — Title & branding */}
+          <div className={`flex flex-col items-center text-center ${isPortrait ? '' : 'flex-1'}`}>
+            {/* Chinese title — calligraphy font (hidden until font loaded to prevent FOUT) */}
+            {fontReady && <h1 style={{
+              fontFamily: "'Zhi Mang Xing', cursive",
+              fontSize: isPortrait ? '52px' : window.innerWidth >= 1280 ? '120px' : window.innerWidth >= 1024 ? '96px' : '72px',
+              lineHeight: 1,
+              color: '#e8c868',
+              textShadow: '0 2px 20px rgba(200,160,60,0.3), 0 0 60px rgba(200,160,60,0.1)',
+              letterSpacing: '0.05em',
+              marginBottom: '6px',
+            }}>
+              汉字侠
+            </h1>}
+
+            {/* English subtitle — elegant serif */}
+            <p style={{
+              fontFamily: '"Cinzel", serif',
+              fontSize: isPortrait ? '15px' : window.innerWidth >= 1280 ? '24px' : window.innerWidth >= 1024 ? '20px' : '17px',
+              letterSpacing: '0.3em',
+              color: '#a08050',
+              textTransform: 'uppercase',
+              marginBottom: isPortrait ? '8px' : '12px',
+            }}>
+              Hanzi Samurai
+            </p>
+
+            {/* Decorative line */}
+            <div style={{ width: window.innerWidth >= 1024 ? '120px' : '80px', height: '1px', background: 'linear-gradient(90deg, transparent, #8a6a40, transparent)', marginBottom: isPortrait ? '10px' : '12px' }} />
+
+            {/* Tagline */}
+            <p style={{ fontSize: window.innerWidth >= 1280 ? '18px' : window.innerWidth >= 1024 ? '16px' : '13px', color: '#7a6a55', letterSpacing: '0.08em' }}>
+              Learn Chinese through discipline
+            </p>
+            <p style={{ fontSize: window.innerWidth >= 1280 ? '15px' : window.innerWidth >= 1024 ? '13px' : '11px', color: '#5a4a3a', marginTop: '4px' }}>
+              HSK 1–3 and Beyond • <SlotCounter target={ALL_VOCAB.length} duration={1400} /> Meanings
+            </p>
+            {/* Motivational unlock line */}
+            {(() => {
+              if (studiedWords < 15) {
+                return <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '6px', letterSpacing: '0.05em' }}>Only {15 - studiedWords} meanings left to unlock Visions!</p>;
+              }
+              if (studiedWords < 50) {
+                return <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '6px', letterSpacing: '0.05em' }}>Only {50 - studiedWords} meanings left to unlock Forge!</p>;
+              }
+              const hsk1Total = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 1).length;
+              const hsk1Studied = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 1 && srsMap[v.id]?.lastSeen > 0).length;
+              if (hsk1Studied < hsk1Total) {
+                return <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '6px', letterSpacing: '0.05em' }}>{hsk1Total - hsk1Studied} meanings left to beat HSK 1!</p>;
+              }
+              const hsk2Total = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 2).length;
+              const hsk2Studied = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 2 && srsMap[v.id]?.lastSeen > 0).length;
+              if (hsk2Studied < hsk2Total) {
+                return <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '6px', letterSpacing: '0.05em' }}>{hsk2Total - hsk2Studied} meanings left to beat HSK 2!</p>;
+              }
+              const hsk3Total = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 3).length;
+              const hsk3Studied = ALL_VOCAB.filter(v => (v.hsk ?? 1) === 3 && srsMap[v.id]?.lastSeen > 0).length;
+              if (hsk3Studied < hsk3Total) {
+                return <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '6px', letterSpacing: '0.05em' }}>{hsk3Total - hsk3Studied} meanings left to beat HSK 3!</p>;
+              }
+              return <p style={{ fontSize: '11px', color: '#e8c868', marginTop: '6px', letterSpacing: '0.05em' }}>HSK 1–3 Complete!</p>;
+            })()}
           </div>
         </div>
 
-        {/* Bottom footer — record · guide · version */}
+
+        {/* Bottom footer — secondary nav + attribution */}
         <div className="absolute w-full text-center z-10 flex flex-col items-center gap-1" style={{ bottom: 'calc(8px + env(safe-area-inset-bottom, 0px))' }}>
-          <div className="flex items-center gap-1">
-            <button onClick={menuAction(() => setGameState('stats'))} style={{ fontSize: '11px', color: '#5a4a38', background: 'none', border: 'none', padding: '4px 10px', letterSpacing: '0.06em', cursor: 'pointer' }} onMouseEnter={e => e.currentTarget.style.color = '#8a7050'} onMouseLeave={e => e.currentTarget.style.color = '#5a4a38'}>戰績 Record</button>
-            <span style={{ color: '#2a1e10', fontSize: '10px' }}>·</span>
-            <button onClick={() => setHowToPlayStep(0)} style={{ fontSize: '11px', color: '#5a4a38', background: 'none', border: 'none', padding: '4px 10px', letterSpacing: '0.06em', cursor: 'pointer' }} onMouseEnter={e => e.currentTarget.style.color = '#8a7050'} onMouseLeave={e => e.currentTarget.style.color = '#5a4a38'}>指南 Guide</button>
+          <div className="flex items-center gap-3">
+            <button onClick={menuAction(() => setGameState('stats'))} className="transition-all" style={{ fontSize: window.innerWidth >= 1024 ? '13px' : '11px', color: '#8a7a6a', background: 'rgba(60,45,30,0.4)', border: '1px solid rgba(100,80,60,0.3)', borderRadius: '4px', cursor: 'pointer', padding: window.innerWidth >= 1024 ? '6px 16px' : '4px 12px', letterSpacing: '0.05em' }} onMouseEnter={e => { e.target.style.color = '#c0a080'; e.target.style.borderColor = 'rgba(160,120,80,0.5)'; e.target.style.background = 'rgba(80,60,40,0.5)'; }} onMouseLeave={e => { e.target.style.color = '#8a7a6a'; e.target.style.borderColor = 'rgba(100,80,60,0.3)'; e.target.style.background = 'rgba(60,45,30,0.4)'; }}>Record</button>
+            <button onClick={() => setHowToPlayStep(0)} className="transition-all" style={{ fontSize: window.innerWidth >= 1024 ? '13px' : '11px', color: '#8a7a6a', background: 'rgba(60,45,30,0.4)', border: '1px solid rgba(100,80,60,0.3)', borderRadius: '4px', cursor: 'pointer', padding: window.innerWidth >= 1024 ? '6px 16px' : '4px 12px', letterSpacing: '0.05em' }} onMouseEnter={e => { e.target.style.color = '#c0a080'; e.target.style.borderColor = 'rgba(160,120,80,0.5)'; e.target.style.background = 'rgba(80,60,40,0.5)'; }} onMouseLeave={e => { e.target.style.color = '#8a7a6a'; e.target.style.borderColor = 'rgba(100,80,60,0.3)'; e.target.style.background = 'rgba(60,45,30,0.4)'; }}>Guide</button>
           </div>
-          <p style={{ fontSize: '9px', color: '#3a2a18', letterSpacing: '0.1em' }}>Accidental Learning • v0.7.2 • {BUILD_HASH}</p>
+          <p style={{ fontSize: '9px', color: '#4a3a2a', letterSpacing: '0.1em' }}>Accidental Learning • v0.7.2 • {BUILD_HASH}</p>
         </div>
 
         {/* How to Play overlay */}
@@ -9146,26 +9131,6 @@ export default function HanziSamurai() {
                   >
                     <div className="w-4 h-4 rounded-full absolute top-0.5 transition-all" style={{ background: '#f0e6d0', left: typeof document !== 'undefined' && document.fullscreenElement ? '22px' : '2px' }} />
                   </button>
-                </div>
-              </div>
-
-              {/* New words per day */}
-              <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
-                <label className="text-[10px] lg:text-xs font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>New Words per Day (Visions)</label>
-                <div className="flex items-center gap-1.5">
-                  {[3, 5, 10].map(n => (
-                    <button
-                      key={n}
-                      onClick={() => { setNewWordsPerDay(n); try { localStorage.setItem('hanzi_new_per_day', String(n)); } catch {} }}
-                      className="flex-1 py-1.5 rounded text-[11px] lg:text-xs font-bold transition-all"
-                      style={{
-                        background: newWordsPerDay === n ? '#2a1a4a' : '#1a120c',
-                        color: newWordsPerDay === n ? '#d0b8f0' : '#5a4a6a',
-                        border: `1px solid ${newWordsPerDay === n ? '#7040b0' : '#2a1a12'}`,
-                        padding: 0,
-                      }}
-                    >{n}</button>
-                  ))}
                 </div>
               </div>
 
@@ -9366,11 +9331,6 @@ export default function HanziSamurai() {
               <p style={{ marginTop: '40px', fontSize: '10px', color: '#4a3a2a', letterSpacing: '0.3em', textTransform: 'uppercase' }}>Tap to begin</p>
             </div>
           </div>
-        )}
-
-        {/* Level Zero onboarding — full-screen overlay for first-time users */}
-        {showOnboarding && (
-          <OnboardingFlow srsMap={srsMap} onComplete={handleOnboardingComplete} />
         )}
 
         {/* News / Release Notes modal */}
@@ -9579,9 +9539,7 @@ export default function HanziSamurai() {
             <div className="flex bg-stone-800/80 rounded-full p-0.5 md:p-1 lg:p-1.5 gap-0.5">
               <button onClick={() => setVocabTab('words')} className={`px-3 md:px-4 lg:px-5 py-1 md:py-1.5 lg:py-2 rounded-full text-xs md:text-sm lg:text-base font-semibold transition-all duration-150 ${vocabTab === 'words' ? 'bg-stone-700 text-amber-400 shadow-sm' : 'text-stone-500 hover:text-stone-300'}`}>Words</button>
               <button onClick={() => setVocabTab('grammar')} className={`px-3 md:px-4 lg:px-5 py-1 md:py-1.5 lg:py-2 rounded-full text-xs md:text-sm lg:text-base font-semibold transition-all duration-150 ${vocabTab === 'grammar' ? 'bg-stone-700 text-violet-400 shadow-sm' : 'text-stone-500 hover:text-stone-300'}`}>Grammar</button>
-              {/* BATTLE CRIES — hidden; tied to Journey mode. Restore by un-commenting:
               <button onClick={() => setVocabTab('cries')} className={`px-3 md:px-4 lg:px-5 py-1 md:py-1.5 lg:py-2 rounded-full text-xs md:text-sm lg:text-base font-semibold transition-all duration-150 ${vocabTab === 'cries' ? 'bg-stone-700 text-red-400 shadow-sm' : 'text-stone-500 hover:text-stone-300'}`}>Battle Cries</button>
-              */}
             </div>
 
             {/* Word count — pushed right */}
@@ -9598,11 +9556,9 @@ export default function HanziSamurai() {
                 const unlockedTopics = HSK_GRAMMAR.filter(t => totalStudied >= t.wordsRequired).length;
                 return <span className="text-stone-500 text-xs md:text-sm lg:text-base tabular-nums">{unlockedWords + unlockedTopics}<span className="text-stone-700 mx-0.5">/</span>{totalGrammar}</span>;
               })()}
-              {/* BATTLE CRIES count — hidden with Journey. Restore by un-commenting:
               {vocabTab === 'cries' && (
                 <span className="text-stone-500 text-xs md:text-sm lg:text-base tabular-nums">{encounteredDialogues.length}<span className="text-stone-700 mx-0.5">/</span>{ENEMY_DIALOGUES.length}</span>
               )}
-              */}
             </div>
           </div>
 
@@ -10013,8 +9969,8 @@ export default function HanziSamurai() {
                 </div>
               );
             })()
-          /* BATTLE CRIES TAB — hidden with Journey. Restore by un-commenting:
           ) : vocabTab === 'cries' ? (
+            /* ===== BATTLE CRIES TAB ===== */
             encounteredDialogues.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-full text-stone-500">
                 <p className="text-2xl lg:text-3xl mb-2">⚔️</p>
@@ -10041,7 +9997,6 @@ export default function HanziSamurai() {
                 ))}
               </div>
             )
-          END BATTLE CRIES */
           ) : (
             /* ===== WORDS TAB ===== */
             filtered.length === 0 ? (
@@ -10981,9 +10936,9 @@ export default function HanziSamurai() {
                 {/* ═══ TRACK TAB ═══ */}
                 {activeTab === 'track' && (() => {
                   const card = srsMap[dv.id];
-                  const skills = ['recall', 'recognition', 'listening', 'production', 'writing'];
-                  const skillLabels = { recall: 'Recall', recognition: 'Recognition', listening: 'Listening', production: 'Production', writing: 'Writing' };
-                  const skillColors = { recall: 'bg-amber-500', recognition: 'bg-emerald-500', listening: 'bg-cyan-500', production: 'bg-violet-500', writing: 'bg-rose-500' };
+                  const skills = ['recall', 'recognition', 'listening', 'production'];
+                  const skillLabels = { recall: 'Recall', recognition: 'Recognition', listening: 'Listening', production: 'Production' };
+                  const skillColors = { recall: 'bg-amber-500', recognition: 'bg-emerald-500', listening: 'bg-cyan-500', production: 'bg-violet-500' };
                   const now = Date.now();
                   return (
                     <div className="px-4 md:px-6 py-3 md:py-4 space-y-3 md:space-y-4">
@@ -11273,42 +11228,6 @@ export default function HanziSamurai() {
                 </div>
               </div>
             )}
-
-            {/* A2. Skill Profile — cross-word skill gap breakdown */}
-            {studiedEntries.length >= 10 && (() => {
-              const profile = computeSkillProfile(srsMap);
-              const PROFILE_SKILLS_ORDERED = ['recall', 'recognition', 'listening', 'production', 'phonetics', 'writing'];
-              const PROFILE_LABELS = { recall: 'Recall', recognition: 'Recognition', listening: 'Listening', production: 'Production', phonetics: 'Phonetics', writing: 'Writing' };
-              const testedSkills = PROFILE_SKILLS_ORDERED.filter(s => profile[s] > 0);
-              if (testedSkills.length < 2) return null;
-              return (
-                <div>
-                  <h3 className="text-[11px] md:text-base font-bold text-amber-400/80 mb-2 md:mb-3 tracking-wide uppercase">Skill Profile</h3>
-                  <div className="bg-stone-800/50 border border-stone-700/30 rounded-xl p-3 md:p-4 space-y-2 md:space-y-2.5">
-                    {PROFILE_SKILLS_ORDERED.map(skill => {
-                      const score = profile[skill];
-                      const isWeak = skill === profile.weakestSkill;
-                      const isStrong = skill === profile.strongestSkill;
-                      const barColor = isWeak ? '#c8a050' : isStrong ? '#4a8a4a' : '#6a7a8a';
-                      const pct = Math.round(score * 100);
-                      return (
-                        <div key={skill} className="flex items-center gap-2 md:gap-3">
-                          <div className="text-[9px] md:text-xs w-20 md:w-24 shrink-0 text-right" style={{ color: isWeak ? '#c8a050' : isStrong ? '#4a8a4a' : '#8a7a6a' }}>
-                            {PROFILE_LABELS[skill]}
-                          </div>
-                          <div className="flex-1 h-2 md:h-2.5 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.06)' }}>
-                            <div className="h-full rounded-full transition-all duration-700" style={{ width: `${pct}%`, background: barColor }} />
-                          </div>
-                          <div className="text-[9px] md:text-xs w-7 md:w-9 shrink-0 tabular-nums" style={{ color: isWeak ? '#c8a050' : isStrong ? '#4a8a4a' : '#6a7a8a' }}>
-                            {score > 0 ? `${pct}%` : '—'}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })()}
 
             {/* B. HSK Progress — prominent top section */}
             <div>
@@ -12413,8 +12332,19 @@ export default function HanziSamurai() {
               const forgeClose = totalNow >= 40 && totalNow < 50;
               if (visionsJustUnlocked) {
                 const goToVisions = () => {
+                  const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar });
+                  const allBatches = smartResult.batches || [];
+                  if (allBatches.length === 0) { setReviewIndex(0); setReviewRatings({}); setReviewRevealed(false); setGameState('visions'); return; }
+                  const allCards = []; const boundaries = []; let idx = 0;
+                  for (const b of allBatches) { boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length }); allCards.push(...b.cards); idx += b.cards.length; }
+                  setVisionsSmartMix(true); setVisionsBatches(boundaries); setVisionsBatchIndex(0);
+                  setVisionsMode(boundaries[0].mode); setVisionsCards(allCards); setVisionsIndex(0);
+                  setVisionsFlipped(false); setVisionsTransitioning(false); setVisionsResults([]);
+                  setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false); setVisionsUnlockAnim(null);
+                  setVisionsDrillIntro(null); setVisionsSessionPlan(true);
+                  visionsAutoPlayRef.current = -1; visionsCardStartRef.current = Date.now();
                   setReviewIndex(0); setReviewRatings({}); setReviewRevealed(false);
-                  startDailyVisions();
+                  setGameState('visions');
                 };
                 return (
                   <button onClick={goToVisions} style={{ marginTop: '12px', background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: '#b090e8', fontSize: '11px', letterSpacing: '0.02em' }}>
@@ -12470,9 +12400,6 @@ export default function HanziSamurai() {
         }
         if (currentCard._secondaryId && newMap[currentCard._secondaryId]?.lastSeen > 0) {
           newMap[currentCard._secondaryId] = updateSrsSkill(newMap[currentCard._secondaryId], 'phonetics', rating, { responseTimeMs });
-        }
-        if (newMap[currentCard.id] && isMultiEntry(newMap[currentCard.id])) {
-          newMap[currentCard.id] = { ...newMap[currentCard.id], lastDrillType: 'phonetics' };
         }
         setSrsMap(newMap);
         setVisionsResults(prev => [...prev, { vocabId: currentCard.id, rating, srsBefore, srsAfter, drillType: 'phonetics' }]);
@@ -12605,23 +12532,6 @@ export default function HanziSamurai() {
         setVisionsUnlockAnim({ vocab: currentCard, mastery: masteryAfter });
         setTimeout(() => setVisionsUnlockAnim(null), 2800);
       }
-      // Word Discovery: after rating a well-known word ≥4, surface 1-2 unlearned related words
-      if (rating >= 4 && masteryAfter >= 3) {
-        const candidateMap = new Map(); // id → {vocab, relation}
-        const addCandidate = (id, relation) => {
-          if (candidateMap.has(id)) return;
-          const v = VOCAB_BY_ID[id];
-          if (v && !newMap[id]?.lastSeen) candidateMap.set(id, { vocab: v, relation });
-        };
-        if (ANTONYM_MAP.has(currentCard.id)) ANTONYM_MAP.get(currentCard.id).forEach(id => addCandidate(id, 'antonym of'));
-        if (SYNONYM_MAP.has(currentCard.id)) SYNONYM_MAP.get(currentCard.id).forEach(id => addCandidate(id, 'variant of'));
-        if (FAMILY_MAP.has(currentCard.id)) FAMILY_MAP.get(currentCard.id).forEach(fam => fam.members.forEach(id => { if (id !== currentCard.id) addCandidate(id, 'related to'); }));
-        const candidates = [...candidateMap.values()].sort(() => Math.random() - 0.5);
-        if (candidates.length > 0) {
-          setVisionsWordDiscovery({ words: candidates.slice(0, 2), fromVocab: currentCard });
-          setTimeout(() => setVisionsWordDiscovery(null), 5000);
-        }
-      }
       ratingCountRef.current += 1;
       if (ratingCountRef.current % 3 === 0) {
         saveGame(stageNum, newMap);
@@ -12670,8 +12580,8 @@ export default function HanziSamurai() {
     const visionsRatingOptions = [
       { value: 0, label: 'Forgot',  color: '#f87171', bg: 'rgba(248,113,113,0.10)', border: 'rgba(248,113,113,0.30)' },
       { value: 3, label: 'Barely',  color: '#fb923c', bg: 'rgba(251,146,60,0.10)',  border: 'rgba(251,146,60,0.30)'  },
-      { value: 4, label: 'Got it',  color: '#4ade80', bg: 'rgba(74,222,128,0.10)',  border: 'rgba(74,222,128,0.30)'  },
-      { value: 5, label: 'Obvious', color: '#60a5fa', bg: 'rgba(96,165,250,0.10)',  border: 'rgba(96,165,250,0.30)'  },
+      { value: 4, label: 'Got it',  color: '#fbbf24', bg: 'rgba(251,191,36,0.10)',  border: 'rgba(251,191,36,0.30)'  },
+      { value: 5, label: 'Obvious', color: '#4ade80', bg: 'rgba(74,222,128,0.10)',  border: 'rgba(74,222,128,0.30)'  },
     ];
 
     // ── Enrichment helpers ──
@@ -12748,7 +12658,6 @@ export default function HanziSamurai() {
 
     const showFullBack = isPortrait || !isMobile || isTablet;
     const cardHeight = isPortrait ? 'min(60vh, 500px)' : isTablet ? 'min(65vh, 480px)' : isMobile ? 'min(50vh, 340px)' : 'min(70vh, 680px)';
-    const recognitionCardHeight = 'clamp(148px, 28vh, 210px)'; // smaller — leaves room for MC choice buttons below
 
     const sessionDone = visionsResults.length >= visionsCards.length && visionsCards.length > 0;
     const currentVocab = visionsCards[visionsIndex] || null;
@@ -12780,11 +12689,9 @@ export default function HanziSamurai() {
             .visions-back-scroll { scrollbar-width: none; -ms-overflow-style: none; }
             .visions-back-scroll::-webkit-scrollbar { display: none; }
           `}</style>
-          {/* Great Wall silhouette background — decorative */}
-          <div className="absolute inset-0 flex items-end justify-center pointer-events-none select-none overflow-hidden" aria-hidden="true" style={{ zIndex: 0, opacity: 0.06 }}>
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 200" preserveAspectRatio="xMidYMid meet" width="100%" style={{ display: 'block' }}>
-              <path d="M0,180 L0,140 L15,140 L15,120 L25,120 L25,110 L35,110 L35,120 L45,120 L45,140 L60,140 Q80,130 100,118 L100,105 L110,105 L110,95 L120,95 L120,85 L130,85 L130,95 L140,95 L140,105 L155,105 Q175,98 195,88 L195,75 L205,75 L205,65 L215,65 L215,55 L225,55 L225,65 L235,65 L235,75 L250,75 Q270,72 290,70 L290,58 L300,58 L300,48 L310,48 L310,38 L320,38 L320,48 L330,48 L330,58 L345,58 Q365,60 385,65 L385,52 L395,52 L395,42 L405,42 L405,32 L415,32 L415,42 L425,42 L425,52 L440,52 Q460,58 480,68 L480,55 L490,55 L490,45 L500,45 L500,35 L510,35 L510,45 L520,45 L520,55 L535,55 Q555,65 575,78 L575,65 L585,65 L585,55 L595,55 L595,45 L605,45 L605,55 L615,55 L615,65 L630,65 Q650,75 670,88 L670,75 L680,75 L680,65 L690,65 L690,55 L700,55 L700,65 L710,65 L710,75 L725,75 Q745,85 765,98 L765,88 L775,88 L775,78 L785,78 L785,90 L800,95 L800,200 L0,200 Z" fill="#c8a87a"/>
-            </svg>
+          {/* Ink-wash 幻 background glyph */}
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none" aria-hidden="true" style={{ zIndex: 0 }}>
+            <span style={{ fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif", fontSize: 'clamp(200px, 50vw, 360px)', color: 'rgba(217,169,78,0.06)', lineHeight: 1, userSelect: 'none', animation: 'fadeIn 1.4s ease-out' }}>幻</span>
           </div>
           {/* Header */}
           <div className="px-4 md:px-8 lg:px-10 py-3 md:py-4 border-b border-amber-900/20 shrink-0 relative z-10">
@@ -12800,23 +12707,7 @@ export default function HanziSamurai() {
           </div>
           {/* Mode cards */}
           <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 lg:px-10 gap-3 md:gap-4 max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
-            {/* Empty state — no cards due */}
-            {totalSmartCards === 0 && studiedCountForGrammar === 0 && (
-              <div className="flex flex-col items-center gap-3 text-center py-8">
-                <span style={{ fontSize: 'clamp(36px, 8vw, 52px)' }}>⚔️</span>
-                <p className="text-amber-400/80 text-sm md:text-base font-semibold" style={{ fontFamily: "'Cinzel', serif", letterSpacing: '0.06em' }}>No Words Yet</p>
-                <p className="text-stone-400 text-xs md:text-sm max-w-xs">Play Journey to learn your first words, then come back to drill them here.</p>
-                <button onClick={() => setGameState('menu')} className="mt-2 px-5 py-2 text-xs font-medium transition-all hover:brightness-110" style={{ background: 'transparent', color: '#c8a050', border: '1px solid rgba(200,160,80,0.4)', borderRadius: '6px', fontFamily: "'Cinzel', serif", letterSpacing: '0.05em' }}>Back to Menu</button>
-              </div>
-            )}
-            {totalSmartCards === 0 && studiedCountForGrammar > 0 && (
-              <div className="flex flex-col items-center gap-2 text-center py-4 mb-1">
-                <span style={{ fontSize: 'clamp(28px, 6vw, 40px)' }}>✦</span>
-                <p className="text-amber-400/70 text-sm font-semibold" style={{ fontFamily: "'Cinzel', serif", letterSpacing: '0.06em' }}>All Caught Up</p>
-                <p className="text-stone-400 text-xs md:text-sm max-w-xs">No reviews are due right now. You can still drill any skill below, or come back later.</p>
-              </div>
-            )}
-            {totalSmartCards > 0 && <p className="text-amber-400/40 text-[10px] md:text-xs mb-2 tracking-widest uppercase" style={{ fontFamily: "'Cinzel', serif" }}>Choose your training mode</p>}
+            <p className="text-amber-400/40 text-[10px] md:text-xs mb-2 tracking-widest uppercase" style={{ fontFamily: "'Cinzel', serif" }}>Choose your training mode</p>
             {/* Smart Mix — primary option */}
             {totalSmartCards > 0 && (
               <button
@@ -12894,9 +12785,6 @@ export default function HanziSamurai() {
                     setVisionsFlipped(false);
                     setVisionsTransitioning(false);
                     setVisionsResults([]);
-                    flushSync(() => {
-                      setVisionsDrillIntro({ mode: m.id, skill: m.skillKey });
-                    });
                     visionsAutoPlayRef.current = -1;
                     visionsCardStartRef.current = Date.now();
                   }}
@@ -12929,6 +12817,10 @@ export default function HanziSamurai() {
 
     // ── SESSION LOG ──
     if (sessionDone) {
+      if (!streakUpdatedRef.current) {
+        updateStreak();
+        streakUpdatedRef.current = true;
+      }
       const ratingCounts = { 0: 0, 3: 0, 4: 0, 5: 0 };
       let ratingSum = 0;
       let masteredCount = 0;
@@ -12938,114 +12830,41 @@ export default function HanziSamurai() {
         if (r.rating >= 4) masteredCount++;
       });
       const avgRating = visionsResults.length > 0 ? (ratingSum / visionsResults.length).toFixed(1) : '0';
-      const ratingLabels = { 0: 'Forgot', 3: 'Barely', 4: 'Got it', 5: 'Obvious' };
-
-      // Compute earliest upcoming review from the SRS map
-      const computeNextReview = () => {
-        const now = Date.now();
-        let earliest = Infinity;
-        for (const entry of Object.values(srsMap)) {
-          if (!entry) continue;
-          for (const sk of ['recall', 'recognition', 'listening', 'production', 'phonetics']) {
-            const card = entry[sk];
-            if (card && card.nextReview > now) earliest = Math.min(earliest, card.nextReview);
-          }
-        }
-        if (earliest === Infinity) return null;
-        const diffMs = earliest - now;
-        const diffMins = Math.round(diffMs / 60000);
-        const diffHours = Math.round(diffMs / 3600000);
-        const diffDays = Math.round(diffMs / 86400000);
-        if (diffMins < 60) return `${diffMins}m`;
-        if (diffHours < 24) return `${diffHours}h`;
-        return `${diffDays}d`;
-      };
-      const nextReviewIn = computeNextReview();
+      const ratingLabels = { 0: 'Again', 3: 'Hard', 4: 'Good', 5: 'Easy' };
 
       return (
         <div className="w-screen flex flex-col relative overflow-hidden" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh', background: '#0f0a06', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
-          <style>{`
-            @keyframes scComplete {
-              0%   { opacity: 0; transform: translateY(-8px) scale(0.97); }
-              100% { opacity: 1; transform: translateY(0) scale(1); }
-            }
-            @keyframes scGlow {
-              0%, 100% { text-shadow: 0 0 0px rgba(200,160,80,0); }
-              50%       { text-shadow: 0 0 18px rgba(200,160,80,0.45); }
-            }
-            @keyframes scFadeUp {
-              from { opacity: 0; transform: translateY(6px); }
-              to   { opacity: 1; transform: translateY(0); }
-            }
-          `}</style>
-
-          {/* Background 完 glyph */}
+          {/* Ink-wash 完 background glyph */}
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none" aria-hidden="true" style={{ zIndex: 0 }}>
             <span style={{ fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif", fontSize: 'clamp(180px, 45vw, 320px)', color: 'rgba(139,92,246,0.06)', lineHeight: 1, userSelect: 'none' }}>完</span>
           </div>
-
-          {/* ── Hero celebration block ── */}
-          <div className="px-4 md:px-8 lg:px-10 pt-4 md:pt-6 pb-3 shrink-0 relative z-10">
-            <div className="max-w-lg lg:max-w-2xl mx-auto">
-              {/* "Session Complete!" */}
-              <div className="text-center mb-3" style={{ animation: 'scComplete 0.5s cubic-bezier(0.34,1.56,0.64,1) both' }}>
-                <div className="text-2xl md:text-3xl lg:text-4xl font-black tracking-tight" style={{ fontFamily: "'Cinzel', serif", color: '#c8a050', animation: 'scGlow 2.4s ease-in-out 0.5s infinite' }}>
-                  Session Complete
-                </div>
-              </div>
-
-              {/* Streak + Next review row */}
-              <div className="flex items-center justify-center gap-4 md:gap-6" style={{ animation: 'scFadeUp 0.4s ease-out 0.2s both' }}>
-                {/* Streak */}
-                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg" style={{ background: 'rgba(251,146,60,0.1)', border: '1px solid rgba(251,146,60,0.25)' }}>
-                  <span style={{ fontSize: '18px', lineHeight: 1 }}>🔥</span>
-                  <div>
-                    <span className="text-orange-300 font-black text-base md:text-lg leading-none">{dailyStreak}</span>
-                    <span className="text-orange-400/60 text-[11px] ml-1">{dailyStreak === 1 ? 'day' : 'days'}</span>
-                  </div>
-                </div>
-
-                {/* Divider */}
-                <div style={{ width: '1px', height: '28px', background: 'rgba(200,160,80,0.15)' }} />
-
-                {/* Next review */}
-                {nextReviewIn ? (
-                  <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg" style={{ background: 'rgba(139,92,246,0.08)', border: '1px solid rgba(139,92,246,0.2)' }}>
-                    <span style={{ fontSize: '15px', lineHeight: 1 }}>⏰</span>
-                    <div>
-                      <span className="text-violet-300 font-bold text-base md:text-lg leading-none">{nextReviewIn}</span>
-                      <span className="text-violet-400/50 text-[11px] ml-1">next review</span>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg" style={{ background: 'rgba(34,197,94,0.07)', border: '1px solid rgba(34,197,94,0.18)' }}>
-                    <span style={{ fontSize: '15px', lineHeight: 1 }}>✓</span>
-                    <span className="text-green-400/70 text-[11px]">All caught up</span>
-                  </div>
-                )}
-              </div>
+          {/* Header */}
+          <div className="px-4 md:px-8 lg:px-10 pt-2 pb-1.5 md:pt-3 md:pb-2 border-b border-amber-900/20 shrink-0 relative z-10">
+            <div className="text-center">
+              <span className="text-violet-300 text-sm md:text-base lg:text-lg font-bold tracking-widest uppercase" style={{ fontFamily: "'Cinzel', serif" }}>Session Complete</span>
             </div>
           </div>
+          <div className="w-full" style={{ height: '1px', background: 'rgba(200,160,80,0.15)' }} />
 
-          {/* ── Stats bar (secondary) ── */}
-          <div className="px-4 md:px-8 lg:px-10 py-1.5 shrink-0 relative z-10" style={{ animation: 'scFadeUp 0.4s ease-out 0.35s both' }}>
-            <div className="max-w-lg lg:max-w-2xl mx-auto flex items-center justify-between px-1 py-1.5 rounded-lg" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(200,160,80,0.1)' }}>
-              <div className="flex gap-3 pl-1">
+          {/* Stats bar — pinned below header */}
+          <div className="px-4 md:px-8 lg:px-10 py-2 shrink-0 relative z-10">
+            <div className="max-w-lg lg:max-w-2xl mx-auto flex items-center justify-between px-1">
+              <div className="flex gap-3">
                 {visionsRatingOptions.map(opt => (
                   <div key={opt.value} className="text-center">
-                    <div className="text-sm md:text-base font-bold" style={{ color: opt.color }}>{ratingCounts[opt.value]}</div>
-                    <div className="text-[9px] text-stone-500">{opt.label}</div>
+                    <div className="text-base md:text-lg font-bold" style={{ color: opt.color }}>{ratingCounts[opt.value]}</div>
+                    <div className="text-[9px] text-stone-400">{opt.label}</div>
                   </div>
                 ))}
               </div>
-              <div className="text-right pr-1">
-                <div className="text-xs text-stone-400">Avg <span className="font-bold" style={{ color: '#c8a050' }}>{avgRating}</span><span className="text-stone-500">/5</span></div>
-                <div className="text-[10px] text-stone-400">Got it <span className="text-green-400">{masteredCount}</span>/{visionsResults.length}</div>
+              <div className="text-right">
+                <div className="text-xs text-stone-300">Avg <span className="font-bold" style={{ color: '#c8a050' }}>{avgRating}</span><span className="text-stone-400">/5</span></div>
+                <div className="text-[10px] text-stone-300">Got it <span className="text-green-400">{masteredCount}</span>/{visionsResults.length}</div>
               </div>
             </div>
           </div>
 
-          {/* ── Scrollable word list ── */}
+          {/* Scrollable word list — fills all remaining space between stats and buttons */}
           <div className="flex-1 overflow-y-auto px-4 md:px-8 lg:px-10 relative z-10" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
             <div className="max-w-lg lg:max-w-2xl mx-auto space-y-1.5 py-1">
               {(() => {
@@ -13122,12 +12941,13 @@ export default function HanziSamurai() {
             </div>
           </div>
 
-          {/* ── Action buttons ── */}
+          {/* Action buttons — pinned at bottom */}
           <div className="px-4 md:px-8 lg:px-10 py-2.5 md:py-3 shrink-0 relative z-10">
             <div className="max-w-lg lg:max-w-2xl mx-auto flex gap-3">
               <button
                 onClick={() => {
                   if (visionsSmartMix) {
+                    // Re-run full smart selection with batches
                     const _smartR = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar });
                     const _studiedForG = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
                     const newBatches = injectGrammarBatch(_smartR.batches || [], _studiedForG);
@@ -13154,13 +12974,14 @@ export default function HanziSamurai() {
                   setVisionsFlipped(false);
                   setVisionsTransitioning(false);
                   setVisionsResults([]);
+                  streakUpdatedRef.current = false;
                   visionsAutoPlayRef.current = -1;
                   visionsCardStartRef.current = Date.now();
                 }}
                 className="flex-1 py-2.5 md:py-3 font-medium text-sm transition-all hover:brightness-110"
                 style={{ background: 'transparent', color: '#c8a050', border: '1px solid rgba(200,160,80,0.4)', borderRadius: '6px', fontFamily: "'Cinzel', serif", letterSpacing: '0.05em' }}
               >
-                Practice Again
+                Another Round
               </button>
               <button
                 onClick={() => {
@@ -13170,10 +12991,10 @@ export default function HanziSamurai() {
                   setVisionsBatches(null);
                   setGameState('menu');
                 }}
-                className="flex-1 py-2.5 md:py-3 font-bold text-sm transition-all hover:brightness-110"
-                style={{ background: 'rgba(200,160,80,0.08)', color: '#c8a050', border: '1px solid rgba(200,160,80,0.35)', borderRadius: '6px' }}
+                className="flex-1 py-2.5 md:py-3 font-medium text-sm transition-all hover:brightness-110"
+                style={{ background: 'transparent', color: '#78716c', border: '1px solid rgba(120,113,108,0.25)', borderRadius: '6px' }}
               >
-                Done for Today
+                Back to Menu
               </button>
             </div>
           </div>
@@ -13265,11 +13086,9 @@ export default function HanziSamurai() {
               <div className="h-full transition-all duration-300" style={{ width: `${progress * 100}%`, background: 'linear-gradient(90deg, #92400e, #d97706)' }} />
             </div>
           </div>
-          {/* Great Wall silhouette background — decorative */}
-          <div className="absolute inset-0 flex items-end justify-center pointer-events-none select-none overflow-hidden" aria-hidden="true" style={{ zIndex: 0, opacity: 0.04 }}>
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 200" preserveAspectRatio="xMidYMid meet" width="100%" style={{ display: 'block' }}>
-              <path d="M0,180 L0,140 L15,140 L15,120 L25,120 L25,110 L35,110 L35,120 L45,120 L45,140 L60,140 Q80,130 100,118 L100,105 L110,105 L110,95 L120,95 L120,85 L130,85 L130,95 L140,95 L140,105 L155,105 Q175,98 195,88 L195,75 L205,75 L205,65 L215,65 L215,55 L225,55 L225,65 L235,65 L235,75 L250,75 Q270,72 290,70 L290,58 L300,58 L300,48 L310,48 L310,38 L320,38 L320,48 L330,48 L330,58 L345,58 Q365,60 385,65 L385,52 L395,52 L395,42 L405,42 L405,32 L415,32 L415,42 L425,42 L425,52 L440,52 Q460,58 480,68 L480,55 L490,55 L490,45 L500,45 L500,35 L510,35 L510,45 L520,45 L520,55 L535,55 Q555,65 575,78 L575,65 L585,65 L585,55 L595,55 L595,45 L605,45 L605,55 L615,55 L615,65 L630,65 Q650,75 670,88 L670,75 L680,75 L680,65 L690,65 L690,55 L700,55 L700,65 L710,65 L710,75 L725,75 Q745,85 765,98 L765,88 L775,88 L775,78 L785,78 L785,90 L800,95 L800,200 L0,200 Z" fill="#c8a87a"/>
-            </svg>
+          {/* Ink-wash background glyph */}
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none" aria-hidden="true" style={{ zIndex: 0 }}>
+            <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(217,169,78,0.04)', lineHeight: 1, userSelect: 'none' }}>{currentVocab.hanzi[0]}</span>
           </div>
           {/* Card area */}
           <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
@@ -13307,11 +13126,9 @@ export default function HanziSamurai() {
               <div className="h-full transition-all duration-300" style={{ width: `${progress * 100}%`, background: 'linear-gradient(90deg, #92400e, #d97706)' }} />
             </div>
           </div>
-          {/* Great Wall silhouette background — decorative */}
-          <div className="absolute inset-0 flex items-end justify-center pointer-events-none select-none overflow-hidden" aria-hidden="true" style={{ zIndex: 0, opacity: 0.04 }}>
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 200" preserveAspectRatio="xMidYMid meet" width="100%" style={{ display: 'block' }}>
-              <path d="M0,180 L0,140 L15,140 L15,120 L25,120 L25,110 L35,110 L35,120 L45,120 L45,140 L60,140 Q80,130 100,118 L100,105 L110,105 L110,95 L120,95 L120,85 L130,85 L130,95 L140,95 L140,105 L155,105 Q175,98 195,88 L195,75 L205,75 L205,65 L215,65 L215,55 L225,55 L225,65 L235,65 L235,75 L250,75 Q270,72 290,70 L290,58 L300,58 L300,48 L310,48 L310,38 L320,38 L320,48 L330,48 L330,58 L345,58 Q365,60 385,65 L385,52 L395,52 L395,42 L405,42 L405,32 L415,32 L415,42 L425,42 L425,52 L440,52 Q460,58 480,68 L480,55 L490,55 L490,45 L500,45 L500,35 L510,35 L510,45 L520,45 L520,55 L535,55 Q555,65 575,78 L575,65 L585,65 L585,55 L595,55 L595,45 L605,45 L605,55 L615,55 L615,65 L630,65 Q650,75 670,88 L670,75 L680,75 L680,65 L690,65 L690,55 L700,55 L700,65 L710,65 L710,75 L725,75 Q745,85 765,98 L765,88 L775,88 L775,78 L785,78 L785,90 L800,95 L800,200 L0,200 Z" fill="#c8a87a"/>
-            </svg>
+          {/* Ink-wash background glyph */}
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none" aria-hidden="true" style={{ zIndex: 0 }}>
+            <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(217,169,78,0.04)', lineHeight: 1, userSelect: 'none' }}>{currentVocab.hanzi[0]}</span>
           </div>
           {/* Card area */}
           <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
@@ -13403,11 +13220,9 @@ export default function HanziSamurai() {
               <div className="h-full transition-all duration-300" style={{ width: `${progress * 100}%`, background: 'linear-gradient(90deg, #92400e, #d97706)' }} />
             </div>
           </div>
-          {/* Great Wall silhouette background — decorative */}
-          <div className="absolute inset-0 flex items-end justify-center pointer-events-none select-none overflow-hidden" aria-hidden="true" style={{ zIndex: 0, opacity: 0.04 }}>
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 200" preserveAspectRatio="xMidYMid meet" width="100%" style={{ display: 'block' }}>
-              <path d="M0,180 L0,140 L15,140 L15,120 L25,120 L25,110 L35,110 L35,120 L45,120 L45,140 L60,140 Q80,130 100,118 L100,105 L110,105 L110,95 L120,95 L120,85 L130,85 L130,95 L140,95 L140,105 L155,105 Q175,98 195,88 L195,75 L205,75 L205,65 L215,65 L215,55 L225,55 L225,65 L235,65 L235,75 L250,75 Q270,72 290,70 L290,58 L300,58 L300,48 L310,48 L310,38 L320,38 L320,48 L330,48 L330,58 L345,58 Q365,60 385,65 L385,52 L395,52 L395,42 L405,42 L405,32 L415,32 L415,42 L425,42 L425,52 L440,52 Q460,58 480,68 L480,55 L490,55 L490,45 L500,45 L500,35 L510,35 L510,45 L520,45 L520,55 L535,55 Q555,65 575,78 L575,65 L585,65 L585,55 L595,55 L595,45 L605,45 L605,55 L615,55 L615,65 L630,65 Q650,75 670,88 L670,75 L680,75 L680,65 L690,65 L690,55 L700,55 L700,65 L710,65 L710,75 L725,75 Q745,85 765,98 L765,88 L775,88 L775,78 L785,78 L785,90 L800,95 L800,200 L0,200 Z" fill="#c8a87a"/>
-            </svg>
+          {/* Ink-wash background glyph */}
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none" aria-hidden="true" style={{ zIndex: 0 }}>
+            <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(217,169,78,0.04)', lineHeight: 1, userSelect: 'none' }}>{radicalDisplay}</span>
           </div>
           {/* Card area */}
           <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
@@ -13650,9 +13465,9 @@ export default function HanziSamurai() {
       frontContent = (
         <div className="text-center px-6 relative w-full h-full flex flex-col items-center justify-center">
           {frontBadges}
-          <p className="text-base md:text-lg lg:text-xl xl:text-2xl mb-3 uppercase tracking-widest font-semibold" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif" }}>What is this in Chinese?</p>
+          <p className="text-xs md:text-sm lg:text-base mb-3 uppercase tracking-widest" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif", opacity: 0.7 }}>What is this in Chinese?</p>
           <p className="text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-medium leading-relaxed" style={{ color: '#d4c4a0' }}>{currentVocab.english}</p>
-          <p className="text-stone-400 text-sm md:text-base mt-3 tracking-wider">{charCountHint}</p>
+          <p className="text-stone-500 text-[9px] md:text-[10px] mt-2 tracking-wider">{charCountHint}</p>
         </div>
       );
       backContent = (
@@ -13672,7 +13487,7 @@ export default function HanziSamurai() {
       frontContent = (
         <div className="text-center px-6 relative w-full h-full flex flex-col items-center justify-center">
           {frontBadges}
-          <p className="text-base md:text-lg lg:text-xl xl:text-2xl mb-3 uppercase tracking-widest font-semibold" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif" }}>What does this mean?</p>
+          <p className="text-xs md:text-sm lg:text-base mb-3 uppercase tracking-widest" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif", opacity: 0.7 }}>What does this mean?</p>
           <p className={`${hanziSizeClass} font-bold`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
         </div>
       );
@@ -13695,7 +13510,7 @@ export default function HanziSamurai() {
       frontContent = (
         <div className="text-center px-6 relative w-full h-full flex flex-col items-center justify-center">
           {frontBadges}
-          <p className="text-base md:text-lg lg:text-xl xl:text-2xl mb-3 uppercase tracking-widest font-semibold" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif" }}>What measure word?</p>
+          <p className="text-xs md:text-sm lg:text-base mb-3 uppercase tracking-widest" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif", opacity: 0.7 }}>What measure word?</p>
           <p className={`${hanziSizeClass} font-bold mb-1`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
           <p className="text-sm md:text-base mb-3" style={{ color: '#f0e6d3' }}>{currentVocab.english?.split(/[,;]/)[0]}</p>
           <p className="text-lg md:text-xl text-teal-400/60 font-bold tracking-wide" style={{ fontFamily: "'Noto Serif SC', serif" }}>
@@ -13726,7 +13541,7 @@ export default function HanziSamurai() {
       frontContent = (
         <div className="text-center px-6 relative w-full h-full flex flex-col items-center justify-center">
           {frontBadges}
-          <p className="text-base md:text-lg lg:text-xl xl:text-2xl mb-3 uppercase tracking-widest font-semibold" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif" }}>What is the opposite?</p>
+          <p className="text-xs md:text-sm lg:text-base mb-3 uppercase tracking-widest" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif", opacity: 0.7 }}>What is the opposite?</p>
           <p className={`${hanziSizeClass} font-bold mb-1`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
           <p className="text-base md:text-lg lg:text-xl xl:text-2xl font-medium" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
           <p className="text-sm md:text-base lg:text-lg xl:text-xl" style={{ color: '#f0e6d3' }}>{currentVocab.english}</p>
@@ -13756,10 +13571,10 @@ export default function HanziSamurai() {
       frontContent = (
         <div className="text-center px-6 relative w-full h-full flex flex-col items-center justify-center">
           {frontBadges}
-          <p className="text-base md:text-lg lg:text-xl xl:text-2xl mb-3 uppercase tracking-widest font-semibold" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif" }}>Fill in the blank</p>
+          <p className="text-xs md:text-sm lg:text-base mb-3 uppercase tracking-widest" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif", opacity: 0.7 }}>Fill in the blank</p>
           <p className="text-xl md:text-2xl lg:text-3xl xl:text-4xl leading-relaxed mb-3" style={{ fontFamily: "'Noto Serif SC', serif", color: '#d4c4a0' }}>{blankedZh}</p>
           {sentence && <p className="text-[13px] md:text-sm lg:text-base text-stone-300 leading-relaxed">{sentence.en}</p>}
-          <p className="text-stone-400 text-sm md:text-base mt-3 tracking-wider">{currentVocab.hanzi.length} 字</p>
+          <p className="text-stone-400 text-[10px] md:text-xs mt-3 tracking-wider">{currentVocab.hanzi.length} 字</p>
         </div>
       );
       backContent = (
@@ -13788,7 +13603,7 @@ export default function HanziSamurai() {
       frontContent = (
         <div className="text-center px-6 relative w-full h-full flex flex-col items-center justify-center">
           {frontBadges}
-          <p className="text-base md:text-lg lg:text-xl xl:text-2xl mb-3 uppercase tracking-widest font-semibold" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif" }}>{ziUnlocked ? 'What does this 字 mean?' : 'What does this character mean?'}</p>
+          <p className="text-xs md:text-sm mb-3 uppercase tracking-widest" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif", opacity: 0.7 }}>{ziUnlocked ? 'What does this 字 mean?' : 'What does this character mean?'}</p>
           <p className="text-3xl md:text-5xl lg:text-6xl xl:text-7xl font-bold mb-2 tracking-wider" style={{ fontFamily: "'Noto Serif SC', serif" }}>
             {currentVocab.hanzi.split('').map((ch, i) => (
               <span key={i} className={breakdown && i === targetIdx ? 'underline decoration-violet-500/50 underline-offset-4' : ''} style={{ color: breakdown && i === targetIdx ? '#a78bfa' : 'rgba(240,230,211,0.3)' }}>{ch}</span>
@@ -13837,7 +13652,7 @@ export default function HanziSamurai() {
               HSK {gHsk}
             </span>
           </div>
-          <p className="text-base md:text-lg lg:text-xl xl:text-2xl mb-2 uppercase tracking-widest font-semibold" style={{ color: gColor.accent, fontFamily: "'Cinzel', serif" }}>Grammar Rule</p>
+          <p className="text-xs md:text-sm mb-2 uppercase tracking-widest" style={{ color: gColor.accent, fontFamily: "'Cinzel', serif", opacity: 0.7 }}>Grammar Rule</p>
           <p className="text-xl md:text-2xl lg:text-3xl xl:text-4xl font-bold mb-3" style={{ color: gColor.accent, fontFamily: "'Cinzel', serif" }}>
             {gData.title || (rule?.hanzi ? `${rule.hanzi} — ${gData.function}` : gData.function)}
           </p>
@@ -13878,12 +13693,12 @@ export default function HanziSamurai() {
               {enrichment.hskLabel}
             </span>
           </div>
-          <p className="text-base md:text-lg lg:text-xl xl:text-2xl mb-4 uppercase tracking-widest font-semibold" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif" }}>Listen and identify</p>
+          <p className="text-xs md:text-sm mb-4 uppercase tracking-widest" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif", opacity: 0.7 }}>Listen and identify</p>
           <button onClick={(e) => { e.stopPropagation(); speakChinese(currentVocab.hanzi); }} className="w-11 h-11 md:w-12 md:h-12 rounded-full flex items-center justify-center mx-auto transition-all hover:opacity-100 opacity-70" style={{ background: 'rgba(200,160,80,0.1)', color: '#c8a050', border: '1px solid rgba(200,160,80,0.2)' }}>
             <span className="text-lg md:text-xl">🔊</span>
           </button>
           <p className="text-stone-400 text-[10px] mt-3 tracking-wider uppercase">Tap to replay</p>
-          <p className="text-stone-400 text-sm md:text-base mt-1 tracking-wider">{charCountHint}</p>
+          <p className="text-stone-500 text-[9px] md:text-[10px] mt-1 tracking-wider">{charCountHint}</p>
         </div>
       );
       backContent = (() => {
@@ -14025,7 +13840,7 @@ export default function HanziSamurai() {
         {/* ====== SESSION PLAN OVERLAY — roadmap of all drills ====== */}
         {visionsSessionPlan && visionsSmartMix && visionsBatches && (() => {
           const _modeLabels = {
-            activeRecall: ['📖', 'Active Recall'],     recognition: ['👁️', 'Recognition'],
+            activeRecall: ['📖', 'Recall'],           recognition: ['👁️', 'Recognition'],
             listening:    ['🎧', 'Listening'],         production:  ['🗣️', 'Pronunciation'],
             measureWord:  ['📏', 'Measure Words'],     antonym:     ['🔄', 'Antonyms'],
             cloze:        ['📝', 'Fill the Gap'],      charMeaning: ['🔤', 'Char Breakdown'],
@@ -14093,18 +13908,13 @@ export default function HanziSamurai() {
               <div className="text-center mb-3 md:mb-6">
                 <p className="text-[10px] md:text-xs lg:text-sm tracking-[0.3em] uppercase mb-2"
                   style={{ color: '#6a5a4a', fontFamily: "'Cinzel', serif" }}>
-                  {isFirstView ? 'Today\'s Session' : 'Progress'}
+                  {isFirstView ? 'Session Plan' : 'Progress'}
                 </p>
                 <h2 className="font-bold tracking-[0.12em]"
                   style={{ fontFamily: "'Cinzel', serif", fontSize: 'clamp(22px, 4vw, 48px)', color: '#c8a050',
                     textShadow: '0 0 24px rgba(200,160,80,0.3)' }}>
                   {isFirstView ? 'VISIONS' : `${totalCards > 0 ? Math.round((totalDone / totalCards) * 100) : 0}%`}
                 </h2>
-                {isFirstView && (visionsDueCount > 0 || visionsNewCount > 0) && (
-                  <p className="text-xs md:text-sm mt-2" style={{ color: '#9a88c8' }}>
-                    {[visionsDueCount > 0 && `${visionsDueCount} review${visionsDueCount !== 1 ? 's' : ''}`, visionsNewCount > 0 && `${visionsNewCount} new word${visionsNewCount !== 1 ? 's' : ''}`].filter(Boolean).join(' · ')} today
-                  </p>
-                )}
                 {!isFirstView && (
                   <div className="mt-2 mx-auto rounded-full overflow-hidden" style={{ width: '120px', height: '4px', background: 'rgba(200,160,80,0.1)' }}>
                     <div className="h-full rounded-full transition-all duration-700" style={{ width: `${(totalDone / totalCards) * 100}%`, background: 'linear-gradient(90deg, #c8a050, #e8c060)' }} />
@@ -14138,10 +13948,10 @@ export default function HanziSamurai() {
                       <div
                         className="flex items-center gap-3 rounded-xl transition-all duration-500"
                         style={{
-                          padding: isCurrent ? '8px 12px' : '7px 10px',
-                          background: isCurrent ? `${accent}15` : (isPast ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.01)'),
-                          border: isCurrent ? `2px solid ${accent}50` : `1px solid ${isPast ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.03)'}`,
-                          boxShadow: isCurrent ? `0 0 24px ${accent}18, inset 0 0 16px ${accent}08` : 'none',
+                          padding: isCurrent ? '10px 14px' : '7px 10px',
+                          background: isCurrent ? `${accent}40` : (isPast ? 'rgba(110,80,50,0.18)' : 'rgba(110,80,50,0.14)'),
+                          border: isCurrent ? `2px solid ${accent}e6` : `1px solid ${isPast ? 'rgba(180,150,110,0.45)' : 'rgba(180,150,110,0.38)'}`,
+                          boxShadow: isCurrent ? `0 0 12px ${accent}59, 0 0 24px ${accent}30` : 'none',
                           opacity: isUpcoming ? 0.82 : 1,
                           transform: 'scale(1)',
                         }}
@@ -14166,12 +13976,12 @@ export default function HanziSamurai() {
                         {/* Label + card count */}
                         <div className="flex-1 min-w-0">
                           <p className="font-semibold text-sm lg:text-base truncate"
-                            style={{ color: isDone || isPast ? `${accent}aa` : (isCurrent ? accent : '#b8a890'),
+                            style={{ color: isDone || isPast ? `${accent}aa` : (isCurrent ? '#f5e8cc' : '#b8a890'),
                               textDecoration: isDone || isPast ? 'line-through' : 'none',
                               textDecorationColor: `${accent}40` }}>
                             {label}
                           </p>
-                          <p className="text-[11px] lg:text-sm" style={{ color: isCurrent ? '#a09080' : '#8a7a6a' }}>
+                          <p className="text-[11px] lg:text-sm" style={{ color: isCurrent ? '#c8b89a' : '#8a7a6a' }}>
                             {isDone || isPast ? `${batch.count} cards done` : `${batch.count} card${batch.count !== 1 ? 's' : ''}`}
                           </p>
                         </div>
@@ -14225,67 +14035,10 @@ export default function HanziSamurai() {
           );
         })()}
 
-        {/* ====== NEW WORD INTRO OVERLAY — "input before output": show word in full before first drill ====== */}
-        {visionsNewWordIntro && (() => {
-          const nw = visionsNewWordIntro;
-          const nwSentences = EXAMPLE_SENTENCES[nw.id] || [];
-          const nwExample = nwSentences.length > 0
-            ? nwSentences.reduce((a, b) => a.zh.length <= b.zh.length ? a : b)
-            : null;
-          return (
-            <div
-              className="absolute inset-0 z-40 flex items-center justify-center select-none cursor-pointer"
-              style={{
-                background: 'linear-gradient(165deg, #0a0e14 0%, #0f0a06 55%, #0d1018 100%)',
-                opacity: visionsNewWordIntroFading ? 0 : 1,
-                transition: visionsNewWordIntroFading ? 'opacity 0.3s ease-out' : 'none',
-                animation: visionsNewWordIntroFading ? undefined : 'fadeIn 0.35s ease-out',
-              }}
-              onClick={() => {
-                if (visionsNewWordIntroFading) return;
-                setVisionsNewWordIntroFading(true);
-                setTimeout(() => { setVisionsNewWordIntro(null); setVisionsNewWordIntroFading(false); }, 300);
-              }}
-            >
-              <style>{`@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }`}</style>
-              {/* Ambient glow */}
-              <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse 55% 45% at 50% 50%, rgba(100,180,255,0.07) 0%, transparent 70%)' }} />
-              <div className="relative z-10 flex flex-col items-center gap-3 px-6 max-w-xs md:max-w-sm text-center">
-                {/* Badge */}
-                <span className="text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full" style={{ color: '#7dd3fc', background: 'rgba(125,211,252,0.08)', border: '1px solid rgba(125,211,252,0.22)' }}>
-                  新词 · New Word
-                </span>
-                {/* Hanzi */}
-                <p style={{ fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif", fontSize: 'clamp(52px, 14vw, 88px)', color: '#f5e6c8', lineHeight: 1, textShadow: '0 0 40px rgba(245,230,200,0.25)' }}>
-                  {nw.hanzi}
-                </p>
-                {/* Pinyin */}
-                <p style={{ fontSize: 'clamp(16px, 4vw, 22px)', color: 'rgba(125,211,252,0.9)', fontWeight: 500 }}>
-                  {nw.pinyin}
-                </p>
-                {/* English */}
-                <p style={{ fontSize: 'clamp(13px, 3vw, 17px)', color: 'rgba(220,200,170,0.78)' }}>
-                  {nw.english}
-                </p>
-                {/* Shortest example sentence */}
-                {nwExample && (
-                  <div className="w-full mt-1 px-3 py-2.5 rounded-lg text-left" style={{ background: 'rgba(125,211,252,0.04)', border: '1px solid rgba(125,211,252,0.12)' }}>
-                    <p style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(13px, 3vw, 16px)', color: 'rgba(240,230,210,0.85)' }}>{nwExample.zh}</p>
-                    <p style={{ fontSize: 'clamp(10px, 2.2vw, 12px)', color: 'rgba(125,211,252,0.6)', marginTop: '3px' }}>{nwExample.py}</p>
-                    <p style={{ fontSize: 'clamp(10px, 2.2vw, 12px)', color: 'rgba(160,140,120,0.65)', marginTop: '1px' }}>{nwExample.en}</p>
-                  </div>
-                )}
-                {/* Tap hint */}
-                <p style={{ fontFamily: "'Cinzel', serif", fontSize: 'clamp(9px, 1.5vw, 11px)', color: 'rgba(125,211,252,0.38)', letterSpacing: '0.25em', marginTop: '4px' }}>TAP TO STUDY</p>
-              </div>
-            </div>
-          );
-        })()}
-
         {/* ====== DRILL INTRO OVERLAY — brief interstitial shown before each drill type ====== */}
         {visionsDrillIntro && (() => {
           const _modeLabels = {
-            activeRecall: ['📖', 'Active Recall'],     recognition: ['👁️', 'Recognition'],
+            activeRecall: ['📖', 'Recall'],           recognition: ['👁️', 'Recognition'],
             listening:    ['🎧', 'Listening'],         production:  ['🗣️', 'Pronunciation'],
             measureWord:  ['📏', 'Measure Words'],     antonym:     ['🔄', 'Antonyms'],
             cloze:        ['📝', 'Fill the Gap'],      charMeaning: ['🔤', 'Char Breakdown'],
@@ -14303,7 +14056,7 @@ export default function HanziSamurai() {
           };
           const _modeInstructions = {
             activeRecall: ['See the translation', 'Recall the Chinese word from memory'],
-            recognition:  ['See the Chinese word', 'Pick the correct meaning from 4 options'],
+            recognition:  ['See the Chinese word', 'Choose or confirm the meaning'],
             listening:    ['Hear the pronunciation', 'Identify the word you hear'],
             production:   ['See the Chinese word', 'Say it aloud — pronunciation drill'],
             measureWord:  ['See a noun', 'Pick the correct measure word (量词)'],
@@ -14361,25 +14114,25 @@ export default function HanziSamurai() {
           );
         })()}
 
-        {/* Great Wall silhouette background — decorative */}
-        <div className="absolute inset-0 flex items-end justify-center pointer-events-none select-none overflow-hidden" aria-hidden="true" style={{ zIndex: 0, opacity: 0.055 }}>
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 200" preserveAspectRatio="xMidYMid meet" width="100%" style={{ display: 'block' }}>
-            <path d="M0,180 L0,140 L15,140 L15,120 L25,120 L25,110 L35,110 L35,120 L45,120 L45,140 L60,140 Q80,130 100,118 L100,105 L110,105 L110,95 L120,95 L120,85 L130,85 L130,95 L140,95 L140,105 L155,105 Q175,98 195,88 L195,75 L205,75 L205,65 L215,65 L215,55 L225,55 L225,65 L235,65 L235,75 L250,75 Q270,72 290,70 L290,58 L300,58 L300,48 L310,48 L310,38 L320,38 L320,48 L330,48 L330,58 L345,58 Q365,60 385,65 L385,52 L395,52 L395,42 L405,42 L405,32 L415,32 L415,42 L425,42 L425,52 L440,52 Q460,58 480,68 L480,55 L490,55 L490,45 L500,45 L500,35 L510,35 L510,45 L520,45 L520,55 L535,55 Q555,65 575,78 L575,65 L585,65 L585,55 L595,55 L595,45 L605,45 L605,55 L615,55 L615,65 L630,65 Q650,75 670,88 L670,75 L680,75 L680,65 L690,65 L690,55 L700,55 L700,65 L710,65 L710,75 L725,75 Q745,85 765,98 L765,88 L775,88 L775,78 L785,78 L785,90 L800,95 L800,200 L0,200 Z" fill="#c8a87a"/>
-          </svg>
-        </div>
+        {/* Ink-wash background glyph — current card's hanzi at ~8% opacity */}
+        {currentVocab?.hanzi && !currentVocab._grammarRule && (
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none overflow-hidden" aria-hidden="true" style={{ zIndex: 0 }}>
+            <span style={{ fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(217,169,78,0.055)', lineHeight: 1, userSelect: 'none', transition: 'opacity 0.3s' }}>{currentVocab.hanzi[0]}</span>
+          </div>
+        )}
 
         {/* Card area */}
-        <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-3xl xl:max-w-4xl mx-auto w-full relative z-10">
+        <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
           <div
-            className={`visions-card w-full select-none ${visionsMode !== 'recognition' ? 'cursor-pointer' : ''}`}
-            style={{ height: visionsMode === 'recognition' ? recognitionCardHeight : cardHeight, visibility: (visionsTransitioning || visionsDrillIntro || visionsSessionPlan || visionsNewWordIntro) ? 'hidden' : 'visible', opacity: (visionsTransitioning || visionsDrillIntro || visionsSessionPlan || visionsNewWordIntro) ? 0 : 1, transition: 'opacity 0.2s ease-out' }}
-            onClick={() => { if (visionsMode !== 'recognition' && !visionsFlipped && !visionsTransitioning) { setVisionsResponseMs(visionsCardStartRef.current > 0 ? Date.now() - visionsCardStartRef.current : null); setVisionsFlipped(true); } }}
+            className="visions-card w-full cursor-pointer select-none"
+            style={{ height: cardHeight, opacity: (visionsTransitioning || visionsDrillIntro || visionsSessionPlan) ? 0 : 1, transition: 'opacity 0.2s ease-out' }}
+            onClick={() => { if (!visionsFlipped && !visionsTransitioning) { setVisionsResponseMs(visionsCardStartRef.current > 0 ? Date.now() - visionsCardStartRef.current : null); setVisionsFlipped(true); } }}
           >
             <div className={`visions-card-inner w-full h-full ${visionsFlipped ? 'flipped' : ''}`}>
               {/* Front */}
               <div className="visions-card-front" style={{ background: 'rgba(15,10,6,0.95)', border: '1px solid rgba(217,169,78,0.18)', boxShadow: `0 0 40px rgba(217,169,78,0.06), 0 0 30px ${enrichment.hskColor}10` }}>
                 {frontContent}
-                {!visionsFlipped && visionsMode !== 'recognition' && <p className="absolute bottom-4 text-stone-400 text-xs lg:text-sm xl:text-base tracking-widest uppercase" style={{ fontFamily: "'Cinzel', serif", fontSize: '10px' }}>Tap to Reveal</p>}
+                {!visionsFlipped && <p className="absolute bottom-4 text-stone-400 text-xs lg:text-sm xl:text-base tracking-widest uppercase" style={{ fontFamily: "'Cinzel', serif", fontSize: '10px' }}>Tap to Reveal</p>}
               </div>
               {/* Back */}
               <div className="visions-card-back" style={{ background: 'rgba(15,10,6,0.95)', border: '1px solid rgba(217,169,78,0.18)', boxShadow: `0 0 40px rgba(217,169,78,0.06), 0 0 30px ${enrichment.hskColor}10` }}>
@@ -14389,85 +14142,13 @@ export default function HanziSamurai() {
           </div>
 
 
-          {/* Recognition: multiple-choice grid — OR — flip-card rating buttons */}
-          {visionsMode === 'recognition' ? (
-            <div
-              className="w-full mt-2 md:mt-3 grid grid-cols-2 gap-2 md:gap-3"
-              style={{ visibility: (visionsTransitioning || visionsDrillIntro || visionsSessionPlan || visionsNewWordIntro) ? 'hidden' : 'visible', opacity: (visionsTransitioning || visionsDrillIntro || visionsSessionPlan || visionsNewWordIntro) ? 0 : 1, transition: 'opacity 0.2s ease-out' }}
-            >
-              {visionsChoices.map((choice, i) => {
-                const answered = visionsChoiceResult !== null;
-                let btnBg = 'rgba(15,10,6,0.75)';
-                let btnBorder = 'rgba(167,139,250,0.25)';
-                let btnColor = '#c8b89a';
-                if (answered) {
-                  if (choice.isCorrect) {
-                    btnBg = 'rgba(74,222,128,0.12)'; btnBorder = 'rgba(74,222,128,0.55)'; btnColor = '#4ade80';
-                  } else if (choice.text === visionsChoiceResult?.text) {
-                    btnBg = 'rgba(248,113,113,0.12)'; btnBorder = 'rgba(248,113,113,0.55)'; btnColor = '#f87171';
-                  } else {
-                    btnBorder = 'rgba(167,139,250,0.08)'; btnColor = 'rgba(200,184,154,0.3)';
-                  }
-                }
-                return (
-                  <button
-                    key={i}
-                    disabled={answered}
-                    onClick={() => {
-                      if (visionsChoiceResult !== null || visionsTransitioning) return;
-                      setVisionsChoiceResult({ text: choice.text, isCorrect: choice.isCorrect });
-                      setTimeout(() => handleVisionsRate(choice.isCorrect ? 4 : 0), 700);
-                    }}
-                    className="py-3 md:py-4 px-3 md:px-4 rounded-xl text-center transition-all duration-300 hover:brightness-110 active:scale-95 disabled:active:scale-100"
-                    style={{ background: btnBg, border: `1px solid ${btnBorder}`, color: btnColor }}
-                  >
-                    <span className="text-sm md:text-base leading-snug">{choice.text}</span>
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="w-full mt-2 md:mt-3 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto">
-              <RatingButtons options={visionsRatingOptions} onRate={handleVisionsRate} visible={visionsFlipped && !visionsTransitioning} />
-            </div>
-          )}
+          {/* Rating buttons — only visible after flip */}
+          <div className="w-full mt-2 md:mt-3 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto">
+            <RatingButtons options={visionsRatingOptions} onRate={handleVisionsRate} visible={visionsFlipped && !visionsTransitioning} />
+          </div>
         </div>
 
         {/* Mastery unlock animation overlay */}
-        {visionsWordDiscovery && (
-          <div
-            className="fixed bottom-0 left-0 right-0 z-40 flex justify-center pb-6 pointer-events-auto"
-            style={{ animation: 'visions-discovery-slide 5s ease-out forwards' }}
-            onClick={() => setVisionsWordDiscovery(null)}
-          >
-            <style>{`
-              @keyframes visions-discovery-slide {
-                0% { opacity: 0; transform: translateY(24px); }
-                8% { opacity: 1; transform: translateY(0); }
-                75% { opacity: 1; transform: translateY(0); }
-                100% { opacity: 0; transform: translateY(8px); }
-              }
-            `}</style>
-            <div className="mx-4 rounded-2xl px-4 py-3 max-w-sm w-full" style={{
-              background: 'linear-gradient(135deg, rgba(15,23,42,0.96) 0%, rgba(30,27,75,0.96) 100%)',
-              border: '1px solid rgba(139,92,246,0.35)',
-              boxShadow: '0 8px 32px rgba(0,0,0,0.4), 0 0 20px rgba(139,92,246,0.12)',
-            }}>
-              <p className="text-indigo-400/70 text-[9px] uppercase tracking-[0.18em] font-bold mb-2">✦ You might also learn</p>
-              <div className="flex gap-3">
-                {visionsWordDiscovery.words.map(({ vocab, relation }) => (
-                  <div key={vocab.id} className="flex-1 rounded-xl px-3 py-2 text-center" style={{ background: 'rgba(139,92,246,0.08)', border: '1px solid rgba(139,92,246,0.2)' }}>
-                    <p className="text-white text-xl md:text-2xl font-bold" style={{ fontFamily: "'Noto Serif SC', serif" }}>{vocab.hanzi}</p>
-                    <p className="text-violet-300/80 text-[10px] md:text-xs mt-0.5">{vocab.pinyin}</p>
-                    <p className="text-stone-400 text-[9px] md:text-[10px] mt-0.5 leading-snug">{vocab.english}</p>
-                    <p className="text-indigo-500/50 text-[8px] uppercase tracking-wide mt-1">{relation} {visionsWordDiscovery.fromVocab.hanzi}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-
         {visionsUnlockAnim && (
           <div className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none" style={{ animation: 'visions-unlock-fade 2.8s ease-out forwards' }}>
             <style>{`
@@ -14554,26 +14235,9 @@ export default function HanziSamurai() {
   }
 
   // ============================================================
-  // NEW FORGE — Production-focused practice mode
+  // FORGE SPICE SELECT — Choose difficulty before starting
   // ============================================================
-  if (gameState === 'forge') {
-    return (
-      <ForgeMode
-        srsMap={srsMap}
-        ALL_VOCAB={ALL_VOCAB}
-        EXAMPLE_SENTENCES={EXAMPLE_SENTENCES}
-        setGameState={setGameState}
-        isMobile={isMobile}
-        isPortrait={isPortrait}
-      />
-    );
-  }
-
-  // ============================================================
-  // FORGE SPICE SELECT — disabled; replaced by new Forge above.
-  // Restore by changing `false` back to `gameState === 'forgeSpiceSelect'`
-  // ============================================================
-  if (false /* LEGACY — gameState === 'forgeSpiceSelect' */) {
+  if (gameState === 'forgeSpiceSelect') {
     const spiceLevels = [
       { level: 1, label: 'Mild',    desc: 'Cloze, tones & listening',        rgb: '74,222,128',  bg: 'from-emerald-950/40 to-stone-950' },
       { level: 2, label: 'Warm',    desc: '+ ordering, translation, spot & transform', rgb: '251,191,36',   bg: 'from-amber-950/40 to-stone-950' },
@@ -14678,10 +14342,9 @@ export default function HanziSamurai() {
   }
 
   // ============================================================
-  // SENTENCE FORGE — disabled; replaced by new Forge above.
-  // Restore by changing `false` back to `gameState === 'sentenceForge'`
+  // SENTENCE FORGE — Interactive sentence-building exercises
   // ============================================================
-  if (false /* LEGACY — gameState === 'sentenceForge' */) {
+  if (gameState === 'sentenceForge') {
     const exercise = sentenceExercises[sentenceIndex];
     const totalExercises = sentenceExercises.length;
     const isLastExercise = sentenceIndex >= totalExercises - 1;
