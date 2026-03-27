@@ -13449,7 +13449,6 @@ export default function HanziSamurai() {
                 background: 'linear-gradient(165deg, #12080a 0%, #0f0a06 50%, #1a1028 100%)',
                 opacity: visionsDrillIntroFading ? 0 : 1,
                 transition: visionsDrillIntroFading ? 'opacity 0.3s ease-out' : 'none',
-                animation: visionsDrillIntroFading ? undefined : 'fadeIn 0.35s ease-out',
               }}
               onClick={() => {
                 if (visionsDrillIntroFading) return;
