@@ -10919,7 +10919,13 @@ export default function HanziSamurai() {
                       {card && (() => {
                         const radarSkills = ['recall', 'recognition', 'listening', 'production', 'phonetics', 'writing'];
                         const radarLabels = ['Recall', 'Recog.', 'Listen', 'Produce', 'Tones', 'Write'];
-                        const maxInt = 30 * 24 * 60 * 60 * 1000;
+                        const MAX_INTERVAL_DAYS = 90;
+                        const MS_PER_DAY = 24 * 60 * 60 * 1000;
+                        const toRadarRadius = (interval) => {
+                          if (!interval || interval <= 0) return 0;
+                          const days = interval / MS_PER_DAY;
+                          return Math.min(1, Math.log(days + 1) / Math.log(MAX_INTERVAL_DAYS + 1));
+                        };
                         const cx = 100, cy = 100, R = 60;
                         const angles = radarSkills.map((_, i) => (i / 6) * Math.PI * 2 - Math.PI / 2);
                         const ax = angles.map(a => cx + R * Math.cos(a));
@@ -10928,7 +10934,7 @@ export default function HanziSamurai() {
                         const ly = angles.map(a => cy + (R + 22) * Math.sin(a));
                         const fracs = radarSkills.map(sk => {
                           const c = card[sk];
-                          return (c && c.lastSeen && c.interval) ? Math.min(1, c.interval / maxInt) : 0;
+                          return (c && c.lastSeen && c.interval) ? toRadarRadius(c.interval) : 0;
                         });
                         const vx = fracs.map((f, i) => cx + R * f * Math.cos(angles[i]));
                         const vy = fracs.map((f, i) => cy + R * f * Math.sin(angles[i]));
@@ -10963,8 +10969,7 @@ export default function HanziSamurai() {
                           {skills.map(sk => {
                             const skData = card?.[sk];
                             const studied = skData && skData.lastSeen;
-                            const maxInterval = 30 * 24 * 60 * 60 * 1000;
-                            const pct = studied ? Math.min(100, Math.round((skData.interval / maxInterval) * 100)) : 0;
+                            const pct = studied ? Math.round(Math.min(1, Math.log(skData.interval / (24*60*60*1000) + 1) / Math.log(91)) * 100) : 0;
                             const nextReview = studied ? skData.lastSeen + skData.interval : null;
                             const isOverdue = studied && nextReview < now;
                             const timeDiff = studied ? Math.abs(nextReview - now) : null;
