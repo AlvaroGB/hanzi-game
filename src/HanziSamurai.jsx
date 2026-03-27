@@ -8713,6 +8713,7 @@ export default function HanziSamurai() {
         setVisionsBatches={setVisionsBatches}
         setVisionsBatchIndex={setVisionsBatchIndex}
         setVisionsDrillIntro={setVisionsDrillIntro}
+        setVisionsSessionPlan={setVisionsSessionPlan}
         setVisionsFamilyExpanded={setVisionsFamilyExpanded}
         setVisionsConfusExpanded={setVisionsConfusExpanded}
         setVisionsUnlockAnim={setVisionsUnlockAnim}

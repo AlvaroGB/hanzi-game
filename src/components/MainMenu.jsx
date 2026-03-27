@@ -33,7 +33,7 @@ export default function MainMenu({
   setVisionsMode, setVisionsCards, setVisionsIndex, setVisionsFlipped,
   setVisionsTransitioning, setVisionsResults, visionsAutoPlayRef, visionsCardStartRef,
   setVisionsSmartMix, setVisionsBatches, setVisionsBatchIndex,
-  setVisionsDrillIntro, setVisionsFamilyExpanded, setVisionsConfusExpanded,
+  setVisionsDrillIntro, setVisionsSessionPlan, setVisionsFamilyExpanded, setVisionsConfusExpanded,
   setVisionsUnlockAnim,
   setFeedbackSource, setFeedbackCardCtx, setShowFeedback, setFeedbackText, setFeedbackSent,
   setIsGuest, setGameStats,
@@ -334,7 +334,8 @@ export default function MainMenu({
             setVisionsResults([]);
             setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false);
             setVisionsUnlockAnim(null);
-            setVisionsDrillIntro({ mode: boundaries[0].mode, skill: boundaries[0].skill });
+            setVisionsDrillIntro(null);
+            setVisionsSessionPlan(true);
             visionsAutoPlayRef.current = -1;
             visionsCardStartRef.current = Date.now();
             setGameState('visions');
@@ -383,7 +384,7 @@ export default function MainMenu({
         <button
           onClick={menuAction(() => {
             if (!canForge) return;
-            setGameState('forge');
+            setGameState('forgeSpiceSelect');
           })}
           disabled={!canForge}
           className="w-full text-left rounded-xl active:scale-[0.98]"
