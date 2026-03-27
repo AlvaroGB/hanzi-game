@@ -254,233 +254,35 @@ export default function MainMenu({
         </div>
       ) : null}
 
-      {/* ====== MAIN CONTENT: Left buttons + Right title ====== */}
-      <div className={`relative z-10 flex items-center justify-center w-full max-w-[700px] lg:max-w-[1100px] xl:max-w-[1200px] px-4 lg:px-8 ${isPortrait ? 'flex-col-reverse gap-8 pt-6' : 'flex-row gap-8 lg:gap-16 xl:gap-20'}`}>
+      {/* ====== MAIN CONTENT: centered single-column ====== */}
+      <div className="relative z-10 flex flex-col items-center w-full max-w-[480px] px-5 gap-3">
 
-        {/* LEFT SIDE — Navigation */}
-        <div className={`flex flex-col shrink-0 ${isPortrait ? 'gap-2.5 w-full max-w-[340px]' : 'gap-2 w-60 lg:w-80 xl:w-96 lg:gap-2.5'}`}>
-          {/* 2x2 grid — all modes */}
-          <div className={`grid grid-cols-2 grid-rows-2 ${isPortrait ? 'gap-2.5' : 'gap-2'}`}>
-            {/* JOURNEY — hidden from menu; restore by un-commenting the blocks below.
-            {!savedGame && (
-              <button
-                onClick={menuAction(() => {
-                  setIsEndless(false);
-                  clearSave();
-                  setSrsMap({});
-                  setStageNum(1);
-                  setHskLevels(null);
-                  masterUsedThisGame.current = false;
-                  setGameState('hskSelect');
-                })}
-                className={`h-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
-                style={{ background: '#a52422', color: '#f5e6d0', borderLeft: '3px solid #d4442e', ...(studiedWords === 0 ? { animation: 'gentlePulse 2s ease-in-out infinite' } : {}) }}
-              >
-                <span className="block">⚔️ Journey</span>
-                <span className="block font-normal" style={{ fontSize: '10px', color: 'rgba(245,230,208,0.6)', marginTop: '1px' }}>Progress through stages, unlock new vocabulary</span>
-                {studiedWords === 0 && <span className="block text-[9px] font-normal opacity-70">← Start here</span>}
-              </button>
-            )}
-            {savedGame && (
-              <button
-                onClick={menuAction(() => {
-                  setIsEndless(false);
-                  setSrsMap(savedGame.srsMap);
-                  setStageNum(savedGame.stageNum);
-                  if (savedGame.hskLevels) setHskLevels(savedGame.hskLevels);
-                  masterUsedThisGame.current = false;
-                  const skills = selectStageSkills(ALL_VOCAB, savedGame.srsMap, savedGame.stageNum, savedGame.hskLevels);
-                  setStageSkills(skills);
-                  setGameState('skillSelect');
-                })}
-                className={`h-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
-                style={{ background: '#a52422', color: '#f5e6d0', borderLeft: '3px solid #d4442e' }}
-              >
-                <span className="block">⚔️ Journey</span>
-                <span className="block text-[9px] font-normal" style={{ color: '#d4a080' }}>
-                  Stage {savedGame.stageNum} • {studiedCount} words
-                </span>
-              </button>
-            )}
-            END JOURNEY */}
-
-            {/* Visions — soft violet — auto-starts Smart Mix */}
-            <button
-              onClick={menuAction(() => {
-                if (!canEndless) return;
-                // Auto-start Smart Mix directly
-                const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN });
-                const smartBatches = injectGrammarBatch(smartResult.batches || [], studiedWords);
-                if (!smartBatches || smartBatches.length === 0) {
-                  // Fallback: open mode selection if no smart cards
-                  setVisionsMode(null);
-                  setVisionsCards([]);
-                  setVisionsIndex(0);
-                  setVisionsFlipped(false);
-                  setVisionsTransitioning(false);
-                  setVisionsResults([]);
-                  visionsAutoPlayRef.current = -1;
-                  setGameState('visions');
-                  return;
-                }
-                const allCards = [];
-                const boundaries = [];
-                let idx = 0;
-                for (const b of smartBatches) {
-                  boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length });
-                  allCards.push(...b.cards);
-                  idx += b.cards.length;
-                }
-                setVisionsSmartMix(true);
-                setVisionsBatches(boundaries);
-                setVisionsBatchIndex(0);
-                setVisionsMode(boundaries[0].mode);
-                setVisionsCards(allCards);
-                setVisionsIndex(0);
-                setVisionsFlipped(false);
-                setVisionsTransitioning(false);
-                setVisionsResults([]);
-                setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false);
-                setVisionsUnlockAnim(null);
-                setVisionsDrillIntro({ mode: boundaries[0].mode, skill: boundaries[0].skill });
-                // Drill intro dismissed by tap (see overlay onClick)
-                visionsAutoPlayRef.current = -1;
-                visionsCardStartRef.current = Date.now();
-                setGameState('visions');
-              })}
-              disabled={!canEndless}
-              className={`h-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
-              style={{
-                background: canEndless ? '#2a1a4a' : '#1a1220',
-                color: canEndless ? '#d0b8f0' : '#9080a8',
-                borderLeft: canEndless ? '3px solid #7040b0' : '3px solid #4a3a5a',
-                cursor: canEndless ? 'pointer' : 'not-allowed',
-              }}
-            >
-              <span className="block">🔮 Visions</span>
-              <span className="block font-normal" style={{ fontSize: '10px', color: canEndless ? '#9a88c8' : '#7a6a8a', marginTop: '1px' }}>Multi-dimensional review — recall, listening, and recognition in one session</span>
-              {!canEndless && (
-                <>
-                  <div style={{ marginTop: '5px', background: '#2a1a3a', borderRadius: '3px', height: '3px', overflow: 'hidden' }}>
-                    <div style={{ width: `${Math.min((studiedWords / 15) * 100, 100)}%`, background: '#c8a050', borderRadius: '3px', height: '100%' }} />
-                  </div>
-                  <span className="block font-normal" style={{ fontSize: '9px', color: '#8a7a68', marginTop: '3px' }}>🔒 {15 - studiedWords} more words to unlock</span>
-                </>
-              )}
-            </button>
-
-            {/* Forge — dark indigo */}
-            {(() => {
-              return (
-                <button
-                  onClick={menuAction(() => {
-                    if (!canForge) return;
-                    setGameState('forge');
-                  })}
-                  disabled={!canForge}
-                  className={`h-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
-                  style={{
-                    background: canForge ? '#1a2a4a' : '#101820',
-                    color: canForge ? '#c0d0f0' : '#8090a8',
-                    borderLeft: canForge ? '3px solid #4060a0' : '3px solid #2a3a5a',
-                    cursor: canForge ? 'pointer' : 'not-allowed',
-                  }}
-                >
-                  <span className="block">⚒️ Forge</span>
-                  <span className="block font-normal" style={{ fontSize: '10px', color: canForge ? '#8090c0' : '#6a7888', marginTop: '1px' }}>Build real sentences. Move from knowing words to using them</span>
-                  {!canForge && (
-                    <>
-                      <div style={{ marginTop: '5px', background: '#1a2a3a', borderRadius: '3px', height: '3px', overflow: 'hidden' }}>
-                        <div style={{ width: `${Math.min((studiedWords / 50) * 100, 100)}%`, background: '#c8a050', borderRadius: '3px', height: '100%' }} />
-                      </div>
-                      <span className="block font-normal" style={{ fontSize: '9px', color: '#8a7a68', marginTop: '3px' }}>🔒 {50 - studiedWords} more words to unlock</span>
-                    </>
-                  )}
-                </button>
-              );
-            })()}
-
-            {/* Library — forest green */}
-            <button
-              onClick={menuAction(() => setGameState('vocabulary'))}
-              className={`h-full ${isPortrait ? 'py-2.5' : 'py-2 lg:py-3'} text-sm lg:text-base font-bold rounded transition-all text-left px-3 lg:px-4`}
-              style={{ background: '#1a3a2a', color: '#a0d0b0', borderLeft: '3px solid #308050' }}
-            >
-              <span className="block">📖 Library</span>
-              <span className="block font-normal" style={{ fontSize: '10px', color: '#6aa080', marginTop: '1px' }}>Browse all your learned words and review progress</span>
-            </button>
-          </div>
-
-          {/* Support the Developer — unobtrusive text link */}
-          <button
-            onClick={() => setShowExternalLinkConfirm(true)}
-            className="w-full text-center py-1 transition-all hover:opacity-80"
-            style={{ background: 'none', border: 'none', color: 'rgba(200,160,80,0.38)', fontSize: '10px', letterSpacing: '0.08em', cursor: 'pointer' }}
-          >
-            Support the Developer
-          </button>
-
-          {/* External link confirmation modal */}
-          {showExternalLinkConfirm && (
-            <div className="fixed inset-0 z-[9999] flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.7)' }} onClick={() => setShowExternalLinkConfirm(false)}>
-              <div className="mx-4 p-5 rounded-xl max-w-sm w-full text-center" style={{ background: '#1a0f0a', border: '1px solid rgba(200,160,80,0.3)' }} onClick={e => e.stopPropagation()}>
-                <p className="text-amber-400 font-bold text-sm mb-2">Leaving Hanzi Samurai</p>
-                <p className="text-stone-400 text-xs mb-4">You'll be taken to an external site (ko-fi.com). Your game progress is saved automatically.</p>
-                <div className="flex gap-3 justify-center">
-                  <button
-                    onClick={() => setShowExternalLinkConfirm(false)}
-                    className="px-4 py-2 rounded-lg text-xs font-bold transition-all"
-                    style={{ background: 'rgba(60,45,30,0.5)', color: '#8a7a6a', border: '1px solid rgba(100,80,60,0.3)' }}
-                  >
-                    Stay
-                  </button>
-                  <button
-                    onClick={() => { setShowExternalLinkConfirm(false); window.open('https://ko-fi.com/alvarogarcia3724', '_blank', 'noopener'); }}
-                    className="px-4 py-2 rounded-lg text-xs font-bold transition-all"
-                    style={{ background: 'rgba(200,160,80,0.25)', color: '#e8c868', border: '1px solid rgba(200,160,80,0.4)' }}
-                  >
-                    Continue to Ko-fi
-                  </button>
-                </div>
-              </div>
-            </div>
+        {/* ── Branding ── */}
+        <div className="flex flex-col items-center text-center">
+          {fontReady && (
+            <h1 style={{
+              fontFamily: '"Zhi Mang Xing", cursive',
+              fontSize: '80px',
+              lineHeight: 1,
+              color: '#e8c868',
+              textShadow: '0 0 30px rgba(200,160,40,0.9), 0 0 60px rgba(200,160,40,0.5), 0 0 100px rgba(200,160,40,0.2), 0 2px 4px rgba(0,0,0,0.8)',
+              letterSpacing: '0.05em',
+              marginBottom: '6px',
+            }}>汉字侠</h1>
           )}
-
-        </div>
-
-        {/* RIGHT SIDE — Title & branding */}
-        <div className="flex flex-col items-center text-center flex-1">
-          {/* Chinese title — calligraphy font (hidden until font loaded to prevent FOUT) */}
-          {fontReady && <h1 style={{
-            fontFamily: '"Zhi Mang Xing", cursive',
-            fontSize: isPortrait ? '72px' : window.innerWidth >= 1280 ? '140px' : window.innerWidth >= 1024 ? '120px' : '96px',
-            lineHeight: 1,
-            color: '#e8c868',
-            textShadow: '0 0 30px rgba(200,160,40,0.9), 0 0 60px rgba(200,160,40,0.5), 0 0 100px rgba(200,160,40,0.2), 0 2px 4px rgba(0,0,0,0.8)',
-            letterSpacing: '0.05em',
-            marginBottom: '6px',
-          }}>
-            汉字侠
-          </h1>}
-
-          {/* English subtitle — elegant serif */}
           <p style={{
             fontFamily: '"Cinzel", serif',
-            fontSize: isPortrait ? '15px' : window.innerWidth >= 1280 ? '24px' : window.innerWidth >= 1024 ? '20px' : '17px',
+            fontSize: '15px',
             letterSpacing: '0.3em',
             color: '#a08050',
             textTransform: 'uppercase',
-            marginBottom: isPortrait ? '8px' : '12px',
-          }}>
-            Hanzi Samurai
-          </p>
-
-          {/* Decorative line */}
-          <div style={{ width: '80px', height: '1px', background: 'linear-gradient(90deg, transparent, #8a6a40, transparent)', marginBottom: isPortrait ? '8px' : '10px' }} />
+            marginBottom: '8px',
+          }}>Hanzi Samurai</p>
+          <div style={{ width: '80px', height: '1px', background: 'linear-gradient(90deg, transparent, #8a6a40, transparent)', marginBottom: '8px' }} />
 
           {/* Streak + Due count */}
           {(streak.count > 0 || dueCount > 0) && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: isPortrait ? '8px' : '10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
               {streak.count > 0 && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                   <span style={{ fontSize: '13px', lineHeight: 1 }}>🔥</span>
@@ -502,12 +304,11 @@ export default function MainMenu({
           )}
 
           {/* Tagline */}
-          <p style={{ fontSize: window.innerWidth >= 1024 ? '16px' : '13px', color: '#7a6a55', letterSpacing: '0.08em' }}>
-            Learn Chinese through discipline
-          </p>
-          <p style={{ fontSize: window.innerWidth >= 1024 ? '13px' : '11px', color: '#5a4a3a', marginTop: '4px' }}>
+          <p style={{ fontSize: '13px', color: '#7a6a55', letterSpacing: '0.08em' }}>Learn Chinese through discipline</p>
+          <p style={{ fontSize: '11px', color: '#5a4a3a', marginTop: '4px' }}>
             HSK 1–3 and Beyond • <SlotCounter target={ALL_VOCAB.length} duration={1400} /> Meanings
           </p>
+
           {/* Motivational unlock line */}
           {(() => {
             if (studiedWords < 15) {
@@ -563,6 +364,150 @@ export default function MainMenu({
             );
           })()}
         </div>
+
+        {/* ── Visions — primary CTA ── */}
+        <button
+          onClick={menuAction(() => {
+            if (!canEndless) return;
+            const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN });
+            const smartBatches = injectGrammarBatch(smartResult.batches || [], studiedWords);
+            if (!smartBatches || smartBatches.length === 0) {
+              setVisionsMode(null);
+              setVisionsCards([]);
+              setVisionsIndex(0);
+              setVisionsFlipped(false);
+              setVisionsTransitioning(false);
+              setVisionsResults([]);
+              visionsAutoPlayRef.current = -1;
+              setGameState('visions');
+              return;
+            }
+            const allCards = [];
+            const boundaries = [];
+            let idx = 0;
+            for (const b of smartBatches) {
+              boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length });
+              allCards.push(...b.cards);
+              idx += b.cards.length;
+            }
+            setVisionsSmartMix(true);
+            setVisionsBatches(boundaries);
+            setVisionsBatchIndex(0);
+            setVisionsMode(boundaries[0].mode);
+            setVisionsCards(allCards);
+            setVisionsIndex(0);
+            setVisionsFlipped(false);
+            setVisionsTransitioning(false);
+            setVisionsResults([]);
+            setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false);
+            setVisionsUnlockAnim(null);
+            setVisionsDrillIntro({ mode: boundaries[0].mode, skill: boundaries[0].skill });
+            visionsAutoPlayRef.current = -1;
+            visionsCardStartRef.current = Date.now();
+            setGameState('visions');
+          })}
+          disabled={!canEndless}
+          className="w-full text-left rounded-2xl transition-all hover:brightness-110 active:scale-[0.98]"
+          style={{
+            padding: '18px 20px',
+            background: canEndless ? 'linear-gradient(135deg, #3a2060 0%, #2a1548 100%)' : '#1a1220',
+            border: canEndless ? '1px solid rgba(140,80,220,0.5)' : '1px solid #3a2a4a',
+            boxShadow: canEndless ? '0 4px 24px rgba(100,50,180,0.25)' : 'none',
+            cursor: canEndless ? 'pointer' : 'not-allowed',
+          }}
+        >
+          <span className="block text-xl font-bold mb-1" style={{ color: canEndless ? '#c8a8ff' : '#7060a0' }}>🔮 Visions</span>
+          <span className="block text-sm font-normal" style={{ color: canEndless ? '#9a78c8' : '#60507a' }}>Multi-dimensional review — recall, listening, and recognition</span>
+          {!canEndless && (
+            <>
+              <div style={{ marginTop: '8px', background: '#2a1a3a', borderRadius: '3px', height: '3px', overflow: 'hidden' }}>
+                <div style={{ width: `${Math.min((studiedWords / 15) * 100, 100)}%`, background: '#c8a050', borderRadius: '3px', height: '100%' }} />
+              </div>
+              <span className="block font-normal" style={{ fontSize: '10px', color: '#8a7a68', marginTop: '4px' }}>🔒 {15 - studiedWords} more words to unlock</span>
+            </>
+          )}
+        </button>
+
+        {/* ── Forge — secondary ── */}
+        <button
+          onClick={menuAction(() => {
+            if (!canForge) return;
+            setGameState('forge');
+          })}
+          disabled={!canForge}
+          className="w-full text-left rounded-xl transition-all hover:brightness-110 active:scale-[0.98]"
+          style={{
+            padding: '12px 16px',
+            background: canForge ? '#1a2a4a' : '#101820',
+            border: canForge ? '1px solid rgba(64,96,160,0.5)' : '1px solid #2a3a5a',
+            cursor: canForge ? 'pointer' : 'not-allowed',
+          }}
+        >
+          <span className="block font-bold" style={{ color: canForge ? '#a0b8e8' : '#6070a0' }}>⚒️ Forge</span>
+          <span className="block text-xs font-normal" style={{ color: canForge ? '#7080b0' : '#506070', marginTop: '2px' }}>Build real sentences — move from knowing words to using them</span>
+          {!canForge && (
+            <>
+              <div style={{ marginTop: '6px', background: '#1a2a3a', borderRadius: '3px', height: '3px', overflow: 'hidden' }}>
+                <div style={{ width: `${Math.min((studiedWords / 50) * 100, 100)}%`, background: '#c8a050', borderRadius: '3px', height: '100%' }} />
+              </div>
+              <span className="block font-normal" style={{ fontSize: '10px', color: '#8a7a68', marginTop: '3px' }}>🔒 {50 - studiedWords} more words to unlock</span>
+            </>
+          )}
+        </button>
+
+        {/* ── Library — elegant pill ── */}
+        <button
+          onClick={menuAction(() => setGameState('vocabulary'))}
+          className="transition-all hover:brightness-110 active:scale-[0.98]"
+          style={{
+            background: 'rgba(48,128,80,0.12)',
+            border: '1px solid rgba(100,180,120,0.3)',
+            borderRadius: '999px',
+            color: '#80c898',
+            fontSize: '13px',
+            cursor: 'pointer',
+            padding: '7px 20px',
+            letterSpacing: '0.04em',
+          }}
+        >
+          📚 Browse library
+        </button>
+
+        {/* ── Support the Developer ── */}
+        <button
+          onClick={() => setShowExternalLinkConfirm(true)}
+          className="lg:opacity-30 transition-all hover:opacity-80"
+          style={{ background: 'none', border: 'none', color: 'rgba(200,160,80,0.8)', fontSize: '10px', letterSpacing: '0.08em', cursor: 'pointer', padding: '2px 0' }}
+        >
+          Support the Developer
+        </button>
+
+        {/* External link confirmation modal */}
+        {showExternalLinkConfirm && (
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.7)' }} onClick={() => setShowExternalLinkConfirm(false)}>
+            <div className="mx-4 p-5 rounded-xl max-w-sm w-full text-center" style={{ background: '#1a0f0a', border: '1px solid rgba(200,160,80,0.3)' }} onClick={e => e.stopPropagation()}>
+              <p className="text-amber-400 font-bold text-sm mb-2">Leaving Hanzi Samurai</p>
+              <p className="text-stone-400 text-xs mb-4">You&apos;ll be taken to an external site (ko-fi.com). Your game progress is saved automatically.</p>
+              <div className="flex gap-3 justify-center">
+                <button
+                  onClick={() => setShowExternalLinkConfirm(false)}
+                  className="px-4 py-2 rounded-lg text-xs font-bold transition-all"
+                  style={{ background: 'rgba(60,45,30,0.5)', color: '#8a7a6a', border: '1px solid rgba(100,80,60,0.3)' }}
+                >
+                  Stay
+                </button>
+                <button
+                  onClick={() => { setShowExternalLinkConfirm(false); window.open('https://ko-fi.com/alvarogarcia3724', '_blank', 'noopener'); }}
+                  className="px-4 py-2 rounded-lg text-xs font-bold transition-all"
+                  style={{ background: 'rgba(200,160,80,0.25)', color: '#e8c868', border: '1px solid rgba(200,160,80,0.4)' }}
+                >
+                  Continue to Ko-fi
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
       </div>
 
 
