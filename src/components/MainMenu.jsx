@@ -4,7 +4,7 @@ import { ALL_VOCAB, HANZI_TO_IDS } from '../constants/vocabData.js';
 import PARTICLE_GRAMMAR from '../constants/particleGrammar.js';
 import PREPOSITION_GRAMMAR from '../constants/prepositionGrammar.js';
 import HSK_GRAMMAR from '../constants/hskGrammar.js';
-import { selectStageSkills, selectVisionsCardsMulti, getEnabledHskLevels, getMaxHsk } from '../utils/srs.js';
+import { selectStageSkills, selectVisionsCardsMulti, getEnabledHskLevels, getMaxHsk, computeSkillProfile } from '../utils/srs.js';
 import { loadGame, saveGame, clearSave, defaultStats } from '../utils/saveLoad.js';
 import AudioSystem from '../systems/AudioSystem.js';
 
@@ -499,6 +499,35 @@ export default function MainMenu({
               return <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '6px', letterSpacing: '0.05em' }}>{hsk3Total - hsk3Studied} word{(hsk3Total - hsk3Studied) !== 1 ? 's' : ''} left to complete HSK 3</p>;
             }
             return <p style={{ fontSize: '11px', color: '#e8c868', marginTop: '6px', letterSpacing: '0.05em' }}>HSK 1–3 Complete!</p>;
+          })()}
+
+          {/* Skill gap insight — shown once ≥10 words studied */}
+          {studiedWords >= 10 && (() => {
+            const profile = computeSkillProfile(srsMap);
+            if (!profile.weakestSkill) return null;
+            const SKILL_DRILL = {
+              recall: 'Recall drills',
+              recognition: 'Recognition drills',
+              listening: 'Listening drills',
+              production: 'Fill the Gap drills',
+              phonetics: 'Phonetics drills',
+              writing: 'Char Breakdown drills',
+            };
+            const SKILL_LABEL = {
+              recall: 'Recall', recognition: 'Recognition', listening: 'Listening',
+              production: 'Production', phonetics: 'Phonetics', writing: 'Writing',
+            };
+            const tested = ['recall', 'recognition', 'listening', 'production', 'phonetics', 'writing'].filter(s => profile[s] > 0);
+            const isBalanced = tested.length >= 3 &&
+              Math.max(...tested.map(s => profile[s])) - Math.min(...tested.map(s => profile[s])) < 0.15;
+            if (isBalanced) {
+              return <p style={{ fontSize: '11px', color: '#4a8a4a', marginTop: '8px', letterSpacing: '0.04em' }}>Great balance across all skills — keep it up!</p>;
+            }
+            return (
+              <p style={{ fontSize: '11px', color: '#c8a050', marginTop: '8px', letterSpacing: '0.04em' }}>
+                {SKILL_LABEL[profile.weakestSkill]} is your weakest skill — today&apos;s session prioritizes {SKILL_DRILL[profile.weakestSkill]}.
+              </p>
+            );
           })()}
         </div>
       </div>

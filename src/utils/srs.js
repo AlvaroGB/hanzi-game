@@ -260,6 +260,47 @@ export const getWeakestSkill = (entry) => {
   return Object.entries(scores).sort((a, b) => b[1] - a[1])[0][0];
 };
 
+// ── Cross-word skill gap inference — learner profile ────────────────────────
+// Aggregates per-word skill data into a normalized profile.
+// Memoized on srsMap identity — O(1) on repeated calls with the same map.
+
+const PROFILE_SKILLS = ['recall', 'recognition', 'listening', 'production', 'phonetics', 'writing'];
+const PROFILE_MAX_INTERVAL = 14; // 2-week mastery ceiling for normalization
+
+let _profileCacheKey = null;
+let _profileCacheData = null;
+
+export const computeSkillProfile = (srsMap) => {
+  if (_profileCacheKey === srsMap && _profileCacheData) return _profileCacheData;
+
+  const sums = Object.fromEntries(PROFILE_SKILLS.map(s => [s, 0]));
+  const counts = Object.fromEntries(PROFILE_SKILLS.map(s => [s, 0]));
+
+  for (const entry of Object.values(srsMap)) {
+    if (!entry || !isMultiEntry(entry) || !(entry.lastSeen > 0)) continue;
+    for (const skill of PROFILE_SKILLS) {
+      const card = entry[skill];
+      if (!card || !(card.lastSeen > 0)) continue;
+      sums[skill] += Math.min(card.interval / PROFILE_MAX_INTERVAL, 1);
+      counts[skill]++;
+    }
+  }
+
+  const scores = {};
+  for (const skill of PROFILE_SKILLS) {
+    scores[skill] = counts[skill] > 0 ? +(sums[skill] / counts[skill]).toFixed(3) : 0;
+  }
+
+  const tested = PROFILE_SKILLS.filter(s => counts[s] > 0);
+  const weakestSkill = tested.length > 0 ? tested.reduce((a, b) => scores[a] <= scores[b] ? a : b) : null;
+  const strongestSkill = tested.length > 0 ? tested.reduce((a, b) => scores[a] >= scores[b] ? a : b) : null;
+
+  const result = { ...scores, weakestSkill, strongestSkill };
+  _profileCacheKey = srsMap;
+  _profileCacheData = result;
+  return result;
+};
+
 // ── Module-level memoisation caches ─────────────────────────────────────────
 // These avoid re-scanning the full vocabulary array on back-to-back calls that
 // receive the same object references (e.g. multiple selectVisionsCardsMulti

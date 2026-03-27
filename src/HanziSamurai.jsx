@@ -28,7 +28,7 @@ import { selectSentenceExercises, getExerciseCount, getGrammarHint, SPICE_PROFIL
 import { LOCATION_THEMES, getLocationTheme } from './constants/locationThemes.js';
 import { BASE_W, BASE_H, H, GROUND, SKILL_COOLDOWN, LAST_STAND, ELEMENTS, STATUS_EFFECTS, INK, ENEMY_TYPES, WOKOU_PARTS, ENEMY_ATTACKS, PLATFORM_TYPES, CLUSTER_TEMPLATES, _isMobileInit, _screenAR } from './constants/gameConfig.js';
 // ── Extracted utilities ──
-import { newSrsCard, sm2Update, getMaxHsk, getEnabledHskLevels, selectStageHanzi, ELEMENT_VOCAB, selectStageSkills, updateSrsSkill, updateSrsSkillWithSiblings, newMultiSrsEntry, isMultiEntry, getSkillCard, getDisplayMastery, getWeakestSkill, selectVisionsCardsMulti, buildDailyQueue, recordDailyNewWords, applyCrossWordBonus, SKILL_PARAMS, isStruggling } from './utils/srs.js';
+import { newSrsCard, sm2Update, getMaxHsk, getEnabledHskLevels, selectStageHanzi, ELEMENT_VOCAB, selectStageSkills, updateSrsSkill, updateSrsSkillWithSiblings, newMultiSrsEntry, isMultiEntry, getSkillCard, getDisplayMastery, getWeakestSkill, selectVisionsCardsMulti, buildDailyQueue, recordDailyNewWords, applyCrossWordBonus, SKILL_PARAMS, isStruggling, computeSkillProfile } from './utils/srs.js';
 import { getTonePairs, getSoundConfusionPairs, getSandhiPairs, getSandhiRules } from './utils/phoneticPairs.js';
 import PhoneticsDrillCard from './components/PhoneticsDrillCard.jsx';
 import CharDiscCard from './components/CharDiscCard.jsx';
@@ -11250,6 +11250,42 @@ export default function HanziSamurai() {
                 </div>
               </div>
             )}
+
+            {/* A2. Skill Profile — cross-word skill gap breakdown */}
+            {studiedEntries.length >= 10 && (() => {
+              const profile = computeSkillProfile(srsMap);
+              const PROFILE_SKILLS_ORDERED = ['recall', 'recognition', 'listening', 'production', 'phonetics', 'writing'];
+              const PROFILE_LABELS = { recall: 'Recall', recognition: 'Recognition', listening: 'Listening', production: 'Production', phonetics: 'Phonetics', writing: 'Writing' };
+              const testedSkills = PROFILE_SKILLS_ORDERED.filter(s => profile[s] > 0);
+              if (testedSkills.length < 2) return null;
+              return (
+                <div>
+                  <h3 className="text-[11px] md:text-base font-bold text-amber-400/80 mb-2 md:mb-3 tracking-wide uppercase">Skill Profile</h3>
+                  <div className="bg-stone-800/50 border border-stone-700/30 rounded-xl p-3 md:p-4 space-y-2 md:space-y-2.5">
+                    {PROFILE_SKILLS_ORDERED.map(skill => {
+                      const score = profile[skill];
+                      const isWeak = skill === profile.weakestSkill;
+                      const isStrong = skill === profile.strongestSkill;
+                      const barColor = isWeak ? '#c8a050' : isStrong ? '#4a8a4a' : '#6a7a8a';
+                      const pct = Math.round(score * 100);
+                      return (
+                        <div key={skill} className="flex items-center gap-2 md:gap-3">
+                          <div className="text-[9px] md:text-xs w-20 md:w-24 shrink-0 text-right" style={{ color: isWeak ? '#c8a050' : isStrong ? '#4a8a4a' : '#8a7a6a' }}>
+                            {PROFILE_LABELS[skill]}
+                          </div>
+                          <div className="flex-1 h-2 md:h-2.5 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.06)' }}>
+                            <div className="h-full rounded-full transition-all duration-700" style={{ width: `${pct}%`, background: barColor }} />
+                          </div>
+                          <div className="text-[9px] md:text-xs w-7 md:w-9 shrink-0 tabular-nums" style={{ color: isWeak ? '#c8a050' : isStrong ? '#4a8a4a' : '#6a7a8a' }}>
+                            {score > 0 ? `${pct}%` : '—'}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* B. HSK Progress — prominent top section */}
             <div>
