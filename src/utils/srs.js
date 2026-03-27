@@ -247,34 +247,6 @@ export const getDisplayMastery = (entry) => {
   return Math.min(5, Math.floor((entry.repetitions || 0) / 2));
 };
 
-// Find the weakest skill dimension for a word (most needing review)
-export const getWeakestSkill = (entry) => {
-  if (!entry || !isMultiEntry(entry)) return 'recall';
-  const now = Date.now();
-  const skillScore = (card) => {
-    if (!card || card.lastSeen === 0) return Infinity; // never tested = most urgent
-    const overdue = (now - (card.nextReview || 0)) / 86400000;
-    const strength = (card.easeFactor || 2.5) * Math.max(0.5, card.repetitions || 0.5);
-    return overdue / strength;
-  };
-  const scores = {
-    recall:      skillScore(entry.recall),
-    recognition: skillScore(entry.recognition),
-    listening:   skillScore(entry.listening),
-    production:  skillScore(entry.production || newSrsCard()),
-  };
-  // Include phonetics only if it has been tested (avoids flooding batches with phonetics-as-weakest for all words)
-  if (entry.phonetics && entry.phonetics.lastSeen > 0) {
-    scores.phonetics = skillScore(entry.phonetics);
-  }
-  // Writing is intentionally excluded here: writing cards have their own bonus-card
-  // mechanism (selectVisionsCardsMulti lines 435-503) that sets _drillType:'writing'
-  // and uses the WritingCard component. Including writing in getWeakestSkill caused
-  // core-batch cards to land in a 'writing' batch without _drillType set, making them
-  // render as listening-style flip-cards while the top bar showed "Writing".
-  return Object.entries(scores).sort((a, b) => b[1] - a[1])[0][0];
-};
-
 // ── Cross-word skill gap inference — learner profile ────────────────────────
 // Aggregates per-word skill data into a normalized profile.
 // Memoized on srsMap identity — O(1) on repeated calls with the same map.
