@@ -9496,7 +9496,9 @@ export default function HanziSamurai() {
             <div className="flex bg-stone-800/80 rounded-full p-0.5 md:p-1 lg:p-1.5 gap-0.5">
               <button onClick={() => setVocabTab('words')} className={`px-3 md:px-4 lg:px-5 py-1 md:py-1.5 lg:py-2 rounded-full text-xs md:text-sm lg:text-base font-semibold transition-all duration-150 ${vocabTab === 'words' ? 'bg-stone-700 text-amber-400 shadow-sm' : 'text-stone-500 hover:text-stone-300'}`}>Words</button>
               <button onClick={() => setVocabTab('grammar')} className={`px-3 md:px-4 lg:px-5 py-1 md:py-1.5 lg:py-2 rounded-full text-xs md:text-sm lg:text-base font-semibold transition-all duration-150 ${vocabTab === 'grammar' ? 'bg-stone-700 text-violet-400 shadow-sm' : 'text-stone-500 hover:text-stone-300'}`}>Grammar</button>
+              {/* BATTLE CRIES TAB DISABLED — remove comment to restore
               <button onClick={() => setVocabTab('cries')} className={`px-3 md:px-4 lg:px-5 py-1 md:py-1.5 lg:py-2 rounded-full text-xs md:text-sm lg:text-base font-semibold transition-all duration-150 ${vocabTab === 'cries' ? 'bg-stone-700 text-red-400 shadow-sm' : 'text-stone-500 hover:text-stone-300'}`}>Battle Cries</button>
+              */}
             </div>
 
             {/* Word count — pushed right */}
@@ -9513,9 +9515,11 @@ export default function HanziSamurai() {
                 const unlockedTopics = HSK_GRAMMAR.filter(t => totalStudied >= t.wordsRequired).length;
                 return <span className="text-stone-500 text-xs md:text-sm lg:text-base tabular-nums">{unlockedWords + unlockedTopics}<span className="text-stone-700 mx-0.5">/</span>{totalGrammar}</span>;
               })()}
+              {/* BATTLE CRIES COUNT DISABLED — remove comment to restore
               {vocabTab === 'cries' && (
                 <span className="text-stone-500 text-xs md:text-sm lg:text-base tabular-nums">{encounteredDialogues.length}<span className="text-stone-700 mx-0.5">/</span>{ENEMY_DIALOGUES.length}</span>
               )}
+              */}
             </div>
           </div>
 
@@ -9926,7 +9930,7 @@ export default function HanziSamurai() {
                 </div>
               );
             })()
-          ) : vocabTab === 'cries' ? (
+          ) : /* BATTLE CRIES DISABLED — change 'false &&' to restore */ (false && vocabTab === 'cries') ? (
             /* ===== BATTLE CRIES TAB ===== */
             encounteredDialogues.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-full text-stone-500">
@@ -10049,6 +10053,18 @@ export default function HanziSamurai() {
                               {SEPARABLE_VERBS.has(v.hanzi) && <span className="text-[7px] md:text-xs lg:text-sm text-violet-400/80 font-medium" title="Separable verb">Separable</span>}
                               {SYNONYM_MAP.has(v.id) && <span className="text-[7px] md:text-xs lg:text-sm text-amber-500/70 font-medium" title="Has alternate form">Mutant</span>}
                             </div>
+                            {/* Weakest skill badge */}
+                            {studied && (() => {
+                              const ws = getWeakestSkill(v.id, srsMap);
+                              if (!ws) return null;
+                              const wsIcons = { recall: '⚡', recognition: '👁', listening: '👂', production: '💬', phonetics: '🎵', writing: '✍️' };
+                              const wsColors = { recall: 'text-amber-500/70', recognition: 'text-emerald-500/70', listening: 'text-cyan-500/70', production: 'text-violet-500/70', phonetics: 'text-orange-500/70', writing: 'text-rose-500/70' };
+                              return (
+                                <div className={`text-[7px] md:text-[10px] ${wsColors[ws] || 'text-stone-500'} mt-0.5`}>
+                                  {wsIcons[ws]} {ws}
+                                </div>
+                              );
+                            })()}
                           </div>
                         );
                       })}
@@ -10893,12 +10909,53 @@ export default function HanziSamurai() {
                 {/* ═══ TRACK TAB ═══ */}
                 {activeTab === 'track' && (() => {
                   const card = srsMap[dv.id];
-                  const skills = ['recall', 'recognition', 'listening', 'production'];
-                  const skillLabels = { recall: 'Recall', recognition: 'Recognition', listening: 'Listening', production: 'Production' };
-                  const skillColors = { recall: 'bg-amber-500', recognition: 'bg-emerald-500', listening: 'bg-cyan-500', production: 'bg-violet-500' };
+                  const skills = ['recall', 'recognition', 'listening', 'production', 'phonetics', 'writing'];
+                  const skillLabels = { recall: 'Recall', recognition: 'Recognition', listening: 'Listening', production: 'Production', phonetics: 'Phonetics', writing: 'Writing' };
+                  const skillColors = { recall: 'bg-amber-500', recognition: 'bg-emerald-500', listening: 'bg-cyan-500', production: 'bg-violet-500', phonetics: 'bg-orange-500', writing: 'bg-rose-500' };
                   const now = Date.now();
                   return (
                     <div className="px-4 md:px-6 py-3 md:py-4 space-y-3 md:space-y-4">
+                      {/* ── Radar chart ── */}
+                      {card && (() => {
+                        const radarSkills = ['recall', 'recognition', 'listening', 'production', 'phonetics', 'writing'];
+                        const radarLabels = ['Recall', 'Recog.', 'Listen', 'Produce', 'Tones', 'Write'];
+                        const maxInt = 30 * 24 * 60 * 60 * 1000;
+                        const cx = 100, cy = 100, R = 60;
+                        const angles = radarSkills.map((_, i) => (i / 6) * Math.PI * 2 - Math.PI / 2);
+                        const ax = angles.map(a => cx + R * Math.cos(a));
+                        const ay = angles.map(a => cy + R * Math.sin(a));
+                        const lx = angles.map(a => cx + (R + 22) * Math.cos(a));
+                        const ly = angles.map(a => cy + (R + 22) * Math.sin(a));
+                        const fracs = radarSkills.map(sk => {
+                          const c = card[sk];
+                          return (c && c.lastSeen && c.interval) ? Math.min(1, c.interval / maxInt) : 0;
+                        });
+                        const vx = fracs.map((f, i) => cx + R * f * Math.cos(angles[i]));
+                        const vy = fracs.map((f, i) => cy + R * f * Math.sin(angles[i]));
+                        const hexPath = (f) => angles.map((a, i) => `${i ? 'L' : 'M'}${(cx + R * f * Math.cos(a)).toFixed(1)} ${(cy + R * f * Math.sin(a)).toFixed(1)}`).join('') + 'Z';
+                        const valuePath = vx.map((x, i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${vy[i].toFixed(1)}`).join('') + 'Z';
+                        const anchors = ['middle', 'start', 'start', 'middle', 'end', 'end'];
+                        const hasAny = fracs.some(f => f > 0);
+                        return (
+                          <svg viewBox="0 0 200 200" className="w-full max-w-[180px] md:max-w-[220px] mx-auto block">
+                            {[0.25, 0.5, 0.75, 1].map(f => (
+                              <path key={f} d={hexPath(f)} fill="none" stroke="#44403c" strokeWidth={f === 1 ? 0.8 : 0.4} />
+                            ))}
+                            {angles.map((_, i) => (
+                              <line key={i} x1={cx} y1={cy} x2={ax[i].toFixed(1)} y2={ay[i].toFixed(1)} stroke="#44403c" strokeWidth="0.5" />
+                            ))}
+                            {hasAny && (
+                              <path d={valuePath} fill="#f59e0b" fillOpacity="0.2" stroke="#f59e0b" strokeWidth="1.5" strokeLinejoin="round" />
+                            )}
+                            {fracs.map((f, i) => f > 0 ? (
+                              <circle key={i} cx={vx[i].toFixed(1)} cy={vy[i].toFixed(1)} r="2.5" fill="#f59e0b" />
+                            ) : null)}
+                            {radarLabels.map((label, i) => (
+                              <text key={i} x={lx[i].toFixed(1)} y={ly[i].toFixed(1)} textAnchor={anchors[i]} dominantBaseline="central" fontSize="8" fill="#78716c">{label}</text>
+                            ))}
+                          </svg>
+                        );
+                      })()}
                       {/* Per-skill progress */}
                       <div>
                         <p className="text-stone-500 text-[11px] md:text-sm uppercase tracking-wider font-bold mb-2">Skill Progress</p>
