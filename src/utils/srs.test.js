@@ -4,7 +4,7 @@ import {
   newMultiSrsEntry,
   updateSrsSkill,
   selectVisionsCardsMulti,
-  SKILL_PARAMS,
+  SKILL_SRS_PARAMS,
   isMultiEntry,
   getSkillCard,
 } from './srs.js';
@@ -66,12 +66,12 @@ describe('newMultiSrsEntry', () => {
     }
   });
 
-  it('all skill cards start with interval 0 and repetitions 0', () => {
+  it('all skill cards start with interval 0, repetitions 0, and skill-specific easeFactor', () => {
     const entry = newMultiSrsEntry();
     for (const skill of ['recall', 'recognition', 'listening', 'production', 'phonetics', 'writing']) {
       expect(entry[skill].interval).toBe(0);
       expect(entry[skill].repetitions).toBe(0);
-      expect(entry[skill].easeFactor).toBe(2.5);
+      expect(entry[skill].easeFactor).toBe(SKILL_SRS_PARAMS[skill].easeFactor);
       expect(entry[skill].nextReview).toBe(0);
       expect(entry[skill].lastSeen).toBe(0);
     }
@@ -132,7 +132,7 @@ describe('updateSrsSkill', () => {
     const entry = studiedEntry();
     entry.recall.easeFactor = 1.3; // already at floor
     const updated = updateSrsSkill(entry, 'recall', 3);
-    expect(updated.recall.easeFactor).toBeGreaterThanOrEqual(SKILL_PARAMS.recall.easeFloor);
+    expect(updated.recall.easeFactor).toBeGreaterThanOrEqual(SKILL_SRS_PARAMS.recall.easeFloor);
   });
 
   it('rating 3 does NOT increment repetitions', () => {
@@ -159,18 +159,18 @@ describe('updateSrsSkill', () => {
     expect(updated.recall.interval).toBe(Math.round(4 * 2.5)); // 10
   });
 
-  it('rating 4 uses initialIntervals[0] for first repetition (reps === 0)', () => {
+  it('rating 4 uses initialInterval for first repetition (reps === 0)', () => {
     const entry = newMultiSrsEntry();
     entry.recall.repetitions = 0;
     const updated = updateSrsSkill(entry, 'recall', 4);
-    expect(updated.recall.interval).toBe(SKILL_PARAMS.recall.initialIntervals[0]);
+    expect(updated.recall.interval).toBe(SKILL_SRS_PARAMS.recall.initialInterval);
   });
 
-  it('rating 4 uses initialIntervals[1] for second repetition (reps === 1)', () => {
+  it('rating 4 uses initialInterval*3 for second repetition (reps === 1)', () => {
     const entry = studiedEntry();
     entry.recall.repetitions = 1;
     const updated = updateSrsSkill(entry, 'recall', 4);
-    expect(updated.recall.interval).toBe(SKILL_PARAMS.recall.initialIntervals[1]);
+    expect(updated.recall.interval).toBe(SKILL_SRS_PARAMS.recall.initialInterval * 3);
   });
 
   // --- Rating 5: Obvious ---
@@ -206,14 +206,14 @@ describe('updateSrsSkill', () => {
     const entry = studiedEntry();
     entry.recall.easeFactor = 1.3;
     const updated = updateSrsSkill(entry, 'recall', 4);
-    expect(updated.recall.easeFactor).toBeGreaterThanOrEqual(SKILL_PARAMS.recall.easeFloor);
+    expect(updated.recall.easeFactor).toBeGreaterThanOrEqual(SKILL_SRS_PARAMS.recall.easeFloor);
   });
 
   it('easeFloor is higher for recognition (1.5) and is respected', () => {
     const entry = studiedEntry();
     entry.recognition.easeFactor = 1.5;
     const updated = updateSrsSkill(entry, 'recognition', 3);
-    expect(updated.recognition.easeFactor).toBeGreaterThanOrEqual(SKILL_PARAMS.recognition.easeFloor);
+    expect(updated.recognition.easeFactor).toBeGreaterThanOrEqual(SKILL_SRS_PARAMS.recognition.easeFloor);
   });
 
   // --- New entry (no prior data) ---
@@ -231,19 +231,19 @@ describe('updateSrsSkill', () => {
     expect(updated.lastSeen).toBeGreaterThanOrEqual(before);
   });
 
-  // --- Per-skill initialIntervals ---
-  it('recognition first rep uses initialIntervals[0]=1', () => {
+  // --- Per-skill initialInterval ---
+  it('recognition first rep uses initialInterval=2', () => {
     const entry = newMultiSrsEntry();
     entry.recognition.repetitions = 0;
     const updated = updateSrsSkill(entry, 'recognition', 4);
-    expect(updated.recognition.interval).toBe(SKILL_PARAMS.recognition.initialIntervals[0]);
+    expect(updated.recognition.interval).toBe(SKILL_SRS_PARAMS.recognition.initialInterval);
   });
 
-  it('recognition second rep uses initialIntervals[1]=6', () => {
+  it('recognition second rep uses initialInterval*3=6', () => {
     const entry = studiedEntry();
     entry.recognition.repetitions = 1;
     const updated = updateSrsSkill(entry, 'recognition', 4);
-    expect(updated.recognition.interval).toBe(SKILL_PARAMS.recognition.initialIntervals[1]);
+    expect(updated.recognition.interval).toBe(SKILL_SRS_PARAMS.recognition.initialInterval * 3);
   });
 });
 
@@ -430,23 +430,29 @@ describe('writing eligibility', () => {
 });
 
 // ---------------------------------------------------------------------------
-// SKILL_PARAMS sanity checks
+// SKILL_SRS_PARAMS sanity checks
 // ---------------------------------------------------------------------------
 
-describe('SKILL_PARAMS', () => {
+describe('SKILL_SRS_PARAMS', () => {
   it('all skills have easeFloor defined', () => {
     for (const skill of ['recall', 'recognition', 'listening', 'production', 'phonetics', 'writing']) {
-      expect(SKILL_PARAMS[skill].easeFloor).toBeGreaterThan(0);
+      expect(SKILL_SRS_PARAMS[skill].easeFloor).toBeGreaterThan(0);
     }
   });
 
   it('recognition easeFloor is higher than recall easeFloor', () => {
-    expect(SKILL_PARAMS.recognition.easeFloor).toBeGreaterThan(SKILL_PARAMS.recall.easeFloor);
+    expect(SKILL_SRS_PARAMS.recognition.easeFloor).toBeGreaterThan(SKILL_SRS_PARAMS.recall.easeFloor);
   });
 
-  it('all skills have initialIntervals with 2 entries', () => {
-    for (const skill of Object.keys(SKILL_PARAMS)) {
-      expect(SKILL_PARAMS[skill].initialIntervals).toHaveLength(2);
+  it('all skills have initialInterval defined as a positive number', () => {
+    for (const skill of Object.keys(SKILL_SRS_PARAMS)) {
+      expect(SKILL_SRS_PARAMS[skill].initialInterval).toBeGreaterThan(0);
+    }
+  });
+
+  it('all skills have easeFactor defined', () => {
+    for (const skill of Object.keys(SKILL_SRS_PARAMS)) {
+      expect(SKILL_SRS_PARAMS[skill].easeFactor).toBeGreaterThan(0);
     }
   });
 });
