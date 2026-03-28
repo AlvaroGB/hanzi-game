@@ -655,6 +655,66 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
       return { skill: 'recognition', mode: 'radicalQuiz', cards };
     }
 
+    case 'wordFamily': {
+      if (!drillData?.familyDefs || !drillData?.vocabById) return null;
+      const { familyDefs, vocabById } = drillData;
+
+      // Build a map: family id → { fam, studiedMembers[] }
+      const eligibleFamilies = [];
+      for (const fam of familyDefs) {
+        const studiedMembers = fam.members
+          .map(id => vocabById[id])
+          .filter(v => v && srsMap[v.id]?.lastSeen > 0);
+        if (studiedMembers.length >= 3) {
+          eligibleFamilies.push({ fam, studiedMembers });
+        }
+      }
+      if (eligibleFamilies.length === 0) return null;
+
+      // Shuffle and cap
+      const selected = eligibleFamilies.sort(() => Math.random() - 0.5).slice(0, cap);
+      const cards = [];
+
+      for (const { fam, studiedMembers } of selected) {
+        // Pick up to 4 family members, most overdue recognition first
+        const sortedMembers = [...studiedMembers].sort((a, b) => {
+          const ao = (now - (getSkillCard(srsMap[a.id], 'recognition').nextReview || 0)) / 86400000;
+          const bo = (now - (getSkillCard(srsMap[b.id], 'recognition').nextReview || 0)) / 86400000;
+          return bo - ao;
+        });
+        const familyMembers = sortedMembers.slice(0, 4);
+        const familyMemberIds = new Set(fam.members); // use full member list to exclude
+
+        // Build intruder pool: studied words NOT in this family
+        // Prefer words sharing a character with a family member (harder distractors)
+        const familyChars = new Set(familyMembers.flatMap(v => v.hanzi.split('')));
+        const nonFamily = studied.filter(v => !familyMemberIds.has(v.id) && !coreIds.has(v.id));
+        const withShared    = nonFamily.filter(v => v.hanzi.split('').some(c => familyChars.has(c)));
+        const withoutShared = nonFamily.filter(v => !v.hanzi.split('').some(c => familyChars.has(c)));
+        const intruderPool  = [
+          ...withShared.sort(() => Math.random() - 0.5),
+          ...withoutShared.sort(() => Math.random() - 0.5),
+        ];
+        const intruderCount = familyMembers.length >= 4 ? 3 : 2;
+        const intruders = intruderPool.slice(0, intruderCount);
+        if (intruders.length < 2) continue;
+
+        const allItems = [...familyMembers, ...intruders].sort(() => Math.random() - 0.5);
+        const anchor   = familyMembers[0]; // anchor for SRS — most overdue recognition word
+
+        cards.push({
+          ...anchor,
+          _drillType:     'wordFamily',
+          _familyDef:     fam,
+          _familyMembers: familyMembers,
+          _intruders:     intruders,
+          _allItems:      allItems,
+        });
+      }
+      if (cards.length === 0) return null;
+      return { skill: 'recognition', mode: 'wordFamily', cards };
+    }
+
     default:
       return null;
   }
@@ -731,6 +791,7 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 45, preferredS
     if (drillData.collocationPairs && drillData.vocabById)     bonusCandidates.push({ type: 'collocation', score: recallScore });
     if (drillData.confusableMap)                               bonusCandidates.push({ type: 'charDisc',    score: recScore });
     if (drillData.radicalDefs && drillData.getRadicalsForChar) bonusCandidates.push({ type: 'radicalQuiz', score: recScore });
+    if (drillData.familyDefs && drillData.vocabById)           bonusCandidates.push({ type: 'wordFamily',  score: recScore });
   }
 
   bonusCandidates.sort((a, b) => b.score - a.score); // highest overdue score first
