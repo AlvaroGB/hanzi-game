@@ -9649,7 +9649,7 @@ export default function HanziSamurai() {
                 <div className="space-y-1.5 md:space-y-2">
                   {studiedSyns.map(sib => {
                     const sibCard = srsMap[sib.id];
-                    const sibMastery = Math.min(5, Math.floor((sibCard?.repetitions || 0) / 2));
+                    const sibMastery = getDisplayMastery(sibCard);
                     return (
                       <div key={sib.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(false); setVocabDetailTab('use'); setVocabDetail(sib); }} className="bg-amber-900/20 border border-amber-700/15 rounded-lg px-2.5 md:px-3.5 py-1.5 md:py-2 cursor-pointer hover:bg-amber-900/30 active:scale-[0.98] transition-all">
                         <div className="flex items-center gap-2 md:gap-3">
@@ -9686,7 +9686,7 @@ export default function HanziSamurai() {
                   <div className="space-y-1.5 md:space-y-2">
                     {studiedAnts.map(ant => {
                       const antCard = srsMap[ant.id];
-                      const antMastery = Math.min(5, Math.floor((antCard?.repetitions || 0) / 2));
+                      const antMastery = getDisplayMastery(antCard);
                       return (
                         <div key={ant.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(false); setVocabDetailTab('use'); setVocabDetail(ant); }} className="bg-rose-900/20 border border-rose-700/15 rounded-lg px-2.5 md:px-3.5 py-1.5 md:py-2 cursor-pointer hover:bg-rose-900/30 active:scale-[0.98] transition-all">
                           <div className="flex items-center gap-2 md:gap-3">
@@ -9725,7 +9725,7 @@ export default function HanziSamurai() {
                   <div className="flex flex-wrap gap-1.5 md:gap-2">
                     {studiedNums.map(num => {
                       const numCard = srsMap[num.id];
-                      const numMastery = Math.min(5, Math.floor((numCard?.repetitions || 0) / 2));
+                      const numMastery = getDisplayMastery(numCard);
                       return (
                         <div key={num.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(false); setVocabDetailTab('use'); setVocabDetail(num); }} className="bg-indigo-900/20 border border-indigo-700/15 rounded-lg px-2 md:px-3 py-1 md:py-1.5 cursor-pointer hover:bg-indigo-900/30 active:scale-[0.98] transition-all text-center min-w-[40px] md:min-w-[52px]">
                           <div className="text-white text-sm md:text-xl font-bold" style={{ fontFamily: "'Noto Serif SC', serif" }}>{num.hanzi}</div>
@@ -9799,7 +9799,7 @@ export default function HanziSamurai() {
                   <div className="space-y-1.5 md:space-y-2">
                     {studiedSibs.map(sib => {
                       const sibCard = srsMap[sib.id];
-                      const sibMastery = Math.min(5, Math.floor((sibCard?.repetitions || 0) / 2));
+                      const sibMastery = getDisplayMastery(sibCard);
                       return (
                         <div key={sib.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(false); setVocabDetailTab('use'); setVocabDetail(sib); }} className="bg-stone-800/40 border border-stone-700/30 rounded-lg px-2.5 md:px-3.5 py-1.5 md:py-2 cursor-pointer hover:bg-stone-800/60 active:scale-[0.98] transition-all" style={sib.type && TYPE_STYLES[sib.type]?.accent ? { borderLeftWidth: '3px', borderLeftColor: TYPE_STYLES[sib.type].accent + '60' } : undefined}>
                           <div className="flex items-center gap-2 md:gap-3">
@@ -10243,11 +10243,10 @@ export default function HanziSamurai() {
                         const radarSkills = ['recall', 'recognition', 'listening', 'production', 'phonetics', 'writing'];
                         const radarLabels = ['Recall', 'Recog.', 'Listen', 'Output', 'Phonetics', 'Write'];
                         const MAX_INTERVAL_DAYS = 90;
-                        const MS_PER_DAY = 24 * 60 * 60 * 1000;
                         const toRadarRadius = (interval) => {
                           if (!interval || interval <= 0) return 0;
-                          const days = interval / MS_PER_DAY;
-                          return Math.min(1, Math.log(days + 1) / Math.log(MAX_INTERVAL_DAYS + 1));
+                          // interval is stored in days; map logarithmically to 0-1
+                          return Math.min(1, Math.log(interval + 1) / Math.log(MAX_INTERVAL_DAYS + 1));
                         };
                         const cx = 100, cy = 100, R = 60;
                         const angles = radarSkills.map((_, i) => (i / 6) * Math.PI * 2 - Math.PI / 2);
@@ -10290,7 +10289,7 @@ export default function HanziSamurai() {
                         <p className="text-stone-500 text-[11px] md:text-sm uppercase tracking-wider font-bold mb-2">Stats</p>
                         <div className="grid grid-cols-2 gap-2 md:gap-3">
                           <div className="bg-stone-900/50 border border-stone-800/30 rounded-lg px-3 py-2 text-center">
-                            <div className="text-white text-sm md:text-lg font-bold">{card.repetitions || 0}</div>
+                            <div className="text-white text-sm md:text-lg font-bold">{isMultiEntry(card) ? (card.recall?.repetitions || 0) + (card.recognition?.repetitions || 0) + (card.listening?.repetitions || 0) : (card.repetitions || 0)}</div>
                             <div className="text-stone-500 text-[10px] md:text-xs">Reviews</div>
                           </div>
                           <div className="bg-stone-900/50 border border-stone-800/30 rounded-lg px-3 py-2 text-center">
