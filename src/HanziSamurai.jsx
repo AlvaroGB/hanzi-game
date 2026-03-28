@@ -10266,7 +10266,7 @@ export default function HanziSamurai() {
                         const anchors = ['middle', 'start', 'start', 'middle', 'end', 'end'];
                         const hasAny = fracs.some(f => f > 0);
                         return (
-                          <svg viewBox="-22 -14 244 228" className="w-full max-w-[210px] md:max-w-[270px] mx-auto block">
+                          <svg viewBox="-55 -14 277 228" className="w-full max-w-[210px] md:max-w-[270px] mx-auto block">
                             {[0.25, 0.5, 0.75, 1].map(f => (
                               <path key={f} d={hexPath(f)} fill="none" stroke="#44403c" strokeWidth={f === 1 ? 0.8 : 0.4} />
                             ))}
