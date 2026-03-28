@@ -6,7 +6,7 @@ import { signInWithGoogle, signOutUser, deleteUserData, submitFeedback } from '.
 import { useFirebaseAuth } from './hooks/useFirebaseAuth';
 import { useCloudSync } from './hooks/useCloudSync';
 // ── Extracted constants ──
-import { ALL_VOCAB, HANZI_TO_IDS, MULTI_MEANING, VOCAB_BY_ID, SYNONYM_MAP, ANTONYM_MAP, EXAMPLE_SENTENCES, TOPIC_DEFS, TOPIC_MAP, FAMILY_MAP } from './constants/vocabData.js';
+import { ALL_VOCAB, HANZI_TO_IDS, MULTI_MEANING, VOCAB_BY_ID, SYNONYM_MAP, ANTONYM_MAP, EXAMPLE_SENTENCES, TOPIC_DEFS, TOPIC_MAP, FAMILY_MAP, FAMILY_DEFS } from './constants/vocabData.js';
 import { SEPARABLE_VERBS, SEPARABLE_EXAMPLES } from './constants/separableVerbs.js';
 import TYPE_STYLES from './constants/typeStyles.js';
 import PARTICLE_GRAMMAR from './constants/particleGrammar.js';
@@ -34,6 +34,7 @@ import { getTonePairs, getSoundConfusionPairs, getSandhiPairs, getSandhiRules } 
 import PhoneticsDrillCard from './components/PhoneticsDrillCard.jsx';
 import CharDiscCard from './components/CharDiscCard.jsx';
 import WritingCard from './components/WritingCard.jsx';
+import WordFamilyCard from './components/WordFamilyCard.jsx';
 import { findWordIndex, highlightWordInSentence } from './utils/highlightWord.js';
 import { SAVE_KEY, SAVE_VERSION, defaultStats, saveGame, loadGame, clearSave } from './utils/saveLoad.js';
 import { updateStreak } from './utils/streak.js';
@@ -3899,7 +3900,7 @@ export default function HanziSamurai() {
     const card = visionsCards[visionsIndex];
     if (!card?.id) return;
     // Skip drill types where a word intro doesn't apply (grammar rules, phonetics pairs, etc.)
-    if (card._drillType && ['grammar', 'radicalQuiz', 'phonetics'].includes(card._drillType)) return;
+    if (card._drillType && ['grammar', 'radicalQuiz', 'phonetics', 'wordFamily'].includes(card._drillType)) return;
     // Skip if we already showed the intro for this card index this session
     if (visionsIntroShownRef.current.has(visionsIndex)) return;
     // Show intro only for words the learner has truly never reviewed in any skill
@@ -11645,7 +11646,7 @@ export default function HanziSamurai() {
               const forgeClose = totalNow >= 40 && totalNow < 50;
               if (visionsJustUnlocked) {
                 const goToVisions = () => {
-                  const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar });
+                  const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar, familyDefs: FAMILY_DEFS });
                   const allBatches = smartResult.batches || [];
                   if (allBatches.length === 0) { setReviewIndex(0); setReviewRatings({}); setReviewRevealed(false); setGameState('visions'); return; }
                   const allCards = []; const boundaries = []; let idx = 0;
@@ -11812,6 +11813,11 @@ export default function HanziSamurai() {
         // Reading in Context: update recognition with isContext:true to increment contextHits/Misses
         srsBefore = getSkillCard(entryBefore, 'recognition');
         Object.assign(newMap, updateSrsSkillWithSiblings(newMap, currentCard.id, 'recognition', rating, { isContext: true, responseTimeMs }, ALL_VOCAB, HANZI_TO_IDS));
+        srsAfter = getSkillCard(newMap[currentCard.id], 'recognition');
+      } else if (drillType === 'wordFamily') {
+        // Word Family (Spot the Intruder): update recognition for anchor word + cross-word bonus below
+        srsBefore = getSkillCard(entryBefore, 'recognition');
+        Object.assign(newMap, updateSrsSkillWithSiblings(newMap, currentCard.id, 'recognition', rating, { isContext: false, responseTimeMs }, ALL_VOCAB, HANZI_TO_IDS));
         srsAfter = getSkillCard(newMap[currentCard.id], 'recognition');
       } else if (drillType === 'collocation') {
         // Collocation: update recall skill with isContext:true (it's a production/usage test)
@@ -11980,7 +11986,7 @@ export default function HanziSamurai() {
     // ── MODE SELECT ──
     if (!visionsMode) {
       // Smart selection: analyze weakest skills across studied vocab
-      const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar });
+      const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar, familyDefs: FAMILY_DEFS });
       const { recommendedMode, skillBreakdown } = smartResult;
       const studiedCountForGrammar = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
       const smartBatches = injectGrammarBatch(smartResult.batches || [], studiedCountForGrammar);
@@ -11990,7 +11996,7 @@ export default function HanziSamurai() {
         { id: 'recognition', icon: '👁️', title: 'Recognition', chineseLabel: '识别', desc: 'Hanzi → Pinyin + English', gradient: 'from-indigo-950/60 to-stone-950', skillKey: 'recognition', accentColor: 'rgba(99,102,241,0.8)', borderColor: 'rgba(99,102,241,0.2)' },
         { id: 'listening', icon: '🎧', title: 'Listening', chineseLabel: '听力', desc: 'Audio → Full Card', gradient: 'from-purple-950/60 to-stone-950', skillKey: 'listening', accentColor: 'rgba(168,85,247,0.8)', borderColor: 'rgba(168,85,247,0.2)' },
       ];
-      const modeDescs = { activeRecall: 'Active Recall', recognition: 'Recognition', listening: 'Listening', phonetics: 'Phonetics', charDisc: 'Spot the Diff', measureWord: 'Measure Word', antonym: 'Antonym', cloze: 'Cloze', charMeaning: 'Char Meaning', grammar: 'Grammar', radicalQuiz: 'Components', context: 'In Context', collocation: 'Collocation', writing: 'Writing' };
+      const modeDescs = { activeRecall: 'Active Recall', recognition: 'Recognition', listening: 'Listening', phonetics: 'Phonetics', charDisc: 'Spot the Diff', measureWord: 'Measure Word', antonym: 'Antonym', cloze: 'Cloze', charMeaning: 'Char Meaning', grammar: 'Grammar', radicalQuiz: 'Components', context: 'In Context', collocation: 'Collocation', writing: 'Writing', wordFamily: 'Word Family' };
       return (
         <div className="w-screen flex flex-col relative overflow-hidden" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh', background: '#0f0a06', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
           <style>{`
@@ -12257,7 +12263,7 @@ export default function HanziSamurai() {
                 onClick={() => {
                   if (visionsSmartMix) {
                     // Re-run full smart selection with batches
-                    const _smartR = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar });
+                    const _smartR = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar, familyDefs: FAMILY_DEFS });
                     const _studiedForG = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
                     const newBatches = injectGrammarBatch(_smartR.batches || [], _studiedForG);
                     if (!newBatches || newBatches.length === 0) return;
@@ -12535,6 +12541,48 @@ export default function HanziSamurai() {
           {/* Card area */}
           <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
             <RadicalQuizCard
+              key={visionsIndex}
+              card={currentVocab}
+              onResult={handleVisionsRate}
+            />
+          </div>
+        </div>
+      );
+    }
+
+    // ── Word Family · Spot the Intruder — bypass flip-card system ───────────
+    if (currentVocab._drillType === 'wordFamily') {
+      const famDef = currentVocab._familyDef || {};
+      return (
+        <div className="w-screen flex flex-col relative" style={{ background: '#0f0a06', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
+          {/* Header */}
+          <div className="shrink-0">
+            <div className="px-4 md:px-6 lg:px-8 py-2.5">
+              <div className="flex items-center gap-3">
+                <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setVisionsRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
+                </button>
+                <div className="flex items-center gap-2.5">
+                  <span className="text-lg md:text-xl lg:text-2xl">👁️</span>
+                  <span className="text-sm md:text-base lg:text-xl xl:text-2xl font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: '#d9a94e' }}>Word Family</span>
+                  <span className="text-xs md:text-sm lg:text-base font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.12)', color: 'rgba(217,169,78,0.8)' }}>
+                    {batchAnswered}/{batchTotal}
+                  </span>
+                </div>
+              </div>
+            </div>
+            {/* Progress bar */}
+            <div className="w-full" style={{ height: '3px', background: 'rgba(139,92,46,0.2)' }}>
+              <div className="h-full transition-all duration-300" style={{ width: `${progress * 100}%`, background: 'linear-gradient(90deg, #92400e, #d97706)' }} />
+            </div>
+          </div>
+          {/* Ink-wash background glyph */}
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none" aria-hidden="true" style={{ zIndex: 0 }}>
+            <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(120px, 30vw, 220px)', color: 'rgba(217,169,78,0.04)', lineHeight: 1, userSelect: 'none' }}>{famDef.icon || '族'}</span>
+          </div>
+          {/* Card area */}
+          <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
+            <WordFamilyCard
               key={visionsIndex}
               card={currentVocab}
               onResult={handleVisionsRate}
