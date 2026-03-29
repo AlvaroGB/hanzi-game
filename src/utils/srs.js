@@ -411,7 +411,18 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
         .sort((a, b) => (b.weakSkillBonus - a.weakSkillBonus) || (a.complexity !== b.complexity ? a.complexity - b.complexity : b.overdueDays - a.overdueDays))
         .slice(0, cap);
       if (pool.length === 0) return null;
-      return { skill: 'writing', mode: 'writing', cards: pool.map(s => ({ ...s.v, _drillType: 'writing' })) };
+
+      // Deduplicate by hanzi — same character may appear across multiple vocab IDs (different meanings).
+      // Keep the highest-priority entry per unique hanzi; attach _allIds so all can be updated on rating.
+      const hanziSeen = new Map(); // hanzi → first (highest-priority) pool item
+      for (const item of pool) {
+        if (!hanziSeen.has(item.v.hanzi)) hanziSeen.set(item.v.hanzi, item);
+      }
+      const cards = [...hanziSeen.values()].map(item => {
+        const allIds = studied.filter(v => v.hanzi === item.v.hanzi).map(v => v.id);
+        return { ...item.v, _drillType: 'writing', _allIds: allIds };
+      });
+      return { skill: 'writing', mode: 'writing', cards };
     }
 
     case 'phonetics': {

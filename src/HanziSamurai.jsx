@@ -11846,10 +11846,17 @@ export default function HanziSamurai() {
         newMap[currentCard.id] = updateSrsSkill(entryBefore, 'recall', rating, { isContext: true, responseTimeMs });
         srsAfter = getSkillCard(newMap[currentCard.id], 'recall');
       } else if (drillType === 'writing') {
-        // Writing drill: update the writing skill track (meaning-specific — not shared across siblings)
+        // Writing drill: update the writing skill for the primary card and all same-hanzi siblings
         srsBefore = getSkillCard(entryBefore, 'writing');
         newMap[currentCard.id] = updateSrsSkill(entryBefore, 'writing', rating, { isContext: false, responseTimeMs });
         srsAfter = getSkillCard(newMap[currentCard.id], 'writing');
+        if (currentCard._allIds?.length > 1) {
+          for (const sibId of currentCard._allIds) {
+            if (sibId !== currentCard.id && newMap[sibId]) {
+              newMap[sibId] = updateSrsSkill(newMap[sibId], 'writing', rating, { isContext: false, responseTimeMs });
+            }
+          }
+        }
       } else {
         // Standard skill drill
         srsBefore = getSkillCard(entryBefore, skillKey);
