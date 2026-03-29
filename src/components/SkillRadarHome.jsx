@@ -8,7 +8,6 @@ const SKILL_HANZI = {
   production: '说', phonetics: '音', writing: '写',
 };
 
-// Skills that route to Forge (sentence production drills) rather than Visions
 const FORGE_SKILLS = new Set(['production']);
 
 const SKILL_COLORS = {
@@ -208,8 +207,6 @@ export default function SkillRadarHome({
               const val     = locked ? 0 : Math.round((profile[skill] || 0) * 100);
               const hov     = hoveredSkill === skill;
               const color   = SKILL_COLORS[skill];
-              const isForge = FORGE_SKILLS.has(skill);
-
               return (
                 <g key={skill}
                   style={{ cursor: locked ? 'default' : 'pointer' }}
@@ -260,7 +257,7 @@ export default function SkillRadarHome({
                       transition: 'fill 0.15s',
                       pointerEvents: 'none',
                     }}
-                  >{skill}{isForge ? ' ✦' : ''}</text>
+                  >{skill}</text>
 
                   {/* Percentage */}
                   <text x={x} y={y + 18}
