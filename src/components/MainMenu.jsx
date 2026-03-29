@@ -5,6 +5,7 @@ import PARTICLE_GRAMMAR from '../constants/particleGrammar.js';
 import PREPOSITION_GRAMMAR from '../constants/prepositionGrammar.js';
 import HSK_GRAMMAR from '../constants/hskGrammar.js';
 import { selectStageSkills, selectVisionsCardsMulti, getEnabledHskLevels, getMaxHsk, computeSkillProfile } from '../utils/srs.js';
+import { selectSentenceExercises } from '../constants/sentenceForge.js';
 import { loadGame, saveGame, clearSave, defaultStats } from '../utils/saveLoad.js';
 import { getStreak } from '../utils/streak.js';
 import AudioSystem from '../systems/AudioSystem.js';
@@ -41,6 +42,11 @@ export default function MainMenu({
   tryFullscreen,
   signInWithGoogle, signOutUser, deleteUserData,
   NOUN_MW, MW_DEFS, ANTONYM_MAP, VOCAB_BY_ID, EXAMPLE_SENTENCES, WORD_BREAKDOWN,
+  // ── Forge launch setters ──
+  setSentenceExercises, setSentenceIndex, setSentenceResults, setSentenceForgeMode,
+  setSentenceAnswer, setSentenceFeedback, setOrderingPlaced,
+  setExtensionStep, setExtensionStepFeedback, setExtensionHadError, setTransformPlaced,
+  setForgeCheckpoint, forgeExerciseStartRef,
 }) {
   const savedGame = loadGame();
   const studiedCount = savedGame ? Object.keys(savedGame.srsMap).filter(k => savedGame.srsMap[k]?.lastSeen > 0).length : 0;
@@ -59,6 +65,92 @@ export default function MainMenu({
 
   // Menu action with auto-fullscreen (passes through arguments)
   const menuAction = (fn) => (...args) => { tryFullscreen(); fn(...args); };
+
+  // ── Holistic session launchers ──────────────────────────────────────────
+
+  // Launch a Forge (sentence production) session at the given spice level.
+  const launchForge = (spice = 3) => {
+    const exercises = selectSentenceExercises(srsMap, null, 20, spice);
+    if (exercises.length === 0) return false;
+    setSentenceExercises(exercises);
+    setSentenceIndex(0);
+    setSentenceResults([]);
+    setSentenceForgeMode('standalone');
+    setSentenceAnswer(null);
+    setSentenceFeedback(null);
+    setOrderingPlaced([]);
+    setExtensionStep(0);
+    setExtensionStepFeedback(null);
+    setExtensionHadError(false);
+    setTransformPlaced([]);
+    setForgeCheckpoint(false);
+    forgeExerciseStartRef.current = Date.now();
+    setGameState('sentenceForge');
+    return true;
+  };
+
+  // Launch a Visions session, optionally filtered to a specific skill.
+  // Returns false if no cards are available.
+  const launchVisions = (skillFilter = null) => {
+    const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, skillFilter, {
+      nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP,
+      vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN,
+    });
+    const rawBatches = smartResult.batches || [];
+
+    // If a skill filter is set, keep only batches for that skill/related modes
+    const SKILL_TO_MODES = {
+      recall:      ['activeRecall'],
+      recognition: ['recognition', 'charMeaning', 'antonym', 'measureWord', 'charDisc', 'radicalQuiz', 'context', 'wordFamily'],
+      listening:   ['listening'],
+      phonetics:   ['phonetics'],
+      writing:     ['writing'],
+    };
+    let batches = rawBatches;
+    if (skillFilter && SKILL_TO_MODES[skillFilter]) {
+      const allowed = new Set(SKILL_TO_MODES[skillFilter]);
+      const filtered = rawBatches.filter(b => allowed.has(b.mode) || b.skill === skillFilter);
+      if (filtered.length > 0) batches = filtered;
+    }
+
+    // Inject grammar card when running a full smart mix (no skill filter)
+    if (!skillFilter) batches = injectGrammarBatch(batches, studiedWords);
+
+    if (!batches || batches.length === 0) {
+      // Fallback: open visions with no cards (shows empty state)
+      setVisionsMode(null); setVisionsCards([]); setVisionsIndex(0);
+      setVisionsFlipped(false); setVisionsTransitioning(false); setVisionsResults([]);
+      visionsAutoPlayRef.current = -1;
+      setGameState('visions');
+      return false;
+    }
+
+    const allCards = [];
+    const boundaries = [];
+    let idx = 0;
+    for (const b of batches) {
+      boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length });
+      allCards.push(...b.cards);
+      idx += b.cards.length;
+    }
+    setVisionsSmartMix(true);
+    setVisionsBatches(boundaries);
+    setVisionsBatchIndex(0);
+    setVisionsMode(boundaries[0].mode);
+    setVisionsCards(allCards);
+    setVisionsIndex(0);
+    setVisionsFlipped(false);
+    setVisionsTransitioning(false);
+    setVisionsResults([]);
+    setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false);
+    setVisionsUnlockAnim(null);
+    setVisionsDrillIntro(null);
+    setVisionsSessionPlan(true);
+    visionsAutoPlayRef.current = -1;
+    visionsCardStartRef.current = Date.now();
+    setGameState('visions');
+    return true;
+  };
 
   // ── Helper: inject grammar card into Smart Mix batches ──
   const injectGrammarBatch = (batches, studiedCount) => {
@@ -267,96 +359,31 @@ export default function MainMenu({
           streak={streak}
           onSmartTrain={menuAction(() => {
             if (!canEndless) return;
-            const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN });
-            const smartBatches = injectGrammarBatch(smartResult.batches || [], studiedWords);
-            if (!smartBatches || smartBatches.length === 0) {
-              setVisionsMode(null);
-              setVisionsCards([]);
-              setVisionsIndex(0);
-              setVisionsFlipped(false);
-              setVisionsTransitioning(false);
-              setVisionsResults([]);
-              visionsAutoPlayRef.current = -1;
-              setGameState('visions');
-              return;
+            // Holistic routing: let the skill profile decide the session type.
+            // Production skill maps to Forge drills (sentence construction);
+            // all other skills are served by Visions card drills.
+            const profile = computeSkillProfile(srsMap);
+            const weakest = profile.weakestSkill;
+            if (weakest === 'production' && canForge) {
+              launchForge(3); // spice 3 — balanced difficulty
+            } else {
+              launchVisions(null); // full smart mix across all Visions skills
             }
-            const allCards = [];
-            const boundaries = [];
-            let idx = 0;
-            for (const b of smartBatches) {
-              boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length });
-              allCards.push(...b.cards);
-              idx += b.cards.length;
-            }
-            setVisionsSmartMix(true);
-            setVisionsBatches(boundaries);
-            setVisionsBatchIndex(0);
-            setVisionsMode(boundaries[0].mode);
-            setVisionsCards(allCards);
-            setVisionsIndex(0);
-            setVisionsFlipped(false);
-            setVisionsTransitioning(false);
-            setVisionsResults([]);
-            setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false);
-            setVisionsUnlockAnim(null);
-            setVisionsDrillIntro(null);
-            setVisionsSessionPlan(true);
-            visionsAutoPlayRef.current = -1;
-            visionsCardStartRef.current = Date.now();
-            setGameState('visions');
           })}
           onSkillTrain={menuAction((skillName) => {
             if (!canEndless) return;
-            // Build a focused session for the selected skill
-            const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, skillName, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN });
-            const smartBatches = smartResult.batches || [];
-            // Filter batches to only include the selected skill (or related drills)
-            const SKILL_TO_MODES = {
-              recall: ['activeRecall'],
-              recognition: ['recognition', 'charMeaning', 'antonym', 'measureWord', 'charDisc', 'radicalQuiz', 'context', 'wordFamily'],
-              listening: ['listening'],
-              production: ['production', 'cloze', 'collocation'],
-              phonetics: ['phonetics'],
-              writing: ['writing'],
-            };
-            const allowedModes = new Set(SKILL_TO_MODES[skillName] || [skillName]);
-            const filteredBatches = smartBatches.filter(b => allowedModes.has(b.mode) || b.skill === skillName);
-            const useBatches = filteredBatches.length > 0 ? filteredBatches : smartBatches;
-            if (useBatches.length === 0) {
-              setVisionsMode(null);
-              setVisionsCards([]);
-              setVisionsIndex(0);
-              setVisionsFlipped(false);
-              setVisionsTransitioning(false);
-              setVisionsResults([]);
-              visionsAutoPlayRef.current = -1;
-              setGameState('visions');
-              return;
+            // Production skill → Forge sentence drills (the right tool for output practice).
+            // Every other skill → focused Visions session for that skill.
+            if (skillName === 'production') {
+              if (canForge) {
+                launchForge(2); // spice 2 — slightly gentler for targeted production work
+              } else {
+                // Not enough vocab yet — fall back to cloze/collocation in Visions
+                launchVisions(null);
+              }
+            } else {
+              launchVisions(skillName);
             }
-            const allCards = [];
-            const boundaries = [];
-            let idx = 0;
-            for (const b of useBatches) {
-              boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length });
-              allCards.push(...b.cards);
-              idx += b.cards.length;
-            }
-            setVisionsSmartMix(true);
-            setVisionsBatches(boundaries);
-            setVisionsBatchIndex(0);
-            setVisionsMode(boundaries[0].mode);
-            setVisionsCards(allCards);
-            setVisionsIndex(0);
-            setVisionsFlipped(false);
-            setVisionsTransitioning(false);
-            setVisionsResults([]);
-            setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false);
-            setVisionsUnlockAnim(null);
-            setVisionsDrillIntro(null);
-            setVisionsSessionPlan(true);
-            visionsAutoPlayRef.current = -1;
-            visionsCardStartRef.current = Date.now();
-            setGameState('visions');
           })}
           onBrowseVocab={menuAction(() => setGameState('vocabulary'))}
         />

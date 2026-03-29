@@ -732,16 +732,22 @@ const loadAudioManifest = async () => {
 };
 if (typeof window !== 'undefined') loadAudioManifest();
 
-const playPregenAudio = (text, category = 'words') => {
+const playPregenAudio = (text, category = 'words', vocabId) => {
   if (!_audioManifest) return false;
 
-  // Look up text in the relevant manifest categories
-  const cats = category === 'cries' ? ['cries'] : ['words', 'sentences'];
+  // Check readings section first for multi-reading disambiguation (keyed by vocab id)
   let audioPath = null;
-  for (const cat of cats) {
-    if (_audioManifest[cat]?.[text]) {
-      audioPath = AUDIO_BASE + _audioManifest[cat][text];
-      break;
+  if (vocabId && _audioManifest.readings?.[vocabId]) {
+    audioPath = AUDIO_BASE + _audioManifest.readings[vocabId];
+  }
+
+  if (!audioPath) {
+    const cats = category === 'cries' ? ['cries'] : ['words', 'sentences'];
+    for (const cat of cats) {
+      if (_audioManifest[cat]?.[text]) {
+        audioPath = AUDIO_BASE + _audioManifest[cat][text];
+        break;
+      }
     }
   }
   if (!audioPath) return false;
@@ -782,11 +788,13 @@ const preloadStageAudio = (vocabList) => {
   if (!_audioManifest) return;
   for (const v of vocabList) {
     const hanzi = typeof v === 'string' ? v : v.hanzi;
-    const path = _audioManifest.words?.[hanzi];
+    const id = typeof v === 'string' ? null : v.id;
+    // Preload reading-specific audio if available
+    const readingPath = id && _audioManifest.readings?.[id];
+    const path = readingPath || _audioManifest.words?.[hanzi];
     if (path && !_audioCache.has(AUDIO_BASE + path)) {
       const a = new Audio(AUDIO_BASE + path);
       a.preload = 'auto';
-      // Don't add to LRU yet — just trigger browser fetch
     }
   }
 };
@@ -882,9 +890,9 @@ const speakChineseMaleFallback = (text) => {
 };
 
 // ── Public API — tries pre-generated MP3 first, falls back to Web Speech ──
-const speakChinese = (text) => {
+const speakChinese = (text, vocabId) => {
   if (!text) return;
-  if (playPregenAudio(text, 'words')) return;
+  if (playPregenAudio(text, 'words', vocabId)) return;
   speakChineseFallback(text);
 };
 
@@ -2577,7 +2585,7 @@ const spawnElementSkill = (s, skill, idx, chargeLevel, size, damage, speed, onKi
           e.shieldActive = false;
           e.shieldCooldown = 600;
           playSound('shield_break');
-          if (e.shieldVocab?.hanzi) speakChinese(e.shieldVocab.hanzi);
+          if (e.shieldVocab?.hanzi) speakChinese(e.shieldVocab.hanzi, e.shieldVocab.id);
         }
         if (!e.shieldActive) {
           e.hp -= damage;
@@ -3758,8 +3766,8 @@ export default function HanziSamurai() {
   useEffect(() => {
     if (visionsMode === 'listening' && !visionsFlipped && !visionsDrillIntro && !visionsSessionPlan && !visionsNewWordIntro && visionsCards[visionsIndex] && visionsAutoPlayRef.current !== visionsIndex) {
       visionsAutoPlayRef.current = visionsIndex;
-      const hanziToSpeak = visionsCards[visionsIndex].hanzi;
-      setTimeout(() => { if (gameState === 'visions') speakChinese(hanziToSpeak); }, 400);
+      const cardToSpeak = visionsCards[visionsIndex];
+      setTimeout(() => { if (gameState === 'visions') speakChinese(cardToSpeak.hanzi, cardToSpeak.id); }, 400);
     }
   }, [visionsIndex, visionsMode, visionsFlipped, visionsDrillIntro, visionsSessionPlan, visionsNewWordIntro, visionsCards[visionsIndex]?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -4840,7 +4848,7 @@ export default function HanziSamurai() {
           const scrollCenterY = sc.y + 19;  // Half of scrollH (38/2)
           if (!sc.collected && Math.abs(s.px + s.pw / 2 - scrollCenterX) < scrollW / 2 + 12 && Math.abs(s.py + s.ph / 2 - scrollCenterY) < 28) {
             playSound('collect');
-            speakChinese(sc.hanzi);  // Pronounce the word!
+            speakChinese(sc.hanzi, sc.id);  // Pronounce the word!
             s.scrolls[i] = { ...sc, collected: true };
             s.collected.push(sc);
 
@@ -4917,7 +4925,7 @@ export default function HanziSamurai() {
                 e.shieldActive = false;
                 e.shieldCooldown = 600;  // 10 seconds
                 playSound('shield_break');
-                speakChinese(e.shieldVocab.hanzi);  // Echo back the word
+                speakChinese(e.shieldVocab.hanzi, e.shieldVocab.id);  // Echo back the word
 
                 // === TALISMAN SHATTER EFFECT (voice) ===
                 const centerX = e.x + e.w / 2;
@@ -5392,7 +5400,7 @@ export default function HanziSamurai() {
                   // Correct skill! Break shield with dramatic feedback
                   e.shieldActive = false;
                   playSound('shield_break');
-                  speakChinese(e.shieldVocab?.hanzi || '');  // Pronounce the matched word!
+                  speakChinese(e.shieldVocab?.hanzi || '', e.shieldVocab?.id);  // Pronounce the matched word!
 
                   // Elite double-shield: first break re-shields with different element
                   if (e.isElite && e.doubleShield && (e.shieldBreaks || 0) < 1) {
@@ -5608,7 +5616,7 @@ export default function HanziSamurai() {
                   h.shattered = true;
                   h.shatterTimer = 30;
                   playSound('shield_break');
-                  speakChinese(h.vocab?.hanzi || '');
+                  speakChinese(h.vocab?.hanzi || '', h.vocab?.id);
                   screenShake.add(8, 12);
                   // Debris particles
                   const cx = h.type === 'boulder' ? h.x : h.x + h.w / 2;
@@ -5648,7 +5656,7 @@ export default function HanziSamurai() {
               if (dist < proj.radius && proj.skillIdx === h.skillIdx) {
                 h.hp = 0; h.shattered = true; h.shatterTimer = 30;
                 playSound('shield_break');
-                speakChinese(h.vocab?.hanzi || '');
+                speakChinese(h.vocab?.hanzi || '', h.vocab?.id);
                 for (let i = 0; i < 8; i++) {
                   particles.spawn('spark', cx, cy, {
                     vx: (Math.random() - 0.5) * 6, vy: -2 - Math.random() * 4,
@@ -8360,7 +8368,7 @@ export default function HanziSamurai() {
         next[i] = true;
         setFlippedCards(next);
         // Play word audio on first flip
-        if (stageSkills[i]?.vocab?.hanzi) speakChinese(stageSkills[i].vocab.hanzi);
+        if (stageSkills[i]?.vocab?.hanzi) speakChinese(stageSkills[i].vocab.hanzi, stageSkills[i].vocab.id);
       }
     };
     return (
@@ -8400,7 +8408,7 @@ export default function HanziSamurai() {
                 onClick={() => {
                   if (flippedCards[i]) {
                     // Re-tap: replay audio
-                    if (stageSkills[i]?.vocab?.hanzi) speakChinese(stageSkills[i].vocab.hanzi);
+                    if (stageSkills[i]?.vocab?.hanzi) speakChinese(stageSkills[i].vocab.hanzi, stageSkills[i].vocab.id);
                   } else {
                     handleFlip(i);
                   }
@@ -8735,6 +8743,19 @@ export default function HanziSamurai() {
         VOCAB_BY_ID={VOCAB_BY_ID}
         EXAMPLE_SENTENCES={EXAMPLE_SENTENCES}
         WORD_BREAKDOWN={WORD_BREAKDOWN}
+        setSentenceExercises={setSentenceExercises}
+        setSentenceIndex={setSentenceIndex}
+        setSentenceResults={setSentenceResults}
+        setSentenceForgeMode={setSentenceForgeMode}
+        setSentenceAnswer={setSentenceAnswer}
+        setSentenceFeedback={setSentenceFeedback}
+        setOrderingPlaced={setOrderingPlaced}
+        setExtensionStep={setExtensionStep}
+        setExtensionStepFeedback={setExtensionStepFeedback}
+        setExtensionHadError={setExtensionHadError}
+        setTransformPlaced={setTransformPlaced}
+        setForgeCheckpoint={setForgeCheckpoint}
+        forgeExerciseStartRef={forgeExerciseStartRef}
       />
     );
   }
@@ -9914,7 +9935,7 @@ export default function HanziSamurai() {
                       <div className="text-sm md:text-xl lg:text-2xl xl:text-3xl text-amber-300 font-medium leading-tight">{dv.pinyin}</div>
                       <div className="text-xs md:text-base lg:text-lg xl:text-xl text-stone-400 leading-tight">{dv.english}</div>
                     </div>
-                    <button onClick={() => speakChinese(dv.hanzi)} className="shrink-0 w-6 h-6 md:w-9 md:h-9 lg:w-11 lg:h-11 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-xs md:text-base lg:text-lg transition-colors">🔊</button>
+                    <button onClick={() => speakChinese(dv.hanzi, dv.id)} className="shrink-0 w-6 h-6 md:w-9 md:h-9 lg:w-11 lg:h-11 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-xs md:text-base lg:text-lg transition-colors">🔊</button>
                     <button onClick={() => { setFeedbackSource('vocab'); setFeedbackCardCtx(`[${dv.id}] ${dv.hanzi} — ${dv.english}`); setFeedbackText(''); setFeedbackSent(false); setShowFeedback(true); }} className="shrink-0 w-6 h-6 md:w-9 md:h-9 lg:w-11 lg:h-11 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-[10px] md:text-sm lg:text-base transition-colors" title="Report issue with this word">💬</button>
                     <button onClick={() => { setSwipeAnim(null); setVocabDetail(null); setVocabDetailOrigin(null); }} className="shrink-0 text-stone-600 hover:text-stone-400 text-xs md:text-base lg:text-lg transition-colors">✕</button>
                   </div>
@@ -11521,7 +11542,7 @@ export default function HanziSamurai() {
                 /* ===== PRE-REVEAL: large centered hanzi ===== */
                 <div
                   className="flex-1 flex flex-col items-center justify-center cursor-pointer select-none"
-                  onClick={() => { setReviewRevealed(true); speakChinese(currentWord.hanzi); }}
+                  onClick={() => { setReviewRevealed(true); speakChinese(currentWord.hanzi, currentWord.id); }}
                 >
                   {fontReady && <div className={`text-white font-bold leading-tight ${currentWord.hanzi.length <= 2 ? 'text-5xl md:text-7xl lg:text-8xl' : currentWord.hanzi.length === 3 ? 'text-4xl md:text-6xl lg:text-7xl' : 'text-3xl md:text-5xl lg:text-6xl'}`} style={{ fontFamily: "'Zhi Mang Xing', cursive", letterSpacing: currentWord.hanzi.length >= 3 ? '0.08em' : '0' }}>{currentWord.hanzi}</div>}
                   <p className="text-stone-500 text-[10px] md:text-xs lg:text-sm animate-pulse mt-2">{fontReady ? 'tap to reveal' : ''}</p>
@@ -11549,7 +11570,7 @@ export default function HanziSamurai() {
                         })()}
                       </div>
                       <button
-                        onClick={() => speakChinese(currentWord.hanzi)}
+                        onClick={() => speakChinese(currentWord.hanzi, currentWord.id)}
                         className="shrink-0 w-7 h-7 md:w-10 md:h-10 lg:w-12 lg:h-12 rounded-full bg-green-800/40 hover:bg-green-700/50 flex items-center justify-center text-green-200 text-xs md:text-base lg:text-lg transition-colors"
                       >🔊</button>
                       {reps > 0 && (
@@ -12832,7 +12853,7 @@ export default function HanziSamurai() {
           <div className="flex items-center justify-center gap-2 w-full mb-1">
             <div className="w-7 h-7 md:w-8 md:h-8 shrink-0" />
             <p className={`${hanziSizeClass} font-bold`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
-            <button onClick={(e) => { e.stopPropagation(); speakChinese(currentVocab.hanzi); }} className="w-7 h-7 md:w-8 md:h-8 rounded-full flex items-center justify-center shrink-0 hover:opacity-100 opacity-50 transition-all" style={{ background: 'rgba(200,160,80,0.08)', border: '1px solid rgba(200,160,80,0.15)', color: '#c8a050' }}><span className="text-xs md:text-sm">🔊</span></button>
+            <button onClick={(e) => { e.stopPropagation(); speakChinese(currentVocab.hanzi, currentVocab.id); }} className="w-7 h-7 md:w-8 md:h-8 rounded-full flex items-center justify-center shrink-0 hover:opacity-100 opacity-50 transition-all" style={{ background: 'rgba(200,160,80,0.08)', border: '1px solid rgba(200,160,80,0.15)', color: '#c8a050' }}><span className="text-xs md:text-sm">🔊</span></button>
           </div>
           <p className="text-base md:text-xl lg:text-2xl xl:text-3xl font-medium" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
           <p className="text-sm md:text-base lg:text-lg xl:text-xl mb-1" style={{ color: 'rgba(240,230,211,0.6)' }}>{currentVocab.english}{currentVocab.register && currentVocab.register !== 'informal' && <span className={`ml-1.5 text-[10px] md:text-xs px-1.5 py-0.5 rounded ${currentVocab.register === 'literary' ? 'bg-violet-900/60 text-violet-300' : 'bg-sky-900/60 text-sky-300'}`}>{currentVocab.register}</span>}</p>
@@ -12853,7 +12874,7 @@ export default function HanziSamurai() {
           <div className="flex items-center justify-center gap-2 w-full mb-1">
             <div className="w-7 h-7 md:w-8 md:h-8 shrink-0" />
             <p className={`${hanziSizeClass} font-bold`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
-            <button onClick={(e) => { e.stopPropagation(); speakChinese(currentVocab.hanzi); }} className="w-7 h-7 md:w-8 md:h-8 rounded-full flex items-center justify-center shrink-0 hover:opacity-100 opacity-50 transition-all" style={{ background: 'rgba(200,160,80,0.08)', border: '1px solid rgba(200,160,80,0.15)', color: '#c8a050' }}><span className="text-xs md:text-sm">🔊</span></button>
+            <button onClick={(e) => { e.stopPropagation(); speakChinese(currentVocab.hanzi, currentVocab.id); }} className="w-7 h-7 md:w-8 md:h-8 rounded-full flex items-center justify-center shrink-0 hover:opacity-100 opacity-50 transition-all" style={{ background: 'rgba(200,160,80,0.08)', border: '1px solid rgba(200,160,80,0.15)', color: '#c8a050' }}><span className="text-xs md:text-sm">🔊</span></button>
           </div>
           <p className="text-base md:text-xl lg:text-2xl xl:text-3xl font-medium" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
           <p className="text-lg md:text-xl lg:text-2xl xl:text-3xl mb-1" style={{ color: 'rgba(240,230,211,0.6)' }}>{currentVocab.english}{currentVocab.register && currentVocab.register !== 'informal' && <span className={`ml-1.5 text-[10px] md:text-xs px-1.5 py-0.5 rounded ${currentVocab.register === 'literary' ? 'bg-violet-900/60 text-violet-300' : 'bg-sky-900/60 text-sky-300'}`}>{currentVocab.register}</span>}</p>
@@ -13050,7 +13071,7 @@ export default function HanziSamurai() {
             </span>
           </div>
           <p className="text-xs md:text-sm mb-4 uppercase tracking-widest" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif", opacity: 0.7 }}>Listen and identify</p>
-          <button onClick={(e) => { e.stopPropagation(); speakChinese(currentVocab.hanzi); }} className="w-11 h-11 md:w-12 md:h-12 rounded-full flex items-center justify-center mx-auto transition-all hover:opacity-100 opacity-70" style={{ background: 'rgba(200,160,80,0.1)', color: '#c8a050', border: '1px solid rgba(200,160,80,0.2)' }}>
+          <button onClick={(e) => { e.stopPropagation(); speakChinese(currentVocab.hanzi, currentVocab.id); }} className="w-11 h-11 md:w-12 md:h-12 rounded-full flex items-center justify-center mx-auto transition-all hover:opacity-100 opacity-70" style={{ background: 'rgba(200,160,80,0.1)', color: '#c8a050', border: '1px solid rgba(200,160,80,0.2)' }}>
             <span className="text-lg md:text-xl">🔊</span>
           </button>
           <p className="text-stone-400 text-[10px] mt-3 tracking-wider uppercase">Tap to replay</p>

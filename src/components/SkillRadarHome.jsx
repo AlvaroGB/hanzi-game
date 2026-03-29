@@ -12,6 +12,9 @@ const SKILL_HANZI = {
   writing: '写',
 };
 
+// Skills that route to Forge (sentence production drills) rather than Visions
+const FORGE_SKILLS = new Set(['production']);
+
 const SKILL_COLORS = {
   recall: '#d4a030',
   recognition: '#34d399',
@@ -371,7 +374,10 @@ export default function SkillRadarHome({
               letterSpacing: '0.04em',
             }}
           >
-            Focus: {profile.weakestSkill} &middot; {dueCount} card{dueCount !== 1 ? 's' : ''} due
+            {FORGE_SKILLS.has(profile.weakestSkill)
+              ? `Focus: ${profile.weakestSkill} · sentence drills`
+              : `Focus: ${profile.weakestSkill} · ${dueCount} card${dueCount !== 1 ? 's' : ''} due`
+            }
           </div>
         )}
       </button>
@@ -431,18 +437,32 @@ export default function SkillRadarHome({
                 {SKILL_HANZI[skill]}
               </span>
 
-              {/* Skill name */}
-              <div
-                style={{
-                  fontFamily: "'Cinzel', serif",
-                  fontSize: '0.78rem',
-                  color: '#e8c868',
-                  letterSpacing: '0.06em',
-                  textTransform: 'capitalize',
-                  marginBottom: 2,
-                }}
-              >
-                {skill}
+              {/* Skill name + Forge badge */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 2 }}>
+                <div
+                  style={{
+                    fontFamily: "'Cinzel', serif",
+                    fontSize: '0.78rem',
+                    color: '#e8c868',
+                    letterSpacing: '0.06em',
+                    textTransform: 'capitalize',
+                  }}
+                >
+                  {skill}
+                </div>
+                {FORGE_SKILLS.has(skill) && (
+                  <span style={{
+                    fontSize: '0.55rem',
+                    letterSpacing: '0.06em',
+                    color: color,
+                    background: `${color}18`,
+                    border: `1px solid ${color}40`,
+                    borderRadius: 3,
+                    padding: '1px 4px',
+                    fontFamily: "'Cinzel', serif",
+                    lineHeight: 1.4,
+                  }}>FORGE</span>
+                )}
               </div>
 
               {/* Percentage */}
