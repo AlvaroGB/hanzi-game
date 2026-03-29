@@ -279,8 +279,8 @@ export default function MainMenu({
   // ────────────────────────────────────────────────────────────────────────────
 
   return (
-    <div className="w-screen h-[100dvh] relative flex items-center justify-center overflow-hidden"
-      style={{ background: '#0e0905', padding: 'env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)' }}
+    <div className="w-screen min-h-[100dvh] relative overflow-x-hidden"
+      style={{ background: '#0e0905' }}
       onClick={tryFullscreen}>
 
       {/* Layered background — warm rice paper with ink wash atmosphere */}

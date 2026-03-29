@@ -17,8 +17,9 @@ const SKILL_COLORS = {
 
 /* ── Radar geometry ───────────────────────────────────────── */
 const CENTER = 120;
-const RADIUS = 95;
+const RADIUS = 92;
 const MIN_R  = RADIUS * 0.05;
+const LABEL_R = RADIUS + 32;
 
 function polarToXY(angleDeg, r) {
   const rad = ((angleDeg - 90) * Math.PI) / 180;
@@ -26,17 +27,15 @@ function polarToXY(angleDeg, r) {
 }
 
 function hexPoints(pct) {
-  const r = RADIUS * pct;
   return SKILLS.map((_, i) => {
-    const { x, y } = polarToXY((360 / 6) * i, r);
+    const { x, y } = polarToXY((360 / 6) * i, RADIUS * pct);
     return `${x},${y}`;
   }).join(' ');
 }
 
 function dataPoints(profile) {
   return SKILLS.map((s, i) => {
-    const val  = profile[s] || 0;
-    const r    = Math.max(val * RADIUS, MIN_R);
+    const r = Math.max((profile[s] || 0) * RADIUS, MIN_R);
     return polarToXY((360 / 6) * i, r);
   });
 }
@@ -48,28 +47,16 @@ export default function SkillRadarHome({
 }) {
   const [mounted,      setMounted]      = useState(false);
   const [hoveredSkill, setHoveredSkill] = useState(null);
-  const [isDesktop,    setIsDesktop]    = useState(() => typeof window !== 'undefined' && window.innerWidth >= 768);
 
   useEffect(() => {
     const t = requestAnimationFrame(() => setMounted(true));
     return () => cancelAnimationFrame(t);
   }, []);
 
-  useEffect(() => {
-    const handle = () => setIsDesktop(window.innerWidth >= 768);
-    window.addEventListener('resize', handle);
-    return () => window.removeEventListener('resize', handle);
-  }, []);
-
   const profile = useMemo(() => computeSkillProfile(srsMap), [srsMap]);
   const locked  = studiedWords < 15;
   const pts     = dataPoints(locked ? {} : profile);
   const polyStr = pts.map(p => `${p.x},${p.y}`).join(' ');
-
-  // Radar is bigger on desktop
-  const radarSize = isDesktop ? 400 : 300;
-  // Label radius — a bit further out so hit areas don't crowd the data polygon
-  const LABEL_R = RADIUS + 30;
 
   return (
     <div style={{
@@ -81,7 +68,7 @@ export default function SkillRadarHome({
       background: 'radial-gradient(ellipse at 50% 20%, #1f1510 0%, #0e0905 60%)',
       color: '#e8c868',
       fontFamily: "'Cinzel', serif",
-      padding: isDesktop ? '44px 48px 56px' : '24px 16px 48px',
+      padding: 'clamp(24px, 4vw, 56px) clamp(20px, 4vw, 64px) 56px',
       boxSizing: 'border-box',
       overflowY: 'auto',
       WebkitOverflowScrolling: 'touch',
@@ -91,7 +78,7 @@ export default function SkillRadarHome({
       {fontReady && (
         <h1 style={{
           fontFamily: '"Cinzel", serif',
-          fontSize: isDesktop ? 'clamp(3rem, 6vw, 4.8rem)' : 'clamp(2.4rem, 14vw, 3.8rem)',
+          fontSize: 'clamp(2.8rem, 7vw, 4.8rem)',
           lineHeight: 1.05,
           color: '#e8c868',
           textShadow: '0 0 28px rgba(200,160,40,0.8), 0 0 56px rgba(200,160,40,0.35), 0 2px 6px rgba(0,0,0,0.9)',
@@ -102,55 +89,70 @@ export default function SkillRadarHome({
         }}>汉字侠</h1>
       )}
 
-      <div style={{ width: 120, height: 1, background: 'rgba(200,140,40,0.2)', margin: '6px auto 4px' }} />
+      <div style={{ width: 'clamp(80px, 12vw, 140px)', height: 1, background: 'rgba(200,140,40,0.2)', margin: '8px auto 6px' }} />
 
       <p style={{
         fontFamily: '"Cinzel", serif',
-        fontSize: 'clamp(9px, 2.5vw, 11px)',
+        fontSize: 'clamp(10px, 1.4vw, 13px)',
         letterSpacing: '0.28em',
         color: '#7a6040',
         textTransform: 'uppercase',
-        margin: '0 0 8px',
+        margin: '0 0 10px',
       }}>Skill Overview</p>
 
       {/* Streak + Due badges */}
       {((streak?.count > 0) || dueCount > 0) && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 'clamp(16px, 2.5vw, 28px)' }}>
           {streak?.count > 0 && (
             <span style={{
-              background: 'rgba(200,100,30,0.12)', border: '1px solid rgba(200,100,30,0.25)',
-              borderRadius: 999, padding: '3px 12px', fontSize: 11,
-              color: '#d4884a', letterSpacing: '0.04em',
+              background: 'rgba(200,100,30,0.12)',
+              border: '1px solid rgba(200,100,30,0.25)',
+              borderRadius: 999,
+              padding: 'clamp(3px, 0.4vw, 5px) clamp(10px, 1.2vw, 16px)',
+              fontSize: 'clamp(11px, 1.2vw, 13px)',
+              color: '#d4884a',
+              letterSpacing: '0.04em',
             }}>🔥 {streak.count} {streak.count === 1 ? 'day' : 'days'}</span>
           )}
           {dueCount > 0 && (
             <span style={{
-              background: 'rgba(100,80,180,0.12)', border: '1px solid rgba(100,80,180,0.25)',
-              borderRadius: 999, padding: '3px 12px', fontSize: 11,
-              color: '#9a88c8', letterSpacing: '0.04em',
+              background: 'rgba(100,80,180,0.12)',
+              border: '1px solid rgba(100,80,180,0.25)',
+              borderRadius: 999,
+              padding: 'clamp(3px, 0.4vw, 5px) clamp(10px, 1.2vw, 16px)',
+              fontSize: 'clamp(11px, 1.2vw, 13px)',
+              color: '#9a88c8',
+              letterSpacing: '0.04em',
             }}>⚡ {dueCount} due</span>
           )}
         </div>
       )}
 
-      {/* ── Main body: radar + CTA, side-by-side on desktop ── */}
+      {/* ── Main body — flex-wrap gives free two-column at wide viewports ── */}
+      {/* No JS breakpoint: row wraps to column automatically when viewport narrows */}
       <div style={{
         display: 'flex',
-        flexDirection: isDesktop ? 'row' : 'column',
+        flexDirection: 'row',
+        flexWrap: 'wrap',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: isDesktop ? 56 : 0,
+        gap: 'clamp(0px, 4vw, 56px)',
         width: '100%',
-        maxWidth: isDesktop ? 900 : 420,
+        maxWidth: 920,
       }}>
 
         {/* ── Interactive Radar ── */}
-        <div style={{ position: 'relative', width: radarSize, height: radarSize, flexShrink: 0 }}>
+        {/* clamp width: fills narrow viewports, caps at 420px on wide */}
+        <div style={{
+          position: 'relative',
+          width: 'clamp(260px, min(80vw, 56vh), 420px)',
+          flexShrink: 0,
+        }}>
           <svg
             viewBox="-45 -45 330 330"
-            width={radarSize}
-            height={radarSize}
-            style={{ overflow: 'visible' }}
+            width="100%"
+            height="100%"
+            style={{ overflow: 'visible', display: 'block' }}
           >
             {/* Grid rings */}
             {[0.33, 0.66, 1].map(pct => (
@@ -158,7 +160,7 @@ export default function SkillRadarHome({
                 fill="none" stroke="rgba(200,160,80,0.08)" strokeWidth={1} />
             ))}
 
-            {/* Axis lines — brighten on hover */}
+            {/* Axis lines */}
             {SKILLS.map((skill, i) => {
               const { x, y } = polarToXY((360 / 6) * i, RADIUS);
               const hov = hoveredSkill === skill;
@@ -207,6 +209,7 @@ export default function SkillRadarHome({
               const val     = locked ? 0 : Math.round((profile[skill] || 0) * 100);
               const hov     = hoveredSkill === skill;
               const color   = SKILL_COLORS[skill];
+
               return (
                 <g key={skill}
                   style={{ cursor: locked ? 'default' : 'pointer' }}
@@ -214,15 +217,11 @@ export default function SkillRadarHome({
                   onPointerEnter={() => !locked && setHoveredSkill(skill)}
                   onPointerLeave={() => setHoveredSkill(null)}
                 >
-                  {/* Large transparent hit area */}
-                  <rect
-                    x={x - 36} y={y - 22}
-                    width={72} height={60}
-                    fill="transparent"
-                    style={{ pointerEvents: 'all' }}
-                  />
+                  {/* Hit area */}
+                  <rect x={x - 36} y={y - 22} width={72} height={60}
+                    fill="transparent" style={{ pointerEvents: 'all' }} />
 
-                  {/* Hover glow bubble — vertically centred on the three text lines */}
+                  {/* Hover bubble — centred on the three text lines */}
                   {hov && !locked && (
                     <rect x={x - 30} y={y - 22} width={60} height={46}
                       rx={7}
@@ -232,27 +231,27 @@ export default function SkillRadarHome({
                     />
                   )}
 
-                  {/* Hanzi character */}
+                  {/* Hanzi */}
                   <text x={x} y={y - 5}
                     textAnchor="middle" dominantBaseline="auto"
                     style={{
                       fontFamily: "'Noto Serif SC', serif",
-                      fontSize: hov ? 16 : 13,
+                      fontSize: hov ? 17 : 15,
                       fill: color,
-                      opacity: hov ? 1 : 0.75,
+                      opacity: hov ? 1 : 0.78,
                       transition: 'opacity 0.15s',
                       pointerEvents: 'none',
                     }}
                   >{SKILL_HANZI[skill]}</text>
 
                   {/* Skill name */}
-                  <text x={x} y={y + 7}
+                  <text x={x} y={y + 8}
                     textAnchor="middle" dominantBaseline="auto"
                     style={{
                       fontFamily: "'Cinzel', serif",
-                      fontSize: 7,
+                      fontSize: 8.5,
                       fill: hov ? 'rgba(232,200,104,0.95)' : 'rgba(200,160,80,0.5)',
-                      letterSpacing: '0.06em',
+                      letterSpacing: '0.04em',
                       textTransform: 'uppercase',
                       transition: 'fill 0.15s',
                       pointerEvents: 'none',
@@ -260,11 +259,11 @@ export default function SkillRadarHome({
                   >{skill}</text>
 
                   {/* Percentage */}
-                  <text x={x} y={y + 18}
+                  <text x={x} y={y + 19}
                     textAnchor="middle" dominantBaseline="auto"
                     style={{
                       fontFamily: "'Cinzel', serif",
-                      fontSize: hov ? 9 : 8,
+                      fontSize: hov ? 10 : 9,
                       fill: hov ? color : 'rgba(232,200,104,0.65)',
                       transition: 'fill 0.15s',
                       pointerEvents: 'none',
@@ -277,36 +276,29 @@ export default function SkillRadarHome({
         </div>
 
         {/* ── CTA panel ── */}
+        {/* Centres when stacked (single-col), left-aligned feels right either way */}
         <div style={{
           display: 'flex',
           flexDirection: 'column',
-          alignItems: isDesktop ? 'flex-start' : 'center',
-          width: isDesktop ? 260 : '100%',
-          maxWidth: isDesktop ? 260 : 340,
+          alignItems: 'center',
+          width: 'clamp(260px, 30vw, 320px)',
+          paddingTop: 8,
         }}>
           {/* Locked progress */}
           {locked && (
-            <div style={{ width: '100%', textAlign: isDesktop ? 'left' : 'center', marginBottom: 20 }}>
+            <div style={{ width: '100%', marginBottom: 20 }}>
               <p style={{
-                fontSize: '0.78rem', color: 'rgba(200,160,80,0.6)',
-                margin: '0 0 10px', fontFamily: "'Cinzel', serif",
+                fontSize: 'clamp(12px, 1.3vw, 14px)',
+                color: 'rgba(200,160,80,0.6)',
+                margin: '0 0 10px',
+                fontFamily: "'Cinzel', serif",
               }}>
                 Study 15 words to unlock skill training
               </p>
-              <div style={{
-                width: '100%', height: 6, borderRadius: 3,
-                background: 'rgba(200,160,80,0.1)', overflow: 'hidden',
-              }}>
-                <div style={{
-                  width: `${Math.min((studiedWords / 15) * 100, 100)}%`,
-                  height: '100%', borderRadius: 3,
-                  background: 'linear-gradient(90deg, #c8a050, #e8c868)',
-                  transition: 'width 0.5s ease',
-                }} />
+              <div style={{ width: '100%', height: 6, borderRadius: 3, background: 'rgba(200,160,80,0.1)', overflow: 'hidden' }}>
+                <div style={{ width: `${Math.min((studiedWords / 15) * 100, 100)}%`, height: '100%', borderRadius: 3, background: 'linear-gradient(90deg, #c8a050, #e8c868)', transition: 'width 0.5s ease' }} />
               </div>
-              <p style={{
-                fontSize: '0.65rem', color: 'rgba(200,160,80,0.4)', margin: '6px 0 0',
-              }}>{studiedWords} / 15 words</p>
+              <p style={{ fontSize: 'clamp(10px, 1vw, 12px)', color: 'rgba(200,160,80,0.4)', margin: '6px 0 0' }}>{studiedWords} / 15 words</p>
             </div>
           )}
 
@@ -316,8 +308,8 @@ export default function SkillRadarHome({
             disabled={locked}
             style={{
               width: '100%',
-              padding: '16px 20px',
-              marginBottom: isDesktop ? 12 : 20,
+              padding: 'clamp(13px, 1.5vw, 18px) clamp(16px, 2vw, 22px)',
+              marginBottom: 'clamp(10px, 1.5vw, 16px)',
               borderRadius: 12,
               border: locked
                 ? '1px solid rgba(200,140,40,0.15)'
@@ -327,10 +319,10 @@ export default function SkillRadarHome({
                 : 'linear-gradient(135deg, #2d1a06, #1a0d03)',
               color: locked ? 'rgba(200,160,80,0.3)' : '#e8c868',
               fontFamily: "'Cinzel', serif",
-              fontSize: '1rem',
-              letterSpacing: '0.08em',
+              fontSize: 'clamp(14px, 1.5vw, 17px)',
+              letterSpacing: '0.07em',
               cursor: locked ? 'not-allowed' : 'pointer',
-              textAlign: isDesktop ? 'left' : 'center',
+              textAlign: 'center',
               outline: 'none',
               opacity: locked ? 0.5 : 1,
               transition: 'transform 0.15s, box-shadow 0.15s',
@@ -340,12 +332,15 @@ export default function SkillRadarHome({
             onPointerUp={e => { e.currentTarget.style.transform = 'scale(1)'; }}
             onPointerLeave={e => { e.currentTarget.style.transform = 'scale(1)'; }}
           >
-            <span style={{ fontSize: '1.1rem' }}>⚡</span>{' '}
+            <span style={{ fontSize: '1.15em' }}>⚡</span>{' '}
             Smart Train
             {!locked && profile.weakestSkill && (
               <div style={{
-                fontSize: '0.65rem', color: 'rgba(200,160,80,0.55)',
-                marginTop: 4, letterSpacing: '0.04em',
+                fontSize: 'clamp(10px, 1vw, 12px)',
+                color: 'rgba(200,160,80,0.55)',
+                marginTop: 5,
+                letterSpacing: '0.03em',
+                fontFamily: "'Cinzel', serif",
               }}>
                 {FORGE_SKILLS.has(profile.weakestSkill)
                   ? `Focus: ${profile.weakestSkill} · sentence drills`
@@ -355,15 +350,16 @@ export default function SkillRadarHome({
             )}
           </button>
 
-          {/* Desktop hint */}
-          {isDesktop && !locked && (
+          {/* Hint */}
+          {!locked && (
             <p style={{
-              fontSize: '0.68rem',
-              color: 'rgba(200,160,80,0.3)',
+              fontSize: 'clamp(10px, 1vw, 12px)',
+              color: 'rgba(200,160,80,0.28)',
               fontFamily: "'Cinzel', serif",
               letterSpacing: '0.05em',
-              margin: '0 0 24px',
+              margin: '0 0 clamp(16px, 2vw, 28px)',
               lineHeight: 1.6,
+              textAlign: 'center',
             }}>
               Or tap any skill on the chart<br />to focus on it directly.
             </p>
@@ -374,19 +370,20 @@ export default function SkillRadarHome({
             <button
               onClick={onBrowseVocab}
               style={{
-                background: 'none', border: 'none',
-                color: 'rgba(200,160,80,0.4)',
+                background: 'none',
+                border: 'none',
+                color: 'rgba(200,160,80,0.38)',
                 fontFamily: "'Cinzel', serif",
-                fontSize: '0.72rem',
+                fontSize: 'clamp(11px, 1.1vw, 13px)',
                 letterSpacing: '0.1em',
                 cursor: 'pointer',
-                padding: isDesktop ? '0' : '8px 16px',
+                padding: 0,
                 outline: 'none',
                 textTransform: 'uppercase',
                 transition: 'color 0.2s',
               }}
-              onPointerEnter={e => { e.currentTarget.style.color = 'rgba(232,200,104,0.8)'; }}
-              onPointerLeave={e => { e.currentTarget.style.color = 'rgba(200,160,80,0.4)'; }}
+              onPointerEnter={e => { e.currentTarget.style.color = 'rgba(232,200,104,0.75)'; }}
+              onPointerLeave={e => { e.currentTarget.style.color = 'rgba(200,160,80,0.38)'; }}
             >
               Browse Vocabulary
             </button>
