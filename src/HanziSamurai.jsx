@@ -13791,9 +13791,8 @@ export default function HanziSamurai() {
       );
     }
 
-    // Spice color for progress bar + accents
-    const SPICE_COLORS = { 1: '74,222,128', 2: '251,191,36', 3: '251,146,60', 4: '239,68,68', 5: '244,63,94' };
-    const spiceRgb = SPICE_COLORS[forgeSpice] || '251,146,60';
+    // Fixed amber accent — production drills use a neutral warm theme (no spice branding)
+    const spiceRgb = '200,140,50';
 
     // ── Track grammar patterns from exercise tokens ──
     const trackGrammar = (ex, correct) => {
@@ -14135,9 +14134,7 @@ export default function HanziSamurai() {
       setTimeout(() => { if (gameState === 'sentenceForge') speakChinese(wordToSpeak); }, 400);
     }
 
-    // Derived spice colors for the vibrant redesign
-    const spiceDark = { 1: '20,60,40', 2: '50,38,10', 3: '50,28,12', 4: '50,14,14', 5: '50,12,20' };
-    const darkRgb = spiceDark[forgeSpice] || '50,28,12';
+    const darkRgb = '38,24,8';
 
     // Shared next-button renderer
     const nextBtn = (
@@ -14165,48 +14162,19 @@ export default function HanziSamurai() {
         paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', animation: 'screenFadeIn 0.5s ease-out',
       }}>
 
-        {/* Decorative background elements */}
-        <div className="absolute inset-0 pointer-events-none overflow-hidden">
-          <div className="absolute" style={{ width: '300px', height: '300px', top: '-80px', right: '-60px', background: `radial-gradient(circle, rgba(${spiceRgb},0.08) 0%, transparent 70%)`, borderRadius: '50%' }} />
-          <div className="absolute" style={{ width: '200px', height: '200px', bottom: '10%', left: '-40px', background: `radial-gradient(circle, rgba(${spiceRgb},0.05) 0%, transparent 70%)`, borderRadius: '50%' }} />
-          {/* Ink-wash 锻 glyph */}
-          <div className="absolute inset-0 flex items-center justify-center select-none" aria-hidden="true">
-            <span style={{ fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: `rgba(${spiceRgb},0.04)`, lineHeight: 1, userSelect: 'none' }}>锻</span>
-          </div>
-        </div>
-
         {/* Header */}
         <div className="relative z-10 px-4 md:px-6 lg:px-8 pt-3 pb-2 shrink-0 flex items-center gap-3">
           {/* Back button — TOP LEFT */}
           <button onClick={finishSentenceForge} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
           </button>
-          {/* Icon + Title + Progress */}
+          {/* Title + Progress */}
           <div className="flex items-center gap-2.5 flex-1">
-            <span className="text-lg md:text-xl lg:text-2xl" style={{ filter: `drop-shadow(0 0 8px rgba(${spiceRgb},0.5))` }}>⚒️</span>
-            <span className="text-sm md:text-base lg:text-lg font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: `rgb(${spiceRgb})` }}>FORGE</span>
+            <span className="text-sm md:text-base lg:text-lg font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: `rgb(${spiceRgb})` }}>说 Production</span>
             <span className="text-xs md:text-sm lg:text-base font-medium px-2 py-0.5 rounded-full" style={{ background: `rgba(${spiceRgb},0.12)`, color: `rgba(${spiceRgb},0.8)` }}>
               {sentenceForgeMode === 'standalone' ? `${(sentenceIndex % 20) + 1}/20` : `${sentenceIndex + 1}/${totalExercises}`}
             </span>
-            {sentenceIndex > 0 && sentenceIndex % 4 === 0 && !sentenceFeedback && (
-              <span className="text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-full" style={{ background: `rgba(${spiceRgb},0.08)`, color: `rgba(${spiceRgb},0.4)`, animation: 'forgePackLabel 2s ease-out forwards' }}>
-                PACK {Math.floor(sentenceIndex / 4) + 1}
-              </span>
-            )}
           </div>
-          {/* Spice level selector */}
-          {sentenceForgeMode === 'standalone' && (
-            <div className="flex items-center gap-0.5 px-2 py-1 rounded-full shrink-0" style={{ background: 'rgba(255,255,255,0.04)' }}>
-              {[1,2,3,4,5].map(level => (
-                <button
-                  key={level}
-                  onClick={() => setForgeSpice(level)}
-                  className="text-sm transition-all px-0.5"
-                  style={{ opacity: level <= forgeSpice ? 1 : 0.2, filter: level <= forgeSpice ? 'none' : 'grayscale(1)' }}
-                >🌶</button>
-              ))}
-            </div>
-          )}
         </div>
 
         {/* Progress bar — refined thin line with glow */}
@@ -14236,7 +14204,6 @@ export default function HanziSamurai() {
             <div className="w-full max-w-md lg:max-w-xl flex flex-col" style={{ animation: 'fadeInUp 0.4s ease-out', maxHeight: '85vh' }}>
               {/* Header */}
               <div className="text-center shrink-0">
-                <div className="text-4xl mb-3" style={{ filter: `drop-shadow(0 0 24px rgba(${spiceRgb},0.5))` }}>⚒️</div>
                 <h3 className="text-2xl font-black mb-1 tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: `rgb(${spiceRgb})` }}>Checkpoint</h3>
                 <p className="text-stone-300 text-sm mb-4">{sentenceIndex + 1} exercises completed</p>
               </div>
@@ -14306,7 +14273,7 @@ export default function HanziSamurai() {
               {/* Action buttons */}
               <div className="flex flex-col gap-3 shrink-0">
                 <button onClick={handleForgeCheckpointContinue} className="w-full py-4 text-white font-bold rounded-2xl text-base transition-all active:scale-[0.97]" style={{ background: `linear-gradient(135deg, rgb(${spiceRgb}), rgba(${spiceRgb},0.6))`, boxShadow: `0 6px 24px rgba(${spiceRgb},0.35), inset 0 1px 0 rgba(255,255,255,0.15)` }}>
-                  Keep forging →
+                  Continue →
                 </button>
                 <button onClick={finishSentenceForge} className="w-full py-3 rounded-2xl text-sm transition-all" style={{ color: 'rgba(255,255,255,0.4)', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.06)' }}>
                   Take a break

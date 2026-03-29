@@ -5,6 +5,7 @@ import PARTICLE_GRAMMAR from '../constants/particleGrammar.js';
 import PREPOSITION_GRAMMAR from '../constants/prepositionGrammar.js';
 import HSK_GRAMMAR from '../constants/hskGrammar.js';
 import { selectStageSkills, selectVisionsCardsMulti, selectFocusedSession, getEnabledHskLevels, getMaxHsk, computeSkillProfile } from '../utils/srs.js';
+import { getTonePairs, getSoundConfusionPairs } from '../utils/phoneticPairs.js';
 import { selectSentenceExercises } from '../constants/sentenceForge.js';
 import { loadGame, saveGame, clearSave, defaultStats } from '../utils/saveLoad.js';
 import { getStreak } from '../utils/streak.js';
@@ -97,6 +98,9 @@ export default function MainMenu({
     const drillData = {
       nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP,
       vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN,
+      phoneticsUnlocked: true,
+      tonePairs: getTonePairs(VOCAB_BY_ID),
+      soundConfusionPairs: getSoundConfusionPairs(VOCAB_BY_ID),
     };
 
     let batches;

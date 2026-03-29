@@ -93,7 +93,7 @@ export default function SkillRadarHome({
 
       <p style={{
         fontFamily: '"Cinzel", serif',
-        fontSize: 'clamp(10px, 1.4vw, 13px)',
+        fontSize: 'clamp(11px, 1.4vw, 16px)',
         letterSpacing: '0.28em',
         color: '#7a6040',
         textTransform: 'uppercase',
@@ -108,8 +108,8 @@ export default function SkillRadarHome({
               background: 'rgba(200,100,30,0.12)',
               border: '1px solid rgba(200,100,30,0.25)',
               borderRadius: 999,
-              padding: 'clamp(3px, 0.4vw, 5px) clamp(10px, 1.2vw, 16px)',
-              fontSize: 'clamp(11px, 1.2vw, 13px)',
+              padding: 'clamp(3px, 0.4vw, 6px) clamp(10px, 1.2vw, 20px)',
+              fontSize: 'clamp(12px, 1.3vw, 16px)',
               color: '#d4884a',
               letterSpacing: '0.04em',
             }}>🔥 {streak.count} {streak.count === 1 ? 'day' : 'days'}</span>
@@ -119,8 +119,8 @@ export default function SkillRadarHome({
               background: 'rgba(100,80,180,0.12)',
               border: '1px solid rgba(100,80,180,0.25)',
               borderRadius: 999,
-              padding: 'clamp(3px, 0.4vw, 5px) clamp(10px, 1.2vw, 16px)',
-              fontSize: 'clamp(11px, 1.2vw, 13px)',
+              padding: 'clamp(3px, 0.4vw, 6px) clamp(10px, 1.2vw, 20px)',
+              fontSize: 'clamp(12px, 1.3vw, 16px)',
               color: '#9a88c8',
               letterSpacing: '0.04em',
             }}>⚡ {dueCount} due</span>
@@ -136,16 +136,16 @@ export default function SkillRadarHome({
         flexWrap: 'wrap',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: 'clamp(0px, 4vw, 56px)',
+        gap: 'clamp(0px, 4vw, 72px)',
         width: '100%',
-        maxWidth: 920,
+        maxWidth: 1080,
       }}>
 
         {/* ── Interactive Radar ── */}
-        {/* clamp width: fills narrow viewports, caps at 420px on wide */}
+        {/* clamp width: fills narrow viewports, caps at 560px on wide */}
         <div style={{
           position: 'relative',
-          width: 'clamp(260px, min(80vw, 56vh), 420px)',
+          width: 'clamp(260px, min(80vw, 56vh), 560px)',
           flexShrink: 0,
         }}>
           <svg
@@ -236,7 +236,7 @@ export default function SkillRadarHome({
                     textAnchor="middle" dominantBaseline="auto"
                     style={{
                       fontFamily: "'Noto Serif SC', serif",
-                      fontSize: hov ? 17 : 15,
+                      fontSize: hov ? 18 : 16,
                       fill: color,
                       opacity: hov ? 1 : 0.78,
                       transition: 'opacity 0.15s',
@@ -249,7 +249,7 @@ export default function SkillRadarHome({
                     textAnchor="middle" dominantBaseline="auto"
                     style={{
                       fontFamily: "'Cinzel', serif",
-                      fontSize: 8.5,
+                      fontSize: 9.5,
                       fill: hov ? 'rgba(232,200,104,0.95)' : 'rgba(200,160,80,0.5)',
                       letterSpacing: '0.04em',
                       textTransform: 'uppercase',
@@ -263,7 +263,7 @@ export default function SkillRadarHome({
                     textAnchor="middle" dominantBaseline="auto"
                     style={{
                       fontFamily: "'Cinzel', serif",
-                      fontSize: hov ? 10 : 9,
+                      fontSize: hov ? 11 : 10,
                       fill: hov ? color : 'rgba(232,200,104,0.65)',
                       transition: 'fill 0.15s',
                       pointerEvents: 'none',
@@ -281,14 +281,14 @@ export default function SkillRadarHome({
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          width: 'clamp(260px, 30vw, 320px)',
+          width: 'clamp(260px, 30vw, 400px)',
           paddingTop: 8,
         }}>
           {/* Locked progress */}
           {locked && (
             <div style={{ width: '100%', marginBottom: 20 }}>
               <p style={{
-                fontSize: 'clamp(12px, 1.3vw, 14px)',
+                fontSize: 'clamp(12px, 1.3vw, 16px)',
                 color: 'rgba(200,160,80,0.6)',
                 margin: '0 0 10px',
                 fontFamily: "'Cinzel', serif",
@@ -308,8 +308,8 @@ export default function SkillRadarHome({
             disabled={locked}
             style={{
               width: '100%',
-              padding: 'clamp(13px, 1.5vw, 18px) clamp(16px, 2vw, 22px)',
-              marginBottom: 'clamp(10px, 1.5vw, 16px)',
+              padding: 'clamp(14px, 1.6vw, 22px) clamp(18px, 2.2vw, 28px)',
+              marginBottom: 'clamp(10px, 1.5vw, 18px)',
               borderRadius: 12,
               border: locked
                 ? '1px solid rgba(200,140,40,0.15)'
@@ -319,7 +319,7 @@ export default function SkillRadarHome({
                 : 'linear-gradient(135deg, #2d1a06, #1a0d03)',
               color: locked ? 'rgba(200,160,80,0.3)' : '#e8c868',
               fontFamily: "'Cinzel', serif",
-              fontSize: 'clamp(14px, 1.5vw, 17px)',
+              fontSize: 'clamp(15px, 1.6vw, 22px)',
               letterSpacing: '0.07em',
               cursor: locked ? 'not-allowed' : 'pointer',
               textAlign: 'center',
@@ -336,7 +336,7 @@ export default function SkillRadarHome({
             Smart Train
             {!locked && profile.weakestSkill && (
               <div style={{
-                fontSize: 'clamp(10px, 1vw, 12px)',
+                fontSize: 'clamp(11px, 1.1vw, 14px)',
                 color: 'rgba(200,160,80,0.55)',
                 marginTop: 5,
                 letterSpacing: '0.03em',
@@ -353,7 +353,7 @@ export default function SkillRadarHome({
           {/* Hint */}
           {!locked && (
             <p style={{
-              fontSize: 'clamp(10px, 1vw, 12px)',
+              fontSize: 'clamp(11px, 1.1vw, 14px)',
               color: 'rgba(200,160,80,0.28)',
               fontFamily: "'Cinzel', serif",
               letterSpacing: '0.05em',
@@ -374,7 +374,7 @@ export default function SkillRadarHome({
                 border: 'none',
                 color: 'rgba(200,160,80,0.38)',
                 fontFamily: "'Cinzel', serif",
-                fontSize: 'clamp(11px, 1.1vw, 13px)',
+                fontSize: 'clamp(12px, 1.2vw, 15px)',
                 letterSpacing: '0.1em',
                 cursor: 'pointer',
                 padding: 0,

@@ -36,7 +36,8 @@ export default function WritingCard({ vocab, onResult }) {
 
   const [charIndex,     setCharIndex]     = useState(0);
   const [phase,         setPhase]         = useState('demo'); // 'demo' | 'quiz'
-  const [demoComplete,  setDemoComplete]  = useState(false);  // animation finished, show proceed button (mobile)
+  const [demoComplete,  setDemoComplete]  = useState(false);  // animation finished, show proceed button
+  const [replayKey,     setReplayKey]     = useState(0);      // increment to re-trigger animation
   const [totalMistakes, setTotalMistakes] = useState(0);
   const [hintsUsed,     setHintsUsed]     = useState(0);
   const [loadFailed,    setLoadFailed]    = useState(false);
@@ -76,18 +77,8 @@ export default function WritingCard({ vocab, onResult }) {
           writer.animateCharacter({
             onComplete: () => {
               if (cancelled) return;
-              if (supportsPointer) {
-                // Mobile: show proceed button; user taps to start tracing
-                setDemoComplete(true);
-              } else {
-                // Desktop: auto-advance to next char or finish
-                if (charIndex < chars.length - 1) {
-                  setCharIndex(ci => ci + 1);
-                  setPhase('demo');
-                } else {
-                  finishCard(autoRating);
-                }
-              }
+              // Both mobile and desktop show a proceed button after the animation completes
+              setDemoComplete(true);
             },
           });
         } catch (_) {
@@ -101,7 +92,7 @@ export default function WritingCard({ vocab, onResult }) {
       writerRef.current = null;
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [charIndex, phase]);
+  }, [charIndex, phase, replayKey]);
 
   // ── Quiz phase: interactive trace (mobile / touch only) ───────────────────
   useEffect(() => {
@@ -261,6 +252,32 @@ export default function WritingCard({ vocab, onResult }) {
           >
             I got it → Practice
           </button>
+        )}
+        {phase === 'demo' && !supportsPointer && demoComplete && (
+          <div className="flex gap-2.5">
+            <button
+              onClick={() => { setDemoComplete(false); setReplayKey(k => k + 1); }}
+              className="px-5 py-1.5 rounded-lg text-xs lg:text-sm font-medium transition-all hover:brightness-110 active:scale-95"
+              style={{ background: 'rgba(167,139,250,0.08)', color: '#c4b5fd', border: '1px solid rgba(167,139,250,0.2)' }}
+            >
+              ↺ Replay
+            </button>
+            <button
+              onClick={() => {
+                if (charIndex < chars.length - 1) {
+                  setCharIndex(ci => ci + 1);
+                  setPhase('demo');
+                  setDemoComplete(false);
+                } else {
+                  finishCard(autoRating);
+                }
+              }}
+              className="px-5 py-1.5 rounded-lg text-xs lg:text-sm font-medium transition-all hover:brightness-110 active:scale-95"
+              style={{ background: 'rgba(167,139,250,0.15)', color: '#c4b5fd', border: '1px solid rgba(167,139,250,0.3)' }}
+            >
+              {charIndex < chars.length - 1 ? 'Next →' : 'Done →'}
+            </button>
+          </div>
         )}
         {phase === 'quiz' && supportsPointer && (
           <>
