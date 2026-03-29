@@ -190,7 +190,7 @@ export default function SkillRadarHome({
               const hov   = hoveredSkill === skill;
               return (
                 <circle key={i} cx={p.x} cy={p.y}
-                  r={hov ? 5 : 3}
+                  r={hov ? 3.5 : 1.5}
                   fill={hov ? SKILL_COLORS[skill] : '#e8c868'}
                   style={{
                     opacity: mounted ? 1 : 0,

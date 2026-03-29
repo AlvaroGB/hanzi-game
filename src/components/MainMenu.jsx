@@ -350,7 +350,7 @@ export default function MainMenu({
       ) : null}
 
       {/* ====== MAIN CONTENT — Skill Radar Home ====== */}
-      <div className="relative z-10 flex flex-col items-center w-full max-w-md px-2">
+      <div className="relative z-10 flex flex-col items-center w-full">
         <SkillRadarHome
           srsMap={srsMap}
           studiedWords={studiedWords}
