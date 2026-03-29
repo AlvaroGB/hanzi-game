@@ -12480,49 +12480,43 @@ export default function HanziSamurai() {
     // ── Writing drill — bypass flip-card system ───────────────────────────
     if (currentVocab._drillType === 'writing') {
       return (
-        <div className="w-screen flex flex-col relative" style={{ background: '#0f0a06', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
+        <div className="w-screen flex flex-col relative" style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(167,139,250,0.1) 0%, #0a0906 65%)', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
+          {/* Ink-wash background glyph */}
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none" aria-hidden="true" style={{ zIndex: 0 }}>
+            <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(180px, 45vw, 320px)', color: 'rgba(167,139,250,0.04)', lineHeight: 1, userSelect: 'none' }}>{currentVocab.hanzi[0]}</span>
+          </div>
           {/* Header */}
-          <div className="shrink-0">
+          <div className="shrink-0 relative z-10">
             <div className="px-4 md:px-6 lg:px-8 py-2.5">
               <div className="flex items-center gap-3">
                 <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setVisionsRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
                 </button>
                 <div className="flex items-center gap-2.5">
-                  <span className="text-lg md:text-xl lg:text-2xl">✍️</span>
-                  <span className="text-sm md:text-base lg:text-xl xl:text-2xl font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: 'rgb(167,139,250)' }}>Writing</span>
+                  <span className="text-sm md:text-base lg:text-xl xl:text-2xl font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: 'rgb(167,139,250)' }}>✍ Writing</span>
                   <span className="text-xs md:text-sm lg:text-base font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(167,139,250,0.12)', color: 'rgba(167,139,250,0.8)' }}>
                     {batchAnswered}/{batchTotal}
                   </span>
                 </div>
               </div>
             </div>
-            <div className="w-full" style={{ height: '3px', background: 'rgba(120,113,108,0.15)' }}>
-              <div className="h-full transition-all duration-500" style={{ width: `${progress * 100}%`, background: '#c8a050' }} />
+            <div className="w-full" style={{ height: '3px', background: 'rgba(120,113,108,0.1)' }}>
+              <div className="h-full transition-all duration-500" style={{ width: `${progress * 100}%`, background: 'linear-gradient(90deg, rgba(167,139,250,0.6), rgb(167,139,250))' }} />
             </div>
           </div>
-          {/* Card */}
-          <div className="flex-1 flex items-center justify-center px-4 md:px-8 max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full">
-            <div
-              className="w-full rounded-2xl"
-              style={{
-                height: cardHeight,
-                background: '#0c0906',
-                border: '1px solid rgba(167,139,250,0.18)',
-                boxShadow: '0 0 40px rgba(167,139,250,0.06)',
-                opacity: visionsTransitioning ? 0 : 1,
-                transition: 'opacity 0.2s ease-out',
+          {/* Content — no card border, content breathes in the full screen */}
+          <div
+            className="flex-1 flex items-center justify-center relative z-10"
+            style={{ opacity: visionsTransitioning ? 0 : 1, transition: 'opacity 0.2s ease-out' }}
+          >
+            <WritingCard
+              key={`${currentVocab.id}-${visionsIndex}`}
+              vocab={currentVocab}
+              onResult={(ratingStr) => {
+                const numRating = ratingStr === 'easy' ? 5 : ratingStr === 'good' ? 4 : 2;
+                handleVisionsRate(numRating);
               }}
-            >
-              <WritingCard
-                key={`${currentVocab.id}-${visionsIndex}`}
-                vocab={currentVocab}
-                onResult={(ratingStr) => {
-                  const numRating = ratingStr === 'easy' ? 5 : ratingStr === 'good' ? 4 : 2;
-                  handleVisionsRate(numRating);
-                }}
-              />
-            </div>
+            />
           </div>
         </div>
       );

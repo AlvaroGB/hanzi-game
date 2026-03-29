@@ -32,7 +32,7 @@ export default function WritingCard({ vocab, onResult }) {
   onResultRef.current = onResult;
 
   const chars = [...(vocab?.hanzi || '')];
-  const CANVAS = supportsPointer ? 256 : 220;
+  const CANVAS = supportsPointer ? 256 : 300;
 
   const [charIndex,     setCharIndex]     = useState(0);
   const [phase,         setPhase]         = useState('demo'); // 'demo' | 'quiz'
@@ -199,17 +199,17 @@ export default function WritingCard({ vocab, onResult }) {
 
   // ── Practice screen (demo or quiz) ───────────────────────────────────────
   return (
-    <div className="flex flex-col items-center w-full h-full px-4 pt-3 pb-2">
+    <div className="flex flex-col items-center w-full px-4 py-6 md:py-8">
 
       {/* Phase label */}
-      <p className="text-xs lg:text-sm font-medium mb-2" style={{ color: phase === 'demo' ? 'rgba(251,191,36,0.6)' : 'rgba(240,230,211,0.4)' }}>
+      <p className="text-xs lg:text-sm font-medium mb-3 tracking-widest uppercase" style={{ color: phase === 'demo' ? 'rgba(167,139,250,0.5)' : 'rgba(240,230,211,0.35)', letterSpacing: '0.12em' }}>
         {phase === 'demo' ? 'Watch the stroke order' : 'Now you try'}
       </p>
 
       {/* Pinyin + meaning */}
-      <div className="text-center mb-3">
-        <p className="text-base lg:text-xl font-medium" style={{ color: '#5eead4' }}>{vocab.pinyin}</p>
-        <p className="text-sm lg:text-base" style={{ color: 'rgba(240,230,211,0.55)' }}>{vocab.english?.split(/[,;]/)[0]}</p>
+      <div className="text-center mb-4">
+        <p className="text-xl lg:text-3xl font-medium mb-1" style={{ color: '#5eead4' }}>{vocab.pinyin}</p>
+        <p className="text-sm lg:text-lg" style={{ color: 'rgba(240,230,211,0.5)' }}>{vocab.english?.split(/[,;]/)[0]}</p>
       </div>
 
       {/* Multi-character progress dots */}
@@ -233,16 +233,16 @@ export default function WritingCard({ vocab, onResult }) {
       <div className="relative rounded-2xl overflow-hidden" style={{
         width:      CANVAS,
         height:     CANVAS,
-        background: 'rgba(15,10,6,0.6)',
-        border:     '1px solid rgba(200,160,80,0.12)',
-        boxShadow:  '0 0 40px rgba(167,139,250,0.06)',
+        background: 'rgba(12,9,6,0.8)',
+        border:     '1px solid rgba(167,139,250,0.15)',
+        boxShadow:  '0 0 60px rgba(167,139,250,0.12), 0 0 0 1px rgba(167,139,250,0.05)',
       }}>
         <GridOverlay />
         <div ref={containerRef} className="touch-none select-none" />
       </div>
 
       {/* Below-canvas controls */}
-      <div className="flex flex-col items-center gap-1.5 mt-3">
+      <div className="flex flex-col items-center gap-2 mt-5">
         {phase === 'demo' && supportsPointer && (
           <button
             onClick={handleProceed}
