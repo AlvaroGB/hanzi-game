@@ -8,6 +8,7 @@ import { selectStageSkills, selectVisionsCardsMulti, getEnabledHskLevels, getMax
 import { loadGame, saveGame, clearSave, defaultStats } from '../utils/saveLoad.js';
 import { getStreak } from '../utils/streak.js';
 import AudioSystem from '../systems/AudioSystem.js';
+import SkillRadarHome from './SkillRadarHome.jsx';
 
 const BUILD_HASH = typeof __BUILD_HASH__ !== 'undefined' ? __BUILD_HASH__ : 'dev';
 import SlotCounter from './SlotCounter.jsx';
@@ -56,8 +57,8 @@ export default function MainMenu({
   ).length;
   const canForge = studiedWords >= 50;
 
-  // Menu action with auto-fullscreen
-  const menuAction = (fn) => () => { tryFullscreen(); fn(); };
+  // Menu action with auto-fullscreen (passes through arguments)
+  const menuAction = (fn) => (...args) => { tryFullscreen(); fn(...args); };
 
   // ── Helper: inject grammar card into Smart Mix batches ──
   const injectGrammarBatch = (batches, studiedCount) => {
@@ -256,63 +257,15 @@ export default function MainMenu({
         </div>
       ) : null}
 
-      {/* ====== MAIN CONTENT ====== */}
-      <div className="relative z-10 flex flex-col items-center w-full max-w-sm px-5 gap-3">
-
-        {/* ── HERO ── */}
-        <div className="flex flex-col items-center text-center mb-1">
-          {fontReady && (
-            <h1 style={{
-              fontFamily: '"Cinzel", serif',
-              fontSize: 'clamp(2.8rem, 16vw, 4.5rem)',
-              lineHeight: 1.05,
-              color: '#e8c868',
-              textShadow: '0 0 28px rgba(200,160,40,0.8), 0 0 56px rgba(200,160,40,0.35), 0 2px 6px rgba(0,0,0,0.9)',
-              letterSpacing: '0.1em',
-              fontWeight: 700,
-            }}>汉字侠</h1>
-          )}
-          <div style={{ width: '120px', height: '1px', background: 'rgba(200,140,40,0.2)', margin: '8px auto 6px' }} />
-          <p style={{
-            fontFamily: '"Cinzel", serif',
-            fontSize: 'clamp(9px, 2.5vw, 11px)',
-            letterSpacing: '0.28em',
-            color: '#7a6040',
-            textTransform: 'uppercase',
-          }}>Master Chinese. One character at a time.</p>
-
-          {/* Streak + Due badges — only when non-zero */}
-          {(streak.count > 0 || dueCount > 0) && (
-            <div className="flex items-center gap-2 mt-3">
-              {streak.count > 0 && (
-                <span style={{
-                  background: 'rgba(200,100,30,0.12)',
-                  border: '1px solid rgba(200,100,30,0.25)',
-                  borderRadius: '999px',
-                  padding: '3px 12px',
-                  fontSize: '11px',
-                  color: '#d4884a',
-                  letterSpacing: '0.04em',
-                }}>🔥 {streak.count} {streak.count === 1 ? 'day' : 'days'}</span>
-              )}
-              {dueCount > 0 && (
-                <span style={{
-                  background: 'rgba(100,80,180,0.12)',
-                  border: '1px solid rgba(100,80,180,0.25)',
-                  borderRadius: '999px',
-                  padding: '3px 12px',
-                  fontSize: '11px',
-                  color: '#9a88c8',
-                  letterSpacing: '0.04em',
-                }}>⚡ {dueCount} due</span>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* ── Visions — primary CTA ── */}
-        <button
-          onClick={menuAction(() => {
+      {/* ====== MAIN CONTENT — Skill Radar Home ====== */}
+      <div className="relative z-10 flex flex-col items-center w-full max-w-md px-2">
+        <SkillRadarHome
+          srsMap={srsMap}
+          studiedWords={studiedWords}
+          dueCount={dueCount}
+          fontReady={fontReady}
+          streak={streak}
+          onSmartTrain={menuAction(() => {
             if (!canEndless) return;
             const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN });
             const smartBatches = injectGrammarBatch(smartResult.batches || [], studiedWords);
@@ -352,110 +305,67 @@ export default function MainMenu({
             visionsCardStartRef.current = Date.now();
             setGameState('visions');
           })}
-          disabled={!canEndless}
-          className="w-full text-left rounded-2xl active:scale-[0.98] relative overflow-hidden"
-          style={{
-            minHeight: '100px',
-            background: canEndless
-              ? 'linear-gradient(135deg, #2d1a06 0%, #1a0d03 100%)'
-              : '#110c06',
-            border: canEndless ? '1px solid rgba(200,140,40,0.4)' : '1px solid #1e1408',
-            cursor: canEndless ? 'pointer' : 'not-allowed',
-            transition: 'border-color 0.2s, box-shadow 0.2s, background 0.2s',
-          }}
-          onMouseEnter={e => { if (canEndless) { e.currentTarget.style.borderColor = 'rgba(220,160,60,0.7)'; e.currentTarget.style.boxShadow = '0 0 24px rgba(180,120,40,0.18)'; e.currentTarget.style.background = 'linear-gradient(135deg, #381f07 0%, #200f04 100%)'; } }}
-          onMouseLeave={e => { if (canEndless) { e.currentTarget.style.borderColor = 'rgba(200,140,40,0.4)'; e.currentTarget.style.boxShadow = ''; e.currentTarget.style.background = 'linear-gradient(135deg, #2d1a06 0%, #1a0d03 100%)'; } }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '16px', padding: '20px 24px', position: 'relative' }}>
-            {fontReady && <span aria-hidden="true" style={{ fontSize: '68px', lineHeight: 1, color: 'rgba(200,140,40,0.15)', fontFamily: "'Noto Serif SC', serif", flexShrink: 0, userSelect: 'none' }}>眼</span>}
-            <div>
-              <span style={{
-                display: 'block',
-                fontFamily: "'Cinzel', serif",
-                fontSize: 'clamp(18px, 1.6vw, 24px)',
-                fontWeight: 700,
-                letterSpacing: '0.14em',
-                color: canEndless ? '#d4a030' : '#5a3a10',
-                marginBottom: '4px',
-              }}>VISIONS</span>
-              <span style={{ display: 'block', fontSize: 'clamp(11px, 1.4vw, 14px)', color: canEndless ? '#9a7428' : '#3a2808', letterSpacing: '0.04em' }}>
-                {canEndless
-                  ? (dueCount > 0 ? `Daily practice · ${dueCount} due` : 'Daily practice')
-                  : `🔒 ${15 - studiedWords} more words to unlock`}
-              </span>
-              {!canEndless && (
-                <div style={{ marginTop: '8px', background: '#1a1006', borderRadius: '3px', height: '2px', overflow: 'hidden', maxWidth: '120px' }}>
-                  <div style={{ width: `${Math.min((studiedWords / 15) * 100, 100)}%`, background: '#c8a050', borderRadius: '3px', height: '100%' }} />
-                </div>
-              )}
-            </div>
-          </div>
-        </button>
-
-        {/* ── Forge — secondary ── */}
-        <button
-          onClick={menuAction(() => {
-            if (!canForge) return;
-            setGameState('forgeSpiceSelect');
+          onSkillTrain={menuAction((skillName) => {
+            if (!canEndless) return;
+            // Build a focused session for the selected skill
+            const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, skillName, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN });
+            const smartBatches = smartResult.batches || [];
+            // Filter batches to only include the selected skill (or related drills)
+            const SKILL_TO_MODES = {
+              recall: ['activeRecall'],
+              recognition: ['recognition', 'charMeaning', 'antonym', 'measureWord', 'charDisc', 'radicalQuiz', 'context', 'wordFamily'],
+              listening: ['listening'],
+              production: ['production', 'cloze', 'collocation'],
+              phonetics: ['phonetics'],
+              writing: ['writing'],
+            };
+            const allowedModes = new Set(SKILL_TO_MODES[skillName] || [skillName]);
+            const filteredBatches = smartBatches.filter(b => allowedModes.has(b.mode) || b.skill === skillName);
+            const useBatches = filteredBatches.length > 0 ? filteredBatches : smartBatches;
+            if (useBatches.length === 0) {
+              setVisionsMode(null);
+              setVisionsCards([]);
+              setVisionsIndex(0);
+              setVisionsFlipped(false);
+              setVisionsTransitioning(false);
+              setVisionsResults([]);
+              visionsAutoPlayRef.current = -1;
+              setGameState('visions');
+              return;
+            }
+            const allCards = [];
+            const boundaries = [];
+            let idx = 0;
+            for (const b of useBatches) {
+              boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length });
+              allCards.push(...b.cards);
+              idx += b.cards.length;
+            }
+            setVisionsSmartMix(true);
+            setVisionsBatches(boundaries);
+            setVisionsBatchIndex(0);
+            setVisionsMode(boundaries[0].mode);
+            setVisionsCards(allCards);
+            setVisionsIndex(0);
+            setVisionsFlipped(false);
+            setVisionsTransitioning(false);
+            setVisionsResults([]);
+            setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false);
+            setVisionsUnlockAnim(null);
+            setVisionsDrillIntro(null);
+            setVisionsSessionPlan(true);
+            visionsAutoPlayRef.current = -1;
+            visionsCardStartRef.current = Date.now();
+            setGameState('visions');
           })}
-          disabled={!canForge}
-          className="w-full text-left rounded-xl active:scale-[0.98]"
-          style={{
-            minHeight: '72px',
-            background: canForge ? '#110c08' : '#0b0806',
-            border: canForge ? '1px solid rgba(120,90,50,0.3)' : '1px solid #181410',
-            cursor: canForge ? 'pointer' : 'not-allowed',
-            transition: 'border-color 0.2s, background 0.2s',
-          }}
-          onMouseEnter={e => { if (canForge) { e.currentTarget.style.borderColor = 'rgba(140,100,60,0.5)'; e.currentTarget.style.background = '#150f0a'; } }}
-          onMouseLeave={e => { if (canForge) { e.currentTarget.style.borderColor = 'rgba(120,90,50,0.3)'; e.currentTarget.style.background = '#110c08'; } }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '14px', padding: '14px 20px' }}>
-            {fontReady && <span aria-hidden="true" style={{ fontSize: '50px', lineHeight: 1, color: 'rgba(200,140,40,0.12)', fontFamily: "'Noto Serif SC', serif", flexShrink: 0, userSelect: 'none' }}>锻</span>}
-            <div>
-              <span style={{
-                display: 'block',
-                fontFamily: "'Cinzel', serif",
-                fontSize: 'clamp(15px, 1.3vw, 20px)',
-                fontWeight: 700,
-                letterSpacing: '0.14em',
-                color: canForge ? '#6888c0' : '#323850',
-                marginBottom: '3px',
-              }}>FORGE</span>
-              <span style={{ display: 'block', fontSize: 'clamp(10px, 1.2vw, 13px)', color: canForge ? '#4a5e88' : '#252d40', letterSpacing: '0.04em' }}>
-                {canForge ? 'Character writing' : `🔒 ${50 - studiedWords} more words to unlock`}
-              </span>
-              {!canForge && (
-                <div style={{ marginTop: '6px', background: '#0c1220', borderRadius: '3px', height: '2px', overflow: 'hidden', maxWidth: '100px' }}>
-                  <div style={{ width: `${Math.min((studiedWords / 50) * 100, 100)}%`, background: '#3a5090', borderRadius: '3px', height: '100%' }} />
-                </div>
-              )}
-            </div>
-          </div>
-        </button>
-
-        {/* ── LIBRARY — tertiary row ── */}
-        <button
-          onClick={menuAction(() => setGameState('vocabulary'))}
-          className="w-full flex items-center justify-center gap-2 transition-all hover:opacity-80 active:scale-[0.98]"
-          style={{
-            minHeight: '44px',
-            padding: '8px 14px',
-            background: 'transparent',
-            border: 'none',
-            cursor: 'pointer',
-          }}
-        >
-          <span style={{ fontSize: '15px', lineHeight: 1 }}>📚</span>
-          <span style={{ fontSize: '13px', color: 'rgba(180,140,60,0.45)', letterSpacing: '0.05em' }}>Browse vocabulary</span>
-          <span style={{ fontSize: '14px', color: 'rgba(180,140,60,0.25)' }}>›</span>
-        </button>
+          onBrowseVocab={menuAction(() => setGameState('vocabulary'))}
+        />
 
         {/* ── Support the Developer ── */}
         <button
           onClick={() => setShowExternalLinkConfirm(true)}
           className="transition-all hover:opacity-60"
-          style={{ background: 'none', border: 'none', color: 'rgba(180,140,60,0.2)', fontSize: '10px', letterSpacing: '0.08em', cursor: 'pointer', padding: '2px 0' }}
+          style={{ background: 'none', border: 'none', color: 'rgba(180,140,60,0.2)', fontSize: '10px', letterSpacing: '0.08em', cursor: 'pointer', padding: '2px 0', marginTop: '4px' }}
         >
           Support the Developer
         </button>
