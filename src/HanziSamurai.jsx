@@ -11676,7 +11676,7 @@ export default function HanziSamurai() {
                   setVisionsMode(boundaries[0].mode); setVisionsCards(allCards); setVisionsIndex(0);
                   setVisionsFlipped(false); setVisionsTransitioning(false); setVisionsResults([]);
                   setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false); setVisionsUnlockAnim(null);
-                  setVisionsDrillIntro(null); setVisionsSessionPlan(true);
+                  setVisionsDrillIntro(null); setVisionsSessionPlan(false);
                   visionsAutoPlayRef.current = -1; visionsCardStartRef.current = Date.now();
                   setReviewIndex(0); setReviewRatings({}); setReviewRevealed(false);
                   setGameState('visions');
@@ -11750,7 +11750,7 @@ export default function HanziSamurai() {
               setVisionsMode(nextBatch.mode);
               setVisionsBatchIndex(visionsBatches.indexOf(nextBatch));
               drillChanged = true;
-              setVisionsSessionPlan(true); // show session plan between drills
+              setVisionsSessionPlan(false);
               saveGame(stageNum, newMap); // save progress after each drill
             }
           }
@@ -11779,7 +11779,7 @@ export default function HanziSamurai() {
               setVisionsMode(nextBatch.mode);
               setVisionsBatchIndex(visionsBatches.indexOf(nextBatch));
               drillChanged = true;
-              setVisionsSessionPlan(true); // show session plan between drills
+              setVisionsSessionPlan(false);
               saveGame(stageNum, srsMap); // save progress after each drill
             }
           }
@@ -11892,7 +11892,7 @@ export default function HanziSamurai() {
             setVisionsMode(nextBatch.mode);
             setVisionsBatchIndex(visionsBatches.indexOf(nextBatch));
             drillChanged = true;
-            setVisionsSessionPlan(true); // show session plan between drills
+            setVisionsSessionPlan(false);
             saveGame(stageNum, newMap); // save progress after each drill
           }
         }
@@ -12071,7 +12071,7 @@ export default function HanziSamurai() {
                   setVisionsFlipped(false);
                   setVisionsTransitioning(false);
                   setVisionsResults([]);
-                  setVisionsDrillIntro(null); setVisionsSessionPlan(true);
+                  setVisionsDrillIntro(null); setVisionsSessionPlan(false);
                   // Drill intro dismissed by tap (see overlay onClick)
                   visionsAutoPlayRef.current = -1;
                   visionsCardStartRef.current = Date.now();

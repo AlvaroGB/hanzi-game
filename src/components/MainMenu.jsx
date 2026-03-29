@@ -4,7 +4,7 @@ import { ALL_VOCAB, HANZI_TO_IDS } from '../constants/vocabData.js';
 import PARTICLE_GRAMMAR from '../constants/particleGrammar.js';
 import PREPOSITION_GRAMMAR from '../constants/prepositionGrammar.js';
 import HSK_GRAMMAR from '../constants/hskGrammar.js';
-import { selectStageSkills, selectVisionsCardsMulti, getEnabledHskLevels, getMaxHsk, computeSkillProfile } from '../utils/srs.js';
+import { selectStageSkills, selectVisionsCardsMulti, selectFocusedSession, getEnabledHskLevels, getMaxHsk, computeSkillProfile } from '../utils/srs.js';
 import { selectSentenceExercises } from '../constants/sentenceForge.js';
 import { loadGame, saveGame, clearSave, defaultStats } from '../utils/saveLoad.js';
 import { getStreak } from '../utils/streak.js';
@@ -91,33 +91,27 @@ export default function MainMenu({
 
   // Launch a Visions session, optionally filtered to a specific skill.
   // Returns false if no cards are available.
+  // skillFilter = null  → full smart mix (selectVisionsCardsMulti)
+  // skillFilter = skill → focused session (selectFocusedSession)
   const launchVisions = (skillFilter = null) => {
-    const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, skillFilter, {
+    const drillData = {
       nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP,
       vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN,
-    });
-    const rawBatches = smartResult.batches || [];
-
-    // If a skill filter is set, keep only batches for that skill/related modes
-    const SKILL_TO_MODES = {
-      recall:      ['activeRecall'],
-      recognition: ['recognition', 'charMeaning', 'antonym', 'measureWord', 'charDisc', 'radicalQuiz', 'context', 'wordFamily'],
-      listening:   ['listening'],
-      phonetics:   ['phonetics'],
-      writing:     ['writing'],
     };
-    let batches = rawBatches;
-    if (skillFilter && SKILL_TO_MODES[skillFilter]) {
-      const allowed = new Set(SKILL_TO_MODES[skillFilter]);
-      const filtered = rawBatches.filter(b => allowed.has(b.mode) || b.skill === skillFilter);
-      if (filtered.length > 0) batches = filtered;
+
+    let batches;
+    if (skillFilter) {
+      // Focused session: build drills exclusively for this skill
+      const result = selectFocusedSession(skillFilter, ALL_VOCAB, srsMap, 45, drillData);
+      batches = result.batches || [];
+    } else {
+      // Smart mix: full cross-skill selection with grammar injection
+      const result = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, drillData);
+      batches = injectGrammarBatch(result.batches || [], studiedWords);
     }
 
-    // Inject grammar card when running a full smart mix (no skill filter)
-    if (!skillFilter) batches = injectGrammarBatch(batches, studiedWords);
-
     if (!batches || batches.length === 0) {
-      // Fallback: open visions with no cards (shows empty state)
+      // Fallback: open visions with empty state
       setVisionsMode(null); setVisionsCards([]); setVisionsIndex(0);
       setVisionsFlipped(false); setVisionsTransitioning(false); setVisionsResults([]);
       visionsAutoPlayRef.current = -1;
@@ -145,7 +139,7 @@ export default function MainMenu({
     setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false);
     setVisionsUnlockAnim(null);
     setVisionsDrillIntro(null);
-    setVisionsSessionPlan(true);
+    setVisionsSessionPlan(false); // session plan removed
     visionsAutoPlayRef.current = -1;
     visionsCardStartRef.current = Date.now();
     setGameState('visions');

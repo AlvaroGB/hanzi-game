@@ -827,6 +827,100 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 45, preferredS
 };
 
 // ============================================================
+// FOCUSED SKILL SESSION — builds drills exclusively for one skill
+// ============================================================
+// Used by the skill-tap path on the home radar. Unlike selectVisionsCardsMulti
+// which generates a broad mix, this targets a single skill and fills the
+// session with the most relevant drill types for that skill only.
+//
+// Skill → drill types:
+//   recall      → activeRecall + cloze
+//   recognition → recognition + charMeaning, antonym, measureWord,
+//                 charDisc, radicalQuiz, context (recognition-adjacent)
+//   listening   → listening
+//   phonetics   → phonetics (tone discrimination, sound confusion, sandhi)
+//   writing     → writing (stroke-order practice, complexity-sorted)
+// ============================================================
+
+export const selectFocusedSession = (skill, allVocab, srsMap, count = 45, drillData = null) => {
+  const now = Date.now();
+  const { studied } = _getSrsIndex(allVocab, srsMap);
+  if (studied.length === 0) return { batches: [] };
+
+  const urgency = (entry, s) => {
+    const card = getSkillCard(entry, s);
+    return (now - (card.nextReview || 0)) / 86400000
+      + (1 / (card.easeFactor || 2.5))
+      + Math.random() * 0.3;
+  };
+
+  const corePool = (s, mode, cap) => {
+    const cards = studied
+      .map(v => ({
+        v,
+        score: urgency(srsMap[v.id], s),
+        weakBonus: getWeakestSkill(v.id, srsMap) === s ? 1 : 0,
+      }))
+      .sort((a, b) => (b.weakBonus - a.weakBonus) || (b.score - a.score))
+      .slice(0, cap)
+      .map(x => x.v)
+      .sort(() => Math.random() - 0.5);
+    return cards.length > 0 ? { skill: s, mode, cards } : null;
+  };
+
+  const batches = [];
+  const usedIds = new Set();
+
+  const addBonus = (type, cap, minCards = 3) => {
+    const b = buildBonusBatch(type, studied, srsMap, usedIds, now, drillData, allVocab, cap);
+    if (b && b.cards.length >= minCards) {
+      b.cards.forEach(c => usedIds.add(c.id));
+      batches.push(b);
+      return true;
+    }
+    return false;
+  };
+
+  switch (skill) {
+    case 'recall': {
+      const primary = corePool('recall', 'activeRecall', Math.floor(count * 0.7));
+      if (primary) { batches.push(primary); primary.cards.forEach(v => usedIds.add(v.id)); }
+      if (drillData?.exampleSentences) addBonus('cloze', Math.floor(count * 0.3));
+      break;
+    }
+    case 'recognition': {
+      const primary = corePool('recognition', 'recognition', Math.floor(count * 0.5));
+      if (primary) { batches.push(primary); primary.cards.forEach(v => usedIds.add(v.id)); }
+      // Fill remaining slots with recognition-adjacent drills, ordered by urgency
+      const recTypes = ['charMeaning', 'antonym', 'measureWord', 'charDisc', 'radicalQuiz', 'context'];
+      let added = 0;
+      for (const type of recTypes) {
+        if (added >= 2) break;
+        if (addBonus(type, Math.floor(count * 0.25))) added++;
+      }
+      break;
+    }
+    case 'listening': {
+      const primary = corePool('listening', 'listening', count);
+      if (primary) batches.push(primary);
+      break;
+    }
+    case 'phonetics': {
+      addBonus('phonetics', count, 1);
+      break;
+    }
+    case 'writing': {
+      addBonus('writing', count, 1);
+      break;
+    }
+    default:
+      break;
+  }
+
+  return { batches };
+};
+
+// ============================================================
 // DAILY QUEUE BUILDER — Due reviews + new word intake
 // ============================================================
 // Replaces the arbitrary-count Smart Mix for daily sessions.

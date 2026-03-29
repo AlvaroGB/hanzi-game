@@ -222,9 +222,9 @@ export default function SkillRadarHome({
                     style={{ pointerEvents: 'all' }}
                   />
 
-                  {/* Hover glow bubble */}
+                  {/* Hover glow bubble — vertically centred on the three text lines */}
                   {hov && !locked && (
-                    <rect x={x - 30} y={y - 18} width={60} height={52}
+                    <rect x={x - 30} y={y - 22} width={60} height={46}
                       rx={7}
                       fill={`${color}12`}
                       stroke={`${color}50`}
