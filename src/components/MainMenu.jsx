@@ -6,6 +6,8 @@ import PREPOSITION_GRAMMAR from '../constants/prepositionGrammar.js';
 import HSK_GRAMMAR from '../constants/hskGrammar.js';
 import { selectStageSkills, selectVisionsCardsMulti, selectFocusedSession, getEnabledHskLevels, getMaxHsk, computeSkillProfile } from '../utils/srs.js';
 import { getTonePairs, getSoundConfusionPairs } from '../utils/phoneticPairs.js';
+import { RADICAL_DEFS, getRadicalsForChar } from '../constants/radicals.js';
+import { CONFUSABLE_MAP } from '../constants/confusables.js';
 import { selectSentenceExercises } from '../constants/sentenceForge.js';
 import { loadGame, saveGame, clearSave, defaultStats } from '../utils/saveLoad.js';
 import { getStreak } from '../utils/streak.js';
@@ -101,6 +103,9 @@ export default function MainMenu({
       phoneticsUnlocked: true,
       tonePairs: getTonePairs(VOCAB_BY_ID),
       soundConfusionPairs: getSoundConfusionPairs(VOCAB_BY_ID),
+      radicalDefs: RADICAL_DEFS,
+      getRadicalsForChar,
+      confusableMap: CONFUSABLE_MAP,
     };
 
     let batches;

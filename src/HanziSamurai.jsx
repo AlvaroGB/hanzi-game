@@ -34,6 +34,7 @@ import { getTonePairs, getSoundConfusionPairs, getSandhiPairs, getSandhiRules } 
 import PhoneticsDrillCard from './components/PhoneticsDrillCard.jsx';
 import CharDiscCard from './components/CharDiscCard.jsx';
 import WritingCard from './components/WritingCard.jsx';
+import WritingQuizCard from './components/WritingQuizCard.jsx';
 import WordFamilyCard from './components/WordFamilyCard.jsx';
 import { findWordIndex, highlightWordInSentence } from './utils/highlightWord.js';
 import { SAVE_KEY, SAVE_VERSION, defaultStats, saveGame, loadGame, clearSave } from './utils/saveLoad.js';
@@ -12516,14 +12517,25 @@ export default function HanziSamurai() {
             className="flex-1 flex items-center justify-center relative z-10"
             style={{ opacity: visionsTransitioning ? 0 : 1, transition: 'opacity 0.2s ease-out' }}
           >
-            <WritingCard
-              key={`${currentVocab.id}-${visionsIndex}`}
-              vocab={currentVocab}
-              onResult={(ratingStr) => {
-                const numRating = ratingStr === 'easy' ? 5 : ratingStr === 'good' ? 4 : 2;
-                handleVisionsRate(numRating);
-              }}
-            />
+            {(!currentVocab._writingSubtype || currentVocab._writingSubtype === 'animate') ? (
+              <WritingCard
+                key={`${currentVocab.id}-${visionsIndex}`}
+                vocab={currentVocab}
+                onResult={(ratingStr) => {
+                  const numRating = ratingStr === 'easy' ? 5 : ratingStr === 'good' ? 4 : 2;
+                  handleVisionsRate(numRating);
+                }}
+              />
+            ) : (
+              <WritingQuizCard
+                key={`${currentVocab.id}-${currentVocab._writingSubtype}-${visionsIndex}`}
+                card={currentVocab}
+                onResult={(ratingStr) => {
+                  const numRating = ratingStr === 'easy' ? 5 : ratingStr === 'good' ? 4 : 2;
+                  handleVisionsRate(numRating);
+                }}
+              />
+            )}
           </div>
         </div>
       );

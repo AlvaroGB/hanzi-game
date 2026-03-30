@@ -43,9 +43,9 @@ export default function WritingCard({ vocab, onResult }) {
   const [loadFailed,    setLoadFailed]    = useState(false);
 
   // Auto rating based on accumulated performance across all chars
-  const autoRating = (totalMistakes === 0 && hintsUsed === 0)  ? 'obvious'
-    : (hintsUsed <= 1 || totalMistakes <= 2)                   ? 'good'
-    :                                                             'barely';
+  const autoRating = (totalMistakes === 0 && hintsUsed === 0) ? 'easy'
+    : (hintsUsed <= 1 || totalMistakes <= 2)                  ? 'good'
+    :                                                            'barely';
 
   const finishCard = useCallback((rating) => {
     setTimeout(() => onResultRef.current(rating), 800);

@@ -399,7 +399,9 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
         if (len === 1) return true;
         return (entry.recall?.repetitions || 0) >= len;
       };
-      const pool = studied
+      // Unique hanzi pool — aim for cap/3 characters so varied sub-types fill the session
+      const uniqueCap = Math.max(8, Math.ceil(cap / 3));
+      const rawPool = studied
         .filter(v => !coreIds.has(v.id) && isEligible(v, srsMap[v.id]))
         .map(v => {
           const wCard = getSkillCard(srsMap[v.id], 'writing');
@@ -408,21 +410,119 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
           const weakSkillBonus = getWeakestSkill(v.id, srsMap) === 'writing' ? 1 : 0;
           return { v, complexity: complexityScore(v) - (isRadical ? 5 : 0), overdueDays, weakSkillBonus };
         })
-        .sort((a, b) => (b.weakSkillBonus - a.weakSkillBonus) || (a.complexity !== b.complexity ? a.complexity - b.complexity : b.overdueDays - a.overdueDays))
-        .slice(0, cap);
-      if (pool.length === 0) return null;
+        .sort((a, b) => (b.weakSkillBonus - a.weakSkillBonus) || (a.complexity !== b.complexity ? a.complexity - b.complexity : b.overdueDays - a.overdueDays));
 
-      // Deduplicate by hanzi — same character may appear across multiple vocab IDs (different meanings).
-      // Keep the highest-priority entry per unique hanzi; attach _allIds so all can be updated on rating.
-      const hanziSeen = new Map(); // hanzi → first (highest-priority) pool item
-      for (const item of pool) {
+      // Deduplicate by hanzi
+      const hanziSeen = new Map();
+      for (const item of rawPool) {
         if (!hanziSeen.has(item.v.hanzi)) hanziSeen.set(item.v.hanzi, item);
+        if (hanziSeen.size >= uniqueCap) break;
       }
-      const cards = [...hanziSeen.values()].map(item => {
+      if (hanziSeen.size === 0) return null;
+
+      const allRadNames = drillData?.radicalDefs ? Object.keys(drillData.radicalDefs) : [];
+      const cards = [];
+
+      for (const item of hanziSeen.values()) {
         const allIds = studied.filter(v => v.hanzi === item.v.hanzi).map(v => v.id);
-        return { ...item.v, _drillType: 'writing', _allIds: allIds };
-      });
-      return { skill: 'writing', mode: 'writing', cards };
+        const base = { ...item.v, _drillType: 'writing', _allIds: allIds };
+
+        // ── 1. Animate — always included ──────────────────────────────────────
+        cards.push({ ...base, _writingSubtype: 'animate' });
+
+        // ── 2. charPick — meaning/pinyin → tap correct hanzi ─────────────────
+        {
+          const hsk = item.v.hsk || 1;
+          const distractors = [];
+          // Prefer visually confusable chars
+          if (drillData?.confusableMap) {
+            for (const ch of item.v.hanzi) {
+              const confSet = drillData.confusableMap.get(ch);
+              if (confSet) {
+                for (const cf of confSet) {
+                  const match = studied.find(v => v.hanzi === cf);
+                  if (match && match.id !== item.v.id && !distractors.some(d => d.id === match.id)) distractors.push(match);
+                  if (distractors.length >= 3) break;
+                }
+              }
+              if (distractors.length >= 3) break;
+            }
+          }
+          // Fill remainder with same-length same-HSK studied words
+          if (distractors.length < 3) {
+            const fill = studied
+              .filter(v => v.id !== item.v.id && v.hanzi.length === item.v.hanzi.length && Math.abs((v.hsk || 1) - hsk) <= 1 && !distractors.some(d => d.id === v.id))
+              .sort(() => Math.random() - 0.5);
+            for (const p of fill) { distractors.push(p); if (distractors.length >= 3) break; }
+          }
+          if (distractors.length >= 3) {
+            cards.push({ ...base, _writingSubtype: 'charPick', _distractors: distractors.slice(0, 3) });
+          }
+        }
+
+        // ── 3. radicalSpot — hanzi shown → pick its radical component ─────────
+        if (drillData?.getRadicalsForChar && drillData?.radicalDefs) {
+          const radNames = drillData.getRadicalsForChar(item.v.hanzi[0]);
+          if (radNames?.length > 0) {
+            const targetName = radNames[Math.floor(Math.random() * radNames.length)];
+            const targetDef = drillData.radicalDefs[targetName];
+            if (targetDef) {
+              const wrongOpts = allRadNames
+                .filter(n => !radNames.includes(n))
+                .map(n => drillData.radicalDefs[n])
+                .filter(r => r && (r.form || r.hz))
+                .sort(() => Math.random() - 0.5)
+                .slice(0, 3)
+                .map(r => ({ ...r, _isCorrect: false }));
+              if (wrongOpts.length >= 3) {
+                const radicalOptions = [{ ...targetDef, _isCorrect: true }, ...wrongOpts].sort(() => Math.random() - 0.5);
+                cards.push({ ...base, _writingSubtype: 'radicalSpot', _radicalOptions: radicalOptions });
+              }
+            }
+          }
+        }
+
+        // ── 4. componentBuild — tap shuffled tiles to assemble the word ───────
+        {
+          let components = null;
+          // Multi-char words → constituent characters from WORD_BREAKDOWN
+          if (item.v.hanzi.length > 1 && drillData?.wordBreakdown?.[item.v.hanzi]) {
+            const wb = drillData.wordBreakdown[item.v.hanzi];
+            if (wb.length >= 2) components = wb.map(c => ({ char: c.char, meaning: c.meaning }));
+          }
+          // Single chars → radical components (need ≥2)
+          if (!components && item.v.hanzi.length === 1 && drillData?.getRadicalsForChar && drillData?.radicalDefs) {
+            const rn = drillData.getRadicalsForChar(item.v.hanzi[0]);
+            if (rn?.length >= 2) {
+              const comps = rn.map(n => drillData.radicalDefs[n]).filter(r => r && (r.form || r.hz)).map(r => ({ char: r.form || r.hz, meaning: r.meaning }));
+              if (comps.length >= 2) components = comps;
+            }
+          }
+          if (components) {
+            const correctSet = new Set(components.map(c => c.char));
+            // Build 2 decoys from radicals or studied single-char vocab
+            const decoys = [];
+            for (const rk of allRadNames.sort(() => Math.random() - 0.5)) {
+              const rd = drillData.radicalDefs[rk];
+              const ch = rd?.form || rd?.hz;
+              if (ch && !correctSet.has(ch) && !decoys.some(d => d.char === ch)) { decoys.push({ char: ch, meaning: rd.meaning, _isCorrect: false }); }
+              if (decoys.length >= 2) break;
+            }
+            if (decoys.length < 2) {
+              for (const sc of studied.filter(v => v.hanzi.length === 1 && !correctSet.has(v.hanzi)).sort(() => Math.random() - 0.5)) {
+                decoys.push({ char: sc.hanzi, meaning: sc.english?.split(/[,;]/)[0] || '', _isCorrect: false });
+                if (decoys.length >= 2) break;
+              }
+            }
+            const componentOptions = [...components.map(c => ({ ...c, _isCorrect: true })), ...decoys].sort(() => Math.random() - 0.5);
+            cards.push({ ...base, _writingSubtype: 'componentBuild', _components: components, _componentOptions: componentOptions });
+          }
+        }
+      }
+
+      // Shuffle and cap
+      const finalCards = cards.sort(() => Math.random() - 0.5).slice(0, cap);
+      return { skill: 'writing', mode: 'writing', cards: finalCards };
     }
 
     case 'phonetics': {
