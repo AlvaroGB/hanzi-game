@@ -65,10 +65,11 @@ export default function SkillRadarHome({
       display: 'flex',
       flexDirection: 'column',
       alignItems: 'center',
+      justifyContent: 'center',
       background: 'radial-gradient(ellipse at 50% 20%, #1f1510 0%, #0e0905 60%)',
       color: '#e8c868',
       fontFamily: "'Cinzel', serif",
-      padding: 'clamp(24px, 4vw, 56px) clamp(20px, 4vw, 64px) 56px',
+      padding: 'clamp(16px, 3vw, 48px) clamp(16px, 4vw, 64px) clamp(16px, 3vw, 48px)',
       boxSizing: 'border-box',
       overflowY: 'auto',
       WebkitOverflowScrolling: 'touch',
@@ -217,13 +218,13 @@ export default function SkillRadarHome({
                   onPointerEnter={() => !locked && setHoveredSkill(skill)}
                   onPointerLeave={() => setHoveredSkill(null)}
                 >
-                  {/* Hit area */}
-                  <rect x={x - 36} y={y - 22} width={72} height={60}
+                  {/* Hit area — wider to accommodate full skill names */}
+                  <rect x={x - 46} y={y - 22} width={92} height={60}
                     fill="transparent" style={{ pointerEvents: 'all' }} />
 
-                  {/* Hover bubble — centred on the three text lines */}
+                  {/* Hover bubble — wide enough for "recognition" (longest label) */}
                   {hov && !locked && (
-                    <rect x={x - 30} y={y - 22} width={60} height={46}
+                    <rect x={x - 42} y={y - 22} width={84} height={46}
                       rx={7}
                       fill={`${color}12`}
                       stroke={`${color}50`}

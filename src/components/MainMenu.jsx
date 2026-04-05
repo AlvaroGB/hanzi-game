@@ -376,15 +376,15 @@ export default function MainMenu({
           streak={streak}
           onSmartTrain={menuAction(() => {
             if (!canEndless) return;
-            // Holistic routing: let the skill profile decide the session type.
-            // Production skill maps to Forge drills (sentence construction);
-            // all other skills are served by Visions card drills.
+            // Route to the weakest skill's drill type so "Focus: X" actually opens X.
             const profile = computeSkillProfile(srsMap);
             const weakest = profile.weakestSkill;
             if (weakest === 'production' && canForge) {
-              launchForge(3); // spice 3 — balanced difficulty
+              launchForge(3);
+            } else if (weakest && weakest !== 'production') {
+              launchVisions(weakest); // focused session on the weakest skill
             } else {
-              launchVisions(null); // full smart mix across all Visions skills
+              launchVisions(null); // fallback: full smart mix when no clear weakest
             }
           })}
           onSkillTrain={menuAction((skillName) => {
@@ -393,10 +393,9 @@ export default function MainMenu({
             // Every other skill → focused Visions session for that skill.
             if (skillName === 'production') {
               if (canForge) {
-                launchForge(2); // spice 2 — slightly gentler for targeted production work
+                launchForge(2);
               } else {
-                // Not enough vocab yet — fall back to cloze/collocation in Visions
-                launchVisions(null);
+                launchVisions('recall'); // not enough vocab for Forge → recall drills
               }
             } else {
               launchVisions(skillName);
@@ -448,12 +447,8 @@ export default function MainMenu({
           background: 'linear-gradient(to top, rgba(14,9,5,0.7) 0%, transparent 100%)',
         }}
       >
-        {/* Left zone — Record */}
-        <button
-          onClick={menuAction(() => setGameState('stats'))}
-          className="transition-all hover:opacity-70 shrink-0"
-          style={{ fontSize: '11px', color: 'rgba(180,150,80,0.45)', background: 'none', border: 'none', cursor: 'pointer', padding: '4px 0', letterSpacing: '0.05em' }}
-        >戰績 Record</button>
+        {/* Left zone — spacer (Record removed from home view) */}
+        <div style={{ width: 60, flexShrink: 0 }} />
 
         {/* Centre zone — attribution + support */}
         <div className="flex-1 flex flex-col items-center gap-0.5">
@@ -486,58 +481,186 @@ export default function MainMenu({
         }}>{devToast}</div>
       )}
 
-      {/* How to Play overlay */}
+      {/* Guide overlay — 3 screens */}
       {howToPlayStep !== null && (() => {
-        const slides = [
-          { icon: '⚔️', title: 'Move & Jump', body: 'Swipe or use arrow keys to move your samurai. Jump over gaps and dodge enemies as you explore each stage — every stage introduces new vocabulary.' },
-          { icon: '📜', title: 'Collect Scrolls', body: 'Pick up glowing scrolls scattered across each stage. Each one teaches a new hanzi character with its pinyin and meaning — building your vocabulary word by word.' },
-          { icon: '🔥', title: 'Study & Attack', body: 'Before each stage, study your skill cards — each one is a word you\'ve learned. In combat, tap a skill to attack, or hold it down to charge a more powerful strike with a bigger blast radius.' },
-          { icon: '🛡️', title: 'Break Shields', body: 'From stage 2, enemies carry shields with Chinese characters. Tap the matching skill to break through, or hold the 🎤 button and say the word aloud in Chinese — speaking the character shatters the shield instantly!' },
-          /* BATTLE CRIES SLIDE DISABLED — remove comment to restore
-          { icon: '💬', title: 'Battle Cries', body: 'From stage 3, enemies shout Chinese phrases mid-combat. Read the phrase carefully, then defeat them — the last phrase they shouted is saved to your collection. Let them speak, study the sentence, then strike!' },
-          */
-          { icon: '📖', title: 'Vocabulary', body: 'Browse every word and phrase you\'ve collected. Tap any word to see example sentences with pinyin, listen to pronunciation, and track your mastery level.' },
-          { icon: '🔮', title: 'Visions', body: 'After studying 15+ words, unlock Visions — Anki-style flashcards with Smart Mix: Active Recall, Recognition, Listening, plus bonus drills like Sentence Cloze, Measure Words, Antonyms, and Grammar rules. Rate each card to update your SRS mastery.' },
-          { icon: '⚒', title: 'Forge', body: 'Once you\'ve studied 50+ words, unlock the Forge — practice combining words into sentences. Fill in blanks, arrange word tiles, pick translations, and learn Chinese grammar patterns — all using sentences built from words you\'ve already learned.' },
-          /* Tea House — hidden from feature list until re-enabled */
-          { icon: '🧠', title: 'Spaced Repetition', body: 'After each stage, rate how well you remembered each word. The game uses spaced repetition to prioritize words you find harder — so you review what you need most, right when you need it.' },
-        ];
-        const step = Math.min(howToPlayStep, slides.length - 1);
-        const s = slides[step];
-        const isLast = step === slides.length - 1;
+        const TOTAL = 3;
+        const step = Math.min(howToPlayStep, TOTAL - 1);
+
+        const screenStyle = {
+          display: 'flex', flexDirection: 'column', alignItems: 'center',
+          textAlign: 'center', width: '100%', maxWidth: 400,
+          animation: 'fadeInUp 0.3s ease-out',
+        };
+        const headStyle = {
+          fontFamily: 'Cinzel, serif', color: '#e8c868',
+          fontSize: 'clamp(22px, 5vw, 30px)', fontWeight: 700, margin: '0 0 12px',
+        };
+        const bodyStyle = {
+          fontSize: 'clamp(14px, 3.5vw, 17px)', color: '#b0a080',
+          lineHeight: 1.65, maxWidth: 340,
+        };
+
         return (
-          <div className="absolute inset-0 flex items-center justify-center z-50" style={{ background: 'rgba(20,12,8,0.85)', backdropFilter: 'blur(6px)' }} onClick={() => isLast ? setHowToPlayStep(null) : setHowToPlayStep(step + 1)}>
-            <div className="flex flex-col items-center text-center px-6 max-w-xs" onClick={e => e.stopPropagation()}>
-              {/* Progress dots */}
-              <div className="flex gap-1.5 mb-6">
-                {slides.map((_, i) => (
-                  <div key={i} className="rounded-full transition-all" style={{ width: i === step ? '16px' : '6px', height: '6px', background: i === step ? '#c8a050' : i < step ? '#8a7050' : '#3a3025' }} />
-                ))}
-              </div>
-              {/* Icon */}
-              <div className="text-4xl mb-3" style={{ animation: 'fadeIn 0.3s ease-out' }}>{s.icon}</div>
-              {/* Title */}
-              <h3 className="text-xl md:text-2xl font-bold mb-2 tracking-wide" style={{ color: '#e8c868', fontFamily: 'Cinzel, serif', animation: 'fadeIn 0.3s ease-out' }}>{s.title}</h3>
-              {/* Body */}
-              <p className="text-sm md:text-base leading-relaxed mb-8" style={{ color: '#b0a080', animation: 'fadeIn 0.3s ease-out 0.1s both' }}>{s.body}</p>
-              {/* Navigation */}
-              <div className="flex items-center gap-3">
+          <div
+            className="absolute inset-0 z-50 flex flex-col items-center justify-between"
+            style={{
+              background: 'rgba(10,7,4,0.92)', backdropFilter: 'blur(8px)',
+              padding: 'clamp(28px, 6vw, 56px) clamp(24px, 5vw, 48px) clamp(24px, 5vw, 40px)',
+              boxSizing: 'border-box',
+            }}
+            onClick={() => step < TOTAL - 1 ? setHowToPlayStep(step + 1) : setHowToPlayStep(null)}
+          >
+            {/* Progress dots */}
+            <div className="flex gap-2">
+              {Array.from({ length: TOTAL }).map((_, i) => (
+                <div key={i} className="rounded-full transition-all" style={{
+                  width: i === step ? 20 : 7, height: 7,
+                  background: i === step ? '#c8a050' : i < step ? '#7a6040' : '#2a1e12',
+                }} />
+              ))}
+            </div>
+
+            {/* Screen content */}
+            <div style={screenStyle} onClick={e => e.stopPropagation()}>
+              {step === 0 && (
+                <>
+                  <div style={{
+                    fontSize: 'clamp(80px, 22vw, 120px)', lineHeight: 1,
+                    color: '#e8c868', fontFamily: "'Noto Serif SC', serif",
+                    textShadow: '0 0 48px rgba(232,200,104,0.4)',
+                    marginBottom: 24,
+                  }}>好</div>
+                  <h2 style={headStyle}>You're going to remember this.</h2>
+                  <p style={bodyStyle}>
+                    Not just recognise it in a lesson.<br />
+                    Actually remember it — tomorrow, next week, next month.
+                  </p>
+                  <p style={{ ...bodyStyle, color: '#6a5a3a', marginTop: 16, fontSize: 'clamp(12px, 3vw, 14px)' }}>
+                    汉字侠 builds memory that lasts.
+                  </p>
+                </>
+              )}
+
+              {step === 1 && (
+                <>
+                  <h2 style={{ ...headStyle, marginBottom: 20 }}>A map of your memory.</h2>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, width: '100%', maxWidth: 340, marginBottom: 24 }}>
+                    {[
+                      { label: 'Recall',      color: '#d4a030', hanzi: '记' },
+                      { label: 'Recognition', color: '#34d399', hanzi: '识' },
+                      { label: 'Listening',   color: '#38bdf8', hanzi: '听' },
+                      { label: 'Output',      color: '#f87171', hanzi: '说' },
+                      { label: 'Phonetics',   color: '#a78bfa', hanzi: '音' },
+                      { label: 'Writing',     color: '#fb923c', hanzi: '写' },
+                    ].map(s => (
+                      <div key={s.label} style={{
+                        display: 'flex', flexDirection: 'column', alignItems: 'center',
+                        gap: 4, padding: '10px 6px',
+                        borderRadius: 10,
+                        background: `${s.color}0e`,
+                        border: `1px solid ${s.color}30`,
+                      }}>
+                        <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 22, color: s.color }}>{s.hanzi}</span>
+                        <span style={{ fontSize: 9, color: s.color, letterSpacing: '0.06em', textTransform: 'uppercase', fontFamily: 'Cinzel, serif' }}>{s.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <p style={bodyStyle}>
+                    Your brain stores a word in 6 different ways. Most apps only train one or two.
+                  </p>
+                  <p style={{ ...bodyStyle, color: '#7a6a52', marginTop: 10, fontSize: 'clamp(12px, 3vw, 14px)' }}>
+                    The radar shows where you're weak — and puts those words first.
+                  </p>
+                </>
+              )}
+
+              {step === 2 && (
+                <>
+                  <h2 style={headStyle}>Your first 5 minutes.</h2>
+                  <div style={{
+                    width: '100%', maxWidth: 300,
+                    background: 'rgba(200,160,80,0.06)', border: '1px solid rgba(200,160,80,0.2)',
+                    borderRadius: 14, padding: '20px 16px', marginBottom: 24,
+                    display: 'flex', flexDirection: 'column', gap: 10,
+                  }}>
+                    {[
+                      '15 words introduced',
+                      'Instant first drill session',
+                      'Your radar starts filling in',
+                    ].map((line, i) => (
+                      <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#c8a050', flexShrink: 0 }} />
+                        <span style={{ fontSize: 'clamp(13px, 3.5vw, 15px)', color: '#d4c4a0' }}>{line}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <p style={{ ...bodyStyle, marginBottom: 28 }}>
+                    Tap <strong style={{ color: '#e8c868' }}>Smart Train</strong> and go — the app guides you from there.
+                  </p>
+                  {canEndless ? (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setHowToPlayStep(null);
+                        // Launch Smart Train directly
+                        const profile = computeSkillProfile(srsMap);
+                        const weakest = profile.weakestSkill;
+                        if (weakest === 'production' && canForge) {
+                          launchForge(3);
+                        } else if (weakest && weakest !== 'production') {
+                          launchVisions(weakest);
+                        } else {
+                          launchVisions(null);
+                        }
+                      }}
+                      style={{
+                        background: 'linear-gradient(135deg, rgba(200,160,80,0.2), rgba(200,160,80,0.1))',
+                        border: '1px solid rgba(200,160,80,0.5)',
+                        borderRadius: 14, color: '#e8c868',
+                        fontSize: 'clamp(16px, 4vw, 20px)',
+                        padding: 'clamp(14px, 3vw, 20px) clamp(28px, 6vw, 48px)',
+                        cursor: 'pointer', letterSpacing: '0.06em',
+                        fontFamily: 'Cinzel, serif',
+                        boxShadow: '0 0 28px rgba(200,160,80,0.15)',
+                      }}
+                    >
+                      Start Training →
+                    </button>
+                  ) : (
+                    <button
+                      onClick={(e) => { e.stopPropagation(); setHowToPlayStep(null); }}
+                      style={{
+                        background: 'rgba(200,160,80,0.12)', border: '1px solid rgba(200,160,80,0.35)',
+                        borderRadius: 14, color: '#e8c868', fontSize: 'clamp(14px, 3.5vw, 18px)',
+                        padding: 'clamp(12px, 2.5vw, 16px) clamp(24px, 5vw, 40px)',
+                        cursor: 'pointer', letterSpacing: '0.05em', fontFamily: 'Cinzel, serif',
+                      }}
+                    >
+                      Got it →
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+
+            {/* Navigation */}
+            {step < TOTAL - 1 && (
+              <div className="flex items-center gap-3" onClick={e => e.stopPropagation()}>
                 {step > 0 && (
-                  <button onClick={(e) => { e.stopPropagation(); setHowToPlayStep(step - 1); }} className="px-3 py-1.5 rounded text-[11px]" style={{ background: '#3a2a1a', color: '#8a7a6a', border: '1px solid #4a3a2a' }}>
+                  <button onClick={() => setHowToPlayStep(step - 1)} className="text-xs px-4 py-2 rounded-lg" style={{ background: '#2a1a12', color: '#7a6a52', border: '1px solid #3a2a1a' }}>
                     ← Back
                   </button>
                 )}
-                <button onClick={(e) => { e.stopPropagation(); isLast ? setHowToPlayStep(null) : setHowToPlayStep(step + 1); }} className="px-5 py-1.5 rounded text-xs font-bold" style={{ background: isLast ? '#8a7050' : '#c8a050', color: '#1a1208' }}>
-                  {isLast ? 'Got it!' : 'Next →'}
+                <button onClick={() => setHowToPlayStep(step + 1)} className="text-xs font-bold px-6 py-2 rounded-lg" style={{ background: '#c8a050', color: '#1a1208' }}>
+                  Show me how →
                 </button>
               </div>
-              {/* Skip */}
-              {!isLast && (
-                <button onClick={(e) => { e.stopPropagation(); setHowToPlayStep(null); }} className="mt-4 text-[10px]" style={{ color: '#5a4a3a', background: 'none', border: 'none', padding: 0 }}>
-                  Skip
-                </button>
-              )}
-            </div>
+            )}
+            {step === TOTAL - 1 && (
+              <button onClick={() => setHowToPlayStep(null)} className="text-[10px]" style={{ color: '#4a3a2a', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
+                Skip for now
+              </button>
+            )}
           </div>
         );
       })()}
