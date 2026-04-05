@@ -370,22 +370,32 @@ export default function SkillRadarHome({
             <button
               onClick={onBrowseVocab}
               style={{
-                background: 'none',
-                border: 'none',
-                color: 'rgba(200,160,80,0.38)',
+                width: '100%',
+                padding: 'clamp(10px, 1.2vw, 16px) clamp(14px, 1.8vw, 22px)',
+                borderRadius: 10,
+                border: '1px solid rgba(200,140,40,0.28)',
+                background: 'rgba(200,140,40,0.07)',
+                color: 'rgba(232,200,104,0.82)',
                 fontFamily: "'Cinzel', serif",
                 fontSize: 'clamp(12px, 1.2vw, 15px)',
                 letterSpacing: '0.1em',
                 cursor: 'pointer',
-                padding: 0,
                 outline: 'none',
                 textTransform: 'uppercase',
-                transition: 'color 0.2s',
+                transition: 'background 0.18s, border-color 0.18s, color 0.18s',
               }}
-              onPointerEnter={e => { e.currentTarget.style.color = 'rgba(232,200,104,0.75)'; }}
-              onPointerLeave={e => { e.currentTarget.style.color = 'rgba(200,160,80,0.38)'; }}
+              onPointerEnter={e => {
+                e.currentTarget.style.background = 'rgba(200,140,40,0.14)';
+                e.currentTarget.style.borderColor = 'rgba(200,140,40,0.5)';
+                e.currentTarget.style.color = 'rgba(232,200,104,1)';
+              }}
+              onPointerLeave={e => {
+                e.currentTarget.style.background = 'rgba(200,140,40,0.07)';
+                e.currentTarget.style.borderColor = 'rgba(200,140,40,0.28)';
+                e.currentTarget.style.color = 'rgba(232,200,104,0.82)';
+              }}
             >
-              Browse Vocabulary
+              📖 Browse Vocabulary
             </button>
           )}
         </div>

@@ -405,14 +405,8 @@ export default function MainMenu({
           onBrowseVocab={menuAction(() => setGameState('vocabulary'))}
         />
 
-        {/* ── Support the Developer ── */}
-        <button
-          onClick={() => setShowExternalLinkConfirm(true)}
-          className="transition-all hover:opacity-60"
-          style={{ background: 'none', border: 'none', color: 'rgba(180,140,60,0.2)', fontSize: '10px', letterSpacing: '0.08em', cursor: 'pointer', padding: '2px 0', marginTop: '4px' }}
-        >
-          Support the Developer
-        </button>
+        {/* Bottom spacer — keeps content above the fixed footer bar */}
+        <div style={{ height: 'calc(52px + env(safe-area-inset-bottom, 0px))' }} />
 
         {/* External link confirmation modal */}
         {showExternalLinkConfirm && (
@@ -443,42 +437,54 @@ export default function MainMenu({
       </div>
 
 
-      {/* Bottom footer — attribution + Record link */}
-      <div className="absolute w-full text-center z-10 flex flex-col items-center gap-1" style={{ bottom: 'calc(8px + env(safe-area-inset-bottom, 0px))' }}>
-        <div className="flex items-center gap-3">
-          <button onClick={menuAction(() => setGameState('stats'))} className="transition-all hover:opacity-70" style={{ fontSize: '11px', color: 'rgba(180,150,80,0.35)', background: 'none', border: 'none', cursor: 'pointer', padding: '4px 8px', letterSpacing: '0.05em' }}>戰績 Record</button>
+      {/* Bottom bar — three-zone row: [Record | version + support | Guide] */}
+      <div
+        className="absolute w-full z-10 flex items-center"
+        style={{
+          bottom: 0,
+          left: 0,
+          right: 0,
+          padding: 'calc(8px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-right, 0px)) 8px calc(12px + env(safe-area-inset-left, 0px))',
+          background: 'linear-gradient(to top, rgba(14,9,5,0.7) 0%, transparent 100%)',
+        }}
+      >
+        {/* Left zone — Record */}
+        <button
+          onClick={menuAction(() => setGameState('stats'))}
+          className="transition-all hover:opacity-70 shrink-0"
+          style={{ fontSize: '11px', color: 'rgba(180,150,80,0.45)', background: 'none', border: 'none', cursor: 'pointer', padding: '4px 0', letterSpacing: '0.05em' }}
+        >戰績 Record</button>
+
+        {/* Centre zone — attribution + support */}
+        <div className="flex-1 flex flex-col items-center gap-0.5">
+          <p
+            style={{ fontSize: '9px', color: 'rgba(80,55,30,0.8)', letterSpacing: '0.1em', margin: 0, userSelect: 'none', WebkitUserSelect: 'none' }}
+            onMouseDown={startDevPress} onMouseUp={cancelDevPress} onMouseLeave={cancelDevPress}
+            onTouchStart={startDevPress} onTouchEnd={cancelDevPress} onTouchCancel={cancelDevPress}
+          >Accidental Learning • v0.7.2 • {BUILD_HASH}</p>
+          <button
+            onClick={() => setShowExternalLinkConfirm(true)}
+            className="transition-all hover:opacity-70"
+            style={{ background: 'none', border: 'none', color: 'rgba(180,140,60,0.35)', fontSize: '9px', letterSpacing: '0.07em', cursor: 'pointer', padding: 0 }}
+          >Support the Developer</button>
         </div>
-        <p
-          style={{ fontSize: '9px', color: '#3a2a1a', letterSpacing: '0.1em', userSelect: 'none', WebkitUserSelect: 'none' }}
-          onMouseDown={startDevPress} onMouseUp={cancelDevPress} onMouseLeave={cancelDevPress}
-          onTouchStart={startDevPress} onTouchEnd={cancelDevPress} onTouchCancel={cancelDevPress}
-        >Accidental Learning • v0.7.2 • {BUILD_HASH}</p>
-        {devToast && (
-          <div style={{
-            position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
-            background: 'rgba(20,12,8,0.95)', border: '1px solid rgba(200,160,80,0.5)',
-            color: '#d4c4a0', fontSize: '13px', padding: '10px 20px', borderRadius: '6px',
-            letterSpacing: '0.05em', pointerEvents: 'none', zIndex: 9999,
-          }}>{devToast}</div>
-        )}
+
+        {/* Right zone — Guide */}
+        <button
+          onClick={() => setHowToPlayStep(0)}
+          className="transition-all hover:opacity-70 shrink-0"
+          style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '11px', color: 'rgba(180,150,80,0.35)', letterSpacing: '0.06em', padding: '4px 0' }}
+        >Guide ?</button>
       </div>
 
-      {/* Guide link — bottom right corner */}
-      <button
-        onClick={() => setHowToPlayStep(0)}
-        className="absolute z-10 transition-all hover:opacity-70"
-        style={{
-          bottom: 'calc(10px + env(safe-area-inset-bottom, 0px))',
-          right: 'calc(14px + env(safe-area-inset-right, 0px))',
-          background: 'none',
-          border: 'none',
-          cursor: 'pointer',
-          fontSize: '11px',
-          color: 'rgba(180,150,80,0.3)',
-          letterSpacing: '0.06em',
-          padding: '4px 6px',
-        }}
-      >Guide ?</button>
+      {devToast && (
+        <div style={{
+          position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
+          background: 'rgba(20,12,8,0.95)', border: '1px solid rgba(200,160,80,0.5)',
+          color: '#d4c4a0', fontSize: '13px', padding: '10px 20px', borderRadius: '6px',
+          letterSpacing: '0.05em', pointerEvents: 'none', zIndex: 9999,
+        }}>{devToast}</div>
+      )}
 
       {/* How to Play overlay */}
       {howToPlayStep !== null && (() => {
