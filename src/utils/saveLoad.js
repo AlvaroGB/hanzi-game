@@ -34,7 +34,10 @@ export const saveGame = (stageNum, srsMap, stats, hskLevels) => {
   }
   // Cloud save (non-blocking)
   if (auth.currentUser) {
-    saveToCloud(auth.currentUser.uid, data).catch(e => console.warn('Cloud save failed:', e));
+    saveToCloud(auth.currentUser.uid, data).catch(e => {
+      console.warn('Cloud save failed:', e);
+      window.dispatchEvent(new CustomEvent('cloud-save-error'));
+    });
   }
 };
 

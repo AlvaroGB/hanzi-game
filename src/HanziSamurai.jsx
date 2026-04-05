@@ -3501,10 +3501,10 @@ export default function HanziSamurai() {
   const [vocabHskFilter, setVocabHskFilter] = useState(0); // 0=All, 1/2/3=specific HSK level
   const [voiceHeld, setVoiceHeld] = useState(false);
   voiceHeldSetter = setVoiceHeld; // expose to module-level speech functions
-  const [masterVolume, setMasterVolume] = useState(0.5);
-  const [musicVolume, setMusicVolume] = useState(0.35); // music sub-mix (0–1)
-  const [sfxVolume, setSfxVolume] = useState(1.0);      // sfx sub-mix: game sound effects (0–1)
-  const [voiceVolume, setVoiceVolume] = useState(1.0);  // voice sub-mix: spoken Chinese audio/TTS (0–1)
+  const [masterVolume, setMasterVolume] = useState(() => { try { const v = parseFloat(localStorage.getItem('hanzi_vol_master')); return isNaN(v) ? 0.5 : v; } catch { return 0.5; } });
+  const [musicVolume, setMusicVolume] = useState(() => { try { const v = parseFloat(localStorage.getItem('hanzi_vol_music')); return isNaN(v) ? 0.35 : v; } catch { return 0.35; } }); // music sub-mix (0–1)
+  const [sfxVolume, setSfxVolume] = useState(() => { try { const v = parseFloat(localStorage.getItem('hanzi_vol_sfx')); return isNaN(v) ? 1.0 : v; } catch { return 1.0; } });      // sfx sub-mix: game sound effects (0–1)
+  const [voiceVolume, setVoiceVolume] = useState(() => { try { const v = parseFloat(localStorage.getItem('hanzi_vol_voice')); return isNaN(v) ? 1.0 : v; } catch { return 1.0; } });  // voice sub-mix: spoken Chinese audio/TTS (0–1)
   const [musicMuted, setMusicMuted] = useState(false);
   const [swipeAnim, setSwipeAnim] = useState(null);     // null | 'exit-left' | 'exit-right' | 'enter-left' | 'enter-right'
   const swipeHintShown = useRef(false);
@@ -3617,6 +3617,16 @@ export default function HanziSamurai() {
     };
     window.addEventListener('save-error', handler);
     return () => window.removeEventListener('save-error', handler);
+  }, []);
+
+  // Cloud save error listener — show warning when Firestore sync fails
+  useEffect(() => {
+    const handler = () => {
+      setSaveWarning('Changes not saved to cloud — check your connection');
+      setTimeout(() => setSaveWarning(null), 6000);
+    };
+    window.addEventListener('cloud-save-error', handler);
+    return () => window.removeEventListener('cloud-save-error', handler);
   }, []);
 
   // Load cloud save once per session when auth resolves
@@ -3862,11 +3872,11 @@ export default function HanziSamurai() {
     };
   }, []);
 
-  // Sync volume
-  useEffect(() => { musicEngine.setVolume(masterVolume); }, [masterVolume]);
-  useEffect(() => { musicEngine.setMusicVolume(musicVolume); }, [musicVolume]);
-  useEffect(() => { musicEngine.setSfxVolume(sfxVolume); }, [sfxVolume]);
-  useEffect(() => { _speechVolScale = voiceVolume; }, [voiceVolume]);
+  // Sync volume — also persist to localStorage so sliders survive page reload
+  useEffect(() => { musicEngine.setVolume(masterVolume); try { localStorage.setItem('hanzi_vol_master', masterVolume); } catch {} }, [masterVolume]);
+  useEffect(() => { musicEngine.setMusicVolume(musicVolume); try { localStorage.setItem('hanzi_vol_music', musicVolume); } catch {} }, [musicVolume]);
+  useEffect(() => { musicEngine.setSfxVolume(sfxVolume); try { localStorage.setItem('hanzi_vol_sfx', sfxVolume); } catch {} }, [sfxVolume]);
+  useEffect(() => { _speechVolScale = voiceVolume; try { localStorage.setItem('hanzi_vol_voice', voiceVolume); } catch {} }, [voiceVolume]);
   useEffect(() => { musicEngine.setMuted(musicMuted); }, [musicMuted]);
 
   // Cleanup music on unmount
@@ -4052,11 +4062,16 @@ export default function HanziSamurai() {
       }
     };
     recalcDimensions();
+    // orientationchange fires before the browser has updated innerWidth/innerHeight,
+    // so delay by one tick to read the correct post-rotation dimensions.
+    const handleOrientationChange = () => setTimeout(recalcDimensions, 100);
     window.addEventListener('resize', recalcDimensions);
+    window.addEventListener('orientationchange', handleOrientationChange);
     document.addEventListener('fullscreenchange', recalcDimensions);
     document.addEventListener('webkitfullscreenchange', recalcDimensions);
     return () => {
       window.removeEventListener('resize', recalcDimensions);
+      window.removeEventListener('orientationchange', handleOrientationChange);
       document.removeEventListener('fullscreenchange', recalcDimensions);
       document.removeEventListener('webkitfullscreenchange', recalcDimensions);
     };

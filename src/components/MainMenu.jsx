@@ -193,6 +193,19 @@ export default function MainMenu({
     return batches;
   };
 
+  // ── Auth error state ──────────────────────────────────────────────────────
+  const [signInError, setSignInError] = useState(null);
+  const handleSignIn = (onSuccess) => {
+    setSignInError(null);
+    signInWithGoogle()
+      .then(() => { onSuccess?.(); })
+      .catch(e => {
+        console.warn('Sign-in failed:', e);
+        setSignInError('Sign-in failed. Please try again.');
+        setTimeout(() => setSignInError(null), 5000);
+      });
+  };
+
   // ── Dev unlock: long-press (3s) on version string ──────────────────────────
   const [devToast, setDevToast] = useState(null);
   const devTimerRef = useRef(null);
@@ -348,7 +361,8 @@ export default function MainMenu({
       ) : isGuest ? (
         <div className="absolute flex items-center gap-2 z-10" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', left: 'calc(12px + env(safe-area-inset-left, 0px))' }}>
           <span className="text-[10px]" style={{ color: '#6a5540' }}>Guest</span>
-          <button onClick={() => { setIsGuest(false); signInWithGoogle().then(() => setIsGuest(false)).catch(e => console.warn('Sign-in failed:', e)); }} className="text-[10px] hover:opacity-80" style={{ color: '#c8a050', padding: 0, border: 'none', background: 'transparent', borderRadius: 0, fontSize: '10px' }}>Sign in</button>
+          <button onClick={() => handleSignIn(() => setIsGuest(false))} className="text-[10px] hover:opacity-80" style={{ color: '#c8a050', padding: 0, border: 'none', background: 'transparent', borderRadius: 0, fontSize: '10px' }}>Sign in</button>
+          {signInError && <span className="text-[9px]" style={{ color: '#f87171' }}>{signInError}</span>}
         </div>
       ) : null}
 
@@ -675,9 +689,12 @@ export default function MainMenu({
                   <button onClick={() => { signOutUser(); setIsGuest(false); }} className="text-[10px]" style={{ color: '#7a6a52', padding: 0, background: 'none', border: 'none' }}>Sign out</button>
                 </div>
               ) : isGuest ? (
-                <div className="flex items-center justify-between">
-                  <span className="text-xs" style={{ color: '#7a6a52' }}>Playing as Guest</span>
-                  <button onClick={() => { setShowSettings(false); setIsGuest(false); signInWithGoogle().then(() => setIsGuest(false)).catch(e => console.warn('Sign-in failed:', e)); }} className="text-[10px]" style={{ color: '#c8a050', padding: 0, background: 'none', border: 'none' }}>Sign in with Google</button>
+                <div className="flex flex-col gap-1">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs" style={{ color: '#7a6a52' }}>Playing as Guest</span>
+                    <button onClick={() => handleSignIn(() => { setShowSettings(false); setIsGuest(false); })} className="text-[10px]" style={{ color: '#c8a050', padding: 0, background: 'none', border: 'none' }}>Sign in with Google</button>
+                  </div>
+                  {signInError && <p className="text-[9px]" style={{ color: '#f87171', margin: 0 }}>{signInError}</p>}
                 </div>
               ) : (
                 <span className="text-xs" style={{ color: '#6a5a42' }}>Not signed in</span>
