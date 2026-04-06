@@ -12,7 +12,7 @@ import { CONFUSABLE_MAP } from '../constants/confusables.js';
 import { selectSentenceExercises } from '../constants/sentenceForge.js';
 import { loadGame, saveGame, clearSave, defaultStats } from '../utils/saveLoad.js';
 import { getStreak, getDailyProgress } from '../utils/streak.js';
-import { getUserRole } from '../firebase.js';
+import { getUserRole, setUserRole } from '../firebase.js';
 import AudioSystem from '../systems/AudioSystem.js';
 import SkillRadarHome from './SkillRadarHome.jsx';
 import WordDiscovery from './WordDiscovery.jsx';
@@ -568,6 +568,25 @@ export default function MainMenu({
             className="transition-all hover:opacity-90"
             style={{ background: 'rgba(180,140,60,0.08)', border: '1px solid rgba(180,140,60,0.3)', borderRadius: 6, color: 'rgba(200,160,80,0.85)', fontSize: '11px', letterSpacing: '0.06em', cursor: 'pointer', padding: '4px 10px' }}
           >Support the Developer</button>
+          {user?.email === 'alvaro.mieres@gmail.com' && (
+            <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 5 }}>
+              <span style={{ fontSize: '8px', color: 'rgba(80,55,30,0.5)', letterSpacing: '0.1em' }}>DEBUG ROLE:</span>
+              {['teacher', 'student', null].map(role => (
+                <button key={String(role)}
+                  onClick={() => {
+                    setUserRole(user.uid, role, user.displayName || null);
+                    setUserRoleState(role);
+                  }}
+                  style={{
+                    fontSize: '8px', padding: '2px 6px', borderRadius: 4, cursor: 'pointer',
+                    background: userRole === role ? 'rgba(200,160,80,0.2)' : 'rgba(80,55,30,0.15)',
+                    border: `1px solid ${userRole === role ? 'rgba(200,160,80,0.4)' : 'rgba(80,55,30,0.25)'}`,
+                    color: userRole === role ? 'rgba(200,160,80,0.8)' : 'rgba(80,55,30,0.5)',
+                  }}
+                >{role === null ? 'Customer' : role.charAt(0).toUpperCase() + role.slice(1)}</button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
