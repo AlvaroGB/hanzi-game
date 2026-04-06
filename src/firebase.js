@@ -16,10 +16,6 @@ import {
   deleteDoc,
   collection,
   addDoc,
-  query,
-  where,
-  getDocs,
-  updateDoc,
 } from 'firebase/firestore';
 
 const firebaseConfig = {
@@ -100,64 +96,4 @@ export const deleteUserData = async () => {
   if (!user) throw new Error('Not signed in');
   await deleteCloudSave(user.uid).catch(() => {});
   await user.delete();
-};
-
-// ── Institutional: user roles ─────────────────────────────────────────────
-// users/{uid} → { role: 'teacher' | 'student' | null, displayName }
-export const getUserRole = async (uid) => {
-  const snap = await getDoc(doc(db, 'users', uid));
-  return snap.exists() ? (snap.data().role || null) : null;
-};
-
-export const setUserRole = (uid, role, displayName) =>
-  setDoc(doc(db, 'users', uid), { role, displayName }, { merge: true });
-
-// ── Institutional: classes ────────────────────────────────────────────────
-// classes/{classId} → { name, code, teacherId, curriculum, createdAt }
-const generateCode = () =>
-  Math.random().toString(36).toUpperCase().slice(2, 8);
-
-export const createClass = async (teacherId, name, curriculum = null) => {
-  const code = generateCode();
-  const ref = await addDoc(collection(db, 'classes'), {
-    name, code, teacherId, curriculum, createdAt: Date.now(),
-  });
-  return { id: ref.id, name, code, teacherId, curriculum };
-};
-
-export const getTeacherClasses = async (teacherId) => {
-  const q = query(collection(db, 'classes'), where('teacherId', '==', teacherId));
-  const snap = await getDocs(q);
-  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
-};
-
-export const setClassCurriculum = (classId, curriculum) =>
-  updateDoc(doc(db, 'classes', classId), { curriculum });
-
-export const getClassByCode = async (code) => {
-  const q = query(collection(db, 'classes'), where('code', '==', code.toUpperCase()));
-  const snap = await getDocs(q);
-  if (snap.empty) return null;
-  return { id: snap.docs[0].id, ...snap.docs[0].data() };
-};
-
-// ── Institutional: memberships ────────────────────────────────────────────
-// classMemberships/{uid}_{classId} → { uid, classId, displayName, joinedAt }
-export const joinClass = (uid, classId, displayName) =>
-  setDoc(doc(db, 'classMemberships', `${uid}_${classId}`), {
-    uid, classId, displayName, joinedAt: Date.now(),
-  });
-
-export const getClassMemberships = async (classId) => {
-  const q = query(collection(db, 'classMemberships'), where('classId', '==', classId));
-  const snap = await getDocs(q);
-  return snap.docs.map(d => d.data());
-};
-
-// ── Institutional: student progress ──────────────────────────────────────
-// Teachers read student saves (requires Firestore security rule:
-//   allow read: if request.auth.uid in getTeacherUidsForStudent(uid))
-export const getStudentSave = async (uid) => {
-  const snap = await getDoc(doc(db, 'saves', uid));
-  return snap.exists() ? snap.data() : null;
 };
