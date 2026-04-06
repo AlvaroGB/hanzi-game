@@ -93,7 +93,7 @@ export default function SkillRadarHome({
       background: 'radial-gradient(ellipse at 50% 20%, #2a1e10 0%, #18100a 60%)',
       color: '#e8c868',
       fontFamily: "'Cinzel', serif",
-      paddingTop: 'calc(env(safe-area-inset-top, 0px) + 8px)',
+      paddingTop: 'calc(env(safe-area-inset-top, 0px) + 20px)',
       paddingBottom: 'clamp(56px, 8vh, 90px)',
       paddingLeft: 'clamp(12px, 3vw, 64px)',
       paddingRight: 'clamp(12px, 3vw, 64px)',
@@ -454,10 +454,10 @@ export default function SkillRadarHome({
           {/* Streak Counter — below Browse Vocabulary */}
           {streak?.count > 0 && (
             <div style={{ marginTop: 'clamp(8px, 1vw, 14px)', textAlign: 'center' }}>
-              <span style={{ fontSize: 'clamp(11px, 1.05vw, 13px)', color: 'rgba(230,195,115,0.88)', fontFamily: "'Cinzel', serif", letterSpacing: '0.04em' }}>
+              <span style={{ fontSize: 'clamp(11px, 1.05vw, 13px)', color: 'rgba(255,255,255,0.9)', fontFamily: "'Cinzel', serif", letterSpacing: '0.04em' }}>
                 Streak:{' '}
               </span>
-              <span style={{ fontSize: 'clamp(11px, 1.05vw, 13px)', color: 'rgba(255,175,80,1.0)', fontFamily: "'Cinzel', serif", letterSpacing: '0.04em' }}>
+              <span style={{ fontSize: 'clamp(11px, 1.05vw, 13px)', color: '#ffaa44', fontFamily: "'Cinzel', serif", letterSpacing: '0.04em' }}>
                 🔥 {streak.count} {streak.count === 1 ? 'day' : 'days'}
               </span>
             </div>
