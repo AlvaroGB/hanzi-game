@@ -4004,13 +4004,17 @@ export default function HanziSamurai() {
     }
   }, [visionsResults.length, visionsCards.length, gameState]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Detect when Zhi Mang Xing font is loaded to prevent flash of unstyled text
+  // Detect when key fonts are loaded to prevent flash of unstyled text
   useEffect(() => {
     let cancelled = false;
     const done = () => { if (!cancelled) setFontReady(true); };
-    // Try explicit load first (most reliable)
+    // Wait for all three display fonts used on the title screen + review cards
     if (document.fonts && document.fonts.load) {
-      document.fonts.load('1em "Zhi Mang Xing"').then(done).catch(done);
+      Promise.all([
+        document.fonts.load('1em "Zhi Mang Xing"'),
+        document.fonts.load('700 1em "Noto Serif SC"'),
+        document.fonts.load('700 1em "Cinzel"'),
+      ]).then(done).catch(done);
     }
     // Also listen for all fonts ready
     if (document.fonts && document.fonts.ready) {
