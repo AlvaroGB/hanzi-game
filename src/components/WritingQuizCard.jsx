@@ -9,8 +9,8 @@ import { useState, useMemo } from 'react';
  *   componentBuild — see meaning + pinyin → tap component tiles in any order to assemble the word
  *
  * onResult: ('easy' | 'good' | 'barely') => void
- *   easy   → correct on first try (SRS rating 5)
- *   good   → correct after one wrong attempt (rating 4)
+ *   easy   → correct on first try (SRS rating 4 = Good)
+ *   good   → correct after one wrong attempt (rating 4 = Good)
  *   barely → gave up / revealed (rating 2)
  */
 export default function WritingQuizCard({ card, onResult }) {
