@@ -3,6 +3,7 @@
 // ============================================================
 import { HANZI_TO_IDS, VOCAB_BY_ID } from '../constants/vocabData.js';
 import { auth, saveToCloud, deleteCloudSave } from '../firebase';
+import { getDailyProgress } from './streak.js';
 
 export const SAVE_KEY = 'hanziSamurai_save';
 export const SAVE_VERSION = 7;
@@ -17,7 +18,8 @@ export const defaultStats = () => ({
 });
 
 export const saveGame = (stageNum, srsMap, stats, hskLevels) => {
-  const data = { version: SAVE_VERSION, stageNum, srsMap, stats: stats || defaultStats(), sentenceStats: { attempted: 0, correct: 0, streak: 0 }, chatStats: { messagesExchanged: 0, sessionsStarted: 0 }, grammarMap: {}, encounteredDialogues: [], hskLevels: hskLevels || null, timestamp: Date.now() };
+  const daily = getDailyProgress();
+  const data = { version: SAVE_VERSION, stageNum, srsMap, stats: stats || defaultStats(), sentenceStats: { attempted: 0, correct: 0, streak: 0 }, chatStats: { messagesExchanged: 0, sessionsStarted: 0 }, grammarMap: {}, encounteredDialogues: [], hskLevels: hskLevels || null, timestamp: Date.now(), weeklyMinutes: daily.minutes || 0 };
   // Preserve existing fields from current save
   try {
     const existing = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');

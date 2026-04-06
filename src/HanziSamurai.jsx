@@ -3513,7 +3513,7 @@ export default function HanziSamurai() {
   const [musicMuted, setMusicMuted] = useState(false);
   const [swipeAnim, setSwipeAnim] = useState(null);     // null | 'exit-left' | 'exit-right' | 'enter-left' | 'enter-right'
   const swipeHintShown = useRef(false);
-  const { user, authLoading } = useFirebaseAuth();
+  const { user, authLoading, userRole } = useFirebaseAuth();
   const { loadFromCloud } = useCloudSync();
   const [isGuest, setIsGuest] = useState(() => {
     // Auto-skip login when installed as PWA / TWA (Google Play)
@@ -8708,6 +8708,7 @@ export default function HanziSamurai() {
         hskLevels={hskLevels}
         user={user}
         isGuest={isGuest}
+        userRole={userRole}
         showSettings={showSettings}
         setShowSettings={setShowSettings}
         showNews={showNews}

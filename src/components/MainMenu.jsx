@@ -14,13 +14,15 @@ import { getStreak, getDailyProgress } from '../utils/streak.js';
 import AudioSystem from '../systems/AudioSystem.js';
 import SkillRadarHome from './SkillRadarHome.jsx';
 import WordDiscovery from './WordDiscovery.jsx';
+import TeacherDashboard from './TeacherDashboard.jsx';
+import JoinClass from './JoinClass.jsx';
 
 const BUILD_HASH = typeof __BUILD_HASH__ !== 'undefined' ? __BUILD_HASH__ : 'dev';
 import SlotCounter from './SlotCounter.jsx';
 
 export default function MainMenu({
   srsMap, stageNum, isEndless, hskLevels,
-  user, isGuest,
+  user, isGuest, userRole,
   showSettings, setShowSettings,
   showNews, setShowNews,
   isMobile, isPortrait, isTablet,
@@ -58,6 +60,8 @@ export default function MainMenu({
   const studiedWords = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
   const canEndless = studiedWords >= 1;
   const [showDiscovery, setShowDiscovery] = useState(false);
+  const [showTeacherDashboard, setShowTeacherDashboard] = useState(false);
+  const [showJoinClass, setShowJoinClass] = useState(false);
 
   // ── Retention loop ──
   const streak = getStreak();
@@ -886,6 +890,29 @@ export default function MainMenu({
               )}
             </div>
 
+            {/* Institutional: teacher dashboard / join class */}
+            {user && (
+              <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
+                {userRole === 'teacher' ? (
+                  <button
+                    onClick={() => { setShowSettings(false); setShowTeacherDashboard(true); }}
+                    className="text-[10px] lg:text-xs"
+                    style={{ color: '#c8a050', padding: 0, background: 'none', border: 'none' }}
+                  >
+                    📋 Teacher Dashboard
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => setShowJoinClass(true)}
+                    className="text-[10px] lg:text-xs"
+                    style={{ color: '#8a9a80', padding: 0, background: 'none', border: 'none' }}
+                  >
+                    Join a class
+                  </button>
+                )}
+              </div>
+            )}
+
             {/* New Game — opens a centered modal popup */}
             {savedGame && (
               <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
@@ -1080,6 +1107,16 @@ export default function MainMenu({
             </div>
           </div>
         </div>
+      )}
+
+      {/* Teacher Dashboard overlay */}
+      {showTeacherDashboard && (
+        <TeacherDashboard user={user} onClose={() => setShowTeacherDashboard(false)} />
+      )}
+
+      {/* Join Class overlay */}
+      {showJoinClass && (
+        <JoinClass user={user} onClose={() => setShowJoinClass(false)} />
       )}
     </div>
   );
