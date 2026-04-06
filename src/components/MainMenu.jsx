@@ -654,9 +654,9 @@ export default function MainMenu({
             className="transition-all"
             style={{
               background: 'rgba(200,160,60,0.08)',
-              border: '1px solid rgba(210,165,55,0.60)',
+              border: '1px solid rgba(200,160,60,0.60)',
               borderRadius: 20,
-              color: 'rgba(255,245,220,0.95)',
+              color: 'rgba(245,220,160,0.95)',
               fontSize: '11px',
               letterSpacing: '0.07em',
               cursor: 'pointer',
@@ -671,14 +671,14 @@ export default function MainMenu({
               e.currentTarget.style.color = '#fff';
             }}
             onPointerLeave={e => {
-              e.currentTarget.style.borderColor = 'rgba(210,165,55,0.60)';
+              e.currentTarget.style.borderColor = 'rgba(200,160,60,0.60)';
               e.currentTarget.style.background = 'rgba(200,160,60,0.08)';
-              e.currentTarget.style.color = 'rgba(255,245,220,0.95)';
+              e.currentTarget.style.color = 'rgba(245,220,160,0.95)';
             }}
           ><span style={{ fontSize: '12px' }}>☕</span> Support the Developer</button>
 
           <p
-            style={{ fontSize: '8px', color: 'rgba(180,140,80,0.60)', letterSpacing: '0.1em', margin: 0, userSelect: 'none', WebkitUserSelect: 'none' }}
+            style={{ fontSize: '8px', color: 'rgba(180,145,80,0.65)', letterSpacing: '0.1em', margin: 0, userSelect: 'none', WebkitUserSelect: 'none' }}
             onMouseDown={startDevPress} onMouseUp={cancelDevPress} onMouseLeave={cancelDevPress}
             onTouchStart={startDevPress} onTouchEnd={cancelDevPress} onTouchCancel={cancelDevPress}
           >Accidental Learning • v0.7.2 • {BUILD_HASH}</p>
@@ -697,7 +697,7 @@ export default function MainMenu({
                     fontSize: '7px', padding: '2px 6px', borderRadius: 4, cursor: 'pointer',
                     background: userRole === role ? 'rgba(200,160,80,0.25)' : 'rgba(100,70,30,0.18)',
                     border: `1px solid ${userRole === role ? 'rgba(220,180,80,0.65)' : 'rgba(160,120,60,0.40)'}`,
-                    color: userRole === role ? '#e8c84a' : 'rgba(255,255,255,0.75)',
+                    color: userRole === role ? 'rgba(248,200,80,1.0)' : 'rgba(255,255,255,0.75)',
                   }}
                 >{role === null ? 'Customer' : role.charAt(0).toUpperCase() + role.slice(1)}</button>
               ))}

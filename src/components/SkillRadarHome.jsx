@@ -166,7 +166,7 @@ export default function SkillRadarHome({
             {/* Grid rings */}
             {[0.33, 0.66, 1].map(pct => (
               <polygon key={pct} points={hexPoints(pct)}
-                fill="none" stroke="rgba(220,180,80,0.42)" strokeWidth={1} />
+                fill="none" stroke="rgba(200,160,80,0.30)" strokeWidth={1} />
             ))}
 
             {/* Axis lines */}
@@ -175,7 +175,7 @@ export default function SkillRadarHome({
               const hov = hoveredSkill === skill;
               return (
                 <line key={i} x1={CENTER} y1={CENTER} x2={x} y2={y}
-                  stroke={hov ? SKILL_COLORS[skill] : 'rgba(210,170,80,0.40)'}
+                  stroke={hov ? SKILL_COLORS[skill] : 'rgba(200,160,80,0.28)'}
                   strokeWidth={hov ? 2 : 1}
                   style={{ transition: 'stroke 0.15s' }}
                 />
@@ -184,8 +184,8 @@ export default function SkillRadarHome({
 
             {/* Data polygon */}
             <polygon points={polyStr}
-              fill="rgba(215,175,65,0.22)"
-              stroke="rgba(245,200,60,1.0)"
+              fill="rgba(200,160,80,0.22)"
+              stroke="rgba(200,160,80,1.0)"
               strokeWidth={2}
               strokeLinejoin="round"
               style={{
@@ -271,7 +271,7 @@ export default function SkillRadarHome({
                       fontFamily: "'Noto Serif SC', serif",
                       fontSize: hov ? 18 : 15,
                       fill: hov ? '#fff' : color,
-                      opacity: locked ? 0.55 : 1,
+                      opacity: locked ? 0.35 : (hov ? 1 : 0.95),
                       transition: 'opacity 0.15s, fill 0.15s',
                       pointerEvents: 'none',
                     }}
@@ -283,7 +283,7 @@ export default function SkillRadarHome({
                     style={{
                       fontFamily: "'Cinzel', serif",
                       fontSize: 8.5,
-                      fill: hov ? '#f5e898' : 'rgba(230,195,110,0.92)',
+                      fill: hov ? 'rgba(232,200,104,1.0)' : 'rgba(200,160,80,0.85)',
                       opacity: locked ? 0.65 : 1,
                       letterSpacing: '0.05em',
                       textTransform: 'uppercase',
@@ -298,7 +298,7 @@ export default function SkillRadarHome({
                     style={{
                       fontFamily: "'Cinzel', serif",
                       fontSize: hov ? 10 : 9,
-                      fill: locked ? 'rgba(190,155,85,0.70)' : (hov ? '#fff' : 'rgba(245,215,100,0.95)'),
+                      fill: locked ? 'rgba(140,110,60,0.35)' : (hov ? color : 'rgba(232,200,104,0.90)'),
                       transition: 'fill 0.15s',
                       pointerEvents: 'none',
                     }}
@@ -454,10 +454,10 @@ export default function SkillRadarHome({
           {/* Streak Counter — below Browse Vocabulary */}
           {streak?.count > 0 && (
             <div style={{ marginTop: 'clamp(8px, 1vw, 14px)', textAlign: 'center' }}>
-              <span style={{ fontSize: 'clamp(11px, 1.05vw, 13px)', color: 'rgba(255,255,255,0.9)', fontFamily: "'Cinzel', serif", letterSpacing: '0.04em' }}>
+              <span style={{ fontSize: 'clamp(11px, 1.05vw, 13px)', color: 'rgba(220,185,100,0.90)', fontFamily: "'Cinzel', serif", letterSpacing: '0.04em' }}>
                 Streak:{' '}
               </span>
-              <span style={{ fontSize: 'clamp(11px, 1.05vw, 13px)', color: '#ffaa44', fontFamily: "'Cinzel', serif", letterSpacing: '0.04em' }}>
+              <span style={{ fontSize: 'clamp(11px, 1.05vw, 13px)', color: 'rgba(255,160,60,1.0)', fontFamily: "'Cinzel', serif", letterSpacing: '0.04em' }}>
                 🔥 {streak.count} {streak.count === 1 ? 'day' : 'days'}
               </span>
             </div>
