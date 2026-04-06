@@ -1,414 +1,485 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
-  createClass, getTeacherClasses, setClassCurriculum,
-  getClassMemberships, getStudentSave, setUserRole,
-} from '../firebase';
+  collection, query, where, getDocs, addDoc, updateDoc,
+  doc, serverTimestamp, getDoc,
+} from 'firebase/firestore';
+import { db } from '../firebase';
 
-// ── Helpers ──────────────────────────────────────────────────────────────────
-
-const SKILL_LABELS = { recall: 'Recall', recognition: 'Recognition', listening: 'Listening', production: 'Production', phonetics: 'Phonetics' };
-const CURRICULUM_OPTIONS = [
-  { value: null,  label: 'None' },
-  { value: 'hsk1', label: 'HSK 1' },
-  { value: 'hsk2', label: 'HSK 2' },
-  { value: 'hsk3', label: 'HSK 3' },
+// ── Dummy demo data — shown when no real students have joined yet ──────────
+const DEMO_STUDENTS = [
+  {
+    uid: 'demo-1',
+    displayName: 'Li Wei',
+    email: 'liwei@demo.example',
+    hskLevel: 1,
+    wordsInMemory: 34,
+    weakestSkill: 'production',
+    studyMinutes: 47,
+    lastActive: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
+    isDemo: true,
+  },
+  {
+    uid: 'demo-2',
+    displayName: 'Maria Santos',
+    email: 'maria@demo.example',
+    hskLevel: 2,
+    wordsInMemory: 112,
+    weakestSkill: 'phonetics',
+    studyMinutes: 183,
+    lastActive: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
+    isDemo: true,
+  },
+  {
+    uid: 'demo-3',
+    displayName: 'James Park',
+    email: 'james@demo.example',
+    hskLevel: 1,
+    wordsInMemory: 8,
+    weakestSkill: 'recall',
+    studyMinutes: 12,
+    lastActive: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
+    isDemo: true,
+  },
 ];
-const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
-function parseStudentSave(save, displayName) {
-  if (!save) return { displayName, wordsInMemory: 0, studyMinutesThisWeek: 0, weakestSkill: '—', lastActive: null };
-  const srsMap = save.srsMap || {};
-
-  let wordsInMemory = 0;
-  const skillTotals = { recall: 0, recognition: 0, listening: 0 };
-  const skillCounts = { recall: 0, recognition: 0, listening: 0 };
-
-  for (const entry of Object.values(srsMap)) {
-    if (!entry || entry.lastSeen <= 0) continue;
-    let inMemory = false;
-    for (const sk of ['recall', 'recognition', 'listening']) {
-      const card = entry[sk];
-      if (!card) continue;
-      if ((card.interval || 0) > 0) inMemory = true;
-      skillTotals[sk] += card.easeFactor || 2.5;
-      skillCounts[sk] += 1;
-    }
-    if (inMemory) wordsInMemory++;
-  }
-
-  let weakestSkill = '—';
-  let lowestEase = Infinity;
-  for (const sk of ['recall', 'recognition', 'listening']) {
-    if (skillCounts[sk] === 0) continue;
-    const avg = skillTotals[sk] / skillCounts[sk];
-    if (avg < lowestEase) { lowestEase = avg; weakestSkill = SKILL_LABELS[sk]; }
-  }
-
-  return {
-    displayName,
-    wordsInMemory,
-    studyMinutesThisWeek: save.weeklyMinutes || 0,
-    weakestSkill,
-    lastActive: save.timestamp ? new Date(save.timestamp) : null,
-  };
-}
-
-function formatDate(date) {
-  if (!date) return '—';
-  const diff = Date.now() - date.getTime();
-  if (diff < 60000) return 'just now';
-  if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
-  if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
-  if (diff < ONE_WEEK_MS) return `${Math.floor(diff / 86400000)}d ago`;
-  return date.toLocaleDateString();
-}
-
-function exportCSV(rows, className) {
-  const header = ['Name', 'Study Min (week)', 'Words in Memory', 'Weakest Skill', 'Last Active'];
-  const lines = [header, ...rows.map(r => [
-    r.displayName,
-    r.studyMinutesThisWeek,
-    r.wordsInMemory,
-    r.weakestSkill,
-    r.lastActive ? r.lastActive.toISOString() : '',
-  ])].map(cols => cols.map(c => `"${String(c).replace(/"/g, '""')}"`).join(','));
-  const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${className.replace(/\s+/g, '_')}_students.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
-// ── Styles ────────────────────────────────────────────────────────────────────
-
-const S = {
-  overlay: {
-    position: 'fixed', inset: 0, zIndex: 9000, overflow: 'auto',
-    background: 'rgba(8,4,2,0.92)', backdropFilter: 'blur(8px)',
-    display: 'flex', flexDirection: 'column', alignItems: 'center',
-    paddingTop: 'env(safe-area-inset-top, 0px)',
-    paddingBottom: 'env(safe-area-inset-bottom, 0px)',
-  },
-  page: {
-    width: '100%', maxWidth: 900, padding: '20px 16px 40px',
-    boxSizing: 'border-box',
-  },
-  header: {
-    display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-    marginBottom: 24,
-  },
-  title: {
-    fontFamily: "'Cinzel', serif", color: '#c8a050',
-    fontSize: 18, fontWeight: 700, margin: 0, letterSpacing: '0.06em',
-  },
-  closeBtn: {
-    background: 'none', border: 'none', color: '#7a6a52',
-    fontSize: 18, cursor: 'pointer', padding: 4,
-  },
-  sectionTitle: {
-    fontFamily: "'Cinzel', serif", color: '#9a8a6a',
-    fontSize: 12, fontWeight: 700, letterSpacing: '0.1em',
-    textTransform: 'uppercase', margin: '0 0 12px',
-  },
-  card: {
-    background: '#1a1008', border: '1px solid #3a2a1a', borderRadius: 12,
-    padding: '16px 18px', marginBottom: 16,
-  },
-  classRow: {
-    display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between',
-    gap: 16, flexWrap: 'wrap',
-  },
-  codeBig: {
-    fontFamily: 'monospace', fontSize: 28, fontWeight: 700,
-    color: '#c8a050', letterSpacing: '0.15em', cursor: 'pointer',
-    userSelect: 'all',
-  },
-  codeHint: { fontSize: 10, color: '#5a4a38', marginTop: 2 },
-  pill: (active) => ({
-    display: 'inline-block', padding: '2px 10px', borderRadius: 999,
-    fontSize: 11, fontWeight: 600,
-    background: active ? 'rgba(200,160,80,0.15)' : 'rgba(42,28,14,0.5)',
-    color: active ? '#c8a050' : '#5a4a38',
-    border: `1px solid ${active ? 'rgba(200,160,80,0.3)' : '#2a1a0a'}`,
-    cursor: 'pointer', transition: 'all 0.15s',
-  }),
-  inputSmall: {
-    background: '#0f0a06', color: '#f0e6d3', border: '1px solid #3a2a1a',
-    borderRadius: 6, padding: '6px 10px', fontSize: 13, outline: 'none',
-    boxSizing: 'border-box',
-  },
-  btnPrimary: {
-    background: '#7c5c28', color: '#f5e6d0', border: 'none',
-    borderRadius: 8, padding: '8px 16px', fontSize: 12, fontWeight: 700,
-    fontFamily: "'Cinzel', serif", letterSpacing: '0.05em',
-    cursor: 'pointer', transition: 'opacity 0.15s',
-  },
-  btnGhost: {
-    background: 'none', color: '#8a7a62', border: '1px solid #3a2a1a',
-    borderRadius: 8, padding: '6px 12px', fontSize: 11,
-    cursor: 'pointer', transition: 'opacity 0.15s',
-  },
-  table: {
-    width: '100%', borderCollapse: 'collapse', fontSize: 13,
-  },
-  th: {
-    textAlign: 'left', padding: '8px 10px', fontSize: 11,
-    color: '#7a6a52', fontWeight: 600, letterSpacing: '0.04em',
-    borderBottom: '1px solid #2a1a0a', cursor: 'pointer', userSelect: 'none',
-    whiteSpace: 'nowrap',
-  },
-  td: {
-    padding: '9px 10px', color: '#d4c4a0',
-    borderBottom: '1px solid #1e1408', verticalAlign: 'middle',
-  },
-  emptyNote: { fontSize: 13, color: '#5a4a38', margin: '12px 0 0' },
+const SKILL_LABELS = {
+  recall: 'Recall', recognition: 'Recognition', listening: 'Listening',
+  production: 'Speaking', phonetics: 'Phonetics', writing: 'Writing',
 };
 
-// ── Sub-component: students table ────────────────────────────────────────────
-
-function StudentsTable({ students, loading, className }) {
-  const [sortKey, setSortKey] = useState('displayName');
-  const [sortAsc, setSortAsc] = useState(true);
-
-  const sorted = useMemo(() => {
-    const arr = [...students];
-    arr.sort((a, b) => {
-      let av = a[sortKey], bv = b[sortKey];
-      if (av instanceof Date) av = av.getTime();
-      if (bv instanceof Date) bv = bv.getTime();
-      if (av == null) av = sortAsc ? Infinity : -Infinity;
-      if (bv == null) bv = sortAsc ? Infinity : -Infinity;
-      if (typeof av === 'string') return sortAsc ? av.localeCompare(bv) : bv.localeCompare(av);
-      return sortAsc ? av - bv : bv - av;
-    });
-    return arr;
-  }, [students, sortKey, sortAsc]);
-
-  const handleSort = (key) => {
-    if (key === sortKey) setSortAsc(a => !a);
-    else { setSortKey(key); setSortAsc(true); }
-  };
-
-  const cols = [
-    { key: 'displayName', label: 'Name' },
-    { key: 'studyMinutesThisWeek', label: 'Min this week' },
-    { key: 'wordsInMemory', label: 'Words in memory' },
-    { key: 'weakestSkill', label: 'Weakest skill' },
-    { key: 'lastActive', label: 'Last active' },
-  ];
-
-  if (loading) return <p style={{ fontSize: 13, color: '#5a4a38', marginTop: 12 }}>Loading students…</p>;
-  if (!students.length) return <p style={S.emptyNote}>No students yet — share the join code above.</p>;
-
-  return (
-    <>
-      <div style={{ overflowX: 'auto', marginTop: 8 }}>
-        <table style={S.table}>
-          <thead>
-            <tr>
-              {cols.map(c => (
-                <th key={c.key} style={S.th} onClick={() => handleSort(c.key)}>
-                  {c.label}{sortKey === c.key ? (sortAsc ? ' ↑' : ' ↓') : ''}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {sorted.map((s, i) => (
-              <tr key={i} style={{ background: i % 2 === 0 ? 'transparent' : 'rgba(255,255,255,0.015)' }}>
-                <td style={S.td}>{s.displayName}</td>
-                <td style={S.td}>{s.studyMinutesThisWeek ?? '—'}</td>
-                <td style={S.td}>{s.wordsInMemory}</td>
-                <td style={S.td}>{s.weakestSkill}</td>
-                <td style={{ ...S.td, color: '#7a6a52' }}>{formatDate(s.lastActive)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <div style={{ marginTop: 12, display: 'flex', justifyContent: 'flex-end' }}>
-        <button style={S.btnGhost} onClick={() => exportCSV(sorted, className)}>
-          ↓ Export CSV
-        </button>
-      </div>
-    </>
-  );
+function generateJoinCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  return code;
 }
 
-// ── Main component ────────────────────────────────────────────────────────────
+function computeStudentStats(srsData) {
+  if (!srsData || typeof srsData !== 'object') {
+    return { wordsInMemory: 0, weakestSkill: 'recall', studyMinutes: 0, lastActive: null, hskLevel: 1 };
+  }
+  const entries = Object.values(srsData);
+  const SKILLS = ['recall', 'recognition', 'listening', 'production', 'phonetics', 'writing'];
 
-export default function TeacherDashboard({ user, onClose, onRoleGranted }) {
-  const [classes, setClasses] = useState([]);
-  const [classesLoading, setClassesLoading] = useState(true);
-  const [selectedClass, setSelectedClass] = useState(null);
+  let wordsInMemory = 0;
+  let lastSeen = 0;
+  const skillTotals = {};
+  const skillCounts = {};
+  SKILLS.forEach(sk => { skillTotals[sk] = 0; skillCounts[sk] = 0; });
+
+  for (const entry of entries) {
+    if (!entry || typeof entry !== 'object') continue;
+    const anyLastSeen = Math.max(
+      entry.recall?.lastSeen || 0,
+      entry.recognition?.lastSeen || 0,
+      entry.listening?.lastSeen || 0,
+    );
+    if (anyLastSeen > 0) wordsInMemory++;
+    if (anyLastSeen > lastSeen) lastSeen = anyLastSeen;
+
+    for (const sk of SKILLS) {
+      const card = entry[sk];
+      if (card && typeof card.interval === 'number' && card.repetitions > 0) {
+        skillTotals[sk] += card.interval;
+        skillCounts[sk]++;
+      }
+    }
+  }
+
+  // Weakest = skill with lowest average interval (most needs work)
+  let weakestSkill = 'recall';
+  let minAvg = Infinity;
+  for (const sk of SKILLS) {
+    if (skillCounts[sk] === 0) { weakestSkill = sk; minAvg = -1; break; }
+    const avg = skillTotals[sk] / skillCounts[sk];
+    if (avg < minAvg) { minAvg = avg; weakestSkill = sk; }
+  }
+
+  // Rough study time: sum of repetitions × 1 min per rep
+  const totalReps = SKILLS.reduce((sum, sk) => sum + (skillCounts[sk] || 0), 0);
+  const studyMinutes = Math.round(totalReps * 1.2);
+
+  return {
+    wordsInMemory,
+    weakestSkill,
+    studyMinutes,
+    lastActive: lastSeen > 0 ? new Date(lastSeen) : null,
+    hskLevel: 1,
+  };
+}
+
+function formatLastActive(date) {
+  if (!date) return 'Never';
+  const diffMs = Date.now() - date.getTime();
+  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+  if (diffDays === 0) return 'Today';
+  if (diffDays === 1) return 'Yesterday';
+  if (diffDays < 7) return `${diffDays}d ago`;
+  if (diffDays < 30) return `${Math.floor(diffDays / 7)}w ago`;
+  return `${Math.floor(diffDays / 30)}mo ago`;
+}
+
+export default function TeacherDashboard({ user, onBack }) {
+  const [classDoc, setClassDoc] = useState(null);
   const [students, setStudents] = useState([]);
-  const [studentsLoading, setStudentsLoading] = useState(false);
-  const [copied, setCopied] = useState(null);
-
-  // Create class
-  const [showCreate, setShowCreate] = useState(false);
-  const [newClassName, setNewClassName] = useState('');
+  const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
+  const [className, setClassName] = useState('My Class');
+  const [copyToast, setCopyToast] = useState(false);
+  const [updatingHsk, setUpdatingHsk] = useState(false);
+  const isDemoData = students.length > 0 && students[0].isDemo;
 
-  // Load teacher's classes
-  useEffect(() => {
-    if (!user) return;
-    setClassesLoading(true);
-    getTeacherClasses(user.uid)
-      .then(cls => { setClasses(cls); setClassesLoading(false); })
-      .catch(() => setClassesLoading(false));
-  }, [user]);
+  // ── Load class + students ──────────────────────────────────────────────────
+  const loadData = useCallback(async () => {
+    if (!user?.uid) return;
+    setLoading(true);
+    try {
+      // Find class owned by this teacher
+      const classQ = query(collection(db, 'classes'), where('ownerUid', '==', user.uid));
+      const classSnap = await getDocs(classQ);
 
-  // Load students when a class is selected
-  useEffect(() => {
-    if (!selectedClass) return;
-    setStudentsLoading(true);
-    setStudents([]);
-    getClassMemberships(selectedClass.id).then(async (members) => {
-      const rows = await Promise.all(members.map(async (m) => {
-        const save = await getStudentSave(m.uid).catch(() => null);
-        return parseStudentSave(save, m.displayName || m.uid);
-      }));
-      setStudents(rows);
-      setStudentsLoading(false);
-    }).catch(() => setStudentsLoading(false));
-  }, [selectedClass]);
+      if (classSnap.empty) {
+        setClassDoc(null);
+        setStudents(DEMO_STUDENTS);
+        setLoading(false);
+        return;
+      }
 
-  const handleCreate = useCallback(async () => {
-    if (!newClassName.trim() || !user) return;
+      const classData = { id: classSnap.docs[0].id, ...classSnap.docs[0].data() };
+      setClassDoc(classData);
+
+      // Load memberships
+      const memberQ = query(collection(db, 'classMemberships'), where('classId', '==', classData.id));
+      const memberSnap = await getDocs(memberQ);
+
+      if (memberSnap.empty) {
+        setStudents(DEMO_STUDENTS);
+        setLoading(false);
+        return;
+      }
+
+      // Load each student's user doc
+      const studentList = await Promise.all(
+        memberSnap.docs.map(async (memberDoc) => {
+          const m = memberDoc.data();
+          try {
+            const userSnap = await getDoc(doc(db, 'users', m.userId));
+            if (!userSnap.exists()) return null;
+            const userData = userSnap.data();
+            const stats = computeStudentStats(userData.srsData);
+            return {
+              uid: m.userId,
+              displayName: userData.displayName || 'Unknown',
+              email: userData.email || '',
+              joinedAt: m.joinedAt,
+              ...stats,
+            };
+          } catch {
+            return null;
+          }
+        })
+      );
+
+      const validStudents = studentList.filter(Boolean);
+      setStudents(validStudents.length > 0 ? validStudents : DEMO_STUDENTS);
+    } catch (err) {
+      console.error('TeacherDashboard load error:', err);
+      setStudents(DEMO_STUDENTS);
+    }
+    setLoading(false);
+  }, [user?.uid]);
+
+  useEffect(() => { loadData(); }, [loadData]);
+
+  // ── Create class ──────────────────────────────────────────────────────────
+  const handleCreateClass = async () => {
+    if (!user?.uid || creating) return;
     setCreating(true);
     try {
-      const cls = await createClass(user.uid, newClassName.trim());
-      const isFirstClass = classes.length === 0;
-      setClasses(prev => [...prev, { ...cls, studentCount: 0 }]);
-      setNewClassName('');
-      setShowCreate(false);
-      // On first class creation, promote this user to teacher role
-      if (isFirstClass) {
-        await setUserRole(user.uid, 'teacher', user.displayName || user.email || null);
-        if (onRoleGranted) onRoleGranted('teacher');
-      }
-    } catch (e) {
-      console.warn('createClass error:', e);
-    } finally {
-      setCreating(false);
+      const joinCode = generateJoinCode();
+      const newClass = {
+        ownerUid: user.uid,
+        name: className.trim() || 'My Class',
+        joinCode,
+        hskLevel: 1,
+        createdAt: serverTimestamp(),
+      };
+      const ref = await addDoc(collection(db, 'classes'), newClass);
+      setClassDoc({ id: ref.id, ...newClass, joinCode });
+      setStudents(DEMO_STUDENTS);
+    } catch (err) {
+      console.error('Create class error:', err);
     }
-  }, [newClassName, user, classes, onRoleGranted]);
+    setCreating(false);
+  };
 
-  const handleCurriculumChange = useCallback(async (classId, value) => {
-    const curriculum = value === '' ? null : value;
+  // ── Copy join code ────────────────────────────────────────────────────────
+  const handleCopy = () => {
+    if (!classDoc?.joinCode) return;
+    navigator.clipboard.writeText(classDoc.joinCode).then(() => {
+      setCopyToast(true);
+      setTimeout(() => setCopyToast(false), 2000);
+    }).catch(() => {
+      // fallback: select text
+    });
+  };
+
+  // ── Export CSV ────────────────────────────────────────────────────────────
+  const handleExportCSV = () => {
+    const rows = [
+      ['Name', 'Email', 'HSK Level', 'Words in Memory', 'Weakest Skill', 'Study Time (min)', 'Last Active'],
+      ...students.map(s => [
+        s.displayName,
+        s.email,
+        s.hskLevel,
+        s.wordsInMemory,
+        SKILL_LABELS[s.weakestSkill] || s.weakestSkill,
+        s.studyMinutes,
+        s.lastActive ? formatLastActive(s.lastActive) : 'Never',
+      ]),
+    ];
+    const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${classDoc?.name || 'class'}-students.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  // ── HSK lock update ───────────────────────────────────────────────────────
+  const handleHskChange = async (level) => {
+    if (!classDoc?.id || updatingHsk) return;
+    setUpdatingHsk(true);
     try {
-      await setClassCurriculum(classId, curriculum);
-      setClasses(prev => prev.map(c => c.id === classId ? { ...c, curriculum } : c));
-      if (selectedClass?.id === classId) setSelectedClass(prev => ({ ...prev, curriculum }));
-    } catch (e) {
-      console.warn('setClassCurriculum error:', e);
+      await updateDoc(doc(db, 'classes', classDoc.id), { hskLevel: level });
+      setClassDoc(prev => ({ ...prev, hskLevel: level }));
+    } catch (err) {
+      console.error('HSK update error:', err);
     }
-  }, [selectedClass]);
+    setUpdatingHsk(false);
+  };
 
-  const copyCode = (code, classId) => {
-    navigator.clipboard?.writeText(code).catch(() => {});
-    setCopied(classId);
-    setTimeout(() => setCopied(null), 1800);
+  // ── Styles ────────────────────────────────────────────────────────────────
+  const panel = {
+    background: 'linear-gradient(160deg, #1a1208 0%, #0e0a06 100%)',
+    border: '1px solid rgba(200,160,80,0.18)',
+    borderRadius: 14,
+    padding: '16px 18px',
+    marginBottom: 14,
   };
 
   return (
-    <div style={S.overlay}>
-      <div style={S.page}>
-        {/* Header */}
-        <div style={S.header}>
-          <p style={S.title}>Teacher Dashboard</p>
-          <button style={S.closeBtn} onClick={onClose}>✕</button>
-        </div>
-
-        {/* My Classes */}
-        <div style={{ marginBottom: 32 }}>
-          <p style={S.sectionTitle}>My Classes</p>
-          {classesLoading && <p style={S.emptyNote}>Loading…</p>}
-
-          {classes.map(cls => (
-            <div
-              key={cls.id}
-              style={{
-                ...S.card,
-                borderColor: selectedClass?.id === cls.id ? 'rgba(200,160,80,0.4)' : '#3a2a1a',
-                cursor: 'pointer',
-              }}
-              onClick={() => setSelectedClass(cls.id === selectedClass?.id ? null : cls)}
-            >
-              <div style={S.classRow}>
-                {/* Left: name + code */}
-                <div>
-                  <p style={{ margin: '0 0 6px', color: '#d4c4a0', fontWeight: 600, fontSize: 15 }}>{cls.name}</p>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={S.codeBig} title="Click to copy" onClick={e => { e.stopPropagation(); copyCode(cls.code, cls.id); }}>
-                      {cls.code}
-                    </span>
-                    <button
-                      style={{ ...S.btnGhost, padding: '3px 10px', fontSize: 11 }}
-                      onClick={e => { e.stopPropagation(); copyCode(cls.code, cls.id); }}
-                    >
-                      {copied === cls.id ? '✓ Copied' : 'Copy'}
-                    </button>
-                  </div>
-                  <p style={S.codeHint}>Share this code with students</p>
-                </div>
-
-                {/* Right: curriculum picker */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-end' }} onClick={e => e.stopPropagation()}>
-                  <label style={{ fontSize: 11, color: '#7a6a52' }}>Curriculum</label>
-                  <select
-                    style={{ ...S.inputSmall, minWidth: 110 }}
-                    value={cls.curriculum ?? ''}
-                    onChange={e => handleCurriculumChange(cls.id, e.target.value)}
-                  >
-                    {CURRICULUM_OPTIONS.map(o => (
-                      <option key={String(o.value)} value={o.value ?? ''}>{o.label}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            </div>
-          ))}
-
-          {/* Create class */}
-          {showCreate ? (
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 8 }}>
-              <input
-                style={{ ...S.inputSmall, flex: 1 }}
-                placeholder="Class name…"
-                value={newClassName}
-                autoFocus
-                onChange={e => setNewClassName(e.target.value)}
-                onKeyDown={e => { if (e.key === 'Enter') handleCreate(); if (e.key === 'Escape') setShowCreate(false); }}
-              />
-              <button style={{ ...S.btnPrimary, opacity: creating ? 0.6 : 1 }} onClick={handleCreate} disabled={creating || !newClassName.trim()}>
-                {creating ? '…' : 'Create'}
-              </button>
-              <button style={S.btnGhost} onClick={() => { setShowCreate(false); setNewClassName(''); }}>Cancel</button>
-            </div>
-          ) : (
-            <button style={{ ...S.btnGhost, marginTop: 8 }} onClick={() => setShowCreate(true)}>
-              + Create class
-            </button>
+    <div style={{
+      minHeight: '100dvh',
+      background: '#0e0905',
+      color: '#d4c4a0',
+      fontFamily: "'Cinzel', serif",
+      padding: 'clamp(16px, 3vw, 40px) clamp(16px, 4vw, 48px)',
+      boxSizing: 'border-box',
+    }}>
+      {/* Header */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
+        <button
+          onClick={onBack}
+          style={{ background: 'none', border: 'none', color: '#7a6a52', cursor: 'pointer', fontSize: 22, padding: 0, lineHeight: 1 }}
+        >←</button>
+        <div>
+          <h1 style={{ margin: 0, fontSize: 'clamp(18px, 3vw, 26px)', color: '#e8c868', letterSpacing: '0.06em' }}>
+            Teacher Dashboard
+          </h1>
+          {classDoc && (
+            <p style={{ margin: '2px 0 0', fontSize: 12, color: '#7a6a52' }}>{classDoc.name}</p>
           )}
         </div>
+      </div>
 
-        {/* Students table */}
-        {selectedClass && (
-          <div>
-            <p style={S.sectionTitle}>
-              Students — {selectedClass.name}
-              {students.length > 0 && <span style={{ color: '#5a4a38', fontWeight: 400 }}> ({students.length})</span>}
-            </p>
-            <div style={S.card}>
-              <StudentsTable students={students} loading={studentsLoading} className={selectedClass.name} />
+      {loading ? (
+        <div style={{ textAlign: 'center', color: '#7a6a52', paddingTop: 60 }}>
+          <div style={{ fontSize: 28, marginBottom: 12 }}>⟳</div>
+          <p style={{ fontSize: 14 }}>Loading class data…</p>
+        </div>
+      ) : !classDoc ? (
+        /* ── Create Class ── */
+        <div style={{ ...panel, maxWidth: 420 }}>
+          <h2 style={{ margin: '0 0 12px', fontSize: 16, color: '#e8c868' }}>Create Your Class</h2>
+          <p style={{ margin: '0 0 16px', fontSize: 13, color: '#9a8a6a', lineHeight: 1.5 }}>
+            You don't have a class yet. Create one to get a join code for your students.
+          </p>
+          <input
+            value={className}
+            onChange={e => setClassName(e.target.value)}
+            placeholder="Class name"
+            style={{
+              width: '100%', boxSizing: 'border-box',
+              background: '#1a1208', border: '1px solid rgba(200,160,80,0.25)',
+              borderRadius: 8, padding: '10px 12px', color: '#d4c4a0',
+              fontSize: 14, fontFamily: "'Cinzel', serif",
+              outline: 'none', marginBottom: 12,
+            }}
+          />
+          <button
+            onClick={handleCreateClass}
+            disabled={creating}
+            style={{
+              background: 'linear-gradient(135deg, #3a2a0a, #2a1a06)',
+              border: '1px solid rgba(200,160,80,0.4)',
+              borderRadius: 10, color: '#e8c868',
+              fontSize: 14, padding: '10px 24px',
+              cursor: creating ? 'default' : 'pointer',
+              opacity: creating ? 0.6 : 1,
+              fontFamily: "'Cinzel', serif",
+            }}
+          >{creating ? 'Creating…' : 'Create Class'}</button>
+        </div>
+      ) : (
+        <>
+          {/* ── Class info + join code ── */}
+          <div style={{ ...panel, display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' }}>
+            {/* Join code */}
+            <div style={{ flex: '1 1 200px' }}>
+              <div style={{ fontSize: 11, color: '#7a6a52', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 6 }}>Join Code</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <span style={{
+                  fontSize: 'clamp(22px, 4vw, 32px)', letterSpacing: '0.2em', color: '#e8c868',
+                  fontWeight: 700, fontFamily: 'monospace',
+                }}>{classDoc.joinCode}</span>
+                <button
+                  onClick={handleCopy}
+                  style={{
+                    background: copyToast ? 'rgba(74,222,128,0.15)' : 'rgba(200,160,80,0.1)',
+                    border: `1px solid ${copyToast ? 'rgba(74,222,128,0.4)' : 'rgba(200,160,80,0.3)'}`,
+                    borderRadius: 7, color: copyToast ? '#4ade80' : '#c8a050',
+                    fontSize: 12, padding: '6px 12px', cursor: 'pointer',
+                    fontFamily: "'Cinzel', serif", transition: 'all 0.2s',
+                  }}
+                >{copyToast ? '✓ Copied' : 'Copy'}</button>
+              </div>
+              <p style={{ margin: '6px 0 0', fontSize: 11, color: '#5a4a3a', lineHeight: 1.5 }}>
+                Share this code with students so they can join your class.
+              </p>
+            </div>
+
+            {/* HSK curriculum lock */}
+            <div style={{ flex: '1 1 180px' }}>
+              <div style={{ fontSize: 11, color: '#7a6a52', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 6 }}>Curriculum Lock</div>
+              <div style={{ display: 'flex', gap: 6 }}>
+                {[1, 2, 3, 'All'].map(lvl => {
+                  const active = lvl === 'All' ? classDoc.hskLevel == null : classDoc.hskLevel === lvl;
+                  return (
+                    <button
+                      key={lvl}
+                      onClick={() => handleHskChange(lvl === 'All' ? null : lvl)}
+                      disabled={updatingHsk}
+                      style={{
+                        flex: 1, padding: '7px 4px', borderRadius: 7, fontSize: 12,
+                        background: active ? 'rgba(200,160,80,0.2)' : 'rgba(200,160,80,0.05)',
+                        border: `1px solid ${active ? 'rgba(200,160,80,0.5)' : 'rgba(200,160,80,0.15)'}`,
+                        color: active ? '#e8c868' : '#6a5a42',
+                        cursor: updatingHsk ? 'default' : 'pointer',
+                        fontFamily: "'Cinzel', serif",
+                        transition: 'all 0.15s',
+                      }}
+                    >{lvl === 'All' ? 'All' : `HSK ${lvl}`}</button>
+                  );
+                })}
+              </div>
+              <p style={{ margin: '6px 0 0', fontSize: 11, color: '#5a4a3a' }}>
+                Restricts vocabulary shown to students.
+              </p>
             </div>
           </div>
-        )}
-      </div>
+
+          {/* ── Student roster ── */}
+          <div style={panel}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <h2 style={{ margin: 0, fontSize: 15, color: '#e8c868' }}>Students</h2>
+                <span style={{ fontSize: 12, color: '#7a6a52' }}>
+                  {isDemoData ? '(demo)' : `${students.length} enrolled`}
+                </span>
+                {isDemoData && (
+                  <span style={{
+                    fontSize: 10, padding: '2px 8px', borderRadius: 99,
+                    background: 'rgba(200,160,80,0.08)', border: '1px solid rgba(200,160,80,0.2)',
+                    color: '#9a8a52', letterSpacing: '0.08em', textTransform: 'uppercase',
+                  }}>Demo data</span>
+                )}
+              </div>
+              <button
+                onClick={handleExportCSV}
+                style={{
+                  background: 'rgba(200,160,80,0.08)', border: '1px solid rgba(200,160,80,0.25)',
+                  borderRadius: 8, color: '#c8a050', fontSize: 12, padding: '6px 14px',
+                  cursor: 'pointer', fontFamily: "'Cinzel', serif",
+                }}
+              >⬇ Export CSV</button>
+            </div>
+
+            {/* Table — scroll on narrow screens */}
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+                <thead>
+                  <tr style={{ borderBottom: '1px solid rgba(200,160,80,0.15)' }}>
+                    {['Name', 'HSK Level', 'Words in Memory', 'Weakest Skill', 'Study Time', 'Last Active'].map(h => (
+                      <th key={h} style={{
+                        textAlign: 'left', padding: '6px 12px 8px',
+                        color: '#7a6a52', fontWeight: 600, fontSize: 11,
+                        letterSpacing: '0.08em', textTransform: 'uppercase', whiteSpace: 'nowrap',
+                      }}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {students.map((s, i) => (
+                    <tr
+                      key={s.uid}
+                      style={{
+                        borderBottom: i < students.length - 1 ? '1px solid rgba(200,160,80,0.06)' : 'none',
+                        opacity: s.isDemo ? 0.75 : 1,
+                      }}
+                    >
+                      <td style={{ padding: '10px 12px', color: '#d4c4a0' }}>
+                        <div style={{ fontWeight: 600 }}>{s.displayName}</div>
+                        <div style={{ fontSize: 10, color: '#5a4a3a', marginTop: 1 }}>{s.email}</div>
+                      </td>
+                      <td style={{ padding: '10px 12px' }}>
+                        <span style={{
+                          fontSize: 11, padding: '2px 8px', borderRadius: 99,
+                          background: s.hskLevel === 1 ? 'rgba(16,185,129,0.12)' : s.hskLevel === 2 ? 'rgba(14,165,233,0.12)' : 'rgba(139,92,246,0.12)',
+                          color: s.hskLevel === 1 ? '#34d399' : s.hskLevel === 2 ? '#38bdf8' : '#a78bfa',
+                          border: `1px solid ${s.hskLevel === 1 ? 'rgba(16,185,129,0.25)' : s.hskLevel === 2 ? 'rgba(14,165,233,0.25)' : 'rgba(139,92,246,0.25)'}`,
+                        }}>HSK {s.hskLevel}</span>
+                      </td>
+                      <td style={{ padding: '10px 12px', color: '#d4c4a0', fontVariantNumeric: 'tabular-nums' }}>
+                        {s.wordsInMemory}
+                      </td>
+                      <td style={{ padding: '10px 12px' }}>
+                        <span style={{ fontSize: 12, color: '#c8a050' }}>
+                          {SKILL_LABELS[s.weakestSkill] || s.weakestSkill}
+                        </span>
+                      </td>
+                      <td style={{ padding: '10px 12px', color: '#9a8a6a', fontVariantNumeric: 'tabular-nums' }}>
+                        {s.studyMinutes}m
+                      </td>
+                      <td style={{ padding: '10px 12px', color: '#7a6a52', whiteSpace: 'nowrap' }}>
+                        {s.lastActive ? formatLastActive(s.lastActive) : 'Never'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+
+              {isDemoData && (
+                <p style={{ margin: '14px 0 0', fontSize: 11, color: '#4a3a2a', textAlign: 'center', lineHeight: 1.5 }}>
+                  Share your join code <strong style={{ color: '#7a6a52' }}>{classDoc.joinCode}</strong> with students — real data will appear once they enroll.
+                </p>
+              )}
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }

@@ -41,10 +41,12 @@ function dataPoints(profile) {
 }
 
 /* ── Component ────────────────────────────────────────────── */
+const INSTITUTIONAL_ENABLED = true;
+
 export default function SkillRadarHome({
   srsMap, studiedWords, fontReady, streak, dailyProgress,
   onSmartTrain, onSkillTrain, onBack, onBrowseVocab,
-  noWords,
+  noWords, goalMinutes = 10,
   userRole, onTeacherDashboard, onJoinClass,
 }) {
   const [mounted,      setMounted]      = useState(false);
@@ -131,7 +133,7 @@ export default function SkillRadarHome({
       )}
       {/* Daily minutes progress */}
       {(() => {
-        const GOAL = 10;
+        const GOAL = goalMinutes;
         const mins = dailyProgress?.minutes || 0;
         const pct = Math.min(mins / GOAL, 1);
         const done = mins >= GOAL;
@@ -389,6 +391,21 @@ export default function SkillRadarHome({
           )}
 
 
+          {/* Radar hint */}
+          {!locked && (
+            <p style={{
+              fontSize: 'clamp(10px, 1vw, 12px)',
+              color: 'rgba(200,160,80,0.32)',
+              fontFamily: "'Cinzel', serif",
+              letterSpacing: '0.04em',
+              margin: '0 0 clamp(10px, 1.4vw, 18px)',
+              textAlign: 'center',
+              lineHeight: 1.5,
+            }}>
+              or tap a skill on the chart to focus there
+            </p>
+          )}
+
           {/* Browse Vocabulary */}
           {onBrowseVocab && (
             <button
@@ -423,49 +440,67 @@ export default function SkillRadarHome({
             </button>
           )}
 
-          {/* ── Role-gated institutional links ── */}
-          {userRole === 'teacher' && onTeacherDashboard && (
+          {/* Institutional links — role-gated */}
+          {INSTITUTIONAL_ENABLED && userRole === 'teacher' && onTeacherDashboard && (
             <button
               onClick={onTeacherDashboard}
               style={{
-                marginTop: 'clamp(10px, 1.2vw, 16px)',
-                background: 'none',
-                border: 'none',
-                color: 'rgba(200,160,80,0.38)',
+                width: '100%',
+                marginTop: 'clamp(8px, 1vw, 14px)',
+                padding: 'clamp(9px, 1.1vw, 14px) clamp(14px, 1.8vw, 22px)',
+                borderRadius: 10,
+                border: '1px solid rgba(167,139,250,0.3)',
+                background: 'rgba(167,139,250,0.07)',
+                color: 'rgba(196,181,253,0.85)',
                 fontFamily: "'Cinzel', serif",
-                fontSize: 'clamp(10px, 1vw, 12px)',
+                fontSize: 'clamp(11px, 1.1vw, 14px)',
                 letterSpacing: '0.08em',
                 cursor: 'pointer',
-                padding: '4px 0',
-                textDecoration: 'none',
-                transition: 'color 0.15s',
+                outline: 'none',
+                textTransform: 'uppercase',
+                transition: 'background 0.18s, border-color 0.18s',
               }}
-              onPointerEnter={e => { e.currentTarget.style.color = 'rgba(200,160,80,0.7)'; }}
-              onPointerLeave={e => { e.currentTarget.style.color = 'rgba(200,160,80,0.38)'; }}
+              onPointerEnter={e => {
+                e.currentTarget.style.background = 'rgba(167,139,250,0.14)';
+                e.currentTarget.style.borderColor = 'rgba(167,139,250,0.5)';
+              }}
+              onPointerLeave={e => {
+                e.currentTarget.style.background = 'rgba(167,139,250,0.07)';
+                e.currentTarget.style.borderColor = 'rgba(167,139,250,0.3)';
+              }}
             >
-              Teacher Dashboard
+              🏫 Teacher Dashboard
             </button>
           )}
-
-          {(userRole === 'student' || !userRole) && onJoinClass && (
+          {INSTITUTIONAL_ENABLED && userRole === 'student' && onJoinClass && (
             <button
               onClick={onJoinClass}
               style={{
-                marginTop: 'clamp(10px, 1.2vw, 16px)',
-                background: 'none',
-                border: 'none',
-                color: 'rgba(200,160,80,0.38)',
+                width: '100%',
+                marginTop: 'clamp(8px, 1vw, 14px)',
+                padding: 'clamp(9px, 1.1vw, 14px) clamp(14px, 1.8vw, 22px)',
+                borderRadius: 10,
+                border: '1px solid rgba(56,189,248,0.3)',
+                background: 'rgba(56,189,248,0.07)',
+                color: 'rgba(125,211,252,0.85)',
                 fontFamily: "'Cinzel', serif",
-                fontSize: 'clamp(10px, 1vw, 12px)',
+                fontSize: 'clamp(11px, 1.1vw, 14px)',
                 letterSpacing: '0.08em',
                 cursor: 'pointer',
-                padding: '4px 0',
-                transition: 'color 0.15s',
+                outline: 'none',
+                textTransform: 'uppercase',
+                transition: 'background 0.18s, border-color 0.18s',
               }}
-              onPointerEnter={e => { e.currentTarget.style.color = 'rgba(200,160,80,0.7)'; }}
-              onPointerLeave={e => { e.currentTarget.style.color = 'rgba(200,160,80,0.38)'; }}
+              onPointerEnter={e => {
+                e.currentTarget.style.background = 'rgba(56,189,248,0.14)';
+                e.currentTarget.style.borderColor = 'rgba(56,189,248,0.5)';
+              }}
+              onPointerLeave={e => {
+                e.currentTarget.style.background = 'rgba(56,189,248,0.07)';
+                e.currentTarget.style.borderColor = 'rgba(56,189,248,0.3)';
+              }}
             >
-              {userRole === 'student' ? 'My Class' : 'Join a Class'}
+              🎓 Join a Class
             </button>
           )}
         </div>

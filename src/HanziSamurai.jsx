@@ -3446,6 +3446,37 @@ export default function HanziSamurai() {
   const [showNews, setShowNews] = useState(false);
   const [screenShakeEnabled, setScreenShakeEnabled] = useState(true);
   const [slowMoEnabled, setSlowMoEnabled] = useState(true);
+  const [dailyGoalMinutes, setDailyGoalMinutes] = useState(() => {
+    try { const v = parseInt(localStorage.getItem('hanzi_daily_goal_minutes'), 10); return isNaN(v) ? 10 : v; } catch { return 10; }
+  });
+  // ── Institutional role system ─────────────────────────────────────────────
+  // userRole: null (customer) | 'student' | 'teacher'
+  // classId: null | string (Firestore class document ID)
+  const [userRole, setUserRole] = useState(() => {
+    try { return localStorage.getItem('hanzi_user_role') || null; } catch { return null; }
+  });
+  const [classId, setClassId] = useState(() => {
+    try { return localStorage.getItem('hanzi_class_id') || null; } catch { return null; }
+  });
+  const handleSetUserRole = (role) => {
+    setUserRole(role);
+    try {
+      if (role) localStorage.setItem('hanzi_user_role', role);
+      else localStorage.removeItem('hanzi_user_role');
+    } catch {}
+    // Changing role clears classId (fresh enrollment needed)
+    if (role !== 'student') {
+      setClassId(null);
+      try { localStorage.removeItem('hanzi_class_id'); } catch {}
+    }
+  };
+  const handleSetClassId = (id) => {
+    setClassId(id);
+    try {
+      if (id) localStorage.setItem('hanzi_class_id', id);
+      else localStorage.removeItem('hanzi_class_id');
+    } catch {}
+  };
   // HSK level toggles: null = auto (linear progression), [bool,bool,bool] = custom override
   const [hskLevels, setHskLevels] = useState(null);
   const hskLevelsRef = useRef(hskLevels);
@@ -8791,6 +8822,11 @@ export default function HanziSamurai() {
         setTransformPlaced={setTransformPlaced}
         setForgeCheckpoint={setForgeCheckpoint}
         forgeExerciseStartRef={forgeExerciseStartRef}
+        dailyGoalMinutes={dailyGoalMinutes}
+        setDailyGoalMinutes={(v) => { setDailyGoalMinutes(v); try { localStorage.setItem('hanzi_daily_goal_minutes', String(v)); } catch {} }}
+        userRole={userRole}
+        classId={classId}
+        onClassIdSet={handleSetClassId}
       />
     );
   }
@@ -10446,14 +10482,16 @@ export default function HanziSamurai() {
                       onClick={() => {
                         if (!feedbackText.trim() || feedbackText.length > 1000) return;
                         submitFeedback({
-                          message: feedbackText.trim(),
+                          uid: user?.uid ?? null,
+                          text: feedbackText.trim(),
+                          appVersion: BUILD_HASH,
                           source: feedbackSource,
                           ...(feedbackCardCtx ? { card: feedbackCardCtx } : {}),
                           stage: stageNum,
                           words: Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length,
                           hsk: hskLevels ? hskLevels.map((on, i) => on ? i + 1 : null).filter(Boolean).join('+') : 'auto',
                           platform: isMobile ? 'mobile' : 'desktop',
-                          user: user?.displayName || (isGuest ? 'guest' : 'anon'),
+                          displayName: user?.displayName || (isGuest ? 'guest' : 'anon'),
                         }).then(() => setFeedbackSent(true)).catch((err) => { console.error('Feedback submit failed:', err); alert('Failed to send feedback. Please try again.'); });
                       }}
                       disabled={!feedbackText.trim() || feedbackText.length > 1000}
@@ -10519,21 +10557,25 @@ export default function HanziSamurai() {
     const totalReviews = totalRecallReps + totalRecogReps + totalListenReps;
     const fullyMastered = masteryDist[5];
 
-    // ── Skill Mastery stats ──
-    const RECORD_SKILLS = ['recall', 'recognition', 'listening', 'production'];
-    const RECORD_SKILL_LABELS = { recall: 'Recall Meaning', recognition: 'Recognize Hanzi', listening: 'Recognize Sound', production: 'Pronounce' };
-    const RECORD_SKILL_COLORS = { recall: '#22d3ee', recognition: '#fbbf24', listening: '#2dd4bf', production: '#f472b6' };
+    // ── Skill Mastery stats — all 6 skills ──
+    const RECORD_SKILLS = ['recall', 'recognition', 'listening', 'production', 'phonetics', 'writing'];
+    const RECORD_SKILL_LABELS = { recall: 'Recall', recognition: 'Recognition', listening: 'Listening', production: 'Speaking', phonetics: 'Phonetics', writing: 'Writing' };
+    const RECORD_SKILL_HANZI = { recall: '记', recognition: '识', listening: '听', production: '说', phonetics: '音', writing: '写' };
+    const RECORD_SKILL_COLORS = { recall: '#d4a030', recognition: '#34d399', listening: '#38bdf8', production: '#f87171', phonetics: '#a78bfa', writing: '#fb923c' };
     const skillMastery = {};
     for (const sk of RECORD_SKILLS) {
-      let studied = 0, strong = 0;
+      let learning = 0, familiar = 0, mastered = 0;
       for (const e of studiedEntries) {
         const card = isMultiEntry(e) ? e[sk] : (sk === 'recall' ? e : null);
-        if (!card) continue;
-        if ((card.repetitions ?? 0) <= 0) continue;
-        studied++;
-        if ((card.interval ?? 0) >= 14) strong++;
+        if (!card || (card.repetitions ?? 0) <= 0) continue;
+        const interval = card.interval ?? 0;
+        if (interval >= 21) mastered++;
+        else if (interval >= 7) familiar++;
+        else learning++;
       }
-      skillMastery[sk] = { studied, strong };
+      const total = learning + familiar + mastered;
+      const pct = total > 0 ? Math.round((mastered + familiar * 0.5) / total * 100) : 0;
+      skillMastery[sk] = { learning, familiar, mastered, total, pct };
     }
     const masteryColors = ['#78716c', '#ef4444', '#f97316', '#eab308', '#22c55e', '#a78bfa'];
     const masteryLabels = ['New', '★', '★★', '★★★', '★★★★', '★★★★★'];
@@ -10571,7 +10613,7 @@ export default function HanziSamurai() {
             </button>
             <div>
               <h2 className="text-base md:text-2xl font-bold text-amber-400" style={{ fontFamily: "'Cinzel', serif" }}>戰績 War Record</h2>
-              <p className="text-stone-400 text-[10px] md:text-sm">Your journey so far</p>
+              <p className="text-stone-400 text-[10px] md:text-sm">Your progress so far</p>
             </div>
           </div>
         </div>
@@ -10580,22 +10622,34 @@ export default function HanziSamurai() {
         <div className="flex-1 overflow-y-auto p-3 md:p-6 lg:p-8">
           <div className="max-w-5xl mx-auto space-y-4 md:space-y-6">
 
-            {/* A. Skill Mastery — near top so players see their skill breakdown first */}
+            {/* A. Skill Report Card — all 6 skills */}
             {studiedEntries.length > 0 && (
               <div>
-                <h3 className="text-[11px] md:text-base font-bold text-amber-400/80 mb-2 md:mb-3 tracking-wide uppercase">Skill Mastery</h3>
-                <div className={`grid ${isPortrait ? 'grid-cols-2' : 'grid-cols-4'} gap-2 md:gap-3`}>
+                <h3 className="text-[11px] md:text-base font-bold text-amber-400/80 mb-2 md:mb-3 tracking-wide uppercase">Skill Breakdown</h3>
+                <div className={`grid ${isPortrait ? 'grid-cols-2' : 'grid-cols-3'} gap-2 md:gap-3`}>
                   {RECORD_SKILLS.map((sk, i) => {
-                    const { studied, strong } = skillMastery[sk];
-                    const pct = studied > 0 ? Math.round((strong / studied) * 100) : 0;
+                    const { learning, familiar, mastered, total, pct } = skillMastery[sk];
                     const color = RECORD_SKILL_COLORS[sk];
                     return (
-                      <div key={sk} className="bg-stone-800/50 border border-stone-700/30 rounded-xl p-3 md:p-4 text-center" style={{ animation: `fadeInUp 0.3s ease-out ${i * 0.05}s both` }}>
-                        <div className="text-[9px] md:text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: `${color}99` }}>{RECORD_SKILL_LABELS[sk]}</div>
-                        <div className="h-1.5 md:h-2 rounded-full overflow-hidden mb-1.5" style={{ background: `${color}20` }}>
+                      <div key={sk} className="rounded-xl p-3 md:p-4" style={{ background: `${color}0a`, border: `1px solid ${color}25`, animation: `fadeInUp 0.3s ease-out ${i * 0.05}s both` }}>
+                        {/* Header: hanzi + label + % */}
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center gap-1.5">
+                            <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: '18px', color, lineHeight: 1 }}>{RECORD_SKILL_HANZI[sk]}</span>
+                            <span className="text-[9px] md:text-xs font-semibold uppercase tracking-wide" style={{ color: `${color}bb` }}>{RECORD_SKILL_LABELS[sk]}</span>
+                          </div>
+                          <span className="text-[10px] md:text-xs font-bold tabular-nums" style={{ color }}>{total > 0 ? `${pct}%` : '—'}</span>
+                        </div>
+                        {/* Progress bar */}
+                        <div className="h-1.5 rounded-full overflow-hidden mb-2" style={{ background: `${color}18` }}>
                           <div className="h-full rounded-full transition-all duration-700" style={{ width: `${pct}%`, background: color }} />
                         </div>
-                        <div className="text-[9px] md:text-xs tabular-nums" style={{ color: `${color}80` }}>{strong} / {studied}</div>
+                        {/* Tier counts */}
+                        <div className="flex gap-2 text-[8px] md:text-[10px] tabular-nums">
+                          <span style={{ color: '#78716c' }}>Learning <span style={{ color: '#a8a29e' }}>{learning}</span></span>
+                          <span style={{ color: '#78716c' }}>Familiar <span style={{ color: '#d6d3d1' }}>{familiar}</span></span>
+                          <span style={{ color: `${color}99` }}>Mastered <span style={{ color }}>{mastered}</span></span>
+                        </div>
                       </div>
                     );
                   })}
@@ -10631,9 +10685,9 @@ export default function HanziSamurai() {
               </div>
             </div>
 
-            {/* B. Journey Stats — compact grid */}
+            {/* B. Session Stats — compact grid */}
             <div>
-              <h3 className="text-[11px] md:text-base font-bold text-amber-400/80 mb-2 md:mb-3 tracking-wide uppercase">Journey</h3>
+              <h3 className="text-[11px] md:text-base font-bold text-amber-400/80 mb-2 md:mb-3 tracking-wide uppercase">Sessions</h3>
               <div className={`grid ${isPortrait ? 'grid-cols-2' : 'grid-cols-3 lg:grid-cols-6'} gap-1.5 md:gap-2`}>
                 {statItems.map((item, i) => (
                   <div key={i} className="bg-stone-800/50 border border-stone-700/30 rounded-lg p-2 md:p-3" style={{ animation: `fadeInUp 0.3s ease-out ${0.3 + i * 0.05}s both` }}>
@@ -10767,6 +10821,48 @@ export default function HanziSamurai() {
                 </div>
               </div>
             </div>
+
+            {/* G. Dev: Role Switcher — only visible in dev mode */}
+            {localStorage.getItem('hanziSamurai_devMode') === '1' && (
+              <div>
+                <h3 className="text-[11px] md:text-base font-bold mb-2 md:mb-3 tracking-wide uppercase" style={{ color: '#f97316' }}>
+                  🛠 Dev: Role
+                </h3>
+                <div className="bg-stone-900/70 border border-orange-900/40 rounded-lg p-3 md:p-4">
+                  <p className="text-[9px] md:text-xs text-stone-500 mb-3">
+                    Current: <strong style={{ color: '#fb923c' }}>{userRole || 'customer (no role)'}</strong>
+                    {classId && <> · Class: <span style={{ color: '#fb923c' }}>{classId.slice(0, 8)}…</span></>}
+                  </p>
+                  <div className="flex gap-2 flex-wrap">
+                    {[
+                      { label: 'Customer', value: null, color: '#78716c' },
+                      { label: 'Student', value: 'student', color: '#38bdf8' },
+                      { label: 'Teacher', value: 'teacher', color: '#a78bfa' },
+                    ].map(({ label, value, color }) => (
+                      <button
+                        key={label}
+                        onClick={() => handleSetUserRole(value)}
+                        className="text-[10px] md:text-xs px-3 py-1.5 rounded-lg font-bold transition-all"
+                        style={{
+                          background: userRole === value ? `${color}22` : '#1c1917',
+                          color: userRole === value ? color : '#57534e',
+                          border: `1px solid ${userRole === value ? color + '55' : '#292524'}`,
+                        }}
+                      >{label}</button>
+                    ))}
+                  </div>
+                  {userRole === 'student' && classId && (
+                    <button
+                      onClick={() => handleSetClassId(null)}
+                      className="mt-2 text-[9px] md:text-xs text-stone-600 hover:text-stone-400 transition-colors"
+                      style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
+                    >
+                      ✕ Clear class ID (show StudentPortal)
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
 
           </div>
         </div>
