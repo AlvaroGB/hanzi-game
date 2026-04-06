@@ -651,19 +651,41 @@ export default function MainMenu({
 
           <button
             onClick={() => setShowExternalLinkConfirm(true)}
-            className="transition-all hover:opacity-90"
-            style={{ background: 'rgba(180,140,60,0.08)', border: '1px solid rgba(180,140,60,0.3)', borderRadius: 6, color: 'rgba(200,160,80,0.75)', fontSize: '11px', letterSpacing: '0.06em', cursor: 'pointer', padding: '4px 10px' }}
-          >Support the Developer</button>
+            className="transition-all"
+            style={{
+              background: 'linear-gradient(135deg, rgba(160,110,30,0.18), rgba(120,80,20,0.12))',
+              border: '1px solid rgba(210,165,55,0.40)',
+              borderRadius: 20,
+              color: 'rgba(240,205,100,0.90)',
+              fontSize: '11px',
+              letterSpacing: '0.07em',
+              cursor: 'pointer',
+              padding: '5px 14px',
+              fontFamily: "'Cinzel', serif",
+              display: 'flex', alignItems: 'center', gap: 6,
+              transition: 'border-color 0.15s, background 0.15s, color 0.15s',
+            }}
+            onPointerEnter={e => {
+              e.currentTarget.style.borderColor = 'rgba(230,185,70,0.70)';
+              e.currentTarget.style.background = 'linear-gradient(135deg, rgba(160,110,30,0.28), rgba(120,80,20,0.22))';
+              e.currentTarget.style.color = '#f5d455';
+            }}
+            onPointerLeave={e => {
+              e.currentTarget.style.borderColor = 'rgba(210,165,55,0.40)';
+              e.currentTarget.style.background = 'linear-gradient(135deg, rgba(160,110,30,0.18), rgba(120,80,20,0.12))';
+              e.currentTarget.style.color = 'rgba(240,205,100,0.90)';
+            }}
+          ><span style={{ fontSize: '12px' }}>☕</span> Support the Developer</button>
 
           <p
-            style={{ fontSize: '8px', color: 'rgba(80,55,30,0.55)', letterSpacing: '0.1em', margin: 0, userSelect: 'none', WebkitUserSelect: 'none' }}
+            style={{ fontSize: '8px', color: 'rgba(140,105,55,0.50)', letterSpacing: '0.1em', margin: 0, userSelect: 'none', WebkitUserSelect: 'none' }}
             onMouseDown={startDevPress} onMouseUp={cancelDevPress} onMouseLeave={cancelDevPress}
             onTouchStart={startDevPress} onTouchEnd={cancelDevPress} onTouchCancel={cancelDevPress}
           >Accidental Learning • v0.7.2 • {BUILD_HASH}</p>
 
           {user?.email === 'alvaro.mieres@gmail.com' && (
-            <div style={{ marginTop: 2, paddingTop: 6, borderTop: '1px solid rgba(80,55,30,0.2)', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
-              <span style={{ fontSize: '7px', color: 'rgba(80,55,30,0.4)', letterSpacing: '0.1em' }}>DEBUG ROLE:</span>
+            <div style={{ marginTop: 2, paddingTop: 6, borderTop: '1px solid rgba(140,100,45,0.28)', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
+              <span style={{ fontSize: '7px', color: 'rgba(160,120,60,0.65)', letterSpacing: '0.1em' }}>DEBUG ROLE:</span>
               {['teacher', 'student', null].map(role => (
                 <button key={String(role)}
                   onClick={() => {
@@ -673,9 +695,9 @@ export default function MainMenu({
                   }}
                   style={{
                     fontSize: '7px', padding: '2px 6px', borderRadius: 4, cursor: 'pointer',
-                    background: userRole === role ? 'rgba(200,160,80,0.2)' : 'rgba(80,55,30,0.12)',
-                    border: `1px solid ${userRole === role ? 'rgba(200,160,80,0.4)' : 'rgba(80,55,30,0.2)'}`,
-                    color: userRole === role ? 'rgba(200,160,80,0.75)' : 'rgba(80,55,30,0.45)',
+                    background: userRole === role ? 'rgba(200,160,80,0.22)' : 'rgba(100,70,30,0.18)',
+                    border: `1px solid ${userRole === role ? 'rgba(210,170,80,0.55)' : 'rgba(140,100,50,0.35)'}`,
+                    color: userRole === role ? 'rgba(240,200,90,0.92)' : 'rgba(170,130,70,0.70)',
                   }}
                 >{role === null ? 'Customer' : role.charAt(0).toUpperCase() + role.slice(1)}</button>
               ))}

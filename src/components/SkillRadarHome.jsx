@@ -22,7 +22,7 @@ const SKILL_COLORS = {
 const CENTER = 120;
 const RADIUS = 92;
 const MIN_R  = RADIUS * 0.05;
-const LABEL_R = RADIUS + 32;
+const LABEL_R = RADIUS + 38;
 
 function polarToXY(angleDeg, r) {
   const rad = ((angleDeg - 90) * Math.PI) / 180;
@@ -89,11 +89,14 @@ export default function SkillRadarHome({
       display: 'flex',
       flexDirection: 'column',
       alignItems: 'center',
-      justifyContent: 'center',
+      justifyContent: 'flex-start',
       background: 'radial-gradient(ellipse at 50% 20%, #2a1e10 0%, #18100a 60%)',
       color: '#e8c868',
       fontFamily: "'Cinzel', serif",
-      padding: 'clamp(8px, 2vw, 48px) clamp(12px, 3vw, 64px)',
+      paddingTop: 'calc(env(safe-area-inset-top, 0px) + 8px)',
+      paddingBottom: 'clamp(56px, 8vh, 90px)',
+      paddingLeft: 'clamp(12px, 3vw, 64px)',
+      paddingRight: 'clamp(12px, 3vw, 64px)',
       boxSizing: 'border-box',
       overflow: 'hidden',
     }}>
@@ -266,7 +269,7 @@ export default function SkillRadarHome({
                     textAnchor="middle" dominantBaseline="auto"
                     style={{
                       fontFamily: "'Noto Serif SC', serif",
-                      fontSize: hov ? 22 : 19,
+                      fontSize: hov ? 18 : 15,
                       fill: hov ? '#fff' : color,
                       opacity: locked ? 0.55 : 1,
                       transition: 'opacity 0.15s, fill 0.15s',
@@ -275,11 +278,11 @@ export default function SkillRadarHome({
                   >{SKILL_HANZI[skill]}</text>
 
                   {/* Skill name */}
-                  <text x={x} y={y + 10}
+                  <text x={x} y={y + 9}
                     textAnchor="middle" dominantBaseline="auto"
                     style={{
                       fontFamily: "'Cinzel', serif",
-                      fontSize: 10,
+                      fontSize: 8.5,
                       fill: hov ? '#f5e898' : 'rgba(230,195,110,0.92)',
                       opacity: locked ? 0.65 : 1,
                       letterSpacing: '0.05em',
@@ -290,11 +293,11 @@ export default function SkillRadarHome({
                   >{skill}</text>
 
                   {/* Percentage — show lock icon when no words */}
-                  <text x={x} y={y + 21}
+                  <text x={x} y={y + 19}
                     textAnchor="middle" dominantBaseline="auto"
                     style={{
                       fontFamily: "'Cinzel', serif",
-                      fontSize: hov ? 12 : 11,
+                      fontSize: hov ? 10 : 9,
                       fill: locked ? 'rgba(190,155,85,0.70)' : (hov ? '#fff' : 'rgba(245,215,100,0.95)'),
                       transition: 'fill 0.15s',
                       pointerEvents: 'none',
@@ -451,10 +454,10 @@ export default function SkillRadarHome({
           {/* Streak Counter — below Browse Vocabulary */}
           {streak?.count > 0 && (
             <div style={{ marginTop: 'clamp(8px, 1vw, 14px)', textAlign: 'center' }}>
-              <span style={{ fontSize: 'clamp(10px, 1vw, 12px)', color: 'rgba(215,180,100,0.72)', fontFamily: "'Cinzel', serif", letterSpacing: '0.04em' }}>
+              <span style={{ fontSize: 'clamp(11px, 1.05vw, 13px)', color: 'rgba(230,195,115,0.88)', fontFamily: "'Cinzel', serif", letterSpacing: '0.04em' }}>
                 Streak:{' '}
               </span>
-              <span style={{ fontSize: 'clamp(10px, 1vw, 12px)', color: 'rgba(245,165,80,0.95)', fontFamily: "'Cinzel', serif", letterSpacing: '0.04em' }}>
+              <span style={{ fontSize: 'clamp(11px, 1.05vw, 13px)', color: 'rgba(255,175,80,1.0)', fontFamily: "'Cinzel', serif", letterSpacing: '0.04em' }}>
                 🔥 {streak.count} {streak.count === 1 ? 'day' : 'days'}
               </span>
             </div>
