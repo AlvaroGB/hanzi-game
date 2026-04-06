@@ -44,7 +44,7 @@ function dataPoints(profile) {
 export default function SkillRadarHome({
   srsMap, studiedWords, fontReady, streak, dailyProgress,
   onSmartTrain, onSkillTrain, onBack, onBrowseVocab,
-  noWords,
+  noWords, goalMinutes = 10,
 }) {
   const [mounted,      setMounted]      = useState(false);
   const [hoveredSkill, setHoveredSkill] = useState(null);
@@ -130,7 +130,7 @@ export default function SkillRadarHome({
       )}
       {/* Daily minutes progress */}
       {(() => {
-        const GOAL = 10;
+        const GOAL = goalMinutes;
         const mins = dailyProgress?.minutes || 0;
         const pct = Math.min(mins / GOAL, 1);
         const done = mins >= GOAL;

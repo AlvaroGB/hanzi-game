@@ -14,6 +14,8 @@ const useSettingsStore = create(
       hskLevel: null,
       // newWordsPerDay: daily new-word intake for Visions (3 | 5 | 10)
       newWordsPerDay: 5,
+      // dailyGoalMinutes: user-configurable daily study goal in minutes (5 | 10 | 15 | 20)
+      dailyGoalMinutes: 10,
 
       setSfxEnabled: (sfxEnabled) => set({ sfxEnabled }),
       setMusicEnabled: (musicEnabled) => set({ musicEnabled }),
@@ -21,6 +23,7 @@ const useSettingsStore = create(
       setSlowMoEnabled: (slowMoEnabled) => set({ slowMoEnabled }),
       setHskLevel: (hskLevel) => set({ hskLevel }),
       setNewWordsPerDay: (newWordsPerDay) => set({ newWordsPerDay }),
+      setDailyGoalMinutes: (dailyGoalMinutes) => set({ dailyGoalMinutes }),
     }),
     {
       name: 'hanzi-settings-state',
