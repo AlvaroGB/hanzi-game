@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { computeSkillProfile } from '../utils/srs.js';
 
+// Set to true only in dev/staging — hides teacher/student links from public production
+const INSTITUTIONAL_ENABLED = false;
+
 const SKILLS = ['recall', 'recognition', 'listening', 'production', 'phonetics', 'writing'];
 
 const SKILL_HANZI = {
@@ -423,7 +426,7 @@ export default function SkillRadarHome({
           )}
 
           {/* ── Role-gated institutional links ── */}
-          {userRole === 'teacher' && onTeacherDashboard && (
+          {INSTITUTIONAL_ENABLED && userRole === 'teacher' && onTeacherDashboard && (
             <button
               onClick={onTeacherDashboard}
               style={{
@@ -446,7 +449,7 @@ export default function SkillRadarHome({
             </button>
           )}
 
-          {(userRole === 'student' || !userRole) && onJoinClass && (
+          {INSTITUTIONAL_ENABLED && (userRole === 'student' || !userRole) && onJoinClass && (
             <button
               onClick={onJoinClass}
               style={{

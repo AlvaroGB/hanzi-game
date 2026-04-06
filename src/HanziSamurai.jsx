@@ -38,7 +38,7 @@ import WritingQuizCard from './components/WritingQuizCard.jsx';
 import WordFamilyCard from './components/WordFamilyCard.jsx';
 import { findWordIndex, highlightWordInSentence } from './utils/highlightWord.js';
 import { SAVE_KEY, SAVE_VERSION, defaultStats, saveGame, loadGame, clearSave } from './utils/saveLoad.js';
-import { updateStreak, addDailyMinutes, DAILY_GOAL_MINUTES } from './utils/streak.js';
+import { updateStreak, addDailyMinutes, DAILY_GOAL_MINUTES, getStreak, getDailyProgress } from './utils/streak.js';
 import { HEIGHTMAP_STEP, generateHeightmap, getGroundY, seededRandom, generateStage } from './utils/stageGeneration.js';
 // Music assets — imported as Vite assets so they are bundled into dist/assets/
 // and cannot be lost from the working tree. Vite returns hashed URLs at build time.
@@ -10594,8 +10594,10 @@ export default function HanziSamurai() {
       3: { main: '#8b5cf6', bg: 'bg-violet-950/30', border: 'border-violet-700/30' },
     };
 
-    const todayMins = dailyProgress?.minutes || 0;
-    const streakCount = streak?.count || 0;
+    const _streak = getStreak();
+    const _dailyProgress = getDailyProgress();
+    const todayMins = _dailyProgress?.minutes || 0;
+    const streakCount = _streak?.count || 0;
 
     return (
       <div className="w-screen h-[100dvh] flex flex-col overflow-hidden" style={{ background: '#0f0a06', paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
