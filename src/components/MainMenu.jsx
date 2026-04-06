@@ -21,6 +21,7 @@ import JoinClass from './JoinClass.jsx';
 import StudentPortal from './StudentPortal.jsx';
 
 const BUILD_HASH = typeof __BUILD_HASH__ !== 'undefined' ? __BUILD_HASH__ : 'dev';
+const INSTITUTIONAL_ENABLED = false;
 import SlotCounter from './SlotCounter.jsx';
 
 export default function MainMenu({
@@ -71,16 +72,16 @@ export default function MainMenu({
 
   // ── Institutional: role + overlay state ──
   // Prefer prop-based role (localStorage-persisted in HanziSamurai) over Firestore lookup
-  const [firestoreRole, setFirestoreRole] = useState(null);
-  const userRole = userRoleProp !== undefined ? userRoleProp : firestoreRole;
+  const [userRoleState, setUserRoleState] = useState(null);
+  const userRole = userRoleProp !== undefined ? userRoleProp : userRoleState;
   const [showTeacherDashboard, setShowTeacherDashboard] = useState(false);
   const [showJoinClass, setShowJoinClass] = useState(false);
   const [showStudentPortal, setShowStudentPortal] = useState(false);
 
   useEffect(() => {
     if (userRoleProp !== undefined) return; // prop takes priority — skip Firestore lookup
-    if (!user?.uid) { setFirestoreRole(null); return; }
-    getUserRole(user.uid).then(role => setFirestoreRole(role)).catch(() => {});
+    if (!user?.uid) { setUserRoleState(null); return; }
+    getUserRole(user.uid).then(role => setUserRoleState(role)).catch(() => {});
   }, [user?.uid, userRoleProp]);
 
   // ── Retention loop ──
@@ -192,18 +193,50 @@ export default function MainMenu({
     return true;
   };
 
-  // ── Free Practice: uncapped random drill for a specific skill ──────────
+  // ── Free Practice: capped random drill for a specific skill ──────────
   // Tapping a radar vertex launches this. Does NOT count toward daily goal.
   const launchFreePractice = (skill) => {
-    const result = selectFreePractice(skill, ALL_VOCAB, srsMap, 100);
-    if (!result.batches || result.batches.length === 0) return false;
-    const [batch] = result.batches;
-    const boundaries = [{ startIdx: 0, mode: batch.mode, skill: batch.skill, count: batch.cards.length }];
+    const FREE_PRACTICE_CAP = 20;
+    let batches;
+
+    // Writing and phonetics need typed cards — use selectFocusedSession
+    if (skill === 'phonetics' || skill === 'writing') {
+      const drillData = {
+        vocabById: VOCAB_BY_ID,
+        wordBreakdown: WORD_BREAKDOWN,
+        exampleSentences: EXAMPLE_SENTENCES,
+        radicalDefs: RADICAL_DEFS,
+        getRadicalsForChar,
+        phoneticsUnlocked: true,
+        tonePairs: getTonePairs(VOCAB_BY_ID),
+        soundConfusionPairs: getSoundConfusionPairs(VOCAB_BY_ID),
+      };
+      const result = selectFocusedSession(skill, ALL_VOCAB, srsMap, FREE_PRACTICE_CAP, drillData);
+      batches = result.batches || [];
+    }
+
+    // Fall back to simple free practice for other skills (or if focused session returned nothing)
+    if (!batches || batches.length === 0) {
+      const result = selectFreePractice(skill, ALL_VOCAB, srsMap, FREE_PRACTICE_CAP);
+      if (!result.batches || result.batches.length === 0) return false;
+      batches = result.batches;
+    }
+
+    const allCards = [];
+    const boundaries = [];
+    let idx = 0;
+    for (const b of batches) {
+      boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length });
+      allCards.push(...b.cards);
+      idx += b.cards.length;
+    }
+    if (allCards.length === 0) return false;
+
     setVisionsSmartMix(false);
     setVisionsBatches(boundaries);
     setVisionsBatchIndex(0);
-    setVisionsMode(batch.mode);
-    setVisionsCards(batch.cards);
+    setVisionsMode(boundaries[0].mode);
+    setVisionsCards(allCards);
     setVisionsIndex(0);
     setVisionsFlipped(false);
     setVisionsTransitioning(false);
@@ -393,7 +426,7 @@ export default function MainMenu({
         user={user}
         onBack={() => setShowTeacherDashboard(false)}
         onClose={() => setShowTeacherDashboard(false)}
-        onRoleGranted={(role) => setFirestoreRole(role)}
+        onRoleGranted={(role) => setUserRoleState(role)}
       />
     );
   }
@@ -537,7 +570,7 @@ export default function MainMenu({
           <JoinClass
             user={user}
             onClose={() => setShowJoinClass(false)}
-            onRoleGranted={(role) => setFirestoreRole(role)}
+            onRoleGranted={(role) => setUserRoleState(role)}
           />
         )}
 
@@ -645,9 +678,9 @@ export default function MainMenu({
 
         const screenStyle = {
           display: 'flex', flexDirection: 'column', alignItems: 'center',
-          justifyContent: 'space-evenly',
+          justifyContent: 'center',
           textAlign: 'center', width: '100%', maxWidth: 400,
-          minHeight: '100%',
+          gap: 24,
           animation: 'fadeInUp 0.3s ease-out',
         };
         const headStyle = {
@@ -663,13 +696,13 @@ export default function MainMenu({
           <div
             style={{
               position: 'fixed', inset: 0, zIndex: 50,
-              display: 'flex', flexDirection: 'column', alignItems: 'center',
-              background: 'rgba(10,7,4,0.92)', backdropFilter: 'blur(8px)',
+              display: 'flex', flexDirection: 'column',
+              background: 'rgba(20,12,8,0.85)', backdropFilter: 'blur(6px)',
             }}
             onClick={() => step < TOTAL - 1 ? setHowToPlayStep(step + 1) : setHowToPlayStep(null)}
           >
-            {/* Progress dots */}
-            <div className="flex gap-2" style={{ flexShrink: 0, paddingTop: 'clamp(16px, 4vw, 32px)' }}>
+            {/* Progress dots — top zone */}
+            <div style={{ flexShrink: 0, paddingTop: 'calc(env(safe-area-inset-top, 0px) + 20px)', display: 'flex', justifyContent: 'center', gap: 8, width: '100%' }}>
               {Array.from({ length: TOTAL }).map((_, i) => (
                 <div key={i} className="rounded-full transition-all" style={{
                   width: i === step ? 20 : 7, height: 7,
@@ -678,8 +711,8 @@ export default function MainMenu({
               ))}
             </div>
 
-            {/* Scrollable content zone */}
-            <div style={{ flex: 1, overflowY: 'auto', width: '100%', display: 'flex', alignItems: 'stretch', justifyContent: 'center', padding: '16px clamp(20px, 5vw, 48px)' }}>
+            {/* Middle zone — vertically centered, never scrolls */}
+            <div style={{ flex: 1, overflow: 'hidden', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 24px' }}>
             <div style={screenStyle} onClick={e => e.stopPropagation()}>
               {step === 0 && (
                 <>
@@ -933,10 +966,10 @@ export default function MainMenu({
                 </>
               )}
             </div>
-            </div>{/* end scrollable zone */}
+            </div>{/* end middle zone */}
 
-            {/* Fixed nav bar — never scrolls away */}
-            <div style={{ flexShrink: 0, width: '100%', display: 'flex', justifyContent: 'center', padding: '12px 20px', paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}
+            {/* Bottom zone — nav buttons */}
+            <div style={{ flexShrink: 0, width: '100%', display: 'flex', justifyContent: 'center', padding: '16px 24px', paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 20px)' }}
               onClick={e => e.stopPropagation()}>
               {step < TOTAL - 1 && step < 4 && (
                 <div className="flex items-center gap-3">
