@@ -105,7 +105,7 @@ export default function SkillRadarHome({
       {/* ── Hero ── */}
       {fontReady && (
         <h1 style={{
-          fontFamily: '"Cinzel", serif',
+          fontFamily: '"Noto Serif SC", "Cinzel", serif',
           fontSize: 'clamp(2.8rem, 7vw, 4.8rem)',
           lineHeight: 1.05,
           color: '#f5d455',
@@ -128,7 +128,7 @@ export default function SkillRadarHome({
         const done = mins >= GOAL;
         return (
           <div style={{ marginBottom: 'clamp(12px, 2vw, 24px)', width: 'clamp(180px, 28vw, 280px)', textAlign: 'center' }}>
-            <div style={{ fontSize: 'clamp(11px, 1.1vw, 13px)', color: done ? '#7dd87d' : 'rgba(245,220,160,0.90)', fontFamily: "'IM Fell English', serif", fontWeight: 500, letterSpacing: '0.03em', marginBottom: 5 }}>
+            <div style={{ fontSize: 'clamp(11px, 1.1vw, 13px)', color: done ? '#7dd87d' : 'rgba(245,220,160,0.90)', fontFamily: "'IM Fell English', serif", fontWeight: 400, fontStyle: 'italic', letterSpacing: '0.03em', marginBottom: 5 }}>
               {done ? `✓ Today's goal reached` : `Your daily training awaits.`}
             </div>
             <div style={{ height: 3, borderRadius: 99, background: 'rgba(200,160,80,0.1)', overflow: 'hidden' }}>
@@ -318,7 +318,7 @@ export default function SkillRadarHome({
                         fill: hov ? 'rgba(245,220,160,1)' : 'rgba(245,220,160,0.88)',
                         opacity: locked ? 0.5 : 1,
                         fontWeight: 'bold',
-                        letterSpacing: '0.04em',
+                        letterSpacing: '0.08em',
                         textTransform: 'uppercase',
                         transition: 'fill 0.15s',
                         pointerEvents: 'none',
@@ -332,6 +332,7 @@ export default function SkillRadarHome({
                         fontFamily: "'Cinzel', serif",
                         fontSize: hov ? 11 : 10,
                         fill: locked ? 'rgba(140,110,60,0.5)' : (hov ? color : 'rgba(245,220,160,0.88)'),
+                        fontVariantNumeric: 'tabular-nums',
                         transition: 'fill 0.15s',
                         pointerEvents: 'none',
                       }}
@@ -380,7 +381,7 @@ export default function SkillRadarHome({
               <>
                 <span style={{ fontSize: '1.15em' }}>🔍</span>{' '}
                 Discover Words
-                <div style={{ fontSize: 'clamp(11px, 1.1vw, 14px)', color: 'rgba(245,220,160,0.90)', fontWeight: 600, marginTop: 5, letterSpacing: '0.03em', fontFamily: "'IM Fell English', serif" }}>
+                <div style={{ fontSize: 'clamp(11px, 1.1vw, 14px)', color: 'rgba(245,220,160,0.90)', fontWeight: 400, fontStyle: 'italic', marginTop: 5, letterSpacing: '0.03em', fontFamily: "'IM Fell English', serif" }}>
                   Start here — learn your first words
                 </div>
               </>
@@ -389,7 +390,7 @@ export default function SkillRadarHome({
                 <span style={{ fontSize: '1.15em' }}>⚡</span>{' '}
                 Smart Train
                 {focusSkills.length === 2 && (
-                  <div style={{ fontSize: 'clamp(11px, 1.1vw, 14px)', color: 'rgba(245,220,160,0.90)', fontWeight: 600, marginTop: 5, letterSpacing: '0.03em', fontFamily: "'IM Fell English', serif" }}>
+                  <div style={{ fontSize: 'clamp(11px, 1.1vw, 14px)', color: 'rgba(245,220,160,0.90)', fontWeight: 400, fontStyle: 'italic', marginTop: 5, letterSpacing: '0.03em', fontFamily: "'IM Fell English', serif" }}>
                     {`Focus: ${focusSkills[0][0].toUpperCase() + focusSkills[0].slice(1)} · ${focusSkills[1][0].toUpperCase() + focusSkills[1].slice(1)}`}
                   </div>
                 )}
@@ -403,7 +404,8 @@ export default function SkillRadarHome({
               fontSize: 'clamp(11px, 1.05vw, 13px)',
               color: 'rgba(245,220,160,0.90)',
               fontFamily: "'IM Fell English', serif",
-              fontWeight: 500,
+              fontWeight: 400,
+              fontStyle: 'italic',
               letterSpacing: '0.02em',
               margin: '0 0 clamp(10px, 1.4vw, 18px)',
               lineHeight: 1.5,
@@ -420,7 +422,8 @@ export default function SkillRadarHome({
               fontSize: 'clamp(10px, 1vw, 12px)',
               color: 'rgba(245,220,160,0.88)',
               fontFamily: "'IM Fell English', serif",
-              fontWeight: 500,
+              fontWeight: 400,
+              fontStyle: 'italic',
               letterSpacing: '0.02em',
               margin: '0 0 clamp(10px, 1.4vw, 18px)',
               textAlign: 'center',
@@ -515,7 +518,7 @@ export default function SkillRadarHome({
           {/* Streak Counter — below Browse Vocabulary */}
           {streak?.count > 0 && (
             <div style={{ marginTop: 'clamp(8px, 1vw, 14px)', textAlign: 'center' }}>
-              <span style={{ fontSize: 'clamp(10px, 1vw, 12px)', color: 'rgba(245,220,160,0.88)', fontFamily: "'IM Fell English', serif", fontWeight: 500, letterSpacing: '0.03em' }}>
+              <span style={{ fontSize: 'clamp(10px, 1vw, 12px)', color: 'rgba(245,220,160,0.88)', fontFamily: "'IM Fell English', serif", fontWeight: 400, letterSpacing: '0.03em' }}>
                 Streak:{' '}
               </span>
               <span style={{ fontSize: 'clamp(10px, 1vw, 12px)', color: 'rgba(240,150,70,0.92)', fontFamily: "'Cinzel', serif", fontWeight: 500, letterSpacing: '0.04em' }}>
