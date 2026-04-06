@@ -1,73 +1,22 @@
 rules_version = '2';
-
-// ============================================================
-// Hanzi Samurai — Firestore Security Rules
-// ============================================================
-// Deploy with: firebase deploy --only firestore:rules
-//
-// Collections:
-//   saves/{uid}                  — per-user game save (SRS, stats, progress)
-//   feedback/{docId}             — anonymous feedback submissions
-//   profiles/{uid}               — role ('student'|'teacher') + current classId
-//   users/{uid}                  — user document (profile, prefs)
-//   classes/{classId}            — class metadata: name, code, curriculum, ownerId
-//   classMemberships/{membershipId} — enrollment record: { studentId, classId, ... }
-//
-// Promoting a user to teacher (no UI — intentional for launch safety):
-//   Option A: Firebase Console → Firestore → profiles/{uid} → set role: "teacher"
-//   Option B: Firebase Admin SDK / Cloud Function:
-//     admin.firestore().doc(`profiles/${uid}`).set({ role: 'teacher' }, { merge: true })
-// ============================================================
-
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // ── Game saves ───────────────────────────────────────────────
-    // Each user can only read and write their own save.
-    match /saves/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+    match /classes/{classId} {
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.ownerId;
+      allow read, update, delete: if request.auth != null && request.auth.uid == resource.data.ownerId;
     }
-
-    // ── Feedback ─────────────────────────────────────────────────
-    // Any authenticated user can submit feedback; no one can read it
-    // through client-side queries (read in Firebase Console only).
-    match /feedback/{docId} {
+    match /classMemberships/{membershipId} {
       allow create: if request.auth != null;
-      allow read, update, delete: if false;
+      allow read, update, delete: if request.auth != null && request.auth.uid == resource.data.studentId;
     }
-
-    // ── User profiles ─────────────────────────────────────────────
-    match /profiles/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
-    }
-
-    // ── User documents ──────────────────────────────────────────
     match /users/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
-
-    // ── Classes ──────────────────────────────────────────────────
-    // Owner: the user whose uid matches ownerId in the document.
-    match /classes/{classId} {
-      allow create:        if request.auth != null
-                           && request.auth.uid == request.resource.data.ownerId;
-      allow read, update:  if request.auth != null
-                           && request.auth.uid == resource.data.ownerId;
+    match /saves/{userId}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
     }
-
-    // ── Class memberships ─────────────────────────────────────────
-    // Doc ID format: "{studentId}_{classId}"
-    // Students can create their own membership and read their own membership.
-    match /classMemberships/{membershipId} {
-      allow create: if request.auth != null
-                    && request.auth.uid == request.resource.data.studentId;
-      allow read:   if request.auth != null
-                    && request.auth.uid == resource.data.studentId;
-      allow update: if request.auth != null
-                    && request.auth.uid == resource.data.studentId;
-      allow delete: if request.auth != null
-                    && request.auth.uid == resource.data.studentId;
+    match /feedback/{docId} {
+      allow create: if request.auth != null;
     }
-
   }
 }
