@@ -1,5 +1,6 @@
 /* global __BUILD_HASH__ */
 import React, { useState, useRef, useEffect } from 'react';
+import { Settings2, BarChart2 } from 'lucide-react';
 import { ALL_VOCAB, HANZI_TO_IDS, SYNONYM_MAP } from '../constants/vocabData.js';
 import PARTICLE_GRAMMAR from '../constants/particleGrammar.js';
 import PREPOSITION_GRAMMAR from '../constants/prepositionGrammar.js';
@@ -383,9 +384,10 @@ export default function MainMenu({
         <button
           onClick={() => setShowSettings(true)}
           className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-lg"
-          style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0, fontSize: '16px', lineHeight: 1 }}
+          style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0 }}
+          title="Settings"
         >
-          ☀
+          <Settings2 size={16} color="white" strokeWidth={1.75} />
         </button>
         {false && (
         <button
@@ -408,10 +410,10 @@ export default function MainMenu({
         <button
           onClick={() => setGameState('stats')}
           className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-lg"
-          style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0, fontSize: '13px', lineHeight: 1, color: 'white' }}
-          title="戰績 Record"
+          style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0 }}
+          title="Record"
         >
-          戰
+          <BarChart2 size={16} color="white" strokeWidth={1.75} />
         </button>
         <button
           onClick={() => setHowToPlayStep(0)}
@@ -599,10 +601,10 @@ export default function MainMenu({
 
         return (
           <div
-            className="absolute inset-0 z-50 flex flex-col items-center justify-between"
+            className="absolute inset-0 z-50 flex flex-col items-center justify-between overflow-y-auto"
             style={{
               background: 'rgba(10,7,4,0.92)', backdropFilter: 'blur(8px)',
-              padding: 'clamp(28px, 6vw, 56px) clamp(24px, 5vw, 48px) clamp(24px, 5vw, 40px)',
+              padding: 'clamp(16px, 4vw, 40px) clamp(20px, 5vw, 48px) calc(clamp(20px, 4vw, 36px) + env(safe-area-inset-bottom, 0px))',
               boxSizing: 'border-box',
             }}
             onClick={() => step < TOTAL - 1 ? setHowToPlayStep(step + 1) : setHowToPlayStep(null)}
@@ -622,10 +624,10 @@ export default function MainMenu({
               {step === 0 && (
                 <>
                   <div style={{
-                    fontSize: 'clamp(80px, 22vw, 120px)', lineHeight: 1,
+                    fontSize: 'clamp(64px, 18vw, 100px)', lineHeight: 1,
                     color: '#e8c868', fontFamily: "'Noto Serif SC', serif",
                     textShadow: '0 0 48px rgba(232,200,104,0.4)',
-                    marginBottom: 24,
+                    marginBottom: 16,
                   }}>好</div>
                   <h2 style={headStyle}>You're going to remember this.</h2>
                   <p style={bodyStyle}>
@@ -640,8 +642,8 @@ export default function MainMenu({
 
               {step === 1 && (
                 <>
-                  <h2 style={{ ...headStyle, marginBottom: 20 }}>A map of your memory.</h2>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, width: '100%', maxWidth: 340, marginBottom: 24 }}>
+                  <h2 style={{ ...headStyle, marginBottom: 12 }}>A map of your memory.</h2>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6, width: '100%', maxWidth: 340, marginBottom: 16 }}>
                     {[
                       { label: 'Recall',      color: '#d4a030', hanzi: '记' },
                       { label: 'Recognition', color: '#34d399', hanzi: '识' },
@@ -652,7 +654,7 @@ export default function MainMenu({
                     ].map(s => (
                       <div key={s.label} style={{
                         display: 'flex', flexDirection: 'column', alignItems: 'center',
-                        gap: 4, padding: '10px 6px',
+                        gap: 4, padding: '8px 4px',
                         borderRadius: 10,
                         background: `${s.color}0e`,
                         border: `1px solid ${s.color}30`,
@@ -677,7 +679,7 @@ export default function MainMenu({
                   <div style={{
                     width: '100%', maxWidth: 300,
                     background: 'rgba(200,160,80,0.06)', border: '1px solid rgba(200,160,80,0.2)',
-                    borderRadius: 14, padding: '20px 16px', marginBottom: 24,
+                    borderRadius: 14, padding: '14px 16px', marginBottom: 16,
                     display: 'flex', flexDirection: 'column', gap: 10,
                   }}>
                     {[
@@ -691,7 +693,7 @@ export default function MainMenu({
                       </div>
                     ))}
                   </div>
-                  <p style={{ ...bodyStyle, marginBottom: 28 }}>
+                  <p style={{ ...bodyStyle, marginBottom: 16 }}>
                     Tap <strong style={{ color: '#e8c868' }}>Smart Train</strong> and go — the app guides you from there.
                   </p>
                   {canEndless ? (

@@ -8704,6 +8704,7 @@ export default function HanziSamurai() {
   // ============================================================
   if (gameState === 'menu') {
     return (
+      <>
       <MainMenu
         srsMap={srsMap}
         stageNum={stageNum}
@@ -8797,6 +8798,56 @@ export default function HanziSamurai() {
         dailyGoalMinutes={dailyGoalMinutes}
         setDailyGoalMinutes={(v) => { setDailyGoalMinutes(v); try { localStorage.setItem('hanzi_daily_goal_minutes', String(v)); } catch {} }}
       />
+      {/* Feedback modal — must render at menu level since MainMenu returns early */}
+      {showFeedback && (
+        <div className="fixed inset-0 flex items-center justify-center z-[200]" style={{ background: 'rgba(20,12,8,0.85)', backdropFilter: 'blur(4px)' }} onClick={() => setShowFeedback(false)}>
+          <div className="rounded-xl p-5 w-80 max-w-[90vw]" style={{ background: 'linear-gradient(160deg, #2a1c14 0%, #1e140e 100%)', border: '1px solid #4a3a2a', boxShadow: '0 8px 32px rgba(0,0,0,0.5)' }} onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-sm font-bold tracking-wide" style={{ color: '#c8a050', fontFamily: 'Cinzel, serif' }}>Send Feedback</h3>
+              <button onClick={() => setShowFeedback(false)} className="text-sm" style={{ color: '#7a6a52', padding: 0, background: 'none', border: 'none' }}>✕</button>
+            </div>
+            {feedbackSent ? (
+              <div className="text-center py-4">
+                <p style={{ fontSize: '24px', marginBottom: '8px' }}>🙏</p>
+                <p style={{ fontSize: '12px', color: '#a0d0b0', marginBottom: '4px' }}>Thanks for your feedback!</p>
+                <p style={{ fontSize: '10px', color: '#6a5a4a' }}>Your message has been sent.</p>
+                <button onClick={() => setShowFeedback(false)} className="mt-4 px-4 py-1.5 rounded text-xs font-bold" style={{ background: '#3a2a1a', color: '#c8a050', border: '1px solid #4a3a2a' }}>Close</button>
+              </div>
+            ) : (
+              <>
+                <p style={{ fontSize: '10px', color: '#7a6a55', marginBottom: '10px', lineHeight: 1.5 }}>Bug reports, ideas, or anything on your mind — we read every message.</p>
+                <textarea
+                  value={feedbackText} onChange={e => setFeedbackText(e.target.value)}
+                  placeholder="Write your feedback here..." rows={4}
+                  className="w-full rounded-lg text-xs resize-none focus:outline-none"
+                  style={{ background: '#1a120c', color: '#d4c4a0', border: '1px solid #3a2a1a', padding: '10px 12px', fontFamily: 'inherit', lineHeight: 1.6 }}
+                  autoFocus autoComplete="off" data-lpignore="true" data-form-type="other"
+                />
+                <div className="flex items-center justify-between mt-3">
+                  <span style={{ fontSize: '9px', color: '#4a3a2a' }}>{feedbackText.length}/1000</span>
+                  <button
+                    onClick={() => {
+                      if (!feedbackText.trim() || feedbackText.length > 1000) return;
+                      submitFeedback({
+                        uid: user?.uid ?? null, text: feedbackText.trim(), appVersion: BUILD_HASH,
+                        source: feedbackSource, stage: stageNum,
+                        words: Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length,
+                        hsk: hskLevels ? hskLevels.map((on, i) => on ? i + 1 : null).filter(Boolean).join('+') : 'auto',
+                        platform: isMobile ? 'mobile' : 'desktop',
+                        displayName: user?.displayName || (isGuest ? 'guest' : 'anon'),
+                      }).then(() => setFeedbackSent(true)).catch(err => { console.error('Feedback submit failed:', err); alert('Failed to send. Please try again.'); });
+                    }}
+                    disabled={!feedbackText.trim() || feedbackText.length > 1000}
+                    className="px-5 py-1.5 rounded text-xs font-bold transition-all"
+                    style={{ background: feedbackText.trim() && feedbackText.length <= 1000 ? '#a52422' : '#2a1a12', color: feedbackText.trim() && feedbackText.length <= 1000 ? '#f5e6d0' : '#5a4a3a', border: 'none', cursor: feedbackText.trim() && feedbackText.length <= 1000 ? 'pointer' : 'not-allowed' }}
+                  >Send</button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+      </>
     );
   }
 
@@ -12276,7 +12327,7 @@ export default function HanziSamurai() {
         if (r.rating >= 4) masteredCount++;
       });
       const avgRating = visionsResults.length > 0 ? (ratingSum / visionsResults.length).toFixed(1) : '0';
-      const ratingLabels = { 0: 'Again', 3: 'Hard', 4: 'Good', 5: 'Easy' };
+      const ratingLabels = { 0: 'Forgot', 3: 'Barely', 4: 'Got It', 5: 'Obvious' };
 
       return (
         <div className="w-screen flex flex-col relative overflow-hidden" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh', background: '#0f0a06', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
@@ -13230,7 +13281,7 @@ export default function HanziSamurai() {
         // Only highlight when there is exactly one match (unambiguous).
         const highlightTarget = homophones.length === 1;
         return (
-          <div className="text-center w-full h-full flex flex-col items-center visions-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
+          <div className="text-center w-full h-full flex flex-col items-center visions-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto', justifyContent: 'center' }}>
             {frontBadges}
             {/* Pinyin — the "answer" to a listening drill */}
             <p className="text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-medium mb-2" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
