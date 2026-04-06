@@ -1,5 +1,5 @@
 /* global __BUILD_HASH__ */
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Settings2, BarChart2 } from 'lucide-react';
 import { ALL_VOCAB, HANZI_TO_IDS, SYNONYM_MAP } from '../constants/vocabData.js';
 import PARTICLE_GRAMMAR from '../constants/particleGrammar.js';
@@ -12,9 +12,12 @@ import { CONFUSABLE_MAP } from '../constants/confusables.js';
 import { selectSentenceExercises } from '../constants/sentenceForge.js';
 import { loadGame, saveGame, clearSave, defaultStats } from '../utils/saveLoad.js';
 import { getStreak, getDailyProgress } from '../utils/streak.js';
+import { getUserRole } from '../firebase.js';
 import AudioSystem from '../systems/AudioSystem.js';
 import SkillRadarHome from './SkillRadarHome.jsx';
 import WordDiscovery from './WordDiscovery.jsx';
+import TeacherDashboard from './TeacherDashboard.jsx';
+import JoinClass from './JoinClass.jsx';
 
 const BUILD_HASH = typeof __BUILD_HASH__ !== 'undefined' ? __BUILD_HASH__ : 'dev';
 import SlotCounter from './SlotCounter.jsx';
@@ -60,6 +63,16 @@ export default function MainMenu({
   const studiedWords = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
   const canEndless = studiedWords >= 1;
   const [showDiscovery, setShowDiscovery] = useState(false);
+
+  // ── Institutional: role + overlay state ──
+  const [userRole, setUserRoleState] = useState(null);
+  const [showTeacherDashboard, setShowTeacherDashboard] = useState(false);
+  const [showJoinClass, setShowJoinClass] = useState(false);
+
+  useEffect(() => {
+    if (!user?.uid) { setUserRoleState(null); return; }
+    getUserRole(user.uid).then(role => setUserRoleState(role)).catch(() => {});
+  }, [user?.uid]);
 
   // ── Retention loop ──
   const streak = getStreak();
@@ -467,10 +480,29 @@ export default function MainMenu({
           noWords={studiedWords === 0}
           onBrowseVocab={menuAction(() => setGameState('vocabulary'))}
           goalMinutes={dailyGoalMinutes}
+          userRole={userRole}
+          onTeacherDashboard={() => setShowTeacherDashboard(true)}
+          onJoinClass={() => setShowJoinClass(true)}
         />
 
         {/* Bottom spacer — keeps content above the fixed footer bar */}
         <div style={{ height: 'calc(52px + env(safe-area-inset-bottom, 0px))' }} />
+
+        {/* ── Institutional overlays ── */}
+        {showTeacherDashboard && (
+          <TeacherDashboard
+            user={user}
+            onClose={() => setShowTeacherDashboard(false)}
+            onRoleGranted={(role) => setUserRoleState(role)}
+          />
+        )}
+        {showJoinClass && (
+          <JoinClass
+            user={user}
+            onClose={() => setShowJoinClass(false)}
+            onRoleGranted={(role) => setUserRoleState(role)}
+          />
+        )}
 
         {/* External link confirmation modal */}
         {showExternalLinkConfirm && (

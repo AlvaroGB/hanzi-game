@@ -10542,42 +10542,13 @@ export default function HanziSamurai() {
   }
 
   // ============================================================
-  // STATS SCREEN — 戰績 War Record
+  // STATS SCREEN — Progress
   // ============================================================
   if (gameState === 'stats') {
     const wordsLearned = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
-    const st = gameStats;
-    const formatTime = (secs) => {
-      const s = secs || 0;
-      if (s < 60) return `${s}s`;
-      if (s < 3600) return `${Math.floor(s / 60)}m ${s % 60}s`;
-      return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
-    };
-
-    const hskData = [1, 2, 3].map(lvl => {
-      const total = ALL_VOCAB.filter(v => v.hsk === lvl).length;
-      const studied = ALL_VOCAB.filter(v => v.hsk === lvl && srsMap[v.id]?.lastSeen > 0).length;
-      const pct = total > 0 ? Math.round((studied / total) * 100) : 0;
-      return { lvl, total, studied, pct };
-    });
-    const hskColors = { 1: { main: '#10b981', bg: 'bg-emerald-950/30', border: 'border-emerald-700/30', ring: '#065f46' }, 2: { main: '#0ea5e9', bg: 'bg-sky-950/30', border: 'border-sky-700/30', ring: '#0c4a6e' }, 3: { main: '#8b5cf6', bg: 'bg-violet-950/30', border: 'border-violet-700/30', ring: '#4c1d95' } };
-
-    // ── Visions / SRS stats ──
     const studiedEntries = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).map(k => srsMap[k]);
-    const masteryDist = [0, 0, 0, 0, 0, 0]; // levels 0-5
-    let totalRecallReps = 0, totalRecogReps = 0, totalListenReps = 0;
-    studiedEntries.forEach(e => {
-      masteryDist[getDisplayMastery(e)]++;
-      if (isMultiEntry(e)) {
-        totalRecallReps += e.recall.repetitions || 0;
-        totalRecogReps += e.recognition.repetitions || 0;
-        totalListenReps += e.listening.repetitions || 0;
-      }
-    });
-    const totalReviews = totalRecallReps + totalRecogReps + totalListenReps;
-    const fullyMastered = masteryDist[5];
 
-    // ── Skill Mastery stats — all 6 skills ──
+    // Skill breakdown — 6 skills
     const RECORD_SKILLS = ['recall', 'recognition', 'listening', 'production', 'phonetics', 'writing'];
     const RECORD_SKILL_LABELS = { recall: 'Recall', recognition: 'Recognition', listening: 'Listening', production: 'Speaking', phonetics: 'Phonetics', writing: 'Writing' };
     const RECORD_SKILL_HANZI = { recall: '记', recognition: '识', listening: '听', production: '说', phonetics: '音', writing: '写' };
@@ -10597,78 +10568,102 @@ export default function HanziSamurai() {
       const pct = total > 0 ? Math.round((mastered + familiar * 0.5) / total * 100) : 0;
       skillMastery[sk] = { learning, familiar, mastered, total, pct };
     }
-    const masteryColors = ['#78716c', '#ef4444', '#f97316', '#eab308', '#22c55e', '#a78bfa'];
-    const masteryLabels = ['New', '★', '★★', '★★★', '★★★★', '★★★★★'];
 
-    // ── Content coverage stats ──
-    const mwCount = Object.keys(NOUN_MW).length;
-    const antonymCount = Object.keys(ANTONYM_MAP).length;
-    const grammarTotal = Object.keys(PARTICLE_GRAMMAR).length + Object.keys(PREPOSITION_GRAMMAR).length + Object.keys(HSK_GRAMMAR).length;
-    const sentenceCount = Object.keys(EXAMPLE_SENTENCES).length;
-    const breakdownCount = Object.keys(WORD_BREAKDOWN).length;
-    const familyCount = Object.keys(FAMILY_MAP).length;
+    // Words in memory: any skill with interval >= 7 and easeFactor >= 2.5
+    const wordsInMemory = studiedEntries.filter(e => {
+      if (isMultiEntry(e)) {
+        return RECORD_SKILLS.some(sk => e[sk] && (e[sk].interval || 0) >= 7 && (e[sk].easeFactor || 0) >= 2.5);
+      }
+      return (e.interval || 0) >= 7 && (e.easeFactor || 0) >= 2.5;
+    }).length;
 
-    const statItems = [
-      { label: 'Words Learned', value: wordsLearned, icon: '📖', color: '#4ade80' },
-      { label: 'Current Stage', value: stageNum, icon: '🏯', color: '#fbbf24' },
-      { label: 'Stages Cleared', value: st.stagesCompleted || 0, icon: '⚔', color: '#f87171' },
-      { label: 'Enemies Defeated', value: st.enemiesDefeated || 0, icon: '💀', color: '#c084fc' },
-      { label: 'Nemesis Slain', value: st.nemesisDefeated || 0, icon: '☠', color: '#ff6060' },
-      { label: 'Time Played', value: formatTime(st.timePlayed), icon: '⏱', color: '#fb923c' },
-      { label: 'Highest Wave', value: st.highestWave || 0, icon: '∞', color: '#e879f9' },
-    ];
+    // Words reviewed today
+    const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
+    const wordsStudiedToday = Object.keys(srsMap).filter(k => (srsMap[k]?.lastSeen || 0) >= todayStart.getTime()).length;
 
-    const forgeAcc = sentenceStats.attempted > 0 ? Math.round((sentenceStats.correct / sentenceStats.attempted) * 100) : 0;
-    const criesCollected = encounteredDialogues.length;
-    const criesTotal = ENEMY_DIALOGUES.length;
-    const criesPct = criesTotal > 0 ? Math.round((criesCollected / criesTotal) * 100) : 0;
+    // HSK coverage
+    const hskData = [1, 2, 3].map(lvl => {
+      const total = ALL_VOCAB.filter(v => v.hsk === lvl).length;
+      const studied = ALL_VOCAB.filter(v => v.hsk === lvl && srsMap[v.id]?.lastSeen > 0).length;
+      const pct = total > 0 ? Math.round((studied / total) * 100) : 0;
+      return { lvl, total, studied, pct };
+    });
+    const hskColors = {
+      1: { main: '#10b981', bg: 'bg-emerald-950/30', border: 'border-emerald-700/30' },
+      2: { main: '#0ea5e9', bg: 'bg-sky-950/30', border: 'border-sky-700/30' },
+      3: { main: '#8b5cf6', bg: 'bg-violet-950/30', border: 'border-violet-700/30' },
+    };
+
+    const todayMins = dailyProgress?.minutes || 0;
+    const streakCount = streak?.count || 0;
 
     return (
-      <div className="w-screen h-[100dvh] bg-gradient-to-b from-stone-950 via-stone-900 to-stone-950 flex flex-col overflow-hidden" style={{ paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
+      <div className="w-screen h-[100dvh] flex flex-col overflow-hidden" style={{ background: '#0f0a06', paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
         {/* Header */}
-        <div className="px-3 md:px-6 lg:px-8 py-2 md:py-3 border-b border-stone-700/50 shrink-0">
-          <div className="flex items-center gap-3 max-w-5xl mx-auto">
-            <button onClick={() => setGameState('menu')} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
+        <div className="px-3 md:px-6 py-2 md:py-3 shrink-0" style={{ borderBottom: '1px solid rgba(200,160,80,0.1)' }}>
+          <div className="flex items-center gap-3 max-w-2xl mx-auto">
+            <button onClick={() => setGameState('menu')} className="p-1 shrink-0" style={{ color: '#6a5a42', background: 'none', border: 'none', cursor: 'pointer' }}>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
             </button>
             <div>
-              <h2 className="text-base md:text-2xl font-bold text-amber-400" style={{ fontFamily: "'Cinzel', serif" }}>戰績 War Record</h2>
-              <p className="text-stone-400 text-[10px] md:text-sm">Your progress so far</p>
+              <h2 className="text-base md:text-xl font-bold" style={{ color: '#e8c868', fontFamily: "'Cinzel', serif" }}>Progress</h2>
+              <p className="text-[10px] md:text-xs" style={{ color: 'rgba(200,160,80,0.4)' }}>Your learning so far</p>
             </div>
           </div>
         </div>
 
         {/* Scrollable content */}
-        <div className="flex-1 overflow-y-auto p-3 md:p-6 lg:p-8">
-          <div className="max-w-5xl mx-auto space-y-4 md:space-y-6">
+        <div className="flex-1 overflow-y-auto p-3 md:p-5">
+          <div className="max-w-2xl mx-auto space-y-4 md:space-y-5">
 
-            {/* A. Skill Report Card — all 6 skills */}
+            {/* Summary stats */}
+            <div className={`grid grid-cols-2 ${!isPortrait ? 'md:grid-cols-4' : ''} gap-2`}>
+              {[
+                { label: 'In Memory', value: wordsInMemory, sub: 'words retained', color: '#e8c868' },
+                { label: 'Studied', value: wordsLearned, sub: 'words seen', color: '#a0c8b8' },
+                { label: 'Streak', value: streakCount === 0 ? '—' : `${streakCount} ${streakCount === 1 ? 'day' : 'days'}`, sub: streakCount > 0 ? 'in a row 🔥' : 'no streak yet', color: streakCount > 0 ? '#f97316' : '#4a3a2a' },
+                { label: 'Today', value: todayMins > 0 ? `${todayMins} min` : '—', sub: `goal: ${dailyGoalMinutes} min`, color: todayMins >= dailyGoalMinutes ? '#4ade80' : '#6a8090' },
+              ].map((item, i) => (
+                <div key={i} className="rounded-xl p-3 md:p-4" style={{ background: 'rgba(200,160,80,0.04)', border: '1px solid rgba(200,160,80,0.1)' }}>
+                  <div className="text-[9px] md:text-[11px] uppercase tracking-widest mb-1" style={{ color: 'rgba(200,160,80,0.4)', fontFamily: "'Cinzel', serif" }}>{item.label}</div>
+                  <div className="text-lg md:text-2xl font-bold tabular-nums" style={{ color: item.color }}>{item.value}</div>
+                  <div className="text-[9px] md:text-[11px] mt-0.5" style={{ color: 'rgba(200,160,80,0.3)' }}>{item.sub}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* Words reviewed today — only show if any */}
+            {wordsStudiedToday > 0 && (
+              <div className="rounded-lg px-3 py-2" style={{ background: 'rgba(200,160,80,0.05)', border: '1px solid rgba(200,160,80,0.08)' }}>
+                <span className="text-[10px] md:text-xs" style={{ color: 'rgba(200,160,80,0.4)', fontFamily: "'Cinzel', serif" }}>Words reviewed today: </span>
+                <span className="text-[10px] md:text-xs font-bold" style={{ color: 'rgba(232,200,104,0.75)' }}>{wordsStudiedToday}</span>
+              </div>
+            )}
+
+            {/* Skill Breakdown */}
             {studiedEntries.length > 0 && (
               <div>
-                <h3 className="text-[11px] md:text-base font-bold text-amber-400/80 mb-2 md:mb-3 tracking-wide uppercase">Skill Breakdown</h3>
-                <div className={`grid ${isPortrait ? 'grid-cols-2' : 'grid-cols-3'} gap-2 md:gap-3`}>
+                <h3 className="text-[10px] md:text-xs font-bold uppercase tracking-widest mb-2" style={{ color: 'rgba(200,160,80,0.5)', fontFamily: "'Cinzel', serif" }}>Skill Breakdown</h3>
+                <div className={`grid ${isPortrait ? 'grid-cols-2' : 'grid-cols-3'} gap-2`}>
                   {RECORD_SKILLS.map((sk, i) => {
                     const { learning, familiar, mastered, total, pct } = skillMastery[sk];
                     const color = RECORD_SKILL_COLORS[sk];
                     return (
-                      <div key={sk} className="rounded-xl p-3 md:p-4" style={{ background: `${color}0a`, border: `1px solid ${color}25`, animation: `fadeInUp 0.3s ease-out ${i * 0.05}s both` }}>
-                        {/* Header: hanzi + label + % */}
+                      <div key={sk} className="rounded-xl p-3 md:p-4" style={{ background: `${color}08`, border: `1px solid ${color}22` }}>
                         <div className="flex items-center justify-between mb-2">
                           <div className="flex items-center gap-1.5">
-                            <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: '18px', color, lineHeight: 1 }}>{RECORD_SKILL_HANZI[sk]}</span>
-                            <span className="text-[9px] md:text-xs font-semibold uppercase tracking-wide" style={{ color: `${color}bb` }}>{RECORD_SKILL_LABELS[sk]}</span>
+                            <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: '17px', color, lineHeight: 1 }}>{RECORD_SKILL_HANZI[sk]}</span>
+                            <span className="text-[9px] md:text-[11px] font-semibold uppercase tracking-wide" style={{ color: `${color}bb` }}>{RECORD_SKILL_LABELS[sk]}</span>
                           </div>
                           <span className="text-[10px] md:text-xs font-bold tabular-nums" style={{ color }}>{total > 0 ? `${pct}%` : '—'}</span>
                         </div>
-                        {/* Progress bar */}
-                        <div className="h-1.5 rounded-full overflow-hidden mb-2" style={{ background: `${color}18` }}>
+                        <div className="h-1.5 rounded-full overflow-hidden mb-2" style={{ background: `${color}14` }}>
                           <div className="h-full rounded-full transition-all duration-700" style={{ width: `${pct}%`, background: color }} />
                         </div>
-                        {/* Tier counts */}
                         <div className="flex gap-2 text-[8px] md:text-[10px] tabular-nums">
-                          <span style={{ color: '#78716c' }}>Learning <span style={{ color: '#a8a29e' }}>{learning}</span></span>
-                          <span style={{ color: '#78716c' }}>Familiar <span style={{ color: '#d6d3d1' }}>{familiar}</span></span>
-                          <span style={{ color: `${color}99` }}>Mastered <span style={{ color }}>{mastered}</span></span>
+                          <span style={{ color: '#4a3a2a' }}>Learn <span style={{ color: '#7a6a58' }}>{learning}</span></span>
+                          <span style={{ color: '#4a3a2a' }}>Familiar <span style={{ color: '#a89880' }}>{familiar}</span></span>
+                          <span style={{ color: `${color}80` }}>Mastered <span style={{ color }}>{mastered}</span></span>
                         </div>
                       </div>
                     );
@@ -10677,168 +10672,27 @@ export default function HanziSamurai() {
               </div>
             )}
 
-            {/* B. HSK Progress — prominent top section */}
+            {/* HSK Coverage */}
             <div>
-              <h3 className="text-[11px] md:text-base font-bold text-amber-400/80 mb-2 md:mb-3 tracking-wide uppercase">HSK Progress</h3>
-              <div className={`grid ${isPortrait ? 'grid-cols-1' : 'grid-cols-3'} gap-2 md:gap-3`}>
+              <h3 className="text-[10px] md:text-xs font-bold uppercase tracking-widest mb-2" style={{ color: 'rgba(200,160,80,0.5)', fontFamily: "'Cinzel', serif" }}>HSK Coverage</h3>
+              <div className={`grid ${isPortrait ? 'grid-cols-1' : 'grid-cols-3'} gap-2`}>
                 {hskData.map((h, i) => {
                   const c = hskColors[h.lvl];
                   return (
-                    <div key={h.lvl} className={`${c.bg} border ${c.border} rounded-xl p-3 md:p-5 text-center`} style={{ animation: `fadeInUp 0.4s ease-out ${i * 0.1}s both` }}>
-                      {/* HSK badge */}
-                      <div className="flex items-center justify-center gap-2 md:gap-3 mb-2 md:mb-3">
-                        <div className="w-8 h-8 md:w-12 md:h-12 rounded-full flex items-center justify-center font-bold text-sm md:text-xl" style={{ background: `${c.main}22`, border: `2px solid ${c.main}`, color: c.main }}>
+                    <div key={h.lvl} className={`${c.bg} border ${c.border} rounded-xl p-3 md:p-4`}>
+                      <div className="flex items-center gap-2 mb-2">
+                        <div className="w-7 h-7 md:w-9 md:h-9 rounded-full flex items-center justify-center font-bold text-xs md:text-sm shrink-0" style={{ background: `${c.main}20`, border: `2px solid ${c.main}60`, color: c.main }}>
                           {h.lvl}
                         </div>
-                        <div className="text-left">
-                          <div className="text-2xl md:text-4xl font-bold" style={{ color: c.main }}>{h.pct}%</div>
-                        </div>
+                        <div className="text-xl md:text-2xl font-bold" style={{ color: c.main }}>{h.pct}%</div>
                       </div>
-                      {/* Progress bar */}
-                      <div className="h-2 md:h-3 rounded-full overflow-hidden mb-1" style={{ background: `${c.main}15` }}>
+                      <div className="h-1.5 rounded-full overflow-hidden mb-1" style={{ background: `${c.main}15` }}>
                         <div className="h-full rounded-full transition-all duration-700" style={{ width: `${h.pct}%`, background: c.main }} />
                       </div>
-                      <div className="text-[9px] md:text-xs" style={{ color: `${c.main}99` }}>{h.studied} / {h.total} words</div>
+                      <div className="text-[9px] md:text-[11px]" style={{ color: `${c.main}80` }}>{h.studied} / {h.total} words</div>
                     </div>
                   );
                 })}
-              </div>
-            </div>
-
-            {/* B. Session Stats — compact grid */}
-            <div>
-              <h3 className="text-[11px] md:text-base font-bold text-amber-400/80 mb-2 md:mb-3 tracking-wide uppercase">Sessions</h3>
-              <div className={`grid ${isPortrait ? 'grid-cols-2' : 'grid-cols-3 lg:grid-cols-6'} gap-1.5 md:gap-2`}>
-                {statItems.map((item, i) => (
-                  <div key={i} className="bg-stone-800/50 border border-stone-700/30 rounded-lg p-2 md:p-3" style={{ animation: `fadeInUp 0.3s ease-out ${0.3 + i * 0.05}s both` }}>
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-sm md:text-lg">{item.icon}</span>
-                      <span className="text-sm md:text-xl font-bold" style={{ color: item.color }}>{item.value}</span>
-                    </div>
-                    <div className="text-[8px] md:text-xs text-stone-500 mt-0.5">{item.label}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* C. Visions Stats — mastery & skill breakdown */}
-            {studiedEntries.length > 0 && (
-              <div>
-                <h3 className="text-[11px] md:text-base font-bold text-amber-400/80 mb-2 md:mb-3 tracking-wide uppercase">🔮 Visions</h3>
-                <div className="bg-stone-800/50 border border-stone-700/30 rounded-lg p-2.5 md:p-4" style={{ animation: 'fadeInUp 0.3s ease-out 0.5s both' }}>
-                  {/* Top row: total reviews + fully mastered */}
-                  <div className="flex items-center justify-around text-center mb-3">
-                    <div>
-                      <div className="text-sm md:text-xl font-bold text-indigo-400">{totalReviews.toLocaleString()}</div>
-                      <div className="text-[8px] md:text-xs text-stone-500">Total Reviews</div>
-                    </div>
-                    <div className="text-stone-700">|</div>
-                    <div>
-                      <div className="text-sm md:text-xl font-bold text-purple-400">{fullyMastered}</div>
-                      <div className="text-[8px] md:text-xs text-stone-500">Fully Mastered</div>
-                    </div>
-                    <div className="text-stone-700">|</div>
-                    <div>
-                      <div className="text-sm md:text-xl font-bold text-cyan-400">{totalRecallReps}</div>
-                      <div className="text-[8px] md:text-xs text-stone-500">Recall Meaning</div>
-                    </div>
-                    <div className="text-stone-700">|</div>
-                    <div>
-                      <div className="text-sm md:text-xl font-bold text-amber-400">{totalRecogReps}</div>
-                      <div className="text-[8px] md:text-xs text-stone-500">Recognize Hanzi</div>
-                    </div>
-                    <div className="text-stone-700">|</div>
-                    <div>
-                      <div className="text-sm md:text-xl font-bold text-teal-400">{totalListenReps}</div>
-                      <div className="text-[8px] md:text-xs text-stone-500">Recognize Sound</div>
-                    </div>
-                  </div>
-                  {/* Mastery distribution bar */}
-                  <div className="text-[8px] md:text-xs text-stone-500 mb-1">Mastery Distribution</div>
-                  <div className="flex h-3 md:h-4 rounded-full overflow-hidden">
-                    {masteryDist.map((count, lvl) => count > 0 ? (
-                      <div key={lvl} style={{ width: `${(count / studiedEntries.length) * 100}%`, background: masteryColors[lvl] }} title={`${masteryLabels[lvl]}: ${count}`} />
-                    ) : null)}
-                  </div>
-                  <div className="flex justify-between mt-1">
-                    {masteryDist.map((count, lvl) => count > 0 ? (
-                      <div key={lvl} className="text-center" style={{ flex: count / studiedEntries.length }}>
-                        <div className="text-[7px] md:text-[9px]" style={{ color: masteryColors[lvl] }}>{count}</div>
-                      </div>
-                    ) : null)}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* C2. Content Coverage — what the app offers */}
-            <div>
-              <h3 className="text-[11px] md:text-base font-bold text-amber-400/80 mb-2 md:mb-3 tracking-wide uppercase">📚 Content</h3>
-              <div className={`grid ${isPortrait ? 'grid-cols-2' : 'grid-cols-3 lg:grid-cols-6'} gap-1.5 md:gap-2`}>
-                {[
-                  { label: 'Meanings', value: ALL_VOCAB.length.toLocaleString(), icon: '📖', color: '#4ade80' },
-                  { label: 'Example Sentences', value: sentenceCount.toLocaleString(), icon: '💬', color: '#38bdf8' },
-                  { label: 'Measure Words', value: mwCount.toLocaleString(), icon: '📏', color: '#fb923c' },
-                  { label: 'Antonym Pairs', value: antonymCount.toLocaleString(), icon: '🔄', color: '#f472b6' },
-                  { label: 'Grammar Rules', value: grammarTotal.toLocaleString(), icon: '📐', color: '#a78bfa' },
-                  { label: 'Word Families', value: familyCount.toLocaleString(), icon: '🌳', color: '#34d399' },
-                ].map((item, i) => (
-                  <div key={i} className="bg-stone-800/50 border border-stone-700/30 rounded-lg p-2 md:p-3" style={{ animation: `fadeInUp 0.3s ease-out ${0.55 + i * 0.05}s both` }}>
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-sm md:text-lg">{item.icon}</span>
-                      <span className="text-sm md:text-xl font-bold" style={{ color: item.color }}>{item.value}</span>
-                    </div>
-                    <div className="text-[8px] md:text-xs text-stone-500 mt-0.5">{item.label}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* E. Forge Stats */}
-            <div>
-              <h3 className="text-[11px] md:text-base font-bold text-amber-400/80 mb-2 md:mb-3 tracking-wide uppercase">鍛造 Forge</h3>
-              <div className="bg-stone-800/50 border border-stone-700/30 rounded-lg p-2.5 md:p-4" style={{ animation: 'fadeInUp 0.3s ease-out 0.6s both' }}>
-                {sentenceStats.attempted > 0 ? (
-                  <div className="flex items-center justify-around text-center">
-                    <div>
-                      <div className="text-sm md:text-xl font-bold text-stone-300">{sentenceStats.attempted}</div>
-                      <div className="text-[8px] md:text-xs text-stone-500">Attempted</div>
-                    </div>
-                    <div className="text-stone-700">|</div>
-                    <div>
-                      <div className="text-sm md:text-xl font-bold text-emerald-400">{sentenceStats.correct}</div>
-                      <div className="text-[8px] md:text-xs text-stone-500">Correct</div>
-                    </div>
-                    <div className="text-stone-700">|</div>
-                    <div>
-                      <div className="text-sm md:text-xl font-bold text-amber-400">{forgeAcc}%</div>
-                      <div className="text-[8px] md:text-xs text-stone-500">Accuracy</div>
-                    </div>
-                    {sentenceStats.streak > 0 && (<>
-                      <div className="text-stone-700">|</div>
-                      <div>
-                        <div className="text-sm md:text-xl font-bold text-orange-400">{sentenceStats.streak}</div>
-                        <div className="text-[8px] md:text-xs text-stone-500">Streak</div>
-                      </div>
-                    </>)}
-                  </div>
-                ) : (
-                  <p className="text-stone-500 text-[10px] md:text-sm text-center">No exercises attempted yet</p>
-                )}
-              </div>
-            </div>
-
-            {/* F. Battle Cries Collection */}
-            <div>
-              <h3 className="text-[11px] md:text-base font-bold text-rose-400/80 mb-2 md:mb-3 tracking-wide uppercase">Battle Cries</h3>
-              <div className="bg-stone-800/50 border border-stone-700/30 rounded-lg p-2.5 md:p-4" style={{ animation: 'fadeInUp 0.3s ease-out 0.7s both' }}>
-                <div className="flex items-center gap-3">
-                  <span className="text-sm md:text-base font-bold text-rose-400">{criesCollected} <span className="text-stone-500 font-normal">/ {criesTotal}</span></span>
-                  <div className="flex-1 h-1.5 md:h-2 rounded-full overflow-hidden bg-stone-700/50">
-                    <div className="h-full rounded-full transition-all duration-700 bg-rose-500" style={{ width: `${criesPct}%` }} />
-                  </div>
-                  <span className="text-[9px] md:text-xs text-stone-500">{criesPct}%</span>
-                </div>
               </div>
             </div>
 
