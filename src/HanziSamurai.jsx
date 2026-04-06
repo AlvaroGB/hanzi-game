@@ -10526,21 +10526,25 @@ export default function HanziSamurai() {
     const totalReviews = totalRecallReps + totalRecogReps + totalListenReps;
     const fullyMastered = masteryDist[5];
 
-    // ── Skill Mastery stats ──
-    const RECORD_SKILLS = ['recall', 'recognition', 'listening', 'production'];
-    const RECORD_SKILL_LABELS = { recall: 'Recall Meaning', recognition: 'Recognize Hanzi', listening: 'Recognize Sound', production: 'Pronounce' };
-    const RECORD_SKILL_COLORS = { recall: '#22d3ee', recognition: '#fbbf24', listening: '#2dd4bf', production: '#f472b6' };
+    // ── Skill Mastery stats — all 6 skills ──
+    const RECORD_SKILLS = ['recall', 'recognition', 'listening', 'production', 'phonetics', 'writing'];
+    const RECORD_SKILL_LABELS = { recall: 'Recall', recognition: 'Recognition', listening: 'Listening', production: 'Speaking', phonetics: 'Phonetics', writing: 'Writing' };
+    const RECORD_SKILL_HANZI = { recall: '记', recognition: '识', listening: '听', production: '说', phonetics: '音', writing: '写' };
+    const RECORD_SKILL_COLORS = { recall: '#d4a030', recognition: '#34d399', listening: '#38bdf8', production: '#f87171', phonetics: '#a78bfa', writing: '#fb923c' };
     const skillMastery = {};
     for (const sk of RECORD_SKILLS) {
-      let studied = 0, strong = 0;
+      let learning = 0, familiar = 0, mastered = 0;
       for (const e of studiedEntries) {
         const card = isMultiEntry(e) ? e[sk] : (sk === 'recall' ? e : null);
-        if (!card) continue;
-        if ((card.repetitions ?? 0) <= 0) continue;
-        studied++;
-        if ((card.interval ?? 0) >= 14) strong++;
+        if (!card || (card.repetitions ?? 0) <= 0) continue;
+        const interval = card.interval ?? 0;
+        if (interval >= 21) mastered++;
+        else if (interval >= 7) familiar++;
+        else learning++;
       }
-      skillMastery[sk] = { studied, strong };
+      const total = learning + familiar + mastered;
+      const pct = total > 0 ? Math.round((mastered + familiar * 0.5) / total * 100) : 0;
+      skillMastery[sk] = { learning, familiar, mastered, total, pct };
     }
     const masteryColors = ['#78716c', '#ef4444', '#f97316', '#eab308', '#22c55e', '#a78bfa'];
     const masteryLabels = ['New', '★', '★★', '★★★', '★★★★', '★★★★★'];
@@ -10587,22 +10591,34 @@ export default function HanziSamurai() {
         <div className="flex-1 overflow-y-auto p-3 md:p-6 lg:p-8">
           <div className="max-w-5xl mx-auto space-y-4 md:space-y-6">
 
-            {/* A. Skill Mastery — near top so players see their skill breakdown first */}
+            {/* A. Skill Report Card — all 6 skills */}
             {studiedEntries.length > 0 && (
               <div>
-                <h3 className="text-[11px] md:text-base font-bold text-amber-400/80 mb-2 md:mb-3 tracking-wide uppercase">Skill Mastery</h3>
-                <div className={`grid ${isPortrait ? 'grid-cols-2' : 'grid-cols-4'} gap-2 md:gap-3`}>
+                <h3 className="text-[11px] md:text-base font-bold text-amber-400/80 mb-2 md:mb-3 tracking-wide uppercase">Skill Breakdown</h3>
+                <div className={`grid ${isPortrait ? 'grid-cols-2' : 'grid-cols-3'} gap-2 md:gap-3`}>
                   {RECORD_SKILLS.map((sk, i) => {
-                    const { studied, strong } = skillMastery[sk];
-                    const pct = studied > 0 ? Math.round((strong / studied) * 100) : 0;
+                    const { learning, familiar, mastered, total, pct } = skillMastery[sk];
                     const color = RECORD_SKILL_COLORS[sk];
                     return (
-                      <div key={sk} className="bg-stone-800/50 border border-stone-700/30 rounded-xl p-3 md:p-4 text-center" style={{ animation: `fadeInUp 0.3s ease-out ${i * 0.05}s both` }}>
-                        <div className="text-[9px] md:text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: `${color}99` }}>{RECORD_SKILL_LABELS[sk]}</div>
-                        <div className="h-1.5 md:h-2 rounded-full overflow-hidden mb-1.5" style={{ background: `${color}20` }}>
+                      <div key={sk} className="rounded-xl p-3 md:p-4" style={{ background: `${color}0a`, border: `1px solid ${color}25`, animation: `fadeInUp 0.3s ease-out ${i * 0.05}s both` }}>
+                        {/* Header: hanzi + label + % */}
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center gap-1.5">
+                            <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: '18px', color, lineHeight: 1 }}>{RECORD_SKILL_HANZI[sk]}</span>
+                            <span className="text-[9px] md:text-xs font-semibold uppercase tracking-wide" style={{ color: `${color}bb` }}>{RECORD_SKILL_LABELS[sk]}</span>
+                          </div>
+                          <span className="text-[10px] md:text-xs font-bold tabular-nums" style={{ color }}>{total > 0 ? `${pct}%` : '—'}</span>
+                        </div>
+                        {/* Progress bar */}
+                        <div className="h-1.5 rounded-full overflow-hidden mb-2" style={{ background: `${color}18` }}>
                           <div className="h-full rounded-full transition-all duration-700" style={{ width: `${pct}%`, background: color }} />
                         </div>
-                        <div className="text-[9px] md:text-xs tabular-nums" style={{ color: `${color}80` }}>{strong} / {studied}</div>
+                        {/* Tier counts */}
+                        <div className="flex gap-2 text-[8px] md:text-[10px] tabular-nums">
+                          <span style={{ color: '#78716c' }}>Learning <span style={{ color: '#a8a29e' }}>{learning}</span></span>
+                          <span style={{ color: '#78716c' }}>Familiar <span style={{ color: '#d6d3d1' }}>{familiar}</span></span>
+                          <span style={{ color: `${color}99` }}>Mastered <span style={{ color }}>{mastered}</span></span>
+                        </div>
                       </div>
                     );
                   })}
