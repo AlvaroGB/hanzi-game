@@ -483,6 +483,7 @@ export default function MainMenu({
           userRole={userRole}
           onTeacherDashboard={() => setShowTeacherDashboard(true)}
           onJoinClass={() => setShowJoinClass(true)}
+          devUser={user?.email === 'alvaro.mieres@gmail.com'}
         />
 
         {/* Bottom spacer — keeps content above the fixed footer bar */}
@@ -574,6 +575,7 @@ export default function MainMenu({
               {['teacher', 'student', null].map(role => (
                 <button key={String(role)}
                   onClick={() => {
+                    console.log('Role switch clicked:', role);
                     setUserRoleState(role);
                     setUserRole(user.uid, role, user.displayName || null)
                       .catch(err => console.error('[debug role] Firestore write failed:', err));
@@ -607,7 +609,9 @@ export default function MainMenu({
 
         const screenStyle = {
           display: 'flex', flexDirection: 'column', alignItems: 'center',
+          justifyContent: 'space-evenly',
           textAlign: 'center', width: '100%', maxWidth: 400,
+          minHeight: '100%',
           animation: 'fadeInUp 0.3s ease-out',
         };
         const headStyle = {
@@ -639,7 +643,7 @@ export default function MainMenu({
             </div>
 
             {/* Scrollable content zone */}
-            <div style={{ flex: 1, overflowY: 'auto', width: '100%', display: 'flex', justifyContent: 'center', padding: '16px clamp(20px, 5vw, 48px)' }}>
+            <div style={{ flex: 1, overflowY: 'auto', width: '100%', display: 'flex', alignItems: 'stretch', justifyContent: 'center', padding: '16px clamp(20px, 5vw, 48px)' }}>
             <div style={screenStyle} onClick={e => e.stopPropagation()}>
               {step === 0 && (
                 <>

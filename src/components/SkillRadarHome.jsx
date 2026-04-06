@@ -49,6 +49,7 @@ export default function SkillRadarHome({
   onSmartTrain, onSkillTrain, onBack, onBrowseVocab,
   noWords, goalMinutes = 10,
   userRole, onTeacherDashboard, onJoinClass,
+  devUser = false,
 }) {
   const [mounted,      setMounted]      = useState(false);
   const [hoveredSkill, setHoveredSkill] = useState(null);
@@ -426,7 +427,7 @@ export default function SkillRadarHome({
           )}
 
           {/* ── Role-gated institutional links ── */}
-          {INSTITUTIONAL_ENABLED && userRole === 'teacher' && onTeacherDashboard && (
+          {(INSTITUTIONAL_ENABLED || devUser) && userRole === 'teacher' && onTeacherDashboard && (
             <button
               onClick={onTeacherDashboard}
               style={{
@@ -449,7 +450,7 @@ export default function SkillRadarHome({
             </button>
           )}
 
-          {INSTITUTIONAL_ENABLED && (userRole === 'student' || !userRole) && onJoinClass && (
+          {(INSTITUTIONAL_ENABLED || devUser) && (userRole === 'student' || !userRole) && onJoinClass && (
             <button
               onClick={onJoinClass}
               style={{
