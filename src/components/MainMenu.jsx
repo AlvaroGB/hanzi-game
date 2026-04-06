@@ -13,6 +13,7 @@ import { loadGame, saveGame, clearSave, defaultStats } from '../utils/saveLoad.j
 import { getStreak } from '../utils/streak.js';
 import AudioSystem from '../systems/AudioSystem.js';
 import SkillRadarHome from './SkillRadarHome.jsx';
+import WordDiscovery from './WordDiscovery.jsx';
 
 const BUILD_HASH = typeof __BUILD_HASH__ !== 'undefined' ? __BUILD_HASH__ : 'dev';
 import SlotCounter from './SlotCounter.jsx';
@@ -54,7 +55,8 @@ export default function MainMenu({
   const savedGame = loadGame();
   const studiedCount = savedGame ? Object.keys(savedGame.srsMap).filter(k => savedGame.srsMap[k]?.lastSeen > 0).length : 0;
   const studiedWords = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
-  const canEndless = studiedWords >= 15;
+  const canEndless = studiedWords >= 1;
+  const [showDiscovery, setShowDiscovery] = useState(false);
 
   // ── Retention loop ──
   const streak = getStreak();
@@ -375,7 +377,8 @@ export default function MainMenu({
           fontReady={fontReady}
           streak={streak}
           onSmartTrain={menuAction(() => {
-            if (!canEndless) return;
+            // 0 words → open discovery flow instead of drilling
+            if (studiedWords === 0) { setShowDiscovery(true); return; }
             // Route to the weakest skill's drill type so "Focus: X" actually opens X.
             const profile = computeSkillProfile(srsMap);
             const weakest = profile.weakestSkill;
@@ -388,7 +391,8 @@ export default function MainMenu({
             }
           })}
           onSkillTrain={menuAction((skillName) => {
-            if (!canEndless) return;
+            // 0 words → open discovery so user has something to train
+            if (studiedWords === 0) { setShowDiscovery(true); return; }
             // Production skill → Forge sentence drills (the right tool for output practice).
             // Every other skill → focused Visions session for that skill.
             if (skillName === 'production') {
@@ -401,6 +405,7 @@ export default function MainMenu({
               launchVisions(skillName);
             }
           })}
+          noWords={studiedWords === 0}
           onBrowseVocab={menuAction(() => setGameState('vocabulary'))}
         />
 
@@ -435,6 +440,19 @@ export default function MainMenu({
 
       </div>
 
+      {/* Word Discovery overlay — shown when user has 0 words and taps Smart Train */}
+      {showDiscovery && (
+        <WordDiscovery
+          srsMap={srsMap}
+          setSrsMap={setSrsMap}
+          stageNum={stageNum}
+          onClose={() => setShowDiscovery(false)}
+          onStartTraining={() => {
+            setShowDiscovery(false);
+            launchVisions(null);
+          }}
+        />
+      )}
 
       {/* Bottom bar — three-zone row: [Record | version + support | Guide] */}
       <div
