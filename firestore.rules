@@ -9,8 +9,9 @@ rules_version = '2';
 //   saves/{uid}                  — per-user game save (SRS, stats, progress)
 //   feedback/{docId}             — anonymous feedback submissions
 //   profiles/{uid}               — role ('student'|'teacher') + current classId
-//   classes/{classId}            — class metadata: name, code, curriculum, teacherId
-//   classMemberships/{uid_classId} — enrollment record: { uid, classId, displayName, joinedAt }
+//   users/{uid}                  — user document (profile, prefs)
+//   classes/{classId}            — class metadata: name, code, curriculum, ownerId
+//   classMemberships/{membershipId} — enrollment record: { studentId, classId, ... }
 //
 // Promoting a user to teacher (no UI — intentional for launch safety):
 //   Option A: Firebase Console → Firestore → profiles/{uid} → set role: "teacher"
@@ -36,61 +37,36 @@ service cloud.firestore {
     }
 
     // ── User profiles ─────────────────────────────────────────────
-    // Only the owner can read or write their own profile doc.
-    // The role field is set manually by an admin (see header comment).
     match /profiles/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
 
+    // ── User documents ──────────────────────────────────────────
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
     // ── Classes ──────────────────────────────────────────────────
-    // - Any authenticated user can read a class doc (needed for the
-    //   join-by-code lookup — client queries classes where code==X).
-    //   The 6-char alphanumeric code space (32^6 ≈ 1 billion) makes
-    //   brute-force enumeration impractical.
-    // - A user can create a class only as themselves (teacherId must
-    //   match their uid). Role enforcement is at the UI layer.
-    // - Only the teacher who created a class can update or delete it.
+    // Owner: the user whose uid matches ownerId in the document.
     match /classes/{classId} {
-      allow read:           if request.auth != null;
-      allow create:         if request.auth != null
-                            && request.resource.data.teacherId == request.auth.uid;
-      allow update, delete: if request.auth != null
-                            && resource.data.teacherId == request.auth.uid;
+      allow create:        if request.auth != null
+                           && request.auth.uid == request.resource.data.ownerId;
+      allow read, update:  if request.auth != null
+                           && request.auth.uid == resource.data.ownerId;
     }
 
     // ── Class memberships ─────────────────────────────────────────
-    // Doc ID format: "{uid}_{classId}"
-    // Doc fields: { uid, classId, displayName, joinedAt }
-    //
-    // Read:
-    //   - A student can read their own membership doc (uid == caller uid).
-    //   - A teacher can read memberships for any class they own
-    //     (verified by checking the parent class doc).
-    //
-    // Write:
-    //   - Students can create their own membership (join flow) and
-    //     delete it (leave flow). Only their own docs.
-    //   - Students can update their own doc (stats refresh).
-    //   - Teachers cannot write memberships (students self-enroll).
+    // Doc ID format: "{studentId}_{classId}"
+    // Students can create their own membership and read their own membership.
     match /classMemberships/{membershipId} {
-      allow read: if request.auth != null && (
-        // Student reads own membership
-        resource.data.uid == request.auth.uid
-        ||
-        // Teacher reads memberships for their class
-        get(/databases/$(database)/documents/classes/$(resource.data.classId))
-          .data.teacherId == request.auth.uid
-      );
-
-      // Students can only create their own membership
       allow create: if request.auth != null
-                   && request.resource.data.uid == request.auth.uid;
-
+                    && request.auth.uid == request.resource.data.studentId;
+      allow read:   if request.auth != null
+                    && request.auth.uid == resource.data.studentId;
       allow update: if request.auth != null
-                   && resource.data.uid == request.auth.uid;
-
+                    && request.auth.uid == resource.data.studentId;
       allow delete: if request.auth != null
-                   && resource.data.uid == request.auth.uid;
+                    && request.auth.uid == resource.data.studentId;
     }
 
   }
