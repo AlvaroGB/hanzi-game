@@ -11794,13 +11794,21 @@ export default function HanziSamurai() {
 
       if (drillType === 'phonetics') {
         // Phonetics drill: update phonetics sub-skill for studied words only (no side effects on unseen words)
+        // Audio-based formats (toneDiscrim, soundConfusion) also update listening skill
+        const isAudioBased = currentCard._phonCard && (currentCard._phonCard.type === 'toneDiscrim' || currentCard._phonCard.type === 'soundConfusion');
         if (newMap[currentCard.id]?.lastSeen > 0) {
           srsBefore = getSkillCard(newMap[currentCard.id], 'phonetics');
           newMap[currentCard.id] = updateSrsSkill(newMap[currentCard.id], 'phonetics', rating, { responseTimeMs });
+          if (isAudioBased) {
+            newMap[currentCard.id] = updateSrsSkill(newMap[currentCard.id], 'listening', rating, { responseTimeMs });
+          }
           srsAfter = getSkillCard(newMap[currentCard.id], 'phonetics');
         }
         if (currentCard._secondaryId && newMap[currentCard._secondaryId]?.lastSeen > 0) {
           newMap[currentCard._secondaryId] = updateSrsSkill(newMap[currentCard._secondaryId], 'phonetics', rating, { responseTimeMs });
+          if (isAudioBased) {
+            newMap[currentCard._secondaryId] = updateSrsSkill(newMap[currentCard._secondaryId], 'listening', rating, { responseTimeMs });
+          }
         }
         setSrsMap(newMap);
         setVisionsResults(prev => [...prev, { vocabId: currentCard.id, rating, srsBefore, srsAfter, drillType: 'phonetics' }]);
@@ -11861,10 +11869,10 @@ export default function HanziSamurai() {
       }
 
       if (drillType === 'cloze') {
-        // Cloze drill: update recall (producing word from sentence context)
-        srsBefore = getSkillCard(entryBefore, 'recall');
-        newMap[currentCard.id] = updateSrsSkill(entryBefore, 'recall', rating, { isContext: false, responseTimeMs });
-        srsAfter = getSkillCard(newMap[currentCard.id], 'recall');
+        // Cloze drill: update production (producing the right word to complete a sentence)
+        srsBefore = getSkillCard(entryBefore, 'production');
+        newMap[currentCard.id] = updateSrsSkill(entryBefore, 'production', rating, { isContext: true, responseTimeMs });
+        srsAfter = getSkillCard(newMap[currentCard.id], 'production');
       } else if (drillType === 'charMeaning') {
         // Character Meaning drill: update reading (shared across same-hanzi siblings)
         srsBefore = getSkillCard(entryBefore, 'reading');
@@ -11901,25 +11909,25 @@ export default function HanziSamurai() {
         Object.assign(newMap, updateSrsSkillWithSiblings(newMap, currentCard.id, 'reading', rating, { isContext: false, responseTimeMs, confusedWithId }, ALL_VOCAB, HANZI_TO_IDS));
         srsAfter = getSkillCard(newMap[currentCard.id], 'reading');
       } else if (drillType === 'radicalQuiz') {
-        // Radical Quiz: update reading for the representative vocab item
-        srsBefore = getSkillCard(entryBefore, 'reading');
-        Object.assign(newMap, updateSrsSkillWithSiblings(newMap, currentCard.id, 'reading', rating, { isContext: false, responseTimeMs }, ALL_VOCAB, HANZI_TO_IDS));
-        srsAfter = getSkillCard(newMap[currentCard.id], 'reading');
+        // Radical Quiz: update recall (recalling characters from a component is memory retrieval)
+        srsBefore = getSkillCard(entryBefore, 'recall');
+        Object.assign(newMap, updateSrsSkillWithSiblings(newMap, currentCard.id, 'recall', rating, { isContext: false, responseTimeMs }, ALL_VOCAB, HANZI_TO_IDS));
+        srsAfter = getSkillCard(newMap[currentCard.id], 'recall');
       } else if (drillType === 'context') {
-        // Reading in Context: update reading with isContext:true to increment contextHits/Misses
-        srsBefore = getSkillCard(entryBefore, 'reading');
-        Object.assign(newMap, updateSrsSkillWithSiblings(newMap, currentCard.id, 'reading', rating, { isContext: true, responseTimeMs }, ALL_VOCAB, HANZI_TO_IDS));
-        srsAfter = getSkillCard(newMap[currentCard.id], 'reading');
+        // Context drill: update production (choosing the right word for a sentence is active output)
+        srsBefore = getSkillCard(entryBefore, 'production');
+        Object.assign(newMap, updateSrsSkillWithSiblings(newMap, currentCard.id, 'production', rating, { isContext: true, responseTimeMs }, ALL_VOCAB, HANZI_TO_IDS));
+        srsAfter = getSkillCard(newMap[currentCard.id], 'production');
       } else if (drillType === 'wordFamily') {
         // Word Family (Spot the Intruder): update reading for anchor word + cross-word bonus below
         srsBefore = getSkillCard(entryBefore, 'reading');
         Object.assign(newMap, updateSrsSkillWithSiblings(newMap, currentCard.id, 'reading', rating, { isContext: false, responseTimeMs }, ALL_VOCAB, HANZI_TO_IDS));
         srsAfter = getSkillCard(newMap[currentCard.id], 'reading');
       } else if (drillType === 'collocation') {
-        // Collocation: update recall skill with isContext:true (it's a production/usage test)
-        srsBefore = getSkillCard(entryBefore, 'recall');
-        newMap[currentCard.id] = updateSrsSkill(entryBefore, 'recall', rating, { isContext: true, responseTimeMs });
-        srsAfter = getSkillCard(newMap[currentCard.id], 'recall');
+        // Collocation: update production (choosing correct word for sentence context is active output)
+        srsBefore = getSkillCard(entryBefore, 'production');
+        newMap[currentCard.id] = updateSrsSkill(entryBefore, 'production', rating, { isContext: true, responseTimeMs });
+        srsAfter = getSkillCard(newMap[currentCard.id], 'production');
       } else if (drillType === 'writing') {
         // Writing drill: update the writing skill for the primary card and all same-hanzi siblings
         srsBefore = getSkillCard(entryBefore, 'writing');

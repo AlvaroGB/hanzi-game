@@ -588,7 +588,7 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
       const { exampleSentences } = drillData;
       const pool = studied
         .filter(v => !coreIds.has(v.id) && exampleSentences[v.id]?.some(s => s.zh.includes(v.hanzi) && s.zh.length >= 4))
-        .map(v => ({ v, overdueDays: (now - (getSkillCard(srsMap[v.id], 'recall').nextReview || 0)) / 86400000, weakSkillBonus: getWeakestSkill(v.id, srsMap) === 'recall' ? 1 : 0 }))
+        .map(v => ({ v, overdueDays: (now - (getSkillCard(srsMap[v.id], 'production').nextReview || 0)) / 86400000, weakSkillBonus: getWeakestSkill(v.id, srsMap) === 'production' ? 1 : 0 }))
         .sort((a, b) => (b.weakSkillBonus - a.weakSkillBonus) || (b.overdueDays - a.overdueDays))
         .slice(0, cap);
       if (pool.length === 0) return null;
@@ -938,15 +938,15 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 45, preferredS
     // Data-driven types inherit the overdue score of their primary associated skill
     const recallScore = overdueScore('recall');
     const recScore    = overdueScore('reading');
-    if (drillData.exampleSentences)                            bonusCandidates.push({ type: 'cloze',       score: recallScore });
+    if (drillData.exampleSentences)                            bonusCandidates.push({ type: 'cloze',       score: overdueScore('production') });
     if (drillData.wordBreakdown)                               bonusCandidates.push({ type: 'charMeaning', score: recScore });
     if (drillData.antonymMap && drillData.vocabById)           bonusCandidates.push({ type: 'antonym',     score: recScore });
     if (drillData.synonymMap && drillData.vocabById)           bonusCandidates.push({ type: 'synonym',     score: recScore });
     if (drillData.nounMW && drillData.mwDefs)                  bonusCandidates.push({ type: 'measureWord', score: recScore });
-    if (drillData.exampleSentences && drillData.vocabById)     bonusCandidates.push({ type: 'context',     score: recScore });
-    if (drillData.collocationPairs && drillData.vocabById)     bonusCandidates.push({ type: 'collocation', score: recallScore });
+    if (drillData.exampleSentences && drillData.vocabById)     bonusCandidates.push({ type: 'context',     score: overdueScore('production') });
+    if (drillData.collocationPairs && drillData.vocabById)     bonusCandidates.push({ type: 'collocation', score: overdueScore('production') });
     if (drillData.confusableMap)                               bonusCandidates.push({ type: 'charDisc',    score: recScore });
-    if (drillData.radicalDefs && drillData.getRadicalsForChar) bonusCandidates.push({ type: 'radicalQuiz', score: recScore });
+    if (drillData.radicalDefs && drillData.getRadicalsForChar) bonusCandidates.push({ type: 'radicalQuiz', score: overdueScore('recall') });
     if (drillData.familyDefs && drillData.vocabById)           bonusCandidates.push({ type: 'wordFamily',  score: recScore });
   }
 
@@ -956,7 +956,8 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 45, preferredS
   let bonusCount = 0;
   for (const { type } of bonusCandidates) {
     if (bonusCount >= 2) break;
-    const cap = bonusCount === 0 ? BONUS_PRIMARY_CAP : BONUS_SECONDARY_CAP;
+    const rawCap = bonusCount === 0 ? BONUS_PRIMARY_CAP : BONUS_SECONDARY_CAP;
+    const cap = count > 0 ? Math.min(rawCap, count) : rawCap;
     // Relax minimum only when there are no core batches (e.g. count=0 in tests)
     const minEligible = (batches.length === 0 && bonusCount === 0) ? 1 : MIN_BONUS_ELIGIBLE;
     const batch = buildBonusBatch(type, studied, srsMap, coreIds, now, drillData, allVocab, cap);
@@ -1097,11 +1098,11 @@ export const buildDailyQueue = (allVocab, srsMap, newWordsPerDay = 5) => {
   const assignMode = (interval, lastDrillType) => {
     let pool;
     if (interval <= 1) {
-      pool = ['activeRecall', 'listening'];
+      pool = ['activeRecall', 'listening', 'production'];
     } else if (interval <= 7) {
-      pool = ['reading', 'listening', 'activeRecall'];
+      pool = ['reading', 'listening', 'activeRecall', 'production'];
     } else {
-      pool = ['activeRecall', 'production'];
+      pool = ['activeRecall', 'production', 'reading'];
     }
     const filtered = pool.filter(m => m !== lastDrillType);
     const candidates = filtered.length > 0 ? filtered : pool;
