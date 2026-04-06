@@ -1,0 +1,485 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  collection, query, where, getDocs, addDoc, updateDoc,
+  doc, serverTimestamp, getDoc,
+} from 'firebase/firestore';
+import { db } from '../firebase';
+
+// ── Dummy demo data — shown when no real students have joined yet ──────────
+const DEMO_STUDENTS = [
+  {
+    uid: 'demo-1',
+    displayName: 'Li Wei',
+    email: 'liwei@demo.example',
+    hskLevel: 1,
+    wordsInMemory: 34,
+    weakestSkill: 'production',
+    studyMinutes: 47,
+    lastActive: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
+    isDemo: true,
+  },
+  {
+    uid: 'demo-2',
+    displayName: 'Maria Santos',
+    email: 'maria@demo.example',
+    hskLevel: 2,
+    wordsInMemory: 112,
+    weakestSkill: 'phonetics',
+    studyMinutes: 183,
+    lastActive: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
+    isDemo: true,
+  },
+  {
+    uid: 'demo-3',
+    displayName: 'James Park',
+    email: 'james@demo.example',
+    hskLevel: 1,
+    wordsInMemory: 8,
+    weakestSkill: 'recall',
+    studyMinutes: 12,
+    lastActive: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
+    isDemo: true,
+  },
+];
+
+const SKILL_LABELS = {
+  recall: 'Recall', recognition: 'Recognition', listening: 'Listening',
+  production: 'Speaking', phonetics: 'Phonetics', writing: 'Writing',
+};
+
+function generateJoinCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  return code;
+}
+
+function computeStudentStats(srsData) {
+  if (!srsData || typeof srsData !== 'object') {
+    return { wordsInMemory: 0, weakestSkill: 'recall', studyMinutes: 0, lastActive: null, hskLevel: 1 };
+  }
+  const entries = Object.values(srsData);
+  const SKILLS = ['recall', 'recognition', 'listening', 'production', 'phonetics', 'writing'];
+
+  let wordsInMemory = 0;
+  let lastSeen = 0;
+  const skillTotals = {};
+  const skillCounts = {};
+  SKILLS.forEach(sk => { skillTotals[sk] = 0; skillCounts[sk] = 0; });
+
+  for (const entry of entries) {
+    if (!entry || typeof entry !== 'object') continue;
+    const anyLastSeen = Math.max(
+      entry.recall?.lastSeen || 0,
+      entry.recognition?.lastSeen || 0,
+      entry.listening?.lastSeen || 0,
+    );
+    if (anyLastSeen > 0) wordsInMemory++;
+    if (anyLastSeen > lastSeen) lastSeen = anyLastSeen;
+
+    for (const sk of SKILLS) {
+      const card = entry[sk];
+      if (card && typeof card.interval === 'number' && card.repetitions > 0) {
+        skillTotals[sk] += card.interval;
+        skillCounts[sk]++;
+      }
+    }
+  }
+
+  // Weakest = skill with lowest average interval (most needs work)
+  let weakestSkill = 'recall';
+  let minAvg = Infinity;
+  for (const sk of SKILLS) {
+    if (skillCounts[sk] === 0) { weakestSkill = sk; minAvg = -1; break; }
+    const avg = skillTotals[sk] / skillCounts[sk];
+    if (avg < minAvg) { minAvg = avg; weakestSkill = sk; }
+  }
+
+  // Rough study time: sum of repetitions × 1 min per rep
+  const totalReps = SKILLS.reduce((sum, sk) => sum + (skillCounts[sk] || 0), 0);
+  const studyMinutes = Math.round(totalReps * 1.2);
+
+  return {
+    wordsInMemory,
+    weakestSkill,
+    studyMinutes,
+    lastActive: lastSeen > 0 ? new Date(lastSeen) : null,
+    hskLevel: 1,
+  };
+}
+
+function formatLastActive(date) {
+  if (!date) return 'Never';
+  const diffMs = Date.now() - date.getTime();
+  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+  if (diffDays === 0) return 'Today';
+  if (diffDays === 1) return 'Yesterday';
+  if (diffDays < 7) return `${diffDays}d ago`;
+  if (diffDays < 30) return `${Math.floor(diffDays / 7)}w ago`;
+  return `${Math.floor(diffDays / 30)}mo ago`;
+}
+
+export default function TeacherDashboard({ user, onBack }) {
+  const [classDoc, setClassDoc] = useState(null);
+  const [students, setStudents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [creating, setCreating] = useState(false);
+  const [className, setClassName] = useState('My Class');
+  const [copyToast, setCopyToast] = useState(false);
+  const [updatingHsk, setUpdatingHsk] = useState(false);
+  const isDemoData = students.length > 0 && students[0].isDemo;
+
+  // ── Load class + students ──────────────────────────────────────────────────
+  const loadData = useCallback(async () => {
+    if (!user?.uid) return;
+    setLoading(true);
+    try {
+      // Find class owned by this teacher
+      const classQ = query(collection(db, 'classes'), where('ownerUid', '==', user.uid));
+      const classSnap = await getDocs(classQ);
+
+      if (classSnap.empty) {
+        setClassDoc(null);
+        setStudents(DEMO_STUDENTS);
+        setLoading(false);
+        return;
+      }
+
+      const classData = { id: classSnap.docs[0].id, ...classSnap.docs[0].data() };
+      setClassDoc(classData);
+
+      // Load memberships
+      const memberQ = query(collection(db, 'classMemberships'), where('classId', '==', classData.id));
+      const memberSnap = await getDocs(memberQ);
+
+      if (memberSnap.empty) {
+        setStudents(DEMO_STUDENTS);
+        setLoading(false);
+        return;
+      }
+
+      // Load each student's user doc
+      const studentList = await Promise.all(
+        memberSnap.docs.map(async (memberDoc) => {
+          const m = memberDoc.data();
+          try {
+            const userSnap = await getDoc(doc(db, 'users', m.userId));
+            if (!userSnap.exists()) return null;
+            const userData = userSnap.data();
+            const stats = computeStudentStats(userData.srsData);
+            return {
+              uid: m.userId,
+              displayName: userData.displayName || 'Unknown',
+              email: userData.email || '',
+              joinedAt: m.joinedAt,
+              ...stats,
+            };
+          } catch {
+            return null;
+          }
+        })
+      );
+
+      const validStudents = studentList.filter(Boolean);
+      setStudents(validStudents.length > 0 ? validStudents : DEMO_STUDENTS);
+    } catch (err) {
+      console.error('TeacherDashboard load error:', err);
+      setStudents(DEMO_STUDENTS);
+    }
+    setLoading(false);
+  }, [user?.uid]);
+
+  useEffect(() => { loadData(); }, [loadData]);
+
+  // ── Create class ──────────────────────────────────────────────────────────
+  const handleCreateClass = async () => {
+    if (!user?.uid || creating) return;
+    setCreating(true);
+    try {
+      const joinCode = generateJoinCode();
+      const newClass = {
+        ownerUid: user.uid,
+        name: className.trim() || 'My Class',
+        joinCode,
+        hskLevel: 1,
+        createdAt: serverTimestamp(),
+      };
+      const ref = await addDoc(collection(db, 'classes'), newClass);
+      setClassDoc({ id: ref.id, ...newClass, joinCode });
+      setStudents(DEMO_STUDENTS);
+    } catch (err) {
+      console.error('Create class error:', err);
+    }
+    setCreating(false);
+  };
+
+  // ── Copy join code ────────────────────────────────────────────────────────
+  const handleCopy = () => {
+    if (!classDoc?.joinCode) return;
+    navigator.clipboard.writeText(classDoc.joinCode).then(() => {
+      setCopyToast(true);
+      setTimeout(() => setCopyToast(false), 2000);
+    }).catch(() => {
+      // fallback: select text
+    });
+  };
+
+  // ── Export CSV ────────────────────────────────────────────────────────────
+  const handleExportCSV = () => {
+    const rows = [
+      ['Name', 'Email', 'HSK Level', 'Words in Memory', 'Weakest Skill', 'Study Time (min)', 'Last Active'],
+      ...students.map(s => [
+        s.displayName,
+        s.email,
+        s.hskLevel,
+        s.wordsInMemory,
+        SKILL_LABELS[s.weakestSkill] || s.weakestSkill,
+        s.studyMinutes,
+        s.lastActive ? formatLastActive(s.lastActive) : 'Never',
+      ]),
+    ];
+    const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${classDoc?.name || 'class'}-students.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  // ── HSK lock update ───────────────────────────────────────────────────────
+  const handleHskChange = async (level) => {
+    if (!classDoc?.id || updatingHsk) return;
+    setUpdatingHsk(true);
+    try {
+      await updateDoc(doc(db, 'classes', classDoc.id), { hskLevel: level });
+      setClassDoc(prev => ({ ...prev, hskLevel: level }));
+    } catch (err) {
+      console.error('HSK update error:', err);
+    }
+    setUpdatingHsk(false);
+  };
+
+  // ── Styles ────────────────────────────────────────────────────────────────
+  const panel = {
+    background: 'linear-gradient(160deg, #1a1208 0%, #0e0a06 100%)',
+    border: '1px solid rgba(200,160,80,0.18)',
+    borderRadius: 14,
+    padding: '16px 18px',
+    marginBottom: 14,
+  };
+
+  return (
+    <div style={{
+      minHeight: '100dvh',
+      background: '#0e0905',
+      color: '#d4c4a0',
+      fontFamily: "'Cinzel', serif",
+      padding: 'clamp(16px, 3vw, 40px) clamp(16px, 4vw, 48px)',
+      boxSizing: 'border-box',
+    }}>
+      {/* Header */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
+        <button
+          onClick={onBack}
+          style={{ background: 'none', border: 'none', color: '#7a6a52', cursor: 'pointer', fontSize: 22, padding: 0, lineHeight: 1 }}
+        >←</button>
+        <div>
+          <h1 style={{ margin: 0, fontSize: 'clamp(18px, 3vw, 26px)', color: '#e8c868', letterSpacing: '0.06em' }}>
+            Teacher Dashboard
+          </h1>
+          {classDoc && (
+            <p style={{ margin: '2px 0 0', fontSize: 12, color: '#7a6a52' }}>{classDoc.name}</p>
+          )}
+        </div>
+      </div>
+
+      {loading ? (
+        <div style={{ textAlign: 'center', color: '#7a6a52', paddingTop: 60 }}>
+          <div style={{ fontSize: 28, marginBottom: 12 }}>⟳</div>
+          <p style={{ fontSize: 14 }}>Loading class data…</p>
+        </div>
+      ) : !classDoc ? (
+        /* ── Create Class ── */
+        <div style={{ ...panel, maxWidth: 420 }}>
+          <h2 style={{ margin: '0 0 12px', fontSize: 16, color: '#e8c868' }}>Create Your Class</h2>
+          <p style={{ margin: '0 0 16px', fontSize: 13, color: '#9a8a6a', lineHeight: 1.5 }}>
+            You don't have a class yet. Create one to get a join code for your students.
+          </p>
+          <input
+            value={className}
+            onChange={e => setClassName(e.target.value)}
+            placeholder="Class name"
+            style={{
+              width: '100%', boxSizing: 'border-box',
+              background: '#1a1208', border: '1px solid rgba(200,160,80,0.25)',
+              borderRadius: 8, padding: '10px 12px', color: '#d4c4a0',
+              fontSize: 14, fontFamily: "'Cinzel', serif",
+              outline: 'none', marginBottom: 12,
+            }}
+          />
+          <button
+            onClick={handleCreateClass}
+            disabled={creating}
+            style={{
+              background: 'linear-gradient(135deg, #3a2a0a, #2a1a06)',
+              border: '1px solid rgba(200,160,80,0.4)',
+              borderRadius: 10, color: '#e8c868',
+              fontSize: 14, padding: '10px 24px',
+              cursor: creating ? 'default' : 'pointer',
+              opacity: creating ? 0.6 : 1,
+              fontFamily: "'Cinzel', serif",
+            }}
+          >{creating ? 'Creating…' : 'Create Class'}</button>
+        </div>
+      ) : (
+        <>
+          {/* ── Class info + join code ── */}
+          <div style={{ ...panel, display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' }}>
+            {/* Join code */}
+            <div style={{ flex: '1 1 200px' }}>
+              <div style={{ fontSize: 11, color: '#7a6a52', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 6 }}>Join Code</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <span style={{
+                  fontSize: 'clamp(22px, 4vw, 32px)', letterSpacing: '0.2em', color: '#e8c868',
+                  fontWeight: 700, fontFamily: 'monospace',
+                }}>{classDoc.joinCode}</span>
+                <button
+                  onClick={handleCopy}
+                  style={{
+                    background: copyToast ? 'rgba(74,222,128,0.15)' : 'rgba(200,160,80,0.1)',
+                    border: `1px solid ${copyToast ? 'rgba(74,222,128,0.4)' : 'rgba(200,160,80,0.3)'}`,
+                    borderRadius: 7, color: copyToast ? '#4ade80' : '#c8a050',
+                    fontSize: 12, padding: '6px 12px', cursor: 'pointer',
+                    fontFamily: "'Cinzel', serif", transition: 'all 0.2s',
+                  }}
+                >{copyToast ? '✓ Copied' : 'Copy'}</button>
+              </div>
+              <p style={{ margin: '6px 0 0', fontSize: 11, color: '#5a4a3a', lineHeight: 1.5 }}>
+                Share this code with students so they can join your class.
+              </p>
+            </div>
+
+            {/* HSK curriculum lock */}
+            <div style={{ flex: '1 1 180px' }}>
+              <div style={{ fontSize: 11, color: '#7a6a52', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 6 }}>Curriculum Lock</div>
+              <div style={{ display: 'flex', gap: 6 }}>
+                {[1, 2, 3, 'All'].map(lvl => {
+                  const active = lvl === 'All' ? classDoc.hskLevel == null : classDoc.hskLevel === lvl;
+                  return (
+                    <button
+                      key={lvl}
+                      onClick={() => handleHskChange(lvl === 'All' ? null : lvl)}
+                      disabled={updatingHsk}
+                      style={{
+                        flex: 1, padding: '7px 4px', borderRadius: 7, fontSize: 12,
+                        background: active ? 'rgba(200,160,80,0.2)' : 'rgba(200,160,80,0.05)',
+                        border: `1px solid ${active ? 'rgba(200,160,80,0.5)' : 'rgba(200,160,80,0.15)'}`,
+                        color: active ? '#e8c868' : '#6a5a42',
+                        cursor: updatingHsk ? 'default' : 'pointer',
+                        fontFamily: "'Cinzel', serif",
+                        transition: 'all 0.15s',
+                      }}
+                    >{lvl === 'All' ? 'All' : `HSK ${lvl}`}</button>
+                  );
+                })}
+              </div>
+              <p style={{ margin: '6px 0 0', fontSize: 11, color: '#5a4a3a' }}>
+                Restricts vocabulary shown to students.
+              </p>
+            </div>
+          </div>
+
+          {/* ── Student roster ── */}
+          <div style={panel}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <h2 style={{ margin: 0, fontSize: 15, color: '#e8c868' }}>Students</h2>
+                <span style={{ fontSize: 12, color: '#7a6a52' }}>
+                  {isDemoData ? '(demo)' : `${students.length} enrolled`}
+                </span>
+                {isDemoData && (
+                  <span style={{
+                    fontSize: 10, padding: '2px 8px', borderRadius: 99,
+                    background: 'rgba(200,160,80,0.08)', border: '1px solid rgba(200,160,80,0.2)',
+                    color: '#9a8a52', letterSpacing: '0.08em', textTransform: 'uppercase',
+                  }}>Demo data</span>
+                )}
+              </div>
+              <button
+                onClick={handleExportCSV}
+                style={{
+                  background: 'rgba(200,160,80,0.08)', border: '1px solid rgba(200,160,80,0.25)',
+                  borderRadius: 8, color: '#c8a050', fontSize: 12, padding: '6px 14px',
+                  cursor: 'pointer', fontFamily: "'Cinzel', serif",
+                }}
+              >⬇ Export CSV</button>
+            </div>
+
+            {/* Table — scroll on narrow screens */}
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+                <thead>
+                  <tr style={{ borderBottom: '1px solid rgba(200,160,80,0.15)' }}>
+                    {['Name', 'HSK Level', 'Words in Memory', 'Weakest Skill', 'Study Time', 'Last Active'].map(h => (
+                      <th key={h} style={{
+                        textAlign: 'left', padding: '6px 12px 8px',
+                        color: '#7a6a52', fontWeight: 600, fontSize: 11,
+                        letterSpacing: '0.08em', textTransform: 'uppercase', whiteSpace: 'nowrap',
+                      }}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {students.map((s, i) => (
+                    <tr
+                      key={s.uid}
+                      style={{
+                        borderBottom: i < students.length - 1 ? '1px solid rgba(200,160,80,0.06)' : 'none',
+                        opacity: s.isDemo ? 0.75 : 1,
+                      }}
+                    >
+                      <td style={{ padding: '10px 12px', color: '#d4c4a0' }}>
+                        <div style={{ fontWeight: 600 }}>{s.displayName}</div>
+                        <div style={{ fontSize: 10, color: '#5a4a3a', marginTop: 1 }}>{s.email}</div>
+                      </td>
+                      <td style={{ padding: '10px 12px' }}>
+                        <span style={{
+                          fontSize: 11, padding: '2px 8px', borderRadius: 99,
+                          background: s.hskLevel === 1 ? 'rgba(16,185,129,0.12)' : s.hskLevel === 2 ? 'rgba(14,165,233,0.12)' : 'rgba(139,92,246,0.12)',
+                          color: s.hskLevel === 1 ? '#34d399' : s.hskLevel === 2 ? '#38bdf8' : '#a78bfa',
+                          border: `1px solid ${s.hskLevel === 1 ? 'rgba(16,185,129,0.25)' : s.hskLevel === 2 ? 'rgba(14,165,233,0.25)' : 'rgba(139,92,246,0.25)'}`,
+                        }}>HSK {s.hskLevel}</span>
+                      </td>
+                      <td style={{ padding: '10px 12px', color: '#d4c4a0', fontVariantNumeric: 'tabular-nums' }}>
+                        {s.wordsInMemory}
+                      </td>
+                      <td style={{ padding: '10px 12px' }}>
+                        <span style={{ fontSize: 12, color: '#c8a050' }}>
+                          {SKILL_LABELS[s.weakestSkill] || s.weakestSkill}
+                        </span>
+                      </td>
+                      <td style={{ padding: '10px 12px', color: '#9a8a6a', fontVariantNumeric: 'tabular-nums' }}>
+                        {s.studyMinutes}m
+                      </td>
+                      <td style={{ padding: '10px 12px', color: '#7a6a52', whiteSpace: 'nowrap' }}>
+                        {s.lastActive ? formatLastActive(s.lastActive) : 'Never'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+
+              {isDemoData && (
+                <p style={{ margin: '14px 0 0', fontSize: 11, color: '#4a3a2a', textAlign: 'center', lineHeight: 1.5 }}>
+                  Share your join code <strong style={{ color: '#7a6a52' }}>{classDoc.joinCode}</strong> with students — real data will appear once they enroll.
+                </p>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

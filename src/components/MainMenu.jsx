@@ -14,6 +14,8 @@ import { getStreak, getDailyProgress } from '../utils/streak.js';
 import AudioSystem from '../systems/AudioSystem.js';
 import SkillRadarHome from './SkillRadarHome.jsx';
 import WordDiscovery from './WordDiscovery.jsx';
+import TeacherDashboard from './TeacherDashboard.jsx';
+import StudentPortal from './StudentPortal.jsx';
 
 const BUILD_HASH = typeof __BUILD_HASH__ !== 'undefined' ? __BUILD_HASH__ : 'dev';
 import SlotCounter from './SlotCounter.jsx';
@@ -53,12 +55,15 @@ export default function MainMenu({
   setExtensionStep, setExtensionStepFeedback, setExtensionHadError, setTransformPlaced,
   setForgeCheckpoint, forgeExerciseStartRef,
   dailyGoalMinutes, setDailyGoalMinutes,
+  userRole, classId, onClassIdSet,
 }) {
   const savedGame = loadGame();
   const studiedCount = savedGame ? Object.keys(savedGame.srsMap).filter(k => savedGame.srsMap[k]?.lastSeen > 0).length : 0;
   const studiedWords = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
   const canEndless = studiedWords >= 1;
   const [showDiscovery, setShowDiscovery] = useState(false);
+  const [showTeacherDashboard, setShowTeacherDashboard] = useState(false);
+  const [showStudentPortal, setShowStudentPortal] = useState(false);
 
   // ── Retention loop ──
   const streak = getStreak();
@@ -341,6 +346,50 @@ export default function MainMenu({
   };
   // ────────────────────────────────────────────────────────────────────────────
 
+  // ── Student portal: student with no class yet ────────────────────────────
+  if (userRole === 'student' && !classId) {
+    return (
+      <StudentPortal
+        user={user}
+        onEnrolled={(newClassId) => {
+          onClassIdSet?.(newClassId);
+        }}
+      />
+    );
+  }
+
+  // ── Student portal overlay (student in app re-joining / switching class) ──
+  if (showStudentPortal) {
+    return (
+      <div style={{ position: 'relative' }}>
+        <StudentPortal
+          user={user}
+          onEnrolled={(newClassId) => {
+            onClassIdSet?.(newClassId);
+            setShowStudentPortal(false);
+          }}
+        />
+        <button
+          onClick={() => setShowStudentPortal(false)}
+          style={{
+            position: 'fixed', top: 16, left: 16, zIndex: 100,
+            background: 'none', border: 'none', color: '#7a6a52', cursor: 'pointer', fontSize: 22,
+          }}
+        >←</button>
+      </div>
+    );
+  }
+
+  // ── Teacher dashboard ─────────────────────────────────────────────────────
+  if (showTeacherDashboard) {
+    return (
+      <TeacherDashboard
+        user={user}
+        onBack={() => setShowTeacherDashboard(false)}
+      />
+    );
+  }
+
   return (
     <div className="w-screen min-h-[100dvh] relative overflow-x-hidden"
       style={{ background: '#0e0905' }}
@@ -465,6 +514,9 @@ export default function MainMenu({
           noWords={studiedWords === 0}
           onBrowseVocab={menuAction(() => setGameState('vocabulary'))}
           goalMinutes={dailyGoalMinutes}
+          userRole={userRole}
+          onTeacherDashboard={() => setShowTeacherDashboard(true)}
+          onJoinClass={() => setShowStudentPortal(true)}
         />
 
         {/* Bottom spacer — keeps content above the fixed footer bar */}

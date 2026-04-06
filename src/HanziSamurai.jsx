@@ -3449,6 +3449,34 @@ export default function HanziSamurai() {
   const [dailyGoalMinutes, setDailyGoalMinutes] = useState(() => {
     try { const v = parseInt(localStorage.getItem('hanzi_daily_goal_minutes'), 10); return isNaN(v) ? 10 : v; } catch { return 10; }
   });
+  // ── Institutional role system ─────────────────────────────────────────────
+  // userRole: null (customer) | 'student' | 'teacher'
+  // classId: null | string (Firestore class document ID)
+  const [userRole, setUserRole] = useState(() => {
+    try { return localStorage.getItem('hanzi_user_role') || null; } catch { return null; }
+  });
+  const [classId, setClassId] = useState(() => {
+    try { return localStorage.getItem('hanzi_class_id') || null; } catch { return null; }
+  });
+  const handleSetUserRole = (role) => {
+    setUserRole(role);
+    try {
+      if (role) localStorage.setItem('hanzi_user_role', role);
+      else localStorage.removeItem('hanzi_user_role');
+    } catch {}
+    // Changing role clears classId (fresh enrollment needed)
+    if (role !== 'student') {
+      setClassId(null);
+      try { localStorage.removeItem('hanzi_class_id'); } catch {}
+    }
+  };
+  const handleSetClassId = (id) => {
+    setClassId(id);
+    try {
+      if (id) localStorage.setItem('hanzi_class_id', id);
+      else localStorage.removeItem('hanzi_class_id');
+    } catch {}
+  };
   // HSK level toggles: null = auto (linear progression), [bool,bool,bool] = custom override
   const [hskLevels, setHskLevels] = useState(null);
   const hskLevelsRef = useRef(hskLevels);
@@ -8796,6 +8824,9 @@ export default function HanziSamurai() {
         forgeExerciseStartRef={forgeExerciseStartRef}
         dailyGoalMinutes={dailyGoalMinutes}
         setDailyGoalMinutes={(v) => { setDailyGoalMinutes(v); try { localStorage.setItem('hanzi_daily_goal_minutes', String(v)); } catch {} }}
+        userRole={userRole}
+        classId={classId}
+        onClassIdSet={handleSetClassId}
       />
     );
   }
@@ -10790,6 +10821,48 @@ export default function HanziSamurai() {
                 </div>
               </div>
             </div>
+
+            {/* G. Dev: Role Switcher — only visible in dev mode */}
+            {localStorage.getItem('hanziSamurai_devMode') === '1' && (
+              <div>
+                <h3 className="text-[11px] md:text-base font-bold mb-2 md:mb-3 tracking-wide uppercase" style={{ color: '#f97316' }}>
+                  🛠 Dev: Role
+                </h3>
+                <div className="bg-stone-900/70 border border-orange-900/40 rounded-lg p-3 md:p-4">
+                  <p className="text-[9px] md:text-xs text-stone-500 mb-3">
+                    Current: <strong style={{ color: '#fb923c' }}>{userRole || 'customer (no role)'}</strong>
+                    {classId && <> · Class: <span style={{ color: '#fb923c' }}>{classId.slice(0, 8)}…</span></>}
+                  </p>
+                  <div className="flex gap-2 flex-wrap">
+                    {[
+                      { label: 'Customer', value: null, color: '#78716c' },
+                      { label: 'Student', value: 'student', color: '#38bdf8' },
+                      { label: 'Teacher', value: 'teacher', color: '#a78bfa' },
+                    ].map(({ label, value, color }) => (
+                      <button
+                        key={label}
+                        onClick={() => handleSetUserRole(value)}
+                        className="text-[10px] md:text-xs px-3 py-1.5 rounded-lg font-bold transition-all"
+                        style={{
+                          background: userRole === value ? `${color}22` : '#1c1917',
+                          color: userRole === value ? color : '#57534e',
+                          border: `1px solid ${userRole === value ? color + '55' : '#292524'}`,
+                        }}
+                      >{label}</button>
+                    ))}
+                  </div>
+                  {userRole === 'student' && classId && (
+                    <button
+                      onClick={() => handleSetClassId(null)}
+                      className="mt-2 text-[9px] md:text-xs text-stone-600 hover:text-stone-400 transition-colors"
+                      style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
+                    >
+                      ✕ Clear class ID (show StudentPortal)
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
 
           </div>
         </div>

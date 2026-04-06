@@ -41,10 +41,13 @@ function dataPoints(profile) {
 }
 
 /* ── Component ────────────────────────────────────────────── */
+const INSTITUTIONAL_ENABLED = true;
+
 export default function SkillRadarHome({
   srsMap, studiedWords, fontReady, streak, dailyProgress,
   onSmartTrain, onSkillTrain, onBack, onBrowseVocab,
   noWords, goalMinutes = 10,
+  userRole, onTeacherDashboard, onJoinClass,
 }) {
   const [mounted,      setMounted]      = useState(false);
   const [hoveredSkill, setHoveredSkill] = useState(null);
@@ -434,6 +437,70 @@ export default function SkillRadarHome({
               }}
             >
               📖 Browse Vocabulary
+            </button>
+          )}
+
+          {/* Institutional links — role-gated */}
+          {INSTITUTIONAL_ENABLED && userRole === 'teacher' && onTeacherDashboard && (
+            <button
+              onClick={onTeacherDashboard}
+              style={{
+                width: '100%',
+                marginTop: 'clamp(8px, 1vw, 14px)',
+                padding: 'clamp(9px, 1.1vw, 14px) clamp(14px, 1.8vw, 22px)',
+                borderRadius: 10,
+                border: '1px solid rgba(167,139,250,0.3)',
+                background: 'rgba(167,139,250,0.07)',
+                color: 'rgba(196,181,253,0.85)',
+                fontFamily: "'Cinzel', serif",
+                fontSize: 'clamp(11px, 1.1vw, 14px)',
+                letterSpacing: '0.08em',
+                cursor: 'pointer',
+                outline: 'none',
+                textTransform: 'uppercase',
+                transition: 'background 0.18s, border-color 0.18s',
+              }}
+              onPointerEnter={e => {
+                e.currentTarget.style.background = 'rgba(167,139,250,0.14)';
+                e.currentTarget.style.borderColor = 'rgba(167,139,250,0.5)';
+              }}
+              onPointerLeave={e => {
+                e.currentTarget.style.background = 'rgba(167,139,250,0.07)';
+                e.currentTarget.style.borderColor = 'rgba(167,139,250,0.3)';
+              }}
+            >
+              🏫 Teacher Dashboard
+            </button>
+          )}
+          {INSTITUTIONAL_ENABLED && userRole === 'student' && onJoinClass && (
+            <button
+              onClick={onJoinClass}
+              style={{
+                width: '100%',
+                marginTop: 'clamp(8px, 1vw, 14px)',
+                padding: 'clamp(9px, 1.1vw, 14px) clamp(14px, 1.8vw, 22px)',
+                borderRadius: 10,
+                border: '1px solid rgba(56,189,248,0.3)',
+                background: 'rgba(56,189,248,0.07)',
+                color: 'rgba(125,211,252,0.85)',
+                fontFamily: "'Cinzel', serif",
+                fontSize: 'clamp(11px, 1.1vw, 14px)',
+                letterSpacing: '0.08em',
+                cursor: 'pointer',
+                outline: 'none',
+                textTransform: 'uppercase',
+                transition: 'background 0.18s, border-color 0.18s',
+              }}
+              onPointerEnter={e => {
+                e.currentTarget.style.background = 'rgba(56,189,248,0.14)';
+                e.currentTarget.style.borderColor = 'rgba(56,189,248,0.5)';
+              }}
+              onPointerLeave={e => {
+                e.currentTarget.style.background = 'rgba(56,189,248,0.07)';
+                e.currentTarget.style.borderColor = 'rgba(56,189,248,0.3)';
+              }}
+            >
+              🎓 Join a Class
             </button>
           )}
         </div>

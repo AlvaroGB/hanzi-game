@@ -1,0 +1,177 @@
+import React, { useState, useRef } from 'react';
+import { enrollByCode } from './JoinClass.jsx';
+
+export default function StudentPortal({ user, onEnrolled }) {
+  const [code, setCode] = useState('');
+  const [status, setStatus] = useState(null); // null | 'loading' | 'found' | 'not_found' | 'error' | 'joined'
+  const [foundClassName, setFoundClassName] = useState('');
+  const [joinedClassId, setJoinedClassId] = useState('');
+  const inputRef = useRef(null);
+
+  const handleCodeChange = (e) => {
+    const val = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    setCode(val);
+    setStatus(null);
+  };
+
+  const handleJoin = async () => {
+    if (code.length !== 6) return;
+    setStatus('loading');
+
+    const result = await enrollByCode(code, user?.uid);
+
+    if (!result.success) {
+      if (result.error === 'not_found') {
+        setStatus('not_found');
+      } else if (result.error === 'not_signed_in') {
+        setStatus('error');
+      } else {
+        setStatus('error');
+      }
+      return;
+    }
+
+    setFoundClassName(result.className);
+    setJoinedClassId(result.classId);
+    setStatus('joined');
+
+    // Persist classId and redirect into the main app after brief confirmation
+    setTimeout(() => {
+      onEnrolled(result.classId);
+    }, 1600);
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && code.length === 6) handleJoin();
+  };
+
+  return (
+    <div style={{
+      minHeight: '100dvh',
+      width: '100%',
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      justifyContent: 'center',
+      background: 'radial-gradient(ellipse at 50% 20%, #1f1510 0%, #0e0905 60%)',
+      color: '#e8c868',
+      fontFamily: "'Cinzel', serif",
+      padding: 'clamp(24px, 5vw, 64px) clamp(20px, 5vw, 64px)',
+      boxSizing: 'border-box',
+    }}>
+      {/* Logo */}
+      <h1 style={{
+        fontSize: 'clamp(2.4rem, 6vw, 4rem)',
+        lineHeight: 1,
+        color: '#e8c868',
+        textShadow: '0 0 28px rgba(200,160,40,0.8), 0 0 56px rgba(200,160,40,0.3)',
+        letterSpacing: '0.1em',
+        fontWeight: 700,
+        margin: '0 0 8px',
+        textAlign: 'center',
+      }}>汉字侠</h1>
+      <p style={{ margin: '0 0 40px', fontSize: 13, color: 'rgba(200,160,80,0.45)', letterSpacing: '0.12em', textTransform: 'uppercase' }}>
+        Student Portal
+      </p>
+
+      {/* Card */}
+      <div style={{
+        width: '100%', maxWidth: 360,
+        background: 'linear-gradient(160deg, #1e1408 0%, #12100a 100%)',
+        border: '1px solid rgba(200,160,80,0.2)',
+        borderRadius: 16,
+        padding: 'clamp(24px, 4vw, 36px)',
+        boxShadow: '0 8px 40px rgba(0,0,0,0.5)',
+      }}>
+        {status === 'joined' ? (
+          /* ── Success state ── */
+          <div style={{ textAlign: 'center' }}>
+            <div style={{ fontSize: 40, marginBottom: 12 }}>✓</div>
+            <h2 style={{ margin: '0 0 8px', fontSize: 18, color: '#4ade80' }}>You're in!</h2>
+            <p style={{ margin: 0, fontSize: 14, color: '#9a8a6a', lineHeight: 1.5 }}>
+              Joining <strong style={{ color: '#e8c868' }}>{foundClassName}</strong>…
+            </p>
+          </div>
+        ) : (
+          <>
+            <h2 style={{ margin: '0 0 6px', fontSize: 16, color: '#e8c868', textAlign: 'center' }}>
+              Enter your class code
+            </h2>
+            <p style={{ margin: '0 0 20px', fontSize: 12, color: '#6a5a42', textAlign: 'center', lineHeight: 1.5 }}>
+              Ask your teacher for the 6-character code.
+            </p>
+
+            {/* Code input */}
+            <input
+              ref={inputRef}
+              value={code}
+              onChange={handleCodeChange}
+              onKeyDown={handleKeyDown}
+              placeholder="ABC123"
+              maxLength={6}
+              autoCapitalize="characters"
+              autoComplete="off"
+              spellCheck={false}
+              style={{
+                width: '100%', boxSizing: 'border-box',
+                background: '#0e0a06',
+                border: `1px solid ${status === 'not_found' || status === 'error' ? 'rgba(248,113,113,0.5)' : 'rgba(200,160,80,0.25)'}`,
+                borderRadius: 10, padding: '14px 16px',
+                color: '#e8c868', fontSize: 24, letterSpacing: '0.3em',
+                textAlign: 'center', fontFamily: 'monospace',
+                textTransform: 'uppercase', outline: 'none',
+                marginBottom: 8,
+                transition: 'border-color 0.2s',
+              }}
+            />
+
+            {/* Status messages */}
+            {status === 'not_found' && (
+              <p style={{ margin: '0 0 12px', fontSize: 12, color: '#f87171', textAlign: 'center' }}>
+                Code not found — check with your teacher.
+              </p>
+            )}
+            {status === 'error' && (
+              <p style={{ margin: '0 0 12px', fontSize: 12, color: '#f87171', textAlign: 'center' }}>
+                Something went wrong. Please try again.
+              </p>
+            )}
+            {(!status || status === 'not_found' || status === 'error') && (
+              <div style={{ height: status ? 0 : 12 }} />
+            )}
+
+            {/* Join button */}
+            <button
+              onClick={handleJoin}
+              disabled={code.length !== 6 || status === 'loading'}
+              style={{
+                width: '100%',
+                padding: '13px 0',
+                borderRadius: 10,
+                border: '1px solid rgba(200,160,80,0.35)',
+                background: code.length === 6 && status !== 'loading'
+                  ? 'linear-gradient(135deg, #3a2a0a, #2a1a06)'
+                  : 'rgba(200,160,80,0.06)',
+                color: code.length === 6 ? '#e8c868' : 'rgba(200,160,80,0.3)',
+                fontSize: 15,
+                letterSpacing: '0.06em',
+                cursor: code.length === 6 && status !== 'loading' ? 'pointer' : 'default',
+                fontFamily: "'Cinzel', serif",
+                transition: 'all 0.15s',
+              }}
+            >
+              {status === 'loading' ? 'Looking up…' : 'Join Class'}
+            </button>
+          </>
+        )}
+      </div>
+
+      {/* Guest note */}
+      {!user && (
+        <p style={{ marginTop: 20, fontSize: 11, color: 'rgba(200,160,80,0.25)', textAlign: 'center', maxWidth: 280, lineHeight: 1.5 }}>
+          Sign in with Google first so your progress is saved to your teacher's roster.
+        </p>
+      )}
+    </div>
+  );
+}
