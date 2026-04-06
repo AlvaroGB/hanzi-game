@@ -10682,15 +10682,15 @@ export default function HanziSamurai() {
                     const { learning, familiar, mastered, total, pct } = skillMastery[sk];
                     const color = RECORD_SKILL_COLORS[sk];
                     return (
-                      <div key={sk} className="rounded-xl p-3 md:p-4" style={{ background: `${color}08`, border: `1px solid ${color}22` }}>
+                      <div key={sk} className="rounded-xl p-3 md:p-4" style={{ background: `${color}18`, border: `1px solid ${color}45` }}>
                         <div className="flex items-center justify-between mb-2">
                           <div className="flex items-center gap-1.5">
                             <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: '17px', color, lineHeight: 1 }}>{RECORD_SKILL_HANZI[sk]}</span>
-                            <span className="text-[9px] md:text-[11px] font-semibold uppercase tracking-wide" style={{ color: `${color}bb` }}>{RECORD_SKILL_LABELS[sk]}</span>
+                            <span className="text-[9px] md:text-[11px] font-semibold uppercase tracking-wide" style={{ color: `${color}dd` }}>{RECORD_SKILL_LABELS[sk]}</span>
                           </div>
                           <span className="text-[10px] md:text-xs font-bold tabular-nums" style={{ color }}>{total > 0 ? `${pct}%` : '—'}</span>
                         </div>
-                        <div className="h-1.5 rounded-full overflow-hidden mb-2" style={{ background: `${color}14` }}>
+                        <div className="h-1.5 rounded-full overflow-hidden mb-2" style={{ background: `${color}35` }}>
                           <div className="h-full rounded-full transition-all duration-700" style={{ width: `${pct}%`, background: color }} />
                         </div>
                         <div className="flex gap-2 text-[8px] md:text-[10px] tabular-nums">
