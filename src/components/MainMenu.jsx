@@ -55,6 +55,7 @@ export default function MainMenu({
   setSentenceAnswer, setSentenceFeedback, setOrderingPlaced,
   setExtensionStep, setExtensionStepFeedback, setExtensionHadError, setTransformPlaced,
   setForgeCheckpoint, forgeExerciseStartRef,
+  dailyGoalMinutes, setDailyGoalMinutes,
 }) {
   const savedGame = loadGame();
   const studiedCount = savedGame ? Object.keys(savedGame.srsMap).filter(k => savedGame.srsMap[k]?.lastSeen > 0).length : 0;
@@ -386,6 +387,7 @@ export default function MainMenu({
         >
           ☀
         </button>
+        {false && (
         <button
           onClick={(e) => { e.stopPropagation(); setShowNews(true); }}
           className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-full"
@@ -394,6 +396,7 @@ export default function MainMenu({
         >
           📰
         </button>
+        )}
         <button
           onClick={(e) => { e.stopPropagation(); setFeedbackSource('menu'); setFeedbackCardCtx(null); setShowFeedback(true); setFeedbackText(''); setFeedbackSent(false); }}
           className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-full"
@@ -405,10 +408,18 @@ export default function MainMenu({
         <button
           onClick={() => setGameState('stats')}
           className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-full"
-          style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '13px', lineHeight: 1, color: 'rgba(200,160,80,0.7)', fontFamily: "'Noto Serif SC', serif" }}
+          style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '13px', lineHeight: 1, color: 'white' }}
           title="戰績 Record"
         >
           戰
+        </button>
+        <button
+          onClick={() => setHowToPlayStep(0)}
+          className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-full"
+          style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '16px', lineHeight: 1, color: 'white', fontWeight: 700 }}
+          title="Guide"
+        >
+          ?
         </button>
       </div>
 
@@ -466,6 +477,7 @@ export default function MainMenu({
           })}
           noWords={studiedWords === 0}
           onBrowseVocab={menuAction(() => setGameState('vocabulary'))}
+          goalMinutes={dailyGoalMinutes}
           userRole={userRole}
           onTeacherDashboard={() => setShowTeacherDashboard(true)}
           onJoinClass={() => setShowJoinClass(true)}
@@ -532,22 +544,18 @@ export default function MainMenu({
         />
       )}
 
-      {/* Bottom bar — three-zone row: [Record | version + support | Guide] */}
+      {/* Bottom bar — attribution + support */}
       <div
-        className="fixed w-full z-10 flex items-center"
+        className="fixed w-full z-10 flex items-center justify-center"
         style={{
           bottom: 0,
           left: 0,
           right: 0,
-          padding: '8px calc(12px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px))',
+          padding: '8px calc(12px + env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px))',
           background: 'linear-gradient(to top, rgba(14,9,5,0.7) 0%, transparent 100%)',
         }}
       >
-        {/* Left zone — spacer */}
-        <div style={{ width: 60, flexShrink: 0 }} />
-
-        {/* Centre zone — attribution + support */}
-        <div className="flex-1 flex flex-col items-center gap-0.5">
+        <div className="flex flex-col items-center gap-0.5">
           <p
             style={{ fontSize: '9px', color: 'rgba(80,55,30,0.8)', letterSpacing: '0.1em', margin: 0, userSelect: 'none', WebkitUserSelect: 'none' }}
             onMouseDown={startDevPress} onMouseUp={cancelDevPress} onMouseLeave={cancelDevPress}
@@ -559,13 +567,6 @@ export default function MainMenu({
             style={{ background: 'rgba(180,140,60,0.08)', border: '1px solid rgba(180,140,60,0.3)', borderRadius: 6, color: 'rgba(200,160,80,0.85)', fontSize: '11px', letterSpacing: '0.06em', cursor: 'pointer', padding: '4px 10px' }}
           >Support the Developer</button>
         </div>
-
-        {/* Right zone — Guide */}
-        <button
-          onClick={() => setHowToPlayStep(0)}
-          className="transition-all hover:opacity-90 shrink-0"
-          style={{ background: 'rgba(180,150,80,0.08)', border: '1px solid rgba(180,150,80,0.3)', borderRadius: 6, cursor: 'pointer', fontSize: '11px', color: 'rgba(200,165,80,0.9)', letterSpacing: '0.06em', padding: '4px 10px' }}
-        >Guide ?</button>
       </div>
 
       {devToast && (
@@ -810,30 +811,6 @@ export default function MainMenu({
 
             {/* Toggles */}
             <div className="space-y-2 lg:space-y-2.5">
-              {/* Screen Shake */}
-              <div className="flex items-center justify-between">
-                <span className="text-xs lg:text-sm" style={{ color: '#d4c4a0' }}>Screen Shake</span>
-                <button
-                  onClick={() => setScreenShakeEnabled(v => !v)}
-                  className="w-10 h-5 lg:w-12 lg:h-6 rounded-full relative transition-colors"
-                  style={{ background: screenShakeEnabled ? '#5a7a3a' : '#1a120c', padding: 0 }}
-                >
-                  <div className="w-4 h-4 rounded-full absolute top-0.5 transition-all" style={{ background: '#f0e6d0', left: screenShakeEnabled ? '22px' : '2px' }} />
-                </button>
-              </div>
-
-              {/* Slow-Mo */}
-              <div className="flex items-center justify-between">
-                <span className="text-xs lg:text-sm" style={{ color: '#d4c4a0' }}>Slow Motion</span>
-                <button
-                  onClick={() => setSlowMoEnabled(v => !v)}
-                  className="w-10 h-5 lg:w-12 lg:h-6 rounded-full relative transition-colors"
-                  style={{ background: slowMoEnabled ? '#5a7a3a' : '#1a120c', padding: 0 }}
-                >
-                  <div className="w-4 h-4 rounded-full absolute top-0.5 transition-all" style={{ background: '#f0e6d0', left: slowMoEnabled ? '22px' : '2px' }} />
-                </button>
-              </div>
-
               {/* Fullscreen */}
               <div className="flex items-center justify-between">
                 <span className="text-xs lg:text-sm" style={{ color: '#d4c4a0' }}>Fullscreen</span>
@@ -851,6 +828,26 @@ export default function MainMenu({
                 >
                   <div className="w-4 h-4 rounded-full absolute top-0.5 transition-all" style={{ background: '#f0e6d0', left: typeof document !== 'undefined' && document.fullscreenElement ? '22px' : '2px' }} />
                 </button>
+              </div>
+            </div>
+
+            {/* Daily Goal */}
+            <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
+              <label className="text-[10px] lg:text-xs font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>Daily Goal</label>
+              <div className="flex items-center gap-1.5">
+                {[5, 10, 15, 20].map(mins => (
+                  <button
+                    key={mins}
+                    onClick={() => setDailyGoalMinutes(mins)}
+                    className="flex-1 py-1.5 lg:py-2 rounded text-[11px] lg:text-xs font-bold transition-all"
+                    style={{
+                      background: dailyGoalMinutes === mins ? '#2d4a5a' : '#1a120c',
+                      color: dailyGoalMinutes === mins ? '#e0f0ff' : '#5a4a3a',
+                      border: `1px solid ${dailyGoalMinutes === mins ? '#4a7a8a' : '#2a1a12'}`,
+                      padding: 0,
+                    }}
+                  >{mins}m</button>
+                ))}
               </div>
             </div>
 
@@ -1040,7 +1037,7 @@ export default function MainMenu({
       )}
 
       {/* News / Release Notes modal */}
-      {showNews && (
+      {false && showNews && (
         <div className="absolute inset-0 flex items-center justify-center z-50" style={{ background: 'rgba(20,12,8,0.85)', backdropFilter: 'blur(4px)' }} onClick={() => setShowNews(false)}>
           <div className="rounded-xl p-5 w-80 max-w-[90vw] max-h-[80dvh] overflow-y-auto" style={{ background: 'linear-gradient(160deg, #2a1c14 0%, #1e140e 100%)', border: '1px solid #4a3a2a', boxShadow: '0 8px 32px rgba(0,0,0,0.5)' }} onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-3">

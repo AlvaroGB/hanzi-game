@@ -3446,6 +3446,9 @@ export default function HanziSamurai() {
   const [showNews, setShowNews] = useState(false);
   const [screenShakeEnabled, setScreenShakeEnabled] = useState(true);
   const [slowMoEnabled, setSlowMoEnabled] = useState(true);
+  const [dailyGoalMinutes, setDailyGoalMinutes] = useState(() => {
+    try { const v = parseInt(localStorage.getItem('hanzi_daily_goal_minutes'), 10); return isNaN(v) ? 10 : v; } catch { return 10; }
+  });
   // HSK level toggles: null = auto (linear progression), [bool,bool,bool] = custom override
   const [hskLevels, setHskLevels] = useState(null);
   const hskLevelsRef = useRef(hskLevels);
@@ -8791,6 +8794,8 @@ export default function HanziSamurai() {
         setTransformPlaced={setTransformPlaced}
         setForgeCheckpoint={setForgeCheckpoint}
         forgeExerciseStartRef={forgeExerciseStartRef}
+        dailyGoalMinutes={dailyGoalMinutes}
+        setDailyGoalMinutes={(v) => { setDailyGoalMinutes(v); try { localStorage.setItem('hanzi_daily_goal_minutes', String(v)); } catch {} }}
       />
     );
   }
@@ -10446,14 +10451,16 @@ export default function HanziSamurai() {
                       onClick={() => {
                         if (!feedbackText.trim() || feedbackText.length > 1000) return;
                         submitFeedback({
-                          message: feedbackText.trim(),
+                          uid: user?.uid ?? null,
+                          text: feedbackText.trim(),
+                          appVersion: BUILD_HASH,
                           source: feedbackSource,
                           ...(feedbackCardCtx ? { card: feedbackCardCtx } : {}),
                           stage: stageNum,
                           words: Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length,
                           hsk: hskLevels ? hskLevels.map((on, i) => on ? i + 1 : null).filter(Boolean).join('+') : 'auto',
                           platform: isMobile ? 'mobile' : 'desktop',
-                          user: user?.displayName || (isGuest ? 'guest' : 'anon'),
+                          displayName: user?.displayName || (isGuest ? 'guest' : 'anon'),
                         }).then(() => setFeedbackSent(true)).catch((err) => { console.error('Feedback submit failed:', err); alert('Failed to send feedback. Please try again.'); });
                       }}
                       disabled={!feedbackText.trim() || feedbackText.length > 1000}
