@@ -70,14 +70,7 @@ export default function ContextCard({ card, onResult }) {
       </span>
 
       {/* Sentence display */}
-      <div
-        className="w-full rounded-2xl px-5 py-5 md:py-6 text-center"
-        style={{
-          background: 'rgba(15,10,6,0.85)',
-          border: `1px solid ${SB_BD}`,
-          boxShadow: `0 0 30px ${SB_BG}`,
-        }}
-      >
+      <div className="w-full px-2 py-2 text-center">
         {/* Chinese sentence */}
         <p
           className="leading-snug mb-2"
