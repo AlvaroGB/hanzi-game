@@ -2,6 +2,15 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { flushSync } from 'react-dom';
 const BUILD_HASH = typeof __BUILD_HASH__ !== 'undefined' ? __BUILD_HASH__ : 'dev';
+
+// Decorative background characters for the writing drill — never reveals the answer
+const _DECO_BG_POOL = ['龙','風','雲','山','水','火','木','金','土','日','月','星','國','字','書','道','學','問','心','力','美','善','真','禪','境','悟','氣'];
+function pickDecorativeBgChar(hanzi) {
+  const answerChars = new Set((hanzi || '').split(''));
+  const pool = _DECO_BG_POOL.filter(c => !answerChars.has(c));
+  const src = pool.length > 0 ? pool : _DECO_BG_POOL;
+  return src[(hanzi || ' ').charCodeAt(0) % src.length];
+}
 import { signInWithGoogle, signOutUser, deleteUserData, submitFeedback } from './firebase';
 import { useFirebaseAuth } from './hooks/useFirebaseAuth';
 import { useCloudSync } from './hooks/useCloudSync';
@@ -12564,9 +12573,9 @@ export default function HanziSamurai() {
     if (currentVocab._drillType === 'writing') {
       return (
         <div className="w-screen flex flex-col relative" style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(167,139,250,0.1) 0%, #0a0906 65%)', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
-          {/* Ink-wash background glyph */}
+          {/* Ink-wash background glyph — decorative only, never the answer */}
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none" aria-hidden="true" style={{ zIndex: 0 }}>
-            <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(180px, 45vw, 320px)', color: 'rgba(167,139,250,0.04)', lineHeight: 1, userSelect: 'none' }}>{currentVocab.hanzi[0]}</span>
+            <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(180px, 45vw, 320px)', color: 'rgba(167,139,250,0.04)', lineHeight: 1, userSelect: 'none' }}>{pickDecorativeBgChar(currentVocab.hanzi)}</span>
           </div>
           {/* Header */}
           <div className="shrink-0 relative z-10">
