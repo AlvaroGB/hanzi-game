@@ -388,6 +388,21 @@ export default function SkillRadarHome({
           )}
 
 
+          {/* Radar hint */}
+          {!locked && (
+            <p style={{
+              fontSize: 'clamp(10px, 1vw, 12px)',
+              color: 'rgba(200,160,80,0.32)',
+              fontFamily: "'Cinzel', serif",
+              letterSpacing: '0.04em',
+              margin: '0 0 clamp(10px, 1.4vw, 18px)',
+              textAlign: 'center',
+              lineHeight: 1.5,
+            }}>
+              or tap a skill on the chart to focus there
+            </p>
+          )}
+
           {/* Browse Vocabulary */}
           {onBrowseVocab && (
             <button
