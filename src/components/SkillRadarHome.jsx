@@ -45,6 +45,7 @@ export default function SkillRadarHome({
   srsMap, studiedWords, fontReady, streak, dailyProgress,
   onSmartTrain, onSkillTrain, onBack, onBrowseVocab,
   noWords,
+  userRole, onTeacherDashboard, onJoinClass,
 }) {
   const [mounted,      setMounted]      = useState(false);
   const [hoveredSkill, setHoveredSkill] = useState(null);
@@ -444,6 +445,52 @@ export default function SkillRadarHome({
               }}
             >
               📖 Browse Vocabulary
+            </button>
+          )}
+
+          {/* ── Role-gated institutional links ── */}
+          {userRole === 'teacher' && onTeacherDashboard && (
+            <button
+              onClick={onTeacherDashboard}
+              style={{
+                marginTop: 'clamp(10px, 1.2vw, 16px)',
+                background: 'none',
+                border: 'none',
+                color: 'rgba(200,160,80,0.38)',
+                fontFamily: "'Cinzel', serif",
+                fontSize: 'clamp(10px, 1vw, 12px)',
+                letterSpacing: '0.08em',
+                cursor: 'pointer',
+                padding: '4px 0',
+                textDecoration: 'none',
+                transition: 'color 0.15s',
+              }}
+              onPointerEnter={e => { e.currentTarget.style.color = 'rgba(200,160,80,0.7)'; }}
+              onPointerLeave={e => { e.currentTarget.style.color = 'rgba(200,160,80,0.38)'; }}
+            >
+              Teacher Dashboard
+            </button>
+          )}
+
+          {(userRole === 'student' || !userRole) && onJoinClass && (
+            <button
+              onClick={onJoinClass}
+              style={{
+                marginTop: 'clamp(10px, 1.2vw, 16px)',
+                background: 'none',
+                border: 'none',
+                color: 'rgba(200,160,80,0.38)',
+                fontFamily: "'Cinzel', serif",
+                fontSize: 'clamp(10px, 1vw, 12px)',
+                letterSpacing: '0.08em',
+                cursor: 'pointer',
+                padding: '4px 0',
+                transition: 'color 0.15s',
+              }}
+              onPointerEnter={e => { e.currentTarget.style.color = 'rgba(200,160,80,0.7)'; }}
+              onPointerLeave={e => { e.currentTarget.style.color = 'rgba(200,160,80,0.38)'; }}
+            >
+              {userRole === 'student' ? 'My Class' : 'Join a Class'}
             </button>
           )}
         </div>
