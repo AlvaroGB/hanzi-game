@@ -526,7 +526,7 @@ export default function MainMenu({
           dailyProgress={dailyProgress}
           onSmartTrain={menuAction(() => {
             // fewer than 5 words → open discovery so user builds a real vocabulary first
-            if (studiedWords < 5) { setShowDiscovery(true); return; }
+            if (studiedWords < 10) { setShowDiscovery(true); return; }
             // Route to the weakest skill's drill type so "Focus: X" actually opens X.
             const profile = computeSkillProfile(srsMap);
             const weakest = profile.weakestSkill;
@@ -540,7 +540,7 @@ export default function MainMenu({
           })}
           onSkillTrain={menuAction((skillName) => {
             // fewer than 5 words → open discovery so user has something to train
-            if (studiedWords < 5) { setShowDiscovery(true); return; }
+            if (studiedWords < 10) { setShowDiscovery(true); return; }
             // Production skill → Forge sentence drills (the right tool for output practice).
             // Every other skill → free practice (uncapped, random, no daily goal tracking).
             if (skillName === 'production') {
@@ -553,7 +553,7 @@ export default function MainMenu({
               launchFreePractice(skillName);
             }
           })}
-          noWords={studiedWords < 5}
+          noWords={studiedWords < 10}
           onBrowseVocab={menuAction(() => setGameState('vocabulary'))}
           goalMinutes={dailyGoalMinutes}
           userRole={userRole}
