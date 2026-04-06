@@ -12606,7 +12606,7 @@ export default function HanziSamurai() {
                 key={`${currentVocab.id}-${visionsIndex}`}
                 vocab={currentVocab}
                 onResult={(ratingStr) => {
-                  const numRating = ratingStr === 'easy' ? 5 : ratingStr === 'good' ? 4 : 2;
+                  const numRating = ratingStr === 'easy' ? 4 : ratingStr === 'good' ? 4 : 2;
                   handleVisionsRate(numRating);
                 }}
               />
@@ -12615,7 +12615,7 @@ export default function HanziSamurai() {
                 key={`${currentVocab.id}-${currentVocab._writingSubtype}-${visionsIndex}`}
                 card={currentVocab}
                 onResult={(ratingStr) => {
-                  const numRating = ratingStr === 'easy' ? 5 : ratingStr === 'good' ? 4 : 2;
+                  const numRating = ratingStr === 'easy' ? 4 : ratingStr === 'good' ? 4 : 2;
                   handleVisionsRate(numRating);
                 }}
               />
