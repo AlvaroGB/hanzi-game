@@ -1,14 +1,20 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import RatingButtons from './RatingButtons.jsx';
 
-const BG_CHARS = '龙風雲山水火木金土日月星國字書道學問心力美善真'.split('');
-
-// ── Word Family · Spot the Intruder ───────────────────────────────────────────
+// ── Word Family · Spot the Intruder ──────────────────────────────────────────
+// Recognition (识) + Recall (记) drill — semantic grouping awareness
+// Accent: teal #5eead4
+//
 // Shows a mix of family members + intruders as tappable chips.
 // User marks which ones don't belong, confirms, sees revealed feedback,
 // then self-rates with the standard 4-button row.
 //
 // card props: _familyDef, _familyMembers (vocab[]), _intruders (vocab[]), _allItems (shuffled vocab[])
+
+const TL = '#5eead4';          // teal accent
+const TL_BG  = 'rgba(94,234,212,0.07)';
+const TL_BD  = 'rgba(94,234,212,0.22)';
+const TL_DIM = 'rgba(94,234,212,0.5)';
 
 const RATING_OPTIONS = [
   { value: 0, label: 'Forgot',  color: '#f87171', bg: 'rgba(248,113,113,0.10)', border: 'rgba(248,113,113,0.30)' },
@@ -20,15 +26,14 @@ const RATING_OPTIONS = [
 export default function WordFamilyCard({ card, onResult }) {
   const [markedIds, setMarkedIds] = useState(new Set());
   const [phase, setPhase]         = useState('marking'); // 'marking' | 'revealed'
-  const bgChar = useMemo(() => BG_CHARS[Math.floor(Math.random() * BG_CHARS.length)], []);
 
   const familyDef     = card._familyDef;
-  const familyMembers = card._familyMembers; // vocab objects that belong
-  const intruders     = card._intruders;     // vocab objects that are intruders
-  const allItems      = card._allItems;      // shuffled mix shown to user
+  const familyMembers = card._familyMembers;
+  const intruders     = card._intruders;
+  const allItems      = card._allItems;
 
-  const intruderIds      = new Set(intruders.map(v => v.id));
-  const familyMemberIds  = new Set(familyMembers.map(v => v.id));
+  const intruderIds     = new Set(intruders.map(v => v.id));
+  const familyMemberIds = new Set(familyMembers.map(v => v.id));
 
   const toggleMark = (id) => {
     if (phase !== 'marking') return;
@@ -39,7 +44,7 @@ export default function WordFamilyCard({ card, onResult }) {
     });
   };
 
-  // ── Chip visual state ──────────────────────────────────────────────────────
+  // ── Chip visual state ────────────────────────────────────────────────────
   const chipStyle = (item) => {
     const isIntruder = intruderIds.has(item.id);
     const isMarked   = markedIds.has(item.id);
@@ -47,44 +52,34 @@ export default function WordFamilyCard({ card, onResult }) {
     if (phase === 'marking') {
       return isMarked
         ? { bg: 'rgba(239,68,68,0.12)', border: '2px solid rgba(239,68,68,0.55)', color: '#f87171', strike: true }
-        : { bg: 'rgba(217,169,78,0.07)', border: '2px solid rgba(217,169,78,0.22)', color: '#f5ede0', strike: false };
+        : { bg: TL_BG, border: `2px solid ${TL_BD}`, color: '#f5ede0', strike: false };
     }
 
     // revealed
-    if (isIntruder && isMarked)   return { bg: 'rgba(239,68,68,0.13)',  border: '2px solid #ef4444',              color: '#f87171', icon: '✕', iconColor: '#f87171' };  // correctly found
-    if (isIntruder && !isMarked)  return { bg: 'rgba(239,68,68,0.07)',  border: '2px solid rgba(239,68,68,0.6)', color: '#fca5a5', icon: '✕', iconColor: '#f87171', missed: true }; // missed intruder
-    if (!isIntruder && isMarked)  return { bg: 'rgba(245,158,11,0.10)', border: '2px solid #f59e0b',              color: '#fbbf24', icon: '⚠', iconColor: '#f59e0b' };  // false positive
-    return { bg: 'rgba(16,185,129,0.08)', border: '2px solid rgba(16,185,129,0.45)', color: '#34d399', icon: '✓', iconColor: '#34d399' }; // correct family member
+    if (isIntruder && isMarked)   return { bg: 'rgba(239,68,68,0.13)',  border: '2px solid #ef4444',              color: '#f87171', icon: '✕', iconColor: '#f87171' };
+    if (isIntruder && !isMarked)  return { bg: 'rgba(239,68,68,0.07)',  border: '2px solid rgba(239,68,68,0.6)', color: '#fca5a5', icon: '✕', iconColor: '#f87171', missed: true };
+    if (!isIntruder && isMarked)  return { bg: 'rgba(245,158,11,0.10)', border: '2px solid #f59e0b',              color: '#fbbf24', icon: '⚠', iconColor: '#f59e0b' };
+    return { bg: TL_BG, border: `2px solid ${TL_BD}`, color: TL, icon: '✓', iconColor: TL };
   };
 
-  // ── Result summary ─────────────────────────────────────────────────────────
+  // ── Result summary ───────────────────────────────────────────────────────
   const foundCount    = intruders.filter(v => markedIds.has(v.id)).length;
   const totalInt      = intruders.length;
   const falsePosCount = familyMembers.filter(v => markedIds.has(v.id)).length;
   const perfect       = foundCount === totalInt && falsePosCount === 0;
 
   return (
-    <div className="w-full flex flex-col items-center gap-3 md:gap-4 relative">
+    <div className="w-full flex flex-col items-center gap-3 md:gap-4">
 
-      {/* Decorative background character */}
-      <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none overflow-hidden" aria-hidden="true">
-        <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(120px,28vw,190px)', color: 'rgba(217,169,78,0.030)', lineHeight: 1, userSelect: 'none' }}>{bgChar}</span>
-      </div>
-
-      {/* ── Zone label + family header ── */}
-      <div className="text-center relative z-10">
-        <span
-          className="inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full mb-2"
-          style={{ background: 'rgba(217,169,78,0.10)', color: 'rgba(217,169,78,0.65)', border: '1px solid rgba(217,169,78,0.22)', fontFamily: "'Cinzel', serif", letterSpacing: '0.1em' }}
-        >
-          Word Family · 词族
-        </span>
-        <div className="flex items-center justify-center gap-2 mb-0.5">
+      {/* ── Family header ── */}
+      <div className="text-center">
+        {/* Skill badge */}
+        <div className="flex items-center justify-center gap-2 mb-1.5">
           <span style={{ fontSize: 'clamp(18px, 4vw, 22px)' }}>{familyDef.icon}</span>
           <span
             style={{
               fontFamily: "'Cinzel', serif",
-              color: '#d9a94e',
+              color: TL,
               fontSize: 'clamp(13px, 3.5vw, 17px)',
               fontWeight: 700,
               letterSpacing: '0.04em',
@@ -93,17 +88,24 @@ export default function WordFamilyCard({ card, onResult }) {
             {familyDef.name}
           </span>
         </div>
-        <p className="text-stone-500 text-xs md:text-sm">
+        {/* Phase label */}
+        <span
+          className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full"
+          style={{ background: TL_BG, color: TL_DIM, border: `1px solid ${TL_BD}` }}
+        >
+          {phase === 'marking' ? '识 · Spot the Intruder' : '答案揭晓 · Revealed'}
+        </span>
+        <p className="text-stone-500 text-[11px] md:text-xs mt-1.5">
           {phase === 'marking'
-            ? 'Tap the words that don\'t belong · 找出入侵者'
-            : 'Revealed · 答案揭晓'}
+            ? "Tap words that don't belong"
+            : null}
         </p>
       </div>
 
       {/* ── Word chip grid ── */}
-      <div className="grid grid-cols-2 gap-2 w-full relative z-10">
+      <div className="grid grid-cols-2 gap-2 w-full">
         {allItems.map(item => {
-          const st       = chipStyle(item);
+          const st      = chipStyle(item);
           const isMarked = markedIds.has(item.id);
           const isIntruder = intruderIds.has(item.id);
 
@@ -182,11 +184,11 @@ export default function WordFamilyCard({ card, onResult }) {
       {phase === 'marking' && markedIds.size > 0 && (
         <button
           onClick={() => setPhase('revealed')}
-          className="px-8 py-2.5 rounded-2xl font-bold transition-all duration-150 hover:brightness-110 active:scale-95 mt-1 relative z-10"
+          className="px-8 py-2.5 rounded-2xl font-bold transition-all duration-150 hover:brightness-110 active:scale-95 mt-1"
           style={{
-            background: 'rgba(217,169,78,0.14)',
-            border: '1px solid rgba(217,169,78,0.40)',
-            color: '#d9a94e',
+            background: TL_BG,
+            border: `1px solid ${TL_BD}`,
+            color: TL,
             fontFamily: "'Cinzel', serif",
             fontSize: '14px',
             letterSpacing: '0.05em',
@@ -198,16 +200,14 @@ export default function WordFamilyCard({ card, onResult }) {
 
       {/* ── Result summary + rating (revealed phase) ── */}
       {phase === 'revealed' && (
-        <div className="w-full relative z-10">
-          <div className="text-center mb-3">
+        <>
+          <div className="text-center">
             <p
               style={{
                 fontWeight: 600,
                 fontSize: '13px',
-                color: perfect ? '#34d399' : '#f59e0b',
+                color: perfect ? TL : '#f59e0b',
                 marginBottom: '4px',
-                fontFamily: "'Cinzel', serif",
-                letterSpacing: '0.04em',
               }}
             >
               {perfect
@@ -220,7 +220,7 @@ export default function WordFamilyCard({ card, onResult }) {
           </div>
 
           <RatingButtons options={RATING_OPTIONS} onRate={onResult} />
-        </div>
+        </>
       )}
     </div>
   );

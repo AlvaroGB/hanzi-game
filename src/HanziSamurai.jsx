@@ -12454,28 +12454,29 @@ export default function HanziSamurai() {
     // ── Collocation card — bypass flip-card system ──────────────────────────
     if (currentVocab._drillType === 'collocation') {
       return (
-        <div className="w-screen flex flex-col relative" style={{ background: '#0f0a06', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
-          <div className="shrink-0">
+        <div className="w-screen flex flex-col relative" style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(248,113,113,0.08) 0%, #0d0608 65%)', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
+          <div className="shrink-0 relative z-10">
             <div className="px-4 md:px-6 lg:px-8 py-2.5">
               <div className="flex items-center gap-3">
                 <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setVisionsRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
                 </button>
                 <div className="flex items-center gap-2.5">
-                  <span className="text-lg md:text-xl lg:text-2xl">👁️</span>
-                  <span className="text-sm md:text-base lg:text-xl xl:text-2xl font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: '#d9a94e' }}>Collocation</span>
-                  <span className="text-xs md:text-sm lg:text-base font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.12)', color: 'rgba(217,169,78,0.8)' }}>
+                  <span className="text-lg md:text-xl lg:text-2xl">🎯</span>
+                  <span className="text-sm md:text-base lg:text-xl xl:text-2xl font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: '#f87171' }}>Collocation</span>
+                  <span className="text-xs md:text-sm lg:text-base font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(248,113,113,0.10)', color: 'rgba(248,113,113,0.8)' }}>
                     {batchAnswered}/{batchTotal}
                   </span>
                 </div>
               </div>
             </div>
-            <div className="w-full" style={{ height: '3px', background: 'rgba(139,92,46,0.2)' }}>
-              <div className="h-full transition-all duration-300" style={{ width: `${progress * 100}%`, background: 'linear-gradient(90deg, #92400e, #d97706)' }} />
+            {/* Progress bar — production coral */}
+            <div className="w-full" style={{ height: '3px', background: 'rgba(248,113,113,0.12)' }}>
+              <div className="h-full transition-all duration-300" style={{ width: `${progress * 100}%`, background: 'linear-gradient(90deg, rgba(248,113,113,0.7), #f87171)' }} />
             </div>
           </div>
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none" aria-hidden="true" style={{ zIndex: 0 }}>
-            <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(217,169,78,0.04)', lineHeight: 1, userSelect: 'none' }}>{currentVocab.hanzi[0]}</span>
+            <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(248,113,113,0.04)', lineHeight: 1, userSelect: 'none' }}>{currentVocab.hanzi[0]}</span>
           </div>
           <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
             <CollocationCard
@@ -12491,31 +12492,31 @@ export default function HanziSamurai() {
     // ── Reading in Context card — bypass flip-card system ──────────────────
     if (currentVocab._drillType === 'context') {
       return (
-        <div className="w-screen flex flex-col relative" style={{ background: '#0f0a06', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
+        <div className="w-screen flex flex-col relative" style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(56,189,248,0.07) 0%, #08090d 65%)', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
           {/* Header */}
-          <div className="shrink-0">
+          <div className="shrink-0 relative z-10">
             <div className="px-4 md:px-6 lg:px-8 py-2.5">
               <div className="flex items-center gap-3">
                 <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setVisionsRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
                 </button>
                 <div className="flex items-center gap-2.5">
-                  <span className="text-lg md:text-xl lg:text-2xl">👁️</span>
-                  <span className="text-sm md:text-base lg:text-xl xl:text-2xl font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: '#d9a94e' }}>In Context</span>
-                  <span className="text-xs md:text-sm lg:text-base font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.12)', color: 'rgba(217,169,78,0.8)' }}>
+                  <span className="text-lg md:text-xl lg:text-2xl">📖</span>
+                  <span className="text-sm md:text-base lg:text-xl xl:text-2xl font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: '#38bdf8' }}>In Context</span>
+                  <span className="text-xs md:text-sm lg:text-base font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(56,189,248,0.10)', color: 'rgba(56,189,248,0.8)' }}>
                     {batchAnswered}/{batchTotal}
                   </span>
                 </div>
               </div>
             </div>
-            {/* Progress bar */}
-            <div className="w-full" style={{ height: '3px', background: 'rgba(139,92,46,0.2)' }}>
-              <div className="h-full transition-all duration-300" style={{ width: `${progress * 100}%`, background: 'linear-gradient(90deg, #92400e, #d97706)' }} />
+            {/* Progress bar — sky blue reading */}
+            <div className="w-full" style={{ height: '3px', background: 'rgba(56,189,248,0.1)' }}>
+              <div className="h-full transition-all duration-300" style={{ width: `${progress * 100}%`, background: 'linear-gradient(90deg, rgba(56,189,248,0.7), #38bdf8)' }} />
             </div>
           </div>
           {/* Ink-wash background glyph */}
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none" aria-hidden="true" style={{ zIndex: 0 }}>
-            <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(217,169,78,0.04)', lineHeight: 1, userSelect: 'none' }}>{currentVocab.hanzi[0]}</span>
+            <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(56,189,248,0.04)', lineHeight: 1, userSelect: 'none' }}>{currentVocab.hanzi[0]}</span>
           </div>
           {/* Card area */}
           <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
@@ -12531,31 +12532,31 @@ export default function HanziSamurai() {
 
     if (currentVocab._drillType === 'charDisc') {
       return (
-        <div className="w-screen flex flex-col relative" style={{ background: '#0f0a06', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
+        <div className="w-screen flex flex-col relative" style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(52,211,153,0.07) 0%, #080c0a 60%)', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
           {/* Header */}
-          <div className="shrink-0">
+          <div className="shrink-0 relative z-10">
             <div className="px-4 md:px-6 lg:px-8 py-2.5">
               <div className="flex items-center gap-3">
                 <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setVisionsRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
                 </button>
                 <div className="flex items-center gap-2.5">
-                  <span className="text-lg md:text-xl lg:text-2xl">👁️</span>
-                  <span className="text-sm md:text-base lg:text-xl xl:text-2xl font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: '#d9a94e' }}>Spot Difference</span>
-                  <span className="text-xs md:text-sm lg:text-base font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.12)', color: 'rgba(217,169,78,0.8)' }}>
+                  <span className="text-lg md:text-xl lg:text-2xl">🔍</span>
+                  <span className="text-sm md:text-base lg:text-xl xl:text-2xl font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: '#34d399' }}>Spot Difference</span>
+                  <span className="text-xs md:text-sm lg:text-base font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(52,211,153,0.10)', color: 'rgba(52,211,153,0.8)' }}>
                     {batchAnswered}/{batchTotal}
                   </span>
                 </div>
               </div>
             </div>
-            {/* Progress bar */}
-            <div className="w-full" style={{ height: '3px', background: 'rgba(139,92,46,0.2)' }}>
-              <div className="h-full transition-all duration-300" style={{ width: `${progress * 100}%`, background: 'linear-gradient(90deg, #92400e, #d97706)' }} />
+            {/* Progress bar — emerald recognition */}
+            <div className="w-full" style={{ height: '3px', background: 'rgba(52,211,153,0.1)' }}>
+              <div className="h-full transition-all duration-300" style={{ width: `${progress * 100}%`, background: 'linear-gradient(90deg, rgba(52,211,153,0.7), #34d399)' }} />
             </div>
           </div>
           {/* Ink-wash background glyph */}
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none" aria-hidden="true" style={{ zIndex: 0 }}>
-            <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(217,169,78,0.04)', lineHeight: 1, userSelect: 'none' }}>{currentVocab.hanzi[0]}</span>
+            <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(52,211,153,0.04)', lineHeight: 1, userSelect: 'none' }}>{currentVocab.hanzi[0]}</span>
           </div>
           {/* Card area */}
           <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
@@ -12630,31 +12631,31 @@ export default function HanziSamurai() {
       const radDef = currentVocab._radicalDef || {};
       const radicalDisplay = radDef.form || radDef.hz || '?';
       return (
-        <div className="w-screen flex flex-col relative" style={{ background: '#0f0a06', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
+        <div className="w-screen flex flex-col relative" style={{ background: 'radial-gradient(ellipse at 50% 20%, rgba(212,160,48,0.06) 0%, #080602 70%)', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
           {/* Header */}
-          <div className="shrink-0">
+          <div className="shrink-0 relative z-10">
             <div className="px-4 md:px-6 lg:px-8 py-2.5">
               <div className="flex items-center gap-3">
                 <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setVisionsRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
                 </button>
                 <div className="flex items-center gap-2.5">
-                  <span className="text-lg md:text-xl lg:text-2xl">👁️</span>
-                  <span className="text-sm md:text-base lg:text-xl xl:text-2xl font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: '#d9a94e' }}>Components</span>
-                  <span className="text-xs md:text-sm lg:text-base font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.12)', color: 'rgba(217,169,78,0.8)' }}>
+                  <span className="text-lg md:text-xl lg:text-2xl">⬡</span>
+                  <span className="text-sm md:text-base lg:text-xl xl:text-2xl font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: '#d4a030' }}>Components</span>
+                  <span className="text-xs md:text-sm lg:text-base font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(212,160,48,0.10)', color: 'rgba(212,160,48,0.8)' }}>
                     {batchAnswered}/{batchTotal}
                   </span>
                 </div>
               </div>
             </div>
-            {/* Progress bar */}
-            <div className="w-full" style={{ height: '3px', background: 'rgba(139,92,46,0.2)' }}>
-              <div className="h-full transition-all duration-300" style={{ width: `${progress * 100}%`, background: 'linear-gradient(90deg, #92400e, #d97706)' }} />
+            {/* Progress bar — recall amber */}
+            <div className="w-full" style={{ height: '3px', background: 'rgba(212,160,48,0.12)' }}>
+              <div className="h-full transition-all duration-300" style={{ width: `${progress * 100}%`, background: 'linear-gradient(90deg, rgba(212,160,48,0.7), #d4a030)' }} />
             </div>
           </div>
           {/* Ink-wash background glyph */}
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none" aria-hidden="true" style={{ zIndex: 0 }}>
-            <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(217,169,78,0.04)', lineHeight: 1, userSelect: 'none' }}>{radicalDisplay}</span>
+            <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(212,160,48,0.05)', lineHeight: 1, userSelect: 'none' }}>{radicalDisplay}</span>
           </div>
           {/* Card area */}
           <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
@@ -12672,31 +12673,31 @@ export default function HanziSamurai() {
     if (currentVocab._drillType === 'wordFamily') {
       const famDef = currentVocab._familyDef || {};
       return (
-        <div className="w-screen flex flex-col relative" style={{ background: '#0f0a06', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
+        <div className="w-screen flex flex-col relative" style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(94,234,212,0.07) 0%, #060d0c 65%)', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
           {/* Header */}
-          <div className="shrink-0">
+          <div className="shrink-0 relative z-10">
             <div className="px-4 md:px-6 lg:px-8 py-2.5">
               <div className="flex items-center gap-3">
                 <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setVisionsRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
                 </button>
                 <div className="flex items-center gap-2.5">
-                  <span className="text-lg md:text-xl lg:text-2xl">👁️</span>
-                  <span className="text-sm md:text-base lg:text-xl xl:text-2xl font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: '#d9a94e' }}>Word Family</span>
-                  <span className="text-xs md:text-sm lg:text-base font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.12)', color: 'rgba(217,169,78,0.8)' }}>
+                  <span className="text-lg md:text-xl lg:text-2xl">{famDef.icon || '🌿'}</span>
+                  <span className="text-sm md:text-base lg:text-xl xl:text-2xl font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: '#5eead4' }}>Word Family</span>
+                  <span className="text-xs md:text-sm lg:text-base font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(94,234,212,0.10)', color: 'rgba(94,234,212,0.8)' }}>
                     {batchAnswered}/{batchTotal}
                   </span>
                 </div>
               </div>
             </div>
-            {/* Progress bar */}
-            <div className="w-full" style={{ height: '3px', background: 'rgba(139,92,46,0.2)' }}>
-              <div className="h-full transition-all duration-300" style={{ width: `${progress * 100}%`, background: 'linear-gradient(90deg, #92400e, #d97706)' }} />
+            {/* Progress bar — teal recognition/recall */}
+            <div className="w-full" style={{ height: '3px', background: 'rgba(94,234,212,0.1)' }}>
+              <div className="h-full transition-all duration-300" style={{ width: `${progress * 100}%`, background: 'linear-gradient(90deg, rgba(94,234,212,0.7), #5eead4)' }} />
             </div>
           </div>
           {/* Ink-wash background glyph */}
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none" aria-hidden="true" style={{ zIndex: 0 }}>
-            <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(120px, 30vw, 220px)', color: 'rgba(217,169,78,0.04)', lineHeight: 1, userSelect: 'none' }}>{famDef.icon || '族'}</span>
+            <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(120px, 30vw, 220px)', color: 'rgba(94,234,212,0.04)', lineHeight: 1, userSelect: 'none' }}>{famDef.icon || '族'}</span>
           </div>
           {/* Card area */}
           <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
@@ -13261,21 +13262,28 @@ export default function HanziSamurai() {
               <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setVisionsRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
               </button>
-              {/* Icon + Title + Counter badge */}
-              <div className="flex items-center gap-2.5">
-                <span className="text-lg md:text-xl lg:text-2xl">👁️</span>
-                <span className="text-sm md:text-base lg:text-xl xl:text-2xl font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: 'rgb(167,139,250)' }}>
-                  {visionsMode === 'activeRecall' ? 'Active Recall' : visionsMode === 'recognition' ? 'Recognition' : visionsMode === 'cloze' ? 'Sentence Cloze' : visionsMode === 'charMeaning' ? 'Char Meaning' : visionsMode === 'measureWord' ? 'Measure Word' : visionsMode === 'antonym' ? 'Antonym' : visionsMode === 'synonym' ? 'Short ↔ Long' : visionsMode === 'grammar' ? 'Grammar' : visionsMode === 'phonetics' ? 'Phonetics' : visionsMode === 'charDisc' ? 'Spot Difference' : visionsMode === 'radicalQuiz' ? 'Components' : visionsMode === 'context' ? 'In Context' : visionsMode === 'collocation' ? 'Collocation' : visionsMode === 'writing' ? 'Writing' : 'Listening'}
-                </span>
-                <span className="text-xs md:text-sm lg:text-base font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(167,139,250,0.12)', color: 'rgba(167,139,250,0.8)' }}>
-                  {batchAnswered}/{batchTotal}
-                </span>
-              </div>
+              {/* Icon + Title + Counter badge — colors keyed to skill personality */}
+              {(() => {
+                const mA = visionsMode === 'activeRecall' ? '#e8a030' : visionsMode === 'recognition' ? '#a78bfa' : visionsMode === 'listening' ? '#5eead4' : visionsMode === 'measureWord' ? '#fb923c' : visionsMode === 'antonym' ? '#f87171' : '#c8a050';
+                const mIcon = visionsMode === 'activeRecall' ? '📖' : visionsMode === 'listening' ? '🎧' : visionsMode === 'measureWord' ? '📏' : visionsMode === 'antonym' ? '🔄' : visionsMode === 'grammar' ? '📐' : '👁️';
+                const mLabel = visionsMode === 'activeRecall' ? 'Active Recall' : visionsMode === 'recognition' ? 'Recognition' : visionsMode === 'cloze' ? 'Sentence Cloze' : visionsMode === 'charMeaning' ? 'Char Meaning' : visionsMode === 'measureWord' ? 'Measure Word' : visionsMode === 'antonym' ? 'Antonym' : visionsMode === 'synonym' ? 'Short ↔ Long' : visionsMode === 'grammar' ? 'Grammar' : visionsMode === 'phonetics' ? 'Phonetics' : visionsMode === 'charDisc' ? 'Spot Difference' : visionsMode === 'radicalQuiz' ? 'Components' : visionsMode === 'context' ? 'In Context' : visionsMode === 'collocation' ? 'Collocation' : visionsMode === 'writing' ? 'Writing' : 'Listening';
+                return (
+                  <div className="flex items-center gap-2.5">
+                    <span className="text-lg md:text-xl lg:text-2xl">{mIcon}</span>
+                    <span className="text-sm md:text-base lg:text-xl xl:text-2xl font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: mA }}>
+                      {mLabel}
+                    </span>
+                    <span className="text-xs md:text-sm lg:text-base font-medium px-2 py-0.5 rounded-full" style={{ background: `${mA}18`, color: `${mA}cc` }}>
+                      {batchAnswered}/{batchTotal}
+                    </span>
+                  </div>
+                );
+              })()}
             </div>
           </div>
-          {/* Progress bar — full width at bottom edge, 3px, amber/gold */}
+          {/* Progress bar — full width at bottom edge, 3px, mode-specific color */}
           <div className="w-full" style={{ height: '3px', background: 'rgba(120,113,108,0.15)' }}>
-            <div className="h-full transition-all duration-500" style={{ width: `${progress * 100}%`, background: '#c8a050' }} />
+            <div className="h-full transition-all duration-500" style={{ width: `${progress * 100}%`, background: visionsMode === 'activeRecall' ? '#e8a030' : visionsMode === 'recognition' ? '#a78bfa' : visionsMode === 'listening' ? '#5eead4' : visionsMode === 'measureWord' ? '#fb923c' : visionsMode === 'antonym' ? '#f87171' : '#c8a050' }} />
           </div>
         </div>
 
@@ -13677,10 +13685,17 @@ export default function HanziSamurai() {
           );
         })()}
 
-        {/* Ink-wash background glyph — current card's hanzi at ~8% opacity */}
+        {/* Ink-wash background glyph — mode-aware: activeRecall uses a non-spoiling decorative char */}
         {currentVocab?.hanzi && !currentVocab._grammarRule && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none overflow-hidden" aria-hidden="true" style={{ zIndex: 0 }}>
-            <span style={{ fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(217,169,78,0.055)', lineHeight: 1, userSelect: 'none', transition: 'opacity 0.3s' }}>{currentVocab.hanzi[0]}</span>
+            {visionsMode === 'activeRecall' ? (
+              /* For recall mode we must not reveal the hanzi answer — use a fixed decorative glyph */
+              <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(212,160,48,0.04)', lineHeight: 1, userSelect: 'none' }}>
+                {(['心','念','思','忆','记','悟','知','学'][Math.floor((currentVocab.id?.charCodeAt?.(0) || 0) % 8)])}
+              </span>
+            ) : (
+              <span style={{ fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: visionsMode === 'recognition' ? 'rgba(167,139,250,0.05)' : visionsMode === 'listening' ? 'rgba(94,234,212,0.045)' : 'rgba(217,169,78,0.055)', lineHeight: 1, userSelect: 'none', transition: 'opacity 0.3s' }}>{currentVocab.hanzi[0]}</span>
+            )}
           </div>
         )}
 
@@ -13691,17 +13706,23 @@ export default function HanziSamurai() {
             style={{ height: cardHeight, opacity: (visionsTransitioning || visionsDrillIntro || visionsSessionPlan || visionsNewWordIntro) ? 0 : 1, transition: 'opacity 0.2s ease-out' }}
             onClick={() => { if (!visionsFlipped && !visionsTransitioning) { setVisionsResponseMs(visionsCardStartRef.current > 0 ? Date.now() - visionsCardStartRef.current : null); setVisionsFlipped(true); } }}
           >
-            <div className={`visions-card-inner w-full h-full ${visionsFlipped ? 'flipped' : ''}`}>
-              {/* Front */}
-              <div className="visions-card-front" style={{ background: 'rgba(15,10,6,0.95)', border: '1px solid rgba(217,169,78,0.18)', boxShadow: `0 0 40px rgba(217,169,78,0.06), 0 0 30px ${enrichment.hskColor}10` }}>
-                {frontContent}
-                {!visionsFlipped && <p className="absolute bottom-4 text-stone-400 text-xs lg:text-sm xl:text-base tracking-widest uppercase" style={{ fontFamily: "'Cinzel', serif", fontSize: '10px' }}>Tap to Reveal</p>}
-              </div>
-              {/* Back */}
-              <div className="visions-card-back" style={{ background: 'rgba(15,10,6,0.95)', border: '1px solid rgba(217,169,78,0.18)', boxShadow: `0 0 40px rgba(217,169,78,0.06), 0 0 30px ${enrichment.hskColor}10` }}>
-                {backContent}
-              </div>
-            </div>
+            {(() => {
+              const _mA = visionsMode === 'activeRecall' ? '232,160,48' : visionsMode === 'recognition' ? '167,139,250' : visionsMode === 'listening' ? '94,234,212' : visionsMode === 'measureWord' ? '251,146,60' : visionsMode === 'antonym' ? '248,113,113' : '200,160,80';
+              const _cardStyle = { background: 'rgba(12,8,4,0.97)', border: `1px solid rgba(${_mA},0.2)`, boxShadow: `0 0 50px rgba(${_mA},0.07), 0 0 0 1px rgba(${_mA},0.05)` };
+              return (
+                <div className={`visions-card-inner w-full h-full ${visionsFlipped ? 'flipped' : ''}`}>
+                  {/* Front */}
+                  <div className="visions-card-front" style={_cardStyle}>
+                    {frontContent}
+                    {!visionsFlipped && <p className="absolute bottom-4 text-stone-600 tracking-widest uppercase" style={{ fontFamily: "'Cinzel', serif", fontSize: '10px', letterSpacing: '0.18em' }}>Tap to Reveal</p>}
+                  </div>
+                  {/* Back */}
+                  <div className="visions-card-back" style={_cardStyle}>
+                    {backContent}
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
 
