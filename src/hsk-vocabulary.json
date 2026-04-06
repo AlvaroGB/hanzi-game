@@ -4358,7 +4358,7 @@
   {
     "id": "地_ground",
     "hanzi": "地",
-    "pinyin": "de",
+    "pinyin": "dì",
     "hsk": 1,
     "english": "ground",
     "type": "noun",
@@ -5055,7 +5055,7 @@
   {
     "id": "干_do",
     "hanzi": "干",
-    "pinyin": "gān",
+    "pinyin": "gàn",
     "hsk": 1,
     "english": "to do (colloquial)",
     "type": "verb",
@@ -5330,7 +5330,7 @@
   {
     "id": "还_return",
     "hanzi": "还",
-    "pinyin": "hái",
+    "pinyin": "huán",
     "hsk": 1,
     "english": "to return (sth)",
     "type": "verb",
@@ -12129,7 +12129,7 @@
   {
     "id": "数_number",
     "hanzi": "数",
-    "pinyin": "shǔ",
+    "pinyin": "shù",
     "hsk": 2,
     "english": "number (amount)",
     "type": "noun",
@@ -13088,7 +13088,7 @@
   {
     "id": "假_vacation",
     "hanzi": "假",
-    "pinyin": "jiǎ",
+    "pinyin": "jià",
     "hsk": 2,
     "english": "vacation",
     "type": "noun",
@@ -13647,7 +13647,7 @@
   {
     "id": "得_de",
     "hanzi": "得",
-    "pinyin": "dé",
+    "pinyin": "de",
     "hsk": 2,
     "english": "(complement marker)",
     "type": "particle",
@@ -13968,7 +13968,7 @@
   {
     "id": "长_grow",
     "hanzi": "长",
-    "pinyin": "cháng",
+    "pinyin": "zhǎng",
     "hsk": 2,
     "english": "to grow",
     "type": "verb",
@@ -17240,7 +17240,7 @@
   {
     "id": "空_free_time",
     "hanzi": "空",
-    "pinyin": "kōng",
+    "pinyin": "kòng",
     "hsk": 3,
     "english": "free time",
     "type": "noun",
@@ -18915,7 +18915,7 @@
   {
     "id": "种_plant",
     "hanzi": "种",
-    "pinyin": "zhǒng",
+    "pinyin": "zhòng",
     "hsk": 3,
     "english": "to plant",
     "type": "verb",
@@ -21053,7 +21053,7 @@
   {
     "id": "乐_music",
     "hanzi": "乐",
-    "pinyin": "lè",
+    "pinyin": "yuè",
     "hsk": 3,
     "english": "music",
     "type": "noun",

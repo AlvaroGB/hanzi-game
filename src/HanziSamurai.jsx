@@ -3622,7 +3622,7 @@ export default function HanziSamurai() {
   // Cloud save error listener — show warning when Firestore sync fails
   useEffect(() => {
     const handler = () => {
-      setSaveWarning('Changes not saved to cloud — check your connection');
+      setSaveWarning('Saved locally — will sync when online');
       setTimeout(() => setSaveWarning(null), 6000);
     };
     window.addEventListener('cloud-save-error', handler);

@@ -12,7 +12,7 @@ export default function SkillPanel({ stageSkills, flippedCards, setFlippedCards,
       next[i] = true;
       setFlippedCards(next);
       // Play word audio on first flip
-      if (stageSkills[i]?.vocab?.hanzi) AudioSystem.speak(stageSkills[i].vocab.hanzi);
+      if (stageSkills[i]?.vocab?.hanzi) AudioSystem.speak(stageSkills[i].vocab.hanzi, stageSkills[i].vocab.id);
     }
   };
   return (
@@ -51,7 +51,7 @@ export default function SkillPanel({ stageSkills, flippedCards, setFlippedCards,
               onClick={() => {
                 if (flippedCards[i]) {
                   // Re-tap: replay audio
-                  if (stageSkills[i]?.vocab?.hanzi) AudioSystem.speak(stageSkills[i].vocab.hanzi);
+                  if (stageSkills[i]?.vocab?.hanzi) AudioSystem.speak(stageSkills[i].vocab.hanzi, stageSkills[i].vocab.id);
                 } else {
                   handleFlip(i);
                 }

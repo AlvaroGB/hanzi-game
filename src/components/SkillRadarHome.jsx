@@ -53,9 +53,10 @@ export default function SkillRadarHome({
     return () => cancelAnimationFrame(t);
   }, []);
 
-  const profile = useMemo(() => computeSkillProfile(srsMap), [srsMap]);
-  const locked  = studiedWords < 15;
-  const pts     = dataPoints(locked ? {} : profile);
+  const profile  = useMemo(() => computeSkillProfile(srsMap), [srsMap]);
+  const locked   = studiedWords < 15;
+  const canForge = studiedWords >= 50;
+  const pts      = dataPoints(locked ? {} : profile);
   const polyStr = pts.map(p => `${p.x},${p.y}`).join(' ');
 
   return (
@@ -289,12 +290,15 @@ export default function SkillRadarHome({
           {locked && (
             <div style={{ width: '100%', marginBottom: 20 }}>
               <p style={{
-                fontSize: 'clamp(12px, 1.3vw, 16px)',
+                fontSize: 'clamp(12px, 1.3vw, 15px)',
                 color: 'rgba(200,160,80,0.6)',
                 margin: '0 0 10px',
                 fontFamily: "'Cinzel', serif",
+                lineHeight: 1.5,
               }}>
-                Study 15 words to unlock skill training
+                {studiedWords === 0
+                  ? 'Add 15 words from the library to unlock drill training'
+                  : `${15 - studiedWords} more word${15 - studiedWords === 1 ? '' : 's'} to unlock drill training`}
               </p>
               <div style={{ width: '100%', height: 6, borderRadius: 3, background: 'rgba(200,160,80,0.1)', overflow: 'hidden' }}>
                 <div style={{ width: `${Math.min((studiedWords / 15) * 100, 100)}%`, height: '100%', borderRadius: 3, background: 'linear-gradient(90deg, #c8a050, #e8c868)', transition: 'width 0.5s ease' }} />
@@ -350,6 +354,21 @@ export default function SkillRadarHome({
               </div>
             )}
           </button>
+
+          {/* Next milestone */}
+          {!locked && !canForge && (
+            <p style={{
+              fontSize: 'clamp(11px, 1.05vw, 13px)',
+              color: 'rgba(200,160,80,0.38)',
+              fontFamily: "'Cinzel', serif",
+              letterSpacing: '0.03em',
+              margin: '0 0 clamp(10px, 1.4vw, 18px)',
+              lineHeight: 1.5,
+              textAlign: 'center',
+            }}>
+              {50 - studiedWords} more word{50 - studiedWords === 1 ? '' : 's'} to unlock sentence drills
+            </p>
+          )}
 
           {/* Hint */}
           {!locked && (

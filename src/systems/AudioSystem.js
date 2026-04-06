@@ -132,15 +132,22 @@ const loadAudioManifest = async () => {
 };
 if (typeof window !== 'undefined') loadAudioManifest();
 
-const playPregenAudio = (text, category = 'words') => {
+const playPregenAudio = (text, category = 'words', vocabId) => {
   if (!_audioManifest) return false;
 
-  const cats = category === 'cries' ? ['cries'] : ['words', 'sentences'];
+  // Check readings section first for multi-reading disambiguation (keyed by vocab id)
   let audioPath = null;
-  for (const cat of cats) {
-    if (_audioManifest[cat]?.[text]) {
-      audioPath = AUDIO_BASE + _audioManifest[cat][text];
-      break;
+  if (vocabId && _audioManifest.readings?.[vocabId]) {
+    audioPath = AUDIO_BASE + _audioManifest.readings[vocabId];
+  }
+
+  if (!audioPath) {
+    const cats = category === 'cries' ? ['cries'] : ['words', 'sentences'];
+    for (const cat of cats) {
+      if (_audioManifest[cat]?.[text]) {
+        audioPath = AUDIO_BASE + _audioManifest[cat][text];
+        break;
+      }
     }
   }
   if (!audioPath) return false;
@@ -662,9 +669,9 @@ const AudioSystem = {
   },
 
   /** Speak Chinese text (female voice). Tries pre-generated MP3, falls back to Web Speech. */
-  speak(text) {
+  speak(text, vocabId) {
     if (!text) return;
-    if (playPregenAudio(text, 'words')) return;
+    if (playPregenAudio(text, 'words', vocabId)) return;
     speakChineseFallback(text);
   },
 
@@ -680,7 +687,10 @@ const AudioSystem = {
     if (!_audioManifest) return;
     for (const v of vocabList) {
       const hanzi = typeof v === 'string' ? v : v.hanzi;
-      const path = _audioManifest.words?.[hanzi];
+      const id = typeof v === 'string' ? null : v.id;
+      // Preload reading-specific audio if available
+      const readingPath = id && _audioManifest.readings?.[id];
+      const path = readingPath || _audioManifest.words?.[hanzi];
       if (path && !_audioCache.has(AUDIO_BASE + path)) {
         const a = new Audio(AUDIO_BASE + path);
         a.preload = 'auto';

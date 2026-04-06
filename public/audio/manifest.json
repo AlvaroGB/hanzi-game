@@ -2200,7 +2200,13 @@
     "醒": "words/badaebd509d6.mp3",
     "聪明": "words/dbf368753815.mp3",
     "笨": "words/fd9f569ed7a2.mp3",
-    "浅": "words/b37c14c49311.mp3"
+    "浅": "words/b37c14c49311.mp3",
+    "折腾": "words/83f1f3b6f2fa.mp3",
+    "萝卜": "words/2e42c0a67706.mp3",
+    "的确": "words/b7d9557320f7.mp3",
+    "似的": "words/50851cdd6716.mp3",
+    "尽管": "words/1cbf2eb3c878.mp3",
+    "几乎": "words/77fda9fd244a.mp3"
   },
   "cries": {
     "你是谁？": "cries/4cd43b154e3f.mp3",
@@ -2503,5 +2509,27 @@
     "够了！": "cries/b4856f11d68e.mp3",
     "烦死了！": "cries/5dbd05e95c72.mp3",
     "走吧！": "cries/4b904eab1e35.mp3"
+  },
+  "readings": {
+    "教_religion": "words/75de59d5568f.mp3",
+    "重_again": "words/23b2b23d399c.mp3",
+    "少_young": "words/ce84244ef2ce.mp3",
+    "着_touch": "words/402f83790944.mp3",
+    "地_de": "words/483c6b864c69.mp3",
+    "干_dry": "words/566256728d92.mp3",
+    "还_return": "words/708f3e2c991d.mp3",
+    "背_back": "words/2158e9d75f7a.mp3",
+    "背_carry": "words/cc8674e49e72.mp3",
+    "为_act_as": "words/b2996b6d988a.mp3",
+    "发_hair": "words/4d700bac97a7.mp3",
+    "只_mw": "words/a85634302f9d.mp3",
+    "数_count": "words/2450bf5f6ad2.mp3",
+    "倒_fall": "words/02c6f73e9178.mp3",
+    "假_vacation": "words/1f500a11694d.mp3",
+    "得_de": "words/3c67d0c9acfd.mp3",
+    "长_grow": "words/ae9779e6c9a6.mp3",
+    "空_free_time": "words/022667d6bad8.mp3",
+    "种_plant": "words/2b42f41298a1.mp3",
+    "乐_music": "words/c57e7e456543.mp3"
   }
 }
