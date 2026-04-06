@@ -12677,7 +12677,7 @@ export default function HanziSamurai() {
     // ── Front badge row (shared across modes) ──
     const frontBadges = (
       <div className="absolute top-3 lg:top-4 left-4 right-4 flex justify-between items-start pointer-events-none">
-        <span className="bg-stone-800/70 text-stone-300 text-[9px] md:text-[10px] lg:text-xs px-1.5 py-0.5 rounded-full tracking-wider" style={{ fontFamily: "'Cinzel', serif" }}>
+        <span className={`${hskBadgeClass[currentVocab?.hsk] || 'bg-stone-800/70 text-stone-300'} text-[9px] md:text-[10px] lg:text-xs px-1.5 py-0.5 rounded-full tracking-wider`} style={{ fontFamily: "'Cinzel', serif" }}>
           {enrichment.hskLabel}
         </span>
         {enrichment.typeStyle && (
