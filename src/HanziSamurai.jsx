@@ -12862,7 +12862,7 @@ export default function HanziSamurai() {
       frontContent = (
         <div className="text-center px-6 relative w-full h-full flex flex-col items-center justify-center">
           {frontBadges}
-          <p className="text-xs md:text-sm lg:text-base mb-3 tracking-widest" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif", opacity: 0.7 }}>→ 中文?</p>
+          <p className="text-xs md:text-sm lg:text-base mb-3 tracking-widest" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif", opacity: 0.7 }}>Say it in Chinese:</p>
           <p className="text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-medium leading-relaxed" style={{ color: '#d4c4a0' }}>{currentVocab.english}</p>
           <p className="text-stone-500 text-[9px] md:text-[10px] mt-2 tracking-wider">{charCountHint}</p>
         </div>
