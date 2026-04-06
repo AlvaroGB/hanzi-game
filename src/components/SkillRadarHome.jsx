@@ -342,9 +342,9 @@ export default function SkillRadarHome({
             {noWords ? (
               <>
                 <span style={{ fontSize: '1.15em' }}>🔍</span>{' '}
-                Discover Words
+                {locked ? 'Discover Words' : 'Continue Exploring'}
                 <div style={{ fontSize: 'clamp(11px, 1.1vw, 14px)', color: 'rgba(200,160,80,0.55)', marginTop: 5, letterSpacing: '0.03em', fontFamily: "'Cinzel', serif" }}>
-                  Start here — learn your first words
+                  {locked ? 'Start here — learn your first words' : `${studiedWords} word${studiedWords === 1 ? '' : 's'} so far — discover more`}
                 </div>
               </>
             ) : (
