@@ -100,7 +100,6 @@ export default function CharDiscCard({ card, onResult }) {
                 background: st.background,
                 border: st.border,
                 boxShadow: st.boxShadow,
-                minHeight: '140px',
                 cursor: answered ? 'default' : 'pointer',
               }}
             >

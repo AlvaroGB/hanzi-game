@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { computeSkillProfile } from '../utils/srs.js';
 
+// Set to true only in dev/staging — hides teacher/student links from public production
+const INSTITUTIONAL_ENABLED = true;
+
 const SKILLS = ['recall', 'recognition', 'listening', 'production', 'phonetics', 'writing'];
 
 const SKILL_HANZI = {
@@ -41,13 +44,12 @@ function dataPoints(profile) {
 }
 
 /* ── Component ────────────────────────────────────────────── */
-const INSTITUTIONAL_ENABLED = true;
-
 export default function SkillRadarHome({
   srsMap, studiedWords, fontReady, streak, dailyProgress,
   onSmartTrain, onSkillTrain, onBack, onBrowseVocab,
   noWords, goalMinutes = 10,
   userRole, onTeacherDashboard, onJoinClass,
+  devUser = false,
 }) {
   const [mounted,      setMounted]      = useState(false);
   const [hoveredSkill, setHoveredSkill] = useState(null);
@@ -115,22 +117,6 @@ export default function SkillRadarHome({
       <div style={{ width: 'clamp(80px, 12vw, 140px)', height: 1, background: 'rgba(200,140,40,0.2)', margin: '8px auto 6px' }} />
 
 
-      {/* Streak + Daily Progress */}
-      {(streak?.count > 0 || dailyProgress?.minutes > 0) && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 'clamp(10px, 1.5vw, 18px)', flexWrap: 'wrap', justifyContent: 'center' }}>
-          {streak?.count > 0 && (
-            <span style={{
-              background: 'rgba(200,100,30,0.12)',
-              border: '1px solid rgba(200,100,30,0.25)',
-              borderRadius: 999,
-              padding: 'clamp(3px, 0.4vw, 6px) clamp(10px, 1.2vw, 20px)',
-              fontSize: 'clamp(12px, 1.3vw, 16px)',
-              color: '#d4884a',
-              letterSpacing: '0.04em',
-            }}>🔥 {streak.count} {streak.count === 1 ? 'day' : 'days'}</span>
-          )}
-        </div>
-      )}
       {/* Daily minutes progress */}
       {(() => {
         const GOAL = goalMinutes;
@@ -440,68 +426,62 @@ export default function SkillRadarHome({
             </button>
           )}
 
-          {/* Institutional links — role-gated */}
-          {INSTITUTIONAL_ENABLED && userRole === 'teacher' && onTeacherDashboard && (
+          {/* ── Role-gated institutional links ── */}
+          {(INSTITUTIONAL_ENABLED || devUser) && userRole === 'teacher' && onTeacherDashboard && (
             <button
               onClick={onTeacherDashboard}
               style={{
-                width: '100%',
-                marginTop: 'clamp(8px, 1vw, 14px)',
-                padding: 'clamp(9px, 1.1vw, 14px) clamp(14px, 1.8vw, 22px)',
-                borderRadius: 10,
-                border: '1px solid rgba(167,139,250,0.3)',
-                background: 'rgba(167,139,250,0.07)',
-                color: 'rgba(196,181,253,0.85)',
+                marginTop: 'clamp(10px, 1.2vw, 16px)',
+                background: 'none',
+                border: 'none',
+                color: 'rgba(200,160,80,0.38)',
                 fontFamily: "'Cinzel', serif",
-                fontSize: 'clamp(11px, 1.1vw, 14px)',
+                fontSize: 'clamp(10px, 1vw, 12px)',
                 letterSpacing: '0.08em',
                 cursor: 'pointer',
-                outline: 'none',
-                textTransform: 'uppercase',
-                transition: 'background 0.18s, border-color 0.18s',
+                padding: '4px 0',
+                textDecoration: 'none',
+                transition: 'color 0.15s',
               }}
-              onPointerEnter={e => {
-                e.currentTarget.style.background = 'rgba(167,139,250,0.14)';
-                e.currentTarget.style.borderColor = 'rgba(167,139,250,0.5)';
-              }}
-              onPointerLeave={e => {
-                e.currentTarget.style.background = 'rgba(167,139,250,0.07)';
-                e.currentTarget.style.borderColor = 'rgba(167,139,250,0.3)';
-              }}
+              onPointerEnter={e => { e.currentTarget.style.color = 'rgba(200,160,80,0.7)'; }}
+              onPointerLeave={e => { e.currentTarget.style.color = 'rgba(200,160,80,0.38)'; }}
             >
-              🏫 Teacher Dashboard
+              Teacher Dashboard
             </button>
           )}
-          {INSTITUTIONAL_ENABLED && userRole === 'student' && onJoinClass && (
+
+          {(INSTITUTIONAL_ENABLED || devUser) && userRole === 'student' && onJoinClass && (
             <button
               onClick={onJoinClass}
               style={{
-                width: '100%',
-                marginTop: 'clamp(8px, 1vw, 14px)',
-                padding: 'clamp(9px, 1.1vw, 14px) clamp(14px, 1.8vw, 22px)',
-                borderRadius: 10,
-                border: '1px solid rgba(56,189,248,0.3)',
-                background: 'rgba(56,189,248,0.07)',
-                color: 'rgba(125,211,252,0.85)',
+                marginTop: 'clamp(10px, 1.2vw, 16px)',
+                background: 'none',
+                border: 'none',
+                color: 'rgba(200,160,80,0.38)',
                 fontFamily: "'Cinzel', serif",
-                fontSize: 'clamp(11px, 1.1vw, 14px)',
+                fontSize: 'clamp(10px, 1vw, 12px)',
                 letterSpacing: '0.08em',
                 cursor: 'pointer',
-                outline: 'none',
-                textTransform: 'uppercase',
-                transition: 'background 0.18s, border-color 0.18s',
+                padding: '4px 0',
+                transition: 'color 0.15s',
               }}
-              onPointerEnter={e => {
-                e.currentTarget.style.background = 'rgba(56,189,248,0.14)';
-                e.currentTarget.style.borderColor = 'rgba(56,189,248,0.5)';
-              }}
-              onPointerLeave={e => {
-                e.currentTarget.style.background = 'rgba(56,189,248,0.07)';
-                e.currentTarget.style.borderColor = 'rgba(56,189,248,0.3)';
-              }}
+              onPointerEnter={e => { e.currentTarget.style.color = 'rgba(200,160,80,0.7)'; }}
+              onPointerLeave={e => { e.currentTarget.style.color = 'rgba(200,160,80,0.38)'; }}
             >
-              🎓 Join a Class
+              {userRole === 'student' ? 'My Class' : 'Join a Class'}
             </button>
+          )}
+
+          {/* Streak Counter — below Browse Vocabulary */}
+          {streak?.count > 0 && (
+            <div style={{ marginTop: 'clamp(8px, 1vw, 14px)', textAlign: 'center' }}>
+              <span style={{ fontSize: 'clamp(10px, 1vw, 12px)', color: 'rgba(200,160,80,0.38)', fontFamily: "'Cinzel', serif", letterSpacing: '0.04em' }}>
+                Streak Counter:{' '}
+              </span>
+              <span style={{ fontSize: 'clamp(10px, 1vw, 12px)', color: 'rgba(220,130,60,0.65)', fontFamily: "'Cinzel', serif", letterSpacing: '0.04em' }}>
+                🔥 {streak.count} {streak.count === 1 ? 'day' : 'days'}
+              </span>
+            </div>
           )}
         </div>
 
