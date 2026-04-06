@@ -8,6 +8,8 @@
 // ============================================================
 import React, { useState, useMemo } from 'react';
 
+const BG_CHARS = '龙風雲山水火木金土日月星國字書道學問心力美善真'.split('');
+
 // ── Simple greedy tokenizer using known words ──
 function tokenize(sentence, knownByHanzi) {
   const text = sentence.replace(/[。？！，、；：""''（）…—\s]/g, '');
@@ -157,14 +159,15 @@ function generateSession(srsMap, ALL_VOCAB, EXAMPLE_SENTENCES) {
   return all;
 }
 
-// ── Colour palette matching app's ink aesthetic ──
-const FORGE_BG = '#0d1117';
-const CARD_BG = 'rgba(255,255,255,0.04)';
+// ── Colour palette — Forge identity: deep steel with warm gold for Chinese ──
+const FORGE_BG    = '#0d1117';
+const CARD_BG     = 'rgba(255,255,255,0.04)';
 const CARD_BORDER = 'rgba(99,140,200,0.18)';
-const ACCENT = '#4e80d0';
+const ACCENT      = '#4e80d0';
 const ACCENT_GLOW = 'rgba(78,128,208,0.25)';
 const CORRECT_COLOR = '#34d399';
-const WRONG_COLOR = '#f87171';
+const WRONG_COLOR   = '#f87171';
+const HANZI_GOLD    = '#d9a94e';  // warm gold for Chinese character display
 
 export default function ForgeMode({
   srsMap,
@@ -272,7 +275,7 @@ export default function ForgeMode({
           textShadow: `0 0 20px ${grade.color}80` }}>
           {grade.label}
         </div>
-        <p className="text-stone-400 tracking-widest uppercase text-xs">{grade.sub}</p>
+        <p className="text-stone-400 tracking-widest uppercase text-xs" style={{ fontFamily: "'Cinzel', serif" }}>{grade.sub}</p>
         <div className="flex flex-col items-center gap-2 mt-2">
           <span className="text-5xl font-bold text-white">{accuracy}%</span>
           <span className="text-stone-500 text-sm">{score.correct} / {total} correct</span>
@@ -309,9 +312,11 @@ export default function ForgeMode({
 
   const pct = Math.round((idx / total) * 100);
 
-  const drillLabel = exercise.type === 'fillBlank' ? '填空 Fill in the Blank'
-    : exercise.type === 'sentenceBuilder' ? '造句 Build the Sentence'
-    : '用法 Find the Sentence';
+  const drillMeta = exercise.type === 'fillBlank'
+    ? { label: '填空 Fill in the Blank', badge: 'Fill Blank' }
+    : exercise.type === 'sentenceBuilder'
+    ? { label: '造句 Build the Sentence', badge: 'Build' }
+    : { label: '用法 Find the Sentence', badge: 'Usage' };
 
   return (
     <div className="w-screen h-[100dvh] flex flex-col" style={{ background: FORGE_BG }}>
@@ -323,7 +328,13 @@ export default function ForgeMode({
         </button>
         <div className="flex-1">
           <div className="flex justify-between items-center mb-1">
-            <span className="text-[10px] text-stone-500 tracking-widest uppercase">{drillLabel}</span>
+            {/* Cinzel badge for drill type */}
+            <span
+              className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full"
+              style={{ fontFamily: "'Cinzel', serif", color: 'rgba(78,128,208,0.80)', background: 'rgba(78,128,208,0.10)', border: '1px solid rgba(78,128,208,0.22)', letterSpacing: '0.1em' }}
+            >
+              {drillMeta.badge}
+            </span>
             <span className="text-[10px] text-stone-500">{idx + 1}/{total}</span>
           </div>
           <div className="h-1 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.07)' }}>
@@ -369,28 +380,35 @@ export default function ForgeMode({
 
 // ── Fill in the Blank ──────────────────────────────────────────
 function FillBlankExercise({ exercise, selected, revealed, onSelect }) {
+  const bgChar = useMemo(() => BG_CHARS[Math.floor(Math.random() * BG_CHARS.length)], []);
   return (
-    <div className="flex flex-col gap-5 max-w-lg mx-auto w-full">
+    <div className="flex flex-col gap-5 max-w-lg mx-auto w-full relative">
+      {/* Decorative background character */}
+      <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none overflow-hidden" aria-hidden="true">
+        <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(140px,35vw,220px)', color: 'rgba(78,128,208,0.04)', lineHeight: 1, userSelect: 'none' }}>{bgChar}</span>
+      </div>
+
       {/* Sentence card */}
-      <div className="rounded-2xl p-5 text-center"
-        style={{ background: CARD_BG, border: `1px solid ${CARD_BORDER}` }}>
+      <div className="rounded-2xl p-5 text-center relative z-10"
+        style={{ background: CARD_BG, border: `1px solid ${CARD_BORDER}`, boxShadow: '0 2px 20px rgba(0,0,0,0.3)' }}>
         <p className="text-white text-2xl mb-2 leading-relaxed"
-          style={{ fontFamily: "'Noto Serif SC', serif" }}>
+          style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>
           {exercise.blanked}
         </p>
         <p className="text-stone-400 text-sm">{exercise.english}</p>
       </div>
+
       {/* Choices */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 relative z-10">
         {exercise.choices.map((choice, i) => {
           let bg = 'rgba(255,255,255,0.05)';
-          let border = 'rgba(255,255,255,0.1)';
+          let border = 'rgba(255,255,255,0.10)';
           let color = '#c0cce0';
           if (revealed) {
             if (i === exercise.correctIdx) {
-              bg = 'rgba(52,211,153,0.12)'; border = 'rgba(52,211,153,0.4)'; color = CORRECT_COLOR;
+              bg = 'rgba(52,211,153,0.12)'; border = 'rgba(52,211,153,0.45)'; color = CORRECT_COLOR;
             } else if (i === selected) {
-              bg = 'rgba(248,113,113,0.12)'; border = 'rgba(248,113,113,0.4)'; color = WRONG_COLOR;
+              bg = 'rgba(248,113,113,0.12)'; border = 'rgba(248,113,113,0.45)'; color = WRONG_COLOR;
             } else {
               color = '#4a5568';
             }
@@ -400,7 +418,7 @@ function FillBlankExercise({ exercise, selected, revealed, onSelect }) {
               className="py-3 px-4 rounded-xl font-bold text-lg transition-all active:scale-95"
               style={{ background: bg, border: `1px solid ${border}`, color,
                 fontFamily: "'Noto Serif SC', serif",
-                boxShadow: revealed && i === exercise.correctIdx ? `0 0 12px rgba(52,211,153,0.2)` : 'none' }}>
+                boxShadow: revealed && i === exercise.correctIdx ? `0 0 14px rgba(52,211,153,0.18)` : 'none' }}>
               {choice.hanzi}
               {revealed && (
                 <span className="block text-[10px] font-normal mt-0.5" style={{ fontFamily: 'sans-serif', opacity: 0.8 }}>
@@ -412,7 +430,7 @@ function FillBlankExercise({ exercise, selected, revealed, onSelect }) {
         })}
       </div>
       {revealed && (
-        <div className="text-center text-xs text-stone-500 mt-1 animate-fadeIn">
+        <div className="text-center text-xs text-stone-500 mt-1 animate-fadeIn relative z-10">
           {exercise.full} · {exercise.pinyin}
         </div>
       )}
@@ -423,6 +441,7 @@ function FillBlankExercise({ exercise, selected, revealed, onSelect }) {
 // ── Sentence Builder ───────────────────────────────────────────
 function SentenceBuilderExercise({ exercise, placed, sbResult, onTap }) {
   const { scrambled, tokens, english, pinyin } = exercise;
+  const bgChar = useMemo(() => BG_CHARS[Math.floor(Math.random() * BG_CHARS.length)], []);
 
   // Build the answer row from placed tiles
   const placedTokens = placed.map(i => ({ ...scrambled[i], scrambledIdx: i }));
@@ -433,19 +452,24 @@ function SentenceBuilderExercise({ exercise, placed, sbResult, onTap }) {
   const resultColor = sbResult === 'correct' ? CORRECT_COLOR : sbResult === 'wrong' ? WRONG_COLOR : 'transparent';
 
   return (
-    <div className="flex flex-col gap-5 max-w-lg mx-auto w-full">
+    <div className="flex flex-col gap-5 max-w-lg mx-auto w-full relative">
+      {/* Decorative background character */}
+      <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none overflow-hidden" aria-hidden="true">
+        <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(140px,35vw,220px)', color: 'rgba(78,128,208,0.04)', lineHeight: 1, userSelect: 'none' }}>{bgChar}</span>
+      </div>
+
       {/* Prompt */}
-      <div className="rounded-2xl p-5 text-center"
-        style={{ background: CARD_BG, border: `1px solid ${CARD_BORDER}` }}>
-        <p className="text-stone-400 text-[10px] uppercase tracking-widest mb-2">Arrange in order</p>
+      <div className="rounded-2xl p-5 text-center relative z-10"
+        style={{ background: CARD_BG, border: `1px solid ${CARD_BORDER}`, boxShadow: '0 2px 20px rgba(0,0,0,0.3)' }}>
+        <p className="text-stone-400 text-[10px] uppercase tracking-widest mb-2" style={{ fontFamily: "'Cinzel', serif" }}>Arrange in order</p>
         <p className="text-white text-base">{english}</p>
       </div>
 
       {/* Answer slots */}
-      <div className="min-h-[52px] rounded-xl p-3 flex flex-wrap gap-2 items-center justify-center transition-all"
+      <div className="min-h-[52px] rounded-xl p-3 flex flex-wrap gap-2 items-center justify-center transition-all relative z-10"
         style={{ background: 'rgba(255,255,255,0.03)',
           border: `1px solid ${sbResult ? resultColor + '60' : 'rgba(255,255,255,0.08)'}`,
-          boxShadow: sbResult ? `0 0 12px ${resultColor}30` : 'none' }}>
+          boxShadow: sbResult ? `0 0 14px ${resultColor}28` : 'none' }}>
         {placedTokens.length === 0 && (
           <span className="text-stone-600 text-sm">Tap words below to build the sentence</span>
         )}
@@ -463,16 +487,16 @@ function SentenceBuilderExercise({ exercise, placed, sbResult, onTap }) {
 
       {/* Result feedback */}
       {sbResult && (
-        <div className="text-center text-sm font-bold" style={{ color: resultColor }}>
+        <div className="text-center text-sm font-bold relative z-10" style={{ color: resultColor, fontFamily: "'Cinzel', serif", letterSpacing: '0.04em' }}>
           {sbResult === 'correct' ? '✓ Correct!' : `✗  ${tokens.map(t => t.hanzi).join('')}`}
           {sbResult === 'correct' && (
-            <div className="text-xs font-normal text-stone-400 mt-1">{pinyin}</div>
+            <div className="text-xs font-normal text-stone-400 mt-1" style={{ fontFamily: 'sans-serif' }}>{pinyin}</div>
           )}
         </div>
       )}
 
       {/* Available tiles */}
-      <div className="flex flex-wrap gap-2 justify-center">
+      <div className="flex flex-wrap gap-2 justify-center relative z-10">
         {available.map((t) => (
           <button key={`avail-${t.scrambledIdx}`}
             onClick={() => !sbResult && onTap(t.scrambledIdx)}
@@ -491,29 +515,37 @@ function SentenceBuilderExercise({ exercise, placed, sbResult, onTap }) {
 // ── Word → Sentence ────────────────────────────────────────────
 function WordToSentenceExercise({ exercise, selected, revealed, onSelect }) {
   const { word, options } = exercise;
+  const bgChar = useMemo(() => BG_CHARS[Math.floor(Math.random() * BG_CHARS.length)], []);
   return (
-    <div className="flex flex-col gap-5 max-w-lg mx-auto w-full">
+    <div className="flex flex-col gap-5 max-w-lg mx-auto w-full relative">
+      {/* Decorative background character */}
+      <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none overflow-hidden" aria-hidden="true">
+        <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(140px,35vw,220px)', color: 'rgba(78,128,208,0.04)', lineHeight: 1, userSelect: 'none' }}>{bgChar}</span>
+      </div>
+
       {/* Word prompt */}
-      <div className="rounded-2xl p-6 text-center"
-        style={{ background: CARD_BG, border: `1px solid ${CARD_BORDER}` }}>
-        <p className="text-stone-400 text-[10px] uppercase tracking-widest mb-3">Which sentence uses this word?</p>
-        <p className="text-white text-4xl font-bold mb-1" style={{ fontFamily: "'Noto Serif SC', serif" }}>
+      <div className="rounded-2xl p-6 text-center relative z-10"
+        style={{ background: CARD_BG, border: `1px solid ${CARD_BORDER}`, boxShadow: '0 2px 20px rgba(0,0,0,0.3)' }}>
+        <p className="text-stone-400 text-[10px] uppercase tracking-widest mb-3" style={{ fontFamily: "'Cinzel', serif" }}>Which sentence uses this word?</p>
+        <p className="text-4xl font-bold mb-1"
+          style={{ fontFamily: "'Noto Serif SC', serif", color: HANZI_GOLD, textShadow: `0 0 20px rgba(217,169,78,0.22)` }}>
           {word.hanzi}
         </p>
         <p className="text-stone-400 text-sm">{word.pinyin} · {word.english}</p>
       </div>
+
       {/* Sentence options */}
-      <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-2.5 relative z-10">
         {options.map((opt, i) => {
           let bg = 'rgba(255,255,255,0.05)';
-          let border = 'rgba(255,255,255,0.1)';
+          let border = 'rgba(255,255,255,0.10)';
           let color = '#c0cce0';
           let icon = '';
           if (revealed) {
             if (i === exercise.correctIdx) {
-              bg = 'rgba(52,211,153,0.1)'; border = 'rgba(52,211,153,0.4)'; color = '#d0f0e0'; icon = '✓ ';
+              bg = 'rgba(52,211,153,0.10)'; border = 'rgba(52,211,153,0.45)'; color = '#d0f0e0'; icon = '✓ ';
             } else if (i === selected) {
-              bg = 'rgba(248,113,113,0.1)'; border = 'rgba(248,113,113,0.4)'; color = '#f0c0c0'; icon = '✗ ';
+              bg = 'rgba(248,113,113,0.10)'; border = 'rgba(248,113,113,0.45)'; color = '#f0c0c0'; icon = '✗ ';
             } else {
               color = '#4a5568';
             }

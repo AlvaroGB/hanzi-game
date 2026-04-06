@@ -1,7 +1,10 @@
 import { useState, useMemo } from 'react';
 
+const BG_CHARS = '龙風雲山水火木金土日月星國字書道學問心力美善真'.split('');
+
 /**
  * WritingQuizCard — quiz-style sub-drills for the Writing skill session.
+ * Personality: Writing — purple / teal ink aesthetic.
  *
  * Sub-types (card._writingSubtype):
  *   charPick       — see pinyin + meaning → tap the correct hanzi from 4 tiles
@@ -22,7 +25,7 @@ export default function WritingQuizCard({ card, onResult }) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Shared style tokens
+// Shared style tokens — Writing palette (purple / teal)
 // ─────────────────────────────────────────────────────────────────────────────
 const PURPLE     = 'rgba(167,139,250,1)';
 const PURPLE_DIM = 'rgba(167,139,250,0.5)';
@@ -38,14 +41,42 @@ const IDLE_BG    = 'rgba(167,139,250,0.07)';
 const IDLE_BD    = 'rgba(167,139,250,0.22)';
 const IDLE_FG    = '#f5ede0';
 
-const promptStyle = {
-  color: PURPLE_DIM,
-  letterSpacing: '0.12em',
-  fontSize: 11,
-  textTransform: 'uppercase',
-  fontWeight: 600,
-  marginBottom: 24,
-};
+// Badge pill — purple variant matching Writing palette
+function BadgeLabel({ text }) {
+  return (
+    <span
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        background: 'rgba(167,139,250,0.10)',
+        border: '1px solid rgba(167,139,250,0.22)',
+        borderRadius: '999px',
+        padding: '3px 10px',
+        fontFamily: "'Cinzel', serif",
+        fontSize: '10px',
+        color: PURPLE_DIM,
+        letterSpacing: '0.12em',
+        textTransform: 'uppercase',
+        fontWeight: 600,
+        marginBottom: '20px',
+      }}
+    >
+      {text}
+    </span>
+  );
+}
+
+// Decorative background character — purple tint
+function DrillBg({ char }) {
+  return (
+    <div
+      className="absolute inset-0 flex items-center justify-center pointer-events-none select-none overflow-hidden"
+      aria-hidden="true"
+    >
+      <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(120px,28vw,190px)', color: 'rgba(167,139,250,0.025)', lineHeight: 1, userSelect: 'none' }}>{char}</span>
+    </div>
+  );
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 1. charPick: meaning + pinyin → pick correct hanzi
@@ -59,6 +90,7 @@ function CharPickDrill({ card, onResult }) {
 
   const [feedback, setFeedback] = useState(null); // { idx, correct }
   const [hadError, setHadError]  = useState(false);
+  const bgChar = useMemo(() => BG_CHARS[Math.floor(Math.random() * BG_CHARS.length)], []);
 
   const handlePick = (opt, idx) => {
     if (feedback) return;
@@ -73,17 +105,18 @@ function CharPickDrill({ card, onResult }) {
   };
 
   return (
-    <div className="flex flex-col items-center w-full px-4 py-6 md:py-8">
-      <p style={promptStyle}>Which character means this?</p>
+    <div className="flex flex-col items-center w-full px-4 py-6 md:py-8 relative">
+      <DrillBg char={bgChar} />
+      <BadgeLabel text="Which character?" />
 
-      <p style={{ color: TEAL, fontSize: 'clamp(20px, 3vw, 30px)', fontWeight: 500, marginBottom: 4 }}>
+      <p style={{ color: TEAL, fontSize: 'clamp(20px, 3vw, 30px)', fontWeight: 500, marginBottom: 4, position: 'relative', zIndex: 10 }}>
         {card.pinyin}
       </p>
-      <p style={{ color: STONE_DIM, fontSize: 'clamp(14px, 1.8vw, 18px)', marginBottom: 36 }}>
+      <p style={{ color: STONE_DIM, fontSize: 'clamp(14px, 1.8vw, 18px)', marginBottom: 36, position: 'relative', zIndex: 10 }}>
         {card.english?.split(/[,;]/)[0]}
       </p>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, width: '100%', maxWidth: 320 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, width: '100%', maxWidth: 320, position: 'relative', zIndex: 10 }}>
         {options.map((opt, i) => {
           const isSel = feedback?.idx === i;
           const isOk  = isSel && feedback?.correct;
@@ -103,7 +136,7 @@ function CharPickDrill({ card, onResult }) {
                 cursor: 'pointer',
                 transition: 'all 0.15s',
                 transform: isBad ? 'scale(0.94)' : 'scale(1)',
-                boxShadow: isOk ? `0 0 20px rgba(94,234,212,0.15)` : 'none',
+                boxShadow: isOk ? `0 0 24px rgba(94,234,212,0.18)` : 'none',
               }}
             >
               {opt.hanzi}
@@ -121,6 +154,7 @@ function CharPickDrill({ card, onResult }) {
 function RadicalSpotDrill({ card, onResult }) {
   const [feedback, setFeedback] = useState(null);
   const [hadError, setHadError]  = useState(false);
+  const bgChar = useMemo(() => BG_CHARS[Math.floor(Math.random() * BG_CHARS.length)], []);
 
   const handlePick = (opt, idx) => {
     if (feedback) return;
@@ -135,8 +169,9 @@ function RadicalSpotDrill({ card, onResult }) {
   };
 
   return (
-    <div className="flex flex-col items-center w-full px-4 py-6 md:py-8">
-      <p style={promptStyle}>Which component is inside this character?</p>
+    <div className="flex flex-col items-center w-full px-4 py-6 md:py-8 relative">
+      <DrillBg char={bgChar} />
+      <BadgeLabel text="Spot the Component" />
 
       {/* Target hanzi — large */}
       <p style={{
@@ -146,11 +181,13 @@ function RadicalSpotDrill({ card, onResult }) {
         lineHeight: 1,
         marginBottom: 36,
         textShadow: `0 0 40px ${PURPLE_DIM}`,
+        position: 'relative',
+        zIndex: 10,
       }}>
         {card.hanzi[0]}
       </p>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, width: '100%', maxWidth: 340 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, width: '100%', maxWidth: 340, position: 'relative', zIndex: 10 }}>
         {card._radicalOptions.map((opt, i) => {
           const isSel = feedback?.idx === i;
           const isOk  = isSel && feedback?.correct;
@@ -171,6 +208,7 @@ function RadicalSpotDrill({ card, onResult }) {
                 flexDirection: 'column',
                 alignItems: 'center',
                 gap: 5,
+                boxShadow: isOk ? `0 0 18px rgba(94,234,212,0.15)` : 'none',
               }}
             >
               <span style={{ fontSize: 30, fontFamily: "'Noto Serif SC', serif", color: isOk ? CORRECT_FG : isBad ? WRONG_FG : '#e8c868' }}>
@@ -191,10 +229,11 @@ function RadicalSpotDrill({ card, onResult }) {
 // 3. componentBuild: tap tiles to assemble the word
 // ─────────────────────────────────────────────────────────────────────────────
 function ComponentBuildDrill({ card, onResult }) {
-  const [placed, setPlaced]   = useState([]); // ordered indices of correct taps
-  const [failed, setFailed]   = useState(null);
-  const [done, setDone]       = useState(false);
+  const [placed, setPlaced]     = useState([]); // ordered indices of correct taps
+  const [failed, setFailed]     = useState(null);
+  const [done, setDone]         = useState(false);
   const [hadError, setHadError] = useState(false);
+  const bgChar = useMemo(() => BG_CHARS[Math.floor(Math.random() * BG_CHARS.length)], []);
 
   const options   = card._componentOptions;  // shuffled array with _isCorrect flag
   const needed    = card._components.length;
@@ -218,18 +257,19 @@ function ComponentBuildDrill({ card, onResult }) {
   };
 
   return (
-    <div className="flex flex-col items-center w-full px-4 py-6 md:py-8">
-      <p style={promptStyle}>Tap the components that form this word</p>
+    <div className="flex flex-col items-center w-full px-4 py-6 md:py-8 relative">
+      <DrillBg char={bgChar} />
+      <BadgeLabel text="Build the Character" />
 
-      <p style={{ color: TEAL, fontSize: 'clamp(20px, 3vw, 30px)', fontWeight: 500, marginBottom: 4 }}>
+      <p style={{ color: TEAL, fontSize: 'clamp(20px, 3vw, 30px)', fontWeight: 500, marginBottom: 4, position: 'relative', zIndex: 10 }}>
         {card.pinyin}
       </p>
-      <p style={{ color: STONE_DIM, fontSize: 'clamp(14px, 1.8vw, 18px)', marginBottom: 28 }}>
+      <p style={{ color: STONE_DIM, fontSize: 'clamp(14px, 1.8vw, 18px)', marginBottom: 28, position: 'relative', zIndex: 10 }}>
         {card.english?.split(/[,;]/)[0]}
       </p>
 
       {/* Assembly tray — slots fill left-to-right as user taps */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 28, minHeight: 64 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 28, minHeight: 64, position: 'relative', zIndex: 10 }}>
         {card._components.map((_, i) => {
           const tile = placed[i] !== undefined ? options[placed[i]] : null;
           return (
@@ -247,7 +287,7 @@ function ComponentBuildDrill({ card, onResult }) {
                 fontFamily: "'Noto Serif SC', serif",
                 color: CORRECT_FG,
                 transition: 'all 0.25s',
-                boxShadow: tile ? `0 0 14px rgba(94,234,212,0.1)` : 'none',
+                boxShadow: tile ? `0 0 16px rgba(94,234,212,0.12)` : 'none',
               }}
             >
               {tile ? getChar(tile) : ''}
@@ -259,7 +299,7 @@ function ComponentBuildDrill({ card, onResult }) {
         {done && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingLeft: 6, animation: 'fadeInUp 0.35s ease-out' }}>
             <span style={{ color: PURPLE_DIM, fontSize: 20 }}>→</span>
-            <span style={{ fontSize: 44, fontFamily: "'Noto Serif SC', serif", color: TEAL, textShadow: `0 0 24px rgba(94,234,212,0.3)` }}>
+            <span style={{ fontSize: 44, fontFamily: "'Noto Serif SC', serif", color: TEAL, textShadow: `0 0 28px rgba(94,234,212,0.32)` }}>
               {card.hanzi}
             </span>
           </div>
@@ -267,7 +307,7 @@ function ComponentBuildDrill({ card, onResult }) {
       </div>
 
       {/* Component tile grid */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center', maxWidth: 380 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center', maxWidth: 380, position: 'relative', zIndex: 10 }}>
         {options.map((opt, i) => {
           const isPlaced = placed.includes(i);
           const isFailed = failed === i;
@@ -286,6 +326,7 @@ function ComponentBuildDrill({ card, onResult }) {
                 opacity: isPlaced ? 0.35 : 1,
                 transition: 'all 0.15s',
                 transform: isFailed ? 'scale(0.93)' : 'scale(1)',
+                boxShadow: isFailed ? `0 0 14px rgba(248,113,113,0.12)` : 'none',
               }}
             >
               <span style={{ fontSize: 30, fontFamily: "'Noto Serif SC', serif", color: isFailed ? WRONG_FG : isPlaced ? CORRECT_FG : IDLE_FG }}>

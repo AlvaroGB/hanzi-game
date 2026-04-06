@@ -1,6 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
+
+const BG_CHARS = '龙風雲山水火木金土日月星國字書道學問心力美善真'.split('');
 
 // ── Reading in Context card ─────────────────────────────────────────────────
+// Personality: Listening = flowing / wave — language washes over you.
 // Shows a short sentence with the target word highlighted in gold.
 // "What does [word] mean here?" → 3 meaning choices.
 // After answer: green/red feedback + full English translation revealed.
@@ -8,6 +11,7 @@ import React, { useState } from 'react';
 
 export default function ContextCard({ card, onResult }) {
   const [selected, setSelected] = useState(null);
+  const bgChar = useMemo(() => BG_CHARS[Math.floor(Math.random() * BG_CHARS.length)], []);
   const answered = selected !== null;
 
   const { _sentence, _choices, _correctMeaning } = card;
@@ -37,11 +41,11 @@ export default function ContextCard({ card, onResult }) {
 
   const sentenceParts = renderHighlighted(_sentence.zh, card.hanzi);
 
-  // ── Button styles ─────────────────────────────────────────────────────────
-  const correctStyle = { border: '2px solid #10b981', background: 'rgba(16,185,129,0.10)', color: '#34d399' };
-  const wrongStyle   = { border: '2px solid #ef4444', background: 'rgba(239,68,68,0.08)',  color: '#f87171' };
-  const dimStyle     = { border: '2px solid rgba(80,80,80,0.18)', background: 'rgba(15,10,6,0.4)', color: '#44403c' };
-  const defaultStyle = { border: '2px solid rgba(217,169,78,0.22)', background: 'rgba(15,10,6,0.82)', color: '#f5ede0' };
+  // ── Button styles — aligned with benchmark palette ────────────────────────
+  const correctStyle = { border: '2px solid rgba(74,222,128,0.70)',  background: 'rgba(16,185,129,0.10)', color: '#34d399' };
+  const wrongStyle   = { border: '2px solid rgba(248,113,113,0.70)', background: 'rgba(239,68,68,0.08)',  color: '#f87171' };
+  const dimStyle     = { border: '2px solid rgba(80,80,80,0.18)',    background: 'rgba(15,10,6,0.4)',     color: '#44403c' };
+  const defaultStyle = { border: '2px solid rgba(217,169,78,0.22)',  background: 'rgba(15,10,6,0.82)',    color: '#f5ede0' };
 
   const buttonStyle = (val) => {
     if (!answered) return defaultStyle;
@@ -51,14 +55,28 @@ export default function ContextCard({ card, onResult }) {
   };
 
   return (
-    <div className="w-full flex flex-col items-center gap-5 md:gap-6">
+    <div className="w-full flex flex-col items-center gap-5 md:gap-6 relative">
 
-      {/* Sentence display */}
+      {/* Decorative background character */}
+      <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none overflow-hidden" aria-hidden="true">
+        <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(120px,28vw,190px)', color: 'rgba(217,169,78,0.030)', lineHeight: 1, userSelect: 'none' }}>{bgChar}</span>
+      </div>
+
+      {/* Zone label */}
+      <span
+        className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full"
+        style={{ background: 'rgba(217,169,78,0.10)', color: 'rgba(217,169,78,0.65)', border: '1px solid rgba(217,169,78,0.22)', fontFamily: "'Cinzel', serif", letterSpacing: '0.1em' }}
+      >
+        Reading Context · 阅读
+      </span>
+
+      {/* Sentence display — flowing gradient fade */}
       <div
-        className="w-full rounded-2xl px-5 py-5 md:py-6 text-center"
+        className="w-full rounded-2xl px-5 py-5 md:py-6 text-center relative z-10"
         style={{
-          background: 'rgba(15,10,6,0.75)',
-          border: '1px solid rgba(217,169,78,0.15)',
+          background: 'linear-gradient(180deg, rgba(15,10,6,0.82) 0%, rgba(15,10,6,0.75) 80%, rgba(15,10,6,0.60) 100%)',
+          border: '1px solid rgba(217,169,78,0.18)',
+          boxShadow: '0 2px 24px rgba(0,0,0,0.30), inset 0 1px 0 rgba(217,169,78,0.06)',
         }}
       >
         {/* Chinese sentence */}
@@ -77,8 +95,8 @@ export default function ContextCard({ card, onResult }) {
                 style={{
                   color: '#d9a94e',
                   fontWeight: 700,
-                  textShadow: '0 0 18px rgba(217,169,78,0.35)',
-                  borderBottom: '2px solid rgba(217,169,78,0.4)',
+                  textShadow: '0 0 22px rgba(217,169,78,0.42)',
+                  borderBottom: '2px solid rgba(217,169,78,0.45)',
                 }}
               >
                 {part.text}
@@ -111,7 +129,7 @@ export default function ContextCard({ card, onResult }) {
       </div>
 
       {/* Question */}
-      <p className="text-sm md:text-base text-stone-300 text-center">
+      <p className="text-sm md:text-base text-stone-300 text-center relative z-10">
         What does{' '}
         <span
           style={{
@@ -119,6 +137,7 @@ export default function ContextCard({ card, onResult }) {
             color: '#d9a94e',
             fontWeight: 700,
             fontSize: '1.15em',
+            textShadow: '0 0 12px rgba(217,169,78,0.28)',
           }}
         >
           {card.hanzi}
@@ -127,7 +146,7 @@ export default function ContextCard({ card, onResult }) {
       </p>
 
       {/* Choice buttons */}
-      <div className="flex flex-col gap-2 w-full max-w-xs md:max-w-sm lg:max-w-lg">
+      <div className="flex flex-col gap-2 w-full max-w-xs md:max-w-sm lg:max-w-lg relative z-10">
         {_choices.map((choice) => {
           const st = buttonStyle(choice);
           return (
@@ -155,10 +174,12 @@ export default function ContextCard({ card, onResult }) {
       {/* Post-answer note */}
       {answered && (
         <p
-          className="text-xs md:text-sm text-center font-semibold"
+          className="text-xs md:text-sm text-center font-semibold relative z-10"
           style={{
             color: isCorrect(selected) ? '#10b981' : '#f59e0b',
             animation: 'fadeIn 0.4s ease-out 0.1s both',
+            fontFamily: "'Cinzel', serif",
+            letterSpacing: '0.05em',
           }}
         >
           {isCorrect(selected) ? '✓ 正确 · Correct' : `✗  正确答案: ${_correctMeaning}`}

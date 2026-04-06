@@ -1,12 +1,16 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
+
+const BG_CHARS = '龙風雲山水火木金土日月星國字書道學問心力美善真'.split('');
 
 // ── Character Discrimination Card ──────────────────────────────────────────
+// Personality: Recognition = crisp / clear — sharp contrast, authoritative choices.
 // Shows two visually similar characters side by side.
 // "Which one means [meaning]?" — tap your answer, see instant feedback.
 // Auto-advances after 1.4s and calls onResult(5 correct | 0 wrong).
 
 export default function CharDiscCard({ card, onResult }) {
   const [selectedSide, setSelectedSide] = useState(null); // 'left' | 'right' | null
+  const bgChar = useMemo(() => BG_CHARS[Math.floor(Math.random() * BG_CHARS.length)], []);
   const answered = selectedSide !== null;
 
   const targetChar  = card.hanzi;
@@ -44,22 +48,22 @@ export default function CharDiscCard({ card, onResult }) {
     }
     if (isTarget) {
       return {
-        border: '2px solid #10b981',
+        border: '2px solid rgba(74,222,128,0.75)',
         background: 'rgba(16,185,129,0.09)',
-        boxShadow: '0 0 22px rgba(16,185,129,0.28)',
+        boxShadow: '0 0 28px rgba(16,185,129,0.22), 0 0 60px rgba(16,185,129,0.07)',
         charColor: '#34d399',
       };
     }
     if (selected) {
       return {
-        border: '2px solid #ef4444',
+        border: '2px solid rgba(248,113,113,0.75)',
         background: 'rgba(239,68,68,0.08)',
-        boxShadow: '0 0 18px rgba(239,68,68,0.2)',
+        boxShadow: '0 0 22px rgba(239,68,68,0.16)',
         charColor: '#f87171',
       };
     }
     return {
-      border: '2px solid rgba(100,100,100,0.2)',
+      border: '2px solid rgba(100,100,100,0.15)',
       background: 'rgba(15,10,6,0.5)',
       boxShadow: 'none',
       charColor: '#44403c',
@@ -70,25 +74,37 @@ export default function CharDiscCard({ card, onResult }) {
   const targetMeaning = card.english?.split(/[,;]/)[0].trim() ?? '?';
 
   return (
-    <div className="w-full flex flex-col items-center gap-4 md:gap-5">
+    <div className="w-full flex flex-col items-center gap-4 md:gap-5 relative">
+
+      {/* Decorative background character */}
+      <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none overflow-hidden" aria-hidden="true">
+        <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(120px,28vw,190px)', color: 'rgba(217,169,78,0.030)', lineHeight: 1, userSelect: 'none' }}>{bgChar}</span>
+      </div>
+
+      {/* Zone label */}
+      <span
+        className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full"
+        style={{ background: 'rgba(217,169,78,0.10)', color: 'rgba(217,169,78,0.65)', border: '1px solid rgba(217,169,78,0.22)', fontFamily: "'Cinzel', serif", letterSpacing: '0.1em' }}
+      >
+        Recognition · 辨认
+      </span>
 
       {/* Question prompt */}
-      <p className="text-sm md:text-base text-stone-300 text-center leading-snug">
+      <p className="text-sm md:text-base lg:text-lg text-stone-300 text-center leading-snug relative z-10">
         Which one means{' '}
-        <span style={{ color: '#c8a050', fontWeight: 600 }}>
+        <span style={{ color: '#d9a94e', fontWeight: 700, fontSize: '1.08em' }}>
           "{targetMeaning}"
         </span>
         ?
       </p>
 
       {/* Two character buttons */}
-      <div className="flex gap-4 md:gap-6 w-full max-w-xs md:max-w-sm lg:max-w-lg">
+      <div className="flex gap-4 md:gap-6 w-full max-w-xs md:max-w-sm lg:max-w-lg relative z-10">
         {(['left', 'right']).map((side) => {
           const char  = side === 'left' ? leftChar  : rightChar;
           const vocab = side === 'left' ? leftVocab : rightVocab;
           const st    = sideStyle(side);
           const isTarget = isTargetSide(side);
-          const selected = selectedSide === side;
 
           return (
             <button
@@ -148,12 +164,12 @@ export default function CharDiscCard({ card, onResult }) {
         const isCorrect = isTargetSide(selectedSide);
         return (
           <div
-            className="text-center px-4"
+            className="text-center px-4 relative z-10"
             style={{ animation: 'fadeIn 0.4s ease-out 0.1s both' }}
           >
             <p
-              className="text-sm font-semibold mb-1"
-              style={{ color: isCorrect ? '#10b981' : '#f59e0b' }}
+              className="text-sm font-semibold mb-1.5"
+              style={{ color: isCorrect ? '#10b981' : '#f59e0b', fontFamily: "'Cinzel', serif", letterSpacing: '0.05em' }}
             >
               {isCorrect ? '✓ 正确 · Correct' : '✗ 错了 · Try again'}
             </p>

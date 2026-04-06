@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import RatingButtons from './RatingButtons.jsx';
+
+const BG_CHARS = '龙風雲山水火木金土日月星國字書道學問心力美善真'.split('');
 
 // ── Word Family · Spot the Intruder ───────────────────────────────────────────
 // Shows a mix of family members + intruders as tappable chips.
@@ -18,6 +20,7 @@ const RATING_OPTIONS = [
 export default function WordFamilyCard({ card, onResult }) {
   const [markedIds, setMarkedIds] = useState(new Set());
   const [phase, setPhase]         = useState('marking'); // 'marking' | 'revealed'
+  const bgChar = useMemo(() => BG_CHARS[Math.floor(Math.random() * BG_CHARS.length)], []);
 
   const familyDef     = card._familyDef;
   const familyMembers = card._familyMembers; // vocab objects that belong
@@ -55,16 +58,27 @@ export default function WordFamilyCard({ card, onResult }) {
   };
 
   // ── Result summary ─────────────────────────────────────────────────────────
-  const foundCount   = intruders.filter(v => markedIds.has(v.id)).length;
-  const totalInt     = intruders.length;
+  const foundCount    = intruders.filter(v => markedIds.has(v.id)).length;
+  const totalInt      = intruders.length;
   const falsePosCount = familyMembers.filter(v => markedIds.has(v.id)).length;
-  const perfect      = foundCount === totalInt && falsePosCount === 0;
+  const perfect       = foundCount === totalInt && falsePosCount === 0;
 
   return (
-    <div className="w-full flex flex-col items-center gap-3 md:gap-4">
+    <div className="w-full flex flex-col items-center gap-3 md:gap-4 relative">
 
-      {/* ── Family header ── */}
-      <div className="text-center">
+      {/* Decorative background character */}
+      <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none overflow-hidden" aria-hidden="true">
+        <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(120px,28vw,190px)', color: 'rgba(217,169,78,0.030)', lineHeight: 1, userSelect: 'none' }}>{bgChar}</span>
+      </div>
+
+      {/* ── Zone label + family header ── */}
+      <div className="text-center relative z-10">
+        <span
+          className="inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full mb-2"
+          style={{ background: 'rgba(217,169,78,0.10)', color: 'rgba(217,169,78,0.65)', border: '1px solid rgba(217,169,78,0.22)', fontFamily: "'Cinzel', serif", letterSpacing: '0.1em' }}
+        >
+          Word Family · 词族
+        </span>
         <div className="flex items-center justify-center gap-2 mb-0.5">
           <span style={{ fontSize: 'clamp(18px, 4vw, 22px)' }}>{familyDef.icon}</span>
           <span
@@ -87,9 +101,9 @@ export default function WordFamilyCard({ card, onResult }) {
       </div>
 
       {/* ── Word chip grid ── */}
-      <div className="grid grid-cols-2 gap-2 w-full">
+      <div className="grid grid-cols-2 gap-2 w-full relative z-10">
         {allItems.map(item => {
-          const st      = chipStyle(item);
+          const st       = chipStyle(item);
           const isMarked = markedIds.has(item.id);
           const isIntruder = intruderIds.has(item.id);
 
@@ -168,7 +182,7 @@ export default function WordFamilyCard({ card, onResult }) {
       {phase === 'marking' && markedIds.size > 0 && (
         <button
           onClick={() => setPhase('revealed')}
-          className="px-8 py-2.5 rounded-2xl font-bold transition-all duration-150 hover:brightness-110 active:scale-95 mt-1"
+          className="px-8 py-2.5 rounded-2xl font-bold transition-all duration-150 hover:brightness-110 active:scale-95 mt-1 relative z-10"
           style={{
             background: 'rgba(217,169,78,0.14)',
             border: '1px solid rgba(217,169,78,0.40)',
@@ -184,14 +198,16 @@ export default function WordFamilyCard({ card, onResult }) {
 
       {/* ── Result summary + rating (revealed phase) ── */}
       {phase === 'revealed' && (
-        <>
-          <div className="text-center">
+        <div className="w-full relative z-10">
+          <div className="text-center mb-3">
             <p
               style={{
                 fontWeight: 600,
                 fontSize: '13px',
                 color: perfect ? '#34d399' : '#f59e0b',
                 marginBottom: '4px',
+                fontFamily: "'Cinzel', serif",
+                letterSpacing: '0.04em',
               }}
             >
               {perfect
@@ -204,7 +220,7 @@ export default function WordFamilyCard({ card, onResult }) {
           </div>
 
           <RatingButtons options={RATING_OPTIONS} onRate={onResult} />
-        </>
+        </div>
       )}
     </div>
   );
