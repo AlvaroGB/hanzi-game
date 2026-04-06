@@ -382,16 +382,16 @@ export default function MainMenu({
       <div className="absolute z-20 flex flex-col items-center gap-2 lg:gap-3" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', right: 'calc(12px + env(safe-area-inset-right, 0px))' }}>
         <button
           onClick={() => setShowSettings(true)}
-          className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-full"
-          style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '16px', lineHeight: 1 }}
+          className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-lg"
+          style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0, fontSize: '16px', lineHeight: 1 }}
         >
           ☀
         </button>
         {false && (
         <button
           onClick={(e) => { e.stopPropagation(); setShowNews(true); }}
-          className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-full"
-          style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '15px', lineHeight: 1 }}
+          className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-lg"
+          style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0, fontSize: '15px', lineHeight: 1 }}
           title="What's New"
         >
           📰
@@ -399,24 +399,24 @@ export default function MainMenu({
         )}
         <button
           onClick={(e) => { e.stopPropagation(); setFeedbackSource('menu'); setFeedbackCardCtx(null); setShowFeedback(true); setFeedbackText(''); setFeedbackSent(false); }}
-          className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-full"
-          style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '15px', lineHeight: 1 }}
+          className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-lg"
+          style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0, fontSize: '15px', lineHeight: 1 }}
           title="Send Feedback"
         >
           💬
         </button>
         <button
           onClick={() => setGameState('stats')}
-          className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-full"
-          style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '13px', lineHeight: 1, color: 'white' }}
+          className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-lg"
+          style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0, fontSize: '13px', lineHeight: 1, color: 'white' }}
           title="戰績 Record"
         >
           戰
         </button>
         <button
           onClick={() => setHowToPlayStep(0)}
-          className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-full"
-          style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '16px', lineHeight: 1, color: 'white', fontWeight: 700 }}
+          className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-lg"
+          style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0, fontSize: '16px', lineHeight: 1, color: 'white', fontWeight: 700 }}
           title="Guide"
         >
           ?
