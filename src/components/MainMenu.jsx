@@ -172,7 +172,7 @@ export default function MainMenu({
         allCards.unshift(moment);
         // Shift all batch startIdx by 1
         boundaries.forEach(b => { b.startIdx += 1; });
-        boundaries.unshift({ startIdx: 0, mode: 'memoryMoment', skill: 'recognition', count: 1 });
+        boundaries.unshift({ startIdx: 0, mode: 'memoryMoment', skill: 'reading', count: 1 });
       }
     }
 
@@ -329,34 +329,34 @@ export default function MainMenu({
         lastSeen: now - daysAgo * day,
       });
       const makeCard = (state) => {
-        let recall, recognition, listening, production, phonetics;
+        let recall, reading, listening, production, phonetics;
         if (state === 'untouched') {
           const b = makeSkill(0, 0, 2.5, 0.5);
-          recall = b; recognition = { ...b }; listening = { ...b }; production = { ...b }; phonetics = { ...b };
+          recall = b; reading = { ...b }; listening = { ...b }; production = { ...b }; phonetics = { ...b };
         } else if (state === 'learning') {
           recall      = makeSkill(2, 2, 2.0, 1);
-          recognition = makeSkill(4, 2, 2.2, 1);
+          reading     = makeSkill(4, 2, 2.2, 1);
           listening   = makeSkill(1, 1, 1.8, 2);
           production  = makeSkill(1, 1, 1.7, 2);
           phonetics   = makeSkill(2, 1, 2.0, 3);
         } else if (state === 'good') {
           recall      = makeSkill(10, 3, 2.3, 3);
-          recognition = makeSkill(14, 4, 2.5, 4);
+          reading     = makeSkill(14, 4, 2.5, 4);
           listening   = makeSkill(8,  3, 2.2, 5);
           production  = makeSkill(6,  3, 2.1, 4);
           phonetics   = makeSkill(10, 3, 2.3, 6);
         } else {
           recall      = makeSkill(60,  6, 2.8, 10);
-          recognition = makeSkill(90,  7, 3.0, 12);
+          reading     = makeSkill(90,  7, 3.0, 12);
           listening   = makeSkill(45,  5, 2.6,  8);
           production  = makeSkill(30,  5, 2.5,  9);
           phonetics   = makeSkill(60,  6, 2.7, 11);
         }
-        const ls = Math.max(recall.lastSeen, recognition.lastSeen, listening.lastSeen);
+        const ls = Math.max(recall.lastSeen, reading.lastSeen, listening.lastSeen);
         return {
-          recall, recognition, listening, production, phonetics,
+          recall, reading, listening, production, phonetics,
           context: { isolationHits: 0, isolationMisses: 0, contextHits: 0, contextMisses: 0 },
-          speed:   { recall: null, recognition: null, listening: null, production: null, phonetics: null },
+          speed:   { recall: null, reading: null, listening: null, production: null, phonetics: null },
           confusedWith: {},
           lastSeen: ls,
         };
@@ -796,7 +796,7 @@ export default function MainMenu({
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6, width: '100%', maxWidth: 340, marginBottom: 16 }}>
                     {[
                       { label: 'Recall',      color: '#d4a030', hanzi: '记' },
-                      { label: 'Recognition', color: '#34d399', hanzi: '识' },
+                      { label: 'Reading',     color: '#34d399', hanzi: '读' },
                       { label: 'Listening',   color: '#38bdf8', hanzi: '听' },
                       { label: 'Output',      color: '#f87171', hanzi: '说' },
                       { label: 'Phonetics',   color: '#a78bfa', hanzi: '音' },
@@ -838,7 +838,7 @@ export default function MainMenu({
                     }}>字</div>
                     {[
                       { label: 'Recall',      color: '#d4a030', angle: 270 },
-                      { label: 'Recognition', color: '#34d399', angle: 330 },
+                      { label: 'Reading',     color: '#34d399', angle: 330 },
                       { label: 'Listening',   color: '#38bdf8', angle: 30  },
                       { label: 'Output',      color: '#f87171', angle: 90  },
                       { label: 'Phonetics',   color: '#a78bfa', angle: 150 },

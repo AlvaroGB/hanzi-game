@@ -113,9 +113,9 @@ export const loadGame = () => {
             lastSeen: card.lastSeen || 0,
           };
           newSrs[id] = {
-            recall: { ...flat }, recognition: { ...flat }, listening: { ...flat },
+            recall: { ...flat }, reading: { ...flat }, listening: { ...flat },
             context: { isolationHits: 0, isolationMisses: 0, contextHits: 0, contextMisses: 0 },
-            speed: { recall: null, recognition: null, listening: null },
+            speed: { recall: null, reading: null, listening: null },
             confusedWith: {},
             lastSeen: flat.lastSeen,
           };
@@ -124,6 +124,20 @@ export const loadGame = () => {
       data.srsMap = newSrs;
       if (!data.grammarMap) data.grammarMap = {};
       data.version = 7;
+    }
+    // Migrate v7 → v8: rename recognition → reading skill key
+    if (data.version < 8) {
+      for (const entry of Object.values(data.srsMap)) {
+        if (entry && typeof entry === 'object' && entry.recognition) {
+          entry.reading = entry.recognition;
+          delete entry.recognition;
+        }
+        if (entry?.speed && 'recognition' in entry.speed) {
+          entry.speed.reading = entry.speed.recognition;
+          delete entry.speed.recognition;
+        }
+      }
+      data.version = 8;
     }
     if (!data.stats) data.stats = defaultStats();
     if (!data.sentenceStats) data.sentenceStats = { attempted: 0, correct: 0, streak: 0 };

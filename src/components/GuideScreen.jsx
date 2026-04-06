@@ -227,7 +227,7 @@ export default function GuideScreen({ onClose }) {
               Drill types
             </p>
             <DrillRow icon="📖" name="Recall"       color={C.amber}   desc="English → Hanzi + Pinyin. Forces active production from memory." />
-            <DrillRow icon="👁️" name="Recognition"  color={C.purple}  desc="Hanzi → pick the correct meaning. Closest to real-world reading." />
+            <DrillRow icon="👁️" name="Reading"  color={C.purple}  desc="Hanzi → pick the correct meaning. Closest to real-world reading." />
             <DrillRow icon="🎧" name="Listening"    color={C.teal}    desc="Audio only → identify the word. Trains your ear without visual cues." />
             <DrillRow icon="✍️" name="Writing"      color={C.green}   desc="Trace strokes in order. Accuracy and sequence both matter." />
             <DrillRow icon="🎵" name="Phonetics"    color={C.pink}    desc="Tone and pronunciation drills. Compare sound-alike pairs." />
@@ -288,14 +288,14 @@ export default function GuideScreen({ onClose }) {
               </p>
               <div style={{ marginBottom: '4px' }}>
                 <SkillPill label="Recall"      color={C.amber} />
-                <SkillPill label="Recognition" color={C.purple} />
+                <SkillPill label="Reading" color={C.purple} />
                 <SkillPill label="Listening"   color={C.teal} />
                 <SkillPill label="Output"      color={C.orange} />
                 <SkillPill label="Phonetics"   color={C.pink} />
                 <SkillPill label="Writing"     color={C.green} />
               </div>
               <p style={{ fontSize: '11px', color: C.textDim, marginTop: '8px' }}>
-                A word can feel comfortable in recognition but still be shaky in recall. Tracking skills separately means Visions always targets the actual gap.
+                A word can feel comfortable in reading but still be shaky in recall. Tracking skills separately means Visions always targets the actual gap.
               </p>
             </Card>
           </div>

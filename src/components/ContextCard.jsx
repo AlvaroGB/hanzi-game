@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 
 // ── Reading in Context card ──────────────────────────────────────────────────
-// Recognition (识) drill — reading & contextual comprehension
+// Reading (读) drill — reading & contextual comprehension
 // Accent: sky blue #38bdf8 (reading/comprehension feel)
 //
 // Shows a short sentence with the target word highlighted.
@@ -60,14 +60,6 @@ export default function ContextCard({ card, onResult }) {
 
   return (
     <div className="w-full flex flex-col items-center gap-5 md:gap-6">
-
-      {/* Skill badge */}
-      <span
-        className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full"
-        style={{ background: SB_BG, color: SB, border: `1px solid ${SB_BD}` }}
-      >
-        识 · In Context
-      </span>
 
       {/* Sentence display */}
       <div className="w-full px-2 py-2 text-center">

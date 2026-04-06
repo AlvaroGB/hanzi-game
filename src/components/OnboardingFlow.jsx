@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 const SKILLS = [
   { hanzi: '记', label: 'Recall',      color: '#d4a030' },
-  { hanzi: '识', label: 'Recognition', color: '#34d399' },
+  { hanzi: '读', label: 'Reading',     color: '#34d399' },
   { hanzi: '听', label: 'Listening',   color: '#38bdf8' },
   { hanzi: '说', label: 'Speaking',    color: '#f87171' },
   { hanzi: '音', label: 'Phonetics',   color: '#a78bfa' },
@@ -131,7 +131,7 @@ function Screen2() {
       </div>
 
       <p style={s.body}>
-        Every word you learn is trained across recall, recognition, listening, speaking, phonetics, and writing — your weakest skill always gets priority.
+        Every word you learn is trained across recall, reading, listening, speaking, phonetics, and writing — your weakest skill always gets priority.
       </p>
     </div>
   );

@@ -20,7 +20,7 @@ import {
 function studiedEntry(overdueDays = 1) {
   const entry = newMultiSrsEntry();
   const now = Date.now();
-  ['recall', 'recognition', 'listening', 'production', 'phonetics', 'writing'].forEach(s => {
+  ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing'].forEach(s => {
     entry[s].lastSeen = now - 86400000;
     entry[s].nextReview = now - overdueDays * 86400000;
     entry[s].repetitions = 2;
@@ -61,14 +61,14 @@ function makeSrsMap(vocabList, overdueDays = 1) {
 describe('newMultiSrsEntry', () => {
   it('returns an object with all required skill tracks', () => {
     const entry = newMultiSrsEntry();
-    for (const skill of ['recall', 'recognition', 'listening', 'production', 'phonetics', 'writing']) {
+    for (const skill of ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing']) {
       expect(entry[skill]).toBeDefined();
     }
   });
 
   it('all skill cards start with interval 0, repetitions 0, and skill-specific easeFactor', () => {
     const entry = newMultiSrsEntry();
-    for (const skill of ['recall', 'recognition', 'listening', 'production', 'phonetics', 'writing']) {
+    for (const skill of ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing']) {
       expect(entry[skill].interval).toBe(0);
       expect(entry[skill].repetitions).toBe(0);
       expect(entry[skill].easeFactor).toBe(SKILL_SRS_PARAMS[skill].easeFactor);
@@ -209,11 +209,11 @@ describe('updateSrsSkill', () => {
     expect(updated.recall.easeFactor).toBeGreaterThanOrEqual(SKILL_SRS_PARAMS.recall.easeFloor);
   });
 
-  it('easeFloor is higher for recognition (1.5) and is respected', () => {
+  it('easeFloor is higher for reading (1.5) and is respected', () => {
     const entry = studiedEntry();
-    entry.recognition.easeFactor = 1.5;
-    const updated = updateSrsSkill(entry, 'recognition', 3);
-    expect(updated.recognition.easeFactor).toBeGreaterThanOrEqual(SKILL_SRS_PARAMS.recognition.easeFloor);
+    entry.reading.easeFactor = 1.5;
+    const updated = updateSrsSkill(entry, 'reading', 3);
+    expect(updated.reading.easeFactor).toBeGreaterThanOrEqual(SKILL_SRS_PARAMS.reading.easeFloor);
   });
 
   // --- New entry (no prior data) ---
@@ -232,18 +232,18 @@ describe('updateSrsSkill', () => {
   });
 
   // --- Per-skill initialInterval ---
-  it('recognition first rep uses initialInterval=2', () => {
+  it('reading first rep uses initialInterval=2', () => {
     const entry = newMultiSrsEntry();
-    entry.recognition.repetitions = 0;
-    const updated = updateSrsSkill(entry, 'recognition', 4);
-    expect(updated.recognition.interval).toBe(SKILL_SRS_PARAMS.recognition.initialInterval);
+    entry.reading.repetitions = 0;
+    const updated = updateSrsSkill(entry, 'reading', 4);
+    expect(updated.reading.interval).toBe(SKILL_SRS_PARAMS.reading.initialInterval);
   });
 
-  it('recognition second rep uses initialInterval*3=6', () => {
+  it('reading second rep uses initialInterval*3=6', () => {
     const entry = studiedEntry();
-    entry.recognition.repetitions = 1;
-    const updated = updateSrsSkill(entry, 'recognition', 4);
-    expect(updated.recognition.interval).toBe(SKILL_SRS_PARAMS.recognition.initialInterval * 3);
+    entry.reading.repetitions = 1;
+    const updated = updateSrsSkill(entry, 'reading', 4);
+    expect(updated.reading.interval).toBe(SKILL_SRS_PARAMS.reading.initialInterval * 3);
   });
 });
 
@@ -299,7 +299,7 @@ describe('selectVisionsCardsMulti', () => {
   });
 
   it('total cards ≤ studied words × 3 core drills when no drillData', () => {
-    // Each word can appear in up to 3 core batches (recall, recognition, listening)
+    // Each word can appear in up to 3 core batches (recall, reading, listening)
     const vocabList = makeVocab(3);
     const result = selectVisionsCardsMulti(vocabList, makeSrsMap(vocabList), 20);
     expect(result.cards.length).toBeLessThanOrEqual(9); // 3 words × 3 core drills
@@ -327,13 +327,13 @@ describe('selectVisionsCardsMulti', () => {
 
   it('overdue cards are prioritised over not-yet-due cards in core drills', () => {
     // w0–w2: 1 day overdue; w3–w5: due 5 days from now (score ranges don't overlap)
-    // Core batches (recall/recognition/listening) must only contain w0–w2.
+    // Core batches (recall/reading/listening) must only contain w0–w2.
     // Bonus batches (e.g. writing) may legitimately include w3–w5.
     const vocabList = makeVocab(6);
     const srsMap = {};
     vocabList.forEach((v, i) => { srsMap[v.id] = studiedEntry(i < 3 ? 1 : -5); });
     const result = selectVisionsCardsMulti(vocabList, srsMap, 3);
-    const coreModes = ['activeRecall', 'recognition', 'listening'];
+    const coreModes = ['activeRecall', 'reading', 'listening'];
     const coreBatches = (result.batches || []).filter(b => coreModes.includes(b.mode));
     coreBatches.forEach(b => b.cards.forEach(c => expect(['w0', 'w1', 'w2']).toContain(c.id)));
   });
@@ -435,13 +435,13 @@ describe('writing eligibility', () => {
 
 describe('SKILL_SRS_PARAMS', () => {
   it('all skills have easeFloor defined', () => {
-    for (const skill of ['recall', 'recognition', 'listening', 'production', 'phonetics', 'writing']) {
+    for (const skill of ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing']) {
       expect(SKILL_SRS_PARAMS[skill].easeFloor).toBeGreaterThan(0);
     }
   });
 
-  it('recognition easeFloor is higher than recall easeFloor', () => {
-    expect(SKILL_SRS_PARAMS.recognition.easeFloor).toBeGreaterThan(SKILL_SRS_PARAMS.recall.easeFloor);
+  it('reading easeFloor is higher than recall easeFloor', () => {
+    expect(SKILL_SRS_PARAMS.reading.easeFloor).toBeGreaterThan(SKILL_SRS_PARAMS.recall.easeFloor);
   });
 
   it('all skills have initialInterval defined as a positive number', () => {

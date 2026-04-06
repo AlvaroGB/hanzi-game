@@ -67,14 +67,6 @@ export default function CollocationCard({ card, onResult }) {
   return (
     <div className="w-full flex flex-col items-center gap-4 md:gap-5">
 
-      {/* Skill badge */}
-      <span
-        className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full"
-        style={{ background: PR_BG, color: PR, border: `1px solid ${PR_BD}` }}
-      >
-        说 · Production
-      </span>
-
       {/* Sentence display */}
       <div className="w-full px-2 py-2 text-center">
         <p

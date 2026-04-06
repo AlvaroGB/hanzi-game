@@ -117,20 +117,10 @@ export const setUserRole = (uid, role, displayName) =>
   setDoc(doc(db, 'users', uid), { role, ...(displayName ? { displayName } : {}) }, { merge: true });
 
 // ── Institutional: classes ────────────────────────────────────────────────
-// classes/{classId} → { name, code, teacherId, curriculum, createdAt }
-const generateCode = () =>
-  Math.random().toString(36).toUpperCase().slice(2, 8);
+// classes/{classId} → { name, joinCode, ownerId, hskLevel, createdAt }
 
-export const createClass = async (teacherId, name, curriculum = null) => {
-  const code = generateCode();
-  const ref = await addDoc(collection(db, 'classes'), {
-    name, code, teacherId, curriculum, createdAt: Date.now(),
-  });
-  return { id: ref.id, name, code, teacherId, curriculum };
-};
-
-export const getTeacherClasses = async (teacherId) => {
-  const q = query(collection(db, 'classes'), where('teacherId', '==', teacherId));
+export const getTeacherClasses = async (ownerId) => {
+  const q = query(collection(db, 'classes'), where('ownerId', '==', ownerId));
   const snap = await getDocs(q);
   return snap.docs.map(d => ({ id: d.id, ...d.data() }));
 };
@@ -139,17 +129,17 @@ export const setClassCurriculum = (classId, curriculum) =>
   updateDoc(doc(db, 'classes', classId), { curriculum });
 
 export const getClassByCode = async (code) => {
-  const q = query(collection(db, 'classes'), where('code', '==', code.toUpperCase()));
+  const q = query(collection(db, 'classes'), where('joinCode', '==', code.toUpperCase()));
   const snap = await getDocs(q);
   if (snap.empty) return null;
   return { id: snap.docs[0].id, ...snap.docs[0].data() };
 };
 
 // ── Institutional: memberships ────────────────────────────────────────────
-// classMemberships/{uid}_{classId} → { uid, classId, displayName, joinedAt }
-export const joinClass = (uid, classId, displayName) =>
-  setDoc(doc(db, 'classMemberships', `${uid}_${classId}`), {
-    uid, classId, displayName, joinedAt: Date.now(),
+// classMemberships/{auto} → { userId, classId, joinedAt }
+export const joinClass = (userId, classId, displayName) =>
+  addDoc(collection(db, 'classMemberships'), {
+    userId, classId, displayName, joinedAt: Date.now(),
   });
 
 export const getClassMemberships = async (classId) => {

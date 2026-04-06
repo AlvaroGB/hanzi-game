@@ -43,7 +43,7 @@ const DEMO_STUDENTS = [
 ];
 
 const SKILL_LABELS = {
-  recall: 'Recall', recognition: 'Recognition', listening: 'Listening',
+  recall: 'Recall', reading: 'Reading', listening: 'Listening',
   production: 'Speaking', phonetics: 'Phonetics', writing: 'Writing',
 };
 
@@ -59,7 +59,7 @@ function computeStudentStats(srsData) {
     return { wordsInMemory: 0, weakestSkill: 'recall', studyMinutes: 0, lastActive: null, hskLevel: 1 };
   }
   const entries = Object.values(srsData);
-  const SKILLS = ['recall', 'recognition', 'listening', 'production', 'phonetics', 'writing'];
+  const SKILLS = ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing'];
 
   let wordsInMemory = 0;
   let lastSeen = 0;
@@ -71,7 +71,7 @@ function computeStudentStats(srsData) {
     if (!entry || typeof entry !== 'object') continue;
     const anyLastSeen = Math.max(
       entry.recall?.lastSeen || 0,
-      entry.recognition?.lastSeen || 0,
+      entry.reading?.lastSeen || 0,
       entry.listening?.lastSeen || 0,
     );
     if (anyLastSeen > 0) wordsInMemory++;

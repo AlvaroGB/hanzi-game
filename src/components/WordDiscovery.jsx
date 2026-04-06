@@ -38,7 +38,7 @@ export default function WordDiscovery({ srsMap, setSrsMap, stageNum, onClose, on
       const fresh = newMultiSrsEntry();
       const now = Date.now();
       fresh.recall.lastSeen      = now;
-      fresh.recognition.lastSeen = now;
+      fresh.reading.lastSeen     = now;
       fresh.listening.lastSeen   = now;
       fresh.lastSeen             = now;
       const next = { ...prev, [word.id]: fresh };

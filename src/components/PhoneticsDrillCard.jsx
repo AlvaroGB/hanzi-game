@@ -77,12 +77,6 @@ function SandhiCard({ card, onResult }) {
 
   return (
     <div className="w-full flex flex-col items-center gap-4">
-      {/* Sandhi type badge */}
-      <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full"
-        style={{ background: 'rgba(217,169,78,0.12)', color: '#d9a94e', border: '1px solid rgba(217,169,78,0.25)' }}>
-        {isSandhiPair ? 'Tone Sandhi — 变调' : `${card.ruleChar} Rule — 变调`}
-      </span>
-
       {/* Character display */}
       <div className="flex flex-col items-center gap-1">
         <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(40px, 8vw, 84px)', color: '#faf5eb', lineHeight: 1 }}>
@@ -186,14 +180,14 @@ function ClassicPhoneticsDrillCard({ card, onResult, playAudio }) {
 
   return (
     <div className="w-full flex flex-col items-center gap-4">
-      {/* Type label — shown for both toneDiscrim and soundConfusion */}
+      {/* Type label — faint, as context not decoration */}
       {card.typeLabel && (
-        <span
-          className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full"
-          style={{ background: 'rgba(217,169,78,0.12)', color: '#d9a94e', border: '1px solid rgba(217,169,78,0.25)' }}
+        <p
+          className="text-[10px] uppercase tracking-widest"
+          style={{ color: 'rgba(217,169,78,0.45)', letterSpacing: '0.12em' }}
         >
           {card.typeLabel}
-        </span>
+        </p>
       )}
 
       {/* Play button */}

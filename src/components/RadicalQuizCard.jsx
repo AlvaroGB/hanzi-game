@@ -40,14 +40,6 @@ export default function RadicalQuizCard({ card, onResult }) {
         className="w-full h-full flex flex-col items-center justify-center gap-4 px-6 cursor-pointer select-none"
         onClick={() => setFlipped(true)}
       >
-        {/* Skill badge */}
-        <span
-          className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full"
-          style={{ background: AM_BG, color: AM, border: `1px solid ${AM_BD}` }}
-        >
-          记 · Components
-        </span>
-
         {/* Radical — large, glowing */}
         <p
           className="leading-none"

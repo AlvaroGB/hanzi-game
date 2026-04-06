@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 
 // ── Character Discrimination Card ─────────────────────────────────────────────
-// Recognition (识) drill — visual identification
+// Reading (读) drill — visual identification
 // Accent: emerald #34d399
 //
 // Shows two visually similar characters side by side.
@@ -77,14 +77,6 @@ export default function CharDiscCard({ card, onResult }) {
 
   return (
     <div className="w-full flex flex-col items-center gap-4 md:gap-5">
-
-      {/* Skill badge */}
-      <span
-        className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full"
-        style={{ background: EM_BG, color: EM, border: `1px solid ${EM_BD}` }}
-      >
-        识 · Recognition
-      </span>
 
       {/* Question prompt */}
       <p className="text-sm md:text-base lg:text-lg text-center leading-snug px-2" style={{ color: 'rgba(240,230,211,0.75)' }}>

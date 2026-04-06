@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import RatingButtons from './RatingButtons.jsx';
 
 // ── Word Family · Spot the Intruder ──────────────────────────────────────────
-// Recognition (识) + Recall (记) drill — semantic grouping awareness
+// Reading (读) + Recall (记) drill — semantic grouping awareness
 // Accent: teal #5eead4
 //
 // Shows a mix of family members + intruders as tappable chips.
@@ -88,13 +88,6 @@ export default function WordFamilyCard({ card, onResult }) {
             {familyDef.name}
           </span>
         </div>
-        {/* Phase label */}
-        <span
-          className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full"
-          style={{ background: TL_BG, color: TL_DIM, border: `1px solid ${TL_BD}` }}
-        >
-          {phase === 'marking' ? '识 · Spot the Intruder' : '答案揭晓 · Revealed'}
-        </span>
         <p className="text-stone-500 text-[11px] md:text-xs mt-1.5">
           {phase === 'marking'
             ? "Tap words that don't belong"

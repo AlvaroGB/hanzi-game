@@ -8,9 +8,9 @@ import { ELEMENTS } from '../constants/gameConfig.js';
 // PER-SKILL SM-2 PARAMETERS (SLA-based decay tuning)
 // ============================================================
 // SLA research shows different retention curves per skill type:
-//   Recognition — passive ID is durable, decays slowest
+//   Reading     — passive ID is durable, decays slowest
 //   Phonetics   — tonal memory stabilizes quickly once acquired
-//   Recall      — active retrieval fades faster than recognition
+//   Recall      — active retrieval fades faster than reading
 //   Listening   — moderately durable, exposure-dependent
 //   Production  — active output is the most fragile skill
 //   Writing     — motor/visual memory needs frequent reinforcement
@@ -20,7 +20,7 @@ import { ELEMENTS } from '../constants/gameConfig.js';
 // easeFloor:       minimum ease multiplier (lower → more frequent reviews)
 export const SKILL_SRS_PARAMS = {
   recall:      { initialInterval: 1, easeFactor: 2.5, easeFloor: 1.3 },
-  recognition: { initialInterval: 2, easeFactor: 2.7, easeFloor: 1.6 }, // slower decay
+  reading:     { initialInterval: 2, easeFactor: 2.7, easeFloor: 1.6 }, // slower decay
   listening:   { initialInterval: 1, easeFactor: 2.5, easeFloor: 1.3 },
   production:  { initialInterval: 1, easeFactor: 2.2, easeFloor: 1.1 }, // faster decay
   phonetics:   { initialInterval: 2, easeFactor: 2.6, easeFloor: 1.5 }, // stable once learned
@@ -54,7 +54,7 @@ export const sm2Update = (card, quality) => {
 // ============================================================
 // MULTI-DIMENSIONAL MASTERY SYSTEM
 // ============================================================
-// Each word has 3 independent skill tracks: recall, recognition, listening
+// Each word has 3 independent skill tracks: recall, reading, listening
 // Plus enhancement dimensions: context, speed, confusable pairs
 
 // SM-2 with per-skill tuning parameters (see SKILL_SRS_PARAMS above)
@@ -88,7 +88,7 @@ export const isMultiEntry = (entry) =>
   entry != null && typeof entry.recall === 'object' && entry.recall !== null;
 
 // All skill names in the multi-entry
-export const ALL_SKILLS = ['recall', 'recognition', 'listening', 'production', 'phonetics'];
+export const ALL_SKILLS = ['recall', 'reading', 'listening', 'production', 'phonetics'];
 
 // A word is "struggling" if ANY skill track has easeFactor < 1.5 AND repetitions > 2
 // (i.e. has been seen and failed repeatedly, not just new)
@@ -103,13 +103,13 @@ export const isStruggling = (entry) => {
 // Create a full multi-dimensional entry (each skill seeded with its own easeFactor)
 export const newMultiSrsEntry = () => ({
   recall:      newSrsCard('recall'),
-  recognition: newSrsCard('recognition'),
+  reading:     newSrsCard('reading'),
   listening:   newSrsCard('listening'),
   production:  newSrsCard('production'),
   phonetics:   newSrsCard('phonetics'),
   writing:     newSrsCard('writing'),
   context:     { isolationHits: 0, isolationMisses: 0, contextHits: 0, contextMisses: 0 },
-  speed:       { recall: null, recognition: null, listening: null, production: null, phonetics: null, writing: null },
+  speed:       { recall: null, reading: null, listening: null, production: null, phonetics: null, writing: null },
   confusedWith: {},
   lastSeen: 0,
   recoveryShown: null, // timestamp of last recovery card shown; cleared when word recovers
@@ -129,7 +129,7 @@ const adjustQualityForSpeed = (quality, responseTimeMs, skill) => {
   if (!responseTimeMs || responseTimeMs <= 0 || quality < 3) return quality;
   const thresholds = {
     recall:      { fast: 3000, slow: 12000 },
-    recognition: { fast: 2000, slow: 8000 },
+    reading:     { fast: 2000, slow: 8000 },
     listening:   { fast: 4000, slow: 15000 },
     production:  { fast: 4000, slow: 15000 },
   };
@@ -140,11 +140,11 @@ const adjustQualityForSpeed = (quality, responseTimeMs, skill) => {
 };
 
 // Unified SRS update: routes to the correct skill track + tracks context/speed/confusables
-// skill: 'recall' | 'recognition' | 'listening'
+// skill: 'recall' | 'reading' | 'listening'
 // options: { isContext?: boolean, responseTimeMs?: number, confusedWithId?: string }
 export const updateSrsSkill = (entry, skill, quality, options = {}) => {
   const e = isMultiEntry(entry) ? { ...entry,
-    recall: { ...entry.recall }, recognition: { ...entry.recognition }, listening: { ...entry.listening },
+    recall: { ...entry.recall }, reading: { ...entry.reading }, listening: { ...entry.listening },
     production: { ...(entry.production || newSrsCard('production')) },
     phonetics: { ...(entry.phonetics || newSrsCard('phonetics')) },
     writing: { ...(entry.writing || newSrsCard('writing')) },
@@ -161,7 +161,7 @@ export const updateSrsSkill = (entry, skill, quality, options = {}) => {
 
   // 3. Update top-level lastSeen (max across core vocab skills — phonetics intentionally excluded
   //    so phonetics-only encounters don't count a word as "studied" for the main vocab flow)
-  e.lastSeen = Math.max(e.recall.lastSeen, e.recognition.lastSeen, e.listening.lastSeen, e.production.lastSeen);
+  e.lastSeen = Math.max(e.recall.lastSeen, e.reading.lastSeen, e.listening.lastSeen, e.production.lastSeen);
 
   // 4. Context vs isolation tracking
   if (options.isContext !== undefined) {
@@ -196,7 +196,7 @@ export const updateSrsSkill = (entry, skill, quality, options = {}) => {
 };
 
 // Shared SRS update for multi-meaning words (same hanzi, different meanings).
-// For recognition: apply same update to ALL siblings (same hanzi).
+// For reading: apply same update to ALL siblings (same hanzi).
 // For listening: apply same update to siblings with identical pinyin (skip polyphonics).
 // recall and production are meaning-specific — NOT shared.
 // allVocab: array of all vocab objects; hanziToIds: { hanzi → [id, ...] }
@@ -212,7 +212,7 @@ export const updateSrsSkillWithSiblings = (srsMap, vocabId, skill, quality, opti
   const siblingIds = (hanziToIds[vocab.hanzi] || []).filter(id => id !== vocabId);
   for (const sibId of siblingIds) {
     if (!updated[sibId] || !(updated[sibId].lastSeen > 0)) continue; // only update studied entries
-    if (skill === 'recognition') {
+    if (skill === 'reading') {
       updated[sibId] = updateSrsSkill(updated[sibId], skill, quality, options);
     } else if (skill === 'listening') {
       const sibVocab = allVocab.find(v => v.id === sibId);
@@ -240,7 +240,7 @@ export const getDisplayMastery = (entry) => {
     const phonTested = entry.phonetics && entry.phonetics.lastSeen > 0;
     const phonReps = phonTested ? entry.phonetics.repetitions : null;
     const divisor = phonReps !== null ? 5 : 4;
-    const reps = Math.round((entry.recall.repetitions + entry.recognition.repetitions + entry.listening.repetitions + prodReps + (phonReps || 0)) / divisor);
+    const reps = Math.round((entry.recall.repetitions + entry.reading.repetitions + entry.listening.repetitions + prodReps + (phonReps || 0)) / divisor);
     return Math.min(5, Math.floor(reps / 2));
   }
   // Flat v6 card
@@ -251,7 +251,7 @@ export const getDisplayMastery = (entry) => {
 // Aggregates per-word skill data into a normalized profile.
 // Memoized on srsMap identity — O(1) on repeated calls with the same map.
 
-const PROFILE_SKILLS = ['recall', 'recognition', 'listening', 'production', 'phonetics', 'writing'];
+const PROFILE_SKILLS = ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing'];
 const PROFILE_MAX_INTERVAL = 14; // 2-week mastery ceiling for normalization
 
 let _profileCacheKey = null;
@@ -345,7 +345,7 @@ const _getSrsIndex = (allVocab, srsMap) => {
 // ── Visions Smart Mix — session composition constants ──
 // Core drills always appear; bonus drills are selected by which skill has the most overdue cards.
 const CORE_RECALL_CAP      = 20;
-const CORE_RECOGNITION_CAP = 15;
+const CORE_READING_CAP     = 15;
 const CORE_LISTENING_CAP   = 12;
 const BONUS_PRIMARY_CAP    = 8;
 const BONUS_SECONDARY_CAP  = 6;
@@ -356,7 +356,7 @@ const MIN_BONUS_ELIGIBLE   = 3;
 // in the drill slot that exercises that skill.
 export const drillTypeForSkill = {
   recall:      'activeRecall',
-  recognition: 'recognition',
+  reading:     'reading',
   listening:   'listening',
   production:  'production',
   writing:     'writing',
@@ -611,7 +611,7 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
       const { wordBreakdown } = drillData;
       const pool = studied
         .filter(v => !coreIds.has(v.id) && v.hanzi.length >= 2 && wordBreakdown[v.hanzi]?.length >= 2)
-        .map(v => ({ v, overdueDays: (now - (getSkillCard(srsMap[v.id], 'recognition').nextReview || 0)) / 86400000, weakSkillBonus: getWeakestSkill(v.id, srsMap) === 'recognition' ? 1 : 0 }))
+        .map(v => ({ v, overdueDays: (now - (getSkillCard(srsMap[v.id], 'reading').nextReview || 0)) / 86400000, weakSkillBonus: getWeakestSkill(v.id, srsMap) === 'reading' ? 1 : 0 }))
         .sort((a, b) => (b.weakSkillBonus - a.weakSkillBonus) || (b.overdueDays - a.overdueDays))
         .slice(0, cap);
       if (pool.length === 0) return null;
@@ -620,7 +620,7 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
         const targetIdx = Math.floor(Math.random() * bd.length);
         return { ...s.v, _drillType: 'charMeaning', _breakdown: bd, _targetChar: bd[targetIdx], _targetIdx: targetIdx };
       });
-      return { skill: 'recognition', mode: 'charMeaning', cards };
+      return { skill: 'reading', mode: 'charMeaning', cards };
     }
 
     case 'antonym': {
@@ -628,7 +628,7 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
       const { antonymMap, vocabById } = drillData;
       const pool = studied
         .filter(v => !coreIds.has(v.id) && antonymMap.has(v.id) && antonymMap.get(v.id).some(id => srsMap[id]?.lastSeen > 0))
-        .map(v => ({ v, overdueDays: (now - (getSkillCard(srsMap[v.id], 'recognition').nextReview || 0)) / 86400000, weakSkillBonus: getWeakestSkill(v.id, srsMap) === 'recognition' ? 1 : 0 }))
+        .map(v => ({ v, overdueDays: (now - (getSkillCard(srsMap[v.id], 'reading').nextReview || 0)) / 86400000, weakSkillBonus: getWeakestSkill(v.id, srsMap) === 'reading' ? 1 : 0 }))
         .sort((a, b) => (b.weakSkillBonus - a.weakSkillBonus) || (b.overdueDays - a.overdueDays))
         .slice(0, cap);
       if (pool.length === 0) return null;
@@ -637,7 +637,7 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
         const studiedAnt = antIds.map(id => vocabById[id]).find(a => a && srsMap[a.id]?.lastSeen > 0);
         return { ...s.v, _drillType: 'antonym', _antonymVocab: studiedAnt || vocabById[antIds[0]] };
       });
-      return { skill: 'recognition', mode: 'antonym', cards };
+      return { skill: 'reading', mode: 'antonym', cards };
     }
 
     case 'synonym': {
@@ -653,10 +653,10 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
         synonymMap.has(v.id) &&
         synonymMap.get(v.id).some(id => srsMap[id]?.lastSeen > 0)
       );
-      // Sort by how overdue recognition is
+      // Sort by how overdue reading is
       eligible.sort((a, b) => {
-        const aOverdue = (now - (getSkillCard(srsMap[a.id], 'recognition').nextReview || 0)) / 86400000;
-        const bOverdue = (now - (getSkillCard(srsMap[b.id], 'recognition').nextReview || 0)) / 86400000;
+        const aOverdue = (now - (getSkillCard(srsMap[a.id], 'reading').nextReview || 0)) / 86400000;
+        const bOverdue = (now - (getSkillCard(srsMap[b.id], 'reading').nextReview || 0)) / 86400000;
         return bOverdue - aOverdue;
       });
       for (const v of eligible) {
@@ -681,7 +681,7 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
         }
       }
       if (cards.length === 0) return null;
-      return { skill: 'recognition', mode: 'synonym', cards };
+      return { skill: 'reading', mode: 'synonym', cards };
     }
 
     case 'measureWord': {
@@ -695,11 +695,11 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
           if (mwKeys[0] === 'ge' && Math.random() > 0.1) return false;
           return true;
         })
-        .map(v => ({ v, overdueDays: (now - (getSkillCard(srsMap[v.id], 'recognition').nextReview || 0)) / 86400000, weakSkillBonus: getWeakestSkill(v.id, srsMap) === 'recognition' ? 1 : 0 }))
+        .map(v => ({ v, overdueDays: (now - (getSkillCard(srsMap[v.id], 'reading').nextReview || 0)) / 86400000, weakSkillBonus: getWeakestSkill(v.id, srsMap) === 'reading' ? 1 : 0 }))
         .sort((a, b) => (b.weakSkillBonus - a.weakSkillBonus) || (b.overdueDays - a.overdueDays))
         .slice(0, cap);
       if (pool.length === 0) return null;
-      return { skill: 'recognition', mode: 'measureWord', cards: pool.map(s => ({ ...s.v, _drillType: 'measureWord', _mwAnswer: mwDefs[nounMW[s.v.hanzi][0]] })) };
+      return { skill: 'reading', mode: 'measureWord', cards: pool.map(s => ({ ...s.v, _drillType: 'measureWord', _mwAnswer: mwDefs[nounMW[s.v.hanzi][0]] })) };
     }
 
     case 'context': {
@@ -712,13 +712,13 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
           if (coreIds.has(v.id)) return false;
           const entry = srsMap[v.id];
           if (!isMultiEntry(entry)) return false;
-          if ((getSkillCard(entry, 'recognition').repetitions || 0) < 3) return false;
+          if ((getSkillCard(entry, 'reading').repetitions || 0) < 3) return false;
           if (entry.context.contextHits >= 3) return false;
           return (exampleSentences[v.id] || []).some(s => s.zh.includes(v.hanzi) && s.zh.length <= 14);
         })
         .map(v => {
           const entry = srsMap[v.id];
-          return { v, score: getSkillCard(entry, 'recognition').repetitions - (entry.context.contextHits || 0) * 2 };
+          return { v, score: getSkillCard(entry, 'reading').repetitions - (entry.context.contextHits || 0) * 2 };
         })
         .sort((a, b) => b.score - a.score);
       const cards = [];
@@ -737,7 +737,7 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
         cards.push({ ...v, _drillType: 'context', _sentence: sentence, _correctMeaning: correctMeaning, _choices: [correctMeaning, ...distractors].sort(() => Math.random() - 0.5) });
       }
       if (cards.length === 0) return null;
-      return { skill: 'recognition', mode: 'context', cards };
+      return { skill: 'reading', mode: 'context', cards };
     }
 
     case 'collocation': {
@@ -750,8 +750,8 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
         const correctVocab = hanziToVocab.get(pair.correctHanzi);
         const foilVocab = hanziToVocab.get(pair.foilHanzi);
         if (!correctVocab || !foilVocab) continue;
-        if ((getSkillCard(srsMap[correctVocab.id], 'recognition').repetitions || 0) < 2) continue;
-        if ((getSkillCard(srsMap[foilVocab.id], 'recognition').repetitions || 0) < 2) continue;
+        if ((getSkillCard(srsMap[correctVocab.id], 'reading').repetitions || 0) < 2) continue;
+        if ((getSkillCard(srsMap[foilVocab.id], 'reading').repetitions || 0) < 2) continue;
         eligible.push({ pair, correctVocab, foilVocab });
       }
       const cards = [];
@@ -774,9 +774,9 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
         .filter(v => !coreIds.has(v.id) && confusableMap.get(v.hanzi)?.size > 0)
         .map(v => {
           const entry = srsMap[v.id];
-          const overdueDays = (now - (getSkillCard(entry, 'recognition').nextReview || 0)) / 86400000;
+          const overdueDays = (now - (getSkillCard(entry, 'reading').nextReview || 0)) / 86400000;
           const confusedBonus = (isMultiEntry(entry) && Object.values(entry.confusedWith || {}).some(c => c >= 1)) ? 4 : 0;
-          const weakSkillBonus = getWeakestSkill(v.id, srsMap) === 'recognition' ? 1 : 0;
+          const weakSkillBonus = getWeakestSkill(v.id, srsMap) === 'reading' ? 1 : 0;
           return { v, score: overdueDays + confusedBonus + weakSkillBonus };
         })
         .sort((a, b) => b.score - a.score);
@@ -791,7 +791,7 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
         cards.push({ ...v, _drillType: 'charDisc', _foilChar: foilChar, _foilVocab: hanziToFirstVocab.get(foilChar) || null, _targetOnLeft: Math.random() < 0.5 });
       }
       if (cards.length === 0) return null;
-      return { skill: 'recognition', mode: 'charDisc', cards };
+      return { skill: 'reading', mode: 'charDisc', cards };
     }
 
     case 'radicalQuiz': {
@@ -803,11 +803,11 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
       const cards = [];
       for (const [radKey, vocabList] of eligible.slice(0, cap)) {
         const def = radicalDefs[radKey];
-        const rep = vocabList.filter(v => !coreIds.has(v.id)).sort((a, b) => (getSkillCard(srsMap[a.id], 'recognition').nextReview || 0) - (getSkillCard(srsMap[b.id], 'recognition').nextReview || 0))[0];
+        const rep = vocabList.filter(v => !coreIds.has(v.id)).sort((a, b) => (getSkillCard(srsMap[a.id], 'reading').nextReview || 0) - (getSkillCard(srsMap[b.id], 'reading').nextReview || 0))[0];
         if (rep) cards.push({ ...rep, _drillType: 'radicalQuiz', _radicalKey: radKey, _radicalDef: def, _studiedWithRadical: vocabList.slice().sort((a, b) => (a.hsk || 0) - (b.hsk || 0)) });
       }
       if (cards.length === 0) return null;
-      return { skill: 'recognition', mode: 'radicalQuiz', cards };
+      return { skill: 'reading', mode: 'radicalQuiz', cards };
     }
 
     case 'wordFamily': {
@@ -831,10 +831,10 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
       const cards = [];
 
       for (const { fam, studiedMembers } of selected) {
-        // Pick up to 4 family members, most overdue recognition first
+        // Pick up to 4 family members, most overdue reading first
         const sortedMembers = [...studiedMembers].sort((a, b) => {
-          const ao = (now - (getSkillCard(srsMap[a.id], 'recognition').nextReview || 0)) / 86400000;
-          const bo = (now - (getSkillCard(srsMap[b.id], 'recognition').nextReview || 0)) / 86400000;
+          const ao = (now - (getSkillCard(srsMap[a.id], 'reading').nextReview || 0)) / 86400000;
+          const bo = (now - (getSkillCard(srsMap[b.id], 'reading').nextReview || 0)) / 86400000;
           return bo - ao;
         });
         const familyMembers = sortedMembers.slice(0, 4);
@@ -855,7 +855,7 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
         if (intruders.length < 2) continue;
 
         const allItems = [...familyMembers, ...intruders].sort(() => Math.random() - 0.5);
-        const anchor   = familyMembers[0]; // anchor for SRS — most overdue recognition word
+        const anchor   = familyMembers[0]; // anchor for SRS — most overdue reading word
 
         cards.push({
           ...anchor,
@@ -867,7 +867,7 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
         });
       }
       if (cards.length === 0) return null;
-      return { skill: 'recognition', mode: 'wordFamily', cards };
+      return { skill: 'reading', mode: 'wordFamily', cards };
     }
 
     default:
@@ -882,7 +882,7 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
 export const selectVisionsCardsMulti = (allVocab, srsMap, count = 45, preferredSkill = null, drillData = null) => {
   const now = Date.now();
   const { studied } = _getSrsIndex(allVocab, srsMap);
-  if (studied.length === 0) return { cards: [], recommendedMode: 'activeRecall', skillBreakdown: { recall: 0, recognition: 0, listening: 0 } };
+  if (studied.length === 0) return { cards: [], recommendedMode: 'activeRecall', skillBreakdown: { recall: 0, reading: 0, listening: 0 } };
 
   // Per-skill urgency: overdue time + mastery weakness + jitter
   const skillUrgency = (entry, skill) => {
@@ -890,10 +890,10 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 45, preferredS
     return (now - (card.nextReview || 0)) / 86400000 + (1 / (card.easeFactor || 2.5)) + Math.random() * 0.5;
   };
 
-  // ── 1. Core batches: activeRecall → recognition → listening ──
+  // ── 1. Core batches: activeRecall → reading → listening ──
   const coreDefs = [
     { skill: 'recall',      mode: 'activeRecall', cap: Math.min(CORE_RECALL_CAP,      count) },
-    { skill: 'recognition', mode: 'recognition',  cap: Math.min(CORE_RECOGNITION_CAP, count) },
+    { skill: 'reading',     mode: 'reading',      cap: Math.min(CORE_READING_CAP, count) },
     { skill: 'listening',   mode: 'listening',    cap: Math.min(CORE_LISTENING_CAP,   count) },
   ];
 
@@ -937,7 +937,7 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 45, preferredS
   if (drillData) {
     // Data-driven types inherit the overdue score of their primary associated skill
     const recallScore = overdueScore('recall');
-    const recScore    = overdueScore('recognition');
+    const recScore    = overdueScore('reading');
     if (drillData.exampleSentences)                            bonusCandidates.push({ type: 'cloze',       score: recallScore });
     if (drillData.wordBreakdown)                               bonusCandidates.push({ type: 'charMeaning', score: recScore });
     if (drillData.antonymMap && drillData.vocabById)           bonusCandidates.push({ type: 'antonym',     score: recScore });
@@ -971,7 +971,7 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 45, preferredS
   const allCards = [];
   for (const b of batches) allCards.push(...b.cards);
 
-  const skillBreakdown = { recall: 0, recognition: 0, listening: 0 };
+  const skillBreakdown = { recall: 0, reading: 0, listening: 0 };
   batches.forEach(b => { if (b.skill in skillBreakdown) skillBreakdown[b.skill] += b.cards.length; });
 
   return {
@@ -991,8 +991,8 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 45, preferredS
 //
 // Skill → drill types:
 //   recall      → activeRecall + cloze
-//   recognition → recognition + charMeaning, antonym, measureWord,
-//                 charDisc, radicalQuiz, context (recognition-adjacent)
+//   reading     → reading + charMeaning, antonym, measureWord,
+//                 charDisc, radicalQuiz, context (reading-adjacent)
 //   listening   → listening
 //   phonetics   → phonetics (tone discrimination, sound confusion, sandhi)
 //   writing     → writing (stroke-order practice, complexity-sorted)
@@ -1044,10 +1044,10 @@ export const selectFocusedSession = (skill, allVocab, srsMap, count = 45, drillD
       if (drillData?.exampleSentences) addBonus('cloze', Math.floor(count * 0.3));
       break;
     }
-    case 'recognition': {
-      const primary = corePool('recognition', 'recognition', Math.floor(count * 0.5));
+    case 'reading': {
+      const primary = corePool('reading', 'reading', Math.floor(count * 0.5));
       if (primary) { batches.push(primary); primary.cards.forEach(v => usedIds.add(v.id)); }
-      // Fill remaining slots with recognition-adjacent drills, ordered by urgency
+      // Fill remaining slots with reading-adjacent drills, ordered by urgency
       const recTypes = ['charMeaning', 'antonym', 'synonym', 'measureWord', 'charDisc', 'radicalQuiz', 'context'];
       let added = 0;
       for (const type of recTypes) {
@@ -1085,21 +1085,21 @@ export const selectFocusedSession = (skill, allVocab, srsMap, count = 45, drillD
 //
 // Drill assignment by SRS interval:
 //   0–1 day  → activeRecall or listening  (intro / recent)
-//   2–7 days → recognition, listening, or activeRecall  (building)
+//   2–7 days → reading, listening, or activeRecall  (building)
 //   7+ days  → activeRecall or production  (harder recall)
 //
 // Avoids repeating the same mode as lastDrillType stored on the entry.
 
 export const buildDailyQueue = (allVocab, srsMap, newWordsPerDay = 5) => {
   const now = Date.now();
-  const CORE_SKILLS = ['recall', 'recognition', 'listening', 'production'];
+  const CORE_SKILLS = ['recall', 'reading', 'listening', 'production'];
 
   const assignMode = (interval, lastDrillType) => {
     let pool;
     if (interval <= 1) {
       pool = ['activeRecall', 'listening'];
     } else if (interval <= 7) {
-      pool = ['recognition', 'listening', 'activeRecall'];
+      pool = ['reading', 'listening', 'activeRecall'];
     } else {
       pool = ['activeRecall', 'production'];
     }
@@ -1161,7 +1161,7 @@ export const buildDailyQueue = (allVocab, srsMap, newWordsPerDay = 5) => {
   }
 
   // --- 3. Assign modes, group into batches ---
-  const BATCH_ORDER = ['activeRecall', 'recognition', 'listening', 'production'];
+  const BATCH_ORDER = ['activeRecall', 'reading', 'listening', 'production'];
   const batchMap = {};
   for (const m of BATCH_ORDER) batchMap[m] = [];
 
@@ -1180,7 +1180,7 @@ export const buildDailyQueue = (allVocab, srsMap, newWordsPerDay = 5) => {
     if (cards.length === 0) continue;
     const skill = mode === 'production' ? 'production'
       : mode === 'listening'    ? 'listening'
-      : mode === 'recognition'  ? 'recognition'
+      : mode === 'reading'      ? 'reading'
       : 'recall';
     batches.push({ skill, mode, cards });
   }
@@ -1212,7 +1212,7 @@ export const selectFreePractice = (skill, allVocab, srsMap, count = 100) => {
   const { studied } = _getSrsIndex(allVocab, srsMap);
   if (studied.length === 0) return { batches: [] };
   const shuffled = [...studied].sort(() => Math.random() - 0.5).slice(0, count);
-  const mode = skill === 'recall' ? 'activeRecall' : skill === 'listening' ? 'listening' : 'recognition';
+  const mode = skill === 'recall' ? 'activeRecall' : skill === 'listening' ? 'listening' : 'reading';
   return { batches: [{ skill, mode, cards: shuffled }] };
 };
 
@@ -1229,7 +1229,7 @@ export const findMemoryMomentCard = (allVocab, srsMap) => {
     const e = srsMap[v.id];
     if (!e || e.lastSeen <= 0) return false;
     if (now - e.lastSeen < OLD_ENOUGH_MS) return false;
-    const rec = e.recognition;
+    const rec = e.reading;
     return rec && (rec.repetitions || 0) >= 3; // genuinely learned
   });
   if (candidates.length === 0) return null;
@@ -1279,10 +1279,10 @@ export const applyCrossWordBonus = (srsMap, vocabId, quality, antonymMap, synony
     if (!rel || !rel.lastSeen || rel.lastSeen === 0) continue;
     if (!isMultiEntry(rel)) continue;
     const nudged = { ...rel,
-      recall: { ...rel.recall }, recognition: { ...rel.recognition }, listening: { ...rel.listening },
+      recall: { ...rel.recall }, reading: { ...rel.reading }, listening: { ...rel.listening },
       production: { ...(rel.production || newSrsCard()) },
     };
-    ['recall', 'recognition', 'listening', 'production'].forEach(skill => {
+    ['recall', 'reading', 'listening', 'production'].forEach(skill => {
       if (nudged[skill].nextReview > now) {
         const remaining = nudged[skill].nextReview - now;
         nudged[skill].nextReview = now + Math.round(remaining * 0.9);
@@ -1431,12 +1431,12 @@ export const selectStageSkills = (allVocab, srsMap, stageNum, hskLevels = null) 
 
   // Prioritize words that are due for review (SRS-aware) and recently learned.
   // This makes skills complementary to scroll learning — reinforcing fresh vocabulary.
-  // Uses recognition skill (since skills test hanzi reading in combat) or composite for v6 entries.
+  // Uses reading skill (since skills test hanzi reading in combat) or composite for v6 entries.
   const now = Date.now();
   const scored = studied.map(v => {
     const entry = srsMap[v.id];
-    // Use recognition track for combat skills, or fall back to flat entry
-    const srs = isMultiEntry(entry) ? entry.recognition : entry;
+    // Use reading track for combat skills, or fall back to flat entry
+    const srs = isMultiEntry(entry) ? entry.reading : entry;
     const interval = (srs.interval || 1) * 86400000; // days → ms
     const elapsed = now - (srs.lastSeen || 0);
     // Higher score = more urgently needs review

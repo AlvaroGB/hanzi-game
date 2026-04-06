@@ -4,17 +4,17 @@ import { computeSkillProfile } from '../utils/srs.js';
 // Set to true only in dev/staging — hides teacher/student links from public production
 const INSTITUTIONAL_ENABLED = true;
 
-const SKILLS = ['recall', 'recognition', 'listening', 'production', 'phonetics', 'writing'];
+const SKILLS = ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing'];
 
 const SKILL_HANZI = {
-  recall: '记', recognition: '识', listening: '听',
+  recall: '记', reading: '读', listening: '听',
   production: '说', phonetics: '音', writing: '写',
 };
 
 const FORGE_SKILLS = new Set(['production']);
 
 const SKILL_COLORS = {
-  recall: '#d4a030', recognition: '#34d399', listening: '#38bdf8',
+  recall: '#d4a030', reading: '#34d399', listening: '#38bdf8',
   production: '#f87171', phonetics: '#a78bfa', writing: '#fb923c',
 };
 
@@ -128,7 +128,7 @@ export default function SkillRadarHome({
         const done = mins >= GOAL;
         return (
           <div style={{ marginBottom: 'clamp(12px, 2vw, 24px)', width: 'clamp(180px, 28vw, 280px)', textAlign: 'center' }}>
-            <div style={{ fontSize: 'clamp(11px, 1.1vw, 13px)', color: done ? '#7dd87d' : 'rgba(245,220,160,0.90)', fontFamily: "'IM Fell English', serif", fontWeight: 400, fontStyle: 'italic', letterSpacing: '0.03em', marginBottom: 5 }}>
+            <div style={{ fontSize: 'clamp(13px, 1.4vw, 16px)', color: done ? '#7dd87d' : 'rgba(245,220,160,0.92)', fontFamily: "'Cinzel', serif", fontWeight: 400, letterSpacing: '0.06em', marginBottom: 5 }}>
               {done ? `✓ Today's goal reached` : `Your daily training awaits.`}
             </div>
             <div style={{ height: 3, borderRadius: 99, background: 'rgba(200,160,80,0.1)', overflow: 'hidden' }}>
@@ -381,7 +381,7 @@ export default function SkillRadarHome({
               <>
                 <span style={{ fontSize: '1.15em' }}>🔍</span>{' '}
                 Discover Words
-                <div style={{ fontSize: 'clamp(11px, 1.1vw, 14px)', color: 'rgba(245,220,160,0.90)', fontWeight: 400, fontStyle: 'italic', marginTop: 5, letterSpacing: '0.03em', fontFamily: "'IM Fell English', serif" }}>
+                <div style={{ fontSize: 'clamp(11px, 1.1vw, 14px)', color: 'rgba(245,220,160,0.90)', fontWeight: 400, marginTop: 5, letterSpacing: '0.04em', fontFamily: "'Cinzel', serif" }}>
                   Start here — learn your first words
                 </div>
               </>
@@ -390,7 +390,7 @@ export default function SkillRadarHome({
                 <span style={{ fontSize: '1.15em' }}>⚡</span>{' '}
                 Smart Train
                 {focusSkills.length === 2 && (
-                  <div style={{ fontSize: 'clamp(11px, 1.1vw, 14px)', color: 'rgba(245,220,160,0.90)', fontWeight: 400, fontStyle: 'italic', marginTop: 5, letterSpacing: '0.03em', fontFamily: "'IM Fell English', serif" }}>
+                  <div style={{ fontSize: 'clamp(11px, 1.1vw, 14px)', color: 'rgba(245,220,160,0.90)', fontWeight: 400, marginTop: 5, letterSpacing: '0.04em', fontFamily: "'Cinzel', serif" }}>
                     {`Focus: ${focusSkills[0][0].toUpperCase() + focusSkills[0].slice(1)} · ${focusSkills[1][0].toUpperCase() + focusSkills[1].slice(1)}`}
                   </div>
                 )}
@@ -403,10 +403,9 @@ export default function SkillRadarHome({
             <p style={{
               fontSize: 'clamp(11px, 1.05vw, 13px)',
               color: 'rgba(245,220,160,0.90)',
-              fontFamily: "'IM Fell English', serif",
+              fontFamily: "'Cinzel', serif",
               fontWeight: 400,
-              fontStyle: 'italic',
-              letterSpacing: '0.02em',
+              letterSpacing: '0.04em',
               margin: '0 0 clamp(10px, 1.4vw, 18px)',
               lineHeight: 1.5,
               textAlign: 'center',
@@ -421,10 +420,9 @@ export default function SkillRadarHome({
             <p style={{
               fontSize: 'clamp(10px, 1vw, 12px)',
               color: 'rgba(245,220,160,0.88)',
-              fontFamily: "'IM Fell English', serif",
+              fontFamily: "'Cinzel', serif",
               fontWeight: 400,
-              fontStyle: 'italic',
-              letterSpacing: '0.02em',
+              letterSpacing: '0.04em',
               margin: '0 0 clamp(10px, 1.4vw, 18px)',
               textAlign: 'center',
               lineHeight: 1.5,
@@ -467,58 +465,11 @@ export default function SkillRadarHome({
             </button>
           )}
 
-          {/* ── Role-gated institutional links ── */}
-          {(INSTITUTIONAL_ENABLED || devUser) && userRole === 'teacher' && onTeacherDashboard && (
-            <button
-              onClick={onTeacherDashboard}
-              style={{
-                marginTop: 'clamp(10px, 1.2vw, 16px)',
-                background: 'none',
-                border: 'none',
-                color: 'rgba(245,220,160,0.88)',
-                fontFamily: "'Cinzel', serif",
-                fontWeight: 500,
-                fontSize: 'clamp(10px, 1vw, 12px)',
-                letterSpacing: '0.08em',
-                cursor: 'pointer',
-                padding: '4px 0',
-                textDecoration: 'none',
-                transition: 'color 0.15s',
-              }}
-              onPointerEnter={e => { e.currentTarget.style.color = 'rgba(245,220,160,1)'; }}
-              onPointerLeave={e => { e.currentTarget.style.color = 'rgba(245,220,160,0.88)'; }}
-            >
-              Teacher Dashboard
-            </button>
-          )}
-
-          {(INSTITUTIONAL_ENABLED || devUser) && userRole === 'student' && onJoinClass && (
-            <button
-              onClick={onJoinClass}
-              style={{
-                marginTop: 'clamp(10px, 1.2vw, 16px)',
-                background: 'none',
-                border: 'none',
-                color: 'rgba(245,220,160,0.88)',
-                fontFamily: "'Cinzel', serif",
-                fontWeight: 500,
-                fontSize: 'clamp(10px, 1vw, 12px)',
-                letterSpacing: '0.08em',
-                cursor: 'pointer',
-                padding: '4px 0',
-                transition: 'color 0.15s',
-              }}
-              onPointerEnter={e => { e.currentTarget.style.color = 'rgba(245,220,160,1)'; }}
-              onPointerLeave={e => { e.currentTarget.style.color = 'rgba(245,220,160,0.88)'; }}
-            >
-              {userRole === 'student' ? 'My Class' : 'Join a Class'}
-            </button>
-          )}
 
           {/* Streak Counter — below Browse Vocabulary */}
           {streak?.count > 0 && (
             <div style={{ marginTop: 'clamp(8px, 1vw, 14px)', textAlign: 'center' }}>
-              <span style={{ fontSize: 'clamp(10px, 1vw, 12px)', color: 'rgba(245,220,160,0.88)', fontFamily: "'IM Fell English', serif", fontWeight: 400, letterSpacing: '0.03em' }}>
+              <span style={{ fontSize: 'clamp(10px, 1vw, 12px)', color: 'rgba(245,220,160,0.88)', fontFamily: "'Cinzel', serif", fontWeight: 400, letterSpacing: '0.04em' }}>
                 Streak:{' '}
               </span>
               <span style={{ fontSize: 'clamp(10px, 1vw, 12px)', color: 'rgba(240,150,70,0.92)', fontFamily: "'Cinzel', serif", fontWeight: 500, letterSpacing: '0.04em' }}>
