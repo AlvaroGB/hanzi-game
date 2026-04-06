@@ -10298,7 +10298,8 @@ export default function HanziSamurai() {
                       <p style={{fontFamily:'Cinzel,serif', fontSize:'13px', letterSpacing:'0.1em', color:'#8a7a68', textTransform:'uppercase', marginBottom:'8px'}}>Skill Progress</p>
                       {card && (() => {
                         const radarSkills = ['recall', 'recognition', 'listening', 'production', 'phonetics', 'writing'];
-                        const radarLabels = ['Recall', 'Recog.', 'Listen', 'Output', 'Phonetics', 'Write'];
+                        const radarHanzi = { recall: '记', recognition: '识', listening: '听', production: '说', phonetics: '音', writing: '写' };
+                        const radarColors = { recall: '#d4a030', recognition: '#34d399', listening: '#38bdf8', production: '#f87171', phonetics: '#a78bfa', writing: '#fb923c' };
                         const MAX_INTERVAL_DAYS = 90;
                         const toRadarRadius = (interval) => {
                           if (!interval || interval <= 0) return 0;
@@ -10335,8 +10336,11 @@ export default function HanziSamurai() {
                             {fracs.map((f, i) => f > 0 ? (
                               <circle key={i} cx={vx[i].toFixed(1)} cy={vy[i].toFixed(1)} r="2.5" fill="#f59e0b" />
                             ) : null)}
-                            {radarLabels.map((label, i) => (
-                              <text key={i} x={lx[i].toFixed(1)} y={ly[i].toFixed(1)} textAnchor={anchors[i]} dominantBaseline="central" fontSize="13" fontWeight="500" fill="#a8a29e">{label}</text>
+                            {radarSkills.map((skill, i) => (
+                              <g key={i}>
+                                <text x={lx[i].toFixed(1)} y={(ly[i] - 7).toFixed(1)} textAnchor={anchors[i]} dominantBaseline="central" fontSize="13" fontFamily="'Noto Serif SC',serif" fill={radarColors[skill]}>{radarHanzi[skill]}</text>
+                                <text x={lx[i].toFixed(1)} y={(ly[i] + 7).toFixed(1)} textAnchor={anchors[i]} dominantBaseline="central" fontSize="9" fill="#a8a29e" style={{textTransform:'uppercase',letterSpacing:'0.04em'}}>{skill}</text>
+                              </g>
                             ))}
                           </svg>
                         );
