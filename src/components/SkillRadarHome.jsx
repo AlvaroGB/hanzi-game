@@ -90,7 +90,7 @@ export default function SkillRadarHome({
       flexDirection: 'column',
       alignItems: 'center',
       justifyContent: 'center',
-      background: 'radial-gradient(ellipse at 50% 20%, #1f1510 0%, #0e0905 60%)',
+      background: 'radial-gradient(ellipse at 50% 20%, #2a1e10 0%, #18100a 60%)',
       color: '#e8c868',
       fontFamily: "'Cinzel', serif",
       padding: 'clamp(8px, 2vw, 48px) clamp(12px, 3vw, 64px)',
@@ -104,8 +104,8 @@ export default function SkillRadarHome({
           fontFamily: '"Cinzel", serif',
           fontSize: 'clamp(2.8rem, 7vw, 6.5rem)',
           lineHeight: 1.05,
-          color: '#e8c868',
-          textShadow: '0 0 28px rgba(200,160,40,0.8), 0 0 56px rgba(200,160,40,0.35), 0 2px 6px rgba(0,0,0,0.9)',
+          color: '#f5d455',
+          textShadow: '0 0 24px rgba(240,190,40,1.0), 0 0 52px rgba(240,190,40,0.55), 0 2px 6px rgba(0,0,0,0.9)',
           letterSpacing: '0.1em',
           fontWeight: 700,
           margin: 0,
@@ -113,7 +113,7 @@ export default function SkillRadarHome({
         }}>汉字侠</h1>
       )}
 
-      <div style={{ width: 'clamp(80px, 12vw, 140px)', height: 1, background: 'rgba(200,140,40,0.2)', margin: '4px auto 4px' }} />
+      <div style={{ width: 'clamp(80px, 12vw, 140px)', height: 1, background: 'rgba(220,175,60,0.45)', margin: '4px auto 4px' }} />
 
 
       {/* Daily minutes progress */}
@@ -124,11 +124,11 @@ export default function SkillRadarHome({
         const done = mins >= GOAL;
         return (
           <div style={{ marginBottom: 'clamp(6px, 1.5vw, 16px)', width: 'clamp(180px, 28vw, 280px)', textAlign: 'center' }}>
-            <div style={{ fontSize: 'clamp(11px, 1.1vw, 13px)', color: done ? '#7dd87d' : 'rgba(200,160,80,0.45)', fontFamily: "'Cinzel', serif", letterSpacing: '0.05em', marginBottom: 5 }}>
+            <div style={{ fontSize: 'clamp(11px, 1.1vw, 13px)', color: done ? '#7dd87d' : 'rgba(230,195,110,0.88)', fontFamily: "'Cinzel', serif", letterSpacing: '0.05em', marginBottom: 5 }}>
               {done ? `✓ Today's goal reached` : `Your daily training awaits.`}
             </div>
-            <div style={{ height: 3, borderRadius: 99, background: 'rgba(200,160,80,0.1)', overflow: 'hidden' }}>
-              <div style={{ height: '100%', width: `${pct * 100}%`, background: done ? '#4ade80' : 'rgba(200,160,80,0.55)', borderRadius: 99, transition: 'width 0.6s ease' }} />
+            <div style={{ height: 3, borderRadius: 99, background: 'rgba(200,160,80,0.18)', overflow: 'hidden' }}>
+              <div style={{ height: '100%', width: `${pct * 100}%`, background: done ? '#4ade80' : 'rgba(230,185,60,0.90)', borderRadius: 99, transition: 'width 0.6s ease' }} />
             </div>
           </div>
         );
@@ -163,7 +163,7 @@ export default function SkillRadarHome({
             {/* Grid rings */}
             {[0.33, 0.66, 1].map(pct => (
               <polygon key={pct} points={hexPoints(pct)}
-                fill="none" stroke="rgba(200,160,80,0.28)" strokeWidth={1} />
+                fill="none" stroke="rgba(220,180,80,0.42)" strokeWidth={1} />
             ))}
 
             {/* Axis lines */}
@@ -172,8 +172,8 @@ export default function SkillRadarHome({
               const hov = hoveredSkill === skill;
               return (
                 <line key={i} x1={CENTER} y1={CENTER} x2={x} y2={y}
-                  stroke={hov ? SKILL_COLORS[skill] : 'rgba(200,160,80,0.22)'}
-                  strokeWidth={hov ? 1.5 : 1}
+                  stroke={hov ? SKILL_COLORS[skill] : 'rgba(210,170,80,0.40)'}
+                  strokeWidth={hov ? 2 : 1}
                   style={{ transition: 'stroke 0.15s' }}
                 />
               );
@@ -181,9 +181,9 @@ export default function SkillRadarHome({
 
             {/* Data polygon */}
             <polygon points={polyStr}
-              fill="rgba(200,160,80,0.28)"
-              stroke="rgba(200,160,80,0.75)"
-              strokeWidth={1.5}
+              fill="rgba(215,175,65,0.22)"
+              stroke="rgba(245,200,60,1.0)"
+              strokeWidth={2}
               strokeLinejoin="round"
               style={{
                 transform: mounted ? 'scale(1)' : 'scale(0)',
@@ -198,8 +198,8 @@ export default function SkillRadarHome({
               const hov   = hoveredSkill === skill;
               return (
                 <circle key={i} cx={p.x} cy={p.y}
-                  r={hov ? 3.5 : 1.5}
-                  fill={hov ? SKILL_COLORS[skill] : '#e8c868'}
+                  r={hov ? 4 : 2.5}
+                  fill={hov ? SKILL_COLORS[skill] : '#f5d060'}
                   style={{
                     opacity: mounted ? 1 : 0,
                     transition: `opacity 0.5s ease ${0.5 + i * 0.05}s, fill 0.15s`,
@@ -262,27 +262,27 @@ export default function SkillRadarHome({
                   )}
 
                   {/* Hanzi */}
-                  <text x={x} y={y - 5}
+                  <text x={x} y={y - 4}
                     textAnchor="middle" dominantBaseline="auto"
                     style={{
                       fontFamily: "'Noto Serif SC', serif",
-                      fontSize: hov ? 18 : 16,
-                      fill: color,
-                      opacity: locked ? 0.45 : (hov ? 1 : 0.90),
-                      transition: 'opacity 0.15s',
+                      fontSize: hov ? 22 : 19,
+                      fill: hov ? '#fff' : color,
+                      opacity: locked ? 0.55 : 1,
+                      transition: 'opacity 0.15s, fill 0.15s',
                       pointerEvents: 'none',
                     }}
                   >{SKILL_HANZI[skill]}</text>
 
                   {/* Skill name */}
-                  <text x={x} y={y + 8}
+                  <text x={x} y={y + 10}
                     textAnchor="middle" dominantBaseline="auto"
                     style={{
                       fontFamily: "'Cinzel', serif",
-                      fontSize: 9.5,
-                      fill: hov ? 'rgba(232,200,104,0.95)' : 'rgba(200,160,80,0.78)',
-                      opacity: locked ? 0.5 : 1,
-                      letterSpacing: '0.04em',
+                      fontSize: 10,
+                      fill: hov ? '#f5e898' : 'rgba(230,195,110,0.92)',
+                      opacity: locked ? 0.65 : 1,
+                      letterSpacing: '0.05em',
                       textTransform: 'uppercase',
                       transition: 'fill 0.15s',
                       pointerEvents: 'none',
@@ -290,12 +290,12 @@ export default function SkillRadarHome({
                   >{skill}</text>
 
                   {/* Percentage — show lock icon when no words */}
-                  <text x={x} y={y + 19}
+                  <text x={x} y={y + 21}
                     textAnchor="middle" dominantBaseline="auto"
                     style={{
                       fontFamily: "'Cinzel', serif",
-                      fontSize: hov ? 11 : 10,
-                      fill: locked ? 'rgba(140,110,60,0.5)' : (hov ? color : 'rgba(232,200,104,0.85)'),
+                      fontSize: hov ? 12 : 11,
+                      fill: locked ? 'rgba(190,155,85,0.70)' : (hov ? '#fff' : 'rgba(245,215,100,0.95)'),
                       transition: 'fill 0.15s',
                       pointerEvents: 'none',
                     }}
@@ -323,9 +323,9 @@ export default function SkillRadarHome({
               padding: 'clamp(14px, 1.6vw, 22px) clamp(18px, 2.2vw, 28px)',
               marginBottom: 'clamp(10px, 1.5vw, 18px)',
               borderRadius: 12,
-              border: '1px solid rgba(200,140,40,0.4)',
-              background: 'linear-gradient(135deg, #2d1a06, #1a0d03)',
-              color: '#e8c868',
+              border: '1.5px solid rgba(230,175,50,0.70)',
+              background: 'linear-gradient(135deg, #3d2408, #261508)',
+              color: '#f5d455',
               fontFamily: "'Cinzel', serif",
               fontSize: 'clamp(15px, 1.8vw, 28px)',
               letterSpacing: '0.07em',
@@ -333,7 +333,7 @@ export default function SkillRadarHome({
               textAlign: 'center',
               outline: 'none',
               transition: 'transform 0.15s, box-shadow 0.15s',
-              boxShadow: '0 2px 20px rgba(200,140,40,0.12)',
+              boxShadow: '0 2px 28px rgba(230,175,40,0.28), 0 0 0 1px rgba(200,140,30,0.15)',
             }}
             onPointerDown={e => { e.currentTarget.style.transform = 'scale(0.97)'; }}
             onPointerUp={e => { e.currentTarget.style.transform = 'scale(1)'; }}
@@ -343,7 +343,7 @@ export default function SkillRadarHome({
               <>
                 <span style={{ fontSize: '1.15em' }}>🔍</span>{' '}
                 {locked ? 'Discover Words' : 'Continue Exploring'}
-                <div style={{ fontSize: 'clamp(11px, 1.1vw, 14px)', color: 'rgba(200,160,80,0.55)', marginTop: 5, letterSpacing: '0.03em', fontFamily: "'Cinzel', serif" }}>
+                <div style={{ fontSize: 'clamp(11px, 1.1vw, 14px)', color: 'rgba(230,195,110,0.82)', marginTop: 5, letterSpacing: '0.03em', fontFamily: "'Cinzel', serif" }}>
                   {locked ? 'Start here — learn your first words' : `${studiedWords} word${studiedWords === 1 ? '' : 's'} so far — discover more`}
                 </div>
               </>
@@ -352,7 +352,7 @@ export default function SkillRadarHome({
                 <span style={{ fontSize: '1.15em' }}>⚡</span>{' '}
                 Smart Train
                 {focusSkills.length === 2 && (
-                  <div style={{ fontSize: 'clamp(11px, 1.1vw, 14px)', color: 'rgba(200,160,80,0.55)', marginTop: 5, letterSpacing: '0.03em', fontFamily: "'Cinzel', serif" }}>
+                  <div style={{ fontSize: 'clamp(11px, 1.1vw, 14px)', color: 'rgba(230,195,110,0.82)', marginTop: 5, letterSpacing: '0.03em', fontFamily: "'Cinzel', serif" }}>
                     {`Focus: ${focusSkills[0][0].toUpperCase() + focusSkills[0].slice(1)} · ${focusSkills[1][0].toUpperCase() + focusSkills[1].slice(1)}`}
                   </div>
                 )}
@@ -364,7 +364,7 @@ export default function SkillRadarHome({
           {!locked && !canForge && (
             <p style={{
               fontSize: 'clamp(11px, 1.05vw, 13px)',
-              color: 'rgba(200,160,80,0.38)',
+              color: 'rgba(220,185,100,0.75)',
               fontFamily: "'Cinzel', serif",
               letterSpacing: '0.03em',
               margin: '0 0 clamp(10px, 1.4vw, 18px)',
@@ -380,7 +380,7 @@ export default function SkillRadarHome({
           {!locked && (
             <p style={{
               fontSize: 'clamp(10px, 1vw, 12px)',
-              color: 'rgba(200,160,80,0.32)',
+              color: 'rgba(220,185,100,0.65)',
               fontFamily: "'Cinzel', serif",
               letterSpacing: '0.04em',
               margin: '0 0 clamp(10px, 1.4vw, 18px)',
@@ -399,9 +399,9 @@ export default function SkillRadarHome({
                 width: '100%',
                 padding: 'clamp(10px, 1.2vw, 16px) clamp(14px, 1.8vw, 22px)',
                 borderRadius: 10,
-                border: '1px solid rgba(200,140,40,0.28)',
-                background: 'rgba(200,140,40,0.07)',
-                color: 'rgba(232,200,104,0.82)',
+                border: '1px solid rgba(210,155,50,0.55)',
+                background: 'rgba(200,140,40,0.12)',
+                color: 'rgba(240,210,110,0.95)',
                 fontFamily: "'Cinzel', serif",
                 fontSize: 'clamp(12px, 1.3vw, 18px)',
                 letterSpacing: '0.1em',
@@ -411,14 +411,14 @@ export default function SkillRadarHome({
                 transition: 'background 0.18s, border-color 0.18s, color 0.18s',
               }}
               onPointerEnter={e => {
-                e.currentTarget.style.background = 'rgba(200,140,40,0.14)';
-                e.currentTarget.style.borderColor = 'rgba(200,140,40,0.5)';
-                e.currentTarget.style.color = 'rgba(232,200,104,1)';
+                e.currentTarget.style.background = 'rgba(200,140,40,0.22)';
+                e.currentTarget.style.borderColor = 'rgba(230,175,60,0.80)';
+                e.currentTarget.style.color = '#fff';
               }}
               onPointerLeave={e => {
-                e.currentTarget.style.background = 'rgba(200,140,40,0.07)';
-                e.currentTarget.style.borderColor = 'rgba(200,140,40,0.28)';
-                e.currentTarget.style.color = 'rgba(232,200,104,0.82)';
+                e.currentTarget.style.background = 'rgba(200,140,40,0.12)';
+                e.currentTarget.style.borderColor = 'rgba(210,155,50,0.55)';
+                e.currentTarget.style.color = 'rgba(240,210,110,0.95)';
               }}
             >
               📖 Browse Vocabulary
@@ -451,10 +451,10 @@ export default function SkillRadarHome({
           {/* Streak Counter — below Browse Vocabulary */}
           {streak?.count > 0 && (
             <div style={{ marginTop: 'clamp(8px, 1vw, 14px)', textAlign: 'center' }}>
-              <span style={{ fontSize: 'clamp(10px, 1vw, 12px)', color: 'rgba(200,160,80,0.38)', fontFamily: "'Cinzel', serif", letterSpacing: '0.04em' }}>
-                Streak Counter:{' '}
+              <span style={{ fontSize: 'clamp(10px, 1vw, 12px)', color: 'rgba(215,180,100,0.72)', fontFamily: "'Cinzel', serif", letterSpacing: '0.04em' }}>
+                Streak:{' '}
               </span>
-              <span style={{ fontSize: 'clamp(10px, 1vw, 12px)', color: 'rgba(220,130,60,0.65)', fontFamily: "'Cinzel', serif", letterSpacing: '0.04em' }}>
+              <span style={{ fontSize: 'clamp(10px, 1vw, 12px)', color: 'rgba(245,165,80,0.95)', fontFamily: "'Cinzel', serif", letterSpacing: '0.04em' }}>
                 🔥 {streak.count} {streak.count === 1 ? 'day' : 'days'}
               </span>
             </div>
