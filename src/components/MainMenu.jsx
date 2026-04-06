@@ -399,12 +399,17 @@ export default function MainMenu({
   // ────────────────────────────────────────────────────────────────────────────
 
   // ── Full-screen institutional routes ──
+  const devUser = user?.email === 'alvaro.mieres@gmail.com';
+
   // Student with no class → StudentPortal (first-time enrollment)
   if (userRole === 'student' && !classId) {
     return (
       <StudentPortal
         user={user}
         onEnrolled={(id) => { onClassIdSet?.(id); }}
+        devUser={devUser}
+        userRole={userRole}
+        onRoleChange={onRoleChange}
       />
     );
   }
@@ -416,6 +421,9 @@ export default function MainMenu({
         user={user}
         onEnrolled={(id) => { onClassIdSet?.(id); setShowStudentPortal(false); }}
         onBack={() => setShowStudentPortal(false)}
+        devUser={devUser}
+        userRole={userRole}
+        onRoleChange={onRoleChange}
       />
     );
   }

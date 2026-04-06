@@ -1,7 +1,8 @@
 import React, { useState, useRef } from 'react';
 import { enrollByCode } from './JoinClass.jsx';
+import { setUserRole as setUserRoleInFirestore } from '../firebase.js';
 
-export default function StudentPortal({ user, onEnrolled }) {
+export default function StudentPortal({ user, onEnrolled, devUser = false, userRole, onRoleChange }) {
   const [code, setCode] = useState('');
   const [status, setStatus] = useState(null); // null | 'loading' | 'found' | 'not_found' | 'error' | 'joined'
   const [foundClassName, setFoundClassName] = useState('');
@@ -171,6 +172,43 @@ export default function StudentPortal({ user, onEnrolled }) {
         <p style={{ marginTop: 20, fontSize: 11, color: 'rgba(200,160,80,0.25)', textAlign: 'center', maxWidth: 280, lineHeight: 1.5 }}>
           Sign in with Google first so your progress is saved to your teacher's roster.
         </p>
+      )}
+
+      {/* Dev escape hatch — only visible to dev account */}
+      {devUser && (
+        <div style={{ marginTop: 32, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+          <button
+            onClick={() => {
+              onRoleChange?.(null);
+              if (user?.uid) setUserRoleInFirestore(user.uid, null, user.displayName || null).catch(() => {});
+            }}
+            style={{
+              background: 'none', border: 'none',
+              color: 'rgba(200,160,80,0.45)', fontFamily: "'Cinzel', serif",
+              fontSize: 12, letterSpacing: '0.06em', cursor: 'pointer', padding: '4px 8px',
+              transition: 'color 0.15s',
+            }}
+            onPointerEnter={e => { e.currentTarget.style.color = 'rgba(200,160,80,0.8)'; }}
+            onPointerLeave={e => { e.currentTarget.style.color = 'rgba(200,160,80,0.45)'; }}
+          >← Exit Student Portal</button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+            <span style={{ fontSize: '7px', color: 'rgba(80,55,30,0.4)', letterSpacing: '0.1em' }}>DEBUG ROLE:</span>
+            {['teacher', 'student', null].map(role => (
+              <button key={String(role)}
+                onClick={() => {
+                  onRoleChange?.(role);
+                  if (user?.uid) setUserRoleInFirestore(user.uid, role, user.displayName || null).catch(() => {});
+                }}
+                style={{
+                  fontSize: '7px', padding: '2px 6px', borderRadius: 4, cursor: 'pointer',
+                  background: userRole === role ? 'rgba(200,160,80,0.2)' : 'rgba(80,55,30,0.12)',
+                  border: `1px solid ${userRole === role ? 'rgba(200,160,80,0.4)' : 'rgba(80,55,30,0.2)'}`,
+                  color: userRole === role ? 'rgba(200,160,80,0.75)' : 'rgba(80,55,30,0.45)',
+                }}
+              >{role === null ? 'Customer' : role.charAt(0).toUpperCase() + role.slice(1)}</button>
+            ))}
+          </div>
+        </div>
       )}
     </div>
   );
