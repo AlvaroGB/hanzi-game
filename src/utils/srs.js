@@ -603,7 +603,7 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
         });
         return { ...s.v, _drillType: 'cloze', _sentence: sorted[0] };
       });
-      return { skill: 'recall', mode: 'cloze', cards };
+      return { skill: 'production', mode: 'cloze', cards };
     }
 
     case 'charMeaning': {
@@ -737,7 +737,7 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
         cards.push({ ...v, _drillType: 'context', _sentence: sentence, _correctMeaning: correctMeaning, _choices: [correctMeaning, ...distractors].sort(() => Math.random() - 0.5) });
       }
       if (cards.length === 0) return null;
-      return { skill: 'reading', mode: 'context', cards };
+      return { skill: 'production', mode: 'context', cards };
     }
 
     case 'collocation': {
@@ -762,7 +762,7 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
         cards.push({ ...correctVocab, _drillType: 'collocation', _sentence: { zh: pair.sentence.replace('\uff3f\uff3f', pair.correctHanzi), py: pair.pinyin, en: pair.english }, _blankSentence: pair.sentence, _correctHanzi: pair.correctHanzi, _correctMeaning: correctVocab.english, _note: pair.note, _options: options });
       }
       if (cards.length === 0) return null;
-      return { skill: 'recall', mode: 'collocation', cards };
+      return { skill: 'production', mode: 'collocation', cards };
     }
 
     case 'charDisc': {
@@ -807,7 +807,7 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
         if (rep) cards.push({ ...rep, _drillType: 'radicalQuiz', _radicalKey: radKey, _radicalDef: def, _studiedWithRadical: vocabList.slice().sort((a, b) => (a.hsk || 0) - (b.hsk || 0)) });
       }
       if (cards.length === 0) return null;
-      return { skill: 'reading', mode: 'radicalQuiz', cards };
+      return { skill: 'recall', mode: 'radicalQuiz', cards };
     }
 
     case 'wordFamily': {
