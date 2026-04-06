@@ -478,6 +478,7 @@ export default function SkillRadarHome({
                 🔥 {streak.count} {streak.count === 1 ? 'day' : 'days'}
               </span>
             </div>
+          )}
         </div>
 
       </div>
