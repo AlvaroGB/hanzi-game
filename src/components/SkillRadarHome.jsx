@@ -338,9 +338,21 @@ export default function SkillRadarHome({
               transition: 'transform 0.15s, box-shadow 0.15s',
               boxShadow: '0 2px 28px rgba(230,175,40,0.28), 0 0 0 1px rgba(200,140,30,0.15)',
             }}
+            onPointerEnter={e => {
+              e.currentTarget.style.background = 'linear-gradient(135deg, #4e2e0a, #311c08)';
+              e.currentTarget.style.borderColor = 'rgba(240,190,60,0.90)';
+              e.currentTarget.style.boxShadow = '0 4px 36px rgba(230,175,40,0.40), 0 0 0 1px rgba(210,155,40,0.22)';
+              e.currentTarget.style.color = '#fde97a';
+            }}
+            onPointerLeave={e => {
+              e.currentTarget.style.background = 'linear-gradient(135deg, #3d2408, #261508)';
+              e.currentTarget.style.borderColor = 'rgba(230,175,50,0.70)';
+              e.currentTarget.style.boxShadow = '0 2px 28px rgba(230,175,40,0.28), 0 0 0 1px rgba(200,140,30,0.15)';
+              e.currentTarget.style.color = '#f5d455';
+              e.currentTarget.style.transform = 'scale(1)';
+            }}
             onPointerDown={e => { e.currentTarget.style.transform = 'scale(0.97)'; }}
             onPointerUp={e => { e.currentTarget.style.transform = 'scale(1)'; }}
-            onPointerLeave={e => { e.currentTarget.style.transform = 'scale(1)'; }}
           >
             {noWords ? (
               <>
