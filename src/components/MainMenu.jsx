@@ -604,7 +604,7 @@ export default function MainMenu({
 
       {/* Guide overlay — 3 screens */}
       {howToPlayStep !== null && (() => {
-        const TOTAL = 3;
+        const TOTAL = 6;
         const step = Math.min(howToPlayStep, TOTAL - 1);
 
         const screenStyle = {
@@ -699,6 +699,138 @@ export default function MainMenu({
 
               {step === 2 && (
                 <>
+                  <h2 style={headStyle}>Not a phrasebook.<br />Not flashcards.</h2>
+                  {/* 6 skill dots arranged around a central hanzi */}
+                  <div style={{ position: 'relative', width: 180, height: 180, flexShrink: 0 }}>
+                    <div style={{
+                      position: 'absolute', top: '50%', left: '50%',
+                      transform: 'translate(-50%, -50%)',
+                      fontSize: 56, color: '#e8c868',
+                      fontFamily: "'Noto Serif SC', serif",
+                      textShadow: '0 0 32px rgba(232,200,104,0.35)',
+                      lineHeight: 1,
+                    }}>字</div>
+                    {[
+                      { label: 'Recall',      color: '#d4a030', angle: 270 },
+                      { label: 'Recognition', color: '#34d399', angle: 330 },
+                      { label: 'Listening',   color: '#38bdf8', angle: 30  },
+                      { label: 'Output',      color: '#f87171', angle: 90  },
+                      { label: 'Phonetics',   color: '#a78bfa', angle: 150 },
+                      { label: 'Writing',     color: '#fb923c', angle: 210 },
+                    ].map(s => {
+                      const rad = (s.angle * Math.PI) / 180;
+                      const r = 72;
+                      return (
+                        <div key={s.label} style={{
+                          position: 'absolute',
+                          top: '50%', left: '50%',
+                          transform: `translate(calc(-50% + ${Math.cos(rad) * r}px), calc(-50% + ${Math.sin(rad) * r}px))`,
+                          width: 28, height: 28, borderRadius: '50%',
+                          background: `${s.color}22`,
+                          border: `2px solid ${s.color}`,
+                          display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        }}>
+                          <span style={{ fontSize: 10, color: s.color, fontFamily: 'Cinzel, serif', letterSpacing: '0.03em' }}>{s.label.slice(0, 2)}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <p style={bodyStyle}>
+                    Most apps test you the same way, once. We track 6 dimensions of memory for every word — and surface the right one at the right moment.
+                  </p>
+                  <p style={{ ...bodyStyle, color: '#6a5a3a', marginTop: 10, fontSize: 'clamp(12px, 3vw, 14px)' }}>
+                    Your brain builds real connections, not rote answers.
+                  </p>
+                </>
+              )}
+
+              {step === 3 && (
+                <>
+                  <h2 style={headStyle}>Native voices.<br />Real strokes.<br />Actual context.</h2>
+                  <div style={{ display: 'flex', gap: 10, width: '100%', maxWidth: 320 }}>
+                    {[
+                      { icon: '🔊', label: 'Native audio',  desc: 'Studio-quality Mandarin for every word' },
+                      { icon: '筆', label: 'Stroke order',  desc: 'Animated stroke sequences, no shortcuts', hanzi: true },
+                      { icon: '句', label: 'Sentences',     desc: 'Real example sentences in full context', hanzi: true },
+                    ].map(f => (
+                      <div key={f.label} style={{
+                        flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center',
+                        gap: 6, padding: '12px 8px',
+                        background: 'rgba(200,160,80,0.05)',
+                        border: '1px solid rgba(200,160,80,0.18)',
+                        borderRadius: 12,
+                      }}>
+                        <span style={{
+                          fontSize: f.hanzi ? 22 : 20,
+                          fontFamily: f.hanzi ? "'Noto Serif SC', serif" : undefined,
+                          color: '#c8a050', lineHeight: 1,
+                        }}>{f.icon}</span>
+                        <span style={{ fontSize: 9, color: '#c8a050', letterSpacing: '0.07em', textTransform: 'uppercase', fontFamily: 'Cinzel, serif' }}>{f.label}</span>
+                        <span style={{ fontSize: 10, color: '#7a6a52', lineHeight: 1.4, textAlign: 'center' }}>{f.desc}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <p style={{ ...bodyStyle, marginTop: 4 }}>
+                    Nothing is generated or approximate — these are the words that matter, built properly.
+                  </p>
+                </>
+              )}
+
+              {step === 4 && (
+                <>
+                  <h2 style={headStyle}>Progress you can feel<br />in one session.</h2>
+                  <p style={bodyStyle}>
+                    Sessions are short by design. Each one ends with a moment — a word that clicked, a tone that finally made sense.
+                  </p>
+                  <p style={{ ...bodyStyle, color: '#6a5a3a', marginTop: 10, fontSize: 'clamp(12px, 3vw, 14px)' }}>
+                    The app remembers everything so you don't have to start over.
+                  </p>
+                  {canEndless ? (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setHowToPlayStep(null);
+                        const profile = computeSkillProfile(srsMap);
+                        const weakest = profile.weakestSkill;
+                        if (weakest === 'production' && canForge) {
+                          launchForge(3);
+                        } else if (weakest && weakest !== 'production') {
+                          launchVisions(weakest);
+                        } else {
+                          launchVisions(null);
+                        }
+                      }}
+                      style={{
+                        background: 'linear-gradient(135deg, rgba(200,160,80,0.2), rgba(200,160,80,0.1))',
+                        border: '1px solid rgba(200,160,80,0.5)',
+                        borderRadius: 14, color: '#e8c868',
+                        fontSize: 'clamp(16px, 4vw, 20px)',
+                        padding: 'clamp(14px, 3vw, 20px) clamp(28px, 6vw, 48px)',
+                        cursor: 'pointer', letterSpacing: '0.06em',
+                        fontFamily: 'Cinzel, serif',
+                        boxShadow: '0 0 28px rgba(200,160,80,0.15)',
+                      }}
+                    >
+                      Start now →
+                    </button>
+                  ) : (
+                    <button
+                      onClick={(e) => { e.stopPropagation(); setHowToPlayStep(null); }}
+                      style={{
+                        background: 'rgba(200,160,80,0.12)', border: '1px solid rgba(200,160,80,0.35)',
+                        borderRadius: 14, color: '#e8c868', fontSize: 'clamp(14px, 3.5vw, 18px)',
+                        padding: 'clamp(12px, 2.5vw, 16px) clamp(24px, 5vw, 40px)',
+                        cursor: 'pointer', letterSpacing: '0.05em', fontFamily: 'Cinzel, serif',
+                      }}
+                    >
+                      Start now →
+                    </button>
+                  )}
+                </>
+              )}
+
+              {step === 5 && (
+                <>
                   <h2 style={headStyle}>Your first 5 minutes.</h2>
                   <div style={{
                     width: '100%', maxWidth: 300,
@@ -770,7 +902,7 @@ export default function MainMenu({
             {/* Fixed nav bar — never scrolls away */}
             <div style={{ flexShrink: 0, width: '100%', display: 'flex', justifyContent: 'center', padding: '12px 20px', paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}
               onClick={e => e.stopPropagation()}>
-              {step < TOTAL - 1 && (
+              {step < TOTAL - 1 && step < 4 && (
                 <div className="flex items-center gap-3">
                   {step > 0 && (
                     <button onClick={() => setHowToPlayStep(step - 1)} className="text-xs px-4 py-2 rounded-lg" style={{ background: '#2a1a12', color: '#7a6a52', border: '1px solid #3a2a1a' }}>
@@ -778,11 +910,11 @@ export default function MainMenu({
                     </button>
                   )}
                   <button onClick={() => setHowToPlayStep(step + 1)} className="text-xs font-bold px-6 py-2 rounded-lg" style={{ background: '#c8a050', color: '#1a1208' }}>
-                    Show me how →
+                    {step <= 1 ? 'Show me how →' : 'Next →'}
                   </button>
                 </div>
               )}
-              {step === TOTAL - 1 && (
+              {(step === 4 || step === TOTAL - 1) && (
                 <button onClick={() => setHowToPlayStep(null)} className="text-[10px]" style={{ color: '#4a3a2a', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
                   Skip for now
                 </button>
