@@ -426,29 +426,6 @@ export default function SkillRadarHome({
           )}
 
           {/* ── Role-gated institutional links ── */}
-          {(INSTITUTIONAL_ENABLED || devUser) && (userRole === 'teacher' || devUser) && onTeacherDashboard && (
-            <button
-              onClick={onTeacherDashboard}
-              style={{
-                marginTop: 'clamp(10px, 1.2vw, 16px)',
-                background: 'none',
-                border: 'none',
-                color: 'rgba(200,160,80,0.38)',
-                fontFamily: "'Cinzel', serif",
-                fontSize: 'clamp(10px, 1vw, 12px)',
-                letterSpacing: '0.08em',
-                cursor: 'pointer',
-                padding: '4px 0',
-                textDecoration: 'none',
-                transition: 'color 0.15s',
-              }}
-              onPointerEnter={e => { e.currentTarget.style.color = 'rgba(200,160,80,0.7)'; }}
-              onPointerLeave={e => { e.currentTarget.style.color = 'rgba(200,160,80,0.38)'; }}
-            >
-              Teacher Dashboard
-            </button>
-          )}
-
           {(INSTITUTIONAL_ENABLED || devUser) && userRole === 'student' && onJoinClass && (
             <button
               onClick={onJoinClass}

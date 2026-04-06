@@ -124,6 +124,7 @@ export default function TeacherDashboard({ user, onBack }) {
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState(null);
   const [className, setClassName] = useState('My Class');
   const [copyToast, setCopyToast] = useState(false);
   const [updatingHsk, setUpdatingHsk] = useState(false);
@@ -135,7 +136,7 @@ export default function TeacherDashboard({ user, onBack }) {
     setLoading(true);
     try {
       // Find class owned by this teacher
-      const classQ = query(collection(db, 'classes'), where('ownerUid', '==', user.uid));
+      const classQ = query(collection(db, 'classes'), where('ownerId', '==', user.uid));
       const classSnap = await getDocs(classQ);
 
       if (classSnap.empty) {
@@ -195,10 +196,11 @@ export default function TeacherDashboard({ user, onBack }) {
   const handleCreateClass = async () => {
     if (!user?.uid || creating) return;
     setCreating(true);
+    setCreateError(null);
     try {
       const joinCode = generateJoinCode();
       const newClass = {
-        ownerUid: user.uid,
+        ownerId: user.uid,
         name: className.trim() || 'My Class',
         joinCode,
         hskLevel: 1,
@@ -209,6 +211,7 @@ export default function TeacherDashboard({ user, onBack }) {
       setStudents(DEMO_STUDENTS);
     } catch (err) {
       console.error('Create class error:', err);
+      setCreateError(err?.message || 'Failed to create class. Check your connection and try again.');
     }
     setCreating(false);
   };
@@ -332,6 +335,11 @@ export default function TeacherDashboard({ user, onBack }) {
               fontFamily: "'Cinzel', serif",
             }}
           >{creating ? 'Creating…' : 'Create Class'}</button>
+          {createError && (
+            <p style={{ margin: '10px 0 0', fontSize: 12, color: '#f87171', lineHeight: 1.5 }}>
+              ⚠ {createError}
+            </p>
+          )}
         </div>
       ) : (
         <>

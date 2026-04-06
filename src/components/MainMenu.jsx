@@ -623,37 +623,53 @@ export default function MainMenu({
           bottom: 0,
           left: 0,
           right: 0,
-          padding: '8px calc(12px + env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px))',
-          background: 'linear-gradient(to top, rgba(14,9,5,0.7) 0%, transparent 100%)',
+          padding: '10px calc(12px + env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px))',
+          background: 'linear-gradient(to top, rgba(14,9,5,0.85) 0%, transparent 100%)',
         }}
       >
-        <div className="flex flex-col items-center gap-0.5">
-          <p
-            style={{ fontSize: '9px', color: 'rgba(80,55,30,0.8)', letterSpacing: '0.1em', margin: 0, userSelect: 'none', WebkitUserSelect: 'none' }}
-            onMouseDown={startDevPress} onMouseUp={cancelDevPress} onMouseLeave={cancelDevPress}
-            onTouchStart={startDevPress} onTouchEnd={cancelDevPress} onTouchCancel={cancelDevPress}
-          >Accidental Learning • v0.7.2 • {BUILD_HASH}</p>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+          {/* Teacher Dashboard — only when role is teacher */}
+          {(INSTITUTIONAL_ENABLED || user?.email === 'alvaro.mieres@gmail.com') && userRole === 'teacher' && (
+            <button
+              onClick={() => setShowTeacherDashboard(true)}
+              style={{
+                background: 'none', border: 'none',
+                color: 'rgba(200,160,80,0.5)', fontFamily: "'Cinzel', serif",
+                fontSize: '11px', letterSpacing: '0.08em', cursor: 'pointer', padding: '2px 0',
+                transition: 'color 0.15s',
+              }}
+              onPointerEnter={e => { e.currentTarget.style.color = 'rgba(200,160,80,0.8)'; }}
+              onPointerLeave={e => { e.currentTarget.style.color = 'rgba(200,160,80,0.5)'; }}
+            >Teacher Dashboard</button>
+          )}
+
           <button
             onClick={() => setShowExternalLinkConfirm(true)}
             className="transition-all hover:opacity-90"
-            style={{ background: 'rgba(180,140,60,0.08)', border: '1px solid rgba(180,140,60,0.3)', borderRadius: 6, color: 'rgba(200,160,80,0.85)', fontSize: '11px', letterSpacing: '0.06em', cursor: 'pointer', padding: '4px 10px' }}
+            style={{ background: 'rgba(180,140,60,0.08)', border: '1px solid rgba(180,140,60,0.3)', borderRadius: 6, color: 'rgba(200,160,80,0.75)', fontSize: '11px', letterSpacing: '0.06em', cursor: 'pointer', padding: '4px 10px' }}
           >Support the Developer</button>
+
+          <p
+            style={{ fontSize: '8px', color: 'rgba(80,55,30,0.55)', letterSpacing: '0.1em', margin: 0, userSelect: 'none', WebkitUserSelect: 'none' }}
+            onMouseDown={startDevPress} onMouseUp={cancelDevPress} onMouseLeave={cancelDevPress}
+            onTouchStart={startDevPress} onTouchEnd={cancelDevPress} onTouchCancel={cancelDevPress}
+          >Accidental Learning • v0.7.2 • {BUILD_HASH}</p>
+
           {user?.email === 'alvaro.mieres@gmail.com' && (
-            <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 5 }}>
-              <span style={{ fontSize: '8px', color: 'rgba(80,55,30,0.5)', letterSpacing: '0.1em' }}>DEBUG ROLE:</span>
+            <div style={{ marginTop: 2, paddingTop: 6, borderTop: '1px solid rgba(80,55,30,0.2)', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
+              <span style={{ fontSize: '7px', color: 'rgba(80,55,30,0.4)', letterSpacing: '0.1em' }}>DEBUG ROLE:</span>
               {['teacher', 'student', null].map(role => (
                 <button key={String(role)}
                   onClick={() => {
-                    console.log('Role switch clicked:', role);
                     setUserRoleState(role);
                     setUserRole(user.uid, role, user.displayName || null)
                       .catch(err => console.error('[debug role] Firestore write failed:', err));
                   }}
                   style={{
-                    fontSize: '8px', padding: '2px 6px', borderRadius: 4, cursor: 'pointer',
-                    background: userRole === role ? 'rgba(200,160,80,0.2)' : 'rgba(80,55,30,0.15)',
-                    border: `1px solid ${userRole === role ? 'rgba(200,160,80,0.4)' : 'rgba(80,55,30,0.25)'}`,
-                    color: userRole === role ? 'rgba(200,160,80,0.8)' : 'rgba(80,55,30,0.5)',
+                    fontSize: '7px', padding: '2px 6px', borderRadius: 4, cursor: 'pointer',
+                    background: userRole === role ? 'rgba(200,160,80,0.2)' : 'rgba(80,55,30,0.12)',
+                    border: `1px solid ${userRole === role ? 'rgba(200,160,80,0.4)' : 'rgba(80,55,30,0.2)'}`,
+                    color: userRole === role ? 'rgba(200,160,80,0.75)' : 'rgba(80,55,30,0.45)',
                   }}
                 >{role === null ? 'Customer' : role.charAt(0).toUpperCase() + role.slice(1)}</button>
               ))}
