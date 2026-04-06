@@ -42,7 +42,7 @@ function dataPoints(profile) {
 
 /* ── Component ────────────────────────────────────────────── */
 export default function SkillRadarHome({
-  srsMap, studiedWords, dueCount, fontReady, streak,
+  srsMap, studiedWords, fontReady, streak, dailyProgress,
   onSmartTrain, onSkillTrain, onBack, onBrowseVocab,
   noWords,
 }) {
@@ -114,9 +114,9 @@ export default function SkillRadarHome({
         margin: '0 0 10px',
       }}>Skill Overview</p>
 
-      {/* Streak + Due badges */}
-      {((streak?.count > 0) || dueCount > 0) && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 'clamp(16px, 2.5vw, 28px)' }}>
+      {/* Streak + Daily Progress */}
+      {(streak?.count > 0 || dailyProgress?.minutes > 0) && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 'clamp(10px, 1.5vw, 18px)', flexWrap: 'wrap', justifyContent: 'center' }}>
           {streak?.count > 0 && (
             <span style={{
               background: 'rgba(200,100,30,0.12)',
@@ -128,19 +128,25 @@ export default function SkillRadarHome({
               letterSpacing: '0.04em',
             }}>🔥 {streak.count} {streak.count === 1 ? 'day' : 'days'}</span>
           )}
-          {dueCount > 0 && (
-            <span style={{
-              background: 'rgba(100,80,180,0.12)',
-              border: '1px solid rgba(100,80,180,0.25)',
-              borderRadius: 999,
-              padding: 'clamp(3px, 0.4vw, 6px) clamp(10px, 1.2vw, 20px)',
-              fontSize: 'clamp(12px, 1.3vw, 16px)',
-              color: '#9a88c8',
-              letterSpacing: '0.04em',
-            }}>⚡ {dueCount} due</span>
-          )}
         </div>
       )}
+      {/* Daily minutes progress */}
+      {(() => {
+        const GOAL = 10;
+        const mins = dailyProgress?.minutes || 0;
+        const pct = Math.min(mins / GOAL, 1);
+        const done = mins >= GOAL;
+        return (
+          <div style={{ marginBottom: 'clamp(12px, 2vw, 24px)', width: 'clamp(180px, 28vw, 280px)', textAlign: 'center' }}>
+            <div style={{ fontSize: 'clamp(11px, 1.1vw, 13px)', color: done ? '#7dd87d' : 'rgba(200,160,80,0.45)', fontFamily: "'Cinzel', serif", letterSpacing: '0.05em', marginBottom: 5 }}>
+              {done ? `✓ Today's goal reached` : `Today: ${mins} / ${GOAL} min`}
+            </div>
+            <div style={{ height: 3, borderRadius: 99, background: 'rgba(200,160,80,0.1)', overflow: 'hidden' }}>
+              <div style={{ height: '100%', width: `${pct * 100}%`, background: done ? '#4ade80' : 'rgba(200,160,80,0.55)', borderRadius: 99, transition: 'width 0.6s ease' }} />
+            </div>
+          </div>
+        );
+      })()}
 
       {/* ── Main body — flex-wrap gives free two-column at wide viewports ── */}
       {/* No JS breakpoint: row wraps to column automatically when viewport narrows */}
@@ -259,14 +265,20 @@ export default function SkillRadarHome({
                     >Add words first</text>
                   )}
 
-                  {/* Hover bubble — wide enough for "recognition" (longest label) */}
+                  {/* Hover bubble — wide enough for "Free Practice" label */}
                   {hov && !locked && (
-                    <rect x={x - 42} y={y - 22} width={84} height={46}
-                      rx={7}
-                      fill={`${color}12`}
-                      stroke={`${color}50`}
-                      strokeWidth={0.8}
-                    />
+                    <>
+                      <rect x={x - 46} y={y - 28} width={92} height={56}
+                        rx={7}
+                        fill={`${color}12`}
+                        stroke={`${color}50`}
+                        strokeWidth={0.8}
+                      />
+                      <text x={x} y={y - 20}
+                        textAnchor="middle" dominantBaseline="auto"
+                        style={{ fontFamily: "'Cinzel', serif", fontSize: 7.5, fill: `${color}99`, pointerEvents: 'none', letterSpacing: '0.04em' }}
+                      >Free Practice</text>
+                    </>
                   )}
 
                   {/* Hanzi */}
@@ -363,7 +375,7 @@ export default function SkillRadarHome({
                   <div style={{ fontSize: 'clamp(11px, 1.1vw, 14px)', color: 'rgba(200,160,80,0.55)', marginTop: 5, letterSpacing: '0.03em', fontFamily: "'Cinzel', serif" }}>
                     {FORGE_SKILLS.has(profile.weakestSkill)
                       ? `Focus: ${profile.weakestSkill} · sentence drills`
-                      : `Focus: ${profile.weakestSkill} · ${dueCount} card${dueCount !== 1 ? 's' : ''} due`
+                      : `Focus: ${profile.weakestSkill}`
                     }
                   </div>
                 )}
@@ -397,7 +409,7 @@ export default function SkillRadarHome({
               lineHeight: 1.6,
               textAlign: 'center',
             }}>
-              Or tap any skill on the chart<br />to focus on it directly.
+              Tap a skill on the chart<br />for free unlimited practice.
             </p>
           )}
 

@@ -38,7 +38,7 @@ import WritingQuizCard from './components/WritingQuizCard.jsx';
 import WordFamilyCard from './components/WordFamilyCard.jsx';
 import { findWordIndex, highlightWordInSentence } from './utils/highlightWord.js';
 import { SAVE_KEY, SAVE_VERSION, defaultStats, saveGame, loadGame, clearSave } from './utils/saveLoad.js';
-import { updateStreak } from './utils/streak.js';
+import { updateStreak, addDailyMinutes, DAILY_GOAL_MINUTES } from './utils/streak.js';
 import { HEIGHTMAP_STEP, generateHeightmap, getGroundY, seededRandom, generateStage } from './utils/stageGeneration.js';
 // Music assets — imported as Vite assets so they are bundled into dist/assets/
 // and cannot be lost from the working tree. Vite returns hashed URLs at build time.
@@ -3488,11 +3488,16 @@ export default function HanziSamurai() {
   const [visionsNewWordIntro, setVisionsNewWordIntro] = useState(null); // vocab obj when new-word intro overlay is active
   const [visionsNewWordIntroFading, setVisionsNewWordIntroFading] = useState(false); // true during fade-out animation
   const [visionsRecoveryCard, setVisionsRecoveryCard] = useState(null); // vocab obj when recovery interstitial is active
+  const [visionsIsFreePractice, setVisionsIsFreePractice] = useState(false); // true → free practice (no daily goal credit)
+  const [visionsCelebration, setVisionsCelebration] = useState(null); // '5连胜！' or null
+  const [visionsSkillFlash, setVisionsSkillFlash] = useState(null); // { skill } — brief skill-up indicator
   const [showModePicker, setShowModePicker] = useState(false); // home screen: inline mode picker under recommended card
   const visionsAutoPlayRef = useRef(-1);
   const visionsIntroShownRef = useRef(new Set()); // set of card indices that have already shown the new-word intro this session
   const streakUpdatedRef = useRef(false); // guard: only call updateStreak once per session
+  const visionsSessionStartRef = useRef(0); // timestamp when session started (for daily minutes tracking)
   const visionsCardStartRef = useRef(0);  // timestamp when current card was shown
+  const correctStreakRef = useRef(0); // consecutive correct answers for micro-celebration
   const ratingCountRef = useRef(0);
   const [visionsResponseMs, setVisionsResponseMs] = useState(null); // ms from card shown → flip (for speed indicator)
   const forgeExerciseStartRef = useRef(0);  // timestamp when current forge exercise was shown
@@ -3936,15 +3941,28 @@ export default function HanziSamurai() {
     return () => clearTimeout(timer);
   }, [visionsIndex, visionsCards, visionsDrillIntro, visionsSessionPlan, gameState]); // srsMap intentionally omitted
 
-  // Streak: call updateStreak once when a Visions session completes
+  // Streak + daily minutes: run once when a Visions session completes
   useEffect(() => {
     const done = visionsResults.length >= visionsCards.length && visionsCards.length > 0;
     if (done && !streakUpdatedRef.current) {
       streakUpdatedRef.current = true;
-      updateStreak();
+      // Only Smart Train sessions count toward streak + daily goal
+      if (!visionsIsFreePractice) {
+        updateStreak();
+        const elapsedMs = visionsSessionStartRef.current > 0 ? Date.now() - visionsSessionStartRef.current : 0;
+        if (elapsedMs > 10000) addDailyMinutes(elapsedMs / 60000); // ignore <10s (accidental)
+      }
     }
     if (!done) streakUpdatedRef.current = false;
-  }, [visionsResults.length, visionsCards.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [visionsResults.length, visionsCards.length, visionsIsFreePractice]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Track session start time and reset correct streak when a new session begins
+  useEffect(() => {
+    if (visionsResults.length === 0 && visionsCards.length > 0 && gameState === 'visions') {
+      visionsSessionStartRef.current = Date.now();
+      correctStreakRef.current = 0;
+    }
+  }, [visionsResults.length, visionsCards.length, gameState]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Detect when Zhi Mang Xing font is loaded to prevent flash of unstyled text
   useEffect(() => {
@@ -8759,6 +8777,7 @@ export default function HanziSamurai() {
         VOCAB_BY_ID={VOCAB_BY_ID}
         EXAMPLE_SENTENCES={EXAMPLE_SENTENCES}
         WORD_BREAKDOWN={WORD_BREAKDOWN}
+        setVisionsIsFreePractice={setVisionsIsFreePractice}
         setSentenceExercises={setSentenceExercises}
         setSentenceIndex={setSentenceIndex}
         setSentenceResults={setSentenceResults}
@@ -11835,6 +11854,15 @@ export default function HanziSamurai() {
         if (antVocab && newMap[antVocab.id]) {
           newMap[antVocab.id] = updateSrsSkill(newMap[antVocab.id], 'recall', rating, { isContext: false, responseTimeMs });
         }
+      } else if (drillType === 'synonym') {
+        // Synonym drill: update recognition for the shown word + recognition for the answer word
+        srsBefore = getSkillCard(entryBefore, 'recognition');
+        Object.assign(newMap, updateSrsSkillWithSiblings(newMap, currentCard.id, 'recognition', rating, { isContext: false, responseTimeMs }, ALL_VOCAB, HANZI_TO_IDS));
+        srsAfter = getSkillCard(newMap[currentCard.id], 'recognition');
+        const synVocab = currentCard._synonymVocab;
+        if (synVocab && newMap[synVocab.id]) {
+          newMap[synVocab.id] = updateSrsSkill(newMap[synVocab.id], 'recognition', rating, { isContext: false, responseTimeMs });
+        }
       } else if (drillType === 'charDisc') {
         // Character Discrimination: update recognition + track confusedWith on wrong answer
         srsBefore = getSkillCard(entryBefore, 'recognition');
@@ -11888,12 +11916,29 @@ export default function HanziSamurai() {
       if (rating >= 3) {
         Object.assign(newMap, applyCrossWordBonus(newMap, currentCard.id, rating, ANTONYM_MAP, SYNONYM_MAP, FAMILY_MAP));
       }
-      // Check if mastery level increased → trigger unlock animation
+      // Check if mastery level increased → trigger unlock animation + skill flash
       const masteryBefore = getDisplayMastery(entryBefore);
       const masteryAfter = getDisplayMastery(newMap[currentCard.id]);
       if (masteryAfter > masteryBefore && rating >= 4) {
         setVisionsUnlockAnim({ vocab: currentCard, mastery: masteryAfter });
         setTimeout(() => setVisionsUnlockAnim(null), 2800);
+      } else if (srsAfter && srsBefore && srsAfter.easeFactor > srsBefore.easeFactor && rating >= 4) {
+        // Skill improved without full mastery level — show subtle flash
+        setVisionsSkillFlash({ skill: skillKey });
+        setTimeout(() => setVisionsSkillFlash(null), 1500);
+      }
+      // Track consecutive correct answers → micro-celebration at 5 in a row
+      if (rating >= 3) {
+        correctStreakRef.current += 1;
+        if (correctStreakRef.current === 5) {
+          setVisionsCelebration('厉害！');
+          setTimeout(() => setVisionsCelebration(null), 1200);
+        } else if (correctStreakRef.current > 0 && correctStreakRef.current % 10 === 0) {
+          setVisionsCelebration('🔥 ' + correctStreakRef.current + '连胜');
+          setTimeout(() => setVisionsCelebration(null), 1400);
+        }
+      } else {
+        correctStreakRef.current = 0;
       }
       ratingCountRef.current += 1;
       if (ratingCountRef.current % 3 === 0) {
@@ -11901,9 +11946,24 @@ export default function HanziSamurai() {
       }
       setSrsMap(newMap);
       setVisionsResults(prev => [...prev, { vocabId: currentCard.id, rating, srsBefore, srsAfter, drillType }]);
+
+      // Never end on wrong: if this is the last card and it was a miss, silently add one easy card
+      let appendedRecovery = false;
+      if (visionsIndex >= visionsCards.length - 1 && rating < 3 && !currentCard._isRecovery) {
+        // Pick the highest-ease word in srsMap not already in this session
+        const sessionIds = new Set(visionsCards.map(c => c.id));
+        const easyPick = ALL_VOCAB
+          .filter(v => srsMap[v.id]?.lastSeen > 0 && !sessionIds.has(v.id))
+          .sort((a, b) => (srsMap[b.id]?.recognition?.easeFactor || 0) - (srsMap[a.id]?.recognition?.easeFactor || 0))[0];
+        if (easyPick) {
+          setVisionsCards(prev => [...prev, { ...easyPick, _isRecovery: true }]);
+          appendedRecovery = true;
+        }
+      }
+
       // Save on last card so progress survives if user closes before hitting "Back to Menu"
-      if (visionsIndex >= visionsCards.length - 1) saveGame(stageNum, newMap);
-      if (visionsIndex < visionsCards.length - 1) {
+      if (visionsIndex >= visionsCards.length - 1 && !appendedRecovery) saveGame(stageNum, newMap);
+      if (appendedRecovery || visionsIndex < visionsCards.length - 1) {
         setVisionsTransitioning(true);
         visionsAutoPlayRef.current = -1;
         const nextIdx = visionsIndex + 1;
@@ -12040,7 +12100,7 @@ export default function HanziSamurai() {
         { id: 'recognition', icon: '👁️', title: 'Recognition', chineseLabel: '识别', desc: 'Hanzi → Pinyin + English', gradient: 'from-indigo-950/60 to-stone-950', skillKey: 'recognition', accentColor: 'rgba(99,102,241,0.8)', borderColor: 'rgba(99,102,241,0.2)' },
         { id: 'listening', icon: '🎧', title: 'Listening', chineseLabel: '听力', desc: 'Audio → Full Card', gradient: 'from-purple-950/60 to-stone-950', skillKey: 'listening', accentColor: 'rgba(168,85,247,0.8)', borderColor: 'rgba(168,85,247,0.2)' },
       ];
-      const modeDescs = { activeRecall: 'Active Recall', recognition: 'Recognition', listening: 'Listening', phonetics: 'Phonetics', charDisc: 'Spot the Diff', measureWord: 'Measure Word', antonym: 'Antonym', cloze: 'Cloze', charMeaning: 'Char Meaning', grammar: 'Grammar', radicalQuiz: 'Components', context: 'In Context', collocation: 'Collocation', writing: 'Writing', wordFamily: 'Word Family' };
+      const modeDescs = { activeRecall: 'Active Recall', recognition: 'Recognition', listening: 'Listening', phonetics: 'Phonetics', charDisc: 'Spot the Diff', measureWord: 'Measure Word', antonym: 'Antonym', synonym: 'Short ↔ Long', cloze: 'Cloze', charMeaning: 'Char Meaning', grammar: 'Grammar', radicalQuiz: 'Components', context: 'In Context', collocation: 'Collocation', writing: 'Writing', wordFamily: 'Word Family' };
       return (
         <div className="w-screen flex flex-col relative overflow-hidden" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh', background: '#0f0a06', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
           <style>{`
@@ -12969,6 +13029,37 @@ export default function HanziSamurai() {
           {backEnrichment}
         </div>
       );
+    } else if (visionsMode === 'synonym') {
+      // Synonym drill: short ↔ long form pairs (the "Mutant" concept)
+      const synVocab = currentVocab._synonymVocab;
+      const isLongToShort = currentVocab._synonymDir === 'longToShort';
+      const promptLabel = isLongToShort ? 'What is the shorter form?' : 'What is the fuller form?';
+      const synHanziSize = synVocab && synVocab.hanzi?.length <= 2 ? 'text-3xl md:text-5xl lg:text-6xl xl:text-7xl' : 'text-2xl md:text-4xl lg:text-5xl xl:text-6xl';
+      frontContent = (
+        <div className="text-center px-6 relative w-full h-full flex flex-col items-center justify-center">
+          {frontBadges}
+          <p className="text-xs md:text-sm lg:text-base mb-3 uppercase tracking-widest" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif", opacity: 0.7 }}>{promptLabel}</p>
+          <p className={`${hanziSizeClass} font-bold mb-1`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
+          <p className="text-base md:text-lg lg:text-xl xl:text-2xl font-medium" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
+          <p className="text-sm md:text-base lg:text-lg xl:text-xl" style={{ color: '#f0e6d3' }}>{currentVocab.english}</p>
+        </div>
+      );
+      backContent = (
+        <div className="text-center w-full h-full flex flex-col items-center visions-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
+          {frontBadges}
+          <p className="text-lg md:text-xl font-bold mb-1" style={{ fontFamily: "'Noto Serif SC', serif", color: 'rgba(240,230,211,0.4)' }}>{currentVocab.hanzi}</p>
+          <p className="text-xs mb-3" style={{ color: 'rgba(240,230,211,0.3)' }}>{currentVocab.english?.split(/[,;]/)[0]}</p>
+          <p className="text-xs uppercase tracking-widest mb-2" style={{ color: 'rgba(240,230,211,0.3)', fontFamily: "'Cinzel', serif" }}>{isLongToShort ? 'shorter form' : 'fuller form'}</p>
+          {synVocab && (
+            <div className="bg-amber-900/20 border border-amber-600/30 rounded-xl px-5 py-3 mb-3">
+              <p className={`${synHanziSize} font-bold mb-1`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#fbbf24' }}>{synVocab.hanzi}</p>
+              <p className="text-base md:text-lg lg:text-xl xl:text-2xl" style={{ color: 'rgba(251,191,36,0.7)' }}>{synVocab.pinyin}</p>
+              <p className="text-sm" style={{ color: 'rgba(240,230,211,0.6)' }}>{synVocab.english}</p>
+            </div>
+          )}
+          {backEnrichment}
+        </div>
+      );
     } else if (visionsMode === 'cloze') {
       // Sentence Cloze drill: fill in the blank
       const sentence = currentVocab._sentence;
@@ -13163,7 +13254,7 @@ export default function HanziSamurai() {
               <div className="flex items-center gap-2.5">
                 <span className="text-lg md:text-xl lg:text-2xl">👁️</span>
                 <span className="text-sm md:text-base lg:text-xl xl:text-2xl font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: 'rgb(167,139,250)' }}>
-                  {visionsMode === 'activeRecall' ? 'Active Recall' : visionsMode === 'recognition' ? 'Recognition' : visionsMode === 'cloze' ? 'Sentence Cloze' : visionsMode === 'charMeaning' ? 'Char Meaning' : visionsMode === 'measureWord' ? 'Measure Word' : visionsMode === 'antonym' ? 'Antonym' : visionsMode === 'grammar' ? 'Grammar' : visionsMode === 'phonetics' ? 'Phonetics' : visionsMode === 'charDisc' ? 'Spot Difference' : visionsMode === 'radicalQuiz' ? 'Components' : visionsMode === 'context' ? 'In Context' : visionsMode === 'collocation' ? 'Collocation' : visionsMode === 'writing' ? 'Writing' : 'Listening'}
+                  {visionsMode === 'activeRecall' ? 'Active Recall' : visionsMode === 'recognition' ? 'Recognition' : visionsMode === 'cloze' ? 'Sentence Cloze' : visionsMode === 'charMeaning' ? 'Char Meaning' : visionsMode === 'measureWord' ? 'Measure Word' : visionsMode === 'antonym' ? 'Antonym' : visionsMode === 'synonym' ? 'Short ↔ Long' : visionsMode === 'grammar' ? 'Grammar' : visionsMode === 'phonetics' ? 'Phonetics' : visionsMode === 'charDisc' ? 'Spot Difference' : visionsMode === 'radicalQuiz' ? 'Components' : visionsMode === 'context' ? 'In Context' : visionsMode === 'collocation' ? 'Collocation' : visionsMode === 'writing' ? 'Writing' : 'Listening'}
                 </span>
                 <span className="text-xs md:text-sm lg:text-base font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(167,139,250,0.12)', color: 'rgba(167,139,250,0.8)' }}>
                   {batchAnswered}/{batchTotal}

@@ -1,16 +1,16 @@
 /* global __BUILD_HASH__ */
 import React, { useState, useRef } from 'react';
-import { ALL_VOCAB, HANZI_TO_IDS } from '../constants/vocabData.js';
+import { ALL_VOCAB, HANZI_TO_IDS, SYNONYM_MAP } from '../constants/vocabData.js';
 import PARTICLE_GRAMMAR from '../constants/particleGrammar.js';
 import PREPOSITION_GRAMMAR from '../constants/prepositionGrammar.js';
 import HSK_GRAMMAR from '../constants/hskGrammar.js';
-import { selectStageSkills, selectVisionsCardsMulti, selectFocusedSession, getEnabledHskLevels, getMaxHsk, computeSkillProfile } from '../utils/srs.js';
+import { selectStageSkills, selectVisionsCardsMulti, selectFocusedSession, selectFreePractice, findMemoryMomentCard, getEnabledHskLevels, getMaxHsk, computeSkillProfile } from '../utils/srs.js';
 import { getTonePairs, getSoundConfusionPairs } from '../utils/phoneticPairs.js';
 import { RADICAL_DEFS, getRadicalsForChar } from '../constants/radicals.js';
 import { CONFUSABLE_MAP } from '../constants/confusables.js';
 import { selectSentenceExercises } from '../constants/sentenceForge.js';
 import { loadGame, saveGame, clearSave, defaultStats } from '../utils/saveLoad.js';
-import { getStreak } from '../utils/streak.js';
+import { getStreak, getDailyProgress } from '../utils/streak.js';
 import AudioSystem from '../systems/AudioSystem.js';
 import SkillRadarHome from './SkillRadarHome.jsx';
 import WordDiscovery from './WordDiscovery.jsx';
@@ -46,6 +46,7 @@ export default function MainMenu({
   tryFullscreen,
   signInWithGoogle, signOutUser, deleteUserData,
   NOUN_MW, MW_DEFS, ANTONYM_MAP, VOCAB_BY_ID, EXAMPLE_SENTENCES, WORD_BREAKDOWN,
+  setVisionsIsFreePractice,
   // ── Forge launch setters ──
   setSentenceExercises, setSentenceIndex, setSentenceResults, setSentenceForgeMode,
   setSentenceAnswer, setSentenceFeedback, setOrderingPlaced,
@@ -60,12 +61,7 @@ export default function MainMenu({
 
   // ── Retention loop ──
   const streak = getStreak();
-  const _now = Date.now();
-  const CORE_SKILLS = ['recall', 'recognition', 'listening', 'production', 'phonetics'];
-  const dueCount = Object.values(srsMap).filter(card =>
-    card?.lastSeen > 0 &&
-    CORE_SKILLS.some(s => card[s]?.lastSeen > 0 && card[s]?.nextReview <= _now)
-  ).length;
+  const dailyProgress = getDailyProgress();
   const canForge = studiedWords >= 50;
 
   // Menu action with auto-fullscreen (passes through arguments)
@@ -100,7 +96,7 @@ export default function MainMenu({
   // skillFilter = skill → focused session (selectFocusedSession)
   const launchVisions = (skillFilter = null) => {
     const drillData = {
-      nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP,
+      nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, synonymMap: SYNONYM_MAP,
       vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN,
       phoneticsUnlocked: true,
       tonePairs: getTonePairs(VOCAB_BY_ID),
@@ -110,14 +106,16 @@ export default function MainMenu({
       confusableMap: CONFUSABLE_MAP,
     };
 
+    const SESSION_CAP = 20; // Smart Train sessions: 20 cards max
+
     let batches;
     if (skillFilter) {
       // Focused session: build drills exclusively for this skill
-      const result = selectFocusedSession(skillFilter, ALL_VOCAB, srsMap, 45, drillData);
+      const result = selectFocusedSession(skillFilter, ALL_VOCAB, srsMap, SESSION_CAP, drillData);
       batches = result.batches || [];
     } else {
       // Smart mix: full cross-skill selection with grammar injection
-      const result = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, drillData);
+      const result = selectVisionsCardsMulti(ALL_VOCAB, srsMap, SESSION_CAP, null, drillData);
       batches = injectGrammarBatch(result.batches || [], studiedWords);
     }
 
@@ -138,6 +136,18 @@ export default function MainMenu({
       allCards.push(...b.cards);
       idx += b.cards.length;
     }
+
+    // 1-in-20 sessions: prepend a memory moment card (no SRS update, just a reveal)
+    if (Math.random() < 0.05 && studiedWords >= 10) {
+      const moment = findMemoryMomentCard(ALL_VOCAB, srsMap);
+      if (moment) {
+        allCards.unshift(moment);
+        // Shift all batch startIdx by 1
+        boundaries.forEach(b => { b.startIdx += 1; });
+        boundaries.unshift({ startIdx: 0, mode: 'memoryMoment', skill: 'recognition', count: 1 });
+      }
+    }
+
     setVisionsSmartMix(true);
     setVisionsBatches(boundaries);
     setVisionsBatchIndex(0);
@@ -150,7 +160,35 @@ export default function MainMenu({
     setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false);
     setVisionsUnlockAnim(null);
     setVisionsDrillIntro(null);
-    setVisionsSessionPlan(false); // session plan removed
+    setVisionsSessionPlan(false);
+    setVisionsIsFreePractice(false);
+    visionsAutoPlayRef.current = -1;
+    visionsCardStartRef.current = Date.now();
+    setGameState('visions');
+    return true;
+  };
+
+  // ── Free Practice: uncapped random drill for a specific skill ──────────
+  // Tapping a radar vertex launches this. Does NOT count toward daily goal.
+  const launchFreePractice = (skill) => {
+    const result = selectFreePractice(skill, ALL_VOCAB, srsMap, 100);
+    if (!result.batches || result.batches.length === 0) return false;
+    const [batch] = result.batches;
+    const boundaries = [{ startIdx: 0, mode: batch.mode, skill: batch.skill, count: batch.cards.length }];
+    setVisionsSmartMix(false);
+    setVisionsBatches(boundaries);
+    setVisionsBatchIndex(0);
+    setVisionsMode(batch.mode);
+    setVisionsCards(batch.cards);
+    setVisionsIndex(0);
+    setVisionsFlipped(false);
+    setVisionsTransitioning(false);
+    setVisionsResults([]);
+    setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false);
+    setVisionsUnlockAnim(null);
+    setVisionsDrillIntro(null);
+    setVisionsSessionPlan(false);
+    setVisionsIsFreePractice(true);
     visionsAutoPlayRef.current = -1;
     visionsCardStartRef.current = Date.now();
     setGameState('visions');
@@ -373,9 +411,9 @@ export default function MainMenu({
         <SkillRadarHome
           srsMap={srsMap}
           studiedWords={studiedWords}
-          dueCount={dueCount}
           fontReady={fontReady}
           streak={streak}
+          dailyProgress={dailyProgress}
           onSmartTrain={menuAction(() => {
             // 0 words → open discovery flow instead of drilling
             if (studiedWords === 0) { setShowDiscovery(true); return; }
@@ -394,15 +432,15 @@ export default function MainMenu({
             // 0 words → open discovery so user has something to train
             if (studiedWords === 0) { setShowDiscovery(true); return; }
             // Production skill → Forge sentence drills (the right tool for output practice).
-            // Every other skill → focused Visions session for that skill.
+            // Every other skill → free practice (uncapped, random, no daily goal tracking).
             if (skillName === 'production') {
               if (canForge) {
                 launchForge(2);
               } else {
-                launchVisions('recall'); // not enough vocab for Forge → recall drills
+                launchFreePractice('recall'); // not enough vocab for Forge → recall drills
               }
             } else {
-              launchVisions(skillName);
+              launchFreePractice(skillName);
             }
           })}
           noWords={studiedWords === 0}

@@ -46,3 +46,34 @@ export const updateStreak = () => {
   try { localStorage.setItem(STREAK_KEY, JSON.stringify(updated)); } catch {}
   return updated;
 };
+
+// ── Daily minutes goal ─────────────────────────────────────────────────────
+const DAILY_KEY = 'hanziSamurai_daily';
+export const DAILY_GOAL_MINUTES = 10;
+
+/** Returns today's studied minutes: { date, minutes } */
+export const getDailyProgress = () => {
+  try {
+    const raw = localStorage.getItem(DAILY_KEY);
+    if (!raw) return { date: null, minutes: 0 };
+    const parsed = JSON.parse(raw);
+    const today = toDateStr();
+    if (parsed.date !== today) return { date: today, minutes: 0 };
+    return parsed;
+  } catch {
+    return { date: null, minutes: 0 };
+  }
+};
+
+/**
+ * Adds minutes to today's total. Not idempotent — call once per session.
+ * Only call for Smart Train sessions (not Free Practice).
+ * Returns the updated progress object.
+ */
+export const addDailyMinutes = (minutes) => {
+  const today = toDateStr();
+  const current = getDailyProgress();
+  const updated = { date: today, minutes: Math.round((current.minutes || 0) + minutes) };
+  try { localStorage.setItem(DAILY_KEY, JSON.stringify(updated)); } catch {}
+  return updated;
+};
