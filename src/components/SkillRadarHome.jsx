@@ -93,7 +93,7 @@ export default function SkillRadarHome({
       background: 'radial-gradient(ellipse at 50% 20%, #1f1510 0%, #0e0905 60%)',
       color: '#e8c868',
       fontFamily: "'Cinzel', serif",
-      padding: 'clamp(8px, 2vw, 32px) clamp(12px, 3vw, 48px)',
+      padding: 'clamp(8px, 2vw, 48px) clamp(12px, 3vw, 64px)',
       boxSizing: 'border-box',
       overflow: 'hidden',
     }}>
@@ -102,7 +102,7 @@ export default function SkillRadarHome({
       {fontReady && (
         <h1 style={{
           fontFamily: '"Cinzel", serif',
-          fontSize: 'clamp(2.8rem, 7vw, 4.8rem)',
+          fontSize: 'clamp(2.8rem, 7vw, 6.5rem)',
           lineHeight: 1.05,
           color: '#e8c868',
           textShadow: '0 0 28px rgba(200,160,40,0.8), 0 0 56px rgba(200,160,40,0.35), 0 2px 6px rgba(0,0,0,0.9)',
@@ -142,16 +142,16 @@ export default function SkillRadarHome({
         flexWrap: 'wrap',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: 'clamp(0px, 4vw, 72px)',
+        gap: 'clamp(0px, 5vw, 112px)',
         width: '100%',
-        maxWidth: 1080,
+        maxWidth: 1400,
       }}>
 
         {/* ── Interactive Radar ── */}
-        {/* clamp width: fills narrow viewports, caps at 560px on wide */}
+        {/* clamp width: fills narrow viewports, grows to 700px on wide */}
         <div style={{
           position: 'relative',
-          width: 'clamp(260px, min(80vw, 56vh), 560px)',
+          width: 'clamp(260px, min(84vw, 62vh), 700px)',
           flexShrink: 0,
         }}>
           <svg
@@ -312,7 +312,7 @@ export default function SkillRadarHome({
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          width: 'clamp(260px, 30vw, 400px)',
+          width: 'clamp(260px, 34vw, 520px)',
           paddingTop: 8,
         }}>
           {/* Smart Train / Discover Words button — always enabled */}
@@ -327,7 +327,7 @@ export default function SkillRadarHome({
               background: 'linear-gradient(135deg, #2d1a06, #1a0d03)',
               color: '#e8c868',
               fontFamily: "'Cinzel', serif",
-              fontSize: 'clamp(15px, 1.6vw, 22px)',
+              fontSize: 'clamp(15px, 1.8vw, 28px)',
               letterSpacing: '0.07em',
               cursor: 'pointer',
               textAlign: 'center',
@@ -403,7 +403,7 @@ export default function SkillRadarHome({
                 background: 'rgba(200,140,40,0.07)',
                 color: 'rgba(232,200,104,0.82)',
                 fontFamily: "'Cinzel', serif",
-                fontSize: 'clamp(12px, 1.2vw, 15px)',
+                fontSize: 'clamp(12px, 1.3vw, 18px)',
                 letterSpacing: '0.1em',
                 cursor: 'pointer',
                 outline: 'none',

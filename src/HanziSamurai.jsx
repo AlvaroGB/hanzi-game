@@ -8826,6 +8826,7 @@ export default function HanziSamurai() {
         dailyGoalMinutes={dailyGoalMinutes}
         setDailyGoalMinutes={(v) => { setDailyGoalMinutes(v); try { localStorage.setItem('hanzi_daily_goal_minutes', String(v)); } catch {} }}
         userRole={userRole}
+        onRoleChange={handleSetUserRole}
         classId={classId}
         onClassIdSet={handleSetClassId}
       />

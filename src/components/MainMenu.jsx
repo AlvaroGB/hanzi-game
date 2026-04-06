@@ -61,6 +61,7 @@ export default function MainMenu({
   dailyGoalMinutes, setDailyGoalMinutes,
   // ── Institutional ──
   userRole: userRoleProp,
+  onRoleChange,
   classId,
   onClassIdSet,
 }) {
@@ -432,7 +433,7 @@ export default function MainMenu({
   }
 
   return (
-    <div className="w-screen min-h-[100dvh] relative overflow-x-hidden"
+    <div className="w-screen h-[100dvh] relative overflow-hidden"
       style={{ background: '#0e0905' }}
       onClick={tryFullscreen}>
 
@@ -562,9 +563,6 @@ export default function MainMenu({
           devUser={user?.email === 'alvaro.mieres@gmail.com'}
         />
 
-        {/* Bottom spacer — keeps content above the fixed footer bar */}
-        <div style={{ height: 'calc(52px + env(safe-area-inset-bottom, 0px))' }} />
-
         {/* ── JoinClass modal (legacy — shown when showJoinClass) ── */}
         {showJoinClass && (
           <JoinClass
@@ -661,7 +659,7 @@ export default function MainMenu({
               {['teacher', 'student', null].map(role => (
                 <button key={String(role)}
                   onClick={() => {
-                    setUserRoleState(role);
+                    onRoleChange?.(role);
                     setUserRole(user.uid, role, user.displayName || null)
                       .catch(err => console.error('[debug role] Firestore write failed:', err));
                   }}
