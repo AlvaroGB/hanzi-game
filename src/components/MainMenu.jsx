@@ -574,8 +574,9 @@ export default function MainMenu({
               {['teacher', 'student', null].map(role => (
                 <button key={String(role)}
                   onClick={() => {
-                    setUserRole(user.uid, role, user.displayName || null);
                     setUserRoleState(role);
+                    setUserRole(user.uid, role, user.displayName || null)
+                      .catch(err => console.error('[debug role] Firestore write failed:', err));
                   }}
                   style={{
                     fontSize: '8px', padding: '2px 6px', borderRadius: 4, cursor: 'pointer',
@@ -620,16 +621,15 @@ export default function MainMenu({
 
         return (
           <div
-            className="absolute inset-0 z-50 flex flex-col items-center justify-between overflow-y-auto"
             style={{
+              position: 'fixed', inset: 0, zIndex: 50,
+              display: 'flex', flexDirection: 'column', alignItems: 'center',
               background: 'rgba(10,7,4,0.92)', backdropFilter: 'blur(8px)',
-              padding: 'clamp(16px, 4vw, 40px) clamp(20px, 5vw, 48px) calc(clamp(20px, 4vw, 36px) + env(safe-area-inset-bottom, 0px))',
-              boxSizing: 'border-box',
             }}
             onClick={() => step < TOTAL - 1 ? setHowToPlayStep(step + 1) : setHowToPlayStep(null)}
           >
             {/* Progress dots */}
-            <div className="flex gap-2">
+            <div className="flex gap-2" style={{ flexShrink: 0, paddingTop: 'clamp(16px, 4vw, 32px)' }}>
               {Array.from({ length: TOTAL }).map((_, i) => (
                 <div key={i} className="rounded-full transition-all" style={{
                   width: i === step ? 20 : 7, height: 7,
@@ -638,7 +638,8 @@ export default function MainMenu({
               ))}
             </div>
 
-            {/* Screen content */}
+            {/* Scrollable content zone */}
+            <div style={{ flex: 1, overflowY: 'auto', width: '100%', display: 'flex', justifyContent: 'center', padding: '16px clamp(20px, 5vw, 48px)' }}>
             <div style={screenStyle} onClick={e => e.stopPropagation()}>
               {step === 0 && (
                 <>
@@ -673,13 +674,13 @@ export default function MainMenu({
                     ].map(s => (
                       <div key={s.label} style={{
                         display: 'flex', flexDirection: 'column', alignItems: 'center',
-                        gap: 4, padding: '8px 4px',
-                        borderRadius: 10,
+                        gap: 3, padding: '6px 4px',
+                        borderRadius: 8,
                         background: `${s.color}0e`,
                         border: `1px solid ${s.color}30`,
                       }}>
-                        <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 22, color: s.color }}>{s.hanzi}</span>
-                        <span style={{ fontSize: 9, color: s.color, letterSpacing: '0.06em', textTransform: 'uppercase', fontFamily: 'Cinzel, serif' }}>{s.label}</span>
+                        <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 18, color: s.color }}>{s.hanzi}</span>
+                        <span style={{ fontSize: 8, color: s.color, letterSpacing: '0.05em', textTransform: 'uppercase', fontFamily: 'Cinzel, serif' }}>{s.label}</span>
                       </div>
                     ))}
                   </div>
@@ -760,25 +761,29 @@ export default function MainMenu({
                 </>
               )}
             </div>
+            </div>{/* end scrollable zone */}
 
-            {/* Navigation */}
-            {step < TOTAL - 1 && (
-              <div className="flex items-center gap-3" onClick={e => e.stopPropagation()}>
-                {step > 0 && (
-                  <button onClick={() => setHowToPlayStep(step - 1)} className="text-xs px-4 py-2 rounded-lg" style={{ background: '#2a1a12', color: '#7a6a52', border: '1px solid #3a2a1a' }}>
-                    ← Back
+            {/* Fixed nav bar — never scrolls away */}
+            <div style={{ flexShrink: 0, width: '100%', display: 'flex', justifyContent: 'center', padding: '12px 20px', paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}
+              onClick={e => e.stopPropagation()}>
+              {step < TOTAL - 1 && (
+                <div className="flex items-center gap-3">
+                  {step > 0 && (
+                    <button onClick={() => setHowToPlayStep(step - 1)} className="text-xs px-4 py-2 rounded-lg" style={{ background: '#2a1a12', color: '#7a6a52', border: '1px solid #3a2a1a' }}>
+                      ← Back
+                    </button>
+                  )}
+                  <button onClick={() => setHowToPlayStep(step + 1)} className="text-xs font-bold px-6 py-2 rounded-lg" style={{ background: '#c8a050', color: '#1a1208' }}>
+                    Show me how →
                   </button>
-                )}
-                <button onClick={() => setHowToPlayStep(step + 1)} className="text-xs font-bold px-6 py-2 rounded-lg" style={{ background: '#c8a050', color: '#1a1208' }}>
-                  Show me how →
+                </div>
+              )}
+              {step === TOTAL - 1 && (
+                <button onClick={() => setHowToPlayStep(null)} className="text-[10px]" style={{ color: '#4a3a2a', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
+                  Skip for now
                 </button>
-              </div>
-            )}
-            {step === TOTAL - 1 && (
-              <button onClick={() => setHowToPlayStep(null)} className="text-[10px]" style={{ color: '#4a3a2a', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
-                Skip for now
-              </button>
-            )}
+              )}
+            </div>
           </div>
         );
       })()}

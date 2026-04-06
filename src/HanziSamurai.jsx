@@ -13119,7 +13119,7 @@ export default function HanziSamurai() {
       frontContent = (
         <div className="text-center px-6 relative w-full h-full flex flex-col items-center justify-center">
           <div className="absolute top-3 left-4">
-            <span className="bg-stone-800/70 text-stone-300 text-[9px] md:text-[10px] px-1.5 py-0.5 rounded-full tracking-wider" style={{ fontFamily: "'Cinzel', serif" }}>
+            <span className={`${hskBadgeClass[currentVocab?.hsk] || 'bg-stone-800/70 text-stone-300'} text-[9px] md:text-[10px] px-1.5 py-0.5 rounded-full tracking-wider`} style={{ fontFamily: "'Cinzel', serif" }}>
               {enrichment.hskLabel}
             </span>
           </div>
@@ -13141,9 +13141,11 @@ export default function HanziSamurai() {
             {frontBadges}
             {/* Pinyin — the "answer" to a listening drill */}
             <p className="text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-medium mb-2" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
-            <p className="text-stone-500 text-[10px] uppercase tracking-widest mb-5">
-              {homophones.length > 1 ? `${homophones.length} matches — all correct` : 'your vocab'}
-            </p>
+            {homophones.length > 1 && (
+              <p className="text-stone-500 text-[10px] uppercase tracking-widest mb-5">
+                {homophones.length} matches — all correct
+              </p>
+            )}
             {/* All studied homophones */}
             <div className="flex flex-wrap justify-center gap-3 px-4 w-full">
               {homophones.map(v => {
