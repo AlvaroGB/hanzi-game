@@ -71,6 +71,12 @@ export default function SkillRadarHome({
   const pts      = dataPoints(locked ? {} : profile);
   const polyStr = pts.map(p => `${p.x},${p.y}`).join(' ');
 
+  // Always pick the 2 weakest skills for the Smart Train focus label
+  const focusSkills = useMemo(() => {
+    if (locked) return [];
+    return SKILLS.slice().sort((a, b) => (profile[a] || 0) - (profile[b] || 0)).slice(0, 2);
+  }, [profile, locked]);
+
   return (
     <div style={{
       minHeight: '100dvh',
@@ -105,14 +111,6 @@ export default function SkillRadarHome({
 
       <div style={{ width: 'clamp(80px, 12vw, 140px)', height: 1, background: 'rgba(200,140,40,0.2)', margin: '8px auto 6px' }} />
 
-      <p style={{
-        fontFamily: '"Cinzel", serif',
-        fontSize: 'clamp(11px, 1.4vw, 16px)',
-        letterSpacing: '0.28em',
-        color: '#7a6040',
-        textTransform: 'uppercase',
-        margin: '0 0 10px',
-      }}>Skill Overview</p>
 
       {/* Streak + Daily Progress */}
       {(streak?.count > 0 || dailyProgress?.minutes > 0) && (
@@ -139,7 +137,7 @@ export default function SkillRadarHome({
         return (
           <div style={{ marginBottom: 'clamp(12px, 2vw, 24px)', width: 'clamp(180px, 28vw, 280px)', textAlign: 'center' }}>
             <div style={{ fontSize: 'clamp(11px, 1.1vw, 13px)', color: done ? '#7dd87d' : 'rgba(200,160,80,0.45)', fontFamily: "'Cinzel', serif", letterSpacing: '0.05em', marginBottom: 5 }}>
-              {done ? `✓ Today's goal reached` : `Today: ${mins} / ${GOAL} min`}
+              {done ? `✓ Today's goal reached` : `Your daily training awaits.`}
             </div>
             <div style={{ height: 3, borderRadius: 99, background: 'rgba(200,160,80,0.1)', overflow: 'hidden' }}>
               <div style={{ height: '100%', width: `${pct * 100}%`, background: done ? '#4ade80' : 'rgba(200,160,80,0.55)', borderRadius: 99, transition: 'width 0.6s ease' }} />
@@ -265,20 +263,14 @@ export default function SkillRadarHome({
                     >Add words first</text>
                   )}
 
-                  {/* Hover bubble — wide enough for "Free Practice" label */}
+                  {/* Hover highlight */}
                   {hov && !locked && (
-                    <>
-                      <rect x={x - 46} y={y - 28} width={92} height={56}
-                        rx={7}
-                        fill={`${color}12`}
-                        stroke={`${color}50`}
-                        strokeWidth={0.8}
-                      />
-                      <text x={x} y={y - 20}
-                        textAnchor="middle" dominantBaseline="auto"
-                        style={{ fontFamily: "'Cinzel', serif", fontSize: 7.5, fill: `${color}99`, pointerEvents: 'none', letterSpacing: '0.04em' }}
-                      >Free Practice</text>
-                    </>
+                    <rect x={x - 46} y={y - 28} width={92} height={56}
+                      rx={7}
+                      fill={`${color}12`}
+                      stroke={`${color}50`}
+                      strokeWidth={0.8}
+                    />
                   )}
 
                   {/* Hanzi */}
@@ -371,12 +363,9 @@ export default function SkillRadarHome({
               <>
                 <span style={{ fontSize: '1.15em' }}>⚡</span>{' '}
                 Smart Train
-                {profile.weakestSkill && (
+                {focusSkills.length === 2 && (
                   <div style={{ fontSize: 'clamp(11px, 1.1vw, 14px)', color: 'rgba(200,160,80,0.55)', marginTop: 5, letterSpacing: '0.03em', fontFamily: "'Cinzel', serif" }}>
-                    {FORGE_SKILLS.has(profile.weakestSkill)
-                      ? `Focus: ${profile.weakestSkill} · sentence drills`
-                      : `Focus: ${profile.weakestSkill}`
-                    }
+                    {`Focus: ${focusSkills[0][0].toUpperCase() + focusSkills[0].slice(1)} · ${focusSkills[1][0].toUpperCase() + focusSkills[1].slice(1)}`}
                   </div>
                 )}
               </>
@@ -398,20 +387,6 @@ export default function SkillRadarHome({
             </p>
           )}
 
-          {/* Hint */}
-          {!locked && (
-            <p style={{
-              fontSize: 'clamp(11px, 1.1vw, 14px)',
-              color: 'rgba(200,160,80,0.28)',
-              fontFamily: "'Cinzel', serif",
-              letterSpacing: '0.05em',
-              margin: '0 0 clamp(16px, 2vw, 28px)',
-              lineHeight: 1.6,
-              textAlign: 'center',
-            }}>
-              Tap a skill on the chart<br />for free unlimited practice.
-            </p>
-          )}
 
           {/* Browse Vocabulary */}
           {onBrowseVocab && (
