@@ -402,6 +402,14 @@ export default function MainMenu({
         >
           💬
         </button>
+        <button
+          onClick={() => setGameState('stats')}
+          className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-full"
+          style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '13px', lineHeight: 1, color: 'rgba(200,160,80,0.7)', fontFamily: "'Noto Serif SC', serif" }}
+          title="戰績 Record"
+        >
+          戰
+        </button>
       </div>
 
       {/* User indicator — top left */}
@@ -535,7 +543,7 @@ export default function MainMenu({
           background: 'linear-gradient(to top, rgba(14,9,5,0.7) 0%, transparent 100%)',
         }}
       >
-        {/* Left zone — spacer (Record removed from home view) */}
+        {/* Left zone — spacer */}
         <div style={{ width: 60, flexShrink: 0 }} />
 
         {/* Centre zone — attribution + support */}
@@ -547,16 +555,16 @@ export default function MainMenu({
           >Accidental Learning • v0.7.2 • {BUILD_HASH}</p>
           <button
             onClick={() => setShowExternalLinkConfirm(true)}
-            className="transition-all hover:opacity-70"
-            style={{ background: 'none', border: 'none', color: 'rgba(180,140,60,0.35)', fontSize: '9px', letterSpacing: '0.07em', cursor: 'pointer', padding: 0 }}
+            className="transition-all hover:opacity-90"
+            style={{ background: 'rgba(180,140,60,0.08)', border: '1px solid rgba(180,140,60,0.3)', borderRadius: 6, color: 'rgba(200,160,80,0.85)', fontSize: '11px', letterSpacing: '0.06em', cursor: 'pointer', padding: '4px 10px' }}
           >Support the Developer</button>
         </div>
 
         {/* Right zone — Guide */}
         <button
           onClick={() => setHowToPlayStep(0)}
-          className="transition-all hover:opacity-70 shrink-0"
-          style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '11px', color: 'rgba(180,150,80,0.35)', letterSpacing: '0.06em', padding: '4px 0' }}
+          className="transition-all hover:opacity-90 shrink-0"
+          style={{ background: 'rgba(180,150,80,0.08)', border: '1px solid rgba(180,150,80,0.3)', borderRadius: 6, cursor: 'pointer', fontSize: '11px', color: 'rgba(200,165,80,0.9)', letterSpacing: '0.06em', padding: '4px 10px' }}
         >Guide ?</button>
       </div>
 
