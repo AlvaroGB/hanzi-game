@@ -4,7 +4,7 @@ import { ALL_VOCAB, HANZI_TO_IDS, SYNONYM_MAP } from '../constants/vocabData.js'
 import PARTICLE_GRAMMAR from '../constants/particleGrammar.js';
 import PREPOSITION_GRAMMAR from '../constants/prepositionGrammar.js';
 import HSK_GRAMMAR from '../constants/hskGrammar.js';
-import { selectStageSkills, selectVisionsCardsMulti, selectFocusedSession, selectFreePractice, findMemoryMomentCard, getEnabledHskLevels, getMaxHsk, computeSkillProfile } from '../utils/srs.js';
+import { selectVisionsCardsMulti, selectFocusedSession, selectFreePractice, findMemoryMomentCard, getEnabledHskLevels, getMaxHsk, computeSkillProfile } from '../utils/srs.js';
 import { getTonePairs, getSoundConfusionPairs } from '../utils/phoneticPairs.js';
 import { RADICAL_DEFS, getRadicalsForChar } from '../constants/radicals.js';
 import { CONFUSABLE_MAP } from '../constants/confusables.js';
@@ -14,13 +14,15 @@ import { getStreak, getDailyProgress } from '../utils/streak.js';
 import AudioSystem from '../systems/AudioSystem.js';
 import SkillRadarHome from './SkillRadarHome.jsx';
 import WordDiscovery from './WordDiscovery.jsx';
+import TeacherDashboard from './TeacherDashboard.jsx';
+import JoinClass from './JoinClass.jsx';
 
 const BUILD_HASH = typeof __BUILD_HASH__ !== 'undefined' ? __BUILD_HASH__ : 'dev';
 import SlotCounter from './SlotCounter.jsx';
 
 export default function MainMenu({
   srsMap, stageNum, isEndless, hskLevels,
-  user, isGuest,
+  user, isGuest, userRole,
   showSettings, setShowSettings,
   showNews, setShowNews,
   isMobile, isPortrait, isTablet,
@@ -58,6 +60,8 @@ export default function MainMenu({
   const studiedWords = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
   const canEndless = studiedWords >= 1;
   const [showDiscovery, setShowDiscovery] = useState(false);
+  const [showTeacherDashboard, setShowTeacherDashboard] = useState(false);
+  const [showJoinClass, setShowJoinClass] = useState(false);
 
   // ── Retention loop ──
   const streak = getStreak();
@@ -364,7 +368,7 @@ export default function MainMenu({
         <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at 50% 40%, transparent 45%, rgba(0,0,0,0.4) 100%)' }} />
       </div>
 
-      {/* Top-right utility buttons — settings, news, feedback */}
+      {/* Top-right utility buttons — settings, news, feedback, record, guide */}
       <div className="absolute z-20 flex flex-col items-center gap-2 lg:gap-3" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', right: 'calc(12px + env(safe-area-inset-right, 0px))' }}>
         <button
           onClick={() => setShowSettings(true)}
@@ -388,6 +392,22 @@ export default function MainMenu({
           title="Send Feedback"
         >
           💬
+        </button>
+        <button
+          onClick={() => setGameState('stats')}
+          className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-full"
+          style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '13px', lineHeight: 1, color: 'rgba(200,160,80,0.7)', fontFamily: "'Noto Serif SC', serif" }}
+          title="戰績 Record"
+        >
+          戰
+        </button>
+        <button
+          onClick={() => setHowToPlayStep(0)}
+          className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-full"
+          style={{ background: 'rgba(0,0,0,0.25)', border: 'none', padding: 0, fontSize: '13px', lineHeight: 1, color: 'rgba(180,150,80,0.6)', letterSpacing: '0.02em' }}
+          title="Guide"
+        >
+          ?
         </button>
       </div>
 
@@ -447,8 +467,18 @@ export default function MainMenu({
           onBrowseVocab={menuAction(() => setGameState('vocabulary'))}
         />
 
-        {/* Bottom spacer — keeps content above the fixed footer bar */}
-        <div style={{ height: 'calc(52px + env(safe-area-inset-bottom, 0px))' }} />
+        {/* Support + version — quiet footer inside scrollable area */}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: 'clamp(24px, 4vw, 40px) 0 calc(clamp(20px, 3vw, 32px) + env(safe-area-inset-bottom, 0px))' }}>
+          <button
+            onClick={() => setShowExternalLinkConfirm(true)}
+            style={{ background: 'none', border: 'none', color: 'rgba(180,140,60,0.32)', fontSize: '10px', letterSpacing: '0.08em', cursor: 'pointer', padding: 0, lineHeight: 1.4 }}
+          >Support the Developer</button>
+          <p
+            style={{ fontSize: '8px', color: 'rgba(80,55,30,0.5)', letterSpacing: '0.1em', margin: 0, userSelect: 'none', WebkitUserSelect: 'none', lineHeight: 1.4 }}
+            onMouseDown={startDevPress} onMouseUp={cancelDevPress} onMouseLeave={cancelDevPress}
+            onTouchStart={startDevPress} onTouchEnd={cancelDevPress} onTouchCancel={cancelDevPress}
+          >Accidental Learning • v0.7.2 • {BUILD_HASH}</p>
+        </div>
 
         {/* External link confirmation modal */}
         {showExternalLinkConfirm && (
@@ -492,41 +522,6 @@ export default function MainMenu({
         />
       )}
 
-      {/* Bottom bar — three-zone row: [Record | version + support | Guide] */}
-      <div
-        className="fixed w-full z-10 flex items-center"
-        style={{
-          bottom: 0,
-          left: 0,
-          right: 0,
-          padding: '8px calc(12px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px))',
-          background: 'linear-gradient(to top, rgba(14,9,5,0.7) 0%, transparent 100%)',
-        }}
-      >
-        {/* Left zone — spacer (Record removed from home view) */}
-        <div style={{ width: 60, flexShrink: 0 }} />
-
-        {/* Centre zone — attribution + support */}
-        <div className="flex-1 flex flex-col items-center gap-0.5">
-          <p
-            style={{ fontSize: '9px', color: 'rgba(80,55,30,0.8)', letterSpacing: '0.1em', margin: 0, userSelect: 'none', WebkitUserSelect: 'none' }}
-            onMouseDown={startDevPress} onMouseUp={cancelDevPress} onMouseLeave={cancelDevPress}
-            onTouchStart={startDevPress} onTouchEnd={cancelDevPress} onTouchCancel={cancelDevPress}
-          >Accidental Learning • v0.7.2 • {BUILD_HASH}</p>
-          <button
-            onClick={() => setShowExternalLinkConfirm(true)}
-            className="transition-all hover:opacity-70"
-            style={{ background: 'none', border: 'none', color: 'rgba(180,140,60,0.35)', fontSize: '9px', letterSpacing: '0.07em', cursor: 'pointer', padding: 0 }}
-          >Support the Developer</button>
-        </div>
-
-        {/* Right zone — Guide */}
-        <button
-          onClick={() => setHowToPlayStep(0)}
-          className="transition-all hover:opacity-70 shrink-0"
-          style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '11px', color: 'rgba(180,150,80,0.35)', letterSpacing: '0.06em', padding: '4px 0' }}
-        >Guide ?</button>
-      </div>
 
       {devToast && (
         <div style={{
@@ -886,6 +881,29 @@ export default function MainMenu({
               )}
             </div>
 
+            {/* Institutional: teacher dashboard / join class */}
+            {user && (
+              <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
+                {userRole === 'teacher' ? (
+                  <button
+                    onClick={() => { setShowSettings(false); setShowTeacherDashboard(true); }}
+                    className="text-[10px] lg:text-xs"
+                    style={{ color: '#c8a050', padding: 0, background: 'none', border: 'none' }}
+                  >
+                    📋 Teacher Dashboard
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => setShowJoinClass(true)}
+                    className="text-[10px] lg:text-xs"
+                    style={{ color: '#8a9a80', padding: 0, background: 'none', border: 'none' }}
+                  >
+                    Join a class
+                  </button>
+                )}
+              </div>
+            )}
+
             {/* New Game — opens a centered modal popup */}
             {savedGame && (
               <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
@@ -1080,6 +1098,16 @@ export default function MainMenu({
             </div>
           </div>
         </div>
+      )}
+
+      {/* Teacher Dashboard overlay */}
+      {showTeacherDashboard && (
+        <TeacherDashboard user={user} onClose={() => setShowTeacherDashboard(false)} />
+      )}
+
+      {/* Join Class overlay */}
+      {showJoinClass && (
+        <JoinClass user={user} onClose={() => setShowJoinClass(false)} />
       )}
     </div>
   );

@@ -2,7 +2,12 @@
 // SM-2 SPACED REPETITION — Multi-Dimensional Mastery Tracking
 // ============================================================
 // lastDrillType is stored per-word in srsMap entries to avoid repeating same drill back-to-back.
-import { ELEMENTS } from '../constants/gameConfig.js';
+const ELEMENTS = [
+  { id: 'fire', key: '1', color: '#cc4422', glowColor: 'rgba(204,68,34,0.4)', name: '火' },
+  { id: 'ice', key: '2', color: '#6699cc', glowColor: 'rgba(102,153,204,0.4)', name: '冰' },
+  { id: 'lightning', key: '3', color: '#cccc44', glowColor: 'rgba(204,204,68,0.4)', name: '雷' },
+  { id: 'stone', key: '4', color: '#7a6644', glowColor: 'rgba(122,102,68,0.4)', name: '石' },
+];
 
 // ============================================================
 // PER-SKILL SM-2 PARAMETERS (SLA-based decay tuning)
