@@ -10578,7 +10578,7 @@ export default function HanziSamurai() {
             </button>
             <div>
               <h2 className="text-base md:text-2xl font-bold text-amber-400" style={{ fontFamily: "'Cinzel', serif" }}>戰績 War Record</h2>
-              <p className="text-stone-400 text-[10px] md:text-sm">Your journey so far</p>
+              <p className="text-stone-400 text-[10px] md:text-sm">Your progress so far</p>
             </div>
           </div>
         </div>
@@ -10638,9 +10638,9 @@ export default function HanziSamurai() {
               </div>
             </div>
 
-            {/* B. Journey Stats — compact grid */}
+            {/* B. Session Stats — compact grid */}
             <div>
-              <h3 className="text-[11px] md:text-base font-bold text-amber-400/80 mb-2 md:mb-3 tracking-wide uppercase">Journey</h3>
+              <h3 className="text-[11px] md:text-base font-bold text-amber-400/80 mb-2 md:mb-3 tracking-wide uppercase">Sessions</h3>
               <div className={`grid ${isPortrait ? 'grid-cols-2' : 'grid-cols-3 lg:grid-cols-6'} gap-1.5 md:gap-2`}>
                 {statItems.map((item, i) => (
                   <div key={i} className="bg-stone-800/50 border border-stone-700/30 rounded-lg p-2 md:p-3" style={{ animation: `fadeInUp 0.3s ease-out ${0.3 + i * 0.05}s both` }}>
