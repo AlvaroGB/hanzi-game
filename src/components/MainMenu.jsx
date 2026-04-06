@@ -15,6 +15,7 @@ import { getStreak, getDailyProgress } from '../utils/streak.js';
 import { getUserRole, setUserRole } from '../firebase.js';
 import AudioSystem from '../systems/AudioSystem.js';
 import SkillRadarHome from './SkillRadarHome.jsx';
+import OnboardingFlow from './OnboardingFlow.jsx';
 import WordDiscovery from './WordDiscovery.jsx';
 import TeacherDashboard from './TeacherDashboard.jsx';
 import JoinClass from './JoinClass.jsx';
@@ -70,6 +71,7 @@ export default function MainMenu({
   const studiedWords = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
   const canEndless = studiedWords >= 1;
   const [showDiscovery, setShowDiscovery] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState(() => !localStorage.getItem('hanzi_seen_intro'));
 
   // ── Institutional: role + overlay state ──
   // Prefer prop-based role (localStorage-persisted in HanziSamurai) over Firestore lookup
@@ -534,7 +536,7 @@ export default function MainMenu({
           streak={streak}
           dailyProgress={dailyProgress}
           onSmartTrain={menuAction(() => {
-            // fewer than 5 words → open discovery so user builds a real vocabulary first
+            // < 10 words → open discovery flow instead of drilling
             if (studiedWords < 10) { setShowDiscovery(true); return; }
             // Route to the weakest skill's drill type so "Focus: X" actually opens X.
             const profile = computeSkillProfile(srsMap);
@@ -548,7 +550,7 @@ export default function MainMenu({
             }
           })}
           onSkillTrain={menuAction((skillName) => {
-            // fewer than 5 words → open discovery so user has something to train
+            // < 10 words → open discovery so user has something to train
             if (studiedWords < 10) { setShowDiscovery(true); return; }
             // Production skill → Forge sentence drills (the right tool for output practice).
             // Every other skill → free practice (uncapped, random, no daily goal tracking).
@@ -608,7 +610,18 @@ export default function MainMenu({
 
       </div>
 
-      {/* Word Discovery overlay — shown when user has 0 words and taps Smart Train */}
+      {/* Onboarding overlay — shown on first launch until hanzi_seen_intro is set */}
+      {showOnboarding && (
+        <OnboardingFlow
+          srsMap={srsMap}
+          onComplete={() => {
+            setShowOnboarding(false);
+            setShowDiscovery(true);
+          }}
+        />
+      )}
+
+      {/* Word Discovery overlay — shown when user has < 10 words and taps Smart Train */}
       {showDiscovery && (
         <WordDiscovery
           srsMap={srsMap}

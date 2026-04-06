@@ -72,6 +72,7 @@ export default function SkillRadarHome({
 
   const profile  = useMemo(() => computeSkillProfile(srsMap), [srsMap]);
   const locked   = studiedWords < 1;  // unlocks with first word
+  const radarReady = studiedWords >= 10; // radar visualization unlocks at 10 words
   const canForge = studiedWords >= 50;
   const pts      = dataPoints(locked ? {} : profile);
   const polyStr = pts.map(p => `${p.x},${p.y}`).join(' ');
@@ -93,7 +94,7 @@ export default function SkillRadarHome({
       background: 'radial-gradient(ellipse at 50% 20%, #2a1e10 0%, #18100a 60%)',
       color: '#e8c868',
       fontFamily: "'Cinzel', serif",
-      paddingTop: 'calc(env(safe-area-inset-top, 0px) + 20px)',
+      paddingTop: 'calc(env(safe-area-inset-top, 0px) + 24px)',
       paddingBottom: 'clamp(56px, 8vh, 90px)',
       paddingLeft: 'clamp(12px, 3vw, 64px)',
       paddingRight: 'clamp(12px, 3vw, 64px)',
@@ -150,163 +151,219 @@ export default function SkillRadarHome({
         maxWidth: 1400,
       }}>
 
-        {/* ── Interactive Radar ── */}
+        {/* ── Radar or Placeholder ── */}
         {/* clamp width: fills narrow viewports, grows to 700px on wide */}
         <div style={{
           position: 'relative',
           width: 'clamp(260px, min(84vw, 62vh), 700px)',
           flexShrink: 0,
         }}>
-          <svg
-            viewBox="-45 -45 330 330"
-            width="100%"
-            height="100%"
-            style={{ overflow: 'visible', display: 'block' }}
-          >
-            {/* Grid rings */}
-            {[0.33, 0.66, 1].map(pct => (
-              <polygon key={pct} points={hexPoints(pct)}
-                fill="none" stroke="rgba(200,160,80,0.30)" strokeWidth={1} />
-            ))}
+          {radarReady ? (
+            /* ── Interactive Radar (10+ words) ── */
+            <svg
+              viewBox="-45 -45 330 330"
+              width="100%"
+              height="100%"
+              style={{ overflow: 'visible', display: 'block' }}
+            >
+              {/* Grid rings */}
+              {[0.33, 0.66, 1].map(pct => (
+                <polygon key={pct} points={hexPoints(pct)}
+                  fill="none" stroke="rgba(200,160,80,0.30)" strokeWidth={1} />
+              ))}
 
-            {/* Axis lines */}
-            {SKILLS.map((skill, i) => {
-              const { x, y } = polarToXY((360 / 6) * i, RADIUS);
-              const hov = hoveredSkill === skill;
-              return (
-                <line key={i} x1={CENTER} y1={CENTER} x2={x} y2={y}
-                  stroke={hov ? SKILL_COLORS[skill] : 'rgba(200,160,80,0.28)'}
-                  strokeWidth={hov ? 2 : 1}
-                  style={{ transition: 'stroke 0.15s' }}
-                />
-              );
-            })}
+              {/* Axis lines */}
+              {SKILLS.map((skill, i) => {
+                const { x, y } = polarToXY((360 / 6) * i, RADIUS);
+                const hov = hoveredSkill === skill;
+                return (
+                  <line key={i} x1={CENTER} y1={CENTER} x2={x} y2={y}
+                    stroke={hov ? SKILL_COLORS[skill] : 'rgba(200,160,80,0.28)'}
+                    strokeWidth={hov ? 2 : 1}
+                    style={{ transition: 'stroke 0.15s' }}
+                  />
+                );
+              })}
 
-            {/* Data polygon */}
-            <polygon points={polyStr}
-              fill="rgba(200,160,80,0.22)"
-              stroke="rgba(200,160,80,1.0)"
-              strokeWidth={2}
-              strokeLinejoin="round"
-              style={{
-                transform: mounted ? 'scale(1)' : 'scale(0)',
-                transformOrigin: `${CENTER}px ${CENTER}px`,
-                transition: 'transform 0.7s cubic-bezier(0.34,1.56,0.64,1)',
-              }}
-            />
+              {/* Data polygon */}
+              <polygon points={polyStr}
+                fill="rgba(200,160,80,0.22)"
+                stroke="rgba(200,160,80,1.0)"
+                strokeWidth={2}
+                strokeLinejoin="round"
+                style={{
+                  transform: mounted ? 'scale(1)' : 'scale(0)',
+                  transformOrigin: `${CENTER}px ${CENTER}px`,
+                  transition: 'transform 0.7s cubic-bezier(0.34,1.56,0.64,1)',
+                }}
+              />
 
-            {/* Vertex dots */}
-            {pts.map((p, i) => {
-              const skill = SKILLS[i];
-              const hov   = hoveredSkill === skill;
-              return (
-                <circle key={i} cx={p.x} cy={p.y}
-                  r={hov ? 4 : 2.5}
-                  fill={hov ? SKILL_COLORS[skill] : '#f5d060'}
-                  style={{
-                    opacity: mounted ? 1 : 0,
-                    transition: `opacity 0.5s ease ${0.5 + i * 0.05}s, fill 0.15s`,
-                  }}
-                />
-              );
-            })}
+              {/* Vertex dots */}
+              {pts.map((p, i) => {
+                const skill = SKILLS[i];
+                const hov   = hoveredSkill === skill;
+                return (
+                  <circle key={i} cx={p.x} cy={p.y}
+                    r={hov ? 4 : 2.5}
+                    fill={hov ? SKILL_COLORS[skill] : '#f5d060'}
+                    style={{
+                      opacity: mounted ? 1 : 0,
+                      transition: `opacity 0.5s ease ${0.5 + i * 0.05}s, fill 0.15s`,
+                    }}
+                  />
+                );
+              })}
 
-            {/* ── Interactive skill labels ── */}
-            {SKILLS.map((skill, i) => {
-              const angle    = (360 / 6) * i;
-              const { x, y } = polarToXY(angle, LABEL_R);
-              const val      = locked ? 0 : Math.round((profile[skill] || 0) * 100);
-              const hov      = hoveredSkill === skill;
-              const color    = SKILL_COLORS[skill];
-              const isLockedMsg = lockedMsg === skill;
+              {/* ── Interactive skill labels ── */}
+              {SKILLS.map((skill, i) => {
+                const angle    = (360 / 6) * i;
+                const { x, y } = polarToXY(angle, LABEL_R);
+                const val      = locked ? 0 : Math.round((profile[skill] || 0) * 100);
+                const hov      = hoveredSkill === skill;
+                const color    = SKILL_COLORS[skill];
+                const isLockedMsg = lockedMsg === skill;
 
-              return (
-                <g key={skill}
-                  style={{ cursor: 'pointer' }}
-                  onClick={() => {
-                    if (locked) {
-                      showLockedFeedback(skill);
-                      onSmartTrain(); // routes to discovery when noWords
-                    } else {
-                      onSkillTrain(skill);
-                    }
-                  }}
-                  onPointerEnter={() => !locked && setHoveredSkill(skill)}
-                  onPointerLeave={() => setHoveredSkill(null)}
-                >
-                  {/* Hit area — wider to accommodate full skill names */}
-                  <rect x={x - 46} y={y - 22} width={92} height={60}
-                    fill="transparent" style={{ pointerEvents: 'all' }} />
+                return (
+                  <g key={skill}
+                    style={{ cursor: 'pointer' }}
+                    onClick={() => {
+                      if (locked) {
+                        showLockedFeedback(skill);
+                        onSmartTrain(); // routes to discovery when noWords
+                      } else {
+                        onSkillTrain(skill);
+                      }
+                    }}
+                    onPointerEnter={() => !locked && setHoveredSkill(skill)}
+                    onPointerLeave={() => setHoveredSkill(null)}
+                  >
+                    {/* Hit area — wider to accommodate full skill names */}
+                    <rect x={x - 46} y={y - 22} width={92} height={60}
+                      fill="transparent" style={{ pointerEvents: 'all' }} />
 
-                  {/* Locked-tap feedback bubble */}
-                  {isLockedMsg && (
-                    <rect x={x - 52} y={y - 26} width={104} height={22}
-                      rx={5}
-                      fill="rgba(40,25,10,0.9)"
-                      stroke="rgba(200,160,80,0.3)"
-                      strokeWidth={0.7}
-                    />
-                  )}
-                  {isLockedMsg && (
-                    <text x={x} y={y - 18}
+                    {/* Locked-tap feedback bubble */}
+                    {isLockedMsg && (
+                      <rect x={x - 52} y={y - 26} width={104} height={22}
+                        rx={5}
+                        fill="rgba(40,25,10,0.9)"
+                        stroke="rgba(200,160,80,0.3)"
+                        strokeWidth={0.7}
+                      />
+                    )}
+                    {isLockedMsg && (
+                      <text x={x} y={y - 18}
+                        textAnchor="middle" dominantBaseline="auto"
+                        style={{ fontFamily: "'Cinzel', serif", fontSize: 8, fill: 'rgba(200,160,80,0.75)', pointerEvents: 'none', letterSpacing: '0.03em' }}
+                      >Add words first</text>
+                    )}
+
+                    {/* Hover highlight */}
+                    {hov && !locked && (
+                      <rect x={x - 46} y={y - 28} width={92} height={56}
+                        rx={7}
+                        fill={`${color}12`}
+                        stroke={`${color}50`}
+                        strokeWidth={0.8}
+                      />
+                    )}
+
+                    {/* Hanzi */}
+                    <text x={x} y={y - 4}
                       textAnchor="middle" dominantBaseline="auto"
-                      style={{ fontFamily: "'Cinzel', serif", fontSize: 8, fill: 'rgba(200,160,80,0.75)', pointerEvents: 'none', letterSpacing: '0.03em' }}
-                    >Add words first</text>
-                  )}
+                      style={{
+                        fontFamily: "'Noto Serif SC', serif",
+                        fontSize: hov ? 18 : 15,
+                        fill: hov ? '#fff' : color,
+                        opacity: locked ? 0.35 : (hov ? 1 : 0.95),
+                        transition: 'opacity 0.15s, fill 0.15s',
+                        pointerEvents: 'none',
+                      }}
+                    >{SKILL_HANZI[skill]}</text>
 
-                  {/* Hover highlight */}
-                  {hov && !locked && (
-                    <rect x={x - 46} y={y - 28} width={92} height={56}
-                      rx={7}
-                      fill={`${color}12`}
-                      stroke={`${color}50`}
-                      strokeWidth={0.8}
-                    />
-                  )}
+                    {/* Skill name */}
+                    <text x={x} y={y + 9}
+                      textAnchor="middle" dominantBaseline="auto"
+                      style={{
+                        fontFamily: "'Cinzel', serif",
+                        fontSize: 8.5,
+                        fill: hov ? 'rgba(232,200,104,1.0)' : 'rgba(200,160,80,0.85)',
+                        opacity: locked ? 0.65 : 1,
+                        letterSpacing: '0.05em',
+                        textTransform: 'uppercase',
+                        transition: 'fill 0.15s',
+                        pointerEvents: 'none',
+                      }}
+                    >{skill}</text>
 
-                  {/* Hanzi */}
-                  <text x={x} y={y - 4}
-                    textAnchor="middle" dominantBaseline="auto"
-                    style={{
-                      fontFamily: "'Noto Serif SC', serif",
-                      fontSize: hov ? 18 : 15,
-                      fill: hov ? '#fff' : color,
-                      opacity: locked ? 0.35 : (hov ? 1 : 0.95),
-                      transition: 'opacity 0.15s, fill 0.15s',
-                      pointerEvents: 'none',
-                    }}
-                  >{SKILL_HANZI[skill]}</text>
+                    {/* Percentage */}
+                    <text x={x} y={y + 19}
+                      textAnchor="middle" dominantBaseline="auto"
+                      style={{
+                        fontFamily: "'Cinzel', serif",
+                        fontSize: hov ? 10 : 9,
+                        fill: locked ? 'rgba(140,110,60,0.35)' : (hov ? color : 'rgba(232,200,104,0.90)'),
+                        transition: 'fill 0.15s',
+                        pointerEvents: 'none',
+                      }}
+                    >{locked ? '—' : `${val}%`}</text>
+                  </g>
+                );
+              })}
+            </svg>
+          ) : (
+            /* ── Locked Placeholder (< 10 words) ── */
+            <svg
+              viewBox="-45 -45 330 330"
+              width="100%"
+              height="100%"
+              style={{ overflow: 'visible', display: 'block' }}
+            >
+              {/* Faint dashed grid rings */}
+              {[0.33, 0.66, 1].map(pct => (
+                <polygon key={pct} points={hexPoints(pct)}
+                  fill="none"
+                  stroke="rgba(200,160,80,0.09)"
+                  strokeWidth={1.5}
+                  strokeDasharray="4 4"
+                />
+              ))}
 
-                  {/* Skill name */}
-                  <text x={x} y={y + 9}
-                    textAnchor="middle" dominantBaseline="auto"
-                    style={{
-                      fontFamily: "'Cinzel', serif",
-                      fontSize: 8.5,
-                      fill: hov ? 'rgba(232,200,104,1.0)' : 'rgba(200,160,80,0.85)',
-                      opacity: locked ? 0.65 : 1,
-                      letterSpacing: '0.05em',
-                      textTransform: 'uppercase',
-                      transition: 'fill 0.15s',
-                      pointerEvents: 'none',
-                    }}
-                  >{skill}</text>
+              {/* Faint axis lines */}
+              {SKILLS.map((_, i) => {
+                const { x, y } = polarToXY((360 / 6) * i, RADIUS);
+                return (
+                  <line key={i} x1={CENTER} y1={CENTER} x2={x} y2={y}
+                    stroke="rgba(200,160,80,0.05)" strokeWidth={1} />
+                );
+              })}
 
-                  {/* Percentage — show lock icon when no words */}
-                  <text x={x} y={y + 19}
-                    textAnchor="middle" dominantBaseline="auto"
-                    style={{
-                      fontFamily: "'Cinzel', serif",
-                      fontSize: hov ? 10 : 9,
-                      fill: locked ? 'rgba(140,110,60,0.35)' : (hov ? color : 'rgba(232,200,104,0.90)'),
-                      transition: 'fill 0.15s',
-                      pointerEvents: 'none',
-                    }}
-                  >{locked ? '—' : `${val}%`}</text>
-                </g>
-              );
-            })}
-          </svg>
+              {/* Lock icon */}
+              <text
+                x={CENTER} y={CENTER - 10}
+                textAnchor="middle"
+                dominantBaseline="auto"
+                style={{ fontSize: 24, fill: 'rgba(200,160,80,0.5)' }}
+              >🔓</text>
+
+              {/* Unlock message */}
+              <text x={CENTER} y={CENTER + 18}
+                textAnchor="middle" dominantBaseline="auto"
+                style={{ fontFamily: "'Cinzel', serif", fontSize: 10.5, fill: 'rgba(200,160,80,0.6)', letterSpacing: '0.04em' }}
+              >Your skill map unlocks</text>
+              <text x={CENTER} y={CENTER + 33}
+                textAnchor="middle" dominantBaseline="auto"
+                style={{ fontFamily: "'Cinzel', serif", fontSize: 10.5, fill: 'rgba(200,160,80,0.6)', letterSpacing: '0.04em' }}
+              >at 10 words</text>
+
+              {/* Progress counter when 1–9 words studied */}
+              {studiedWords > 0 && (
+                <text x={CENTER} y={CENTER + 52}
+                  textAnchor="middle" dominantBaseline="auto"
+                  style={{ fontFamily: "'Cinzel', serif", fontSize: 9, fill: 'rgba(200,160,80,0.38)', letterSpacing: '0.06em' }}
+                >{studiedWords} / 10</text>
+              )}
+            </svg>
+          )}
         </div>
 
         {/* ── CTA panel ── */}
@@ -318,7 +375,7 @@ export default function SkillRadarHome({
           width: 'clamp(260px, 34vw, 520px)',
           paddingTop: 8,
         }}>
-          {/* Smart Train / Discover Words button — always enabled */}
+          {/* Smart Train / Discover Words / Continue Exploring button — always enabled */}
           <button
             onClick={onSmartTrain}
             style={{
@@ -375,8 +432,8 @@ export default function SkillRadarHome({
             )}
           </button>
 
-          {/* Next milestone */}
-          {!locked && !canForge && (
+          {/* Next milestone — only shown when radar is active */}
+          {!locked && !canForge && radarReady && (
             <p style={{
               fontSize: 'clamp(11px, 1.05vw, 13px)',
               color: 'rgba(220,185,100,0.75)',
@@ -391,8 +448,8 @@ export default function SkillRadarHome({
           )}
 
 
-          {/* Radar hint */}
-          {!locked && (
+          {/* Radar hint — only shown when radar is active */}
+          {!locked && radarReady && (
             <p style={{
               fontSize: 'clamp(10px, 1vw, 12px)',
               color: 'rgba(220,185,100,0.65)',
