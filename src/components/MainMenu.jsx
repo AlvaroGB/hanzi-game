@@ -438,12 +438,12 @@ export default function MainMenu({
 
       {/* Bottom bar — three-zone row: [Record | version + support | Guide] */}
       <div
-        className="absolute w-full z-10 flex items-center"
+        className="fixed w-full z-10 flex items-center"
         style={{
           bottom: 0,
           left: 0,
           right: 0,
-          padding: 'calc(8px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-right, 0px)) 8px calc(12px + env(safe-area-inset-left, 0px))',
+          padding: '8px calc(12px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px))',
           background: 'linear-gradient(to top, rgba(14,9,5,0.7) 0%, transparent 100%)',
         }}
       >
