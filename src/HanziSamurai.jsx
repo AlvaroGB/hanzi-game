@@ -1119,7 +1119,6 @@ export default function HanziSamurai() {
   }, [isGuest, user]);
 
   useEffect(() => { gameStateRef.current = gameState; }, [gameState]);
-  useEffect(() => { gameStatsRef.current = gameStats; }, [gameStats]);
 
   // Record the timestamp each time the home screen is opened (used for "last opened today" Study recommendation)
   useEffect(() => {
