@@ -39,8 +39,6 @@ export default function MainMenu({
   eraseConfirmText, setEraseConfirmText,
   musicMuted, setMusicMuted, musicVolume, setMusicVolume,
   sfxVolume, setSfxVolume, voiceVolume, setVoiceVolume,
-  screenShakeEnabled, setScreenShakeEnabled,
-  slowMoEnabled, setSlowMoEnabled,
   setGameState, setSrsMap, setHskLevels,
   setStudyMode, setStudyCards, setStudyIndex, setStudyFlipped,
   setStudyTransitioning, setStudyResults, studyAutoPlayRef, studyCardStartRef,
@@ -49,7 +47,6 @@ export default function MainMenu({
   setStudyUnlockAnim,
   setFeedbackSource, setFeedbackCardCtx, setShowFeedback, setFeedbackText, setFeedbackSent,
   setIsGuest, setGameStats,
-  tryFullscreen,
   signInWithGoogle, signOutUser, deleteUserData,
   NOUN_MW, MW_DEFS, ANTONYM_MAP, VOCAB_BY_ID, EXAMPLE_SENTENCES, WORD_BREAKDOWN,
   setStudyIsFreePractice,
@@ -84,7 +81,7 @@ export default function MainMenu({
   const streak = getStreak();
   const dailyProgress = getDailyProgress();
   // Menu action with auto-fullscreen (passes through arguments)
-  const menuAction = (fn) => (...args) => { tryFullscreen(); fn(...args); };
+  const menuAction = (fn) => (...args) => { fn(...args); };
 
   // ── Holistic session launchers ──────────────────────────────────────────
 
@@ -409,8 +406,7 @@ export default function MainMenu({
 
   return (
     <div className="w-screen h-[100dvh] relative overflow-hidden"
-      style={{ background: '#0e0905' }}
-      onClick={tryFullscreen}>
+      style={{ background: '#0e0905' }}>
 
       {/* Layered background — warm rice paper with ink wash atmosphere */}
       <div className="absolute inset-0 pointer-events-none">
