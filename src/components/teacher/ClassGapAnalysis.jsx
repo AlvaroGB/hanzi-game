@@ -174,7 +174,7 @@ export default function ClassGapAnalysis({ students, hskLevel, panel }) {
           display: 'inline-block', transform: expanded ? 'rotate(90deg)' : 'rotate(0deg)',
           transition: 'transform 0.2s', fontSize: 12,
         }}>▶</span>
-        Class-Wide Gap Analysis
+        Gap Analysis
         <span style={{ fontSize: 11, color: '#7a6a52', fontWeight: 400, marginLeft: 4 }}>
           {expanded ? '(click to collapse)' : '(click to expand)'}
         </span>

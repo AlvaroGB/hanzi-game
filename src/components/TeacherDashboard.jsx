@@ -88,7 +88,9 @@ function formatLastActive(date) {
 }
 
 export default function TeacherDashboard({ user, onBack }) {
-  const [classDoc, setClassDoc] = useState(null);
+  const [classes, setClasses] = useState([]);          // all teacher's classes
+  const [activeClassIdx, setActiveClassIdx] = useState(0); // selected class index
+  const classDoc = classes[activeClassIdx] || null;
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
@@ -105,36 +107,47 @@ export default function TeacherDashboard({ user, onBack }) {
     [students, classDoc?.hskLevel],
   );
 
-  // ── Load class + students ──────────────────────────────────────────────────
-  const loadData = useCallback(async () => {
+  // ── Load all classes ────────────────────────────────────────────────────────
+  const loadClasses = useCallback(async () => {
     if (!user?.uid) return;
     setLoading(true);
     try {
-      // Find class owned by this teacher
       const classQ = query(collection(db, 'classes'), where('ownerId', '==', user.uid));
       const classSnap = await getDocs(classQ);
 
       if (classSnap.empty) {
-        setClassDoc(null);
+        setClasses([]);
         setStudents(DEMO_STUDENTS);
         setLoading(false);
         return;
       }
 
-      const classData = { id: classSnap.docs[0].id, ...classSnap.docs[0].data() };
-      setClassDoc(classData);
+      const allClasses = classSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      setClasses(allClasses);
+      setActiveClassIdx(0);
+    } catch (err) {
+      console.error('TeacherDashboard load error:', err);
+      setClasses([]);
+      setStudents(DEMO_STUDENTS);
+    }
+    setLoading(false);
+  }, [user?.uid]);
 
-      // Load memberships
-      const memberQ = query(collection(db, 'classMemberships'), where('classId', '==', classData.id));
+  // ── Load students for active class ─────────────────────────────────────────
+  const loadStudents = useCallback(async () => {
+    if (!classDoc?.id) {
+      setStudents(DEMO_STUDENTS);
+      return;
+    }
+    try {
+      const memberQ = query(collection(db, 'classMemberships'), where('classId', '==', classDoc.id));
       const memberSnap = await getDocs(memberQ);
 
       if (memberSnap.empty) {
         setStudents(DEMO_STUDENTS);
-        setLoading(false);
         return;
       }
 
-      // Load each student's user doc
       const studentList = await Promise.all(
         memberSnap.docs.map(async (memberDoc) => {
           const m = memberDoc.data();
@@ -160,13 +173,13 @@ export default function TeacherDashboard({ user, onBack }) {
       const validStudents = studentList.filter(Boolean);
       setStudents(validStudents.length > 0 ? validStudents : DEMO_STUDENTS);
     } catch (err) {
-      console.error('TeacherDashboard load error:', err);
+      console.error('Load students error:', err);
       setStudents(DEMO_STUDENTS);
     }
-    setLoading(false);
-  }, [user?.uid]);
+  }, [classDoc?.id]);
 
-  useEffect(() => { loadData(); }, [loadData]);
+  useEffect(() => { loadClasses(); }, [loadClasses]);
+  useEffect(() => { loadStudents(); }, [loadStudents]);
 
   // ── Create class ──────────────────────────────────────────────────────────
   const handleCreateClass = async () => {
@@ -188,7 +201,12 @@ export default function TeacherDashboard({ user, onBack }) {
       };
       console.log('Creating class with uid:', user.uid);
       const ref = await addDoc(collection(db, 'classes'), newClass);
-      setClassDoc({ id: ref.id, ...newClass, joinCode });
+      const created = { id: ref.id, ...newClass, joinCode };
+      setClasses(prev => {
+        const next = [...prev, created];
+        setActiveClassIdx(next.length - 1);
+        return next;
+      });
       setStudents(DEMO_STUDENTS);
     } catch (err) {
       console.error('Create class error:', err, err?.code);
@@ -245,9 +263,23 @@ export default function TeacherDashboard({ user, onBack }) {
     setUpdatingHsk(true);
     try {
       await updateDoc(doc(db, 'classes', classDoc.id), { hskLevel: level });
-      setClassDoc(prev => ({ ...prev, hskLevel: level }));
+      setClasses(prev => prev.map((c, i) => i === activeClassIdx ? { ...c, hskLevel: level } : c));
     } catch (err) {
       console.error('HSK update error:', err);
+    }
+    setUpdatingHsk(false);
+  };
+
+  // ── Toggle Extra vocab ────────────────────────────────────────────────────
+  const handleToggleExtra = async () => {
+    if (!classDoc?.id || updatingHsk) return;
+    setUpdatingHsk(true);
+    const newVal = classDoc.includeExtra === false; // toggle; default is true
+    try {
+      await updateDoc(doc(db, 'classes', classDoc.id), { includeExtra: newVal });
+      setClasses(prev => prev.map((c, i) => i === activeClassIdx ? { ...c, includeExtra: newVal } : c));
+    } catch (err) {
+      console.error('Toggle extra error:', err);
     }
     setUpdatingHsk(false);
   };
@@ -268,7 +300,9 @@ export default function TeacherDashboard({ user, onBack }) {
       color: '#d4c4a0',
       fontFamily: "'Cinzel', serif",
       padding: 'clamp(16px, 3vw, 40px) clamp(16px, 4vw, 48px)',
+      paddingBottom: 80,
       boxSizing: 'border-box',
+      overflowY: 'auto',
     }}>
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
@@ -281,10 +315,39 @@ export default function TeacherDashboard({ user, onBack }) {
             Teacher Dashboard
           </h1>
           {classDoc && (
-            <p style={{ margin: '2px 0 0', fontSize: 12, color: '#7a6a52' }}>{classDoc.name}</p>
+            <p style={{ margin: '2px 0 0', fontSize: 12, color: '#7a6a52' }}>
+              {classDoc.name}{classes.length > 1 ? ` (${activeClassIdx + 1}/${classes.length})` : ''}
+            </p>
           )}
         </div>
       </div>
+
+      {/* ── Class tabs (when multiple classes exist) ── */}
+      {!loading && classes.length > 1 && (
+        <div style={{ display: 'flex', gap: 6, marginBottom: 14, flexWrap: 'wrap' }}>
+          {classes.map((c, i) => (
+            <button
+              key={c.id}
+              onClick={() => setActiveClassIdx(i)}
+              style={{
+                padding: '6px 14px', borderRadius: 8, fontSize: 12,
+                background: i === activeClassIdx ? 'rgba(200,160,80,0.2)' : 'rgba(200,160,80,0.05)',
+                border: `1px solid ${i === activeClassIdx ? 'rgba(200,160,80,0.5)' : 'rgba(200,160,80,0.15)'}`,
+                color: i === activeClassIdx ? '#e8c868' : '#6a5a42',
+                cursor: 'pointer', fontFamily: "'Cinzel', serif", transition: 'all 0.15s',
+              }}
+            >{c.name || `Class ${i + 1}`}</button>
+          ))}
+          <button
+            onClick={() => { setClasses(prev => prev); setCreating(false); setCreateError(null); setClassName('My Class'); setActiveClassIdx(-1); }}
+            style={{
+              padding: '6px 14px', borderRadius: 8, fontSize: 12,
+              background: 'rgba(200,160,80,0.05)', border: '1px dashed rgba(200,160,80,0.25)',
+              color: '#7a6a52', cursor: 'pointer', fontFamily: "'Cinzel', serif",
+            }}
+          >+ New Class</button>
+        </div>
+      )}
 
       {loading ? (
         <div style={{ textAlign: 'center', color: '#7a6a52', paddingTop: 60 }}>
@@ -294,9 +357,13 @@ export default function TeacherDashboard({ user, onBack }) {
       ) : !classDoc ? (
         /* ── Create Class ── */
         <div style={{ ...panel, maxWidth: 420 }}>
-          <h2 style={{ margin: '0 0 12px', fontSize: 16, color: '#e8c868' }}>Create Your Class</h2>
+          <h2 style={{ margin: '0 0 12px', fontSize: 16, color: '#e8c868' }}>
+            {classes.length > 0 ? 'Create Another Class' : 'Create Your Class'}
+          </h2>
           <p style={{ margin: '0 0 16px', fontSize: 13, color: '#9a8a6a', lineHeight: 1.5 }}>
-            You don't have a class yet. Create one to get a join code for your students.
+            {classes.length > 0
+              ? 'Add a new class with its own join code and curriculum settings.'
+              : "You don't have a class yet. Create one to get a join code for your students."}
           </p>
           <input
             value={className}
@@ -358,7 +425,7 @@ export default function TeacherDashboard({ user, onBack }) {
             </div>
 
             {/* HSK curriculum lock */}
-            <div style={{ flex: '1 1 180px' }}>
+            <div style={{ flex: '1 1 240px' }}>
               <div style={{ fontSize: 11, color: '#7a6a52', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 6 }}>Curriculum Lock</div>
               <div style={{ display: 'flex', gap: 6 }}>
                 {[1, 2, 3, 'All'].map(lvl => {
@@ -380,9 +447,22 @@ export default function TeacherDashboard({ user, onBack }) {
                     >{lvl === 'All' ? 'All' : `HSK ${lvl}`}</button>
                   );
                 })}
+                <button
+                  onClick={handleToggleExtra}
+                  disabled={updatingHsk}
+                  style={{
+                    flex: 1, padding: '7px 4px', borderRadius: 7, fontSize: 12,
+                    background: (classDoc.includeExtra !== false) ? 'rgba(200,160,80,0.2)' : 'rgba(200,160,80,0.05)',
+                    border: `1px solid ${(classDoc.includeExtra !== false) ? 'rgba(200,160,80,0.5)' : 'rgba(200,160,80,0.15)'}`,
+                    color: (classDoc.includeExtra !== false) ? '#e8c868' : '#6a5a42',
+                    cursor: updatingHsk ? 'default' : 'pointer',
+                    fontFamily: "'Cinzel', serif",
+                    transition: 'all 0.15s',
+                  }}
+                >Extra</button>
               </div>
               <p style={{ margin: '6px 0 0', fontSize: 11, color: '#5a4a3a' }}>
-                Restricts vocabulary shown to students.
+                Restricts vocabulary shown to students. Extra includes supplementary words.
               </p>
             </div>
           </div>
@@ -433,7 +513,7 @@ export default function TeacherDashboard({ user, onBack }) {
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid rgba(200,160,80,0.15)' }}>
-                    {['Name', 'HSK Level', 'HSK Readiness', 'Weakest Skill', 'Study Time', 'Last Active'].map(h => (
+                    {['Name', 'HSK Level', 'HSK Readiness', 'Study Time', 'Last Active'].map(h => (
                       <th key={h} style={{
                         textAlign: 'left', padding: '6px 12px 8px',
                         color: '#7a6a52', fontWeight: 600, fontSize: 11,
@@ -472,11 +552,6 @@ export default function TeacherDashboard({ user, onBack }) {
                         </td>
                         <td style={{ padding: '10px 12px' }}>
                           <HskReadinessBar readiness={readiness} compact />
-                        </td>
-                        <td style={{ padding: '10px 12px' }}>
-                          <span style={{ fontSize: 12, color: '#c8a050' }}>
-                            {SKILL_LABELS[s.weakestSkill] || s.weakestSkill}
-                          </span>
                         </td>
                         <td style={{ padding: '10px 12px', color: '#9a8a6a', fontVariantNumeric: 'tabular-nums' }}>
                           {s.studyMinutes}m

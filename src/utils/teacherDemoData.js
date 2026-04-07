@@ -172,6 +172,48 @@ const DEMO_SRS_JAMES = buildDemoSrsData(HSK1_WORDS, 'new', {
   confusePairs: CONFUSE_PAIRS_1,
 });
 
+// Compute stats from srsData so demo students have studyMinutes, weakestSkill, lastActive
+function computeDemoStats(srsData) {
+  const entries = Object.values(srsData);
+  let wordsInMemory = 0;
+  let lastSeen = 0;
+  const skillTotals = {};
+  const skillCounts = {};
+  SKILLS.forEach(sk => { skillTotals[sk] = 0; skillCounts[sk] = 0; });
+
+  for (const entry of entries) {
+    if (!entry || typeof entry !== 'object') continue;
+    const anyLastSeen = Math.max(
+      entry.recall?.lastSeen || 0, entry.reading?.lastSeen || 0, entry.listening?.lastSeen || 0,
+    );
+    if (anyLastSeen > 0) wordsInMemory++;
+    if (anyLastSeen > lastSeen) lastSeen = anyLastSeen;
+    for (const sk of SKILLS) {
+      const card = entry[sk];
+      if (card && typeof card.interval === 'number' && card.repetitions > 0) {
+        skillTotals[sk] += card.interval;
+        skillCounts[sk]++;
+      }
+    }
+  }
+
+  let weakestSkill = 'recall';
+  let minAvg = Infinity;
+  for (const sk of SKILLS) {
+    if (skillCounts[sk] === 0) { weakestSkill = sk; minAvg = -1; break; }
+    const avg = skillTotals[sk] / skillCounts[sk];
+    if (avg < minAvg) { minAvg = avg; weakestSkill = sk; }
+  }
+
+  const totalReps = SKILLS.reduce((sum, sk) => sum + (skillCounts[sk] || 0), 0);
+  return {
+    wordsInMemory,
+    weakestSkill,
+    studyMinutes: Math.round(totalReps * 1.2),
+    lastActive: lastSeen > 0 ? new Date(lastSeen) : null,
+  };
+}
+
 export const DEMO_STUDENTS = [
   {
     uid: 'demo-1',
@@ -180,6 +222,7 @@ export const DEMO_STUDENTS = [
     hskLevel: 1,
     srsData: DEMO_SRS_LI_WEI,
     isDemo: true,
+    ...computeDemoStats(DEMO_SRS_LI_WEI),
   },
   {
     uid: 'demo-2',
@@ -188,6 +231,7 @@ export const DEMO_STUDENTS = [
     hskLevel: 2,
     srsData: DEMO_SRS_MARIA,
     isDemo: true,
+    ...computeDemoStats(DEMO_SRS_MARIA),
   },
   {
     uid: 'demo-3',
@@ -196,5 +240,6 @@ export const DEMO_STUDENTS = [
     hskLevel: 1,
     srsData: DEMO_SRS_JAMES,
     isDemo: true,
+    ...computeDemoStats(DEMO_SRS_JAMES),
   },
 ];
