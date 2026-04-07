@@ -194,7 +194,11 @@ export default function TeacherDashboard({ user, onBack }) {
 
   // ── Create class ──────────────────────────────────────────────────────────
   const handleCreateClass = async () => {
-    if (!user?.uid || creating) return;
+    if (!user?.uid) {
+      setCreateError('You must be signed in with Google to create a class.');
+      return;
+    }
+    if (creating) return;
     setCreating(true);
     setCreateError(null);
     try {
@@ -206,12 +210,15 @@ export default function TeacherDashboard({ user, onBack }) {
         hskLevel: 1,
         createdAt: serverTimestamp(),
       };
+      console.log('Creating class with uid:', user.uid);
       const ref = await addDoc(collection(db, 'classes'), newClass);
       setClassDoc({ id: ref.id, ...newClass, joinCode });
       setStudents(DEMO_STUDENTS);
     } catch (err) {
-      console.error('Create class error:', err);
-      setCreateError(err?.message || 'Failed to create class. Check your connection and try again.');
+      console.error('Create class error:', err, err?.code);
+      setCreateError(err?.code === 'permission-denied'
+        ? 'Permission denied — please sign in with Google first, then try again.'
+        : (err?.message || 'Failed to create class. Check your connection and try again.'));
     }
     setCreating(false);
   };
