@@ -1069,9 +1069,9 @@ export default function HanziSamurai() {
                     lastSeen: card.lastSeen || 0,
                   };
                   newSrs7[id] = {
-                    recall: { ...flat }, recognition: { ...flat }, listening: { ...flat },
+                    recall: { ...flat }, reading: { ...flat }, listening: { ...flat },
                     context: { isolationHits: 0, isolationMisses: 0, contextHits: 0, contextMisses: 0 },
-                    speed: { recall: null, recognition: null, listening: null },
+                    speed: { recall: null, reading: null, listening: null },
                     confusedWith: {},
                     lastSeen: flat.lastSeen,
                   };
