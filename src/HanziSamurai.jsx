@@ -1123,8 +1123,6 @@ export default function HanziSamurai() {
   }, []);
 
   // Sync settings to module-level objects
-  useEffect(() => { screenShake.enabled = screenShakeEnabled; }, [screenShakeEnabled]);
-  useEffect(() => { _slowMoEnabled = slowMoEnabled; }, [slowMoEnabled]);
 
   // ── Arrow key navigation for vocab detail modal (desktop) ──
   useEffect(() => {
