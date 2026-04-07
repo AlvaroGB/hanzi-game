@@ -11,11 +11,12 @@ const _DECO_BG_POOL = [
   '權','國','戰','勝','壽','寶','魂','影','輝','曜',
   '永','飛','書','畫','墨','筆','詩','歌','琴','棋',
 ];
+const _SESSION_BG_CHAR = _DECO_BG_POOL[Math.floor(Math.random() * _DECO_BG_POOL.length)];
 function pickDecorativeBgChar(hanzi) {
   const answerChars = new Set((hanzi || '').split(''));
+  if (!answerChars.has(_SESSION_BG_CHAR)) return _SESSION_BG_CHAR;
   const pool = _DECO_BG_POOL.filter(c => !answerChars.has(c));
-  const src = pool.length > 0 ? pool : _DECO_BG_POOL;
-  return src[Math.floor(Math.random() * src.length)];
+  return pool.length > 0 ? pool[0] : _SESSION_BG_CHAR;
 }
 import { signInWithGoogle, signOutUser, deleteUserData, submitFeedback } from './firebase';
 import { useFirebaseAuth } from './hooks/useFirebaseAuth';
