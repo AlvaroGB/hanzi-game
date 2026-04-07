@@ -20,38 +20,19 @@ import PREPOSITION_GRAMMAR from './constants/prepositionGrammar.js';
 import HSK_GRAMMAR from './constants/hskGrammar.js';
 import { MW_DEFS, NOUN_MW } from './constants/measureWords.js';
 import WORD_BREAKDOWN from './constants/wordBreakdown.js';
-import { BASE_W, BASE_H, H, _isMobileInit, _screenAR } from './constants/gameConfig.js';
-import { getMaxHsk, getEnabledHskLevels, selectStageSkills, newMultiSrsEntry, isMultiEntry } from './utils/srs.js';
+// gameConfig imports removed — canvas no longer used
+import { getMaxHsk, newMultiSrsEntry, isMultiEntry } from './utils/srs.js';
 import { SAVE_KEY, defaultStats, saveGame, loadGame } from './utils/saveLoad.js';
 import { updateStreak, addDailyMinutes } from './utils/streak.js';
 // Music assets — imported as Vite assets so they are bundled into dist/assets/
 // and cannot be lost from the working tree. Vite returns hashed URLs at build time.
 import musicMenuStudy from './assets/music/menu-study.mp3';
-import musicGameplay from './assets/music/gameplay.mp3';
-import musicGameover from './assets/music/gameover.mp3';
-// SFX assets — pre-generated via ElevenLabs Sound Effects API
-import sfxJump from './assets/sfx/jump.mp3';
-import sfxCollect from './assets/sfx/collect.mp3';
-import sfxHit from './assets/sfx/hit.mp3';
-import sfxVictory from './assets/sfx/victory.mp3';
-import sfxDamage from './assets/sfx/damage.mp3';
-import sfxGameover from './assets/sfx/gameover.mp3';
-import sfxSkillFire from './assets/sfx/skill_fire.mp3';
-import sfxSkillIce from './assets/sfx/skill_ice.mp3';
-import sfxSkillLightning from './assets/sfx/skill_lightning.mp3';
-import sfxSkillStone from './assets/sfx/skill_stone.mp3';
-import sfxShieldBreak from './assets/sfx/shield_break.mp3';
-import sfxShieldDeflect from './assets/sfx/shield_deflect.mp3';
-import sfxEnemyAttack from './assets/sfx/enemy_attack.mp3';
-import sfxKunaiThrow from './assets/sfx/kunai_throw.mp3';
-import sfxHeal from './assets/sfx/heal.mp3';
+// Combat music/SFX removed — Journey mode no longer exists
 // Ambient environmental loops — subtle background atmosphere
 import ambientWind from './assets/ambient/wind.mp3';
 import ambientBirds from './assets/ambient/birds.mp3';
 import ambientNight from './assets/ambient/night.mp3';
 
-// Mutable canvas width (adapts on resize)
-let W = _isMobileInit ? Math.round(H * _screenAR) : BASE_W;
 
 
 
@@ -67,50 +48,6 @@ const getAudioCtx = () => {
   }
   if (_audioCtx && _audioCtx.state === 'suspended') _audioCtx.resume().catch(() => {});
   return _audioCtx;
-};
-
-// ── SFX buffer system — pre-generated MP3s decoded into AudioBuffers ──
-const SFX_URLS = {
-  jump: sfxJump, collect: sfxCollect, hit: sfxHit, victory: sfxVictory,
-  damage: sfxDamage, gameover: sfxGameover, skill_fire: sfxSkillFire,
-  skill_ice: sfxSkillIce, skill_lightning: sfxSkillLightning,
-  skill_stone: sfxSkillStone, shield_break: sfxShieldBreak,
-  shield_deflect: sfxShieldDeflect, enemy_attack: sfxEnemyAttack,
-  kunai_throw: sfxKunaiThrow, heal: sfxHeal,
-};
-const _sfxBuffers = new Map(); // name → AudioBuffer
-let _sfxLoaded = false;
-
-const loadSfxBuffers = async () => {
-  if (_sfxLoaded) return;
-  _sfxLoaded = true;
-  const ctx = getAudioCtx();
-  if (!ctx) return;
-  const entries = Object.entries(SFX_URLS);
-  const results = await Promise.allSettled(entries.map(async ([name, url]) => {
-    const resp = await fetch(url);
-    const arrayBuf = await resp.arrayBuffer();
-    const audioBuf = await ctx.decodeAudioData(arrayBuf);
-    _sfxBuffers.set(name, audioBuf);
-  }));
-  const ok = results.filter(r => r.status === 'fulfilled').length;
-  if (ok < entries.length) console.warn(`SFX: loaded ${ok}/${entries.length} buffers`);
-};
-
-const playSound = (t) => {
-  // scroll_collect reuses collect
-  const name = t === 'scroll_collect' ? 'collect' : t;
-  const ctx = getAudioCtx();
-  if (!ctx) return;
-  const buf = _sfxBuffers.get(name);
-  if (!buf) return; // buffer not loaded yet — skip silently
-  try {
-    const source = ctx.createBufferSource();
-    source.buffer = buf;
-    const sfxDest = musicEngine.initialized ? musicEngine.getSfxGain() : ctx.destination;
-    source.connect(sfxDest);
-    source.start(0);
-  } catch (_) {}
 };
 
 // ============================================================
@@ -701,116 +638,11 @@ const musicEngine = new MusicEngine();
 const stripTones = (pinyin) =>
   pinyin.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ü/g, 'v').toLowerCase();
 
-let speechRecognition = null;
-let lastRecognizedWord = null;
-let lastRecognizedAlternatives = [];
-let recognitionActive = false;
-let voiceModeEnabled = false; // true while push-to-talk key/button is held
-let voiceHeldSetter = null; // React state setter, assigned by component
-let _handleEnemyKillRef = null; // Set by component, used by module-level spawnElementSkill
-let _playerPosRef = null; // Updated each frame so draw functions can position shields toward player
-
 const tryFullscreen = () => {
   if (!/Mobi|Android/i.test(navigator.userAgent)) return;
   if (document.fullscreenElement) return;
   const el = document.documentElement;
   (el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen)?.call(el)?.catch(() => {});
-};
-
-// Fuzzy voice matching: checks all recognition alternatives against target hanzi
-const matchesVoiceInput = (alternatives, targetHanzi) => {
-  for (const spoken of alternatives) {
-    if (spoken === targetHanzi) return true;
-    if (spoken.includes(targetHanzi)) return true;
-    if (targetHanzi.includes(spoken) && spoken.length >= 1) return true;
-  }
-  return false;
-};
-
-const initSpeechRecognition = () => {
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRecognition) {
-    console.debug('Speech Recognition not supported in this browser');
-    return null;
-  }
-
-  const recognition = new SpeechRecognition();
-  recognition.lang = 'zh-CN';
-  recognition.continuous = false; // Single utterance per session — prevents history accumulation
-  recognition.interimResults = true;
-  recognition.maxAlternatives = 5;
-
-  let errorRetries = 0;
-
-  recognition.onresult = (event) => {
-    errorRetries = 0; // reset on successful recognition
-    // Only use the latest result from this session
-    const last = event.results[event.results.length - 1];
-    const alternatives = [];
-    for (let i = 0; i < last.length; i++) {
-      const transcript = last[i].transcript.trim();
-      if (transcript) alternatives.push(transcript);
-    }
-    if (alternatives.length > 0) {
-      lastRecognizedWord = alternatives[0];
-      lastRecognizedAlternatives = alternatives;
-    }
-  };
-
-  recognition.onerror = (event) => {
-    if (event.error === 'no-speech' || event.error === 'audio-capture') {
-      errorRetries++;
-      if (errorRetries >= 5) {
-        recognitionActive = false;
-        voiceModeEnabled = false;
-        return;
-      }
-      if (recognitionActive && voiceModeEnabled) {
-        try { recognition.start(); } catch (e) {}
-      }
-    }
-  };
-
-  recognition.onend = () => {
-    if (recognitionActive && voiceModeEnabled) {
-      try { recognition.start(); } catch (e) {}
-    }
-  };
-
-  return recognition;
-};
-
-const startVoiceRecognition = () => {
-  if (!speechRecognition) {
-    speechRecognition = initSpeechRecognition();
-  }
-  if (speechRecognition) {
-    // Clear previous results on each new press
-    lastRecognizedWord = null;
-    lastRecognizedAlternatives = [];
-    // Stop any existing session to get a clean start (no history)
-    if (recognitionActive) {
-      try { speechRecognition.abort(); } catch (_) {}
-      recognitionActive = false;
-    }
-    try {
-      speechRecognition.start();
-      recognitionActive = true;
-    } catch (e) {}
-    voiceModeEnabled = true;
-    if (voiceHeldSetter) voiceHeldSetter(true);
-  }
-};
-
-const stopVoiceRecognition = () => {
-  voiceModeEnabled = false;
-  if (voiceHeldSetter) voiceHeldSetter(false);
-  if (speechRecognition && recognitionActive) {
-    try {
-      speechRecognition.stop();
-      recognitionActive = false;
-    } catch (e) {}
-  }
 };
 
 
@@ -820,12 +652,7 @@ const stopVoiceRecognition = () => {
 export default function HanziSamurai() {
   // ── Password gate ──
 
-  const canvasRef = useRef(null);
-  const containerRef = useRef(null);
-  const canvasWrapperRef = useRef(null);
   const [gameState, setGameState] = useState('menu');
-  const sRef = useRef(null);
-  const keysRef = useRef({});
   const [reviewData, setReviewData] = useState([]);
   const [srsMap, setSrsMap] = useState({});
   const srsMapRef = useRef(srsMap);
@@ -843,11 +670,8 @@ export default function HanziSamurai() {
       }
     } catch (e) {}
   }, [grammarMap]);
-  const [stageNum, setStageNum] = useState(1);
-  const [stageSkills, setStageSkills] = useState([]);
-  const [isEndless, setIsEndless] = useState(false);
-  const [sentenceStats, setSentenceStats] = useState({ attempted: 0, correct: 0, streak: 0 });
-  const [encounteredDialogues, setEncounteredDialogues] = useState([]);
+  // stageNum removed — Journey mode no longer exists; always 1 for save compat
+  // stageSkills, isEndless, encounteredDialogues, sentenceStats also removed
   // ── Visions (drill session) state — lightweight state vars for session runner ──
   const [visionsMode, setVisionsMode] = useState(null);
   const [visionsCards, setVisionsCards] = useState([]);
@@ -930,7 +754,7 @@ export default function HanziSamurai() {
   const hskLevelsRef = useRef(hskLevels);
   hskLevelsRef.current = hskLevels;
   const tutorialShown = useRef({}); // tracks which hints were already shown this session
-  const masterUsedThisGame = useRef(false); // Chinese Master: once per game (across all stages)
+  // masterUsedThisGame removed — Journey mode no longer exists
   const [vocabDetail, setVocabDetail] = useState(null); // null or vocab object {hanzi,pinyin,english,hsk}
   const [vocabDetailOrigin, setVocabDetailOrigin] = useState(null); // tracks the word initially tapped from grid
   const [selectedWord, setSelectedWord] = useState(null); // null or vocab object — quick-look bottom sheet
@@ -942,8 +766,6 @@ export default function HanziSamurai() {
   const forgeExerciseStartRef = useRef(0);  // timestamp when current forge exercise was shown
   const [vocabSearch, setVocabSearch] = useState('');
   const [vocabHskFilter, setVocabHskFilter] = useState(0); // 0=All, 1/2/3=specific HSK level
-  const [voiceHeld, setVoiceHeld] = useState(false);
-  voiceHeldSetter = setVoiceHeld; // expose to module-level speech functions
   const [masterVolume, setMasterVolume] = useState(() => { try { const v = parseFloat(localStorage.getItem('hanzi_vol_master')); return isNaN(v) ? 0.5 : v; } catch { return 0.5; } });
   const [musicVolume, setMusicVolume] = useState(() => { try { const v = parseFloat(localStorage.getItem('hanzi_vol_music')); return isNaN(v) ? 0.35 : v; } catch { return 0.35; } }); // music sub-mix (0–1)
   const [sfxVolume, setSfxVolume] = useState(() => { try { const v = parseFloat(localStorage.getItem('hanzi_vol_sfx')); return isNaN(v) ? 1.0 : v; } catch { return 1.0; } });      // sfx sub-mix: game sound effects (0–1)
@@ -963,8 +785,8 @@ export default function HanziSamurai() {
   const [gameStats, setGameStats] = useState(defaultStats);
   const gameStatsRef = useRef(defaultStats());
   const playTimeRef = useRef({ lastTick: 0 }); // for tracking timePlayed
-  const encounteredDialoguesRef = useRef(new Set());
-  const [vocabTab, setVocabTab] = useState('words'); // 'words' | 'cries' | 'grammar'
+  // encounteredDialoguesRef removed — Journey dialogues no longer exist
+  const [vocabTab, setVocabTab] = useState('words'); // 'words' | 'grammar'
   const [grammarFilter, setGrammarFilter] = useState('all'); // 'all' | 'topics' | 'particles' | 'prepositions'
   const [grammarHskFilter, setGrammarHskFilter] = useState(0); // 0 = all, 1/2/3 = specific HSK level
   const [grammarExpandedKey, setGrammarExpandedKey] = useState(null); // which grammar card is expanded
@@ -1006,14 +828,8 @@ export default function HanziSamurai() {
   const [chatGameData, setChatGameData] = useState(null); // null | { score, round }
   const [chatGamePicker, setChatGamePicker] = useState(false);
   const [howToPlayStep, setHowToPlayStep] = useState(null); // null=hidden, 0+=current slide index
-  const rafRef = useRef(null);
-  const uiFadeRef = useRef(null); // DOM ref for UI fade overlay
-  const scrollBannersRef = useRef([]);
-  const dialogueTimeoutRef = useRef(null);
   const gameStateRef = useRef('menu');
   const vocabLongPress = useRef({ timer: null, fired: false });
-  const stageDataRef = useRef(null);
-  const skillsRef = useRef([]);
 
   // Mobile/responsive state
   const [isMobile, setIsMobile] = useState(false);
@@ -1022,14 +838,6 @@ export default function HanziSamurai() {
   const isMobileRef = useRef(false);
   const isTabletRef = useRef(false);
   // CSS pixel offset for "below HUD" — computed from canvas→screen scale
-  const [hudCssBottom, setHudCssBottom] = useState(48);
-  const [desktopCanvasSize, setDesktopCanvasSize] = useState({ w: BASE_W, h: BASE_H });
-  const touchRef = useRef({ left: false, right: false, jump: false, skills: [false, false, false, false] });
-  const joystickRef = useRef({ active: false, startX: 0, startY: 0, currentX: 0, currentY: 0, jumpTriggered: false });
-  // Safe area insets (in canvas-space pixels) for HUD positioning
-  const safeAreaRef = useRef({ top: 0, right: 0, bottom: 0, left: 0 });
-  const desktopScaleRef = useRef(1); // extra canvas scale for crisp desktop rendering
-  const canvasCtxRef = useRef(null); // canvas 2d context — stored so ResizeObserver can update setTransform
   // Flat vocab list ref for keyboard navigation in vocab detail modal
   const flatVocabListRef = useRef([]);
 
@@ -1149,11 +957,8 @@ export default function HanziSamurai() {
               cloudData.version = 8;
             }
             setSrsMap(cloudData.srsMap);
-            setStageNum(cloudData.stageNum || 1);
             if (cloudData.stats) setGameStats(cloudData.stats);
-            if (cloudData.sentenceStats) setSentenceStats(cloudData.sentenceStats);
             if (cloudData.chatStats) setChatStats(cloudData.chatStats);
-            if (cloudData.encounteredDialogues) setEncounteredDialogues(cloudData.encounteredDialogues);
             if (cloudData.hskLevels) setHskLevels(cloudData.hskLevels);
             if (cloudData.grammarMap) setGrammarMap(cloudData.grammarMap);
             // Returning user with cloud data — skip onboarding on this device
@@ -1167,11 +972,8 @@ export default function HanziSamurai() {
             const local = loadGame();
             if (local) {
               setSrsMap(local.srsMap);
-              setStageNum(local.stageNum);
               if (local.stats) setGameStats(local.stats);
-              if (local.sentenceStats) setSentenceStats(local.sentenceStats);
               if (local.chatStats) setChatStats(local.chatStats);
-              if (local.encounteredDialogues) setEncounteredDialogues(local.encounteredDialogues);
               if (local.hskLevels) setHskLevels(local.hskLevels);
               if (local.grammarMap) setGrammarMap(local.grammarMap);
             }
@@ -1181,9 +983,7 @@ export default function HanziSamurai() {
           const local = loadGame();
           if (local) {
             setSrsMap(local.srsMap);
-            setStageNum(local.stageNum);
             if (local.stats) setGameStats(local.stats);
-            if (local.encounteredDialogues) setEncounteredDialogues(local.encounteredDialogues);
             if (local.hskLevels) setHskLevels(local.hskLevels);
             if (local.grammarMap) setGrammarMap(local.grammarMap);
           }
@@ -1195,15 +995,12 @@ export default function HanziSamurai() {
     if (isGuest && !user && !hasLoadedSave.current) {
       hasLoadedSave.current = true;
       const local = loadGame();
-      if (local) { setSrsMap(local.srsMap); setStageNum(local.stageNum); if (local.stats) setGameStats(local.stats); if (local.sentenceStats) setSentenceStats(local.sentenceStats); if (local.chatStats) setChatStats(local.chatStats); if (local.encounteredDialogues) setEncounteredDialogues(local.encounteredDialogues); if (local.hskLevels) setHskLevels(local.hskLevels); if (local.grammarMap) setGrammarMap(local.grammarMap); }
+      if (local) { setSrsMap(local.srsMap); if (local.stats) setGameStats(local.stats); if (local.chatStats) setChatStats(local.chatStats); if (local.hskLevels) setHskLevels(local.hskLevels); if (local.grammarMap) setGrammarMap(local.grammarMap); }
     }
   }, [isGuest, user]);
 
-  useEffect(() => { scrollBannersRef.current = scrollBanners; }, [scrollBanners]);
   useEffect(() => { gameStateRef.current = gameState; }, [gameState]);
-  useEffect(() => { skillsRef.current = stageSkills; }, [stageSkills]);
   useEffect(() => { gameStatsRef.current = gameStats; }, [gameStats]);
-  useEffect(() => { encounteredDialoguesRef.current = new Set(encounteredDialogues.map(d => d.hanzi)); }, [encounteredDialogues]);
 
   // Record the timestamp each time the home screen is opened (used for "last opened today" Visions recommendation)
   useEffect(() => {
@@ -1243,20 +1040,11 @@ export default function HanziSamurai() {
     return () => window.removeEventListener('popstate', onPopState);
   }, [gameState]);
 
-  // Music engine — crossfade on game state or theme change
-  const currentThemeRef = useRef(0);
+  // Music engine — crossfade on game state change
   useEffect(() => {
-    const themeIdx = sRef.current ? (sRef.current.themeIdx || 0) : 0;
-    currentThemeRef.current = themeIdx;
-    musicEngine.crossfadeTo(gameState, themeIdx);
-    // Ambient environmental sounds — pick layers based on state + theme
-    const isNightTheme = themeIdx === 5; // Theme 5 = 月夜清辉 (Moonlit Night)
-    if (isNightTheme && (gameState === 'playing' || gameState === 'menu')) {
-      musicEngine.setAmbient(NIGHT_AMBIENT);
-    } else {
-      musicEngine.setAmbient(STATE_TO_AMBIENT[gameState] || []);
-    }
-  }, [gameState, stageNum]);
+    musicEngine.crossfadeTo(gameState, 0);
+    musicEngine.setAmbient(STATE_TO_AMBIENT[gameState] || []);
+  }, [gameState]);
 
   // Browsers require a user gesture to unlock AudioContext.
   // This one-time listener resumes it on the first click/touch.
@@ -1276,11 +1064,9 @@ export default function HanziSamurai() {
         // Already running — try start immediately
         musicEngine._tryStartPending();
       }
-      loadSfxBuffers();
     };
     document.addEventListener('click', unlockAudio, true);
     document.addEventListener('touchstart', unlockAudio, true);
-    loadSfxBuffers(); // also try eagerly (works if AudioContext auto-resumes)
     return () => {
       document.removeEventListener('click', unlockAudio, true);
       document.removeEventListener('touchstart', unlockAudio, true);
@@ -1416,42 +1202,7 @@ export default function HanziSamurai() {
     };
     const recalcDimensions = () => {
       checkMobile();
-      const ar = Math.max(window.innerWidth, window.innerHeight) / Math.min(window.innerWidth, window.innerHeight);
-      W = isMobileRef.current ? Math.round(H * ar) : BASE_W;
       setIsPortrait(window.innerHeight > window.innerWidth);
-      // Compute CSS offset below canvas HUD: (hudY + pillH) scaled to screen, + gap
-      if (isMobileRef.current) {
-        const tab = isTabletRef.current;
-        const canvasHudBottom = (tab ? 12 : 10) + (tab ? 30 : 22); // hudY + pillH
-        const cssScale = window.innerHeight / H; // canvas→screen scale
-        setHudCssBottom(Math.ceil(canvasHudBottom * cssScale) + (tab ? 10 : 6));
-      }
-      // Read CSS safe area insets and convert to canvas-space pixels
-      if (isMobileRef.current) {
-        const cs = getComputedStyle(document.documentElement);
-        const cssW = window.innerWidth;
-        const cssH = window.innerHeight;
-        const scaleX = W / cssW;
-        const scaleY = H / cssH;
-        const pxVal = (v) => parseFloat(v) || 0;
-        safeAreaRef.current = {
-          top: pxVal(cs.getPropertyValue('--sai-top')) * scaleY,
-          right: pxVal(cs.getPropertyValue('--sai-right')) * scaleX,
-          bottom: pxVal(cs.getPropertyValue('--sai-bottom')) * scaleY,
-          left: pxVal(cs.getPropertyValue('--sai-left')) * scaleX,
-        };
-      } else {
-        safeAreaRef.current = { top: 0, right: 0, bottom: 0, left: 0 };
-        // Desktop: compute scale factor so canvas pixels match CSS display size
-        // Leave 72px for skill bar below
-        const availH = window.innerHeight - 72;
-        const availW = window.innerWidth;
-        const fitByW = availW / BASE_W;
-        const fitByH = availH / BASE_H;
-        const ds = Math.min(fitByW, fitByH);
-        desktopScaleRef.current = ds;
-        setDesktopCanvasSize({ w: Math.round(BASE_W * ds), h: Math.round(BASE_H * ds) });
-      }
     };
     recalcDimensions();
     // orientationchange fires before the browser has updated innerWidth/innerHeight,
@@ -1536,11 +1287,8 @@ export default function HanziSamurai() {
           }
         }
       }
-      const skills = selectStageSkills(ALL_VOCAB, preloadSrs, 1, chosenLevels);
-      setStageSkills(skills);
-      setIntroLines({ skills });
       if (Object.keys(preloadSrs).length > 0) setSrsMap(preloadSrs);
-      setGameState('intro');
+      setGameState('menu');
     };
     return (
       <div
@@ -1713,8 +1461,6 @@ export default function HanziSamurai() {
       <>
       <MainMenu
         srsMap={srsMap}
-        stageNum={stageNum}
-        isEndless={isEndless}
         hskLevels={hskLevels}
         user={user}
         isGuest={isGuest}
@@ -1748,12 +1494,8 @@ export default function HanziSamurai() {
         slowMoEnabled={slowMoEnabled}
         setSlowMoEnabled={setSlowMoEnabled}
         setGameState={setGameState}
-        setIsEndless={setIsEndless}
         setSrsMap={setSrsMap}
-        setStageNum={setStageNum}
         setHskLevels={setHskLevels}
-        setStageSkills={setStageSkills}
-        masterUsedThisGame={masterUsedThisGame}
         setFeedbackSource={setFeedbackSource}
         setFeedbackCardCtx={setFeedbackCardCtx}
         setShowFeedback={setShowFeedback}
@@ -1840,7 +1582,7 @@ export default function HanziSamurai() {
                       if (!feedbackText.trim() || feedbackText.length > 1000) return;
                       submitFeedback({
                         uid: user?.uid ?? null, text: feedbackText.trim(), appVersion: BUILD_HASH,
-                        source: feedbackSource, stage: stageNum,
+                        source: feedbackSource, stage: 1,
                         words: Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length,
                         hsk: hskLevels ? hskLevels.map((on, i) => on ? i + 1 : null).filter(Boolean).join('+') : 'auto',
                         platform: isMobile ? 'mobile' : 'desktop',
@@ -1954,7 +1696,6 @@ export default function HanziSamurai() {
               <button onClick={() => setVocabTab('words')} className={`px-3 md:px-4 lg:px-5 py-1 md:py-1.5 lg:py-2 rounded-full text-xs md:text-sm lg:text-base font-semibold transition-all duration-150 ${vocabTab === 'words' ? 'bg-stone-700 text-amber-400 shadow-sm' : 'text-stone-500 hover:text-stone-300'}`}>Words</button>
               <button onClick={() => setVocabTab('grammar')} className={`px-3 md:px-4 lg:px-5 py-1 md:py-1.5 lg:py-2 rounded-full text-xs md:text-sm lg:text-base font-semibold transition-all duration-150 ${vocabTab === 'grammar' ? 'bg-stone-700 text-violet-400 shadow-sm' : 'text-stone-500 hover:text-stone-300'}`}>Grammar</button>
               {/* BATTLE CRIES TAB DISABLED — remove comment to restore
-              <button onClick={() => setVocabTab('cries')} className={`px-3 md:px-4 lg:px-5 py-1 md:py-1.5 lg:py-2 rounded-full text-xs md:text-sm lg:text-base font-semibold transition-all duration-150 ${vocabTab === 'cries' ? 'bg-stone-700 text-red-400 shadow-sm' : 'text-stone-500 hover:text-stone-300'}`}>Battle Cries</button>
               */}
             </div>
 
@@ -1972,11 +1713,6 @@ export default function HanziSamurai() {
                 const unlockedTopics = HSK_GRAMMAR.filter(t => totalStudied >= t.wordsRequired).length;
                 return <span className="text-stone-500 text-xs md:text-sm lg:text-base tabular-nums">{unlockedWords + unlockedTopics}<span className="text-stone-700 mx-0.5">/</span>{totalGrammar}</span>;
               })()}
-              {/* BATTLE CRIES COUNT DISABLED — remove comment to restore
-              {vocabTab === 'cries' && (
-                <span className="text-stone-500 text-xs md:text-sm lg:text-base tabular-nums">{encounteredDialogues.length}<span className="text-stone-700 mx-0.5">/</span>{ENEMY_DIALOGUES.length}</span>
-              )}
-              */}
             </div>
           </div>
 
@@ -2387,34 +2123,6 @@ export default function HanziSamurai() {
                 </div>
               );
             })()
-          ) : /* BATTLE CRIES DISABLED — change 'false &&' to restore */ (false && vocabTab === 'cries') ? (
-            /* ===== BATTLE CRIES TAB ===== */
-            encounteredDialogues.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-full text-stone-500">
-                <p className="text-2xl lg:text-3xl mb-2">⚔️</p>
-                <p className="text-sm lg:text-base">No battle cries collected yet</p>
-                <p className="text-[10px] lg:text-sm mt-1">Defeat enemies to discover their battle cries!</p>
-              </div>
-            ) : (
-              <div className={`grid gap-1.5 md:gap-2 lg:gap-3 mt-2 max-w-7xl lg:max-w-[1100px] mx-auto ${isPortrait ? 'grid-cols-1' : 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4'}`}>
-                {encounteredDialogues.map((d, i) => (
-                  <div
-                    key={i}
-                    className="bg-red-950/30 border border-red-800/40 rounded md:rounded-lg lg:rounded-xl px-2.5 md:px-4 lg:px-5 py-1.5 md:py-2.5 lg:py-3.5 flex items-center gap-2 md:gap-3 lg:gap-4"
-                  >
-                    <div className="flex-1 min-w-0">
-                      <div className="text-base md:text-2xl lg:text-3xl font-bold text-white leading-tight">{d.hanzi}</div>
-                      <div className="text-[10px] md:text-base lg:text-lg text-red-300 leading-tight">{d.pinyin}</div>
-                      <div className="text-[9px] md:text-sm lg:text-base text-stone-400 leading-tight truncate">{d.english}</div>
-                    </div>
-                    <button
-                      onClick={() => speakChineseMale(d.hanzi)}
-                      className="shrink-0 w-7 h-7 md:w-11 md:h-11 lg:w-12 lg:h-12 rounded-full bg-red-800/50 hover:bg-red-700/60 flex items-center justify-center text-red-200 text-sm md:text-lg lg:text-xl transition-colors"
-                    ><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-3.5 h-3.5 md:w-5 md:h-5 lg:w-6 lg:h-6"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg></button>
-                  </div>
-                ))}
-              </div>
-            )
           ) : (
             /* ===== WORDS TAB ===== */
             filtered.length === 0 ? (
@@ -2666,7 +2374,7 @@ export default function HanziSamurai() {
                               fresh.lastSeen = Date.now();
                               const next = { ...prev, [id]: fresh };
                               srsMapRef.current = next;
-                              saveGame(stageNum, next);
+                              saveGame(1, next);
                               return next;
                             });
                             setLockedWordPopup(null);
@@ -3517,7 +3225,7 @@ export default function HanziSamurai() {
                           appVersion: BUILD_HASH,
                           source: feedbackSource,
                           ...(feedbackCardCtx ? { card: feedbackCardCtx } : {}),
-                          stage: stageNum,
+                          stage: 1,
                           words: Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length,
                           hsk: hskLevels ? hskLevels.map((on, i) => on ? i + 1 : null).filter(Boolean).join('+') : 'auto',
                           platform: isMobile ? 'mobile' : 'desktop',
@@ -3816,7 +3524,7 @@ export default function HanziSamurai() {
         .filter(Boolean);
       const maxHsk = hskLevels
         ? (hskLevels[2] ? 3 : hskLevels[1] ? 2 : 1)
-        : getMaxHsk(stageNum);
+        : getMaxHsk(1);
       return { knownWords, weakWords, recentWords, hskLevel: maxHsk, studiedCount: studied.length, studentFacts: chatStudentFacts };
     };
 
