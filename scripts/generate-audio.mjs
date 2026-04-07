@@ -17,6 +17,9 @@
  *   --fix w1,w2,..       Regenerate specific words (comma-separated hanzi) with next voice rotation
  *   --fix-cries c1,c2,.. Regenerate specific battle cries with next voice rotation
  *   --fix-readings       Regenerate all multi-reading disambiguation audio
+ *   --sentences-only     Only generate example sentence audio
+ *   --hsk N              Filter sentences to HSK level N (default: all)
+ *   --fix-sentences s1,s2  Regenerate specific sentences (comma-separated zh texts)
  */
 
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs';
@@ -63,6 +66,9 @@ const testLimit = flagVal('--test') ? parseInt(flagVal('--test'), 10) : 0;
 const fixWords = flagVal('--fix') ? flagVal('--fix').split(',').map(s => s.trim()) : [];
 const fixCries = flagVal('--fix-cries') ? flagVal('--fix-cries').split(',').map(s => s.trim()) : [];
 const fixReadings = args.includes('--fix-readings');
+const sentencesOnly = args.includes('--sentences-only');
+const hskLevel = flagVal('--hsk') ? parseInt(flagVal('--hsk'), 10) : 0;
+const fixSentences = flagVal('--fix-sentences') ? flagVal('--fix-sentences').split(',').map(s => s.trim()) : [];
 
 // Voice configuration
 const vocabVoices = flagVal('--voices')
@@ -200,6 +206,31 @@ function loadBattleCries() {
   return cries;
 }
 
+function loadSentences(hskFilter) {
+  const vocabPath = resolve(ROOT, 'src/hsk-vocabulary.json');
+  const sentencesPath = resolve(ROOT, 'src/example-sentences.json');
+  const vocab = JSON.parse(readFileSync(vocabPath, 'utf-8'));
+  const allSentences = JSON.parse(readFileSync(sentencesPath, 'utf-8'));
+
+  const targetWords = hskFilter > 0
+    ? vocab.filter(v => v.hsk === hskFilter).map(v => v.hanzi)
+    : vocab.map(v => v.hanzi);
+
+  const seen = new Set();
+  const sentences = [];
+  for (const hanzi of targetWords) {
+    const wordSentences = allSentences[hanzi];
+    if (!wordSentences) continue;
+    for (const s of wordSentences) {
+      if (!seen.has(s.zh)) {
+        seen.add(s.zh);
+        sentences.push(s);
+      }
+    }
+  }
+  return sentences;
+}
+
 // ── TTS Generation ──────────────────────────────────────────
 async function generateAudio(text, voiceId, voiceSettings, outputPath) {
   const resp = await apiRequest(
@@ -231,6 +262,21 @@ const VOICE_NAMES = {
 };
 const voiceName = (id) => VOICE_NAMES[id] || id.slice(0, 8);
 
+function loadManifest(manifestPath) {
+  const empty = { version: 1, words: {}, cries: {}, readings: {}, sentences: {} };
+  if (!existsSync(manifestPath)) return empty;
+  try {
+    const existing = JSON.parse(readFileSync(manifestPath, 'utf-8'));
+    return {
+      version: 1,
+      words: existing.words || {},
+      cries: existing.cries || {},
+      readings: existing.readings || {},
+      sentences: existing.sentences || {},
+    };
+  } catch (_) { return empty; }
+}
+
 // ── Main ────────────────────────────────────────────────────
 async function main() {
   if (listVoices) {
@@ -244,10 +290,7 @@ async function main() {
     mkdirSync(wordsDir, { recursive: true });
     const vocabSettings = { stability: 1.0, similarity_boost: 0.8, style: 0.3, speed: 0.9 };
     const manifestPath = resolve(ROOT, 'public/audio/manifest.json');
-    let manifest = { version: 1, words: {}, cries: {} };
-    if (existsSync(manifestPath)) {
-      try { manifest = JSON.parse(readFileSync(manifestPath, 'utf-8')); } catch (_) {}
-    }
+    let manifest = loadManifest(manifestPath);
     console.log(`\nFix mode: regenerating ${fixWords.length} word(s)...\n`);
     let ok = 0, fail = 0;
     for (let i = 0; i < fixWords.length; i++) {
@@ -281,10 +324,7 @@ async function main() {
     mkdirSync(criesDir, { recursive: true });
     const battleSettings = { stability: 0.0, similarity_boost: 0.7, style: 0.5, speed: 0.8 };
     const manifestPath = resolve(ROOT, 'public/audio/manifest.json');
-    let manifest = { version: 1, words: {}, cries: {} };
-    if (existsSync(manifestPath)) {
-      try { manifest = JSON.parse(readFileSync(manifestPath, 'utf-8')); } catch (_) {}
-    }
+    let manifest = loadManifest(manifestPath);
     console.log(`\nFix-cries mode: regenerating ${fixCries.length} battle cry(s)...\n`);
     let ok = 0, fail = 0;
     for (let i = 0; i < fixCries.length; i++) {
@@ -318,13 +358,7 @@ async function main() {
     mkdirSync(wordsDir, { recursive: true });
     const vocabSettings = { stability: 1.0, similarity_boost: 0.8, style: 0.3, speed: 0.9 };
     const manifestPath = resolve(ROOT, 'public/audio/manifest.json');
-    let manifest = { version: 1, words: {}, cries: {}, readings: {} };
-    if (existsSync(manifestPath)) {
-      try {
-        const existing = JSON.parse(readFileSync(manifestPath, 'utf-8'));
-        manifest = { version: 1, words: existing.words || {}, cries: existing.cries || {}, readings: existing.readings || {} };
-      } catch (_) {}
-    }
+    let manifest = loadManifest(manifestPath);
 
     const entries = Object.entries(READING_OVERRIDES);
     console.log(`\nFix-readings mode: regenerating ${entries.length} disambiguation audio(s)...\n`);
@@ -368,36 +402,73 @@ async function main() {
     return;
   }
 
+  // ── Fix-sentences mode: regenerate specific sentences with a different voice ──
+  if (fixSentences.length > 0) {
+    const sentDir = resolve(ROOT, 'public/audio/sentences');
+    mkdirSync(sentDir, { recursive: true });
+    const sentSettings = { stability: 1.0, similarity_boost: 0.8, style: 0.3, speed: 0.85 };
+    const manifestPath = resolve(ROOT, 'public/audio/manifest.json');
+    let manifest = loadManifest(manifestPath);
+    console.log(`\nFix-sentences mode: regenerating ${fixSentences.length} sentence(s)...\n`);
+    let ok = 0, fail = 0;
+    for (let i = 0; i < fixSentences.length; i++) {
+      const text = fixSentences[i];
+      const hash = md5(text);
+      const rel = `sentences/${hash}.mp3`;
+      const outPath = resolve(ROOT, 'public/audio', rel);
+      const origIdx = i % vocabVoices.length;
+      const newIdx = (origIdx + 1) % vocabVoices.length;
+      const voiceId = vocabVoices[newIdx];
+      try {
+        const size = await generateAudio(text, voiceId, sentSettings, outPath);
+        manifest.sentences[text] = rel;
+        console.log(`  ✓ ${i + 1}/${fixSentences.length}  "${text}" → ${rel}  [${voiceName(voiceId)}]  (${(size / 1024).toFixed(1)}KB)`);
+        ok++;
+      } catch (err) {
+        console.error(`  ✗ "${text}" — ${err.message}`);
+        fail++;
+      }
+      if (i < fixSentences.length - 1) await sleep(DELAY_MS);
+    }
+    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
+    console.log(`\nDone! Fixed ${ok} sentence(s), ${fail} error(s).`);
+    return;
+  }
+
   // Ensure output directories exist
   const wordsDir = resolve(ROOT, 'public/audio/words');
   const criesDir = resolve(ROOT, 'public/audio/cries');
+  const sentDir = resolve(ROOT, 'public/audio/sentences');
   mkdirSync(wordsDir, { recursive: true });
   mkdirSync(criesDir, { recursive: true });
+  mkdirSync(sentDir, { recursive: true });
 
-  // Load data
-  const vocabWords = wordsOnly || !criesOnly ? loadVocabWords() : [];
-  const battleCries = criesOnly || !wordsOnly ? loadBattleCries() : [];
+  // Load data — each --*-only flag excludes the other categories
+  const vocabWords = (wordsOnly || (!criesOnly && !sentencesOnly)) ? loadVocabWords() : [];
+  const battleCries = (criesOnly || (!wordsOnly && !sentencesOnly)) ? loadBattleCries() : [];
+  const sentenceList = (sentencesOnly || (!wordsOnly && !criesOnly)) ? loadSentences(hskLevel) : [];
 
   // Deduplicate
   const uniqueWords = [...new Set(vocabWords)];
   const uniqueCries = [...new Set(battleCries)];
 
-  console.log(`Vocab words: ${uniqueWords.length} (${vocabVoices.length} rotating voices)`);
-  console.log(`  Voices: ${vocabVoices.map(v => voiceName(v)).join(', ')}`);
-  console.log(`Battle cries: ${uniqueCries.length} (${battleVoices.length} rotating voices)`);
-  console.log(`  Voices: ${battleVoices.map(v => voiceName(v)).join(', ')}`);
-  console.log(`Total characters: ${[...uniqueWords, ...uniqueCries].reduce((s, t) => s + t.length, 0)}`);
+  if (uniqueWords.length > 0) {
+    console.log(`Vocab words: ${uniqueWords.length} (${vocabVoices.length} rotating voices)`);
+    console.log(`  Voices: ${vocabVoices.map(v => voiceName(v)).join(', ')}`);
+  }
+  if (uniqueCries.length > 0) {
+    console.log(`Battle cries: ${uniqueCries.length} (${battleVoices.length} rotating voices)`);
+    console.log(`  Voices: ${battleVoices.map(v => voiceName(v)).join(', ')}`);
+  }
+  if (sentenceList.length > 0) {
+    console.log(`Sentences: ${sentenceList.length} unique (${vocabVoices.length} rotating voices)${hskLevel ? ` [HSK ${hskLevel}]` : ''}`);
+    console.log(`  Voices: ${vocabVoices.map(v => voiceName(v)).join(', ')}`);
+  }
   console.log(`Mode: ${incremental ? 'incremental' : 'full'}${dryRun ? ' (dry run)' : ''}${testLimit ? ` (test: first ${testLimit})` : ''}\n`);
 
   // Build manifest — load existing manifest first so filtered runs don't clobber other categories
   const manifestPath = resolve(ROOT, 'public/audio/manifest.json');
-  let manifest = { version: 1, words: {}, cries: {}, readings: {} };
-  if (existsSync(manifestPath)) {
-    try {
-      const existing = JSON.parse(readFileSync(manifestPath, 'utf-8'));
-      manifest = { version: 1, words: existing.words || {}, cries: existing.cries || {}, readings: existing.readings || {} };
-    } catch (_) { /* start fresh if corrupt */ }
-  }
+  let manifest = loadManifest(manifestPath);
 
   // Plan all items with voice assignment
   const items = [];
@@ -427,7 +498,20 @@ async function main() {
     items.push({ text, category: 'cries', voiceId: voice, absPath, relPath });
   }
 
-  const skipped = (uniqueWords.length + uniqueCries.length) - items.length;
+  let sentVoiceIdx = 0;
+  for (const sent of sentenceList) {
+    const text = sent.zh;
+    const hash = md5(text);
+    const relPath = `sentences/${hash}.mp3`;
+    const absPath = resolve(ROOT, 'public/audio', relPath);
+    manifest.sentences[text] = relPath;
+    if (incremental && existsSync(absPath)) continue;
+    const voice = vocabVoices[sentVoiceIdx % vocabVoices.length];
+    sentVoiceIdx++;
+    items.push({ text, category: 'sentences', voiceId: voice, absPath, relPath });
+  }
+
+  const skipped = (uniqueWords.length + uniqueCries.length + sentenceList.length) - items.length;
   if (skipped > 0) console.log(`Skipping ${skipped} existing files (incremental mode)\n`);
 
   // Apply test limit
@@ -442,7 +526,7 @@ async function main() {
 
     // Still write manifest in dry-run for testing
     writeFileSync(manifestPath, JSON.stringify(manifest, null, 0), 'utf-8');
-    console.log(`\nManifest written: ${manifestPath} (${Object.keys(manifest.words).length} words, ${Object.keys(manifest.cries).length} cries)`);
+    console.log(`\nManifest written: ${manifestPath} (${Object.keys(manifest.words).length} words, ${Object.keys(manifest.cries).length} cries, ${Object.keys(manifest.sentences).length} sentences)`);
     return;
   }
 
@@ -450,6 +534,7 @@ async function main() {
   // eleven_v3 requires stability ∈ {0.0, 0.5, 1.0} (Creative / Natural / Robust)
   const vocabSettings = { stability: 1.0, similarity_boost: 0.8, style: 0.3, speed: 0.9 };
   const battleSettings = { stability: 0.0, similarity_boost: 0.7, style: 0.5, speed: 0.8 };
+  const sentSettings = { stability: 1.0, similarity_boost: 0.8, style: 0.3, speed: 0.85 };
 
   // Generate
   let done = 0;
@@ -458,7 +543,9 @@ async function main() {
   const startTime = Date.now();
 
   for (const item of toGenerate) {
-    const settings = item.category === 'cries' ? battleSettings : vocabSettings;
+    const settings = item.category === 'cries' ? battleSettings
+                   : item.category === 'sentences' ? sentSettings
+                   : vocabSettings;
 
     try {
       const bytes = await generateAudio(item.text, item.voiceId, settings, item.absPath);
@@ -509,6 +596,7 @@ async function main() {
   console.log(`Manifest: ${manifestPath}`);
   console.log(`  Words: ${Object.keys(manifest.words).length}`);
   console.log(`  Cries: ${Object.keys(manifest.cries).length}`);
+  console.log(`  Sentences: ${Object.keys(manifest.sentences).length}`);
 }
 
 main().catch(err => {
