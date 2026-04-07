@@ -683,6 +683,8 @@ export default function HanziSamurai() {
   const [transformPlaced, setTransformPlaced] = useState([]);
   const [forgeCheckpoint, setForgeCheckpoint] = useState(false);
   const visionsSessionStartRef = useRef(0);
+  const streakUpdatedRef = useRef(false);
+  const correctStreakRef = useRef(0);
   // vocabulary state removed — vocabulary screen reads directly from ALL_VOCAB + srsMap
   const [saveWarning, setSaveWarning] = useState(null);
   const [showNewGameConfirm, setShowNewGameConfirm] = useState(false);
