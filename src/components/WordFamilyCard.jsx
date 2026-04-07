@@ -1,20 +1,12 @@
 import React, { useState } from 'react';
 import RatingButtons from './RatingButtons.jsx';
 
-// ── Word Family · Spot the Intruder ──────────────────────────────────────────
-// Reading (读) + Recall (记) drill — semantic grouping awareness
-// Accent: teal #5eead4
-//
+// ── Word Family · Spot the Intruder ───────────────────────────────────────────
 // Shows a mix of family members + intruders as tappable chips.
 // User marks which ones don't belong, confirms, sees revealed feedback,
 // then self-rates with the standard 4-button row.
 //
 // card props: _familyDef, _familyMembers (vocab[]), _intruders (vocab[]), _allItems (shuffled vocab[])
-
-const TL = '#5eead4';          // teal accent
-const TL_BG  = 'rgba(94,234,212,0.07)';
-const TL_BD  = 'rgba(94,234,212,0.22)';
-const TL_DIM = 'rgba(94,234,212,0.5)';
 
 const RATING_OPTIONS = [
   { value: 0, label: 'Forgot',  color: '#f87171', bg: 'rgba(248,113,113,0.10)', border: 'rgba(248,113,113,0.30)' },
@@ -28,12 +20,12 @@ export default function WordFamilyCard({ card, onResult }) {
   const [phase, setPhase]         = useState('marking'); // 'marking' | 'revealed'
 
   const familyDef     = card._familyDef;
-  const familyMembers = card._familyMembers;
-  const intruders     = card._intruders;
-  const allItems      = card._allItems;
+  const familyMembers = card._familyMembers; // vocab objects that belong
+  const intruders     = card._intruders;     // vocab objects that are intruders
+  const allItems      = card._allItems;      // shuffled mix shown to user
 
-  const intruderIds     = new Set(intruders.map(v => v.id));
-  const familyMemberIds = new Set(familyMembers.map(v => v.id));
+  const intruderIds      = new Set(intruders.map(v => v.id));
+  const familyMemberIds  = new Set(familyMembers.map(v => v.id));
 
   const toggleMark = (id) => {
     if (phase !== 'marking') return;
@@ -44,7 +36,7 @@ export default function WordFamilyCard({ card, onResult }) {
     });
   };
 
-  // ── Chip visual state ────────────────────────────────────────────────────
+  // ── Chip visual state ──────────────────────────────────────────────────────
   const chipStyle = (item) => {
     const isIntruder = intruderIds.has(item.id);
     const isMarked   = markedIds.has(item.id);
@@ -52,34 +44,33 @@ export default function WordFamilyCard({ card, onResult }) {
     if (phase === 'marking') {
       return isMarked
         ? { bg: 'rgba(239,68,68,0.12)', border: '2px solid rgba(239,68,68,0.55)', color: '#f87171', strike: true }
-        : { bg: TL_BG, border: `2px solid ${TL_BD}`, color: '#f5ede0', strike: false };
+        : { bg: 'rgba(217,169,78,0.07)', border: '2px solid rgba(217,169,78,0.22)', color: '#f5ede0', strike: false };
     }
 
     // revealed
-    if (isIntruder && isMarked)   return { bg: 'rgba(239,68,68,0.13)',  border: '2px solid #ef4444',              color: '#f87171', icon: '✕', iconColor: '#f87171' };
-    if (isIntruder && !isMarked)  return { bg: 'rgba(239,68,68,0.07)',  border: '2px solid rgba(239,68,68,0.6)', color: '#fca5a5', icon: '✕', iconColor: '#f87171', missed: true };
-    if (!isIntruder && isMarked)  return { bg: 'rgba(245,158,11,0.10)', border: '2px solid #f59e0b',              color: '#fbbf24', icon: '⚠', iconColor: '#f59e0b' };
-    return { bg: TL_BG, border: `2px solid ${TL_BD}`, color: TL, icon: '✓', iconColor: TL };
+    if (isIntruder && isMarked)   return { bg: 'rgba(239,68,68,0.13)',  border: '2px solid #ef4444',              color: '#f87171', icon: '✕', iconColor: '#f87171' };  // correctly found
+    if (isIntruder && !isMarked)  return { bg: 'rgba(239,68,68,0.07)',  border: '2px solid rgba(239,68,68,0.6)', color: '#fca5a5', icon: '✕', iconColor: '#f87171', missed: true }; // missed intruder
+    if (!isIntruder && isMarked)  return { bg: 'rgba(245,158,11,0.10)', border: '2px solid #f59e0b',              color: '#fbbf24', icon: '⚠', iconColor: '#f59e0b' };  // false positive
+    return { bg: 'rgba(16,185,129,0.08)', border: '2px solid rgba(16,185,129,0.45)', color: '#34d399', icon: '✓', iconColor: '#34d399' }; // correct family member
   };
 
-  // ── Result summary ───────────────────────────────────────────────────────
-  const foundCount    = intruders.filter(v => markedIds.has(v.id)).length;
-  const totalInt      = intruders.length;
+  // ── Result summary ─────────────────────────────────────────────────────────
+  const foundCount   = intruders.filter(v => markedIds.has(v.id)).length;
+  const totalInt     = intruders.length;
   const falsePosCount = familyMembers.filter(v => markedIds.has(v.id)).length;
-  const perfect       = foundCount === totalInt && falsePosCount === 0;
+  const perfect      = foundCount === totalInt && falsePosCount === 0;
 
   return (
     <div className="w-full flex flex-col items-center gap-3 md:gap-4">
 
       {/* ── Family header ── */}
       <div className="text-center">
-        {/* Skill badge */}
-        <div className="flex items-center justify-center gap-2 mb-1.5">
+        <div className="flex items-center justify-center gap-2 mb-0.5">
           <span style={{ fontSize: 'clamp(18px, 4vw, 22px)' }}>{familyDef.icon}</span>
           <span
             style={{
               fontFamily: "'Cinzel', serif",
-              color: TL,
+              color: '#d9a94e',
               fontSize: 'clamp(13px, 3.5vw, 17px)',
               fontWeight: 700,
               letterSpacing: '0.04em',
@@ -88,10 +79,10 @@ export default function WordFamilyCard({ card, onResult }) {
             {familyDef.name}
           </span>
         </div>
-        <p className="text-stone-500 text-[11px] md:text-xs mt-1.5">
+        <p className="text-stone-500 text-xs md:text-sm">
           {phase === 'marking'
-            ? "Tap words that don't belong"
-            : null}
+            ? 'Tap the words that don\'t belong · 找出入侵者'
+            : 'Revealed · 答案揭晓'}
         </p>
       </div>
 
@@ -179,9 +170,9 @@ export default function WordFamilyCard({ card, onResult }) {
           onClick={() => setPhase('revealed')}
           className="px-8 py-2.5 rounded-2xl font-bold transition-all duration-150 hover:brightness-110 active:scale-95 mt-1"
           style={{
-            background: TL_BG,
-            border: `1px solid ${TL_BD}`,
-            color: TL,
+            background: 'rgba(217,169,78,0.14)',
+            border: '1px solid rgba(217,169,78,0.40)',
+            color: '#d9a94e',
             fontFamily: "'Cinzel', serif",
             fontSize: '14px',
             letterSpacing: '0.05em',
@@ -199,7 +190,7 @@ export default function WordFamilyCard({ card, onResult }) {
               style={{
                 fontWeight: 600,
                 fontSize: '13px',
-                color: perfect ? TL : '#f59e0b',
+                color: perfect ? '#34d399' : '#f59e0b',
                 marginBottom: '4px',
               }}
             >

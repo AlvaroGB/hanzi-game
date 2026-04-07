@@ -1112,6 +1112,21 @@ export default function HanziSamurai() {
     }
   }, [visionsResults.length, visionsCards.length, gameState]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Auto-play audio when a listening card appears
+  useEffect(() => {
+    if (gameState !== 'visions') return;
+    const card = visionsCards[visionsIndex];
+    if (!card) return;
+    const currentBatch = visionsBatches.find((b, i) => {
+      const next = visionsBatches[i + 1];
+      return visionsIndex >= b.startIdx && (!next || visionsIndex < next.startIdx);
+    });
+    const mode = card._drillType || currentBatch?.mode;
+    if (mode === 'listening') {
+      speakChinese(card.hanzi, card.id);
+    }
+  }, [visionsIndex, gameState]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Detect when key fonts are loaded to prevent flash of unstyled text
   useEffect(() => {
     let cancelled = false;
@@ -3504,23 +3519,73 @@ export default function HanziSamurai() {
         case 'charDisc':      return <CharDiscCard card={card} onResult={handleResult} />;
         case 'wordFamily':    return <WordFamilyCard card={card} onResult={handleResult} />;
         case 'charMeaning':   return <CharMeaningCard card={card} onResult={handleResult} />;
-        default:
-          // activeRecall / listening / antonym / synonym / measureWord / cloze / memoryMoment — basic flip card
+        case 'listening':
+          // Listening drill — auto-play audio, hide hanzi until reveal
           return (
             <div className="fixed inset-0 flex flex-col items-center justify-center px-6" style={{ background: '#0f0a06', color: '#f5ede0' }}>
-              <p className="text-xs uppercase tracking-widest mb-4" style={{ color: '#7a6a52' }}>{mode} — {skill}</p>
-              <p className="text-4xl font-bold mb-3">{card.hanzi}</p>
+              <p className="text-xs uppercase tracking-widest mb-4" style={{ color: '#7a6a52' }}>listening</p>
               {!visionsFlipped ? (
-                <button onClick={() => setVisionsFlipped(true)} className="px-6 py-2 rounded-lg text-sm" style={{ background: 'rgba(200,160,80,0.15)', color: '#c8a050', border: '1px solid rgba(200,160,80,0.3)' }}>Reveal</button>
+                <>
+                  <button onClick={() => playAudio(card.hanzi)} className="w-16 h-16 rounded-full flex items-center justify-center mb-6" style={{ background: 'rgba(200,160,80,0.15)', border: '1px solid rgba(200,160,80,0.3)' }}>
+                    <span className="text-2xl" style={{ color: '#c8a050' }}>🔊</span>
+                  </button>
+                  <button onClick={() => setVisionsFlipped(true)} className="px-6 py-2 rounded-lg text-sm" style={{ background: 'rgba(200,160,80,0.15)', color: '#c8a050', border: '1px solid rgba(200,160,80,0.3)' }}>Reveal</button>
+                </>
               ) : (
                 <>
+                  <p className="text-4xl font-bold mb-3">{card.hanzi}</p>
                   <p className="text-sm mb-1" style={{ color: '#a09070' }}>{card.pinyin}</p>
-                  <p className="text-base mb-6" style={{ color: '#d4c4a0' }}>{card.english}</p>
+                  <p className="text-base mb-2" style={{ color: '#d4c4a0' }}>{card.english}</p>
+                  <button onClick={() => playAudio(card.hanzi)} className="mb-4 text-xs" style={{ color: '#7a6a52', background: 'none', border: 'none', cursor: 'pointer' }}>🔊 Play again</button>
                   <div className="flex gap-3">
                     <button onClick={() => { setVisionsFlipped(false); handleResult(1); }} className="px-5 py-2 rounded-lg text-sm font-semibold" style={{ background: 'rgba(239,68,68,0.15)', color: '#f87171', border: '1px solid rgba(239,68,68,0.3)' }}>Forgot</button>
                     <button onClick={() => { setVisionsFlipped(false); handleResult(3); }} className="px-5 py-2 rounded-lg text-sm font-semibold" style={{ background: 'rgba(251,191,36,0.15)', color: '#fbbf24', border: '1px solid rgba(251,191,36,0.3)' }}>Hard</button>
                     <button onClick={() => { setVisionsFlipped(false); handleResult(5); }} className="px-5 py-2 rounded-lg text-sm font-semibold" style={{ background: 'rgba(52,211,153,0.15)', color: '#34d399', border: '1px solid rgba(52,211,153,0.3)' }}>Good</button>
                   </div>
+                </>
+              )}
+            </div>
+          );
+        default:
+          // activeRecall / reading / antonym / synonym / measureWord / cloze / memoryMoment — basic flip card
+          return (
+            <div className="fixed inset-0 flex flex-col items-center justify-center px-6" style={{ background: '#0f0a06', color: '#f5ede0' }}>
+              <p className="text-xs uppercase tracking-widest mb-4" style={{ color: '#7a6a52' }}>{mode} — {skill}</p>
+              {mode === 'reading' ? (
+                // Reading: show english, recall hanzi + pinyin
+                <>
+                  <p className="text-xl font-semibold mb-3" style={{ color: '#d4c4a0' }}>{card.english}</p>
+                  {!visionsFlipped ? (
+                    <button onClick={() => setVisionsFlipped(true)} className="px-6 py-2 rounded-lg text-sm" style={{ background: 'rgba(200,160,80,0.15)', color: '#c8a050', border: '1px solid rgba(200,160,80,0.3)' }}>Reveal</button>
+                  ) : (
+                    <>
+                      <p className="text-4xl font-bold mb-1">{card.hanzi}</p>
+                      <p className="text-sm mb-6" style={{ color: '#a09070' }}>{card.pinyin}</p>
+                      <div className="flex gap-3">
+                        <button onClick={() => { setVisionsFlipped(false); handleResult(1); }} className="px-5 py-2 rounded-lg text-sm font-semibold" style={{ background: 'rgba(239,68,68,0.15)', color: '#f87171', border: '1px solid rgba(239,68,68,0.3)' }}>Forgot</button>
+                        <button onClick={() => { setVisionsFlipped(false); handleResult(3); }} className="px-5 py-2 rounded-lg text-sm font-semibold" style={{ background: 'rgba(251,191,36,0.15)', color: '#fbbf24', border: '1px solid rgba(251,191,36,0.3)' }}>Hard</button>
+                        <button onClick={() => { setVisionsFlipped(false); handleResult(5); }} className="px-5 py-2 rounded-lg text-sm font-semibold" style={{ background: 'rgba(52,211,153,0.15)', color: '#34d399', border: '1px solid rgba(52,211,153,0.3)' }}>Good</button>
+                      </div>
+                    </>
+                  )}
+                </>
+              ) : (
+                // Default: show hanzi, recall pinyin + meaning
+                <>
+                  <p className="text-4xl font-bold mb-3">{card.hanzi}</p>
+                  {!visionsFlipped ? (
+                    <button onClick={() => setVisionsFlipped(true)} className="px-6 py-2 rounded-lg text-sm" style={{ background: 'rgba(200,160,80,0.15)', color: '#c8a050', border: '1px solid rgba(200,160,80,0.3)' }}>Reveal</button>
+                  ) : (
+                    <>
+                      <p className="text-sm mb-1" style={{ color: '#a09070' }}>{card.pinyin}</p>
+                      <p className="text-base mb-6" style={{ color: '#d4c4a0' }}>{card.english}</p>
+                      <div className="flex gap-3">
+                        <button onClick={() => { setVisionsFlipped(false); handleResult(1); }} className="px-5 py-2 rounded-lg text-sm font-semibold" style={{ background: 'rgba(239,68,68,0.15)', color: '#f87171', border: '1px solid rgba(239,68,68,0.3)' }}>Forgot</button>
+                        <button onClick={() => { setVisionsFlipped(false); handleResult(3); }} className="px-5 py-2 rounded-lg text-sm font-semibold" style={{ background: 'rgba(251,191,36,0.15)', color: '#fbbf24', border: '1px solid rgba(251,191,36,0.3)' }}>Hard</button>
+                        <button onClick={() => { setVisionsFlipped(false); handleResult(5); }} className="px-5 py-2 rounded-lg text-sm font-semibold" style={{ background: 'rgba(52,211,153,0.15)', color: '#34d399', border: '1px solid rgba(52,211,153,0.3)' }}>Good</button>
+                      </div>
+                    </>
+                  )}
                 </>
               )}
             </div>
