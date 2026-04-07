@@ -21,7 +21,18 @@ import HSK_GRAMMAR from './constants/hskGrammar.js';
 import { MW_DEFS, NOUN_MW } from './constants/measureWords.js';
 import WORD_BREAKDOWN from './constants/wordBreakdown.js';
 // gameConfig imports removed — canvas no longer used
-import { getMaxHsk, newMultiSrsEntry, isMultiEntry } from './utils/srs.js';
+import { getMaxHsk, newMultiSrsEntry, isMultiEntry, getDisplayMastery } from './utils/srs.js';
+import { findWordIndex, highlightWordInSentence } from './utils/highlightWord.js';
+import { getConfusablesForWord } from './constants/confusables.js';
+import { updateSrsSkill } from './utils/srs.js';
+import ContextCard from './components/ContextCard.jsx';
+import CollocationCard from './components/CollocationCard.jsx';
+import PhoneticsDrillCard from './components/PhoneticsDrillCard.jsx';
+import RadicalQuizCard from './components/RadicalQuizCard.jsx';
+import WritingCard from './components/WritingCard.jsx';
+import CharDiscCard from './components/CharDiscCard.jsx';
+import WordFamilyCard from './components/WordFamilyCard.jsx';
+import CharMeaningCard from './components/CharMeaningCard.jsx';
 import { SAVE_KEY, defaultStats, saveGame, loadGame } from './utils/saveLoad.js';
 import { updateStreak, addDailyMinutes } from './utils/streak.js';
 // Music assets — imported as Vite assets so they are bundled into dist/assets/
@@ -3436,23 +3447,100 @@ export default function HanziSamurai() {
   }
 
   // ============================================================
-  // VISIONS (drill session) — placeholder until session runner is built
+  // VISIONS (drill session) — minimal session runner
   // ============================================================
   if (gameState === 'visions') {
+    const card = visionsCards[visionsIndex];
+    const done = visionsIndex >= visionsCards.length || !card;
+    // Find current batch for this card
+    const currentBatch = visionsBatches.find((b, i) => {
+      const next = visionsBatches[i + 1];
+      return visionsIndex >= b.startIdx && (!next || visionsIndex < next.startIdx);
+    });
+    const mode = card?._drillType || currentBatch?.mode || 'activeRecall';
+    const skill = currentBatch?.skill || 'recall';
+
+    const handleResult = (quality) => {
+      // Update SRS for this card
+      if (card?.id && srsMap[card.id]) {
+        const updated = updateSrsSkill(srsMap[card.id], skill, quality);
+        setSrsMap(prev => ({ ...prev, [card.id]: { ...updated, lastSeen: Date.now() } }));
+        saveGame(1, { ...srsMap, [card.id]: { ...updated, lastSeen: Date.now() } });
+      }
+      // Record result and advance
+      setVisionsResults(prev => [...prev, { id: card?.id, quality, skill, mode }]);
+      setVisionsIndex(prev => prev + 1);
+    };
+
+    if (done) {
+      // Session complete
+      const correct = visionsResults.filter(r => r.quality >= 3).length;
+      return (
+        <div className="fixed inset-0 flex flex-col items-center justify-center" style={{ background: '#0f0a06', color: '#f5ede0' }}>
+          <p className="text-3xl mb-2">✨</p>
+          <p className="text-lg font-semibold mb-2" style={{ color: '#c8a050', fontFamily: "'Cinzel', serif" }}>Session Complete</p>
+          <p className="text-sm mb-1" style={{ color: '#a09070' }}>{visionsResults.length} cards reviewed</p>
+          <p className="text-sm mb-6" style={{ color: '#7a6a52' }}>{correct} correct ({visionsResults.length > 0 ? Math.round(correct / visionsResults.length * 100) : 0}%)</p>
+          <button
+            onClick={() => { setGameState('menu'); setVisionsCards([]); setVisionsResults([]); setVisionsIndex(0); }}
+            className="px-8 py-3 rounded-xl text-sm font-bold"
+            style={{ background: 'linear-gradient(135deg, rgba(200,160,80,0.2), rgba(200,160,80,0.1))', color: '#e8c868', border: '1px solid rgba(200,160,80,0.4)' }}
+          >
+            Continue
+          </button>
+        </div>
+      );
+    }
+
+    // Render the appropriate drill card
+    const playAudio = (text) => { speakChinese(text, card?.id); };
+    const drillCard = (() => {
+      switch (mode) {
+        case 'context':       return <ContextCard card={card} onResult={handleResult} />;
+        case 'collocation':   return <CollocationCard card={card} onResult={handleResult} />;
+        case 'phonetics':     return <PhoneticsDrillCard card={card} onResult={handleResult} playAudio={playAudio} />;
+        case 'radicalQuiz':   return <RadicalQuizCard card={card} onResult={handleResult} />;
+        case 'writing':       return <WritingCard vocab={card} onResult={handleResult} />;
+        case 'charDisc':      return <CharDiscCard card={card} onResult={handleResult} />;
+        case 'wordFamily':    return <WordFamilyCard card={card} onResult={handleResult} />;
+        case 'charMeaning':   return <CharMeaningCard card={card} onResult={handleResult} />;
+        default:
+          // activeRecall / listening / antonym / synonym / measureWord / cloze / memoryMoment — basic flip card
+          return (
+            <div className="fixed inset-0 flex flex-col items-center justify-center px-6" style={{ background: '#0f0a06', color: '#f5ede0' }}>
+              <p className="text-xs uppercase tracking-widest mb-4" style={{ color: '#7a6a52' }}>{mode} — {skill}</p>
+              <p className="text-4xl font-bold mb-3">{card.hanzi}</p>
+              {!visionsFlipped ? (
+                <button onClick={() => setVisionsFlipped(true)} className="px-6 py-2 rounded-lg text-sm" style={{ background: 'rgba(200,160,80,0.15)', color: '#c8a050', border: '1px solid rgba(200,160,80,0.3)' }}>Reveal</button>
+              ) : (
+                <>
+                  <p className="text-sm mb-1" style={{ color: '#a09070' }}>{card.pinyin}</p>
+                  <p className="text-base mb-6" style={{ color: '#d4c4a0' }}>{card.english}</p>
+                  <div className="flex gap-3">
+                    <button onClick={() => { setVisionsFlipped(false); handleResult(1); }} className="px-5 py-2 rounded-lg text-sm font-semibold" style={{ background: 'rgba(239,68,68,0.15)', color: '#f87171', border: '1px solid rgba(239,68,68,0.3)' }}>Forgot</button>
+                    <button onClick={() => { setVisionsFlipped(false); handleResult(3); }} className="px-5 py-2 rounded-lg text-sm font-semibold" style={{ background: 'rgba(251,191,36,0.15)', color: '#fbbf24', border: '1px solid rgba(251,191,36,0.3)' }}>Hard</button>
+                    <button onClick={() => { setVisionsFlipped(false); handleResult(5); }} className="px-5 py-2 rounded-lg text-sm font-semibold" style={{ background: 'rgba(52,211,153,0.15)', color: '#34d399', border: '1px solid rgba(52,211,153,0.3)' }}>Good</button>
+                  </div>
+                </>
+              )}
+            </div>
+          );
+      }
+    })();
+
     return (
-      <div className="fixed inset-0 flex flex-col items-center justify-center" style={{ background: '#0f0a06', color: '#f5ede0' }}>
-        <p className="text-lg font-semibold mb-4" style={{ color: '#c8a050' }}>Session mode loading...</p>
-        <p className="text-sm mb-6" style={{ color: '#7a6a52' }}>
-          {visionsCards.length} cards selected
-          {visionsBatches.length > 0 && ` across ${visionsBatches.length} batches`}
-        </p>
-        <button
-          onClick={() => setGameState('menu')}
-          className="px-6 py-2 rounded-lg text-sm font-semibold"
-          style={{ background: 'rgba(200,160,80,0.15)', color: '#c8a050', border: '1px solid rgba(200,160,80,0.3)' }}
-        >
-          Back to Menu
-        </button>
+      <div className="fixed inset-0" style={{ background: '#0f0a06' }}>
+        {/* Progress bar */}
+        <div className="fixed top-0 left-0 right-0 z-50 flex items-center gap-2 px-3 py-2" style={{ background: 'rgba(15,10,6,0.95)' }}>
+          <button onClick={() => { setGameState('menu'); setVisionsCards([]); setVisionsResults([]); setVisionsIndex(0); }} className="text-xs" style={{ color: '#7a6a52', background: 'none', border: 'none', cursor: 'pointer' }}>✕</button>
+          <div className="flex-1 h-1 rounded-full overflow-hidden" style={{ background: 'rgba(200,160,80,0.1)' }}>
+            <div className="h-full rounded-full transition-all duration-300" style={{ width: `${(visionsIndex / visionsCards.length) * 100}%`, background: 'rgba(200,160,80,0.5)' }} />
+          </div>
+          <span className="text-[10px] tabular-nums" style={{ color: '#7a6a52' }}>{visionsIndex + 1}/{visionsCards.length}</span>
+        </div>
+        <div className="pt-10">
+          {drillCard}
+        </div>
       </div>
     );
   }
