@@ -3,13 +3,19 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { flushSync } from 'react-dom';
 const BUILD_HASH = typeof __BUILD_HASH__ !== 'undefined' ? __BUILD_HASH__ : 'dev';
 
-// Decorative background characters for the writing drill — never reveals the answer
-const _DECO_BG_POOL = ['龙','風','雲','山','水','火','木','金','土','日','月','星','國','字','書','道','學','問','心','力','美','善','真','禪','境','悟','氣'];
+// Decorative background characters — curated for calligraphic beauty, never reveals the answer
+const _DECO_BG_POOL = [
+  '龍','鳳','雲','風','雷','霧','霜','雪','嵐',
+  '禪','道','悟','靈','慧','覺','義','德','仁','禮',
+  '藝','韻','華','麗','夢','鶴','蓮','劍','翔','舞',
+  '權','國','戰','勝','壽','寶','魂','影','輝','曜',
+  '永','飛','書','畫','墨','筆','詩','歌','琴','棋',
+];
 function pickDecorativeBgChar(hanzi) {
   const answerChars = new Set((hanzi || '').split(''));
   const pool = _DECO_BG_POOL.filter(c => !answerChars.has(c));
   const src = pool.length > 0 ? pool : _DECO_BG_POOL;
-  return src[(hanzi || ' ').charCodeAt(0) % src.length];
+  return src[Math.floor(Math.random() * src.length)];
 }
 import { signInWithGoogle, signOutUser, deleteUserData, submitFeedback } from './firebase';
 import { useFirebaseAuth } from './hooks/useFirebaseAuth';
@@ -12498,7 +12504,7 @@ export default function HanziSamurai() {
             </div>
           </div>
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none" aria-hidden="true" style={{ zIndex: 0 }}>
-            <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(248,113,113,0.04)', lineHeight: 1, userSelect: 'none' }}>{currentVocab.hanzi[0]}</span>
+            <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(248,113,113,0.04)', lineHeight: 1, userSelect: 'none' }}>{pickDecorativeBgChar(currentVocab.hanzi)}</span>
           </div>
           <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
             <CollocationCard
@@ -12538,7 +12544,7 @@ export default function HanziSamurai() {
           </div>
           {/* Ink-wash background glyph */}
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none" aria-hidden="true" style={{ zIndex: 0 }}>
-            <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(56,189,248,0.04)', lineHeight: 1, userSelect: 'none' }}>{currentVocab.hanzi[0]}</span>
+            <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(56,189,248,0.04)', lineHeight: 1, userSelect: 'none' }}>{pickDecorativeBgChar(currentVocab.hanzi)}</span>
           </div>
           {/* Card area */}
           <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
@@ -12578,7 +12584,7 @@ export default function HanziSamurai() {
           </div>
           {/* Ink-wash background glyph */}
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none" aria-hidden="true" style={{ zIndex: 0 }}>
-            <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(52,211,153,0.04)', lineHeight: 1, userSelect: 'none' }}>{currentVocab.hanzi[0]}</span>
+            <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(52,211,153,0.04)', lineHeight: 1, userSelect: 'none' }}>{pickDecorativeBgChar(currentVocab.hanzi)}</span>
           </div>
           {/* Card area */}
           <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
@@ -13716,7 +13722,7 @@ export default function HanziSamurai() {
                 {(['心','念','思','忆','记','悟','知','学'][Math.floor((currentVocab.id?.charCodeAt?.(0) || 0) % 8)])}
               </span>
             ) : (
-              <span style={{ fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: visionsMode === 'reading' ? 'rgba(167,139,250,0.05)' : visionsMode === 'listening' ? 'rgba(94,234,212,0.045)' : 'rgba(217,169,78,0.055)', lineHeight: 1, userSelect: 'none', transition: 'opacity 0.3s' }}>{currentVocab.hanzi[0]}</span>
+              <span style={{ fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: visionsMode === 'reading' ? 'rgba(167,139,250,0.05)' : visionsMode === 'listening' ? 'rgba(94,234,212,0.045)' : 'rgba(217,169,78,0.055)', lineHeight: 1, userSelect: 'none', transition: 'opacity 0.3s' }}>{pickDecorativeBgChar(currentVocab.hanzi)}</span>
             )}
           </div>
         )}
