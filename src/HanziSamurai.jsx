@@ -1828,7 +1828,7 @@ export default function HanziSamurai() {
                       if (!feedbackText.trim() || feedbackText.length > 1000) return;
                       submitFeedback({
                         uid: user?.uid ?? null, text: feedbackText.trim(), appVersion: BUILD_HASH,
-                        source: feedbackSource, source: 'study',
+                        source: feedbackSource,
                         words: Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length,
                         hsk: hskLevels ? hskLevels.map((on, i) => on ? i + 1 : null).filter(Boolean).join('+') : 'auto',
                         platform: isMobile ? 'mobile' : 'desktop',
@@ -3469,7 +3469,6 @@ export default function HanziSamurai() {
                           appVersion: BUILD_HASH,
                           source: feedbackSource,
                           ...(feedbackCardCtx ? { card: feedbackCardCtx } : {}),
-                          source: 'study',
                           words: Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length,
                           hsk: hskLevels ? hskLevels.map((on, i) => on ? i + 1 : null).filter(Boolean).join('+') : 'auto',
                           platform: isMobile ? 'mobile' : 'desktop',
