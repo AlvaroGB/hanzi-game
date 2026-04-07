@@ -26,7 +26,7 @@ const INSTITUTIONAL_ENABLED = false;
 import SlotCounter from './SlotCounter.jsx';
 
 export default function MainMenu({
-  srsMap, stageNum, isEndless, hskLevels,
+  srsMap, hskLevels,
   user, isGuest,
   showSettings, setShowSettings,
   showNews, setShowNews,
@@ -41,8 +41,7 @@ export default function MainMenu({
   sfxVolume, setSfxVolume, voiceVolume, setVoiceVolume,
   screenShakeEnabled, setScreenShakeEnabled,
   slowMoEnabled, setSlowMoEnabled,
-  setGameState, setIsEndless, setSrsMap, setStageNum, setHskLevels, setStageSkills,
-  masterUsedThisGame,
+  setGameState, setSrsMap, setHskLevels,
   setVisionsMode, setVisionsCards, setVisionsIndex, setVisionsFlipped,
   setVisionsTransitioning, setVisionsResults, visionsAutoPlayRef, visionsCardStartRef,
   setVisionsSmartMix, setVisionsBatches, setVisionsBatchIndex,
@@ -375,7 +374,7 @@ export default function MainMenu({
         enemiesDefeated: 47, highestWave: 8, longestCombo: 5,
       };
       const mockSave = {
-        version: 7, stageNum: 5, srsMap: mockSrsMap, stats: mockStats,
+        version: 7, stageNum: 1, srsMap: mockSrsMap, stats: mockStats,
         sentenceStats: { attempted: 24, correct: 18, streak: 3 },
         chatStats: { messagesExchanged: 0, sessionsStarted: 0 },
         grammarMap: {}, encounteredDialogues: [], hskLevels: null,
@@ -389,7 +388,6 @@ export default function MainMenu({
         return;
       }
       setSrsMap(mockSrsMap);
-      setStageNum(5);
       setGameStats(mockStats);
       setDevToast('Dev mode: save state injected');
       setTimeout(() => setDevToast(null), 3000);
@@ -626,7 +624,7 @@ export default function MainMenu({
         <WordDiscovery
           srsMap={srsMap}
           setSrsMap={setSrsMap}
-          stageNum={stageNum}
+          stageNum={1}
           onClose={() => setShowDiscovery(false)}
           onStartTraining={() => {
             setShowDiscovery(false);
@@ -1145,7 +1143,7 @@ export default function MainMenu({
               <div className="flex items-center gap-1.5 mb-1.5">
                 {[1, 2, 3].map(level => {
                   const isAuto = !hskLevels;
-                  const autoMax = getMaxHsk(stageNum);
+                  const autoMax = getMaxHsk(1);
                   const currentMax = isAuto ? autoMax : (hskLevels[2] ? 3 : hskLevels[1] ? 2 : 1);
                   const isOn = isAuto ? level <= autoMax : level <= currentMax;
                   const isTarget = !isAuto && level === currentMax;
@@ -1156,7 +1154,7 @@ export default function MainMenu({
                         // Cumulative: selecting level N enables HSK 1 through N
                         const next = [level >= 1, level >= 2, level >= 3];
                         setHskLevels(next);
-                        saveGame(stageNum, srsMap, undefined, next);
+                        saveGame(1, srsMap, undefined, next);
                       }}
                       className="flex-1 py-1.5 lg:py-2 rounded text-[11px] lg:text-xs font-bold transition-all"
                       style={{
@@ -1173,7 +1171,7 @@ export default function MainMenu({
               </div>
               {hskLevels && (
                 <button
-                  onClick={() => { setHskLevels(null); saveGame(stageNum, srsMap, undefined, null); }}
+                  onClick={() => { setHskLevels(null); saveGame(1, srsMap, undefined, null); }}
                   className="text-[9px] w-full text-center"
                   style={{ color: '#7a6a52', padding: '2px 0', background: 'none', border: 'none' }}
                 >
@@ -1232,7 +1230,7 @@ export default function MainMenu({
                     >
                       <h3 className="text-sm font-bold mb-2" style={{ color: '#d4442e' }}>Start New Game?</h3>
                       <p className="text-xs mb-4" style={{ color: '#8a7a6a' }}>
-                        This will erase all progress ({studiedCount} words, stage {savedGame.stageNum}). Type <strong style={{ color: '#d4442e' }}>erase</strong> to confirm.
+                        This will erase all progress ({studiedCount} words). Type <strong style={{ color: '#d4442e' }}>erase</strong> to confirm.
                       </p>
                       <input
                         type="text"
@@ -1263,12 +1261,9 @@ export default function MainMenu({
                               setShowNewGameConfirm(false);
                               setEraseConfirmText('');
                               setShowSettings(false);
-                              setIsEndless(false);
                               clearSave();
                               setSrsMap({});
-                              setStageNum(1);
                               setHskLevels(null);
-                              masterUsedThisGame.current = false;
                               setGameState('hskSelect');
                             }
                           }}
@@ -1300,7 +1295,6 @@ export default function MainMenu({
                         deleteUserData().then(() => {
                           localStorage.removeItem('hanziSamurai_save');
                           setSrsMap({});
-                          setStageNum(1);
                           setGameStats(defaultStats());
                           setHskLevels(null);
                           setIsGuest(false);
