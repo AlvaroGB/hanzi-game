@@ -142,7 +142,7 @@ const playPregenAudio = (text, category = 'words', vocabId) => {
   }
 
   if (!audioPath) {
-    const cats = category === 'cries' ? ['cries'] : ['words', 'sentences'];
+    const cats = ['words', 'sentences'];
     for (const cat of cats) {
       if (_audioManifest[cat]?.[text]) {
         audioPath = AUDIO_BASE + _audioManifest[cat][text];
@@ -675,15 +675,8 @@ const AudioSystem = {
     speakChineseFallback(text);
   },
 
-  /** Speak Chinese text with a male voice (enemy dialogue / battle cries). */
-  speakMale(text) {
-    if (!text) return;
-    if (playPregenAudio(text, 'cries')) return;
-    speakChineseMaleFallback(text);
-  },
-
-  /** Preload audio for a list of vocab items. Call at stage start or review open. */
-  preloadStageAudio(vocabList) {
+  /** Preload audio for a list of vocab items. */
+  preloadAudio(vocabList) {
     if (!_audioManifest) return;
     for (const v of vocabList) {
       const hanzi = typeof v === 'string' ? v : v.hanzi;
