@@ -295,7 +295,8 @@ export default function TeacherDashboard({ user, onBack }) {
 
   return (
     <div style={{
-      minHeight: '100dvh',
+      position: 'fixed',
+      inset: 0,
       background: '#0e0905',
       color: '#d4c4a0',
       fontFamily: "'Cinzel', serif",
@@ -303,6 +304,7 @@ export default function TeacherDashboard({ user, onBack }) {
       paddingBottom: 80,
       boxSizing: 'border-box',
       overflowY: 'auto',
+      zIndex: 50,
     }}>
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
