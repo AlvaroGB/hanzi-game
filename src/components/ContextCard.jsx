@@ -1,10 +1,18 @@
 import React, { useState } from 'react';
 
-// ── Reading in Context card ─────────────────────────────────────────────────
-// Shows a short sentence with the target word highlighted in gold.
+// ── Reading in Context card ──────────────────────────────────────────────────
+// Reading (读) drill — reading & contextual comprehension
+// Accent: sky blue #38bdf8 (reading/comprehension feel)
+//
+// Shows a short sentence with the target word highlighted.
 // "What does [word] mean here?" → 3 meaning choices.
 // After answer: green/red feedback + full English translation revealed.
 // Auto-advances after 1.8s and calls onResult(5 | 1).
+
+const SB = '#38bdf8';           // sky blue — reading/context feel
+const SB_DIM = 'rgba(56,189,248,0.55)';
+const SB_BG  = 'rgba(56,189,248,0.07)';
+const SB_BD  = 'rgba(56,189,248,0.22)';
 
 export default function ContextCard({ card, onResult }) {
   const [selected, setSelected] = useState(null);
@@ -20,7 +28,7 @@ export default function ContextCard({ card, onResult }) {
     setTimeout(() => onResult(isCorrect(val) ? 5 : 1), 1800);
   };
 
-  // ── Render sentence with target word highlighted ──────────────────────────
+  // ── Render sentence with target word highlighted ────────────────────────
   const renderHighlighted = (zh, hanzi) => {
     const parts = [];
     let remaining = zh;
@@ -37,11 +45,11 @@ export default function ContextCard({ card, onResult }) {
 
   const sentenceParts = renderHighlighted(_sentence.zh, card.hanzi);
 
-  // ── Button styles ─────────────────────────────────────────────────────────
+  // ── Button styles ────────────────────────────────────────────────────────
   const correctStyle = { border: '2px solid #10b981', background: 'rgba(16,185,129,0.10)', color: '#34d399' };
   const wrongStyle   = { border: '2px solid #ef4444', background: 'rgba(239,68,68,0.08)',  color: '#f87171' };
   const dimStyle     = { border: '2px solid rgba(80,80,80,0.18)', background: 'rgba(15,10,6,0.4)', color: '#44403c' };
-  const defaultStyle = { border: '2px solid rgba(217,169,78,0.22)', background: 'rgba(15,10,6,0.82)', color: '#f5ede0' };
+  const defaultStyle = { border: `2px solid ${SB_BD}`, background: SB_BG, color: '#f5ede0' };
 
   const buttonStyle = (val) => {
     if (!answered) return defaultStyle;
@@ -54,13 +62,7 @@ export default function ContextCard({ card, onResult }) {
     <div className="w-full flex flex-col items-center gap-5 md:gap-6">
 
       {/* Sentence display */}
-      <div
-        className="w-full rounded-2xl px-5 py-5 md:py-6 text-center"
-        style={{
-          background: 'rgba(15,10,6,0.75)',
-          border: '1px solid rgba(217,169,78,0.15)',
-        }}
-      >
+      <div className="w-full px-2 py-2 text-center">
         {/* Chinese sentence */}
         <p
           className="leading-snug mb-2"
@@ -75,10 +77,10 @@ export default function ContextCard({ card, onResult }) {
               <span
                 key={i}
                 style={{
-                  color: '#d9a94e',
+                  color: SB,
                   fontWeight: 700,
-                  textShadow: '0 0 18px rgba(217,169,78,0.35)',
-                  borderBottom: '2px solid rgba(217,169,78,0.4)',
+                  textShadow: `0 0 18px ${SB_BG}`,
+                  borderBottom: `2px solid ${SB_DIM}`,
                 }}
               >
                 {part.text}
@@ -94,7 +96,7 @@ export default function ContextCard({ card, onResult }) {
         {/* Pinyin */}
         <p
           className="text-xs md:text-sm"
-          style={{ color: 'rgba(180,140,60,0.55)', letterSpacing: '0.03em' }}
+          style={{ color: SB_DIM, letterSpacing: '0.03em' }}
         >
           {_sentence.py}
         </p>
@@ -111,12 +113,12 @@ export default function ContextCard({ card, onResult }) {
       </div>
 
       {/* Question */}
-      <p className="text-sm md:text-base text-stone-300 text-center">
+      <p className="text-sm md:text-base text-center" style={{ color: 'rgba(240,230,211,0.7)' }}>
         What does{' '}
         <span
           style={{
             fontFamily: "'Noto Serif SC', serif",
-            color: '#d9a94e',
+            color: SB,
             fontWeight: 700,
             fontSize: '1.15em',
           }}
@@ -135,7 +137,7 @@ export default function ContextCard({ card, onResult }) {
               key={choice}
               onClick={() => handleTap(choice)}
               disabled={answered}
-              className="w-full rounded-xl py-3 px-4 text-left transition-all duration-300"
+              className="w-full rounded-xl py-3 lg:py-3.5 px-4 text-left transition-all duration-200 active:scale-95"
               style={{
                 background: st.background,
                 border: st.border,

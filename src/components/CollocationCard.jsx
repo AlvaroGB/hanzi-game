@@ -1,10 +1,18 @@
 import React, { useState } from 'react';
 
-// ── Collocation Card ────────────────────────────────────────────────────────
+// ── Collocation Card ─────────────────────────────────────────────────────────
+// Production (说) drill — expressive output, using words in sentences
+// Accent: coral #f87171
+//
 // Shows a sentence with the target word blanked out.
 // "Which word completes this sentence?" — 2-3 synonym options.
 // After answering: highlights the correct word back in the sentence.
 // Auto-advances 1.8s after tap. Calls onResult(5 correct | 1 wrong).
+
+const PR = '#f87171';          // production coral
+const PR_DIM = 'rgba(248,113,113,0.55)';
+const PR_BG  = 'rgba(248,113,113,0.08)';
+const PR_BD  = 'rgba(248,113,113,0.25)';
 
 export default function CollocationCard({ card, onResult }) {
   const [selected, setSelected] = useState(null);
@@ -19,10 +27,7 @@ export default function CollocationCard({ card, onResult }) {
     setTimeout(() => onResult(hanzi === card._correctHanzi ? 5 : 1), 1800);
   };
 
-  // Restore the correct word into the sentence for post-answer display
-  const restoredZh = card._blankSentence.replace('＿＿', card._correctHanzi);
-
-  // Render the blank sentence with __  highlighted
+  // Render the blank sentence with highlighted slot
   const renderSentence = (zh) => {
     const parts = zh.split('＿＿');
     if (parts.length < 2) return <span style={{ color: '#e5d5b0' }}>{zh}</span>;
@@ -31,10 +36,11 @@ export default function CollocationCard({ card, onResult }) {
         <span style={{ color: '#e5d5b0' }}>{parts[0]}</span>
         <span
           style={{
-            color: answered ? '#d9a94e' : '#6b7280',
+            color: answered ? PR : '#6b7280',
             fontWeight: 700,
-            borderBottom: answered ? '2px solid rgba(217,169,78,0.4)' : '2px solid rgba(107,114,128,0.4)',
+            borderBottom: answered ? `2px solid ${PR_DIM}` : '2px solid rgba(107,114,128,0.4)',
             padding: '0 2px',
+            textShadow: answered ? `0 0 18px ${PR_BG}` : 'none',
           }}
         >
           {answered ? card._correctHanzi : '＿＿'}
@@ -44,10 +50,10 @@ export default function CollocationCard({ card, onResult }) {
     );
   };
 
-  // Button styles
+  // Button styles per state
   const optStyle = (hanzi) => {
     if (!answered) {
-      return { border: '2px solid rgba(217,169,78,0.22)', background: 'rgba(15,10,6,0.82)', color: '#f5ede0' };
+      return { border: `2px solid ${PR_BD}`, background: PR_BG, color: '#f5ede0' };
     }
     if (hanzi === card._correctHanzi) {
       return { border: '2px solid #10b981', background: 'rgba(16,185,129,0.10)', color: '#34d399' };
@@ -62,13 +68,7 @@ export default function CollocationCard({ card, onResult }) {
     <div className="w-full flex flex-col items-center gap-4 md:gap-5">
 
       {/* Sentence display */}
-      <div
-        className="w-full rounded-2xl px-5 py-5 text-center"
-        style={{
-          background: 'rgba(15,10,6,0.75)',
-          border: '1px solid rgba(217,169,78,0.15)',
-        }}
-      >
+      <div className="w-full px-2 py-2 text-center">
         <p
           style={{
             fontFamily: "'Noto Serif SC', serif",
@@ -81,7 +81,7 @@ export default function CollocationCard({ card, onResult }) {
         </p>
 
         {/* Pinyin */}
-        <p className="text-xs md:text-sm mt-2" style={{ color: 'rgba(180,140,60,0.5)' }}>
+        <p className="text-xs md:text-sm mt-2" style={{ color: `${PR_DIM}` }}>
           {card._sentence.py}
         </p>
 
@@ -97,7 +97,7 @@ export default function CollocationCard({ card, onResult }) {
       </div>
 
       {/* Question */}
-      <p className="text-sm md:text-base text-stone-300 text-center">
+      <p className="text-sm md:text-base text-center" style={{ color: 'rgba(240,230,211,0.65)' }}>
         Which word completes this sentence?
       </p>
 
@@ -110,20 +110,21 @@ export default function CollocationCard({ card, onResult }) {
               key={opt.hanzi}
               onClick={() => handleTap(opt.hanzi)}
               disabled={answered}
-              className="w-full rounded-xl py-3 px-4 flex items-center gap-3 transition-all duration-300"
+              className="w-full rounded-xl py-3 lg:py-3.5 px-4 flex items-center gap-3 transition-all duration-200 active:scale-95"
               style={{ ...st, cursor: answered ? 'default' : 'pointer' }}
             >
               <span
                 style={{
                   fontFamily: "'Noto Serif SC', serif",
-                  fontSize: 'clamp(18px, 5vw, 22px)',
+                  fontSize: 'clamp(18px, 5vw, 24px)',
                   lineHeight: 1,
                   minWidth: '2ch',
+                  fontWeight: 600,
                 }}
               >
                 {opt.hanzi}
               </span>
-              <span style={{ fontSize: 'clamp(11px, 2.8vw, 13px)', opacity: 0.8 }}>
+              <span style={{ fontSize: 'clamp(11px, 2.8vw, 13px)', opacity: 0.75 }}>
                 {opt.english.split(/[;,]/)[0]}
               </span>
             </button>
@@ -142,7 +143,7 @@ export default function CollocationCard({ card, onResult }) {
             style={{ color: isCorrect ? '#10b981' : '#f59e0b' }}
           >
             {isCorrect
-              ? `✓ 正确 · ${card._correctHanzi} fits this sentence`
+              ? `✓ 正确 · ${card._correctHanzi} fits perfectly`
               : `✗ The correct word is ${card._correctHanzi} (${card._correctMeaning})`}
           </p>
           {card._note && (
