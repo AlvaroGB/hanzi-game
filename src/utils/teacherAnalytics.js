@@ -405,3 +405,162 @@ export function getCoverageGaps(students, hskLevel) {
   results.sort((a, b) => b.pctUnseen - a.pctUnseen);
   return results.slice(0, 30);
 }
+
+// ── Student Best & Worst Words ────────────��──────────────────────────────────
+
+function wordStrength(entry) {
+  if (!entry || typeof entry !== 'object') return 0;
+  let total = 0, count = 0;
+  for (const sk of SKILLS) {
+    const card = entry[sk];
+    if (card && card.lastSeen > 0) {
+      // Combine interval and ease into a single strength score
+      total += (card.interval || 0) * (card.easeFactor || 2.5);
+      count++;
+    }
+  }
+  return count > 0 ? total / count : 0;
+}
+
+/**
+ * Student's strongest words (highest combined interval × ease).
+ */
+export function getBestWords(srsData, limit = 8) {
+  if (!srsData) return [];
+  const results = [];
+  for (const [id, entry] of Object.entries(srsData)) {
+    if (!entry || typeof entry !== 'object') continue;
+    const strength = wordStrength(entry);
+    if (strength <= 0) continue;
+    const vocab = VOCAB_BY_ID[id];
+    if (!vocab) continue;
+    results.push({ id, hanzi: vocab.hanzi, pinyin: vocab.pinyin, english: vocab.english, strength: +strength.toFixed(1) });
+  }
+  results.sort((a, b) => b.strength - a.strength);
+  return results.slice(0, limit);
+}
+
+/**
+ * Student's weakest words (lowest combined interval × ease, but seen).
+ */
+export function getWorstWords(srsData, limit = 8) {
+  if (!srsData) return [];
+  const results = [];
+  for (const [id, entry] of Object.entries(srsData)) {
+    if (!entry || typeof entry !== 'object') continue;
+    const strength = wordStrength(entry);
+    if (strength <= 0) continue; // skip unseen
+    const vocab = VOCAB_BY_ID[id];
+    if (!vocab) continue;
+    results.push({ id, hanzi: vocab.hanzi, pinyin: vocab.pinyin, english: vocab.english, strength: +strength.toFixed(1) });
+  }
+  results.sort((a, b) => a.strength - b.strength);
+  return results.slice(0, limit);
+}
+
+// ── Insight Generation ───────────────────────────────────────────────────────
+
+const SKILL_LABELS = {
+  recall: 'Recall', reading: 'Reading', listening: 'Listening',
+  production: 'Speaking', phonetics: 'Phonetics', writing: 'Writing',
+};
+
+/**
+ * Generate actionable text insights for a student.
+ */
+export function generateStudentInsights(srsData, hskLevel) {
+  const insights = [];
+  if (!srsData) return insights;
+
+  const radar = computeSkillRadarData(srsData);
+  const balance = computeReceptiveVsProductive(radar);
+  const readiness = computeHskReadiness(srsData, hskLevel || 1);
+  const overdue = getOverdueWords(srsData, 100);
+  const confusables = getConfusablePairs(srsData, 5);
+
+  // Readiness insight
+  if (readiness.total > 0) {
+    const pct = Math.round((readiness.mastered / readiness.total) * 100);
+    if (pct >= 70) insights.push({ type: 'positive', text: `Strong HSK ${hskLevel || 1} progress — ${pct}% mastered` });
+    else if (pct < 30) insights.push({ type: 'warning', text: `Only ${pct}% of HSK ${hskLevel || 1} vocab mastered — needs focused study` });
+  }
+
+  // Skill imbalance
+  if (balance.receptive > 0 && balance.productive > 0) {
+    const ratio = balance.receptive / balance.productive;
+    if (ratio > 2.5) insights.push({ type: 'warning', text: 'Strong receptive skills but weak production — assign more speaking/writing practice' });
+    else if (ratio < 0.5) insights.push({ type: 'info', text: 'Unusual pattern: productive skills stronger than receptive — may need more reading/listening input' });
+  }
+
+  // Weakest skill
+  const tested = SKILLS.filter(s => radar[s] > 0);
+  if (tested.length >= 3) {
+    const weakest = tested.reduce((a, b) => radar[a] <= radar[b] ? a : b);
+    const strongest = tested.reduce((a, b) => radar[a] >= radar[b] ? a : b);
+    if (radar[strongest] > 0 && radar[weakest] / radar[strongest] < 0.4) {
+      insights.push({ type: 'warning', text: `${SKILL_LABELS[weakest]} is significantly weaker than ${SKILL_LABELS[strongest]} — targeted drills recommended` });
+    }
+  }
+
+  // Overdue words
+  if (overdue.length > 15) insights.push({ type: 'warning', text: `${overdue.length} overdue words — retention at risk without review` });
+  else if (overdue.length === 0 && readiness.mastered > 10) insights.push({ type: 'positive', text: 'No overdue words — great review discipline' });
+
+  // Confusable pairs
+  if (confusables.length >= 3) insights.push({ type: 'info', text: `Confusing ${confusables.length} character pairs — consider explicit contrast drills` });
+
+  // Fragile words
+  if (readiness.fragile > readiness.mastered && readiness.fragile > 5) {
+    insights.push({ type: 'warning', text: `${readiness.fragile} fragile words vs ${readiness.mastered} mastered — needs more repetition before exam` });
+  }
+
+  return insights;
+}
+
+/**
+ * Generate class-level insights.
+ */
+export function generateClassInsights(students, hskLevel) {
+  const insights = [];
+  const real = students.filter(s => s.srsData);
+  if (real.length === 0) return insights;
+
+  const classReadiness = computeClassReadiness(students, hskLevel || 1);
+  const weakSkills = getWeakestClassSkills(students);
+  const gaps = getCoverageGaps(students, hskLevel);
+  const hardest = getHardestWords(students, 5);
+
+  // Class readiness
+  if (classReadiness.total > 0) {
+    const pct = Math.round((classReadiness.mastered / classReadiness.total) * 100);
+    if (pct >= 60) insights.push({ type: 'positive', text: `Class is ${pct}% ready for HSK ${hskLevel || 1} — on track` });
+    else if (pct < 25) insights.push({ type: 'warning', text: `Only ${pct}% class readiness for HSK ${hskLevel || 1} — consider slowing pace` });
+  }
+
+  // Weakest class skill
+  if (weakSkills.length > 0 && weakSkills[0].avgScore > 0) {
+    const weakest = weakSkills[0];
+    insights.push({ type: 'info', text: `Class-wide weakness: ${SKILL_LABELS[weakest.skill]} (${Math.round(weakest.avgScore * 100)}%) — consider group exercises` });
+  }
+
+  // Coverage gaps
+  if (gaps.length > 20) insights.push({ type: 'warning', text: `${gaps.length} words unseen by most students — introduce in upcoming lessons` });
+
+  // Hardest words
+  if (hardest.length > 0 && hardest[0].avgEase < 1.8) {
+    const names = hardest.slice(0, 3).map(w => w.hanzi).join(', ');
+    insights.push({ type: 'warning', text: `Hardest words for the class: ${names} — review in next session` });
+  }
+
+  // Inactive students
+  const now = Date.now();
+  const inactive = students.filter(s => {
+    if (!s.lastActive) return true;
+    return (now - s.lastActive.getTime()) > 5 * 86400000;
+  });
+  if (inactive.length > 0) {
+    insights.push({ type: 'warning', text: `${inactive.length} student${inactive.length > 1 ? 's' : ''} inactive for 5+ days` });
+  }
+
+  return insights;
+}

@@ -5,6 +5,9 @@ import {
   getOverdueWords,
   getConfusablePairs,
   computeHskCoverageBreakdown,
+  getBestWords,
+  getWorstWords,
+  generateStudentInsights,
 } from '../../utils/teacherAnalytics.js';
 import HskReadinessBar from './HskReadinessBar.jsx';
 
@@ -194,6 +197,45 @@ function ConfusablePairsList({ pairs }) {
   );
 }
 
+function WordChips({ words, color }) {
+  if (words.length === 0) return <p style={{ fontSize: 12, color: '#5a4a3a' }}>Not enough data yet.</p>;
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+      {words.map(w => (
+        <div key={w.id} style={{
+          padding: '4px 10px', borderRadius: 7,
+          background: 'rgba(200,160,80,0.05)',
+          border: `1px solid ${color}22`,
+          fontSize: 12,
+        }}>
+          <span style={{ color, fontSize: 14, marginRight: 4 }}>{w.hanzi}</span>
+          <span style={{ color: '#7a6a52' }}>{w.pinyin}</span>
+          <span style={{ color: '#5a4a3a', marginLeft: 4, fontSize: 10 }}>{w.english}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function InsightsList({ insights }) {
+  if (insights.length === 0) return null;
+  const icons = { positive: '●', warning: '●', info: '●' };
+  const colors = { positive: '#34d399', warning: '#f59e0b', info: '#38bdf8' };
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      {insights.map((ins, i) => (
+        <div key={i} style={{
+          display: 'flex', gap: 8, alignItems: 'flex-start',
+          fontSize: 12, lineHeight: 1.5, color: '#d4c4a0',
+        }}>
+          <span style={{ color: colors[ins.type], fontSize: 8, marginTop: 4, flexShrink: 0 }}>{icons[ins.type]}</span>
+          <span>{ins.text}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function HskCoverageTable({ breakdown }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -238,6 +280,9 @@ export default function StudentDrilldown({ student, onClose }) {
   const overdueWords = getOverdueWords(srsData, 10);
   const confusablePairs = getConfusablePairs(srsData, 8);
   const hskBreakdown = computeHskCoverageBreakdown(srsData);
+  const bestWords = getBestWords(srsData, 8);
+  const worstWords = getWorstWords(srsData, 8);
+  const insights = generateStudentInsights(srsData, student.hskLevel);
 
   const sectionTitle = {
     fontSize: 13, color: '#e8c868', margin: '0 0 10px', fontWeight: 600,
@@ -266,7 +311,7 @@ export default function StudentDrilldown({ student, onClose }) {
           background: 'linear-gradient(160deg, #1a1208 0%, #0e0a06 100%)',
           border: '1px solid rgba(200,160,80,0.2)',
           borderRadius: 16, padding: '24px 28px',
-          maxWidth: 600, width: '100%',
+          maxWidth: 900, width: '100%',
           color: '#d4c4a0', fontFamily: "'Cinzel', serif",
           maxHeight: 'calc(100dvh - 80px)', overflowY: 'auto',
         }}
@@ -293,15 +338,39 @@ export default function StudentDrilldown({ student, onClose }) {
           >×</button>
         </div>
 
-        {/* Skill Radar + Receptive/Productive */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, marginBottom: 14 }}>
-          <div style={{ ...sectionBox, flex: '0 0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+        {/* Insights */}
+        {insights.length > 0 && (
+          <div style={{ ...sectionBox, borderColor: 'rgba(200,160,80,0.15)' }}>
+            <h3 style={sectionTitle}>Insights</h3>
+            <InsightsList insights={insights} />
+          </div>
+        )}
+
+        {/* Top row: Radar + Receptive/Productive + HSK Coverage */}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, marginBottom: 14 }}>
+          <div style={{ ...sectionBox, flex: '0 0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: 0 }}>
             <h3 style={sectionTitle}>Skill Profile</h3>
             <SkillRadar radarData={radarData} />
           </div>
-          <div style={{ ...sectionBox, flex: '1 1 200px' }}>
+          <div style={{ ...sectionBox, flex: '1 1 180px', marginBottom: 0 }}>
             <h3 style={sectionTitle}>Receptive vs Productive</h3>
             <ReceptiveVsProductive data={receptiveProductive} />
+            <div style={{ marginTop: 14 }}>
+              <h3 style={sectionTitle}>HSK Coverage</h3>
+              <HskCoverageTable breakdown={hskBreakdown} />
+            </div>
+          </div>
+        </div>
+
+        {/* Best & Worst Words side by side */}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, marginBottom: 14 }}>
+          <div style={{ ...sectionBox, flex: '1 1 250px', marginBottom: 0 }}>
+            <h3 style={sectionTitle}>Strongest Words</h3>
+            <WordChips words={bestWords} color="#34d399" />
+          </div>
+          <div style={{ ...sectionBox, flex: '1 1 250px', marginBottom: 0 }}>
+            <h3 style={sectionTitle}>Weakest Words</h3>
+            <WordChips words={worstWords} color="#f87171" />
           </div>
         </div>
 
@@ -315,12 +384,6 @@ export default function StudentDrilldown({ student, onClose }) {
         <div style={sectionBox}>
           <h3 style={sectionTitle}>Confusable Pairs</h3>
           <ConfusablePairsList pairs={confusablePairs} />
-        </div>
-
-        {/* HSK Coverage Breakdown */}
-        <div style={sectionBox}>
-          <h3 style={sectionTitle}>HSK Coverage</h3>
-          <HskCoverageTable breakdown={hskBreakdown} />
         </div>
       </div>
     </div>

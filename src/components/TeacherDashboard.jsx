@@ -5,7 +5,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { DEMO_STUDENTS } from '../utils/teacherDemoData.js';
-import { computeHskReadiness, computeClassReadiness } from '../utils/teacherAnalytics.js';
+import { computeHskReadiness, computeClassReadiness, generateClassInsights } from '../utils/teacherAnalytics.js';
 import HskReadinessBar from './teacher/HskReadinessBar.jsx';
 import StudentDrilldown from './teacher/StudentDrilldown.jsx';
 import ClassGapAnalysis from './teacher/ClassGapAnalysis.jsx';
@@ -104,6 +104,11 @@ export default function TeacherDashboard({ user, onBack }) {
   // Compute class-level HSK readiness
   const classReadiness = useMemo(
     () => computeClassReadiness(students, classDoc?.hskLevel || 1),
+    [students, classDoc?.hskLevel],
+  );
+
+  const classInsights = useMemo(
+    () => generateClassInsights(students, classDoc?.hskLevel || 1),
     [students, classDoc?.hskLevel],
   );
 
@@ -324,9 +329,15 @@ export default function TeacherDashboard({ user, onBack }) {
         </div>
       </div>
 
-      {/* ── Class tabs (when multiple classes exist) ── */}
-      {!loading && classes.length > 1 && (
-        <div style={{ display: 'flex', gap: 6, marginBottom: 14, flexWrap: 'wrap' }}>
+      {/* ── Class tabs ── */}
+      {!loading && classes.length > 0 && (
+        <div style={{ display: 'flex', gap: 6, marginBottom: 14, flexWrap: 'wrap', alignItems: 'center' }}>
+          {classes.length > 1 && (
+            <button
+              onClick={() => setActiveClassIdx(i => (i - 1 + classes.length) % classes.length)}
+              style={{ background: 'none', border: 'none', color: '#7a6a52', cursor: 'pointer', fontSize: 16, padding: '4px 2px' }}
+            >‹</button>
+          )}
           {classes.map((c, i) => (
             <button
               key={c.id}
@@ -340,14 +351,21 @@ export default function TeacherDashboard({ user, onBack }) {
               }}
             >{c.name || `Class ${i + 1}`}</button>
           ))}
+          {classes.length > 1 && (
+            <button
+              onClick={() => setActiveClassIdx(i => (i + 1) % classes.length)}
+              style={{ background: 'none', border: 'none', color: '#7a6a52', cursor: 'pointer', fontSize: 16, padding: '4px 2px' }}
+            >›</button>
+          )}
           <button
-            onClick={() => { setClasses(prev => prev); setCreating(false); setCreateError(null); setClassName('My Class'); setActiveClassIdx(-1); }}
+            onClick={() => { setCreating(false); setCreateError(null); setClassName(''); setActiveClassIdx(-1); }}
             style={{
-              padding: '6px 14px', borderRadius: 8, fontSize: 12,
-              background: 'rgba(200,160,80,0.05)', border: '1px dashed rgba(200,160,80,0.25)',
+              padding: '6px 12px', borderRadius: 8, fontSize: 11,
+              background: 'rgba(200,160,80,0.05)', border: '1px dashed rgba(200,160,80,0.2)',
               color: '#7a6a52', cursor: 'pointer', fontFamily: "'Cinzel', serif",
+              marginLeft: 4,
             }}
-          >+ New Class</button>
+          >+ New</button>
         </div>
       )}
 
@@ -484,6 +502,20 @@ export default function TeacherDashboard({ user, onBack }) {
             </div>
           </div>
 
+          {/* ── Class Insights ── */}
+          {classInsights.length > 0 && (
+            <div style={{ ...panel, padding: '12px 16px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                {classInsights.map((ins, i) => (
+                  <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 12, lineHeight: 1.5, color: '#d4c4a0' }}>
+                    <span style={{ color: ins.type === 'positive' ? '#34d399' : ins.type === 'warning' ? '#f59e0b' : '#38bdf8', fontSize: 8, marginTop: 4, flexShrink: 0 }}>●</span>
+                    <span>{ins.text}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* ── Student roster ── */}
           <div style={panel}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
@@ -515,7 +547,7 @@ export default function TeacherDashboard({ user, onBack }) {
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid rgba(200,160,80,0.15)' }}>
-                    {['Name', 'HSK Level', 'HSK Readiness', 'Study Time', 'Last Active'].map(h => (
+                    {['Name', 'HSK Level', 'HSK Readiness', 'Weakest Skill', 'Study Time', 'Last Active'].map(h => (
                       <th key={h} style={{
                         textAlign: 'left', padding: '6px 12px 8px',
                         color: '#7a6a52', fontWeight: 600, fontSize: 11,
@@ -554,6 +586,11 @@ export default function TeacherDashboard({ user, onBack }) {
                         </td>
                         <td style={{ padding: '10px 12px' }}>
                           <HskReadinessBar readiness={readiness} compact />
+                        </td>
+                        <td style={{ padding: '10px 12px' }}>
+                          <span style={{ fontSize: 12, color: '#c8a050' }}>
+                            {SKILL_LABELS[s.weakestSkill] || s.weakestSkill}
+                          </span>
                         </td>
                         <td style={{ padding: '10px 12px', color: '#9a8a6a', fontVariantNumeric: 'tabular-nums' }}>
                           {s.studyMinutes}m
