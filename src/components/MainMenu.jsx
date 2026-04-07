@@ -432,10 +432,10 @@ export default function MainMenu({
       </div>
 
       {/* Top-right utility buttons — settings, news, feedback */}
-      <div className="absolute z-20 flex flex-col items-center gap-2 lg:gap-3" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', right: 'calc(12px + env(safe-area-inset-right, 0px))' }}>
+      <div className="absolute z-20 flex flex-row items-center gap-1.5 lg:gap-2" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', right: 'calc(12px + env(safe-area-inset-right, 0px))' }}>
         <button
           onClick={() => setShowSettings(true)}
-          className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-lg"
+          className="w-8 h-8 lg:w-11 lg:h-11 flex items-center justify-center rounded-lg"
           style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0 }}
           title="Settings"
         >
@@ -444,7 +444,7 @@ export default function MainMenu({
         {false && (
         <button
           onClick={(e) => { e.stopPropagation(); setShowNews(true); }}
-          className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-lg"
+          className="w-8 h-8 lg:w-11 lg:h-11 flex items-center justify-center rounded-lg"
           style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0, fontSize: '15px', lineHeight: 1 }}
           title="What's New"
         >
@@ -453,7 +453,7 @@ export default function MainMenu({
         )}
         <button
           onClick={(e) => { e.stopPropagation(); setFeedbackSource('menu'); setFeedbackCardCtx(null); setShowFeedback(true); setFeedbackText(''); setFeedbackSent(false); }}
-          className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-lg"
+          className="w-8 h-8 lg:w-11 lg:h-11 flex items-center justify-center rounded-lg"
           style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0, fontSize: '15px', lineHeight: 1 }}
           title="Send Feedback"
         >
@@ -461,7 +461,7 @@ export default function MainMenu({
         </button>
         <button
           onClick={() => setGameState('stats')}
-          className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-lg"
+          className="w-8 h-8 lg:w-11 lg:h-11 flex items-center justify-center rounded-lg"
           style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0 }}
           title="Record"
         >
@@ -469,7 +469,7 @@ export default function MainMenu({
         </button>
         <button
           onClick={() => setHowToPlayStep(0)}
-          className="w-9 h-9 lg:w-11 lg:h-11 flex items-center justify-center rounded-lg"
+          className="w-8 h-8 lg:w-11 lg:h-11 flex items-center justify-center rounded-lg"
           style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0, fontSize: '16px', lineHeight: 1, color: 'white', fontWeight: 700 }}
           title="Guide"
         >
@@ -591,11 +591,11 @@ export default function MainMenu({
           bottom: 0,
           left: 0,
           right: 0,
-          padding: '10px calc(12px + env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px))',
+          padding: '6px calc(12px + env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px))',
           background: 'linear-gradient(to top, rgba(14,9,5,0.85) 0%, transparent 100%)',
         }}
       >
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+        <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
           {/* Teacher Dashboard — only when role is teacher */}
           {(INSTITUTIONAL_ENABLED || user?.email === 'alvaro.mieres@gmail.com') && userRole === 'teacher' && (
             <button
@@ -619,10 +619,10 @@ export default function MainMenu({
               border: '1px solid rgba(200,160,60,0.60)',
               borderRadius: 20,
               color: 'rgba(245,220,160,0.95)',
-              fontSize: '11px',
+              fontSize: '10px',
               letterSpacing: '0.07em',
               cursor: 'pointer',
-              padding: '5px 14px',
+              padding: '4px 12px',
               fontFamily: "'Cinzel', serif",
               display: 'flex', alignItems: 'center', gap: 6,
               transition: 'border-color 0.15s, background 0.15s, color 0.15s',

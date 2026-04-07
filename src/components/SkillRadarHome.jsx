@@ -91,7 +91,7 @@ export default function SkillRadarHome({
       background: 'radial-gradient(ellipse at 50% 20%, #1f1510 0%, #0e0905 60%)',
       color: '#e8c868',
       fontFamily: "'Cinzel', serif",
-      paddingTop: 'calc(env(safe-area-inset-top, 0px) + 24px)',
+      paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)',
       paddingRight: 'clamp(16px, 4vw, 64px)',
       paddingBottom: 'clamp(16px, 3vw, 48px)',
       paddingLeft: 'clamp(16px, 4vw, 64px)',
@@ -104,7 +104,7 @@ export default function SkillRadarHome({
       {fontReady && (
         <h1 style={{
           fontFamily: '"Noto Serif SC", "Cinzel", serif',
-          fontSize: 'clamp(2.8rem, 7vw, 4.8rem)',
+          fontSize: 'clamp(2.2rem, 6vw, 4.8rem)',
           lineHeight: 1.05,
           color: '#f5d455',
           textShadow: '0 0 20px rgba(245,212,85,0.6), 0 0 40px rgba(245,212,85,0.3), 0 2px 6px rgba(0,0,0,0.9)',
@@ -115,7 +115,7 @@ export default function SkillRadarHome({
         }}>汉字侠</h1>
       )}
 
-      <div style={{ width: 'clamp(80px, 12vw, 140px)', height: 1, background: 'rgba(200,140,40,0.2)', margin: '8px auto 6px' }} />
+      <div style={{ width: 'clamp(80px, 12vw, 140px)', height: 1, background: 'rgba(200,140,40,0.2)', margin: '4px auto 4px' }} />
 
 
       {/* Daily minutes progress */}
@@ -125,7 +125,7 @@ export default function SkillRadarHome({
         const pct = Math.min(mins / GOAL, 1);
         const done = mins >= GOAL;
         return (
-          <div style={{ marginBottom: 'clamp(12px, 2vw, 24px)', width: 'clamp(180px, 28vw, 280px)', textAlign: 'center' }}>
+          <div style={{ marginBottom: 'clamp(6px, 1.5vw, 24px)', width: 'clamp(180px, 28vw, 280px)', textAlign: 'center' }}>
             <div style={{ fontSize: 'clamp(13px, 1.4vw, 16px)', color: done ? '#7dd87d' : 'rgba(245,220,160,0.92)', fontFamily: "'Cinzel', serif", fontWeight: 400, letterSpacing: '0.06em', marginBottom: 5 }}>
               {done ? `✓ Today's goal reached` : `Your daily training awaits.`}
             </div>
@@ -153,7 +153,7 @@ export default function SkillRadarHome({
         {/* clamp width: fills narrow viewports, caps at 560px on wide */}
         <div style={{
           position: 'relative',
-          width: 'clamp(260px, min(80vw, 56vh), 560px)',
+          width: 'clamp(220px, min(72vw, 48vh), 560px)',
           flexShrink: 0,
         }}>
           {studiedWords < 10 ? (
@@ -349,15 +349,15 @@ export default function SkillRadarHome({
           flexDirection: 'column',
           alignItems: 'center',
           width: 'clamp(260px, 30vw, 400px)',
-          paddingTop: 8,
+          paddingTop: 2,
         }}>
           {/* Smart Train / Discover Words button — always enabled */}
           <button
             onClick={onSmartTrain}
             style={{
               width: '100%',
-              padding: 'clamp(14px, 1.6vw, 22px) clamp(18px, 2.2vw, 28px)',
-              marginBottom: 'clamp(10px, 1.5vw, 18px)',
+              padding: 'clamp(10px, 1.4vw, 22px) clamp(14px, 2vw, 28px)',
+              marginBottom: 'clamp(6px, 1.2vw, 18px)',
               borderRadius: 12,
               border: '1px solid rgba(200,140,40,0.4)',
               background: 'linear-gradient(135deg, #2d1a06, #1a0d03)',
@@ -404,7 +404,7 @@ export default function SkillRadarHome({
               fontFamily: "'Cinzel', serif",
               fontWeight: 400,
               letterSpacing: '0.04em',
-              margin: '0 0 clamp(10px, 1.4vw, 18px)',
+              margin: '0 0 clamp(6px, 1vw, 18px)',
               textAlign: 'center',
               lineHeight: 1.5,
             }}>
