@@ -1,46 +1,14 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   collection, query, where, getDocs, addDoc, updateDoc,
   doc, serverTimestamp, getDoc,
 } from 'firebase/firestore';
 import { db } from '../firebase';
-
-// ── Dummy demo data — shown when no real students have joined yet ──────────
-const DEMO_STUDENTS = [
-  {
-    uid: 'demo-1',
-    displayName: 'Li Wei',
-    email: 'liwei@demo.example',
-    hskLevel: 1,
-    wordsInMemory: 34,
-    weakestSkill: 'production',
-    studyMinutes: 47,
-    lastActive: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
-    isDemo: true,
-  },
-  {
-    uid: 'demo-2',
-    displayName: 'Maria Santos',
-    email: 'maria@demo.example',
-    hskLevel: 2,
-    wordsInMemory: 112,
-    weakestSkill: 'phonetics',
-    studyMinutes: 183,
-    lastActive: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
-    isDemo: true,
-  },
-  {
-    uid: 'demo-3',
-    displayName: 'James Park',
-    email: 'james@demo.example',
-    hskLevel: 1,
-    wordsInMemory: 8,
-    weakestSkill: 'recall',
-    studyMinutes: 12,
-    lastActive: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
-    isDemo: true,
-  },
-];
+import { DEMO_STUDENTS } from '../utils/teacherDemoData.js';
+import { computeHskReadiness, computeClassReadiness } from '../utils/teacherAnalytics.js';
+import HskReadinessBar from './teacher/HskReadinessBar.jsx';
+import StudentDrilldown from './teacher/StudentDrilldown.jsx';
+import ClassGapAnalysis from './teacher/ClassGapAnalysis.jsx';
 
 const SKILL_LABELS = {
   recall: 'Recall', reading: 'Reading', listening: 'Listening',
@@ -128,7 +96,14 @@ export default function TeacherDashboard({ user, onBack }) {
   const [className, setClassName] = useState('My Class');
   const [copyToast, setCopyToast] = useState(false);
   const [updatingHsk, setUpdatingHsk] = useState(false);
+  const [selectedStudent, setSelectedStudent] = useState(null);
   const isDemoData = students.length > 0 && students[0].isDemo;
+
+  // Compute class-level HSK readiness
+  const classReadiness = useMemo(
+    () => computeClassReadiness(students, classDoc?.hskLevel || 1),
+    [students, classDoc?.hskLevel],
+  );
 
   // ── Load class + students ──────────────────────────────────────────────────
   const loadData = useCallback(async () => {
@@ -173,6 +148,7 @@ export default function TeacherDashboard({ user, onBack }) {
               displayName: userData.displayName || 'Unknown',
               email: userData.email || '',
               joinedAt: m.joinedAt,
+              srsData: userData.srsData || null,
               ...stats,
             };
           } catch {
@@ -237,16 +213,21 @@ export default function TeacherDashboard({ user, onBack }) {
   // ── Export CSV ────────────────────────────────────────────────────────────
   const handleExportCSV = () => {
     const rows = [
-      ['Name', 'Email', 'HSK Level', 'Words in Memory', 'Weakest Skill', 'Study Time (min)', 'Last Active'],
-      ...students.map(s => [
-        s.displayName,
-        s.email,
-        s.hskLevel,
-        s.wordsInMemory,
-        SKILL_LABELS[s.weakestSkill] || s.weakestSkill,
-        s.studyMinutes,
-        s.lastActive ? formatLastActive(s.lastActive) : 'Never',
-      ]),
+      ['Name', 'Email', 'HSK Level', 'Mastered', 'Fragile', 'Unseen', 'Weakest Skill', 'Study Time (min)', 'Last Active'],
+      ...students.map(s => {
+        const r = computeHskReadiness(s.srsData, s.hskLevel || 1);
+        return [
+          s.displayName,
+          s.email,
+          s.hskLevel,
+          r.mastered,
+          r.fragile,
+          r.unseen,
+          SKILL_LABELS[s.weakestSkill] || s.weakestSkill,
+          s.studyMinutes,
+          s.lastActive ? formatLastActive(s.lastActive) : 'Never',
+        ];
+      }),
     ];
     const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv' });
@@ -406,6 +387,21 @@ export default function TeacherDashboard({ user, onBack }) {
             </div>
           </div>
 
+          {/* ── Class HSK Readiness Summary ── */}
+          <div style={{ ...panel, display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center' }}>
+            <div style={{ flex: '0 0 auto' }}>
+              <div style={{ fontSize: 11, color: '#7a6a52', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 6 }}>
+                Class Readiness — HSK {classDoc?.hskLevel || 1}
+              </div>
+              <HskReadinessBar readiness={classReadiness} />
+            </div>
+            <div style={{ fontSize: 11, color: '#5a4a3a', lineHeight: 1.6 }}>
+              <span style={{ color: '#34d399' }}>● Mastered</span>{' · '}
+              <span style={{ color: '#f59e0b' }}>● Fragile</span>{' · '}
+              <span style={{ color: '#5a4a3a' }}>● Unseen</span>
+            </div>
+          </div>
+
           {/* ── Student roster ── */}
           <div style={panel}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
@@ -437,7 +433,7 @@ export default function TeacherDashboard({ user, onBack }) {
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid rgba(200,160,80,0.15)' }}>
-                    {['Name', 'HSK Level', 'Words in Memory', 'Weakest Skill', 'Study Time', 'Last Active'].map(h => (
+                    {['Name', 'HSK Level', 'HSK Readiness', 'Weakest Skill', 'Study Time', 'Last Active'].map(h => (
                       <th key={h} style={{
                         textAlign: 'left', padding: '6px 12px 8px',
                         color: '#7a6a52', fontWeight: 600, fontSize: 11,
@@ -447,42 +443,50 @@ export default function TeacherDashboard({ user, onBack }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {students.map((s, i) => (
-                    <tr
-                      key={s.uid}
-                      style={{
-                        borderBottom: i < students.length - 1 ? '1px solid rgba(200,160,80,0.06)' : 'none',
-                        opacity: s.isDemo ? 0.75 : 1,
-                      }}
-                    >
-                      <td style={{ padding: '10px 12px', color: '#d4c4a0' }}>
-                        <div style={{ fontWeight: 600 }}>{s.displayName}</div>
-                        <div style={{ fontSize: 10, color: '#5a4a3a', marginTop: 1 }}>{s.email}</div>
-                      </td>
-                      <td style={{ padding: '10px 12px' }}>
-                        <span style={{
-                          fontSize: 11, padding: '2px 8px', borderRadius: 99,
-                          background: s.hskLevel === 1 ? 'rgba(16,185,129,0.12)' : s.hskLevel === 2 ? 'rgba(14,165,233,0.12)' : 'rgba(139,92,246,0.12)',
-                          color: s.hskLevel === 1 ? '#34d399' : s.hskLevel === 2 ? '#38bdf8' : '#a78bfa',
-                          border: `1px solid ${s.hskLevel === 1 ? 'rgba(16,185,129,0.25)' : s.hskLevel === 2 ? 'rgba(14,165,233,0.25)' : 'rgba(139,92,246,0.25)'}`,
-                        }}>HSK {s.hskLevel}</span>
-                      </td>
-                      <td style={{ padding: '10px 12px', color: '#d4c4a0', fontVariantNumeric: 'tabular-nums' }}>
-                        {s.wordsInMemory}
-                      </td>
-                      <td style={{ padding: '10px 12px' }}>
-                        <span style={{ fontSize: 12, color: '#c8a050' }}>
-                          {SKILL_LABELS[s.weakestSkill] || s.weakestSkill}
-                        </span>
-                      </td>
-                      <td style={{ padding: '10px 12px', color: '#9a8a6a', fontVariantNumeric: 'tabular-nums' }}>
-                        {s.studyMinutes}m
-                      </td>
-                      <td style={{ padding: '10px 12px', color: '#7a6a52', whiteSpace: 'nowrap' }}>
-                        {s.lastActive ? formatLastActive(s.lastActive) : 'Never'}
-                      </td>
-                    </tr>
-                  ))}
+                  {students.map((s, i) => {
+                    const readiness = computeHskReadiness(s.srsData, s.hskLevel || 1);
+                    return (
+                      <tr
+                        key={s.uid}
+                        onClick={() => setSelectedStudent(s)}
+                        style={{
+                          borderBottom: i < students.length - 1 ? '1px solid rgba(200,160,80,0.06)' : 'none',
+                          opacity: s.isDemo ? 0.75 : 1,
+                          cursor: 'pointer',
+                          transition: 'background 0.15s',
+                        }}
+                        onMouseEnter={e => e.currentTarget.style.background = 'rgba(200,160,80,0.04)'}
+                        onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                      >
+                        <td style={{ padding: '10px 12px', color: '#d4c4a0' }}>
+                          <div style={{ fontWeight: 600 }}>{s.displayName}</div>
+                          <div style={{ fontSize: 10, color: '#5a4a3a', marginTop: 1 }}>{s.email}</div>
+                        </td>
+                        <td style={{ padding: '10px 12px' }}>
+                          <span style={{
+                            fontSize: 11, padding: '2px 8px', borderRadius: 99,
+                            background: s.hskLevel === 1 ? 'rgba(16,185,129,0.12)' : s.hskLevel === 2 ? 'rgba(14,165,233,0.12)' : 'rgba(139,92,246,0.12)',
+                            color: s.hskLevel === 1 ? '#34d399' : s.hskLevel === 2 ? '#38bdf8' : '#a78bfa',
+                            border: `1px solid ${s.hskLevel === 1 ? 'rgba(16,185,129,0.25)' : s.hskLevel === 2 ? 'rgba(14,165,233,0.25)' : 'rgba(139,92,246,0.25)'}`,
+                          }}>HSK {s.hskLevel}</span>
+                        </td>
+                        <td style={{ padding: '10px 12px' }}>
+                          <HskReadinessBar readiness={readiness} compact />
+                        </td>
+                        <td style={{ padding: '10px 12px' }}>
+                          <span style={{ fontSize: 12, color: '#c8a050' }}>
+                            {SKILL_LABELS[s.weakestSkill] || s.weakestSkill}
+                          </span>
+                        </td>
+                        <td style={{ padding: '10px 12px', color: '#9a8a6a', fontVariantNumeric: 'tabular-nums' }}>
+                          {s.studyMinutes}m
+                        </td>
+                        <td style={{ padding: '10px 12px', color: '#7a6a52', whiteSpace: 'nowrap' }}>
+                          {s.lastActive ? formatLastActive(s.lastActive) : 'Never'}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
 
@@ -493,7 +497,18 @@ export default function TeacherDashboard({ user, onBack }) {
               )}
             </div>
           </div>
+
+          {/* ── Class-Wide Gap Analysis ── */}
+          <ClassGapAnalysis students={students} hskLevel={classDoc?.hskLevel || 1} panel={panel} />
         </>
+      )}
+
+      {/* ── Student Drilldown Modal ── */}
+      {selectedStudent && (
+        <StudentDrilldown
+          student={selectedStudent}
+          onClose={() => setSelectedStudent(null)}
+        />
       )}
     </div>
   );
