@@ -5638,14 +5638,14 @@ export default function HanziSamurai() {
     // ── HSK badge colors (matching vocab modal levelColors) ──
     const hskBadgeClass = { 1: 'bg-emerald-700 text-emerald-100', 2: 'bg-sky-700 text-sky-100', 3: 'bg-violet-700 text-violet-100' };
 
-    // ── Front badge row (shared across modes) — subtle, no background ──
+    // ── Front badge row (shared across modes) — solid pills for legibility ──
     const frontBadges = (
       <div className="absolute top-3 lg:top-4 left-4 right-4 flex justify-between items-start pointer-events-none">
-        <span className="text-[9px] md:text-[10px] lg:text-xs tracking-wider" style={{ fontFamily: "'Cinzel', serif", color: 'rgba(200,180,140,0.35)' }}>
+        <span className={`text-[9px] md:text-[10px] lg:text-xs px-1.5 py-0.5 rounded font-bold tracking-wider ${hskBadgeClass[currentVocab?.hsk] || 'bg-stone-800 text-stone-400'}`} style={{ fontFamily: "'Cinzel', serif" }}>
           {enrichment.hskLabel}
         </span>
         {enrichment.typeStyle && (
-          <span className="text-[9px] md:text-[10px] lg:text-xs" style={{ color: 'rgba(200,180,140,0.3)' }}>
+          <span className={`text-[9px] md:text-[10px] lg:text-xs px-1.5 py-0.5 rounded font-medium ${enrichment.typeStyle.bg}`}>
             {enrichment.typeStyle.label}
           </span>
         )}
