@@ -3,7 +3,7 @@ import {
   newSrsCard,
   newMultiSrsEntry,
   updateSrsSkill,
-  selectVisionsCardsMulti,
+  selectStudyCardsMulti,
   SKILL_SRS_PARAMS,
   isMultiEntry,
   getSkillCard,
@@ -288,39 +288,39 @@ describe('getSkillCard', () => {
 });
 
 // ---------------------------------------------------------------------------
-// selectVisionsCardsMulti
+// selectStudyCardsMulti
 // ---------------------------------------------------------------------------
 
-describe('selectVisionsCardsMulti', () => {
+describe('selectStudyCardsMulti', () => {
   it('returns empty cards array when no vocab has been studied', () => {
     // Fast path: studied.length === 0 → returns { cards: [], ... } without batches
-    const result = selectVisionsCardsMulti(makeVocab(5), {}, 5);
+    const result = selectStudyCardsMulti(makeVocab(5), {}, 5);
     expect(result.cards).toEqual([]);
   });
 
   it('total cards ≤ studied words × 3 core drills when no drillData', () => {
     // Each word can appear in up to 3 core batches (recall, reading, listening)
     const vocabList = makeVocab(3);
-    const result = selectVisionsCardsMulti(vocabList, makeSrsMap(vocabList), 20);
+    const result = selectStudyCardsMulti(vocabList, makeSrsMap(vocabList), 20);
     expect(result.cards.length).toBeLessThanOrEqual(9); // 3 words × 3 core drills
   });
 
   it('count parameter caps each individual batch', () => {
     const vocabList = makeVocab(20);
-    const result = selectVisionsCardsMulti(vocabList, makeSrsMap(vocabList), 5);
+    const result = selectStudyCardsMulti(vocabList, makeSrsMap(vocabList), 5);
     result.batches.forEach(b => expect(b.cards.length).toBeLessThanOrEqual(5));
   });
 
   it('returns a recommendedMode string', () => {
     const vocabList = makeVocab(5);
-    const result = selectVisionsCardsMulti(vocabList, makeSrsMap(vocabList), 5);
+    const result = selectStudyCardsMulti(vocabList, makeSrsMap(vocabList), 5);
     expect(typeof result.recommendedMode).toBe('string');
   });
 
   it('vocab with lastSeen === 0 is excluded (never studied)', () => {
     const vocabList = makeVocab(5);
     const srsMap = makeSrsMap(vocabList.slice(0, 2)); // only w0, w1 studied
-    const result = selectVisionsCardsMulti(vocabList, srsMap, 10);
+    const result = selectStudyCardsMulti(vocabList, srsMap, 10);
     const unexpected = (result.cards || []).filter(c => !['w0', 'w1'].includes(c.id));
     expect(unexpected).toHaveLength(0);
   });
@@ -332,7 +332,7 @@ describe('selectVisionsCardsMulti', () => {
     const vocabList = makeVocab(6);
     const srsMap = {};
     vocabList.forEach((v, i) => { srsMap[v.id] = studiedEntry(i < 3 ? 1 : -5); });
-    const result = selectVisionsCardsMulti(vocabList, srsMap, 3);
+    const result = selectStudyCardsMulti(vocabList, srsMap, 3);
     const coreModes = ['activeRecall', 'reading', 'listening'];
     const coreBatches = (result.batches || []).filter(b => coreModes.includes(b.mode));
     coreBatches.forEach(b => b.cards.forEach(c => expect(['w0', 'w1', 'w2']).toContain(c.id)));
@@ -342,7 +342,7 @@ describe('selectVisionsCardsMulti', () => {
   // With only a writing batch, MIN_BATCH_SIZE filter is skipped (single-batch exception).
   it('includes a writing batch when drillData={} and eligible 1-char words exist', () => {
     const vocabList = SINGLE_CHAR_VOCAB.slice(0, 5);
-    const result = selectVisionsCardsMulti(vocabList, makeSrsMap(vocabList, 2), 0, null, {});
+    const result = selectStudyCardsMulti(vocabList, makeSrsMap(vocabList, 2), 0, null, {});
     const writingBatch = (result.batches || []).find(b => b.skill === 'writing');
     expect(writingBatch).toBeDefined();
     expect(writingBatch.cards.length).toBeGreaterThanOrEqual(1);
@@ -350,7 +350,7 @@ describe('selectVisionsCardsMulti', () => {
 
   it('writing cards have _drillType "writing"', () => {
     const vocabList = SINGLE_CHAR_VOCAB.slice(0, 3);
-    const result = selectVisionsCardsMulti(vocabList, makeSrsMap(vocabList, 2), 0, null, {});
+    const result = selectStudyCardsMulti(vocabList, makeSrsMap(vocabList, 2), 0, null, {});
     const writingBatch = (result.batches || []).find(b => b.skill === 'writing');
     expect(writingBatch).toBeDefined();
     writingBatch.cards.forEach(c => expect(c._drillType).toBe('writing'));
@@ -372,7 +372,7 @@ describe('writing eligibility', () => {
     entry.recall.lastSeen = entry.lastSeen;
     entry.recall.repetitions = 0; // no recall reps — still eligible for 1-char
 
-    const result = selectVisionsCardsMulti([v], { c1: entry }, 0, null, {});
+    const result = selectStudyCardsMulti([v], { c1: entry }, 0, null, {});
     const writingBatch = (result.batches || []).find(b => b.skill === 'writing');
     expect(writingBatch).toBeDefined();
     expect(writingBatch.cards.some(c => c.id === 'c1')).toBe(true);
@@ -385,7 +385,7 @@ describe('writing eligibility', () => {
     entry.recall.lastSeen = entry.lastSeen;
     entry.recall.repetitions = 1; // one short of threshold
 
-    const result = selectVisionsCardsMulti([v], { c2: entry }, 0, null, {});
+    const result = selectStudyCardsMulti([v], { c2: entry }, 0, null, {});
     const writingIds = (result.batches || []).find(b => b.skill === 'writing')?.cards.map(c => c.id) ?? [];
     expect(writingIds).not.toContain('c2');
   });
@@ -397,7 +397,7 @@ describe('writing eligibility', () => {
     entry.recall.lastSeen = entry.lastSeen;
     entry.recall.repetitions = 2;
 
-    const result = selectVisionsCardsMulti([v], { c2: entry }, 0, null, {});
+    const result = selectStudyCardsMulti([v], { c2: entry }, 0, null, {});
     const writingBatch = (result.batches || []).find(b => b.skill === 'writing');
     expect(writingBatch).toBeDefined();
     expect(writingBatch.cards.some(c => c.id === 'c2')).toBe(true);
@@ -410,7 +410,7 @@ describe('writing eligibility', () => {
     entry.recall.lastSeen = entry.lastSeen;
     entry.recall.repetitions = 2; // one short
 
-    const result = selectVisionsCardsMulti([v], { c3: entry }, 0, null, {});
+    const result = selectStudyCardsMulti([v], { c3: entry }, 0, null, {});
     const writingIds = (result.batches || []).find(b => b.skill === 'writing')?.cards.map(c => c.id) ?? [];
     expect(writingIds).not.toContain('c3');
   });
@@ -422,7 +422,7 @@ describe('writing eligibility', () => {
     entry.recall.lastSeen = entry.lastSeen;
     entry.recall.repetitions = 3;
 
-    const result = selectVisionsCardsMulti([v], { c3: entry }, 0, null, {});
+    const result = selectStudyCardsMulti([v], { c3: entry }, 0, null, {});
     const writingBatch = (result.batches || []).find(b => b.skill === 'writing');
     expect(writingBatch).toBeDefined();
     expect(writingBatch.cards.some(c => c.id === 'c3')).toBe(true);

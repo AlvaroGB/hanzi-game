@@ -11,7 +11,6 @@ const SKILL_HANZI = {
   production: '说', phonetics: '音', writing: '写',
 };
 
-const FORGE_SKILLS = new Set(['production']);
 
 const SKILL_COLORS = {
   recall: '#d4a030', reading: '#34d399', listening: '#38bdf8',
@@ -72,7 +71,6 @@ export default function SkillRadarHome({
 
   const profile  = useMemo(() => computeSkillProfile(srsMap), [srsMap]);
   const locked   = studiedWords < 1;  // unlocks with first word
-  const canForge = studiedWords >= 50;
   const pts      = dataPoints(locked ? {} : profile);
   const polyStr = pts.map(p => `${p.x},${p.y}`).join(' ');
 
@@ -397,23 +395,6 @@ export default function SkillRadarHome({
               </>
             )}
           </button>
-
-          {/* Next milestone */}
-          {!locked && !canForge && (
-            <p style={{
-              fontSize: 'clamp(11px, 1.05vw, 13px)',
-              color: 'rgba(245,220,160,0.90)',
-              fontFamily: "'Cinzel', serif",
-              fontWeight: 400,
-              letterSpacing: '0.04em',
-              margin: '0 0 clamp(10px, 1.4vw, 18px)',
-              lineHeight: 1.5,
-              textAlign: 'center',
-            }}>
-              {50 - studiedWords} more word{50 - studiedWords === 1 ? '' : 's'} to unlock sentence drills
-            </p>
-          )}
-
 
           {/* Radar hint */}
           {!locked && (

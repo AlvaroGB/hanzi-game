@@ -12,7 +12,7 @@ const useSettingsStore = create(
       // hskLevel: max HSK level enabled (null = not yet chosen, number = 1|2|3)
       // Mirrors hskLevels state (array) — stored here as the selected max level integer
       hskLevel: null,
-      // newWordsPerDay: daily new-word intake for Visions (3 | 5 | 10)
+      // newWordsPerDay: daily new-word intake for Study (3 | 5 | 10)
       newWordsPerDay: 5,
       // dailyGoalMinutes: user-configurable daily study goal in minutes (5 | 10 | 15 | 20)
       dailyGoalMinutes: 10,

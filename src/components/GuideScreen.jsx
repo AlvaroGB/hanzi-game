@@ -207,7 +207,7 @@ export default function GuideScreen({ onClose }) {
 
             {/* Mode pills */}
             <div style={{ display: 'flex', gap: '8px' }}>
-              <ModePill icon="🔮" label="Visions"  color={C.purple} />
+              <ModePill icon="🔮" label="Study"  color={C.purple} />
               <ModePill icon="⚒️" label="Forge"    color={C.orange} />
               <ModePill icon="📚" label="Library"  color={C.teal} />
             </div>
@@ -216,7 +216,7 @@ export default function GuideScreen({ onClose }) {
           {/* ══════════════════════════════════════════
               §2  VISIONS
           ══════════════════════════════════════════ */}
-          <SectionTitle title="Visions" color={C.purple} />
+          <SectionTitle title="Study" color={C.purple} />
 
           <p style={{ fontSize: '13px', lineHeight: '1.6', color: C.text, marginBottom: '12px' }}>
             The core study mode. Before each session you see a roadmap of drill types — then work through them one card at a time. Unlocks after 15 words.
@@ -295,7 +295,7 @@ export default function GuideScreen({ onClose }) {
                 <SkillPill label="Writing"     color={C.green} />
               </div>
               <p style={{ fontSize: '11px', color: C.textDim, marginTop: '8px' }}>
-                A word can feel comfortable in reading but still be shaky in recall. Tracking skills separately means Visions always targets the actual gap.
+                A word can feel comfortable in reading but still be shaky in recall. Tracking skills separately means Study always targets the actual gap.
               </p>
             </Card>
           </div>
@@ -323,7 +323,7 @@ export default function GuideScreen({ onClose }) {
             <Card>
               <DrillRow icon="🕐" name="Short daily sessions beat long weekly ones"
                 desc="10 minutes a day keeps the review pile manageable. Skipping a week creates a backlog that's demoralising to clear." />
-              <DrillRow icon="🔮" name="Start Visions early"
+              <DrillRow icon="🔮" name="Start Study early"
                 desc="SRS needs time to build spacing for early vocabulary. Start it as soon as it unlocks at 15 words." />
               <DrillRow icon="⚒️" name="Use Forge when words feel mechanical"
                 desc="Sentence context makes isolated vocabulary click. A word you've drilled a hundred times suddenly feels real in a sentence." />

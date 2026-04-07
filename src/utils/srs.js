@@ -289,8 +289,8 @@ export const computeSkillProfile = (srsMap) => {
 
 // ── Module-level memoisation caches ─────────────────────────────────────────
 // These avoid re-scanning the full vocabulary array on back-to-back calls that
-// receive the same object references (e.g. multiple selectVisionsCardsMulti
-// calls while the mode-picker is open, or repeated selectStageSkills calls
+// receive the same object references (e.g. multiple selectStudyCardsMulti
+// calls while the mode-picker is open, or repeated selectStudyCardsMulti calls
 // during a session before any SRS rating has occurred).
 //
 // _getVocabStatic   keyed on allVocab identity — rebuilt once per vocab list.
@@ -341,7 +341,7 @@ const _getSrsIndex = (allVocab, srsMap) => {
   return _srsIndexData;
 };
 
-// ── Visions Smart Mix — session composition constants ──
+// ── Study Smart Mix — session composition constants ──
 // Core drills always appear; bonus drills are selected by which skill has the most overdue cards.
 const CORE_RECALL_CAP      = 20;
 const CORE_READING_CAP     = 15;
@@ -874,11 +874,11 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
   }
 };
 
-// Smart card selection for Visions: 3 core SRS drills + 1-2 bonus drills targeting
+// Smart card selection for Study: 3 core SRS drills + 1-2 bonus drills targeting
 // the skills with the most overdue cards. Caps sessions at 4-5 drill types to reduce
 // cognitive load vs the previous 14-type grab-bag approach.
 // Optional drillData: { nounMW, mwDefs, antonymMap, vocabById, ... } for bonus types.
-export const selectVisionsCardsMulti = (allVocab, srsMap, count = 45, preferredSkill = null, drillData = null) => {
+export const selectStudyCardsMulti = (allVocab, srsMap, count = 45, preferredSkill = null, drillData = null) => {
   const now = Date.now();
   const { studied } = _getSrsIndex(allVocab, srsMap);
   if (studied.length === 0) return { cards: [], recommendedMode: 'activeRecall', skillBreakdown: { recall: 0, reading: 0, listening: 0 } };
@@ -985,7 +985,7 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 45, preferredS
 // ============================================================
 // FOCUSED SKILL SESSION — builds drills exclusively for one skill
 // ============================================================
-// Used by the skill-tap path on the home radar. Unlike selectVisionsCardsMulti
+// Used by the skill-tap path on the home radar. Unlike selectStudyCardsMulti
 // which generates a broad mix, this targets a single skill and fills the
 // session with the most relevant drill types for that skill only.
 //
@@ -1080,7 +1080,7 @@ export const selectFocusedSession = (skill, allVocab, srsMap, count = 45, drillD
 // DAILY QUEUE BUILDER — Due reviews + new word intake
 // ============================================================
 // Replaces the arbitrary-count Smart Mix for daily sessions.
-// Returns batches in the same format as selectVisionsCardsMulti so existing
+// Returns batches in the same format as selectStudyCardsMulti so existing
 // rendering / session-plan logic works without changes.
 //
 // Drill assignment by SRS interval:

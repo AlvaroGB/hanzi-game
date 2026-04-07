@@ -1,5 +1,5 @@
 // ============================================================
-// STUDY STREAK — tracks consecutive days with a Visions session
+// STUDY STREAK — tracks consecutive days with a Study session
 // ============================================================
 
 const STREAK_KEY = 'hanziSamurai_streak';
@@ -25,7 +25,7 @@ export const getStreak = () => {
 };
 
 /**
- * Call once when a Visions session completes.
+ * Call once when a Study session completes.
  * Increments the streak if the user hasn't studied today yet.
  * Resets to 1 if last study date was before yesterday (streak broken).
  * Safe to call multiple times — idempotent within a single day.

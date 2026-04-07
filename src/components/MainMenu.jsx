@@ -5,11 +5,11 @@ import { ALL_VOCAB, HANZI_TO_IDS, SYNONYM_MAP } from '../constants/vocabData.js'
 import PARTICLE_GRAMMAR from '../constants/particleGrammar.js';
 import PREPOSITION_GRAMMAR from '../constants/prepositionGrammar.js';
 import HSK_GRAMMAR from '../constants/hskGrammar.js';
-import { selectStageSkills, selectVisionsCardsMulti, selectFocusedSession, selectFreePractice, findMemoryMomentCard, getEnabledHskLevels, getMaxHsk, computeSkillProfile } from '../utils/srs.js';
+import { selectStudyCardsMulti, selectFocusedSession, selectFreePractice, findMemoryMomentCard, computeSkillProfile } from '../utils/srs.js';
 import { getTonePairs, getSoundConfusionPairs } from '../utils/phoneticPairs.js';
 import { RADICAL_DEFS, getRadicalsForChar } from '../constants/radicals.js';
 import { CONFUSABLE_MAP } from '../constants/confusables.js';
-import { selectSentenceExercises } from '../constants/sentenceForge.js';
+
 import { loadGame, saveGame, clearSave, defaultStats } from '../utils/saveLoad.js';
 import { getStreak, getDailyProgress } from '../utils/streak.js';
 import { getUserRole, setUserRole } from '../firebase.js';
@@ -26,7 +26,7 @@ const INSTITUTIONAL_ENABLED = false;
 import SlotCounter from './SlotCounter.jsx';
 
 export default function MainMenu({
-  srsMap, stageNum, isEndless, hskLevels,
+  srsMap, hskLevels,
   user, isGuest,
   showSettings, setShowSettings,
   showNews, setShowNews,
@@ -41,24 +41,18 @@ export default function MainMenu({
   sfxVolume, setSfxVolume, voiceVolume, setVoiceVolume,
   screenShakeEnabled, setScreenShakeEnabled,
   slowMoEnabled, setSlowMoEnabled,
-  setGameState, setIsEndless, setSrsMap, setStageNum, setHskLevels, setStageSkills,
-  masterUsedThisGame,
-  setVisionsMode, setVisionsCards, setVisionsIndex, setVisionsFlipped,
-  setVisionsTransitioning, setVisionsResults, visionsAutoPlayRef, visionsCardStartRef,
-  setVisionsSmartMix, setVisionsBatches, setVisionsBatchIndex,
-  setVisionsDrillIntro, setVisionsSessionPlan, setVisionsFamilyExpanded, setVisionsConfusExpanded,
-  setVisionsUnlockAnim,
+  setGameState, setSrsMap, setHskLevels,
+  setStudyMode, setStudyCards, setStudyIndex, setStudyFlipped,
+  setStudyTransitioning, setStudyResults, studyAutoPlayRef, studyCardStartRef,
+  setStudySmartMix, setStudyBatches, setStudyBatchIndex,
+  setStudyDrillIntro, setStudySessionPlan, setStudyFamilyExpanded, setStudyConfusExpanded,
+  setStudyUnlockAnim,
   setFeedbackSource, setFeedbackCardCtx, setShowFeedback, setFeedbackText, setFeedbackSent,
   setIsGuest, setGameStats,
   tryFullscreen,
   signInWithGoogle, signOutUser, deleteUserData,
   NOUN_MW, MW_DEFS, ANTONYM_MAP, VOCAB_BY_ID, EXAMPLE_SENTENCES, WORD_BREAKDOWN,
-  setVisionsIsFreePractice,
-  // ── Forge launch setters ──
-  setSentenceExercises, setSentenceIndex, setSentenceResults, setSentenceForgeMode,
-  setSentenceAnswer, setSentenceFeedback, setOrderingPlaced,
-  setExtensionStep, setExtensionStepFeedback, setExtensionHadError, setTransformPlaced,
-  setForgeCheckpoint, forgeExerciseStartRef,
+  setStudyIsFreePractice,
   dailyGoalMinutes, setDailyGoalMinutes,
   // ── Institutional ──
   userRole: userRoleProp,
@@ -69,7 +63,6 @@ export default function MainMenu({
   const savedGame = loadGame();
   const studiedCount = savedGame ? Object.keys(savedGame.srsMap).filter(k => savedGame.srsMap[k]?.lastSeen > 0).length : 0;
   const studiedWords = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
-  const canEndless = studiedWords >= 1;
   const [showDiscovery, setShowDiscovery] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(() => !localStorage.getItem('hanzi_seen_intro'));
 
@@ -90,39 +83,16 @@ export default function MainMenu({
   // ── Retention loop ──
   const streak = getStreak();
   const dailyProgress = getDailyProgress();
-  const canForge = studiedWords >= 50;
-
   // Menu action with auto-fullscreen (passes through arguments)
   const menuAction = (fn) => (...args) => { tryFullscreen(); fn(...args); };
 
   // ── Holistic session launchers ──────────────────────────────────────────
 
-  // Launch a Forge (sentence production) session at the given spice level.
-  const launchForge = (spice = 3) => {
-    const exercises = selectSentenceExercises(srsMap, null, 20, spice);
-    if (exercises.length === 0) return false;
-    setSentenceExercises(exercises);
-    setSentenceIndex(0);
-    setSentenceResults([]);
-    setSentenceForgeMode('standalone');
-    setSentenceAnswer(null);
-    setSentenceFeedback(null);
-    setOrderingPlaced([]);
-    setExtensionStep(0);
-    setExtensionStepFeedback(null);
-    setExtensionHadError(false);
-    setTransformPlaced([]);
-    setForgeCheckpoint(false);
-    forgeExerciseStartRef.current = Date.now();
-    setGameState('sentenceForge');
-    return true;
-  };
-
-  // Launch a Visions session, optionally filtered to a specific skill.
+  // Launch a Study session, optionally filtered to a specific skill.
   // Returns false if no cards are available.
-  // skillFilter = null  → full smart mix (selectVisionsCardsMulti)
+  // skillFilter = null  → full smart mix (selectStudyCardsMulti)
   // skillFilter = skill → focused session (selectFocusedSession)
-  const launchVisions = (skillFilter = null) => {
+  const launchStudy = (skillFilter = null) => {
     const drillData = {
       nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, synonymMap: SYNONYM_MAP,
       vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN,
@@ -143,16 +113,16 @@ export default function MainMenu({
       batches = result.batches || [];
     } else {
       // Smart mix: full cross-skill selection with grammar injection
-      const result = selectVisionsCardsMulti(ALL_VOCAB, srsMap, SESSION_CAP, null, drillData);
+      const result = selectStudyCardsMulti(ALL_VOCAB, srsMap, SESSION_CAP, null, drillData);
       batches = injectGrammarBatch(result.batches || [], studiedWords);
     }
 
     if (!batches || batches.length === 0) {
-      // Fallback: open visions with empty state
-      setVisionsMode(null); setVisionsCards([]); setVisionsIndex(0);
-      setVisionsFlipped(false); setVisionsTransitioning(false); setVisionsResults([]);
-      visionsAutoPlayRef.current = -1;
-      setGameState('visions');
+      // Fallback: open study with empty state
+      setStudyMode(null); setStudyCards([]); setStudyIndex(0);
+      setStudyFlipped(false); setStudyTransitioning(false); setStudyResults([]);
+      studyAutoPlayRef.current = -1;
+      setGameState('study');
       return false;
     }
 
@@ -176,23 +146,23 @@ export default function MainMenu({
       }
     }
 
-    setVisionsSmartMix(true);
-    setVisionsBatches(boundaries);
-    setVisionsBatchIndex(0);
-    setVisionsMode(boundaries[0].mode);
-    setVisionsCards(allCards);
-    setVisionsIndex(0);
-    setVisionsFlipped(false);
-    setVisionsTransitioning(false);
-    setVisionsResults([]);
-    setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false);
-    setVisionsUnlockAnim(null);
-    setVisionsDrillIntro(null);
-    setVisionsSessionPlan(false);
-    setVisionsIsFreePractice(false);
-    visionsAutoPlayRef.current = -1;
-    visionsCardStartRef.current = Date.now();
-    setGameState('visions');
+    setStudySmartMix(true);
+    setStudyBatches(boundaries);
+    setStudyBatchIndex(0);
+    setStudyMode(boundaries[0].mode);
+    setStudyCards(allCards);
+    setStudyIndex(0);
+    setStudyFlipped(false);
+    setStudyTransitioning(false);
+    setStudyResults([]);
+    setStudyFamilyExpanded(false); setStudyConfusExpanded(false);
+    setStudyUnlockAnim(null);
+    setStudyDrillIntro(null);
+    setStudySessionPlan(false);
+    setStudyIsFreePractice(false);
+    studyAutoPlayRef.current = -1;
+    studyCardStartRef.current = Date.now();
+    setGameState('study');
     return true;
   };
 
@@ -235,23 +205,23 @@ export default function MainMenu({
     }
     if (allCards.length === 0) return false;
 
-    setVisionsSmartMix(false);
-    setVisionsBatches(boundaries);
-    setVisionsBatchIndex(0);
-    setVisionsMode(boundaries[0].mode);
-    setVisionsCards(allCards);
-    setVisionsIndex(0);
-    setVisionsFlipped(false);
-    setVisionsTransitioning(false);
-    setVisionsResults([]);
-    setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false);
-    setVisionsUnlockAnim(null);
-    setVisionsDrillIntro(null);
-    setVisionsSessionPlan(false);
-    setVisionsIsFreePractice(true);
-    visionsAutoPlayRef.current = -1;
-    visionsCardStartRef.current = Date.now();
-    setGameState('visions');
+    setStudySmartMix(false);
+    setStudyBatches(boundaries);
+    setStudyBatchIndex(0);
+    setStudyMode(boundaries[0].mode);
+    setStudyCards(allCards);
+    setStudyIndex(0);
+    setStudyFlipped(false);
+    setStudyTransitioning(false);
+    setStudyResults([]);
+    setStudyFamilyExpanded(false); setStudyConfusExpanded(false);
+    setStudyUnlockAnim(null);
+    setStudyDrillIntro(null);
+    setStudySessionPlan(false);
+    setStudyIsFreePractice(true);
+    studyAutoPlayRef.current = -1;
+    studyCardStartRef.current = Date.now();
+    setGameState('study');
     return true;
   };
 
@@ -370,15 +340,11 @@ export default function MainMenu({
       learningIds.forEach(id  => { mockSrsMap[id] = makeCard('learning');  });
       goodIds.forEach(id      => { mockSrsMap[id] = makeCard('good');      });
       strongIds.forEach(id    => { mockSrsMap[id] = makeCard('strong');    });
-      const mockStats = {
-        gamesPlayed: 12, stagesCompleted: 4, timePlayed: 3600000,
-        enemiesDefeated: 47, highestWave: 8, longestCombo: 5,
-      };
+      const mockStats = { gamesPlayed: 12, timePlayed: 3600000 };
       const mockSave = {
-        version: 7, stageNum: 5, srsMap: mockSrsMap, stats: mockStats,
-        sentenceStats: { attempted: 24, correct: 18, streak: 3 },
+        version: 7, srsMap: mockSrsMap, stats: mockStats,
         chatStats: { messagesExchanged: 0, sessionsStarted: 0 },
-        grammarMap: {}, encounteredDialogues: [], hskLevels: null,
+        grammarMap: {}, hskLevels: null,
         timestamp: now, _devState: true,
       };
       try {
@@ -389,7 +355,6 @@ export default function MainMenu({
         return;
       }
       setSrsMap(mockSrsMap);
-      setStageNum(5);
       setGameStats(mockStats);
       setDevToast('Dev mode: save state injected');
       setTimeout(() => setDevToast(null), 3000);
@@ -536,33 +501,18 @@ export default function MainMenu({
           streak={streak}
           dailyProgress={dailyProgress}
           onSmartTrain={menuAction(() => {
-            // < 10 words → open discovery flow instead of drilling
             if (studiedWords < 10) { setShowDiscovery(true); return; }
-            // Route to the weakest skill's drill type so "Focus: X" actually opens X.
             const profile = computeSkillProfile(srsMap);
             const weakest = profile.weakestSkill;
-            if (weakest === 'production' && canForge) {
-              launchForge(3);
-            } else if (weakest && weakest !== 'production') {
-              launchVisions(weakest); // focused session on the weakest skill
+            if (weakest) {
+              launchStudy(weakest);
             } else {
-              launchVisions(null); // fallback: full smart mix when no clear weakest
+              launchStudy(null);
             }
           })}
           onSkillTrain={menuAction((skillName) => {
-            // < 10 words → open discovery so user has something to train
             if (studiedWords < 10) { setShowDiscovery(true); return; }
-            // Production skill → Forge sentence drills (the right tool for output practice).
-            // Every other skill → free practice (uncapped, random, no daily goal tracking).
-            if (skillName === 'production') {
-              if (canForge) {
-                launchForge(2);
-              } else {
-                launchFreePractice('recall'); // not enough vocab for Forge → recall drills
-              }
-            } else {
-              launchFreePractice(skillName);
-            }
+            launchFreePractice(skillName);
           })}
           noWords={studiedWords < 10}
           onBrowseVocab={menuAction(() => setGameState('vocabulary'))}
@@ -626,11 +576,10 @@ export default function MainMenu({
         <WordDiscovery
           srsMap={srsMap}
           setSrsMap={setSrsMap}
-          stageNum={stageNum}
           onClose={() => setShowDiscovery(false)}
           onStartTraining={() => {
             setShowDiscovery(false);
-            launchVisions(null);
+            launchStudy(null);
           }}
         />
       )}
@@ -918,12 +867,10 @@ export default function MainMenu({
                         setHowToPlayStep(null);
                         const profile = computeSkillProfile(srsMap);
                         const weakest = profile.weakestSkill;
-                        if (weakest === 'production' && canForge) {
-                          launchForge(3);
-                        } else if (weakest && weakest !== 'production') {
-                          launchVisions(weakest);
+                        if (weakest) {
+                          launchStudy(weakest);
                         } else {
-                          launchVisions(null);
+                          launchStudy(null);
                         }
                       }}
                       style={{
@@ -978,20 +925,17 @@ export default function MainMenu({
                   <p style={{ ...bodyStyle, marginBottom: 16 }}>
                     Tap <strong style={{ color: '#e8c868' }}>Smart Train</strong> and go — the app guides you from there.
                   </p>
-                  {canEndless ? (
+                  {studiedWords >= 1 ? (
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
                         setHowToPlayStep(null);
-                        // Launch Smart Train directly
                         const profile = computeSkillProfile(srsMap);
                         const weakest = profile.weakestSkill;
-                        if (weakest === 'production' && canForge) {
-                          launchForge(3);
-                        } else if (weakest && weakest !== 'production') {
-                          launchVisions(weakest);
+                        if (weakest) {
+                          launchStudy(weakest);
                         } else {
-                          launchVisions(null);
+                          launchStudy(null);
                         }
                       }}
                       style={{
@@ -1145,18 +1089,16 @@ export default function MainMenu({
               <div className="flex items-center gap-1.5 mb-1.5">
                 {[1, 2, 3].map(level => {
                   const isAuto = !hskLevels;
-                  const autoMax = getMaxHsk(stageNum);
-                  const currentMax = isAuto ? autoMax : (hskLevels[2] ? 3 : hskLevels[1] ? 2 : 1);
-                  const isOn = isAuto ? level <= autoMax : level <= currentMax;
+                  const currentMax = isAuto ? 3 : (hskLevels[2] ? 3 : hskLevels[1] ? 2 : 1);
+                  const isOn = level <= currentMax;
                   const isTarget = !isAuto && level === currentMax;
                   return (
                     <button
                       key={level}
                       onClick={() => {
-                        // Cumulative: selecting level N enables HSK 1 through N
                         const next = [level >= 1, level >= 2, level >= 3];
                         setHskLevels(next);
-                        saveGame(stageNum, srsMap, undefined, next);
+                        saveGame(srsMap, undefined, next);
                       }}
                       className="flex-1 py-1.5 lg:py-2 rounded text-[11px] lg:text-xs font-bold transition-all"
                       style={{
@@ -1173,7 +1115,7 @@ export default function MainMenu({
               </div>
               {hskLevels && (
                 <button
-                  onClick={() => { setHskLevels(null); saveGame(stageNum, srsMap, undefined, null); }}
+                  onClick={() => { setHskLevels(null); saveGame(srsMap, undefined, null); }}
                   className="text-[9px] w-full text-center"
                   style={{ color: '#7a6a52', padding: '2px 0', background: 'none', border: 'none' }}
                 >
@@ -1182,7 +1124,7 @@ export default function MainMenu({
               )}
               {!hskLevels && (
                 <p className="text-[9px] text-center" style={{ color: '#5a4a3a' }}>
-                  Auto: unlocks levels as you progress
+                  All HSK levels enabled
                 </p>
               )}
             </div>
@@ -1232,7 +1174,7 @@ export default function MainMenu({
                     >
                       <h3 className="text-sm font-bold mb-2" style={{ color: '#d4442e' }}>Start New Game?</h3>
                       <p className="text-xs mb-4" style={{ color: '#8a7a6a' }}>
-                        This will erase all progress ({studiedCount} words, stage {savedGame.stageNum}). Type <strong style={{ color: '#d4442e' }}>erase</strong> to confirm.
+                        This will erase all progress ({studiedCount} words). Type <strong style={{ color: '#d4442e' }}>erase</strong> to confirm.
                       </p>
                       <input
                         type="text"
@@ -1263,12 +1205,9 @@ export default function MainMenu({
                               setShowNewGameConfirm(false);
                               setEraseConfirmText('');
                               setShowSettings(false);
-                              setIsEndless(false);
                               clearSave();
                               setSrsMap({});
-                              setStageNum(1);
                               setHskLevels(null);
-                              masterUsedThisGame.current = false;
                               setGameState('hskSelect');
                             }
                           }}
@@ -1300,7 +1239,6 @@ export default function MainMenu({
                         deleteUserData().then(() => {
                           localStorage.removeItem('hanziSamurai_save');
                           setSrsMap({});
-                          setStageNum(1);
                           setGameStats(defaultStats());
                           setHskLevels(null);
                           setIsGuest(false);

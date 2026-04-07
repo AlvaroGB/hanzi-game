@@ -40,12 +40,8 @@ import ContextCard from './components/ContextCard.jsx';
 import CollocationCard from './components/CollocationCard.jsx';
 import SlotCounter from './components/SlotCounter.jsx';
 import RatingButtons from './components/RatingButtons.jsx';
-import ENEMY_DIALOGUES from './constants/enemyDialogues.js';
-import { selectSentenceExercises, getExerciseCount, getGrammarHint, SPICE_PROFILES } from './constants/sentenceForge.js';
-import { LOCATION_THEMES, getLocationTheme } from './constants/locationThemes.js';
-import { BASE_W, BASE_H, H, GROUND, SKILL_COOLDOWN, LAST_STAND, ELEMENTS, STATUS_EFFECTS, INK, ENEMY_TYPES, WOKOU_PARTS, ENEMY_ATTACKS, PLATFORM_TYPES, CLUSTER_TEMPLATES, _isMobileInit, _screenAR } from './constants/gameConfig.js';
 // ── Extracted utilities ──
-import { newSrsCard, sm2Update, getMaxHsk, getEnabledHskLevels, selectStageHanzi, ELEMENT_VOCAB, selectStageSkills, updateSrsSkill, updateSrsSkillWithSiblings, newMultiSrsEntry, isMultiEntry, getSkillCard, getDisplayMastery, getWeakestSkill, selectVisionsCardsMulti, applyCrossWordBonus, SKILL_SRS_PARAMS, isStruggling } from './utils/srs.js';
+import { newSrsCard, sm2Update, updateSrsSkill, updateSrsSkillWithSiblings, newMultiSrsEntry, isMultiEntry, getSkillCard, getDisplayMastery, getWeakestSkill, selectStudyCardsMulti, applyCrossWordBonus, SKILL_SRS_PARAMS, isStruggling } from './utils/srs.js';
 import { getTonePairs, getSoundConfusionPairs, getSandhiPairs, getSandhiRules } from './utils/phoneticPairs.js';
 import PhoneticsDrillCard from './components/PhoneticsDrillCard.jsx';
 import CharDiscCard from './components/CharDiscCard.jsx';
@@ -55,623 +51,9 @@ import WordFamilyCard from './components/WordFamilyCard.jsx';
 import { findWordIndex, highlightWordInSentence } from './utils/highlightWord.js';
 import { SAVE_KEY, SAVE_VERSION, defaultStats, saveGame, loadGame, clearSave } from './utils/saveLoad.js';
 import { updateStreak, addDailyMinutes, DAILY_GOAL_MINUTES, getStreak, getDailyProgress } from './utils/streak.js';
-import { HEIGHTMAP_STEP, generateHeightmap, getGroundY, seededRandom, generateStage } from './utils/stageGeneration.js';
 // Music assets — imported as Vite assets so they are bundled into dist/assets/
 // and cannot be lost from the working tree. Vite returns hashed URLs at build time.
 import musicMenuStudy from './assets/music/menu-study.mp3';
-import musicGameplay from './assets/music/gameplay.mp3';
-import musicGameover from './assets/music/gameover.mp3';
-// SFX assets — pre-generated via ElevenLabs Sound Effects API
-import sfxJump from './assets/sfx/jump.mp3';
-import sfxCollect from './assets/sfx/collect.mp3';
-import sfxHit from './assets/sfx/hit.mp3';
-import sfxVictory from './assets/sfx/victory.mp3';
-import sfxDamage from './assets/sfx/damage.mp3';
-import sfxGameover from './assets/sfx/gameover.mp3';
-import sfxSkillFire from './assets/sfx/skill_fire.mp3';
-import sfxSkillIce from './assets/sfx/skill_ice.mp3';
-import sfxSkillLightning from './assets/sfx/skill_lightning.mp3';
-import sfxSkillStone from './assets/sfx/skill_stone.mp3';
-import sfxShieldBreak from './assets/sfx/shield_break.mp3';
-import sfxShieldDeflect from './assets/sfx/shield_deflect.mp3';
-import sfxEnemyAttack from './assets/sfx/enemy_attack.mp3';
-import sfxKunaiThrow from './assets/sfx/kunai_throw.mp3';
-import sfxHeal from './assets/sfx/heal.mp3';
-// Ambient environmental loops — subtle background atmosphere
-import ambientWind from './assets/ambient/wind.mp3';
-import ambientBirds from './assets/ambient/birds.mp3';
-import ambientNight from './assets/ambient/night.mp3';
-
-// Mutable canvas width (adapts on resize)
-let W = _isMobileInit ? Math.round(H * _screenAR) : BASE_W;
-
-
-
-
-
-// ============================================================
-// INK BRUSH DRAWING PRIMITIVES
-// ============================================================
-
-// Seeded random for consistent procedural textures
-const seededNoise = (x, y, seed = 0) => {
-  const n = Math.sin(x * 12.9898 + y * 78.233 + seed) * 43758.5453;
-  return n - Math.floor(n);
-};
-
-// Draw a brush stroke with variable width (simulates brush pressure)
-const drawBrushStroke = (ctx, points, options = {}) => {
-  if (points.length < 2) return;
-
-  const {
-    baseWidth = 4,
-    color = INK.inkSolid,
-    pressureStart = 0.3,  // Pressure at start (thin)
-    pressureMid = 1.0,    // Pressure at middle (thick)
-    pressureEnd = 0.2,    // Pressure at end (thin)
-    wobble = 0.5,         // Random variation
-    opacity = 1.0,
-  } = options;
-
-  ctx.save();
-  ctx.globalAlpha = opacity;
-  ctx.fillStyle = color;
-  ctx.strokeStyle = color;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-
-  // Draw multiple offset strokes for organic feel
-  for (let pass = 0; pass < 2; pass++) {
-    ctx.beginPath();
-
-    for (let i = 0; i < points.length; i++) {
-      const t = i / (points.length - 1);
-
-      // Calculate pressure curve (starts thin, thickens, thins at end)
-      let pressure;
-      if (t < 0.3) {
-        pressure = pressureStart + (pressureMid - pressureStart) * (t / 0.3);
-      } else if (t < 0.7) {
-        pressure = pressureMid;
-      } else {
-        pressure = pressureMid + (pressureEnd - pressureMid) * ((t - 0.7) / 0.3);
-      }
-
-      const width = baseWidth * pressure;
-      const wobbleOffset = (seededNoise(i, pass, 42) - 0.5) * wobble * baseWidth;
-
-      const p = points[i];
-      const x = p.x + wobbleOffset * (pass === 0 ? 1 : -1);
-      const y = p.y + wobbleOffset * 0.5;
-
-      if (i === 0) {
-        ctx.moveTo(x, y);
-      } else {
-        // Use quadratic curves for smoother strokes
-        const prev = points[i - 1];
-        const cpX = (prev.x + x) / 2 + wobbleOffset * 0.3;
-        const cpY = (prev.y + y) / 2;
-        ctx.quadraticCurveTo(prev.x, prev.y, cpX, cpY);
-      }
-
-      ctx.lineWidth = width;
-    }
-
-    ctx.stroke();
-  }
-
-  ctx.restore();
-};
-
-// Draw soft ink wash (like watercolor bleed)
-const drawInkWash = (ctx, x, y, radius, color = INK.inkLight, irregularity = 0.3) => {
-  ctx.save();
-
-  // Create irregular edge by drawing multiple overlapping circles
-  const layers = 3;
-  for (let l = 0; l < layers; l++) {
-    const layerRadius = radius * (1 - l * 0.15);
-    const layerAlpha = 0.15 + l * 0.1;
-
-    const grad = ctx.createRadialGradient(x, y, 0, x, y, layerRadius);
-    grad.addColorStop(0, color);
-    grad.addColorStop(0.6, color.replace(/[\d.]+\)$/, `${layerAlpha})`));
-    grad.addColorStop(1, 'transparent');
-
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-
-    // Irregular edge
-    const segments = 24;
-    for (let i = 0; i <= segments; i++) {
-      const angle = (i / segments) * Math.PI * 2;
-      const noise = seededNoise(i, l, 123) * irregularity;
-      const r = layerRadius * (1 + noise - irregularity / 2);
-      const px = x + Math.cos(angle) * r;
-      const py = y + Math.sin(angle) * r;
-
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    }
-
-    ctx.closePath();
-    ctx.fill();
-  }
-
-  ctx.restore();
-};
-
-// Draw paper texture (subtle grain)
-const drawPaperTexture = (ctx, x, y, w, h, intensity = 0.03) => {
-  ctx.save();
-
-  // Base paper color
-  ctx.fillStyle = INK.paper;
-  ctx.fillRect(x, y, w, h);
-
-  // Add grain using semi-transparent noise dots
-  const step = 4;
-  for (let px = x; px < x + w; px += step) {
-    for (let py = y; py < y + h; py += step) {
-      const noise = seededNoise(px * 0.1, py * 0.1, 7);
-      if (noise > 0.6) {
-        ctx.fillStyle = `rgba(40,40,60,${noise * intensity})`;
-        ctx.fillRect(px, py, step * 0.5, step * 0.5);
-      } else if (noise < 0.4) {
-        ctx.fillStyle = `rgba(255,255,255,${(1 - noise) * intensity * 0.5})`;
-        ctx.fillRect(px, py, step * 0.5, step * 0.5);
-      }
-    }
-  }
-
-  ctx.restore();
-};
-
-// Draw a calligraphy-style frame (four brush strokes as border)
-const drawBrushFrame = (ctx, x, y, w, h, options = {}) => {
-  const { strokeWidth = 3, color = INK.inkDark, padding = 2 } = options;
-
-  const x1 = x - padding, y1 = y - padding;
-  const x2 = x + w + padding, y2 = y + h + padding;
-
-  // Top stroke (left to right, slightly wavy)
-  drawBrushStroke(ctx, [
-    { x: x1 - 4, y: y1 },
-    { x: x1 + w * 0.3, y: y1 - 1 },
-    { x: x1 + w * 0.7, y: y1 + 1 },
-    { x: x2 + 4, y: y1 },
-  ], { baseWidth: strokeWidth, color, pressureStart: 0.2, pressureEnd: 0.5 });
-
-  // Right stroke (top to bottom)
-  drawBrushStroke(ctx, [
-    { x: x2, y: y1 - 2 },
-    { x: x2 + 1, y: y1 + h * 0.4 },
-    { x: x2 - 1, y: y1 + h * 0.7 },
-    { x: x2, y: y2 + 2 },
-  ], { baseWidth: strokeWidth, color, pressureStart: 0.4, pressureEnd: 0.3 });
-
-  // Bottom stroke (right to left)
-  drawBrushStroke(ctx, [
-    { x: x2 + 4, y: y2 },
-    { x: x1 + w * 0.6, y: y2 + 1 },
-    { x: x1 + w * 0.3, y: y2 - 1 },
-    { x: x1 - 4, y: y2 },
-  ], { baseWidth: strokeWidth, color, pressureStart: 0.3, pressureEnd: 0.5 });
-
-  // Left stroke (bottom to top)
-  drawBrushStroke(ctx, [
-    { x: x1, y: y2 + 2 },
-    { x: x1 - 1, y: y1 + h * 0.6 },
-    { x: x1 + 1, y: y1 + h * 0.3 },
-    { x: x1, y: y1 - 2 },
-  ], { baseWidth: strokeWidth, color, pressureStart: 0.4, pressureEnd: 0.2 });
-};
-
-// Draw ink outline around a path (hand-drawn look)
-const drawInkOutline = (ctx, pathPoints, options = {}) => {
-  const {
-    color = INK.inkSolid,
-    width = 2,
-    wobble = 1.5,
-    closed = true,
-  } = options;
-
-  if (pathPoints.length < 2) return;
-
-  ctx.save();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = width;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-
-  ctx.beginPath();
-
-  pathPoints.forEach((p, i) => {
-    const noise = (seededNoise(i, p.x * 0.1, 99) - 0.5) * wobble;
-    const x = p.x + noise;
-    const y = p.y + noise * 0.7;
-
-    if (i === 0) {
-      ctx.moveTo(x, y);
-    } else {
-      ctx.lineTo(x, y);
-    }
-  });
-
-  if (closed) ctx.closePath();
-  ctx.stroke();
-
-  ctx.restore();
-};
-
-// ============================================================
-// PARTICLE SYSTEM
-// ============================================================
-class ParticlePool {
-  constructor(maxSize = 500) {
-    this.particles = [];
-    this.maxSize = maxSize;
-  }
-
-  spawn(type, x, y, options = {}) {
-    if (this.particles.length >= this.maxSize) {
-      // Remove oldest particle
-      this.particles.shift();
-    }
-
-    const defaults = {
-      petal: { life: 300, vx: -0.3, vy: 0.5, size: 4, rotation: 0, rotSpeed: 0.02, color: '#ffb7c5', gravity: 0.01, sway: 0.02 },
-      dust: { life: 180, vx: 0, vy: -0.2, size: 2, color: INK.inkFaint, fade: true },
-      mist: { life: 240, vx: -0.1, vy: 0, size: 30, color: INK.mist, fade: true },
-      ember: { life: 60, vx: 0, vy: -2, size: 3, color: '#ff6600', gravity: -0.05, fade: true },
-      frost: { life: 45, vx: 0, vy: 0.5, size: 3, color: '#aaddff', fade: true },
-      spark: { life: 20, vx: 0, vy: 0, size: 2, color: '#ffff88', fade: true },
-      debris: { life: 40, vx: 0, vy: 0, size: 4, color: INK.ochre, gravity: 0.3, fade: true },
-      ink_splash: { life: 30, vx: 0, vy: 0, size: 6, color: INK.inkDark, gravity: 0.2, fade: true },
-      // Dragon Ball style explosion particles
-      explosion_ring: { life: 20, vx: 0, vy: 0, size: 10, color: '#fff', fade: true },
-      explosion_spark: { life: 25, vx: 0, vy: 0, size: 4, color: '#ffff00', gravity: 0.1, fade: true },
-      explosion_core: { life: 15, vx: 0, vy: 0, size: 20, color: '#fff', fade: true },
-    };
-
-    const def = defaults[type] || defaults.dust;
-    const p = {
-      type,
-      x,
-      y,
-      vx: options.vx ?? def.vx + (Math.random() - 0.5) * 0.5,
-      vy: options.vy ?? def.vy + (Math.random() - 0.5) * 0.5,
-      life: def.life,
-      maxLife: def.life,
-      size: options.size ?? def.size,
-      color: options.color ?? def.color,
-      rotation: def.rotation ?? 0,
-      rotSpeed: def.rotSpeed ?? 0,
-      gravity: def.gravity ?? 0,
-      sway: def.sway ?? 0,
-      fade: def.fade ?? false,
-      phase: Math.random() * Math.PI * 2,
-    };
-
-    this.particles.push(p);
-  }
-
-  update() {
-    this.particles = this.particles.filter(p => {
-      p.life--;
-      p.x += p.vx;
-      p.y += p.vy;
-      p.vy += p.gravity;
-      p.rotation += p.rotSpeed;
-
-      // Sway effect for petals
-      if (p.sway) {
-        p.x += Math.sin(p.life * 0.05 + p.phase) * p.sway;
-      }
-
-      return p.life > 0;
-    });
-  }
-
-  render(ctx, camX = 0) {
-    this.particles.forEach(p => {
-      // When camX is 0, we're drawing in world coords on a translated canvas
-      // Skip culling since canvas translation handles visibility
-      const screenX = p.x - camX;
-
-      ctx.save();
-
-      const alpha = p.fade ? (p.life / p.maxLife) : 1;
-      ctx.globalAlpha = alpha;
-
-      if (p.type === 'petal') {
-        // Cherry blossom petal
-        ctx.translate(screenX, p.y);
-        ctx.rotate(p.rotation);
-        ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, p.size, p.size * 0.6, 0, 0, Math.PI * 2);
-        ctx.fill();
-        // Petal detail
-        ctx.fillStyle = '#ff9eb5';
-        ctx.beginPath();
-        ctx.ellipse(0, 0, p.size * 0.5, p.size * 0.3, 0, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (p.type === 'mist') {
-        // Soft mist blob
-        drawInkWash(ctx, screenX, p.y, p.size, p.color, 0.2);
-      } else if (p.type === 'ink_splash') {
-        // Ink splash droplet
-        ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(screenX, p.y, p.size * (0.5 + Math.random() * 0.5), 0, Math.PI * 2);
-        ctx.fill();
-      } else if (p.type === 'explosion_ring') {
-        // Dragon Ball style expanding ring
-        const progress = 1 - (p.life / p.maxLife);
-        const ringSize = p.size * (1 + progress * 4);
-        const ringWidth = 3 * (1 - progress);
-        ctx.strokeStyle = p.color;
-        ctx.lineWidth = ringWidth;
-        ctx.beginPath();
-        ctx.arc(screenX, p.y, ringSize, 0, Math.PI * 2);
-        ctx.stroke();
-      } else if (p.type === 'explosion_core') {
-        // Bright core flash
-        const progress = 1 - (p.life / p.maxLife);
-        const coreSize = p.size * (1 - progress * 0.5);
-        // White hot center
-        const gradient = ctx.createRadialGradient(screenX, p.y, 0, screenX, p.y, coreSize);
-        gradient.addColorStop(0, '#ffffff');
-        gradient.addColorStop(0.3, p.color);
-        gradient.addColorStop(1, 'transparent');
-        ctx.fillStyle = gradient;
-        ctx.beginPath();
-        ctx.arc(screenX, p.y, coreSize, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (p.type === 'explosion_spark') {
-        // Radiating spark lines
-        ctx.strokeStyle = p.color;
-        ctx.lineWidth = 2;
-        const sparkLen = p.size * 2;
-        const angle = Math.atan2(p.vy, p.vx);
-        ctx.beginPath();
-        ctx.moveTo(screenX, p.y);
-        ctx.lineTo(screenX - Math.cos(angle) * sparkLen, p.y - Math.sin(angle) * sparkLen);
-        ctx.stroke();
-      } else {
-        // Default circle particle
-        ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(screenX, p.y, p.size, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      ctx.restore();
-    });
-  }
-}
-
-// Global particle pool instance
-const particles = new ParticlePool(500);
-
-// Dragon Ball style explosion effect
-const spawnExplosion = (x, y, color, size = 1) => {
-  // Core flash
-  particles.spawn('explosion_core', x, y, { size: 25 * size, color: color });
-
-  // Multiple expanding rings
-  for (let i = 0; i < 3; i++) {
-    setTimeout(() => {
-      particles.spawn('explosion_ring', x, y, { size: (15 + i * 8) * size, color: color });
-    }, i * 30);
-  }
-
-  // Radiating sparks
-  for (let i = 0; i < 12; i++) {
-    const angle = (i / 12) * Math.PI * 2;
-    const speed = 4 + Math.random() * 3;
-    particles.spawn('explosion_spark', x, y, {
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed - 1,
-      color: color,
-      size: 3 + Math.random() * 2,
-    });
-  }
-
-  // Secondary particles
-  for (let i = 0; i < 8; i++) {
-    const angle = Math.random() * Math.PI * 2;
-    const speed = 2 + Math.random() * 2;
-    particles.spawn('ember', x, y, {
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed - 2,
-      color: color,
-    });
-  }
-};
-
-// ============================================================
-// SCREEN SHAKE & HITSTOP
-// ============================================================
-class ScreenShake {
-  constructor() {
-    this.intensity = 0;
-    this.duration = 0;
-    this.maxDuration = 0;
-    this.enabled = true;
-  }
-
-  add(intensity, duration) {
-    if (!this.enabled) return;
-    this.intensity = Math.max(this.intensity, intensity);
-    this.duration = Math.max(this.duration, duration);
-    this.maxDuration = this.duration;
-  }
-
-  update() {
-    if (this.duration > 0) {
-      this.duration--;
-    } else {
-      this.intensity = 0;
-    }
-  }
-
-  getOffset() {
-    if (this.duration <= 0) return { x: 0, y: 0 };
-    const decay = this.duration / this.maxDuration;
-    const shake = this.intensity * decay;
-    return {
-      x: (Math.random() - 0.5) * shake * 2,
-      y: (Math.random() - 0.5) * shake * 2,
-    };
-  }
-}
-
-class HitstopManager {
-  constructor() {
-    this.frames = 0;
-  }
-
-  trigger(frames) {
-    this.frames = Math.max(this.frames, frames);
-  }
-
-  update() {
-    if (this.frames > 0) this.frames--;
-    return this.frames > 0;
-  }
-
-  isActive() {
-    return this.frames > 0;
-  }
-}
-
-// ============================================================
-// CAMERA MANAGER — smooth follow + zoom effects
-// ============================================================
-class CameraManager {
-  constructor() {
-    this.x = 0;
-    this.zoom = 1;
-    this.targetZoom = 1;
-    this.zoomSpeed = 0.04;
-    this.baseLerp = 0.08;
-    this.focusX = null;
-    this.focusY = null;
-    this.focusTimer = 0;
-    this.focusLerp = 0.15;
-  }
-
-  setZoom(target, speed = 0.04) {
-    this.targetZoom = target;
-    this.zoomSpeed = speed;
-  }
-
-  focusOn(x, y, zoom, duration, speed = 0.06) {
-    this.focusX = x;
-    this.focusY = y;
-    this.targetZoom = zoom;
-    this.zoomSpeed = speed;
-    this.focusTimer = duration;
-  }
-
-  update(playerX, stageW, canvasW) {
-    if (this.focusTimer > 0) {
-      this.focusTimer--;
-      if (this.focusTimer <= 0) {
-        this.focusX = null;
-        this.focusY = null;
-        this.targetZoom = 1;
-      }
-    }
-    const useX = this.focusX ?? playerX;
-    const lerp = this.focusTimer > 0 ? this.focusLerp : this.baseLerp;
-    const tc = Math.max(0, Math.min(useX - canvasW / 3, stageW - canvasW));
-    this.x += (tc - this.x) * lerp;
-
-    this.zoom += (this.targetZoom - this.zoom) * this.zoomSpeed;
-    if (Math.abs(this.zoom - this.targetZoom) < 0.001) this.zoom = this.targetZoom;
-  }
-
-  apply(ctx, canvasW, canvasH, shakeOffset) {
-    ctx.save();
-    ctx.translate(shakeOffset.x, shakeOffset.y);
-    if (this.zoom !== 1) {
-      ctx.translate(canvasW / 2, canvasH / 2);
-      ctx.scale(this.zoom, this.zoom);
-      ctx.translate(-canvasW / 2, -canvasH / 2);
-    }
-    ctx.clearRect(-20 / this.zoom, -20 / this.zoom, canvasW / this.zoom + 40, canvasH / this.zoom + 40);
-  }
-
-  reset() {
-    this.zoom = 1; this.targetZoom = 1; this.focusTimer = 0;
-    this.focusX = null; this.focusY = null;
-  }
-}
-
-// ============================================================
-// SCREEN FADE — smooth transitions between game states
-// ============================================================
-const screenFade = {
-  alpha: 0,
-  targetAlpha: 0,
-  speed: 0.04,
-  color: '#000',
-  callback: null,
-  update() {
-    if (this.alpha !== this.targetAlpha) {
-      this.alpha += (this.targetAlpha - this.alpha) * this.speed;
-      if (Math.abs(this.alpha - this.targetAlpha) < 0.01) {
-        this.alpha = this.targetAlpha;
-        if (this.callback) { const cb = this.callback; this.callback = null; cb(); }
-      }
-    }
-  },
-  draw(ctx, w, h) {
-    if (this.alpha > 0.005) {
-      ctx.save();
-      ctx.fillStyle = this.color;
-      ctx.globalAlpha = Math.min(1, this.alpha);
-      ctx.fillRect(0, 0, w, h);
-      ctx.globalAlpha = 1;
-      ctx.restore();
-    }
-  },
-  fadeIn(speed = 0.04, color = '#000', cb = null) {
-    this.targetAlpha = 1; this.speed = speed; this.color = color; this.callback = cb;
-  },
-  fadeOut(speed = 0.04) { this.targetAlpha = 0; this.speed = speed; this.callback = null; },
-  reset() { this.alpha = 0; this.targetAlpha = 0; this.callback = null; },
-};
-
-// Global instances
-const screenShake = new ScreenShake();
-const hitstop = new HitstopManager();
-const camera = new CameraManager();
-let _slowMoEnabled = true; // Toggled by settings
-
-// Auto-fullscreen: one-time listener fires on the earliest user gesture (mobile only).
-// Android requires a user gesture — this captures it before any React handler runs.
-if (/Mobi|Android/i.test(navigator.userAgent)) {
-  const _fsOnce = () => {
-    if (!document.fullscreenElement) {
-      const el = document.documentElement;
-      (el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen)?.call(el)?.catch(() => {});
-    }
-  };
-  document.addEventListener('touchstart', _fsOnce, { once: true, capture: true, passive: true });
-  document.addEventListener('click', _fsOnce, { once: true, capture: true });
-}
-
-// tryFullscreen is kept for re-acquiring fullscreen after the app returns from background
-const tryFullscreen = () => {
-  if (!/Mobi|Android/i.test(navigator.userAgent)) return;
-  if (document.fullscreenElement) return;
-  const el = document.documentElement;
-  (el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen)?.call(el)?.catch(() => {});
-};
 
 // ============================================================
 // AUDIO — single pooled AudioContext
@@ -685,15 +67,8 @@ const getAudioCtx = () => {
   return _audioCtx;
 };
 
-// ── SFX buffer system — pre-generated MP3s decoded into AudioBuffers ──
-const SFX_URLS = {
-  jump: sfxJump, collect: sfxCollect, hit: sfxHit, victory: sfxVictory,
-  damage: sfxDamage, gameover: sfxGameover, skill_fire: sfxSkillFire,
-  skill_ice: sfxSkillIce, skill_lightning: sfxSkillLightning,
-  skill_stone: sfxSkillStone, shield_break: sfxShieldBreak,
-  shield_deflect: sfxShieldDeflect, enemy_attack: sfxEnemyAttack,
-  kunai_throw: sfxKunaiThrow, heal: sfxHeal,
-};
+// ── SFX buffer system ──
+const SFX_URLS = {};
 const _sfxBuffers = new Map(); // name → AudioBuffer
 let _sfxLoaded = false;
 
@@ -925,28 +300,15 @@ const speakChineseMale = (text) => {
 // MP3 music track pool — multiple tracks per category for variety
 const MUSIC_TRACKS = {
   // Menu / study pool (gentle ambient, looping)
-  // Existing tracks use Vite asset imports (bundled into dist, never lost)
   'menu-study':   { file: musicMenuStudy,                  loop: true, pool: 'menu' },
   'menu-study-2': { file: '/audio/music/menu-study-2.mp3', loop: true, pool: 'menu' },
   'menu-study-3': { file: '/audio/music/menu-study-3.mp3', loop: true, pool: 'menu' },
   'menu-study-4': { file: '/audio/music/menu-study-4.mp3', loop: true, pool: 'menu' },
-  // Gameplay pool (action, looping)
-  'gameplay':   { file: musicGameplay,                   loop: true, pool: 'gameplay' },
-  'gameplay-2': { file: '/audio/music/gameplay-2.mp3', loop: true, pool: 'gameplay' },
-  'gameplay-3': { file: '/audio/music/gameplay-3.mp3', loop: true, pool: 'gameplay' },
-  'gameplay-4': { file: '/audio/music/gameplay-4.mp3', loop: true, pool: 'gameplay' },
-  'gameplay-5': { file: '/audio/music/gameplay-5.mp3', loop: true, pool: 'gameplay' },
-  // Special one-shot tracks
-  'gameover': { file: musicGameover,                 loop: false, pool: 'gameover' },
-  'victory':  { file: '/audio/music/victory.mp3',  loop: false, pool: 'victory' },
-  'master':   { file: '/audio/music/master.mp3',   loop: false, pool: 'master' },
 };
 // Map game states → pool name
 const STATE_TO_POOL = {
-  menu: 'menu', hskSelect: 'menu', intro: 'menu', skillSelect: 'menu',
-  review: 'menu', vocabulary: 'menu', stats: 'menu', voiceChat: 'menu', forgeSpiceSelect: 'menu', visions: 'menu',
-  playing: 'gameplay',
-  gameover: 'gameover',
+  menu: 'menu', hskSelect: 'menu',
+  review: 'menu', vocabulary: 'menu', stats: 'menu', voiceChat: 'menu', study: 'menu',
 };
 
 class MusicEngine {
@@ -1291,22 +653,8 @@ class MusicEngine {
 }
 
 // ── Ambient environmental sound definitions ──
-const AMBIENT_TRACKS = {
-  wind:  { file: ambientWind,  loop: true },
-  birds: { file: ambientBirds, loop: true },
-  night: { file: ambientNight, loop: true },
-};
-// Map game states (+ optional theme index) → which ambient layers to play
-// Each entry is an array of { track, gain } — multiple can layer
-const STATE_TO_AMBIENT = {
-  menu:        [{ track: 'wind', gain: 0.10 }, { track: 'birds', gain: 0.06 }],
-  hskSelect:   [{ track: 'wind', gain: 0.08 }],
-  playing:     [{ track: 'wind', gain: 0.08 }, { track: 'birds', gain: 0.05 }],
-  gameover:    [{ track: 'wind', gain: 0.12 }],
-  voiceChat:   [{ track: 'wind', gain: 0.04 }],
-};
-// Night theme override — swap birds for night crickets
-const NIGHT_AMBIENT = [{ track: 'wind', gain: 0.06 }, { track: 'night', gain: 0.10 }];
+const AMBIENT_TRACKS = {};
+const STATE_TO_AMBIENT = {};
 
 const musicEngine = new MusicEngine();
 
@@ -1323,8 +671,6 @@ let lastRecognizedAlternatives = [];
 let recognitionActive = false;
 let voiceModeEnabled = false; // true while push-to-talk key/button is held
 let voiceHeldSetter = null; // React state setter, assigned by component
-let _handleEnemyKillRef = null; // Set by component, used by module-level spawnElementSkill
-let _playerPosRef = null; // Updated each frame so draw functions can position shields toward player
 
 // Fuzzy voice matching: checks all recognition alternatives against target hanzi
 const matchesVoiceInput = (alternatives, targetHanzi) => {
@@ -1423,1991 +769,8 @@ const stopVoiceRecognition = () => {
 };
 
 
-// ============================================================
-// DRAWING HELPERS
-// ============================================================
-// Scarf physics state (persists between frames)
-let scarfSegments = null;
-const initScarf = () => {
-  scarfSegments = [];
-  for (let i = 0; i < 6; i++) {
-    scarfSegments.push({ x: 0, y: 0, vx: 0, vy: 0 });
-  }
-};
 
-// Player animation pose system
-const getPlayerPose = (animState, animFrame, facing) => {
-  const pose = {
-    torsoY: 0, torsoX: 0,
-    leftLegX: 0, leftLegY: 0,
-    rightLegX: 0, rightLegY: 0,
-    leftArmY: 0, rightArmY: 0,
-    leftArmAngle: 0, rightArmAngle: 0,
-    headY: 0, eyesClosed: false, dustSpawn: false,
-  };
 
-  switch (animState) {
-    case 'idle': {
-      pose.torsoY = Math.sin(animFrame * 0.06) * 1.5;
-      pose.headY = Math.sin(animFrame * 0.06) * 0.8;
-      pose.leftArmAngle = Math.sin(animFrame * 0.04) * 0.05;
-      pose.rightArmAngle = Math.sin(animFrame * 0.04 + 1) * 0.05;
-      pose.eyesClosed = (animFrame % 180 > 174);
-      break;
-    }
-    case 'run': {
-      const phase = Math.floor((animFrame / 8) % 4);
-      const stride = 4;
-      if (phase === 0) { pose.leftLegX = stride; pose.rightLegX = -stride; }
-      else if (phase === 1) { pose.leftLegX = 0; pose.rightLegX = 0; pose.leftLegY = -1; }
-      else if (phase === 2) { pose.leftLegX = -stride; pose.rightLegX = stride; }
-      else { pose.leftLegX = 0; pose.rightLegX = 0; pose.rightLegY = -1; }
-      pose.torsoX = facing * 1;
-      pose.torsoY = Math.abs(Math.sin(animFrame * 0.25)) * -1.5;
-      pose.leftArmAngle = Math.sin(animFrame * 0.25) * 0.4;
-      pose.rightArmAngle = -Math.sin(animFrame * 0.25) * 0.4;
-      pose.dustSpawn = (animFrame % 16 === 0);
-      break;
-    }
-    case 'jump': {
-      // Matrix-style rising — tucked legs, arms swept back
-      const jt = Math.min(animFrame / 20, 1); // normalize over 20 frames
-      const tuck = Math.sin(jt * Math.PI); // peaks mid-jump
-      pose.torsoY = -3 * tuck;
-      pose.torsoRotation = -0.15 * tuck; // slight backward lean
-      pose.leftLegY = 4 * tuck; pose.rightLegY = 4 * tuck; // tuck legs up
-      pose.leftLegX = -2 * tuck; pose.rightLegX = 2 * tuck;
-      pose.leftArmY = -6 * tuck; pose.rightArmY = -6 * tuck;
-      pose.leftArmAngle = -0.8 * tuck; pose.rightArmAngle = 0.8 * tuck;
-      pose.headY = -2 * tuck;
-      break;
-    }
-    case 'jump_forward': {
-      // Matrix bullet-time forward leap — body horizontal, legs kicked back
-      const ft = Math.min(animFrame / 18, 1);
-      const arc = Math.sin(ft * Math.PI);
-      pose.torsoRotation = -0.4 - 0.3 * arc; // lean forward dramatically
-      pose.torsoY = -2;
-      pose.torsoX = facing * 3 * arc;
-      pose.leftLegY = 6 * arc; pose.rightLegY = 3 * arc; // legs trailing
-      pose.leftLegX = -4 * arc; pose.rightLegX = -2 * arc;
-      pose.leftArmY = -5; pose.rightArmY = -3;
-      pose.leftArmAngle = -1.2 * arc; // arm thrust forward
-      pose.rightArmAngle = 0.6 * arc; // arm swept back
-      pose.headY = -1;
-      break;
-    }
-    case 'jump_backward': {
-      // Matrix backflip — full rotation
-      const bt = Math.min(animFrame / 22, 1);
-      const flipAngle = bt * Math.PI * 2; // full 360
-      const arc = Math.sin(bt * Math.PI);
-      pose.torsoRotation = 0.5 + flipAngle * 0.15; // body rotating back
-      pose.torsoY = -4 * arc;
-      pose.torsoX = -facing * 2 * arc;
-      pose.leftLegY = 5 * Math.sin(flipAngle * 0.5); pose.rightLegY = 3 * Math.sin(flipAngle * 0.5 + 0.5);
-      pose.leftLegX = 2 * arc; pose.rightLegX = -2 * arc;
-      pose.leftArmY = -4 * arc; pose.rightArmY = -4 * arc;
-      pose.leftArmAngle = -0.6 - 0.4 * Math.sin(flipAngle); pose.rightArmAngle = 0.6 + 0.4 * Math.sin(flipAngle);
-      pose.headY = -2 * arc;
-      break;
-    }
-    case 'double_jump': {
-      // Matrix aerial spin — corkscrew with spread limbs
-      const dt = Math.min(animFrame / 16, 1);
-      const spin = Math.sin(dt * Math.PI * 3); // rapid spin oscillation
-      const arc = Math.sin(dt * Math.PI);
-      pose.torsoRotation = spin * 0.3;
-      pose.torsoY = -3 * arc;
-      pose.leftLegY = 5 * arc; pose.rightLegY = 5 * arc;
-      pose.leftLegX = -4 * spin; pose.rightLegX = 4 * spin; // legs spread in spin
-      pose.leftArmY = -6 * arc; pose.rightArmY = -6 * arc;
-      pose.leftArmAngle = -1.0 + spin * 0.5; pose.rightArmAngle = 1.0 - spin * 0.5;
-      pose.headY = -1;
-      break;
-    }
-    case 'fall': {
-      // Matrix slow-descent — arms spread wide, body slightly arched
-      const flt = Math.min(animFrame / 15, 1);
-      const spread = Math.min(1, flt * 2); // arms spread over first 7 frames
-      pose.torsoRotation = 0.08; // slight backward arch
-      pose.leftArmAngle = -0.9 * spread; pose.rightArmAngle = 0.9 * spread; // wide spread
-      pose.leftArmY = -3 * spread; pose.rightArmY = -3 * spread;
-      pose.leftLegY = -3 * spread; pose.rightLegY = -3 * spread; // legs tucked slightly forward
-      pose.leftLegX = -1; pose.rightLegX = 1;
-      pose.headY = -1;
-      break;
-    }
-    case 'drinking': {
-      // Tilt head back, both arms raised holding potion
-      const dt = Math.min(animFrame / 20, 1);
-      const lift = Math.sin(dt * Math.PI * 0.5); // smooth lift
-      const gulp = animFrame > 20 ? Math.sin((animFrame - 20) * 0.25) * 1.5 : 0;
-      pose.headY = -3 * lift + gulp; // head tilts back
-      pose.leftArmAngle = -1.2 * lift; pose.rightArmAngle = -1.0 * lift; // arms raise to mouth
-      pose.leftArmY = -8 * lift; pose.rightArmY = -8 * lift;
-      pose.torsoX = 0;
-      pose.torsoY = 1 * lift; // slight lean back
-      break;
-    }
-    case 'attack': {
-      const t = Math.min(animFrame / 15, 1);
-      const swing = t < 0.4 ? t / 0.4 : 1 - (t - 0.4) / 0.6;
-      pose.rightArmAngle = -1.3 * swing;
-      pose.rightArmY = -3 * swing;
-      pose.torsoX = facing * 2 * swing;
-      pose.leftArmAngle = 0.3 * swing;
-      break;
-    }
-    case 'hurt': {
-      const t = Math.min(animFrame / 15, 1);
-      const intensity = 1 - t;
-      pose.torsoX = -facing * 3 * intensity;
-      pose.leftArmAngle = -0.5 * intensity;
-      pose.rightArmAngle = 0.5 * intensity;
-      pose.leftArmY = -2 * intensity;
-      pose.rightArmY = -2 * intensity;
-      pose.headY = 1 * intensity;
-      break;
-    }
-  }
-  return pose;
-};
-
-const drawPlayer = (ctx, x, y, f, gnd, frame, pvx = 0, pvy = 0, pose = null) => {
-  if (!scarfSegments) initScarf();
-
-  ctx.save();
-  ctx.translate(x + 14, y);
-  ctx.scale(f > 0 ? 1 : -1, 1);
-
-  // Pose-driven offsets (fallback to classic sine wave when no pose)
-  const pTX = pose ? pose.torsoX : 0;
-  const pTY = pose ? pose.torsoY : 0;
-  const pHY = pose ? pose.headY : 0;
-  const pLLX = pose ? pose.leftLegX : 0;
-  const pLLY = pose ? pose.leftLegY : 0;
-  const pRLX = pose ? pose.rightLegX : 0;
-  const pRLY = pose ? pose.rightLegY : 0;
-  const lo = pose ? 0 : (gnd ? Math.sin(frame * 0.12) * 3 : 2); // legacy fallback
-
-  // === FLOWING SCARF (simplified physics) ===
-  const scarfAnchorX = -6;
-  const scarfAnchorY = 6;
-
-  scarfSegments[0].x = scarfAnchorX;
-  scarfSegments[0].y = scarfAnchorY;
-
-  for (let i = 1; i < scarfSegments.length; i++) {
-    const seg = scarfSegments[i];
-    const prev = scarfSegments[i - 1];
-    seg.vx += Math.sin(frame * 0.05) * 0.2 - (pvx * f * 0.12);
-    seg.vy += 0.12;
-    seg.vx *= 0.9;
-    seg.vy *= 0.9;
-    seg.x += seg.vx;
-    seg.y += seg.vy;
-    const dx = seg.x - prev.x, dy = seg.y - prev.y;
-    const dist = Math.sqrt(dx * dx + dy * dy);
-    if (dist > 4) {
-      seg.x = prev.x + dx * 4 / dist;
-      seg.y = prev.y + dy * 4 / dist;
-    }
-  }
-
-  // Draw scarf
-  ctx.strokeStyle = '#c0392b';
-  ctx.lineWidth = 5;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(scarfSegments[0].x, scarfSegments[0].y);
-  for (let i = 1; i < scarfSegments.length; i++) {
-    ctx.lineTo(scarfSegments[i].x, scarfSegments[i].y);
-  }
-  ctx.stroke();
-  ctx.strokeStyle = '#e74c3c';
-  ctx.lineWidth = 3;
-  ctx.stroke();
-
-  // === CLASSIC PIXEL SAMURAI (with animation poses) ===
-
-  // Apply torso rotation for acrobatic moves (Matrix jumps)
-  const pTR = pose ? (pose.torsoRotation || 0) : 0;
-  if (pTR) {
-    ctx.save();
-    ctx.translate(pTX, 17 + pTY); // rotate around torso center
-    ctx.rotate(pTR);
-    ctx.translate(-pTX, -(17 + pTY));
-  }
-
-  // Boots
-  ctx.fillStyle = '#3a2518';
-  ctx.fillRect(-8 + pLLX, 32 + pLLY, 7, 8);
-  ctx.fillRect(1 + lo + pRLX, 32 + pRLY, 7, 8);
-
-  // Legs (hakama pants)
-  ctx.fillStyle = '#1a3a6a';
-  ctx.fillRect(-9 + pLLX, 22 + pLLY, 8, 12);
-  ctx.fillRect(1 + lo * 0.5 + pRLX, 22 + pRLY, 8, 12);
-
-  // Torso (gi/kimono)
-  ctx.fillStyle = '#2851a3';
-  ctx.fillRect(-10 + pTX, 10 + pTY, 20, 14);
-
-  // Kimono collar/trim
-  ctx.fillStyle = '#c0392b';
-  ctx.fillRect(-10 + pTX, 10 + pTY, 20, 3);
-  ctx.fillRect(-8 + pTX, 16 + pTY, 3, 6);
-  ctx.fillRect(5 + pTX, 16 + pTY, 3, 6);
-
-  // Shoulder armor
-  ctx.fillStyle = '#7f1d1d';
-  ctx.fillRect(-13 + pTX, 9 + pTY, 5, 6);
-  ctx.fillRect(8 + pTX, 9 + pTY, 5, 6);
-
-  // Left arm (with rotation)
-  ctx.save();
-  ctx.translate(-10 + pTX, 13 + pTY);
-  ctx.rotate(pose ? pose.leftArmAngle : 0);
-  ctx.fillStyle = '#deb887';
-  ctx.fillRect(-2, 2 + (pose ? pose.leftArmY : 0), 4, 8);
-  ctx.restore();
-
-  // Right arm (with rotation)
-  ctx.save();
-  ctx.translate(10 + pTX, 13 + pTY);
-  ctx.rotate(pose ? pose.rightArmAngle : 0);
-  ctx.fillStyle = '#deb887';
-  ctx.fillRect(-2, 2 + (pose ? pose.rightArmY : 0), 4, 8);
-  ctx.restore();
-
-  // Head/face
-  ctx.fillStyle = '#deb887';
-  ctx.fillRect(-7 + pTX, -4 + pHY + pTY, 14, 14);
-
-  // Headband
-  ctx.fillStyle = '#c0392b';
-  ctx.fillRect(-8 + pTX, -1 + pHY + pTY, 16, 3);
-
-  // Headband tail
-  ctx.fillStyle = '#e74c3c';
-  ctx.fillRect(8 + pTX, -1 + pHY + pTY, 6, 2);
-  ctx.fillRect(8 + pTX, 1 + pHY + pTY, 4, 2);
-
-  // Hair
-  ctx.fillStyle = '#1a1a2e';
-  ctx.fillRect(-7 + pTX, -6 + pHY + pTY, 14, 4);
-  ctx.fillRect(-7 + pTX, -4 + pHY + pTY, 3, 4);
-  ctx.fillRect(8 + pTX, -4 + pHY + pTY, 3, 4);
-
-  // Eyes (skip when blinking)
-  if (!(pose && pose.eyesClosed)) {
-    ctx.fillStyle = '#1a1a2e';
-    ctx.fillRect(-3 + pTX, 2 + pHY + pTY, 3, 3);
-    ctx.fillRect(3 + pTX, 2 + pHY + pTY, 3, 3);
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(-2 + pTX, 3 + pHY + pTY, 1, 1);
-    ctx.fillRect(4 + pTX, 3 + pHY + pTY, 1, 1);
-  } else {
-    // Closed eyes (horizontal lines)
-    ctx.fillStyle = '#1a1a2e';
-    ctx.fillRect(-3 + pTX, 3 + pHY + pTY, 3, 1);
-    ctx.fillRect(3 + pTX, 3 + pHY + pTY, 3, 1);
-  }
-
-  // Mouth
-  ctx.fillStyle = '#a0522d';
-  ctx.fillRect(-1 + pTX, 7 + pHY + pTY, 4, 1);
-
-  // === KATANA (sheathed on back) ===
-  ctx.fillStyle = '#8B7355';
-  ctx.fillRect(-14 + pTX, 18 + pTY, 3, 6);
-  ctx.fillStyle = '#d4d4d8';
-  ctx.fillRect(-15 + pTX, 6 + pTY, 2, 14);
-
-  // Close torso rotation context
-  if (pTR) ctx.restore();
-
-  ctx.restore();
-};
-
-// Deterministic hash from seed for modular part selection
-const seedPart = (seed, mod) => ((seed * 2654435761) >>> 0) % mod;
-const seedPart2 = (seed, mod) => ((seed * 340573321 + 7919) >>> 0) % mod;
-const seedPart3 = (seed, mod) => ((seed * 1103515245 + 12345) >>> 0) % mod;
-const seedPart4 = (seed, mod) => ((seed * 6364136223 + 1442695) >>> 0) % mod;
-
-const drawEnemy = (ctx, e, frame, skills, isReverse) => {
-  if (e.type === 5) { drawSwarm(ctx, e, frame, skills, isReverse); return; }
-
-  const et = ENEMY_TYPES[e.type], c = et.colors;
-  const seed = e.appearSeed || 0;
-  // Derive modular parts from seed
-  const hatStyle = e.type === 4 ? 3 : seedPart(seed, WOKOU_PARTS.hats);       // boss always wide-brim
-  const beardStyle = e.type === 3 ? 0 : seedPart2(seed, WOKOU_PARTS.beards);  // ninja no beard
-  const robeStyle = seedPart3(seed, WOKOU_PARTS.robeStyles);
-  const accessory = seedPart4(seed, WOKOU_PARTS.accessories);
-  const robeVariant = WOKOU_PARTS.robeVariants[seedPart(seed + 7, WOKOU_PARTS.robeVariants.length)];
-  const robeColor = robeVariant[seedPart2(seed + 3, robeVariant.length)];
-
-  // ── Nemesis aura (drawn in world space, before ctx.save transform) ──
-  if (e.isNemesis && !e.dying) {
-    const nx = e.x + e.w / 2;
-    const ny = e.y + e.h / 2;
-    const pulse = 0.85 + Math.sin(frame * 0.07) * 0.15;
-
-    // Outer red glow ring
-    const grad = ctx.createRadialGradient(nx, ny, e.w * 0.3, nx, ny, e.w * 0.9 * pulse);
-    grad.addColorStop(0, 'rgba(255,60,60,0.18)');
-    grad.addColorStop(1, 'rgba(200,30,30,0)');
-    ctx.beginPath();
-    ctx.ellipse(nx, ny, e.w * 0.9 * pulse, e.h * 0.65 * pulse, 0, 0, Math.PI * 2);
-    ctx.fillStyle = grad;
-    ctx.fill();
-
-    // Pulsing red ground ellipse
-    ctx.beginPath();
-    ctx.ellipse(nx, e.y + e.h + 1, e.w * 0.6 * pulse, e.w * 0.18, 0, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(220,40,40,${0.2 + Math.sin(frame * 0.07) * 0.08})`;
-    ctx.fill();
-
-    // Skull marker above head
-    ctx.font = 'bold 11px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = `rgba(255,100,100,${0.7 + Math.sin(frame * 0.09) * 0.3})`;
-    ctx.fillText('☠', nx, e.y - 4);
-    ctx.textAlign = 'left';
-  }
-
-  ctx.save();
-
-  ctx.translate(e.x + e.w / 2, e.y);
-  ctx.scale(e.dir, 1);
-
-  const sc = e.type === 4 ? 1.2 : e.type === 2 ? 1.1 : e.type === 3 ? 0.9 : 1;
-  const eliteSc = e.isElite ? 2 : 1;
-  ctx.scale(sc * eliteSc, sc * eliteSc);
-
-  const idle = e.state === 'idle';
-  const lo = idle ? 0 : Math.sin(frame * 0.15) * 2;
-  const attacking = e.attackState === 'telegraph' || e.attackState === 'attack';
-  const armSwing = attacking ? Math.sin(frame * 0.4) * 8 : 0;
-
-  // ============ LEGS (loose pants / leg wrappings) ============
-  ctx.fillStyle = c.pants;
-  // Left leg
-  ctx.fillRect(-6, 30 + lo, 5, 10);
-  // Right leg
-  ctx.fillRect(1, 30 - lo, 5, 10);
-  // Feet (straw sandals)
-  ctx.fillStyle = '#8a7a5a';
-  ctx.fillRect(-7, 39 + lo, 7, 2);
-  ctx.fillRect(0, 39 - lo, 7, 2);
-  // Leg wrapping detail
-  ctx.strokeStyle = 'rgba(90,80,60,0.5)';
-  ctx.lineWidth = 0.7;
-  ctx.beginPath();
-  ctx.moveTo(-5, 32 + lo); ctx.lineTo(-2, 34 + lo);
-  ctx.moveTo(2, 32 - lo); ctx.lineTo(5, 34 - lo);
-  ctx.stroke();
-
-  // ============ ROBE / TORSO ============
-  // Main robe body — varies by robeStyle
-  ctx.fillStyle = robeColor;
-  if (robeStyle === 1) {
-    // Cross-collar wrap — slightly wider with V-neck
-    ctx.beginPath();
-    ctx.moveTo(-10, 8); ctx.lineTo(10, 8); ctx.lineTo(9, 32);
-    ctx.lineTo(-9, 32); ctx.closePath(); ctx.fill();
-    // Cross-collar V
-    ctx.strokeStyle = c.sash;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(-4, 8); ctx.lineTo(0, 16); ctx.lineTo(4, 8);
-    ctx.stroke();
-  } else if (robeStyle === 2) {
-    // Patched robe — patches of different shade
-    ctx.fillRect(-9, 8, 18, 24);
-    const patchColor = robeVariant[(seedPart(seed + 11, robeVariant.length))];
-    ctx.fillStyle = patchColor;
-    ctx.fillRect(-8, 14, 6, 5);
-    ctx.fillRect(3, 20, 5, 6);
-  } else if (robeStyle === 3) {
-    // Open chest — robe open revealing skin
-    ctx.fillRect(-9, 8, 18, 24);
-    ctx.fillStyle = c.skin;
-    ctx.fillRect(-3, 8, 6, 8);
-  } else if (robeStyle === 4) {
-    // Layered robe — inner and outer layer visible
-    ctx.fillRect(-10, 8, 20, 24);
-    ctx.fillStyle = c.sash;
-    ctx.fillRect(-9, 8, 4, 22);
-    ctx.fillRect(5, 8, 4, 22);
-  } else {
-    // Plain robe
-    ctx.fillRect(-9, 8, 18, 24);
-  }
-
-  // Sash / belt
-  ctx.fillStyle = c.sash;
-  ctx.fillRect(-10, 20, 20, 3);
-  // Sash knot
-  ctx.fillRect(7, 19, 4, 5);
-
-  // ============ ARMS (skin + sleeve) ============
-  ctx.fillStyle = robeColor;
-  // Sleeves (wide, traditional)
-  ctx.fillRect(-13, 10, 5, 10);
-  ctx.fillRect(8, 10, 5, 10);
-  // Forearms (skin)
-  ctx.fillStyle = c.skin;
-  ctx.fillRect(-12, 18 + armSwing * 0.3, 3, 6);
-  ctx.fillRect(9, 18 - armSwing * 0.3, 3, 6);
-  // Hands
-  ctx.fillRect(-12, 23 + armSwing * 0.3, 3, 3);
-  ctx.fillRect(9, 23 - armSwing * 0.3, 3, 3);
-
-  // ============ HEAD ============
-  // Neck
-  ctx.fillStyle = c.skin;
-  ctx.fillRect(-2, 4, 4, 5);
-  // Head shape (oval)
-  ctx.fillStyle = c.skin;
-  ctx.beginPath();
-  ctx.ellipse(0, -2, 7, 8, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Eyes — small dark dots, menacing
-  ctx.fillStyle = '#1a0a0a';
-  if (idle) {
-    // Narrowed / sleepy
-    ctx.fillRect(-4, -2, 2.5, 1.5);
-    ctx.fillRect(1.5, -2, 2.5, 1.5);
-  } else {
-    // Alert / wide
-    ctx.fillRect(-4, -3, 3, 2.5);
-    ctx.fillRect(1.5, -3, 3, 2.5);
-    // Eye glint
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(-3.5, -2.5, 1, 1);
-    ctx.fillRect(2, -2.5, 1, 1);
-  }
-
-  // Eyebrows (angry)
-  ctx.strokeStyle = c.hair;
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.moveTo(-5, -5); ctx.lineTo(-1.5, -4);
-  ctx.moveTo(5, -5); ctx.lineTo(1.5, -4);
-  ctx.stroke();
-
-  // Nose (small line)
-  ctx.strokeStyle = 'rgba(80,50,30,0.4)';
-  ctx.lineWidth = 0.8;
-  ctx.beginPath();
-  ctx.moveTo(0, -1); ctx.lineTo(0.5, 1);
-  ctx.stroke();
-
-  // Mouth (thin line or smirk)
-  ctx.strokeStyle = 'rgba(100,40,30,0.5)';
-  ctx.lineWidth = 0.8;
-  ctx.beginPath();
-  if (attacking) {
-    // Open mouth — battle cry
-    ctx.moveTo(-2, 3); ctx.quadraticCurveTo(0, 5, 2, 3);
-  } else {
-    ctx.moveTo(-2, 2.5); ctx.lineTo(2, 2.5);
-  }
-  ctx.stroke();
-
-  // ============ FACIAL HAIR (modular) ============
-  ctx.fillStyle = c.hair;
-  if (beardStyle === 1) {
-    // Thin mustache
-    ctx.fillRect(-3, 1.5, 2.5, 1);
-    ctx.fillRect(0.5, 1.5, 2.5, 1);
-  } else if (beardStyle === 2) {
-    // Goatee
-    ctx.fillRect(-1.5, 3, 3, 3);
-    ctx.fillRect(-1, 5.5, 2, 2);
-  } else if (beardStyle === 3) {
-    // Full beard (wispy)
-    ctx.beginPath();
-    ctx.moveTo(-4, 2); ctx.quadraticCurveTo(-3, 8, 0, 9);
-    ctx.quadraticCurveTo(3, 8, 4, 2);
-    ctx.fill();
-  } else if (beardStyle === 4) {
-    // Stubble (dots)
-    ctx.globalAlpha = 0.3;
-    for (let bx = -3; bx <= 3; bx += 1.5) {
-      for (let by = 2; by <= 5; by += 1.5) {
-        ctx.fillRect(bx, by, 0.8, 0.8);
-      }
-    }
-    ctx.globalAlpha = e.shieldActive ? 0.5 : 1;
-  }
-
-  // ============ HAT / HEADWEAR (modular) ============
-  if (hatStyle === 0) {
-    // Conical straw hat (斗笠 dǒulì)
-    ctx.fillStyle = '#c8b888';
-    ctx.beginPath();
-    ctx.moveTo(0, -14);
-    ctx.lineTo(-14, -5);
-    ctx.lineTo(14, -5);
-    ctx.closePath();
-    ctx.fill();
-    // Hat brim detail
-    ctx.strokeStyle = '#a09060';
-    ctx.lineWidth = 0.8;
-    ctx.beginPath();
-    ctx.moveTo(-12, -6); ctx.lineTo(12, -6);
-    ctx.moveTo(-10, -8); ctx.lineTo(10, -8);
-    ctx.stroke();
-    // Hat tip
-    ctx.fillStyle = '#a09060';
-    ctx.beginPath();
-    ctx.arc(0, -13, 2, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (hatStyle === 1) {
-    // Bandana (头巾)
-    ctx.fillStyle = c.sash;
-    ctx.beginPath();
-    ctx.moveTo(-7, -6); ctx.quadraticCurveTo(0, -12, 7, -6);
-    ctx.lineTo(7, -3); ctx.lineTo(-7, -3); ctx.closePath();
-    ctx.fill();
-    // Bandana tail
-    ctx.fillRect(5, -5, 3, 6);
-    ctx.fillRect(6, -1, 2, 4);
-    // Knot
-    ctx.fillStyle = 'rgba(0,0,0,0.15)';
-    ctx.fillRect(5, -3, 2, 2);
-  } else if (hatStyle === 2) {
-    // Topknot (髻)
-    ctx.fillStyle = c.hair;
-    // Hair pulled back
-    ctx.beginPath();
-    ctx.ellipse(0, -6, 6, 4, 0, Math.PI, 0);
-    ctx.fill();
-    // Topknot bun
-    ctx.beginPath();
-    ctx.ellipse(0, -11, 3, 4, 0, 0, Math.PI * 2);
-    ctx.fill();
-    // Hair pin
-    ctx.strokeStyle = '#b0a080';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(-4, -12); ctx.lineTo(4, -10);
-    ctx.stroke();
-  } else if (hatStyle === 3) {
-    // Wide-brim hat (boss style / pirate captain hat)
-    ctx.fillStyle = '#3a2a1a';
-    // Brim
-    ctx.fillRect(-16, -6, 32, 3);
-    // Crown
-    ctx.fillRect(-8, -13, 16, 8);
-    // Hat band
-    ctx.fillStyle = c.sash;
-    ctx.fillRect(-8, -7, 16, 2);
-    // Brim edge highlight
-    ctx.strokeStyle = '#5a4a3a';
-    ctx.lineWidth = 0.8;
-    ctx.beginPath();
-    ctx.moveTo(-15, -4); ctx.lineTo(15, -4);
-    ctx.stroke();
-  } else if (hatStyle === 4) {
-    // Bare head — just hair
-    ctx.fillStyle = c.hair;
-    ctx.beginPath();
-    ctx.ellipse(0, -6, 7, 5, 0, Math.PI + 0.3, -0.3);
-    ctx.fill();
-  } else if (hatStyle === 5) {
-    // Hood / cowl
-    ctx.fillStyle = robeColor;
-    ctx.beginPath();
-    ctx.moveTo(-8, 0); ctx.quadraticCurveTo(-9, -10, 0, -13);
-    ctx.quadraticCurveTo(9, -10, 8, 0);
-    ctx.fill();
-    // Hood shadow
-    ctx.fillStyle = 'rgba(0,0,0,0.15)';
-    ctx.beginPath();
-    ctx.moveTo(-6, -2); ctx.quadraticCurveTo(0, -4, 6, -2);
-    ctx.lineTo(5, -1); ctx.lineTo(-5, -1); ctx.closePath();
-    ctx.fill();
-  }
-
-  // ============ ACCESSORY (modular) ============
-  if (accessory === 1) {
-    // Earring
-    ctx.fillStyle = '#c8a840';
-    ctx.beginPath();
-    ctx.arc(-7, 1, 1.5, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (accessory === 2) {
-    // Scar across face
-    ctx.strokeStyle = 'rgba(160,60,60,0.6)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(-5, -4); ctx.lineTo(3, 3);
-    ctx.stroke();
-  } else if (accessory === 3) {
-    // Eyepatch
-    ctx.fillStyle = '#1a1a1a';
-    ctx.fillRect(1, -4, 4, 3.5);
-    ctx.strokeStyle = '#1a1a1a';
-    ctx.lineWidth = 0.8;
-    ctx.beginPath();
-    ctx.moveTo(3, -4); ctx.lineTo(5, -8);
-    ctx.moveTo(3, -4); ctx.lineTo(-5, -6);
-    ctx.stroke();
-  }
-
-  // ============ WEAPON (by enemy type) ============
-  const handY = 22 + armSwing * 0.3; // Weapon anchor at hand level
-  if (e.type === 1) {
-    // Spear (长枪) — bamboo shaft + metal tip, held from hand
-    ctx.fillStyle = '#8a7a50';
-    ctx.fillRect(10, handY - 20, 2, 28);
-    // Spearhead
-    ctx.fillStyle = '#a0a0a0';
-    ctx.beginPath();
-    ctx.moveTo(11, handY - 26);
-    ctx.lineTo(8, handY - 20);
-    ctx.lineTo(14, handY - 20);
-    ctx.closePath();
-    ctx.fill();
-    // Red tassel
-    ctx.fillStyle = '#c03020';
-    ctx.fillRect(9, handY - 20, 4, 3);
-  } else if (e.type === 3) {
-    // Ninja — short dao (刀) or kunai, held at hand
-    ctx.fillStyle = '#888';
-    ctx.save();
-    ctx.translate(11, handY);
-    ctx.rotate(attacking ? -0.5 + armSwing * 0.04 : 0.1);
-    // Blade
-    ctx.fillRect(0, -10, 2, 12);
-    // Curved tip
-    ctx.beginPath();
-    ctx.moveTo(0, -10); ctx.quadraticCurveTo(3, -12, 2, -10);
-    ctx.fill();
-    // Handle wrap
-    ctx.fillStyle = '#3a2a1a';
-    ctx.fillRect(-1, 1, 4, 5);
-    ctx.restore();
-  } else if (e.type === 4) {
-    // Boss — large curved dao (大刀), held at hand
-    ctx.fillStyle = '#999';
-    ctx.save();
-    ctx.translate(11, handY - 2);
-    ctx.rotate(attacking ? -0.3 + armSwing * 0.03 : 0.15);
-    // Wide blade
-    ctx.beginPath();
-    ctx.moveTo(0, 0); ctx.lineTo(20, -3);
-    ctx.quadraticCurveTo(24, -5, 22, 0);
-    ctx.lineTo(20, 2); ctx.lineTo(0, 3);
-    ctx.closePath();
-    ctx.fill();
-    // Blade edge highlight
-    ctx.strokeStyle = '#bbb';
-    ctx.lineWidth = 0.8;
-    ctx.beginPath();
-    ctx.moveTo(2, 0); ctx.lineTo(20, -2);
-    ctx.stroke();
-    // Handle
-    ctx.fillStyle = '#5a3a1a';
-    ctx.fillRect(-7, -1, 8, 5);
-    // Guard
-    ctx.fillStyle = '#c8a840';
-    ctx.fillRect(-1, -2, 2, 7);
-    ctx.restore();
-  } else if (e.type === 6) {
-    // Archer — bow + arrow, held at hand
-    ctx.save();
-    ctx.translate(11, handY - 4);
-    ctx.rotate(attacking ? -0.2 + armSwing * 0.02 : 0.05);
-    // Bow (curved wooden arc)
-    ctx.strokeStyle = '#7a5a30';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(0, -12);
-    ctx.quadraticCurveTo(10, 0, 0, 12);
-    ctx.stroke();
-    // Bowstring
-    ctx.strokeStyle = '#c8c0a0';
-    ctx.lineWidth = 0.8;
-    ctx.beginPath();
-    ctx.moveTo(0, -12);
-    if (attacking) {
-      // String pulled back
-      ctx.quadraticCurveTo(-6, 0, 0, 12);
-    } else {
-      ctx.lineTo(0, 12);
-    }
-    ctx.stroke();
-    // Arrow (when not just fired)
-    if (e.attackState !== 'recovery') {
-      ctx.fillStyle = '#8a7a50';
-      ctx.fillRect(-2, -1, 14, 1.2);
-      // Arrowhead
-      ctx.fillStyle = '#a0a0a0';
-      ctx.beginPath();
-      ctx.moveTo(12, -2.5); ctx.lineTo(16, -0.3); ctx.lineTo(12, 1.5);
-      ctx.closePath();
-      ctx.fill();
-      // Fletching
-      ctx.fillStyle = '#c03020';
-      ctx.fillRect(-2, -2.5, 3, 1);
-      ctx.fillRect(-2, 0.8, 3, 1);
-    }
-    ctx.restore();
-  } else {
-    // Soldier / default — straight sword (剑) or sabre, held at hand
-    ctx.fillStyle = '#999';
-    ctx.save();
-    ctx.translate(10, handY - 2);
-    ctx.rotate(attacking ? -0.4 + armSwing * 0.03 : 0.1);
-    ctx.fillRect(0, -2, 14, 2);
-    // Guard
-    ctx.fillStyle = '#6a5a3a';
-    ctx.fillRect(-2, -3, 3, 5);
-    // Handle
-    ctx.fillStyle = '#4a3020';
-    ctx.fillRect(-5, -2, 4, 3);
-    ctx.restore();
-  }
-
-  // ============ INK OUTLINE (brush-stroke contour) ============
-  ctx.strokeStyle = INK.inkSolid;
-  ctx.lineWidth = 1.2;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-
-  // Body silhouette outline
-  ctx.beginPath();
-  ctx.moveTo(-10, 8);
-  ctx.lineTo(-10, 31); ctx.lineTo(-6, 31);
-  ctx.lineTo(-6, 20); ctx.lineTo(6, 20);
-  ctx.lineTo(6, 31); ctx.lineTo(10, 31);
-  ctx.lineTo(10, 8);
-  ctx.closePath();
-  ctx.stroke();
-
-  // Head outline
-  ctx.beginPath();
-  ctx.ellipse(0, -2, 7.5, 8.5, 0, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // Sleep Zs for idle
-  if (idle) {
-    ctx.fillStyle = 'rgba(255,255,255,0.5)';
-    ctx.font = '8px serif';
-    ctx.textAlign = 'center';
-    const zOffset = Math.sin(frame * 0.05) * 2;
-    ctx.fillText('z', -2, -16 + zOffset);
-    ctx.fillText('z', 4, -20 + zOffset * 1.2);
-    ctx.textAlign = 'left';
-  }
-
-  ctx.restore();
-
-  // === HELD SHIELD (faces player) ===
-  // Draw shield on the side facing the player, overlapping the enemy body
-  if (e.shieldActive && e.shieldVocab && skills) {
-    const centerX = e.x + e.w / 2;
-    const centerY = e.y + e.h / 2;
-
-    // Subtle ground aura (mystical glow — red for nemesis)
-    const auraRadius = e.w * 0.7;
-    const auraPulse = 1 + Math.sin(frame * 0.03) * 0.1;
-    ctx.fillStyle = e.isNemesis ? 'rgba(220,50,50,0.25)' : 'rgba(120,80,60,0.15)';
-    ctx.beginPath();
-    ctx.ellipse(centerX, e.y + e.h + 2, auraRadius * auraPulse, auraRadius * 0.25, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Shield faces the player — positioned on the side toward the player, overlapping the enemy
-    const playerX = _playerPosRef?.x ?? centerX;
-    const facingDir = playerX < centerX ? -1 : 1; // -1 = player is left, shield goes left
-    const shieldOffsetX = facingDir * (e.w * 0.2); // Overlap into enemy body
-    const shieldX = centerX + shieldOffsetX;
-    const shieldY = centerY - 4 + Math.sin(frame * 0.06) * 1.5; // Subtle hover
-    const shieldTilt = facingDir * 0.08; // Slight tilt toward player
-
-    ctx.save();
-    ctx.translate(shieldX, shieldY);
-    ctx.rotate(shieldTilt);
-
-    // Shield dimensions (scale with text length)
-    const hanziLen = e.shieldVocab.hanzi.length;
-    // For reverse stages, display English on shields; compute display text early for sizing
-    let shieldDisplayText = e.shieldVocab.hanzi;
-    let shieldIsEnglish = false;
-    if (isReverse) {
-      shieldIsEnglish = true;
-      let eng = e.shieldVocab.english.split(/[,;/]/)[0].trim();
-      if (eng.startsWith('to ')) eng = eng.slice(3);
-      if (eng.length > 12) eng = eng.slice(0, 11) + '…';
-      shieldDisplayText = eng;
-    }
-    const shieldW = shieldIsEnglish
-      ? Math.max(44, 16 + shieldDisplayText.length * 7)
-      : Math.max(36, 24 + hanziLen * 10);
-    const shieldH = 44;
-
-    // Shield shadow
-    ctx.fillStyle = 'rgba(0,0,0,0.25)';
-    ctx.beginPath();
-    ctx.moveTo(2, -shieldH * 0.42);
-    ctx.bezierCurveTo(shieldW * 0.52, -shieldH * 0.42, shieldW * 0.52, shieldH * 0.12, shieldW * 0.52, shieldH * 0.12);
-    ctx.bezierCurveTo(shieldW * 0.52, shieldH * 0.38, shieldW * 0.17, shieldH * 0.52, 2, shieldH * 0.58);
-    ctx.bezierCurveTo(-shieldW * 0.13, shieldH * 0.52, -shieldW * 0.48, shieldH * 0.38, -shieldW * 0.48, shieldH * 0.12);
-    ctx.bezierCurveTo(-shieldW * 0.48, -shieldH * 0.08, -shieldW * 0.48, -shieldH * 0.42, 2, -shieldH * 0.42);
-    ctx.closePath();
-    ctx.fill();
-
-    // Shield shape (heater/kite shield - rounded top, pointed bottom)
-    ctx.beginPath();
-    ctx.moveTo(0, -shieldH * 0.42);  // Top center
-    ctx.bezierCurveTo(
-      shieldW * 0.5, -shieldH * 0.42,
-      shieldW * 0.5, -shieldH * 0.08,
-      shieldW * 0.5, shieldH * 0.12
-    );
-    ctx.bezierCurveTo(
-      shieldW * 0.5, shieldH * 0.36,
-      shieldW * 0.15, shieldH * 0.5,
-      0, shieldH * 0.56
-    );
-    ctx.bezierCurveTo(
-      -shieldW * 0.15, shieldH * 0.5,
-      -shieldW * 0.5, shieldH * 0.36,
-      -shieldW * 0.5, shieldH * 0.12
-    );
-    ctx.bezierCurveTo(
-      -shieldW * 0.5, -shieldH * 0.08,
-      -shieldW * 0.5, -shieldH * 0.42,
-      0, -shieldH * 0.42
-    );
-    ctx.closePath();
-
-    // Shield base color (dark bronze/iron)
-    ctx.fillStyle = '#4a3c2e';
-    ctx.fill();
-
-    // Inner gradient for metallic look
-    const shieldGrad = ctx.createRadialGradient(
-      -shieldW * 0.15, -shieldH * 0.12, 0,
-      0, 0, shieldW * 0.55
-    );
-    shieldGrad.addColorStop(0, 'rgba(140,120,90,0.6)');
-    shieldGrad.addColorStop(0.4, 'rgba(90,75,55,0.4)');
-    shieldGrad.addColorStop(1, 'rgba(30,25,20,0.5)');
-    ctx.fillStyle = shieldGrad;
-    ctx.fill();
-
-    // Shield border (dark edge)
-    ctx.strokeStyle = '#2a2420';
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
-
-    // Inner rim highlight
-    ctx.save();
-    ctx.scale(0.88, 0.88);
-    ctx.beginPath();
-    ctx.moveTo(0, -shieldH * 0.42);
-    ctx.bezierCurveTo(shieldW * 0.5, -shieldH * 0.42, shieldW * 0.5, -shieldH * 0.08, shieldW * 0.5, shieldH * 0.12);
-    ctx.bezierCurveTo(shieldW * 0.5, shieldH * 0.36, shieldW * 0.15, shieldH * 0.5, 0, shieldH * 0.56);
-    ctx.bezierCurveTo(-shieldW * 0.15, shieldH * 0.5, -shieldW * 0.5, shieldH * 0.36, -shieldW * 0.5, shieldH * 0.12);
-    ctx.bezierCurveTo(-shieldW * 0.5, -shieldH * 0.08, -shieldW * 0.5, -shieldH * 0.42, 0, -shieldH * 0.42);
-    ctx.closePath();
-    ctx.strokeStyle = 'rgba(180,160,120,0.4)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    ctx.restore();
-
-    // Metal studs/rivets on corners
-    const studPositions = [
-      { x: 0, y: -shieldH * 0.32 },
-      { x: -shieldW * 0.32, y: 0 },
-      { x: shieldW * 0.32, y: 0 },
-      { x: 0, y: shieldH * 0.38 }
-    ];
-    studPositions.forEach(pos => {
-      ctx.fillStyle = '#6a5a4a';
-      ctx.beginPath();
-      ctx.arc(pos.x, pos.y, 3, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.3)';
-      ctx.beginPath();
-      ctx.arc(pos.x - 0.5, pos.y - 0.5, 1.5, 0, Math.PI * 2);
-      ctx.fill();
-    });
-
-    // Shield text (WHITE for contrast against dark shield) — scale down for longer terms
-    const fontSize = shieldIsEnglish
-      ? (shieldDisplayText.length <= 4 ? 14 : shieldDisplayText.length <= 8 ? 11 : 9)
-      : (hanziLen <= 2 ? Math.max(18, Math.min(24, shieldW * 0.5)) : hanziLen === 3 ? 14 : 11);
-    ctx.font = `bold ${fontSize}px ${shieldIsEnglish ? 'sans-serif' : '"Noto Serif SC", serif'}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-
-    // Text shadow for depth
-    ctx.fillStyle = 'rgba(0,0,0,0.6)';
-    ctx.fillText(shieldDisplayText, 1, 2);
-
-    // Main white text
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(shieldDisplayText, 0, 0);
-
-    // Subtle glow effect
-    ctx.save();
-    ctx.globalAlpha = 0.25;
-    ctx.shadowColor = '#ffffff';
-    ctx.shadowBlur = 6;
-    ctx.fillText(shieldDisplayText, 0, 0);
-    ctx.restore();
-
-    ctx.restore();
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-  }
-};
-
-const drawSwarm = (ctx, e, frame, skills, isReverse) => {
-  if (!e.swarmOffsets) return;
-
-  const cx = e.x + e.w / 2;
-  const cy = e.y + e.h / 2;
-
-  // When shielded, draw swarm as ghostly (50% opacity)
-  ctx.save();
-  if (e.shieldActive) {
-    ctx.globalAlpha = 0.5;
-  }
-
-  // Organic ink cloud base
-  drawInkWash(ctx, cx, cy, 35, 'rgba(80,120,60,0.25)', 0.4);
-
-  // Swirling ink effect
-  ctx.strokeStyle = INK.inkLight;
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (let i = 0; i < 3; i++) {
-    const angle = frame * 0.02 + i * 2;
-    const r = 20 + i * 5;
-    ctx.moveTo(cx + Math.cos(angle) * r, cy + Math.sin(angle) * r);
-    ctx.arc(cx, cy, r, angle, angle + Math.PI * 0.5);
-  }
-  ctx.stroke();
-
-  // Individual bugs as ink dots
-  e.swarmOffsets.forEach((bug, i) => {
-    const jx = cx + bug.ox + Math.sin(frame * bug.speed + bug.phase) * 8;
-    const jy = cy + bug.oy + Math.cos(frame * bug.speed * 1.3 + bug.phase) * 5;
-
-    // Bug body
-    ctx.fillStyle = INK.inkDark;
-    ctx.beginPath();
-    ctx.ellipse(jx, jy, 2.5, 1.5, bug.phase, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Wings (flickering)
-    if ((frame + i * 3) % 4 < 2) {
-      ctx.fillStyle = 'rgba(180, 220, 100, 0.4)';
-      ctx.beginPath();
-      ctx.ellipse(jx - 2, jy - 1, 2, 1, -0.3, 0, Math.PI * 2);
-      ctx.ellipse(jx + 2, jy - 1, 2, 1, 0.3, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  });
-
-  // Restore full opacity before drawing talisman
-  ctx.restore();
-
-  // Held shield for swarm (faces player)
-  if (e.shieldActive && e.shieldVocab && skills) {
-    const playerX = _playerPosRef?.x ?? cx;
-    const facingDir = playerX < cx ? -1 : 1;
-    const shieldOffsetX = facingDir * (e.w * 0.15);
-    const shieldX = cx + shieldOffsetX;
-    const shieldY = cy - 6 + Math.sin(frame * 0.06) * 1.5;
-    const shieldTilt = facingDir * 0.06;
-
-    ctx.save();
-    ctx.translate(shieldX, shieldY);
-    ctx.rotate(shieldTilt);
-
-    const hanziLen = e.shieldVocab.hanzi.length;
-    // For reverse stages, display English on shields
-    let shieldDisplayText = e.shieldVocab.hanzi;
-    let shieldIsEnglish = false;
-    if (isReverse) {
-      shieldIsEnglish = true;
-      let eng = e.shieldVocab.english.split(/[,;/]/)[0].trim();
-      if (eng.startsWith('to ')) eng = eng.slice(3);
-      if (eng.length > 12) eng = eng.slice(0, 11) + '\u2026';
-      shieldDisplayText = eng;
-    }
-    const shieldW = shieldIsEnglish
-      ? Math.max(38, 16 + shieldDisplayText.length * 7)
-      : Math.max(30, 20 + hanziLen * 8);
-    const shieldH = 38;
-
-    // Shield shadow
-    ctx.fillStyle = 'rgba(0,0,0,0.2)';
-    ctx.beginPath();
-    ctx.moveTo(2, -shieldH * 0.4);
-    ctx.bezierCurveTo(shieldW * 0.52, -shieldH * 0.4, shieldW * 0.52, shieldH * 0.1, shieldW * 0.52, shieldH * 0.1);
-    ctx.bezierCurveTo(shieldW * 0.52, shieldH * 0.35, shieldW * 0.15, shieldH * 0.5, 2, shieldH * 0.55);
-    ctx.bezierCurveTo(-shieldW * 0.13, shieldH * 0.5, -shieldW * 0.48, shieldH * 0.35, -shieldW * 0.48, shieldH * 0.1);
-    ctx.bezierCurveTo(-shieldW * 0.48, -shieldH * 0.08, -shieldW * 0.48, -shieldH * 0.4, 2, -shieldH * 0.4);
-    ctx.closePath();
-    ctx.fill();
-
-    // Shield shape
-    ctx.beginPath();
-    ctx.moveTo(0, -shieldH * 0.4);
-    ctx.bezierCurveTo(shieldW * 0.5, -shieldH * 0.4, shieldW * 0.5, -shieldH * 0.06, shieldW * 0.5, shieldH * 0.1);
-    ctx.bezierCurveTo(shieldW * 0.5, shieldH * 0.34, shieldW * 0.15, shieldH * 0.48, 0, shieldH * 0.54);
-    ctx.bezierCurveTo(-shieldW * 0.15, shieldH * 0.48, -shieldW * 0.5, shieldH * 0.34, -shieldW * 0.5, shieldH * 0.1);
-    ctx.bezierCurveTo(-shieldW * 0.5, -shieldH * 0.06, -shieldW * 0.5, -shieldH * 0.4, 0, -shieldH * 0.4);
-    ctx.closePath();
-
-    // Shield base color
-    ctx.fillStyle = '#4a3c2e';
-    ctx.fill();
-
-    // Inner gradient
-    const grad = ctx.createRadialGradient(-shieldW * 0.12, -shieldH * 0.1, 0, 0, 0, shieldW * 0.5);
-    grad.addColorStop(0, 'rgba(140,120,90,0.5)');
-    grad.addColorStop(0.5, 'rgba(80,65,45,0.3)');
-    grad.addColorStop(1, 'rgba(30,25,20,0.4)');
-    ctx.fillStyle = grad;
-    ctx.fill();
-
-    // Shield border
-    ctx.strokeStyle = '#2a2420';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // Shield text (WHITE) — scale down for longer terms
-    const fontSize = shieldIsEnglish
-      ? (shieldDisplayText.length <= 4 ? 14 : shieldDisplayText.length <= 8 ? 11 : 9)
-      : (hanziLen <= 2 ? Math.max(16, Math.min(20, shieldW * 0.5)) : hanziLen === 3 ? 12 : 10);
-    ctx.font = `bold ${fontSize}px ${shieldIsEnglish ? 'sans-serif' : '"Noto Serif SC", serif'}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-
-    ctx.fillStyle = 'rgba(0,0,0,0.5)';
-    ctx.fillText(shieldDisplayText, 1, 1);
-
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(shieldDisplayText, 0, 0);
-
-    ctx.restore();
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-  }
-};
-
-// (drawChineseMaster removed — replaced by Last Stand overlay in game loop)
-const drawScroll = (ctx, s, frame) => {
-  // Safety check - don't draw if no hanzi
-  if (!s.hanzi) return;
-
-  const bob = Math.sin(frame * 0.05 + s.x) * 3;
-  const sx = s.x;
-  const sy = s.y + bob;
-
-  // Dynamic width based on hanzi length (wider for longer text)
-  const hanziLen = s.hanzi.length;
-  const scrollW = Math.max(44, 26 + hanziLen * 18);  // Min 44px, grows with hanzi
-  const scrollH = 38;  // Taller for better visibility
-  const centerX = sx + scrollW / 2;
-
-  // Simple golden glow (centered)
-  ctx.fillStyle = 'rgba(255,215,0,0.25)';
-  ctx.beginPath();
-  ctx.arc(centerX, sy + scrollH / 2, scrollW / 2 + 8, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Clean white paper background for readability
-  ctx.fillStyle = '#fff';
-  ctx.fillRect(sx + 2, sy + 4, scrollW - 4, scrollH - 4);
-
-  // Simple red border
-  ctx.strokeStyle = '#c0392b';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(sx + 2, sy + 4, scrollW - 4, scrollH - 4);
-
-  // Top and bottom rods (full width)
-  ctx.fillStyle = '#8B4513';
-  ctx.fillRect(sx, sy + 2, scrollW, 4);
-  ctx.fillRect(sx, sy + scrollH - 2, scrollW, 4);
-
-  // Hanzi character - high contrast black on white (centered both horizontally and vertically)
-  const hanziFontSize = hanziLen <= 2 ? 18 : hanziLen === 3 ? 14 : 12;
-  ctx.fillStyle = '#1a1a2e';
-  ctx.font = `bold ${hanziFontSize}px serif`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(s.hanzi, centerX, sy + scrollH / 2 + 2);  // +2 accounts for rod offset
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'alphabetic';  // Reset to default
-};
-
-// ============================================================
-// ELEMENT-SPECIFIC SKILL SPAWNING
-// ============================================================
-// Returns array of projectiles to push (empty for stone AOE which is instant)
-// onKill: optional callback(enemy) for handling kill events
-const spawnElementSkill = (s, skill, idx, chargeLevel, size, damage, speed, onKill) => {
-  const elem = skill.element;
-  const cx = s.px + s.pw / 2, cy = s.py + s.ph / 2;
-
-  if (elem.id === 'stone') {
-    // === STONE: AOE QUAKE — instant damage around player, no projectile ===
-    const radius = (105 + chargeLevel * 44) * size; // 75% larger AOE
-    screenShake.add(16 + chargeLevel * 6, 20 + chargeLevel * 7);
-    // Dense brown dust ring particles — more and bigger for visibility
-    const dustCount = 28 + chargeLevel * 10;
-    for (let i = 0; i < dustCount; i++) {
-      const angle = (i / dustCount) * Math.PI * 2;
-      const dist = radius * (0.3 + Math.random() * 0.7);
-      particles.spawn('dust', cx + Math.cos(angle) * dist, s.py + s.ph, {
-        vx: Math.cos(angle) * (3 + Math.random() * 3),
-        vy: -2 - Math.random() * 4,
-        color: '#8b7355',
-        count: 1,
-        size: 5 + Math.random() * 4,
-      });
-    }
-    // Heavy rock debris — many more chunks flying
-    const debrisCount = 14 + chargeLevel * 5;
-    for (let i = 0; i < debrisCount; i++) {
-      particles.spawn('spark', cx + (Math.random() - 0.5) * radius * 1.4, s.py + s.ph - Math.random() * 25, {
-        vx: (Math.random() - 0.5) * 7,
-        vy: -4 - Math.random() * 7,
-        color: ['#7a6644', '#665533', '#998877', '#b09060'][Math.floor(Math.random() * 4)],
-        life: 40 + Math.random() * 25,
-      });
-    }
-    // Damage nearby enemies
-    s.enemies.forEach(e => {
-      if (e.hp <= 0 || e.dying) return;
-      const ex = e.x + e.w / 2, ey = e.y + e.h / 2;
-      const dist = Math.sqrt((ex - cx) ** 2 + (ey - cy) ** 2);
-      if (dist < radius) {
-        if (e.shieldActive && idx === e.shieldSkillIdx) {
-          e.shieldActive = false;
-          e.shieldCooldown = 600;
-          playSound('shield_break');
-          if (e.shieldVocab?.hanzi) speakChinese(e.shieldVocab.hanzi, e.shieldVocab.id);
-        }
-        if (!e.shieldActive) {
-          e.hp -= damage;
-          e.stunned = STATUS_EFFECTS.stunned.duration; // Apply stone stun directly (module-level)
-          spawnExplosion(ex, ey, elem.color, 0.5 + damage * 0.15);
-          if (e.hp <= 0 && !e.dying) { e.dying = true; e.deathTimer = 45; if (onKill) onKill(e); }
-        } else {
-          playSound('shield_deflect');
-          for (let j = 0; j < 4; j++) {
-            particles.spawn('spark', ex, ey, {
-              vx: (Math.random() - 0.5) * 3,
-              vy: (Math.random() - 0.5) * 3,
-            });
-          }
-        }
-      }
-    });
-    // Create a visual-only "quake ring" projectile for the brown tint effect
-    return [{ x: cx, y: s.py + s.ph, vx: 0, vy: 0, skillIdx: idx,
-      element: elem, vocab: skill.vocab, life: 25, chargeLevel, size, damage: 0,
-      type: 'quake_ring', radius }];
-  }
-
-  if (elem.id === 'lightning') {
-    // === LIGHTNING: Wide cone of bolts ===
-    const boltCount = 3 + chargeLevel * 2; // 5/7/9 bolts
-    const coneHalf = Math.PI / 3.3; // ~55° half-angle (wide cone)
-    const projs = [];
-    for (let i = 0; i < boltCount; i++) {
-      const angle = -coneHalf + (coneHalf * 2) * (i / (boltCount - 1));
-      const spd = speed * (0.85 + Math.random() * 0.3);
-      projs.push({
-        x: cx, y: cy,
-        vx: Math.cos(angle) * spd * s.facing,
-        vy: Math.sin(angle) * spd,
-        skillIdx: idx,
-        element: elem, vocab: skill.vocab,
-        life: 9999, // removed until off-screen or on hit
-        chargeLevel, size: size * 0.8, damage: damage * 0.5,
-        type: 'bolt',
-      });
-    }
-    return projs;
-  }
-
-  if (elem.id === 'fire') {
-    // === FIRE: Thrown flaming sword — fast, single-target impact ===
-    return [{
-      x: cx, y: cy,
-      vx: s.facing * (speed + 4),
-      skillIdx: idx,
-      element: elem, vocab: skill.vocab,
-      life: 9999, // removed until off-screen or on hit
-      chargeLevel, size: size * 1.3, damage,
-      type: 'sword',
-    }];
-  }
-
-  if (elem.id === 'ice') {
-    // === ICE: 3 homing stalactites targeting closest enemy ===
-    const projs = [];
-    for (let i = 0; i < 3; i++) {
-      const spreadAngle = (i - 1) * 0.3; // -0.3, 0, +0.3 radians spread
-      projs.push({
-        x: cx, y: cy - 5 + i * 5,
-        vx: s.facing * speed * 1.1 * Math.cos(spreadAngle),
-        vy: speed * 1.1 * Math.sin(spreadAngle),
-        skillIdx: idx,
-        element: elem, vocab: skill.vocab,
-        life: 9999, // removed until off-screen or on hit
-        chargeLevel, size: size * 0.9, damage: damage * 0.6,
-        type: 'homing', homingStrength: 0.18 + chargeLevel * 0.05,
-        delay: i * 5, // Stagger launch by 5 frames each
-      });
-    }
-    return projs;
-  }
-
-  // Fallback: generic projectile
-  return [{
-    x: cx, y: cy, vx: s.facing * speed, skillIdx: idx,
-    element: elem, vocab: skill.vocab,
-    life: 9999, chargeLevel, size, damage, // removed until off-screen or on hit
-  }];
-};
-
-// Draw skill projectile with elemental brush stroke effects
-const drawSkillProjectile = (ctx, proj, frame) => {
-  // Skip rendering for delayed projectiles
-  if (proj.delay && proj.delay > 0) return;
-
-  const elem = proj.element;
-  const x = proj.x, y = proj.y;
-  const dir = (proj.vx > 0 ? 1 : proj.vx < 0 ? -1 : 1);
-  const size = proj.size || 1;
-  const chargeLevel = proj.chargeLevel || 1;
-
-  // === QUAKE RING (stone AOE visual) — big, obvious ground-pound effect ===
-  if (proj.type === 'quake_ring') {
-    const progress = 1 - proj.life / 25;
-    const ringR = proj.radius * (0.2 + progress * 0.8);
-    const fadeAlpha = (1 - progress);
-    ctx.save();
-
-    // Bold filled shockwave (very visible brown/amber tint across the area)
-    ctx.globalAlpha = fadeAlpha * 0.35;
-    ctx.fillStyle = '#a08050';
-    ctx.beginPath();
-    ctx.ellipse(x, y, ringR, ringR * 0.35, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Inner brighter core
-    ctx.globalAlpha = fadeAlpha * 0.45;
-    ctx.fillStyle = '#c0a060';
-    ctx.beginPath();
-    ctx.ellipse(x, y, ringR * 0.5, ringR * 0.18, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Thick outer ring stroke
-    ctx.globalAlpha = fadeAlpha * 0.7;
-    ctx.strokeStyle = '#8b6914';
-    ctx.lineWidth = 6 * fadeAlpha + 2;
-    ctx.beginPath();
-    ctx.ellipse(x, y, ringR, ringR * 0.35, 0, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Second expanding ring (slightly behind)
-    const ring2R = ringR * 0.75;
-    ctx.globalAlpha = fadeAlpha * 0.4;
-    ctx.strokeStyle = '#a08050';
-    ctx.lineWidth = 3 * fadeAlpha + 1;
-    ctx.beginPath();
-    ctx.ellipse(x, y, ring2R, ring2R * 0.3, 0, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Ground crack lines radiating outward
-    ctx.globalAlpha = fadeAlpha * 0.6;
-    ctx.strokeStyle = '#5a4020';
-    ctx.lineWidth = 2;
-    const crackCount = 8 + (proj.chargeLevel || 1) * 2;
-    for (let i = 0; i < crackCount; i++) {
-      const angle = (i / crackCount) * Math.PI * 2 + progress * 0.3;
-      const len = ringR * (0.4 + progress * 0.5);
-      ctx.beginPath();
-      ctx.moveTo(x + Math.cos(angle) * 8, y + Math.sin(angle) * 3);
-      ctx.lineTo(x + Math.cos(angle) * len, y + Math.sin(angle) * len * 0.35);
-      ctx.stroke();
-    }
-
-    ctx.restore();
-    return;
-  }
-
-  // === FIRE SWORD ===
-  if (proj.type === 'sword') {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(proj.vx > 0 ? frame * 0.3 : Math.PI + frame * 0.3);
-    ctx.scale(size, size);
-    // Flame glow
-    drawInkWash(ctx, 0, 0, 22, 'rgba(204,68,34,0.4)', 0.5);
-    // Blade
-    ctx.fillStyle = '#ddd';
-    ctx.beginPath();
-    ctx.moveTo(16, 0); ctx.lineTo(-2, -3.5); ctx.lineTo(-2, 3.5);
-    ctx.closePath(); ctx.fill();
-    // Blade edge highlight
-    ctx.fillStyle = '#fff';
-    ctx.beginPath();
-    ctx.moveTo(16, 0); ctx.lineTo(4, -1.5); ctx.lineTo(4, 1.5);
-    ctx.closePath(); ctx.fill();
-    // Handle
-    ctx.fillStyle = '#8b4513';
-    ctx.fillRect(-8, -2.5, 7, 5);
-    // Guard
-    ctx.fillStyle = '#cc4422';
-    ctx.fillRect(-2, -5, 3, 10);
-    // Fire aura
-    ctx.globalAlpha = 0.6 + Math.sin(frame * 0.5) * 0.2;
-    ctx.fillStyle = '#ff6622';
-    ctx.beginPath();
-    ctx.arc(6, 0, 6 + Math.sin(frame * 0.8) * 2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-    // Ember trail
-    if (Math.random() < 0.5) {
-      particles.spawn('ember', x - dir * 8, y + (Math.random() - 0.5) * 8, {
-        vx: -dir * 2, vy: -1.5 - Math.random(), size: 3,
-      });
-    }
-    return;
-  }
-
-  // === ICE HOMING STALACTITE (jagged icicle) ===
-  if (proj.type === 'homing') {
-    const angle = Math.atan2(proj.vy || 0, proj.vx);
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(angle);
-    ctx.scale(size, size);
-
-    // Frost aura (pulsing)
-    const frostPulse = 1 + Math.sin(frame * 0.2) * 0.15;
-    ctx.globalAlpha = 0.35;
-    drawInkWash(ctx, 0, 0, 25 * frostPulse, 'rgba(120,180,230,0.4)', 0.3);
-    ctx.globalAlpha = 1;
-
-    // Main icicle body — jagged elongated shape
-    ctx.fillStyle = '#7bb8d8';
-    ctx.beginPath();
-    ctx.moveTo(20, 0);       // Sharp tip
-    ctx.lineTo(12, -3);
-    ctx.lineTo(8, -7);       // Upper jagged edge
-    ctx.lineTo(2, -5);
-    ctx.lineTo(-4, -8);      // Upper spike
-    ctx.lineTo(-6, -5);
-    ctx.lineTo(-10, -6);     // Back upper spike
-    ctx.lineTo(-12, -3);
-    ctx.lineTo(-12, 3);      // Base
-    ctx.lineTo(-10, 6);      // Back lower spike
-    ctx.lineTo(-6, 5);
-    ctx.lineTo(-4, 8);       // Lower spike
-    ctx.lineTo(2, 5);
-    ctx.lineTo(8, 7);        // Lower jagged edge
-    ctx.lineTo(12, 3);
-    ctx.closePath();
-    ctx.fill();
-
-    // Inner crystalline highlight
-    ctx.fillStyle = '#a8d8f0';
-    ctx.beginPath();
-    ctx.moveTo(17, 0);
-    ctx.lineTo(8, -4);
-    ctx.lineTo(0, -3);
-    ctx.lineTo(-6, -4);
-    ctx.lineTo(-8, 0);
-    ctx.lineTo(-6, 4);
-    ctx.lineTo(0, 3);
-    ctx.lineTo(8, 4);
-    ctx.closePath();
-    ctx.fill();
-
-    // Bright core line
-    ctx.strokeStyle = '#d4efff';
-    ctx.lineWidth = 1.5;
-    ctx.globalAlpha = 0.7;
-    ctx.beginPath();
-    ctx.moveTo(-6, 0); ctx.lineTo(16, 0);
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-
-    // Tip gleam (bright white point)
-    ctx.fillStyle = '#fff';
-    ctx.beginPath();
-    ctx.arc(18, 0, 2, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Side crystal spikes
-    ctx.fillStyle = '#9cc8e8';
-    // Upper spike
-    ctx.beginPath();
-    ctx.moveTo(4, -6); ctx.lineTo(1, -12); ctx.lineTo(-1, -6);
-    ctx.closePath(); ctx.fill();
-    // Lower spike
-    ctx.beginPath();
-    ctx.moveTo(4, 6); ctx.lineTo(1, 12); ctx.lineTo(-1, 6);
-    ctx.closePath(); ctx.fill();
-
-    ctx.restore();
-
-    // Frost trail — diamond-shaped ice crystals
-    if (Math.random() < 0.5) {
-      particles.spawn('frost', x, y, {
-        vx: (Math.random() - 0.5) * 1.2, vy: 0.3 + Math.random() * 0.6, size: 4,
-      });
-    }
-    // Extra small frost sparkle
-    if (Math.random() < 0.3) {
-      particles.spawn('frost', x + (Math.random() - 0.5) * 10 * size, y + (Math.random() - 0.5) * 10 * size, {
-        vx: (Math.random() - 0.5) * 0.5, vy: (Math.random() - 0.5) * 0.5, size: 2,
-      });
-    }
-    return;
-  }
-
-  // === LIGHTNING BOLT (branching electric bolt) ===
-  if (proj.type === 'bolt') {
-    const angle = Math.atan2(proj.vy || 0, proj.vx);
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(angle);
-    ctx.scale(size, size);
-
-    // Electric aura (pulsing bright)
-    const auraPulse = 1 + Math.sin(frame * 0.35) * 0.2;
-    ctx.globalAlpha = 0.5;
-    drawInkWash(ctx, 0, 0, 22 * auraPulse, 'rgba(255,255,120,0.5)', 0.4);
-    ctx.globalAlpha = 1;
-
-    // Frame-varying jitter for electric shimmer
-    const t = frame * 1.5;
-    const j = (i) => Math.sin(t + i * 2.7) * 3.5;
-
-    // Main bolt trunk — thick yellow outer stroke
-    ctx.strokeStyle = '#dddd44';
-    ctx.lineWidth = 5;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(-16, j(0));
-    ctx.lineTo(-8, -6 + j(1));
-    ctx.lineTo(-1, 4 + j(2));
-    ctx.lineTo(7, -5 + j(3));
-    ctx.lineTo(14, 2 + j(4));
-    ctx.lineTo(20, j(5) * 0.3);
-    ctx.stroke();
-
-    // White-hot core
-    ctx.strokeStyle = '#ffffcc';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(-14, j(0) * 0.5);
-    ctx.lineTo(-6, -4 + j(1) * 0.5);
-    ctx.lineTo(1, 3 + j(2) * 0.5);
-    ctx.lineTo(8, -3 + j(3) * 0.5);
-    ctx.lineTo(15, 1.5 + j(4) * 0.3);
-    ctx.lineTo(20, 0);
-    ctx.stroke();
-
-    // Branch fork 1 (upper)
-    ctx.strokeStyle = '#cccc44';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(-1, 4 + j(2));
-    ctx.lineTo(3, -8 + j(6));
-    ctx.lineTo(9, -10 + j(7));
-    ctx.stroke();
-    // Branch fork 1 core
-    ctx.strokeStyle = '#ffffaa';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(0, 3 + j(2) * 0.5);
-    ctx.lineTo(4, -6 + j(6) * 0.5);
-    ctx.lineTo(9, -8 + j(7) * 0.3);
-    ctx.stroke();
-
-    // Branch fork 2 (lower)
-    ctx.strokeStyle = '#cccc44';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(7, -5 + j(3));
-    ctx.lineTo(10, 7 + j(8));
-    ctx.lineTo(16, 9 + j(9));
-    ctx.stroke();
-    // Branch fork 2 core
-    ctx.strokeStyle = '#ffffaa';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(8, -3 + j(3) * 0.5);
-    ctx.lineTo(11, 5 + j(8) * 0.5);
-    ctx.lineTo(16, 7 + j(9) * 0.3);
-    ctx.stroke();
-
-    // Micro-arcs between branches (crackling effect)
-    ctx.strokeStyle = 'rgba(255,255,200,0.6)';
-    ctx.lineWidth = 1;
-    if (Math.sin(frame * 3.1) > 0) {
-      ctx.beginPath();
-      ctx.moveTo(3, -8 + j(6)); ctx.lineTo(5, 2 + j(2) * 0.3);
-      ctx.stroke();
-    }
-    if (Math.cos(frame * 2.7) > 0.2) {
-      ctx.beginPath();
-      ctx.moveTo(10, 7 + j(8)); ctx.lineTo(12, -2 + j(3) * 0.3);
-      ctx.stroke();
-    }
-
-    // Pointed tip terminus (not round)
-    ctx.fillStyle = '#ffffee';
-    ctx.beginPath();
-    ctx.moveTo(22, 0); ctx.lineTo(18, -2); ctx.lineTo(18, 2);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.restore();
-
-    // Dense spark shower
-    if (Math.random() < 0.6) {
-      particles.spawn('spark', x, y, {
-        vx: (Math.random() - 0.5) * 5, vy: (Math.random() - 0.5) * 5, size: 3.5,
-      });
-    }
-    if (Math.random() < 0.3) {
-      particles.spawn('spark', x + (Math.random() - 0.5) * 12 * size, y + (Math.random() - 0.5) * 12 * size, {
-        vx: (Math.random() - 0.5) * 2, vy: (Math.random() - 0.5) * 2, size: 2,
-      });
-    }
-    return;
-  }
-
-  // Add aura for charged attacks (level 2+)
-  if (chargeLevel >= 2) {
-    const auraSize = chargeLevel === 3 ? 35 : 25;
-    const pulseScale = 1 + Math.sin(frame * 0.3) * 0.15;
-    ctx.save();
-    ctx.globalAlpha = 0.3;
-    drawInkWash(ctx, x, y, auraSize * size * pulseScale, elem.glowColor, 0.5);
-    ctx.restore();
-
-    // Energy ring for max charge
-    if (chargeLevel === 3) {
-      ctx.strokeStyle = elem.color;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(x, y, 20 * size, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-  }
-
-  if (elem.id === 'fire') {
-    // === FIRE: Brush stroke flames with ember particles ===
-
-    // Outer glow wash (scaled)
-    drawInkWash(ctx, x, y, 18 * size, 'rgba(204,68,34,0.3)', 0.4);
-
-    // Brush stroke flame body (scaled)
-    const flamePoints = [];
-    for (let i = 0; i < 6; i++) {
-      const t = i / 5;
-      const wobble = Math.sin(frame * 0.4 + i * 0.8) * 3 * size;
-      flamePoints.push({
-        x: x - dir * 12 * size + dir * t * 24 * size,
-        y: y + wobble * (1 - t),
-      });
-    }
-    drawBrushStroke(ctx, flamePoints, {
-      baseWidth: 8 * size,
-      color: elem.color,
-      pressureStart: 0.8,
-      pressureMid: 1.0,
-      pressureEnd: 0.3,
-      wobble: 2 * size,
-    });
-
-    // Inner bright core (scaled)
-    ctx.fillStyle = '#ffaa33';
-    ctx.beginPath();
-    ctx.arc(x + dir * 4, y, 4 * size, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Hot center (scaled)
-    ctx.fillStyle = '#fff8dc';
-    ctx.beginPath();
-    ctx.arc(x + dir * 4, y, 2 * size, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Spawn ember particles (more for charged)
-    if (Math.random() < 0.3 + chargeLevel * 0.15) {
-      particles.spawn('ember', x - dir * 6, y + (Math.random() - 0.5) * 8 * size, {
-        vx: -dir * 1 + (Math.random() - 0.5),
-        vy: -1.5 - Math.random(),
-        size: 3 * size,
-      });
-    }
-
-  } else if (elem.id === 'ice') {
-    // === ICE: Crystalline diamond with frost trail (scaled) ===
-
-    // Frost glow wash
-    drawInkWash(ctx, x, y, 16 * size, elem.glowColor, 0.3);
-
-    // Rotating crystal
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(frame * 0.08);
-    ctx.scale(size, size);
-
-    // Outer crystal shape
-    ctx.fillStyle = elem.color;
-    ctx.beginPath();
-    ctx.moveTo(-8, 0);
-    ctx.lineTo(0, -6);
-    ctx.lineTo(8, 0);
-    ctx.lineTo(0, 6);
-    ctx.closePath();
-    ctx.fill();
-
-    // Inner highlight
-    ctx.fillStyle = '#aaddff';
-    ctx.beginPath();
-    ctx.moveTo(-4, 0);
-    ctx.lineTo(0, -3);
-    ctx.lineTo(4, 0);
-    ctx.lineTo(0, 3);
-    ctx.closePath();
-    ctx.fill();
-
-    // Center gleam
-    ctx.fillStyle = '#fff';
-    ctx.beginPath();
-    ctx.arc(0, -1, 2, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Ink outline
-    ctx.strokeStyle = INK.inkMedium;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(-8, 0);
-    ctx.lineTo(0, -6);
-    ctx.lineTo(8, 0);
-    ctx.lineTo(0, 6);
-    ctx.closePath();
-    ctx.stroke();
-
-    ctx.restore();
-
-    // Spawn frost particles (more for charged)
-    if (Math.random() < 0.2 + chargeLevel * 0.1) {
-      particles.spawn('frost', x - dir * 8, y + (Math.random() - 0.5) * 6 * size, {
-        vx: -dir * 0.5,
-        vy: 0.3 + Math.random() * 0.5,
-        size: 3 * size,
-      });
-    }
-
-  } else if (elem.id === 'lightning') {
-    // === LIGHTNING: Calligraphy-style bolt (scaled) ===
-
-    // Electric glow wash
-    drawInkWash(ctx, x, y, 14 * size, elem.glowColor, 0.4);
-
-    // Main bolt with brush stroke (scaled)
-    const jitter1 = Math.sin(frame * 0.8) * 3 * size;
-    const jitter2 = Math.cos(frame * 1.2) * 3 * size;
-
-    const boltPoints = [
-      { x: x - dir * 14 * size, y: y + jitter1 },
-      { x: x - dir * 6 * size, y: y - 4 * size + jitter2 },
-      { x: x + dir * 2 * size, y: y + 3 * size - jitter1 },
-      { x: x + dir * 12 * size, y: y + jitter2 * 0.5 },
-    ];
-
-    drawBrushStroke(ctx, boltPoints, {
-      baseWidth: 6 * size,
-      color: elem.color,
-      pressureStart: 0.9,
-      pressureMid: 0.6,
-      pressureEnd: 0.2,
-      wobble: 1.5 * size,
-    });
-
-    // Branch bolts (scaled)
-    ctx.strokeStyle = '#ffff88';
-    ctx.lineWidth = 1.5 * size;
-    ctx.beginPath();
-    ctx.moveTo(x - dir * 4 * size, y - 2 * size);
-    ctx.lineTo(x - dir * 8 * size, y - 8 * size + jitter1);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(x + dir * 2 * size, y + 2 * size);
-    ctx.lineTo(x + dir * 6 * size, y + 7 * size - jitter2);
-    ctx.stroke();
-
-    // Tip glow (scaled)
-    ctx.fillStyle = '#fff';
-    ctx.beginPath();
-    ctx.arc(x + dir * 12 * size, y, 4 * size, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Spawn spark particles (more for charged)
-    if (Math.random() < 0.4 + chargeLevel * 0.15) {
-      particles.spawn('spark', x + (Math.random() - 0.5) * 20 * size, y + (Math.random() - 0.5) * 10 * size, {
-        vx: (Math.random() - 0.5) * 3,
-        vy: (Math.random() - 0.5) * 3,
-        size: 2 * size,
-      });
-    }
-
-  } else if (elem.id === 'stone') {
-    // === STONE: Textured boulder with hatching and debris (scaled) ===
-
-    // Dust cloud wash
-    drawInkWash(ctx, x, y, 16 * size, elem.glowColor, 0.35);
-
-    // Rock body (irregular polygon - scaled)
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(size, size);
-
-    ctx.fillStyle = elem.color;
-    ctx.beginPath();
-    ctx.moveTo(-7, 3);
-    ctx.lineTo(-5, -6);
-    ctx.lineTo(2, -5);
-    ctx.lineTo(7, -1);
-    ctx.lineTo(5, 5);
-    ctx.lineTo(-2, 6);
-    ctx.closePath();
-    ctx.fill();
-
-    // Highlight facet
-    ctx.fillStyle = '#9a8054';
-    ctx.beginPath();
-    ctx.moveTo(-4, -4);
-    ctx.lineTo(1, -4);
-    ctx.lineTo(3, 0);
-    ctx.lineTo(-2, 1);
-    ctx.closePath();
-    ctx.fill();
-
-    // Ink hatching for texture
-    ctx.strokeStyle = INK.inkMedium;
-    ctx.lineWidth = 0.8;
-    for (let i = 0; i < 3; i++) {
-      ctx.beginPath();
-      ctx.moveTo(-4 + i * 3, -3);
-      ctx.lineTo(-2 + i * 3, 2);
-      ctx.stroke();
-    }
-
-    // Ink outline
-    ctx.strokeStyle = INK.inkDark;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(-7, 3);
-    ctx.lineTo(-5, -6);
-    ctx.lineTo(2, -5);
-    ctx.lineTo(7, -1);
-    ctx.lineTo(5, 5);
-    ctx.lineTo(-2, 6);
-    ctx.closePath();
-    ctx.stroke();
-
-    ctx.restore();
-
-    // Spawn debris particles (more for charged)
-    if (Math.random() < 0.15 + chargeLevel * 0.1) {
-      particles.spawn('debris', x - dir * 8, y + (Math.random() - 0.5) * 8 * size, {
-        vx: -dir * 1.5 + (Math.random() - 0.5),
-        vy: -1 + Math.random() * 2,
-      });
-    }
-  }
-};
-
-// ============================================================
-// INTRO STORY SCREEN (shown on first new game)
-// ============================================================
-// Each page is an array of paragraphs (strings). Empty string = blank spacer line.
-// Text is revealed character-by-character with a typewriter effect.
-// All paragraphs are always in the DOM (invisible until revealed) to prevent layout shifts.
-function IntroStoryScreen({ pages, onDone }) {
-  const [pageIdx, setPageIdx] = useState(0);
-  const [phase, setPhase] = useState('fadein'); // fadein → typing → waiting → fadeout
-  const [opacity, setOpacity] = useState(0);
-  // totalChars = total characters revealed so far across all paragraphs on current page
-  const [totalChars, setTotalChars] = useState(0);
-  const skipRef = useRef(false);
-  const doneRef = useRef(false);
-
-  const lines = pages[pageIdx];
-  const isLastPage = pageIdx >= pages.length - 1;
-
-  // Compute cumulative char counts per paragraph for the current page
-  // cumLen[i] = total chars in paragraphs 0..i (excluding spacers which have 0 length)
-  const cumLen = [];
-  let runningTotal = 0;
-  for (let i = 0; i < lines.length; i++) {
-    runningTotal += lines[i].length;
-    cumLen.push(runningTotal);
-  }
-  const pageTotal = runningTotal;
-
-  useEffect(() => {
-    if (phase === 'fadein') {
-      let t = 0;
-      const id = setInterval(() => {
-        t += 0.025;
-        if (t >= 1) { setOpacity(1); setPhase('typing'); clearInterval(id); }
-        else setOpacity(t);
-      }, 30);
-      return () => clearInterval(id);
-    }
-    if (phase === 'typing') {
-      skipRef.current = false;
-      setTotalChars(0);
-      let count = 0;
-      const id = setInterval(() => {
-        if (skipRef.current) {
-          setTotalChars(pageTotal);
-          setPhase('waiting');
-          clearInterval(id);
-          return;
-        }
-        count++;
-        setTotalChars(count);
-        if (count >= pageTotal) {
-          setPhase('waiting');
-          clearInterval(id);
-        }
-      }, 30);
-      return () => clearInterval(id);
-    }
-    if (phase === 'fadeout') {
-      let t = 1;
-      const id = setInterval(() => {
-        t -= 0.03;
-        if (t <= 0) {
-          setOpacity(0);
-          clearInterval(id);
-          if (isLastPage) {
-            if (!doneRef.current) { doneRef.current = true; onDone(); }
-          } else {
-            setTotalChars(0);
-            skipRef.current = false;
-            setPageIdx(p => p + 1);
-            setPhase('fadein');
-          }
-        }
-        else setOpacity(t);
-      }, 30);
-      return () => clearInterval(id);
-    }
-  }, [phase, pageTotal, isLastPage, onDone]);
-
-  const handleTap = useCallback(() => {
-    if (phase === 'fadein') return;
-    if (phase === 'typing') { skipRef.current = true; return; }
-    if (phase === 'waiting') setPhase('fadeout');
-  }, [phase]);
-
-  return (
-    <div
-      onClick={handleTap}
-      style={{
-        opacity,
-        width: '100%',
-        height: '100%',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        cursor: 'pointer',
-        padding: '24px 24px 60px',
-        userSelect: 'none',
-        position: 'relative',
-      }}
-    >
-      <div style={{ maxWidth: '480px', width: '100%' }}>
-        {lines.map((line, i) => {
-          // How many chars have been "spent" before this paragraph
-          const charsBefore = i > 0 ? cumLen[i - 1] : 0;
-          const charsForThis = totalChars - charsBefore;
-
-          if (line === '') {
-            // Spacer — always present for stable layout, invisible until reached
-            return <div key={`${pageIdx}-${i}`} style={{ height: '12px' }} />;
-          }
-
-          const revealed = Math.max(0, Math.min(line.length, charsForThis));
-          const isTyping = revealed > 0 && revealed < line.length && phase === 'typing';
-          const isQuote = line.startsWith('"') || line.startsWith('\u201C');
-          const textColor = isQuote ? '#c8a050' : '#8a7a6a';
-
-          return (
-            <p
-              key={`${pageIdx}-${i}`}
-              style={{
-                fontFamily: isQuote ? '"Cinzel", serif' : 'inherit',
-                fontSize: '13px',
-                lineHeight: '1.9',
-                color: revealed > 0 ? textColor : 'transparent',
-                fontStyle: isQuote ? 'italic' : 'normal',
-                letterSpacing: '0.03em',
-              }}
-            >
-              {/* Show revealed portion in color, rest invisible but present for layout */}
-              <span>{line.slice(0, revealed)}</span>
-              {isTyping && <span style={{ color: textColor, opacity: 0.5, animation: 'introBlink 1s step-end infinite' }}>|</span>}
-              <span style={{ color: 'transparent' }}>{line.slice(revealed)}</span>
-            </p>
-          );
-        })}
-      </div>
-
-      <p style={{
-        position: 'absolute',
-        bottom: '20px',
-        fontSize: phase === 'waiting' ? '11px' : '10px',
-        color: phase === 'waiting' ? '#5a4a3a' : '#3a3025',
-        letterSpacing: phase === 'waiting' ? '0.15em' : '0.1em',
-        animation: phase === 'waiting' ? 'introPulse 2s ease-in-out infinite' : 'none',
-        opacity: (phase === 'waiting' || phase === 'typing') ? 1 : 0,
-        transition: 'opacity 0.3s',
-      }}>
-        {phase === 'waiting' ? 'TAP TO CONTINUE' : 'TAP TO SKIP'}
-      </p>
-
-      <style>{`
-        @keyframes introBlink { 0%, 50% { opacity: 0.6; } 51%, 100% { opacity: 0; } }
-        @keyframes introPulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.8; } }
-      `}</style>
-    </div>
-  );
-}
 
 
 // ============================================================
@@ -3416,16 +779,11 @@ function IntroStoryScreen({ pages, onDone }) {
 export default function HanziSamurai() {
   // ── Password gate ──
 
-  const canvasRef = useRef(null);
-  const containerRef = useRef(null);
-  const canvasWrapperRef = useRef(null);
   const [gameState, setGameState] = useState('menu');
-  const sRef = useRef(null);
-  const keysRef = useRef({});
   const [reviewData, setReviewData] = useState([]);
   const [srsMap, setSrsMap] = useState({});
   const srsMapRef = useRef(srsMap);
-  srsMapRef.current = srsMap; // keep ref in sync for game loop reads without re-mounting effect
+  srsMapRef.current = srsMap; // keep ref in sync
   const [grammarMap, setGrammarMap] = useState({});
   // Sync grammarMap to localStorage whenever it changes (avoids modifying all saveGame call sites)
   useEffect(() => {
@@ -3440,15 +798,6 @@ export default function HanziSamurai() {
     } catch (e) {}
   }, [grammarMap]);
   // vocabulary state removed — vocabulary screen reads directly from ALL_VOCAB + srsMap
-  const [playerHP, setPlayerHP] = useState(5);
-  const [stageNum, setStageNum] = useState(1);
-  const stageNumRef = useRef(stageNum);
-  stageNumRef.current = stageNum; // keep ref in sync for game loop reads without re-mounting effect
-  const [dialogueCapture, setDialogueCapture] = useState(null);
-  const [scrollBanners, setScrollBanners] = useState([]);  // Array of banners for stacking
-  const [radicalCard, setRadicalCard] = useState(null);   // Passive radical intro card (Wave 1)
-  const seenRadicalsRef = useRef(new Set());               // Radicals shown this session
-  const [chargingSkillIdx, setChargingSkillIdx] = useState(null);  // React state mirror for mobile button re-render
   const [saveWarning, setSaveWarning] = useState(null);
   const [showNewGameConfirm, setShowNewGameConfirm] = useState(false);
   const [eraseConfirmText, setEraseConfirmText] = useState('');
@@ -3460,8 +809,6 @@ export default function HanziSamurai() {
   const [feedbackSource, setFeedbackSource] = useState('menu'); // 'menu' | 'vocab' — tracks where feedback was triggered
   const [feedbackCardCtx, setFeedbackCardCtx] = useState(null); // hidden card context appended on submit only
   const [showNews, setShowNews] = useState(false);
-  const [screenShakeEnabled, setScreenShakeEnabled] = useState(true);
-  const [slowMoEnabled, setSlowMoEnabled] = useState(true);
   const [dailyGoalMinutes, setDailyGoalMinutes] = useState(() => {
     try { const v = parseInt(localStorage.getItem('hanzi_daily_goal_minutes'), 10); return isNaN(v) ? 10 : v; } catch { return 10; }
   });
@@ -3495,18 +842,10 @@ export default function HanziSamurai() {
   };
   // HSK level toggles: null = auto (linear progression), [bool,bool,bool] = custom override
   const [hskLevels, setHskLevels] = useState(null);
-  const hskLevelsRef = useRef(hskLevels);
-  hskLevelsRef.current = hskLevels;
-  const [stageSkills, setStageSkills] = useState([]);
-  const [flippedCards, setFlippedCards] = useState([false, false, false, false]);
   const [reviewIndex, setReviewIndex] = useState(0);
   const [reviewRatings, setReviewRatings] = useState({});
   const [reviewRevealed, setReviewRevealed] = useState(false);
   const [reviewIntro, setReviewIntro] = useState(true);
-  const [introLines, setIntroLines] = useState(null); // null or { lines: [], skills } for story intro
-  const [tutorialHint, setTutorialHint] = useState(null); // { text, timer } for in-game hints
-  const tutorialShown = useRef({}); // tracks which hints were already shown this session
-  const masterUsedThisGame = useRef(false); // Chinese Master: once per game (across all stages)
   const [vocabDetail, setVocabDetail] = useState(null); // null or vocab object {hanzi,pinyin,english,hsk}
   const [vocabDetailOrigin, setVocabDetailOrigin] = useState(null); // tracks the word initially tapped from grid
   const [selectedWord, setSelectedWord] = useState(null); // null or vocab object — quick-look bottom sheet
@@ -3515,44 +854,39 @@ export default function HanziSamurai() {
   const [breakdownOpen, setBreakdownOpen] = useState(false); // character breakdown toggle in vocab modal
   const [vocabDetailTab, setVocabDetailTab] = useState('use'); // 'use' | 'build' | 'link' | 'track'
   const [fontReady, setFontReady] = useState(false);
-  const [isEndless, setIsEndless] = useState(false);
-  // ── Visions flashcard state ──
-  const [visionsMode, setVisionsMode] = useState(null); // null | 'activeRecall' | 'reading' | 'listening' | 'measureWord' | 'antonym'
-  const [visionsCards, setVisionsCards] = useState([]);
-  const [visionsIndex, setVisionsIndex] = useState(0);
-  const [visionsFlipped, setVisionsFlipped] = useState(false);
-  const [visionsTransitioning, setVisionsTransitioning] = useState(false);
-  const [visionsResults, setVisionsResults] = useState([]);
-  const [visionsBatches, setVisionsBatches] = useState(null); // Smart Mix: array of {skill, mode, cards}
-  const [visionsBatchIndex, setVisionsBatchIndex] = useState(0);
-  const [visionsSmartMix, setVisionsSmartMix] = useState(false); // true when in Smart Mix mode
-  const [visionsFamilyExpanded, setVisionsFamilyExpanded] = useState(false); // collapsible families on card back
-  const [visionsConfusExpanded, setVisionsConfusExpanded] = useState(false); // collapsible confusables on card back
-  const [visionsUnlockAnim, setVisionsUnlockAnim] = useState(null); // {vocab} when a new word is unlocked
-  const [visionsDrillIntro, setVisionsDrillIntro] = useState(null); // {mode, skill} — brief interstitial on drill type change
-  const [visionsDrillIntroFading, setVisionsDrillIntroFading] = useState(false); // true during fade-out animation
-  const [visionsSessionPlan, setVisionsSessionPlan] = useState(false); // true → show session plan roadmap overlay
-  const [visionsNewWordIntro, setVisionsNewWordIntro] = useState(null); // vocab obj when new-word intro overlay is active
-  const [visionsNewWordIntroFading, setVisionsNewWordIntroFading] = useState(false); // true during fade-out animation
-  const [visionsRecoveryCard, setVisionsRecoveryCard] = useState(null); // vocab obj when recovery interstitial is active
-  const [visionsIsFreePractice, setVisionsIsFreePractice] = useState(false); // true → free practice (no daily goal credit)
-  const [visionsCelebration, setVisionsCelebration] = useState(null); // '5连胜！' or null
-  const [visionsSkillFlash, setVisionsSkillFlash] = useState(null); // { skill } — brief skill-up indicator
+  // ── Study flashcard state ──
+  const [studyMode, setStudyMode] = useState(null); // null | 'activeRecall' | 'reading' | 'listening' | 'measureWord' | 'antonym'
+  const [studyCards, setStudyCards] = useState([]);
+  const [studyIndex, setStudyIndex] = useState(0);
+  const [studyFlipped, setStudyFlipped] = useState(false);
+  const [studyTransitioning, setStudyTransitioning] = useState(false);
+  const [studyResults, setStudyResults] = useState([]);
+  const [studyBatches, setStudyBatches] = useState(null); // Smart Mix: array of {skill, mode, cards}
+  const [studyBatchIndex, setStudyBatchIndex] = useState(0);
+  const [studySmartMix, setStudySmartMix] = useState(false); // true when in Smart Mix mode
+  const [studyFamilyExpanded, setStudyFamilyExpanded] = useState(false); // collapsible families on card back
+  const [studyConfusExpanded, setStudyConfusExpanded] = useState(false); // collapsible confusables on card back
+  const [studyUnlockAnim, setStudyUnlockAnim] = useState(null); // {vocab} when a new word is unlocked
+  const [studyDrillIntro, setStudyDrillIntro] = useState(null); // {mode, skill} — brief interstitial on drill type change
+  const [studyDrillIntroFading, setStudyDrillIntroFading] = useState(false); // true during fade-out animation
+  const [studySessionPlan, setStudySessionPlan] = useState(false); // true → show session plan roadmap overlay
+  const [studyNewWordIntro, setStudyNewWordIntro] = useState(null); // vocab obj when new-word intro overlay is active
+  const [studyNewWordIntroFading, setStudyNewWordIntroFading] = useState(false); // true during fade-out animation
+  const [studyRecoveryCard, setStudyRecoveryCard] = useState(null); // vocab obj when recovery interstitial is active
+  const [studyIsFreePractice, setStudyIsFreePractice] = useState(false); // true → free practice (no daily goal credit)
+  const [studyCelebration, setStudyCelebration] = useState(null); // '5连胜！' or null
+  const [studySkillFlash, setStudySkillFlash] = useState(null); // { skill } — brief skill-up indicator
   const [showModePicker, setShowModePicker] = useState(false); // home screen: inline mode picker under recommended card
-  const visionsAutoPlayRef = useRef(-1);
-  const visionsIntroShownRef = useRef(new Set()); // set of card indices that have already shown the new-word intro this session
+  const studyAutoPlayRef = useRef(-1);
+  const studyIntroShownRef = useRef(new Set()); // set of card indices that have already shown the new-word intro this session
   const streakUpdatedRef = useRef(false); // guard: only call updateStreak once per session
-  const visionsSessionStartRef = useRef(0); // timestamp when session started (for daily minutes tracking)
-  const visionsCardStartRef = useRef(0);  // timestamp when current card was shown
+  const studySessionStartRef = useRef(0); // timestamp when session started (for daily minutes tracking)
+  const studyCardStartRef = useRef(0);  // timestamp when current card was shown
   const correctStreakRef = useRef(0); // consecutive correct answers for micro-celebration
   const ratingCountRef = useRef(0);
-  const [visionsResponseMs, setVisionsResponseMs] = useState(null); // ms from card shown → flip (for speed indicator)
-  const forgeExerciseStartRef = useRef(0);  // timestamp when current forge exercise was shown
-  const [waveTransition, setWaveTransition] = useState(null);  // { wave: N } during wave transitions
+  const [studyResponseMs, setStudyResponseMs] = useState(null); // ms from card shown → flip (for speed indicator)
   const [vocabSearch, setVocabSearch] = useState('');
   const [vocabHskFilter, setVocabHskFilter] = useState(0); // 0=All, 1/2/3=specific HSK level
-  const [voiceHeld, setVoiceHeld] = useState(false);
-  voiceHeldSetter = setVoiceHeld; // expose to module-level speech functions
   const [masterVolume, setMasterVolume] = useState(() => { try { const v = parseFloat(localStorage.getItem('hanzi_vol_master')); return isNaN(v) ? 0.5 : v; } catch { return 0.5; } });
   const [musicVolume, setMusicVolume] = useState(() => { try { const v = parseFloat(localStorage.getItem('hanzi_vol_music')); return isNaN(v) ? 0.35 : v; } catch { return 0.35; } }); // music sub-mix (0–1)
   const [sfxVolume, setSfxVolume] = useState(() => { try { const v = parseFloat(localStorage.getItem('hanzi_vol_sfx')); return isNaN(v) ? 1.0 : v; } catch { return 1.0; } });      // sfx sub-mix: game sound effects (0–1)
@@ -3570,10 +904,7 @@ export default function HanziSamurai() {
     return false;
   });
   const [gameStats, setGameStats] = useState(defaultStats);
-  const gameStatsRef = useRef(defaultStats());
   const playTimeRef = useRef({ lastTick: 0 }); // for tracking timePlayed
-  const [encounteredDialogues, setEncounteredDialogues] = useState([]);
-  const encounteredDialoguesRef = useRef(new Set());
   const [vocabTab, setVocabTab] = useState('words'); // 'words' | 'cries' | 'grammar'
   const [grammarFilter, setGrammarFilter] = useState('all'); // 'all' | 'topics' | 'particles' | 'prepositions'
   const [grammarHskFilter, setGrammarHskFilter] = useState(0); // 0 = all, 1/2/3 = specific HSK level
@@ -3591,25 +922,6 @@ export default function HanziSamurai() {
   // ── One-time onboarding UI flags ──
   const [showIntroSplash, setShowIntroSplash] = useState(() => !localStorage.getItem('hanzi_seen_intro'));
   const [showVocabTooltip, setShowVocabTooltip] = useState(() => !localStorage.getItem('hanzi_vocab_tip_seen'));
-  // ── Sentence Forge state ──
-  const [sentenceExercises, setSentenceExercises] = useState([]); // array of exercise objects
-  const [sentenceIndex, setSentenceIndex] = useState(0); // current exercise index
-  const [sentenceResults, setSentenceResults] = useState([]); // array of { correct, exercise }
-  const [sentenceForgeMode, setSentenceForgeMode] = useState(null); // 'postReview' | 'standalone' | null
-  const [sentenceAnswer, setSentenceAnswer] = useState(null); // current answer state (for cloze: selected option idx, for ordering: placed indices)
-  const [sentenceFeedback, setSentenceFeedback] = useState(null); // null | 'correct' | 'wrong'
-  const [orderingPlaced, setOrderingPlaced] = useState([]); // indices of tokens placed in answer row
-  const [sentenceStats, setSentenceStats] = useState({ attempted: 0, correct: 0, streak: 0 });
-  const [forgeCheckpoint, setForgeCheckpoint] = useState(false); // true when showing checkpoint every 20 exercises
-  const [forgeSpice, setForgeSpice] = useState(3); // 1-5 spice level
-  const [forgeFlyUp, setForgeFlyUp] = useState(null); // score +1 fly-up animation key
-  // Extension exercise state
-  const [extensionStep, setExtensionStep] = useState(0);
-  const [extensionStepFeedback, setExtensionStepFeedback] = useState(null); // null|'correct'|'wrong'
-  const [extensionHadError, setExtensionHadError] = useState(false);
-  // Transform exercise state (reuses orderingPlaced for tile placement)
-  const [transformPlaced, setTransformPlaced] = useState([]);
-  const listeningPlayedRef = useRef(-1); // track which listening exercise index was auto-played
   // ── Voice Chat state ──
   const [chatMessages, setChatMessages] = useState([]); // { role, content, pinyin, english, newWords, audioBlob, timestamp }
   const [chatLoading, setChatLoading] = useState(false);
@@ -3634,14 +946,8 @@ export default function HanziSamurai() {
   const [chatGameData, setChatGameData] = useState(null); // null | { score, round }
   const [chatGamePicker, setChatGamePicker] = useState(false);
   const [howToPlayStep, setHowToPlayStep] = useState(null); // null=hidden, 0+=current slide index
-  const rafRef = useRef(null);
-  const uiFadeRef = useRef(null); // DOM ref for UI fade overlay
-  const scrollBannersRef = useRef([]);
-  const dialogueTimeoutRef = useRef(null);
   const gameStateRef = useRef('menu');
   const vocabLongPress = useRef({ timer: null, fired: false });
-  const stageDataRef = useRef(null);
-  const skillsRef = useRef([]);
 
   // Mobile/responsive state
   const [isMobile, setIsMobile] = useState(false);
@@ -3650,14 +956,7 @@ export default function HanziSamurai() {
   const isMobileRef = useRef(false);
   const isTabletRef = useRef(false);
   // CSS pixel offset for "below HUD" — computed from canvas→screen scale
-  const [hudCssBottom, setHudCssBottom] = useState(48);
-  const [desktopCanvasSize, setDesktopCanvasSize] = useState({ w: BASE_W, h: BASE_H });
-  const touchRef = useRef({ left: false, right: false, jump: false, skills: [false, false, false, false] });
-  const joystickRef = useRef({ active: false, startX: 0, startY: 0, currentX: 0, currentY: 0, jumpTriggered: false });
   // Safe area insets (in canvas-space pixels) for HUD positioning
-  const safeAreaRef = useRef({ top: 0, right: 0, bottom: 0, left: 0 });
-  const desktopScaleRef = useRef(1); // extra canvas scale for crisp desktop rendering
-  const canvasCtxRef = useRef(null); // canvas 2d context — stored so ResizeObserver can update setTransform
   // Flat vocab list ref for keyboard navigation in vocab detail modal
   const flatVocabListRef = useRef([]);
 
@@ -3777,12 +1076,9 @@ export default function HanziSamurai() {
               cloudData.version = 8;
             }
             setSrsMap(cloudData.srsMap);
-            setStageNum(cloudData.stageNum || 1);
             if (cloudData.stats) setGameStats(cloudData.stats);
-            if (cloudData.sentenceStats) setSentenceStats(cloudData.sentenceStats);
-            if (cloudData.chatStats) setChatStats(cloudData.chatStats);
-            if (cloudData.encounteredDialogues) setEncounteredDialogues(cloudData.encounteredDialogues);
-            if (cloudData.hskLevels) setHskLevels(cloudData.hskLevels);
+             if (cloudData.chatStats) setChatStats(cloudData.chatStats);
+             if (cloudData.hskLevels) setHskLevels(cloudData.hskLevels);
             if (cloudData.grammarMap) setGrammarMap(cloudData.grammarMap);
             // Returning user with cloud data — skip onboarding on this device
             if (Object.keys(cloudData.srsMap).length > 0) {
@@ -3795,12 +1091,9 @@ export default function HanziSamurai() {
             const local = loadGame();
             if (local) {
               setSrsMap(local.srsMap);
-              setStageNum(local.stageNum);
               if (local.stats) setGameStats(local.stats);
-              if (local.sentenceStats) setSentenceStats(local.sentenceStats);
-              if (local.chatStats) setChatStats(local.chatStats);
-              if (local.encounteredDialogues) setEncounteredDialogues(local.encounteredDialogues);
-              if (local.hskLevels) setHskLevels(local.hskLevels);
+               if (local.chatStats) setChatStats(local.chatStats);
+               if (local.hskLevels) setHskLevels(local.hskLevels);
               if (local.grammarMap) setGrammarMap(local.grammarMap);
             }
           }
@@ -3809,10 +1102,8 @@ export default function HanziSamurai() {
           const local = loadGame();
           if (local) {
             setSrsMap(local.srsMap);
-            setStageNum(local.stageNum);
             if (local.stats) setGameStats(local.stats);
-            if (local.encounteredDialogues) setEncounteredDialogues(local.encounteredDialogues);
-            if (local.hskLevels) setHskLevels(local.hskLevels);
+             if (local.hskLevels) setHskLevels(local.hskLevels);
             if (local.grammarMap) setGrammarMap(local.grammarMap);
           }
         });
@@ -3823,17 +1114,14 @@ export default function HanziSamurai() {
     if (isGuest && !user && !hasLoadedSave.current) {
       hasLoadedSave.current = true;
       const local = loadGame();
-      if (local) { setSrsMap(local.srsMap); setStageNum(local.stageNum); if (local.stats) setGameStats(local.stats); if (local.sentenceStats) setSentenceStats(local.sentenceStats); if (local.chatStats) setChatStats(local.chatStats); if (local.encounteredDialogues) setEncounteredDialogues(local.encounteredDialogues); if (local.hskLevels) setHskLevels(local.hskLevels); if (local.grammarMap) setGrammarMap(local.grammarMap); }
+      if (local) { setSrsMap(local.srsMap); if (local.stats) setGameStats(local.stats); if (local.chatStats) setChatStats(local.chatStats); if (local.hskLevels) setHskLevels(local.hskLevels); if (local.grammarMap) setGrammarMap(local.grammarMap); }
     }
   }, [isGuest, user]);
 
-  useEffect(() => { scrollBannersRef.current = scrollBanners; }, [scrollBanners]);
   useEffect(() => { gameStateRef.current = gameState; }, [gameState]);
-  useEffect(() => { skillsRef.current = stageSkills; }, [stageSkills]);
   useEffect(() => { gameStatsRef.current = gameStats; }, [gameStats]);
-  useEffect(() => { encounteredDialoguesRef.current = new Set(encounteredDialogues.map(d => d.hanzi)); }, [encounteredDialogues]);
 
-  // Record the timestamp each time the home screen is opened (used for "last opened today" Visions recommendation)
+  // Record the timestamp each time the home screen is opened (used for "last opened today" Study recommendation)
   useEffect(() => {
     if (gameState === 'menu') {
       try { localStorage.setItem('hanzi_last_open', String(Date.now())); } catch {}
@@ -3841,34 +1129,16 @@ export default function HanziSamurai() {
   }, [gameState]);
 
   // Reset flip cards when entering skill select
-  useEffect(() => { if (gameState === 'skillSelect') setFlippedCards([false, false, false, false]); }, [gameState]);
 
   // Listening mode auto-play — trigger once per card when conditions are met
   useEffect(() => {
-    if (visionsMode === 'listening' && !visionsFlipped && !visionsDrillIntro && !visionsSessionPlan && !visionsNewWordIntro && visionsCards[visionsIndex] && visionsAutoPlayRef.current !== visionsIndex) {
-      visionsAutoPlayRef.current = visionsIndex;
-      const cardToSpeak = visionsCards[visionsIndex];
-      setTimeout(() => { if (gameState === 'visions') speakChinese(cardToSpeak.hanzi, cardToSpeak.id); }, 400);
+    if (studyMode === 'listening' && !studyFlipped && !studyDrillIntro && !studySessionPlan && !studyNewWordIntro && studyCards[studyIndex] && studyAutoPlayRef.current !== studyIndex) {
+      studyAutoPlayRef.current = studyIndex;
+      const cardToSpeak = studyCards[studyIndex];
+      setTimeout(() => { if (gameState === 'study') speakChinese(cardToSpeak.hanzi, cardToSpeak.id); }, 400);
     }
-  }, [visionsIndex, visionsMode, visionsFlipped, visionsDrillIntro, visionsSessionPlan, visionsNewWordIntro, visionsCards[visionsIndex]?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [studyIndex, studyMode, studyFlipped, studyDrillIntro, studySessionPlan, studyNewWordIntro, studyCards[studyIndex]?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Screen wake lock — prevent screen sleep during gameplay
-  useEffect(() => {
-    if (gameState !== 'playing') return;
-    let wakeLock = null;
-    const request = async () => {
-      try {
-        if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen');
-      } catch (_) { /* unsupported or permission denied */ }
-    };
-    request();
-    const onVis = () => { if (document.visibilityState === 'visible') request(); };
-    document.addEventListener('visibilitychange', onVis);
-    return () => {
-      document.removeEventListener('visibilitychange', onVis);
-      wakeLock?.release().catch(() => {});
-    };
-  }, [gameState]);
 
   // Pause all audio (music, ambient, SFX) when app is minimized / tab hidden
   // Also re-request fullscreen on resume — Android drops fullscreen when the app
@@ -3880,7 +1150,6 @@ export default function HanziSamurai() {
         ctx?.suspend().catch(() => {});
       } else {
         ctx?.resume().catch(() => {});
-        tryFullscreen(); // re-acquire fullscreen after returning from background
       }
     };
     document.addEventListener('visibilitychange', onVisChange);
@@ -3898,20 +1167,11 @@ export default function HanziSamurai() {
     return () => window.removeEventListener('popstate', onPopState);
   }, [gameState]);
 
-  // Music engine — crossfade on game state or theme change
-  const currentThemeRef = useRef(0);
+  // Music engine — crossfade on game state change
   useEffect(() => {
-    const themeIdx = sRef.current ? (sRef.current.themeIdx || 0) : 0;
-    currentThemeRef.current = themeIdx;
-    musicEngine.crossfadeTo(gameState, themeIdx);
-    // Ambient environmental sounds — pick layers based on state + theme
-    const isNightTheme = themeIdx === 5; // Theme 5 = 月夜清辉 (Moonlit Night)
-    if (isNightTheme && (gameState === 'playing' || gameState === 'menu')) {
-      musicEngine.setAmbient(NIGHT_AMBIENT);
-    } else {
-      musicEngine.setAmbient(STATE_TO_AMBIENT[gameState] || []);
-    }
-  }, [gameState, stageNum]);
+    musicEngine.crossfadeTo(gameState, 0);
+    musicEngine.setAmbient(STATE_TO_AMBIENT[gameState] || []);
+  }, [gameState]);
 
   // Browsers require a user gesture to unlock AudioContext.
   // This one-time listener resumes it on the first click/touch.
@@ -3963,71 +1223,71 @@ export default function HanziSamurai() {
     }
   }, [gameState]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Recovery card: show interstitial when a struggling word comes up in Visions
+  // Recovery card: show interstitial when a struggling word comes up in Study
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (gameState !== 'visions' || !visionsCards.length) { setVisionsRecoveryCard(null); return; }
-    if (visionsDrillIntro) return; // drill intro takes precedence; we'll re-check when it's dismissed
-    const card = visionsCards[visionsIndex];
+    if (gameState !== 'study' || !studyCards.length) { setStudyRecoveryCard(null); return; }
+    if (studyDrillIntro) return; // drill intro takes precedence; we'll re-check when it's dismissed
+    const card = studyCards[studyIndex];
     if (!card?.id) return;
     const entry = srsMap[card.id];
     if (entry && isStruggling(entry) && !entry.recoveryShown) {
-      setVisionsRecoveryCard(card);
+      setStudyRecoveryCard(card);
     } else {
-      setVisionsRecoveryCard(null);
+      setStudyRecoveryCard(null);
     }
-  }, [visionsIndex, visionsCards, visionsDrillIntro, gameState]); // srsMap intentionally omitted — we only re-check on card/index change
+  }, [studyIndex, studyCards, studyDrillIntro, gameState]); // srsMap intentionally omitted — we only re-check on card/index change
 
-  // Clear intro-shown set when a new session begins (visionsCards array replaced)
-  useEffect(() => { visionsIntroShownRef.current.clear(); }, [visionsCards]);
+  // Clear intro-shown set when a new session begins (studyCards array replaced)
+  useEffect(() => { studyIntroShownRef.current.clear(); }, [studyCards]);
 
   // New-word intro: show a brief "meet this word" overlay before the first drill encounter
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (gameState !== 'visions' || !visionsCards.length) { setVisionsNewWordIntro(null); return; }
-    if (visionsDrillIntro || visionsSessionPlan) return; // wait until drill intro / session plan are dismissed
-    const card = visionsCards[visionsIndex];
+    if (gameState !== 'study' || !studyCards.length) { setStudyNewWordIntro(null); return; }
+    if (studyDrillIntro || studySessionPlan) return; // wait until drill intro / session plan are dismissed
+    const card = studyCards[studyIndex];
     if (!card?.id) return;
     // Skip drill types where a word intro doesn't apply (grammar rules, phonetics pairs, etc.)
     if (card._drillType && ['grammar', 'radicalQuiz', 'phonetics', 'wordFamily'].includes(card._drillType)) return;
     // Skip if we already showed the intro for this card index this session
-    if (visionsIntroShownRef.current.has(visionsIndex)) return;
+    if (studyIntroShownRef.current.has(studyIndex)) return;
     // Show intro only for words the learner has truly never reviewed in any skill
     const entry = srsMap[card.id];
     const isNewWord = !entry || entry.lastSeen === 0;
     if (!isNewWord) return;
-    visionsIntroShownRef.current.add(visionsIndex);
-    setVisionsNewWordIntro(card);
+    studyIntroShownRef.current.add(studyIndex);
+    setStudyNewWordIntro(card);
     // Auto-advance after 2.5 s — learner can also tap to dismiss early
     const timer = setTimeout(() => {
-      setVisionsNewWordIntroFading(true);
-      setTimeout(() => { setVisionsNewWordIntro(null); setVisionsNewWordIntroFading(false); }, 300);
+      setStudyNewWordIntroFading(true);
+      setTimeout(() => { setStudyNewWordIntro(null); setStudyNewWordIntroFading(false); }, 300);
     }, 2500);
     return () => clearTimeout(timer);
-  }, [visionsIndex, visionsCards, visionsDrillIntro, visionsSessionPlan, gameState]); // srsMap intentionally omitted
+  }, [studyIndex, studyCards, studyDrillIntro, studySessionPlan, gameState]); // srsMap intentionally omitted
 
-  // Streak + daily minutes: run once when a Visions session completes
+  // Streak + daily minutes: run once when a Study session completes
   useEffect(() => {
-    const done = visionsResults.length >= visionsCards.length && visionsCards.length > 0;
+    const done = studyResults.length >= studyCards.length && studyCards.length > 0;
     if (done && !streakUpdatedRef.current) {
       streakUpdatedRef.current = true;
       // Only Smart Train sessions count toward streak + daily goal
-      if (!visionsIsFreePractice) {
+      if (!studyIsFreePractice) {
         updateStreak();
-        const elapsedMs = visionsSessionStartRef.current > 0 ? Date.now() - visionsSessionStartRef.current : 0;
+        const elapsedMs = studySessionStartRef.current > 0 ? Date.now() - studySessionStartRef.current : 0;
         if (elapsedMs > 10000) addDailyMinutes(elapsedMs / 60000); // ignore <10s (accidental)
       }
     }
     if (!done) streakUpdatedRef.current = false;
-  }, [visionsResults.length, visionsCards.length, visionsIsFreePractice]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [studyResults.length, studyCards.length, studyIsFreePractice]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Track session start time and reset correct streak when a new session begins
   useEffect(() => {
-    if (visionsResults.length === 0 && visionsCards.length > 0 && gameState === 'visions') {
-      visionsSessionStartRef.current = Date.now();
+    if (studyResults.length === 0 && studyCards.length > 0 && gameState === 'study') {
+      studySessionStartRef.current = Date.now();
       correctStreakRef.current = 0;
     }
-  }, [visionsResults.length, visionsCards.length, gameState]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [studyResults.length, studyCards.length, gameState]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Detect when key fonts are loaded to prevent flash of unstyled text
   useEffect(() => {
@@ -4051,8 +1311,6 @@ export default function HanziSamurai() {
   }, []);
 
   // Sync settings to module-level objects
-  useEffect(() => { screenShake.enabled = screenShakeEnabled; }, [screenShakeEnabled]);
-  useEffect(() => { _slowMoEnabled = slowMoEnabled; }, [slowMoEnabled]);
 
   // ── Arrow key navigation for vocab detail modal (desktop) ──
   useEffect(() => {
@@ -4091,4016 +1349,34 @@ export default function HanziSamurai() {
   // MOBILE DETECTION & RESPONSIVE SIZING
   // ============================================================
   useEffect(() => {
-    const checkMobile = () => {
-      // Use media queries for reliable detection — `maxTouchPoints > 0` is
-      // true on many desktop Chrome browsers (Windows reports 256 even without
-      // a touchscreen), which wrongly triggers mobile mode (touch overlay,
-      // no canvas skill bar, no keyboard hints).
-      // pointer:coarse + hover:none = true mobile device (phone/tablet).
-      // Fallback to width < 768 for edge cases.
+    const recalcDimensions = () => {
       const mobile = (
         window.matchMedia('(pointer: coarse)').matches &&
         !window.matchMedia('(hover: hover)').matches
       ) || window.innerWidth < 768;
       setIsMobile(mobile);
       isMobileRef.current = mobile;
-      // Tablet detection: touch device with screen width >= 768 (landscape tablets 1024×600 or 1280×800)
       const tablet = mobile && window.innerWidth >= 768;
       setIsTablet(tablet);
       isTabletRef.current = tablet;
-    };
-    const recalcDimensions = () => {
-      checkMobile();
-      const ar = Math.max(window.innerWidth, window.innerHeight) / Math.min(window.innerWidth, window.innerHeight);
-      W = isMobileRef.current ? Math.round(H * ar) : BASE_W;
       setIsPortrait(window.innerHeight > window.innerWidth);
-      // Compute CSS offset below canvas HUD: (hudY + pillH) scaled to screen, + gap
-      if (isMobileRef.current) {
-        const tab = isTabletRef.current;
-        const canvasHudBottom = (tab ? 12 : 10) + (tab ? 30 : 22); // hudY + pillH
-        const cssScale = window.innerHeight / H; // canvas→screen scale
-        setHudCssBottom(Math.ceil(canvasHudBottom * cssScale) + (tab ? 10 : 6));
-      }
-      // Read CSS safe area insets and convert to canvas-space pixels
-      if (isMobileRef.current) {
-        const cs = getComputedStyle(document.documentElement);
-        const cssW = window.innerWidth;
-        const cssH = window.innerHeight;
-        const scaleX = W / cssW;
-        const scaleY = H / cssH;
-        const pxVal = (v) => parseFloat(v) || 0;
-        safeAreaRef.current = {
-          top: pxVal(cs.getPropertyValue('--sai-top')) * scaleY,
-          right: pxVal(cs.getPropertyValue('--sai-right')) * scaleX,
-          bottom: pxVal(cs.getPropertyValue('--sai-bottom')) * scaleY,
-          left: pxVal(cs.getPropertyValue('--sai-left')) * scaleX,
-        };
-      } else {
-        safeAreaRef.current = { top: 0, right: 0, bottom: 0, left: 0 };
-        // Desktop: compute scale factor so canvas pixels match CSS display size
-        // Leave 72px for skill bar below
-        const availH = window.innerHeight - 72;
-        const availW = window.innerWidth;
-        const fitByW = availW / BASE_W;
-        const fitByH = availH / BASE_H;
-        const ds = Math.min(fitByW, fitByH);
-        desktopScaleRef.current = ds;
-        setDesktopCanvasSize({ w: Math.round(BASE_W * ds), h: Math.round(BASE_H * ds) });
-      }
     };
     recalcDimensions();
-    // orientationchange fires before the browser has updated innerWidth/innerHeight,
-    // so delay by one tick to read the correct post-rotation dimensions.
     const handleOrientationChange = () => setTimeout(recalcDimensions, 100);
     window.addEventListener('resize', recalcDimensions);
     window.addEventListener('orientationchange', handleOrientationChange);
-    document.addEventListener('fullscreenchange', recalcDimensions);
-    document.addEventListener('webkitfullscreenchange', recalcDimensions);
     return () => {
       window.removeEventListener('resize', recalcDimensions);
       window.removeEventListener('orientationchange', handleOrientationChange);
-      document.removeEventListener('fullscreenchange', recalcDimensions);
-      document.removeEventListener('webkitfullscreenchange', recalcDimensions);
     };
   }, []);
 
-  // Touch control handlers for mobile
-  const handleTouchStart = useCallback((action) => {
-    if (!musicEngine.initialized) musicEngine.init();
-    const s = sRef.current;
-    if (!s || s.stageComplete) return;
 
-    // Dismiss stage intro on any touch
-    if (s.stageIntro) { s.stageIntro = false; s.stageIntroFade = 30; /* continue rather than returning; treat this touch normally */ }
 
-    if (action === 'left') touchRef.current.left = true;
-    if (action === 'right') touchRef.current.right = true;
-    if (action === 'jump' && !s.masterEncounter) {
-      touchRef.current.jump = true;
-      // Trigger jump logic
-      if (s.grounded) {
-        s.pvy = -11;
-        s.grounded = false;
-        playSound('jump');
-      } else if (s.canDoubleJump) {
-        s.pvy = -9;
-        s.canDoubleJump = false;
-        s.isDoubleJumping = true;
-        playSound('jump');
-        for (let i = 0; i < 6; i++) {
-          particles.spawn('dust', s.px + s.pw / 2, s.py + s.ph, {
-            vx: (Math.random() - 0.5) * 3,
-            vy: Math.random() * 2,
-          });
-        }
-      }
-    }
-    if (action.startsWith('skill')) {
-      const idx = parseInt(action.replace('skill', ''));
-      // During master encounter: skill press = answer, not projectile
-      if (s.masterEncounter && s.masterEncounter.phase === 'testing') {
-        s.masterSkillPressed = idx;
-        return;
-      }
-      if (s.skills[idx] && s.skills[idx].cooldown <= 0 && s.chargingSkill === null) {
-        // Start charging — projectile fires on touch end
-        s.chargingSkill = idx;
-        s.chargeStart = Date.now();
-        s.chargeLevel = 0;
-        setChargingSkillIdx(idx);
-      }
-    }
-  }, []);
 
-  const handleTouchEnd = useCallback((action) => {
-    if (action === 'left') touchRef.current.left = false;
-    if (action === 'right') touchRef.current.right = false;
-    if (action === 'jump') touchRef.current.jump = false;
-    // Release charged skill on touch end
-    if (action.startsWith('skill')) {
-      const s = sRef.current;
-      if (!s) return;
-      // During master encounter: don't fire projectile
-      if (s.masterEncounter) return;
-      const idx = parseInt(action.replace('skill', ''));
-      if (s.chargingSkill === idx && s.skills[idx]) {
-        const skill = s.skills[idx];
-        const chargeTime = Date.now() - s.chargeStart;
-        let chargeLevel = 1, size = 1, damage = 2, speed = 8;
-        if (chargeTime > 600) { chargeLevel = 3; size = 2.0; damage = 6; speed = 10; }
-        else if (chargeTime > 200) { chargeLevel = 2; size = 1.4; damage = 4; speed = 9; }
-        const newProjs = spawnElementSkill(s, skill, idx, chargeLevel, size, damage, speed, _handleEnemyKillRef);
-        newProjs.forEach(p => s.skillProjectiles.push(p));
-        const baseCd = s.skills[idx].baseCooldown || SKILL_COOLDOWN;
-        s.skills[idx].cooldown = baseCd + (chargeLevel - 1) * 10;
-        playSound(`skill_${skill.element.id}`);
-        s.chargingSkill = null;
-        s.chargeStart = 0;
-        s.attackTimer = 15;
-        setChargingSkillIdx(null);
-      }
-    }
-  }, []);
-
-  // ============================================================
-  // INIT STATE
-  // ============================================================
-  const initState = useCallback((skills, waveNum) => {
-    const effectiveStage = isEndless ? (waveNum || 1) + 2 : stageNum; // Endless starts at difficulty ~3
-    const stage = generateStage(effectiveStage);
-    stageDataRef.current = stage;
-
-    // In endless mode: no scrolls, pure combat review
-    let scrolls = [];
-    if (!isEndless) {
-      const stageHanzi = selectStageHanzi(ALL_VOCAB, srsMap, stageNum, stage.scrollsPerStage, hskLevels);
-      preloadStageAudio(stageHanzi);
-      const scrollCount = Math.min(stage.scrollPositions.length, stageHanzi.length);
-      scrolls = stage.scrollPositions.slice(0, scrollCount).map((pos, i) => {
-        const vocab = stageHanzi[i];
-        return {
-          x: pos.x, y: pos.py,
-          id: vocab.id, hanzi: vocab.hanzi, pinyin: vocab.pinyin, english: vocab.english,
-          collected: false, isReview: false,
-        };
-      });
-    }
-
-    // Assign shields: endless = always, normal = stage > 1
-    stage.enemies.forEach(e => {
-      if (isEndless || stageNum > 1) {
-        const skillIdx = Math.floor(Math.random() * 4);
-        e.shieldSkillIdx = skillIdx;
-        e.shieldVocab = skills[skillIdx].vocab;
-        e.shieldElement = skills[skillIdx].element;
-        e.shieldActive = true;
-        e.shieldCooldown = 0;
-      } else {
-        e.shieldActive = false;
-      }
-
-      // Nemesis: shield word is one the learner has actively struggled with in Visions.
-      // Criteria: reading ease < 2.0 after ≥ 3 reviews, OR confused with another word ≥ 2 times.
-      // Nemesis enemies show a red aura and award a bonus when defeated.
-      e.isNemesis = false;
-      if (e.shieldVocab && srsMap) {
-        const entry = srsMap[e.shieldVocab.id];
-        if (entry) {
-          const rec = entry.reading;
-          const hasLowEase = rec && rec.repetitions >= 3 && rec.easeFactor < 2.0;
-          const hasConfusion = entry.confusedWith &&
-            Object.values(entry.confusedWith).some(count => count >= 2);
-          e.isNemesis = !!(hasLowEase || hasConfusion);
-        }
-      }
-    });
-
-    // Assign skills to environmental hazards
-    if (stage.hazards) {
-      stage.hazards.forEach(h => {
-        const skillIdx = Math.floor(Math.random() * 4);
-        h.skillIdx = skillIdx;
-        h.vocab = skills[skillIdx].vocab;
-        h.element = skills[skillIdx].element;
-      });
-    }
-
-    // Calculate mastery-based cooldowns for each skill
-    const skillsWithMastery = skills.map(sk => {
-      const entry = srsMap[sk.vocab.id];
-      const masteryStars = getDisplayMastery(entry);
-      const recCard = getSkillCard(entry, 'reading');
-      const reps = recCard.repetitions || 0;
-      const baseCooldown = 90;
-      const masteryBonus = Math.min(50, reps * 10);
-      return {
-        ...sk,
-        cooldown: 0,
-        masteryStars,
-        baseCooldown: baseCooldown - masteryBonus,
-      };
-    });
-
-    sRef.current = {
-      px: 60, py: getGroundY(60, stage.heightmap) - 44, pvx: 0, pvy: 0, pw: 28, ph: 44,
-      facing: 1, grounded: false,
-      canDoubleJump: true,
-      camX: 0, hp: 5, maxHP: 5, iframes: 0,
-      scrolls, enemies: stage.enemies, hazards: stage.hazards || [], skillProjectiles: [],
-      collected: [], passed: new Set(), frame: 0, stageComplete: false, pendingVocab: [],
-      stageW: stage.stageW,
-      heightmap: stage.heightmap,
-      skills: skillsWithMastery,
-      chargingSkill: null, chargeStart: 0, chargeLevel: 0,
-      combo: 0, maxCombo: 0, comboTimer: 0,
-      wrongPenaltyCooldown: 0,
-      voiceFeedback: null,
-      // Animation
-      animState: 'idle', animFrame: 0, attackTimer: 0,
-      // Enemy projectiles
-      enemyProjectiles: [],
-      // Endless mode tracking
-      isEndless,
-      isReverseStage: !isEndless && stageNum >= 8 && stageNum % 4 === 0,
-      endlessWave: waveNum || 1,
-      enemiesKilled: 0,
-      totalEnemyCount: stage.enemies.length, // original spawn count (doesn't shrink as enemies die)
-      isLongStage: stage.isLongStage || false,
-      isDoubleJumping: false,
-      // Chinese Master encounter
-      masterEncounter: null, masterEncounterTriggered: false, masterSkillPressed: null,
-      // Theme index for music
-      themeIdx: stage.themeIdx,
-      // Dynamic weather events (atmospheric intensity surges)
-      weatherEvent: null, weatherNextAt: 600 + Math.floor(Math.random() * 600), // first event at 10-20s
-      // Stage intro card (cinematic 2s overlay)
-      stageIntro: true, stageIntroFade: 0, // tap-to-start flag + fade-out counter
-      // Slow-motion & cinematic systems
-      slowMo: 1.0, slowMoTimer: 0, _slowAccum: 0,
-      // Death sequence
-      deathSequence: false, deathFrame: 0,
-      // Victory sequence
-      victoryTimer: -1,
-    };
-    // Reset touch/joystick state so stale input from the previous stage doesn't carry over
-    touchRef.current = { left: false, right: false, jump: false, skills: [false, false, false, false] };
-    joystickRef.current = { active: false, startX: 0, startY: 0, currentX: 0, currentY: 0, jumpTriggered: false };
-    setPlayerHP(5);
-    setScrollBanners([]);
-    setDialogueCapture(null);
-    camera.reset();
-    // Track stats: increment games played
-    setGameStats(prev => ({ ...prev, gamesPlayed: (prev.gamesPlayed || 0) + 1 }));
-    playTimeRef.current.lastTick = Date.now();
-    // Start from black and fade in for smooth transition
-    screenFade.alpha = 1;
-    screenFade.targetAlpha = 0;
-    screenFade.speed = 0.04;
-    screenFade.color = '#000';
-    screenFade.callback = null;
-    // Tutorial hints for early stages
-    setTutorialHint(null); // clear any lingering hint
-    if (stageNum === 1 && !tutorialShown.current.controls) {
-      tutorialShown.current.controls = true;
-      const hint = isMobile
-        ? 'Swipe left/right to move \u2022 Swipe up to jump \u2022 Collect scrolls to learn new words'
-        : 'Arrow keys to move \u2022 Space to jump \u2022 Collect scrolls to learn new words';
-      setTimeout(() => setTutorialHint(hint), 2000);
-      setTimeout(() => setTutorialHint(null), 9000);
-    }
-    if (stageNum === 2 && !tutorialShown.current.shields) {
-      tutorialShown.current.shields = true;
-      const hint = isMobile
-        ? 'Enemies have shields! Tap the matching skill, or hold 🎤 and say the word in Chinese to shatter it'
-        : 'Enemies have shields! Press the matching skill, or hold 🎤 and say the word in Chinese to shatter it';
-      setTimeout(() => setTutorialHint(hint), 2500);
-      setTimeout(() => setTutorialHint(null), 10000);
-    }
-    if (stageNum === 3 && !tutorialShown.current.battleCries) {
-      tutorialShown.current.battleCries = true;
-      setTimeout(() => setTutorialHint('Enemies shout phrases in battle! Read what they say, then defeat them — their last phrase is saved to your collection.'), 3000);
-      setTimeout(() => setTutorialHint(null), 10000);
-    }
-  }, [stageNum, srsMap, isEndless, hskLevels]);
-
-  // ============================================================
-  // KEYBOARD INPUT
-  // ============================================================
-  useEffect(() => {
-    const kd = (e) => {
-      if (!musicEngine.initialized) musicEngine.init();
-      keysRef.current[e.code] = true;
-      const s = sRef.current;
-      if (!s || s.stageComplete) return;
-
-      // Dismiss stage intro on any key press
-      if (s.stageIntro) { s.stageIntro = false; s.stageIntroFade = 30; return; }
-
-      // Skill charging START (keys 1-4)
-      if (['Digit1', 'Digit2', 'Digit3', 'Digit4'].includes(e.code)) {
-        const idx = parseInt(e.code.replace('Digit', '')) - 1;
-        // During master encounter: skill key = answer
-        if (s.masterEncounter && s.masterEncounter.phase === 'testing') {
-          s.masterSkillPressed = idx;
-          return;
-        }
-        if (s.skills[idx] && s.skills[idx].cooldown <= 0 && s.chargingSkill === null) {
-          s.chargingSkill = idx;
-          s.chargeStart = Date.now();
-          s.chargeLevel = 0;
-          setChargingSkillIdx(idx);
-        }
-      }
-
-      // Voice push-to-talk (V key) — hold to speak
-      if (e.code === 'KeyV' && !e.repeat) {
-        startVoiceRecognition();
-        playSound('scroll_collect');
-      }
-    };
-    const ku = (e) => {
-      keysRef.current[e.code] = false;
-      // Voice push-to-talk release
-      if (e.code === 'KeyV') {
-        stopVoiceRecognition();
-      }
-      const s = sRef.current;
-
-      // Skill RELEASE - fire the charged projectile (skip during master encounter)
-      if (['Digit1', 'Digit2', 'Digit3', 'Digit4'].includes(e.code) && s && !s.stageComplete && !s.masterEncounter) {
-        const idx = parseInt(e.code.replace('Digit', '')) - 1;
-        if (s.chargingSkill === idx && s.skills[idx]) {
-          const skill = s.skills[idx];
-          const chargeTime = Date.now() - s.chargeStart;
-
-          // Charge levels: 0-200ms = level 1, 200-600ms = level 2, 600ms+ = level 3
-          let chargeLevel = 1;
-          let size = 1;
-          let damage = 2;
-          let speed = 8;
-
-          if (chargeTime > 600) {
-            chargeLevel = 3;
-            size = 2.0;
-            damage = 6;
-            speed = 10;
-          } else if (chargeTime > 200) {
-            chargeLevel = 2;
-            size = 1.4;
-            damage = 4;
-            speed = 9;
-          }
-
-          const newProjs = spawnElementSkill(s, skill, idx, chargeLevel, size, damage, speed, _handleEnemyKillRef);
-          newProjs.forEach(p => s.skillProjectiles.push(p));
-          // Mastery-based cooldown: mastered skills recover faster
-          const baseCd = s.skills[idx].baseCooldown || SKILL_COOLDOWN;
-          s.skills[idx].cooldown = baseCd + (chargeLevel - 1) * 10;  // Higher charge = longer cooldown
-          playSound(`skill_${skill.element.id}`);
-          s.chargingSkill = null;
-          s.chargeStart = 0;
-          s.attackTimer = 15;
-          setChargingSkillIdx(null);
-        }
-      }
-    };
-    window.addEventListener('keydown', kd);
-    window.addEventListener('keyup', ku);
-    return () => { window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); };
-  }, []);
-
-  // ============================================================
-  // ENEMY KILL HANDLER
-  // ============================================================
-  const handleEnemyKill = (e) => {
-    if (sRef.current) sRef.current.enemiesKilled = (sRef.current.enemiesKilled || 0) + 1;
-    const s = sRef.current;
-
-    // Nemesis bonus: track defeats and queue a brief canvas flash
-    if (e.isNemesis && s) {
-      s.nemesisKills = (s.nemesisKills || 0) + 1;
-      s.nemesisFlash = { timer: 110, word: e.shieldVocab?.hanzi || '' };
-    }
-
-    // Camera zoom + slow-mo on kill
-    const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
-    // Bigger zoom if this might be the last enemy (stage clear)
-    const remainingAlive = s ? s.enemies.filter(en => en !== e && en.hp > 0 && !en.dying).length : 1;
-    if (remainingAlive === 0) {
-      camera.focusOn(cx, cy, 1.15, 60, 0.06);
-      if (s && _slowMoEnabled) { s.slowMo = 0.3; s.slowMoTimer = 30; }
-    } else {
-      camera.focusOn(cx, cy, 1.08, 20, 0.08);
-      if (s && _slowMoEnabled) { s.slowMo = 0.5; s.slowMoTimer = 15; }
-    }
-
-    if (e.dlg && e.type !== 5 && !(s && s.masterEncounter)) {
-      // Persist encountered dialogue for Battle Cries collection
-      // Check newness BEFORE updating the collection so the popup label is accurate
-      setEncounteredDialogues(prev => {
-        const alreadyKnown = prev.some(d => d.hanzi === e.dlg.hanzi);
-        setDialogueCapture({
-          hanzi: e.dlg.hanzi, pinyin: e.dlg.pinyin, english: e.dlg.english,
-          key: Date.now(), isNew: !alreadyKnown,
-        });
-        if (alreadyKnown) return prev;
-        const next = [...prev, { hanzi: e.dlg.hanzi, pinyin: e.dlg.pinyin, english: e.dlg.english }];
-        // Update localStorage so saveGame preserves it
-        try {
-          const raw = localStorage.getItem(SAVE_KEY);
-          if (raw) {
-            const save = JSON.parse(raw);
-            save.encounteredDialogues = next;
-            localStorage.setItem(SAVE_KEY, JSON.stringify(save));
-          }
-        } catch (_) {}
-        return next;
-      });
-    }
-  };
-  _handleEnemyKillRef = handleEnemyKill;
-
-  // ============================================================
-  // APPLY ELEMENTAL STATUS EFFECT
-  // ============================================================
-  const applyStatusEffect = (e, elementId) => {
-    switch (elementId) {
-      case 'fire':
-        e.burning = STATUS_EFFECTS.burning.duration;
-        e.burnTick = STATUS_EFFECTS.burning.tickInterval;
-        break;
-      case 'ice':
-        e.frozen = STATUS_EFFECTS.frozen.duration;
-        break;
-      case 'lightning':
-        e.electrified = STATUS_EFFECTS.electrified.duration;
-        e.ticTick = STATUS_EFFECTS.electrified.ticInterval;
-        e.ticOffset = { x: 0, y: 0 };  // For random twitches
-        break;
-      case 'stone':
-        e.stunned = STATUS_EFFECTS.stunned.duration;
-        break;
-    }
-  };
 
   // Desktop canvas ResizeObserver — keeps canvas pixel buffer in sync with actual rendered wrapper size
-  useEffect(() => {
-    if (isMobile || gameState !== 'playing') return;
-    const wrapper = canvasWrapperRef.current;
-    if (!wrapper) return;
-    const dpr = window.devicePixelRatio || 1;
-    const sync = () => {
-      const w = wrapper.offsetWidth;
-      const h = wrapper.offsetHeight;
-      if (!w || !h) return;
-      const newDs = w / BASE_W;
-      desktopScaleRef.current = newDs;
-      const canvas = canvasRef.current;
-      if (canvas) {
-        canvas.width = Math.round(w * dpr);
-        canvas.height = Math.round(h * dpr);
-        const ctx = canvasCtxRef.current;
-        if (ctx) ctx.setTransform(dpr * newDs, 0, 0, dpr * newDs, 0, 0);
-      }
-    };
-    sync();
-    const obs = new ResizeObserver(sync);
-    obs.observe(wrapper);
-    return () => obs.disconnect();
-  }, [gameState, isMobile]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ============================================================
-  // GAME LOOP
-  // ============================================================
-  useEffect(() => {
-    if (gameState !== 'playing') return;
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const dpr = window.devicePixelRatio || 1;
-    const ctx = canvas.getContext('2d');
-    canvasCtxRef.current = ctx; // stored so ResizeObserver can re-apply setTransform on window resize
-    // Initial DPI setup — desktop uses extra scale for crisp rendering at larger CSS size
-    const ds = isMobileRef.current ? 1 : desktopScaleRef.current;
-    canvas.width = W * dpr * ds;
-    canvas.height = H * dpr * ds;
-    ctx.setTransform(dpr * ds, 0, 0, dpr * ds, 0, 0);
-    let _prevW = W;
-    if (!stageDataRef.current) return;
-
-    // Abort flag — prevents stale loops from running after cleanup
-    let aborted = false;
-
-    // 60fps cap — prevents game running 2-3× fast on high-refresh desktop monitors
-    // Mobile is typically 60Hz already so this is effectively a no-op there
-    let _lastFrameTime = 0;
-    const FRAME_MIN_MS = 1000 / 62; // ~16.1ms — slightly generous to avoid skipping 60Hz frames
-
-    // Helper: schedule next frame only if loop hasn't been torn down
-    const scheduleNext = () => { if (!aborted) rafRef.current = requestAnimationFrame(loop); };
-
-    const loop = (timestamp) => {
-      if (aborted) return;
-      // Skip frame if called too soon (high-refresh monitor)
-      if (timestamp - _lastFrameTime < FRAME_MIN_MS) { scheduleNext(); return; }
-      _lastFrameTime = timestamp;
-
-      const s = sRef.current;
-      if (!s || gameStateRef.current !== 'playing') { scheduleNext(); return; }
-      // Read stage from ref each frame so endless wave transitions pick up new stages
-      const stage = stageDataRef.current;
-      if (!stage) { scheduleNext(); return; }
-      try {
-      // Re-sync canvas if W changed (fullscreen toggle / resize)
-      if (W !== _prevW) {
-        const ds2 = isMobileRef.current ? 1 : desktopScaleRef.current;
-        canvas.width = W * dpr * ds2;
-        canvas.height = H * dpr * ds2;
-        ctx.setTransform(dpr * ds2, 0, 0, dpr * ds2, 0, 0);
-        _prevW = W;
-      }
-
-      // === SLOW-MO + HITSTOP ===
-      // Slow-mo timer ramp-back
-      if (s.slowMoTimer > 0) {
-        s.slowMoTimer--;
-        if (s.slowMoTimer <= 0) s.slowMo = 1.0;
-      } else if (s.slowMo < 0.99) {
-        s.slowMo += (1.0 - s.slowMo) * 0.05;
-        if (s.slowMo > 0.99) s.slowMo = 1.0;
-      }
-
-      // Slow-mo accumulator — skip logic frames when slowed
-      s._slowAccum = (s._slowAccum || 0) + (s.slowMo || 1);
-      const shouldUpdateLogic = s._slowAccum >= 1;
-      if (shouldUpdateLogic) s._slowAccum -= 1;
-
-      // Hitstop: freeze game logic but still render
-      const inHitstop = hitstop.update();
-      if (!inHitstop && shouldUpdateLogic) {
-        s.frame++;
-      }
-
-      // Death sequence frame always advances (real-time, not slowed)
-      if (s.deathSequence) s.deathFrame++;
-
-      // Update player position ref for shield rendering (faces player)
-      _playerPosRef = { x: s.px + s.pw / 2, y: s.py + s.ph / 2 };
-
-      const k = keysRef.current;
-      const touch = touchRef.current;
-
-      // Stage intro card countdown
-      // stageIntro is now tap-to-dismiss (no countdown)
-
-      if (!s.stageComplete && !inHitstop) {
-        // Freeze player during Chinese Master encounter or stage intro
-        if (s.masterEncounter) {
-          s.pvx = 0;
-        } else if (s.stageIntro) {
-          s.pvx = 0; s.pvy = 0;
-        } else {
-        // Movement (keyboard + touch)
-        const left = k.ArrowLeft || k.KeyA || touch.left;
-        const right = k.ArrowRight || k.KeyD || touch.right;
-        if (left) { s.pvx = -3.2; s.facing = -1; }
-        else if (right) { s.pvx = 3.2; s.facing = 1; }
-        else s.pvx = 0;
-
-        // === DOUBLE JUMP MECHANIC ===
-        const jumpK = k.ArrowUp || k.KeyW;
-        const jumpPressed = jumpK && !s.jumpHeld;  // Only trigger on key press, not hold
-        s.jumpHeld = jumpK;
-
-        if (jumpPressed) {
-          if (s.grounded) {
-            // First jump from ground
-            s.pvy = -10;
-            s.grounded = false;
-            s.canDoubleJump = true;  // Enable double jump after first jump
-            playSound('jump');
-          } else if (s.canDoubleJump) {
-            // Double jump in mid-air
-            s.pvy = -9;  // Slightly weaker than first jump
-            s.canDoubleJump = false;
-            s.isDoubleJumping = true;
-            playSound('jump');
-            // Visual feedback: small puff particles
-            for (let i = 0; i < 6; i++) {
-              particles.spawn('dust', s.px + s.pw / 2, s.py + s.ph, {
-                vx: (Math.random() - 0.5) * 3,
-                vy: Math.random() * 2,
-              });
-            }
-          }
-        }
-        } // end else (not masterEncounter) — movement freeze
-
-        // Update moving platforms
-        for (const p of stage.platforms) {
-          if (p.moving) {
-            p.x = p.originX + Math.sin(s.frame * p.moveSpeed + p.movePhase) * p.amplitude;
-          }
-          // Crumble platform timer
-          if (p.crumble && p.crumbleTimer >= 0) {
-            p.crumbleTimer++;
-            p.shakeOffset = p.crumbleTimer < 45 ? (Math.random() - 0.5) * 3 : 0;
-            if (p.crumbleTimer > 50) {
-              p.fallen = true;  // Mark as fallen — skip in collision & draw
-              p.y = 9999;
-            }
-          }
-        }
-
-        const wasGrounded = s.grounded;
-        const wasOnPlatform = s.onPlatform;
-        const prevFeetY = s.py + s.ph;  // Player feet BEFORE movement
-        s.pvy += 0.5; s.px += s.pvx; s.py += s.pvy; s.grounded = false; s.onPlatform = false;
-
-        // If player was walking on terrain (not platform, not jumping), snap to terrain surface
-        if (wasGrounded && !wasOnPlatform && s.pvy >= 0 && s.pvy <= 1.5) {
-          const walkGroundY = getGroundY(s.px + s.pw / 2, s.heightmap);
-          s.py = walkGroundY - s.ph; s.pvy = 0; s.grounded = true; s.canDoubleJump = true; s.isDoubleJumping = false;
-        }
-
-        for (const p of stage.platforms) {
-          if (p.fallen || p.type === 'ground') continue; // Skip legacy ground platform — terrain uses heightmap
-          // Horizontal overlap check (shared by all platform types)
-          if (s.px + s.pw <= p.x || s.px >= p.x + p.w) continue;
-          const feetY = s.py + s.ph;
-          // All platforms: land from above only (player can jump through from below)
-          if (s.pvy >= 0 && prevFeetY <= p.y + 6 && feetY >= p.y) {
-            s.py = p.y - s.ph; s.pvy = 0; s.grounded = true; s.onPlatform = true;
-            s.canDoubleJump = true; s.isDoubleJumping = false;
-            // Trigger crumble on landing
-            if (p.crumble && p.crumbleTimer < 0) p.crumbleTimer = 0;
-          }
-        }
-        // Moving platform carry — apply AFTER collision resolution
-        if (s.grounded) {
-          for (const p of stage.platforms) {
-            if (!p.moving || p.fallen) continue;
-            if (s.px + s.pw > p.x && s.px < p.x + p.w && Math.abs((s.py + s.ph) - p.y) < 3) {
-              const prevX = p.originX + Math.sin((s.frame - 1) * p.moveSpeed + p.movePhase) * p.amplitude;
-              const currX = p.originX + Math.sin(s.frame * p.moveSpeed + p.movePhase) * p.amplitude;
-              s.px += currX - prevX;
-            }
-          }
-        }
-        // Ground collision for falling player (landing from jump/air)
-        const _playerGroundY = getGroundY(s.px + s.pw / 2, s.heightmap);
-        if (!s.onPlatform && !s.grounded && s.py + s.ph >= _playerGroundY && s.pvy >= 0) {
-          s.py = _playerGroundY - s.ph; s.pvy = 0; s.grounded = true; s.canDoubleJump = true; s.isDoubleJumping = false;
-        }
-        if (s.px < 0) s.px = 0;
-        if (s.px > s.stageW - s.pw) s.px = s.stageW - s.pw;
-        if (s.py > H + 50) { s.px = 60; s.py = getGroundY(60, s.heightmap) - s.ph; s.pvy = 0; s.hp--; setPlayerHP(s.hp); playSound('damage'); }
-
-        if (s.iframes > 0) s.iframes--;
-        if (s.attackTimer > 0) s.attackTimer--;
-
-        // Animation state machine
-        let newAnim = 'idle';
-        if (s.masterEncounter) newAnim = 'idle'; // freeze pose during last stand
-        else if (s.iframes > 0 && s.iframes > 45) newAnim = 'hurt';
-        else if (s.attackTimer > 0) newAnim = 'attack';
-        else if (!s.grounded && s.pvy < -1) {
-          if (s.isDoubleJumping) newAnim = 'double_jump';
-          else if (s.pvx * s.facing < -1) newAnim = 'jump_backward';
-          else if (Math.abs(s.pvx) > 1) newAnim = 'jump_forward';
-          else newAnim = 'jump';
-        }
-        else if (!s.grounded && s.pvy > 1) newAnim = 'fall';
-        else if (Math.abs(s.pvx) > 0.5 && s.grounded) newAnim = 'run';
-        if (newAnim !== s.animState) { s.animState = newAnim; s.animFrame = 0; }
-        s.animFrame++;
-
-        // Skill cooldowns
-        s.skills.forEach(sk => { if (sk.cooldown > 0) sk.cooldown--; });
-
-        // Wrong skill penalty cooldown
-        if (s.wrongPenaltyCooldown > 0) s.wrongPenaltyCooldown--;
-
-        // === LAST STAND — knowledge test at 1HP, once per game ===
-        if (!masterUsedThisGame.current && !s.masterEncounter && !s.stageComplete && !s.deathSequence
-            && s.hp === 1 && s.iframes === 0) {
-          masterUsedThisGame.current = true;
-          setScrollBanners([]);
-          setDialogueCapture(null);
-          if (dialogueTimeoutRef.current) { clearTimeout(dialogueTimeoutRef.current); dialogueTimeoutRef.current = null; }
-          s.slowMo = 0.1; s.slowMoTimer = 60;
-          screenShake.add(8, 15);
-          playSound('damage');
-          s.masterEncounter = {
-            phase: 'intro', timer: 0,
-            currentIdx: 0, questionTimer: 0, results: [],
-            success: null,
-          };
-        }
-
-        // === LAST STAND — phase processing ===
-        if (s.masterEncounter) {
-          const ls = s.masterEncounter;
-          ls.timer++;
-          s.pvx = 0; s.pvy = 0; // freeze player
-
-          if (ls.phase === 'intro') {
-            if (ls.timer >= LAST_STAND.INTRO_FRAMES) {
-              ls.phase = 'testing'; ls.timer = 0;
-              ls.currentIdx = 0;
-              ls.questionTimer = LAST_STAND.QUIZ_TIME;
-            }
-          } else if (ls.phase === 'testing') {
-            ls.questionTimer--;
-
-            // Check skill button press
-            if (s.masterSkillPressed != null) {
-              const pressed = s.masterSkillPressed;
-              s.masterSkillPressed = null;
-              const correct = pressed === ls.currentIdx;
-              ls.results.push(correct);
-              if (correct) {
-                playSound('shield_break');
-                for (let i = 0; i < 8; i++) {
-                  particles.spawn('spark', s.px + s.pw / 2, s.py - 30, {
-                    vx: (Math.random() - 0.5) * 5, vy: -2 - Math.random() * 3,
-                    color: '#FFD700', life: 30, size: 2,
-                  });
-                }
-              } else {
-                playSound('damage');
-                screenShake.add(3, 6);
-              }
-              ls.currentIdx++;
-              if (ls.currentIdx >= 4) {
-                const correctCount = ls.results.filter(Boolean).length;
-                ls.success = correctCount >= LAST_STAND.MIN_CORRECT;
-                ls.phase = 'result'; ls.timer = 0;
-                if (ls.success) { playSound('victory'); screenShake.add(5, 8); }
-                else playSound('gameover');
-              } else {
-                ls.questionTimer = LAST_STAND.QUIZ_TIME;
-              }
-            }
-
-            // Voice input check
-            if (ls.phase === 'testing' && lastRecognizedWord) {
-              const spoken = lastRecognizedWord;
-              const alts = [...(lastRecognizedAlternatives || [])];
-              lastRecognizedWord = null; lastRecognizedAlternatives = [];
-              const target = s.skills[ls.currentIdx]?.vocab?.hanzi;
-              const targetPinyin = s.skills[ls.currentIdx]?.vocab?.pinyin;
-              const isMatch = target && (
-                spoken === target || alts.includes(target) ||
-                (targetPinyin && spoken.toLowerCase() === targetPinyin.toLowerCase().replace(/[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/g, c => 'aeiou'['āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ'.indexOf(c) >> 2])) ||
-                (typeof matchesVoiceInput === 'function' && matchesVoiceInput([spoken, ...alts], target))
-              );
-              if (isMatch) {
-                ls.results.push(true);
-                playSound('shield_break');
-                for (let i = 0; i < 8; i++) {
-                  particles.spawn('spark', s.px + s.pw / 2, s.py - 30, {
-                    vx: (Math.random() - 0.5) * 5, vy: -2 - Math.random() * 3,
-                    color: '#FFD700', life: 30, size: 2,
-                  });
-                }
-                ls.currentIdx++;
-                if (ls.currentIdx >= 4) {
-                  const correctCount = ls.results.filter(Boolean).length;
-                  ls.success = correctCount >= LAST_STAND.MIN_CORRECT;
-                  ls.phase = 'result'; ls.timer = 0;
-                  if (ls.success) { playSound('victory'); screenShake.add(5, 8); }
-                  else playSound('gameover');
-                } else {
-                  ls.questionTimer = LAST_STAND.QUIZ_TIME;
-                }
-              }
-            }
-
-            // Timeout — count as wrong
-            if (ls.phase === 'testing' && ls.questionTimer <= 0) {
-              ls.results.push(false);
-              playSound('damage');
-              ls.currentIdx++;
-              if (ls.currentIdx >= 4) {
-                const correctCount = ls.results.filter(Boolean).length;
-                ls.success = correctCount >= LAST_STAND.MIN_CORRECT;
-                ls.phase = 'result'; ls.timer = 0;
-                if (ls.success) playSound('victory');
-                else playSound('gameover');
-              } else {
-                ls.questionTimer = LAST_STAND.QUIZ_TIME;
-              }
-            }
-          } else if (ls.phase === 'result') {
-            // Healing particles on success
-            if (ls.success && ls.timer % 4 === 0 && ls.timer < 40) {
-              particles.spawn('spark', s.px + s.pw / 2, s.py + s.ph * 0.3, {
-                vx: (Math.random() - 0.5) * 3, vy: -1 - Math.random() * 2,
-                color: '#ff6666', life: 30, size: 2,
-              });
-            }
-            if (ls.timer === 1 && ls.success) {
-              s.hp = Math.min(s.maxHP, s.hp + LAST_STAND.HEAL_AMOUNT);
-              setPlayerHP(s.hp);
-              playSound('heal');
-            }
-            if (ls.timer >= LAST_STAND.RESULT_FRAMES) {
-              s.masterEncounter = null;
-              s.iframes = 90; // brief invincibility after last stand
-            }
-          }
-        }
-
-        // Game over — cinematic death sequence
-        if (s.hp <= 0 && !s.stageComplete && !s.masterEncounter) {
-          playSound('gameover');
-          s.stageComplete = true;
-          s.deathSequence = true;
-          s.deathFrame = 0;
-          s.slowMo = 0.25;
-          s.slowMoTimer = 999; // Don't auto-ramp back during death
-          camera.focusOn(s.px + s.pw / 2, s.py + s.ph / 2, 1.3, 150, 0.025);
-          screenShake.add(12, 20);
-        }
-
-        // ===== SCROLL COLLECTION (passive learning) =====
-        s.scrolls.forEach((sc, i) => {
-          // Dynamic collision based on scroll width (wider for longer hanzi)
-          const scrollW = Math.max(40, 24 + (sc.hanzi?.length || 1) * 18);
-          const scrollCenterX = sc.x + scrollW / 2;
-          const scrollCenterY = sc.y + 19;  // Half of scrollH (38/2)
-          if (!sc.collected && Math.abs(s.px + s.pw / 2 - scrollCenterX) < scrollW / 2 + 12 && Math.abs(s.py + s.ph / 2 - scrollCenterY) < 28) {
-            playSound('collect');
-            speakChinese(sc.hanzi, sc.id);  // Pronounce the word!
-            s.scrolls[i] = { ...sc, collected: true };
-            s.collected.push(sc);
-
-            // Buffer collected word — SRS only updates on stage completion
-            s.pendingVocab = s.pendingVocab || [];
-            if (!s.pendingVocab.some(v => v.id === sc.id)) {
-              s.pendingVocab.push(sc);
-            }
-
-            // Show banner — persists until replaced by next scroll pickup or stage end (suppress during master)
-            if (!s.masterEncounter) {
-              setScrollBanners([{ ...sc, isNew: !sc.isReview, id: Date.now() }]);
-            }
-
-            // ── Wave 1: Passive radical intro ──────────────────────────────────
-            // For brand-new words only: if the character contains a radical the
-            // player hasn't seen this session, briefly show a component card.
-            if (!sc.isReview) {
-              const radKeys = getRadicalsForChar(sc.hanzi);
-              const unseenKey = radKeys.find(k => !seenRadicalsRef.current.has(k));
-              if (unseenKey) {
-                seenRadicalsRef.current.add(unseenKey);
-                const def = RADICAL_DEFS[unseenKey];
-                // Prefer chars the player has already encountered (in srsMap); otherwise any example
-                const knownExamples = def.chars.filter(ch => ch !== sc.hanzi && (HANZI_TO_IDS[ch] || []).some(id => srsMapRef.current[id]));
-                const fallbackExamples = def.chars.filter(ch => ch !== sc.hanzi);
-                const examples = (knownExamples.length >= 2 ? knownExamples : fallbackExamples).slice(0, 3);
-                setRadicalCard({ key: unseenKey, def, examples, triggerChar: sc.hanzi, id: Date.now() });
-                setTimeout(() => setRadicalCard(null), 3000);
-              }
-            }
-            // ── end radical intro ───────────────────────────────────────────────
-
-            // Tutorial: after first scroll, explain skills
-            if (s.collected.length === 1 && !tutorialShown.current.skills) {
-              tutorialShown.current.skills = true;
-              const hint = isMobile
-                ? 'Tap skill buttons to attack — hold to charge for more damage and bigger blasts!'
-                : 'Press skill keys to attack — hold to charge for more damage and bigger blasts!';
-              setTimeout(() => setTutorialHint(hint), 1500);
-              setTimeout(() => setTutorialHint(null), 7500);
-            }
-          }
-        });
-
-        s.scrolls.forEach(sc => {
-          if (!sc.collected && s.px > sc.x + 80) s.passed.add(sc.id);
-          if (sc.collected) s.passed.delete(sc.id);
-        });
-
-        // ===== VOICE SHIELD BREAKING (push-to-talk) =====
-        // Process recognized speech against visible enemy shields
-        if (lastRecognizedWord) {
-          const spokenWord = lastRecognizedWord;
-          const alternatives = [...lastRecognizedAlternatives];
-          lastRecognizedWord = null;
-          lastRecognizedAlternatives = [];
-
-          let matchFound = false;
-          const screenLeft = s.camX;
-          const screenRight = s.camX + W;
-
-          s.enemies.forEach(e => {
-            if (e.hp > 0 && e.shieldActive && e.shieldVocab) {
-              const enemyLeft = e.x;
-              const enemyRight = e.x + e.w;
-              const isOnScreen = enemyRight > screenLeft && enemyLeft < screenRight;
-              if (!isOnScreen) return;
-
-              // Fuzzy match: check all alternatives against shield hanzi
-              if (matchesVoiceInput(alternatives, e.shieldVocab.hanzi)) {
-                matchFound = true;
-                // Break shield via voice!
-                e.shieldActive = false;
-                e.shieldCooldown = 600;  // 10 seconds
-                playSound('shield_break');
-                speakChinese(e.shieldVocab.hanzi, e.shieldVocab.id);  // Echo back the word
-
-                // === TALISMAN SHATTER EFFECT (voice) ===
-                const centerX = e.x + e.w / 2;
-                const centerY = e.y + e.h / 2;
-                const orbitAngle = s.frame * 0.015 + e.x * 0.01;
-                const orbitRadius = e.type === 5 ? 30 : 38;
-                const plateX = centerX + Math.cos(orbitAngle) * orbitRadius;
-                const plateY = centerY - 8 + Math.sin(orbitAngle) * orbitRadius * 0.35;
-
-                // Spawn shatter fragments (paper/wood pieces)
-                for (let i = 0; i < 6; i++) {
-                  particles.spawn('spark', plateX, plateY, {
-                    vx: (Math.random() - 0.5) * 7,
-                    vy: -2 - Math.random() * 4,
-                    color: '#f5e6d3',
-                    life: 35 + Math.random() * 15,
-                  });
-                }
-
-                // Golden voice match burst
-                for (let i = 0; i < 8; i++) {
-                  particles.spawn('spark', plateX, plateY, {
-                    vx: (Math.random() - 0.5) * 6,
-                    vy: (Math.random() - 0.5) * 6,
-                    color: '#ffdd00',
-                    life: 40,
-                  });
-                }
-
-                // Show voice feedback indicator
-                s.voiceFeedback = { word: spokenWord, timer: 60, success: true };
-
-                // For swarms, also deal damage since they only have 1 HP
-                if (e.type === 5) {
-                  e.hp = 0;
-                  if (!e.dying) { e.dying = true; e.deathTimer = 45; _handleEnemyKillRef(e); }
-                }
-              }
-            }
-          });
-
-          // If no match on visible enemies, show missed feedback
-          if (!matchFound) {
-            s.voiceFeedback = { word: spokenWord, timer: 60, success: false };
-          }
-        }
-
-        // Decay voice feedback timer
-        if (s.voiceFeedback && s.voiceFeedback.timer > 0) {
-          s.voiceFeedback.timer--;
-        }
-
-        // ===== ENEMY AI ===== (skipped during master encounter or stage intro)
-        if (!s.masterEncounter && !s.stageIntro) {
-        // Remove fully-dead enemies (death animation complete)
-        s.enemies = s.enemies.filter(e => !(e.dying && e.deathTimer <= 0));
-
-        s.enemies.forEach(e => {
-          // Death animation processing (3-phase: flash → dissolve → burst)
-          if (e.dying) {
-            e.deathTimer--;
-            // Phase 1 start: initial impact particles
-            if (!e.deathParticlesSpawned) {
-              e.deathParticlesSpawned = true;
-              const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
-              for (let i = 0; i < 10; i++) {
-                particles.spawn('ink_splash', cx, cy, {
-                  vx: (Math.random() - 0.5) * 6, vy: (Math.random() - 0.5) * 6 - 2,
-                  color: ENEMY_TYPES[e.type]?.colors?.robe || '#555', size: 4 + Math.random() * 4,
-                });
-              }
-            }
-            // Phase 3 trigger: final explosion burst at frame 15
-            if (e.deathTimer === 15) {
-              const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
-              spawnExplosion(cx, cy, ENEMY_TYPES[e.type]?.colors?.robe || '#555', 0.8);
-            }
-            // Dying enemies still need gravity so they don't float
-            if (e.type !== 5) {
-              e.vy += 0.4;
-              e.y += e.vy;
-              const _eDeathGroundY = getGroundY(e.x + e.w / 2, stage.heightmap);
-              if (e.y + e.h > _eDeathGroundY) { e.y = _eDeathGroundY - e.h; e.vy = 0; }
-            }
-            return; // Skip AI while dying
-          }
-          if (e.hp <= 0) return;
-
-          // Attack cooldown tick
-          if (e.attackCooldown > 0) e.attackCooldown--;
-
-          // ===== STATUS EFFECT PROCESSING =====
-          // Burning (fire) - damage over time
-          if (e.burning > 0) {
-            e.burning--;
-            e.burnTick--;
-            if (e.burnTick <= 0) {
-              e.hp -= STATUS_EFFECTS.burning.damage;
-              e.burnTick = STATUS_EFFECTS.burning.tickInterval;
-              // Fire particle
-              particles.spawn('spark', e.x + e.w / 2 + (Math.random() - 0.5) * e.w, e.y + Math.random() * e.h, {
-                vx: (Math.random() - 0.5) * 2,
-                vy: -2 - Math.random() * 2,
-                color: STATUS_EFFECTS.burning.particleColor,
-              });
-              if (e.hp <= 0 && !e.dying) { e.dying = true; e.deathTimer = 45; _handleEnemyKillRef(e); }
-            }
-          }
-
-          // Frozen (ice) - slow down movement
-          if (e.frozen > 0) {
-            e.frozen--;
-            // Spawn ice crystal particles occasionally
-            if (Math.random() < 0.1) {
-              particles.spawn('dust', e.x + Math.random() * e.w, e.y + Math.random() * e.h, {
-                color: STATUS_EFFECTS.frozen.particleColor,
-              });
-            }
-          }
-
-          // Stunned (stone) - completely stop movement
-          if (e.stunned > 0) {
-            e.stunned--;
-            // Stone dust particles
-            if (Math.random() < 0.05) {
-              particles.spawn('dust', e.x + Math.random() * e.w, e.y + e.h, {
-                color: STATUS_EFFECTS.stunned.particleColor,
-              });
-            }
-          }
-
-          // Electrified (lightning) - random twitches
-          if (e.electrified > 0) {
-            e.electrified--;
-            e.ticTick--;
-            if (e.ticTick <= 0) {
-              e.ticTick = STATUS_EFFECTS.electrified.ticInterval;
-              // Random twitch offset
-              e.ticOffset = {
-                x: (Math.random() - 0.5) * 8,
-                y: (Math.random() - 0.5) * 4,
-              };
-              // Electric spark
-              particles.spawn('spark', e.x + e.w / 2, e.y + e.h / 2, {
-                vx: (Math.random() - 0.5) * 4,
-                vy: (Math.random() - 0.5) * 4,
-                color: STATUS_EFFECTS.electrified.particleColor,
-              });
-            } else if (e.ticTick > STATUS_EFFECTS.electrified.ticInterval - 5) {
-              // Reset twitch after 5 frames
-            } else {
-              e.ticOffset = { x: 0, y: 0 };
-            }
-          } else {
-            e.ticOffset = { x: 0, y: 0 };
-          }
-
-          // Skip AI if stunned
-          if (e.stunned > 0) {
-            // Still apply gravity for stunned enemies
-            if (e.type !== 5) {
-              e.vy += 0.4;
-              e.y += e.vy;
-              let stunnedOnPlat = false;
-              for (const p of stage.platforms) {
-                if (p.fallen || p.type === 'ground') continue; // Skip legacy ground platform
-                if (e.x + e.w > p.x && e.x < p.x + p.w &&
-                    e.y + e.h > p.y && e.y + e.h < p.y + p.h + e.vy + 5 && e.vy >= 0) {
-                  e.y = p.y - e.h;
-                  e.vy = 0;
-                  stunnedOnPlat = true;
-                  break;
-                }
-              }
-              // Terrain ground collision for stunned enemies (prevents falling through ground)
-              if (!stunnedOnPlat) {
-                const stunnedGroundY = getGroundY(e.x + e.w / 2, stage.heightmap);
-                if (e.y + e.h >= stunnedGroundY && e.vy >= 0) {
-                  e.y = stunnedGroundY - e.h; e.vy = 0;
-                }
-              }
-            }
-            return;  // Skip all movement/AI
-          }
-
-          // Calculate movement speed multiplier from status effects
-          const speedMult = e.frozen > 0 ? STATUS_EFFECTS.frozen.speedMult : 1;
-
-          // ===== ENEMY DUEL BEHAVIOR =====
-          if (e.duel && e.duel.phase === 'fighting') {
-            e.duel.timer++;
-            const partner = s.enemies.find(p => p.id === e.duel.partnerId);
-            if (!partner || partner.hp <= 0 || partner.dying) {
-              // Partner died (from player?) — duel is over, winner becomes normal
-              e.duel = null;
-              e.state = 'idle'; e.stateTimer = 60;
-            } else {
-              // Face partner
-              e.dir = partner.x > e.x ? 1 : -1;
-              // Animate: lunge toward partner every ~90 frames
-              const phase = e.duel.timer % 90;
-              if (phase < 15) {
-                // Lunge forward
-                e.x += e.dir * 1.2;
-              } else if (phase === 15) {
-                // "Attack" — spawn clash particles
-                const cx = (e.x + e.w / 2 + partner.x + partner.w / 2) / 2;
-                const cy = e.y + e.h / 2;
-                particles.spawn('spark', cx, cy, { vx: (Math.random() - 0.5) * 4, vy: -2, color: '#FFD700', life: 20, size: 2 });
-                playSound('shield_deflect');
-              } else if (phase < 30) {
-                // Pull back
-                e.x -= e.dir * 0.8;
-              }
-              // Swap dialogues periodically
-              if (e.duel.timer % 180 === 0) {
-                e.dlg = ENEMY_DIALOGUES[Math.floor(Math.random() * ENEMY_DIALOGUES.length)];
-                e.showDlg = true; e.dlgDuration = 150;
-              }
-              // When player approaches, the duel ends — loser "dies", winner faces player
-              const playerDist = Math.abs(s.px + s.pw / 2 - (e.x + e.w / 2));
-              if (playerDist < 180 && e.duel.role === 'left') {
-                // Left enemy loses the duel (partner wins)
-                e.hp = 0; e.dying = true; e.deathTimer = 45;
-                // Particles
-                const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
-                for (let i = 0; i < 6; i++) {
-                  particles.spawn('ink_splash', cx, cy, { vx: (Math.random() - 0.5) * 5, vy: -2 - Math.random() * 3, color: '#555', size: 3 });
-                }
-                if (partner.duel) {
-                  partner.duel = null;
-                  partner.state = 'alert'; partner.stateTimer = 30;
-                  partner.hp = Math.ceil(partner.maxHP * 0.7); // Winner is slightly weakened
-                }
-              }
-              return; // Skip normal AI while dueling
-            }
-          }
-
-          // Shield cooldown
-          if (!e.shieldActive && e.shieldCooldown > 0) {
-            e.shieldCooldown--;
-            if (e.shieldCooldown <= 0) {
-              // Regenerate shield with random skill
-              const skillIdx = Math.floor(Math.random() * 4);
-              e.shieldSkillIdx = skillIdx;
-              e.shieldVocab = s.skills[skillIdx].vocab;
-              e.shieldElement = s.skills[skillIdx].element;
-              e.shieldActive = true;
-            }
-          }
-
-          // Swarm buzz
-          if (e.type === 5) {
-            e.swarmBuzzTimer--;
-            if (e.swarmBuzzTimer <= 0 && Math.abs(s.px - e.x) < 200) {
-              playSound('skill_stone'); // Reuse as buzz
-              e.swarmBuzzTimer = 90;
-            }
-          }
-
-          // State machine (with attack system)
-          e.stateTimer--;
-          const dx = s.px - e.x;
-          const ady = Math.abs(s.py - e.y);
-          const atkCfg = ENEMY_ATTACKS[ENEMY_TYPES[e.type]?.name];
-
-          if (e.attackState === 'telegraph') {
-            e.attackTimer--;
-            e.dir = dx > 0 ? 1 : -1;
-            if (e.attackTimer <= 0) { e.attackState = 'attacking'; e.attackTimer = atkCfg.attack; e.attackHitDealt = false; }
-          } else if (e.attackState === 'attacking') {
-            e.attackTimer--;
-            if (!e.attackHitDealt && e.attackTimer <= atkCfg.attack / 2) {
-              e.attackHitDealt = true;
-              if (atkCfg.projectile) {
-                const projType = ENEMY_TYPES[e.type]?.name === 'archer' ? 'arrow' : 'kunai';
-                s.enemyProjectiles.push({ x: e.x + e.w / 2, y: e.y + e.h / 2, vx: e.dir * atkCfg.projSpeed, damage: atkCfg.dmg, life: atkCfg.projLife, type: projType });
-                playSound('kunai_throw');
-              } else {
-                playSound('enemy_attack');
-                const hitDist = Math.abs((s.px + s.pw / 2) - (e.x + e.w / 2));
-                if (hitDist < atkCfg.range && ady < 50 && s.iframes === 0) {
-                  s.hp -= atkCfg.dmg; setPlayerHP(s.hp); s.iframes = 60;
-                  s.pvx = (s.px < e.x ? -6 : 6); s.pvy = -5;
-                  playSound('damage'); screenShake.add(6, 10);
-                  camera.focusOn(s.px + s.pw / 2, s.py + s.ph / 2, 1.05, 12, 0.1);
-                }
-              }
-            }
-            if (e.attackTimer <= 0) { e.attackState = 'recovery'; e.attackTimer = atkCfg.recovery; }
-          } else if (e.attackState === 'recovery') {
-            e.attackTimer--;
-            if (e.attackTimer <= 0) { e.attackState = null; e.attackCooldown = atkCfg.cd; e.state = 'chase'; e.stateTimer = 300; }
-          } else {
-            // Normal state machine (idle/alert/chase)
-            if (e.state === 'idle') {
-              if (Math.abs(dx) < e.alertRange && e.type !== 5) { e.state = 'alert'; e.stateTimer = 30; }
-              else if (e.stateTimer <= 0) { e.dir *= -1; e.stateTimer = 120 + Math.random() * 60; }
-            } else if (e.state === 'alert') {
-              if (e.stateTimer <= 0) { e.state = 'chase'; e.stateTimer = 300; }
-            } else if (e.state === 'chase') {
-              if (Math.abs(dx) > e.alertRange * 2.5 && e.stateTimer <= 0) {
-                // Only disengage if player is far AND timer expired
-                e.state = 'idle'; e.stateTimer = 60;
-              } else {
-                e.dir = dx > 0 ? 1 : -1;
-                // Renew chase timer while player is in range
-                if (Math.abs(dx) < e.alertRange * 1.5) { e.stateTimer = Math.max(e.stateTimer, 120); }
-                const effectiveRange = atkCfg ? (atkCfg.projectile ? atkCfg.range * 0.8 : atkCfg.range + 10) : 40;
-                if (atkCfg && Math.abs(dx) < effectiveRange && e.attackCooldown <= 0 && ady < 60) {
-                  e.attackState = 'telegraph'; e.attackTimer = atkCfg.telegraph;
-                } else {
-                  e.x += e.dir * e.chaseSpeed * speedMult;
-                }
-              }
-            }
-          }
-
-          // Patrol movement (only when in idle state, no attack active)
-          if (e.state === 'idle' && !e.attackState) {
-            e.x += e.dir * e.spd * 0.5 * speedMult;
-          }
-
-          // ===== ENEMY GRAVITY & PLATFORM PHYSICS =====
-          // Apply gravity (swarms float, others fall)
-          if (e.type !== 5) {
-            const ePrevFeetY = e.y + e.h;
-            e.vy += 0.4;  // Gravity
-            e.y += e.vy;
-
-            // Platform collision detection
-            let onPlatform = false;
-            for (const p of stage.platforms) {
-              if (p.fallen || p.type === 'ground') continue; // Skip legacy ground platform — terrain uses heightmap
-              if (e.x + e.w <= p.x || e.x >= p.x + p.w) continue;
-              if (e.vy >= 0 && ePrevFeetY <= p.y + 2 && e.y + e.h >= p.y) {
-                e.y = p.y - e.h;
-                e.vy = 0;
-                onPlatform = true;
-                // Carry enemy on moving platforms
-                if (p.moving) {
-                  const ePrevX = p.originX + Math.sin((s.frame - 1) * p.moveSpeed + p.movePhase) * p.amplitude;
-                  const eCurrX = p.originX + Math.sin(s.frame * p.moveSpeed + p.movePhase) * p.amplitude;
-                  e.x += eCurrX - ePrevX;
-                }
-                break;
-              }
-            }
-
-            // Terrain collision for ALL enemies not currently on a platform
-            const _eGroundY = getGroundY(e.x + e.w / 2, stage.heightmap);
-            if (!onPlatform) {
-              if (e.og) {
-                // Ground-spawned enemies: always lock to terrain (up AND down)
-                e.y = _eGroundY - e.h; e.vy = 0;
-              } else if (e.y + e.h >= _eGroundY && e.vy >= 0) {
-                // Platform-spawned enemies that fell off: land on terrain like normal physics
-                e.y = _eGroundY - e.h; e.vy = 0;
-              }
-            }
-          }
-
-          // Horizontal boundary constraints - always apply to keep enemies on their platforms
-          if (e.x < e.pL) { e.x = e.pL; e.dir = 1; }
-          if (e.x > e.pR) { e.x = e.pR; e.dir = -1; }
-
-          // Dialogue
-          if (e.dlgDuration > 0) e.dlgDuration--;
-          if (e.dlgDuration <= 0) e.showDlg = false;
-          if ((e.state === 'alert' || e.state === 'chase') && !e.showDlg && Math.random() < 0.008 && e.type !== 5) {
-            e.showDlg = true;
-            e.dlg = ENEMY_DIALOGUES[Math.floor(Math.random() * ENEMY_DIALOGUES.length)];
-            e.dlgDuration = 360;
-          }
-
-          // Contact with player (damage) — disabled during attack sequence (attacks handle their own damage)
-          const overlapping = s.px + s.pw > e.x && s.px < e.x + e.w && s.py + s.ph > e.y && s.py < e.y + e.h;
-          if (s.iframes === 0 && !e.attackState && overlapping) {
-            s.hp--; setPlayerHP(s.hp); s.iframes = 60; playSound('damage');
-            s.pvx = (s.px < e.x ? -6 : 6); s.pvy = -5;
-            // Enemy staggers back after dealing contact damage
-            e.attackCooldown = Math.max(e.attackCooldown || 0, 45);
-            e.state = 'idle'; e.stateTimer = 45;
-            e.x += (e.x < s.px ? -20 : 20); // Immediate separation
-          }
-          // Anti-overlap push — nudge enemy away from player during iframes
-          if (s.iframes > 0 && overlapping && !e.attackState) {
-            const pushDir = e.x < s.px + s.pw / 2 ? -1 : 1;
-            e.x += pushDir * 3;
-          }
-        });
-
-        // ===== ENEMY-TO-ENEMY SEPARATION (prevent overlapping) =====
-        const aliveEnems = s.enemies.filter(e => e.hp > 0 && !e.dying);
-        for (let i = 0; i < aliveEnems.length; i++) {
-          const a = aliveEnems[i];
-          for (let j = i + 1; j < aliveEnems.length; j++) {
-            const b = aliveEnems[j];
-            // Only separate enemies on the same vertical level (within 10px)
-            if (Math.abs((a.y + a.h) - (b.y + b.h)) > 10) continue;
-            const minDist = (a.w + b.w) * 0.45; // desired minimum gap
-            const cx = (a.x + a.w / 2) - (b.x + b.w / 2);
-            const dist = Math.abs(cx);
-            if (dist < minDist) {
-              // Soft push: stronger when more overlapped
-              const overlap = minDist - dist;
-              const push = Math.min(overlap * 0.15, 2); // gentle, capped at 2px/frame
-              const dir = cx >= 0 ? 1 : -1;
-              // Don't push if attacking or in telegraph
-              if (!a.attackState) a.x += dir * push;
-              if (!b.attackState) b.x -= dir * push;
-              // Re-clamp to patrol bounds
-              if (a.x < a.pL) a.x = a.pL;
-              if (a.x > a.pR) a.x = a.pR;
-              if (b.x < b.pL) b.x = b.pL;
-              if (b.x > b.pR) b.x = b.pR;
-            }
-          }
-        }
-
-        // ===== SKILL PROJECTILES =====
-        s.skillProjectiles = s.skillProjectiles.map(proj => {
-          // Stagger delay for multi-shot skills
-          if (proj.delay && proj.delay > 0) return { ...proj, delay: proj.delay - 1, life: proj.life };
-          // Quake ring: stationary, just decrement life
-          if (proj.type === 'quake_ring') return { ...proj, life: proj.life - 1 };
-          // Homing: steer toward closest living enemy
-          if (proj.type === 'homing') {
-            let closest = null, closestDist = Infinity;
-            s.enemies.forEach(e => {
-              if (e.hp <= 0 || e.dying) return;
-              const d = Math.sqrt((e.x + e.w / 2 - proj.x) ** 2 + (e.y + e.h / 2 - proj.y) ** 2);
-              if (d < closestDist) { closestDist = d; closest = e; }
-            });
-            let { vx, vy } = proj;
-            if (closest) {
-              const tx = closest.x + closest.w / 2 - proj.x;
-              const ty = closest.y + closest.h / 2 - proj.y;
-              const dist = Math.sqrt(tx * tx + ty * ty) || 1;
-              vx += (tx / dist) * proj.homingStrength;
-              vy += (ty / dist) * proj.homingStrength;
-              // Cap speed
-              const spd = Math.sqrt(vx * vx + vy * vy);
-              const maxSpd = 7 + (proj.chargeLevel || 1);
-              if (spd > maxSpd) { vx = (vx / spd) * maxSpd; vy = (vy / spd) * maxSpd; }
-            }
-            return { ...proj, x: proj.x + vx, y: proj.y + (vy || 0), vx, vy, life: proj.life - 1 };
-          }
-          // Default: linear movement (supports vy for cone bolts)
-          return { ...proj, x: proj.x + proj.vx, y: proj.y + (proj.vy || 0), life: proj.life - 1 };
-        }).filter(proj => proj.life > 0 && proj.x > s.camX - 50 && proj.x < s.camX + W + 50 &&
-          proj.y > -50 && proj.y < H + 50);
-
-        s.skillProjectiles = s.skillProjectiles.filter(proj => {
-          // Skip collision for quake rings (damage already dealt on spawn) and delayed projectiles
-          if (proj.type === 'quake_ring' || (proj.delay && proj.delay > 0)) return true;
-          if (proj.damage === 0) return true;
-          let alive = true;
-          // Wider hitbox for cone bolts and sword
-          const hitW = proj.type === 'sword' ? 20 * (proj.size || 1) : (proj.type === 'bolt' ? 12 : 8);
-          const hitH = proj.type === 'sword' ? 14 * (proj.size || 1) : (proj.type === 'bolt' ? 12 : 8);
-          s.enemies.forEach(e => {
-            if (!alive && !proj.piercing) return;
-            if (e.hp <= 0 || e.dying) return;
-            // Piercing: skip enemies already hit
-            if (proj.piercing && proj.hitEnemies && proj.hitEnemies.has(e)) return;
-            const hx = hitW / 2, hy = hitH / 2;
-            if (proj.x + hx > e.x && proj.x - hx < e.x + e.w && proj.y + hy > e.y && proj.y - hy < e.y + e.h) {
-              if (e.shieldActive) {
-                if (proj.skillIdx === e.shieldSkillIdx) {
-                  // Correct skill! Break shield with dramatic feedback
-                  e.shieldActive = false;
-                  playSound('shield_break');
-                  speakChinese(e.shieldVocab?.hanzi || '', e.shieldVocab?.id);  // Pronounce the matched word!
-
-                  // Elite double-shield: first break re-shields with different element
-                  if (e.isElite && e.doubleShield && (e.shieldBreaks || 0) < 1) {
-                    e.shieldBreaks = (e.shieldBreaks || 0) + 1;
-                    // Pick a different skill for the second shield
-                    let newIdx;
-                    do { newIdx = Math.floor(Math.random() * 4); } while (newIdx === e.shieldSkillIdx);
-                    e.shieldSkillIdx = newIdx;
-                    e.shieldVocab = s.skills[newIdx].vocab;
-                    e.shieldElement = s.skills[newIdx].element;
-                    e.shieldActive = true; // immediately re-shield
-                    e.shieldCooldown = 0;
-                  } else {
-                    e.shieldCooldown = 600;
-                  }
-
-                  // === TALISMAN SHATTER EFFECT ===
-                  // Calculate where the talisman was orbiting
-                  const centerX = e.x + e.w / 2;
-                  const centerY = e.y + e.h / 2;
-                  const orbitAngle = s.frame * 0.015 + e.x * 0.01;
-                  const orbitRadius = e.type === 5 ? 30 : 38;
-                  const plateX = centerX + Math.cos(orbitAngle) * orbitRadius;
-                  const plateY = centerY - 8 + Math.sin(orbitAngle) * orbitRadius * 0.35;
-
-                  // Spawn shatter fragments (paper/wood pieces)
-                  for (let i = 0; i < 6; i++) {
-                    particles.spawn('spark', plateX, plateY, {
-                      vx: (Math.random() - 0.5) * 7,
-                      vy: -2 - Math.random() * 4,
-                      color: '#f5e6d3',  // Paper color
-                      life: 35 + Math.random() * 15,
-                    });
-                  }
-                  // Dark ink splatter
-                  for (let i = 0; i < 4; i++) {
-                    particles.spawn('spark', plateX, plateY, {
-                      vx: (Math.random() - 0.5) * 5,
-                      vy: (Math.random() - 0.5) * 5,
-                      color: '#3a3028',
-                      life: 25,
-                    });
-                  }
-
-                  // === COMBAT FEEDBACK: Shield Break with explosion ===
-                  screenShake.add(10, 15);
-                  hitstop.trigger(5);
-
-                  // Explosion at collision point
-                  spawnExplosion(proj.x, proj.y, proj.element.color, 1.2);
-
-                  // Deal damage (charged attacks do more)
-                  const dmg = proj.damage || 1;
-                  e.hp -= dmg;
-
-                  // Hit explosion
-                  spawnExplosion(e.x + e.w / 2, e.y + e.h / 2, proj.element.color, 0.6 + dmg * 0.2);
-
-                  // === APPLY ELEMENTAL STATUS EFFECT ===
-                  if (e.hp > 0) {
-                    applyStatusEffect(e, proj.element.id);
-                  }
-
-                  if (e.hp <= 0 && !e.dying) { e.dying = true; e.deathTimer = 45; _handleEnemyKillRef(e); }
-                } else {
-                  // Wrong skill - deflect with feedback
-                  playSound('shield_deflect');
-                  screenShake.add(4, 8);
-
-                  // Small spark effect
-                  for (let i = 0; i < 6; i++) {
-                    particles.spawn('spark', proj.x, proj.y, {
-                      vx: -proj.vx * 0.3 + (Math.random() - 0.5) * 3,
-                      vy: (Math.random() - 0.5) * 3,
-                    });
-                  }
-
-                }
-                if (proj.piercing && proj.hitEnemies) { proj.hitEnemies.add(e); } else { alive = false; }
-              } else {
-                // No shield - direct damage with Dragon Ball explosion (charged = more damage)
-                const dmg = proj.damage || 1;
-                e.hp -= dmg;
-                if (proj.piercing && proj.hitEnemies) { proj.hitEnemies.add(e); } else { alive = false; }
-                playSound('hit');
-
-                // === DRAGON BALL EXPLOSION on direct hit (bigger for charged) ===
-                screenShake.add(4 + dmg * 2, 6 + dmg * 2);
-                hitstop.trigger(3 + dmg);
-
-                // Explosion at impact point (scaled by damage)
-                spawnExplosion(proj.x, proj.y, proj.element.color, 0.5 + dmg * 0.2);
-
-                // === APPLY ELEMENTAL STATUS EFFECT ===
-                if (e.hp > 0) {
-                  applyStatusEffect(e, proj.element.id);
-                }
-
-                if (e.hp <= 0 && !e.dying) {
-                  // BIG explosion on kill
-                  e.dying = true; e.deathTimer = 45;
-                  screenShake.add(15, 20);
-                  hitstop.trigger(8);
-                  spawnExplosion(e.x + e.w / 2, e.y + e.h / 2, proj.element.color, 1.5);
-                  _handleEnemyKillRef(e);
-                }
-              }
-            }
-          });
-          return alive;
-        });
-
-        // ===== ENEMY PROJECTILES =====
-        s.enemyProjectiles = s.enemyProjectiles.map(proj => ({ ...proj, x: proj.x + proj.vx, life: proj.life - 1 }))
-          .filter(proj => proj.life > 0 && proj.x > s.camX - 50 && proj.x < s.camX + W + 50);
-        s.enemyProjectiles = s.enemyProjectiles.filter(proj => {
-          if (s.iframes === 0 &&
-              s.px + s.pw > proj.x - 4 && s.px < proj.x + 4 &&
-              s.py + s.ph > proj.y - 4 && s.py < proj.y + 4) {
-            s.hp -= proj.damage; setPlayerHP(s.hp); s.iframes = 60;
-            s.pvx = (proj.vx > 0 ? 5 : -5); s.pvy = -4;
-            playSound('damage'); screenShake.add(4, 8);
-            camera.focusOn(s.px + s.pw / 2, s.py + s.ph / 2, 1.05, 12, 0.1);
-            return false;
-          }
-          return true;
-        });
-
-        // ===== ENVIRONMENTAL HAZARDS =====
-        if (s.hazards) {
-          const playerCX = s.px + s.pw / 2;
-          const playerCY = s.py + s.ph / 2;
-
-          s.hazards.forEach(h => {
-            // Shatter animation countdown
-            if (h.shatterTimer >= 0) {
-              h.shatterTimer--;
-              return;
-            }
-            if (h.shattered || h.hp <= 0) return;
-
-            if (h.type === 'boulder') {
-              // Trigger boulder when player passes its triggerX
-              if (!h.triggered && s.px > h.triggerX - 400) {
-                h.triggered = true;
-                // Spawn boulder off-screen right, at ground level
-                const spawnRight = Math.min(h.triggerX + 300, s.stageW - 50);
-                h.x = spawnRight;
-                h.y = getGroundY(spawnRight, s.heightmap) - h.radius;
-                h.vx = h.rollSpeed;
-                playSound('enemy_attack');
-              }
-              if (!h.triggered) return;
-
-              // Roll boulder
-              h.x += h.vx;
-              h.rotation += h.vx * 0.05;
-              // Follow terrain
-              const groundY = getGroundY(h.x, s.heightmap);
-              h.y = groundY - h.radius;
-
-              // Boulder → player collision
-              const dx = playerCX - h.x;
-              const dy = playerCY - h.y;
-              const dist = Math.sqrt(dx * dx + dy * dy);
-              if (dist < h.radius + 14 && s.iframes === 0) {
-                s.hp -= 0.5; setPlayerHP(s.hp); s.iframes = 45;
-                s.pvx = (s.px < h.x ? -7 : 7); s.pvy = -6;
-                playSound('damage'); screenShake.add(8, 12);
-              }
-
-              // Remove if off left edge
-              if (h.x < s.camX - 100) { h.shattered = true; }
-            }
-
-            if (h.type === 'barrier') {
-              // Barrier → player blocking (push player back)
-              const bLeft = h.x - 4, bRight = h.x + h.w + 4;
-              if (s.px + s.pw > bLeft && s.px < bRight &&
-                  s.py + s.ph > h.y && s.py < h.y + h.h) {
-                // Push player out of barrier
-                if (playerCX < h.x + h.w / 2) {
-                  s.px = bLeft - s.pw;
-                } else {
-                  s.px = bRight;
-                }
-              }
-            }
-          });
-
-          // Check skill projectiles vs hazards
-          s.skillProjectiles.forEach(proj => {
-            if (proj.damage === 0 || (proj.delay && proj.delay > 0)) return;
-            s.hazards.forEach(h => {
-              if (h.shattered || h.hp <= 0 || h.shatterTimer >= 0) return;
-              if (h.type === 'boulder' && !h.triggered) return;
-
-              // Collision check
-              let hit = false;
-              if (h.type === 'boulder') {
-                const dx = proj.x - h.x;
-                const dy = proj.y - h.y;
-                hit = Math.sqrt(dx * dx + dy * dy) < h.radius + 10;
-              } else if (h.type === 'barrier') {
-                hit = proj.x > h.x - 8 && proj.x < h.x + h.w + 8 &&
-                      proj.y > h.y && proj.y < h.y + h.h;
-              }
-
-              if (hit) {
-                if (proj.skillIdx === h.skillIdx) {
-                  // Correct skill → shatter!
-                  h.hp = 0;
-                  h.shattered = true;
-                  h.shatterTimer = 30;
-                  playSound('shield_break');
-                  speakChinese(h.vocab?.hanzi || '', h.vocab?.id);
-                  screenShake.add(8, 12);
-                  // Debris particles
-                  const cx = h.type === 'boulder' ? h.x : h.x + h.w / 2;
-                  const cy = h.type === 'boulder' ? h.y : h.y + h.h / 2;
-                  for (let i = 0; i < 10; i++) {
-                    particles.spawn('spark', cx, cy, {
-                      vx: (Math.random() - 0.5) * 8,
-                      vy: -2 - Math.random() * 5,
-                      color: h.type === 'boulder' ? '#8b7355' : '#6a5a4a',
-                      life: 30 + Math.random() * 20,
-                    });
-                  }
-                  spawnExplosion(cx, cy, proj.element.color, 1.0);
-                } else {
-                  // Wrong skill → deflect
-                  playSound('shield_deflect');
-                  for (let i = 0; i < 4; i++) {
-                    particles.spawn('spark', proj.x, proj.y, {
-                      vx: -proj.vx * 0.3 + (Math.random() - 0.5) * 3,
-                      vy: (Math.random() - 0.5) * 3,
-                    });
-                  }
-                }
-              }
-            });
-          });
-
-          // Stone AOE also checks hazards
-          s.skillProjectiles.forEach(proj => {
-            if (proj.type !== 'quake_ring') return;
-            s.hazards.forEach(h => {
-              if (h.shattered || h.hp <= 0 || h.shatterTimer >= 0) return;
-              if (h.type === 'boulder' && !h.triggered) return;
-              const cx = h.type === 'boulder' ? h.x : h.x + h.w / 2;
-              const cy = h.type === 'boulder' ? h.y : h.y + h.h / 2;
-              const dist = Math.sqrt((cx - proj.x) ** 2 + (cy - proj.y) ** 2);
-              if (dist < proj.radius && proj.skillIdx === h.skillIdx) {
-                h.hp = 0; h.shattered = true; h.shatterTimer = 30;
-                playSound('shield_break');
-                speakChinese(h.vocab?.hanzi || '', h.vocab?.id);
-                for (let i = 0; i < 8; i++) {
-                  particles.spawn('spark', cx, cy, {
-                    vx: (Math.random() - 0.5) * 6, vy: -2 - Math.random() * 4,
-                    color: '#8b7355', life: 25,
-                  });
-                }
-              }
-            });
-          });
-        }
-
-        // ===== DYNAMIC WEATHER EVENTS (atmospheric intensity surges) =====
-        if (stage.weatherParticles && stage.weatherParticles.length > 0) {
-          if (s.weatherEvent) {
-            s.weatherEvent.timer--;
-            if (s.weatherEvent.timer <= 0) {
-              // Event ending — restore base velocities
-              stage.weatherParticles.forEach((p, i) => {
-                if (s.weatherEvent.baseVels[i]) {
-                  p.vx = s.weatherEvent.baseVels[i].vx;
-                  p.vy = s.weatherEvent.baseVels[i].vy;
-                }
-              });
-              s.weatherEvent = null;
-              s.weatherNextAt = s.frame + 900 + Math.floor(Math.random() * 900); // next in 15-30s
-            }
-          } else if (s.frame >= s.weatherNextAt && !s.stageComplete && !s.masterEncounter) {
-            // Trigger a weather intensity surge
-            const baseVels = stage.weatherParticles.map(p => ({ vx: p.vx, vy: p.vy }));
-            const mult = 1.8 + Math.random() * 1.2; // 1.8x–3x intensity
-            stage.weatherParticles.forEach(p => { p.vx *= mult; p.vy *= mult; });
-            s.weatherEvent = { timer: 480 + Math.floor(Math.random() * 240), baseVels, mult }; // 8-12s
-          }
-        }
-
-        // ===== STAGE COMPLETE =====
-        const allScrollsCollected = s.isEndless ? true : s.scrolls.every(sc => sc.collected);
-        const allEnemiesDefeated = s.enemies.every(e => e.hp <= 0 && !e.dying);
-
-        if (allScrollsCollected && allEnemiesDefeated && !s.stageComplete) {
-          s.stageComplete = true;
-          s.victoryTimer = 0;
-          playSound('victory');
-          // Play victory music track
-          musicEngine.playTrack('victory');
-
-          // Camera zoom on player for victory moment
-          camera.focusOn(s.px + s.pw / 2, s.py + s.ph / 2, 1.12, 120, 0.04);
-          s.slowMo = 0.3; s.slowMoTimer = 30;
-
-          // Spawn celebratory gold particles
-          for (let i = 0; i < 20; i++) {
-            particles.spawn('spark', s.px + s.pw / 2 + (Math.random() - 0.5) * 60, s.py + (Math.random() - 0.5) * 40, {
-              vx: (Math.random() - 0.5) * 6, vy: -2 - Math.random() * 4,
-              color: ['#FFD700', '#FFA500', '#FF6347', '#FFE4B5'][Math.floor(Math.random() * 4)],
-              size: 2 + Math.random() * 3,
-            });
-          }
-
-          // Track stats on stage/wave completion
-          const elapsed = Date.now() - (playTimeRef.current.lastTick || Date.now());
-          setGameStats(prev => {
-            const updated = {
-              ...prev,
-              stagesCompleted: (prev.stagesCompleted || 0) + 1,
-              enemiesDefeated: (prev.enemiesDefeated || 0) + (s.enemiesKilled || 0),
-              nemesisDefeated: (prev.nemesisDefeated || 0) + (s.nemesisKills || 0),
-              timePlayed: (prev.timePlayed || 0) + Math.round(elapsed / 1000),
-              longestCombo: Math.max(prev.longestCombo || 0, s.maxCombo || 0),
-              highestWave: s.isEndless ? Math.max(prev.highestWave || 0, (s.endlessWave || 1)) : (prev.highestWave || 0),
-            };
-            return updated;
-          });
-
-          if (s.isEndless) {
-            s._endlessVictory = true;
-            s._endlessNextWave = (s.endlessWave || 1) + 1;
-            s._endlessCarriedKills = s.enemiesKilled || 0;
-          } else {
-            // Normal mode: commit SRS immediately
-            const newMap = { ...srsMapRef.current };
-            // Update SRS for collected scrolls (new words learned) → recall skill
-            if (s.pendingVocab && s.pendingVocab.length > 0) {
-              s.pendingVocab.forEach(v => {
-                newMap[v.id] = updateSrsSkill(newMap[v.id], 'recall', 4, { isContext: false });
-              });
-            }
-            // Update SRS for skill vocab (reviewed words) → reading skill (combat = reading hanzi; shared across siblings)
-            if (s.skills) {
-              s.skills.forEach(sk => {
-                if (sk.vocab?.id) {
-                  Object.assign(newMap, updateSrsSkillWithSiblings(newMap, sk.vocab.id, 'reading', 4, { isContext: false }, ALL_VOCAB, HANZI_TO_IDS));
-                }
-              });
-            }
-            // Update SRS for missed scrolls (passed without collecting) → reading failure
-            if (s.passed && s.passed.size > 0) {
-              s.passed.forEach(id => {
-                newMap[id] = updateSrsSkill(newMap[id], 'reading', 1, { isContext: false });
-              });
-            }
-            setSrsMap(newMap);
-            saveGame(stageNumRef.current + 1, newMap, gameStatsRef.current);
-            setStageNum(stageNumRef.current + 1);
-          }
-        }
-
-        } // end if (!s.masterEncounter && stageIntro<=0) — enemy AI + stage complete guard
-
-      }
-
-      // Victory sequence frame-tracked timer (OUTSIDE stageComplete guard — must keep running after victory sets stageComplete=true)
-      if (s.victoryTimer >= 0 && s.stageComplete && !s.deathSequence) {
-        s.victoryTimer++;
-        // Spawn ongoing celebratory particles
-        if (s.victoryTimer % 6 === 0 && s.victoryTimer < 90) {
-          for (let i = 0; i < 4; i++) {
-            particles.spawn('spark', s.px + s.pw / 2 + (Math.random() - 0.5) * 80, s.py + (Math.random() - 0.5) * 50, {
-              vx: (Math.random() - 0.5) * 5, vy: -1 - Math.random() * 3,
-              color: ['#FFD700', '#FFA500', '#FF6347'][Math.floor(Math.random() * 3)],
-              size: 2 + Math.random() * 2,
-            });
-          }
-        }
-        // Start fade to black (speed 0.08 ensures fully opaque before state transition at frame 130)
-        if (s.victoryTimer === 70) {
-          screenFade.fadeIn(0.08, '#000');
-        }
-        // Trigger state transition after fade
-        if (s.victoryTimer >= 130) {
-          if (s._endlessVictory) {
-            setWaveTransition({ wave: s._endlessNextWave });
-            const carriedKills = s._endlessCarriedKills;
-            setTimeout(() => {
-              const newSkills = selectStageSkills(ALL_VOCAB, srsMapRef.current, stageNumRef.current, hskLevelsRef.current);
-              setStageSkills(newSkills);
-              skillsRef.current = newSkills;
-              initState(newSkills, s._endlessNextWave);
-              if (sRef.current) sRef.current.enemiesKilled = carriedKills;
-              setWaveTransition(null);
-            }, 500);
-          } else {
-            setReviewData([...s.collected]);
-            preloadStageAudio(s.collected);
-            setReviewRevealed(false);
-            setReviewIntro(true);
-            setGameState('review');
-          }
-          s.victoryTimer = -1; // Stop processing
-        }
-      }
-
-      // Death sequence progression (OUTSIDE stageComplete guard — must keep running after death sets stageComplete=true)
-      if (s.deathSequence) {
-        if (s.deathFrame === 70) {
-          screenFade.fadeIn(0.04, '#000');
-        }
-        if (s.deathFrame >= 110) {
-          setGameState('gameover');
-        }
-      }
-
-      // Scroll banners persist until replaced — no timer decrement needed
-
-      // Camera (managed by CameraManager with zoom support)
-      camera.update(s.px, s.stageW, W);
-      s.camX = camera.x;
-
-      // =========================================
-      // RENDER - INK BRUSH STYLE
-      // =========================================
-
-      // Apply screen shake + camera zoom
-      screenShake.update();
-      const shakeOffset = screenShake.getOffset();
-      // NUCLEAR FRAME RESET: drain the entire canvas save stack left by
-      // previous frames.  If any drawing code threw between a ctx.save() and
-      // its matching ctx.restore(), orphaned saves accumulate on the stack
-      // forever — leaking clip regions, alpha, composite-ops, and transforms.
-      // On mobile this compounds fast (touch-timing errors, NaN coords, etc.)
-      // causing the classic "canvas flying around / duplicating" corruption.
-      // restore() is a harmless no-op once the stack is empty, so a bounded
-      // loop is cheap and guaranteed to leave us at stack-depth 0.
-      for (let _drain = 0; _drain < 64; _drain++) ctx.restore();
-      // Force clean visual state — setTransform fixes transforms; we also
-      // reset every mutable context property that could have leaked.
-      // Use identity transform + full backing-store clear to wipe ANY
-      // leftover pixels (clips are gone after drain, so clear reaches everything).
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.setTransform(dpr * desktopScaleRef.current, 0, 0, dpr * desktopScaleRef.current, 0, 0);
-      ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.shadowBlur = 0;
-      ctx.shadowColor = 'rgba(0,0,0,0)';
-      ctx.filter = 'none';
-      // Theme must be declared OUTSIDE the camera try-finally block because
-      // the stage intro overlay (after camera restore) also references it.
-      const theme = LOCATION_THEMES[stage.themeIdx ?? ((stageNumRef.current - 1) % LOCATION_THEMES.length)];
-
-      camera.apply(ctx, W, H, shakeOffset);
-      try { // ← paired with finally{ctx.restore()} so camera restore ALWAYS runs
-
-      // === THEMED BACKGROUND based on stage (read from ref to stay in sync during wave transitions) ===
-
-      // Sky gradient based on theme
-      const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
-      skyGrad.addColorStop(0, theme.skyGrad[0]);
-      skyGrad.addColorStop(0.4, theme.skyGrad[1]);
-      skyGrad.addColorStop(1, theme.skyGrad[2]);
-      ctx.fillStyle = skyGrad;
-      ctx.fillRect(0, 0, W, H);
-
-      // Subtle paper grain overlay
-      ctx.globalAlpha = theme.isMoon ? 0.05 : 0.03;
-      for (let px = 0; px < W; px += 8) {
-        for (let py = 0; py < H; py += 8) {
-          const noise = seededNoise(px * 0.08, py * 0.08, stageNumRef.current);
-          if (noise > 0.6) {
-            ctx.fillStyle = theme.isMoon ? 'rgba(255,255,255,0.1)' : `rgba(40,40,60,${noise * 0.03})`;
-            ctx.fillRect(px, py, 3, 3);
-          }
-        }
-      }
-      ctx.globalAlpha = 1;
-
-      // === SUN or MOON ===
-      const sunX = 650 - s.camX * 0.02;
-      const sunY = theme.isMoon ? 60 : 80;
-      const sunSize = theme.isMoon ? 35 : 28;
-
-      // Outer glow
-      drawInkWash(ctx, sunX, sunY, sunSize * 2.5, theme.sunColor + '33', 0.2);
-
-      // Sun/Moon body
-      ctx.fillStyle = theme.sunColor + (theme.isMoon ? 'cc' : '66');
-      ctx.beginPath();
-      ctx.arc(sunX, sunY, sunSize, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Ink outline
-      ctx.strokeStyle = theme.isMoon ? 'rgba(200,200,220,0.3)' : INK.inkLight;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.arc(sunX, sunY, sunSize, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // Moon craters (if night theme)
-      if (theme.isMoon) {
-        ctx.fillStyle = 'rgba(180,180,200,0.2)';
-        ctx.beginPath();
-        ctx.arc(sunX - 8, sunY - 5, 6, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(sunX + 10, sunY + 8, 4, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // === THEMED PARALLAX MOUNTAINS (Simplified: 3 layers, coarser stepping) ===
-      const parallaxes = [0.02, 0.08, 0.18];
-      const variances = [0.005, 0.01, 0.016];
-
-      // Only render first 3 mountain layers (skip 4th if present)
-      const mountainLayers = theme.mountains.slice(0, 3);
-
-      mountainLayers.forEach((mtn, layerIdx) => {
-        const offset = s.camX * parallaxes[layerIdx];
-
-        ctx.fillStyle = mtn.color;
-        ctx.beginPath();
-        ctx.moveTo(-10, H);
-
-        // Generate mountain silhouette (simplified: 2 peaks instead of 3)
-        for (let x = -10; x <= W + 10; x += 6) {
-          const worldX = x + offset;
-          const variance = variances[layerIdx];
-
-          // Simplified peak calculations (2 peaks only)
-          let peak1, peak2;
-          if (theme.name === '雪山圣境') {
-            // Sharper peaks for snow mountains
-            peak1 = Math.abs(Math.sin(worldX * variance * 0.8)) * mtn.height * 0.65;
-            peak2 = Math.abs(Math.sin(worldX * variance * 1.5 + layerIdx)) * mtn.height * 0.35;
-          } else if (theme.name === '丝路绿洲') {
-            // Smooth dunes for desert
-            peak1 = Math.sin(worldX * variance * 0.5) * mtn.height * 0.5;
-            peak2 = Math.sin(worldX * variance * 1.2 + layerIdx * 0.5) * mtn.height * 0.4;
-          } else {
-            // Classic mountain shapes
-            peak1 = Math.sin(worldX * variance) * mtn.height * 0.55;
-            peak2 = Math.sin(worldX * variance * 2.3 + layerIdx) * mtn.height * 0.35;
-          }
-
-          const y = mtn.baseY - peak1 - peak2;
-          ctx.lineTo(x, y);
-        }
-
-        ctx.lineTo(W + 10, H);
-        ctx.closePath();
-        ctx.fill();
-
-        // Snow caps on snow theme (only farthest layer)
-        if (theme.name === '雪山圣境' && layerIdx === 0) {
-          ctx.fillStyle = 'rgba(255,255,255,0.4)';
-          ctx.beginPath();
-          for (let x = -10; x <= W + 10; x += 8) {
-            const worldX = x + offset;
-            const variance = variances[layerIdx];
-            const peak1 = Math.abs(Math.sin(worldX * variance * 0.8)) * mtn.height * 0.65;
-            const baseY = mtn.baseY - peak1;
-            if (x === -10) ctx.moveTo(x, baseY + 15);
-            else ctx.lineTo(x, baseY + 12);
-          }
-          ctx.lineTo(W + 10, mtn.baseY + 40);
-          ctx.lineTo(-10, mtn.baseY + 40);
-          ctx.closePath();
-          ctx.fill();
-        }
-      });
-
-      // === THEME-SPECIFIC EFFECTS ===
-      // Heavy mist for water town
-      if (theme.features.includes('heavy_mist')) {
-        drawInkWash(ctx, W * 0.2, 340, 180, 'rgba(220,230,240,0.5)', 0.5);
-        drawInkWash(ctx, W * 0.5, 360, 200, 'rgba(210,220,235,0.4)', 0.4);
-        drawInkWash(ctx, W * 0.8, 350, 150, 'rgba(215,225,238,0.45)', 0.45);
-      }
-
-      // Fireflies for night theme
-      if (theme.features.includes('fireflies')) {
-        for (let i = 0; i < 15; i++) {
-          const fx = ((i * 137 + s.frame * 0.3) % W);
-          const fy = 200 + Math.sin(s.frame * 0.02 + i) * 50 + (i * 13) % 150;
-          const brightness = 0.3 + Math.sin(s.frame * 0.1 + i * 2) * 0.3;
-          ctx.fillStyle = `rgba(255,255,150,${brightness})`;
-          ctx.beginPath();
-          ctx.arc(fx, fy, 2, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
-      // Regular mist layers
-      if (theme.features.includes('mist')) {
-        drawInkWash(ctx, W * 0.2, 360, 120, INK.mist, 0.4);
-        drawInkWash(ctx, W * 0.6, 370, 100, INK.mistLight, 0.3);
-        drawInkWash(ctx, W * 0.85, 355, 80, INK.mist, 0.35);
-      }
-
-      // Falling leaves for autumn theme
-      if (theme.features.includes('leaves') && Math.random() < 0.05) {
-        particles.spawn('petal', s.camX + Math.random() * W, -10, {
-          color: ['#cc6633', '#dd8844', '#bb5522', '#ee9955'][Math.floor(Math.random() * 4)],
-          vy: 1 + Math.random(),
-          vx: (Math.random() - 0.5) * 2,
-        });
-      }
-
-      // === BAMBOO GROVES (ink style) ===
-      const drawBamboo = (bx, height, sway, baseY) => {
-        const by = baseY != null ? baseY : getGroundY(bx, s.heightmap);
-        const segments = 6;
-        const segH = height / segments;
-        const swayAmount = Math.sin(s.frame * 0.02 + bx * 0.1) * sway;
-
-        // Main stalk
-        for (let i = 0; i < segments; i++) {
-          const y1 = by - i * segH;
-          const y2 = by - (i + 1) * segH;
-          const xOffset = swayAmount * (i / segments);
-
-          ctx.strokeStyle = i % 2 === 0 ? INK.jade : '#3a6a3a';
-          ctx.lineWidth = 4 - i * 0.4;
-          ctx.beginPath();
-          ctx.moveTo(bx + xOffset * 0.7, y1);
-          ctx.lineTo(bx + xOffset, y2);
-          ctx.stroke();
-
-          // Node ring
-          if (i > 0 && i < segments - 1) {
-            ctx.strokeStyle = '#2a5a2a';
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(bx + xOffset - 3, y1);
-            ctx.lineTo(bx + xOffset + 3, y1);
-            ctx.stroke();
-          }
-        }
-
-        // Leaves at top
-        const topX = bx + swayAmount;
-        const topY = by - height;
-        ctx.fillStyle = INK.jade;
-        for (let l = 0; l < 3; l++) {
-          const angle = -0.8 + l * 0.4 + Math.sin(s.frame * 0.03 + bx + l) * 0.1;
-          ctx.save();
-          ctx.translate(topX, topY + l * 8);
-          ctx.rotate(angle);
-          ctx.beginPath();
-          ctx.ellipse(12, 0, 15, 3, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
-      };
-
-      // === CHERRY BLOSSOM TREES (ink style) ===
-      const drawCherryTree = (tx, worldX, baseY) => {
-        const by = baseY != null ? baseY : getGroundY(tx, s.heightmap);
-        const trunkH = 100;
-
-        // Trunk - brush stroke style
-        ctx.strokeStyle = INK.ochre;
-        ctx.lineWidth = 8;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(tx + 15, by);
-        ctx.quadraticCurveTo(tx + 12, by - trunkH * 0.5, tx + 18, by - trunkH * 0.7);
-        ctx.stroke();
-
-        // Branches
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(tx + 18, by - trunkH * 0.7);
-        ctx.quadraticCurveTo(tx + 30, by - trunkH * 0.85, tx + 45, by - trunkH * 0.8);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(tx + 18, by - trunkH * 0.7);
-        ctx.quadraticCurveTo(tx, by - trunkH * 0.9, tx - 15, by - trunkH * 0.85);
-        ctx.stroke();
-
-        // Blossom clusters (ink wash circles with pink tint)
-        const blossomClusters = [
-          { x: tx + 45, y: by - trunkH * 0.8, r: 25 },
-          { x: tx - 15, y: by - trunkH * 0.85, r: 22 },
-          { x: tx + 20, y: by - trunkH * 0.95, r: 28 },
-          { x: tx + 5, y: by - trunkH * 0.75, r: 18 },
-        ];
-
-        blossomClusters.forEach(cluster => {
-          // Soft pink wash
-          drawInkWash(ctx, cluster.x, cluster.y, cluster.r, 'rgba(255,183,197,0.4)', 0.3);
-          // Darker accent dots
-          for (let d = 0; d < 8; d++) {
-            const angle = (d / 8) * Math.PI * 2 + seededNoise(d, worldX, 55);
-            const dist = cluster.r * 0.5 * (0.5 + seededNoise(d, worldX, 66) * 0.5);
-            ctx.fillStyle = 'rgba(255,150,170,0.6)';
-            ctx.beginPath();
-            ctx.arc(cluster.x + Math.cos(angle) * dist, cluster.y + Math.sin(angle) * dist, 2, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        });
-
-        // Spawn petals occasionally
-        if (Math.random() < 0.03) {
-          const cluster = blossomClusters[Math.floor(Math.random() * blossomClusters.length)];
-          particles.spawn('petal', worldX + cluster.x - tx, cluster.y, {
-            vx: -0.5 + Math.random() * 0.3,
-            vy: 0.3 + Math.random() * 0.3,
-          });
-        }
-      };
-
-      ctx.translate(-s.camX, 0);
-
-      // === GROUND (ink wash style, follows heightmap) ===
-      // NOTE: ctx.translate(-s.camX, 0) is already applied above,
-      // so all x-coords here are in WORLD space (no manual camX subtraction).
-      const visL = Math.floor(s.camX / HEIGHTMAP_STEP) * HEIGHTMAP_STEP;
-      const visR = Math.min(visL + W + HEIGHTMAP_STEP * 2, (s.heightmap ? (s.heightmap.hm.length - 1) * HEIGHTMAP_STEP : Infinity));
-      const groundGrad = ctx.createLinearGradient(0, GROUND - 30, 0, H);
-      groundGrad.addColorStop(0, INK.ochre);
-      groundGrad.addColorStop(0.3, '#6a5a4a');
-      groundGrad.addColorStop(1, '#4a3a2a');
-      ctx.fillStyle = groundGrad;
-      ctx.beginPath();
-      ctx.moveTo(visL, getGroundY(visL, s.heightmap));
-      for (let wx = visL; wx <= visR; wx += HEIGHTMAP_STEP) {
-        ctx.lineTo(wx, getGroundY(wx, s.heightmap));
-      }
-      ctx.lineTo(visR, H + 10);
-      ctx.lineTo(visL, H + 10);
-      ctx.closePath();
-      ctx.fill();
-
-      // River sections (animated water)
-      if (stage.riverSections) {
-        stage.riverSections.forEach(rv => {
-          if (rv.startX > visR || rv.endX < visL) return;
-          const rLeft = Math.max(rv.startX, visL);
-          const rRight = Math.min(rv.endX, visR);
-          ctx.save();
-          ctx.globalAlpha = 0.55;
-          const waterGrad = ctx.createLinearGradient(0, GROUND - 5, 0, H);
-          waterGrad.addColorStop(0, '#3b82f6');
-          waterGrad.addColorStop(0.4, '#1e40af');
-          waterGrad.addColorStop(1, '#0f172a');
-          ctx.fillStyle = waterGrad;
-          ctx.beginPath();
-          ctx.moveTo(rLeft, getGroundY(rLeft, s.heightmap));
-          for (let wx = rLeft; wx <= rRight; wx += HEIGHTMAP_STEP) {
-            const gy = getGroundY(wx, s.heightmap);
-            const wave = Math.sin(s.frame * 0.05 + wx * 0.02) * 2;
-            ctx.lineTo(wx, gy + wave);
-          }
-          ctx.lineTo(rRight, H + 10);
-          ctx.lineTo(rLeft, H + 10);
-          ctx.closePath();
-          ctx.fill();
-          // Shimmer highlights
-          ctx.globalAlpha = 0.2;
-          ctx.strokeStyle = '#93c5fd';
-          ctx.lineWidth = 1;
-          for (let wx = rLeft + 20; wx < rRight - 20; wx += 35) {
-            const gy = getGroundY(wx, s.heightmap);
-            const shimmer = Math.sin(s.frame * 0.08 + wx * 0.05) * 8;
-            ctx.beginPath();
-            ctx.moveTo(wx + shimmer, gy + 2);
-            ctx.lineTo(wx + shimmer + 12, gy + 2);
-            ctx.stroke();
-          }
-          ctx.restore();
-        });
-      }
-
-      // Puddles at valley bottoms
-      if (stage.puddles) {
-        stage.puddles.forEach(p => {
-          if (p.x + p.w < visL || p.x > visR) return;
-          const py = getGroundY(p.x + p.w / 2, s.heightmap);
-          ctx.save();
-          ctx.globalAlpha = 0.25;
-          ctx.fillStyle = '#60a5fa';
-          ctx.beginPath();
-          ctx.ellipse(p.x + p.w / 2, py + 1, p.w / 2, 3, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.globalAlpha = 0.15;
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.ellipse(p.x + p.w / 2 - 2, py, p.w / 4, 1.5, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        });
-      }
-
-      // Ink line following terrain contour
-      const inkPts = [];
-      for (let wx = visL; wx <= visR; wx += HEIGHTMAP_STEP * 2) {
-        inkPts.push({ x: wx, y: getGroundY(wx, s.heightmap) + (Math.sin(wx * 0.3) * 0.5) });
-      }
-      drawBrushStroke(ctx, inkPts, { baseWidth: 2, color: INK.inkMedium, opacity: 0.6 });
-
-      // Grass tufts following terrain
-      for (let i = Math.floor(s.camX / 40) * 40; i < s.camX + W + 40; i += 40) {
-        const grassBaseY = getGroundY(i, s.heightmap);
-        const grassSway = Math.sin(s.frame * 0.03 + i * 0.1) * 2;
-        ctx.strokeStyle = INK.jade;
-        ctx.lineWidth = 1.5;
-        ctx.lineCap = 'round';
-        for (let g = 0; g < 3; g++) {
-          ctx.beginPath();
-          ctx.moveTo(i + g * 4, grassBaseY);
-          ctx.quadraticCurveTo(i + g * 4 + grassSway, grassBaseY - 8, i + g * 4 + grassSway * 1.5, grassBaseY - 12 - g * 2);
-          ctx.stroke();
-        }
-      }
-
-      // === DRAW TREES (Cherry blossoms and Bamboo) ===
-      stage.trees.forEach((tx, i) => {
-        if (i % 3 === 0) {
-          // Cherry blossom tree
-          drawCherryTree(tx, tx);
-        } else {
-          // Bamboo cluster
-          drawBamboo(tx, 70 + (i % 2) * 20, 3);
-          drawBamboo(tx + 8, 60 + (i % 3) * 15, 4);
-        }
-      });
-
-      // === LANTERNS (ink style, terrain-following) ===
-      stage.lanterns.forEach(lx => {
-        const ly = getGroundY(lx + 9, s.heightmap);
-        // Pole
-        ctx.strokeStyle = INK.inkDark;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(lx + 9, ly);
-        ctx.lineTo(lx + 9, ly - 75);
-        ctx.stroke();
-
-        // Lantern body (ink outline with red fill)
-        ctx.fillStyle = 'rgba(192,57,43,0.7)';
-        ctx.beginPath();
-        ctx.ellipse(lx + 9, ly - 85, 10, 14, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = INK.inkMedium;
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-
-        // Inner glow
-        ctx.fillStyle = 'rgba(255,180,100,0.4)';
-        ctx.beginPath();
-        ctx.ellipse(lx + 9, ly - 85, 6, 9, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Tassel
-        ctx.strokeStyle = INK.vermilion;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(lx + 9, ly - 71);
-        ctx.lineTo(lx + 9, ly - 65);
-        ctx.stroke();
-      });
-
-      // === THEME-SPECIFIC DECORATIONS (terrain-following) ===
-      if (stage.decorations) {
-        stage.decorations.forEach(d => {
-          const dx = d.x;
-          const scale = d.scale || 1;
-          const gy = getGroundY(dx + 15, s.heightmap);
-
-          switch (d.type) {
-            // Guilin decorations
-            case 'bamboo_cluster':
-              drawBamboo(dx, 50 * scale, 4, gy);
-              drawBamboo(dx + 6, 40 * scale, 3, gy);
-              break;
-            case 'stone_lantern':
-              ctx.fillStyle = '#8a8a7a';
-              ctx.fillRect(dx, gy - 35 * scale, 14, 35 * scale);
-              ctx.fillRect(dx - 4, gy - 40 * scale, 22, 8);
-              ctx.fillStyle = '#ffdd88';
-              ctx.fillRect(dx + 3, gy - 32 * scale, 8, 6);
-              break;
-            case 'lotus_pond':
-              ctx.fillStyle = 'rgba(100,150,180,0.4)';
-              ctx.beginPath();
-              ctx.ellipse(dx + 20, gy - 2, 25 * scale, 6, 0, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.fillStyle = '#f0a0b0';
-              ctx.beginPath();
-              ctx.arc(dx + 15, gy - 6, 5 * scale, 0, Math.PI * 2);
-              ctx.arc(dx + 28, gy - 5, 4 * scale, 0, Math.PI * 2);
-              ctx.fill();
-              break;
-
-            // Autumn decorations
-            case 'maple_tree':
-              ctx.fillStyle = '#5a3a2a';
-              ctx.fillRect(dx + 8, gy - 60 * scale, 8, 60 * scale);
-              ctx.fillStyle = '#e05030';
-              ctx.beginPath();
-              ctx.arc(dx + 12, gy - 70 * scale, 25 * scale, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.fillStyle = '#ff6040';
-              ctx.beginPath();
-              ctx.arc(dx + 5, gy - 60 * scale, 15 * scale, 0, Math.PI * 2);
-              ctx.fill();
-              break;
-            case 'fallen_leaves':
-              ctx.fillStyle = '#d04020';
-              for (let i = 0; i < 5; i++) {
-                ctx.beginPath();
-                ctx.ellipse(dx + i * 8, gy - 2, 4, 2, i * 0.5, 0, Math.PI * 2);
-                ctx.fill();
-              }
-              break;
-            case 'hay_bale':
-              ctx.fillStyle = '#c4a050';
-              ctx.beginPath();
-              ctx.ellipse(dx + 15, gy - 12 * scale, 15 * scale, 12 * scale, 0, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.strokeStyle = '#8a7030';
-              ctx.lineWidth = 1;
-              ctx.beginPath();
-              ctx.moveTo(dx + 5, gy - 12 * scale);
-              ctx.lineTo(dx + 25, gy - 12 * scale);
-              ctx.stroke();
-              break;
-            case 'pumpkin':
-              ctx.fillStyle = '#e07020';
-              ctx.beginPath();
-              ctx.ellipse(dx + 10, gy - 8 * scale, 10 * scale, 8 * scale, 0, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.fillStyle = '#408030';
-              ctx.fillRect(dx + 8, gy - 18 * scale, 4, 5);
-              break;
-
-            // Water Town decorations
-            case 'willow_tree':
-              ctx.fillStyle = '#4a3a2a';
-              ctx.fillRect(dx + 10, gy - 70 * scale, 6, 70 * scale);
-              ctx.strokeStyle = '#6a9a50';
-              ctx.lineWidth = 1;
-              for (let i = 0; i < 8; i++) {
-                ctx.beginPath();
-                ctx.moveTo(dx + 13, gy - 60 * scale);
-                ctx.quadraticCurveTo(dx + 13 + (i - 4) * 8, gy - 30 * scale, dx + 13 + (i - 4) * 12, gy - 5);
-                ctx.stroke();
-              }
-              break;
-            case 'boat':
-              ctx.fillStyle = '#6a5040';
-              ctx.beginPath();
-              ctx.moveTo(dx, gy - 5);
-              ctx.lineTo(dx + 5, gy - 12);
-              ctx.lineTo(dx + 35, gy - 12);
-              ctx.lineTo(dx + 40, gy - 5);
-              ctx.closePath();
-              ctx.fill();
-              break;
-            case 'fishing_net':
-              ctx.strokeStyle = '#8a7a6a';
-              ctx.lineWidth = 1;
-              ctx.beginPath();
-              ctx.moveTo(dx, gy);
-              ctx.lineTo(dx + 10, gy - 30 * scale);
-              ctx.lineTo(dx + 25, gy);
-              ctx.stroke();
-              for (let i = 1; i < 4; i++) {
-                ctx.beginPath();
-                ctx.moveTo(dx + i * 6, gy - i * 7);
-                ctx.lineTo(dx + 25 - i * 4, gy - i * 7);
-                ctx.stroke();
-              }
-              break;
-            case 'bridge_post':
-              ctx.fillStyle = '#5a4a40';
-              ctx.fillRect(dx, gy - 40 * scale, 8, 40 * scale);
-              ctx.fillStyle = '#7a6a5a';
-              ctx.fillRect(dx - 2, gy - 42 * scale, 12, 5);
-              break;
-
-            // Snow decorations
-            case 'snow_pine':
-              ctx.fillStyle = '#4a3a30';
-              ctx.fillRect(dx + 12, gy - 55 * scale, 6, 55 * scale);
-              ctx.fillStyle = '#2a5a3a';
-              for (let i = 0; i < 4; i++) {
-                ctx.beginPath();
-                ctx.moveTo(dx + 15, gy - 50 * scale + i * 12);
-                ctx.lineTo(dx + 15 - 15 + i * 3, gy - 35 * scale + i * 12);
-                ctx.lineTo(dx + 15 + 15 - i * 3, gy - 35 * scale + i * 12);
-                ctx.closePath();
-                ctx.fill();
-              }
-              // Snow on branches
-              ctx.fillStyle = '#fff';
-              ctx.fillRect(dx + 5, gy - 48 * scale, 20, 3);
-              ctx.fillRect(dx + 8, gy - 36 * scale, 14, 2);
-              break;
-            case 'snowman':
-              ctx.fillStyle = '#fff';
-              ctx.beginPath();
-              ctx.arc(dx + 12, gy - 10 * scale, 10 * scale, 0, Math.PI * 2);
-              ctx.arc(dx + 12, gy - 25 * scale, 7 * scale, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.fillStyle = '#e07030';
-              ctx.fillRect(dx + 10, gy - 26 * scale, 8, 3);
-              break;
-            case 'ice_rock':
-              ctx.fillStyle = '#c0d0e0';
-              ctx.beginPath();
-              ctx.moveTo(dx, gy);
-              ctx.lineTo(dx + 5, gy - 20 * scale);
-              ctx.lineTo(dx + 20, gy - 15 * scale);
-              ctx.lineTo(dx + 25, gy);
-              ctx.closePath();
-              ctx.fill();
-              break;
-            case 'icicle':
-              ctx.fillStyle = '#d0e8f8';
-              for (let i = 0; i < 4; i++) {
-                ctx.beginPath();
-                ctx.moveTo(dx + i * 6, gy - 25 * scale);
-                ctx.lineTo(dx + i * 6 + 2, gy - 25 * scale);
-                ctx.lineTo(dx + i * 6 + 1, gy - 10 - i * 3);
-                ctx.closePath();
-                ctx.fill();
-              }
-              break;
-
-            // Desert decorations
-            case 'cactus':
-              ctx.fillStyle = '#4a8a40';
-              ctx.fillRect(dx + 8, gy - 40 * scale, 10, 40 * scale);
-              ctx.fillRect(dx, gy - 30 * scale, 8, 5);
-              ctx.fillRect(dx, gy - 30 * scale, 5, 15);
-              ctx.fillRect(dx + 18, gy - 25 * scale, 8, 5);
-              ctx.fillRect(dx + 21, gy - 25 * scale, 5, 12);
-              break;
-            case 'palm_tree':
-              ctx.fillStyle = '#6a5040';
-              ctx.fillRect(dx + 10, gy - 50 * scale, 8, 50 * scale);
-              ctx.fillStyle = '#5a9a40';
-              for (let i = 0; i < 5; i++) {
-                ctx.beginPath();
-                ctx.moveTo(dx + 14, gy - 48 * scale);
-                const angle = (i - 2) * 0.7;
-                ctx.quadraticCurveTo(dx + 14 + Math.sin(angle) * 20, gy - 55 * scale, dx + 14 + Math.sin(angle) * 30, gy - 40 * scale);
-                ctx.lineWidth = 3;
-                ctx.strokeStyle = '#5a9a40';
-                ctx.stroke();
-              }
-              break;
-            case 'sand_dune':
-              ctx.fillStyle = '#d8c090';
-              ctx.beginPath();
-              ctx.moveTo(dx, gy);
-              ctx.quadraticCurveTo(dx + 20, gy - 15 * scale, dx + 40, gy);
-              ctx.closePath();
-              ctx.fill();
-              break;
-            case 'pottery':
-              ctx.fillStyle = '#b07050';
-              ctx.beginPath();
-              ctx.ellipse(dx + 10, gy - 5, 10 * scale, 5 * scale, 0, Math.PI, 0);
-              ctx.fill();
-              ctx.fillRect(dx + 5, gy - 18 * scale, 10, 13 * scale);
-              break;
-
-            // Moonlit decorations
-            case 'cherry_blossom':
-              drawCherryTree(dx, dx, gy);
-              break;
-            case 'firefly_cluster':
-              // Fireflies will be rendered as weather particles
-              break;
-            case 'moon_gate':
-              ctx.strokeStyle = '#3a3a4a';
-              ctx.lineWidth = 6;
-              ctx.beginPath();
-              ctx.arc(dx + 25, gy, 25 * scale, Math.PI, 0);
-              ctx.stroke();
-              break;
-            case 'incense':
-              ctx.fillStyle = '#5a4a3a';
-              ctx.fillRect(dx + 8, gy - 25 * scale, 4, 25 * scale);
-              ctx.fillStyle = '#8a7a6a';
-              ctx.fillRect(dx + 5, gy - 28 * scale, 10, 5);
-              // Smoke wisps
-              ctx.strokeStyle = 'rgba(200,200,200,0.3)';
-              ctx.lineWidth = 2;
-              ctx.beginPath();
-              ctx.moveTo(dx + 10, gy - 30 * scale);
-              ctx.quadraticCurveTo(dx + 15, gy - 40 * scale, dx + 8, gy - 50 * scale);
-              ctx.stroke();
-              break;
-
-            // Default pine tree
-            case 'pine_tree':
-            default:
-              ctx.fillStyle = '#4a3a2a';
-              ctx.fillRect(dx + 10, gy - 50 * scale, 6, 50 * scale);
-              ctx.fillStyle = '#3a6a3a';
-              ctx.beginPath();
-              ctx.moveTo(dx + 13, gy - 70 * scale);
-              ctx.lineTo(dx - 5, gy - 30 * scale);
-              ctx.lineTo(dx + 31, gy - 30 * scale);
-              ctx.closePath();
-              ctx.fill();
-              break;
-          }
-        });
-      }
-
-      // === HOUSES (drawn behind platforms, theme-specific styles) ===
-      stage.houses.forEach(h => {
-        const hx = h.x;
-        const hy = h.y;
-        const theme = LOCATION_THEMES[h.themeIdx] || LOCATION_THEMES[0];
-        const colors = theme.houseColors || { roof: '#6a4a3a', wall: '#a08060', wood: '#4a3020' };
-
-        // Different house styles based on theme
-        switch (h.style) {
-          case 'pagoda':
-          case 'temple':
-          case 'shrine':
-            // Pagoda/temple style with curved roof
-            ctx.fillStyle = colors.wall;
-            ctx.fillRect(hx + 5, hy + h.roofH - 5, h.w - 10, h.h - h.roofH + 5);
-            ctx.fillStyle = colors.wood;
-            ctx.fillRect(hx + 3, hy + h.roofH - 5, 4, h.h - h.roofH + 5);
-            ctx.fillRect(hx + h.w - 7, hy + h.roofH - 5, 4, h.h - h.roofH + 5);
-            ctx.fillRect(hx + h.w / 2 - 8, hy + h.h - 30, 16, 30);
-            // Curved roof
-            ctx.fillStyle = colors.roof;
-            ctx.beginPath();
-            ctx.moveTo(hx - 10, hy + h.roofH);
-            ctx.quadraticCurveTo(hx + h.w / 2, hy - 5, hx + h.w + 10, hy + h.roofH);
-            ctx.lineTo(hx + h.w + 5, hy + h.roofH + 5);
-            ctx.quadraticCurveTo(hx + h.w / 2, hy + 5, hx - 5, hy + h.roofH + 5);
-            ctx.closePath();
-            ctx.fill();
-            break;
-
-          case 'canal_house':
-          case 'stilt_house':
-            // Water town style with stilts
-            ctx.fillStyle = colors.wood;
-            ctx.fillRect(hx + 10, hy + h.h - 15, 8, 20);  // Left stilt
-            ctx.fillRect(hx + h.w - 18, hy + h.h - 15, 8, 20);  // Right stilt
-            ctx.fillStyle = colors.wall;
-            ctx.fillRect(hx, hy + h.roofH, h.w, h.h - h.roofH - 10);
-            ctx.fillStyle = colors.wood;
-            ctx.fillRect(hx + h.w / 2 - 8, hy + h.h - 35, 16, 25);
-            // Sloped roof
-            ctx.fillStyle = colors.roof;
-            ctx.beginPath();
-            ctx.moveTo(hx - 5, hy + h.roofH + 3);
-            ctx.lineTo(hx + h.w / 2, hy);
-            ctx.lineTo(hx + h.w + 5, hy + h.roofH + 3);
-            ctx.closePath();
-            ctx.fill();
-            break;
-
-          case 'cabin':
-          case 'lodge':
-            // Snowy cabin with snow on roof
-            ctx.fillStyle = colors.wall;
-            ctx.fillRect(hx, hy + h.roofH - 5, h.w, h.h - h.roofH + 5);
-            ctx.strokeStyle = colors.wood;
-            ctx.lineWidth = 1;
-            for (let py = hy + h.roofH + 10; py < hy + h.h; py += 10) {
-              ctx.beginPath();
-              ctx.moveTo(hx, py);
-              ctx.lineTo(hx + h.w, py);
-              ctx.stroke();
-            }
-            ctx.fillStyle = colors.wood;
-            ctx.fillRect(hx + h.w / 2 - 10, hy + h.h - 30, 20, 30);
-            // Triangular roof with snow
-            ctx.fillStyle = '#5a4a3a';
-            ctx.beginPath();
-            ctx.moveTo(hx - 8, hy + h.roofH);
-            ctx.lineTo(hx + h.w / 2, hy - 8);
-            ctx.lineTo(hx + h.w + 8, hy + h.roofH);
-            ctx.closePath();
-            ctx.fill();
-            // Snow layer on roof
-            ctx.fillStyle = colors.roof;
-            ctx.beginPath();
-            ctx.moveTo(hx - 6, hy + h.roofH - 2);
-            ctx.lineTo(hx + h.w / 2, hy - 5);
-            ctx.lineTo(hx + h.w + 6, hy + h.roofH - 2);
-            ctx.lineTo(hx + h.w + 3, hy + h.roofH + 2);
-            ctx.lineTo(hx + h.w / 2, hy);
-            ctx.lineTo(hx - 3, hy + h.roofH + 2);
-            ctx.closePath();
-            ctx.fill();
-            break;
-
-          case 'adobe':
-          case 'tent':
-            // Desert adobe/tent style
-            if (h.style === 'tent') {
-              // Tent shape
-              ctx.fillStyle = colors.roof;
-              ctx.beginPath();
-              ctx.moveTo(hx, hy + h.h);
-              ctx.lineTo(hx + h.w / 2, hy);
-              ctx.lineTo(hx + h.w, hy + h.h);
-              ctx.closePath();
-              ctx.fill();
-              // Tent opening
-              ctx.fillStyle = '#3a2a20';
-              ctx.beginPath();
-              ctx.moveTo(hx + h.w / 2 - 10, hy + h.h);
-              ctx.lineTo(hx + h.w / 2, hy + h.h - 25);
-              ctx.lineTo(hx + h.w / 2 + 10, hy + h.h);
-              ctx.closePath();
-              ctx.fill();
-            } else {
-              // Adobe flat-top style
-              ctx.fillStyle = colors.wall;
-              ctx.fillRect(hx, hy + 5, h.w, h.h - 5);
-              // Flat roof
-              ctx.fillStyle = colors.roof;
-              ctx.fillRect(hx - 3, hy, h.w + 6, 8);
-              // Door arch
-              ctx.fillStyle = colors.wood;
-              ctx.beginPath();
-              ctx.arc(hx + h.w / 2, hy + h.h, 12, Math.PI, 0);
-              ctx.fill();
-            }
-            break;
-
-          case 'farmhouse':
-          case 'barn':
-            // Autumn farmhouse style
-            ctx.fillStyle = colors.wall;
-            ctx.fillRect(hx, hy + h.roofH - 5, h.w, h.h - h.roofH + 5);
-            ctx.fillStyle = colors.wood;
-            ctx.fillRect(hx + h.w / 2 - 12, hy + h.h - 35, 24, 35);
-            // Barn roof
-            ctx.fillStyle = colors.roof;
-            ctx.beginPath();
-            ctx.moveTo(hx - 5, hy + h.roofH);
-            ctx.lineTo(hx + h.w / 2, hy - 10);
-            ctx.lineTo(hx + h.w + 5, hy + h.roofH);
-            ctx.closePath();
-            ctx.fill();
-            // Hay door for barn
-            if (h.style === 'barn') {
-              ctx.fillStyle = '#8B7355';
-              ctx.fillRect(hx + h.w / 2 - 8, hy + h.roofH + 5, 16, 14);
-            }
-            break;
-
-          default:
-            // Default simple wooden house (bamboo_hut, simple)
-            ctx.fillStyle = colors.wall;
-            ctx.fillRect(hx, hy + h.roofH - 5, h.w, h.h - h.roofH + 5);
-            ctx.strokeStyle = colors.wood;
-            ctx.lineWidth = 1;
-            for (let py = hy + h.roofH + 10; py < hy + h.h; py += 12) {
-              ctx.beginPath();
-              ctx.moveTo(hx, py);
-              ctx.lineTo(hx + h.w, py);
-              ctx.stroke();
-            }
-            ctx.fillStyle = colors.wood;
-            ctx.fillRect(hx + h.w / 2 - 10, hy + h.h - 35, 20, 35);
-            // Triangular roof
-            ctx.fillStyle = colors.roof;
-            ctx.beginPath();
-            ctx.moveTo(hx - 8, hy + h.roofH);
-            ctx.lineTo(hx + h.w / 2, hy - 5);
-            ctx.lineTo(hx + h.w + 8, hy + h.roofH);
-            ctx.closePath();
-            ctx.fill();
-        }
-      });
-
-      // === PLATFORMS (ink brush style with types) ===
-      stage.platforms.slice(1).forEach(p => {
-        // Skip fallen crumbling platforms and roof platforms
-        if (p.fallen) return;
-        if (p.type === 'roof') return;
-
-        const pType = PLATFORM_TYPES[p.type] || PLATFORM_TYPES.wooden;
-
-        // Apply shake offset for crumbling platforms
-        const drawX = p.x + (p.shakeOffset || 0);
-        const drawY = p.y;
-
-        // One-way platforms: semi-transparent with dashed top
-        if (p.oneWay) {
-          ctx.globalAlpha = 0.55;
-          ctx.fillStyle = pType.color;
-          ctx.fillRect(drawX, drawY, p.w, p.h);
-          ctx.globalAlpha = 1;
-          // Dashed top line to signal pass-through
-          ctx.setLineDash([5, 4]);
-          ctx.strokeStyle = '#fff';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(drawX, drawY);
-          ctx.lineTo(drawX + p.w, drawY);
-          ctx.stroke();
-          ctx.setLineDash([]);
-          // Small upward arrows
-          ctx.fillStyle = 'rgba(255,255,255,0.5)';
-          for (let ax = drawX + 12; ax < drawX + p.w - 8; ax += 22) {
-            ctx.beginPath();
-            ctx.moveTo(ax, drawY - 2);
-            ctx.lineTo(ax + 4, drawY - 7);
-            ctx.lineTo(ax + 8, drawY - 2);
-            ctx.closePath();
-            ctx.fill();
-          }
-          return;
-        }
-
-        // Platform body (bridges draw individual planks instead)
-        if (!p.isBridge) {
-          ctx.fillStyle = pType.color;
-          ctx.fillRect(drawX, drawY, p.w, p.h);
-
-          // Top surface highlight
-          ctx.fillStyle = pType.highlight;
-          ctx.fillRect(drawX, drawY, p.w, 3);
-        }
-
-        // Crumbling platforms: crack lines when timer active
-        if (p.crumble) {
-          // Faint crack pattern (always visible to hint at fragility)
-          ctx.strokeStyle = p.crumbleTimer >= 0 ? 'rgba(255,80,40,0.6)' : 'rgba(0,0,0,0.25)';
-          ctx.lineWidth = p.crumbleTimer >= 0 ? 1.5 : 1;
-          ctx.beginPath();
-          ctx.moveTo(drawX + p.w * 0.2, drawY);
-          ctx.lineTo(drawX + p.w * 0.35, drawY + p.h * 0.6);
-          ctx.lineTo(drawX + p.w * 0.5, drawY + p.h);
-          ctx.moveTo(drawX + p.w * 0.6, drawY);
-          ctx.lineTo(drawX + p.w * 0.75, drawY + p.h * 0.5);
-          ctx.stroke();
-          // Warn tint when crumbling
-          if (p.crumbleTimer >= 0) {
-            ctx.fillStyle = `rgba(255,60,30,${Math.min(0.35, p.crumbleTimer * 0.007)})`;
-            ctx.fillRect(drawX, drawY, p.w, p.h);
-          }
-        }
-
-        // Type-specific decorations
-        if (p.type === 'bamboo' && !p.crumble) {
-          ctx.strokeStyle = '#3a6a3a';
-          ctx.lineWidth = 1;
-          for (let bx = drawX + 15; bx < drawX + p.w - 10; bx += 20) {
-            ctx.beginPath();
-            ctx.moveTo(bx, drawY);
-            ctx.lineTo(bx, drawY + p.h);
-            ctx.stroke();
-          }
-        } else if (p.type === 'stone' && !p.crumble) {
-          ctx.strokeStyle = 'rgba(50,50,50,0.3)';
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(drawX + p.w * 0.3, drawY + 2);
-          ctx.lineTo(drawX + p.w * 0.3, drawY + p.h - 2);
-          ctx.moveTo(drawX + p.w * 0.6, drawY + 2);
-          ctx.lineTo(drawX + p.w * 0.6, drawY + p.h - 2);
-          ctx.stroke();
-        }
-
-        // Moving platforms: subtle glow + direction arrows
-        if (p.moving) {
-          ctx.shadowColor = '#4af';
-          ctx.shadowBlur = 6;
-          ctx.strokeStyle = 'rgba(80,180,255,0.5)';
-          ctx.lineWidth = 1.5;
-          ctx.strokeRect(drawX, drawY, p.w, p.h);
-          ctx.shadowBlur = 0;
-          // Small horizontal arrow indicators on sides
-          ctx.fillStyle = 'rgba(80,180,255,0.45)';
-          // Left arrow
-          ctx.beginPath();
-          ctx.moveTo(drawX - 3, drawY + p.h / 2);
-          ctx.lineTo(drawX + 4, drawY + p.h / 2 - 4);
-          ctx.lineTo(drawX + 4, drawY + p.h / 2 + 4);
-          ctx.closePath(); ctx.fill();
-          // Right arrow
-          ctx.beginPath();
-          ctx.moveTo(drawX + p.w + 3, drawY + p.h / 2);
-          ctx.lineTo(drawX + p.w - 4, drawY + p.h / 2 - 4);
-          ctx.lineTo(drawX + p.w - 4, drawY + p.h / 2 + 4);
-          ctx.closePath(); ctx.fill();
-        }
-
-        // Ink outline
-        drawInkOutline(ctx, [
-          { x: drawX, y: drawY },
-          { x: drawX + p.w, y: drawY },
-          { x: drawX + p.w, y: drawY + p.h },
-          { x: drawX, y: drawY + p.h },
-        ], { color: INK.inkMedium, width: 1.5, wobble: 1 });
-
-        // Support posts (only for floating non-special platforms, not bridges)
-        if (!p.isBridge && !p.moving && !p.crumble && p.y < GROUND - 30) {
-          ctx.fillStyle = pType.color;
-          ctx.fillRect(drawX + 4, drawY + p.h, 4, 8);
-          ctx.fillRect(drawX + p.w - 8, drawY + p.h, 4, 8);
-        }
-
-        // Bridge — elaborate rope bridge with posts, planks, and rope rails
-        if (p.isBridge) {
-          const postH = 28; // rope post height above deck
-          const ropeSag = 8; // how much rope sags in the middle
-          const plankCount = Math.floor(p.w / 10);
-
-          // Vertical rope posts at both ends
-          ctx.fillStyle = '#5a3a1a';
-          ctx.fillRect(drawX - 2, drawY - postH, 5, postH + 2);
-          ctx.fillRect(drawX + p.w - 3, drawY - postH, 5, postH + 2);
-          // Post caps (carved knobs)
-          ctx.fillStyle = '#7a5a2a';
-          ctx.beginPath();
-          ctx.arc(drawX + 0.5, drawY - postH - 2, 3.5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.beginPath();
-          ctx.arc(drawX + p.w - 0.5, drawY - postH - 2, 3.5, 0, Math.PI * 2);
-          ctx.fill();
-
-          // Top rope rails (left and right catenary)
-          for (const ropeY of [drawY - postH + 2, drawY - postH + 10]) {
-            ctx.strokeStyle = '#6a4a2a';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(drawX, ropeY);
-            ctx.quadraticCurveTo(drawX + p.w / 2, ropeY + ropeSag, drawX + p.w, ropeY);
-            ctx.stroke();
-            // Rope texture (thin highlight)
-            ctx.strokeStyle = 'rgba(180,150,100,0.3)';
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(drawX, ropeY - 1);
-            ctx.quadraticCurveTo(drawX + p.w / 2, ropeY + ropeSag - 1, drawX + p.w, ropeY - 1);
-            ctx.stroke();
-          }
-
-          // Vertical rope ties from rail to deck
-          ctx.strokeStyle = '#5a4020';
-          ctx.lineWidth = 1;
-          const tieSpacing = p.w / (plankCount / 2);
-          for (let tx = drawX + tieSpacing; tx < drawX + p.w - 5; tx += tieSpacing) {
-            const t = (tx - drawX) / p.w;
-            const sag1 = (drawY - postH + 2) + ropeSag * 4 * t * (1 - t);
-            ctx.beginPath();
-            ctx.moveTo(tx, sag1);
-            ctx.lineTo(tx, drawY);
-            ctx.stroke();
-          }
-
-          // Individual wooden planks (replace solid fill)
-          ctx.fillStyle = '#8b6914';
-          for (let i = 0; i < plankCount; i++) {
-            const px = drawX + i * (p.w / plankCount) + 1;
-            const pw = (p.w / plankCount) - 2;
-            // Slight vertical offset for unevenness
-            const wobble = Math.sin(i * 2.3) * 0.8;
-            ctx.fillStyle = i % 3 === 0 ? '#7a5a10' : (i % 3 === 1 ? '#8b6914' : '#9a7a20');
-            ctx.fillRect(px, drawY + wobble, pw, p.h - 1);
-            // Plank gap line
-            ctx.strokeStyle = 'rgba(0,0,0,0.3)';
-            ctx.lineWidth = 0.5;
-            ctx.beginPath();
-            ctx.moveTo(px + pw, drawY + wobble);
-            ctx.lineTo(px + pw, drawY + p.h - 1 + wobble);
-            ctx.stroke();
-          }
-
-          // Worn nail dots on planks
-          ctx.fillStyle = 'rgba(60,40,20,0.5)';
-          for (let nx = drawX + 8; nx < drawX + p.w - 5; nx += 18) {
-            ctx.beginPath();
-            ctx.arc(nx, drawY + 3, 1, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.beginPath();
-            ctx.arc(nx + 2, drawY + p.h - 4, 1, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        }
-      });
-
-      // === UPDATE AND RENDER PARTICLES ===
-      particles.update();
-      particles.render(ctx, 0);  // Canvas already translated by -camX, so don't subtract again
-
-      // Spawn ambient dust occasionally
-      if (Math.random() < 0.02) {
-        particles.spawn('dust', s.camX + Math.random() * W, 100 + Math.random() * 300);
-      }
-
-      // === PERSISTENT CLOUDS ===
-      if (stage.clouds) {
-        ctx.save();
-        stage.clouds.forEach(c => {
-          // Update cloud position (parallax: move slower than camera)
-          c.x += c.speed;
-          if (c.x - s.camX > W + 100) c.x = s.camX - 100 - c.w;
-          if (c.x + c.w - s.camX < -100) c.x = s.camX + W + 100;
-          const cx = c.x - s.camX * 0.3; // Parallax
-          ctx.globalAlpha = c.opacity;
-          ctx.fillStyle = '#e8e8e8';
-          // Multi-ellipse soft cloud shape
-          ctx.beginPath();
-          ctx.ellipse(cx, c.y, c.w * 0.5, c.h * 0.5, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.beginPath();
-          ctx.ellipse(cx - c.w * 0.25, c.y + 2, c.w * 0.35, c.h * 0.4, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.beginPath();
-          ctx.ellipse(cx + c.w * 0.25, c.y + 1, c.w * 0.35, c.h * 0.35, 0, 0, Math.PI * 2);
-          ctx.fill();
-        });
-        ctx.restore();
-      }
-
-      // === WEATHER EFFECTS (persistent particle system) ===
-      if (theme.weather && stage.weatherParticles) {
-        const weather = theme.weather;
-        const wp = stage.weatherParticles;
-        ctx.save();
-
-        // Dynamic weather event — darken sky slightly during intensity surge
-        if (s.weatherEvent) {
-          const evtT = s.weatherEvent.timer;
-          const totalDur = 480; // approx
-          const fadeIn = Math.min(1, (totalDur - evtT) / 90); // 1.5s fade in
-          const fadeOut = Math.min(1, evtT / 90); // 1.5s fade out
-          const intensity = fadeIn * fadeOut * 0.12;
-          ctx.fillStyle = `rgba(0,0,0,${intensity})`;
-          ctx.fillRect(s.camX, 0, W, H);
-        }
-
-        for (let i = 0; i < wp.length; i++) {
-          const p = wp[i];
-          // Update particle position
-          p.x += p.vx;
-          p.y += p.vy;
-          p.life--;
-
-          // Recycle dead particles
-          if (p.life <= 0 || p.y > H + 10) {
-            p.x = s.camX + Math.random() * W;
-            p.y = -5 - Math.random() * 30;
-            p.life = p.maxLife;
-          }
-          // Keep particles in visible range
-          if (p.x < s.camX - 20) p.x = s.camX + W + Math.random() * 20;
-          if (p.x > s.camX + W + 20) p.x = s.camX - Math.random() * 20;
-
-          const screenX = p.x - s.camX;
-          const alpha = Math.min(1, p.life / 30);
-
-          switch (weather.type) {
-            case 'snow':
-              p.x += Math.sin(s.frame * 0.02 + p.phase) * 0.3; // drift
-              ctx.fillStyle = `rgba(255,255,255,${(0.5 + Math.sin(p.phase + s.frame * 0.05) * 0.2) * alpha})`;
-              ctx.beginPath();
-              ctx.arc(screenX, p.y, p.size, 0, Math.PI * 2);
-              ctx.fill();
-              break;
-            case 'rain':
-              ctx.strokeStyle = `rgba(135,206,235,${0.35 * alpha})`;
-              ctx.lineWidth = 1;
-              ctx.beginPath();
-              ctx.moveTo(screenX, p.y);
-              ctx.lineTo(screenX + p.vx * 1.5, p.y + 12);
-              ctx.stroke();
-              break;
-            case 'leaves':
-              ctx.fillStyle = ['#e05030', '#ff8040', '#d04020', '#c06020'][Math.floor(p.phase * 10) % 4];
-              ctx.save();
-              ctx.translate(screenX, p.y);
-              ctx.rotate(s.frame * 0.03 + p.phase);
-              ctx.beginPath();
-              ctx.ellipse(0, 0, 4, 2, 0, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.restore();
-              break;
-            case 'sand':
-              ctx.fillStyle = `rgba(222,184,135,${0.2 * alpha})`;
-              ctx.beginPath();
-              ctx.arc(screenX, p.y, p.size * 0.5, 0, Math.PI * 2);
-              ctx.fill();
-              break;
-            case 'mist':
-              ctx.fillStyle = `rgba(255,255,255,${0.06 * alpha})`;
-              ctx.beginPath();
-              ctx.ellipse(screenX, p.y, 30 + p.size * 10, 12, 0, 0, Math.PI * 2);
-              ctx.fill();
-              break;
-            case 'fireflies':
-              const pulse = 0.3 + Math.sin(s.frame * 0.1 + p.phase * 5) * 0.3;
-              ctx.fillStyle = `rgba(255,255,136,${pulse * alpha})`;
-              ctx.beginPath();
-              ctx.arc(screenX, p.y, 2, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.fillStyle = `rgba(255,255,136,${pulse * 0.3 * alpha})`;
-              ctx.beginPath();
-              ctx.arc(screenX, p.y, 5, 0, Math.PI * 2);
-              ctx.fill();
-              break;
-          }
-        }
-        ctx.restore();
-      }
-
-      s.scrolls.forEach(sc => { if (!sc.collected) drawScroll(ctx, sc, s.frame); });
-
-      // ── Environmental Hazards Rendering ──
-      if (s.hazards) {
-        s.hazards.forEach(h => {
-          if (h.shattered && h.shatterTimer < 0) return;
-
-          if (h.type === 'barrier' && !h.shattered) {
-            // Vocab Barrier: stone wall with hanzi carved on it
-            const bx = h.x, by = h.y, bw = h.w, bh = h.h;
-            // Shadow
-            ctx.fillStyle = 'rgba(0,0,0,0.2)';
-            ctx.fillRect(bx + 3, by + 3, bw, bh);
-            // Stone body
-            const stoneGrad = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
-            stoneGrad.addColorStop(0, '#7a6a5a');
-            stoneGrad.addColorStop(0.5, '#5a4a3a');
-            stoneGrad.addColorStop(1, '#4a3a2a');
-            ctx.fillStyle = stoneGrad;
-            ctx.fillRect(bx, by, bw, bh);
-            // Crack lines
-            ctx.strokeStyle = 'rgba(0,0,0,0.25)';
-            ctx.lineWidth = 0.5;
-            ctx.beginPath();
-            ctx.moveTo(bx + 4, by + bh * 0.3);
-            ctx.lineTo(bx + bw - 4, by + bh * 0.35);
-            ctx.moveTo(bx + 2, by + bh * 0.65);
-            ctx.lineTo(bx + bw - 2, by + bh * 0.7);
-            ctx.stroke();
-            // Top bevel
-            ctx.fillStyle = 'rgba(255,255,255,0.08)';
-            ctx.fillRect(bx, by, bw, 3);
-            // Element color glow at top
-            if (h.element) {
-              ctx.fillStyle = h.element.glowColor || 'rgba(200,150,50,0.3)';
-              ctx.fillRect(bx - 2, by - 2, bw + 4, 4);
-            }
-            // Hanzi text on barrier
-            if (h.vocab) {
-              const hanzi = h.vocab.hanzi;
-              const fontSize = hanzi.length <= 2 ? 14 : 10;
-              ctx.save();
-              ctx.translate(bx + bw / 2, by + bh / 2);
-              ctx.rotate(-Math.PI / 2); // vertical text orientation
-              ctx.font = `bold ${fontSize}px "Noto Serif SC", serif`;
-              ctx.textAlign = 'center';
-              ctx.textBaseline = 'middle';
-              ctx.fillStyle = 'rgba(0,0,0,0.4)';
-              ctx.fillText(hanzi, 1, 1);
-              ctx.fillStyle = '#fff';
-              ctx.fillText(hanzi, 0, 0);
-              ctx.restore();
-            }
-          }
-
-          if (h.type === 'boulder' && h.triggered && !h.shattered) {
-            // Rolling boulder with hanzi
-            ctx.save();
-            ctx.translate(h.x, h.y);
-            // Boulder shadow (drawn before rotation so it stays flat on the ground)
-            ctx.fillStyle = 'rgba(0,0,0,0.2)';
-            ctx.beginPath();
-            ctx.ellipse(3, h.radius + 4, h.radius * 0.9, 4, 0, 0, Math.PI * 2);
-            ctx.fill();
-            // Apply rotation for the boulder body and texture
-            ctx.rotate(h.rotation);
-            // Boulder body
-            const boulderGrad = ctx.createRadialGradient(-h.radius * 0.3, -h.radius * 0.3, 0, 0, 0, h.radius);
-            boulderGrad.addColorStop(0, '#9a8a7a');
-            boulderGrad.addColorStop(0.6, '#6a5a4a');
-            boulderGrad.addColorStop(1, '#4a3a2a');
-            ctx.fillStyle = boulderGrad;
-            ctx.beginPath();
-            ctx.arc(0, 0, h.radius, 0, Math.PI * 2);
-            ctx.fill();
-            // Stone texture lines
-            ctx.strokeStyle = 'rgba(0,0,0,0.15)';
-            ctx.lineWidth = 0.5;
-            ctx.beginPath();
-            ctx.arc(0, 0, h.radius * 0.6, 0.3, 2.1);
-            ctx.stroke();
-            ctx.beginPath();
-            ctx.arc(0, 0, h.radius * 0.4, 3.5, 5.2);
-            ctx.stroke();
-            // Hanzi text on boulder
-            if (h.vocab) {
-              const hanzi = h.vocab.hanzi;
-              const fontSize = hanzi.length <= 2 ? Math.min(16, h.radius) : Math.min(10, h.radius * 0.6);
-              ctx.rotate(-h.rotation); // un-rotate for readable text
-              ctx.font = `bold ${fontSize}px "Noto Serif SC", serif`;
-              ctx.textAlign = 'center';
-              ctx.textBaseline = 'middle';
-              ctx.fillStyle = 'rgba(0,0,0,0.4)';
-              ctx.fillText(hanzi, 1, 1);
-              ctx.fillStyle = '#fff';
-              ctx.fillText(hanzi, 0, 0);
-            }
-            ctx.restore();
-          }
-
-          // Shatter animation
-          if (h.shatterTimer >= 0 && h.shatterTimer < 30) {
-            const t = 1 - h.shatterTimer / 30;
-            const cx = h.type === 'boulder' ? h.x : h.x + h.w / 2;
-            const cy = h.type === 'boulder' ? h.y : h.y + h.h / 2;
-            ctx.globalAlpha = 1 - t;
-            ctx.fillStyle = 'rgba(255,255,255,0.3)';
-            ctx.beginPath();
-            ctx.arc(cx, cy, 20 + t * 30, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.globalAlpha = 1;
-          }
-        });
-      }
-
-      s.enemies.forEach(e => {
-        ctx.save(); // anchor save — restored in finally so leaked inner saves + clips can't escape
-        try { // per-enemy error isolation — one bad enemy can't kill the whole frame
-        if (e.hp <= 0 && !e.dying) return;
-        // During last stand, still draw all enemies (they're frozen, not vanished)
-
-        // 3-phase death animation: flash → dissolve → burst
-        if (e.dying) {
-          const t = e.deathTimer;
-          ctx.save();
-
-          if (t > 40) {
-            // Phase 1: Impact flash (frames 45-40) — white flash + scale pop
-            const flashT = (45 - t) / 5;
-            ctx.globalAlpha = 1;
-            const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
-            ctx.translate(cx, cy);
-            ctx.scale(1 + flashT * 0.12, 1 + flashT * 0.12);
-            ctx.translate(-cx, -cy);
-            drawEnemy(ctx, e, s.frame, s.skills, s.isReverseStage);
-            // White flash overlay
-            ctx.globalCompositeOperation = 'lighter';
-            ctx.fillStyle = `rgba(255,255,255,${0.6 * (1 - flashT)})`;
-            ctx.fillRect(e.x - 4, e.y - 4, e.w + 8, e.h + 8);
-            ctx.globalCompositeOperation = 'source-over';
-          } else if (t > 15) {
-            // Phase 2: Dissolve (frames 40-15) — slice displacement + fade
-            const dissolveT = 1 - (t - 15) / 25;
-            ctx.globalAlpha = 1 - dissolveT * 0.7;
-            const sliceH = 4;
-            for (let sy = 0; sy < e.h; sy += sliceH) {
-              const offset = Math.sin(sy * 0.5 + s.frame * 0.3) * dissolveT * 14;
-              ctx.save();
-              ctx.beginPath();
-              ctx.rect(e.x - 15, e.y + sy, e.w + 30, sliceH);
-              ctx.clip();
-              ctx.translate(offset, -dissolveT * sy * 0.18);
-              drawEnemy(ctx, e, s.frame, s.skills, s.isReverseStage);
-              ctx.restore();
-            }
-            // Continuous rising ink particles
-            if (s.frame % 3 === 0) {
-              particles.spawn('ink_splash', e.x + Math.random() * e.w, e.y + Math.random() * e.h, {
-                vx: (Math.random() - 0.5) * 4, vy: -1 - Math.random() * 3,
-                color: ENEMY_TYPES[e.type]?.colors?.robe || '#555', size: 3 + Math.random() * 3,
-              });
-            }
-          } else {
-            // Phase 3: Final burst (frames 15-0) — rapid fade + expanding ink wash
-            ctx.globalAlpha = (t / 15) * 0.3;
-            drawEnemy(ctx, e, s.frame, s.skills, s.isReverseStage);
-            const burstT = 1 - t / 15;
-            ctx.globalAlpha = 0.35 * (1 - burstT);
-            drawInkWash(ctx, e.x + e.w / 2, e.y + e.h / 2, 35 * burstT,
-              ENEMY_TYPES[e.type]?.colors?.robe || '#555', 0.3);
-          }
-
-          ctx.restore();
-          return;
-        }
-
-        // Apply twitch offset for electrified enemies
-        const drawX = e.x + (e.ticOffset?.x || 0);
-        const drawY = e.y + (e.ticOffset?.y || 0);
-
-        // Temporarily modify e.x/e.y for drawing
-        const origX = e.x, origY = e.y;
-        e.x = drawX; e.y = drawY;
-
-        // === ELITE ENEMY AURA ===
-        if (e.isElite) {
-          const pulse = 0.15 + Math.sin(s.frame * 0.04) * 0.08;
-          const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
-          // Pulsing red aura glow
-          ctx.save();
-          ctx.globalAlpha = pulse;
-          ctx.shadowColor = '#ff2200';
-          ctx.shadowBlur = 20 + Math.sin(s.frame * 0.06) * 8;
-          ctx.fillStyle = '#ff2200';
-          ctx.beginPath();
-          ctx.ellipse(cx, cy, e.w * 0.7, e.h * 0.6, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
-
-        // === ATTACK TELEGRAPH VISUAL ===
-        if (e.attackState === 'telegraph') {
-          const pulse = Math.sin(s.frame * 0.3) * 0.3 + 0.7;
-          ctx.save();
-          ctx.globalAlpha = pulse;
-          ctx.fillStyle = '#ff4444';
-          ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center';
-          ctx.fillText('⚠', e.x + e.w / 2, e.y - 18);
-          ctx.textAlign = 'left'; ctx.globalAlpha = 1;
-          // Red flash on body
-          ctx.fillStyle = `rgba(255, 0, 0, ${Math.sin(s.frame * 0.3) * 0.15 + 0.1})`;
-          ctx.fillRect(e.x - 2, e.y - 2, e.w + 4, e.h + 4);
-          ctx.restore();
-        }
-
-        // === STATUS EFFECT VISUAL OVERLAYS ===
-        ctx.save();
-
-        // Frozen overlay - blue tint and ice crystals
-        if (e.frozen > 0) {
-          // Ice aura
-          ctx.globalAlpha = 0.3 + Math.sin(s.frame * 0.1) * 0.1;
-          ctx.fillStyle = STATUS_EFFECTS.frozen.color;
-          ctx.fillRect(e.x - 3, e.y - 3, e.w + 6, e.h + 6);
-          ctx.globalAlpha = 1;
-        }
-
-        // Burning overlay - flickering orange/red
-        if (e.burning > 0) {
-          const flicker = Math.sin(s.frame * 0.3) * 0.2 + 0.3;
-          ctx.globalAlpha = flicker;
-          ctx.fillStyle = STATUS_EFFECTS.burning.color;
-          ctx.fillRect(e.x - 2, e.y - 2, e.w + 4, e.h + 4);
-          ctx.globalAlpha = 1;
-        }
-
-        // Stunned overlay - gray stone effect
-        if (e.stunned > 0) {
-          ctx.globalAlpha = 0.4;
-          ctx.fillStyle = STATUS_EFFECTS.stunned.color;
-          ctx.fillRect(e.x - 2, e.y - 2, e.w + 4, e.h + 4);
-          ctx.globalAlpha = 1;
-        }
-
-        // Electrified - yellow flashes
-        if (e.electrified > 0 && e.ticTick > STATUS_EFFECTS.electrified.ticInterval - 5) {
-          ctx.globalAlpha = 0.5;
-          ctx.fillStyle = STATUS_EFFECTS.electrified.color;
-          ctx.fillRect(e.x - 4, e.y - 4, e.w + 8, e.h + 8);
-          ctx.globalAlpha = 1;
-        }
-
-        ctx.restore();
-
-        drawEnemy(ctx, e, s.frame, s.skills, s.isReverseStage);
-
-        // Restore original position
-        e.x = origX; e.y = origY;
-
-        // === STATUS EFFECT ICONS above enemy ===
-        let iconOffset = 0;
-        const iconY = e.y - 24;
-        const iconSize = 10;
-        ctx.font = 'bold 10px sans-serif';
-        ctx.textAlign = 'center';
-
-        if (e.burning > 0) {
-          ctx.fillStyle = STATUS_EFFECTS.burning.color;
-          ctx.fillText('🔥', e.x + e.w / 2 + iconOffset, iconY);
-          iconOffset += iconSize;
-        }
-        if (e.frozen > 0) {
-          ctx.fillStyle = STATUS_EFFECTS.frozen.color;
-          ctx.fillText('❄', e.x + e.w / 2 + iconOffset, iconY);
-          iconOffset += iconSize;
-        }
-        if (e.stunned > 0) {
-          ctx.fillStyle = STATUS_EFFECTS.stunned.color;
-          ctx.fillText('💫', e.x + e.w / 2 + iconOffset, iconY);
-          iconOffset += iconSize;
-        }
-        if (e.electrified > 0) {
-          ctx.fillStyle = STATUS_EFFECTS.electrified.color;
-          ctx.fillText('⚡', e.x + e.w / 2 + iconOffset, iconY);
-        }
-        ctx.textAlign = 'left';
-
-        // HP bar BELOW enemy
-        if (e.type !== 5) {
-          const hpBarW = e.isElite ? e.w + 16 : e.w + 4;
-          const hpBarX = e.isElite ? e.x - 6 : e.x - 2;
-          const hpBarH = e.isElite ? 8 : 6;
-          ctx.fillStyle = '#222'; ctx.fillRect(hpBarX, e.y + e.h + 4, hpBarW, hpBarH);
-          ctx.fillStyle = e.hp > e.maxHP * .3 ? (e.isElite ? '#ff3333' : '#e74c3c') : '#ff0000';
-          ctx.fillRect(hpBarX + 2, e.y + e.h + 6, ((hpBarW - 4) * e.hp) / e.maxHP, hpBarH - 4);
-        }
-        // Elite title above enemy
-        if (e.isElite && e.type !== 5) {
-          const titleY = e.y - 28 - (iconOffset > 0 ? 12 : 0);
-          ctx.save();
-          ctx.font = 'bold 11px "Noto Serif SC", serif';
-          ctx.textAlign = 'center';
-          ctx.fillStyle = 'rgba(0,0,0,0.7)';
-          ctx.fillText(e.eliteTitle, e.x + e.w / 2 + 1, titleY + 1);
-          ctx.fillStyle = '#ff4444';
-          ctx.shadowColor = '#ff2200';
-          ctx.shadowBlur = 6;
-          ctx.fillText(e.eliteTitle, e.x + e.w / 2, titleY);
-          ctx.restore();
-        }
-        if (e.state === 'alert' && e.type !== 5) {
-          ctx.fillStyle = '#ffcc00'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
-          ctx.fillText('!', e.x + e.w / 2, e.y - 16 - (iconOffset > 0 ? 12 : 0)); ctx.textAlign = 'left';
-        }
-        // Dialogue bubble
-        if (e.showDlg && e.type !== 5) {
-          const isNewCry = !encounteredDialoguesRef.current.has(e.dlg.hanzi);
-          ctx.font = 'bold 13px sans-serif';
-          const tw1 = ctx.measureText(e.dlg.hanzi).width;
-          ctx.font = '10px sans-serif';
-          const tw2 = ctx.measureText(e.dlg.pinyin).width;
-          const dw = Math.max(tw1, tw2) + 28;
-          const dx = e.x + e.w / 2 - dw / 2, dy = e.y - 56;
-          const alpha = e.dlgDuration < 60 ? e.dlgDuration / 60 : 1;
-          ctx.globalAlpha = alpha;
-          // Subtle golden glow for uncollected cries
-          if (isNewCry) {
-            const glowPulse = 0.25 + 0.15 * Math.sin(s.frame * 0.06);
-            ctx.save();
-            ctx.shadowColor = '#ffd700';
-            ctx.shadowBlur = 10 + 4 * Math.sin(s.frame * 0.06);
-            ctx.fillStyle = `rgba(255,215,0,${glowPulse})`;
-            ctx.beginPath();
-            ctx.moveTo(dx + 6, dy); ctx.lineTo(dx + dw - 6, dy); ctx.arc(dx + dw - 6, dy + 6, 6, -Math.PI/2, 0);
-            ctx.lineTo(dx + dw, dy + 32); ctx.arc(dx + dw - 6, dy + 32, 6, 0, Math.PI/2);
-            ctx.lineTo(dx + 6, dy + 38); ctx.arc(dx + 6, dy + 32, 6, Math.PI/2, Math.PI);
-            ctx.lineTo(dx, dy + 6); ctx.arc(dx + 6, dy + 6, 6, Math.PI, -Math.PI/2); ctx.closePath(); ctx.fill();
-            ctx.restore();
-            ctx.globalAlpha = alpha;
-          }
-          ctx.fillStyle = 'rgba(0,0,0,0.9)';
-          ctx.beginPath();
-          ctx.moveTo(dx + 6, dy); ctx.lineTo(dx + dw - 6, dy); ctx.arc(dx + dw - 6, dy + 6, 6, -Math.PI/2, 0);
-          ctx.lineTo(dx + dw, dy + 32); ctx.arc(dx + dw - 6, dy + 32, 6, 0, Math.PI/2);
-          ctx.lineTo(dx + 6, dy + 38); ctx.arc(dx + 6, dy + 32, 6, Math.PI/2, Math.PI);
-          ctx.lineTo(dx, dy + 6); ctx.arc(dx + 6, dy + 6, 6, Math.PI, -Math.PI/2); ctx.closePath(); ctx.fill();
-          // Accent bar: golden for new cries, red for collected
-          ctx.fillStyle = isNewCry ? '#ffd700' : '#ff6b6b'; ctx.fillRect(dx, dy, dw, 2);
-          ctx.fillStyle = 'rgba(0,0,0,0.9)'; ctx.beginPath();
-          ctx.moveTo(e.x + e.w / 2 - 5, dy + 38); ctx.lineTo(e.x + e.w / 2 + 5, dy + 38); ctx.lineTo(e.x + e.w / 2, dy + 46); ctx.fill();
-          ctx.fillStyle = isNewCry ? '#ffd700' : '#fff'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
-          ctx.fillText(e.dlg.hanzi, e.x + e.w / 2, dy + 17);
-          ctx.fillStyle = isNewCry ? '#ffe680' : '#ccc'; ctx.font = '10px sans-serif';
-          ctx.fillText(e.dlg.pinyin, e.x + e.w / 2, dy + 31);
-          ctx.textAlign = 'left'; ctx.globalAlpha = 1;
-        }
-        } catch (eErr) {
-          console.error('Enemy draw error:', e?.type, eErr);
-        } finally {
-          // Pop anchor save (or the most recent leaked inner save on error).
-          // If inner saves leaked, some remain on the stack this frame but the
-          // frame-start drain loop clears them at the next frame boundary.
-          ctx.restore();
-          // Force-reset visual properties that leak through the save stack
-          ctx.globalAlpha = 1;
-          ctx.globalCompositeOperation = 'source-over';
-          ctx.shadowBlur = 0;
-        }
-      });
-
-      ctx.save(); // anchor save for player
-      try {
-      if (s.iframes === 0 || s.frame % 4 < 2) {
-        const playerPose = getPlayerPose(s.animState, s.animFrame, s.facing);
-        drawPlayer(ctx, s.px, s.py, s.facing, s.grounded, s.frame, s.pvx, s.pvy, playerPose);
-        // Running dust particles
-        if (playerPose.dustSpawn && s.grounded) {
-          particles.spawn('dust', s.px + s.pw / 2, s.py + s.ph, { count: 2 });
-        }
-      }
-      } catch (pErr) {
-        console.error('Player draw error:', pErr);
-      } finally {
-        ctx.restore();
-        ctx.globalAlpha = 1;
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.shadowBlur = 0;
-      }
-
-      // === LAST STAND — knowledge test overlay ===
-      if (s.masterEncounter) {
-        const ls = s.masterEncounter;
-        const cx = W / 2, cy = H / 2;
-
-        // Dark overlay (screen-space)
-        ctx.save();
-        ctx.setTransform(dpr * desktopScaleRef.current, 0, 0, dpr * desktopScaleRef.current, 0, 0);
-        const introFade = ls.phase === 'intro' ? Math.min(1, ls.timer / 20) : 1;
-        const resultFade = ls.phase === 'result' ? Math.max(0, 1 - ls.timer / LAST_STAND.RESULT_FRAMES) : 1;
-        const overlayAlpha = introFade * resultFade * 0.65;
-        ctx.fillStyle = `rgba(10,0,0,${overlayAlpha})`;
-        ctx.fillRect(0, 0, W, H);
-
-        // Red vignette for urgency
-        const vig = ctx.createRadialGradient(cx, cy, W * 0.15, cx, cy, W * 0.6);
-        vig.addColorStop(0, 'rgba(0,0,0,0)');
-        vig.addColorStop(1, `rgba(120,0,0,${overlayAlpha * 0.5})`);
-        ctx.fillStyle = vig;
-        ctx.fillRect(0, 0, W, H);
-
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-
-        if (ls.phase === 'intro') {
-          // "LAST STAND" title
-          const titleAlpha = Math.min(1, ls.timer / 15);
-          ctx.globalAlpha = titleAlpha;
-          ctx.font = 'bold 22px "Noto Serif SC", serif';
-          ctx.fillStyle = '#ff4444';
-          ctx.shadowColor = 'rgba(255,0,0,0.6)';
-          ctx.shadowBlur = 15;
-          ctx.fillText('LAST STAND', cx, cy - 10);
-          ctx.shadowBlur = 0;
-          ctx.font = '11px "Noto Serif SC", serif';
-          ctx.fillStyle = 'rgba(255,200,200,0.8)';
-          ctx.fillText('Match each character to survive!', cx, cy + 12);
-        } else if (ls.phase === 'testing') {
-          const skill = s.skills[ls.currentIdx];
-          if (skill) {
-            // Question number
-            ctx.globalAlpha = 1;
-            ctx.font = '10px sans-serif';
-            ctx.fillStyle = 'rgba(255,200,200,0.6)';
-            ctx.fillText(`${ls.currentIdx + 1} / 4`, cx, cy - 50);
-
-            // Timer bar
-            const barW = 120, barH = 3;
-            const barX = cx - barW / 2, barY = cy - 42;
-            const barFill = ls.questionTimer / LAST_STAND.QUIZ_TIME;
-            ctx.fillStyle = 'rgba(255,255,255,0.15)';
-            ctx.fillRect(barX, barY, barW, barH);
-            ctx.fillStyle = barFill > 0.3 ? '#FFD700' : '#ff4444';
-            ctx.fillRect(barX, barY, barW * barFill, barH);
-
-            // Big character (hanzi normally, hanzi+pinyin in reverse since skills show hanzi)
-            ctx.font = 'bold 36px "Noto Serif SC", serif';
-            ctx.fillStyle = '#fff';
-            ctx.shadowColor = 'rgba(255,200,100,0.5)';
-            ctx.shadowBlur = 20;
-            ctx.fillText(skill.vocab.hanzi, cx, cy);
-            ctx.shadowBlur = 0;
-
-            // Hint line — only show english on reverse stages (pinyin would spoil the visual quiz)
-            if (s.isReverseStage) {
-              ctx.font = '12px "Noto Serif SC", serif';
-              ctx.fillStyle = 'rgba(255,200,150,0.7)';
-              ctx.fillText(skill.vocab.english.split(/[,;/]/)[0].trim(), cx, cy + 26);
-            }
-
-            // Previous results
-            for (let i = 0; i < ls.results.length; i++) {
-              ctx.fillStyle = ls.results[i] ? '#5f5' : '#f55';
-              ctx.font = '12px sans-serif';
-              ctx.fillText(ls.results[i] ? '\u2713' : '\u2717', cx - 30 + i * 20, cy + 48);
-            }
-          }
-        } else if (ls.phase === 'result') {
-          const alpha = Math.min(1, ls.timer / 15);
-          ctx.globalAlpha = alpha * resultFade;
-          const correctCount = ls.results.filter(Boolean).length;
-          if (ls.success) {
-            ctx.font = 'bold 20px "Noto Serif SC", serif';
-            ctx.fillStyle = '#5f5';
-            ctx.shadowColor = 'rgba(0,255,0,0.4)';
-            ctx.shadowBlur = 15;
-            ctx.fillText('SURVIVED!', cx, cy - 12);
-            ctx.shadowBlur = 0;
-            ctx.font = '11px sans-serif';
-            ctx.fillStyle = 'rgba(200,255,200,0.8)';
-            ctx.fillText(`${correctCount}/4 correct \u2014 HP restored!`, cx, cy + 10);
-          } else {
-            ctx.font = 'bold 20px "Noto Serif SC", serif';
-            ctx.fillStyle = '#f55';
-            ctx.shadowColor = 'rgba(255,0,0,0.4)';
-            ctx.shadowBlur = 15;
-            ctx.fillText('FAILED', cx, cy - 12);
-            ctx.shadowBlur = 0;
-            ctx.font = '11px sans-serif';
-            ctx.fillStyle = 'rgba(255,200,200,0.8)';
-            ctx.fillText(`${correctCount}/4 correct \u2014 not enough...`, cx, cy + 10);
-          }
-          // Show result dots
-          for (let i = 0; i < ls.results.length; i++) {
-            ctx.fillStyle = ls.results[i] ? '#5f5' : '#f55';
-            ctx.font = '14px sans-serif';
-            ctx.fillText(ls.results[i] ? '\u2713' : '\u2717', cx - 30 + i * 20, cy + 32);
-          }
-        }
-
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'alphabetic';
-        ctx.globalAlpha = 1;
-        ctx.restore();
-      }
-
-      // Skill projectiles
-      s.skillProjectiles.forEach(proj => {
-        drawSkillProjectile(ctx, proj, s.frame);
-      });
-
-      // Enemy projectiles (kunai, arrows, etc.)
-      s.enemyProjectiles.forEach(proj => {
-        ctx.save();
-        ctx.translate(proj.x, proj.y);
-        ctx.rotate(proj.vx > 0 ? 0 : Math.PI);
-        if (proj.type === 'arrow') {
-          // Arrow shaft
-          ctx.fillStyle = '#8a7a50';
-          ctx.fillRect(-8, -0.8, 18, 1.6);
-          // Arrowhead
-          ctx.fillStyle = '#707070';
-          ctx.beginPath();
-          ctx.moveTo(14, 0); ctx.lineTo(10, -3); ctx.lineTo(10, 3);
-          ctx.closePath(); ctx.fill();
-          // Fletching
-          ctx.fillStyle = '#c03020';
-          ctx.beginPath();
-          ctx.moveTo(-8, 0); ctx.lineTo(-11, -3); ctx.lineTo(-8, -1);
-          ctx.moveTo(-8, 0); ctx.lineTo(-11, 3); ctx.lineTo(-8, 1);
-          ctx.fill();
-        } else {
-          // Kunai (ninja throwing knife)
-          ctx.fillStyle = '#444';
-          ctx.beginPath();
-          ctx.moveTo(8, 0); ctx.lineTo(-4, -3); ctx.lineTo(-4, 3);
-          ctx.closePath(); ctx.fill();
-          ctx.fillStyle = '#8b4513';
-          ctx.fillRect(-6, -1.5, 4, 3);
-        }
-        ctx.restore();
-      });
-
-      } finally { ctx.restore(); } // ← camera restore ALWAYS runs (matches try after camera.apply)
-
-      // Safety net: force screen-space transform for HUD regardless of save/restore stack
-      ctx.setTransform(dpr * desktopScaleRef.current, 0, 0, dpr * desktopScaleRef.current, 0, 0);
-
-      // ===== HUD — MODERN MINIMAL FLOATING PILLS =====
-      ctx.save(); // anchor save for HUD
-      try {
-      {
-      const mob = isMobileRef.current;
-      const tab = isTabletRef.current;
-      const sa = safeAreaRef.current;
-      const hudPad = (tab ? 12 : mob ? 10 : 8) + sa.left;
-      const hudY = (tab ? 12 : mob ? 10 : 8) + sa.top;
-      const hudPadR = (tab ? 12 : mob ? 10 : 8) + sa.right;
-      const pillR = tab ? 14 : mob ? 12 : 10;
-
-      // Helper: draw rounded pill background
-      const drawPill = (px, py, pw, ph, alpha = 0.35) => {
-        ctx.fillStyle = `rgba(0,0,0,${alpha})`;
-        ctx.beginPath();
-        ctx.roundRect(px, py, pw, ph, ph / 2);
-        ctx.fill();
-      };
-
-      // --- LEFT: HP dots in a pill ---
-      const dotR = tab ? 8 : mob ? 5 : 4;
-      const dotGap = tab ? 20 : mob ? 14 : 12;
-      const hpPillW = s.maxHP * dotGap + (tab ? 18 : mob ? 12 : 10);
-      const hpPillH = tab ? 30 : mob ? 22 : 18;
-      drawPill(hudPad, hudY, hpPillW, hpPillH);
-
-      for (let i = 0; i < s.maxHP; i++) {
-        const cx = hudPad + (tab ? 12 : mob ? 10 : 8) + i * dotGap;
-        const cy = hudY + hpPillH / 2;
-        if (i < s.hp) {
-          ctx.fillStyle = '#ef4444';
-          ctx.beginPath();
-          ctx.arc(cx, cy, dotR, 0, Math.PI * 2);
-          ctx.fill();
-          // Tiny highlight
-          ctx.fillStyle = 'rgba(255,255,255,0.4)';
-          ctx.beginPath();
-          ctx.arc(cx - 1, cy - 1, dotR * 0.4, 0, Math.PI * 2);
-          ctx.fill();
-        } else {
-          ctx.fillStyle = 'rgba(255,255,255,0.15)';
-          ctx.beginPath();
-          ctx.arc(cx, cy, dotR, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
-      // --- CENTER: Scroll + Enemy counters side by side ---
-      const rem = s.scrolls.filter(sc => !sc.collected).length;
-      const tot = s.scrolls.length;
-      const collected = tot - rem;
-      const scrollsDone = collected >= tot;
-      const killedEnemies = s.enemiesKilled || 0;
-      const totalEnemies = s.totalEnemyCount || (s.enemies ? s.enemies.length : 0);
-      const enemiesDone = !s.isEndless && totalEnemies > 0 && killedEnemies >= totalEnemies;
-
-      const scrollStr = `📜 ${collected}/${tot}`;
-      const enemyStr = s.isEndless ? `💀 ${killedEnemies}` : `💀 ${killedEnemies}/${totalEnemies}`;
-      ctx.font = tab ? 'bold 17px sans-serif' : mob ? 'bold 13px sans-serif' : 'bold 11px sans-serif';
-      const scrollTW = ctx.measureText(scrollStr).width;
-      const enemyTW = ctx.measureText(enemyStr).width;
-      const counterGap = tab ? 12 : mob ? 8 : 6;
-      const scrollPillW = scrollTW + (tab ? 24 : mob ? 18 : 14);
-      const enemyPillW = enemyTW + (tab ? 24 : mob ? 18 : 14);
-      const counterPillH = tab ? 30 : mob ? 22 : 18;
-      const totalCounterW = scrollPillW + counterGap + enemyPillW;
-      const scrollPillX = W / 2 - totalCounterW / 2;
-      const enemyPillX = scrollPillX + scrollPillW + counterGap;
-
-      // Scroll pill
-      drawPill(scrollPillX, hudY, scrollPillW, counterPillH);
-      ctx.fillStyle = scrollsDone ? '#4ade80' : '#fff';
-      ctx.textAlign = 'center';
-      ctx.fillText(scrollStr, scrollPillX + scrollPillW / 2, hudY + counterPillH / 2 + (tab ? 6 : mob ? 4.5 : 4));
-
-      // Enemy pill
-      drawPill(enemyPillX, hudY, enemyPillW, counterPillH);
-      ctx.fillStyle = enemiesDone ? '#4ade80' : '#fff';
-      ctx.textAlign = 'center';
-      ctx.fillText(enemyStr, enemyPillX + enemyPillW / 2, hudY + counterPillH / 2 + (tab ? 6 : mob ? 4.5 : 4));
-      ctx.textAlign = 'left';
-
-      // Missed warning (below counters)
-      if (s.passed.size > 0 && s.frame % 60 < 40) {
-        ctx.fillStyle = '#fca5a5';
-        ctx.font = tab ? 'bold 14px sans-serif' : mob ? 'bold 10px sans-serif' : 'bold 9px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(`${s.passed.size} missed`, W / 2, hudY + counterPillH + (tab ? 18 : mob ? 12 : 10));
-        ctx.textAlign = 'left';
-      }
-
-      // --- RIGHT: Stage pill (no color dot, generous spacing) ---
-      const _hskEnabled = getEnabledHskLevels(stageNumRef.current, hskLevelsRef.current);
-      const hskLabel = _hskEnabled.size === 3 ? 'HSK1-3' : [..._hskEnabled].sort().map(l => l).join('+');
-      const hskPrefix = _hskEnabled.size === 3 ? hskLabel : `HSK${hskLabel}`;
-      const stageStr = s.isEndless ? `${hskPrefix}  ∞ W${s.endlessWave || 1}` : `${hskPrefix}  第${stageNumRef.current}關`;
-      ctx.font = tab ? 'bold 16px sans-serif' : mob ? 'bold 12px sans-serif' : 'bold 10px sans-serif';
-      const stageTW = ctx.measureText(stageStr).width;
-      const stagePillW = stageTW + (tab ? 28 : mob ? 24 : 20);
-      const stagePillH = tab ? 30 : mob ? 22 : 18;
-      const stagePillX = W - hudPadR - stagePillW;
-      drawPill(stagePillX, hudY, stagePillW, stagePillH);
-
-      // Stage text (centered in pill)
-      ctx.fillStyle = '#fff';
-      ctx.textAlign = 'center';
-      ctx.fillText(stageStr, stagePillX + stagePillW / 2, hudY + stagePillH / 2 + (tab ? 5.5 : mob ? 4 : 3.5));
-      ctx.textAlign = 'left';
-
-      // === PROGRESS BAR (thin, bottom) ===
-      const progH = tab ? 5 : mob ? 3 : 2;
-      const progY = H - progH - 1 - sa.bottom;
-      const progW = W;
-      const progFill = progW * (s.px / s.stageW);
-
-      ctx.fillStyle = 'rgba(255,255,255,0.1)';
-      ctx.fillRect(0, progY, progW, progH);
-
-      if (progFill > 0) {
-        ctx.fillStyle = 'rgba(255,255,255,0.4)';
-        ctx.fillRect(0, progY, progFill, progH);
-      }
-      }
-
-      // ===== SKILL BAR (COMPACT INK BRUSH) — hidden on mobile (touch) and desktop (HTML bar below canvas) =====
-      if (false) { // Desktop skill bar moved to HTML; mobile uses touch overlay
-      const skillBarH = 30;
-      const skillBarY = H - skillBarH - 4 - safeAreaRef.current.bottom;  // Bottom-anchored, just above progress bar
-      const skillBarW = 360;
-      const skillBarX = W / 2 - skillBarW / 2;
-
-      // Semi-transparent paper background
-      ctx.fillStyle = 'rgba(245,240,230,0.85)';
-      ctx.fillRect(skillBarX, skillBarY, skillBarW, skillBarH);
-
-      // Brush frame (thin)
-      drawBrushFrame(ctx, skillBarX, skillBarY, skillBarW, skillBarH, { strokeWidth: 1.5, color: INK.inkDark });
-
-      const skillSlotW = 82;
-      const skillSlotH = 24;
-      s.skills.forEach((sk, i) => {
-        const sx = skillBarX + 6 + i * 88;
-        const sy = skillBarY + 3;
-        const elem = sk.element;
-        const onCooldown = sk.cooldown > 0;
-        const cdRatio = onCooldown ? sk.cooldown / SKILL_COOLDOWN : 0;
-        const isCharging = s.chargingSkill === i;
-
-        // Skill slot background
-        ctx.fillStyle = onCooldown ? INK.paperDark : (isCharging ? '#fff8e8' : INK.paperLight);
-        ctx.fillRect(sx, sy, skillSlotW, skillSlotH);
-
-        // Element-colored glow (subtle)
-        if (!onCooldown) {
-          drawInkWash(ctx, sx + skillSlotW / 2, sy + skillSlotH / 2, isCharging ? 35 : 25, elem.glowColor, isCharging ? 0.35 : 0.15);
-        }
-
-        // Border
-        ctx.strokeStyle = onCooldown ? INK.inkLight : elem.color;
-        ctx.lineWidth = onCooldown ? 1 : (isCharging ? 2.5 : 1.5);
-        ctx.strokeRect(sx, sy, skillSlotW, skillSlotH);
-
-        // Key number (compact circle)
-        ctx.fillStyle = onCooldown ? INK.inkLight : elem.color;
-        ctx.beginPath();
-        ctx.arc(sx + 9, sy + skillSlotH / 2, 6, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#fff';
-        ctx.font = 'bold 9px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(sk.key, sx + 9, sy + skillSlotH / 2 + 3);
-
-        // Skill label (pinyin normally, hanzi in reverse stages)
-        const skillLabel = s.isReverseStage ? sk.vocab.hanzi : sk.vocab.pinyin;
-        const skillFont = s.isReverseStage ? '"Noto Serif SC", serif' : 'sans-serif';
-        ctx.fillStyle = onCooldown ? INK.inkLight : INK.inkSolid;
-        let labelFontSize = s.isReverseStage ? 13 : 11;
-        ctx.font = `bold ${labelFontSize}px ${skillFont}`;
-        while (labelFontSize > 8 && ctx.measureText(skillLabel).width > 55) {
-          labelFontSize--;
-          ctx.font = `bold ${labelFontSize}px ${skillFont}`;
-        }
-        ctx.fillText(skillLabel, sx + 46, sy + skillSlotH / 2 + 4);
-        ctx.textAlign = 'left';
-
-        // === CHARGE INDICATOR (when holding skill key) ===
-        if (isCharging && s.chargeStart > 0) {
-          const chargeTime = Date.now() - s.chargeStart;
-          const chargeProgress = Math.min(1, chargeTime / 600);
-          const chargeLevel = chargeTime > 600 ? 3 : (chargeTime > 200 ? 2 : 1);
-
-          // Charge bar below slot
-          ctx.fillStyle = 'rgba(0,0,0,0.3)';
-          ctx.fillRect(sx, sy + skillSlotH, skillSlotW, 4);
-          const chargeColors = ['#aaa', elem.color, '#ffdd00', '#fff'];
-          ctx.fillStyle = chargeColors[chargeLevel];
-          ctx.fillRect(sx, sy + skillSlotH, skillSlotW * chargeProgress, 4);
-
-          // Pulsing glow at max charge
-          if (chargeLevel === 3) {
-            const pulse = Math.sin(s.frame * 0.3) * 0.3 + 0.7;
-            ctx.strokeStyle = `rgba(255,255,255,${pulse})`;
-            ctx.lineWidth = 2.5;
-            ctx.strokeRect(sx - 1, sy - 1, skillSlotW + 2, skillSlotH + 6);
-          }
-        }
-
-        // Cooldown bar (bottom edge of slot)
-        if (onCooldown) {
-          const barH = 3;
-          const barY = sy + skillSlotH - barH;
-          ctx.fillStyle = 'rgba(0,0,0,0.3)';
-          ctx.fillRect(sx, barY, skillSlotW, barH);
-          ctx.fillStyle = elem.color;
-          ctx.fillRect(sx, barY, skillSlotW * cdRatio, barH);
-          ctx.fillStyle = 'rgba(40,40,60,0.25)';
-          ctx.fillRect(sx, sy, skillSlotW, skillSlotH);
-        }
-      });
-      } // end skill bar (!isMobile)
-
-      // ===== PUSH-TO-TALK LISTENING INDICATOR =====
-      if (voiceModeEnabled) {
-        ctx.globalAlpha = 0.7 + 0.3 * Math.sin(s.frame * 0.1);
-        ctx.fillStyle = 'rgba(50,150,50,0.8)';
-        const listenW = 100, listenH = 22;
-        const listenX = W / 2 - listenW / 2, listenY = 130;
-        ctx.beginPath();
-        ctx.roundRect(listenX, listenY, listenW, listenH, 6);
-        ctx.fill();
-        ctx.fillStyle = '#fff';
-        ctx.font = 'bold 11px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('🎤 Listening...', W / 2, listenY + 15);
-        ctx.globalAlpha = 1;
-        ctx.textAlign = 'left';
-      }
-
-      // ===== VOICE FEEDBACK (shows recognized word) =====
-      if (s.voiceFeedback && s.voiceFeedback.timer > 0) {
-        const vf = s.voiceFeedback;
-        const vfAlpha = Math.min(1, vf.timer / 20);
-        ctx.globalAlpha = vfAlpha;
-
-        const vfX = W / 2;
-        const vfY = 160;
-
-        // Background
-        ctx.fillStyle = vf.success ? 'rgba(50,150,50,0.9)' : 'rgba(150,50,50,0.9)';
-        {
-          const rx = vfX - 60, ry = vfY - 20, rw = 120, rh = 45, rr = 8;
-          ctx.beginPath();
-          ctx.moveTo(rx + rr, ry); ctx.lineTo(rx + rw - rr, ry); ctx.arc(rx + rw - rr, ry + rr, rr, -Math.PI/2, 0);
-          ctx.lineTo(rx + rw, ry + rh - rr); ctx.arc(rx + rw - rr, ry + rh - rr, rr, 0, Math.PI/2);
-          ctx.lineTo(rx + rr, ry + rh); ctx.arc(rx + rr, ry + rh - rr, rr, Math.PI/2, Math.PI);
-          ctx.lineTo(rx, ry + rr); ctx.arc(rx + rr, ry + rr, rr, Math.PI, -Math.PI/2); ctx.closePath();
-          ctx.fill();
-          ctx.strokeStyle = vf.success ? '#8f8' : '#f88';
-          ctx.lineWidth = 2;
-          ctx.stroke();
-        }
-
-        // Recognized word
-        ctx.fillStyle = '#fff';
-        ctx.font = 'bold 18px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(`"${vf.word}"`, vfX, vfY + 2);
-
-        // Status
-        ctx.font = '10px sans-serif';
-        ctx.fillStyle = vf.success ? '#bfb' : '#fbb';
-        ctx.fillText(vf.success ? '✓ 匹配成功!' : '✗ 没有匹配', vfX, vfY + 18);
-
-        ctx.globalAlpha = 1;
-        ctx.textAlign = 'left';
-      }
-
-      // Scroll banners now rendered as JSX (see below canvas)
-
-      // ===== CINEMATIC OVERLAYS (screen space, after all game rendering) =====
-      // Death desaturation overlay
-      if (s.deathSequence) {
-        const desat = Math.min(1, s.deathFrame / 60) * 0.55;
-        ctx.fillStyle = `rgba(15,5,5,${desat})`;
-        ctx.fillRect(0, 0, W, H);
-
-        // Red vignette during death
-        const vigAlpha = Math.min(0.4, s.deathFrame / 80 * 0.4);
-        const vig = ctx.createRadialGradient(W / 2, H / 2, W * 0.2, W / 2, H / 2, W * 0.7);
-        vig.addColorStop(0, 'rgba(0,0,0,0)');
-        vig.addColorStop(1, `rgba(80,0,0,${vigAlpha})`);
-        ctx.fillStyle = vig;
-        ctx.fillRect(0, 0, W, H);
-      }
-
-      // Victory golden overlay
-      if (s.victoryTimer >= 0 && s.victoryTimer < 90) {
-        const glowT = Math.min(1, s.victoryTimer / 30);
-        ctx.fillStyle = `rgba(255,240,180,${0.08 * glowT})`;
-        ctx.fillRect(0, 0, W, H);
-      }
-
-      // ── Nemesis kill flash ──
-      if (s.nemesisFlash && s.nemesisFlash.timer > 0) {
-        s.nemesisFlash.timer--;
-        const t = s.nemesisFlash.timer;
-        // Fade in over first 15 frames, hold, fade out over last 30 frames
-        const alpha = t > 80 ? Math.min(1, (110 - t) / 15) : t < 30 ? t / 30 : 1;
-        const y = H * 0.38;
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.font = 'bold 13px "Noto Serif SC", serif';
-        ctx.fillStyle = '#ff4444';
-        ctx.shadowColor = 'rgba(255,0,0,0.6)';
-        ctx.shadowBlur = 12;
-        ctx.fillText(`☠ 敌人克服  ${s.nemesisFlash.word}`, W / 2, y);
-        ctx.font = '10px "Noto Serif SC", serif';
-        ctx.fillStyle = 'rgba(255,180,180,0.9)';
-        ctx.shadowBlur = 0;
-        ctx.fillText('NEMESIS DEFEATED', W / 2, y + 18);
-        ctx.restore();
-        if (s.nemesisFlash.timer <= 0) s.nemesisFlash = null;
-      }
-
-      } catch (hudErr) {
-        console.error('HUD draw error:', hudErr);
-      } finally {
-        ctx.restore();
-        ctx.globalAlpha = 1;
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.shadowBlur = 0;
-      }
-
-      // ===== STAGE INTRO CARD (tap to start) =====
-      // Fade out counter after dismiss
-      if (s.stageIntroFade > 0) s.stageIntroFade--;
-      if (s.stageIntro || s.stageIntroFade > 0) {
-        const fadeIn = s.stageIntro ? Math.min(1, s.frame / 15) : 1; // quick fade in over 0.25s
-        const fadeOut = s.stageIntro ? 1 : s.stageIntroFade / 30;   // fade out over 0.5s after dismiss
-        const alpha = fadeIn * fadeOut;
-
-        // Darken background
-        ctx.fillStyle = `rgba(0,0,0,${0.55 * alpha})`;
-        ctx.fillRect(0, 0, W, H);
-
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-
-        const cx = W / 2, cy = H / 2;
-        const stageLabel = isEndless ? `Wave ${s.endlessWave || 1}` : `Stage ${stageNumRef.current}`;
-
-        // Stage number (small, above)
-        ctx.font = 'bold 11px "Noto Serif SC", serif';
-        ctx.fillStyle = 'rgba(200,180,140,0.7)';
-        ctx.fillText(stageLabel, cx, cy - 48);
-
-        // Chinese theme name (large calligraphy)
-        ctx.font = 'bold 28px "Noto Serif SC", serif';
-        ctx.fillStyle = '#f0e6d0';
-        ctx.shadowColor = 'rgba(255,200,100,0.4)';
-        ctx.shadowBlur = 20;
-        ctx.fillText(theme.name, cx, cy - 18);
-        ctx.shadowBlur = 0;
-
-        // Pinyin (medium, between Chinese and English)
-        ctx.font = '14px "Noto Serif SC", serif';
-        ctx.fillStyle = 'rgba(230,190,120,0.85)';
-        ctx.fillText(theme.namePy || '', cx, cy + 6);
-
-        // English name (smaller, below)
-        ctx.font = '12px "Noto Serif SC", serif';
-        ctx.fillStyle = 'rgba(200,180,140,0.65)';
-        ctx.fillText(theme.nameEn, cx, cy + 26);
-
-        // Decorative line
-        const lineW = 60;
-        ctx.strokeStyle = `rgba(200,170,100,${0.3 * alpha})`;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(cx - lineW, cy + 40); ctx.lineTo(cx + lineW, cy + 40);
-        ctx.stroke();
-
-        // "Tap to begin" prompt (only while waiting, pulsing)
-        if (s.stageIntro) {
-          const pulse = 0.4 + 0.6 * Math.abs(Math.sin(s.frame * 0.04));
-          ctx.globalAlpha = alpha * pulse;
-          ctx.font = '11px sans-serif';
-          ctx.fillStyle = 'rgba(200,180,140,0.9)';
-          ctx.fillText(isMobile ? 'Tap to begin' : 'Press any key to begin', cx, cy + 62);
-        }
-
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'alphabetic';
-        ctx.restore();
-      }
-
-      // Screen fade (smooth transitions — canvas + UI overlay)
-      screenFade.update();
-      screenFade.draw(ctx, W, H);
-      if (uiFadeRef.current) uiFadeRef.current.style.opacity = screenFade.alpha;
-
-      } catch (err) {
-        console.error('Game loop error:', err);
-        // Nuclear safety: drain save stack + reset all canvas state
-        try {
-          for (let _d = 0; _d < 64; _d++) ctx.restore();
-          ctx.setTransform(dpr * desktopScaleRef.current, 0, 0, dpr * desktopScaleRef.current, 0, 0);
-          ctx.globalAlpha = 1;
-          ctx.globalCompositeOperation = 'source-over';
-          ctx.shadowBlur = 0;
-          ctx.shadowColor = 'rgba(0,0,0,0)';
-          ctx.filter = 'none';
-        } catch (_) {}
-      }
-      scheduleNext();
-    };
-    scheduleNext();
-    return () => { aborted = true; if (rafRef.current) cancelAnimationFrame(rafRef.current); };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  // stageNum and hskLevels removed from deps — read via refs to avoid
-  // tearing down the RAF loop mid-gameplay (causes canvas corruption).
-  // Same pattern as srsMapRef (commit b12ba61).
-  }, [gameState]);
 
   // ── Tea House hooks (unconditional — before any early returns) ──
   const chatOpenedRef = useRef(false);
@@ -8143,14 +1419,7 @@ export default function HanziSamurai() {
   // Responsive container: mobile fills entire screen, desktop fills viewport with skill bar below
   const landscapeContainer = isMobile ? "w-screen h-[100dvh]" : "w-full max-w-[800px] lg:max-w-[960px] mx-auto";
   const landscapeStyle = isMobile ? {} : {
-    aspectRatio: `${BASE_W} / ${BASE_H}`,
     maxHeight: '100dvh',
-  };
-  // Desktop playing mode: larger canvas that fills the screen, skill bar below
-  const desktopPlayingContainer = "w-screen h-[100dvh] flex flex-col items-center justify-center overflow-hidden";
-  const desktopPlayingCanvasStyle = {
-    width: desktopCanvasSize.w + 'px',
-    height: desktopCanvasSize.h + 'px',
   };
 
 
@@ -8200,7 +1469,7 @@ export default function HanziSamurai() {
             setIsGuest(true);
             hasLoadedSave.current = true;
             const local = loadGame();
-            if (local) { setSrsMap(local.srsMap); setStageNum(local.stageNum); if (local.stats) setGameStats(local.stats); if (local.sentenceStats) setSentenceStats(local.sentenceStats); if (local.chatStats) setChatStats(local.chatStats); if (local.encounteredDialogues) setEncounteredDialogues(local.encounteredDialogues); if (local.hskLevels) setHskLevels(local.hskLevels); if (local.grammarMap) setGrammarMap(local.grammarMap); }
+            if (local) { setSrsMap(local.srsMap); if (local.stats) setGameStats(local.stats); if (local.chatStats) setChatStats(local.chatStats); if (local.hskLevels) setHskLevels(local.hskLevels); if (local.grammarMap) setGrammarMap(local.grammarMap); }
           }}
           className="text-stone-500 hover:text-stone-300 text-sm underline transition-colors mt-2"
         >
@@ -8210,17 +1479,6 @@ export default function HanziSamurai() {
     );
   }
 
-  // Portrait orientation gate — these modes work in portrait
-  if (isMobile && isPortrait && gameState !== 'menu' && gameState !== 'hskSelect' && gameState !== 'intro' && gameState !== 'vocabulary' && gameState !== 'stats' && gameState !== 'voiceChat' && gameState !== 'sentenceForge' && gameState !== 'forgeSpiceSelect' && gameState !== 'visions') {
-    return (
-      <div className="w-screen h-[100dvh] bg-slate-900 flex flex-col items-center justify-center gap-4 text-center" style={{ padding: 'calc(32px + env(safe-area-inset-top, 0px)) calc(32px + env(safe-area-inset-right, 0px)) calc(32px + env(safe-area-inset-bottom, 0px)) calc(32px + env(safe-area-inset-left, 0px))' }}>
-        <div className="text-6xl" style={{ animation: 'rotatePhone 2s ease-in-out infinite' }}>📱</div>
-        <h2 className="text-xl font-bold text-amber-400">Rotate Your Device</h2>
-        <p className="text-stone-400 text-sm">This game is best played in landscape mode</p>
-        <style>{`@keyframes rotatePhone { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(90deg); } }`}</style>
-      </div>
-    );
-  }
 
   // ============================================================
   // HSK LEVEL SELECTION (shown on new game before intro)
@@ -8251,11 +1509,8 @@ export default function HanziSamurai() {
           }
         }
       }
-      const skills = selectStageSkills(ALL_VOCAB, preloadSrs, 1, chosenLevels);
-      setStageSkills(skills);
-      setIntroLines({ skills });
       if (Object.keys(preloadSrs).length > 0) setSrsMap(preloadSrs);
-      setGameState('intro');
+      setGameState('menu');
     };
     return (
       <div
@@ -8423,309 +1678,6 @@ export default function HanziSamurai() {
     );
   }
 
-  // ============================================================
-  // INTRO STORY SCREEN
-  // ============================================================
-  if (gameState === 'intro') {
-    const storyPages = [
-      [
-        'The year is 1555.',
-        '',
-        'Along the coast of Ming Dynasty China, terror reigns. The Wōkòu \u2014 ruthless smuggler bands posing as Japanese pirates \u2014 have burned villages, plundered trade routes, and left the coastal provinces in ruins.',
-        '',
-        'The Emperor of Japan, shamed by these outlaws who sail under his flag, makes a fateful decision.',
-      ],
-      [
-        'He summons his finest warrior: Kōkin (光刃), "The Luminous Blade."',
-        '',
-        '"Cross the sea. Learn the language of our neighbors. Only then can you tell friend from foe, and restore honor to both our nations."',
-        '',
-        'Armed with his katana and an iron will, Kōkin sets sail for China \u2014 where every character he masters becomes a weapon in the fight ahead.',
-      ],
-    ];
-    return (
-      <div
-        className="w-screen h-[100dvh] flex flex-col items-center justify-center"
-        style={{
-          background: '#000',
-          padding: 'env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)',
-        }}
-      >
-        <IntroStoryScreen
-          pages={storyPages}
-          onDone={() => {
-            if (introLines?.skills) setStageSkills(introLines.skills);
-            setIntroLines(null);
-            setGameState('skillSelect');
-          }}
-        />
-      </div>
-    );
-  }
-
-  if (gameState === 'skillSelect') {
-    const allFlipped = flippedCards.slice(0, stageSkills.length).every(Boolean);
-    const handleFlip = (i) => {
-      if (!flippedCards[i]) {
-        const next = [...flippedCards];
-        next[i] = true;
-        setFlippedCards(next);
-        // Play word audio on first flip
-        if (stageSkills[i]?.vocab?.hanzi) speakChinese(stageSkills[i].vocab.hanzi, stageSkills[i].vocab.id);
-      }
-    };
-    return (
-      <div className="w-screen h-[100dvh] flex flex-col items-center justify-center select-none overflow-hidden"
-        style={{
-          background: 'radial-gradient(ellipse at 50% 30%, #1a2744 0%, #0f172a 50%, #0a0e1a 100%)',
-          padding: 'env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)',
-        }}>
-        {/* Header */}
-        <div className="text-center mb-4" style={{ animation: 'fadeInUp 0.8s ease-out' }}>
-          <h1 className="text-xl md:text-2xl font-bold text-amber-400/90 mb-1" style={{ fontFamily: '"Noto Serif SC", serif', letterSpacing: '0.05em' }}>
-            {isEndless ? '∞ 無盡模式' : `第 ${stageNum} 關`}
-          </h1>
-          <span className="text-[10px] md:text-xs px-3 py-0.5 bg-amber-900/40 text-amber-300/80 rounded-full font-medium border border-amber-700/30">
-            {isEndless ? 'Review' : (() => { const e = getEnabledHskLevels(stageNum, hskLevels); return e.size === 3 ? 'HSK 1-3' : `HSK ${[...e].sort().join('+')}`; })()}
-          </span>
-          {!isEndless && stageNum >= 8 && stageNum % 4 === 0 && (
-            <span className="text-[10px] md:text-xs px-2 py-0.5 bg-purple-900/40 text-purple-300/80 rounded-full font-medium border border-purple-700/30 ml-1">⟲ Reverse</span>
-          )}
-        </div>
-
-        {/* Instruction */}
-        <p className="text-stone-500 text-[11px] md:text-xs mb-4 tracking-wide" style={{ animation: 'fadeInUp 1s ease-out 0.2s both' }}>
-          {allFlipped ? 'Ready for battle' : 'Tap each card to study your skills'}
-        </p>
-
-        {/* Skill cards — 3D flip */}
-        <div className="flex flex-row flex-wrap items-center justify-center gap-3 md:gap-4 px-3 mb-6">
-          {stageSkills.map((skill, i) => {
-            const isFlipped = flippedCards[i];
-            const isLgDesktop = !isMobile && typeof window !== 'undefined' && window.innerWidth >= 1024;
-            const cardW = isMobile ? 100 : (isLgDesktop ? 160 : 130);
-            const cardH = isMobile ? 140 : (isLgDesktop ? 210 : 170);
-            return (
-              <div
-                key={i}
-                onClick={() => {
-                  if (flippedCards[i]) {
-                    // Re-tap: replay audio
-                    if (stageSkills[i]?.vocab?.hanzi) speakChinese(stageSkills[i].vocab.hanzi, stageSkills[i].vocab.id);
-                  } else {
-                    handleFlip(i);
-                  }
-                }}
-                style={{
-                  width: `${cardW}px`, height: `${cardH}px`,
-                  perspective: '600px',
-                  cursor: 'pointer',
-                  animation: `fadeInUp 0.6s ease-out ${0.15 * i + 0.3}s both`,
-                }}
-              >
-                <div style={{
-                  width: '100%', height: '100%',
-                  position: 'relative',
-                  transformStyle: 'preserve-3d',
-                  transition: 'transform 0.6s cubic-bezier(0.4, 0, 0.2, 1)',
-                  transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
-                }}>
-                  {/* FRONT — hanzi only */}
-                  <div style={{
-                    position: 'absolute', inset: 0,
-                    backfaceVisibility: 'hidden',
-                    WebkitBackfaceVisibility: 'hidden',
-                    background: 'linear-gradient(145deg, #1e293b 0%, #0f172a 100%)',
-                    border: `2px solid ${skill.element.color}55`,
-                    borderRadius: '12px',
-                    display: 'flex', flexDirection: 'column',
-                    alignItems: 'center', justifyContent: 'center',
-                    boxShadow: `0 4px 24px ${skill.element.color}22, inset 0 1px 0 rgba(255,255,255,0.05)`,
-                  }}>
-                    {/* Element badge */}
-                    <div style={{
-                      position: 'absolute', top: '8px', left: '8px',
-                      width: '22px', height: '22px', borderRadius: '50%',
-                      background: `${skill.element.color}cc`,
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: '12px', color: 'white',
-                      fontFamily: '"Noto Serif SC", serif',
-                      boxShadow: `0 2px 6px ${skill.element.color}44`,
-                    }}>
-                      {skill.element.name}
-                    </div>
-                    {/* Key number */}
-                    <div style={{
-                      position: 'absolute', top: '8px', right: '8px',
-                      fontSize: '11px', color: 'rgba(255,255,255,0.25)',
-                      fontWeight: 'bold',
-                    }}>
-                      {skill.key}
-                    </div>
-                    {/* Front text — hanzi (normal) or English (reverse) */}
-                    {(() => {
-                      const isReverse = !isEndless && stageNum >= 8 && stageNum % 4 === 0;
-                      if (isReverse) {
-                        // Show English on front for reverse stages
-                        let eng = skill.vocab.english.split(/[,;]/)[0].replace(/^to /, '').trim();
-                        if (eng.length > 14) eng = eng.slice(0, 12) + '…';
-                        const fs = eng.length <= 5 ? (isMobile ? 18 : (isLgDesktop ? 28 : 22)) : eng.length <= 10 ? (isMobile ? 14 : (isLgDesktop ? 22 : 17)) : (isMobile ? 11 : (isLgDesktop ? 17 : 13));
-                        return (
-                          <div style={{
-                            fontSize: `${fs}px`,
-                            fontFamily: 'sans-serif',
-                            fontWeight: 'bold',
-                            color: '#e2e8f0',
-                            textShadow: `0 0 20px ${skill.element.color}44`,
-                            lineHeight: 1.3,
-                            textAlign: 'center',
-                            padding: '0 6px',
-                          }}>
-                            {eng}
-                          </div>
-                        );
-                      }
-                      const len = skill.vocab.hanzi.length;
-                      const base = isMobile ? 36 : (isLgDesktop ? 54 : 44);
-                      const fs = len <= 1 ? base : len === 2 ? base * 0.85 : len === 3 ? base * 0.6 : base * 0.48;
-                      return (
-                        <div style={{
-                          fontSize: `${fs}px`,
-                          fontFamily: '"Noto Serif SC", serif',
-                          color: '#e2e8f0',
-                          textShadow: `0 0 20px ${skill.element.color}44`,
-                          lineHeight: 1.2,
-                          letterSpacing: len >= 3 ? '0.05em' : '0',
-                          textAlign: 'center',
-                        }}>
-                          {skill.vocab.hanzi}
-                        </div>
-                      );
-                    })()}
-                    {/* Subtle tap hint */}
-                    <div style={{
-                      position: 'absolute', bottom: '10px',
-                      fontSize: '9px', color: 'rgba(255,255,255,0.2)',
-                      letterSpacing: '0.1em',
-                    }}>
-                      TAP
-                    </div>
-                  </div>
-
-                  {/* BACK — full info revealed */}
-                  <div style={{
-                    position: 'absolute', inset: 0,
-                    backfaceVisibility: 'hidden',
-                    WebkitBackfaceVisibility: 'hidden',
-                    transform: 'rotateY(180deg)',
-                    background: `linear-gradient(145deg, #f8f6f0 0%, #ede8dc 100%)`,
-                    border: `2px solid ${skill.element.color}`,
-                    borderRadius: '12px',
-                    display: 'flex', flexDirection: 'column',
-                    alignItems: 'center', justifyContent: 'center',
-                    padding: '8px 6px',
-                    boxShadow: `0 4px 24px ${skill.element.color}33, inset 0 1px 0 rgba(255,255,255,0.8)`,
-                  }}>
-                    {/* Element badge */}
-                    <div style={{
-                      position: 'absolute', top: '8px', left: '8px',
-                      width: '22px', height: '22px', borderRadius: '50%',
-                      background: skill.element.color,
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: '12px', color: 'white',
-                      fontFamily: '"Noto Serif SC", serif',
-                      boxShadow: `0 2px 6px ${skill.element.color}66`,
-                    }}>
-                      {skill.element.name}
-                    </div>
-                    {/* Key number */}
-                    <div style={{
-                      position: 'absolute', top: '8px', right: '8px',
-                      fontSize: '11px', fontWeight: 'bold',
-                      color: skill.element.color,
-                    }}>
-                      {skill.key}
-                    </div>
-                    {/* Back content — reveal */}
-                    {(() => {
-                      const isReverse = !isEndless && stageNum >= 8 && stageNum % 4 === 0;
-                      const len = skill.vocab.hanzi.length;
-                      const base = isReverse ? (isMobile ? 32 : (isLgDesktop ? 48 : 38)) : (isMobile ? 28 : (isLgDesktop ? 44 : 34));
-                      const fs = len <= 1 ? base : len === 2 ? base * 0.85 : len === 3 ? base * 0.6 : base * 0.48;
-                      return (
-                        <>
-                          <div style={{
-                            fontSize: `${fs}px`,
-                            fontFamily: '"Noto Serif SC", serif',
-                            color: isReverse ? skill.element.color : '#1e293b',
-                            lineHeight: 1.2,
-                            letterSpacing: len >= 3 ? '0.05em' : '0',
-                            textAlign: 'center',
-                            textShadow: isReverse ? `0 0 8px ${skill.element.color}44` : 'none',
-                          }}>
-                            {skill.vocab.hanzi}
-                          </div>
-                          <div style={{
-                            fontSize: isMobile ? '13px' : (isLgDesktop ? '18px' : '15px'),
-                            fontWeight: 'bold', color: isReverse ? '#1e293b' : skill.element.color,
-                            marginTop: '4px',
-                          }}>
-                            {skill.vocab.pinyin}
-                          </div>
-                          {!isReverse && (
-                            <div style={{
-                              fontSize: isMobile ? '10px' : (isLgDesktop ? '13px' : '11px'),
-                              color: '#64748b', marginTop: '2px',
-                            }}>
-                              {skill.vocab.english}
-                            </div>
-                          )}
-                        </>
-                      );
-                    })()}
-                    {/* Speaker hint */}
-                    <div style={{
-                      position: 'absolute', bottom: '6px', right: '8px',
-                      color: '#94a3b8', opacity: 0.5,
-                    }}><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-2.5 h-2.5"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg></div>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Begin button — only active when all flipped */}
-        <div className="flex flex-col items-center gap-2" style={{ animation: 'fadeInUp 0.6s ease-out 0.9s both' }}>
-          <button
-            onClick={() => {
-              if (!allFlipped) return;
-              if (!musicEngine.initialized) musicEngine.init();
-              if (!isEndless) saveGame(stageNum, srsMap);
-              initState(stageSkills);
-              setGameState('playing');
-              setTimeout(() => canvasRef.current?.focus(), 100);
-            }}
-            style={{
-              padding: '12px 44px',
-              background: allFlipped ? 'linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)' : '#374151',
-              color: allFlipped ? 'white' : '#6b7280',
-              fontSize: '17px', fontWeight: 'bold',
-              borderRadius: '10px', border: 'none',
-              cursor: allFlipped ? 'pointer' : 'not-allowed',
-              boxShadow: allFlipped ? '0 4px 20px rgba(220,38,38,0.5)' : 'none',
-              transition: 'all 0.4s ease',
-              fontFamily: '"Noto Serif SC", serif',
-              letterSpacing: '0.05em',
-            }}
-          >
-            {allFlipped ? 'Start' : `Study ${flippedCards.filter(Boolean).length}/${stageSkills.length}`}
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   // ── Helper: inject grammar card into Smart Mix batches ──
   const injectGrammarBatch = (batches, studiedCount) => {
     // Collect all unlocked grammar rules
@@ -8773,8 +1725,6 @@ export default function HanziSamurai() {
       <>
       <MainMenu
         srsMap={srsMap}
-        stageNum={stageNum}
-        isEndless={isEndless}
         hskLevels={hskLevels}
         user={user}
         isGuest={isGuest}
@@ -8803,33 +1753,25 @@ export default function HanziSamurai() {
         setSfxVolume={setSfxVolume}
         voiceVolume={voiceVolume}
         setVoiceVolume={setVoiceVolume}
-        screenShakeEnabled={screenShakeEnabled}
-        setScreenShakeEnabled={setScreenShakeEnabled}
-        slowMoEnabled={slowMoEnabled}
-        setSlowMoEnabled={setSlowMoEnabled}
         setGameState={setGameState}
-        setIsEndless={setIsEndless}
         setSrsMap={setSrsMap}
-        setStageNum={setStageNum}
         setHskLevels={setHskLevels}
-        setStageSkills={setStageSkills}
-        masterUsedThisGame={masterUsedThisGame}
-        setVisionsMode={setVisionsMode}
-        setVisionsCards={setVisionsCards}
-        setVisionsIndex={setVisionsIndex}
-        setVisionsFlipped={setVisionsFlipped}
-        setVisionsTransitioning={setVisionsTransitioning}
-        setVisionsResults={setVisionsResults}
-        visionsAutoPlayRef={visionsAutoPlayRef}
-        visionsCardStartRef={visionsCardStartRef}
-        setVisionsSmartMix={setVisionsSmartMix}
-        setVisionsBatches={setVisionsBatches}
-        setVisionsBatchIndex={setVisionsBatchIndex}
-        setVisionsDrillIntro={setVisionsDrillIntro}
-        setVisionsSessionPlan={setVisionsSessionPlan}
-        setVisionsFamilyExpanded={setVisionsFamilyExpanded}
-        setVisionsConfusExpanded={setVisionsConfusExpanded}
-        setVisionsUnlockAnim={setVisionsUnlockAnim}
+        setStudyMode={setStudyMode}
+        setStudyCards={setStudyCards}
+        setStudyIndex={setStudyIndex}
+        setStudyFlipped={setStudyFlipped}
+        setStudyTransitioning={setStudyTransitioning}
+        setStudyResults={setStudyResults}
+        studyAutoPlayRef={studyAutoPlayRef}
+        studyCardStartRef={studyCardStartRef}
+        setStudySmartMix={setStudySmartMix}
+        setStudyBatches={setStudyBatches}
+        setStudyBatchIndex={setStudyBatchIndex}
+        setStudyDrillIntro={setStudyDrillIntro}
+        setStudySessionPlan={setStudySessionPlan}
+        setStudyFamilyExpanded={setStudyFamilyExpanded}
+        setStudyConfusExpanded={setStudyConfusExpanded}
+        setStudyUnlockAnim={setStudyUnlockAnim}
         setFeedbackSource={setFeedbackSource}
         setFeedbackCardCtx={setFeedbackCardCtx}
         setShowFeedback={setShowFeedback}
@@ -8837,7 +1779,6 @@ export default function HanziSamurai() {
         setFeedbackSent={setFeedbackSent}
         setIsGuest={setIsGuest}
         setGameStats={setGameStats}
-        tryFullscreen={tryFullscreen}
         signInWithGoogle={signInWithGoogle}
         signOutUser={signOutUser}
         deleteUserData={deleteUserData}
@@ -8847,20 +1788,7 @@ export default function HanziSamurai() {
         VOCAB_BY_ID={VOCAB_BY_ID}
         EXAMPLE_SENTENCES={EXAMPLE_SENTENCES}
         WORD_BREAKDOWN={WORD_BREAKDOWN}
-        setVisionsIsFreePractice={setVisionsIsFreePractice}
-        setSentenceExercises={setSentenceExercises}
-        setSentenceIndex={setSentenceIndex}
-        setSentenceResults={setSentenceResults}
-        setSentenceForgeMode={setSentenceForgeMode}
-        setSentenceAnswer={setSentenceAnswer}
-        setSentenceFeedback={setSentenceFeedback}
-        setOrderingPlaced={setOrderingPlaced}
-        setExtensionStep={setExtensionStep}
-        setExtensionStepFeedback={setExtensionStepFeedback}
-        setExtensionHadError={setExtensionHadError}
-        setTransformPlaced={setTransformPlaced}
-        setForgeCheckpoint={setForgeCheckpoint}
-        forgeExerciseStartRef={forgeExerciseStartRef}
+        setStudyIsFreePractice={setStudyIsFreePractice}
         dailyGoalMinutes={dailyGoalMinutes}
         setDailyGoalMinutes={(v) => { setDailyGoalMinutes(v); try { localStorage.setItem('hanzi_daily_goal_minutes', String(v)); } catch {} }}
         userRole={userRole}
@@ -8900,7 +1828,7 @@ export default function HanziSamurai() {
                       if (!feedbackText.trim() || feedbackText.length > 1000) return;
                       submitFeedback({
                         uid: user?.uid ?? null, text: feedbackText.trim(), appVersion: BUILD_HASH,
-                        source: feedbackSource, stage: stageNum,
+                        source: feedbackSource, source: 'study',
                         words: Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length,
                         hsk: hskLevels ? hskLevels.map((on, i) => on ? i + 1 : null).filter(Boolean).join('+') : 'auto',
                         platform: isMobile ? 'mobile' : 'desktop',
@@ -9013,9 +1941,6 @@ export default function HanziSamurai() {
             <div className="flex bg-stone-800/80 rounded-full p-0.5 md:p-1 lg:p-1.5 gap-0.5">
               <button onClick={() => setVocabTab('words')} className={`px-3 md:px-4 lg:px-5 py-1 md:py-1.5 lg:py-2 rounded-full text-xs md:text-sm lg:text-base font-semibold transition-all duration-150 ${vocabTab === 'words' ? 'bg-stone-700 text-amber-400 shadow-sm' : 'text-stone-500 hover:text-stone-300'}`}>Words</button>
               <button onClick={() => setVocabTab('grammar')} className={`px-3 md:px-4 lg:px-5 py-1 md:py-1.5 lg:py-2 rounded-full text-xs md:text-sm lg:text-base font-semibold transition-all duration-150 ${vocabTab === 'grammar' ? 'bg-stone-700 text-violet-400 shadow-sm' : 'text-stone-500 hover:text-stone-300'}`}>Grammar</button>
-              {/* BATTLE CRIES TAB DISABLED — remove comment to restore
-              <button onClick={() => setVocabTab('cries')} className={`px-3 md:px-4 lg:px-5 py-1 md:py-1.5 lg:py-2 rounded-full text-xs md:text-sm lg:text-base font-semibold transition-all duration-150 ${vocabTab === 'cries' ? 'bg-stone-700 text-red-400 shadow-sm' : 'text-stone-500 hover:text-stone-300'}`}>Battle Cries</button>
-              */}
             </div>
 
             {/* Word count — pushed right */}
@@ -9032,11 +1957,6 @@ export default function HanziSamurai() {
                 const unlockedTopics = HSK_GRAMMAR.filter(t => totalStudied >= t.wordsRequired).length;
                 return <span className="text-stone-500 text-xs md:text-sm lg:text-base tabular-nums">{unlockedWords + unlockedTopics}<span className="text-stone-700 mx-0.5">/</span>{totalGrammar}</span>;
               })()}
-              {/* BATTLE CRIES COUNT DISABLED — remove comment to restore
-              {vocabTab === 'cries' && (
-                <span className="text-stone-500 text-xs md:text-sm lg:text-base tabular-nums">{encounteredDialogues.length}<span className="text-stone-700 mx-0.5">/</span>{ENEMY_DIALOGUES.length}</span>
-              )}
-              */}
             </div>
           </div>
 
@@ -9447,35 +2367,7 @@ export default function HanziSamurai() {
                 </div>
               );
             })()
-          ) : /* BATTLE CRIES DISABLED — change 'false &&' to restore */ (false && vocabTab === 'cries') ? (
-            /* ===== BATTLE CRIES TAB ===== */
-            encounteredDialogues.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-full text-stone-500">
-                <p className="text-2xl lg:text-3xl mb-2">⚔️</p>
-                <p className="text-sm lg:text-base">No battle cries collected yet</p>
-                <p className="text-[10px] lg:text-sm mt-1">Defeat enemies to discover their battle cries!</p>
-              </div>
             ) : (
-              <div className={`grid gap-1.5 md:gap-2 lg:gap-3 mt-2 max-w-7xl lg:max-w-[1100px] mx-auto ${isPortrait ? 'grid-cols-1' : 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4'}`}>
-                {encounteredDialogues.map((d, i) => (
-                  <div
-                    key={i}
-                    className="bg-red-950/30 border border-red-800/40 rounded md:rounded-lg lg:rounded-xl px-2.5 md:px-4 lg:px-5 py-1.5 md:py-2.5 lg:py-3.5 flex items-center gap-2 md:gap-3 lg:gap-4"
-                  >
-                    <div className="flex-1 min-w-0">
-                      <div className="text-base md:text-2xl lg:text-3xl font-bold text-white leading-tight">{d.hanzi}</div>
-                      <div className="text-[10px] md:text-base lg:text-lg text-red-300 leading-tight">{d.pinyin}</div>
-                      <div className="text-[9px] md:text-sm lg:text-base text-stone-400 leading-tight truncate">{d.english}</div>
-                    </div>
-                    <button
-                      onClick={() => speakChineseMale(d.hanzi)}
-                      className="shrink-0 w-7 h-7 md:w-11 md:h-11 lg:w-12 lg:h-12 rounded-full bg-red-800/50 hover:bg-red-700/60 flex items-center justify-center text-red-200 text-sm md:text-lg lg:text-xl transition-colors"
-                    ><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-3.5 h-3.5 md:w-5 md:h-5 lg:w-6 lg:h-6"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg></button>
-                  </div>
-                ))}
-              </div>
-            )
-          ) : (
             /* ===== WORDS TAB ===== */
             filtered.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-full text-stone-500">
@@ -9726,7 +2618,7 @@ export default function HanziSamurai() {
                               fresh.lastSeen = Date.now();
                               const next = { ...prev, [id]: fresh };
                               srsMapRef.current = next;
-                              saveGame(stageNum, next);
+                              saveGame(next);
                               return next;
                             });
                             setLockedWordPopup(null);
@@ -10577,7 +3469,7 @@ export default function HanziSamurai() {
                           appVersion: BUILD_HASH,
                           source: feedbackSource,
                           ...(feedbackCardCtx ? { card: feedbackCardCtx } : {}),
-                          stage: stageNum,
+                          source: 'study',
                           words: Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length,
                           hsk: hskLevels ? hskLevels.map((on, i) => on ? i + 1 : null).filter(Boolean).join('+') : 'auto',
                           platform: isMobile ? 'mobile' : 'desktop',
@@ -10833,7 +3725,7 @@ export default function HanziSamurai() {
         .filter(Boolean);
       const maxHsk = hskLevels
         ? (hskLevels[2] ? 3 : hskLevels[1] ? 2 : 1)
-        : getMaxHsk(stageNum);
+        : 1;
       return { knownWords, weakWords, recentWords, hskLevel: maxHsk, studiedCount: studied.length, studentFacts: chatStudentFacts };
     };
 
@@ -11509,33 +4401,8 @@ export default function HanziSamurai() {
       setReviewIndex(0);
       setReviewRatings({});
       setReviewRevealed(false);
-      // stageNum was already incremented on stage completion, so save current values
-      saveGame(stageNum, srsMap);
-
-      // ── Sentence Forge: auto-trigger after review if enough words studied ──
-      const studiedCount = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
-      const exerciseCount = getExerciseCount(studiedCount);
-      if (exerciseCount > 0) {
-        const exercises = selectSentenceExercises(srsMap, reviewData, exerciseCount);
-        if (exercises.length > 0) {
-          setSentenceExercises(exercises);
-          setSentenceIndex(0);
-          setSentenceResults([]);
-          setSentenceForgeMode('postReview');
-          setSentenceAnswer(null);
-          setSentenceFeedback(null);
-          setOrderingPlaced([]);
-          setExtensionStep(0); setExtensionStepFeedback(null); setExtensionHadError(false);
-          setTransformPlaced([]);
-          forgeExerciseStartRef.current = Date.now();
-          setGameState('sentenceForge');
-          return;
-        }
-      }
-
-      const skills = selectStageSkills(ALL_VOCAB, srsMap, stageNum, hskLevels);
-      setStageSkills(skills);
-      setGameState('skillSelect');
+      saveGame(srsMap);
+      setGameState('menu');
     };
 
     // Get example sentences for current word
@@ -11585,7 +4452,7 @@ export default function HanziSamurai() {
                     className="text-stone-500 hover:text-stone-300 text-[10px] md:text-xs lg:text-sm transition-colors"
                   >← Back</button>
                 )}
-                <span className="text-green-400 text-[10px] md:text-xs lg:text-sm font-bold">Stage {stageNum - 1}</span>
+                <span className="text-green-400 text-[10px] md:text-xs lg:text-sm font-bold">Review</span>
                 <div className="flex gap-0.5 lg:gap-1">
                   {reviewData.map((_, i) => (
                     <div
@@ -11603,7 +4470,7 @@ export default function HanziSamurai() {
                 <span className="text-stone-500 text-[10px] md:text-xs lg:text-sm">{reviewIndex + 1}/{reviewData.length}</span>
               </div>
               <button
-                onClick={() => { saveGame(stageNum, srsMap); setReviewIndex(0); setReviewRatings({}); setReviewRevealed(false); setGameState('menu'); }}
+                onClick={() => { saveGame(srsMap); setReviewIndex(0); setReviewRatings({}); setReviewRevealed(false); setGameState('menu'); }}
                 className="text-stone-600 hover:text-stone-400 text-[10px] md:text-xs lg:text-sm transition-colors"
               >Skip</button>
             </div>
@@ -11696,7 +4563,7 @@ export default function HanziSamurai() {
         ) : (
           /* ===== ALL RATED — Summary screen ===== */
           <div className="flex-1 flex flex-col items-center justify-center px-3">
-            <h2 className="text-lg md:text-3xl lg:text-4xl font-bold text-green-400 mb-1">Stage {stageNum - 1} Complete!</h2>
+            <h2 className="text-lg md:text-3xl lg:text-4xl font-bold text-green-400 mb-1">Review Complete!</h2>
             <p className="text-stone-400 text-xs md:text-base lg:text-lg mb-3">All {reviewData.length} words reviewed</p>
             {/* Grammar unlock notification */}
             {(() => {
@@ -11707,7 +4574,7 @@ export default function HanziSamurai() {
                 <div className="mb-3 px-4 py-2 rounded-lg bg-green-950/40 border border-green-600/30 text-center max-w-xs">
                   <p className="text-green-400 text-xs font-bold mb-0.5">New Grammar Unlocked!</p>
                   {newGrammar.map(g => <p key={g.id} className="text-green-300/70 text-[11px]">{g.title}</p>)}
-                  <p className="text-stone-500 text-[10px] mt-1">Check Visions or Library → Grammar</p>
+                  <p className="text-stone-500 text-[10px] mt-1">Check Study or Library → Grammar</p>
                 </div>
               );
             })()}
@@ -11729,42 +4596,34 @@ export default function HanziSamurai() {
               Next Stage →
             </button>
             <button
-              onClick={() => { saveGame(stageNum, srsMap); setReviewIndex(0); setReviewRatings({}); setReviewRevealed(false); setGameState('menu'); }}
+              onClick={() => { saveGame(srsMap); setReviewIndex(0); setReviewRatings({}); setReviewRevealed(false); setGameState('menu'); }}
               className="mt-2 text-stone-600 hover:text-stone-400 text-[10px] md:text-sm lg:text-base transition-colors"
             >Back to Menu</button>
 
             {/* Post-stage contextual nudge */}
             {(() => {
               const totalNow = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
-              const visionsJustUnlocked = totalNow >= 15 && totalNow - reviewData.length < 15;
-              const forgeClose = totalNow >= 40 && totalNow < 50;
-              if (visionsJustUnlocked) {
-                const goToVisions = () => {
-                  const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar, familyDefs: FAMILY_DEFS });
+              const studyJustUnlocked = totalNow >= 15 && totalNow - reviewData.length < 15;
+              if (studyJustUnlocked) {
+                const goToStudy = () => {
+                  const smartResult = selectStudyCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: true, tonePairs: getTonePairs(VOCAB_BY_ID), soundConfusionPairs: getSoundConfusionPairs(VOCAB_BY_ID), sandhiUnlocked: true, sandhiPairs: getSandhiPairs(VOCAB_BY_ID), sandhiRules: getSandhiRules(VOCAB_BY_ID), collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar, familyDefs: FAMILY_DEFS });
                   const allBatches = smartResult.batches || [];
-                  if (allBatches.length === 0) { setReviewIndex(0); setReviewRatings({}); setReviewRevealed(false); setGameState('visions'); return; }
+                  if (allBatches.length === 0) { setReviewIndex(0); setReviewRatings({}); setReviewRevealed(false); setGameState('study'); return; }
                   const allCards = []; const boundaries = []; let idx = 0;
                   for (const b of allBatches) { boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length }); allCards.push(...b.cards); idx += b.cards.length; }
-                  setVisionsSmartMix(true); setVisionsBatches(boundaries); setVisionsBatchIndex(0);
-                  setVisionsMode(boundaries[0].mode); setVisionsCards(allCards); setVisionsIndex(0);
-                  setVisionsFlipped(false); setVisionsTransitioning(false); setVisionsResults([]);
-                  setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false); setVisionsUnlockAnim(null);
-                  setVisionsDrillIntro(null); setVisionsSessionPlan(false);
-                  visionsAutoPlayRef.current = -1; visionsCardStartRef.current = Date.now();
+                  setStudySmartMix(true); setStudyBatches(boundaries); setStudyBatchIndex(0);
+                  setStudyMode(boundaries[0].mode); setStudyCards(allCards); setStudyIndex(0);
+                  setStudyFlipped(false); setStudyTransitioning(false); setStudyResults([]);
+                  setStudyFamilyExpanded(false); setStudyConfusExpanded(false); setStudyUnlockAnim(null);
+                  setStudyDrillIntro(null); setStudySessionPlan(false);
+                  studyAutoPlayRef.current = -1; studyCardStartRef.current = Date.now();
                   setReviewIndex(0); setReviewRatings({}); setReviewRevealed(false);
-                  setGameState('visions');
+                  setGameState('study');
                 };
                 return (
-                  <button onClick={goToVisions} style={{ marginTop: '12px', background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: '#b090e8', fontSize: '11px', letterSpacing: '0.02em' }}>
-                    Visions is now unlocked — test what you learned →
+                  <button onClick={goToStudy} style={{ marginTop: '12px', background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: '#b090e8', fontSize: '11px', letterSpacing: '0.02em' }}>
+                    Study is now unlocked — test what you learned →
                   </button>
-                );
-              }
-              if (forgeClose) {
-                return (
-                  <p style={{ marginTop: '12px', color: '#6a5a4a', fontSize: '11px' }}>
-                    Forge unlocks in {50 - totalNow} more words
-                  </p>
                 );
               }
               return null;
@@ -11778,24 +4637,24 @@ export default function HanziSamurai() {
   // ============================================================
   // VISIONS — Anki-style flashcards with SRS
   // ============================================================
-  if (gameState === 'visions') {
-    // Helper: get the current batch's skill for Smart Mix, or derive from visionsMode
+  if (gameState === 'study') {
+    // Helper: get the current batch's skill for Smart Mix, or derive from studyMode
     const getCurrentSkillKey = (idx) => {
-      if (visionsSmartMix && visionsBatches) {
-        for (let i = visionsBatches.length - 1; i >= 0; i--) {
-          if (idx >= visionsBatches[i].startIdx) return visionsBatches[i].skill;
+      if (studySmartMix && studyBatches) {
+        for (let i = studyBatches.length - 1; i >= 0; i--) {
+          if (idx >= studyBatches[i].startIdx) return studyBatches[i].skill;
         }
       }
-      return visionsMode === 'activeRecall' ? 'recall' : visionsMode === 'reading' ? 'reading' : 'listening';
+      return studyMode === 'activeRecall' ? 'recall' : studyMode === 'reading' ? 'reading' : 'listening';
     };
 
-    const handleVisionsRate = (rating) => {
-      const currentCard = visionsCards[visionsIndex];
+    const handleStudyRate = (rating) => {
+      const currentCard = studyCards[studyIndex];
       if (!currentCard) return;
-      const responseTimeMs = visionsCardStartRef.current > 0 ? Date.now() - visionsCardStartRef.current : undefined;
+      const responseTimeMs = studyCardStartRef.current > 0 ? Date.now() - studyCardStartRef.current : undefined;
       const newMap = { ...srsMap };
       const drillType = currentCard._drillType; // 'measureWord' | 'antonym' | 'cloze' | 'charMeaning' | 'grammar' | undefined
-      const skillKey = getCurrentSkillKey(visionsIndex);
+      const skillKey = getCurrentSkillKey(studyIndex);
       const entryBefore = newMap[currentCard.id];
       let srsBefore, srsAfter;
 
@@ -11810,29 +4669,29 @@ export default function HanziSamurai() {
           newMap[currentCard._secondaryId] = updateSrsSkill(newMap[currentCard._secondaryId], 'phonetics', rating, { responseTimeMs });
         }
         setSrsMap(newMap);
-        setVisionsResults(prev => [...prev, { vocabId: currentCard.id, rating, srsBefore, srsAfter, drillType: 'phonetics' }]);
-        if (visionsIndex >= visionsCards.length - 1) saveGame(stageNum, newMap);
-        if (visionsIndex < visionsCards.length - 1) {
-          setVisionsTransitioning(true);
-          visionsAutoPlayRef.current = -1;
-          const nextIdx = visionsIndex + 1;
+        setStudyResults(prev => [...prev, { vocabId: currentCard.id, rating, srsBefore, srsAfter, drillType: 'phonetics' }]);
+        if (studyIndex >= studyCards.length - 1) saveGame(newMap);
+        if (studyIndex < studyCards.length - 1) {
+          setStudyTransitioning(true);
+          studyAutoPlayRef.current = -1;
+          const nextIdx = studyIndex + 1;
           let drillChanged = false;
-          if (visionsSmartMix && visionsBatches) {
-            const nextBatch = visionsBatches.find(b => b.startIdx === nextIdx);
+          if (studySmartMix && studyBatches) {
+            const nextBatch = studyBatches.find(b => b.startIdx === nextIdx);
             if (nextBatch) {
-              setVisionsMode(nextBatch.mode);
-              setVisionsBatchIndex(visionsBatches.indexOf(nextBatch));
+              setStudyMode(nextBatch.mode);
+              setStudyBatchIndex(studyBatches.indexOf(nextBatch));
               drillChanged = true;
-              setVisionsSessionPlan(false);
-              saveGame(stageNum, newMap); // save progress after each drill
+              setStudySessionPlan(false);
+              saveGame(newMap); // save progress after each drill
             }
           }
           setTimeout(() => {
-            setVisionsFlipped(false);
-            setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false);
-            setVisionsIndex(nextIdx);
-            visionsCardStartRef.current = Date.now();
-            requestAnimationFrame(() => setVisionsTransitioning(false));
+            setStudyFlipped(false);
+            setStudyFamilyExpanded(false); setStudyConfusExpanded(false);
+            setStudyIndex(nextIdx);
+            studyCardStartRef.current = Date.now();
+            requestAnimationFrame(() => setStudyTransitioning(false));
           }, drillChanged ? 1200 : 250);
         }
         return;
@@ -11840,28 +4699,28 @@ export default function HanziSamurai() {
 
       if (drillType === 'grammar') {
         // Grammar cards: no SRS update, just record the result and advance
-        setVisionsResults(prev => [...prev, { vocabId: currentCard.id, rating, drillType: 'grammar' }]);
-        if (visionsIndex < visionsCards.length - 1) {
-          setVisionsTransitioning(true);
-          visionsAutoPlayRef.current = -1;
-          const nextIdx = visionsIndex + 1;
+        setStudyResults(prev => [...prev, { vocabId: currentCard.id, rating, drillType: 'grammar' }]);
+        if (studyIndex < studyCards.length - 1) {
+          setStudyTransitioning(true);
+          studyAutoPlayRef.current = -1;
+          const nextIdx = studyIndex + 1;
           let drillChanged = false;
-          if (visionsSmartMix && visionsBatches) {
-            const nextBatch = visionsBatches.find(b => b.startIdx === nextIdx);
+          if (studySmartMix && studyBatches) {
+            const nextBatch = studyBatches.find(b => b.startIdx === nextIdx);
             if (nextBatch) {
-              setVisionsMode(nextBatch.mode);
-              setVisionsBatchIndex(visionsBatches.indexOf(nextBatch));
+              setStudyMode(nextBatch.mode);
+              setStudyBatchIndex(studyBatches.indexOf(nextBatch));
               drillChanged = true;
-              setVisionsSessionPlan(false);
-              saveGame(stageNum, srsMap); // save progress after each drill
+              setStudySessionPlan(false);
+              saveGame(srsMap); // save progress after each drill
             }
           }
           setTimeout(() => {
-            setVisionsFlipped(false);
-            setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false);
-            setVisionsIndex(nextIdx);
-            visionsCardStartRef.current = Date.now();
-            requestAnimationFrame(() => setVisionsTransitioning(false));
+            setStudyFlipped(false);
+            setStudyFamilyExpanded(false); setStudyConfusExpanded(false);
+            setStudyIndex(nextIdx);
+            studyCardStartRef.current = Date.now();
+            requestAnimationFrame(() => setStudyTransitioning(false));
           }, drillChanged ? 1200 : 250);
         }
         return;
@@ -11958,87 +4817,87 @@ export default function HanziSamurai() {
       const masteryBefore = getDisplayMastery(entryBefore);
       const masteryAfter = getDisplayMastery(newMap[currentCard.id]);
       if (masteryAfter > masteryBefore && rating >= 4) {
-        setVisionsUnlockAnim({ vocab: currentCard, mastery: masteryAfter });
-        setTimeout(() => setVisionsUnlockAnim(null), 2800);
+        setStudyUnlockAnim({ vocab: currentCard, mastery: masteryAfter });
+        setTimeout(() => setStudyUnlockAnim(null), 2800);
       } else if (srsAfter && srsBefore && srsAfter.easeFactor > srsBefore.easeFactor && rating >= 4) {
         // Skill improved without full mastery level — show subtle flash
-        setVisionsSkillFlash({ skill: skillKey });
-        setTimeout(() => setVisionsSkillFlash(null), 1500);
+        setStudySkillFlash({ skill: skillKey });
+        setTimeout(() => setStudySkillFlash(null), 1500);
       }
       // Track consecutive correct answers → micro-celebration at 5 in a row
       if (rating >= 3) {
         correctStreakRef.current += 1;
         if (correctStreakRef.current === 5) {
-          setVisionsCelebration('厉害！');
-          setTimeout(() => setVisionsCelebration(null), 1200);
+          setStudyCelebration('厉害！');
+          setTimeout(() => setStudyCelebration(null), 1200);
         } else if (correctStreakRef.current > 0 && correctStreakRef.current % 10 === 0) {
-          setVisionsCelebration('🔥 ' + correctStreakRef.current + '连胜');
-          setTimeout(() => setVisionsCelebration(null), 1400);
+          setStudyCelebration('🔥 ' + correctStreakRef.current + '连胜');
+          setTimeout(() => setStudyCelebration(null), 1400);
         }
       } else {
         correctStreakRef.current = 0;
       }
       ratingCountRef.current += 1;
       if (ratingCountRef.current % 3 === 0) {
-        saveGame(stageNum, newMap);
+        saveGame(newMap);
       }
       setSrsMap(newMap);
-      setVisionsResults(prev => [...prev, { vocabId: currentCard.id, rating, srsBefore, srsAfter, drillType }]);
+      setStudyResults(prev => [...prev, { vocabId: currentCard.id, rating, srsBefore, srsAfter, drillType }]);
 
       // Never end on wrong: if this is the last card and it was a miss, silently add one easy card
       let appendedRecovery = false;
-      if (visionsIndex >= visionsCards.length - 1 && rating < 3 && !currentCard._isRecovery) {
+      if (studyIndex >= studyCards.length - 1 && rating < 3 && !currentCard._isRecovery) {
         // Pick the highest-ease word in srsMap not already in this session
-        const sessionIds = new Set(visionsCards.map(c => c.id));
+        const sessionIds = new Set(studyCards.map(c => c.id));
         const easyPick = ALL_VOCAB
           .filter(v => srsMap[v.id]?.lastSeen > 0 && !sessionIds.has(v.id))
           .sort((a, b) => (srsMap[b.id]?.reading?.easeFactor || 0) - (srsMap[a.id]?.reading?.easeFactor || 0))[0];
         if (easyPick) {
-          setVisionsCards(prev => [...prev, { ...easyPick, _isRecovery: true }]);
+          setStudyCards(prev => [...prev, { ...easyPick, _isRecovery: true }]);
           appendedRecovery = true;
         }
       }
 
       // Save on last card so progress survives if user closes before hitting "Back to Menu"
-      if (visionsIndex >= visionsCards.length - 1 && !appendedRecovery) saveGame(stageNum, newMap);
-      if (appendedRecovery || visionsIndex < visionsCards.length - 1) {
-        setVisionsTransitioning(true);
-        visionsAutoPlayRef.current = -1;
-        const nextIdx = visionsIndex + 1;
-        // Smart Mix: switch visionsMode if crossing a batch boundary
+      if (studyIndex >= studyCards.length - 1 && !appendedRecovery) saveGame(newMap);
+      if (appendedRecovery || studyIndex < studyCards.length - 1) {
+        setStudyTransitioning(true);
+        studyAutoPlayRef.current = -1;
+        const nextIdx = studyIndex + 1;
+        // Smart Mix: switch studyMode if crossing a batch boundary
         let drillChanged = false;
-        if (visionsSmartMix && visionsBatches) {
-          const nextBatch = visionsBatches.find(b => b.startIdx === nextIdx);
+        if (studySmartMix && studyBatches) {
+          const nextBatch = studyBatches.find(b => b.startIdx === nextIdx);
           if (nextBatch) {
-            setVisionsMode(nextBatch.mode);
-            setVisionsBatchIndex(visionsBatches.indexOf(nextBatch));
+            setStudyMode(nextBatch.mode);
+            setStudyBatchIndex(studyBatches.indexOf(nextBatch));
             drillChanged = true;
-            setVisionsSessionPlan(false);
-            saveGame(stageNum, newMap); // save progress after each drill
+            setStudySessionPlan(false);
+            saveGame(newMap); // save progress after each drill
           }
         }
         setTimeout(() => {
-          setVisionsFlipped(false);
-          setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false);
-          setVisionsIndex(nextIdx);
-          visionsCardStartRef.current = Date.now(); // reset timer for next card
-          requestAnimationFrame(() => setVisionsTransitioning(false));
+          setStudyFlipped(false);
+          setStudyFamilyExpanded(false); setStudyConfusExpanded(false);
+          setStudyIndex(nextIdx);
+          studyCardStartRef.current = Date.now(); // reset timer for next card
+          requestAnimationFrame(() => setStudyTransitioning(false));
         }, drillChanged ? 1200 : 250);
       }
     };
 
     // Dismiss recovery interstitial — mark recoveryShown so it won't reappear for this struggling episode
     const handleRecoveryDismiss = () => {
-      if (visionsRecoveryCard?.id) {
+      if (studyRecoveryCard?.id) {
         setSrsMap(prev => ({
           ...prev,
-          [visionsRecoveryCard.id]: { ...(prev[visionsRecoveryCard.id] || newMultiSrsEntry()), recoveryShown: Date.now() },
+          [studyRecoveryCard.id]: { ...(prev[studyRecoveryCard.id] || newMultiSrsEntry()), recoveryShown: Date.now() },
         }));
       }
-      setVisionsRecoveryCard(null);
+      setStudyRecoveryCard(null);
     };
 
-    const visionsRatingOptions = [
+    const studyRatingOptions = [
       { value: 0, label: 'Forgot',  color: '#f87171', bg: 'rgba(248,113,113,0.10)', border: 'rgba(248,113,113,0.30)' },
       { value: 3, label: 'Barely',  color: '#fb923c', bg: 'rgba(251,146,60,0.10)',  border: 'rgba(251,146,60,0.30)'  },
       { value: 4, label: 'Got it',  color: '#4ade80', bg: 'rgba(74,222,128,0.10)',  border: 'rgba(74,222,128,0.30)'  },
@@ -12050,7 +4909,7 @@ export default function HanziSamurai() {
 
     // Build disambiguation map from session cards
     const englishOverlapMap = new Map();
-    visionsCards.forEach(v => {
+    studyCards.forEach(v => {
       if (!v.english) return; // skip grammar/special drill cards
       const key = v.english.toLowerCase().split(/[,;/]/)[0].trim();
       if (!englishOverlapMap.has(key)) englishOverlapMap.set(key, []);
@@ -12120,15 +4979,15 @@ export default function HanziSamurai() {
     const showFullBack = isPortrait || !isMobile || isTablet;
     const cardHeight = isPortrait ? 'min(60vh, 500px)' : isTablet ? 'min(65vh, 480px)' : isMobile ? 'min(50vh, 340px)' : 'min(70vh, 680px)';
 
-    const sessionDone = visionsResults.length >= visionsCards.length && visionsCards.length > 0;
-    const currentVocab = visionsCards[visionsIndex] || null;
+    const sessionDone = studyResults.length >= studyCards.length && studyCards.length > 0;
+    const currentVocab = studyCards[studyIndex] || null;
     const enrichment = getCardEnrichment(currentVocab);
     const antEnrichment = currentVocab?._antonymVocab ? getCardEnrichment(currentVocab._antonymVocab) : null;
 
     // ── MODE SELECT ──
-    if (!visionsMode) {
+    if (!studyMode) {
       // Smart selection: analyze weakest skills across studied vocab
-      const smartResult = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar, familyDefs: FAMILY_DEFS });
+      const smartResult = selectStudyCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: true, tonePairs: getTonePairs(VOCAB_BY_ID), soundConfusionPairs: getSoundConfusionPairs(VOCAB_BY_ID), sandhiUnlocked: true, sandhiPairs: getSandhiPairs(VOCAB_BY_ID), sandhiRules: getSandhiRules(VOCAB_BY_ID), collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar, familyDefs: FAMILY_DEFS });
       const { recommendedMode, skillBreakdown } = smartResult;
       const studiedCountForGrammar = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
       const smartBatches = injectGrammarBatch(smartResult.batches || [], studiedCountForGrammar);
@@ -12142,13 +5001,13 @@ export default function HanziSamurai() {
       return (
         <div className="w-screen flex flex-col relative overflow-hidden" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh', background: '#0f0a06', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
           <style>{`
-            .visions-card { perspective: 1200px; }
-            .visions-card-inner { transition: transform 0.55s cubic-bezier(0.175, 0.885, 0.32, 1.275); transform-style: preserve-3d; position: relative; }
-            .visions-card-inner.flipped { transform: rotateY(180deg); }
-            .visions-card-front, .visions-card-back { backface-visibility: hidden; position: absolute; width: 100%; height: 100%; top: 0; left: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 1rem; }
-            .visions-card-back { transform: rotateY(180deg); justify-content: flex-start; }
-            .visions-back-scroll { scrollbar-width: none; -ms-overflow-style: none; }
-            .visions-back-scroll::-webkit-scrollbar { display: none; }
+            .study-card { perspective: 1200px; }
+            .study-card-inner { transition: transform 0.55s cubic-bezier(0.175, 0.885, 0.32, 1.275); transform-style: preserve-3d; position: relative; }
+            .study-card-inner.flipped { transform: rotateY(180deg); }
+            .study-card-front, .study-card-back { backface-visibility: hidden; position: absolute; width: 100%; height: 100%; top: 0; left: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 1rem; }
+            .study-card-back { transform: rotateY(180deg); justify-content: flex-start; }
+            .study-back-scroll { scrollbar-width: none; -ms-overflow-style: none; }
+            .study-back-scroll::-webkit-scrollbar { display: none; }
           `}</style>
           {/* Ink-wash 幻 background glyph */}
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none" aria-hidden="true" style={{ zIndex: 0 }}>
@@ -12183,19 +5042,19 @@ export default function HanziSamurai() {
                     allCards.push(...b.cards);
                     idx += b.cards.length;
                   }
-                  setVisionsSmartMix(true);
-                  setVisionsBatches(boundaries);
-                  setVisionsBatchIndex(0);
-                  setVisionsMode(boundaries[0].mode);
-                  setVisionsCards(allCards);
-                  setVisionsIndex(0);
-                  setVisionsFlipped(false);
-                  setVisionsTransitioning(false);
-                  setVisionsResults([]);
-                  setVisionsDrillIntro(null); setVisionsSessionPlan(false);
+                  setStudySmartMix(true);
+                  setStudyBatches(boundaries);
+                  setStudyBatchIndex(0);
+                  setStudyMode(boundaries[0].mode);
+                  setStudyCards(allCards);
+                  setStudyIndex(0);
+                  setStudyFlipped(false);
+                  setStudyTransitioning(false);
+                  setStudyResults([]);
+                  setStudyDrillIntro(null); setStudySessionPlan(false);
                   // Drill intro dismissed by tap (see overlay onClick)
-                  visionsAutoPlayRef.current = -1;
-                  visionsCardStartRef.current = Date.now();
+                  studyAutoPlayRef.current = -1;
+                  studyCardStartRef.current = Date.now();
                 }}
                 className="w-full py-4 md:py-5 px-5 md:px-6 rounded-xl text-left transition-all hover:brightness-110"
                 style={{ background: 'linear-gradient(135deg, rgba(120,60,10,0.55) 0%, rgba(15,10,6,0.9) 100%)', border: '1px solid rgba(217,169,78,0.6)', boxShadow: '0 0 32px rgba(217,169,78,0.18), inset 0 1px 0 rgba(217,169,78,0.08)' }}
@@ -12235,19 +5094,19 @@ export default function HanziSamurai() {
                   key={m.id}
                   onClick={() => {
                     // Re-select with preference for this mode's skill
-                    const { cards } = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, m.skillKey);
+                    const { cards } = selectStudyCardsMulti(ALL_VOCAB, srsMap, 45, m.skillKey);
                     if (cards.length === 0) return;
-                    setVisionsSmartMix(false);
-                    setVisionsBatches(null);
-                    setVisionsBatchIndex(0);
-                    setVisionsMode(m.id);
-                    setVisionsCards(cards);
-                    setVisionsIndex(0);
-                    setVisionsFlipped(false);
-                    setVisionsTransitioning(false);
-                    setVisionsResults([]);
-                    visionsAutoPlayRef.current = -1;
-                    visionsCardStartRef.current = Date.now();
+                    setStudySmartMix(false);
+                    setStudyBatches(null);
+                    setStudyBatchIndex(0);
+                    setStudyMode(m.id);
+                    setStudyCards(cards);
+                    setStudyIndex(0);
+                    setStudyFlipped(false);
+                    setStudyTransitioning(false);
+                    setStudyResults([]);
+                    studyAutoPlayRef.current = -1;
+                    studyCardStartRef.current = Date.now();
                   }}
                   className="w-full py-3 md:py-4 px-5 md:px-6 rounded-xl text-left transition-all hover:brightness-110 overflow-hidden"
                   style={{ background: 'rgba(15,10,6,0.85)', border: `1px solid ${m.borderColor}`, borderLeft: `3px solid ${m.accentColor}`, boxShadow: `0 0 16px rgba(0,0,0,0.3)` }}
@@ -12281,12 +5140,12 @@ export default function HanziSamurai() {
       const ratingCounts = { 0: 0, 3: 0, 4: 0, 5: 0 };
       let ratingSum = 0;
       let masteredCount = 0;
-      visionsResults.forEach(r => {
+      studyResults.forEach(r => {
         ratingCounts[r.rating] = (ratingCounts[r.rating] || 0) + 1;
         ratingSum += r.rating;
         if (r.rating >= 4) masteredCount++;
       });
-      const avgRating = visionsResults.length > 0 ? (ratingSum / visionsResults.length).toFixed(1) : '0';
+      const avgRating = studyResults.length > 0 ? (ratingSum / studyResults.length).toFixed(1) : '0';
       const ratingLabels = { 0: 'Forgot', 3: 'Barely', 4: 'Got It', 5: 'Obvious' };
 
       return (
@@ -12307,7 +5166,7 @@ export default function HanziSamurai() {
           <div className="px-4 md:px-8 lg:px-10 py-2 shrink-0 relative z-10">
             <div className="max-w-lg lg:max-w-2xl mx-auto flex items-center justify-between px-1">
               <div className="flex gap-3">
-                {visionsRatingOptions.map(opt => (
+                {studyRatingOptions.map(opt => (
                   <div key={opt.value} className="text-center">
                     <div className="text-base md:text-lg font-bold" style={{ color: opt.color }}>{ratingCounts[opt.value]}</div>
                     <div className="text-[9px] text-stone-400">{opt.label}</div>
@@ -12316,7 +5175,7 @@ export default function HanziSamurai() {
               </div>
               <div className="text-right">
                 <div className="text-xs text-stone-300">Avg <span className="font-bold" style={{ color: '#c8a050' }}>{avgRating}</span><span className="text-stone-400">/5</span></div>
-                <div className="text-[10px] text-stone-300">Got it <span className="text-green-400">{masteredCount}</span>/{visionsResults.length}</div>
+                <div className="text-[10px] text-stone-300">Got it <span className="text-green-400">{masteredCount}</span>/{studyResults.length}</div>
               </div>
             </div>
           </div>
@@ -12327,7 +5186,7 @@ export default function HanziSamurai() {
               {(() => {
                 const renderRow = (r, ri) => {
                   if (r.drillType === 'grammar') {
-                    const grammarCard = visionsCards.find(c => c.id === r.vocabId);
+                    const grammarCard = studyCards.find(c => c.id === r.vocabId);
                     const ruleTitle = grammarCard?._grammarRule?.data?.title || grammarCard?._grammarRule?.data?.function || grammarCard?.hanzi || 'Grammar Rule';
                     return (
                       <div key={`g-${ri}`} className="flex items-center gap-2.5 md:gap-3 rounded-lg px-3 md:px-4 py-1.5 md:py-2 border" style={{ background: 'rgba(34,197,94,0.04)', borderColor: 'rgba(34,197,94,0.15)', animation: `fadeInUp 0.3s ease-out ${ri * 0.04}s both` }}>
@@ -12338,7 +5197,7 @@ export default function HanziSamurai() {
                           <span className="text-xs md:text-sm text-green-300 block truncate" style={{ fontFamily: "'Cinzel', serif" }}>{ruleTitle}</span>
                           <span className="text-[13px] md:text-xs text-stone-300 block truncate">Grammar · Reviewed</span>
                         </div>
-                        <span className="shrink-0 px-2 py-0.5 md:py-1 rounded text-[11px] md:text-xs font-bold" style={{ background: `${visionsRatingOptions.find(o => o.value === r.rating)?.color || '#78716c'}22`, color: visionsRatingOptions.find(o => o.value === r.rating)?.color || '#78716c' }}>
+                        <span className="shrink-0 px-2 py-0.5 md:py-1 rounded text-[11px] md:text-xs font-bold" style={{ background: `${studyRatingOptions.find(o => o.value === r.rating)?.color || '#78716c'}22`, color: studyRatingOptions.find(o => o.value === r.rating)?.color || '#78716c' }}>
                           {ratingLabels[r.rating] || '?'}
                         </span>
                       </div>
@@ -12358,7 +5217,7 @@ export default function HanziSamurai() {
                         <span className="text-xs md:text-sm text-amber-300/80 block truncate">{v.pinyin}</span>
                         <span className="text-[13px] md:text-xs text-stone-300 block truncate">{v.english?.split(/[,;]/)[0]}</span>
                       </div>
-                      <span className="shrink-0 px-2 py-0.5 md:py-1 rounded text-[11px] md:text-xs font-bold" style={{ background: `${visionsRatingOptions.find(o => o.value === r.rating)?.color || '#78716c'}22`, color: visionsRatingOptions.find(o => o.value === r.rating)?.color || '#78716c' }}>
+                      <span className="shrink-0 px-2 py-0.5 md:py-1 rounded text-[11px] md:text-xs font-bold" style={{ background: `${studyRatingOptions.find(o => o.value === r.rating)?.color || '#78716c'}22`, color: studyRatingOptions.find(o => o.value === r.rating)?.color || '#78716c' }}>
                         {ratingLabels[r.rating] || '?'}
                       </span>
                       {tier && (
@@ -12371,8 +5230,8 @@ export default function HanziSamurai() {
                   );
                 };
 
-                const positiveResults = visionsResults.filter(r => r.rating >= 4);
-                const struggleResults = visionsResults.filter(r => r.rating < 4);
+                const positiveResults = studyResults.filter(r => r.rating >= 4);
+                const struggleResults = studyResults.filter(r => r.rating < 4);
 
                 return (
                   <>
@@ -12403,9 +5262,9 @@ export default function HanziSamurai() {
             <div className="max-w-lg lg:max-w-2xl mx-auto flex gap-3">
               <button
                 onClick={() => {
-                  if (visionsSmartMix) {
+                  if (studySmartMix) {
                     // Re-run full smart selection with batches
-                    const _smartR = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar, familyDefs: FAMILY_DEFS });
+                    const _smartR = selectStudyCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: true, tonePairs: getTonePairs(VOCAB_BY_ID), soundConfusionPairs: getSoundConfusionPairs(VOCAB_BY_ID), sandhiUnlocked: true, sandhiPairs: getSandhiPairs(VOCAB_BY_ID), sandhiRules: getSandhiRules(VOCAB_BY_ID), collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar, familyDefs: FAMILY_DEFS });
                     const _studiedForG = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
                     const newBatches = injectGrammarBatch(_smartR.batches || [], _studiedForG);
                     if (!newBatches || newBatches.length === 0) return;
@@ -12417,22 +5276,22 @@ export default function HanziSamurai() {
                       allCards.push(...b.cards);
                       idx += b.cards.length;
                     }
-                    setVisionsBatches(boundaries);
-                    setVisionsBatchIndex(0);
-                    setVisionsMode(boundaries[0].mode);
-                    setVisionsCards(allCards);
+                    setStudyBatches(boundaries);
+                    setStudyBatchIndex(0);
+                    setStudyMode(boundaries[0].mode);
+                    setStudyCards(allCards);
                   } else {
-                    const skillKey = visionsMode === 'activeRecall' ? 'recall' : visionsMode === 'listening' ? 'listening' : 'reading';
-                    const { cards } = selectVisionsCardsMulti(ALL_VOCAB, srsMap, 45, skillKey);
+                    const skillKey = studyMode === 'activeRecall' ? 'recall' : studyMode === 'listening' ? 'listening' : 'reading';
+                    const { cards } = selectStudyCardsMulti(ALL_VOCAB, srsMap, 45, skillKey);
                     if (cards.length === 0) return;
-                    setVisionsCards(cards);
+                    setStudyCards(cards);
                   }
-                  setVisionsIndex(0);
-                  setVisionsFlipped(false);
-                  setVisionsTransitioning(false);
-                  setVisionsResults([]);
-                  visionsAutoPlayRef.current = -1;
-                  visionsCardStartRef.current = Date.now();
+                  setStudyIndex(0);
+                  setStudyFlipped(false);
+                  setStudyTransitioning(false);
+                  setStudyResults([]);
+                  studyAutoPlayRef.current = -1;
+                  studyCardStartRef.current = Date.now();
                 }}
                 className="flex-1 py-2.5 md:py-3 font-medium text-sm transition-all hover:brightness-110"
                 style={{ background: 'transparent', color: '#c8a050', border: '1px solid rgba(200,160,80,0.4)', borderRadius: '6px', fontFamily: "'Cinzel', serif", letterSpacing: '0.05em' }}
@@ -12441,10 +5300,10 @@ export default function HanziSamurai() {
               </button>
               <button
                 onClick={() => {
-                  saveGame(stageNum, srsMap);
-                  setVisionsMode(null);
-                  setVisionsSmartMix(false);
-                  setVisionsBatches(null);
+                  saveGame(srsMap);
+                  setStudyMode(null);
+                  setStudySmartMix(false);
+                  setStudyBatches(null);
                   setGameState('menu');
                 }}
                 className="flex-1 py-2.5 md:py-3 font-medium text-sm transition-all hover:brightness-110"
@@ -12460,24 +5319,24 @@ export default function HanziSamurai() {
 
     // ── ACTIVE SESSION ──
     if (!currentVocab) {
-      setVisionsMode(null);
+      setStudyMode(null);
       return null;
     }
 
     // Compute per-drill batch boundaries for the progress counter.
-    // In Smart Mix mode use the pre-computed visionsBatches boundaries so that
+    // In Smart Mix mode use the pre-computed studyBatches boundaries so that
     // batches of regular cards (activeRecall/reading/listening, all with
     // _drillType === undefined) are distinguished correctly.
     // In single-mode the whole session is one batch.
     let batchStart, batchTotal;
-    if (visionsSmartMix && visionsBatches && visionsBatches[visionsBatchIndex]) {
-      batchStart = visionsBatches[visionsBatchIndex].startIdx;
-      batchTotal = visionsBatches[visionsBatchIndex].count;
+    if (studySmartMix && studyBatches && studyBatches[studyBatchIndex]) {
+      batchStart = studyBatches[studyBatchIndex].startIdx;
+      batchTotal = studyBatches[studyBatchIndex].count;
     } else {
       batchStart = 0;
-      batchTotal = visionsCards.length;
+      batchTotal = studyCards.length;
     }
-    const batchAnswered = visionsIndex - batchStart;
+    const batchAnswered = studyIndex - batchStart;
     const progress = batchTotal > 0 ? (batchAnswered / batchTotal) : 0;
 
     // ── Collocation card — bypass flip-card system ──────────────────────────
@@ -12487,7 +5346,7 @@ export default function HanziSamurai() {
           <div className="shrink-0 relative z-10">
             <div className="px-4 md:px-6 lg:px-8 py-2.5">
               <div className="flex items-center gap-3">
-                <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setVisionsRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
+                <button onClick={() => { saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
                 </button>
                 <div className="flex items-center gap-2.5">
@@ -12509,9 +5368,9 @@ export default function HanziSamurai() {
           </div>
           <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
             <CollocationCard
-              key={visionsIndex}
+              key={studyIndex}
               card={currentVocab}
-              onResult={handleVisionsRate}
+              onResult={handleStudyRate}
             />
           </div>
         </div>
@@ -12526,7 +5385,7 @@ export default function HanziSamurai() {
           <div className="shrink-0 relative z-10">
             <div className="px-4 md:px-6 lg:px-8 py-2.5">
               <div className="flex items-center gap-3">
-                <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setVisionsRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
+                <button onClick={() => { saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
                 </button>
                 <div className="flex items-center gap-2.5">
@@ -12550,9 +5409,9 @@ export default function HanziSamurai() {
           {/* Card area */}
           <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
             <ContextCard
-              key={visionsIndex}
+              key={studyIndex}
               card={currentVocab}
-              onResult={handleVisionsRate}
+              onResult={handleStudyRate}
             />
           </div>
         </div>
@@ -12566,7 +5425,7 @@ export default function HanziSamurai() {
           <div className="shrink-0 relative z-10">
             <div className="px-4 md:px-6 lg:px-8 py-2.5">
               <div className="flex items-center gap-3">
-                <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setVisionsRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
+                <button onClick={() => { saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
                 </button>
                 <div className="flex items-center gap-2.5">
@@ -12590,9 +5449,9 @@ export default function HanziSamurai() {
           {/* Card area */}
           <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
             <CharDiscCard
-              key={visionsIndex}
+              key={studyIndex}
               card={currentVocab}
-              onResult={handleVisionsRate}
+              onResult={handleStudyRate}
             />
           </div>
         </div>
@@ -12611,7 +5470,7 @@ export default function HanziSamurai() {
           <div className="shrink-0 relative z-10">
             <div className="px-4 md:px-6 lg:px-8 py-2.5">
               <div className="flex items-center gap-3">
-                <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setVisionsRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
+                <button onClick={() => { saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
                 </button>
                 <div className="flex items-center gap-2.5">
@@ -12629,24 +5488,24 @@ export default function HanziSamurai() {
           {/* Content — no card border, content breathes in the full screen */}
           <div
             className="flex-1 flex items-center justify-center relative z-10"
-            style={{ opacity: visionsTransitioning ? 0 : 1, transition: 'opacity 0.2s ease-out' }}
+            style={{ opacity: studyTransitioning ? 0 : 1, transition: 'opacity 0.2s ease-out' }}
           >
             {(!currentVocab._writingSubtype || currentVocab._writingSubtype === 'animate') ? (
               <WritingCard
-                key={`${currentVocab.id}-${visionsIndex}`}
+                key={`${currentVocab.id}-${studyIndex}`}
                 vocab={currentVocab}
                 onResult={(ratingStr) => {
                   const numRating = (ratingStr === 'easy' || ratingStr === 'good') ? 4 : 1;
-                  handleVisionsRate(numRating);
+                  handleStudyRate(numRating);
                 }}
               />
             ) : (
               <WritingQuizCard
-                key={`${currentVocab.id}-${currentVocab._writingSubtype}-${visionsIndex}`}
+                key={`${currentVocab.id}-${currentVocab._writingSubtype}-${studyIndex}`}
                 card={currentVocab}
                 onResult={(ratingStr) => {
                   const numRating = (ratingStr === 'easy' || ratingStr === 'good') ? 4 : 1;
-                  handleVisionsRate(numRating);
+                  handleStudyRate(numRating);
                 }}
               />
             )}
@@ -12665,7 +5524,7 @@ export default function HanziSamurai() {
           <div className="shrink-0 relative z-10">
             <div className="px-4 md:px-6 lg:px-8 py-2.5">
               <div className="flex items-center gap-3">
-                <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setVisionsRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
+                <button onClick={() => { saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
                 </button>
                 <div className="flex items-center gap-2.5">
@@ -12689,9 +5548,9 @@ export default function HanziSamurai() {
           {/* Card area */}
           <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
             <RadicalQuizCard
-              key={visionsIndex}
+              key={studyIndex}
               card={currentVocab}
-              onResult={handleVisionsRate}
+              onResult={handleStudyRate}
             />
           </div>
         </div>
@@ -12707,7 +5566,7 @@ export default function HanziSamurai() {
           <div className="shrink-0 relative z-10">
             <div className="px-4 md:px-6 lg:px-8 py-2.5">
               <div className="flex items-center gap-3">
-                <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setVisionsRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
+                <button onClick={() => { saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
                 </button>
                 <div className="flex items-center gap-2.5">
@@ -12731,9 +5590,9 @@ export default function HanziSamurai() {
           {/* Card area */}
           <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
             <WordFamilyCard
-              key={visionsIndex}
+              key={studyIndex}
               card={currentVocab}
-              onResult={handleVisionsRate}
+              onResult={handleStudyRate}
             />
           </div>
         </div>
@@ -12748,7 +5607,7 @@ export default function HanziSamurai() {
           <div className="shrink-0">
             <div className="px-4 md:px-6 lg:px-8 py-2.5">
               <div className="flex items-center gap-3">
-                <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setVisionsRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
+                <button onClick={() => { saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
                 </button>
                 <div className="flex items-center gap-2.5">
@@ -12768,9 +5627,9 @@ export default function HanziSamurai() {
           {/* Card area */}
           <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full">
             <PhoneticsDrillCard
-              key={visionsIndex}
+              key={studyIndex}
               card={currentVocab._phonCard}
-              onResult={handleVisionsRate}
+              onResult={handleStudyRate}
               playAudio={speakChinese}
             />
           </div>
@@ -12813,11 +5672,11 @@ export default function HanziSamurai() {
         {/* Confusables — only shown in character discrimination drill */}
         {currentVocab?._drillType === 'charDisc' && enrichment.confusables && enrichment.confusables.length > 0 && (
           <div className="rounded-lg bg-amber-950/30 border border-amber-600/20 overflow-hidden">
-            <button onClick={(e) => { e.stopPropagation(); setVisionsConfusExpanded(prev => !prev); }} className="w-full flex items-center justify-between px-3 md:px-4 py-1.5 md:py-2 cursor-pointer hover:bg-amber-900/20 transition-colors">
+            <button onClick={(e) => { e.stopPropagation(); setStudyConfusExpanded(prev => !prev); }} className="w-full flex items-center justify-between px-3 md:px-4 py-1.5 md:py-2 cursor-pointer hover:bg-amber-900/20 transition-colors">
               <span className="text-amber-400 text-[11px] md:text-sm uppercase tracking-wider font-bold">Looks like</span>
-              <span className={`text-amber-500/40 text-[11px] md:text-xs transition-transform ${visionsConfusExpanded ? 'rotate-180' : ''}`}>▼</span>
+              <span className={`text-amber-500/40 text-[11px] md:text-xs transition-transform ${studyConfusExpanded ? 'rotate-180' : ''}`}>▼</span>
             </button>
-            {visionsConfusExpanded && (
+            {studyConfusExpanded && (
               <div className="px-3 md:px-4 pb-2 md:pb-3">
                 <div className="space-y-2">
                   {enrichment.confusables.map((c, ci) => (
@@ -12849,16 +5708,16 @@ export default function HanziSamurai() {
         {/* Family — reserved for dedicated drill, not shown on flashcard backs */}
         {/* {showFullBack && enrichment.family && (
           <div className="rounded-lg bg-teal-950/40 border border-teal-600/20 overflow-hidden">
-            <button onClick={(e) => { e.stopPropagation(); setVisionsFamilyExpanded(prev => !prev); }} className="w-full flex items-center justify-between px-3 md:px-4 py-1.5 md:py-2 cursor-pointer hover:bg-teal-900/20 transition-colors">
+            <button onClick={(e) => { e.stopPropagation(); setStudyFamilyExpanded(prev => !prev); }} className="w-full flex items-center justify-between px-3 md:px-4 py-1.5 md:py-2 cursor-pointer hover:bg-teal-900/20 transition-colors">
               <span className="text-teal-400 text-[11px] md:text-sm uppercase tracking-wider font-bold">{enrichment.family.icon} {enrichment.family.name}</span>
               {enrichment.family.members.length > 0 && (
                 <span className="flex items-center gap-1.5">
                   <span className="text-teal-500/40 text-[11px] md:text-xs">{enrichment.family.members.length}</span>
-                  <span className={`text-teal-500/40 text-[11px] md:text-xs transition-transform ${visionsFamilyExpanded ? 'rotate-180' : ''}`}>▼</span>
+                  <span className={`text-teal-500/40 text-[11px] md:text-xs transition-transform ${studyFamilyExpanded ? 'rotate-180' : ''}`}>▼</span>
                 </span>
               )}
             </button>
-            {visionsFamilyExpanded && enrichment.family.members.length > 0 && (
+            {studyFamilyExpanded && enrichment.family.members.length > 0 && (
               <div className="px-3 md:px-4 pb-2 md:pb-3">
                 <div className="flex flex-wrap gap-1.5 md:gap-2">
                   {enrichment.family.members.map(v => (
@@ -12874,8 +5733,8 @@ export default function HanziSamurai() {
         )} */}
         {/* Example sentences */}
         {showFullBack && (() => {
-          const exEnrichment = visionsMode === 'antonym' && antEnrichment ? antEnrichment : enrichment;
-          const exWord = visionsMode === 'antonym' && currentVocab._antonymVocab ? currentVocab._antonymVocab.hanzi : currentVocab.hanzi;
+          const exEnrichment = studyMode === 'antonym' && antEnrichment ? antEnrichment : enrichment;
+          const exWord = studyMode === 'antonym' && currentVocab._antonymVocab ? currentVocab._antonymVocab.hanzi : currentVocab.hanzi;
           if (!exEnrichment.exampleSentences?.length) return null;
           const hasUsageTags = exEnrichment.transitivity === 'vt/vi' && exEnrichment.exampleSentences.some(ex => ex.usage);
           // Helper: highlight the studied term in amber within any sentence
@@ -12965,7 +5824,7 @@ export default function HanziSamurai() {
     const ziUnlocked = srsMap['字']?.lastSeen > 0;
     const charCountHint = `Has ${currentVocab.hanzi.length} hanzi.`;
     let frontContent, backContent;
-    if (visionsMode === 'activeRecall') {
+    if (studyMode === 'activeRecall') {
       frontContent = (
         <div className="text-center px-6 relative w-full h-full flex flex-col items-center justify-center">
           {frontBadges}
@@ -12975,7 +5834,7 @@ export default function HanziSamurai() {
         </div>
       );
       backContent = (
-        <div className="text-center w-full h-full flex flex-col items-center visions-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
+        <div className="text-center w-full h-full flex flex-col items-center study-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
           {frontBadges}
           <div className="flex items-center justify-center gap-2 w-full mb-1">
             <div className="w-9 h-9 md:w-10 md:h-10 shrink-0" />
@@ -12987,7 +5846,7 @@ export default function HanziSamurai() {
           {backEnrichment}
         </div>
       );
-    } else if (visionsMode === 'reading') {
+    } else if (studyMode === 'reading') {
       frontContent = (
         <div className="text-center px-6 relative w-full h-full flex flex-col items-center justify-center">
           {frontBadges}
@@ -12996,7 +5855,7 @@ export default function HanziSamurai() {
         </div>
       );
       backContent = (
-        <div className="text-center w-full h-full flex flex-col items-center visions-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
+        <div className="text-center w-full h-full flex flex-col items-center study-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
           {frontBadges}
           <div className="flex items-center justify-center gap-2 w-full mb-1">
             <div className="w-9 h-9 md:w-10 md:h-10 shrink-0" />
@@ -13008,7 +5867,7 @@ export default function HanziSamurai() {
           {backEnrichment}
         </div>
       );
-    } else if (visionsMode === 'measureWord') {
+    } else if (studyMode === 'measureWord') {
       // Measure Word drill: "What measure word goes with this noun?"
       const mwAnswer = currentVocab._mwAnswer;
       frontContent = (
@@ -13023,7 +5882,7 @@ export default function HanziSamurai() {
         </div>
       );
       backContent = (
-        <div className="text-center w-full h-full flex flex-col items-center visions-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
+        <div className="text-center w-full h-full flex flex-col items-center study-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
           {frontBadges}
           <p className={`${hanziSizeClass} font-bold mb-3`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
           {mwAnswer && (
@@ -13039,7 +5898,7 @@ export default function HanziSamurai() {
           {backEnrichment}
         </div>
       );
-    } else if (visionsMode === 'antonym') {
+    } else if (studyMode === 'antonym') {
       // Antonym drill: "What is the opposite?"
       const antVocab = currentVocab._antonymVocab;
       frontContent = (
@@ -13053,7 +5912,7 @@ export default function HanziSamurai() {
       );
       const antHanziSize = antVocab && antVocab.hanzi?.length <= 2 ? 'text-3xl md:text-5xl lg:text-6xl xl:text-7xl' : 'text-2xl md:text-4xl lg:text-5xl xl:text-6xl';
       backContent = (
-        <div className="text-center w-full h-full flex flex-col items-center visions-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
+        <div className="text-center w-full h-full flex flex-col items-center study-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
           {frontBadges}
           <p className="text-lg md:text-xl font-bold mb-1" style={{ fontFamily: "'Noto Serif SC', serif", color: 'rgba(240,230,211,0.4)' }}>{currentVocab.hanzi}</p>
           <p className="text-xs mb-3" style={{ color: 'rgba(240,230,211,0.3)' }}>{currentVocab.english?.split(/[,;]/)[0]}</p>
@@ -13068,7 +5927,7 @@ export default function HanziSamurai() {
           {backEnrichment}
         </div>
       );
-    } else if (visionsMode === 'synonym') {
+    } else if (studyMode === 'synonym') {
       // Synonym drill: short ↔ long form pairs (the "Mutant" concept)
       const synVocab = currentVocab._synonymVocab;
       const isLongToShort = currentVocab._synonymDir === 'longToShort';
@@ -13084,7 +5943,7 @@ export default function HanziSamurai() {
         </div>
       );
       backContent = (
-        <div className="text-center w-full h-full flex flex-col items-center visions-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
+        <div className="text-center w-full h-full flex flex-col items-center study-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
           {frontBadges}
           <p className="text-lg md:text-xl font-bold mb-1" style={{ fontFamily: "'Noto Serif SC', serif", color: 'rgba(240,230,211,0.4)' }}>{currentVocab.hanzi}</p>
           <p className="text-xs mb-3" style={{ color: 'rgba(240,230,211,0.3)' }}>{currentVocab.english?.split(/[,;]/)[0]}</p>
@@ -13099,7 +5958,7 @@ export default function HanziSamurai() {
           {backEnrichment}
         </div>
       );
-    } else if (visionsMode === 'cloze') {
+    } else if (studyMode === 'cloze') {
       // Sentence Cloze drill: fill in the blank
       const sentence = currentVocab._sentence;
       const blankedZh = sentence ? sentence.zh.replace(currentVocab.hanzi, '______') : '';
@@ -13113,7 +5972,7 @@ export default function HanziSamurai() {
         </div>
       );
       backContent = (
-        <div className="text-center w-full h-full flex flex-col items-center visions-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
+        <div className="text-center w-full h-full flex flex-col items-center study-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
           {frontBadges}
           {sentence && (
             <p className="text-lg md:text-xl lg:text-2xl xl:text-3xl text-stone-300 leading-relaxed mb-1" style={{ fontFamily: "'Noto Serif SC', serif" }}>
@@ -13130,7 +5989,7 @@ export default function HanziSamurai() {
           {backEnrichment}
         </div>
       );
-    } else if (visionsMode === 'charMeaning') {
+    } else if (studyMode === 'charMeaning') {
       // Character Meaning drill: what does this character mean?
       const breakdown = currentVocab._breakdown;
       const targetChar = currentVocab._targetChar;
@@ -13148,7 +6007,7 @@ export default function HanziSamurai() {
         </div>
       );
       backContent = (
-        <div className="text-center w-full h-full flex flex-col items-center visions-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
+        <div className="text-center w-full h-full flex flex-col items-center study-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
           {frontBadges}
           <p className={`${hanziSizeClass} font-bold mb-2`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
           <p className="text-sm md:text-base lg:text-lg mb-3" style={{ color: 'rgba(240,230,211,0.6)' }}>{currentVocab.english}</p>
@@ -13171,7 +6030,7 @@ export default function HanziSamurai() {
           {backEnrichment}
         </div>
       );
-    } else if (visionsMode === 'grammar') {
+    } else if (studyMode === 'grammar') {
       // Grammar rule card: front shows title + pattern, back shows full explanation
       const rule = currentVocab._grammarRule;
       const gData = rule?.data || {};
@@ -13196,7 +6055,7 @@ export default function HanziSamurai() {
         </div>
       );
       backContent = (
-        <div className="text-left w-full h-full flex flex-col visions-back-scroll relative px-5 md:px-6" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
+        <div className="text-left w-full h-full flex flex-col study-back-scroll relative px-5 md:px-6" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
           <div className="absolute top-3 left-4">
             <span className="bg-stone-800/70 text-stone-300 text-[9px] md:text-[10px] px-1.5 py-0.5 rounded-full tracking-wider" style={{ fontFamily: "'Cinzel', serif" }}>
               HSK {gHsk} {gKind === 'particle' ? '助词' : gKind === 'preposition' ? '介词' : ''}
@@ -13242,7 +6101,7 @@ export default function HanziSamurai() {
         // Only highlight when there is exactly one match (unambiguous).
         const highlightTarget = homophones.length === 1;
         return (
-          <div className="text-center w-full h-full flex flex-col items-center visions-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto', justifyContent: 'center' }}>
+          <div className="text-center w-full h-full flex flex-col items-center study-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto', justifyContent: 'center' }}>
             {frontBadges}
             {/* Pinyin — the "answer" to a listening drill */}
             <p className="text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-medium mb-2" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
@@ -13275,27 +6134,27 @@ export default function HanziSamurai() {
     return (
       <div className="w-screen flex flex-col relative overflow-hidden" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh', background: '#0f0a06', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
         <style>{`
-          .visions-card { perspective: 1200px; }
-          .visions-card-inner { transition: transform 0.55s cubic-bezier(0.175, 0.885, 0.32, 1.275); transform-style: preserve-3d; position: relative; }
-          .visions-card-inner.flipped { transform: rotateY(180deg); }
-          .visions-card-front, .visions-card-back { backface-visibility: hidden; position: absolute; width: 100%; height: 100%; top: 0; left: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 1rem; }
-          .visions-card-back { transform: rotateY(180deg); justify-content: flex-start; }
-          .visions-back-scroll { scrollbar-width: none; -ms-overflow-style: none; }
-          .visions-back-scroll::-webkit-scrollbar { display: none; }
+          .study-card { perspective: 1200px; }
+          .study-card-inner { transition: transform 0.55s cubic-bezier(0.175, 0.885, 0.32, 1.275); transform-style: preserve-3d; position: relative; }
+          .study-card-inner.flipped { transform: rotateY(180deg); }
+          .study-card-front, .study-card-back { backface-visibility: hidden; position: absolute; width: 100%; height: 100%; top: 0; left: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 1rem; }
+          .study-card-back { transform: rotateY(180deg); justify-content: flex-start; }
+          .study-back-scroll { scrollbar-width: none; -ms-overflow-style: none; }
+          .study-back-scroll::-webkit-scrollbar { display: none; }
         `}</style>
         {/* Header with progress */}
         <div className="shrink-0 relative z-10">
           <div className="px-4 md:px-6 lg:px-8 py-2.5 md:py-3">
             <div className="flex items-center gap-3">
               {/* Back button — TOP LEFT */}
-              <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setVisionsRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
+              <button onClick={() => { saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
               </button>
               {/* Icon + Title + Counter badge — colors keyed to skill personality */}
               {(() => {
-                const mA = visionsMode === 'activeRecall' ? '#e8a030' : visionsMode === 'reading' ? '#a78bfa' : visionsMode === 'listening' ? '#5eead4' : visionsMode === 'measureWord' ? '#fb923c' : visionsMode === 'antonym' ? '#f87171' : '#c8a050';
-                const mIcon = visionsMode === 'activeRecall' ? '📖' : visionsMode === 'listening' ? '🎧' : visionsMode === 'measureWord' ? '📏' : visionsMode === 'antonym' ? '🔄' : visionsMode === 'grammar' ? '📐' : '👁️';
-                const mLabel = visionsMode === 'activeRecall' ? 'Active Recall' : visionsMode === 'reading' ? 'Reading' : visionsMode === 'cloze' ? 'Sentence Cloze' : visionsMode === 'charMeaning' ? 'Char Meaning' : visionsMode === 'measureWord' ? 'Measure Word' : visionsMode === 'antonym' ? 'Antonym' : visionsMode === 'synonym' ? 'Short ↔ Long' : visionsMode === 'grammar' ? 'Grammar' : visionsMode === 'phonetics' ? 'Phonetics' : visionsMode === 'charDisc' ? 'Spot Difference' : visionsMode === 'radicalQuiz' ? 'Components' : visionsMode === 'context' ? 'In Context' : visionsMode === 'collocation' ? 'Collocation' : visionsMode === 'writing' ? 'Writing' : 'Listening';
+                const mA = studyMode === 'activeRecall' ? '#e8a030' : studyMode === 'reading' ? '#a78bfa' : studyMode === 'listening' ? '#5eead4' : studyMode === 'measureWord' ? '#fb923c' : studyMode === 'antonym' ? '#f87171' : '#c8a050';
+                const mIcon = studyMode === 'activeRecall' ? '📖' : studyMode === 'listening' ? '🎧' : studyMode === 'measureWord' ? '📏' : studyMode === 'antonym' ? '🔄' : studyMode === 'grammar' ? '📐' : '👁️';
+                const mLabel = studyMode === 'activeRecall' ? 'Active Recall' : studyMode === 'reading' ? 'Reading' : studyMode === 'cloze' ? 'Sentence Cloze' : studyMode === 'charMeaning' ? 'Char Meaning' : studyMode === 'measureWord' ? 'Measure Word' : studyMode === 'antonym' ? 'Antonym' : studyMode === 'synonym' ? 'Short ↔ Long' : studyMode === 'grammar' ? 'Grammar' : studyMode === 'phonetics' ? 'Phonetics' : studyMode === 'charDisc' ? 'Spot Difference' : studyMode === 'radicalQuiz' ? 'Components' : studyMode === 'context' ? 'In Context' : studyMode === 'collocation' ? 'Collocation' : studyMode === 'writing' ? 'Writing' : 'Listening';
                 return (
                   <div className="flex items-center gap-2.5">
                     <span className="text-lg md:text-xl lg:text-2xl">{mIcon}</span>
@@ -13312,13 +6171,13 @@ export default function HanziSamurai() {
           </div>
           {/* Progress bar — full width at bottom edge, 3px, mode-specific color */}
           <div className="w-full" style={{ height: '3px', background: 'rgba(120,113,108,0.15)' }}>
-            <div className="h-full transition-all duration-500" style={{ width: `${progress * 100}%`, background: visionsMode === 'activeRecall' ? '#e8a030' : visionsMode === 'reading' ? '#a78bfa' : visionsMode === 'listening' ? '#5eead4' : visionsMode === 'measureWord' ? '#fb923c' : visionsMode === 'antonym' ? '#f87171' : '#c8a050' }} />
+            <div className="h-full transition-all duration-500" style={{ width: `${progress * 100}%`, background: studyMode === 'activeRecall' ? '#e8a030' : studyMode === 'reading' ? '#a78bfa' : studyMode === 'listening' ? '#5eead4' : studyMode === 'measureWord' ? '#fb923c' : studyMode === 'antonym' ? '#f87171' : '#c8a050' }} />
           </div>
         </div>
 
         {/* Recovery card interstitial — shown once per struggling episode before the quiz */}
-        {visionsRecoveryCard && (() => {
-          const rc = visionsRecoveryCard;
+        {studyRecoveryCard && (() => {
+          const rc = studyRecoveryCard;
           const rcBreakdown = WORD_BREAKDOWN[rc.hanzi] || null;
           const rcSentences = EXAMPLE_SENTENCES[rc.id] || [];
           const rcShortest = rcSentences.length > 0
@@ -13382,7 +6241,7 @@ export default function HanziSamurai() {
         })()}
 
         {/* ====== SESSION PLAN OVERLAY — roadmap of all drills ====== */}
-        {visionsSessionPlan && visionsSmartMix && visionsBatches && (() => {
+        {studySessionPlan && studySmartMix && studyBatches && (() => {
           const _modeLabels = {
             activeRecall: ['📖', 'Recall'],           reading:     ['👁️', 'Reading'],
             listening:    ['🎧', 'Listening'],         production:  ['🗣️', 'Pronunciation'],
@@ -13402,14 +6261,14 @@ export default function HanziSamurai() {
           };
 
           // Determine which batch is current (next to be played)
-          const currentBatchIdx = visionsBatchIndex;
+          const currentBatchIdx = studyBatchIndex;
           // Count completed cards per batch
-          const completedPerBatch = visionsBatches.map((b, i) => {
-            const nextStart = i < visionsBatches.length - 1 ? visionsBatches[i + 1].startIdx : visionsCards.length;
-            return Math.max(0, Math.min(visionsIndex, nextStart) - b.startIdx);
+          const completedPerBatch = studyBatches.map((b, i) => {
+            const nextStart = i < studyBatches.length - 1 ? studyBatches[i + 1].startIdx : studyCards.length;
+            return Math.max(0, Math.min(studyIndex, nextStart) - b.startIdx);
           });
-          const totalCards = visionsCards.length;
-          const totalDone = visionsResults.length;
+          const totalCards = studyCards.length;
+          const totalDone = studyResults.length;
           const isFirstView = totalDone === 0;
 
           return (
@@ -13419,7 +6278,7 @@ export default function HanziSamurai() {
             >
               {/* Back arrow */}
               <button
-                onClick={() => { saveGame(stageNum, srsMap); setVisionsSessionPlan(false); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setVisionsRecoveryCard(null); setGameState('menu'); }}
+                onClick={() => { saveGame(srsMap); setStudySessionPlan(false); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }}
                 className="absolute top-3 left-3 z-20 text-stone-500 hover:text-stone-300 transition-colors p-1"
               >
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5">
@@ -13428,7 +6287,7 @@ export default function HanziSamurai() {
               </button>
               {/* Animated background particles */}
               <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                {visionsBatches.map((b, i) => {
+                {studyBatches.map((b, i) => {
                   const col = _modeColors[b.mode] || '#c8a050';
                   return (
                     <div key={i} style={{
@@ -13468,7 +6327,7 @@ export default function HanziSamurai() {
 
               {/* Drill timeline */}
               <div className="flex flex-col gap-0 w-full max-w-xs md:max-w-sm lg:max-w-md mt-4 mb-4">
-                {visionsBatches.map((batch, i) => {
+                {studyBatches.map((batch, i) => {
                   const [icon, label] = _modeLabels[batch.mode] || ['✨', batch.mode];
                   const accent = _modeColors[batch.mode] || '#c8a050';
                   const isCurrent = i === currentBatchIdx;
@@ -13483,7 +6342,7 @@ export default function HanziSamurai() {
                         <div className="flex justify-center" style={{ height: '12px' }}>
                           <div style={{
                             width: '2px', height: '100%',
-                            background: isPast || isCurrent ? `linear-gradient(to bottom, ${_modeColors[visionsBatches[i-1].mode] || '#c8a050'}60, ${accent}60)` : 'rgba(100,80,60,0.15)',
+                            background: isPast || isCurrent ? `linear-gradient(to bottom, ${_modeColors[studyBatches[i-1].mode] || '#c8a050'}60, ${accent}60)` : 'rgba(100,80,60,0.15)',
                           }} />
                         </div>
                       )}
@@ -13545,22 +6404,22 @@ export default function HanziSamurai() {
               <button
                 className="w-full max-w-xs md:max-w-sm lg:max-w-md mt-5 py-3.5 rounded-xl font-bold text-sm lg:text-base xl:text-lg tracking-wider uppercase transition-all hover:brightness-110 active:scale-95"
                 style={{
-                  background: `linear-gradient(135deg, ${_modeColors[visionsBatches[currentBatchIdx]?.mode] || '#c8a050'}35, ${_modeColors[visionsBatches[currentBatchIdx]?.mode] || '#c8a050'}15)`,
-                  border: `2px solid ${_modeColors[visionsBatches[currentBatchIdx]?.mode] || '#c8a050'}60`,
-                  color: _modeColors[visionsBatches[currentBatchIdx]?.mode] || '#c8a050',
-                  boxShadow: `0 0 20px ${_modeColors[visionsBatches[currentBatchIdx]?.mode] || '#c8a050'}20`,
+                  background: `linear-gradient(135deg, ${_modeColors[studyBatches[currentBatchIdx]?.mode] || '#c8a050'}35, ${_modeColors[studyBatches[currentBatchIdx]?.mode] || '#c8a050'}15)`,
+                  border: `2px solid ${_modeColors[studyBatches[currentBatchIdx]?.mode] || '#c8a050'}60`,
+                  color: _modeColors[studyBatches[currentBatchIdx]?.mode] || '#c8a050',
+                  boxShadow: `0 0 20px ${_modeColors[studyBatches[currentBatchIdx]?.mode] || '#c8a050'}20`,
                   fontFamily: "'Cinzel', serif",
                   animation: 'fadeInUp 0.4s ease-out 0.5s both',
                 }}
                 onClick={() => {
-                  const batch = visionsBatches[currentBatchIdx];
+                  const batch = studyBatches[currentBatchIdx];
                   if (batch) {
                     flushSync(() => {
-                      setVisionsDrillIntro({ mode: batch.mode, skill: batch.mode });
+                      setStudyDrillIntro({ mode: batch.mode, skill: batch.mode });
                     });
                   }
-                  setVisionsSessionPlan(false);
-                  visionsCardStartRef.current = Date.now();
+                  setStudySessionPlan(false);
+                  studyCardStartRef.current = Date.now();
                 }}
               >
                 {isFirstView ? 'Begin Session' : 'Continue'}
@@ -13580,8 +6439,8 @@ export default function HanziSamurai() {
         })()}
 
         {/* ====== NEW WORD INTRO OVERLAY — "input before output": show word in full before first drill ====== */}
-        {visionsNewWordIntro && (() => {
-          const nw = visionsNewWordIntro;
+        {studyNewWordIntro && (() => {
+          const nw = studyNewWordIntro;
           const nwSentences = EXAMPLE_SENTENCES[nw.id] || [];
           const nwExample = nwSentences.length > 0
             ? nwSentences.reduce((a, b) => a.zh.length <= b.zh.length ? a : b)
@@ -13591,14 +6450,14 @@ export default function HanziSamurai() {
               className="absolute inset-0 z-40 flex items-center justify-center select-none cursor-pointer"
               style={{
                 background: 'linear-gradient(165deg, #0a0e14 0%, #0f0a06 55%, #0d1018 100%)',
-                opacity: visionsNewWordIntroFading ? 0 : 1,
-                transition: visionsNewWordIntroFading ? 'opacity 0.3s ease-out' : 'none',
-                animation: visionsNewWordIntroFading ? undefined : 'fadeIn 0.35s ease-out',
+                opacity: studyNewWordIntroFading ? 0 : 1,
+                transition: studyNewWordIntroFading ? 'opacity 0.3s ease-out' : 'none',
+                animation: studyNewWordIntroFading ? undefined : 'fadeIn 0.35s ease-out',
               }}
               onClick={() => {
-                if (visionsNewWordIntroFading) return;
-                setVisionsNewWordIntroFading(true);
-                setTimeout(() => { setVisionsNewWordIntro(null); setVisionsNewWordIntroFading(false); }, 300);
+                if (studyNewWordIntroFading) return;
+                setStudyNewWordIntroFading(true);
+                setTimeout(() => { setStudyNewWordIntro(null); setStudyNewWordIntroFading(false); }, 300);
               }}
             >
               <style>{`@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }`}</style>
@@ -13637,7 +6496,7 @@ export default function HanziSamurai() {
         })()}
 
         {/* ====== DRILL INTRO OVERLAY — brief interstitial shown before each drill type ====== */}
-        {visionsDrillIntro && (() => {
+        {studyDrillIntro && (() => {
           const _modeLabels = {
             activeRecall: ['📖', 'Recall'],           reading:     ['👁️', 'Reading'],
             listening:    ['🎧', 'Listening'],         production:  ['🗣️', 'Pronunciation'],
@@ -13672,7 +6531,7 @@ export default function HanziSamurai() {
             phonetics:    ['See pinyin', 'Match it to the right character'],
             writing:      ['See a meaning', 'Write the character from memory'],
           };
-          const mode = visionsDrillIntro.mode;
+          const mode = studyDrillIntro.mode;
           const [icon, label] = _modeLabels[mode] || ['🃏', mode];
           const color = _modeColors[mode] || '#c8a050';
           const [instruction, benefit] = _modeInstructions[mode] || ['', ''];
@@ -13681,13 +6540,13 @@ export default function HanziSamurai() {
               className="absolute inset-0 z-40 flex items-center justify-center select-none cursor-pointer"
               style={{
                 background: 'linear-gradient(165deg, #12080a 0%, #0f0a06 50%, #1a1028 100%)',
-                opacity: visionsDrillIntroFading ? 0 : 1,
-                transition: visionsDrillIntroFading ? 'opacity 0.3s ease-out' : 'none',
+                opacity: studyDrillIntroFading ? 0 : 1,
+                transition: studyDrillIntroFading ? 'opacity 0.3s ease-out' : 'none',
               }}
               onClick={() => {
-                if (visionsDrillIntroFading) return;
-                setVisionsDrillIntroFading(true);
-                setTimeout(() => { setVisionsDrillIntro(null); setVisionsDrillIntroFading(false); }, 300);
+                if (studyDrillIntroFading) return;
+                setStudyDrillIntroFading(true);
+                setTimeout(() => { setStudyDrillIntro(null); setStudyDrillIntroFading(false); }, 300);
               }}
             >
               <style>{`@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }`}</style>
@@ -13717,13 +6576,13 @@ export default function HanziSamurai() {
         {/* Ink-wash background glyph — mode-aware: activeRecall uses a non-spoiling decorative char */}
         {currentVocab?.hanzi && !currentVocab._grammarRule && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none overflow-hidden" aria-hidden="true" style={{ zIndex: 0 }}>
-            {visionsMode === 'activeRecall' ? (
+            {studyMode === 'activeRecall' ? (
               /* For recall mode we must not reveal the hanzi answer — use a fixed decorative glyph */
               <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: 'rgba(212,160,48,0.04)', lineHeight: 1, userSelect: 'none' }}>
                 {(['心','念','思','忆','记','悟','知','学'][Math.floor((currentVocab.id?.charCodeAt?.(0) || 0) % 8)])}
               </span>
             ) : (
-              <span style={{ fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: visionsMode === 'reading' ? 'rgba(167,139,250,0.05)' : visionsMode === 'listening' ? 'rgba(94,234,212,0.045)' : 'rgba(217,169,78,0.055)', lineHeight: 1, userSelect: 'none', transition: 'opacity 0.3s' }}>{pickDecorativeBgChar(currentVocab.hanzi)}</span>
+              <span style={{ fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif", fontSize: 'clamp(160px, 40vw, 280px)', color: studyMode === 'reading' ? 'rgba(167,139,250,0.05)' : studyMode === 'listening' ? 'rgba(94,234,212,0.045)' : 'rgba(217,169,78,0.055)', lineHeight: 1, userSelect: 'none', transition: 'opacity 0.3s' }}>{pickDecorativeBgChar(currentVocab.hanzi)}</span>
             )}
           </div>
         )}
@@ -13731,22 +6590,22 @@ export default function HanziSamurai() {
         {/* Card area */}
         <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
           <div
-            className="visions-card w-full cursor-pointer select-none"
-            style={{ height: cardHeight, opacity: (visionsTransitioning || visionsDrillIntro || visionsSessionPlan || visionsNewWordIntro) ? 0 : 1, transition: 'opacity 0.2s ease-out' }}
-            onClick={() => { if (!visionsFlipped && !visionsTransitioning) { setVisionsResponseMs(visionsCardStartRef.current > 0 ? Date.now() - visionsCardStartRef.current : null); setVisionsFlipped(true); } }}
+            className="study-card w-full cursor-pointer select-none"
+            style={{ height: cardHeight, opacity: (studyTransitioning || studyDrillIntro || studySessionPlan || studyNewWordIntro) ? 0 : 1, transition: 'opacity 0.2s ease-out' }}
+            onClick={() => { if (!studyFlipped && !studyTransitioning) { setStudyResponseMs(studyCardStartRef.current > 0 ? Date.now() - studyCardStartRef.current : null); setStudyFlipped(true); } }}
           >
             {(() => {
-              const _mA = visionsMode === 'activeRecall' ? '232,160,48' : visionsMode === 'reading' ? '167,139,250' : visionsMode === 'listening' ? '94,234,212' : visionsMode === 'measureWord' ? '251,146,60' : visionsMode === 'antonym' ? '248,113,113' : '200,160,80';
+              const _mA = studyMode === 'activeRecall' ? '232,160,48' : studyMode === 'reading' ? '167,139,250' : studyMode === 'listening' ? '94,234,212' : studyMode === 'measureWord' ? '251,146,60' : studyMode === 'antonym' ? '248,113,113' : '200,160,80';
               const _cardStyle = { background: 'transparent', border: 'none', boxShadow: 'none' };
               return (
-                <div className={`visions-card-inner w-full h-full ${visionsFlipped ? 'flipped' : ''}`}>
+                <div className={`study-card-inner w-full h-full ${studyFlipped ? 'flipped' : ''}`}>
                   {/* Front */}
-                  <div className="visions-card-front" style={_cardStyle}>
+                  <div className="study-card-front" style={_cardStyle}>
                     {frontContent}
-                    {!visionsFlipped && <p className="absolute bottom-4 text-stone-600 tracking-widest uppercase" style={{ fontFamily: "'Cinzel', serif", fontSize: '10px', letterSpacing: '0.18em' }}>Tap to Reveal</p>}
+                    {!studyFlipped && <p className="absolute bottom-4 text-stone-600 tracking-widest uppercase" style={{ fontFamily: "'Cinzel', serif", fontSize: '10px', letterSpacing: '0.18em' }}>Tap to Reveal</p>}
                   </div>
                   {/* Back */}
-                  <div className="visions-card-back" style={_cardStyle}>
+                  <div className="study-card-back" style={_cardStyle}>
                     {backContent}
                   </div>
                 </div>
@@ -13757,41 +6616,41 @@ export default function HanziSamurai() {
 
           {/* Rating buttons — only visible after flip */}
           <div className="w-full mt-2 md:mt-3 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto">
-            <RatingButtons options={visionsRatingOptions} onRate={handleVisionsRate} visible={visionsFlipped && !visionsTransitioning} />
+            <RatingButtons options={studyRatingOptions} onRate={handleStudyRate} visible={studyFlipped && !studyTransitioning} />
           </div>
         </div>
 
         {/* Mastery unlock animation overlay */}
-        {visionsUnlockAnim && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none" style={{ animation: 'visions-unlock-fade 2.8s ease-out forwards' }}>
+        {studyUnlockAnim && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none" style={{ animation: 'study-unlock-fade 2.8s ease-out forwards' }}>
             <style>{`
-              @keyframes visions-unlock-fade {
+              @keyframes study-unlock-fade {
                 0% { opacity: 0; }
                 8% { opacity: 1; }
                 70% { opacity: 1; }
                 100% { opacity: 0; }
               }
-              @keyframes visions-unlock-scale {
+              @keyframes study-unlock-scale {
                 0% { transform: scale(0.3) rotate(-8deg); opacity: 0; }
                 15% { transform: scale(1.15) rotate(2deg); opacity: 1; }
                 25% { transform: scale(1) rotate(0deg); }
                 70% { transform: scale(1) rotate(0deg); opacity: 1; }
                 100% { transform: scale(1.1) rotate(0deg); opacity: 0; }
               }
-              @keyframes visions-unlock-glow {
+              @keyframes study-unlock-glow {
                 0%, 100% { box-shadow: 0 0 40px rgba(168,85,247,0.3), 0 0 80px rgba(168,85,247,0.1); }
                 50% { box-shadow: 0 0 60px rgba(168,85,247,0.5), 0 0 120px rgba(168,85,247,0.2), 0 0 200px rgba(59,130,246,0.1); }
               }
-              @keyframes visions-sparkle {
+              @keyframes study-sparkle {
                 0% { transform: translate(0,0) scale(0); opacity: 0; }
                 20% { opacity: 1; }
                 100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
               }
-              @keyframes visions-ring {
+              @keyframes study-ring {
                 0% { transform: scale(0.5); opacity: 0.8; }
                 100% { transform: scale(3); opacity: 0; }
               }
-              @keyframes visions-stars-rotate {
+              @keyframes study-stars-rotate {
                 0% { transform: rotate(0deg); }
                 100% { transform: rotate(360deg); }
               }
@@ -13799,8 +6658,8 @@ export default function HanziSamurai() {
             {/* Background dim */}
             <div className="absolute inset-0 bg-black/60" />
             {/* Expanding ring */}
-            <div className="absolute rounded-full border-2 border-violet-400/40" style={{ width: 200, height: 200, animation: 'visions-ring 1.5s ease-out forwards' }} />
-            <div className="absolute rounded-full border border-amber-400/30" style={{ width: 160, height: 160, animation: 'visions-ring 1.8s ease-out 0.2s forwards' }} />
+            <div className="absolute rounded-full border-2 border-violet-400/40" style={{ width: 200, height: 200, animation: 'study-ring 1.5s ease-out forwards' }} />
+            <div className="absolute rounded-full border border-amber-400/30" style={{ width: 160, height: 160, animation: 'study-ring 1.8s ease-out 0.2s forwards' }} />
             {/* Sparkle particles */}
             {[...Array(12)].map((_, i) => {
               const angle = (i / 12) * 360;
@@ -13812,30 +6671,30 @@ export default function HanziSamurai() {
                 width: 6 + Math.random() * 6, height: 6 + Math.random() * 6,
                 background: colors[i % colors.length],
                 '--tx': `${tx}px`, '--ty': `${ty}px`,
-                animation: `visions-sparkle ${0.8 + Math.random() * 0.6}s ease-out ${0.1 + i * 0.05}s forwards`,
+                animation: `study-sparkle ${0.8 + Math.random() * 0.6}s ease-out ${0.1 + i * 0.05}s forwards`,
                 opacity: 0,
               }} />;
             })}
             {/* Main card */}
-            <div className="relative flex flex-col items-center" style={{ animation: 'visions-unlock-scale 2.8s ease-out forwards' }}>
+            <div className="relative flex flex-col items-center" style={{ animation: 'study-unlock-scale 2.8s ease-out forwards' }}>
               <div className="rounded-2xl px-8 py-6 md:px-12 md:py-8 text-center" style={{
                 background: 'linear-gradient(135deg, rgba(88,28,135,0.9) 0%, rgba(15,23,42,0.95) 50%, rgba(30,58,138,0.9) 100%)',
                 border: '2px solid rgba(168,85,247,0.5)',
-                animation: 'visions-unlock-glow 1.5s ease-in-out infinite',
+                animation: 'study-unlock-glow 1.5s ease-in-out infinite',
               }}>
                 <p className="text-amber-400 text-[10px] md:text-xs font-bold uppercase tracking-[0.2em] mb-2">
-                  {visionsUnlockAnim.mastery >= 5 ? '✦ FULLY MASTERED ✦' : visionsUnlockAnim.mastery >= 3 ? '★ LEVEL UP ★' : '⚡ UNLOCKED ⚡'}
+                  {studyUnlockAnim.mastery >= 5 ? '✦ FULLY MASTERED ✦' : studyUnlockAnim.mastery >= 3 ? '★ LEVEL UP ★' : '⚡ UNLOCKED ⚡'}
                 </p>
                 <p className="text-white text-4xl md:text-6xl font-bold mb-2" style={{ fontFamily: "'Noto Serif SC', serif", textShadow: '0 0 30px rgba(168,85,247,0.5)' }}>
-                  {visionsUnlockAnim.vocab.hanzi}
+                  {studyUnlockAnim.vocab.hanzi}
                 </p>
-                <p className="text-violet-300 text-base md:text-lg">{visionsUnlockAnim.vocab.pinyin}</p>
-                <p className="text-stone-400 text-sm md:text-base">{visionsUnlockAnim.vocab.english}</p>
+                <p className="text-violet-300 text-base md:text-lg">{studyUnlockAnim.vocab.pinyin}</p>
+                <p className="text-stone-400 text-sm md:text-base">{studyUnlockAnim.vocab.english}</p>
                 <div className="flex gap-1 justify-center mt-3">
                   {[...Array(5)].map((_, i) => (
                     <div key={i} className="w-2 h-2 md:w-2.5 md:h-2.5 rounded-full transition-all" style={{
-                      background: i < visionsUnlockAnim.mastery ? 'linear-gradient(135deg, #a78bfa, #7c3aed)' : '#374151',
-                      boxShadow: i < visionsUnlockAnim.mastery ? '0 0 8px rgba(167,139,250,0.5)' : 'none',
+                      background: i < studyUnlockAnim.mastery ? 'linear-gradient(135deg, #a78bfa, #7c3aed)' : '#374151',
+                      boxShadow: i < studyUnlockAnim.mastery ? '0 0 8px rgba(167,139,250,0.5)' : 'none',
                     }} />
                   ))}
                 </div>
@@ -13847,1846 +6706,8 @@ export default function HanziSamurai() {
     );
   }
 
-  // ============================================================
-  // FORGE SPICE SELECT — Choose difficulty before starting
-  // ============================================================
-  if (gameState === 'forgeSpiceSelect') {
-    const spiceLevels = [
-      { level: 1, label: 'Mild',    desc: 'Cloze, tones & listening',        rgb: '74,222,128',  bg: 'from-emerald-950/40 to-stone-950' },
-      { level: 2, label: 'Warm',    desc: '+ ordering, translation, spot & transform', rgb: '251,191,36',   bg: 'from-amber-950/40 to-stone-950' },
-      { level: 3, label: 'Medium',  desc: 'All 9 drill types',             rgb: '251,146,60',   bg: 'from-orange-950/40 to-stone-950' },
-      { level: 4, label: 'Hot',     desc: 'Longer, trickier',              rgb: '239,68,68',    bg: 'from-red-950/40 to-stone-950' },
-      { level: 5, label: 'Inferno', desc: 'No mercy',                      rgb: '244,63,94',    bg: 'from-rose-950/40 to-stone-950' },
-    ];
-    const sel = spiceLevels[forgeSpice - 1];
 
-    return (
-      <div className={`w-screen h-[100dvh] flex flex-col bg-gradient-to-b ${sel.bg}`} style={{ paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', transition: 'background 0.4s' }}>
-        <div className="flex-1 overflow-y-auto flex flex-col items-center justify-center px-5 py-6">
-          <div className="w-full max-w-xs lg:max-w-sm" style={{ animation: 'fadeInUp 0.35s ease-out' }}>
 
-            {/* Anvil icon + title */}
-            <div className="text-center mb-6">
-              <div className="text-4xl lg:text-5xl mb-2" style={{ filter: `drop-shadow(0 0 20px rgba(${sel.rgb},0.5))` }}>⚒️</div>
-              <h2 className="text-2xl font-black tracking-wider" style={{ fontFamily: "'Cinzel', serif", color: `rgb(${sel.rgb})`, textShadow: `0 0 24px rgba(${sel.rgb},0.4)` }}>FORGE</h2>
-              <p className="text-stone-300 text-xs mt-1">Select a difficulty level for this session:</p>
-              <p className="text-xs italic mt-2" style={{ color: `rgba(${sel.rgb},0.4)` }}>Build sentences with words you already know</p>
-            </div>
-
-            {/* Spice selector — 5 pill buttons */}
-            <div className="flex gap-1.5 mb-4 px-1">
-              {spiceLevels.map(s => {
-                const isActive = s.level === forgeSpice;
-                const isFilled = s.level <= forgeSpice;
-                return (
-                  <button
-                    key={s.level}
-                    onClick={() => setForgeSpice(s.level)}
-                    className="flex-1 relative transition-all duration-300 active:scale-90"
-                    style={{
-                      height: isActive ? '40px' : '32px',
-                      marginTop: isActive ? '0px' : '8px',
-                      borderRadius: '10px',
-                      background: isFilled
-                        ? `linear-gradient(180deg, rgba(${s.rgb},${isActive ? 0.9 : 0.45}), rgba(${s.rgb},${isActive ? 0.6 : 0.2}))`
-                        : 'rgba(255,255,255,0.04)',
-                      boxShadow: isActive
-                        ? `0 4px 24px rgba(${s.rgb},0.4), 0 0 0 1px rgba(${s.rgb},0.5), inset 0 1px 0 rgba(255,255,255,0.2)`
-                        : isFilled ? `inset 0 1px 0 rgba(255,255,255,0.05)` : 'none',
-                      border: isFilled ? 'none' : '1px solid rgba(255,255,255,0.06)',
-                    }}
-                  >
-                    {isActive && (
-                      <span className="absolute inset-0 flex items-center justify-center text-xs font-black tracking-wider" style={{ color: '#fff', textShadow: '0 1px 4px rgba(0,0,0,0.4)' }}>{s.level}</span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Selected level label + description */}
-            <div className="text-center mb-8 h-12">
-              <p className="text-base font-bold tracking-wide mb-0.5" style={{ color: `rgb(${sel.rgb})`, transition: 'color 0.3s' }}>{sel.label}</p>
-              <p className="text-xs text-stone-300">{sel.desc}</p>
-            </div>
-
-            {/* Start button */}
-            <button
-              onClick={() => {
-                const exercises = selectSentenceExercises(srsMap, null, 20, forgeSpice);
-                if (exercises.length > 0) {
-                  setSentenceExercises(exercises);
-                  setSentenceIndex(0);
-                  setSentenceResults([]);
-                  setSentenceForgeMode('standalone');
-                  setSentenceAnswer(null);
-                  setSentenceFeedback(null);
-                  setOrderingPlaced([]);
-                  setExtensionStep(0); setExtensionStepFeedback(null); setExtensionHadError(false);
-                  setTransformPlaced([]);
-                  setForgeCheckpoint(false);
-                  forgeExerciseStartRef.current = Date.now();
-                  setGameState('sentenceForge');
-                }
-              }}
-              className="w-full py-4 rounded-2xl text-base font-bold tracking-wide transition-all duration-300 active:scale-[0.97]"
-              style={{
-                background: `linear-gradient(135deg, rgb(${sel.rgb}), rgba(${sel.rgb},0.7))`,
-                color: '#fff',
-                boxShadow: `0 6px 30px rgba(${sel.rgb},0.35), 0 0 0 1px rgba(${sel.rgb},0.3)`,
-                border: 'none',
-                textShadow: '0 1px 2px rgba(0,0,0,0.3)',
-              }}
-            >
-              Start Forging
-            </button>
-
-            {/* Back link */}
-            <button
-              onClick={() => setGameState('menu')}
-              className="w-full mt-4 py-2 text-xs text-stone-600 hover:text-stone-400 transition-colors"
-            >
-              ← Back to menu
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // ============================================================
-  // SENTENCE FORGE — Interactive sentence-building exercises
-  // ============================================================
-  if (gameState === 'sentenceForge') {
-    const exercise = sentenceExercises[sentenceIndex];
-    const totalExercises = sentenceExercises.length;
-    const isLastExercise = sentenceIndex >= totalExercises - 1;
-
-    // Guard: if exercise is undefined (exhausted array), finish the forge
-    if (!exercise) {
-      return (
-        <div className="w-full h-full flex items-center justify-center" style={{ background: '#0f0a06' }}>
-          <button onClick={() => { setGameState('menu'); setSentenceExercises([]); setSentenceIndex(0); }} className="text-amber-400 text-lg font-bold px-6 py-3 rounded-lg border border-amber-700/50 bg-amber-950/30">Return to Menu</button>
-        </div>
-      );
-    }
-
-    // Fixed amber accent — production drills use a neutral warm theme (no spice branding)
-    const spiceRgb = '200,140,50';
-
-    // ── Track grammar patterns from exercise tokens ──
-    const trackGrammar = (ex, correct) => {
-      if (!ex?.tokens) return;
-      const updates = {};
-      for (const t of ex.tokens) {
-        if ((t.type === 'particle' && PARTICLE_GRAMMAR[t.hanzi]) || (t.type === 'preposition' && PREPOSITION_GRAMMAR[t.hanzi])) {
-          const key = t.hanzi;
-          const prev = grammarMap[key] || { hits: 0, misses: 0, lastSeen: 0, streak: 0 };
-          updates[key] = {
-            hits: prev.hits + (correct ? 1 : 0),
-            misses: prev.misses + (correct ? 0 : 1),
-            lastSeen: Date.now(),
-            streak: correct ? prev.streak + 1 : 0,
-          };
-        }
-      }
-      if (Object.keys(updates).length > 0) {
-        setGrammarMap(prev => ({ ...prev, ...updates }));
-      }
-    };
-
-    // ── Skip / proceed to next stage ──
-    const finishSentenceForge = () => {
-      setSentenceExercises([]);
-      setSentenceIndex(0);
-      setSentenceResults([]);
-      setSentenceForgeMode(null);
-      setSentenceAnswer(null);
-      setSentenceFeedback(null);
-      setOrderingPlaced([]);
-      setExtensionStep(0);
-      setExtensionStepFeedback(null);
-      setExtensionHadError(false);
-      setTransformPlaced([]);
-      setForgeCheckpoint(false);
-      if (sentenceForgeMode === 'postReview') {
-        const skills = selectStageSkills(ALL_VOCAB, srsMap, stageNum, hskLevels);
-        setStageSkills(skills);
-        setGameState('skillSelect');
-      } else {
-        setGameState('menu');
-      }
-    };
-
-    // ── Handle cloze answer selection ──
-    const handleClozeSelect = (option, idx) => {
-      if (sentenceFeedback) return; // already answered
-      const responseTimeMs = forgeExerciseStartRef.current > 0 ? Date.now() - forgeExerciseStartRef.current : undefined;
-      setSentenceAnswer(idx);
-      const correct = option.correct;
-      setSentenceFeedback(correct ? 'correct' : 'wrong');
-      playSound(correct ? 'collect' : 'damage');
-      setSentenceStats(prev => ({
-        attempted: prev.attempted + 1,
-        correct: prev.correct + (correct ? 1 : 0),
-        streak: correct ? prev.streak + 1 : 0,
-      }));
-      setSentenceResults(prev => [...prev, { correct, exercise }]);
-      if (correct) setForgeFlyUp(Date.now());
-      trackGrammar(exercise, correct);
-      // Update SRS mastery for the exercised word → production skill (cloze = produce the right word in context)
-      if (exercise.sourceWord) {
-        const newMap = { ...srsMap };
-        newMap[exercise.sourceWord] = updateSrsSkill(newMap[exercise.sourceWord], 'production', correct ? 4 : 1, { isContext: true, responseTimeMs, confusedWithId: (!correct && option.id) ? option.id : undefined });
-        setSrsMap(newMap);
-      }
-    };
-
-    // ── Handle ordering tile tap (place/unplace) ──
-    const handleOrderingPlace = (shuffledIdx) => {
-      if (sentenceFeedback) return;
-      setOrderingPlaced(prev => [...prev, shuffledIdx]);
-    };
-    const handleOrderingUnplace = (placedIdx) => {
-      if (sentenceFeedback) return;
-      setOrderingPlaced(prev => prev.filter((_, i) => i !== placedIdx));
-    };
-
-    // ── Check ordering answer (auto-triggered when all placed) ──
-    const checkOrdering = (placed) => {
-      if (!exercise || exercise.type !== 'ordering') return;
-      const responseTimeMs = forgeExerciseStartRef.current > 0 ? Date.now() - forgeExerciseStartRef.current : undefined;
-      const correctOrder = exercise.tokens.map(t => t.hanzi).join('');
-      const playerOrder = placed.map(si => exercise.tokens[exercise.shuffledIndices[si]].hanzi).join('');
-      const correct = playerOrder === correctOrder;
-      setSentenceFeedback(correct ? 'correct' : 'wrong');
-      playSound(correct ? 'collect' : 'damage');
-      setSentenceStats(prev => ({
-        attempted: prev.attempted + 1,
-        correct: prev.correct + (correct ? 1 : 0),
-        streak: correct ? prev.streak + 1 : 0,
-      }));
-      setSentenceResults(prev => [...prev, { correct, exercise }]);
-      if (correct) setForgeFlyUp(Date.now());
-      trackGrammar(exercise, correct);
-      // Update SRS mastery → production skill (ordering = arrange hanzi in correct order)
-      if (exercise.sourceWord) {
-        const newMap = { ...srsMap };
-        newMap[exercise.sourceWord] = updateSrsSkill(newMap[exercise.sourceWord], 'production', correct ? 4 : 1, { isContext: true, responseTimeMs });
-        setSrsMap(newMap);
-      }
-    };
-
-    // ── Handle listening exercise selection ──
-    const handleListeningSelect = (option) => {
-      if (sentenceFeedback) return;
-      const responseTimeMs = forgeExerciseStartRef.current > 0 ? Date.now() - forgeExerciseStartRef.current : undefined;
-      const correct = option.correct;
-      setSentenceFeedback(correct ? 'correct' : 'wrong');
-      playSound(correct ? 'collect' : 'damage');
-      setSentenceStats(prev => ({
-        attempted: prev.attempted + 1,
-        correct: prev.correct + (correct ? 1 : 0),
-        streak: correct ? prev.streak + 1 : 0,
-      }));
-      setSentenceResults(prev => [...prev, { correct, exercise }]);
-      if (correct) setForgeFlyUp(Date.now());
-      trackGrammar(exercise, correct);
-      // Update SRS mastery → listening skill (audio → pick matching word); shared across same-pinyin siblings
-      if (exercise.sourceWord) {
-        const newMap = updateSrsSkillWithSiblings({ ...srsMap }, exercise.sourceWord, 'listening', correct ? 4 : 1, { isContext: true, responseTimeMs, confusedWithId: (!correct && option.id) ? option.id : undefined }, ALL_VOCAB, HANZI_TO_IDS);
-        setSrsMap(newMap);
-      }
-    };
-
-    // ── Handle tone pick selection ──
-    const handleTonePickSelect = (idx) => {
-      if (sentenceFeedback) return;
-      const responseTimeMs = forgeExerciseStartRef.current > 0 ? Date.now() - forgeExerciseStartRef.current : undefined;
-      const correct = idx === exercise.correctIdx;
-      setSentenceFeedback(correct ? 'correct' : 'wrong');
-      playSound(correct ? 'collect' : 'damage');
-      setSentenceStats(prev => ({
-        attempted: prev.attempted + 1,
-        correct: prev.correct + (correct ? 1 : 0),
-        streak: correct ? prev.streak + 1 : 0,
-      }));
-      setSentenceResults(prev => [...prev, { correct, exercise }]);
-      if (correct) setForgeFlyUp(Date.now());
-      if (exercise.sourceWord) {
-        setSrsMap(updateSrsSkillWithSiblings({ ...srsMap }, exercise.sourceWord, 'reading', correct ? 4 : 1, { isContext: true, responseTimeMs }, ALL_VOCAB, HANZI_TO_IDS));
-      }
-    };
-
-    // ── Handle translation pick selection ──
-    const handleTranslationPickSelect = (idx) => {
-      if (sentenceFeedback) return;
-      const responseTimeMs = forgeExerciseStartRef.current > 0 ? Date.now() - forgeExerciseStartRef.current : undefined;
-      const correct = idx === exercise.correctIdx;
-      setSentenceFeedback(correct ? 'correct' : 'wrong');
-      playSound(correct ? 'collect' : 'damage');
-      setSentenceStats(prev => ({
-        attempted: prev.attempted + 1,
-        correct: prev.correct + (correct ? 1 : 0),
-        streak: correct ? prev.streak + 1 : 0,
-      }));
-      setSentenceResults(prev => [...prev, { correct, exercise }]);
-      if (correct) setForgeFlyUp(Date.now());
-      if (exercise.sourceWord) {
-        setSrsMap(updateSrsSkillWithSiblings({ ...srsMap }, exercise.sourceWord, 'reading', correct ? 4 : 1, { isContext: true, responseTimeMs }, ALL_VOCAB, HANZI_TO_IDS));
-      }
-    };
-
-    // ── Handle meaning-in-context selection ──
-    const handleMeaningInContextSelect = (idx) => {
-      if (sentenceFeedback) return;
-      const responseTimeMs = forgeExerciseStartRef.current > 0 ? Date.now() - forgeExerciseStartRef.current : undefined;
-      const correct = idx === exercise.correctIdx;
-      setSentenceFeedback(correct ? 'correct' : 'wrong');
-      playSound(correct ? 'collect' : 'damage');
-      setSentenceStats(prev => ({
-        attempted: prev.attempted + 1,
-        correct: prev.correct + (correct ? 1 : 0),
-        streak: correct ? prev.streak + 1 : 0,
-      }));
-      setSentenceResults(prev => [...prev, { correct, exercise }]);
-      if (correct) setForgeFlyUp(Date.now());
-      if (exercise.sourceWord) {
-        setSrsMap(updateSrsSkillWithSiblings({ ...srsMap }, exercise.sourceWord, 'reading', correct ? 4 : 1, { isContext: true, responseTimeMs }, ALL_VOCAB, HANZI_TO_IDS));
-      }
-    };
-
-    // ── Handle extension exercise: user taps an insertion gap ──
-    const handleExtensionInsert = (insertPosition) => {
-      if (sentenceFeedback) return; // exercise already done
-      if (extensionStepFeedback) return; // mid-step animation
-      const step = exercise.steps[extensionStep];
-      const correct = insertPosition === step.correctPosition;
-
-      setExtensionStepFeedback(correct ? 'correct' : 'wrong');
-      if (!correct) setExtensionHadError(true);
-      playSound(correct ? 'collect' : 'damage');
-
-      // After brief delay, advance or finish
-      setTimeout(() => {
-        setExtensionStepFeedback(null);
-        if (extensionStep + 1 >= exercise.steps.length) {
-          // All steps done — set overall feedback
-          const overallCorrect = correct && !extensionHadError;
-          setSentenceFeedback(overallCorrect ? 'correct' : 'wrong');
-          playSound(overallCorrect ? 'collect' : 'damage');
-          setSentenceStats(prev => ({
-            attempted: prev.attempted + 1,
-            correct: prev.correct + (overallCorrect ? 1 : 0),
-            streak: overallCorrect ? prev.streak + 1 : 0,
-          }));
-          setSentenceResults(prev => [...prev, { correct: overallCorrect, exercise }]);
-          if (overallCorrect) setForgeFlyUp(Date.now());
-          trackGrammar(exercise, overallCorrect);
-          if (exercise.sourceWord) {
-            setSrsMap(updateSrsSkillWithSiblings({ ...srsMap }, exercise.sourceWord, 'reading', overallCorrect ? 4 : 1, { isContext: true }, ALL_VOCAB, HANZI_TO_IDS));
-          }
-        } else {
-          setExtensionStep(prev => prev + 1);
-        }
-      }, correct ? 600 : 1000);
-    };
-
-    // ── Handle transform tile placement (separate from ordering) ──
-    const handleTransformPlace = (shuffledIdx) => {
-      if (sentenceFeedback) return;
-      setTransformPlaced(prev => [...prev, shuffledIdx]);
-    };
-    const handleTransformUnplace = (placedIdx) => {
-      if (sentenceFeedback) return;
-      setTransformPlaced(prev => prev.filter((_, i) => i !== placedIdx));
-    };
-
-    // ── Check transform answer (auto-triggered when all placed) ──
-    const checkTransform = (placed) => {
-      if (!exercise || exercise.type !== 'transform') return;
-      const responseTimeMs = forgeExerciseStartRef.current > 0 ? Date.now() - forgeExerciseStartRef.current : undefined;
-      const correctOrder = exercise.targetTokens.map(t => t.hanzi).join('');
-      const playerOrder = placed.map(si => exercise.targetTokens[exercise.shuffledTargetIndices[si]].hanzi).join('');
-      const correct = playerOrder === correctOrder;
-      setSentenceFeedback(correct ? 'correct' : 'wrong');
-      playSound(correct ? 'collect' : 'damage');
-      setSentenceStats(prev => ({
-        attempted: prev.attempted + 1,
-        correct: prev.correct + (correct ? 1 : 0),
-        streak: correct ? prev.streak + 1 : 0,
-      }));
-      setSentenceResults(prev => [...prev, { correct, exercise }]);
-      if (correct) setForgeFlyUp(Date.now());
-      trackGrammar(exercise, correct);
-      if (exercise.sourceWord) {
-        setSrsMap(updateSrsSkillWithSiblings({ ...srsMap }, exercise.sourceWord, 'reading', correct ? 4 : 1, { isContext: true, responseTimeMs }, ALL_VOCAB, HANZI_TO_IDS));
-      }
-    };
-
-    // ── Hanzi pick handler ──
-    const handleHanziPickSelect = (idx) => {
-      if (sentenceFeedback) return;
-      const responseTimeMs = forgeExerciseStartRef.current > 0 ? Date.now() - forgeExerciseStartRef.current : undefined;
-      const correct = idx === exercise.correctIdx;
-      setSentenceFeedback(correct ? 'correct' : 'wrong');
-      playSound(correct ? 'collect' : 'damage');
-      setSentenceStats(prev => ({
-        attempted: prev.attempted + 1,
-        correct: prev.correct + (correct ? 1 : 0),
-        streak: correct ? prev.streak + 1 : 0,
-      }));
-      setSentenceResults(prev => [...prev, { correct, exercise }]);
-      if (correct) setForgeFlyUp(Date.now());
-      if (exercise.sourceWord) {
-        setSrsMap(updateSrsSkillWithSiblings({ ...srsMap }, exercise.sourceWord, 'reading', correct ? 4 : 1, { isContext: true, responseTimeMs }, ALL_VOCAB, HANZI_TO_IDS));
-      }
-    };
-
-    // ── Advance to next exercise ──
-    const handleNextExercise = () => {
-      // Save sentenceStats periodically
-      try {
-        const existing = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
-        existing.sentenceStats = sentenceStats;
-        localStorage.setItem(SAVE_KEY, JSON.stringify(existing));
-      } catch (e) {}
-
-      // Checkpoint every 20 exercises (standalone mode only)
-      if (sentenceForgeMode === 'standalone' && (sentenceIndex + 1) % 20 === 0) {
-        saveGame(stageNum, srsMap); // persist SRS updates so checkpoint progress survives app close
-        setForgeCheckpoint(true);
-        return;
-      }
-
-      if (isLastExercise) {
-        // Generate more exercises for infinite mode (standalone)
-        if (sentenceForgeMode === 'standalone') {
-          const moreExercises = selectSentenceExercises(srsMap, null, 20, forgeSpice);
-          if (moreExercises.length > 0) {
-            setSentenceExercises(prev => [...prev, ...moreExercises]);
-            setSentenceIndex(prev => prev + 1);
-            setSentenceAnswer(null);
-            setSentenceFeedback(null);
-            setOrderingPlaced([]);
-            setExtensionStep(0); setExtensionStepFeedback(null); setExtensionHadError(false);
-            setTransformPlaced([]);
-            forgeExerciseStartRef.current = Date.now();
-            return;
-          }
-        }
-        finishSentenceForge();
-      } else {
-        setSentenceIndex(prev => prev + 1);
-        setSentenceAnswer(null);
-        setSentenceFeedback(null);
-        setOrderingPlaced([]);
-        setExtensionStep(0); setExtensionStepFeedback(null); setExtensionHadError(false);
-        setTransformPlaced([]);
-        forgeExerciseStartRef.current = Date.now();
-      }
-    };
-
-    // ── Continue from checkpoint ──
-    const handleForgeCheckpointContinue = () => {
-      // Generate next batch
-      const moreExercises = selectSentenceExercises(srsMap, null, 20, forgeSpice);
-      if (moreExercises.length > 0) {
-        setSentenceExercises(prev => [...prev, ...moreExercises]);
-      }
-      setForgeCheckpoint(false);
-      setSentenceIndex(prev => prev + 1);
-      setSentenceAnswer(null);
-      setSentenceFeedback(null);
-      setOrderingPlaced([]);
-      setExtensionStep(0); setExtensionStepFeedback(null); setExtensionHadError(false);
-      setTransformPlaced([]);
-      forgeExerciseStartRef.current = Date.now();
-    };
-
-    // Grammar hint for wrong answers (not applicable to listening exercises which have no tokens)
-    const grammarHint = (sentenceFeedback === 'wrong' && exercise?.tokens) ? getGrammarHint(exercise.tokens) : null;
-
-    // Auto-play audio for listening exercises
-    if (exercise?.type === 'listening' && sentenceIndex !== listeningPlayedRef.current && !sentenceFeedback) {
-      listeningPlayedRef.current = sentenceIndex;
-      const wordToSpeak = exercise.audioWord;
-      setTimeout(() => { if (gameState === 'sentenceForge') speakChinese(wordToSpeak); }, 400);
-    }
-
-    const darkRgb = '38,24,8';
-
-    // Shared next-button renderer
-    const nextBtn = (
-      <button
-        onClick={handleNextExercise}
-        className="px-10 lg:px-14 py-3.5 lg:py-4 text-white font-bold rounded-2xl text-base lg:text-lg transition-all active:scale-[0.97]"
-        style={{ background: `linear-gradient(135deg, rgb(${spiceRgb}), rgba(${spiceRgb},0.6))`, boxShadow: `0 6px 24px rgba(${spiceRgb},0.35), inset 0 1px 0 rgba(255,255,255,0.15)` }}
-      >
-        Next →
-      </button>
-    );
-
-    // Shared grammar hint renderer
-    const hintCard = grammarHint && (
-      <div className="rounded-2xl px-4 lg:px-5 py-3 text-left max-w-sm lg:max-w-md mx-auto mb-4" style={{ background: `rgba(${spiceRgb},0.08)`, border: `1px solid rgba(${spiceRgb},0.2)`, boxShadow: `0 2px 12px rgba(${spiceRgb},0.08)` }}>
-        <div className="text-xs lg:text-sm font-bold mb-1" style={{ color: `rgb(${spiceRgb})` }}>💡 {grammarHint.word || 'Grammar'}</div>
-        <div className="text-stone-300 text-xs lg:text-sm mb-0.5">{grammarHint.pattern}</div>
-        <div className="text-stone-500 text-xs lg:text-sm">{grammarHint.tip}</div>
-      </div>
-    );
-
-    return (
-      <div className="w-screen h-[100dvh] flex flex-col overflow-hidden" style={{
-        background: `radial-gradient(ellipse at 50% 0%, rgba(${spiceRgb},0.15) 0%, rgba(${darkRgb},0.6) 40%, #0a0a0a 70%)`,
-        paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', animation: 'screenFadeIn 0.5s ease-out',
-      }}>
-
-        {/* Header */}
-        <div className="relative z-10 px-4 md:px-6 lg:px-8 pt-3 pb-2 shrink-0 flex items-center gap-3">
-          {/* Back button — TOP LEFT */}
-          <button onClick={finishSentenceForge} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
-          </button>
-          {/* Title + Progress */}
-          <div className="flex items-center gap-2.5 flex-1">
-            <span className="text-sm md:text-base lg:text-lg font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: `rgb(${spiceRgb})` }}>说 Production</span>
-            <span className="text-xs md:text-sm lg:text-base font-medium px-2 py-0.5 rounded-full" style={{ background: `rgba(${spiceRgb},0.12)`, color: `rgba(${spiceRgb},0.8)` }}>
-              {sentenceForgeMode === 'standalone' ? `${(sentenceIndex % 20) + 1}/20` : `${sentenceIndex + 1}/${totalExercises}`}
-            </span>
-          </div>
-        </div>
-
-        {/* Progress bar — refined thin line with glow */}
-        <div className="relative z-10 px-4 md:px-6 lg:px-8 pb-3">
-          <div className="h-0.5 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.05)' }}>
-            <div
-              className="h-full rounded-full transition-all duration-500 ease-out"
-              style={{
-                width: `${(((sentenceForgeMode === 'standalone' ? sentenceIndex % 20 : sentenceIndex) + (sentenceFeedback ? 1 : 0)) / (sentenceForgeMode === 'standalone' ? 20 : totalExercises)) * 100}%`,
-                background: `linear-gradient(90deg, rgba(${spiceRgb},0.6), rgb(${spiceRgb}))`,
-                boxShadow: `0 0 6px rgba(${spiceRgb},0.7), 0 0 12px rgba(${spiceRgb},0.3)`,
-              }}
-            />
-          </div>
-        </div>
-
-        {/* Exercise content */}
-        <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-5 md:px-8 lg:px-12 overflow-y-auto" style={{ animation: sentenceFeedback === 'wrong' ? 'forgeShakeWrong 0.4s ease-out' : undefined }}>
-
-          {/* ===== CHECKPOINT ===== */}
-          {forgeCheckpoint && (() => {
-            const correctCount = sentenceResults.filter(r => r.correct).length;
-            const wrongCount = sentenceResults.filter(r => !r.correct).length;
-            const accuracy = sentenceResults.length > 0 ? Math.round((correctCount / sentenceResults.length) * 100) : 0;
-            const drillIcons = { cloze: '📝', ordering: '🔀', listening: '🔊', tonePick: '🎵', translationPick: '🌐', meaningInContext: '💡', extension: '🧩', transform: '🔄', hanziPick: '👁️' };
-            return (
-            <div className="w-full max-w-md lg:max-w-xl flex flex-col" style={{ animation: 'fadeInUp 0.4s ease-out', maxHeight: '85vh' }}>
-              {/* Header */}
-              <div className="text-center shrink-0">
-                <h3 className="text-2xl font-black mb-1 tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: `rgb(${spiceRgb})` }}>Checkpoint</h3>
-                <p className="text-stone-300 text-sm mb-4">{sentenceIndex + 1} exercises completed</p>
-              </div>
-
-              {/* Stats bar */}
-              <div className="rounded-2xl px-4 py-3 mb-4 shrink-0" style={{
-                background: `linear-gradient(135deg, rgba(${spiceRgb},0.1), rgba(${spiceRgb},0.04))`,
-                border: `1px solid rgba(${spiceRgb},0.2)`,
-              }}>
-                <div className="flex items-center justify-around text-center">
-                  <div>
-                    <div className="text-2xl font-black" style={{ color: `rgb(${spiceRgb})`, textShadow: `0 0 16px rgba(${spiceRgb},0.3)` }}>{accuracy}%</div>
-                    <div className="text-[10px] mt-0.5 font-medium" style={{ color: `rgba(${spiceRgb},0.5)` }}>Accuracy</div>
-                  </div>
-                  <div className="w-px h-10" style={{ background: `rgba(${spiceRgb},0.15)` }} />
-                  <div>
-                    <div className="text-2xl font-black text-emerald-400" style={{ textShadow: '0 0 16px rgba(52,211,153,0.3)' }}>{correctCount}</div>
-                    <div className="text-[10px] text-emerald-400/60 mt-0.5 font-medium">Correct</div>
-                  </div>
-                  <div className="w-px h-10" style={{ background: `rgba(${spiceRgb},0.15)` }} />
-                  <div>
-                    <div className="text-2xl font-black text-red-400" style={{ textShadow: '0 0 16px rgba(248,113,113,0.3)' }}>{wrongCount}</div>
-                    <div className="text-[10px] text-red-400/60 mt-0.5 font-medium">Wrong</div>
-                  </div>
-                  <div className="w-px h-10" style={{ background: `rgba(${spiceRgb},0.15)` }} />
-                  <div>
-                    <div className="text-2xl font-black" style={{ color: `rgb(${spiceRgb})`, textShadow: `0 0 16px rgba(${spiceRgb},0.3)` }}>{sentenceStats.streak > 0 ? sentenceStats.streak : '0'}</div>
-                    <div className="text-[10px] mt-0.5 font-medium" style={{ color: `rgba(${spiceRgb},0.5)` }}>{sentenceStats.streak > 0 ? 'Streak' : 'Streak'}</div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Per-exercise list */}
-              <div className="flex-1 overflow-y-auto mb-4 rounded-2xl" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', maxHeight: '40vh' }}>
-                <div className="space-y-1.5">
-                  {sentenceResults.map((r, ri) => {
-                    const v = VOCAB_BY_ID[r.exercise?.sourceWord];
-                    return (
-                      <div
-                        key={ri}
-                        className="flex items-center gap-2.5 rounded-lg px-3 py-1.5"
-                        style={{
-                          background: r.correct ? 'rgba(52,211,153,0.06)' : 'rgba(248,113,113,0.06)',
-                          border: `1px solid ${r.correct ? 'rgba(52,211,153,0.12)' : 'rgba(248,113,113,0.12)'}`,
-                          animation: `fadeInUp 0.3s ease-out ${ri * 0.03}s both`,
-                        }}
-                      >
-                        <span className="text-[10px] shrink-0">{drillIcons[r.exercise?.type] || '🧠'}</span>
-                        <div className="flex-1 min-w-0">
-                          {v ? (
-                            <>
-                              <span className="text-xs text-amber-300 font-medium">{v.hanzi}</span>
-                              <span className="text-[10px] text-stone-500 ml-1.5">{v.pinyin}</span>
-                            </>
-                          ) : (
-                            <span className="text-xs text-stone-400">{r.exercise?.type || 'exercise'}</span>
-                          )}
-                        </div>
-                        <span className="text-[10px] text-stone-600 shrink-0">{r.exercise?.type === 'cloze' ? 'Fill' : r.exercise?.type === 'ordering' ? 'Order' : r.exercise?.type === 'listening' ? 'Listen' : r.exercise?.type === 'tonePick' ? 'Tones' : r.exercise?.type === 'translationPick' ? 'Translate' : r.exercise?.type === 'meaningInContext' ? 'Meaning' : r.exercise?.type === 'extension' ? 'Build' : r.exercise?.type === 'transform' ? 'Transform' : r.exercise?.type === 'hanziPick' ? 'Spot' : ''}</span>
-                        <span className={`shrink-0 text-xs font-bold ${r.correct ? 'text-emerald-400' : 'text-red-400'}`}>{r.correct ? '✓' : '✗'}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Action buttons */}
-              <div className="flex flex-col gap-3 shrink-0">
-                <button onClick={handleForgeCheckpointContinue} className="w-full py-4 text-white font-bold rounded-2xl text-base transition-all active:scale-[0.97]" style={{ background: `linear-gradient(135deg, rgb(${spiceRgb}), rgba(${spiceRgb},0.6))`, boxShadow: `0 6px 24px rgba(${spiceRgb},0.35), inset 0 1px 0 rgba(255,255,255,0.15)` }}>
-                  Continue →
-                </button>
-                <button onClick={finishSentenceForge} className="w-full py-3 rounded-2xl text-sm transition-all" style={{ color: 'rgba(255,255,255,0.4)', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.06)' }}>
-                  Take a break
-                </button>
-              </div>
-            </div>
-            );
-          })()}
-
-          {/* ===== CLOZE ===== */}
-          {!forgeCheckpoint && exercise && exercise.type === 'cloze' && (
-            <div className="w-full max-w-lg lg:max-w-2xl" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
-              <div className="text-center mb-8 md:mb-6">
-                {/* Exercise type label */}
-                <div className="text-[10px] lg:text-xs font-bold tracking-widest uppercase mb-4" style={{ color: `rgba(${spiceRgb},0.5)` }}>Fill in the blank</div>
-                <div className="text-2xl md:text-3xl lg:text-4xl font-bold text-white mb-3 leading-relaxed" style={{ fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif" }}>
-                  {exercise.tokens.map((t, i) => (
-                    <span key={i}>
-                      {i === exercise.blankIndex ? (
-                        <span className="inline-block min-w-[2em] mx-0.5 pb-0.5" style={{
-                          color: sentenceFeedback === 'correct' ? '#34d399' : sentenceFeedback === 'wrong' ? '#f87171' : `rgb(${spiceRgb})`,
-                          borderBottom: `2px solid ${sentenceFeedback === 'correct' ? 'rgba(52,211,153,0.5)' : sentenceFeedback === 'wrong' ? 'rgba(248,113,113,0.5)' : `rgba(${spiceRgb},0.5)`}`,
-                          textShadow: sentenceFeedback ? 'none' : `0 0 16px rgba(${spiceRgb},0.3)`,
-                        }}>
-                          {sentenceFeedback ? exercise.answer : '____'}
-                        </span>
-                      ) : (
-                        <span className="text-stone-200">{t.hanzi}</span>
-                      )}
-                    </span>
-                  ))}
-                  <span className="text-stone-500">{exercise.sentence.zh.match(/[。？！]$/)?.[0] || ''}</span>
-                </div>
-                <div className="text-stone-300 text-sm md:text-base lg:text-lg mb-1.5">
-                  {exercise.tokens.map((t, i) => (
-                    <span key={i}>
-                      {i === exercise.blankIndex ? (
-                        <span style={{ color: sentenceFeedback ? `rgb(${spiceRgb})` : `rgba(${spiceRgb},0.4)` }}>
-                          {sentenceFeedback ? exercise.tokens[exercise.blankIndex].pinyin : '____'}
-                        </span>
-                      ) : <span>{t.pinyin}</span>}
-                      {i < exercise.tokens.length - 1 ? ' ' : ''}
-                    </span>
-                  ))}
-                </div>
-                <div className="text-stone-200 text-sm md:text-base lg:text-lg italic">"{exercise.sentence.en}"</div>
-              </div>
-
-              {!sentenceFeedback && (
-                <div className="flex flex-wrap justify-center gap-2 md:gap-4 lg:gap-5">
-                  {exercise.options.map((opt, i) => (
-                    <button
-                      key={i}
-                      onClick={() => handleClozeSelect(opt, i)}
-                      className="rounded-2xl px-3 md:px-7 lg:px-8 py-2 md:py-4 lg:py-5 text-center active:scale-95 transition-all min-w-[64px] md:min-w-[96px] lg:min-w-[110px]"
-                      style={{ background: `rgba(${spiceRgb},0.06)`, border: `1px solid rgba(${spiceRgb},0.15)`, boxShadow: `0 2px 8px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.04)` }}
-                      onPointerEnter={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.5)`; e.currentTarget.style.background = `rgba(${spiceRgb},0.12)`; e.currentTarget.style.boxShadow = `0 4px 16px rgba(${spiceRgb},0.15), inset 0 1px 0 rgba(255,255,255,0.04)`; }}
-                      onPointerLeave={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.15)`; e.currentTarget.style.background = `rgba(${spiceRgb},0.06)`; e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.04)'; }}
-                    >
-                      <div className="text-base md:text-2xl lg:text-3xl font-bold text-white" style={{ fontFamily: "'Noto Serif SC', serif" }}>{opt.hanzi}</div>
-                      <div className="text-[10px] md:text-sm lg:text-base mt-0.5" style={{ color: `rgba(${spiceRgb},0.6)` }}>{opt.pinyin}</div>
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {sentenceFeedback && (
-                <div className="text-center" style={{ animation: 'fadeInUp 0.2s ease-out' }}>
-                  {sentenceFeedback === 'correct' ? (
-                    <div className="text-emerald-400 text-xl font-black mb-5" style={{ textShadow: '0 0 20px rgba(52,211,153,0.3)' }}>✓ Correct!</div>
-                  ) : (
-                    <div className="mb-4">
-                      <div className="text-red-400 text-base font-bold mb-3">✗ The answer was: <span className="text-lg" style={{ fontFamily: "'Noto Serif SC', serif", color: `rgb(${spiceRgb})` }}>{exercise.answer}</span></div>
-                      {hintCard}
-                    </div>
-                  )}
-                  {nextBtn}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ===== ORDERING ===== */}
-          {!forgeCheckpoint && exercise && exercise.type === 'ordering' && (() => {
-            const placedSet = new Set(orderingPlaced);
-            const available = exercise.shuffledIndices.map((_, i) => i).filter(i => !placedSet.has(i));
-            const allPlaced = orderingPlaced.length === exercise.tokens.length;
-
-            if (allPlaced && !sentenceFeedback) {
-              setTimeout(() => checkOrdering(orderingPlaced), 150);
-            }
-
-            const correctTokens = exercise.tokens;
-
-            return (
-              <div className="w-full max-w-lg lg:max-w-2xl" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
-                <div className="text-center mb-6">
-                  <div className="text-[10px] font-bold tracking-widest uppercase mb-3" style={{ color: `rgba(${spiceRgb},0.5)` }}>Arrange the words</div>
-                  <div className="text-white text-xl md:text-2xl font-bold leading-snug">"{exercise.sentence.en}"</div>
-                </div>
-
-                {/* Answer row */}
-                <div className="mb-5">
-                  <div className="min-h-[60px] flex flex-wrap gap-2 items-center px-3 py-3 rounded-2xl" style={{
-                    background: sentenceFeedback === 'correct' ? 'rgba(52,211,153,0.06)' : sentenceFeedback === 'wrong' ? 'rgba(248,113,113,0.06)' : `rgba(${spiceRgb},0.04)`,
-                    border: sentenceFeedback === 'correct' ? '1px solid rgba(52,211,153,0.25)' : sentenceFeedback === 'wrong' ? '1px solid rgba(248,113,113,0.25)' : `1px solid rgba(${spiceRgb},0.12)`,
-                    boxShadow: `inset 0 2px 8px rgba(0,0,0,0.15)`,
-                  }}>
-                    {orderingPlaced.map((shuffledIdx, placedIdx) => {
-                      const tokenIdx = exercise.shuffledIndices[shuffledIdx];
-                      const token = exercise.tokens[tokenIdx];
-                      return (
-                        <button
-                          key={placedIdx}
-                          onClick={() => handleOrderingUnplace(placedIdx)}
-                          className={`${sentenceFeedback ? 'cursor-default' : 'active:scale-95 cursor-pointer'} rounded-xl px-3.5 py-2 text-center transition-all`}
-                          style={{
-                            background: sentenceFeedback === 'correct' ? 'rgba(52,211,153,0.15)' : sentenceFeedback === 'wrong' ? 'rgba(248,113,113,0.12)' : 'rgba(120,53,15,0.3)',
-                            border: sentenceFeedback === 'correct' ? '1px solid rgba(52,211,153,0.3)' : sentenceFeedback === 'wrong' ? '1px solid rgba(248,113,113,0.25)' : '1px solid rgba(180,83,9,0.35)',
-                            boxShadow: `0 2px 8px rgba(0,0,0,0.3), inset 0 1px 0 rgba(217,169,78,0.06)`,
-                          }}
-                        >
-                          <div className="text-lg md:text-xl font-bold text-white" style={{ fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif" }}>{token.hanzi}</div>
-                          <div className="text-xs text-stone-200">{token.pinyin}</div>
-                        </button>
-                      );
-                    })}
-                    {!allPlaced && Array.from({ length: exercise.tokens.length - orderingPlaced.length }).map((_, i) => (
-                      <div key={`empty-${i}`} className="rounded-xl px-3.5 py-2 min-w-[44px]" style={{ border: `1px dashed rgba(${spiceRgb},0.15)` }}>
-                        <div className="text-lg text-transparent">占</div>
-                        <div className="text-xs text-transparent">zhàn</div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Available tiles */}
-                {!sentenceFeedback && available.length > 0 && (
-                  <div className="mb-5">
-                    <div className="flex flex-wrap gap-2.5 justify-center">
-                      {available.map(shuffledIdx => {
-                        const tokenIdx = exercise.shuffledIndices[shuffledIdx];
-                        const token = exercise.tokens[tokenIdx];
-                        return (
-                          <button
-                            key={shuffledIdx}
-                            onClick={() => handleOrderingPlace(shuffledIdx)}
-                            className="rounded-xl px-4 py-2.5 text-center active:scale-95 transition-all"
-                            style={{ background: 'rgba(40,20,5,0.8)', border: '1px solid rgba(180,83,9,0.3)', boxShadow: '0 2px 10px rgba(0,0,0,0.35), inset 0 1px 0 rgba(217,169,78,0.07)' }}
-                            onPointerEnter={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.6)`; e.currentTarget.style.background = `rgba(${spiceRgb},0.12)`; e.currentTarget.style.boxShadow = `0 4px 14px rgba(${spiceRgb},0.15), inset 0 1px 0 rgba(217,169,78,0.1)`; }}
-                            onPointerLeave={e => { e.currentTarget.style.borderColor = 'rgba(180,83,9,0.3)'; e.currentTarget.style.background = 'rgba(40,20,5,0.8)'; e.currentTarget.style.boxShadow = '0 2px 10px rgba(0,0,0,0.35), inset 0 1px 0 rgba(217,169,78,0.07)'; }}
-                          >
-                            <div className="text-lg md:text-xl font-bold text-white" style={{ fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif" }}>{token.hanzi}</div>
-                            <div className="text-xs" style={{ color: `rgba(${spiceRgb},0.6)` }}>{token.pinyin}</div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {sentenceFeedback && (
-                  <div className="text-center" style={{ animation: 'fadeInUp 0.2s ease-out' }}>
-                    {sentenceFeedback === 'correct' ? (
-                      <div className="text-emerald-400 text-xl font-black mb-5" style={{ textShadow: '0 0 20px rgba(52,211,153,0.3)' }}>✓ Correct!</div>
-                    ) : (
-                      <div className="mb-4">
-                        <div className="text-red-400 text-base font-bold mb-3">✗ Correct order:</div>
-                        <div className="flex flex-wrap gap-1.5 justify-center mb-2">
-                          {correctTokens.map((t, i) => (
-                            <span key={i} className="text-xl font-bold" style={{ fontFamily: "'Noto Serif SC', serif", color: `rgb(${spiceRgb})`, textShadow: `0 0 12px rgba(${spiceRgb},0.3)` }}>{t.hanzi}</span>
-                          ))}
-                        </div>
-                        <div className="text-stone-300 text-xs mb-2">{exercise.sentence.py}</div>
-                        {hintCard}
-                      </div>
-                    )}
-                    {nextBtn}
-                  </div>
-                )}
-              </div>
-            );
-          })()}
-
-          {/* ===== LISTENING ===== */}
-          {!forgeCheckpoint && exercise && exercise.type === 'listening' && (
-            <div className="w-full max-w-lg lg:max-w-2xl" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
-              <div className="text-center mb-8">
-                <div className="text-[10px] font-bold tracking-widest uppercase mb-5" style={{ color: `rgba(${spiceRgb},0.5)` }}>Listen &amp; choose</div>
-                <button
-                  onClick={() => speakChinese(exercise.audioWord)}
-                  className="w-24 h-24 mx-auto rounded-full flex items-center justify-center transition-all active:scale-95"
-                  style={{
-                    background: `radial-gradient(circle, rgba(${spiceRgb},0.2) 0%, rgba(${spiceRgb},0.06) 70%)`,
-                    border: `2px solid rgba(${spiceRgb},0.35)`,
-                    boxShadow: `0 0 32px rgba(${spiceRgb},0.2), 0 0 64px rgba(${spiceRgb},0.08)`,
-                  }}
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-10 h-10" style={{ filter: `drop-shadow(0 0 8px rgba(${spiceRgb},0.5))` }}><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg>
-                </button>
-                <div className="text-xs mt-3" style={{ color: `rgba(${spiceRgb},0.4)` }}>Tap to replay</div>
-              </div>
-
-              {!sentenceFeedback ? (
-                <div className="grid grid-cols-2 gap-3 px-4">
-                  {exercise.options.map((opt, i) => (
-                    <button
-                      key={i}
-                      onClick={() => handleListeningSelect(opt)}
-                      className="rounded-2xl py-4 px-3 text-center active:scale-95 transition-all"
-                      style={{ background: `rgba(${spiceRgb},0.06)`, border: `1px solid rgba(${spiceRgb},0.15)`, boxShadow: '0 2px 8px rgba(0,0,0,0.2)' }}
-                      onPointerEnter={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.5)`; e.currentTarget.style.background = `rgba(${spiceRgb},0.12)`; }}
-                      onPointerLeave={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.15)`; e.currentTarget.style.background = `rgba(${spiceRgb},0.06)`; }}
-                    >
-                      <div className="text-base font-medium text-white leading-snug">{opt.english}</div>
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center" style={{ animation: 'fadeInUp 0.2s ease-out' }}>
-                  <div className="text-3xl font-bold text-white mb-1" style={{ fontFamily: "'Noto Serif SC', serif", textShadow: `0 0 16px rgba(${spiceRgb},0.3)` }}>{exercise.answer}</div>
-                  <div className="text-sm mb-3" style={{ color: `rgba(${spiceRgb},0.7)` }}>
-                    {exercise.options.find(o => o.correct)?.pinyin} — {exercise.options.find(o => o.correct)?.english}
-                  </div>
-                  {sentenceFeedback === 'correct' ? (
-                    <div className="text-emerald-400 text-xl font-black mb-5" style={{ textShadow: '0 0 20px rgba(52,211,153,0.3)' }}>✓ Correct!</div>
-                  ) : (
-                    <div className="text-red-400 text-base font-bold mb-5">The answer was: <span style={{ color: `rgb(${spiceRgb})` }}>{exercise.answer}</span></div>
-                  )}
-                  {nextBtn}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ===== TONE PICK ===== */}
-          {!forgeCheckpoint && exercise && exercise.type === 'tonePick' && (
-            <div className="w-full max-w-lg lg:max-w-2xl" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
-              <div className="text-center mb-8 md:mb-6">
-                <div className="text-[10px] font-bold tracking-widest uppercase mb-4" style={{ color: `rgba(${spiceRgb},0.5)` }}>Pick the correct tones</div>
-                <div className="text-4xl md:text-5xl font-bold text-white mb-2" style={{ fontFamily: "'Noto Serif SC', serif", textShadow: `0 0 24px rgba(${spiceRgb},0.3)` }}>
-                  {exercise.targetWord.hanzi}
-                </div>
-                <div className="text-stone-200 text-sm mb-3">{exercise.targetWord.english}</div>
-                <div className="text-stone-400 text-xs italic px-4">
-                  {exercise.tokens.map((t, i) => (
-                    <span key={i} style={{ color: t.hanzi === exercise.targetWord.hanzi ? `rgb(${spiceRgb})` : undefined, fontWeight: t.hanzi === exercise.targetWord.hanzi ? 700 : 400 }}>
-                      {t.hanzi}
-                    </span>
-                  ))}
-                  <span className="text-stone-400 ml-2">"{exercise.sentence.en}"</span>
-                </div>
-              </div>
-
-              {!sentenceFeedback ? (
-                <div className="grid grid-cols-2 gap-3 px-4">
-                  {exercise.options.map((py, i) => (
-                    <button
-                      key={i}
-                      onClick={() => handleTonePickSelect(i)}
-                      className="rounded-2xl py-4 px-3 text-center active:scale-95 transition-all"
-                      style={{ background: `rgba(${spiceRgb},0.06)`, border: `1px solid rgba(${spiceRgb},0.15)`, boxShadow: '0 2px 8px rgba(0,0,0,0.2)' }}
-                      onPointerEnter={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.5)`; e.currentTarget.style.background = `rgba(${spiceRgb},0.12)`; }}
-                      onPointerLeave={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.15)`; e.currentTarget.style.background = `rgba(${spiceRgb},0.06)`; }}
-                    >
-                      <div className="text-lg font-semibold text-white">{py}</div>
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center" style={{ animation: 'fadeInUp 0.2s ease-out' }}>
-                  <div className="text-2xl font-bold mb-1" style={{ color: `rgb(${spiceRgb})` }}>{exercise.targetWord.pinyin}</div>
-                  {sentenceFeedback === 'correct' ? (
-                    <div className="text-emerald-400 text-xl font-black mb-5" style={{ textShadow: '0 0 20px rgba(52,211,153,0.3)' }}>✓ Correct!</div>
-                  ) : (
-                    <div className="mb-4">
-                      <div className="text-red-400 text-base font-bold mb-3">✗ The answer was: <span style={{ color: `rgb(${spiceRgb})` }}>{exercise.targetWord.pinyin}</span></div>
-                      {hintCard}
-                    </div>
-                  )}
-                  {nextBtn}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ===== TRANSLATION PICK ===== */}
-          {!forgeCheckpoint && exercise && exercise.type === 'translationPick' && (
-            <div className="w-full max-w-lg lg:max-w-2xl" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
-              <div className="text-center mb-8 md:mb-6">
-                <div className="text-[10px] font-bold tracking-widest uppercase mb-4" style={{ color: `rgba(${spiceRgb},0.5)` }}>What does this mean?</div>
-                <div className="text-2xl md:text-3xl font-bold text-white mb-2 leading-relaxed" style={{ fontFamily: "'Noto Serif SC', serif" }}>
-                  {exercise.tokens.map((t, i) => <span key={i} className="text-stone-100">{t.hanzi}</span>)}
-                </div>
-                <div className="text-stone-300 text-sm">
-                  {exercise.tokens.map((t, i) => <span key={i}>{t.pinyin}{i < exercise.tokens.length - 1 ? ' ' : ''}</span>)}
-                </div>
-              </div>
-
-              {!sentenceFeedback ? (
-                <div className="flex flex-col gap-2.5 px-2">
-                  {exercise.options.map((en, i) => (
-                    <button
-                      key={i}
-                      onClick={() => handleTranslationPickSelect(i)}
-                      className="rounded-2xl py-3.5 px-5 text-left active:scale-[0.98] transition-all"
-                      style={{ background: `rgba(${spiceRgb},0.06)`, border: `1px solid rgba(${spiceRgb},0.15)`, boxShadow: '0 2px 8px rgba(0,0,0,0.2)' }}
-                      onPointerEnter={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.5)`; e.currentTarget.style.background = `rgba(${spiceRgb},0.12)`; }}
-                      onPointerLeave={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.15)`; e.currentTarget.style.background = `rgba(${spiceRgb},0.06)`; }}
-                    >
-                      <div className="text-sm font-medium text-white leading-snug">{en}</div>
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center" style={{ animation: 'fadeInUp 0.2s ease-out' }}>
-                  {sentenceFeedback === 'correct' ? (
-                    <div className="text-emerald-400 text-xl font-black mb-5" style={{ textShadow: '0 0 20px rgba(52,211,153,0.3)' }}>✓ Correct!</div>
-                  ) : (
-                    <div className="mb-4">
-                      <div className="text-red-400 text-base font-bold mb-3">✗ The answer was:</div>
-                      <div className="rounded-2xl px-4 py-3 mb-3 inline-block" style={{ background: `rgba(${spiceRgb},0.08)`, border: `1px solid rgba(${spiceRgb},0.2)` }}>
-                        <div className="text-sm font-medium" style={{ color: `rgb(${spiceRgb})` }}>{exercise.options[exercise.correctIdx]}</div>
-                      </div>
-                    </div>
-                  )}
-                  {nextBtn}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ===== MEANING IN CONTEXT ===== */}
-          {!forgeCheckpoint && exercise && exercise.type === 'meaningInContext' && (
-            <div className="w-full max-w-lg lg:max-w-2xl" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
-              <div className="text-center mb-8 md:mb-6">
-                <div className="text-[10px] font-bold tracking-widest uppercase mb-4" style={{ color: `rgba(${spiceRgb},0.5)` }}>What does <span className="text-violet-400">{exercise.targetWord.hanzi}</span> mean here?</div>
-                <div className="text-2xl md:text-3xl font-bold text-white mb-2 leading-relaxed" style={{ fontFamily: "'Noto Serif SC', serif" }}>
-                  {exercise.tokens.map((t, i) => (
-                    <span key={i} style={{
-                      color: t.hanzi === exercise.targetWord.hanzi ? '#c084fc' : undefined,
-                      textShadow: t.hanzi === exercise.targetWord.hanzi ? '0 0 16px rgba(192,132,252,0.4)' : undefined,
-                      borderBottom: t.hanzi === exercise.targetWord.hanzi ? '2px solid rgba(192,132,252,0.5)' : undefined,
-                      paddingBottom: t.hanzi === exercise.targetWord.hanzi ? '2px' : undefined,
-                    }}>{t.hanzi}</span>
-                  ))}
-                </div>
-                <div className="text-stone-300 text-sm mb-1">
-                  {exercise.tokens.map((t, i) => (
-                    <span key={i} style={{ color: t.hanzi === exercise.targetWord.hanzi ? '#c084fc' : undefined }}>
-                      {t.pinyin}{i < exercise.tokens.length - 1 ? ' ' : ''}
-                    </span>
-                  ))}
-                </div>
-                {sentenceFeedback && <div className="text-stone-400 text-sm italic">"{exercise.sentence.en}"</div>}
-              </div>
-
-              {!sentenceFeedback ? (
-                <div className="grid grid-cols-2 gap-3 px-4">
-                  {exercise.options.map((meaning, i) => (
-                    <button
-                      key={i}
-                      onClick={() => handleMeaningInContextSelect(i)}
-                      className="rounded-2xl py-4 px-3 text-center active:scale-95 transition-all"
-                      style={{ background: `rgba(${spiceRgb},0.06)`, border: `1px solid rgba(${spiceRgb},0.15)`, boxShadow: '0 2px 8px rgba(0,0,0,0.2)' }}
-                      onPointerEnter={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.5)`; e.currentTarget.style.background = `rgba(${spiceRgb},0.12)`; }}
-                      onPointerLeave={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.15)`; e.currentTarget.style.background = `rgba(${spiceRgb},0.06)`; }}
-                    >
-                      <div className="text-sm font-medium text-white leading-snug">{meaning}</div>
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center" style={{ animation: 'fadeInUp 0.2s ease-out' }}>
-                  <div className="text-xl font-bold mb-1" style={{ fontFamily: "'Noto Serif SC', serif", color: '#c084fc', textShadow: '0 0 16px rgba(192,132,252,0.3)' }}>{exercise.targetWord.hanzi}</div>
-                  <div className="text-sm mb-3" style={{ color: `rgba(${spiceRgb},0.7)` }}>{exercise.targetWord.pinyin} — {exercise.targetWord.english}</div>
-                  {sentenceFeedback === 'correct' ? (
-                    <div className="text-emerald-400 text-xl font-black mb-5" style={{ textShadow: '0 0 20px rgba(52,211,153,0.3)' }}>✓ Correct!</div>
-                  ) : (
-                    <div className="mb-4">
-                      <div className="text-red-400 text-base font-bold mb-3">✗ The answer was: <span style={{ color: '#c084fc' }}>{exercise.options[exercise.correctIdx]}</span></div>
-                      {hintCard}
-                    </div>
-                  )}
-                  {nextBtn}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ===== EXTENSION ===== */}
-          {!forgeCheckpoint && exercise && exercise.type === 'extension' && (() => {
-            const step = exercise.steps[extensionStep];
-            // Build the growing sentence: core + already-inserted extensions
-            const growing = [...exercise.coreIndices];
-            for (let s = 0; s < extensionStep; s++) {
-              const prev = exercise.steps[s];
-              let insertPos = growing.length;
-              for (let g = 0; g < growing.length; g++) {
-                if (growing[g] > prev.tokenIndex) { insertPos = g; break; }
-              }
-              growing.splice(insertPos, 0, prev.tokenIndex);
-            }
-            // If current step just finished correctly, include it too (for visual)
-            const showInserted = extensionStepFeedback === 'correct';
-            if (showInserted) {
-              let insertPos = growing.length;
-              for (let g = 0; g < growing.length; g++) {
-                if (growing[g] > step.tokenIndex) { insertPos = g; break; }
-              }
-              growing.splice(insertPos, 0, step.tokenIndex);
-            }
-            // Compute insertion gap positions (0 = before first, 1 = between 0 & 1, ... N = after last)
-            const gapCount = growing.length + 1;
-            const allDone = sentenceFeedback !== null;
-
-            return (
-              <div className="w-full max-w-lg lg:max-w-2xl" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
-                <div className="text-center mb-6">
-                  <div className="text-[10px] font-bold tracking-widest uppercase mb-4" style={{ color: `rgba(${spiceRgb},0.5)` }}>Build step by step</div>
-
-                  {/* Growing sentence with insertion gaps */}
-                  <div className="flex flex-wrap items-center justify-center gap-0 mb-6 min-h-[56px]">
-                    {!allDone && growing.map((tokenIdx, g) => (
-                      <React.Fragment key={`g${g}`}>
-                        {/* Insertion gap BEFORE this token */}
-                        <button
-                          onClick={() => handleExtensionInsert(g)}
-                          className="flex items-center justify-center mx-0.5 transition-all active:scale-110"
-                          style={{
-                            width: 24, height: 44,
-                            borderRadius: 8,
-                            background: extensionStepFeedback === 'wrong' && step.correctPosition === g
-                              ? 'rgba(52,211,153,0.25)' : 'rgba(255,255,255,0.04)',
-                            border: extensionStepFeedback === 'wrong' && step.correctPosition === g
-                              ? '2px solid rgba(52,211,153,0.6)' : '1px dashed rgba(255,255,255,0.12)',
-                            animation: extensionStepFeedback === 'wrong' && step.correctPosition === g
-                              ? 'pulse 0.6s ease-in-out 2' : undefined,
-                          }}
-                          disabled={!!extensionStepFeedback}
-                        >
-                          <span className="text-xs text-white/20">+</span>
-                        </button>
-                        {/* Token */}
-                        <div
-                          className="px-3 py-2 rounded-xl text-base font-bold text-white"
-                          style={{
-                            fontFamily: "'Noto Serif SC', serif",
-                            background: tokenIdx === step?.tokenIndex && showInserted ? 'rgba(52,211,153,0.2)' : 'rgba(255,255,255,0.06)',
-                            border: tokenIdx === step?.tokenIndex && showInserted ? '1px solid rgba(52,211,153,0.4)' : '1px solid rgba(255,255,255,0.08)',
-                            animation: tokenIdx === step?.tokenIndex && showInserted ? 'fadeInUp 0.3s ease-out' : undefined,
-                          }}
-                        >
-                          {exercise.tokens[tokenIdx].hanzi}
-                        </div>
-                      </React.Fragment>
-                    ))}
-                    {/* Last insertion gap (after last token) */}
-                    {!allDone && (
-                      <button
-                        onClick={() => handleExtensionInsert(growing.length)}
-                        className="flex items-center justify-center mx-0.5 transition-all active:scale-110"
-                        style={{
-                          width: 24, height: 44, borderRadius: 8,
-                          background: extensionStepFeedback === 'wrong' && step.correctPosition === growing.length
-                            ? 'rgba(52,211,153,0.25)' : 'rgba(255,255,255,0.04)',
-                          border: extensionStepFeedback === 'wrong' && step.correctPosition === growing.length
-                            ? '2px solid rgba(52,211,153,0.6)' : '1px dashed rgba(255,255,255,0.12)',
-                        }}
-                        disabled={!!extensionStepFeedback}
-                      >
-                        <span className="text-xs text-white/20">+</span>
-                      </button>
-                    )}
-
-                    {/* All done: show full sentence */}
-                    {allDone && (
-                      <div className="flex flex-wrap items-center justify-center gap-1">
-                        {exercise.tokens.map((t, i) => (
-                          <span key={i} className="px-2 py-1 rounded-lg text-lg font-bold text-white" style={{ fontFamily: "'Noto Serif SC', serif", background: 'rgba(255,255,255,0.06)' }}>{t.hanzi}</span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Step instruction */}
-                  {!allDone && step && (
-                    <div className="rounded-2xl px-5 py-4 mb-4" style={{
-                      background: extensionStepFeedback === 'wrong' ? 'rgba(239,68,68,0.08)' : `rgba(${spiceRgb},0.06)`,
-                      border: extensionStepFeedback === 'wrong' ? '1px solid rgba(239,68,68,0.3)' : `1px solid rgba(${spiceRgb},0.15)`,
-                      animation: extensionStepFeedback === 'wrong' ? 'forgeShakeWrong 0.5s ease-out' : undefined,
-                    }}>
-                      <div className="text-[10px] font-bold tracking-widest uppercase mb-1" style={{ color: `rgba(${spiceRgb},0.6)` }}>{step.label}</div>
-                      <div className="text-lg text-white font-bold" style={{ fontFamily: "'Noto Serif SC', serif" }}>
-                        Where does <span style={{ color: `rgb(${spiceRgb})` }}>{exercise.tokens[step.tokenIndex].hanzi}</span> go?
-                      </div>
-                      <div className="text-xs text-stone-200 mt-1">{step.hint}</div>
-                    </div>
-                  )}
-
-                  {/* Step progress dots */}
-                  {!allDone && (
-                    <div className="flex items-center justify-center gap-2 mb-2">
-                      {exercise.steps.map((_, si) => (
-                        <div key={si} className="w-2 h-2 rounded-full transition-all" style={{
-                          background: si < extensionStep ? 'rgba(52,211,153,0.7)' : si === extensionStep ? `rgb(${spiceRgb})` : 'rgba(255,255,255,0.15)',
-                          transform: si === extensionStep ? 'scale(1.3)' : 'scale(1)',
-                        }} />
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Final feedback */}
-                  {allDone && (
-                    <div className="text-center" style={{ animation: 'fadeInUp 0.2s ease-out' }}>
-                      <div className="text-stone-500 text-sm mb-2 italic">"{exercise.sentence.en}"</div>
-                      {sentenceFeedback === 'correct' ? (
-                        <div className="text-emerald-400 text-xl font-black mb-5" style={{ textShadow: '0 0 20px rgba(52,211,153,0.3)' }}>✓ Perfect build!</div>
-                      ) : (
-                        <div className="mb-4">
-                          <div className="text-red-400 text-base font-bold mb-3">Almost — review the word order</div>
-                          {hintCard}
-                        </div>
-                      )}
-                      {nextBtn}
-                    </div>
-                  )}
-                </div>
-              </div>
-            );
-          })()}
-
-          {/* ===== TRANSFORM ===== */}
-          {!forgeCheckpoint && exercise && exercise.type === 'transform' && (() => {
-            const placedSet = new Set(transformPlaced);
-            const available = exercise.shuffledTargetIndices.map((_, i) => i).filter(i => !placedSet.has(i));
-            const allPlaced = transformPlaced.length === exercise.targetTokens.length;
-
-            if (allPlaced && !sentenceFeedback) {
-              setTimeout(() => checkTransform(transformPlaced), 150);
-            }
-
-            return (
-              <div className="w-full max-w-lg lg:max-w-2xl" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
-                <div className="text-center mb-6">
-                  <div className="text-[10px] font-bold tracking-widest uppercase mb-2" style={{ color: `rgba(${spiceRgb},0.5)` }}>Transform the sentence</div>
-                  {/* Original sentence */}
-                  <div className="rounded-2xl px-4 py-3 mb-4" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
-                    <div className="text-lg text-stone-400 font-bold mb-1" style={{ fontFamily: "'Noto Serif SC', serif" }}>
-                      {exercise.tokens.map(t => t.hanzi).join('')}
-                    </div>
-                    <div className="text-xs text-stone-300 italic">"{exercise.sentence.en}"</div>
-                  </div>
-                  {/* Challenge instruction */}
-                  <div className="text-lg font-bold mb-5" style={{ color: `rgb(${spiceRgb})` }}>
-                    {exercise.rule.emoji} {exercise.rule.label}
-                  </div>
-                </div>
-
-                {/* Placed tokens (answer row) */}
-                <div className="flex flex-wrap items-center justify-center gap-2 mb-4 min-h-[52px] rounded-2xl px-3 py-3" style={{ background: 'rgba(255,255,255,0.02)', border: '1px dashed rgba(255,255,255,0.08)' }}>
-                  {transformPlaced.length === 0 && <span className="text-stone-400 text-sm">Tap tiles to build the answer...</span>}
-                  {transformPlaced.map((si, pi) => {
-                    const tokenIdx = exercise.shuffledTargetIndices[si];
-                    const t = exercise.targetTokens[tokenIdx];
-                    const isWrong = sentenceFeedback === 'wrong' && t.hanzi !== exercise.targetTokens[pi]?.hanzi;
-                    return (
-                      <button
-                        key={`p${pi}`}
-                        onClick={() => handleTransformUnplace(pi)}
-                        className="px-3 py-2 rounded-xl text-base font-bold transition-all active:scale-95"
-                        style={{
-                          fontFamily: "'Noto Serif SC', serif",
-                          color: 'white',
-                          background: sentenceFeedback === 'correct' ? 'rgba(52,211,153,0.15)' : isWrong ? 'rgba(239,68,68,0.15)' : `rgba(${spiceRgb},0.12)`,
-                          border: sentenceFeedback === 'correct' ? '1px solid rgba(52,211,153,0.3)' : isWrong ? '1px solid rgba(239,68,68,0.3)' : `1px solid rgba(${spiceRgb},0.25)`,
-                          animation: sentenceFeedback === 'wrong' ? 'forgeShakeWrong 0.5s ease-out' : undefined,
-                        }}
-                        disabled={!!sentenceFeedback}
-                      >
-                        {t.hanzi}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Available tiles */}
-                {!sentenceFeedback && (
-                  <div className="flex flex-wrap items-center justify-center gap-2 mb-6">
-                    {available.map(si => {
-                      const tokenIdx = exercise.shuffledTargetIndices[si];
-                      const t = exercise.targetTokens[tokenIdx];
-                      return (
-                        <button
-                          key={`a${si}`}
-                          onClick={() => handleTransformPlace(si)}
-                          className="px-3 py-2 rounded-xl text-base font-bold transition-all active:scale-95"
-                          style={{ fontFamily: "'Noto Serif SC', serif", color: 'white', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 2px 8px rgba(0,0,0,0.2)' }}
-                        >
-                          {t.hanzi}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {/* Feedback */}
-                {sentenceFeedback && (
-                  <div className="text-center" style={{ animation: 'fadeInUp 0.2s ease-out' }}>
-                    {/* Show correct answer */}
-                    <div className="text-sm text-stone-400 mb-1">Correct: <span className="text-white font-bold" style={{ fontFamily: "'Noto Serif SC', serif" }}>{exercise.targetTokens.map(t => t.hanzi).join('')}</span></div>
-                    {/* Explanation */}
-                    <div className="rounded-xl px-4 py-3 mb-4 text-sm text-stone-300 italic" style={{ background: `rgba(${spiceRgb},0.06)`, border: `1px solid rgba(${spiceRgb},0.15)` }}>
-                      {exercise.explanation}
-                    </div>
-                    {sentenceFeedback === 'correct' ? (
-                      <div className="text-emerald-400 text-xl font-black mb-5" style={{ textShadow: '0 0 20px rgba(52,211,153,0.3)' }}>✓ Correct!</div>
-                    ) : (
-                      <div className="text-red-400 text-base font-bold mb-5">✗ Not quite</div>
-                    )}
-                    {nextBtn}
-                  </div>
-                )}
-              </div>
-            );
-          })()}
-
-          {/* ===== HANZI PICK (confusable characters) ===== */}
-          {!forgeCheckpoint && exercise && exercise.type === 'hanziPick' && (
-            <div className="w-full max-w-lg lg:max-w-2xl" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
-              <div className="text-center mb-8 md:mb-6">
-                <div className="text-[10px] font-bold tracking-widest uppercase mb-4" style={{ color: `rgba(${spiceRgb},0.5)` }}>Pick the right hanzi</div>
-                <div className="text-lg md:text-xl text-white font-medium mb-1">{exercise.targetWord.english}</div>
-                <div className="text-stone-300 text-sm">{exercise.targetWord.pinyin}</div>
-              </div>
-
-              {!sentenceFeedback ? (
-                <div className="grid grid-cols-2 gap-3 px-4">
-                  {exercise.options.map((opt, i) => (
-                    <button
-                      key={i}
-                      onClick={() => handleHanziPickSelect(i)}
-                      className="rounded-2xl py-5 px-3 text-center active:scale-95 transition-all"
-                      style={{ background: `rgba(${spiceRgb},0.06)`, border: `1px solid rgba(${spiceRgb},0.15)`, boxShadow: '0 2px 8px rgba(0,0,0,0.2)' }}
-                      onPointerEnter={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.5)`; e.currentTarget.style.background = `rgba(${spiceRgb},0.12)`; }}
-                      onPointerLeave={e => { e.currentTarget.style.borderColor = `rgba(${spiceRgb},0.15)`; e.currentTarget.style.background = `rgba(${spiceRgb},0.06)`; }}
-                    >
-                      <div className="text-3xl md:text-4xl font-bold text-white" style={{ fontFamily: "'Noto Serif SC', serif" }}>{opt.hanzi}</div>
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center" style={{ animation: 'fadeInUp 0.2s ease-out' }}>
-                  {/* Show correct answer large */}
-                  <div className="text-4xl font-bold mb-1" style={{ fontFamily: "'Noto Serif SC', serif", color: `rgb(${spiceRgb})`, textShadow: `0 0 20px rgba(${spiceRgb},0.3)` }}>{exercise.targetWord.hanzi}</div>
-                  <div className="text-sm mb-3" style={{ color: `rgba(${spiceRgb},0.7)` }}>{exercise.targetWord.pinyin} — {exercise.targetWord.english}</div>
-                  {/* Show the options with correct/wrong highlighting */}
-                  <div className="grid grid-cols-2 gap-2 px-6 mb-4 max-w-xs mx-auto">
-                    {exercise.options.map((opt, i) => {
-                      const isCorrect = i === exercise.correctIdx;
-                      return (
-                        <div key={i} className="rounded-xl py-2 px-2 text-center" style={{
-                          background: isCorrect ? 'rgba(52,211,153,0.12)' : 'rgba(255,255,255,0.03)',
-                          border: isCorrect ? '1px solid rgba(52,211,153,0.4)' : '1px solid rgba(255,255,255,0.06)',
-                        }}>
-                          <div className="text-xl font-bold" style={{ fontFamily: "'Noto Serif SC', serif", color: isCorrect ? '#34d399' : '#78716c' }}>{opt.hanzi}</div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                  {sentenceFeedback === 'correct' ? (
-                    <div className="text-emerald-400 text-xl font-black mb-5" style={{ textShadow: '0 0 20px rgba(52,211,153,0.3)' }}>✓ Correct!</div>
-                  ) : (
-                    <div className="text-red-400 text-base font-bold mb-5">✗ The correct one was: <span className="text-emerald-400">{exercise.targetWord.hanzi}</span></div>
-                  )}
-                  {nextBtn}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* No exercises edge case */}
-          {!forgeCheckpoint && !exercise && (
-            <div className="text-center">
-              <div className="text-stone-500 text-base mb-4">No exercises available</div>
-              <button onClick={finishSentenceForge} className="px-6 py-3 rounded-xl text-sm" style={{ background: `rgba(${spiceRgb},0.15)`, color: `rgb(${spiceRgb})` }}>Continue</button>
-            </div>
-          )}
-        </div>
-
-        {/* Score footer — glass strip with streak fire + fly-up */}
-        <div className="relative z-10 px-4 md:px-6 py-3 shrink-0">
-          <div className="relative flex items-center justify-center gap-4 rounded-full px-5 py-2 mx-auto w-fit" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.06)' }}>
-            <span className="text-emerald-400/70 text-xs md:text-sm font-medium">{sentenceResults.filter(r => r.correct).length} ✓</span>
-            <span className="text-red-400/50 text-xs md:text-sm font-medium">{sentenceResults.filter(r => !r.correct).length} ✗</span>
-            {sentenceStats.streak > 1 && (
-              <span className="text-xs md:text-sm font-bold" style={{ color: `rgb(${spiceRgb})` }}>
-                {sentenceStats.streak >= 8 ? '🔥🔥🔥' : sentenceStats.streak >= 5 ? '🔥🔥' : '🔥'} {sentenceStats.streak}
-              </span>
-            )}
-            {/* +1 fly-up animation */}
-            {forgeFlyUp && (
-              <span key={forgeFlyUp} className="absolute -top-2 left-1/2 -translate-x-1/2 text-emerald-400 text-sm font-black pointer-events-none" style={{ animation: 'forgeFlyUp 0.8s ease-out forwards' }}>+1</span>
-            )}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // ============================================================
-  // GAME OVER
-  // ============================================================
-  if (gameState === 'gameover') {
-    const endlessWave = sRef.current?.endlessWave || 0;
-    return (
-      <div className={`${landscapeContainer} bg-gradient-to-b from-red-900 to-red-950 flex flex-col items-center justify-center p-2 md:p-4`} style={{ ...landscapeStyle, animation: 'screenFadeIn 0.8s ease-out', paddingTop: 'calc(8px + env(safe-area-inset-top, 0px))', paddingRight: 'calc(8px + env(safe-area-inset-right, 0px))', paddingBottom: 'calc(8px + env(safe-area-inset-bottom, 0px))', paddingLeft: 'calc(8px + env(safe-area-inset-left, 0px))' }}>
-        <h2 className="text-2xl md:text-4xl font-bold text-red-400 mb-2 md:mb-4" style={{ animation: 'fadeInUp 0.6s ease-out 0.3s both' }}>Game Over</h2>
-        <p className="text-red-200 mb-1 md:mb-2 text-sm md:text-base">{isEndless ? `Wave ${endlessWave}` : `Stage ${stageNum}`}</p>
-        <p className="text-red-300 mb-4 md:mb-6 text-sm md:text-base">{isEndless ? `Enemies defeated: ${sRef.current?.enemiesKilled || 0}` : `Words collected: ${sRef.current?.collected?.length || 0}`}</p>
-        <div className="flex gap-2 md:gap-4">
-          <button
-            onClick={() => {
-              if (isEndless) {
-                // Restart endless from wave 1
-                const skills = selectStageSkills(ALL_VOCAB, srsMap, stageNum, hskLevels);
-                setStageSkills(skills);
-                setGameState('skillSelect');
-              } else {
-                saveGame(stageNum, srsMap);
-                const skills = selectStageSkills(ALL_VOCAB, srsMap, stageNum, hskLevels);
-                setStageSkills(skills);
-                setGameState('skillSelect');
-              }
-            }}
-            className="px-4 md:px-6 py-2 md:py-3 bg-red-600 text-white font-bold rounded-lg hover:bg-red-500 text-sm md:text-base min-h-[44px]"
-          >
-            Retry
-          </button>
-          <button onClick={() => { if (!isEndless) saveGame(stageNum, srsMap); setIsEndless(false); setGameState('menu'); }} className="px-4 md:px-6 py-2 md:py-3 bg-stone-600 text-white font-bold rounded-lg hover:bg-stone-500 text-sm md:text-base min-h-[44px]">
-            Menu
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  // ============================================================
-  // PLAYING
-  // ============================================================
-
-  // Desktop: full-viewport layout with canvas centered + HTML skill bar below
-  if (!isMobile) {
-    return (
-      <div ref={containerRef} className="w-screen h-[100dvh] flex flex-col overflow-hidden" style={{ touchAction: 'none', background: '#1a1a2e' }}>
-        {/* Centering wrapper — fills all space above skill bar */}
-        <div className="flex-1 min-h-0 flex items-center justify-center overflow-hidden">
-        {/* Canvas wrapper — fills available space, maintains 16:9 aspect ratio via ResizeObserver */}
-        <div ref={canvasWrapperRef} className="relative overflow-hidden" style={{ aspectRatio: `${BASE_W} / ${BASE_H}`, maxWidth: '100%', maxHeight: '100%' }}>
-          <canvas ref={canvasRef} className="w-full h-full block" style={{ touchAction: 'none' }} tabIndex={0} onClick={() => {
-            tryFullscreen();
-            const s = sRef.current;
-            if (s && s.stageIntro) { s.stageIntro = false; s.stageIntroFade = 30; }
-          }} />
-
-          {/* Desktop: Mic button + hint (visible, top-right under HUD) */}
-          <div className="absolute z-30 flex items-center gap-2 pointer-events-auto" style={{ top: '60px', right: '12px' }}>
-            <button
-              className={`w-10 h-10 rounded-full flex items-center justify-center border-2 text-lg transition-all ${voiceHeld ? 'bg-green-700/80 border-green-400/60 animate-pulse' : 'bg-black/50 border-white/20 hover:bg-black/70 hover:border-white/40'}`}
-              onMouseDown={(e) => { e.preventDefault(); startVoiceRecognition(); playSound('scroll_collect'); }}
-              onMouseUp={(e) => { e.preventDefault(); stopVoiceRecognition(); }}
-              onMouseLeave={() => { if (voiceHeld) stopVoiceRecognition(); }}
-              title="Hold to speak (or press V)"
-            >🎤</button>
-            <span className="text-stone-500 text-[10px] select-none pointer-events-none">[V]</span>
-          </div>
-
-          {/* Unified notification stack — top-left under HP bar */}
-          {(scrollBanners.length > 0 || dialogueCapture) && (
-            <div className="absolute flex flex-col gap-0.5 pointer-events-none z-20" style={{ left: '8px', top: '50px' }}>
-              {scrollBanners.map((banner) => {
-                const isNew = banner.isNew;
-                const accent = isNew ? 'border-green-500' : 'border-blue-500';
-                const highlight = isNew ? 'text-green-400' : 'text-blue-400';
-                let exSentence = null;
-                if (isNew) {
-                  const sents = (EXAMPLE_SENTENCES[banner.id] || []).filter(s => s.zh.includes(banner.hanzi));
-                  const preferred = sents.filter(s => {
-                    const hits = (s.zh.match(new RegExp(banner.hanzi, 'g')) || []).length;
-                    return hits === 1 && s.zh.length <= 12;
-                  });
-                  exSentence = (preferred.length > 0 ? preferred : sents).sort((a, b) => a.zh.length - b.zh.length)[0] || null;
-                }
-                return (
-                  <div key={banner.id} className={`bg-black/80 ${accent} rounded px-2 py-1 flex flex-col`} style={{ width: 200, animation: 'fadeInUp 0.2s ease-out', borderLeftWidth: '3px', borderLeftStyle: 'solid' }}>
-                    <div className="flex items-center gap-2">
-                      <span className={`text-white font-bold shrink-0 ${banner.hanzi.length <= 2 ? 'text-base' : 'text-sm'}`}>{banner.hanzi}</span>
-                      <div className="min-w-0">
-                        <div className="flex items-baseline gap-1">
-                          <span className={`${highlight} font-bold text-[10px]`}>{banner.pinyin}</span>
-                          <span className={`${highlight} uppercase opacity-50 text-[7px]`}>{isNew ? 'NEW' : 'REVIEW'}</span>
-                        </div>
-                        <p className="text-stone-400 truncate text-[8px]">{banner.english}</p>
-                      </div>
-                    </div>
-                    {exSentence && (
-                      <div style={{ borderTop: '1px solid rgba(200,170,100,0.15)', marginTop: '3px', paddingTop: '3px' }}>
-                        <p className="text-amber-100/60 truncate text-[9px]" style={{ fontFamily: '"Noto Serif SC", serif' }}>{exSentence.zh}</p>
-                        <p className="text-stone-500 truncate text-[7px]">{exSentence.py}</p>
-                        <p className="text-stone-600 truncate text-[7px]">{exSentence.en}</p>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-              {dialogueCapture && (
-                <div key={dialogueCapture.key} className="bg-black/80 border-amber-500 rounded px-2 py-1" style={{ width: 200, animation: 'fadeInUp 0.2s ease-out', borderLeftWidth: '3px', borderLeftStyle: 'solid' }}>
-                  <div className="text-white font-bold leading-snug text-sm">{dialogueCapture.hanzi}</div>
-                  <div className="text-amber-400 text-[10px] font-medium">{dialogueCapture.pinyin}</div>
-                  <div className="text-stone-300 text-[8px]">{dialogueCapture.english}</div>
-                  <div className="text-amber-600 text-[7px] mt-0.5">📜 Battle Cry captured!</div>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-        </div>{/* /centering wrapper */}
-
-        {/* ===== DESKTOP SKILL BAR (HTML below canvas) ===== */}
-        <div className="shrink-0 flex items-center justify-center gap-3 lg:gap-4 py-2 px-4" style={{ background: 'rgba(245,240,230,0.06)', borderTop: '1px solid rgba(200,170,120,0.15)' }}>
-          {stageSkills.map((skill, i) => {
-            const s = sRef.current;
-            const isCharging = chargingSkillIdx === i;
-            const onCooldown = s && s.skills[i] && s.skills[i].cooldown > 0;
-            const duringIntro = s && s.stageIntro;
-            const elem = skill.element;
-            const skillLabel = s?.isReverseStage ? skill.vocab.hanzi : skill.vocab.pinyin;
-            const fontFamily = s?.isReverseStage ? '"Noto Serif SC", serif' : 'sans-serif';
-            return (
-              <button
-                key={i}
-                className="relative flex items-center gap-2.5 rounded-lg transition-all select-none"
-                style={{
-                  padding: '8px 18px',
-                  background: onCooldown ? 'rgba(50,50,60,0.6)' : (isCharging ? `${elem.color}30` : 'rgba(30,25,20,0.8)'),
-                  border: `2px solid ${onCooldown ? 'rgba(100,100,110,0.3)' : (isCharging ? elem.color : `${elem.color}60`)}`,
-                  boxShadow: isCharging ? `0 0 20px ${elem.color}40, inset 0 0 12px ${elem.color}15` : 'none',
-                  opacity: duringIntro ? 0.3 : (onCooldown ? 0.35 : 1),
-                  cursor: 'default',
-                  minWidth: '140px',
-                }}
-                onMouseDown={() => {
-                  const s2 = sRef.current;
-                  if (!s2 || s2.stageComplete) return;
-                  if (s2.masterEncounter && s2.masterEncounter.phase === 'testing') {
-                    s2.masterSkillPressed = i;
-                    return;
-                  }
-                  if (s2.skills[i] && s2.skills[i].cooldown <= 0 && s2.chargingSkill === null) {
-                    s2.chargingSkill = i;
-                    s2.chargeStart = Date.now();
-                    s2.chargeLevel = 0;
-                    setChargingSkillIdx(i);
-                  }
-                }}
-                onMouseUp={() => {
-                  const s2 = sRef.current;
-                  if (!s2 || s2.stageComplete || s2.masterEncounter) return;
-                  if (s2.chargingSkill === i && s2.skills[i]) {
-                    const sk = s2.skills[i];
-                    const chargeTime = Date.now() - s2.chargeStart;
-                    let chargeLevel = 1, size = 1, damage = 2, speed = 8;
-                    if (chargeTime > 600) { chargeLevel = 3; size = 2.0; damage = 6; speed = 10; }
-                    else if (chargeTime > 200) { chargeLevel = 2; size = 1.4; damage = 4; speed = 9; }
-                    const newProjs = spawnElementSkill(s2, sk, i, chargeLevel, size, damage, speed, _handleEnemyKillRef);
-                    newProjs.forEach(p => s2.skillProjectiles.push(p));
-                    const baseCd = s2.skills[i].baseCooldown || SKILL_COOLDOWN;
-                    s2.skills[i].cooldown = baseCd + (chargeLevel - 1) * 10;
-                    playSound(`skill_${sk.element.id}`);
-                    s2.chargingSkill = null;
-                    s2.chargeStart = 0;
-                    s2.attackTimer = 15;
-                    setChargingSkillIdx(null);
-                  }
-                }}
-              >
-                {/* Key number badge */}
-                <span className="flex items-center justify-center rounded shrink-0 font-bold text-xs"
-                  style={{
-                    width: '22px', height: '22px',
-                    background: onCooldown ? 'rgba(100,100,110,0.4)' : elem.color,
-                    color: '#fff',
-                    fontSize: '12px',
-                    boxShadow: isCharging ? `0 0 8px ${elem.color}` : 'none',
-                  }}
-                >
-                  {i + 1}
-                </span>
-                {/* Skill label */}
-                <span className="font-bold text-sm truncate" style={{
-                  color: onCooldown ? 'rgba(150,150,160,0.5)' : '#f0ece4',
-                  fontFamily,
-                  maxWidth: '100px',
-                  textShadow: isCharging ? `0 0 8px ${elem.color}` : 'none',
-                }}>
-                  {skillLabel}
-                </span>
-                {/* Charge bar */}
-                {isCharging && s?.chargeStart > 0 && (() => {
-                  const chargeTime = Date.now() - s.chargeStart;
-                  const chargeProgress = Math.min(1, chargeTime / 600);
-                  return (
-                    <div className="absolute bottom-0 left-0 right-0 h-1 rounded-b-lg overflow-hidden" style={{ background: 'rgba(0,0,0,0.3)' }}>
-                      <div className="h-full transition-none" style={{ width: `${chargeProgress * 100}%`, background: chargeProgress >= 1 ? '#ffdd00' : elem.color }} />
-                    </div>
-                  );
-                })()}
-                {/* Cooldown overlay */}
-                {onCooldown && (
-                  <div className="absolute inset-0 rounded-lg" style={{ background: 'rgba(20,20,30,0.5)' }} />
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    );
-  }
-
-  // Mobile: original layout
-  return (
-    <div ref={containerRef} className={`${landscapeContainer} relative overflow-hidden`} style={{ ...landscapeStyle, touchAction: 'none', background: '#2a3a5c' }}>
-      <canvas ref={canvasRef} className="w-full h-full block" style={{ touchAction: 'none' }} tabIndex={0} onClick={() => {
-        tryFullscreen();
-        const s = sRef.current;
-        if (s && s.stageIntro) { s.stageIntro = false; s.stageIntroFade = 30; }
-      }} />
-
-      {/* Mobile Touch Controls */}
-      {isMobile && (
-        <div className="absolute inset-0 pointer-events-none z-30">
-          {/* Left half: invisible joystick zone (movement + jump) */}
-          <div
-            className="absolute top-0 w-1/2 h-full pointer-events-auto"
-            style={{ left: 'env(safe-area-inset-left, 0px)' }}
-            onTouchStart={(e) => {
-              e.preventDefault();
-              tryFullscreen();
-              const touch = e.touches[0];
-              // Always initialize the joystick on touchstart so the move gesture works
-              // even when it simultaneously dismisses the stage intro.
-              // (Previously an early return here left active=false, causing dead movement
-              // until the player lifted and re-touched.)
-              joystickRef.current.active = true;
-              joystickRef.current.startX = touch.clientX;
-              joystickRef.current.startY = touch.clientY;
-              joystickRef.current.currentX = touch.clientX;
-              joystickRef.current.currentY = touch.clientY;
-              joystickRef.current.jumpTriggered = false;
-              // Dismiss stage intro (no early return — joystick is already initialized above)
-              const s = sRef.current;
-              if (s && s.stageIntro) { s.stageIntro = false; s.stageIntroFade = 30; }
-            }}
-            onTouchMove={(e) => {
-              e.preventDefault();
-              if (!joystickRef.current.active) return;
-              const touch = e.touches[0];
-              joystickRef.current.currentX = touch.clientX;
-              joystickRef.current.currentY = touch.clientY;
-              const dx = touch.clientX - joystickRef.current.startX;
-              const dy = touch.clientY - joystickRef.current.startY;
-              const deadzone = 12;
-              // Horizontal movement
-              touchRef.current.left = dx < -deadzone;
-              touchRef.current.right = dx > deadzone;
-              // Swipe up = jump (only trigger once per swipe)
-              if (dy < -30 && !joystickRef.current.jumpTriggered) {
-                joystickRef.current.jumpTriggered = true;
-                handleTouchStart('jump');
-                setTimeout(() => handleTouchEnd('jump'), 100);
-              }
-            }}
-            onTouchEnd={(e) => {
-              e.preventDefault();
-              joystickRef.current.active = false;
-              joystickRef.current.jumpTriggered = false;
-              touchRef.current.left = false;
-              touchRef.current.right = false;
-            }}
-            onTouchCancel={(e) => {
-              e.preventDefault();
-              joystickRef.current.active = false;
-              joystickRef.current.jumpTriggered = false;
-              touchRef.current.left = false;
-              touchRef.current.right = false;
-            }}
-          />
-
-          {/* Right side: Attack + Skill buttons */}
-          <div className="absolute pointer-events-auto flex flex-col items-end gap-2" style={{ right: `calc(${isTablet ? '16px' : '8px'} + env(safe-area-inset-right, 0px))`, bottom: `calc(${isTablet ? '16px' : '8px'} + env(safe-area-inset-bottom, 0px))` }}>
-            {/* Skill buttons (2x2 grid) */}
-            <div className={`grid grid-cols-2 ${isTablet ? 'gap-3' : 'gap-1.5'}`}>
-              {stageSkills.map((skill, i) => {
-                const isCharging = chargingSkillIdx === i;
-                const s = sRef.current;
-                const onCooldown = s && s.skills[i] && s.skills[i].cooldown > 0;
-                const duringIntro = s && s.stageIntro;
-                const btnSize = isTablet ? 88 : 60;
-                return (
-                  <div key={i} className="relative" style={{ width: btnSize, height: btnSize }}>
-                    <div
-                      role="button"
-                      className="w-full h-full rounded-xl flex items-center justify-center border-2"
-                      style={{
-                        background: onCooldown ? '#333' : (isCharging ? `${skill.element.color}ee` : `${skill.element.color}cc`),
-                        borderColor: onCooldown ? '#555' : (isCharging ? '#fff' : skill.element.color),
-                        borderWidth: isCharging ? '3px' : '2px',
-                        boxShadow: isCharging ? `0 0 24px ${skill.element.color}, 0 0 8px ${skill.element.color}, inset 0 0 12px rgba(255,255,255,0.2)` : 'none',
-                        opacity: duringIntro ? 0.3 : (onCooldown ? 0.4 : 1),
-                        padding: '1px',
-                        animation: isCharging ? 'chargeGlow 0.4s ease-in-out infinite, chargeReady 0.5s ease-in-out infinite 0.6s' : 'none',
-                        touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none',
-                      }}
-                      onTouchStart={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchStart(`skill${i}`); }}
-                      onTouchEnd={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchEnd(`skill${i}`); }}
-                      onTouchCancel={(e) => { e.preventDefault(); e.stopPropagation(); handleTouchEnd(`skill${i}`); }}
-                      onContextMenu={(e) => e.preventDefault()}
-                    >
-                      <span style={{ color: '#fff', fontSize: sRef.current?.isReverseStage ? (isTablet ? '22px' : '13px') : (isTablet ? '17px' : '11px'), lineHeight: 1.1, fontWeight: 'bold', textAlign: 'center', wordBreak: 'break-word', maxWidth: isTablet ? '78px' : '54px', overflow: 'visible', userSelect: 'none', WebkitUserSelect: 'none', pointerEvents: 'none', fontFamily: sRef.current?.isReverseStage ? '"Noto Serif SC", serif' : undefined }}>{sRef.current?.isReverseStage ? skill.vocab.hanzi : skill.vocab.pinyin}</span>
-                    </div>
-                    {/* Charge ring indicator — CSS animated from 0 to full over 600ms */}
-                    {isCharging && (
-                      <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 60 60">
-                        <circle
-                          cx="30" cy="30" r="27"
-                          fill="none"
-                          stroke="#fff"
-                          strokeWidth="3"
-                          strokeDasharray="170"
-                          strokeDashoffset="170"
-                          strokeLinecap="round"
-                          opacity="0.9"
-                          style={{ animation: 'chargeRing 0.6s linear forwards' }}
-                        />
-                      </svg>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Voice push-to-talk button (right side, below HUD bar) — hold to speak */}
-          <button
-            className={`absolute pointer-events-auto rounded-full flex items-center justify-center border-2 ${voiceHeld ? 'bg-green-700/80 border-green-400/60 animate-pulse' : 'bg-black/60 border-white/20'}`}
-            style={{ width: isTablet ? 56 : 44, height: isTablet ? 56 : 44, top: `${hudCssBottom}px`, right: `calc(${isTablet ? '16px' : '8px'} + env(safe-area-inset-right, 0px))`, padding: 0, fontSize: isTablet ? '24px' : '20px', lineHeight: 1, userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}
-            onTouchStart={(e) => { e.preventDefault(); startVoiceRecognition(); playSound('scroll_collect'); }}
-            onTouchEnd={(e) => { e.preventDefault(); stopVoiceRecognition(); }}
-            onTouchCancel={(e) => { e.preventDefault(); stopVoiceRecognition(); }}
-            onContextMenu={(e) => e.preventDefault()}
-          >
-            🎤
-          </button>
-        </div>
-      )}
-
-      {/* Desktop mic is now in the desktop-specific PLAYING return above */}
-
-      {/* Unified notification stack — top-left under HP bar */}
-      {(scrollBanners.length > 0 || dialogueCapture) && (
-        <div className="absolute flex flex-col gap-0.5 pointer-events-none z-20" style={{ left: `calc(${isTablet ? '16px' : '8px'} + env(safe-area-inset-left, 0px))`, top: `${hudCssBottom}px` }}>
-          {scrollBanners.map((banner) => {
-            const isNew = banner.isNew;
-            const accent = isNew ? 'border-green-500' : 'border-blue-500';
-            const highlight = isNew ? 'text-green-400' : 'text-blue-400';
-            // Pick best example sentence for first-encounter words
-            let exSentence = null;
-            if (isNew) {
-              const sents = (EXAMPLE_SENTENCES[banner.id] || []).filter(s => s.zh.includes(banner.hanzi));
-              const preferred = sents.filter(s => {
-                const hits = (s.zh.match(new RegExp(banner.hanzi, 'g')) || []).length;
-                return hits === 1 && s.zh.length <= 12;
-              });
-              exSentence = (preferred.length > 0 ? preferred : sents).sort((a, b) => a.zh.length - b.zh.length)[0] || null;
-            }
-            return (
-              <div key={banner.id} className={`bg-black/80 ${accent} rounded px-2 py-1 flex flex-col`} style={{ width: isTablet ? 260 : 180, animation: 'fadeInUp 0.2s ease-out', borderLeftWidth: '3px', borderLeftStyle: 'solid' }}>
-                <div className="flex items-center gap-2">
-                  <span className={`text-white font-bold shrink-0 ${banner.hanzi.length <= 2 ? (isTablet ? 'text-xl' : 'text-base') : (isTablet ? 'text-lg' : 'text-sm')}`}>{banner.hanzi}</span>
-                  <div className="min-w-0">
-                    <div className="flex items-baseline gap-1">
-                      <span className={`${highlight} font-bold ${isTablet ? 'text-xs' : 'text-[10px]'}`}>{banner.pinyin}</span>
-                      <span className={`${highlight} uppercase opacity-50 ${isTablet ? 'text-[9px]' : 'text-[7px]'}`}>{isNew ? 'NEW' : 'REVIEW'}</span>
-                    </div>
-                    <p className={`text-stone-400 truncate ${isTablet ? 'text-[10px]' : 'text-[8px]'}`}>{banner.english}</p>
-                  </div>
-                </div>
-                {exSentence && (
-                  <div style={{ borderTop: '1px solid rgba(200,170,100,0.15)', marginTop: '3px', paddingTop: '3px' }}>
-                    <p className={`text-amber-100/60 truncate ${isTablet ? 'text-[10px]' : 'text-[9px]'}`} style={{ fontFamily: '"Noto Serif SC", serif' }}>{exSentence.zh}</p>
-                    <p className={`text-stone-500 truncate ${isTablet ? 'text-[9px]' : 'text-[7px]'}`}>{exSentence.py}</p>
-                    <p className={`text-stone-600 truncate ${isTablet ? 'text-[8px]' : 'text-[7px]'}`}>{exSentence.en}</p>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-          {dialogueCapture && (
-            <div key={dialogueCapture.key} className="bg-black/80 border-amber-500 rounded px-2 py-1" style={{ width: isTablet ? 260 : 180, animation: 'fadeInUp 0.2s ease-out', borderLeftWidth: '3px', borderLeftStyle: 'solid' }}>
-              <div className={`text-white font-bold leading-snug ${isTablet ? 'text-lg' : 'text-sm'}`}>{dialogueCapture.hanzi}</div>
-              <div className="flex items-baseline gap-1">
-                <span className={`text-amber-400 font-bold ${isTablet ? 'text-xs' : 'text-[10px]'}`}>{dialogueCapture.pinyin}</span>
-                {dialogueCapture.isNew && <span className={`text-amber-400 uppercase opacity-50 ${isTablet ? 'text-[9px]' : 'text-[7px]'}`}>NEW</span>}
-              </div>
-              <div className={`text-stone-400 ${isTablet ? 'text-[10px]' : 'text-[8px]'}`}>{dialogueCapture.english}</div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Wave 1: Passive radical intro card — top-right, 3s, fades out */}
-      {radicalCard && (() => {
-        const { def, examples, triggerChar } = radicalCard;
-        const radical = def.form || def.hz;
-        return (
-          <div
-            key={radicalCard.id}
-            className="absolute pointer-events-none z-20 flex flex-col"
-            style={{
-              right: `calc(${isTablet ? '16px' : '8px'} + env(safe-area-inset-right, 0px))`,
-              top: `${hudCssBottom}px`,
-              width: isTablet ? 200 : 160,
-              background: 'rgba(10,8,4,0.88)',
-              border: '1px solid rgba(180,140,60,0.35)',
-              borderLeft: '3px solid rgba(180,140,60,0.7)',
-              borderRadius: '6px',
-              padding: isTablet ? '8px 10px' : '6px 8px',
-              animation: 'fadeInUp 0.25s ease-out',
-            }}
-          >
-            {/* Header row: label + radical symbol */}
-            <div className="flex items-center justify-between mb-1">
-              <span style={{ color: 'rgba(180,140,60,0.7)', fontSize: isTablet ? '8px' : '7px', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
-                Component
-              </span>
-              <span
-                style={{
-                  fontFamily: "'Noto Serif SC', serif",
-                  fontSize: isTablet ? '22px' : '18px',
-                  color: '#d9a94e',
-                  lineHeight: 1,
-                }}
-              >
-                {radical}
-              </span>
-            </div>
-
-            {/* Meaning */}
-            <p style={{ color: '#e5d5b0', fontSize: isTablet ? '11px' : '10px', fontWeight: 600, margin: 0, lineHeight: 1.3 }}>
-              {def.meaning}
-            </p>
-
-            {/* Mnemonic */}
-            <p style={{ color: 'rgba(200,185,155,0.55)', fontSize: isTablet ? '9px' : '8px', marginTop: '3px', lineHeight: 1.35 }}>
-              {def.mnemonic}
-            </p>
-
-            {/* Example characters */}
-            {examples.length > 0 && (
-              <div style={{ borderTop: '1px solid rgba(180,140,60,0.15)', marginTop: '5px', paddingTop: '4px' }}>
-                <p style={{ color: 'rgba(180,140,60,0.5)', fontSize: isTablet ? '7px' : '6px', letterSpacing: '0.05em', textTransform: 'uppercase', marginBottom: '3px' }}>
-                  Also in
-                </p>
-                <div className="flex gap-2">
-                  {/* The trigger char itself */}
-                  <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: isTablet ? '16px' : '14px', color: '#10b981' }}>
-                    {triggerChar}
-                  </span>
-                  {examples.map(ch => (
-                    <span key={ch} style={{ fontFamily: "'Noto Serif SC', serif", fontSize: isTablet ? '16px' : '14px', color: '#9ca3af' }}>
-                      {ch}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        );
-      })()}
-
-      {/* Endless mode wave transition overlay */}
-      {waveTransition && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center z-50 pointer-events-none" style={{ background: 'rgba(0,0,0,0.6)' }}>
-          <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
-            <div className="rounded-full bg-purple-500/40" style={{ width: '120px', height: '120px', animation: 'wavePulse 1.2s ease-out forwards' }} />
-          </div>
-          <div className="absolute inset-0 flex items-center justify-center overflow-hidden" style={{ animationDelay: '0.3s' }}>
-            <div className="rounded-full bg-purple-400/30" style={{ width: '120px', height: '120px', animation: 'wavePulse 1.2s ease-out 0.3s forwards' }} />
-          </div>
-          <h2 className="text-3xl md:text-5xl font-bold text-purple-300 z-10" style={{ textShadow: '0 0 30px rgba(168,85,247,0.8)', animation: 'fadeInUp 0.4s ease-out' }}>
-            Wave {waveTransition.wave}
-          </h2>
-          <p className="text-purple-200 text-sm mt-2 z-10" style={{ animation: 'fadeInUp 0.4s ease-out 0.2s both' }}>New skills incoming...</p>
-        </div>
-      )}
-
-      {/* Tutorial hint overlay — top center */}
-      {tutorialHint && (
-        <div className="absolute inset-x-0 flex justify-center pointer-events-none z-40" style={{ top: '12%' }}>
-          <div
-            className="px-4 py-2 rounded-lg text-center max-w-xs"
-            style={{
-              background: 'rgba(0,0,0,0.8)',
-              border: '1px solid rgba(200,160,80,0.3)',
-              animation: 'fadeInUp 0.4s ease-out',
-            }}
-          >
-            <p style={{ color: '#d4c4a0', fontSize: '12px', lineHeight: '1.5', letterSpacing: '0.02em' }}>
-              {tutorialHint}
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* UI fade overlay — synced to screenFade via ref for zero re-renders */}
-      <div ref={uiFadeRef} className="absolute inset-0 pointer-events-none z-[60]" style={{ background: '#000', opacity: 0 }} />
-
-      {/* Save error toast */}
-      {saveWarning && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[100] bg-red-900/90 text-red-200 text-xs px-4 py-2 rounded-lg border border-red-700/50 shadow-lg" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
-          ⚠ {saveWarning}
-        </div>
-      )}
-    </div>
-  );
+  // Fallback
+  return null;
 }

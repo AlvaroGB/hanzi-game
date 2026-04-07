@@ -4,23 +4,10 @@
 
 // ── Music assets ──
 import musicMenuStudy from '../assets/music/menu-study.mp3';
-import musicGameplay from '../assets/music/gameplay.mp3';
-import musicGameover from '../assets/music/gameover.mp3';
 // ── SFX assets ──
-import sfxJump from '../assets/sfx/jump.mp3';
 import sfxCollect from '../assets/sfx/collect.mp3';
-import sfxHit from '../assets/sfx/hit.mp3';
 import sfxVictory from '../assets/sfx/victory.mp3';
 import sfxDamage from '../assets/sfx/damage.mp3';
-import sfxGameover from '../assets/sfx/gameover.mp3';
-import sfxSkillFire from '../assets/sfx/skill_fire.mp3';
-import sfxSkillIce from '../assets/sfx/skill_ice.mp3';
-import sfxSkillLightning from '../assets/sfx/skill_lightning.mp3';
-import sfxSkillStone from '../assets/sfx/skill_stone.mp3';
-import sfxShieldBreak from '../assets/sfx/shield_break.mp3';
-import sfxShieldDeflect from '../assets/sfx/shield_deflect.mp3';
-import sfxEnemyAttack from '../assets/sfx/enemy_attack.mp3';
-import sfxKunaiThrow from '../assets/sfx/kunai_throw.mp3';
 import sfxHeal from '../assets/sfx/heal.mp3';
 // ── Ambient environmental loops ──
 import ambientWind from '../assets/ambient/wind.mp3';
@@ -43,12 +30,7 @@ const getAudioCtx = () => {
 // SFX BUFFER SYSTEM — pre-generated MP3s decoded into AudioBuffers
 // ============================================================
 const SFX_URLS = {
-  jump: sfxJump, collect: sfxCollect, hit: sfxHit, victory: sfxVictory,
-  damage: sfxDamage, gameover: sfxGameover, skill_fire: sfxSkillFire,
-  skill_ice: sfxSkillIce, skill_lightning: sfxSkillLightning,
-  skill_stone: sfxSkillStone, shield_break: sfxShieldBreak,
-  shield_deflect: sfxShieldDeflect, enemy_attack: sfxEnemyAttack,
-  kunai_throw: sfxKunaiThrow, heal: sfxHeal,
+  collect: sfxCollect, victory: sfxVictory, damage: sfxDamage, heal: sfxHeal,
 };
 const _sfxBuffers = new Map();
 let _sfxLoaded = false;
@@ -78,23 +60,11 @@ const MUSIC_TRACKS = {
   'menu-study-2': { file: '/audio/music/menu-study-2.mp3', loop: true, pool: 'menu' },
   'menu-study-3': { file: '/audio/music/menu-study-3.mp3', loop: true, pool: 'menu' },
   'menu-study-4': { file: '/audio/music/menu-study-4.mp3', loop: true, pool: 'menu' },
-  // Gameplay pool (action, looping)
-  'gameplay':   { file: musicGameplay,                   loop: true, pool: 'gameplay' },
-  'gameplay-2': { file: '/audio/music/gameplay-2.mp3', loop: true, pool: 'gameplay' },
-  'gameplay-3': { file: '/audio/music/gameplay-3.mp3', loop: true, pool: 'gameplay' },
-  'gameplay-4': { file: '/audio/music/gameplay-4.mp3', loop: true, pool: 'gameplay' },
-  'gameplay-5': { file: '/audio/music/gameplay-5.mp3', loop: true, pool: 'gameplay' },
-  // Special one-shot tracks
-  'gameover': { file: musicGameover,                 loop: false, pool: 'gameover' },
-  'victory':  { file: '/audio/music/victory.mp3',  loop: false, pool: 'victory' },
-  'master':   { file: '/audio/music/master.mp3',   loop: false, pool: 'master' },
 };
 
 const STATE_TO_POOL = {
-  menu: 'menu', hskSelect: 'menu', intro: 'menu', skillSelect: 'menu',
-  review: 'menu', vocabulary: 'menu', stats: 'menu', voiceChat: 'menu', forgeSpiceSelect: 'menu', visions: 'menu',
-  playing: 'gameplay',
-  gameover: 'gameover',
+  menu: 'menu', hskSelect: 'menu',
+  review: 'menu', vocabulary: 'menu', stats: 'menu', voiceChat: 'menu', study: 'menu',
 };
 
 // ── Ambient environmental sound definitions ──
@@ -107,8 +77,6 @@ const AMBIENT_TRACKS = {
 const STATE_TO_AMBIENT = {
   menu:        [{ track: 'wind', gain: 0.10 }, { track: 'birds', gain: 0.06 }],
   hskSelect:   [{ track: 'wind', gain: 0.08 }],
-  playing:     [{ track: 'wind', gain: 0.08 }, { track: 'birds', gain: 0.05 }],
-  gameover:    [{ track: 'wind', gain: 0.12 }],
   voiceChat:   [{ track: 'wind', gain: 0.04 }],
 };
 
@@ -239,32 +207,6 @@ const speakChineseFallback = (text) => {
   window.speechSynthesis.speak(utterance);
 };
 
-const speakChineseMaleFallback = (text) => {
-  if (!window.speechSynthesis) return;
-  window.speechSynthesis.cancel();
-
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = 'zh-CN';
-  utterance.rate = 0.75;
-  utterance.pitch = 0.6;
-  utterance.volume = _speechVolScale;
-
-  if (!_voicePoolReady) { buildChineseVoicePool(); _voicePoolReady = true; }
-
-  if (_chineseVoicePool.length > 0) {
-    const maleKeywords = ['male', 'man', 'yun', 'kangkang', 'zhiyu', 'yunyang', 'yunxi', 'yunze'];
-    const maleVoice = _chineseVoicePool.find(v =>
-      maleKeywords.some(k => v.name.toLowerCase().includes(k))
-    );
-    utterance.voice = maleVoice || _chineseVoicePool[_chineseVoicePool.length - 1];
-    utterance.pitch = 0.55 + Math.random() * 0.15;
-    utterance.rate = 0.7 + Math.random() * 0.15;
-  } else {
-    utterance.pitch = 0.6;
-  }
-
-  window.speechSynthesis.speak(utterance);
-};
 
 // ============================================================
 // PROCEDURAL MUSIC ENGINE — MP3 tracks via Web Audio API
