@@ -246,28 +246,14 @@ const speakChineseMale = (text) => {
 // MP3 music track pool — multiple tracks per category for variety
 const MUSIC_TRACKS = {
   // Menu / study pool (gentle ambient, looping)
-  // Existing tracks use Vite asset imports (bundled into dist, never lost)
   'menu-study':   { file: musicMenuStudy,                  loop: true, pool: 'menu' },
   'menu-study-2': { file: '/audio/music/menu-study-2.mp3', loop: true, pool: 'menu' },
   'menu-study-3': { file: '/audio/music/menu-study-3.mp3', loop: true, pool: 'menu' },
   'menu-study-4': { file: '/audio/music/menu-study-4.mp3', loop: true, pool: 'menu' },
-  // Gameplay pool (action, looping)
-  'gameplay':   { file: musicGameplay,                   loop: true, pool: 'gameplay' },
-  'gameplay-2': { file: '/audio/music/gameplay-2.mp3', loop: true, pool: 'gameplay' },
-  'gameplay-3': { file: '/audio/music/gameplay-3.mp3', loop: true, pool: 'gameplay' },
-  'gameplay-4': { file: '/audio/music/gameplay-4.mp3', loop: true, pool: 'gameplay' },
-  'gameplay-5': { file: '/audio/music/gameplay-5.mp3', loop: true, pool: 'gameplay' },
-  // Special one-shot tracks
-  'gameover': { file: musicGameover,                 loop: false, pool: 'gameover' },
-  'victory':  { file: '/audio/music/victory.mp3',  loop: false, pool: 'victory' },
-  'master':   { file: '/audio/music/master.mp3',   loop: false, pool: 'master' },
 };
 // Map game states → pool name
 const STATE_TO_POOL = {
-  menu: 'menu', hskSelect: 'menu', intro: 'menu', skillSelect: 'menu',
-  review: 'menu', vocabulary: 'menu', stats: 'menu', voiceChat: 'menu', forgeSpiceSelect: 'menu', visions: 'menu',
-  playing: 'gameplay',
-  gameover: 'gameover',
+  menu: 'menu', hskSelect: 'menu', vocabulary: 'menu', stats: 'menu', voiceChat: 'menu', visions: 'menu', sentenceForge: 'menu',
 };
 
 class MusicEngine {
@@ -622,18 +608,11 @@ const AMBIENT_TRACKS = {
 const STATE_TO_AMBIENT = {
   menu:        [{ track: 'wind', gain: 0.10 }, { track: 'birds', gain: 0.06 }],
   hskSelect:   [{ track: 'wind', gain: 0.08 }],
-  playing:     [{ track: 'wind', gain: 0.08 }, { track: 'birds', gain: 0.05 }],
-  gameover:    [{ track: 'wind', gain: 0.12 }],
   voiceChat:   [{ track: 'wind', gain: 0.04 }],
 };
-// Night theme override — swap birds for night crickets
-const NIGHT_AMBIENT = [{ track: 'wind', gain: 0.06 }, { track: 'night', gain: 0.10 }];
 
 const musicEngine = new MusicEngine();
 
-// ============================================================
-// CHINESE SPEECH RECOGNITION (Web Speech API) - Voice Shield Breaking
-// ============================================================
 // Strip tone marks from pinyin for search matching
 const stripTones = (pinyin) =>
   pinyin.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ü/g, 'v').toLowerCase();
