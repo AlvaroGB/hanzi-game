@@ -6512,6 +6512,14 @@ export default function HanziSamurai() {
                 setTimeout(() => { setStudyNewWordIntro(null); setStudyNewWordIntroFading(false); }, 300);
               }}
             >
+              {/* Back button — accessible even while new-word intro is covering the header */}
+              <button
+                onClick={(e) => { e.stopPropagation(); saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setStudyNewWordIntro(null); setGameState('menu'); }}
+                className="absolute top-3 left-3 z-50 text-stone-500 hover:text-stone-300 transition-colors p-2"
+                style={{ background: 'none', border: 'none', cursor: 'pointer' }}
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
+              </button>
               <style>{`@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }`}</style>
               {/* Ambient glow */}
               <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse 55% 45% at 50% 50%, rgba(100,180,255,0.07) 0%, transparent 70%)' }} />
@@ -6601,6 +6609,14 @@ export default function HanziSamurai() {
                 setTimeout(() => { setStudyDrillIntro(null); setStudyDrillIntroFading(false); }, 300);
               }}
             >
+              {/* Back button — accessible even while drill intro is covering the header */}
+              <button
+                onClick={(e) => { e.stopPropagation(); saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setStudyDrillIntro(null); setGameState('menu'); }}
+                className="absolute top-3 left-3 z-50 text-stone-500 hover:text-stone-300 transition-colors p-2"
+                style={{ background: 'none', border: 'none', cursor: 'pointer' }}
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
+              </button>
               <style>{`@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }`}</style>
               {/* Ambient glow */}
               <div className="absolute inset-0 pointer-events-none" style={{ background: `radial-gradient(ellipse 60% 50% at 50% 50%, ${color}12 0%, transparent 70%)` }} />
