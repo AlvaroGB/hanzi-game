@@ -37,10 +37,10 @@ export default function WordDiscovery({ srsMap, setSrsMap, stageNum, onClose, on
     setSrsMap(prev => {
       const fresh = newMultiSrsEntry();
       const now = Date.now();
-      fresh.recall.lastSeen      = now;
-      fresh.recognition.lastSeen = now;
-      fresh.listening.lastSeen   = now;
-      fresh.lastSeen             = now;
+      fresh.recall.lastSeen    = now;
+      fresh.reading.lastSeen   = now;
+      fresh.listening.lastSeen = now;
+      fresh.lastSeen           = now;
       const next = { ...prev, [word.id]: fresh };
       saveGame(stageNum, next);
       return next;

@@ -4988,7 +4988,7 @@ export default function HanziSamurai() {
         const sessionIds = new Set(studyCards.map(c => c.id));
         const easyPick = ALL_VOCAB
           .filter(v => srsMap[v.id]?.lastSeen > 0 && !sessionIds.has(v.id))
-          .sort((a, b) => (srsMap[b.id]?.recognition?.easeFactor || 0) - (srsMap[a.id]?.recognition?.easeFactor || 0))[0];
+          .sort((a, b) => (srsMap[b.id]?.reading?.easeFactor || 0) - (srsMap[a.id]?.reading?.easeFactor || 0))[0];
         if (easyPick) {
           setStudyCards(prev => [...prev, { ...easyPick, _isRecovery: true }]);
           appendedRecovery = true;
