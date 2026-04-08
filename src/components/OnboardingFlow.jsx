@@ -185,7 +185,7 @@ function Screen4() {
     <div style={s.screen}>
       <h2 style={s.headline}>5 minutes a day.</h2>
       <p style={{ ...s.body, marginTop: 16 }}>
-        That's all it takes. Your first session starts now — discover your first 10 words.
+        That's all it takes. Your first session starts now.
       </p>
     </div>
   );
@@ -255,7 +255,7 @@ export default function OnboardingFlow({ onComplete, srsMap = {} }) {
             onClick={handleComplete}
             style={s.ctaBtn}
           >
-            Start discovering →
+            Begin training →
           </button>
         )}
       </div>

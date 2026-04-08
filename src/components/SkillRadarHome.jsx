@@ -256,7 +256,7 @@ export default function SkillRadarHome({
                     onClick={() => {
                       if (locked) {
                         showLockedFeedback(skill);
-                        onSmartTrain(); // routes to discovery when noWords
+                        onSmartTrain(); // routes to first session when noWords
                       } else {
                         onSkillTrain(skill);
                       }
@@ -377,10 +377,10 @@ export default function SkillRadarHome({
           >
             {noWords ? (
               <>
-                <span style={{ fontSize: '1.15em' }}>🔍</span>{' '}
-                Discover Words
+                <span style={{ fontSize: '1.15em' }}>⚡</span>{' '}
+                Begin Training
                 <div style={{ fontSize: 'clamp(11px, 1.1vw, 14px)', color: 'rgba(245,220,160,0.90)', fontWeight: 400, marginTop: 5, letterSpacing: '0.04em', fontFamily: "'Cinzel', serif" }}>
-                  Start here — learn your first words
+                  Start your first session
                 </div>
               </>
             ) : (

@@ -16,7 +16,6 @@ import { getUserRole, setUserRole } from '../firebase.js';
 import AudioSystem from '../systems/AudioSystem.js';
 import SkillRadarHome from './SkillRadarHome.jsx';
 import OnboardingFlow from './OnboardingFlow.jsx';
-import WordDiscovery from './WordDiscovery.jsx';
 import TeacherDashboard from './TeacherDashboard.jsx';
 import JoinClass from './JoinClass.jsx';
 import StudentPortal from './StudentPortal.jsx';
@@ -61,7 +60,6 @@ export default function MainMenu({
   const savedGame = loadGame();
   const studiedCount = savedGame ? Object.keys(savedGame.srsMap).filter(k => savedGame.srsMap[k]?.lastSeen > 0).length : 0;
   const studiedWords = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
-  const [showDiscovery, setShowDiscovery] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(() => !localStorage.getItem('hanzi_seen_intro'));
 
   // ── Institutional: role + overlay state ──
@@ -498,7 +496,6 @@ export default function MainMenu({
           streak={streak}
           dailyProgress={dailyProgress}
           onSmartTrain={menuAction(() => {
-            if (studiedWords < 10) { setShowDiscovery(true); return; }
             const profile = computeSkillProfile(srsMap);
             const weakest = profile.weakestSkill;
             if (weakest) {
@@ -508,10 +505,9 @@ export default function MainMenu({
             }
           })}
           onSkillTrain={menuAction((skillName) => {
-            if (studiedWords < 10) { setShowDiscovery(true); return; }
             launchFreePractice(skillName);
           })}
-          noWords={studiedWords < 10}
+          noWords={studiedWords < 1}
           onBrowseVocab={menuAction(() => setGameState('vocabulary'))}
           goalMinutes={dailyGoalMinutes}
           userRole={userRole}
@@ -563,19 +559,6 @@ export default function MainMenu({
           srsMap={srsMap}
           onComplete={() => {
             setShowOnboarding(false);
-            setShowDiscovery(true);
-          }}
-        />
-      )}
-
-      {/* Word Discovery overlay — shown when user has < 10 words and taps Smart Train */}
-      {showDiscovery && (
-        <WordDiscovery
-          srsMap={srsMap}
-          setSrsMap={setSrsMap}
-          onClose={() => setShowDiscovery(false)}
-          onStartTraining={() => {
-            setShowDiscovery(false);
             launchStudy(null);
           }}
         />

@@ -880,8 +880,21 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
 // Optional drillData: { nounMW, mwDefs, antonymMap, vocabById, ... } for bonus types.
 export const selectStudyCardsMulti = (allVocab, srsMap, count = 45, preferredSkill = null, drillData = null) => {
   const now = Date.now();
-  const { studied } = _getSrsIndex(allVocab, srsMap);
-  if (studied.length === 0) return { cards: [], recommendedMode: 'activeRecall', skillBreakdown: { recall: 0, reading: 0, listening: 0 } };
+  const { studied, unseenByHsk } = _getSrsIndex(allVocab, srsMap);
+
+  // ── Cold start: no words studied yet → seed first session with HSK 1 words ──
+  if (studied.length === 0) {
+    const hsk1 = unseenByHsk.get(1) || unseenByHsk.get(0) || [];
+    const seed = hsk1.slice(0, Math.min(10, count));
+    if (seed.length === 0) return { cards: [], recommendedMode: 'activeRecall', skillBreakdown: { recall: 0, reading: 0, listening: 0 }, batches: [] };
+    // Build a simple activeRecall batch — the new-word intro overlay will introduce each word
+    return {
+      cards: seed,
+      batches: [{ skill: 'recall', mode: 'activeRecall', cards: seed }],
+      recommendedMode: 'activeRecall',
+      skillBreakdown: { recall: seed.length, reading: 0, listening: 0 },
+    };
+  }
 
   // Per-skill urgency: overdue time + mastery weakness + jitter
   const skillUrgency = (entry, skill) => {
