@@ -957,6 +957,7 @@ export default function HanziSamurai() {
   const studyCardStartRef = useRef(0);  // timestamp when current study card was shown
   const visionsSessionStartRef = useRef(0); // timestamp when session started (for daily minutes tracking)
   const visionsCardStartRef = useRef(0);  // timestamp when current card was shown
+  const visionsAutoPlayRef = useRef(-1);  // index of last card that triggered auto-play in visions listening mode
   const correctStreakRef = useRef(0); // consecutive correct answers for micro-celebration
   const ratingCountRef = useRef(0);
   const [studyResponseMs, setStudyResponseMs] = useState(null); // ms from card shown → flip (for speed indicator)
@@ -1870,7 +1871,7 @@ export default function HanziSamurai() {
         VOCAB_BY_ID={VOCAB_BY_ID}
         EXAMPLE_SENTENCES={EXAMPLE_SENTENCES}
         WORD_BREAKDOWN={WORD_BREAKDOWN}
-        setVisionsIsFreePractice={setVisionsIsFreePractice}
+        setStudyIsFreePractice={setStudyIsFreePractice}
         setSentenceExercises={setSentenceExercises}
         setSentenceIndex={setSentenceIndex}
         setSentenceResults={setSentenceResults}
@@ -4695,7 +4696,7 @@ export default function HanziSamurai() {
               const forgeClose = totalNow >= 40 && totalNow < 50;
               if (visionsJustUnlocked) {
                 const goToVisions = () => {
-                  const smartResult = selectStudyCardsMulti(ALL_VOCAB, srsMap, 20, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar, familyDefs: FAMILY_DEFS });
+                  const smartResult = selectStudyCardsMulti(ALL_VOCAB, srsMap, 20, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: true, tonePairs: getTonePairs(VOCAB_BY_ID), soundConfusionPairs: getSoundConfusionPairs(VOCAB_BY_ID), sandhiUnlocked: true, sandhiPairs: getSandhiPairs(VOCAB_BY_ID), sandhiRules: getSandhiRules(VOCAB_BY_ID), collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar, familyDefs: FAMILY_DEFS });
                   const allBatches = smartResult.batches || [];
                   if (allBatches.length === 0) { setReviewIndex(0); setReviewRatings({}); setReviewRevealed(false); setGameState('study'); return; }
                   const allCards = []; const boundaries = []; let idx = 0;
@@ -4976,7 +4977,7 @@ export default function HanziSamurai() {
       }
 
       // Save on last card so progress survives if user closes before hitting "Back to Menu"
-      if (visionsIndex >= visionsCards.length - 1 && !appendedRecovery) saveGame(stageNum, newMap);
+      if (visionsIndex >= visionsCards.length - 1 && !appendedRecovery) saveGame(newMap);
       if (appendedRecovery || visionsIndex < visionsCards.length - 1) {
         setVisionsTransitioning(true);
         visionsAutoPlayRef.current = -1;
@@ -5104,7 +5105,7 @@ export default function HanziSamurai() {
     // ── MODE SELECT ──
     if (!studyMode) {
       // Smart selection: analyze weakest skills across studied vocab
-      const smartResult = selectStudyCardsMulti(ALL_VOCAB, srsMap, 20, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar, familyDefs: FAMILY_DEFS });
+      const smartResult = selectStudyCardsMulti(ALL_VOCAB, srsMap, 20, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: true, tonePairs: getTonePairs(VOCAB_BY_ID), soundConfusionPairs: getSoundConfusionPairs(VOCAB_BY_ID), sandhiUnlocked: true, sandhiPairs: getSandhiPairs(VOCAB_BY_ID), sandhiRules: getSandhiRules(VOCAB_BY_ID), collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar, familyDefs: FAMILY_DEFS });
       const { recommendedMode, skillBreakdown } = smartResult;
       const studiedCountForGrammar = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
       const smartBatches = injectGrammarBatch(smartResult.batches || [], studiedCountForGrammar);
@@ -5414,7 +5415,7 @@ export default function HanziSamurai() {
                 onClick={() => {
                   if (studySmartMix) {
                     // Re-run full smart selection with batches
-                    const _smartR = selectStudyCardsMulti(ALL_VOCAB, srsMap, 20, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: stageNum > 1, tonePairs: stageNum > 1 ? getTonePairs(VOCAB_BY_ID) : null, soundConfusionPairs: stageNum > 1 ? getSoundConfusionPairs(VOCAB_BY_ID) : null, sandhiUnlocked: stageNum > 3, sandhiPairs: stageNum > 3 ? getSandhiPairs(VOCAB_BY_ID) : null, sandhiRules: stageNum > 3 ? getSandhiRules(VOCAB_BY_ID) : null, collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar, familyDefs: FAMILY_DEFS });
+                    const _smartR = selectStudyCardsMulti(ALL_VOCAB, srsMap, 20, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: true, tonePairs: getTonePairs(VOCAB_BY_ID), soundConfusionPairs: getSoundConfusionPairs(VOCAB_BY_ID), sandhiUnlocked: true, sandhiPairs: getSandhiPairs(VOCAB_BY_ID), sandhiRules: getSandhiRules(VOCAB_BY_ID), collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar, familyDefs: FAMILY_DEFS });
                     const _studiedForG = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
                     const newBatches = injectGrammarBatch(_smartR.batches || [], _studiedForG);
                     if (!newBatches || newBatches.length === 0) return;
@@ -6312,7 +6313,7 @@ export default function HanziSamurai() {
           <div className="shrink-0 relative z-10">
             <div className="px-4 md:px-6 lg:px-8 py-2.5">
               <div className="flex items-center gap-3">
-                <button onClick={() => { saveGame(stageNum, srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setVisionsRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
+                <button onClick={() => { saveGame(srsMap); setVisionsMode(null); setVisionsSmartMix(false); setVisionsBatches(null); setVisionsRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
                 </button>
                 <span className="text-sm md:text-base font-bold tracking-widest uppercase" style={{ fontFamily: "'Cinzel', serif", color: 'rgba(251,191,36,0.7)' }}>记忆 · Long-term Memory</span>

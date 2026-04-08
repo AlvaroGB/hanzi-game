@@ -43,7 +43,7 @@ export default function MainMenu({
   setIsGuest, setGameStats,
   signInWithGoogle, signOutUser, deleteUserData,
   NOUN_MW, MW_DEFS, ANTONYM_MAP, VOCAB_BY_ID, EXAMPLE_SENTENCES, WORD_BREAKDOWN,
-  setVisionsIsFreePractice,
+  setStudyIsFreePractice,
   // ── Forge launch setters ──
   setSentenceExercises, setSentenceIndex, setSentenceResults, setSentenceForgeMode,
   setSentenceAnswer, setSentenceFeedback, setOrderingPlaced,
@@ -124,23 +124,23 @@ export default function MainMenu({
       }
     }
 
-    setVisionsSmartMix(true);
-    setVisionsBatches(boundaries);
-    setVisionsBatchIndex(0);
-    setVisionsMode(boundaries[0].mode);
-    setVisionsCards(allCards);
-    setVisionsIndex(0);
-    setVisionsFlipped(false);
-    setVisionsTransitioning(false);
-    setVisionsResults([]);
-    setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false);
-    setVisionsUnlockAnim(null);
-    setVisionsDrillIntro(null);
-    setVisionsSessionPlan(false);
-    setVisionsIsFreePractice(false);
-    visionsAutoPlayRef.current = -1;
-    visionsCardStartRef.current = Date.now();
-    setGameState('visions');
+    setStudySmartMix(true);
+    setStudyBatches(boundaries);
+    setStudyBatchIndex(0);
+    setStudyMode(boundaries[0].mode);
+    setStudyCards(allCards);
+    setStudyIndex(0);
+    setStudyFlipped(false);
+    setStudyTransitioning(false);
+    setStudyResults([]);
+    setStudyFamilyExpanded(false); setStudyConfusExpanded(false);
+    setStudyUnlockAnim(null);
+    setStudyDrillIntro(null);
+    setStudySessionPlan(false);
+    setStudyIsFreePractice(false);
+    studyAutoPlayRef.current = -1;
+    studyCardStartRef.current = Date.now();
+    setGameState('study');
     return true;
   };
 
@@ -151,23 +151,23 @@ export default function MainMenu({
     if (!result.batches || result.batches.length === 0) return false;
     const [batch] = result.batches;
     const boundaries = [{ startIdx: 0, mode: batch.mode, skill: batch.skill, count: batch.cards.length }];
-    setVisionsSmartMix(false);
-    setVisionsBatches(boundaries);
-    setVisionsBatchIndex(0);
-    setVisionsMode(batch.mode);
-    setVisionsCards(batch.cards);
-    setVisionsIndex(0);
-    setVisionsFlipped(false);
-    setVisionsTransitioning(false);
-    setVisionsResults([]);
-    setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false);
-    setVisionsUnlockAnim(null);
-    setVisionsDrillIntro(null);
-    setVisionsSessionPlan(false);
-    setVisionsIsFreePractice(true);
-    visionsAutoPlayRef.current = -1;
-    visionsCardStartRef.current = Date.now();
-    setGameState('visions');
+    setStudySmartMix(false);
+    setStudyBatches(boundaries);
+    setStudyBatchIndex(0);
+    setStudyMode(batch.mode);
+    setStudyCards(batch.cards);
+    setStudyIndex(0);
+    setStudyFlipped(false);
+    setStudyTransitioning(false);
+    setStudyResults([]);
+    setStudyFamilyExpanded(false); setStudyConfusExpanded(false);
+    setStudyUnlockAnim(null);
+    setStudyDrillIntro(null);
+    setStudySessionPlan(false);
+    setStudyIsFreePractice(true);
+    studyAutoPlayRef.current = -1;
+    studyCardStartRef.current = Date.now();
+    setGameState('study');
     return true;
   };
 
@@ -518,21 +518,7 @@ export default function MainMenu({
 
       </div>
 
-      {/* Word Discovery overlay — shown when user has 0 words and taps Smart Train */}
-      {showDiscovery && (
-        <WordDiscovery
-          srsMap={srsMap}
-          setSrsMap={setSrsMap}
-          stageNum={stageNum}
-          onClose={() => setShowDiscovery(false)}
-          onStartTraining={() => {
-            setShowDiscovery(false);
-            launchVisions(null);
-          }}
-        />
-      )}
-
-      {/* Word Discovery overlay — shown when user has < 10 words and taps Smart Train */}
+      {/* Word Discovery overlay — shown when user has no words and taps Smart Train */}
       {showDiscovery && (
         <WordDiscovery
           srsMap={srsMap}
