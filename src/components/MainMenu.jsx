@@ -4,7 +4,7 @@ import { ALL_VOCAB, HANZI_TO_IDS, SYNONYM_MAP } from '../constants/vocabData.js'
 import PARTICLE_GRAMMAR from '../constants/particleGrammar.js';
 import PREPOSITION_GRAMMAR from '../constants/prepositionGrammar.js';
 import HSK_GRAMMAR from '../constants/hskGrammar.js';
-import { selectStageSkills, selectVisionsCardsMulti, selectFocusedSession, selectFreePractice, findMemoryMomentCard, getEnabledHskLevels, getMaxHsk, computeSkillProfile } from '../utils/srs.js';
+import { selectStudyCardsMulti, selectFocusedSession, selectFreePractice, findMemoryMomentCard, computeSkillProfile } from '../utils/srs.js';
 import { getTonePairs, getSoundConfusionPairs } from '../utils/phoneticPairs.js';
 import { RADICAL_DEFS, getRadicalsForChar } from '../constants/radicals.js';
 import { CONFUSABLE_MAP } from '../constants/confusables.js';
@@ -91,7 +91,7 @@ export default function MainMenu({
       batches = result.batches || [];
     } else {
       // Smart mix: full cross-skill selection with grammar injection
-      const result = selectVisionsCardsMulti(ALL_VOCAB, srsMap, SESSION_CAP, null, drillData);
+      const result = selectStudyCardsMulti(ALL_VOCAB, srsMap, SESSION_CAP, null, drillData);
       batches = injectGrammarBatch(result.batches || [], studiedWords);
     }
 
@@ -124,23 +124,23 @@ export default function MainMenu({
       }
     }
 
-    setVisionsSmartMix(true);
-    setVisionsBatches(boundaries);
-    setVisionsBatchIndex(0);
-    setVisionsMode(boundaries[0].mode);
-    setVisionsCards(allCards);
-    setVisionsIndex(0);
-    setVisionsFlipped(false);
-    setVisionsTransitioning(false);
-    setVisionsResults([]);
-    setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false);
-    setVisionsUnlockAnim(null);
-    setVisionsDrillIntro(null);
-    setVisionsSessionPlan(false);
+    setStudySmartMix(true);
+    setStudyBatches(boundaries);
+    setStudyBatchIndex(0);
+    setStudyMode(boundaries[0].mode);
+    setStudyCards(allCards);
+    setStudyIndex(0);
+    setStudyFlipped(false);
+    setStudyTransitioning(false);
+    setStudyResults([]);
+    setStudyFamilyExpanded(false); setStudyConfusExpanded(false);
+    setStudyUnlockAnim(null);
+    setStudyDrillIntro(null);
+    setStudySessionPlan(false);
     setVisionsIsFreePractice(false);
-    visionsAutoPlayRef.current = -1;
-    visionsCardStartRef.current = Date.now();
-    setGameState('visions');
+    studyAutoPlayRef.current = -1;
+    studyCardStartRef.current = Date.now();
+    setGameState('study');
     return true;
   };
 
@@ -151,23 +151,23 @@ export default function MainMenu({
     if (!result.batches || result.batches.length === 0) return false;
     const [batch] = result.batches;
     const boundaries = [{ startIdx: 0, mode: batch.mode, skill: batch.skill, count: batch.cards.length }];
-    setVisionsSmartMix(false);
-    setVisionsBatches(boundaries);
-    setVisionsBatchIndex(0);
-    setVisionsMode(batch.mode);
-    setVisionsCards(batch.cards);
-    setVisionsIndex(0);
-    setVisionsFlipped(false);
-    setVisionsTransitioning(false);
-    setVisionsResults([]);
-    setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false);
-    setVisionsUnlockAnim(null);
-    setVisionsDrillIntro(null);
-    setVisionsSessionPlan(false);
+    setStudySmartMix(false);
+    setStudyBatches(boundaries);
+    setStudyBatchIndex(0);
+    setStudyMode(batch.mode);
+    setStudyCards(batch.cards);
+    setStudyIndex(0);
+    setStudyFlipped(false);
+    setStudyTransitioning(false);
+    setStudyResults([]);
+    setStudyFamilyExpanded(false); setStudyConfusExpanded(false);
+    setStudyUnlockAnim(null);
+    setStudyDrillIntro(null);
+    setStudySessionPlan(false);
     setVisionsIsFreePractice(true);
-    visionsAutoPlayRef.current = -1;
-    visionsCardStartRef.current = Date.now();
-    setGameState('visions');
+    studyAutoPlayRef.current = -1;
+    studyCardStartRef.current = Date.now();
+    setGameState('study');
     return true;
   };
 
