@@ -6380,7 +6380,7 @@ export default function HanziSamurai() {
           .study-back-scroll::-webkit-scrollbar { display: none; }
         `}</style>
         {/* Header with progress */}
-        <div className="shrink-0 relative z-10">
+        <div className="shrink-0 relative z-50">
           <div className="px-4 md:px-6 lg:px-8 py-2.5 md:py-3">
             <div className="flex items-center gap-3">
               {/* Back button — TOP LEFT */}
