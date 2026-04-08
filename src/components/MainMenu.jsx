@@ -14,10 +14,15 @@ import { getStreak, getDailyProgress } from '../utils/streak.js';
 import AudioSystem from '../systems/AudioSystem.js';
 import SkillRadarHome from './SkillRadarHome.jsx';
 import WordDiscovery from './WordDiscovery.jsx';
+import StudentPortal from './StudentPortal.jsx';
+import TeacherDashboard from './TeacherDashboard.jsx';
+import JoinClass from './JoinClass.jsx';
+import { Settings2, BarChart2 } from 'lucide-react';
+import { setUserRole } from '../firebase.js';
+import SlotCounter from './SlotCounter.jsx';
 
 const BUILD_HASH = typeof __BUILD_HASH__ !== 'undefined' ? __BUILD_HASH__ : 'dev';
 const INSTITUTIONAL_ENABLED = false;
-import SlotCounter from './SlotCounter.jsx';
 
 export default function MainMenu({
   srsMap, hskLevels,
@@ -531,20 +536,6 @@ export default function MainMenu({
         )}
 
       </div>
-
-      {/* Word Discovery overlay — shown when user has 0 words and taps Smart Train */}
-      {showDiscovery && (
-        <WordDiscovery
-          srsMap={srsMap}
-          setSrsMap={setSrsMap}
-          stageNum={stageNum}
-          onClose={() => setShowDiscovery(false)}
-          onStartTraining={() => {
-            setShowDiscovery(false);
-            launchVisions(null);
-          }}
-        />
-      )}
 
       {/* Word Discovery overlay — shown when user has < 10 words and taps Smart Train */}
       {showDiscovery && (
