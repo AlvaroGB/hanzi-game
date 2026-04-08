@@ -51,6 +51,7 @@ export default function MainMenu({
   NOUN_MW, MW_DEFS, ANTONYM_MAP, VOCAB_BY_ID, EXAMPLE_SENTENCES, WORD_BREAKDOWN,
   setStudyIsFreePractice,
   dailyGoalMinutes, setDailyGoalMinutes,
+  uiLanguage, setUiLanguage,
   // ── Institutional ──
   userRole: userRoleProp,
   onRoleChange,
@@ -1075,6 +1076,26 @@ export default function MainMenu({
                       padding: 0,
                     }}
                   >{mins}m</button>
+                ))}
+              </div>
+            </div>
+
+            {/* Translation Language */}
+            <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
+              <label className="text-[10px] lg:text-xs font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>Translation Language</label>
+              <div className="flex items-center gap-1.5">
+                {[{ code: 'en', label: 'English' }, { code: 'spanish', label: 'Español' }].map(({ code, label }) => (
+                  <button
+                    key={code}
+                    onClick={() => setUiLanguage(code)}
+                    className="flex-1 py-1.5 lg:py-2 rounded text-[11px] lg:text-xs font-bold transition-all"
+                    style={{
+                      background: uiLanguage === code ? '#2d4a5a' : '#1a120c',
+                      color: uiLanguage === code ? '#e0f0ff' : '#5a4a3a',
+                      border: `1px solid ${uiLanguage === code ? '#4a7a8a' : '#2a1a12'}`,
+                      padding: '6px 0',
+                    }}
+                  >{label}</button>
                 ))}
               </div>
             </div>
