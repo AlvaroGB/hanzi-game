@@ -1156,7 +1156,8 @@ export default function HanziSamurai() {
           if (local) {
             setSrsMap(local.srsMap);
             if (local.stats) setGameStats(local.stats);
-             if (local.hskLevels) setHskLevels(local.hskLevels);
+            if (local.chatStats) setChatStats(local.chatStats);
+            if (local.hskLevels) setHskLevels(local.hskLevels);
             if (local.grammarMap) setGrammarMap(local.grammarMap);
           }
         });
@@ -1311,11 +1312,12 @@ export default function HanziSamurai() {
     studyIntroShownRef.current.add(studyIndex);
     setStudyNewWordIntro(card);
     // Auto-advance after 2.5 s — learner can also tap to dismiss early
+    let innerTimer;
     const timer = setTimeout(() => {
       setStudyNewWordIntroFading(true);
-      setTimeout(() => { setStudyNewWordIntro(null); setStudyNewWordIntroFading(false); }, 300);
+      innerTimer = setTimeout(() => { setStudyNewWordIntro(null); setStudyNewWordIntroFading(false); }, 300);
     }, 2500);
-    return () => clearTimeout(timer);
+    return () => { clearTimeout(timer); clearTimeout(innerTimer); };
   }, [studyIndex, studyCards, studyDrillIntro, studySessionPlan, gameState]); // srsMap intentionally omitted
 
   // Streak + daily minutes: run once when a Study session completes
@@ -2484,7 +2486,7 @@ export default function HanziSamurai() {
                           >
                             {!studied && <span className="absolute top-0.5 left-1 text-[8px] md:text-xs lg:text-sm opacity-60">🔒</span>}
                             {MULTI_MEANING.has(v.hanzi) && (() => {
-                              const allIds = HANZI_TO_IDS[v.hanzi];
+                              const allIds = HANZI_TO_IDS[v.hanzi] || [];
                               const unlockedCount = allIds.filter(id => srsMap[id]?.lastSeen > 0).length;
                               if (unlockedCount < 2) return null;
                               const thisIdx = allIds.indexOf(v.id);
@@ -2917,7 +2919,7 @@ export default function HanziSamurai() {
 
           const renderOtherMeanings = () => {
             if (!MULTI_MEANING.has(dv.hanzi)) return null;
-            const siblings = HANZI_TO_IDS[dv.hanzi].filter(id => id !== dv.id).map(id => VOCAB_BY_ID[id]).filter(Boolean);
+            const siblings = (HANZI_TO_IDS[dv.hanzi] || []).filter(id => id !== dv.id).map(id => VOCAB_BY_ID[id]).filter(Boolean);
             const studiedSibs = siblings.filter(sib => srsMap[sib.id]?.lastSeen > 0);
             const unstudiedSibs = siblings.filter(sib => !srsMap[sib.id]?.lastSeen);
             if (studiedSibs.length === 0 && unstudiedSibs.length === 0) return null;
@@ -4551,7 +4553,7 @@ export default function HanziSamurai() {
                         <div className="text-base md:text-xl lg:text-2xl xl:text-3xl text-green-300 font-medium leading-tight">{currentWord.pinyin}</div>
                         <div className="text-xs md:text-base lg:text-lg xl:text-xl text-stone-400 leading-tight truncate">{getTranslation(currentWord, uiLanguage)}</div>
                         {MULTI_MEANING.has(currentWord.hanzi) && (() => {
-                          const studiedAlts = HANZI_TO_IDS[currentWord.hanzi]
+                          const studiedAlts = (HANZI_TO_IDS[currentWord.hanzi] || [])
                             .filter(id => id !== currentWord.id && srsMap[id]?.lastSeen > 0)
                             .map(id => VOCAB_BY_ID[id]?.english)
                             .filter(Boolean);
@@ -4973,7 +4975,7 @@ export default function HanziSamurai() {
       if (!vocab.english) return null; // grammar/special cards have no english
       // Same-hanzi polysemy — use pinyin since type badge is already visible top-right
       if (MULTI_MEANING.has(vocab.hanzi)) {
-        const siblings = HANZI_TO_IDS[vocab.hanzi].filter(id => id !== vocab.id).map(id => VOCAB_BY_ID[id]).filter(Boolean);
+        const siblings = (HANZI_TO_IDS[vocab.hanzi] || []).filter(id => id !== vocab.id).map(id => VOCAB_BY_ID[id]).filter(Boolean);
         if (siblings.length > 0) return `(${vocab.pinyin})`;
       }
       // Same-English overlap within session — use pinyin to differentiate
