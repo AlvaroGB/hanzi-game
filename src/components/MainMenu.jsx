@@ -43,7 +43,7 @@ export default function MainMenu({
   setIsGuest, setGameStats,
   signInWithGoogle, signOutUser, deleteUserData,
   NOUN_MW, MW_DEFS, ANTONYM_MAP, VOCAB_BY_ID, EXAMPLE_SENTENCES, WORD_BREAKDOWN,
-  setStudyIsFreePractice,
+  setVisionsIsFreePractice,
   // ── Forge launch setters ──
   setSentenceExercises, setSentenceIndex, setSentenceResults, setSentenceForgeMode,
   setSentenceAnswer, setSentenceFeedback, setOrderingPlaced,
@@ -137,7 +137,7 @@ export default function MainMenu({
     setStudyUnlockAnim(null);
     setStudyDrillIntro(null);
     setStudySessionPlan(false);
-    setStudyIsFreePractice(false);
+    setVisionsIsFreePractice(false);
     studyAutoPlayRef.current = -1;
     studyCardStartRef.current = Date.now();
     setGameState('study');
@@ -164,7 +164,7 @@ export default function MainMenu({
     setStudyUnlockAnim(null);
     setStudyDrillIntro(null);
     setStudySessionPlan(false);
-    setStudyIsFreePractice(true);
+    setVisionsIsFreePractice(true);
     studyAutoPlayRef.current = -1;
     studyCardStartRef.current = Date.now();
     setGameState('study');
@@ -518,7 +518,21 @@ export default function MainMenu({
 
       </div>
 
-      {/* Word Discovery overlay — shown when user has no words and taps Smart Train */}
+      {/* Word Discovery overlay — shown when user has 0 words and taps Smart Train */}
+      {showDiscovery && (
+        <WordDiscovery
+          srsMap={srsMap}
+          setSrsMap={setSrsMap}
+          stageNum={stageNum}
+          onClose={() => setShowDiscovery(false)}
+          onStartTraining={() => {
+            setShowDiscovery(false);
+            launchVisions(null);
+          }}
+        />
+      )}
+
+      {/* Word Discovery overlay — shown when user has < 10 words and taps Smart Train */}
       {showDiscovery && (
         <WordDiscovery
           srsMap={srsMap}
