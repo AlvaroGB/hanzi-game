@@ -149,9 +149,10 @@ const _applyFadeOut = (audioEl, audioPath) => {
     gainNode.gain.setValueAtTime(1.0, now);
     if (dur && isFinite(dur) && dur > 0.2) {
       const timeLeft = dur - elapsed;
-      if (timeLeft > 0.15) {
-        gainNode.gain.setValueAtTime(1.0, now + timeLeft - 0.15);
-        gainNode.gain.linearRampToValueAtTime(0, now + timeLeft);
+      // Gentle fade in final 60ms to remove click/pop — short enough to preserve last syllable
+      if (timeLeft > 0.06) {
+        gainNode.gain.setValueAtTime(1.0, now + timeLeft - 0.06);
+        gainNode.gain.linearRampToValueAtTime(0.15, now + timeLeft);
       }
     }
   } catch (_e) { /* Web Audio unavailable — audio plays without fade */ }
