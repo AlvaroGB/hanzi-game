@@ -640,6 +640,50 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
       return { skill: 'recognition', mode: 'antonym', cards };
     }
 
+    case 'synonym': {
+      // Synonym drill: short ↔ long form pairs (the "Mutant" vocabulary concept).
+      // Generates cards in both directions: Long→Short and Short→Long.
+      // Requires both forms to be studied (in srsMap).
+      if (!drillData?.synonymMap || !drillData?.vocabById) return null;
+      const { synonymMap, vocabById } = drillData;
+      const cards = [];
+      const seenPairs = new Set(); // avoid duplicating the same pair in both directions
+      const eligible = studied.filter(v =>
+        !coreIds.has(v.id) &&
+        synonymMap.has(v.id) &&
+        synonymMap.get(v.id).some(id => srsMap[id]?.lastSeen > 0)
+      );
+      // Sort by how overdue recognition is
+      eligible.sort((a, b) => {
+        const aOverdue = (now - (getSkillCard(srsMap[a.id], 'recognition').nextReview || 0)) / 86400000;
+        const bOverdue = (now - (getSkillCard(srsMap[b.id], 'recognition').nextReview || 0)) / 86400000;
+        return bOverdue - aOverdue;
+      });
+      for (const v of eligible) {
+        if (cards.length >= cap) break;
+        const synIds = synonymMap.get(v.id);
+        const synVocab = synIds.map(id => vocabById[id]).find(s => s && srsMap[s.id]?.lastSeen > 0);
+        if (!synVocab) continue;
+        const pairKey = [v.id, synVocab.id].sort().join('|');
+        if (seenPairs.has(pairKey)) continue;
+        seenPairs.add(pairKey);
+        // Determine which is short and which is long
+        const isLong = v.hanzi.length > synVocab.hanzi.length;
+        const longV  = isLong ? v : synVocab;
+        const shortV = isLong ? synVocab : v;
+        // Long→Short: show long form, answer short (easier — short is contained in long)
+        if (!coreIds.has(longV.id)) {
+          cards.push({ ...longV, _drillType: 'synonym', _synonymDir: 'longToShort', _synonymVocab: shortV });
+        }
+        // Short→Long: show short form, answer long (harder)
+        if (cards.length < cap && !coreIds.has(shortV.id)) {
+          cards.push({ ...shortV, _drillType: 'synonym', _synonymDir: 'shortToLong', _synonymVocab: longV });
+        }
+      }
+      if (cards.length === 0) return null;
+      return { skill: 'recognition', mode: 'synonym', cards };
+    }
+
     case 'measureWord': {
       if (!drillData?.nounMW || !drillData?.mwDefs) return null;
       const { nounMW, mwDefs } = drillData;
@@ -897,6 +941,7 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 45, preferredS
     if (drillData.exampleSentences)                            bonusCandidates.push({ type: 'cloze',       score: recallScore });
     if (drillData.wordBreakdown)                               bonusCandidates.push({ type: 'charMeaning', score: recScore });
     if (drillData.antonymMap && drillData.vocabById)           bonusCandidates.push({ type: 'antonym',     score: recScore });
+    if (drillData.synonymMap && drillData.vocabById)           bonusCandidates.push({ type: 'synonym',     score: recScore });
     if (drillData.nounMW && drillData.mwDefs)                  bonusCandidates.push({ type: 'measureWord', score: recScore });
     if (drillData.exampleSentences && drillData.vocabById)     bonusCandidates.push({ type: 'context',     score: recScore });
     if (drillData.collocationPairs && drillData.vocabById)     bonusCandidates.push({ type: 'collocation', score: recallScore });
@@ -1003,7 +1048,7 @@ export const selectFocusedSession = (skill, allVocab, srsMap, count = 45, drillD
       const primary = corePool('recognition', 'recognition', Math.floor(count * 0.5));
       if (primary) { batches.push(primary); primary.cards.forEach(v => usedIds.add(v.id)); }
       // Fill remaining slots with recognition-adjacent drills, ordered by urgency
-      const recTypes = ['charMeaning', 'antonym', 'measureWord', 'charDisc', 'radicalQuiz', 'context'];
+      const recTypes = ['charMeaning', 'antonym', 'synonym', 'measureWord', 'charDisc', 'radicalQuiz', 'context'];
       let added = 0;
       for (const type of recTypes) {
         if (added >= 2) break;
@@ -1154,6 +1199,65 @@ export const recordDailyNewWords = (count) => {
     rec.count += count;
     localStorage.setItem('hanzi_daily_new', JSON.stringify(rec));
   } catch {}
+};
+
+// ============================================================
+// FREE PRACTICE SESSION — uncapped, random order, no SRS urgency
+// ============================================================
+// Used when user taps a skill vertex. Cards are randomly ordered
+// (no urgency scoring) and the cap is high — user trains until
+// they quit. Does NOT count toward daily minutes goal.
+// ============================================================
+export const selectFreePractice = (skill, allVocab, srsMap, count = 100) => {
+  const { studied } = _getSrsIndex(allVocab, srsMap);
+  if (studied.length === 0) return { batches: [] };
+  const shuffled = [...studied].sort(() => Math.random() - 0.5).slice(0, count);
+  const mode = skill === 'recall' ? 'activeRecall' : skill === 'listening' ? 'listening' : 'recognition';
+  return { batches: [{ skill, mode, cards: shuffled }] };
+};
+
+// ============================================================
+// MEMORY MOMENT — "You learned X N days ago. You still know it."
+// ============================================================
+// Returns a special non-drill card for 1-in-20 sessions. Picks
+// a genuinely mastered word that was last seen 30+ days ago.
+// ============================================================
+export const findMemoryMomentCard = (allVocab, srsMap) => {
+  const now = Date.now();
+  const OLD_ENOUGH_MS = 30 * 86400000; // 30+ days since last seen
+  const candidates = allVocab.filter(v => {
+    const e = srsMap[v.id];
+    if (!e || e.lastSeen <= 0) return false;
+    if (now - e.lastSeen < OLD_ENOUGH_MS) return false;
+    const rec = e.recognition;
+    return rec && (rec.repetitions || 0) >= 3; // genuinely learned
+  });
+  if (candidates.length === 0) return null;
+  const pick = candidates[Math.floor(Math.random() * candidates.length)];
+  const daysSince = Math.floor((now - srsMap[pick.id].lastSeen) / 86400000);
+  return { ...pick, _drillType: 'memoryMoment', _daysSince: daysSince };
+};
+
+// ============================================================
+// VARIETY ENFORCEMENT — no same drill type more than N in a row
+// ============================================================
+export const enforceVariety = (cards, maxInRow = 3) => {
+  if (cards.length <= maxInRow) return cards;
+  const result = [...cards];
+  const typeOf = c => c._drillType || 'standard';
+  for (let i = maxInRow; i < result.length; i++) {
+    const currentType = typeOf(result[i]);
+    const prevSame = result.slice(i - maxInRow, i).every(c => typeOf(c) === currentType);
+    if (prevSame) {
+      for (let j = i + 1; j < result.length; j++) {
+        if (typeOf(result[j]) !== currentType) {
+          [result[i], result[j]] = [result[j], result[i]];
+          break;
+        }
+      }
+    }
+  }
+  return result;
 };
 
 // Cross-word relationship bonus: nudge related words' review schedule 10% earlier

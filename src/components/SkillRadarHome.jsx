@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { computeSkillProfile } from '../utils/srs.js';
 
 const SKILLS = ['recall', 'recognition', 'listening', 'production', 'phonetics', 'writing'];
@@ -42,20 +42,33 @@ function dataPoints(profile) {
 
 /* ── Component ────────────────────────────────────────────── */
 export default function SkillRadarHome({
-  srsMap, studiedWords, dueCount, fontReady, streak,
+  srsMap, studiedWords, fontReady, streak, dailyProgress,
   onSmartTrain, onSkillTrain, onBack, onBrowseVocab,
+  noWords,
 }) {
   const [mounted,      setMounted]      = useState(false);
   const [hoveredSkill, setHoveredSkill] = useState(null);
+  const [lockedMsg,    setLockedMsg]    = useState(null); // skill name that was tapped while locked
+  const lockedMsgTimer                  = useRef(null);
 
   useEffect(() => {
     const t = requestAnimationFrame(() => setMounted(true));
     return () => cancelAnimationFrame(t);
   }, []);
 
-  const profile = useMemo(() => computeSkillProfile(srsMap), [srsMap]);
-  const locked  = studiedWords < 15;
-  const pts     = dataPoints(locked ? {} : profile);
+  // Clear stale lock-tap message on unmount
+  useEffect(() => () => clearTimeout(lockedMsgTimer.current), []);
+
+  const showLockedFeedback = (skill) => {
+    setLockedMsg(skill);
+    clearTimeout(lockedMsgTimer.current);
+    lockedMsgTimer.current = setTimeout(() => setLockedMsg(null), 2200);
+  };
+
+  const profile  = useMemo(() => computeSkillProfile(srsMap), [srsMap]);
+  const locked   = studiedWords < 1;  // unlocks with first word
+  const canForge = studiedWords >= 50;
+  const pts      = dataPoints(locked ? {} : profile);
   const polyStr = pts.map(p => `${p.x},${p.y}`).join(' ');
 
   return (
@@ -101,9 +114,9 @@ export default function SkillRadarHome({
         margin: '0 0 10px',
       }}>Skill Overview</p>
 
-      {/* Streak + Due badges */}
-      {((streak?.count > 0) || dueCount > 0) && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 'clamp(16px, 2.5vw, 28px)' }}>
+      {/* Streak + Daily Progress */}
+      {(streak?.count > 0 || dailyProgress?.minutes > 0) && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 'clamp(10px, 1.5vw, 18px)', flexWrap: 'wrap', justifyContent: 'center' }}>
           {streak?.count > 0 && (
             <span style={{
               background: 'rgba(200,100,30,0.12)',
@@ -115,19 +128,25 @@ export default function SkillRadarHome({
               letterSpacing: '0.04em',
             }}>🔥 {streak.count} {streak.count === 1 ? 'day' : 'days'}</span>
           )}
-          {dueCount > 0 && (
-            <span style={{
-              background: 'rgba(100,80,180,0.12)',
-              border: '1px solid rgba(100,80,180,0.25)',
-              borderRadius: 999,
-              padding: 'clamp(3px, 0.4vw, 6px) clamp(10px, 1.2vw, 20px)',
-              fontSize: 'clamp(12px, 1.3vw, 16px)',
-              color: '#9a88c8',
-              letterSpacing: '0.04em',
-            }}>⚡ {dueCount} due</span>
-          )}
         </div>
       )}
+      {/* Daily minutes progress */}
+      {(() => {
+        const GOAL = 10;
+        const mins = dailyProgress?.minutes || 0;
+        const pct = Math.min(mins / GOAL, 1);
+        const done = mins >= GOAL;
+        return (
+          <div style={{ marginBottom: 'clamp(12px, 2vw, 24px)', width: 'clamp(180px, 28vw, 280px)', textAlign: 'center' }}>
+            <div style={{ fontSize: 'clamp(11px, 1.1vw, 13px)', color: done ? '#7dd87d' : 'rgba(200,160,80,0.45)', fontFamily: "'Cinzel', serif", letterSpacing: '0.05em', marginBottom: 5 }}>
+              {done ? `✓ Today's goal reached` : `Today: ${mins} / ${GOAL} min`}
+            </div>
+            <div style={{ height: 3, borderRadius: 99, background: 'rgba(200,160,80,0.1)', overflow: 'hidden' }}>
+              <div style={{ height: '100%', width: `${pct * 100}%`, background: done ? '#4ade80' : 'rgba(200,160,80,0.55)', borderRadius: 99, transition: 'width 0.6s ease' }} />
+            </div>
+          </div>
+        );
+      })()}
 
       {/* ── Main body — flex-wrap gives free two-column at wide viewports ── */}
       {/* No JS breakpoint: row wraps to column automatically when viewport narrows */}
@@ -205,16 +224,24 @@ export default function SkillRadarHome({
 
             {/* ── Interactive skill labels ── */}
             {SKILLS.map((skill, i) => {
-              const angle   = (360 / 6) * i;
+              const angle    = (360 / 6) * i;
               const { x, y } = polarToXY(angle, LABEL_R);
-              const val     = locked ? 0 : Math.round((profile[skill] || 0) * 100);
-              const hov     = hoveredSkill === skill;
-              const color   = SKILL_COLORS[skill];
+              const val      = locked ? 0 : Math.round((profile[skill] || 0) * 100);
+              const hov      = hoveredSkill === skill;
+              const color    = SKILL_COLORS[skill];
+              const isLockedMsg = lockedMsg === skill;
 
               return (
                 <g key={skill}
-                  style={{ cursor: locked ? 'default' : 'pointer' }}
-                  onClick={() => !locked && onSkillTrain(skill)}
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => {
+                    if (locked) {
+                      showLockedFeedback(skill);
+                      onSmartTrain(); // routes to discovery when noWords
+                    } else {
+                      onSkillTrain(skill);
+                    }
+                  }}
                   onPointerEnter={() => !locked && setHoveredSkill(skill)}
                   onPointerLeave={() => setHoveredSkill(null)}
                 >
@@ -222,14 +249,36 @@ export default function SkillRadarHome({
                   <rect x={x - 46} y={y - 22} width={92} height={60}
                     fill="transparent" style={{ pointerEvents: 'all' }} />
 
-                  {/* Hover bubble — wide enough for "recognition" (longest label) */}
-                  {hov && !locked && (
-                    <rect x={x - 42} y={y - 22} width={84} height={46}
-                      rx={7}
-                      fill={`${color}12`}
-                      stroke={`${color}50`}
-                      strokeWidth={0.8}
+                  {/* Locked-tap feedback bubble */}
+                  {isLockedMsg && (
+                    <rect x={x - 52} y={y - 26} width={104} height={22}
+                      rx={5}
+                      fill="rgba(40,25,10,0.9)"
+                      stroke="rgba(200,160,80,0.3)"
+                      strokeWidth={0.7}
                     />
+                  )}
+                  {isLockedMsg && (
+                    <text x={x} y={y - 18}
+                      textAnchor="middle" dominantBaseline="auto"
+                      style={{ fontFamily: "'Cinzel', serif", fontSize: 8, fill: 'rgba(200,160,80,0.75)', pointerEvents: 'none', letterSpacing: '0.03em' }}
+                    >Add words first</text>
+                  )}
+
+                  {/* Hover bubble — wide enough for "Free Practice" label */}
+                  {hov && !locked && (
+                    <>
+                      <rect x={x - 46} y={y - 28} width={92} height={56}
+                        rx={7}
+                        fill={`${color}12`}
+                        stroke={`${color}50`}
+                        strokeWidth={0.8}
+                      />
+                      <text x={x} y={y - 20}
+                        textAnchor="middle" dominantBaseline="auto"
+                        style={{ fontFamily: "'Cinzel', serif", fontSize: 7.5, fill: `${color}99`, pointerEvents: 'none', letterSpacing: '0.04em' }}
+                      >Free Practice</text>
+                    </>
                   )}
 
                   {/* Hanzi */}
@@ -239,7 +288,7 @@ export default function SkillRadarHome({
                       fontFamily: "'Noto Serif SC', serif",
                       fontSize: hov ? 18 : 16,
                       fill: color,
-                      opacity: hov ? 1 : 0.78,
+                      opacity: locked ? 0.35 : (hov ? 1 : 0.78),
                       transition: 'opacity 0.15s',
                       pointerEvents: 'none',
                     }}
@@ -252,6 +301,7 @@ export default function SkillRadarHome({
                       fontFamily: "'Cinzel', serif",
                       fontSize: 9.5,
                       fill: hov ? 'rgba(232,200,104,0.95)' : 'rgba(200,160,80,0.5)',
+                      opacity: locked ? 0.4 : 1,
                       letterSpacing: '0.04em',
                       textTransform: 'uppercase',
                       transition: 'fill 0.15s',
@@ -259,17 +309,17 @@ export default function SkillRadarHome({
                     }}
                   >{skill}</text>
 
-                  {/* Percentage */}
+                  {/* Percentage — show lock icon when no words */}
                   <text x={x} y={y + 19}
                     textAnchor="middle" dominantBaseline="auto"
                     style={{
                       fontFamily: "'Cinzel', serif",
                       fontSize: hov ? 11 : 10,
-                      fill: hov ? color : 'rgba(232,200,104,0.65)',
+                      fill: locked ? 'rgba(140,110,60,0.35)' : (hov ? color : 'rgba(232,200,104,0.65)'),
                       transition: 'fill 0.15s',
                       pointerEvents: 'none',
                     }}
-                  >{val}%</text>
+                  >{locked ? '—' : `${val}%`}</text>
                 </g>
               );
             })}
@@ -285,71 +335,68 @@ export default function SkillRadarHome({
           width: 'clamp(260px, 30vw, 400px)',
           paddingTop: 8,
         }}>
-          {/* Locked progress */}
-          {locked && (
-            <div style={{ width: '100%', marginBottom: 20 }}>
-              <p style={{
-                fontSize: 'clamp(12px, 1.3vw, 16px)',
-                color: 'rgba(200,160,80,0.6)',
-                margin: '0 0 10px',
-                fontFamily: "'Cinzel', serif",
-              }}>
-                Study 15 words to unlock skill training
-              </p>
-              <div style={{ width: '100%', height: 6, borderRadius: 3, background: 'rgba(200,160,80,0.1)', overflow: 'hidden' }}>
-                <div style={{ width: `${Math.min((studiedWords / 15) * 100, 100)}%`, height: '100%', borderRadius: 3, background: 'linear-gradient(90deg, #c8a050, #e8c868)', transition: 'width 0.5s ease' }} />
-              </div>
-              <p style={{ fontSize: 'clamp(10px, 1vw, 12px)', color: 'rgba(200,160,80,0.4)', margin: '6px 0 0' }}>{studiedWords} / 15 words</p>
-            </div>
-          )}
-
-          {/* Smart Train button */}
+          {/* Smart Train / Discover Words button — always enabled */}
           <button
-            onClick={locked ? undefined : onSmartTrain}
-            disabled={locked}
+            onClick={onSmartTrain}
             style={{
               width: '100%',
               padding: 'clamp(14px, 1.6vw, 22px) clamp(18px, 2.2vw, 28px)',
               marginBottom: 'clamp(10px, 1.5vw, 18px)',
               borderRadius: 12,
-              border: locked
-                ? '1px solid rgba(200,140,40,0.15)'
-                : '1px solid rgba(200,140,40,0.4)',
-              background: locked
-                ? 'linear-gradient(135deg, #1a1008, #0e0905)'
-                : 'linear-gradient(135deg, #2d1a06, #1a0d03)',
-              color: locked ? 'rgba(200,160,80,0.3)' : '#e8c868',
+              border: '1px solid rgba(200,140,40,0.4)',
+              background: 'linear-gradient(135deg, #2d1a06, #1a0d03)',
+              color: '#e8c868',
               fontFamily: "'Cinzel', serif",
               fontSize: 'clamp(15px, 1.6vw, 22px)',
               letterSpacing: '0.07em',
-              cursor: locked ? 'not-allowed' : 'pointer',
+              cursor: 'pointer',
               textAlign: 'center',
               outline: 'none',
-              opacity: locked ? 0.5 : 1,
               transition: 'transform 0.15s, box-shadow 0.15s',
-              boxShadow: locked ? 'none' : '0 2px 20px rgba(200,140,40,0.12)',
+              boxShadow: '0 2px 20px rgba(200,140,40,0.12)',
             }}
-            onPointerDown={e => { if (!locked) e.currentTarget.style.transform = 'scale(0.97)'; }}
+            onPointerDown={e => { e.currentTarget.style.transform = 'scale(0.97)'; }}
             onPointerUp={e => { e.currentTarget.style.transform = 'scale(1)'; }}
             onPointerLeave={e => { e.currentTarget.style.transform = 'scale(1)'; }}
           >
-            <span style={{ fontSize: '1.15em' }}>⚡</span>{' '}
-            Smart Train
-            {!locked && profile.weakestSkill && (
-              <div style={{
-                fontSize: 'clamp(11px, 1.1vw, 14px)',
-                color: 'rgba(200,160,80,0.55)',
-                marginTop: 5,
-                letterSpacing: '0.03em',
-                fontFamily: "'Cinzel', serif",
-              }}>
-                {FORGE_SKILLS.has(profile.weakestSkill)
-                  ? `Focus: ${profile.weakestSkill} · sentence drills`
-                  : `Focus: ${profile.weakestSkill} · ${dueCount} card${dueCount !== 1 ? 's' : ''} due`
-                }
-              </div>
+            {noWords ? (
+              <>
+                <span style={{ fontSize: '1.15em' }}>🔍</span>{' '}
+                Discover Words
+                <div style={{ fontSize: 'clamp(11px, 1.1vw, 14px)', color: 'rgba(200,160,80,0.55)', marginTop: 5, letterSpacing: '0.03em', fontFamily: "'Cinzel', serif" }}>
+                  Start here — learn your first words
+                </div>
+              </>
+            ) : (
+              <>
+                <span style={{ fontSize: '1.15em' }}>⚡</span>{' '}
+                Smart Train
+                {profile.weakestSkill && (
+                  <div style={{ fontSize: 'clamp(11px, 1.1vw, 14px)', color: 'rgba(200,160,80,0.55)', marginTop: 5, letterSpacing: '0.03em', fontFamily: "'Cinzel', serif" }}>
+                    {FORGE_SKILLS.has(profile.weakestSkill)
+                      ? `Focus: ${profile.weakestSkill} · sentence drills`
+                      : `Focus: ${profile.weakestSkill}`
+                    }
+                  </div>
+                )}
+              </>
             )}
           </button>
+
+          {/* Next milestone */}
+          {!locked && !canForge && (
+            <p style={{
+              fontSize: 'clamp(11px, 1.05vw, 13px)',
+              color: 'rgba(200,160,80,0.38)',
+              fontFamily: "'Cinzel', serif",
+              letterSpacing: '0.03em',
+              margin: '0 0 clamp(10px, 1.4vw, 18px)',
+              lineHeight: 1.5,
+              textAlign: 'center',
+            }}>
+              {50 - studiedWords} more word{50 - studiedWords === 1 ? '' : 's'} to unlock sentence drills
+            </p>
+          )}
 
           {/* Hint */}
           {!locked && (
@@ -362,7 +409,7 @@ export default function SkillRadarHome({
               lineHeight: 1.6,
               textAlign: 'center',
             }}>
-              Or tap any skill on the chart<br />to focus on it directly.
+              Tap a skill on the chart<br />for free unlimited practice.
             </p>
           )}
 
