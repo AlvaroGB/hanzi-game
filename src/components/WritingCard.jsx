@@ -25,7 +25,14 @@ const supportsPointer = typeof window !== 'undefined' && (
  *
  * Multi-char: each character runs demo → quiz in sequence.
  */
-export default function WritingCard({ vocab, onResult }) {
+// Returns word translation in the active UI language, falling back to English
+const getTranslation = (word, lang) => {
+  if (!word) return '';
+  if (!lang || lang === 'en') return word.english || '';
+  return word[lang] || word.english || '';
+};
+
+export default function WritingCard({ vocab, onResult, uiLanguage = 'en' }) {
   const containerRef = useRef(null);
   const writerRef    = useRef(null);
   const onResultRef  = useRef(onResult);
@@ -192,7 +199,7 @@ export default function WritingCard({ vocab, onResult }) {
           {vocab.hanzi}
         </p>
         <p className="text-base font-medium" style={{ color: '#5eead4' }}>{vocab.pinyin}</p>
-        <p className="text-sm" style={{ color: 'rgba(240,230,211,0.6)' }}>{vocab.english?.split(/[,;]/)[0]}</p>
+        <p className="text-sm" style={{ color: 'rgba(240,230,211,0.6)' }}>{getTranslation(vocab, uiLanguage)?.split(/[,;]/)[0]}</p>
       </div>
     );
   }
@@ -209,7 +216,7 @@ export default function WritingCard({ vocab, onResult }) {
       {/* Pinyin + meaning */}
       <div className="text-center mb-4">
         <p className="text-xl lg:text-3xl font-medium mb-1" style={{ color: '#5eead4' }}>{vocab.pinyin}</p>
-        <p className="text-sm lg:text-lg" style={{ color: 'rgba(240,230,211,0.5)' }}>{vocab.english?.split(/[,;]/)[0]}</p>
+        <p className="text-sm lg:text-lg" style={{ color: 'rgba(240,230,211,0.5)' }}>{getTranslation(vocab, uiLanguage)?.split(/[,;]/)[0]}</p>
       </div>
 
       {/* Multi-character progress dots */}

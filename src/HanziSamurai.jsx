@@ -18,6 +18,14 @@ function pickDecorativeBgChar(hanzi) {
   const pool = _DECO_BG_POOL.filter(c => !answerChars.has(c));
   return pool.length > 0 ? pool[0] : _SESSION_BG_CHAR;
 }
+
+// Returns the word's translation in the active UI language, falling back to English.
+// lang: 'en' | 'spanish' (extensible for future languages)
+const getTranslation = (word, lang) => {
+  if (!word) return '';
+  if (!lang || lang === 'en') return word.english || '';
+  return word[lang] || word.english || '';
+};
 import { signInWithGoogle, signOutUser, deleteUserData, submitFeedback } from './firebase';
 import { useFirebaseAuth } from './hooks/useFirebaseAuth';
 import { useCloudSync } from './hooks/useCloudSync';
@@ -850,6 +858,9 @@ export default function HanziSamurai() {
   const [showNews, setShowNews] = useState(false);
   const [dailyGoalMinutes, setDailyGoalMinutes] = useState(() => {
     try { const v = parseInt(localStorage.getItem('hanzi_daily_goal_minutes'), 10); return isNaN(v) ? 10 : v; } catch { return 10; }
+  });
+  const [uiLanguage, setUiLanguage] = useState(() => {
+    try { return localStorage.getItem('hanzi_ui_language') || 'en'; } catch { return 'en'; }
   });
   // ── Institutional role system ─────────────────────────────────────────────
   // userRole: null (customer) | 'student' | 'teacher'
@@ -1829,6 +1840,8 @@ export default function HanziSamurai() {
         setStudyIsFreePractice={setStudyIsFreePractice}
         dailyGoalMinutes={dailyGoalMinutes}
         setDailyGoalMinutes={(v) => { setDailyGoalMinutes(v); try { localStorage.setItem('hanzi_daily_goal_minutes', String(v)); } catch {} }}
+        uiLanguage={uiLanguage}
+        setUiLanguage={(lang) => { setUiLanguage(lang); try { localStorage.setItem('hanzi_ui_language', lang); } catch {} }}
         userRole={userRole}
         onRoleChange={handleSetUserRole}
         classId={classId}
@@ -4533,7 +4546,7 @@ export default function HanziSamurai() {
                       {fontReady && <div className={`text-white font-bold leading-none shrink-0 ${currentWord.hanzi.length <= 2 ? 'text-3xl md:text-5xl lg:text-6xl' : currentWord.hanzi.length === 3 ? 'text-2xl md:text-4xl lg:text-5xl' : 'text-xl md:text-3xl lg:text-4xl'}`} style={{ fontFamily: "'Zhi Mang Xing', cursive", letterSpacing: currentWord.hanzi.length >= 3 ? '0.05em' : '0' }}>{currentWord.hanzi}</div>}
                       <div className="flex-1 min-w-0">
                         <div className="text-base md:text-xl lg:text-2xl xl:text-3xl text-green-300 font-medium leading-tight">{currentWord.pinyin}</div>
-                        <div className="text-xs md:text-base lg:text-lg xl:text-xl text-stone-400 leading-tight truncate">{currentWord.english}</div>
+                        <div className="text-xs md:text-base lg:text-lg xl:text-xl text-stone-400 leading-tight truncate">{getTranslation(currentWord, uiLanguage)}</div>
                         {MULTI_MEANING.has(currentWord.hanzi) && (() => {
                           const studiedAlts = HANZI_TO_IDS[currentWord.hanzi]
                             .filter(id => id !== currentWord.id && srsMap[id]?.lastSeen > 0)
@@ -5531,6 +5544,7 @@ export default function HanziSamurai() {
               <WritingCard
                 key={`${currentVocab.id}-${studyIndex}`}
                 vocab={currentVocab}
+                uiLanguage={uiLanguage}
                 onResult={(ratingStr) => {
                   const numRating = (ratingStr === 'easy' || ratingStr === 'good') ? 4 : 1;
                   handleStudyRate(numRating);
@@ -5881,7 +5895,7 @@ export default function HanziSamurai() {
         <div className="text-center px-6 relative w-full h-full flex flex-col items-center justify-center">
           {frontBadges}
           <p className="text-xs md:text-sm lg:text-base mb-3 tracking-widest" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif", opacity: 0.7 }}>Say it in Chinese:</p>
-          <p className="text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-medium leading-relaxed" style={{ color: '#d4c4a0' }}>{currentVocab.english}</p>
+          <p className="text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-medium leading-relaxed" style={{ color: '#d4c4a0' }}>{getTranslation(currentVocab, uiLanguage)}</p>
           <p className="text-stone-500 text-[13px] md:text-sm mt-2 tracking-wider">{charCountHint}</p>
         </div>
       );
@@ -5894,7 +5908,7 @@ export default function HanziSamurai() {
             <button onClick={(e) => { e.stopPropagation(); speakChinese(currentVocab.hanzi, currentVocab.id); }} className="w-9 h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center shrink-0 hover:opacity-100 opacity-50 transition-all" style={{ background: 'rgba(200,160,80,0.08)', border: '1px solid rgba(200,160,80,0.15)', color: '#c8a050' }}><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 md:w-6 md:h-6"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg></button>
           </div>
           <p className="text-base md:text-xl lg:text-2xl xl:text-3xl font-medium" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
-          <p className="text-sm md:text-base lg:text-lg xl:text-xl mb-1" style={{ color: 'rgba(240,230,211,0.6)' }}>{currentVocab.english}{currentVocab.register && currentVocab.register !== 'informal' && <span className={`ml-1.5 text-[10px] md:text-xs px-1.5 py-0.5 rounded ${currentVocab.register === 'literary' ? 'bg-violet-900/60 text-violet-300' : 'bg-sky-900/60 text-sky-300'}`}>{currentVocab.register}</span>}</p>
+          <p className="text-sm md:text-base lg:text-lg xl:text-xl mb-1" style={{ color: 'rgba(240,230,211,0.6)' }}>{getTranslation(currentVocab, uiLanguage)}{currentVocab.register && currentVocab.register !== 'informal' && <span className={`ml-1.5 text-[10px] md:text-xs px-1.5 py-0.5 rounded ${currentVocab.register === 'literary' ? 'bg-violet-900/60 text-violet-300' : 'bg-sky-900/60 text-sky-300'}`}>{currentVocab.register}</span>}</p>
           {backEnrichment}
         </div>
       );
@@ -5915,7 +5929,7 @@ export default function HanziSamurai() {
             <button onClick={(e) => { e.stopPropagation(); speakChinese(currentVocab.hanzi, currentVocab.id); }} className="w-9 h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center shrink-0 hover:opacity-100 opacity-50 transition-all" style={{ background: 'rgba(200,160,80,0.08)', border: '1px solid rgba(200,160,80,0.15)', color: '#c8a050' }}><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 md:w-6 md:h-6"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg></button>
           </div>
           <p className="text-base md:text-xl lg:text-2xl xl:text-3xl font-medium" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
-          <p className="text-lg md:text-xl lg:text-2xl xl:text-3xl mb-1" style={{ color: 'rgba(240,230,211,0.6)' }}>{currentVocab.english}{currentVocab.register && currentVocab.register !== 'informal' && <span className={`ml-1.5 text-[10px] md:text-xs px-1.5 py-0.5 rounded ${currentVocab.register === 'literary' ? 'bg-violet-900/60 text-violet-300' : 'bg-sky-900/60 text-sky-300'}`}>{currentVocab.register}</span>}</p>
+          <p className="text-lg md:text-xl lg:text-2xl xl:text-3xl mb-1" style={{ color: 'rgba(240,230,211,0.6)' }}>{getTranslation(currentVocab, uiLanguage)}{currentVocab.register && currentVocab.register !== 'informal' && <span className={`ml-1.5 text-[10px] md:text-xs px-1.5 py-0.5 rounded ${currentVocab.register === 'literary' ? 'bg-violet-900/60 text-violet-300' : 'bg-sky-900/60 text-sky-300'}`}>{currentVocab.register}</span>}</p>
           {backEnrichment}
         </div>
       );
@@ -5927,7 +5941,7 @@ export default function HanziSamurai() {
           {frontBadges}
           <p className="text-xs md:text-sm lg:text-base mb-3 uppercase tracking-widest" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif", opacity: 0.7 }}>What measure word?</p>
           <p className={`${hanziSizeClass} font-bold mb-1`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
-          <p className="text-sm md:text-base mb-3" style={{ color: '#f0e6d3' }}>{currentVocab.english?.split(/[,;]/)[0]}</p>
+          <p className="text-sm md:text-base mb-3" style={{ color: '#f0e6d3' }}>{getTranslation(currentVocab, uiLanguage)?.split(/[,;]/)[0]}</p>
           <p className="text-lg md:text-xl text-teal-400/60 font-bold tracking-wide" style={{ fontFamily: "'Noto Serif SC', serif" }}>
             一 <span className="text-teal-400/30">___</span> {currentVocab.hanzi}
           </p>
@@ -5959,7 +5973,7 @@ export default function HanziSamurai() {
           <p className="text-xs md:text-sm lg:text-base mb-3 uppercase tracking-widest" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif", opacity: 0.7 }}>What is the opposite?</p>
           <p className={`${hanziSizeClass} font-bold mb-1`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
           <p className="text-base md:text-lg lg:text-xl xl:text-2xl font-medium" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
-          <p className="text-sm md:text-base lg:text-lg xl:text-xl" style={{ color: '#f0e6d3' }}>{currentVocab.english}</p>
+          <p className="text-sm md:text-base lg:text-lg xl:text-xl" style={{ color: '#f0e6d3' }}>{getTranslation(currentVocab, uiLanguage)}</p>
         </div>
       );
       const antHanziSize = antVocab && antVocab.hanzi?.length <= 2 ? 'text-3xl md:text-5xl lg:text-6xl xl:text-7xl' : 'text-2xl md:text-4xl lg:text-5xl xl:text-6xl';
@@ -5967,13 +5981,13 @@ export default function HanziSamurai() {
         <div className="text-center w-full h-full flex flex-col items-center study-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
           {frontBadges}
           <p className="text-lg md:text-xl font-bold mb-1" style={{ fontFamily: "'Noto Serif SC', serif", color: 'rgba(240,230,211,0.4)' }}>{currentVocab.hanzi}</p>
-          <p className="text-xs mb-3" style={{ color: 'rgba(240,230,211,0.3)' }}>{currentVocab.english?.split(/[,;]/)[0]}</p>
+          <p className="text-xs mb-3" style={{ color: 'rgba(240,230,211,0.3)' }}>{getTranslation(currentVocab, uiLanguage)?.split(/[,;]/)[0]}</p>
           <p className="text-xs uppercase tracking-widest mb-2" style={{ color: 'rgba(240,230,211,0.3)', fontFamily: "'Cinzel', serif" }}>opposite</p>
           {antVocab && (
             <div className="bg-rose-900/25 border border-rose-600/30 rounded-xl px-5 py-3 mb-3">
               <p className={`${antHanziSize} font-bold mb-1`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#fca5a5' }}>{antVocab.hanzi}</p>
               <p className="text-base md:text-lg lg:text-xl xl:text-2xl" style={{ color: 'rgba(252,165,165,0.7)' }}>{antVocab.pinyin}</p>
-              <p className="text-sm" style={{ color: 'rgba(240,230,211,0.6)' }}>{antVocab.english}</p>
+              <p className="text-sm" style={{ color: 'rgba(240,230,211,0.6)' }}>{getTranslation(antVocab, uiLanguage)}</p>
             </div>
           )}
           {backEnrichment}
@@ -5991,20 +6005,20 @@ export default function HanziSamurai() {
           <p className="text-xs md:text-sm lg:text-base mb-3 uppercase tracking-widest" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif", opacity: 0.7 }}>{promptLabel}</p>
           <p className={`${hanziSizeClass} font-bold mb-1`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
           <p className="text-base md:text-lg lg:text-xl xl:text-2xl font-medium" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
-          <p className="text-sm md:text-base lg:text-lg xl:text-xl" style={{ color: '#f0e6d3' }}>{currentVocab.english}</p>
+          <p className="text-sm md:text-base lg:text-lg xl:text-xl" style={{ color: '#f0e6d3' }}>{getTranslation(currentVocab, uiLanguage)}</p>
         </div>
       );
       backContent = (
         <div className="text-center w-full h-full flex flex-col items-center study-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
           {frontBadges}
           <p className="text-lg md:text-xl font-bold mb-1" style={{ fontFamily: "'Noto Serif SC', serif", color: 'rgba(240,230,211,0.4)' }}>{currentVocab.hanzi}</p>
-          <p className="text-xs mb-3" style={{ color: 'rgba(240,230,211,0.3)' }}>{currentVocab.english?.split(/[,;]/)[0]}</p>
+          <p className="text-xs mb-3" style={{ color: 'rgba(240,230,211,0.3)' }}>{getTranslation(currentVocab, uiLanguage)?.split(/[,;]/)[0]}</p>
           <p className="text-xs uppercase tracking-widest mb-2" style={{ color: 'rgba(240,230,211,0.3)', fontFamily: "'Cinzel', serif" }}>{isLongToShort ? 'shorter form' : 'fuller form'}</p>
           {synVocab && (
             <div className="bg-amber-900/20 border border-amber-600/30 rounded-xl px-5 py-3 mb-3">
               <p className={`${synHanziSize} font-bold mb-1`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#fbbf24' }}>{synVocab.hanzi}</p>
               <p className="text-base md:text-lg lg:text-xl xl:text-2xl" style={{ color: 'rgba(251,191,36,0.7)' }}>{synVocab.pinyin}</p>
-              <p className="text-sm" style={{ color: 'rgba(240,230,211,0.6)' }}>{synVocab.english}</p>
+              <p className="text-sm" style={{ color: 'rgba(240,230,211,0.6)' }}>{getTranslation(synVocab, uiLanguage)}</p>
             </div>
           )}
           {backEnrichment}
@@ -6036,7 +6050,7 @@ export default function HanziSamurai() {
           <div className="bg-amber-900/25 border border-amber-600/30 rounded-xl px-5 py-3 mb-3 mt-1">
             <p className="text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-bold mb-1" style={{ fontFamily: "'Noto Serif SC', serif", color: '#fbbf24' }}>{currentVocab.hanzi}</p>
             <p className="text-sm md:text-base lg:text-lg xl:text-xl" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
-            <p className="text-xs" style={{ color: 'rgba(240,230,211,0.6)' }}>{currentVocab.english}</p>
+            <p className="text-xs" style={{ color: 'rgba(240,230,211,0.6)' }}>{getTranslation(currentVocab, uiLanguage)}</p>
           </div>
           {backEnrichment}
         </div>
@@ -6055,14 +6069,14 @@ export default function HanziSamurai() {
               <span key={i} className={breakdown && i === targetIdx ? 'underline decoration-violet-500/50 underline-offset-4' : ''} style={{ color: breakdown && i === targetIdx ? '#a78bfa' : 'rgba(240,230,211,0.3)' }}>{ch}</span>
             ))}
           </p>
-          <p className="text-sm md:text-base lg:text-lg mt-1" style={{ color: 'rgba(240,230,211,0.5)' }}>{currentVocab.english}</p>
+          <p className="text-sm md:text-base lg:text-lg mt-1" style={{ color: 'rgba(240,230,211,0.5)' }}>{getTranslation(currentVocab, uiLanguage)}</p>
         </div>
       );
       backContent = (
         <div className="text-center w-full h-full flex flex-col items-center study-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
           {frontBadges}
           <p className={`${hanziSizeClass} font-bold mb-2`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
-          <p className="text-sm md:text-base lg:text-lg mb-3" style={{ color: 'rgba(240,230,211,0.6)' }}>{currentVocab.english}</p>
+          <p className="text-sm md:text-base lg:text-lg mb-3" style={{ color: 'rgba(240,230,211,0.6)' }}>{getTranslation(currentVocab, uiLanguage)}</p>
           {breakdown && (
             <div className="bg-violet-900/20 border border-violet-600/30 rounded-xl px-5 py-3 mb-3 w-full max-w-xs">
               <div className="flex items-center justify-center gap-1 flex-wrap">
@@ -6075,7 +6089,7 @@ export default function HanziSamurai() {
                 ))}
               </div>
               <p className="text-xs mt-2 border-t border-violet-800/30 pt-2" style={{ color: 'rgba(240,230,211,0.4)' }}>
-                {breakdown.map(p => p.meaning).join(' + ')} → {currentVocab.english}
+                {breakdown.map(p => p.meaning).join(' + ')} → {getTranslation(currentVocab, uiLanguage)}
               </p>
             </div>
           )}
@@ -6173,7 +6187,7 @@ export default function HanziSamurai() {
                     minWidth: '72px'
                   }}>
                     <p className="text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold mb-1" style={{ fontFamily: "'Noto Serif SC', serif", color: isTarget ? '#5eead4' : '#f5ede0' }}>{v.hanzi}</p>
-                    <p className="text-[11px] md:text-xs leading-snug text-center max-w-[96px]" style={{ color: 'rgba(240,230,211,0.6)' }}>{v.english?.split(/[,;]/)[0]}</p>
+                    <p className="text-[11px] md:text-xs leading-snug text-center max-w-[96px]" style={{ color: 'rgba(240,230,211,0.6)' }}>{getTranslation(v, uiLanguage)?.split(/[,;]/)[0]}</p>
                   </div>
                 );
               })}
@@ -6248,8 +6262,8 @@ export default function HanziSamurai() {
                   <p className="text-6xl md:text-7xl text-white font-bold leading-none" style={{ fontFamily: "'Noto Serif SC', serif" }}>{rc.hanzi}</p>
                   {/* Pinyin */}
                   <p className="text-xl md:text-2xl text-amber-300/90 font-medium">{rc.pinyin}</p>
-                  {/* English */}
-                  <p className="text-sm md:text-base text-stone-400">{rc.english}</p>
+                  {/* Translation */}
+                  <p className="text-sm md:text-base text-stone-400">{getTranslation(rc, uiLanguage)}</p>
                   {/* Character breakdown */}
                   {rcBreakdown && rcBreakdown.length > 1 && (
                     <div className="flex justify-center gap-4 flex-wrap pt-1">
@@ -6536,9 +6550,9 @@ export default function HanziSamurai() {
                 <p style={{ fontSize: 'clamp(16px, 4vw, 22px)', color: 'rgba(125,211,252,0.9)', fontWeight: 500 }}>
                   {nw.pinyin}
                 </p>
-                {/* English */}
+                {/* Translation */}
                 <p style={{ fontSize: 'clamp(13px, 3vw, 17px)', color: 'rgba(220,200,170,0.78)' }}>
-                  {nw.english}
+                  {getTranslation(nw, uiLanguage)}
                 </p>
                 {/* Shortest example sentence */}
                 {nwExample && (
@@ -6757,7 +6771,7 @@ export default function HanziSamurai() {
                   {studyUnlockAnim.vocab.hanzi}
                 </p>
                 <p className="text-violet-300 text-base md:text-lg">{studyUnlockAnim.vocab.pinyin}</p>
-                <p className="text-stone-400 text-sm md:text-base">{studyUnlockAnim.vocab.english}</p>
+                <p className="text-stone-400 text-sm md:text-base">{getTranslation(studyUnlockAnim.vocab, uiLanguage)}</p>
                 <div className="flex gap-1 justify-center mt-3">
                   {[...Array(5)].map((_, i) => (
                     <div key={i} className="w-2 h-2 md:w-2.5 md:h-2.5 rounded-full transition-all" style={{
