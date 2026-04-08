@@ -905,6 +905,28 @@ export default function HanziSamurai() {
   const [vocabDetailTab, setVocabDetailTab] = useState('use'); // 'use' | 'build' | 'link' | 'track'
   const [fontReady, setFontReady] = useState(false);
   const [isEndless, setIsEndless] = useState(false);
+  // ── Study flashcard state ──
+  const [studyMode, setStudyMode] = useState(null); // null | 'activeRecall' | 'reading' | 'listening' | 'measureWord' | 'antonym'
+  const [studyCards, setStudyCards] = useState([]);
+  const [studyIndex, setStudyIndex] = useState(0);
+  const [studyFlipped, setStudyFlipped] = useState(false);
+  const [studyTransitioning, setStudyTransitioning] = useState(false);
+  const [studyResults, setStudyResults] = useState([]);
+  const [studyBatches, setStudyBatches] = useState(null); // Smart Mix: array of {skill, mode, cards}
+  const [studyBatchIndex, setStudyBatchIndex] = useState(0);
+  const [studySmartMix, setStudySmartMix] = useState(false); // true when in Smart Mix mode
+  const [studyFamilyExpanded, setStudyFamilyExpanded] = useState(false); // collapsible families on card back
+  const [studyConfusExpanded, setStudyConfusExpanded] = useState(false); // collapsible confusables on card back
+  const [studyUnlockAnim, setStudyUnlockAnim] = useState(null); // {vocab} when a new word is unlocked
+  const [studyDrillIntro, setStudyDrillIntro] = useState(null); // {mode, skill} — brief interstitial on drill type change
+  const [studyDrillIntroFading, setStudyDrillIntroFading] = useState(false); // true during fade-out animation
+  const [studySessionPlan, setStudySessionPlan] = useState(false); // true → show session plan roadmap overlay
+  const [studyNewWordIntro, setStudyNewWordIntro] = useState(null); // vocab obj when new-word intro overlay is active
+  const [studyNewWordIntroFading, setStudyNewWordIntroFading] = useState(false); // true during fade-out animation
+  const [studyRecoveryCard, setStudyRecoveryCard] = useState(null); // vocab obj when recovery interstitial is active
+  const [studyIsFreePractice, setStudyIsFreePractice] = useState(false); // true → free practice (no daily goal credit)
+  const [studyCelebration, setStudyCelebration] = useState(null); // '5连胜！' or null
+  const [studySkillFlash, setStudySkillFlash] = useState(null); // { skill } — brief skill-up indicator
   // ── Visions flashcard state ──
   const [visionsMode, setVisionsMode] = useState(null); // null | 'activeRecall' | 'recognition' | 'listening' | 'measureWord' | 'antonym'
   const [visionsCards, setVisionsCards] = useState([]);
@@ -931,6 +953,8 @@ export default function HanziSamurai() {
   const studyAutoPlayRef = useRef(-1);
   const studyIntroShownRef = useRef(new Set()); // set of card indices that have already shown the new-word intro this session
   const streakUpdatedRef = useRef(false); // guard: only call updateStreak once per session
+  const studySessionStartRef = useRef(0); // timestamp when study session started (for daily minutes tracking)
+  const studyCardStartRef = useRef(0);  // timestamp when current study card was shown
   const visionsSessionStartRef = useRef(0); // timestamp when session started (for daily minutes tracking)
   const visionsCardStartRef = useRef(0);  // timestamp when current card was shown
   const correctStreakRef = useRef(0); // consecutive correct answers for micro-celebration
@@ -6412,6 +6436,14 @@ export default function HanziSamurai() {
             : null;
           return (
             <div className="absolute inset-0 z-40 flex items-center justify-center bg-stone-950/95" style={{ animation: 'fadeIn 0.35s ease-out' }}>
+              {/* Back button — accessible even when recovery card covers the header */}
+              <button
+                onClick={(e) => { e.stopPropagation(); saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }}
+                className="absolute top-3 left-3 z-50 text-stone-500 hover:text-stone-300 transition-colors p-2"
+                style={{ background: 'none', border: 'none', cursor: 'pointer' }}
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style={{ width: '20px', height: '20px' }}><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
+              </button>
               <div className="max-w-sm lg:max-w-md w-full mx-4 rounded-2xl overflow-hidden" style={{ border: '2px solid rgba(251,191,36,0.35)', boxShadow: '0 0 40px rgba(251,191,36,0.12), 0 0 0 1px rgba(251,191,36,0.08)' }}>
                 {/* Header */}
                 <div className="px-5 py-3 text-center" style={{ background: 'rgba(251,191,36,0.07)' }}>
@@ -6680,6 +6712,7 @@ export default function HanziSamurai() {
                 opacity: studyNewWordIntroFading ? 0 : 1,
                 transition: studyNewWordIntroFading ? 'opacity 0.3s ease-out' : 'none',
                 animation: studyNewWordIntroFading ? undefined : 'fadeIn 0.35s ease-out',
+                pointerEvents: studyNewWordIntroFading ? 'none' : undefined,
               }}
               onClick={() => {
                 if (studyNewWordIntroFading) return;
@@ -6777,6 +6810,7 @@ export default function HanziSamurai() {
                 background: 'linear-gradient(165deg, #12080a 0%, #0f0a06 50%, #1a1028 100%)',
                 opacity: studyDrillIntroFading ? 0 : 1,
                 transition: studyDrillIntroFading ? 'opacity 0.3s ease-out' : 'none',
+                pointerEvents: studyDrillIntroFading ? 'none' : undefined,
               }}
               onClick={() => {
                 if (studyDrillIntroFading) return;
