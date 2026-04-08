@@ -29,4 +29,7 @@ All 300 battle cries have ElevenLabs audio (deep male voices).
 
 ## Example Sentences
 
-No pre-generated sentence audio exists. All example sentences use Web Speech API fallback.
+963 HSK1 example sentences have ElevenLabs audio (3 native Mandarin voices: ShanShan, Evan Zhao, Zi Yue).
+Sentences are keyed in `manifest.json` under `sentences` by their Chinese text. `speakChinese(ex.zh)`
+picks them up automatically via `playPregenAudio`, falling back to Web Speech API for sentences
+not yet covered (HSK2+ and any HSK1 sentences not in the manifest).
