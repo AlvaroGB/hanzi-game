@@ -5,6 +5,7 @@ import { computeSkillProfile } from '../utils/srs.js';
 const INSTITUTIONAL_ENABLED = true;
 
 const SKILLS = ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing'];
+const FORGE_SKILLS = new Set(['production']);
 
 const SKILL_HANZI = {
   recall: '记', reading: '读', listening: '听',
