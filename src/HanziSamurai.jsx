@@ -950,6 +950,19 @@ export default function HanziSamurai() {
   const [visionsCelebration, setVisionsCelebration] = useState(null); // '5连胜！' or null
   const [visionsSkillFlash, setVisionsSkillFlash] = useState(null); // { skill } — brief skill-up indicator
   const [showModePicker, setShowModePicker] = useState(false); // home screen: inline mode picker under recommended card
+  // ── Sentence Forge state ──
+  const [sentenceExercises, setSentenceExercises] = useState([]); // array of exercise objects
+  const [sentenceIndex, setSentenceIndex] = useState(0); // current exercise index
+  const [sentenceResults, setSentenceResults] = useState([]); // array of { correct, exercise }
+  const [sentenceForgeMode, setSentenceForgeMode] = useState(null); // 'postReview' | 'standalone' | null
+  const [sentenceAnswer, setSentenceAnswer] = useState(null); // current answer state
+  const [sentenceFeedback, setSentenceFeedback] = useState(null); // null | 'correct' | 'wrong'
+  const [orderingPlaced, setOrderingPlaced] = useState([]); // indices of tokens placed in answer row
+  const [forgeCheckpoint, setForgeCheckpoint] = useState(false); // true when showing checkpoint every 20 exercises
+  const [extensionStep, setExtensionStep] = useState(0);
+  const [extensionStepFeedback, setExtensionStepFeedback] = useState(null); // null|'correct'|'wrong'
+  const [extensionHadError, setExtensionHadError] = useState(false);
+  const [transformPlaced, setTransformPlaced] = useState([]);
   const studyAutoPlayRef = useRef(-1);
   const studyIntroShownRef = useRef(new Set()); // set of card indices that have already shown the new-word intro this session
   const studySessionStartRef = useRef(0); // timestamp when study session started (for daily minutes tracking)
