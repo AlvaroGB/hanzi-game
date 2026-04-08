@@ -93,22 +93,11 @@ let _currentAudio = null;
 let _speechVolScale = 1.0;
 
 // ── Web Audio fade-out (removes click/pop at end of ElevenLabs MP3s) ──
-let _audioCtx = null;
 const _gainNodes = new Map(); // audioPath → GainNode
-
-const _getAudioCtx = () => {
-  if (!_audioCtx) {
-    const Ctor = window.AudioContext || window.webkitAudioContext;
-    if (!Ctor) return null;
-    _audioCtx = new Ctor();
-  }
-  if (_audioCtx.state === 'suspended') _audioCtx.resume().catch(() => {});
-  return _audioCtx;
-};
 
 const _applyFadeOut = (audioEl, audioPath) => {
   try {
-    const ctx = _getAudioCtx();
+    const ctx = getAudioCtx();
     if (!ctx) return;
     let gainNode = _gainNodes.get(audioPath);
     if (!gainNode) {
