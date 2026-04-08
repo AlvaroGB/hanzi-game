@@ -632,10 +632,10 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
         .slice(0, cap);
       if (pool.length === 0) return null;
       const cards = pool.map(s => {
-        const antIds = antonymMap.get(s.v.id);
+        const antIds = antonymMap.get(s.v.id) || [];
         const studiedAnt = antIds.map(id => vocabById[id]).find(a => a && srsMap[a.id]?.lastSeen > 0);
         return { ...s.v, _drillType: 'antonym', _antonymVocab: studiedAnt || vocabById[antIds[0]] };
-      });
+      }).filter(c => c._antonymVocab);
       return { skill: 'reading', mode: 'antonym', cards };
     }
 
@@ -660,7 +660,7 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
       });
       for (const v of eligible) {
         if (cards.length >= cap) break;
-        const synIds = synonymMap.get(v.id);
+        const synIds = synonymMap.get(v.id) || [];
         const synVocab = synIds.map(id => vocabById[id]).find(s => s && srsMap[s.id]?.lastSeen > 0);
         if (!synVocab) continue;
         const pairKey = [v.id, synVocab.id].sort().join('|');
