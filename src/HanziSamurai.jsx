@@ -1902,6 +1902,8 @@ export default function HanziSamurai() {
         classId={classId}
         onRoleChange={setUserRole}
         onClassIdSet={setClassId}
+        dailyGoalMinutes={dailyGoalMinutes}
+        setDailyGoalMinutes={setDailyGoalMinutes}
       />
       {/* Feedback modal — must render at menu level since MainMenu returns early */}
       {showFeedback && (

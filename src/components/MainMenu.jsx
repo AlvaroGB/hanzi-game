@@ -56,6 +56,8 @@ export default function MainMenu({
   setForgeCheckpoint, forgeExerciseStartRef,
   // ── Institutional ──
   userRole, classId, onRoleChange, onClassIdSet,
+  // ── Daily goal ──
+  dailyGoalMinutes, setDailyGoalMinutes,
 }) {
   const savedGame = loadGame();
   const studiedCount = savedGame ? Object.keys(savedGame.srsMap).filter(k => savedGame.srsMap[k]?.lastSeen > 0).length : 0;
