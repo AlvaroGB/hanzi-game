@@ -5658,7 +5658,7 @@ export default function HanziSamurai() {
       return (
         <div className="w-screen flex flex-col relative" style={{ background: '#0f0a06', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
           {/* Header */}
-          <div className="shrink-0">
+          <div className="shrink-0 relative z-50">
             <div className="px-4 md:px-6 lg:px-8 py-2.5">
               <div className="flex items-center gap-3">
                 <button onClick={() => { saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
@@ -6212,7 +6212,7 @@ export default function HanziSamurai() {
           .study-back-scroll::-webkit-scrollbar { display: none; }
         `}</style>
         {/* Header with progress — z-50 so it stays above drill-intro / new-word / recovery overlays (z-40) */}
-        <div className="shrink-0 relative z-50">
+        <div className="shrink-0 relative z-50" style={{ background: '#0f0a06' }}>
           <div className="px-4 md:px-6 lg:px-8 py-2.5 md:py-3">
             <div className="flex items-center gap-3">
               {/* Back button — TOP LEFT */}
@@ -6254,6 +6254,11 @@ export default function HanziSamurai() {
             : null;
           return (
             <div className="absolute inset-0 z-40 flex items-center justify-center bg-stone-950/95" style={{ animation: 'fadeIn 0.35s ease-out' }}>
+              {/* Back to menu */}
+              <button
+                onClick={() => { saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }}
+                className="absolute top-3 left-3 z-10 text-stone-500 hover:text-stone-300 transition-colors p-2"
+              ><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg></button>
               <div className="max-w-sm lg:max-w-md w-full mx-4 rounded-2xl overflow-hidden" style={{ border: '2px solid rgba(251,191,36,0.35)', boxShadow: '0 0 40px rgba(251,191,36,0.12), 0 0 0 1px rgba(251,191,36,0.08)' }}>
                 {/* Header */}
                 <div className="px-5 py-3 text-center" style={{ background: 'rgba(251,191,36,0.07)' }}>
@@ -6529,6 +6534,11 @@ export default function HanziSamurai() {
                 setTimeout(() => { setStudyNewWordIntro(null); setStudyNewWordIntroFading(false); }, 300);
               }}
             >
+              {/* Back to menu */}
+              <button
+                onClick={(e) => { e.stopPropagation(); saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setStudyNewWordIntro(null); setGameState('menu'); }}
+                className="absolute top-3 left-3 z-10 text-stone-500 hover:text-stone-300 transition-colors p-2"
+              ><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg></button>
               <style>{`@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }`}</style>
               {/* Ambient glow */}
               <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse 55% 45% at 50% 50%, rgba(100,180,255,0.07) 0%, transparent 70%)' }} />
@@ -6618,6 +6628,14 @@ export default function HanziSamurai() {
                 setTimeout(() => { setStudyDrillIntro(null); setStudyDrillIntroFading(false); }, 300);
               }}
             >
+              {/* Back to menu */}
+              <button
+                onClick={(e) => { e.stopPropagation(); saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setStudyDrillIntro(null); setStudyDrillIntroFading(false); setGameState('menu'); }}
+                className="absolute top-3 left-3 z-10 text-stone-500 hover:text-stone-300 transition-colors p-2"
+                style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
+              </button>
               <style>{`@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }`}</style>
               {/* Ambient glow */}
               <div className="absolute inset-0 pointer-events-none" style={{ background: `radial-gradient(ellipse 60% 50% at 50% 50%, ${color}12 0%, transparent 70%)` }} />
