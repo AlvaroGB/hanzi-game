@@ -58,6 +58,8 @@ export default function MainMenu({
   userRole, classId, onRoleChange, onClassIdSet,
   // ── Daily goal ──
   dailyGoalMinutes, setDailyGoalMinutes,
+  // ── UI language ──
+  uiLanguage, setUiLanguage,
 }) {
   const savedGame = loadGame();
   const studiedCount = savedGame ? Object.keys(savedGame.srsMap).filter(k => savedGame.srsMap[k]?.lastSeen > 0).length : 0;

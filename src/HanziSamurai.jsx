@@ -1904,6 +1904,8 @@ export default function HanziSamurai() {
         onClassIdSet={setClassId}
         dailyGoalMinutes={dailyGoalMinutes}
         setDailyGoalMinutes={setDailyGoalMinutes}
+        uiLanguage={uiLanguage}
+        setUiLanguage={(lang) => { setUiLanguage(lang); try { localStorage.setItem('hanzi_ui_language', lang); } catch {} }}
       />
       {/* Feedback modal — must render at menu level since MainMenu returns early */}
       {showFeedback && (
