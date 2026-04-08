@@ -1035,7 +1035,21 @@ export default function HanziSamurai() {
 
   // Load cloud save once per session when auth resolves
   const hasLoadedSave = useRef(false);
+  const prevUserRef = useRef(user);
   useEffect(() => {
+    // Detect sign-out: user went from truthy → null
+    // Clear in-memory state so the next guest session starts clean
+    if (prevUserRef.current && !user) {
+      setSrsMap({});
+      setGameStats(defaultStats);
+      setChatStats({ messagesExchanged: 0, sessionsStarted: 0 });
+      setHskLevels(null);
+      setGrammarMap({});
+      setGameState('menu');
+      // Remove the cloud-cached localStorage entry so guest doesn't inherit it
+      try { localStorage.removeItem(SAVE_KEY); } catch (_) {}
+    }
+    prevUserRef.current = user;
     if (!user) {
       hasLoadedSave.current = false;
       return;
