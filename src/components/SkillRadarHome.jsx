@@ -326,9 +326,7 @@ export default function SkillRadarHome({
                       transition: 'opacity 0.15s',
                       pointerEvents: 'none',
                     }}
-                  />
-                );
-              })}
+                  >{SKILL_HANZI[skill]}</text>
 
                   {/* Skill name */}
                   <text x={x} y={y + 8}
@@ -360,6 +358,7 @@ export default function SkillRadarHome({
               );
             })}
           </svg>
+          )}
         </div>
 
         {/* ── CTA panel ── */}

@@ -59,7 +59,6 @@ import WordFamilyCard from './components/WordFamilyCard.jsx';
 import { findWordIndex, highlightWordInSentence } from './utils/highlightWord.js';
 import { SAVE_KEY, SAVE_VERSION, defaultStats, saveGame, loadGame, clearSave } from './utils/saveLoad.js';
 import { updateStreak, addDailyMinutes, DAILY_GOAL_MINUTES } from './utils/streak.js';
-import { HEIGHTMAP_STEP, generateHeightmap, getGroundY, seededRandom, generateStage } from './utils/stageGeneration.js';
 // Music assets — imported as Vite assets so they are bundled into dist/assets/
 // and cannot be lost from the working tree. Vite returns hashed URLs at build time.
 import musicMenuStudy from './assets/music/menu-study.mp3';
