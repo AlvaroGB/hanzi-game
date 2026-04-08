@@ -49,12 +49,18 @@ export default function MainMenu({
   setSentenceAnswer, setSentenceFeedback, setOrderingPlaced,
   setExtensionStep, setExtensionStepFeedback, setExtensionHadError, setTransformPlaced,
   setForgeCheckpoint, forgeExerciseStartRef,
+  // ── Institutional ──
+  userRole, classId, onRoleChange, onClassIdSet,
 }) {
   const savedGame = loadGame();
   const studiedCount = savedGame ? Object.keys(savedGame.srsMap).filter(k => savedGame.srsMap[k]?.lastSeen > 0).length : 0;
   const studiedWords = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
   const canEndless = studiedWords >= 1;
   const [showDiscovery, setShowDiscovery] = useState(false);
+  const [showTeacherDashboard, setShowTeacherDashboard] = useState(false);
+  const [showStudentPortal, setShowStudentPortal] = useState(false);
+  const [showJoinClass, setShowJoinClass] = useState(false);
+  const [userRoleState, setUserRoleState] = useState(null);
 
   // ── Retention loop ──
   const streak = getStreak();

@@ -1898,6 +1898,10 @@ export default function HanziSamurai() {
         setTransformPlaced={setTransformPlaced}
         setForgeCheckpoint={setForgeCheckpoint}
         forgeExerciseStartRef={forgeExerciseStartRef}
+        userRole={userRole}
+        classId={classId}
+        onRoleChange={setUserRole}
+        onClassIdSet={setClassId}
       />
       {/* Feedback modal — must render at menu level since MainMenu returns early */}
       {showFeedback && (
