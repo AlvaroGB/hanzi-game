@@ -163,21 +163,42 @@ export function getSoundConfusionPairs(vocabById) {
 
     let bestA = null, bestB = null;
 
-    // For initial-consonant pairs try to find a minimal pair (same rime).
+    // Helper: extract the stem (everything before a given suffix) from a stripped syllable.
+    // Used for finals: 'shan' - 'an' → 'sh' (the initial consonant / onset).
+    const extractStem = (stripped, suffix) =>
+      stripped.endsWith(suffix) ? stripped.slice(0, -suffix.length) : stripped;
+
     if (INITIAL_PATTERNS.has(conf.a)) {
-      // Build rime → [wordB candidates] map
+      // Initial-consonant pair: minimal pair = same RIME (same vowel+ending, different onset).
       const rimeToB = new Map();
       for (const vB of poolB) {
         const rime = extractRime(stripTones(vB.pinyin), conf.b);
         if (!rimeToB.has(rime)) rimeToB.set(rime, []);
         rimeToB.get(rime).push(vB);
       }
-
-      // Walk shuffled poolA looking for a matching rime in poolB
       const shuffledA = [...poolA].sort(() => Math.random() - 0.5);
       for (const vA of shuffledA) {
         const rime = extractRime(stripTones(vA.pinyin), conf.a);
         const bCands = rimeToB.get(rime);
+        if (bCands?.length) {
+          bestA = vA;
+          bestB = bCands[Math.floor(Math.random() * bCands.length)];
+          break;
+        }
+      }
+    } else {
+      // Final pair (e.g. an/ang, en/eng, in/ing): minimal pair = same STEM (same onset,
+      // different nasal ending). E.g. 'shan'→stem='sh', 'shang'→stem='sh' → match.
+      const stemToB = new Map();
+      for (const vB of poolB) {
+        const stem = extractStem(stripTones(vB.pinyin), conf.b);
+        if (!stemToB.has(stem)) stemToB.set(stem, []);
+        stemToB.get(stem).push(vB);
+      }
+      const shuffledA = [...poolA].sort(() => Math.random() - 0.5);
+      for (const vA of shuffledA) {
+        const stem = extractStem(stripTones(vA.pinyin), conf.a);
+        const bCands = stemToB.get(stem);
         if (bCands?.length) {
           bestA = vA;
           bestB = bCands[Math.floor(Math.random() * bCands.length)];

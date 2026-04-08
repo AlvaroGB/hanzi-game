@@ -4,23 +4,10 @@
 
 // ── Music assets ──
 import musicMenuStudy from '../assets/music/menu-study.mp3';
-import musicGameplay from '../assets/music/gameplay.mp3';
-import musicGameover from '../assets/music/gameover.mp3';
 // ── SFX assets ──
-import sfxJump from '../assets/sfx/jump.mp3';
 import sfxCollect from '../assets/sfx/collect.mp3';
-import sfxHit from '../assets/sfx/hit.mp3';
 import sfxVictory from '../assets/sfx/victory.mp3';
 import sfxDamage from '../assets/sfx/damage.mp3';
-import sfxGameover from '../assets/sfx/gameover.mp3';
-import sfxSkillFire from '../assets/sfx/skill_fire.mp3';
-import sfxSkillIce from '../assets/sfx/skill_ice.mp3';
-import sfxSkillLightning from '../assets/sfx/skill_lightning.mp3';
-import sfxSkillStone from '../assets/sfx/skill_stone.mp3';
-import sfxShieldBreak from '../assets/sfx/shield_break.mp3';
-import sfxShieldDeflect from '../assets/sfx/shield_deflect.mp3';
-import sfxEnemyAttack from '../assets/sfx/enemy_attack.mp3';
-import sfxKunaiThrow from '../assets/sfx/kunai_throw.mp3';
 import sfxHeal from '../assets/sfx/heal.mp3';
 // ── Ambient environmental loops ──
 import ambientWind from '../assets/ambient/wind.mp3';
@@ -43,12 +30,7 @@ const getAudioCtx = () => {
 // SFX BUFFER SYSTEM — pre-generated MP3s decoded into AudioBuffers
 // ============================================================
 const SFX_URLS = {
-  jump: sfxJump, collect: sfxCollect, hit: sfxHit, victory: sfxVictory,
-  damage: sfxDamage, gameover: sfxGameover, skill_fire: sfxSkillFire,
-  skill_ice: sfxSkillIce, skill_lightning: sfxSkillLightning,
-  skill_stone: sfxSkillStone, shield_break: sfxShieldBreak,
-  shield_deflect: sfxShieldDeflect, enemy_attack: sfxEnemyAttack,
-  kunai_throw: sfxKunaiThrow, heal: sfxHeal,
+  collect: sfxCollect, victory: sfxVictory, damage: sfxDamage, heal: sfxHeal,
 };
 const _sfxBuffers = new Map();
 let _sfxLoaded = false;
@@ -78,23 +60,11 @@ const MUSIC_TRACKS = {
   'menu-study-2': { file: '/audio/music/menu-study-2.mp3', loop: true, pool: 'menu' },
   'menu-study-3': { file: '/audio/music/menu-study-3.mp3', loop: true, pool: 'menu' },
   'menu-study-4': { file: '/audio/music/menu-study-4.mp3', loop: true, pool: 'menu' },
-  // Gameplay pool (action, looping)
-  'gameplay':   { file: musicGameplay,                   loop: true, pool: 'gameplay' },
-  'gameplay-2': { file: '/audio/music/gameplay-2.mp3', loop: true, pool: 'gameplay' },
-  'gameplay-3': { file: '/audio/music/gameplay-3.mp3', loop: true, pool: 'gameplay' },
-  'gameplay-4': { file: '/audio/music/gameplay-4.mp3', loop: true, pool: 'gameplay' },
-  'gameplay-5': { file: '/audio/music/gameplay-5.mp3', loop: true, pool: 'gameplay' },
-  // Special one-shot tracks
-  'gameover': { file: musicGameover,                 loop: false, pool: 'gameover' },
-  'victory':  { file: '/audio/music/victory.mp3',  loop: false, pool: 'victory' },
-  'master':   { file: '/audio/music/master.mp3',   loop: false, pool: 'master' },
 };
 
 const STATE_TO_POOL = {
-  menu: 'menu', hskSelect: 'menu', intro: 'menu', skillSelect: 'menu',
-  review: 'menu', vocabulary: 'menu', stats: 'menu', voiceChat: 'menu', forgeSpiceSelect: 'menu', visions: 'menu',
-  playing: 'gameplay',
-  gameover: 'gameover',
+  menu: 'menu', hskSelect: 'menu',
+  review: 'menu', vocabulary: 'menu', stats: 'menu', voiceChat: 'menu', study: 'menu',
 };
 
 // ── Ambient environmental sound definitions ──
@@ -107,8 +77,6 @@ const AMBIENT_TRACKS = {
 const STATE_TO_AMBIENT = {
   menu:        [{ track: 'wind', gain: 0.10 }, { track: 'birds', gain: 0.06 }],
   hskSelect:   [{ track: 'wind', gain: 0.08 }],
-  playing:     [{ track: 'wind', gain: 0.08 }, { track: 'birds', gain: 0.05 }],
-  gameover:    [{ track: 'wind', gain: 0.12 }],
   voiceChat:   [{ track: 'wind', gain: 0.04 }],
 };
 
@@ -124,6 +92,36 @@ const AUDIO_BASE = '/audio/';
 let _currentAudio = null;
 let _speechVolScale = 1.0;
 
+// ── Web Audio fade-out (removes click/pop at end of ElevenLabs MP3s) ──
+const _gainNodes = new Map(); // audioPath → GainNode
+
+const _applyFadeOut = (audioEl, audioPath) => {
+  try {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    let gainNode = _gainNodes.get(audioPath);
+    if (!gainNode) {
+      const source = ctx.createMediaElementSource(audioEl);
+      gainNode = ctx.createGain();
+      source.connect(gainNode);
+      gainNode.connect(ctx.destination);
+      _gainNodes.set(audioPath, gainNode);
+    }
+    const dur = audioEl.duration;
+    const elapsed = audioEl.currentTime;
+    const now = ctx.currentTime;
+    gainNode.gain.cancelScheduledValues(now);
+    gainNode.gain.setValueAtTime(1.0, now);
+    if (dur && isFinite(dur) && dur > 0.2) {
+      const timeLeft = dur - elapsed;
+      if (timeLeft > 0.15) {
+        gainNode.gain.setValueAtTime(1.0, now + timeLeft - 0.15);
+        gainNode.gain.linearRampToValueAtTime(0, now + timeLeft);
+      }
+    }
+  } catch (_e) { /* Web Audio unavailable — audio plays without fade */ }
+};
+
 const loadAudioManifest = async () => {
   try {
     const resp = await fetch('/audio/manifest.json');
@@ -132,15 +130,22 @@ const loadAudioManifest = async () => {
 };
 if (typeof window !== 'undefined') loadAudioManifest();
 
-const playPregenAudio = (text, category = 'words') => {
+const playPregenAudio = (text, category = 'words', vocabId) => {
   if (!_audioManifest) return false;
 
-  const cats = category === 'cries' ? ['cries'] : ['words', 'sentences'];
+  // Check readings section first for multi-reading disambiguation (keyed by vocab id)
   let audioPath = null;
-  for (const cat of cats) {
-    if (_audioManifest[cat]?.[text]) {
-      audioPath = AUDIO_BASE + _audioManifest[cat][text];
-      break;
+  if (vocabId && _audioManifest.readings?.[vocabId]) {
+    audioPath = AUDIO_BASE + _audioManifest.readings[vocabId];
+  }
+
+  if (!audioPath) {
+    const cats = ['words', 'sentences'];
+    for (const cat of cats) {
+      if (_audioManifest[cat]?.[text]) {
+        audioPath = AUDIO_BASE + _audioManifest[cat][text];
+        break;
+      }
     }
   }
   if (!audioPath) return false;
@@ -158,6 +163,7 @@ const playPregenAudio = (text, category = 'words') => {
     if (_audioCache.size >= AUDIO_CACHE_MAX) {
       const oldest = _audioCache.keys().next().value;
       _audioCache.delete(oldest);
+      _gainNodes.delete(oldest);
     }
     _audioCache.set(audioPath, audio);
   }
@@ -165,6 +171,14 @@ const playPregenAudio = (text, category = 'words') => {
   audio.currentTime = 0;
   audio.volume = _speechVolScale;
   _currentAudio = audio;
+
+  // Schedule Web Audio fade-out to remove click/pop at end of ElevenLabs MP3s
+  if (audio.readyState >= 1 && audio.duration && isFinite(audio.duration)) {
+    _applyFadeOut(audio, audioPath);
+  } else {
+    audio.addEventListener('loadedmetadata', () => _applyFadeOut(audio, audioPath), { once: true });
+  }
+
   audio.play().catch(() => {});
   return true;
 };
@@ -232,32 +246,6 @@ const speakChineseFallback = (text) => {
   window.speechSynthesis.speak(utterance);
 };
 
-const speakChineseMaleFallback = (text) => {
-  if (!window.speechSynthesis) return;
-  window.speechSynthesis.cancel();
-
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = 'zh-CN';
-  utterance.rate = 0.75;
-  utterance.pitch = 0.6;
-  utterance.volume = _speechVolScale;
-
-  if (!_voicePoolReady) { buildChineseVoicePool(); _voicePoolReady = true; }
-
-  if (_chineseVoicePool.length > 0) {
-    const maleKeywords = ['male', 'man', 'yun', 'kangkang', 'zhiyu', 'yunyang', 'yunxi', 'yunze'];
-    const maleVoice = _chineseVoicePool.find(v =>
-      maleKeywords.some(k => v.name.toLowerCase().includes(k))
-    );
-    utterance.voice = maleVoice || _chineseVoicePool[_chineseVoicePool.length - 1];
-    utterance.pitch = 0.55 + Math.random() * 0.15;
-    utterance.rate = 0.7 + Math.random() * 0.15;
-  } else {
-    utterance.pitch = 0.6;
-  }
-
-  window.speechSynthesis.speak(utterance);
-};
 
 // ============================================================
 // PROCEDURAL MUSIC ENGINE — MP3 tracks via Web Audio API
@@ -662,25 +650,21 @@ const AudioSystem = {
   },
 
   /** Speak Chinese text (female voice). Tries pre-generated MP3, falls back to Web Speech. */
-  speak(text) {
+  speak(text, vocabId) {
     if (!text) return;
-    if (playPregenAudio(text, 'words')) return;
+    if (playPregenAudio(text, 'words', vocabId)) return;
     speakChineseFallback(text);
   },
 
-  /** Speak Chinese text with a male voice (enemy dialogue / battle cries). */
-  speakMale(text) {
-    if (!text) return;
-    if (playPregenAudio(text, 'cries')) return;
-    speakChineseMaleFallback(text);
-  },
-
-  /** Preload audio for a list of vocab items. Call at stage start or review open. */
-  preloadStageAudio(vocabList) {
+  /** Preload audio for a list of vocab items. */
+  preloadAudio(vocabList) {
     if (!_audioManifest) return;
     for (const v of vocabList) {
       const hanzi = typeof v === 'string' ? v : v.hanzi;
-      const path = _audioManifest.words?.[hanzi];
+      const id = typeof v === 'string' ? null : v.id;
+      // Preload reading-specific audio if available
+      const readingPath = id && _audioManifest.readings?.[id];
+      const path = readingPath || _audioManifest.words?.[hanzi];
       if (path && !_audioCache.has(AUDIO_BASE + path)) {
         const a = new Audio(AUDIO_BASE + path);
         a.preload = 'auto';

@@ -16,6 +16,11 @@ import {
   deleteDoc,
   collection,
   addDoc,
+  query,
+  where,
+  getDocs,
+  updateDoc,
+  serverTimestamp,
 } from 'firebase/firestore';
 
 const firebaseConfig = {
@@ -84,10 +89,13 @@ export const loadFromCloud = async (uid) => {
 export const deleteCloudSave = (uid) =>
   deleteDoc(doc(db, 'saves', uid));
 
-export const submitFeedback = (data) =>
+export const submitFeedback = ({ uid, text, appVersion, ...rest }) =>
   addDoc(collection(db, 'feedback'), {
-    ...data,
-    timestamp: new Date().toISOString(),
+    uid: uid ?? null,
+    text,
+    appVersion: appVersion ?? 'unknown',
+    createdAt: serverTimestamp(),
+    ...rest,
   });
 
 // GDPR: delete all user data (cloud save + auth account)
@@ -96,4 +104,52 @@ export const deleteUserData = async () => {
   if (!user) throw new Error('Not signed in');
   await deleteCloudSave(user.uid).catch(() => {});
   await user.delete();
+};
+
+// ── Institutional: user roles ─────────────────────────────────────────────
+// users/{uid} → { role: 'teacher' | 'student' | null, displayName }
+export const getUserRole = async (uid) => {
+  const snap = await getDoc(doc(db, 'users', uid));
+  return snap.exists() ? (snap.data().role || null) : null;
+};
+
+export const setUserRole = (uid, role, displayName) =>
+  setDoc(doc(db, 'users', uid), { role, ...(displayName ? { displayName } : {}) }, { merge: true });
+
+// ── Institutional: classes ────────────────────────────────────────────────
+// classes/{classId} → { name, joinCode, ownerId, hskLevel, createdAt }
+
+export const getTeacherClasses = async (ownerId) => {
+  const q = query(collection(db, 'classes'), where('ownerId', '==', ownerId));
+  const snap = await getDocs(q);
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+};
+
+export const setClassCurriculum = (classId, curriculum) =>
+  updateDoc(doc(db, 'classes', classId), { curriculum });
+
+export const getClassByCode = async (code) => {
+  const q = query(collection(db, 'classes'), where('joinCode', '==', code.toUpperCase()));
+  const snap = await getDocs(q);
+  if (snap.empty) return null;
+  return { id: snap.docs[0].id, ...snap.docs[0].data() };
+};
+
+// ── Institutional: memberships ────────────────────────────────────────────
+// classMemberships/{auto} → { userId, classId, joinedAt }
+export const joinClass = (userId, classId, displayName) =>
+  addDoc(collection(db, 'classMemberships'), {
+    userId, classId, displayName, joinedAt: Date.now(),
+  });
+
+export const getClassMemberships = async (classId) => {
+  const q = query(collection(db, 'classMemberships'), where('classId', '==', classId));
+  const snap = await getDocs(q);
+  return snap.docs.map(d => d.data());
+};
+
+// ── Institutional: student progress ──────────────────────────────────────
+export const getStudentSave = async (uid) => {
+  const snap = await getDoc(doc(db, 'saves', uid));
+  return snap.exists() ? snap.data() : null;
 };

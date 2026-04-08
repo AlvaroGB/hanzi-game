@@ -2,6 +2,8 @@ import { useState } from 'react';
 
 /**
  * RadicalQuizCard — flip-card drill for component (radical) recognition.
+ * Recall (记) drill — memory/interior feel
+ * Accent: amber #d4a030
  *
  * Front: shows the radical/component + its meaning + a prompt to recall
  *        at least one studied hanzi that contains it.
@@ -12,6 +14,12 @@ import { useState } from 'react';
  *   card      — vocab card with _radicalDef, _studiedWithRadical
  *   onResult  — callback: (rating: number) => void  (5 = easy, 4 = good, 2 = hard)
  */
+
+const AM = '#d4a030';           // amber recall accent
+const AM_DIM = 'rgba(212,160,48,0.55)';
+const AM_BG  = 'rgba(212,160,48,0.07)';
+const AM_BD  = 'rgba(212,160,48,0.22)';
+
 export default function RadicalQuizCard({ card, onResult }) {
   const [flipped, setFlipped] = useState(false);
 
@@ -25,20 +33,21 @@ export default function RadicalQuizCard({ card, onResult }) {
     { value: 5, labelZh: '流利', labelEn: 'Easy',   color: '#4ade80', bg: 'rgba(74,222,128,0.10)',  border: 'rgba(74,222,128,0.30)'  },
   ];
 
-  // ── Front ─────────────────────────────────────────────────────────────────
+  // ── Front ──────────────────────────────────────────────────────────────────
   if (!flipped) {
     return (
       <div
         className="w-full h-full flex flex-col items-center justify-center gap-4 px-6 cursor-pointer select-none"
         onClick={() => setFlipped(true)}
       >
-        {/* Radical */}
+        {/* Radical — large, glowing */}
         <p
           className="leading-none"
           style={{
             fontFamily: "'Noto Serif SC', serif",
             fontSize: 'clamp(72px, 15vw, 148px)',
-            color: '#d9a94e',
+            color: AM,
+            textShadow: `0 0 60px ${AM_BG}, 0 0 120px ${AM_BG}`,
           }}
         >
           {radical}
@@ -47,43 +56,72 @@ export default function RadicalQuizCard({ card, onResult }) {
         {/* Meaning */}
         <p
           className="text-base md:text-xl lg:text-2xl xl:text-3xl font-medium text-center"
-          style={{ color: '#c8a050' }}
+          style={{ color: 'rgba(212,160,48,0.85)' }}
         >
           {def.meaning}
         </p>
 
         {/* Mnemonic / note */}
         {def.mnemonic && (
-          <p className="text-xs md:text-sm lg:text-base text-stone-500 text-center italic max-w-xs leading-snug">
+          <p
+            className="text-xs md:text-sm lg:text-base text-center italic max-w-xs leading-snug"
+            style={{ color: 'rgba(240,230,211,0.38)' }}
+          >
             "{def.mnemonic}"
           </p>
         )}
 
         {/* Prompt */}
-        <p className="text-stone-400 text-[13px] md:text-sm lg:text-base text-center leading-relaxed max-w-xs mt-2">
+        <p
+          className="text-center leading-relaxed max-w-xs mt-2"
+          style={{ color: 'rgba(240,230,211,0.5)', fontSize: 'clamp(13px, 2.5vw, 15px)' }}
+        >
           Think of at least one character you know that uses this component.
         </p>
 
-        <p className="text-stone-600 text-[10px] lg:text-xs uppercase tracking-widest mt-3">Tap to reveal</p>
+        {/* Tap hint */}
+        <p
+          className="uppercase tracking-widest mt-3"
+          style={{ color: `${AM_DIM}`, fontSize: '10px', fontFamily: "'Cinzel', serif", letterSpacing: '0.2em' }}
+        >
+          Tap to reveal
+        </p>
       </div>
     );
   }
 
-  // ── Back ──────────────────────────────────────────────────────────────────
+  // ── Back ───────────────────────────────────────────────────────────────────
   return (
     <div className="w-full h-full flex flex-col px-4 pt-4 pb-3 overflow-hidden">
       {/* Radical header */}
       <div className="flex items-baseline justify-center gap-3 mb-1 shrink-0">
         <span
-          className="text-4xl lg:text-5xl xl:text-6xl"
-          style={{ fontFamily: "'Noto Serif SC', serif", fontSize: undefined, color: '#d9a94e', lineHeight: 1 }}
+          style={{
+            fontFamily: "'Noto Serif SC', serif",
+            fontSize: 'clamp(32px, 8vw, 52px)',
+            color: AM,
+            lineHeight: 1,
+            textShadow: `0 0 30px ${AM_BG}`,
+          }}
         >
           {radical}
         </span>
-        <span className="text-sm lg:text-lg xl:text-xl font-medium" style={{ color: '#c8a050' }}>{def.meaning}</span>
+        <span
+          className="font-medium"
+          style={{ color: 'rgba(212,160,48,0.85)', fontSize: 'clamp(14px, 3vw, 20px)' }}
+        >
+          {def.meaning}
+        </span>
       </div>
-      <p className="text-stone-600 text-[9px] uppercase tracking-widest text-center mb-3 shrink-0">
-        {matches.length} {matches.length === 1 ? 'character' : 'characters'} in your vocab
+
+      {/* Skill badge */}
+      <p className="text-center mb-3 shrink-0">
+        <span
+          className="text-[9px] uppercase tracking-widest"
+          style={{ color: AM_DIM, fontFamily: "'Cinzel', serif" }}
+        >
+          {matches.length} {matches.length === 1 ? 'character' : 'characters'} in your vocab
+        </span>
       </p>
 
       {/* Hanzi grid — scrollable */}
@@ -97,8 +135,8 @@ export default function RadicalQuizCard({ card, onResult }) {
               key={v.id}
               className="flex flex-col items-center rounded-xl px-3 py-2"
               style={{
-                background: 'rgba(217,169,78,0.06)',
-                border: '1px solid rgba(217,169,78,0.16)',
+                background: AM_BG,
+                border: `1px solid ${AM_BD}`,
                 minWidth: '60px',
               }}
             >

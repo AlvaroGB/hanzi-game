@@ -9,7 +9,8 @@
     "topics": [
       "people",
       "school"
-    ]
+    ],
+    "spanish": "estudiante de secundaria"
   },
   {
     "id": "半年",
@@ -20,7 +21,8 @@
     "type": "noun",
     "topics": [
       "calendar"
-    ]
+    ],
+    "spanish": "medio año"
   },
   {
     "id": "看病",
@@ -32,7 +34,8 @@
     "topics": [
       "health"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "ir al médico"
   },
   {
     "id": "请坐",
@@ -43,7 +46,8 @@
     "type": "phrase",
     "topics": [
       "social"
-    ]
+    ],
+    "spanish": "por favor, siéntate"
   },
   {
     "id": "记得",
@@ -55,7 +59,8 @@
     "topics": [
       "thinking"
     ],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "recordar; acordarse de"
   },
   {
     "id": "上班",
@@ -67,7 +72,8 @@
     "topics": [
       "work"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "ir al trabajo"
   },
   {
     "id": "这儿",
@@ -78,7 +84,8 @@
     "type": "pronoun",
     "topics": [
       "directions"
-    ]
+    ],
+    "spanish": "aquí"
   },
   {
     "id": "起床",
@@ -91,7 +98,8 @@
       "daily life",
       "movement"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "levantarse"
   },
   {
     "id": "一点儿",
@@ -102,7 +110,8 @@
     "type": "adverb",
     "topics": [
       "quantity"
-    ]
+    ],
+    "spanish": "un poco"
   },
   {
     "id": "那里",
@@ -113,7 +122,8 @@
     "type": "pronoun",
     "topics": [
       "directions"
-    ]
+    ],
+    "spanish": "allí; allá"
   },
   {
     "id": "听到",
@@ -123,7 +133,8 @@
     "english": "to hear",
     "type": "verb",
     "topics": [],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "oír; escuchar"
   },
   {
     "id": "回去",
@@ -135,7 +146,8 @@
     "topics": [
       "daily life"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "volver; regresar"
   },
   {
     "id": "哪里",
@@ -146,7 +158,8 @@
     "type": "pronoun",
     "topics": [
       "directions"
-    ]
+    ],
+    "spanish": "dónde"
   },
   {
     "id": "西边",
@@ -157,7 +170,8 @@
     "type": "adverb",
     "topics": [
       "directions"
-    ]
+    ],
+    "spanish": "lado oeste; al oeste"
   },
   {
     "id": "东边",
@@ -168,7 +182,8 @@
     "type": "adverb",
     "topics": [
       "directions"
-    ]
+    ],
+    "spanish": "lado este; al este"
   },
   {
     "id": "哪些",
@@ -177,7 +192,8 @@
     "hsk": 1,
     "english": "which ones",
     "type": "pronoun",
-    "topics": []
+    "topics": [],
+    "spanish": "cuáles"
   },
   {
     "id": "路上",
@@ -188,7 +204,8 @@
     "type": "adverb",
     "topics": [
       "transport"
-    ]
+    ],
+    "spanish": "en el camino"
   },
   {
     "id": "北边",
@@ -199,7 +216,8 @@
     "type": "adverb",
     "topics": [
       "directions"
-    ]
+    ],
+    "spanish": "lado norte; al norte"
   },
   {
     "id": "车上",
@@ -210,7 +228,8 @@
     "type": "adverb",
     "topics": [
       "transport"
-    ]
+    ],
+    "spanish": "en el coche; en el auto"
   },
   {
     "id": "你们",
@@ -219,7 +238,8 @@
     "hsk": 1,
     "english": "you (plural)",
     "type": "pronoun",
-    "topics": []
+    "topics": [],
+    "spanish": "vosotros; ustedes"
   },
   {
     "id": "下边",
@@ -230,7 +250,8 @@
     "type": "adverb",
     "topics": [
       "directions"
-    ]
+    ],
+    "spanish": "abajo; debajo"
   },
   {
     "id": "一起",
@@ -239,7 +260,8 @@
     "hsk": 1,
     "english": "together",
     "type": "adverb",
-    "topics": []
+    "topics": [],
+    "spanish": "juntos; juntas"
   },
   {
     "id": "帮忙",
@@ -251,7 +273,8 @@
     "topics": [
       "social"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "ayudar; echar una mano"
   },
   {
     "id": "下班",
@@ -263,7 +286,8 @@
     "topics": [
       "work"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "salir del trabajo"
   },
   {
     "id": "一边",
@@ -272,7 +296,8 @@
     "hsk": 1,
     "english": "one side",
     "type": "adverb",
-    "topics": []
+    "topics": [],
+    "spanish": "un lado; al mismo tiempo"
   },
   {
     "id": "星期日",
@@ -283,7 +308,8 @@
     "type": "noun",
     "topics": [
       "calendar"
-    ]
+    ],
+    "spanish": "domingo"
   },
   {
     "id": "常常",
@@ -294,7 +320,8 @@
     "type": "adverb",
     "topics": [
       "time"
-    ]
+    ],
+    "spanish": "a menudo; frecuentemente"
   },
   {
     "id": "电视",
@@ -305,7 +332,8 @@
     "type": "noun",
     "topics": [
       "tech"
-    ]
+    ],
+    "spanish": "televisión"
   },
   {
     "id": "女孩儿",
@@ -316,7 +344,8 @@
     "type": "noun",
     "topics": [
       "people"
-    ]
+    ],
+    "spanish": "niña; chica"
   },
   {
     "id": "忘记",
@@ -328,7 +357,8 @@
     "topics": [
       "thinking"
     ],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "olvidar"
   },
   {
     "id": "左边",
@@ -339,7 +369,8 @@
     "type": "adverb",
     "topics": [
       "directions"
-    ]
+    ],
+    "spanish": "lado izquierdo; a la izquierda"
   },
   {
     "id": "前边",
@@ -350,7 +381,8 @@
     "type": "adverb",
     "topics": [
       "directions"
-    ]
+    ],
+    "spanish": "delante; al frente"
   },
   {
     "id": "有些",
@@ -361,7 +393,8 @@
     "type": "pronoun",
     "topics": [
       "quantity"
-    ]
+    ],
+    "spanish": "algunos; algunas"
   },
   {
     "id": "杯子",
@@ -372,7 +405,8 @@
     "type": "noun",
     "topics": [
       "drinks"
-    ]
+    ],
+    "spanish": "taza; vaso"
   },
   {
     "id": "真的",
@@ -381,7 +415,8 @@
     "hsk": 1,
     "english": "really",
     "type": "adverb",
-    "topics": []
+    "topics": [],
+    "spanish": "de verdad; en serio"
   },
   {
     "id": "家里",
@@ -392,7 +427,8 @@
     "type": "adverb",
     "topics": [
       "home"
-    ]
+    ],
+    "spanish": "en casa"
   },
   {
     "id": "新年",
@@ -403,7 +439,8 @@
     "type": "noun",
     "topics": [
       "calendar"
-    ]
+    ],
+    "spanish": "Año Nuevo"
   },
   {
     "id": "时间",
@@ -414,7 +451,8 @@
     "type": "noun",
     "topics": [
       "time"
-    ]
+    ],
+    "spanish": "tiempo; duración"
   },
   {
     "id": "国家",
@@ -426,7 +464,8 @@
     "topics": [
       "geography",
       "society"
-    ]
+    ],
+    "spanish": "país; nación"
   },
   {
     "id": "外国",
@@ -437,7 +476,8 @@
     "type": "noun",
     "topics": [
       "geography"
-    ]
+    ],
+    "spanish": "país extranjero"
   },
   {
     "id": "坐下",
@@ -450,7 +490,8 @@
       "daily life",
       "movement"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "sentarse"
   },
   {
     "id": "没什么",
@@ -461,7 +502,8 @@
     "type": "phrase",
     "topics": [
       "social"
-    ]
+    ],
+    "spanish": "no es nada"
   },
   {
     "id": "睡觉",
@@ -473,7 +515,8 @@
     "topics": [
       "daily life"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "dormir"
   },
   {
     "id": "汉字",
@@ -484,7 +527,8 @@
     "type": "noun",
     "topics": [
       "school"
-    ]
+    ],
+    "spanish": "carácter chino"
   },
   {
     "id": "南边",
@@ -495,7 +539,8 @@
     "type": "adverb",
     "topics": [
       "directions"
-    ]
+    ],
+    "spanish": "lado sur; al sur"
   },
   {
     "id": "唱歌",
@@ -507,7 +552,8 @@
     "topics": [
       "entertainment"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "cantar"
   },
   {
     "id": "男孩儿",
@@ -518,7 +564,8 @@
     "type": "noun",
     "topics": [
       "people"
-    ]
+    ],
+    "spanish": "niño; chico"
   },
   {
     "id": "小朋友",
@@ -529,7 +576,8 @@
     "type": "noun",
     "topics": [
       "people"
-    ]
+    ],
+    "spanish": "niño; amiguito"
   },
   {
     "id": "右边",
@@ -540,7 +588,8 @@
     "type": "adverb",
     "topics": [
       "directions"
-    ]
+    ],
+    "spanish": "lado derecho; a la derecha"
   },
   {
     "id": "学",
@@ -552,7 +601,8 @@
     "topics": [
       "school"
     ],
-    "transitivity": "vt/vi"
+    "transitivity": "vt/vi",
+    "spanish": "aprender; estudiar"
   },
   {
     "id": "下次",
@@ -563,7 +613,8 @@
     "type": "noun",
     "topics": [
       "time"
-    ]
+    ],
+    "spanish": "la próxima vez"
   },
   {
     "id": "关上",
@@ -575,7 +626,8 @@
     "topics": [
       "daily life"
     ],
-    "transitivity": "vt/vi"
+    "transitivity": "vt/vi",
+    "spanish": "cerrar"
   },
   {
     "id": "吃饭",
@@ -588,7 +640,8 @@
       "food",
       "daily life"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "comer"
   },
   {
     "id": "网友",
@@ -601,7 +654,8 @@
       "tech",
       "social",
       "relationships"
-    ]
+    ],
+    "spanish": "amigo en línea"
   },
   {
     "id": "回到",
@@ -613,7 +667,8 @@
     "topics": [
       "movement"
     ],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "volver a; regresar a"
   },
   {
     "id": "走路",
@@ -625,7 +680,8 @@
     "topics": [
       "daily life"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "caminar"
   },
   {
     "id": "外边",
@@ -636,7 +692,8 @@
     "type": "adverb",
     "topics": [
       "directions"
-    ]
+    ],
+    "spanish": "afuera"
   },
   {
     "id": "这边",
@@ -647,7 +704,8 @@
     "type": "pronoun",
     "topics": [
       "directions"
-    ]
+    ],
+    "spanish": "este lado; aquí"
   },
   {
     "id": "好看",
@@ -658,7 +716,8 @@
     "type": "adjective",
     "topics": [
       "descriptions"
-    ]
+    ],
+    "spanish": "bonito; atractivo"
   },
   {
     "id": "老人",
@@ -669,7 +728,8 @@
     "type": "noun",
     "topics": [
       "people"
-    ]
+    ],
+    "spanish": "anciano; persona mayor"
   },
   {
     "id": "别的",
@@ -678,7 +738,8 @@
     "hsk": 1,
     "english": "other (things)",
     "type": "pronoun",
-    "topics": []
+    "topics": [],
+    "spanish": "otro; otros"
   },
   {
     "id": "还有",
@@ -687,7 +748,8 @@
     "hsk": 1,
     "english": "in addition",
     "type": "adverb",
-    "topics": []
+    "topics": [],
+    "spanish": "además; también hay"
   },
   {
     "id": "身体",
@@ -698,7 +760,8 @@
     "type": "noun",
     "topics": [
       "body"
-    ]
+    ],
+    "spanish": "cuerpo"
   },
   {
     "id": "来到",
@@ -710,7 +773,8 @@
     "topics": [
       "movement"
     ],
-    "transitivity": "vt/vi"
+    "transitivity": "vt/vi",
+    "spanish": "llegar"
   },
   {
     "id": "日期",
@@ -721,7 +785,8 @@
     "type": "noun",
     "topics": [
       "calendar"
-    ]
+    ],
+    "spanish": "fecha"
   },
   {
     "id": "女人",
@@ -732,7 +797,8 @@
     "type": "noun",
     "topics": [
       "people"
-    ]
+    ],
+    "spanish": "mujer"
   },
   {
     "id": "大学",
@@ -743,7 +809,8 @@
     "type": "noun",
     "topics": [
       "school"
-    ]
+    ],
+    "spanish": "universidad"
   },
   {
     "id": "没关系",
@@ -754,7 +821,8 @@
     "type": "phrase",
     "topics": [
       "social"
-    ]
+    ],
+    "spanish": "no importa; está bien"
   },
   {
     "id": "男人",
@@ -765,7 +833,8 @@
     "type": "noun",
     "topics": [
       "people"
-    ]
+    ],
+    "spanish": "hombre"
   },
   {
     "id": "不用",
@@ -774,7 +843,8 @@
     "hsk": 1,
     "english": "no need",
     "type": "phrase",
-    "topics": []
+    "topics": [],
+    "spanish": "no hace falta; no es necesario"
   },
   {
     "id": "名字",
@@ -785,7 +855,8 @@
     "type": "noun",
     "topics": [
       "social"
-    ]
+    ],
+    "spanish": "nombre"
   },
   {
     "id": "本子",
@@ -796,7 +867,8 @@
     "type": "noun",
     "topics": [
       "school"
-    ]
+    ],
+    "spanish": "cuaderno"
   },
   {
     "id": "爷爷",
@@ -807,7 +879,8 @@
     "type": "noun",
     "topics": [
       "family"
-    ]
+    ],
+    "spanish": "abuelo (paterno)"
   },
   {
     "id": "坏",
@@ -819,7 +892,8 @@
     "topics": [
       "descriptions",
       "evaluation"
-    ]
+    ],
+    "spanish": "malo; estropeado"
   },
   {
     "id": "坏_broken",
@@ -828,7 +902,8 @@
     "hsk": 1,
     "english": "broken",
     "type": "adjective",
-    "topics": []
+    "topics": [],
+    "spanish": "malo; estropeado"
   },
   {
     "id": "本",
@@ -837,7 +912,8 @@
     "hsk": 1,
     "english": "measure word (books, notebooks)",
     "type": "measure word",
-    "topics": []
+    "topics": [],
+    "spanish": "MW: libros, cuadernos"
   },
   {
     "id": "六",
@@ -848,7 +924,8 @@
     "type": "number",
     "topics": [
       "numbers"
-    ]
+    ],
+    "spanish": "seis"
   },
   {
     "id": "在家",
@@ -859,7 +936,8 @@
     "type": "phrase",
     "topics": [
       "home"
-    ]
+    ],
+    "spanish": "en casa"
   },
   {
     "id": "学生",
@@ -871,7 +949,8 @@
     "topics": [
       "people",
       "school"
-    ]
+    ],
+    "spanish": "estudiante"
   },
   {
     "id": "儿子",
@@ -882,7 +961,8 @@
     "type": "noun",
     "topics": [
       "family"
-    ]
+    ],
+    "spanish": "hijo"
   },
   {
     "id": "在_be_at",
@@ -892,7 +972,8 @@
     "english": "to be at",
     "type": "verb",
     "topics": [],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "estar en; en"
   },
   {
     "id": "在_at",
@@ -901,7 +982,8 @@
     "hsk": 1,
     "english": "at",
     "type": "preposition",
-    "topics": []
+    "topics": [],
+    "spanish": "estar en; en"
   },
   {
     "id": "学校",
@@ -912,7 +994,8 @@
     "type": "noun",
     "topics": [
       "school"
-    ]
+    ],
+    "spanish": "escuela; colegio"
   },
   {
     "id": "机场",
@@ -923,7 +1006,8 @@
     "type": "noun",
     "topics": [
       "transport"
-    ]
+    ],
+    "spanish": "aeropuerto"
   },
   {
     "id": "到_arrive",
@@ -935,7 +1019,8 @@
     "topics": [
       "movement"
     ],
-    "transitivity": "vt/vi"
+    "transitivity": "vt/vi",
+    "spanish": "llegar; hasta"
   },
   {
     "id": "到_to",
@@ -944,7 +1029,8 @@
     "hsk": 1,
     "english": "to",
     "type": "preposition",
-    "topics": []
+    "topics": [],
+    "spanish": "llegar; hasta"
   },
   {
     "id": "学院",
@@ -955,7 +1041,8 @@
     "type": "noun",
     "topics": [
       "school"
-    ]
+    ],
+    "spanish": "facultad; instituto"
   },
   {
     "id": "机票",
@@ -966,7 +1053,8 @@
     "type": "noun",
     "topics": [
       "transport"
-    ]
+    ],
+    "spanish": "billete de avión"
   },
   {
     "id": "休息_rest_v",
@@ -978,7 +1066,8 @@
     "topics": [
       "daily life"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "descansar; descanso"
   },
   {
     "id": "休息_rest_n",
@@ -989,7 +1078,8 @@
     "type": "noun",
     "topics": [
       "daily life"
-    ]
+    ],
+    "spanish": "descansar; descanso"
   },
   {
     "id": "字",
@@ -1000,7 +1090,8 @@
     "type": "noun",
     "topics": [
       "school"
-    ]
+    ],
+    "spanish": "carácter; letra"
   },
   {
     "id": "说话",
@@ -1012,7 +1103,8 @@
     "topics": [
       "communication"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "hablar; conversar"
   },
   {
     "id": "玩儿",
@@ -1024,7 +1116,8 @@
     "topics": [
       "entertainment"
     ],
-    "transitivity": "vt/vi"
+    "transitivity": "vt/vi",
+    "spanish": "jugar; divertirse"
   },
   {
     "id": "东西",
@@ -1033,7 +1126,8 @@
     "hsk": 1,
     "english": "thing",
     "type": "noun",
-    "topics": []
+    "topics": [],
+    "spanish": "cosa; cosas"
   },
   {
     "id": "说",
@@ -1045,7 +1139,8 @@
     "topics": [
       "communication"
     ],
-    "transitivity": "vt/vi"
+    "transitivity": "vt/vi",
+    "spanish": "decir; hablar"
   },
   {
     "id": "路口",
@@ -1056,7 +1151,8 @@
     "type": "noun",
     "topics": [
       "transport"
-    ]
+    ],
+    "spanish": "cruce; intersección"
   },
   {
     "id": "这些",
@@ -1065,7 +1161,8 @@
     "hsk": 1,
     "english": "these",
     "type": "pronoun",
-    "topics": []
+    "topics": [],
+    "spanish": "estos; estas"
   },
   {
     "id": "吗",
@@ -1074,7 +1171,8 @@
     "hsk": 1,
     "english": "? (yes/no)",
     "type": "particle",
-    "topics": []
+    "topics": [],
+    "spanish": "¿? (partícula interrogativa)"
   },
   {
     "id": "饭店",
@@ -1085,7 +1183,8 @@
     "type": "noun",
     "topics": [
       "places"
-    ]
+    ],
+    "spanish": "restaurante; hotel"
   },
   {
     "id": "床",
@@ -1096,7 +1195,8 @@
     "type": "noun",
     "topics": [
       "home"
-    ]
+    ],
+    "spanish": "cama"
   },
   {
     "id": "和",
@@ -1105,7 +1205,8 @@
     "hsk": 1,
     "english": "and",
     "type": "conjunction",
-    "topics": []
+    "topics": [],
+    "spanish": "y; con"
   },
   {
     "id": "饭",
@@ -1116,7 +1217,8 @@
     "type": "noun",
     "topics": [
       "food"
-    ]
+    ],
+    "spanish": "comida; arroz"
   },
   {
     "id": "孩子",
@@ -1127,7 +1229,8 @@
     "type": "noun",
     "topics": [
       "people"
-    ]
+    ],
+    "spanish": "niño; hijo"
   },
   {
     "id": "弟弟",
@@ -1138,7 +1241,8 @@
     "type": "noun",
     "topics": [
       "family"
-    ]
+    ],
+    "spanish": "hermano menor"
   },
   {
     "id": "好听",
@@ -1149,7 +1253,8 @@
     "type": "adjective",
     "topics": [
       "descriptions"
-    ]
+    ],
+    "spanish": "agradable de escuchar"
   },
   {
     "id": "呢",
@@ -1158,7 +1263,8 @@
     "hsk": 1,
     "english": "and you?",
     "type": "particle",
-    "topics": []
+    "topics": [],
+    "spanish": "partícula de pregunta suave"
   },
   {
     "id": "好玩儿",
@@ -1169,7 +1275,8 @@
     "type": "adjective",
     "topics": [
       "entertainment"
-    ]
+    ],
+    "spanish": "divertido"
   },
   {
     "id": "北京",
@@ -1180,7 +1287,8 @@
     "type": "noun",
     "topics": [
       "geography"
-    ]
+    ],
+    "spanish": "Pekín; Beijing"
   },
   {
     "id": "好吃",
@@ -1192,7 +1300,8 @@
     "topics": [
       "food",
       "descriptions"
-    ]
+    ],
+    "spanish": "delicioso; sabroso"
   },
   {
     "id": "错",
@@ -1203,7 +1312,8 @@
     "type": "adjective",
     "topics": [
       "descriptions"
-    ]
+    ],
+    "spanish": "equivocado; error"
   },
   {
     "id": "车站",
@@ -1214,7 +1324,8 @@
     "type": "noun",
     "topics": [
       "transport"
-    ]
+    ],
+    "spanish": "estación; parada"
   },
   {
     "id": "后天",
@@ -1225,7 +1336,8 @@
     "type": "noun",
     "topics": [
       "calendar"
-    ]
+    ],
+    "spanish": "pasado mañana"
   },
   {
     "id": "很",
@@ -1236,7 +1348,8 @@
     "type": "adverb",
     "topics": [
       "quantity"
-    ]
+    ],
+    "spanish": "muy; bastante"
   },
   {
     "id": "车票",
@@ -1247,7 +1360,8 @@
     "type": "noun",
     "topics": [
       "transport"
-    ]
+    ],
+    "spanish": "billete; entrada"
   },
   {
     "id": "后边",
@@ -1258,7 +1372,8 @@
     "type": "adverb",
     "topics": [
       "directions"
-    ]
+    ],
+    "spanish": "detrás; atrás"
   },
   {
     "id": "下课",
@@ -1270,7 +1385,8 @@
     "topics": [
       "school"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "terminar la clase"
   },
   {
     "id": "得到",
@@ -1280,7 +1396,8 @@
     "english": "to get",
     "type": "verb",
     "topics": [],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "obtener; conseguir"
   },
   {
     "id": "后",
@@ -1291,7 +1408,8 @@
     "type": "preposition",
     "topics": [
       "directions"
-    ]
+    ],
+    "spanish": "después; detrás"
   },
   {
     "id": "分_minute",
@@ -1302,7 +1420,8 @@
     "type": "noun",
     "topics": [
       "time"
-    ]
+    ],
+    "spanish": "minuto; punto; parte"
   },
   {
     "id": "分_part",
@@ -1311,7 +1430,8 @@
     "hsk": 1,
     "english": "part",
     "type": "noun",
-    "topics": []
+    "topics": [],
+    "spanish": "minuto; punto; parte"
   },
   {
     "id": "一半",
@@ -1322,7 +1442,8 @@
     "type": "noun",
     "topics": [
       "quantity"
-    ]
+    ],
+    "spanish": "la mitad"
   },
   {
     "id": "下雨",
@@ -1335,7 +1456,8 @@
       "weather",
       "nature"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "llover"
   },
   {
     "id": "会_meet",
@@ -1345,7 +1467,8 @@
     "english": "to meet",
     "type": "verb",
     "topics": [],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "reunión; poder; saber; probablemente"
   },
   {
     "id": "会_can",
@@ -1356,7 +1479,8 @@
     "type": "modal verb",
     "topics": [
       "ability"
-    ]
+    ],
+    "spanish": "reunión; poder; saber; probablemente"
   },
   {
     "id": "会_will",
@@ -1365,7 +1489,8 @@
     "hsk": 1,
     "english": "will (probably)",
     "type": "adverb",
-    "topics": []
+    "topics": [],
+    "spanish": "reunión; poder; saber; probablemente"
   },
   {
     "id": "一样",
@@ -1376,7 +1501,8 @@
     "type": "adjective",
     "topics": [
       "descriptions"
-    ]
+    ],
+    "spanish": "igual; lo mismo"
   },
   {
     "id": "的",
@@ -1385,7 +1511,8 @@
     "hsk": 1,
     "english": "possessive particle",
     "type": "particle",
-    "topics": []
+    "topics": [],
+    "spanish": "partícula posesiva/descriptiva"
   },
   {
     "id": "下午",
@@ -1396,7 +1523,8 @@
     "type": "noun",
     "topics": [
       "calendar"
-    ]
+    ],
+    "spanish": "tarde (PM)"
   },
   {
     "id": "一些",
@@ -1407,7 +1535,8 @@
     "type": "noun",
     "topics": [
       "quantity"
-    ]
+    ],
+    "spanish": "algunos; un poco de"
   },
   {
     "id": "课本",
@@ -1418,7 +1547,8 @@
     "type": "noun",
     "topics": [
       "school"
-    ]
+    ],
+    "spanish": "libro de texto"
   },
   {
     "id": "打球",
@@ -1430,7 +1560,8 @@
     "topics": [
       "sports"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "jugar a la pelota"
   },
   {
     "id": "课",
@@ -1441,7 +1572,8 @@
     "type": "noun",
     "topics": [
       "school"
-    ]
+    ],
+    "spanish": "clase; lección"
   },
   {
     "id": "打电话",
@@ -1454,7 +1586,8 @@
       "tech",
       "communication"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "llamar por teléfono"
   },
   {
     "id": "课文",
@@ -1465,7 +1598,8 @@
     "type": "noun",
     "topics": [
       "school"
-    ]
+    ],
+    "spanish": "texto de la lección"
   },
   {
     "id": "打开",
@@ -1477,7 +1611,8 @@
     "topics": [
       "daily life"
     ],
-    "transitivity": "vt/vi"
+    "transitivity": "vt/vi",
+    "spanish": "abrir"
   },
   {
     "id": "哥哥",
@@ -1488,7 +1623,8 @@
     "type": "noun",
     "topics": [
       "family"
-    ]
+    ],
+    "spanish": "hermano mayor"
   },
   {
     "id": "打_hit",
@@ -1500,7 +1636,8 @@
     "topics": [
       "movement"
     ],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "pegar; golpear; jugar; hacer"
   },
   {
     "id": "打_play",
@@ -1510,7 +1647,8 @@
     "english": "to play (ball)",
     "type": "verb",
     "topics": [],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "pegar; golpear; jugar; hacer"
   },
   {
     "id": "打_make",
@@ -1520,7 +1658,8 @@
     "english": "to make (a phone call)",
     "type": "verb",
     "topics": [],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "pegar; golpear; jugar; hacer"
   },
   {
     "id": "岁",
@@ -1529,7 +1668,8 @@
     "hsk": 1,
     "english": "measure word (years of age)",
     "type": "measure word",
-    "topics": []
+    "topics": [],
+    "spanish": "años de edad"
   },
   {
     "id": "打车",
@@ -1541,7 +1681,8 @@
     "topics": [
       "transport"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "tomar un taxi"
   },
   {
     "id": "九",
@@ -1552,7 +1693,8 @@
     "type": "number",
     "topics": [
       "numbers"
-    ]
+    ],
+    "spanish": "nueve"
   },
   {
     "id": "茶",
@@ -1563,7 +1705,8 @@
     "type": "noun",
     "topics": [
       "drinks"
-    ]
+    ],
+    "spanish": "té"
   },
   {
     "id": "对不起",
@@ -1574,7 +1717,8 @@
     "type": "phrase",
     "topics": [
       "social"
-    ]
+    ],
+    "spanish": "lo siento; perdón"
   },
   {
     "id": "要_want",
@@ -1584,7 +1728,8 @@
     "english": "to want",
     "type": "verb",
     "topics": [],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "querer; necesitar; ir a"
   },
   {
     "id": "要_will",
@@ -1593,7 +1738,8 @@
     "hsk": 1,
     "english": "going to",
     "type": "modal verb",
-    "topics": []
+    "topics": [],
+    "spanish": "querer; necesitar; ir a"
   },
   {
     "id": "生气",
@@ -1604,7 +1750,8 @@
     "type": "adjective",
     "topics": [
       "emotions"
-    ]
+    ],
+    "spanish": "enfadado; enojado"
   },
   {
     "id": "对_correct",
@@ -1615,7 +1762,8 @@
     "type": "adjective",
     "topics": [
       "descriptions"
-    ]
+    ],
+    "spanish": "correcto; hacia"
   },
   {
     "id": "对_toward",
@@ -1624,7 +1772,8 @@
     "hsk": 1,
     "english": "toward (person)",
     "type": "preposition",
-    "topics": []
+    "topics": [],
+    "spanish": "correcto; hacia"
   },
   {
     "id": "想_think",
@@ -1636,7 +1785,8 @@
     "topics": [
       "thinking"
     ],
-    "transitivity": "vt/vi"
+    "transitivity": "vt/vi",
+    "spanish": "querer; echar de menos"
   },
   {
     "id": "想_miss",
@@ -1648,7 +1798,8 @@
     "topics": [
       "thinking"
     ],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "querer; echar de menos"
   },
   {
     "id": "放学",
@@ -1660,7 +1811,8 @@
     "topics": [
       "school"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "salir de la escuela"
   },
   {
     "id": "生病",
@@ -1672,7 +1824,8 @@
     "topics": [
       "health"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "enfermar; ponerse enfermo"
   },
   {
     "id": "放假",
@@ -1684,7 +1837,8 @@
     "topics": [
       "calendar"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "tener vacaciones"
   },
   {
     "id": "生日",
@@ -1695,7 +1849,8 @@
     "type": "noun",
     "topics": [
       "calendar"
-    ]
+    ],
+    "spanish": "cumpleaños"
   },
   {
     "id": "放",
@@ -1708,7 +1863,8 @@
       "daily life",
       "movement"
     ],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "poner; colocar"
   },
   {
     "id": "树",
@@ -1719,7 +1875,8 @@
     "type": "noun",
     "topics": [
       "nature"
-    ]
+    ],
+    "spanish": "árbol"
   },
   {
     "id": "星期",
@@ -1730,7 +1887,8 @@
     "type": "noun",
     "topics": [
       "calendar"
-    ]
+    ],
+    "spanish": "semana"
   },
   {
     "id": "从",
@@ -1739,7 +1897,8 @@
     "hsk": 1,
     "english": "from",
     "type": "preposition",
-    "topics": []
+    "topics": [],
+    "spanish": "desde; de"
   },
   {
     "id": "老师",
@@ -1751,7 +1910,8 @@
     "topics": [
       "school",
       "jobs"
-    ]
+    ],
+    "spanish": "profesor; maestro"
   },
   {
     "id": "找到",
@@ -1761,7 +1921,8 @@
     "english": "to find",
     "type": "verb",
     "topics": [],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "encontrar"
   },
   {
     "id": "非常",
@@ -1772,7 +1933,8 @@
     "type": "adverb",
     "topics": [
       "quantity"
-    ]
+    ],
+    "spanish": "extremadamente; muy"
   },
   {
     "id": "找",
@@ -1782,7 +1944,8 @@
     "english": "to look for",
     "type": "verb",
     "topics": [],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "buscar"
   },
   {
     "id": "医院",
@@ -1794,7 +1957,8 @@
     "topics": [
       "health",
       "places"
-    ]
+    ],
+    "spanish": "hospital"
   },
   {
     "id": "动作_action",
@@ -1805,7 +1969,8 @@
     "type": "noun",
     "topics": [
       "movement"
-    ]
+    ],
+    "spanish": "acción; movimiento; gesto"
   },
   {
     "id": "动作_move",
@@ -1817,7 +1982,8 @@
     "topics": [
       "movement"
     ],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "acción; movimiento; gesto"
   },
   {
     "id": "差",
@@ -1828,7 +1994,8 @@
     "type": "adjective",
     "topics": [
       "evaluation"
-    ]
+    ],
+    "spanish": "faltar; mal"
   },
   {
     "id": "差_poor",
@@ -1849,7 +2016,8 @@
     "topics": [
       "health",
       "jobs"
-    ]
+    ],
+    "spanish": "médico; doctor"
   },
   {
     "id": "动",
@@ -1861,7 +2029,8 @@
     "topics": [
       "movement"
     ],
-    "transitivity": "vt/vi"
+    "transitivity": "vt/vi",
+    "spanish": "moverse; mover"
   },
   {
     "id": "教学楼",
@@ -1873,7 +2042,8 @@
     "topics": [
       "school",
       "places"
-    ]
+    ],
+    "spanish": "edificio de aulas"
   },
   {
     "id": "电脑",
@@ -1884,7 +2054,8 @@
     "type": "noun",
     "topics": [
       "tech"
-    ]
+    ],
+    "spanish": "ordenador; computadora"
   },
   {
     "id": "零",
@@ -1895,7 +2066,8 @@
     "type": "number",
     "topics": [
       "numbers"
-    ]
+    ],
+    "spanish": "cero"
   },
   {
     "id": "教",
@@ -1907,7 +2079,8 @@
     "topics": [
       "school"
     ],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "enseñar"
   },
   {
     "id": "教_religion",
@@ -1928,7 +2101,8 @@
     "topics": [
       "places",
       "entertainment"
-    ]
+    ],
+    "spanish": "cine"
   },
   {
     "id": "是不是",
@@ -1937,7 +2111,8 @@
     "hsk": 1,
     "english": "is it?",
     "type": "phrase",
-    "topics": []
+    "topics": [],
+    "spanish": "¿es o no es?"
   },
   {
     "id": "电话",
@@ -1948,7 +2123,8 @@
     "type": "noun",
     "topics": [
       "tech"
-    ]
+    ],
+    "spanish": "teléfono"
   },
   {
     "id": "中国",
@@ -1959,7 +2135,8 @@
     "type": "noun",
     "topics": [
       "geography"
-    ]
+    ],
+    "spanish": "China"
   },
   {
     "id": "别",
@@ -1968,7 +2145,8 @@
     "hsk": 1,
     "english": "don't",
     "type": "adverb",
-    "topics": []
+    "topics": [],
+    "spanish": "no (imperativo); otro"
   },
   {
     "id": "别_other",
@@ -1977,7 +2155,8 @@
     "hsk": 1,
     "english": "other",
     "type": "adjective",
-    "topics": []
+    "topics": [],
+    "spanish": "no (imperativo); otro"
   },
   {
     "id": "电影",
@@ -1988,7 +2167,8 @@
     "type": "noun",
     "topics": [
       "entertainment"
-    ]
+    ],
+    "spanish": "película"
   },
   {
     "id": "是",
@@ -1998,7 +2178,8 @@
     "english": "to be",
     "type": "verb",
     "topics": [],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "ser; estar (cópula)"
   },
   {
     "id": "电",
@@ -2010,7 +2191,8 @@
     "topics": [
       "tech",
       "science"
-    ]
+    ],
+    "spanish": "electricidad"
   },
   {
     "id": "中午",
@@ -2021,7 +2203,8 @@
     "type": "noun",
     "topics": [
       "calendar"
-    ]
+    ],
+    "spanish": "mediodía"
   },
   {
     "id": "读",
@@ -2034,7 +2217,8 @@
       "school",
       "communication"
     ],
-    "transitivity": "vt/vi"
+    "transitivity": "vt/vi",
+    "spanish": "leer (en voz alta)"
   },
   {
     "id": "班",
@@ -2045,7 +2229,8 @@
     "type": "noun",
     "topics": [
       "school"
-    ]
+    ],
+    "spanish": "clase; grupo"
   },
   {
     "id": "中文",
@@ -2056,7 +2241,8 @@
     "type": "noun",
     "topics": [
       "communication"
-    ]
+    ],
+    "spanish": "chino (idioma)"
   },
   {
     "id": "读书",
@@ -2068,7 +2254,8 @@
     "topics": [
       "school"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "estudiar; leer libros"
   },
   {
     "id": "包子",
@@ -2079,7 +2266,8 @@
     "type": "noun",
     "topics": [
       "food"
-    ]
+    ],
+    "spanish": "bollo al vapor relleno"
   },
   {
     "id": "买",
@@ -2091,7 +2279,8 @@
     "topics": [
       "money"
     ],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "comprar"
   },
   {
     "id": "年",
@@ -2102,7 +2291,8 @@
     "type": "noun",
     "topics": [
       "calendar"
-    ]
+    ],
+    "spanish": "año"
   },
   {
     "id": "包",
@@ -2113,7 +2303,8 @@
     "type": "noun",
     "topics": [
       "clothing"
-    ]
+    ],
+    "spanish": "bolsa; bolso"
   },
   {
     "id": "写",
@@ -2126,7 +2317,8 @@
       "school",
       "communication"
     ],
-    "transitivity": "vt/vi"
+    "transitivity": "vt/vi",
+    "spanish": "escribir"
   },
   {
     "id": "还是",
@@ -2135,7 +2327,8 @@
     "hsk": 1,
     "english": "or (question)",
     "type": "conjunction",
-    "topics": []
+    "topics": [],
+    "spanish": "o (en preguntas); sigue siendo"
   },
   {
     "id": "晚饭",
@@ -2146,7 +2339,8 @@
     "type": "noun",
     "topics": [
       "food"
-    ]
+    ],
+    "spanish": "cena"
   },
   {
     "id": "桌子",
@@ -2157,7 +2351,8 @@
     "type": "noun",
     "topics": [
       "home"
-    ]
+    ],
+    "spanish": "mesa"
   },
   {
     "id": "晚上",
@@ -2168,7 +2363,8 @@
     "type": "noun",
     "topics": [
       "calendar"
-    ]
+    ],
+    "spanish": "noche"
   },
   {
     "id": "今天",
@@ -2179,7 +2375,8 @@
     "type": "noun",
     "topics": [
       "calendar"
-    ]
+    ],
+    "spanish": "hoy"
   },
   {
     "id": "她",
@@ -2188,7 +2385,8 @@
     "hsk": 1,
     "english": "she",
     "type": "pronoun",
-    "topics": []
+    "topics": [],
+    "spanish": "ella"
   },
   {
     "id": "晚",
@@ -2199,7 +2397,8 @@
     "type": "adjective",
     "topics": [
       "time"
-    ]
+    ],
+    "spanish": "tarde; noche"
   },
   {
     "id": "今年",
@@ -2210,7 +2409,8 @@
     "type": "noun",
     "topics": [
       "calendar"
-    ]
+    ],
+    "spanish": "este año"
   },
   {
     "id": "她们",
@@ -2219,7 +2419,8 @@
     "hsk": 1,
     "english": "they (female)",
     "type": "pronoun",
-    "topics": []
+    "topics": [],
+    "spanish": "ellas"
   },
   {
     "id": "鸡蛋",
@@ -2230,7 +2431,8 @@
     "type": "noun",
     "topics": [
       "food"
-    ]
+    ],
+    "spanish": "huevo"
   },
   {
     "id": "重要",
@@ -2241,7 +2443,8 @@
     "type": "adjective",
     "topics": [
       "evaluation"
-    ]
+    ],
+    "spanish": "importante"
   },
   {
     "id": "球",
@@ -2252,7 +2455,8 @@
     "type": "noun",
     "topics": [
       "sports"
-    ]
+    ],
+    "spanish": "pelota; balón"
   },
   {
     "id": "也",
@@ -2261,7 +2465,8 @@
     "hsk": 1,
     "english": "too",
     "type": "adverb",
-    "topics": []
+    "topics": [],
+    "spanish": "también"
   },
   {
     "id": "重",
@@ -2272,7 +2477,8 @@
     "type": "adjective",
     "topics": [
       "descriptions"
-    ]
+    ],
+    "spanish": "pesado"
   },
   {
     "id": "重_again",
@@ -2292,7 +2498,8 @@
     "type": "noun",
     "topics": [
       "family"
-    ]
+    ],
+    "spanish": "mamá"
   },
   {
     "id": "少_few",
@@ -2304,7 +2511,8 @@
     "topics": [
       "descriptions",
       "quantity"
-    ]
+    ],
+    "spanish": "poco; pocos"
   },
   {
     "id": "少_young",
@@ -2323,10 +2531,11 @@
     "pinyin": "pángbiān",
     "hsk": 1,
     "english": "beside",
-    "type": "adverb",
+    "type": "localizer",
     "topics": [
       "directions"
-    ]
+    ],
+    "spanish": "al lado; junto a"
   },
   {
     "id": "块",
@@ -2352,7 +2561,8 @@
         "en": "The ice cubes melted."
       }
     ],
-    "topics": []
+    "topics": [],
+    "spanish": "trozo; pieza; yuan"
   },
   {
     "id": "块_mw",
@@ -2380,7 +2590,8 @@
     ],
     "topics": [
       "money"
-    ]
+    ],
+    "spanish": "trozo; pieza; yuan"
   },
   {
     "id": "洗手间",
@@ -2392,7 +2603,8 @@
     "topics": [
       "home",
       "daily life"
-    ]
+    ],
+    "spanish": "baño; aseo"
   },
   {
     "id": "面包",
@@ -2403,7 +2615,8 @@
     "type": "noun",
     "topics": [
       "food"
-    ]
+    ],
+    "spanish": "pan"
   },
   {
     "id": "送",
@@ -2415,7 +2628,8 @@
     "topics": [
       "daily life"
     ],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "regalar; entregar"
   },
   {
     "id": "送_deliver",
@@ -2425,7 +2639,8 @@
     "english": "to deliver",
     "type": "verb",
     "topics": [],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "regalar; entregar"
   },
   {
     "id": "洗",
@@ -2438,7 +2653,8 @@
       "home",
       "daily life"
     ],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "lavar"
   },
   {
     "id": "面条儿",
@@ -2449,7 +2665,8 @@
     "type": "noun",
     "topics": [
       "food"
-    ]
+    ],
+    "spanish": "fideos"
   },
   {
     "id": "飞机",
@@ -2460,7 +2677,8 @@
     "type": "noun",
     "topics": [
       "transport"
-    ]
+    ],
+    "spanish": "avión"
   },
   {
     "id": "两",
@@ -2471,7 +2689,8 @@
     "type": "number",
     "topics": [
       "numbers"
-    ]
+    ],
+    "spanish": "dos (con MW)"
   },
   {
     "id": "觉得",
@@ -2483,7 +2702,8 @@
     "topics": [
       "thinking"
     ],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "sentir; creer; parecer"
   },
   {
     "id": "米饭",
@@ -2494,7 +2714,8 @@
     "type": "noun",
     "topics": [
       "food"
-    ]
+    ],
+    "spanish": "arroz (cocido)"
   },
   {
     "id": "飞",
@@ -2506,7 +2727,8 @@
     "topics": [
       "movement"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "volar"
   },
   {
     "id": "出去",
@@ -2519,7 +2741,8 @@
       "daily life",
       "movement"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "salir"
   },
   {
     "id": "喝",
@@ -2532,7 +2755,8 @@
       "drinks",
       "daily life"
     ],
-    "transitivity": "vt/vi"
+    "transitivity": "vt/vi",
+    "spanish": "beber"
   },
   {
     "id": "出",
@@ -2545,7 +2769,8 @@
       "daily life",
       "movement"
     ],
-    "transitivity": "vt/vi"
+    "transitivity": "vt/vi",
+    "spanish": "salir; fuera"
   },
   {
     "id": "话",
@@ -2554,7 +2779,8 @@
     "hsk": 1,
     "english": "words",
     "type": "noun",
-    "topics": []
+    "topics": [],
+    "spanish": "palabras; discurso"
   },
   {
     "id": "出来",
@@ -2567,7 +2793,8 @@
       "daily life",
       "movement"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "salir; venir afuera"
   },
   {
     "id": "歌",
@@ -2578,7 +2805,8 @@
     "type": "noun",
     "topics": [
       "entertainment"
-    ]
+    ],
+    "spanish": "canción"
   },
   {
     "id": "女儿",
@@ -2589,7 +2817,8 @@
     "type": "noun",
     "topics": [
       "family"
-    ]
+    ],
+    "spanish": "hija"
   },
   {
     "id": "同学",
@@ -2601,7 +2830,8 @@
     "topics": [
       "school",
       "relationships"
-    ]
+    ],
+    "spanish": "compañero de clase"
   },
   {
     "id": "了",
@@ -2610,7 +2840,8 @@
     "hsk": 1,
     "english": "(past tense)",
     "type": "particle",
-    "topics": []
+    "topics": [],
+    "spanish": "partícula de aspecto completivo"
   },
   {
     "id": "女朋友",
@@ -2622,7 +2853,8 @@
     "topics": [
       "family",
       "relationships"
-    ]
+    ],
+    "spanish": "novia"
   },
   {
     "id": "书包",
@@ -2633,7 +2865,8 @@
     "type": "noun",
     "topics": [
       "school"
-    ]
+    ],
+    "spanish": "mochila"
   },
   {
     "id": "吧",
@@ -2642,7 +2875,8 @@
     "hsk": 1,
     "english": "(suggestion particle)",
     "type": "particle",
-    "topics": []
+    "topics": [],
+    "spanish": "partícula de sugerencia/suposición"
   },
   {
     "id": "书",
@@ -2654,7 +2888,8 @@
     "topics": [
       "school",
       "reading & writing"
-    ]
+    ],
+    "spanish": "libro"
   },
   {
     "id": "二",
@@ -2665,7 +2900,8 @@
     "type": "number",
     "topics": [
       "numbers"
-    ]
+    ],
+    "spanish": "dos"
   },
   {
     "id": "书店",
@@ -2677,7 +2913,8 @@
     "topics": [
       "school",
       "places"
-    ]
+    ],
+    "spanish": "librería"
   },
   {
     "id": "里边",
@@ -2688,7 +2925,8 @@
     "type": "adverb",
     "topics": [
       "directions"
-    ]
+    ],
+    "spanish": "dentro; interior"
   },
   {
     "id": "楼上",
@@ -2699,7 +2937,8 @@
     "type": "noun",
     "topics": [
       "home"
-    ]
+    ],
+    "spanish": "piso de arriba"
   },
   {
     "id": "前天",
@@ -2710,18 +2949,20 @@
     "type": "noun",
     "topics": [
       "calendar"
-    ]
+    ],
+    "spanish": "anteayer"
   },
   {
     "id": "里",
     "hanzi": "里",
     "pinyin": "lǐ",
     "hsk": 1,
-    "english": "in",
-    "type": "preposition",
+    "english": "inside",
+    "type": "localizer",
     "topics": [
       "directions"
-    ]
+    ],
+    "spanish": "dentro; interior"
   },
   {
     "id": "楼",
@@ -2732,7 +2973,8 @@
     "type": "noun",
     "topics": [
       "home"
-    ]
+    ],
+    "spanish": "edificio; piso"
   },
   {
     "id": "过_pass",
@@ -2744,7 +2986,8 @@
     "topics": [
       "movement"
     ],
-    "transitivity": "vt/vi"
+    "transitivity": "vt/vi",
+    "spanish": "cruzar; pasar; haber hecho"
   },
   {
     "id": "过_spend",
@@ -2754,7 +2997,8 @@
     "english": "to spend (time)",
     "type": "verb",
     "topics": [],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "cruzar; pasar; haber hecho"
   },
   {
     "id": "过_exp",
@@ -2763,7 +3007,8 @@
     "hsk": 1,
     "english": "(experiential aspect marker)",
     "type": "particle",
-    "topics": []
+    "topics": [],
+    "spanish": "cruzar; pasar; haber hecho"
   },
   {
     "id": "楼下",
@@ -2774,7 +3019,8 @@
     "type": "noun",
     "topics": [
       "home"
-    ]
+    ],
+    "spanish": "piso de abajo"
   },
   {
     "id": "告诉",
@@ -2786,7 +3032,8 @@
     "topics": [
       "communication"
     ],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "decir; informar; contar"
   },
   {
     "id": "人",
@@ -2797,7 +3044,8 @@
     "type": "noun",
     "topics": [
       "people"
-    ]
+    ],
+    "spanish": "persona"
   },
   {
     "id": "有名",
@@ -2808,7 +3056,8 @@
     "type": "adjective",
     "topics": [
       "descriptions"
-    ]
+    ],
+    "spanish": "famoso; conocido"
   },
   {
     "id": "我",
@@ -2817,7 +3066,8 @@
     "hsk": 1,
     "english": "I",
     "type": "pronoun",
-    "topics": []
+    "topics": [],
+    "spanish": "yo"
   },
   {
     "id": "有时候",
@@ -2828,7 +3078,8 @@
     "type": "adverb",
     "topics": [
       "time"
-    ]
+    ],
+    "spanish": "a veces"
   },
   {
     "id": "八",
@@ -2839,7 +3090,8 @@
     "type": "number",
     "topics": [
       "numbers"
-    ]
+    ],
+    "spanish": "ocho"
   },
   {
     "id": "我们",
@@ -2848,7 +3100,8 @@
     "hsk": 1,
     "english": "we",
     "type": "pronoun",
-    "topics": []
+    "topics": [],
+    "spanish": "nosotros"
   },
   {
     "id": "有用",
@@ -2859,7 +3112,8 @@
     "type": "adjective",
     "topics": [
       "evaluation"
-    ]
+    ],
+    "spanish": "útil"
   },
   {
     "id": "家人",
@@ -2870,7 +3124,8 @@
     "type": "noun",
     "topics": [
       "family"
-    ]
+    ],
+    "spanish": "familia; familiares"
   },
   {
     "id": "有",
@@ -2880,7 +3135,8 @@
     "english": "to have",
     "type": "verb",
     "topics": [],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "tener; haber"
   },
   {
     "id": "再见",
@@ -2891,7 +3147,8 @@
     "type": "phrase",
     "topics": [
       "social"
-    ]
+    ],
+    "spanish": "hasta luego; adiós"
   },
   {
     "id": "风",
@@ -2902,7 +3159,8 @@
     "type": "noun",
     "topics": [
       "weather"
-    ]
+    ],
+    "spanish": "viento"
   },
   {
     "id": "着",
@@ -2911,7 +3169,8 @@
     "hsk": 1,
     "english": "(ongoing state)",
     "type": "particle",
-    "topics": []
+    "topics": [],
+    "spanish": "partícula de estado continuo"
   },
   {
     "id": "着_touch",
@@ -2930,7 +3189,8 @@
     "hsk": 1,
     "english": "again (future)",
     "type": "adverb",
-    "topics": []
+    "topics": [],
+    "spanish": "de nuevo; otra vez"
   },
   {
     "id": "商店",
@@ -2942,7 +3202,8 @@
     "topics": [
       "places",
       "money"
-    ]
+    ],
+    "spanish": "tienda"
   },
   {
     "id": "跟_follow",
@@ -2952,7 +3213,8 @@
     "english": "to follow",
     "type": "verb",
     "topics": [],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "seguir; con"
   },
   {
     "id": "跟_with",
@@ -2961,7 +3223,8 @@
     "hsk": 1,
     "english": "with",
     "type": "preposition",
-    "topics": []
+    "topics": [],
+    "spanish": "seguir; con"
   },
   {
     "id": "冷",
@@ -2973,7 +3236,8 @@
     "topics": [
       "weather",
       "emotions"
-    ]
+    ],
+    "spanish": "frío"
   },
   {
     "id": "商场",
@@ -2985,7 +3249,8 @@
     "topics": [
       "places",
       "money"
-    ]
+    ],
+    "spanish": "centro comercial"
   },
   {
     "id": "们",
@@ -2994,7 +3259,8 @@
     "hsk": 1,
     "english": "(plural marker)",
     "type": "particle",
-    "topics": []
+    "topics": [],
+    "spanish": "sufijo de plural"
   },
   {
     "id": "第",
@@ -3005,7 +3271,8 @@
     "type": "number",
     "topics": [
       "numbers"
-    ]
+    ],
+    "spanish": "prefijo ordinal"
   },
   {
     "id": "认真",
@@ -3017,7 +3284,8 @@
     "topics": [
       "evaluation",
       "ability"
-    ]
+    ],
+    "spanish": "serio; aplicado"
   },
   {
     "id": "爱",
@@ -3030,7 +3298,8 @@
       "emotions",
       "relationships"
     ],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "amar; amor"
   },
   {
     "id": "爱_like_to",
@@ -3050,7 +3319,8 @@
     "type": "noun",
     "topics": [
       "food"
-    ]
+    ],
+    "spanish": "verdura; plato (comida)"
   },
   {
     "id": "认识",
@@ -3062,7 +3332,8 @@
     "topics": [
       "thinking"
     ],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "conocer (a alguien)"
   },
   {
     "id": "爱好",
@@ -3073,7 +3344,8 @@
     "type": "noun",
     "topics": [
       "life"
-    ]
+    ],
+    "spanish": "afición; hobby"
   },
   {
     "id": "票",
@@ -3084,7 +3356,8 @@
     "type": "noun",
     "topics": [
       "transport"
-    ]
+    ],
+    "spanish": "entrada; billete"
   },
   {
     "id": "事",
@@ -3095,7 +3368,8 @@
     "type": "noun",
     "topics": [
       "work"
-    ]
+    ],
+    "spanish": "asunto; cosa"
   },
   {
     "id": "三",
@@ -3106,7 +3380,8 @@
     "type": "number",
     "topics": [
       "numbers"
-    ]
+    ],
+    "spanish": "tres"
   },
   {
     "id": "七",
@@ -3117,7 +3392,8 @@
     "type": "number",
     "topics": [
       "numbers"
-    ]
+    ],
+    "spanish": "siete"
   },
   {
     "id": "进来",
@@ -3129,7 +3405,8 @@
     "topics": [
       "movement"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "entrar; venir adentro"
   },
   {
     "id": "高兴",
@@ -3140,7 +3417,8 @@
     "type": "adjective",
     "topics": [
       "emotions"
-    ]
+    ],
+    "spanish": "contento; alegre"
   },
   {
     "id": "进",
@@ -3152,7 +3430,8 @@
     "topics": [
       "movement"
     ],
-    "transitivity": "vt/vi"
+    "transitivity": "vt/vi",
+    "spanish": "entrar"
   },
   {
     "id": "国外",
@@ -3163,7 +3442,8 @@
     "type": "noun",
     "topics": [
       "geography"
-    ]
+    ],
+    "spanish": "extranjero; en el extranjero"
   },
   {
     "id": "进去",
@@ -3175,7 +3455,8 @@
     "topics": [
       "movement"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "entrar (hacia adentro)"
   },
   {
     "id": "高",
@@ -3187,7 +3468,8 @@
     "topics": [
       "directions",
       "descriptions"
-    ]
+    ],
+    "spanish": "alto"
   },
   {
     "id": "昨天",
@@ -3198,7 +3480,8 @@
     "type": "noun",
     "topics": [
       "calendar"
-    ]
+    ],
+    "spanish": "ayer"
   },
   {
     "id": "口",
@@ -3226,7 +3509,8 @@
     ],
     "topics": [
       "body"
-    ]
+    ],
+    "spanish": "boca; apertura; MW: personas"
   },
   {
     "id": "口_mw",
@@ -3252,7 +3536,8 @@
         "en": "Take a bite of rice."
       }
     ],
-    "topics": []
+    "topics": [],
+    "spanish": "boca; apertura; MW: personas"
   },
   {
     "id": "妹妹",
@@ -3263,7 +3548,8 @@
     "type": "noun",
     "topics": [
       "family"
-    ]
+    ],
+    "spanish": "hermana menor"
   },
   {
     "id": "问",
@@ -3275,7 +3561,8 @@
     "topics": [
       "communication"
     ],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "preguntar"
   },
   {
     "id": "贵",
@@ -3286,7 +3573,8 @@
     "type": "adjective",
     "topics": [
       "money"
-    ]
+    ],
+    "spanish": "caro"
   },
   {
     "id": "拿",
@@ -3299,7 +3587,8 @@
       "daily life",
       "movement"
     ],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "coger; tomar"
   },
   {
     "id": "五",
@@ -3310,7 +3599,8 @@
     "type": "number",
     "topics": [
       "numbers"
-    ]
+    ],
+    "spanish": "cinco"
   },
   {
     "id": "次",
@@ -3321,7 +3611,8 @@
     "type": "measure word",
     "topics": [
       "time"
-    ]
+    ],
+    "spanish": "MW: veces (ocurrencias)"
   },
   {
     "id": "没有",
@@ -3331,7 +3622,8 @@
     "english": "not have",
     "type": "verb",
     "topics": [],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "no tener; no hay"
   },
   {
     "id": "都",
@@ -3342,7 +3634,8 @@
     "type": "adverb",
     "topics": [
       "quantity"
-    ]
+    ],
+    "spanish": "todos; todo"
   },
   {
     "id": "手机",
@@ -3353,7 +3646,8 @@
     "type": "noun",
     "topics": [
       "tech"
-    ]
+    ],
+    "spanish": "teléfono móvil; celular"
   },
   {
     "id": "四",
@@ -3364,7 +3658,8 @@
     "type": "number",
     "topics": [
       "numbers"
-    ]
+    ],
+    "spanish": "cuatro"
   },
   {
     "id": "热",
@@ -3375,7 +3670,8 @@
     "type": "adjective",
     "topics": [
       "weather"
-    ]
+    ],
+    "spanish": "caliente; calor"
   },
   {
     "id": "手",
@@ -3386,7 +3682,8 @@
     "type": "noun",
     "topics": [
       "body"
-    ]
+    ],
+    "spanish": "mano"
   },
   {
     "id": "开会",
@@ -3398,7 +3695,8 @@
     "topics": [
       "work"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "tener una reunión"
   },
   {
     "id": "奶",
@@ -3409,7 +3707,8 @@
     "type": "noun",
     "topics": [
       "drinks"
-    ]
+    ],
+    "spanish": "leche"
   },
   {
     "id": "开车",
@@ -3421,7 +3720,8 @@
     "topics": [
       "transport"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "conducir; manejar"
   },
   {
     "id": "图书馆",
@@ -3432,7 +3732,8 @@
     "type": "noun",
     "topics": [
       "places"
-    ]
+    ],
+    "spanish": "biblioteca"
   },
   {
     "id": "奶奶",
@@ -3443,7 +3744,8 @@
     "type": "noun",
     "topics": [
       "family"
-    ]
+    ],
+    "spanish": "abuela (paterna)"
   },
   {
     "id": "开玩笑",
@@ -3455,7 +3757,8 @@
     "topics": [
       "entertainment"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "bromear; hacer una broma"
   },
   {
     "id": "给_give",
@@ -3465,7 +3768,8 @@
     "english": "to give",
     "type": "verb",
     "topics": [],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "dar; para (alguien)"
   },
   {
     "id": "给_for",
@@ -3474,7 +3778,8 @@
     "hsk": 1,
     "english": "for (someone)",
     "type": "preposition",
-    "topics": []
+    "topics": [],
+    "spanish": "dar; para (alguien)"
   },
   {
     "id": "开_open",
@@ -3486,7 +3791,8 @@
     "topics": [
       "daily life"
     ],
-    "transitivity": "vt/vi"
+    "transitivity": "vt/vi",
+    "spanish": "abrir; encender; conducir"
   },
   {
     "id": "开_drive",
@@ -3498,7 +3804,8 @@
     "topics": [
       "movement"
     ],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "abrir; encender; conducir"
   },
   {
     "id": "先生",
@@ -3509,7 +3816,8 @@
     "type": "noun",
     "topics": [
       "family"
-    ]
+    ],
+    "spanish": "señor; Sr."
   },
   {
     "id": "那",
@@ -3518,7 +3826,8 @@
     "hsk": 1,
     "english": "that",
     "type": "pronoun",
-    "topics": []
+    "topics": [],
+    "spanish": "ese; aquel"
   },
   {
     "id": "用_use",
@@ -3528,7 +3837,8 @@
     "english": "to use",
     "type": "verb",
     "topics": [],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "usar; utilizar"
   },
   {
     "id": "用_with",
@@ -3537,7 +3847,8 @@
     "hsk": 1,
     "english": "using",
     "type": "preposition",
-    "topics": []
+    "topics": [],
+    "spanish": "usar; utilizar"
   },
   {
     "id": "先",
@@ -3546,7 +3857,8 @@
     "hsk": 1,
     "english": "first",
     "type": "adverb",
-    "topics": []
+    "topics": [],
+    "spanish": "primero; antes"
   },
   {
     "id": "那些",
@@ -3555,7 +3867,8 @@
     "hsk": 1,
     "english": "those",
     "type": "pronoun",
-    "topics": []
+    "topics": [],
+    "spanish": "esos; esas; aquellos"
   },
   {
     "id": "大",
@@ -3566,7 +3879,8 @@
     "type": "adjective",
     "topics": [
       "descriptions"
-    ]
+    ],
+    "spanish": "grande"
   },
   {
     "id": "山",
@@ -3577,7 +3891,8 @@
     "type": "noun",
     "topics": [
       "nature"
-    ]
+    ],
+    "spanish": "montaña"
   },
   {
     "id": "正在",
@@ -3588,7 +3903,8 @@
     "type": "adverb",
     "topics": [
       "time"
-    ]
+    ],
+    "spanish": "en este momento; estar haciendo"
   },
   {
     "id": "慢",
@@ -3599,7 +3915,8 @@
     "type": "adjective",
     "topics": [
       "descriptions"
-    ]
+    ],
+    "spanish": "lento"
   },
   {
     "id": "穿",
@@ -3612,7 +3929,8 @@
       "clothing",
       "daily life"
     ],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "llevar (ropa)"
   },
   {
     "id": "住",
@@ -3624,7 +3942,8 @@
     "topics": [
       "home"
     ],
-    "transitivity": "vt/vi"
+    "transitivity": "vt/vi",
+    "spanish": "vivir; residir"
   },
   {
     "id": "号_number",
@@ -3633,7 +3952,8 @@
     "hsk": 1,
     "english": "number (ordinal)",
     "type": "noun",
-    "topics": []
+    "topics": [],
+    "spanish": "número; fecha"
   },
   {
     "id": "号_date",
@@ -3642,7 +3962,8 @@
     "hsk": 1,
     "english": "date (day of month)",
     "type": "noun",
-    "topics": []
+    "topics": [],
+    "spanish": "número; fecha"
   },
   {
     "id": "谁",
@@ -3651,7 +3972,8 @@
     "hsk": 1,
     "english": "who",
     "type": "pronoun",
-    "topics": []
+    "topics": [],
+    "spanish": "quién"
   },
   {
     "id": "正",
@@ -3662,7 +3984,8 @@
     "type": "adverb",
     "topics": [
       "time"
-    ]
+    ],
+    "spanish": "justo ahora; recto"
   },
   {
     "id": "正_upright",
@@ -3683,7 +4006,8 @@
     "topics": [
       "work"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "trabajar; trabajo"
   },
   {
     "id": "工作_job",
@@ -3694,7 +4018,8 @@
     "type": "noun",
     "topics": [
       "work"
-    ]
+    ],
+    "spanish": "trabajar; trabajo"
   },
   {
     "id": "累",
@@ -3705,7 +4030,8 @@
     "type": "adjective",
     "topics": [
       "emotions"
-    ]
+    ],
+    "spanish": "cansado"
   },
   {
     "id": "姐姐",
@@ -3716,7 +4042,8 @@
     "type": "noun",
     "topics": [
       "family"
-    ]
+    ],
+    "spanish": "hermana mayor"
   },
   {
     "id": "工人",
@@ -3727,7 +4054,8 @@
     "type": "noun",
     "topics": [
       "jobs"
-    ]
+    ],
+    "spanish": "obrero; trabajador"
   },
   {
     "id": "太",
@@ -3738,7 +4066,8 @@
     "type": "adverb",
     "topics": [
       "quantity"
-    ]
+    ],
+    "spanish": "demasiado"
   },
   {
     "id": "就_right_away",
@@ -3747,7 +4076,8 @@
     "hsk": 1,
     "english": "right away",
     "type": "adverb",
-    "topics": []
+    "topics": [],
+    "spanish": "enseguida; entonces; precisamente"
   },
   {
     "id": "就_then",
@@ -3756,7 +4086,8 @@
     "hsk": 1,
     "english": "then (emphasis)",
     "type": "adverb",
-    "topics": []
+    "topics": [],
+    "spanish": "enseguida; entonces; precisamente"
   },
   {
     "id": "就_even_if",
@@ -3765,7 +4096,8 @@
     "hsk": 1,
     "english": "even if…still…",
     "type": "conjunction",
-    "topics": []
+    "topics": [],
+    "spanish": "incluso si… aun así…"
   },
   {
     "id": "行_ok",
@@ -3774,7 +4106,8 @@
     "hsk": 1,
     "english": "OK",
     "type": "adjective",
-    "topics": []
+    "topics": [],
+    "spanish": "bien; vale; caminar; viajar"
   },
   {
     "id": "行_walk",
@@ -3784,7 +4117,8 @@
     "english": "to walk",
     "type": "verb",
     "topics": [],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "bien; vale; caminar; viajar"
   },
   {
     "id": "行_travel",
@@ -3794,7 +4128,8 @@
     "english": "to travel",
     "type": "verb",
     "topics": [],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "bien; vale; caminar; viajar"
   },
   {
     "id": "十",
@@ -3805,7 +4140,8 @@
     "type": "number",
     "topics": [
       "numbers"
-    ]
+    ],
+    "spanish": "diez"
   },
   {
     "id": "见面",
@@ -3817,7 +4153,8 @@
     "topics": [
       "social"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "verse; encontrarse"
   },
   {
     "id": "最好",
@@ -3828,7 +4165,8 @@
     "type": "adverb",
     "topics": [
       "quantity"
-    ]
+    ],
+    "spanish": "mejor; lo mejor"
   },
   {
     "id": "现在",
@@ -3839,7 +4177,8 @@
     "type": "noun",
     "topics": [
       "time"
-    ]
+    ],
+    "spanish": "ahora"
   },
   {
     "id": "见",
@@ -3851,7 +4190,8 @@
     "topics": [
       "social"
     ],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "ver; verse"
   },
   {
     "id": "最后",
@@ -3860,7 +4200,8 @@
     "hsk": 1,
     "english": "final",
     "type": "noun",
-    "topics": []
+    "topics": [],
+    "spanish": "al final; el último"
   },
   {
     "id": "明年",
@@ -3871,7 +4212,8 @@
     "type": "noun",
     "topics": [
       "calendar"
-    ]
+    ],
+    "spanish": "el año que viene"
   },
   {
     "id": "房间",
@@ -3882,7 +4224,8 @@
     "type": "noun",
     "topics": [
       "home"
-    ]
+    ],
+    "spanish": "habitación"
   },
   {
     "id": "最",
@@ -3893,7 +4236,8 @@
     "type": "adverb",
     "topics": [
       "quantity"
-    ]
+    ],
+    "spanish": "el más; muy"
   },
   {
     "id": "明白",
@@ -3905,7 +4249,8 @@
     "topics": [
       "thinking"
     ],
-    "transitivity": "vt/vi"
+    "transitivity": "vt/vi",
+    "spanish": "entender; comprender"
   },
   {
     "id": "房子",
@@ -3916,7 +4261,8 @@
     "type": "noun",
     "topics": [
       "home"
-    ]
+    ],
+    "spanish": "casa"
   },
   {
     "id": "明天",
@@ -3927,7 +4273,8 @@
     "type": "noun",
     "topics": [
       "calendar"
-    ]
+    ],
+    "spanish": "mañana"
   },
   {
     "id": "男朋友",
@@ -3939,7 +4286,8 @@
     "topics": [
       "family",
       "relationships"
-    ]
+    ],
+    "spanish": "novio"
   },
   {
     "id": "去年",
@@ -3950,7 +4298,8 @@
     "type": "noun",
     "topics": [
       "calendar"
-    ]
+    ],
+    "spanish": "el año pasado"
   },
   {
     "id": "渴",
@@ -3961,7 +4310,8 @@
     "type": "adjective",
     "topics": [
       "emotions"
-    ]
+    ],
+    "spanish": "tener sed; sediento"
   },
   {
     "id": "衣服",
@@ -3972,7 +4322,8 @@
     "type": "noun",
     "topics": [
       "clothing"
-    ]
+    ],
+    "spanish": "ropa"
   },
   {
     "id": "去",
@@ -3984,7 +4335,8 @@
     "topics": [
       "movement"
     ],
-    "transitivity": "vt/vi"
+    "transitivity": "vt/vi",
+    "spanish": "ir"
   },
   {
     "id": "个",
@@ -3993,7 +4345,8 @@
     "hsk": 1,
     "english": "measure word (general, default)",
     "type": "measure word",
-    "topics": []
+    "topics": [],
+    "spanish": "MW: general/por defecto"
   },
   {
     "id": "病人",
@@ -4004,7 +4357,8 @@
     "type": "noun",
     "topics": [
       "health"
-    ]
+    ],
+    "spanish": "paciente; enfermo"
   },
   {
     "id": "元",
@@ -4015,7 +4369,8 @@
     "type": "measure word",
     "topics": [
       "money"
-    ]
+    ],
+    "spanish": "yuan (moneda)"
   },
   {
     "id": "火车",
@@ -4026,7 +4381,8 @@
     "type": "noun",
     "topics": [
       "transport"
-    ]
+    ],
+    "spanish": "tren"
   },
   {
     "id": "病_illness",
@@ -4037,7 +4393,8 @@
     "type": "noun",
     "topics": [
       "health"
-    ]
+    ],
+    "spanish": "enfermedad; enfermo"
   },
   {
     "id": "病_ill",
@@ -4048,7 +4405,8 @@
     "type": "adjective",
     "topics": [
       "health"
-    ]
+    ],
+    "spanish": "enfermedad; enfermo"
   },
   {
     "id": "难",
@@ -4059,7 +4417,8 @@
     "type": "adjective",
     "topics": [
       "descriptions"
-    ]
+    ],
+    "spanish": "difícil"
   },
   {
     "id": "门口",
@@ -4070,7 +4429,8 @@
     "type": "noun",
     "topics": [
       "places"
-    ]
+    ],
+    "spanish": "entrada; umbral"
   },
   {
     "id": "午饭",
@@ -4081,7 +4441,8 @@
     "type": "noun",
     "topics": [
       "food"
-    ]
+    ],
+    "spanish": "almuerzo; comida del mediodía"
   },
   {
     "id": "门",
@@ -4092,7 +4453,8 @@
     "type": "noun",
     "topics": [
       "home"
-    ]
+    ],
+    "spanish": "puerta"
   },
   {
     "id": "花_flower",
@@ -4103,7 +4465,8 @@
     "type": "noun",
     "topics": [
       "nature"
-    ]
+    ],
+    "spanish": "flor; gastar (dinero/tiempo)"
   },
   {
     "id": "花_spend",
@@ -4115,7 +4478,8 @@
     "topics": [
       "money"
     ],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "flor; gastar (dinero/tiempo)"
   },
   {
     "id": "门票",
@@ -4126,7 +4490,8 @@
     "type": "noun",
     "topics": [
       "transport"
-    ]
+    ],
+    "spanish": "entrada (ticket)"
   },
   {
     "id": "听写",
@@ -4138,7 +4503,8 @@
     "topics": [
       "school"
     ],
-    "transitivity": "vt/vi"
+    "transitivity": "vt/vi",
+    "spanish": "dictado"
   },
   {
     "id": "叫",
@@ -4150,7 +4516,8 @@
     "topics": [
       "communication"
     ],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "llamarse; llamar"
   },
   {
     "id": "钱包",
@@ -4161,7 +4528,8 @@
     "type": "noun",
     "topics": [
       "money"
-    ]
+    ],
+    "spanish": "cartera; billetera"
   },
   {
     "id": "能_can",
@@ -4172,7 +4540,8 @@
     "type": "modal verb",
     "topics": [
       "ability"
-    ]
+    ],
+    "spanish": "poder; ser capaz"
   },
   {
     "id": "能_energy",
@@ -4183,7 +4552,8 @@
     "type": "noun",
     "topics": [
       "science"
-    ]
+    ],
+    "spanish": "poder; ser capaz"
   },
   {
     "id": "月",
@@ -4194,7 +4564,8 @@
     "type": "noun",
     "topics": [
       "calendar"
-    ]
+    ],
+    "spanish": "mes; luna"
   },
   {
     "id": "钱",
@@ -4205,7 +4576,8 @@
     "type": "noun",
     "topics": [
       "money"
-    ]
+    ],
+    "spanish": "dinero"
   },
   {
     "id": "站",
@@ -4217,7 +4589,8 @@
     "topics": [
       "places",
       "movement"
-    ]
+    ],
+    "spanish": "estación; parada; de pie"
   },
   {
     "id": "站_stand",
@@ -4229,7 +4602,8 @@
     "topics": [
       "movement"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "estación; parada; de pie"
   },
   {
     "id": "小学生",
@@ -4241,7 +4615,8 @@
     "topics": [
       "people",
       "school"
-    ]
+    ],
+    "spanish": "alumno de primaria"
   },
   {
     "id": "水",
@@ -4253,7 +4628,8 @@
     "topics": [
       "nature",
       "drinks"
-    ]
+    ],
+    "spanish": "agua"
   },
   {
     "id": "小学",
@@ -4264,7 +4640,8 @@
     "type": "noun",
     "topics": [
       "school"
-    ]
+    ],
+    "spanish": "escuela primaria"
   },
   {
     "id": "地上",
@@ -4275,7 +4652,8 @@
     "type": "adverb",
     "topics": [
       "directions"
-    ]
+    ],
+    "spanish": "en el suelo"
   },
   {
     "id": "小",
@@ -4286,7 +4664,8 @@
     "type": "adjective",
     "topics": [
       "descriptions"
-    ]
+    ],
+    "spanish": "pequeño"
   },
   {
     "id": "水果",
@@ -4297,7 +4676,8 @@
     "type": "noun",
     "topics": [
       "food"
-    ]
+    ],
+    "spanish": "fruta"
   },
   {
     "id": "小时",
@@ -4308,7 +4688,8 @@
     "type": "noun",
     "topics": [
       "time"
-    ]
+    ],
+    "spanish": "hora"
   },
   {
     "id": "地点",
@@ -4319,7 +4700,8 @@
     "type": "noun",
     "topics": [
       "directions"
-    ]
+    ],
+    "spanish": "lugar; sitio"
   },
   {
     "id": "小姐",
@@ -4330,7 +4712,8 @@
     "type": "noun",
     "topics": [
       "people"
-    ]
+    ],
+    "spanish": "señorita; Srta."
   },
   {
     "id": "地图",
@@ -4341,7 +4724,8 @@
     "type": "noun",
     "topics": [
       "travel"
-    ]
+    ],
+    "spanish": "mapa"
   },
   {
     "id": "请假",
@@ -4353,16 +4737,18 @@
     "topics": [
       "social"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "pedir permiso (para ausentarse)"
   },
   {
     "id": "地_ground",
     "hanzi": "地",
-    "pinyin": "de",
+    "pinyin": "dì",
     "hsk": 1,
     "english": "ground",
     "type": "noun",
-    "topics": []
+    "topics": [],
+    "spanish": "suelo; tierra; marcador adverbial"
   },
   {
     "id": "地_de",
@@ -4371,7 +4757,8 @@
     "hsk": 1,
     "english": "(adverbial marker)",
     "type": "particle",
-    "topics": []
+    "topics": [],
+    "spanish": "suelo; tierra; marcador adverbial"
   },
   {
     "id": "请问",
@@ -4382,7 +4769,8 @@
     "type": "phrase",
     "topics": [
       "social"
-    ]
+    ],
+    "spanish": "perdone; disculpe (para preguntar)"
   },
   {
     "id": "地方",
@@ -4393,7 +4781,8 @@
     "type": "noun",
     "topics": [
       "directions"
-    ]
+    ],
+    "spanish": "lugar; sitio"
   },
   {
     "id": "他们",
@@ -4402,7 +4791,8 @@
     "hsk": 1,
     "english": "they",
     "type": "pronoun",
-    "topics": []
+    "topics": [],
+    "spanish": "ellos"
   },
   {
     "id": "做",
@@ -4412,7 +4802,8 @@
     "english": "to do",
     "type": "verb",
     "topics": [],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "hacer; cocinar"
   },
   {
     "id": "谢谢",
@@ -4423,7 +4814,8 @@
     "type": "phrase",
     "topics": [
       "social"
-    ]
+    ],
+    "spanish": "gracias"
   },
   {
     "id": "他",
@@ -4432,7 +4824,8 @@
     "hsk": 1,
     "english": "he",
     "type": "pronoun",
-    "topics": []
+    "topics": [],
+    "spanish": "él"
   },
   {
     "id": "试",
@@ -4442,7 +4835,8 @@
     "english": "to try",
     "type": "verb",
     "topics": [],
-    "transitivity": "vt/vi"
+    "transitivity": "vt/vi",
+    "spanish": "probar; intentar"
   },
   {
     "id": "间",
@@ -4451,7 +4845,8 @@
     "hsk": 1,
     "english": "measure word (rooms)",
     "type": "measure word",
-    "topics": []
+    "topics": [],
+    "spanish": "MW: habitaciones"
   },
   {
     "id": "跑",
@@ -4464,7 +4859,8 @@
       "sports",
       "movement"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "correr"
   },
   {
     "id": "准备_prepare",
@@ -4474,7 +4870,8 @@
     "english": "to prepare",
     "type": "verb",
     "topics": [],
-    "transitivity": "vt/vi"
+    "transitivity": "vt/vi",
+    "spanish": "preparar; preparación"
   },
   {
     "id": "准备_preparation",
@@ -4483,7 +4880,8 @@
     "hsk": 1,
     "english": "preparation",
     "type": "noun",
-    "topics": []
+    "topics": [],
+    "spanish": "preparar; preparación"
   },
   {
     "id": "多",
@@ -4495,7 +4893,8 @@
     "topics": [
       "descriptions",
       "quantity"
-    ]
+    ],
+    "spanish": "mucho; muchos"
   },
   {
     "id": "怎么",
@@ -4504,7 +4903,8 @@
     "hsk": 1,
     "english": "how",
     "type": "pronoun",
-    "topics": []
+    "topics": [],
+    "spanish": "cómo"
   },
   {
     "id": "考试_take_exam",
@@ -4516,7 +4916,8 @@
     "topics": [
       "school"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "examen; hacer un examen"
   },
   {
     "id": "考试_exam",
@@ -4527,7 +4928,8 @@
     "type": "noun",
     "topics": [
       "school"
-    ]
+    ],
+    "spanish": "examen; hacer un examen"
   },
   {
     "id": "页",
@@ -4555,7 +4957,8 @@
     ],
     "topics": [
       "school"
-    ]
+    ],
+    "spanish": "página; MW: páginas"
   },
   {
     "id": "页_mw",
@@ -4581,7 +4984,8 @@
         "en": "I only read a few pages."
       }
     ],
-    "topics": []
+    "topics": [],
+    "spanish": "página; MW: páginas"
   },
   {
     "id": "多少",
@@ -4590,7 +4994,8 @@
     "hsk": 1,
     "english": "how much",
     "type": "pronoun",
-    "topics": []
+    "topics": [],
+    "spanish": "cuánto; cuántos"
   },
   {
     "id": "毛",
@@ -4618,7 +5023,8 @@
     ],
     "topics": [
       "body"
-    ]
+    ],
+    "spanish": "pelo; MW: 0,1 yuan"
   },
   {
     "id": "毛_mw",
@@ -4629,14 +5035,14 @@
     "type": "measure word",
     "examples": [
       {
-        "zh": "五毛钱。",
-        "py": "Wǔ máo qián.",
-        "en": "Fifty cents (0.5 yuan)."
+        "zh": "一瓶水五毛钱。",
+        "py": "Yì píng shuǐ wǔ máo qián.",
+        "en": "A bottle of water costs fifty cents."
       },
       {
-        "zh": "两块三毛。",
-        "py": "Liǎng kuài sān máo.",
-        "en": "Two yuan and thirty cents."
+        "zh": "车票两块三毛。",
+        "py": "Chēpiào liǎng kuài sān máo.",
+        "en": "The bus fare is two yuan thirty cents."
       },
       {
         "zh": "找你八毛。",
@@ -4646,7 +5052,8 @@
     ],
     "topics": [
       "money"
-    ]
+    ],
+    "spanish": "pelo; MW: 0,1 yuan"
   },
   {
     "id": "饿",
@@ -4657,7 +5064,8 @@
     "type": "adjective",
     "topics": [
       "emotions"
-    ]
+    ],
+    "spanish": "hambriento; tener hambre"
   },
   {
     "id": "考",
@@ -4669,7 +5077,8 @@
     "topics": [
       "school"
     ],
-    "transitivity": "vt/vi"
+    "transitivity": "vt/vi",
+    "spanish": "examinar; hacer un examen"
   },
   {
     "id": "牛奶",
@@ -4680,7 +5089,8 @@
     "type": "noun",
     "topics": [
       "drinks"
-    ]
+    ],
+    "spanish": "leche (de vaca)"
   },
   {
     "id": "快",
@@ -4691,7 +5101,8 @@
     "type": "adjective",
     "topics": [
       "descriptions"
-    ]
+    ],
+    "spanish": "rápido; pronto"
   },
   {
     "id": "快_soon",
@@ -4700,7 +5111,8 @@
     "hsk": 1,
     "english": "soon",
     "type": "adverb",
-    "topics": []
+    "topics": [],
+    "spanish": "rápido; pronto"
   },
   {
     "id": "天气",
@@ -4711,7 +5123,8 @@
     "type": "noun",
     "topics": [
       "weather"
-    ]
+    ],
+    "spanish": "tiempo (meteorológico)"
   },
   {
     "id": "肉",
@@ -4722,7 +5135,8 @@
     "type": "noun",
     "topics": [
       "food"
-    ]
+    ],
+    "spanish": "carne"
   },
   {
     "id": "比_compare",
@@ -4732,7 +5146,8 @@
     "english": "to compare",
     "type": "verb",
     "topics": [],
-    "transitivity": "vt/vi"
+    "transitivity": "vt/vi",
+    "spanish": "comparar; que (comparativo)"
   },
   {
     "id": "比_than",
@@ -4741,7 +5156,8 @@
     "hsk": 1,
     "english": "than (comparison)",
     "type": "preposition",
-    "topics": []
+    "topics": [],
+    "spanish": "comparar; que (comparativo)"
   },
   {
     "id": "天",
@@ -4752,7 +5168,8 @@
     "type": "noun",
     "topics": [
       "calendar"
-    ]
+    ],
+    "spanish": "día; cielo"
   },
   {
     "id": "马上",
@@ -4763,7 +5180,8 @@
     "type": "adverb",
     "topics": [
       "time"
-    ]
+    ],
+    "spanish": "inmediatamente; enseguida"
   },
   {
     "id": "上午",
@@ -4774,7 +5192,8 @@
     "type": "noun",
     "topics": [
       "calendar"
-    ]
+    ],
+    "spanish": "mañana (AM)"
   },
   {
     "id": "白天",
@@ -4785,7 +5204,8 @@
     "type": "noun",
     "topics": [
       "calendar"
-    ]
+    ],
+    "spanish": "de día; durante el día"
   },
   {
     "id": "马路",
@@ -4796,7 +5216,8 @@
     "type": "noun",
     "topics": [
       "transport"
-    ]
+    ],
+    "spanish": "calle; carretera"
   },
   {
     "id": "上次",
@@ -4807,7 +5228,8 @@
     "type": "noun",
     "topics": [
       "time"
-    ]
+    ],
+    "spanish": "la última vez"
   },
   {
     "id": "汽车",
@@ -4818,7 +5240,8 @@
     "type": "noun",
     "topics": [
       "transport"
-    ]
+    ],
+    "spanish": "automóvil; coche"
   },
   {
     "id": "上边",
@@ -4829,7 +5252,8 @@
     "type": "adverb",
     "topics": [
       "directions"
-    ]
+    ],
+    "spanish": "arriba; encima"
   },
   {
     "id": "知识",
@@ -4841,7 +5265,8 @@
     "topics": [
       "school",
       "thinking"
-    ]
+    ],
+    "spanish": "conocimiento; saber"
   },
   {
     "id": "上",
@@ -4854,7 +5279,8 @@
       "directions",
       "movement"
     ],
-    "transitivity": "vt/vi"
+    "transitivity": "vt/vi",
+    "spanish": "subir; encima; anterior"
   },
   {
     "id": "上_previous",
@@ -4863,7 +5289,8 @@
     "hsk": 1,
     "english": "previous",
     "type": "adjective",
-    "topics": []
+    "topics": [],
+    "spanish": "subir; encima; anterior"
   },
   {
     "id": "您",
@@ -4872,7 +5299,8 @@
     "hsk": 1,
     "english": "you (polite)",
     "type": "pronoun",
-    "topics": []
+    "topics": [],
+    "spanish": "usted (formal)"
   },
   {
     "id": "上课",
@@ -4884,7 +5312,8 @@
     "topics": [
       "school"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "asistir a clase"
   },
   {
     "id": "白",
@@ -4895,7 +5324,8 @@
     "type": "adjective",
     "topics": [
       "colors"
-    ]
+    ],
+    "spanish": "blanco"
   },
   {
     "id": "白_in_vain",
@@ -4915,7 +5345,8 @@
     "type": "adjective",
     "topics": [
       "descriptions"
-    ]
+    ],
+    "spanish": "ocupado"
   },
   {
     "id": "上车",
@@ -4927,7 +5358,8 @@
     "topics": [
       "transport"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "subir al coche"
   },
   {
     "id": "知道",
@@ -4939,7 +5371,8 @@
     "topics": [
       "thinking"
     ],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "saber; conocer (un hecho)"
   },
   {
     "id": "回答_answer_v",
@@ -4951,7 +5384,8 @@
     "topics": [
       "communication"
     ],
-    "transitivity": "vt/vi"
+    "transitivity": "vt/vi",
+    "spanish": "responder; respuesta"
   },
   {
     "id": "回答_answer_n",
@@ -4962,7 +5396,8 @@
     "type": "noun",
     "topics": [
       "communication"
-    ]
+    ],
+    "spanish": "responder; respuesta"
   },
   {
     "id": "什么",
@@ -4971,7 +5406,8 @@
     "hsk": 1,
     "english": "what",
     "type": "pronoun",
-    "topics": []
+    "topics": [],
+    "spanish": "qué; qué cosa"
   },
   {
     "id": "回来",
@@ -4983,7 +5419,8 @@
     "topics": [
       "daily life"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "volver; regresar"
   },
   {
     "id": "雨",
@@ -4995,7 +5432,8 @@
     "topics": [
       "weather",
       "nature"
-    ]
+    ],
+    "spanish": "lluvia"
   },
   {
     "id": "子",
@@ -5004,7 +5442,8 @@
     "hsk": 1,
     "english": "noun suffix",
     "type": "noun",
-    "topics": []
+    "topics": [],
+    "spanish": "sufijo nominal"
   },
   {
     "id": "笑",
@@ -5016,7 +5455,8 @@
     "topics": [
       "emotions"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "reír; sonreír"
   },
   {
     "id": "干净",
@@ -5028,7 +5468,8 @@
     "topics": [
       "daily life",
       "descriptions"
-    ]
+    ],
+    "spanish": "limpio"
   },
   {
     "id": "早饭",
@@ -5039,7 +5480,8 @@
     "type": "noun",
     "topics": [
       "food"
-    ]
+    ],
+    "spanish": "desayuno"
   },
   {
     "id": "干_dry",
@@ -5050,17 +5492,19 @@
     "type": "adjective",
     "topics": [
       "daily life"
-    ]
+    ],
+    "spanish": "seco; hacer (coloquial)"
   },
   {
     "id": "干_do",
     "hanzi": "干",
-    "pinyin": "gān",
+    "pinyin": "gàn",
     "hsk": 1,
     "english": "to do (colloquial)",
     "type": "verb",
     "topics": [],
-    "transitivity": "vt/vi"
+    "transitivity": "vt/vi",
+    "spanish": "seco; hacer (coloquial)"
   },
   {
     "id": "朋友",
@@ -5072,7 +5516,8 @@
     "topics": [
       "social",
       "relationships"
-    ]
+    ],
+    "spanish": "amigo"
   },
   {
     "id": "干什么",
@@ -5081,7 +5526,8 @@
     "hsk": 1,
     "english": "do what",
     "type": "phrase",
-    "topics": []
+    "topics": [],
+    "spanish": "qué hacer; para qué"
   },
   {
     "id": "早上",
@@ -5092,7 +5538,8 @@
     "type": "noun",
     "topics": [
       "calendar"
-    ]
+    ],
+    "spanish": "mañana temprano; mañana"
   },
   {
     "id": "介绍_introduce",
@@ -5104,7 +5551,8 @@
     "topics": [
       "social"
     ],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "presentar; presentación"
   },
   {
     "id": "介绍_introduction",
@@ -5115,7 +5563,8 @@
     "type": "noun",
     "topics": [
       "social"
-    ]
+    ],
+    "spanish": "presentar; presentación"
   },
   {
     "id": "喜欢",
@@ -5127,7 +5576,8 @@
     "topics": [
       "emotions"
     ],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "gustar; querer"
   },
   {
     "id": "早",
@@ -5138,7 +5588,8 @@
     "type": "adjective",
     "topics": [
       "time"
-    ]
+    ],
+    "spanish": "temprano"
   },
   {
     "id": "百",
@@ -5149,7 +5600,8 @@
     "type": "number",
     "topics": [
       "numbers"
-    ]
+    ],
+    "spanish": "cien; ciento"
   },
   {
     "id": "远",
@@ -5162,7 +5614,8 @@
       "directions",
       "descriptions"
     ],
-    "audioFlag": "wrong_pronunciation"
+    "audioFlag": "wrong_pronunciation",
+    "spanish": "lejos"
   },
   {
     "id": "等",
@@ -5172,7 +5625,8 @@
     "english": "to wait",
     "type": "verb",
     "topics": [],
-    "transitivity": "vt/vi"
+    "transitivity": "vt/vi",
+    "spanish": "esperar"
   },
   {
     "id": "点_spot",
@@ -5181,7 +5635,8 @@
     "hsk": 1,
     "english": "spot",
     "type": "noun",
-    "topics": []
+    "topics": [],
+    "spanish": "punto; en punto (hora)"
   },
   {
     "id": "点_oclock",
@@ -5190,7 +5645,8 @@
     "hsk": 1,
     "english": "o'clock",
     "type": "noun",
-    "topics": []
+    "topics": [],
+    "spanish": "punto; en punto (hora)"
   },
   {
     "id": "几",
@@ -5199,7 +5655,8 @@
     "hsk": 1,
     "english": "how many",
     "type": "pronoun",
-    "topics": []
+    "topics": [],
+    "spanish": "cuántos; varios"
   },
   {
     "id": "不客气",
@@ -5210,7 +5667,8 @@
     "type": "phrase",
     "topics": [
       "social"
-    ]
+    ],
+    "spanish": "de nada"
   },
   {
     "id": "那边",
@@ -5221,7 +5679,8 @@
     "type": "pronoun",
     "topics": [
       "directions"
-    ]
+    ],
+    "spanish": "por allá; aquel lado"
   },
   {
     "id": "爸爸",
@@ -5232,7 +5691,8 @@
     "type": "noun",
     "topics": [
       "family"
-    ]
+    ],
+    "spanish": "papá"
   },
   {
     "id": "不对",
@@ -5243,7 +5703,8 @@
     "type": "adjective",
     "topics": [
       "descriptions"
-    ]
+    ],
+    "spanish": "incorrecto; no es así"
   },
   {
     "id": "一会儿",
@@ -5254,7 +5715,8 @@
     "type": "noun",
     "topics": [
       "time"
-    ]
+    ],
+    "spanish": "un momento; un rato"
   },
   {
     "id": "不大",
@@ -5263,7 +5725,8 @@
     "hsk": 1,
     "english": "not very",
     "type": "adverb",
-    "topics": []
+    "topics": [],
+    "spanish": "no muy; no muy grande"
   },
   {
     "id": "好",
@@ -5275,7 +5738,8 @@
     "topics": [
       "descriptions",
       "evaluation"
-    ]
+    ],
+    "spanish": "bueno; bien"
   },
   {
     "id": "好_easy_to",
@@ -5296,7 +5760,8 @@
     "topics": [
       "descriptions",
       "life"
-    ]
+    ],
+    "spanish": "viejo"
   },
   {
     "id": "老_always",
@@ -5316,7 +5781,8 @@
     "type": "pronoun",
     "topics": [
       "people"
-    ]
+    ],
+    "spanish": "otros; otra persona"
   },
   {
     "id": "还_still",
@@ -5325,19 +5791,21 @@
     "hsk": 1,
     "english": "still",
     "type": "adverb",
-    "topics": []
+    "topics": [],
+    "spanish": "todavía; aún"
   },
   {
     "id": "还_return",
     "hanzi": "还",
-    "pinyin": "hái",
+    "pinyin": "huán",
     "hsk": 1,
     "english": "to return (sth)",
     "type": "verb",
     "topics": [
       "daily life"
     ],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "todavía; aún"
   },
   {
     "id": "身上",
@@ -5348,7 +5816,8 @@
     "type": "adverb",
     "topics": [
       "body"
-    ]
+    ],
+    "spanish": "en el cuerpo; encima"
   },
   {
     "id": "来",
@@ -5360,7 +5829,8 @@
     "topics": [
       "movement"
     ],
-    "transitivity": "vt/vi"
+    "transitivity": "vt/vi",
+    "spanish": "venir"
   },
   {
     "id": "日",
@@ -5371,7 +5841,8 @@
     "type": "noun",
     "topics": [
       "calendar"
-    ]
+    ],
+    "spanish": "día; sol"
   },
   {
     "id": "女",
@@ -5382,7 +5853,8 @@
     "type": "adjective",
     "topics": [
       "people"
-    ]
+    ],
+    "spanish": "mujer; hembra; femenino"
   },
   {
     "id": "大学生",
@@ -5394,7 +5866,8 @@
     "topics": [
       "people",
       "school"
-    ]
+    ],
+    "spanish": "estudiante universitario"
   },
   {
     "id": "没",
@@ -5404,7 +5877,8 @@
     "english": "not have",
     "type": "verb",
     "topics": [],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "no tener; no (pasado)"
   },
   {
     "id": "男",
@@ -5415,7 +5889,8 @@
     "type": "adjective",
     "topics": [
       "people"
-    ]
+    ],
+    "spanish": "hombre; macho; masculino"
   },
   {
     "id": "不",
@@ -5424,7 +5899,8 @@
     "hsk": 1,
     "english": "not",
     "type": "adverb",
-    "topics": []
+    "topics": [],
+    "spanish": "no; negación"
   },
   {
     "id": "起",
@@ -5436,7 +5912,8 @@
     "topics": [
       "movement"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "levantarse; surgir"
   },
   {
     "id": "听",
@@ -5446,7 +5923,8 @@
     "english": "to listen",
     "type": "verb",
     "topics": [],
-    "transitivity": "vt/vi"
+    "transitivity": "vt/vi",
+    "spanish": "escuchar; oír"
   },
   {
     "id": "看",
@@ -5456,7 +5934,8 @@
     "english": "to look",
     "type": "verb",
     "topics": [],
-    "transitivity": "vt/vi"
+    "transitivity": "vt/vi",
+    "spanish": "mirar; ver"
   },
   {
     "id": "中学",
@@ -5467,7 +5946,8 @@
     "type": "noun",
     "topics": [
       "school"
-    ]
+    ],
+    "spanish": "escuela secundaria"
   },
   {
     "id": "半天",
@@ -5478,7 +5958,8 @@
     "type": "noun",
     "topics": [
       "time"
-    ]
+    ],
+    "spanish": "medio día; mucho tiempo"
   },
   {
     "id": "看见",
@@ -5488,7 +5969,8 @@
     "english": "to catch sight of",
     "type": "verb",
     "topics": [],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "ver; divisar"
   },
   {
     "id": "请进",
@@ -5499,7 +5981,8 @@
     "type": "phrase",
     "topics": [
       "social"
-    ]
+    ],
+    "spanish": "pase; adelante"
   },
   {
     "id": "记住",
@@ -5511,7 +5994,8 @@
     "topics": [
       "thinking"
     ],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "memorizar; recordar"
   },
   {
     "id": "上网",
@@ -5523,7 +6007,8 @@
     "topics": [
       "tech"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "conectarse a internet"
   },
   {
     "id": "这里",
@@ -5534,7 +6019,8 @@
     "type": "pronoun",
     "topics": [
       "directions"
-    ]
+    ],
+    "spanish": "aquí"
   },
   {
     "id": "起来",
@@ -5546,7 +6032,8 @@
     "topics": [
       "movement"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "levantarse; surgir"
   },
   {
     "id": "一下儿",
@@ -5557,7 +6044,8 @@
     "type": "noun",
     "topics": [
       "time"
-    ]
+    ],
+    "spanish": "un momentito; un poco"
   },
   {
     "id": "那儿",
@@ -5568,7 +6056,8 @@
     "type": "pronoun",
     "topics": [
       "directions"
-    ]
+    ],
+    "spanish": "allí; allá"
   },
   {
     "id": "听见",
@@ -5578,7 +6067,8 @@
     "english": "to hear",
     "type": "verb",
     "topics": [],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "oír; escuchar"
   },
   {
     "id": "回家",
@@ -5591,7 +6081,8 @@
       "home",
       "daily life"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "volver a casa"
   },
   {
     "id": "哪儿",
@@ -5602,7 +6093,8 @@
     "type": "pronoun",
     "topics": [
       "directions"
-    ]
+    ],
+    "spanish": "dónde"
   },
   {
     "id": "西",
@@ -5613,7 +6105,8 @@
     "type": "noun",
     "topics": [
       "directions"
-    ]
+    ],
+    "spanish": "oeste; occidente"
   },
   {
     "id": "东",
@@ -5624,7 +6117,8 @@
     "type": "noun",
     "topics": [
       "directions"
-    ]
+    ],
+    "spanish": "este; oriente"
   },
   {
     "id": "哪",
@@ -5633,7 +6127,8 @@
     "hsk": 1,
     "english": "which",
     "type": "pronoun",
-    "topics": []
+    "topics": [],
+    "spanish": "cuál; qué"
   },
   {
     "id": "路",
@@ -5644,7 +6139,8 @@
     "type": "noun",
     "topics": [
       "transport"
-    ]
+    ],
+    "spanish": "camino; calle"
   },
   {
     "id": "北",
@@ -5655,7 +6151,8 @@
     "type": "noun",
     "topics": [
       "directions"
-    ]
+    ],
+    "spanish": "norte"
   },
   {
     "id": "车",
@@ -5666,7 +6163,8 @@
     "type": "noun",
     "topics": [
       "transport"
-    ]
+    ],
+    "spanish": "coche; vehículo"
   },
   {
     "id": "你",
@@ -5675,7 +6173,8 @@
     "hsk": 1,
     "english": "you",
     "type": "pronoun",
-    "topics": []
+    "topics": [],
+    "spanish": "tú; usted"
   },
   {
     "id": "一块儿",
@@ -5684,7 +6183,8 @@
     "hsk": 1,
     "english": "together",
     "type": "adverb",
-    "topics": []
+    "topics": [],
+    "spanish": "juntos"
   },
   {
     "id": "帮",
@@ -5696,7 +6196,8 @@
     "topics": [
       "social"
     ],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "ayudar"
   },
   {
     "id": "下车",
@@ -5708,7 +6209,8 @@
     "topics": [
       "transport"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "bajar del coche"
   },
   {
     "id": "一",
@@ -5719,7 +6221,8 @@
     "type": "number",
     "topics": [
       "numbers"
-    ]
+    ],
+    "spanish": "uno"
   },
   {
     "id": "星期天",
@@ -5730,7 +6233,8 @@
     "type": "noun",
     "topics": [
       "calendar"
-    ]
+    ],
+    "spanish": "domingo"
   },
   {
     "id": "常",
@@ -5741,7 +6245,8 @@
     "type": "adverb",
     "topics": [
       "time"
-    ]
+    ],
+    "spanish": "a menudo; frecuente"
   },
   {
     "id": "电视机",
@@ -5752,7 +6257,8 @@
     "type": "noun",
     "topics": [
       "tech"
-    ]
+    ],
+    "spanish": "televisor"
   },
   {
     "id": "女生",
@@ -5763,7 +6269,8 @@
     "type": "noun",
     "topics": [
       "people"
-    ]
+    ],
+    "spanish": "alumna; chica"
   },
   {
     "id": "忘",
@@ -5775,7 +6282,8 @@
     "topics": [
       "thinking"
     ],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "olvidar"
   },
   {
     "id": "左",
@@ -5786,7 +6294,8 @@
     "type": "noun",
     "topics": [
       "directions"
-    ]
+    ],
+    "spanish": "izquierda"
   },
   {
     "id": "前",
@@ -5797,7 +6306,8 @@
     "type": "noun",
     "topics": [
       "directions"
-    ]
+    ],
+    "spanish": "delante; anterior"
   },
   {
     "id": "有的",
@@ -5806,7 +6316,8 @@
     "hsk": 1,
     "english": "some (certain)",
     "type": "pronoun",
-    "topics": []
+    "topics": [],
+    "spanish": "algunos (de ellos)"
   },
   {
     "id": "杯",
@@ -5834,7 +6345,8 @@
     ],
     "topics": [
       "drinks"
-    ]
+    ],
+    "spanish": "vaso; taza; MW: tazas"
   },
   {
     "id": "杯_mw",
@@ -5860,7 +6372,8 @@
         "en": "Let's have a cup of tea."
       }
     ],
-    "topics": []
+    "topics": [],
+    "spanish": "vaso; taza; MW: tazas"
   },
   {
     "id": "真",
@@ -5871,7 +6384,8 @@
     "type": "adjective",
     "topics": [
       "descriptions"
-    ]
+    ],
+    "spanish": "verdadero; de verdad"
   },
   {
     "id": "家",
@@ -5882,7 +6396,8 @@
     "type": "noun",
     "topics": [
       "home"
-    ]
+    ],
+    "spanish": "casa; hogar; familia"
   },
   {
     "id": "新",
@@ -5893,7 +6408,8 @@
     "type": "adjective",
     "topics": [
       "descriptions"
-    ]
+    ],
+    "spanish": "nuevo"
   },
   {
     "id": "时候",
@@ -5904,7 +6420,8 @@
     "type": "noun",
     "topics": [
       "time"
-    ]
+    ],
+    "spanish": "momento; cuando"
   },
   {
     "id": "国",
@@ -5913,7 +6430,8 @@
     "hsk": 1,
     "english": "country",
     "type": "noun",
-    "topics": []
+    "topics": [],
+    "spanish": "país; nación"
   },
   {
     "id": "外语",
@@ -5924,7 +6442,8 @@
     "type": "noun",
     "topics": [
       "communication"
-    ]
+    ],
+    "spanish": "idioma extranjero"
   },
   {
     "id": "坐",
@@ -5937,7 +6456,8 @@
       "daily life",
       "movement"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "sentarse; ir (en transporte)"
   },
   {
     "id": "没事儿",
@@ -5948,7 +6468,8 @@
     "type": "phrase",
     "topics": [
       "social"
-    ]
+    ],
+    "spanish": "no pasa nada"
   },
   {
     "id": "睡",
@@ -5960,7 +6481,8 @@
     "topics": [
       "daily life"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "dormir"
   },
   {
     "id": "汉语",
@@ -5971,7 +6493,8 @@
     "type": "noun",
     "topics": [
       "communication"
-    ]
+    ],
+    "spanish": "chino (mandarín hablado)"
   },
   {
     "id": "南",
@@ -5982,7 +6505,8 @@
     "type": "noun",
     "topics": [
       "directions"
-    ]
+    ],
+    "spanish": "sur"
   },
   {
     "id": "唱",
@@ -5994,7 +6518,8 @@
     "topics": [
       "entertainment"
     ],
-    "transitivity": "vt/vi"
+    "transitivity": "vt/vi",
+    "spanish": "cantar"
   },
   {
     "id": "男生",
@@ -6005,7 +6530,8 @@
     "type": "noun",
     "topics": [
       "people"
-    ]
+    ],
+    "spanish": "alumno; chico"
   },
   {
     "id": "小孩儿",
@@ -6016,7 +6542,8 @@
     "type": "noun",
     "topics": [
       "people"
-    ]
+    ],
+    "spanish": "niño; crío"
   },
   {
     "id": "右",
@@ -6027,7 +6554,8 @@
     "type": "noun",
     "topics": [
       "directions"
-    ]
+    ],
+    "spanish": "derecha"
   },
   {
     "id": "学习_study_v",
@@ -6039,7 +6567,8 @@
     "topics": [
       "school"
     ],
-    "transitivity": "vt/vi"
+    "transitivity": "vt/vi",
+    "spanish": "estudiar; aprender; estudios"
   },
   {
     "id": "学习_studies",
@@ -6050,7 +6579,8 @@
     "type": "noun",
     "topics": [
       "school"
-    ]
+    ],
+    "spanish": "estudiar; aprender; estudios"
   },
   {
     "id": "下_below",
@@ -6058,10 +6588,11 @@
     "pinyin": "xià",
     "hsk": 1,
     "english": "below",
-    "type": "noun",
+    "type": "localizer",
     "topics": [
       "movement"
-    ]
+    ],
+    "spanish": "abajo; siguiente; bajar"
   },
   {
     "id": "下_next",
@@ -6070,7 +6601,8 @@
     "hsk": 1,
     "english": "next",
     "type": "adjective",
-    "topics": []
+    "topics": [],
+    "spanish": "abajo; siguiente; bajar"
   },
   {
     "id": "关",
@@ -6082,7 +6614,8 @@
     "topics": [
       "daily life"
     ],
-    "transitivity": "vt/vi"
+    "transitivity": "vt/vi",
+    "spanish": "cerrar; apagar"
   },
   {
     "id": "关_about",
@@ -6103,7 +6636,8 @@
     "topics": [
       "daily life"
     ],
-    "transitivity": "vt/vi"
+    "transitivity": "vt/vi",
+    "spanish": "comer"
   },
   {
     "id": "网上",
@@ -6114,7 +6648,8 @@
     "type": "adverb",
     "topics": [
       "tech"
-    ]
+    ],
+    "spanish": "en línea; por internet"
   },
   {
     "id": "回_return",
@@ -6127,7 +6662,8 @@
       "daily life",
       "movement"
     ],
-    "transitivity": "vt/vi"
+    "transitivity": "vt/vi",
+    "spanish": "volver; MW: veces"
   },
   {
     "id": "回_time",
@@ -6136,7 +6672,8 @@
     "hsk": 1,
     "english": "measure word (occurrences)",
     "type": "measure word",
-    "topics": []
+    "topics": [],
+    "spanish": "volver; MW: veces"
   },
   {
     "id": "走",
@@ -6149,7 +6686,8 @@
       "daily life",
       "movement"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "caminar; irse"
   },
   {
     "id": "外",
@@ -6157,10 +6695,11 @@
     "pinyin": "wài",
     "hsk": 1,
     "english": "outside",
-    "type": "preposition",
+    "type": "localizer",
     "topics": [
       "directions"
-    ]
+    ],
+    "spanish": "fuera; exterior"
   },
   {
     "id": "这",
@@ -6169,7 +6708,8 @@
     "hsk": 1,
     "english": "this",
     "type": "pronoun",
-    "topics": []
+    "topics": [],
+    "spanish": "este; esta"
   },
   {
     "id": "看到",
@@ -6179,7 +6719,8 @@
     "english": "to notice",
     "type": "verb",
     "topics": [],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "ver; notar"
   },
   {
     "id": "半",
@@ -6190,7 +6731,8 @@
     "type": "number",
     "topics": [
       "numbers"
-    ]
+    ],
+    "spanish": "medio; mitad"
   },
   {
     "id": "中间",
@@ -6201,7 +6743,8 @@
     "type": "adverb",
     "topics": [
       "directions"
-    ]
+    ],
+    "spanish": "en el medio; entre"
   },
   {
     "id": "请",
@@ -6210,7 +6753,8 @@
     "hsk": 1,
     "english": "please",
     "type": "adverb",
-    "topics": []
+    "topics": [],
+    "spanish": "por favor; invitar"
   },
   {
     "id": "请_invite",
@@ -6222,7 +6766,8 @@
     "topics": [
       "social"
     ],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "por favor; invitar"
   },
   {
     "id": "记",
@@ -6234,7 +6779,8 @@
     "topics": [
       "thinking"
     ],
-    "transitivity": "vt"
+    "transitivity": "vt",
+    "spanish": "anotar; recordar"
   },
   {
     "id": "上学",
@@ -6246,7 +6792,8 @@
     "topics": [
       "school"
     ],
-    "transitivity": "vi"
+    "transitivity": "vi",
+    "spanish": "ir a la escuela"
   },
   {
     "id": "中",
@@ -6257,7 +6804,8 @@
     "type": "noun",
     "topics": [
       "directions"
-    ]
+    ],
+    "spanish": "medio; en; China"
   },
   {
     "id": "全家",
@@ -7675,14 +8223,14 @@
         "en": "Bought two sets of clothes."
       },
       {
-        "zh": "一套试卷。",
-        "py": "Yí tào shìjuàn.",
-        "en": "A set of exam papers."
+        "zh": "老师发了一套试卷。",
+        "py": "Lǎoshī fāle yí tào shìjuàn.",
+        "en": "The teacher handed out a set of exam papers."
       },
       {
-        "zh": "三套方案。",
-        "py": "Sān tào fāng'àn.",
-        "en": "Three sets of plans."
+        "zh": "他们准备了三套方案。",
+        "py": "Tāmen zhǔnbèile sān tào fāng'àn.",
+        "en": "They prepared three sets of plans."
       }
     ],
     "topics": []
@@ -9742,7 +10290,8 @@
     "hsk": 1,
     "english": "MW: animals",
     "type": "measure word",
-    "topics": []
+    "topics": [],
+    "spanish": "MW: animales"
   },
   {
     "id": "部分",
@@ -12129,7 +12678,7 @@
   {
     "id": "数_number",
     "hanzi": "数",
-    "pinyin": "shǔ",
+    "pinyin": "shù",
     "hsk": 2,
     "english": "number (amount)",
     "type": "noun",
@@ -12442,14 +12991,14 @@
         "en": "Climbed ten steps of stairs."
       },
       {
-        "zh": "八级大风。",
-        "py": "Bā jí dà fēng.",
-        "en": "Force eight gale."
+        "zh": "外面刮着八级大风。",
+        "py": "Wàimiàn guāzhe bā jí dà fēng.",
+        "en": "There is a force eight gale outside."
       },
       {
-        "zh": "三级考试。",
-        "py": "Sān jí kǎoshì.",
-        "en": "Level three exam."
+        "zh": "他通过了三级考试。",
+        "py": "Tā tōngguòle sān jí kǎoshì.",
+        "en": "He passed the level three exam."
       }
     ],
     "topics": []
@@ -13088,7 +13637,7 @@
   {
     "id": "假_vacation",
     "hanzi": "假",
-    "pinyin": "jiǎ",
+    "pinyin": "jià",
     "hsk": 2,
     "english": "vacation",
     "type": "noun",
@@ -13647,7 +14196,7 @@
   {
     "id": "得_de",
     "hanzi": "得",
-    "pinyin": "dé",
+    "pinyin": "de",
     "hsk": 2,
     "english": "(complement marker)",
     "type": "particle",
@@ -13860,9 +14409,9 @@
         "en": "We will arrive in 45 minutes."
       },
       {
-        "zh": "每隔一刻钟。",
-        "py": "Měi gé yí kè zhōng.",
-        "en": "Every quarter hour."
+        "zh": "公共汽车每隔一刻钟来一班。",
+        "py": "Gōnggòng qìchē měi gé yí kè zhōng lái yì bān.",
+        "en": "A bus comes every quarter of an hour."
       }
     ],
     "topics": []
@@ -13968,7 +14517,7 @@
   {
     "id": "长_grow",
     "hanzi": "长",
-    "pinyin": "cháng",
+    "pinyin": "zhǎng",
     "hsk": 2,
     "english": "to grow",
     "type": "verb",
@@ -14015,9 +14564,9 @@
         "en": "Take two tablets of medicine."
       },
       {
-        "zh": "一大片森林。",
-        "py": "Yí dà piàn sēnlín.",
-        "en": "A large stretch of forest."
+        "zh": "山上有一大片森林。",
+        "py": "Shān shàng yǒu yí dà piàn sēnlín.",
+        "en": "There is a large expanse of forest on the mountain."
       },
       {
         "zh": "他看了一片叶子。",
@@ -14791,7 +15340,7 @@
     "hanzi": "名",
     "pinyin": "míng",
     "hsk": 2,
-    "english": "measure word (people, formal)",
+    "english": "measure word (people)",
     "type": "measure word",
     "examples": [
       {
@@ -14810,7 +15359,8 @@
         "en": "Sent one representative."
       }
     ],
-    "topics": []
+    "topics": [],
+    "register": "formal"
   },
   {
     "id": "队",
@@ -15158,7 +15708,8 @@
     "topics": [
       "art"
     ],
-    "transitivity": "vt/vi"
+    "transitivity": "vt/vi",
+    "spanish": "dibujar; pintura"
   },
   {
     "id": "组",
@@ -17239,7 +17790,7 @@
   {
     "id": "空_free_time",
     "hanzi": "空",
-    "pinyin": "kōng",
+    "pinyin": "kòng",
     "hsk": 3,
     "english": "free time",
     "type": "noun",
@@ -18914,7 +19465,7 @@
   {
     "id": "种_plant",
     "hanzi": "种",
-    "pinyin": "zhǒng",
+    "pinyin": "zhòng",
     "hsk": 3,
     "english": "to plant",
     "type": "verb",
@@ -20695,9 +21246,9 @@
     "type": "measure word",
     "examples": [
       {
-        "zh": "第三期杂志。",
-        "py": "Dì-sān qī zázhì.",
-        "en": "Issue three of the magazine."
+        "zh": "第三期杂志已经出版了。",
+        "py": "Dì-sān qī zázhì yǐjīng chūbǎn le.",
+        "en": "The third issue of the magazine has already been published."
       },
       {
         "zh": "下一期什么时候出？",
@@ -21052,7 +21603,7 @@
   {
     "id": "乐_music",
     "hanzi": "乐",
-    "pinyin": "lè",
+    "pinyin": "yuè",
     "hsk": 3,
     "english": "music",
     "type": "noun",
@@ -23665,9 +24216,10 @@
     "hanzi": "访问",
     "pinyin": "fǎngwèn",
     "hsk": 3,
-    "english": "to visit (formally)",
+    "english": "to visit",
     "type": "verb",
     "topics": [],
+    "register": "formal",
     "transitivity": "vt/vi"
   },
   {
@@ -23708,9 +24260,9 @@
         "en": "The lunch meal was generous."
       },
       {
-        "zh": "一日三顿。",
-        "py": "Yí rì sān dùn.",
-        "en": "Three meals a day."
+        "zh": "他一日三顿都在外面吃。",
+        "py": "Tā yí rì sān dùn dōu zài wàimiàn chī.",
+        "en": "He eats all three meals out every day."
       }
     ],
     "topics": []
@@ -24473,9 +25025,9 @@
         "en": "This type of problem is common."
       },
       {
-        "zh": "两类不同的方法。",
-        "py": "Liǎng lèi bùtóng de fāngfǎ.",
-        "en": "Two different types of methods."
+        "zh": "老师介绍了两类不同的方法。",
+        "py": "Lǎoshī jièshàole liǎng lèi bùtóng de fāngfǎ.",
+        "en": "The teacher introduced two different types of methods."
       }
     ],
     "topics": []
@@ -27344,7 +27896,7 @@
     "hanzi": "没事",
     "pinyin": "méishì",
     "hsk": 0,
-    "english": "no worries / it's nothing",
+    "english": "never mind",
     "type": "phrase",
     "topics": [
       "social"
@@ -27355,7 +27907,7 @@
     "hanzi": "算了",
     "pinyin": "suàn le",
     "hsk": 0,
-    "english": "forget it / let it go",
+    "english": "forget it",
     "type": "phrase",
     "topics": [
       "social"
@@ -27389,7 +27941,7 @@
     "hanzi": "怎么了",
     "pinyin": "zěnme le",
     "hsk": 0,
-    "english": "what's wrong / what happened",
+    "english": "what's wrong",
     "type": "phrase",
     "topics": [
       "social",
@@ -27401,10 +27953,2024 @@
     "hanzi": "超",
     "pinyin": "chāo",
     "hsk": 0,
-    "english": "super / extremely",
+    "english": "super",
     "type": "adverb",
     "topics": [
       "social"
     ]
+  },
+  {
+    "id": "要不然",
+    "hanzi": "要不然",
+    "pinyin": "yàobùrán",
+    "hsk": 3,
+    "english": "otherwise / or else",
+    "type": "conjunction",
+    "topics": [
+      "conjunctions",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "既然",
+    "hanzi": "既然",
+    "pinyin": "jìrán",
+    "hsk": 3,
+    "english": "since / given that",
+    "type": "conjunction",
+    "topics": [
+      "conjunctions",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "除非",
+    "hanzi": "除非",
+    "pinyin": "chúfēi",
+    "hsk": 4,
+    "english": "unless / only if",
+    "type": "conjunction",
+    "topics": [
+      "conjunctions",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "否则",
+    "hanzi": "否则",
+    "pinyin": "fǒuzé",
+    "hsk": 3,
+    "english": "otherwise / or else",
+    "type": "conjunction",
+    "topics": [
+      "conjunctions",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "而",
+    "hanzi": "而",
+    "pinyin": "ér",
+    "hsk": 3,
+    "english": "and yet / while / but (formal adversative)",
+    "type": "conjunction",
+    "topics": [
+      "conjunctions",
+      "discourse-markers"
+    ],
+    "register": "formal"
+  },
+  {
+    "id": "却",
+    "hanzi": "却",
+    "pinyin": "què",
+    "hsk": 3,
+    "english": "but / yet / however (concessive)",
+    "type": "conjunction",
+    "topics": [
+      "conjunctions",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "不管",
+    "hanzi": "不管",
+    "pinyin": "bùguǎn",
+    "hsk": 3,
+    "english": "no matter (what / how / who)",
+    "type": "conjunction",
+    "topics": [
+      "conjunctions",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "以及",
+    "hanzi": "以及",
+    "pinyin": "yǐjí",
+    "hsk": 3,
+    "english": "as well as / and (formal)",
+    "type": "conjunction",
+    "topics": [
+      "conjunctions",
+      "discourse-markers"
+    ],
+    "register": "formal"
+  },
+  {
+    "id": "即使",
+    "hanzi": "即使",
+    "pinyin": "jíshǐ",
+    "hsk": 4,
+    "english": "even if / even though",
+    "type": "conjunction",
+    "topics": [
+      "conjunctions",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "无论",
+    "hanzi": "无论",
+    "pinyin": "wúlùn",
+    "hsk": 4,
+    "english": "no matter what / regardless of",
+    "type": "conjunction",
+    "topics": [
+      "conjunctions",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "不然",
+    "hanzi": "不然",
+    "pinyin": "bùrán",
+    "hsk": 3,
+    "english": "otherwise / if not",
+    "type": "conjunction",
+    "topics": [
+      "conjunctions",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "尽管",
+    "hanzi": "尽管",
+    "pinyin": "jǐnguǎn",
+    "hsk": 4,
+    "english": "despite / even though / feel free to",
+    "type": "conjunction",
+    "topics": [
+      "conjunctions",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "要么",
+    "hanzi": "要么",
+    "pinyin": "yàome",
+    "hsk": 4,
+    "english": "either ... or ...",
+    "type": "conjunction",
+    "topics": [
+      "conjunctions",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "而是",
+    "hanzi": "而是",
+    "pinyin": "érshì",
+    "hsk": 3,
+    "english": "but rather / instead",
+    "type": "conjunction",
+    "topics": [
+      "conjunctions",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "于是",
+    "hanzi": "于是",
+    "pinyin": "yúshì",
+    "hsk": 3,
+    "english": "and so / thereupon / as a result",
+    "type": "conjunction",
+    "topics": [
+      "conjunctions",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "与",
+    "hanzi": "与",
+    "pinyin": "yǔ",
+    "hsk": 3,
+    "english": "with / and (formal equiv. of 和)",
+    "type": "preposition",
+    "topics": [
+      "prepositions"
+    ],
+    "register": "formal"
+  },
+  {
+    "id": "以",
+    "hanzi": "以",
+    "pinyin": "yǐ",
+    "hsk": 3,
+    "english": "by means of / with / in order to (formal)",
+    "type": "preposition",
+    "topics": [
+      "prepositions"
+    ],
+    "register": "formal"
+  },
+  {
+    "id": "关于",
+    "hanzi": "关于",
+    "pinyin": "guānyú",
+    "hsk": 3,
+    "english": "regarding / about / concerning",
+    "type": "preposition",
+    "topics": [
+      "prepositions",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "于",
+    "hanzi": "于",
+    "pinyin": "yú",
+    "hsk": 4,
+    "english": "in / at / from / than (literary preposition)",
+    "type": "preposition",
+    "topics": [
+      "prepositions"
+    ],
+    "register": "formal"
+  },
+  {
+    "id": "作为",
+    "hanzi": "作为",
+    "pinyin": "zuòwéi",
+    "hsk": 3,
+    "english": "as / in the capacity of / in the role of",
+    "type": "preposition",
+    "topics": [
+      "prepositions"
+    ]
+  },
+  {
+    "id": "同",
+    "hanzi": "同",
+    "pinyin": "tóng",
+    "hsk": 3,
+    "english": "with / together with (formal equiv. of 跟/和)",
+    "type": "preposition",
+    "topics": [
+      "prepositions"
+    ],
+    "register": "formal"
+  },
+  {
+    "id": "对于",
+    "hanzi": "对于",
+    "pinyin": "duìyú",
+    "hsk": 3,
+    "english": "regarding / with respect to / as far as ... is concerned",
+    "type": "preposition",
+    "topics": [
+      "prepositions",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "替",
+    "hanzi": "替",
+    "pinyin": "tì",
+    "hsk": 3,
+    "english": "for / on behalf of / instead of",
+    "type": "preposition",
+    "topics": [
+      "prepositions"
+    ]
+  },
+  {
+    "id": "自",
+    "hanzi": "自",
+    "pinyin": "zì",
+    "hsk": 4,
+    "english": "from / since / oneself (literary)",
+    "type": "preposition",
+    "topics": [
+      "prepositions"
+    ],
+    "register": "formal"
+  },
+  {
+    "id": "根据",
+    "hanzi": "根据",
+    "pinyin": "gēnjù",
+    "hsk": 3,
+    "english": "according to / based on",
+    "type": "preposition",
+    "topics": [
+      "prepositions",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "竟然",
+    "hanzi": "竟然",
+    "pinyin": "jìngrán",
+    "hsk": 4,
+    "english": "unexpectedly / to one's surprise / actually (indignant)",
+    "type": "adverb",
+    "topics": [
+      "adverbs",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "居然",
+    "hanzi": "居然",
+    "pinyin": "jūrán",
+    "hsk": 4,
+    "english": "unexpectedly / surprisingly / to one's amazement",
+    "type": "adverb",
+    "topics": [
+      "adverbs",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "究竟",
+    "hanzi": "究竟",
+    "pinyin": "jiūjìng",
+    "hsk": 4,
+    "english": "after all / in the end / exactly (in questions)",
+    "type": "adverb",
+    "topics": [
+      "adverbs",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "处处",
+    "hanzi": "处处",
+    "pinyin": "chùchù",
+    "hsk": 3,
+    "english": "everywhere / in all places",
+    "type": "adverb",
+    "topics": [
+      "adverbs"
+    ]
+  },
+  {
+    "id": "将",
+    "hanzi": "将",
+    "pinyin": "jiāng",
+    "hsk": 3,
+    "english": "will / shall / about to (formal future marker)",
+    "type": "adverb",
+    "topics": [
+      "adverbs",
+      "time"
+    ],
+    "register": "formal"
+  },
+  {
+    "id": "肯定",
+    "hanzi": "肯定",
+    "pinyin": "kěndìng",
+    "hsk": 3,
+    "english": "definitely / certainly / sure",
+    "type": "adverb",
+    "topics": [
+      "adverbs"
+    ]
+  },
+  {
+    "id": "或许",
+    "hanzi": "或许",
+    "pinyin": "huòxǔ",
+    "hsk": 3,
+    "english": "perhaps / maybe",
+    "type": "adverb",
+    "topics": [
+      "adverbs"
+    ]
+  },
+  {
+    "id": "甚至",
+    "hanzi": "甚至",
+    "pinyin": "shènzhì",
+    "hsk": 4,
+    "english": "even / even to the point of",
+    "type": "adverb",
+    "topics": [
+      "adverbs",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "有点",
+    "hanzi": "有点",
+    "pinyin": "yǒudiǎn",
+    "hsk": 2,
+    "english": "a little / somewhat / slightly",
+    "type": "adverb",
+    "topics": [
+      "adverbs",
+      "quantity"
+    ]
+  },
+  {
+    "id": "曾",
+    "hanzi": "曾",
+    "pinyin": "céng",
+    "hsk": 3,
+    "english": "once / previously / at some point (literary 曾经)",
+    "type": "adverb",
+    "topics": [
+      "adverbs",
+      "time"
+    ],
+    "register": "formal"
+  },
+  {
+    "id": "的确",
+    "hanzi": "的确",
+    "pinyin": "díquè",
+    "hsk": 3,
+    "english": "indeed / certainly / it's true that",
+    "type": "adverb",
+    "topics": [
+      "adverbs",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "不再",
+    "hanzi": "不再",
+    "pinyin": "bùzài",
+    "hsk": 3,
+    "english": "no longer / not anymore",
+    "type": "adverb",
+    "topics": [
+      "adverbs",
+      "time"
+    ]
+  },
+  {
+    "id": "从没",
+    "hanzi": "从没",
+    "pinyin": "cóngméi",
+    "hsk": 3,
+    "english": "never (in the past) / have never",
+    "type": "adverb",
+    "topics": [
+      "adverbs",
+      "time"
+    ]
+  },
+  {
+    "id": "似乎",
+    "hanzi": "似乎",
+    "pinyin": "sìhū",
+    "hsk": 4,
+    "english": "apparently / it seems / as if",
+    "type": "adverb",
+    "topics": [
+      "adverbs",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "几乎",
+    "hanzi": "几乎",
+    "pinyin": "jīhū",
+    "hsk": 3,
+    "english": "almost / nearly / practically",
+    "type": "adverb",
+    "topics": [
+      "adverbs",
+      "quantity"
+    ]
+  },
+  {
+    "id": "再次",
+    "hanzi": "再次",
+    "pinyin": "zàicì",
+    "hsk": 3,
+    "english": "once more / again / a second time",
+    "type": "adverb",
+    "topics": [
+      "adverbs",
+      "time"
+    ]
+  },
+  {
+    "id": "有时",
+    "hanzi": "有时",
+    "pinyin": "yǒushí",
+    "hsk": 2,
+    "english": "sometimes / at times",
+    "type": "adverb",
+    "topics": [
+      "adverbs",
+      "time"
+    ]
+  },
+  {
+    "id": "真是",
+    "hanzi": "真是",
+    "pinyin": "zhēnshi",
+    "hsk": 2,
+    "english": "it really is / honestly / what a ...",
+    "type": "adverb",
+    "topics": [
+      "adverbs",
+      "discourse-markers"
+    ]
+  },
+  {
+    "id": "哦",
+    "hanzi": "哦",
+    "pinyin": "ò",
+    "hsk": 0,
+    "english": "(acknowledgment particle: oh / I see)",
+    "type": "particle",
+    "topics": []
+  },
+  {
+    "id": "嘿",
+    "hanzi": "嘿",
+    "pinyin": "hēi",
+    "hsk": 0,
+    "english": "hey (interjection)",
+    "type": "interjection",
+    "topics": []
+  },
+  {
+    "id": "么",
+    "hanzi": "么",
+    "pinyin": "me",
+    "hsk": 0,
+    "english": "(sentence-final softening particle)",
+    "type": "particle",
+    "topics": []
+  },
+  {
+    "id": "嗯",
+    "hanzi": "嗯",
+    "pinyin": "ń",
+    "hsk": 0,
+    "english": "mm-hmm / yeah (affirmative backchannel)",
+    "type": "particle",
+    "topics": []
+  },
+  {
+    "id": "噢",
+    "hanzi": "噢",
+    "pinyin": "ō",
+    "hsk": 0,
+    "english": "oh! (surprise or sudden realization)",
+    "type": "interjection",
+    "topics": []
+  },
+  {
+    "id": "嗨",
+    "hanzi": "嗨",
+    "pinyin": "hāi",
+    "hsk": 0,
+    "english": "hi! (casual greeting)",
+    "type": "interjection",
+    "topics": [
+      "social"
+    ]
+  },
+  {
+    "id": "呃",
+    "hanzi": "呃",
+    "pinyin": "è",
+    "hsk": 0,
+    "english": "uh / er (hesitation filler)",
+    "type": "particle",
+    "topics": []
+  },
+  {
+    "id": "嘛",
+    "hanzi": "嘛",
+    "pinyin": "ma",
+    "hsk": 0,
+    "english": "(obviously / of course — modal particle)",
+    "type": "particle",
+    "topics": []
+  },
+  {
+    "id": "啦",
+    "hanzi": "啦",
+    "pinyin": "la",
+    "hsk": 0,
+    "english": "(softened 了+啊 — change of state with warmth)",
+    "type": "particle",
+    "topics": []
+  },
+  {
+    "id": "呀",
+    "hanzi": "呀",
+    "pinyin": "ya",
+    "hsk": 0,
+    "english": "(softened 啊 after vowel ending)",
+    "type": "particle",
+    "topics": []
+  },
+  {
+    "id": "哇",
+    "hanzi": "哇",
+    "pinyin": "wā",
+    "hsk": 0,
+    "english": "wow! (exclamation of amazement)",
+    "type": "interjection",
+    "topics": []
+  },
+  {
+    "id": "喔",
+    "hanzi": "喔",
+    "pinyin": "wō",
+    "hsk": 0,
+    "english": "oh, I see (acknowledgment)",
+    "type": "particle",
+    "topics": []
+  },
+  {
+    "id": "哈",
+    "hanzi": "哈",
+    "pinyin": "hā",
+    "hsk": 0,
+    "english": "ha (laughter sound)",
+    "type": "interjection",
+    "topics": []
+  },
+  {
+    "id": "而已",
+    "hanzi": "而已",
+    "pinyin": "éryǐ",
+    "hsk": 0,
+    "english": "(nothing more / that's all — closing particle)",
+    "type": "particle",
+    "topics": []
+  },
+  {
+    "id": "耶",
+    "hanzi": "耶",
+    "pinyin": "yē",
+    "hsk": 0,
+    "english": "yeah! / yay! (exclamation of delight)",
+    "type": "interjection",
+    "topics": []
+  },
+  {
+    "id": "似的",
+    "hanzi": "似的",
+    "pinyin": "shìde",
+    "hsk": 0,
+    "english": "(seems like / as if — comparison particle)",
+    "type": "particle",
+    "topics": []
+  },
+  {
+    "id": "罢了",
+    "hanzi": "罢了",
+    "pinyin": "bàle",
+    "hsk": 0,
+    "english": "(just that / nothing more — dismissive closing)",
+    "type": "particle",
+    "topics": []
+  },
+  {
+    "id": "一个",
+    "hanzi": "一个",
+    "pinyin": "yīgè",
+    "hsk": 0,
+    "english": "a / one (numeral + generic classifier)",
+    "type": "phrase",
+    "topics": []
+  },
+  {
+    "id": "这个",
+    "hanzi": "这个",
+    "pinyin": "zhège",
+    "hsk": 0,
+    "english": "this / this one",
+    "type": "pronoun",
+    "topics": []
+  },
+  {
+    "id": "那个",
+    "hanzi": "那个",
+    "pinyin": "nàge",
+    "hsk": 0,
+    "english": "that / that one",
+    "type": "pronoun",
+    "topics": []
+  },
+  {
+    "id": "这种",
+    "hanzi": "这种",
+    "pinyin": "zhèzhǒng",
+    "hsk": 0,
+    "english": "this kind of / this type",
+    "type": "phrase",
+    "topics": []
+  },
+  {
+    "id": "另",
+    "hanzi": "另",
+    "pinyin": "lìng",
+    "hsk": 0,
+    "english": "other / another",
+    "type": "adjective",
+    "topics": []
+  },
+  {
+    "id": "每个",
+    "hanzi": "每个",
+    "pinyin": "měigè",
+    "hsk": 0,
+    "english": "each / every one",
+    "type": "phrase",
+    "topics": []
+  },
+  {
+    "id": "如此",
+    "hanzi": "如此",
+    "pinyin": "rúcǐ",
+    "hsk": 0,
+    "english": "like this / in this way (formal)",
+    "type": "adverb",
+    "topics": []
+  },
+  {
+    "id": "此",
+    "hanzi": "此",
+    "pinyin": "cǐ",
+    "hsk": 0,
+    "english": "this (literary/formal demonstrative)",
+    "type": "pronoun",
+    "topics": []
+  },
+  {
+    "id": "啥",
+    "hanzi": "啥",
+    "pinyin": "shá",
+    "hsk": 0,
+    "english": "what (northern dialect / colloquial)",
+    "type": "pronoun",
+    "topics": []
+  },
+  {
+    "id": "每天",
+    "hanzi": "每天",
+    "pinyin": "měitiān",
+    "hsk": 0,
+    "english": "every day",
+    "type": "phrase",
+    "topics": [
+      "calendar"
+    ]
+  },
+  {
+    "id": "那天",
+    "hanzi": "那天",
+    "pinyin": "nàtiān",
+    "hsk": 0,
+    "english": "that day",
+    "type": "phrase",
+    "topics": [
+      "calendar"
+    ]
+  },
+  {
+    "id": "那种",
+    "hanzi": "那种",
+    "pinyin": "nàzhǒng",
+    "hsk": 0,
+    "english": "that kind of / that type",
+    "type": "phrase",
+    "topics": []
+  },
+  {
+    "id": "哪个",
+    "hanzi": "哪个",
+    "pinyin": "nǎgè",
+    "hsk": 0,
+    "english": "which one",
+    "type": "pronoun",
+    "topics": []
+  },
+  {
+    "id": "一下",
+    "hanzi": "一下",
+    "pinyin": "yīxià",
+    "hsk": 0,
+    "english": "briefly / give it a try (post-verbal complement)",
+    "type": "phrase",
+    "topics": []
+  },
+  {
+    "id": "些",
+    "hanzi": "些",
+    "pinyin": "xiē",
+    "hsk": 0,
+    "english": "(plural quantifier: some / a few)",
+    "type": "particle",
+    "topics": []
+  },
+  {
+    "id": "一点",
+    "hanzi": "一点",
+    "pinyin": "yīdiǎn",
+    "hsk": 0,
+    "english": "a little / a bit",
+    "type": "phrase",
+    "topics": []
+  },
+  {
+    "id": "第一",
+    "hanzi": "第一",
+    "pinyin": "dìyī",
+    "hsk": 0,
+    "english": "first / number one",
+    "type": "phrase",
+    "topics": []
+  },
+  {
+    "id": "很多",
+    "hanzi": "很多",
+    "pinyin": "hěnduō",
+    "hsk": 0,
+    "english": "many / a lot",
+    "type": "phrase",
+    "topics": []
+  },
+  {
+    "id": "俩",
+    "hanzi": "俩",
+    "pinyin": "liǎ",
+    "hsk": 0,
+    "english": "two / both of us (colloquial)",
+    "type": "phrase",
+    "topics": []
+  },
+  {
+    "id": "第二",
+    "hanzi": "第二",
+    "pinyin": "dìèr",
+    "hsk": 0,
+    "english": "second",
+    "type": "phrase",
+    "topics": []
+  },
+  {
+    "id": "季",
+    "hanzi": "季",
+    "pinyin": "jì",
+    "hsk": 0,
+    "english": "season (of year / TV series)",
+    "type": "noun",
+    "topics": [
+      "calendar",
+      "entertainment"
+    ]
+  },
+  {
+    "id": "点儿",
+    "hanzi": "点儿",
+    "pinyin": "diǎnr",
+    "hsk": 0,
+    "english": "a bit / a little (spoken erhua form)",
+    "type": "phrase",
+    "topics": []
+  },
+  {
+    "id": "集",
+    "hanzi": "集",
+    "pinyin": "jí",
+    "hsk": 0,
+    "english": "episode (classifier for TV/film installments)",
+    "type": "noun",
+    "topics": [
+      "entertainment"
+    ]
+  },
+  {
+    "id": "第三",
+    "hanzi": "第三",
+    "pinyin": "dìsān",
+    "hsk": 0,
+    "english": "third",
+    "type": "phrase",
+    "topics": []
+  },
+  {
+    "id": "之",
+    "hanzi": "之",
+    "pinyin": "zhī",
+    "hsk": 0,
+    "english": "(literary possessive particle — formal equiv. of 的)",
+    "type": "particle",
+    "topics": []
+  },
+  {
+    "id": "之前",
+    "hanzi": "之前",
+    "pinyin": "zhīqián",
+    "hsk": 0,
+    "english": "before / prior to (formal)",
+    "type": "preposition",
+    "topics": []
+  },
+  {
+    "id": "之后",
+    "hanzi": "之后",
+    "pinyin": "zhīhòu",
+    "hsk": 0,
+    "english": "after / following (formal)",
+    "type": "preposition",
+    "topics": []
+  },
+  {
+    "id": "之间",
+    "hanzi": "之间",
+    "pinyin": "zhījiān",
+    "hsk": 0,
+    "english": "between / among (formal)",
+    "type": "preposition",
+    "topics": []
+  },
+  {
+    "id": "是的",
+    "hanzi": "是的",
+    "pinyin": "shìde",
+    "hsk": 0,
+    "english": "yes / that's right (spoken affirmation)",
+    "type": "phrase",
+    "topics": [
+      "social"
+    ]
+  },
+  {
+    "id": "看看",
+    "hanzi": "看看",
+    "pinyin": "kànkan",
+    "hsk": 0,
+    "english": "to take a look / to try and see",
+    "type": "verb",
+    "topics": [],
+    "transitivity": "vt"
+  },
+  {
+    "id": "抱歉",
+    "hanzi": "抱歉",
+    "pinyin": "bàoqiàn",
+    "hsk": 0,
+    "english": "sorry / apologetic",
+    "type": "adjective",
+    "topics": [
+      "social"
+    ]
+  },
+  {
+    "id": "搞",
+    "hanzi": "搞",
+    "pinyin": "gǎo",
+    "hsk": 0,
+    "english": "to do / to make / to get (colloquial)",
+    "type": "verb",
+    "topics": [],
+    "transitivity": "vt"
+  },
+  {
+    "id": "棒",
+    "hanzi": "棒",
+    "pinyin": "bàng",
+    "hsk": 0,
+    "english": "great / awesome / excellent",
+    "type": "adjective",
+    "topics": [
+      "social"
+    ]
+  },
+  {
+    "id": "妈",
+    "hanzi": "妈",
+    "pinyin": "mā",
+    "hsk": 0,
+    "english": "mom (informal address)",
+    "type": "noun",
+    "topics": [
+      "people",
+      "family"
+    ]
+  },
+  {
+    "id": "等等_wait",
+    "hanzi": "等等",
+    "pinyin": "děngděng",
+    "hsk": 0,
+    "english": "wait a moment / hold on",
+    "type": "phrase",
+    "topics": [
+      "social"
+    ]
+  },
+  {
+    "id": "等等_etc",
+    "hanzi": "等等",
+    "pinyin": "děngděng",
+    "hsk": 0,
+    "english": "et cetera / and so on",
+    "type": "phrase",
+    "topics": []
+  },
+  {
+    "id": "伙计",
+    "hanzi": "伙计",
+    "pinyin": "huǒji",
+    "hsk": 0,
+    "english": "buddy / pal / mate (colloquial address)",
+    "type": "noun",
+    "topics": [
+      "people",
+      "social"
+    ]
+  },
+  {
+    "id": "家伙",
+    "hanzi": "家伙",
+    "pinyin": "jiāhuo",
+    "hsk": 0,
+    "english": "fellow / guy / this character (colloquial)",
+    "type": "noun",
+    "topics": [
+      "people",
+      "social"
+    ]
+  },
+  {
+    "id": "担心",
+    "hanzi": "担心",
+    "pinyin": "dānxīn",
+    "hsk": 0,
+    "english": "to worry / to be anxious",
+    "type": "verb",
+    "topics": [
+      "emotions"
+    ],
+    "transitivity": "vt"
+  },
+  {
+    "id": "女孩",
+    "hanzi": "女孩",
+    "pinyin": "nǚhái",
+    "hsk": 0,
+    "english": "girl / young woman",
+    "type": "noun",
+    "topics": [
+      "people"
+    ]
+  },
+  {
+    "id": "玩",
+    "hanzi": "玩",
+    "pinyin": "wán",
+    "hsk": 0,
+    "english": "to play / to have fun",
+    "type": "verb",
+    "topics": [
+      "leisure"
+    ],
+    "transitivity": "vt"
+  },
+  {
+    "id": "亲爱",
+    "hanzi": "亲爱",
+    "pinyin": "qīn'ài",
+    "hsk": 0,
+    "english": "dear / beloved (term of address)",
+    "type": "adjective",
+    "topics": [
+      "people",
+      "social"
+    ]
+  },
+  {
+    "id": "宝贝",
+    "hanzi": "宝贝",
+    "pinyin": "bǎobèi",
+    "hsk": 0,
+    "english": "darling / sweetheart / treasure",
+    "type": "noun",
+    "topics": [
+      "people",
+      "social"
+    ]
+  },
+  {
+    "id": "枪",
+    "hanzi": "枪",
+    "pinyin": "qiāng",
+    "hsk": 0,
+    "english": "gun / firearm",
+    "type": "noun",
+    "topics": []
+  },
+  {
+    "id": "女士",
+    "hanzi": "女士",
+    "pinyin": "nǚshì",
+    "hsk": 0,
+    "english": "Ms. / lady / madam (honorific)",
+    "type": "noun",
+    "topics": [
+      "people",
+      "social"
+    ]
+  },
+  {
+    "id": "了解",
+    "hanzi": "了解",
+    "pinyin": "liǎojiě",
+    "hsk": 0,
+    "english": "to understand / to know about",
+    "type": "verb",
+    "topics": [
+      "thinking"
+    ],
+    "transitivity": "vt"
+  },
+  {
+    "id": "爸",
+    "hanzi": "爸",
+    "pinyin": "bà",
+    "hsk": 0,
+    "english": "dad (informal address)",
+    "type": "noun",
+    "topics": [
+      "people",
+      "family"
+    ]
+  },
+  {
+    "id": "兄弟",
+    "hanzi": "兄弟",
+    "pinyin": "xiōngdì",
+    "hsk": 0,
+    "english": "brother(s) / bro (colloquial address)",
+    "type": "noun",
+    "topics": [
+      "people",
+      "family",
+      "social"
+    ]
+  },
+  {
+    "id": "拜托",
+    "hanzi": "拜托",
+    "pinyin": "bàituō",
+    "hsk": 0,
+    "english": "please! / I beg you / come on",
+    "type": "phrase",
+    "topics": [
+      "social"
+    ]
+  },
+  {
+    "id": "呆_stay",
+    "hanzi": "呆",
+    "pinyin": "dāi",
+    "hsk": 0,
+    "english": "to stay / to remain (in a place)",
+    "type": "verb",
+    "topics": [],
+    "transitivity": "vi"
+  },
+  {
+    "id": "呆_dazed",
+    "hanzi": "呆",
+    "pinyin": "dāi",
+    "hsk": 0,
+    "english": "dazed / blank / dull",
+    "type": "adjective",
+    "topics": []
+  },
+  {
+    "id": "律师",
+    "hanzi": "律师",
+    "pinyin": "lǜshī",
+    "hsk": 0,
+    "english": "lawyer / attorney",
+    "type": "noun",
+    "topics": [
+      "work"
+    ]
+  },
+  {
+    "id": "疯",
+    "hanzi": "疯",
+    "pinyin": "fēng",
+    "hsk": 0,
+    "english": "crazy / insane / wild",
+    "type": "adjective",
+    "topics": [
+      "emotions"
+    ]
+  },
+  {
+    "id": "猜",
+    "hanzi": "猜",
+    "pinyin": "cāi",
+    "hsk": 0,
+    "english": "to guess",
+    "type": "verb",
+    "topics": [
+      "thinking"
+    ],
+    "transitivity": "vt"
+  },
+  {
+    "id": "妻子",
+    "hanzi": "妻子",
+    "pinyin": "qīzi",
+    "hsk": 0,
+    "english": "wife",
+    "type": "noun",
+    "topics": [
+      "people",
+      "family"
+    ]
+  },
+  {
+    "id": "案子",
+    "hanzi": "案子",
+    "pinyin": "ànzi",
+    "hsk": 0,
+    "english": "case (police / legal)",
+    "type": "noun",
+    "topics": [
+      "work"
+    ]
+  },
+  {
+    "id": "考虑",
+    "hanzi": "考虑",
+    "pinyin": "kǎolǜ",
+    "hsk": 0,
+    "english": "to consider / to think about",
+    "type": "verb",
+    "topics": [
+      "thinking"
+    ],
+    "transitivity": "vt"
+  },
+  {
+    "id": "约会_noun",
+    "hanzi": "约会",
+    "pinyin": "yuēhuì",
+    "hsk": 0,
+    "english": "date / romantic meeting",
+    "type": "noun",
+    "topics": [
+      "social"
+    ]
+  },
+  {
+    "id": "约会_verb",
+    "hanzi": "约会",
+    "pinyin": "yuēhuì",
+    "hsk": 0,
+    "english": "to go on a date / to meet up",
+    "type": "verb",
+    "topics": [
+      "social"
+    ],
+    "transitivity": "vi"
+  },
+  {
+    "id": "丈夫",
+    "hanzi": "丈夫",
+    "pinyin": "zhàngfu",
+    "hsk": 0,
+    "english": "husband",
+    "type": "noun",
+    "topics": [
+      "people",
+      "family"
+    ]
+  },
+  {
+    "id": "解释",
+    "hanzi": "解释",
+    "pinyin": "jiěshì",
+    "hsk": 0,
+    "english": "to explain",
+    "type": "verb",
+    "topics": [],
+    "transitivity": "vt"
+  },
+  {
+    "id": "讨厌_adj",
+    "hanzi": "讨厌",
+    "pinyin": "tǎoyàn",
+    "hsk": 0,
+    "english": "annoying / hateful / ugh",
+    "type": "adjective",
+    "topics": [
+      "emotions"
+    ]
+  },
+  {
+    "id": "讨厌_verb",
+    "hanzi": "讨厌",
+    "pinyin": "tǎoyàn",
+    "hsk": 0,
+    "english": "to dislike / to hate",
+    "type": "verb",
+    "topics": [
+      "emotions"
+    ],
+    "transitivity": "vt"
+  },
+  {
+    "id": "总统",
+    "hanzi": "总统",
+    "pinyin": "zǒngtǒng",
+    "hsk": 0,
+    "english": "president (of a country)",
+    "type": "noun",
+    "topics": [
+      "government"
+    ]
+  },
+  {
+    "id": "伤害_verb",
+    "hanzi": "伤害",
+    "pinyin": "shānghài",
+    "hsk": 0,
+    "english": "to hurt / to harm",
+    "type": "verb",
+    "topics": [
+      "emotions",
+      "health"
+    ],
+    "transitivity": "vt"
+  },
+  {
+    "id": "伤害_noun",
+    "hanzi": "伤害",
+    "pinyin": "shānghài",
+    "hsk": 0,
+    "english": "harm / injury / hurt",
+    "type": "noun",
+    "topics": [
+      "emotions",
+      "health"
+    ]
+  },
+  {
+    "id": "控制",
+    "hanzi": "控制",
+    "pinyin": "kòngzhì",
+    "hsk": 0,
+    "english": "to control",
+    "type": "verb",
+    "topics": [],
+    "transitivity": "vt"
+  },
+  {
+    "id": "偷",
+    "hanzi": "偷",
+    "pinyin": "tōu",
+    "hsk": 0,
+    "english": "to steal / stealthily",
+    "type": "verb",
+    "topics": [],
+    "transitivity": "vt"
+  },
+  {
+    "id": "昨晚",
+    "hanzi": "昨晚",
+    "pinyin": "zuówǎn",
+    "hsk": 0,
+    "english": "last night",
+    "type": "noun",
+    "topics": [
+      "calendar"
+    ]
+  },
+  {
+    "id": "有趣",
+    "hanzi": "有趣",
+    "pinyin": "yǒuqù",
+    "hsk": 0,
+    "english": "interesting / fun",
+    "type": "adjective",
+    "topics": []
+  },
+  {
+    "id": "糟糕",
+    "hanzi": "糟糕",
+    "pinyin": "zāogāo",
+    "hsk": 0,
+    "english": "terrible / what a mess",
+    "type": "adjective",
+    "topics": [
+      "social"
+    ]
+  },
+  {
+    "id": "夫人",
+    "hanzi": "夫人",
+    "pinyin": "fūren",
+    "hsk": 0,
+    "english": "madam / Mrs. (formal address)",
+    "type": "noun",
+    "topics": [
+      "people",
+      "social"
+    ]
+  },
+  {
+    "id": "有关",
+    "hanzi": "有关",
+    "pinyin": "yǒuguān",
+    "hsk": 0,
+    "english": "related to / connected with / concerning",
+    "type": "adjective",
+    "topics": []
+  },
+  {
+    "id": "底_bottom",
+    "hanzi": "底",
+    "pinyin": "dǐ",
+    "hsk": 0,
+    "english": "bottom / base / underside",
+    "type": "noun",
+    "topics": []
+  },
+  {
+    "id": "底_end",
+    "hanzi": "底",
+    "pinyin": "dǐ",
+    "hsk": 0,
+    "english": "end (of a month or year)",
+    "type": "noun",
+    "topics": [
+      "calendar"
+    ]
+  },
+  {
+    "id": "任何人",
+    "hanzi": "任何人",
+    "pinyin": "rènhérén",
+    "hsk": 0,
+    "english": "anyone / anybody",
+    "type": "pronoun",
+    "topics": []
+  },
+  {
+    "id": "犯罪_verb",
+    "hanzi": "犯罪",
+    "pinyin": "fànzuì",
+    "hsk": 0,
+    "english": "to commit a crime",
+    "type": "verb",
+    "topics": [
+      "work"
+    ],
+    "transitivity": "vi"
+  },
+  {
+    "id": "犯罪_noun",
+    "hanzi": "犯罪",
+    "pinyin": "fànzuì",
+    "hsk": 0,
+    "english": "crime / criminal act",
+    "type": "noun",
+    "topics": [
+      "work"
+    ]
+  },
+  {
+    "id": "未来",
+    "hanzi": "未来",
+    "pinyin": "wèilái",
+    "hsk": 0,
+    "english": "future / the future",
+    "type": "noun",
+    "topics": [
+      "calendar"
+    ]
+  },
+  {
+    "id": "研究_verb",
+    "hanzi": "研究",
+    "pinyin": "yánjiū",
+    "hsk": 0,
+    "english": "to research / to study",
+    "type": "verb",
+    "topics": [
+      "school",
+      "work"
+    ],
+    "transitivity": "vt"
+  },
+  {
+    "id": "研究_noun",
+    "hanzi": "研究",
+    "pinyin": "yánjiū",
+    "hsk": 0,
+    "english": "research / study",
+    "type": "noun",
+    "topics": [
+      "school",
+      "work"
+    ]
+  },
+  {
+    "id": "帅",
+    "hanzi": "帅",
+    "pinyin": "shuài",
+    "hsk": 0,
+    "english": "handsome / cool",
+    "type": "adjective",
+    "topics": [
+      "people"
+    ]
+  },
+  {
+    "id": "赛",
+    "hanzi": "赛",
+    "pinyin": "sài",
+    "hsk": 0,
+    "english": "competition / match / to compete",
+    "type": "noun",
+    "topics": [
+      "sports"
+    ]
+  },
+  {
+    "id": "圣诞",
+    "hanzi": "圣诞",
+    "pinyin": "Shèngdàn",
+    "hsk": 0,
+    "english": "Christmas",
+    "type": "noun",
+    "topics": [
+      "calendar"
+    ]
+  },
+  {
+    "id": "不可思议",
+    "hanzi": "不可思议",
+    "pinyin": "bùkěsīyì",
+    "hsk": 0,
+    "english": "unbelievable / inconceivable",
+    "type": "adjective",
+    "topics": []
+  },
+  {
+    "id": "选择_verb",
+    "hanzi": "选择",
+    "pinyin": "xuǎnzé",
+    "hsk": 0,
+    "english": "to choose / to select",
+    "type": "verb",
+    "topics": []
+  },
+  {
+    "id": "选择_noun",
+    "hanzi": "选择",
+    "pinyin": "xuǎnzé",
+    "hsk": 0,
+    "english": "choice / option",
+    "type": "noun",
+    "topics": []
+  },
+  {
+    "id": "拒绝",
+    "hanzi": "拒绝",
+    "pinyin": "jùjué",
+    "hsk": 0,
+    "english": "to refuse / to reject",
+    "type": "verb",
+    "topics": []
+  },
+  {
+    "id": "允许",
+    "hanzi": "允许",
+    "pinyin": "yǔnxǔ",
+    "hsk": 0,
+    "english": "to allow / to permit",
+    "type": "verb",
+    "topics": []
+  },
+  {
+    "id": "尝试",
+    "hanzi": "尝试",
+    "pinyin": "chángshì",
+    "hsk": 0,
+    "english": "to try / to attempt",
+    "type": "verb",
+    "topics": []
+  },
+  {
+    "id": "放弃",
+    "hanzi": "放弃",
+    "pinyin": "fàngqì",
+    "hsk": 0,
+    "english": "to give up / to abandon",
+    "type": "verb",
+    "topics": []
+  },
+  {
+    "id": "鼓励",
+    "hanzi": "鼓励",
+    "pinyin": "gǔlì",
+    "hsk": 0,
+    "english": "to encourage / encouragement",
+    "type": "verb",
+    "topics": []
+  },
+  {
+    "id": "安慰",
+    "hanzi": "安慰",
+    "pinyin": "ānwèi",
+    "hsk": 0,
+    "english": "to comfort / comfort",
+    "type": "verb",
+    "topics": []
+  },
+  {
+    "id": "警告",
+    "hanzi": "警告",
+    "pinyin": "jǐnggào",
+    "hsk": 0,
+    "english": "to warn / warning",
+    "type": "verb",
+    "topics": []
+  },
+  {
+    "id": "确认",
+    "hanzi": "确认",
+    "pinyin": "quèrèn",
+    "hsk": 0,
+    "english": "to confirm / to verify",
+    "type": "verb",
+    "topics": []
+  },
+  {
+    "id": "描述",
+    "hanzi": "描述",
+    "pinyin": "miáoshù",
+    "hsk": 0,
+    "english": "to describe / description",
+    "type": "verb",
+    "topics": []
+  },
+  {
+    "id": "抱怨",
+    "hanzi": "抱怨",
+    "pinyin": "bàoyuàn",
+    "hsk": 0,
+    "english": "to complain / complaint",
+    "type": "verb",
+    "topics": []
+  },
+  {
+    "id": "称赞",
+    "hanzi": "称赞",
+    "pinyin": "chēngzàn",
+    "hsk": 0,
+    "english": "to praise / praise",
+    "type": "verb",
+    "topics": []
+  },
+  {
+    "id": "减少",
+    "hanzi": "减少",
+    "pinyin": "jiǎnshǎo",
+    "hsk": 0,
+    "english": "to reduce / to decrease",
+    "type": "verb",
+    "topics": []
+  },
+  {
+    "id": "降低",
+    "hanzi": "降低",
+    "pinyin": "jiàngdī",
+    "hsk": 0,
+    "english": "to lower / to reduce",
+    "type": "verb",
+    "topics": []
+  },
+  {
+    "id": "改善",
+    "hanzi": "改善",
+    "pinyin": "gǎishàn",
+    "hsk": 0,
+    "english": "to improve / to better",
+    "type": "verb",
+    "topics": []
+  },
+  {
+    "id": "稍微",
+    "hanzi": "稍微",
+    "pinyin": "shāowēi",
+    "hsk": 0,
+    "english": "slightly / a little",
+    "type": "adverb",
+    "topics": []
+  },
+  {
+    "id": "偶尔",
+    "hanzi": "偶尔",
+    "pinyin": "ǒu'ěr",
+    "hsk": 0,
+    "english": "occasionally / once in a while",
+    "type": "adverb",
+    "topics": []
+  },
+  {
+    "id": "渐渐",
+    "hanzi": "渐渐",
+    "pinyin": "jiànjiàn",
+    "hsk": 0,
+    "english": "gradually / little by little",
+    "type": "adverb",
+    "topics": []
+  },
+  {
+    "id": "迅速",
+    "hanzi": "迅速",
+    "pinyin": "xùnsù",
+    "hsk": 0,
+    "english": "rapid / swift",
+    "type": "adjective",
+    "topics": []
+  },
+  {
+    "id": "彻底",
+    "hanzi": "彻底",
+    "pinyin": "chèdǐ",
+    "hsk": 0,
+    "english": "thorough / complete",
+    "type": "adjective",
+    "topics": []
+  },
+  {
+    "id": "暂时",
+    "hanzi": "暂时",
+    "pinyin": "zànshí",
+    "hsk": 0,
+    "english": "temporary / for now",
+    "type": "adverb",
+    "topics": []
+  },
+  {
+    "id": "尤其",
+    "hanzi": "尤其",
+    "pinyin": "yóuqí",
+    "hsk": 0,
+    "english": "especially / particularly",
+    "type": "adverb",
+    "topics": []
+  },
+  {
+    "id": "万一",
+    "hanzi": "万一",
+    "pinyin": "wànyī",
+    "hsk": 0,
+    "english": "just in case / what if",
+    "type": "conjunction",
+    "topics": []
+  },
+  {
+    "id": "毕竟",
+    "hanzi": "毕竟",
+    "pinyin": "bìjìng",
+    "hsk": 0,
+    "english": "after all / in the end",
+    "type": "adverb",
+    "topics": []
+  },
+  {
+    "id": "至于",
+    "hanzi": "至于",
+    "pinyin": "zhìyú",
+    "hsk": 0,
+    "english": "as for / regarding",
+    "type": "conjunction",
+    "topics": []
+  },
+  {
+    "id": "就算",
+    "hanzi": "就算",
+    "pinyin": "jiùsuàn",
+    "hsk": 0,
+    "english": "even if / even though",
+    "type": "conjunction",
+    "topics": []
+  },
+  {
+    "id": "哪怕",
+    "hanzi": "哪怕",
+    "pinyin": "nǎpà",
+    "hsk": 0,
+    "english": "even if / no matter",
+    "type": "conjunction",
+    "topics": []
+  },
+  {
+    "id": "一旦",
+    "hanzi": "一旦",
+    "pinyin": "yīdàn",
+    "hsk": 0,
+    "english": "once / if ever",
+    "type": "conjunction",
+    "topics": []
+  },
+  {
+    "id": "总之",
+    "hanzi": "总之",
+    "pinyin": "zǒngzhī",
+    "hsk": 0,
+    "english": "in short / in sum",
+    "type": "conjunction",
+    "topics": []
+  },
+  {
+    "id": "此外",
+    "hanzi": "此外",
+    "pinyin": "cǐwài",
+    "hsk": 0,
+    "english": "besides / furthermore",
+    "type": "conjunction",
+    "topics": []
+  },
+  {
+    "id": "相反",
+    "hanzi": "相反",
+    "pinyin": "xiāngfǎn",
+    "hsk": 0,
+    "english": "on the contrary / opposite",
+    "type": "adverb",
+    "topics": []
+  },
+  {
+    "id": "趁",
+    "hanzi": "趁",
+    "pinyin": "chèn",
+    "hsk": 0,
+    "english": "while / taking advantage of",
+    "type": "preposition",
+    "topics": []
+  },
+  {
+    "id": "凭",
+    "hanzi": "凭",
+    "pinyin": "píng",
+    "hsk": 0,
+    "english": "based on / relying on",
+    "type": "preposition",
+    "topics": []
+  },
+  {
+    "id": "措施",
+    "hanzi": "措施",
+    "pinyin": "cuòshī",
+    "hsk": 0,
+    "english": "measure / step",
+    "type": "noun",
+    "topics": [
+      "formal"
+    ]
+  },
+  {
+    "id": "阶段",
+    "hanzi": "阶段",
+    "pinyin": "jiēduàn",
+    "hsk": 0,
+    "english": "stage / phase",
+    "type": "noun",
+    "topics": []
+  },
+  {
+    "id": "步骤",
+    "hanzi": "步骤",
+    "pinyin": "bùzhòu",
+    "hsk": 0,
+    "english": "step / procedure",
+    "type": "noun",
+    "topics": []
+  },
+  {
+    "id": "途径",
+    "hanzi": "途径",
+    "pinyin": "tújìng",
+    "hsk": 0,
+    "english": "way / channel / approach",
+    "type": "noun",
+    "topics": []
+  },
+  {
+    "id": "答案",
+    "hanzi": "答案",
+    "pinyin": "dá'àn",
+    "hsk": 0,
+    "english": "answer / solution",
+    "type": "noun",
+    "topics": []
+  },
+  {
+    "id": "损失",
+    "hanzi": "损失",
+    "pinyin": "sǔnshī",
+    "hsk": 0,
+    "english": "loss / damage",
+    "type": "noun",
+    "topics": []
+  },
+  {
+    "id": "原则",
+    "hanzi": "原则",
+    "pinyin": "yuánzé",
+    "hsk": 0,
+    "english": "principle / rule",
+    "type": "noun",
+    "topics": []
+  },
+  {
+    "id": "特征",
+    "hanzi": "特征",
+    "pinyin": "tèzhēng",
+    "hsk": 0,
+    "english": "feature / characteristic",
+    "type": "noun",
+    "topics": []
+  },
+  {
+    "id": "立场",
+    "hanzi": "立场",
+    "pinyin": "lìchǎng",
+    "hsk": 0,
+    "english": "standpoint / position",
+    "type": "noun",
+    "topics": []
+  },
+  {
+    "id": "特殊",
+    "hanzi": "特殊",
+    "pinyin": "tèshū",
+    "hsk": 0,
+    "english": "special / exceptional",
+    "type": "adjective",
+    "topics": []
+  },
+  {
+    "id": "严重",
+    "hanzi": "严重",
+    "pinyin": "yánzhòng",
+    "hsk": 0,
+    "english": "serious / severe",
+    "type": "adjective",
+    "topics": []
+  },
+  {
+    "id": "稳定",
+    "hanzi": "稳定",
+    "pinyin": "wěndìng",
+    "hsk": 0,
+    "english": "stable / steady",
+    "type": "adjective",
+    "topics": []
+  },
+  {
+    "id": "仔细",
+    "hanzi": "仔细",
+    "pinyin": "zǐxì",
+    "hsk": 0,
+    "english": "careful / detailed",
+    "type": "adjective",
+    "topics": []
+  },
+  {
+    "id": "耐心",
+    "hanzi": "耐心",
+    "pinyin": "nàixīn",
+    "hsk": 0,
+    "english": "patient / patience",
+    "type": "adjective",
+    "topics": []
+  },
+  {
+    "id": "换句话说",
+    "hanzi": "换句话说",
+    "pinyin": "huànjùhuàshuō",
+    "hsk": 0,
+    "english": "in other words",
+    "type": "phrase",
+    "topics": []
+  },
+  {
+    "id": "也就是说",
+    "hanzi": "也就是说",
+    "pinyin": "yějiùshìshuō",
+    "hsk": 0,
+    "english": "that is to say / namely",
+    "type": "phrase",
+    "topics": []
   }
 ]

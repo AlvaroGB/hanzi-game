@@ -25,26 +25,34 @@ const supportsPointer = typeof window !== 'undefined' && (
  *
  * Multi-char: each character runs demo → quiz in sequence.
  */
-export default function WritingCard({ vocab, onResult }) {
+// Returns word translation in the active UI language, falling back to English
+const getTranslation = (word, lang) => {
+  if (!word) return '';
+  if (!lang || lang === 'en') return word.english || '';
+  return word[lang] || word.english || '';
+};
+
+export default function WritingCard({ vocab, onResult, uiLanguage = 'en' }) {
   const containerRef = useRef(null);
   const writerRef    = useRef(null);
   const onResultRef  = useRef(onResult);
   onResultRef.current = onResult;
 
   const chars = [...(vocab?.hanzi || '')];
-  const CANVAS = supportsPointer ? 256 : 220;
+  const CANVAS = supportsPointer ? 256 : 300;
 
   const [charIndex,     setCharIndex]     = useState(0);
   const [phase,         setPhase]         = useState('demo'); // 'demo' | 'quiz'
-  const [demoComplete,  setDemoComplete]  = useState(false);  // animation finished, show proceed button (mobile)
+  const [demoComplete,  setDemoComplete]  = useState(false);  // animation finished, show proceed button
+  const [replayKey,     setReplayKey]     = useState(0);      // increment to re-trigger animation
   const [totalMistakes, setTotalMistakes] = useState(0);
   const [hintsUsed,     setHintsUsed]     = useState(0);
   const [loadFailed,    setLoadFailed]    = useState(false);
 
   // Auto rating based on accumulated performance across all chars
-  const autoRating = (totalMistakes === 0 && hintsUsed === 0)  ? 'obvious'
-    : (hintsUsed <= 1 || totalMistakes <= 2)                   ? 'good'
-    :                                                             'barely';
+  const autoRating = (totalMistakes === 0 && hintsUsed === 0) ? 'easy'
+    : (hintsUsed <= 1 || totalMistakes <= 2)                  ? 'good'
+    :                                                            'barely';
 
   const finishCard = useCallback((rating) => {
     setTimeout(() => onResultRef.current(rating), 800);
@@ -76,18 +84,8 @@ export default function WritingCard({ vocab, onResult }) {
           writer.animateCharacter({
             onComplete: () => {
               if (cancelled) return;
-              if (supportsPointer) {
-                // Mobile: show proceed button; user taps to start tracing
-                setDemoComplete(true);
-              } else {
-                // Desktop: auto-advance to next char or finish
-                if (charIndex < chars.length - 1) {
-                  setCharIndex(ci => ci + 1);
-                  setPhase('demo');
-                } else {
-                  finishCard(autoRating);
-                }
-              }
+              // Both mobile and desktop show a proceed button after the animation completes
+              setDemoComplete(true);
             },
           });
         } catch (_) {
@@ -101,7 +99,7 @@ export default function WritingCard({ vocab, onResult }) {
       writerRef.current = null;
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [charIndex, phase]);
+  }, [charIndex, phase, replayKey]);
 
   // ── Quiz phase: interactive trace (mobile / touch only) ───────────────────
   useEffect(() => {
@@ -201,24 +199,24 @@ export default function WritingCard({ vocab, onResult }) {
           {vocab.hanzi}
         </p>
         <p className="text-base font-medium" style={{ color: '#5eead4' }}>{vocab.pinyin}</p>
-        <p className="text-sm" style={{ color: 'rgba(240,230,211,0.6)' }}>{vocab.english?.split(/[,;]/)[0]}</p>
+        <p className="text-sm" style={{ color: 'rgba(240,230,211,0.6)' }}>{getTranslation(vocab, uiLanguage)?.split(/[,;]/)[0]}</p>
       </div>
     );
   }
 
   // ── Practice screen (demo or quiz) ───────────────────────────────────────
   return (
-    <div className="flex flex-col items-center w-full h-full px-4 pt-3 pb-2">
+    <div className="flex flex-col items-center w-full px-4 py-6 md:py-8">
 
       {/* Phase label */}
-      <p className="text-xs lg:text-sm font-medium mb-2" style={{ color: phase === 'demo' ? 'rgba(251,191,36,0.6)' : 'rgba(240,230,211,0.4)' }}>
+      <p className="text-xs lg:text-sm font-medium mb-3 tracking-widest uppercase" style={{ color: phase === 'demo' ? 'rgba(167,139,250,0.5)' : 'rgba(240,230,211,0.35)', letterSpacing: '0.12em' }}>
         {phase === 'demo' ? 'Watch the stroke order' : 'Now you try'}
       </p>
 
       {/* Pinyin + meaning */}
-      <div className="text-center mb-3">
-        <p className="text-base lg:text-xl font-medium" style={{ color: '#5eead4' }}>{vocab.pinyin}</p>
-        <p className="text-sm lg:text-base" style={{ color: 'rgba(240,230,211,0.55)' }}>{vocab.english?.split(/[,;]/)[0]}</p>
+      <div className="text-center mb-4">
+        <p className="text-xl lg:text-3xl font-medium mb-1" style={{ color: '#5eead4' }}>{vocab.pinyin}</p>
+        <p className="text-sm lg:text-lg" style={{ color: 'rgba(240,230,211,0.5)' }}>{getTranslation(vocab, uiLanguage)?.split(/[,;]/)[0]}</p>
       </div>
 
       {/* Multi-character progress dots */}
@@ -242,16 +240,16 @@ export default function WritingCard({ vocab, onResult }) {
       <div className="relative rounded-2xl overflow-hidden" style={{
         width:      CANVAS,
         height:     CANVAS,
-        background: 'rgba(15,10,6,0.6)',
-        border:     '1px solid rgba(200,160,80,0.12)',
-        boxShadow:  '0 0 40px rgba(167,139,250,0.06)',
+        background: 'rgba(12,9,6,0.8)',
+        border:     '1px solid rgba(167,139,250,0.15)',
+        boxShadow:  '0 0 60px rgba(167,139,250,0.12), 0 0 0 1px rgba(167,139,250,0.05)',
       }}>
         <GridOverlay />
         <div ref={containerRef} className="touch-none select-none" />
       </div>
 
       {/* Below-canvas controls */}
-      <div className="flex flex-col items-center gap-1.5 mt-3">
+      <div className="flex flex-col items-center gap-2 mt-5">
         {phase === 'demo' && supportsPointer && (
           <button
             onClick={handleProceed}
@@ -261,6 +259,32 @@ export default function WritingCard({ vocab, onResult }) {
           >
             I got it → Practice
           </button>
+        )}
+        {phase === 'demo' && !supportsPointer && demoComplete && (
+          <div className="flex gap-2.5">
+            <button
+              onClick={() => { setDemoComplete(false); setReplayKey(k => k + 1); }}
+              className="px-5 py-1.5 rounded-lg text-xs lg:text-sm font-medium transition-all hover:brightness-110 active:scale-95"
+              style={{ background: 'rgba(167,139,250,0.08)', color: '#c4b5fd', border: '1px solid rgba(167,139,250,0.2)' }}
+            >
+              ↺ Replay
+            </button>
+            <button
+              onClick={() => {
+                if (charIndex < chars.length - 1) {
+                  setCharIndex(ci => ci + 1);
+                  setPhase('demo');
+                  setDemoComplete(false);
+                } else {
+                  finishCard(autoRating);
+                }
+              }}
+              className="px-5 py-1.5 rounded-lg text-xs lg:text-sm font-medium transition-all hover:brightness-110 active:scale-95"
+              style={{ background: 'rgba(167,139,250,0.15)', color: '#c4b5fd', border: '1px solid rgba(167,139,250,0.3)' }}
+            >
+              {charIndex < chars.length - 1 ? 'Next →' : 'Done →'}
+            </button>
+          </div>
         )}
         {phase === 'quiz' && supportsPointer && (
           <>
