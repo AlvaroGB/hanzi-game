@@ -857,7 +857,7 @@ export default function MainMenu({
                   <p style={{ ...bodyStyle, color: '#6a5a3a', marginTop: 10, fontSize: 'clamp(12px, 3vw, 14px)' }}>
                     The app remembers everything so you don't have to start over.
                   </p>
-                  {canEndless ? (
+                  {studiedWords >= 1 ? (
                     <button
                       onClick={(e) => {
                         e.stopPropagation();

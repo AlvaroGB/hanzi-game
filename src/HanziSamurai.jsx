@@ -130,7 +130,10 @@ const _gainNodes = new Map(); // audioPath → GainNode
 const _applyFadeOut = (audioEl, audioPath) => {
   try {
     const ctx = getAudioCtx();
-    if (!ctx) return;
+    // Only route through Web Audio when the context is actually running.
+    // On mobile the context starts suspended; createMediaElementSource would
+    // permanently hijack the element's output into a silent pipeline.
+    if (!ctx || ctx.state !== 'running') return;
     let gainNode = _gainNodes.get(audioPath);
     if (!gainNode) {
       const source = ctx.createMediaElementSource(audioEl);
@@ -5064,7 +5067,7 @@ export default function HanziSamurai() {
             <span style={{ fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif", fontSize: 'clamp(200px, 50vw, 360px)', color: 'rgba(217,169,78,0.06)', lineHeight: 1, userSelect: 'none', animation: 'fadeIn 1.4s ease-out' }}>幻</span>
           </div>
           {/* Header */}
-          <div className="px-4 md:px-8 lg:px-10 py-3 md:py-4 border-b border-amber-900/20 shrink-0 relative z-10">
+          <div className="px-4 md:px-8 lg:px-10 py-3 md:py-4 border-b border-amber-900/20 shrink-0 relative z-50">
             <div className="flex justify-between items-center max-w-lg lg:max-w-2xl mx-auto">
               <button onClick={() => setGameState('menu')} className="text-stone-600 hover:text-stone-400 transition-colors p-1">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
@@ -5205,7 +5208,7 @@ export default function HanziSamurai() {
             <span style={{ fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif", fontSize: 'clamp(180px, 45vw, 320px)', color: 'rgba(139,92,246,0.06)', lineHeight: 1, userSelect: 'none' }}>完</span>
           </div>
           {/* Header */}
-          <div className="px-4 md:px-8 lg:px-10 pt-2 pb-1.5 md:pt-3 md:pb-2 border-b border-amber-900/20 shrink-0 relative z-10">
+          <div className="px-4 md:px-8 lg:px-10 pt-2 pb-1.5 md:pt-3 md:pb-2 border-b border-amber-900/20 shrink-0 relative z-50">
             <div className="text-center">
               <span className="text-violet-300 text-sm md:text-base lg:text-lg font-bold tracking-widest uppercase" style={{ fontFamily: "'Cinzel', serif" }}>Session Complete</span>
             </div>
@@ -5213,7 +5216,7 @@ export default function HanziSamurai() {
           <div className="w-full" style={{ height: '1px', background: 'rgba(200,160,80,0.15)' }} />
 
           {/* Stats bar — pinned below header */}
-          <div className="px-4 md:px-8 lg:px-10 py-2 shrink-0 relative z-10">
+          <div className="px-4 md:px-8 lg:px-10 py-2 shrink-0 relative z-50">
             <div className="max-w-lg lg:max-w-2xl mx-auto flex items-center justify-between px-1">
               <div className="flex gap-3">
                 {studyRatingOptions.map(opt => (
@@ -5308,7 +5311,7 @@ export default function HanziSamurai() {
           </div>
 
           {/* Action buttons — pinned at bottom */}
-          <div className="px-4 md:px-8 lg:px-10 py-2.5 md:py-3 shrink-0 relative z-10">
+          <div className="px-4 md:px-8 lg:px-10 py-2.5 md:py-3 shrink-0 relative z-50">
             <div className="max-w-lg lg:max-w-2xl mx-auto flex gap-3">
               <button
                 onClick={() => {
@@ -5393,7 +5396,7 @@ export default function HanziSamurai() {
     if (currentVocab._drillType === 'collocation') {
       return (
         <div className="w-screen flex flex-col relative" style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(248,113,113,0.08) 0%, #0d0608 65%)', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
-          <div className="shrink-0 relative z-10">
+          <div className="shrink-0 relative z-50">
             <div className="px-4 md:px-6 lg:px-8 py-2.5">
               <div className="flex items-center gap-3">
                 <button onClick={() => { saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
@@ -5432,7 +5435,7 @@ export default function HanziSamurai() {
       return (
         <div className="w-screen flex flex-col relative" style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(56,189,248,0.07) 0%, #08090d 65%)', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
           {/* Header */}
-          <div className="shrink-0 relative z-10">
+          <div className="shrink-0 relative z-50">
             <div className="px-4 md:px-6 lg:px-8 py-2.5">
               <div className="flex items-center gap-3">
                 <button onClick={() => { saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
@@ -5472,7 +5475,7 @@ export default function HanziSamurai() {
       return (
         <div className="w-screen flex flex-col relative" style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(52,211,153,0.07) 0%, #080c0a 60%)', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
           {/* Header */}
-          <div className="shrink-0 relative z-10">
+          <div className="shrink-0 relative z-50">
             <div className="px-4 md:px-6 lg:px-8 py-2.5">
               <div className="flex items-center gap-3">
                 <button onClick={() => { saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
@@ -5517,7 +5520,7 @@ export default function HanziSamurai() {
             <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(180px, 45vw, 320px)', color: 'rgba(167,139,250,0.04)', lineHeight: 1, userSelect: 'none' }}>{pickDecorativeBgChar(currentVocab.hanzi)}</span>
           </div>
           {/* Header */}
-          <div className="shrink-0 relative z-10">
+          <div className="shrink-0 relative z-50">
             <div className="px-4 md:px-6 lg:px-8 py-2.5">
               <div className="flex items-center gap-3">
                 <button onClick={() => { saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
@@ -5572,7 +5575,7 @@ export default function HanziSamurai() {
       return (
         <div className="w-screen flex flex-col relative" style={{ background: 'radial-gradient(ellipse at 50% 20%, rgba(212,160,48,0.06) 0%, #080602 70%)', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
           {/* Header */}
-          <div className="shrink-0 relative z-10">
+          <div className="shrink-0 relative z-50">
             <div className="px-4 md:px-6 lg:px-8 py-2.5">
               <div className="flex items-center gap-3">
                 <button onClick={() => { saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
@@ -5614,7 +5617,7 @@ export default function HanziSamurai() {
       return (
         <div className="w-screen flex flex-col relative" style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(94,234,212,0.07) 0%, #060d0c 65%)', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
           {/* Header */}
-          <div className="shrink-0 relative z-10">
+          <div className="shrink-0 relative z-50">
             <div className="px-4 md:px-6 lg:px-8 py-2.5">
               <div className="flex items-center gap-3">
                 <button onClick={() => { saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
@@ -6208,8 +6211,8 @@ export default function HanziSamurai() {
           .study-back-scroll { scrollbar-width: none; -ms-overflow-style: none; }
           .study-back-scroll::-webkit-scrollbar { display: none; }
         `}</style>
-        {/* Header with progress */}
-        <div className="shrink-0 relative z-10">
+        {/* Header with progress — z-50 so it stays above drill-intro / new-word / recovery overlays (z-40) */}
+        <div className="shrink-0 relative z-50">
           <div className="px-4 md:px-6 lg:px-8 py-2.5 md:py-3">
             <div className="flex items-center gap-3">
               {/* Back button — TOP LEFT */}
