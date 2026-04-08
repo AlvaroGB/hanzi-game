@@ -12,7 +12,7 @@ const DISCOVER_WORDS = [...ALL_VOCAB]
 
 const MIN_TO_TRAIN = 3;
 
-export default function WordDiscovery({ srsMap, setSrsMap, onClose, onStartTraining }) {
+export default function WordDiscovery({ srsMap, setSrsMap, stageNum, onClose, onStartTraining }) {
   const [idx, setIdx]           = useState(0);
   const [addedCount, setAddedCount] = useState(0);
   const [flash, setFlash]       = useState(null); // 'added' | 'skipped'
@@ -38,11 +38,11 @@ export default function WordDiscovery({ srsMap, setSrsMap, onClose, onStartTrain
       const fresh = newMultiSrsEntry();
       const now = Date.now();
       fresh.recall.lastSeen      = now;
-      fresh.reading.lastSeen     = now;
+      fresh.recognition.lastSeen = now;
       fresh.listening.lastSeen   = now;
       fresh.lastSeen             = now;
       const next = { ...prev, [word.id]: fresh };
-      saveGame(next);
+      saveGame(stageNum, next);
       return next;
     });
     setAddedCount(c => c + 1);

@@ -1,25 +1,19 @@
 /* global __BUILD_HASH__ */
-import React, { useState, useRef, useEffect } from 'react';
-import { Settings2, BarChart2 } from 'lucide-react';
+import React, { useState, useRef } from 'react';
 import { ALL_VOCAB, HANZI_TO_IDS, SYNONYM_MAP } from '../constants/vocabData.js';
 import PARTICLE_GRAMMAR from '../constants/particleGrammar.js';
 import PREPOSITION_GRAMMAR from '../constants/prepositionGrammar.js';
 import HSK_GRAMMAR from '../constants/hskGrammar.js';
-import { selectStudyCardsMulti, selectFocusedSession, selectFreePractice, findMemoryMomentCard, computeSkillProfile } from '../utils/srs.js';
+import { selectStageSkills, selectVisionsCardsMulti, selectFocusedSession, selectFreePractice, findMemoryMomentCard, getEnabledHskLevels, getMaxHsk, computeSkillProfile } from '../utils/srs.js';
 import { getTonePairs, getSoundConfusionPairs } from '../utils/phoneticPairs.js';
 import { RADICAL_DEFS, getRadicalsForChar } from '../constants/radicals.js';
 import { CONFUSABLE_MAP } from '../constants/confusables.js';
 
 import { loadGame, saveGame, clearSave, defaultStats } from '../utils/saveLoad.js';
 import { getStreak, getDailyProgress } from '../utils/streak.js';
-import { getUserRole, setUserRole } from '../firebase.js';
 import AudioSystem from '../systems/AudioSystem.js';
 import SkillRadarHome from './SkillRadarHome.jsx';
-import OnboardingFlow from './OnboardingFlow.jsx';
 import WordDiscovery from './WordDiscovery.jsx';
-import TeacherDashboard from './TeacherDashboard.jsx';
-import JoinClass from './JoinClass.jsx';
-import StudentPortal from './StudentPortal.jsx';
 
 const BUILD_HASH = typeof __BUILD_HASH__ !== 'undefined' ? __BUILD_HASH__ : 'dev';
 const INSTITUTIONAL_ENABLED = false;
@@ -49,38 +43,24 @@ export default function MainMenu({
   setIsGuest, setGameStats,
   signInWithGoogle, signOutUser, deleteUserData,
   NOUN_MW, MW_DEFS, ANTONYM_MAP, VOCAB_BY_ID, EXAMPLE_SENTENCES, WORD_BREAKDOWN,
-  setStudyIsFreePractice,
-  dailyGoalMinutes, setDailyGoalMinutes,
-  uiLanguage, setUiLanguage,
-  // ── Institutional ──
-  userRole: userRoleProp,
-  onRoleChange,
-  classId,
-  onClassIdSet,
+  setVisionsIsFreePractice,
+  // ── Forge launch setters ──
+  setSentenceExercises, setSentenceIndex, setSentenceResults, setSentenceForgeMode,
+  setSentenceAnswer, setSentenceFeedback, setOrderingPlaced,
+  setExtensionStep, setExtensionStepFeedback, setExtensionHadError, setTransformPlaced,
+  setForgeCheckpoint, forgeExerciseStartRef,
 }) {
   const savedGame = loadGame();
   const studiedCount = savedGame ? Object.keys(savedGame.srsMap).filter(k => savedGame.srsMap[k]?.lastSeen > 0).length : 0;
   const studiedWords = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
+  const canEndless = studiedWords >= 1;
   const [showDiscovery, setShowDiscovery] = useState(false);
-  const [showOnboarding, setShowOnboarding] = useState(() => !localStorage.getItem('hanzi_seen_intro'));
-
-  // ── Institutional: role + overlay state ──
-  // Prefer prop-based role (localStorage-persisted in HanziSamurai) over Firestore lookup
-  const [userRoleState, setUserRoleState] = useState(null);
-  const userRole = userRoleProp !== undefined ? userRoleProp : userRoleState;
-  const [showTeacherDashboard, setShowTeacherDashboard] = useState(false);
-  const [showJoinClass, setShowJoinClass] = useState(false);
-  const [showStudentPortal, setShowStudentPortal] = useState(false);
-
-  useEffect(() => {
-    if (userRoleProp !== undefined) return; // prop takes priority — skip Firestore lookup
-    if (!user?.uid) { setUserRoleState(null); return; }
-    getUserRole(user.uid).then(role => setUserRoleState(role)).catch(() => {});
-  }, [user?.uid, userRoleProp]);
 
   // ── Retention loop ──
   const streak = getStreak();
   const dailyProgress = getDailyProgress();
+  const canForge = studiedWords >= 50;
+
   // Menu action with auto-fullscreen (passes through arguments)
   const menuAction = (fn) => (...args) => { fn(...args); };
 
@@ -111,7 +91,7 @@ export default function MainMenu({
       batches = result.batches || [];
     } else {
       // Smart mix: full cross-skill selection with grammar injection
-      const result = selectStudyCardsMulti(ALL_VOCAB, srsMap, SESSION_CAP, null, drillData);
+      const result = selectVisionsCardsMulti(ALL_VOCAB, srsMap, SESSION_CAP, null, drillData);
       batches = injectGrammarBatch(result.batches || [], studiedWords);
     }
 
@@ -140,86 +120,54 @@ export default function MainMenu({
         allCards.unshift(moment);
         // Shift all batch startIdx by 1
         boundaries.forEach(b => { b.startIdx += 1; });
-        boundaries.unshift({ startIdx: 0, mode: 'memoryMoment', skill: 'reading', count: 1 });
+        boundaries.unshift({ startIdx: 0, mode: 'memoryMoment', skill: 'recognition', count: 1 });
       }
     }
 
-    setStudySmartMix(true);
-    setStudyBatches(boundaries);
-    setStudyBatchIndex(0);
-    setStudyMode(boundaries[0].mode);
-    setStudyCards(allCards);
-    setStudyIndex(0);
-    setStudyFlipped(false);
-    setStudyTransitioning(false);
-    setStudyResults([]);
-    setStudyFamilyExpanded(false); setStudyConfusExpanded(false);
-    setStudyUnlockAnim(null);
-    setStudyDrillIntro(null);
-    setStudySessionPlan(false);
-    setStudyIsFreePractice(false);
-    studyAutoPlayRef.current = -1;
-    studyCardStartRef.current = Date.now();
-    setGameState('study');
+    setVisionsSmartMix(true);
+    setVisionsBatches(boundaries);
+    setVisionsBatchIndex(0);
+    setVisionsMode(boundaries[0].mode);
+    setVisionsCards(allCards);
+    setVisionsIndex(0);
+    setVisionsFlipped(false);
+    setVisionsTransitioning(false);
+    setVisionsResults([]);
+    setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false);
+    setVisionsUnlockAnim(null);
+    setVisionsDrillIntro(null);
+    setVisionsSessionPlan(false);
+    setVisionsIsFreePractice(false);
+    visionsAutoPlayRef.current = -1;
+    visionsCardStartRef.current = Date.now();
+    setGameState('visions');
     return true;
   };
 
-  // ── Free Practice: capped random drill for a specific skill ──────────
+  // ── Free Practice: uncapped random drill for a specific skill ──────────
   // Tapping a radar vertex launches this. Does NOT count toward daily goal.
   const launchFreePractice = (skill) => {
-    const FREE_PRACTICE_CAP = 20;
-    let batches;
-
-    // Writing and phonetics need typed cards — use selectFocusedSession
-    if (skill === 'phonetics' || skill === 'writing') {
-      const drillData = {
-        vocabById: VOCAB_BY_ID,
-        wordBreakdown: WORD_BREAKDOWN,
-        exampleSentences: EXAMPLE_SENTENCES,
-        radicalDefs: RADICAL_DEFS,
-        getRadicalsForChar,
-        phoneticsUnlocked: true,
-        tonePairs: getTonePairs(VOCAB_BY_ID),
-        soundConfusionPairs: getSoundConfusionPairs(VOCAB_BY_ID),
-      };
-      const result = selectFocusedSession(skill, ALL_VOCAB, srsMap, FREE_PRACTICE_CAP, drillData);
-      batches = result.batches || [];
-    }
-
-    // Fall back to simple free practice for other skills (or if focused session returned nothing)
-    if (!batches || batches.length === 0) {
-      const result = selectFreePractice(skill, ALL_VOCAB, srsMap, FREE_PRACTICE_CAP);
-      if (!result.batches || result.batches.length === 0) return false;
-      batches = result.batches;
-    }
-
-    const allCards = [];
-    const boundaries = [];
-    let idx = 0;
-    for (const b of batches) {
-      boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length });
-      allCards.push(...b.cards);
-      idx += b.cards.length;
-    }
-    if (allCards.length === 0) return false;
-
-    setStudySmartMix(false);
-    setStudyBatches(boundaries);
-    setStudyBatchIndex(0);
-    setStudyMode(boundaries[0].mode);
-    setStudyCards(allCards);
-    setStudyIndex(0);
-    setStudyFlipped(false);
-    setStudyTransitioning(false);
-    setStudyResults([]);
-    setStudyFamilyExpanded(false); setStudyConfusExpanded(false);
-    setStudyUnlockAnim(null);
-    setStudyDrillIntro(null);
-    setStudySessionPlan(false);
-    setStudyIsFreePractice(true);
-    studyAutoPlayRef.current = -1;
-    studyCardStartRef.current = Date.now();
-    setGameState('study');
+    const result = selectFreePractice(skill, ALL_VOCAB, srsMap, 100);
+    if (!result.batches || result.batches.length === 0) return false;
+    const [batch] = result.batches;
+    const boundaries = [{ startIdx: 0, mode: batch.mode, skill: batch.skill, count: batch.cards.length }];
+    setVisionsSmartMix(false);
+    setVisionsBatches(boundaries);
+    setVisionsBatchIndex(0);
+    setVisionsMode(batch.mode);
+    setVisionsCards(batch.cards);
+    setVisionsIndex(0);
+    setVisionsFlipped(false);
+    setVisionsTransitioning(false);
+    setVisionsResults([]);
+    setVisionsFamilyExpanded(false); setVisionsConfusExpanded(false);
+    setVisionsUnlockAnim(null);
+    setVisionsDrillIntro(null);
+    setVisionsSessionPlan(false);
+    setVisionsIsFreePractice(true);
+    visionsAutoPlayRef.current = -1;
+    visionsCardStartRef.current = Date.now();
+    setGameState('visions');
     return true;
   };
 
@@ -498,7 +446,9 @@ export default function MainMenu({
           streak={streak}
           dailyProgress={dailyProgress}
           onSmartTrain={menuAction(() => {
-            if (studiedWords < 10) { setShowDiscovery(true); return; }
+            // 0 words → open discovery flow instead of drilling
+            if (studiedWords === 0) { setShowDiscovery(true); return; }
+            // Route to the weakest skill's drill type so "Focus: X" actually opens X.
             const profile = computeSkillProfile(srsMap);
             const weakest = profile.weakestSkill;
             if (weakest) {
@@ -508,10 +458,21 @@ export default function MainMenu({
             }
           })}
           onSkillTrain={menuAction((skillName) => {
-            if (studiedWords < 10) { setShowDiscovery(true); return; }
-            launchFreePractice(skillName);
+            // 0 words → open discovery so user has something to train
+            if (studiedWords === 0) { setShowDiscovery(true); return; }
+            // Production skill → Forge sentence drills (the right tool for output practice).
+            // Every other skill → free practice (uncapped, random, no daily goal tracking).
+            if (skillName === 'production') {
+              if (canForge) {
+                launchForge(2);
+              } else {
+                launchFreePractice('recall'); // not enough vocab for Forge → recall drills
+              }
+            } else {
+              launchFreePractice(skillName);
+            }
           })}
-          noWords={studiedWords < 10}
+          noWords={studiedWords === 0}
           onBrowseVocab={menuAction(() => setGameState('vocabulary'))}
           goalMinutes={dailyGoalMinutes}
           userRole={userRole}
@@ -557,13 +518,16 @@ export default function MainMenu({
 
       </div>
 
-      {/* Onboarding overlay — shown on first launch until hanzi_seen_intro is set */}
-      {showOnboarding && (
-        <OnboardingFlow
+      {/* Word Discovery overlay — shown when user has 0 words and taps Smart Train */}
+      {showDiscovery && (
+        <WordDiscovery
           srsMap={srsMap}
-          onComplete={() => {
-            setShowOnboarding(false);
-            setShowDiscovery(true);
+          setSrsMap={setSrsMap}
+          stageNum={stageNum}
+          onClose={() => setShowDiscovery(false)}
+          onStartTraining={() => {
+            setShowDiscovery(false);
+            launchVisions(null);
           }}
         />
       )}
@@ -583,13 +547,13 @@ export default function MainMenu({
 
       {/* Bottom bar — attribution + support */}
       <div
-        className="fixed w-full z-10 flex items-center justify-center"
+        className="fixed w-full z-10 flex items-center"
         style={{
           bottom: 0,
           left: 0,
           right: 0,
-          padding: '6px calc(12px + env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px))',
-          background: 'linear-gradient(to top, rgba(14,9,5,0.85) 0%, transparent 100%)',
+          padding: '8px calc(12px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px))',
+          background: 'linear-gradient(to top, rgba(14,9,5,0.7) 0%, transparent 100%)',
         }}
       >
         <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>

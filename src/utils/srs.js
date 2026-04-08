@@ -683,6 +683,50 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
       return { skill: 'reading', mode: 'synonym', cards };
     }
 
+    case 'synonym': {
+      // Synonym drill: short ↔ long form pairs (the "Mutant" vocabulary concept).
+      // Generates cards in both directions: Long→Short and Short→Long.
+      // Requires both forms to be studied (in srsMap).
+      if (!drillData?.synonymMap || !drillData?.vocabById) return null;
+      const { synonymMap, vocabById } = drillData;
+      const cards = [];
+      const seenPairs = new Set(); // avoid duplicating the same pair in both directions
+      const eligible = studied.filter(v =>
+        !coreIds.has(v.id) &&
+        synonymMap.has(v.id) &&
+        synonymMap.get(v.id).some(id => srsMap[id]?.lastSeen > 0)
+      );
+      // Sort by how overdue recognition is
+      eligible.sort((a, b) => {
+        const aOverdue = (now - (getSkillCard(srsMap[a.id], 'recognition').nextReview || 0)) / 86400000;
+        const bOverdue = (now - (getSkillCard(srsMap[b.id], 'recognition').nextReview || 0)) / 86400000;
+        return bOverdue - aOverdue;
+      });
+      for (const v of eligible) {
+        if (cards.length >= cap) break;
+        const synIds = synonymMap.get(v.id);
+        const synVocab = synIds.map(id => vocabById[id]).find(s => s && srsMap[s.id]?.lastSeen > 0);
+        if (!synVocab) continue;
+        const pairKey = [v.id, synVocab.id].sort().join('|');
+        if (seenPairs.has(pairKey)) continue;
+        seenPairs.add(pairKey);
+        // Determine which is short and which is long
+        const isLong = v.hanzi.length > synVocab.hanzi.length;
+        const longV  = isLong ? v : synVocab;
+        const shortV = isLong ? synVocab : v;
+        // Long→Short: show long form, answer short (easier — short is contained in long)
+        if (!coreIds.has(longV.id)) {
+          cards.push({ ...longV, _drillType: 'synonym', _synonymDir: 'longToShort', _synonymVocab: shortV });
+        }
+        // Short→Long: show short form, answer long (harder)
+        if (cards.length < cap && !coreIds.has(shortV.id)) {
+          cards.push({ ...shortV, _drillType: 'synonym', _synonymDir: 'shortToLong', _synonymVocab: longV });
+        }
+      }
+      if (cards.length === 0) return null;
+      return { skill: 'recognition', mode: 'synonym', cards };
+    }
+
     case 'measureWord': {
       if (!drillData?.nounMW || !drillData?.mwDefs) return null;
       const { nounMW, mwDefs } = drillData;
@@ -1047,7 +1091,7 @@ export const selectFocusedSession = (skill, allVocab, srsMap, count = 45, drillD
     case 'reading': {
       const primary = corePool('reading', 'reading', Math.floor(count * 0.5));
       if (primary) { batches.push(primary); primary.cards.forEach(v => usedIds.add(v.id)); }
-      // Fill remaining slots with reading-adjacent drills, ordered by urgency
+      // Fill remaining slots with recognition-adjacent drills, ordered by urgency
       const recTypes = ['charMeaning', 'antonym', 'synonym', 'measureWord', 'charDisc', 'radicalQuiz', 'context'];
       let added = 0;
       for (const type of recTypes) {
@@ -1212,7 +1256,7 @@ export const selectFreePractice = (skill, allVocab, srsMap, count = 100) => {
   const { studied } = _getSrsIndex(allVocab, srsMap);
   if (studied.length === 0) return { batches: [] };
   const shuffled = [...studied].sort(() => Math.random() - 0.5).slice(0, count);
-  const mode = skill === 'recall' ? 'activeRecall' : skill === 'listening' ? 'listening' : 'reading';
+  const mode = skill === 'recall' ? 'activeRecall' : skill === 'listening' ? 'listening' : 'recognition';
   return { batches: [{ skill, mode, cards: shuffled }] };
 };
 
@@ -1229,7 +1273,7 @@ export const findMemoryMomentCard = (allVocab, srsMap) => {
     const e = srsMap[v.id];
     if (!e || e.lastSeen <= 0) return false;
     if (now - e.lastSeen < OLD_ENOUGH_MS) return false;
-    const rec = e.reading;
+    const rec = e.recognition;
     return rec && (rec.repetitions || 0) >= 3; // genuinely learned
   });
   if (candidates.length === 0) return null;
