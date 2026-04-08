@@ -144,6 +144,14 @@ export default function MainMenu({
     return true;
   };
 
+  // ── Forge (sentence production) session launcher ──────────────────────
+  // Falls back to a production free-practice session since the Forge module
+  // is not bundled in this build.
+  const launchForge = (spice = 3) => { // eslint-disable-line no-unused-vars
+    forgeExerciseStartRef.current = Date.now();
+    return launchFreePractice('production');
+  };
+
   // ── Free Practice: uncapped random drill for a specific skill ──────────
   // Tapping a radar vertex launches this. Does NOT count toward daily goal.
   const launchFreePractice = (skill) => {

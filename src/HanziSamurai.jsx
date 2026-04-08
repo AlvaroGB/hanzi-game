@@ -970,6 +970,7 @@ export default function HanziSamurai() {
   const streakUpdatedRef = useRef(false); // guard: only call updateStreak once per session
   const visionsSessionStartRef = useRef(0); // timestamp when session started (for daily minutes tracking)
   const visionsCardStartRef = useRef(0);  // timestamp when current card was shown
+  const forgeExerciseStartRef = useRef(0); // timestamp when current forge exercise was shown
   const correctStreakRef = useRef(0); // consecutive correct answers for micro-celebration
   const ratingCountRef = useRef(0);
   const [studyResponseMs, setStudyResponseMs] = useState(null); // ms from card shown → flip (for speed indicator)
