@@ -5,7 +5,6 @@ import { computeSkillProfile } from '../utils/srs.js';
 const INSTITUTIONAL_ENABLED = true;
 
 const SKILLS = ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing'];
-const FORGE_SKILLS = new Set(['production']);
 
 const SKILL_HANZI = {
   recall: '记', reading: '读', listening: '听',
@@ -47,7 +46,9 @@ function dataPoints(profile) {
 export default function SkillRadarHome({
   srsMap, studiedWords, fontReady, streak, dailyProgress,
   onSmartTrain, onSkillTrain, onBack, onBrowseVocab,
-  noWords,
+  noWords, goalMinutes = 10,
+  userRole, onTeacherDashboard, onJoinClass,
+  devUser = false,
 }) {
   const [mounted,      setMounted]      = useState(false);
   const [hoveredSkill, setHoveredSkill] = useState(null);
@@ -70,7 +71,6 @@ export default function SkillRadarHome({
 
   const profile  = useMemo(() => computeSkillProfile(srsMap), [srsMap]);
   const locked   = studiedWords < 1;  // unlocks with first word
-  const canForge = studiedWords >= 50;
   const pts      = dataPoints(locked ? {} : profile);
   const polyStr = pts.map(p => `${p.x},${p.y}`).join(' ');
 
@@ -118,32 +118,16 @@ export default function SkillRadarHome({
       <div style={{ width: 'clamp(80px, 12vw, 140px)', height: 1, background: 'rgba(200,140,40,0.2)', margin: '4px auto 4px' }} />
 
 
-      {/* Streak + Daily Progress */}
-      {(streak?.count > 0 || dailyProgress?.minutes > 0) && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 'clamp(10px, 1.5vw, 18px)', flexWrap: 'wrap', justifyContent: 'center' }}>
-          {streak?.count > 0 && (
-            <span style={{
-              background: 'rgba(200,100,30,0.12)',
-              border: '1px solid rgba(200,100,30,0.25)',
-              borderRadius: 999,
-              padding: 'clamp(3px, 0.4vw, 6px) clamp(10px, 1.2vw, 20px)',
-              fontSize: 'clamp(12px, 1.3vw, 16px)',
-              color: '#d4884a',
-              letterSpacing: '0.04em',
-            }}>🔥 {streak.count} {streak.count === 1 ? 'day' : 'days'}</span>
-          )}
-        </div>
-      )}
       {/* Daily minutes progress */}
       {(() => {
-        const GOAL = 10;
+        const GOAL = goalMinutes;
         const mins = dailyProgress?.minutes || 0;
         const pct = Math.min(mins / GOAL, 1);
         const done = mins >= GOAL;
         return (
-          <div style={{ marginBottom: 'clamp(12px, 2vw, 24px)', width: 'clamp(180px, 28vw, 280px)', textAlign: 'center' }}>
-            <div style={{ fontSize: 'clamp(11px, 1.1vw, 13px)', color: done ? '#7dd87d' : 'rgba(200,160,80,0.45)', fontFamily: "'Cinzel', serif", letterSpacing: '0.05em', marginBottom: 5 }}>
-              {done ? `✓ Today's goal reached` : `Today: ${mins} / ${GOAL} min`}
+          <div style={{ marginBottom: 'clamp(6px, 1.5vw, 24px)', width: 'clamp(180px, 28vw, 280px)', textAlign: 'center' }}>
+            <div style={{ fontSize: 'clamp(13px, 1.4vw, 16px)', color: done ? '#7dd87d' : 'rgba(245,220,160,0.92)', fontFamily: "'Cinzel', serif", fontWeight: 400, letterSpacing: '0.06em', marginBottom: 5 }}>
+              {done ? `✓ Today's goal reached` : `Your daily training awaits.`}
             </div>
             <div style={{ height: 3, borderRadius: 99, background: 'rgba(200,160,80,0.1)', overflow: 'hidden' }}>
               <div style={{ height: '100%', width: `${pct * 100}%`, background: done ? '#4ade80' : 'rgba(200,160,80,0.55)', borderRadius: 99, transition: 'width 0.6s ease' }} />
@@ -241,124 +225,120 @@ export default function SkillRadarHome({
                 }}
               />
 
-            {/* Vertex dots */}
-            {pts.map((p, i) => {
-              const skill = SKILLS[i];
-              const hov   = hoveredSkill === skill;
-              return (
-                <circle key={i} cx={p.x} cy={p.y}
-                  r={hov ? 3.5 : 1.5}
-                  fill={hov ? SKILL_COLORS[skill] : '#e8c868'}
-                  style={{
-                    opacity: mounted ? 1 : 0,
-                    transition: `opacity 0.5s ease ${0.5 + i * 0.05}s, fill 0.15s`,
-                  }}
-                />
-              );
-            })}
+              {/* Vertex dots */}
+              {pts.map((p, i) => {
+                const skill = SKILLS[i];
+                const hov   = hoveredSkill === skill;
+                return (
+                  <circle key={i} cx={p.x} cy={p.y}
+                    r={hov ? 3.5 : 1.5}
+                    fill={hov ? SKILL_COLORS[skill] : '#e8c868'}
+                    style={{
+                      opacity: mounted ? 1 : 0,
+                      transition: `opacity 0.5s ease ${0.5 + i * 0.05}s, fill 0.15s`,
+                    }}
+                  />
+                );
+              })}
 
-            {/* ── Interactive skill labels ── */}
-            {SKILLS.map((skill, i) => {
-              const angle    = (360 / 6) * i;
-              const { x, y } = polarToXY(angle, LABEL_R);
-              const val      = locked ? 0 : Math.round((profile[skill] || 0) * 100);
-              const hov      = hoveredSkill === skill;
-              const color    = SKILL_COLORS[skill];
-              const isLockedMsg = lockedMsg === skill;
+              {/* ── Interactive skill labels ── */}
+              {SKILLS.map((skill, i) => {
+                const angle    = (360 / 6) * i;
+                const { x, y } = polarToXY(angle, LABEL_R);
+                const val      = locked ? 0 : Math.round((profile[skill] || 0) * 100);
+                const hov      = hoveredSkill === skill;
+                const color    = SKILL_COLORS[skill];
+                const isLockedMsg = lockedMsg === skill;
 
-              return (
-                <g key={skill}
-                  style={{ cursor: 'pointer' }}
-                  onClick={() => {
-                    if (locked) {
-                      showLockedFeedback(skill);
-                      onSmartTrain(); // routes to discovery when noWords
-                    } else {
-                      onSkillTrain(skill);
-                    }
-                  }}
-                  onPointerEnter={() => !locked && setHoveredSkill(skill)}
-                  onPointerLeave={() => setHoveredSkill(null)}
-                >
-                  {/* Hit area — wider to accommodate full skill names */}
-                  <rect x={x - 46} y={y - 22} width={92} height={60}
-                    fill="transparent" style={{ pointerEvents: 'all' }} />
+                return (
+                  <g key={skill}
+                    style={{ cursor: 'pointer' }}
+                    onClick={() => {
+                      if (locked) {
+                        showLockedFeedback(skill);
+                        onSmartTrain(); // routes to discovery when noWords
+                      } else {
+                        onSkillTrain(skill);
+                      }
+                    }}
+                    onPointerEnter={() => !locked && setHoveredSkill(skill)}
+                    onPointerLeave={() => setHoveredSkill(null)}
+                  >
+                    {/* Hit area — wider to accommodate full skill names */}
+                    <rect x={x - 46} y={y - 22} width={92} height={60}
+                      fill="transparent" style={{ pointerEvents: 'all' }} />
 
-                  {/* Locked-tap feedback bubble */}
-                  {isLockedMsg && (
-                    <rect x={x - 52} y={y - 26} width={104} height={22}
-                      rx={5}
-                      fill="rgba(40,25,10,0.9)"
-                      stroke="rgba(200,160,80,0.3)"
-                      strokeWidth={0.7}
-                    />
-                  )}
-                  {isLockedMsg && (
-                    <text x={x} y={y - 18}
-                      textAnchor="middle" dominantBaseline="auto"
-                      style={{ fontFamily: "'Cinzel', serif", fontSize: 8, fill: 'rgba(200,160,80,0.75)', pointerEvents: 'none', letterSpacing: '0.03em' }}
-                    >Add words first</text>
-                  )}
+                    {/* Locked-tap feedback bubble */}
+                    {isLockedMsg && (
+                      <rect x={x - 52} y={y - 26} width={104} height={22}
+                        rx={5}
+                        fill="rgba(40,25,10,0.9)"
+                        stroke="rgba(200,160,80,0.3)"
+                        strokeWidth={0.7}
+                      />
+                    )}
+                    {isLockedMsg && (
+                      <text x={x} y={y - 18}
+                        textAnchor="middle" dominantBaseline="auto"
+                        style={{ fontFamily: "'Cinzel', serif", fontSize: 8, fill: 'rgba(200,160,80,0.75)', pointerEvents: 'none', letterSpacing: '0.03em' }}
+                      >Add words first</text>
+                    )}
 
-                  {/* Hover bubble — wide enough for "Free Practice" label */}
-                  {hov && !locked && (
-                    <>
+                    {/* Hover highlight */}
+                    {hov && !locked && (
                       <rect x={x - 46} y={y - 28} width={92} height={56}
                         rx={7}
                         fill={`${color}12`}
                         stroke={`${color}50`}
                         strokeWidth={0.8}
                       />
-                      <text x={x} y={y - 20}
-                        textAnchor="middle" dominantBaseline="auto"
-                        style={{ fontFamily: "'Cinzel', serif", fontSize: 7.5, fill: `${color}99`, pointerEvents: 'none', letterSpacing: '0.04em' }}
-                      >Free Practice</text>
-                    </>
-                  )}
+                    )}
 
-                  {/* Hanzi */}
-                  <text x={x} y={y - 5}
-                    textAnchor="middle" dominantBaseline="auto"
-                    style={{
-                      fontFamily: "'Noto Serif SC', serif",
-                      fontSize: hov ? 18 : 16,
-                      fill: color,
-                      opacity: locked ? 0.35 : (hov ? 1 : 0.78),
-                      transition: 'opacity 0.15s',
-                      pointerEvents: 'none',
-                    }}
-                  >{SKILL_HANZI[skill]}</text>
+                    {/* Hanzi */}
+                    <text x={x} y={y - 5}
+                      textAnchor="middle" dominantBaseline="auto"
+                      style={{
+                        fontFamily: "'Noto Serif SC', serif",
+                        fontSize: hov ? 18 : 16,
+                        fill: color,
+                        opacity: locked ? 0.35 : (hov ? 1 : 0.78),
+                        transition: 'opacity 0.15s',
+                        pointerEvents: 'none',
+                      }}
+                    >{SKILL_HANZI[skill]}</text>
 
-                  {/* Skill name */}
-                  <text x={x} y={y + 8}
-                    textAnchor="middle" dominantBaseline="auto"
-                    style={{
-                      fontFamily: "'Cinzel', serif",
-                      fontSize: 9.5,
-                      fill: hov ? 'rgba(232,200,104,0.95)' : 'rgba(200,160,80,0.5)',
-                      opacity: locked ? 0.4 : 1,
-                      letterSpacing: '0.04em',
-                      textTransform: 'uppercase',
-                      transition: 'fill 0.15s',
-                      pointerEvents: 'none',
-                    }}
-                  >{skill}</text>
+                    {/* Skill name */}
+                    <text x={x} y={y + 8}
+                      textAnchor="middle" dominantBaseline="auto"
+                      style={{
+                        fontFamily: "'Cinzel', serif",
+                        fontSize: 9.5,
+                        fill: hov ? 'rgba(245,220,160,1)' : 'rgba(245,220,160,0.88)',
+                        opacity: locked ? 0.5 : 1,
+                        fontWeight: 'bold',
+                        letterSpacing: '0.08em',
+                        textTransform: 'uppercase',
+                        transition: 'fill 0.15s',
+                        pointerEvents: 'none',
+                      }}
+                    >{skill}</text>
 
-                  {/* Percentage — show lock icon when no words */}
-                  <text x={x} y={y + 19}
-                    textAnchor="middle" dominantBaseline="auto"
-                    style={{
-                      fontFamily: "'Cinzel', serif",
-                      fontSize: hov ? 11 : 10,
-                      fill: locked ? 'rgba(140,110,60,0.35)' : (hov ? color : 'rgba(232,200,104,0.65)'),
-                      transition: 'fill 0.15s',
-                      pointerEvents: 'none',
-                    }}
-                  >{locked ? '—' : `${val}%`}</text>
-                </g>
-              );
-            })}
-          </svg>
+                    {/* Percentage — show lock icon when no words */}
+                    <text x={x} y={y + 19}
+                      textAnchor="middle" dominantBaseline="auto"
+                      style={{
+                        fontFamily: "'Cinzel', serif",
+                        fontSize: hov ? 11 : 10,
+                        fill: locked ? 'rgba(140,110,60,0.5)' : (hov ? color : 'rgba(245,220,160,0.88)'),
+                        fontVariantNumeric: 'tabular-nums',
+                        transition: 'fill 0.15s',
+                        pointerEvents: 'none',
+                      }}
+                    >{locked ? '—' : `${val}%`}</text>
+                  </g>
+                );
+              })}
+            </svg>
           )}
         </div>
 
@@ -399,7 +379,7 @@ export default function SkillRadarHome({
               <>
                 <span style={{ fontSize: '1.15em' }}>🔍</span>{' '}
                 Discover Words
-                <div style={{ fontSize: 'clamp(11px, 1.1vw, 14px)', color: 'rgba(200,160,80,0.55)', marginTop: 5, letterSpacing: '0.03em', fontFamily: "'Cinzel', serif" }}>
+                <div style={{ fontSize: 'clamp(11px, 1.1vw, 14px)', color: 'rgba(245,220,160,0.90)', fontWeight: 400, marginTop: 5, letterSpacing: '0.04em', fontFamily: "'Cinzel', serif" }}>
                   Start here — learn your first words
                 </div>
               </>
@@ -407,34 +387,16 @@ export default function SkillRadarHome({
               <>
                 <span style={{ fontSize: '1.15em' }}>⚡</span>{' '}
                 Smart Train
-                {profile.weakestSkill && (
-                  <div style={{ fontSize: 'clamp(11px, 1.1vw, 14px)', color: 'rgba(200,160,80,0.55)', marginTop: 5, letterSpacing: '0.03em', fontFamily: "'Cinzel', serif" }}>
-                    {FORGE_SKILLS.has(profile.weakestSkill)
-                      ? `Focus: ${profile.weakestSkill} · sentence drills`
-                      : `Focus: ${profile.weakestSkill}`
-                    }
+                {focusSkills.length === 2 && (
+                  <div style={{ fontSize: 'clamp(11px, 1.1vw, 14px)', color: 'rgba(245,220,160,0.90)', fontWeight: 400, marginTop: 5, letterSpacing: '0.04em', fontFamily: "'Cinzel', serif" }}>
+                    {`Focus: ${focusSkills[0][0].toUpperCase() + focusSkills[0].slice(1)} · ${focusSkills[1][0].toUpperCase() + focusSkills[1].slice(1)}`}
                   </div>
                 )}
               </>
             )}
           </button>
 
-          {/* Next milestone */}
-          {!locked && !canForge && (
-            <p style={{
-              fontSize: 'clamp(11px, 1.05vw, 13px)',
-              color: 'rgba(200,160,80,0.38)',
-              fontFamily: "'Cinzel', serif",
-              letterSpacing: '0.03em',
-              margin: '0 0 clamp(10px, 1.4vw, 18px)',
-              lineHeight: 1.5,
-              textAlign: 'center',
-            }}>
-              {50 - studiedWords} more word{50 - studiedWords === 1 ? '' : 's'} to unlock sentence drills
-            </p>
-          )}
-
-          {/* Hint */}
+          {/* Radar hint */}
           {!locked && (
             <p style={{
               fontSize: 'clamp(10px, 1vw, 12px)',
@@ -446,7 +408,7 @@ export default function SkillRadarHome({
               textAlign: 'center',
               lineHeight: 1.5,
             }}>
-              Tap a skill on the chart<br />for free unlimited practice.
+              or tap a skill on the chart to focus there
             </p>
           )}
 
