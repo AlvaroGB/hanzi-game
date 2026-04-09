@@ -883,8 +883,17 @@ export const selectStudyCardsMulti = (allVocab, srsMap, count = 45, preferredSki
   const { studied, unseenByHsk } = _getSrsIndex(allVocab, srsMap);
 
   // ── Cold start: no words studied yet → seed first session with HSK 1 words ──
+  // Priority: hand-picked essential beginner words first, then by character count
   if (studied.length === 0) {
-    const hsk1 = unseenByHsk.get(1) || unseenByHsk.get(0) || [];
+    const _beginnerPriority = new Set(['我','你','好','是','不','他','她','一','二','三','大','小','人','吃','喝','看','有','没','这','那','谢谢','再见']);
+    const hsk1 = (unseenByHsk.get(1) || unseenByHsk.get(0) || [])
+      .slice() // don't mutate cached array
+      .sort((a, b) => {
+        const aPri = _beginnerPriority.has(a.hanzi) ? 0 : 1;
+        const bPri = _beginnerPriority.has(b.hanzi) ? 0 : 1;
+        if (aPri !== bPri) return aPri - bPri;
+        return a.hanzi.length - b.hanzi.length;
+      });
     const seed = hsk1.slice(0, Math.min(10, count));
     if (seed.length === 0) return { cards: [], recommendedMode: 'activeRecall', skillBreakdown: { recall: 0, reading: 0, listening: 0 }, batches: [] };
     // Build a simple activeRecall batch — the new-word intro overlay will introduce each word

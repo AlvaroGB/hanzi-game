@@ -7,6 +7,11 @@ import { auth, saveToCloud, deleteCloudSave } from '../firebase';
 export const SAVE_KEY = 'hanziSamurai_save';
 export const SAVE_VERSION = 7;
 
+// Guard: prevents saveGame from writing to Firestore while cloud data is loading.
+// Set true before loadFromCloud, cleared when load completes/fails.
+let _cloudLoadInProgress = false;
+export const setCloudLoadInProgress = (v) => { _cloudLoadInProgress = v; };
+
 export const defaultStats = () => ({
   gamesPlayed: 0,
   timePlayed: 0,
@@ -26,8 +31,8 @@ export const saveGame = (srsMap, stats, hskLevels) => {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) {
     window.dispatchEvent(new CustomEvent('save-error', { detail: 'localStorage full' }));
   }
-  // Cloud save (non-blocking)
-  if (auth.currentUser) {
+  // Cloud save (non-blocking) — skip if cloud load is in progress to avoid overwriting
+  if (auth.currentUser && !_cloudLoadInProgress) {
     saveToCloud(auth.currentUser.uid, data).catch(e => {
       console.warn('Cloud save failed:', e);
       window.dispatchEvent(new CustomEvent('cloud-save-error'));
