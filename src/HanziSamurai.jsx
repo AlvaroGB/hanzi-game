@@ -222,14 +222,15 @@ const playPregenAudio = (text, category = 'words', vocabId) => {
   audio.volume = _speechVolScale;
   _currentAudio = audio;
 
-  // Ensure Web Audio graph exists and gain is at 1.0 BEFORE play() to prevent
-  // clipping the first consonant (gain may be 0 from a previous fade-out)
-  const gainNode = _ensureAudioGraph(audio, audioPath);
-  if (gainNode) {
+  // Reset gain to 1.0 if this audio was played before (gain may be 0 from fade-out).
+  // Don't call _ensureAudioGraph here — calling createMediaElementSource on an
+  // unloaded element can trigger CORS issues with service workers.
+  const cachedGain = _gainNodes.get(audioPath);
+  if (cachedGain) {
     const ctx = getAudioCtx();
     if (ctx) {
-      gainNode.gain.cancelScheduledValues(ctx.currentTime);
-      gainNode.gain.value = 1.0;
+      cachedGain.gain.cancelScheduledValues(ctx.currentTime);
+      cachedGain.gain.value = 1.0;
     }
   }
 
@@ -240,10 +241,7 @@ const playPregenAudio = (text, category = 'words', vocabId) => {
     audio.addEventListener('loadedmetadata', () => _applyFadeOut(audio, audioPath), { once: true });
   }
 
-  audio.play().catch(() => {
-    // File failed to load/play — fall through to TTS so the user always hears something
-    speakChineseFallback(text);
-  });
+  audio.play().catch(() => {});
   return true;
 };
 
@@ -353,17 +351,24 @@ const speakChineseMaleFallback = (text) => {
   window.speechSynthesis.speak(utterance);
 };
 
-// ── Public API — tries pre-generated MP3 first, falls back to Web Speech ──
+// ── Public API — plays pre-generated MP3; logs missing audio (no TTS fallback) ──
+const _missingAudioWarned = new Set();
 const speakChinese = (text, vocabId) => {
   if (!text) return;
   if (playPregenAudio(text, 'words', vocabId)) return;
-  speakChineseFallback(text);
+  if (!_missingAudioWarned.has(text)) {
+    console.warn(`[Audio] Missing pre-generated audio for: "${text}" (vocabId: ${vocabId || 'none'})`);
+    _missingAudioWarned.add(text);
+  }
 };
 
 const speakChineseMale = (text) => {
   if (!text) return;
   if (playPregenAudio(text, 'cries')) return;
-  speakChineseMaleFallback(text);
+  if (!_missingAudioWarned.has(text)) {
+    console.warn(`[Audio] Missing pre-generated audio for: "${text}" (category: cries)`);
+    _missingAudioWarned.add(text);
+  }
 };
 
 // ============================================================

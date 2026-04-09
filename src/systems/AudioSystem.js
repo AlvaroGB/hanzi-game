@@ -185,14 +185,15 @@ const playPregenAudio = (text, category = 'words', vocabId) => {
   audio.volume = _speechVolScale;
   _currentAudio = audio;
 
-  // Ensure Web Audio graph exists and gain is at 1.0 BEFORE play() to prevent
-  // clipping the first consonant (gain may be 0 from a previous fade-out)
-  const gainNode = _ensureAudioGraph(audio, audioPath);
-  if (gainNode) {
+  // Reset gain to 1.0 if this audio was played before (gain may be 0 from fade-out).
+  // Don't call _ensureAudioGraph here — calling createMediaElementSource on an
+  // unloaded element can trigger CORS issues with service workers.
+  const cachedGain = _gainNodes.get(audioPath);
+  if (cachedGain) {
     const ctx = getAudioCtx();
     if (ctx) {
-      gainNode.gain.cancelScheduledValues(ctx.currentTime);
-      gainNode.gain.value = 1.0;
+      cachedGain.gain.cancelScheduledValues(ctx.currentTime);
+      cachedGain.gain.value = 1.0;
     }
   }
 
@@ -673,11 +674,11 @@ const AudioSystem = {
     musicEngine.stop();
   },
 
-  /** Speak Chinese text (female voice). Tries pre-generated MP3, falls back to Web Speech. */
+  /** Speak Chinese text (female voice). Plays pre-generated MP3; no TTS fallback. */
   speak(text, vocabId) {
     if (!text) return;
     if (playPregenAudio(text, 'words', vocabId)) return;
-    speakChineseFallback(text);
+    console.warn(`[Audio] Missing pre-generated audio for: "${text}" (vocabId: ${vocabId || 'none'})`);
   },
 
   /** Preload audio for a list of vocab items. */
