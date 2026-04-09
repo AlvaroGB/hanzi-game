@@ -341,7 +341,6 @@ export default function MainMenu({
       const mockSave = {
         version: 7, stageNum: 5, srsMap: mockSrsMap, stats: mockStats,
         sentenceStats: { attempted: 24, correct: 18, streak: 3 },
-        chatStats: { messagesExchanged: 0, sessionsStarted: 0 },
         grammarMap: {}, encounteredDialogues: [], hskLevels: null,
         timestamp: now, _devState: true,
       };

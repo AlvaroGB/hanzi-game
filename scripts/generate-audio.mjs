@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * generate-audio.mjs — Batch-generate Chinese pronunciation audio via ElevenLabs TTS.
+ * generate-audio.mjs — Batch-generate recorded Chinese pronunciation assets via ElevenLabs.
  *
  * Usage:
  *   ELEVENLABS_API_KEY=xxx node scripts/generate-audio.mjs [options]
@@ -17,12 +17,13 @@
  *   --fix w1,w2,..       Regenerate specific words (comma-separated hanzi) with next voice rotation
  *   --fix-cries c1,c2,.. Regenerate specific battle cries with next voice rotation
  *   --fix-readings       Regenerate all multi-reading disambiguation audio
+ *   --fix-reading-ids    Regenerate specific multi-reading IDs (comma-separated)
  */
 
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs';
 import { createHash } from 'crypto';
 import { resolve, dirname } from 'path';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
@@ -34,21 +35,20 @@ const MODEL_ID = 'eleven_v3';
 const OUTPUT_FORMAT = 'mp3_44100_128';
 const DELAY_MS = 350; // delay between requests to avoid rate limits
 
-// ── Default voice pools (native Mandarin Chinese speakers) ──
-// Curated mix of male + female Chinese voices for natural variety
+// ── Default voice pools (whitelisted production voices only) ──
 const DEFAULT_VOCAB_VOICES = [
   '2I36mEahS1u7ZnTKUoaB', // Lao Dao — Beijing standard Mandarin male, broadcast-quality
-  '9DMBSOAnMDPiFAsz1ZGK', // Xiaoxi — Chinese-American female, friendly and clear
-  'YxbjaPemDJV2xlfvkiIG', // Yun — elegant Chinese female, sweet and gentle
   'pTOe8BQRdydOEIgv0wFL', // LiuPing — native Mandarin female, professional and clear
-  'DowyQ68vDpgFYdWVGjc3', // Jason Chen — deep magnetic Chinese male
+  'WkcRFJo38X9XEP8kGExm', // Vincent — brisk, mature male
+  '5qr5FEpvZGzmVOPBS55W', // Zi Yue — warm, professional female
+  'hZTuv9Zqrq4yHYrEmF1r', // Adam Li — deep, calm male
 ];
 
 // Deep, commanding Chinese male voices for battle cries
 const DEFAULT_BATTLE_VOICES = [
-  'DowyQ68vDpgFYdWVGjc3', // Jason Chen — deep, magnetic male
   '2I36mEahS1u7ZnTKUoaB', // Lao Dao — Beijing anchor male
-  'pU9NaAwkoR3v0Mrg3uKz', // Haoran — deep, calm and steady male
+  'WkcRFJo38X9XEP8kGExm', // Vincent — brisk, mature male
+  'hZTuv9Zqrq4yHYrEmF1r', // Adam Li — deep, calm male
 ];
 
 // Parse CLI args
@@ -63,6 +63,7 @@ const testLimit = flagVal('--test') ? parseInt(flagVal('--test'), 10) : 0;
 const fixWords = flagVal('--fix') ? flagVal('--fix').split(',').map(s => s.trim()) : [];
 const fixCries = flagVal('--fix-cries') ? flagVal('--fix-cries').split(',').map(s => s.trim()) : [];
 const fixReadings = args.includes('--fix-readings');
+const fixReadingIds = flagVal('--fix-reading-ids') ? flagVal('--fix-reading-ids').split(',').map(s => s.trim()) : [];
 
 // Voice configuration
 const vocabVoices = flagVal('--voices')
@@ -182,22 +183,10 @@ function loadVocabWords() {
   return vocab.map(v => v.hanzi);
 }
 
-function loadBattleCries() {
-  const jsxPath = resolve(ROOT, 'src/HanziSamurai.jsx');
-  const source = readFileSync(jsxPath, 'utf-8');
-
-  const dialogueSection = source.slice(
-    source.indexOf('const ENEMY_DIALOGUES = ['),
-    source.indexOf('];', source.indexOf('const ENEMY_DIALOGUES = [')) + 2
-  );
-
-  const cries = [];
-  const re = /hanzi:\s*'([^']+)'/g;
-  let m;
-  while ((m = re.exec(dialogueSection)) !== null) {
-    cries.push(m[1]);
-  }
-  return cries;
+async function loadBattleCries() {
+  const moduleUrl = pathToFileURL(resolve(ROOT, 'src/constants/enemyDialogues.js')).href;
+  const { default: enemyDialogues } = await import(moduleUrl);
+  return enemyDialogues.map(d => d.hanzi).filter(Boolean);
 }
 
 // ── TTS Generation ──────────────────────────────────────────
@@ -223,11 +212,10 @@ async function generateAudio(text, voiceId, voiceSettings, outputPath) {
 // Voice name lookup for logging
 const VOICE_NAMES = {
   '2I36mEahS1u7ZnTKUoaB': 'Lao Dao',
-  '9DMBSOAnMDPiFAsz1ZGK': 'Xiaoxi',
-  'YxbjaPemDJV2xlfvkiIG': 'Yun',
   'pTOe8BQRdydOEIgv0wFL': 'LiuPing',
-  'DowyQ68vDpgFYdWVGjc3': 'Jason Chen',
-  'pU9NaAwkoR3v0Mrg3uKz': 'Haoran',
+  'WkcRFJo38X9XEP8kGExm': 'Vincent',
+  '5qr5FEpvZGzmVOPBS55W': 'Zi Yue',
+  'hZTuv9Zqrq4yHYrEmF1r': 'Adam Li',
 };
 const voiceName = (id) => VOICE_NAMES[id] || id.slice(0, 8);
 
@@ -313,7 +301,7 @@ async function main() {
   }
 
   // ── Fix-readings mode: regenerate multi-reading disambiguation audio ──
-  if (fixReadings) {
+  if (fixReadings || fixReadingIds.length > 0) {
     const wordsDir = resolve(ROOT, 'public/audio/words');
     mkdirSync(wordsDir, { recursive: true });
     const vocabSettings = { stability: 1.0, similarity_boost: 0.8, style: 0.3, speed: 0.9 };
@@ -326,7 +314,9 @@ async function main() {
       } catch (_) {}
     }
 
-    const entries = Object.entries(READING_OVERRIDES);
+    const entries = fixReadingIds.length > 0
+      ? fixReadingIds.map(id => [id, READING_OVERRIDES[id]]).filter(([, override]) => !!override)
+      : Object.entries(READING_OVERRIDES);
     console.log(`\nFix-readings mode: regenerating ${entries.length} disambiguation audio(s)...\n`);
     let ok = 0, fail = 0;
     for (let i = 0; i < entries.length; i++) {
@@ -376,7 +366,7 @@ async function main() {
 
   // Load data
   const vocabWords = wordsOnly || !criesOnly ? loadVocabWords() : [];
-  const battleCries = criesOnly || !wordsOnly ? loadBattleCries() : [];
+  const battleCries = criesOnly || !wordsOnly ? await loadBattleCries() : [];
 
   // Deduplicate
   const uniqueWords = [...new Set(vocabWords)];

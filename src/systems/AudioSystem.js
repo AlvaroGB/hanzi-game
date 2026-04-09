@@ -1,5 +1,5 @@
 // src/systems/AudioSystem.js
-// Standalone audio module — AudioContext, SFX, Music, TTS, Ambient
+// Standalone audio module — AudioContext, SFX, Music, recorded speech, Ambient
 // Extracted from HanziSamurai.jsx (Phase 2 refactor)
 
 // ── Music assets ──
@@ -92,7 +92,7 @@ const MUSIC_TRACKS = {
 
 const STATE_TO_POOL = {
   menu: 'menu', hskSelect: 'menu', intro: 'menu', skillSelect: 'menu',
-  review: 'menu', vocabulary: 'menu', stats: 'menu', voiceChat: 'menu', forgeSpiceSelect: 'menu', visions: 'menu',
+  review: 'menu', vocabulary: 'menu', stats: 'menu', forgeSpiceSelect: 'menu', visions: 'menu',
   playing: 'gameplay',
   gameover: 'gameover',
 };
@@ -109,7 +109,6 @@ const STATE_TO_AMBIENT = {
   hskSelect:   [{ track: 'wind', gain: 0.08 }],
   playing:     [{ track: 'wind', gain: 0.08 }, { track: 'birds', gain: 0.05 }],
   gameover:    [{ track: 'wind', gain: 0.12 }],
-  voiceChat:   [{ track: 'wind', gain: 0.04 }],
 };
 
 const NIGHT_AMBIENT = [{ track: 'wind', gain: 0.06 }, { track: 'night', gain: 0.10 }];
@@ -123,17 +122,18 @@ const AUDIO_CACHE_MAX = 50;
 const AUDIO_BASE = '/audio/';
 let _currentAudio = null;
 let _speechVolScale = 1.0;
+const _missingRecordingWarnings = new Set();
 
 const loadAudioManifest = async () => {
   try {
     const resp = await fetch('/audio/manifest.json');
     if (resp.ok) _audioManifest = await resp.json();
-  } catch (_) { /* manifest not available — will use Web Speech fallback */ }
+  } catch (_) { /* manifest not available */ }
 };
 if (typeof window !== 'undefined') loadAudioManifest();
 
-const playPregenAudio = (text, category = 'words', vocabId) => {
-  if (!_audioManifest) return false;
+const playPregenAudio = (text, category = 'words', vocabId, options = {}) => {
+  if (!_audioManifest) return null;
 
   // Check readings section first for multi-reading disambiguation (keyed by vocab id)
   let audioPath = null;
@@ -150,13 +150,12 @@ const playPregenAudio = (text, category = 'words', vocabId) => {
       }
     }
   }
-  if (!audioPath) return false;
+  if (!audioPath) return null;
 
   if (_currentAudio) {
     _currentAudio.pause();
     _currentAudio.currentTime = 0;
   }
-  if (window.speechSynthesis) window.speechSynthesis.cancel();
 
   let audio = _audioCache.get(audioPath);
   if (!audio) {
@@ -170,100 +169,25 @@ const playPregenAudio = (text, category = 'words', vocabId) => {
   }
 
   audio.currentTime = 0;
-  audio.volume = _speechVolScale;
+  audio.volume = options.volume ?? _speechVolScale;
+  audio.playbackRate = options.playbackRate ?? 1.0;
+  audio.onended = typeof options.onended === 'function' ? options.onended : null;
+  audio.onerror = typeof options.onerror === 'function' ? options.onerror : null;
   _currentAudio = audio;
   audio.play().catch(() => {});
-  return true;
+  return audio;
 };
 
-// ── Web Speech API fallback ──
-let _chineseVoicePool = [];
-let _voicePoolReady = false;
-let _voiceRotationIdx = 0;
-
-const buildChineseVoicePool = () => {
-  const voices = window.speechSynthesis.getVoices();
-  const chinese = voices.filter(v => v.lang.startsWith('zh') && v.lang.includes('CN'));
-  if (chinese.length === 0) {
-    const anyChinese = voices.filter(v => v.lang.startsWith('zh'));
-    if (anyChinese.length > 0) { _chineseVoicePool = anyChinese; return; }
-    return;
+const warnMissingRecording = (category, text, vocabId) => {
+  const key = `${category}:${vocabId || text}`;
+  if (_missingRecordingWarnings.has(key)) return;
+  _missingRecordingWarnings.add(key);
+  console.warn(`[AudioSystem] Missing recorded audio for ${category}: ${vocabId || text}`);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('audio-missing-recording', {
+      detail: { category, text, vocabId: vocabId || null },
+    }));
   }
-
-  const naturalKeywords = ['natural', 'premium', 'enhanced', 'neural', 'online'];
-  const preferredNames = ['tingting', 'lili', 'meijia', 'sinji', 'tian-tian', 'yue'];
-
-  const scored = chinese.map(v => {
-    const nameLower = v.name.toLowerCase();
-    let score = 0;
-    if (naturalKeywords.some(k => nameLower.includes(k))) score += 100;
-    if (preferredNames.some(k => nameLower.includes(k))) score += 50;
-    if (!nameLower.includes('google')) score += 20;
-    if (!v.localService) score += 5;
-    return { voice: v, score };
-  });
-
-  scored.sort((a, b) => b.score - a.score);
-  _chineseVoicePool = scored.map(s => s.voice);
-};
-
-if (typeof window !== 'undefined' && window.speechSynthesis) {
-  const cacheVoices = () => {
-    buildChineseVoicePool();
-    _voicePoolReady = true;
-  };
-  window.speechSynthesis.addEventListener?.('voiceschanged', cacheVoices);
-  cacheVoices();
-}
-
-const speakChineseFallback = (text) => {
-  if (!window.speechSynthesis) return;
-  window.speechSynthesis.cancel();
-
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = 'zh-CN';
-  utterance.rate = 0.9;
-  utterance.volume = _speechVolScale;
-
-  if (!_voicePoolReady) { buildChineseVoicePool(); _voicePoolReady = true; }
-
-  if (_chineseVoicePool.length > 0) {
-    const voice = _chineseVoicePool[_voiceRotationIdx % _chineseVoicePool.length];
-    utterance.voice = voice;
-    utterance.pitch = 0.95 + (_voiceRotationIdx % 3) * 0.05;
-    _voiceRotationIdx++;
-  } else {
-    utterance.pitch = 1.05;
-  }
-
-  window.speechSynthesis.speak(utterance);
-};
-
-const speakChineseMaleFallback = (text) => {
-  if (!window.speechSynthesis) return;
-  window.speechSynthesis.cancel();
-
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = 'zh-CN';
-  utterance.rate = 0.75;
-  utterance.pitch = 0.6;
-  utterance.volume = _speechVolScale;
-
-  if (!_voicePoolReady) { buildChineseVoicePool(); _voicePoolReady = true; }
-
-  if (_chineseVoicePool.length > 0) {
-    const maleKeywords = ['male', 'man', 'yun', 'kangkang', 'zhiyu', 'yunyang', 'yunxi', 'yunze'];
-    const maleVoice = _chineseVoicePool.find(v =>
-      maleKeywords.some(k => v.name.toLowerCase().includes(k))
-    );
-    utterance.voice = maleVoice || _chineseVoicePool[_chineseVoicePool.length - 1];
-    utterance.pitch = 0.55 + Math.random() * 0.15;
-    utterance.rate = 0.7 + Math.random() * 0.15;
-  } else {
-    utterance.pitch = 0.6;
-  }
-
-  window.speechSynthesis.speak(utterance);
 };
 
 // ============================================================
@@ -668,18 +592,29 @@ const AudioSystem = {
     musicEngine.stop();
   },
 
-  /** Speak Chinese text (female voice). Tries pre-generated MP3, falls back to Web Speech. */
-  speak(text, vocabId) {
-    if (!text) return;
-    if (playPregenAudio(text, 'words', vocabId)) return;
-    speakChineseFallback(text);
+  /** Stop any active recorded pronunciation playback. */
+  stopSpeech() {
+    if (_currentAudio) {
+      _currentAudio.pause();
+      _currentAudio.currentTime = 0;
+      _currentAudio = null;
+    }
   },
 
-  /** Speak Chinese text with a male voice (enemy dialogue / battle cries). */
-  speakMale(text) {
+  /** Play recorded Chinese audio when available. Returns the audio element or null. */
+  speak(text, vocabId, options = {}) {
     if (!text) return;
-    if (playPregenAudio(text, 'cries')) return;
-    speakChineseMaleFallback(text);
+    const audio = playPregenAudio(text, 'words', vocabId, options);
+    if (!audio) warnMissingRecording('words', text, vocabId);
+    return audio;
+  },
+
+  /** Play recorded battle-cry audio when available. Returns the audio element or null. */
+  speakMale(text, options = {}) {
+    if (!text) return;
+    const audio = playPregenAudio(text, 'cries', null, options);
+    if (!audio) warnMissingRecording('cries', text, null);
+    return audio;
   },
 
   /** Preload audio for a list of vocab items. Call at stage start or review open. */

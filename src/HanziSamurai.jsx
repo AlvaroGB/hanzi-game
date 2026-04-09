@@ -40,31 +40,7 @@ import { findWordIndex, highlightWordInSentence } from './utils/highlightWord.js
 import { SAVE_KEY, SAVE_VERSION, defaultStats, saveGame, loadGame, clearSave } from './utils/saveLoad.js';
 import { updateStreak, addDailyMinutes, DAILY_GOAL_MINUTES, getStreak, getDailyProgress } from './utils/streak.js';
 import { HEIGHTMAP_STEP, generateHeightmap, getGroundY, seededRandom, generateStage } from './utils/stageGeneration.js';
-// Music assets — imported as Vite assets so they are bundled into dist/assets/
-// and cannot be lost from the working tree. Vite returns hashed URLs at build time.
-import musicMenuStudy from './assets/music/menu-study.mp3';
-import musicGameplay from './assets/music/gameplay.mp3';
-import musicGameover from './assets/music/gameover.mp3';
-// SFX assets — pre-generated via ElevenLabs Sound Effects API
-import sfxJump from './assets/sfx/jump.mp3';
-import sfxCollect from './assets/sfx/collect.mp3';
-import sfxHit from './assets/sfx/hit.mp3';
-import sfxVictory from './assets/sfx/victory.mp3';
-import sfxDamage from './assets/sfx/damage.mp3';
-import sfxGameover from './assets/sfx/gameover.mp3';
-import sfxSkillFire from './assets/sfx/skill_fire.mp3';
-import sfxSkillIce from './assets/sfx/skill_ice.mp3';
-import sfxSkillLightning from './assets/sfx/skill_lightning.mp3';
-import sfxSkillStone from './assets/sfx/skill_stone.mp3';
-import sfxShieldBreak from './assets/sfx/shield_break.mp3';
-import sfxShieldDeflect from './assets/sfx/shield_deflect.mp3';
-import sfxEnemyAttack from './assets/sfx/enemy_attack.mp3';
-import sfxKunaiThrow from './assets/sfx/kunai_throw.mp3';
-import sfxHeal from './assets/sfx/heal.mp3';
-// Ambient environmental loops — subtle background atmosphere
-import ambientWind from './assets/ambient/wind.mp3';
-import ambientBirds from './assets/ambient/birds.mp3';
-import ambientNight from './assets/ambient/night.mp3';
+import AudioSystem from './systems/AudioSystem.js';
 
 // Mutable canvas width (adapts on resize)
 let W = _isMobileInit ? Math.round(H * _screenAR) : BASE_W;
@@ -658,641 +634,12 @@ const tryFullscreen = () => {
 };
 
 // ============================================================
-// AUDIO — single pooled AudioContext
+// AUDIO — delegated to shared AudioSystem singleton
 // ============================================================
-let _audioCtx = null;
-const getAudioCtx = () => {
-  if (!_audioCtx) {
-    try { _audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
-  }
-  if (_audioCtx && _audioCtx.state === 'suspended') _audioCtx.resume().catch(() => {});
-  return _audioCtx;
-};
-
-// ── SFX buffer system — pre-generated MP3s decoded into AudioBuffers ──
-const SFX_URLS = {
-  jump: sfxJump, collect: sfxCollect, hit: sfxHit, victory: sfxVictory,
-  damage: sfxDamage, gameover: sfxGameover, skill_fire: sfxSkillFire,
-  skill_ice: sfxSkillIce, skill_lightning: sfxSkillLightning,
-  skill_stone: sfxSkillStone, shield_break: sfxShieldBreak,
-  shield_deflect: sfxShieldDeflect, enemy_attack: sfxEnemyAttack,
-  kunai_throw: sfxKunaiThrow, heal: sfxHeal,
-};
-const _sfxBuffers = new Map(); // name → AudioBuffer
-let _sfxLoaded = false;
-
-const loadSfxBuffers = async () => {
-  if (_sfxLoaded) return;
-  _sfxLoaded = true;
-  const ctx = getAudioCtx();
-  if (!ctx) return;
-  const entries = Object.entries(SFX_URLS);
-  const results = await Promise.allSettled(entries.map(async ([name, url]) => {
-    const resp = await fetch(url);
-    const arrayBuf = await resp.arrayBuffer();
-    const audioBuf = await ctx.decodeAudioData(arrayBuf);
-    _sfxBuffers.set(name, audioBuf);
-  }));
-  const ok = results.filter(r => r.status === 'fulfilled').length;
-  if (ok < entries.length) console.warn(`SFX: loaded ${ok}/${entries.length} buffers`);
-};
-
-const playSound = (t) => {
-  // scroll_collect reuses collect
-  const name = t === 'scroll_collect' ? 'collect' : t;
-  const ctx = getAudioCtx();
-  if (!ctx) return;
-  const buf = _sfxBuffers.get(name);
-  if (!buf) return; // buffer not loaded yet — skip silently
-  try {
-    const source = ctx.createBufferSource();
-    source.buffer = buf;
-    const sfxDest = musicEngine.initialized ? musicEngine.getSfxGain() : ctx.destination;
-    source.connect(sfxDest);
-    source.start(0);
-  } catch (_) {}
-};
-
-// ============================================================
-// CHINESE SPEECH — Pre-generated MP3 (ElevenLabs) with Web Speech API fallback
-// ============================================================
-
-// ── Audio manifest & cache for pre-generated MP3 files ──
-let _audioManifest = null;
-const _audioCache = new Map(); // LRU cache of HTMLAudioElement instances
-const AUDIO_CACHE_MAX = 50;
-const AUDIO_BASE = '/audio/';
-let _currentAudio = null; // track currently playing audio for cancel
-let _speechVolScale = 1.0; // synced from component's sfxVolume state
-
-const loadAudioManifest = async () => {
-  try {
-    const resp = await fetch('/audio/manifest.json');
-    if (resp.ok) _audioManifest = await resp.json();
-  } catch (_) { /* manifest not available — will use Web Speech fallback */ }
-};
-if (typeof window !== 'undefined') loadAudioManifest();
-
-const playPregenAudio = (text, category = 'words', vocabId) => {
-  if (!_audioManifest) return false;
-
-  // Check readings section first for multi-reading disambiguation (keyed by vocab id)
-  let audioPath = null;
-  if (vocabId && _audioManifest.readings?.[vocabId]) {
-    audioPath = AUDIO_BASE + _audioManifest.readings[vocabId];
-  }
-
-  if (!audioPath) {
-    const cats = category === 'cries' ? ['cries'] : ['words', 'sentences'];
-    for (const cat of cats) {
-      if (_audioManifest[cat]?.[text]) {
-        audioPath = AUDIO_BASE + _audioManifest[cat][text];
-        break;
-      }
-    }
-  }
-  if (!audioPath) return false;
-
-  // Stop any currently playing audio
-  if (_currentAudio) {
-    _currentAudio.pause();
-    _currentAudio.currentTime = 0;
-  }
-  // Also cancel any Web Speech that might be playing
-  if (window.speechSynthesis) window.speechSynthesis.cancel();
-
-  // Get or create Audio element (LRU cache)
-  let audio = _audioCache.get(audioPath);
-  if (!audio) {
-    audio = new Audio(audioPath);
-    audio.preload = 'auto';
-    // LRU eviction
-    if (_audioCache.size >= AUDIO_CACHE_MAX) {
-      const oldest = _audioCache.keys().next().value;
-      _audioCache.delete(oldest);
-    }
-    _audioCache.set(audioPath, audio);
-  }
-
-  audio.currentTime = 0;
-  audio.volume = _speechVolScale;
-  _currentAudio = audio;
-  audio.play().catch(() => {
-    // File failed to load/play — fall through to TTS so the user always hears something
-    speakChineseFallback(text);
-  });
-  return true;
-};
-
-// Preload audio for a list of vocab items (called at stage start / review open)
-const preloadStageAudio = (vocabList) => {
-  if (!_audioManifest) return;
-  for (const v of vocabList) {
-    const hanzi = typeof v === 'string' ? v : v.hanzi;
-    const id = typeof v === 'string' ? null : v.id;
-    // Preload reading-specific audio if available
-    const readingPath = id && _audioManifest.readings?.[id];
-    const path = readingPath || _audioManifest.words?.[hanzi];
-    if (path && !_audioCache.has(AUDIO_BASE + path)) {
-      const a = new Audio(AUDIO_BASE + path);
-      a.preload = 'auto';
-    }
-  }
-};
-
-// ── Web Speech API fallback (used when no pre-generated audio) ──
-let _chineseVoicePool = [];
-let _voicePoolReady = false;
-let _voiceRotationIdx = 0;
-
-const buildChineseVoicePool = () => {
-  const voices = window.speechSynthesis.getVoices();
-  const chinese = voices.filter(v => v.lang.startsWith('zh') && v.lang.includes('CN'));
-  if (chinese.length === 0) {
-    const anyChinese = voices.filter(v => v.lang.startsWith('zh'));
-    if (anyChinese.length > 0) { _chineseVoicePool = anyChinese; return; }
-    return;
-  }
-
-  const naturalKeywords = ['natural', 'premium', 'enhanced', 'neural', 'online'];
-  const preferredNames = ['tingting', 'lili', 'meijia', 'sinji', 'tian-tian', 'yue'];
-
-  const scored = chinese.map(v => {
-    const nameLower = v.name.toLowerCase();
-    let score = 0;
-    if (naturalKeywords.some(k => nameLower.includes(k))) score += 100;
-    if (preferredNames.some(k => nameLower.includes(k))) score += 50;
-    if (!nameLower.includes('google')) score += 20;
-    if (!v.localService) score += 5;
-    return { voice: v, score };
-  });
-
-  scored.sort((a, b) => b.score - a.score);
-  _chineseVoicePool = scored.map(s => s.voice);
-};
-
-if (typeof window !== 'undefined' && window.speechSynthesis) {
-  const cacheVoices = () => {
-    buildChineseVoicePool();
-    _voicePoolReady = true;
-  };
-  window.speechSynthesis.addEventListener?.('voiceschanged', cacheVoices);
-  cacheVoices();
-}
-
-const speakChineseFallback = (text) => {
-  if (!window.speechSynthesis) return;
-  window.speechSynthesis.cancel();
-
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = 'zh-CN';
-  utterance.rate = 0.9;
-  utterance.volume = _speechVolScale;
-
-  if (!_voicePoolReady) { buildChineseVoicePool(); _voicePoolReady = true; }
-
-  if (_chineseVoicePool.length > 0) {
-    const voice = _chineseVoicePool[_voiceRotationIdx % _chineseVoicePool.length];
-    utterance.voice = voice;
-    utterance.pitch = 0.95 + (_voiceRotationIdx % 3) * 0.05;
-    _voiceRotationIdx++;
-  } else {
-    utterance.pitch = 1.05;
-  }
-
-  window.speechSynthesis.speak(utterance);
-};
-
-const speakChineseMaleFallback = (text) => {
-  if (!window.speechSynthesis) return;
-  window.speechSynthesis.cancel();
-
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = 'zh-CN';
-  utterance.rate = 0.75;
-  utterance.pitch = 0.6;
-  utterance.volume = _speechVolScale;
-
-  if (!_voicePoolReady) { buildChineseVoicePool(); _voicePoolReady = true; }
-
-  if (_chineseVoicePool.length > 0) {
-    const maleKeywords = ['male', 'man', 'yun', 'kangkang', 'zhiyu', 'yunyang', 'yunxi', 'yunze'];
-    const maleVoice = _chineseVoicePool.find(v =>
-      maleKeywords.some(k => v.name.toLowerCase().includes(k))
-    );
-    utterance.voice = maleVoice || _chineseVoicePool[_chineseVoicePool.length - 1];
-    utterance.pitch = 0.55 + Math.random() * 0.15;
-    utterance.rate = 0.7 + Math.random() * 0.15;
-  } else {
-    utterance.pitch = 0.6;
-  }
-
-  window.speechSynthesis.speak(utterance);
-};
-
-// ── Public API — tries pre-generated MP3 first, falls back to Web Speech ──
-const speakChinese = (text, vocabId) => {
-  if (!text) return;
-  if (playPregenAudio(text, 'words', vocabId)) return;
-  speakChineseFallback(text);
-};
-
-const speakChineseMale = (text) => {
-  if (!text) return;
-  if (playPregenAudio(text, 'cries')) return;
-  speakChineseMaleFallback(text);
-};
-
-// ============================================================
-// PROCEDURAL MUSIC ENGINE — pentatonic melodies via Web Audio API
-// ============================================================
-// MP3 music track pool — multiple tracks per category for variety
-const MUSIC_TRACKS = {
-  // Menu / study pool (gentle ambient, looping)
-  // Existing tracks use Vite asset imports (bundled into dist, never lost)
-  'menu-study':   { file: musicMenuStudy,                  loop: true, pool: 'menu' },
-  'menu-study-2': { file: '/audio/music/menu-study-2.mp3', loop: true, pool: 'menu' },
-  'menu-study-3': { file: '/audio/music/menu-study-3.mp3', loop: true, pool: 'menu' },
-  'menu-study-4': { file: '/audio/music/menu-study-4.mp3', loop: true, pool: 'menu' },
-  // Gameplay pool (action, looping)
-  'gameplay':   { file: musicGameplay,                   loop: true, pool: 'gameplay' },
-  'gameplay-2': { file: '/audio/music/gameplay-2.mp3', loop: true, pool: 'gameplay' },
-  'gameplay-3': { file: '/audio/music/gameplay-3.mp3', loop: true, pool: 'gameplay' },
-  'gameplay-4': { file: '/audio/music/gameplay-4.mp3', loop: true, pool: 'gameplay' },
-  'gameplay-5': { file: '/audio/music/gameplay-5.mp3', loop: true, pool: 'gameplay' },
-  // Special one-shot tracks
-  'gameover': { file: musicGameover,                 loop: false, pool: 'gameover' },
-  'victory':  { file: '/audio/music/victory.mp3',  loop: false, pool: 'victory' },
-  'master':   { file: '/audio/music/master.mp3',   loop: false, pool: 'master' },
-};
-// Map game states → pool name
-const STATE_TO_POOL = {
-  menu: 'menu', hskSelect: 'menu', intro: 'menu', skillSelect: 'menu',
-  review: 'menu', vocabulary: 'menu', stats: 'menu', voiceChat: 'menu', forgeSpiceSelect: 'menu', visions: 'menu',
-  playing: 'gameplay',
-  gameover: 'gameover',
-};
-
-class MusicEngine {
-  constructor() {
-    this.masterGain = null;
-    this.musicGain = null;
-    this.sfxGain = null;
-    this.initialized = false;
-    this.playing = false;
-    this.currentState = null;
-    this.currentTheme = -1;
-    this.volume = 0.5;
-    this._musicVol = 0.35;
-    this._sfxVol = 1.0;
-    this._fadingOut = false;
-    // MP3 multi-track support
-    this._mp3Buffers = {};        // trackName → decoded AudioBuffer
-    this._mp3Source = null;        // current AudioBufferSourceNode
-    this._mp3Gain = null;          // gain node for MP3 playback
-    this._mp3CurrentTrack = null;  // which track is currently playing
-    this._currentPool = null;      // which pool is active ('menu', 'gameplay', etc.)
-    this._lastPlayed = {};         // pool → last track name (avoid immediate repeats)
-    // Ambient environmental sounds
-    this.ambientGain = null;
-    this._ambientBuffers = {};      // trackName → decoded AudioBuffer
-    this._ambientSources = {};      // trackName → { source, gain } (currently playing)
-    this._ambientTarget = [];       // target ambient layers for current state
-  }
-
-  init() {
-    const ctx = getAudioCtx();
-    if (!ctx || this.initialized) return;
-
-    this.masterGain = ctx.createGain();
-    this.masterGain.gain.value = this.volume;
-    this.masterGain.connect(ctx.destination);
-
-    this.musicGain = ctx.createGain();
-    this.musicGain.gain.value = this._musicVol;
-    this.musicGain.connect(this.masterGain);
-
-    this.sfxGain = ctx.createGain();
-    this.sfxGain.gain.value = this._sfxVol;
-    this.sfxGain.connect(this.masterGain);
-
-    this.ambientGain = ctx.createGain();
-    this.ambientGain.gain.value = this._musicVol; // ambient follows music volume
-    this.ambientGain.connect(this.masterGain);
-
-    this.initialized = true;
-
-    // When the AudioContext transitions from 'suspended' to 'running'
-    // (i.e. after a user gesture resumes it), auto-start music if we
-    // were supposed to be playing but had no live audio yet.
-    ctx.addEventListener('statechange', () => {
-      if (ctx.state === 'running') this._tryStartPending();
-    });
-
-    // Load all MP3 music tracks asynchronously (non-blocking)
-    this._loadAllMp3s();
-    this._loadAmbient();
-  }
-
-  // Attempt to start music if we're in a "want to play" state but
-  // nothing is actually sounding yet (buffers weren't ready, or
-  // AudioContext was suspended). Called from _loadAllMp3s and statechange.
-  _tryStartPending() {
-    if (!this.playing || this._mp3Source || !this.currentState) return;
-    const ctx = getAudioCtx();
-    if (!ctx || ctx.state !== 'running') return;
-    const pool = STATE_TO_POOL[this.currentState];
-    if (!pool) return;
-    const trackName = this._pickFromPool(pool);
-    if (trackName) {
-      this._playMp3(trackName);
-      this._currentPool = pool;
-    }
-  }
-
-  async _loadAllMp3s() {
-    const ctx = getAudioCtx();
-    if (!ctx) return;
-    // Load all tracks in parallel
-    await Promise.allSettled(
-      Object.entries(MUSIC_TRACKS).map(async ([name, { file }]) => {
-        try {
-          const resp = await fetch(file);
-          if (!resp.ok) return;
-          const arrayBuf = await resp.arrayBuffer();
-          this._mp3Buffers[name] = await ctx.decodeAudioData(arrayBuf);
-        } catch (_) { /* track unavailable — silently skip */ }
-      })
-    );
-    const loaded = Object.keys(this._mp3Buffers).length;
-    const total = Object.keys(MUSIC_TRACKS).length;
-    if (loaded === 0) console.warn('[MusicEngine] No music tracks loaded — check asset imports');
-    else if (loaded === total) console.debug(`[MusicEngine] All ${total} tracks loaded`);
-    // Buffers are now ready — start music if we were waiting
-    this._tryStartPending();
-  }
-
-  // Play an MP3 track by name through musicGain
-  _playMp3(trackName) {
-    const ctx = this._getCtx();
-    const buffer = this._mp3Buffers[trackName];
-    if (!ctx || !buffer) return false;
-    const trackDef = MUSIC_TRACKS[trackName];
-    try {
-      this._stopMp3();
-      this._mp3Source = ctx.createBufferSource();
-      this._mp3Source.buffer = buffer;
-      this._mp3Source.loop = !!trackDef?.loop;
-      this._mp3Gain = ctx.createGain();
-      this._mp3Gain.gain.value = 1.0;
-      this._mp3Source.connect(this._mp3Gain);
-      this._mp3Gain.connect(this.musicGain);
-      // Looping tracks start at a random offset for variety
-      const offset = trackDef?.loop ? Math.random() * buffer.duration : 0;
-      this._mp3Source.start(0, offset);
-      this._mp3CurrentTrack = trackName;
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  _stopMp3() {
-    try { if (this._mp3Source) { this._mp3Source.stop(); this._mp3Source.disconnect(); } } catch (_) {}
-    try { if (this._mp3Gain) this._mp3Gain.disconnect(); } catch (_) {}
-    this._mp3Source = null;
-    this._mp3Gain = null;
-    this._mp3CurrentTrack = null;
-  }
-
-  _getCtx() {
-    const ctx = getAudioCtx();
-    if (!this.initialized && ctx) this.init();
-    return ctx;
-  }
-
-  // Start playing music for a game state + theme
-  play(gameState, themeIdx) {
-    const ctx = this._getCtx();
-    if (!ctx) return;
-
-    this.stop();
-    this.currentState = gameState;
-    this.currentTheme = themeIdx;
-    this.playing = true;
-    this._fadingOut = false;
-
-    // Look up which pool this game state uses, then pick a random track
-    const pool = STATE_TO_POOL[gameState];
-    if (pool) {
-      const trackName = this._pickFromPool(pool);
-      if (trackName) {
-        this._playMp3(trackName);
-        this._currentPool = pool;
-      }
-    }
-    // No MP3 available for this state — silence (tracks load async)
-  }
-
-  // Play a specific named track (for master encounter, victory, etc.)
-  playTrack(trackName) {
-    const ctx = this._getCtx();
-    if (!ctx) return;
-    this.stop();
-    this.playing = true;
-    this._fadingOut = false;
-    if (this._mp3Buffers[trackName]) {
-      this._playMp3(trackName);
-      this._currentPool = MUSIC_TRACKS[trackName]?.pool || null;
-    }
-  }
-
-  // Pick a random track from a pool, avoiding immediate repeats
-  _pickFromPool(pool) {
-    const candidates = Object.entries(MUSIC_TRACKS)
-      .filter(([name, t]) => t.pool === pool && this._mp3Buffers[name])
-      .map(([name]) => name);
-    if (candidates.length === 0) return null;
-    if (candidates.length === 1) return candidates[0];
-    // Avoid repeating the last track played from this pool
-    const last = this._lastPlayed[pool];
-    const filtered = candidates.filter(n => n !== last);
-    const pick = filtered[Math.floor(Math.random() * filtered.length)] || candidates[0];
-    this._lastPlayed[pool] = pick;
-    return pick;
-  }
-
-  // Stop all current music
-  stop() {
-    this.playing = false;
-    this._stopMp3();
-  }
-
-  // Crossfade to new state/theme over ~1.5s
-  crossfadeTo(gameState, themeIdx) {
-    // Skip if we're already playing from the same pool (e.g. menu → hskSelect)
-    const newPool = STATE_TO_POOL[gameState];
-    if (this._currentPool && this._currentPool === newPool && this.playing) {
-      this.currentState = gameState;
-      this.currentTheme = themeIdx;
-      return;
-    }
-    if (this.currentState === gameState && this.currentTheme === themeIdx) return;
-    const ctx = this._getCtx();
-    if (!ctx) return;
-
-    if (!this.playing) {
-      this.play(gameState, themeIdx);
-      return;
-    }
-
-    // Fade out current music over 1s, then start new track
-    this._fadingOut = true;
-    const now = ctx.currentTime;
-    try {
-      if (this.musicGain) {
-        this.musicGain.gain.setValueAtTime(this.musicGain.gain.value, now);
-        this.musicGain.gain.linearRampToValueAtTime(0, now + 1.0);
-      }
-    } catch (_) {}
-
-    setTimeout(() => {
-      this.stop();
-      try {
-        if (this.musicGain) this.musicGain.gain.value = this._musicVol;
-      } catch (_) {}
-      this.play(gameState, themeIdx);
-    }, 1100);
-  }
-
-  setVolume(v) {
-    this.volume = Math.max(0, Math.min(1, v));
-    try { if (this.masterGain) this.masterGain.gain.value = this.volume; } catch (_) {}
-  }
-
-  getSfxGain() {
-    if (!this.initialized) this.init();
-    return this.sfxGain;
-  }
-
-  setMusicVolume(v) {
-    this._musicVol = Math.max(0, Math.min(1, v));
-    try { if (this.musicGain) this.musicGain.gain.value = this._musicVol; } catch (_) {}
-    try { if (this.ambientGain) this.ambientGain.gain.value = this._musicVol; } catch (_) {}
-  }
-
-  setSfxVolume(v) {
-    this._sfxVol = Math.max(0, Math.min(1, v));
-    try { if (this.sfxGain) this.sfxGain.gain.value = this._sfxVol; } catch (_) {}
-  }
-
-  setMuted(muted) {
-    try {
-      if (this.masterGain) this.masterGain.gain.value = muted ? 0 : this.volume;
-    } catch (_) {}
-  }
-
-  // ── Ambient environmental sounds ──────────────────────────
-  async _loadAmbient() {
-    const ctx = getAudioCtx();
-    if (!ctx) return;
-    await Promise.allSettled(
-      Object.entries(AMBIENT_TRACKS).map(async ([name, { file }]) => {
-        try {
-          const resp = await fetch(file);
-          if (!resp.ok) return;
-          const buf = await resp.arrayBuffer();
-          this._ambientBuffers[name] = await ctx.decodeAudioData(buf);
-        } catch (_) {}
-      })
-    );
-    // If we already have a target state, start ambient now
-    if (this._ambientTarget.length > 0) this._applyAmbient();
-  }
-
-  // Set which ambient layers should play (with crossfade)
-  setAmbient(layers) {
-    // layers = [{ track: 'wind', gain: 0.10 }, ...]
-    this._ambientTarget = layers || [];
-    this._applyAmbient();
-  }
-
-  _applyAmbient() {
-    const ctx = getAudioCtx();
-    if (!ctx || !this.ambientGain) return;
-    const now = ctx.currentTime;
-    const targetNames = new Set(this._ambientTarget.map(l => l.track));
-    const targetGains = {};
-    for (const l of this._ambientTarget) targetGains[l.track] = l.gain;
-
-    // Fade out layers no longer needed
-    for (const [name, s] of Object.entries(this._ambientSources)) {
-      if (!targetNames.has(name)) {
-        try {
-          s.gain.gain.setValueAtTime(s.gain.gain.value, now);
-          s.gain.gain.linearRampToValueAtTime(0, now + 2.0);
-        } catch (_) {}
-        const src = s.source;
-        const gn = s.gain;
-        setTimeout(() => { try { src.stop(); src.disconnect(); gn.disconnect(); } catch (_) {} }, 2500);
-        delete this._ambientSources[name];
-      }
-    }
-
-    // Start or adjust layers
-    for (const l of this._ambientTarget) {
-      const buf = this._ambientBuffers[l.track];
-      if (!buf) continue;
-      if (this._ambientSources[l.track]) {
-        // Already playing — just adjust gain
-        try {
-          const g = this._ambientSources[l.track].gain;
-          g.gain.setValueAtTime(g.gain.value, now);
-          g.gain.linearRampToValueAtTime(l.gain, now + 1.5);
-        } catch (_) {}
-      } else {
-        // Start new ambient layer with fade-in
-        try {
-          const source = ctx.createBufferSource();
-          source.buffer = buf;
-          source.loop = true;
-          source.start(0, Math.random() * buf.duration); // random offset
-          const gain = ctx.createGain();
-          gain.gain.setValueAtTime(0, now);
-          gain.gain.linearRampToValueAtTime(l.gain, now + 3.0); // 3s fade in
-          source.connect(gain);
-          gain.connect(this.ambientGain);
-          this._ambientSources[l.track] = { source, gain };
-        } catch (_) {}
-      }
-    }
-  }
-
-  stopAmbient() {
-    this._ambientTarget = [];
-    this._applyAmbient();
-  }
-}
-
-// ── Ambient environmental sound definitions ──
-const AMBIENT_TRACKS = {
-  wind:  { file: ambientWind,  loop: true },
-  birds: { file: ambientBirds, loop: true },
-  night: { file: ambientNight, loop: true },
-};
-// Map game states (+ optional theme index) → which ambient layers to play
-// Each entry is an array of { track, gain } — multiple can layer
-const STATE_TO_AMBIENT = {
-  menu:        [{ track: 'wind', gain: 0.10 }, { track: 'birds', gain: 0.06 }],
-  hskSelect:   [{ track: 'wind', gain: 0.08 }],
-  playing:     [{ track: 'wind', gain: 0.08 }, { track: 'birds', gain: 0.05 }],
-  gameover:    [{ track: 'wind', gain: 0.12 }],
-  voiceChat:   [{ track: 'wind', gain: 0.04 }],
-};
-// Night theme override — swap birds for night crickets
-const NIGHT_AMBIENT = [{ track: 'wind', gain: 0.06 }, { track: 'night', gain: 0.10 }];
-
-const musicEngine = new MusicEngine();
+const playSound = (name) => AudioSystem.playSound(name);
+const preloadStageAudio = (vocabList) => AudioSystem.preloadStageAudio(vocabList);
+const speakChinese = (text, vocabId) => AudioSystem.speak(text, vocabId);
+const speakChineseMale = (text) => AudioSystem.speakMale(text);
 
 // ============================================================
 // CHINESE SPEECH RECOGNITION (Web Speech API) - Voice Shield Breaking
@@ -3594,29 +2941,6 @@ export default function HanziSamurai() {
   // Transform exercise state (reuses orderingPlaced for tile placement)
   const [transformPlaced, setTransformPlaced] = useState([]);
   const listeningPlayedRef = useRef(-1); // track which listening exercise index was auto-played
-  // ── Voice Chat state ──
-  const [chatMessages, setChatMessages] = useState([]); // { role, content, pinyin, english, newWords, audioBlob, timestamp }
-  const [chatLoading, setChatLoading] = useState(false);
-  const [chatRecording, setChatRecording] = useState(false);
-  const [chatTranscript, setChatTranscript] = useState('');
-  const [chatSlowMode, setChatSlowMode] = useState(false);
-  const [chatShowPinyin, setChatShowPinyin] = useState(false);
-  const [chatRevealedMsgs, setChatRevealedMsgs] = useState(new Set());
-  const [chatAutoSend, setChatAutoSend] = useState(false);
-  const [chatPlayingIdx, setChatPlayingIdx] = useState(-1);
-  const [chatError, setChatError] = useState(null);
-  const [chatTappedWord, setChatTappedWord] = useState(null); // { word, msgIdx } for new word popup
-  const [chatInput, setChatInput] = useState(''); // keyboard text input
-  const chatScrollRef = useRef(null);
-  const chatAudioRef = useRef(null);
-  const chatRecognitionRef = useRef(null); // separate STT instance for chat
-  const [chatStudentFacts, setChatStudentFacts] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('hanzi_yun_memory') || '[]'); } catch { return []; }
-  });
-  const [chatStats, setChatStats] = useState({ messagesExchanged: 0, sessionsStarted: 0 });
-  const [chatGameMode, setChatGameMode] = useState(null); // null | 'wordChain' | 'echo' | 'finishSentence' | 'whatAmI' | 'twoTruths' | 'expandIt' | 'opposites'
-  const [chatGameData, setChatGameData] = useState(null); // null | { score, round }
-  const [chatGamePicker, setChatGamePicker] = useState(false);
   const [howToPlayStep, setHowToPlayStep] = useState(null); // null=hidden, 0+=current slide index
   const rafRef = useRef(null);
   const uiFadeRef = useRef(null); // DOM ref for UI fade overlay
@@ -3716,7 +3040,7 @@ export default function HanziSamurai() {
               if (!cloudData.sentenceStats) cloudData.sentenceStats = { attempted: 0, correct: 0, streak: 0 };
               cloudData.version = 5;
             }
-            // Migrate cloud data v5 → v6: add chatStats
+            // Migrate cloud data v5 → v6: add legacy chatStats
             if (cloudData.version < 6) {
               if (!cloudData.chatStats) cloudData.chatStats = { messagesExchanged: 0, sessionsStarted: 0 };
               cloudData.version = 6;
@@ -3750,7 +3074,6 @@ export default function HanziSamurai() {
             setStageNum(cloudData.stageNum || 1);
             if (cloudData.stats) setGameStats(cloudData.stats);
             if (cloudData.sentenceStats) setSentenceStats(cloudData.sentenceStats);
-            if (cloudData.chatStats) setChatStats(cloudData.chatStats);
             if (cloudData.encounteredDialogues) setEncounteredDialogues(cloudData.encounteredDialogues);
             if (cloudData.hskLevels) setHskLevels(cloudData.hskLevels);
             if (cloudData.grammarMap) setGrammarMap(cloudData.grammarMap);
@@ -3764,7 +3087,6 @@ export default function HanziSamurai() {
               setStageNum(local.stageNum);
               if (local.stats) setGameStats(local.stats);
               if (local.sentenceStats) setSentenceStats(local.sentenceStats);
-              if (local.chatStats) setChatStats(local.chatStats);
               if (local.encounteredDialogues) setEncounteredDialogues(local.encounteredDialogues);
               if (local.hskLevels) setHskLevels(local.hskLevels);
               if (local.grammarMap) setGrammarMap(local.grammarMap);
@@ -3789,7 +3111,7 @@ export default function HanziSamurai() {
     if (isGuest && !user && !hasLoadedSave.current) {
       hasLoadedSave.current = true;
       const local = loadGame();
-      if (local) { setSrsMap(local.srsMap); setStageNum(local.stageNum); if (local.stats) setGameStats(local.stats); if (local.sentenceStats) setSentenceStats(local.sentenceStats); if (local.chatStats) setChatStats(local.chatStats); if (local.encounteredDialogues) setEncounteredDialogues(local.encounteredDialogues); if (local.hskLevels) setHskLevels(local.hskLevels); if (local.grammarMap) setGrammarMap(local.grammarMap); }
+      if (local) { setSrsMap(local.srsMap); setStageNum(local.stageNum); if (local.stats) setGameStats(local.stats); if (local.sentenceStats) setSentenceStats(local.sentenceStats); if (local.encounteredDialogues) setEncounteredDialogues(local.encounteredDialogues); if (local.hskLevels) setHskLevels(local.hskLevels); if (local.grammarMap) setGrammarMap(local.grammarMap); }
     }
   }, [isGuest, user]);
 
@@ -3841,11 +3163,10 @@ export default function HanziSamurai() {
   // is backgrounded, causing a black status-bar banner when returning.
   useEffect(() => {
     const onVisChange = () => {
-      const ctx = _audioCtx;
       if (document.visibilityState === 'hidden') {
-        ctx?.suspend().catch(() => {});
+        AudioSystem.suspend();
       } else {
-        ctx?.resume().catch(() => {});
+        AudioSystem.resume();
         tryFullscreen(); // re-acquire fullscreen after returning from background
       }
     };
@@ -3869,14 +3190,8 @@ export default function HanziSamurai() {
   useEffect(() => {
     const themeIdx = sRef.current ? (sRef.current.themeIdx || 0) : 0;
     currentThemeRef.current = themeIdx;
-    musicEngine.crossfadeTo(gameState, themeIdx);
-    // Ambient environmental sounds — pick layers based on state + theme
-    const isNightTheme = themeIdx === 5; // Theme 5 = 月夜清辉 (Moonlit Night)
-    if (isNightTheme && (gameState === 'playing' || gameState === 'menu')) {
-      musicEngine.setAmbient(NIGHT_AMBIENT);
-    } else {
-      musicEngine.setAmbient(STATE_TO_AMBIENT[gameState] || []);
-    }
+    AudioSystem.playMusic(gameState, themeIdx);
+    AudioSystem.setAmbientForState(gameState, themeIdx);
   }, [gameState, stageNum]);
 
   // Browsers require a user gesture to unlock AudioContext.
@@ -3886,22 +3201,12 @@ export default function HanziSamurai() {
     const unlockAudio = () => {
       document.removeEventListener('click', unlockAudio, true);
       document.removeEventListener('touchstart', unlockAudio, true);
-      if (!musicEngine.initialized) musicEngine.init();
-      const ctx = getAudioCtx();
-      if (ctx && ctx.state === 'suspended') {
-        ctx.resume().then(() => {
-          // Context is now running — kick music if it hasn't started yet
-          musicEngine._tryStartPending();
-        }).catch(() => {});
-      } else {
-        // Already running — try start immediately
-        musicEngine._tryStartPending();
-      }
-      loadSfxBuffers();
+      AudioSystem.init();
+      AudioSystem.resume();
     };
     document.addEventListener('click', unlockAudio, true);
     document.addEventListener('touchstart', unlockAudio, true);
-    loadSfxBuffers(); // also try eagerly (works if AudioContext auto-resumes)
+    AudioSystem.init();
     return () => {
       document.removeEventListener('click', unlockAudio, true);
       document.removeEventListener('touchstart', unlockAudio, true);
@@ -3909,14 +3214,14 @@ export default function HanziSamurai() {
   }, []);
 
   // Sync volume — also persist to localStorage so sliders survive page reload
-  useEffect(() => { musicEngine.setVolume(masterVolume); try { localStorage.setItem('hanzi_vol_master', masterVolume); } catch {} }, [masterVolume]);
-  useEffect(() => { musicEngine.setMusicVolume(musicVolume); try { localStorage.setItem('hanzi_vol_music', musicVolume); } catch {} }, [musicVolume]);
-  useEffect(() => { musicEngine.setSfxVolume(sfxVolume); try { localStorage.setItem('hanzi_vol_sfx', sfxVolume); } catch {} }, [sfxVolume]);
-  useEffect(() => { _speechVolScale = voiceVolume; try { localStorage.setItem('hanzi_vol_voice', voiceVolume); } catch {} }, [voiceVolume]);
-  useEffect(() => { musicEngine.setMuted(musicMuted); }, [musicMuted]);
+  useEffect(() => { AudioSystem.setVolume('master', masterVolume); try { localStorage.setItem('hanzi_vol_master', masterVolume); } catch {} }, [masterVolume]);
+  useEffect(() => { AudioSystem.setVolume('music', musicVolume); try { localStorage.setItem('hanzi_vol_music', musicVolume); } catch {} }, [musicVolume]);
+  useEffect(() => { AudioSystem.setVolume('sfx', sfxVolume); try { localStorage.setItem('hanzi_vol_sfx', sfxVolume); } catch {} }, [sfxVolume]);
+  useEffect(() => { AudioSystem.setSpeechVolume(voiceVolume); try { localStorage.setItem('hanzi_vol_voice', voiceVolume); } catch {} }, [voiceVolume]);
+  useEffect(() => { AudioSystem.setMuted(musicMuted); }, [musicMuted]);
 
   // Cleanup music on unmount
-  useEffect(() => () => { musicEngine.stop(); }, []);
+  useEffect(() => () => { AudioSystem.destroy(); }, []);
 
   // Auto-dismiss vocabulary long-press tooltip after 3 seconds on first visit
   useEffect(() => {
@@ -4128,7 +3433,7 @@ export default function HanziSamurai() {
 
   // Touch control handlers for mobile
   const handleTouchStart = useCallback((action) => {
-    if (!musicEngine.initialized) musicEngine.init();
+    AudioSystem.init();
     const s = sRef.current;
     if (!s || s.stageComplete) return;
 
@@ -4370,7 +3675,7 @@ export default function HanziSamurai() {
   // ============================================================
   useEffect(() => {
     const kd = (e) => {
-      if (!musicEngine.initialized) musicEngine.init();
+      AudioSystem.init();
       keysRef.current[e.code] = true;
       const s = sRef.current;
       if (!s || s.stageComplete) return;
@@ -5766,7 +5071,7 @@ export default function HanziSamurai() {
           s.victoryTimer = 0;
           playSound('victory');
           // Play victory music track
-          musicEngine.playTrack('victory');
+          AudioSystem.playTrack('victory');
 
           // Camera zoom on player for victory moment
           camera.focusOn(s.px + s.pw / 2, s.py + s.ph / 2, 1.12, 120, 0.04);
@@ -8064,24 +7369,7 @@ export default function HanziSamurai() {
   // Same pattern as srsMapRef (commit b12ba61).
   }, [gameState]);
 
-  // ── Tea House hooks (unconditional — before any early returns) ──
-  const chatOpenedRef = useRef(false);
-  useEffect(() => {
-    if (gameState !== 'voiceChat') return;
-    if (chatScrollRef.current) {
-      chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
-    }
-  }); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (gameState === 'voiceChat' && chatMessages.length === 0 && !chatLoading && !chatOpenedRef.current) {
-      chatOpenedRef.current = true;
-    }
-    if (gameState !== 'voiceChat') {
-      chatOpenedRef.current = false;
-    }
-  }, [gameState, chatMessages.length, chatLoading]);
-
-  // Visual viewport height tracking — keyboard-aware layout for Tea House
+  // Visual viewport height tracking — keyboard-aware mobile layout
   const [vvHeight, setVvHeight] = useState(null);
   useEffect(() => {
     const vv = window.visualViewport;
@@ -8090,14 +7378,6 @@ export default function HanziSamurai() {
     vv.addEventListener('resize', onResize);
     return () => vv.removeEventListener('resize', onResize);
   }, []);
-
-  // Auto-scroll chat when keyboard opens (viewport shrinks)
-  useEffect(() => {
-    if (gameState !== 'voiceChat' || !vvHeight) return;
-    if (chatScrollRef.current) {
-      chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
-    }
-  }, [vvHeight, gameState]);
 
   // ============================================================
   // SKILL SELECT SCREEN (Mobile-friendly grid layout)
@@ -8162,7 +7442,7 @@ export default function HanziSamurai() {
             setIsGuest(true);
             hasLoadedSave.current = true;
             const local = loadGame();
-            if (local) { setSrsMap(local.srsMap); setStageNum(local.stageNum); if (local.stats) setGameStats(local.stats); if (local.sentenceStats) setSentenceStats(local.sentenceStats); if (local.chatStats) setChatStats(local.chatStats); if (local.encounteredDialogues) setEncounteredDialogues(local.encounteredDialogues); if (local.hskLevels) setHskLevels(local.hskLevels); if (local.grammarMap) setGrammarMap(local.grammarMap); }
+            if (local) { setSrsMap(local.srsMap); setStageNum(local.stageNum); if (local.stats) setGameStats(local.stats); if (local.sentenceStats) setSentenceStats(local.sentenceStats); if (local.encounteredDialogues) setEncounteredDialogues(local.encounteredDialogues); if (local.hskLevels) setHskLevels(local.hskLevels); if (local.grammarMap) setGrammarMap(local.grammarMap); }
           }}
           className="text-stone-500 hover:text-stone-300 text-sm underline transition-colors mt-2"
         >
@@ -8173,7 +7453,7 @@ export default function HanziSamurai() {
   }
 
   // Portrait orientation gate — these modes work in portrait
-  if (isMobile && isPortrait && gameState !== 'menu' && gameState !== 'hskSelect' && gameState !== 'intro' && gameState !== 'vocabulary' && gameState !== 'stats' && gameState !== 'voiceChat' && gameState !== 'sentenceForge' && gameState !== 'forgeSpiceSelect' && gameState !== 'visions') {
+  if (isMobile && isPortrait && gameState !== 'menu' && gameState !== 'hskSelect' && gameState !== 'intro' && gameState !== 'vocabulary' && gameState !== 'stats' && gameState !== 'sentenceForge' && gameState !== 'forgeSpiceSelect' && gameState !== 'visions') {
     return (
       <div className="w-screen h-[100dvh] bg-slate-900 flex flex-col items-center justify-center gap-4 text-center" style={{ padding: 'calc(32px + env(safe-area-inset-top, 0px)) calc(32px + env(safe-area-inset-right, 0px)) calc(32px + env(safe-area-inset-bottom, 0px)) calc(32px + env(safe-area-inset-left, 0px))' }}>
         <div className="text-6xl" style={{ animation: 'rotatePhone 2s ease-in-out infinite' }}>📱</div>
@@ -8662,7 +7942,7 @@ export default function HanziSamurai() {
           <button
             onClick={() => {
               if (!allFlipped) return;
-              if (!musicEngine.initialized) musicEngine.init();
+              AudioSystem.init();
               if (!isEndless) saveGame(stageNum, srsMap);
               initState(stageSkills);
               setGameState('playing');
@@ -10765,673 +10045,6 @@ export default function HanziSamurai() {
             )}
 
           </div>
-        </div>
-      </div>
-    );
-  }
-
-  // ============================================================
-  // VOICE CHAT — 🍵 Tea House  [DISABLED — pending redesign]
-  // ============================================================
-  // eslint-disable-next-line no-constant-condition
-  if (false && gameState === 'voiceChat') { /* TEA HOUSE — disabled for redesign */
-    // ── Helper: build vocab context for the AI ──
-    const buildVocabContext = () => {
-      const studied = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0);
-      const knownWords = studied.map(id => VOCAB_BY_ID[id]?.hanzi).filter(Boolean);
-      const now = Date.now();
-      const weakWords = studied
-        .filter(id => {
-          const card = srsMap[id];
-          return card.easeFactor < 2.0 || (card.nextReview && card.nextReview < now);
-        })
-        .map(id => VOCAB_BY_ID[id]?.hanzi)
-        .filter(Boolean)
-        .slice(0, 30);
-      const recentWords = studied
-        .sort((a, b) => (srsMap[b]?.lastSeen || 0) - (srsMap[a]?.lastSeen || 0))
-        .slice(0, 20)
-        .map(id => VOCAB_BY_ID[id]?.hanzi)
-        .filter(Boolean);
-      const maxHsk = hskLevels
-        ? (hskLevels[2] ? 3 : hskLevels[1] ? 2 : 1)
-        : getMaxHsk(stageNum);
-      return { knownWords, weakWords, recentWords, hskLevel: maxHsk, studiedCount: studied.length, studentFacts: chatStudentFacts };
-    };
-
-    // ── Helper: send message to AI ──
-    // hidden=true sends the message to the API without showing it in chat (used for game start triggers)
-    const sendChatMessage = async (userText, gameModeOverride, hidden = false) => {
-      if (!userText.trim() || chatLoading) return;
-      const userMsg = { role: 'user', content: userText.trim(), timestamp: Date.now() };
-      const messagesWithTrigger = [...chatMessages, userMsg];
-      if (!hidden) setChatMessages(messagesWithTrigger);
-      setChatInput('');
-      setChatTranscript('');
-      setChatLoading(true);
-      setChatError(null);
-
-      try {
-        const vocabContext = buildVocabContext();
-        const apiMessages = messagesWithTrigger.map(m => ({ role: m.role, content: m.content }));
-        const resp = await fetch('/api/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ messages: apiMessages, vocabContext, gameMode: gameModeOverride ?? chatGameMode }),
-        });
-        if (!resp.ok) {
-          let errMsg = `API error ${resp.status}`;
-          try { const errData = await resp.json(); if (errData.error) errMsg = errData.error; } catch (_) {}
-          throw new Error(errMsg);
-        }
-        const data = await resp.json();
-        if (data.error) throw new Error(data.error);
-
-        const aiMsg = {
-          role: 'assistant',
-          content: data.content || '',
-          pinyin: data.pinyin || '',
-          english: data.english || '',
-          newWords: data.newWords || [],
-          audioBlob: null,
-          timestamp: Date.now(),
-          gameData: data.gameData || null,
-        };
-        setChatMessages(prev => [...prev, aiMsg]);
-        setChatStats(prev => ({ ...prev, messagesExchanged: prev.messagesExchanged + 1 }));
-
-        // Update game state from AI response
-        if (data.gameData) {
-          setChatGameData(prev => ({
-            ...prev,
-            score: data.gameData.score ?? prev?.score ?? 0,
-            round: data.gameData.round ?? prev?.round ?? 0,
-          }));
-          if (data.gameData.event === 'game_over') {
-            setTimeout(() => { setChatGameMode(null); setChatGameData(null); }, 5000);
-          }
-        }
-
-        // Accumulate learned facts about the student (cross-session memory)
-        if (data.learnedFacts && data.learnedFacts.length > 0) {
-          setChatStudentFacts(prev => {
-            const updated = [...prev, ...data.learnedFacts.filter(f => !prev.includes(f))].slice(-30); // cap at 30 facts
-            try { localStorage.setItem('hanzi_yun_memory', JSON.stringify(updated)); } catch (_) {}
-            return updated;
-          });
-        }
-
-        // Instant TTS via Web Speech
-        if (data.content && typeof window !== 'undefined' && window.speechSynthesis) {
-          try {
-            const utt = new SpeechSynthesisUtterance(data.content);
-            utt.lang = 'zh-CN';
-            utt.rate = chatSlowMode ? 0.65 : 0.9;
-            utt.volume = _speechVolScale;
-            window.speechSynthesis.cancel();
-            window.speechSynthesis.speak(utt);
-          } catch (_) { /* fallback silently */ }
-        }
-
-        // Background: fetch premium ElevenLabs audio
-        if (data.content) {
-          fetch('/api/tts', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ text: data.content, speed: chatSlowMode ? 0.75 : 1.0 }),
-          })
-            .then(r => r.ok ? r.blob() : null)
-            .then(blob => {
-              if (blob) {
-                const url = URL.createObjectURL(blob);
-                setChatMessages(prev => prev.map((m, i) =>
-                  i === prev.length - 1 && m.role === 'assistant' ? { ...m, audioBlob: url } : m
-                ));
-              }
-            })
-            .catch(() => { /* premium audio unavailable, Web Speech is fallback */ });
-        }
-      } catch (err) {
-        console.error('Tea House error:', err);
-        const msg = err.message || '';
-        if (msg.includes('Failed to fetch') || msg.includes('NetworkError')) {
-          setChatError('Network error — check your connection');
-        } else {
-          setChatError(msg || 'Failed to get response');
-        }
-      } finally {
-        setChatLoading(false);
-      }
-    };
-
-    // Auto-greet: have Yun say hello first (triggered by ref flag from hook above)
-    if (chatOpenedRef.current && chatMessages.length === 0 && !chatLoading) {
-      chatOpenedRef.current = false;
-      setTimeout(async () => {
-        setChatLoading(true);
-        try {
-          const vocabContext = buildVocabContext();
-          const resp = await fetch('/api/chat', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              messages: [{ role: 'user', content: chatGameMode
-                ? `Start the ${chatGameMode} game with the student (this is an automatic game start)`
-                : 'Say hi and start a conversation (this is an automatic greeting — the student just entered the chat)' }],
-              vocabContext,
-              gameMode: chatGameMode || undefined,
-            }),
-          });
-          if (!resp.ok) throw new Error(`API error: ${resp.status}`);
-          const data = await resp.json();
-          if (data.error) throw new Error(data.error);
-          setChatMessages([{
-            role: 'assistant', content: data.content || '你好！', pinyin: data.pinyin || '',
-            english: data.english || '', newWords: data.newWords || [], audioBlob: null, timestamp: Date.now(),
-            gameData: data.gameData || null,
-          }]);
-          // Update game data from greeting response
-          if (data.gameData) {
-            setChatGameData(prev => ({
-              ...prev,
-              score: data.gameData.score ?? prev?.score ?? 0,
-              round: data.gameData.round ?? prev?.round ?? 0,
-            }));
-          }
-          // Accumulate any learned facts from greeting
-          if (data.learnedFacts && data.learnedFacts.length > 0) {
-            setChatStudentFacts(prev => {
-              const updated = [...prev, ...data.learnedFacts.filter(f => !prev.includes(f))].slice(-30);
-              try { localStorage.setItem('hanzi_yun_memory', JSON.stringify(updated)); } catch (_) {}
-              return updated;
-            });
-          }
-          if (data.content && window.speechSynthesis) {
-            try {
-              const utt = new SpeechSynthesisUtterance(data.content);
-              utt.lang = 'zh-CN'; utt.rate = chatSlowMode ? 0.65 : 0.9; utt.volume = _speechVolScale;
-              window.speechSynthesis.cancel(); window.speechSynthesis.speak(utt);
-            } catch (_) {}
-          }
-        } catch (err) {
-          console.error('Tea House greeting error:', err);
-          // Fallback: show a hardcoded greeting so the user isn't stuck
-          setChatMessages([{
-            role: 'assistant', content: '你好！欢迎来茶馆坐坐！', pinyin: 'Nǐ hǎo! Huānyíng lái cháguǎn zuòzuo!',
-            english: 'Hello! Welcome to the tea house, take a seat!', newWords: [], audioBlob: null, timestamp: Date.now(),
-          }]);
-        } finally {
-          setChatLoading(false);
-        }
-      }, 0);
-    }
-
-    // ── Helper: play audio for a message ──
-    const playChatAudio = (idx) => {
-      const msg = chatMessages[idx];
-      if (!msg || msg.role !== 'assistant') return;
-
-      // Stop current audio
-      if (chatAudioRef.current) {
-        chatAudioRef.current.pause();
-        chatAudioRef.current = null;
-      }
-      if (window.speechSynthesis) window.speechSynthesis.cancel();
-
-      setChatPlayingIdx(idx);
-
-      if (msg.audioBlob) {
-        // Premium ElevenLabs audio available
-        const audio = new Audio(msg.audioBlob);
-        audio.playbackRate = chatSlowMode ? 0.75 : 1.0;
-        audio.volume = _speechVolScale;
-        audio.onended = () => setChatPlayingIdx(-1);
-        audio.onerror = () => setChatPlayingIdx(-1);
-        chatAudioRef.current = audio;
-        audio.play().catch(() => setChatPlayingIdx(-1));
-      } else {
-        // Web Speech fallback
-        const utt = new SpeechSynthesisUtterance(msg.content);
-        utt.lang = 'zh-CN';
-        utt.rate = chatSlowMode ? 0.65 : 0.9;
-        utt.volume = _speechVolScale;
-        utt.onend = () => setChatPlayingIdx(-1);
-        window.speechSynthesis.speak(utt);
-      }
-    };
-
-    // ── STT: start/stop recording ──
-    const startChatRecording = () => {
-      if (chatRecording) return;
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRecognition) { setChatError('Speech recognition not supported in this browser'); return; }
-
-      const recognition = new SpeechRecognition();
-      recognition.lang = 'zh-CN';
-      recognition.continuous = false;
-      recognition.interimResults = true;
-      recognition.maxAlternatives = 1;
-      recognition.onresult = (e) => {
-        let transcript = '';
-        for (let i = 0; i < e.results.length; i++) {
-          transcript += e.results[i][0].transcript;
-        }
-        setChatTranscript(transcript);
-      };
-      recognition.onerror = (e) => {
-        if (e.error !== 'no-speech' && e.error !== 'aborted') {
-          setChatError(`Mic error: ${e.error}`);
-        }
-        setChatRecording(false);
-      };
-      recognition.onend = () => {
-        setChatRecording(false);
-      };
-      chatRecognitionRef.current = recognition;
-      recognition.start();
-      setChatRecording(true);
-      setChatTranscript('');
-    };
-
-    const stopChatRecording = () => {
-      const rec = chatRecognitionRef.current;
-      if (rec) {
-        // Wait for onend (fires after final onresult) before transferring transcript
-        rec.onend = () => {
-          setChatRecording(false);
-          setTimeout(() => {
-            setChatTranscript(prev => {
-              const t = prev.trim();
-              if (t) {
-                setChatInput(cur => {
-                  const combined = cur ? cur + t : t;
-                  if (chatAutoSend) sendChatMessage(combined);
-                  return combined;
-                });
-              }
-              return '';
-            });
-          }, 100);
-        };
-        rec.stop();
-        chatRecognitionRef.current = null;
-      } else {
-        setChatRecording(false);
-      }
-    };
-
-    return (
-      <div className="w-screen bg-gradient-to-b from-stone-950 via-stone-900 to-stone-950 flex flex-col overflow-hidden" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh', overscrollBehavior: 'none', paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
-
-        {/* Header */}
-        <div className="px-3 md:px-6 py-2 md:py-3 border-b border-stone-700/50 shrink-0">
-          <div className="flex justify-between items-center max-w-2xl mx-auto">
-            <div className="flex items-center gap-2">
-              <span className="text-sm md:text-lg">🍵</span>
-              <span className="text-amber-400 text-xs md:text-base font-bold" style={{ fontFamily: "'Cinzel', serif" }}>Tea House</span>
-              <span className="text-stone-600 text-[10px] md:text-sm">with Yun</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setChatSlowMode(s => !s)}
-                className="text-xs px-2.5 py-1.5 rounded transition-all"
-                style={{
-                  background: chatSlowMode ? 'rgba(200,160,80,0.3)' : 'rgba(80,60,40,0.3)',
-                  color: chatSlowMode ? '#e8c868' : '#6a5a4a',
-                  border: `1px solid ${chatSlowMode ? 'rgba(200,160,80,0.5)' : 'rgba(80,60,40,0.3)'}`,
-                }}
-              >
-                Slow
-              </button>
-              <button
-                onClick={() => {
-                  setChatShowPinyin(s => {
-                    if (!s) setChatRevealedMsgs(new Set(chatMessages.map((_, idx) => idx)));
-                    else setChatRevealedMsgs(new Set());
-                    return !s;
-                  });
-                }}
-                className="text-xs px-2.5 py-1.5 rounded transition-all"
-                style={{
-                  background: chatShowPinyin ? 'rgba(200,160,80,0.3)' : 'rgba(80,60,40,0.3)',
-                  color: chatShowPinyin ? '#e8c868' : '#6a5a4a',
-                  border: `1px solid ${chatShowPinyin ? 'rgba(200,160,80,0.5)' : 'rgba(80,60,40,0.3)'}`,
-                  fontFamily: "'Noto Serif SC', serif",
-                }}
-              >
-                拼
-              </button>
-              <button
-                onClick={() => setChatAutoSend(s => !s)}
-                className="text-xs px-2.5 py-1.5 rounded transition-all"
-                style={{
-                  background: chatAutoSend ? 'rgba(200,160,80,0.3)' : 'rgba(80,60,40,0.3)',
-                  color: chatAutoSend ? '#e8c868' : '#6a5a4a',
-                  border: `1px solid ${chatAutoSend ? 'rgba(200,160,80,0.5)' : 'rgba(80,60,40,0.3)'}`,
-                }}
-                title="Auto-send voice input"
-              >
-                ▶
-              </button>
-              {/* Game picker */}
-              <div className="relative">
-                <button
-                  onClick={() => setChatGamePicker(p => !p)}
-                  className="text-xs px-2.5 py-1.5 rounded transition-all"
-                  style={{
-                    background: chatGameMode ? 'rgba(200,160,80,0.3)' : 'rgba(80,60,40,0.3)',
-                    color: chatGameMode ? '#e8c868' : '#6a5a4a',
-                    border: `1px solid ${chatGameMode ? 'rgba(200,160,80,0.5)' : 'rgba(80,60,40,0.3)'}`,
-                  }}
-                >
-                  {chatGameMode ? '🎮' : 'Games'}
-                </button>
-                {chatGamePicker && (
-                  <>
-                  <div className="fixed inset-0 z-40" onClick={() => setChatGamePicker(false)} />
-                  <div className="absolute right-0 top-full mt-1 w-48 rounded-lg overflow-hidden z-50" style={{ background: 'rgba(30,20,15,0.97)', border: '1px solid rgba(200,160,80,0.3)', boxShadow: '0 8px 24px rgba(0,0,0,0.5)' }}>
-                    {chatGameMode && (
-                      <button onClick={() => { setChatGameMode(null); setChatGameData(null); setChatGamePicker(false); }}
-                        className="w-full text-left px-3 py-2 text-xs text-red-400 hover:bg-stone-800/50 border-b border-stone-700/30">
-                        End Game
-                      </button>
-                    )}
-                    {[
-                      { id: 'wordChain', name: '接龙', desc: 'Sentence Builder' },
-                      { id: 'echo', name: '回声', desc: 'Echo Drill' },
-                      { id: 'finishSentence', name: '接话', desc: 'Finish Sentence' },
-                      { id: 'whatAmI', name: '猜猜看', desc: 'What Am I?' },
-                      { id: 'twoTruths', name: '两真一假', desc: '2 Truths 1 Lie' },
-                      { id: 'expandIt', name: '变长', desc: 'Expand It' },
-                      { id: 'opposites', name: '反义词', desc: 'Opposites' },
-                    ].map(g => (
-                      <button key={g.id}
-                        onClick={() => {
-                          setChatGamePicker(false);
-                          setChatGameMode(g.id);
-                          setChatGameData({ score: 0, round: 0 });
-                          sendChatMessage(`Start the ${g.id} game now`, g.id, true);
-                        }}
-                        disabled={chatGameMode === g.id}
-                        className="w-full text-left px-3 py-2 text-xs hover:bg-stone-800/50 transition-colors"
-                        style={{ color: chatGameMode === g.id ? '#5a4a3a' : '#c8a868', opacity: chatGameMode === g.id ? 0.5 : 1 }}>
-                        <span className="font-bold" style={{ fontFamily: "'Noto Serif SC', serif" }}>{g.name}</span>
-                        <span className="text-stone-500 ml-1.5">{g.desc}</span>
-                      </button>
-                    ))}
-                  </div>
-                  </>
-                )}
-              </div>
-              <button
-                onClick={() => {
-                  if (chatAudioRef.current) { chatAudioRef.current.pause(); chatAudioRef.current = null; }
-                  if (window.speechSynthesis) window.speechSynthesis.cancel();
-                  if (chatRecognitionRef.current) { chatRecognitionRef.current.stop(); chatRecognitionRef.current = null; }
-                  setChatGameMode(null); setChatGameData(null); setChatGamePicker(false);
-                  // Persist chatStats
-                  try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); s.chatStats = chatStats; localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (_) {}
-                  setGameState('menu');
-                }}
-                className="px-3 py-1.5 bg-stone-700 text-stone-300 rounded hover:bg-stone-600 text-xs transition-colors"
-              >
-                ✕
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Game score banner */}
-        {chatGameMode && chatGameData && (
-          <div className="px-3 py-1.5 text-center shrink-0" style={{ background: 'rgba(200,160,80,0.08)', borderBottom: '1px solid rgba(200,160,80,0.15)' }}>
-            <span className="text-xs font-bold text-amber-500/70" style={{ fontFamily: "'Noto Serif SC', serif" }}>
-              {{ wordChain: '接龙', echo: '回声', finishSentence: '接话', whatAmI: '猜猜看', twoTruths: '两真一假', expandIt: '变长', opposites: '反义词' }[chatGameMode]}
-            </span>
-            <span className="text-xs text-amber-400 ml-3">Score: {chatGameData.score || 0}</span>
-            {chatGameData.round > 0 && <span className="text-xs text-stone-500 ml-2">Round {chatGameData.round}</span>}
-          </div>
-        )}
-
-        {/* Chat messages area */}
-        <div ref={chatScrollRef} className="flex-1 overflow-y-auto px-3 md:px-6 py-3 md:py-4">
-          <div className="max-w-2xl mx-auto space-y-3 md:space-y-4">
-            {chatMessages.map((msg, i) => (
-              <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`} style={{ animation: `fadeInUp 0.3s ease-out` }}>
-                <div
-                  className="max-w-[85%] md:max-w-[70%] rounded-xl px-3 md:px-4 py-2 md:py-3"
-                  style={{
-                    background: msg.role === 'user' ? 'rgba(80,60,40,0.4)' : 'rgba(42,28,20,0.6)',
-                    borderLeft: msg.role === 'assistant' ? '3px solid rgba(200,160,80,0.4)' : 'none',
-                    borderRight: msg.role === 'user' ? '3px solid rgba(100,80,60,0.3)' : 'none',
-                    cursor: msg.role === 'assistant' && (msg.pinyin || msg.english) ? 'pointer' : undefined,
-                  }}
-                  onClick={() => {
-                    if (msg.role === 'assistant' && (msg.pinyin || msg.english)) {
-                      setChatRevealedMsgs(prev => {
-                        const next = new Set(prev);
-                        if (next.has(i)) next.delete(i);
-                        else next.add(i);
-                        return next;
-                      });
-                    }
-                  }}
-                >
-                  {msg.role === 'assistant' ? (
-                    <>
-                      {/* Chinese text with new words highlighted + 【bracket】 styled blocks */}
-                      {(() => {
-                        // Split content by 【...】 bracketed phrases (echo repeat targets, etc.)
-                        const bracketRegex = /【([^】]+)】/g;
-                        const contentStr = msg.content || '';
-                        const segments = [];
-                        let lastIdx = 0;
-                        let match;
-                        while ((match = bracketRegex.exec(contentStr)) !== null) {
-                          if (match.index > lastIdx) segments.push({ text: contentStr.slice(lastIdx, match.index), type: 'normal' });
-                          segments.push({ text: match[1], type: 'bracket' });
-                          lastIdx = match.index + match[0].length;
-                        }
-                        if (lastIdx < contentStr.length) segments.push({ text: contentStr.slice(lastIdx), type: 'normal' });
-                        // If no brackets found, treat whole content as one segment
-                        if (segments.length === 0) segments.push({ text: contentStr, type: 'normal' });
-
-                        // Render function for normal text (with newWords highlighting)
-                        const renderNormal = (text, segKey) => {
-                          if (msg.newWords && msg.newWords.length > 0) {
-                            const parts = [];
-                            let remaining = text;
-                            const normalizedWords = msg.newWords.map(w => typeof w === 'string' ? w : w.zh);
-                            const sortedWords = [...normalizedWords].sort((a, b) => text.indexOf(a) - text.indexOf(b));
-                            for (const w of sortedWords) {
-                              const idx = remaining.indexOf(w);
-                              if (idx === -1) continue;
-                              if (idx > 0) parts.push({ text: remaining.slice(0, idx), isNew: false });
-                              parts.push({ text: w, isNew: true, word: w });
-                              remaining = remaining.slice(idx + w.length);
-                            }
-                            if (remaining) parts.push({ text: remaining, isNew: false });
-                            return parts.map((part, pi) =>
-                              part.isNew ? (
-                                <span
-                                  key={`${segKey}-${pi}`}
-                                  onClick={(e) => { e.stopPropagation(); setChatTappedWord(chatTappedWord?.word === part.word && chatTappedWord?.msgIdx === i ? null : { word: part.word, msgIdx: i }); }}
-                                  style={{ color: '#e8c868', textDecoration: 'underline', textDecorationColor: 'rgba(200,160,80,0.5)', textUnderlineOffset: '3px', cursor: 'pointer', borderRadius: '2px', padding: '0 1px', background: chatTappedWord?.word === part.word && chatTappedWord?.msgIdx === i ? 'rgba(200,160,80,0.15)' : 'transparent', transition: 'background 0.2s' }}
-                                >{part.text}</span>
-                              ) : <span key={`${segKey}-${pi}`}>{part.text}</span>
-                            );
-                          }
-                          return text;
-                        };
-
-                        return segments.map((seg, si) =>
-                          seg.type === 'bracket' ? (
-                            <div key={si} className="my-2 py-2.5 px-4 rounded-xl text-center" style={{
-                              background: 'rgba(200,160,80,0.08)',
-                              border: '1px solid rgba(200,160,80,0.2)',
-                              boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
-                            }}>
-                              <div className="text-lg md:text-2xl font-bold text-amber-200 leading-relaxed" style={{ fontFamily: "'Noto Serif SC', serif", letterSpacing: '0.05em' }}>{seg.text}</div>
-                            </div>
-                          ) : (
-                            <p key={si} className="text-sm md:text-lg text-stone-200 leading-relaxed">{renderNormal(seg.text, si)}</p>
-                          )
-                        );
-                      })()}
-                      {/* New word popup card — tap highlighted word to toggle */}
-                      {chatTappedWord && chatTappedWord.msgIdx === i && (() => {
-                        const w = chatTappedWord.word;
-                        const ids = HANZI_TO_IDS[w] || [];
-                        const vocabEntry = ids.length > 0 ? VOCAB_BY_ID[ids[0]] : null;
-                        // Look up AI-provided data for this word (new format: {zh,py,en})
-                        const aiWord = !vocabEntry && msg.newWords ? msg.newWords.find(nw => typeof nw === 'object' && nw.zh === w) : null;
-                        const pinyin = vocabEntry?.pinyin || aiWord?.py || null;
-                        const english = vocabEntry?.english || aiWord?.en || null;
-                        return (
-                          <div className="mt-1.5 rounded-lg px-3 py-2" style={{ background: 'rgba(200,160,80,0.1)', border: '1px solid rgba(200,160,80,0.25)' }} onClick={(e) => e.stopPropagation()}>
-                            <div className="flex items-baseline gap-2">
-                              <span className="text-base md:text-xl font-bold text-amber-300" style={{ fontFamily: "'Noto Serif SC', serif" }}>{w}</span>
-                              {pinyin && <span className="text-xs text-amber-500/70">{pinyin}</span>}
-                            </div>
-                            {english ? <p className="text-xs text-stone-400 mt-0.5">{english}</p> : <p className="text-xs text-stone-500 mt-0.5 italic">New expression</p>}
-                          </div>
-                        );
-                      })()}
-                      {(chatShowPinyin || chatRevealedMsgs.has(i)) && msg.pinyin && <p className="text-xs text-amber-500/60 mt-1" style={{ animation: 'fadeIn 0.2s ease-out' }}>{msg.pinyin}</p>}
-                      {(chatShowPinyin || chatRevealedMsgs.has(i)) && msg.english && <p className="text-xs text-stone-500 mt-0.5" style={{ animation: 'fadeIn 0.2s ease-out' }}>{msg.english}</p>}
-                      {msg.role === 'assistant' && (msg.pinyin || msg.english) && !chatShowPinyin && !chatRevealedMsgs.has(i) && (
-                        <p className="text-[9px] text-stone-600 mt-1 select-none">tap to translate</p>
-                      )}
-                      {/* Speaker button */}
-                      <button
-                        onClick={() => playChatAudio(i)}
-                        className="mt-1.5 w-7 h-7 rounded-full flex items-center justify-center text-sm transition-all"
-                        style={{ background: chatPlayingIdx === i ? 'rgba(200,160,80,0.25)' : 'rgba(60,45,30,0.3)', color: chatPlayingIdx === i ? '#e8c868' : '#8a7a6a' }}
-                      >
-                        {chatPlayingIdx === i ? '◼' : '🔊'}
-                      </button>
-                      {/* Two Truths tappable options */}
-                      {msg.gameData?.options && msg.gameData.event === 'round_start' && i === chatMessages.length - 1 && (
-                        <div className="mt-2 space-y-1.5">
-                          {msg.gameData.options.map((opt, oi) => (
-                            <button
-                              key={oi}
-                              onClick={() => sendChatMessage(`${'一二三'[oi]}`)}
-                              className="block w-full text-left px-3 py-2 rounded text-sm transition-all hover:brightness-110"
-                              style={{ background: 'rgba(80,60,40,0.3)', color: '#c8a868', border: '1px solid rgba(200,160,80,0.2)' }}
-                            >
-                              <span className="font-bold mr-1">{'一二三'[oi]}、</span>{opt}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </>
-                  ) : (
-                    <p className="text-sm md:text-base text-stone-300">{msg.content}</p>
-                  )}
-                </div>
-              </div>
-            ))}
-
-            {/* Typing indicator */}
-            {chatLoading && (
-              <div className="flex justify-start" style={{ animation: 'fadeInUp 0.3s ease-out' }}>
-                <div className="rounded-xl px-4 py-3" style={{ background: 'rgba(42,28,20,0.6)', borderLeft: '3px solid rgba(200,160,80,0.4)' }}>
-                  <div className="flex gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500/50 animate-bounce" style={{ animationDelay: '0ms' }} />
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500/50 animate-bounce" style={{ animationDelay: '150ms' }} />
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500/50 animate-bounce" style={{ animationDelay: '300ms' }} />
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Error message */}
-            {chatError && (
-              <div className="text-center py-3 px-4">
-                <p className="text-xs text-red-400/80 mb-2">{chatError}</p>
-                <div className="flex justify-center gap-3">
-                  <button onClick={() => { setChatError(null); const lastUser = [...chatMessages].reverse().find(m => m.role === 'user'); sendChatMessage(lastUser?.content || '你好！'); }} className="text-xs text-amber-400 px-3 py-1 rounded bg-stone-800/50 border border-stone-700/30">Retry</button>
-                  <button onClick={() => setChatError(null)} className="text-xs text-stone-500 px-3 py-1">Dismiss</button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Input area — WhatsApp-style single row */}
-        <div className="px-3 md:px-6 py-2 md:py-3 border-t border-stone-700/50 shrink-0">
-          <form autoComplete="off" onSubmit={e => { e.preventDefault(); if (chatInput.trim() && !chatRecording) sendChatMessage(chatInput.trim()); }} className="max-w-2xl mx-auto">
-            {/* Live transcript hint while recording */}
-            {chatRecording && chatTranscript && (
-              <p className="text-xs text-amber-400/60 italic mb-1.5 truncate">{chatTranscript}</p>
-            )}
-            <div className="flex items-center gap-2">
-              <input
-                type="search"
-                name="hanzi-chat-zh-input"
-                id="hanzi-chat-zh-input"
-                inputMode="text"
-                enterKeyHint="send"
-                lang="zh-CN"
-                autoComplete="off"
-                autoCorrect="off"
-                autoCapitalize="off"
-                spellCheck={false}
-                aria-autocomplete="none"
-                data-form-type="other"
-                data-lpignore="true"
-                data-1p-ignore="true"
-                value={chatInput}
-                onChange={e => setChatInput(e.target.value)}
-                onFocus={() => {
-                  setTimeout(() => {
-                    if (chatScrollRef.current) chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
-                  }, 300);
-                }}
-                placeholder={chatRecording ? 'Listening...' : 'Type in Chinese...'}
-                className="flex-1 bg-stone-800/50 border border-stone-700/30 rounded-full px-4 py-2.5 text-sm text-stone-200 placeholder-stone-600 outline-none focus:border-amber-600/40 transition-colors [&::-webkit-search-decoration]:hidden [&::-webkit-search-cancel-button]:hidden"
-                disabled={chatLoading}
-              />
-              {/* Context-sensitive action button: Send when text, Mic when empty */}
-              {chatInput.trim() && !chatRecording ? (
-                <button
-                  type="submit"
-                  disabled={chatLoading}
-                  className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-all"
-                  style={{
-                    background: !chatLoading ? 'rgba(200,160,80,0.35)' : 'rgba(60,45,30,0.3)',
-                    color: !chatLoading ? '#e8c868' : '#5a4a3a',
-                  }}
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path d="M3.478 2.405a.75.75 0 0 0-.926.94l2.432 7.905H13.5a.75.75 0 0 1 0 1.5H4.984l-2.432 7.905a.75.75 0 0 0 .926.94 60.519 60.519 0 0 0 18.445-8.986.75.75 0 0 0 0-1.218A60.517 60.517 0 0 0 3.478 2.405Z" /></svg>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onMouseDown={startChatRecording}
-                  onMouseUp={stopChatRecording}
-                  onMouseLeave={() => { if (chatRecording) stopChatRecording(); }}
-                  onTouchStart={(e) => { e.preventDefault(); startChatRecording(); }}
-                  onTouchEnd={(e) => { e.preventDefault(); stopChatRecording(); }}
-                  onTouchCancel={() => { if (chatRecording) stopChatRecording(); }}
-                  disabled={chatLoading}
-                  className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-all select-none"
-                  style={{
-                    background: chatRecording ? 'rgba(220,60,60,0.35)' : 'rgba(60,45,30,0.5)',
-                    color: chatRecording ? '#f87171' : '#8a7a6a',
-                    boxShadow: chatRecording ? '0 0 12px rgba(220,60,60,0.3)' : 'none',
-                    opacity: chatLoading ? 0.5 : 1,
-                  }}
-                >
-                  {chatRecording ? (
-                    <span className="w-3 h-3 rounded-full bg-red-500 animate-pulse" />
-                  ) : (
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path d="M8.25 4.5a3.75 3.75 0 1 1 7.5 0v8.25a3.75 3.75 0 1 1-7.5 0V4.5Z" /><path d="M6 10.5a.75.75 0 0 1 .75.75v1.5a5.25 5.25 0 1 0 10.5 0v-1.5a.75.75 0 0 1 1.5 0v1.5a6.751 6.751 0 0 1-6 6.709v2.291h3a.75.75 0 0 1 0 1.5h-7.5a.75.75 0 0 1 0-1.5h3v-2.291a6.751 6.751 0 0 1-6-6.709v-1.5A.75.75 0 0 1 6 10.5Z" /></svg>
-                  )}
-                </button>
-              )}
-            </div>
-          </form>
         </div>
       </div>
     );
