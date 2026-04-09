@@ -185,8 +185,7 @@ function loadSentences(hskFilter) {
   const seen = new Set();
   const sentences = [];
   for (const word of targetVocab) {
-    // Sentences may be keyed by vocab ID (e.g. "行_travel") or by hanzi (e.g. "行")
-    const wordSentences = allSentences[word.id] || allSentences[word.hanzi];
+    const wordSentences = allSentences[word.id];
     if (!wordSentences) continue;
     for (const s of wordSentences) {
       if (!seen.has(s.zh)) {
