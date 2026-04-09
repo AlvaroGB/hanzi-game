@@ -32,6 +32,8 @@ const probeWordBytes = Number(getFlag('--probe-word-bytes') || 7000);
 const probeReadingBytes = Number(getFlag('--probe-reading-bytes') || probeWordBytes);
 const probeCryBytes = Number(getFlag('--probe-cry-bytes') || 9000);
 const chunkSize = Number(getFlag('--chunk-size') || 40);
+const _toolAvailability = new Map();
+const _toolWarnings = new Set();
 
 const run = (cmd, cmdArgs, options = {}) => {
   const result = spawnSync(cmd, cmdArgs, {
@@ -47,17 +49,40 @@ const run = (cmd, cmdArgs, options = {}) => {
   return result;
 };
 
+const hasTool = (cmd) => {
+  if (_toolAvailability.has(cmd)) return _toolAvailability.get(cmd);
+  const result = spawnSync(cmd, ['-version'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    stdio: 'ignore',
+    env: process.env,
+  });
+  const available = !result.error;
+  _toolAvailability.set(cmd, available);
+  return available;
+};
+
 const ffprobeDurationMs = (absPath) => {
+  if (!hasTool('ffprobe')) {
+    if (!_toolWarnings.has('ffprobe')) {
+      _toolWarnings.add('ffprobe');
+      warn('ffprobe is unavailable; skipping duration checks and relying on file-size checks only.');
+    }
+    return null;
+  }
   const result = run(
     'ffprobe',
     ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1', absPath],
     { capture: true, label: `ffprobe ${absPath}` }
   );
   const duration = parseFloat((result.stdout || '').trim());
-  return Number.isFinite(duration) ? Math.round(duration * 1000) : 0;
+  return Number.isFinite(duration) ? Math.round(duration * 1000) : null;
 };
 
 const normalizeFile = (absPath) => {
+  if (!hasTool('ffmpeg')) {
+    throw new Error('ffmpeg is required for normalization but is not installed.');
+  }
   const tempPath = `${absPath}.normalized.mp3`;
   try {
     run('ffmpeg', [
