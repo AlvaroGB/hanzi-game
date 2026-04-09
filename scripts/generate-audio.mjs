@@ -55,7 +55,7 @@ const testLimit = flagVal('--test') ? parseInt(flagVal('--test'), 10) : 0;
 const fixWords = flagVal('--fix') ? flagVal('--fix').split(',').map(s => s.trim()) : [];
 const fixReadings = args.includes('--fix-readings');
 const sentencesOnly = args.includes('--sentences-only');
-const hskLevel = flagVal('--hsk') ? parseInt(flagVal('--hsk'), 10) : 0;
+const hskLevel = flagVal('--hsk') !== null ? parseInt(flagVal('--hsk'), 10) : -1;
 const fixSentences = flagVal('--fix-sentences') ? flagVal('--fix-sentences').split(',').map(s => s.trim()) : [];
 
 // Voice configuration
@@ -178,14 +178,14 @@ function loadSentences(hskFilter) {
   const vocab = JSON.parse(readFileSync(vocabPath, 'utf-8'));
   const allSentences = JSON.parse(readFileSync(sentencesPath, 'utf-8'));
 
-  const targetWords = hskFilter > 0
-    ? vocab.filter(v => v.hsk === hskFilter).map(v => v.hanzi)
-    : vocab.map(v => v.hanzi);
+  const targetVocab = hskFilter >= 0
+    ? vocab.filter(v => v.hsk === hskFilter)
+    : vocab;
 
   const seen = new Set();
   const sentences = [];
-  for (const hanzi of targetWords) {
-    const wordSentences = allSentences[hanzi];
+  for (const word of targetVocab) {
+    const wordSentences = allSentences[word.id];
     if (!wordSentences) continue;
     for (const s of wordSentences) {
       if (!seen.has(s.zh)) {

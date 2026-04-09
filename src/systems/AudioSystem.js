@@ -114,25 +114,32 @@ const _ensureAudioGraph = (audioEl, audioPath) => {
   } catch (_e) { return null; }
 };
 
-const _applyFadeOut = (audioEl, audioPath) => {
-  try {
-    const gainNode = _ensureAudioGraph(audioEl, audioPath);
-    if (!gainNode) return;
-    const ctx = getAudioCtx();
+// Real-time fade-out: uses timeupdate to detect proximity to audio end
+const _fadeOutListeners = new WeakMap();
+const _setupFadeOut = (audioEl, audioPath) => {
+  const prev = _fadeOutListeners.get(audioEl);
+  if (prev) audioEl.removeEventListener('timeupdate', prev);
+
+  let fading = false;
+  const onTimeUpdate = () => {
+    if (fading) return;
     const dur = audioEl.duration;
-    const elapsed = audioEl.currentTime;
-    const now = ctx.currentTime;
-    gainNode.gain.cancelScheduledValues(now);
-    gainNode.gain.value = 1.0;
-    gainNode.gain.setValueAtTime(1.0, now);
-    if (dur && isFinite(dur) && dur > 0.2) {
-      const timeLeft = dur - elapsed;
-      if (timeLeft > 0.06) {
-        gainNode.gain.setValueAtTime(1.0, now + timeLeft - 0.06);
-        gainNode.gain.linearRampToValueAtTime(0.15, now + timeLeft);
-      }
-    }
-  } catch (_e) { /* Web Audio unavailable — audio plays without fade */ }
+    if (!dur || !isFinite(dur) || dur < 0.2) return;
+    const remaining = dur - audioEl.currentTime;
+    if (remaining > 0.08) return;
+    fading = true;
+    try {
+      const gainNode = _ensureAudioGraph(audioEl, audioPath);
+      if (!gainNode) return;
+      const ctx = getAudioCtx();
+      const now = ctx.currentTime;
+      gainNode.gain.cancelScheduledValues(now);
+      gainNode.gain.setValueAtTime(gainNode.gain.value, now);
+      gainNode.gain.linearRampToValueAtTime(0.15, now + Math.max(remaining - 0.005, 0.02));
+    } catch (_e) { /* Web Audio unavailable */ }
+  };
+  audioEl.addEventListener('timeupdate', onTimeUpdate);
+  _fadeOutListeners.set(audioEl, onTimeUpdate);
 };
 
 const loadAudioManifest = async () => {
@@ -197,12 +204,8 @@ const playPregenAudio = (text, category = 'words', vocabId) => {
     }
   }
 
-  // Schedule Web Audio fade-out to remove click/pop at end of ElevenLabs MP3s
-  if (audio.readyState >= 1 && audio.duration && isFinite(audio.duration)) {
-    _applyFadeOut(audio, audioPath);
-  } else {
-    audio.addEventListener('loadedmetadata', () => _applyFadeOut(audio, audioPath), { once: true });
-  }
+  // Set up real-time fade-out near end of audio to remove click/pop
+  _setupFadeOut(audio, audioPath);
 
   audio.play().catch(() => {});
   return true;

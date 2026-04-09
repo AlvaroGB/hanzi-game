@@ -57,7 +57,7 @@ import WritingCard from './components/WritingCard.jsx';
 import WritingQuizCard from './components/WritingQuizCard.jsx';
 import WordFamilyCard from './components/WordFamilyCard.jsx';
 import { findWordIndex, highlightWordInSentence } from './utils/highlightWord.js';
-import { SAVE_KEY, SAVE_VERSION, defaultStats, saveGame, loadGame, clearSave } from './utils/saveLoad.js';
+import { SAVE_KEY, SAVE_VERSION, defaultStats, saveGame, loadGame, clearSave, setCloudLoadInProgress } from './utils/saveLoad.js';
 import { updateStreak, addDailyMinutes, DAILY_GOAL_MINUTES, getStreak, getDailyProgress } from './utils/streak.js';
 // Music assets — imported as Vite assets so they are bundled into dist/assets/
 // and cannot be lost from the working tree. Vite returns hashed URLs at build time.
@@ -146,26 +146,34 @@ const _ensureAudioGraph = (audioEl, audioPath) => {
   } catch (_e) { return null; }
 };
 
-const _applyFadeOut = (audioEl, audioPath) => {
-  try {
-    const gainNode = _ensureAudioGraph(audioEl, audioPath);
-    if (!gainNode) return;
-    const ctx = getAudioCtx();
+// Real-time fade-out: uses timeupdate to detect proximity to audio end,
+// avoiding reliance on potentially inaccurate duration from loadedmetadata.
+const _fadeOutListeners = new WeakMap(); // audioEl → listener fn (for cleanup)
+const _setupFadeOut = (audioEl, audioPath) => {
+  // Remove any previous timeupdate listener for this element
+  const prev = _fadeOutListeners.get(audioEl);
+  if (prev) audioEl.removeEventListener('timeupdate', prev);
+
+  let fading = false;
+  const onTimeUpdate = () => {
+    if (fading) return;
     const dur = audioEl.duration;
-    const elapsed = audioEl.currentTime;
-    const now = ctx.currentTime;
-    gainNode.gain.cancelScheduledValues(now);
-    gainNode.gain.value = 1.0;
-    gainNode.gain.setValueAtTime(1.0, now);
-    if (dur && isFinite(dur) && dur > 0.2) {
-      const timeLeft = dur - elapsed;
-      // Gentle fade in final 60ms to remove click/pop — short enough to preserve last syllable
-      if (timeLeft > 0.06) {
-        gainNode.gain.setValueAtTime(1.0, now + timeLeft - 0.06);
-        gainNode.gain.linearRampToValueAtTime(0.15, now + timeLeft);
-      }
-    }
-  } catch (_e) { /* Web Audio unavailable — audio plays without fade */ }
+    if (!dur || !isFinite(dur) || dur < 0.2) return;
+    const remaining = dur - audioEl.currentTime;
+    if (remaining > 0.08) return; // not near the end yet
+    fading = true;
+    try {
+      const gainNode = _ensureAudioGraph(audioEl, audioPath);
+      if (!gainNode) return;
+      const ctx = getAudioCtx();
+      const now = ctx.currentTime;
+      gainNode.gain.cancelScheduledValues(now);
+      gainNode.gain.setValueAtTime(gainNode.gain.value, now);
+      gainNode.gain.linearRampToValueAtTime(0.15, now + Math.max(remaining - 0.005, 0.02));
+    } catch (_e) { /* Web Audio unavailable */ }
+  };
+  audioEl.addEventListener('timeupdate', onTimeUpdate);
+  _fadeOutListeners.set(audioEl, onTimeUpdate);
 };
 
 const loadAudioManifest = async () => {
@@ -234,12 +242,8 @@ const playPregenAudio = (text, category = 'words', vocabId) => {
     }
   }
 
-  // Schedule Web Audio fade-out to remove click/pop at end of ElevenLabs MP3s
-  if (audio.readyState >= 1 && audio.duration && isFinite(audio.duration)) {
-    _applyFadeOut(audio, audioPath);
-  } else {
-    audio.addEventListener('loadedmetadata', () => _applyFadeOut(audio, audioPath), { once: true });
-  }
+  // Set up real-time fade-out near end of audio to remove click/pop
+  _setupFadeOut(audio, audioPath);
 
   audio.play().catch(() => {});
   return true;
@@ -1083,6 +1087,7 @@ export default function HanziSamurai() {
     }
     if (hasLoadedSave.current) return;
     hasLoadedSave.current = true;
+    setCloudLoadInProgress(true);
     loadFromCloud(user.uid).then(cloudData => {
           if (cloudData && cloudData.srsMap) {
             // Migrate cloud data v2 → v3 if needed
@@ -1191,7 +1196,9 @@ export default function HanziSamurai() {
               if (local.grammarMap) setGrammarMap(local.grammarMap);
             }
           }
+          setCloudLoadInProgress(false);
         }).catch(() => {
+          setCloudLoadInProgress(false);
           // Cloud load failed — fall back to local
           const local = loadGame();
           if (local) {
@@ -1335,7 +1342,9 @@ export default function HanziSamurai() {
   // Clear intro-shown set when a new session begins (studyCards array replaced)
   useEffect(() => { studyIntroShownRef.current.clear(); }, [studyCards]);
 
-  // New-word intro: show a brief "meet this word" overlay before the first drill encounter
+  // New-word intro: show a "meet this word" overlay before adding to regular drills.
+  // The learner taps to dismiss — no auto-advance. After dismissal, the word is
+  // marked as seen and the card is skipped (not drilled immediately).
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (gameState !== 'study' || !studyCards.length) { setStudyNewWordIntro(null); return; }
@@ -1352,13 +1361,7 @@ export default function HanziSamurai() {
     if (!isNewWord) return;
     studyIntroShownRef.current.add(studyIndex);
     setStudyNewWordIntro(card);
-    // Auto-advance after 2.5 s — learner can also tap to dismiss early
-    let innerTimer;
-    const timer = setTimeout(() => {
-      setStudyNewWordIntroFading(true);
-      innerTimer = setTimeout(() => { setStudyNewWordIntro(null); setStudyNewWordIntroFading(false); }, 300);
-    }, 2500);
-    return () => { clearTimeout(timer); clearTimeout(innerTimer); };
+    // No auto-advance — the learner taps to dismiss
   }, [studyIndex, studyCards, studyDrillIntro, studySessionPlan, gameState]); // srsMap intentionally omitted
 
   // Streak + daily minutes: run once when a Study session completes
@@ -4734,6 +4737,22 @@ export default function HanziSamurai() {
   // VISIONS — Anki-style flashcards with SRS
   // ============================================================
   if (gameState === 'study') {
+    // Shared handler: cleanly exit study mode and return to main menu
+    const exitStudyToMenu = () => {
+      saveGame(srsMap);
+      setStudyMode(null);
+      setStudySmartMix(false);
+      setStudyBatches(null);
+      setStudyRecoveryCard(null);
+      setStudyDrillIntro(null);
+      setStudyDrillIntroFading(false);
+      setStudyNewWordIntro(null);
+      setStudyNewWordIntroFading(false);
+      setStudySessionPlan(false);
+      setStudyResults([]);
+      setGameState('menu');
+    };
+
     // Helper: get the current batch's skill for Smart Mix, or derive from studyMode
     const getCurrentSkillKey = (idx) => {
       if (studySmartMix && studyBatches) {
@@ -5112,7 +5131,7 @@ export default function HanziSamurai() {
           {/* Header */}
           <div className="px-4 md:px-8 lg:px-10 py-3 md:py-4 border-b border-amber-900/20 shrink-0 relative z-50">
             <div className="flex justify-between items-center max-w-lg lg:max-w-2xl mx-auto">
-              <button onClick={() => setGameState('menu')} className="text-stone-600 hover:text-stone-400 transition-colors p-1">
+              <button onClick={exitStudyToMenu} className="text-stone-600 hover:text-stone-400 active:text-stone-200 transition-colors p-2 -ml-1" style={{ minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
               </button>
               <div className="text-center">
@@ -5395,15 +5414,9 @@ export default function HanziSamurai() {
                 Another Round
               </button>
               <button
-                onClick={() => {
-                  saveGame(srsMap);
-                  setStudyMode(null);
-                  setStudySmartMix(false);
-                  setStudyBatches(null);
-                  setGameState('menu');
-                }}
-                className="flex-1 py-2.5 md:py-3 font-medium text-sm transition-all hover:brightness-110"
-                style={{ background: 'transparent', color: '#78716c', border: '1px solid rgba(120,113,108,0.25)', borderRadius: '6px' }}
+                onClick={exitStudyToMenu}
+                className="flex-1 py-2.5 md:py-3 font-medium text-sm transition-all hover:brightness-110 active:brightness-125"
+                style={{ background: 'transparent', color: '#a8a29e', border: '1px solid rgba(168,162,158,0.3)', borderRadius: '6px', minHeight: 44 }}
               >
                 Back to Menu
               </button>
@@ -5442,7 +5455,7 @@ export default function HanziSamurai() {
           <div className="shrink-0 relative z-50">
             <div className="px-4 md:px-6 lg:px-8 py-2.5">
               <div className="flex items-center gap-3">
-                <button onClick={() => { saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
+                <button onClick={exitStudyToMenu} className="text-stone-500 hover:text-stone-300 active:text-stone-100 transition-colors p-2 -ml-1 shrink-0" style={{ minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
                 </button>
                 <div className="flex items-center gap-2.5">
@@ -5481,7 +5494,7 @@ export default function HanziSamurai() {
           <div className="shrink-0 relative z-50">
             <div className="px-4 md:px-6 lg:px-8 py-2.5">
               <div className="flex items-center gap-3">
-                <button onClick={() => { saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
+                <button onClick={exitStudyToMenu} className="text-stone-500 hover:text-stone-300 active:text-stone-100 transition-colors p-2 -ml-1 shrink-0" style={{ minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
                 </button>
                 <div className="flex items-center gap-2.5">
@@ -5521,7 +5534,7 @@ export default function HanziSamurai() {
           <div className="shrink-0 relative z-50">
             <div className="px-4 md:px-6 lg:px-8 py-2.5">
               <div className="flex items-center gap-3">
-                <button onClick={() => { saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
+                <button onClick={exitStudyToMenu} className="text-stone-500 hover:text-stone-300 active:text-stone-100 transition-colors p-2 -ml-1 shrink-0" style={{ minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
                 </button>
                 <div className="flex items-center gap-2.5">
@@ -5566,7 +5579,7 @@ export default function HanziSamurai() {
           <div className="shrink-0 relative z-50">
             <div className="px-4 md:px-6 lg:px-8 py-2.5">
               <div className="flex items-center gap-3">
-                <button onClick={() => { saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
+                <button onClick={exitStudyToMenu} className="text-stone-500 hover:text-stone-300 active:text-stone-100 transition-colors p-2 -ml-1 shrink-0" style={{ minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
                 </button>
                 <div className="flex items-center gap-2.5">
@@ -5621,7 +5634,7 @@ export default function HanziSamurai() {
           <div className="shrink-0 relative z-50">
             <div className="px-4 md:px-6 lg:px-8 py-2.5">
               <div className="flex items-center gap-3">
-                <button onClick={() => { saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
+                <button onClick={exitStudyToMenu} className="text-stone-500 hover:text-stone-300 active:text-stone-100 transition-colors p-2 -ml-1 shrink-0" style={{ minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
                 </button>
                 <div className="flex items-center gap-2.5">
@@ -5663,7 +5676,7 @@ export default function HanziSamurai() {
           <div className="shrink-0 relative z-50">
             <div className="px-4 md:px-6 lg:px-8 py-2.5">
               <div className="flex items-center gap-3">
-                <button onClick={() => { saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
+                <button onClick={exitStudyToMenu} className="text-stone-500 hover:text-stone-300 active:text-stone-100 transition-colors p-2 -ml-1 shrink-0" style={{ minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
                 </button>
                 <div className="flex items-center gap-2.5">
@@ -5704,7 +5717,7 @@ export default function HanziSamurai() {
           <div className="shrink-0 relative z-50">
             <div className="px-4 md:px-6 lg:px-8 py-2.5">
               <div className="flex items-center gap-3">
-                <button onClick={() => { saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
+                <button onClick={exitStudyToMenu} className="text-stone-500 hover:text-stone-300 active:text-stone-100 transition-colors p-2 -ml-1 shrink-0" style={{ minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
                 </button>
                 <div className="flex items-center gap-2.5">
@@ -6259,7 +6272,7 @@ export default function HanziSamurai() {
           <div className="px-4 md:px-6 lg:px-8 py-2.5 md:py-3">
             <div className="flex items-center gap-3">
               {/* Back button — TOP LEFT */}
-              <button onClick={() => { saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
+              <button onClick={exitStudyToMenu} className="text-stone-500 hover:text-stone-300 active:text-stone-100 transition-colors p-2 -ml-1 shrink-0 relative" style={{ minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
               </button>
               {/* Icon + Title + Counter badge — colors keyed to skill personality */}
@@ -6299,8 +6312,9 @@ export default function HanziSamurai() {
             <div className="absolute inset-0 z-40 flex items-center justify-center bg-stone-950/95" style={{ animation: 'fadeIn 0.35s ease-out' }}>
               {/* Back to menu */}
               <button
-                onClick={() => { saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }}
-                className="absolute top-3 left-3 z-10 text-stone-500 hover:text-stone-300 transition-colors p-2"
+                onClick={exitStudyToMenu}
+                className="absolute top-3 left-3 z-10 text-stone-500 hover:text-stone-300 active:text-stone-100 transition-colors"
+                style={{ padding: 12, minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
               ><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg></button>
               <div className="max-w-sm lg:max-w-md w-full mx-4 rounded-2xl overflow-hidden" style={{ border: '2px solid rgba(251,191,36,0.35)', boxShadow: '0 0 40px rgba(251,191,36,0.12), 0 0 0 1px rgba(251,191,36,0.08)' }}>
                 {/* Header */}
@@ -6395,8 +6409,9 @@ export default function HanziSamurai() {
             >
               {/* Back arrow */}
               <button
-                onClick={() => { saveGame(srsMap); setStudySessionPlan(false); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }}
-                className="absolute top-3 left-3 z-20 text-stone-500 hover:text-stone-300 transition-colors p-1"
+                onClick={exitStudyToMenu}
+                className="absolute top-3 left-3 z-20 text-stone-500 hover:text-stone-300 active:text-stone-100 transition-colors"
+                style={{ padding: 12, minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
               >
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5">
                   <path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" />
@@ -6574,13 +6589,47 @@ export default function HanziSamurai() {
               onClick={() => {
                 if (studyNewWordIntroFading) return;
                 setStudyNewWordIntroFading(true);
-                setTimeout(() => { setStudyNewWordIntro(null); setStudyNewWordIntroFading(false); }, 300);
+                // Mark word as seen so it enters the regular review queue
+                const nwId = studyNewWordIntro?.id;
+                if (nwId) {
+                  setSrsMap(prev => {
+                    const entry = prev[nwId] || newMultiSrsEntry();
+                    return { ...prev, [nwId]: { ...entry, lastSeen: Date.now() } };
+                  });
+                }
+                setTimeout(() => {
+                  setStudyNewWordIntro(null);
+                  setStudyNewWordIntroFading(false);
+                  // Skip drill for this new word — advance to the next card
+                  if (studyIndex < studyCards.length - 1) {
+                    setStudyTransitioning(true);
+                    studyAutoPlayRef.current = -1;
+                    const nextIdx = studyIndex + 1;
+                    // Smart Mix: switch studyMode if crossing a batch boundary
+                    let drillChanged = false;
+                    if (studySmartMix && studyBatches) {
+                      const nextBatch = studyBatches.find(b => b.startIdx === nextIdx);
+                      if (nextBatch) {
+                        setStudyMode(nextBatch.mode);
+                        setStudyBatchIndex(studyBatches.indexOf(nextBatch));
+                        drillChanged = true;
+                      }
+                    }
+                    setTimeout(() => {
+                      setStudyFlipped(false);
+                      setStudyIndex(nextIdx);
+                      studyCardStartRef.current = Date.now();
+                      requestAnimationFrame(() => setStudyTransitioning(false));
+                    }, drillChanged ? 800 : 200);
+                  }
+                }, 300);
               }}
             >
               {/* Back to menu */}
               <button
-                onClick={(e) => { e.stopPropagation(); saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setStudyNewWordIntro(null); setGameState('menu'); }}
-                className="absolute top-3 left-3 z-10 text-stone-500 hover:text-stone-300 transition-colors p-2"
+                onClick={(e) => { e.stopPropagation(); exitStudyToMenu(); }}
+                className="absolute top-3 left-3 z-10 text-stone-500 hover:text-stone-300 active:text-stone-100 transition-colors"
+                style={{ padding: 12, minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
               ><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg></button>
               <style>{`@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }`}</style>
               {/* Ambient glow */}
@@ -6611,7 +6660,7 @@ export default function HanziSamurai() {
                   </div>
                 )}
                 {/* Tap hint */}
-                <p style={{ fontFamily: "'Cinzel', serif", fontSize: 'clamp(9px, 1.5vw, 11px)', color: 'rgba(125,211,252,0.38)', letterSpacing: '0.25em', marginTop: '4px' }}>TAP TO STUDY</p>
+                <p style={{ fontFamily: "'Cinzel', serif", fontSize: 'clamp(9px, 1.5vw, 11px)', color: 'rgba(125,211,252,0.38)', letterSpacing: '0.25em', marginTop: '4px' }}>TAP TO CONTINUE</p>
               </div>
             </div>
           );
@@ -6673,9 +6722,9 @@ export default function HanziSamurai() {
             >
               {/* Back to menu */}
               <button
-                onClick={(e) => { e.stopPropagation(); saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setStudyDrillIntro(null); setStudyDrillIntroFading(false); setGameState('menu'); }}
-                className="absolute top-3 left-3 z-10 text-stone-500 hover:text-stone-300 transition-colors p-2"
-                style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}
+                onClick={(e) => { e.stopPropagation(); exitStudyToMenu(); }}
+                className="absolute top-3 left-3 z-10 text-stone-500 hover:text-stone-300 active:text-stone-100 transition-colors"
+                style={{ padding: 12, paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)', minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
               >
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
               </button>
