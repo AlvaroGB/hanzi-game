@@ -29,15 +29,15 @@ All 300 battle cries have ElevenLabs audio (deep male voices).
 
 ## Example Sentences
 
-963 example sentences have ElevenLabs audio (3 native Mandarin voices: ShanShan, Evan Zhao, Zi Yue).
+959 / 1171 HSK1 + Extra example sentences have ElevenLabs audio (3 native Mandarin voices: ShanShan, Evan Zhao, Zi Yue).
 Sentences are keyed in `manifest.json` under `sentences` by their Chinese text. `speakChinese(ex.zh)`
 picks them up automatically via `playPregenAudio`. No TTS fallback — only pre-generated MP3 plays.
-Total sentence coverage: 963 / ~5139 unique sentences have ElevenLabs MP3.
 
-**~4176 sentences pending generation.** Run from a machine with ElevenLabs API access:
+**Pending: 198 HSK1 + 14 Extra sentences.** Run from a machine with ElevenLabs API access:
 ```bash
-ELEVENLABS_API_KEY=xxx node scripts/generate-audio.mjs --incremental --sentences-only
+ELEVENLABS_API_KEY=xxx node scripts/generate-audio.mjs --incremental --sentences-only --hsk 1
+ELEVENLABS_API_KEY=xxx node scripts/generate-audio.mjs --incremental --sentences-only --hsk 0
 ```
 
 Note: a bug in `generate-audio.mjs` (fixed) caused sentences keyed by vocab ID (e.g. "行_travel")
-to be skipped. The fix looks up both `allSentences[word.id]` and `allSentences[word.hanzi]`.
+to be skipped. The script now looks up by `word.id` directly.

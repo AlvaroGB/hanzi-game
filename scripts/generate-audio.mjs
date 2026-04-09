@@ -55,7 +55,7 @@ const testLimit = flagVal('--test') ? parseInt(flagVal('--test'), 10) : 0;
 const fixWords = flagVal('--fix') ? flagVal('--fix').split(',').map(s => s.trim()) : [];
 const fixReadings = args.includes('--fix-readings');
 const sentencesOnly = args.includes('--sentences-only');
-const hskLevel = flagVal('--hsk') ? parseInt(flagVal('--hsk'), 10) : 0;
+const hskLevel = flagVal('--hsk') !== null ? parseInt(flagVal('--hsk'), 10) : -1;
 const fixSentences = flagVal('--fix-sentences') ? flagVal('--fix-sentences').split(',').map(s => s.trim()) : [];
 
 // Voice configuration
@@ -178,7 +178,7 @@ function loadSentences(hskFilter) {
   const vocab = JSON.parse(readFileSync(vocabPath, 'utf-8'));
   const allSentences = JSON.parse(readFileSync(sentencesPath, 'utf-8'));
 
-  const targetVocab = hskFilter > 0
+  const targetVocab = hskFilter >= 0
     ? vocab.filter(v => v.hsk === hskFilter)
     : vocab;
 
