@@ -4737,6 +4737,22 @@ export default function HanziSamurai() {
   // VISIONS — Anki-style flashcards with SRS
   // ============================================================
   if (gameState === 'study') {
+    // Shared handler: cleanly exit study mode and return to main menu
+    const exitStudyToMenu = () => {
+      saveGame(srsMap);
+      setStudyMode(null);
+      setStudySmartMix(false);
+      setStudyBatches(null);
+      setStudyRecoveryCard(null);
+      setStudyDrillIntro(null);
+      setStudyDrillIntroFading(false);
+      setStudyNewWordIntro(null);
+      setStudyNewWordIntroFading(false);
+      setStudySessionPlan(false);
+      setStudyResults([]);
+      setGameState('menu');
+    };
+
     // Helper: get the current batch's skill for Smart Mix, or derive from studyMode
     const getCurrentSkillKey = (idx) => {
       if (studySmartMix && studyBatches) {
@@ -5115,7 +5131,7 @@ export default function HanziSamurai() {
           {/* Header */}
           <div className="px-4 md:px-8 lg:px-10 py-3 md:py-4 border-b border-amber-900/20 shrink-0 relative z-50">
             <div className="flex justify-between items-center max-w-lg lg:max-w-2xl mx-auto">
-              <button onClick={() => setGameState('menu')} className="text-stone-600 hover:text-stone-400 transition-colors p-1">
+              <button onClick={exitStudyToMenu} className="text-stone-600 hover:text-stone-400 active:text-stone-200 transition-colors p-2 -ml-1" style={{ minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
               </button>
               <div className="text-center">
@@ -5398,15 +5414,9 @@ export default function HanziSamurai() {
                 Another Round
               </button>
               <button
-                onClick={() => {
-                  saveGame(srsMap);
-                  setStudyMode(null);
-                  setStudySmartMix(false);
-                  setStudyBatches(null);
-                  setGameState('menu');
-                }}
-                className="flex-1 py-2.5 md:py-3 font-medium text-sm transition-all hover:brightness-110"
-                style={{ background: 'transparent', color: '#78716c', border: '1px solid rgba(120,113,108,0.25)', borderRadius: '6px' }}
+                onClick={exitStudyToMenu}
+                className="flex-1 py-2.5 md:py-3 font-medium text-sm transition-all hover:brightness-110 active:brightness-125"
+                style={{ background: 'transparent', color: '#a8a29e', border: '1px solid rgba(168,162,158,0.3)', borderRadius: '6px', minHeight: 44 }}
               >
                 Back to Menu
               </button>
@@ -5445,7 +5455,7 @@ export default function HanziSamurai() {
           <div className="shrink-0 relative z-50">
             <div className="px-4 md:px-6 lg:px-8 py-2.5">
               <div className="flex items-center gap-3">
-                <button onClick={() => { saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
+                <button onClick={exitStudyToMenu} className="text-stone-500 hover:text-stone-300 active:text-stone-100 transition-colors p-2 -ml-1 shrink-0" style={{ minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
                 </button>
                 <div className="flex items-center gap-2.5">
@@ -5484,7 +5494,7 @@ export default function HanziSamurai() {
           <div className="shrink-0 relative z-50">
             <div className="px-4 md:px-6 lg:px-8 py-2.5">
               <div className="flex items-center gap-3">
-                <button onClick={() => { saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
+                <button onClick={exitStudyToMenu} className="text-stone-500 hover:text-stone-300 active:text-stone-100 transition-colors p-2 -ml-1 shrink-0" style={{ minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
                 </button>
                 <div className="flex items-center gap-2.5">
@@ -5524,7 +5534,7 @@ export default function HanziSamurai() {
           <div className="shrink-0 relative z-50">
             <div className="px-4 md:px-6 lg:px-8 py-2.5">
               <div className="flex items-center gap-3">
-                <button onClick={() => { saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
+                <button onClick={exitStudyToMenu} className="text-stone-500 hover:text-stone-300 active:text-stone-100 transition-colors p-2 -ml-1 shrink-0" style={{ minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
                 </button>
                 <div className="flex items-center gap-2.5">
@@ -5569,7 +5579,7 @@ export default function HanziSamurai() {
           <div className="shrink-0 relative z-50">
             <div className="px-4 md:px-6 lg:px-8 py-2.5">
               <div className="flex items-center gap-3">
-                <button onClick={() => { saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
+                <button onClick={exitStudyToMenu} className="text-stone-500 hover:text-stone-300 active:text-stone-100 transition-colors p-2 -ml-1 shrink-0" style={{ minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
                 </button>
                 <div className="flex items-center gap-2.5">
@@ -5624,7 +5634,7 @@ export default function HanziSamurai() {
           <div className="shrink-0 relative z-50">
             <div className="px-4 md:px-6 lg:px-8 py-2.5">
               <div className="flex items-center gap-3">
-                <button onClick={() => { saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
+                <button onClick={exitStudyToMenu} className="text-stone-500 hover:text-stone-300 active:text-stone-100 transition-colors p-2 -ml-1 shrink-0" style={{ minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
                 </button>
                 <div className="flex items-center gap-2.5">
@@ -5666,7 +5676,7 @@ export default function HanziSamurai() {
           <div className="shrink-0 relative z-50">
             <div className="px-4 md:px-6 lg:px-8 py-2.5">
               <div className="flex items-center gap-3">
-                <button onClick={() => { saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
+                <button onClick={exitStudyToMenu} className="text-stone-500 hover:text-stone-300 active:text-stone-100 transition-colors p-2 -ml-1 shrink-0" style={{ minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
                 </button>
                 <div className="flex items-center gap-2.5">
@@ -5707,7 +5717,7 @@ export default function HanziSamurai() {
           <div className="shrink-0 relative z-50">
             <div className="px-4 md:px-6 lg:px-8 py-2.5">
               <div className="flex items-center gap-3">
-                <button onClick={() => { saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
+                <button onClick={exitStudyToMenu} className="text-stone-500 hover:text-stone-300 active:text-stone-100 transition-colors p-2 -ml-1 shrink-0" style={{ minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
                 </button>
                 <div className="flex items-center gap-2.5">
@@ -6262,7 +6272,7 @@ export default function HanziSamurai() {
           <div className="px-4 md:px-6 lg:px-8 py-2.5 md:py-3">
             <div className="flex items-center gap-3">
               {/* Back button — TOP LEFT */}
-              <button onClick={() => { saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
+              <button onClick={exitStudyToMenu} className="text-stone-500 hover:text-stone-300 active:text-stone-100 transition-colors p-2 -ml-1 shrink-0 relative" style={{ minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
               </button>
               {/* Icon + Title + Counter badge — colors keyed to skill personality */}
@@ -6302,8 +6312,9 @@ export default function HanziSamurai() {
             <div className="absolute inset-0 z-40 flex items-center justify-center bg-stone-950/95" style={{ animation: 'fadeIn 0.35s ease-out' }}>
               {/* Back to menu */}
               <button
-                onClick={() => { saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }}
-                className="absolute top-3 left-3 z-10 text-stone-500 hover:text-stone-300 transition-colors p-2"
+                onClick={exitStudyToMenu}
+                className="absolute top-3 left-3 z-10 text-stone-500 hover:text-stone-300 active:text-stone-100 transition-colors"
+                style={{ padding: 12, minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
               ><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg></button>
               <div className="max-w-sm lg:max-w-md w-full mx-4 rounded-2xl overflow-hidden" style={{ border: '2px solid rgba(251,191,36,0.35)', boxShadow: '0 0 40px rgba(251,191,36,0.12), 0 0 0 1px rgba(251,191,36,0.08)' }}>
                 {/* Header */}
@@ -6398,8 +6409,9 @@ export default function HanziSamurai() {
             >
               {/* Back arrow */}
               <button
-                onClick={() => { saveGame(srsMap); setStudySessionPlan(false); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }}
-                className="absolute top-3 left-3 z-20 text-stone-500 hover:text-stone-300 transition-colors p-1"
+                onClick={exitStudyToMenu}
+                className="absolute top-3 left-3 z-20 text-stone-500 hover:text-stone-300 active:text-stone-100 transition-colors"
+                style={{ padding: 12, minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
               >
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5">
                   <path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" />
@@ -6615,8 +6627,9 @@ export default function HanziSamurai() {
             >
               {/* Back to menu */}
               <button
-                onClick={(e) => { e.stopPropagation(); saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setStudyNewWordIntro(null); setGameState('menu'); }}
-                className="absolute top-3 left-3 z-10 text-stone-500 hover:text-stone-300 transition-colors p-2"
+                onClick={(e) => { e.stopPropagation(); exitStudyToMenu(); }}
+                className="absolute top-3 left-3 z-10 text-stone-500 hover:text-stone-300 active:text-stone-100 transition-colors"
+                style={{ padding: 12, minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
               ><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg></button>
               <style>{`@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }`}</style>
               {/* Ambient glow */}
@@ -6709,9 +6722,9 @@ export default function HanziSamurai() {
             >
               {/* Back to menu */}
               <button
-                onClick={(e) => { e.stopPropagation(); saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setStudyDrillIntro(null); setStudyDrillIntroFading(false); setGameState('menu'); }}
-                className="absolute top-3 left-3 z-10 text-stone-500 hover:text-stone-300 transition-colors p-2"
-                style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}
+                onClick={(e) => { e.stopPropagation(); exitStudyToMenu(); }}
+                className="absolute top-3 left-3 z-10 text-stone-500 hover:text-stone-300 active:text-stone-100 transition-colors"
+                style={{ padding: 12, paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)', minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
               >
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
               </button>

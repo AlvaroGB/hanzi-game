@@ -989,7 +989,66 @@ export const selectStudyCardsMulti = (allVocab, srsMap, count = 45, preferredSki
     }
   }
 
-  // ── 4. Assemble result ──
+  // ── 4. Inject new unseen words ──
+  // a) Finish initial discovery: if fewer than 10 words studied, add more from HSK 1
+  //    so the user always reaches 10 foundation words even across interrupted sessions.
+  // b) After all current words are reviewed (no urgent due cards), introduce new words
+  //    so the learner can progress.
+  const INITIAL_TARGET = 10;
+  const NEW_WORDS_PER_SESSION = 5;
+  const _beginnerPriorityForNew = new Set(['我','你','好','是','不','他','她','一','二','三','大','小','人','吃','喝','看','有','没','这','那','谢谢','再见']);
+
+  let newWordCount = 0;
+  if (studied.length < INITIAL_TARGET) {
+    // Still in initial discovery — fill up to INITIAL_TARGET
+    newWordCount = INITIAL_TARGET - studied.length;
+  } else {
+    // Past initial phase: check if user has reviewed existing words and is ready for more
+    const dueCount = studied.filter(v => {
+      const e = srsMap[v.id];
+      if (!e) return false;
+      const skills = ['recall', 'reading', 'listening'];
+      return skills.some(s => e[s]?.nextReview && e[s].nextReview <= now);
+    }).length;
+    // If very few cards are due (< 30% of studied), introduce new words
+    if (dueCount < studied.length * 0.3) {
+      newWordCount = Math.min(NEW_WORDS_PER_SESSION, Math.ceil((studied.length * 0.3 - dueCount)));
+      newWordCount = Math.max(newWordCount, 2); // at least 2 new words
+    }
+  }
+
+  if (newWordCount > 0) {
+    // Gather unseen words, preferring HSK 1 with beginner priority
+    const hskLevels = [1, 0, 2, 3, 4, 5, 6];
+    const newWords = [];
+    for (const lvl of hskLevels) {
+      if (newWords.length >= newWordCount) break;
+      const pool = (unseenByHsk.get(lvl) || [])
+        .filter(v => !coreIds.has(v.id))
+        .sort((a, b) => {
+          const aPri = _beginnerPriorityForNew.has(a.hanzi) ? 0 : 1;
+          const bPri = _beginnerPriorityForNew.has(b.hanzi) ? 0 : 1;
+          if (aPri !== bPri) return aPri - bPri;
+          return a.hanzi.length - b.hanzi.length;
+        });
+      for (const v of pool) {
+        if (newWords.length >= newWordCount) break;
+        newWords.push(v);
+        coreIds.add(v.id);
+      }
+    }
+    if (newWords.length > 0) {
+      // Prepend new words to the first activeRecall batch so the intro overlay fires
+      const recallBatch = batches.find(b => b.mode === 'activeRecall');
+      if (recallBatch) {
+        recallBatch.cards = [...newWords, ...recallBatch.cards];
+      } else {
+        batches.unshift({ skill: 'recall', mode: 'activeRecall', cards: newWords });
+      }
+    }
+  }
+
+  // ── 5. Assemble result ──
   const allCards = [];
   for (const b of batches) allCards.push(...b.cards);
 
