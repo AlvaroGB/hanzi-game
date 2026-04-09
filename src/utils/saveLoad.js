@@ -13,11 +13,10 @@ export const defaultStats = () => ({
 });
 
 export const saveGame = (srsMap, stats, hskLevels) => {
-  const data = { version: SAVE_VERSION, srsMap, stats: stats || defaultStats(), chatStats: { messagesExchanged: 0, sessionsStarted: 0 }, grammarMap: {}, hskLevels: hskLevels || null, timestamp: Date.now() };
+  const data = { version: SAVE_VERSION, srsMap, stats: stats || defaultStats(), grammarMap: {}, hskLevels: hskLevels || null, timestamp: Date.now() };
   // Preserve existing fields from current save
   try {
     const existing = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
-    if (existing.chatStats) data.chatStats = existing.chatStats;
     if (existing.grammarMap) data.grammarMap = existing.grammarMap;
     if (existing.stats && !stats) data.stats = existing.stats;
     if (existing.hskLevels && !hskLevels) data.hskLevels = existing.hskLevels;

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 const useGameStore = create((set) => ({
-  // 'menu' | 'hskSelect' | 'study' | 'vocabulary' | 'stats' | 'review' | 'voiceChat'
+  // 'menu' | 'hskSelect' | 'study' | 'vocabulary' | 'stats' | 'review'
   gameState: 'menu',
   score: 0,
 

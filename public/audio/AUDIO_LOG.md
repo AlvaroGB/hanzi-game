@@ -1,23 +1,32 @@
 # Audio Generation Log
 
-Tracks which vocabulary words use ElevenLabs TTS vs browser Web Speech API fallback.
+Tracks the recorded audio pipeline for gameplay words and battle cries.
 
 ## Summary
 
 | Source | Count | Notes |
 |--------|-------|-------|
-| ElevenLabs (v3) | 2200 | Pre-generated MP3 via `generate-audio.mjs` |
-| Web Speech fallback | 0 | All words have MP3 audio |
+| Recorded word audio | 2200+ | Generated as MP3 assets via `generate-audio.mjs` |
+| Recorded battle cries | 300 | Stored in `public/audio/cries/` |
+| Runtime TTS fallback | 0 | Disabled on purpose |
 
-## How to Generate Missing Audio
-
-When new words are added without audio, run:
+## How to Check Coverage
 
 ```bash
-ELEVENLABS_API_KEY=xxx node scripts/generate-audio.mjs --incremental --words-only
+npm run audio:check
 ```
 
-Or target specific words:
+The audit verifies that required recordings exist, that manifest paths resolve, and that suspiciously tiny files are flagged.
+
+## How to Repair Missing or Broken Audio
+
+When the audit reports missing or broken recordings, run:
+
+```bash
+npm run audio:repair
+```
+
+Or target specific words directly:
 
 ```bash
 ELEVENLABS_API_KEY=xxx node scripts/generate-audio.mjs --fix "word1,word2"
@@ -27,9 +36,7 @@ ELEVENLABS_API_KEY=xxx node scripts/generate-audio.mjs --fix "word1,word2"
 
 All 300 battle cries have ElevenLabs audio (deep male voices).
 
-## Example Sentences
+## Notes
 
-963 HSK1 example sentences have ElevenLabs audio (3 native Mandarin voices: ShanShan, Evan Zhao, Zi Yue).
-Sentences are keyed in `manifest.json` under `sentences` by their Chinese text. `speakChinese(ex.zh)`
-picks them up automatically via `playPregenAudio`, falling back to Web Speech API for sentences
-not yet covered (HSK2+ and any HSK1 sentences not in the manifest).
+- `audio:repair` regenerates missing/bad files and normalizes repaired outputs with `ffmpeg`.
+- Gameplay never falls back to browser speech. Missing recordings warn instead of synthesizing audio.

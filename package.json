@@ -9,15 +9,16 @@
   "description": "Learn Chinese through samurai discipline: HSK 1-3 and beyond with spaced repetition",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "node scripts/ensure-audio.mjs && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
     "convert-vocab": "node scripts/convert-hsk-vocab.mjs",
     "generate-audio": "node scripts/generate-audio.mjs",
+    "audio:check": "node scripts/ensure-audio.mjs",
+    "audio:repair": "node scripts/ensure-audio.mjs --repair",
     "test": "vitest run"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.78.0",
     "firebase": "^12.9.0",
     "hanzi-writer": "^3.7.3",
     "lucide-react": "^1.7.0",

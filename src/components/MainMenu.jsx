@@ -312,7 +312,6 @@ export default function MainMenu({
       const mockStats = { gamesPlayed: 12, timePlayed: 3600000 };
       const mockSave = {
         version: 7, srsMap: mockSrsMap, stats: mockStats,
-        chatStats: { messagesExchanged: 0, sessionsStarted: 0 },
         grammarMap: {}, hskLevels: null,
         timestamp: now, _devState: true,
       };
