@@ -178,14 +178,15 @@ function loadSentences(hskFilter) {
   const vocab = JSON.parse(readFileSync(vocabPath, 'utf-8'));
   const allSentences = JSON.parse(readFileSync(sentencesPath, 'utf-8'));
 
-  const targetWords = hskFilter > 0
-    ? vocab.filter(v => v.hsk === hskFilter).map(v => v.hanzi)
-    : vocab.map(v => v.hanzi);
+  const targetVocab = hskFilter > 0
+    ? vocab.filter(v => v.hsk === hskFilter)
+    : vocab;
 
   const seen = new Set();
   const sentences = [];
-  for (const hanzi of targetWords) {
-    const wordSentences = allSentences[hanzi];
+  for (const word of targetVocab) {
+    // Sentences may be keyed by vocab ID (e.g. "行_travel") or by hanzi (e.g. "行")
+    const wordSentences = allSentences[word.id] || allSentences[word.hanzi];
     if (!wordSentences) continue;
     for (const s of wordSentences) {
       if (!seen.has(s.zh)) {
