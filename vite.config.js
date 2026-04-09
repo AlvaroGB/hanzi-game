@@ -42,6 +42,8 @@ export default defineConfig({
         prefer_related_applications: false,
       },
       workbox: {
+        skipWaiting: true,
+        clientsClaim: true,
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024, // 3 MB — main bundle grew past default 2 MB
         globPatterns: ['**/*.{js,css,html,woff2,png,json}'],
         navigateFallback: '/index.html',
