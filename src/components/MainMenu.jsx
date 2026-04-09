@@ -1,6 +1,6 @@
 /* global __BUILD_HASH__ */
 import React, { useState, useRef, useEffect } from 'react';
-import { Settings2, BarChart2 } from 'lucide-react';
+import { Settings2, BarChart2, Menu, X } from 'lucide-react';
 import { ALL_VOCAB, HANZI_TO_IDS, SYNONYM_MAP } from '../constants/vocabData.js';
 import PARTICLE_GRAMMAR from '../constants/particleGrammar.js';
 import PREPOSITION_GRAMMAR from '../constants/prepositionGrammar.js';
@@ -61,6 +61,7 @@ export default function MainMenu({
   const studiedCount = savedGame ? Object.keys(savedGame.srsMap).filter(k => savedGame.srsMap[k]?.lastSeen > 0).length : 0;
   const studiedWords = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
   const [showOnboarding, setShowOnboarding] = useState(() => !localStorage.getItem('hanzi_seen_intro'));
+  const [burgerOpen, setBurgerOpen] = useState(false);
 
   // ── Institutional: role + overlay state ──
   // Prefer prop-based role (localStorage-persisted in HanziSamurai) over Firestore lookup
@@ -426,50 +427,53 @@ export default function MainMenu({
         <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at 50% 40%, transparent 45%, rgba(0,0,0,0.4) 100%)' }} />
       </div>
 
-      {/* Top-right utility buttons — settings, news, feedback */}
-      <div className="absolute z-20 flex flex-row items-center gap-1.5 lg:gap-2" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', right: 'calc(12px + env(safe-area-inset-right, 0px))' }}>
-        <button
-          onClick={() => setShowSettings(true)}
-          className="w-8 h-8 lg:w-11 lg:h-11 flex items-center justify-center rounded-lg"
-          style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0 }}
-          title="Settings"
-        >
-          <Settings2 size={16} color="white" strokeWidth={1.75} />
-        </button>
-        {false && (
-        <button
-          onClick={(e) => { e.stopPropagation(); setShowNews(true); }}
-          className="w-8 h-8 lg:w-11 lg:h-11 flex items-center justify-center rounded-lg"
-          style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0, fontSize: '15px', lineHeight: 1 }}
-          title="What's New"
-        >
-          📰
-        </button>
-        )}
-        <button
-          onClick={(e) => { e.stopPropagation(); setFeedbackSource('menu'); setFeedbackCardCtx(null); setShowFeedback(true); setFeedbackText(''); setFeedbackSent(false); }}
-          className="w-8 h-8 lg:w-11 lg:h-11 flex items-center justify-center rounded-lg"
-          style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0, fontSize: '15px', lineHeight: 1 }}
-          title="Send Feedback"
-        >
-          💬
-        </button>
-        <button
-          onClick={() => setGameState('stats')}
-          className="w-8 h-8 lg:w-11 lg:h-11 flex items-center justify-center rounded-lg"
-          style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0 }}
-          title="Record"
-        >
-          <BarChart2 size={16} color="white" strokeWidth={1.75} />
-        </button>
-        <button
-          onClick={() => setHowToPlayStep(0)}
-          className="w-8 h-8 lg:w-11 lg:h-11 flex items-center justify-center rounded-lg"
-          style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0, fontSize: '16px', lineHeight: 1, color: 'white', fontWeight: 700 }}
-          title="Guide"
-        >
-          ?
-        </button>
+      {/* Top-right — burger on mobile, full row on desktop */}
+      <div className="absolute z-20" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', right: 'calc(12px + env(safe-area-inset-right, 0px))' }}>
+        {/* Desktop: full row of buttons (hidden on mobile) */}
+        <div className="hidden md:flex flex-row items-center gap-2">
+          <button onClick={() => setShowSettings(true)} className="w-11 h-11 flex items-center justify-center rounded-lg" style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0 }} title="Settings"><Settings2 size={16} color="white" strokeWidth={1.75} /></button>
+          <button onClick={(e) => { e.stopPropagation(); setFeedbackSource('menu'); setFeedbackCardCtx(null); setShowFeedback(true); setFeedbackText(''); setFeedbackSent(false); }} className="w-11 h-11 flex items-center justify-center rounded-lg" style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0, fontSize: '15px', lineHeight: 1 }} title="Send Feedback">💬</button>
+          <button onClick={() => setGameState('stats')} className="w-11 h-11 flex items-center justify-center rounded-lg" style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0 }} title="Record"><BarChart2 size={16} color="white" strokeWidth={1.75} /></button>
+          <button onClick={() => setHowToPlayStep(0)} className="w-11 h-11 flex items-center justify-center rounded-lg" style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0, fontSize: '16px', lineHeight: 1, color: 'white', fontWeight: 700 }} title="Guide">?</button>
+        </div>
+
+        {/* Mobile: burger icon */}
+        <div className="md:hidden relative">
+          <button
+            onClick={() => setBurgerOpen(o => !o)}
+            className="w-9 h-9 flex items-center justify-center rounded-lg"
+            style={{ background: 'rgba(0,0,0,0.30)', border: '1px solid rgba(255,255,255,0.15)', padding: 0 }}
+          >
+            {burgerOpen ? <X size={18} color="white" strokeWidth={1.75} /> : <Menu size={18} color="white" strokeWidth={1.75} />}
+          </button>
+
+          {/* Dropdown */}
+          {burgerOpen && (
+            <>
+              <div className="fixed inset-0 z-10" onClick={() => setBurgerOpen(false)} />
+              <div className="absolute right-0 mt-1 z-20 rounded-xl overflow-hidden" style={{ background: 'rgba(20,12,6,0.95)', border: '1px solid rgba(200,160,80,0.25)', backdropFilter: 'blur(12px)', minWidth: 170 }}>
+                {[
+                  { label: 'Settings', icon: <Settings2 size={14} color="rgba(245,220,160,0.9)" strokeWidth={1.75} />, action: () => setShowSettings(true) },
+                  { label: 'Your Record', icon: <BarChart2 size={14} color="rgba(245,220,160,0.9)" strokeWidth={1.75} />, action: () => setGameState('stats') },
+                  { label: 'Send Feedback', icon: <span style={{ fontSize: 13 }}>💬</span>, action: () => { setFeedbackSource('menu'); setFeedbackCardCtx(null); setShowFeedback(true); setFeedbackText(''); setFeedbackSent(false); } },
+                  { label: 'Guide', icon: <span style={{ fontSize: 13, color: 'rgba(245,220,160,0.9)', fontWeight: 700 }}>?</span>, action: () => setHowToPlayStep(0) },
+                ].map(({ label, icon, action }) => (
+                  <button
+                    key={label}
+                    onClick={() => { setBurgerOpen(false); action(); }}
+                    className="w-full flex items-center gap-3 text-left transition-colors"
+                    style={{ padding: '11px 16px', background: 'transparent', border: 'none', color: 'rgba(245,220,160,0.92)', fontFamily: "'Cinzel', serif", fontSize: 13, letterSpacing: '0.04em', cursor: 'pointer' }}
+                    onPointerEnter={e => { e.currentTarget.style.background = 'rgba(200,160,80,0.1)'; }}
+                    onPointerLeave={e => { e.currentTarget.style.background = 'transparent'; }}
+                  >
+                    <span style={{ width: 20, display: 'flex', justifyContent: 'center' }}>{icon}</span>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
       </div>
 
       {/* User indicator — top left */}
