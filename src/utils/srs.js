@@ -632,10 +632,10 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
         .slice(0, cap);
       if (pool.length === 0) return null;
       const cards = pool.map(s => {
-        const antIds = antonymMap.get(s.v.id);
+        const antIds = antonymMap.get(s.v.id) || [];
         const studiedAnt = antIds.map(id => vocabById[id]).find(a => a && srsMap[a.id]?.lastSeen > 0);
         return { ...s.v, _drillType: 'antonym', _antonymVocab: studiedAnt || vocabById[antIds[0]] };
-      });
+      }).filter(c => c._antonymVocab);
       return { skill: 'reading', mode: 'antonym', cards };
     }
 
@@ -660,7 +660,7 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
       });
       for (const v of eligible) {
         if (cards.length >= cap) break;
-        const synIds = synonymMap.get(v.id);
+        const synIds = synonymMap.get(v.id) || [];
         const synVocab = synIds.map(id => vocabById[id]).find(s => s && srsMap[s.id]?.lastSeen > 0);
         if (!synVocab) continue;
         const pairKey = [v.id, synVocab.id].sort().join('|');
@@ -681,50 +681,6 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
       }
       if (cards.length === 0) return null;
       return { skill: 'reading', mode: 'synonym', cards };
-    }
-
-    case 'synonym': {
-      // Synonym drill: short ↔ long form pairs (the "Mutant" vocabulary concept).
-      // Generates cards in both directions: Long→Short and Short→Long.
-      // Requires both forms to be studied (in srsMap).
-      if (!drillData?.synonymMap || !drillData?.vocabById) return null;
-      const { synonymMap, vocabById } = drillData;
-      const cards = [];
-      const seenPairs = new Set(); // avoid duplicating the same pair in both directions
-      const eligible = studied.filter(v =>
-        !coreIds.has(v.id) &&
-        synonymMap.has(v.id) &&
-        synonymMap.get(v.id).some(id => srsMap[id]?.lastSeen > 0)
-      );
-      // Sort by how overdue recognition is
-      eligible.sort((a, b) => {
-        const aOverdue = (now - (getSkillCard(srsMap[a.id], 'recognition').nextReview || 0)) / 86400000;
-        const bOverdue = (now - (getSkillCard(srsMap[b.id], 'recognition').nextReview || 0)) / 86400000;
-        return bOverdue - aOverdue;
-      });
-      for (const v of eligible) {
-        if (cards.length >= cap) break;
-        const synIds = synonymMap.get(v.id);
-        const synVocab = synIds.map(id => vocabById[id]).find(s => s && srsMap[s.id]?.lastSeen > 0);
-        if (!synVocab) continue;
-        const pairKey = [v.id, synVocab.id].sort().join('|');
-        if (seenPairs.has(pairKey)) continue;
-        seenPairs.add(pairKey);
-        // Determine which is short and which is long
-        const isLong = v.hanzi.length > synVocab.hanzi.length;
-        const longV  = isLong ? v : synVocab;
-        const shortV = isLong ? synVocab : v;
-        // Long→Short: show long form, answer short (easier — short is contained in long)
-        if (!coreIds.has(longV.id)) {
-          cards.push({ ...longV, _drillType: 'synonym', _synonymDir: 'longToShort', _synonymVocab: shortV });
-        }
-        // Short→Long: show short form, answer long (harder)
-        if (cards.length < cap && !coreIds.has(shortV.id)) {
-          cards.push({ ...shortV, _drillType: 'synonym', _synonymDir: 'shortToLong', _synonymVocab: longV });
-        }
-      }
-      if (cards.length === 0) return null;
-      return { skill: 'recognition', mode: 'synonym', cards };
     }
 
     case 'measureWord': {
@@ -924,8 +880,30 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
 // Optional drillData: { nounMW, mwDefs, antonymMap, vocabById, ... } for bonus types.
 export const selectStudyCardsMulti = (allVocab, srsMap, count = 45, preferredSkill = null, drillData = null) => {
   const now = Date.now();
-  const { studied } = _getSrsIndex(allVocab, srsMap);
-  if (studied.length === 0) return { cards: [], recommendedMode: 'activeRecall', skillBreakdown: { recall: 0, reading: 0, listening: 0 } };
+  const { studied, unseenByHsk } = _getSrsIndex(allVocab, srsMap);
+
+  // ── Cold start: no words studied yet → seed first session with HSK 1 words ──
+  // Priority: hand-picked essential beginner words first, then by character count
+  if (studied.length === 0) {
+    const _beginnerPriority = new Set(['我','你','好','是','不','他','她','一','二','三','大','小','人','吃','喝','看','有','没','这','那','谢谢','再见']);
+    const hsk1 = (unseenByHsk.get(1) || unseenByHsk.get(0) || [])
+      .slice() // don't mutate cached array
+      .sort((a, b) => {
+        const aPri = _beginnerPriority.has(a.hanzi) ? 0 : 1;
+        const bPri = _beginnerPriority.has(b.hanzi) ? 0 : 1;
+        if (aPri !== bPri) return aPri - bPri;
+        return a.hanzi.length - b.hanzi.length;
+      });
+    const seed = hsk1.slice(0, Math.min(10, count));
+    if (seed.length === 0) return { cards: [], recommendedMode: 'activeRecall', skillBreakdown: { recall: 0, reading: 0, listening: 0 }, batches: [] };
+    // Build a simple activeRecall batch — the new-word intro overlay will introduce each word
+    return {
+      cards: seed,
+      batches: [{ skill: 'recall', mode: 'activeRecall', cards: seed }],
+      recommendedMode: 'activeRecall',
+      skillBreakdown: { recall: seed.length, reading: 0, listening: 0 },
+    };
+  }
 
   // Per-skill urgency: overdue time + mastery weakness + jitter
   const skillUrgency = (entry, skill) => {
@@ -1011,7 +989,66 @@ export const selectStudyCardsMulti = (allVocab, srsMap, count = 45, preferredSki
     }
   }
 
-  // ── 4. Assemble result ──
+  // ── 4. Inject new unseen words ──
+  // a) Finish initial discovery: if fewer than 10 words studied, add more from HSK 1
+  //    so the user always reaches 10 foundation words even across interrupted sessions.
+  // b) After all current words are reviewed (no urgent due cards), introduce new words
+  //    so the learner can progress.
+  const INITIAL_TARGET = 10;
+  const NEW_WORDS_PER_SESSION = 5;
+  const _beginnerPriorityForNew = new Set(['我','你','好','是','不','他','她','一','二','三','大','小','人','吃','喝','看','有','没','这','那','谢谢','再见']);
+
+  let newWordCount = 0;
+  if (studied.length < INITIAL_TARGET) {
+    // Still in initial discovery — fill up to INITIAL_TARGET
+    newWordCount = INITIAL_TARGET - studied.length;
+  } else {
+    // Past initial phase: check if user has reviewed existing words and is ready for more
+    const dueCount = studied.filter(v => {
+      const e = srsMap[v.id];
+      if (!e) return false;
+      const skills = ['recall', 'reading', 'listening'];
+      return skills.some(s => e[s]?.nextReview && e[s].nextReview <= now);
+    }).length;
+    // If very few cards are due (< 30% of studied), introduce new words
+    if (dueCount < studied.length * 0.3) {
+      newWordCount = Math.min(NEW_WORDS_PER_SESSION, Math.ceil((studied.length * 0.3 - dueCount)));
+      newWordCount = Math.max(newWordCount, 2); // at least 2 new words
+    }
+  }
+
+  if (newWordCount > 0) {
+    // Gather unseen words, preferring HSK 1 with beginner priority
+    const hskLevels = [1, 0, 2, 3, 4, 5, 6];
+    const newWords = [];
+    for (const lvl of hskLevels) {
+      if (newWords.length >= newWordCount) break;
+      const pool = (unseenByHsk.get(lvl) || [])
+        .filter(v => !coreIds.has(v.id))
+        .sort((a, b) => {
+          const aPri = _beginnerPriorityForNew.has(a.hanzi) ? 0 : 1;
+          const bPri = _beginnerPriorityForNew.has(b.hanzi) ? 0 : 1;
+          if (aPri !== bPri) return aPri - bPri;
+          return a.hanzi.length - b.hanzi.length;
+        });
+      for (const v of pool) {
+        if (newWords.length >= newWordCount) break;
+        newWords.push(v);
+        coreIds.add(v.id);
+      }
+    }
+    if (newWords.length > 0) {
+      // Prepend new words to the first activeRecall batch so the intro overlay fires
+      const recallBatch = batches.find(b => b.mode === 'activeRecall');
+      if (recallBatch) {
+        recallBatch.cards = [...newWords, ...recallBatch.cards];
+      } else {
+        batches.unshift({ skill: 'recall', mode: 'activeRecall', cards: newWords });
+      }
+    }
+  }
+
+  // ── 5. Assemble result ──
   const allCards = [];
   for (const b of batches) allCards.push(...b.cards);
 
@@ -1091,7 +1128,7 @@ export const selectFocusedSession = (skill, allVocab, srsMap, count = 45, drillD
     case 'reading': {
       const primary = corePool('reading', 'reading', Math.floor(count * 0.5));
       if (primary) { batches.push(primary); primary.cards.forEach(v => usedIds.add(v.id)); }
-      // Fill remaining slots with recognition-adjacent drills, ordered by urgency
+      // Fill remaining slots with reading-adjacent drills, ordered by urgency
       const recTypes = ['charMeaning', 'antonym', 'synonym', 'measureWord', 'charDisc', 'radicalQuiz', 'context'];
       let added = 0;
       for (const type of recTypes) {
@@ -1256,7 +1293,7 @@ export const selectFreePractice = (skill, allVocab, srsMap, count = 100) => {
   const { studied } = _getSrsIndex(allVocab, srsMap);
   if (studied.length === 0) return { batches: [] };
   const shuffled = [...studied].sort(() => Math.random() - 0.5).slice(0, count);
-  const mode = skill === 'recall' ? 'activeRecall' : skill === 'listening' ? 'listening' : 'recognition';
+  const mode = skill === 'recall' ? 'activeRecall' : skill === 'listening' ? 'listening' : 'reading';
   return { batches: [{ skill, mode, cards: shuffled }] };
 };
 
@@ -1273,7 +1310,7 @@ export const findMemoryMomentCard = (allVocab, srsMap) => {
     const e = srsMap[v.id];
     if (!e || e.lastSeen <= 0) return false;
     if (now - e.lastSeen < OLD_ENOUGH_MS) return false;
-    const rec = e.recognition;
+    const rec = e.reading;
     return rec && (rec.repetitions || 0) >= 3; // genuinely learned
   });
   if (candidates.length === 0) return null;

@@ -108,7 +108,7 @@ const STATE_TO_AMBIENT = {
 const NIGHT_AMBIENT = [{ track: 'wind', gain: 0.06 }, { track: 'night', gain: 0.10 }];
 
 // ============================================================
-// CHINESE SPEECH — Pre-generated MP3 (ElevenLabs) with Web Speech API fallback
+// CHINESE SPEECH — Pre-generated MP3 playback only
 // ============================================================
 let _audioManifest = null;
 const _audioCache = new Map();
@@ -117,6 +117,55 @@ const AUDIO_BASE = '/audio/';
 let _currentAudio = null;
 let _speechVolScale = 1.0;
 const _missingRecordingWarnings = new Set();
+
+// ── Web Audio fade-out (removes click/pop at end of recorded MP3s) ──
+const _gainNodes = new Map(); // audioPath → GainNode
+
+const _ensureAudioGraph = (audioEl, audioPath) => {
+  try {
+    const ctx = getAudioCtx();
+    if (!ctx || ctx.state !== 'running') return null;
+    let gainNode = _gainNodes.get(audioPath);
+    if (!gainNode) {
+      const source = ctx.createMediaElementSource(audioEl);
+      gainNode = ctx.createGain();
+      source.connect(gainNode);
+      gainNode.connect(ctx.destination);
+      _gainNodes.set(audioPath, gainNode);
+    }
+    return gainNode;
+  } catch (_) {
+    return null;
+  }
+};
+
+const _fadeOutListeners = new WeakMap();
+const _setupFadeOut = (audioEl, audioPath) => {
+  const prev = _fadeOutListeners.get(audioEl);
+  if (prev) audioEl.removeEventListener('timeupdate', prev);
+
+  let fading = false;
+  const onTimeUpdate = () => {
+    if (fading) return;
+    const dur = audioEl.duration;
+    if (!dur || !isFinite(dur) || dur < 0.2) return;
+    const remaining = dur - audioEl.currentTime;
+    if (remaining > 0.08) return;
+    fading = true;
+    try {
+      const gainNode = _ensureAudioGraph(audioEl, audioPath);
+      if (!gainNode) return;
+      const ctx = getAudioCtx();
+      const now = ctx.currentTime;
+      gainNode.gain.cancelScheduledValues(now);
+      gainNode.gain.setValueAtTime(gainNode.gain.value, now);
+      gainNode.gain.linearRampToValueAtTime(0.15, now + Math.max(remaining - 0.005, 0.02));
+    } catch (_) {}
+  };
+
+  audioEl.addEventListener('timeupdate', onTimeUpdate);
+  _fadeOutListeners.set(audioEl, onTimeUpdate);
+};
 
 const loadAudioManifest = async () => {
   try {
@@ -158,6 +207,7 @@ const playPregenAudio = (text, category = 'words', vocabId, options = {}) => {
     if (_audioCache.size >= AUDIO_CACHE_MAX) {
       const oldest = _audioCache.keys().next().value;
       _audioCache.delete(oldest);
+      _gainNodes.delete(oldest);
     }
     _audioCache.set(audioPath, audio);
   }
@@ -168,6 +218,17 @@ const playPregenAudio = (text, category = 'words', vocabId, options = {}) => {
   audio.onended = typeof options.onended === 'function' ? options.onended : null;
   audio.onerror = typeof options.onerror === 'function' ? options.onerror : null;
   _currentAudio = audio;
+
+  const cachedGain = _gainNodes.get(audioPath);
+  if (cachedGain) {
+    const ctx = getAudioCtx();
+    if (ctx) {
+      cachedGain.gain.cancelScheduledValues(ctx.currentTime);
+      cachedGain.gain.value = 1.0;
+    }
+  }
+
+  _setupFadeOut(audio, audioPath);
   audio.play().catch(() => {});
   return audio;
 };

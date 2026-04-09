@@ -292,10 +292,12 @@ describe('getSkillCard', () => {
 // ---------------------------------------------------------------------------
 
 describe('selectStudyCardsMulti', () => {
-  it('returns empty cards array when no vocab has been studied', () => {
-    // Fast path: studied.length === 0 → returns { cards: [], ... } without batches
+  it('seeds a beginner active recall batch when no vocab has been studied', () => {
     const result = selectStudyCardsMulti(makeVocab(5), {}, 5);
-    expect(result.cards).toEqual([]);
+    expect(result.recommendedMode).toBe('activeRecall');
+    expect(result.batches).toHaveLength(1);
+    expect(result.batches[0].mode).toBe('activeRecall');
+    expect(result.cards).toHaveLength(5);
   });
 
   it('total cards ≤ studied words × 3 core drills when no drillData', () => {
@@ -317,11 +319,14 @@ describe('selectStudyCardsMulti', () => {
     expect(typeof result.recommendedMode).toBe('string');
   });
 
-  it('vocab with lastSeen === 0 is excluded (never studied)', () => {
+  it('unseen vocab is only injected into active recall batches as new words', () => {
     const vocabList = makeVocab(5);
     const srsMap = makeSrsMap(vocabList.slice(0, 2)); // only w0, w1 studied
     const result = selectStudyCardsMulti(vocabList, srsMap, 10);
-    const unexpected = (result.cards || []).filter(c => !['w0', 'w1'].includes(c.id));
+    const coreNonRecall = (result.batches || [])
+      .filter(b => b.mode !== 'activeRecall')
+      .flatMap(b => b.cards);
+    const unexpected = coreNonRecall.filter(c => !['w0', 'w1'].includes(c.id));
     expect(unexpected).toHaveLength(0);
   });
 

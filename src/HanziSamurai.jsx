@@ -3738,7 +3738,7 @@ export default function HanziSamurai() {
               const forgeClose = totalNow >= 40 && totalNow < 50;
               if (visionsJustUnlocked) {
                 const goToVisions = () => {
-                  const smartResult = selectStudyCardsMulti(ALL_VOCAB, srsMap, 20, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: true, tonePairs: getTonePairs(VOCAB_BY_ID), soundConfusionPairs: getSoundConfusionPairs(VOCAB_BY_ID), sandhiUnlocked: true, sandhiPairs: getSandhiPairs(VOCAB_BY_ID), sandhiRules: getSandhiRules(VOCAB_BY_ID), collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar, familyDefs: FAMILY_DEFS });
+                  const smartResult = selectStudyCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: true, tonePairs: getTonePairs(VOCAB_BY_ID), soundConfusionPairs: getSoundConfusionPairs(VOCAB_BY_ID), sandhiUnlocked: true, sandhiPairs: getSandhiPairs(VOCAB_BY_ID), sandhiRules: getSandhiRules(VOCAB_BY_ID), collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar, familyDefs: FAMILY_DEFS });
                   const allBatches = smartResult.batches || [];
                   if (allBatches.length === 0) { setReviewIndex(0); setReviewRatings({}); setReviewRevealed(false); setGameState('study'); return; }
                   const allCards = []; const boundaries = []; let idx = 0;
@@ -4147,7 +4147,7 @@ export default function HanziSamurai() {
     // ── MODE SELECT ──
     if (!studyMode) {
       // Smart selection: analyze weakest skills across studied vocab
-      const smartResult = selectStudyCardsMulti(ALL_VOCAB, srsMap, 20, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: true, tonePairs: getTonePairs(VOCAB_BY_ID), soundConfusionPairs: getSoundConfusionPairs(VOCAB_BY_ID), sandhiUnlocked: true, sandhiPairs: getSandhiPairs(VOCAB_BY_ID), sandhiRules: getSandhiRules(VOCAB_BY_ID), collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar, familyDefs: FAMILY_DEFS });
+      const smartResult = selectStudyCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: true, tonePairs: getTonePairs(VOCAB_BY_ID), soundConfusionPairs: getSoundConfusionPairs(VOCAB_BY_ID), sandhiUnlocked: true, sandhiPairs: getSandhiPairs(VOCAB_BY_ID), sandhiRules: getSandhiRules(VOCAB_BY_ID), collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar, familyDefs: FAMILY_DEFS });
       const { recommendedMode, skillBreakdown } = smartResult;
       const studiedCountForGrammar = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
       const smartBatches = injectGrammarBatch(smartResult.batches || [], studiedCountForGrammar);
@@ -4254,7 +4254,7 @@ export default function HanziSamurai() {
                   key={m.id}
                   onClick={() => {
                     // Re-select with preference for this mode's skill
-                    const { cards } = selectStudyCardsMulti(ALL_VOCAB, srsMap, 20, m.skillKey);
+                    const { cards } = selectStudyCardsMulti(ALL_VOCAB, srsMap, 45, m.skillKey);
                     if (cards.length === 0) return;
                     setStudySmartMix(false);
                     setStudyBatches(null);
@@ -4457,7 +4457,7 @@ export default function HanziSamurai() {
                 onClick={() => {
                   if (studySmartMix) {
                     // Re-run full smart selection with batches
-                    const _smartR = selectStudyCardsMulti(ALL_VOCAB, srsMap, 20, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: true, tonePairs: getTonePairs(VOCAB_BY_ID), soundConfusionPairs: getSoundConfusionPairs(VOCAB_BY_ID), sandhiUnlocked: true, sandhiPairs: getSandhiPairs(VOCAB_BY_ID), sandhiRules: getSandhiRules(VOCAB_BY_ID), collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar, familyDefs: FAMILY_DEFS });
+                    const _smartR = selectStudyCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: true, tonePairs: getTonePairs(VOCAB_BY_ID), soundConfusionPairs: getSoundConfusionPairs(VOCAB_BY_ID), sandhiUnlocked: true, sandhiPairs: getSandhiPairs(VOCAB_BY_ID), sandhiRules: getSandhiRules(VOCAB_BY_ID), collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar, familyDefs: FAMILY_DEFS });
                     const _studiedForG = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
                     const newBatches = injectGrammarBatch(_smartR.batches || [], _studiedForG);
                     if (!newBatches || newBatches.length === 0) return;
@@ -4475,7 +4475,7 @@ export default function HanziSamurai() {
                     setStudyCards(allCards);
                   } else {
                     const skillKey = studyMode === 'activeRecall' ? 'recall' : studyMode === 'listening' ? 'listening' : 'recognition';
-                    const { cards } = selectStudyCardsMulti(ALL_VOCAB, srsMap, 20, skillKey);
+                    const { cards } = selectStudyCardsMulti(ALL_VOCAB, srsMap, 45, skillKey);
                     if (cards.length === 0) return;
                     setStudyCards(cards);
                   }

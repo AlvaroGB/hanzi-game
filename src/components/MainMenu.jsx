@@ -1,5 +1,6 @@
 /* global __BUILD_HASH__ */
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import { Settings2, BarChart2, Menu, X } from 'lucide-react';
 import { ALL_VOCAB, HANZI_TO_IDS, SYNONYM_MAP } from '../constants/vocabData.js';
 import PARTICLE_GRAMMAR from '../constants/particleGrammar.js';
 import PREPOSITION_GRAMMAR from '../constants/prepositionGrammar.js';
@@ -11,18 +12,17 @@ import { CONFUSABLE_MAP } from '../constants/confusables.js';
 
 import { loadGame, saveGame, clearSave, defaultStats } from '../utils/saveLoad.js';
 import { getStreak, getDailyProgress } from '../utils/streak.js';
+import { getUserRole, setUserRole } from '../firebase.js';
 import AudioSystem from '../systems/AudioSystem.js';
 import SkillRadarHome from './SkillRadarHome.jsx';
-import WordDiscovery from './WordDiscovery.jsx';
-import StudentPortal from './StudentPortal.jsx';
+import OnboardingFlow from './OnboardingFlow.jsx';
 import TeacherDashboard from './TeacherDashboard.jsx';
 import JoinClass from './JoinClass.jsx';
-import { Settings2, BarChart2 } from 'lucide-react';
-import { setUserRole } from '../firebase.js';
-import SlotCounter from './SlotCounter.jsx';
+import StudentPortal from './StudentPortal.jsx';
 
 const BUILD_HASH = typeof __BUILD_HASH__ !== 'undefined' ? __BUILD_HASH__ : 'dev';
 const INSTITUTIONAL_ENABLED = false;
+import SlotCounter from './SlotCounter.jsx';
 
 export default function MainMenu({
   srsMap, hskLevels,
@@ -48,34 +48,38 @@ export default function MainMenu({
   setIsGuest, setGameStats,
   signInWithGoogle, signOutUser, deleteUserData,
   NOUN_MW, MW_DEFS, ANTONYM_MAP, VOCAB_BY_ID, EXAMPLE_SENTENCES, WORD_BREAKDOWN,
-  setVisionsIsFreePractice,
-  // ── Forge launch setters ──
-  setSentenceExercises, setSentenceIndex, setSentenceResults, setSentenceForgeMode,
-  setSentenceAnswer, setSentenceFeedback, setOrderingPlaced,
-  setExtensionStep, setExtensionStepFeedback, setExtensionHadError, setTransformPlaced,
-  setForgeCheckpoint, forgeExerciseStartRef,
-  // ── Institutional ──
-  userRole, classId, onRoleChange, onClassIdSet,
-  // ── Daily goal ──
+  setStudyIsFreePractice,
   dailyGoalMinutes, setDailyGoalMinutes,
-  // ── UI language ──
   uiLanguage, setUiLanguage,
+  // ── Institutional ──
+  userRole: userRoleProp,
+  onRoleChange,
+  classId,
+  onClassIdSet,
 }) {
   const savedGame = loadGame();
   const studiedCount = savedGame ? Object.keys(savedGame.srsMap).filter(k => savedGame.srsMap[k]?.lastSeen > 0).length : 0;
   const studiedWords = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
-  const canEndless = studiedWords >= 1;
-  const [showDiscovery, setShowDiscovery] = useState(false);
-  const [showTeacherDashboard, setShowTeacherDashboard] = useState(false);
-  const [showStudentPortal, setShowStudentPortal] = useState(false);
-  const [showJoinClass, setShowJoinClass] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState(() => !localStorage.getItem('hanzi_seen_intro'));
+  const [burgerOpen, setBurgerOpen] = useState(false);
+
+  // ── Institutional: role + overlay state ──
+  // Prefer prop-based role (localStorage-persisted in HanziSamurai) over Firestore lookup
   const [userRoleState, setUserRoleState] = useState(null);
+  const userRole = userRoleProp !== undefined ? userRoleProp : userRoleState;
+  const [showTeacherDashboard, setShowTeacherDashboard] = useState(false);
+  const [showJoinClass, setShowJoinClass] = useState(false);
+  const [showStudentPortal, setShowStudentPortal] = useState(false);
+
+  useEffect(() => {
+    if (userRoleProp !== undefined) return; // prop takes priority — skip Firestore lookup
+    if (!user?.uid) { setUserRoleState(null); return; }
+    getUserRole(user.uid).then(role => setUserRoleState(role)).catch(() => {});
+  }, [user?.uid, userRoleProp]);
 
   // ── Retention loop ──
   const streak = getStreak();
   const dailyProgress = getDailyProgress();
-  const canForge = studiedWords >= 50;
-
   // Menu action with auto-fullscreen (passes through arguments)
   const menuAction = (fn) => (...args) => { fn(...args); };
 
@@ -135,7 +139,7 @@ export default function MainMenu({
         allCards.unshift(moment);
         // Shift all batch startIdx by 1
         boundaries.forEach(b => { b.startIdx += 1; });
-        boundaries.unshift({ startIdx: 0, mode: 'memoryMoment', skill: 'recognition', count: 1 });
+        boundaries.unshift({ startIdx: 0, mode: 'memoryMoment', skill: 'reading', count: 1 });
       }
     }
 
@@ -152,33 +156,57 @@ export default function MainMenu({
     setStudyUnlockAnim(null);
     setStudyDrillIntro(null);
     setStudySessionPlan(false);
-    setVisionsIsFreePractice(false);
+    setStudyIsFreePractice(false);
     studyAutoPlayRef.current = -1;
     studyCardStartRef.current = Date.now();
     setGameState('study');
     return true;
   };
 
-  // ── Forge (sentence production) session launcher ──────────────────────
-  // Falls back to a production free-practice session since the Forge module
-  // is not bundled in this build.
-  const launchForge = (spice = 3) => { // eslint-disable-line no-unused-vars
-    forgeExerciseStartRef.current = Date.now();
-    return launchFreePractice('production');
-  };
-
-  // ── Free Practice: uncapped random drill for a specific skill ──────────
+  // ── Free Practice: capped random drill for a specific skill ──────────
   // Tapping a radar vertex launches this. Does NOT count toward daily goal.
   const launchFreePractice = (skill) => {
-    const result = selectFreePractice(skill, ALL_VOCAB, srsMap, 100);
-    if (!result.batches || result.batches.length === 0) return false;
-    const [batch] = result.batches;
-    const boundaries = [{ startIdx: 0, mode: batch.mode, skill: batch.skill, count: batch.cards.length }];
+    const FREE_PRACTICE_CAP = 20;
+    let batches;
+
+    // Writing and phonetics need typed cards — use selectFocusedSession
+    if (skill === 'phonetics' || skill === 'writing') {
+      const drillData = {
+        vocabById: VOCAB_BY_ID,
+        wordBreakdown: WORD_BREAKDOWN,
+        exampleSentences: EXAMPLE_SENTENCES,
+        radicalDefs: RADICAL_DEFS,
+        getRadicalsForChar,
+        phoneticsUnlocked: true,
+        tonePairs: getTonePairs(VOCAB_BY_ID),
+        soundConfusionPairs: getSoundConfusionPairs(VOCAB_BY_ID),
+      };
+      const result = selectFocusedSession(skill, ALL_VOCAB, srsMap, FREE_PRACTICE_CAP, drillData);
+      batches = result.batches || [];
+    }
+
+    // Fall back to simple free practice for other skills (or if focused session returned nothing)
+    if (!batches || batches.length === 0) {
+      const result = selectFreePractice(skill, ALL_VOCAB, srsMap, FREE_PRACTICE_CAP);
+      if (!result.batches || result.batches.length === 0) return false;
+      batches = result.batches;
+    }
+
+    const allCards = [];
+    const boundaries = [];
+    let idx = 0;
+    for (const b of batches) {
+      boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length });
+      allCards.push(...b.cards);
+      idx += b.cards.length;
+    }
+    if (allCards.length === 0) return false;
+
     setStudySmartMix(false);
     setStudyBatches(boundaries);
     setStudyBatchIndex(0);
-    setStudyMode(batch.mode);
-    setStudyCards(batch.cards);
+    setStudyMode(boundaries[0].mode);
+    setStudyCards(allCards);
     setStudyIndex(0);
     setStudyFlipped(false);
     setStudyTransitioning(false);
@@ -187,7 +215,7 @@ export default function MainMenu({
     setStudyUnlockAnim(null);
     setStudyDrillIntro(null);
     setStudySessionPlan(false);
-    setVisionsIsFreePractice(true);
+    setStudyIsFreePractice(true);
     studyAutoPlayRef.current = -1;
     studyCardStartRef.current = Date.now();
     setGameState('study');
@@ -398,50 +426,53 @@ export default function MainMenu({
         <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at 50% 40%, transparent 45%, rgba(0,0,0,0.4) 100%)' }} />
       </div>
 
-      {/* Top-right utility buttons — settings, news, feedback */}
-      <div className="absolute z-20 flex flex-row items-center gap-1.5 lg:gap-2" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', right: 'calc(12px + env(safe-area-inset-right, 0px))' }}>
-        <button
-          onClick={() => setShowSettings(true)}
-          className="w-8 h-8 lg:w-11 lg:h-11 flex items-center justify-center rounded-lg"
-          style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0 }}
-          title="Settings"
-        >
-          <Settings2 size={16} color="white" strokeWidth={1.75} />
-        </button>
-        {false && (
-        <button
-          onClick={(e) => { e.stopPropagation(); setShowNews(true); }}
-          className="w-8 h-8 lg:w-11 lg:h-11 flex items-center justify-center rounded-lg"
-          style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0, fontSize: '15px', lineHeight: 1 }}
-          title="What's New"
-        >
-          📰
-        </button>
-        )}
-        <button
-          onClick={(e) => { e.stopPropagation(); setFeedbackSource('menu'); setFeedbackCardCtx(null); setShowFeedback(true); setFeedbackText(''); setFeedbackSent(false); }}
-          className="w-8 h-8 lg:w-11 lg:h-11 flex items-center justify-center rounded-lg"
-          style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0, fontSize: '15px', lineHeight: 1 }}
-          title="Send Feedback"
-        >
-          💬
-        </button>
-        <button
-          onClick={() => setGameState('stats')}
-          className="w-8 h-8 lg:w-11 lg:h-11 flex items-center justify-center rounded-lg"
-          style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0 }}
-          title="Record"
-        >
-          <BarChart2 size={16} color="white" strokeWidth={1.75} />
-        </button>
-        <button
-          onClick={() => setHowToPlayStep(0)}
-          className="w-8 h-8 lg:w-11 lg:h-11 flex items-center justify-center rounded-lg"
-          style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0, fontSize: '16px', lineHeight: 1, color: 'white', fontWeight: 700 }}
-          title="Guide"
-        >
-          ?
-        </button>
+      {/* Top-right — burger on mobile, full row on desktop */}
+      <div className="absolute z-20" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', right: 'calc(12px + env(safe-area-inset-right, 0px))' }}>
+        {/* Desktop: full row of buttons (hidden on mobile) */}
+        <div className="hidden md:flex flex-row items-center gap-2">
+          <button onClick={() => setShowSettings(true)} className="w-11 h-11 flex items-center justify-center rounded-lg" style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0 }} title="Settings"><Settings2 size={16} color="white" strokeWidth={1.75} /></button>
+          <button onClick={(e) => { e.stopPropagation(); setFeedbackSource('menu'); setFeedbackCardCtx(null); setShowFeedback(true); setFeedbackText(''); setFeedbackSent(false); }} className="w-11 h-11 flex items-center justify-center rounded-lg" style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0, fontSize: '15px', lineHeight: 1 }} title="Send Feedback">💬</button>
+          <button onClick={() => setGameState('stats')} className="w-11 h-11 flex items-center justify-center rounded-lg" style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0 }} title="Record"><BarChart2 size={16} color="white" strokeWidth={1.75} /></button>
+          <button onClick={() => setHowToPlayStep(0)} className="w-11 h-11 flex items-center justify-center rounded-lg" style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0, fontSize: '16px', lineHeight: 1, color: 'white', fontWeight: 700 }} title="Guide">?</button>
+        </div>
+
+        {/* Mobile: burger icon */}
+        <div className="md:hidden relative">
+          <button
+            onClick={() => setBurgerOpen(o => !o)}
+            className="w-9 h-9 flex items-center justify-center rounded-lg"
+            style={{ background: 'rgba(0,0,0,0.30)', border: '1px solid rgba(255,255,255,0.15)', padding: 0 }}
+          >
+            {burgerOpen ? <X size={18} color="white" strokeWidth={1.75} /> : <Menu size={18} color="white" strokeWidth={1.75} />}
+          </button>
+
+          {/* Dropdown */}
+          {burgerOpen && (
+            <>
+              <div className="fixed inset-0 z-10" onClick={() => setBurgerOpen(false)} />
+              <div className="absolute right-0 mt-1 z-20 rounded-xl overflow-hidden" style={{ background: 'rgba(20,12,6,0.95)', border: '1px solid rgba(200,160,80,0.25)', backdropFilter: 'blur(12px)', minWidth: 170 }}>
+                {[
+                  { label: 'Settings', icon: <Settings2 size={14} color="rgba(245,220,160,0.9)" strokeWidth={1.75} />, action: () => setShowSettings(true) },
+                  { label: 'Your Record', icon: <BarChart2 size={14} color="rgba(245,220,160,0.9)" strokeWidth={1.75} />, action: () => setGameState('stats') },
+                  { label: 'Send Feedback', icon: <span style={{ fontSize: 13 }}>💬</span>, action: () => { setFeedbackSource('menu'); setFeedbackCardCtx(null); setShowFeedback(true); setFeedbackText(''); setFeedbackSent(false); } },
+                  { label: 'Guide', icon: <span style={{ fontSize: 13, color: 'rgba(245,220,160,0.9)', fontWeight: 700 }}>?</span>, action: () => setHowToPlayStep(0) },
+                ].map(({ label, icon, action }) => (
+                  <button
+                    key={label}
+                    onClick={() => { setBurgerOpen(false); action(); }}
+                    className="w-full flex items-center gap-3 text-left transition-colors"
+                    style={{ padding: '11px 16px', background: 'transparent', border: 'none', color: 'rgba(245,220,160,0.92)', fontFamily: "'Cinzel', serif", fontSize: 13, letterSpacing: '0.04em', cursor: 'pointer' }}
+                    onPointerEnter={e => { e.currentTarget.style.background = 'rgba(200,160,80,0.1)'; }}
+                    onPointerLeave={e => { e.currentTarget.style.background = 'transparent'; }}
+                  >
+                    <span style={{ width: 20, display: 'flex', justifyContent: 'center' }}>{icon}</span>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
       </div>
 
       {/* User indicator — top left */}
@@ -468,9 +499,6 @@ export default function MainMenu({
           streak={streak}
           dailyProgress={dailyProgress}
           onSmartTrain={menuAction(() => {
-            // 0 words → open discovery flow instead of drilling
-            if (studiedWords === 0) { setShowDiscovery(true); return; }
-            // Route to the weakest skill's drill type so "Focus: X" actually opens X.
             const profile = computeSkillProfile(srsMap);
             const weakest = profile.weakestSkill;
             if (weakest) {
@@ -480,21 +508,9 @@ export default function MainMenu({
             }
           })}
           onSkillTrain={menuAction((skillName) => {
-            // 0 words → open discovery so user has something to train
-            if (studiedWords === 0) { setShowDiscovery(true); return; }
-            // Production skill → Forge sentence drills (the right tool for output practice).
-            // Every other skill → free practice (uncapped, random, no daily goal tracking).
-            if (skillName === 'production') {
-              if (canForge) {
-                launchForge(2);
-              } else {
-                launchFreePractice('recall'); // not enough vocab for Forge → recall drills
-              }
-            } else {
-              launchFreePractice(skillName);
-            }
+            launchFreePractice(skillName);
           })}
-          noWords={studiedWords === 0}
+          noWords={studiedWords < 1}
           onBrowseVocab={menuAction(() => setGameState('vocabulary'))}
           goalMinutes={dailyGoalMinutes}
           userRole={userRole}
@@ -540,14 +556,12 @@ export default function MainMenu({
 
       </div>
 
-      {/* Word Discovery overlay — shown when user has < 10 words and taps Smart Train */}
-      {showDiscovery && (
-        <WordDiscovery
+      {/* Onboarding overlay — shown on first launch until hanzi_seen_intro is set */}
+      {showOnboarding && (
+        <OnboardingFlow
           srsMap={srsMap}
-          setSrsMap={setSrsMap}
-          onClose={() => setShowDiscovery(false)}
-          onStartTraining={() => {
-            setShowDiscovery(false);
+          onComplete={() => {
+            setShowOnboarding(false);
             launchStudy(null);
           }}
         />
@@ -555,13 +569,13 @@ export default function MainMenu({
 
       {/* Bottom bar — attribution + support */}
       <div
-        className="fixed w-full z-10 flex items-center"
+        className="fixed w-full z-10 flex items-center justify-center"
         style={{
           bottom: 0,
           left: 0,
           right: 0,
-          padding: '8px calc(12px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px))',
-          background: 'linear-gradient(to top, rgba(14,9,5,0.7) 0%, transparent 100%)',
+          padding: '6px calc(12px + env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px))',
+          background: 'linear-gradient(to top, rgba(14,9,5,0.85) 0%, transparent 100%)',
         }}
       >
         <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
@@ -829,7 +843,7 @@ export default function MainMenu({
                   <p style={{ ...bodyStyle, color: '#6a5a3a', marginTop: 10, fontSize: 'clamp(12px, 3vw, 14px)' }}>
                     The app remembers everything so you don't have to start over.
                   </p>
-                  {canEndless ? (
+                  {studiedWords >= 1 ? (
                     <button
                       onClick={(e) => {
                         e.stopPropagation();

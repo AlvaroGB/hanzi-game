@@ -2,23 +2,27 @@
 /**
  * generate-sentence-audio.mjs — Generate ElevenLabs TTS audio for HSK example sentences.
  *
- * Uses eleven_multilingual_v2 with rotating native Mandarin voices for variety.
+ * Uses eleven_v3 with rotating native Mandarin voices for variety.
  *
  * Usage:
  *   ELEVENLABS_API_KEY=xxx node scripts/generate-sentence-audio.mjs [options]
  *
  * Options:
- *   --hsk N        Only generate sentences for HSK level N (default: 1)
- *   --all          Generate for all HSK levels
- *   --dry-run      Show what would be generated without calling the API
- *   --test N       Generate only the first N sentences (for testing)
- *   --force        Regenerate even if the file already exists
+ *   --hsk N              Only generate sentences for HSK level N (default: 1)
+ *   --all                Generate for all HSK levels
+ *   --dry-run            Show what would be generated without calling the API
+ *   --test N             Generate only the first N sentences (for testing)
+ *   --force              Regenerate even if the file already exists
+ *   --fix "s1","s2"      Regenerate specific sentences (comma-separated zh texts)
+ *   --replace-voices id1,id2  Regenerate all sentences originally assigned to these voice IDs
+ *   --normalize          Run loudness normalization (EBU R128, -16 LUFS) after generation
  */
 
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs';
 import { createHash } from 'crypto';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { execSync } from 'child_process';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
@@ -26,38 +30,57 @@ const ROOT = resolve(__dirname, '..');
 // ── Config ──────────────────────────────────────────────────────────────────
 const API_BASE = 'https://api.elevenlabs.io';
 const API_KEY = process.env.ELEVENLABS_API_KEY;
-const MODEL_ID = 'eleven_multilingual_v2';
+const MODEL_ID = 'eleven_v3';
 const OUTPUT_FORMAT = 'mp3_44100_128';
 const DELAY_MS = 400; // ms between requests to stay under rate limits
 
-// ── Voice pool — verified native Mandarin (language: zh) ───────────────────
-// Rotated per-sentence for speaker variety
+// ── Voice pool — verified native Mandarin speakers for eleven_v3 ────────────
+// Shared with generate-audio.mjs vocab pool for consistency
 const MANDARIN_VOICES = [
-  { id: 'ByhETIclHirOlWnWKhHc', name: 'ShanShan',   desc: 'Beijing female, young, energetic' },
-  { id: 'MI36FIkp9wRP7cpWKPTl', name: 'Evan Zhao',  desc: 'Beijing male, young, warm/gentle' },
-  { id: '5qr5FEpvZGzmVOPBS55W', name: 'Zi Yue',     desc: 'Standard female, young, calm' },
+  { id: '2I36mEahS1u7ZnTKUoaB', name: 'Lao Dao',    desc: 'Beijing standard Mandarin male, broadcast-quality' },
+  { id: '9DMBSOAnMDPiFAsz1ZGK', name: 'Xiaoxi',     desc: 'Chinese-American female, friendly and clear' },
+  { id: 'YxbjaPemDJV2xlfvkiIG', name: 'Yun',        desc: 'Elegant Chinese female, sweet and gentle' },
+  { id: 'pTOe8BQRdydOEIgv0wFL', name: 'LiuPing',    desc: 'Native Mandarin female, professional and clear' },
+  { id: 'DowyQ68vDpgFYdWVGjc3', name: 'Jason Chen',  desc: 'Deep magnetic Chinese male' },
 ];
 
-// Voice settings for eleven_multilingual_v2 (natural sentence delivery)
+// ── Retired voices (kept for --replace-voices lookups) ──────────────────────
+const RETIRED_VOICES = [
+  { id: 'ByhETIclHirOlWnWKhHc', name: 'ShanShan',   reason: 'Echo/reverb issues, pronunciation errors' },
+  { id: '5qr5FEpvZGzmVOPBS55W', name: 'Zi Yue',     reason: 'Unnatural delivery' },
+];
+
+// Voice settings tuned for eleven_v3 (cleaner, less reverb than v2 defaults)
 const VOICE_SETTINGS = {
-  stability: 0.65,
+  stability: 0.75,
   similarity_boost: 0.80,
-  style: 0.20,
+  style: 0.10,
   use_speaker_boost: true,
   speed: 0.90,
 };
 
+// ── Original voice pool (for computing which voice originally recorded each sentence) ──
+const ORIGINAL_VOICES = [
+  { id: 'ByhETIclHirOlWnWKhHc', name: 'ShanShan' },   // index 0
+  { id: 'MI36FIkp9wRP7cpWKPTl', name: 'Evan Zhao' },  // index 1
+  { id: '5qr5FEpvZGzmVOPBS55W', name: 'Zi Yue' },     // index 2
+];
+
 // ── CLI args ────────────────────────────────────────────────────────────────
 const args = process.argv.slice(2);
-const dryRun  = args.includes('--dry-run');
-const force   = args.includes('--force');
-const allHsk  = args.includes('--all');
+const dryRun    = args.includes('--dry-run');
+const force     = args.includes('--force');
+const allHsk    = args.includes('--all');
+const normalize = args.includes('--normalize');
 const flagVal = (f) => { const i = args.indexOf(f); return i >= 0 && args[i + 1] ? args[i + 1] : null; };
-const hskLevel  = allHsk ? 0 : parseInt(flagVal('--hsk') ?? '1', 10);
-const testLimit = flagVal('--test') ? parseInt(flagVal('--test'), 10) : 0;
+const hskLevel     = allHsk ? 0 : parseInt(flagVal('--hsk') ?? '1', 10);
+const testLimit    = flagVal('--test') ? parseInt(flagVal('--test'), 10) : 0;
+const fixSentences = flagVal('--fix') ? flagVal('--fix').split(',').map(s => s.trim()) : [];
+const replaceVoiceIds = flagVal('--replace-voices') ? flagVal('--replace-voices').split(',').map(s => s.trim()) : [];
 
 if (!API_KEY && !dryRun) {
   console.error('Error: ELEVENLABS_API_KEY environment variable is required.');
+  console.error('Get your API key at: https://elevenlabs.io → Settings → API Keys');
   process.exit(1);
 }
 
@@ -128,6 +151,29 @@ function loadSentences() {
   return result;
 }
 
+/**
+ * Determine the original voice that recorded a sentence at a given index.
+ * This replicates the original rotation: ORIGINAL_VOICES[i % 3].
+ */
+function getOriginalVoice(index) {
+  return ORIGINAL_VOICES[index % ORIGINAL_VOICES.length];
+}
+
+// ── Loudness normalization (EBU R128, -16 LUFS) ────────────────────────────
+function normalizeFile(filePath) {
+  try {
+    const tmpPath = filePath.replace('.mp3', '_norm.mp3');
+    execSync(
+      `ffmpeg -y -i "${filePath}" -af loudnorm=I=-16:TP=-1.5:LRA=11 -ar 44100 -b:a 128k "${tmpPath}" 2>/dev/null`,
+      { stdio: 'pipe' }
+    );
+    execSync(`mv "${tmpPath}" "${filePath}"`, { stdio: 'pipe' });
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
 // ── Main ─────────────────────────────────────────────────────────────────────
 async function main() {
   const sentences = loadSentences();
@@ -135,13 +181,26 @@ async function main() {
   console.log(`\nSentences for ${hskLabel}: ${sentences.length} unique`);
   console.log(`Model: ${MODEL_ID}`);
   console.log(`Voices (rotating): ${MANDARIN_VOICES.map(v => v.name).join(', ')}`);
-  console.log(`Mode: ${force ? 'force' : 'incremental'}${dryRun ? ' (dry run)' : ''}${testLimit ? ` (test: first ${testLimit})` : ''}\n`);
+  if (replaceVoiceIds.length > 0) {
+    const names = replaceVoiceIds.map(id => {
+      const v = [...ORIGINAL_VOICES, ...RETIRED_VOICES].find(v => v.id === id);
+      return v ? `${v.name} (${id})` : id;
+    });
+    console.log(`Replacing voices: ${names.join(', ')}`);
+  }
+  if (fixSentences.length > 0) {
+    console.log(`Fixing specific sentences: ${fixSentences.length}`);
+  }
+  console.log(`Mode: ${force ? 'force' : 'incremental'}${dryRun ? ' (dry run)' : ''}${testLimit ? ` (test: first ${testLimit})` : ''}${normalize ? ' (+normalize)' : ''}\n`);
 
   const sentDir      = resolve(ROOT, 'public/audio/sentences');
   const manifestPath = resolve(ROOT, 'public/audio/manifest.json');
   mkdirSync(sentDir, { recursive: true });
 
   const manifest = loadManifest(manifestPath);
+
+  // Build fix set for quick lookup
+  const fixSet = new Set(fixSentences);
 
   // Plan work items
   const items = [];
@@ -152,28 +211,49 @@ async function main() {
     const absPath = resolve(ROOT, 'public/audio', relPath);
     manifest.sentences[text] = relPath;
 
-    if (!force && existsSync(absPath)) continue;
+    // Determine if this sentence needs (re)generation
+    const originalVoice = getOriginalVoice(i);
+    const needsReplace = replaceVoiceIds.includes(originalVoice.id);
+    const needsFix = fixSet.has(text);
+    const needsGenerate = force || needsReplace || needsFix || !existsSync(absPath);
+
+    if (!needsGenerate) continue;
+
+    // Assign new voice from the active pool
     const voice = MANDARIN_VOICES[i % MANDARIN_VOICES.length];
-    items.push({ text, relPath, absPath, voice });
+    items.push({
+      text, relPath, absPath, voice,
+      reason: needsFix ? 'fix' : needsReplace ? `replace ${originalVoice.name}` : force ? 'force' : 'new',
+    });
   }
 
   const skipped = sentences.length - items.length;
-  if (skipped > 0) console.log(`Skipping ${skipped} already-generated files\n`);
+  if (skipped > 0) console.log(`Skipping ${skipped} files (already exist / not targeted)\n`);
 
   const toGenerate = testLimit > 0 ? items.slice(0, testLimit) : items;
 
   if (toGenerate.length === 0) {
-    console.log('Nothing to generate — all files exist. Use --force to regenerate.');
+    console.log('Nothing to generate — all files exist or no matches. Use --force to regenerate all.');
     writeFileSync(manifestPath, JSON.stringify(manifest, null, 0), 'utf-8');
     return;
   }
 
+  // Show breakdown by reason
+  const byReason = {};
+  for (const item of toGenerate) {
+    byReason[item.reason] = (byReason[item.reason] || 0) + 1;
+  }
+  console.log(`Will generate ${toGenerate.length} files:`);
+  for (const [reason, count] of Object.entries(byReason)) {
+    console.log(`  ${reason}: ${count}`);
+  }
+  console.log();
+
   if (dryRun) {
-    console.log(`Would generate ${toGenerate.length} files:`);
-    for (const item of toGenerate.slice(0, 20)) {
-      console.log(`  ${item.relPath}  ← "${item.text}"  [${item.voice.name}]`);
+    for (const item of toGenerate.slice(0, 30)) {
+      console.log(`  ${item.relPath}  ← "${item.text}"  [${item.voice.name}]  (${item.reason})`);
     }
-    if (toGenerate.length > 20) console.log(`  ... and ${toGenerate.length - 20} more`);
+    if (toGenerate.length > 30) console.log(`  ... and ${toGenerate.length - 30} more`);
     writeFileSync(manifestPath, JSON.stringify(manifest, null, 0), 'utf-8');
     console.log(`\nManifest updated: ${Object.keys(manifest.sentences).length} sentences mapped`);
     return;
@@ -186,12 +266,16 @@ async function main() {
     try {
       const bytes = await generateAudio(item.text, item.voice.id, item.absPath);
       totalBytes += bytes;
+
+      // Optional loudness normalization
+      if (normalize) normalizeFile(item.absPath);
+
       done++;
       const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
       const eta = done < toGenerate.length
         ? ((Date.now() - startTime) / done * (toGenerate.length - done) / 1000 / 60).toFixed(1)
         : '0';
-      console.log(`✓ ${done}/${toGenerate.length}  [${item.voice.name}]  "${item.text}"  →  ${item.relPath}  (${(bytes / 1024).toFixed(1)}KB)  [${elapsed}s ETA ${eta}m]`);
+      console.log(`✓ ${done}/${toGenerate.length}  [${item.voice.name}]  "${item.text}"  →  ${item.relPath}  (${(bytes / 1024).toFixed(1)}KB)  [${elapsed}s ETA ${eta}m]  (${item.reason})`);
     } catch (err) {
       errors++;
       console.error(`✗ ${done + errors}/${toGenerate.length}  "${item.text}"  —  ${err.message}`);
@@ -205,6 +289,7 @@ async function main() {
         await sleep(30000);
         try {
           const bytes = await generateAudio(item.text, item.voice.id, item.absPath);
+          if (normalize) normalizeFile(item.absPath);
           totalBytes += bytes;
           done++; errors--;
           console.log(`  ✓ Retry succeeded: "${item.text}"`);
@@ -214,7 +299,7 @@ async function main() {
       }
     }
 
-    // Persist manifest after each file so partial runs are resumable
+    // Persist manifest after each batch of 10 so partial runs are resumable
     if (done % 10 === 0) {
       writeFileSync(manifestPath, JSON.stringify(manifest, null, 0), 'utf-8');
     }

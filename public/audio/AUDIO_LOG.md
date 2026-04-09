@@ -1,13 +1,13 @@
 # Audio Generation Log
 
-Tracks the recorded audio pipeline for gameplay words and battle cries.
+Tracks the recorded audio pipeline for gameplay words and example sentences.
 
 ## Summary
 
 | Source | Count | Notes |
 |--------|-------|-------|
 | Recorded word audio | 2200+ | Generated as MP3 assets via `generate-audio.mjs` |
-| Recorded battle cries | 300 | Stored in `public/audio/cries/` |
+| Recorded sentence audio | 900+ | Stored in `public/audio/sentences/` and keyed by Chinese text in the manifest |
 | Runtime TTS fallback | 0 | Disabled on purpose |
 
 ## How to Check Coverage
@@ -32,11 +32,13 @@ Or target specific words directly:
 ELEVENLABS_API_KEY=xxx node scripts/generate-audio.mjs --fix "word1,word2"
 ```
 
-## Battle Cries
+## Example Sentences
 
-All 300 battle cries have ElevenLabs audio (deep male voices).
+Sentence recordings live under `manifest.json` in `sentences`, keyed by their Chinese text. Runtime playback uses recordings only, so missing sentence audio is surfaced as a warning instead of falling back to browser speech.
 
 ## Notes
 
 - `audio:repair` regenerates missing/bad files and normalizes repaired outputs with `ffmpeg`.
 - Gameplay never falls back to browser speech. Missing recordings warn instead of synthesizing audio.
+- Sentence generation is supported through `generate-audio.mjs --sentences-only`, and repairs are handled by `audio:repair`.
+- The sentence loader resolves examples by `word.id`, so sentence manifests stay aligned with the vocab source data.
