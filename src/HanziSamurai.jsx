@@ -355,7 +355,7 @@ const speakChineseMaleFallback = (text) => {
   window.speechSynthesis.speak(utterance);
 };
 
-// ── Public API — plays pre-generated MP3; logs missing audio (no TTS fallback) ──
+// ── Public API — plays pre-generated MP3; Web Speech fallback for missing sentences ──
 const _missingAudioWarned = new Set();
 const speakChinese = (text, vocabId) => {
   if (!text) return;
@@ -364,6 +364,8 @@ const speakChinese = (text, vocabId) => {
     console.warn(`[Audio] Missing pre-generated audio for: "${text}" (vocabId: ${vocabId || 'none'})`);
     _missingAudioWarned.add(text);
   }
+  // Fall back to Web Speech for sentences pending ElevenLabs generation
+  speakChineseFallback(text);
 };
 
 const speakChineseMale = (text) => {
@@ -1262,7 +1264,22 @@ export default function HanziSamurai() {
     if (gameState === 'menu') return;
     window.history.pushState({ screen: gameState }, '');
     const onPopState = () => {
-      if (gameStateRef.current !== 'menu') setGameState('menu');
+      if (gameStateRef.current === 'menu') return;
+      // Clean up study state if navigating away from study mode via browser back
+      if (gameStateRef.current === 'study') {
+        saveGame(srsMap);
+        setStudyMode(null);
+        setStudySmartMix(false);
+        setStudyBatches(null);
+        setStudyRecoveryCard(null);
+        setStudyDrillIntro(null);
+        setStudyDrillIntroFading(false);
+        setStudyNewWordIntro(null);
+        setStudyNewWordIntroFading(false);
+        setStudySessionPlan(false);
+        setStudyResults([]);
+      }
+      setGameState('menu');
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -2033,7 +2050,7 @@ export default function HanziSamurai() {
           {/* ── Zone 1: Navigation bar ── */}
           <div className="flex items-center gap-2 md:gap-3 lg:gap-4">
             {/* Back arrow */}
-            <button onClick={() => { setGameState('menu'); setVocabSearch(''); setVocabHskFilter(0); setVocabTypeFilter(''); setVocabTopicFilter(''); setVocabSort('default'); setVocabLockFilter('unlocked'); setVocabTab('words'); setVocabDetail(null); setVocabDetailOrigin(null); setGrammarFilter('all'); setGrammarExpandedKey(null); }} className="p-1.5 md:p-2 lg:p-2.5 -ml-1.5 rounded-lg text-stone-500 hover:text-stone-200 hover:bg-stone-800/60 transition-all" aria-label="Back to menu">
+            <button onClick={() => { setGameState('menu'); setVocabSearch(''); setVocabHskFilter(0); setVocabTypeFilter(''); setVocabTopicFilter(''); setVocabSort('default'); setVocabLockFilter('unlocked'); setVocabTab('words'); setVocabDetail(null); setVocabDetailOrigin(null); setGrammarFilter('all'); setGrammarExpandedKey(null); }} className="p-2 -ml-1.5 rounded-lg text-stone-500 hover:text-stone-200 hover:bg-stone-800/60 transition-all" style={{ minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }} aria-label="Back to menu">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4 md:w-5 md:h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M17 10a.75.75 0 01-.75.75H5.612l4.158 3.96a.75.75 0 11-1.04 1.08l-5.5-5.25a.75.75 0 010-1.08l5.5-5.25a.75.75 0 111.04 1.08L5.612 9.25H16.25A.75.75 0 0117 10z" clipRule="evenodd" /></svg>
             </button>
 
@@ -3665,7 +3682,7 @@ export default function HanziSamurai() {
         {/* Header */}
         <div className="px-3 md:px-6 py-2 md:py-3 shrink-0" style={{ borderBottom: '1px solid rgba(200,160,80,0.1)' }}>
           <div className="flex items-center gap-3 max-w-2xl mx-auto">
-            <button onClick={() => setGameState('menu')} className="p-1 shrink-0" style={{ color: '#6a5a42', background: 'none', border: 'none', cursor: 'pointer' }}>
+            <button onClick={() => setGameState('menu')} className="p-2 shrink-0" style={{ color: '#6a5a42', background: 'none', border: 'none', cursor: 'pointer', minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
             </button>
             <div>
@@ -4571,6 +4588,7 @@ export default function HanziSamurai() {
               <button
                 onClick={() => { saveGame(srsMap); setReviewIndex(0); setReviewRatings({}); setReviewRevealed(false); setGameState('menu'); }}
                 className="text-stone-600 hover:text-stone-400 text-[10px] md:text-xs lg:text-sm transition-colors"
+                style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center' }}
               >Skip</button>
             </div>
 
@@ -4697,6 +4715,7 @@ export default function HanziSamurai() {
             <button
               onClick={() => { saveGame(srsMap); setReviewIndex(0); setReviewRatings({}); setReviewRevealed(false); setGameState('menu'); }}
               className="mt-2 text-stone-600 hover:text-stone-400 text-[10px] md:text-sm lg:text-base transition-colors"
+              style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center' }}
             >Back to Menu</button>
 
             {/* Post-stage contextual nudge */}
