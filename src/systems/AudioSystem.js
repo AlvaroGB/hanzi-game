@@ -95,10 +95,13 @@ let _speechVolScale = 1.0;
 // ── Web Audio fade-out (removes click/pop at end of ElevenLabs MP3s) ──
 const _gainNodes = new Map(); // audioPath → GainNode
 
-const _applyFadeOut = (audioEl, audioPath) => {
+const _ensureAudioGraph = (audioEl, audioPath) => {
   try {
     const ctx = getAudioCtx();
-    if (!ctx) return;
+    // Only route through Web Audio when the context is actually running.
+    // On mobile the context starts suspended; createMediaElementSource would
+    // permanently hijack the element's output into a silent pipeline.
+    if (!ctx || ctx.state !== 'running') return null;
     let gainNode = _gainNodes.get(audioPath);
     if (!gainNode) {
       const source = ctx.createMediaElementSource(audioEl);
@@ -107,16 +110,26 @@ const _applyFadeOut = (audioEl, audioPath) => {
       gainNode.connect(ctx.destination);
       _gainNodes.set(audioPath, gainNode);
     }
+    return gainNode;
+  } catch (_e) { return null; }
+};
+
+const _applyFadeOut = (audioEl, audioPath) => {
+  try {
+    const gainNode = _ensureAudioGraph(audioEl, audioPath);
+    if (!gainNode) return;
+    const ctx = getAudioCtx();
     const dur = audioEl.duration;
     const elapsed = audioEl.currentTime;
     const now = ctx.currentTime;
     gainNode.gain.cancelScheduledValues(now);
+    gainNode.gain.value = 1.0;
     gainNode.gain.setValueAtTime(1.0, now);
     if (dur && isFinite(dur) && dur > 0.2) {
       const timeLeft = dur - elapsed;
-      if (timeLeft > 0.15) {
-        gainNode.gain.setValueAtTime(1.0, now + timeLeft - 0.15);
-        gainNode.gain.linearRampToValueAtTime(0, now + timeLeft);
+      if (timeLeft > 0.06) {
+        gainNode.gain.setValueAtTime(1.0, now + timeLeft - 0.06);
+        gainNode.gain.linearRampToValueAtTime(0.15, now + timeLeft);
       }
     }
   } catch (_e) { /* Web Audio unavailable — audio plays without fade */ }
@@ -171,6 +184,17 @@ const playPregenAudio = (text, category = 'words', vocabId) => {
   audio.currentTime = 0;
   audio.volume = _speechVolScale;
   _currentAudio = audio;
+
+  // Ensure Web Audio graph exists and gain is at 1.0 BEFORE play() to prevent
+  // clipping the first consonant (gain may be 0 from a previous fade-out)
+  const gainNode = _ensureAudioGraph(audio, audioPath);
+  if (gainNode) {
+    const ctx = getAudioCtx();
+    if (ctx) {
+      gainNode.gain.cancelScheduledValues(ctx.currentTime);
+      gainNode.gain.value = 1.0;
+    }
+  }
 
   // Schedule Web Audio fade-out to remove click/pop at end of ElevenLabs MP3s
   if (audio.readyState >= 1 && audio.duration && isFinite(audio.duration)) {
