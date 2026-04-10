@@ -27,10 +27,12 @@ const hskFilter = hskFilterRaw
 const minWordMs = Number(getFlag('--min-word-ms') || 220);
 const minReadingMs = Number(getFlag('--min-reading-ms') || minWordMs);
 const minCryMs = Number(getFlag('--min-cry-ms') || 300);
+const minSentenceMs = Number(getFlag('--min-sentence-ms') || 450);
 const minBytes = Number(getFlag('--min-bytes') || 2500);
 const probeWordBytes = Number(getFlag('--probe-word-bytes') || 7000);
 const probeReadingBytes = Number(getFlag('--probe-reading-bytes') || probeWordBytes);
 const probeCryBytes = Number(getFlag('--probe-cry-bytes') || 9000);
+const probeSentenceBytes = Number(getFlag('--probe-sentence-bytes') || 12000);
 const chunkSize = Number(getFlag('--chunk-size') || 40);
 const _toolAvailability = new Map();
 const _toolWarnings = new Set();
@@ -126,6 +128,7 @@ const collectIssues = async () => {
   const manifest = loadJson('public/audio/manifest.json');
   const vocab = loadJson('src/hsk-vocabulary.json')
     .filter(entry => !hskFilter || hskFilter.has(entry.hsk));
+  const sentenceMap = loadJson('src/example-sentences.json');
   const cries = await loadEnemyCries();
 
   const issues = [];
@@ -172,6 +175,29 @@ const collectIssues = async () => {
     addRef(cryPath, 'cry', { label: cry, text: cry, id: cry });
   }
 
+  for (const entry of vocab) {
+    const sentences = sentenceMap[entry.id] || sentenceMap[entry.hanzi] || [];
+    for (const sentence of sentences) {
+      const sentencePath = manifest.sentences?.[sentence.zh];
+      if (!sentencePath) {
+        issues.push({
+          type: 'missing-sentence',
+          key: `${entry.id}:${sentence.zh}`,
+          text: sentence.zh,
+          id: entry.id,
+          hsk: entry.hsk,
+          detail: `No sentence recording mapped for ${entry.id}: ${sentence.zh}`,
+        });
+        continue;
+      }
+      addRef(sentencePath, 'sentence', {
+        label: `${entry.id}: ${sentence.zh}`,
+        text: sentence.zh,
+        id: entry.id,
+      });
+    }
+  }
+
   for (const { relPath, category, refs } of referenced.values()) {
     const absPath = resolve(AUDIO_ROOT, relPath);
     if (!existsSync(absPath)) {
@@ -187,9 +213,21 @@ const collectIssues = async () => {
     }
 
     const sizeBytes = statSync(absPath).size;
-    const probeThreshold = category === 'cry' ? probeCryBytes : category === 'reading' ? probeReadingBytes : probeWordBytes;
+    const probeThreshold = category === 'cry'
+      ? probeCryBytes
+      : category === 'reading'
+        ? probeReadingBytes
+        : category === 'sentence'
+          ? probeSentenceBytes
+          : probeWordBytes;
     const durationMs = sizeBytes <= probeThreshold ? ffprobeDurationMs(absPath) : null;
-    const minDuration = category === 'cry' ? minCryMs : category === 'reading' ? minReadingMs : minWordMs;
+    const minDuration = category === 'cry'
+      ? minCryMs
+      : category === 'reading'
+        ? minReadingMs
+        : category === 'sentence'
+          ? minSentenceMs
+          : minWordMs;
     if (sizeBytes < minBytes || (durationMs !== null && durationMs < minDuration)) {
       issues.push({
         type: `bad-file-${category}`,
@@ -215,9 +253,12 @@ const repairIssues = async (issues) => {
   const cryTexts = unique(issues
     .filter(issue => issue.type === 'missing-cry' || issue.type === 'missing-file-cry' || issue.type === 'bad-file-cry')
     .map(issue => issue.text));
+  const sentenceTexts = unique(issues
+    .filter(issue => issue.type === 'missing-sentence' || issue.type === 'missing-file-sentence' || issue.type === 'bad-file-sentence')
+    .map(issue => issue.text));
   const repairReadings = issues.some(issue => issue.type === 'missing-file-reading' || issue.type === 'bad-file-reading');
 
-  if (wordTexts.length === 0 && cryTexts.length === 0 && !repairReadings) return [];
+  if (wordTexts.length === 0 && cryTexts.length === 0 && sentenceTexts.length === 0 && !repairReadings) return [];
   if (!process.env.ELEVENLABS_API_KEY) {
     throw new Error('ELEVENLABS_API_KEY is required for --repair');
   }
@@ -236,6 +277,10 @@ const repairIssues = async (issues) => {
     runGenerate(['--fix-cries', group.join(',')], `Generating ${group.length} missing or broken battle cry recording(s)...`);
   }
 
+  for (const group of chunk(sentenceTexts, chunkSize)) {
+    runGenerate(['--fix-sentences', group.join(',')], `Generating ${group.length} missing or broken sentence recording(s)...`);
+  }
+
   if (repairReadings) {
     runGenerate(['--fix-readings'], 'Regenerating reading-specific recordings...');
   }
@@ -246,6 +291,9 @@ const repairIssues = async (issues) => {
   }
   for (const text of cryTexts) {
     if (manifest.cries?.[text]) touched.push(resolve(AUDIO_ROOT, manifest.cries[text]));
+  }
+  for (const text of sentenceTexts) {
+    if (manifest.sentences?.[text]) touched.push(resolve(AUDIO_ROOT, manifest.sentences[text]));
   }
   if (repairReadings) {
     Object.values(manifest.readings || {}).forEach(relPath => touched.push(resolve(AUDIO_ROOT, relPath)));
@@ -269,7 +317,7 @@ async function main() {
   if (issues.length === 0) {
     console.log('Audio audit passed: all required recordings are present and healthy.');
     if (Object.keys(manifest.sentences || {}).length === 0) {
-      warn('No bundled sentence recordings were found in manifest.json. Example-sentence playback will rely on browser speech synthesis.');
+      warn('No bundled sentence recordings were found in manifest.json. Example-sentence playback will be silent.');
     }
     return;
   }
