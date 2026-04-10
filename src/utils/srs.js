@@ -142,6 +142,7 @@ const adjustQualityForSpeed = (quality, responseTimeMs, skill) => {
 // skill: 'recall' | 'reading' | 'listening'
 // options: { isContext?: boolean, responseTimeMs?: number, confusedWithId?: string }
 export const updateSrsSkill = (entry, skill, quality, options = {}) => {
+  const normalizedSkill = skill === 'recognition' ? 'reading' : skill;
   const e = isMultiEntry(entry) ? { ...entry,
     recall: { ...entry.recall }, reading: { ...entry.reading }, listening: { ...entry.listening },
     production: { ...(entry.production || newSrsCard('production')) },
@@ -152,11 +153,11 @@ export const updateSrsSkill = (entry, skill, quality, options = {}) => {
   } : newMultiSrsEntry();
 
   // 1. Apply speed adjustment to quality
-  const adjustedQuality = adjustQualityForSpeed(quality, options.responseTimeMs, skill);
+  const adjustedQuality = adjustQualityForSpeed(quality, options.responseTimeMs, normalizedSkill);
 
   // 2. Update the specific skill card via tuned SM-2
-  const params = SKILL_SRS_PARAMS[skill] || {};
-  e[skill] = sm2UpdateTuned(e[skill], adjustedQuality, params);
+  const params = SKILL_SRS_PARAMS[normalizedSkill] || {};
+  e[normalizedSkill] = sm2UpdateTuned(e[normalizedSkill], adjustedQuality, params);
 
   // 3. Update top-level lastSeen (max across core vocab skills — phonetics intentionally excluded
   //    so phonetics-only encounters don't count a word as "studied" for the main vocab flow)
@@ -175,8 +176,8 @@ export const updateSrsSkill = (entry, skill, quality, options = {}) => {
 
   // 5. Speed tracking (exponential moving average)
   if (options.responseTimeMs && options.responseTimeMs > 0) {
-    const prev = e.speed[skill];
-    e.speed[skill] = prev === null
+    const prev = e.speed[normalizedSkill] ?? null;
+    e.speed[normalizedSkill] = prev === null
       ? options.responseTimeMs
       : Math.round(prev * 0.7 + options.responseTimeMs * 0.3);
   }

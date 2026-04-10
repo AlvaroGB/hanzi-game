@@ -17,8 +17,20 @@ export const defaultStats = () => ({
   timePlayed: 0,
 });
 
+const stripUndefinedDeep = (value) => {
+  if (Array.isArray(value)) return value.map(stripUndefinedDeep);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value)
+        .filter(([, v]) => v !== undefined)
+        .map(([k, v]) => [k, stripUndefinedDeep(v)])
+    );
+  }
+  return value;
+};
+
 export const saveGame = (srsMap, stats, hskLevels) => {
-  const data = { version: SAVE_VERSION, srsMap, stats: stats || defaultStats(), grammarMap: {}, hskLevels: hskLevels || null, timestamp: Date.now() };
+  const data = stripUndefinedDeep({ version: SAVE_VERSION, srsMap, stats: stats || defaultStats(), grammarMap: {}, hskLevels: hskLevels || null, timestamp: Date.now() });
   // Preserve existing fields from current save
   try {
     const existing = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
@@ -121,7 +133,7 @@ export const loadGame = () => {
           delete entry.recognition;
         }
         if (entry?.speed && 'recognition' in entry.speed) {
-          entry.speed.reading = entry.speed.recognition;
+          if (entry.speed.recognition !== undefined) entry.speed.reading = entry.speed.recognition;
           delete entry.speed.recognition;
         }
       }

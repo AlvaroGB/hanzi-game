@@ -711,6 +711,15 @@ const AudioSystem = {
     return speakWithWebSpeech(text, options);
   },
 
+  /** Play sentence recordings only. No TTS fallback for example sentences. */
+  speakSentence(text, options = {}) {
+    if (!text) return null;
+    const audio = playPregenAudio(text, 'sentences', null, options);
+    if (audio) return audio;
+    warnMissingRecording('sentences', text, null);
+    return null;
+  },
+
   /** Play recorded battle-cry audio when available. Returns the audio element or null. */
   speakMale(text, options = {}) {
     if (!text) return;
