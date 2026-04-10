@@ -4215,7 +4215,7 @@ export default function HanziSamurai() {
           {/* Header */}
           <div className="px-4 md:px-8 lg:px-10 py-3 md:py-4 border-b border-amber-900/20 shrink-0 relative z-20">
             <div className="flex justify-between items-center max-w-lg lg:max-w-2xl mx-auto">
-              <button onClick={() => setGameState('menu')} className="text-stone-600 hover:text-stone-400 transition-colors p-1">
+              <button type="button" onClick={exitStudyToMenu} className="text-stone-600 hover:text-stone-400 transition-colors p-1">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
               </button>
               <div className="text-center">
@@ -4493,6 +4493,7 @@ export default function HanziSamurai() {
           <div className="px-4 md:px-8 lg:px-10 py-2.5 md:py-3 shrink-0 relative z-20">
             <div className="max-w-lg lg:max-w-2xl mx-auto flex gap-3">
               <button
+                type="button"
                 onClick={() => {
                   if (studySmartMix) {
                     // Re-run full smart selection with batches
@@ -4531,6 +4532,7 @@ export default function HanziSamurai() {
                 Another Round
               </button>
               <button
+                type="button"
                 onClick={exitStudyToMenu}
                 className="flex-1 py-2.5 md:py-3 font-medium text-sm transition-all hover:brightness-110"
                 style={{ background: 'transparent', color: '#78716c', border: '1px solid rgba(120,113,108,0.25)', borderRadius: '6px' }}
@@ -4555,6 +4557,7 @@ export default function HanziSamurai() {
             </p>
             <div className="flex flex-col sm:flex-row gap-3">
               <button
+                type="button"
                 onClick={exitStudyToMenu}
                 className="flex-1 py-2.5 rounded-lg font-medium transition-all hover:brightness-110"
                 style={{ background: 'rgba(200,160,80,0.12)', border: '1px solid rgba(200,160,80,0.35)', color: '#e8c868', fontFamily: "'Cinzel', serif", letterSpacing: '0.05em' }}
@@ -4856,10 +4859,10 @@ export default function HanziSamurai() {
       return (
         <div className="w-screen flex flex-col relative" style={{ background: '#0f0a06', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
           {/* Header */}
-          <div className="shrink-0">
+          <div className="shrink-0 relative z-20">
             <div className="px-4 md:px-6 lg:px-8 py-2.5">
               <div className="flex items-center gap-3">
-                <button onClick={exitStudyToMenu} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
+                <button type="button" onClick={exitStudyToMenu} className="pointer-events-auto text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
                 </button>
                 <div className="flex items-center gap-2.5">
@@ -4877,7 +4880,7 @@ export default function HanziSamurai() {
             </div>
           </div>
           {/* Card area */}
-          <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full">
+          <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
             <PhoneticsDrillCard
               key={studyIndex}
               card={currentVocab._phonCard}
