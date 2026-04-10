@@ -10,6 +10,10 @@ try { gitHash = execSync('git rev-parse --short HEAD').toString().trim(); } catc
 // https://vite.dev/config/
 export default defineConfig({
   define: { '__BUILD_HASH__': JSON.stringify(gitHash) },
+  test: {
+    include: ['src/**/*.test.{js,jsx,ts,tsx}'],
+    exclude: ['**/.claude/**', '**/node_modules/**', '**/dist/**'],
+  },
   plugins: [
     tailwindcss(),
     react(),

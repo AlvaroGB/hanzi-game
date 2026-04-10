@@ -265,9 +265,12 @@ const printIssues = (issues) => {
 };
 
 async function main() {
-  let { issues } = await collectIssues();
+  let { manifest, issues } = await collectIssues();
   if (issues.length === 0) {
     console.log('Audio audit passed: all required recordings are present and healthy.');
+    if (Object.keys(manifest.sentences || {}).length === 0) {
+      warn('No bundled sentence recordings were found in manifest.json. Example-sentence playback will rely on browser speech synthesis.');
+    }
     return;
   }
 

@@ -115,11 +115,7 @@ export default function MainMenu({
     }
 
     if (!batches || batches.length === 0) {
-      // Fallback: open study with empty state
-      setStudyMode(null); setStudyCards([]); setStudyIndex(0);
-      setStudyFlipped(false); setStudyTransitioning(false); setStudyResults([]);
-      studyAutoPlayRef.current = -1;
-      setGameState('study');
+      // Keep the player on the menu instead of navigating into an empty session.
       return false;
     }
 
@@ -501,14 +497,14 @@ export default function MainMenu({
           onSmartTrain={menuAction(() => {
             const profile = computeSkillProfile(srsMap);
             const weakest = profile.weakestSkill;
-            if (weakest) {
-              launchStudy(weakest);
-            } else {
+            if (weakest && !launchStudy(weakest)) {
+              launchStudy(null);
+            } else if (!weakest) {
               launchStudy(null);
             }
           })}
           onSkillTrain={menuAction((skillName) => {
-            launchFreePractice(skillName);
+            if (!launchFreePractice(skillName)) launchStudy(null);
           })}
           noWords={studiedWords < 1}
           onBrowseVocab={menuAction(() => setGameState('vocabulary'))}

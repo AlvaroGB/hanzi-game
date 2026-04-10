@@ -115,6 +115,7 @@ const _audioCache = new Map();
 const AUDIO_CACHE_MAX = 50;
 const AUDIO_BASE = '/audio/';
 let _currentAudio = null;
+let _currentUtterance = null;
 let _speechVolScale = 1.0;
 const _missingRecordingWarnings = new Set();
 
@@ -242,6 +243,50 @@ const warnMissingRecording = (category, text, vocabId) => {
     window.dispatchEvent(new CustomEvent('audio-missing-recording', {
       detail: { category, text, vocabId: vocabId || null },
     }));
+  }
+};
+
+const stopSpeechSynthesis = () => {
+  if (typeof window === 'undefined' || !window.speechSynthesis) return;
+  try { window.speechSynthesis.cancel(); } catch (_) {}
+  _currentUtterance = null;
+};
+
+const findChineseVoice = () => {
+  if (typeof window === 'undefined' || !window.speechSynthesis) return null;
+  const voices = window.speechSynthesis.getVoices?.() || [];
+  return voices.find((voice) => /^zh(-|_)/i.test(voice.lang))
+    || voices.find((voice) => /Chinese|Mandarin|Cantonese/i.test(voice.name))
+    || null;
+};
+
+const speakWithWebSpeech = (text, options = {}) => {
+  if (typeof window === 'undefined' || !window.speechSynthesis || typeof window.SpeechSynthesisUtterance === 'undefined') {
+    return null;
+  }
+
+  try {
+    stopSpeechSynthesis();
+    const utterance = new window.SpeechSynthesisUtterance(text);
+    const voice = findChineseVoice();
+    utterance.lang = voice?.lang || 'zh-CN';
+    if (voice) utterance.voice = voice;
+    utterance.volume = Math.max(0, Math.min(1, options.volume ?? _speechVolScale));
+    utterance.rate = options.rate ?? (text.length > 12 ? 0.92 : 1.0);
+    utterance.pitch = options.pitch ?? 1.0;
+    utterance.onend = () => {
+      if (_currentUtterance === utterance) _currentUtterance = null;
+      if (typeof options.onended === 'function') options.onended();
+    };
+    utterance.onerror = () => {
+      if (_currentUtterance === utterance) _currentUtterance = null;
+      if (typeof options.onerror === 'function') options.onerror();
+    };
+    _currentUtterance = utterance;
+    window.speechSynthesis.speak(utterance);
+    return utterance;
+  } catch (_) {
+    return null;
   }
 };
 
@@ -654,22 +699,25 @@ const AudioSystem = {
       _currentAudio.currentTime = 0;
       _currentAudio = null;
     }
+    stopSpeechSynthesis();
   },
 
   /** Play recorded Chinese audio when available. Returns the audio element or null. */
   speak(text, vocabId, options = {}) {
     if (!text) return;
     const audio = playPregenAudio(text, 'words', vocabId, options);
-    if (!audio) warnMissingRecording('words', text, vocabId);
-    return audio;
+    if (audio) return audio;
+    warnMissingRecording('words', text, vocabId);
+    return speakWithWebSpeech(text, options);
   },
 
   /** Play recorded battle-cry audio when available. Returns the audio element or null. */
   speakMale(text, options = {}) {
     if (!text) return;
     const audio = playPregenAudio(text, 'cries', null, options);
-    if (!audio) warnMissingRecording('cries', text, null);
-    return audio;
+    if (audio) return audio;
+    warnMissingRecording('cries', text, null);
+    return speakWithWebSpeech(text, { rate: 0.9, ...options });
   },
 
   /** Preload audio for a list of vocab items. Call at stage start or review open. */
