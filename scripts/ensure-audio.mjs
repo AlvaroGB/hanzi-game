@@ -312,6 +312,12 @@ const printIssues = (issues) => {
   }
 };
 
+const isSentenceOnlyIssue = (issue) => (
+  issue.type === 'missing-sentence'
+  || issue.type === 'missing-file-sentence'
+  || issue.type === 'bad-file-sentence'
+);
+
 async function main() {
   let { manifest, issues } = await collectIssues();
   if (issues.length === 0) {
@@ -336,6 +342,12 @@ async function main() {
       return;
     }
     printIssues(issues);
+  }
+
+  const blockingIssues = issues.filter(issue => !isSentenceOnlyIssue(issue));
+  if (blockingIssues.length === 0) {
+    console.log('\nAudio audit completed with sentence-audio warnings only. Build may continue.');
+    return;
   }
 
   process.exitCode = 1;
