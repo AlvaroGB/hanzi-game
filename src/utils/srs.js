@@ -881,12 +881,13 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
 export const selectStudyCardsMulti = (allVocab, srsMap, count = 45, preferredSkill = null, drillData = null) => {
   const now = Date.now();
   const { studied, unseenByHsk } = _getSrsIndex(allVocab, srsMap);
+  const extraStudiedCount = studied.filter(v => v.hsk === 0).length;
 
   // ── Cold start: no words studied yet → seed first session with HSK 1 words ──
   // Priority: hand-picked essential beginner words first, then by character count
   if (studied.length === 0) {
     const _beginnerPriority = new Set(['我','你','好','是','不','他','她','一','二','三','大','小','人','吃','喝','看','有','没','这','那','谢谢','再见']);
-    const hsk1 = (unseenByHsk.get(1) || unseenByHsk.get(0) || [])
+    const hsk1 = (unseenByHsk.get(1) || unseenByHsk.get(2) || unseenByHsk.get(3) || unseenByHsk.get(0) || [])
       .slice() // don't mutate cached array
       .sort((a, b) => {
         const aPri = _beginnerPriority.has(a.hanzi) ? 0 : 1;
@@ -996,6 +997,8 @@ export const selectStudyCardsMulti = (allVocab, srsMap, count = 45, preferredSki
   //    so the learner can progress.
   const INITIAL_TARGET = 10;
   const NEW_WORDS_PER_SESSION = 5;
+  const EXTRA_UNLOCK_STUDIED = 15;
+  const EXTRA_STEP = 10;
   const _beginnerPriorityForNew = new Set(['我','你','好','是','不','他','她','一','二','三','大','小','人','吃','喝','看','有','没','这','那','谢谢','再见']);
 
   let newWordCount = 0;
@@ -1018,11 +1021,20 @@ export const selectStudyCardsMulti = (allVocab, srsMap, count = 45, preferredSki
   }
 
   if (newWordCount > 0) {
-    // Gather unseen words, preferring HSK 1 with beginner priority
-    const hskLevels = [1, 0, 2, 3, 4, 5, 6];
+    // Keep Extra words as occasional unlocks instead of front-loading them for beginners.
+    // Once the learner has built a base, we drip-feed at most one Extra word every ~10 new
+    // studied words so colloquial vocabulary appears throughout the journey.
+    const allowedExtraTotal = studied.length >= EXTRA_UNLOCK_STUDIED
+      ? 1 + Math.floor((studied.length - EXTRA_UNLOCK_STUDIED) / EXTRA_STEP)
+      : 0;
+    let extraBudget = Math.max(0, allowedExtraTotal - extraStudiedCount);
+    extraBudget = Math.min(extraBudget, 1, newWordCount);
+
+    const standardTarget = Math.max(0, newWordCount - extraBudget);
+    const hskLevels = [1, 2, 3, 4, 5, 6];
     const newWords = [];
     for (const lvl of hskLevels) {
-      if (newWords.length >= newWordCount) break;
+      if (newWords.length >= standardTarget) break;
       const pool = (unseenByHsk.get(lvl) || [])
         .filter(v => !coreIds.has(v.id))
         .sort((a, b) => {
@@ -1032,9 +1044,33 @@ export const selectStudyCardsMulti = (allVocab, srsMap, count = 45, preferredSki
           return a.hanzi.length - b.hanzi.length;
         });
       for (const v of pool) {
-        if (newWords.length >= newWordCount) break;
+        if (newWords.length >= standardTarget) break;
         newWords.push(v);
         coreIds.add(v.id);
+      }
+    }
+    if (extraBudget > 0) {
+      const extraPool = (unseenByHsk.get(0) || [])
+        .filter(v => !coreIds.has(v.id))
+        .sort((a, b) => a.hanzi.length - b.hanzi.length);
+      for (const v of extraPool) {
+        if (extraBudget <= 0) break;
+        newWords.push(v);
+        coreIds.add(v.id);
+        extraBudget--;
+      }
+    }
+    if (newWords.length < newWordCount) {
+      for (const lvl of [1, 2, 3, 4, 5, 6, 0]) {
+        if (newWords.length >= newWordCount) break;
+        const pool = (unseenByHsk.get(lvl) || [])
+          .filter(v => !coreIds.has(v.id))
+          .sort((a, b) => a.hanzi.length - b.hanzi.length);
+        for (const v of pool) {
+          if (newWords.length >= newWordCount) break;
+          newWords.push(v);
+          coreIds.add(v.id);
+        }
       }
     }
     if (newWords.length > 0) {

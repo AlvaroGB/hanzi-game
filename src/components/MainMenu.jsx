@@ -82,6 +82,9 @@ export default function MainMenu({
   const dailyProgress = getDailyProgress();
   // Menu action with auto-fullscreen (passes through arguments)
   const menuAction = (fn) => (...args) => { fn(...args); };
+  const setStudyFreePracticeMode = typeof setStudyIsFreePractice === 'function'
+    ? setStudyIsFreePractice
+    : () => {};
 
   // ── Holistic session launchers ──────────────────────────────────────────
 
@@ -152,7 +155,7 @@ export default function MainMenu({
     setStudyUnlockAnim(null);
     setStudyDrillIntro(null);
     setStudySessionPlan(false);
-    setStudyIsFreePractice(false);
+    setStudyFreePracticeMode(false);
     studyAutoPlayRef.current = -1;
     studyCardStartRef.current = Date.now();
     setGameState('study');
@@ -211,7 +214,7 @@ export default function MainMenu({
     setStudyUnlockAnim(null);
     setStudyDrillIntro(null);
     setStudySessionPlan(false);
-    setStudyIsFreePractice(true);
+    setStudyFreePracticeMode(true);
     studyAutoPlayRef.current = -1;
     studyCardStartRef.current = Date.now();
     setGameState('study');

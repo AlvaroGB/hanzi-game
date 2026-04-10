@@ -1,15 +1,17 @@
 #!/usr/bin/env node
 /**
- * generate-sentence-audio.mjs — Generate ElevenLabs TTS audio for HSK example sentences.
+ * generate-sentence-audio.mjs — Generate bundled audio for HSK example sentences.
  *
- * Uses eleven_v3 with rotating native Mandarin voices for variety.
+ * Uses eleven_v3 by default, with an optional macOS `say` + ffmpeg fallback.
  *
  * Usage:
  *   ELEVENLABS_API_KEY=xxx node scripts/generate-sentence-audio.mjs [options]
  *
  * Options:
  *   --hsk N              Only generate sentences for HSK level N (default: 1)
+ *   --hsk extra          Only generate sentences for Extra words (HSK 0)
  *   --all                Generate for all HSK levels
+ *   --engine say         Use local macOS voices instead of ElevenLabs
  *   --dry-run            Show what would be generated without calling the API
  *   --test N             Generate only the first N sentences (for testing)
  *   --force              Regenerate even if the file already exists
@@ -18,11 +20,11 @@
  *   --normalize          Run loudness normalization (EBU R128, -16 LUFS) after generation
  */
 
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, unlinkSync } from 'fs';
 import { createHash } from 'crypto';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { execSync } from 'child_process';
+import { execSync, execFileSync } from 'child_process';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
@@ -50,6 +52,13 @@ const RETIRED_VOICES = [
   { id: '5qr5FEpvZGzmVOPBS55W', name: 'Zi Yue',     reason: 'Unnatural delivery' },
 ];
 
+const LOCAL_MANDARIN_VOICES = [
+  { id: 'tingting', name: 'Tingting', sayName: 'Tingting' },
+  { id: 'flo', name: 'Flo', sayName: 'Flo (Chinese (China mainland))' },
+  { id: 'reed', name: 'Reed', sayName: 'Reed (Chinese (China mainland))' },
+  { id: 'shelley', name: 'Shelley', sayName: 'Shelley (Chinese (China mainland))' },
+];
+
 // Voice settings tuned for eleven_v3 (cleaner, less reverb than v2 defaults)
 const VOICE_SETTINGS = {
   stability: 0.75,
@@ -73,12 +82,14 @@ const force     = args.includes('--force');
 const allHsk    = args.includes('--all');
 const normalize = args.includes('--normalize');
 const flagVal = (f) => { const i = args.indexOf(f); return i >= 0 && args[i + 1] ? args[i + 1] : null; };
-const hskLevel     = allHsk ? 0 : parseInt(flagVal('--hsk') ?? '1', 10);
+const engine       = flagVal('--engine') || 'elevenlabs';
+const hskArg       = flagVal('--hsk');
+const hskScope     = allHsk ? 'all' : (!hskArg ? 1 : (hskArg === 'extra' ? 'extra' : parseInt(hskArg, 10)));
 const testLimit    = flagVal('--test') ? parseInt(flagVal('--test'), 10) : 0;
 const fixSentences = flagVal('--fix') ? flagVal('--fix').split(',').map(s => s.trim()) : [];
 const replaceVoiceIds = flagVal('--replace-voices') ? flagVal('--replace-voices').split(',').map(s => s.trim()) : [];
 
-if (!API_KEY && !dryRun) {
+if (engine === 'elevenlabs' && !API_KEY && !dryRun) {
   console.error('Error: ELEVENLABS_API_KEY environment variable is required.');
   console.error('Get your API key at: https://elevenlabs.io → Settings → API Keys');
   process.exit(1);
@@ -113,6 +124,13 @@ async function generateAudio(text, voiceId, outputPath) {
   return buffer.length;
 }
 
+function generateLocalAudio(text, voiceName, outputPath) {
+  const tempAiff = outputPath.replace(/\.mp3$/, '.aiff');
+  execFileSync('say', ['-v', voiceName, '-r', '180', '-o', tempAiff, text], { stdio: 'pipe' });
+  execFileSync('ffmpeg', ['-y', '-i', tempAiff, '-ar', '44100', '-b:a', '128k', outputPath], { stdio: 'pipe' });
+  try { unlinkSync(tempAiff); } catch (_) {}
+}
+
 function loadManifest(manifestPath) {
   const empty = { version: 1, words: {}, readings: {}, sentences: {} };
   if (!existsSync(manifestPath)) return empty;
@@ -132,14 +150,16 @@ function loadSentences() {
   const vocab = JSON.parse(readFileSync(resolve(ROOT, 'src/hsk-vocabulary.json'), 'utf-8'));
   const sentMap = JSON.parse(readFileSync(resolve(ROOT, 'src/example-sentences.json'), 'utf-8'));
 
-  const targetWords = hskLevel > 0
-    ? vocab.filter(v => v.hsk === hskLevel).map(v => v.hanzi)
-    : vocab.map(v => v.hanzi);
+  const targetWords = hskScope === 'all'
+    ? vocab
+    : hskScope === 'extra'
+      ? vocab.filter(v => v.hsk === 0)
+      : vocab.filter(v => v.hsk === hskScope);
 
   const seen = new Set();
   const result = [];
-  for (const hanzi of targetWords) {
-    const sents = sentMap[hanzi];
+  for (const word of targetWords) {
+    const sents = sentMap[word.id] || sentMap[word.hanzi];
     if (!sents) continue;
     for (const s of sents) {
       if (!seen.has(s.zh)) {
@@ -177,10 +197,12 @@ function normalizeFile(filePath) {
 // ── Main ─────────────────────────────────────────────────────────────────────
 async function main() {
   const sentences = loadSentences();
-  const hskLabel  = hskLevel > 0 ? `HSK ${hskLevel}` : 'all HSK levels';
+  const hskLabel = hskScope === 'all' ? 'all HSK levels' : hskScope === 'extra' ? 'Extra' : `HSK ${hskScope}`;
+  const activeVoices = engine === 'say' ? LOCAL_MANDARIN_VOICES : MANDARIN_VOICES;
   console.log(`\nSentences for ${hskLabel}: ${sentences.length} unique`);
-  console.log(`Model: ${MODEL_ID}`);
-  console.log(`Voices (rotating): ${MANDARIN_VOICES.map(v => v.name).join(', ')}`);
+  console.log(`Engine: ${engine}`);
+  if (engine === 'elevenlabs') console.log(`Model: ${MODEL_ID}`);
+  console.log(`Voices (rotating): ${activeVoices.map(v => v.name).join(', ')}`);
   if (replaceVoiceIds.length > 0) {
     const names = replaceVoiceIds.map(id => {
       const v = [...ORIGINAL_VOICES, ...RETIRED_VOICES].find(v => v.id === id);
@@ -220,7 +242,7 @@ async function main() {
     if (!needsGenerate) continue;
 
     // Assign new voice from the active pool
-    const voice = MANDARIN_VOICES[i % MANDARIN_VOICES.length];
+    const voice = activeVoices[i % activeVoices.length];
     items.push({
       text, relPath, absPath, voice,
       reason: needsFix ? 'fix' : needsReplace ? `replace ${originalVoice.name}` : force ? 'force' : 'new',
@@ -264,27 +286,34 @@ async function main() {
 
   for (const item of toGenerate) {
     try {
-      const bytes = await generateAudio(item.text, item.voice.id, item.absPath);
-      totalBytes += bytes;
+      if (engine === 'say') {
+        generateLocalAudio(item.text, item.voice.sayName, item.absPath);
+      } else {
+        const bytes = await generateAudio(item.text, item.voice.id, item.absPath);
+        totalBytes += bytes;
+      }
 
       // Optional loudness normalization
       if (normalize) normalizeFile(item.absPath);
+
+      const fileBytes = existsSync(item.absPath) ? readFileSync(item.absPath).length : 0;
+      if (engine === 'say') totalBytes += fileBytes;
 
       done++;
       const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
       const eta = done < toGenerate.length
         ? ((Date.now() - startTime) / done * (toGenerate.length - done) / 1000 / 60).toFixed(1)
         : '0';
-      console.log(`✓ ${done}/${toGenerate.length}  [${item.voice.name}]  "${item.text}"  →  ${item.relPath}  (${(bytes / 1024).toFixed(1)}KB)  [${elapsed}s ETA ${eta}m]  (${item.reason})`);
+      console.log(`✓ ${done}/${toGenerate.length}  [${item.voice.name}]  "${item.text}"  →  ${item.relPath}  (${(fileBytes / 1024).toFixed(1)}KB)  [${elapsed}s ETA ${eta}m]  (${item.reason})`);
     } catch (err) {
       errors++;
       console.error(`✗ ${done + errors}/${toGenerate.length}  "${item.text}"  —  ${err.message}`);
 
-      if (err.message.includes('quota_exceeded')) {
+      if (engine === 'elevenlabs' && err.message.includes('quota_exceeded')) {
         console.error('\n⚠ Quota exceeded — stopping. Re-run to resume (already-generated files will be skipped).');
         break;
       }
-      if (err.message.includes('429')) {
+      if (engine === 'elevenlabs' && err.message.includes('429')) {
         console.log('  Rate limited, waiting 30s...');
         await sleep(30000);
         try {

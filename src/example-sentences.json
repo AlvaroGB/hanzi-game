@@ -31426,5 +31426,1901 @@
       "py": "Wǒ pāi le jǐ zhāng fēngjǐng zhào.",
       "en": "I snapped a few landscape photos."
     }
+  ],
+  "没事": [
+    {
+      "zh": "没事，我自己来。",
+      "py": "Méi shì， wǒ zì jǐ lái。",
+      "en": "Never mind, I'll do it myself."
+    },
+    {
+      "zh": "如果你现在没空也没事，我们明天再谈。",
+      "py": "Rú guǒ nǐ xiàn zài méi kòng yě méi shì， wǒ men míng tiān zài tán。",
+      "en": "Never mind if you're busy now; we can talk tomorrow."
+    }
+  ],
+  "算了": [
+    {
+      "zh": "太晚了，算了吧。",
+      "py": "Tài wǎn le， suàn le ba。",
+      "en": "It's too late, so forget it."
+    },
+    {
+      "zh": "他一直不肯解释，我最后只好算了。",
+      "py": "Tā yì zhí bù kěn jiě shì， wǒ zuì hòu zhǐ hǎo suàn le。",
+      "en": "He kept refusing to explain, so in the end I just let it go."
+    }
+  ],
+  "辛苦了": [
+    {
+      "zh": "今天辛苦了。",
+      "py": "Jīn tiān xīn kǔ le。",
+      "en": "You've worked hard today."
+    },
+    {
+      "zh": "你忙了一整天，真辛苦了，早点休息吧。",
+      "py": "Nǐ máng le yì zhěng tiān， zhēn xīn kǔ le， zǎo diǎn xiū xi ba。",
+      "en": "You've worked hard all day, so get some rest early."
+    }
+  ],
+  "难怪": [
+    {
+      "zh": "难怪你累了。",
+      "py": "Nán guài nǐ lèi le。",
+      "en": "No wonder you're tired."
+    },
+    {
+      "zh": "他昨晚只睡了三个小时，难怪今天一直打哈欠。",
+      "py": "Tā zuó wǎn zhī shuì le sān gè xiǎo shí， nán guài jīn tiān yì zhí dǎ hā qian。",
+      "en": "He slept only three hours last night, so no wonder he's been yawning all day."
+    }
+  ],
+  "怎么了": [
+    {
+      "zh": "你怎么了？",
+      "py": "Nǐ zěn me le？",
+      "en": "What's wrong with you?"
+    },
+    {
+      "zh": "你刚才脸色突然变了，怎么了？",
+      "py": "Nǐ gāng cái liǎn sè tū rán biàn le， zěn me le？",
+      "en": "Your face suddenly changed just now; what's wrong?"
+    }
+  ],
+  "超": [
+    {
+      "zh": "这个菜超辣。",
+      "py": "Zhè ge cài chāo là。",
+      "en": "This dish is super spicy."
+    },
+    {
+      "zh": "他最近超忙，连周末都在办公室。",
+      "py": "Tā zuì jìn chāo máng， lián zhōu mò dōu zài bàn gōng shì。",
+      "en": "He's been super busy lately and is even at the office on weekends."
+    }
+  ],
+  "哦": [
+    {
+      "zh": "哦，我知道了。",
+      "py": "Ò， wǒ zhī dào le。",
+      "en": "Oh, I see."
+    },
+    {
+      "zh": "哦，原来你早就把票买好了。",
+      "py": "Ò， yuán lái nǐ zǎo jiù bǎ piào mǎi hǎo le。",
+      "en": "Oh, I see, so you bought the tickets a long time ago."
+    }
+  ],
+  "嘿": [
+    {
+      "zh": "嘿，你来了！",
+      "py": "Hēi， nǐ lái le！",
+      "en": "Hey, you're here!"
+    },
+    {
+      "zh": "嘿，别一个人走那么快，等等我。",
+      "py": "Hēi， bié yí gè rén zǒu nà me kuài， děng děng wǒ。",
+      "en": "Hey, don't walk so fast by yourself; wait for me."
+    }
+  ],
+  "么": [
+    {
+      "zh": "你现在忙么？",
+      "py": "Nǐ xiàn zài máng me？",
+      "en": "Are you busy now?"
+    },
+    {
+      "zh": "这么晚了，你还不睡么？",
+      "py": "Zhè me wǎn le， nǐ hái bú shuì me？",
+      "en": "It's already this late, and you're still not sleeping?"
+    }
+  ],
+  "嗯": [
+    {
+      "zh": "嗯，我同意。",
+      "py": "Ǹg， wǒ tóng yì。",
+      "en": "Mm-hmm, I agree."
+    },
+    {
+      "zh": "嗯，这个办法听起来比刚才那个更合理。",
+      "py": "Ǹg， zhè ge bàn fǎ tīng qǐ lái bǐ gāng cái nà ge gèng hé lǐ。",
+      "en": "Mm-hmm, this idea sounds more reasonable than the last one."
+    }
+  ],
+  "噢": [
+    {
+      "zh": "噢，原来是你。",
+      "py": "Ō， yuán lái shì nǐ。",
+      "en": "Oh! So it was you."
+    },
+    {
+      "zh": "噢，我刚刚才想起来今天要交报告。",
+      "py": "Ō， wǒ gāng gāng cái xiǎng qǐ lái jīn tiān yào jiāo bào gào。",
+      "en": "Oh! I only just remembered that the report is due today."
+    }
+  ],
+  "嗨": [
+    {
+      "zh": "嗨，好久不见。",
+      "py": "Hēi， hǎo jiǔ bú jiàn。",
+      "en": "Hi! Long time no see."
+    },
+    {
+      "zh": "嗨，如果你下班后有空，我们一起吃饭吧。",
+      "py": "Hēi， rú guǒ nǐ xià bān hòu yǒu kōng， wǒ men yì qǐ chī fàn ba。",
+      "en": "Hi! If you're free after work, let's eat together."
+    }
+  ],
+  "呃": [
+    {
+      "zh": "呃，我忘了。",
+      "py": "È， wǒ wàng le。",
+      "en": "Uh, I forgot."
+    },
+    {
+      "zh": "呃，这个问题我现在还真回答不了。",
+      "py": "È， zhè ge wèn tí wǒ xiàn zài hái zhēn huí dá bù liǎo。",
+      "en": "Uh, I really can't answer that question right now."
+    }
+  ],
+  "嘛": [
+    {
+      "zh": "这很简单嘛。",
+      "py": "Zhè hěn jiǎn dān ma。",
+      "en": "This is obviously very simple."
+    },
+    {
+      "zh": "他住得这么近，迟到就不应该嘛。",
+      "py": "Tā zhù dé zhè me jìn， chí dào jiù bú yīng gāi ma。",
+      "en": "He lives so close, so of course he shouldn't be late."
+    }
+  ],
+  "啦": [
+    {
+      "zh": "我到家啦！",
+      "py": "Wǒ dào jiā lā！",
+      "en": "I'm home now!"
+    },
+    {
+      "zh": "别担心啦，事情已经解决了。",
+      "py": "Bié dān xīn lā， shì qíng yǐ jīng jiě jué le。",
+      "en": "Don't worry now; the matter has already been solved."
+    }
+  ],
+  "呀": [
+    {
+      "zh": "你回来呀！",
+      "py": "Nǐ huí lái ya！",
+      "en": "Come back!"
+    },
+    {
+      "zh": "这么好的机会，你怎么不试试呀？",
+      "py": "Zhè me hǎo de jī huì， nǐ zěn me bú shì shì ya？",
+      "en": "It's such a good opportunity, so why don't you try it?"
+    }
+  ],
+  "哇": [
+    {
+      "zh": "哇，好漂亮！",
+      "py": "Wā， hǎo piào liang！",
+      "en": "Wow, it's so beautiful!"
+    },
+    {
+      "zh": "哇，你一个人居然做了这么大一桌菜！",
+      "py": "Wā， nǐ yí gè rén jū rán zuò le zhè me dà yì zhuō cài！",
+      "en": "Wow! You actually made such a huge table of dishes by yourself!"
+    }
+  ],
+  "喔": [
+    {
+      "zh": "喔，我明白了。",
+      "py": "Wō， wǒ míng bái le。",
+      "en": "Oh, I see."
+    },
+    {
+      "zh": "喔，所以你昨天没来是因为生病了。",
+      "py": "Wō， suǒ yǐ nǐ zuó tiān méi lái shì yīn wéi shēng bìng le。",
+      "en": "Oh, I see, so you didn't come yesterday because you were sick."
+    }
+  ],
+  "哈": [
+    {
+      "zh": "哈，我猜对了。",
+      "py": "Hā， wǒ cāi duì le。",
+      "en": "Ha, I guessed right."
+    },
+    {
+      "zh": "哈，原来你也有今天这种紧张的时候。",
+      "py": "Hā， yuán lái nǐ yě yǒu jīn tiān zhè zhǒng jǐn zhāng de shí hòu。",
+      "en": "Ha, so even you have nervous moments like this."
+    }
+  ],
+  "而已": [
+    {
+      "zh": "我看看而已。",
+      "py": "Wǒ kàn kàn ér yǐ。",
+      "en": "I'm only taking a look, that's all."
+    },
+    {
+      "zh": "这只是一个小问题而已，不用这么紧张。",
+      "py": "Zhè zhǐ shì yí gè xiǎo wèn tí ér yǐ， bú yòng zhè me jǐn zhāng。",
+      "en": "This is only a small problem, that's all, so you don't need to be so nervous."
+    }
+  ],
+  "耶": [
+    {
+      "zh": "耶，我们赢了！",
+      "py": "Yē， wǒ men yíng le！",
+      "en": "Yeah! We won!"
+    },
+    {
+      "zh": "耶，老师终于同意我们明天去参观了！",
+      "py": "Yē， lǎo shī zhōng yú tóng yì wǒ men míng tiān qù cān guān le！",
+      "en": "Yay! The teacher finally agreed to let us go visit tomorrow!"
+    }
+  ],
+  "似的": [
+    {
+      "zh": "他忙得像老板似的。",
+      "py": "Tā máng dé xiàng lǎo bǎn shì de。",
+      "en": "He seems like a boss with how busy he is."
+    },
+    {
+      "zh": "她一见到那只猫就高兴得像中了大奖似的。",
+      "py": "Tā yí jiàn dào nà zhī māo jiù gāo xìng dé xiàng zhōng le dà jiǎng shì de。",
+      "en": "She got as happy as if she had won a big prize as soon as she saw that cat."
+    }
+  ],
+  "罢了": [
+    {
+      "zh": "我随便问问罢了。",
+      "py": "Wǒ suí biàn wèn wèn bà le。",
+      "en": "I was just asking, nothing more."
+    },
+    {
+      "zh": "这次失败只是提醒我们还没准备好罢了。",
+      "py": "Zhè cì shī bài zhǐ shì tí xǐng wǒ men hái méi zhǔn bèi hǎo bà le。",
+      "en": "This failure is only a reminder that we still weren't ready, nothing more."
+    }
+  ],
+  "一个": [
+    {
+      "zh": "我只要一个。",
+      "py": "Wǒ zhǐ yào yí gè。",
+      "en": "I only want one."
+    },
+    {
+      "zh": "她在桌上放了一个很小但很漂亮的盒子。",
+      "py": "Tā zài zhuō shàng fàng le yí gè hěn xiǎo dàn hěn piào liang de hé zi。",
+      "en": "She put a box on the table that was only one box but very small and beautiful."
+    }
+  ],
+  "这个": [
+    {
+      "zh": "这个很好。",
+      "py": "Zhè ge hěn hǎo。",
+      "en": "This one is very good."
+    },
+    {
+      "zh": "如果你不知道选哪个，就先试试这个吧。",
+      "py": "Rú guǒ nǐ bù zhī dào xuǎn nǎ gè， jiù xiān shì shì zhè ge ba。",
+      "en": "If you don't know which one to choose, try this one first."
+    }
+  ],
+  "那个": [
+    {
+      "zh": "我要那个。",
+      "py": "Wǒ yào nà ge。",
+      "en": "I want that one."
+    },
+    {
+      "zh": "站在门口跟你打招呼的那个是我表哥。",
+      "py": "Zhàn zài mén kǒu gēn nǐ dǎ zhāo hū de nà ge shì wǒ biǎo gē。",
+      "en": "That one who greeted you at the door is my cousin."
+    }
+  ],
+  "这种": [
+    {
+      "zh": "我喜欢这种。",
+      "py": "Wǒ xǐ huan zhè zhǒng。",
+      "en": "I like this kind."
+    },
+    {
+      "zh": "这种天气最适合在家喝茶看书。",
+      "py": "Zhè zhǒng tiān qì zuì shì hé zài jiā hē chá kàn shū。",
+      "en": "This kind of weather is most suitable for staying home, drinking tea, and reading."
+    }
+  ],
+  "另": [
+    {
+      "zh": "我有另一个办法。",
+      "py": "Wǒ yǒu lìng yí gè bàn fǎ。",
+      "en": "I have another way."
+    },
+    {
+      "zh": "如果这条路太堵，我们可以走另一条更安静的小路。",
+      "py": "Rú guǒ zhè tiáo lù tài dǔ， wǒ men kě yǐ zǒu lìng yì tiáo gèng ān jìng de xiǎo lù。",
+      "en": "If this road is too crowded, we can take another quieter lane."
+    }
+  ],
+  "每个": [
+    {
+      "zh": "每个人都来了。",
+      "py": "Měi gè rén dōu lái le。",
+      "en": "Everyone came."
+    },
+    {
+      "zh": "老师希望每个学生都能认真完成今天的练习。",
+      "py": "Lǎo shī xī wàng měi gè xué shēng dōu néng rèn zhēn wán chéng jīn tiān de liàn xí。",
+      "en": "The teacher hopes each student can seriously finish today's practice."
+    }
+  ],
+  "如此": [
+    {
+      "zh": "事情为何如此？",
+      "py": "Shì qíng wèi hé rú cǐ？",
+      "en": "Why is it like this?"
+    },
+    {
+      "zh": "如果情况果真如此，我们就得立刻改变计划。",
+      "py": "Rú guǒ qíng kuàng guǒ zhēn rú cǐ， wǒ men jiù dé lì kè gǎi biàn jì huà。",
+      "en": "If the situation is really like this, we'll have to change the plan immediately."
+    }
+  ],
+  "此": [
+    {
+      "zh": "此事很重要。",
+      "py": "Cǐ shì hěn zhòng yào。",
+      "en": "This matter is important."
+    },
+    {
+      "zh": "在此阶段，我们最好先听完所有人的意见。",
+      "py": "Zài cǐ jiē duàn， wǒ men zuì hǎo xiān tīng wán suǒ yǒu rén de yì jiàn。",
+      "en": "At this stage, it is best for us to hear everyone's opinion first."
+    }
+  ],
+  "啥": [
+    {
+      "zh": "你说啥？",
+      "py": "Nǐ shuō shá？",
+      "en": "What did you say?"
+    },
+    {
+      "zh": "你到底在找啥，怎么把抽屉都翻乱了？",
+      "py": "Nǐ dào dǐ zài zhǎo shá， zěn me bǎ chōu tì dōu fān luàn le？",
+      "en": "What exactly are you looking for, and how did you turn all the drawers into a mess?"
+    }
+  ],
+  "每天": [
+    {
+      "zh": "我每天跑步。",
+      "py": "Wǒ měi tiān pǎo bù。",
+      "en": "I run every day."
+    },
+    {
+      "zh": "她每天早上都会先喝一杯热水再出门。",
+      "py": "Tā měi tiān zǎo shàng dōu huì xiān hē yì bēi rè shuǐ zài chū mén。",
+      "en": "She drinks a cup of hot water every morning before going out."
+    }
+  ],
+  "那天": [
+    {
+      "zh": "我那天很忙。",
+      "py": "Wǒ nà tiān hěn máng。",
+      "en": "I was very busy that day."
+    },
+    {
+      "zh": "那天你突然给我打电话，我还以为出了什么事。",
+      "py": "Nà tiān nǐ tū rán gěi wǒ dǎ diàn huà， wǒ hái yǐ wéi chū le shén me shì。",
+      "en": "That day when you suddenly called me, I thought something had happened."
+    }
+  ],
+  "那种": [
+    {
+      "zh": "我不喜欢那种。",
+      "py": "Wǒ bù xǐ huan nà zhǒng。",
+      "en": "I don't like that kind."
+    },
+    {
+      "zh": "那种只顾自己不顾别人的态度很难让人接受。",
+      "py": "Nà zhǒng zhǐ gù zì jǐ bú gù bié rén de tài dù hěn nán ràng rén jiē shòu。",
+      "en": "That kind of attitude that only cares about oneself and not others is hard to accept."
+    }
+  ],
+  "哪个": [
+    {
+      "zh": "你要哪个？",
+      "py": "Nǐ yào nǎ gè？",
+      "en": "Which one do you want?"
+    },
+    {
+      "zh": "这些方案里你觉得哪个最适合现在的情况？",
+      "py": "Zhè xiē fāng àn lǐ nǐ jué de nǎ gè zuì shì hé xiàn zài de qíng kuàng？",
+      "en": "Which one of these plans do you think best suits the current situation?"
+    }
+  ],
+  "一下": [
+    {
+      "zh": "你试一下。",
+      "py": "Nǐ shì yí xià。",
+      "en": "Try it briefly."
+    },
+    {
+      "zh": "你先看一下这份文件，有问题我们再一起改。",
+      "py": "Nǐ xiān kàn yí xià zhè fèn wén jiàn， yǒu wèn tí wǒ men zài yì qǐ gǎi。",
+      "en": "Take a quick look at this document first, and if there are problems we'll revise it together."
+    }
+  ],
+  "些": [
+    {
+      "zh": "我买了些水果。",
+      "py": "Wǒ mǎi le xiē shuǐ guǒ。",
+      "en": "I bought some fruit."
+    },
+    {
+      "zh": "这件事还有些细节需要我们再确认一下。",
+      "py": "Zhè jiàn shì hái yǒu xiē xì jié xū yào wǒ men zài què rèn yí xià。",
+      "en": "There are still some details in this matter that we need to confirm again."
+    }
+  ],
+  "一点": [
+    {
+      "zh": "请慢一点。",
+      "py": "Qǐng màn yì diǎn。",
+      "en": "Please be a little slower."
+    },
+    {
+      "zh": "这道题有一点难，但你认真想想就会了。",
+      "py": "Zhè dào tí yǒu yì diǎn nán， dàn nǐ rèn zhēn xiǎng xiǎng jiù huì le。",
+      "en": "This question is a little difficult, but if you think carefully, you'll get it."
+    }
+  ],
+  "第一": [
+    {
+      "zh": "他跑了第一。",
+      "py": "Tā pǎo le dì yī。",
+      "en": "He came in first."
+    },
+    {
+      "zh": "这是我第一次一个人去那么远的地方。",
+      "py": "Zhè shì wǒ dì yī cì yí gè rén qù nà me yuǎn de dì fāng。",
+      "en": "This is the first time I have gone somewhere that far by myself."
+    }
+  ],
+  "很多": [
+    {
+      "zh": "这里人很多。",
+      "py": "Zhè lǐ rén hěn duō。",
+      "en": "There are many people here."
+    },
+    {
+      "zh": "这本书虽然不厚，但里面有很多值得慢慢想的内容。",
+      "py": "Zhè běn shū suī rán bú hòu， dàn lǐ miàn yǒu hěn duō zhí dé màn màn xiǎng de nèi róng。",
+      "en": "Although this book is not thick, it has a lot of content worth thinking about slowly."
+    }
+  ],
+  "俩": [
+    {
+      "zh": "咱俩走吧。",
+      "py": "Zán liǎ zǒu ba。",
+      "en": "Let's go, the two of us."
+    },
+    {
+      "zh": "你俩要是都没意见，我现在就去订票。",
+      "py": "Nǐ liǎ yào shi dōu méi yì jiàn， wǒ xiàn zài jiù qù dìng piào。",
+      "en": "If both of you have no objections, I'll book the tickets now."
+    }
+  ],
+  "第二": [
+    {
+      "zh": "我是第二。",
+      "py": "Wǒ shì dì èr。",
+      "en": "I am second."
+    },
+    {
+      "zh": "第二个问题比第一个更难回答。",
+      "py": "Dì èr gè wèn tí bǐ dì yī gè gèng nán huí dá。",
+      "en": "The second question is harder to answer than the first."
+    }
+  ],
+  "季": [
+    {
+      "zh": "冬季很冷。",
+      "py": "Dōng jì hěn lěng。",
+      "en": "The winter season is cold."
+    },
+    {
+      "zh": "这部剧第二季出来以后，讨论的人更多了。",
+      "py": "Zhè bù jù dì èr jì chū lái yǐ hòu， tǎo lùn de rén gèng duō le。",
+      "en": "After the second season of this show came out, even more people were talking about it."
+    }
+  ],
+  "点儿": [
+    {
+      "zh": "给我点儿水。",
+      "py": "Gěi wǒ diǎn ér shuǐ。",
+      "en": "Give me a little water."
+    },
+    {
+      "zh": "今天风有点儿大，你出门最好多穿一件。",
+      "py": "Jīn tiān fēng yǒu diǎn er dà， nǐ chū mén zuì hǎo duō chuān yí jiàn。",
+      "en": "The wind is a little strong today, so you'd better wear one more layer when you go out."
+    }
+  ],
+  "集": [
+    {
+      "zh": "我看了一集。",
+      "py": "Wǒ kàn le yì jí。",
+      "en": "I watched one episode."
+    },
+    {
+      "zh": "这部动画一共只有六集，所以我一晚上就看完了。",
+      "py": "Zhè bù dòng huà yí gòng zhǐ yǒu liù jí， suǒ yǐ wǒ yì wǎn shàng jiù kàn wán le。",
+      "en": "This animation has only six episodes in total, so I finished it in one evening."
+    }
+  ],
+  "第三": [
+    {
+      "zh": "她得了第三。",
+      "py": "Tā dé le dì sān。",
+      "en": "She got third place."
+    },
+    {
+      "zh": "第三天的时候，大家终于慢慢适应了这里的节奏。",
+      "py": "Dì sān tiān de shí hòu， dà jiā zhōng yú màn màn shì yìng le zhè lǐ de jié zòu。",
+      "en": "By the third day, everyone had finally started to adjust to the pace here."
+    }
+  ],
+  "之": [
+    {
+      "zh": "自由之路不容易。",
+      "py": "Zì yóu zhī lù bù róng yì。",
+      "en": "The road of freedom is not easy."
+    },
+    {
+      "zh": "团队之所以成功，是因为大家一直彼此信任。",
+      "py": "Tuán duì zhī suǒ yǐ chéng gōng， shì yīn wèi dà jiā yì zhí bǐ cǐ xìn rèn。",
+      "en": "The reason for the team's success is that everyone kept trusting one another."
+    }
+  ],
+  "之前": [
+    {
+      "zh": "之前我住在上海。",
+      "py": "Zhī qián wǒ zhù zài shàng hǎi。",
+      "en": "Before that, I lived in Shanghai."
+    },
+    {
+      "zh": "在你做决定之前，最好先把所有资料看完。",
+      "py": "Zài nǐ zuò jué dìng zhī qián， zuì hǎo xiān bǎ suǒ yǒu zī liào kàn wán。",
+      "en": "Before you make a decision, it is best to finish reading all the material first."
+    }
+  ],
+  "之后": [
+    {
+      "zh": "下课之后见。",
+      "py": "Xià kè zhī hòu jiàn。",
+      "en": "See you after class."
+    },
+    {
+      "zh": "会议结束之后，我们还得把刚才讨论的内容整理出来。",
+      "py": "Huì yì jié shù zhī hòu， wǒ men hái dé bǎ gāng cái tǎo lùn de nèi róng zhěng lǐ chū lái。",
+      "en": "After the meeting, we still need to organize what we just discussed."
+    }
+  ],
+  "之间": [
+    {
+      "zh": "我坐在他们之间。",
+      "py": "Wǒ zuò zài tā men zhī jiān。",
+      "en": "I sat between them."
+    },
+    {
+      "zh": "两国之间的合作这几年明显增加了。",
+      "py": "Liǎng guó zhī jiān de hé zuò zhè jǐ nián míng xiǎn zēng jiā le。",
+      "en": "Cooperation between the two countries has clearly increased in recent years."
+    }
+  ],
+  "是的": [
+    {
+      "zh": "是的，我知道。",
+      "py": "Shì de， wǒ zhī dào。",
+      "en": "Yes, that's right, I know."
+    },
+    {
+      "zh": "是的，这就是我们昨天最后决定采用的方案。",
+      "py": "Shì de， zhè jiù shì wǒ men zuó tiān zuì hòu jué dìng cǎi yòng de fāng àn。",
+      "en": "Yes, that's right, this is the plan we finally decided to use yesterday."
+    }
+  ],
+  "看看": [
+    {
+      "zh": "你先看看。",
+      "py": "Nǐ xiān kàn kàn。",
+      "en": "Take a look first."
+    },
+    {
+      "zh": "这家店评价不错，我们进去看看再决定吧。",
+      "py": "Zhè jiā diàn píng jià bú cuò， wǒ men jìn qù kàn kàn zài jué dìng ba。",
+      "en": "This shop has good reviews, so let's go in and take a look before deciding."
+    }
+  ],
+  "抱歉": [
+    {
+      "zh": "抱歉，我迟到了。",
+      "py": "Bào qiàn， wǒ chí dào le。",
+      "en": "Sorry, I'm late."
+    },
+    {
+      "zh": "真的很抱歉，让你一个人在门口等了这么久。",
+      "py": "Zhēn de hěn bào qiàn， ràng nǐ yí gè rén zài mén kǒu děng le zhè me jiǔ。",
+      "en": "I am really sorry that I made you wait alone at the door for so long."
+    }
+  ],
+  "搞": [
+    {
+      "zh": "你在搞什么？",
+      "py": "Nǐ zài gǎo shén me？",
+      "en": "What are you doing?"
+    },
+    {
+      "zh": "这件事太复杂了，我们得先搞清楚再行动。",
+      "py": "Zhè jiàn shì tài fù zá le， wǒ men dé xiān gǎo qīng chǔ zài xíng dòng。",
+      "en": "This matter is too complicated, so we need to get it straight before we act."
+    }
+  ],
+  "棒": [
+    {
+      "zh": "你真棒！",
+      "py": "Nǐ zhēn bàng！",
+      "en": "You're great!"
+    },
+    {
+      "zh": "他第一次上台就这么稳，真的很棒。",
+      "py": "Tā dì yī cì shàng tái jiù zhè me wěn， zhēn de hěn bàng。",
+      "en": "It was his first time on stage and he was already so steady; that's really excellent."
+    }
+  ],
+  "妈": [
+    {
+      "zh": "妈，我回来了。",
+      "py": "Mā， wǒ huí lái le。",
+      "en": "Mom, I'm back."
+    },
+    {
+      "zh": "我妈每次听到我咳嗽都会马上叫我多穿一点。",
+      "py": "Wǒ mā měi cì tīng dào wǒ ké sou dōu huì mǎ shàng jiào wǒ duō chuān yì diǎn。",
+      "en": "My mom always tells me to dress warmer as soon as she hears me cough."
+    }
+  ],
+  "等等_wait": [
+    {
+      "zh": "等等，我还没准备好。",
+      "py": "Děng děng， wǒ hái méi zhǔn bèi hǎo。",
+      "en": "Wait a moment, I'm not ready yet."
+    },
+    {
+      "zh": "你先等等，我把这封邮件发完就过去。",
+      "py": "Nǐ xiān děng děng， wǒ bǎ zhè fēng yóu jiàn fā wán jiù guò qù。",
+      "en": "Hold on a moment, and I'll come over as soon as I finish sending this email."
+    }
+  ],
+  "等等_etc": [
+    {
+      "zh": "苹果、香蕉等等都在桌上。",
+      "py": "Píng guǒ、 xiāng jiāo děng děng dōu zài zhuō shàng。",
+      "en": "Apples, bananas, et cetera, are all on the table."
+    },
+    {
+      "zh": "申请时要准备护照、照片、成绩单等等材料。",
+      "py": "Shēn qǐng shí yào zhǔn bèi hù zhào、 zhào piàn、 chéng jì dān děng děng cái liào。",
+      "en": "When applying, you need to prepare materials such as your passport, photos, transcripts, and so on."
+    }
+  ],
+  "伙计": [
+    {
+      "zh": "伙计，别急。",
+      "py": "Huǒ jì， bié jí。",
+      "en": "Buddy, don't rush."
+    },
+    {
+      "zh": "老伙计，好几年没见，你还是一点都没变。",
+      "py": "Lǎo huǒ jì， hǎo jǐ nián méi jiàn， nǐ hái shì yì diǎn dōu méi biàn。",
+      "en": "Old buddy, I haven't seen you in years, and you still haven't changed at all."
+    }
+  ],
+  "家伙": [
+    {
+      "zh": "这家伙真高。",
+      "py": "Zhè jiā huo zhēn gāo。",
+      "en": "This guy is really tall."
+    },
+    {
+      "zh": "那个家伙嘴上总说没问题，结果每次都忘事。",
+      "py": "Nà ge jiā huo zuǐ shàng zǒng shuō méi wèn tí， jié guǒ měi cì dōu wàng shì。",
+      "en": "That fellow always says there's no problem, but he forgets things every time."
+    }
+  ],
+  "担心": [
+    {
+      "zh": "别担心。",
+      "py": "Bié dān xīn。",
+      "en": "Don't worry."
+    },
+    {
+      "zh": "大家都很担心她一个人晚上回家会不会不安全。",
+      "py": "Dà jiā dōu hěn dān xīn tā yí gè rén wǎn shàng huí jiā huì bu huì bù ān quán。",
+      "en": "Everyone is worried about whether it is safe for her to go home alone at night."
+    }
+  ],
+  "女孩": [
+    {
+      "zh": "那个女孩在笑。",
+      "py": "Nà ge nǚ hái zài xiào。",
+      "en": "That girl is smiling."
+    },
+    {
+      "zh": "坐在窗边看书的那个女孩是我妹妹的同学。",
+      "py": "Zuò zài chuāng biān kàn shū de nà ge nǚ hái shì wǒ mèi mei de tóng xué。",
+      "en": "The girl sitting by the window reading is my younger sister's classmate."
+    }
+  ],
+  "玩": [
+    {
+      "zh": "我们出去玩吧。",
+      "py": "Wǒ men chū qù wán ba。",
+      "en": "Let's go out and have fun."
+    },
+    {
+      "zh": "孩子们一放学就跑到院子里玩得满头大汗。",
+      "py": "Hái zi men yí fàng xué jiù pǎo dào yuàn zi lǐ wán dé mǎn tóu dà hàn。",
+      "en": "As soon as school ended, the children ran into the yard and played until they were sweating all over."
+    }
+  ],
+  "亲爱": [
+    {
+      "zh": "亲爱的，早安。",
+      "py": "Qīn ài de， zǎo ān。",
+      "en": "Dear, good morning."
+    },
+    {
+      "zh": "亲爱的朋友们，感谢你们今天晚上特地来支持我。",
+      "py": "Qīn ài de péng yǒu men， gǎn xiè nǐ men jīn tiān wǎn shàng tè dì lái zhī chí wǒ。",
+      "en": "Dear friends, thank you for specially coming to support me tonight."
+    }
+  ],
+  "宝贝": [
+    {
+      "zh": "宝贝，别哭。",
+      "py": "Bǎo bèi， bié kū。",
+      "en": "Darling, don't cry."
+    },
+    {
+      "zh": "她小心地把那只旧手表当成宝贝一样收起来。",
+      "py": "Tā xiǎo xīn dì bǎ nà zhī jiù shǒu biǎo dàng chéng bǎo bèi yí yàng shōu qǐ lái。",
+      "en": "She carefully put away that old watch like a treasure."
+    }
+  ],
+  "枪": [
+    {
+      "zh": "警察拿着枪。",
+      "py": "Jǐng chá ná zhe qiāng。",
+      "en": "The police officer is holding a gun."
+    },
+    {
+      "zh": "电影里那把枪看起来很真，其实只是道具。",
+      "py": "Diàn yǐng lǐ nà bǎ qiāng kàn qǐ lái hěn zhēn， qí shí zhǐ shì dào jù。",
+      "en": "The gun in the movie looks real, but it is actually only a prop."
+    }
+  ],
+  "女士": [
+    {
+      "zh": "这位女士，请进。",
+      "py": "Zhè wèi nǚ shì， qǐng jìn。",
+      "en": "Ms., please come in."
+    },
+    {
+      "zh": "那位戴眼镜的女士刚刚打电话来找你。",
+      "py": "Nà wèi dài yǎn jìng de nǚ shì gāng gāng dǎ diàn huà lái zhǎo nǐ。",
+      "en": "The lady wearing glasses just called asking for you."
+    }
+  ],
+  "了解": [
+    {
+      "zh": "我了解了。",
+      "py": "Wǒ liǎo jiě le。",
+      "en": "I understand now."
+    },
+    {
+      "zh": "在答应之前，我想先更了解一下你们公司的情况。",
+      "py": "Zài dā ying zhī qián， wǒ xiǎng xiān gèng liǎo jiě yí xià nǐ men gōng sī de qíng kuàng。",
+      "en": "Before agreeing, I want to understand your company's situation better first."
+    }
+  ],
+  "爸": [
+    {
+      "zh": "爸，我饿了。",
+      "py": "Bà， wǒ è le。",
+      "en": "Dad, I'm hungry."
+    },
+    {
+      "zh": "我爸虽然话不多，但总会在关键的时候帮我。",
+      "py": "Wǒ bà suī rán huà bù duō， dàn zǒng huì zài guān jiàn de shí hòu bāng wǒ。",
+      "en": "My dad does not talk much, but he always helps me at critical moments."
+    }
+  ],
+  "兄弟": [
+    {
+      "zh": "兄弟，谢了。",
+      "py": "Xiōng dì， xiè le。",
+      "en": "Bro, thanks."
+    },
+    {
+      "zh": "我们从小一起长大，早就像亲兄弟一样了。",
+      "py": "Wǒ men cóng xiǎo yì qǐ zhǎng dà， zǎo jiù xiàng qīn xiōng dì yí yàng le。",
+      "en": "We grew up together since childhood and have long been like real brothers."
+    }
+  ],
+  "拜托": [
+    {
+      "zh": "拜托，别说了。",
+      "py": "Bài tuō， bié shuō le。",
+      "en": "Please, stop talking."
+    },
+    {
+      "zh": "拜托你再帮我看一遍，我还是有点不放心。",
+      "py": "Bài tuō nǐ zài bāng wǒ kàn yí biàn， wǒ hái shì yǒu diǎn bú fàng xīn。",
+      "en": "I beg you to look it over for me one more time, because I'm still a little uneasy."
+    }
+  ],
+  "呆_stay": [
+    {
+      "zh": "你先呆在这儿。",
+      "py": "Nǐ xiān dāi zài zhè ér。",
+      "en": "Stay here first."
+    },
+    {
+      "zh": "下雨太大了，我们只好先呆在咖啡馆里等一会儿。",
+      "py": "Xià yǔ tài dà le， wǒ men zhǐ hǎo xiān dāi zài kā fēi guǎn lǐ děng yí huì er。",
+      "en": "The rain was too heavy, so we had no choice but to stay in the cafe and wait a while."
+    }
+  ],
+  "呆_dazed": [
+    {
+      "zh": "他看上去有点呆。",
+      "py": "Tā kàn shàng qù yǒu diǎn dāi。",
+      "en": "He looks a little dazed."
+    },
+    {
+      "zh": "听到那个消息以后，她站在原地呆了好几秒。",
+      "py": "Tīng dào nà ge xiāo xī yǐ hòu， tā zhàn zài yuán dì dāi le hǎo jǐ miǎo。",
+      "en": "After hearing that news, she stood there dazed for several seconds."
+    }
+  ],
+  "律师": [
+    {
+      "zh": "她是律师。",
+      "py": "Tā shì lǜ shī。",
+      "en": "She is a lawyer."
+    },
+    {
+      "zh": "在签这份文件之前，你最好先让律师看一下。",
+      "py": "Zài qiān zhè fèn wén jiàn zhī qián， nǐ zuì hǎo xiān ràng lǜ shī kàn yí xià。",
+      "en": "Before signing this document, you'd better let a lawyer take a look first."
+    }
+  ],
+  "疯": [
+    {
+      "zh": "你疯了吗？",
+      "py": "Nǐ fēng le ma？",
+      "en": "Are you crazy?"
+    },
+    {
+      "zh": "他最近忙得快疯了，连吃饭都顾不上。",
+      "py": "Tā zuì jìn máng dé kuài fēng le， lián chī fàn dōu gù bú shàng。",
+      "en": "He has been so busy lately that he is almost going crazy and cannot even make time to eat."
+    }
+  ],
+  "猜": [
+    {
+      "zh": "你猜呢？",
+      "py": "Nǐ cāi ne？",
+      "en": "Guess."
+    },
+    {
+      "zh": "我猜他今天不来，因为他的灯昨晚一直亮到很晚。",
+      "py": "Wǒ cāi tā jīn tiān bù lái， yīn wèi tā de dēng zuó wǎn yì zhí liàng dào hěn wǎn。",
+      "en": "I guess he is not coming today, because his light stayed on very late last night."
+    }
+  ],
+  "妻子": [
+    {
+      "zh": "他的妻子很温柔。",
+      "py": "Tā de qī zǐ hěn wēn róu。",
+      "en": "His wife is very gentle."
+    },
+    {
+      "zh": "那位作家常在文章里提到他的妻子和两个孩子。",
+      "py": "Nà wèi zuò jiā cháng zài wén zhāng lǐ tí dào tā de qī zǐ hé liǎng gè hái zi。",
+      "en": "That writer often mentions his wife and two children in his essays."
+    }
+  ],
+  "案子": [
+    {
+      "zh": "这个案子不简单。",
+      "py": "Zhè ge àn zǐ bù jiǎn dān。",
+      "en": "This case is not simple."
+    },
+    {
+      "zh": "警察花了很长时间，终于把这个案子的真相查清楚了。",
+      "py": "Jǐng chá huā le hěn cháng shí jiān， zhōng yú bǎ zhè ge àn zǐ de zhēn xiàng chá qīng chǔ le。",
+      "en": "The police spent a long time and finally found out the truth of this case."
+    }
+  ],
+  "考虑": [
+    {
+      "zh": "让我考虑一下。",
+      "py": "Ràng wǒ kǎo lǜ yí xià。",
+      "en": "Let me think about it."
+    },
+    {
+      "zh": "在考虑要不要换工作的时候，他把工资和时间都算进去了。",
+      "py": "Zài kǎo lǜ yào bu yào huàn gōng zuò de shí hòu， tā bǎ gōng zī hé shí jiān dōu suàn jìn qù le。",
+      "en": "When considering whether to change jobs, he took both salary and time into account."
+    }
+  ],
+  "约会_noun": [
+    {
+      "zh": "他们晚上有约会。",
+      "py": "Tā men wǎn shàng yǒu yuē huì。",
+      "en": "They have a date tonight."
+    },
+    {
+      "zh": "她为了今晚的约会，下午特地早点回家换衣服。",
+      "py": "Tā wèi le jīn wǎn de yuē huì， xià wǔ tè dì zǎo diǎn huí jiā huàn yī fu。",
+      "en": "She went home early this afternoon especially to change clothes for tonight's date."
+    }
+  ],
+  "约会_verb": [
+    {
+      "zh": "他们今晚要约会。",
+      "py": "Tā men jīn wǎn yào yuē huì。",
+      "en": "They are going on a date tonight."
+    },
+    {
+      "zh": "虽然工作很忙，他们还是决定周五晚上出去约会。",
+      "py": "Suī rán gōng zuò hěn máng， tā men hái shì jué dìng zhōu wǔ wǎn shàng chū qù yuē huì。",
+      "en": "Although work is busy, they still decided to go on a date on Friday night."
+    }
+  ],
+  "丈夫": [
+    {
+      "zh": "她丈夫出差了。",
+      "py": "Tā zhàng fu chū chāi le。",
+      "en": "Her husband is on a business trip."
+    },
+    {
+      "zh": "她和丈夫商量以后，决定今年先不搬家。",
+      "py": "Tā hé zhàng fu shāng liáng yǐ hòu， jué dìng jīn nián xiān bù bān jiā。",
+      "en": "After discussing it with her husband, she decided not to move this year."
+    }
+  ],
+  "解释": [
+    {
+      "zh": "请你解释一下。",
+      "py": "Qǐng nǐ jiě shì yí xià。",
+      "en": "Please explain it."
+    },
+    {
+      "zh": "他花了半天解释这件事，可大家还是没有完全听懂。",
+      "py": "Tā huā le bàn tiān jiě shì zhè jiàn shì， kě dà jiā hái shì méi yǒu wán quán tīng dǒng。",
+      "en": "He spent half a day explaining this matter, but everyone still did not fully understand."
+    }
+  ],
+  "讨厌_adj": [
+    {
+      "zh": "这个声音真讨厌。",
+      "py": "Zhè ge shēng yīn zhēn tǎo yàn。",
+      "en": "This sound is really annoying."
+    },
+    {
+      "zh": "外面那种不停重复的广告声听久了特别讨厌。",
+      "py": "Wài miàn nà zhǒng bù tíng chóng fù de guǎng gào shēng tīng jiǔ le tè bié tǎo yàn。",
+      "en": "That kind of ad sound repeating outside becomes especially annoying after you hear it for a long time."
+    }
+  ],
+  "讨厌_verb": [
+    {
+      "zh": "我讨厌下雨。",
+      "py": "Wǒ tǎo yàn xià yǔ。",
+      "en": "I dislike rainy weather."
+    },
+    {
+      "zh": "他并不讨厌这个人，只是不太喜欢跟他说话。",
+      "py": "Tā bìng bù tǎo yàn zhè ge rén， zhǐ shì bú tài xǐ huan gēn tā shuō huà。",
+      "en": "He does not hate this person; he just does not really like talking to him."
+    }
+  ],
+  "总统": [
+    {
+      "zh": "总统今天发言。",
+      "py": "Zǒng tǒng jīn tiān fā yán。",
+      "en": "The president is speaking today."
+    },
+    {
+      "zh": "新总统上任以后，大家都在关注他会先处理什么问题。",
+      "py": "Xīn zǒng tǒng shàng rèn yǐ hòu， dà jiā dōu zài guān zhù tā huì xiān chǔ lǐ shén me wèn tí。",
+      "en": "After the new president took office, everyone was watching what issue he would deal with first."
+    }
+  ],
+  "伤害_verb": [
+    {
+      "zh": "别伤害自己。",
+      "py": "Bié shāng hài zì jǐ。",
+      "en": "Don't hurt yourself."
+    },
+    {
+      "zh": "你那样说虽然不是故意的，但还是伤害了她。",
+      "py": "Nǐ nà yàng shuō suī rán bú shì gù yì de， dàn hái shì shāng hài le tā。",
+      "en": "Although you did not mean it that way, what you said still hurt her."
+    }
+  ],
+  "伤害_noun": [
+    {
+      "zh": "这会造成伤害。",
+      "py": "Zhè huì zào chéng shāng hài。",
+      "en": "This will cause harm."
+    },
+    {
+      "zh": "长时间不休息对身体和情绪都会带来很大的伤害。",
+      "py": "Cháng shí jiān bù xiū xi duì shēn tǐ hé qíng xù dōu huì dài lái hěn dà de shāng hài。",
+      "en": "Not resting for a long time can bring great harm to both the body and the emotions."
+    }
+  ],
+  "控制": [
+    {
+      "zh": "请控制声音。",
+      "py": "Qǐng kòng zhì shēng yīn。",
+      "en": "Please control the volume."
+    },
+    {
+      "zh": "如果你连自己的情绪都控制不了，就很难冷静地处理问题。",
+      "py": "Rú guǒ nǐ lián zì jǐ de qíng xù dōu kòng zhì bù liǎo， jiù hěn nán lěng jìng dì chǔ lǐ wèn tí。",
+      "en": "If you cannot even control your own emotions, it is hard to deal with problems calmly."
+    }
+  ],
+  "偷": [
+    {
+      "zh": "有人偷了我的包。",
+      "py": "Yǒu rén tōu le wǒ de bāo。",
+      "en": "Someone stole my bag."
+    },
+    {
+      "zh": "他趁大家都在开会的时候偷偷把文件拿走了。",
+      "py": "Tā chèn dà jiā dōu zài kāi huì de shí hòu tōu tōu bǎ wén jiàn ná zǒu le。",
+      "en": "He stealthily took the document away while everyone was in the meeting."
+    }
+  ],
+  "昨晚": [
+    {
+      "zh": "我昨晚没睡好。",
+      "py": "Wǒ zuó wǎn méi shuì hǎo。",
+      "en": "I did not sleep well last night."
+    },
+    {
+      "zh": "昨晚外面风太大了，窗户一直被吹得响个不停。",
+      "py": "Zuó wǎn wài miàn fēng tài dà le， chuāng hù yì zhí bèi chuī dé xiǎng gè bù tíng。",
+      "en": "The wind was so strong outside last night that the window kept rattling."
+    }
+  ],
+  "有趣": [
+    {
+      "zh": "这本书很有趣。",
+      "py": "Zhè běn shū hěn yǒu qù。",
+      "en": "This book is interesting."
+    },
+    {
+      "zh": "最有趣的是，大家最后居然都选了完全不同的答案。",
+      "py": "Zuì yǒu qù de shì， dà jiā zuì hòu jū rán dōu xuǎn le wán quán bù tóng de dá àn。",
+      "en": "The most interesting thing is that everyone ended up choosing completely different answers."
+    }
+  ],
+  "糟糕": [
+    {
+      "zh": "情况很糟糕。",
+      "py": "Qíng kuàng hěn zāo gāo。",
+      "en": "The situation is terrible."
+    },
+    {
+      "zh": "更糟糕的是，我们发现问题的时候已经太晚了。",
+      "py": "Gèng zāo gāo de shì， wǒ men fā xiàn wèn tí de shí hòu yǐ jīng tài wǎn le。",
+      "en": "Even worse, it was already too late when we discovered the problem."
+    }
+  ],
+  "夫人": [
+    {
+      "zh": "王夫人到了。",
+      "py": "Wáng fū rén dào le。",
+      "en": "Mrs. Wang has arrived."
+    },
+    {
+      "zh": "那位夫人说话很温和，但态度一直非常坚定。",
+      "py": "Nà wèi fū rén shuō huà hěn wēn hé， dàn tài dù yì zhí fēi cháng jiān dìng。",
+      "en": "That madam spoke very gently, but her attitude remained very firm."
+    }
+  ],
+  "有关": [
+    {
+      "zh": "这是有关安全的通知。",
+      "py": "Zhè shì yǒu guān ān quán de tōng zhī。",
+      "en": "This is a notice related to safety."
+    },
+    {
+      "zh": "凡是有关预算的问题，明天都会在会上统一说明。",
+      "py": "Fán shì yǒu guān yù suàn de wèn tí， míng tiān dōu huì zài huì shàng tǒng yī shuō míng。",
+      "en": "Any issues connected with the budget will all be explained together at tomorrow's meeting."
+    }
+  ],
+  "底_bottom": [
+    {
+      "zh": "杯底还有水。",
+      "py": "Bēi dǐ hái yǒu shuǐ。",
+      "en": "There is still water at the bottom of the cup."
+    },
+    {
+      "zh": "箱子底下压着一封很旧的信，我们差点没有看见。",
+      "py": "Xiāng zǐ dǐ xià yā zhe yì fēng hěn jiù de xìn， wǒ men chà diǎn méi yǒu kàn jiàn。",
+      "en": "There was a very old letter pressed at the bottom of the box, and we almost did not see it."
+    }
+  ],
+  "底_end": [
+    {
+      "zh": "我们月底再结账。",
+      "py": "Wǒ men yuè dǐ zài jié zhàng。",
+      "en": "We will settle the account at the end of the month."
+    },
+    {
+      "zh": "公司准备在年底之前把这个项目全部完成。",
+      "py": "Gōng sī zhǔn bèi zài nián dǐ zhī qián bǎ zhè ge xiàng mù quán bù wán chéng。",
+      "en": "The company plans to finish this entire project before the end of the year."
+    }
+  ],
+  "任何人": [
+    {
+      "zh": "任何人都可以来。",
+      "py": "Rèn hé rén dōu kě yǐ lái。",
+      "en": "Anyone can come."
+    },
+    {
+      "zh": "如果你发现问题，请立刻告诉我，不要自己瞒着任何人。",
+      "py": "Rú guǒ nǐ fā xiàn wèn tí， qǐng lì kè gào sù wǒ， bú yào zì jǐ mán zhe rèn hé rén。",
+      "en": "If you find a problem, tell me immediately and do not hide it from anybody."
+    }
+  ],
+  "犯罪_verb": [
+    {
+      "zh": "他绝不会犯罪。",
+      "py": "Tā jué bú huì fàn zuì。",
+      "en": "He would never commit a crime."
+    },
+    {
+      "zh": "不管理由是什么，主动伤害别人都是在犯罪。",
+      "py": "Bù guǎn lǐ yóu shì shén me， zhǔ dòng shāng hài bié rén dōu shì zài fàn zuì。",
+      "en": "No matter what the reason is, deliberately harming others is committing a crime."
+    }
+  ],
+  "犯罪_noun": [
+    {
+      "zh": "这是严重的犯罪。",
+      "py": "Zhè shì yán zhòng de fàn zuì。",
+      "en": "This is a serious crime."
+    },
+    {
+      "zh": "警方表示，这类网络犯罪最近比以前更难追查。",
+      "py": "Jǐng fāng biǎo shì， zhè lèi wǎng luò fàn zuì zuì jìn bǐ yǐ qián gèng nán zhuī chá。",
+      "en": "The police said that this kind of online crime has recently become harder to trace than before."
+    }
+  ],
+  "未来": [
+    {
+      "zh": "未来很重要。",
+      "py": "Wèi lái hěn zhòng yào。",
+      "en": "The future is important."
+    },
+    {
+      "zh": "虽然现在辛苦一点，但我们都是为了未来能有更多选择。",
+      "py": "Suī rán xiàn zài xīn kǔ yì diǎn， dàn wǒ men dōu shì wèi le wèi lái néng yǒu gèng duō xuǎn zé。",
+      "en": "Although things are a bit hard now, we are all doing it so we can have more choices in the future."
+    }
+  ],
+  "研究_verb": [
+    {
+      "zh": "他们在研究这个问题。",
+      "py": "Tā men zài yán jiū zhè ge wèn tí。",
+      "en": "They are researching this issue."
+    },
+    {
+      "zh": "我们花了几个月研究用户的习惯，才终于改出现在这个版本。",
+      "py": "Wǒ men huā le jǐ gè yuè yán jiū yòng hù de xí guàn， cái zhōng yú gǎi chū xiàn zài zhè ge bǎn běn。",
+      "en": "We spent several months studying users' habits before finally improving the product into this version."
+    }
+  ],
+  "研究_noun": [
+    {
+      "zh": "这项研究很重要。",
+      "py": "Zhè xiàng yán jiū hěn zhòng yào。",
+      "en": "This research is important."
+    },
+    {
+      "zh": "根据最新的研究，长期睡眠不足会明显影响记忆力。",
+      "py": "Gēn jù zuì xīn de yán jiū， cháng qī shuì mián bù zú huì míng xiǎn yǐng xiǎng jì yì lì。",
+      "en": "According to the latest study, long-term lack of sleep clearly affects memory."
+    }
+  ],
+  "帅": [
+    {
+      "zh": "他很帅。",
+      "py": "Tā hěn shuài。",
+      "en": "He is handsome."
+    },
+    {
+      "zh": "他今天穿上那套深色西装以后，看起来特别帅。",
+      "py": "Tā jīn tiān chuān shàng nà tào shēn sè xī zhuāng yǐ hòu， kàn qǐ lái tè bié shuài。",
+      "en": "After he put on that dark suit today, he looked especially handsome."
+    }
+  ],
+  "赛": [
+    {
+      "zh": "明天有比赛。",
+      "py": "Míng tiān yǒu bǐ sài。",
+      "en": "There is a match tomorrow."
+    },
+    {
+      "zh": "这场决赛比大家想的还要紧张，一直到最后一分钟才分出胜负。",
+      "py": "Zhè chǎng jué sài bǐ dà jiā xiǎng de hái yào jǐn zhāng， yì zhí dào zuì hòu yì fēn zhōng cái fēn chū shèng fù。",
+      "en": "This final match was even more tense than everyone expected and was not decided until the last minute."
+    }
+  ],
+  "圣诞": [
+    {
+      "zh": "圣诞快到了。",
+      "py": "Shèng dàn kuài dào le。",
+      "en": "Christmas is coming soon."
+    },
+    {
+      "zh": "每到圣诞，我们家都会一起做饭，然后坐在树下拆礼物。",
+      "py": "Měi dào shèng dàn， wǒ men jiā dōu huì yì qǐ zuò fàn， rán hòu zuò zài shù xià chāi lǐ wù。",
+      "en": "Every Christmas, our family cooks together and then sits under the tree to open gifts."
+    }
+  ],
+  "不可思议": [
+    {
+      "zh": "这太不可思议了。",
+      "py": "Zhè tài bù kě sī yì le。",
+      "en": "This is unbelievable."
+    },
+    {
+      "zh": "他只用了三个月就学会这么多，真的让人觉得不可思议。",
+      "py": "Tā zhī yòng le sān gè yuè jiù xué huì zhè me duō， zhēn de ràng rén jué de bù kě sī yì。",
+      "en": "He learned so much in only three months, which really makes people feel it is unbelievable."
+    }
+  ],
+  "选择_verb": [
+    {
+      "zh": "你自己选择吧。",
+      "py": "Nǐ zì jǐ xuǎn zé ba。",
+      "en": "Choose for yourself."
+    },
+    {
+      "zh": "面对两个都不错的机会时，最难的往往就是选择。",
+      "py": "Miàn duì liǎng gè dōu bú cuò de jī huì shí， zuì nán de wǎng wǎng jiù shì xuǎn zé。",
+      "en": "When facing two good opportunities, the hardest part is often choosing."
+    }
+  ],
+  "选择_noun": [
+    {
+      "zh": "这是我的选择。",
+      "py": "Zhè shì wǒ de xuǎn zé。",
+      "en": "This is my choice."
+    },
+    {
+      "zh": "有时候没有完美的选择，只能选一个最适合现在的。",
+      "py": "Yǒu shí hòu méi yǒu wán měi de xuǎn zé， zhǐ néng xuǎn yí gè zuì shì hé xiàn zài de。",
+      "en": "Sometimes there is no perfect option, and you can only choose the one that best fits the present."
+    }
+  ],
+  "拒绝": [
+    {
+      "zh": "他拒绝了。",
+      "py": "Tā jù jué le。",
+      "en": "He refused."
+    },
+    {
+      "zh": "她很礼貌地拒绝了邀请，但还是认真说明了原因。",
+      "py": "Tā hěn lǐ mào dì jù jué le yāo qǐng， dàn hái shì rèn zhēn shuō míng le yuán yīn。",
+      "en": "She politely rejected the invitation but still carefully explained the reason."
+    }
+  ],
+  "允许": [
+    {
+      "zh": "这里不允许抽烟。",
+      "py": "Zhè lǐ bù yǔn xǔ chōu yān。",
+      "en": "Smoking is not allowed here."
+    },
+    {
+      "zh": "老师允许我们下课以后继续留在教室里练习。",
+      "py": "Lǎo shī yǔn xǔ wǒ men xià kè yǐ hòu jì xù liú zài jiào shì lǐ liàn xí。",
+      "en": "The teacher allowed us to stay in the classroom after class to keep practicing."
+    }
+  ],
+  "尝试": [
+    {
+      "zh": "你可以尝试一下。",
+      "py": "Nǐ kě yǐ cháng shì yí xià。",
+      "en": "You can try it."
+    },
+    {
+      "zh": "虽然方法还不够成熟，但我们愿意先尝试一次。",
+      "py": "Suī rán fāng fǎ hái bú gòu chéng shú， dàn wǒ men yuàn yì xiān cháng shì yí cì。",
+      "en": "Although the method is not mature enough yet, we are willing to try it once first."
+    }
+  ],
+  "放弃": [
+    {
+      "zh": "我不会放弃。",
+      "py": "Wǒ bú huì fàng qì。",
+      "en": "I won't give up."
+    },
+    {
+      "zh": "他已经走到这一步了，现在放弃实在太可惜了。",
+      "py": "Tā yǐ jīng zǒu dào zhè yí bù le， xiàn zài fàng qì shí zài tài kě xī le。",
+      "en": "He has already come this far, so giving up now would really be a pity."
+    }
+  ],
+  "鼓励": [
+    {
+      "zh": "谢谢你的鼓励。",
+      "py": "Xiè xiè nǐ de gǔ lì。",
+      "en": "Thank you for your encouragement."
+    },
+    {
+      "zh": "老师的一句话就足以鼓励她继续把这篇文章写完。",
+      "py": "Lǎo shī de yí jù huà jiù zú yǐ gǔ lì tā jì xù bǎ zhè piān wén zhāng xiě wán。",
+      "en": "A single sentence from the teacher was enough to encourage her to keep writing the article to the end."
+    }
+  ],
+  "安慰": [
+    {
+      "zh": "我想安慰她。",
+      "py": "Wǒ xiǎng ān wèi tā。",
+      "en": "I want to comfort her."
+    },
+    {
+      "zh": "虽然大家都在安慰他，但他还是需要一点时间自己想一想。",
+      "py": "Suī rán dà jiā dōu zài ān wèi tā， dàn tā hái shì xū yào yì diǎn shí jiān zì jǐ xiǎng yi xiǎng。",
+      "en": "Although everyone was comforting him, he still needed a little time to think on his own."
+    }
+  ],
+  "警告": [
+    {
+      "zh": "这是最后一次警告。",
+      "py": "Zhè shì zuì hòu yí cì jǐng gào。",
+      "en": "This is the last warning."
+    },
+    {
+      "zh": "医生已经多次警告他，如果再这样熬夜，身体会吃不消。",
+      "py": "Yī shēng yǐ jīng duō cì jǐng gào tā， rú guǒ zài zhè yàng áo yè， shēn tǐ huì chī bù xiāo。",
+      "en": "The doctor has warned him many times that if he keeps staying up this way, his body will not be able to handle it."
+    }
+  ],
+  "确认": [
+    {
+      "zh": "请再确认一次。",
+      "py": "Qǐng zài què rèn yí cì。",
+      "en": "Please confirm it once more."
+    },
+    {
+      "zh": "出发之前，我们最好把时间和地点都重新确认一遍。",
+      "py": "Chū fā zhī qián， wǒ men zuì hǎo bǎ shí jiān hé dì diǎn dōu chóng xīn què rèn yí biàn。",
+      "en": "Before leaving, we'd better confirm both the time and the place again."
+    }
+  ],
+  "描述": [
+    {
+      "zh": "请描述一下。",
+      "py": "Qǐng miáo shù yí xià。",
+      "en": "Please describe it."
+    },
+    {
+      "zh": "她描述得很清楚，所以我马上就知道发生了什么。",
+      "py": "Tā miáo shù dé hěn qīng chǔ， suǒ yǐ wǒ mǎ shàng jiù zhī dào fā shēng le shén me。",
+      "en": "She described it very clearly, so I immediately knew what had happened."
+    }
+  ],
+  "抱怨": [
+    {
+      "zh": "他总在抱怨。",
+      "py": "Tā zǒng zài bào yuàn。",
+      "en": "He is always complaining."
+    },
+    {
+      "zh": "与其一直抱怨天气，不如早点把事情做完。",
+      "py": "Yǔ qí yī zhí bào yuàn tiān qì， bù rú zǎo diǎn bǎ shì qíng zuò wán。",
+      "en": "Instead of always complaining about the weather, it is better to finish the work early."
+    }
+  ],
+  "称赞": [
+    {
+      "zh": "大家都称赞他。",
+      "py": "Dà jiā dōu chēng zàn tā。",
+      "en": "Everyone praised him."
+    },
+    {
+      "zh": "她认真又安静，连平时最严格的老师都常常称赞她。",
+      "py": "Tā rèn zhēn yòu ān jìng， lián píng shí zuì yán gé de lǎo shī dōu cháng cháng chēng zàn tā。",
+      "en": "She is diligent and quiet, and even the strictest teacher often praises her."
+    }
+  ],
+  "减少": [
+    {
+      "zh": "人数减少了。",
+      "py": "Rén shù jiǎn shǎo le。",
+      "en": "The number of people decreased."
+    },
+    {
+      "zh": "如果能减少一点不必要的开支，我们的压力就会小很多。",
+      "py": "Rú guǒ néng jiǎn shǎo yì diǎn bú bì yào de kāi zhī， wǒ men de yā lì jiù huì xiǎo hěn duō。",
+      "en": "If we can reduce some unnecessary spending, our pressure will be much smaller."
+    }
+  ],
+  "降低": [
+    {
+      "zh": "价格降低了。",
+      "py": "Jià gé jiàng dī le。",
+      "en": "The price went down."
+    },
+    {
+      "zh": "为了降低风险，公司决定先小规模地试一试。",
+      "py": "Wèi le jiàng dī fēng xiǎn， gōng sī jué dìng xiān xiǎo guī mó dì shì yi shì。",
+      "en": "In order to reduce the risk, the company decided to try it on a small scale first."
+    }
+  ],
+  "改善": [
+    {
+      "zh": "情况改善了。",
+      "py": "Qíng kuàng gǎi shàn le。",
+      "en": "The situation improved."
+    },
+    {
+      "zh": "只要大家愿意配合，交通问题应该可以慢慢改善。",
+      "py": "Zhǐ yào dà jiā yuàn yì pèi hé， jiāo tōng wèn tí yīng gāi kě yǐ màn màn gǎi shàn。",
+      "en": "As long as everyone is willing to cooperate, the traffic problem should gradually improve."
+    }
+  ],
+  "稍微": [
+    {
+      "zh": "请稍微等一下。",
+      "py": "Qǐng shāo wēi děng yí xià。",
+      "en": "Please wait a little."
+    },
+    {
+      "zh": "你把椅子稍微往里面挪一点，后面的人就能过去了。",
+      "py": "Nǐ bǎ yǐ zi shāo wēi wǎng lǐ miàn nuó yì diǎn， hòu miàn de rén jiù néng guò qù le。",
+      "en": "If you move your chair slightly inward, the person behind you will be able to get past."
+    }
+  ],
+  "偶尔": [
+    {
+      "zh": "我偶尔喝咖啡。",
+      "py": "Wǒ ǒu ěr hē kā fēi。",
+      "en": "I drink coffee occasionally."
+    },
+    {
+      "zh": "虽然他平时很忙，但偶尔还是会一个人去海边走走。",
+      "py": "Suī rán tā píng shí hěn máng， dàn ǒu ěr hái shì huì yí gè rén qù hǎi biān zǒu zǒu。",
+      "en": "Although he is usually busy, he still occasionally goes for a walk by the sea alone."
+    }
+  ],
+  "渐渐": [
+    {
+      "zh": "天渐渐黑了。",
+      "py": "Tiān jiàn jiàn hēi le。",
+      "en": "The sky gradually grew dark."
+    },
+    {
+      "zh": "住久了以后，我渐渐喜欢上了这个安静的小城市。",
+      "py": "Zhù jiǔ le yǐ hòu， wǒ jiàn jiàn xǐ huan shàng le zhè ge ān jìng de xiǎo chéng shì。",
+      "en": "After living here for a long time, I gradually came to like this quiet little city."
+    }
+  ],
+  "迅速": [
+    {
+      "zh": "他反应很迅速。",
+      "py": "Tā fǎn yìng hěn xùn sù。",
+      "en": "He reacted very swiftly."
+    },
+    {
+      "zh": "消息传开以后，大家迅速调整了原来的计划。",
+      "py": "Xiāo xī chuán kāi yǐ hòu， dà jiā xùn sù tiáo zhěng le yuán lái de jì huà。",
+      "en": "After the news spread, everyone rapidly adjusted the original plan."
+    }
+  ],
+  "彻底": [
+    {
+      "zh": "我们得彻底打扫。",
+      "py": "Wǒ men dé chè dǐ dǎ sǎo。",
+      "en": "We need to clean thoroughly."
+    },
+    {
+      "zh": "要想彻底解决这个问题，光道歉是不够的。",
+      "py": "Yào xiǎng chè dǐ jiě jué zhè ge wèn tí， guāng dào qiàn shì bú gòu de。",
+      "en": "If we want to solve this problem completely, apologizing alone is not enough."
+    }
+  ],
+  "暂时": [
+    {
+      "zh": "我暂时不走。",
+      "py": "Wǒ zàn shí bù zǒu。",
+      "en": "For now, I'm not leaving."
+    },
+    {
+      "zh": "这个办公室暂时借给你们用到下周一。",
+      "py": "Zhè ge bàn gōng shì zàn shí jiè gěi nǐ men yòng dào xià zhōu yī。",
+      "en": "This office is temporarily being lent to you until next Monday."
+    }
+  ],
+  "尤其": [
+    {
+      "zh": "我尤其喜欢冬天。",
+      "py": "Wǒ yóu qí xǐ huan dōng tiān。",
+      "en": "I especially like winter."
+    },
+    {
+      "zh": "这里晚上很安静，尤其下雨的时候更明显。",
+      "py": "Zhè lǐ wǎn shàng hěn ān jìng， yóu qí xià yǔ de shí hòu gèng míng xiǎn。",
+      "en": "It is very quiet here at night, especially when it rains."
+    }
+  ],
+  "万一": [
+    {
+      "zh": "带把伞吧，万一下雨呢。",
+      "py": "Dài bǎ sǎn ba， wàn yī xià yǔ ne。",
+      "en": "Bring an umbrella, just in case it rains."
+    },
+    {
+      "zh": "我们最好先把钥匙放好，万一等会儿找不到就麻烦了。",
+      "py": "Wǒ men zuì hǎo xiān bǎ yào shi fàng hǎo， wàn yī děng huì er zhǎo bú dào jiù má fán le。",
+      "en": "We had better put the key away first, just in case we cannot find it later."
+    }
+  ],
+  "毕竟": [
+    {
+      "zh": "他毕竟还小。",
+      "py": "Tā bì jìng hái xiǎo。",
+      "en": "After all, he is still young."
+    },
+    {
+      "zh": "你别太怪他，毕竟这是他第一次一个人负责这么大的项目。",
+      "py": "Nǐ bié tài guài tā， bì jìng zhè shì tā dì yī cì yí gè rén fù zé zhè me dà de xiàng mù。",
+      "en": "Don't blame him too much; after all, this is his first time handling such a big project alone."
+    }
+  ],
+  "至于": [
+    {
+      "zh": "至于价格，明天再谈。",
+      "py": "Zhì yú jià gé， míng tiān zài tán。",
+      "en": "As for the price, we'll discuss it tomorrow."
+    },
+    {
+      "zh": "这部分我已经说完了，至于细节，等会儿再慢慢解释。",
+      "py": "Zhè bù fen wǒ yǐ jīng shuō wán le， zhì yú xì jié， děng huì er zài màn màn jiě shì。",
+      "en": "I have finished this part already; as for the details, I'll explain them slowly later."
+    }
+  ],
+  "就算": [
+    {
+      "zh": "就算下雨，我也去。",
+      "py": "Jiù suàn xià yǔ， wǒ yě qù。",
+      "en": "Even if it rains, I am still going."
+    },
+    {
+      "zh": "就算别人不理解，你也不能先否定自己的努力。",
+      "py": "Jiù suàn bié rén bù lǐ jiě， nǐ yě bù néng xiān fǒu dìng zì jǐ de nǔ lì。",
+      "en": "Even if other people do not understand, you still cannot deny your own effort first."
+    }
+  ],
+  "哪怕": [
+    {
+      "zh": "哪怕很累，他也会来。",
+      "py": "Nǎ pà hěn lèi， tā yě huì lái。",
+      "en": "Even if he is tired, he will still come."
+    },
+    {
+      "zh": "哪怕只有一点希望，我们也应该继续试下去。",
+      "py": "Nǎ pà zhǐ yǒu yì diǎn xī wàng， wǒ men yě yīng gāi jì xù shì xià qù。",
+      "en": "Even if there is only a little hope, we should keep trying."
+    }
+  ],
+  "一旦": [
+    {
+      "zh": "一旦开始，就别停。",
+      "py": "Yí dàn kāi shǐ， jiù bié tíng。",
+      "en": "Once you start, don't stop."
+    },
+    {
+      "zh": "一旦决定了方向，我们就必须尽快把资源准备好。",
+      "py": "Yí dàn jué dìng le fāng xiàng， wǒ men jiù bì xū jǐn kuài bǎ zī yuán zhǔn bèi hǎo。",
+      "en": "Once we decide on the direction, we must prepare the resources as soon as possible."
+    }
+  ],
+  "总之": [
+    {
+      "zh": "总之，谢谢你。",
+      "py": "Zǒng zhī， xiè xiè nǐ。",
+      "en": "In short, thank you."
+    },
+    {
+      "zh": "总之，这件事今天必须有一个清楚的结果。",
+      "py": "Zǒng zhī， zhè jiàn shì jīn tiān bì xū yǒu yí gè qīng chǔ de jié guǒ。",
+      "en": "In sum, this matter must have a clear result today."
+    }
+  ],
+  "此外": [
+    {
+      "zh": "此外，我还有一点要补充。",
+      "py": "Cǐ wài， wǒ hái yǒu yì diǎn yào bǔ chōng。",
+      "en": "Besides that, I still have one more thing to add."
+    },
+    {
+      "zh": "这份工作工资不错，此外，离家也很近。",
+      "py": "Zhè fèn gōng zuò gōng zī bú cuò， cǐ wài， lí jiā yě hěn jìn。",
+      "en": "This job pays well; furthermore, it is also very close to home."
+    }
+  ],
+  "相反": [
+    {
+      "zh": "我不累，相反，我很精神。",
+      "py": "Wǒ bú lèi， xiāng fǎn， wǒ hěn jīng shén。",
+      "en": "I'm not tired; on the contrary, I feel energetic."
+    },
+    {
+      "zh": "大家原以为他会拒绝，相反，他马上就答应了。",
+      "py": "Dà jiā yuán yǐ wéi tā huì jù jué， xiāng fǎn， tā mǎ shàng jiù dā ying le。",
+      "en": "Everyone thought he would refuse; on the contrary, he agreed right away."
+    }
+  ],
+  "趁": [
+    {
+      "zh": "趁热吃吧。",
+      "py": "Chèn rè chī ba。",
+      "en": "Eat it while it is hot."
+    },
+    {
+      "zh": "我们趁现在人少，赶快把最难的部分先处理掉。",
+      "py": "Wǒ men chèn xiàn zài rén shǎo， gǎn kuài bǎ zuì nán de bù fen xiān chǔ lǐ diào。",
+      "en": "Let's take advantage of the fact that there are not many people right now and quickly deal with the hardest part first."
+    }
+  ],
+  "凭": [
+    {
+      "zh": "你凭什么这么说？",
+      "py": "Nǐ píng shén me zhè me shuō？",
+      "en": "What are you relying on to say that?"
+    },
+    {
+      "zh": "我们不能只凭感觉做决定，还是得先看数据。",
+      "py": "Wǒ men bù néng zhī píng gǎn jué zuò jué dìng， hái shì dé xiān kàn shù jù。",
+      "en": "We cannot make a decision based only on feeling; we still have to look at the data first."
+    }
+  ],
+  "措施": [
+    {
+      "zh": "公司采取了新措施。",
+      "py": "Gōng sī cǎi qǔ le xīn cuò shī。",
+      "en": "The company adopted a new measure."
+    },
+    {
+      "zh": "为了减少风险，他们提前准备了好几项安全措施。",
+      "py": "Wèi le jiǎn shǎo fēng xiǎn， tā men tí qián zhǔn bèi le hǎo jǐ xiàng ān quán cuò shī。",
+      "en": "In order to reduce risk, they prepared several safety measures in advance."
+    }
+  ],
+  "阶段": [
+    {
+      "zh": "现在到了第二阶段。",
+      "py": "Xiàn zài dào le dì èr jiē duàn。",
+      "en": "We have now reached the second stage."
+    },
+    {
+      "zh": "这个项目在不同阶段需要的人和资源都不一样。",
+      "py": "Zhè ge xiàng mù zài bù tóng jiē duàn xū yào de rén hé zī yuán dōu bù yí yàng。",
+      "en": "This project needs different people and resources at different stages."
+    }
+  ],
+  "步骤": [
+    {
+      "zh": "第一步最重要。",
+      "py": "Dì yī bù zuì zhòng yào。",
+      "en": "The first step is the most important."
+    },
+    {
+      "zh": "如果你按步骤慢慢来，这个过程其实没有那么难。",
+      "py": "Rú guǒ nǐ àn bù zhòu màn màn lái， zhè ge guò chéng qí shí méi yǒu nà me nán。",
+      "en": "If you follow the steps slowly, this process is actually not that difficult."
+    }
+  ],
+  "途径": [
+    {
+      "zh": "这是最直接的途径。",
+      "py": "Zhè shì zuì zhí jiē de tú jìng。",
+      "en": "This is the most direct way."
+    },
+    {
+      "zh": "对很多人来说，阅读仍然是了解世界的重要途径。",
+      "py": "Duì hěn duō rén lái shuō， yuè dú réng rán shì liǎo jiě shì jiè de zhòng yào tú jìng。",
+      "en": "For many people, reading is still an important channel for understanding the world."
+    }
+  ],
+  "答案": [
+    {
+      "zh": "答案在后面。",
+      "py": "Dá àn zài hòu miàn。",
+      "en": "The answer is in the back."
+    },
+    {
+      "zh": "这道题没有标准答案，重点是你怎么说明自己的想法。",
+      "py": "Zhè dào tí méi yǒu biāo zhǔn dá àn， zhòng diǎn shì nǐ zěn me shuō míng zì jǐ de xiǎng fǎ。",
+      "en": "This question has no standard answer; the important thing is how you explain your thinking."
+    }
+  ],
+  "损失": [
+    {
+      "zh": "我们有很大损失。",
+      "py": "Wǒ men yǒu hěn dà sǔn shī。",
+      "en": "We suffered a big loss."
+    },
+    {
+      "zh": "如果现在不及时处理，后面的损失可能会更严重。",
+      "py": "Rú guǒ xiàn zài bù jí shí chǔ lǐ， hòu miàn de sǔn shī kě néng huì gèng yán zhòng。",
+      "en": "If we do not deal with it in time now, the losses later may become even more serious."
+    }
+  ],
+  "原则": [
+    {
+      "zh": "这是我的原则。",
+      "py": "Zhè shì wǒ de yuán zé。",
+      "en": "This is my principle."
+    },
+    {
+      "zh": "在不伤害别人的原则下，你当然可以做自己的决定。",
+      "py": "Zài bù shāng hài bié rén de yuán zé xià， nǐ dāng rán kě yǐ zuò zì jǐ de jué dìng。",
+      "en": "Under the principle of not harming others, of course you can make your own decision."
+    }
+  ],
+  "特征": [
+    {
+      "zh": "这种鸟的特征很明显。",
+      "py": "Zhè zhǒng niǎo de tè zhēng hěn míng xiǎn。",
+      "en": "This kind of bird has very obvious features."
+    },
+    {
+      "zh": "这种材料最大的特征就是又轻又结实。",
+      "py": "Zhè zhǒng cái liào zuì dà de tè zhēng jiù shì yòu qīng yòu jiē shi。",
+      "en": "The biggest characteristic of this material is that it is both light and sturdy."
+    }
+  ],
+  "立场": [
+    {
+      "zh": "他的立场很清楚。",
+      "py": "Tā de lì chǎng hěn qīng chǔ。",
+      "en": "His standpoint is very clear."
+    },
+    {
+      "zh": "在表达立场之前，最好先把对方的话听完。",
+      "py": "Zài biǎo dá lì chǎng zhī qián， zuì hǎo xiān bǎ duì fāng de huà tīng wán。",
+      "en": "Before expressing your position, it is best to listen to the other side first."
+    }
+  ],
+  "特殊": [
+    {
+      "zh": "今天是个特殊的日子。",
+      "py": "Jīn tiān shì gè tè shū de rì zi。",
+      "en": "Today is a special day."
+    },
+    {
+      "zh": "因为情况比较特殊，我们决定破例多给他一点时间。",
+      "py": "Yīn wèi qíng kuàng bǐ jiào tè shū， wǒ men jué dìng pò lì duō gěi tā yì diǎn shí jiān。",
+      "en": "Because the situation is rather special, we decided to make an exception and give him a little more time."
+    }
+  ],
+  "严重": [
+    {
+      "zh": "问题很严重。",
+      "py": "Wèn tí hěn yán zhòng。",
+      "en": "The problem is serious."
+    },
+    {
+      "zh": "如果你再继续忽略这个错误，后果可能会非常严重。",
+      "py": "Rú guǒ nǐ zài jì xù hū lüè zhè ge cuò wù， hòu guǒ kě néng huì fēi cháng yán zhòng。",
+      "en": "If you keep ignoring this mistake, the consequences may become very severe."
+    }
+  ],
+  "稳定": [
+    {
+      "zh": "他的工作很稳定。",
+      "py": "Tā de gōng zuò hěn wěn dìng。",
+      "en": "His job is stable."
+    },
+    {
+      "zh": "等信号稳定以后，我们再开始录音比较保险。",
+      "py": "Děng xìn hào wěn dìng yǐ hòu， wǒ men zài kāi shǐ lù yīn bǐ jiào bǎo xiǎn。",
+      "en": "After the signal becomes stable, it is safer for us to start recording."
+    }
+  ],
+  "仔细": [
+    {
+      "zh": "你看得很仔细。",
+      "py": "Nǐ kàn dé hěn zǐ xì。",
+      "en": "You looked very carefully."
+    },
+    {
+      "zh": "签名前请仔细检查每一页，别漏掉任何小地方。",
+      "py": "Qiān míng qián qǐng zǐ xì jiǎn chá měi yí yè， bié lòu diào rèn hé xiǎo dì fāng。",
+      "en": "Before signing, please check every page carefully and do not miss any small detail."
+    }
+  ],
+  "耐心": [
+    {
+      "zh": "请你耐心一点。",
+      "py": "Qǐng nǐ nài xīn yì diǎn。",
+      "en": "Please be a little more patient."
+    },
+    {
+      "zh": "她很有耐心，就算学生一遍没听懂也会再讲一次。",
+      "py": "Tā hěn yǒu nài xīn， jiù suàn xué shēng yí biàn méi tīng dǒng yě huì zài jiǎng yí cì。",
+      "en": "She is very patient, and even if a student does not understand the first time, she will explain it again."
+    }
+  ],
+  "换句话说": [
+    {
+      "zh": "换句话说，我们得重做。",
+      "py": "Huàn jù huà shuō， wǒ men dé zhòng zuò。",
+      "en": "In other words, we have to do it again."
+    },
+    {
+      "zh": "换句话说，如果今天不开始，后面只会越来越赶。",
+      "py": "Huàn jù huà shuō， rú guǒ jīn tiān bù kāi shǐ， hòu miàn zhī huì yuè lái yuè gǎn。",
+      "en": "In other words, if we do not start today, things will only become more rushed later."
+    }
+  ],
+  "也就是说": [
+    {
+      "zh": "也就是说，他不来了。",
+      "py": "Yě jiù shì shuō， tā bù lái le。",
+      "en": "That is to say, he is not coming."
+    },
+    {
+      "zh": "也就是说，只要明天之前完成，我们就还能赶上最后一班车。",
+      "py": "Yě jiù shì shuō， zhǐ yào míng tiān zhī qián wán chéng， wǒ men jiù hái néng gǎn shàng zuì hòu yì bān chē。",
+      "en": "That is to say, as long as we finish before tomorrow, we can still catch the last train."
+    }
   ]
 }
