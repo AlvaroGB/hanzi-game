@@ -16,7 +16,7 @@
     "generate-audio": "node scripts/generate-audio.mjs",
     "audio:check": "node scripts/ensure-audio.mjs",
     "audio:repair": "node scripts/ensure-audio.mjs --repair",
-    "test": "vitest run"
+    "test": "vitest run src"
   },
   "dependencies": {
     "firebase": "^12.9.0",

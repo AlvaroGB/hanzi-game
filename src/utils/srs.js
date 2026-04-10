@@ -956,7 +956,8 @@ export const selectVisionsCardsMulti = (allVocab, srsMap, count = 45, preferredS
   let bonusCount = 0;
   for (const { type } of bonusCandidates) {
     if (bonusCount >= 2) break;
-    const cap = bonusCount === 0 ? BONUS_PRIMARY_CAP : BONUS_SECONDARY_CAP;
+    const baseCap = bonusCount === 0 ? BONUS_PRIMARY_CAP : BONUS_SECONDARY_CAP;
+    const cap = count > 0 ? Math.min(baseCap, count) : baseCap;
     // Relax minimum only when there are no core batches (e.g. count=0 in tests)
     const minEligible = (batches.length === 0 && bonusCount === 0) ? 1 : MIN_BONUS_ELIGIBLE;
     const batch = buildBonusBatch(type, studied, srsMap, coreIds, now, drillData, allVocab, cap);

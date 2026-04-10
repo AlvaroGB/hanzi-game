@@ -11035,8 +11035,47 @@ export default function HanziSamurai() {
 
     // ── ACTIVE SESSION ──
     if (!currentVocab) {
-      setVisionsMode(null);
-      return null;
+      return (
+        <div className="w-screen h-[100dvh] flex items-center justify-center px-6" style={{ background: 'linear-gradient(180deg, #0f0a06 0%, #1c130d 100%)' }}>
+          <div className="w-full max-w-md rounded-2xl border border-stone-700/50 bg-stone-950/85 p-6 text-center shadow-2xl">
+            <p className="text-stone-400 text-xs tracking-[0.18em] uppercase mb-2" style={{ fontFamily: "'Cinzel', serif" }}>Visions</p>
+            <h2 className="text-stone-100 text-xl md:text-2xl font-semibold mb-3">No drills are ready right now.</h2>
+            <p className="text-stone-400 text-sm md:text-base leading-relaxed mb-5">
+              Try another skill, unlock a few more words in the vocabulary browser, or come back after your next review window opens.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-3">
+              <button
+                onClick={() => {
+                  setVisionsMode(null);
+                  setVisionsSmartMix(false);
+                  setVisionsBatches(null);
+                  setVisionsCards([]);
+                  setVisionsResults([]);
+                  setGameState('menu');
+                }}
+                className="flex-1 py-2.5 rounded-lg font-medium transition-all hover:brightness-110"
+                style={{ background: 'rgba(200,160,80,0.12)', border: '1px solid rgba(200,160,80,0.35)', color: '#e8c868', fontFamily: "'Cinzel', serif", letterSpacing: '0.05em' }}
+              >
+                Back to Menu
+              </button>
+              <button
+                onClick={() => {
+                  setVisionsMode(null);
+                  setVisionsSmartMix(false);
+                  setVisionsBatches(null);
+                  setVisionsCards([]);
+                  setVisionsResults([]);
+                  setGameState('vocabulary');
+                }}
+                className="flex-1 py-2.5 rounded-lg font-medium transition-all hover:brightness-110"
+                style={{ background: 'transparent', border: '1px solid rgba(120,113,108,0.35)', color: '#a8a29e' }}
+              >
+                Browse Vocabulary
+              </button>
+            </div>
+          </div>
+        </div>
+      );
     }
 
     // Compute per-drill batch boundaries for the progress counter.

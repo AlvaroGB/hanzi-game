@@ -144,11 +144,7 @@ export default function MainMenu({
     }
 
     if (!batches || batches.length === 0) {
-      // Fallback: open visions with empty state
-      setVisionsMode(null); setVisionsCards([]); setVisionsIndex(0);
-      setVisionsFlipped(false); setVisionsTransitioning(false); setVisionsResults([]);
-      visionsAutoPlayRef.current = -1;
-      setGameState('visions');
+      // Keep the player on the menu instead of navigating into an empty session.
       return false;
     }
 
@@ -499,9 +495,9 @@ export default function MainMenu({
             if (weakest === 'production' && canForge) {
               launchForge(3);
             } else if (weakest && weakest !== 'production') {
-              launchVisions(weakest); // focused session on the weakest skill
+              if (!launchVisions(weakest)) launchVisions(null);
             } else {
-              launchVisions(null); // fallback: full smart mix when no clear weakest
+              launchVisions(null);
             }
           })}
           onSkillTrain={menuAction((skillName) => {
@@ -513,10 +509,10 @@ export default function MainMenu({
               if (canForge) {
                 launchForge(2);
               } else {
-                launchFreePractice('recall'); // not enough vocab for Forge → recall drills
+                if (!launchFreePractice('recall')) launchVisions(null);
               }
             } else {
-              launchFreePractice(skillName);
+              if (!launchFreePractice(skillName)) launchVisions(null);
             }
           })}
           noWords={studiedWords === 0}
