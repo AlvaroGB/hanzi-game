@@ -43,15 +43,14 @@ const DEFAULT_VOCAB_VOICES = [
   '2I36mEahS1u7ZnTKUoaB', // Lao Dao — Beijing standard Mandarin male, broadcast-quality
   'pTOe8BQRdydOEIgv0wFL', // LiuPing — native Mandarin female, professional and clear
   'WkcRFJo38X9XEP8kGExm', // Vincent — brisk, mature male
-  '5qr5FEpvZGzmVOPBS55W', // Zi Yue — warm, professional female
-  'hZTuv9Zqrq4yHYrEmF1r', // Adam Li — deep, calm male
+  // Removed Zi Yue and Adam Li from the default Mandarin rotation after repeated
+  // user-reviewed clipped onsets in HSK word/sentence recordings.
 ];
 
 // Deep, commanding Chinese male voices for battle cries
 const DEFAULT_BATTLE_VOICES = [
   '2I36mEahS1u7ZnTKUoaB', // Lao Dao — Beijing anchor male
   'WkcRFJo38X9XEP8kGExm', // Vincent — brisk, mature male
-  'hZTuv9Zqrq4yHYrEmF1r', // Adam Li — deep, calm male
 ];
 
 // Parse CLI args
