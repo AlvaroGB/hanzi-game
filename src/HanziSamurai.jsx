@@ -1174,6 +1174,33 @@ export default function HanziSamurai() {
     return () => window.removeEventListener('keydown', handleArrowKey);
   }, [vocabDetail, gameState]);
 
+  useEffect(() => {
+    const handleStudySpacebar = (e) => {
+      if (e.code !== 'Space') return;
+      if (gameState !== 'study') return;
+      if (studyFlipped || studyTransitioning || studyDrillIntro || studySessionPlan || studyNewWordIntro) return;
+
+      const target = e.target;
+      const tagName = target?.tagName?.toLowerCase?.();
+      if (
+        target?.isContentEditable ||
+        tagName === 'input' ||
+        tagName === 'textarea' ||
+        tagName === 'select' ||
+        tagName === 'button'
+      ) {
+        return;
+      }
+
+      e.preventDefault();
+      setStudyResponseMs(studyCardStartRef.current > 0 ? Date.now() - studyCardStartRef.current : null);
+      setStudyFlipped(true);
+    };
+
+    window.addEventListener('keydown', handleStudySpacebar);
+    return () => window.removeEventListener('keydown', handleStudySpacebar);
+  }, [gameState, studyFlipped, studyTransitioning, studyDrillIntro, studySessionPlan, studyNewWordIntro]);
+
   // ============================================================
   // MOBILE DETECTION & RESPONSIVE SIZING
   // ============================================================
@@ -4945,16 +4972,19 @@ export default function HanziSamurai() {
     const hskBadgeClass = { 1: 'bg-emerald-700 text-emerald-100', 2: 'bg-sky-700 text-sky-100', 3: 'bg-violet-700 text-violet-100' };
 
     // ── Front badge row (shared across modes) — solid pills for legibility ──
+    const badgeBaseClass = 'inline-flex items-center justify-center min-h-[28px] md:min-h-[30px] px-3 md:px-3.5 py-1 rounded-full text-[11px] md:text-xs lg:text-sm font-semibold tracking-[0.14em] leading-none shadow-sm border';
     const frontBadges = (
-      <div className="absolute top-3 lg:top-4 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] md:w-[calc(100%-2.5rem)] flex flex-wrap items-center justify-center gap-1.5 md:gap-2 pointer-events-none">
-        <span className={`text-[9px] md:text-[10px] lg:text-xs px-1.5 py-0.5 rounded-full font-bold tracking-wider leading-none shadow-sm ${hskBadgeClass[currentVocab?.hsk] || 'bg-stone-800 text-stone-400'}`} style={{ fontFamily: "'Cinzel', serif" }}>
-          {enrichment.hskLabel}
-        </span>
-        {enrichment.typeStyle && (
-          <span className={`text-[9px] md:text-[10px] lg:text-xs px-1.5 py-0.5 rounded-full font-medium leading-none shadow-sm ${enrichment.typeStyle.bg}`}>
-            {enrichment.typeStyle.label}
+      <div className="absolute top-3 lg:top-4 left-1/2 -translate-x-1/2 max-w-[calc(100%-1.5rem)] md:max-w-[calc(100%-2rem)]">
+        <div className="flex flex-wrap items-center justify-center gap-2 rounded-full bg-stone-950/55 border border-stone-700/40 px-2.5 py-2 backdrop-blur-sm pointer-events-none">
+          <span className={`${badgeBaseClass} ${hskBadgeClass[currentVocab?.hsk] || 'bg-stone-800 text-stone-300 border-stone-600/60'}`} style={{ fontFamily: "'Cinzel', serif" }}>
+            {enrichment.hskLabel}
           </span>
-        )}
+          {enrichment.typeStyle && (
+            <span className={`${badgeBaseClass} ${enrichment.typeStyle.bg}`} style={{ fontFamily: "'Cinzel', serif" }}>
+              {enrichment.typeStyle.label}
+            </span>
+          )}
+        </div>
       </div>
     );
 
@@ -6111,7 +6141,7 @@ export default function HanziSamurai() {
                   {/* Front */}
                   <div className="study-card-front" style={_cardStyle}>
                     {frontContent}
-                    {!studyFlipped && <p className="absolute bottom-4 text-stone-600 tracking-widest uppercase" style={{ fontFamily: "'Cinzel', serif", fontSize: '10px', letterSpacing: '0.18em' }}>Tap to Reveal</p>}
+                    {!studyFlipped && <p className="absolute bottom-4 text-stone-600 tracking-widest uppercase" style={{ fontFamily: "'Cinzel', serif", fontSize: '10px', letterSpacing: '0.18em' }}>Tap or Press Space</p>}
                   </div>
                   {/* Back */}
                   <div className="study-card-back" style={_cardStyle}>
