@@ -1,10 +1,21 @@
 {
   "en": {},
   "spanish": {
+    "(click to collapse)": "(toca para ocultar)",
+    "Focus: {a} · {b}": "Prioridades de hoy: {a} y {b}",
     "English": "Inglés",
     "Fully Mastered": "Dominado",
+    "Sound Effects": "Efectos",
+    "Smart Study": "Sesión Inteligente",
+    "Tap Smart Train and go — the app guides you from there.": "Toca Sesión Inteligente y sigue: la app te guía desde ahí.",
     "Your training awaits": "La prueba diaria te espera",
     "汉字侠 builds memory that lasts.": "汉字侠 te hace retener lo aprendido.",
-    "You're in!": "¡Ya estás dentro!"
+    "You're in!": "¡Ya estás dentro!",
+    "{count} cards done": "{count} tarjetas estudiadas",
+    "{count} character in your vocab": "{count} hanzi en tu vocabulario",
+    "{count} characters in your vocab": "{count} hanzi en tu vocabulario",
+    "{count} words unseen by most students — introduce in upcoming lessons": "{count} palabras no vistas por la mayoría del alumnado; introdúcelas en próximas clases",
+    "{count} overdue words — retention at risk without review": "{count} palabras pendientes; sin repaso, podrías olvidarlas",
+    "{count}mo ago": "hace {count} meses"
   }
 }
