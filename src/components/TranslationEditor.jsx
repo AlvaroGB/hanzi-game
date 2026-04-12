@@ -8,11 +8,77 @@ import {
   subscribeToUIStringOverrides,
 } from '../utils/i18n.js';
 
+const SOURCE_FILE_PICKER_ID = 'hanzi-ui-source-overrides';
+const FILE_HANDLE_DB_NAME = 'hanzi-editor-file-handles';
+const FILE_HANDLE_STORE_NAME = 'handles';
+const FILE_HANDLE_KEY = 'ui-source-overrides';
+
+async function openHandleDb() {
+  if (typeof window === 'undefined' || !('indexedDB' in window)) return null;
+  return new Promise((resolve, reject) => {
+    const request = window.indexedDB.open(FILE_HANDLE_DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      request.result.createObjectStore(FILE_HANDLE_STORE_NAME);
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('Could not open IndexedDB'));
+  });
+}
+
+async function getStoredSourceFileHandle() {
+  const db = await openHandleDb();
+  if (!db) return null;
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(FILE_HANDLE_STORE_NAME, 'readonly');
+    const store = tx.objectStore(FILE_HANDLE_STORE_NAME);
+    const request = store.get(FILE_HANDLE_KEY);
+    request.onsuccess = () => resolve(request.result || null);
+    request.onerror = () => reject(request.error || new Error('Could not read stored file handle'));
+  });
+}
+
+async function setStoredSourceFileHandle(handle) {
+  const db = await openHandleDb();
+  if (!db) return;
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(FILE_HANDLE_STORE_NAME, 'readwrite');
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error || new Error('Could not store file handle'));
+    tx.objectStore(FILE_HANDLE_STORE_NAME).put(handle, FILE_HANDLE_KEY);
+  });
+}
+
+async function clearStoredSourceFileHandle() {
+  const db = await openHandleDb();
+  if (!db) return;
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(FILE_HANDLE_STORE_NAME, 'readwrite');
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error || new Error('Could not clear file handle'));
+    tx.objectStore(FILE_HANDLE_STORE_NAME).delete(FILE_HANDLE_KEY);
+  });
+}
+
+async function ensureWritePermission(handle) {
+  if (!handle) return false;
+  if (typeof handle.queryPermission === 'function') {
+    const current = await handle.queryPermission({ mode: 'readwrite' });
+    if (current === 'granted') return true;
+  }
+  if (typeof handle.requestPermission === 'function') {
+    const next = await handle.requestPermission({ mode: 'readwrite' });
+    return next === 'granted';
+  }
+  return true;
+}
+
 export default function TranslationEditor({ isOpen, onClose, initialLanguage = 'en', onChange }) {
   const [activeLanguage, setActiveLanguage] = useState(initialLanguage);
   const [search, setSearch] = useState('');
   const [draftOverrides, setDraftOverrides] = useState(() => getUIStringOverrides());
   const [saveState, setSaveState] = useState('saved');
+  const [appSaveState, setAppSaveState] = useState('idle');
+  const [sourceFileLinked, setSourceFileLinked] = useState(false);
   const saveTimerRef = useRef(null);
 
   useEffect(() => {
@@ -32,6 +98,18 @@ export default function TranslationEditor({ isOpen, onClose, initialLanguage = '
 
   useEffect(() => () => {
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    getStoredSourceFileHandle()
+      .then((handle) => {
+        if (!cancelled) setSourceFileLinked(Boolean(handle));
+      })
+      .catch(() => {
+        if (!cancelled) setSourceFileLinked(false);
+      });
+    return () => { cancelled = true; };
   }, []);
 
   const entries = useMemo(() => {
@@ -114,6 +192,69 @@ export default function TranslationEditor({ isOpen, onClose, initialLanguage = '
     }
   };
 
+  const flushLocalDraft = () => {
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    setUIStringOverrides(draftOverrides);
+    setSaveState('saved');
+    onChange?.();
+  };
+
+  const pickSourceFileHandle = async () => {
+    if (typeof window === 'undefined' || typeof window.showOpenFilePicker !== 'function') {
+      throw new Error('This browser cannot write to source files directly.');
+    }
+    const [handle] = await window.showOpenFilePicker({
+      id: SOURCE_FILE_PICKER_ID,
+      multiple: false,
+      types: [{ description: 'JSON', accept: { 'application/json': ['.json'] } }],
+    });
+    if (!handle) throw new Error('No source file selected.');
+    await setStoredSourceFileHandle(handle);
+    setSourceFileLinked(true);
+    return handle;
+  };
+
+  const handleSaveToApp = async () => {
+    try {
+      flushLocalDraft();
+      setAppSaveState('saving');
+      let handle = await getStoredSourceFileHandle();
+      if (!handle) handle = await pickSourceFileHandle();
+      if (!(await ensureWritePermission(handle))) {
+        throw new Error('Source file access was not granted.');
+      }
+      let currentSource = { en: {}, spanish: {} };
+      try {
+        const existing = JSON.parse(await (await handle.getFile()).text());
+        currentSource = {
+          en: typeof existing?.en === 'object' && existing.en ? existing.en : {},
+          spanish: typeof existing?.spanish === 'object' && existing.spanish ? existing.spanish : {},
+        };
+      } catch {}
+      const nextSource = {
+        en: { ...currentSource.en, ...(draftOverrides.en || {}) },
+        spanish: { ...currentSource.spanish, ...(draftOverrides.spanish || {}) },
+      };
+      const writable = await handle.createWritable();
+      await writable.write(`${JSON.stringify(nextSource, null, 2)}\n`);
+      await writable.close();
+      setAppSaveState('saved');
+      window.setTimeout(() => setAppSaveState('idle'), 1800);
+    } catch (error) {
+      if (error?.name === 'AbortError') return;
+      if (error?.name === 'NotAllowedError') {
+        await clearStoredSourceFileHandle().catch(() => {});
+        setSourceFileLinked(false);
+      }
+      setAppSaveState('error');
+      window.setTimeout(() => setAppSaveState('idle'), 2200);
+      window.alert(error?.message || 'Could not save to app source.');
+    }
+  };
+
   if (!isOpen) return null;
 
   return (
@@ -130,7 +271,9 @@ export default function TranslationEditor({ isOpen, onClose, initialLanguage = '
         <div className="flex items-center justify-between px-4 py-3 border-b" style={{ borderColor: 'rgba(212,196,160,0.10)' }}>
           <div>
             <h2 className="text-sm font-bold uppercase tracking-[0.22em]" style={{ color: '#f0e6d3' }}>Text Editor</h2>
-            <p className="text-[11px]" style={{ color: 'rgba(212,196,160,0.55)' }}>Local-only copy overrides for internal use</p>
+            <p className="text-[11px]" style={{ color: 'rgba(212,196,160,0.55)' }}>
+              Local draft edits, plus a developer-only save into the app source file
+            </p>
           </div>
           <div className="flex items-center gap-2">
             <span className="text-[11px] uppercase tracking-[0.16em]" style={{ color: saveState === 'saving' ? '#fbbf24' : '#7dd3fc' }}>
@@ -169,6 +312,23 @@ export default function TranslationEditor({ isOpen, onClose, initialLanguage = '
           <button onClick={handleImportJson} className="px-3 py-2 rounded-lg text-xs font-semibold" style={{ background: 'rgba(255,255,255,0.05)', color: '#d4c4a0', border: '1px solid rgba(212,196,160,0.12)' }}>
             Import JSON
           </button>
+          <button
+            onClick={handleSaveToApp}
+            className="px-3 py-2 rounded-lg text-xs font-semibold transition-all"
+            style={{
+              background: appSaveState === 'saving' ? 'rgba(125,211,252,0.12)' : 'rgba(134,239,172,0.12)',
+              color: appSaveState === 'error' ? '#fca5a5' : '#dcfce7',
+              border: `1px solid ${appSaveState === 'error' ? 'rgba(248,113,113,0.24)' : 'rgba(134,239,172,0.24)'}`,
+            }}
+          >
+            {appSaveState === 'saving'
+              ? 'Saving to app…'
+              : appSaveState === 'saved'
+                ? 'Saved to app'
+                : sourceFileLinked
+                  ? 'Save to app'
+                  : 'Link source + save'}
+          </button>
           <button onClick={handleResetLanguage} className="px-3 py-2 rounded-lg text-xs font-semibold" style={{ background: 'rgba(248,113,113,0.08)', color: '#fca5a5', border: '1px solid rgba(248,113,113,0.18)' }}>
             Reset {activeLanguage === 'spanish' ? 'Spanish' : 'English'}
           </button>
@@ -177,6 +337,8 @@ export default function TranslationEditor({ isOpen, onClose, initialLanguage = '
         <div className="h-[calc(100%-118px)] overflow-y-auto px-4 py-3">
           <div className="mb-3 text-[11px]" style={{ color: 'rgba(212,196,160,0.55)' }}>
             {entries.length} strings
+            {' · '}
+            {sourceFileLinked ? 'source file linked' : 'source file not linked yet'}
           </div>
           <div className="space-y-2">
             {entries.map((entry) => (

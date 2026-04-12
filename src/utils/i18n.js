@@ -1,3 +1,5 @@
+import sourceUIStringOverrides from '../ui-string-overrides.source.json';
+
 export const UI_LANGUAGE_OPTIONS = [
   { code: 'en', label: 'English' },
   { code: 'spanish', label: 'Español' },
@@ -5,6 +7,10 @@ export const UI_LANGUAGE_OPTIONS = [
 
 const UI_STRING_OVERRIDES_STORAGE_KEY = 'hanzi_ui_string_overrides_v1';
 const I18N_OVERRIDES_EVENT = 'hanzi-i18n-overrides-changed';
+const SOURCE_UI_STRING_OVERRIDES = {
+  en: typeof sourceUIStringOverrides?.en === 'object' && sourceUIStringOverrides.en ? sourceUIStringOverrides.en : {},
+  spanish: typeof sourceUIStringOverrides?.spanish === 'object' && sourceUIStringOverrides.spanish ? sourceUIStringOverrides.spanish : {},
+};
 
 const UI_STRINGS = {
   spanish: {
@@ -487,12 +493,15 @@ const UI_STRINGS = {
 
 const normalizeLanguage = (lang = 'en') => (lang === 'spanish' ? 'spanish' : 'en');
 const ALL_UI_STRING_KEYS = Array.from(new Set(
-  Object.values(UI_STRINGS).flatMap((entries) => Object.keys(entries || {}))
+  [
+    ...Object.values(UI_STRINGS).flatMap((entries) => Object.keys(entries || {})),
+    ...Object.values(SOURCE_UI_STRING_OVERRIDES).flatMap((entries) => Object.keys(entries || {})),
+  ]
 )).sort((a, b) => a.localeCompare(b));
 
 const getDefaultValueForKey = (lang, key) => {
-  if (lang === 'en') return key;
-  return UI_STRINGS[lang]?.[key] ?? '';
+  if (lang === 'en') return SOURCE_UI_STRING_OVERRIDES.en?.[key] ?? key;
+  return SOURCE_UI_STRING_OVERRIDES[lang]?.[key] ?? UI_STRINGS[lang]?.[key] ?? '';
 };
 
 const readOverridesFromStorage = () => {
@@ -566,7 +575,12 @@ export function resetUIStringOverrides(lang = null) {
 
 export function getEditableUIStrings(lang = 'en') {
   const normalized = normalizeLanguage(lang);
-  const baseKeys = normalized === 'en' ? ALL_UI_STRING_KEYS : Object.keys(UI_STRINGS[normalized] || {});
+  const baseKeys = normalized === 'en'
+    ? ALL_UI_STRING_KEYS
+    : Array.from(new Set([
+      ...Object.keys(UI_STRINGS[normalized] || {}),
+      ...Object.keys(SOURCE_UI_STRING_OVERRIDES[normalized] || {}),
+    ]));
   const overrideStrings = UI_STRING_OVERRIDES[normalized] || {};
   const keys = Array.from(new Set([
     ...baseKeys,
@@ -589,7 +603,10 @@ export function subscribeToUIStringOverrides(listener) {
 
 export function t(lang, key, vars = {}) {
   const normalized = normalizeLanguage(lang);
-  const template = UI_STRING_OVERRIDES[normalized]?.[key] || UI_STRINGS[normalized]?.[key] || key;
+  const template = UI_STRING_OVERRIDES[normalized]?.[key]
+    || SOURCE_UI_STRING_OVERRIDES[normalized]?.[key]
+    || UI_STRINGS[normalized]?.[key]
+    || key;
   return template.replace(/\{(\w+)\}/g, (_, name) => String(vars[name] ?? `{${name}}`));
 }
 
