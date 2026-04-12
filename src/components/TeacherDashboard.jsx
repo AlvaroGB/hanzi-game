@@ -86,6 +86,21 @@ export default function TeacherDashboard({ user, onBack, uiLanguage = 'en' }) {
   const [updatingHsk, setUpdatingHsk] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState(null);
   const isDemoData = students.length > 0 && students[0].isDemo;
+  const theme = {
+    bg: '#0b0906',
+    panelBg: 'linear-gradient(160deg, rgba(29, 21, 12, 0.96) 0%, rgba(15, 11, 7, 0.98) 100%)',
+    panelBorder: 'rgba(214, 171, 86, 0.26)',
+    title: '#f1cf7a',
+    body: '#eadfc4',
+    muted: '#c5b088',
+    subtle: '#a4885f',
+    faint: '#8b6d45',
+    accent: '#d7a94e',
+    hover: 'rgba(214, 171, 86, 0.08)',
+    panelShadow: '0 18px 40px rgba(0, 0, 0, 0.34)',
+    bodyFont: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+    displayFont: '"Cinzel", serif',
+  };
 
   // Compute class-level HSK readiness
   const classReadiness = useMemo(
@@ -277,38 +292,41 @@ export default function TeacherDashboard({ user, onBack, uiLanguage = 'en' }) {
 
   // ── Styles ────────────────────────────────────────────────────────────────
   const panel = {
-    background: 'linear-gradient(160deg, #1a1208 0%, #0e0a06 100%)',
-    border: '1px solid rgba(200,160,80,0.18)',
-    borderRadius: 14,
-    padding: '16px 18px',
-    marginBottom: 14,
+    background: theme.panelBg,
+    border: `1px solid ${theme.panelBorder}`,
+    borderRadius: 18,
+    padding: '22px 24px',
+    marginBottom: 18,
+    boxShadow: theme.panelShadow,
   };
 
   return (
     <div style={{
       position: 'fixed',
       inset: 0,
-      background: '#0e0905',
-      color: '#d4c4a0',
-      fontFamily: "'Cinzel', serif",
+      background: theme.bg,
+      color: theme.body,
+      fontFamily: theme.bodyFont,
       padding: 'clamp(16px, 3vw, 40px) clamp(16px, 4vw, 48px)',
       paddingBottom: 80,
       boxSizing: 'border-box',
       overflowY: 'auto',
       zIndex: 50,
     }}>
+      <div style={{ maxWidth: 1480, margin: '0 auto' }}>
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 28 }}>
         <button
           onClick={onBack}
-          style={{ background: 'none', border: 'none', color: '#7a6a52', cursor: 'pointer', fontSize: 22, padding: 0, lineHeight: 1 }}
+          aria-label={tt('Back')}
+          style={{ background: 'none', border: 'none', color: theme.muted, cursor: 'pointer', fontSize: 22, padding: 0, lineHeight: 1 }}
         >←</button>
         <div>
-          <h1 style={{ margin: 0, fontSize: 'clamp(18px, 3vw, 26px)', color: '#e8c868', letterSpacing: '0.06em' }}>
+          <h1 style={{ margin: 0, fontSize: 'clamp(24px, 3vw, 34px)', color: theme.title, letterSpacing: '0.04em', fontFamily: theme.displayFont }}>
             {tt('Teacher Dashboard')}
           </h1>
           {classDoc && (
-            <p style={{ margin: '2px 0 0', fontSize: 12, color: '#7a6a52' }}>
+            <p style={{ margin: '6px 0 0', fontSize: 14, color: theme.muted }}>
               {classDoc.name}{classes.length > 1 ? ` (${activeClassIdx + 1}/${classes.length})` : ''}
             </p>
           )}
@@ -321,7 +339,8 @@ export default function TeacherDashboard({ user, onBack, uiLanguage = 'en' }) {
           {classes.length > 1 && (
             <button
               onClick={() => setActiveClassIdx(i => (i - 1 + classes.length) % classes.length)}
-              style={{ background: 'none', border: 'none', color: '#7a6a52', cursor: 'pointer', fontSize: 16, padding: '4px 2px' }}
+              aria-label={tt('Previous class')}
+              style={{ background: 'none', border: 'none', color: theme.muted, cursor: 'pointer', fontSize: 16, padding: '4px 2px' }}
             >‹</button>
           )}
           {classes.map((c, i) => (
@@ -329,26 +348,27 @@ export default function TeacherDashboard({ user, onBack, uiLanguage = 'en' }) {
               key={c.id}
               onClick={() => setActiveClassIdx(i)}
               style={{
-                padding: '6px 14px', borderRadius: 8, fontSize: 12,
+                padding: '8px 15px', borderRadius: 10, fontSize: 13,
                 background: i === activeClassIdx ? 'rgba(200,160,80,0.2)' : 'rgba(200,160,80,0.05)',
                 border: `1px solid ${i === activeClassIdx ? 'rgba(200,160,80,0.5)' : 'rgba(200,160,80,0.15)'}`,
-                color: i === activeClassIdx ? '#e8c868' : '#6a5a42',
-                cursor: 'pointer', fontFamily: "'Cinzel', serif", transition: 'all 0.15s',
+                color: i === activeClassIdx ? theme.title : theme.muted,
+                cursor: 'pointer', fontFamily: theme.displayFont, transition: 'background-color 0.15s, border-color 0.15s, color 0.15s',
               }}
             >{c.name || `${tt('Class')} ${i + 1}`}</button>
           ))}
           {classes.length > 1 && (
             <button
               onClick={() => setActiveClassIdx(i => (i + 1) % classes.length)}
-              style={{ background: 'none', border: 'none', color: '#7a6a52', cursor: 'pointer', fontSize: 16, padding: '4px 2px' }}
+              aria-label={tt('Next class')}
+              style={{ background: 'none', border: 'none', color: theme.muted, cursor: 'pointer', fontSize: 16, padding: '4px 2px' }}
             >›</button>
           )}
           <button
             onClick={() => { setCreating(false); setCreateError(null); setClassName(''); setActiveClassIdx(-1); }}
             style={{
-              padding: '6px 12px', borderRadius: 8, fontSize: 11,
+              padding: '7px 12px', borderRadius: 10, fontSize: 12,
               background: 'rgba(200,160,80,0.05)', border: '1px dashed rgba(200,160,80,0.2)',
-              color: '#7a6a52', cursor: 'pointer', fontFamily: "'Cinzel', serif",
+              color: theme.muted, cursor: 'pointer', fontFamily: theme.displayFont,
               marginLeft: 4,
             }}
           >+ {tt('New')}</button>
@@ -356,17 +376,17 @@ export default function TeacherDashboard({ user, onBack, uiLanguage = 'en' }) {
       )}
 
       {loading ? (
-        <div style={{ textAlign: 'center', color: '#7a6a52', paddingTop: 60 }}>
+        <div style={{ textAlign: 'center', color: theme.muted, paddingTop: 60 }}>
           <div style={{ fontSize: 28, marginBottom: 12 }}>⟳</div>
-          <p style={{ fontSize: 14 }}>{tt('Loading class data…')}</p>
+          <p style={{ fontSize: 15 }}>{tt('Loading class data…')}</p>
         </div>
       ) : !classDoc ? (
         /* ── Create Class ── */
         <div style={{ ...panel, maxWidth: 420 }}>
-          <h2 style={{ margin: '0 0 12px', fontSize: 16, color: '#e8c868' }}>
+          <h2 style={{ margin: '0 0 12px', fontSize: 20, color: theme.title, fontFamily: theme.displayFont }}>
             {classes.length > 0 ? tt('Create Another Class') : tt('Create Your Class')}
           </h2>
-          <p style={{ margin: '0 0 16px', fontSize: 13, color: '#9a8a6a', lineHeight: 1.5 }}>
+          <p style={{ margin: '0 0 16px', fontSize: 15, color: theme.muted, lineHeight: 1.6 }}>
             {classes.length > 0
               ? tt('Add a new class with its own join code and curriculum settings.')
               : tt("You don't have a class yet. Create one to get a join code for your students.")}
@@ -374,12 +394,13 @@ export default function TeacherDashboard({ user, onBack, uiLanguage = 'en' }) {
           <input
             value={className}
             onChange={e => setClassName(e.target.value)}
+            aria-label={tt('Class name')}
             placeholder={tt('Class name')}
             style={{
               width: '100%', boxSizing: 'border-box',
               background: '#1a1208', border: '1px solid rgba(200,160,80,0.25)',
-              borderRadius: 8, padding: '10px 12px', color: '#d4c4a0',
-              fontSize: 14, fontFamily: "'Cinzel', serif",
+              borderRadius: 10, padding: '12px 14px', color: theme.body,
+              fontSize: 15, fontFamily: theme.bodyFont,
               outline: 'none', marginBottom: 12,
             }}
           />
@@ -389,11 +410,11 @@ export default function TeacherDashboard({ user, onBack, uiLanguage = 'en' }) {
             style={{
               background: 'linear-gradient(135deg, #3a2a0a, #2a1a06)',
               border: '1px solid rgba(200,160,80,0.4)',
-              borderRadius: 10, color: '#e8c868',
-              fontSize: 14, padding: '10px 24px',
+              borderRadius: 10, color: theme.title,
+              fontSize: 15, padding: '11px 24px',
               cursor: creating ? 'default' : 'pointer',
               opacity: creating ? 0.6 : 1,
-              fontFamily: "'Cinzel', serif",
+              fontFamily: theme.displayFont,
             }}
           >{creating ? tt('Creating…') : tt('Create Class')}</button>
           {createError && (
@@ -408,10 +429,10 @@ export default function TeacherDashboard({ user, onBack, uiLanguage = 'en' }) {
           <div style={{ ...panel, display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' }}>
             {/* Join code */}
             <div style={{ flex: '1 1 200px' }}>
-              <div style={{ fontSize: 11, color: '#7a6a52', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 6 }}>{tt('Join Code')}</div>
+              <div style={{ fontSize: 12, color: theme.muted, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 8, fontFamily: theme.displayFont }}>{tt('Join Code')}</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <span style={{
-                  fontSize: 'clamp(22px, 4vw, 32px)', letterSpacing: '0.2em', color: '#e8c868',
+                  fontSize: 'clamp(24px, 4vw, 34px)', letterSpacing: '0.2em', color: theme.title,
                   fontWeight: 700, fontFamily: 'monospace',
                 }}>{classDoc.joinCode}</span>
                 <button
@@ -419,20 +440,20 @@ export default function TeacherDashboard({ user, onBack, uiLanguage = 'en' }) {
                   style={{
                     background: copyToast ? 'rgba(74,222,128,0.15)' : 'rgba(200,160,80,0.1)',
                     border: `1px solid ${copyToast ? 'rgba(74,222,128,0.4)' : 'rgba(200,160,80,0.3)'}`,
-                    borderRadius: 7, color: copyToast ? '#4ade80' : '#c8a050',
-                    fontSize: 12, padding: '6px 12px', cursor: 'pointer',
-                    fontFamily: "'Cinzel', serif", transition: 'all 0.2s',
+                    borderRadius: 8, color: copyToast ? '#4ade80' : theme.accent,
+                    fontSize: 13, padding: '7px 12px', cursor: 'pointer',
+                    fontFamily: theme.displayFont, transition: 'background-color 0.2s, border-color 0.2s, color 0.2s',
                   }}
                 >{copyToast ? `✓ ${tt('Copied')}` : tt('Copy')}</button>
               </div>
-              <p style={{ margin: '6px 0 0', fontSize: 11, color: '#5a4a3a', lineHeight: 1.5 }}>
+              <p style={{ margin: '8px 0 0', fontSize: 13, color: theme.muted, lineHeight: 1.6, maxWidth: 520 }}>
                 {tt('Share this code with students so they can join your class.')}
               </p>
             </div>
 
             {/* HSK curriculum lock */}
             <div style={{ flex: '1 1 240px' }}>
-              <div style={{ fontSize: 11, color: '#7a6a52', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 6 }}>{tt('Curriculum Lock')}</div>
+              <div style={{ fontSize: 12, color: theme.muted, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 8, fontFamily: theme.displayFont }}>{tt('Curriculum Lock')}</div>
               <div style={{ display: 'flex', gap: 6 }}>
                 {[1, 2, 3, 'All'].map(lvl => {
                   const active = lvl === 'All' ? classDoc.hskLevel == null : classDoc.hskLevel === lvl;
@@ -442,13 +463,13 @@ export default function TeacherDashboard({ user, onBack, uiLanguage = 'en' }) {
                       onClick={() => handleHskChange(lvl === 'All' ? null : lvl)}
                       disabled={updatingHsk}
                       style={{
-                        flex: 1, padding: '7px 4px', borderRadius: 7, fontSize: 12,
+                        flex: 1, padding: '9px 6px', borderRadius: 8, fontSize: 13,
                         background: active ? 'rgba(200,160,80,0.2)' : 'rgba(200,160,80,0.05)',
                         border: `1px solid ${active ? 'rgba(200,160,80,0.5)' : 'rgba(200,160,80,0.15)'}`,
-                        color: active ? '#e8c868' : '#6a5a42',
+                        color: active ? theme.title : theme.muted,
                         cursor: updatingHsk ? 'default' : 'pointer',
-                        fontFamily: "'Cinzel', serif",
-                        transition: 'all 0.15s',
+                        fontFamily: theme.displayFont,
+                        transition: 'background-color 0.15s, border-color 0.15s, color 0.15s',
                       }}
                     >{lvl === 'All' ? tt('All') : `HSK ${lvl}`}</button>
                   );
@@ -457,17 +478,17 @@ export default function TeacherDashboard({ user, onBack, uiLanguage = 'en' }) {
                   onClick={handleToggleExtra}
                   disabled={updatingHsk}
                   style={{
-                    flex: 1, padding: '7px 4px', borderRadius: 7, fontSize: 12,
+                    flex: 1, padding: '9px 6px', borderRadius: 8, fontSize: 13,
                     background: (classDoc.includeExtra !== false) ? 'rgba(200,160,80,0.2)' : 'rgba(200,160,80,0.05)',
                     border: `1px solid ${(classDoc.includeExtra !== false) ? 'rgba(200,160,80,0.5)' : 'rgba(200,160,80,0.15)'}`,
-                    color: (classDoc.includeExtra !== false) ? '#e8c868' : '#6a5a42',
+                    color: (classDoc.includeExtra !== false) ? theme.title : theme.muted,
                     cursor: updatingHsk ? 'default' : 'pointer',
-                    fontFamily: "'Cinzel', serif",
-                    transition: 'all 0.15s',
+                    fontFamily: theme.displayFont,
+                    transition: 'background-color 0.15s, border-color 0.15s, color 0.15s',
                   }}
                 >{tt('Extra')}</button>
               </div>
-              <p style={{ margin: '6px 0 0', fontSize: 11, color: '#5a4a3a' }}>
+              <p style={{ margin: '8px 0 0', fontSize: 13, color: theme.muted, lineHeight: 1.6, maxWidth: 620 }}>
                 {tt('Restricts vocabulary shown to students. Extra includes supplementary words.')}
               </p>
             </div>
@@ -476,15 +497,15 @@ export default function TeacherDashboard({ user, onBack, uiLanguage = 'en' }) {
           {/* ── Class HSK Readiness Summary ── */}
           <div style={{ ...panel, display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center' }}>
             <div style={{ flex: '0 0 auto' }}>
-              <div style={{ fontSize: 11, color: '#7a6a52', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 6 }}>
+              <div style={{ fontSize: 12, color: theme.muted, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 8, fontFamily: theme.displayFont }}>
                 {tt('Class Readiness — HSK {level}', { level: classDoc?.hskLevel || 1 })}
               </div>
               <HskReadinessBar readiness={classReadiness} />
             </div>
-            <div style={{ fontSize: 11, color: '#5a4a3a', lineHeight: 1.6 }}>
+            <div style={{ fontSize: 13, color: theme.muted, lineHeight: 1.6 }}>
               <span style={{ color: '#34d399' }}>● {tt('Mastered')}</span>{' · '}
               <span style={{ color: '#f59e0b' }}>● {tt('Fragile')}</span>{' · '}
-              <span style={{ color: '#5a4a3a' }}>● {tt('Unseen')}</span>
+              <span style={{ color: theme.faint }}>● {tt('Unseen')}</span>
             </div>
           </div>
 
@@ -493,7 +514,7 @@ export default function TeacherDashboard({ user, onBack, uiLanguage = 'en' }) {
             <div style={{ ...panel, padding: '12px 16px' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
                 {classInsights.map((ins, i) => (
-                  <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 12, lineHeight: 1.5, color: '#d4c4a0' }}>
+                  <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 14, lineHeight: 1.6, color: theme.body, maxWidth: 1180 }}>
                     <span style={{ color: ins.type === 'positive' ? '#34d399' : ins.type === 'warning' ? '#f59e0b' : '#38bdf8', fontSize: 8, marginTop: 4, flexShrink: 0 }}>●</span>
                     <span>{ins.text}</span>
                   </div>
@@ -506,15 +527,15 @@ export default function TeacherDashboard({ user, onBack, uiLanguage = 'en' }) {
           <div style={panel}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <h2 style={{ margin: 0, fontSize: 15, color: '#e8c868' }}>{tt('Students')}</h2>
-                <span style={{ fontSize: 12, color: '#7a6a52' }}>
+                <h2 style={{ margin: 0, fontSize: 22, color: theme.title, fontFamily: theme.displayFont }}>{tt('Students')}</h2>
+                <span style={{ fontSize: 14, color: theme.muted }}>
                   {isDemoData ? tt('(demo)') : tt('{count} enrolled', { count: students.length })}
                 </span>
                 {isDemoData && (
                   <span style={{
-                    fontSize: 10, padding: '2px 8px', borderRadius: 99,
+                    fontSize: 11, padding: '3px 9px', borderRadius: 99,
                     background: 'rgba(200,160,80,0.08)', border: '1px solid rgba(200,160,80,0.2)',
-                    color: '#9a8a52', letterSpacing: '0.08em', textTransform: 'uppercase',
+                    color: theme.muted, letterSpacing: '0.08em', textTransform: 'uppercase', fontFamily: theme.displayFont,
                   }}>{tt('Demo data')}</span>
                 )}
               </div>
@@ -522,22 +543,23 @@ export default function TeacherDashboard({ user, onBack, uiLanguage = 'en' }) {
                 onClick={handleExportCSV}
                 style={{
                   background: 'rgba(200,160,80,0.08)', border: '1px solid rgba(200,160,80,0.25)',
-                  borderRadius: 8, color: '#c8a050', fontSize: 12, padding: '6px 14px',
-                  cursor: 'pointer', fontFamily: "'Cinzel', serif",
+                  borderRadius: 9, color: theme.accent, fontSize: 13, padding: '8px 14px',
+                  cursor: 'pointer', fontFamily: theme.displayFont,
                 }}
               >⬇ {tt('Export CSV')}</button>
             </div>
 
             {/* Table — scroll on narrow screens */}
             <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14, fontFamily: theme.bodyFont }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid rgba(200,160,80,0.15)' }}>
                     {[tt('Name'), tt('HSK Level'), tt('HSK Readiness'), tt('Weakest Skill'), tt('Study Time'), tt('Last Active')].map(h => (
                       <th key={h} style={{
                         textAlign: 'left', padding: '6px 12px 8px',
-                        color: '#7a6a52', fontWeight: 600, fontSize: 11,
+                        color: theme.muted, fontWeight: 600, fontSize: 12,
                         letterSpacing: '0.08em', textTransform: 'uppercase', whiteSpace: 'nowrap',
+                        fontFamily: theme.displayFont,
                       }}>{h}</th>
                     ))}
                   </tr>
@@ -553,35 +575,35 @@ export default function TeacherDashboard({ user, onBack, uiLanguage = 'en' }) {
                           borderBottom: i < students.length - 1 ? '1px solid rgba(200,160,80,0.06)' : 'none',
                           opacity: s.isDemo ? 0.75 : 1,
                           cursor: 'pointer',
-                          transition: 'background 0.15s',
+                          transition: 'background-color 0.15s',
                         }}
-                        onMouseEnter={e => e.currentTarget.style.background = 'rgba(200,160,80,0.04)'}
+                        onMouseEnter={e => e.currentTarget.style.background = theme.hover}
                         onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                       >
-                        <td style={{ padding: '10px 12px', color: '#d4c4a0' }}>
-                          <div style={{ fontWeight: 600 }}>{s.displayName}</div>
-                          <div style={{ fontSize: 10, color: '#5a4a3a', marginTop: 1 }}>{s.email}</div>
+                        <td style={{ padding: '12px 12px', color: theme.body }}>
+                          <div style={{ fontWeight: 600, fontSize: 15 }}>{s.displayName}</div>
+                          <div style={{ fontSize: 12, color: theme.subtle, marginTop: 3 }}>{s.email}</div>
                         </td>
-                        <td style={{ padding: '10px 12px' }}>
+                        <td style={{ padding: '12px 12px' }}>
                           <span style={{
-                            fontSize: 11, padding: '2px 8px', borderRadius: 99,
+                            fontSize: 12, padding: '3px 9px', borderRadius: 99,
                             background: s.hskLevel === 1 ? 'rgba(16,185,129,0.12)' : s.hskLevel === 2 ? 'rgba(14,165,233,0.12)' : 'rgba(139,92,246,0.12)',
                             color: s.hskLevel === 1 ? '#34d399' : s.hskLevel === 2 ? '#38bdf8' : '#a78bfa',
                             border: `1px solid ${s.hskLevel === 1 ? 'rgba(16,185,129,0.25)' : s.hskLevel === 2 ? 'rgba(14,165,233,0.25)' : 'rgba(139,92,246,0.25)'}`,
                           }}>HSK {s.hskLevel}</span>
                         </td>
-                        <td style={{ padding: '10px 12px' }}>
+                        <td style={{ padding: '12px 12px' }}>
                           <HskReadinessBar readiness={readiness} compact />
                         </td>
-                        <td style={{ padding: '10px 12px' }}>
-                          <span style={{ fontSize: 12, color: '#c8a050' }}>
+                        <td style={{ padding: '12px 12px' }}>
+                          <span style={{ fontSize: 13, color: theme.accent, fontWeight: 600 }}>
                             {getSkillLabel(s.weakestSkill, uiLanguage) || s.weakestSkill}
                           </span>
                         </td>
-                        <td style={{ padding: '10px 12px', color: '#9a8a6a', fontVariantNumeric: 'tabular-nums' }}>
+                        <td style={{ padding: '12px 12px', color: theme.muted, fontVariantNumeric: 'tabular-nums' }}>
                           {s.studyMinutes}m
                         </td>
-                        <td style={{ padding: '10px 12px', color: '#7a6a52', whiteSpace: 'nowrap' }}>
+                        <td style={{ padding: '12px 12px', color: theme.subtle, whiteSpace: 'nowrap' }}>
                           {s.lastActive ? formatRelativeLastActive(s.lastActive, uiLanguage) : tt('Never')}
                         </td>
                       </tr>
@@ -591,8 +613,8 @@ export default function TeacherDashboard({ user, onBack, uiLanguage = 'en' }) {
               </table>
 
               {isDemoData && (
-                <p style={{ margin: '14px 0 0', fontSize: 11, color: '#4a3a2a', textAlign: 'center', lineHeight: 1.5 }}>
-                  {tt('Share your join code')} <strong style={{ color: '#7a6a52' }}>{classDoc.joinCode}</strong> {tt('with students — real data will appear once they enroll.')}
+                <p style={{ margin: '16px 0 0', fontSize: 13, color: theme.subtle, textAlign: 'center', lineHeight: 1.6 }}>
+                  {tt('Share your join code')} <strong style={{ color: theme.title }}>{classDoc.joinCode}</strong> {tt('with students — real data will appear once they enroll.')}
                 </p>
               )}
             </div>
@@ -611,6 +633,7 @@ export default function TeacherDashboard({ user, onBack, uiLanguage = 'en' }) {
           uiLanguage={uiLanguage}
         />
       )}
+      </div>
     </div>
   );
 }
