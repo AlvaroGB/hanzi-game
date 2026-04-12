@@ -21,6 +21,7 @@ import OnboardingFlow from './OnboardingFlow.jsx';
 import TeacherDashboard from './TeacherDashboard.jsx';
 import JoinClass from './JoinClass.jsx';
 import StudentPortal from './StudentPortal.jsx';
+import TranslationEditor from './TranslationEditor.jsx';
 import { t, UI_LANGUAGE_OPTIONS } from '../utils/i18n.js';
 
 const BUILD_HASH = typeof __BUILD_HASH__ !== 'undefined' ? __BUILD_HASH__ : 'dev';
@@ -66,6 +67,7 @@ export default function MainMenu({
   const studiedWords = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
   const [showOnboarding, setShowOnboarding] = useState(() => !localStorage.getItem('hanzi_seen_intro'));
   const [burgerOpen, setBurgerOpen] = useState(false);
+  const [showTranslationEditor, setShowTranslationEditor] = useState(false);
 
   // ── Institutional: role + overlay state ──
   // Prefer prop-based role (localStorage-persisted in HanziSamurai) over Firestore lookup
@@ -74,6 +76,8 @@ export default function MainMenu({
   const [showTeacherDashboard, setShowTeacherDashboard] = useState(false);
   const [showJoinClass, setShowJoinClass] = useState(false);
   const [showStudentPortal, setShowStudentPortal] = useState(false);
+  const canEditCopy = user?.email === 'alvaro.mieres@gmail.com'
+    || (typeof localStorage !== 'undefined' && localStorage.getItem('hanziSamurai_devMode') === '1');
 
   useEffect(() => {
     if (userRoleProp !== undefined) return; // prop takes priority — skip Firestore lookup
@@ -616,29 +620,35 @@ export default function MainMenu({
             onClick={() => setShowExternalLinkConfirm(true)}
             className="transition-all"
             style={{
-              background: 'rgba(200,160,60,0.08)',
-              border: '1px solid rgba(200,160,60,0.60)',
-              borderRadius: 20,
-              color: 'rgba(245,220,160,0.95)',
-              fontSize: '10px',
-              letterSpacing: '0.07em',
+              background: 'linear-gradient(135deg, rgba(224,177,67,0.24) 0%, rgba(172,98,22,0.22) 100%)',
+              border: '1px solid rgba(236,190,82,0.82)',
+              borderRadius: 999,
+              color: '#fff4d6',
+              fontSize: '11px',
+              fontWeight: 700,
+              letterSpacing: '0.08em',
               cursor: 'pointer',
-              padding: '4px 12px',
+              padding: '7px 16px',
               fontFamily: "'Cinzel', serif",
               display: 'flex', alignItems: 'center', gap: 6,
-              transition: 'border-color 0.15s, background 0.15s, color 0.15s',
+              boxShadow: '0 0 22px rgba(224,177,67,0.16), inset 0 1px 0 rgba(255,244,214,0.12)',
+              transition: 'transform 0.15s, border-color 0.15s, background 0.15s, color 0.15s, box-shadow 0.15s',
             }}
             onPointerEnter={e => {
-              e.currentTarget.style.borderColor = 'rgba(230,185,70,0.80)';
-              e.currentTarget.style.background = 'rgba(200,160,60,0.16)';
+              e.currentTarget.style.borderColor = 'rgba(245,206,102,0.96)';
+              e.currentTarget.style.background = 'linear-gradient(135deg, rgba(224,177,67,0.34) 0%, rgba(172,98,22,0.30) 100%)';
               e.currentTarget.style.color = '#fff';
+              e.currentTarget.style.transform = 'translateY(-1px)';
+              e.currentTarget.style.boxShadow = '0 0 28px rgba(224,177,67,0.24), inset 0 1px 0 rgba(255,244,214,0.16)';
             }}
             onPointerLeave={e => {
-              e.currentTarget.style.borderColor = 'rgba(200,160,60,0.60)';
-              e.currentTarget.style.background = 'rgba(200,160,60,0.08)';
-              e.currentTarget.style.color = 'rgba(245,220,160,0.95)';
+              e.currentTarget.style.borderColor = 'rgba(236,190,82,0.82)';
+              e.currentTarget.style.background = 'linear-gradient(135deg, rgba(224,177,67,0.24) 0%, rgba(172,98,22,0.22) 100%)';
+              e.currentTarget.style.color = '#fff4d6';
+              e.currentTarget.style.transform = 'translateY(0)';
+              e.currentTarget.style.boxShadow = '0 0 22px rgba(224,177,67,0.16), inset 0 1px 0 rgba(255,244,214,0.12)';
             }}
-          ><span style={{ fontSize: '12px' }}>☕</span> Support the Developer</button>
+          ><span style={{ fontSize: '13px' }}>☕</span> {tt('Support the Developer')}</button>
 
           <p
             style={{ fontSize: '8px', color: 'rgba(180,145,80,0.65)', letterSpacing: '0.1em', margin: 0, userSelect: 'none', WebkitUserSelect: 'none' }}
@@ -1104,6 +1114,20 @@ export default function MainMenu({
               </div>
             </div>
 
+            {canEditCopy && (
+              <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
+                <label className="text-[10px] lg:text-xs font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>Internal</label>
+                <button
+                  onClick={() => setShowTranslationEditor(true)}
+                  className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold transition-all"
+                  style={{ background: '#17100b', color: '#f0e6d3', border: '1px solid rgba(212,196,160,0.14)' }}
+                >
+                  <span>Text Editor</span>
+                  <span style={{ color: 'rgba(212,196,160,0.45)', fontSize: '10px', letterSpacing: '0.1em', textTransform: 'uppercase' }}>Local only</span>
+                </button>
+              </div>
+            )}
+
             {/* HSK Vocabulary Levels — cumulative: selecting N enables 1..N */}
             <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
               <label className="text-[10px] lg:text-xs font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>{tt('Target Level')}</label>
@@ -1281,6 +1305,14 @@ export default function MainMenu({
             </div>
           </div>
         </div>
+      )}
+
+      {canEditCopy && (
+        <TranslationEditor
+          isOpen={showTranslationEditor}
+          onClose={() => setShowTranslationEditor(false)}
+          initialLanguage={uiLanguage}
+        />
       )}
 
       {/* News / Release Notes modal */}

@@ -398,7 +398,7 @@ export default function SkillRadarHome({
             ) : (
               <>
                 <span style={{ fontSize: '1.15em' }}>⚡</span>{' '}
-                {tt('Study')}
+                {tt('Smart Study')}
                 {focusSkills.length === 2 && (
                   <div style={{ fontSize: 'clamp(11px, 1.1vw, 14px)', color: 'rgba(245,220,160,0.90)', fontWeight: 400, marginTop: 5, letterSpacing: '0.04em', fontFamily: "'Cinzel', serif" }}>
                     {tt('Focus: {a} · {b}', { a: getSkillLabel(focusSkills[0], uiLanguage), b: getSkillLabel(focusSkills[1], uiLanguage) })}
@@ -424,7 +424,7 @@ export default function SkillRadarHome({
             </p>
           )}
 
-          {/* Open Mind Map */}
+          {/* Browse Mind Map */}
           {onBrowseVocab && (
             <button
               onClick={onBrowseVocab}
@@ -454,12 +454,11 @@ export default function SkillRadarHome({
                 e.currentTarget.style.color = 'rgba(245,220,160,0.92)';
               }}
             >
-              {`🧠 ${tt('Open Mind Map')}`}
+              {`🧠 ${tt('Browse Mind Map')}`}
             </button>
           )}
 
-
-          {/* Streak Counter — below Open Mind Map */}
+          {/* Streak Counter — below Browse Mind Map */}
           {streak?.count > 0 && (
             <div style={{ marginTop: 'clamp(8px, 1vw, 14px)', textAlign: 'center' }}>
               <span style={{ fontSize: 'clamp(10px, 1vw, 12px)', color: 'rgba(245,220,160,0.88)', fontFamily: "'Cinzel', serif", fontWeight: 400, letterSpacing: '0.04em' }}>

@@ -299,7 +299,7 @@ describe('selectStudyCardsMulti', () => {
     expect(result.batches).toHaveLength(1);
     expect(result.batches[0].mode).toBe('activeRecall');
     expect(result.cards).toHaveLength(5);
-    expect(result.cards.every(card => card._introOnly)).toBe(true);
+    expect(result.cards.every(card => !card._introOnly)).toBe(true);
   });
 
   it('total cards ≤ studied words × 3 core drills when no drillData', () => {
@@ -321,11 +321,11 @@ describe('selectStudyCardsMulti', () => {
     expect(typeof result.recommendedMode).toBe('string');
   });
 
-  it('unseen vocab is introduced in a dedicated intro-only batch before regular drills', () => {
+  it('unseen vocab is introduced in a dedicated leading batch before regular drills', () => {
     const vocabList = makeVocab(5);
     const srsMap = makeSrsMap(vocabList.slice(0, 2)); // only w0, w1 studied
     const result = selectStudyCardsMulti(vocabList, srsMap, 10);
-    expect(result.batches[0].cards.every(card => card._introOnly)).toBe(true);
+    expect(result.batches[0].cards.every(card => !card._introOnly)).toBe(true);
     const coreNonRecall = (result.batches || [])
       .filter((b, idx) => idx !== 0)
       .flatMap(b => b.cards);

@@ -111,7 +111,7 @@ export default function ContextCard({ card, onResult, uiLanguage = 'en' }) {
             className="text-xs md:text-sm mt-2"
             style={{ color: '#9ca3af', animation: 'fadeIn 0.4s ease-out' }}
           >
-            {getSentenceTranslation(_sentence, uiLanguage)}
+            {getSentenceTranslation(_sentence, uiLanguage, card)}
           </p>
         )}
       </div>

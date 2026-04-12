@@ -135,7 +135,7 @@ export default function WordDiscovery({ srsMap, setSrsMap, onClose, onStartTrain
               {sentences[0].zh}
             </p>
             <p style={{ margin: '5px 0 0', fontSize: 'clamp(11px, 2.8vw, 13px)', color: 'rgba(160,130,80,0.5)', fontStyle: 'italic' }}>
-              {getSentenceTranslation(sentences[0], uiLanguage)}
+              {getSentenceTranslation(sentences[0], uiLanguage, word)}
             </p>
           </div>
         )}

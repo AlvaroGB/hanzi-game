@@ -93,7 +93,7 @@ export default function CollocationCard({ card, onResult, uiLanguage = 'en' }) {
             className="text-xs md:text-sm mt-1"
             style={{ color: '#9ca3af', animation: 'fadeIn 0.4s ease-out' }}
           >
-            {getSentenceTranslation(card._sentence, uiLanguage)}
+            {getSentenceTranslation(card._sentence, uiLanguage, card)}
           </p>
         )}
       </div>

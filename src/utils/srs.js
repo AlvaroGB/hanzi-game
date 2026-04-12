@@ -1014,7 +1014,6 @@ export const selectStudyCardsMulti = (allVocab, srsMap, count = 45, preferredSki
   const now = Date.now();
   const { studied, unseenByHsk } = _getSrsIndex(allVocab, srsMap);
   const extraStudiedCount = studied.filter(v => v.hsk === 0).length;
-  const markIntroOnly = (cards) => cards.map(v => ({ ...v, _introOnly: true }));
 
   // ── Cold start: no words studied yet → seed first session with HSK 1 words ──
   // Priority: hand-picked essential beginner words first, then by character count
@@ -1030,12 +1029,11 @@ export const selectStudyCardsMulti = (allVocab, srsMap, count = 45, preferredSki
       });
     const seed = hsk1.slice(0, Math.min(10, count));
     if (seed.length === 0) return { cards: [], recommendedMode: 'activeRecall', skillBreakdown: { recall: 0, reading: 0, listening: 0 }, batches: [] };
-    const introSeed = markIntroOnly(seed);
     return {
-      cards: introSeed,
-      batches: [{ skill: 'recall', mode: 'activeRecall', cards: introSeed }],
+      cards: seed,
+      batches: [{ skill: 'recall', mode: 'activeRecall', cards: seed }],
       recommendedMode: 'activeRecall',
-      skillBreakdown: { recall: introSeed.length, reading: 0, listening: 0 },
+      skillBreakdown: { recall: seed.length, reading: 0, listening: 0 },
     };
   }
 
@@ -1209,10 +1207,9 @@ export const selectStudyCardsMulti = (allVocab, srsMap, count = 45, preferredSki
       }
     }
     if (newWords.length > 0) {
-      const introWords = markIntroOnly(newWords);
       const introMode = batches[0]?.mode || 'activeRecall';
       const introSkill = batches[0]?.skill || 'recall';
-      batches.unshift({ skill: introSkill, mode: introMode, cards: introWords });
+      batches.unshift({ skill: introSkill, mode: introMode, cards: newWords });
     }
   }
 
