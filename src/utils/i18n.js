@@ -3,6 +3,9 @@ export const UI_LANGUAGE_OPTIONS = [
   { code: 'spanish', label: 'Español' },
 ];
 
+const UI_STRING_OVERRIDES_STORAGE_KEY = 'hanzi_ui_string_overrides_v1';
+const I18N_OVERRIDES_EVENT = 'hanzi-i18n-overrides-changed';
+
 const UI_STRINGS = {
   spanish: {
     'Settings': 'Configuración',
@@ -27,6 +30,7 @@ const UI_STRINGS = {
     "You'll be taken to an external site (ko-fi.com). Your game progress is saved automatically.": 'Vas a salir a un sitio externo (ko-fi.com). Tu progreso se guarda automáticamente.',
     'Stay': 'Quedarme',
     'Continue to Ko-fi': 'Continuar a Ko-fi',
+    'Support the Developer': 'Apoyar al desarrollador',
     'Student Portal': 'Portal del estudiante',
     "You're in!": 'Ya estás dentro',
     'Enter your class code': 'Introduce tu código de clase',
@@ -50,6 +54,7 @@ const UI_STRINGS = {
     'The app hit a snag and needs a quick reset.': 'La app encontró un problema y necesita reiniciarse.',
     'Guide': 'Guía',
     'Study': 'Estudiar',
+    'Smart Study': 'Estudio inteligente',
     'Sentence Builder': 'Constructor de frases',
     'Mind Map': 'Mapa mental',
     'Recall': 'Recordar',
@@ -58,6 +63,23 @@ const UI_STRINGS = {
     'Use': 'Usar',
     'Pronounce': 'Pronunciar',
     'Write': 'Escribir',
+    'Noun': 'Sustantivo',
+    'Verb': 'Verbo',
+    'Adjective': 'Adjetivo',
+    'Adverb': 'Adverbio',
+    'Pronoun': 'Pronombre',
+    'Measure Word': 'Clasificador',
+    'Number': 'Número',
+    'Preposition': 'Preposición',
+    'Localizer': 'Localizador',
+    'Conjunction': 'Conjunción',
+    'Particle': 'Partícula',
+    'Modal Verb': 'Verbo modal',
+    'Interjection': 'Interjección',
+    'Phrase': 'Expresión',
+    'literary': 'literario',
+    'formal': 'formal',
+    'spoken': 'oral',
     'Words studied today': 'Palabras estudiadas hoy',
     'Sessions': 'Sesiones',
     'to study': 'para estudiar',
@@ -72,6 +94,114 @@ const UI_STRINGS = {
     'Tap to reveal': 'Toca para revelar',
     'Tap to continue': 'Toca para continuar',
     'Tap to study': 'Toca para estudiar',
+    'Say it in Chinese:': 'Dilo en chino:',
+    'What does this mean?': '¿Qué significa esto?',
+    'Repeat aloud': 'Repítelo en voz alta',
+    'Say the full sentence, then rate yourself': 'Di la frase completa y luego valórate',
+    'Read the chunk aloud': 'Lee el bloque en voz alta',
+    'Classifier fluency': 'Fluidez con clasificadores',
+    'Classifier:': 'Clasificador:',
+    'What measure word?': '¿Qué clasificador?',
+    'Has {count} hanzi.': 'Tiene {count} hanzi.',
+    'What does this 字 mean?': '¿Qué significa este 字?',
+    'Unlock this word to add it to your study set': 'Desbloquea esta palabra para añadirla a tu set de estudio',
+    'tap to unlock': 'toca para desbloquear',
+    'Cancel': 'Cancelar',
+    'Unlock': 'Desbloquear',
+    'Pattern': 'Patrón',
+    'Examples': 'Ejemplos',
+    'Study {count} more words to unlock': 'Estudia {count} palabras más para desbloquear',
+    'Study this word to unlock': 'Estudia esta palabra para desbloquearla',
+    'All HSK': 'Todos los HSK',
+    'All Types': 'Todos los tipos',
+    'Patterns': 'Patrones',
+    'Particles': 'Partículas',
+    'Prepositions': 'Preposiciones',
+    'Clear': 'Quitar filtros',
+    'No words match your search': 'No hay palabras que coincidan con tu búsqueda',
+    'Study to unlock new words': 'Estudia para desbloquear nuevas palabras',
+    'View mastery details': 'Ver detalle de dominio',
+    'Separable': 'Separables',
+    'Separable verb': 'Verbo separable',
+    'Has alternate form': 'Tiene una forma alternativa',
+    'Variant': 'Variante',
+    'Grammar Tip': 'Consejo gramatical',
+    'Separable Verbs (离合词)': 'Verbos separables (离合词)',
+    'These are verb-object compounds that look like single words but can be split apart in certain grammar patterns. The verb and object separate when other elements need to go between them.': 'Son compuestos de verbo y objeto que parecen una sola palabra, pero pueden separarse en ciertos patrones gramaticales. El verbo y el objeto se separan cuando otros elementos deben ir en medio.',
+    'Common Split Patterns': 'Patrones frecuentes de separación',
+    'Past tense: 吃了饭 (ate), 见了面 (met)': 'Pasado: 吃了饭 (comió), 见了面 (se vieron).',
+    'Experience: 见过面 (have met), 结过婚 (been married)': 'Experiencia: 见过面 (se han visto), 结过婚 (ha estado casado).',
+    "Inability: 睡不着觉 (can't sleep), 帮不了忙 (can't help)": 'Imposibilidad: 睡不着觉 (no puede dormir), 帮不了忙 (no puede ayudar).',
+    'Insert quantity/adjective: 唱一首歌 (sing a song), 生他的气 (angry at him)': 'Inserta cantidad o adjetivo: 唱一首歌 (cantar una canción), 生他的气 (enfadarse con él).',
+    'Key Rule': 'Regla clave',
+    'You cannot put 了 after the whole word. Say 吃了饭, not 吃饭了. The aspect marker goes between the verb and object.': 'No puedes poner 了 después de toda la palabra. Se dice 吃了饭, no 吃饭了. El marcador aspectual va entre el verbo y el objeto.',
+    'Tip: When you see a Separable badge on a word, try making sentences where you split it — this is key to sounding natural in Chinese!': 'Consejo: cuando veas la etiqueta de separable en una palabra, intenta crear frases donde la separes; es clave para sonar natural en chino.',
+    'Word Variants (词语变体)': 'Variantes de palabra (词语变体)',
+    'Chinese words often exist in short and long forms. Both are correct — the short form tends to be more casual and spoken, while the long form is clearer and more common in writing.': 'Las palabras chinas suelen existir en forma corta y larga. Ambas son correctas: la forma corta tiende a ser más coloquial y oral, mientras que la larga es más clara y más común al escribir.',
+    'With object': 'Con objeto',
+    'Without object': 'Sin objeto',
+    'highlighted': 'resaltado',
+    "What's an object?": '¿Qué es un objeto?',
+    'No examples available yet': 'Aún no hay ejemplos disponibles',
+    'Character Breakdown': 'Desglose del carácter',
+    'Separable Verb': 'Verbo separable',
+    'Insert 了/过/modifier between verb and object': 'Inserta 了/过/modificador entre el verbo y el objeto',
+    'Tap for grammar': 'Toca para ver la gramática',
+    'Common Patterns': 'Patrones frecuentes',
+    'Dropping a character': 'Omitir un carácter',
+    'The shorter form is more informal and often used in fast speech.': 'La forma corta es más informal y suele usarse al hablar rápido.',
+    'Adding a complement': 'Añadir un complemento',
+    'The longer form adds a result complement emphasizing completion.': 'La forma larga añade un complemento resultativo que enfatiza la culminación.',
+    'Formal ↔ casual register': 'Registro formal ↔ coloquial',
+    'Shortened forms are intimate or colloquial; full forms are neutral.': 'Las formas abreviadas son íntimas o coloquiales; las completas son neutras.',
+    "What's NOT a variant": 'Qué NO es una variante',
+    "Adding 子/儿/们 usually changes the word's meaning or register, so these are tracked as separate entries rather than variants.": 'Añadir 子/儿/们 suele cambiar el significado o el registro, así que se tratan como entradas separadas y no como variantes.',
+    'Tip: Both forms appear as separate study cards. Learning to recognize and use both makes you sound natural — short forms in conversation, long forms in writing.': 'Consejo: ambas formas aparecen como tarjetas separadas. Aprender a reconocerlas y usarlas te hace sonar natural: formas cortas al hablar, formas largas al escribir.',
+    'Seasons': 'Estaciones',
+    'Weather': 'Tiempo',
+    'Nature': 'Naturaleza',
+    'Animals': 'Animales',
+    'Family': 'Familia',
+    'People': 'Personas',
+    'Body': 'Cuerpo',
+    'Health': 'Salud',
+    'Emotions': 'Emociones',
+    'Colors': 'Colores',
+    'Numbers': 'Números',
+    'Time': 'Tiempo',
+    'Calendar': 'Calendario',
+    'Food': 'Comida',
+    'Drinks': 'Bebidas',
+    'School': 'Escuela',
+    'Transport': 'Transporte',
+    'Directions': 'Direcciones',
+    'Places': 'Lugares',
+    'Home': 'Hogar',
+    'Jobs': 'Trabajo',
+    'Sports': 'Deportes',
+    'Clothing': 'Ropa',
+    'Tech': 'Tecnología',
+    'Money': 'Dinero',
+    'Communication': 'Comunicación',
+    'Entertainment': 'Entretenimiento',
+    'Geography': 'Geografía',
+    'Travel': 'Viajes',
+    'Work': 'Trabajo',
+    'Society': 'Sociedad',
+    'Science': 'Ciencia',
+    'Daily': 'Diario',
+    'Social': 'Social',
+    'Thinking': 'Pensamiento',
+    'Movement': 'Movimiento',
+    'Descriptions': 'Descripciones',
+    'Evaluation': 'Evaluación',
+    'Change': 'Cambio',
+    'Quantity': 'Cantidad',
+    'Reading': 'Lectura',
+    'Relationships': 'Relaciones',
+    'Competition': 'Competición',
+    'Life': 'Vida',
+    'Ability': 'Capacidad',
     'Which one means "{meaning}"?': '¿Cuál significa "{meaning}"?',
     'different char': 'carácter distinto',
     '← correct': '← correcto',
@@ -104,7 +234,7 @@ const UI_STRINGS = {
     "Today's goal reached": 'Meta de hoy alcanzada',
     'Your training awaits': 'Tu estudio te espera',
     'Focus: {a} · {b}': 'Enfoque: {a} · {b}',
-    'Open Mind Map': 'Abrir mapa mental',
+    'Browse Mind Map': 'Explorar mapa mental',
     'Study Complete!': 'Sesión completada',
     'Review Complete!': 'Repaso completado',
     'Next Stage →': 'Siguiente etapa →',
@@ -279,9 +409,9 @@ const UI_STRINGS = {
     'Unsorted': 'Sin ordenar',
     'Best ↓': 'Mejor ↓',
     'Weak ↓': 'Débil ↓',
-    'All': 'Todo',
-    'Unlocked filter': 'Desbloqueadas',
-    'Locked filter': 'Bloqueadas',
+    'See all': 'Ver todo',
+    'See unlocked': 'Ver desbloqueadas',
+    'See locked': 'Ver bloqueadas',
     'Clear': 'Limpiar',
     'Showing all words': 'Mostrando todas las palabras',
     'Showing unlocked only': 'Mostrando solo las desbloqueadas',
@@ -355,9 +485,111 @@ const UI_STRINGS = {
   },
 };
 
+const normalizeLanguage = (lang = 'en') => (lang === 'spanish' ? 'spanish' : 'en');
+const ALL_UI_STRING_KEYS = Array.from(new Set(
+  Object.values(UI_STRINGS).flatMap((entries) => Object.keys(entries || {}))
+)).sort((a, b) => a.localeCompare(b));
+
+const getDefaultValueForKey = (lang, key) => {
+  if (lang === 'en') return key;
+  return UI_STRINGS[lang]?.[key] ?? '';
+};
+
+const readOverridesFromStorage = () => {
+  if (typeof window === 'undefined') return { en: {}, spanish: {} };
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(UI_STRING_OVERRIDES_STORAGE_KEY) || '{}');
+    return {
+      en: typeof parsed.en === 'object' && parsed.en ? parsed.en : {},
+      spanish: typeof parsed.spanish === 'object' && parsed.spanish ? parsed.spanish : {},
+    };
+  } catch {
+    return { en: {}, spanish: {} };
+  }
+};
+
+let UI_STRING_OVERRIDES = readOverridesFromStorage();
+
+const emitOverridesChanged = () => {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent(I18N_OVERRIDES_EVENT, {
+    detail: {
+      overrides: UI_STRING_OVERRIDES,
+      updatedAt: Date.now(),
+    },
+  }));
+};
+
+const persistOverrides = () => {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(UI_STRING_OVERRIDES_STORAGE_KEY, JSON.stringify(UI_STRING_OVERRIDES));
+  } catch {}
+  emitOverridesChanged();
+};
+
+export function getUIStringOverrides() {
+  return {
+    en: { ...(UI_STRING_OVERRIDES.en || {}) },
+    spanish: { ...(UI_STRING_OVERRIDES.spanish || {}) },
+  };
+}
+
+export function setUIStringOverrides(nextOverrides) {
+  UI_STRING_OVERRIDES = {
+    en: typeof nextOverrides?.en === 'object' && nextOverrides.en ? { ...nextOverrides.en } : {},
+    spanish: typeof nextOverrides?.spanish === 'object' && nextOverrides.spanish ? { ...nextOverrides.spanish } : {},
+  };
+  persistOverrides();
+}
+
+export function updateUIStringOverride(lang, key, value) {
+  const normalized = normalizeLanguage(lang);
+  const nextOverrides = getUIStringOverrides();
+  const baseValue = getDefaultValueForKey(normalized, key);
+  const normalizedValue = typeof value === 'string' ? value : String(value ?? '');
+  if (!normalizedValue || normalizedValue === baseValue) delete nextOverrides[normalized][key];
+  else nextOverrides[normalized][key] = normalizedValue;
+  setUIStringOverrides(nextOverrides);
+}
+
+export function resetUIStringOverrides(lang = null) {
+  if (!lang) {
+    setUIStringOverrides({ en: {}, spanish: {} });
+    return;
+  }
+  const normalized = normalizeLanguage(lang);
+  const nextOverrides = getUIStringOverrides();
+  nextOverrides[normalized] = {};
+  setUIStringOverrides(nextOverrides);
+}
+
+export function getEditableUIStrings(lang = 'en') {
+  const normalized = normalizeLanguage(lang);
+  const baseKeys = normalized === 'en' ? ALL_UI_STRING_KEYS : Object.keys(UI_STRINGS[normalized] || {});
+  const overrideStrings = UI_STRING_OVERRIDES[normalized] || {};
+  const keys = Array.from(new Set([
+    ...baseKeys,
+    ...Object.keys(overrideStrings),
+  ])).sort((a, b) => a.localeCompare(b));
+  return keys.map((key) => ({
+    key,
+    value: overrideStrings[key] ?? getDefaultValueForKey(normalized, key),
+    baseValue: getDefaultValueForKey(normalized, key),
+    overridden: Object.prototype.hasOwnProperty.call(overrideStrings, key),
+  }));
+}
+
+export function subscribeToUIStringOverrides(listener) {
+  if (typeof window === 'undefined') return () => {};
+  const handler = (event) => listener?.(event.detail?.overrides || getUIStringOverrides());
+  window.addEventListener(I18N_OVERRIDES_EVENT, handler);
+  return () => window.removeEventListener(I18N_OVERRIDES_EVENT, handler);
+}
+
 export function t(lang, key, vars = {}) {
-  const normalized = lang === 'spanish' ? 'spanish' : 'en';
-  const template = UI_STRINGS[normalized]?.[key] || key;
+  const normalized = normalizeLanguage(lang);
+  const template = UI_STRING_OVERRIDES[normalized]?.[key] || UI_STRINGS[normalized]?.[key] || key;
   return template.replace(/\{(\w+)\}/g, (_, name) => String(vars[name] ?? `{${name}}`));
 }
 
@@ -371,10 +603,20 @@ export function getShortWordTranslation(word, lang = 'en') {
   return getWordTranslation(word, lang).split(/[,;]/)[0].trim();
 }
 
-export function getSentenceTranslation(sentence, lang = 'en') {
+const normalizeForMatch = (text = '') => text
+  .toLowerCase()
+  .normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '');
+
+export function getSentenceTranslation(sentence, lang = 'en', focusWord = null) {
   if (!sentence) return '';
-  if (lang === 'spanish') return sentence.spanish || sentence.es || sentence.english || sentence.en || '';
-  return sentence.english || sentence.en || '';
+  const base = lang === 'spanish'
+    ? (sentence.spanish || sentence.es || sentence.english || sentence.en || '')
+    : (sentence.english || sentence.en || '');
+  if (lang !== 'spanish' || !focusWord) return base;
+  const focus = getShortWordTranslation(focusWord, lang);
+  if (!focus) return base;
+  return normalizeForMatch(base).includes(normalizeForMatch(focus)) ? base : `${base} · ${focus}`;
 }
 
 export function getSkillLabel(skill, lang = 'en') {
