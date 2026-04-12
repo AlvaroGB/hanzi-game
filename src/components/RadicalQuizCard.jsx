@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { t, getShortWordTranslation } from '../utils/i18n.js';
 
 /**
  * RadicalQuizCard — flip-card drill for component (radical) recognition.
@@ -20,7 +21,8 @@ const AM_DIM = 'rgba(212,160,48,0.55)';
 const AM_BG  = 'rgba(212,160,48,0.07)';
 const AM_BD  = 'rgba(212,160,48,0.22)';
 
-export default function RadicalQuizCard({ card, onResult }) {
+export default function RadicalQuizCard({ card, onResult, uiLanguage = 'en' }) {
+  const tt = (key, vars) => t(uiLanguage, key, vars);
   const [flipped, setFlipped] = useState(false);
 
   const def      = card._radicalDef || {};
@@ -76,7 +78,7 @@ export default function RadicalQuizCard({ card, onResult }) {
           className="text-center leading-relaxed max-w-xs mt-2"
           style={{ color: 'rgba(240,230,211,0.5)', fontSize: 'clamp(13px, 2.5vw, 15px)' }}
         >
-          Think of at least one character you know that uses this component.
+          {tt('Think of at least one character you know that uses this component.')}
         </p>
 
         {/* Tap hint */}
@@ -84,7 +86,7 @@ export default function RadicalQuizCard({ card, onResult }) {
           className="uppercase tracking-widest mt-3"
           style={{ color: `${AM_DIM}`, fontSize: '10px', fontFamily: "'Cinzel', serif", letterSpacing: '0.2em' }}
         >
-          Tap to reveal
+          {tt('Tap to reveal')}
         </p>
       </div>
     );
@@ -120,7 +122,9 @@ export default function RadicalQuizCard({ card, onResult }) {
           className="text-[9px] uppercase tracking-widest"
           style={{ color: AM_DIM, fontFamily: "'Cinzel', serif" }}
         >
-          {matches.length} {matches.length === 1 ? 'character' : 'characters'} in your vocab
+          {matches.length === 1
+            ? tt('{count} character in your vocab', { count: matches.length })
+            : tt('{count} characters in your vocab', { count: matches.length })}
         </span>
       </p>
 
@@ -154,7 +158,7 @@ export default function RadicalQuizCard({ card, onResult }) {
                 className="text-[10px] leading-snug text-center"
                 style={{ color: 'rgba(240,230,211,0.50)', maxWidth: 72 }}
               >
-                {v.english?.split(/[,;]/)[0]}
+                {getShortWordTranslation(v, uiLanguage)}
               </span>
             </div>
           ))}
@@ -171,7 +175,7 @@ export default function RadicalQuizCard({ card, onResult }) {
             style={{ background: opt.bg, border: `1px solid ${opt.border}`, color: opt.color }}
           >
             <span className="block text-base lg:text-lg xl:text-xl font-bold" style={{ fontFamily: "'Noto Serif SC', serif" }}>{opt.labelZh}</span>
-            <span className="block text-[9px] opacity-60 uppercase tracking-wide">{opt.labelEn}</span>
+            <span className="block text-[9px] opacity-60 uppercase tracking-wide">{tt(opt.labelEn)}</span>
           </button>
         ))}
       </div>

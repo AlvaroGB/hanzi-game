@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { t, getShortWordTranslation } from '../utils/i18n.js';
 
 const BG_CHARS = '龙風雲山水火木金土日月星國字書道學問心力美善真'.split('');
 
@@ -16,11 +17,11 @@ const BG_CHARS = '龙風雲山水火木金土日月星國字書道學問心力�
  *   good   → correct after one wrong attempt (rating 4 = Good)
  *   barely → gave up / revealed (rating 2)
  */
-export default function WritingQuizCard({ card, onResult }) {
+export default function WritingQuizCard({ card, onResult, uiLanguage = 'en' }) {
   const { _writingSubtype: sub } = card;
-  if (sub === 'charPick')       return <CharPickDrill       card={card} onResult={onResult} />;
-  if (sub === 'radicalSpot')    return <RadicalSpotDrill    card={card} onResult={onResult} />;
-  if (sub === 'componentBuild') return <ComponentBuildDrill card={card} onResult={onResult} />;
+  if (sub === 'charPick')       return <CharPickDrill       card={card} onResult={onResult} uiLanguage={uiLanguage} />;
+  if (sub === 'radicalSpot')    return <RadicalSpotDrill    card={card} onResult={onResult} uiLanguage={uiLanguage} />;
+  if (sub === 'componentBuild') return <ComponentBuildDrill card={card} onResult={onResult} uiLanguage={uiLanguage} />;
   return null;
 }
 
@@ -81,7 +82,7 @@ function DrillBg({ char }) {
 // ─────────────────────────────────────────────────────────────────────────────
 // 1. charPick: meaning + pinyin → pick correct hanzi
 // ─────────────────────────────────────────────────────────────────────────────
-function CharPickDrill({ card, onResult }) {
+function CharPickDrill({ card, onResult, uiLanguage = 'en' }) {
   // Lock the shuffle to avoid re-shuffling on re-render
   const options = useMemo(() => [
     { ...card, _correct: true },
@@ -107,13 +108,13 @@ function CharPickDrill({ card, onResult }) {
   return (
     <div className="flex flex-col items-center w-full px-4 py-6 md:py-8 relative">
       <DrillBg char={bgChar} />
-      <BadgeLabel text="Which character?" />
+      <BadgeLabel text={t(uiLanguage, 'Which character?')} />
 
       <p style={{ color: TEAL, fontSize: 'clamp(20px, 3vw, 30px)', fontWeight: 500, marginBottom: 4, position: 'relative', zIndex: 10 }}>
         {card.pinyin}
       </p>
       <p style={{ color: STONE_DIM, fontSize: 'clamp(14px, 1.8vw, 18px)', marginBottom: 36, position: 'relative', zIndex: 10 }}>
-        {card.english?.split(/[,;]/)[0]}
+        {getShortWordTranslation(card, uiLanguage)}
       </p>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, width: '100%', maxWidth: 320, position: 'relative', zIndex: 10 }}>
@@ -151,7 +152,7 @@ function CharPickDrill({ card, onResult }) {
 // ─────────────────────────────────────────────────────────────────────────────
 // 2. radicalSpot: see hanzi → pick its radical component
 // ─────────────────────────────────────────────────────────────────────────────
-function RadicalSpotDrill({ card, onResult }) {
+function RadicalSpotDrill({ card, onResult, uiLanguage = 'en' }) {
   const [feedback, setFeedback] = useState(null);
   const [hadError, setHadError]  = useState(false);
   const bgChar = useMemo(() => BG_CHARS[Math.floor(Math.random() * BG_CHARS.length)], []);
@@ -171,7 +172,7 @@ function RadicalSpotDrill({ card, onResult }) {
   return (
     <div className="flex flex-col items-center w-full px-4 py-6 md:py-8 relative">
       <DrillBg char={bgChar} />
-      <BadgeLabel text="Spot the Component" />
+      <BadgeLabel text={t(uiLanguage, 'Spot the Component')} />
 
       {/* Target hanzi — large */}
       <p style={{
@@ -228,7 +229,7 @@ function RadicalSpotDrill({ card, onResult }) {
 // ─────────────────────────────────────────────────────────────────────────────
 // 3. componentBuild: tap tiles to assemble the word
 // ─────────────────────────────────────────────────────────────────────────────
-function ComponentBuildDrill({ card, onResult }) {
+function ComponentBuildDrill({ card, onResult, uiLanguage = 'en' }) {
   const [placed, setPlaced]     = useState([]); // ordered indices of correct taps
   const [failed, setFailed]     = useState(null);
   const [done, setDone]         = useState(false);
@@ -259,13 +260,13 @@ function ComponentBuildDrill({ card, onResult }) {
   return (
     <div className="flex flex-col items-center w-full px-4 py-6 md:py-8 relative">
       <DrillBg char={bgChar} />
-      <BadgeLabel text="Build the Character" />
+      <BadgeLabel text={t(uiLanguage, 'Build the Character')} />
 
       <p style={{ color: TEAL, fontSize: 'clamp(20px, 3vw, 30px)', fontWeight: 500, marginBottom: 4, position: 'relative', zIndex: 10 }}>
         {card.pinyin}
       </p>
       <p style={{ color: STONE_DIM, fontSize: 'clamp(14px, 1.8vw, 18px)', marginBottom: 28, position: 'relative', zIndex: 10 }}>
-        {card.english?.split(/[,;]/)[0]}
+        {getShortWordTranslation(card, uiLanguage)}
       </p>
 
       {/* Assembly tray — slots fill left-to-right as user taps */}

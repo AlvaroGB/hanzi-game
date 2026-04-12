@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import RatingButtons from './RatingButtons.jsx';
+import { getShortWordTranslation, t } from '../utils/i18n.js';
 
 // ── Word Family · Spot the Intruder ──────────────────────────────────────────
 // Reading (读) + Recall (记) drill — semantic grouping awareness
@@ -16,14 +17,14 @@ const TL_BG  = 'rgba(94,234,212,0.07)';
 const TL_BD  = 'rgba(94,234,212,0.22)';
 const TL_DIM = 'rgba(94,234,212,0.5)';
 
-const RATING_OPTIONS = [
-  { value: 0, label: 'Forgot',  color: '#f87171', bg: 'rgba(248,113,113,0.10)', border: 'rgba(248,113,113,0.30)' },
-  { value: 3, label: 'Barely',  color: '#fb923c', bg: 'rgba(251,146,60,0.10)',  border: 'rgba(251,146,60,0.30)'  },
-  { value: 4, label: 'Got it',  color: '#4ade80', bg: 'rgba(74,222,128,0.10)',  border: 'rgba(74,222,128,0.30)'  },
-  { value: 5, label: 'Obvious', color: '#60a5fa', bg: 'rgba(96,165,250,0.10)',  border: 'rgba(96,165,250,0.30)'  },
-];
-
-export default function WordFamilyCard({ card, onResult }) {
+export default function WordFamilyCard({ card, onResult, uiLanguage = 'en' }) {
+  const tt = (key, vars) => t(uiLanguage, key, vars);
+  const ratingOptions = [
+    { value: 0, label: tt('Forgot'),  color: '#f87171', bg: 'rgba(248,113,113,0.10)', border: 'rgba(248,113,113,0.30)' },
+    { value: 3, label: tt('Barely'),  color: '#fb923c', bg: 'rgba(251,146,60,0.10)',  border: 'rgba(251,146,60,0.30)'  },
+    { value: 4, label: tt('Got it'),  color: '#4ade80', bg: 'rgba(74,222,128,0.10)',  border: 'rgba(74,222,128,0.30)'  },
+    { value: 5, label: tt('Obvious'), color: '#60a5fa', bg: 'rgba(96,165,250,0.10)',  border: 'rgba(96,165,250,0.30)'  },
+  ];
   const [markedIds, setMarkedIds] = useState(new Set());
   const [phase, setPhase]         = useState('marking'); // 'marking' | 'revealed'
 
@@ -90,7 +91,7 @@ export default function WordFamilyCard({ card, onResult }) {
         </div>
         <p className="text-stone-500 text-[11px] md:text-xs mt-1.5">
           {phase === 'marking'
-            ? "Tap words that don't belong"
+            ? tt("Tap words that don't belong")
             : null}
         </p>
       </div>
@@ -155,7 +156,7 @@ export default function WordFamilyCard({ card, onResult }) {
                         marginTop: '2px',
                       }}
                     >
-                      {item.english?.split(/[,;]/)[0].trim()}
+                      {getShortWordTranslation(item, uiLanguage)}
                     </span>
                   )}
                 </div>
@@ -187,7 +188,7 @@ export default function WordFamilyCard({ card, onResult }) {
             letterSpacing: '0.05em',
           }}
         >
-          Confirm →
+          {tt('Confirm →')}
         </button>
       )}
 
@@ -204,15 +205,15 @@ export default function WordFamilyCard({ card, onResult }) {
               }}
             >
               {perfect
-                ? `✓ 正确 · All ${totalInt} intruder${totalInt > 1 ? 's' : ''} found!`
-                : `Found ${foundCount}/${totalInt} intruder${totalInt > 1 ? 's' : ''}${falsePosCount > 0 ? ` · ${falsePosCount} false positive${falsePosCount > 1 ? 's' : ''}` : ''}`}
+                ? `✓ 正确 · ${tt(totalInt > 1 ? 'All {count} intruders found!' : 'All {count} intruder found!', { count: totalInt })}`
+                : `${tt(totalInt > 1 ? 'Found {found}/{total} intruders' : 'Found {found}/{total} intruder', { found: foundCount, total: totalInt })}${falsePosCount > 0 ? ` · ${tt(falsePosCount > 1 ? '{count} false positives' : '{count} false positive', { count: falsePosCount })}` : ''}`}
             </p>
             <p className="text-stone-600 text-[10px] md:text-xs">
               {familyDef.name}: {familyMembers.map(v => v.hanzi).join(' · ')}
             </p>
           </div>
 
-          <RatingButtons options={RATING_OPTIONS} onRate={onResult} />
+          <RatingButtons options={ratingOptions} onRate={onResult} />
         </>
       )}
     </div>

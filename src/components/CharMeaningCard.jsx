@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { t, getShortWordTranslation } from '../utils/i18n.js';
 
 // ── Character Meaning Card ────────────────────────────────────────────────────
 // Reading (读) drill — character recognition
@@ -12,11 +13,12 @@ const EM = '#34d399';
 const EM_DIM = 'rgba(52,211,153,0.5)';
 const EM_BG  = 'rgba(52,211,153,0.07)';
 
-export default function CharMeaningCard({ card, onResult }) {
+export default function CharMeaningCard({ card, onResult, uiLanguage = 'en' }) {
+  const tt = (key, vars) => t(uiLanguage, key, vars);
   const [revealed, setRevealed] = useState(false);
 
   const { _breakdown, _targetChar } = card;
-  const meaning = card.english?.split(/[,;]/)[0].trim() ?? '?';
+  const meaning = getShortWordTranslation(card, uiLanguage) || '?';
 
   const handleReveal = () => {
     if (!revealed) setRevealed(true);
@@ -27,7 +29,7 @@ export default function CharMeaningCard({ card, onResult }) {
 
       {/* Prompt */}
       <p className="text-sm md:text-base text-center" style={{ color: 'rgba(240,230,211,0.65)' }}>
-        What does this character mean?
+        {tt('What does this character mean?')}
       </p>
 
       {/* Main character */}
@@ -54,7 +56,7 @@ export default function CharMeaningCard({ card, onResult }) {
             className="text-xs uppercase tracking-widest"
             style={{ color: 'rgba(245,237,224,0.25)', letterSpacing: '0.2em' }}
           >
-            tap to reveal
+            {tt('Tap to reveal')}
           </span>
         )}
       </button>
@@ -107,9 +109,9 @@ export default function CharMeaningCard({ card, onResult }) {
           style={{ animation: 'fadeIn 0.4s ease-out 0.1s both' }}
         >
           {[
-            { label: 'Forgot', rating: 0, color: '#78716c', bg: 'rgba(120,113,108,0.12)' },
-            { label: 'Hard',   rating: 2, color: '#f59e0b', bg: 'rgba(245,158,11,0.10)' },
-            { label: 'Good',   rating: 4, color: EM,        bg: EM_BG },
+            { label: tt('Forgot'), rating: 0, color: '#78716c', bg: 'rgba(120,113,108,0.12)' },
+            { label: tt('Hard'),   rating: 2, color: '#f59e0b', bg: 'rgba(245,158,11,0.10)' },
+            { label: tt('Good'),   rating: 4, color: EM,        bg: EM_BG },
           ].map(({ label, rating, color, bg }) => (
             <button
               key={label}

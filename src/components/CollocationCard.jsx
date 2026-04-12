@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { t, getSentenceTranslation, getShortWordTranslation } from '../utils/i18n.js';
 
 // ── Collocation Card ─────────────────────────────────────────────────────────
 // Production (说) drill — expressive output, using words in sentences
@@ -14,7 +15,8 @@ const PR_DIM = 'rgba(248,113,113,0.55)';
 const PR_BG  = 'rgba(248,113,113,0.08)';
 const PR_BD  = 'rgba(248,113,113,0.25)';
 
-export default function CollocationCard({ card, onResult }) {
+export default function CollocationCard({ card, onResult, uiLanguage = 'en' }) {
+  const tt = (key, vars) => t(uiLanguage, key, vars);
   const [selected, setSelected] = useState(null);
   const answered = selected !== null;
 
@@ -91,14 +93,14 @@ export default function CollocationCard({ card, onResult }) {
             className="text-xs md:text-sm mt-1"
             style={{ color: '#9ca3af', animation: 'fadeIn 0.4s ease-out' }}
           >
-            {card._sentence.en}
+            {getSentenceTranslation(card._sentence, uiLanguage)}
           </p>
         )}
       </div>
 
       {/* Question */}
       <p className="text-sm md:text-base text-center" style={{ color: 'rgba(240,230,211,0.65)' }}>
-        Which word completes this sentence?
+        {tt('Which word completes this sentence?')}
       </p>
 
       {/* Option buttons */}
@@ -125,7 +127,7 @@ export default function CollocationCard({ card, onResult }) {
                 {opt.hanzi}
               </span>
               <span style={{ fontSize: 'clamp(11px, 2.8vw, 13px)', opacity: 0.75 }}>
-                {opt.english.split(/[;,]/)[0]}
+                {getShortWordTranslation(opt, uiLanguage)}
               </span>
             </button>
           );
@@ -143,8 +145,8 @@ export default function CollocationCard({ card, onResult }) {
             style={{ color: isCorrect ? '#10b981' : '#f59e0b' }}
           >
             {isCorrect
-              ? `✓ 正确 · ${card._correctHanzi} fits perfectly`
-              : `✗ The correct word is ${card._correctHanzi} (${card._correctMeaning})`}
+              ? `✓ 正确 · ${tt('{hanzi} fits perfectly', { hanzi: card._correctHanzi })}`
+              : `✗ ${tt('The correct word is {hanzi} ({meaning})', { hanzi: card._correctHanzi, meaning: getShortWordTranslation(card, uiLanguage) })}`}
           </p>
           {card._note && (
             <p className="text-[10px] md:text-xs text-stone-500 leading-relaxed italic">

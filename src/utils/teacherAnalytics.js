@@ -2,6 +2,7 @@
 // TEACHER DASHBOARD ANALYTICS — Pure functions for dashboard metrics
 // ============================================================
 import { ALL_VOCAB, VOCAB_BY_ID } from '../constants/vocabData.js';
+import { t, getSkillLabel } from './i18n.js';
 
 const SKILLS = ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing'];
 const RECEPTIVE_SKILLS = ['recall', 'reading', 'listening'];
@@ -460,15 +461,10 @@ export function getWorstWords(srsData, limit = 8) {
 
 // ── Insight Generation ───────────────────────────────────────────────────────
 
-const SKILL_LABELS = {
-  recall: 'Recall', reading: 'Reading', listening: 'Listening',
-  production: 'Speaking', phonetics: 'Phonetics', writing: 'Writing',
-};
-
 /**
  * Generate actionable text insights for a student.
  */
-export function generateStudentInsights(srsData, hskLevel) {
+export function generateStudentInsights(srsData, hskLevel, uiLanguage = 'en') {
   const insights = [];
   if (!srsData) return insights;
 
@@ -481,15 +477,15 @@ export function generateStudentInsights(srsData, hskLevel) {
   // Readiness insight
   if (readiness.total > 0) {
     const pct = Math.round((readiness.mastered / readiness.total) * 100);
-    if (pct >= 70) insights.push({ type: 'positive', text: `Strong HSK ${hskLevel || 1} progress — ${pct}% mastered` });
-    else if (pct < 30) insights.push({ type: 'warning', text: `Only ${pct}% of HSK ${hskLevel || 1} vocab mastered — needs focused study` });
+    if (pct >= 70) insights.push({ type: 'positive', text: t(uiLanguage, 'Strong HSK {level} progress — {pct}% mastered', { level: hskLevel || 1, pct }) });
+    else if (pct < 30) insights.push({ type: 'warning', text: t(uiLanguage, 'Only {pct}% of HSK {level} vocab mastered — needs focused study', { level: hskLevel || 1, pct }) });
   }
 
   // Skill imbalance
   if (balance.receptive > 0 && balance.productive > 0) {
     const ratio = balance.receptive / balance.productive;
-    if (ratio > 2.5) insights.push({ type: 'warning', text: 'Strong receptive skills but weak production — assign more speaking/writing practice' });
-    else if (ratio < 0.5) insights.push({ type: 'info', text: 'Unusual pattern: productive skills stronger than receptive — may need more reading/listening input' });
+    if (ratio > 2.5) insights.push({ type: 'warning', text: t(uiLanguage, 'Strong receptive skills but weak production — assign more speaking/writing practice') });
+    else if (ratio < 0.5) insights.push({ type: 'info', text: t(uiLanguage, 'Unusual pattern: productive skills stronger than receptive — may need more reading/listening input') });
   }
 
   // Weakest skill
@@ -498,20 +494,20 @@ export function generateStudentInsights(srsData, hskLevel) {
     const weakest = tested.reduce((a, b) => radar[a] <= radar[b] ? a : b);
     const strongest = tested.reduce((a, b) => radar[a] >= radar[b] ? a : b);
     if (radar[strongest] > 0 && radar[weakest] / radar[strongest] < 0.4) {
-      insights.push({ type: 'warning', text: `${SKILL_LABELS[weakest]} is significantly weaker than ${SKILL_LABELS[strongest]} — targeted drills recommended` });
+      insights.push({ type: 'warning', text: t(uiLanguage, '{weakest} is significantly weaker than {strongest} — targeted drills recommended', { weakest: getSkillLabel(weakest, uiLanguage), strongest: getSkillLabel(strongest, uiLanguage) }) });
     }
   }
 
   // Overdue words
-  if (overdue.length > 15) insights.push({ type: 'warning', text: `${overdue.length} overdue words — retention at risk without review` });
-  else if (overdue.length === 0 && readiness.mastered > 10) insights.push({ type: 'positive', text: 'No overdue words — great review discipline' });
+  if (overdue.length > 15) insights.push({ type: 'warning', text: t(uiLanguage, '{count} overdue words — retention at risk without review', { count: overdue.length }) });
+  else if (overdue.length === 0 && readiness.mastered > 10) insights.push({ type: 'positive', text: t(uiLanguage, 'No overdue words — great review discipline') });
 
   // Confusable pairs
-  if (confusables.length >= 3) insights.push({ type: 'info', text: `Confusing ${confusables.length} character pairs — consider explicit contrast drills` });
+  if (confusables.length >= 3) insights.push({ type: 'info', text: t(uiLanguage, 'Confusing {count} character pairs — consider explicit contrast drills', { count: confusables.length }) });
 
   // Fragile words
   if (readiness.fragile > readiness.mastered && readiness.fragile > 5) {
-    insights.push({ type: 'warning', text: `${readiness.fragile} fragile words vs ${readiness.mastered} mastered — needs more repetition before exam` });
+    insights.push({ type: 'warning', text: t(uiLanguage, '{fragile} fragile words vs {mastered} mastered — needs more repetition before exam', { fragile: readiness.fragile, mastered: readiness.mastered }) });
   }
 
   return insights;
@@ -520,7 +516,7 @@ export function generateStudentInsights(srsData, hskLevel) {
 /**
  * Generate class-level insights.
  */
-export function generateClassInsights(students, hskLevel) {
+export function generateClassInsights(students, hskLevel, uiLanguage = 'en') {
   const insights = [];
   const real = students.filter(s => s.srsData);
   if (real.length === 0) return insights;
@@ -533,23 +529,23 @@ export function generateClassInsights(students, hskLevel) {
   // Class readiness
   if (classReadiness.total > 0) {
     const pct = Math.round((classReadiness.mastered / classReadiness.total) * 100);
-    if (pct >= 60) insights.push({ type: 'positive', text: `Class is ${pct}% ready for HSK ${hskLevel || 1} — on track` });
-    else if (pct < 25) insights.push({ type: 'warning', text: `Only ${pct}% class readiness for HSK ${hskLevel || 1} — consider slowing pace` });
+    if (pct >= 60) insights.push({ type: 'positive', text: t(uiLanguage, 'Class is {pct}% ready for HSK {level} — on track', { pct, level: hskLevel || 1 }) });
+    else if (pct < 25) insights.push({ type: 'warning', text: t(uiLanguage, 'Only {pct}% class readiness for HSK {level} — consider slowing pace', { pct, level: hskLevel || 1 }) });
   }
 
   // Weakest class skill
   if (weakSkills.length > 0 && weakSkills[0].avgScore > 0) {
     const weakest = weakSkills[0];
-    insights.push({ type: 'info', text: `Class-wide weakness: ${SKILL_LABELS[weakest.skill]} (${Math.round(weakest.avgScore * 100)}%) — consider group exercises` });
+    insights.push({ type: 'info', text: t(uiLanguage, 'Class-wide weakness: {skill} ({pct}%) — consider group exercises', { skill: getSkillLabel(weakest.skill, uiLanguage), pct: Math.round(weakest.avgScore * 100) }) });
   }
 
   // Coverage gaps
-  if (gaps.length > 20) insights.push({ type: 'warning', text: `${gaps.length} words unseen by most students — introduce in upcoming lessons` });
+  if (gaps.length > 20) insights.push({ type: 'warning', text: t(uiLanguage, '{count} words unseen by most students — introduce in upcoming lessons', { count: gaps.length }) });
 
   // Hardest words
   if (hardest.length > 0 && hardest[0].avgEase < 1.8) {
     const names = hardest.slice(0, 3).map(w => w.hanzi).join(', ');
-    insights.push({ type: 'warning', text: `Hardest words for the class: ${names} — review in next session` });
+    insights.push({ type: 'warning', text: t(uiLanguage, 'Hardest words for the class: {names} — review in next session', { names }) });
   }
 
   // Inactive students
@@ -559,7 +555,7 @@ export function generateClassInsights(students, hskLevel) {
     return (now - s.lastActive.getTime()) > 5 * 86400000;
   });
   if (inactive.length > 0) {
-    insights.push({ type: 'warning', text: `${inactive.length} student${inactive.length > 1 ? 's' : ''} inactive for 5+ days` });
+    insights.push({ type: 'warning', text: t(uiLanguage, inactive.length > 1 ? '{count} students inactive for 5+ days' : '{count} student inactive for 5+ days', { count: inactive.length }) });
   }
 
   return insights;

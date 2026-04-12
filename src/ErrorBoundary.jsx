@@ -11,7 +11,7 @@ export default class ErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, errorInfo) {
-    console.error('Hanzi Samurai crashed:', error, errorInfo);
+    console.error('App crashed:', error, errorInfo);
   }
 
   render() {
@@ -22,12 +22,12 @@ export default class ErrorBoundary extends React.Component {
           display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
           color: '#e2e8f0', fontFamily: 'system-ui, sans-serif', textAlign: 'center', padding: '2rem',
         }}>
-          <div style={{ fontSize: '4rem', marginBottom: '1rem' }}>刀</div>
+          <div style={{ fontSize: '4rem', marginBottom: '1rem' }}>字</div>
           <h1 style={{ fontSize: '1.5rem', marginBottom: '0.5rem', color: '#fbbf24' }}>
             Something went wrong
           </h1>
           <p style={{ fontSize: '0.875rem', color: '#94a3b8', marginBottom: '2rem' }}>
-            The samurai needs to rest...
+            The app hit a snag and needs a quick reset.
           </p>
           <button
             onClick={() => window.location.reload()}

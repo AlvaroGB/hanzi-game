@@ -6,9 +6,11 @@ import PARTICLE_GRAMMAR from '../constants/particleGrammar.js';
 import PREPOSITION_GRAMMAR from '../constants/prepositionGrammar.js';
 import HSK_GRAMMAR from '../constants/hskGrammar.js';
 import { selectStudyCardsMulti, selectFocusedSession, selectFreePractice, findMemoryMomentCard, computeSkillProfile } from '../utils/srs.js';
-import { getTonePairs, getSoundConfusionPairs } from '../utils/phoneticPairs.js';
+import { getTonePairs, getSoundConfusionPairs, getSandhiPairs, getSandhiRules } from '../utils/phoneticPairs.js';
 import { RADICAL_DEFS, getRadicalsForChar } from '../constants/radicals.js';
 import { CONFUSABLE_MAP } from '../constants/confusables.js';
+import { COLLOCATION_PAIRS } from '../constants/collocations.js';
+import FAMILY_DEFS from '../constants/familyDefs.js';
 
 import { loadGame, saveGame, clearSave, defaultStats } from '../utils/saveLoad.js';
 import { getStreak, getDailyProgress } from '../utils/streak.js';
@@ -19,6 +21,7 @@ import OnboardingFlow from './OnboardingFlow.jsx';
 import TeacherDashboard from './TeacherDashboard.jsx';
 import JoinClass from './JoinClass.jsx';
 import StudentPortal from './StudentPortal.jsx';
+import { t, UI_LANGUAGE_OPTIONS } from '../utils/i18n.js';
 
 const BUILD_HASH = typeof __BUILD_HASH__ !== 'undefined' ? __BUILD_HASH__ : 'dev';
 const INSTITUTIONAL_ENABLED = false;
@@ -57,6 +60,7 @@ export default function MainMenu({
   classId,
   onClassIdSet,
 }) {
+  const tt = (key, vars) => t(uiLanguage, key, vars);
   const savedGame = loadGame();
   const studiedCount = savedGame ? Object.keys(savedGame.srsMap).filter(k => savedGame.srsMap[k]?.lastSeen > 0).length : 0;
   const studiedWords = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
@@ -168,9 +172,13 @@ export default function MainMenu({
     const FREE_PRACTICE_CAP = 20;
     let batches;
 
-    // Writing and phonetics need typed cards — use selectFocusedSession
-    if (skill === 'phonetics' || skill === 'writing') {
+    // Skills with custom drill families should use selectFocusedSession.
+    if (skill === 'reading' || skill === 'production' || skill === 'phonetics' || skill === 'writing') {
       const drillData = {
+        nounMW: NOUN_MW,
+        mwDefs: MW_DEFS,
+        antonymMap: ANTONYM_MAP,
+        synonymMap: SYNONYM_MAP,
         vocabById: VOCAB_BY_ID,
         wordBreakdown: WORD_BREAKDOWN,
         exampleSentences: EXAMPLE_SENTENCES,
@@ -179,6 +187,12 @@ export default function MainMenu({
         phoneticsUnlocked: true,
         tonePairs: getTonePairs(VOCAB_BY_ID),
         soundConfusionPairs: getSoundConfusionPairs(VOCAB_BY_ID),
+        sandhiUnlocked: true,
+        sandhiPairs: getSandhiPairs(VOCAB_BY_ID),
+        sandhiRules: getSandhiRules(VOCAB_BY_ID),
+        collocationPairs: COLLOCATION_PAIRS,
+        confusableMap: CONFUSABLE_MAP,
+        familyDefs: FAMILY_DEFS,
       };
       const result = selectFocusedSession(skill, ALL_VOCAB, srsMap, FREE_PRACTICE_CAP, drillData);
       batches = result.batches || [];
@@ -372,6 +386,7 @@ export default function MainMenu({
         devUser={devUser}
         userRole={userRole}
         onRoleChange={onRoleChange}
+        uiLanguage={uiLanguage}
       />
     );
   }
@@ -386,6 +401,7 @@ export default function MainMenu({
         devUser={devUser}
         userRole={userRole}
         onRoleChange={onRoleChange}
+        uiLanguage={uiLanguage}
       />
     );
   }
@@ -398,6 +414,7 @@ export default function MainMenu({
         onBack={() => setShowTeacherDashboard(false)}
         onClose={() => setShowTeacherDashboard(false)}
         onRoleGranted={(role) => setUserRoleState(role)}
+        uiLanguage={uiLanguage}
       />
     );
   }
@@ -429,10 +446,10 @@ export default function MainMenu({
       <div className="absolute z-20" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', right: 'calc(12px + env(safe-area-inset-right, 0px))' }}>
         {/* Desktop: full row of buttons (hidden on mobile) */}
         <div className="hidden md:flex flex-row items-center gap-2">
-          <button onClick={() => setShowSettings(true)} className="w-11 h-11 flex items-center justify-center rounded-lg" style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0 }} title="Settings"><Settings2 size={16} color="white" strokeWidth={1.75} /></button>
-          <button onClick={(e) => { e.stopPropagation(); setFeedbackSource('menu'); setFeedbackCardCtx(null); setShowFeedback(true); setFeedbackText(''); setFeedbackSent(false); }} className="w-11 h-11 flex items-center justify-center rounded-lg" style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0, fontSize: '15px', lineHeight: 1 }} title="Send Feedback">💬</button>
-          <button onClick={() => setGameState('stats')} className="w-11 h-11 flex items-center justify-center rounded-lg" style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0 }} title="Record"><BarChart2 size={16} color="white" strokeWidth={1.75} /></button>
-          <button onClick={() => setHowToPlayStep(0)} className="w-11 h-11 flex items-center justify-center rounded-lg" style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0, fontSize: '16px', lineHeight: 1, color: 'white', fontWeight: 700 }} title="Guide">?</button>
+          <button onClick={() => setShowSettings(true)} className="w-11 h-11 flex items-center justify-center rounded-lg" style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0 }} title={tt('Settings')}><Settings2 size={16} color="white" strokeWidth={1.75} /></button>
+          <button onClick={(e) => { e.stopPropagation(); setFeedbackSource('menu'); setFeedbackCardCtx(null); setShowFeedback(true); setFeedbackText(''); setFeedbackSent(false); }} className="w-11 h-11 flex items-center justify-center rounded-lg" style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0, fontSize: '15px', lineHeight: 1 }} title={tt('Send Feedback')}>💬</button>
+          <button onClick={() => setGameState('stats')} className="w-11 h-11 flex items-center justify-center rounded-lg" style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0 }} title={tt('Record')}><BarChart2 size={16} color="white" strokeWidth={1.75} /></button>
+          <button onClick={() => setHowToPlayStep(0)} className="w-11 h-11 flex items-center justify-center rounded-lg" style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0, fontSize: '16px', lineHeight: 1, color: 'white', fontWeight: 700 }} title={tt('Guide')}>?</button>
         </div>
 
         {/* Mobile: burger icon */}
@@ -451,10 +468,10 @@ export default function MainMenu({
               <div className="fixed inset-0 z-10" onClick={() => setBurgerOpen(false)} />
               <div className="absolute right-0 mt-1 z-20 rounded-xl overflow-hidden" style={{ background: 'rgba(20,12,6,0.95)', border: '1px solid rgba(200,160,80,0.25)', backdropFilter: 'blur(12px)', minWidth: 170 }}>
                 {[
-                  { label: 'Settings', icon: <Settings2 size={14} color="rgba(245,220,160,0.9)" strokeWidth={1.75} />, action: () => setShowSettings(true) },
-                  { label: 'Your Record', icon: <BarChart2 size={14} color="rgba(245,220,160,0.9)" strokeWidth={1.75} />, action: () => setGameState('stats') },
-                  { label: 'Send Feedback', icon: <span style={{ fontSize: 13 }}>💬</span>, action: () => { setFeedbackSource('menu'); setFeedbackCardCtx(null); setShowFeedback(true); setFeedbackText(''); setFeedbackSent(false); } },
-                  { label: 'Guide', icon: <span style={{ fontSize: 13, color: 'rgba(245,220,160,0.9)', fontWeight: 700 }}>?</span>, action: () => setHowToPlayStep(0) },
+                  { label: tt('Settings'), icon: <Settings2 size={14} color="rgba(245,220,160,0.9)" strokeWidth={1.75} />, action: () => setShowSettings(true) },
+                  { label: tt('Your Record'), icon: <BarChart2 size={14} color="rgba(245,220,160,0.9)" strokeWidth={1.75} />, action: () => setGameState('stats') },
+                  { label: tt('Send Feedback'), icon: <span style={{ fontSize: 13 }}>💬</span>, action: () => { setFeedbackSource('menu'); setFeedbackCardCtx(null); setShowFeedback(true); setFeedbackText(''); setFeedbackSent(false); } },
+                  { label: tt('Guide'), icon: <span style={{ fontSize: 13, color: 'rgba(245,220,160,0.9)', fontWeight: 700 }}>?</span>, action: () => setHowToPlayStep(0) },
                 ].map(({ label, icon, action }) => (
                   <button
                     key={label}
@@ -479,12 +496,12 @@ export default function MainMenu({
         <div className="absolute flex items-center gap-2 z-10" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', left: 'calc(12px + env(safe-area-inset-left, 0px))' }}>
           {user.photoURL && <img src={user.photoURL} alt="" className="w-5 h-5 rounded-full" referrerPolicy="no-referrer" />}
           <span className="text-[10px]" style={{ color: '#8a7560' }}>{user.displayName?.split(' ')[0]}</span>
-          <button onClick={() => { signOutUser(); setIsGuest(false); }} className="text-[10px] hover:opacity-80" style={{ color: '#6a5540', padding: 0, border: 'none', background: 'transparent', borderRadius: 0, fontSize: '10px' }}>Sign out</button>
+          <button onClick={() => { signOutUser(); setIsGuest(false); }} className="text-[10px] hover:opacity-80" style={{ color: '#6a5540', padding: 0, border: 'none', background: 'transparent', borderRadius: 0, fontSize: '10px' }}>{tt('Sign out')}</button>
         </div>
       ) : isGuest ? (
         <div className="absolute flex items-center gap-2 z-10" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', left: 'calc(12px + env(safe-area-inset-left, 0px))' }}>
-          <span className="text-[10px]" style={{ color: '#6a5540' }}>Guest</span>
-          <button onClick={() => handleSignIn(() => setIsGuest(false))} className="text-[10px] hover:opacity-80" style={{ color: '#c8a050', padding: 0, border: 'none', background: 'transparent', borderRadius: 0, fontSize: '10px' }}>Sign in</button>
+          <span className="text-[10px]" style={{ color: '#6a5540' }}>{tt('Guest')}</span>
+          <button onClick={() => handleSignIn(() => setIsGuest(false))} className="text-[10px] hover:opacity-80" style={{ color: '#c8a050', padding: 0, border: 'none', background: 'transparent', borderRadius: 0, fontSize: '10px' }}>{tt('Sign in')}</button>
           {signInError && <span className="text-[9px]" style={{ color: '#f87171' }}>{signInError}</span>}
         </div>
       ) : null}
@@ -516,6 +533,7 @@ export default function MainMenu({
           onTeacherDashboard={() => setShowTeacherDashboard(true)}
           onJoinClass={() => setShowStudentPortal(true)}
           devUser={user?.email === 'alvaro.mieres@gmail.com'}
+          uiLanguage={uiLanguage}
         />
 
         {/* ── JoinClass modal (legacy — shown when showJoinClass) ── */}
@@ -559,6 +577,7 @@ export default function MainMenu({
       {showOnboarding && (
         <OnboardingFlow
           srsMap={srsMap}
+          uiLanguage={uiLanguage}
           onComplete={() => {
             setShowOnboarding(false);
             launchStudy(null);
@@ -710,28 +729,28 @@ export default function MainMenu({
                     textShadow: '0 0 48px rgba(232,200,104,0.4)',
                     marginBottom: 16,
                   }}>好</div>
-                  <h2 style={headStyle}>You're going to remember this.</h2>
+                  <h2 style={headStyle}>{tt("You're going to remember this.")}</h2>
                   <p style={bodyStyle}>
-                    Not just recognise it in a lesson.<br />
-                    Actually remember it — tomorrow, next week, next month.
+                    {tt('Not just recognise it in a lesson.')}<br />
+                    {tt('Actually remember it — tomorrow, next week, next month.')}
                   </p>
                   <p style={{ ...bodyStyle, color: '#6a5a3a', marginTop: 16, fontSize: 'clamp(12px, 3vw, 14px)' }}>
-                    汉字侠 builds memory that lasts.
+                    {tt('汉字侠 builds memory that lasts.')}
                   </p>
                 </>
               )}
 
               {step === 1 && (
                 <>
-                  <h2 style={{ ...headStyle, marginBottom: 12 }}>A map of your memory.</h2>
+                  <h2 style={{ ...headStyle, marginBottom: 12 }}>{tt('A map of your memory.')}</h2>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6, width: '100%', maxWidth: 340, marginBottom: 16 }}>
                     {[
-                      { label: 'Recall',      color: '#d4a030', hanzi: '记' },
-                      { label: 'Reading',     color: '#34d399', hanzi: '读' },
-                      { label: 'Listening',   color: '#38bdf8', hanzi: '听' },
-                      { label: 'Output',      color: '#f87171', hanzi: '说' },
-                      { label: 'Phonetics',   color: '#a78bfa', hanzi: '音' },
-                      { label: 'Writing',     color: '#fb923c', hanzi: '写' },
+                      { label: tt('Recall'),      color: '#d4a030', hanzi: '记' },
+                      { label: tt('Read'),        color: '#34d399', hanzi: '读' },
+                      { label: tt('Listen'),      color: '#38bdf8', hanzi: '听' },
+                      { label: tt('Use'),         color: '#f87171', hanzi: '说' },
+                      { label: tt('Pronounce'),   color: '#a78bfa', hanzi: '音' },
+                      { label: tt('Write'),       color: '#fb923c', hanzi: '写' },
                     ].map(s => (
                       <div key={s.label} style={{
                         display: 'flex', flexDirection: 'column', alignItems: 'center',
@@ -746,17 +765,17 @@ export default function MainMenu({
                     ))}
                   </div>
                   <p style={bodyStyle}>
-                    Your brain stores a word in 6 different ways. Most apps only train one or two.
+                    {tt('Your brain stores a word in 6 different ways. Most apps only train one or two.')}
                   </p>
                   <p style={{ ...bodyStyle, color: '#7a6a52', marginTop: 10, fontSize: 'clamp(12px, 3vw, 14px)' }}>
-                    The radar shows where you're weak — and puts those words first.
+                    {tt("The radar shows where you're weak — and puts those words first.")}
                   </p>
                 </>
               )}
 
               {step === 2 && (
                 <>
-                  <h2 style={headStyle}>Not a phrasebook.<br />Not flashcards.</h2>
+                  <h2 style={headStyle}>{tt('Not a phrasebook.')}<br />{tt('Not flashcards.')}</h2>
                   {/* 6 skill dots arranged around a central hanzi */}
                   <div style={{ position: 'relative', width: 180, height: 180, flexShrink: 0 }}>
                     <div style={{
@@ -768,12 +787,12 @@ export default function MainMenu({
                       lineHeight: 1,
                     }}>字</div>
                     {[
-                      { label: 'Recall',      color: '#d4a030', angle: 270 },
-                      { label: 'Reading',     color: '#34d399', angle: 330 },
-                      { label: 'Listening',   color: '#38bdf8', angle: 30  },
-                      { label: 'Output',      color: '#f87171', angle: 90  },
-                      { label: 'Phonetics',   color: '#a78bfa', angle: 150 },
-                      { label: 'Writing',     color: '#fb923c', angle: 210 },
+                      { label: tt('Recall'),      color: '#d4a030', angle: 270 },
+                      { label: tt('Read'),        color: '#34d399', angle: 330 },
+                      { label: tt('Listen'),      color: '#38bdf8', angle: 30  },
+                      { label: tt('Use'),         color: '#f87171', angle: 90  },
+                      { label: tt('Pronounce'),   color: '#a78bfa', angle: 150 },
+                      { label: tt('Write'),       color: '#fb923c', angle: 210 },
                     ].map(s => {
                       const rad = (s.angle * Math.PI) / 180;
                       const r = 72;
@@ -793,22 +812,22 @@ export default function MainMenu({
                     })}
                   </div>
                   <p style={bodyStyle}>
-                    Most apps test you the same way, once. We track 6 dimensions of memory for every word — and surface the right one at the right moment.
+                    {tt('Most apps test you the same way, once. We track 6 dimensions of memory for every word — and surface the right one at the right moment.')}
                   </p>
                   <p style={{ ...bodyStyle, color: '#6a5a3a', marginTop: 10, fontSize: 'clamp(12px, 3vw, 14px)' }}>
-                    Your brain builds real connections, not rote answers.
+                    {tt('Your brain builds real connections, not rote answers.')}
                   </p>
                 </>
               )}
 
               {step === 3 && (
                 <>
-                  <h2 style={headStyle}>Native voices.<br />Real strokes.<br />Actual context.</h2>
+                  <h2 style={headStyle}>{tt('Native voices.')}<br />{tt('Real strokes.')}<br />{tt('Actual context.')}</h2>
                   <div style={{ display: 'flex', gap: 10, width: '100%', maxWidth: 320 }}>
                     {[
-                      { icon: '🔊', label: 'Native audio',  desc: 'Studio-quality Mandarin for every word' },
-                      { icon: '筆', label: 'Stroke order',  desc: 'Animated stroke sequences, no shortcuts', hanzi: true },
-                      { icon: '句', label: 'Sentences',     desc: 'Real example sentences in full context', hanzi: true },
+                      { icon: '🔊', label: tt('Native audio'),  desc: tt('Studio-quality Mandarin for every word') },
+                      { icon: '筆', label: tt('Stroke order'),  desc: tt('Animated stroke sequences, no shortcuts'), hanzi: true },
+                      { icon: '句', label: tt('Sentences'),     desc: tt('Real example sentences in full context'), hanzi: true },
                     ].map(f => (
                       <div key={f.label} style={{
                         flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center',
@@ -828,19 +847,19 @@ export default function MainMenu({
                     ))}
                   </div>
                   <p style={{ ...bodyStyle, marginTop: 4 }}>
-                    Nothing is generated or approximate — these are the words that matter, built properly.
+                    {tt('Nothing is generated or approximate — these are the words that matter, built properly.')}
                   </p>
                 </>
               )}
 
               {step === 4 && (
                 <>
-                  <h2 style={headStyle}>Progress you can feel<br />in one session.</h2>
+                  <h2 style={headStyle}>{tt('Progress you can feel')}<br />{tt('in one session.')}</h2>
                   <p style={bodyStyle}>
-                    Sessions are short by design. Each one ends with a moment — a word that clicked, a tone that finally made sense.
+                    {tt('Sessions are short by design. Each one ends with a moment — a word that clicked, a tone that finally made sense.')}
                   </p>
                   <p style={{ ...bodyStyle, color: '#6a5a3a', marginTop: 10, fontSize: 'clamp(12px, 3vw, 14px)' }}>
-                    The app remembers everything so you don't have to start over.
+                    {tt("The app remembers everything so you don't have to start over.")}
                   </p>
                   {studiedWords >= 1 ? (
                     <button
@@ -866,7 +885,7 @@ export default function MainMenu({
                         boxShadow: '0 0 28px rgba(200,160,80,0.15)',
                       }}
                     >
-                      Start now →
+                      {tt('Start now →')}
                     </button>
                   ) : (
                     <button
@@ -878,7 +897,7 @@ export default function MainMenu({
                         cursor: 'pointer', letterSpacing: '0.05em', fontFamily: 'Cinzel, serif',
                       }}
                     >
-                      Start now →
+                      {tt('Start now →')}
                     </button>
                   )}
                 </>
@@ -886,7 +905,7 @@ export default function MainMenu({
 
               {step === 5 && (
                 <>
-                  <h2 style={headStyle}>Your first 5 minutes.</h2>
+                  <h2 style={headStyle}>{tt('Your first 5 minutes.')}</h2>
                   <div style={{
                     width: '100%', maxWidth: 300,
                     background: 'rgba(200,160,80,0.06)', border: '1px solid rgba(200,160,80,0.2)',
@@ -894,9 +913,9 @@ export default function MainMenu({
                     display: 'flex', flexDirection: 'column', gap: 10,
                   }}>
                     {[
-                      '15 words introduced',
-                      'Instant first drill session',
-                      'Your radar starts filling in',
+                      tt('15 words introduced'),
+                      tt('Instant first drill session'),
+                      tt('Your radar starts filling in'),
                     ].map((line, i) => (
                       <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                         <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#c8a050', flexShrink: 0 }} />
@@ -905,7 +924,7 @@ export default function MainMenu({
                     ))}
                   </div>
                   <p style={{ ...bodyStyle, marginBottom: 16 }}>
-                    Tap <strong style={{ color: '#e8c868' }}>Smart Train</strong> and go — the app guides you from there.
+                    {tt('Tap Smart Train and go — the app guides you from there.')}
                   </p>
                   {studiedWords >= 1 ? (
                     <button
@@ -931,7 +950,7 @@ export default function MainMenu({
                         boxShadow: '0 0 28px rgba(200,160,80,0.15)',
                       }}
                     >
-                      Start Training →
+                      {tt('Start Training →')}
                     </button>
                   ) : (
                     <button
@@ -943,7 +962,7 @@ export default function MainMenu({
                         cursor: 'pointer', letterSpacing: '0.05em', fontFamily: 'Cinzel, serif',
                       }}
                     >
-                      Got it →
+                      {tt('Got it →')}
                     </button>
                   )}
                 </>
@@ -958,17 +977,17 @@ export default function MainMenu({
                 <div className="flex items-center gap-3">
                   {step > 0 && (
                     <button onClick={() => setHowToPlayStep(step - 1)} className="text-xs px-4 py-2 rounded-lg" style={{ background: '#2a1a12', color: '#7a6a52', border: '1px solid #3a2a1a' }}>
-                      ← Back
+                      {uiLanguage === 'spanish' ? '← Volver' : '← Back'}
                     </button>
                   )}
                   <button onClick={() => setHowToPlayStep(step + 1)} className="text-xs font-bold px-6 py-2 rounded-lg" style={{ background: '#c8a050', color: '#1a1208' }}>
-                    {step <= 1 ? 'Show me how →' : 'Next →'}
+                    {step <= 1 ? tt('Show me how →') : tt('Next →')}
                   </button>
                 </div>
               )}
               {(step === 4 || step === TOTAL - 1) && (
                 <button onClick={() => setHowToPlayStep(null)} className="text-[10px]" style={{ color: '#4a3a2a', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
-                  Skip for now
+                  {tt('Skip for now')}
                 </button>
               )}
             </div>
@@ -981,7 +1000,7 @@ export default function MainMenu({
         <div className="absolute inset-0 flex items-center justify-center z-50" style={{ background: 'rgba(20,12,8,0.75)', backdropFilter: 'blur(4px)' }} onClick={() => setShowSettings(false)}>
           <div className="rounded-xl p-4 lg:p-5 w-72 lg:w-96 max-w-[90vw] max-h-[85dvh] overflow-y-auto" style={{ background: 'linear-gradient(160deg, #2a1c14 0%, #1e140e 100%)', border: '1px solid #4a3a2a', boxShadow: '0 8px 32px rgba(0,0,0,0.5), inset 0 1px 0 rgba(200,160,80,0.08)' }} onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm lg:text-base font-bold tracking-wide" style={{ color: '#c8a050', fontFamily: 'Cinzel, serif' }}>Settings</h3>
+              <h3 className="text-sm lg:text-base font-bold tracking-wide" style={{ color: '#c8a050', fontFamily: 'Cinzel, serif' }}>{tt('Settings')}</h3>
               <button onClick={() => setShowSettings(false)} className="text-sm lg:text-base" style={{ color: '#7a6a52', padding: 0, background: 'none', border: 'none' }}>✕</button>
             </div>
 
@@ -995,7 +1014,7 @@ export default function MainMenu({
                 >{musicMuted ? '🔇' : '🔊'}</button>
               </div>
               <div className="flex items-center gap-2 lg:gap-3">
-                <span className="text-[10px] lg:text-xs w-11 lg:w-14 shrink-0" style={{ color: '#d4c4a0' }}>Music</span>
+                <span className="text-[10px] lg:text-xs w-11 lg:w-14 shrink-0" style={{ color: '#d4c4a0' }}>{tt('Music')}</span>
                 <input
                   type="range" min="0" max="100" value={Math.round(musicVolume * 100)}
                   onChange={e => { AudioSystem.init(); setMusicVolume(e.target.value / 100); }}
@@ -1004,7 +1023,7 @@ export default function MainMenu({
                 <span className="text-[10px] lg:text-xs w-7 lg:w-9 text-right tabular-nums" style={{ color: '#7a6a52' }}>{Math.round(musicVolume * 100)}%</span>
               </div>
               <div className="flex items-center gap-2 lg:gap-3">
-                <span className="text-[10px] lg:text-xs w-11 lg:w-14 shrink-0" style={{ color: '#d4c4a0' }}>Effects</span>
+                <span className="text-[10px] lg:text-xs w-11 lg:w-14 shrink-0" style={{ color: '#d4c4a0' }}>{tt('Sound Effects')}</span>
                 <input
                   type="range" min="0" max="100" value={Math.round(sfxVolume * 100)}
                   onChange={e => { AudioSystem.init(); setSfxVolume(e.target.value / 100); }}
@@ -1013,7 +1032,7 @@ export default function MainMenu({
                 <span className="text-[10px] lg:text-xs w-7 lg:w-9 text-right tabular-nums" style={{ color: '#7a6a52' }}>{Math.round(sfxVolume * 100)}%</span>
               </div>
               <div className="flex items-center gap-2 lg:gap-3">
-                <span className="text-[10px] lg:text-xs w-11 lg:w-14 shrink-0" style={{ color: '#d4c4a0' }}>Voice</span>
+                <span className="text-[10px] lg:text-xs w-11 lg:w-14 shrink-0" style={{ color: '#d4c4a0' }}>{tt('Voice')}</span>
                 <input
                   type="range" min="0" max="100" value={Math.round(voiceVolume * 100)}
                   onChange={e => setVoiceVolume(e.target.value / 100)}
@@ -1027,7 +1046,7 @@ export default function MainMenu({
             <div className="space-y-2 lg:space-y-2.5">
               {/* Fullscreen */}
               <div className="flex items-center justify-between">
-                <span className="text-xs lg:text-sm" style={{ color: '#d4c4a0' }}>Fullscreen</span>
+                <span className="text-xs lg:text-sm" style={{ color: '#d4c4a0' }}>{tt('Fullscreen')}</span>
                 <button
                   onClick={() => {
                     const el = document.documentElement;
@@ -1047,7 +1066,7 @@ export default function MainMenu({
 
             {/* Daily Goal */}
             <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
-              <label className="text-[10px] lg:text-xs font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>Daily Goal</label>
+              <label className="text-[10px] lg:text-xs font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>{tt('Daily Goal')}</label>
               <div className="flex items-center gap-1.5">
                 {[5, 10, 15, 20].map(mins => (
                   <button
@@ -1065,11 +1084,11 @@ export default function MainMenu({
               </div>
             </div>
 
-            {/* Translation Language */}
+            {/* App Language */}
             <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
-              <label className="text-[10px] lg:text-xs font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>Translation Language</label>
+              <label className="text-[10px] lg:text-xs font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>{tt('App Language')}</label>
               <div className="flex items-center gap-1.5">
-                {[{ code: 'en', label: 'English' }, { code: 'spanish', label: 'Español' }].map(({ code, label }) => (
+                {UI_LANGUAGE_OPTIONS.map(({ code, label }) => (
                   <button
                     key={code}
                     onClick={() => setUiLanguage(code)}
@@ -1080,14 +1099,14 @@ export default function MainMenu({
                       border: `1px solid ${uiLanguage === code ? '#4a7a8a' : '#2a1a12'}`,
                       padding: '6px 0',
                     }}
-                  >{label}</button>
+                  >{tt(label)}</button>
                 ))}
               </div>
             </div>
 
             {/* HSK Vocabulary Levels — cumulative: selecting N enables 1..N */}
             <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
-              <label className="text-[10px] lg:text-xs font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>Target Level</label>
+              <label className="text-[10px] lg:text-xs font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>{tt('Target Level')}</label>
               <div className="flex items-center gap-1.5 mb-1.5">
                 {[1, 2, 3].map(level => {
                   const isAuto = !hskLevels;
@@ -1140,13 +1159,13 @@ export default function MainMenu({
                     {user.photoURL && <img src={user.photoURL} alt="" className="w-5 h-5 rounded-full" referrerPolicy="no-referrer" />}
                     <span className="text-xs" style={{ color: '#d4c4a0' }}>{user.displayName?.split(' ')[0]}</span>
                   </div>
-                  <button onClick={() => { signOutUser(); setIsGuest(false); }} className="text-[10px]" style={{ color: '#7a6a52', padding: 0, background: 'none', border: 'none' }}>Sign out</button>
+                  <button onClick={() => { signOutUser(); setIsGuest(false); }} className="text-[10px]" style={{ color: '#7a6a52', padding: 0, background: 'none', border: 'none' }}>{tt('Sign out')}</button>
                 </div>
               ) : isGuest ? (
                 <div className="flex flex-col gap-1">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs" style={{ color: '#7a6a52' }}>Playing as Guest</span>
-                    <button onClick={() => handleSignIn(() => { setShowSettings(false); setIsGuest(false); })} className="text-[10px]" style={{ color: '#c8a050', padding: 0, background: 'none', border: 'none' }}>Sign in with Google</button>
+                    <span className="text-xs" style={{ color: '#7a6a52' }}>{tt('Guest')}</span>
+                    <button onClick={() => handleSignIn(() => { setShowSettings(false); setIsGuest(false); })} className="text-[10px]" style={{ color: '#c8a050', padding: 0, background: 'none', border: 'none' }}>{tt('Sign in with Google')}</button>
                   </div>
                   {signInError && <p className="text-[9px]" style={{ color: '#f87171', margin: 0 }}>{signInError}</p>}
                 </div>
@@ -1309,7 +1328,7 @@ export default function MainMenu({
                     'Cloud saves with Google sign-in',
                     'SM-2 spaced repetition system',
                     'Endless review mode',
-                    'Vocabulary browser with SRS stats',
+                    'Mind Map with SRS stats',
                     'Stage progression & statistics',
                   ].map((item, i) => (
                     <li key={i} style={{ fontSize: '10px', color: '#8a7a6a', lineHeight: 1.6, position: 'relative' }}>
@@ -1329,10 +1348,10 @@ export default function MainMenu({
                 </div>
                 <ul className="space-y-1" style={{ paddingLeft: '12px', listStyleType: 'none' }}>
                   {[
-                    'Core gameplay: side-scrolling action',
-                    'Four elemental skills system',
+                    'Structured study sessions',
+                    'Six-skill memory tracking',
                     'HSK 1-3 vocabulary (2,194 words)',
-                    'Enemy types & boss encounters',
+                    'Audio, writing, and sentence support',
                     'Sound effects & dynamic music',
                   ].map((item, i) => (
                     <li key={i} style={{ fontSize: '10px', color: '#8a7a6a', lineHeight: 1.6, position: 'relative' }}>

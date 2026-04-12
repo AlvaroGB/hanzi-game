@@ -1,8 +1,10 @@
 import React, { useState, useRef } from 'react';
 import { enrollByCode } from './JoinClass.jsx';
 import { setUserRole as setUserRoleInFirestore } from '../firebase.js';
+import { t } from '../utils/i18n.js';
 
-export default function StudentPortal({ user, onEnrolled, devUser = false, userRole, onRoleChange }) {
+export default function StudentPortal({ user, onEnrolled, devUser = false, userRole, onRoleChange, uiLanguage = 'en' }) {
+  const tt = (key, vars) => t(uiLanguage, key, vars);
   const [code, setCode] = useState('');
   const [status, setStatus] = useState(null); // null | 'loading' | 'found' | 'not_found' | 'error' | 'joined'
   const [foundClassName, setFoundClassName] = useState('');
@@ -72,7 +74,7 @@ export default function StudentPortal({ user, onEnrolled, devUser = false, userR
         textAlign: 'center',
       }}>汉字侠</h1>
       <p style={{ margin: '0 0 40px', fontSize: 13, color: 'rgba(200,160,80,0.45)', letterSpacing: '0.12em', textTransform: 'uppercase' }}>
-        Student Portal
+        {tt('Student Portal')}
       </p>
 
       {/* Card */}
@@ -88,18 +90,18 @@ export default function StudentPortal({ user, onEnrolled, devUser = false, userR
           /* ── Success state ── */
           <div style={{ textAlign: 'center' }}>
             <div style={{ fontSize: 40, marginBottom: 12 }}>✓</div>
-            <h2 style={{ margin: '0 0 8px', fontSize: 18, color: '#4ade80' }}>You're in!</h2>
+            <h2 style={{ margin: '0 0 8px', fontSize: 18, color: '#4ade80' }}>{tt("You're in!")}</h2>
             <p style={{ margin: 0, fontSize: 14, color: '#9a8a6a', lineHeight: 1.5 }}>
-              Joining <strong style={{ color: '#e8c868' }}>{foundClassName}</strong>…
+              {uiLanguage === 'spanish' ? <>Uniéndote a <strong style={{ color: '#e8c868' }}>{foundClassName}</strong>…</> : <>Joining <strong style={{ color: '#e8c868' }}>{foundClassName}</strong>…</>}
             </p>
           </div>
         ) : (
           <>
             <h2 style={{ margin: '0 0 6px', fontSize: 16, color: '#e8c868', textAlign: 'center' }}>
-              Enter your class code
+              {tt('Enter your class code')}
             </h2>
             <p style={{ margin: '0 0 20px', fontSize: 12, color: '#6a5a42', textAlign: 'center', lineHeight: 1.5 }}>
-              Ask your teacher for the 6-character code.
+              {tt('Ask your teacher for the 6-character code.')}
             </p>
 
             {/* Code input */}
@@ -129,12 +131,12 @@ export default function StudentPortal({ user, onEnrolled, devUser = false, userR
             {/* Status messages */}
             {status === 'not_found' && (
               <p style={{ margin: '0 0 12px', fontSize: 12, color: '#f87171', textAlign: 'center' }}>
-                Code not found — check with your teacher.
+                {tt('Code not found — check with your teacher.')}
               </p>
             )}
             {status === 'error' && (
               <p style={{ margin: '0 0 12px', fontSize: 12, color: '#f87171', textAlign: 'center' }}>
-                Something went wrong. Please try again.
+                {tt('Something went wrong. Please try again.')}
               </p>
             )}
             {(!status || status === 'not_found' || status === 'error') && (
@@ -161,7 +163,7 @@ export default function StudentPortal({ user, onEnrolled, devUser = false, userR
                 transition: 'all 0.15s',
               }}
             >
-              {status === 'loading' ? 'Looking up…' : 'Join Class'}
+              {status === 'loading' ? tt('Looking up…') : tt('Join Class')}
             </button>
           </>
         )}
@@ -170,7 +172,7 @@ export default function StudentPortal({ user, onEnrolled, devUser = false, userR
       {/* Guest note */}
       {!user && (
         <p style={{ marginTop: 20, fontSize: 11, color: 'rgba(200,160,80,0.25)', textAlign: 'center', maxWidth: 280, lineHeight: 1.5 }}>
-          Sign in with Google first so your progress is saved to your teacher's roster.
+          {tt("Sign in with Google first so your progress is saved to your teacher's roster.")}
         </p>
       )}
 
@@ -190,7 +192,7 @@ export default function StudentPortal({ user, onEnrolled, devUser = false, userR
             }}
             onPointerEnter={e => { e.currentTarget.style.color = 'rgba(200,160,80,0.8)'; }}
             onPointerLeave={e => { e.currentTarget.style.color = 'rgba(200,160,80,0.45)'; }}
-          >← Exit Student Portal</button>
+          >{`← ${tt('Exit Student Portal')}`}</button>
           <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
             <span style={{ fontSize: '7px', color: 'rgba(80,55,30,0.4)', letterSpacing: '0.1em' }}>DEBUG ROLE:</span>
             {['teacher', 'student', null].map(role => (
@@ -205,7 +207,7 @@ export default function StudentPortal({ user, onEnrolled, devUser = false, userR
                   border: `1px solid ${userRole === role ? 'rgba(200,160,80,0.4)' : 'rgba(80,55,30,0.2)'}`,
                   color: userRole === role ? 'rgba(200,160,80,0.75)' : 'rgba(80,55,30,0.45)',
                 }}
-              >{role === null ? 'Customer' : role.charAt(0).toUpperCase() + role.slice(1)}</button>
+              >{role === null ? tt('Customer') : role.charAt(0).toUpperCase() + role.slice(1)}</button>
             ))}
           </div>
         </div>

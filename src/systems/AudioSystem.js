@@ -660,7 +660,7 @@ const AudioSystem = {
     }
   },
 
-  /** Play a named SFX. 'scroll_collect' aliases 'collect'. Source node is disconnected on ended. */
+  /** Play a named SFX. Legacy 'scroll_collect' still aliases 'collect'. Source node is disconnected on ended. */
   playSound(name) {
     const sfxName = name === 'scroll_collect' ? 'collect' : name;
     const ctx = getAudioCtx();
@@ -720,7 +720,7 @@ const AudioSystem = {
     return null;
   },
 
-  /** Play recorded battle-cry audio when available. Returns the audio element or null. */
+  /** Play recorded supporting voice-line audio when available. Returns the audio element or null. */
   speakMale(text, options = {}) {
     if (!text) return;
     const audio = playPregenAudio(text, 'cries', null, options);
@@ -729,7 +729,7 @@ const AudioSystem = {
     return speakWithWebSpeech(text, { rate: 0.9, ...options });
   },
 
-  /** Preload audio for a list of vocab items. Call at stage start or review open. */
+  /** Preload audio for a list of vocab items. Call before study or review. */
   preloadStageAudio(vocabList) {
     if (!_audioManifest) return;
     for (const v of vocabList) {

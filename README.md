@@ -1,6 +1,6 @@
 # 汉字侠 — Hanzi Samurai
 
-A Chinese character learning game for HSK 1–3. Learn vocabulary through a side-scrolling combat adventure, Anki-style flashcards, and sentence building with recorded native audio.
+A Chinese vocabulary trainer for HSK 1–3. Learn through guided word introduction, spaced repetition, pronunciation practice, and sentence work with recorded native audio.
 
 **Live:** [hanzisamurai.com](https://hanzisamurai.com) (or your Vercel deployment)
 
@@ -8,23 +8,19 @@ A Chinese character learning game for HSK 1–3. Learn vocabulary through a side
 
 ## Features
 
-### ⚔️ Journey
-Side-scrolling combat stages that introduce new vocabulary naturally. Collect scrolls to learn words, break enemy shields by tapping the matching skill (or saying it aloud with voice recognition), and collect enemy battle cries as example sentences.
-
-### 🔮 Visions
-Spaced-repetition flashcards (SM-2) with a **Smart Mix** of drill types:
-- Active Recall, Recognition, Listening
+### 🔮 Study
+Spaced-repetition sessions (SM-2) with a **Smart Mix** of drill types:
+- Recall, Read, Listen, Use, Pronounce, Write
 - Measure Word drills, Antonym drills
 - Sentence Cloze (fill in the blank)
 - Grammar pattern cards
+- Guided new-word introductions woven into the study flow
 
-Unlocks after studying 15+ words.
+### 📝 Sentence Builder
+Sentence-level practice using words you've already learned. Fill blanks, arrange word tiles, pick correct translations, and study grammar patterns in context.
 
-### ⚒️ Forge
-Sentence construction practice using words you've already learned. Fill blanks, arrange word tiles, pick correct translations, and study grammar patterns. Unlocks after studying 50+ words.
-
-### 📖 Library
-Browse all 2,449 vocabulary entries (HSK 1–3). Tap any word to see pinyin, example sentences, audio pronunciation, word breakdowns, and your SRS mastery level. Separate tab for collected battle cries.
+### 🧠 Mind Map
+Browse all 2,449 vocabulary entries (HSK 1–3). Tap any word to see pinyin, example sentences, audio pronunciation, word breakdowns, grammar links, and your SRS mastery level.
 
 ## Tech Stack
 
@@ -99,16 +95,17 @@ src/
   example-sentences.json
   constants/
     vocabData.js        # Lookup maps built from vocabulary
-    gameConfig.js       # Stage/enemy balance
-    sentenceForge.js    # Sentence exercise generation
     wordBreakdown.js    # Character decomposition (radicals, strokes)
     measureWords.js     # Measure word (量词) database
     hskGrammar.js       # Grammar pattern definitions
+    particleGrammar.js  # Particle explanations and examples
+    prepositionGrammar.js # Preposition explanations and examples
     ...
   utils/
-    srs.js              # SM-2 spaced repetition (3-skill per word)
+    srs.js              # SM-2 spaced repetition (6-skill per word)
     saveLoad.js         # localStorage + Firebase sync, save versioning
-    stageGeneration.js  # Procedural stage/enemy generation
+    phoneticPairs.js    # Tone/sandhi/confusion drill helpers
+    streak.js           # Daily streak and goal tracking
 api/
 scripts/
   ensure-audio.mjs      # Verifies audio coverage, repairs/normalizes when requested
@@ -124,7 +121,7 @@ npm run audio:check
 npm run audio:repair
 ```
 
-`audio:check` verifies that every gameplay word and battle cry resolves to a real recording and flags suspiciously tiny clips. `audio:repair` regenerates missing/bad files through ElevenLabs and normalizes the repaired outputs with `ffmpeg`.
+`audio:check` verifies that every vocabulary item and supporting audio clip resolves to a real recording and flags suspiciously tiny clips. `audio:repair` regenerates missing/bad files through ElevenLabs and normalizes the repaired outputs with `ffmpeg`.
 
 ---
 
