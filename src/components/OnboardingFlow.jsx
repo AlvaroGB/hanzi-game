@@ -257,7 +257,7 @@ export default function OnboardingFlow({ onComplete, srsMap = {}, uiLanguage = '
             onClick={handleComplete}
             style={s.ctaBtn}
           >
-            {uiLanguage === 'spanish' ? 'Empezar a estudiar →' : 'Begin training →'}
+            {uiLanguage === 'spanish' ? 'Empezar a estudiar →' : 'Begin studying →'}
           </button>
         )}
       </div>
