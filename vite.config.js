@@ -22,7 +22,7 @@ export default defineConfig({
       manifest: {
         name: '漢字俠 Hanzi Samurai',
         short_name: 'Hanzi Samurai',
-        description: 'Learn Chinese through samurai discipline: HSK 1-3 and beyond with spaced repetition',
+        description: 'Study Chinese with spaced repetition, native audio, and sentence practice',
         theme_color: '#0f0a06',
         background_color: '#0f0a06',
         display: 'fullscreen',
@@ -31,7 +31,7 @@ export default defineConfig({
         start_url: '/',
         scope: '/',
         lang: 'en',
-        categories: ['education', 'games'],
+        categories: ['education', 'reference'],
         icons: [
           { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },

@@ -12,6 +12,7 @@ const SOURCE_FILE_PICKER_ID = 'hanzi-ui-source-overrides';
 const FILE_HANDLE_DB_NAME = 'hanzi-editor-file-handles';
 const FILE_HANDLE_STORE_NAME = 'handles';
 const FILE_HANDLE_KEY = 'ui-source-overrides';
+const supportsDirectSourceSave = typeof window !== 'undefined' && typeof window.showOpenFilePicker === 'function';
 
 async function openHandleDb() {
   if (typeof window === 'undefined' || !('indexedDB' in window)) return null;
@@ -79,6 +80,7 @@ export default function TranslationEditor({ isOpen, onClose, initialLanguage = '
   const [saveState, setSaveState] = useState('saved');
   const [appSaveState, setAppSaveState] = useState('idle');
   const [sourceFileLinked, setSourceFileLinked] = useState(false);
+  const [codexMessage, setCodexMessage] = useState('');
   const saveTimerRef = useRef(null);
 
   useEffect(() => {
@@ -166,7 +168,11 @@ export default function TranslationEditor({ isOpen, onClose, initialLanguage = '
   };
 
   const handleCopyJson = async () => {
-    const payload = JSON.stringify(getUIStringOverrides(), null, 2);
+    flushLocalDraft();
+    const payload = JSON.stringify({
+      en: { ...(draftOverrides.en || {}) },
+      spanish: { ...(draftOverrides.spanish || {}) },
+    }, null, 2);
     try {
       await navigator.clipboard.writeText(payload);
       setSaveState('copied');
@@ -200,6 +206,48 @@ export default function TranslationEditor({ isOpen, onClose, initialLanguage = '
     setUIStringOverrides(draftOverrides);
     setSaveState('saved');
     onChange?.();
+  };
+
+  const getChangedEntries = (overrides) => {
+    const langs = ['en', 'spanish'];
+    return langs.flatMap((lang) => Object.entries(overrides?.[lang] || {}).map(([key, value]) => ({
+      lang,
+      key,
+      value,
+    })));
+  };
+
+  const buildCodexPayload = (overrides) => {
+    const changedEntries = getChangedEntries(overrides);
+    const readableLines = changedEntries.map(({ lang, key, value }) => `- [${lang}] ${key} -> ${value}`);
+    const jsonPayload = JSON.stringify({
+      en: { ...(overrides?.en || {}) },
+      spanish: { ...(overrides?.spanish || {}) },
+    }, null, 2);
+    return [
+      'Apply these text changes from the translation editor and push to main.',
+      '',
+      `Changed strings: ${changedEntries.length}`,
+      ...readableLines,
+      '',
+      'JSON payload:',
+      jsonPayload,
+    ].join('\n');
+  };
+
+  const handleSendToCodex = async () => {
+    try {
+      flushLocalDraft();
+      const payload = buildCodexPayload(draftOverrides);
+      await navigator.clipboard.writeText(payload);
+      setAppSaveState('copied');
+      setCodexMessage('Copied a ready-to-paste message. Paste it into Codex and say: apply these text changes and push to main.');
+      window.setTimeout(() => setAppSaveState('idle'), 2400);
+    } catch {
+      setAppSaveState('error');
+      setCodexMessage('Copy failed. Use Copy raw JSON as a fallback.');
+      window.setTimeout(() => setAppSaveState('idle'), 2400);
+    }
   };
 
   const pickSourceFileHandle = async () => {
@@ -272,7 +320,7 @@ export default function TranslationEditor({ isOpen, onClose, initialLanguage = '
           <div>
             <h2 className="text-sm font-bold uppercase tracking-[0.22em]" style={{ color: '#f0e6d3' }}>Text Editor</h2>
             <p className="text-[11px]" style={{ color: 'rgba(212,196,160,0.55)' }}>
-              Local draft edits, plus a developer-only save into the app source file
+              Local draft edits, plus a developer-only publish step into the app source
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -307,13 +355,13 @@ export default function TranslationEditor({ isOpen, onClose, initialLanguage = '
             style={{ background: '#0c0907', color: '#f0e6d3', border: '1px solid rgba(212,196,160,0.14)', outline: 'none' }}
           />
           <button onClick={handleCopyJson} className="px-3 py-2 rounded-lg text-xs font-semibold" style={{ background: 'rgba(255,255,255,0.05)', color: '#d4c4a0', border: '1px solid rgba(212,196,160,0.12)' }}>
-            Copy JSON
+            Copy Raw JSON
           </button>
           <button onClick={handleImportJson} className="px-3 py-2 rounded-lg text-xs font-semibold" style={{ background: 'rgba(255,255,255,0.05)', color: '#d4c4a0', border: '1px solid rgba(212,196,160,0.12)' }}>
             Import JSON
           </button>
           <button
-            onClick={handleSaveToApp}
+            onClick={supportsDirectSourceSave ? handleSaveToApp : handleSendToCodex}
             className="px-3 py-2 rounded-lg text-xs font-semibold transition-all"
             style={{
               background: appSaveState === 'saving' ? 'rgba(125,211,252,0.12)' : 'rgba(134,239,172,0.12)',
@@ -321,13 +369,21 @@ export default function TranslationEditor({ isOpen, onClose, initialLanguage = '
               border: `1px solid ${appSaveState === 'error' ? 'rgba(248,113,113,0.24)' : 'rgba(134,239,172,0.24)'}`,
             }}
           >
-            {appSaveState === 'saving'
-              ? 'Saving to app…'
-              : appSaveState === 'saved'
-                ? 'Saved to app'
-                : sourceFileLinked
-                  ? 'Save to app'
-                  : 'Link source + save'}
+            {supportsDirectSourceSave
+              ? (
+                appSaveState === 'saving'
+                  ? 'Saving to app...'
+                  : appSaveState === 'saved'
+                    ? 'Saved to app'
+                    : sourceFileLinked
+                      ? 'Save to app'
+                      : 'Link source + save'
+              )
+              : (
+                appSaveState === 'copied'
+                  ? 'Copied for Codex'
+                  : 'Send changes to Codex'
+              )}
           </button>
           <button onClick={handleResetLanguage} className="px-3 py-2 rounded-lg text-xs font-semibold" style={{ background: 'rgba(248,113,113,0.08)', color: '#fca5a5', border: '1px solid rgba(248,113,113,0.18)' }}>
             Reset {activeLanguage === 'spanish' ? 'Spanish' : 'English'}
@@ -338,8 +394,21 @@ export default function TranslationEditor({ isOpen, onClose, initialLanguage = '
           <div className="mb-3 text-[11px]" style={{ color: 'rgba(212,196,160,0.55)' }}>
             {entries.length} strings
             {' · '}
-            {sourceFileLinked ? 'source file linked' : 'source file not linked yet'}
+            {supportsDirectSourceSave
+              ? (sourceFileLinked ? 'source file linked' : 'source file not linked yet')
+              : 'direct save is not available in this browser'}
           </div>
+          {!supportsDirectSourceSave && (
+            <div className="mb-3 rounded-xl border px-3 py-2 text-[11px]" style={{ borderColor: 'rgba(125,211,252,0.18)', background: 'rgba(125,211,252,0.05)', color: '#cfefff' }}>
+              <div className="font-semibold uppercase tracking-[0.14em] text-[10px]" style={{ color: '#7dd3fc' }}>Codex Fallback</div>
+              <div className="mt-1">
+                `Send changes to Codex` copies every current override plus a ready-to-paste instruction for me.
+              </div>
+              {codexMessage && (
+                <div className="mt-2" style={{ color: '#dff5ff' }}>{codexMessage}</div>
+              )}
+            </div>
+          )}
           <div className="space-y-2">
             {entries.map((entry) => (
               <div

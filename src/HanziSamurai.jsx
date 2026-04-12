@@ -1743,6 +1743,16 @@ export default function HanziSamurai() {
     const searchNorm = stripTones(vocabSearch.trim());
     const isStudied = (v) => srsMap[v.id]?.lastSeen > 0;
     const totalStudied = ALL_VOCAB.filter(isStudied).length;
+    const getTypeBadgeLabel = (type, short = false) => {
+      const raw = TYPE_STYLES[type]?.label;
+      if (!raw) return type || '';
+      const [hanzi, ...rest] = raw.split(' ');
+      const englishLabel = rest.join(' ');
+      const localized = t(uiLanguage, englishLabel);
+      return short ? localized : `${hanzi} ${localized}`;
+    };
+    const getTopicLabel = (topicId) => t(uiLanguage, TOPIC_DEFS[topicId]?.name || topicId);
+    const getRegisterLabel = (register) => t(uiLanguage, register);
 
     // Filter vocab: show ALL words (locked ones are dimmed + tappable to unlock)
     let filtered = ALL_VOCAB.slice();
@@ -2118,7 +2128,7 @@ export default function HanziSamurai() {
                             <div className="min-w-0">
                               <div className="text-white text-sm md:text-base lg:text-lg font-medium" style={{ fontFamily: "'Noto Serif SC', serif" }}>{ex.zh}</div>
                               <div className={`${theme.py} text-[10px] md:text-xs lg:text-sm`}>{ex.py}</div>
-                              <div className="text-stone-500 text-[10px] md:text-xs lg:text-sm">{getSentenceTranslation(ex, uiLanguage, v)}</div>
+                              <div className="text-stone-500 text-[10px] md:text-xs lg:text-sm">{getSentenceTranslation(ex, uiLanguage)}</div>
                             </div>
                           </div>
                         ))}
@@ -4389,7 +4399,7 @@ export default function HanziSamurai() {
           </div>
           {/* Mode cards */}
           <div className="flex-1 flex flex-col items-center justify-center px-4 md:px-8 lg:px-10 gap-3 md:gap-4 max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
-            <p className="text-amber-400/40 text-[10px] md:text-xs mb-2 tracking-widest uppercase" style={{ fontFamily: "'Cinzel', serif" }}>Choose your training mode</p>
+            <p className="text-amber-400/40 text-[10px] md:text-xs mb-2 tracking-widest uppercase" style={{ fontFamily: "'Cinzel', serif" }}>Choose your study mode</p>
             {/* Smart Mix — primary option */}
             {totalSmartCards > 0 && (
               <button

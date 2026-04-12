@@ -139,7 +139,7 @@ export default function SkillRadarHome({
         return (
           <div style={{ marginBottom: 'clamp(6px, 1.5vw, 24px)', width: 'clamp(180px, 28vw, 280px)', textAlign: 'center' }}>
             <div style={{ fontSize: 'clamp(13px, 1.4vw, 16px)', color: done ? '#7dd87d' : 'rgba(245,220,160,0.92)', fontFamily: "'Cinzel', serif", fontWeight: 400, letterSpacing: '0.06em', marginBottom: 5 }}>
-              {done ? tt("Today's goal reached") : tt('Your training awaits')}
+              {done ? tt("Today's goal reached") : tt('Your study awaits')}
             </div>
             <div style={{ height: 3, borderRadius: 99, background: 'rgba(200,160,80,0.1)', overflow: 'hidden' }}>
               <div style={{ height: '100%', width: `${pct * 100}%`, background: done ? '#4ade80' : 'rgba(200,160,80,0.55)', borderRadius: 99, transition: 'width 0.6s ease' }} />
@@ -420,7 +420,7 @@ export default function SkillRadarHome({
               textAlign: 'center',
               lineHeight: 1.5,
             }}>
-              or tap a skill on the chart to focus there
+              {tt('or tap a skill on the chart to focus there')}
             </p>
           )}
 

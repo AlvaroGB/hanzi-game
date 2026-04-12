@@ -554,7 +554,7 @@ export default function MainMenu({
           <div className="fixed inset-0 z-[9999] flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.7)' }} onClick={() => setShowExternalLinkConfirm(false)}>
             <div className="mx-4 p-5 rounded-xl max-w-sm w-full text-center" style={{ background: '#1a0f0a', border: '1px solid rgba(200,160,80,0.3)' }} onClick={e => e.stopPropagation()}>
               <p className="text-amber-400 font-bold text-sm mb-2">Leaving Hanzi Samurai</p>
-              <p className="text-stone-400 text-xs mb-4">You&apos;ll be taken to an external site (ko-fi.com). Your game progress is saved automatically.</p>
+              <p className="text-stone-400 text-xs mb-4">You&apos;ll be taken to an external site (ko-fi.com). Your study progress is saved automatically.</p>
               <div className="flex gap-3 justify-center">
                 <button
                   onClick={() => setShowExternalLinkConfirm(false)}
@@ -613,7 +613,7 @@ export default function MainMenu({
               }}
               onPointerEnter={e => { e.currentTarget.style.color = 'rgba(200,160,80,0.8)'; }}
               onPointerLeave={e => { e.currentTarget.style.color = 'rgba(200,160,80,0.5)'; }}
-            >Teacher Dashboard</button>
+            >{tt('Teacher Dashboard')}</button>
           )}
 
           <button
