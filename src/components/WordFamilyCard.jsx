@@ -16,6 +16,7 @@ const TL = '#5eead4';          // teal accent
 const TL_BG  = 'rgba(94,234,212,0.07)';
 const TL_BD  = 'rgba(94,234,212,0.22)';
 const TL_DIM = 'rgba(94,234,212,0.5)';
+const UI_FONT = 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
 
 export default function WordFamilyCard({ card, onResult, uiLanguage = 'en' }) {
   const tt = (key, vars) => t(uiLanguage, key, vars);
@@ -79,17 +80,17 @@ export default function WordFamilyCard({ card, onResult, uiLanguage = 'en' }) {
           <span style={{ fontSize: 'clamp(18px, 4vw, 22px)' }}>{familyDef.icon}</span>
           <span
             style={{
-              fontFamily: "'Cinzel', serif",
+              fontFamily: UI_FONT,
               color: TL,
-              fontSize: 'clamp(13px, 3.5vw, 17px)',
+              fontSize: 'clamp(14px, 3.5vw, 17px)',
               fontWeight: 700,
-              letterSpacing: '0.04em',
+              letterSpacing: '0.02em',
             }}
           >
             {familyDef.name}
           </span>
         </div>
-        <p className="text-stone-500 text-[11px] md:text-xs mt-1.5">
+        <p className="text-[12px] md:text-sm mt-1.5" style={{ color: 'rgba(240,230,211,0.78)', fontWeight: 500 }}>
           {phase === 'marking'
             ? tt("Tap words that don't belong")
             : null}
@@ -136,11 +137,12 @@ export default function WordFamilyCard({ card, onResult, uiLanguage = 'en' }) {
                   </span>
                   <span
                     style={{
-                      fontSize: '11px',
+                      fontSize: '12px',
                       color: st.color,
-                      opacity: 0.65,
+                      opacity: 0.82,
                       display: 'block',
-                      lineHeight: 1.2,
+                      lineHeight: 1.25,
+                      fontWeight: 500,
                     }}
                   >
                     {item.pinyin}
@@ -148,12 +150,13 @@ export default function WordFamilyCard({ card, onResult, uiLanguage = 'en' }) {
                   {phase === 'revealed' && (
                     <span
                       style={{
-                        fontSize: '10px',
+                        fontSize: '12px',
                         color: st.color,
-                        opacity: 0.75,
+                        opacity: 0.9,
                         display: 'block',
-                        lineHeight: 1.2,
+                        lineHeight: 1.3,
                         marginTop: '2px',
+                        fontWeight: 500,
                       }}
                     >
                       {getShortWordTranslation(item, uiLanguage)}
@@ -183,9 +186,9 @@ export default function WordFamilyCard({ card, onResult, uiLanguage = 'en' }) {
             background: TL_BG,
             border: `1px solid ${TL_BD}`,
             color: TL,
-            fontFamily: "'Cinzel', serif",
-            fontSize: '14px',
-            letterSpacing: '0.05em',
+            fontFamily: UI_FONT,
+            fontSize: '15px',
+            letterSpacing: '0.02em',
           }}
         >
           {tt('Confirm →')}
@@ -208,7 +211,7 @@ export default function WordFamilyCard({ card, onResult, uiLanguage = 'en' }) {
                 ? `✓ 正确 · ${tt(totalInt > 1 ? 'All {count} intruders found!' : 'All {count} intruder found!', { count: totalInt })}`
                 : `${tt(totalInt > 1 ? 'Found {found}/{total} intruders' : 'Found {found}/{total} intruder', { found: foundCount, total: totalInt })}${falsePosCount > 0 ? ` · ${tt(falsePosCount > 1 ? '{count} false positives' : '{count} false positive', { count: falsePosCount })}` : ''}`}
             </p>
-            <p className="text-stone-600 text-[10px] md:text-xs">
+            <p className="text-[11px] md:text-sm" style={{ color: 'rgba(240,230,211,0.7)', lineHeight: 1.5 }}>
               {familyDef.name}: {familyMembers.map(v => v.hanzi).join(' · ')}
             </p>
           </div>

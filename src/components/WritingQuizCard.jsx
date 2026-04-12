@@ -41,6 +41,7 @@ const WRONG_FG   = '#f87171';
 const IDLE_BG    = 'rgba(167,139,250,0.07)';
 const IDLE_BD    = 'rgba(167,139,250,0.22)';
 const IDLE_FG    = '#f5ede0';
+const UI_FONT = 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
 
 // Badge pill — purple variant matching Writing palette
 function BadgeLabel({ text }) {
@@ -53,12 +54,12 @@ function BadgeLabel({ text }) {
         border: '1px solid rgba(167,139,250,0.22)',
         borderRadius: '999px',
         padding: '3px 10px',
-        fontFamily: "'Cinzel', serif",
-        fontSize: '10px',
+        fontFamily: UI_FONT,
+        fontSize: '11px',
         color: PURPLE_DIM,
-        letterSpacing: '0.12em',
+        letterSpacing: '0.08em',
         textTransform: 'uppercase',
-        fontWeight: 600,
+        fontWeight: 700,
         marginBottom: '20px',
       }}
     >
@@ -113,7 +114,7 @@ function CharPickDrill({ card, onResult, uiLanguage = 'en' }) {
       <p style={{ color: TEAL, fontSize: 'clamp(20px, 3vw, 30px)', fontWeight: 500, marginBottom: 4, position: 'relative', zIndex: 10 }}>
         {card.pinyin}
       </p>
-      <p style={{ color: STONE_DIM, fontSize: 'clamp(14px, 1.8vw, 18px)', marginBottom: 36, position: 'relative', zIndex: 10 }}>
+      <p style={{ color: 'rgba(240,230,211,0.82)', fontSize: 'clamp(15px, 1.8vw, 19px)', marginBottom: 36, position: 'relative', zIndex: 10, fontWeight: 500, lineHeight: 1.55 }}>
         {getShortWordTranslation(card, uiLanguage)}
       </p>
 
@@ -135,7 +136,7 @@ function CharPickDrill({ card, onResult, uiLanguage = 'en' }) {
                 background: isOk ? CORRECT_BG : isBad ? WRONG_BG : IDLE_BG,
                 color: isOk ? CORRECT_FG : isBad ? WRONG_FG : IDLE_FG,
                 cursor: 'pointer',
-                transition: 'all 0.15s',
+                transition: 'transform 0.15s, border-color 0.15s, background-color 0.15s, color 0.15s, box-shadow 0.15s',
                 transform: isBad ? 'scale(0.94)' : 'scale(1)',
                 boxShadow: isOk ? `0 0 24px rgba(94,234,212,0.18)` : 'none',
               }}
@@ -215,7 +216,7 @@ function RadicalSpotDrill({ card, onResult, uiLanguage = 'en' }) {
               <span style={{ fontSize: 30, fontFamily: "'Noto Serif SC', serif", color: isOk ? CORRECT_FG : isBad ? WRONG_FG : '#e8c868' }}>
                 {opt.form || opt.hz}
               </span>
-              <span style={{ fontSize: 11, color: isOk ? CORRECT_FG : isBad ? WRONG_FG : 'rgba(240,230,211,0.45)', lineHeight: 1.2, textAlign: 'center' }}>
+              <span style={{ fontSize: 12, color: isOk ? CORRECT_FG : isBad ? WRONG_FG : 'rgba(240,230,211,0.75)', lineHeight: 1.3, textAlign: 'center', fontWeight: 500 }}>
                 {opt.meaning?.split('/')[0].trim().slice(0, 18)}
               </span>
             </button>
@@ -265,7 +266,7 @@ function ComponentBuildDrill({ card, onResult, uiLanguage = 'en' }) {
       <p style={{ color: TEAL, fontSize: 'clamp(20px, 3vw, 30px)', fontWeight: 500, marginBottom: 4, position: 'relative', zIndex: 10 }}>
         {card.pinyin}
       </p>
-      <p style={{ color: STONE_DIM, fontSize: 'clamp(14px, 1.8vw, 18px)', marginBottom: 28, position: 'relative', zIndex: 10 }}>
+      <p style={{ color: 'rgba(240,230,211,0.82)', fontSize: 'clamp(15px, 1.8vw, 19px)', marginBottom: 28, position: 'relative', zIndex: 10, fontWeight: 500, lineHeight: 1.55 }}>
         {getShortWordTranslation(card, uiLanguage)}
       </p>
 
@@ -325,7 +326,7 @@ function ComponentBuildDrill({ card, onResult, uiLanguage = 'en' }) {
                 display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3,
                 cursor: isPlaced ? 'default' : 'pointer',
                 opacity: isPlaced ? 0.35 : 1,
-                transition: 'all 0.15s',
+                transition: 'transform 0.15s, border-color 0.15s, background-color 0.15s, color 0.15s, box-shadow 0.15s',
                 transform: isFailed ? 'scale(0.93)' : 'scale(1)',
                 boxShadow: isFailed ? `0 0 14px rgba(248,113,113,0.12)` : 'none',
               }}
@@ -333,7 +334,7 @@ function ComponentBuildDrill({ card, onResult, uiLanguage = 'en' }) {
               <span style={{ fontSize: 30, fontFamily: "'Noto Serif SC', serif", color: isFailed ? WRONG_FG : isPlaced ? CORRECT_FG : IDLE_FG }}>
                 {getChar(opt)}
               </span>
-              <span style={{ fontSize: 9, color: 'rgba(240,230,211,0.38)', lineHeight: 1, textAlign: 'center', maxWidth: 66, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <span style={{ fontSize: 11, color: 'rgba(240,230,211,0.72)', lineHeight: 1.2, textAlign: 'center', maxWidth: 80, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 500 }}>
                 {(opt.meaning || '').split('/')[0].trim().slice(0, 12)}
               </span>
             </button>

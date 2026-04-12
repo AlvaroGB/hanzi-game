@@ -15,13 +15,13 @@ function TipBox({ text, uiLanguage = 'en' }) {
     >
       <p
         className="mb-1.5 tracking-widest uppercase"
-        style={{ fontFamily: "'Cinzel', serif", fontSize: '10px', color: 'rgba(217,169,78,0.65)', fontWeight: 600 }}
+        style={{ fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif', fontSize: '11px', color: 'rgba(240,210,150,0.8)', fontWeight: 700, letterSpacing: '0.08em' }}
       >
         {`💡 ${t(uiLanguage, 'Tip')}`}
       </p>
       <p
         className="leading-relaxed text-sm"
-        style={{ color: 'rgba(240,230,211,0.75)' }}
+        style={{ color: 'rgba(240,230,211,0.88)', lineHeight: 1.6 }}
       >
         {text}
       </p>
@@ -84,11 +84,11 @@ function SandhiCard({ card, onResult, uiLanguage = 'en' }) {
         <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(40px, 8vw, 84px)', color: '#faf5eb', lineHeight: 1 }}>
           {displayHanzi}
         </span>
-        <p className="text-stone-400 text-xs lg:text-sm text-center">{displayEnglish}</p>
+        <p className="text-xs lg:text-sm text-center" style={{ color: 'rgba(240,230,211,0.78)', fontWeight: 500, lineHeight: 1.55 }}>{displayEnglish}</p>
       </div>
 
       {/* Question */}
-      <p className="text-stone-300 text-sm lg:text-base xl:text-lg text-center leading-snug px-2">
+      <p className="text-sm lg:text-base xl:text-lg text-center leading-snug px-2" style={{ color: 'rgba(240,230,211,0.9)', fontWeight: 500, maxWidth: 560 }}>
         {uiLanguage === 'spanish'
           ? '¿Qué pinyin coincide con cómo se pronuncia realmente?'
           : 'Which pinyin matches how this is actually spoken?'}
@@ -188,7 +188,7 @@ function ClassicPhoneticsDrillCard({ card, onResult, playAudio, uiLanguage = 'en
       {card.typeLabel && (
         <p
           className="text-[10px] uppercase tracking-widest"
-          style={{ color: 'rgba(217,169,78,0.45)', letterSpacing: '0.12em' }}
+          style={{ color: 'rgba(240,210,150,0.72)', letterSpacing: '0.1em', fontSize: '11px', fontWeight: 700 }}
         >
           {card.typeLabel}
         </p>
@@ -207,7 +207,7 @@ function ClassicPhoneticsDrillCard({ card, onResult, playAudio, uiLanguage = 'en
             <path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" />
           </svg>
         </button>
-        <p className="text-stone-500 text-[11px] lg:text-sm">{tt('Which word did you hear?')}</p>
+        <p className="text-[12px] lg:text-sm" style={{ color: 'rgba(240,230,211,0.8)', fontWeight: 500 }}>{tt('Which word did you hear?')}</p>
       </div>
 
       {/* Two option cards */}

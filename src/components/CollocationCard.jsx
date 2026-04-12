@@ -14,6 +14,8 @@ const PR = '#f87171';          // production coral
 const PR_DIM = 'rgba(248,113,113,0.55)';
 const PR_BG  = 'rgba(248,113,113,0.08)';
 const PR_BD  = 'rgba(248,113,113,0.25)';
+const BODY = 'rgba(245,237,224,0.9)';
+const MUTED = 'rgba(240,230,211,0.78)';
 
 export default function CollocationCard({ card, onResult, uiLanguage = 'en' }) {
   const tt = (key, vars) => t(uiLanguage, key, vars);
@@ -91,7 +93,7 @@ export default function CollocationCard({ card, onResult, uiLanguage = 'en' }) {
         {answered && (
           <p
             className="text-xs md:text-sm mt-1"
-            style={{ color: '#9ca3af', animation: 'fadeIn 0.4s ease-out' }}
+            style={{ color: MUTED, animation: 'fadeIn 0.4s ease-out', lineHeight: 1.55, fontWeight: 500 }}
           >
             {getSentenceTranslation(card._sentence, uiLanguage, card)}
           </p>
@@ -99,7 +101,7 @@ export default function CollocationCard({ card, onResult, uiLanguage = 'en' }) {
       </div>
 
       {/* Question */}
-      <p className="text-sm md:text-base text-center" style={{ color: 'rgba(240,230,211,0.65)' }}>
+      <p className="text-sm md:text-base text-center" style={{ color: MUTED, fontWeight: 500, lineHeight: 1.55, maxWidth: 520 }}>
         {tt('Which word completes this sentence?')}
       </p>
 
@@ -126,7 +128,7 @@ export default function CollocationCard({ card, onResult, uiLanguage = 'en' }) {
               >
                 {opt.hanzi}
               </span>
-              <span style={{ fontSize: 'clamp(11px, 2.8vw, 13px)', opacity: 0.75 }}>
+              <span style={{ fontSize: 'clamp(13px, 2.8vw, 15px)', opacity: 0.92, color: st.color === '#44403c' ? '#8b8175' : BODY, fontWeight: 500 }}>
                 {getShortWordTranslation(opt, uiLanguage)}
               </span>
             </button>
@@ -149,7 +151,7 @@ export default function CollocationCard({ card, onResult, uiLanguage = 'en' }) {
               : `✗ ${tt('The correct word is {hanzi} ({meaning})', { hanzi: card._correctHanzi, meaning: getShortWordTranslation(card, uiLanguage) })}`}
           </p>
           {card._note && (
-            <p className="text-[10px] md:text-xs text-stone-500 leading-relaxed italic">
+            <p className="text-[11px] md:text-sm leading-relaxed italic" style={{ color: 'rgba(240,230,211,0.72)' }}>
               {card._note}
             </p>
           )}

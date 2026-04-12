@@ -2,6 +2,10 @@ import React, { useState, useRef } from 'react';
 import { enrollByCode } from './JoinClass.jsx';
 import { setUserRole as setUserRoleInFirestore } from '../firebase.js';
 import { t } from '../utils/i18n.js';
+const UI_FONT = 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+const DISPLAY_FONT = '"Cinzel", serif';
+const MUTED = '#cdb992';
+const SOFT = '#ab8d63';
 
 export default function StudentPortal({ user, onEnrolled, devUser = false, userRole, onRoleChange, uiLanguage = 'en' }) {
   const tt = (key, vars) => t(uiLanguage, key, vars);
@@ -58,7 +62,7 @@ export default function StudentPortal({ user, onEnrolled, devUser = false, userR
       justifyContent: 'center',
       background: 'radial-gradient(ellipse at 50% 20%, #1f1510 0%, #0e0905 60%)',
       color: '#e8c868',
-      fontFamily: "'Cinzel', serif",
+      fontFamily: UI_FONT,
       padding: 'clamp(24px, 5vw, 64px) clamp(20px, 5vw, 64px)',
       boxSizing: 'border-box',
     }}>
@@ -73,7 +77,7 @@ export default function StudentPortal({ user, onEnrolled, devUser = false, userR
         margin: '0 0 8px',
         textAlign: 'center',
       }}>汉字侠</h1>
-      <p style={{ margin: '0 0 40px', fontSize: 13, color: 'rgba(200,160,80,0.45)', letterSpacing: '0.12em', textTransform: 'uppercase' }}>
+      <p style={{ margin: '4px 0 40px', fontSize: 14, color: MUTED, letterSpacing: '0.08em', textTransform: 'uppercase', fontFamily: DISPLAY_FONT }}>
         {tt('Student Portal')}
       </p>
 
@@ -91,16 +95,16 @@ export default function StudentPortal({ user, onEnrolled, devUser = false, userR
           <div style={{ textAlign: 'center' }}>
             <div style={{ fontSize: 40, marginBottom: 12 }}>✓</div>
             <h2 style={{ margin: '0 0 8px', fontSize: 18, color: '#4ade80' }}>{tt("You're in!")}</h2>
-            <p style={{ margin: 0, fontSize: 14, color: '#9a8a6a', lineHeight: 1.5 }}>
+            <p style={{ margin: 0, fontSize: 15, color: MUTED, lineHeight: 1.6, fontWeight: 500 }}>
               {uiLanguage === 'spanish' ? <>Uniéndote a <strong style={{ color: '#e8c868' }}>{foundClassName}</strong>…</> : <>Joining <strong style={{ color: '#e8c868' }}>{foundClassName}</strong>…</>}
             </p>
           </div>
         ) : (
           <>
-            <h2 style={{ margin: '0 0 6px', fontSize: 16, color: '#e8c868', textAlign: 'center' }}>
+            <h2 style={{ margin: '0 0 8px', fontSize: 20, color: '#e8c868', textAlign: 'center', fontFamily: DISPLAY_FONT }}>
               {tt('Enter your class code')}
             </h2>
-            <p style={{ margin: '0 0 20px', fontSize: 12, color: '#6a5a42', textAlign: 'center', lineHeight: 1.5 }}>
+            <p style={{ margin: '0 0 20px', fontSize: 14, color: MUTED, textAlign: 'center', lineHeight: 1.6, fontWeight: 500 }}>
               {tt('Ask your teacher for the 6-character code.')}
             </p>
 
@@ -130,12 +134,12 @@ export default function StudentPortal({ user, onEnrolled, devUser = false, userR
 
             {/* Status messages */}
             {status === 'not_found' && (
-              <p style={{ margin: '0 0 12px', fontSize: 12, color: '#f87171', textAlign: 'center' }}>
+              <p style={{ margin: '0 0 12px', fontSize: 13, color: '#f87171', textAlign: 'center', fontWeight: 600 }}>
                 {tt('Code not found — check with your teacher.')}
               </p>
             )}
             {status === 'error' && (
-              <p style={{ margin: '0 0 12px', fontSize: 12, color: '#f87171', textAlign: 'center' }}>
+              <p style={{ margin: '0 0 12px', fontSize: 13, color: '#f87171', textAlign: 'center', fontWeight: 600 }}>
                 {tt('Something went wrong. Please try again.')}
               </p>
             )}
@@ -156,11 +160,12 @@ export default function StudentPortal({ user, onEnrolled, devUser = false, userR
                   ? 'linear-gradient(135deg, #3a2a0a, #2a1a06)'
                   : 'rgba(200,160,80,0.06)',
                 color: code.length === 6 ? '#e8c868' : 'rgba(200,160,80,0.3)',
-                fontSize: 15,
-                letterSpacing: '0.06em',
+                fontSize: 16,
+                letterSpacing: '0.03em',
                 cursor: code.length === 6 && status !== 'loading' ? 'pointer' : 'default',
-                fontFamily: "'Cinzel', serif",
-                transition: 'all 0.15s',
+                fontFamily: UI_FONT,
+                transition: 'background-color 0.15s, color 0.15s, border-color 0.15s',
+                fontWeight: 700,
               }}
             >
               {status === 'loading' ? tt('Looking up…') : tt('Join Class')}
@@ -171,7 +176,7 @@ export default function StudentPortal({ user, onEnrolled, devUser = false, userR
 
       {/* Guest note */}
       {!user && (
-        <p style={{ marginTop: 20, fontSize: 11, color: 'rgba(200,160,80,0.25)', textAlign: 'center', maxWidth: 280, lineHeight: 1.5 }}>
+        <p style={{ marginTop: 20, fontSize: 13, color: SOFT, textAlign: 'center', maxWidth: 320, lineHeight: 1.6, fontWeight: 500 }}>
           {tt("Sign in with Google first so your progress is saved to your teacher's roster.")}
         </p>
       )}
@@ -186,12 +191,13 @@ export default function StudentPortal({ user, onEnrolled, devUser = false, userR
             }}
             style={{
               background: 'none', border: 'none',
-              color: 'rgba(200,160,80,0.45)', fontFamily: "'Cinzel', serif",
-              fontSize: 12, letterSpacing: '0.06em', cursor: 'pointer', padding: '4px 8px',
+              color: MUTED, fontFamily: UI_FONT,
+              fontSize: 13, letterSpacing: '0.02em', cursor: 'pointer', padding: '4px 8px',
               transition: 'color 0.15s',
+              fontWeight: 600,
             }}
-            onPointerEnter={e => { e.currentTarget.style.color = 'rgba(200,160,80,0.8)'; }}
-            onPointerLeave={e => { e.currentTarget.style.color = 'rgba(200,160,80,0.45)'; }}
+            onPointerEnter={e => { e.currentTarget.style.color = '#f1cf7a'; }}
+            onPointerLeave={e => { e.currentTarget.style.color = MUTED; }}
           >{`← ${tt('Exit Student Portal')}`}</button>
           <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
             <span style={{ fontSize: '7px', color: 'rgba(80,55,30,0.4)', letterSpacing: '0.1em' }}>DEBUG ROLE:</span>

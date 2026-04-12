@@ -12,6 +12,8 @@ import { t, getShortWordTranslation } from '../utils/i18n.js';
 const EM = '#34d399';
 const EM_DIM = 'rgba(52,211,153,0.5)';
 const EM_BG  = 'rgba(52,211,153,0.07)';
+const BODY = 'rgba(245,237,224,0.9)';
+const MUTED = 'rgba(240,230,211,0.78)';
 
 export default function CharMeaningCard({ card, onResult, uiLanguage = 'en' }) {
   const tt = (key, vars) => t(uiLanguage, key, vars);
@@ -28,7 +30,7 @@ export default function CharMeaningCard({ card, onResult, uiLanguage = 'en' }) {
     <div className="w-full flex flex-col items-center gap-5 md:gap-6">
 
       {/* Prompt */}
-      <p className="text-sm md:text-base text-center" style={{ color: 'rgba(240,230,211,0.65)' }}>
+      <p className="text-sm md:text-base text-center" style={{ color: MUTED, fontWeight: 500, lineHeight: 1.55 }}>
         {tt('What does this character mean?')}
       </p>
 
@@ -54,7 +56,7 @@ export default function CharMeaningCard({ card, onResult, uiLanguage = 'en' }) {
         {!revealed && (
           <span
             className="text-xs uppercase tracking-widest"
-            style={{ color: 'rgba(245,237,224,0.25)', letterSpacing: '0.2em' }}
+            style={{ color: 'rgba(245,237,224,0.45)', letterSpacing: '0.14em', fontWeight: 600 }}
           >
             {tt('Tap to reveal')}
           </span>
@@ -65,7 +67,7 @@ export default function CharMeaningCard({ card, onResult, uiLanguage = 'en' }) {
       {!revealed && _breakdown && (
         <p
           className="text-xs md:text-sm text-center px-4"
-          style={{ color: 'rgba(245,237,224,0.3)', fontStyle: 'italic' }}
+          style={{ color: 'rgba(245,237,224,0.5)', fontStyle: 'italic' }}
         >
           {_breakdown.map(b => b.char).join(' + ')}
         </p>
@@ -79,7 +81,7 @@ export default function CharMeaningCard({ card, onResult, uiLanguage = 'en' }) {
         >
           <p
             className="font-semibold"
-            style={{ color: '#f5ede0', fontSize: 'clamp(16px, 4vw, 22px)' }}
+            style={{ color: BODY, fontSize: 'clamp(18px, 4vw, 24px)' }}
           >
             {meaning}
           </p>

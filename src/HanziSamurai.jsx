@@ -1695,12 +1695,12 @@ export default function HanziSamurai() {
               <div className="text-center py-4">
                 <p style={{ fontSize: '24px', marginBottom: '8px' }}>🙏</p>
                 <p style={{ fontSize: '12px', color: '#a0d0b0', marginBottom: '4px' }}>{t(uiLanguage, 'Thanks for your feedback!')}</p>
-                <p style={{ fontSize: '10px', color: '#6a5a4a' }}>{t(uiLanguage, 'Your message has been sent.')}</p>
+        <p style={{ fontSize: '12px', color: '#b89d73', lineHeight: 1.5, fontWeight: 500 }}>{t(uiLanguage, 'Your message has been sent.')}</p>
                 <button onClick={() => setShowFeedback(false)} className="mt-4 px-4 py-1.5 rounded text-xs font-bold" style={{ background: '#3a2a1a', color: '#c8a050', border: '1px solid #4a3a2a' }}>{t(uiLanguage, 'Close')}</button>
               </div>
             ) : (
               <>
-                <p style={{ fontSize: '10px', color: '#7a6a55', marginBottom: '10px', lineHeight: 1.5 }}>Bug reports, ideas, or anything on your mind — we read every message.</p>
+                <p style={{ fontSize: '13px', color: '#ccb792', marginBottom: '10px', lineHeight: 1.6, fontWeight: 500 }}>Bug reports, ideas, or anything on your mind — we read every message.</p>
                 <textarea
                   value={feedbackText} onChange={e => setFeedbackText(e.target.value)}
                   placeholder="Write your feedback here..." rows={4}
@@ -1709,7 +1709,7 @@ export default function HanziSamurai() {
                   autoFocus autoComplete="off" data-lpignore="true" data-form-type="other"
                 />
                 <div className="flex items-center justify-between mt-3">
-                  <span style={{ fontSize: '9px', color: '#4a3a2a' }}>{feedbackText.length}/1000</span>
+                  <span style={{ fontSize: '11px', color: '#9f8057', fontWeight: 500 }}>{feedbackText.length}/1000</span>
                   <button
                     onClick={() => {
                       if (!feedbackText.trim() || feedbackText.length > 1000) return;
@@ -1724,7 +1724,7 @@ export default function HanziSamurai() {
                     }}
                     disabled={!feedbackText.trim() || feedbackText.length > 1000}
                     className="px-5 py-1.5 rounded text-xs font-bold transition-all"
-                    style={{ background: feedbackText.trim() && feedbackText.length <= 1000 ? '#a52422' : '#2a1a12', color: feedbackText.trim() && feedbackText.length <= 1000 ? '#f5e6d0' : '#5a4a3a', border: 'none', cursor: feedbackText.trim() && feedbackText.length <= 1000 ? 'pointer' : 'not-allowed' }}
+                    style={{ background: feedbackText.trim() && feedbackText.length <= 1000 ? '#a52422' : '#2a1a12', color: feedbackText.trim() && feedbackText.length <= 1000 ? '#f5e6d0' : '#8b6d45', border: 'none', cursor: feedbackText.trim() && feedbackText.length <= 1000 ? 'pointer' : 'not-allowed' }}
                   >Send</button>
                 </div>
               </>
@@ -2449,31 +2449,31 @@ export default function HanziSamurai() {
                   <p className="text-stone-400">{t(uiLanguage, 'Chinese words often exist in short and long forms. Both are correct — the short form tends to be more casual and spoken, while the long form is clearer and more common in writing.')}</p>
                 </div>
                 <div>
-                  <h4 className="text-amber-300/80 font-bold text-xs md:text-base mb-1 md:mb-2">Common Patterns</h4>
+                  <h4 className="text-amber-300/80 font-bold text-xs md:text-base mb-1 md:mb-2">{t(uiLanguage, 'Common Patterns')}</h4>
                   <div className="space-y-1.5 md:space-y-2">
                     <div className="bg-stone-900/50 rounded px-2.5 md:px-4 py-1.5 md:py-2">
-                      <p className="text-amber-200/80 font-medium md:text-base" style={{ fontFamily: "'Cinzel', serif" }}>Dropping a character</p>
-                      <p className="text-stone-500 text-xs md:text-sm">记得→记 (remember), 觉得→觉 (feel), 认识→识 (know)</p>
-                      <p className="text-stone-600 text-[11px] md:text-xs mt-0.5 italic">The shorter form is more informal and often used in fast speech.</p>
+                      <p className="text-amber-200/80 font-medium md:text-base" style={{ fontFamily: "'Cinzel', serif" }}>{t(uiLanguage, 'Dropping a character')}</p>
+                      <p className="text-stone-500 text-xs md:text-sm">{t(uiLanguage, '记得→记 (remember), 觉得→觉 (feel), 认识→识 (know)')}</p>
+                      <p className="text-stone-600 text-[11px] md:text-xs mt-0.5 italic">{t(uiLanguage, 'The shorter form is more informal and often used in fast speech.')}</p>
                     </div>
                     <div className="bg-stone-900/50 rounded px-2.5 md:px-4 py-1.5 md:py-2">
-                      <p className="text-amber-200/80 font-medium md:text-base" style={{ fontFamily: "'Cinzel', serif" }}>Adding a complement</p>
-                      <p className="text-stone-500 text-xs md:text-sm">看→看见 (see/spot), 听→听见 (hear), 找→找到 (find)</p>
-                      <p className="text-stone-600 text-[11px] md:text-xs mt-0.5 italic">The longer form adds a result complement emphasizing completion.</p>
+                      <p className="text-amber-200/80 font-medium md:text-base" style={{ fontFamily: "'Cinzel', serif" }}>{t(uiLanguage, 'Adding a complement')}</p>
+                      <p className="text-stone-500 text-xs md:text-sm">{t(uiLanguage, '看→看见 (see/spot), 听→听见 (hear), 找→找到 (find)')}</p>
+                      <p className="text-stone-600 text-[11px] md:text-xs mt-0.5 italic">{t(uiLanguage, 'The longer form adds a result complement emphasizing completion.')}</p>
                     </div>
                     <div className="bg-stone-900/50 rounded px-2.5 md:px-4 py-1.5 md:py-2">
-                      <p className="text-amber-200/80 font-medium md:text-base" style={{ fontFamily: "'Cinzel', serif" }}>Formal ↔ casual register</p>
-                      <p className="text-stone-500 text-xs md:text-sm">牛奶→奶 (milk), 妈妈→妈 (mom), 爸爸→爸 (dad)</p>
-                      <p className="text-stone-600 text-[11px] md:text-xs mt-0.5 italic">Shortened forms are intimate or colloquial; full forms are neutral.</p>
+                      <p className="text-amber-200/80 font-medium md:text-base" style={{ fontFamily: "'Cinzel', serif" }}>{t(uiLanguage, 'Formal ↔ casual register')}</p>
+                      <p className="text-stone-500 text-xs md:text-sm">{t(uiLanguage, '牛奶→奶 (milk), 妈妈→妈 (mom), 爸爸→爸 (dad)')}</p>
+                      <p className="text-stone-600 text-[11px] md:text-xs mt-0.5 italic">{t(uiLanguage, 'Shortened forms are intimate or colloquial; full forms are neutral.')}</p>
                     </div>
                   </div>
                 </div>
                 <div>
-                  <h4 className="text-amber-300/80 font-bold text-xs md:text-base mb-1 md:mb-2">What's NOT a variant</h4>
-                  <p className="text-stone-400">Adding <strong className="text-stone-300">子/儿/们</strong> usually changes the word's meaning or register, so these are tracked as separate entries rather than variants.</p>
+                  <h4 className="text-amber-300/80 font-bold text-xs md:text-base mb-1 md:mb-2">{t(uiLanguage, "What's NOT a variant")}</h4>
+                  <p className="text-stone-400">{t(uiLanguage, "Adding 子/儿/们 usually changes the word's meaning or register, so these are tracked as separate entries rather than variants.")}</p>
                 </div>
                 <div className="bg-amber-950/40 border border-amber-500/20 rounded px-2.5 md:px-4 py-2 md:py-3">
-                  <p className="text-amber-300/70 text-xs md:text-sm">Tip: Both forms appear as separate study cards. Learning to recognize and use both makes you sound natural — short forms in conversation, long forms in writing.</p>
+                  <p className="text-amber-300/70 text-xs md:text-sm">{t(uiLanguage, 'Tip: Both forms appear as separate study cards. Learning to recognize and use both makes you sound natural — short forms in conversation, long forms in writing.')}</p>
                 </div>
               </div>
             </div>
@@ -2491,7 +2491,7 @@ export default function HanziSamurai() {
                  onClick={(e) => { if (e.target === e.currentTarget) setLockedWordPopup(null); }}>
               <div className="bg-stone-950 border border-stone-700/50 rounded-2xl w-[80%] max-w-xs p-5 text-center"
                    style={{ animation: 'fadeInUp 0.25s ease-out' }}>
-                <span className={`${wC.badge} text-[10px] md:text-sm font-bold px-2 md:px-3 py-0.5 md:py-1 rounded`}>{wLvl === 0 ? 'Extra' : `HSK ${wLvl}`}</span>
+                <span className={`${wC.badge} text-[10px] md:text-sm font-bold px-2 md:px-3 py-0.5 md:py-1 rounded`}>{wLvl === 0 ? t(uiLanguage, 'Extra') : `HSK ${wLvl}`}</span>
                 <div className="text-4xl md:text-5xl font-bold text-white mt-3">{w.hanzi}</div>
                 <div className="text-amber-300 text-sm md:text-base mt-1">{w.pinyin}</div>
                 <div className="text-stone-400 text-sm md:text-base mt-0.5">{getTranslation(w, uiLanguage)}</div>
@@ -2579,30 +2579,30 @@ export default function HanziSamurai() {
             >
               <div className="rounded-xl p-5 w-80 max-w-[90vw]" style={{ background: 'linear-gradient(160deg, #1a1c24 0%, #14161e 100%)', border: '1px solid #2a3a4a', boxShadow: '0 8px 32px rgba(0,0,0,0.5)' }} onClick={e => e.stopPropagation()}>
                 <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-sm font-bold tracking-wide text-cyan-300" style={{ fontFamily: 'Cinzel, serif' }}>What's an Object?</h3>
+                  <h3 className="text-sm font-bold tracking-wide text-cyan-300" style={{ fontFamily: 'Cinzel, serif' }}>{t(uiLanguage, "What's an object?")}</h3>
                   <button onClick={() => setVtGrammarTip(false)} className="text-sm text-stone-500 hover:text-stone-300 transition-colors" style={{ padding: 0, background: 'none', border: 'none' }}>✕</button>
                 </div>
                 <div className="space-y-2.5 text-[11px] md:text-xs leading-relaxed text-stone-300">
-                  <p>The <span className="text-cyan-300 font-medium">object</span> is the thing or person that receives the action of the verb.</p>
+                  <p>{t(uiLanguage, 'The object is the thing or person that receives the action of the verb.')}</p>
                   <div className="bg-stone-900/60 rounded-lg px-3 py-2 space-y-1.5 border border-stone-800/40">
                     <p className="text-white">我 <span className="text-amber-300 font-bold">吃</span> <span className="text-cyan-300 font-medium">苹果</span>。</p>
-                    <p className="text-stone-500">I <span className="text-amber-300/70">eat</span> <span className="text-cyan-300/70">an apple</span>.</p>
-                    <p className="text-stone-600 text-[10px]">Subject + <span className="text-amber-300/50">Verb</span> + <span className="text-cyan-300/50">Object</span></p>
+                    <p className="text-stone-500">{t(uiLanguage, 'I eat an apple.')}</p>
+                    <p className="text-stone-600 text-[10px]">{t(uiLanguage, 'Subject + Verb + Object')}</p>
                   </div>
-                  <p>Some verbs can work <span className="font-medium text-amber-300/80">with</span> an object (transitive) or <span className="font-medium text-sky-300/80">without</span> one (intransitive):</p>
+                  <p>{t(uiLanguage, 'Some verbs can work with an object (transitive) or without one (intransitive):')}</p>
                   <div className="bg-stone-900/60 rounded-lg px-3 py-2 space-y-1.5 border border-stone-800/40">
                     <div>
                       <p className="text-white">她 <span className="text-amber-300 font-bold">唱</span> <span className="text-cyan-300 font-medium">歌</span>。</p>
-                      <p className="text-stone-500 text-[10px]">She <span className="text-amber-300/70">sings</span> <span className="text-cyan-300/70">a song</span>. (transitive)</p>
+                      <p className="text-stone-500 text-[10px]">{t(uiLanguage, 'She sings a song. (transitive)')}</p>
                     </div>
                     <div className="border-t border-stone-800/40 pt-1.5">
                       <p className="text-white">她 <span className="text-amber-300 font-bold">唱</span> 得很好。</p>
-                      <p className="text-stone-500 text-[10px]">She <span className="text-amber-300/70">sings</span> very well. (intransitive)</p>
+                      <p className="text-stone-500 text-[10px]">{t(uiLanguage, 'She sings very well. (intransitive)')}</p>
                     </div>
                   </div>
-                  <p className="text-stone-500 text-[10px]">In these examples, the <span className="text-amber-300/60">verb</span> is in gold and the <span className="text-cyan-300/60">object</span> is in blue.</p>
+                  <p className="text-stone-500 text-[10px]">{t(uiLanguage, 'In these examples, the verb is in gold and the object is in blue.')}</p>
                 </div>
-                <button onClick={() => setVtGrammarTip(false)} className="mt-4 w-full py-1.5 rounded text-xs font-bold text-cyan-200 transition-all" style={{ background: '#1a2a3a', border: '1px solid #2a3a4a' }}>Got it</button>
+                <button onClick={() => setVtGrammarTip(false)} className="mt-4 w-full py-1.5 rounded text-xs font-bold text-cyan-200 transition-all" style={{ background: '#1a2a3a', border: '1px solid #2a3a4a' }}>{t(uiLanguage, 'Got it')}</button>
               </div>
             </div>
           )}
@@ -2616,8 +2616,8 @@ export default function HanziSamurai() {
             return (
               <div className="mx-3 md:mx-4 mb-1.5 md:mb-2 px-2.5 md:px-3 py-1.5 md:py-2 rounded-lg bg-amber-950/40 border border-amber-600/20">
                 <div className="flex items-center justify-between mb-1 md:mb-1.5">
-                  <p className="text-amber-500/70 text-[11px] md:text-sm uppercase tracking-wider font-bold">Also appears as</p>
-                  <button onClick={(e) => { e.stopPropagation(); setGrammarTipOpen('synonym'); }} className="text-amber-400/50 hover:text-amber-300 text-[11px] md:text-sm transition-colors">Tap for grammar</button>
+                  <p className="text-amber-500/70 text-[11px] md:text-sm uppercase tracking-wider font-bold">{t(uiLanguage, 'Also appears as')}</p>
+                  <button onClick={(e) => { e.stopPropagation(); setGrammarTipOpen('synonym'); }} className="text-amber-400/50 hover:text-amber-300 text-[11px] md:text-sm transition-colors">{t(uiLanguage, 'Tap for grammar')}</button>
                 </div>
                 <div className="space-y-1.5 md:space-y-2">
                   {studiedSyns.map(sib => {
@@ -2629,7 +2629,7 @@ export default function HanziSamurai() {
                           <span className="text-white text-sm md:text-xl font-bold shrink-0" style={{ fontFamily: "'Noto Serif SC', serif" }}>{sib.hanzi}</span>
                           <div className="flex-1 min-w-0">
                             <div className="text-amber-400/70 text-xs md:text-sm">{sib.pinyin}</div>
-                            <div className="text-amber-300/40 text-[11px] md:text-xs truncate">{sib.english}</div>
+                            <div className="text-amber-300/40 text-[11px] md:text-xs truncate">{getTranslation(sib, uiLanguage)}</div>
                           </div>
                         </div>
                         <div className="flex items-center gap-2 mt-1 md:mt-1.5">
@@ -2639,7 +2639,7 @@ export default function HanziSamurai() {
                       </div>
                     );
                   })}
-                  {unstudiedSyns.length > 0 && <div className="text-stone-600 text-[11px] md:text-xs flex items-center gap-1 px-1"><span>🔒</span><span>{unstudiedSyns.length} more variant{unstudiedSyns.length > 1 ? 's' : ''} to discover</span></div>}
+                  {unstudiedSyns.length > 0 && <div className="text-stone-600 text-[11px] md:text-xs flex items-center gap-1 px-1"><span>🔒</span><span>{t(uiLanguage, '{count} more variant to discover', { count: unstudiedSyns.length })}</span></div>}
                 </div>
               </div>
             );
@@ -2654,7 +2654,7 @@ export default function HanziSamurai() {
             if (studiedAnts.length === 0 && unstudiedAnts.length === 0) return null;
             return (
               <div className="mx-3 md:mx-4 mb-1.5 md:mb-2 px-2.5 md:px-3 py-1.5 md:py-2 rounded-lg bg-rose-950/40 border border-rose-600/20">
-                <p className="text-rose-500/70 text-[11px] md:text-sm uppercase tracking-wider font-bold mb-1 md:mb-1.5">Antonym</p>
+                <p className="text-rose-500/70 text-[11px] md:text-sm uppercase tracking-wider font-bold mb-1 md:mb-1.5">{t(uiLanguage, 'Antonym')}</p>
                 {studiedAnts.length > 0 ? (
                   <div className="space-y-1.5 md:space-y-2">
                     {studiedAnts.map(ant => {
@@ -2666,7 +2666,7 @@ export default function HanziSamurai() {
                             <span className="text-white text-sm md:text-xl font-bold shrink-0" style={{ fontFamily: "'Noto Serif SC', serif" }}>{ant.hanzi}</span>
                             <div className="flex-1 min-w-0">
                               <div className="text-rose-400/70 text-xs md:text-sm">{ant.pinyin}</div>
-                              <div className="text-rose-300/40 text-[11px] md:text-xs truncate">{ant.english}</div>
+                              <div className="text-rose-300/40 text-[11px] md:text-xs truncate">{getTranslation(ant, uiLanguage)}</div>
                             </div>
                           </div>
                           <div className="flex items-center gap-2 mt-1 md:mt-1.5">
@@ -2675,10 +2675,10 @@ export default function HanziSamurai() {
                         </div>
                       );
                     })}
-                    {unstudiedAnts.length > 0 && <p className="text-rose-400/30 text-[11px] md:text-xs mt-1">🔒 {unstudiedAnts.length} more antonym{unstudiedAnts.length > 1 ? 's' : ''} to discover</p>}
+                    {unstudiedAnts.length > 0 && <p className="text-rose-400/30 text-[11px] md:text-xs mt-1">🔒 {t(uiLanguage, '{count} more antonym to discover', { count: unstudiedAnts.length })}</p>}
                   </div>
                 ) : (
-                  <p className="text-rose-400/30 text-[11px] md:text-xs">🔒 {unstudiedAnts.length} antonym{unstudiedAnts.length > 1 ? 's' : ''} to discover</p>
+                  <p className="text-rose-400/30 text-[11px] md:text-xs">🔒 {t(uiLanguage, '{count} antonym to discover', { count: unstudiedAnts.length })}</p>
                 )}
               </div>
             );
@@ -2693,7 +2693,7 @@ export default function HanziSamurai() {
             if (studiedNums.length === 0 && unstudiedNums.length === 0) return null;
             return (
               <div className="mx-3 md:mx-4 mb-1.5 md:mb-2 px-2.5 md:px-3 py-1.5 md:py-2 rounded-lg bg-indigo-950/40 border border-indigo-600/20">
-                <p className="text-indigo-400/70 text-[11px] md:text-sm uppercase tracking-wider font-bold mb-1 md:mb-1.5">Related Quantity Words</p>
+                <p className="text-indigo-400/70 text-[11px] md:text-sm uppercase tracking-wider font-bold mb-1 md:mb-1.5">{t(uiLanguage, 'Related Quantity Words')}</p>
                 {studiedNums.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 md:gap-2">
                     {studiedNums.map(num => {
@@ -2702,14 +2702,14 @@ export default function HanziSamurai() {
                       return (
                         <div key={num.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(false); setVocabDetailTab('use'); setVocabDetail(num); }} className="bg-indigo-900/20 border border-indigo-700/15 rounded-lg px-2 md:px-3 py-1 md:py-1.5 cursor-pointer hover:bg-indigo-900/30 active:scale-[0.98] transition-all text-center min-w-[40px] md:min-w-[52px]">
                           <div className="text-white text-sm md:text-xl font-bold" style={{ fontFamily: "'Noto Serif SC', serif" }}>{num.hanzi}</div>
-                          <div className="text-indigo-400/60 text-[10px] md:text-xs">{num.english}</div>
+                          <div className="text-indigo-400/60 text-[10px] md:text-xs">{getTranslation(num, uiLanguage)}</div>
                           <div className="flex gap-0.5 md:gap-1 justify-center mt-0.5">{[...Array(5)].map((_, s) => <div key={s} className={`w-1 h-1 md:w-1.5 md:h-1.5 rounded-full ${s < numMastery ? 'bg-indigo-500' : 'bg-stone-700'}`} />)}</div>
                         </div>
                       );
                     })}
                   </div>
                 )}
-                {unstudiedNums.length > 0 && <p className={`text-indigo-400/30 text-[11px] md:text-xs ${studiedNums.length > 0 ? 'mt-1.5' : ''}`}>🔒 {unstudiedNums.length} more to discover</p>}
+                {unstudiedNums.length > 0 && <p className={`text-indigo-400/30 text-[11px] md:text-xs ${studiedNums.length > 0 ? 'mt-1.5' : ''}`}>🔒 {t(uiLanguage, '{count} more to discover', { count: unstudiedNums.length })}</p>}
               </div>
             );
           };
@@ -2731,7 +2731,7 @@ export default function HanziSamurai() {
               return (
                 <div key={fam.id} className="mx-3 md:mx-4 mb-1.5 md:mb-2 rounded-lg bg-teal-950/40 border border-teal-600/20">
                   <button onClick={() => setExpandedFamilies(prev => { const next = new Set(prev); if (next.has(fam.id)) next.delete(fam.id); else next.add(fam.id); return next; })} className="w-full flex items-center justify-between px-2.5 md:px-3 py-1.5 md:py-2 cursor-pointer hover:bg-teal-900/20 rounded-lg transition-colors">
-                    <span className="text-teal-500/70 text-[11px] md:text-sm uppercase tracking-wider font-bold">{fam.icon} {fam.name}</span>
+                    <span className="text-teal-500/70 text-[11px] md:text-sm uppercase tracking-wider font-bold">{fam.icon} {t(uiLanguage, fam.name)}</span>
                     <span className="flex items-center gap-1.5">
                       <span className="text-teal-500/40 text-[11px] md:text-xs">{studied.length}</span>
                       <span className={`text-teal-500/40 text-[11px] md:text-xs transition-transform ${isExpanded ? 'rotate-180' : ''}`}>▼</span>
@@ -2746,7 +2746,7 @@ export default function HanziSamurai() {
                           return (
                             <div key={v.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(false); setVocabDetailTab('use'); setVocabDetail(v); }} className="bg-teal-900/20 border border-teal-700/15 rounded-lg px-2 md:px-3 py-1 md:py-1.5 cursor-pointer hover:bg-teal-900/30 active:scale-[0.98] transition-all text-center min-w-[40px] md:min-w-[52px]">
                               <div className="text-white text-sm md:text-xl font-bold" style={{ fontFamily: "'Noto Serif SC', serif" }}>{v.hanzi}</div>
-                              <div className="text-teal-400/60 text-[10px] md:text-xs">{v.english}</div>
+                              <div className="text-teal-400/60 text-[10px] md:text-xs">{getTranslation(v, uiLanguage)}</div>
                               <div className="flex gap-0.5 md:gap-1 justify-center mt-0.5">{[...Array(5)].map((_, s) => <div key={s} className={`w-1 h-1 md:w-1.5 md:h-1.5 rounded-full ${s < mastery ? 'bg-teal-500' : 'bg-stone-700'}`} />)}</div>
                             </div>
                           );
@@ -2768,7 +2768,7 @@ export default function HanziSamurai() {
             return (
               <div className="px-3 md:px-4 pb-2 md:pb-3">
                 <div className="pt-1">
-                  <p className="text-stone-600 text-[11px] md:text-sm uppercase tracking-wider font-bold mb-1 md:mb-1.5">Other meanings of {dv.hanzi}</p>
+                  <p className="text-stone-600 text-[11px] md:text-sm uppercase tracking-wider font-bold mb-1 md:mb-1.5">{t(uiLanguage, 'Other meanings of {hanzi}', { hanzi: dv.hanzi })}</p>
                   <div className="space-y-1.5 md:space-y-2">
                     {studiedSibs.map(sib => {
                       const sibCard = srsMap[sib.id];
@@ -2777,7 +2777,7 @@ export default function HanziSamurai() {
                         <div key={sib.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(false); setVocabDetailTab('use'); setVocabDetail(sib); }} className="bg-stone-800/40 border border-stone-700/30 rounded-lg px-2.5 md:px-3.5 py-1.5 md:py-2 cursor-pointer hover:bg-stone-800/60 active:scale-[0.98] transition-all" style={sib.type && TYPE_STYLES[sib.type]?.accent ? { borderLeftWidth: '3px', borderLeftColor: TYPE_STYLES[sib.type].accent + '60' } : undefined}>
                           <div className="flex items-center gap-2 md:gap-3">
                             <div className="flex-1 min-w-0">
-                              <div className="text-white text-xs md:text-base font-medium">{sib.english}</div>
+                              <div className="text-white text-xs md:text-base font-medium">{getTranslation(sib, uiLanguage)}</div>
                               <div className="text-stone-500 text-[11px] md:text-sm">{sib.pinyin}</div>
                             </div>
                           </div>
@@ -2788,7 +2788,7 @@ export default function HanziSamurai() {
                         </div>
                       );
                     })}
-                    {unstudiedSibs.length > 0 && <div className="text-stone-600 text-[11px] md:text-xs flex items-center gap-1 px-1"><span>🔒</span><span>{unstudiedSibs.length} more meaning{unstudiedSibs.length > 1 ? 's' : ''} to discover</span></div>}
+                    {unstudiedSibs.length > 0 && <div className="text-stone-600 text-[11px] md:text-xs flex items-center gap-1 px-1"><span>🔒</span><span>{t(uiLanguage, '{count} more meaning to discover', { count: unstudiedSibs.length })}</span></div>}
                   </div>
                 </div>
               </div>
@@ -2802,7 +2802,7 @@ export default function HanziSamurai() {
             return (
               <div className="mx-3 md:mx-4 mb-1.5 md:mb-2 rounded-lg bg-amber-950/30 border border-amber-600/20 overflow-hidden">
                 <button onClick={() => setVocabConfusExpanded(prev => !prev)} className="w-full flex items-center justify-between px-2.5 md:px-3 py-1.5 md:py-2 cursor-pointer hover:bg-amber-900/20 transition-colors">
-                  <span className="text-amber-400 text-[11px] md:text-sm uppercase tracking-wider font-bold">Looks like</span>
+                  <span className="text-amber-400 text-[11px] md:text-sm uppercase tracking-wider font-bold">{t(uiLanguage, 'Looks like')}</span>
                   <span className={`text-amber-500/40 text-[11px] md:text-xs transition-transform ${vocabConfusExpanded ? 'rotate-180' : ''}`}>▼</span>
                 </button>
                 {vocabConfusExpanded && (
@@ -2817,12 +2817,12 @@ export default function HanziSamurai() {
                             return (
                               <div key={fi} className="flex items-center gap-2 md:gap-3 bg-amber-900/15 border border-amber-700/15 rounded-lg px-3 md:px-4 py-1.5 md:py-2">
                                 <span className="text-white text-2xl md:text-3xl font-bold shrink-0 w-9 md:w-11 text-center" style={{ fontFamily: "'Noto Serif SC', serif" }}>{c.char}</span>
-                                <span className="text-amber-500/40 text-sm md:text-base shrink-0">vs</span>
+                                <span className="text-amber-500/40 text-sm md:text-base shrink-0">{t(uiLanguage, 'vs')}</span>
                                 <span className="text-amber-200 text-2xl md:text-3xl font-bold shrink-0 w-9 md:w-11 text-center" style={{ fontFamily: "'Noto Serif SC', serif" }}>{cfChar}</span>
                                 <div className="min-w-0 flex-1">
                                   {cfPinyin && <p className="text-amber-300/90 text-xs md:text-sm leading-tight">{cfPinyin}</p>}
-                                  {cfEnglish && <p className="text-stone-300 text-[10px] md:text-xs leading-tight truncate">{cfEnglish}</p>}
-                                  {!cfPinyin && !cfEnglish && <p className="text-stone-400 text-[10px] md:text-xs italic">rare / non-HSK</p>}
+                                  {cfEnglish && <p className="text-stone-300 text-[10px] md:text-xs leading-tight truncate">{t(uiLanguage, cfEnglish)}</p>}
+                                  {!cfPinyin && !cfEnglish && <p className="text-stone-400 text-[10px] md:text-xs italic">{t(uiLanguage, 'rare / non-HSK')}</p>}
                                 </div>
                               </div>
                             );
@@ -2861,7 +2861,7 @@ export default function HanziSamurai() {
                   onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(false); setVocabDetailTab('use'); setVocabDetail(vocabDetailOrigin); }}
                   className="mb-2 px-3 md:px-4 py-1 md:py-1.5 text-xs md:text-sm text-stone-400 hover:text-stone-200 transition-colors flex items-center gap-1"
                 >
-                  <span>‹</span> Back to {vocabDetailOrigin.hanzi}
+                  <span>‹</span> {t(uiLanguage, 'Back to {hanzi}', { hanzi: vocabDetailOrigin.hanzi })}
                 </button>
               )}
               <div
@@ -2887,7 +2887,7 @@ export default function HanziSamurai() {
                       <div className="text-xs md:text-base lg:text-lg xl:text-xl text-stone-400 leading-tight">{getTranslation(dv, uiLanguage)}</div>
                     </div>
                     <button onClick={() => speakChinese(dv.hanzi, dv.id)} className="shrink-0 w-6 h-6 md:w-9 md:h-9 lg:w-11 lg:h-11 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-xs md:text-base lg:text-lg transition-colors"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-3 h-3 md:w-4 md:h-4 lg:w-5 lg:h-5"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg></button>
-                    <button onClick={() => { setFeedbackSource('vocab'); setFeedbackCardCtx(`[${dv.id}] ${dv.hanzi} — ${getTranslation(dv, uiLanguage)}`); setFeedbackText(''); setFeedbackSent(false); setShowFeedback(true); }} className="shrink-0 w-6 h-6 md:w-9 md:h-9 lg:w-11 lg:h-11 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-[10px] md:text-sm lg:text-base transition-colors" title="Report issue with this word">💬</button>
+                    <button onClick={() => { setFeedbackSource('vocab'); setFeedbackCardCtx(`[${dv.id}] ${dv.hanzi} — ${getTranslation(dv, uiLanguage)}`); setFeedbackText(''); setFeedbackSent(false); setShowFeedback(true); }} className="shrink-0 w-6 h-6 md:w-9 md:h-9 lg:w-11 lg:h-11 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-[10px] md:text-sm lg:text-base transition-colors" title={t(uiLanguage, 'Report issue with this word')}>💬</button>
                     <button onClick={() => { setSwipeAnim(null); setVocabDetail(null); setVocabDetailOrigin(null); }} className="shrink-0 text-stone-600 hover:text-stone-400 text-xs md:text-base lg:text-lg transition-colors">✕</button>
                   </div>
                   {/* Badges row */}
@@ -2896,17 +2896,17 @@ export default function HanziSamurai() {
                     {dv.type && TYPE_STYLES[dv.type] && <span className={`px-1.5 md:px-2 py-0.5 rounded text-[11px] md:text-sm font-bold ${TYPE_STYLES[dv.type].bg}`}>{getTypeBadgeLabel(dv.type)}</span>}
                     {dv.register && dv.register !== 'informal' && <span className={`px-1.5 md:px-2 py-0.5 rounded text-[11px] md:text-sm font-bold ${dv.register === 'literary' ? 'bg-violet-900/60 text-violet-300' : 'bg-sky-900/60 text-sky-300'}`}>{getRegisterLabel(dv.register)}</span>}
                     <div className="flex items-center gap-1 md:gap-1.5">
-                      <span className="text-stone-600 text-[11px] md:text-sm">Mastery</span>
+                      <span className="text-stone-600 text-[11px] md:text-sm">{t(uiLanguage, 'Mastery')}</span>
                       <div className="flex gap-0.5 md:gap-1">{[...Array(5)].map((_, s) => <div key={s} className={`w-1.5 h-1.5 md:w-2 md:h-2 rounded-full ${s < dvMastery ? dvC.bar : 'bg-stone-700'}`} />)}</div>
                     </div>
                   </div>
                   {/* Tab bar — always show all 4 tabs full-width */}
                   <div className="flex border-t border-stone-700/40 pt-2 md:pt-2.5">
                     {[
-                      { id: 'use', label: 'Use', available: hasUseContent },
-                      { id: 'build', label: 'Build', available: hasBuildContent },
-                      { id: 'link', label: 'Link', available: hasLinkContent },
-                      { id: 'track', label: 'Track', available: hasTrackContent },
+                      { id: 'use', label: t(uiLanguage, 'Use'), available: hasUseContent },
+                      { id: 'build', label: t(uiLanguage, 'Build'), available: hasBuildContent },
+                      { id: 'link', label: t(uiLanguage, 'Link'), available: hasLinkContent },
+                      { id: 'track', label: t(uiLanguage, 'Track'), available: hasTrackContent },
                     ].map(({ id, label, available }) => {
                       const isActive = activeTab === id;
                       return (
@@ -2948,19 +2948,19 @@ export default function HanziSamurai() {
                     const altMws = mwKeys.slice(1).map(k => MW_DEFS[k]).filter(Boolean);
                     return (
                       <div className="flex items-center gap-2 md:gap-3 px-4 md:px-6 pt-2 pb-1">
-                        <span className="text-teal-500/60 text-[11px] md:text-sm">Measure word</span>
+                        <span className="text-teal-500/60 text-[11px] md:text-sm">{t(uiLanguage, 'Measure word')}</span>
                         <div className="flex items-center gap-1.5 md:gap-2 bg-teal-950/40 border border-teal-600/20 rounded-lg px-2 md:px-3 py-0.5 md:py-1">
                           <span className="text-teal-200 text-sm md:text-xl font-bold" style={{ fontFamily: "'Noto Serif SC', serif" }}>{primaryMw.hz}</span>
                           <span className="text-teal-400/60 text-[11px] md:text-sm">{primaryMw.py}</span>
                         </div>
-                        {altMws.length > 0 && <span className="text-stone-600 text-[10px] md:text-xs">also: {altMws.map(m => m.hz + ' ' + m.py).join(', ')}</span>}
+                        {altMws.length > 0 && <span className="text-stone-600 text-[10px] md:text-xs">{t(uiLanguage, 'also:')} {altMws.map(m => m.hz + ' ' + m.py).join(', ')}</span>}
                       </div>
                     );
                   })()}
                   {/* Example sentences */}
                   {dvExamples.length > 0 ? (
                     <div className="px-4 md:px-6 py-2.5 md:py-4 space-y-1.5 md:space-y-2.5">
-                      <p className="text-stone-600 text-[11px] md:text-sm uppercase tracking-wider font-bold">Examples</p>
+                      <p className="text-stone-600 text-[11px] md:text-sm uppercase tracking-wider font-bold">{t(uiLanguage, 'Examples')}</p>
                       {(() => {
                         const hasVtVi = dv.transitivity === 'vt/vi' && dvExamples.some(ex => ex.usage);
                         const highlightWithObject = (zh, verb) => {
@@ -3093,7 +3093,7 @@ export default function HanziSamurai() {
                             <span className="text-violet-200 text-lg md:text-2xl font-bold" style={{ fontFamily: "'Noto Serif SC', serif" }}>{verbPart}</span>
                             <span className="text-violet-500/60 text-xs md:text-sm">···</span>
                             <span className="text-violet-200 text-lg md:text-2xl font-bold" style={{ fontFamily: "'Noto Serif SC', serif" }}>{objPart}</span>
-                            <span className="text-violet-500/40 text-[11px] md:text-sm ml-1">V + insert + O</span>
+                            <span className="text-violet-500/40 text-[11px] md:text-sm ml-1">{t(uiLanguage, 'V + insert + O')}</span>
                           </div>
                         )}
                         {exList.length > 0 && (
@@ -3113,7 +3113,7 @@ export default function HanziSamurai() {
                           <div className="flex items-center justify-between">
                             <p className="text-violet-400/50 text-[11px] md:text-sm leading-relaxed">
                               <span className="text-violet-300/60 font-medium">{t(uiLanguage, 'Tip')}:</span> {t(uiLanguage, 'Insert 了/过/modifier between verb and object')} —
-                              {verbPart && objPart ? <> e.g. <span className="text-violet-300/70">{verbPart}了{objPart}</span></> : ' e.g. V了O'}
+                              {verbPart && objPart ? <>{t(uiLanguage, 'e.g.')} <span className="text-violet-300/70">{verbPart}了{objPart}</span></> : ` ${t(uiLanguage, 'e.g. V了O')}`}
                             </p>
                             <button onClick={(e) => { e.stopPropagation(); setGrammarTipOpen('separable'); }} className="text-violet-400/50 hover:text-violet-300 text-[11px] md:text-sm transition-colors shrink-0 ml-2">{t(uiLanguage, 'Tap for grammar')}</button>
                           </div>
@@ -3128,13 +3128,13 @@ export default function HanziSamurai() {
                       <div className="mx-3 md:mx-5 mb-2 md:mb-3 rounded-lg bg-stone-800/60 border border-stone-600/30 overflow-hidden">
                         <div className="flex items-center gap-2 md:gap-3 px-3 md:px-4 pt-2 md:pt-3 pb-1 md:pb-2">
                           <span className="text-stone-300 font-bold text-xs md:text-base">{t(uiLanguage, 'Particle')}</span>
-                          <span className="text-stone-400/70 text-xs md:text-sm">{pg.function}</span>
+                          <span className="text-stone-400/70 text-xs md:text-sm">{t(uiLanguage, pg.function)}</span>
                         </div>
                         <div className="flex items-center justify-center px-3 md:px-4 py-1.5 md:py-2">
                           <span className="text-stone-200 text-sm md:text-lg font-mono tracking-wide bg-stone-700/40 px-3 md:px-4 py-1 md:py-1.5 rounded">{pg.pattern}</span>
                         </div>
                         <div className="px-3 md:px-4 pb-1.5 md:pb-2">
-                          <p className="text-stone-400/80 text-xs md:text-sm leading-relaxed">{pg.tip}</p>
+                          <p className="text-stone-400/80 text-xs md:text-sm leading-relaxed">{t(uiLanguage, pg.tip)}</p>
                         </div>
                         {pg.examples.length > 0 && (
                           <div className="px-3 md:px-4 pb-2 md:pb-3 space-y-1 md:space-y-2">
@@ -3161,13 +3161,13 @@ export default function HanziSamurai() {
                       <div className="mx-3 md:mx-5 mb-2 md:mb-3 rounded-lg bg-sky-950/50 border border-sky-600/25 overflow-hidden">
                         <div className="flex items-center gap-2 md:gap-3 px-3 md:px-4 pt-2 md:pt-3 pb-1 md:pb-2">
                           <span className="text-sky-300 font-bold text-xs md:text-base">{t(uiLanguage, 'Preposition')}</span>
-                          <span className="text-sky-400/70 text-xs md:text-sm">{pg.function}</span>
+                          <span className="text-sky-400/70 text-xs md:text-sm">{t(uiLanguage, pg.function)}</span>
                         </div>
                         <div className="flex items-center justify-center px-3 md:px-4 py-1.5 md:py-2">
                           <span className="text-sky-200 text-sm md:text-lg font-mono tracking-wide bg-sky-900/40 px-3 md:px-4 py-1 md:py-1.5 rounded">{pg.pattern}</span>
                         </div>
                         <div className="px-3 md:px-4 pb-1.5 md:pb-2">
-                          <p className="text-sky-400/70 text-xs md:text-sm leading-relaxed">{pg.tip}</p>
+                          <p className="text-sky-400/70 text-xs md:text-sm leading-relaxed">{t(uiLanguage, pg.tip)}</p>
                         </div>
                         {pg.examples.length > 0 && (
                           <div className="px-3 md:px-4 pb-2 md:pb-3 space-y-1 md:space-y-2">
@@ -3204,14 +3204,11 @@ export default function HanziSamurai() {
                 {/* ═══ TRACK TAB ═══ */}
                 {activeTab === 'track' && (() => {
                   const card = srsMap[dv.id];
-                  const skills = ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing'];
-                  const skillLabels = { recall: 'Recall', reading: 'Read', listening: 'Listen', production: 'Use', phonetics: 'Pronounce', writing: 'Write' };
-                  const skillColors = { recall: 'bg-amber-500', reading: 'bg-emerald-500', listening: 'bg-cyan-500', production: 'bg-violet-500', phonetics: 'bg-orange-500', writing: 'bg-rose-500' };
-                  const now = Date.now();
+                  const trackProfile = getTrackProfile(card);
                   return (
                     <div className="px-4 md:px-6 py-3 md:py-4 space-y-3 md:space-y-4">
                       {/* ── Radar chart ── */}
-                      <p style={{fontFamily:'Cinzel,serif', fontSize:'13px', letterSpacing:'0.1em', color:'#8a7a68', textTransform:'uppercase', marginBottom:'8px'}}>Skill Progress</p>
+                      <p style={{fontFamily:'Cinzel,serif', fontSize:'13px', letterSpacing:'0.1em', color:'#8a7a68', textTransform:'uppercase', marginBottom:'8px'}}>{t(uiLanguage, 'Skill Progress')}</p>
                       {card && (() => {
                         const radarSkills = ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing'];
                         const radarHanzi = { recall: '记', reading: '读', listening: '听', production: '说', phonetics: '音', writing: '写' };
@@ -3255,44 +3252,34 @@ export default function HanziSamurai() {
                             {radarSkills.map((skill, i) => (
                               <g key={i}>
                                 <text x={lx[i].toFixed(1)} y={(ly[i] - 7).toFixed(1)} textAnchor={anchors[i]} dominantBaseline="central" fontSize="13" fontFamily="'Noto Serif SC',serif" fill={radarColors[skill]}>{radarHanzi[skill]}</text>
-                                <text x={lx[i].toFixed(1)} y={(ly[i] + 7).toFixed(1)} textAnchor={anchors[i]} dominantBaseline="central" fontSize="9" fill="#a8a29e" style={{textTransform:'uppercase',letterSpacing:'0.04em'}}>{skill}</text>
+                                <text x={lx[i].toFixed(1)} y={(ly[i] + 7).toFixed(1)} textAnchor={anchors[i]} dominantBaseline="central" fontSize="9" fill="#a8a29e" style={{textTransform:'uppercase',letterSpacing:'0.04em'}}>{t(uiLanguage, getSkillLabel(skill, 'en'))}</text>
                               </g>
                             ))}
                           </svg>
                         );
                       })()}
+                      {trackProfile?.insight && (
+                        <div className="rounded-lg px-3 py-2 border" style={{ background: 'rgba(24,18,13,0.72)', borderColor: 'rgba(200,160,80,0.16)' }}>
+                          <p className="text-[11px] md:text-sm leading-relaxed" style={{ color: '#d6c0a4' }}>{trackProfile.insight}</p>
+                        </div>
+                      )}
                       {/* Stats */}
                       {card && <div>
-                        <p className="text-stone-500 text-[11px] md:text-sm uppercase tracking-wider font-bold mb-2">Stats</p>
+                        <p className="text-stone-500 text-[11px] md:text-sm uppercase tracking-wider font-bold mb-2">{t(uiLanguage, 'Stats')}</p>
                         <div className="grid grid-cols-2 gap-2 md:gap-3">
-                          <div className="bg-stone-900/50 border border-stone-800/30 rounded-lg px-3 py-2 text-center">
-                            <div className="text-white text-sm md:text-lg font-bold">{isMultiEntry(card) ? (card.recall?.repetitions || 0) + (card.reading?.repetitions || 0) + (card.listening?.repetitions || 0) : (card.repetitions || 0)}</div>
-                    <div className="text-stone-500 text-[10px] md:text-xs">Sessions</div>
-                          </div>
-                          <div className="bg-stone-900/50 border border-stone-800/30 rounded-lg px-3 py-2 text-center">
-                            <div className="text-white text-sm md:text-lg font-bold">{card.lastSeen ? `${Math.floor((now - card.lastSeen) / (1000 * 60 * 60 * 24))}d` : '—'}</div>
-                            <div className="text-stone-500 text-[10px] md:text-xs">Since first seen</div>
-                          </div>
-                          {card.recall?.speedEma > 0 && (
-                            <div className="bg-stone-900/50 border border-stone-800/30 rounded-lg px-3 py-2 text-center">
-                              <div className="text-white text-sm md:text-lg font-bold">{(card.recall.speedEma / 1000).toFixed(1)}s</div>
-                              <div className="text-stone-500 text-[10px] md:text-xs">Avg speed</div>
+                          {(trackProfile?.statTiles || []).map((tile) => (
+                            <div key={tile.key} className="bg-stone-900/50 border border-stone-800/30 rounded-lg px-3 py-2 text-center">
+                              <div className="text-white text-sm md:text-lg font-bold">{tile.value}</div>
+                              <div className="text-stone-500 text-[10px] md:text-xs">{t(uiLanguage, tile.label)}</div>
+                              {tile.sub && <div className="text-stone-400 text-[10px] md:text-[11px] mt-1 leading-snug">{tile.sub}</div>}
                             </div>
-                          )}
-                          {(card.context?.isolationHits > 0 || card.context?.contextHits > 0) && (
-                            <div className="bg-stone-900/50 border border-stone-800/30 rounded-lg px-3 py-2 text-center">
-                              <div className="text-white text-sm md:text-lg font-bold">
-                                {Math.round(((card.context?.isolationHits || 0) / Math.max(1, (card.context?.isolationHits || 0) + (card.context?.isolationMisses || 0))) * 100)}%
-                              </div>
-                              <div className="text-stone-500 text-[10px] md:text-xs">Isolation acc.</div>
-                            </div>
-                          )}
+                          ))}
                         </div>
                       </div>}
                       {/* Confused with */}
                       {card?.confusedWith && Object.keys(card.confusedWith).length > 0 && (
                         <div>
-                          <p className="text-stone-500 text-[11px] md:text-sm uppercase tracking-wider font-bold mb-2">Often confused with</p>
+                          <p className="text-stone-500 text-[11px] md:text-sm uppercase tracking-wider font-bold mb-2">{t(uiLanguage, 'Often confused with')}</p>
                           <div className="space-y-1.5">
                             {Object.entries(card.confusedWith).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([confId, count]) => {
                               const confWord = VOCAB_BY_ID[confId];
@@ -3301,7 +3288,7 @@ export default function HanziSamurai() {
                                 <div key={confId} onClick={() => { setVocabDetailTab('use'); setVocabDetail(confWord); }} className="flex items-center gap-2 bg-rose-950/30 border border-rose-700/20 rounded-lg px-3 py-1.5 cursor-pointer hover:bg-rose-950/50 transition-colors">
                                   <span className="text-white text-sm md:text-lg font-bold" style={{ fontFamily: "'Noto Serif SC', serif" }}>{confWord.hanzi}</span>
                                   <span className="text-rose-400/60 text-xs md:text-sm">{confWord.pinyin}</span>
-                                  <span className="text-rose-300/40 text-[11px] md:text-xs flex-1 truncate">{confWord.english}</span>
+                                  <span className="text-rose-300/40 text-[11px] md:text-xs flex-1 truncate">{getTranslation(confWord, uiLanguage)}</span>
                                   <span className="text-rose-500/50 text-[10px] md:text-xs">{count}x</span>
                                 </div>
                               );
@@ -3331,8 +3318,8 @@ export default function HanziSamurai() {
               {feedbackSent ? (
                 <div className="text-center py-4">
                   <p style={{ fontSize: '24px', marginBottom: '8px' }}>🙏</p>
-                  <p style={{ fontSize: '12px', color: '#a0d0b0', marginBottom: '4px' }}>Thank you for your feedback!</p>
-                  <p style={{ fontSize: '10px', color: '#6a5a4a' }}>{t(uiLanguage, 'Your message has been sent.')}</p>
+                  <p style={{ fontSize: '12px', color: '#a0d0b0', marginBottom: '4px' }}>{t(uiLanguage, 'Thank you for your feedback!')}</p>
+                  <p style={{ fontSize: '12px', color: '#b89d73', lineHeight: 1.5, fontWeight: 500 }}>{t(uiLanguage, 'Your message has been sent.')}</p>
                   <button
                     onClick={() => setShowFeedback(false)}
                     className="mt-4 px-4 py-1.5 rounded text-xs font-bold"
@@ -3341,13 +3328,13 @@ export default function HanziSamurai() {
                 </div>
               ) : (
                 <>
-                  <p style={{ fontSize: '10px', color: '#7a6a55', marginBottom: '10px', lineHeight: 1.5 }}>
-                    Bug reports, ideas, or anything on your mind — we read every message.
+                  <p style={{ fontSize: '13px', color: '#ccb792', marginBottom: '10px', lineHeight: 1.6, fontWeight: 500 }}>
+                    {t(uiLanguage, 'Bug reports, ideas, or anything on your mind — we read every message.')}
                   </p>
                   <textarea
                     value={feedbackText}
                     onChange={e => setFeedbackText(e.target.value)}
-                    placeholder="Write your feedback here..."
+                    placeholder={t(uiLanguage, 'Write your feedback here...')}
                     rows={4}
                     className="w-full rounded-lg text-xs resize-none focus:outline-none"
                     style={{ background: '#1a120c', color: '#d4c4a0', border: '1px solid #3a2a1a', padding: '10px 12px', fontFamily: 'inherit', lineHeight: 1.6 }}
@@ -3357,7 +3344,7 @@ export default function HanziSamurai() {
                     data-form-type="other"
                   />
                   <div className="flex items-center justify-between mt-3">
-                    <span style={{ fontSize: '9px', color: '#4a3a2a' }}>{feedbackText.length}/1000</span>
+                    <span style={{ fontSize: '11px', color: '#9f8057', fontWeight: 500 }}>{feedbackText.length}/1000</span>
                     <button
                       onClick={() => {
                         if (!feedbackText.trim() || feedbackText.length > 1000) return;
@@ -3375,7 +3362,7 @@ export default function HanziSamurai() {
                       }}
                       disabled={!feedbackText.trim() || feedbackText.length > 1000}
                       className="px-5 py-1.5 rounded text-xs font-bold transition-all"
-                      style={{ background: feedbackText.trim() && feedbackText.length <= 1000 ? '#a52422' : '#2a1a12', color: feedbackText.trim() && feedbackText.length <= 1000 ? '#f5e6d0' : '#5a4a3a', border: 'none', cursor: feedbackText.trim() && feedbackText.length <= 1000 ? 'pointer' : 'not-allowed' }}
+                      style={{ background: feedbackText.trim() && feedbackText.length <= 1000 ? '#a52422' : '#2a1a12', color: feedbackText.trim() && feedbackText.length <= 1000 ? '#f5e6d0' : '#8b6d45', border: 'none', cursor: feedbackText.trim() && feedbackText.length <= 1000 ? 'pointer' : 'not-allowed' }}
                     >Send</button>
                   </div>
                 </>
@@ -3468,7 +3455,7 @@ export default function HanziSamurai() {
             </button>
             <div>
               <h2 className="text-base md:text-xl font-bold" style={{ color: '#e8c868', fontFamily: "'Cinzel', serif" }}>Progress</h2>
-              <p className="text-[10px] md:text-xs" style={{ color: 'rgba(200,160,80,0.4)' }}>Your learning so far</p>
+              <p className="text-[11px] md:text-sm" style={{ color: 'rgba(220,190,130,0.7)', fontWeight: 500 }}>Your learning so far</p>
             </div>
           </div>
         </div>
@@ -3486,9 +3473,9 @@ export default function HanziSamurai() {
                 { label: 'Today', value: todayMins > 0 ? `${todayMins} min` : '—', sub: `goal: ${dailyGoalMinutes} min`, color: todayMins >= dailyGoalMinutes ? '#4ade80' : '#6a8090' },
               ].map((item, i) => (
                 <div key={i} className="rounded-xl p-3 md:p-4" style={{ background: 'rgba(200,160,80,0.04)', border: '1px solid rgba(200,160,80,0.1)' }}>
-                  <div className="text-[9px] md:text-[11px] uppercase tracking-widest mb-1" style={{ color: 'rgba(200,160,80,0.4)', fontFamily: "'Cinzel', serif" }}>{item.label}</div>
+                  <div className="text-[10px] md:text-xs uppercase tracking-widest mb-1" style={{ color: 'rgba(220,190,130,0.72)', fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif', fontWeight: 700 }}>{item.label}</div>
                   <div className="text-lg md:text-2xl font-bold tabular-nums" style={{ color: item.color }}>{item.value}</div>
-                  <div className="text-[9px] md:text-[11px] mt-0.5" style={{ color: 'rgba(200,160,80,0.3)' }}>{item.sub}</div>
+                  <div className="text-[10px] md:text-xs mt-0.5" style={{ color: 'rgba(220,190,130,0.58)', lineHeight: 1.45 }}>{item.sub}</div>
                 </div>
               ))}
             </div>
@@ -3496,7 +3483,7 @@ export default function HanziSamurai() {
             {/* Words reviewed today — only show if any */}
             {wordsStudiedToday > 0 && (
               <div className="rounded-lg px-3 py-2" style={{ background: 'rgba(200,160,80,0.05)', border: '1px solid rgba(200,160,80,0.08)' }}>
-                <span className="text-[10px] md:text-xs" style={{ color: 'rgba(200,160,80,0.4)', fontFamily: "'Cinzel', serif" }}>Words studied today: </span>
+                <span className="text-[11px] md:text-sm" style={{ color: 'rgba(220,190,130,0.72)', fontWeight: 500 }}>Words studied today: </span>
                 <span className="text-[10px] md:text-xs font-bold" style={{ color: 'rgba(232,200,104,0.75)' }}>{wordsStudiedToday}</span>
               </div>
             )}
@@ -4346,6 +4333,140 @@ export default function HanziSamurai() {
       if (interval < 4) return { label: 'Learning', color: '#f59e0b' };
       if (interval < 14) return { label: 'Good', color: '#86efac' };
       return { label: 'Strong', color: '#60a5fa' };
+    };
+
+    const TRACK_SKILLS = ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing'];
+    const formatTrackDuration = (ms) => {
+      const absMs = Math.abs(ms || 0);
+      const minutes = Math.max(1, Math.round(absMs / 60000));
+      if (minutes < 60) return `${minutes}m`;
+      const hours = Math.round(absMs / 3600000);
+      if (hours < 48) return `${Math.max(1, hours)}h`;
+      return `${Math.max(1, Math.round(absMs / 86400000))}d`;
+    };
+    const getTrackProfile = (entry) => {
+      if (!entry) return null;
+      const now = Date.now();
+      const practicedSkills = TRACK_SKILLS
+        .map((skill) => ({ skill, card: getSkillCard(entry, skill) }))
+        .filter(({ card }) => card?.lastSeen > 0);
+
+      const totalReps = practicedSkills.reduce((sum, { card }) => sum + (card.repetitions || 0), 0);
+      const scoredSkills = practicedSkills.map(({ skill, card }) => ({
+        skill,
+        card,
+        score: (card.repetitions || 0) * 4 + (card.interval || 0) * 1.5 + (card.easeFactor || 0) * 2,
+      }));
+      const weakest = scoredSkills.length > 0 ? scoredSkills.reduce((min, item) => item.score < min.score ? item : min) : null;
+      const strongest = scoredSkills.length > 0 ? scoredSkills.reduce((max, item) => item.score > max.score ? item : max) : null;
+      const dueSkills = practicedSkills
+        .filter(({ card }) => card?.nextReview > 0)
+        .sort((a, b) => a.card.nextReview - b.card.nextReview);
+      const nextDue = dueSkills[0] || null;
+      const avgSpeedMs = practicedSkills
+        .map(({ skill }) => entry.speed?.[skill] || null)
+        .filter((v) => typeof v === 'number' && v > 0);
+      const averageSpeed = avgSpeedMs.length > 0
+        ? Math.round(avgSpeedMs.reduce((sum, value) => sum + value, 0) / avgSpeedMs.length)
+        : null;
+      const ctx = entry.context || {};
+      const isolationAttempts = (ctx.isolationHits || 0) + (ctx.isolationMisses || 0);
+      const contextAttempts = (ctx.contextHits || 0) + (ctx.contextMisses || 0);
+      const isolationAcc = isolationAttempts > 0 ? Math.round(((ctx.isolationHits || 0) / isolationAttempts) * 100) : null;
+      const contextAcc = contextAttempts > 0 ? Math.round(((ctx.contextHits || 0) / contextAttempts) * 100) : null;
+      const topConfusion = entry.confusedWith
+        ? Object.entries(entry.confusedWith).sort((a, b) => b[1] - a[1])[0] || null
+        : null;
+
+      const statTiles = [
+        {
+          key: 'depth',
+          label: 'Review Depth',
+          value: `${totalReps}`,
+          sub: t(uiLanguage, 'Across {count} skills', { count: practicedSkills.length || 1 }),
+        },
+      ];
+
+      if (nextDue) {
+        const delta = nextDue.card.nextReview - now;
+        statTiles.push({
+          key: 'next-review',
+          label: 'Next Review',
+          value: delta <= 0 ? t(uiLanguage, 'Due now') : t(uiLanguage, 'In {time}', { time: formatTrackDuration(delta) }),
+          sub: delta <= 0
+            ? `${getSkillLabel(nextDue.skill, uiLanguage)} · ${t(uiLanguage, 'Overdue by {time}', { time: formatTrackDuration(delta) })}`
+            : getSkillLabel(nextDue.skill, uiLanguage),
+        });
+      }
+
+      if (weakest) {
+        statTiles.push({
+          key: 'weakest',
+          label: 'Weakest Skill',
+          value: t(uiLanguage, getSkillLabel(weakest.skill, 'en')),
+          sub: t(uiLanguage, '{count}d window', { count: weakest.card.interval || 0 }),
+        });
+      }
+
+      if (strongest) {
+        statTiles.push({
+          key: 'retention',
+          label: 'Longest Hold',
+          value: t(uiLanguage, '{count}d', { count: strongest.card.interval || 0 }),
+          sub: getSkillLabel(strongest.skill, uiLanguage),
+        });
+      }
+
+      if (contextAcc !== null) {
+        statTiles.push({
+          key: 'context',
+          label: 'In Context',
+          value: `${contextAcc}%`,
+          sub: isolationAcc !== null
+            ? t(uiLanguage, '{context}% vs {isolation}% isolated', { context: contextAcc, isolation: isolationAcc })
+            : t(uiLanguage, 'Sentence accuracy'),
+        });
+      } else if (isolationAcc !== null) {
+        statTiles.push({
+          key: 'isolation',
+          label: 'Isolation Accuracy',
+          value: `${isolationAcc}%`,
+          sub: t(uiLanguage, 'Outside sentences'),
+        });
+      }
+
+      if (averageSpeed) {
+        statTiles.push({
+          key: 'pace',
+          label: 'Average Pace',
+          value: `${(averageSpeed / 1000).toFixed(1)}s`,
+          sub: t(uiLanguage, 'Response rhythm'),
+        });
+      }
+
+      if (topConfusion) {
+        const [confId, count] = topConfusion;
+        const confWord = VOCAB_BY_ID[confId];
+        if (confWord) {
+          statTiles.push({
+            key: 'confusion',
+            label: 'Main Confusion',
+            value: confWord.hanzi,
+            sub: `${count}x · ${confWord.pinyin}`,
+          });
+        }
+      }
+
+      const insight = weakest && strongest
+        ? t(uiLanguage, 'Best in {strong}; needs support in {weak}.', {
+          strong: getSkillLabel(strongest.skill, uiLanguage),
+          weak: getSkillLabel(weakest.skill, uiLanguage),
+        })
+        : practicedSkills.length > 0
+          ? t(uiLanguage, 'Tracked in {count} skills.', { count: practicedSkills.length })
+          : t(uiLanguage, 'Tracking starts after the first review.');
+
+      return { statTiles, insight };
     };
 
     const showFullBack = isPortrait || !isMobile || isTablet;

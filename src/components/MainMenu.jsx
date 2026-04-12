@@ -27,6 +27,11 @@ import { t, UI_LANGUAGE_OPTIONS } from '../utils/i18n.js';
 const BUILD_HASH = typeof __BUILD_HASH__ !== 'undefined' ? __BUILD_HASH__ : 'dev';
 const INSTITUTIONAL_ENABLED = false;
 import SlotCounter from './SlotCounter.jsx';
+const UI_FONT = 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+const DISPLAY_FONT = '"Cinzel", serif';
+const BODY = '#eadfc4';
+const MUTED = '#c7b28b';
+const SOFT = '#9f8057';
 
 export default function MainMenu({
   srsMap, hskLevels,
@@ -701,11 +706,11 @@ export default function MainMenu({
           animation: 'fadeInUp 0.3s ease-out',
         };
         const headStyle = {
-          fontFamily: 'Cinzel, serif', color: '#e8c868',
+          fontFamily: DISPLAY_FONT, color: '#f1cf7a',
           fontSize: 'clamp(22px, 5vw, 30px)', fontWeight: 700, margin: '0 0 12px',
         };
         const bodyStyle = {
-          fontSize: 'clamp(14px, 3.5vw, 17px)', color: '#b0a080',
+          fontSize: 'clamp(15px, 3.5vw, 18px)', color: BODY, fontFamily: UI_FONT,
           lineHeight: 1.65, maxWidth: 340,
         };
 
@@ -744,7 +749,7 @@ export default function MainMenu({
                     {tt('Not just recognise it in a lesson.')}<br />
                     {tt('Actually remember it — tomorrow, next week, next month.')}
                   </p>
-                  <p style={{ ...bodyStyle, color: '#6a5a3a', marginTop: 16, fontSize: 'clamp(12px, 3vw, 14px)' }}>
+                  <p style={{ ...bodyStyle, color: MUTED, marginTop: 16, fontSize: 'clamp(13px, 3vw, 15px)' }}>
                     {tt('汉字侠 builds memory that lasts.')}
                   </p>
                 </>
@@ -770,14 +775,14 @@ export default function MainMenu({
                         border: `1px solid ${s.color}30`,
                       }}>
                         <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 18, color: s.color }}>{s.hanzi}</span>
-                        <span style={{ fontSize: 8, color: s.color, letterSpacing: '0.05em', textTransform: 'uppercase', fontFamily: 'Cinzel, serif' }}>{s.label}</span>
+                        <span style={{ fontSize: 10, color: s.color, fontWeight: 700, fontFamily: UI_FONT }}>{s.label}</span>
                       </div>
                     ))}
                   </div>
                   <p style={bodyStyle}>
                     {tt('Your brain stores a word in 6 different ways. Most apps only train one or two.')}
                   </p>
-                  <p style={{ ...bodyStyle, color: '#7a6a52', marginTop: 10, fontSize: 'clamp(12px, 3vw, 14px)' }}>
+                  <p style={{ ...bodyStyle, color: MUTED, marginTop: 10, fontSize: 'clamp(13px, 3vw, 15px)' }}>
                     {tt("The radar shows where you're weak — and puts those words first.")}
                   </p>
                 </>
@@ -816,7 +821,7 @@ export default function MainMenu({
                           border: `2px solid ${s.color}`,
                           display: 'flex', alignItems: 'center', justifyContent: 'center',
                         }}>
-                          <span style={{ fontSize: 10, color: s.color, fontFamily: 'Cinzel, serif', letterSpacing: '0.03em' }}>{s.label.slice(0, 2)}</span>
+                          <span style={{ fontSize: 11, color: s.color, fontFamily: UI_FONT, fontWeight: 700 }}>{s.label.slice(0, 2)}</span>
                         </div>
                       );
                     })}
@@ -824,7 +829,7 @@ export default function MainMenu({
                   <p style={bodyStyle}>
                     {tt('Most apps test you the same way, once. We track 6 dimensions of memory for every word — and surface the right one at the right moment.')}
                   </p>
-                  <p style={{ ...bodyStyle, color: '#6a5a3a', marginTop: 10, fontSize: 'clamp(12px, 3vw, 14px)' }}>
+                  <p style={{ ...bodyStyle, color: MUTED, marginTop: 10, fontSize: 'clamp(13px, 3vw, 15px)' }}>
                     {tt('Your brain builds real connections, not rote answers.')}
                   </p>
                 </>
@@ -851,8 +856,8 @@ export default function MainMenu({
                           fontFamily: f.hanzi ? "'Noto Serif SC', serif" : undefined,
                           color: '#c8a050', lineHeight: 1,
                         }}>{f.icon}</span>
-                        <span style={{ fontSize: 9, color: '#c8a050', letterSpacing: '0.07em', textTransform: 'uppercase', fontFamily: 'Cinzel, serif' }}>{f.label}</span>
-                        <span style={{ fontSize: 10, color: '#7a6a52', lineHeight: 1.4, textAlign: 'center' }}>{f.desc}</span>
+                        <span style={{ fontSize: 11, color: '#c8a050', fontWeight: 700, fontFamily: UI_FONT }}>{f.label}</span>
+                        <span style={{ fontSize: 12, color: MUTED, lineHeight: 1.45, textAlign: 'center', fontFamily: UI_FONT }}>{f.desc}</span>
                       </div>
                     ))}
                   </div>
@@ -868,7 +873,7 @@ export default function MainMenu({
                   <p style={bodyStyle}>
                     {tt('Sessions are short by design. Each one ends with a moment — a word that clicked, a tone that finally made sense.')}
                   </p>
-                  <p style={{ ...bodyStyle, color: '#6a5a3a', marginTop: 10, fontSize: 'clamp(12px, 3vw, 14px)' }}>
+                  <p style={{ ...bodyStyle, color: MUTED, marginTop: 10, fontSize: 'clamp(13px, 3vw, 15px)' }}>
                     {tt("The app remembers everything so you don't have to start over.")}
                   </p>
                   {studiedWords >= 1 ? (
@@ -891,7 +896,7 @@ export default function MainMenu({
                         fontSize: 'clamp(16px, 4vw, 20px)',
                         padding: 'clamp(14px, 3vw, 20px) clamp(28px, 6vw, 48px)',
                         cursor: 'pointer', letterSpacing: '0.06em',
-                        fontFamily: 'Cinzel, serif',
+                        fontFamily: DISPLAY_FONT,
                         boxShadow: '0 0 28px rgba(200,160,80,0.15)',
                       }}
                     >
@@ -904,7 +909,7 @@ export default function MainMenu({
                         background: 'rgba(200,160,80,0.12)', border: '1px solid rgba(200,160,80,0.35)',
                         borderRadius: 14, color: '#e8c868', fontSize: 'clamp(14px, 3.5vw, 18px)',
                         padding: 'clamp(12px, 2.5vw, 16px) clamp(24px, 5vw, 40px)',
-                        cursor: 'pointer', letterSpacing: '0.05em', fontFamily: 'Cinzel, serif',
+                        cursor: 'pointer', letterSpacing: '0.04em', fontFamily: DISPLAY_FONT,
                       }}
                     >
                       {tt('Start now →')}
@@ -929,7 +934,7 @@ export default function MainMenu({
                     ].map((line, i) => (
                       <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                         <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#c8a050', flexShrink: 0 }} />
-                        <span style={{ fontSize: 'clamp(13px, 3.5vw, 15px)', color: '#d4c4a0' }}>{line}</span>
+                        <span style={{ fontSize: 'clamp(14px, 3.5vw, 16px)', color: BODY, fontFamily: UI_FONT, fontWeight: 500 }}>{line}</span>
                       </div>
                     ))}
                   </div>
@@ -956,7 +961,7 @@ export default function MainMenu({
                         fontSize: 'clamp(16px, 4vw, 20px)',
                         padding: 'clamp(14px, 3vw, 20px) clamp(28px, 6vw, 48px)',
                         cursor: 'pointer', letterSpacing: '0.06em',
-                        fontFamily: 'Cinzel, serif',
+                        fontFamily: DISPLAY_FONT,
                         boxShadow: '0 0 28px rgba(200,160,80,0.15)',
                       }}
                     >
@@ -969,7 +974,7 @@ export default function MainMenu({
                         background: 'rgba(200,160,80,0.12)', border: '1px solid rgba(200,160,80,0.35)',
                         borderRadius: 14, color: '#e8c868', fontSize: 'clamp(14px, 3.5vw, 18px)',
                         padding: 'clamp(12px, 2.5vw, 16px) clamp(24px, 5vw, 40px)',
-                        cursor: 'pointer', letterSpacing: '0.05em', fontFamily: 'Cinzel, serif',
+                        cursor: 'pointer', letterSpacing: '0.04em', fontFamily: DISPLAY_FONT,
                       }}
                     >
                       {tt('Got it →')}
@@ -986,17 +991,17 @@ export default function MainMenu({
               {step < TOTAL - 1 && step < 4 && (
                 <div className="flex items-center gap-3">
                   {step > 0 && (
-                    <button onClick={() => setHowToPlayStep(step - 1)} className="text-xs px-4 py-2 rounded-lg" style={{ background: '#2a1a12', color: '#7a6a52', border: '1px solid #3a2a1a' }}>
+                    <button onClick={() => setHowToPlayStep(step - 1)} className="text-xs px-4 py-2 rounded-lg" style={{ background: '#2a1a12', color: MUTED, border: '1px solid #3a2a1a', fontFamily: UI_FONT, fontWeight: 600 }}>
                       {uiLanguage === 'spanish' ? '← Volver' : '← Back'}
                     </button>
                   )}
-                  <button onClick={() => setHowToPlayStep(step + 1)} className="text-xs font-bold px-6 py-2 rounded-lg" style={{ background: '#c8a050', color: '#1a1208' }}>
+                  <button onClick={() => setHowToPlayStep(step + 1)} className="text-xs font-bold px-6 py-2 rounded-lg" style={{ background: '#c8a050', color: '#1a1208', fontFamily: UI_FONT }}>
                     {step <= 1 ? tt('Show me how →') : tt('Next →')}
                   </button>
                 </div>
               )}
               {(step === 4 || step === TOTAL - 1) && (
-                <button onClick={() => setHowToPlayStep(null)} className="text-[10px]" style={{ color: '#4a3a2a', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
+                <button onClick={() => setHowToPlayStep(null)} className="text-[10px]" style={{ color: SOFT, background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontFamily: UI_FONT, fontSize: '11px' }}>
                   {tt('Skip for now')}
                 </button>
               )}
