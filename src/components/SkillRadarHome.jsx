@@ -26,6 +26,11 @@ const SKILL_COLORS = {
   recall: '#d4a030', reading: '#34d399', listening: '#38bdf8',
   production: '#f87171', phonetics: '#a78bfa', writing: '#fb923c',
 };
+const UI_FONT = 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+const DISPLAY_FONT = '"Cinzel", serif';
+const BODY = '#eadfc4';
+const MUTED = '#ceb992';
+const SOFT = '#b99d73';
 
 /* ── Radar geometry ───────────────────────────────────────── */
 const CENTER = 120;
@@ -102,7 +107,7 @@ export default function SkillRadarHome({
       justifyContent: 'center',
       background: 'radial-gradient(ellipse at 50% 20%, #1f1510 0%, #0e0905 60%)',
       color: '#e8c868',
-      fontFamily: "'Cinzel', serif",
+      fontFamily: UI_FONT,
       paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)',
       paddingRight: 'clamp(16px, 4vw, 64px)',
       paddingBottom: 'clamp(16px, 3vw, 48px)',
@@ -138,7 +143,7 @@ export default function SkillRadarHome({
         const done = mins >= GOAL;
         return (
           <div style={{ marginBottom: 'clamp(6px, 1.5vw, 24px)', width: 'clamp(180px, 28vw, 280px)', textAlign: 'center' }}>
-            <div style={{ fontSize: 'clamp(13px, 1.4vw, 16px)', color: done ? '#7dd87d' : 'rgba(245,220,160,0.92)', fontFamily: "'Cinzel', serif", fontWeight: 400, letterSpacing: '0.06em', marginBottom: 5 }}>
+            <div style={{ fontSize: 'clamp(14px, 1.4vw, 17px)', color: done ? '#8ae38a' : BODY, fontFamily: UI_FONT, fontWeight: 600, letterSpacing: '0.01em', marginBottom: 6 }}>
               {done ? tt("Today's goal reached") : tt('Your study awaits')}
             </div>
             <div style={{ height: 3, borderRadius: 99, background: 'rgba(200,160,80,0.1)', overflow: 'hidden' }}>
@@ -292,7 +297,7 @@ export default function SkillRadarHome({
                     {isLockedMsg && (
                       <text x={x} y={y - 18}
                         textAnchor="middle" dominantBaseline="auto"
-                        style={{ fontFamily: "'Cinzel', serif", fontSize: 8, fill: 'rgba(200,160,80,0.75)', pointerEvents: 'none', letterSpacing: '0.03em' }}
+                        style={{ fontFamily: UI_FONT, fontSize: 9, fill: MUTED, pointerEvents: 'none', fontWeight: 600 }}
                       >Add words first</text>
                     )}
 
@@ -323,13 +328,11 @@ export default function SkillRadarHome({
                     <text x={x} y={y + 8}
                       textAnchor="middle" dominantBaseline="auto"
                       style={{
-                        fontFamily: "'Cinzel', serif",
-                        fontSize: 9.5,
-                        fill: hov ? 'rgba(245,220,160,1)' : 'rgba(245,220,160,0.88)',
+                        fontFamily: UI_FONT,
+                        fontSize: 11,
+                        fill: hov ? '#fff2d2' : BODY,
                         opacity: locked ? 0.5 : 1,
-                        fontWeight: 'bold',
-                        letterSpacing: '0.08em',
-                        textTransform: 'uppercase',
+                        fontWeight: 700,
                         transition: 'fill 0.15s',
                         pointerEvents: 'none',
                       }}
@@ -339,10 +342,11 @@ export default function SkillRadarHome({
                     <text x={x} y={y + 19}
                       textAnchor="middle" dominantBaseline="auto"
                       style={{
-                        fontFamily: "'Cinzel', serif",
-                        fontSize: hov ? 11 : 10,
-                        fill: locked ? 'rgba(140,110,60,0.5)' : (hov ? color : 'rgba(245,220,160,0.88)'),
+                        fontFamily: UI_FONT,
+                        fontSize: hov ? 12 : 11,
+                        fill: locked ? SOFT : (hov ? color : MUTED),
                         fontVariantNumeric: 'tabular-nums',
+                        fontWeight: 600,
                         transition: 'fill 0.15s',
                         pointerEvents: 'none',
                       }}
@@ -374,9 +378,9 @@ export default function SkillRadarHome({
               border: '1px solid rgba(200,140,40,0.4)',
               background: 'linear-gradient(135deg, #2d1a06, #1a0d03)',
               color: '#e8c868',
-              fontFamily: "'Cinzel', serif",
+              fontFamily: DISPLAY_FONT,
               fontSize: 'clamp(15px, 1.6vw, 22px)',
-              letterSpacing: '0.07em',
+              letterSpacing: '0.04em',
               cursor: 'pointer',
               textAlign: 'center',
               outline: 'none',
@@ -391,7 +395,7 @@ export default function SkillRadarHome({
               <>
                 <span style={{ fontSize: '1.15em' }}>⚡</span>{' '}
                 Begin Training
-                <div style={{ fontSize: 'clamp(11px, 1.1vw, 14px)', color: 'rgba(245,220,160,0.90)', fontWeight: 400, marginTop: 5, letterSpacing: '0.04em', fontFamily: "'Cinzel', serif" }}>
+                <div style={{ fontSize: 'clamp(12px, 1.1vw, 14px)', color: BODY, fontWeight: 500, marginTop: 6, fontFamily: UI_FONT, letterSpacing: '0.01em' }}>
                   Start your first session
                 </div>
               </>
@@ -400,7 +404,7 @@ export default function SkillRadarHome({
                 <span style={{ fontSize: '1.15em' }}>⚡</span>{' '}
                 {tt('Smart Study')}
                 {focusSkills.length === 2 && (
-                  <div style={{ fontSize: 'clamp(11px, 1.1vw, 14px)', color: 'rgba(245,220,160,0.90)', fontWeight: 400, marginTop: 5, letterSpacing: '0.04em', fontFamily: "'Cinzel', serif" }}>
+                  <div style={{ fontSize: 'clamp(12px, 1.1vw, 14px)', color: BODY, fontWeight: 500, marginTop: 6, fontFamily: UI_FONT, letterSpacing: '0.01em' }}>
                     {tt('Focus: {a} · {b}', { a: getSkillLabel(focusSkills[0], uiLanguage), b: getSkillLabel(focusSkills[1], uiLanguage) })}
                   </div>
                 )}
@@ -411,11 +415,10 @@ export default function SkillRadarHome({
           {/* Radar hint */}
           {!locked && (
             <p style={{
-              fontSize: 'clamp(10px, 1vw, 12px)',
-              color: 'rgba(245,220,160,0.88)',
-              fontFamily: "'Cinzel', serif",
-              fontWeight: 400,
-              letterSpacing: '0.04em',
+              fontSize: 'clamp(12px, 1vw, 13px)',
+              color: MUTED,
+              fontFamily: UI_FONT,
+              fontWeight: 500,
               margin: '0 0 clamp(6px, 1vw, 18px)',
               textAlign: 'center',
               lineHeight: 1.5,
@@ -434,14 +437,14 @@ export default function SkillRadarHome({
                 borderRadius: 10,
                 border: '1px solid rgba(200,140,40,0.28)',
                 background: 'rgba(200,140,40,0.07)',
-                color: 'rgba(245,220,160,0.92)',
-                fontFamily: "'Cinzel', serif",
-                fontSize: 'clamp(12px, 1.2vw, 15px)',
-                letterSpacing: '0.1em',
+                color: BODY,
+                fontFamily: UI_FONT,
+                fontSize: 'clamp(13px, 1.2vw, 15px)',
+                letterSpacing: '0.03em',
                 cursor: 'pointer',
                 outline: 'none',
-                textTransform: 'uppercase',
                 transition: 'background 0.18s, border-color 0.18s, color 0.18s',
+                fontWeight: 600,
               }}
               onPointerEnter={e => {
                 e.currentTarget.style.background = 'rgba(200,140,40,0.14)';
@@ -461,10 +464,10 @@ export default function SkillRadarHome({
           {/* Streak Counter — below Browse Mind Map */}
           {streak?.count > 0 && (
             <div style={{ marginTop: 'clamp(8px, 1vw, 14px)', textAlign: 'center' }}>
-              <span style={{ fontSize: 'clamp(10px, 1vw, 12px)', color: 'rgba(245,220,160,0.88)', fontFamily: "'Cinzel', serif", fontWeight: 400, letterSpacing: '0.04em' }}>
+              <span style={{ fontSize: 'clamp(12px, 1vw, 13px)', color: MUTED, fontFamily: UI_FONT, fontWeight: 500 }}>
                 Streak:{' '}
               </span>
-              <span style={{ fontSize: 'clamp(10px, 1vw, 12px)', color: 'rgba(240,150,70,0.92)', fontFamily: "'Cinzel', serif", fontWeight: 500, letterSpacing: '0.04em' }}>
+              <span style={{ fontSize: 'clamp(12px, 1vw, 13px)', color: '#ffb25f', fontFamily: UI_FONT, fontWeight: 700 }}>
                 🔥 {streak.count} {streak.count === 1 ? 'day' : 'days'}
               </span>
             </div>

@@ -1695,12 +1695,12 @@ export default function HanziSamurai() {
               <div className="text-center py-4">
                 <p style={{ fontSize: '24px', marginBottom: '8px' }}>🙏</p>
                 <p style={{ fontSize: '12px', color: '#a0d0b0', marginBottom: '4px' }}>{t(uiLanguage, 'Thanks for your feedback!')}</p>
-                <p style={{ fontSize: '10px', color: '#6a5a4a' }}>{t(uiLanguage, 'Your message has been sent.')}</p>
+        <p style={{ fontSize: '12px', color: '#b89d73', lineHeight: 1.5, fontWeight: 500 }}>{t(uiLanguage, 'Your message has been sent.')}</p>
                 <button onClick={() => setShowFeedback(false)} className="mt-4 px-4 py-1.5 rounded text-xs font-bold" style={{ background: '#3a2a1a', color: '#c8a050', border: '1px solid #4a3a2a' }}>{t(uiLanguage, 'Close')}</button>
               </div>
             ) : (
               <>
-                <p style={{ fontSize: '10px', color: '#7a6a55', marginBottom: '10px', lineHeight: 1.5 }}>Bug reports, ideas, or anything on your mind — we read every message.</p>
+                <p style={{ fontSize: '13px', color: '#ccb792', marginBottom: '10px', lineHeight: 1.6, fontWeight: 500 }}>Bug reports, ideas, or anything on your mind — we read every message.</p>
                 <textarea
                   value={feedbackText} onChange={e => setFeedbackText(e.target.value)}
                   placeholder="Write your feedback here..." rows={4}
@@ -1709,7 +1709,7 @@ export default function HanziSamurai() {
                   autoFocus autoComplete="off" data-lpignore="true" data-form-type="other"
                 />
                 <div className="flex items-center justify-between mt-3">
-                  <span style={{ fontSize: '9px', color: '#4a3a2a' }}>{feedbackText.length}/1000</span>
+                  <span style={{ fontSize: '11px', color: '#9f8057', fontWeight: 500 }}>{feedbackText.length}/1000</span>
                   <button
                     onClick={() => {
                       if (!feedbackText.trim() || feedbackText.length > 1000) return;
@@ -1724,7 +1724,7 @@ export default function HanziSamurai() {
                     }}
                     disabled={!feedbackText.trim() || feedbackText.length > 1000}
                     className="px-5 py-1.5 rounded text-xs font-bold transition-all"
-                    style={{ background: feedbackText.trim() && feedbackText.length <= 1000 ? '#a52422' : '#2a1a12', color: feedbackText.trim() && feedbackText.length <= 1000 ? '#f5e6d0' : '#5a4a3a', border: 'none', cursor: feedbackText.trim() && feedbackText.length <= 1000 ? 'pointer' : 'not-allowed' }}
+                    style={{ background: feedbackText.trim() && feedbackText.length <= 1000 ? '#a52422' : '#2a1a12', color: feedbackText.trim() && feedbackText.length <= 1000 ? '#f5e6d0' : '#8b6d45', border: 'none', cursor: feedbackText.trim() && feedbackText.length <= 1000 ? 'pointer' : 'not-allowed' }}
                   >Send</button>
                 </div>
               </>
@@ -3204,8 +3204,7 @@ export default function HanziSamurai() {
                 {/* ═══ TRACK TAB ═══ */}
                 {activeTab === 'track' && (() => {
                   const card = srsMap[dv.id];
-                  const skills = ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing'];
-                  const now = Date.now();
+                  const trackProfile = getTrackProfile(card);
                   return (
                     <div className="px-4 md:px-6 py-3 md:py-4 space-y-3 md:space-y-4">
                       {/* ── Radar chart ── */}
@@ -3259,32 +3258,22 @@ export default function HanziSamurai() {
                           </svg>
                         );
                       })()}
+                      {trackProfile?.insight && (
+                        <div className="rounded-lg px-3 py-2 border" style={{ background: 'rgba(24,18,13,0.72)', borderColor: 'rgba(200,160,80,0.16)' }}>
+                          <p className="text-[11px] md:text-sm leading-relaxed" style={{ color: '#d6c0a4' }}>{trackProfile.insight}</p>
+                        </div>
+                      )}
                       {/* Stats */}
                       {card && <div>
                         <p className="text-stone-500 text-[11px] md:text-sm uppercase tracking-wider font-bold mb-2">{t(uiLanguage, 'Stats')}</p>
                         <div className="grid grid-cols-2 gap-2 md:gap-3">
-                          <div className="bg-stone-900/50 border border-stone-800/30 rounded-lg px-3 py-2 text-center">
-                            <div className="text-white text-sm md:text-lg font-bold">{isMultiEntry(card) ? (card.recall?.repetitions || 0) + (card.reading?.repetitions || 0) + (card.listening?.repetitions || 0) : (card.repetitions || 0)}</div>
-                    <div className="text-stone-500 text-[10px] md:text-xs">{t(uiLanguage, 'Sessions')}</div>
-                          </div>
-                          <div className="bg-stone-900/50 border border-stone-800/30 rounded-lg px-3 py-2 text-center">
-                            <div className="text-white text-sm md:text-lg font-bold">{card.lastSeen ? `${Math.floor((now - card.lastSeen) / (1000 * 60 * 60 * 24))}d` : '—'}</div>
-                            <div className="text-stone-500 text-[10px] md:text-xs">{t(uiLanguage, 'Since first seen')}</div>
-                          </div>
-                          {card.recall?.speedEma > 0 && (
-                            <div className="bg-stone-900/50 border border-stone-800/30 rounded-lg px-3 py-2 text-center">
-                              <div className="text-white text-sm md:text-lg font-bold">{(card.recall.speedEma / 1000).toFixed(1)}s</div>
-                              <div className="text-stone-500 text-[10px] md:text-xs">{t(uiLanguage, 'Avg speed')}</div>
+                          {(trackProfile?.statTiles || []).map((tile) => (
+                            <div key={tile.key} className="bg-stone-900/50 border border-stone-800/30 rounded-lg px-3 py-2 text-center">
+                              <div className="text-white text-sm md:text-lg font-bold">{tile.value}</div>
+                              <div className="text-stone-500 text-[10px] md:text-xs">{t(uiLanguage, tile.label)}</div>
+                              {tile.sub && <div className="text-stone-400 text-[10px] md:text-[11px] mt-1 leading-snug">{tile.sub}</div>}
                             </div>
-                          )}
-                          {(card.context?.isolationHits > 0 || card.context?.contextHits > 0) && (
-                            <div className="bg-stone-900/50 border border-stone-800/30 rounded-lg px-3 py-2 text-center">
-                              <div className="text-white text-sm md:text-lg font-bold">
-                                {Math.round(((card.context?.isolationHits || 0) / Math.max(1, (card.context?.isolationHits || 0) + (card.context?.isolationMisses || 0))) * 100)}%
-                              </div>
-                              <div className="text-stone-500 text-[10px] md:text-xs">{t(uiLanguage, 'Isolation acc.')}</div>
-                            </div>
-                          )}
+                          ))}
                         </div>
                       </div>}
                       {/* Confused with */}
@@ -3330,7 +3319,7 @@ export default function HanziSamurai() {
                 <div className="text-center py-4">
                   <p style={{ fontSize: '24px', marginBottom: '8px' }}>🙏</p>
                   <p style={{ fontSize: '12px', color: '#a0d0b0', marginBottom: '4px' }}>{t(uiLanguage, 'Thank you for your feedback!')}</p>
-                  <p style={{ fontSize: '10px', color: '#6a5a4a' }}>{t(uiLanguage, 'Your message has been sent.')}</p>
+                  <p style={{ fontSize: '12px', color: '#b89d73', lineHeight: 1.5, fontWeight: 500 }}>{t(uiLanguage, 'Your message has been sent.')}</p>
                   <button
                     onClick={() => setShowFeedback(false)}
                     className="mt-4 px-4 py-1.5 rounded text-xs font-bold"
@@ -3339,7 +3328,7 @@ export default function HanziSamurai() {
                 </div>
               ) : (
                 <>
-                  <p style={{ fontSize: '10px', color: '#7a6a55', marginBottom: '10px', lineHeight: 1.5 }}>
+                  <p style={{ fontSize: '13px', color: '#ccb792', marginBottom: '10px', lineHeight: 1.6, fontWeight: 500 }}>
                     {t(uiLanguage, 'Bug reports, ideas, or anything on your mind — we read every message.')}
                   </p>
                   <textarea
@@ -3355,7 +3344,7 @@ export default function HanziSamurai() {
                     data-form-type="other"
                   />
                   <div className="flex items-center justify-between mt-3">
-                    <span style={{ fontSize: '9px', color: '#4a3a2a' }}>{feedbackText.length}/1000</span>
+                    <span style={{ fontSize: '11px', color: '#9f8057', fontWeight: 500 }}>{feedbackText.length}/1000</span>
                     <button
                       onClick={() => {
                         if (!feedbackText.trim() || feedbackText.length > 1000) return;
@@ -3373,7 +3362,7 @@ export default function HanziSamurai() {
                       }}
                       disabled={!feedbackText.trim() || feedbackText.length > 1000}
                       className="px-5 py-1.5 rounded text-xs font-bold transition-all"
-                      style={{ background: feedbackText.trim() && feedbackText.length <= 1000 ? '#a52422' : '#2a1a12', color: feedbackText.trim() && feedbackText.length <= 1000 ? '#f5e6d0' : '#5a4a3a', border: 'none', cursor: feedbackText.trim() && feedbackText.length <= 1000 ? 'pointer' : 'not-allowed' }}
+                      style={{ background: feedbackText.trim() && feedbackText.length <= 1000 ? '#a52422' : '#2a1a12', color: feedbackText.trim() && feedbackText.length <= 1000 ? '#f5e6d0' : '#8b6d45', border: 'none', cursor: feedbackText.trim() && feedbackText.length <= 1000 ? 'pointer' : 'not-allowed' }}
                     >Send</button>
                   </div>
                 </>
@@ -3466,7 +3455,7 @@ export default function HanziSamurai() {
             </button>
             <div>
               <h2 className="text-base md:text-xl font-bold" style={{ color: '#e8c868', fontFamily: "'Cinzel', serif" }}>Progress</h2>
-              <p className="text-[10px] md:text-xs" style={{ color: 'rgba(200,160,80,0.4)' }}>Your learning so far</p>
+              <p className="text-[11px] md:text-sm" style={{ color: 'rgba(220,190,130,0.7)', fontWeight: 500 }}>Your learning so far</p>
             </div>
           </div>
         </div>
@@ -3484,9 +3473,9 @@ export default function HanziSamurai() {
                 { label: 'Today', value: todayMins > 0 ? `${todayMins} min` : '—', sub: `goal: ${dailyGoalMinutes} min`, color: todayMins >= dailyGoalMinutes ? '#4ade80' : '#6a8090' },
               ].map((item, i) => (
                 <div key={i} className="rounded-xl p-3 md:p-4" style={{ background: 'rgba(200,160,80,0.04)', border: '1px solid rgba(200,160,80,0.1)' }}>
-                  <div className="text-[9px] md:text-[11px] uppercase tracking-widest mb-1" style={{ color: 'rgba(200,160,80,0.4)', fontFamily: "'Cinzel', serif" }}>{item.label}</div>
+                  <div className="text-[10px] md:text-xs uppercase tracking-widest mb-1" style={{ color: 'rgba(220,190,130,0.72)', fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif', fontWeight: 700 }}>{item.label}</div>
                   <div className="text-lg md:text-2xl font-bold tabular-nums" style={{ color: item.color }}>{item.value}</div>
-                  <div className="text-[9px] md:text-[11px] mt-0.5" style={{ color: 'rgba(200,160,80,0.3)' }}>{item.sub}</div>
+                  <div className="text-[10px] md:text-xs mt-0.5" style={{ color: 'rgba(220,190,130,0.58)', lineHeight: 1.45 }}>{item.sub}</div>
                 </div>
               ))}
             </div>
@@ -3494,7 +3483,7 @@ export default function HanziSamurai() {
             {/* Words reviewed today — only show if any */}
             {wordsStudiedToday > 0 && (
               <div className="rounded-lg px-3 py-2" style={{ background: 'rgba(200,160,80,0.05)', border: '1px solid rgba(200,160,80,0.08)' }}>
-                <span className="text-[10px] md:text-xs" style={{ color: 'rgba(200,160,80,0.4)', fontFamily: "'Cinzel', serif" }}>Words studied today: </span>
+                <span className="text-[11px] md:text-sm" style={{ color: 'rgba(220,190,130,0.72)', fontWeight: 500 }}>Words studied today: </span>
                 <span className="text-[10px] md:text-xs font-bold" style={{ color: 'rgba(232,200,104,0.75)' }}>{wordsStudiedToday}</span>
               </div>
             )}
@@ -4344,6 +4333,140 @@ export default function HanziSamurai() {
       if (interval < 4) return { label: 'Learning', color: '#f59e0b' };
       if (interval < 14) return { label: 'Good', color: '#86efac' };
       return { label: 'Strong', color: '#60a5fa' };
+    };
+
+    const TRACK_SKILLS = ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing'];
+    const formatTrackDuration = (ms) => {
+      const absMs = Math.abs(ms || 0);
+      const minutes = Math.max(1, Math.round(absMs / 60000));
+      if (minutes < 60) return `${minutes}m`;
+      const hours = Math.round(absMs / 3600000);
+      if (hours < 48) return `${Math.max(1, hours)}h`;
+      return `${Math.max(1, Math.round(absMs / 86400000))}d`;
+    };
+    const getTrackProfile = (entry) => {
+      if (!entry) return null;
+      const now = Date.now();
+      const practicedSkills = TRACK_SKILLS
+        .map((skill) => ({ skill, card: getSkillCard(entry, skill) }))
+        .filter(({ card }) => card?.lastSeen > 0);
+
+      const totalReps = practicedSkills.reduce((sum, { card }) => sum + (card.repetitions || 0), 0);
+      const scoredSkills = practicedSkills.map(({ skill, card }) => ({
+        skill,
+        card,
+        score: (card.repetitions || 0) * 4 + (card.interval || 0) * 1.5 + (card.easeFactor || 0) * 2,
+      }));
+      const weakest = scoredSkills.length > 0 ? scoredSkills.reduce((min, item) => item.score < min.score ? item : min) : null;
+      const strongest = scoredSkills.length > 0 ? scoredSkills.reduce((max, item) => item.score > max.score ? item : max) : null;
+      const dueSkills = practicedSkills
+        .filter(({ card }) => card?.nextReview > 0)
+        .sort((a, b) => a.card.nextReview - b.card.nextReview);
+      const nextDue = dueSkills[0] || null;
+      const avgSpeedMs = practicedSkills
+        .map(({ skill }) => entry.speed?.[skill] || null)
+        .filter((v) => typeof v === 'number' && v > 0);
+      const averageSpeed = avgSpeedMs.length > 0
+        ? Math.round(avgSpeedMs.reduce((sum, value) => sum + value, 0) / avgSpeedMs.length)
+        : null;
+      const ctx = entry.context || {};
+      const isolationAttempts = (ctx.isolationHits || 0) + (ctx.isolationMisses || 0);
+      const contextAttempts = (ctx.contextHits || 0) + (ctx.contextMisses || 0);
+      const isolationAcc = isolationAttempts > 0 ? Math.round(((ctx.isolationHits || 0) / isolationAttempts) * 100) : null;
+      const contextAcc = contextAttempts > 0 ? Math.round(((ctx.contextHits || 0) / contextAttempts) * 100) : null;
+      const topConfusion = entry.confusedWith
+        ? Object.entries(entry.confusedWith).sort((a, b) => b[1] - a[1])[0] || null
+        : null;
+
+      const statTiles = [
+        {
+          key: 'depth',
+          label: 'Review Depth',
+          value: `${totalReps}`,
+          sub: t(uiLanguage, 'Across {count} skills', { count: practicedSkills.length || 1 }),
+        },
+      ];
+
+      if (nextDue) {
+        const delta = nextDue.card.nextReview - now;
+        statTiles.push({
+          key: 'next-review',
+          label: 'Next Review',
+          value: delta <= 0 ? t(uiLanguage, 'Due now') : t(uiLanguage, 'In {time}', { time: formatTrackDuration(delta) }),
+          sub: delta <= 0
+            ? `${getSkillLabel(nextDue.skill, uiLanguage)} · ${t(uiLanguage, 'Overdue by {time}', { time: formatTrackDuration(delta) })}`
+            : getSkillLabel(nextDue.skill, uiLanguage),
+        });
+      }
+
+      if (weakest) {
+        statTiles.push({
+          key: 'weakest',
+          label: 'Weakest Skill',
+          value: t(uiLanguage, getSkillLabel(weakest.skill, 'en')),
+          sub: t(uiLanguage, '{count}d window', { count: weakest.card.interval || 0 }),
+        });
+      }
+
+      if (strongest) {
+        statTiles.push({
+          key: 'retention',
+          label: 'Longest Hold',
+          value: t(uiLanguage, '{count}d', { count: strongest.card.interval || 0 }),
+          sub: getSkillLabel(strongest.skill, uiLanguage),
+        });
+      }
+
+      if (contextAcc !== null) {
+        statTiles.push({
+          key: 'context',
+          label: 'In Context',
+          value: `${contextAcc}%`,
+          sub: isolationAcc !== null
+            ? t(uiLanguage, '{context}% vs {isolation}% isolated', { context: contextAcc, isolation: isolationAcc })
+            : t(uiLanguage, 'Sentence accuracy'),
+        });
+      } else if (isolationAcc !== null) {
+        statTiles.push({
+          key: 'isolation',
+          label: 'Isolation Accuracy',
+          value: `${isolationAcc}%`,
+          sub: t(uiLanguage, 'Outside sentences'),
+        });
+      }
+
+      if (averageSpeed) {
+        statTiles.push({
+          key: 'pace',
+          label: 'Average Pace',
+          value: `${(averageSpeed / 1000).toFixed(1)}s`,
+          sub: t(uiLanguage, 'Response rhythm'),
+        });
+      }
+
+      if (topConfusion) {
+        const [confId, count] = topConfusion;
+        const confWord = VOCAB_BY_ID[confId];
+        if (confWord) {
+          statTiles.push({
+            key: 'confusion',
+            label: 'Main Confusion',
+            value: confWord.hanzi,
+            sub: `${count}x · ${confWord.pinyin}`,
+          });
+        }
+      }
+
+      const insight = weakest && strongest
+        ? t(uiLanguage, 'Best in {strong}; needs support in {weak}.', {
+          strong: getSkillLabel(strongest.skill, uiLanguage),
+          weak: getSkillLabel(weakest.skill, uiLanguage),
+        })
+        : practicedSkills.length > 0
+          ? t(uiLanguage, 'Tracked in {count} skills.', { count: practicedSkills.length })
+          : t(uiLanguage, 'Tracking starts after the first review.');
+
+      return { statTiles, insight };
     };
 
     const showFullBack = isPortrait || !isMobile || isTablet;

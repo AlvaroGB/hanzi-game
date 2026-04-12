@@ -1,5 +1,10 @@
 import { useState } from 'react';
 import { t } from '../utils/i18n.js';
+const UI_FONT = 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+const DISPLAY_FONT = '"Cinzel", serif';
+const BODY = '#eadfc4';
+const MUTED = '#ccb792';
+const SOFT = '#ab8d63';
 
 // ── Skill chip data ────────────────────────────────────────────────────────────
 
@@ -56,7 +61,7 @@ function Screen1({ tt }) {
 
       <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
         <h1 style={{
-          fontFamily: "'Cinzel', serif",
+          fontFamily: DISPLAY_FONT,
           fontSize: 'clamp(3rem, 12vw, 5.5rem)',
           color: '#e8c868',
           textShadow: '0 0 32px rgba(200,160,40,0.7), 0 0 64px rgba(200,160,40,0.3)',
@@ -68,13 +73,13 @@ function Screen1({ tt }) {
 
         <p style={{
           marginTop: 20,
-          fontSize: 'clamp(15px, 3vw, 19px)',
-          color: '#c8b080',
-          fontFamily: "'Cinzel', serif",
-          letterSpacing: '0.03em',
+          fontSize: 'clamp(16px, 3vw, 20px)',
+          color: BODY,
+          fontFamily: UI_FONT,
           textAlign: 'center',
-          lineHeight: 1.5,
+          lineHeight: 1.6,
           maxWidth: 320,
+          fontWeight: 500,
         }}>
           {tt('Learn Chinese the way your brain actually works.')}
         </p>
@@ -121,11 +126,10 @@ function Screen2({ tt }) {
               {sk.hanzi}
             </div>
             <span style={{
-              fontSize: 9,
-              color: 'rgba(200,160,80,0.55)',
-              fontFamily: "'Cinzel', serif",
-              letterSpacing: '0.04em',
-              textTransform: 'uppercase',
+              fontSize: 11,
+              color: MUTED,
+              fontFamily: UI_FONT,
+              fontWeight: 700,
             }}>{sk.label}</span>
           </div>
         ))}
@@ -326,7 +330,7 @@ const s = {
   },
 
   headline: {
-    fontFamily: "'Cinzel', serif",
+    fontFamily: DISPLAY_FONT,
     fontSize: 'clamp(18px, 4.5vw, 26px)',
     color: '#e8c868',
     letterSpacing: '0.04em',
@@ -336,25 +340,27 @@ const s = {
   },
 
   body: {
-    fontSize: 'clamp(13px, 2.5vw, 15px)',
-    color: '#8a7a6a',
+    fontSize: 'clamp(15px, 2.7vw, 17px)',
+    color: BODY,
     lineHeight: 1.7,
     maxWidth: 340,
     margin: '0 auto',
-    fontFamily: 'Georgia, serif',
+    fontFamily: UI_FONT,
+    fontWeight: 500,
   },
 
   backBtn: {
     background: 'transparent',
     border: '1px solid rgba(90,74,58,0.4)',
     borderRadius: 10,
-    color: '#5a4a3a',
-    fontSize: 13,
+    color: MUTED,
+    fontSize: 14,
     padding: '10px 18px',
     cursor: 'pointer',
-    letterSpacing: '0.04em',
+    letterSpacing: '0.02em',
     minWidth: 72,
-    fontFamily: "'Cinzel', serif",
+    fontFamily: UI_FONT,
+    fontWeight: 600,
   },
 
   nextBtn: {
@@ -367,8 +373,9 @@ const s = {
     cursor: 'pointer',
     letterSpacing: '0.05em',
     minWidth: 110,
-    fontFamily: "'Cinzel', serif",
+    fontFamily: UI_FONT,
     transition: 'background 0.15s',
+    fontWeight: 700,
   },
 
   ctaBtn: {
@@ -380,10 +387,11 @@ const s = {
     padding: '14px 28px',
     cursor: 'pointer',
     letterSpacing: '0.05em',
-    fontFamily: "'Cinzel', serif",
+    fontFamily: UI_FONT,
     boxShadow: '0 0 24px rgba(200,160,60,0.15)',
     transition: 'box-shadow 0.2s',
     flex: 1,
     maxWidth: 260,
+    fontWeight: 700,
   },
 };

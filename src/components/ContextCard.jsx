@@ -14,6 +14,8 @@ const SB = '#38bdf8';           // sky blue — reading/context feel
 const SB_DIM = 'rgba(56,189,248,0.55)';
 const SB_BG  = 'rgba(56,189,248,0.07)';
 const SB_BD  = 'rgba(56,189,248,0.22)';
+const BODY = 'rgba(245,237,224,0.9)';
+const MUTED = 'rgba(240,230,211,0.8)';
 
 export default function ContextCard({ card, onResult, uiLanguage = 'en' }) {
   const tt = (key, vars) => t(uiLanguage, key, vars);
@@ -109,7 +111,7 @@ export default function ContextCard({ card, onResult, uiLanguage = 'en' }) {
         {answered && (
           <p
             className="text-xs md:text-sm mt-2"
-            style={{ color: '#9ca3af', animation: 'fadeIn 0.4s ease-out' }}
+            style={{ color: MUTED, animation: 'fadeIn 0.4s ease-out', lineHeight: 1.55, fontWeight: 500 }}
           >
             {getSentenceTranslation(_sentence, uiLanguage, card)}
           </p>
@@ -117,7 +119,7 @@ export default function ContextCard({ card, onResult, uiLanguage = 'en' }) {
       </div>
 
       {/* Question */}
-      <p className="text-sm md:text-base text-center" style={{ color: 'rgba(240,230,211,0.7)' }}>
+      <p className="text-sm md:text-base text-center" style={{ color: MUTED, fontWeight: 500, lineHeight: 1.55, maxWidth: 560 }}>
         {uiLanguage === 'spanish' ? '¿Qué significa ' : 'What does '}
         <span
           style={{
@@ -145,11 +147,12 @@ export default function ContextCard({ card, onResult, uiLanguage = 'en' }) {
               style={{
                 background: st.background,
                 border: st.border,
-                color: st.color,
-                fontSize: 'clamp(12px, 3vw, 14px)',
-                fontWeight: 500,
+                color: st.color === '#44403c' ? '#8b8175' : BODY,
+                fontSize: 'clamp(13px, 3vw, 15px)',
+                fontWeight: 600,
                 minHeight: '46px',
                 cursor: answered ? 'default' : 'pointer',
+                lineHeight: 1.45,
               }}
             >
               {getChoiceLabel(choice)}

@@ -20,6 +20,7 @@ const AM = '#d4a030';           // amber recall accent
 const AM_DIM = 'rgba(212,160,48,0.55)';
 const AM_BG  = 'rgba(212,160,48,0.07)';
 const AM_BD  = 'rgba(212,160,48,0.22)';
+const UI_FONT = 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
 
 export default function RadicalQuizCard({ card, onResult, uiLanguage = 'en' }) {
   const tt = (key, vars) => t(uiLanguage, key, vars);
@@ -58,7 +59,7 @@ export default function RadicalQuizCard({ card, onResult, uiLanguage = 'en' }) {
         {/* Meaning */}
         <p
           className="text-base md:text-xl lg:text-2xl xl:text-3xl font-medium text-center"
-          style={{ color: 'rgba(212,160,48,0.85)' }}
+          style={{ color: 'rgba(240,200,110,0.92)' }}
         >
           {def.meaning}
         </p>
@@ -67,7 +68,7 @@ export default function RadicalQuizCard({ card, onResult, uiLanguage = 'en' }) {
         {def.mnemonic && (
           <p
             className="text-xs md:text-sm lg:text-base text-center italic max-w-xs leading-snug"
-            style={{ color: 'rgba(240,230,211,0.38)' }}
+            style={{ color: 'rgba(240,230,211,0.62)', lineHeight: 1.55 }}
           >
             "{def.mnemonic}"
           </p>
@@ -76,7 +77,7 @@ export default function RadicalQuizCard({ card, onResult, uiLanguage = 'en' }) {
         {/* Prompt */}
         <p
           className="text-center leading-relaxed max-w-xs mt-2"
-          style={{ color: 'rgba(240,230,211,0.5)', fontSize: 'clamp(13px, 2.5vw, 15px)' }}
+          style={{ color: 'rgba(240,230,211,0.8)', fontSize: 'clamp(14px, 2.5vw, 16px)', fontWeight: 500 }}
         >
           {tt('Think of at least one character you know that uses this component.')}
         </p>
@@ -84,7 +85,7 @@ export default function RadicalQuizCard({ card, onResult, uiLanguage = 'en' }) {
         {/* Tap hint */}
         <p
           className="uppercase tracking-widest mt-3"
-          style={{ color: `${AM_DIM}`, fontSize: '10px', fontFamily: "'Cinzel', serif", letterSpacing: '0.2em' }}
+          style={{ color: 'rgba(240,210,150,0.8)', fontSize: '11px', fontFamily: UI_FONT, letterSpacing: '0.1em', fontWeight: 700 }}
         >
           {tt('Tap to reveal')}
         </p>
@@ -110,7 +111,7 @@ export default function RadicalQuizCard({ card, onResult, uiLanguage = 'en' }) {
         </span>
         <span
           className="font-medium"
-          style={{ color: 'rgba(212,160,48,0.85)', fontSize: 'clamp(14px, 3vw, 20px)' }}
+          style={{ color: 'rgba(240,200,110,0.92)', fontSize: 'clamp(15px, 3vw, 20px)', fontWeight: 600 }}
         >
           {def.meaning}
         </span>
@@ -120,7 +121,7 @@ export default function RadicalQuizCard({ card, onResult, uiLanguage = 'en' }) {
       <p className="text-center mb-3 shrink-0">
         <span
           className="text-[9px] uppercase tracking-widest"
-          style={{ color: AM_DIM, fontFamily: "'Cinzel', serif" }}
+          style={{ color: 'rgba(240,210,150,0.8)', fontFamily: UI_FONT, fontSize: '11px', fontWeight: 700 }}
         >
           {matches.length === 1
             ? tt('{count} character in your vocab', { count: matches.length })
@@ -156,7 +157,7 @@ export default function RadicalQuizCard({ card, onResult, uiLanguage = 'en' }) {
               </span>
               <span
                 className="text-[10px] leading-snug text-center"
-                style={{ color: 'rgba(240,230,211,0.50)', maxWidth: 72 }}
+                style={{ color: 'rgba(240,230,211,0.78)', maxWidth: 92, lineHeight: 1.3, fontWeight: 500 }}
               >
                 {getShortWordTranslation(v, uiLanguage)}
               </span>
@@ -175,7 +176,7 @@ export default function RadicalQuizCard({ card, onResult, uiLanguage = 'en' }) {
             style={{ background: opt.bg, border: `1px solid ${opt.border}`, color: opt.color }}
           >
             <span className="block text-base lg:text-lg xl:text-xl font-bold" style={{ fontFamily: "'Noto Serif SC', serif" }}>{opt.labelZh}</span>
-            <span className="block text-[9px] opacity-60 uppercase tracking-wide">{tt(opt.labelEn)}</span>
+            <span className="block text-[10px] uppercase tracking-wide" style={{ fontFamily: UI_FONT, opacity: 0.8, fontWeight: 700 }}>{tt(opt.labelEn)}</span>
           </button>
         ))}
       </div>
