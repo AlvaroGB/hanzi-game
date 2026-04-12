@@ -1,4 +1,10 @@
 {
   "en": {},
-  "spanish": {}
+  "spanish": {
+    "English": "Inglés",
+    "Fully Mastered": "Dominado",
+    "Your training awaits": "La prueba diaria te espera",
+    "汉字侠 builds memory that lasts.": "汉字侠 te hace retener lo aprendido.",
+    "You're in!": "¡Ya estás dentro!"
+  }
 }
