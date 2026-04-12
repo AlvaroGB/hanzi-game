@@ -202,14 +202,14 @@ export default function GuideScreen({ onClose }) {
               HanziSamurai
             </h2>
             <p style={{ fontSize: '13px', lineHeight: '1.65', color: C.text, maxWidth: '340px', margin: '0 auto 20px' }}>
-              A Chinese vocabulary trainer built on <span style={{ color: C.gold }}>spaced repetition</span>. Every word is tracked across six skills, each on its own review schedule.
+              A Chinese vocabulary trainer built on <span style={{ color: C.gold }}>spaced repetition</span>. Every word is tracked across six skills, each on its own study schedule.
             </p>
 
             {/* Mode pills */}
             <div style={{ display: 'flex', gap: '8px' }}>
               <ModePill icon="🔮" label="Study"  color={C.purple} />
-              <ModePill icon="⚒️" label="Forge"    color={C.orange} />
-              <ModePill icon="📚" label="Library"  color={C.teal} />
+              <ModePill icon="📝" label="Sentence Builder" color={C.orange} />
+              <ModePill icon="🧠" label="Mind Map"  color={C.teal} />
             </div>
           </div>
 
@@ -227,10 +227,10 @@ export default function GuideScreen({ onClose }) {
               Drill types
             </p>
             <DrillRow icon="📖" name="Recall"       color={C.amber}   desc="English → Hanzi + Pinyin. Forces active production from memory." />
-            <DrillRow icon="👁️" name="Reading"  color={C.purple}  desc="Hanzi → pick the correct meaning. Closest to real-world reading." />
-            <DrillRow icon="🎧" name="Listening"    color={C.teal}    desc="Audio only → identify the word. Trains your ear without visual cues." />
-            <DrillRow icon="✍️" name="Writing"      color={C.green}   desc="Trace strokes in order. Accuracy and sequence both matter." />
-            <DrillRow icon="🎵" name="Phonetics"    color={C.pink}    desc="Tone and pronunciation drills. Compare sound-alike pairs." />
+            <DrillRow icon="👁️" name="Read"        color={C.purple}  desc="Hanzi → pick the correct meaning. Closest to real-world reading." />
+            <DrillRow icon="🎧" name="Listen"      color={C.teal}    desc="Audio only → identify the word. Trains your ear without visual cues." />
+            <DrillRow icon="✍️" name="Write"       color={C.green}   desc="Trace strokes in order. Accuracy and sequence both matter." />
+            <DrillRow icon="🎵" name="Pronounce"   color={C.pink}    desc="Tone and pronunciation drills. Compare sound-alike pairs." />
             <div style={{ marginTop: '6px', paddingTop: '10px', borderTop: `1px solid ${C.borderFaint}` }}>
               <p style={{ fontSize: '11px', color: C.textDim, marginBottom: '6px' }}>
                 + bonus drills that unlock as your vocabulary grows:
@@ -259,12 +259,12 @@ export default function GuideScreen({ onClose }) {
           </Card>
 
           {/* ══════════════════════════════════════════
-              §3  FORGE
+              §3  SENTENCE BUILDER
           ══════════════════════════════════════════ */}
           <div style={{ marginTop: '24px' }}>
-            <SectionTitle title="Forge" color={C.orange} />
+            <SectionTitle title="Sentence Builder" color={C.orange} />
             <p style={{ fontSize: '13px', lineHeight: '1.6', color: C.text, marginBottom: '12px' }}>
-              Sentence-level practice using words you've already learned. Unlocks at 50 words. Choose a spice level — higher heat brings longer sentences and trickier grammar patterns.
+              Sentence-level practice using words you've already learned. Choose a difficulty level, then work through sentence-building and grammar drills in context.
             </p>
             <Card>
               <DrillRow icon="📝" name="Fill the Gap"      color={C.orange} desc="A sentence with one word missing — recall or pick it." />
@@ -275,10 +275,10 @@ export default function GuideScreen({ onClose }) {
           </div>
 
           {/* ══════════════════════════════════════════
-              §4  LIBRARY
+              §4  MIND MAP
           ══════════════════════════════════════════ */}
           <div style={{ marginTop: '24px' }}>
-            <SectionTitle title="Library" color={C.teal} />
+            <SectionTitle title="Mind Map" color={C.teal} />
             <p style={{ fontSize: '13px', lineHeight: '1.6', color: C.text, marginBottom: '12px' }}>
               Every word you've encountered — with HSK tier, mastery per skill, and native audio. Tap any word to see example sentences and pinyin.
             </p>
@@ -288,11 +288,11 @@ export default function GuideScreen({ onClose }) {
               </p>
               <div style={{ marginBottom: '4px' }}>
                 <SkillPill label="Recall"      color={C.amber} />
-                <SkillPill label="Reading" color={C.purple} />
-                <SkillPill label="Listening"   color={C.teal} />
-                <SkillPill label="Output"      color={C.orange} />
-                <SkillPill label="Phonetics"   color={C.pink} />
-                <SkillPill label="Writing"     color={C.green} />
+                <SkillPill label="Read"        color={C.purple} />
+                <SkillPill label="Listen"      color={C.teal} />
+                <SkillPill label="Use"         color={C.orange} />
+                <SkillPill label="Pronounce"   color={C.pink} />
+                <SkillPill label="Write"       color={C.green} />
               </div>
               <p style={{ fontSize: '11px', color: C.textDim, marginTop: '8px' }}>
                 A word can feel comfortable in reading but still be shaky in recall. Tracking skills separately means Study always targets the actual gap.
@@ -307,7 +307,7 @@ export default function GuideScreen({ onClose }) {
             <SectionTitle title="How It Learns" color={C.blue} />
             <Card>
               <p style={{ fontSize: '13px', lineHeight: '1.65', color: C.text, marginBottom: '10px' }}>
-                The app uses <span style={{ color: C.goldLight }}>SM-2 spaced repetition</span> — the same algorithm behind Anki. It schedules each skill card to reappear just before you'd forget it, so review time goes exactly where it's needed.
+                The app uses <span style={{ color: C.goldLight }}>SM-2 spaced repetition</span> — the same algorithm behind Anki. It schedules each skill card to reappear just before you'd forget it, so study time goes exactly where it's needed.
               </p>
               <p style={{ fontSize: '13px', lineHeight: '1.65', color: C.text }}>
                 Rate honestly. <span style={{ color: C.red }}>Forgot</span> and <span style={{ color: C.orange }}>Barely</span> shrink the interval so the card returns sooner. <span style={{ color: C.blue }}>Obvious</span> stretches it further. The algorithm is forgiving — using <span style={{ color: C.red }}>Forgot</span> freely is far better than inflating your scores.
@@ -322,10 +322,10 @@ export default function GuideScreen({ onClose }) {
             <SectionTitle title="Tips" color={C.amber} />
             <Card>
               <DrillRow icon="🕐" name="Short daily sessions beat long weekly ones"
-                desc="10 minutes a day keeps the review pile manageable. Skipping a week creates a backlog that's demoralising to clear." />
+                desc="10 minutes a day keeps the study queue manageable. Skipping a week creates a backlog that's demoralising to clear." />
               <DrillRow icon="🔮" name="Start Study early"
                 desc="SRS needs time to build spacing for early vocabulary. Start it as soon as it unlocks at 15 words." />
-              <DrillRow icon="⚒️" name="Use Forge when words feel mechanical"
+              <DrillRow icon="📝" name="Use Sentence Builder when words feel mechanical"
                 desc="Sentence context makes isolated vocabulary click. A word you've drilled a hundred times suddenly feels real in a sentence." />
             </Card>
           </div>

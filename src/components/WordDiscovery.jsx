@@ -4,6 +4,7 @@ import { EXAMPLE_SENTENCES } from '../constants/vocabData.js';
 import { newMultiSrsEntry } from '../utils/srs.js';
 import { saveGame } from '../utils/saveLoad.js';
 import AudioSystem from '../systems/AudioSystem.js';
+import { t, getWordTranslation, getSentenceTranslation } from '../utils/i18n.js';
 
 // HSK 1 words, shortest first (single chars and basic compounds up front)
 const DISCOVER_WORDS = [...ALL_VOCAB]
@@ -12,7 +13,8 @@ const DISCOVER_WORDS = [...ALL_VOCAB]
 
 const MIN_TO_TRAIN = 3;
 
-export default function WordDiscovery({ srsMap, setSrsMap, onClose, onStartTraining }) {
+export default function WordDiscovery({ srsMap, setSrsMap, onClose, onStartTraining, uiLanguage = 'en' }) {
+  const tt = (key, vars) => t(uiLanguage, key, vars);
   const [idx, setIdx]           = useState(0);
   const [addedCount, setAddedCount] = useState(0);
   const [flash, setFlash]       = useState(null); // 'added' | 'skipped'
@@ -81,9 +83,9 @@ export default function WordDiscovery({ srsMap, setSrsMap, onClose, onStartTrain
         <button
           onClick={onClose}
           style={{ background: 'none', border: 'none', color: 'rgba(160,120,60,0.55)', fontSize: '13px', cursor: 'pointer', letterSpacing: '0.06em', padding: '4px 8px' }}
-        >✕ Close</button>
+        >✕ {tt('Close')}</button>
         <span style={{ color: addedCount > 0 ? 'rgba(200,160,80,0.65)' : 'rgba(120,90,50,0.45)', fontSize: '12px', letterSpacing: '0.06em', transition: 'color 0.3s' }}>
-          {addedCount} {addedCount === 1 ? 'word' : 'words'} added
+          {addedCount} {tt(addedCount === 1 ? 'word' : 'words')} {tt('added')}
         </span>
       </div>
 
@@ -108,7 +110,7 @@ export default function WordDiscovery({ srsMap, setSrsMap, onClose, onStartTrain
             textShadow: '0 0 48px rgba(200,160,40,0.35)',
             transition: 'color 0.3s',
           }}
-          title="Tap to hear pronunciation"
+          title={tt('Play audio')}
         >{word.hanzi}</button>
 
         {/* Pinyin */}
@@ -118,7 +120,7 @@ export default function WordDiscovery({ srsMap, setSrsMap, onClose, onStartTrain
 
         {/* English */}
         <p style={{ margin: 0, fontSize: 'clamp(15px, 3.8vw, 20px)', color: '#c0a478', letterSpacing: '0.04em', textAlign: 'center' }}>
-          {word.english}
+          {getWordTranslation(word, uiLanguage)}
         </p>
 
         {/* Example sentence */}
@@ -133,7 +135,7 @@ export default function WordDiscovery({ srsMap, setSrsMap, onClose, onStartTrain
               {sentences[0].zh}
             </p>
             <p style={{ margin: '5px 0 0', fontSize: 'clamp(11px, 2.8vw, 13px)', color: 'rgba(160,130,80,0.5)', fontStyle: 'italic' }}>
-              {sentences[0].en}
+              {getSentenceTranslation(sentences[0], uiLanguage)}
             </p>
           </div>
         )}
@@ -148,7 +150,7 @@ export default function WordDiscovery({ srsMap, setSrsMap, onClose, onStartTrain
               color: 'rgba(140,105,55,0.65)', fontSize: 'clamp(13px, 3.2vw, 15px)',
               fontFamily: "'Cinzel', serif", cursor: 'pointer', letterSpacing: '0.04em',
             }}
-          >Skip →</button>
+          >{uiLanguage === 'spanish' ? 'Saltar →' : 'Skip →'}</button>
           <button
             onClick={handleAdd}
             style={{
@@ -160,7 +162,7 @@ export default function WordDiscovery({ srsMap, setSrsMap, onClose, onStartTrain
               cursor: 'pointer', fontWeight: 600, letterSpacing: '0.05em',
               transition: 'background 0.25s, color 0.25s, border-color 0.25s',
             }}
-          >{flash === 'added' ? '✓ Added' : 'Got it →'}</button>
+          >{flash === 'added' ? `✓ ${tt('Added')}` : tt('Got it →')}</button>
         </div>
 
         {/* Start training CTA — appears after MIN_TO_TRAIN words added */}
@@ -181,7 +183,7 @@ export default function WordDiscovery({ srsMap, setSrsMap, onClose, onStartTrain
               cursor: 'pointer', fontWeight: 600,
               boxShadow: '0 0 24px rgba(200,140,40,0.18)',
             }}
-          >⚡ Start Training  <span style={{ opacity: 0.6, fontSize: '0.82em' }}>({addedCount} words)</span></button>
+          >⚡ {tt('Start Training →').replace(' →', '')} <span style={{ opacity: 0.6, fontSize: '0.82em' }}>({addedCount} {tt(addedCount === 1 ? 'word' : 'words')})</span></button>
         </div>
       </div>
 

@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
+import { t, getShortWordTranslation } from '../utils/i18n.js';
 
 // ── Shared tip/rule display box ────────────────────────────────────────────
-function TipBox({ text }) {
+function TipBox({ text, uiLanguage = 'en' }) {
   if (!text) return null;
   return (
     <div
@@ -16,7 +17,7 @@ function TipBox({ text }) {
         className="mb-1.5 tracking-widest uppercase"
         style={{ fontFamily: "'Cinzel', serif", fontSize: '10px', color: 'rgba(217,169,78,0.65)', fontWeight: 600 }}
       >
-        💡 Tip
+        {`💡 ${t(uiLanguage, 'Tip')}`}
       </p>
       <p
         className="leading-relaxed text-sm"
@@ -44,7 +45,8 @@ function TipBox({ text }) {
  *              writtenPinyin, spokenPinyin, rule, optionA, optionB, correctOption }
  */
 // ── Format E / F: Sandhi card ─────────────────────────────────────────────
-function SandhiCard({ card, onResult }) {
+function SandhiCard({ card, onResult, uiLanguage = 'en' }) {
+  const tt = (key, vars) => t(uiLanguage, key, vars);
   const [selected, setSelected] = useState(null);  // 'A' | 'B' | null
   const answered = selected !== null;
   const correct = selected === card.correctOption;
@@ -61,8 +63,8 @@ function SandhiCard({ card, onResult }) {
   const isSandhiPair = card.type === 'sandhiPair';
   const displayHanzi = card.combinedHanzi || card.hanzi;
   const displayEnglish = isSandhiPair
-    ? card.english
-    : `${card.ruleChar} + ${card.contextWord} (${card.contextEnglish})`;
+    ? (uiLanguage === 'spanish' ? card.spanish || card.english : card.english)
+    : `${card.ruleChar} + ${card.contextWord} (${uiLanguage === 'spanish' ? card.contextSpanish || card.contextEnglish : card.contextEnglish})`;
 
   const optionStyle = (opt) => {
     if (!answered) {
@@ -87,8 +89,9 @@ function SandhiCard({ card, onResult }) {
 
       {/* Question */}
       <p className="text-stone-300 text-sm lg:text-base xl:text-lg text-center leading-snug px-2">
-        Which pinyin matches how this is{' '}
-        <span style={{ color: '#d9a94e', fontWeight: 600 }}>actually spoken</span>?
+        {uiLanguage === 'spanish'
+          ? '¿Qué pinyin coincide con cómo se pronuncia realmente?'
+          : 'Which pinyin matches how this is actually spoken?'}
       </p>
 
       {/* Two pinyin options */}
@@ -115,15 +118,15 @@ function SandhiCard({ card, onResult }) {
         <div className="flex flex-col items-center gap-3 w-full max-w-xs lg:max-w-md"
           style={{ animation: 'fadeIn 0.4s ease-out 0.1s both' }}>
           <p className="text-sm lg:text-base font-semibold text-center" style={{ color: correct ? '#10b981' : '#f59e0b' }}>
-            {correct ? '✓ 正确 · Correct' : '✗ 错了'}
+            {correct ? `✓ 正确 · ${tt('Correct')}` : '✗ 错了'}
           </p>
-          {card.rule && <TipBox text={card.rule} />}
+          {card.rule && <TipBox text={card.rule} uiLanguage={uiLanguage} />}
           <button
             onClick={handleNext}
             className="w-full py-3 rounded-xl font-semibold text-sm lg:text-base transition-all hover:brightness-110 active:scale-95"
             style={{ background: 'rgba(217,169,78,0.18)', border: '1px solid rgba(217,169,78,0.5)', color: '#d9a94e' }}
           >
-            Next →
+            {tt('Next →')}
           </button>
         </div>
       )}
@@ -132,15 +135,16 @@ function SandhiCard({ card, onResult }) {
 }
 
 // ── Dispatcher: routes to SandhiCard (E/F) or classic C/D card ────────────
-export default function PhoneticsDrillCard({ card, onResult, playAudio }) {
+export default function PhoneticsDrillCard({ card, onResult, playAudio, uiLanguage = 'en' }) {
   if (card.type === 'sandhiPair' || card.type === 'sandhiRule') {
-    return <SandhiCard card={card} onResult={onResult} />;
+    return <SandhiCard card={card} onResult={onResult} uiLanguage={uiLanguage} />;
   }
-  return <ClassicPhoneticsDrillCard card={card} onResult={onResult} playAudio={playAudio} />;
+  return <ClassicPhoneticsDrillCard card={card} onResult={onResult} playAudio={playAudio} uiLanguage={uiLanguage} />;
 }
 
 // ── Format C + D card ─────────────────────────────────────────────────────
-function ClassicPhoneticsDrillCard({ card, onResult, playAudio }) {
+function ClassicPhoneticsDrillCard({ card, onResult, playAudio, uiLanguage = 'en' }) {
+  const tt = (key, vars) => t(uiLanguage, key, vars);
   const [selected, setSelected] = useState(null);  // 'wordA' | 'wordB' | null
   const [revealed, setRevealed] = useState(false);
 
@@ -196,14 +200,14 @@ function ClassicPhoneticsDrillCard({ card, onResult, playAudio }) {
           onClick={handlePlayAudio}
           className="w-14 h-14 rounded-full flex items-center justify-center transition-all hover:brightness-125 active:scale-95"
           style={{ background: 'rgba(217,169,78,0.15)', border: '1px solid rgba(217,169,78,0.4)', color: '#d9a94e' }}
-          aria-label="Play audio"
+          aria-label={tt('Play audio')}
         >
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6">
             <path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" />
             <path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" />
           </svg>
         </button>
-        <p className="text-stone-500 text-[11px] lg:text-sm">Which word did you hear?</p>
+        <p className="text-stone-500 text-[11px] lg:text-sm">{tt('Which word did you hear?')}</p>
       </div>
 
       {/* Two option cards */}
@@ -234,7 +238,7 @@ function ClassicPhoneticsDrillCard({ card, onResult, playAudio }) {
                 </span>
               ) : (
                 <span className="text-base lg:text-xl" style={{ color: '#faf5eb', fontWeight: 600, lineHeight: 1.3, textAlign: 'center' }}>
-                  {word.english?.split(/[,;]/)[0]}
+                  {getShortWordTranslation(word, uiLanguage)}
                 </span>
               )}
               {/* Pinyin — always visible */}
@@ -244,7 +248,7 @@ function ClassicPhoneticsDrillCard({ card, onResult, playAudio }) {
               {/* English — only before answering (small, supplementary) */}
               {!revealed && (
                 <span className="text-sm lg:text-base xl:text-lg" style={{ color: '#d6d3d1', lineHeight: 1.3, textAlign: 'center' }}>
-                  {word.english?.split(/[,;]/)[0]}
+                  {getShortWordTranslation(word, uiLanguage)}
                 </span>
               )}
             </button>
@@ -255,7 +259,7 @@ function ClassicPhoneticsDrillCard({ card, onResult, playAudio }) {
       {/* Tip for Format D — always visible */}
       {card.type === 'soundConfusion' && card.tip && (
         <div className="w-full max-w-xs lg:max-w-lg mx-auto">
-          <TipBox text={card.tip} />
+          <TipBox text={card.tip} uiLanguage={uiLanguage} />
         </div>
       )}
 
@@ -270,7 +274,7 @@ function ClassicPhoneticsDrillCard({ card, onResult, playAudio }) {
             className="w-full py-3 rounded-xl font-semibold text-sm lg:text-base transition-all hover:brightness-110 active:scale-95"
             style={{ background: 'rgba(217,169,78,0.18)', border: '1px solid rgba(217,169,78,0.5)', color: '#d9a94e' }}
           >
-            Next →
+            {tt('Next →')}
           </button>
         </div>
       )}

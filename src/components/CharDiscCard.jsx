@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { t, getShortWordTranslation } from '../utils/i18n.js';
 
 // ── Character Discrimination Card ─────────────────────────────────────────────
 // Reading (读) drill — visual identification
@@ -13,7 +14,8 @@ const EM_DIM = 'rgba(52,211,153,0.5)';
 const EM_BG  = 'rgba(52,211,153,0.07)';
 const EM_BD  = 'rgba(52,211,153,0.22)';
 
-export default function CharDiscCard({ card, onResult }) {
+export default function CharDiscCard({ card, onResult, uiLanguage = 'en' }) {
+  const tt = (key, vars) => t(uiLanguage, key, vars);
   const [selectedSide, setSelectedSide] = useState(null); // 'left' | 'right' | null
   const answered = selectedSide !== null;
 
@@ -73,18 +75,26 @@ export default function CharDiscCard({ card, onResult }) {
     };
   };
 
-  const targetMeaning = card.english?.split(/[,;]/)[0].trim() ?? '?';
+  const targetMeaning = getShortWordTranslation(card, uiLanguage) || '?';
 
   return (
     <div className="w-full flex flex-col items-center gap-4 md:gap-5">
 
       {/* Question prompt */}
       <p className="text-sm md:text-base lg:text-lg text-center leading-snug px-2" style={{ color: 'rgba(240,230,211,0.75)' }}>
-        Which one means{' '}
-        <span style={{ color: EM, fontWeight: 600 }}>
-          "{targetMeaning}"
-        </span>
-        ?
+        {uiLanguage === 'spanish' ? (
+          <>
+            ¿Cuál significa{' '}
+            <span style={{ color: EM, fontWeight: 600 }}>"{targetMeaning}"</span>
+            ?
+          </>
+        ) : (
+          <>
+            Which one means{' '}
+            <span style={{ color: EM, fontWeight: 600 }}>"{targetMeaning}"</span>
+            ?
+          </>
+        )}
       </p>
 
       {/* Two character buttons */}
@@ -134,12 +144,12 @@ export default function CharDiscCard({ card, onResult }) {
                   )}
                   {vocab?.english && (
                     <p className="text-[11px] md:text-xs mt-0.5" style={{ color: isTarget ? '#86efac' : '#57534e' }}>
-                      {vocab.english.split(/[,;]/)[0].trim()}
+                      {getShortWordTranslation(vocab, uiLanguage)}
                     </p>
                   )}
                   {!vocab && (
                     <p className="text-[10px]" style={{ color: isTarget ? '#86efac' : '#57534e' }}>
-                      {isTarget ? '← correct' : 'different char'}
+                      {isTarget ? tt('← correct') : tt('different char')}
                     </p>
                   )}
                 </div>
@@ -161,7 +171,7 @@ export default function CharDiscCard({ card, onResult }) {
               className="text-sm font-semibold mb-1.5"
               style={{ color: isCorrect ? '#10b981' : '#f59e0b' }}
             >
-              {isCorrect ? '✓ 正确 · Correct' : '✗ 错了 · Try again'}
+              {isCorrect ? `✓ 正确 · ${tt('Correct')}` : `✗ 错了 · ${tt('Try again')}`}
             </p>
             <p className="text-[11px] md:text-xs text-stone-500 leading-relaxed">
               <span style={{ color: EM, fontFamily: "'Noto Serif SC', serif" }}>{targetChar}</span>
@@ -172,7 +182,7 @@ export default function CharDiscCard({ card, onResult }) {
                   {'  ·  '}
                   <span style={{ color: 'rgba(52,211,153,0.55)', fontFamily: "'Noto Serif SC', serif" }}>{foilChar}</span>
                   {' = '}
-                  <span className="text-stone-400">{foilVocab.english.split(/[,;]/)[0].trim()}</span>
+                  <span className="text-stone-400">{getShortWordTranslation(foilVocab, uiLanguage)}</span>
                 </>
               ) : (
                 <>

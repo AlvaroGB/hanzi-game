@@ -9,11 +9,7 @@ import { computeHskReadiness, computeClassReadiness, generateClassInsights } fro
 import HskReadinessBar from './teacher/HskReadinessBar.jsx';
 import StudentDrilldown from './teacher/StudentDrilldown.jsx';
 import ClassGapAnalysis from './teacher/ClassGapAnalysis.jsx';
-
-const SKILL_LABELS = {
-  recall: 'Recall', reading: 'Reading', listening: 'Listening',
-  production: 'Speaking', phonetics: 'Phonetics', writing: 'Writing',
-};
+import { t, getSkillLabel, formatRelativeLastActive } from '../utils/i18n.js';
 
 function generateJoinCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -76,18 +72,8 @@ function computeStudentStats(srsData) {
   };
 }
 
-function formatLastActive(date) {
-  if (!date) return 'Never';
-  const diffMs = Date.now() - date.getTime();
-  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-  if (diffDays === 0) return 'Today';
-  if (diffDays === 1) return 'Yesterday';
-  if (diffDays < 7) return `${diffDays}d ago`;
-  if (diffDays < 30) return `${Math.floor(diffDays / 7)}w ago`;
-  return `${Math.floor(diffDays / 30)}mo ago`;
-}
-
-export default function TeacherDashboard({ user, onBack }) {
+export default function TeacherDashboard({ user, onBack, uiLanguage = 'en' }) {
+  const tt = (key, vars) => t(uiLanguage, key, vars);
   const [classes, setClasses] = useState([]);          // all teacher's classes
   const [activeClassIdx, setActiveClassIdx] = useState(0); // selected class index
   const classDoc = classes[activeClassIdx] || null;
@@ -95,7 +81,7 @@ export default function TeacherDashboard({ user, onBack }) {
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState(null);
-  const [className, setClassName] = useState('My Class');
+  const [className, setClassName] = useState('');
   const [copyToast, setCopyToast] = useState(false);
   const [updatingHsk, setUpdatingHsk] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState(null);
@@ -108,8 +94,8 @@ export default function TeacherDashboard({ user, onBack }) {
   );
 
   const classInsights = useMemo(
-    () => generateClassInsights(students, classDoc?.hskLevel || 1),
-    [students, classDoc?.hskLevel],
+    () => generateClassInsights(students, classDoc?.hskLevel || 1, uiLanguage),
+    [students, classDoc?.hskLevel, uiLanguage],
   );
 
   // ── Load all classes ────────────────────────────────────────────────────────
@@ -189,7 +175,7 @@ export default function TeacherDashboard({ user, onBack }) {
   // ── Create class ──────────────────────────────────────────────────────────
   const handleCreateClass = async () => {
     if (!user?.uid) {
-      setCreateError('You must be signed in with Google to create a class.');
+      setCreateError(tt('You must be signed in with Google to create a class.'));
       return;
     }
     if (creating) return;
@@ -199,7 +185,7 @@ export default function TeacherDashboard({ user, onBack }) {
       const joinCode = generateJoinCode();
       const newClass = {
         ownerId: user.uid,
-        name: className.trim() || 'My Class',
+        name: className.trim() || tt('My Class'),
         joinCode,
         hskLevel: 1,
         createdAt: serverTimestamp(),
@@ -216,8 +202,8 @@ export default function TeacherDashboard({ user, onBack }) {
     } catch (err) {
       console.error('Create class error:', err, err?.code);
       setCreateError(err?.code === 'permission-denied'
-        ? 'Permission denied — please sign in with Google first, then try again.'
-        : (err?.message || 'Failed to create class. Check your connection and try again.'));
+        ? tt('Permission denied — please sign in with Google first, then try again.')
+        : (err?.message || tt('Failed to create class. Check your connection and try again.')));
     }
     setCreating(false);
   };
@@ -236,7 +222,7 @@ export default function TeacherDashboard({ user, onBack }) {
   // ── Export CSV ────────────────────────────────────────────────────────────
   const handleExportCSV = () => {
     const rows = [
-      ['Name', 'Email', 'HSK Level', 'Mastered', 'Fragile', 'Unseen', 'Weakest Skill', 'Study Time (min)', 'Last Active'],
+      [tt('Name'), tt('Email'), tt('HSK Level'), tt('Mastered'), tt('Fragile'), tt('Unseen'), tt('Weakest Skill'), tt('Study Time (min)'), tt('Last Active')],
       ...students.map(s => {
         const r = computeHskReadiness(s.srsData, s.hskLevel || 1);
         return [
@@ -246,9 +232,9 @@ export default function TeacherDashboard({ user, onBack }) {
           r.mastered,
           r.fragile,
           r.unseen,
-          SKILL_LABELS[s.weakestSkill] || s.weakestSkill,
+          getSkillLabel(s.weakestSkill, uiLanguage) || s.weakestSkill,
           s.studyMinutes,
-          s.lastActive ? formatLastActive(s.lastActive) : 'Never',
+          s.lastActive ? formatRelativeLastActive(s.lastActive, uiLanguage) : tt('Never'),
         ];
       }),
     ];
@@ -319,7 +305,7 @@ export default function TeacherDashboard({ user, onBack }) {
         >←</button>
         <div>
           <h1 style={{ margin: 0, fontSize: 'clamp(18px, 3vw, 26px)', color: '#e8c868', letterSpacing: '0.06em' }}>
-            Teacher Dashboard
+            {tt('Teacher Dashboard')}
           </h1>
           {classDoc && (
             <p style={{ margin: '2px 0 0', fontSize: 12, color: '#7a6a52' }}>
@@ -349,7 +335,7 @@ export default function TeacherDashboard({ user, onBack }) {
                 color: i === activeClassIdx ? '#e8c868' : '#6a5a42',
                 cursor: 'pointer', fontFamily: "'Cinzel', serif", transition: 'all 0.15s',
               }}
-            >{c.name || `Class ${i + 1}`}</button>
+            >{c.name || `${tt('Class')} ${i + 1}`}</button>
           ))}
           {classes.length > 1 && (
             <button
@@ -365,30 +351,30 @@ export default function TeacherDashboard({ user, onBack }) {
               color: '#7a6a52', cursor: 'pointer', fontFamily: "'Cinzel', serif",
               marginLeft: 4,
             }}
-          >+ New</button>
+          >+ {tt('New')}</button>
         </div>
       )}
 
       {loading ? (
         <div style={{ textAlign: 'center', color: '#7a6a52', paddingTop: 60 }}>
           <div style={{ fontSize: 28, marginBottom: 12 }}>⟳</div>
-          <p style={{ fontSize: 14 }}>Loading class data…</p>
+          <p style={{ fontSize: 14 }}>{tt('Loading class data…')}</p>
         </div>
       ) : !classDoc ? (
         /* ── Create Class ── */
         <div style={{ ...panel, maxWidth: 420 }}>
           <h2 style={{ margin: '0 0 12px', fontSize: 16, color: '#e8c868' }}>
-            {classes.length > 0 ? 'Create Another Class' : 'Create Your Class'}
+            {classes.length > 0 ? tt('Create Another Class') : tt('Create Your Class')}
           </h2>
           <p style={{ margin: '0 0 16px', fontSize: 13, color: '#9a8a6a', lineHeight: 1.5 }}>
             {classes.length > 0
-              ? 'Add a new class with its own join code and curriculum settings.'
-              : "You don't have a class yet. Create one to get a join code for your students."}
+              ? tt('Add a new class with its own join code and curriculum settings.')
+              : tt("You don't have a class yet. Create one to get a join code for your students.")}
           </p>
           <input
             value={className}
             onChange={e => setClassName(e.target.value)}
-            placeholder="Class name"
+            placeholder={tt('Class name')}
             style={{
               width: '100%', boxSizing: 'border-box',
               background: '#1a1208', border: '1px solid rgba(200,160,80,0.25)',
@@ -409,7 +395,7 @@ export default function TeacherDashboard({ user, onBack }) {
               opacity: creating ? 0.6 : 1,
               fontFamily: "'Cinzel', serif",
             }}
-          >{creating ? 'Creating…' : 'Create Class'}</button>
+          >{creating ? tt('Creating…') : tt('Create Class')}</button>
           {createError && (
             <p style={{ margin: '10px 0 0', fontSize: 12, color: '#f87171', lineHeight: 1.5 }}>
               ⚠ {createError}
@@ -422,7 +408,7 @@ export default function TeacherDashboard({ user, onBack }) {
           <div style={{ ...panel, display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' }}>
             {/* Join code */}
             <div style={{ flex: '1 1 200px' }}>
-              <div style={{ fontSize: 11, color: '#7a6a52', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 6 }}>Join Code</div>
+              <div style={{ fontSize: 11, color: '#7a6a52', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 6 }}>{tt('Join Code')}</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <span style={{
                   fontSize: 'clamp(22px, 4vw, 32px)', letterSpacing: '0.2em', color: '#e8c868',
@@ -437,16 +423,16 @@ export default function TeacherDashboard({ user, onBack }) {
                     fontSize: 12, padding: '6px 12px', cursor: 'pointer',
                     fontFamily: "'Cinzel', serif", transition: 'all 0.2s',
                   }}
-                >{copyToast ? '✓ Copied' : 'Copy'}</button>
+                >{copyToast ? `✓ ${tt('Copied')}` : tt('Copy')}</button>
               </div>
               <p style={{ margin: '6px 0 0', fontSize: 11, color: '#5a4a3a', lineHeight: 1.5 }}>
-                Share this code with students so they can join your class.
+                {tt('Share this code with students so they can join your class.')}
               </p>
             </div>
 
             {/* HSK curriculum lock */}
             <div style={{ flex: '1 1 240px' }}>
-              <div style={{ fontSize: 11, color: '#7a6a52', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 6 }}>Curriculum Lock</div>
+              <div style={{ fontSize: 11, color: '#7a6a52', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 6 }}>{tt('Curriculum Lock')}</div>
               <div style={{ display: 'flex', gap: 6 }}>
                 {[1, 2, 3, 'All'].map(lvl => {
                   const active = lvl === 'All' ? classDoc.hskLevel == null : classDoc.hskLevel === lvl;
@@ -464,7 +450,7 @@ export default function TeacherDashboard({ user, onBack }) {
                         fontFamily: "'Cinzel', serif",
                         transition: 'all 0.15s',
                       }}
-                    >{lvl === 'All' ? 'All' : `HSK ${lvl}`}</button>
+                    >{lvl === 'All' ? tt('All') : `HSK ${lvl}`}</button>
                   );
                 })}
                 <button
@@ -479,10 +465,10 @@ export default function TeacherDashboard({ user, onBack }) {
                     fontFamily: "'Cinzel', serif",
                     transition: 'all 0.15s',
                   }}
-                >Extra</button>
+                >{tt('Extra')}</button>
               </div>
               <p style={{ margin: '6px 0 0', fontSize: 11, color: '#5a4a3a' }}>
-                Restricts vocabulary shown to students. Extra includes supplementary words.
+                {tt('Restricts vocabulary shown to students. Extra includes supplementary words.')}
               </p>
             </div>
           </div>
@@ -491,14 +477,14 @@ export default function TeacherDashboard({ user, onBack }) {
           <div style={{ ...panel, display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center' }}>
             <div style={{ flex: '0 0 auto' }}>
               <div style={{ fontSize: 11, color: '#7a6a52', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 6 }}>
-                Class Readiness — HSK {classDoc?.hskLevel || 1}
+                {tt('Class Readiness — HSK {level}', { level: classDoc?.hskLevel || 1 })}
               </div>
               <HskReadinessBar readiness={classReadiness} />
             </div>
             <div style={{ fontSize: 11, color: '#5a4a3a', lineHeight: 1.6 }}>
-              <span style={{ color: '#34d399' }}>● Mastered</span>{' · '}
-              <span style={{ color: '#f59e0b' }}>● Fragile</span>{' · '}
-              <span style={{ color: '#5a4a3a' }}>● Unseen</span>
+              <span style={{ color: '#34d399' }}>● {tt('Mastered')}</span>{' · '}
+              <span style={{ color: '#f59e0b' }}>● {tt('Fragile')}</span>{' · '}
+              <span style={{ color: '#5a4a3a' }}>● {tt('Unseen')}</span>
             </div>
           </div>
 
@@ -520,16 +506,16 @@ export default function TeacherDashboard({ user, onBack }) {
           <div style={panel}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <h2 style={{ margin: 0, fontSize: 15, color: '#e8c868' }}>Students</h2>
+                <h2 style={{ margin: 0, fontSize: 15, color: '#e8c868' }}>{tt('Students')}</h2>
                 <span style={{ fontSize: 12, color: '#7a6a52' }}>
-                  {isDemoData ? '(demo)' : `${students.length} enrolled`}
+                  {isDemoData ? tt('(demo)') : tt('{count} enrolled', { count: students.length })}
                 </span>
                 {isDemoData && (
                   <span style={{
                     fontSize: 10, padding: '2px 8px', borderRadius: 99,
                     background: 'rgba(200,160,80,0.08)', border: '1px solid rgba(200,160,80,0.2)',
                     color: '#9a8a52', letterSpacing: '0.08em', textTransform: 'uppercase',
-                  }}>Demo data</span>
+                  }}>{tt('Demo data')}</span>
                 )}
               </div>
               <button
@@ -539,7 +525,7 @@ export default function TeacherDashboard({ user, onBack }) {
                   borderRadius: 8, color: '#c8a050', fontSize: 12, padding: '6px 14px',
                   cursor: 'pointer', fontFamily: "'Cinzel', serif",
                 }}
-              >⬇ Export CSV</button>
+              >⬇ {tt('Export CSV')}</button>
             </div>
 
             {/* Table — scroll on narrow screens */}
@@ -547,7 +533,7 @@ export default function TeacherDashboard({ user, onBack }) {
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid rgba(200,160,80,0.15)' }}>
-                    {['Name', 'HSK Level', 'HSK Readiness', 'Weakest Skill', 'Study Time', 'Last Active'].map(h => (
+                    {[tt('Name'), tt('HSK Level'), tt('HSK Readiness'), tt('Weakest Skill'), tt('Study Time'), tt('Last Active')].map(h => (
                       <th key={h} style={{
                         textAlign: 'left', padding: '6px 12px 8px',
                         color: '#7a6a52', fontWeight: 600, fontSize: 11,
@@ -589,14 +575,14 @@ export default function TeacherDashboard({ user, onBack }) {
                         </td>
                         <td style={{ padding: '10px 12px' }}>
                           <span style={{ fontSize: 12, color: '#c8a050' }}>
-                            {SKILL_LABELS[s.weakestSkill] || s.weakestSkill}
+                            {getSkillLabel(s.weakestSkill, uiLanguage) || s.weakestSkill}
                           </span>
                         </td>
                         <td style={{ padding: '10px 12px', color: '#9a8a6a', fontVariantNumeric: 'tabular-nums' }}>
                           {s.studyMinutes}m
                         </td>
                         <td style={{ padding: '10px 12px', color: '#7a6a52', whiteSpace: 'nowrap' }}>
-                          {s.lastActive ? formatLastActive(s.lastActive) : 'Never'}
+                          {s.lastActive ? formatRelativeLastActive(s.lastActive, uiLanguage) : tt('Never')}
                         </td>
                       </tr>
                     );
@@ -606,14 +592,14 @@ export default function TeacherDashboard({ user, onBack }) {
 
               {isDemoData && (
                 <p style={{ margin: '14px 0 0', fontSize: 11, color: '#4a3a2a', textAlign: 'center', lineHeight: 1.5 }}>
-                  Share your join code <strong style={{ color: '#7a6a52' }}>{classDoc.joinCode}</strong> with students — real data will appear once they enroll.
+                  {tt('Share your join code')} <strong style={{ color: '#7a6a52' }}>{classDoc.joinCode}</strong> {tt('with students — real data will appear once they enroll.')}
                 </p>
               )}
             </div>
           </div>
 
           {/* ── Class-Wide Gap Analysis ── */}
-          <ClassGapAnalysis students={students} hskLevel={classDoc?.hskLevel || 1} panel={panel} />
+          <ClassGapAnalysis students={students} hskLevel={classDoc?.hskLevel || 1} panel={panel} uiLanguage={uiLanguage} />
         </>
       )}
 
@@ -622,6 +608,7 @@ export default function TeacherDashboard({ user, onBack }) {
         <StudentDrilldown
           student={selectedStudent}
           onClose={() => setSelectedStudent(null)}
+          uiLanguage={uiLanguage}
         />
       )}
     </div>

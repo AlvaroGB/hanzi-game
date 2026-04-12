@@ -10,14 +10,10 @@ import {
   generateStudentInsights,
 } from '../../utils/teacherAnalytics.js';
 import HskReadinessBar from './HskReadinessBar.jsx';
+import { t, getSkillLabel, getWordTranslation, formatRelativeLastActive } from '../../utils/i18n.js';
 
 // ── Skill constants ──────────────────────────────────────────────────────────
 const SKILLS = ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing'];
-
-const SKILL_LABELS = {
-  recall: 'Recall', reading: 'Reading', listening: 'Listening',
-  production: 'Speaking', phonetics: 'Phonetics', writing: 'Writing',
-};
 
 const SKILL_HANZI = {
   recall: '记', reading: '读', listening: '听',
@@ -48,7 +44,7 @@ function hexPoints(pct) {
 
 // ── Sub-components ───────────────────────────────────────────────────────────
 
-function SkillRadar({ radarData }) {
+function SkillRadar({ radarData, uiLanguage = 'en' }) {
   const dataPoints = SKILLS.map((s, i) => {
     const r = Math.max((radarData[s] || 0) * RADIUS, MIN_R);
     return polarToXY((360 / 6) * i, r);
@@ -97,7 +93,7 @@ function SkillRadar({ radarData }) {
             fill={SKILL_COLORS[s]}
             fontFamily="'Cinzel', serif"
           >
-            {SKILL_HANZI[s]} {SKILL_LABELS[s]}
+            {SKILL_HANZI[s]} {getSkillLabel(s, uiLanguage)}
           </text>
         );
       })}
@@ -105,14 +101,15 @@ function SkillRadar({ radarData }) {
   );
 }
 
-function ReceptiveVsProductive({ data }) {
+function ReceptiveVsProductive({ data, uiLanguage = 'en' }) {
+  const tt = (key, vars) => t(uiLanguage, key, vars);
   const barW = (val) => `${Math.max((val / 1) * 100, 2)}%`;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
       <div>
         <div style={{ fontSize: 11, color: '#9a8a6a', marginBottom: 3 }}>
-          Receptive <span style={{ color: '#5a4a3a' }}>(recall + reading + listening)</span>
+          {tt('Receptive')} <span style={{ color: '#5a4a3a' }}>{tt('(recall + reading + listening)')}</span>
         </div>
         <div style={{ height: 12, borderRadius: 6, background: '#1a1208', overflow: 'hidden' }}>
           <div style={{
@@ -127,7 +124,7 @@ function ReceptiveVsProductive({ data }) {
       </div>
       <div>
         <div style={{ fontSize: 11, color: '#9a8a6a', marginBottom: 3 }}>
-          Productive <span style={{ color: '#5a4a3a' }}>(speaking + phonetics + writing)</span>
+          {tt('Productive')} <span style={{ color: '#5a4a3a' }}>{tt('(speaking + phonetics + writing)')}</span>
         </div>
         <div style={{ height: 12, borderRadius: 6, background: '#1a1208', overflow: 'hidden' }}>
           <div style={{
@@ -144,15 +141,16 @@ function ReceptiveVsProductive({ data }) {
   );
 }
 
-function OverdueWordsTable({ words }) {
+function OverdueWordsTable({ words, uiLanguage = 'en' }) {
+  const tt = (key, vars) => t(uiLanguage, key, vars);
   if (words.length === 0) {
-    return <p style={{ fontSize: 12, color: '#5a4a3a' }}>No overdue words — great!</p>;
+    return <p style={{ fontSize: 12, color: '#5a4a3a' }}>{tt('No overdue words — great!')}</p>;
   }
   return (
     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
       <thead>
         <tr style={{ borderBottom: '1px solid rgba(200,160,80,0.1)' }}>
-          {['Hanzi', 'Pinyin', 'English', 'Days Overdue'].map(h => (
+          {[tt('Hanzi'), tt('Pinyin'), tt('English'), tt('Days Overdue')].map(h => (
             <th key={h} style={{
               textAlign: 'left', padding: '4px 8px', color: '#7a6a52',
               fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.08em',
@@ -165,7 +163,7 @@ function OverdueWordsTable({ words }) {
           <tr key={w.id} style={{ borderBottom: '1px solid rgba(200,160,80,0.04)' }}>
             <td style={{ padding: '6px 8px', color: '#e8c868', fontSize: 14 }}>{w.hanzi}</td>
             <td style={{ padding: '6px 8px', color: '#9a8a6a' }}>{w.pinyin}</td>
-            <td style={{ padding: '6px 8px', color: '#7a6a52', maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{w.english}</td>
+            <td style={{ padding: '6px 8px', color: '#7a6a52', maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{getWordTranslation(w, uiLanguage)}</td>
             <td style={{ padding: '6px 8px', color: w.daysOverdue > 7 ? '#f87171' : '#f59e0b', fontVariantNumeric: 'tabular-nums' }}>{w.daysOverdue}d</td>
           </tr>
         ))}
@@ -174,9 +172,10 @@ function OverdueWordsTable({ words }) {
   );
 }
 
-function ConfusablePairsList({ pairs }) {
+function ConfusablePairsList({ pairs, uiLanguage = 'en' }) {
+  const tt = (key, vars) => t(uiLanguage, key, vars);
   if (pairs.length === 0) {
-    return <p style={{ fontSize: 12, color: '#5a4a3a' }}>No confusable pairs recorded yet.</p>;
+    return <p style={{ fontSize: 12, color: '#5a4a3a' }}>{tt('No confusable pairs recorded yet.')}</p>;
   }
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -197,8 +196,8 @@ function ConfusablePairsList({ pairs }) {
   );
 }
 
-function WordChips({ words, color }) {
-  if (words.length === 0) return <p style={{ fontSize: 12, color: '#5a4a3a' }}>Not enough data yet.</p>;
+function WordChips({ words, color, uiLanguage = 'en' }) {
+  if (words.length === 0) return <p style={{ fontSize: 12, color: '#5a4a3a' }}>{t(uiLanguage, 'Not enough data yet.')}</p>;
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
       {words.map(w => (
@@ -210,7 +209,7 @@ function WordChips({ words, color }) {
         }}>
           <span style={{ color, fontSize: 14, marginRight: 4 }}>{w.hanzi}</span>
           <span style={{ color: '#7a6a52' }}>{w.pinyin}</span>
-          <span style={{ color: '#5a4a3a', marginLeft: 4, fontSize: 10 }}>{w.english}</span>
+          <span style={{ color: '#5a4a3a', marginLeft: 4, fontSize: 10 }}>{getWordTranslation(w, uiLanguage)}</span>
         </div>
       ))}
     </div>
@@ -260,20 +259,8 @@ function HskCoverageTable({ breakdown }) {
   );
 }
 
-// ── Main Component ───────────────────────────────────────────────────────────
-
-function formatLastActive(date) {
-  if (!date) return 'Never';
-  const diffMs = Date.now() - date.getTime();
-  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-  if (diffDays === 0) return 'Today';
-  if (diffDays === 1) return 'Yesterday';
-  if (diffDays < 7) return `${diffDays}d ago`;
-  if (diffDays < 30) return `${Math.floor(diffDays / 7)}w ago`;
-  return `${Math.floor(diffDays / 30)}mo ago`;
-}
-
-export default function StudentDrilldown({ student, onClose }) {
+export default function StudentDrilldown({ student, onClose, uiLanguage = 'en' }) {
+  const tt = (key, vars) => t(uiLanguage, key, vars);
   const srsData = student.srsData || {};
   const radarData = computeSkillRadarData(srsData);
   const receptiveProductive = computeReceptiveVsProductive(radarData);
@@ -282,7 +269,7 @@ export default function StudentDrilldown({ student, onClose }) {
   const hskBreakdown = computeHskCoverageBreakdown(srsData);
   const bestWords = getBestWords(srsData, 8);
   const worstWords = getWorstWords(srsData, 8);
-  const insights = generateStudentInsights(srsData, student.hskLevel);
+  const insights = generateStudentInsights(srsData, student.hskLevel, uiLanguage);
 
   const sectionTitle = {
     fontSize: 13, color: '#e8c868', margin: '0 0 10px', fontWeight: 600,
@@ -324,9 +311,9 @@ export default function StudentDrilldown({ student, onClose }) {
             <div style={{ display: 'flex', gap: 12, marginTop: 8, fontSize: 11, color: '#9a8a6a' }}>
               <span>HSK {student.hskLevel}</span>
               <span>·</span>
-              <span>{student.studyMinutes}m studied</span>
+              <span>{tt('{count}m studied', { count: student.studyMinutes })}</span>
               <span>·</span>
-              <span>{student.lastActive ? formatLastActive(student.lastActive) : 'Never active'}</span>
+              <span>{student.lastActive ? formatRelativeLastActive(student.lastActive, uiLanguage) : tt('Never active')}</span>
             </div>
           </div>
           <button
@@ -341,7 +328,7 @@ export default function StudentDrilldown({ student, onClose }) {
         {/* Insights */}
         {insights.length > 0 && (
           <div style={{ ...sectionBox, borderColor: 'rgba(200,160,80,0.15)' }}>
-            <h3 style={sectionTitle}>Insights</h3>
+            <h3 style={sectionTitle}>{tt('Insights')}</h3>
             <InsightsList insights={insights} />
           </div>
         )}
@@ -349,14 +336,14 @@ export default function StudentDrilldown({ student, onClose }) {
         {/* Top row: Radar + Receptive/Productive + HSK Coverage */}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, marginBottom: 14 }}>
           <div style={{ ...sectionBox, flex: '0 0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: 0 }}>
-            <h3 style={sectionTitle}>Skill Profile</h3>
-            <SkillRadar radarData={radarData} />
+            <h3 style={sectionTitle}>{tt('Skill Profile')}</h3>
+            <SkillRadar radarData={radarData} uiLanguage={uiLanguage} />
           </div>
           <div style={{ ...sectionBox, flex: '1 1 180px', marginBottom: 0 }}>
-            <h3 style={sectionTitle}>Receptive vs Productive</h3>
-            <ReceptiveVsProductive data={receptiveProductive} />
+            <h3 style={sectionTitle}>{tt('Receptive vs Productive')}</h3>
+            <ReceptiveVsProductive data={receptiveProductive} uiLanguage={uiLanguage} />
             <div style={{ marginTop: 14 }}>
-              <h3 style={sectionTitle}>HSK Coverage</h3>
+              <h3 style={sectionTitle}>{tt('HSK Coverage')}</h3>
               <HskCoverageTable breakdown={hskBreakdown} />
             </div>
           </div>
@@ -365,25 +352,25 @@ export default function StudentDrilldown({ student, onClose }) {
         {/* Best & Worst Words side by side */}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, marginBottom: 14 }}>
           <div style={{ ...sectionBox, flex: '1 1 250px', marginBottom: 0 }}>
-            <h3 style={sectionTitle}>Strongest Words</h3>
-            <WordChips words={bestWords} color="#34d399" />
+            <h3 style={sectionTitle}>{tt('Strongest Words')}</h3>
+            <WordChips words={bestWords} color="#34d399" uiLanguage={uiLanguage} />
           </div>
           <div style={{ ...sectionBox, flex: '1 1 250px', marginBottom: 0 }}>
-            <h3 style={sectionTitle}>Weakest Words</h3>
-            <WordChips words={worstWords} color="#f87171" />
+            <h3 style={sectionTitle}>{tt('Weakest Words')}</h3>
+            <WordChips words={worstWords} color="#f87171" uiLanguage={uiLanguage} />
           </div>
         </div>
 
         {/* Most Overdue Words */}
         <div style={sectionBox}>
-          <h3 style={sectionTitle}>Most Overdue Words</h3>
-          <OverdueWordsTable words={overdueWords} />
+          <h3 style={sectionTitle}>{tt('Most Overdue Words')}</h3>
+          <OverdueWordsTable words={overdueWords} uiLanguage={uiLanguage} />
         </div>
 
         {/* Confusable Pairs */}
         <div style={sectionBox}>
-          <h3 style={sectionTitle}>Confusable Pairs</h3>
-          <ConfusablePairsList pairs={confusablePairs} />
+          <h3 style={sectionTitle}>{tt('Confusable Pairs')}</h3>
+          <ConfusablePairsList pairs={confusablePairs} uiLanguage={uiLanguage} />
         </div>
       </div>
     </div>

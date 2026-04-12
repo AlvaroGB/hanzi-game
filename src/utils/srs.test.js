@@ -4,6 +4,7 @@ import {
   newMultiSrsEntry,
   updateSrsSkill,
   selectStudyCardsMulti,
+  selectFocusedSession,
   SKILL_SRS_PARAMS,
   isMultiEntry,
   getSkillCard,
@@ -298,6 +299,7 @@ describe('selectStudyCardsMulti', () => {
     expect(result.batches).toHaveLength(1);
     expect(result.batches[0].mode).toBe('activeRecall');
     expect(result.cards).toHaveLength(5);
+    expect(result.cards.every(card => card._introOnly)).toBe(true);
   });
 
   it('total cards ≤ studied words × 3 core drills when no drillData', () => {
@@ -319,12 +321,13 @@ describe('selectStudyCardsMulti', () => {
     expect(typeof result.recommendedMode).toBe('string');
   });
 
-  it('unseen vocab is only injected into active recall batches as new words', () => {
+  it('unseen vocab is introduced in a dedicated intro-only batch before regular drills', () => {
     const vocabList = makeVocab(5);
     const srsMap = makeSrsMap(vocabList.slice(0, 2)); // only w0, w1 studied
     const result = selectStudyCardsMulti(vocabList, srsMap, 10);
+    expect(result.batches[0].cards.every(card => card._introOnly)).toBe(true);
     const coreNonRecall = (result.batches || [])
-      .filter(b => b.mode !== 'activeRecall')
+      .filter((b, idx) => idx !== 0)
       .flatMap(b => b.cards);
     const unexpected = coreNonRecall.filter(c => !['w0', 'w1'].includes(c.id));
     expect(unexpected).toHaveLength(0);
@@ -359,6 +362,77 @@ describe('selectStudyCardsMulti', () => {
     const writingBatch = (result.batches || []).find(b => b.skill === 'writing');
     expect(writingBatch).toBeDefined();
     writingBatch.cards.forEach(c => expect(c._drillType).toBe('writing'));
+  });
+
+  it('can include a sentenceShadow batch when production is urgent and sentence data exists', () => {
+    const vocab = [{ id: 'noun1', hanzi: '桌子', english: 'table', pinyin: 'zhuōzi', hsk: 1 }];
+    const entry = studiedEntry(-3);
+    entry.production.nextReview = Date.now() - 3 * 86400000;
+    const result = selectStudyCardsMulti(vocab, { noun1: entry }, 0, null, {
+      exampleSentences: {
+        noun1: [{ zh: '这张桌子很大。', py: 'Zhè zhāng zhuōzi hěn dà.', en: 'This table is big.' }],
+      },
+    });
+    const batch = (result.batches || []).find(b => b.mode === 'sentenceShadow');
+    expect(batch).toBeDefined();
+    expect(batch.cards[0]._drillType).toBe('sentenceShadow');
+    expect(batch.cards[0]._sentence.zh).toBe('这张桌子很大。');
+  });
+
+  it('can include a classifierChunk batch when reading is urgent and measure-word data exists', () => {
+    const vocab = [{ id: 'noun1', hanzi: '桌子', english: 'table', pinyin: 'zhuōzi', hsk: 1 }];
+    const entry = studiedEntry(-3);
+    entry.reading.nextReview = Date.now() - 2 * 86400000;
+    const result = selectStudyCardsMulti(vocab, { noun1: entry }, 0, null, {
+      nounMW: { 桌子: ['zhang'] },
+      mwDefs: { zhang: { hz: '张', py: 'zhāng', en: 'flat things' } },
+    });
+    const batch = (result.batches || []).find(b => b.mode === 'classifierChunk');
+    expect(batch).toBeDefined();
+    expect(batch.cards[0]._drillType).toBe('classifierChunk');
+    expect(batch.cards[0]._chunkHanzi).toMatch(/^[一两三]张桌子$/);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// selectFocusedSession
+// ---------------------------------------------------------------------------
+
+describe('selectFocusedSession', () => {
+  it('production sessions can include sentenceShadow drills', () => {
+    const vocab = [
+      { id: 'w0', hanzi: '桌子', english: 'table', pinyin: 'zhuōzi', hsk: 1 },
+      { id: 'w1', hanzi: '杯子', english: 'cup', pinyin: 'bēizi', hsk: 1 },
+    ];
+    const srsMap = makeSrsMap(vocab, 2);
+    const result = selectFocusedSession('production', vocab, srsMap, 6, {
+      exampleSentences: {
+        w0: [{ zh: '这张桌子很大。', py: 'Zhè zhāng zhuōzi hěn dà.', en: 'This table is big.' }],
+        w1: [{ zh: '这个杯子很大。', py: 'Zhège bēizi hěn dà.', en: 'This cup is big.' }],
+      },
+    });
+    const batch = (result.batches || []).find(b => b.mode === 'sentenceShadow');
+    expect(batch).toBeDefined();
+    expect(batch.cards.every(c => c._drillType === 'sentenceShadow')).toBe(true);
+  });
+
+  it('reading sessions can include classifierChunk drills', () => {
+    const vocab = [
+      { id: 'n1', hanzi: '桌子', english: 'table', pinyin: 'zhuōzi', hsk: 1 },
+      { id: 'n2', hanzi: '学校', english: 'school', pinyin: 'xuéxiào', hsk: 1 },
+      { id: 'n3', hanzi: '朋友', english: 'friend', pinyin: 'péngyou', hsk: 1 },
+    ];
+    const srsMap = makeSrsMap(vocab, -2);
+    srsMap.n2.reading.nextReview = Date.now() - 3 * 86400000;
+    srsMap.n3.reading.nextReview = Date.now() - 2 * 86400000;
+    srsMap.n1.reading.nextReview = Date.now() + 5 * 86400000;
+    const result = selectFocusedSession('reading', vocab, srsMap, 5, {
+      nounMW: { 桌子: ['zhang'] },
+      mwDefs: { zhang: { hz: '张', py: 'zhāng', en: 'flat things' } },
+    });
+    const batch = (result.batches || []).find(b => b.mode === 'classifierChunk');
+    expect(batch).toBeDefined();
+    expect(batch.cards.some(c => c.id === 'n1')).toBe(true);
   });
 });
 

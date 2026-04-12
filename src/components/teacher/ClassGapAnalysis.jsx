@@ -5,11 +5,7 @@ import {
   getWeakestClassSkills,
   getCoverageGaps,
 } from '../../utils/teacherAnalytics.js';
-
-const SKILL_LABELS = {
-  recall: 'Recall', reading: 'Reading', listening: 'Listening',
-  production: 'Speaking', phonetics: 'Phonetics', writing: 'Writing',
-};
+import { t, getSkillLabel, getWordTranslation } from '../../utils/i18n.js';
 
 const SKILL_COLORS = {
   recall: '#d4a030', reading: '#34d399', listening: '#38bdf8',
@@ -24,15 +20,15 @@ function easeColor(ease) {
 
 // ── Sub-sections ─────────────────────────────────────────────────────────────
 
-function HardestWordsTable({ words }) {
+function HardestWordsTable({ words, uiLanguage = 'en' }) {
   if (words.length === 0) {
-    return <p style={{ fontSize: 12, color: '#5a4a3a' }}>Not enough data yet.</p>;
+    return <p style={{ fontSize: 12, color: '#5a4a3a' }}>{t(uiLanguage, 'Not enough data yet.')}</p>;
   }
   return (
     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
       <thead>
         <tr style={{ borderBottom: '1px solid rgba(200,160,80,0.1)' }}>
-          {['Hanzi', 'Pinyin', 'English', 'Avg Ease', 'Students'].map(h => (
+          {[t(uiLanguage, 'Hanzi'), t(uiLanguage, 'Pinyin'), t(uiLanguage, 'English'), t(uiLanguage, 'Avg Ease'), t(uiLanguage, 'Students')].map(h => (
             <th key={h} style={{
               textAlign: 'left', padding: '4px 8px', color: '#7a6a52',
               fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.08em',
@@ -45,7 +41,7 @@ function HardestWordsTable({ words }) {
           <tr key={w.id} style={{ borderBottom: '1px solid rgba(200,160,80,0.04)' }}>
             <td style={{ padding: '6px 8px', color: '#e8c868', fontSize: 14 }}>{w.hanzi}</td>
             <td style={{ padding: '6px 8px', color: '#9a8a6a' }}>{w.pinyin}</td>
-            <td style={{ padding: '6px 8px', color: '#7a6a52', maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{w.english}</td>
+            <td style={{ padding: '6px 8px', color: '#7a6a52', maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{getWordTranslation(w, uiLanguage)}</td>
             <td style={{ padding: '6px 8px', color: easeColor(w.avgEase), fontVariantNumeric: 'tabular-nums' }}>{w.avgEase}</td>
             <td style={{ padding: '6px 8px', color: '#9a8a6a', fontVariantNumeric: 'tabular-nums' }}>{w.studentCount}</td>
           </tr>
@@ -55,9 +51,9 @@ function HardestWordsTable({ words }) {
   );
 }
 
-function ClassConfusedPairs({ pairs }) {
+function ClassConfusedPairs({ pairs, uiLanguage = 'en' }) {
   if (pairs.length === 0) {
-    return <p style={{ fontSize: 12, color: '#5a4a3a' }}>No confusable pairs recorded yet.</p>;
+    return <p style={{ fontSize: 12, color: '#5a4a3a' }}>{t(uiLanguage, 'No confusable pairs recorded yet.')}</p>;
   }
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -72,7 +68,7 @@ function ClassConfusedPairs({ pairs }) {
           <span style={{ color: '#5a4a3a', margin: '0 6px' }}>↔</span>
           <span style={{ color: '#e8c868' }}>{p.wordB.hanzi}</span>
           <span style={{ color: '#7a6a52', fontSize: 10, marginLeft: 6 }}>
-            {p.studentCount} student{p.studentCount !== 1 ? 's' : ''} · {p.totalConfusions}×
+            {t(uiLanguage, p.studentCount === 1 ? '{count} student · {total}×' : '{count} students · {total}×', { count: p.studentCount, total: p.totalConfusions })}
           </span>
         </div>
       ))}
@@ -80,13 +76,13 @@ function ClassConfusedPairs({ pairs }) {
   );
 }
 
-function WeakestSkillsChart({ skills }) {
+function WeakestSkillsChart({ skills, uiLanguage = 'en' }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
       {skills.map(s => (
         <div key={s.skill} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <span style={{ fontSize: 11, color: SKILL_COLORS[s.skill], minWidth: 70, textAlign: 'right' }}>
-            {SKILL_LABELS[s.skill]}
+            {getSkillLabel(s.skill, uiLanguage)}
           </span>
           <div style={{ flex: 1, height: 10, borderRadius: 5, background: '#1a1208', overflow: 'hidden' }}>
             <div style={{
@@ -107,15 +103,15 @@ function WeakestSkillsChart({ skills }) {
   );
 }
 
-function CoverageGapsTable({ gaps }) {
+function CoverageGapsTable({ gaps, uiLanguage = 'en' }) {
   if (gaps.length === 0) {
-    return <p style={{ fontSize: 12, color: '#5a4a3a' }}>No major coverage gaps — good progress!</p>;
+    return <p style={{ fontSize: 12, color: '#5a4a3a' }}>{t(uiLanguage, 'No major coverage gaps — good progress!')}</p>;
   }
   return (
     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
       <thead>
         <tr style={{ borderBottom: '1px solid rgba(200,160,80,0.1)' }}>
-          {['Hanzi', 'Pinyin', 'English', 'HSK', '% Unseen'].map(h => (
+          {[t(uiLanguage, 'Hanzi'), t(uiLanguage, 'Pinyin'), t(uiLanguage, 'English'), 'HSK', t(uiLanguage, '% Unseen')].map(h => (
             <th key={h} style={{
               textAlign: 'left', padding: '4px 8px', color: '#7a6a52',
               fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.08em',
@@ -128,7 +124,7 @@ function CoverageGapsTable({ gaps }) {
           <tr key={g.id} style={{ borderBottom: '1px solid rgba(200,160,80,0.04)' }}>
             <td style={{ padding: '6px 8px', color: '#e8c868', fontSize: 14 }}>{g.hanzi}</td>
             <td style={{ padding: '6px 8px', color: '#9a8a6a' }}>{g.pinyin}</td>
-            <td style={{ padding: '6px 8px', color: '#7a6a52', maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{g.english}</td>
+            <td style={{ padding: '6px 8px', color: '#7a6a52', maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{getWordTranslation(g, uiLanguage)}</td>
             <td style={{ padding: '6px 8px', color: '#7a6a52' }}>{g.hsk}</td>
             <td style={{ padding: '6px 8px', color: g.pctUnseen > 75 ? '#f87171' : '#f59e0b', fontVariantNumeric: 'tabular-nums' }}>{g.pctUnseen}%</td>
           </tr>
@@ -140,7 +136,8 @@ function CoverageGapsTable({ gaps }) {
 
 // ── Main Component ───────────────────────────────────────────────────────────
 
-export default function ClassGapAnalysis({ students, hskLevel, panel }) {
+export default function ClassGapAnalysis({ students, hskLevel, panel, uiLanguage = 'en' }) {
+  const tt = (key, vars) => t(uiLanguage, key, vars);
   const [expanded, setExpanded] = useState(false);
 
   const hardestWords = useMemo(() => getHardestWords(students, 15), [students]);
@@ -174,9 +171,9 @@ export default function ClassGapAnalysis({ students, hskLevel, panel }) {
           display: 'inline-block', transform: expanded ? 'rotate(90deg)' : 'rotate(0deg)',
           transition: 'transform 0.2s', fontSize: 12,
         }}>▶</span>
-        Gap Analysis
+        {tt('Gap Analysis')}
         <span style={{ fontSize: 11, color: '#7a6a52', fontWeight: 400, marginLeft: 4 }}>
-          {expanded ? '(click to collapse)' : '(click to expand)'}
+          {expanded ? tt('(click to collapse)') : tt('(click to expand)')}
         </span>
       </button>
 
@@ -184,26 +181,26 @@ export default function ClassGapAnalysis({ students, hskLevel, panel }) {
         <div style={{ marginTop: 16 }}>
           {/* Hardest Words */}
           <div style={sectionBox}>
-            <h3 style={sectionTitle}>Hardest Words</h3>
-            <HardestWordsTable words={hardestWords} />
+            <h3 style={sectionTitle}>{tt('Hardest Words')}</h3>
+            <HardestWordsTable words={hardestWords} uiLanguage={uiLanguage} />
           </div>
 
           {/* Most Confused Pairs */}
           <div style={sectionBox}>
-            <h3 style={sectionTitle}>Most Confused Pairs</h3>
-            <ClassConfusedPairs pairs={confusedPairs} />
+            <h3 style={sectionTitle}>{tt('Most Confused Pairs')}</h3>
+            <ClassConfusedPairs pairs={confusedPairs} uiLanguage={uiLanguage} />
           </div>
 
           {/* Weakest Skills */}
           <div style={sectionBox}>
-            <h3 style={sectionTitle}>Weakest Skills (Class Average)</h3>
-            <WeakestSkillsChart skills={weakestSkills} />
+            <h3 style={sectionTitle}>{tt('Weakest Skills (Class Average)')}</h3>
+            <WeakestSkillsChart skills={weakestSkills} uiLanguage={uiLanguage} />
           </div>
 
           {/* Coverage Gaps */}
           <div style={sectionBox}>
-            <h3 style={sectionTitle}>Coverage Gaps (Unseen by &gt;50% of class)</h3>
-            <CoverageGapsTable gaps={coverageGaps} />
+            <h3 style={sectionTitle}>{tt('Coverage Gaps (Unseen by >50% of class)')}</h3>
+            <CoverageGapsTable gaps={coverageGaps} uiLanguage={uiLanguage} />
           </div>
         </div>
       )}

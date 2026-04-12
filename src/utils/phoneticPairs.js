@@ -216,8 +216,8 @@ export function getSoundConfusionPairs(vocabById) {
     results.push({
       typeLabel: `${conf.a} vs ${conf.b}`,
       tip: conf.tip,
-      wordA: { id: bestA.id, hanzi: bestA.hanzi, pinyin: bestA.pinyin, english: bestA.english, hsk: bestA.hsk },
-      wordB: { id: bestB.id, hanzi: bestB.hanzi, pinyin: bestB.pinyin, english: bestB.english, hsk: bestB.hsk },
+      wordA: { id: bestA.id, hanzi: bestA.hanzi, pinyin: bestA.pinyin, english: bestA.english, spanish: bestA.spanish, hsk: bestA.hsk },
+      wordB: { id: bestB.id, hanzi: bestB.hanzi, pinyin: bestB.pinyin, english: bestB.english, spanish: bestB.spanish, hsk: bestB.hsk },
     });
   }
 
@@ -260,6 +260,7 @@ export function getSandhiPairs(vocabById) {
       id: v.id,
       hanzi: v.hanzi,
       english: v.english,
+      spanish: v.spanish,
       writtenPinyin: v.pinyin,
       spokenPinyin,
       rule: 'Two 3rd tones together → first becomes 2nd tone',
@@ -312,6 +313,7 @@ export function getSandhiRules(vocabById) {
           contextWord: v.hanzi,
           contextPinyin: v.pinyin,
           contextEnglish: v.english,
+          contextSpanish: v.spanish,
           combinedHanzi: `一${v.hanzi}`,
           writtenPinyin: writtenPy,
           spokenPinyin: spokenPy,
@@ -335,6 +337,7 @@ export function getSandhiRules(vocabById) {
         contextWord: v.hanzi,
         contextPinyin: v.pinyin,
         contextEnglish: v.english,
+        contextSpanish: v.spanish,
         combinedHanzi: `不${v.hanzi}`,
         writtenPinyin: writtenPy,
         spokenPinyin: spokenPy,

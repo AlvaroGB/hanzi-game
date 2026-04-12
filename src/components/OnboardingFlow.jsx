@@ -1,14 +1,15 @@
 import { useState } from 'react';
+import { t } from '../utils/i18n.js';
 
 // ── Skill chip data ────────────────────────────────────────────────────────────
 
 const SKILLS = [
-  { hanzi: '记', label: 'Recall',      color: '#d4a030' },
-  { hanzi: '读', label: 'Reading',     color: '#34d399' },
-  { hanzi: '听', label: 'Listening',   color: '#38bdf8' },
-  { hanzi: '说', label: 'Speaking',    color: '#f87171' },
-  { hanzi: '音', label: 'Phonetics',   color: '#a78bfa' },
-  { hanzi: '写', label: 'Writing',     color: '#fb923c' },
+  { hanzi: '记', label: 'Recall',     color: '#d4a030' },
+  { hanzi: '读', label: 'Read',       color: '#34d399' },
+  { hanzi: '听', label: 'Listen',     color: '#38bdf8' },
+  { hanzi: '说', label: 'Use',        color: '#f87171' },
+  { hanzi: '音', label: 'Pronounce',  color: '#a78bfa' },
+  { hanzi: '写', label: 'Write',      color: '#fb923c' },
 ];
 
 // ── Fake radar geometry for Screen 3 preview ─────────────────────────────────
@@ -39,7 +40,7 @@ const FAKE_SKILL_COLORS = ['#d4a030', '#34d399', '#38bdf8', '#f87171', '#a78bfa'
 
 // ── Screens ───────────────────────────────────────────────────────────────────
 
-function Screen1() {
+function Screen1({ tt }) {
   return (
     <div style={s.screen}>
       {/* Faint background character */}
@@ -75,17 +76,17 @@ function Screen1() {
           lineHeight: 1.5,
           maxWidth: 320,
         }}>
-          Learn Chinese the way your brain actually works.
+          {tt('Learn Chinese the way your brain actually works.')}
         </p>
       </div>
     </div>
   );
 }
 
-function Screen2() {
+function Screen2({ tt }) {
   return (
     <div style={s.screen}>
-      <h2 style={s.headline}>Six skills. One word at a time.</h2>
+      <h2 style={s.headline}>{tt('Six skills. One word at a time.')}</h2>
 
       {/* Skill chips row */}
       <div style={{
@@ -131,16 +132,16 @@ function Screen2() {
       </div>
 
       <p style={s.body}>
-        Every word you learn is trained across recall, reading, listening, speaking, phonetics, and writing — your weakest skill always gets priority.
+        {tt('Every word you learn is trained across recall, read, listen, use, pronounce, and write — your weakest skill always gets priority.')}
       </p>
     </div>
   );
 }
 
-function Screen3() {
+function Screen3({ tt }) {
   return (
     <div style={s.screen}>
-      <h2 style={s.headline}>Your progress, visualized.</h2>
+      <h2 style={s.headline}>{tt('Your progress, visualized.')}</h2>
 
       {/* Fake radar preview */}
       <div style={{ margin: '20px 0', width: 160, height: 160 }}>
@@ -174,18 +175,18 @@ function Screen3() {
       </div>
 
       <p style={s.body}>
-        As you study, your skill map fills in. Study 10 words to unlock it.
+        {tt('As you study, your skill map fills in. Study 10 words to unlock it.')}
       </p>
     </div>
   );
 }
 
-function Screen4() {
+function Screen4({ tt }) {
   return (
     <div style={s.screen}>
-      <h2 style={s.headline}>5 minutes a day.</h2>
+      <h2 style={s.headline}>{tt('5 minutes a day.')}</h2>
       <p style={{ ...s.body, marginTop: 16 }}>
-        That's all it takes. Your first session starts now.
+        {tt("That's all it takes. Your first session starts now.")}
       </p>
     </div>
   );
@@ -193,8 +194,9 @@ function Screen4() {
 
 // ── Main component ────────────────────────────────────────────────────────────
 
-export default function OnboardingFlow({ onComplete, srsMap = {} }) {
+export default function OnboardingFlow({ onComplete, srsMap = {}, uiLanguage = 'en' }) {
   const [step, setStep] = useState(1);
+  const tt = (key, vars) => t(uiLanguage, key, vars);
 
   const handleComplete = () => {
     try { localStorage.setItem('hanzi_seen_intro', '1'); } catch {}
@@ -222,10 +224,10 @@ export default function OnboardingFlow({ onComplete, srsMap = {} }) {
 
       {/* ── Zone 2: Content ── */}
       <div style={s.contentZone}>
-        {step === 1 && <Screen1 />}
-        {step === 2 && <Screen2 />}
-        {step === 3 && <Screen3 />}
-        {step === 4 && <Screen4 />}
+        {step === 1 && <Screen1 tt={tt} />}
+        {step === 2 && <Screen2 tt={tt} />}
+        {step === 3 && <Screen3 tt={tt} />}
+        {step === 4 && <Screen4 tt={tt} />}
       </div>
 
       {/* ── Zone 3: Navigation ── */}
@@ -236,7 +238,7 @@ export default function OnboardingFlow({ onComplete, srsMap = {} }) {
             onClick={() => setStep(s => s - 1)}
             style={s.backBtn}
           >
-            ← Back
+            {uiLanguage === 'spanish' ? '← Volver' : '← Back'}
           </button>
         ) : (
           <div style={{ width: 72 }} />
@@ -248,14 +250,14 @@ export default function OnboardingFlow({ onComplete, srsMap = {} }) {
             onClick={() => setStep(s => s + 1)}
             style={s.nextBtn}
           >
-            Next →
+            {tt('Next →')}
           </button>
         ) : (
           <button
             onClick={handleComplete}
             style={s.ctaBtn}
           >
-            Begin training →
+            {uiLanguage === 'spanish' ? 'Empezar a estudiar →' : 'Begin training →'}
           </button>
         )}
       </div>

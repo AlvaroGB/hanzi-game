@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { t, getSentenceTranslation, getShortWordTranslation } from '../utils/i18n.js';
 
 // ── Reading in Context card ──────────────────────────────────────────────────
 // Reading (读) drill — reading & contextual comprehension
@@ -14,13 +15,16 @@ const SB_DIM = 'rgba(56,189,248,0.55)';
 const SB_BG  = 'rgba(56,189,248,0.07)';
 const SB_BD  = 'rgba(56,189,248,0.22)';
 
-export default function ContextCard({ card, onResult }) {
+export default function ContextCard({ card, onResult, uiLanguage = 'en' }) {
+  const tt = (key, vars) => t(uiLanguage, key, vars);
   const [selected, setSelected] = useState(null);
   const answered = selected !== null;
 
-  const { _sentence, _choices, _correctMeaning } = card;
+  const { _sentence, _choices, _correctMeaning, _choiceVocabs } = card;
+  const choiceItems = _choiceVocabs || _choices || [];
 
-  const isCorrect = (val) => val === _correctMeaning;
+  const getChoiceLabel = (choice) => typeof choice === 'string' ? choice : getShortWordTranslation(choice, uiLanguage);
+  const isCorrect = (val) => (_choiceVocabs ? val?.id === card.id : val === _correctMeaning);
 
   const handleTap = (val) => {
     if (answered) return;
@@ -107,14 +111,14 @@ export default function ContextCard({ card, onResult }) {
             className="text-xs md:text-sm mt-2"
             style={{ color: '#9ca3af', animation: 'fadeIn 0.4s ease-out' }}
           >
-            {_sentence.en}
+            {getSentenceTranslation(_sentence, uiLanguage)}
           </p>
         )}
       </div>
 
       {/* Question */}
       <p className="text-sm md:text-base text-center" style={{ color: 'rgba(240,230,211,0.7)' }}>
-        What does{' '}
+        {uiLanguage === 'spanish' ? '¿Qué significa ' : 'What does '}
         <span
           style={{
             fontFamily: "'Noto Serif SC', serif",
@@ -125,16 +129,16 @@ export default function ContextCard({ card, onResult }) {
         >
           {card.hanzi}
         </span>
-        {' '}mean here?
+        {uiLanguage === 'spanish' ? ' aquí?' : ' mean here?'}
       </p>
 
       {/* Choice buttons */}
       <div className="flex flex-col gap-2 w-full max-w-xs md:max-w-sm lg:max-w-lg">
-        {_choices.map((choice) => {
+        {choiceItems.map((choice) => {
           const st = buttonStyle(choice);
           return (
             <button
-              key={choice}
+              key={typeof choice === 'string' ? choice : choice.id}
               onClick={() => handleTap(choice)}
               disabled={answered}
               className="w-full rounded-xl py-3 lg:py-3.5 px-4 text-left transition-all duration-200 active:scale-95"
@@ -148,7 +152,7 @@ export default function ContextCard({ card, onResult }) {
                 cursor: answered ? 'default' : 'pointer',
               }}
             >
-              {choice}
+              {getChoiceLabel(choice)}
             </button>
           );
         })}
@@ -163,7 +167,7 @@ export default function ContextCard({ card, onResult }) {
             animation: 'fadeIn 0.4s ease-out 0.1s both',
           }}
         >
-          {isCorrect(selected) ? '✓ 正确 · Correct' : `✗  正确答案: ${_correctMeaning}`}
+          {isCorrect(selected) ? `✓ 正确 · ${tt('Correct')}` : `✗  正确答案: ${_choiceVocabs ? getShortWordTranslation(card, uiLanguage) : _correctMeaning}`}
         </p>
       )}
     </div>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { computeSkillProfile } from '../utils/srs.js';
+import { t, getSkillLabel } from '../utils/i18n.js';
 
 // Set to true only in dev/staging — hides teacher/student links from public production
 const INSTITUTIONAL_ENABLED = true;
@@ -9,6 +10,15 @@ const SKILLS = ['recall', 'reading', 'listening', 'production', 'phonetics', 'wr
 const SKILL_HANZI = {
   recall: '记', reading: '读', listening: '听',
   production: '说', phonetics: '音', writing: '写',
+};
+
+const SKILL_LABELS = {
+  recall: 'Recall',
+  reading: 'Read',
+  listening: 'Listen',
+  production: 'Use',
+  phonetics: 'Pronounce',
+  writing: 'Write',
 };
 
 
@@ -49,7 +59,9 @@ export default function SkillRadarHome({
   noWords, goalMinutes = 10,
   userRole, onTeacherDashboard, onJoinClass,
   devUser = false,
+  uiLanguage = 'en',
 }) {
+  const tt = (key, vars) => t(uiLanguage, key, vars);
   const [mounted,      setMounted]      = useState(false);
   const [hoveredSkill, setHoveredSkill] = useState(null);
   const [lockedMsg,    setLockedMsg]    = useState(null); // skill name that was tapped while locked
@@ -127,7 +139,7 @@ export default function SkillRadarHome({
         return (
           <div style={{ marginBottom: 'clamp(6px, 1.5vw, 24px)', width: 'clamp(180px, 28vw, 280px)', textAlign: 'center' }}>
             <div style={{ fontSize: 'clamp(13px, 1.4vw, 16px)', color: done ? '#7dd87d' : 'rgba(245,220,160,0.92)', fontFamily: "'Cinzel', serif", fontWeight: 400, letterSpacing: '0.06em', marginBottom: 5 }}>
-              {done ? `Today's goal reached` : `Your training awaits`}
+              {done ? tt("Today's goal reached") : tt('Your training awaits')}
             </div>
             <div style={{ height: 3, borderRadius: 99, background: 'rgba(200,160,80,0.1)', overflow: 'hidden' }}>
               <div style={{ height: '100%', width: `${pct * 100}%`, background: done ? '#4ade80' : 'rgba(200,160,80,0.55)', borderRadius: 99, transition: 'width 0.6s ease' }} />
@@ -181,8 +193,8 @@ export default function SkillRadarHome({
                 textAnchor="middle" dominantBaseline="auto"
                 style={{ fontFamily: "'IM Fell English', serif", fontSize: 11, fontWeight: 'bold', fill: 'rgba(245,220,160,0.90)', pointerEvents: 'none' }}
               >
-                <tspan x={CENTER} dy="0">Discover 10 words</tspan>
-                <tspan x={CENTER} dy="17">to reveal your skill map</tspan>
+                <tspan x={CENTER} dy="0">{tt('Discover 10 words')}</tspan>
+                <tspan x={CENTER} dy="17">{tt('to reveal your skill map')}</tspan>
               </text>
             </svg>
           ) : (
@@ -321,7 +333,7 @@ export default function SkillRadarHome({
                         transition: 'fill 0.15s',
                         pointerEvents: 'none',
                       }}
-                    >{skill}</text>
+                    >{getSkillLabel(skill, uiLanguage)}</text>
 
                     {/* Percentage — show lock icon when no words */}
                     <text x={x} y={y + 19}
@@ -386,10 +398,10 @@ export default function SkillRadarHome({
             ) : (
               <>
                 <span style={{ fontSize: '1.15em' }}>⚡</span>{' '}
-                Smart Train
+                {tt('Study')}
                 {focusSkills.length === 2 && (
                   <div style={{ fontSize: 'clamp(11px, 1.1vw, 14px)', color: 'rgba(245,220,160,0.90)', fontWeight: 400, marginTop: 5, letterSpacing: '0.04em', fontFamily: "'Cinzel', serif" }}>
-                    {`Focus: ${focusSkills[0][0].toUpperCase() + focusSkills[0].slice(1)} · ${focusSkills[1][0].toUpperCase() + focusSkills[1].slice(1)}`}
+                    {tt('Focus: {a} · {b}', { a: getSkillLabel(focusSkills[0], uiLanguage), b: getSkillLabel(focusSkills[1], uiLanguage) })}
                   </div>
                 )}
               </>
@@ -412,7 +424,7 @@ export default function SkillRadarHome({
             </p>
           )}
 
-          {/* Browse Vocabulary */}
+          {/* Open Mind Map */}
           {onBrowseVocab && (
             <button
               onClick={onBrowseVocab}
@@ -442,12 +454,12 @@ export default function SkillRadarHome({
                 e.currentTarget.style.color = 'rgba(245,220,160,0.92)';
               }}
             >
-              📖 Browse Vocabulary
+              {`🧠 ${tt('Open Mind Map')}`}
             </button>
           )}
 
 
-          {/* Streak Counter — below Browse Vocabulary */}
+          {/* Streak Counter — below Open Mind Map */}
           {streak?.count > 0 && (
             <div style={{ marginTop: 'clamp(8px, 1vw, 14px)', textAlign: 'center' }}>
               <span style={{ fontSize: 'clamp(10px, 1vw, 12px)', color: 'rgba(245,220,160,0.88)', fontFamily: "'Cinzel', serif", fontWeight: 400, letterSpacing: '0.04em' }}>
