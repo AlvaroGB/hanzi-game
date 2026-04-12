@@ -13,21 +13,21 @@ const COLORS = {
  */
 export default function HskReadinessBar({ readiness, compact = false }) {
   if (!readiness || readiness.total === 0) {
-    return <span style={{ fontSize: 11, color: '#5a4a3a' }}>No data</span>;
+    return <span style={{ fontSize: compact ? 12 : 13, color: '#b79d73' }}>No data</span>;
   }
 
   const { mastered, fragile, unseen, total } = readiness;
   const pctM = (mastered / total) * 100;
   const pctF = (fragile / total) * 100;
-  const barH = compact ? 8 : 14;
+  const barH = compact ? 10 : 16;
 
   return (
-    <div style={{ minWidth: compact ? 100 : 180 }}>
+    <div style={{ minWidth: compact ? 120 : 220 }}>
       {/* Stacked bar */}
       <div style={{
         display: 'flex', height: barH, borderRadius: barH / 2,
         overflow: 'hidden', background: COLORS.unseen,
-        border: '1px solid rgba(200,160,80,0.1)',
+        border: '1px solid rgba(200,160,80,0.16)',
       }}>
         {pctM > 0 && (
           <div style={{ width: `${pctM}%`, background: COLORS.mastered, transition: 'width 0.3s' }} />
@@ -40,15 +40,16 @@ export default function HskReadinessBar({ readiness, compact = false }) {
       {/* Label */}
       <div style={{
         display: 'flex', gap: 6, marginTop: compact ? 2 : 4,
-        fontSize: compact ? 10 : 11, color: '#9a8a6a',
+        fontSize: compact ? 11 : 13, color: '#c7b28b',
+        fontVariantNumeric: 'tabular-nums',
       }}>
         <span style={{ color: COLORS.mastered }}>{mastered}</span>
         <span>/</span>
         <span style={{ color: COLORS.fragile }}>{fragile}</span>
         <span>/</span>
-        <span style={{ color: '#5a4a3a' }}>{unseen}</span>
+        <span style={{ color: '#9b7f57' }}>{unseen}</span>
         {!compact && (
-          <span style={{ color: '#5a4a3a', marginLeft: 2 }}>
+          <span style={{ color: '#b79d73', marginLeft: 4 }}>
             ({Math.round(pctM)}% ready)
           </span>
         )}

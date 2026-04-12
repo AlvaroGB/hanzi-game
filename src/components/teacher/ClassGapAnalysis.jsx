@@ -22,16 +22,16 @@ function easeColor(ease) {
 
 function HardestWordsTable({ words, uiLanguage = 'en' }) {
   if (words.length === 0) {
-    return <p style={{ fontSize: 12, color: '#5a4a3a' }}>{t(uiLanguage, 'Not enough data yet.')}</p>;
+    return <p style={{ fontSize: 13, color: '#b79d73' }}>{t(uiLanguage, 'Not enough data yet.')}</p>;
   }
   return (
-    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
       <thead>
         <tr style={{ borderBottom: '1px solid rgba(200,160,80,0.1)' }}>
           {[t(uiLanguage, 'Hanzi'), t(uiLanguage, 'Pinyin'), t(uiLanguage, 'English'), t(uiLanguage, 'Avg Ease'), t(uiLanguage, 'Students')].map(h => (
             <th key={h} style={{
-              textAlign: 'left', padding: '4px 8px', color: '#7a6a52',
-              fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.08em',
+              textAlign: 'left', padding: '6px 8px', color: '#c5b088',
+              fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.08em',
             }}>{h}</th>
           ))}
         </tr>
@@ -39,11 +39,11 @@ function HardestWordsTable({ words, uiLanguage = 'en' }) {
       <tbody>
         {words.map(w => (
           <tr key={w.id} style={{ borderBottom: '1px solid rgba(200,160,80,0.04)' }}>
-            <td style={{ padding: '6px 8px', color: '#e8c868', fontSize: 14 }}>{w.hanzi}</td>
-            <td style={{ padding: '6px 8px', color: '#9a8a6a' }}>{w.pinyin}</td>
-            <td style={{ padding: '6px 8px', color: '#7a6a52', maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{getWordTranslation(w, uiLanguage)}</td>
+            <td style={{ padding: '8px 8px', color: '#f1cf7a', fontSize: 15 }}>{w.hanzi}</td>
+            <td style={{ padding: '8px 8px', color: '#d0bc94' }}>{w.pinyin}</td>
+            <td style={{ padding: '8px 8px', color: '#c5b088', maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{getWordTranslation(w, uiLanguage)}</td>
             <td style={{ padding: '6px 8px', color: easeColor(w.avgEase), fontVariantNumeric: 'tabular-nums' }}>{w.avgEase}</td>
-            <td style={{ padding: '6px 8px', color: '#9a8a6a', fontVariantNumeric: 'tabular-nums' }}>{w.studentCount}</td>
+            <td style={{ padding: '6px 8px', color: '#d0bc94', fontVariantNumeric: 'tabular-nums' }}>{w.studentCount}</td>
           </tr>
         ))}
       </tbody>
@@ -53,7 +53,7 @@ function HardestWordsTable({ words, uiLanguage = 'en' }) {
 
 function ClassConfusedPairs({ pairs, uiLanguage = 'en' }) {
   if (pairs.length === 0) {
-    return <p style={{ fontSize: 12, color: '#5a4a3a' }}>{t(uiLanguage, 'No confusable pairs recorded yet.')}</p>;
+    return <p style={{ fontSize: 13, color: '#b79d73' }}>{t(uiLanguage, 'No confusable pairs recorded yet.')}</p>;
   }
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -62,12 +62,12 @@ function ClassConfusedPairs({ pairs, uiLanguage = 'en' }) {
           padding: '6px 12px', borderRadius: 8,
           background: 'rgba(200,160,80,0.06)',
           border: '1px solid rgba(200,160,80,0.12)',
-          fontSize: 13, color: '#d4c4a0',
+          fontSize: 14, color: '#eadfc4',
         }}>
-          <span style={{ color: '#e8c868' }}>{p.wordA.hanzi}</span>
-          <span style={{ color: '#5a4a3a', margin: '0 6px' }}>↔</span>
-          <span style={{ color: '#e8c868' }}>{p.wordB.hanzi}</span>
-          <span style={{ color: '#7a6a52', fontSize: 10, marginLeft: 6 }}>
+          <span style={{ color: '#f1cf7a' }}>{p.wordA.hanzi}</span>
+          <span style={{ color: '#9b7f57', margin: '0 6px' }}>↔</span>
+          <span style={{ color: '#f1cf7a' }}>{p.wordB.hanzi}</span>
+          <span style={{ color: '#c5b088', fontSize: 11, marginLeft: 6 }}>
             {t(uiLanguage, p.studentCount === 1 ? '{count} student · {total}×' : '{count} students · {total}×', { count: p.studentCount, total: p.totalConfusions })}
           </span>
         </div>
@@ -94,7 +94,7 @@ function WeakestSkillsChart({ skills, uiLanguage = 'en' }) {
               transition: 'width 0.3s',
             }} />
           </div>
-          <span style={{ fontSize: 10, color: '#7a6a52', minWidth: 30, fontVariantNumeric: 'tabular-nums' }}>
+            <span style={{ fontSize: 11, color: '#c5b088', minWidth: 38, fontVariantNumeric: 'tabular-nums' }}>
             {Math.round(s.avgScore * 100)}%
           </span>
         </div>
@@ -105,16 +105,16 @@ function WeakestSkillsChart({ skills, uiLanguage = 'en' }) {
 
 function CoverageGapsTable({ gaps, uiLanguage = 'en' }) {
   if (gaps.length === 0) {
-    return <p style={{ fontSize: 12, color: '#5a4a3a' }}>{t(uiLanguage, 'No major coverage gaps — good progress!')}</p>;
+    return <p style={{ fontSize: 13, color: '#b79d73' }}>{t(uiLanguage, 'No major coverage gaps — good progress!')}</p>;
   }
   return (
-    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
       <thead>
         <tr style={{ borderBottom: '1px solid rgba(200,160,80,0.1)' }}>
           {[t(uiLanguage, 'Hanzi'), t(uiLanguage, 'Pinyin'), t(uiLanguage, 'English'), 'HSK', t(uiLanguage, '% Unseen')].map(h => (
             <th key={h} style={{
-              textAlign: 'left', padding: '4px 8px', color: '#7a6a52',
-              fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.08em',
+              textAlign: 'left', padding: '6px 8px', color: '#c5b088',
+              fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.08em',
             }}>{h}</th>
           ))}
         </tr>
@@ -122,10 +122,10 @@ function CoverageGapsTable({ gaps, uiLanguage = 'en' }) {
       <tbody>
         {gaps.slice(0, 15).map(g => (
           <tr key={g.id} style={{ borderBottom: '1px solid rgba(200,160,80,0.04)' }}>
-            <td style={{ padding: '6px 8px', color: '#e8c868', fontSize: 14 }}>{g.hanzi}</td>
-            <td style={{ padding: '6px 8px', color: '#9a8a6a' }}>{g.pinyin}</td>
-            <td style={{ padding: '6px 8px', color: '#7a6a52', maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{getWordTranslation(g, uiLanguage)}</td>
-            <td style={{ padding: '6px 8px', color: '#7a6a52' }}>{g.hsk}</td>
+            <td style={{ padding: '8px 8px', color: '#f1cf7a', fontSize: 15 }}>{g.hanzi}</td>
+            <td style={{ padding: '8px 8px', color: '#d0bc94' }}>{g.pinyin}</td>
+            <td style={{ padding: '8px 8px', color: '#c5b088', maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{getWordTranslation(g, uiLanguage)}</td>
+            <td style={{ padding: '8px 8px', color: '#c5b088' }}>{g.hsk}</td>
             <td style={{ padding: '6px 8px', color: g.pctUnseen > 75 ? '#f87171' : '#f59e0b', fontVariantNumeric: 'tabular-nums' }}>{g.pctUnseen}%</td>
           </tr>
         ))}
@@ -146,14 +146,14 @@ export default function ClassGapAnalysis({ students, hskLevel, panel, uiLanguage
   const coverageGaps = useMemo(() => getCoverageGaps(students, hskLevel), [students, hskLevel]);
 
   const sectionTitle = {
-    fontSize: 13, color: '#e8c868', margin: '0 0 10px', fontWeight: 600,
+    fontSize: 16, color: '#f1cf7a', margin: '0 0 12px', fontWeight: 600,
     letterSpacing: '0.04em',
   };
 
   const sectionBox = {
     background: 'rgba(200,160,80,0.03)',
     border: '1px solid rgba(200,160,80,0.08)',
-    borderRadius: 10, padding: '14px 16px', marginBottom: 14,
+    borderRadius: 12, padding: '18px 18px', marginBottom: 14,
   };
 
   return (
@@ -161,8 +161,8 @@ export default function ClassGapAnalysis({ students, hskLevel, panel, uiLanguage
       <button
         onClick={() => setExpanded(!expanded)}
         style={{
-          background: 'none', border: 'none', color: '#e8c868',
-          fontSize: 15, cursor: 'pointer', fontFamily: "'Cinzel', serif",
+          background: 'none', border: 'none', color: '#f1cf7a',
+          fontSize: 18, cursor: 'pointer', fontFamily: "'Cinzel', serif",
           padding: 0, display: 'flex', alignItems: 'center', gap: 8,
           width: '100%', textAlign: 'left',
         }}
@@ -172,7 +172,7 @@ export default function ClassGapAnalysis({ students, hskLevel, panel, uiLanguage
           transition: 'transform 0.2s', fontSize: 12,
         }}>▶</span>
         {tt('Gap Analysis')}
-        <span style={{ fontSize: 11, color: '#7a6a52', fontWeight: 400, marginLeft: 4 }}>
+        <span style={{ fontSize: 12, color: '#c5b088', fontWeight: 400, marginLeft: 4 }}>
           {expanded ? tt('(click to collapse)') : tt('(click to expand)')}
         </span>
       </button>
