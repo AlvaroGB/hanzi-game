@@ -24,7 +24,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync, unlinkSync } from '
 import { createHash } from 'crypto';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { execSync, execFileSync } from 'child_process';
+import { execSync, execFileSync, spawnSync } from 'child_process';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
@@ -131,6 +131,56 @@ function generateLocalAudio(text, voiceName, outputPath) {
   try { unlinkSync(tempAiff); } catch (_) {}
 }
 
+function detectSpeechBounds(filePath) {
+  const result = spawnSync(
+    'ffmpeg',
+    ['-v', 'error', '-i', filePath, '-f', 'f32le', '-ac', '1', '-ar', '16000', 'pipe:1'],
+    { encoding: null, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 128 * 1024 * 1024 }
+  );
+  if (result.error || result.status !== 0) {
+    return { trimStartSec: 0, trimDurationSec: null };
+  }
+
+  const samples = new Float32Array(
+    result.stdout.buffer,
+    result.stdout.byteOffset,
+    Math.floor(result.stdout.byteLength / 4)
+  );
+  const sampleRate = 16000;
+  const frameSize = 80;
+  const frameCount = Math.ceil(samples.length / frameSize);
+  const rmsFrames = new Array(frameCount);
+  let maxRms = 0;
+
+  for (let frame = 0; frame < frameCount; frame += 1) {
+    const start = frame * frameSize;
+    const end = Math.min(samples.length, start + frameSize);
+    let sumSquares = 0;
+    for (let i = start; i < end; i += 1) sumSquares += samples[i] * samples[i];
+    const rms = Math.sqrt(sumSquares / Math.max(1, end - start));
+    rmsFrames[frame] = rms;
+    if (rms > maxRms) maxRms = rms;
+  }
+
+  const threshold = Math.max(maxRms * 0.12, 0.0035);
+  let onsetFrame = 0;
+  while (onsetFrame < frameCount && rmsFrames[onsetFrame] < threshold) onsetFrame += 1;
+  let offsetFrame = frameCount - 1;
+  while (offsetFrame >= 0 && rmsFrames[offsetFrame] < threshold) offsetFrame -= 1;
+
+  const durationSec = samples.length / sampleRate;
+  if (offsetFrame < onsetFrame) return { trimStartSec: 0, trimDurationSec: durationSec };
+
+  const onsetMs = onsetFrame * 5;
+  const offsetMs = (offsetFrame + 1) * 5;
+  const trimStartSec = Math.max(0, (onsetMs - 30) / 1000);
+  const trimEndSec = Math.min(durationSec, offsetMs / 1000);
+  return {
+    trimStartSec,
+    trimDurationSec: Math.max(0.08, trimEndSec - trimStartSec),
+  };
+}
+
 function loadManifest(manifestPath) {
   const empty = { version: 1, words: {}, readings: {}, sentences: {} };
   if (!existsSync(manifestPath)) return empty;
@@ -183,8 +233,9 @@ function getOriginalVoice(index) {
 function normalizeFile(filePath) {
   try {
     const tmpPath = filePath.replace('.mp3', '_norm.mp3');
+    const bounds = detectSpeechBounds(filePath);
     execSync(
-      `ffmpeg -y -i "${filePath}" -af loudnorm=I=-16:TP=-1.5:LRA=11 -ar 44100 -b:a 128k "${tmpPath}" 2>/dev/null`,
+      `ffmpeg -y -i "${filePath}" ${bounds.trimDurationSec ? `-ss ${bounds.trimStartSec.toFixed(3)} -t ${bounds.trimDurationSec.toFixed(3)}` : ''} -af "loudnorm=I=-16:TP=-1.5:LRA=11,apad=pad_dur=0.12" -ar 44100 -ac 1 -b:a 128k "${tmpPath}" 2>/dev/null`,
       { stdio: 'pipe' }
     );
     execSync(`mv "${tmpPath}" "${filePath}"`, { stdio: 'pipe' });

@@ -16,6 +16,7 @@
     "generate-audio": "node scripts/generate-audio.mjs",
     "audio:check": "node scripts/ensure-audio.mjs",
     "audio:repair": "node scripts/ensure-audio.mjs --repair",
+    "audio:qa": "node scripts/audio-quality-suite.mjs --hsk 0,1",
     "test": "vitest run src"
   },
   "dependencies": {
