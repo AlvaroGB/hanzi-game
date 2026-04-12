@@ -81,19 +81,76 @@ const ffprobeDurationMs = (absPath) => {
   return Number.isFinite(duration) ? Math.round(duration * 1000) : null;
 };
 
+const detectSpeechBounds = (absPath) => {
+  const result = spawnSync(
+    'ffmpeg',
+    ['-v', 'error', '-i', absPath, '-f', 'f32le', '-ac', '1', '-ar', '16000', 'pipe:1'],
+    { cwd: ROOT, encoding: null, stdio: ['ignore', 'pipe', 'pipe'], env: process.env, maxBuffer: 128 * 1024 * 1024 }
+  );
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    throw new Error(`ffmpeg decode ${absPath}`);
+  }
+
+  const samples = new Float32Array(
+    result.stdout.buffer,
+    result.stdout.byteOffset,
+    Math.floor(result.stdout.byteLength / 4)
+  );
+  const sampleRate = 16000;
+  const frameSize = 80;
+  const frameCount = Math.ceil(samples.length / frameSize);
+  const rmsFrames = new Array(frameCount);
+  let maxRms = 0;
+
+  for (let frame = 0; frame < frameCount; frame += 1) {
+    const start = frame * frameSize;
+    const end = Math.min(samples.length, start + frameSize);
+    let sumSquares = 0;
+    for (let i = start; i < end; i += 1) sumSquares += samples[i] * samples[i];
+    const rms = Math.sqrt(sumSquares / Math.max(1, end - start));
+    rmsFrames[frame] = rms;
+    if (rms > maxRms) maxRms = rms;
+  }
+
+  const threshold = Math.max(maxRms * 0.12, 0.0035);
+  let onsetFrame = 0;
+  while (onsetFrame < frameCount && rmsFrames[onsetFrame] < threshold) onsetFrame += 1;
+  let offsetFrame = frameCount - 1;
+  while (offsetFrame >= 0 && rmsFrames[offsetFrame] < threshold) offsetFrame -= 1;
+
+  const durationSec = samples.length / sampleRate;
+  if (offsetFrame < onsetFrame) return { trimStartSec: 0, trimDurationSec: durationSec };
+
+  const onsetMs = onsetFrame * 5;
+  const offsetMs = (offsetFrame + 1) * 5;
+  const trimStartSec = Math.max(0, (onsetMs - 30) / 1000);
+  const trimEndSec = Math.min(durationSec, offsetMs / 1000);
+  return {
+    trimStartSec,
+    trimDurationSec: Math.max(0.08, trimEndSec - trimStartSec),
+  };
+};
+
 const normalizeFile = (absPath) => {
   if (!hasTool('ffmpeg')) {
     throw new Error('ffmpeg is required for normalization but is not installed.');
   }
   const tempPath = `${absPath}.normalized.mp3`;
+  const isSpeechRecording = /\/(words|sentences)\//.test(absPath);
   try {
+    const speechBounds = isSpeechRecording ? detectSpeechBounds(absPath) : null;
     run('ffmpeg', [
       '-y',
       '-i', absPath,
+      ...(speechBounds ? ['-ss', speechBounds.trimStartSec.toFixed(3), '-t', speechBounds.trimDurationSec.toFixed(3)] : []),
       '-vn',
       '-ar', '44100',
       '-ac', '1',
-      '-af', 'loudnorm=I=-18:TP=-1.5:LRA=11',
+      '-af',
+      isSpeechRecording
+        ? 'loudnorm=I=-18:TP=-1.5:LRA=11,apad=pad_dur=0.12'
+        : 'loudnorm=I=-18:TP=-1.5:LRA=11',
       '-codec:a', 'libmp3lame',
       '-b:a', '128k',
       tempPath,

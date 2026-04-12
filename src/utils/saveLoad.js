@@ -6,6 +6,17 @@ import { auth, saveToCloud, deleteCloudSave } from '../firebase';
 
 export const SAVE_KEY = 'hanziSamurai_save';
 export const SAVE_VERSION = 7;
+export const GUEST_SAVE_KEY = `${SAVE_KEY}_guest`;
+export const USER_SAVE_KEY_PREFIX = `${SAVE_KEY}_user_`;
+
+let _activeSaveKey = GUEST_SAVE_KEY;
+export const getGuestSaveKey = () => GUEST_SAVE_KEY;
+export const getUserSaveKey = (uid) => `${USER_SAVE_KEY_PREFIX}${uid}`;
+export const getActiveSaveKey = () => _activeSaveKey;
+export const setActiveSaveScope = ({ uid } = {}) => {
+  _activeSaveKey = uid ? getUserSaveKey(uid) : GUEST_SAVE_KEY;
+  return _activeSaveKey;
+};
 
 // Guard: prevents saveGame from writing to Firestore while cloud data is loading.
 // Set true before loadFromCloud, cleared when load completes/fails.
@@ -29,19 +40,47 @@ const stripUndefinedDeep = (value) => {
   return value;
 };
 
+const parseLocalSave = (raw) => {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch (_) {
+    return null;
+  }
+};
+
+export const readLocalSaveData = ({ key = getActiveSaveKey(), allowLegacy = false } = {}) => {
+  const scoped = parseLocalSave(localStorage.getItem(key));
+  if (scoped) return scoped;
+  if (!allowLegacy || key === SAVE_KEY) return null;
+
+  const legacy = parseLocalSave(localStorage.getItem(SAVE_KEY));
+  if (!legacy) return null;
+  try { localStorage.setItem(key, JSON.stringify(legacy)); } catch (_) {}
+  return legacy;
+};
+
+export const writeLocalSaveData = (data, { key = getActiveSaveKey() } = {}) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(data));
+    return true;
+  } catch (e) {
+    window.dispatchEvent(new CustomEvent('save-error', { detail: 'localStorage full' }));
+    return false;
+  }
+};
+
 export const saveGame = (srsMap, stats, hskLevels) => {
   const data = stripUndefinedDeep({ version: SAVE_VERSION, srsMap, stats: stats || defaultStats(), grammarMap: {}, hskLevels: hskLevels || null, timestamp: Date.now() });
   // Preserve existing fields from current save
   try {
-    const existing = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
+    const existing = readLocalSaveData() || {};
     if (existing.grammarMap) data.grammarMap = existing.grammarMap;
     if (existing.stats && !stats) data.stats = existing.stats;
     if (existing.hskLevels && !hskLevels) data.hskLevels = existing.hskLevels;
   } catch (e) {}
   // Local cache (instant)
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) {
-    window.dispatchEvent(new CustomEvent('save-error', { detail: 'localStorage full' }));
-  }
+  writeLocalSaveData(data);
   // Cloud save (non-blocking) — skip if cloud load is in progress to avoid overwriting
   if (auth.currentUser && !_cloudLoadInProgress) {
     saveToCloud(auth.currentUser.uid, data).catch(e => {
@@ -49,13 +88,13 @@ export const saveGame = (srsMap, stats, hskLevels) => {
       window.dispatchEvent(new CustomEvent('cloud-save-error'));
     });
   }
+  return data;
 };
 
-export const loadGame = () => {
+export const loadGame = ({ key = getActiveSaveKey(), allowLegacy = false } = {}) => {
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return null;
-    const data = JSON.parse(raw);
+    const data = readLocalSaveData({ key, allowLegacy });
+    if (!data) return null;
     if (!data.srsMap) return null;
     // Migrate v1 → v2
     if (!data.version || data.version < 2) {
@@ -149,9 +188,9 @@ export const loadGame = () => {
   }
 };
 
-export const clearSave = () => {
-  localStorage.removeItem(SAVE_KEY);
-  if (auth.currentUser) {
+export const clearSave = ({ key = getActiveSaveKey(), deleteCloud = true } = {}) => {
+  localStorage.removeItem(key);
+  if (deleteCloud && auth.currentUser) {
     deleteCloudSave(auth.currentUser.uid).catch(e => console.warn('Cloud delete failed:', e));
   }
 };

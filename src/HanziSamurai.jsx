@@ -57,7 +57,17 @@ import WritingCard from './components/WritingCard.jsx';
 import WritingQuizCard from './components/WritingQuizCard.jsx';
 import WordFamilyCard from './components/WordFamilyCard.jsx';
 import { findWordIndex, highlightWordInSentence } from './utils/highlightWord.js';
-import { SAVE_KEY, SAVE_VERSION, defaultStats, saveGame, loadGame, clearSave } from './utils/saveLoad.js';
+import {
+  defaultStats,
+  saveGame,
+  loadGame,
+  clearSave,
+  setActiveSaveScope,
+  getGuestSaveKey,
+  getUserSaveKey,
+  readLocalSaveData,
+  writeLocalSaveData,
+} from './utils/saveLoad.js';
 import { updateStreak, addDailyMinutes, DAILY_GOAL_MINUTES } from './utils/streak.js';
 // Music assets — imported as Vite assets so they are bundled into dist/assets/
 // and cannot be lost from the working tree. Vite returns hashed URLs at build time.
@@ -602,11 +612,10 @@ export default function HanziSamurai() {
   useEffect(() => {
     if (Object.keys(grammarMap).length === 0) return; // skip initial empty
     try {
-      const raw = localStorage.getItem(SAVE_KEY);
-      if (raw) {
-        const data = JSON.parse(raw);
+      const data = readLocalSaveData();
+      if (data) {
         data.grammarMap = grammarMap;
-        localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+        writeLocalSaveData(data);
       }
     } catch (e) {}
   }, [grammarMap]);
@@ -781,6 +790,20 @@ export default function HanziSamurai() {
   const gameStateRef = useRef('menu');
   const vocabLongPress = useRef({ timer: null, fired: false });
 
+  const applyLoadedSave = useCallback((data) => {
+    if (!data?.srsMap) {
+      setSrsMap({});
+      setGameStats(defaultStats());
+      setHskLevels(null);
+      setGrammarMap({});
+      return;
+    }
+    setSrsMap(data.srsMap);
+    setGameStats(data.stats || defaultStats());
+    setHskLevels(Array.isArray(data.hskLevels) ? data.hskLevels : null);
+    setGrammarMap(data.grammarMap || {});
+  }, []);
+
   // Mobile/responsive state
   const [isMobile, setIsMobile] = useState(false);
   const [isTablet, setIsTablet] = useState(false);
@@ -815,6 +838,10 @@ export default function HanziSamurai() {
     window.addEventListener('cloud-save-error', handler);
     return () => window.removeEventListener('cloud-save-error', handler);
   }, []);
+
+  useEffect(() => {
+    setActiveSaveScope(user?.uid ? { uid: user.uid } : {});
+  }, [user?.uid]);
 
   // Load cloud save once per session when auth resolves
   const hasLoadedSave = useRef(false);
@@ -920,37 +947,24 @@ export default function HanziSamurai() {
               try { localStorage.setItem('hanzi_seen_intro', '1'); } catch {}
             }
             // Also cache locally
-            try { localStorage.setItem(SAVE_KEY, JSON.stringify(cloudData)); } catch (e) {}
+            writeLocalSaveData(cloudData, { key: getUserSaveKey(user.uid) });
           } else {
             // No cloud save — check localStorage fallback
-            const local = loadGame();
-            if (local) {
-              setSrsMap(local.srsMap);
-              if (local.stats) setGameStats(local.stats);
-              if (local.hskLevels) setHskLevels(local.hskLevels);
-              if (local.grammarMap) setGrammarMap(local.grammarMap);
-            }
+            applyLoadedSave(loadGame({ key: getUserSaveKey(user.uid), allowLegacy: true }));
           }
         }).catch(() => {
           // Cloud load failed — fall back to local
-          const local = loadGame();
-          if (local) {
-            setSrsMap(local.srsMap);
-            if (local.stats) setGameStats(local.stats);
-             if (local.hskLevels) setHskLevels(local.hskLevels);
-            if (local.grammarMap) setGrammarMap(local.grammarMap);
-          }
+          applyLoadedSave(loadGame({ key: getUserSaveKey(user.uid), allowLegacy: true }));
         });
-  }, [user]);
+  }, [applyLoadedSave, user, loadFromCloud]);
 
   // Auto-load local save when entering as guest via PWA/TWA auto-skip
   useEffect(() => {
     if (isGuest && !user && !hasLoadedSave.current) {
       hasLoadedSave.current = true;
-      const local = loadGame();
-      if (local) { setSrsMap(local.srsMap); if (local.stats) setGameStats(local.stats); if (local.hskLevels) setHskLevels(local.hskLevels); if (local.grammarMap) setGrammarMap(local.grammarMap); }
+      applyLoadedSave(loadGame({ key: getGuestSaveKey() }));
     }
-  }, [isGuest, user]);
+  }, [applyLoadedSave, isGuest, user]);
 
   useEffect(() => { gameStateRef.current = gameState; }, [gameState]);
 
@@ -1290,8 +1304,8 @@ export default function HanziSamurai() {
           onClick={() => {
             setIsGuest(true);
             hasLoadedSave.current = true;
-            const local = loadGame();
-            if (local) { setSrsMap(local.srsMap); if (local.stats) setGameStats(local.stats); if (local.hskLevels) setHskLevels(local.hskLevels); if (local.grammarMap) setGrammarMap(local.grammarMap); }
+            setActiveSaveScope({});
+            applyLoadedSave(loadGame({ key: getGuestSaveKey() }));
           }}
           className="text-stone-500 hover:text-stone-300 text-sm underline transition-colors mt-2"
         >

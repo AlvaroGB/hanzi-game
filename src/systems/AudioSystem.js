@@ -149,9 +149,9 @@ const _setupFadeOut = (audioEl, audioPath) => {
   const onTimeUpdate = () => {
     if (fading) return;
     const dur = audioEl.duration;
-    if (!dur || !isFinite(dur) || dur < 0.2) return;
+    if (!dur || !isFinite(dur) || dur < 0.08) return;
     const remaining = dur - audioEl.currentTime;
-    if (remaining > 0.08) return;
+    if (remaining > 0.03) return;
     fading = true;
     try {
       const gainNode = _ensureAudioGraph(audioEl, audioPath);
@@ -160,7 +160,7 @@ const _setupFadeOut = (audioEl, audioPath) => {
       const now = ctx.currentTime;
       gainNode.gain.cancelScheduledValues(now);
       gainNode.gain.setValueAtTime(gainNode.gain.value, now);
-      gainNode.gain.linearRampToValueAtTime(0.15, now + Math.max(remaining - 0.005, 0.02));
+      gainNode.gain.linearRampToValueAtTime(0.0, now + Math.max(remaining - 0.002, 0.012));
     } catch (_) {}
   };
 
