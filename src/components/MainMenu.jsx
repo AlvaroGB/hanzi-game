@@ -22,10 +22,17 @@ import TeacherDashboard from './TeacherDashboard.jsx';
 import JoinClass from './JoinClass.jsx';
 import StudentPortal from './StudentPortal.jsx';
 import TranslationEditor from './TranslationEditor.jsx';
+import PricingModal from './PricingModal.jsx';
 import { t, UI_LANGUAGE_OPTIONS } from '../utils/i18n.js';
+import {
+  MARKETING_CONSENT_STATUSES,
+  buildFreeAccessProfile,
+  canStartSmartTraining,
+  getGuestDailyUsageKey,
+} from '../utils/access.js';
 
 const BUILD_HASH = typeof __BUILD_HASH__ !== 'undefined' ? __BUILD_HASH__ : 'dev';
-const INSTITUTIONAL_ENABLED = false;
+const INSTITUTIONAL_ENABLED = true;
 import SlotCounter from './SlotCounter.jsx';
 const UI_FONT = 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
 const DISPLAY_FONT = '"Cinzel", serif';
@@ -60,6 +67,16 @@ export default function MainMenu({
   setStudyIsFreePractice,
   dailyGoalMinutes, setDailyGoalMinutes,
   uiLanguage, setUiLanguage,
+  accessProfile,
+  accessLabel,
+  hasPaidAccess,
+  hasTeacherAccess,
+  smartTrainingGate,
+  onRecordSmartTrainingStart,
+  onStartCheckout,
+  onOpenCustomerPortal,
+  onRequestMarketingOptIn,
+  onUnsubscribeMarketing,
   // ── Institutional ──
   userRole: userRoleProp,
   onRoleChange,
@@ -81,14 +98,45 @@ export default function MainMenu({
   const [showTeacherDashboard, setShowTeacherDashboard] = useState(false);
   const [showJoinClass, setShowJoinClass] = useState(false);
   const [showStudentPortal, setShowStudentPortal] = useState(false);
+  const [showPricingModal, setShowPricingModal] = useState(false);
+  const [billingBusy, setBillingBusy] = useState(false);
+  const [billingError, setBillingError] = useState(null);
+  const [guestDailyUsageCount, setGuestDailyUsageCount] = useState(() => {
+    try {
+      return Number(localStorage.getItem(getGuestDailyUsageKey()) || 0);
+    } catch {
+      return 0;
+    }
+  });
   const canEditCopy = user?.email === 'alvaro.mieres@gmail.com'
     || (typeof localStorage !== 'undefined' && localStorage.getItem('hanziSamurai_devMode') === '1');
+
+  const guestAccessProfile = buildFreeAccessProfile({ preferredLanguage: uiLanguage });
+  const effectiveAccessProfile = user ? accessProfile : guestAccessProfile;
+  const effectiveSmartTrainingGate = user ? smartTrainingGate : canStartSmartTraining(guestAccessProfile, guestDailyUsageCount);
+  const marketingStatus = accessProfile?.marketingConsent?.status || MARKETING_CONSENT_STATUSES.UNKNOWN;
 
   useEffect(() => {
     if (userRoleProp !== undefined) return; // prop takes priority — skip Firestore lookup
     if (!user?.uid) { setUserRoleState(null); return; }
     getUserRole(user.uid).then(role => setUserRoleState(role)).catch(() => {});
   }, [user?.uid, userRoleProp]);
+
+  useEffect(() => {
+    if (showTeacherDashboard && !hasTeacherAccess) {
+      setShowTeacherDashboard(false);
+      setShowPricingModal(true);
+    }
+  }, [hasTeacherAccess, showTeacherDashboard]);
+
+  useEffect(() => {
+    if (user) return;
+    try {
+      setGuestDailyUsageCount(Number(localStorage.getItem(getGuestDailyUsageKey()) || 0));
+    } catch {
+      setGuestDailyUsageCount(0);
+    }
+  }, [user]);
 
   // ── Retention loop ──
   const streak = getStreak();
@@ -106,6 +154,11 @@ export default function MainMenu({
   // skillFilter = null  → full smart mix (selectStudyCardsMulti)
   // skillFilter = skill → focused session (selectFocusedSession)
   const launchStudy = (skillFilter = null) => {
+    if (!effectiveSmartTrainingGate?.allowed) {
+      openPricing();
+      return false;
+    }
+
     const drillData = {
       nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, synonymMap: SYNONYM_MAP,
       vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN,
@@ -171,6 +224,24 @@ export default function MainMenu({
     setStudyFreePracticeMode(false);
     studyAutoPlayRef.current = -1;
     studyCardStartRef.current = Date.now();
+
+    if (Number.isFinite(effectiveSmartTrainingGate?.limit)) {
+      if (user) {
+        const usagePromise = onRecordSmartTrainingStart?.();
+        if (usagePromise?.catch) {
+          usagePromise.catch((error) => {
+            console.warn('Failed to record smart training usage:', error);
+          });
+        }
+      } else {
+        const nextGuestCount = guestDailyUsageCount + 1;
+        setGuestDailyUsageCount(nextGuestCount);
+        try {
+          localStorage.setItem(getGuestDailyUsageKey(), String(nextGuestCount));
+        } catch {}
+      }
+    }
+
     setGameState('study');
     return true;
   };
@@ -178,6 +249,11 @@ export default function MainMenu({
   // ── Free Practice: capped random drill for a specific skill ──────────
   // Tapping a radar vertex launches this. Does NOT count toward daily goal.
   const launchFreePractice = (skill) => {
+    if (!hasPaidAccess) {
+      openPricing();
+      return false;
+    }
+
     const FREE_PRACTICE_CAP = 20;
     let batches;
 
@@ -293,6 +369,71 @@ export default function MainMenu({
         setSignInError('Sign-in failed. Please try again.');
         setTimeout(() => setSignInError(null), 5000);
       });
+  };
+
+  const openPricing = () => {
+    setBillingError(null);
+    setShowPricingModal(true);
+  };
+
+  const handleCheckout = async ({ plan, interval }) => {
+    if (!user) {
+      setBillingError('Please sign in with Google before starting a subscription.');
+      return;
+    }
+    setBillingBusy(true);
+    setBillingError(null);
+    try {
+      const result = await onStartCheckout?.({ plan, interval });
+      if (result?.url) {
+        window.location.assign(result.url);
+        return;
+      }
+      throw new Error('Missing checkout URL');
+    } catch (error) {
+      console.warn('Checkout failed:', error);
+      setBillingError(error?.message || 'Unable to start checkout right now.');
+    } finally {
+      setBillingBusy(false);
+    }
+  };
+
+  const handleManageSubscription = async () => {
+    setBillingBusy(true);
+    setBillingError(null);
+    try {
+      const result = await onOpenCustomerPortal?.();
+      if (result?.url) {
+        window.location.assign(result.url);
+        return;
+      }
+      throw new Error('Missing customer portal URL');
+    } catch (error) {
+      console.warn('Customer portal failed:', error);
+      setBillingError(error?.message || 'Unable to open billing portal right now.');
+    } finally {
+      setBillingBusy(false);
+    }
+  };
+
+  const requestMarketingOptIn = async () => {
+    setBillingError(null);
+    try {
+      await onRequestMarketingOptIn?.();
+    } catch (error) {
+      console.warn('Marketing opt-in failed:', error);
+      setBillingError(error?.message || 'Unable to enable marketing emails right now.');
+    }
+  };
+
+  const unsubscribeMarketing = async () => {
+    setBillingError(null);
+    try {
+      await onUnsubscribeMarketing?.();
+    } catch (error) {
+      console.warn('Marketing unsubscribe failed:', error);
+      setBillingError(error?.message || 'Unable to update email preferences right now.');
+    }
   };
 
   // ── Dev unlock: long-press (3s) on version string ──────────────────────────
@@ -505,11 +646,26 @@ export default function MainMenu({
         <div className="absolute flex items-center gap-2 z-10" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', left: 'calc(12px + env(safe-area-inset-left, 0px))' }}>
           {user.photoURL && <img src={user.photoURL} alt="" className="w-5 h-5 rounded-full" referrerPolicy="no-referrer" />}
           <span className="text-[10px]" style={{ color: '#8a7560' }}>{user.displayName?.split(' ')[0]}</span>
+          <span
+            className="text-[10px]"
+            style={{
+              color: hasPaidAccess ? '#f7dfa6' : '#d0b993',
+              padding: '2px 8px',
+              borderRadius: 999,
+              border: '1px solid rgba(212,168,82,0.24)',
+              background: 'rgba(0,0,0,0.18)',
+            }}
+          >
+            {accessLabel}
+          </span>
+          <button onClick={openPricing} className="text-[10px] hover:opacity-80" style={{ color: '#c8a050', padding: 0, border: 'none', background: 'transparent', borderRadius: 0, fontSize: '10px' }}>Plans</button>
           <button onClick={() => { signOutUser(); setIsGuest(false); }} className="text-[10px] hover:opacity-80" style={{ color: '#6a5540', padding: 0, border: 'none', background: 'transparent', borderRadius: 0, fontSize: '10px' }}>{tt('Sign out')}</button>
         </div>
       ) : isGuest ? (
         <div className="absolute flex items-center gap-2 z-10" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', left: 'calc(12px + env(safe-area-inset-left, 0px))' }}>
           <span className="text-[10px]" style={{ color: '#6a5540' }}>{tt('Guest')}</span>
+          <span className="text-[10px]" style={{ color: '#d0b993', padding: '2px 8px', borderRadius: 999, border: '1px solid rgba(212,168,82,0.24)', background: 'rgba(0,0,0,0.18)' }}>Free</span>
+          <button onClick={openPricing} className="text-[10px] hover:opacity-80" style={{ color: '#c8a050', padding: 0, border: 'none', background: 'transparent', borderRadius: 0, fontSize: '10px' }}>Plans</button>
           <button onClick={() => handleSignIn(() => setIsGuest(false))} className="text-[10px] hover:opacity-80" style={{ color: '#c8a050', padding: 0, border: 'none', background: 'transparent', borderRadius: 0, fontSize: '10px' }}>{tt('Sign in')}</button>
           {signInError && <span className="text-[9px]" style={{ color: '#f87171' }}>{signInError}</span>}
         </div>
@@ -524,6 +680,10 @@ export default function MainMenu({
           streak={streak}
           dailyProgress={dailyProgress}
           onSmartTrain={menuAction(() => {
+            if (!effectiveSmartTrainingGate?.allowed) {
+              openPricing();
+              return;
+            }
             const profile = computeSkillProfile(srsMap);
             const weakest = profile.weakestSkill;
             if (weakest && !launchStudy(weakest)) {
@@ -533,13 +693,23 @@ export default function MainMenu({
             }
           })}
           onSkillTrain={menuAction((skillName) => {
+            if (!hasPaidAccess) {
+              openPricing();
+              return;
+            }
             if (!launchFreePractice(skillName)) launchStudy(null);
           })}
           noWords={studiedWords < 1}
           onBrowseVocab={menuAction(() => setGameState('vocabulary'))}
           goalMinutes={dailyGoalMinutes}
           userRole={userRole}
-          onTeacherDashboard={() => setShowTeacherDashboard(true)}
+          onTeacherDashboard={() => {
+            if (!hasTeacherAccess) {
+              openPricing();
+              return;
+            }
+            setShowTeacherDashboard(true);
+          }}
           onJoinClass={() => setShowStudentPortal(true)}
           devUser={user?.email === 'alvaro.mieres@gmail.com'}
           uiLanguage={uiLanguage}
@@ -609,16 +779,22 @@ export default function MainMenu({
           {/* Teacher Dashboard — only when role is teacher */}
           {(INSTITUTIONAL_ENABLED || user?.email === 'alvaro.mieres@gmail.com') && userRole === 'teacher' && (
             <button
-              onClick={() => setShowTeacherDashboard(true)}
+              onClick={() => {
+                if (!hasTeacherAccess) {
+                  openPricing();
+                  return;
+                }
+                setShowTeacherDashboard(true);
+              }}
               style={{
                 background: 'none', border: 'none',
-                color: 'rgba(200,160,80,0.5)', fontFamily: "'Cinzel', serif",
+                color: hasTeacherAccess ? 'rgba(200,160,80,0.5)' : 'rgba(160,130,90,0.5)', fontFamily: "'Cinzel', serif",
                 fontSize: '11px', letterSpacing: '0.08em', cursor: 'pointer', padding: '2px 0',
                 transition: 'color 0.15s',
               }}
               onPointerEnter={e => { e.currentTarget.style.color = 'rgba(200,160,80,0.8)'; }}
               onPointerLeave={e => { e.currentTarget.style.color = 'rgba(200,160,80,0.5)'; }}
-            >{tt('Teacher Dashboard')}</button>
+            >{hasTeacherAccess ? tt('Teacher Dashboard') : 'Teacher Dashboard · Locked'}</button>
           )}
 
           <button
@@ -1181,6 +1357,47 @@ export default function MainMenu({
 
             {/* Account */}
             <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
+              <label className="text-[10px] lg:text-xs font-bold block mb-1" style={{ color: '#9a8a6a' }}>Subscription</label>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="text-xs" style={{ color: '#d4c4a0' }}>{accessLabel || 'Free'}</div>
+                    {!hasPaidAccess && (
+                      <div className="text-[10px]" style={{ color: '#7a6a52', marginTop: 3 }}>
+                        Free includes 1 Smart Training session per day. Radar free practice stays locked.
+                      </div>
+                    )}
+                  </div>
+                  <button
+                    onClick={openPricing}
+                    className="text-[10px] lg:text-xs"
+                    style={{ color: '#c8a050', padding: 0, background: 'none', border: 'none' }}
+                  >
+                    {hasPaidAccess ? 'Upgrade or switch' : 'See plans'}
+                  </button>
+                </div>
+                {user && (
+                  <button
+                    onClick={handleManageSubscription}
+                    disabled={billingBusy}
+                    className="w-full rounded-lg px-3 py-2 text-xs font-semibold transition-all"
+                    style={{
+                      background: '#17100b',
+                      color: billingBusy ? '#7a6a52' : '#f0e6d3',
+                      border: '1px solid rgba(212,196,160,0.14)',
+                      cursor: billingBusy ? 'default' : 'pointer',
+                    }}
+                  >
+                    {billingBusy ? 'Opening…' : 'Manage billing'}
+                  </button>
+                )}
+                {billingError && (
+                  <p className="text-[10px]" style={{ color: '#f87171', margin: 0 }}>{billingError}</p>
+                )}
+              </div>
+            </div>
+
+            <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
               <label className="text-[10px] lg:text-xs font-bold block mb-1" style={{ color: '#9a8a6a' }}>Account</label>
               {user ? (
                 <div className="flex items-center justify-between">
@@ -1280,6 +1497,42 @@ export default function MainMenu({
             {/* Data & Privacy */}
             <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
               <label className="text-[10px] lg:text-xs font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>Data &amp; Privacy</label>
+              {user && (
+                <div style={{ marginBottom: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <div className="flex items-center justify-between" style={{ gap: 12 }}>
+                    <div>
+                      <div className="text-[11px]" style={{ color: '#d4c4a0' }}>Marketing emails</div>
+                      <div className="text-[10px]" style={{ color: '#7a6a52', marginTop: 2 }}>
+                        {marketingStatus === MARKETING_CONSENT_STATUSES.SUBSCRIBED
+                          ? 'Subscribed'
+                          : marketingStatus === MARKETING_CONSENT_STATUSES.PENDING
+                            ? 'Pending double opt-in confirmation'
+                            : 'Not subscribed'}
+                      </div>
+                    </div>
+                    {marketingStatus === MARKETING_CONSENT_STATUSES.SUBSCRIBED ? (
+                      <button
+                        onClick={unsubscribeMarketing}
+                        className="text-[10px] lg:text-xs"
+                        style={{ color: '#a04040', padding: 0, background: 'none', border: 'none' }}
+                      >
+                        Unsubscribe
+                      </button>
+                    ) : (
+                      <button
+                        onClick={requestMarketingOptIn}
+                        className="text-[10px] lg:text-xs"
+                        style={{ color: '#c8a050', padding: 0, background: 'none', border: 'none' }}
+                      >
+                        Enable marketing emails
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-[10px]" style={{ color: '#7a6a52', margin: 0 }}>
+                    Service emails about trial, billing and account access stay enabled because they are required to run your subscription.
+                  </p>
+                </div>
+              )}
               <div className="flex items-center justify-between">
                 <a href="/privacy.html" target="_blank" rel="noopener" className="text-[10px] lg:text-xs" style={{ color: '#7a6a52', textDecoration: 'underline' }}>Privacy Policy</a>
                 {user && (
@@ -1319,6 +1572,18 @@ export default function MainMenu({
           initialLanguage={uiLanguage}
         />
       )}
+
+      <PricingModal
+        isOpen={showPricingModal}
+        onClose={() => setShowPricingModal(false)}
+        onCheckout={handleCheckout}
+        onManageSubscription={user ? handleManageSubscription : null}
+        accessLabel={user ? accessLabel : 'Free'}
+        user={user}
+        busy={billingBusy}
+        error={billingError}
+        uiLanguage={uiLanguage}
+      />
 
       {/* News / Release Notes modal */}
       {false && showNews && (

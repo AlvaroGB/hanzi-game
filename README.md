@@ -81,6 +81,34 @@ Required for Firebase auth and cloud save sync:
 | `ELEVENLABS_API_KEY` | No | ElevenLabs API key used by `audio:repair` / `generate-audio` to create missing recordings. |
 | `GAME_PASSWORD` | No | If set, all API requests must include `x-game-password: <value>` header. Protects against unauthorized API usage. |
 
+### Billing + lifecycle email (Vercel Functions)
+
+Required for subscriptions, lifecycle email, and GDPR consent flows:
+
+| Variable | Required | Description |
+|---|---|---|
+| `APP_BASE_URL` | Yes | Public app origin, e.g. `https://hanzisamurai.com` |
+| `STRIPE_SECRET_KEY` | Yes | Stripe secret key for Checkout, Customer Portal, and webhooks |
+| `STRIPE_WEBHOOK_SECRET` | Yes | Stripe webhook signing secret |
+| `FIREBASE_ADMIN_PROJECT_ID` | Yes | Firebase Admin SDK project id used by server routes |
+| `FIREBASE_ADMIN_CLIENT_EMAIL` | Yes | Firebase Admin service account client email |
+| `FIREBASE_ADMIN_PRIVATE_KEY` | Yes | Firebase Admin private key with `\n` escaped for env storage |
+| `BREVO_API_KEY` | Optional | Brevo API key for lifecycle and marketing email |
+| `BREVO_LIST_APP_USERS` | Optional | Comma-separated Brevo list ids for all app contacts |
+| `BREVO_LIST_MARKETING_OPT_IN` | Optional | Comma-separated Brevo list ids for marketing opt-ins |
+| `BREVO_TEMPLATE_DOUBLE_OPT_IN` | Optional | Brevo DOI template id |
+| `BREVO_TEMPLATE_TRIAL_WELCOME` | Optional | Transactional template id for trial welcome |
+| `BREVO_TEMPLATE_TRIAL_ENDING_SOON` | Optional | Transactional template id for trial ending soon |
+| `BREVO_TEMPLATE_TRIAL_ENDED` | Optional | Transactional template id for trial ended |
+| `BREVO_TEMPLATE_PURCHASE_CONFIRMED` | Optional | Transactional template id for purchase confirmation |
+| `BREVO_TEMPLATE_SUBSCRIPTION_CANCELED` | Optional | Transactional template id for cancellation confirmation |
+| `BREVO_TEMPLATE_PAYMENT_FAILED` | Optional | Transactional template id for payment failure |
+| `BREVO_TEMPLATE_CHECKOUT_ABANDONED` | Optional | Transactional template id for checkout abandonment |
+| `BREVO_TEMPLATE_WINBACK` | Optional | Transactional template id for win-back |
+| `TEACHER_DEFAULT_SEAT_LIMIT` | Optional | Default active-student seat limit for teacher plans. Defaults to `30` |
+| `BUSINESS_DEFAULT_SEAT_LIMIT` | Optional | Default active-student seat limit for business plans. Defaults to `100` |
+| `LIFECYCLE_CRON_SECRET` | Optional | Bearer secret for `/api/lifecycle/process` if you protect the cron endpoint |
+
 ---
 
 ## Project Structure
@@ -107,6 +135,12 @@ src/
     phoneticPairs.js    # Tone/sandhi/confusion drill helpers
     streak.js           # Daily streak and goal tracking
 api/
+  billing/checkout.js      # Stripe Checkout session creation
+  billing/customer-portal.js # Stripe customer portal session
+  classes/                 # Secure teacher class creation and student joins
+  lifecycle/process.js     # Daily lifecycle email processor (used by Vercel Cron)
+  marketing/               # GDPR-safe marketing consent + double opt-in endpoints
+  webhooks/stripe.js       # Stripe webhook → access state source of truth
 scripts/
   ensure-audio.mjs      # Verifies audio coverage, repairs/normalizes when requested
   generate-audio.mjs    # Generates hashed MP3 files for all vocabulary

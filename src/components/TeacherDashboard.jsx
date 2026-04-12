@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
-  collection, query, where, getDocs, addDoc, updateDoc,
-  doc, serverTimestamp, getDoc,
+  collection, query, where, getDocs, updateDoc,
+  doc,
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { DEMO_STUDENTS } from '../utils/teacherDemoData.js';
@@ -10,6 +10,7 @@ import HskReadinessBar from './teacher/HskReadinessBar.jsx';
 import StudentDrilldown from './teacher/StudentDrilldown.jsx';
 import ClassGapAnalysis from './teacher/ClassGapAnalysis.jsx';
 import { t, getSkillLabel, formatRelativeLastActive } from '../utils/i18n.js';
+import { postApi } from '../services/apiClient.js';
 
 function generateJoinCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -146,35 +147,11 @@ export default function TeacherDashboard({ user, onBack, uiLanguage = 'en' }) {
       return;
     }
     try {
-      const memberQ = query(collection(db, 'classMemberships'), where('classId', '==', classDoc.id));
-      const memberSnap = await getDocs(memberQ);
-
-      if (memberSnap.empty) {
-        setStudents(DEMO_STUDENTS);
-        return;
-      }
-
-      const studentList = await Promise.all(
-        memberSnap.docs.map(async (memberDoc) => {
-          const m = memberDoc.data();
-          try {
-            const userSnap = await getDoc(doc(db, 'users', m.userId));
-            if (!userSnap.exists()) return null;
-            const userData = userSnap.data();
-            const stats = computeStudentStats(userData.srsData);
-            return {
-              uid: m.userId,
-              displayName: userData.displayName || 'Unknown',
-              email: userData.email || '',
-              joinedAt: m.joinedAt,
-              srsData: userData.srsData || null,
-              ...stats,
-            };
-          } catch {
-            return null;
-          }
-        })
-      );
+      const result = await postApi('/api/classes/students', { classId: classDoc.id });
+      const studentList = (result.students || []).map((student) => ({
+        ...student,
+        ...computeStudentStats(student.srsData),
+      }));
 
       const validStudents = studentList.filter(Boolean);
       setStudents(validStudents.length > 0 ? validStudents : DEMO_STUDENTS);
@@ -197,17 +174,19 @@ export default function TeacherDashboard({ user, onBack, uiLanguage = 'en' }) {
     setCreating(true);
     setCreateError(null);
     try {
-      const joinCode = generateJoinCode();
-      const newClass = {
-        ownerId: user.uid,
+      const result = await postApi('/api/classes/create', {
         name: className.trim() || tt('My Class'),
-        joinCode,
         hskLevel: 1,
-        createdAt: serverTimestamp(),
+      });
+      const created = {
+        id: result.classId,
+        ownerId: user.uid,
+        organizationId: result.organizationId || null,
+        name: result.className,
+        joinCode: result.joinCode,
+        hskLevel: result.hskLevel || 1,
+        createdAt: Date.now(),
       };
-      console.log('Creating class with uid:', user.uid);
-      const ref = await addDoc(collection(db, 'classes'), newClass);
-      const created = { id: ref.id, ...newClass, joinCode };
       setClasses(prev => {
         const next = [...prev, created];
         setActiveClassIdx(next.length - 1);
@@ -216,9 +195,7 @@ export default function TeacherDashboard({ user, onBack, uiLanguage = 'en' }) {
       setStudents(DEMO_STUDENTS);
     } catch (err) {
       console.error('Create class error:', err, err?.code);
-      setCreateError(err?.code === 'permission-denied'
-        ? tt('Permission denied — please sign in with Google first, then try again.')
-        : (err?.message || tt('Failed to create class. Check your connection and try again.')));
+      setCreateError(err?.message || tt('Failed to create class. Check your connection and try again.'));
     }
     setCreating(false);
   };

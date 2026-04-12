@@ -31,6 +31,7 @@ function pickDecorativeBgChar(hanzi) {
 
 import { signInWithGoogle, signOutUser, deleteUserData, submitFeedback } from './firebase';
 import { useFirebaseAuth } from './hooks/useFirebaseAuth';
+import { useAccessState } from './hooks/useAccessState';
 import { useCloudSync } from './hooks/useCloudSync';
 // ── Extracted constants ──
 import { ALL_VOCAB, HANZI_TO_IDS, MULTI_MEANING, VOCAB_BY_ID, SYNONYM_MAP, ANTONYM_MAP, EXAMPLE_SENTENCES, TOPIC_DEFS, TOPIC_MAP, FAMILY_MAP, FAMILY_DEFS } from './constants/vocabData.js';
@@ -765,6 +766,18 @@ export default function HanziSamurai() {
   const [swipeAnim, setSwipeAnim] = useState(null);     // null | 'exit-left' | 'exit-right' | 'enter-left' | 'enter-right'
   const swipeHintShown = useRef(false);
   const { user, authLoading } = useFirebaseAuth();
+  const {
+    profile: accessProfile,
+    accessLabel,
+    hasPaidAccess,
+    hasTeacherAccess,
+    smartTrainingGate,
+    recordSmartTrainingStart,
+    beginCheckout,
+    openCustomerPortal,
+    requestMarketingDoubleOptIn,
+    unsubscribeMarketing,
+  } = useAccessState({ user, preferredLanguage: uiLanguage });
   const { loadFromCloud } = useCloudSync();
   const [isGuest, setIsGuest] = useState(() => {
     // Auto-skip login when installed as PWA / TWA (Google Play)
@@ -1682,6 +1695,16 @@ export default function HanziSamurai() {
         setDailyGoalMinutes={setDailyGoalMinutes}
         uiLanguage={uiLanguage}
         setUiLanguage={setUiLanguage}
+        accessProfile={accessProfile}
+        accessLabel={accessLabel}
+        hasPaidAccess={hasPaidAccess}
+        hasTeacherAccess={hasTeacherAccess}
+        smartTrainingGate={smartTrainingGate}
+        onRecordSmartTrainingStart={recordSmartTrainingStart}
+        onStartCheckout={beginCheckout}
+        onOpenCustomerPortal={openCustomerPortal}
+        onRequestMarketingOptIn={requestMarketingDoubleOptIn}
+        onUnsubscribeMarketing={unsubscribeMarketing}
       />
       {/* Feedback modal — must render at menu level since MainMenu returns early */}
       {showFeedback && (

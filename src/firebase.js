@@ -20,8 +20,15 @@ import {
   where,
   getDocs,
   updateDoc,
+  onSnapshot,
+  increment,
   serverTimestamp,
 } from 'firebase/firestore';
+import {
+  buildInitialAccessProfile,
+  getDailyUsageDocId,
+  normalizeAccessProfile,
+} from './utils/access.js';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -102,7 +109,17 @@ export const submitFeedback = ({ uid, text, appVersion, ...rest }) =>
 export const deleteUserData = async () => {
   const user = auth.currentUser;
   if (!user) throw new Error('Not signed in');
+  const token = await user.getIdToken().catch(() => null);
+  if (token) {
+    await fetch('/api/account/delete-data', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }).catch(() => {});
+  }
   await deleteCloudSave(user.uid).catch(() => {});
+  await deleteDoc(doc(db, 'users', user.uid)).catch(() => {});
   await user.delete();
 };
 
@@ -113,8 +130,81 @@ export const getUserRole = async (uid) => {
   return snap.exists() ? (snap.data().role || null) : null;
 };
 
-export const setUserRole = (uid, role, displayName) =>
-  setDoc(doc(db, 'users', uid), { role, ...(displayName ? { displayName } : {}) }, { merge: true });
+export const getUserProfile = async (uid) => {
+  const snap = await getDoc(doc(db, 'users', uid));
+  return snap.exists() ? snap.data() : null;
+};
+
+export const onUserProfile = (uid, callback) =>
+  onSnapshot(doc(db, 'users', uid), (snap) => {
+    callback(snap.exists() ? snap.data() : null);
+  });
+
+export const ensureUserProfile = async ({ user, preferredLanguage = 'en' }) => {
+  if (!user?.uid) return null;
+  const ref = doc(db, 'users', user.uid);
+  const snap = await getDoc(ref);
+  const defaults = {
+    email: user.email || null,
+    displayName: user.displayName || null,
+    preferredLanguage,
+  };
+
+  if (!snap.exists()) {
+    const initial = buildInitialAccessProfile(defaults);
+    await setDoc(ref, initial, { merge: true });
+    return initial;
+  }
+
+  const current = normalizeAccessProfile(snap.data(), defaults);
+  const updates = {};
+
+  if (current.email !== (user.email || null)) updates.email = user.email || null;
+  if (current.displayName !== (user.displayName || null)) updates.displayName = user.displayName || null;
+  if (current.preferredLanguage !== preferredLanguage) updates.preferredLanguage = preferredLanguage;
+  if (!current.lastActiveAt) updates.lastActiveAt = Date.now();
+  if (!snap.data()?.marketingConsent) updates.marketingConsent = current.marketingConsent;
+  if (!snap.data()?.accessStatus) {
+    updates.accessPlan = current.accessPlan;
+    updates.accessStatus = current.accessStatus;
+    updates.trialStartedAt = current.trialStartedAt;
+    updates.trialEndsAt = current.trialEndsAt;
+    updates.seatLimit = current.seatLimit;
+  }
+
+  if (Object.keys(updates).length > 0) {
+    await setDoc(ref, updates, { merge: true });
+  }
+  return { ...current, ...updates };
+};
+
+export const updateUserProfilePreferences = (uid, updates = {}) =>
+  setDoc(doc(db, 'users', uid), updates, { merge: true });
+
+export const touchUserActivity = (uid) =>
+  setDoc(doc(db, 'users', uid), { lastActiveAt: Date.now() }, { merge: true });
+
+export const setUserRole = (uid, role, displayName, extra = {}) =>
+  setDoc(doc(db, 'users', uid), { role, ...(displayName ? { displayName } : {}), ...extra }, { merge: true });
+
+export const onDailyUsage = (uid, callback) => {
+  if (!uid) {
+    callback(0);
+    return () => {};
+  }
+  const ref = doc(db, 'dailyUsage', getDailyUsageDocId(uid));
+  return onSnapshot(ref, (snap) => {
+    callback(snap.exists() ? (snap.data().smartTrainingSessionsStarted || 0) : 0);
+  });
+};
+
+export const recordSmartTrainingSession = (uid) =>
+  setDoc(doc(db, 'dailyUsage', getDailyUsageDocId(uid)), {
+    uid,
+    dateKey: getDailyUsageDocId(uid).split('_').slice(1).join('_'),
+    smartTrainingSessionsStarted: increment(1),
+    updatedAt: serverTimestamp(),
+  }, { merge: true });
 
 // ── Institutional: classes ────────────────────────────────────────────────
 // classes/{classId} → { name, joinCode, ownerId, hskLevel, createdAt }

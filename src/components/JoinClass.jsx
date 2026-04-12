@@ -1,5 +1,4 @@
-import { collection, query, where, getDocs, addDoc, serverTimestamp } from 'firebase/firestore';
-import { db } from '../firebase';
+import { postApi } from '../services/apiClient.js';
 
 /**
  * Enrolls a student in a class by join code.
@@ -15,38 +14,21 @@ export async function enrollByCode(code, userId) {
   }
 
   try {
-    // Look up the class by joinCode
-    const classQ = query(collection(db, 'classes'), where('joinCode', '==', normalized));
-    const classSnap = await getDocs(classQ);
-    if (classSnap.empty) {
-      return { success: false, error: 'not_found' };
-    }
-
-    const classDoc = classSnap.docs[0];
-    const classId = classDoc.id;
-    const className = classDoc.data().name || 'Class';
-
-    // Check if already a member
-    const existingQ = query(
-      collection(db, 'classMemberships'),
-      where('classId', '==', classId),
-      where('userId', '==', userId),
-    );
-    const existingSnap = await getDocs(existingQ);
-    if (!existingSnap.empty) {
-      return { success: true, classId, className, alreadyEnrolled: true };
-    }
-
-    // Create membership doc
-    await addDoc(collection(db, 'classMemberships'), {
-      classId,
-      userId,
-      joinedAt: serverTimestamp(),
-    });
-
-    return { success: true, classId, className };
+    const result = await postApi('/api/classes/join', { code: normalized });
+    return {
+      success: true,
+      classId: result.classId,
+      className: result.className,
+      alreadyEnrolled: Boolean(result.alreadyEnrolled),
+    };
   } catch (err) {
     console.error('enrollByCode error:', err);
+    if (err?.payload?.error === 'seat_limit_reached') {
+      return { success: false, error: 'seat_limit_reached' };
+    }
+    if (err?.status === 404) {
+      return { success: false, error: 'not_found' };
+    }
     return { success: false, error: 'firestore_error' };
   }
 }
