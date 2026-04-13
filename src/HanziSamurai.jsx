@@ -60,6 +60,7 @@ import CharDiscCard from './components/CharDiscCard.jsx';
 import WritingCard from './components/WritingCard.jsx';
 import WritingQuizCard from './components/WritingQuizCard.jsx';
 import WordFamilyCard from './components/WordFamilyCard.jsx';
+import MeaningPrimer from './components/MeaningPrimer.jsx';
 import { findWordIndex, highlightWordInSentence } from './utils/highlightWord.js';
 import {
   defaultStats,
@@ -81,6 +82,76 @@ import { getGuestDailyUsageKey } from './utils/access.js';
 
 const SMART_TRAINING_PENDING_KEY = 'hanzi_pending_smart_training';
 const SMART_TRAINING_COMPLETED_EVENT = 'smart-training-completed';
+const PRIMER_EXCLUDED_DRILL_TYPES = new Set(['grammar', 'radicalQuiz', 'phonetics', 'wordFamily', 'memoryMoment']);
+const INPUT_FIRST_DRILL_TYPES = new Set(['context', 'collocation', 'charDisc']);
+const INPUT_FIRST_MODES = new Set(['reading', 'listening']);
+
+function normalizeStudyModeForPrimer(mode) {
+  return mode === 'recognition' ? 'reading' : mode;
+}
+
+function isPrimerEligibleCard(card) {
+  return Boolean(card?.id) && !(card._drillType && PRIMER_EXCLUDED_DRILL_TYPES.has(card._drillType));
+}
+
+function getPrimerPresentation(card, studyMode, srsEntry) {
+  const normalizedMode = normalizeStudyModeForPrimer(studyMode);
+  const isNewMeaning = (!srsEntry || srsEntry.lastSeen === 0) && isPrimerEligibleCard(card);
+
+  if (!isNewMeaning) {
+    return {
+      isNewMeaning: false,
+      remapped: false,
+      mode: normalizedMode,
+      drillType: card?._drillType,
+      skillKey: normalizedMode === 'activeRecall' || normalizedMode === 'cloze' || normalizedMode === 'collocation'
+        ? 'recall'
+        : normalizedMode === 'listening'
+          ? 'listening'
+          : normalizedMode === 'sentenceShadow'
+            ? 'production'
+            : 'reading',
+    };
+  }
+
+  if (card?._drillType) {
+    if (INPUT_FIRST_DRILL_TYPES.has(card._drillType)) {
+      return {
+        isNewMeaning: true,
+        remapped: false,
+        mode: normalizedMode,
+        drillType: card._drillType,
+        skillKey: card._drillType === 'collocation' ? 'recall' : 'reading',
+      };
+    }
+
+    return {
+      isNewMeaning: true,
+      remapped: true,
+      mode: 'reading',
+      drillType: undefined,
+      skillKey: 'reading',
+    };
+  }
+
+  if (INPUT_FIRST_MODES.has(normalizedMode)) {
+    return {
+      isNewMeaning: true,
+      remapped: false,
+      mode: normalizedMode,
+      drillType: undefined,
+      skillKey: normalizedMode === 'listening' ? 'listening' : 'reading',
+    };
+  }
+
+  return {
+    isNewMeaning: true,
+    remapped: true,
+    mode: 'reading',
+    drillType: undefined,
+    skillKey: 'reading',
+  };
+}
 
 // ============================================================
 // AUDIO — single pooled AudioContext
@@ -714,11 +785,11 @@ export default function HanziSamurai() {
   const [studySmartMix, setStudySmartMix] = useState(false); // true when in Smart Mix mode
   const [studyFamilyExpanded, setStudyFamilyExpanded] = useState(false); // collapsible families on card back
   const [studyConfusExpanded, setStudyConfusExpanded] = useState(false); // collapsible confusables on card back
-  const [studyUnlockAnim, setStudyUnlockAnim] = useState(null); // {vocab} when a new word is unlocked
+  const [studyUnlockAnim, setStudyUnlockAnim] = useState(null); // {vocab} when a mastery celebration is active
   const [studyDrillIntro, setStudyDrillIntro] = useState(null); // {mode, skill} — brief interstitial on drill type change
   const [studyDrillIntroFading, setStudyDrillIntroFading] = useState(false); // true during fade-out animation
   const [studySessionPlan, setStudySessionPlan] = useState(false); // true → show session plan roadmap overlay
-  const [studyNewWordIntro, setStudyNewWordIntro] = useState(null); // vocab obj when new-word intro overlay is active
+  const [studyNewWordIntro, setStudyNewWordIntro] = useState(null); // vocab obj when meaning primer overlay is active
   const [studyNewWordIntroFading, setStudyNewWordIntroFading] = useState(false); // true during fade-out animation
   const [studyRecoveryCard, setStudyRecoveryCard] = useState(null); // vocab obj when recovery interstitial is active
   const [studyIsFreePractice, setStudyIsFreePractice] = useState(false); // true → free practice (no daily goal credit)
@@ -1142,24 +1213,22 @@ export default function HanziSamurai() {
   // Clear intro-shown set when a new session begins (studyCards array replaced)
   useEffect(() => { studyIntroShownRef.current.clear(); }, [studyCards]);
 
-  // New-word intro: show a "meet this word" overlay before the first drill encounter
+  // Meaning primer: show a calm introduction before the first scored encounter.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (gameState !== 'study' || !studyCards.length) { setStudyNewWordIntro(null); return; }
     if (studyDrillIntro || studySessionPlan) return; // wait until drill intro / session plan are dismissed
     const card = studyCards[studyIndex];
     if (!card?.id) return;
-    // Skip drill types where a word intro doesn't apply (grammar rules, phonetics pairs, etc.)
-    if (card._drillType && ['grammar', 'radicalQuiz', 'phonetics', 'wordFamily'].includes(card._drillType)) return;
+    if (!isPrimerEligibleCard(card)) return;
     // Skip if we already showed the intro for this card index this session
     if (studyIntroShownRef.current.has(studyIndex)) return;
-    // Show intro only for words the learner has truly never reviewed in any skill
+    // Show intro only for meanings the learner has truly never reviewed in any skill.
     const entry = srsMap[card.id];
-    const isNewWord = !entry || entry.lastSeen === 0;
-    if (!isNewWord) return;
+    if (entry?.lastSeen > 0) return;
     studyIntroShownRef.current.add(studyIndex);
-    setStudyNewWordIntro(null);
-    setStudyUnlockAnim({ vocab: card, mastery: 0, kind: 'new' });
+    setStudyUnlockAnim(null);
+    setStudyNewWordIntro(card);
   }, [studyIndex, studyCards, studyDrillIntro, studySessionPlan, gameState]); // srsMap intentionally omitted
 
   // Word reveal overlays should feel sequential, never layered over previous card audio.
@@ -4282,9 +4351,11 @@ export default function HanziSamurai() {
       if (!currentCard) return;
       const responseTimeMs = studyCardStartRef.current > 0 ? Date.now() - studyCardStartRef.current : undefined;
       const newMap = { ...srsMap };
-      const drillType = currentCard._drillType; // custom drill id or undefined for standard skill cards
-      const skillKey = getCurrentSkillKey(studyIndex);
       const entryBefore = newMap[currentCard.id];
+      const primerState = getPrimerPresentation(currentCard, studyMode, entryBefore);
+      const drillType = primerState.drillType; // custom drill id or undefined for standard skill cards
+      const skillKey = primerState.skillKey || getCurrentSkillKey(studyIndex);
+      const effectiveMode = primerState.mode || normalizeStudyModeForPrimer(studyMode);
       let srsBefore, srsAfter;
 
       if (drillType === 'phonetics') {
@@ -4514,7 +4585,8 @@ export default function HanziSamurai() {
         saveGame(newMap);
       }
       setSrsMap(newMap);
-      setStudyResults(prev => [...prev, { vocabId: currentCard.id, rating, srsBefore, srsAfter, drillType }]);
+      const recordedDrillType = drillType ?? (effectiveMode !== normalizeStudyModeForPrimer(studyMode) ? effectiveMode : undefined);
+      setStudyResults(prev => [...prev, { vocabId: currentCard.id, rating, srsBefore, srsAfter, drillType: recordedDrillType }]);
 
       // Never end on wrong: if this is the last card and it was a miss, silently add one easy card
       let appendedRecovery = false;
@@ -4793,6 +4865,9 @@ export default function HanziSamurai() {
 
     const sessionDone = studyResults.length >= studyCards.length && studyCards.length > 0;
     const currentVocab = studyCards[studyIndex] || null;
+    const primerPresentation = currentVocab ? getPrimerPresentation(currentVocab, studyMode, srsMap[currentVocab.id]) : null;
+    const effectiveStudyMode = primerPresentation?.mode || normalizeStudyModeForPrimer(studyMode);
+    const effectiveDrillType = primerPresentation?.drillType;
     const enrichment = getCardEnrichment(currentVocab);
     const antEnrichment = currentVocab?._antonymVocab ? getCardEnrichment(currentVocab._antonymVocab) : null;
 
@@ -5272,7 +5347,7 @@ export default function HanziSamurai() {
     const progress = batchTotal > 0 ? (batchAnswered / batchTotal) : 0;
 
     // ── Collocation card — bypass flip-card system ──────────────────────────
-    if (currentVocab._drillType === 'collocation') {
+    if (effectiveDrillType === 'collocation') {
       return (
         <div className="w-screen flex flex-col relative" style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(248,113,113,0.08) 0%, #0d0608 65%)', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
           <div className="shrink-0 relative z-20">
@@ -5311,7 +5386,7 @@ export default function HanziSamurai() {
     }
 
     // ── Reading in Context card — bypass flip-card system ──────────────────
-    if (currentVocab._drillType === 'context') {
+    if (effectiveDrillType === 'context') {
       return (
         <div className="w-screen flex flex-col relative" style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(56,189,248,0.07) 0%, #08090d 65%)', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
           {/* Header */}
@@ -5352,7 +5427,7 @@ export default function HanziSamurai() {
       );
     }
 
-    if (currentVocab._drillType === 'charDisc') {
+    if (effectiveDrillType === 'charDisc') {
       return (
         <div className="w-screen flex flex-col relative" style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(52,211,153,0.07) 0%, #080c0a 60%)', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
           {/* Header */}
@@ -5394,7 +5469,7 @@ export default function HanziSamurai() {
     }
 
     // ── Writing drill — bypass flip-card system ───────────────────────────
-    if (currentVocab._drillType === 'writing') {
+    if (effectiveDrillType === 'writing') {
       return (
         <div className="w-screen flex flex-col relative" style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(167,139,250,0.1) 0%, #0a0906 65%)', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
           {/* Ink-wash background glyph — decorative only, never the answer */}
@@ -5452,7 +5527,7 @@ export default function HanziSamurai() {
     }
 
     // ── Radical Quiz card — bypass flip-card system ────────────────────────
-    if (currentVocab._drillType === 'radicalQuiz') {
+    if (effectiveDrillType === 'radicalQuiz') {
       const radDef = currentVocab._radicalDef || {};
       const radicalDisplay = radDef.form || radDef.hz || '?';
       return (
@@ -5496,7 +5571,7 @@ export default function HanziSamurai() {
     }
 
     // ── Word Family · Spot the Intruder — bypass flip-card system ───────────
-    if (currentVocab._drillType === 'wordFamily') {
+    if (effectiveDrillType === 'wordFamily') {
       const famDef = currentVocab._familyDef || {};
       return (
         <div className="w-screen flex flex-col relative" style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(94,234,212,0.07) 0%, #060d0c 65%)', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
@@ -5539,7 +5614,7 @@ export default function HanziSamurai() {
     }
 
     // ── Phonetics drill card — completely separate UI, bypass flip-card system ──
-    if (currentVocab._drillType === 'phonetics') {
+    if (effectiveDrillType === 'phonetics') {
       return (
         <div className="w-screen flex flex-col relative" style={{ background: '#0f0a06', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
           {/* Header */}
@@ -5677,8 +5752,8 @@ export default function HanziSamurai() {
         )} */}
         {/* Example sentences */}
         {showFullBack && (() => {
-          const exEnrichment = studyMode === 'antonym' && antEnrichment ? antEnrichment : enrichment;
-          const exWord = studyMode === 'antonym' && currentVocab._antonymVocab ? currentVocab._antonymVocab.hanzi : currentVocab.hanzi;
+          const exEnrichment = effectiveStudyMode === 'antonym' && antEnrichment ? antEnrichment : enrichment;
+          const exWord = effectiveStudyMode === 'antonym' && currentVocab._antonymVocab ? currentVocab._antonymVocab.hanzi : currentVocab.hanzi;
           if (!exEnrichment.exampleSentences?.length) return null;
           const hasUsageTags = exEnrichment.transitivity === 'vt/vi' && exEnrichment.exampleSentences.some(ex => ex.usage);
           // Helper: highlight the studied term in amber within any sentence
@@ -5781,7 +5856,6 @@ export default function HanziSamurai() {
     // Determine front/back content based on mode
     const hanziSizeClass = currentVocab.hanzi.length <= 2 ? 'text-4xl md:text-6xl lg:text-7xl xl:text-8xl' : currentVocab.hanzi.length === 3 ? 'text-3xl md:text-5xl lg:text-6xl xl:text-7xl' : 'text-2xl md:text-4xl lg:text-5xl xl:text-6xl';
     const ziUnlocked = srsMap['字']?.lastSeen > 0;
-    const charCountHint = t(uiLanguage, 'Has {count} hanzi.', { count: currentVocab.hanzi.length });
     const getTypeBadgeLabel = (type, short = false) => {
       const raw = TYPE_STYLES[type]?.label;
       if (!raw) return type || '';
@@ -5792,17 +5866,56 @@ export default function HanziSamurai() {
     };
     const getTopicLabel = (topicId) => t(uiLanguage, TOPIC_DEFS[topicId]?.name || topicId);
     const getRegisterLabel = (register) => t(uiLanguage, register);
+    const getStudyInstruction = () => {
+      if (!currentVocab) return { main: '', suffix: null };
+      if (effectiveStudyMode === 'activeRecall') {
+        return {
+          main: t(uiLanguage, 'Say it in Chinese:').replace(/[:：]\s*$/, ''),
+          suffix: t(uiLanguage, 'using {count} hanzi:', { count: currentVocab.hanzi.length }),
+        };
+      }
+      if (effectiveStudyMode === 'listening') {
+        return {
+          main: t(uiLanguage, 'Listen and identify'),
+          suffix: t(uiLanguage, '{count} hanzi', { count: currentVocab.hanzi.length }),
+        };
+      }
+      if (effectiveStudyMode === 'cloze') {
+        return {
+          main: t(uiLanguage, 'Fill in the blank'),
+          suffix: t(uiLanguage, '{count} hanzi', { count: currentVocab.hanzi.length }),
+        };
+      }
+      if (effectiveStudyMode === 'reading') return { main: t(uiLanguage, 'What does this mean?'), suffix: null };
+      if (effectiveStudyMode === 'sentenceShadow') return { main: t(uiLanguage, 'Repeat aloud'), suffix: null };
+      if (effectiveStudyMode === 'classifierChunk') return { main: t(uiLanguage, 'Read the chunk aloud'), suffix: null };
+      if (effectiveStudyMode === 'measureWord') return { main: t(uiLanguage, 'What measure word?'), suffix: null };
+      if (effectiveStudyMode === 'antonym') return { main: t(uiLanguage, 'What is the opposite?'), suffix: null };
+      if (effectiveStudyMode === 'synonym') {
+        return {
+          main: currentVocab._synonymDir === 'longToShort' ? t(uiLanguage, 'What is the shorter form?') : t(uiLanguage, 'What is the fuller form?'),
+          suffix: null,
+        };
+      }
+      if (effectiveStudyMode === 'charMeaning') {
+        return { main: ziUnlocked ? t(uiLanguage, 'What does this 字 mean?') : t(uiLanguage, 'What does this character mean?'), suffix: null };
+      }
+      if (effectiveStudyMode === 'grammar') return { main: t(uiLanguage, 'Grammar Rule'), suffix: null };
+      const [instruction] = getStudyModeInstructions(effectiveStudyMode, uiLanguage);
+      return { main: instruction, suffix: null };
+    };
+    const studyInstruction = getStudyInstruction();
     let frontContent, backContent;
     const flashcardCoreBandClass = 'flex-1 w-full flex flex-col items-center justify-start pt-14 md:pt-16 lg:pt-[4.5rem]';
-    const readingHeroBandClass = 'flex-1 w-full flex flex-col items-center justify-start pt-8 md:pt-10 lg:pt-12';
-    if (studyMode === 'activeRecall') {
+    const activeRecallFrontBandClass = 'flex-1 w-full flex flex-col items-center justify-center pb-6 md:pb-8 lg:pb-10';
+    const readingHeroBandClass = 'flex-1 w-full flex flex-col items-center justify-start pt-4 md:pt-6 lg:pt-8';
+    if (effectiveStudyMode === 'activeRecall') {
       frontContent = (
         <div className={`text-center px-6 relative w-full h-full flex flex-col items-center ${badgeSafeTopClass}`}>
           {frontBadges}
-          <div className={flashcardCoreBandClass}>
-            <div className="w-full flex flex-col items-center">
-              <p className="text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-medium leading-relaxed" style={{ color: '#d4c4a0' }}>{getTranslation(currentVocab, uiLanguage)}</p>
-              <p className="text-stone-500 text-[13px] md:text-sm mt-3 tracking-wider">{charCountHint}</p>
+          <div className={activeRecallFrontBandClass}>
+            <div className="w-full max-w-[85%] flex flex-col items-center">
+              <p className="text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-medium leading-relaxed text-center" style={{ color: '#d4c4a0' }}>{getTranslation(currentVocab, uiLanguage)}</p>
             </div>
           </div>
         </div>
@@ -5826,7 +5939,7 @@ export default function HanziSamurai() {
           </div>
         </div>
       );
-    } else if (studyMode === 'reading') {
+    } else if (effectiveStudyMode === 'reading') {
       frontContent = (
         <div className={`text-center px-6 relative w-full h-full flex flex-col items-center ${badgeSafeTopClass}`}>
           {frontBadges}
@@ -5837,10 +5950,10 @@ export default function HanziSamurai() {
                 <p className={`${hanziSizeClass} font-bold`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
                 <div className="w-9 h-9 md:w-10 md:h-10 shrink-0 opacity-0" aria-hidden="true" />
               </div>
-              <p className="text-base md:text-xl lg:text-2xl xl:text-3xl font-medium mt-2 opacity-0 pointer-events-none select-none" aria-hidden="true" style={{ color: '#5eead4' }}>
+              <p className="text-base md:text-xl lg:text-2xl xl:text-3xl font-medium mt-4 opacity-0 pointer-events-none select-none" aria-hidden="true" style={{ color: '#5eead4' }}>
                 {currentVocab.pinyin}
               </p>
-              <p className="text-lg md:text-xl lg:text-2xl xl:text-3xl mt-2 opacity-0 pointer-events-none select-none" aria-hidden="true" style={{ color: 'rgba(240,230,211,0.6)' }}>
+              <p className="text-lg md:text-xl lg:text-2xl xl:text-3xl mt-3 opacity-0 pointer-events-none select-none" aria-hidden="true" style={{ color: 'rgba(240,230,211,0.6)' }}>
                 {getTranslation(currentVocab, uiLanguage)}
               </p>
             </div>
@@ -5857,16 +5970,16 @@ export default function HanziSamurai() {
                 <p className={`${hanziSizeClass} font-bold`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
                 <button onClick={(e) => { e.stopPropagation(); speakChinese(currentVocab.hanzi, currentVocab.id); }} className="w-9 h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center shrink-0 hover:opacity-100 opacity-50 transition-all" style={{ background: 'rgba(200,160,80,0.08)', border: '1px solid rgba(200,160,80,0.15)', color: '#c8a050' }}><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 md:w-6 md:h-6"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg></button>
               </div>
-              <p className="text-base md:text-xl lg:text-2xl xl:text-3xl font-medium mt-2" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
-              <p className="text-lg md:text-xl lg:text-2xl xl:text-3xl mt-2" style={{ color: 'rgba(240,230,211,0.6)' }}>{getTranslation(currentVocab, uiLanguage)}{currentVocab.register && currentVocab.register !== 'informal' && <span className={`ml-1.5 text-[10px] md:text-xs px-1.5 py-0.5 rounded ${currentVocab.register === 'literary' ? 'bg-violet-900/60 text-violet-300' : 'bg-sky-900/60 text-sky-300'}`}>{getRegisterLabel(currentVocab.register)}</span>}</p>
+              <p className="text-base md:text-xl lg:text-2xl xl:text-3xl font-medium mt-4" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
+              <p className="text-lg md:text-xl lg:text-2xl xl:text-3xl mt-3" style={{ color: 'rgba(240,230,211,0.6)' }}>{getTranslation(currentVocab, uiLanguage)}{currentVocab.register && currentVocab.register !== 'informal' && <span className={`ml-1.5 text-[10px] md:text-xs px-1.5 py-0.5 rounded ${currentVocab.register === 'literary' ? 'bg-violet-900/60 text-violet-300' : 'bg-sky-900/60 text-sky-300'}`}>{getRegisterLabel(currentVocab.register)}</span>}</p>
             </div>
-            <div className="w-full mt-5">
+            <div className="w-full mt-6">
               {backEnrichment}
             </div>
           </div>
         </div>
       );
-    } else if (studyMode === 'sentenceShadow') {
+    } else if (effectiveStudyMode === 'sentenceShadow') {
       const sentence = currentVocab._sentence;
       frontContent = (
         <div className={`text-center px-6 relative w-full h-full flex flex-col items-center justify-center ${badgeSafeTopClass}`}>
@@ -5917,7 +6030,7 @@ export default function HanziSamurai() {
           {backEnrichment}
         </div>
       );
-    } else if (studyMode === 'classifierChunk') {
+    } else if (effectiveStudyMode === 'classifierChunk') {
       frontContent = (
         <div className={`text-center px-6 relative w-full h-full flex flex-col items-center justify-center ${badgeSafeTopClass}`}>
           {frontBadges}
@@ -5943,7 +6056,7 @@ export default function HanziSamurai() {
           {backEnrichment}
         </div>
       );
-    } else if (studyMode === 'measureWord') {
+    } else if (effectiveStudyMode === 'measureWord') {
       // Measure Word drill: "What measure word goes with this noun?"
       const mwAnswer = currentVocab._mwAnswer;
       frontContent = (
@@ -5973,7 +6086,7 @@ export default function HanziSamurai() {
           {backEnrichment}
         </div>
       );
-    } else if (studyMode === 'antonym') {
+    } else if (effectiveStudyMode === 'antonym') {
       // Antonym drill: "What is the opposite?"
       const antVocab = currentVocab._antonymVocab;
       frontContent = (
@@ -6001,7 +6114,7 @@ export default function HanziSamurai() {
           {backEnrichment}
         </div>
       );
-    } else if (studyMode === 'synonym') {
+    } else if (effectiveStudyMode === 'synonym') {
       // Synonym drill: short ↔ long form pairs (the "Mutant" concept)
       const synVocab = currentVocab._synonymVocab;
       const isLongToShort = currentVocab._synonymDir === 'longToShort';
@@ -6030,7 +6143,7 @@ export default function HanziSamurai() {
           {backEnrichment}
         </div>
       );
-    } else if (studyMode === 'cloze') {
+    } else if (effectiveStudyMode === 'cloze') {
       // Sentence Cloze drill: fill in the blank
       const sentence = currentVocab._sentence;
       const blankedZh = sentence ? sentence.zh.replace(currentVocab.hanzi, '______') : '';
@@ -6060,7 +6173,7 @@ export default function HanziSamurai() {
           {backEnrichment}
         </div>
       );
-    } else if (studyMode === 'charMeaning') {
+    } else if (effectiveStudyMode === 'charMeaning') {
       // Character Meaning drill: what does this character mean?
       const breakdown = currentVocab._breakdown;
       const targetChar = currentVocab._targetChar;
@@ -6100,7 +6213,7 @@ export default function HanziSamurai() {
           {backEnrichment}
         </div>
       );
-    } else if (studyMode === 'grammar') {
+    } else if (effectiveStudyMode === 'grammar') {
       // Grammar rule card: front shows title + pattern, back shows full explanation
       const rule = currentVocab._grammarRule;
       const gData = rule?.data || {};
@@ -6169,9 +6282,6 @@ export default function HanziSamurai() {
               </button>
             </div>
           </div>
-          <div className="absolute inset-x-0 bottom-8 md:bottom-10 flex justify-center pointer-events-none">
-            <p className="text-stone-500 text-[13px] md:text-sm tracking-wide">{charCountHint}</p>
-          </div>
         </div>
       );
       backContent = (() => {
@@ -6219,7 +6329,7 @@ export default function HanziSamurai() {
     }
 
     // ── Memory Moment card — full-screen nostalgic reveal ─────────────────────
-    if (currentVocab._drillType === 'memoryMoment') {
+    if (effectiveDrillType === 'memoryMoment') {
       const mmBreakdown = WORD_BREAKDOWN[currentVocab.hanzi] || null;
       const mmSentences = EXAMPLE_SENTENCES[currentVocab.id] || [];
       const mmShortest = mmSentences.length > 0 ? mmSentences.reduce((a, b) => a.zh.length <= b.zh.length ? a : b) : null;
@@ -6642,7 +6752,7 @@ export default function HanziSamurai() {
           );
         })()}
 
-        {/* ====== NEW WORD INTRO OVERLAY — "input before output": show word in full before first drill ====== */}
+        {/* ====== MEANING PRIMER OVERLAY — calm introduction before the first scored encounter ====== */}
         {studyNewWordIntro && (() => {
           const nw = studyNewWordIntro;
           const nwSentences = EXAMPLE_SENTENCES[nw.id] || [];
@@ -6672,42 +6782,25 @@ export default function HanziSamurai() {
               <style>{`@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }`}</style>
               {/* Ambient glow */}
               <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse 55% 45% at 50% 50%, rgba(100,180,255,0.07) 0%, transparent 70%)' }} />
-              <div className="relative z-10 flex flex-col items-center gap-3 px-6 max-w-xs md:max-w-sm text-center">
-                {/* Badge */}
-                <span className="text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full" style={{ color: '#7dd3fc', background: 'rgba(125,211,252,0.08)', border: '1px solid rgba(125,211,252,0.22)' }}>
-                  新词 · {t(uiLanguage, 'New Word')}
-                </span>
-                {/* Hanzi */}
-                <p style={{ fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif", fontSize: 'clamp(52px, 14vw, 88px)', color: '#f5e6c8', lineHeight: 1, textShadow: '0 0 40px rgba(245,230,200,0.25)' }}>
-                  {nw.hanzi}
-                </p>
-                {/* Pinyin */}
-                <p style={{ fontSize: 'clamp(16px, 4vw, 22px)', color: 'rgba(125,211,252,0.9)', fontWeight: 500 }}>
-                  {nw.pinyin}
-                </p>
-                {/* Translation */}
-                <p style={{ fontSize: 'clamp(13px, 3vw, 17px)', color: 'rgba(220,200,170,0.78)' }}>
-                  {getTranslation(nw, uiLanguage)}
-                </p>
-                {/* Shortest example sentence */}
-                {nwExample && (
-                  <div className="w-full mt-1 px-3 py-2.5 rounded-lg text-left" style={{ background: 'rgba(125,211,252,0.04)', border: '1px solid rgba(125,211,252,0.12)' }}>
-                    <p style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(13px, 3vw, 16px)', color: 'rgba(240,230,210,0.85)' }}>{nwExample.zh}</p>
-                    <p style={{ fontSize: 'clamp(10px, 2.2vw, 12px)', color: 'rgba(125,211,252,0.6)', marginTop: '3px' }}>{nwExample.py}</p>
-                    <p style={{ fontSize: 'clamp(10px, 2.2vw, 12px)', color: 'rgba(160,140,120,0.65)', marginTop: '1px' }}>{getSentenceTranslation(nwExample, uiLanguage, nw)}</p>
-                  </div>
-                )}
-                <button
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); dismissStudyNewWordIntro(); }}
-                  className="mt-2 px-5 py-2.5 rounded-full text-sm font-semibold transition-all hover:brightness-110 active:scale-95"
-                  style={{ color: '#dff2ff', background: 'rgba(125,211,252,0.12)', border: '1px solid rgba(125,211,252,0.28)' }}
-                >
-                  {nw._introOnly ? t(uiLanguage, 'Continue to the card') : t(uiLanguage, 'Start this card')}
-                </button>
-                <p style={{ fontFamily: "'Cinzel', serif", fontSize: 'clamp(9px, 1.5vw, 11px)', color: 'rgba(125,211,252,0.38)', letterSpacing: '0.18em', marginTop: '4px' }}>
-                  {t(uiLanguage, 'You can also tap anywhere')}
-                </p>
+              <div className="relative z-10 px-6 w-full flex justify-center">
+                <MeaningPrimer
+                  vocab={nw}
+                  uiLanguage={uiLanguage}
+                  variant="study"
+                  badgeLabel={t(uiLanguage, 'New Meaning')}
+                  exampleSentence={nwExample}
+                  onReplayAudio={() => speakChinese(nw.hanzi, nw.id)}
+                  actions={(
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); dismissStudyNewWordIntro(); }}
+                      className="w-full px-5 py-2.5 rounded-full text-sm font-semibold transition-all hover:brightness-110 active:scale-95"
+                      style={{ color: '#dff2ff', background: 'rgba(125,211,252,0.12)', border: '1px solid rgba(125,211,252,0.28)' }}
+                    >
+                      {t(uiLanguage, "Let's try it")}
+                    </button>
+                  )}
+                />
               </div>
             </div>
           );
@@ -6793,28 +6886,18 @@ export default function HanziSamurai() {
               </p>
             )}
             <h2 className="text-xl md:text-2xl lg:text-3xl font-black tracking-[0.08em]" style={{ fontFamily: "'Cinzel', serif", color: studyIsFreePractice ? 'rgb(94,234,212)' : '#c8a050' }}>
-              {getStudyModeLabel(studyMode === 'synonym' ? 'synonym' : studyMode === 'recognition' ? 'reading' : studyMode, uiLanguage)}
+              {getStudyModeLabel(effectiveStudyMode, uiLanguage)}
               <span className="ml-2 text-sm md:text-base lg:text-lg font-semibold align-middle" style={{ color: studyIsFreePractice ? 'rgba(94,234,212,0.62)' : 'rgba(200,160,80,0.62)' }}>
                 ({batchAnswered}/{batchTotal})
               </span>
             </h2>
             <p className="text-sm md:text-base lg:text-lg mt-2 leading-relaxed" style={{ color: '#d8c6a6' }}>
-              {(() => {
-                const normalizedMode = studyMode === 'synonym' ? 'synonym' : studyMode === 'recognition' ? 'reading' : studyMode;
-                if (normalizedMode === 'activeRecall') return t(uiLanguage, 'Say it in Chinese:');
-                if (normalizedMode === 'reading') return t(uiLanguage, 'What does this mean?');
-                if (normalizedMode === 'listening') return t(uiLanguage, 'Listen and identify');
-                if (normalizedMode === 'sentenceShadow') return t(uiLanguage, 'Repeat aloud');
-                if (normalizedMode === 'classifierChunk') return t(uiLanguage, 'Read the chunk aloud');
-                if (normalizedMode === 'measureWord') return t(uiLanguage, 'What measure word?');
-                if (normalizedMode === 'antonym') return t(uiLanguage, 'What is the opposite?');
-                if (normalizedMode === 'synonym') return currentVocab._synonymDir === 'longToShort' ? t(uiLanguage, 'What is the shorter form?') : t(uiLanguage, 'What is the fuller form?');
-                if (normalizedMode === 'cloze') return t(uiLanguage, 'Fill in the blank');
-                if (normalizedMode === 'charMeaning') return ziUnlocked ? t(uiLanguage, 'What does this 字 mean?') : t(uiLanguage, 'What does this character mean?');
-                if (normalizedMode === 'grammar') return t(uiLanguage, 'Grammar Rule');
-                const [instruction] = getStudyModeInstructions(normalizedMode, uiLanguage);
-                return instruction;
-              })()}
+              <span>{studyInstruction.main}</span>
+              {studyInstruction.suffix && (
+                <span className="ml-2 font-semibold" style={{ color: '#f0d7a6' }}>
+                  {studyInstruction.suffix}
+                </span>
+              )}
             </p>
           </div>
           <div
@@ -6828,7 +6911,7 @@ export default function HanziSamurai() {
             onClick={() => { if (!studyFlipped && !studyTransitioning) { setStudyResponseMs(studyCardStartRef.current > 0 ? Date.now() - studyCardStartRef.current : null); setStudyFlipped(true); } }}
           >
             {(() => {
-              const _mA = studyMode === 'activeRecall' ? '232,160,48' : studyMode === 'reading' ? '167,139,250' : studyMode === 'classifierChunk' ? '56,189,248' : studyMode === 'listening' ? '94,234,212' : studyMode === 'sentenceShadow' ? '251,113,133' : studyMode === 'measureWord' ? '251,146,60' : studyMode === 'antonym' ? '248,113,113' : '200,160,80';
+              const _mA = effectiveStudyMode === 'activeRecall' ? '232,160,48' : effectiveStudyMode === 'reading' ? '167,139,250' : effectiveStudyMode === 'classifierChunk' ? '56,189,248' : effectiveStudyMode === 'listening' ? '94,234,212' : effectiveStudyMode === 'sentenceShadow' ? '251,113,133' : effectiveStudyMode === 'measureWord' ? '251,146,60' : effectiveStudyMode === 'antonym' ? '248,113,113' : '200,160,80';
               const _cardStyle = {
                 background: `
                   radial-gradient(circle at 50% 24%, rgba(${_mA},0.07) 0%, rgba(${_mA},0.02) 34%, transparent 72%),
@@ -6936,14 +7019,11 @@ export default function HanziSamurai() {
               }
             `}</style>
             {(() => {
-              const isNewReveal = studyUnlockAnim.kind === 'new';
-              const heading = isNewReveal
-                ? `✦ ${t(uiLanguage, 'New Word').toUpperCase()} ✦`
-                : studyUnlockAnim.mastery >= 5
-                  ? `✦ ${t(uiLanguage, 'Fully Mastered').toUpperCase()} ✦`
-                  : studyUnlockAnim.mastery >= 3
-                    ? `★ ${t(uiLanguage, 'Level Up').toUpperCase()} ★`
-                    : `⚡ ${t(uiLanguage, 'Unlocked').toUpperCase()} ⚡`;
+              const heading = studyUnlockAnim.mastery >= 5
+                ? `✦ ${t(uiLanguage, 'Fully Mastered').toUpperCase()} ✦`
+                : studyUnlockAnim.mastery >= 3
+                  ? `★ ${t(uiLanguage, 'Level Up').toUpperCase()} ★`
+                  : `⚡ ${t(uiLanguage, 'Unlocked').toUpperCase()} ⚡`;
               return (
                 <>
             {/* Expanding ring */}
@@ -6979,23 +7059,21 @@ export default function HanziSamurai() {
                 </p>
                 <p className="text-violet-300 text-base md:text-lg">{studyUnlockAnim.vocab.pinyin}</p>
                 <p className="text-stone-400 text-sm md:text-base">{getTranslation(studyUnlockAnim.vocab, uiLanguage)}</p>
-                {!isNewReveal && (
-                  <div className="flex gap-1 justify-center mt-3">
-                    {[...Array(5)].map((_, i) => (
-                      <div key={i} className="w-2 h-2 md:w-2.5 md:h-2.5 rounded-full transition-all" style={{
-                        background: i < studyUnlockAnim.mastery ? 'linear-gradient(135deg, #a78bfa, #7c3aed)' : '#374151',
-                        boxShadow: i < studyUnlockAnim.mastery ? '0 0 8px rgba(167,139,250,0.5)' : 'none',
-                      }} />
-                    ))}
-                  </div>
-                )}
+                <div className="flex gap-1 justify-center mt-3">
+                  {[...Array(5)].map((_, i) => (
+                    <div key={i} className="w-2 h-2 md:w-2.5 md:h-2.5 rounded-full transition-all" style={{
+                      background: i < studyUnlockAnim.mastery ? 'linear-gradient(135deg, #a78bfa, #7c3aed)' : '#374151',
+                      boxShadow: i < studyUnlockAnim.mastery ? '0 0 8px rgba(167,139,250,0.5)' : 'none',
+                    }} />
+                  ))}
+                </div>
                 <button
                   type="button"
                   onClick={(e) => { e.stopPropagation(); dismissStudyUnlockAnim(); }}
                   className="mt-5 px-5 py-2.5 rounded-full text-sm font-semibold transition-all hover:brightness-110 active:scale-95"
                   style={{ color: '#f5e8cc', background: 'rgba(200,160,80,0.14)', border: '1px solid rgba(200,160,80,0.30)' }}
                 >
-                  {isNewReveal ? t(uiLanguage, 'Start this card') : t(uiLanguage, 'Continue')}
+                  {t(uiLanguage, 'Continue')}
                 </button>
               </div>
             </div>

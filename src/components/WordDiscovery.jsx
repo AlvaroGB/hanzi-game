@@ -4,7 +4,8 @@ import { EXAMPLE_SENTENCES } from '../constants/vocabData.js';
 import { newMultiSrsEntry } from '../utils/srs.js';
 import { saveGame } from '../utils/saveLoad.js';
 import AudioSystem from '../systems/AudioSystem.js';
-import { t, getWordTranslation, getSentenceTranslation } from '../utils/i18n.js';
+import { t } from '../utils/i18n.js';
+import MeaningPrimer from './MeaningPrimer.jsx';
 
 // HSK 1 words, shortest first (single chars and basic compounds up front)
 const DISCOVER_WORDS = [...ALL_VOCAB]
@@ -58,7 +59,7 @@ export default function WordDiscovery({ srsMap, setSrsMap, onClose, onStartTrain
   };
 
   const canTrain = addedCount >= MIN_TO_TRAIN;
-  const sentences = word
+  const exampleSentence = word
     ? (EXAMPLE_SENTENCES?.[word.id] || []).filter(s => s.zh?.includes(word.hanzi)).slice(0, 1)
     : [];
 
@@ -97,73 +98,39 @@ export default function WordDiscovery({ srsMap, setSrsMap, onClose, onStartTrain
         transform: flash === 'added' ? 'translateY(-4px)' : 'translateY(0)',
         transition: 'opacity 0.25s, transform 0.25s',
       }}>
-
-        {/* Hanzi — tap to replay audio */}
-        <button
-          onClick={() => AudioSystem.speak(word.hanzi, word.id)}
-          style={{
-            background: 'none', border: 'none', cursor: 'pointer', padding: '0 0 4px',
-            lineHeight: 1,
-            fontSize: 'clamp(72px, 20vw, 100px)',
-            color: flash === 'added' ? '#80d880' : '#e8c868',
-            fontFamily: "'Noto Serif SC', 'Noto Serif', serif",
-            textShadow: '0 0 48px rgba(200,160,40,0.35)',
-            transition: 'color 0.3s',
-          }}
-          title={tt('Play audio')}
-        >{word.hanzi}</button>
-
-        {/* Pinyin */}
-        <p style={{ margin: 0, fontSize: 'clamp(18px, 4.5vw, 24px)', color: 'rgba(200,160,80,0.72)', letterSpacing: '0.12em' }}>
-          {word.pinyin}
-        </p>
-
-        {/* English */}
-        <p style={{ margin: 0, fontSize: 'clamp(15px, 3.8vw, 20px)', color: '#c0a478', letterSpacing: '0.04em', textAlign: 'center' }}>
-          {getWordTranslation(word, uiLanguage)}
-        </p>
-
-        {/* Example sentence */}
-        {sentences.length > 0 && (
-          <div style={{
-            marginTop: 4, padding: 'clamp(8px, 2vw, 14px) clamp(12px, 3vw, 20px)',
-            background: 'rgba(200,160,80,0.05)', borderRadius: 10,
-            border: '1px solid rgba(200,160,80,0.1)', textAlign: 'center', width: '100%',
-            boxSizing: 'border-box',
-          }}>
-            <p style={{ margin: 0, fontSize: 'clamp(14px, 3.5vw, 17px)', color: 'rgba(232,200,104,0.75)', fontFamily: "'Noto Serif SC', serif", lineHeight: 1.55 }}>
-              {sentences[0].zh}
-            </p>
-            <p style={{ margin: '5px 0 0', fontSize: 'clamp(11px, 2.8vw, 13px)', color: 'rgba(160,130,80,0.5)', fontStyle: 'italic' }}>
-              {getSentenceTranslation(sentences[0], uiLanguage, word)}
-            </p>
-          </div>
-        )}
-
-        {/* Action buttons */}
-        <div style={{ display: 'flex', gap: 12, width: '100%', marginTop: 8 }}>
-          <button
-            onClick={handleSkip}
-            style={{
-              flex: 1, padding: 'clamp(11px, 2.5vw, 15px)', borderRadius: 10,
-              border: '1px solid rgba(100,75,40,0.3)', background: 'rgba(40,25,10,0.4)',
-              color: 'rgba(140,105,55,0.65)', fontSize: 'clamp(13px, 3.2vw, 15px)',
-              fontFamily: "'Cinzel', serif", cursor: 'pointer', letterSpacing: '0.04em',
-            }}
-          >{uiLanguage === 'spanish' ? 'Saltar →' : 'Skip →'}</button>
-          <button
-            onClick={handleAdd}
-            style={{
-              flex: 2, padding: 'clamp(11px, 2.5vw, 15px)', borderRadius: 10,
-              border: `1px solid ${flash === 'added' ? 'rgba(100,200,100,0.5)' : 'rgba(200,160,80,0.5)'}`,
-              background: flash === 'added' ? 'rgba(80,160,80,0.15)' : 'rgba(200,160,80,0.12)',
-              color: flash === 'added' ? '#7dd87d' : '#e8c868',
-              fontSize: 'clamp(14px, 3.5vw, 16px)', fontFamily: "'Cinzel', serif",
-              cursor: 'pointer', fontWeight: 600, letterSpacing: '0.05em',
-              transition: 'background 0.25s, color 0.25s, border-color 0.25s',
-            }}
-          >{flash === 'added' ? `✓ ${tt('Added')}` : tt('Got it →')}</button>
-        </div>
+        <MeaningPrimer
+          vocab={word}
+          uiLanguage={uiLanguage}
+          variant="discovery"
+          badgeLabel={tt('New Meaning')}
+          exampleSentence={exampleSentence[0] || null}
+          onReplayAudio={() => AudioSystem.speak(word.hanzi, word.id)}
+          actions={(
+            <div style={{ display: 'flex', gap: 12, width: '100%' }}>
+              <button
+                onClick={handleSkip}
+                style={{
+                  flex: 1, padding: 'clamp(11px, 2.5vw, 15px)', borderRadius: 10,
+                  border: '1px solid rgba(100,75,40,0.3)', background: 'rgba(40,25,10,0.4)',
+                  color: 'rgba(140,105,55,0.65)', fontSize: 'clamp(13px, 3.2vw, 15px)',
+                  fontFamily: "'Cinzel', serif", cursor: 'pointer', letterSpacing: '0.04em',
+                }}
+              >{uiLanguage === 'spanish' ? 'Saltar →' : 'Skip →'}</button>
+              <button
+                onClick={handleAdd}
+                style={{
+                  flex: 2, padding: 'clamp(11px, 2.5vw, 15px)', borderRadius: 10,
+                  border: `1px solid ${flash === 'added' ? 'rgba(100,200,100,0.5)' : 'rgba(200,160,80,0.5)'}`,
+                  background: flash === 'added' ? 'rgba(80,160,80,0.15)' : 'rgba(200,160,80,0.12)',
+                  color: flash === 'added' ? '#7dd87d' : '#e8c868',
+                  fontSize: 'clamp(14px, 3.5vw, 16px)', fontFamily: "'Cinzel', serif",
+                  cursor: 'pointer', fontWeight: 600, letterSpacing: '0.05em',
+                  transition: 'background 0.25s, color 0.25s, border-color 0.25s',
+                }}
+              >{flash === 'added' ? `✓ ${tt('Added')}` : tt('Got it →')}</button>
+            </div>
+          )}
+        />
 
         {/* Start training CTA — appears after MIN_TO_TRAIN words added */}
         <div style={{
