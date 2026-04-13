@@ -1031,9 +1031,9 @@ export const selectStudyCardsMulti = (allVocab, srsMap, count = 45, preferredSki
     if (seed.length === 0) return { cards: [], recommendedMode: 'activeRecall', skillBreakdown: { recall: 0, reading: 0, listening: 0 }, batches: [] };
     return {
       cards: seed,
-      batches: [{ skill: 'recall', mode: 'activeRecall', cards: seed }],
-      recommendedMode: 'activeRecall',
-      skillBreakdown: { recall: seed.length, reading: 0, listening: 0 },
+      batches: [{ skill: 'reading', mode: 'reading', cards: seed }],
+      recommendedMode: 'reading',
+      skillBreakdown: { recall: 0, reading: seed.length, listening: 0 },
     };
   }
 
@@ -1207,9 +1207,7 @@ export const selectStudyCardsMulti = (allVocab, srsMap, count = 45, preferredSki
       }
     }
     if (newWords.length > 0) {
-      const introMode = batches[0]?.mode || 'activeRecall';
-      const introSkill = batches[0]?.skill || 'recall';
-      batches.unshift({ skill: introSkill, mode: introMode, cards: newWords });
+      batches.unshift({ skill: 'reading', mode: 'reading', cards: newWords });
     }
   }
 

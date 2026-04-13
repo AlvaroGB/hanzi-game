@@ -1,5 +1,5 @@
 /* global __BUILD_HASH__ */
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Settings2, BarChart2, Menu, X } from 'lucide-react';
 import { ALL_VOCAB, HANZI_TO_IDS, SYNONYM_MAP } from '../constants/vocabData.js';
 import PARTICLE_GRAMMAR from '../constants/particleGrammar.js';
@@ -12,7 +12,7 @@ import { CONFUSABLE_MAP } from '../constants/confusables.js';
 import { COLLOCATION_PAIRS } from '../constants/collocations.js';
 import FAMILY_DEFS from '../constants/familyDefs.js';
 
-import { loadGame, saveGame, clearSave, defaultStats } from '../utils/saveLoad.js';
+import { loadGame, saveGame, clearSave, defaultStats, getGuestSaveKey, getUserSaveKey } from '../utils/saveLoad.js';
 import { getStreak, getDailyProgress } from '../utils/streak.js';
 import { getUserRole, setUserRole } from '../firebase.js';
 import AudioSystem from '../systems/AudioSystem.js';
@@ -92,7 +92,11 @@ export default function MainMenu({
   onClassIdSet,
 }) {
   const tt = (key, vars) => t(uiLanguage, key, vars);
-  const savedGame = loadGame();
+  const saveKey = user?.uid ? getUserSaveKey(user.uid) : getGuestSaveKey();
+  const savedGame = useMemo(
+    () => loadGame({ key: saveKey, allowLegacy: Boolean(user?.uid) }),
+    [saveKey, user?.uid]
+  );
   const [firstSmartTrainingCompleted, setFirstSmartTrainingCompleted] = useState(() => Boolean(savedGame?.firstSmartTrainingCompleted));
   const studiedCount = savedGame ? Object.keys(savedGame.srsMap).filter(k => savedGame.srsMap[k]?.lastSeen > 0).length : 0;
   const studiedWords = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
@@ -253,7 +257,7 @@ export default function MainMenu({
 
   useEffect(() => {
     const refreshCompletionFlag = () => {
-      const nextSave = loadGame();
+      const nextSave = loadGame({ key: saveKey, allowLegacy: Boolean(user?.uid) });
       setFirstSmartTrainingCompleted(Boolean(nextSave?.firstSmartTrainingCompleted));
     };
     refreshCompletionFlag();
@@ -263,7 +267,7 @@ export default function MainMenu({
       window.removeEventListener(SMART_TRAINING_COMPLETED_EVENT, refreshCompletionFlag);
       window.removeEventListener('storage', refreshCompletionFlag);
     };
-  }, [user?.uid]);
+  }, [saveKey, user?.uid]);
 
   useEffect(() => {
     const refreshGuestUsage = () => {

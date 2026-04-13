@@ -5908,13 +5908,16 @@ export default function HanziSamurai() {
     let frontContent, backContent;
     const flashcardCoreBandClass = 'flex-1 w-full flex flex-col items-center justify-start pt-14 md:pt-16 lg:pt-[4.5rem]';
     const activeRecallFrontBandClass = 'flex-1 w-full flex flex-col items-center justify-center pb-6 md:pb-8 lg:pb-10';
+    const activeRecallBackBandClass = 'flex-1 w-full flex flex-col items-center justify-start pt-7 md:pt-9 lg:pt-11';
     const readingHeroBandClass = 'flex-1 w-full flex flex-col items-center justify-start pt-4 md:pt-6 lg:pt-8';
     if (effectiveStudyMode === 'activeRecall') {
       frontContent = (
-        <div className={`text-center px-6 relative w-full h-full flex flex-col items-center ${badgeSafeTopClass}`}>
-          {frontBadges}
+        <div className="text-center px-6 relative w-full h-full flex flex-col items-center">
+          <div className="absolute top-3 md:top-4 lg:top-5 inset-x-0 flex justify-center pointer-events-none">
+            {frontBadges}
+          </div>
           <div className={activeRecallFrontBandClass}>
-            <div className="w-full max-w-[85%] flex flex-col items-center">
+            <div className="w-full max-w-[85%] flex flex-col items-center justify-center">
               <p className="text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-medium leading-relaxed text-center" style={{ color: '#d4c4a0' }}>{getTranslation(currentVocab, uiLanguage)}</p>
             </div>
           </div>
@@ -5923,17 +5926,17 @@ export default function HanziSamurai() {
       backContent = (
         <div className={`text-center w-full h-full flex flex-col items-center study-back-scroll relative ${badgeSafeTopClass}`} style={{ paddingBottom: '12px', overflowY: 'auto' }}>
           {frontBadges}
-          <div className={flashcardCoreBandClass}>
+          <div className={activeRecallBackBandClass}>
             <div className="w-full flex flex-col items-center">
               <div className="flex items-center justify-center gap-2 w-full">
                 <div className="w-9 h-9 md:w-10 md:h-10 shrink-0" />
                 <p className={`${hanziSizeClass} font-bold`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
                 <button onClick={(e) => { e.stopPropagation(); speakChinese(currentVocab.hanzi, currentVocab.id); }} className="w-9 h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center shrink-0 hover:opacity-100 opacity-50 transition-all" style={{ background: 'rgba(200,160,80,0.08)', border: '1px solid rgba(200,160,80,0.15)', color: '#c8a050' }}><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 md:w-6 md:h-6"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg></button>
               </div>
-              <p className="text-base md:text-xl lg:text-2xl xl:text-3xl font-medium" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
-              <p className="text-sm md:text-base lg:text-lg xl:text-xl mt-1" style={{ color: 'rgba(240,230,211,0.6)' }}>{getTranslation(currentVocab, uiLanguage)}{currentVocab.register && currentVocab.register !== 'informal' && <span className={`ml-1.5 text-[10px] md:text-xs px-1.5 py-0.5 rounded ${currentVocab.register === 'literary' ? 'bg-violet-900/60 text-violet-300' : 'bg-sky-900/60 text-sky-300'}`}>{getRegisterLabel(currentVocab.register)}</span>}</p>
+              <p className="text-base md:text-xl lg:text-2xl xl:text-3xl font-medium mt-4 md:mt-5" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
+              <p className="text-sm md:text-base lg:text-lg xl:text-xl mt-3 md:mt-4" style={{ color: 'rgba(240,230,211,0.6)' }}>{getTranslation(currentVocab, uiLanguage)}{currentVocab.register && currentVocab.register !== 'informal' && <span className={`ml-1.5 text-[10px] md:text-xs px-1.5 py-0.5 rounded ${currentVocab.register === 'literary' ? 'bg-violet-900/60 text-violet-300' : 'bg-sky-900/60 text-sky-300'}`}>{getRegisterLabel(currentVocab.register)}</span>}</p>
             </div>
-            <div className="w-full mt-4">
+            <div className="w-full mt-8 md:mt-10">
               {backEnrichment}
             </div>
           </div>

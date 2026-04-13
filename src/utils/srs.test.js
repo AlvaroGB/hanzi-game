@@ -293,11 +293,11 @@ describe('getSkillCard', () => {
 // ---------------------------------------------------------------------------
 
 describe('selectStudyCardsMulti', () => {
-  it('seeds a beginner active recall batch when no vocab has been studied', () => {
+  it('seeds a beginner reading batch when no vocab has been studied', () => {
     const result = selectStudyCardsMulti(makeVocab(5), {}, 5);
-    expect(result.recommendedMode).toBe('activeRecall');
+    expect(result.recommendedMode).toBe('reading');
     expect(result.batches).toHaveLength(1);
-    expect(result.batches[0].mode).toBe('activeRecall');
+    expect(result.batches[0].mode).toBe('reading');
     expect(result.cards).toHaveLength(5);
     expect(result.cards.every(card => !card._introOnly)).toBe(true);
   });
@@ -321,10 +321,12 @@ describe('selectStudyCardsMulti', () => {
     expect(typeof result.recommendedMode).toBe('string');
   });
 
-  it('unseen vocab is introduced in a dedicated leading batch before regular drills', () => {
+  it('unseen vocab is introduced in a dedicated leading reading batch before regular drills', () => {
     const vocabList = makeVocab(5);
     const srsMap = makeSrsMap(vocabList.slice(0, 2)); // only w0, w1 studied
     const result = selectStudyCardsMulti(vocabList, srsMap, 10);
+    expect(result.batches[0].mode).toBe('reading');
+    expect(result.batches[0].skill).toBe('reading');
     expect(result.batches[0].cards.every(card => !card._introOnly)).toBe(true);
     const coreNonRecall = (result.batches || [])
       .filter((b, idx) => idx !== 0)
