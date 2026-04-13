@@ -12,8 +12,8 @@ const SKILLS = [
   { hanzi: '记', label: 'Recall',     color: '#d4a030' },
   { hanzi: '读', label: 'Read',       color: '#34d399' },
   { hanzi: '听', label: 'Listen',     color: '#38bdf8' },
-  { hanzi: '说', label: 'Use',        color: '#f87171' },
-  { hanzi: '音', label: 'Pronounce',  color: '#a78bfa' },
+  { hanzi: '用', label: 'Use',        color: '#f87171' },
+  { hanzi: '发', label: 'Pronounce',  color: '#a78bfa' },
   { hanzi: '写', label: 'Write',      color: '#fb923c' },
 ];
 

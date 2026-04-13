@@ -9,7 +9,7 @@ const SKILLS = ['recall', 'reading', 'listening', 'production', 'phonetics', 'wr
 
 const SKILL_HANZI = {
   recall: '记', reading: '读', listening: '听',
-  production: '说', phonetics: '音', writing: '写',
+  production: '用', phonetics: '发', writing: '写',
 };
 
 const SKILL_LABELS = {

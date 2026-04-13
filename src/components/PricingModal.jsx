@@ -5,19 +5,14 @@ function getCopy(uiLanguage) {
   if (uiLanguage === 'spanish') {
     return {
       title: 'Planes',
-      subtitle: 'Compara Free, Monthly y Yearly de un vistazo. El anual queda como la opción clara para quien quiere continuidad.',
       current: 'Estado actual',
       signIn: 'Inicia sesión para comprar un plan.',
       close: 'Cerrar',
       choose: 'Elegir plan',
       manage: 'Gestionar suscripción',
       contact: 'Contactar ventas',
-      comparisonTitle: 'Tres caminos, una comparación clara',
-      comparisonBody: 'La mayoría solo necesita esto: empezar gratis, probar un mes o comprometerse con el anual.',
-      advancedToggleClosed: 'Ver opciones Teacher & Business',
-      advancedToggleOpen: 'Ocultar opciones Teacher & Business',
-      advancedTitle: 'Opciones para docentes y centros',
-      advancedBody: 'Déjalas en segundo plano hasta que realmente las necesites.',
+      learnerToggle: 'Aprendiz',
+      teacherToggle: 'Teacher & Business',
       free: 'Free',
       freeDescription: '1 Smart Training al día. El radar se ve, pero free practice queda bloqueado.',
       monthly: 'Monthly',
@@ -67,19 +62,14 @@ function getCopy(uiLanguage) {
 
   return {
     title: 'Plans',
-    subtitle: 'Compare Free, Monthly, and Yearly at a glance. The annual plan should feel like the obvious choice for committed learners.',
     current: 'Current access',
     signIn: 'Sign in to buy a plan.',
     close: 'Close',
     choose: 'Choose plan',
     manage: 'Manage subscription',
     contact: 'Contact sales',
-    comparisonTitle: 'Three plans, one clean comparison',
-    comparisonBody: 'This is what most people need: start free, go monthly, or commit to yearly.',
-    advancedToggleClosed: 'Teacher & Business options',
-    advancedToggleOpen: 'Hide Teacher & Business options',
-    advancedTitle: 'Teacher and business plans',
-    advancedBody: 'Keep these in the background until someone actually needs institutional access.',
+    learnerToggle: 'Learner',
+    teacherToggle: 'Teacher & Business',
     free: 'Free',
     freeDescription: '1 Smart Training a day. The radar stays visible, but free practice is locked.',
     monthly: 'Monthly',
@@ -261,16 +251,15 @@ export default function PricingModal({
   error = null,
   uiLanguage = 'en',
 }) {
-  const [showAdvancedPlans, setShowAdvancedPlans] = useState(false);
+  const [planView, setPlanView] = useState('learner');
 
   useEffect(() => {
-    if (isOpen) setShowAdvancedPlans(false);
+    if (isOpen) setPlanView('learner');
   }, [isOpen]);
 
   if (!isOpen) return null;
 
   const copy = getCopy(uiLanguage);
-  const hasPaidPlan = accessLabel && accessLabel !== 'Free';
   const free = DISPLAY_PRICES.free;
   const individualMonthly = DISPLAY_PRICES.pro_individual_monthly;
   const individualYearly = DISPLAY_PRICES.pro_individual_yearly;
@@ -278,6 +267,7 @@ export default function PricingModal({
   const teacherYearly = DISPLAY_PRICES.pro_teacher_yearly;
   const business100 = DISPLAY_PRICES.business_100;
   const business250 = DISPLAY_PRICES.business_250;
+  const isTeacherView = planView === 'teacher';
 
   const learnerCards = [
     {
@@ -378,11 +368,12 @@ export default function PricingModal({
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, marginBottom: 18 }}>
           <div style={{ maxWidth: 640 }}>
             <h3 style={{ margin: 0, color: '#f1cf7a', fontSize: 28, fontFamily: '"Cinzel", serif', lineHeight: 1.05 }}>{copy.title}</h3>
-            <p style={{ margin: '8px 0 0', color: '#cdb992', fontSize: 14, lineHeight: 1.6 }}>{copy.subtitle}</p>
-            <p style={{ margin: '12px 0 0', color: '#8f7a5a', fontSize: 12 }}>
-              {copy.current}: <strong style={{ color: '#f4ddb3' }}>{accessLabel}</strong>
-            </p>
-            {!user && <p style={{ margin: '8px 0 0', color: '#f3c17d', fontSize: 12 }}>{copy.signIn}</p>}
+            <div style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+              <div style={{ color: '#8f7a5a', fontSize: 12 }}>
+                {copy.current}: <strong style={{ color: '#f4ddb3' }}>{accessLabel}</strong>
+              </div>
+              {!user && <div style={{ color: '#f3c17d', fontSize: 12 }}>{copy.signIn}</div>}
+            </div>
           </div>
           <button
             onClick={onClose}
@@ -398,84 +389,53 @@ export default function PricingModal({
 
         <div
           style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'flex-start',
-            justifyContent: 'space-between',
-            gap: 14,
+            display: 'inline-grid',
+            gridTemplateColumns: '1fr 1fr',
+            gap: 6,
             marginBottom: 18,
+            padding: 6,
+            borderRadius: 16,
+            border: '1px solid rgba(212,168,82,0.18)',
+            background: 'rgba(0,0,0,0.18)',
           }}
         >
-          <div>
-            <div style={{ color: '#fff1cb', fontSize: 22, fontWeight: 800, marginBottom: 6 }}>{copy.comparisonTitle}</div>
-            <div style={{ color: '#b99d73', fontSize: 13, lineHeight: 1.55, maxWidth: 560 }}>{copy.comparisonBody}</div>
-          </div>
-          <div
-            style={{
-              alignSelf: 'stretch',
-              minWidth: 210,
-              padding: '14px 16px',
-              borderRadius: 18,
-              border: '1px solid rgba(212,168,82,0.16)',
-              background: 'linear-gradient(180deg, rgba(27,18,11,0.92) 0%, rgba(15,10,6,0.96) 100%)',
-            }}
-          >
-            <div style={{ color: '#f4ddb3', fontSize: 12, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 4 }}>
-              {copy.current}
-            </div>
-            <div style={{ color: '#fff1cb', fontSize: 20, fontWeight: 800, marginBottom: 8 }}>
-              {accessLabel}
-            </div>
-            <div style={{ color: '#a98f69', fontSize: 12, lineHeight: 1.5 }}>
-              {user ? (hasPaidPlan ? copy.manage : copy.comparisonBody) : copy.signIn}
-            </div>
-          </div>
-        </div>
-
-        <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', alignItems: 'stretch' }}>
-          {learnerCards.map((card) => (
-            <PlanCard key={card.title} {...card} />
-          ))}
-        </div>
-
-        <div style={{ marginTop: 18 }}>
           <button
-            onClick={() => setShowAdvancedPlans((current) => !current)}
+            onClick={() => setPlanView('learner')}
             style={{
-              width: '100%',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 16,
-              padding: '14px 16px',
-              borderRadius: 16,
-              border: '1px solid rgba(212,168,82,0.18)',
-              background: 'rgba(0,0,0,0.18)',
-              color: '#f4ddb3',
-              cursor: 'pointer',
+              border: 'none',
+              borderRadius: 12,
+              padding: '10px 14px',
+              background: isTeacherView ? 'transparent' : 'linear-gradient(135deg, rgba(240,196,93,0.22) 0%, rgba(201,145,52,0.12) 100%)',
+              color: isTeacherView ? '#c7ae82' : '#fff1cb',
               fontSize: 13,
               fontWeight: 800,
-              letterSpacing: '0.03em',
+              cursor: 'pointer',
             }}
           >
-            <span>{showAdvancedPlans ? copy.advancedToggleOpen : copy.advancedToggleClosed}</span>
-            <span style={{ color: '#caa45b', fontSize: 18, lineHeight: 1 }}>{showAdvancedPlans ? '−' : '+'}</span>
+            {copy.learnerToggle}
+          </button>
+          <button
+            onClick={() => setPlanView('teacher')}
+            style={{
+              border: 'none',
+              borderRadius: 12,
+              padding: '10px 14px',
+              background: isTeacherView ? 'linear-gradient(135deg, rgba(240,196,93,0.22) 0%, rgba(201,145,52,0.12) 100%)' : 'transparent',
+              color: isTeacherView ? '#fff1cb' : '#c7ae82',
+              fontSize: 13,
+              fontWeight: 800,
+              cursor: 'pointer',
+            }}
+          >
+            {copy.teacherToggle}
           </button>
         </div>
 
-        {showAdvancedPlans && (
-          <div style={{ marginTop: 18 }}>
-            <div style={{ marginBottom: 12 }}>
-              <div style={{ color: '#fff1cb', fontSize: 20, fontWeight: 800, marginBottom: 6 }}>{copy.advancedTitle}</div>
-              <div style={{ color: '#b99d73', fontSize: 13, lineHeight: 1.55, maxWidth: 560 }}>{copy.advancedBody}</div>
-            </div>
-            <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', alignItems: 'stretch' }}>
-              {teacherCards.map((card) => (
-                <PlanCard key={card.title} {...card} />
-              ))}
-            </div>
-          </div>
-        )}
+        <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', alignItems: 'stretch' }}>
+          {(isTeacherView ? teacherCards : learnerCards).map((card) => (
+            <PlanCard key={card.title} {...card} />
+          ))}
+        </div>
 
         {user && onManageSubscription && (
           <div style={{ marginTop: 18, display: 'flex', justifyContent: 'flex-end' }}>

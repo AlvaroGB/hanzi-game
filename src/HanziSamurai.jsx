@@ -3301,7 +3301,7 @@ export default function HanziSamurai() {
                       <p style={{fontFamily:'Cinzel,serif', fontSize:'13px', letterSpacing:'0.1em', color:'#8a7a68', textTransform:'uppercase', marginBottom:'8px'}}>{t(uiLanguage, 'Skill Progress')}</p>
                       {card && (() => {
                         const radarSkills = ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing'];
-                        const radarHanzi = { recall: '记', reading: '读', listening: '听', production: '说', phonetics: '音', writing: '写' };
+                        const radarHanzi = { recall: '记', reading: '读', listening: '听', production: '用', phonetics: '发', writing: '写' };
                         const radarColors = { recall: '#d4a030', reading: '#34d399', listening: '#38bdf8', production: '#f87171', phonetics: '#a78bfa', writing: '#fb923c' };
                         const MAX_INTERVAL_DAYS = 90;
                         const toRadarRadius = (interval) => {
@@ -3498,7 +3498,7 @@ export default function HanziSamurai() {
       // Skill breakdown — 6 skills
       const RECORD_SKILLS = ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing'];
       const RECORD_SKILL_LABELS = { recall: 'Recall', reading: 'Read', listening: 'Listen', production: 'Use', phonetics: 'Pronounce', writing: 'Write' };
-      const RECORD_SKILL_HANZI = { recall: '记', reading: '读', listening: '听', production: '说', phonetics: '音', writing: '写' };
+      const RECORD_SKILL_HANZI = { recall: '记', reading: '读', listening: '听', production: '用', phonetics: '发', writing: '写' };
       const RECORD_SKILL_COLORS = { recall: '#d4a030', reading: '#34d399', listening: '#38bdf8', production: '#f87171', phonetics: '#a78bfa', writing: '#fb923c' };
       const skillMastery = {};
       for (const sk of RECORD_SKILLS) {

@@ -951,8 +951,8 @@ export default function MainMenu({
                       { label: tt('Recall'),      color: '#d4a030', hanzi: '记' },
                       { label: tt('Read'),        color: '#34d399', hanzi: '读' },
                       { label: tt('Listen'),      color: '#38bdf8', hanzi: '听' },
-                      { label: tt('Use'),         color: '#f87171', hanzi: '说' },
-                      { label: tt('Pronounce'),   color: '#a78bfa', hanzi: '音' },
+                      { label: tt('Use'),         color: '#f87171', hanzi: '用' },
+                      { label: tt('Pronounce'),   color: '#a78bfa', hanzi: '发' },
                       { label: tt('Write'),       color: '#fb923c', hanzi: '写' },
                     ].map(s => (
                       <div key={s.label} style={{
