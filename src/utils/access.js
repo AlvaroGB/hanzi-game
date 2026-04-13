@@ -32,6 +32,48 @@ export const PRICE_LOOKUP_KEYS = {
   pro_teacher_yearly: 'pro_teacher_yearly',
 };
 
+export const DISPLAY_PRICES = {
+  free: {
+    amount: 'Free',
+    cadence: '',
+    sessions: '1 smart training / day',
+    note: 'Radar free practice locked',
+  },
+  pro_individual_monthly: {
+    amount: '€8.99',
+    cadence: '/month',
+    note: 'Unlimited smart training',
+  },
+  pro_individual_yearly: {
+    amount: '€69.99',
+    cadence: '/year',
+    equivalent: '€5.83/mo billed yearly',
+    savings: 'Save 35%',
+  },
+  pro_teacher_monthly: {
+    amount: '€24.99',
+    cadence: '/month',
+    seats: 'Up to 30 active students',
+  },
+  pro_teacher_yearly: {
+    amount: '€199',
+    cadence: '/year',
+    seats: 'Up to 30 active students',
+    equivalent: '€16.58/mo billed yearly',
+    savings: 'Save 34%',
+  },
+  business_100: {
+    amount: 'From €599',
+    cadence: '/year',
+    seats: 'Up to 100 active students',
+  },
+  business_250: {
+    amount: 'From €1,299',
+    cadence: '/year',
+    seats: 'Up to 250 active students',
+  },
+};
+
 export function startOfDayKey(date = new Date()) {
   const year = date.getUTCFullYear();
   const month = String(date.getUTCMonth() + 1).padStart(2, '0');

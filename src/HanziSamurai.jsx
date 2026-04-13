@@ -3414,62 +3414,69 @@ export default function HanziSamurai() {
   // STATS SCREEN — Progress
   // ============================================================
   if (gameState === 'stats') {
-    const wordsLearned = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
-    const studiedEntries = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).map(k => srsMap[k]);
+    try {
+      const safeSrsMap = srsMap && typeof srsMap === 'object' ? srsMap : {};
+      const studiedEntries = Object.values(safeSrsMap).filter((entry) => (
+        entry
+        && typeof entry === 'object'
+        && !Array.isArray(entry)
+        && (entry.lastSeen || 0) > 0
+      ));
+      const wordsLearned = studiedEntries.length;
 
-    // Skill breakdown — 6 skills
-    const RECORD_SKILLS = ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing'];
-    const RECORD_SKILL_LABELS = { recall: 'Recall', reading: 'Read', listening: 'Listen', production: 'Use', phonetics: 'Pronounce', writing: 'Write' };
-    const RECORD_SKILL_HANZI = { recall: '记', reading: '读', listening: '听', production: '说', phonetics: '音', writing: '写' };
-    const RECORD_SKILL_COLORS = { recall: '#d4a030', reading: '#34d399', listening: '#38bdf8', production: '#f87171', phonetics: '#a78bfa', writing: '#fb923c' };
-    const skillMastery = {};
-    for (const sk of RECORD_SKILLS) {
-      let learning = 0, familiar = 0, mastered = 0;
-      for (const e of studiedEntries) {
-        const card = isMultiEntry(e) ? e[sk] : (sk === 'recall' ? e : null);
-        if (!card || (card.repetitions ?? 0) <= 0) continue;
-        const interval = card.interval ?? 0;
-        if (interval >= 21) mastered++;
-        else if (interval >= 7) familiar++;
-        else learning++;
+      // Skill breakdown — 6 skills
+      const RECORD_SKILLS = ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing'];
+      const RECORD_SKILL_LABELS = { recall: 'Recall', reading: 'Read', listening: 'Listen', production: 'Use', phonetics: 'Pronounce', writing: 'Write' };
+      const RECORD_SKILL_HANZI = { recall: '记', reading: '读', listening: '听', production: '说', phonetics: '音', writing: '写' };
+      const RECORD_SKILL_COLORS = { recall: '#d4a030', reading: '#34d399', listening: '#38bdf8', production: '#f87171', phonetics: '#a78bfa', writing: '#fb923c' };
+      const skillMastery = {};
+      for (const sk of RECORD_SKILLS) {
+        let learning = 0, familiar = 0, mastered = 0;
+        for (const e of studiedEntries) {
+          const card = isMultiEntry(e) ? e[sk] : (sk === 'recall' ? e : null);
+          if (!card || (card.repetitions ?? 0) <= 0) continue;
+          const interval = card.interval ?? 0;
+          if (interval >= 21) mastered++;
+          else if (interval >= 7) familiar++;
+          else learning++;
+        }
+        const total = learning + familiar + mastered;
+        const pct = total > 0 ? Math.round((mastered + familiar * 0.5) / total * 100) : 0;
+        skillMastery[sk] = { learning, familiar, mastered, total, pct };
       }
-      const total = learning + familiar + mastered;
-      const pct = total > 0 ? Math.round((mastered + familiar * 0.5) / total * 100) : 0;
-      skillMastery[sk] = { learning, familiar, mastered, total, pct };
-    }
 
-    // Words in memory: any skill with interval >= 7 and easeFactor >= 2.5
-    const wordsInMemory = studiedEntries.filter(e => {
-      if (isMultiEntry(e)) {
-        return RECORD_SKILLS.some(sk => e[sk] && (e[sk].interval || 0) >= 7 && (e[sk].easeFactor || 0) >= 2.5);
-      }
-      return (e.interval || 0) >= 7 && (e.easeFactor || 0) >= 2.5;
-    }).length;
+      // Words in memory: any skill with interval >= 7 and easeFactor >= 2.5
+      const wordsInMemory = studiedEntries.filter(e => {
+        if (isMultiEntry(e)) {
+          return RECORD_SKILLS.some(sk => e[sk] && (e[sk].interval || 0) >= 7 && (e[sk].easeFactor || 0) >= 2.5);
+        }
+        return (e.interval || 0) >= 7 && (e.easeFactor || 0) >= 2.5;
+      }).length;
 
-    // Words reviewed today
-    const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
-    const wordsStudiedToday = Object.keys(srsMap).filter(k => (srsMap[k]?.lastSeen || 0) >= todayStart.getTime()).length;
+      // Words reviewed today
+      const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
+      const wordsStudiedToday = Object.values(safeSrsMap).filter((entry) => (entry?.lastSeen || 0) >= todayStart.getTime()).length;
 
-    // HSK coverage
-    const hskData = [1, 2, 3].map(lvl => {
-      const total = ALL_VOCAB.filter(v => v.hsk === lvl).length;
-      const studied = ALL_VOCAB.filter(v => v.hsk === lvl && srsMap[v.id]?.lastSeen > 0).length;
-      const pct = total > 0 ? Math.round((studied / total) * 100) : 0;
-      return { lvl, total, studied, pct };
-    });
-    const hskColors = {
-      1: { main: '#10b981', bg: 'bg-emerald-950/30', border: 'border-emerald-700/30' },
-      2: { main: '#0ea5e9', bg: 'bg-sky-950/30', border: 'border-sky-700/30' },
-      3: { main: '#8b5cf6', bg: 'bg-violet-950/30', border: 'border-violet-700/30' },
-    };
+      // HSK coverage
+      const hskData = [1, 2, 3].map(lvl => {
+        const total = ALL_VOCAB.filter(v => v.hsk === lvl).length;
+        const studied = ALL_VOCAB.filter(v => v.hsk === lvl && safeSrsMap[v.id]?.lastSeen > 0).length;
+        const pct = total > 0 ? Math.round((studied / total) * 100) : 0;
+        return { lvl, total, studied, pct };
+      });
+      const hskColors = {
+        1: { main: '#10b981', bg: 'bg-emerald-950/30', border: 'border-emerald-700/30' },
+        2: { main: '#0ea5e9', bg: 'bg-sky-950/30', border: 'border-sky-700/30' },
+        3: { main: '#8b5cf6', bg: 'bg-violet-950/30', border: 'border-violet-700/30' },
+      };
 
-    const _streak = getStreak();
-    const _dailyProgress = getDailyProgress();
-    const todayMins = _dailyProgress?.minutes || 0;
-    const streakCount = _streak?.count || 0;
+      const _streak = getStreak();
+      const _dailyProgress = getDailyProgress();
+      const todayMins = _dailyProgress?.minutes || 0;
+      const streakCount = _streak?.count || 0;
 
-    return (
-      <div className="w-screen h-[100dvh] flex flex-col overflow-hidden" style={{ background: '#0f0a06', paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
+      return (
+        <div className="w-screen h-[100dvh] flex flex-col overflow-hidden" style={{ background: '#0f0a06', paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
         {/* Header */}
         <div className="px-3 md:px-6 py-2 md:py-3 shrink-0" style={{ borderBottom: '1px solid rgba(200,160,80,0.1)' }}>
           <div className="flex items-center gap-3 max-w-2xl mx-auto">
@@ -3603,8 +3610,46 @@ export default function HanziSamurai() {
             )}
           </div>
         </div>
-      </div>
-    );
+        </div>
+      );
+    } catch (error) {
+      console.error('Failed to render stats screen:', error);
+      return (
+        <div className="w-screen h-[100dvh] flex items-center justify-center px-6" style={{ background: '#0f0a06' }}>
+          <div
+            style={{
+              width: 'min(440px, 100%)',
+              borderRadius: 22,
+              padding: '24px 22px',
+              background: 'linear-gradient(180deg, rgba(38,24,15,0.98) 0%, rgba(19,13,8,0.98) 100%)',
+              border: '1px solid rgba(212,168,82,0.22)',
+              boxShadow: '0 24px 80px rgba(0,0,0,0.36)',
+            }}
+          >
+            <p style={{ margin: 0, color: '#f1cf7a', fontFamily: "'Cinzel', serif", fontSize: 22 }}>Progress</p>
+            <p style={{ margin: '10px 0 0', color: '#d0b993', fontSize: 14, lineHeight: 1.6 }}>
+              The record screen hit unexpected data and was closed safely instead of crashing the app.
+            </p>
+            <button
+              onClick={() => setGameState('menu')}
+              style={{
+                marginTop: 16,
+                borderRadius: 12,
+                border: '1px solid rgba(212,168,82,0.28)',
+                background: 'rgba(200,160,80,0.08)',
+                color: '#f4ddb3',
+                fontSize: 14,
+                fontWeight: 800,
+                padding: '12px 14px',
+                cursor: 'pointer',
+              }}
+            >
+              Back to menu
+            </button>
+          </div>
+        </div>
+      );
+    }
   }
 
   // ============================================================

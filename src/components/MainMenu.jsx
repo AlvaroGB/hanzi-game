@@ -17,7 +17,6 @@ import { getStreak, getDailyProgress } from '../utils/streak.js';
 import { getUserRole, setUserRole } from '../firebase.js';
 import AudioSystem from '../systems/AudioSystem.js';
 import SkillRadarHome from './SkillRadarHome.jsx';
-import OnboardingFlow from './OnboardingFlow.jsx';
 import TeacherDashboard from './TeacherDashboard.jsx';
 import JoinClass from './JoinClass.jsx';
 import StudentPortal from './StudentPortal.jsx';
@@ -87,7 +86,6 @@ export default function MainMenu({
   const savedGame = loadGame();
   const studiedCount = savedGame ? Object.keys(savedGame.srsMap).filter(k => savedGame.srsMap[k]?.lastSeen > 0).length : 0;
   const studiedWords = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
-  const [showOnboarding, setShowOnboarding] = useState(() => !localStorage.getItem('hanzi_seen_intro'));
   const [burgerOpen, setBurgerOpen] = useState(false);
   const [showTranslationEditor, setShowTranslationEditor] = useState(false);
 
@@ -679,6 +677,9 @@ export default function MainMenu({
           fontReady={fontReady}
           streak={streak}
           dailyProgress={dailyProgress}
+          accessLabel={accessLabel}
+          hasPaidAccess={hasPaidAccess}
+          smartTrainingGate={effectiveSmartTrainingGate}
           onSmartTrain={menuAction(() => {
             if (!effectiveSmartTrainingGate?.allowed) {
               openPricing();
@@ -701,6 +702,7 @@ export default function MainMenu({
           })}
           noWords={studiedWords < 1}
           onBrowseVocab={menuAction(() => setGameState('vocabulary'))}
+          onOpenPricing={openPricing}
           goalMinutes={dailyGoalMinutes}
           userRole={userRole}
           onTeacherDashboard={() => {
@@ -751,19 +753,6 @@ export default function MainMenu({
         )}
 
       </div>
-
-      {/* Onboarding overlay — shown on first launch until hanzi_seen_intro is set */}
-      {showOnboarding && (
-        <OnboardingFlow
-          srsMap={srsMap}
-          uiLanguage={uiLanguage}
-          onComplete={() => {
-            setShowOnboarding(false);
-            launchStudy(null);
-          }}
-        />
-      )}
-
       {/* Bottom bar — attribution + support */}
       <div
         className="fixed w-full z-10 flex items-center justify-center"

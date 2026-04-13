@@ -63,6 +63,10 @@ export default function SkillRadarHome({
   onSmartTrain, onSkillTrain, onBack, onBrowseVocab,
   noWords, goalMinutes = 10,
   userRole, onTeacherDashboard, onJoinClass,
+  accessLabel = 'Free',
+  hasPaidAccess = false,
+  smartTrainingGate = null,
+  onOpenPricing = null,
   devUser = false,
   uiLanguage = 'en',
 }) {
@@ -96,6 +100,14 @@ export default function SkillRadarHome({
     if (locked) return [];
     return SKILLS.slice().sort((a, b) => (profile[a] || 0) - (profile[b] || 0)).slice(0, 2);
   }, [profile, locked]);
+  const dailySessionsLeft = Number.isFinite(smartTrainingGate?.remaining) ? smartTrainingGate.remaining : null;
+  const pricingTitle = hasPaidAccess ? tt('Manage your plan') : tt('Unlock the full training loop');
+  const pricingBody = hasPaidAccess
+    ? tt('You have full access to unlimited smart study and radar practice.')
+    : dailySessionsLeft === 0
+      ? tt('Your free daily session is spent. Upgrade to keep training today.')
+      : tt('Free includes 1 Smart Training a day. Radar free practice is part of Pro.');
+  const pricingButtonLabel = hasPaidAccess ? tt('View plans & billing') : tt('See plans');
 
   return (
     <div style={{
@@ -411,6 +423,104 @@ export default function SkillRadarHome({
               </>
             )}
           </button>
+
+          {onOpenPricing && (
+            <div
+              style={{
+                width: '100%',
+                marginBottom: 'clamp(10px, 1.2vw, 18px)',
+                borderRadius: 18,
+                padding: '16px 16px 14px',
+                background: hasPaidAccess
+                  ? 'linear-gradient(145deg, rgba(47,33,16,0.92) 0%, rgba(26,16,8,0.96) 100%)'
+                  : 'linear-gradient(145deg, rgba(126,86,28,0.24) 0%, rgba(29,18,7,0.96) 100%)',
+                border: hasPaidAccess
+                  ? '1px solid rgba(232,200,104,0.22)'
+                  : '1px solid rgba(232,200,104,0.34)',
+                boxShadow: hasPaidAccess
+                  ? '0 16px 36px rgba(0,0,0,0.22)'
+                  : '0 18px 40px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,227,170,0.08)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}>
+                <div>
+                  <div
+                    style={{
+                      fontSize: 11,
+                      letterSpacing: '0.14em',
+                      textTransform: 'uppercase',
+                      color: hasPaidAccess ? 'rgba(232,200,104,0.72)' : '#f5d455',
+                      fontWeight: 800,
+                    }}
+                  >
+                    {tt('Plans')}
+                  </div>
+                  <div style={{ fontFamily: DISPLAY_FONT, fontSize: 'clamp(18px, 2vw, 24px)', color: '#fff1cb', lineHeight: 1.05 }}>
+                    {pricingTitle}
+                  </div>
+                </div>
+                <div
+                  style={{
+                    borderRadius: 999,
+                    padding: '5px 10px',
+                    border: '1px solid rgba(232,200,104,0.2)',
+                    color: '#f6dfaa',
+                    background: 'rgba(0,0,0,0.18)',
+                    fontSize: 12,
+                    fontWeight: 700,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {accessLabel}
+                </div>
+              </div>
+
+              <p
+                style={{
+                  margin: 0,
+                  color: BODY,
+                  fontSize: 'clamp(12px, 1.1vw, 14px)',
+                  lineHeight: 1.55,
+                  fontWeight: 500,
+                }}
+              >
+                {pricingBody}
+              </p>
+
+              {!hasPaidAccess && dailySessionsLeft !== null && (
+                <div style={{ marginTop: 10, color: '#f5d455', fontSize: 12, fontWeight: 700 }}>
+                  {dailySessionsLeft > 0
+                    ? tt('{count} free session left today', { count: dailySessionsLeft })
+                    : tt('No free sessions left today')}
+                </div>
+              )}
+
+              <button
+                onClick={onOpenPricing}
+                style={{
+                  width: '100%',
+                  marginTop: 12,
+                  padding: '12px 14px',
+                  borderRadius: 12,
+                  border: hasPaidAccess
+                    ? '1px solid rgba(232,200,104,0.2)'
+                    : '1px solid rgba(255,227,170,0.24)',
+                  background: hasPaidAccess
+                    ? 'rgba(200,140,40,0.08)'
+                    : 'linear-gradient(135deg, #c59a3d 0%, #8b6420 100%)',
+                  color: hasPaidAccess ? '#f7dfa6' : '#1a1109',
+                  fontFamily: hasPaidAccess ? UI_FONT : DISPLAY_FONT,
+                  fontSize: hasPaidAccess ? '14px' : '16px',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  letterSpacing: hasPaidAccess ? '0.02em' : '0.04em',
+                  boxShadow: hasPaidAccess ? 'none' : '0 12px 24px rgba(197,154,61,0.22)',
+                }}
+              >
+                {pricingButtonLabel}
+              </button>
+            </div>
+          )}
 
           {/* Radar hint */}
           {!locked && (
