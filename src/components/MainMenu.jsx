@@ -25,6 +25,8 @@ import PricingModal from './PricingModal.jsx';
 import OnboardingFlow from './OnboardingFlow.jsx';
 import { t, UI_LANGUAGE_OPTIONS } from '../utils/i18n.js';
 import {
+  ACCESS_PLANS,
+  ACCESS_STATUSES,
   MARKETING_CONSENT_STATUSES,
   buildFreeAccessProfile,
   canStartSmartTraining,
@@ -586,6 +588,7 @@ export default function MainMenu({
         onClose={() => setShowTeacherDashboard(false)}
         onRoleGranted={(role) => setUserRoleState(role)}
         uiLanguage={uiLanguage}
+        previewMode={!hasTeacherAccess}
       />
     );
   }
@@ -702,6 +705,7 @@ export default function MainMenu({
           dailyProgress={dailyProgress}
           accessLabel={accessLabel}
           hasPaidAccess={hasPaidAccess}
+          hasTeacherAccess={hasTeacherAccess}
           smartTrainingGate={effectiveSmartTrainingGate}
           onSmartTrain={menuAction(() => {
             if (!effectiveSmartTrainingGate?.allowed) {
@@ -729,10 +733,6 @@ export default function MainMenu({
           goalMinutes={dailyGoalMinutes}
           userRole={userRole}
           onTeacherDashboard={() => {
-            if (!hasTeacherAccess) {
-              openPricing();
-              return;
-            }
             setShowTeacherDashboard(true);
           }}
           onJoinClass={() => setShowStudentPortal(true)}
@@ -852,23 +852,63 @@ export default function MainMenu({
           >Accidental Learning • v0.7.2 • {BUILD_HASH}</p>
 
           {user?.email === 'alvaro.mieres@gmail.com' && (
-            <div style={{ marginTop: 2, paddingTop: 6, borderTop: '1px solid rgba(140,100,45,0.28)', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
-              <span style={{ fontSize: '7px', color: 'rgba(200,160,80,0.70)', letterSpacing: '0.1em' }}>DEBUG ROLE:</span>
-              {['teacher', 'student', null].map(role => (
-                <button key={String(role)}
-                  onClick={() => {
-                    onRoleChange?.(role);
-                    setUserRole(user.uid, role, user.displayName || null)
-                      .catch(err => console.error('[debug role] Firestore write failed:', err));
-                  }}
-                  style={{
-                    fontSize: '7px', padding: '2px 6px', borderRadius: 4, cursor: 'pointer',
-                    background: userRole === role ? 'rgba(200,160,80,0.25)' : 'rgba(100,70,30,0.18)',
-                    border: `1px solid ${userRole === role ? 'rgba(220,180,80,0.65)' : 'rgba(160,120,60,0.40)'}`,
-                    color: userRole === role ? 'rgba(248,200,80,1.0)' : 'rgba(255,255,255,0.75)',
-                  }}
-                >{role === null ? 'Customer' : role.charAt(0).toUpperCase() + role.slice(1)}</button>
-              ))}
+            <div style={{ marginTop: 2, paddingTop: 6, borderTop: '1px solid rgba(140,100,45,0.28)', width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '7px', color: 'rgba(200,160,80,0.70)', letterSpacing: '0.1em' }}>DEBUG ROLE:</span>
+                {['teacher', 'student', null].map(role => (
+                  <button key={String(role)}
+                    onClick={() => {
+                      onRoleChange?.(role);
+                      setUserRole(user.uid, role, user.displayName || null)
+                        .catch(err => console.error('[debug role] Firestore write failed:', err));
+                    }}
+                    style={{
+                      fontSize: '7px', padding: '2px 6px', borderRadius: 4, cursor: 'pointer',
+                      background: userRole === role ? 'rgba(200,160,80,0.25)' : 'rgba(100,70,30,0.18)',
+                      border: `1px solid ${userRole === role ? 'rgba(220,180,80,0.65)' : 'rgba(160,120,60,0.40)'}`,
+                      color: userRole === role ? 'rgba(248,200,80,1.0)' : 'rgba(255,255,255,0.75)',
+                    }}
+                  >{role === null ? 'Customer' : role.charAt(0).toUpperCase() + role.slice(1)}</button>
+                ))}
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '7px', color: 'rgba(200,160,80,0.70)', letterSpacing: '0.1em' }}>DEBUG ACCESS:</span>
+                {[
+                  {
+                    label: 'Free',
+                    active: effectiveAccessProfile?.accessPlan === ACCESS_PLANS.FREE || !effectiveAccessProfile?.accessPlan,
+                    extra: {
+                      accessPlan: ACCESS_PLANS.FREE,
+                      accessStatus: ACCESS_STATUSES.FREE,
+                      subscriptionId: null,
+                      billingCustomerId: null,
+                    },
+                  },
+                  {
+                    label: 'Gift',
+                    active: effectiveAccessProfile?.accessPlan === ACCESS_PLANS.GIFT && effectiveAccessProfile?.accessStatus === ACCESS_STATUSES.ACTIVE,
+                    extra: {
+                      accessPlan: ACCESS_PLANS.GIFT,
+                      accessStatus: ACCESS_STATUSES.ACTIVE,
+                      subscriptionId: null,
+                      billingCustomerId: null,
+                    },
+                  },
+                ].map(({ label, active, extra }) => (
+                  <button key={label}
+                    onClick={() => {
+                      setUserRole(user.uid, userRole ?? null, user.displayName || null, extra)
+                        .catch(err => console.error('[debug access] Firestore write failed:', err));
+                    }}
+                    style={{
+                      fontSize: '7px', padding: '2px 6px', borderRadius: 4, cursor: 'pointer',
+                      background: active ? 'rgba(200,160,80,0.25)' : 'rgba(100,70,30,0.18)',
+                      border: `1px solid ${active ? 'rgba(220,180,80,0.65)' : 'rgba(160,120,60,0.40)'}`,
+                      color: active ? 'rgba(248,200,80,1.0)' : 'rgba(255,255,255,0.75)',
+                    }}
+                  >{label}</button>
+                ))}
+              </div>
             </div>
           )}
         </div>

@@ -65,6 +65,7 @@ export default function SkillRadarHome({
   userRole, onTeacherDashboard, onJoinClass,
   accessLabel = 'Free',
   hasPaidAccess = false,
+  hasTeacherAccess = false,
   smartTrainingGate = null,
   onOpenPricing = null,
   devUser = false,
@@ -490,6 +491,40 @@ export default function SkillRadarHome({
               }}
             >
               {`🧠 ${tt('Browse Mind Map')}`}
+            </button>
+          )}
+
+          {userRole === 'teacher' && hasTeacherAccess && onTeacherDashboard && (
+            <button
+              onClick={onTeacherDashboard}
+              style={{
+                width: '100%',
+                marginTop: 'clamp(8px, 1vw, 12px)',
+                padding: 'clamp(10px, 1.2vw, 16px) clamp(14px, 1.8vw, 22px)',
+                borderRadius: 10,
+                border: '1px solid rgba(232,200,104,0.30)',
+                background: 'rgba(232,200,104,0.08)',
+                color: '#f3dfb4',
+                fontFamily: DISPLAY_FONT,
+                fontSize: 'clamp(14px, 1.35vw, 18px)',
+                letterSpacing: '0.04em',
+                cursor: 'pointer',
+                outline: 'none',
+                transition: 'background 0.18s, border-color 0.18s, color 0.18s',
+                fontWeight: 700,
+              }}
+              onPointerEnter={e => {
+                e.currentTarget.style.background = 'rgba(232,200,104,0.14)';
+                e.currentTarget.style.borderColor = 'rgba(232,200,104,0.50)';
+                e.currentTarget.style.color = '#fff4d6';
+              }}
+              onPointerLeave={e => {
+                e.currentTarget.style.background = 'rgba(232,200,104,0.08)';
+                e.currentTarget.style.borderColor = 'rgba(232,200,104,0.30)';
+                e.currentTarget.style.color = '#f3dfb4';
+              }}
+            >
+              {`🏫 ${tt('Teacher Dashboard')}`}
             </button>
           )}
 
