@@ -37,6 +37,7 @@ const UI_STRINGS = {
     'Stay': 'Quedarme',
     'Continue to Ko-fi': 'Continuar a Ko-fi',
     'Support the Developer': 'Apoyar al desarrollador',
+    'Upgrade': 'Mejorar',
     'Student Portal': 'Portal del estudiante',
     "You're in!": 'Ya estás dentro',
     'Enter your class code': 'Introduce tu código de clase',

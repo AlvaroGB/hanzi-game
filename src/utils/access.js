@@ -1,5 +1,6 @@
 export const ACCESS_PLANS = {
   FREE: 'free',
+  GIFT: 'gift',
   PRO_INDIVIDUAL: 'pro_individual',
   PRO_TEACHER: 'pro_teacher',
   BUSINESS: 'business',
@@ -191,6 +192,7 @@ export function isTrialActive(profile, now = Date.now()) {
 export function hasPaidAccess(profile, now = Date.now()) {
   if (!profile) return false;
   if (isTrialActive(profile, now)) return true;
+  if (profile.accessPlan === ACCESS_PLANS.GIFT && profile.accessStatus === ACCESS_STATUSES.ACTIVE) return true;
   return profile.accessStatus === ACCESS_STATUSES.ACTIVE
     && profile.accessPlan !== ACCESS_PLANS.FREE;
 }
@@ -202,6 +204,11 @@ export function hasTeacherAccess(profile, now = Date.now()) {
     && (profile.accessPlan === ACCESS_PLANS.PRO_TEACHER || profile.accessPlan === ACCESS_PLANS.BUSINESS);
 }
 
+export function hasGiftAccess(profile) {
+  return profile?.accessPlan === ACCESS_PLANS.GIFT
+    && profile?.accessStatus === ACCESS_STATUSES.ACTIVE;
+}
+
 export function getTrialDaysRemaining(profile, now = Date.now()) {
   if (!isTrialActive(profile, now)) return 0;
   return Math.max(1, Math.ceil((profile.trialEndsAt - now) / (24 * 60 * 60 * 1000)));
@@ -210,6 +217,7 @@ export function getTrialDaysRemaining(profile, now = Date.now()) {
 export function getAccessLabel(profile, now = Date.now()) {
   if (!profile) return 'Free';
   if (isTrialActive(profile, now)) return `Trial: ${getTrialDaysRemaining(profile, now)} day${getTrialDaysRemaining(profile, now) === 1 ? '' : 's'} left`;
+  if (profile.accessPlan === ACCESS_PLANS.GIFT && profile.accessStatus === ACCESS_STATUSES.ACTIVE) return 'Gift';
   if (profile.accessPlan === ACCESS_PLANS.PRO_TEACHER && profile.accessStatus === ACCESS_STATUSES.ACTIVE) return 'Teacher';
   if (profile.accessPlan === ACCESS_PLANS.BUSINESS && profile.accessStatus === ACCESS_STATUSES.ACTIVE) return 'Business';
   if (profile.accessPlan === ACCESS_PLANS.PRO_INDIVIDUAL && profile.accessStatus === ACCESS_STATUSES.ACTIVE) return 'Pro';

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { DISPLAY_PRICES } from '../utils/access.js';
+import { ACCESS_STATUSES, DISPLAY_PRICES } from '../utils/access.js';
 
 function getCopy(uiLanguage) {
   if (uiLanguage === 'spanish') {
@@ -10,6 +10,7 @@ function getCopy(uiLanguage) {
       close: 'Cerrar',
       choose: 'Elegir plan',
       manage: 'Gestionar suscripción',
+      restore: 'Restaurar suscripción',
       contact: 'Contactar ventas',
       learnerToggle: 'Aprendiz',
       teacherToggle: 'Teacher & Business',
@@ -67,6 +68,7 @@ function getCopy(uiLanguage) {
     close: 'Close',
     choose: 'Choose plan',
     manage: 'Manage subscription',
+    restore: 'Restore subscription',
     contact: 'Contact sales',
     learnerToggle: 'Learner',
     teacherToggle: 'Teacher & Business',
@@ -245,6 +247,7 @@ export default function PricingModal({
   onClose,
   onCheckout,
   onManageSubscription,
+  accessProfile = null,
   accessLabel,
   user,
   busy = false,
@@ -268,6 +271,17 @@ export default function PricingModal({
   const business100 = DISPLAY_PRICES.business_100;
   const business250 = DISPLAY_PRICES.business_250;
   const isTeacherView = planView === 'teacher';
+  const hasBillingHistory = Boolean(accessProfile?.subscriptionId || accessProfile?.billingCustomerId);
+  const hasActiveSubscription = accessProfile?.accessStatus === ACCESS_STATUSES.ACTIVE && Boolean(accessProfile?.subscriptionId);
+  const hasInterruptedSubscription = hasBillingHistory && (
+    accessProfile?.accessStatus === ACCESS_STATUSES.PAST_DUE
+    || accessProfile?.accessStatus === ACCESS_STATUSES.CANCELED
+  );
+  const subscriptionActionLabel = hasActiveSubscription
+    ? copy.manage
+    : hasInterruptedSubscription
+      ? copy.restore
+      : null;
 
   const learnerCards = [
     {
@@ -437,7 +451,7 @@ export default function PricingModal({
           ))}
         </div>
 
-        {user && onManageSubscription && (
+        {user && onManageSubscription && subscriptionActionLabel && (
           <div style={{ marginTop: 18, display: 'flex', justifyContent: 'flex-end' }}>
             <button
               onClick={busy ? undefined : onManageSubscription}
@@ -452,7 +466,7 @@ export default function PricingModal({
                 cursor: 'pointer',
               }}
             >
-              {copy.manage}
+              {subscriptionActionLabel}
             </button>
           </div>
         )}

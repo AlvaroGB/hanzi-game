@@ -101,13 +101,13 @@ export default function SkillRadarHome({
     return SKILLS.slice().sort((a, b) => (profile[a] || 0) - (profile[b] || 0)).slice(0, 2);
   }, [profile, locked]);
   const dailySessionsLeft = Number.isFinite(smartTrainingGate?.remaining) ? smartTrainingGate.remaining : null;
-  const pricingTitle = hasPaidAccess ? tt('Manage your plan') : tt('Unlock the full training loop');
+  const pricingTitle = tt('Upgrade');
   const pricingBody = hasPaidAccess
     ? null
     : dailySessionsLeft === 0
       ? tt('Your free daily session is spent. Upgrade to keep training today.')
       : tt('Free includes 1 Smart Training a day. Radar free practice is part of Pro.');
-  const pricingButtonLabel = hasPaidAccess ? tt('Manage plan') : tt('Upgrade');
+  const pricingButtonLabel = tt('Upgrade');
 
   return (
     <div style={{

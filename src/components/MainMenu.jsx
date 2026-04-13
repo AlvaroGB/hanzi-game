@@ -29,6 +29,7 @@ import {
   buildFreeAccessProfile,
   canStartSmartTraining,
   getGuestDailyUsageKey,
+  hasGiftAccess,
 } from '../utils/access.js';
 
 const BUILD_HASH = typeof __BUILD_HASH__ !== 'undefined' ? __BUILD_HASH__ : 'dev';
@@ -121,6 +122,7 @@ export default function MainMenu({
   const effectiveAccessProfile = user ? accessProfile : guestAccessProfile;
   const effectiveSmartTrainingGate = user ? smartTrainingGate : canStartSmartTraining(guestAccessProfile, guestDailyUsageCount);
   const marketingStatus = accessProfile?.marketingConsent?.status || MARKETING_CONSENT_STATUSES.UNKNOWN;
+  const showSupportButton = studiedWords >= 10 && hasGiftAccess(effectiveAccessProfile);
 
   useEffect(() => {
     if (userRoleProp !== undefined) return; // prop takes priority — skip Firestore lookup
@@ -807,40 +809,40 @@ export default function MainMenu({
             >{hasTeacherAccess ? tt('Teacher Dashboard') : 'Teacher Dashboard · Locked'}</button>
           )}
 
-          {studiedWords >= 10 && (
+          {showSupportButton && (
             <button
               onClick={() => setShowExternalLinkConfirm(true)}
               className="transition-all"
               style={{
-                background: 'rgba(224,177,67,0.10)',
-                border: '1px solid rgba(236,190,82,0.45)',
+                background: 'linear-gradient(135deg, rgba(224,177,67,0.22) 0%, rgba(123,82,20,0.22) 100%)',
+                border: '1px solid rgba(236,190,82,0.60)',
                 borderRadius: 999,
-                color: 'rgba(255,244,214,0.82)',
-                fontSize: '10px',
-                fontWeight: 600,
-                letterSpacing: '0.06em',
+                color: 'rgba(255,244,214,0.95)',
+                fontSize: '12px',
+                fontWeight: 700,
+                letterSpacing: '0.04em',
                 cursor: 'pointer',
-                padding: '5px 12px',
+                padding: '9px 16px',
                 fontFamily: "'Cinzel', serif",
                 display: 'flex', alignItems: 'center', gap: 6,
-                boxShadow: '0 0 12px rgba(224,177,67,0.10)',
+                boxShadow: '0 12px 24px rgba(224,177,67,0.16)',
                 transition: 'transform 0.15s, border-color 0.15s, background 0.15s, color 0.15s, box-shadow 0.15s',
               }}
               onPointerEnter={e => {
-                e.currentTarget.style.borderColor = 'rgba(245,206,102,0.70)';
-                e.currentTarget.style.background = 'rgba(224,177,67,0.16)';
+                e.currentTarget.style.borderColor = 'rgba(245,206,102,0.82)';
+                e.currentTarget.style.background = 'linear-gradient(135deg, rgba(224,177,67,0.30) 0%, rgba(123,82,20,0.28) 100%)';
                 e.currentTarget.style.color = '#fff';
                 e.currentTarget.style.transform = 'translateY(-1px)';
-                e.currentTarget.style.boxShadow = '0 0 18px rgba(224,177,67,0.16)';
+                e.currentTarget.style.boxShadow = '0 16px 30px rgba(224,177,67,0.22)';
               }}
               onPointerLeave={e => {
-                e.currentTarget.style.borderColor = 'rgba(236,190,82,0.45)';
-                e.currentTarget.style.background = 'rgba(224,177,67,0.10)';
-                e.currentTarget.style.color = 'rgba(255,244,214,0.82)';
+                e.currentTarget.style.borderColor = 'rgba(236,190,82,0.60)';
+                e.currentTarget.style.background = 'linear-gradient(135deg, rgba(224,177,67,0.22) 0%, rgba(123,82,20,0.22) 100%)';
+                e.currentTarget.style.color = 'rgba(255,244,214,0.95)';
                 e.currentTarget.style.transform = 'translateY(0)';
-                e.currentTarget.style.boxShadow = '0 0 12px rgba(224,177,67,0.10)';
+                e.currentTarget.style.boxShadow = '0 12px 24px rgba(224,177,67,0.16)';
               }}
-            ><span style={{ fontSize: '13px' }}>☕</span> {tt('Support the Developer')}</button>
+            ><span style={{ fontSize: '15px' }}>☕</span> {tt('Support the Developer')}</button>
           )}
 
           <p
@@ -1385,7 +1387,7 @@ export default function MainMenu({
                     className="text-[10px] lg:text-xs"
                     style={{ color: '#c8a050', padding: 0, background: 'none', border: 'none' }}
                   >
-                    {hasPaidAccess ? 'Manage plan' : 'Upgrade'}
+                    {tt('Upgrade')}
                   </button>
                 </div>
                 {user && (
@@ -1590,6 +1592,7 @@ export default function MainMenu({
         onClose={() => setShowPricingModal(false)}
         onCheckout={handleCheckout}
         onManageSubscription={user ? handleManageSubscription : null}
+        accessProfile={user ? accessProfile : null}
         accessLabel={user ? accessLabel : 'Free'}
         user={user}
         busy={billingBusy}

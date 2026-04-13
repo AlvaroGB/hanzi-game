@@ -3293,8 +3293,17 @@ export default function HanziSamurai() {
 
                 {/* ═══ TRACK TAB ═══ */}
                 {activeTab === 'track' && (() => {
-                  const card = srsMap[dv.id];
-                  const trackProfile = getTrackProfile(card);
+                  const card = srsMap?.[dv.id] && typeof srsMap[dv.id] === 'object' ? srsMap[dv.id] : null;
+                  let trackProfile = null;
+                  try {
+                    trackProfile = getTrackProfile(card);
+                  } catch (error) {
+                    console.error('[word modal][track] failed to render track profile:', dv.id, error);
+                    trackProfile = {
+                      statTiles: [],
+                      insight: t(uiLanguage, 'Tracking data is unavailable for this word right now.'),
+                    };
+                  }
                   return (
                     <div className="px-4 md:px-6 py-3 md:py-4 space-y-3 md:space-y-4">
                       {/* ── Radar chart ── */}
@@ -3316,7 +3325,7 @@ export default function HanziSamurai() {
                         const lx = angles.map(a => cx + (R + 27) * Math.cos(a));
                         const ly = angles.map(a => cy + (R + 27) * Math.sin(a));
                         const fracs = radarSkills.map(sk => {
-                          const c = card[sk];
+                          const c = getSkillCard(card, sk);
                           return (c && c.lastSeen && c.interval) ? toRadarRadius(c.interval) : 0;
                         });
                         const vx = fracs.map((f, i) => cx + R * f * Math.cos(angles[i]));
@@ -3367,7 +3376,7 @@ export default function HanziSamurai() {
                         </div>
                       </div>}
                       {/* Confused with */}
-                      {card?.confusedWith && Object.keys(card.confusedWith).length > 0 && (
+                      {card?.confusedWith && typeof card.confusedWith === 'object' && Object.keys(card.confusedWith).length > 0 && (
                         <div>
                           <p className="text-stone-500 text-[11px] md:text-sm uppercase tracking-wider font-bold mb-2">{t(uiLanguage, 'Often confused with')}</p>
                           <div className="space-y-1.5">
