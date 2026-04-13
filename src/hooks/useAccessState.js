@@ -95,13 +95,13 @@ export function useAccessState({ user, preferredLanguage = 'en' }) {
       return postApi('/api/billing/customer-portal', {});
     },
     async requestMarketingDoubleOptIn({ source = 'settings', legalTextVersion }) {
-      return postApi('/api/marketing/subscribe', { source, legalTextVersion, preferredLanguage });
+      return postApi('/api/marketing/preferences', { source, legalTextVersion, preferredLanguage });
     },
     async unsubscribeMarketing({ source = 'settings' } = {}) {
       return postApi('/api/marketing/preferences', { status: 'unsubscribed', source });
     },
     async resubscribeMarketing({ source = 'settings', legalTextVersion }) {
-      return postApi('/api/marketing/subscribe', { source, legalTextVersion, preferredLanguage });
+      return postApi('/api/marketing/preferences', { source, legalTextVersion, preferredLanguage });
     },
   };
 }

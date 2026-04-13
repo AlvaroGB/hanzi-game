@@ -1,12 +1,19 @@
 /* eslint-env node */
 import { requireUser } from '../_lib/auth.js';
 import { ensureUserProfileServer, buildBrevoAttributes } from '../_lib/access.js';
-import { sendJson, assertMethod, readJson } from '../_lib/http.js';
-import { upsertBrevoContact } from '../_lib/brevo.js';
+import { sendJson, assertMethod, readJson, getBaseUrl } from '../_lib/http.js';
+import { createDoubleOptInContact, upsertBrevoContact } from '../_lib/brevo.js';
 import {
   DEFAULT_POLICY_VERSION,
   MARKETING_CONSENT_STATUSES,
 } from '../../src/utils/access.js';
+
+function parseListIds(rawValue) {
+  return String(rawValue || '')
+    .split(',')
+    .map((value) => Number(value.trim()))
+    .filter(Boolean);
+}
 
 export default async function handler(req, res) {
   if (!assertMethod(req, res, 'POST')) return;
@@ -22,14 +29,15 @@ export default async function handler(req, res) {
       preferredLanguage,
     });
 
-    const nextStatus = body.status === MARKETING_CONSENT_STATUSES.UNSUBSCRIBED
+    const isUnsubscribe = body.status === MARKETING_CONSENT_STATUSES.UNSUBSCRIBED;
+    const nextStatus = isUnsubscribe
       ? MARKETING_CONSENT_STATUSES.UNSUBSCRIBED
       : MARKETING_CONSENT_STATUSES.PENDING;
     const consent = {
       status: nextStatus,
       source: body.source || 'settings',
       requestedAt: Date.now(),
-      confirmedAt: nextStatus === MARKETING_CONSENT_STATUSES.UNSUBSCRIBED ? profile.marketingConsent?.confirmedAt || null : null,
+      confirmedAt: isUnsubscribe ? profile.marketingConsent?.confirmedAt || null : null,
       legalTextVersion: body.legalTextVersion || profile.marketingConsent?.legalTextVersion || DEFAULT_POLICY_VERSION,
     };
 
@@ -44,10 +52,25 @@ export default async function handler(req, res) {
           ...profile,
           marketingConsent: consent,
         }),
-        emailBlacklisted: nextStatus === MARKETING_CONSENT_STATUSES.UNSUBSCRIBED,
+        listIds: isUnsubscribe ? undefined : parseListIds(process.env.BREVO_LIST_APP_USERS),
+        emailBlacklisted: isUnsubscribe,
       }).catch((err) => {
         console.warn('Brevo preference sync failed:', err.message);
       });
+
+      if (!isUnsubscribe) {
+        const appBaseUrl = process.env.APP_BASE_URL || getBaseUrl(req);
+        await createDoubleOptInContact({
+          email: userRecord.email,
+          attributes: buildBrevoAttributes({
+            ...profile,
+            marketingConsent: consent,
+          }),
+          includeListIds: parseListIds(process.env.BREVO_LIST_MARKETING_OPT_IN),
+          templateId: Number(process.env.BREVO_TEMPLATE_DOUBLE_OPT_IN || 0),
+          redirectionUrl: `${appBaseUrl}/api/marketing/confirm?uid=${encodeURIComponent(userRecord.uid)}`,
+        });
+      }
     }
 
     sendJson(res, 200, { ok: true, status: nextStatus });
