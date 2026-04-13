@@ -48,13 +48,13 @@ export default function WordDiscovery({ srsMap, setSrsMap, onClose, onStartTrain
       return next;
     });
     setAddedCount(c => c + 1);
-    setFlash('added');
-    setTimeout(() => { setFlash(null); advance(); }, 550);
+    setFlash(null);
+    advance();
   };
 
   const handleSkip = () => {
-    setFlash('skipped');
-    setTimeout(() => { setFlash(null); advance(); }, 200);
+    setFlash(null);
+    advance();
   };
 
   const canTrain = addedCount >= MIN_TO_TRAIN;

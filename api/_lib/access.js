@@ -28,6 +28,112 @@ export function getSeatLimitForPlan(accessPlan) {
   return Number(process.env.TEACHER_DEFAULT_SEAT_LIMIT || DEFAULT_TEACHER_SEAT_LIMIT);
 }
 
+export function normalizeGrantEmail(email) {
+  return String(email || '').trim().toLowerCase();
+}
+
+function getPendingAccessGrantRef(email) {
+  return adminDb.collection('pendingAccessGrants').doc(normalizeGrantEmail(email));
+}
+
+function buildAccessGrantUpdates({
+  role = null,
+  accessPlan = ACCESS_PLANS.FREE,
+  assignedBy = null,
+  previousLifecycleFlags = {},
+}) {
+  const updates = {
+    role,
+    accessPlan,
+    accessStatus: accessPlan === ACCESS_PLANS.FREE ? ACCESS_STATUSES.FREE : ACCESS_STATUSES.ACTIVE,
+    trialStartedAt: null,
+    trialEndsAt: null,
+    lastAdminAccessUpdateAt: Date.now(),
+    lifecycleFlags: {
+      ...(previousLifecycleFlags || {}),
+      adminAccessAssignedAt: Date.now(),
+      adminAccessAssignedBy: assignedBy,
+    },
+  };
+
+  if (accessPlan === ACCESS_PLANS.FREE || accessPlan === ACCESS_PLANS.GIFT) {
+    updates.billingCustomerId = null;
+    updates.subscriptionId = null;
+    updates.subscriptionCurrentPeriodEnd = null;
+    updates.subscriptionCancelAtPeriodEnd = false;
+  }
+
+  if (accessPlan === ACCESS_PLANS.PRO_TEACHER || accessPlan === ACCESS_PLANS.BUSINESS) {
+    updates.seatLimit = getSeatLimitForPlan(accessPlan);
+  }
+
+  if (accessPlan === ACCESS_PLANS.FREE || accessPlan === ACCESS_PLANS.GIFT || accessPlan === ACCESS_PLANS.PRO_INDIVIDUAL) {
+    updates.organizationId = null;
+  }
+
+  return updates;
+}
+
+export async function getPendingAccessGrantByEmail(email) {
+  const normalizedEmail = normalizeGrantEmail(email);
+  if (!normalizedEmail) return null;
+  const snap = await getPendingAccessGrantRef(normalizedEmail).get();
+  if (!snap.exists) return null;
+  return { id: snap.id, ...snap.data() };
+}
+
+export async function upsertPendingAccessGrant({
+  email,
+  role = null,
+  accessPlan = ACCESS_PLANS.FREE,
+  assignedBy = null,
+}) {
+  const normalizedEmail = normalizeGrantEmail(email);
+  if (!normalizedEmail) {
+    const error = new Error('Email is required');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const ref = getPendingAccessGrantRef(normalizedEmail);
+  const existingSnap = await ref.get();
+  const existing = existingSnap.exists ? existingSnap.data() : null;
+  const updates = buildAccessGrantUpdates({
+    role,
+    accessPlan,
+    assignedBy,
+    previousLifecycleFlags: existing?.lifecycleFlags,
+  });
+
+  await ref.set({
+    email: normalizedEmail,
+    ...updates,
+    createdAt: existing?.createdAt || Date.now(),
+    updatedAt: Date.now(),
+    consumedAt: null,
+    consumedByUid: null,
+  }, { merge: true });
+
+  const savedSnap = await ref.get();
+  return { ref, grant: savedSnap.data() };
+}
+
+async function consumePendingAccessGrant({ email, uid }) {
+  const normalizedEmail = normalizeGrantEmail(email);
+  if (!normalizedEmail) return null;
+
+  const ref = getPendingAccessGrantRef(normalizedEmail);
+  const snap = await ref.get();
+  if (!snap.exists) return null;
+
+  const grant = snap.data();
+  await ref.set({
+    consumedAt: Date.now(),
+    consumedByUid: uid || null,
+  }, { merge: true });
+  return grant;
+}
+
 export async function ensureUserProfileServer({
   uid,
   email = null,
@@ -36,16 +142,35 @@ export async function ensureUserProfileServer({
 }) {
   const userRef = adminDb.collection('users').doc(uid);
   const snap = await userRef.get();
+  const normalizedEmail = normalizeGrantEmail(email);
 
   if (!snap.exists) {
+    const pendingGrant = normalizedEmail
+      ? await consumePendingAccessGrant({ email: normalizedEmail, uid })
+      : null;
     const initial = buildInitialAccessProfile({
       email,
       displayName,
       preferredLanguage,
       now: Date.now(),
     });
-    await userRef.set(initial, { merge: true });
-    return { profile: initial, created: true, ref: userRef };
+    const mergedInitial = pendingGrant
+      ? {
+          ...initial,
+          ...buildAccessGrantUpdates({
+            role: pendingGrant.role ?? null,
+            accessPlan: pendingGrant.accessPlan || ACCESS_PLANS.FREE,
+            assignedBy: pendingGrant.lifecycleFlags?.adminAccessAssignedBy || null,
+            previousLifecycleFlags: pendingGrant.lifecycleFlags,
+          }),
+          email,
+          displayName,
+          preferredLanguage,
+          pendingGrantAppliedAt: Date.now(),
+        }
+      : initial;
+    await userRef.set(mergedInitial, { merge: true });
+    return { profile: mergedInitial, created: true, ref: userRef };
   }
 
   const profile = normalizeAccessProfile(snap.data(), { email, displayName, preferredLanguage });

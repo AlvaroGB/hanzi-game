@@ -16,7 +16,7 @@ function getCopy(uiLanguage) {
       teacherToggle: 'Teacher',
       businessToggle: 'Business',
       free: 'Free',
-      freeDescription: '1 Smart Training al día. El radar se ve, pero free practice queda bloqueado.',
+      freeDescription: '1 Sesión inteligente al día. El radar se ve, pero free practice queda bloqueado.',
       monthly: 'Monthly',
       monthlyDescription: 'Acceso completo sin compromiso. Ideal para probar un mes intenso.',
       yearly: 'Yearly',
@@ -34,12 +34,12 @@ function getCopy(uiLanguage) {
       businessSeatsTail: 'para 250 alumnos activos',
       features: {
         free: [
-          '1 Smart Training al día',
+          '1 Sesión inteligente al día',
           'Radar visible para ver tus puntos débiles',
           'Progreso y hábito diario guardados',
         ],
         monthly: [
-          'Smart Training ilimitado',
+          'Sesiones inteligentes ilimitadas',
           'Free practice del radar desbloqueado',
           'Ideal para un mes intensivo',
         ],
@@ -75,7 +75,7 @@ function getCopy(uiLanguage) {
     teacherToggle: 'Teacher',
     businessToggle: 'Business',
     free: 'Free',
-    freeDescription: '1 Smart Training a day. The radar stays visible, but free practice is locked.',
+    freeDescription: '1 Smart Session a day. The radar stays visible, but free practice is locked.',
     monthly: 'Monthly',
     monthlyDescription: 'Full access with maximum flexibility. Great for a focused month.',
     yearly: 'Yearly',
@@ -93,12 +93,12 @@ function getCopy(uiLanguage) {
     businessSeatsTail: 'for 250 active students',
     features: {
       free: [
-        '1 Smart Training each day',
+        '1 Smart Session each day',
         'See the radar and where you are weakest',
         'Progress and daily habit tracking included',
       ],
       monthly: [
-        'Unlimited Smart Training',
+        'Unlimited Smart Sessions',
         'Radar free practice unlocked',
         'Best for a focused month',
       ],

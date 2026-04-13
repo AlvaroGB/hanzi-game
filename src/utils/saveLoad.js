@@ -70,15 +70,29 @@ export const writeLocalSaveData = (data, { key = getActiveSaveKey() } = {}) => {
   }
 };
 
-export const saveGame = (srsMap, stats, hskLevels) => {
-  const data = stripUndefinedDeep({ version: SAVE_VERSION, srsMap, stats: stats || defaultStats(), grammarMap: {}, hskLevels: hskLevels || null, timestamp: Date.now() });
+export const saveGame = (srsMap, stats, hskLevels, metaUpdates = null) => {
+  const data = stripUndefinedDeep({
+    version: SAVE_VERSION,
+    srsMap,
+    stats: stats || defaultStats(),
+    grammarMap: {},
+    hskLevels: hskLevels || null,
+    firstSmartTrainingCompleted: false,
+    timestamp: Date.now(),
+  });
   // Preserve existing fields from current save
   try {
     const existing = readLocalSaveData() || {};
     if (existing.grammarMap) data.grammarMap = existing.grammarMap;
     if (existing.stats && !stats) data.stats = existing.stats;
     if (existing.hskLevels && !hskLevels) data.hskLevels = existing.hskLevels;
+    if (typeof existing.firstSmartTrainingCompleted === 'boolean') {
+      data.firstSmartTrainingCompleted = existing.firstSmartTrainingCompleted;
+    }
   } catch (e) {}
+  if (metaUpdates && typeof metaUpdates === 'object') {
+    Object.assign(data, stripUndefinedDeep(metaUpdates));
+  }
   // Local cache (instant)
   writeLocalSaveData(data);
   // Cloud save (non-blocking) — skip if cloud load is in progress to avoid overwriting
@@ -181,6 +195,7 @@ export const loadGame = ({ key = getActiveSaveKey(), allowLegacy = false } = {})
     if (!data.stats) data.stats = defaultStats();
     if (!data.chatStats) data.chatStats = { messagesExchanged: 0, sessionsStarted: 0 };
     if (!data.grammarMap) data.grammarMap = {};
+    if (typeof data.firstSmartTrainingCompleted !== 'boolean') data.firstSmartTrainingCompleted = false;
     if (data.hskLevels && !Array.isArray(data.hskLevels)) data.hskLevels = null;
     return data;
   } catch (e) {

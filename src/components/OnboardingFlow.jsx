@@ -89,50 +89,70 @@ function Screen1({ tt }) {
 }
 
 function Screen2({ tt }) {
+  const topRow = SKILLS.slice(0, 3);
+  const bottomRow = SKILLS.slice(3);
+
+  const renderSkillChip = (sk) => (
+    <div key={sk.hanzi} style={{
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      gap: 5,
+      minWidth: 60,
+    }}>
+      <div style={{
+        width: 44,
+        height: 44,
+        borderRadius: '50%',
+        background: `${sk.color}18`,
+        border: `1.5px solid ${sk.color}55`,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        fontSize: 20,
+        fontFamily: "'Noto Serif SC', serif",
+        color: sk.color,
+      }}>
+        {sk.hanzi}
+      </div>
+      <span style={{
+        fontSize: 11,
+        color: MUTED,
+        fontFamily: UI_FONT,
+        fontWeight: 700,
+      }}>{sk.label}</span>
+    </div>
+  );
+
   return (
     <div style={s.screen}>
-      <h2 style={s.headline}>{tt('Six skills. One word at a time.')}</h2>
+      <h2 style={s.headline}>
+        {tt('Six skills.')}
+        <br />
+        {tt('One word at a time.')}
+      </h2>
 
-      {/* Skill chips row */}
+      {/* Skill chips rows */}
       <div style={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        justifyContent: 'center',
-        gap: 10,
+        display: 'grid',
+        gap: 14,
         margin: '24px 0',
         maxWidth: 360,
       }}>
-        {SKILLS.map(sk => (
-          <div key={sk.hanzi} style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: 5,
-            minWidth: 52,
-          }}>
-            <div style={{
-              width: 44,
-              height: 44,
-              borderRadius: '50%',
-              background: `${sk.color}18`,
-              border: `1.5px solid ${sk.color}55`,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: 20,
-              fontFamily: "'Noto Serif SC', serif",
-              color: sk.color,
-            }}>
-              {sk.hanzi}
-            </div>
-            <span style={{
-              fontSize: 11,
-              color: MUTED,
-              fontFamily: UI_FONT,
-              fontWeight: 700,
-            }}>{sk.label}</span>
-          </div>
-        ))}
+        <div style={{
+          display: 'flex',
+          justifyContent: 'center',
+          gap: 12,
+        }}>
+          {topRow.map(renderSkillChip)}
+        </div>
+        <div style={{
+          display: 'flex',
+          justifyContent: 'center',
+          gap: 12,
+        }}>
+          {bottomRow.map(renderSkillChip)}
+        </div>
       </div>
 
       <p style={s.body}>
@@ -179,7 +199,7 @@ function Screen3({ tt }) {
       </div>
 
       <p style={s.body}>
-        {tt('As you study, your skill map fills in. Study 10 words to unlock it.')}
+        {tt('This map shows how each word is settling into your brain, so you can see what to improve next. Finish your first Smart Session to unlock it.')}
       </p>
     </div>
   );

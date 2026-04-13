@@ -6,11 +6,12 @@ function TipBox({ text, uiLanguage = 'en' }) {
   if (!text) return null;
   return (
     <div
-      className="w-full max-w-xs lg:max-w-md rounded-xl px-4 py-3"
+      className="w-full max-w-xs lg:max-w-md rounded-xl px-4 py-3.5"
       style={{
         background: 'rgba(28,20,10,0.80)',
         border: '1px solid rgba(168,162,158,0.12)',
         borderLeft: '3px solid rgba(217,169,78,0.55)',
+        minHeight: 92,
       }}
     >
       <p
@@ -23,7 +24,7 @@ function TipBox({ text, uiLanguage = 'en' }) {
         className="leading-relaxed text-sm"
         style={{ color: 'rgba(240,230,211,0.88)', lineHeight: 1.6 }}
       >
-        {text}
+        {t(uiLanguage, text)}
       </p>
     </div>
   );
