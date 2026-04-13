@@ -107,7 +107,7 @@ export default function SkillRadarHome({
     : dailySessionsLeft === 0
       ? tt('Your free daily session is spent. Upgrade to keep training today.')
       : tt('Free includes 1 Smart Training a day. Radar free practice is part of Pro.');
-  const pricingButtonLabel = tt('Upgrade');
+  const pricingButtonLabel = tt('See Plans');
 
   return (
     <div style={{
@@ -470,13 +470,13 @@ export default function SkillRadarHome({
                 border: '1px solid rgba(200,140,40,0.28)',
                 background: 'rgba(200,140,40,0.07)',
                 color: BODY,
-                fontFamily: UI_FONT,
-                fontSize: 'clamp(13px, 1.2vw, 15px)',
-                letterSpacing: '0.03em',
+                fontFamily: DISPLAY_FONT,
+                fontSize: 'clamp(14px, 1.35vw, 18px)',
+                letterSpacing: '0.04em',
                 cursor: 'pointer',
                 outline: 'none',
                 transition: 'background 0.18s, border-color 0.18s, color 0.18s',
-                fontWeight: 600,
+                fontWeight: 700,
               }}
               onPointerEnter={e => {
                 e.currentTarget.style.background = 'rgba(200,140,40,0.14)';
@@ -514,17 +514,6 @@ export default function SkillRadarHome({
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: pricingBody || (!hasPaidAccess && dailySessionsLeft !== null) ? 10 : 0 }}>
                 <div>
-                  <div
-                    style={{
-                      fontSize: 11,
-                      letterSpacing: '0.14em',
-                      textTransform: 'uppercase',
-                      color: hasPaidAccess ? 'rgba(232,200,104,0.72)' : '#f5d455',
-                      fontWeight: 800,
-                    }}
-                  >
-                    {tt('Plans')}
-                  </div>
                   <div style={{ fontFamily: DISPLAY_FONT, fontSize: 'clamp(18px, 2vw, 24px)', color: '#fff1cb', lineHeight: 1.05 }}>
                     {pricingTitle}
                   </div>

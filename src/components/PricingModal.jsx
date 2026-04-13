@@ -13,7 +13,8 @@ function getCopy(uiLanguage) {
       restore: 'Restaurar suscripción',
       contact: 'Contactar ventas',
       learnerToggle: 'Aprendiz',
-      teacherToggle: 'Teacher & Business',
+      teacherToggle: 'Teacher',
+      businessToggle: 'Business',
       free: 'Free',
       freeDescription: '1 Smart Training al día. El radar se ve, pero free practice queda bloqueado.',
       monthly: 'Monthly',
@@ -71,7 +72,8 @@ function getCopy(uiLanguage) {
     restore: 'Restore subscription',
     contact: 'Contact sales',
     learnerToggle: 'Learner',
-    teacherToggle: 'Teacher & Business',
+    teacherToggle: 'Teacher',
+    businessToggle: 'Business',
     free: 'Free',
     freeDescription: '1 Smart Training a day. The radar stays visible, but free practice is locked.',
     monthly: 'Monthly',
@@ -270,7 +272,6 @@ export default function PricingModal({
   const teacherYearly = DISPLAY_PRICES.pro_teacher_yearly;
   const business100 = DISPLAY_PRICES.business_100;
   const business250 = DISPLAY_PRICES.business_250;
-  const isTeacherView = planView === 'teacher';
   const hasBillingHistory = Boolean(accessProfile?.subscriptionId || accessProfile?.billingCustomerId);
   const hasActiveSubscription = accessProfile?.accessStatus === ACCESS_STATUSES.ACTIVE && Boolean(accessProfile?.subscriptionId);
   const hasInterruptedSubscription = hasBillingHistory && (
@@ -347,18 +348,40 @@ export default function PricingModal({
       primaryLabel: busy ? 'Loading…' : copy.choose,
       onPrimary: user && !busy ? () => onCheckout?.({ plan: 'pro_teacher', interval: 'yearly' }) : null,
     },
+  ];
+
+  const businessCards = [
     {
-      title: copy.business,
+      title: `${copy.business} 100`,
       description: copy.businessDescription,
       accent: 'rgba(120, 224, 160, 0.76)',
       price: business100.amount,
       cadence: business100.cadence,
-      meta: `${business100.seats} · ${copy.from} ${business250.amount}${business250.cadence} ${copy.businessSeatsTail}`,
+      meta: business100.seats,
       features: copy.features.business,
       primaryLabel: copy.contact,
       onPrimary: () => window.open('mailto:hello@alvaroga.com?subject=Hanzi%20Samurai%20Business', '_blank', 'noopener'),
     },
+    {
+      title: `${copy.business} 250`,
+      description: copy.businessDescription,
+      accent: 'rgba(92, 197, 142, 0.8)',
+      price: business250.amount,
+      cadence: business250.cadence,
+      meta: copy.businessSeatsTail,
+      features: copy.features.business,
+      badge: copy.bestValue,
+      recommended: true,
+      primaryLabel: copy.contact,
+      onPrimary: () => window.open('mailto:hello@alvaroga.com?subject=Hanzi%20Samurai%20Business', '_blank', 'noopener'),
+    },
   ];
+
+  const activeCards = planView === 'teacher'
+    ? teacherCards
+    : planView === 'business'
+      ? businessCards
+      : learnerCards;
 
   return (
     <div
@@ -369,13 +392,14 @@ export default function PricingModal({
       <div
         style={{
           width: 'min(1020px, 100%)',
-          maxHeight: '90dvh',
-          overflowY: 'auto',
+          height: 'min(760px, 90dvh)',
           background: 'linear-gradient(180deg, #26180f 0%, #130d08 100%)',
           border: '1px solid rgba(212,168,82,0.3)',
           borderRadius: 24,
           padding: 22,
           boxShadow: '0 24px 80px rgba(0,0,0,0.45)',
+          display: 'flex',
+          flexDirection: 'column',
         }}
         onClick={(event) => event.stopPropagation()}
       >
@@ -404,7 +428,7 @@ export default function PricingModal({
         <div
           style={{
             display: 'inline-grid',
-            gridTemplateColumns: '1fr 1fr',
+            gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
             gap: 6,
             marginBottom: 18,
             padding: 6,
@@ -419,8 +443,8 @@ export default function PricingModal({
               border: 'none',
               borderRadius: 12,
               padding: '10px 14px',
-              background: isTeacherView ? 'transparent' : 'linear-gradient(135deg, rgba(240,196,93,0.22) 0%, rgba(201,145,52,0.12) 100%)',
-              color: isTeacherView ? '#c7ae82' : '#fff1cb',
+              background: planView === 'learner' ? 'linear-gradient(135deg, rgba(240,196,93,0.22) 0%, rgba(201,145,52,0.12) 100%)' : 'transparent',
+              color: planView === 'learner' ? '#fff1cb' : '#c7ae82',
               fontSize: 13,
               fontWeight: 800,
               cursor: 'pointer',
@@ -434,8 +458,8 @@ export default function PricingModal({
               border: 'none',
               borderRadius: 12,
               padding: '10px 14px',
-              background: isTeacherView ? 'linear-gradient(135deg, rgba(240,196,93,0.22) 0%, rgba(201,145,52,0.12) 100%)' : 'transparent',
-              color: isTeacherView ? '#fff1cb' : '#c7ae82',
+              background: planView === 'teacher' ? 'linear-gradient(135deg, rgba(240,196,93,0.22) 0%, rgba(201,145,52,0.12) 100%)' : 'transparent',
+              color: planView === 'teacher' ? '#fff1cb' : '#c7ae82',
               fontSize: 13,
               fontWeight: 800,
               cursor: 'pointer',
@@ -443,16 +467,56 @@ export default function PricingModal({
           >
             {copy.teacherToggle}
           </button>
+          <button
+            onClick={() => setPlanView('business')}
+            style={{
+              border: 'none',
+              borderRadius: 12,
+              padding: '10px 14px',
+              background: planView === 'business' ? 'linear-gradient(135deg, rgba(240,196,93,0.22) 0%, rgba(201,145,52,0.12) 100%)' : 'transparent',
+              color: planView === 'business' ? '#fff1cb' : '#c7ae82',
+              fontSize: 13,
+              fontWeight: 800,
+              cursor: 'pointer',
+            }}
+          >
+            {copy.businessToggle}
+          </button>
         </div>
 
-        <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', alignItems: 'stretch' }}>
-          {(isTeacherView ? teacherCards : learnerCards).map((card) => (
-            <PlanCard key={card.title} {...card} />
-          ))}
+        <div
+          style={{
+            flex: 1,
+            minHeight: 0,
+            overflowY: 'auto',
+            paddingRight: 2,
+          }}
+        >
+          <div
+            style={{
+              display: 'grid',
+              gap: 16,
+              gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+              alignItems: 'stretch',
+              minHeight: 360,
+            }}
+          >
+            {activeCards.map((card) => (
+              <PlanCard key={card.title} {...card} />
+            ))}
+          </div>
         </div>
 
-        {user && onManageSubscription && subscriptionActionLabel && (
-          <div style={{ marginTop: 18, display: 'flex', justifyContent: 'flex-end' }}>
+        <div
+          style={{
+            minHeight: 56,
+            marginTop: 18,
+            display: 'flex',
+            justifyContent: 'flex-end',
+            alignItems: 'flex-end',
+          }}
+        >
+          {user && onManageSubscription && subscriptionActionLabel && (
             <button
               onClick={busy ? undefined : onManageSubscription}
               style={{
@@ -468,8 +532,8 @@ export default function PricingModal({
             >
               {subscriptionActionLabel}
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </div>
   );
