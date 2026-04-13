@@ -1276,18 +1276,25 @@ export default function HanziSamurai() {
     const done = studyResults.length >= studyCards.length && studyCards.length > 0;
     if (!done || studyIsFreePractice) return;
 
+    const saveKey = user?.uid ? getUserSaveKey(user.uid) : getGuestSaveKey();
+    const currentSave = loadGame({ key: saveKey, allowLegacy: Boolean(user?.uid) });
+    const hasCompletedFirstSmartSession = Boolean(currentSave?.firstSmartTrainingCompleted);
+
     let isPending = false;
     try {
       isPending = localStorage.getItem(SMART_TRAINING_PENDING_KEY) === '1';
     } catch {}
+
+    if (!hasCompletedFirstSmartSession) {
+      saveGame(srsMap, undefined, undefined, { firstSmartTrainingCompleted: true });
+      window.dispatchEvent(new Event(SMART_TRAINING_COMPLETED_EVENT));
+    }
+
     if (!isPending) return;
 
     try {
       localStorage.removeItem(SMART_TRAINING_PENDING_KEY);
     } catch {}
-
-    saveGame(srsMap, undefined, undefined, { firstSmartTrainingCompleted: true });
-    window.dispatchEvent(new Event(SMART_TRAINING_COMPLETED_EVENT));
 
     if (user?.uid) {
       recordSmartTrainingStart?.().catch((error) => {
@@ -5883,7 +5890,7 @@ export default function HanziSamurai() {
       if (effectiveStudyMode === 'cloze') {
         return {
           main: t(uiLanguage, 'Fill in the blank'),
-          suffix: t(uiLanguage, '{count} hanzi', { count: currentVocab.hanzi.length }),
+          suffix: t(uiLanguage, 'using {count} hanzi:', { count: currentVocab.hanzi.length }),
         };
       }
       if (effectiveStudyMode === 'reading') return { main: t(uiLanguage, 'What does this mean?'), suffix: null };
@@ -6151,29 +6158,36 @@ export default function HanziSamurai() {
       const sentence = currentVocab._sentence;
       const blankedZh = sentence ? sentence.zh.replace(currentVocab.hanzi, '______') : '';
       frontContent = (
-        <div className={`text-center px-6 relative w-full h-full flex flex-col items-center justify-center ${badgeSafeTopClass}`}>
-          {frontBadges}
-          <p className="text-xl md:text-2xl lg:text-3xl xl:text-4xl leading-relaxed mb-3" style={{ fontFamily: "'Noto Serif SC', serif", color: '#d4c4a0' }}>{blankedZh}</p>
-          {sentence && <p className="text-[13px] md:text-sm lg:text-base text-stone-300 leading-relaxed">{getSentenceTranslation(sentence, uiLanguage, currentVocab)}</p>}
-          <p className="text-stone-400 text-[10px] md:text-xs mt-3 tracking-wider">{currentVocab.hanzi.length} 字</p>
+        <div className="text-center px-6 relative w-full h-full flex flex-col items-center">
+          <div className="absolute top-3 md:top-4 lg:top-5 inset-x-0 flex justify-center pointer-events-none">
+            {frontBadges}
+          </div>
+          <div className={flashcardCoreBandClass}>
+            <p className="text-xl md:text-2xl lg:text-3xl xl:text-4xl leading-relaxed mb-3" style={{ fontFamily: "'Noto Serif SC', serif", color: '#d4c4a0' }}>{blankedZh}</p>
+            {sentence && <p className="text-[13px] md:text-sm lg:text-base text-stone-300 leading-relaxed">{getSentenceTranslation(sentence, uiLanguage, currentVocab)}</p>}
+          </div>
         </div>
       );
       backContent = (
-        <div className={`text-center w-full h-full flex flex-col items-center study-back-scroll relative ${badgeSafeTopClass}`} style={{ paddingBottom: '12px', overflowY: 'auto' }}>
-          {frontBadges}
-          {sentence && (
-            <p className="text-lg md:text-xl lg:text-2xl xl:text-3xl text-stone-300 leading-relaxed mb-1" style={{ fontFamily: "'Noto Serif SC', serif" }}>
-              {highlightWordInSentence(sentence.zh, currentVocab.hanzi).map((seg, i) =>
-                seg.highlighted ? <span key={i} className="text-amber-300 font-bold">{seg.text}</span> : <span key={i}>{seg.text}</span>
-              )}
-            </p>
-          )}
-          <div className="bg-amber-900/25 border border-amber-600/30 rounded-xl px-5 py-3 mb-3 mt-1">
-            <p className="text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-bold mb-1" style={{ fontFamily: "'Noto Serif SC', serif", color: '#fbbf24' }}>{currentVocab.hanzi}</p>
-            <p className="text-sm md:text-base lg:text-lg xl:text-xl" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
-            <p className="text-xs" style={{ color: 'rgba(240,230,211,0.6)' }}>{getTranslation(currentVocab, uiLanguage)}</p>
+        <div className="text-center w-full h-full flex flex-col items-center study-back-scroll relative" style={{ paddingBottom: '12px', overflowY: 'auto' }}>
+          <div className="absolute top-3 md:top-4 lg:top-5 inset-x-0 flex justify-center pointer-events-none">
+            {frontBadges}
           </div>
-          {backEnrichment}
+          <div className={flashcardCoreBandClass}>
+            {sentence && (
+              <p className="text-lg md:text-xl lg:text-2xl xl:text-3xl text-stone-300 leading-relaxed mb-1" style={{ fontFamily: "'Noto Serif SC', serif" }}>
+                {highlightWordInSentence(sentence.zh, currentVocab.hanzi).map((seg, i) =>
+                  seg.highlighted ? <span key={i} className="text-amber-300 font-bold">{seg.text}</span> : <span key={i}>{seg.text}</span>
+                )}
+              </p>
+            )}
+            <div className="bg-amber-900/25 border border-amber-600/30 rounded-xl px-5 py-3 mb-3 mt-1">
+              <p className="text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-bold mb-1" style={{ fontFamily: "'Noto Serif SC', serif", color: '#fbbf24' }}>{currentVocab.hanzi}</p>
+              <p className="text-sm md:text-base lg:text-lg xl:text-xl" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
+              <p className="text-xs" style={{ color: 'rgba(240,230,211,0.6)' }}>{getTranslation(currentVocab, uiLanguage)}</p>
+            </div>
+            {backEnrichment}
+          </div>
         </div>
       );
     } else if (effectiveStudyMode === 'charMeaning') {

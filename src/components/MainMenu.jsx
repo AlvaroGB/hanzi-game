@@ -369,7 +369,7 @@ export default function MainMenu({
     studyAutoPlayRef.current = -1;
     studyCardStartRef.current = Date.now();
 
-    if (Number.isFinite(effectiveSmartTrainingGate?.limit)) {
+    if (!firstSmartTrainingCompleted || Number.isFinite(effectiveSmartTrainingGate?.limit)) {
       try {
         localStorage.setItem(SMART_TRAINING_PENDING_KEY, '1');
       } catch {}
