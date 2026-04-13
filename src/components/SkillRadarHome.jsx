@@ -107,7 +107,7 @@ export default function SkillRadarHome({
     : dailySessionsLeft === 0
       ? tt('Your free daily session is spent. Upgrade to keep training today.')
       : tt('Free includes 1 Smart Training a day. Radar free practice is part of Pro.');
-  const pricingButtonLabel = hasPaidAccess ? tt('View plans & billing') : tt('See plans');
+  const pricingButtonLabel = hasPaidAccess ? tt('Manage plan') : tt('Upgrade');
 
   return (
     <div style={{

@@ -5,26 +5,24 @@ function getCopy(uiLanguage) {
   if (uiLanguage === 'spanish') {
     return {
       title: 'Planes',
-      subtitle: 'Empieza gratis, pasa a Pro cuando quieras y deja el plan anual como la opción más fácil de elegir.',
+      subtitle: 'Compara Free, Monthly y Yearly de un vistazo. El anual queda como la opción clara para quien quiere continuidad.',
       current: 'Estado actual',
       signIn: 'Inicia sesión para comprar un plan.',
       close: 'Cerrar',
       choose: 'Elegir plan',
       manage: 'Gestionar suscripción',
       contact: 'Contactar ventas',
-      tabs: {
-        learners: 'Estudiantes',
-        teachers: 'Profesores',
-      },
-      learnersTitle: 'Para estudiantes',
-      learnersBody: 'Entrena a diario, desbloquea el radar y convierte el hábito en progreso real.',
-      teachersTitle: 'Para docentes y centros',
-      teachersBody: 'Clases, seguimiento de alumnos y herramientas docentes sin meter el catálogo enterprise en medio.',
+      comparisonTitle: 'Tres caminos, una comparación clara',
+      comparisonBody: 'La mayoría solo necesita esto: empezar gratis, probar un mes o comprometerse con el anual.',
+      advancedToggleClosed: 'Ver opciones Teacher & Business',
+      advancedToggleOpen: 'Ocultar opciones Teacher & Business',
+      advancedTitle: 'Opciones para docentes y centros',
+      advancedBody: 'Déjalas en segundo plano hasta que realmente las necesites.',
       free: 'Free',
       freeDescription: '1 Smart Training al día. El radar se ve, pero free practice queda bloqueado.',
-      monthly: 'Pro Mensual',
+      monthly: 'Monthly',
       monthlyDescription: 'Acceso completo sin compromiso. Ideal para probar un mes intenso.',
-      yearly: 'Pro Anual',
+      yearly: 'Yearly',
       yearlyDescription: 'Todo Pro, coste mensual mucho más bajo y la opción pensada para la mayoría.',
       teacherMonthly: 'Teacher Mensual',
       teacherYearly: 'Teacher Anual',
@@ -33,34 +31,60 @@ function getCopy(uiLanguage) {
       businessDescription: 'Para academias y empresas que necesitan varios docentes o más volumen.',
       mostPopular: 'Más elegido',
       bestValue: 'Mejor valor',
+      recommended: 'Recomendado',
       keepFree: 'Seguir en Free',
       from: 'desde',
       businessSeatsTail: 'para 250 alumnos activos',
+      features: {
+        free: [
+          '1 Smart Training al día',
+          'Radar visible para ver tus puntos débiles',
+          'Progreso y hábito diario guardados',
+        ],
+        monthly: [
+          'Smart Training ilimitado',
+          'Free practice del radar desbloqueado',
+          'Ideal para un mes intensivo',
+        ],
+        yearly: [
+          'Todo lo de Pro',
+          'Precio mensual mucho más bajo',
+          'La opción más simple para estudiar todo el año',
+        ],
+        teacher: [
+          'Todo Pro incluido',
+          'Panel docente y clases',
+          'Hasta 30 alumnos activos',
+        ],
+        business: [
+          'Para varios docentes o sedes',
+          'Más volumen de alumnos',
+          'Compra y despliegue por contacto',
+        ],
+      },
     };
   }
 
   return {
     title: 'Plans',
-    subtitle: 'Start free, upgrade anytime, and make the annual plan the easy choice for serious learners.',
+    subtitle: 'Compare Free, Monthly, and Yearly at a glance. The annual plan should feel like the obvious choice for committed learners.',
     current: 'Current access',
     signIn: 'Sign in to buy a plan.',
     close: 'Close',
     choose: 'Choose plan',
     manage: 'Manage subscription',
     contact: 'Contact sales',
-    tabs: {
-      learners: 'Learners',
-      teachers: 'Teachers',
-    },
-    learnersTitle: 'For learners',
-    learnersBody: 'Build a daily habit, unlock the radar, and make the annual plan feel like the obvious move.',
-    teachersTitle: 'For teachers and schools',
-    teachersBody: 'Classes, roster visibility, and teaching tools without forcing enterprise complexity into the default view.',
+    comparisonTitle: 'Three plans, one clean comparison',
+    comparisonBody: 'This is what most people need: start free, go monthly, or commit to yearly.',
+    advancedToggleClosed: 'Teacher & Business options',
+    advancedToggleOpen: 'Hide Teacher & Business options',
+    advancedTitle: 'Teacher and business plans',
+    advancedBody: 'Keep these in the background until someone actually needs institutional access.',
     free: 'Free',
     freeDescription: '1 Smart Training a day. The radar stays visible, but free practice is locked.',
-    monthly: 'Pro Monthly',
+    monthly: 'Monthly',
     monthlyDescription: 'Full access with maximum flexibility. Great for a focused month.',
-    yearly: 'Pro Yearly',
+    yearly: 'Yearly',
     yearlyDescription: 'Everything in Pro at a much lower monthly cost. Designed to be the default choice.',
     teacherMonthly: 'Teacher Monthly',
     teacherYearly: 'Teacher Yearly',
@@ -69,49 +93,38 @@ function getCopy(uiLanguage) {
     businessDescription: 'For schools and companies that need multiple teachers or higher seat volumes.',
     mostPopular: 'Most popular',
     bestValue: 'Best value',
+    recommended: 'Recommended',
     keepFree: 'Stay on Free',
     from: 'from',
     businessSeatsTail: 'for 250 active students',
+    features: {
+      free: [
+        '1 Smart Training each day',
+        'See the radar and where you are weakest',
+        'Progress and daily habit tracking included',
+      ],
+      monthly: [
+        'Unlimited Smart Training',
+        'Radar free practice unlocked',
+        'Best for a focused month',
+      ],
+      yearly: [
+        'Everything in Pro',
+        'Much lower monthly cost',
+        'The easiest long-term choice',
+      ],
+      teacher: [
+        'Everything in Pro',
+        'Classes and teacher dashboard',
+        'Up to 30 active students',
+      ],
+      business: [
+        'For multiple teachers or locations',
+        'Higher student volume',
+        'Sales-led setup and purchasing',
+      ],
+    },
   };
-}
-
-function AudienceToggle({ audience, onChange, copy }) {
-  return (
-    <div
-      style={{
-        display: 'inline-flex',
-        padding: 4,
-        borderRadius: 999,
-        background: 'rgba(0,0,0,0.18)',
-        border: '1px solid rgba(212,168,82,0.18)',
-        gap: 4,
-      }}
-    >
-      {['learners', 'teachers'].map((value) => {
-        const active = audience === value;
-        return (
-          <button
-            key={value}
-            onClick={() => onChange(value)}
-            style={{
-              border: 'none',
-              borderRadius: 999,
-              padding: '9px 14px',
-              fontSize: 12,
-              fontWeight: 800,
-              letterSpacing: '0.06em',
-              textTransform: 'uppercase',
-              cursor: 'pointer',
-              color: active ? '#1b120b' : '#d8c199',
-              background: active ? 'linear-gradient(135deg, #f0c45d 0%, #c99134 100%)' : 'transparent',
-            }}
-          >
-            {copy.tabs[value]}
-          </button>
-        );
-      })}
-    </div>
-  );
 }
 
 function PlanCard({
@@ -120,6 +133,7 @@ function PlanCard({
   price,
   cadence,
   meta,
+  features = [],
   accent,
   badge,
   recommended = false,
@@ -192,7 +206,23 @@ function PlanCard({
         )}
       </div>
 
-      <div style={{ flex: 1 }} />
+      <div
+        style={{
+          display: 'grid',
+          gap: 8,
+          padding: '12px 0 2px',
+          borderTop: `1px solid ${recommended ? 'rgba(255,240,200,0.12)' : 'rgba(255,255,255,0.08)'}`,
+        }}
+      >
+        {features.map((feature) => (
+          <div key={feature} style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+            <span style={{ color: recommended ? '#f0c45d' : accent, fontSize: 13, lineHeight: 1.2 }}>✦</span>
+            <span style={{ color: '#ead8b4', fontSize: 13, lineHeight: 1.45 }}>{feature}</span>
+          </div>
+        ))}
+      </div>
+
+      <div style={{ flex: 1, minHeight: 4 }} />
 
       {onPrimary && (
         <button
@@ -231,15 +261,16 @@ export default function PricingModal({
   error = null,
   uiLanguage = 'en',
 }) {
-  const [audience, setAudience] = useState('learners');
+  const [showAdvancedPlans, setShowAdvancedPlans] = useState(false);
 
   useEffect(() => {
-    if (isOpen) setAudience('learners');
+    if (isOpen) setShowAdvancedPlans(false);
   }, [isOpen]);
 
   if (!isOpen) return null;
 
   const copy = getCopy(uiLanguage);
+  const hasPaidPlan = accessLabel && accessLabel !== 'Free';
   const free = DISPLAY_PRICES.free;
   const individualMonthly = DISPLAY_PRICES.pro_individual_monthly;
   const individualYearly = DISPLAY_PRICES.pro_individual_yearly;
@@ -256,6 +287,7 @@ export default function PricingModal({
       price: free.amount,
       cadence: free.cadence,
       meta: `${free.sessions} · ${free.note}`,
+      features: copy.features.free,
       primaryLabel: copy.keepFree,
       onPrimary: onClose,
       muted: true,
@@ -267,6 +299,7 @@ export default function PricingModal({
       price: individualMonthly.amount,
       cadence: individualMonthly.cadence,
       meta: individualMonthly.note,
+      features: copy.features.monthly,
       primaryLabel: busy ? 'Loading…' : copy.choose,
       onPrimary: user && !busy ? () => onCheckout?.({ plan: 'pro_individual', interval: 'monthly' }) : null,
     },
@@ -277,7 +310,8 @@ export default function PricingModal({
       price: individualYearly.amount,
       cadence: individualYearly.cadence,
       meta: `${individualYearly.equivalent} · ${individualYearly.savings}`,
-      badge: copy.mostPopular,
+      features: copy.features.yearly,
+      badge: copy.recommended,
       recommended: true,
       primaryLabel: busy ? 'Loading…' : copy.choose,
       onPrimary: user && !busy ? () => onCheckout?.({ plan: 'pro_individual', interval: 'yearly' }) : null,
@@ -292,6 +326,7 @@ export default function PricingModal({
       price: teacherMonthly.amount,
       cadence: teacherMonthly.cadence,
       meta: teacherMonthly.seats,
+      features: copy.features.teacher,
       primaryLabel: busy ? 'Loading…' : copy.choose,
       onPrimary: user && !busy ? () => onCheckout?.({ plan: 'pro_teacher', interval: 'monthly' }) : null,
     },
@@ -302,6 +337,7 @@ export default function PricingModal({
       price: teacherYearly.amount,
       cadence: teacherYearly.cadence,
       meta: `${teacherYearly.seats} · ${teacherYearly.equivalent} · ${teacherYearly.savings}`,
+      features: copy.features.teacher,
       badge: copy.bestValue,
       recommended: true,
       primaryLabel: busy ? 'Loading…' : copy.choose,
@@ -314,14 +350,11 @@ export default function PricingModal({
       price: business100.amount,
       cadence: business100.cadence,
       meta: `${business100.seats} · ${copy.from} ${business250.amount}${business250.cadence} ${copy.businessSeatsTail}`,
+      features: copy.features.business,
       primaryLabel: copy.contact,
       onPrimary: () => window.open('mailto:hello@alvaroga.com?subject=Hanzi%20Samurai%20Business', '_blank', 'noopener'),
     },
   ];
-
-  const activeTitle = audience === 'learners' ? copy.learnersTitle : copy.teachersTitle;
-  const activeBody = audience === 'learners' ? copy.learnersBody : copy.teachersBody;
-  const activeCards = audience === 'learners' ? learnerCards : teacherCards;
 
   return (
     <div
@@ -374,17 +407,75 @@ export default function PricingModal({
           }}
         >
           <div>
-            <div style={{ color: '#fff1cb', fontSize: 20, fontWeight: 800, marginBottom: 6 }}>{activeTitle}</div>
-            <div style={{ color: '#b99d73', fontSize: 13, lineHeight: 1.55, maxWidth: 520 }}>{activeBody}</div>
+            <div style={{ color: '#fff1cb', fontSize: 22, fontWeight: 800, marginBottom: 6 }}>{copy.comparisonTitle}</div>
+            <div style={{ color: '#b99d73', fontSize: 13, lineHeight: 1.55, maxWidth: 560 }}>{copy.comparisonBody}</div>
           </div>
-          <AudienceToggle audience={audience} onChange={setAudience} copy={copy} />
+          <div
+            style={{
+              alignSelf: 'stretch',
+              minWidth: 210,
+              padding: '14px 16px',
+              borderRadius: 18,
+              border: '1px solid rgba(212,168,82,0.16)',
+              background: 'linear-gradient(180deg, rgba(27,18,11,0.92) 0%, rgba(15,10,6,0.96) 100%)',
+            }}
+          >
+            <div style={{ color: '#f4ddb3', fontSize: 12, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 4 }}>
+              {copy.current}
+            </div>
+            <div style={{ color: '#fff1cb', fontSize: 20, fontWeight: 800, marginBottom: 8 }}>
+              {accessLabel}
+            </div>
+            <div style={{ color: '#a98f69', fontSize: 12, lineHeight: 1.5 }}>
+              {user ? (hasPaidPlan ? copy.manage : copy.comparisonBody) : copy.signIn}
+            </div>
+          </div>
         </div>
 
         <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', alignItems: 'stretch' }}>
-          {activeCards.map((card) => (
+          {learnerCards.map((card) => (
             <PlanCard key={card.title} {...card} />
           ))}
         </div>
+
+        <div style={{ marginTop: 18 }}>
+          <button
+            onClick={() => setShowAdvancedPlans((current) => !current)}
+            style={{
+              width: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 16,
+              padding: '14px 16px',
+              borderRadius: 16,
+              border: '1px solid rgba(212,168,82,0.18)',
+              background: 'rgba(0,0,0,0.18)',
+              color: '#f4ddb3',
+              cursor: 'pointer',
+              fontSize: 13,
+              fontWeight: 800,
+              letterSpacing: '0.03em',
+            }}
+          >
+            <span>{showAdvancedPlans ? copy.advancedToggleOpen : copy.advancedToggleClosed}</span>
+            <span style={{ color: '#caa45b', fontSize: 18, lineHeight: 1 }}>{showAdvancedPlans ? '−' : '+'}</span>
+          </button>
+        </div>
+
+        {showAdvancedPlans && (
+          <div style={{ marginTop: 18 }}>
+            <div style={{ marginBottom: 12 }}>
+              <div style={{ color: '#fff1cb', fontSize: 20, fontWeight: 800, marginBottom: 6 }}>{copy.advancedTitle}</div>
+              <div style={{ color: '#b99d73', fontSize: 13, lineHeight: 1.55, maxWidth: 560 }}>{copy.advancedBody}</div>
+            </div>
+            <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', alignItems: 'stretch' }}>
+              {teacherCards.map((card) => (
+                <PlanCard key={card.title} {...card} />
+              ))}
+            </div>
+          </div>
+        )}
 
         {user && onManageSubscription && (
           <div style={{ marginTop: 18, display: 'flex', justifyContent: 'flex-end' }}>

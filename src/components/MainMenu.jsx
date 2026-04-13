@@ -1362,7 +1362,7 @@ export default function MainMenu({
                     className="text-[10px] lg:text-xs"
                     style={{ color: '#c8a050', padding: 0, background: 'none', border: 'none' }}
                   >
-                    {hasPaidAccess ? 'Upgrade or switch' : 'See plans'}
+                    {hasPaidAccess ? 'Manage plan' : 'Upgrade'}
                   </button>
                 </div>
                 {user && (
