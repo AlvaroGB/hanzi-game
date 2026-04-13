@@ -39,23 +39,50 @@ const firebaseConfig = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID,
 };
 
-const app = initializeApp(firebaseConfig);
-export const auth = getAuth(app);
-export const db = getFirestore(app);
+const hasFirebaseConfig = Object.values(firebaseConfig).every(Boolean);
+
+let appInstance = null;
+let authInstance = null;
+let dbInstance = null;
+
+if (hasFirebaseConfig) {
+  try {
+    appInstance = initializeApp(firebaseConfig);
+    authInstance = getAuth(appInstance);
+    dbInstance = getFirestore(appInstance);
+  } catch (error) {
+    console.warn('Firebase boot disabled:', error);
+  }
+} else {
+  console.warn('Firebase boot skipped: missing Vite env vars.');
+}
+
+export const isFirebaseEnabled = Boolean(authInstance && dbInstance);
+export const app = appInstance;
+export const auth = authInstance ?? { currentUser: null };
+export const db = dbInstance;
 
 const googleProvider = new GoogleAuthProvider();
 
 // Handle redirect result on page load (mobile auth flow)
 // Must be called early — resolving this unblocks onAuthStateChanged on some browsers
-getRedirectResult(auth).then((result) => {
-  if (result?.user) {
-    console.debug('Redirect sign-in successful:', result.user.displayName);
+if (authInstance) {
+  getRedirectResult(authInstance).then((result) => {
+    if (result?.user) {
+      console.debug('Redirect sign-in successful:', result.user.displayName);
+    }
+  }).catch((err) => {
+    if (err.code !== 'auth/popup-closed-by-user') {
+      console.warn('Redirect auth result error:', err.code, err.message);
+    }
+  });
+}
+
+const requireFirebase = (action = 'use sign-in') => {
+  if (!isFirebaseEnabled) {
+    throw new Error(`Firebase is unavailable, so the app cannot ${action} right now.`);
   }
-}).catch((err) => {
-  if (err.code !== 'auth/popup-closed-by-user') {
-    console.warn('Redirect auth result error:', err.code, err.message);
-  }
-});
+};
 
 // Always try popup first (works on all modern browsers including mobile).
 // Only fall back to redirect if popup is explicitly blocked (e.g. TWA/webview).
@@ -63,51 +90,63 @@ getRedirectResult(auth).then((result) => {
 // gesture call stack.  Wrapping in async/await defers it to a microtask,
 // causing browsers to silently block the popup with no error.
 export const signInWithGoogle = () => {
+  requireFirebase('sign in');
   // In standalone/TWA mode, popups are always blocked — use redirect directly
   const isStandalone = typeof window !== 'undefined' && (
     window.matchMedia('(display-mode: standalone)').matches
     || window.navigator.standalone === true
   );
   if (isStandalone) {
-    return signInWithRedirect(auth, googleProvider);
+    return signInWithRedirect(authInstance, googleProvider);
   }
   // Call synchronously — returns a promise, but the popup opens NOW
-  return signInWithPopup(auth, googleProvider).catch((err) => {
+  return signInWithPopup(authInstance, googleProvider).catch((err) => {
     if (err.code === 'auth/popup-blocked' || err.code === 'auth/cancelled-popup-request') {
       console.warn('Popup blocked, falling back to redirect');
-      return signInWithRedirect(auth, googleProvider);
+      return signInWithRedirect(authInstance, googleProvider);
     }
     throw err;
   });
 };
 
-export const signOutUser = () => signOut(auth);
+export const signOutUser = () => (
+  authInstance ? signOut(authInstance) : Promise.resolve()
+);
 
-export const onAuthChange = (callback) => onAuthStateChanged(auth, callback);
+export const onAuthChange = (callback) => {
+  if (!authInstance) {
+    callback(null);
+    return () => {};
+  }
+  return onAuthStateChanged(authInstance, callback);
+};
 
 export const saveToCloud = (uid, data) =>
-  setDoc(doc(db, 'saves', uid), data);
+  dbInstance ? setDoc(doc(dbInstance, 'saves', uid), data) : Promise.resolve();
 
 export const loadFromCloud = async (uid) => {
-  const snap = await getDoc(doc(db, 'saves', uid));
+  if (!dbInstance) return null;
+  const snap = await getDoc(doc(dbInstance, 'saves', uid));
   return snap.exists() ? snap.data() : null;
 };
 
 export const deleteCloudSave = (uid) =>
-  deleteDoc(doc(db, 'saves', uid));
+  dbInstance ? deleteDoc(doc(dbInstance, 'saves', uid)) : Promise.resolve();
 
 export const submitFeedback = ({ uid, text, appVersion, ...rest }) =>
-  addDoc(collection(db, 'feedback'), {
-    uid: uid ?? null,
-    text,
-    appVersion: appVersion ?? 'unknown',
-    createdAt: serverTimestamp(),
-    ...rest,
-  });
+  dbInstance
+    ? addDoc(collection(dbInstance, 'feedback'), {
+        uid: uid ?? null,
+        text,
+        appVersion: appVersion ?? 'unknown',
+        createdAt: serverTimestamp(),
+        ...rest,
+      })
+    : Promise.reject(new Error('Firebase is unavailable'));
 
 // GDPR: delete all user data (cloud save + auth account)
 export const deleteUserData = async () => {
-  const user = auth.currentUser;
+  const user = authInstance?.currentUser;
   if (!user) throw new Error('Not signed in');
   const token = await user.getIdToken().catch(() => null);
   if (token) {
@@ -119,30 +158,39 @@ export const deleteUserData = async () => {
     }).catch(() => {});
   }
   await deleteCloudSave(user.uid).catch(() => {});
-  await deleteDoc(doc(db, 'users', user.uid)).catch(() => {});
+  if (dbInstance) {
+    await deleteDoc(doc(dbInstance, 'users', user.uid)).catch(() => {});
+  }
   await user.delete();
 };
 
 // ── Institutional: user roles ─────────────────────────────────────────────
 // users/{uid} → { role: 'teacher' | 'student' | null, displayName }
 export const getUserRole = async (uid) => {
-  const snap = await getDoc(doc(db, 'users', uid));
+  if (!dbInstance) return null;
+  const snap = await getDoc(doc(dbInstance, 'users', uid));
   return snap.exists() ? (snap.data().role || null) : null;
 };
 
 export const getUserProfile = async (uid) => {
-  const snap = await getDoc(doc(db, 'users', uid));
+  if (!dbInstance) return null;
+  const snap = await getDoc(doc(dbInstance, 'users', uid));
   return snap.exists() ? snap.data() : null;
 };
 
-export const onUserProfile = (uid, callback) =>
-  onSnapshot(doc(db, 'users', uid), (snap) => {
+export const onUserProfile = (uid, callback) => {
+  if (!dbInstance || !uid) {
+    callback(null);
+    return () => {};
+  }
+  return onSnapshot(doc(dbInstance, 'users', uid), (snap) => {
     callback(snap.exists() ? snap.data() : null);
   });
+};
 
 export const ensureUserProfile = async ({ user, preferredLanguage = 'en' }) => {
-  if (!user?.uid) return null;
-  const ref = doc(db, 'users', user.uid);
+  if (!dbInstance || !user?.uid) return null;
+  const ref = doc(dbInstance, 'users', user.uid);
   const snap = await getDoc(ref);
   const defaults = {
     email: user.email || null,
@@ -179,47 +227,57 @@ export const ensureUserProfile = async ({ user, preferredLanguage = 'en' }) => {
 };
 
 export const updateUserProfilePreferences = (uid, updates = {}) =>
-  setDoc(doc(db, 'users', uid), updates, { merge: true });
+  dbInstance
+    ? setDoc(doc(dbInstance, 'users', uid), updates, { merge: true })
+    : Promise.resolve();
 
 export const touchUserActivity = (uid) =>
-  setDoc(doc(db, 'users', uid), { lastActiveAt: Date.now() }, { merge: true });
+  dbInstance
+    ? setDoc(doc(dbInstance, 'users', uid), { lastActiveAt: Date.now() }, { merge: true })
+    : Promise.resolve();
 
 export const setUserRole = (uid, role, displayName, extra = {}) =>
-  setDoc(doc(db, 'users', uid), { role, ...(displayName ? { displayName } : {}), ...extra }, { merge: true });
+  dbInstance
+    ? setDoc(doc(dbInstance, 'users', uid), { role, ...(displayName ? { displayName } : {}), ...extra }, { merge: true })
+    : Promise.resolve();
 
 export const onDailyUsage = (uid, callback) => {
-  if (!uid) {
+  if (!dbInstance || !uid) {
     callback(0);
     return () => {};
   }
-  const ref = doc(db, 'dailyUsage', getDailyUsageDocId(uid));
+  const ref = doc(dbInstance, 'dailyUsage', getDailyUsageDocId(uid));
   return onSnapshot(ref, (snap) => {
     callback(snap.exists() ? (snap.data().smartTrainingSessionsStarted || 0) : 0);
   });
 };
 
 export const recordSmartTrainingSession = (uid) =>
-  setDoc(doc(db, 'dailyUsage', getDailyUsageDocId(uid)), {
-    uid,
-    dateKey: getDailyUsageDocId(uid).split('_').slice(1).join('_'),
-    smartTrainingSessionsStarted: increment(1),
-    updatedAt: serverTimestamp(),
-  }, { merge: true });
+  dbInstance
+    ? setDoc(doc(dbInstance, 'dailyUsage', getDailyUsageDocId(uid)), {
+        uid,
+        dateKey: getDailyUsageDocId(uid).split('_').slice(1).join('_'),
+        smartTrainingSessionsStarted: increment(1),
+        updatedAt: serverTimestamp(),
+      }, { merge: true })
+    : Promise.resolve();
 
 // ── Institutional: classes ────────────────────────────────────────────────
 // classes/{classId} → { name, joinCode, ownerId, hskLevel, createdAt }
 
 export const getTeacherClasses = async (ownerId) => {
-  const q = query(collection(db, 'classes'), where('ownerId', '==', ownerId));
+  if (!dbInstance) return [];
+  const q = query(collection(dbInstance, 'classes'), where('ownerId', '==', ownerId));
   const snap = await getDocs(q);
   return snap.docs.map(d => ({ id: d.id, ...d.data() }));
 };
 
 export const setClassCurriculum = (classId, curriculum) =>
-  updateDoc(doc(db, 'classes', classId), { curriculum });
+  dbInstance ? updateDoc(doc(dbInstance, 'classes', classId), { curriculum }) : Promise.resolve();
 
 export const getClassByCode = async (code) => {
-  const q = query(collection(db, 'classes'), where('joinCode', '==', code.toUpperCase()));
+  if (!dbInstance) return null;
+  const q = query(collection(dbInstance, 'classes'), where('joinCode', '==', code.toUpperCase()));
   const snap = await getDocs(q);
   if (snap.empty) return null;
   return { id: snap.docs[0].id, ...snap.docs[0].data() };
@@ -228,18 +286,22 @@ export const getClassByCode = async (code) => {
 // ── Institutional: memberships ────────────────────────────────────────────
 // classMemberships/{auto} → { userId, classId, joinedAt }
 export const joinClass = (userId, classId, displayName) =>
-  addDoc(collection(db, 'classMemberships'), {
-    userId, classId, displayName, joinedAt: Date.now(),
-  });
+  dbInstance
+    ? addDoc(collection(dbInstance, 'classMemberships'), {
+        userId, classId, displayName, joinedAt: Date.now(),
+      })
+    : Promise.reject(new Error('Firebase is unavailable'));
 
 export const getClassMemberships = async (classId) => {
-  const q = query(collection(db, 'classMemberships'), where('classId', '==', classId));
+  if (!dbInstance) return [];
+  const q = query(collection(dbInstance, 'classMemberships'), where('classId', '==', classId));
   const snap = await getDocs(q);
   return snap.docs.map(d => d.data());
 };
 
 // ── Institutional: student progress ──────────────────────────────────────
 export const getStudentSave = async (uid) => {
-  const snap = await getDoc(doc(db, 'saves', uid));
+  if (!dbInstance) return null;
+  const snap = await getDoc(doc(dbInstance, 'saves', uid));
   return snap.exists() ? snap.data() : null;
 };

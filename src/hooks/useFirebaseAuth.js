@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
-import { onAuthChange } from '../firebase';
+import { onAuthChange, isFirebaseEnabled } from '../firebase';
 
 export function useFirebaseAuth() {
   const [user, setUser] = useState(null);
-  const [authLoading, setAuthLoading] = useState(true);
+  const [authLoading, setAuthLoading] = useState(isFirebaseEnabled);
 
   useEffect(() => {
     const unsubscribe = onAuthChange((firebaseUser) => {

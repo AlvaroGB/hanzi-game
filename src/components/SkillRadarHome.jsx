@@ -153,10 +153,15 @@ export default function SkillRadarHome({
         const mins = dailyProgress?.minutes || 0;
         const pct = Math.min(mins / GOAL, 1);
         const done = mins >= GOAL;
+        const headline = noWords
+          ? tt('Start with your first 10 words')
+          : done
+            ? tt("Today's goal reached")
+            : tt('Your study awaits');
         return (
           <div style={{ marginBottom: 'clamp(6px, 1.5vw, 24px)', width: 'clamp(180px, 28vw, 280px)', textAlign: 'center' }}>
             <div style={{ fontSize: 'clamp(14px, 1.4vw, 17px)', color: done ? '#8ae38a' : BODY, fontFamily: UI_FONT, fontWeight: 600, letterSpacing: '0.01em', marginBottom: 6 }}>
-              {done ? tt("Today's goal reached") : tt('Your study awaits')}
+              {headline}
             </div>
             <div style={{ height: 3, borderRadius: 99, background: 'rgba(200,160,80,0.1)', overflow: 'hidden' }}>
               <div style={{ height: '100%', width: `${pct * 100}%`, background: done ? '#4ade80' : 'rgba(200,160,80,0.55)', borderRadius: 99, transition: 'width 0.6s ease' }} />
@@ -210,8 +215,8 @@ export default function SkillRadarHome({
                 textAnchor="middle" dominantBaseline="auto"
                 style={{ fontFamily: "'IM Fell English', serif", fontSize: 11, fontWeight: 'bold', fill: 'rgba(245,220,160,0.90)', pointerEvents: 'none' }}
               >
-                <tspan x={CENTER} dy="0">{tt('Discover 10 words')}</tspan>
-                <tspan x={CENTER} dy="17">{tt('to reveal your skill map')}</tspan>
+                <tspan x={CENTER} dy="0">{tt('Study 10 words')}</tspan>
+                <tspan x={CENTER} dy="17">{tt('to unlock your skill map')}</tspan>
               </text>
             </svg>
           ) : (
@@ -408,7 +413,7 @@ export default function SkillRadarHome({
                 <span style={{ fontSize: '1.15em' }}>⚡</span>{' '}
                 Begin Training
                 <div style={{ fontSize: 'clamp(12px, 1.1vw, 14px)', color: BODY, fontWeight: 500, marginTop: 6, fontFamily: UI_FONT, letterSpacing: '0.01em' }}>
-                  Start your first session
+                  {tt('Start with a short guided session')}
                 </div>
               </>
             ) : (
@@ -436,6 +441,21 @@ export default function SkillRadarHome({
               lineHeight: 1.5,
             }}>
               {tt('or tap a skill on the chart to focus there')}
+            </p>
+          )}
+
+          {noWords && (
+            <p style={{
+              fontSize: 'clamp(12px, 1vw, 13px)',
+              color: MUTED,
+              fontFamily: UI_FONT,
+              fontWeight: 500,
+              margin: '0 0 clamp(10px, 1vw, 18px)',
+              textAlign: 'center',
+              lineHeight: 1.5,
+              maxWidth: 280,
+            }}>
+              {tt('You will meet a few core HSK 1 words first, then the rest of the app opens up naturally.')}
             </p>
           )}
 

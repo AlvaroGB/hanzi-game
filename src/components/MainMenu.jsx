@@ -22,6 +22,7 @@ import JoinClass from './JoinClass.jsx';
 import StudentPortal from './StudentPortal.jsx';
 import TranslationEditor from './TranslationEditor.jsx';
 import PricingModal from './PricingModal.jsx';
+import OnboardingFlow from './OnboardingFlow.jsx';
 import { t, UI_LANGUAGE_OPTIONS } from '../utils/i18n.js';
 import {
   MARKETING_CONSENT_STATUSES,
@@ -88,6 +89,13 @@ export default function MainMenu({
   const studiedWords = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
   const [burgerOpen, setBurgerOpen] = useState(false);
   const [showTranslationEditor, setShowTranslationEditor] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState(() => {
+    try {
+      return !localStorage.getItem('hanzi_seen_intro');
+    } catch {
+      return true;
+    }
+  });
 
   // ── Institutional: role + overlay state ──
   // Prefer prop-based role (localStorage-persisted in HanziSamurai) over Firestore lookup
@@ -525,6 +533,19 @@ export default function MainMenu({
   // ── Full-screen institutional routes ──
   const devUser = user?.email === 'alvaro.mieres@gmail.com';
 
+  if (showOnboarding) {
+    return (
+      <OnboardingFlow
+        srsMap={srsMap}
+        uiLanguage={uiLanguage}
+        onComplete={() => {
+          setShowOnboarding(false);
+          try { localStorage.setItem('hanzi_seen_intro', '1'); } catch {}
+        }}
+      />
+    );
+  }
+
   // Student with no class → StudentPortal (first-time enrollment)
   if (userRole === 'student' && !classId) {
     return (
@@ -786,39 +807,41 @@ export default function MainMenu({
             >{hasTeacherAccess ? tt('Teacher Dashboard') : 'Teacher Dashboard · Locked'}</button>
           )}
 
-          <button
-            onClick={() => setShowExternalLinkConfirm(true)}
-            className="transition-all"
-            style={{
-              background: 'linear-gradient(135deg, rgba(224,177,67,0.24) 0%, rgba(172,98,22,0.22) 100%)',
-              border: '1px solid rgba(236,190,82,0.82)',
-              borderRadius: 999,
-              color: '#fff4d6',
-              fontSize: '11px',
-              fontWeight: 700,
-              letterSpacing: '0.08em',
-              cursor: 'pointer',
-              padding: '7px 16px',
-              fontFamily: "'Cinzel', serif",
-              display: 'flex', alignItems: 'center', gap: 6,
-              boxShadow: '0 0 22px rgba(224,177,67,0.16), inset 0 1px 0 rgba(255,244,214,0.12)',
-              transition: 'transform 0.15s, border-color 0.15s, background 0.15s, color 0.15s, box-shadow 0.15s',
-            }}
-            onPointerEnter={e => {
-              e.currentTarget.style.borderColor = 'rgba(245,206,102,0.96)';
-              e.currentTarget.style.background = 'linear-gradient(135deg, rgba(224,177,67,0.34) 0%, rgba(172,98,22,0.30) 100%)';
-              e.currentTarget.style.color = '#fff';
-              e.currentTarget.style.transform = 'translateY(-1px)';
-              e.currentTarget.style.boxShadow = '0 0 28px rgba(224,177,67,0.24), inset 0 1px 0 rgba(255,244,214,0.16)';
-            }}
-            onPointerLeave={e => {
-              e.currentTarget.style.borderColor = 'rgba(236,190,82,0.82)';
-              e.currentTarget.style.background = 'linear-gradient(135deg, rgba(224,177,67,0.24) 0%, rgba(172,98,22,0.22) 100%)';
-              e.currentTarget.style.color = '#fff4d6';
-              e.currentTarget.style.transform = 'translateY(0)';
-              e.currentTarget.style.boxShadow = '0 0 22px rgba(224,177,67,0.16), inset 0 1px 0 rgba(255,244,214,0.12)';
-            }}
-          ><span style={{ fontSize: '13px' }}>☕</span> {tt('Support the Developer')}</button>
+          {studiedWords >= 10 && (
+            <button
+              onClick={() => setShowExternalLinkConfirm(true)}
+              className="transition-all"
+              style={{
+                background: 'rgba(224,177,67,0.10)',
+                border: '1px solid rgba(236,190,82,0.45)',
+                borderRadius: 999,
+                color: 'rgba(255,244,214,0.82)',
+                fontSize: '10px',
+                fontWeight: 600,
+                letterSpacing: '0.06em',
+                cursor: 'pointer',
+                padding: '5px 12px',
+                fontFamily: "'Cinzel', serif",
+                display: 'flex', alignItems: 'center', gap: 6,
+                boxShadow: '0 0 12px rgba(224,177,67,0.10)',
+                transition: 'transform 0.15s, border-color 0.15s, background 0.15s, color 0.15s, box-shadow 0.15s',
+              }}
+              onPointerEnter={e => {
+                e.currentTarget.style.borderColor = 'rgba(245,206,102,0.70)';
+                e.currentTarget.style.background = 'rgba(224,177,67,0.16)';
+                e.currentTarget.style.color = '#fff';
+                e.currentTarget.style.transform = 'translateY(-1px)';
+                e.currentTarget.style.boxShadow = '0 0 18px rgba(224,177,67,0.16)';
+              }}
+              onPointerLeave={e => {
+                e.currentTarget.style.borderColor = 'rgba(236,190,82,0.45)';
+                e.currentTarget.style.background = 'rgba(224,177,67,0.10)';
+                e.currentTarget.style.color = 'rgba(255,244,214,0.82)';
+                e.currentTarget.style.transform = 'translateY(0)';
+                e.currentTarget.style.boxShadow = '0 0 12px rgba(224,177,67,0.10)';
+              }}
+            ><span style={{ fontSize: '13px' }}>☕</span> {tt('Support the Developer')}</button>
+          )}
 
           <p
             style={{ fontSize: '8px', color: 'rgba(180,145,80,0.65)', letterSpacing: '0.1em', margin: 0, userSelect: 'none', WebkitUserSelect: 'none' }}

@@ -29,7 +29,7 @@ function pickDecorativeBgChar(hanzi) {
   return pool.length > 0 ? pool[0] : _SESSION_BG_CHAR;
 }
 
-import { signInWithGoogle, signOutUser, deleteUserData, submitFeedback } from './firebase';
+import { signInWithGoogle, signOutUser, deleteUserData, submitFeedback, isFirebaseEnabled } from './firebase';
 import { useFirebaseAuth } from './hooks/useFirebaseAuth';
 import { useAccessState } from './hooks/useAccessState';
 import { useCloudSync } from './hooks/useCloudSync';
@@ -1318,48 +1318,77 @@ export default function HanziSamurai() {
     );
   }
 
+  const enterGuestMode = () => {
+    setIsGuest(true);
+    hasLoadedSave.current = true;
+    setActiveSaveScope({});
+    applyLoadedSave(loadGame({ key: getGuestSaveKey() }));
+  };
+
+  const handleGoogleSignIn = () => {
+    if (!isFirebaseEnabled) return;
+    signInWithGoogle().then((result) => {
+      // Popup flow returns UserCredential; redirect flow returns undefined (handled on reload)
+      if (result?.user) console.debug('Popup sign-in OK:', result.user.displayName);
+    }).catch(e => {
+      console.error('Sign-in failed:', e.code, e.message);
+      if (e.code === 'auth/unauthorized-domain') {
+        alert(`This domain is not authorized for sign-in.\n\nDomain: ${window.location.hostname}\n\nAdd it to Firebase Console → Authentication → Settings → Authorized domains.`);
+      } else if (e.code === 'auth/popup-blocked' || e.code === 'auth/cancelled-popup-request') {
+        // Already falls back to redirect in firebase.js
+      } else if (e.code !== 'auth/popup-closed-by-user') {
+        alert(`Sign-in failed: ${e.message}`);
+      }
+    });
+  };
+
   // Login gate — require Google sign-in (guests bypass)
   if (!user && !isGuest) {
     return (
-      <div className="w-screen h-[100dvh] bg-slate-900 flex flex-col items-center justify-center gap-6" style={{ padding: 'calc(32px + env(safe-area-inset-top, 0px)) calc(32px + env(safe-area-inset-right, 0px)) calc(32px + env(safe-area-inset-bottom, 0px)) calc(32px + env(safe-area-inset-left, 0px))' }}>
-        <div className="text-center">
+      <div className="w-screen h-[100dvh] bg-slate-900 flex flex-col items-center justify-center gap-8" style={{ padding: 'calc(28px + env(safe-area-inset-top, 0px)) calc(24px + env(safe-area-inset-right, 0px)) calc(28px + env(safe-area-inset-bottom, 0px)) calc(24px + env(safe-area-inset-left, 0px))' }}>
+        <div className="text-center max-w-md">
           <h1 className="text-4xl md:text-5xl lg:text-7xl xl:text-8xl font-bold text-amber-400 mb-2" style={{ textShadow: '0 0 30px rgba(255,200,0,0.5)' }}>汉字侠</h1>
           <p className="text-amber-200 text-lg lg:text-2xl xl:text-3xl">Hanzi Samurai</p>
           <p className="text-stone-500 text-sm lg:text-base mt-1">HSK 1–3 and Beyond • <SlotCounter target={ALL_VOCAB.length} duration={1400} /> {t(uiLanguage, 'Meanings')}</p>
+          <p className="text-stone-300 text-sm lg:text-base mt-5 leading-relaxed">
+            {t(uiLanguage, 'Start in under a minute. You can begin as a guest now and sign in later when you want sync.')}
+          </p>
         </div>
-        <button
-          onClick={() => {
-            signInWithGoogle().then((result) => {
-              // Popup flow returns UserCredential; redirect flow returns undefined (handled on reload)
-              if (result?.user) console.debug('Popup sign-in OK:', result.user.displayName);
-            }).catch(e => {
-              console.error('Sign-in failed:', e.code, e.message);
-              if (e.code === 'auth/unauthorized-domain') {
-                alert(`This domain is not authorized for sign-in.\n\nDomain: ${window.location.hostname}\n\nAdd it to Firebase Console → Authentication → Settings → Authorized domains.`);
-              } else if (e.code === 'auth/popup-blocked' || e.code === 'auth/cancelled-popup-request') {
-                // Already falls back to redirect in firebase.js
-              } else if (e.code !== 'auth/popup-closed-by-user') {
-                alert(`Sign-in failed: ${e.message}`);
-              }
-            });
-          }}
-          className="flex items-center gap-3 px-6 py-3 bg-white text-slate-800 font-bold rounded-lg hover:bg-stone-100 transition-all text-base shadow-lg"
-        >
-          <svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
-          {t(uiLanguage, 'Sign in with Google')}
-        </button>
-        <p className="text-stone-600 text-xs mt-2">{t(uiLanguage, 'Progress syncs across all your devices')}</p>
-        <button
-          onClick={() => {
-            setIsGuest(true);
-            hasLoadedSave.current = true;
-            setActiveSaveScope({});
-            applyLoadedSave(loadGame({ key: getGuestSaveKey() }));
-          }}
-          className="text-stone-500 hover:text-stone-300 text-sm underline transition-colors mt-2"
-        >
-          {t(uiLanguage, 'Continue as Guest')}
-        </button>
+        <div className="w-full max-w-md grid gap-3">
+          <button
+            onClick={enterGuestMode}
+            className="w-full text-left px-5 py-4 rounded-2xl transition-all"
+            style={{
+              background: 'linear-gradient(135deg, rgba(200,160,80,0.22) 0%, rgba(120,72,14,0.28) 100%)',
+              border: '1px solid rgba(236,190,82,0.55)',
+              boxShadow: '0 10px 30px rgba(0,0,0,0.28)',
+            }}
+          >
+            <div className="text-amber-100 font-bold text-base">{t(uiLanguage, 'Start as Guest')}</div>
+            <div className="text-stone-300 text-sm mt-1">{t(uiLanguage, 'Saved on this device. Best for trying the app right away.')}</div>
+          </button>
+          <button
+            onClick={handleGoogleSignIn}
+            disabled={!isFirebaseEnabled}
+            className="w-full text-left px-5 py-4 rounded-2xl transition-all disabled:cursor-not-allowed"
+            style={{
+              background: isFirebaseEnabled ? 'rgba(255,255,255,0.96)' : 'rgba(255,255,255,0.12)',
+              border: `1px solid ${isFirebaseEnabled ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.18)'}`,
+              boxShadow: isFirebaseEnabled ? '0 10px 30px rgba(0,0,0,0.22)' : 'none',
+              opacity: isFirebaseEnabled ? 1 : 0.65,
+            }}
+          >
+            <div className="flex items-center gap-3 text-slate-800 font-bold text-base">
+              <svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+              {t(uiLanguage, 'Sign in with Google')}
+            </div>
+            <div className="text-slate-500 text-sm mt-1">
+              {isFirebaseEnabled
+                ? t(uiLanguage, 'Sync across your devices and keep a cloud backup.')
+                : t(uiLanguage, 'Sign-in is unavailable right now, but guest mode still works.')}
+            </div>
+          </button>
+        </div>
       </div>
     );
   }
@@ -2291,9 +2320,47 @@ export default function HanziSamurai() {
             ) : (
             /* ===== WORDS TAB ===== */
             filtered.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-full text-stone-500">
-                <p className="text-sm">{searchLower ? t(uiLanguage, 'No words match your search') : t(uiLanguage, 'Study to unlock new words')}</p>
-              </div>
+              searchLower ? (
+                <div className="flex flex-col items-center justify-center h-full text-stone-500">
+                  <p className="text-sm">{t(uiLanguage, 'No words match your search')}</p>
+                </div>
+              ) : (
+                <div className="max-w-md mx-auto flex flex-col items-center justify-center text-center py-8 px-4">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-semibold tracking-[0.18em] uppercase mb-4" style={{ color: '#f5d28a', background: 'rgba(200,160,80,0.10)', border: '1px solid rgba(200,160,80,0.22)' }}>
+                    <span>🔒</span>
+                    {t(uiLanguage, 'Locked for now')}
+                  </div>
+                  <h3 className="text-xl md:text-2xl font-bold text-stone-200 mb-2">{t(uiLanguage, 'Your first session unlocks the map')}</h3>
+                  <p className="text-sm md:text-base text-stone-400 leading-relaxed max-w-sm">
+                    {t(uiLanguage, 'You will learn a few core HSK 1 words first. After that, this library starts filling in with your progress.')}
+                  </p>
+                  <div className="grid grid-cols-3 gap-2 w-full mt-6">
+                    {ALL_VOCAB.filter(v => v.hsk === 1).slice(0, 3).map(v => (
+                      <div
+                        key={v.id}
+                        className="rounded-xl border px-2 py-3"
+                        style={{ background: 'rgba(28,22,17,0.92)', borderColor: 'rgba(200,160,80,0.18)' }}
+                      >
+                        <div className="text-[28px] md:text-[32px] font-bold text-stone-200" style={{ fontFamily: "'Noto Serif SC', serif" }}>{v.hanzi}</div>
+                        <div className="text-[11px] md:text-xs text-amber-300 mt-1 truncate">{v.pinyin}</div>
+                        <div className="text-[11px] md:text-xs text-stone-500 mt-1 truncate">{getTranslation(v, uiLanguage)}</div>
+                      </div>
+                    ))}
+                  </div>
+                  <button
+                    onClick={() => setGameState('menu')}
+                    className="mt-6 px-5 py-3 rounded-xl font-semibold transition-all hover:brightness-110 active:scale-95"
+                    style={{
+                      background: 'linear-gradient(135deg, rgba(200,160,80,0.22) 0%, rgba(120,72,14,0.28) 100%)',
+                      border: '1px solid rgba(236,190,82,0.45)',
+                      color: '#f5e8cc',
+                    }}
+                  >
+                    {t(uiLanguage, 'Go start your first session')}
+                  </button>
+                  <p className="text-xs text-stone-500 mt-3">{t(uiLanguage, 'Come back here once you have met a few words.')}</p>
+                </div>
+              )
             ) : (
               <>
                 {levels.map(lvl => {
@@ -3402,7 +3469,11 @@ export default function HanziSamurai() {
           >
             <style>{`@keyframes vocabTipFadeOut { 0% { opacity: 0; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }`}</style>
             <div style={{ background: 'rgba(30,20,12,0.92)', border: '1px solid rgba(200,160,80,0.3)', borderRadius: '10px', padding: '8px 14px', backdropFilter: 'blur(8px)', boxShadow: '0 4px 20px rgba(0,0,0,0.5)', whiteSpace: 'nowrap' }}>
-              <p style={{ color: '#d4c4a0', fontSize: '12px', letterSpacing: '0.02em' }}>Hold any word to see your mastery</p>
+              <p style={{ color: '#d4c4a0', fontSize: '12px', letterSpacing: '0.02em' }}>
+                {Object.keys(srsMap).length > 0
+                  ? t(uiLanguage, 'Hold any word to see your mastery')
+                  : t(uiLanguage, 'Your mastery appears here after your first unlocked words')}
+              </p>
             </div>
           </div>
         )}
@@ -6384,9 +6455,16 @@ export default function HanziSamurai() {
                     <p style={{ fontSize: 'clamp(10px, 2.2vw, 12px)', color: 'rgba(160,140,120,0.65)', marginTop: '1px' }}>{getSentenceTranslation(nwExample, uiLanguage, nw)}</p>
                   </div>
                 )}
-                {/* Tap hint */}
-                <p style={{ fontFamily: "'Cinzel', serif", fontSize: 'clamp(9px, 1.5vw, 11px)', color: 'rgba(125,211,252,0.38)', letterSpacing: '0.25em', marginTop: '4px' }}>
-                  {nw._introOnly ? t(uiLanguage, 'Tap to continue') : t(uiLanguage, 'Tap to study')}
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); dismissStudyNewWordIntro(); }}
+                  className="mt-2 px-5 py-2.5 rounded-full text-sm font-semibold transition-all hover:brightness-110 active:scale-95"
+                  style={{ color: '#dff2ff', background: 'rgba(125,211,252,0.12)', border: '1px solid rgba(125,211,252,0.28)' }}
+                >
+                  {nw._introOnly ? t(uiLanguage, 'Continue to the card') : t(uiLanguage, 'Start this card')}
+                </button>
+                <p style={{ fontFamily: "'Cinzel', serif", fontSize: 'clamp(9px, 1.5vw, 11px)', color: 'rgba(125,211,252,0.38)', letterSpacing: '0.18em', marginTop: '4px' }}>
+                  {t(uiLanguage, 'You can also tap anywhere')}
                 </p>
               </div>
             </div>
@@ -6480,6 +6558,17 @@ export default function HanziSamurai() {
 
         {/* Card area */}
         <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
+          {studyIndex === 0 && ratingCountRef.current === 0 && !studyFlipped && (
+            <div className="w-full max-w-sm md:max-w-lg mb-3 px-4 py-3 rounded-2xl text-center"
+              style={{ background: 'rgba(25,20,14,0.92)', border: '1px solid rgba(200,160,80,0.22)', boxShadow: '0 10px 24px rgba(0,0,0,0.2)' }}>
+              <p className="text-xs md:text-sm font-semibold tracking-[0.18em] uppercase" style={{ color: '#f5d28a', fontFamily: "'Cinzel', serif" }}>
+                {t(uiLanguage, 'First card')}
+              </p>
+              <p className="text-sm md:text-base mt-2 leading-relaxed" style={{ color: '#d8c6a6' }}>
+                {t(uiLanguage, 'Read the prompt, then reveal the answer when you are ready.')}
+              </p>
+            </div>
+          )}
           <div
             className="study-card w-full cursor-pointer select-none"
             style={{ height: cardHeight, opacity: (studyTransitioning || studyDrillIntro || studySessionPlan || studyNewWordIntro) ? 0 : 1, transition: 'opacity 0.2s ease-out' }}
@@ -6493,7 +6582,14 @@ export default function HanziSamurai() {
                   {/* Front */}
                   <div className="study-card-front" style={_cardStyle}>
                     {frontContent}
-                    {!studyFlipped && <p className="absolute bottom-4 text-stone-600 tracking-widest uppercase" style={{ fontFamily: "'Cinzel', serif", fontSize: '10px', letterSpacing: '0.18em' }}>{t(uiLanguage, 'Tap or Press Space')}</p>}
+                    {!studyFlipped && (
+                      <p
+                        className="absolute bottom-4 px-3 text-center tracking-widest uppercase"
+                        style={{ fontFamily: "'Cinzel', serif", fontSize: '10px', letterSpacing: '0.12em', color: 'rgba(214,193,162,0.72)' }}
+                      >
+                        {isMobile ? t(uiLanguage, 'Tap the card to reveal') : t(uiLanguage, 'Click the card or press Space to reveal')}
+                      </p>
+                    )}
                   </div>
                   {/* Back */}
                   <div className="study-card-back" style={_cardStyle}>
@@ -6504,9 +6600,30 @@ export default function HanziSamurai() {
             })()}
           </div>
 
+          {!studyFlipped && !studyTransitioning && (
+            <button
+              type="button"
+              onClick={() => { setStudyResponseMs(studyCardStartRef.current > 0 ? Date.now() - studyCardStartRef.current : null); setStudyFlipped(true); }}
+              className="mt-3 px-5 py-2.5 rounded-full text-sm font-semibold transition-all hover:brightness-110 active:scale-95"
+              style={{ color: '#f5e8cc', background: 'rgba(200,160,80,0.14)', border: '1px solid rgba(200,160,80,0.30)' }}
+            >
+              {t(uiLanguage, 'Reveal answer')}
+            </button>
+          )}
 
           {/* Rating buttons — only visible after flip */}
           <div className="w-full mt-2 md:mt-3 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto">
+            {studyIndex === 0 && ratingCountRef.current === 0 && studyFlipped && !studyTransitioning && (
+              <div className="mb-3 px-4 py-3 rounded-2xl"
+                style={{ background: 'rgba(25,20,14,0.92)', border: '1px solid rgba(200,160,80,0.20)' }}>
+                <p className="text-xs md:text-sm font-semibold tracking-[0.18em] uppercase text-center" style={{ color: '#f5d28a', fontFamily: "'Cinzel', serif" }}>
+                  {t(uiLanguage, 'How to rate')}
+                </p>
+                <p className="text-xs md:text-sm mt-2 text-center leading-relaxed" style={{ color: '#d8c6a6' }}>
+                  {t(uiLanguage, 'Forgot means you missed it. Barely means you needed help. Got it means you knew it. Obvious means it felt instant.')}
+                </p>
+              </div>
+            )}
             <RatingButtons options={studyRatingOptions} onRate={handleStudyRate} visible={studyFlipped && !studyTransitioning} />
           </div>
         </div>
