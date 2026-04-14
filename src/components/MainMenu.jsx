@@ -30,9 +30,12 @@ import {
   ACCESS_PLANS,
   ACCESS_STATUSES,
   ACCESS_TIERS,
+  getSupportedAccessTiersForRole,
+  getSupportedGrantSourcesForTier,
   MARKETING_CONSENT_STATUSES,
   buildFreeAccessProfile,
   getGuestDailyUsageKey,
+  normalizeAccessAssignment,
   resolveAccessCapabilities,
 } from '../utils/access.js';
 
@@ -184,6 +187,14 @@ export default function MainMenu({
   const marketingStatus = accessProfile?.marketingConsent?.status || MARKETING_CONSENT_STATUSES.UNKNOWN;
   const canOpenTeacherDashboard = effectiveAccessCapabilities.canOpenTeacherDashboard;
   const showDebugMenu = import.meta.env.DEV || canEditCopy;
+  const supportedAdminTiers = useMemo(
+    () => getSupportedAccessTiersForRole(adminRole === 'customer' ? null : adminRole),
+    [adminRole]
+  );
+  const supportedAdminGrants = useMemo(
+    () => getSupportedGrantSourcesForTier(adminAccessTier),
+    [adminAccessTier]
+  );
 
   const resetAccessAdmin = () => {
     setAdminLookupEmail('');
@@ -213,10 +224,15 @@ export default function MainMenu({
         email: normalizedEmail,
       });
       const target = result.target || null;
+      const normalizedAssignment = normalizeAccessAssignment({
+        role: target?.role || null,
+        accessTier: target?.accessTier || ACCESS_TIERS.INDIVIDUAL,
+        grantSource: target?.grantSource || ACCESS_GRANT_SOURCES.GIFT,
+      });
       setAdminTarget(target);
       setAdminRole(target?.role || 'customer');
-      setAdminAccessTier(target?.accessTier || ACCESS_TIERS.INDIVIDUAL);
-      setAdminGrantSource(target?.grantSource || ACCESS_GRANT_SOURCES.GIFT);
+      setAdminAccessTier(normalizedAssignment.accessTier);
+      setAdminGrantSource(normalizedAssignment.grantSource);
       setAdminNotice(target ? 'User loaded.' : null);
     } catch (error) {
       setAdminTarget(null);
@@ -238,18 +254,28 @@ export default function MainMenu({
     setAdminNotice(null);
 
     try {
+      const normalizedAssignment = normalizeAccessAssignment({
+        role: adminRole === 'customer' ? null : adminRole,
+        accessTier: adminAccessTier,
+        grantSource: adminGrantSource,
+      });
       const result = await postApi('/api/admin/access', {
         action: 'assign',
         email: targetEmail,
         role: adminRole,
-        accessTier: adminAccessTier,
-        grantSource: adminGrantSource,
+        accessTier: normalizedAssignment.accessTier,
+        grantSource: normalizedAssignment.grantSource,
       });
       const target = result.target || null;
+      const returnedAssignment = normalizeAccessAssignment({
+        role: target?.role || null,
+        accessTier: target?.accessTier || normalizedAssignment.accessTier,
+        grantSource: target?.grantSource || normalizedAssignment.grantSource,
+      });
       setAdminTarget(target);
       setAdminRole(target?.role || 'customer');
-      setAdminAccessTier(target?.accessTier || ACCESS_TIERS.INDIVIDUAL);
-      setAdminGrantSource(target?.grantSource || ACCESS_GRANT_SOURCES.GIFT);
+      setAdminAccessTier(returnedAssignment.accessTier);
+      setAdminGrantSource(returnedAssignment.grantSource);
       setAdminNotice(result.pending
         ? 'License saved for that email. It will apply on first login.'
         : 'Access updated successfully.');
@@ -259,6 +285,22 @@ export default function MainMenu({
       setAdminBusy(false);
     }
   };
+
+  useEffect(() => {
+    const normalizedRole = adminRole === 'customer' ? null : adminRole;
+    const normalizedAssignment = normalizeAccessAssignment({
+      role: normalizedRole,
+      accessTier: adminAccessTier,
+      grantSource: adminGrantSource,
+    });
+    if (
+      normalizedAssignment.accessTier !== adminAccessTier
+      || normalizedAssignment.grantSource !== adminGrantSource
+    ) {
+      setAdminAccessTier(normalizedAssignment.accessTier);
+      setAdminGrantSource(normalizedAssignment.grantSource);
+    }
+  }, [adminAccessTier, adminGrantSource, adminRole]);
 
   useEffect(() => {
     if (userRoleProp !== undefined) return; // prop takes priority — skip Firestore lookup
@@ -1909,10 +1951,18 @@ export default function MainMenu({
                     className="w-full rounded-lg px-3 py-2 text-sm"
                     style={{ background: '#0f0a06', color: '#d4c4a0', border: '1px solid #3a2a1a', outline: 'none' }}
                   >
-                    <option value={ACCESS_TIERS.FREE}>Free</option>
-                    <option value={ACCESS_TIERS.INDIVIDUAL}>Individual</option>
-                    <option value={ACCESS_TIERS.TEACHER}>Teacher</option>
-                    <option value={ACCESS_TIERS.BUSINESS}>Business</option>
+                    {supportedAdminTiers.includes(ACCESS_TIERS.FREE) && (
+                      <option value={ACCESS_TIERS.FREE}>Free</option>
+                    )}
+                    {supportedAdminTiers.includes(ACCESS_TIERS.INDIVIDUAL) && (
+                      <option value={ACCESS_TIERS.INDIVIDUAL}>Individual</option>
+                    )}
+                    {supportedAdminTiers.includes(ACCESS_TIERS.TEACHER) && (
+                      <option value={ACCESS_TIERS.TEACHER}>Teacher</option>
+                    )}
+                    {supportedAdminTiers.includes(ACCESS_TIERS.BUSINESS) && (
+                      <option value={ACCESS_TIERS.BUSINESS}>Business</option>
+                    )}
                   </select>
                 </div>
                 <div>
@@ -1923,12 +1973,22 @@ export default function MainMenu({
                     className="w-full rounded-lg px-3 py-2 text-sm"
                     style={{ background: '#0f0a06', color: '#d4c4a0', border: '1px solid #3a2a1a', outline: 'none' }}
                   >
-                    <option value={ACCESS_GRANT_SOURCES.FREE}>Free</option>
-                    <option value={ACCESS_GRANT_SOURCES.GIFT}>Gift</option>
-                    <option value={ACCESS_GRANT_SOURCES.BILLING}>Billing</option>
+                    {supportedAdminGrants.includes(ACCESS_GRANT_SOURCES.FREE) && (
+                      <option value={ACCESS_GRANT_SOURCES.FREE}>Free</option>
+                    )}
+                    {supportedAdminGrants.includes(ACCESS_GRANT_SOURCES.GIFT) && (
+                      <option value={ACCESS_GRANT_SOURCES.GIFT}>Gift</option>
+                    )}
+                    {supportedAdminGrants.includes(ACCESS_GRANT_SOURCES.BILLING) && (
+                      <option value={ACCESS_GRANT_SOURCES.BILLING}>Billing</option>
+                    )}
                   </select>
                 </div>
               </div>
+
+              <p className="text-[11px]" style={{ color: '#8a7a6a', margin: 0 }}>
+                Free users stay `free + free`. Gift and billing apply only to paid tiers, and Business is billing-only.
+              </p>
 
               {adminError && (
                 <p className="text-xs" style={{ color: '#f87171', margin: 0 }}>{adminError}</p>

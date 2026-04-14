@@ -3,6 +3,8 @@ import {
   ACCESS_GRANT_SOURCES,
   ACCESS_STATUSES,
   ACCESS_TIERS,
+  isSupportedAccessAssignment,
+  normalizeAccessAssignment,
   normalizeAccessProfile,
 } from '../../src/utils/access.js';
 import { requireUser } from '../_lib/auth.js';
@@ -156,6 +158,19 @@ export default async function handler(req, res) {
       if (!ALLOWED_GRANT_VALUES.has(requestedGrantSource)) {
         return sendJson(res, 400, { error: 'Unsupported grant source' });
       }
+      if (!isSupportedAccessAssignment({
+        role: requestedRole,
+        accessTier: requestedTier,
+        grantSource: requestedGrantSource,
+      })) {
+        return sendJson(res, 400, { error: 'Unsupported role, tier, and grant combination' });
+      }
+
+      const normalizedAssignment = normalizeAccessAssignment({
+        role: requestedRole,
+        accessTier: requestedTier,
+        grantSource: requestedGrantSource,
+      });
 
       const { userRecord: targetRecord, ref } = await lookupTargetByEmail(body.email);
       const assignedBy = userRecord.email || userRecord.uid;
@@ -163,9 +178,9 @@ export default async function handler(req, res) {
       if (!targetRecord || !ref) {
         const { grant } = await upsertPendingAccessGrant({
           email: body.email,
-          role: requestedRole,
-          accessTier: requestedTier,
-          grantSource: requestedGrantSource,
+          role: normalizedAssignment.role,
+          accessTier: normalizedAssignment.accessTier,
+          grantSource: normalizedAssignment.grantSource,
           assignedBy,
         });
         return sendJson(res, 200, {
@@ -180,9 +195,9 @@ export default async function handler(req, res) {
 
       const { grant } = await upsertPendingAccessGrant({
         email: targetRecord.email || body.email,
-        role: requestedRole,
-        accessTier: requestedTier,
-        grantSource: requestedGrantSource,
+        role: normalizedAssignment.role,
+        accessTier: normalizedAssignment.accessTier,
+        grantSource: normalizedAssignment.grantSource,
         assignedBy,
       });
 

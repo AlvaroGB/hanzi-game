@@ -6,6 +6,10 @@ import {
   ACCESS_STATUSES,
   ACCESS_TIERS,
   buildFreeAccessProfile,
+  getSupportedGrantSourcesForTier,
+  getSupportedAccessTiersForRole,
+  isSupportedAccessAssignment,
+  normalizeAccessAssignment,
   normalizeAccessProfile,
   resolveAccessCapabilities,
 } from './access.js';
@@ -81,5 +85,46 @@ describe('resolveAccessCapabilities', () => {
     expect(normalized.accessTier).toBe(ACCESS_TIERS.TEACHER);
     expect(normalized.grantSource).toBe(ACCESS_GRANT_SOURCES.GIFT);
     expect(normalized.accessPlan).toBe(ACCESS_PLANS.PRO_TEACHER);
+  });
+
+  it('limits free tier to free grant only', () => {
+    expect(getSupportedGrantSourcesForTier(ACCESS_TIERS.FREE)).toEqual([ACCESS_GRANT_SOURCES.FREE]);
+    expect(isSupportedAccessAssignment({
+      role: null,
+      accessTier: ACCESS_TIERS.FREE,
+      grantSource: ACCESS_GRANT_SOURCES.GIFT,
+    })).toBe(false);
+
+    expect(normalizeAccessAssignment({
+      role: null,
+      accessTier: ACCESS_TIERS.FREE,
+      grantSource: ACCESS_GRANT_SOURCES.GIFT,
+    })).toMatchObject({
+      accessTier: ACCESS_TIERS.FREE,
+      grantSource: ACCESS_GRANT_SOURCES.FREE,
+    });
+  });
+
+  it('limits business access to teachers with billing grant', () => {
+    expect(getSupportedAccessTiersForRole('customer')).not.toContain(ACCESS_TIERS.BUSINESS);
+    expect(isSupportedAccessAssignment({
+      role: null,
+      accessTier: ACCESS_TIERS.BUSINESS,
+      grantSource: ACCESS_GRANT_SOURCES.BILLING,
+    })).toBe(false);
+    expect(isSupportedAccessAssignment({
+      role: 'teacher',
+      accessTier: ACCESS_TIERS.BUSINESS,
+      grantSource: ACCESS_GRANT_SOURCES.GIFT,
+    })).toBe(false);
+
+    expect(normalizeAccessAssignment({
+      role: 'teacher',
+      accessTier: ACCESS_TIERS.BUSINESS,
+      grantSource: ACCESS_GRANT_SOURCES.GIFT,
+    })).toMatchObject({
+      accessTier: ACCESS_TIERS.BUSINESS,
+      grantSource: ACCESS_GRANT_SOURCES.BILLING,
+    });
   });
 });

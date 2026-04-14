@@ -90,6 +90,68 @@ export const DISPLAY_PRICES = {
   },
 };
 
+export function getSupportedAccessTiersForRole(role = null) {
+  if (role === 'teacher') {
+    return [
+      ACCESS_TIERS.FREE,
+      ACCESS_TIERS.INDIVIDUAL,
+      ACCESS_TIERS.TEACHER,
+      ACCESS_TIERS.BUSINESS,
+    ];
+  }
+  return [
+    ACCESS_TIERS.FREE,
+    ACCESS_TIERS.INDIVIDUAL,
+  ];
+}
+
+export function getSupportedGrantSourcesForTier(accessTier = ACCESS_TIERS.FREE) {
+  if (accessTier === ACCESS_TIERS.FREE) {
+    return [ACCESS_GRANT_SOURCES.FREE];
+  }
+  if (accessTier === ACCESS_TIERS.BUSINESS) {
+    return [ACCESS_GRANT_SOURCES.BILLING];
+  }
+  return [
+    ACCESS_GRANT_SOURCES.GIFT,
+    ACCESS_GRANT_SOURCES.BILLING,
+  ];
+}
+
+export function normalizeAccessAssignment({
+  role = null,
+  accessTier = ACCESS_TIERS.FREE,
+  grantSource = ACCESS_GRANT_SOURCES.FREE,
+} = {}) {
+  const supportedTiers = getSupportedAccessTiersForRole(role);
+  const normalizedTier = supportedTiers.includes(accessTier)
+    ? accessTier
+    : supportedTiers.includes(ACCESS_TIERS.INDIVIDUAL)
+      ? ACCESS_TIERS.INDIVIDUAL
+      : ACCESS_TIERS.FREE;
+  const supportedGrants = getSupportedGrantSourcesForTier(normalizedTier);
+  const normalizedGrant = supportedGrants.includes(grantSource)
+    ? grantSource
+    : supportedGrants[0];
+
+  return {
+    role,
+    accessTier: normalizedTier,
+    grantSource: normalizedGrant,
+  };
+}
+
+export function isSupportedAccessAssignment({
+  role = null,
+  accessTier = ACCESS_TIERS.FREE,
+  grantSource = ACCESS_GRANT_SOURCES.FREE,
+} = {}) {
+  const supportedTiers = getSupportedAccessTiersForRole(role);
+  if (!supportedTiers.includes(accessTier)) return false;
+  const supportedGrants = getSupportedGrantSourcesForTier(accessTier);
+  return supportedGrants.includes(grantSource);
+}
+
 export function getAccessTierFromPlan(accessPlan, role = null) {
   if (accessPlan === ACCESS_PLANS.PRO_INDIVIDUAL) return ACCESS_TIERS.INDIVIDUAL;
   if (accessPlan === ACCESS_PLANS.PRO_TEACHER) return ACCESS_TIERS.TEACHER;
