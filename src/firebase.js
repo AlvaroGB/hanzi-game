@@ -212,17 +212,18 @@ export const ensureUserProfile = async ({ user, preferredLanguage = 'en' }) => {
   if (current.preferredLanguage !== preferredLanguage) updates.preferredLanguage = preferredLanguage;
   if (!current.lastActiveAt) updates.lastActiveAt = Date.now();
   if (!snap.data()?.marketingConsent) updates.marketingConsent = current.marketingConsent;
-  if (!snap.data()?.accessStatus) {
-    updates.accessTier = current.accessTier;
-    updates.grantSource = current.grantSource;
-    updates.accessPlan = current.accessPlan;
-    updates.accessStatus = current.accessStatus;
-    updates.trialStartedAt = current.trialStartedAt;
-    updates.trialEndsAt = current.trialEndsAt;
-    updates.seatLimit = current.seatLimit;
-  }
-  if (!snap.data()?.accessTier) updates.accessTier = current.accessTier;
-  if (!snap.data()?.grantSource) updates.grantSource = current.grantSource;
+  if (snap.data()?.accessTier !== current.accessTier) updates.accessTier = current.accessTier;
+  if (snap.data()?.grantSource !== current.grantSource) updates.grantSource = current.grantSource;
+  if (snap.data()?.accessPlan !== current.accessPlan) updates.accessPlan = current.accessPlan;
+  if (snap.data()?.accessStatus !== current.accessStatus) updates.accessStatus = current.accessStatus;
+  if ((snap.data()?.trialStartedAt || null) !== current.trialStartedAt) updates.trialStartedAt = current.trialStartedAt;
+  if ((snap.data()?.trialEndsAt || null) !== current.trialEndsAt) updates.trialEndsAt = current.trialEndsAt;
+  if ((snap.data()?.billingCustomerId || null) !== current.billingCustomerId) updates.billingCustomerId = current.billingCustomerId;
+  if ((snap.data()?.subscriptionId || null) !== current.subscriptionId) updates.subscriptionId = current.subscriptionId;
+  if ((snap.data()?.subscriptionCurrentPeriodEnd || null) !== (current.subscriptionCurrentPeriodEnd || null)) updates.subscriptionCurrentPeriodEnd = current.subscriptionCurrentPeriodEnd || null;
+  if (Boolean(snap.data()?.subscriptionCancelAtPeriodEnd) !== Boolean(current.subscriptionCancelAtPeriodEnd)) updates.subscriptionCancelAtPeriodEnd = Boolean(current.subscriptionCancelAtPeriodEnd);
+  if ((snap.data()?.organizationId || null) !== current.organizationId) updates.organizationId = current.organizationId;
+  if ((snap.data()?.seatLimit ?? null) !== current.seatLimit) updates.seatLimit = current.seatLimit;
 
   if (Object.keys(updates).length > 0) {
     await setDoc(ref, updates, { merge: true });

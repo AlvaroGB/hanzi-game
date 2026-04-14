@@ -6,6 +6,7 @@ import {
   ACCESS_STATUSES,
   ACCESS_TIERS,
   buildFreeAccessProfile,
+  LAUNCH_GIFT_CUSTOMER_ACCESS,
   getSupportedGrantSourcesForTier,
   getSupportedAccessTiersForRole,
   isSupportedAccessAssignment,
@@ -15,6 +16,17 @@ import {
 } from './access.js';
 
 describe('resolveAccessCapabilities', () => {
+  it('defaults launch customers to gifted paid access', () => {
+    expect(LAUNCH_GIFT_CUSTOMER_ACCESS).toBe(true);
+
+    const profile = buildFreeAccessProfile();
+
+    expect(profile.accessTier).toBe(ACCESS_TIERS.INDIVIDUAL);
+    expect(profile.grantSource).toBe(ACCESS_GRANT_SOURCES.GIFT);
+    expect(profile.accessStatus).toBe(ACCESS_STATUSES.ACTIVE);
+    expect(profile.accessPlan).toBe(ACCESS_PLANS.PRO_INDIVIDUAL);
+  });
+
   it('treats gifted customers as individual paid access with support CTA eligibility', () => {
     const profile = {
       ...buildFreeAccessProfile(),
@@ -37,9 +49,11 @@ describe('resolveAccessCapabilities', () => {
 
   it('treats gifted teachers as teacher access without support CTA', () => {
     const profile = {
-      ...buildFreeAccessProfile(),
+      ...buildFreeAccessProfile({ role: 'teacher' }),
+      accessTier: ACCESS_TIERS.TEACHER,
       accessPlan: ACCESS_PLANS.GIFT,
       accessStatus: ACCESS_STATUSES.ACTIVE,
+      grantSource: ACCESS_GRANT_SOURCES.GIFT,
     };
 
     const capabilities = resolveAccessCapabilities({
@@ -56,20 +70,22 @@ describe('resolveAccessCapabilities', () => {
     expect(capabilities.showSecondaryTeacherDashboard).toBe(false);
   });
 
-  it('treats paid non-gift access as paid without support CTA', () => {
+  it('keeps teacher billing access distinct from gifted customer launch access', () => {
     const profile = {
-      ...buildFreeAccessProfile(),
-      accessPlan: ACCESS_PLANS.PRO_INDIVIDUAL,
+      ...buildFreeAccessProfile({ role: 'teacher' }),
+      accessTier: ACCESS_TIERS.TEACHER,
+      accessPlan: ACCESS_PLANS.PRO_TEACHER,
       accessStatus: ACCESS_STATUSES.ACTIVE,
+      grantSource: ACCESS_GRANT_SOURCES.BILLING,
     };
 
     const capabilities = resolveAccessCapabilities({
       profile,
-      role: 'customer',
+      role: 'teacher',
       studiedWords: 50,
     });
 
-    expect(capabilities.tier).toBe(ACCESS_TIERS.INDIVIDUAL);
+    expect(capabilities.tier).toBe(ACCESS_TIERS.TEACHER);
     expect(capabilities.grantSource).toBe(ACCESS_GRANT_SOURCES.BILLING);
     expect(capabilities.hasPaidAccess).toBe(true);
     expect(capabilities.showSupportDeveloper).toBe(false);
@@ -85,6 +101,20 @@ describe('resolveAccessCapabilities', () => {
     expect(normalized.accessTier).toBe(ACCESS_TIERS.TEACHER);
     expect(normalized.grantSource).toBe(ACCESS_GRANT_SOURCES.GIFT);
     expect(normalized.accessPlan).toBe(ACCESS_PLANS.PRO_TEACHER);
+  });
+
+  it('upgrades legacy free customer records into launch gift access', () => {
+    const normalized = normalizeAccessProfile({
+      accessTier: ACCESS_TIERS.FREE,
+      grantSource: ACCESS_GRANT_SOURCES.FREE,
+      accessPlan: ACCESS_PLANS.FREE,
+      accessStatus: ACCESS_STATUSES.FREE,
+    });
+
+    expect(normalized.accessTier).toBe(ACCESS_TIERS.INDIVIDUAL);
+    expect(normalized.grantSource).toBe(ACCESS_GRANT_SOURCES.GIFT);
+    expect(normalized.accessPlan).toBe(ACCESS_PLANS.PRO_INDIVIDUAL);
+    expect(normalized.accessStatus).toBe(ACCESS_STATUSES.ACTIVE);
   });
 
   it('limits free tier to free grant only', () => {

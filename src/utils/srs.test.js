@@ -5,6 +5,7 @@ import {
   updateSrsSkill,
   selectStudyCardsMulti,
   selectFocusedSession,
+  DISCOVERY_PRIORITY_IDS,
   SKILL_SRS_PARAMS,
   isMultiEntry,
   getSkillCard,
@@ -53,6 +54,59 @@ function makeSrsMap(vocabList, overdueDays = 1) {
     map[v.id] = studiedEntry(overdueDays);
   }
   return map;
+}
+
+function setCoreDueState(entry, { recall = true, reading = true, listening = true } = {}) {
+  const now = Date.now();
+  const setSkill = (skill, due) => {
+    entry[skill].lastSeen = now - 86400000;
+    entry[skill].nextReview = due ? now - 86400000 : now + 5 * 86400000;
+    entry[skill].repetitions = 2;
+    entry[skill].interval = 4;
+  };
+  setSkill('recall', recall);
+  setSkill('reading', reading);
+  setSkill('listening', listening);
+  entry.lastSeen = now - 86400000;
+  return entry;
+}
+
+const DISCOVERY_TYPE_BY_HANZI = {
+  我: 'pronoun',
+  你: 'pronoun',
+  是: 'verb',
+  不: 'adverb',
+  人: 'noun',
+  有: 'verb',
+  这: 'pronoun',
+  那: 'pronoun',
+  好: 'adjective',
+  吃: 'verb',
+  喝: 'verb',
+  看: 'verb',
+  大: 'adjective',
+  小: 'adjective',
+  一: 'number',
+  二: 'number',
+  三: 'number',
+  他: 'pronoun',
+  她: 'pronoun',
+  没: 'adverb',
+  在: 'verb',
+  吗: 'particle',
+  谢谢: 'phrase',
+  再见: 'phrase',
+};
+
+function makeDiscoveryVocab() {
+  return DISCOVERY_PRIORITY_IDS.map((hanzi, index) => ({
+    id: `d${index}`,
+    hanzi,
+    english: `word${index}`,
+    pinyin: `p${index}`,
+    hsk: index < 18 ? 1 : index < 22 ? 2 : 3,
+    type: DISCOVERY_TYPE_BY_HANZI[hanzi] || 'noun',
+  }));
 }
 
 // ---------------------------------------------------------------------------
@@ -293,26 +347,22 @@ describe('getSkillCard', () => {
 // ---------------------------------------------------------------------------
 
 describe('selectStudyCardsMulti', () => {
-  it('seeds a beginner reading batch when no vocab has been studied', () => {
-    const result = selectStudyCardsMulti(makeVocab(5), {}, 5);
+  it('caps the total Smart Train session size to count', () => {
+    const vocabList = makeVocab(20);
+    const result = selectStudyCardsMulti(vocabList, makeSrsMap(vocabList), 20, null, {});
+    expect(result.cards.length).toBeLessThanOrEqual(20);
+  });
+
+  it('cold start introduces exactly 4 curated reading cards', () => {
+    const vocabList = makeDiscoveryVocab();
+    const result = selectStudyCardsMulti(vocabList, {}, 20);
     expect(result.recommendedMode).toBe('reading');
     expect(result.batches).toHaveLength(1);
     expect(result.batches[0].mode).toBe('reading');
-    expect(result.cards).toHaveLength(5);
+    expect(result.cards).toHaveLength(4);
+    expect(result.newWordCount).toBe(4);
+    expect(result.cards.every(card => DISCOVERY_PRIORITY_IDS.includes(card.hanzi))).toBe(true);
     expect(result.cards.every(card => !card._introOnly)).toBe(true);
-  });
-
-  it('total cards ≤ studied words × 3 core drills when no drillData', () => {
-    // Each word can appear in up to 3 core batches (recall, reading, listening)
-    const vocabList = makeVocab(3);
-    const result = selectStudyCardsMulti(vocabList, makeSrsMap(vocabList), 20);
-    expect(result.cards.length).toBeLessThanOrEqual(9); // 3 words × 3 core drills
-  });
-
-  it('count parameter caps each individual batch', () => {
-    const vocabList = makeVocab(20);
-    const result = selectStudyCardsMulti(vocabList, makeSrsMap(vocabList), 5);
-    result.batches.forEach(b => expect(b.cards.length).toBeLessThanOrEqual(5));
   });
 
   it('returns a recommendedMode string', () => {
@@ -321,18 +371,28 @@ describe('selectStudyCardsMulti', () => {
     expect(typeof result.recommendedMode).toBe('string');
   });
 
-  it('unseen vocab is introduced in a dedicated leading reading batch before regular drills', () => {
-    const vocabList = makeVocab(5);
-    const srsMap = makeSrsMap(vocabList.slice(0, 2)); // only w0, w1 studied
-    const result = selectStudyCardsMulti(vocabList, srsMap, 10);
-    expect(result.batches[0].mode).toBe('reading');
-    expect(result.batches[0].skill).toBe('reading');
-    expect(result.batches[0].cards.every(card => !card._introOnly)).toBe(true);
-    const coreNonRecall = (result.batches || [])
-      .filter((b, idx) => idx !== 0)
-      .flatMap(b => b.cards);
-    const unexpected = coreNonRecall.filter(c => !['w0', 'w1'].includes(c.id));
-    expect(unexpected).toHaveLength(0);
+  it('cold start uses discovery variety when the curated pool allows it', () => {
+    const vocabList = makeDiscoveryVocab();
+    const result = selectStudyCardsMulti(vocabList, {}, 20);
+    const selectedTypes = result.cards.map(card => card.type);
+    expect(new Set(selectedTypes).size).toBe(selectedTypes.length);
+  });
+
+  it('foundation sessions place 2 new meanings after a 5-card warm-up block', () => {
+    const vocabList = [
+      ...makeDiscoveryVocab(),
+      ...makeVocab(6, 'studied'),
+    ];
+    const studiedOnly = vocabList.slice(-6);
+    const srsMap = makeSrsMap(studiedOnly);
+    const result = selectStudyCardsMulti(vocabList, srsMap, 20);
+    expect(result.newWordCount).toBe(2);
+    const newIds = new Set(result.batches.flatMap(batch => batch.cards).filter(card => card.id.startsWith('d')).map(card => card.id));
+    expect(result.cards.slice(0, 5).every(card => !newIds.has(card.id))).toBe(true);
+    expect(result.cards.slice(5, 7).every(card => newIds.has(card.id))).toBe(true);
+    const newBatches = result.batches.filter(batch => batch.cards.some(card => newIds.has(card.id)));
+    expect(newBatches).toHaveLength(1);
+    expect(newBatches[0].mode).toBe('reading');
   });
 
   it('overdue cards are prioritised over not-yet-due cards in core drills', () => {
@@ -346,6 +406,60 @@ describe('selectStudyCardsMulti', () => {
     const coreModes = ['activeRecall', 'reading', 'listening'];
     const coreBatches = (result.batches || []).filter(b => coreModes.includes(b.mode));
     coreBatches.forEach(b => b.cards.forEach(c => expect(['w0', 'w1', 'w2']).toContain(c.id)));
+  });
+
+  it('mature sessions add 2 new meanings when due backlog stays under the conservative threshold', () => {
+    const vocabList = [
+      ...makeDiscoveryVocab(),
+      ...makeVocab(20, 'mature'),
+    ];
+    const studiedOnly = vocabList.slice(-20);
+    const srsMap = {};
+    studiedOnly.forEach((vocab, index) => {
+      const entry = studiedEntry();
+      setCoreDueState(entry, {
+        recall: index < 5,
+        reading: index < 5,
+        listening: index < 5,
+      });
+      srsMap[vocab.id] = entry;
+    });
+    const result = selectStudyCardsMulti(vocabList, srsMap, 20);
+    expect(result.newWordCount).toBe(2);
+  });
+
+  it('mature sessions add 0 new meanings when due backlog is heavy', () => {
+    const vocabList = [
+      ...makeDiscoveryVocab(),
+      ...makeVocab(20, 'mature'),
+    ];
+    const studiedOnly = vocabList.slice(-20);
+    const srsMap = makeSrsMap(studiedOnly);
+    const result = selectStudyCardsMulti(vocabList, srsMap, 20);
+    expect(result.newWordCount).toBe(0);
+    expect(result.cards.some(card => card.id.startsWith('d'))).toBe(false);
+  });
+
+  it('automatic discovery never picks HSK 0 extras', () => {
+    const extras = [
+      { id: 'x0', hanzi: '欸', english: 'hey', pinyin: 'ei', hsk: 0, type: 'particle' },
+      { id: 'x1', hanzi: '哇', english: 'wow', pinyin: 'wa', hsk: 0, type: 'particle' },
+    ];
+    const vocabList = [...extras, ...makeDiscoveryVocab()];
+    const result = selectStudyCardsMulti(vocabList, {}, 20);
+    expect(result.cards.every(card => card.hsk !== 0)).toBe(true);
+  });
+
+  it('new meanings stay in input-first reading batches for the first scored encounter', () => {
+    const vocabList = [
+      ...makeDiscoveryVocab(),
+      ...makeVocab(6, 'studied'),
+    ];
+    const srsMap = makeSrsMap(vocabList.slice(-6));
+    const result = selectStudyCardsMulti(vocabList, srsMap, 20);
+    const newCards = result.batches.find(batch => batch.mode === 'reading' && batch.cards.some(card => card.id.startsWith('d')));
+    expect(newCards).toBeDefined();
+    expect(newCards.cards).toHaveLength(2);
   });
 
   // Writing bonus: count=0 keeps coreIds empty so every studied word is a writing candidate.

@@ -350,6 +350,131 @@ const CORE_LISTENING_CAP   = 12;
 const BONUS_PRIMARY_CAP    = 8;
 const BONUS_SECONDARY_CAP  = 6;
 const MIN_BONUS_ELIGIBLE   = 3;
+const DISCOVERY_ALLOWED_HSK_LEVELS = [1, 2, 3];
+const CORE_REVIEW_MODES = ['activeRecall', 'reading', 'listening'];
+const CORE_MODE_META = {
+  activeRecall: { skill: 'recall', mode: 'activeRecall', weight: CORE_RECALL_CAP },
+  reading: { skill: 'reading', mode: 'reading', weight: CORE_READING_CAP },
+  listening: { skill: 'listening', mode: 'listening', weight: CORE_LISTENING_CAP },
+};
+const DISCOVERY_TYPE_PRIORITY = {
+  verb: 0,
+  noun: 1,
+  adjective: 2,
+  pronoun: 3,
+  particle: 4,
+  phrase: 5,
+  number: 6,
+  adverb: 7,
+};
+export const DISCOVERY_PRIORITY_IDS = [
+  '我', '你', '是', '不', '人', '有', '这', '那', '好', '吃', '喝', '看',
+  '大', '小', '一', '二', '三', '他', '她', '没', '在', '吗', '谢谢', '再见',
+];
+
+const getDiscoveryTypeKey = (vocab) => String(vocab?.type || 'unknown').trim().toLowerCase();
+
+const compareDiscoveryFallback = (a, b) => {
+  const hskDelta = (Number(a?.hsk) || 999) - (Number(b?.hsk) || 999);
+  if (hskDelta !== 0) return hskDelta;
+  const aTypeRank = DISCOVERY_TYPE_PRIORITY[getDiscoveryTypeKey(a)] ?? Number.MAX_SAFE_INTEGER;
+  const bTypeRank = DISCOVERY_TYPE_PRIORITY[getDiscoveryTypeKey(b)] ?? Number.MAX_SAFE_INTEGER;
+  if (aTypeRank !== bTypeRank) return aTypeRank - bTypeRank;
+  const lenDelta = (a?.hanzi?.length || 99) - (b?.hanzi?.length || 99);
+  if (lenDelta !== 0) return lenDelta;
+  return String(a?.id || '').localeCompare(String(b?.id || ''));
+};
+
+const getDiscoveryPool = (unseenByHsk, excludedIds = new Set()) => {
+  const pool = [];
+  for (const hsk of DISCOVERY_ALLOWED_HSK_LEVELS) {
+    for (const vocab of unseenByHsk.get(hsk) || []) {
+      if (!excludedIds.has(vocab.id)) pool.push(vocab);
+    }
+  }
+  return pool;
+};
+
+const pickDiscoveryWords = (unseenByHsk, excludedIds = new Set(), limit = 0) => {
+  if (limit <= 0) return [];
+  const pool = getDiscoveryPool(unseenByHsk, excludedIds);
+  if (pool.length === 0) return [];
+
+  const takenPriorityIds = new Set();
+  const priorityCandidates = DISCOVERY_PRIORITY_IDS.map((hanzi) => {
+    const match = pool
+      .filter(vocab => !takenPriorityIds.has(vocab.id) && vocab.hanzi === hanzi)
+      .sort(compareDiscoveryFallback)[0];
+    if (match) takenPriorityIds.add(match.id);
+    return match || null;
+  }).filter(Boolean);
+
+  const fallbackCandidates = pool
+    .filter(vocab => !takenPriorityIds.has(vocab.id))
+    .sort(compareDiscoveryFallback);
+
+  const picks = [];
+  const pickedIds = new Set();
+  const usedTypes = new Set();
+
+  const takeUniqueTypes = (candidates) => {
+    for (const vocab of candidates) {
+      if (pickedIds.has(vocab.id)) continue;
+      const typeKey = getDiscoveryTypeKey(vocab);
+      if (usedTypes.has(typeKey)) continue;
+      picks.push(vocab);
+      pickedIds.add(vocab.id);
+      usedTypes.add(typeKey);
+      if (picks.length >= limit) return true;
+    }
+    return false;
+  };
+
+  const takeAny = (candidates) => {
+    for (const vocab of candidates) {
+      if (pickedIds.has(vocab.id)) continue;
+      picks.push(vocab);
+      pickedIds.add(vocab.id);
+      if (picks.length >= limit) return true;
+    }
+    return false;
+  };
+
+  if (takeUniqueTypes(priorityCandidates)) return picks;
+  if (takeAny(priorityCandidates)) return picks;
+  if (takeUniqueTypes(fallbackCandidates)) return picks;
+  takeAny(fallbackCandidates);
+  return picks;
+};
+
+const allocateWeightedReviewCounts = (total) => {
+  const allocation = { activeRecall: 0, reading: 0, listening: 0 };
+  if (total <= 0) return allocation;
+  const modes = CORE_REVIEW_MODES.map(mode => ({
+    mode,
+    weight: CORE_MODE_META[mode].weight,
+  }));
+  const totalWeight = modes.reduce((sum, item) => sum + item.weight, 0);
+  let assigned = 0;
+  const remainders = modes.map(({ mode, weight }) => {
+    const raw = (total * weight) / totalWeight;
+    const whole = Math.floor(raw);
+    allocation[mode] = whole;
+    assigned += whole;
+    return { mode, remainder: raw - whole, weight };
+  });
+  remainders.sort((a, b) => (b.remainder - a.remainder) || (b.weight - a.weight));
+  for (let i = 0; assigned < total; i += 1) {
+    allocation[remainders[i % remainders.length].mode] += 1;
+    assigned += 1;
+  }
+  return allocation;
+};
+
+const isSkillDue = (entry, skill, now) => {
+  const card = getSkillCard(entry, skill);
+  return !card.nextReview || card.nextReview <= now;
+};
 
 // ── Skill → preferred drill type mapping ──
 // Used to bias card ordering so words with a given weakest skill surface first
@@ -670,7 +795,7 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
         .sort((a, b) => (b.weakSkillBonus - a.weakSkillBonus) || (b.overdueDays - a.overdueDays))
         .slice(0, cap);
       if (pool.length === 0) return null;
-      return { skill: 'production', mode: 'activeRecall', cards: pool.map(s => s.v).sort(() => Math.random() - 0.5) };
+      return { skill: 'production', mode: 'production', cards: pool.map(s => s.v).sort(() => Math.random() - 0.5) };
     }
 
     case 'cloze': {
@@ -1013,216 +1138,251 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
 export const selectStudyCardsMulti = (allVocab, srsMap, count = 45, preferredSkill = null, drillData = null) => {
   const now = Date.now();
   const { studied, unseenByHsk } = _getSrsIndex(allVocab, srsMap);
-  const extraStudiedCount = studied.filter(v => v.hsk === 0).length;
+  const emptyResult = {
+    cards: [],
+    batches: [],
+    recommendedMode: preferredSkill ? (drillTypeForSkill[preferredSkill] || 'activeRecall') : 'activeRecall',
+    skillBreakdown: { recall: 0, reading: 0, listening: 0 },
+    newWordCount: 0,
+  };
 
-  // ── Cold start: no words studied yet → seed first session with HSK 1 words ──
-  // Priority: hand-picked essential beginner words first, then by character count
-  if (studied.length === 0) {
-    const _beginnerPriority = new Set(['我','你','好','是','不','他','她','一','二','三','大','小','人','吃','喝','看','有','没','这','那','谢谢','再见']);
-    const hsk1 = (unseenByHsk.get(1) || unseenByHsk.get(2) || unseenByHsk.get(3) || unseenByHsk.get(0) || [])
-      .slice() // don't mutate cached array
-      .sort((a, b) => {
-        const aPri = _beginnerPriority.has(a.hanzi) ? 0 : 1;
-        const bPri = _beginnerPriority.has(b.hanzi) ? 0 : 1;
-        if (aPri !== bPri) return aPri - bPri;
-        return a.hanzi.length - b.hanzi.length;
-      });
-    const seed = hsk1.slice(0, Math.min(10, count));
-    if (seed.length === 0) return { cards: [], recommendedMode: 'activeRecall', skillBreakdown: { recall: 0, reading: 0, listening: 0 }, batches: [] };
-    return {
-      cards: seed,
-      batches: [{ skill: 'reading', mode: 'reading', cards: seed }],
-      recommendedMode: 'reading',
-      skillBreakdown: { recall: 0, reading: seed.length, listening: 0 },
-    };
-  }
-
-  // Per-skill urgency: overdue time + mastery weakness + jitter
   const skillUrgency = (entry, skill) => {
     const card = getSkillCard(entry, skill);
     return (now - (card.nextReview || 0)) / 86400000 + (1 / (card.easeFactor || 2.5)) + Math.random() * 0.5;
   };
 
-  // ── 1. Core batches: activeRecall → reading → listening ──
-  const coreDefs = [
-    { skill: 'recall',      mode: 'activeRecall', cap: Math.min(CORE_RECALL_CAP,      count) },
-    { skill: 'reading',     mode: 'reading',      cap: Math.min(CORE_READING_CAP, count) },
-    { skill: 'listening',   mode: 'listening',    cap: Math.min(CORE_LISTENING_CAP,   count) },
-  ];
-
-  const batches = [];
-  const coreIds = new Set();
-
-  for (const { skill, mode, cap } of coreDefs) {
-    if (cap <= 0) continue;
-    const cards = studied
-      .map(v => ({
-        v,
-        score: skillUrgency(srsMap[v.id], skill),
-        // Boost words whose weakest skill maps to this drill type so they surface first
-        weakSkillBonus: getWeakestSkill(v.id, srsMap) === skill ? 1 : 0,
-      }))
-      .sort((a, b) => (b.weakSkillBonus - a.weakSkillBonus) || (b.score - a.score))
-      .slice(0, cap)
-      .map(s => s.v)
-      .sort(() => Math.random() - 0.5);
-    cards.forEach(v => coreIds.add(v.id));
-    if (cards.length > 0) batches.push({ skill, mode, cards });
-  }
-
-  // ── 2. Rank bonus drill types by total overdue score for that skill ──
-  // More total overdue days → higher urgency → selected first as bonus.
-  // This targets the specific skill where cards are most urgently needed,
-  // not just a vague aggregate weakness.
-  const overdueScore = (skill) => studied.reduce((sum, v) => {
-    const card = srsMap[v.id]?.[skill];
+  const overdueScore = (skill) => studied.reduce((sum, vocab) => {
+    const card = srsMap[vocab.id]?.[skill];
     if (!card) return sum;
-    if (card.nextReview === 0) return sum + 1; // never practiced counts as slightly overdue
+    if (card.nextReview === 0) return sum + 1;
     return sum + Math.max(0, (now - card.nextReview) / 86400000);
   }, 0);
 
-  const bonusCandidates = [
-    { type: 'writing',    score: overdueScore('writing') },
-    { type: 'phonetics',  score: overdueScore('phonetics') },
-    { type: 'sentenceShadow', score: overdueScore('production') },
-    { type: 'production', score: overdueScore('production') },
-  ];
+  const rankBonusCandidates = () => {
+    const candidates = [
+      { type: 'writing', score: overdueScore('writing') },
+      { type: 'phonetics', score: overdueScore('phonetics') },
+      { type: 'sentenceShadow', score: overdueScore('production') },
+      { type: 'production', score: overdueScore('production') },
+    ];
+    if (drillData) {
+      const readingScore = overdueScore('reading');
+      const productionScore = overdueScore('production');
+      if (drillData.exampleSentences)                            candidates.push({ type: 'cloze', score: productionScore });
+      if (drillData.wordBreakdown)                               candidates.push({ type: 'charMeaning', score: readingScore });
+      if (drillData.antonymMap && drillData.vocabById)           candidates.push({ type: 'antonym', score: readingScore });
+      if (drillData.synonymMap && drillData.vocabById)           candidates.push({ type: 'synonym', score: readingScore });
+      if (drillData.nounMW && drillData.mwDefs)                  candidates.push({ type: 'classifierChunk', score: readingScore });
+      if (drillData.nounMW && drillData.mwDefs)                  candidates.push({ type: 'measureWord', score: readingScore });
+      if (drillData.exampleSentences && drillData.vocabById)     candidates.push({ type: 'context', score: productionScore });
+      if (drillData.collocationPairs && drillData.vocabById)     candidates.push({ type: 'collocation', score: productionScore });
+      if (drillData.confusableMap)                               candidates.push({ type: 'charDisc', score: readingScore });
+      if (drillData.radicalDefs && drillData.getRadicalsForChar) candidates.push({ type: 'radicalQuiz', score: overdueScore('recall') });
+      if (drillData.familyDefs && drillData.vocabById)           candidates.push({ type: 'wordFamily', score: readingScore });
+    }
+    return candidates.sort((a, b) => b.score - a.score);
+  };
 
-  if (drillData) {
-    // Data-driven types inherit the overdue score of their primary associated skill
-    const recallScore = overdueScore('recall');
-    const recScore    = overdueScore('reading');
-    if (drillData.exampleSentences)                            bonusCandidates.push({ type: 'cloze',       score: overdueScore('production') });
-    if (drillData.wordBreakdown)                               bonusCandidates.push({ type: 'charMeaning', score: recScore });
-    if (drillData.antonymMap && drillData.vocabById)           bonusCandidates.push({ type: 'antonym',     score: recScore });
-    if (drillData.synonymMap && drillData.vocabById)           bonusCandidates.push({ type: 'synonym',     score: recScore });
-    if (drillData.nounMW && drillData.mwDefs)                  bonusCandidates.push({ type: 'classifierChunk', score: recScore });
-    if (drillData.nounMW && drillData.mwDefs)                  bonusCandidates.push({ type: 'measureWord', score: recScore });
-    if (drillData.exampleSentences && drillData.vocabById)     bonusCandidates.push({ type: 'context',     score: overdueScore('production') });
-    if (drillData.collocationPairs && drillData.vocabById)     bonusCandidates.push({ type: 'collocation', score: overdueScore('production') });
-    if (drillData.confusableMap)                               bonusCandidates.push({ type: 'charDisc',    score: recScore });
-    if (drillData.radicalDefs && drillData.getRadicalsForChar) bonusCandidates.push({ type: 'radicalQuiz', score: overdueScore('recall') });
-    if (drillData.familyDefs && drillData.vocabById)           bonusCandidates.push({ type: 'wordFamily',  score: recScore });
+  if (count <= 0) {
+    if (studied.length === 0) return emptyResult;
+    const batches = [];
+    const usedIds = new Set();
+    let bonusCount = 0;
+    for (const { type } of rankBonusCandidates()) {
+      if (bonusCount >= 2) break;
+      const rawCap = bonusCount === 0 ? BONUS_PRIMARY_CAP : BONUS_SECONDARY_CAP;
+      const minEligible = (batches.length === 0 && bonusCount === 0) ? 1 : MIN_BONUS_ELIGIBLE;
+      const batch = buildBonusBatch(type, studied, srsMap, usedIds, now, drillData, allVocab, rawCap);
+      if (batch && batch.cards.length >= minEligible) {
+        batch.cards.forEach(card => usedIds.add(card.id));
+        batches.push(batch);
+        bonusCount += 1;
+      }
+    }
+    const cards = batches.flatMap(batch => batch.cards);
+    const skillBreakdown = { recall: 0, reading: 0, listening: 0 };
+    batches.forEach(batch => { if (batch.skill in skillBreakdown) skillBreakdown[batch.skill] += batch.cards.length; });
+    return {
+      cards,
+      batches,
+      recommendedMode: preferredSkill ? (drillTypeForSkill[preferredSkill] || 'activeRecall') : 'activeRecall',
+      skillBreakdown,
+      newWordCount: 0,
+    };
   }
 
-  bonusCandidates.sort((a, b) => b.score - a.score); // highest overdue score first
+  const sessionBudget = Math.max(0, count);
+  if (sessionBudget === 0) return emptyResult;
 
-  // ── 3. Build up to 2 bonus batches from the top-ranked candidates ──
+  if (studied.length === 0) {
+    const seed = pickDiscoveryWords(unseenByHsk, new Set(), Math.min(4, sessionBudget));
+    if (seed.length === 0) return emptyResult;
+    return {
+      cards: seed,
+      batches: [{ skill: 'reading', mode: 'reading', cards: seed }],
+      recommendedMode: 'reading',
+      skillBreakdown: { recall: 0, reading: seed.length, listening: 0 },
+      newWordCount: seed.length,
+    };
+  }
+
+  const dueCount = studied.filter(vocab => CORE_REVIEW_MODES.some((mode) => {
+    const { skill } = CORE_MODE_META[mode];
+    return isSkillDue(srsMap[vocab.id], skill, now);
+  })).length;
+
+  let plannedNewWordCount = 0;
+  if (studied.length < 10) {
+    plannedNewWordCount = 2;
+  } else {
+    const dueThreshold = Math.max(5, Math.floor(studied.length * 0.25));
+    plannedNewWordCount = dueCount <= dueThreshold ? 2 : 0;
+  }
+
+  const discoveryWords = pickDiscoveryWords(unseenByHsk, new Set(), Math.min(plannedNewWordCount, sessionBudget));
+  const newWordCount = discoveryWords.length;
+  const reviewBudget = Math.max(0, sessionBudget - newWordCount);
+  const warmupTarget = newWordCount > 0 ? Math.min(5, reviewBudget) : 0;
+  const reviewTargets = allocateWeightedReviewCounts(reviewBudget);
+  const duePools = {};
+  const warmupPools = {};
+
+  for (const mode of CORE_REVIEW_MODES) {
+    const { skill } = CORE_MODE_META[mode];
+    const ranked = studied
+      .map(vocab => ({
+        vocab,
+        isDue: isSkillDue(srsMap[vocab.id], skill, now),
+        score: skillUrgency(srsMap[vocab.id], skill),
+        weakSkillBonus: getWeakestSkill(vocab.id, srsMap) === skill ? 1 : 0,
+      }))
+      .sort((a, b) => (Number(b.isDue) - Number(a.isDue)) || (b.weakSkillBonus - a.weakSkillBonus) || (b.score - a.score));
+    duePools[mode] = ranked
+      .filter(({ isDue }) => isDue)
+      .map(({ vocab }) => vocab);
+    warmupPools[mode] = ranked.map(({ vocab }) => vocab);
+  }
+
+  const batches = [];
+  const coreIds = new Set();
+  const selectedPerMode = {
+    activeRecall: new Set(),
+    reading: new Set(),
+    listening: new Set(),
+  };
+  const reviewCounts = { activeRecall: 0, reading: 0, listening: 0 };
+  const pushBatch = (mode, cards) => {
+    if (!cards.length) return;
+    const { skill } = CORE_MODE_META[mode];
+    batches.push({ skill, mode, cards });
+    cards.forEach(card => coreIds.add(card.id));
+    cards.forEach(card => selectedPerMode[mode].add(card.id));
+    reviewCounts[mode] += cards.length;
+  };
+
+  if (warmupTarget > 0) {
+    const warmupUsedWords = new Set();
+    const warmupCardsByMode = {
+      reading: [],
+      listening: [],
+      activeRecall: [],
+    };
+    let selected = 0;
+    for (const mode of ['reading', 'listening', 'activeRecall']) {
+      for (const vocab of duePools[mode]) {
+        if (selected >= warmupTarget) break;
+        if (warmupUsedWords.has(vocab.id)) continue;
+        warmupCardsByMode[mode].push(vocab);
+        warmupUsedWords.add(vocab.id);
+        selected += 1;
+      }
+    }
+    for (const mode of ['reading', 'listening', 'activeRecall']) {
+      for (const vocab of warmupPools[mode]) {
+        if (selected >= warmupTarget) break;
+        if (warmupUsedWords.has(vocab.id)) continue;
+        warmupCardsByMode[mode].push(vocab);
+        warmupUsedWords.add(vocab.id);
+        selected += 1;
+      }
+    }
+    pushBatch('reading', warmupCardsByMode.reading);
+    pushBatch('listening', warmupCardsByMode.listening);
+    pushBatch('activeRecall', warmupCardsByMode.activeRecall);
+  }
+
+  if (discoveryWords.length > 0) {
+    batches.push({ skill: 'reading', mode: 'reading', cards: discoveryWords });
+  }
+
+  const fillModeBatch = (mode, limit) => {
+    if (limit <= 0) return [];
+    const cards = [];
+    for (const vocab of duePools[mode]) {
+      if (cards.length >= limit) break;
+      if (selectedPerMode[mode].has(vocab.id)) continue;
+      cards.push(vocab);
+    }
+    return cards;
+  };
+
+  for (const mode of ['activeRecall', 'reading', 'listening']) {
+    const target = Math.max(0, reviewTargets[mode] - reviewCounts[mode]);
+    pushBatch(mode, fillModeBatch(mode, target));
+  }
+
+  let remainingReviewBudget = reviewBudget - Object.values(reviewCounts).reduce((sum, value) => sum + value, 0);
+  while (remainingReviewBudget > 0) {
+    let progress = false;
+    for (const mode of ['activeRecall', 'reading', 'listening']) {
+      if (remainingReviewBudget <= 0) break;
+      const spillCards = fillModeBatch(mode, 1);
+      if (spillCards.length === 0) continue;
+      pushBatch(mode, spillCards);
+      remainingReviewBudget -= spillCards.length;
+      progress = true;
+    }
+    if (!progress) break;
+  }
+
+  let remainingBudget = sessionBudget - batches.reduce((sum, batch) => sum + batch.cards.length, 0);
   let bonusCount = 0;
-  for (const { type } of bonusCandidates) {
-    if (bonusCount >= 2) break;
+  const maxBonusBatches = newWordCount > 0 ? 1 : 2;
+  for (const { type } of rankBonusCandidates()) {
+    if (bonusCount >= maxBonusBatches || remainingBudget <= 0) break;
     const rawCap = bonusCount === 0 ? BONUS_PRIMARY_CAP : BONUS_SECONDARY_CAP;
-    const cap = count > 0 ? Math.min(rawCap, count) : rawCap;
-    // Relax minimum only when there are no core batches (e.g. count=0 in tests)
-    const minEligible = (batches.length === 0 && bonusCount === 0) ? 1 : MIN_BONUS_ELIGIBLE;
+    const cap = Math.min(rawCap, remainingBudget);
+    const minEligible = (batches.length === 0 && bonusCount === 0) ? 1 : Math.min(MIN_BONUS_ELIGIBLE, cap);
     const batch = buildBonusBatch(type, studied, srsMap, coreIds, now, drillData, allVocab, cap);
     if (batch && batch.cards.length >= minEligible) {
-      batch.cards.forEach(c => coreIds.add(c.id));
+      batch.cards.forEach(card => coreIds.add(card.id));
       batches.push(batch);
-      bonusCount++;
+      remainingBudget -= batch.cards.length;
+      bonusCount += 1;
     }
   }
 
-  // ── 4. Inject new unseen words ──
-  // a) Finish initial discovery: if fewer than 10 words studied, add more from HSK 1
-  //    so the user always reaches 10 foundation words even across interrupted sessions.
-  // b) After all current words are reviewed (no urgent due cards), introduce new words
-  //    so the learner can progress.
-  const INITIAL_TARGET = 10;
-  const NEW_WORDS_PER_SESSION = 5;
-  const EXTRA_UNLOCK_STUDIED = 15;
-  const EXTRA_STEP = 10;
-  const _beginnerPriorityForNew = new Set(['我','你','好','是','不','他','她','一','二','三','大','小','人','吃','喝','看','有','没','这','那','谢谢','再见']);
-
-  let newWordCount = 0;
-  if (studied.length < INITIAL_TARGET) {
-    // Still in initial discovery — fill up to INITIAL_TARGET
-    newWordCount = INITIAL_TARGET - studied.length;
-  } else {
-    // Past initial phase: check if user has reviewed existing words and is ready for more
-    const dueCount = studied.filter(v => {
-      const e = srsMap[v.id];
-      if (!e) return false;
-      const skills = ['recall', 'reading', 'listening'];
-      return skills.some(s => e[s]?.nextReview && e[s].nextReview <= now);
-    }).length;
-    // If very few cards are due (< 30% of studied), introduce new words
-    if (dueCount < studied.length * 0.3) {
-      newWordCount = Math.min(NEW_WORDS_PER_SESSION, Math.ceil((studied.length * 0.3 - dueCount)));
-      newWordCount = Math.max(newWordCount, 2); // at least 2 new words
-    }
+  const cards = batches.flatMap(batch => batch.cards).slice(0, sessionBudget);
+  const cappedBatches = [];
+  let usedCount = 0;
+  for (const batch of batches) {
+    if (usedCount >= sessionBudget) break;
+    const remaining = sessionBudget - usedCount;
+    const batchCards = batch.cards.slice(0, remaining);
+    if (batchCards.length === 0) continue;
+    cappedBatches.push({ ...batch, cards: batchCards });
+    usedCount += batchCards.length;
   }
-
-  if (newWordCount > 0) {
-    // Keep Extra words as occasional unlocks instead of front-loading them for beginners.
-    // Once the learner has built a base, we drip-feed at most one Extra word every ~10 new
-    // studied words so colloquial vocabulary appears throughout the study flow.
-    const allowedExtraTotal = studied.length >= EXTRA_UNLOCK_STUDIED
-      ? 1 + Math.floor((studied.length - EXTRA_UNLOCK_STUDIED) / EXTRA_STEP)
-      : 0;
-    let extraBudget = Math.max(0, allowedExtraTotal - extraStudiedCount);
-    extraBudget = Math.min(extraBudget, 1, newWordCount);
-
-    const standardTarget = Math.max(0, newWordCount - extraBudget);
-    const hskLevels = [1, 2, 3, 4, 5, 6];
-    const newWords = [];
-    for (const lvl of hskLevels) {
-      if (newWords.length >= standardTarget) break;
-      const pool = (unseenByHsk.get(lvl) || [])
-        .filter(v => !coreIds.has(v.id))
-        .sort((a, b) => {
-          const aPri = _beginnerPriorityForNew.has(a.hanzi) ? 0 : 1;
-          const bPri = _beginnerPriorityForNew.has(b.hanzi) ? 0 : 1;
-          if (aPri !== bPri) return aPri - bPri;
-          return a.hanzi.length - b.hanzi.length;
-        });
-      for (const v of pool) {
-        if (newWords.length >= standardTarget) break;
-        newWords.push(v);
-        coreIds.add(v.id);
-      }
-    }
-    if (extraBudget > 0) {
-      const extraPool = (unseenByHsk.get(0) || [])
-        .filter(v => !coreIds.has(v.id))
-        .sort((a, b) => a.hanzi.length - b.hanzi.length);
-      for (const v of extraPool) {
-        if (extraBudget <= 0) break;
-        newWords.push(v);
-        coreIds.add(v.id);
-        extraBudget--;
-      }
-    }
-    if (newWords.length < newWordCount) {
-      for (const lvl of [1, 2, 3, 4, 5, 6, 0]) {
-        if (newWords.length >= newWordCount) break;
-        const pool = (unseenByHsk.get(lvl) || [])
-          .filter(v => !coreIds.has(v.id))
-          .sort((a, b) => a.hanzi.length - b.hanzi.length);
-        for (const v of pool) {
-          if (newWords.length >= newWordCount) break;
-          newWords.push(v);
-          coreIds.add(v.id);
-        }
-      }
-    }
-    if (newWords.length > 0) {
-      batches.unshift({ skill: 'reading', mode: 'reading', cards: newWords });
-    }
-  }
-
-  // ── 5. Assemble result ──
-  const allCards = [];
-  for (const b of batches) allCards.push(...b.cards);
 
   const skillBreakdown = { recall: 0, reading: 0, listening: 0 };
-  batches.forEach(b => { if (b.skill in skillBreakdown) skillBreakdown[b.skill] += b.cards.length; });
+  cappedBatches.forEach(batch => { if (batch.skill in skillBreakdown) skillBreakdown[batch.skill] += batch.cards.length; });
 
   return {
-    cards: allCards,
-    batches,
-    recommendedMode: 'activeRecall',
+    cards,
+    batches: cappedBatches,
+    recommendedMode: preferredSkill ? (drillTypeForSkill[preferredSkill] || 'activeRecall') : (newWordCount > 0 ? 'reading' : 'activeRecall'),
     skillBreakdown,
+    newWordCount,
   };
 };
 
@@ -1325,131 +1485,6 @@ export const selectFocusedSession = (skill, allVocab, srsMap, count = 45, drillD
   }
 
   return { batches };
-};
-
-// ============================================================
-// DAILY QUEUE BUILDER — Due reviews + new word intake
-// ============================================================
-// Replaces the arbitrary-count Smart Mix for daily sessions.
-// Returns batches in the same format as selectStudyCardsMulti so existing
-// rendering / session-plan logic works without changes.
-//
-// Drill assignment by SRS interval:
-//   0–1 day  → activeRecall or listening  (intro / recent)
-//   2–7 days → reading, listening, or activeRecall  (building)
-//   7+ days  → activeRecall or production  (harder recall)
-//
-// Avoids repeating the same mode as lastDrillType stored on the entry.
-
-export const buildDailyQueue = (allVocab, srsMap, newWordsPerDay = 5) => {
-  const now = Date.now();
-  const CORE_SKILLS = ['recall', 'reading', 'listening', 'production'];
-
-  const assignMode = (interval, lastDrillType) => {
-    let pool;
-    if (interval <= 1) {
-      pool = ['activeRecall', 'listening', 'production'];
-    } else if (interval <= 7) {
-      pool = ['reading', 'listening', 'activeRecall', 'production'];
-    } else {
-      pool = ['activeRecall', 'production', 'reading'];
-    }
-    const filtered = pool.filter(m => m !== lastDrillType);
-    const candidates = filtered.length > 0 ? filtered : pool;
-    return candidates[Math.floor(Math.random() * candidates.length)];
-  };
-
-  // --- 1. Due cards: nextReview <= now for any core skill ---
-  const seenIds = new Set();
-  const dueItems = [];
-
-  for (const vocab of allVocab) {
-    const entry = srsMap[vocab.id];
-    if (!entry || !isMultiEntry(entry) || !entry.lastSeen || entry.lastSeen === 0) continue;
-    let bestSkill = null;
-    let bestOverdue = -Infinity;
-    for (const skill of CORE_SKILLS) {
-      const c = entry[skill];
-      if (!c || !c.lastSeen || c.lastSeen === 0) continue;
-      if (!c.nextReview || c.nextReview === 0) continue;
-      if (c.nextReview <= now) {
-        const od = now - c.nextReview;
-        if (od > bestOverdue) { bestOverdue = od; bestSkill = skill; }
-      }
-    }
-    if (bestSkill && !seenIds.has(vocab.id)) {
-      dueItems.push({
-        vocab,
-        skill: bestSkill,
-        interval: entry[bestSkill].interval || 0,
-        overdue: bestOverdue,
-        lastDrillType: entry.lastDrillType || null,
-      });
-      seenIds.add(vocab.id);
-    }
-  }
-  dueItems.sort((a, b) => b.overdue - a.overdue); // most overdue first
-
-  // --- 2. New words: up to newWordsPerDay minus today's already-introduced count ---
-  const today = new Date().toDateString();
-  let dailyNewRecord = { date: '', count: 0 };
-  try {
-    const raw = localStorage.getItem('hanzi_daily_new');
-    if (raw) { const p = JSON.parse(raw); if (p.date === today) dailyNewRecord = p; }
-  } catch {}
-  const newWordsRemaining = Math.max(0, newWordsPerDay - dailyNewRecord.count);
-
-  const newItems = [];
-  if (newWordsRemaining > 0) {
-    for (const vocab of allVocab) {
-      if (newItems.length >= newWordsRemaining) break;
-      if (seenIds.has(vocab.id)) continue;
-      const entry = srsMap[vocab.id];
-      if (entry && entry.lastSeen > 0) continue;
-      newItems.push({ vocab, skill: 'recall', interval: 0, overdue: 0, lastDrillType: null, isNew: true });
-      seenIds.add(vocab.id);
-    }
-  }
-
-  // --- 3. Assign modes, group into batches ---
-  const BATCH_ORDER = ['activeRecall', 'reading', 'listening', 'production'];
-  const batchMap = {};
-  for (const m of BATCH_ORDER) batchMap[m] = [];
-
-  for (const item of dueItems) {
-    const mode = assignMode(item.interval, item.lastDrillType);
-    batchMap[mode].push({ ...item.vocab, _skill: item.skill });
-  }
-  for (const item of newItems) {
-    const mode = assignMode(0, item.lastDrillType);
-    batchMap[mode].push({ ...item.vocab, _skill: item.skill, _isNew: true });
-  }
-
-  const batches = [];
-  for (const mode of BATCH_ORDER) {
-    const cards = batchMap[mode];
-    if (cards.length === 0) continue;
-    const skill = mode === 'production' ? 'production'
-      : mode === 'listening'    ? 'listening'
-      : mode === 'reading'      ? 'reading'
-      : 'recall';
-    batches.push({ skill, mode, cards });
-  }
-
-  return { batches, dueCount: dueItems.length, newCount: newItems.length };
-};
-
-// Call after a session to persist new-word intake count for today.
-export const recordDailyNewWords = (count) => {
-  if (count <= 0) return;
-  const today = new Date().toDateString();
-  try {
-    let rec = { date: today, count: 0 };
-    const raw = localStorage.getItem('hanzi_daily_new');
-    if (raw) { const p = JSON.parse(raw); if (p.date === today) rec = p; }
-    rec.count += count;
-    localStorage.setItem('hanzi_daily_new', JSON.stringify(rec));
-  } catch {}
 };
 
 // ============================================================

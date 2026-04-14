@@ -3,7 +3,7 @@ import { requireUser } from '../_lib/auth.js';
 import { ensureUserProfileServer } from '../_lib/access.js';
 import { sendJson, assertMethod } from '../_lib/http.js';
 import { syncBrevoProfile, sendLifecycleEmail } from '../_lib/lifecycle.js';
-import { MARKETING_CONSENT_STATUSES } from '../../src/utils/access.js';
+import { ACCESS_STATUSES, MARKETING_CONSENT_STATUSES } from '../../src/utils/access.js';
 
 function parseListIds(rawValue) {
   return String(rawValue || '')
@@ -37,7 +37,7 @@ export default async function handler(req, res) {
       });
     }
 
-    if ((created || !profile.lifecycleFlags?.trial_welcome) && profile.email) {
+    if ((created || !profile.lifecycleFlags?.trial_welcome) && profile.email && profile.accessStatus === ACCESS_STATUSES.TRIALING) {
       await sendLifecycleEmail({
         uid: userRecord.uid,
         email: profile.email,

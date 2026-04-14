@@ -11,11 +11,26 @@ export function getPhoneticsInstruction(card, uiLanguage = 'en') {
   return t(uiLanguage, 'Which word did you hear?');
 }
 
+function getPhoneticsPairLabel(card, uiLanguage = 'en') {
+  if (!card) return '';
+  if (card.type === 'soundConfusion' && card.typeLabel) {
+    return uiLanguage === 'spanish'
+      ? card.typeLabel.replace(/\s+vs\.?\s+/gi, ' y ')
+      : card.typeLabel;
+  }
+  if ((card.type === 'toneDiscrim' || card.type === 'soundConfusion') && card.wordA && card.wordB) {
+    const joiner = uiLanguage === 'spanish' ? ' y ' : ' and ';
+    return `${card.wordA.pinyin}${joiner}${card.wordB.pinyin}`;
+  }
+  return '';
+}
+
 export function getPhoneticsHeaderLines(card, uiLanguage = 'en') {
   if (!card) return [];
-  if (card.type === 'soundConfusion' && card.typeLabel) {
+  const pairLabel = getPhoneticsPairLabel(card, uiLanguage);
+  if ((card.type === 'soundConfusion' || card.type === 'toneDiscrim') && pairLabel) {
     return [
-      t(uiLanguage, 'Learn to distinguish between {pair}.', { pair: card.typeLabel }),
+      t(uiLanguage, 'Learn to distinguish between {pair}.', { pair: pairLabel }),
       t(uiLanguage, 'Which word did you hear?'),
     ];
   }

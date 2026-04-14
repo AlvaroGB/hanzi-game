@@ -69,7 +69,7 @@ export default function MainMenu({
   setStudyMode, setStudyCards, setStudyIndex, setStudyFlipped,
   setStudyTransitioning, setStudyResults, studyAutoPlayRef, studyCardStartRef,
   setStudySmartMix, setStudyBatches, setStudyBatchIndex,
-  setStudyDrillIntro, setStudySessionPlan, setStudyFamilyExpanded, setStudyConfusExpanded,
+  setStudyFamilyExpanded, setStudyConfusExpanded,
   setStudyUnlockAnim,
   setFeedbackSource, setFeedbackCardCtx, setShowFeedback, setFeedbackText, setFeedbackSent,
   setIsGuest, setGameStats,
@@ -393,9 +393,11 @@ export default function MainMenu({
       const result = selectFocusedSession(skillFilter, ALL_VOCAB, srsMap, SESSION_CAP, drillData);
       batches = result.batches || [];
     } else {
-      // Smart mix: full cross-skill selection with grammar injection
+      // Smart mix: grammar only appears in review-only sessions.
       const result = selectStudyCardsMulti(ALL_VOCAB, srsMap, SESSION_CAP, null, drillData);
-      batches = injectGrammarBatch(result.batches || [], studiedWords);
+      batches = result.newWordCount > 0
+        ? (result.batches || [])
+        : injectGrammarBatch(result.batches || [], studiedWords);
     }
 
     if (!batches || batches.length === 0) {
@@ -434,8 +436,6 @@ export default function MainMenu({
     setStudyResults([]);
     setStudyFamilyExpanded(false); setStudyConfusExpanded(false);
     setStudyUnlockAnim(null);
-    setStudyDrillIntro(null);
-    setStudySessionPlan(false);
     setStudyFreePracticeMode(false);
     studyAutoPlayRef.current = -1;
     studyCardStartRef.current = Date.now();
@@ -515,8 +515,6 @@ export default function MainMenu({
     setStudyResults([]);
     setStudyFamilyExpanded(false); setStudyConfusExpanded(false);
     setStudyUnlockAnim(null);
-    setStudyDrillIntro(null);
-    setStudySessionPlan(false);
     setStudyFreePracticeMode(true);
     studyAutoPlayRef.current = -1;
     studyCardStartRef.current = Date.now();
@@ -642,6 +640,7 @@ export default function MainMenu({
 
   // ── Dev unlock: long-press (3s) on version string ──────────────────────────
   const [devToast, setDevToast] = useState(null);
+  const [showMobileDebugPanel, setShowMobileDebugPanel] = useState(false);
   const devTimerRef = useRef(null);
 
   const startDevPress = () => {
@@ -730,6 +729,107 @@ export default function MainMenu({
 
   // ── Full-screen institutional routes ──
   const devUser = user?.email === 'alvaro.mieres@gmail.com';
+  const debugControls = showDebugMenu ? (
+    <>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, flexWrap: 'wrap' }}>
+        <span style={{ fontSize: '10px', color: 'rgba(200,160,80,0.78)', letterSpacing: '0.08em', fontWeight: 700 }}>DEBUG ROLE:</span>
+        {['teacher', 'student', null].map(role => (
+          <button key={String(role)}
+            onClick={() => {
+              onRoleChange?.(role);
+              if (user?.uid) {
+                setUserRole(user.uid, role, user.displayName || null)
+                  .catch(err => console.error('[debug role] Firestore write failed:', err));
+              }
+            }}
+            style={{
+              fontSize: '11px', padding: '4px 9px', borderRadius: 6, cursor: 'pointer',
+              background: userRole === role ? 'rgba(200,160,80,0.25)' : 'rgba(100,70,30,0.18)',
+              border: `1px solid ${userRole === role ? 'rgba(220,180,80,0.65)' : 'rgba(160,120,60,0.40)'}`,
+              color: userRole === role ? 'rgba(248,200,80,1.0)' : 'rgba(255,255,255,0.75)',
+              fontWeight: 700,
+              lineHeight: 1.1,
+            }}
+          >{role === null ? 'Customer' : role.charAt(0).toUpperCase() + role.slice(1)}</button>
+        ))}
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, flexWrap: 'wrap' }}>
+        <span style={{ fontSize: '10px', color: 'rgba(200,160,80,0.78)', letterSpacing: '0.08em', fontWeight: 700 }}>DEBUG ACCESS:</span>
+        {[
+          {
+            label: 'Free',
+            active: effectiveAccessProfile?.accessTier === ACCESS_TIERS.FREE || !effectiveAccessProfile?.accessTier,
+            extra: {
+              accessTier: ACCESS_TIERS.FREE,
+              grantSource: ACCESS_GRANT_SOURCES.FREE,
+              accessPlan: ACCESS_PLANS.FREE,
+              accessStatus: ACCESS_STATUSES.FREE,
+              subscriptionId: null,
+              billingCustomerId: null,
+            },
+          },
+          {
+            label: 'Gift',
+            active: effectiveAccessProfile?.grantSource === ACCESS_GRANT_SOURCES.GIFT && effectiveAccessProfile?.accessTier === ACCESS_TIERS.INDIVIDUAL && effectiveAccessProfile?.accessStatus === ACCESS_STATUSES.ACTIVE,
+            extra: {
+              accessTier: ACCESS_TIERS.INDIVIDUAL,
+              grantSource: ACCESS_GRANT_SOURCES.GIFT,
+              accessPlan: ACCESS_PLANS.PRO_INDIVIDUAL,
+              accessStatus: ACCESS_STATUSES.ACTIVE,
+              subscriptionId: null,
+              billingCustomerId: null,
+            },
+          },
+          {
+            label: 'Paid',
+            active: effectiveAccessProfile?.grantSource !== ACCESS_GRANT_SOURCES.GIFT && effectiveAccessProfile?.accessTier === ACCESS_TIERS.INDIVIDUAL && effectiveAccessProfile?.accessStatus === ACCESS_STATUSES.ACTIVE,
+            extra: {
+              accessTier: ACCESS_TIERS.INDIVIDUAL,
+              grantSource: ACCESS_GRANT_SOURCES.DEBUG,
+              accessPlan: ACCESS_PLANS.PRO_INDIVIDUAL,
+              accessStatus: ACCESS_STATUSES.ACTIVE,
+              subscriptionId: 'debug_paid',
+              billingCustomerId: 'debug_paid',
+            },
+          },
+        ].map(({ label, active, extra }) => (
+          <button key={label}
+            onClick={() => {
+              if (user?.uid) {
+                setUserRole(user.uid, userRole ?? null, user.displayName || null, extra)
+                  .catch(err => console.error('[debug access] Firestore write failed:', err));
+                return;
+              }
+              const nextPlan = extra.accessTier === ACCESS_TIERS.FREE
+                ? ACCESS_PLANS.FREE
+                : extra.grantSource === ACCESS_GRANT_SOURCES.GIFT
+                  ? ACCESS_PLANS.GIFT
+                  : extra.accessTier === ACCESS_TIERS.TEACHER
+                    ? ACCESS_PLANS.PRO_TEACHER
+                    : ACCESS_PLANS.PRO_INDIVIDUAL;
+              setLocalDebugAccessPlan(nextPlan);
+              try {
+                if (nextPlan) localStorage.setItem(LOCAL_DEBUG_ACCESS_KEY, nextPlan);
+                else localStorage.removeItem(LOCAL_DEBUG_ACCESS_KEY);
+              } catch (_) {}
+            }}
+            style={{
+              fontSize: '11px', padding: '4px 9px', borderRadius: 6, cursor: 'pointer',
+              background: active ? 'rgba(200,160,80,0.25)' : 'rgba(100,70,30,0.18)',
+              border: `1px solid ${active ? 'rgba(220,180,80,0.65)' : 'rgba(160,120,60,0.40)'}`,
+              color: active ? 'rgba(248,200,80,1.0)' : 'rgba(255,255,255,0.75)',
+              fontWeight: 700,
+              lineHeight: 1.1,
+            }}
+          >{label}</button>
+        ))}
+      </div>
+    </>
+  ) : null;
+
+  useEffect(() => {
+    if (!isMobile || !showDebugMenu) setShowMobileDebugPanel(false);
+  }, [isMobile, showDebugMenu]);
 
   if (showOnboarding) {
     return (
@@ -900,20 +1000,10 @@ export default function MainMenu({
           accessCapabilities={effectiveAccessCapabilities}
           firstSmartTrainingCompleted={firstSmartTrainingCompleted}
           onSmartTrain={menuAction(() => {
-            if (studiedWords < 1) {
-              launchStudy(null);
-              return;
-            }
             if (!effectiveSmartTrainingGate?.allowed) {
               return;
             }
-            const profile = computeSkillProfile(srsMap);
-            const weakest = profile.weakestSkill;
-            if (weakest && !launchStudy(weakest)) {
-              launchStudy(null);
-            } else if (!weakest) {
-              launchStudy(null);
-            }
+            launchStudy(null);
           })}
           onSkillTrain={menuAction((skillName) => {
             if (!effectiveAccessCapabilities.hasPaidAccess) {
@@ -1011,103 +1101,61 @@ export default function MainMenu({
             onTouchStart={startDevPress} onTouchEnd={cancelDevPress} onTouchCancel={cancelDevPress}
           >Accidental Learning • v0.7.2 • {BUILD_HASH}</p>
 
-          {showDebugMenu && (
+          {showDebugMenu && isMobile && (
+            <button
+              onClick={() => setShowMobileDebugPanel(prev => !prev)}
+              style={{
+                fontSize: '10px',
+                padding: '4px 10px',
+                borderRadius: 999,
+                cursor: 'pointer',
+                background: showMobileDebugPanel ? 'rgba(200,160,80,0.22)' : 'rgba(100,70,30,0.18)',
+                border: `1px solid ${showMobileDebugPanel ? 'rgba(220,180,80,0.65)' : 'rgba(160,120,60,0.40)'}`,
+                color: showMobileDebugPanel ? 'rgba(248,200,80,1)' : 'rgba(255,255,255,0.72)',
+                fontWeight: 700,
+                letterSpacing: '0.08em',
+                lineHeight: 1.1,
+              }}
+            >
+              DEBUG
+            </button>
+          )}
+
+          {showDebugMenu && !isMobile && (
             <div style={{ marginTop: 4, paddingTop: 8, borderTop: '1px solid rgba(140,100,45,0.28)', width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '10px', color: 'rgba(200,160,80,0.78)', letterSpacing: '0.08em', fontWeight: 700 }}>DEBUG ROLE:</span>
-                {['teacher', 'student', null].map(role => (
-                  <button key={String(role)}
-                    onClick={() => {
-                      onRoleChange?.(role);
-                      if (user?.uid) {
-                        setUserRole(user.uid, role, user.displayName || null)
-                          .catch(err => console.error('[debug role] Firestore write failed:', err));
-                      }
-                    }}
-                    style={{
-                      fontSize: '11px', padding: '4px 9px', borderRadius: 6, cursor: 'pointer',
-                      background: userRole === role ? 'rgba(200,160,80,0.25)' : 'rgba(100,70,30,0.18)',
-                      border: `1px solid ${userRole === role ? 'rgba(220,180,80,0.65)' : 'rgba(160,120,60,0.40)'}`,
-                      color: userRole === role ? 'rgba(248,200,80,1.0)' : 'rgba(255,255,255,0.75)',
-                      fontWeight: 700,
-                      lineHeight: 1.1,
-                    }}
-                  >{role === null ? 'Customer' : role.charAt(0).toUpperCase() + role.slice(1)}</button>
-                ))}
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '10px', color: 'rgba(200,160,80,0.78)', letterSpacing: '0.08em', fontWeight: 700 }}>DEBUG ACCESS:</span>
-                {[
-                  {
-                    label: 'Free',
-                    active: effectiveAccessProfile?.accessTier === ACCESS_TIERS.FREE || !effectiveAccessProfile?.accessTier,
-                    extra: {
-                      accessTier: ACCESS_TIERS.FREE,
-                      grantSource: ACCESS_GRANT_SOURCES.FREE,
-                      accessPlan: ACCESS_PLANS.FREE,
-                      accessStatus: ACCESS_STATUSES.FREE,
-                      subscriptionId: null,
-                      billingCustomerId: null,
-                    },
-                  },
-                  {
-                    label: 'Gift',
-                    active: effectiveAccessProfile?.grantSource === ACCESS_GRANT_SOURCES.GIFT && effectiveAccessProfile?.accessTier === ACCESS_TIERS.INDIVIDUAL && effectiveAccessProfile?.accessStatus === ACCESS_STATUSES.ACTIVE,
-                    extra: {
-                      accessTier: ACCESS_TIERS.INDIVIDUAL,
-                      grantSource: ACCESS_GRANT_SOURCES.GIFT,
-                      accessPlan: ACCESS_PLANS.PRO_INDIVIDUAL,
-                      accessStatus: ACCESS_STATUSES.ACTIVE,
-                      subscriptionId: null,
-                      billingCustomerId: null,
-                    },
-                  },
-                  {
-                    label: 'Paid',
-                    active: effectiveAccessProfile?.grantSource !== ACCESS_GRANT_SOURCES.GIFT && effectiveAccessProfile?.accessTier === ACCESS_TIERS.INDIVIDUAL && effectiveAccessProfile?.accessStatus === ACCESS_STATUSES.ACTIVE,
-                    extra: {
-                      accessTier: ACCESS_TIERS.INDIVIDUAL,
-                      grantSource: ACCESS_GRANT_SOURCES.DEBUG,
-                      accessPlan: ACCESS_PLANS.PRO_INDIVIDUAL,
-                      accessStatus: ACCESS_STATUSES.ACTIVE,
-                      subscriptionId: 'debug_paid',
-                      billingCustomerId: 'debug_paid',
-                    },
-                  },
-                ].map(({ label, active, extra }) => (
-                  <button key={label}
-                    onClick={() => {
-                      if (user?.uid) {
-                        setUserRole(user.uid, userRole ?? null, user.displayName || null, extra)
-                          .catch(err => console.error('[debug access] Firestore write failed:', err));
-                        return;
-                      }
-                      const nextPlan = extra.accessTier === ACCESS_TIERS.FREE
-                        ? null
-                        : extra.grantSource === ACCESS_GRANT_SOURCES.GIFT
-                          ? ACCESS_PLANS.GIFT
-                          : extra.accessPlan;
-                      setLocalDebugAccessPlan(nextPlan);
-                      try {
-                        if (nextPlan) localStorage.setItem(LOCAL_DEBUG_ACCESS_KEY, nextPlan);
-                        else localStorage.removeItem(LOCAL_DEBUG_ACCESS_KEY);
-                      } catch {}
-                    }}
-                    style={{
-                      fontSize: '11px', padding: '4px 9px', borderRadius: 6, cursor: 'pointer',
-                      background: active ? 'rgba(200,160,80,0.25)' : 'rgba(100,70,30,0.18)',
-                      border: `1px solid ${active ? 'rgba(220,180,80,0.65)' : 'rgba(160,120,60,0.40)'}`,
-                      color: active ? 'rgba(248,200,80,1.0)' : 'rgba(255,255,255,0.75)',
-                      fontWeight: 700,
-                      lineHeight: 1.1,
-                    }}
-                  >{label}</button>
-                ))}
-              </div>
+              {debugControls}
             </div>
           )}
         </div>
       </div>
+
+      {showDebugMenu && isMobile && showMobileDebugPanel && (
+        <div
+          className="fixed inset-x-3 z-20"
+          style={{
+            bottom: 'calc(48px + env(safe-area-inset-bottom, 0px))',
+            background: 'rgba(18,11,6,0.96)',
+            border: '1px solid rgba(160,120,60,0.38)',
+            borderRadius: 16,
+            padding: '12px 12px 10px',
+            boxShadow: '0 20px 40px rgba(0,0,0,0.45)',
+            backdropFilter: 'blur(10px)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+            <span style={{ fontSize: '11px', color: 'rgba(200,160,80,0.78)', letterSpacing: '0.12em', fontWeight: 700 }}>DEBUG</span>
+            <button
+              onClick={() => setShowMobileDebugPanel(false)}
+              style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.72)', fontSize: '14px', cursor: 'pointer', lineHeight: 1 }}
+            >
+              ✕
+            </button>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+            {debugControls}
+          </div>
+        </div>
+      )}
 
       {devToast && (
         <div style={{

@@ -40,6 +40,7 @@ export const TRIAL_LENGTH_DAYS = 7;
 export const FREE_SMART_TRAINING_LIMIT = 1;
 export const DEFAULT_POLICY_VERSION = '2026-04-13';
 export const DEFAULT_TEACHER_SEAT_LIMIT = 30;
+export const LAUNCH_GIFT_CUSTOMER_ACCESS = true;
 
 export const PRICE_LOOKUP_KEYS = {
   pro_individual_monthly: 'pro_individual_monthly',
@@ -168,6 +169,10 @@ export function getLegacyAccessPlanForTier(accessTier, accessStatus = ACCESS_STA
   return ACCESS_PLANS.FREE;
 }
 
+export function shouldForceGiftCustomerAccess(role = null) {
+  return LAUNCH_GIFT_CUSTOMER_ACCESS && role !== 'teacher';
+}
+
 export function startOfDayKey(date = new Date()) {
   const year = date.getUTCFullYear();
   const month = String(date.getUTCMonth() + 1).padStart(2, '0');
@@ -183,13 +188,43 @@ export function buildInitialAccessProfile({
   email = null,
   displayName = null,
   preferredLanguage = 'en',
+  role = null,
   now = Date.now(),
 } = {}) {
+  if (shouldForceGiftCustomerAccess(role)) {
+    return {
+      email,
+      displayName,
+      preferredLanguage,
+      role,
+      accessTier: ACCESS_TIERS.INDIVIDUAL,
+      grantSource: ACCESS_GRANT_SOURCES.GIFT,
+      accessPlan: ACCESS_PLANS.PRO_INDIVIDUAL,
+      accessStatus: ACCESS_STATUSES.ACTIVE,
+      trialStartedAt: null,
+      trialEndsAt: null,
+      billingCustomerId: null,
+      subscriptionId: null,
+      subscriptionCurrentPeriodEnd: null,
+      subscriptionCancelAtPeriodEnd: false,
+      organizationId: null,
+      seatLimit: DEFAULT_TEACHER_SEAT_LIMIT,
+      marketingConsent: {
+        status: MARKETING_CONSENT_STATUSES.UNKNOWN,
+        source: null,
+        requestedAt: null,
+        confirmedAt: null,
+        legalTextVersion: DEFAULT_POLICY_VERSION,
+      },
+      lastActiveAt: now,
+      lifecycleFlags: {},
+    };
+  }
   return {
     email,
     displayName,
     preferredLanguage,
-    role: null,
+    role,
     accessTier: ACCESS_TIERS.FREE,
     grantSource: ACCESS_GRANT_SOURCES.TRIAL,
     accessPlan: ACCESS_PLANS.FREE,
@@ -216,12 +251,42 @@ export function buildFreeAccessProfile({
   email = null,
   displayName = null,
   preferredLanguage = 'en',
+  role = null,
 } = {}) {
+  if (shouldForceGiftCustomerAccess(role)) {
+    return {
+      email,
+      displayName,
+      preferredLanguage,
+      role,
+      accessTier: ACCESS_TIERS.INDIVIDUAL,
+      grantSource: ACCESS_GRANT_SOURCES.GIFT,
+      accessPlan: ACCESS_PLANS.PRO_INDIVIDUAL,
+      accessStatus: ACCESS_STATUSES.ACTIVE,
+      trialStartedAt: null,
+      trialEndsAt: null,
+      billingCustomerId: null,
+      subscriptionId: null,
+      subscriptionCurrentPeriodEnd: null,
+      subscriptionCancelAtPeriodEnd: false,
+      organizationId: null,
+      seatLimit: DEFAULT_TEACHER_SEAT_LIMIT,
+      marketingConsent: {
+        status: MARKETING_CONSENT_STATUSES.UNKNOWN,
+        source: null,
+        requestedAt: null,
+        confirmedAt: null,
+        legalTextVersion: DEFAULT_POLICY_VERSION,
+      },
+      lastActiveAt: null,
+      lifecycleFlags: {},
+    };
+  }
   return {
     email,
     displayName,
     preferredLanguage,
-    role: null,
+    role,
     accessTier: ACCESS_TIERS.FREE,
     grantSource: ACCESS_GRANT_SOURCES.FREE,
     accessPlan: ACCESS_PLANS.FREE,
@@ -260,6 +325,30 @@ export function normalizeAccessProfile(data = {}, defaults = {}) {
     ...data,
   };
   const role = base.role ?? null;
+  if (shouldForceGiftCustomerAccess(role)) {
+    return {
+      ...base,
+      email: base.email || defaults.email || null,
+      displayName: base.displayName || defaults.displayName || null,
+      preferredLanguage: base.preferredLanguage || defaults.preferredLanguage || 'en',
+      role,
+      accessTier: ACCESS_TIERS.INDIVIDUAL,
+      grantSource: ACCESS_GRANT_SOURCES.GIFT,
+      accessPlan: ACCESS_PLANS.PRO_INDIVIDUAL,
+      accessStatus: ACCESS_STATUSES.ACTIVE,
+      trialStartedAt: null,
+      trialEndsAt: null,
+      billingCustomerId: null,
+      subscriptionId: null,
+      subscriptionCurrentPeriodEnd: null,
+      subscriptionCancelAtPeriodEnd: false,
+      organizationId: null,
+      seatLimit: typeof base.seatLimit === 'number' ? base.seatLimit : DEFAULT_TEACHER_SEAT_LIMIT,
+      marketingConsent: normalizeMarketingConsent(base.marketingConsent),
+      lifecycleFlags: typeof base.lifecycleFlags === 'object' && base.lifecycleFlags ? base.lifecycleFlags : {},
+      lastActiveAt: base.lastActiveAt || null,
+    };
+  }
   const accessStatus = base.accessStatus || ACCESS_STATUSES.FREE;
   const accessTier = Object.values(ACCESS_TIERS).includes(data?.accessTier)
     ? data.accessTier

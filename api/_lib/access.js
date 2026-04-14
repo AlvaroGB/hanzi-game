@@ -191,8 +191,18 @@ export async function ensureUserProfileServer({
   if (profile.email !== email) updates.email = email || null;
   if (profile.displayName !== displayName) updates.displayName = displayName || null;
   if (profile.preferredLanguage !== preferredLanguage) updates.preferredLanguage = preferredLanguage;
-  if (!snap.data()?.accessTier) updates.accessTier = profile.accessTier;
-  if (!snap.data()?.grantSource) updates.grantSource = profile.grantSource;
+  if (snap.data()?.accessTier !== profile.accessTier) updates.accessTier = profile.accessTier;
+  if (snap.data()?.grantSource !== profile.grantSource) updates.grantSource = profile.grantSource;
+  if (snap.data()?.accessPlan !== profile.accessPlan) updates.accessPlan = profile.accessPlan;
+  if (snap.data()?.accessStatus !== profile.accessStatus) updates.accessStatus = profile.accessStatus;
+  if ((snap.data()?.trialStartedAt || null) !== profile.trialStartedAt) updates.trialStartedAt = profile.trialStartedAt;
+  if ((snap.data()?.trialEndsAt || null) !== profile.trialEndsAt) updates.trialEndsAt = profile.trialEndsAt;
+  if ((snap.data()?.billingCustomerId || null) !== profile.billingCustomerId) updates.billingCustomerId = profile.billingCustomerId;
+  if ((snap.data()?.subscriptionId || null) !== profile.subscriptionId) updates.subscriptionId = profile.subscriptionId;
+  if ((snap.data()?.subscriptionCurrentPeriodEnd || null) !== (profile.subscriptionCurrentPeriodEnd || null)) updates.subscriptionCurrentPeriodEnd = profile.subscriptionCurrentPeriodEnd || null;
+  if (Boolean(snap.data()?.subscriptionCancelAtPeriodEnd) !== Boolean(profile.subscriptionCancelAtPeriodEnd)) updates.subscriptionCancelAtPeriodEnd = Boolean(profile.subscriptionCancelAtPeriodEnd);
+  if ((snap.data()?.organizationId || null) !== profile.organizationId) updates.organizationId = profile.organizationId;
+  if ((snap.data()?.seatLimit ?? null) !== profile.seatLimit) updates.seatLimit = profile.seatLimit;
   if (!profile.marketingConsent?.legalTextVersion) {
     updates.marketingConsent = {
       ...profile.marketingConsent,

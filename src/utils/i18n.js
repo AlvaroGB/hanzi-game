@@ -299,6 +299,7 @@ const UI_STRINGS = {
     'different char': 'carácter distinto',
     '← correct': '← correcto',
     'Correct': 'Correcto',
+    'Your choice': 'Tu elección',
     'Try again': 'Inténtalo otra vez',
     'What does this character mean?': '¿Qué significa este carácter?',
     'What does {hanzi} mean here?': '¿Qué significa {hanzi} aquí?',
@@ -345,7 +346,24 @@ const UI_STRINGS = {
     'Check Study or Mind Map → Grammar': 'Mira Estudiar o Mapa mental → Gramática',
     'Study is now unlocked — test what you learned →': 'Estudiar ya está desbloqueado: prueba lo que aprendiste →',
     'New': 'Nueva',
+    'Long-term': 'A largo plazo',
+    'Untouched': 'Sin tocar',
+    'Learning': 'Aprendiendo',
+    'Stable': 'Estable',
     'Introduced {count}': '{count} introducidas',
+    'Got it {count}/{total}': 'Bien {count}/{total}',
+    'Knew it · {count} words': 'Sabidas · {count} palabras',
+    'Knew it · {count} word': 'Sabida · {count} palabra',
+    'Needs practice · {count} words': 'Necesitan práctica · {count} palabras',
+    'Needs practice · {count} word': 'Necesita práctica · {count} palabra',
+    'Newly introduced · {count} words': 'Recién introducidas · {count} palabras',
+    'Newly introduced · {count} word': 'Recién introducida · {count} palabra',
+    'Strong': 'Fuerte',
+    'Avg': 'Media',
+    'Memory · {count} days ago': 'Memoria · hace {count} días',
+    'Memory · {count} day ago': 'Memoria · hace {count} día',
+    'Memory · {count} days': 'Memoria · {count} días',
+    'Memory · {count} day': 'Memoria · {count} día',
     'Try another skill, unlock a few more words in the Mind Map, or come back when your next study window opens.': 'Prueba otra habilidad, desbloquea algunas palabras más en el Mapa mental o vuelve cuando se abra tu próxima ventana de estudio.',
     'Class is {pct}% ready for HSK {level} — on track': 'La clase está al {pct}% para HSK {level}; va por buen camino',
     'Only {pct}% class readiness for HSK {level} — consider slowing pace': 'La clase solo está al {pct}% para HSK {level}; conviene bajar el ritmo',
@@ -401,6 +419,16 @@ const UI_STRINGS = {
     'Barely': 'Casi',
     'Got it': 'Bien',
     'Obvious': 'Obvio',
+    'Replay': 'Repetir',
+    'Done →': 'Listo →',
+    'I got it → Practice': 'Ya lo tengo → Practicar',
+    'Show hint 提示': 'Mostrar pista 提示',
+    'Trace each stroke in order ✍️': 'Traza cada trazo en orden ✍️',
+    'Pay attention to the stroke order.': 'Fíjate en el orden de los trazos.',
+    'Pick the matching hanzi.': 'Elige el hanzi que corresponde.',
+    'Pick the matching component.': 'Elige el componente que aparece en el hanzi.',
+    'Build the word from its components.': 'Construye la palabra a partir de sus componentes.',
+    'Spot the Component': 'Encuentra el componente',
     'Session Plan': 'Plan de sesión',
     'Progress': 'Progreso',
     'Begin Session': 'Empezar sesión',
@@ -506,6 +534,8 @@ const UI_STRINGS = {
     'Sync across your devices and keep a cloud backup.': 'Sincroniza entre tus dispositivos y guarda una copia en la nube.',
     'Sign-in is unavailable right now, but guest mode still works.': 'El inicio de sesión no está disponible ahora mismo, pero el modo invitado sí funciona.',
     'Preparing for': 'Preparando',
+    'Learn in': 'Aprender en',
+    'Choose English or Spanish for meanings and examples.': 'Elige inglés o español para los significados y los ejemplos.',
     'Select Your Target Level': 'Elige tu nivel objetivo',
     "Select the HSK level you're aiming for": 'Selecciona el nivel HSK al que apuntas',
     'Beginner': 'Inicial',
@@ -531,6 +561,7 @@ const UI_STRINGS = {
     'Auto-progression': 'Progresión automática',
     'Unlock levels as you advance — recommended': 'Desbloquea niveles a medida que avanzas: recomendado',
     'Begin': 'Empezar',
+    'You can change this later in Settings': 'Puedes cambiarlo más tarde en Configuración',
     'Words': 'Palabras',
     'Grammar': 'Gramática',
     'Search': 'Buscar',
@@ -654,6 +685,7 @@ const UI_STRINGS = {
     'Great streak!': '¡Buena racha!',
     '{count} in a row!': '¡{count} seguidas!',
     'Be honest. Rate only the question you were asked, not the other parts of the meaning. If you got this prompt right, mark it right even if you missed the hanzi or pronunciation. Those are trained separately. Forgot = clueless. Barely = partial or slightly off. Got it = correct. Obvious = correct and too easy.': 'Sé honesto. Puntúa solo la pregunta que se te hizo, no las otras partes del significado. Si acertaste esta pista, márcala como correcta aunque fallaras el hanzi o la pronunciación. Eso se entrena por separado. Ni idea = olvidada. Casi = parcial o por poco. Bien = correcto. Obvio = correcto y demasiado fácil.',
+    'Rate only the prompt you saw. Forgot = clueless. Barely = partial. Got it = correct. Obvious = too easy.': 'Puntúa solo la consigna que viste. Ni idea = olvidada. Casi = parcial. Bien = correcto. Obvio = demasiado fácil.',
   },
 };
 
@@ -849,6 +881,13 @@ export function getStudyModeLabel(mode, lang = 'en') {
   return t(lang, labels[mode] || mode);
 }
 
+function finalizeInstructionText(text) {
+  if (!text) return '';
+  const trimmed = text.trim().replace(/[:：]\s*$/, '.');
+  if (/[.?!]$/.test(trimmed)) return trimmed;
+  return `${trimmed}.`;
+}
+
 export function getStudyModeInstructions(mode, lang = 'en') {
   const instructions = {
     activeRecall: ['See the translation', 'Recall the Chinese word from memory'],
@@ -870,7 +909,12 @@ export function getStudyModeInstructions(mode, lang = 'en') {
     writing: ['See a meaning', 'Write the character from memory'],
   };
   const [instruction = '', benefit = ''] = instructions[mode] || [];
-  return [instruction ? t(lang, instruction) : '', benefit ? t(lang, benefit) : ''];
+  const localizedInstruction = instruction ? t(lang, instruction) : '';
+  const localizedBenefit = benefit ? t(lang, benefit) : '';
+  return [
+    finalizeInstructionText(localizedInstruction),
+    finalizeInstructionText(localizedBenefit),
+  ];
 }
 
 export function formatRelativeLastActive(date, lang = 'en') {
