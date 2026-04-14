@@ -23,11 +23,12 @@
  *   --fix-sentences s1,s2  Regenerate specific sentences (comma-separated zh texts)
  */
 
-import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, renameSync } from 'fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs';
 import { createHash } from 'crypto';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { spawnSync } from 'child_process';
+import { postprocessSpeechFile } from './audio-postprocess.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
@@ -108,6 +109,15 @@ const READING_OVERRIDES = {
   '乐_music':     { ttsText: 'yuè',    pinyin: 'yuè',    collision: true },  // TTS default: lè
 
   // ── Non-collision wrong readings: just regenerate existing audio with hint ──
+  '条':           { ttsText: 'tiáo',   pinyin: 'tiáo',   collision: false },
+  '句':           { ttsText: 'jù',     pinyin: 'jù',     collision: false },
+  '举':           { ttsText: 'jǔ',     pinyin: 'jǔ',     collision: false },
+  '敢':           { ttsText: 'gǎn',    pinyin: 'gǎn',    collision: false },
+  '赶紧':         { ttsText: 'gǎnjǐn', pinyin: 'gǎnjǐn', collision: false },
+  '作为':         { ttsText: 'zuòwéi', pinyin: 'zuòwéi', collision: false },
+  '吵':           { ttsText: 'chǎo',   pinyin: 'chǎo',   collision: false },
+  '真是':         { ttsText: 'zhēnshi', pinyin: 'zhēnshi', collision: false },
+  '真实':         { ttsText: 'zhēnshí', pinyin: 'zhēnshí', collision: false },
   '血':           { ttsText: 'xiě',    pinyin: 'xiě',    collision: false }, // TTS likely: xuè
   '大夫':         { ttsText: '大夫',       pinyin: 'dàifu',  collision: false }, // TTS may say dàfū
   '暖和':         { ttsText: '暖和',       pinyin: 'nuǎnhuo', collision: false },
@@ -250,83 +260,6 @@ const run = (cmd, cmdArgs, label) => {
   }
 };
 
-const detectSpeechBounds = (absPath) => {
-  const result = spawnSync(
-    'ffmpeg',
-    ['-v', 'error', '-i', absPath, '-f', 'f32le', '-ac', '1', '-ar', '16000', 'pipe:1'],
-    { cwd: ROOT, encoding: null, stdio: ['ignore', 'pipe', 'pipe'], env: process.env, maxBuffer: 128 * 1024 * 1024 }
-  );
-  if (result.error) throw result.error;
-  if (result.status !== 0) {
-    throw new Error(`ffmpeg decode ${absPath}: ${(result.stderr || Buffer.from('')).toString('utf8').trim().slice(0, 400)}`);
-  }
-
-  const samples = new Float32Array(
-    result.stdout.buffer,
-    result.stdout.byteOffset,
-    Math.floor(result.stdout.byteLength / 4)
-  );
-  const sampleRate = 16000;
-  const frameSize = 80; // 5 ms
-  const frameCount = Math.ceil(samples.length / frameSize);
-  const rmsFrames = new Array(frameCount);
-  let maxRms = 0;
-
-  for (let frame = 0; frame < frameCount; frame += 1) {
-    const start = frame * frameSize;
-    const end = Math.min(samples.length, start + frameSize);
-    let sumSquares = 0;
-    for (let i = start; i < end; i += 1) sumSquares += samples[i] * samples[i];
-    const rms = Math.sqrt(sumSquares / Math.max(1, end - start));
-    rmsFrames[frame] = rms;
-    if (rms > maxRms) maxRms = rms;
-  }
-
-  const threshold = Math.max(maxRms * 0.12, 0.0035);
-  let onsetFrame = 0;
-  while (onsetFrame < frameCount && rmsFrames[onsetFrame] < threshold) onsetFrame += 1;
-  let offsetFrame = frameCount - 1;
-  while (offsetFrame >= 0 && rmsFrames[offsetFrame] < threshold) offsetFrame -= 1;
-
-  const durationSec = samples.length / sampleRate;
-  if (offsetFrame < onsetFrame) {
-    return { trimStartSec: 0, trimDurationSec: durationSec };
-  }
-
-  const onsetMs = onsetFrame * 5;
-  const offsetMs = (offsetFrame + 1) * 5;
-  const trimStartSec = Math.max(0, (onsetMs - 30) / 1000);
-  const trimEndSec = Math.min(durationSec, offsetMs / 1000);
-  return {
-    trimStartSec,
-    trimDurationSec: Math.max(0.08, trimEndSec - trimStartSec),
-  };
-};
-
-const cleanupSpeechFile = (absPath) => {
-  const tempPath = `${absPath}.clean.mp3`;
-  try {
-    const bounds = detectSpeechBounds(absPath);
-    run('ffmpeg', [
-      '-y',
-      '-i', absPath,
-      '-ss', bounds.trimStartSec.toFixed(3),
-      '-t', bounds.trimDurationSec.toFixed(3),
-      '-vn',
-      '-ar', '44100',
-      '-ac', '1',
-      '-af',
-      'loudnorm=I=-18:TP=-1.5:LRA=11,apad=pad_dur=0.12',
-      '-codec:a', 'libmp3lame',
-      '-b:a', '128k',
-      tempPath,
-    ], `ffmpeg cleanup ${absPath}`);
-    renameSync(tempPath, absPath);
-  } finally {
-    rmSync(tempPath, { force: true });
-  }
-};
-
 // Voice name lookup for logging
 const VOICE_NAMES = {
   '2I36mEahS1u7ZnTKUoaB': 'Lao Dao',
@@ -384,7 +317,7 @@ async function main() {
       const voiceId = vocabVoices[newIdx];
       try {
         const size = await generateAudio(text, voiceId, vocabSettings, outPath);
-        cleanupSpeechFile(outPath);
+        postprocessSpeechFile(outPath);
         manifest.words[text] = rel;
         console.log(`  ✓ ${i + 1}/${fixWords.length}  "${text}" → ${rel}  [${voiceName(voiceId)}]  (${(size / 1024).toFixed(1)}KB)`);
         ok++;
@@ -465,7 +398,7 @@ async function main() {
 
       try {
         const size = await generateAudio(override.ttsText, voiceId, vocabSettings, outPath);
-        cleanupSpeechFile(outPath);
+        postprocessSpeechFile(outPath);
         if (override.collision) {
           manifest.readings[id] = rel;
         } else {
@@ -504,7 +437,7 @@ async function main() {
       const voiceId = vocabVoices[newIdx];
       try {
         const size = await generateAudio(text, voiceId, sentSettings, outPath);
-        cleanupSpeechFile(outPath);
+        postprocessSpeechFile(outPath);
         manifest.sentences[text] = rel;
         console.log(`  ✓ ${i + 1}/${fixSentences.length}  "${text}" → ${rel}  [${voiceName(voiceId)}]  (${(size / 1024).toFixed(1)}KB)`);
         ok++;
@@ -645,7 +578,7 @@ async function main() {
 
     try {
       const bytes = await generateAudio(item.text, item.voiceId, settings, item.absPath);
-      if (item.category !== 'cries') cleanupSpeechFile(item.absPath);
+      if (item.category !== 'cries') postprocessSpeechFile(item.absPath);
       totalBytes += bytes;
       done++;
       const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
@@ -668,7 +601,7 @@ async function main() {
         await sleep(30000);
         try {
           const bytes = await generateAudio(item.text, item.voiceId, settings, item.absPath);
-          if (item.category !== 'cries') cleanupSpeechFile(item.absPath);
+          if (item.category !== 'cries') postprocessSpeechFile(item.absPath);
           totalBytes += bytes;
           done++;
           errors--;

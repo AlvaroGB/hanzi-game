@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * normalize-sentence-audio.mjs — Loudness-normalize all sentence audio files (EBU R128, -16 LUFS).
+ * normalize-sentence-audio.mjs — Re-run the shared speech post-process on all sentence audio files.
  *
  * Requires: ffmpeg (install via `brew install ffmpeg` on macOS)
  *
@@ -8,7 +8,7 @@
  *   node scripts/normalize-sentence-audio.mjs [--dry-run] [--check-only]
  *
  * Options:
- *   --dry-run      Show what would be normalized without doing it
+ *   --dry-run      Show what would be post-processed without doing it
  *   --check-only   Analyze loudness of all files and report outliers (no changes)
  */
 
@@ -16,6 +16,7 @@ import { readdirSync, existsSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { execSync } from 'child_process';
+import { postprocessSpeechFile } from './audio-postprocess.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
@@ -46,7 +47,7 @@ if (files.length === 0) {
 function analyzeLoudness(filePath) {
   try {
     const output = execSync(
-      `ffmpeg -i "${filePath}" -af loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json -f null - 2>&1`,
+      `ffmpeg -i "${filePath}" -af loudnorm=I=-18:TP=-1.5:LRA=11:print_format=json -f null - 2>&1`,
       { encoding: 'utf-8', stdio: ['pipe', 'pipe', 'pipe'] }
     );
     // Extract the JSON block from ffmpeg output
@@ -64,17 +65,10 @@ function analyzeLoudness(filePath) {
 }
 
 function normalizeFile(filePath) {
-  const tmpPath = filePath.replace('.mp3', '_norm.mp3');
   try {
-    execSync(
-      `ffmpeg -y -i "${filePath}" -af loudnorm=I=-16:TP=-1.5:LRA=11 -ar 44100 -b:a 128k "${tmpPath}" 2>/dev/null`,
-      { stdio: 'pipe' }
-    );
-    execSync(`mv "${tmpPath}" "${filePath}"`, { stdio: 'pipe' });
+    postprocessSpeechFile(filePath);
     return true;
   } catch (_) {
-    // Clean up temp file if it exists
-    try { execSync(`rm -f "${tmpPath}"`, { stdio: 'pipe' }); } catch (__) {}
     return false;
   }
 }
@@ -82,7 +76,7 @@ function normalizeFile(filePath) {
 // ── Check mode: analyze all files ──────────────────────────────────────────
 if (checkOnly) {
   console.log('Analyzing loudness (this may take a while)...\n');
-  const TARGET_LUFS = -16;
+  const TARGET_LUFS = -18;
   const TOLERANCE = 3; // dB tolerance — flag anything outside ±3 LUFS of target
   let analyzed = 0, outliers = 0, errors = 0;
   const outlierList = [];
@@ -125,7 +119,7 @@ if (checkOnly) {
 }
 
 // ── Normalize mode ─────────────────────────────────────────────────────────
-console.log(`${dryRun ? '[DRY RUN] ' : ''}Normalizing ${files.length} files to -16 LUFS...\n`);
+console.log(`${dryRun ? '[DRY RUN] ' : ''}Re-running shared speech post-process on ${files.length} files...\n`);
 
 let done = 0, errors = 0;
 const startTime = Date.now();
@@ -134,7 +128,7 @@ for (const file of files) {
   const filePath = resolve(SENT_DIR, file);
 
   if (dryRun) {
-    console.log(`  Would normalize: ${file}`);
+    console.log(`  Would post-process: ${file}`);
     done++;
     continue;
   }
@@ -144,7 +138,7 @@ for (const file of files) {
     done++;
   } else {
     errors++;
-    console.error(`  ✗ ${file} — normalization failed`);
+    console.error(`  ✗ ${file} — post-process failed`);
   }
 
   if (done % 25 === 0) {
@@ -158,4 +152,4 @@ for (const file of files) {
 
 const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
 console.log(`\n${'─'.repeat(55)}`);
-console.log(`Done! ${done} normalized, ${errors} errors, in ${elapsed}s`);
+console.log(`Done! ${done} processed, ${errors} errors, in ${elapsed}s`);

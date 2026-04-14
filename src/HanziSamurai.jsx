@@ -55,7 +55,7 @@ import RatingButtons from './components/RatingButtons.jsx';
 // ── Extracted utilities ──
 import { newSrsCard, sm2Update, updateSrsSkill, updateSrsSkillWithSiblings, newMultiSrsEntry, isMultiEntry, getSkillCard, getDisplayMastery, getWeakestSkill, selectStudyCardsMulti, selectFocusedSession, applyCrossWordBonus, SKILL_SRS_PARAMS, isStruggling } from './utils/srs.js';
 import { getTonePairs, getSoundConfusionPairs, getSandhiPairs, getSandhiRules } from './utils/phoneticPairs.js';
-import PhoneticsDrillCard from './components/PhoneticsDrillCard.jsx';
+import PhoneticsDrillCard, { getPhoneticsHeaderLines } from './components/PhoneticsDrillCard.jsx';
 import CharDiscCard from './components/CharDiscCard.jsx';
 import WritingCard from './components/WritingCard.jsx';
 import WritingQuizCard from './components/WritingQuizCard.jsx';
@@ -5043,6 +5043,12 @@ export default function HanziSamurai() {
       });
       const avgRating = ratedResults.length > 0 ? (ratingSum / ratedResults.length).toFixed(1) : '—';
       const ratingLabels = Object.fromEntries(studyRatingOptions.map((opt) => [opt.value, opt.label]));
+      const getSessionResultLabel = (result) => {
+        if (result?.drillType === 'phonetics') {
+          return t(uiLanguage, result.rating >= 4 ? 'Good' : 'Forgot');
+        }
+        return ratingLabels[result?.rating] || (typeof result?.rating === 'number' && result.rating < 4 ? t(uiLanguage, 'Forgot') : '?');
+      };
       // "Next session" teaser: count vocab due in next 24h (rough SRS estimate)
       const nextSessionReady = Object.keys(srsMap).filter(id => {
         const e = srsMap[id];
@@ -5121,7 +5127,7 @@ export default function HanziSamurai() {
                           <span className="text-[13px] md:text-xs text-stone-300 block truncate">Grammar · Studied</span>
                         </div>
                         <span className="shrink-0 px-2 py-0.5 md:py-1 rounded text-[11px] md:text-xs font-bold" style={{ background: `${studyRatingOptions.find(o => o.value === r.rating)?.color || '#78716c'}22`, color: studyRatingOptions.find(o => o.value === r.rating)?.color || '#78716c' }}>
-                          {ratingLabels[r.rating] || '?'}
+                          {getSessionResultLabel(r)}
                         </span>
                       </div>
                     );
@@ -5156,9 +5162,9 @@ export default function HanziSamurai() {
                         <span className="text-xs md:text-sm text-amber-300/80 block truncate">{v.pinyin}</span>
                         <span className="text-[13px] md:text-xs text-stone-300 block truncate">{v.english?.split(/[,;]/)[0]}</span>
                       </div>
-                      <span className="shrink-0 px-2 py-0.5 md:py-1 rounded text-[11px] md:text-xs font-bold" style={{ background: `${studyRatingOptions.find(o => o.value === r.rating)?.color || '#78716c'}22`, color: studyRatingOptions.find(o => o.value === r.rating)?.color || '#78716c' }}>
-                        {ratingLabels[r.rating] || '?'}
-                      </span>
+                        <span className="shrink-0 px-2 py-0.5 md:py-1 rounded text-[11px] md:text-xs font-bold" style={{ background: `${studyRatingOptions.find(o => o.value === r.rating)?.color || '#78716c'}22`, color: studyRatingOptions.find(o => o.value === r.rating)?.color || '#78716c' }}>
+                          {getSessionResultLabel(r)}
+                        </span>
                       {tier && (
                         <div className="shrink-0 flex flex-col items-center" style={{ minWidth: '44px' }}>
                           <span style={{ color: tier.color, fontSize: '10px', lineHeight: 1 }}>●</span>
@@ -5477,57 +5483,81 @@ export default function HanziSamurai() {
 
     // ── Writing drill — bypass flip-card system ───────────────────────────
     if (effectiveDrillType === 'writing') {
+      const [_, writingInstruction] = getStudyModeInstructions('writing', uiLanguage);
       return (
         <div className="w-screen flex flex-col relative" style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(167,139,250,0.1) 0%, #0a0906 65%)', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
-          {/* Ink-wash background glyph — decorative only, never the answer */}
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none" aria-hidden="true" style={{ zIndex: 0 }}>
-            <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 'clamp(180px, 45vw, 320px)', color: 'rgba(167,139,250,0.04)', lineHeight: 1, userSelect: 'none' }}>{pickDecorativeBgChar(currentVocab.hanzi)}</span>
-          </div>
-          {/* Header */}
-          <div className="shrink-0 relative z-20">
-            <div className="px-4 md:px-6 lg:px-8 py-2.5">
-              <div className="flex items-center gap-3">
-                <button onClick={exitStudyToMenu} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
-                </button>
-                <div className="flex items-center gap-2.5">
-                  <span className="text-sm md:text-base lg:text-xl xl:text-2xl font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: 'rgb(167,139,250)' }}>✍ Write</span>
-                  <span className="text-xs md:text-sm lg:text-base font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(167,139,250,0.12)', color: 'rgba(167,139,250,0.8)' }}>
-                    {batchAnswered}/{batchTotal}
-                  </span>
-                </div>
-              </div>
-            </div>
-            <div className="w-full" style={{ height: '3px', background: 'rgba(120,113,108,0.1)' }}>
-              <div className="h-full transition-all duration-500" style={{ width: `${progress * 100}%`, background: 'linear-gradient(90deg, rgba(167,139,250,0.6), rgb(167,139,250))' }} />
-            </div>
-          </div>
-          {/* Content — no card border, content breathes in the full screen */}
+          <button
+            type="button"
+            onClick={exitStudyToMenu}
+            className="absolute top-3 left-3 md:top-4 md:left-4 z-30 pointer-events-auto text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
+          </button>
           <div
-            className="flex-1 flex items-center justify-center relative z-10"
+            className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-4xl xl:max-w-5xl mx-auto w-full relative z-10"
             style={{ opacity: studyTransitioning ? 0 : 1, transition: 'opacity 0.2s ease-out' }}
           >
-            {(!currentVocab._writingSubtype || currentVocab._writingSubtype === 'animate') ? (
-              <WritingCard
-                key={`${currentVocab.id}-${studyIndex}`}
-                vocab={currentVocab}
-                uiLanguage={uiLanguage}
-                onResult={(ratingStr) => {
-                  const numRating = (ratingStr === 'easy' || ratingStr === 'good') ? 4 : 1;
-                  handleStudyRate(numRating);
+            <div className="w-full flex flex-col items-center text-center gap-2 mb-4 md:mb-5">
+              <div className="flex items-baseline justify-center gap-2.5 flex-wrap">
+                <span className="text-2xl md:text-3xl lg:text-4xl font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: 'rgb(167,139,250)' }}>
+                  {getStudyModeLabel('writing', uiLanguage)}
+                </span>
+                <span className="text-base md:text-lg lg:text-xl font-semibold" style={{ color: 'rgba(167,139,250,0.76)' }}>
+                  ({batchAnswered}/{batchTotal})
+                </span>
+              </div>
+              {writingInstruction && (
+                <p className="text-sm md:text-base lg:text-lg" style={{ color: 'rgba(240,230,211,0.9)' }}>
+                  {writingInstruction}
+                </p>
+              )}
+            </div>
+            <div
+              className="w-full max-w-4xl rounded-[30px] border overflow-hidden relative px-5 py-6 md:px-8 md:py-8"
+              style={{
+                background: 'linear-gradient(180deg, rgba(28,18,34,0.96), rgba(13,9,17,0.98))',
+                borderColor: 'rgba(167,139,250,0.24)',
+                boxShadow: '0 22px 55px rgba(0,0,0,0.28)',
+              }}
+            >
+              <div
+                className="absolute inset-0 pointer-events-none"
+                aria-hidden="true"
+                style={{
+                  background: 'radial-gradient(circle at 50% 0%, rgba(167,139,250,0.09), transparent 55%)',
                 }}
               />
-            ) : (
-              <WritingQuizCard
-                key={`${currentVocab.id}-${currentVocab._writingSubtype}-${studyIndex}`}
-                card={currentVocab}
-                uiLanguage={uiLanguage}
-                onResult={(ratingStr) => {
-                  const numRating = (ratingStr === 'easy' || ratingStr === 'good') ? 4 : 1;
-                  handleStudyRate(numRating);
+              <div
+                className="absolute inset-0 pointer-events-none opacity-[0.18]"
+                aria-hidden="true"
+                style={{
+                  backgroundImage: 'repeating-linear-gradient(135deg, rgba(167,139,250,0.08) 0, rgba(167,139,250,0.08) 1px, transparent 1px, transparent 10px)',
                 }}
               />
-            )}
+              <div className="relative z-10 flex items-center justify-center">
+                {(!currentVocab._writingSubtype || currentVocab._writingSubtype === 'animate') ? (
+                  <WritingCard
+                    key={`${currentVocab.id}-${studyIndex}`}
+                    vocab={currentVocab}
+                    uiLanguage={uiLanguage}
+                    onResult={(ratingStr) => {
+                      const numRating = (ratingStr === 'easy' || ratingStr === 'good') ? 4 : 1;
+                      handleStudyRate(numRating);
+                    }}
+                  />
+                ) : (
+                  <WritingQuizCard
+                    key={`${currentVocab.id}-${currentVocab._writingSubtype}-${studyIndex}`}
+                    card={currentVocab}
+                    uiLanguage={uiLanguage}
+                    onResult={(ratingStr) => {
+                      const numRating = (ratingStr === 'easy' || ratingStr === 'good') ? 4 : 1;
+                      handleStudyRate(numRating);
+                    }}
+                  />
+                )}
+              </div>
+            </div>
           </div>
         </div>
       );
@@ -5622,37 +5652,44 @@ export default function HanziSamurai() {
 
     // ── Phonetics drill card — completely separate UI, bypass flip-card system ──
     if (effectiveDrillType === 'phonetics') {
+      const phoneticsHeaderLines = getPhoneticsHeaderLines(currentVocab?._phonCard, uiLanguage);
       return (
         <div className="w-screen flex flex-col relative" style={{ background: '#0f0a06', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
-          {/* Header */}
-          <div className="shrink-0 relative z-20">
-            <div className="px-4 md:px-6 lg:px-8 py-2.5">
-              <div className="flex items-center gap-3">
-                <button type="button" onClick={exitStudyToMenu} className="pointer-events-auto text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
-                </button>
-                <div className="flex items-center gap-2.5">
-                  <span className="text-lg md:text-xl lg:text-2xl">👁️</span>
-                  <span className="text-sm md:text-base lg:text-xl xl:text-2xl font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: '#d9a94e' }}>Pronounce</span>
-                  <span className="text-xs md:text-sm lg:text-base font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(217,169,78,0.12)', color: 'rgba(217,169,78,0.8)' }}>
-                    {batchAnswered}/{batchTotal}
-                  </span>
-                </div>
-              </div>
-            </div>
-            {/* Progress bar — full width at bottom edge, 3px, amber/gold */}
-            <div className="w-full" style={{ height: '3px', background: 'rgba(139,92,46,0.2)' }}>
-              <div className="h-full transition-all duration-300" style={{ width: `${progress * 100}%`, background: 'linear-gradient(90deg, #92400e, #d97706)' }} />
-            </div>
-          </div>
+          <button
+            type="button"
+            onClick={exitStudyToMenu}
+            className="absolute top-3 left-3 md:top-4 md:left-4 z-30 pointer-events-auto text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
+          </button>
           {/* Card area */}
-          <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
+          <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-4xl xl:max-w-5xl mx-auto w-full relative z-10">
+            <div className="w-full flex flex-col items-center text-center gap-2 mb-4 md:mb-5">
+              <div className="flex items-baseline justify-center gap-2.5 flex-wrap">
+                <span className="text-2xl md:text-3xl lg:text-4xl font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: '#d9a94e' }}>
+                  {getStudyModeLabel('phonetics', uiLanguage)}
+                </span>
+                <span className="text-base md:text-lg lg:text-xl font-semibold" style={{ color: 'rgba(217,169,78,0.76)' }}>
+                  ({batchAnswered}/{batchTotal})
+                </span>
+              </div>
+              {phoneticsHeaderLines.map((line, index) => (
+                <p
+                  key={`${line}-${index}`}
+                  className={index === 0 ? 'text-sm md:text-base lg:text-lg' : 'text-xs md:text-sm lg:text-base'}
+                  style={{ color: index === 0 ? 'rgba(240,230,211,0.92)' : 'rgba(240,230,211,0.82)', fontWeight: index === 0 ? 600 : 500 }}
+                >
+                  {line}
+                </p>
+              ))}
+            </div>
             <PhoneticsDrillCard
               key={studyIndex}
               card={currentVocab._phonCard}
               uiLanguage={uiLanguage}
               onResult={handleStudyRate}
               playAudio={speakChinese}
+              showPrompt={false}
             />
           </div>
         </div>
@@ -5894,7 +5931,7 @@ export default function HanziSamurai() {
         };
       }
       if (effectiveStudyMode === 'reading') return { main: t(uiLanguage, 'What does this mean?'), suffix: null };
-      if (effectiveStudyMode === 'sentenceShadow') return { main: t(uiLanguage, 'Repeat aloud'), suffix: null };
+      if (effectiveStudyMode === 'sentenceShadow') return { main: t(uiLanguage, 'Repeat the sentence aloud:'), suffix: null };
       if (effectiveStudyMode === 'classifierChunk') return { main: t(uiLanguage, 'Read the chunk aloud'), suffix: null };
       if (effectiveStudyMode === 'measureWord') return { main: t(uiLanguage, 'What measure word?'), suffix: null };
       if (effectiveStudyMode === 'antonym') return { main: t(uiLanguage, 'What is the opposite?'), suffix: null };
@@ -5914,36 +5951,46 @@ export default function HanziSamurai() {
     const studyInstruction = getStudyInstruction();
     let frontContent, backContent;
     const flashcardCoreBandClass = 'flex-1 w-full flex flex-col items-center justify-start pt-14 md:pt-16 lg:pt-[4.5rem]';
-    const activeRecallFrontBandClass = 'flex-1 w-full flex flex-col items-center justify-center pb-6 md:pb-8 lg:pb-10';
-    const activeRecallBackBandClass = 'flex-1 w-full flex flex-col items-center justify-start pt-7 md:pt-9 lg:pt-11';
-    const readingHeroBandClass = 'flex-1 w-full flex flex-col items-center justify-start pt-4 md:pt-6 lg:pt-8';
+    const flashcardFaceClass = 'text-center px-6 relative w-full h-full flex flex-col items-center';
+    const flashcardScrollableFaceClass = `${flashcardFaceClass} study-back-scroll`;
+    const flashcardBadgeOverlay = (
+      <div className="absolute top-3 md:top-4 lg:top-5 inset-x-0 flex justify-center pointer-events-none">
+        {frontBadges}
+      </div>
+    );
+    const flashcardHeroShellClass = 'w-full flex flex-col items-center pt-[4.75rem] md:pt-[5.5rem] lg:pt-[6.1rem]';
+    const activeRecallHeroFrameClass = 'w-full min-h-[220px] md:min-h-[250px] lg:min-h-[290px] flex flex-col items-center justify-center';
+    const readingHeroFrameClass = 'w-full min-h-[220px] md:min-h-[250px] lg:min-h-[290px] flex flex-col items-center justify-center';
+    const listeningHeroFrameClass = 'w-full min-h-[220px] md:min-h-[250px] lg:min-h-[290px] flex flex-col items-center justify-center';
     if (effectiveStudyMode === 'activeRecall') {
       frontContent = (
-        <div className="text-center px-6 relative w-full h-full flex flex-col items-center">
-          <div className="absolute top-3 md:top-4 lg:top-5 inset-x-0 flex justify-center pointer-events-none">
-            {frontBadges}
-          </div>
-          <div className={activeRecallFrontBandClass}>
-            <div className="w-full max-w-[85%] flex flex-col items-center justify-center">
-              <p className="text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-medium leading-relaxed text-center" style={{ color: '#d4c4a0' }}>{getTranslation(currentVocab, uiLanguage)}</p>
+        <div className={flashcardFaceClass}>
+          {flashcardBadgeOverlay}
+          <div className={flashcardHeroShellClass}>
+            <div className={activeRecallHeroFrameClass}>
+              <div className="w-full max-w-[85%] flex flex-col items-center justify-center">
+                <p className="text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-medium leading-relaxed text-center" style={{ color: '#d4c4a0' }}>{getTranslation(currentVocab, uiLanguage)}</p>
+              </div>
             </div>
           </div>
         </div>
       );
       backContent = (
-        <div className={`text-center w-full h-full flex flex-col items-center study-back-scroll relative ${badgeSafeTopClass}`} style={{ paddingBottom: '12px', overflowY: 'auto' }}>
-          {frontBadges}
-          <div className={activeRecallBackBandClass}>
-            <div className="w-full flex flex-col items-center">
-              <div className="flex items-center justify-center gap-2 w-full">
-                <div className="w-9 h-9 md:w-10 md:h-10 shrink-0" />
-                <p className={`${hanziSizeClass} font-bold`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
-                <button onClick={(e) => { e.stopPropagation(); speakChinese(currentVocab.hanzi, currentVocab.id); }} className="w-9 h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center shrink-0 hover:opacity-100 opacity-50 transition-all" style={{ background: 'rgba(200,160,80,0.08)', border: '1px solid rgba(200,160,80,0.15)', color: '#c8a050' }}><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 md:w-6 md:h-6"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg></button>
+        <div className={flashcardScrollableFaceClass} style={{ paddingBottom: '12px', overflowY: 'auto' }}>
+          {flashcardBadgeOverlay}
+          <div className={flashcardHeroShellClass}>
+            <div className={activeRecallHeroFrameClass}>
+              <div className="w-full flex flex-col items-center">
+                <div className="flex items-center justify-center gap-2 w-full">
+                  <div className="w-9 h-9 md:w-10 md:h-10 shrink-0" />
+                  <p className={`${hanziSizeClass} font-bold`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
+                  <button onClick={(e) => { e.stopPropagation(); speakChinese(currentVocab.hanzi, currentVocab.id); }} className="w-9 h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center shrink-0 hover:opacity-100 opacity-50 transition-all" style={{ background: 'rgba(200,160,80,0.08)', border: '1px solid rgba(200,160,80,0.15)', color: '#c8a050' }}><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 md:w-6 md:h-6"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg></button>
+                </div>
+                <p className="text-base md:text-xl lg:text-2xl xl:text-3xl font-medium mt-4 md:mt-5" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
+                <p className="text-sm md:text-base lg:text-lg xl:text-xl mt-3 md:mt-4" style={{ color: 'rgba(240,230,211,0.6)' }}>{getTranslation(currentVocab, uiLanguage)}{currentVocab.register && currentVocab.register !== 'informal' && <span className={`ml-1.5 text-[10px] md:text-xs px-1.5 py-0.5 rounded ${currentVocab.register === 'literary' ? 'bg-violet-900/60 text-violet-300' : 'bg-sky-900/60 text-sky-300'}`}>{getRegisterLabel(currentVocab.register)}</span>}</p>
               </div>
-              <p className="text-base md:text-xl lg:text-2xl xl:text-3xl font-medium mt-4 md:mt-5" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
-              <p className="text-sm md:text-base lg:text-lg xl:text-xl mt-3 md:mt-4" style={{ color: 'rgba(240,230,211,0.6)' }}>{getTranslation(currentVocab, uiLanguage)}{currentVocab.register && currentVocab.register !== 'informal' && <span className={`ml-1.5 text-[10px] md:text-xs px-1.5 py-0.5 rounded ${currentVocab.register === 'literary' ? 'bg-violet-900/60 text-violet-300' : 'bg-sky-900/60 text-sky-300'}`}>{getRegisterLabel(currentVocab.register)}</span>}</p>
             </div>
-            <div className="w-full mt-8 md:mt-10">
+            <div className="w-full mt-2 md:mt-4">
               {backEnrichment}
             </div>
           </div>
@@ -5951,39 +5998,43 @@ export default function HanziSamurai() {
       );
     } else if (effectiveStudyMode === 'reading') {
       frontContent = (
-        <div className={`text-center px-6 relative w-full h-full flex flex-col items-center ${badgeSafeTopClass}`}>
-          {frontBadges}
-          <div className={readingHeroBandClass}>
-            <div className="w-full flex flex-col items-center">
-              <div className="flex items-center justify-center gap-2 w-full">
-                <div className="w-9 h-9 md:w-10 md:h-10 shrink-0 opacity-0" aria-hidden="true" />
-                <p className={`${hanziSizeClass} font-bold`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
-                <div className="w-9 h-9 md:w-10 md:h-10 shrink-0 opacity-0" aria-hidden="true" />
+        <div className={flashcardFaceClass}>
+          {flashcardBadgeOverlay}
+          <div className={flashcardHeroShellClass}>
+            <div className={readingHeroFrameClass}>
+              <div className="w-full flex flex-col items-center">
+                <div className="flex items-center justify-center gap-2 w-full">
+                  <div className="w-9 h-9 md:w-10 md:h-10 shrink-0 opacity-0" aria-hidden="true" />
+                  <p className={`${hanziSizeClass} font-bold`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
+                  <div className="w-9 h-9 md:w-10 md:h-10 shrink-0 opacity-0" aria-hidden="true" />
+                </div>
+                <p className="text-base md:text-xl lg:text-2xl xl:text-3xl font-medium mt-4 opacity-0 pointer-events-none select-none" aria-hidden="true" style={{ color: '#5eead4' }}>
+                  {currentVocab.pinyin}
+                </p>
+                <p className="text-lg md:text-xl lg:text-2xl xl:text-3xl mt-3 opacity-0 pointer-events-none select-none" aria-hidden="true" style={{ color: 'rgba(240,230,211,0.6)' }}>
+                  {getTranslation(currentVocab, uiLanguage)}
+                </p>
               </div>
-              <p className="text-base md:text-xl lg:text-2xl xl:text-3xl font-medium mt-4 opacity-0 pointer-events-none select-none" aria-hidden="true" style={{ color: '#5eead4' }}>
-                {currentVocab.pinyin}
-              </p>
-              <p className="text-lg md:text-xl lg:text-2xl xl:text-3xl mt-3 opacity-0 pointer-events-none select-none" aria-hidden="true" style={{ color: 'rgba(240,230,211,0.6)' }}>
-                {getTranslation(currentVocab, uiLanguage)}
-              </p>
             </div>
           </div>
         </div>
       );
       backContent = (
-        <div className={`text-center w-full h-full flex flex-col items-center study-back-scroll relative ${badgeSafeTopClass}`} style={{ paddingBottom: '12px', overflowY: 'auto' }}>
-          {frontBadges}
-          <div className={readingHeroBandClass}>
-            <div className="w-full flex flex-col items-center">
-              <div className="flex items-center justify-center gap-2 w-full">
-                <div className="w-9 h-9 md:w-10 md:h-10 shrink-0" />
-                <p className={`${hanziSizeClass} font-bold`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
-                <button onClick={(e) => { e.stopPropagation(); speakChinese(currentVocab.hanzi, currentVocab.id); }} className="w-9 h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center shrink-0 hover:opacity-100 opacity-50 transition-all" style={{ background: 'rgba(200,160,80,0.08)', border: '1px solid rgba(200,160,80,0.15)', color: '#c8a050' }}><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 md:w-6 md:h-6"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg></button>
+        <div className={flashcardScrollableFaceClass} style={{ paddingBottom: '12px', overflowY: 'auto' }}>
+          {flashcardBadgeOverlay}
+          <div className={flashcardHeroShellClass}>
+            <div className={readingHeroFrameClass}>
+              <div className="w-full flex flex-col items-center">
+                <div className="flex items-center justify-center gap-2 w-full">
+                  <div className="w-9 h-9 md:w-10 md:h-10 shrink-0" />
+                  <p className={`${hanziSizeClass} font-bold`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
+                  <button onClick={(e) => { e.stopPropagation(); speakChinese(currentVocab.hanzi, currentVocab.id); }} className="w-9 h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center shrink-0 hover:opacity-100 opacity-50 transition-all" style={{ background: 'rgba(200,160,80,0.08)', border: '1px solid rgba(200,160,80,0.15)', color: '#c8a050' }}><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 md:w-6 md:h-6"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg></button>
+                </div>
+                <p className="text-base md:text-xl lg:text-2xl xl:text-3xl font-medium mt-4" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
+                <p className="text-lg md:text-xl lg:text-2xl xl:text-3xl mt-3" style={{ color: 'rgba(240,230,211,0.6)' }}>{getTranslation(currentVocab, uiLanguage)}{currentVocab.register && currentVocab.register !== 'informal' && <span className={`ml-1.5 text-[10px] md:text-xs px-1.5 py-0.5 rounded ${currentVocab.register === 'literary' ? 'bg-violet-900/60 text-violet-300' : 'bg-sky-900/60 text-sky-300'}`}>{getRegisterLabel(currentVocab.register)}</span>}</p>
               </div>
-              <p className="text-base md:text-xl lg:text-2xl xl:text-3xl font-medium mt-4" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
-              <p className="text-lg md:text-xl lg:text-2xl xl:text-3xl mt-3" style={{ color: 'rgba(240,230,211,0.6)' }}>{getTranslation(currentVocab, uiLanguage)}{currentVocab.register && currentVocab.register !== 'informal' && <span className={`ml-1.5 text-[10px] md:text-xs px-1.5 py-0.5 rounded ${currentVocab.register === 'literary' ? 'bg-violet-900/60 text-violet-300' : 'bg-sky-900/60 text-sky-300'}`}>{getRegisterLabel(currentVocab.register)}</span>}</p>
             </div>
-            <div className="w-full mt-6">
+            <div className="w-full mt-2 md:mt-4">
               {backEnrichment}
             </div>
           </div>
@@ -5992,52 +6043,61 @@ export default function HanziSamurai() {
     } else if (effectiveStudyMode === 'sentenceShadow') {
       const sentence = currentVocab._sentence;
       frontContent = (
-        <div className={`text-center px-6 relative w-full h-full flex flex-col items-center justify-center ${badgeSafeTopClass}`}>
-          {frontBadges}
-          {sentence && (
-            <>
-              <p className="text-xl md:text-2xl lg:text-3xl xl:text-4xl leading-relaxed mb-4" style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{sentence.zh}</p>
-              <button
-                onClick={(e) => { e.stopPropagation(); speakSentence(sentence.zh); }}
-                className="w-11 h-11 md:w-12 md:h-12 rounded-full flex items-center justify-center mx-auto transition-all hover:opacity-100 opacity-80"
-                style={{ background: 'rgba(248,113,113,0.12)', color: '#fca5a5', border: '1px solid rgba(248,113,113,0.25)' }}
-                aria-label="Play sentence audio"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 md:w-6 md:h-6"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg>
-              </button>
-              <p className="text-stone-400 text-[11px] md:text-xs mt-3 tracking-wider uppercase">{t(uiLanguage, 'Say the full sentence, then rate yourself')}</p>
-            </>
-          )}
+        <div className={flashcardFaceClass}>
+          {flashcardBadgeOverlay}
+          <div className={flashcardHeroShellClass}>
+            <div className="w-full min-h-[220px] md:min-h-[250px] lg:min-h-[290px] flex flex-col items-center justify-center gap-5 md:gap-6">
+              {sentence && (
+                <>
+                  <p className="text-xl md:text-2xl lg:text-3xl xl:text-4xl leading-relaxed text-center" style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{sentence.zh}</p>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); speakSentence(sentence.zh); }}
+                    className="w-11 h-11 md:w-12 md:h-12 rounded-full flex items-center justify-center mx-auto transition-all hover:opacity-100 opacity-80"
+                    style={{ background: 'rgba(248,113,113,0.12)', color: '#fca5a5', border: '1px solid rgba(248,113,113,0.25)' }}
+                    aria-label="Play sentence audio"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 md:w-6 md:h-6"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg>
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
         </div>
       );
       backContent = (
-        <div className={`text-center w-full h-full flex flex-col items-center study-back-scroll relative ${badgeSafeTopClass}`} style={{ paddingBottom: '12px', overflowY: 'auto' }}>
-          {frontBadges}
-          {sentence && (
-            <>
-              <p className="text-lg md:text-xl lg:text-2xl xl:text-3xl text-stone-300 leading-relaxed mb-2" style={{ fontFamily: "'Noto Serif SC', serif" }}>
-                {highlightWordInSentence(sentence.zh, currentVocab.hanzi).map((seg, i) =>
-                  seg.highlighted ? <span key={i} className="text-rose-300 font-bold">{seg.text}</span> : <span key={i}>{seg.text}</span>
-                )}
-              </p>
-              {sentence.py && <p className="text-sm md:text-base lg:text-lg text-rose-200/80 mb-1">{sentence.py}</p>}
-              <p className="text-xs md:text-sm text-stone-300 mb-3">{getSentenceTranslation(sentence, uiLanguage, currentVocab)}</p>
-              <button
-                onClick={(e) => { e.stopPropagation(); speakSentence(sentence.zh); }}
-                className="mb-3 w-10 h-10 rounded-full flex items-center justify-center transition-all hover:opacity-100 opacity-75"
-                style={{ background: 'rgba(248,113,113,0.12)', color: '#fca5a5', border: '1px solid rgba(248,113,113,0.25)' }}
-                aria-label="Replay sentence audio"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg>
-              </button>
-            </>
-          )}
-          <div className="bg-rose-900/20 border border-rose-600/30 rounded-xl px-5 py-3 mb-3">
-            <p className="text-2xl md:text-3xl font-bold mb-1" style={{ fontFamily: "'Noto Serif SC', serif", color: '#fda4af' }}>{currentVocab.hanzi}</p>
-            <p className="text-sm md:text-base" style={{ color: '#fda4af' }}>{currentVocab.pinyin}</p>
-            <p className="text-xs text-stone-300">{getTranslation(currentVocab, uiLanguage)}</p>
+        <div className={flashcardScrollableFaceClass} style={{ paddingBottom: '12px', overflowY: 'auto' }}>
+          {flashcardBadgeOverlay}
+          <div className={flashcardHeroShellClass}>
+            <div className="w-full min-h-[220px] md:min-h-[250px] lg:min-h-[290px] flex flex-col items-center justify-center gap-3 md:gap-4">
+              {sentence && (
+                <>
+                  <p className="text-lg md:text-xl lg:text-2xl xl:text-3xl text-stone-300 leading-relaxed text-center" style={{ fontFamily: "'Noto Serif SC', serif" }}>
+                    {highlightWordInSentence(sentence.zh, currentVocab.hanzi).map((seg, i) =>
+                      seg.highlighted ? <span key={i} className="text-rose-300 font-bold">{seg.text}</span> : <span key={i}>{seg.text}</span>
+                    )}
+                  </p>
+                  {sentence.py && <p className="text-sm md:text-base lg:text-lg text-rose-200/80">{sentence.py}</p>}
+                  <p className="text-xs md:text-sm text-stone-300 text-center">{getSentenceTranslation(sentence, uiLanguage, currentVocab)}</p>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); speakSentence(sentence.zh); }}
+                    className="w-10 h-10 rounded-full flex items-center justify-center transition-all hover:opacity-100 opacity-75"
+                    style={{ background: 'rgba(248,113,113,0.12)', color: '#fca5a5', border: '1px solid rgba(248,113,113,0.25)' }}
+                    aria-label="Replay sentence audio"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg>
+                  </button>
+                  <div className="bg-rose-900/20 border border-rose-600/30 rounded-xl px-5 py-3">
+                    <p className="text-2xl md:text-3xl font-bold mb-1" style={{ fontFamily: "'Noto Serif SC', serif", color: '#fda4af' }}>{currentVocab.hanzi}</p>
+                    <p className="text-sm md:text-base" style={{ color: '#fda4af' }}>{currentVocab.pinyin}</p>
+                    <p className="text-xs text-stone-300">{getTranslation(currentVocab, uiLanguage)}</p>
+                  </div>
+                </>
+              )}
+            </div>
+            <div className="w-full mt-2 md:mt-4">
+              {backEnrichment}
+            </div>
           </div>
-          {backEnrichment}
         </div>
       );
     } else if (effectiveStudyMode === 'classifierChunk') {
@@ -6279,21 +6339,10 @@ export default function HanziSamurai() {
     } else {
       // listening
       frontContent = (
-        <div className="text-center px-6 relative w-full h-full">
-          <div className="absolute top-3 md:top-4 lg:top-5 inset-x-0 flex justify-center pointer-events-none">
-            <div className="flex flex-wrap items-center justify-center gap-2.5 max-w-[280px] md:max-w-[360px]">
-              <span className={`${badgeBaseClass} ${hskBadgeClass[currentVocab?.hsk] || 'bg-stone-800 text-stone-300 border-stone-600/60'}`} style={{ fontFamily: "'Cinzel', serif" }}>
-                {enrichment.hskLabel}
-              </span>
-              {enrichment.typeStyle && (
-                <span className={`${badgeBaseClass} ${enrichment.typeStyle.bg}`} style={{ fontFamily: "'Cinzel', serif" }}>
-                  {enrichment.typeLabel || enrichment.typeStyle.label}
-                </span>
-              )}
-            </div>
-          </div>
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="w-full max-w-[320px] md:max-w-[380px] flex flex-col items-center justify-center">
+        <div className={flashcardFaceClass}>
+          {flashcardBadgeOverlay}
+          <div className={flashcardHeroShellClass}>
+            <div className={`${listeningHeroFrameClass} w-full max-w-[320px] md:max-w-[380px]`}>
               <button onClick={(e) => { e.stopPropagation(); speakChinese(currentVocab.hanzi, currentVocab.id); }} className="w-16 h-16 md:w-20 md:h-20 rounded-full flex items-center justify-center mx-auto transition-all hover:opacity-100 opacity-95" style={{ background: 'rgba(200,160,80,0.12)', color: '#c8a050', border: '1px solid rgba(200,160,80,0.24)', boxShadow: '0 14px 30px rgba(0,0,0,0.22)' }}>
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6 md:w-7 md:h-7"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg>
               </button>
@@ -6307,32 +6356,34 @@ export default function HanziSamurai() {
         // Only highlight when there is exactly one match (unambiguous).
         const highlightTarget = homophones.length === 1;
         return (
-          <div className={`text-center w-full h-full flex flex-col items-center study-back-scroll relative ${badgeSafeTopClass}`} style={{ paddingBottom: '12px', overflowY: 'auto' }}>
-            {frontBadges}
-            <div className="flex-1 w-full flex flex-col items-center justify-between py-5 md:py-7">
-              <div className="w-full max-w-[320px] md:max-w-[380px] flex flex-col items-center pb-4 md:pb-5">
-                <p className="text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-medium" style={{ color: '#f5ede0' }}>{currentVocab.pinyin}</p>
+          <div className={flashcardScrollableFaceClass} style={{ paddingBottom: '12px', overflowY: 'auto' }}>
+            {flashcardBadgeOverlay}
+            <div className={flashcardHeroShellClass}>
+              <div className={`${listeningHeroFrameClass} gap-6 md:gap-7`}>
+                <div className="w-full max-w-[320px] md:max-w-[380px] flex flex-col items-center">
+                  <p className="text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-medium" style={{ color: '#f5ede0' }}>{currentVocab.pinyin}</p>
+                </div>
+
+                <div className="w-full flex flex-wrap justify-center gap-3 px-4 md:px-6">
+                  {homophones.map(v => {
+                    const isTarget = highlightTarget && v.id === currentVocab.id;
+                    return (
+                      <div key={v.id} className="flex flex-col items-center rounded-xl px-4 py-3" style={{
+                        background: isTarget ? 'rgba(200,160,80,0.08)' : 'rgba(120,113,108,0.08)',
+                        border: `1px solid ${isTarget ? 'rgba(200,160,80,0.24)' : 'rgba(120,113,108,0.18)'}`,
+                        minWidth: '96px',
+                        minHeight: '116px',
+                        justifyContent: 'center',
+                      }}>
+                        <p className="text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold mb-2" style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0', lineHeight: 1 }}>{v.hanzi}</p>
+                        <p className="text-xs md:text-sm leading-snug text-center max-w-[120px]" style={{ color: 'rgba(240,230,211,0.72)' }}>{getTranslation(v, uiLanguage)?.split(/[,;]/)[0]}</p>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
 
-              <div className="w-full flex flex-wrap justify-center gap-3 px-4 md:px-6 -mt-2 md:-mt-3">
-                {homophones.map(v => {
-                  const isTarget = highlightTarget && v.id === currentVocab.id;
-                  return (
-                    <div key={v.id} className="flex flex-col items-center rounded-xl px-4 py-3" style={{
-                      background: isTarget ? 'rgba(200,160,80,0.08)' : 'rgba(120,113,108,0.08)',
-                      border: `1px solid ${isTarget ? 'rgba(200,160,80,0.24)' : 'rgba(120,113,108,0.18)'}`,
-                      minWidth: '96px',
-                      minHeight: '116px',
-                      justifyContent: 'center',
-                    }}>
-                      <p className="text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold mb-2" style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0', lineHeight: 1 }}>{v.hanzi}</p>
-                      <p className="text-xs md:text-sm leading-snug text-center max-w-[120px]" style={{ color: 'rgba(240,230,211,0.72)' }}>{getTranslation(v, uiLanguage)?.split(/[,;]/)[0]}</p>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="w-full max-w-[320px] md:max-w-[380px] flex flex-col items-center min-h-[20px]">
+              <div className="w-full max-w-[320px] md:max-w-[380px] flex flex-col items-center min-h-[20px] mt-1 md:mt-2">
                 {homophones.length > 1 && (
                   <p className="text-stone-500 text-[10px] uppercase tracking-widest">
                     {homophones.length} matches — all correct
@@ -6429,7 +6480,7 @@ export default function HanziSamurai() {
           .study-card-inner { transition: transform 0.46s cubic-bezier(0.22, 0.7, 0.2, 1); transform-style: preserve-3d; transform-origin: center center; will-change: transform; position: relative; }
           .study-card-inner.flipped { transform: rotateY(180deg); }
           .study-card-front, .study-card-back { backface-visibility: hidden; -webkit-backface-visibility: hidden; position: absolute; width: 100%; height: 100%; top: 0; left: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 1.75rem; box-sizing: border-box; transform-style: preserve-3d; }
-          .study-card-back { transform: rotateY(180deg); justify-content: flex-start; }
+          .study-card-back { transform: rotateY(180deg); }
           .study-back-scroll { scrollbar-width: none; -ms-overflow-style: none; }
           .study-back-scroll::-webkit-scrollbar { display: none; }
         `}</style>
@@ -6975,18 +7026,6 @@ export default function HanziSamurai() {
             )}
           </div>
 
-          {!studyFlipped && !studyTransitioning && (
-            <button
-              type="button"
-              onClick={() => { setStudyResponseMs(studyCardStartRef.current > 0 ? Date.now() - studyCardStartRef.current : null); setStudyFlipped(true); }}
-              className="mt-3 px-5 py-2.5 rounded-full text-sm font-semibold transition-all hover:brightness-110 active:scale-95"
-              style={{ color: '#f5e8cc', background: 'rgba(200,160,80,0.14)', border: '1px solid rgba(200,160,80,0.30)' }}
-            >
-              {t(uiLanguage, 'Reveal answer')}
-            </button>
-          )}
-
-          {/* Rating buttons — only visible after flip */}
           <div className="w-full mt-2 md:mt-3 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto">
             {studyIndex === 0 && ratingCountRef.current === 0 && studyFlipped && !studyTransitioning && (
               <div className="mb-3 px-4 py-3 rounded-2xl"
@@ -6999,7 +7038,20 @@ export default function HanziSamurai() {
                 </p>
               </div>
             )}
-            <RatingButtons options={studyRatingOptions} onRate={handleStudyRate} visible={studyFlipped && !studyTransitioning} />
+            <div className="min-h-[52px] md:min-h-[60px] flex items-start justify-center">
+              {!studyFlipped && !studyTransitioning ? (
+                <button
+                  type="button"
+                  onClick={() => { setStudyResponseMs(studyCardStartRef.current > 0 ? Date.now() - studyCardStartRef.current : null); setStudyFlipped(true); }}
+                  className="mt-1 px-5 py-2.5 rounded-full text-sm font-semibold transition-all hover:brightness-110 active:scale-95"
+                  style={{ color: '#f5e8cc', background: 'rgba(200,160,80,0.14)', border: '1px solid rgba(200,160,80,0.30)' }}
+                >
+                  {t(uiLanguage, 'Reveal answer')}
+                </button>
+              ) : (
+                <RatingButtons options={studyRatingOptions} onRate={handleStudyRate} visible={studyFlipped && !studyTransitioning} />
+              )}
+            </div>
           </div>
         </div>
 

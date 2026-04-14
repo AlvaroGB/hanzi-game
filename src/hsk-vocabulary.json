@@ -30127,12 +30127,12 @@
     "hanzi": "作为",
     "pinyin": "zuòwéi",
     "hsk": 3,
-    "english": "as / in the capacity of / in the role of",
+    "english": "as",
     "type": "preposition",
     "topics": [
       "prepositions"
     ],
-    "spanish": "como / en calidad de / en el rol"
+    "spanish": "como"
   },
   {
     "id": "同",
@@ -30423,13 +30423,13 @@
     "hanzi": "真是",
     "pinyin": "zhēnshi",
     "hsk": 2,
-    "english": "it really is / honestly / what a ...",
+    "english": "really",
     "type": "adverb",
     "topics": [
       "adverbs",
       "discourse-markers"
     ],
-    "spanish": "realmente es / sinceramente / que..."
+    "spanish": "realmente"
   },
   {
     "id": "哦",
@@ -31300,25 +31300,25 @@
     "hanzi": "讨厌",
     "pinyin": "tǎoyàn",
     "hsk": 0,
-    "english": "annoying / hateful / ugh",
+    "english": "annoying",
     "type": "adjective",
     "topics": [
       "emotions"
     ],
-    "spanish": "molesto / odioso / uf"
+    "spanish": "molesto"
   },
   {
     "id": "讨厌_verb",
     "hanzi": "讨厌",
     "pinyin": "tǎoyàn",
     "hsk": 0,
-    "english": "to dislike / to hate",
+    "english": "to dislike",
     "type": "verb",
     "topics": [
       "emotions"
     ],
     "transitivity": "vt",
-    "spanish": "desagradar / odiar"
+    "spanish": "desagradar"
   },
   {
     "id": "总统",

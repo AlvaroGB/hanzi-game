@@ -2,7 +2,8 @@
 /**
  * generate-sentence-audio.mjs — Generate bundled audio for HSK example sentences.
  *
- * Uses eleven_v3 by default, with an optional macOS `say` + ffmpeg fallback.
+ * Uses eleven_v3 by default, with an optional macOS `say` fallback for local testing.
+ * All generated speech is trimmed and normalized through the shared post-process.
  *
  * Usage:
  *   ELEVENLABS_API_KEY=xxx node scripts/generate-sentence-audio.mjs [options]
@@ -17,14 +18,14 @@
  *   --force              Regenerate even if the file already exists
  *   --fix "s1","s2"      Regenerate specific sentences (comma-separated zh texts)
  *   --replace-voices id1,id2  Regenerate all sentences originally assigned to these voice IDs
- *   --normalize          Run loudness normalization (EBU R128, -16 LUFS) after generation
  */
 
 import { readFileSync, writeFileSync, existsSync, mkdirSync, unlinkSync } from 'fs';
 import { createHash } from 'crypto';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { execSync, execFileSync, spawnSync } from 'child_process';
+import { execFileSync } from 'child_process';
+import { postprocessSpeechFile } from './audio-postprocess.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
@@ -80,7 +81,6 @@ const args = process.argv.slice(2);
 const dryRun    = args.includes('--dry-run');
 const force     = args.includes('--force');
 const allHsk    = args.includes('--all');
-const normalize = args.includes('--normalize');
 const flagVal = (f) => { const i = args.indexOf(f); return i >= 0 && args[i + 1] ? args[i + 1] : null; };
 const engine       = flagVal('--engine') || 'elevenlabs';
 const hskArg       = flagVal('--hsk');
@@ -131,56 +131,6 @@ function generateLocalAudio(text, voiceName, outputPath) {
   try { unlinkSync(tempAiff); } catch (_) {}
 }
 
-function detectSpeechBounds(filePath) {
-  const result = spawnSync(
-    'ffmpeg',
-    ['-v', 'error', '-i', filePath, '-f', 'f32le', '-ac', '1', '-ar', '16000', 'pipe:1'],
-    { encoding: null, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 128 * 1024 * 1024 }
-  );
-  if (result.error || result.status !== 0) {
-    return { trimStartSec: 0, trimDurationSec: null };
-  }
-
-  const samples = new Float32Array(
-    result.stdout.buffer,
-    result.stdout.byteOffset,
-    Math.floor(result.stdout.byteLength / 4)
-  );
-  const sampleRate = 16000;
-  const frameSize = 80;
-  const frameCount = Math.ceil(samples.length / frameSize);
-  const rmsFrames = new Array(frameCount);
-  let maxRms = 0;
-
-  for (let frame = 0; frame < frameCount; frame += 1) {
-    const start = frame * frameSize;
-    const end = Math.min(samples.length, start + frameSize);
-    let sumSquares = 0;
-    for (let i = start; i < end; i += 1) sumSquares += samples[i] * samples[i];
-    const rms = Math.sqrt(sumSquares / Math.max(1, end - start));
-    rmsFrames[frame] = rms;
-    if (rms > maxRms) maxRms = rms;
-  }
-
-  const threshold = Math.max(maxRms * 0.12, 0.0035);
-  let onsetFrame = 0;
-  while (onsetFrame < frameCount && rmsFrames[onsetFrame] < threshold) onsetFrame += 1;
-  let offsetFrame = frameCount - 1;
-  while (offsetFrame >= 0 && rmsFrames[offsetFrame] < threshold) offsetFrame -= 1;
-
-  const durationSec = samples.length / sampleRate;
-  if (offsetFrame < onsetFrame) return { trimStartSec: 0, trimDurationSec: durationSec };
-
-  const onsetMs = onsetFrame * 5;
-  const offsetMs = (offsetFrame + 1) * 5;
-  const trimStartSec = Math.max(0, (onsetMs - 30) / 1000);
-  const trimEndSec = Math.min(durationSec, offsetMs / 1000);
-  return {
-    trimStartSec,
-    trimDurationSec: Math.max(0.08, trimEndSec - trimStartSec),
-  };
-}
-
 function loadManifest(manifestPath) {
   const empty = { version: 1, words: {}, readings: {}, sentences: {} };
   if (!existsSync(manifestPath)) return empty;
@@ -229,22 +179,6 @@ function getOriginalVoice(index) {
   return ORIGINAL_VOICES[index % ORIGINAL_VOICES.length];
 }
 
-// ── Loudness normalization (EBU R128, -16 LUFS) ────────────────────────────
-function normalizeFile(filePath) {
-  try {
-    const tmpPath = filePath.replace('.mp3', '_norm.mp3');
-    const bounds = detectSpeechBounds(filePath);
-    execSync(
-      `ffmpeg -y -i "${filePath}" ${bounds.trimDurationSec ? `-ss ${bounds.trimStartSec.toFixed(3)} -t ${bounds.trimDurationSec.toFixed(3)}` : ''} -af "loudnorm=I=-16:TP=-1.5:LRA=11,apad=pad_dur=0.12" -ar 44100 -ac 1 -b:a 128k "${tmpPath}" 2>/dev/null`,
-      { stdio: 'pipe' }
-    );
-    execSync(`mv "${tmpPath}" "${filePath}"`, { stdio: 'pipe' });
-    return true;
-  } catch (_) {
-    return false;
-  }
-}
-
 // ── Main ─────────────────────────────────────────────────────────────────────
 async function main() {
   const sentences = loadSentences();
@@ -264,7 +198,7 @@ async function main() {
   if (fixSentences.length > 0) {
     console.log(`Fixing specific sentences: ${fixSentences.length}`);
   }
-  console.log(`Mode: ${force ? 'force' : 'incremental'}${dryRun ? ' (dry run)' : ''}${testLimit ? ` (test: first ${testLimit})` : ''}${normalize ? ' (+normalize)' : ''}\n`);
+  console.log(`Mode: ${force ? 'force' : 'incremental'}${dryRun ? ' (dry run)' : ''}${testLimit ? ` (test: first ${testLimit})` : ''} (+postprocess)\n`);
 
   const sentDir      = resolve(ROOT, 'public/audio/sentences');
   const manifestPath = resolve(ROOT, 'public/audio/manifest.json');
@@ -344,8 +278,7 @@ async function main() {
         totalBytes += bytes;
       }
 
-      // Optional loudness normalization
-      if (normalize) normalizeFile(item.absPath);
+      postprocessSpeechFile(item.absPath);
 
       const fileBytes = existsSync(item.absPath) ? readFileSync(item.absPath).length : 0;
       if (engine === 'say') totalBytes += fileBytes;
@@ -369,7 +302,7 @@ async function main() {
         await sleep(30000);
         try {
           const bytes = await generateAudio(item.text, item.voice.id, item.absPath);
-          if (normalize) normalizeFile(item.absPath);
+          postprocessSpeechFile(item.absPath);
           totalBytes += bytes;
           done++; errors--;
           console.log(`  ✓ Retry succeeded: "${item.text}"`);

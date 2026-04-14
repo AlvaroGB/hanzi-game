@@ -82,7 +82,6 @@ const CONFUSION_PAIRS = [
   { a: 'ch', b: 'c', tip: 'ch: tongue curled back + puff of air. c: tongue flat + puff of air.' },
   { a: 'sh', b: 's', tip: 'sh: tongue curled back, like English "sh" but further back. s: tongue flat, like English "s".' },
   { a: 'r', b: 'l', tip: 'r starts like "zh" with a curled tongue, then buzzes. l touches the ridge behind your teeth and releases.' },
-  { a: 'n', b: 'l', tip: 'n blocks air through the nose; l lets air flow around the sides of the tongue.' },
   // Finals — nasal endings
   { a: 'an', b: 'ang', tip: 'an ends at the teeth (tongue touches top teeth). ang ends in the throat — mouth stays open.' },
   { a: 'en', b: 'eng', tip: 'en closes at the teeth. eng resonates further back in the throat.' },
@@ -263,7 +262,7 @@ export function getSandhiPairs(vocabById) {
       spanish: v.spanish,
       writtenPinyin: v.pinyin,
       spokenPinyin,
-      rule: 'Two 3rd tones together → first becomes 2nd tone',
+      rule: 'When two 3rd tones come together, the first one usually changes to 2nd tone in real speech. The second syllable stays 3rd tone.',
       // Options shown to learner: A = written (wrong), B = spoken (correct)
       optionA: v.pinyin,
       optionB: spokenPinyin,
@@ -304,8 +303,8 @@ export function getSandhiRules(vocabById) {
         const writtenPy = `${YI_WRITTEN} ${v.pinyin}`;
         const spokenPy = `${yiSpoken} ${v.pinyin}`;
         const toneDescription = firstTone === 4
-          ? '一 before 4th tone → 2nd tone (yí)'
-          : '一 before 1st/2nd/3rd tone → 4th tone (yì)';
+          ? '一 changes from yī to yí before a 4th-tone syllable. It rises to make the transition smoother in real speech.'
+          : '一 changes from yī to yì before a 1st, 2nd, or 3rd-tone syllable. It becomes a sharp 4th tone in real speech.';
         results.push({
           type: 'sandhiRule',
           ruleChar: '一',
@@ -341,7 +340,7 @@ export function getSandhiRules(vocabById) {
         combinedHanzi: `不${v.hanzi}`,
         writtenPinyin: writtenPy,
         spokenPinyin: spokenPy,
-        rule: '不 before 4th tone → 2nd tone (bú)',
+        rule: '不 changes from bù to bú before a 4th-tone syllable. It rises to make the transition smoother in real speech.',
         optionA: writtenPy,
         optionB: spokenPy,
         correctOption: 'B',
