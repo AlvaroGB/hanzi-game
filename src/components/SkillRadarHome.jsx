@@ -726,7 +726,7 @@ export default function SkillRadarHome({
             >
               {`☕ ${tt('Support the Developer')}`}
             </button>
-          ) : onOpenPricing && (
+          ) : !resolvedAccess.hasPaidAccess && onOpenPricing && (
             <div
               style={{
                 width: '100%',
@@ -734,18 +734,12 @@ export default function SkillRadarHome({
                 marginBottom: 'clamp(10px, 1.2vw, 18px)',
                 borderRadius: 18,
                 padding: '16px 16px 14px',
-                background: resolvedAccess.hasPaidAccess
-                  ? 'linear-gradient(145deg, rgba(47,33,16,0.92) 0%, rgba(26,16,8,0.96) 100%)'
-                  : 'linear-gradient(145deg, rgba(126,86,28,0.24) 0%, rgba(29,18,7,0.96) 100%)',
-                border: resolvedAccess.hasPaidAccess
-                  ? '1px solid rgba(232,200,104,0.22)'
-                  : '1px solid rgba(232,200,104,0.34)',
-                boxShadow: resolvedAccess.hasPaidAccess
-                  ? '0 16px 36px rgba(0,0,0,0.22)'
-                  : '0 18px 40px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,227,170,0.08)',
+                background: 'linear-gradient(145deg, rgba(126,86,28,0.24) 0%, rgba(29,18,7,0.96) 100%)',
+                border: '1px solid rgba(232,200,104,0.34)',
+                boxShadow: '0 18px 40px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,227,170,0.08)',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: pricingBody || (!resolvedAccess.hasPaidAccess && dailySessionsLeft !== null) ? 10 : 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: pricingBody || dailySessionsLeft !== null ? 10 : 0 }}>
                 <div>
                   <div style={{ fontFamily: DISPLAY_FONT, fontSize: 'clamp(18px, 2vw, 24px)', color: '#fff1cb', lineHeight: 1.05 }}>
                     {pricingTitle}
@@ -781,7 +775,7 @@ export default function SkillRadarHome({
                 </p>
               )}
 
-              {!resolvedAccess.hasPaidAccess && dailySessionsLeft !== null && (
+              {dailySessionsLeft !== null && (
                 <div style={{ marginTop: pricingBody ? 10 : 0, color: '#f5d455', fontSize: 12, fontWeight: 700 }}>
                   {dailySessionsLeft > 0
                     ? tt('{count} free session left today', { count: dailySessionsLeft })
@@ -793,22 +787,18 @@ export default function SkillRadarHome({
                 onClick={onOpenPricing}
                 style={{
                   width: '100%',
-                  marginTop: pricingBody || (!resolvedAccess.hasPaidAccess && dailySessionsLeft !== null) ? 12 : 10,
+                  marginTop: pricingBody || dailySessionsLeft !== null ? 12 : 10,
                   padding: '12px 14px',
                   borderRadius: 12,
-                  border: resolvedAccess.hasPaidAccess
-                    ? '1px solid rgba(232,200,104,0.2)'
-                    : '1px solid rgba(255,227,170,0.24)',
-                  background: resolvedAccess.hasPaidAccess
-                    ? 'rgba(200,140,40,0.08)'
-                    : 'linear-gradient(135deg, #c59a3d 0%, #8b6420 100%)',
-                  color: resolvedAccess.hasPaidAccess ? '#f7dfa6' : '#1a1109',
-                  fontFamily: resolvedAccess.hasPaidAccess ? UI_FONT : DISPLAY_FONT,
-                  fontSize: resolvedAccess.hasPaidAccess ? '14px' : '16px',
+                  border: '1px solid rgba(255,227,170,0.24)',
+                  background: 'linear-gradient(135deg, #c59a3d 0%, #8b6420 100%)',
+                  color: '#1a1109',
+                  fontFamily: DISPLAY_FONT,
+                  fontSize: '16px',
                   fontWeight: 800,
                   cursor: 'pointer',
-                  letterSpacing: resolvedAccess.hasPaidAccess ? '0.02em' : '0.04em',
-                  boxShadow: resolvedAccess.hasPaidAccess ? 'none' : '0 12px 24px rgba(197,154,61,0.22)',
+                  letterSpacing: '0.04em',
+                  boxShadow: '0 12px 24px rgba(197,154,61,0.22)',
                 }}
               >
                 {pricingButtonLabel}
