@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
-  collection, query, where, getDocs, addDoc, updateDoc,
-  doc, serverTimestamp, getDoc,
+  collection, query, where, getDocs, updateDoc,
+  doc,
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { DEMO_STUDENTS } from '../utils/teacherDemoData.js';
@@ -10,6 +10,7 @@ import HskReadinessBar from './teacher/HskReadinessBar.jsx';
 import StudentDrilldown from './teacher/StudentDrilldown.jsx';
 import ClassGapAnalysis from './teacher/ClassGapAnalysis.jsx';
 import { t, getSkillLabel, formatRelativeLastActive } from '../utils/i18n.js';
+import { postApi } from '../services/apiClient.js';
 
 function generateJoinCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -72,8 +73,16 @@ function computeStudentStats(srsData) {
   };
 }
 
-export default function TeacherDashboard({ user, onBack, uiLanguage = 'en' }) {
+export default function TeacherDashboard({ user, onBack, uiLanguage = 'en', previewMode = false }) {
   const tt = (key, vars) => t(uiLanguage, key, vars);
+  const previewClass = useMemo(() => ({
+    id: 'preview-class',
+    name: tt('Preview Class'),
+    joinCode: 'DEMO01',
+    hskLevel: 1,
+    includeExtra: true,
+    isPreview: true,
+  }), [tt]);
   const [classes, setClasses] = useState([]);          // all teacher's classes
   const [activeClassIdx, setActiveClassIdx] = useState(0); // selected class index
   const classDoc = classes[activeClassIdx] || null;
@@ -115,6 +124,13 @@ export default function TeacherDashboard({ user, onBack, uiLanguage = 'en' }) {
 
   // ── Load all classes ────────────────────────────────────────────────────────
   const loadClasses = useCallback(async () => {
+    if (previewMode) {
+      setClasses([previewClass]);
+      setActiveClassIdx(0);
+      setStudents(DEMO_STUDENTS);
+      setLoading(false);
+      return;
+    }
     if (!user?.uid) return;
     setLoading(true);
     try {
@@ -137,44 +153,24 @@ export default function TeacherDashboard({ user, onBack, uiLanguage = 'en' }) {
       setStudents(DEMO_STUDENTS);
     }
     setLoading(false);
-  }, [user?.uid]);
+  }, [previewClass, previewMode, user?.uid]);
 
   // ── Load students for active class ─────────────────────────────────────────
   const loadStudents = useCallback(async () => {
+    if (previewMode) {
+      setStudents(DEMO_STUDENTS);
+      return;
+    }
     if (!classDoc?.id) {
       setStudents(DEMO_STUDENTS);
       return;
     }
     try {
-      const memberQ = query(collection(db, 'classMemberships'), where('classId', '==', classDoc.id));
-      const memberSnap = await getDocs(memberQ);
-
-      if (memberSnap.empty) {
-        setStudents(DEMO_STUDENTS);
-        return;
-      }
-
-      const studentList = await Promise.all(
-        memberSnap.docs.map(async (memberDoc) => {
-          const m = memberDoc.data();
-          try {
-            const userSnap = await getDoc(doc(db, 'users', m.userId));
-            if (!userSnap.exists()) return null;
-            const userData = userSnap.data();
-            const stats = computeStudentStats(userData.srsData);
-            return {
-              uid: m.userId,
-              displayName: userData.displayName || 'Unknown',
-              email: userData.email || '',
-              joinedAt: m.joinedAt,
-              srsData: userData.srsData || null,
-              ...stats,
-            };
-          } catch {
-            return null;
-          }
-        })
-      );
+      const result = await postApi('/api/classes/students', { classId: classDoc.id });
+      const studentList = (result.students || []).map((student) => ({
+        ...student,
+        ...computeStudentStats(student.srsData),
+      }));
 
       const validStudents = studentList.filter(Boolean);
       setStudents(validStudents.length > 0 ? validStudents : DEMO_STUDENTS);
@@ -182,13 +178,14 @@ export default function TeacherDashboard({ user, onBack, uiLanguage = 'en' }) {
       console.error('Load students error:', err);
       setStudents(DEMO_STUDENTS);
     }
-  }, [classDoc?.id]);
+  }, [classDoc?.id, previewMode]);
 
   useEffect(() => { loadClasses(); }, [loadClasses]);
   useEffect(() => { loadStudents(); }, [loadStudents]);
 
   // ── Create class ──────────────────────────────────────────────────────────
   const handleCreateClass = async () => {
+    if (previewMode) return;
     if (!user?.uid) {
       setCreateError(tt('You must be signed in with Google to create a class.'));
       return;
@@ -197,17 +194,19 @@ export default function TeacherDashboard({ user, onBack, uiLanguage = 'en' }) {
     setCreating(true);
     setCreateError(null);
     try {
-      const joinCode = generateJoinCode();
-      const newClass = {
-        ownerId: user.uid,
+      const result = await postApi('/api/classes/create', {
         name: className.trim() || tt('My Class'),
-        joinCode,
         hskLevel: 1,
-        createdAt: serverTimestamp(),
+      });
+      const created = {
+        id: result.classId,
+        ownerId: user.uid,
+        organizationId: result.organizationId || null,
+        name: result.className,
+        joinCode: result.joinCode,
+        hskLevel: result.hskLevel || 1,
+        createdAt: Date.now(),
       };
-      console.log('Creating class with uid:', user.uid);
-      const ref = await addDoc(collection(db, 'classes'), newClass);
-      const created = { id: ref.id, ...newClass, joinCode };
       setClasses(prev => {
         const next = [...prev, created];
         setActiveClassIdx(next.length - 1);
@@ -216,9 +215,7 @@ export default function TeacherDashboard({ user, onBack, uiLanguage = 'en' }) {
       setStudents(DEMO_STUDENTS);
     } catch (err) {
       console.error('Create class error:', err, err?.code);
-      setCreateError(err?.code === 'permission-denied'
-        ? tt('Permission denied — please sign in with Google first, then try again.')
-        : (err?.message || tt('Failed to create class. Check your connection and try again.')));
+      setCreateError(err?.message || tt('Failed to create class. Check your connection and try again.'));
     }
     setCreating(false);
   };
@@ -265,6 +262,10 @@ export default function TeacherDashboard({ user, onBack, uiLanguage = 'en' }) {
 
   // ── HSK lock update ───────────────────────────────────────────────────────
   const handleHskChange = async (level) => {
+    if (previewMode) {
+      setClasses(prev => prev.map((c, i) => i === activeClassIdx ? { ...c, hskLevel: level } : c));
+      return;
+    }
     if (!classDoc?.id || updatingHsk) return;
     setUpdatingHsk(true);
     try {
@@ -278,6 +279,11 @@ export default function TeacherDashboard({ user, onBack, uiLanguage = 'en' }) {
 
   // ── Toggle Extra vocab ────────────────────────────────────────────────────
   const handleToggleExtra = async () => {
+    if (previewMode) {
+      const newVal = classDoc?.includeExtra === false;
+      setClasses(prev => prev.map((c, i) => i === activeClassIdx ? { ...c, includeExtra: newVal } : c));
+      return;
+    }
     if (!classDoc?.id || updatingHsk) return;
     setUpdatingHsk(true);
     const newVal = classDoc.includeExtra === false; // toggle; default is true
@@ -314,6 +320,34 @@ export default function TeacherDashboard({ user, onBack, uiLanguage = 'en' }) {
       zIndex: 50,
     }}>
       <div style={{ maxWidth: 1480, margin: '0 auto' }}>
+      {previewMode && (
+        <div
+          style={{
+            ...panel,
+            padding: '14px 18px',
+            marginBottom: 20,
+            background: 'linear-gradient(160deg, rgba(92,66,18,0.32) 0%, rgba(30,20,10,0.96) 100%)',
+            border: '1px solid rgba(232,200,104,0.34)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 6 }}>
+            <span style={{
+              fontSize: 11,
+              padding: '4px 10px',
+              borderRadius: 999,
+              background: 'rgba(232,200,104,0.12)',
+              border: '1px solid rgba(232,200,104,0.26)',
+              color: theme.title,
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+              fontFamily: theme.displayFont,
+            }}>{tt('Preview mode')}</span>
+          </div>
+          <p style={{ margin: 0, fontSize: 14, lineHeight: 1.65, color: theme.body }}>
+            {tt('You are viewing demo classroom data. Teacher analytics, roster management, and real class tools are included with the teacher subscription.')}
+          </p>
+        </div>
+      )}
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 28 }}>
         <button
@@ -334,7 +368,7 @@ export default function TeacherDashboard({ user, onBack, uiLanguage = 'en' }) {
       </div>
 
       {/* ── Class tabs ── */}
-      {!loading && classes.length > 0 && (
+      {!loading && classes.length > 0 && !previewMode && (
         <div style={{ display: 'flex', gap: 6, marginBottom: 14, flexWrap: 'wrap', alignItems: 'center' }}>
           {classes.length > 1 && (
             <button
@@ -539,14 +573,16 @@ export default function TeacherDashboard({ user, onBack, uiLanguage = 'en' }) {
                   }}>{tt('Demo data')}</span>
                 )}
               </div>
-              <button
-                onClick={handleExportCSV}
-                style={{
-                  background: 'rgba(200,160,80,0.08)', border: '1px solid rgba(200,160,80,0.25)',
-                  borderRadius: 9, color: theme.accent, fontSize: 13, padding: '8px 14px',
-                  cursor: 'pointer', fontFamily: theme.displayFont,
-                }}
-              >⬇ {tt('Export CSV')}</button>
+              {!previewMode && (
+                <button
+                  onClick={handleExportCSV}
+                  style={{
+                    background: 'rgba(200,160,80,0.08)', border: '1px solid rgba(200,160,80,0.25)',
+                    borderRadius: 9, color: theme.accent, fontSize: 13, padding: '8px 14px',
+                    cursor: 'pointer', fontFamily: theme.displayFont,
+                  }}
+                >⬇ {tt('Export CSV')}</button>
+              )}
             </div>
 
             {/* Table — scroll on narrow screens */}

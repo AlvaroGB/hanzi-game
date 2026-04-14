@@ -1100,13 +1100,13 @@
       "zh": "这个字很难。",
       "py": "Zhège zì hěn nán.",
       "en": "This character is hard.",
-      "spanish": "Este personaje es duro."
+      "spanish": "Este carácter chino es difícil."
     },
     {
       "zh": "你写的字很好看。",
       "py": "Nǐ xiě de zì hěn hǎokàn.",
       "en": "The characters you write are beautiful.",
-      "spanish": "Los personajes que escribes son hermosos."
+      "spanish": "Los caracteres chinos que escribes son muy bonitos."
     }
   ],
   "说话": [
@@ -1370,13 +1370,13 @@
       "zh": "我在北京。",
       "py": "Wǒ zài Běijīng.",
       "en": "I'm in Beijing.",
-      "spanish": "Estoy en Beijing."
+      "spanish": "Estoy en Pekín."
     },
     {
       "zh": "你去过北京吗？很大。",
       "py": "Nǐ qùguò Běijīng ma? Hěn dà.",
       "en": "Have you been to Beijing? It's huge.",
-      "spanish": "¿Has estado en Beijing? Es enorme."
+      "spanish": "¿Has estado en Pekín? Es enorme."
     }
   ],
   "好吃": [

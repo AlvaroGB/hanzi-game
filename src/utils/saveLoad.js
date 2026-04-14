@@ -8,6 +8,8 @@ export const SAVE_KEY = 'hanziSamurai_save';
 export const SAVE_VERSION = 7;
 export const GUEST_SAVE_KEY = `${SAVE_KEY}_guest`;
 export const USER_SAVE_KEY_PREFIX = `${SAVE_KEY}_user_`;
+export const LOCAL_SAVE_UPDATED_EVENT = 'hanzi-local-save-updated';
+const SMART_SESSION_UNLOCK_RECOVERY_THRESHOLD = 10;
 
 let _activeSaveKey = GUEST_SAVE_KEY;
 export const getGuestSaveKey = () => GUEST_SAVE_KEY;
@@ -17,6 +19,7 @@ export const setActiveSaveScope = ({ uid } = {}) => {
   _activeSaveKey = uid ? getUserSaveKey(uid) : GUEST_SAVE_KEY;
   return _activeSaveKey;
 };
+export const getScopedStorageKey = (baseKey, { key = getActiveSaveKey() } = {}) => `${baseKey}__${key}`;
 
 // Guard: prevents saveGame from writing to Firestore while cloud data is loading.
 // Set true before loadFromCloud, cleared when load completes/fails.
@@ -49,6 +52,32 @@ const parseLocalSave = (raw) => {
   }
 };
 
+const cloneSaveData = (data) => {
+  if (!data || typeof data !== 'object') return data;
+  try {
+    return typeof structuredClone === 'function'
+      ? structuredClone(data)
+      : JSON.parse(JSON.stringify(data));
+  } catch (_) {
+    return JSON.parse(JSON.stringify(data));
+  }
+};
+
+const countStudiedMeanings = (srsMap = {}) => (
+  Object.values(srsMap).reduce((count, entry) => (
+    entry && typeof entry === 'object' && Number(entry.lastSeen) > 0 ? count + 1 : count
+  ), 0)
+);
+
+const applyDerivedProgressFlags = (data) => {
+  if (!data || typeof data !== 'object') return data;
+  if (typeof data.firstSmartTrainingCompleted !== 'boolean') data.firstSmartTrainingCompleted = false;
+  if (!data.firstSmartTrainingCompleted && countStudiedMeanings(data.srsMap) >= SMART_SESSION_UNLOCK_RECOVERY_THRESHOLD) {
+    data.firstSmartTrainingCompleted = true;
+  }
+  return data;
+};
+
 export const readLocalSaveData = ({ key = getActiveSaveKey(), allowLegacy = false } = {}) => {
   const scoped = parseLocalSave(localStorage.getItem(key));
   if (scoped) return scoped;
@@ -56,13 +85,79 @@ export const readLocalSaveData = ({ key = getActiveSaveKey(), allowLegacy = fals
 
   const legacy = parseLocalSave(localStorage.getItem(SAVE_KEY));
   if (!legacy) return null;
-  try { localStorage.setItem(key, JSON.stringify(legacy)); } catch (_) {}
+  try {
+    localStorage.setItem(key, JSON.stringify(legacy));
+    localStorage.removeItem(SAVE_KEY);
+  } catch (_) {}
   return legacy;
+};
+
+export const readScopedStorageItem = (
+  baseKey,
+  {
+    key = getActiveSaveKey(),
+    allowLegacy = true,
+    migrateLegacy = false,
+    consumeLegacy = false,
+  } = {},
+) => {
+  const scopedKey = getScopedStorageKey(baseKey, { key });
+  const scopedValue = localStorage.getItem(scopedKey);
+  if (scopedValue !== null) return scopedValue;
+  if (!allowLegacy) return null;
+
+  const legacyValue = localStorage.getItem(baseKey);
+  if (legacyValue === null) return null;
+
+  if (migrateLegacy) {
+    try {
+      localStorage.setItem(scopedKey, legacyValue);
+      if (consumeLegacy) localStorage.removeItem(baseKey);
+    } catch (_) {}
+  }
+
+  return legacyValue;
+};
+
+export const writeScopedStorageItem = (
+  baseKey,
+  value,
+  { key = getActiveSaveKey(), removeLegacy = false } = {},
+) => {
+  const scopedKey = getScopedStorageKey(baseKey, { key });
+  try {
+    if (value === null || value === undefined) {
+      localStorage.removeItem(scopedKey);
+    } else {
+      localStorage.setItem(scopedKey, String(value));
+    }
+    if (removeLegacy) localStorage.removeItem(baseKey);
+    return true;
+  } catch (_) {
+    return false;
+  }
+};
+
+export const removeScopedStorageItem = (
+  baseKey,
+  { key = getActiveSaveKey(), removeLegacy = false } = {},
+) => {
+  const scopedKey = getScopedStorageKey(baseKey, { key });
+  try {
+    localStorage.removeItem(scopedKey);
+    if (removeLegacy) localStorage.removeItem(baseKey);
+    return true;
+  } catch (_) {
+    return false;
+  }
 };
 
 export const writeLocalSaveData = (data, { key = getActiveSaveKey() } = {}) => {
   try {
     localStorage.setItem(key, JSON.stringify(data));
+    if (typeof window !== 'undefined' && window.dispatchEvent) {
+      window.dispatchEvent(new CustomEvent(LOCAL_SAVE_UPDATED_EVENT, { detail: { key } }));
+    }
     return true;
   } catch (e) {
     window.dispatchEvent(new CustomEvent('save-error', { detail: 'localStorage full' }));
@@ -70,15 +165,30 @@ export const writeLocalSaveData = (data, { key = getActiveSaveKey() } = {}) => {
   }
 };
 
-export const saveGame = (srsMap, stats, hskLevels) => {
-  const data = stripUndefinedDeep({ version: SAVE_VERSION, srsMap, stats: stats || defaultStats(), grammarMap: {}, hskLevels: hskLevels || null, timestamp: Date.now() });
+export const saveGame = (srsMap, stats, hskLevels, metaUpdates = null) => {
+  const data = stripUndefinedDeep({
+    version: SAVE_VERSION,
+    srsMap,
+    stats: stats || defaultStats(),
+    grammarMap: {},
+    hskLevels: hskLevels || null,
+    firstSmartTrainingCompleted: false,
+    timestamp: Date.now(),
+  });
   // Preserve existing fields from current save
   try {
     const existing = readLocalSaveData() || {};
     if (existing.grammarMap) data.grammarMap = existing.grammarMap;
     if (existing.stats && !stats) data.stats = existing.stats;
     if (existing.hskLevels && !hskLevels) data.hskLevels = existing.hskLevels;
+    if (typeof existing.firstSmartTrainingCompleted === 'boolean') {
+      data.firstSmartTrainingCompleted = existing.firstSmartTrainingCompleted;
+    }
   } catch (e) {}
+  if (metaUpdates && typeof metaUpdates === 'object') {
+    Object.assign(data, stripUndefinedDeep(metaUpdates));
+  }
+  applyDerivedProgressFlags(data);
   // Local cache (instant)
   writeLocalSaveData(data);
   // Cloud save (non-blocking) — skip if cloud load is in progress to avoid overwriting
@@ -91,9 +201,9 @@ export const saveGame = (srsMap, stats, hskLevels) => {
   return data;
 };
 
-export const loadGame = ({ key = getActiveSaveKey(), allowLegacy = false } = {}) => {
+export const normalizeLoadedSaveData = (rawData, { key = getActiveSaveKey(), persistRecoveredFlag = false } = {}) => {
   try {
-    const data = readLocalSaveData({ key, allowLegacy });
+    const data = cloneSaveData(rawData);
     if (!data) return null;
     if (!data.srsMap) return null;
     // Migrate v1 → v2
@@ -181,11 +291,21 @@ export const loadGame = ({ key = getActiveSaveKey(), allowLegacy = false } = {})
     if (!data.stats) data.stats = defaultStats();
     if (!data.chatStats) data.chatStats = { messagesExchanged: 0, sessionsStarted: 0 };
     if (!data.grammarMap) data.grammarMap = {};
+    const hadCompletedFlag = Boolean(data.firstSmartTrainingCompleted);
+    applyDerivedProgressFlags(data);
     if (data.hskLevels && !Array.isArray(data.hskLevels)) data.hskLevels = null;
+    if (persistRecoveredFlag && data.firstSmartTrainingCompleted && !hadCompletedFlag) {
+      writeLocalSaveData(data, { key });
+    }
     return data;
   } catch (e) {
     return null;
   }
+};
+
+export const loadGame = ({ key = getActiveSaveKey(), allowLegacy = false } = {}) => {
+  const data = readLocalSaveData({ key, allowLegacy });
+  return normalizeLoadedSaveData(data, { key, persistRecoveredFlag: true });
 };
 
 export const clearSave = ({ key = getActiveSaveKey(), deleteCloud = true } = {}) => {

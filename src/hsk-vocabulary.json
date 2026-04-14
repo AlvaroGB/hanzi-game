@@ -123,7 +123,7 @@
     "topics": [
       "directions"
     ],
-    "spanish": "ahí"
+    "spanish": "ahí/allí"
   },
   {
     "id": "听到",
@@ -171,7 +171,7 @@
     "topics": [
       "directions"
     ],
-    "spanish": "lado oeste"
+    "spanish": "el oeste"
   },
   {
     "id": "东边",
@@ -183,7 +183,7 @@
     "topics": [
       "directions"
     ],
-    "spanish": "lado este"
+    "spanish": "el este"
   },
   {
     "id": "哪些",
@@ -217,7 +217,7 @@
     "topics": [
       "directions"
     ],
-    "spanish": "lado norte"
+    "spanish": "el norte"
   },
   {
     "id": "车上",
@@ -239,7 +239,7 @@
     "english": "you (plural)",
     "type": "pronoun",
     "topics": [],
-    "spanish": "ustedes"
+    "spanish": "vosotros/ustedes"
   },
   {
     "id": "下边",
@@ -251,7 +251,7 @@
     "topics": [
       "directions"
     ],
-    "spanish": "a continuación"
+    "spanish": "abajo/debajo"
   },
   {
     "id": "一起",
@@ -370,7 +370,7 @@
     "topics": [
       "directions"
     ],
-    "spanish": "lado izquierdo"
+    "spanish": "a la izquierda"
   },
   {
     "id": "前边",
@@ -382,7 +382,7 @@
     "topics": [
       "directions"
     ],
-    "spanish": "al frente"
+    "spanish": "delante"
   },
   {
     "id": "有些",
@@ -394,7 +394,7 @@
     "topics": [
       "quantity"
     ],
-    "spanish": "algunos [de ellos]"
+    "spanish": "algunas/algunos"
   },
   {
     "id": "杯子",
@@ -452,7 +452,7 @@
     "topics": [
       "time"
     ],
-    "spanish": "hora [duración]"
+    "spanish": "tiempo"
   },
   {
     "id": "国家",
@@ -477,7 +477,7 @@
     "topics": [
       "geography"
     ],
-    "spanish": "país extranjero"
+    "spanish": "el extranjero"
   },
   {
     "id": "坐下",
@@ -540,7 +540,7 @@
     "topics": [
       "directions"
     ],
-    "spanish": "lado sur"
+    "spanish": "el sur"
   },
   {
     "id": "唱歌",
@@ -589,7 +589,7 @@
     "topics": [
       "directions"
     ],
-    "spanish": "lado derecho"
+    "spanish": "a la derecha"
   },
   {
     "id": "学",
@@ -705,7 +705,7 @@
     "topics": [
       "directions"
     ],
-    "spanish": "este lado"
+    "spanish": "aquí/por aquí"
   },
   {
     "id": "好看",
@@ -739,7 +739,7 @@
     "english": "other (things)",
     "type": "pronoun",
     "topics": [],
-    "spanish": "otras [cosas]"
+    "spanish": "otro/otra"
   },
   {
     "id": "还有",
@@ -749,7 +749,7 @@
     "english": "in addition",
     "type": "adverb",
     "topics": [],
-    "spanish": "además"
+    "spanish": "también"
   },
   {
     "id": "身体",
@@ -995,7 +995,7 @@
     "topics": [
       "school"
     ],
-    "spanish": "colegio"
+    "spanish": "escuela"
   },
   {
     "id": "机场",
@@ -1091,7 +1091,7 @@
     "topics": [
       "school"
     ],
-    "spanish": "carácter"
+    "spanish": "carácter chino"
   },
   {
     "id": "说话",
@@ -1162,7 +1162,7 @@
     "english": "these",
     "type": "pronoun",
     "topics": [],
-    "spanish": "estos"
+    "spanish": "estos/estas"
   },
   {
     "id": "吗",
@@ -1386,7 +1386,7 @@
       "school"
     ],
     "transitivity": "vi",
-    "spanish": "terminar la clase."
+    "spanish": "terminar la clase"
   },
   {
     "id": "得到",
@@ -1536,7 +1536,7 @@
     "topics": [
       "quantity"
     ],
-    "spanish": "algunos"
+    "spanish": "algo/algunas"
   },
   {
     "id": "课本",
@@ -3833,7 +3833,7 @@
     "english": "that",
     "type": "pronoun",
     "topics": [],
-    "spanish": "que"
+    "spanish": "ese/esa"
   },
   {
     "id": "用_use",
@@ -3874,7 +3874,7 @@
     "english": "those",
     "type": "pronoun",
     "topics": [],
-    "spanish": "esos"
+    "spanish": "esos/esas"
   },
   {
     "id": "大",
@@ -5260,7 +5260,7 @@
     "topics": [
       "directions"
     ],
-    "spanish": "arriba"
+    "spanish": "arriba/encima"
   },
   {
     "id": "知识",
@@ -30127,12 +30127,12 @@
     "hanzi": "作为",
     "pinyin": "zuòwéi",
     "hsk": 3,
-    "english": "as / in the capacity of / in the role of",
+    "english": "as",
     "type": "preposition",
     "topics": [
       "prepositions"
     ],
-    "spanish": "como / en calidad de / en el rol"
+    "spanish": "como"
   },
   {
     "id": "同",
@@ -30423,13 +30423,13 @@
     "hanzi": "真是",
     "pinyin": "zhēnshi",
     "hsk": 2,
-    "english": "it really is / honestly / what a ...",
+    "english": "really",
     "type": "adverb",
     "topics": [
       "adverbs",
       "discourse-markers"
     ],
-    "spanish": "realmente es / sinceramente / que..."
+    "spanish": "realmente"
   },
   {
     "id": "哦",
@@ -30621,7 +30621,7 @@
     "english": "this / this one",
     "type": "pronoun",
     "topics": [],
-    "spanish": "este/este"
+    "spanish": "este"
   },
   {
     "id": "那个",
@@ -30631,7 +30631,7 @@
     "english": "that / that one",
     "type": "pronoun",
     "topics": [],
-    "spanish": "ese/ese"
+    "spanish": "ese"
   },
   {
     "id": "这种",
@@ -31300,25 +31300,25 @@
     "hanzi": "讨厌",
     "pinyin": "tǎoyàn",
     "hsk": 0,
-    "english": "annoying / hateful / ugh",
+    "english": "annoying",
     "type": "adjective",
     "topics": [
       "emotions"
     ],
-    "spanish": "molesto / odioso / uf"
+    "spanish": "molesto"
   },
   {
     "id": "讨厌_verb",
     "hanzi": "讨厌",
     "pinyin": "tǎoyàn",
     "hsk": 0,
-    "english": "to dislike / to hate",
+    "english": "to dislike",
     "type": "verb",
     "topics": [
       "emotions"
     ],
     "transitivity": "vt",
-    "spanish": "desagradar / odiar"
+    "spanish": "desagradar"
   },
   {
     "id": "总统",

@@ -1,5 +1,5 @@
 /* global __BUILD_HASH__ */
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Settings2, BarChart2, Menu, X } from 'lucide-react';
 import { ALL_VOCAB, HANZI_TO_IDS, SYNONYM_MAP } from '../constants/vocabData.js';
 import PARTICLE_GRAMMAR from '../constants/particleGrammar.js';
@@ -12,26 +12,56 @@ import { CONFUSABLE_MAP } from '../constants/confusables.js';
 import { COLLOCATION_PAIRS } from '../constants/collocations.js';
 import FAMILY_DEFS from '../constants/familyDefs.js';
 
-import { loadGame, saveGame, clearSave, defaultStats } from '../utils/saveLoad.js';
+import {
+  loadGame,
+  saveGame,
+  clearSave,
+  defaultStats,
+  getGuestSaveKey,
+  getUserSaveKey,
+  LOCAL_SAVE_UPDATED_EVENT,
+  readScopedStorageItem,
+  writeScopedStorageItem,
+} from '../utils/saveLoad.js';
 import { getStreak, getDailyProgress } from '../utils/streak.js';
 import { getUserRole, setUserRole } from '../firebase.js';
 import AudioSystem from '../systems/AudioSystem.js';
 import SkillRadarHome from './SkillRadarHome.jsx';
-import OnboardingFlow from './OnboardingFlow.jsx';
 import TeacherDashboard from './TeacherDashboard.jsx';
 import JoinClass from './JoinClass.jsx';
 import StudentPortal from './StudentPortal.jsx';
 import TranslationEditor from './TranslationEditor.jsx';
+import PricingModal from './PricingModal.jsx';
+import OnboardingFlow from './OnboardingFlow.jsx';
 import { t, UI_LANGUAGE_OPTIONS } from '../utils/i18n.js';
+import { postApi } from '../services/apiClient.js';
+import {
+  ACCESS_GRANT_SOURCES,
+  ACCESS_PLANS,
+  ACCESS_STATUSES,
+  ACCESS_TIERS,
+  getSupportedAccessTiersForRole,
+  getSupportedGrantSourcesForTier,
+  MARKETING_CONSENT_STATUSES,
+  buildFreeAccessProfile,
+  getGuestDailyUsageKey,
+  normalizeAccessAssignment,
+  resolveAccessCapabilities,
+} from '../utils/access.js';
 
 const BUILD_HASH = typeof __BUILD_HASH__ !== 'undefined' ? __BUILD_HASH__ : 'dev';
-const INSTITUTIONAL_ENABLED = false;
+const INSTITUTIONAL_ENABLED = true;
 import SlotCounter from './SlotCounter.jsx';
 const UI_FONT = 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
 const DISPLAY_FONT = '"Cinzel", serif';
 const BODY = '#eadfc4';
 const MUTED = '#c7b28b';
 const SOFT = '#9f8057';
+const LOCAL_DEBUG_ACCESS_KEY = 'hanzi_debug_access_plan';
+const SMART_TRAINING_PENDING_KEY = 'hanzi_pending_smart_training';
+const SMART_TRAINING_COMPLETED_EVENT = 'smart-training-completed';
+const SEEN_INTRO_STORAGE_KEY = 'hanzi_seen_intro';
+const ONBOARDED_STORAGE_KEY = 'hanzi_onboarded';
 
 export default function MainMenu({
   srsMap, hskLevels,
@@ -51,7 +81,7 @@ export default function MainMenu({
   setStudyMode, setStudyCards, setStudyIndex, setStudyFlipped,
   setStudyTransitioning, setStudyResults, studyAutoPlayRef, studyCardStartRef,
   setStudySmartMix, setStudyBatches, setStudyBatchIndex,
-  setStudyDrillIntro, setStudySessionPlan, setStudyFamilyExpanded, setStudyConfusExpanded,
+  setStudyFamilyExpanded, setStudyConfusExpanded,
   setStudyUnlockAnim,
   setFeedbackSource, setFeedbackCardCtx, setShowFeedback, setFeedbackText, setFeedbackSent,
   setIsGuest, setGameStats,
@@ -60,6 +90,16 @@ export default function MainMenu({
   setStudyIsFreePractice,
   dailyGoalMinutes, setDailyGoalMinutes,
   uiLanguage, setUiLanguage,
+  accessProfile,
+  accessLabel,
+  hasPaidAccess,
+  hasTeacherAccess,
+  smartTrainingGate,
+  onRecordSmartTrainingStart,
+  onStartCheckout,
+  onOpenCustomerPortal,
+  onRequestMarketingOptIn,
+  onUnsubscribeMarketing,
   // ── Institutional ──
   userRole: userRoleProp,
   onRoleChange,
@@ -67,12 +107,32 @@ export default function MainMenu({
   onClassIdSet,
 }) {
   const tt = (key, vars) => t(uiLanguage, key, vars);
-  const savedGame = loadGame();
+  const saveKey = user?.uid ? getUserSaveKey(user.uid) : getGuestSaveKey();
+  const savedGame = useMemo(
+    () => loadGame({ key: saveKey, allowLegacy: Boolean(user?.uid) }),
+    [saveKey, user?.uid]
+  );
+  const [firstSmartTrainingCompleted, setFirstSmartTrainingCompleted] = useState(() => Boolean(savedGame?.firstSmartTrainingCompleted));
   const studiedCount = savedGame ? Object.keys(savedGame.srsMap).filter(k => savedGame.srsMap[k]?.lastSeen > 0).length : 0;
   const studiedWords = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
-  const [showOnboarding, setShowOnboarding] = useState(() => !localStorage.getItem('hanzi_seen_intro'));
   const [burgerOpen, setBurgerOpen] = useState(false);
   const [showTranslationEditor, setShowTranslationEditor] = useState(false);
+  const [showAccessAdmin, setShowAccessAdmin] = useState(false);
+  const [adminLookupEmail, setAdminLookupEmail] = useState('');
+  const [adminBusy, setAdminBusy] = useState(false);
+  const [adminError, setAdminError] = useState(null);
+  const [adminNotice, setAdminNotice] = useState(null);
+  const [adminTarget, setAdminTarget] = useState(null);
+  const [adminRole, setAdminRole] = useState('customer');
+  const [adminAccessTier, setAdminAccessTier] = useState(ACCESS_TIERS.INDIVIDUAL);
+  const [adminGrantSource, setAdminGrantSource] = useState(ACCESS_GRANT_SOURCES.GIFT);
+  const [showOnboarding, setShowOnboarding] = useState(() => {
+    return readScopedStorageItem(SEEN_INTRO_STORAGE_KEY, {
+      key: getGuestSaveKey(),
+      migrateLegacy: true,
+      consumeLegacy: true,
+    }) == null;
+  });
 
   // ── Institutional: role + overlay state ──
   // Prefer prop-based role (localStorage-persisted in HanziSamurai) over Firestore lookup
@@ -81,8 +141,178 @@ export default function MainMenu({
   const [showTeacherDashboard, setShowTeacherDashboard] = useState(false);
   const [showJoinClass, setShowJoinClass] = useState(false);
   const [showStudentPortal, setShowStudentPortal] = useState(false);
+  const [showPricingModal, setShowPricingModal] = useState(false);
+  const [billingBusy, setBillingBusy] = useState(false);
+  const [billingError, setBillingError] = useState(null);
+  const [localDebugAccessPlan, setLocalDebugAccessPlan] = useState(() => {
+    try {
+      return localStorage.getItem(LOCAL_DEBUG_ACCESS_KEY) || null;
+    } catch {
+      return null;
+    }
+  });
+  const [guestDailyUsageCount, setGuestDailyUsageCount] = useState(() => {
+    try {
+      return Number(localStorage.getItem(getGuestDailyUsageKey()) || 0);
+    } catch {
+      return 0;
+    }
+  });
   const canEditCopy = user?.email === 'alvaro.mieres@gmail.com'
     || (typeof localStorage !== 'undefined' && localStorage.getItem('hanziSamurai_devMode') === '1');
+
+  const guestAccessProfile = buildFreeAccessProfile({ preferredLanguage: uiLanguage });
+  const localDebugAccessProfile = localDebugAccessPlan
+    ? {
+        ...buildFreeAccessProfile({ preferredLanguage: uiLanguage }),
+        accessTier: localDebugAccessPlan === ACCESS_PLANS.PRO_TEACHER ? ACCESS_TIERS.TEACHER : localDebugAccessPlan === ACCESS_PLANS.BUSINESS ? ACCESS_TIERS.BUSINESS : localDebugAccessPlan === ACCESS_PLANS.FREE ? ACCESS_TIERS.FREE : ACCESS_TIERS.INDIVIDUAL,
+        grantSource: localDebugAccessPlan === ACCESS_PLANS.GIFT ? ACCESS_GRANT_SOURCES.GIFT : localDebugAccessPlan === ACCESS_PLANS.FREE ? ACCESS_GRANT_SOURCES.FREE : ACCESS_GRANT_SOURCES.DEBUG,
+        accessPlan: localDebugAccessPlan === ACCESS_PLANS.GIFT
+          ? ACCESS_PLANS.PRO_INDIVIDUAL
+          : localDebugAccessPlan,
+        accessStatus: localDebugAccessPlan === ACCESS_PLANS.FREE ? ACCESS_STATUSES.FREE : ACCESS_STATUSES.ACTIVE,
+      }
+    : null;
+  const effectiveAccessProfile = localDebugAccessProfile || (user ? accessProfile : guestAccessProfile);
+  const signedInSessionsStarted = useMemo(() => (
+    Number.isFinite(smartTrainingGate?.limit)
+      ? Math.max(0, smartTrainingGate.limit - (smartTrainingGate?.remaining ?? smartTrainingGate.limit))
+      : 0
+  ), [smartTrainingGate?.limit, smartTrainingGate?.remaining]);
+  const effectiveAccessCapabilities = useMemo(() => resolveAccessCapabilities({
+    profile: effectiveAccessProfile,
+    role: userRole,
+    smartTrainingSessionsStarted: user ? signedInSessionsStarted : guestDailyUsageCount,
+    studiedWords,
+    firstSmartTrainingCompleted,
+  }), [
+    effectiveAccessProfile,
+    firstSmartTrainingCompleted,
+    guestDailyUsageCount,
+    signedInSessionsStarted,
+    studiedWords,
+    user,
+    userRole,
+  ]);
+  const effectiveAccessLabel = effectiveAccessCapabilities.accessLabel;
+  const effectiveSmartTrainingGate = effectiveAccessCapabilities.smartTrainingGate;
+  const marketingStatus = accessProfile?.marketingConsent?.status || MARKETING_CONSENT_STATUSES.UNKNOWN;
+  const canOpenTeacherDashboard = effectiveAccessCapabilities.canOpenTeacherDashboard;
+  const showDebugMenu = import.meta.env.DEV || canEditCopy;
+  const supportedAdminTiers = useMemo(
+    () => getSupportedAccessTiersForRole(adminRole === 'customer' ? null : adminRole),
+    [adminRole]
+  );
+  const supportedAdminGrants = useMemo(
+    () => getSupportedGrantSourcesForTier(adminAccessTier),
+    [adminAccessTier]
+  );
+
+  const resetAccessAdmin = () => {
+    setAdminLookupEmail('');
+    setAdminBusy(false);
+    setAdminError(null);
+    setAdminNotice(null);
+    setAdminTarget(null);
+    setAdminRole('customer');
+    setAdminAccessTier(ACCESS_TIERS.INDIVIDUAL);
+    setAdminGrantSource(ACCESS_GRANT_SOURCES.GIFT);
+  };
+
+  const handleAdminLookup = async () => {
+    const normalizedEmail = adminLookupEmail.trim();
+    if (!normalizedEmail) {
+      setAdminError('Enter an email address first.');
+      return;
+    }
+
+    setAdminBusy(true);
+    setAdminError(null);
+    setAdminNotice(null);
+
+    try {
+      const result = await postApi('/api/admin/access', {
+        action: 'lookup',
+        email: normalizedEmail,
+      });
+      const target = result.target || null;
+      const normalizedAssignment = normalizeAccessAssignment({
+        role: target?.role || null,
+        accessTier: target?.accessTier || ACCESS_TIERS.INDIVIDUAL,
+        grantSource: target?.grantSource || ACCESS_GRANT_SOURCES.GIFT,
+      });
+      setAdminTarget(target);
+      setAdminRole(target?.role || 'customer');
+      setAdminAccessTier(normalizedAssignment.accessTier);
+      setAdminGrantSource(normalizedAssignment.grantSource);
+      setAdminNotice(target ? 'User loaded.' : null);
+    } catch (error) {
+      setAdminTarget(null);
+      setAdminError(error.message || 'Lookup failed.');
+    } finally {
+      setAdminBusy(false);
+    }
+  };
+
+  const handleAdminAssign = async () => {
+    const targetEmail = (adminTarget?.email || adminLookupEmail).trim();
+    if (!targetEmail) {
+      setAdminError('Enter an email address first.');
+      return;
+    }
+
+    setAdminBusy(true);
+    setAdminError(null);
+    setAdminNotice(null);
+
+    try {
+      const normalizedAssignment = normalizeAccessAssignment({
+        role: adminRole === 'customer' ? null : adminRole,
+        accessTier: adminAccessTier,
+        grantSource: adminGrantSource,
+      });
+      const result = await postApi('/api/admin/access', {
+        action: 'assign',
+        email: targetEmail,
+        role: adminRole,
+        accessTier: normalizedAssignment.accessTier,
+        grantSource: normalizedAssignment.grantSource,
+      });
+      const target = result.target || null;
+      const returnedAssignment = normalizeAccessAssignment({
+        role: target?.role || null,
+        accessTier: target?.accessTier || normalizedAssignment.accessTier,
+        grantSource: target?.grantSource || normalizedAssignment.grantSource,
+      });
+      setAdminTarget(target);
+      setAdminRole(target?.role || 'customer');
+      setAdminAccessTier(returnedAssignment.accessTier);
+      setAdminGrantSource(returnedAssignment.grantSource);
+      setAdminNotice(result.pending
+        ? 'License saved for that email. It will apply on first login.'
+        : 'Access updated successfully.');
+    } catch (error) {
+      setAdminError(error.message || 'Access update failed.');
+    } finally {
+      setAdminBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    const normalizedRole = adminRole === 'customer' ? null : adminRole;
+    const normalizedAssignment = normalizeAccessAssignment({
+      role: normalizedRole,
+      accessTier: adminAccessTier,
+      grantSource: adminGrantSource,
+    });
+    if (
+      normalizedAssignment.accessTier !== adminAccessTier
+      || normalizedAssignment.grantSource !== adminGrantSource
+    ) {
+      setAdminAccessTier(normalizedAssignment.accessTier);
+      setAdminGrantSource(normalizedAssignment.grantSource);
+    }
+  }, [adminAccessTier, adminGrantSource, adminRole]);
 
   useEffect(() => {
     if (userRoleProp !== undefined) return; // prop takes priority — skip Firestore lookup
@@ -90,9 +320,64 @@ export default function MainMenu({
     getUserRole(user.uid).then(role => setUserRoleState(role)).catch(() => {});
   }, [user?.uid, userRoleProp]);
 
+  useEffect(() => {
+    if (showTeacherDashboard && !canOpenTeacherDashboard) {
+      setShowTeacherDashboard(false);
+      setShowPricingModal(true);
+    }
+  }, [canOpenTeacherDashboard, showTeacherDashboard]);
+
+  useEffect(() => {
+    if (user) return;
+    try {
+      setGuestDailyUsageCount(Number(localStorage.getItem(getGuestDailyUsageKey()) || 0));
+    } catch {
+      setGuestDailyUsageCount(0);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    const refreshCompletionFlag = () => {
+      const nextSave = loadGame({ key: saveKey, allowLegacy: Boolean(user?.uid) });
+      setFirstSmartTrainingCompleted(Boolean(nextSave?.firstSmartTrainingCompleted));
+    };
+    refreshCompletionFlag();
+    window.addEventListener(SMART_TRAINING_COMPLETED_EVENT, refreshCompletionFlag);
+    window.addEventListener(LOCAL_SAVE_UPDATED_EVENT, refreshCompletionFlag);
+    window.addEventListener('storage', refreshCompletionFlag);
+    return () => {
+      window.removeEventListener(SMART_TRAINING_COMPLETED_EVENT, refreshCompletionFlag);
+      window.removeEventListener(LOCAL_SAVE_UPDATED_EVENT, refreshCompletionFlag);
+      window.removeEventListener('storage', refreshCompletionFlag);
+    };
+  }, [saveKey, user?.uid]);
+
+  useEffect(() => {
+    setShowOnboarding(
+      readScopedStorageItem(SEEN_INTRO_STORAGE_KEY, {
+        key: saveKey,
+        migrateLegacy: true,
+        consumeLegacy: true,
+      }) == null
+    );
+  }, [saveKey]);
+
+  useEffect(() => {
+    const refreshGuestUsage = () => {
+      if (user) return;
+      try {
+        setGuestDailyUsageCount(Number(localStorage.getItem(getGuestDailyUsageKey()) || 0));
+      } catch {
+        setGuestDailyUsageCount(0);
+      }
+    };
+    window.addEventListener('smart-training-usage-updated', refreshGuestUsage);
+    return () => window.removeEventListener('smart-training-usage-updated', refreshGuestUsage);
+  }, [user]);
+
   // ── Retention loop ──
-  const streak = getStreak();
-  const dailyProgress = getDailyProgress();
+  const streak = getStreak({ key: saveKey });
+  const dailyProgress = getDailyProgress({ key: saveKey });
   // Menu action with auto-fullscreen (passes through arguments)
   const menuAction = (fn) => (...args) => { fn(...args); };
   const setStudyFreePracticeMode = typeof setStudyIsFreePractice === 'function'
@@ -106,6 +391,11 @@ export default function MainMenu({
   // skillFilter = null  → full smart mix (selectStudyCardsMulti)
   // skillFilter = skill → focused session (selectFocusedSession)
   const launchStudy = (skillFilter = null) => {
+    if (!effectiveSmartTrainingGate?.allowed) {
+      openPricing();
+      return false;
+    }
+
     const drillData = {
       nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, synonymMap: SYNONYM_MAP,
       vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN,
@@ -125,9 +415,11 @@ export default function MainMenu({
       const result = selectFocusedSession(skillFilter, ALL_VOCAB, srsMap, SESSION_CAP, drillData);
       batches = result.batches || [];
     } else {
-      // Smart mix: full cross-skill selection with grammar injection
+      // Smart mix: grammar only appears in review-only sessions.
       const result = selectStudyCardsMulti(ALL_VOCAB, srsMap, SESSION_CAP, null, drillData);
-      batches = injectGrammarBatch(result.batches || [], studiedWords);
+      batches = result.newWordCount > 0
+        ? (result.batches || [])
+        : injectGrammarBatch(result.batches || [], studiedWords);
     }
 
     if (!batches || batches.length === 0) {
@@ -166,11 +458,14 @@ export default function MainMenu({
     setStudyResults([]);
     setStudyFamilyExpanded(false); setStudyConfusExpanded(false);
     setStudyUnlockAnim(null);
-    setStudyDrillIntro(null);
-    setStudySessionPlan(false);
     setStudyFreePracticeMode(false);
     studyAutoPlayRef.current = -1;
     studyCardStartRef.current = Date.now();
+
+    if (!firstSmartTrainingCompleted || Number.isFinite(effectiveSmartTrainingGate?.limit)) {
+      writeScopedStorageItem(SMART_TRAINING_PENDING_KEY, '1', { key: saveKey, removeLegacy: true });
+    }
+
     setGameState('study');
     return true;
   };
@@ -178,6 +473,11 @@ export default function MainMenu({
   // ── Free Practice: capped random drill for a specific skill ──────────
   // Tapping a radar vertex launches this. Does NOT count toward daily goal.
   const launchFreePractice = (skill) => {
+    if (!effectiveAccessCapabilities.hasPaidAccess) {
+      openPricing();
+      return false;
+    }
+
     const FREE_PRACTICE_CAP = 20;
     let batches;
 
@@ -235,8 +535,6 @@ export default function MainMenu({
     setStudyResults([]);
     setStudyFamilyExpanded(false); setStudyConfusExpanded(false);
     setStudyUnlockAnim(null);
-    setStudyDrillIntro(null);
-    setStudySessionPlan(false);
     setStudyFreePracticeMode(true);
     studyAutoPlayRef.current = -1;
     studyCardStartRef.current = Date.now();
@@ -295,8 +593,74 @@ export default function MainMenu({
       });
   };
 
+  const openPricing = () => {
+    setBillingError(null);
+    setShowPricingModal(true);
+  };
+
+  const handleCheckout = async ({ plan, interval }) => {
+    if (!user) {
+      setBillingError('Please sign in with Google before starting a subscription.');
+      return;
+    }
+    setBillingBusy(true);
+    setBillingError(null);
+    try {
+      const result = await onStartCheckout?.({ plan, interval });
+      if (result?.url) {
+        window.location.assign(result.url);
+        return;
+      }
+      throw new Error('Missing checkout URL');
+    } catch (error) {
+      console.warn('Checkout failed:', error);
+      setBillingError(error?.message || 'Unable to start checkout right now.');
+    } finally {
+      setBillingBusy(false);
+    }
+  };
+
+  const handleManageSubscription = async () => {
+    setBillingBusy(true);
+    setBillingError(null);
+    try {
+      const result = await onOpenCustomerPortal?.();
+      if (result?.url) {
+        window.location.assign(result.url);
+        return;
+      }
+      throw new Error('Missing customer portal URL');
+    } catch (error) {
+      console.warn('Customer portal failed:', error);
+      setBillingError(error?.message || 'Unable to open billing portal right now.');
+    } finally {
+      setBillingBusy(false);
+    }
+  };
+
+  const requestMarketingOptIn = async () => {
+    setBillingError(null);
+    try {
+      await onRequestMarketingOptIn?.();
+    } catch (error) {
+      console.warn('Marketing opt-in failed:', error);
+      setBillingError(error?.message || 'Unable to enable marketing emails right now.');
+    }
+  };
+
+  const unsubscribeMarketing = async () => {
+    setBillingError(null);
+    try {
+      await onUnsubscribeMarketing?.();
+    } catch (error) {
+      console.warn('Marketing unsubscribe failed:', error);
+      setBillingError(error?.message || 'Unable to update email preferences right now.');
+    }
+  };
+
   // ── Dev unlock: long-press (3s) on version string ──────────────────────────
   const [devToast, setDevToast] = useState(null);
+  const [showMobileDebugPanel, setShowMobileDebugPanel] = useState(false);
   const devTimerRef = useRef(null);
 
   const startDevPress = () => {
@@ -385,6 +749,121 @@ export default function MainMenu({
 
   // ── Full-screen institutional routes ──
   const devUser = user?.email === 'alvaro.mieres@gmail.com';
+  const debugControls = showDebugMenu ? (
+    <>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, flexWrap: 'wrap' }}>
+        <span style={{ fontSize: '10px', color: 'rgba(200,160,80,0.78)', letterSpacing: '0.08em', fontWeight: 700 }}>DEBUG ROLE:</span>
+        {['teacher', 'student', null].map(role => (
+          <button key={String(role)}
+            onClick={() => {
+              onRoleChange?.(role);
+              if (user?.uid) {
+                setUserRole(user.uid, role, user.displayName || null)
+                  .catch(err => console.error('[debug role] Firestore write failed:', err));
+              }
+            }}
+            style={{
+              fontSize: '11px', padding: '4px 9px', borderRadius: 6, cursor: 'pointer',
+              background: userRole === role ? 'rgba(200,160,80,0.25)' : 'rgba(100,70,30,0.18)',
+              border: `1px solid ${userRole === role ? 'rgba(220,180,80,0.65)' : 'rgba(160,120,60,0.40)'}`,
+              color: userRole === role ? 'rgba(248,200,80,1.0)' : 'rgba(255,255,255,0.75)',
+              fontWeight: 700,
+              lineHeight: 1.1,
+            }}
+          >{role === null ? 'Customer' : role.charAt(0).toUpperCase() + role.slice(1)}</button>
+        ))}
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, flexWrap: 'wrap' }}>
+        <span style={{ fontSize: '10px', color: 'rgba(200,160,80,0.78)', letterSpacing: '0.08em', fontWeight: 700 }}>DEBUG ACCESS:</span>
+        {[
+          {
+            label: 'Free',
+            active: effectiveAccessProfile?.accessTier === ACCESS_TIERS.FREE || !effectiveAccessProfile?.accessTier,
+            extra: {
+              accessTier: ACCESS_TIERS.FREE,
+              grantSource: ACCESS_GRANT_SOURCES.FREE,
+              accessPlan: ACCESS_PLANS.FREE,
+              accessStatus: ACCESS_STATUSES.FREE,
+              subscriptionId: null,
+              billingCustomerId: null,
+            },
+          },
+          {
+            label: 'Gift',
+            active: effectiveAccessProfile?.grantSource === ACCESS_GRANT_SOURCES.GIFT && effectiveAccessProfile?.accessTier === ACCESS_TIERS.INDIVIDUAL && effectiveAccessProfile?.accessStatus === ACCESS_STATUSES.ACTIVE,
+            extra: {
+              accessTier: ACCESS_TIERS.INDIVIDUAL,
+              grantSource: ACCESS_GRANT_SOURCES.GIFT,
+              accessPlan: ACCESS_PLANS.PRO_INDIVIDUAL,
+              accessStatus: ACCESS_STATUSES.ACTIVE,
+              subscriptionId: null,
+              billingCustomerId: null,
+            },
+          },
+          {
+            label: 'Paid',
+            active: effectiveAccessProfile?.grantSource !== ACCESS_GRANT_SOURCES.GIFT && effectiveAccessProfile?.accessTier === ACCESS_TIERS.INDIVIDUAL && effectiveAccessProfile?.accessStatus === ACCESS_STATUSES.ACTIVE,
+            extra: {
+              accessTier: ACCESS_TIERS.INDIVIDUAL,
+              grantSource: ACCESS_GRANT_SOURCES.DEBUG,
+              accessPlan: ACCESS_PLANS.PRO_INDIVIDUAL,
+              accessStatus: ACCESS_STATUSES.ACTIVE,
+              subscriptionId: 'debug_paid',
+              billingCustomerId: 'debug_paid',
+            },
+          },
+        ].map(({ label, active, extra }) => (
+          <button key={label}
+            onClick={() => {
+              if (user?.uid) {
+                setUserRole(user.uid, userRole ?? null, user.displayName || null, extra)
+                  .catch(err => console.error('[debug access] Firestore write failed:', err));
+                return;
+              }
+              const nextPlan = extra.accessTier === ACCESS_TIERS.FREE
+                ? ACCESS_PLANS.FREE
+                : extra.grantSource === ACCESS_GRANT_SOURCES.GIFT
+                  ? ACCESS_PLANS.GIFT
+                  : extra.accessTier === ACCESS_TIERS.TEACHER
+                    ? ACCESS_PLANS.PRO_TEACHER
+                    : ACCESS_PLANS.PRO_INDIVIDUAL;
+              setLocalDebugAccessPlan(nextPlan);
+              try {
+                if (nextPlan) localStorage.setItem(LOCAL_DEBUG_ACCESS_KEY, nextPlan);
+                else localStorage.removeItem(LOCAL_DEBUG_ACCESS_KEY);
+              } catch (_) {}
+            }}
+            style={{
+              fontSize: '11px', padding: '4px 9px', borderRadius: 6, cursor: 'pointer',
+              background: active ? 'rgba(200,160,80,0.25)' : 'rgba(100,70,30,0.18)',
+              border: `1px solid ${active ? 'rgba(220,180,80,0.65)' : 'rgba(160,120,60,0.40)'}`,
+              color: active ? 'rgba(248,200,80,1.0)' : 'rgba(255,255,255,0.75)',
+              fontWeight: 700,
+              lineHeight: 1.1,
+            }}
+          >{label}</button>
+        ))}
+      </div>
+    </>
+  ) : null;
+
+  useEffect(() => {
+    if (!isMobile || !showDebugMenu) setShowMobileDebugPanel(false);
+  }, [isMobile, showDebugMenu]);
+
+  if (showOnboarding) {
+    return (
+      <OnboardingFlow
+        srsMap={srsMap}
+        uiLanguage={uiLanguage}
+        onComplete={() => {
+          setShowOnboarding(false);
+          writeScopedStorageItem(SEEN_INTRO_STORAGE_KEY, '1', { key: saveKey, removeLegacy: true });
+          writeScopedStorageItem(ONBOARDED_STORAGE_KEY, 'true', { key: saveKey, removeLegacy: true });
+        }}
+      />
+    );
+  }
 
   // Student with no class → StudentPortal (first-time enrollment)
   if (userRole === 'student' && !classId) {
@@ -424,6 +903,7 @@ export default function MainMenu({
         onClose={() => setShowTeacherDashboard(false)}
         onRoleGranted={(role) => setUserRoleState(role)}
         uiLanguage={uiLanguage}
+        previewMode={!canOpenTeacherDashboard}
       />
     );
   }
@@ -501,15 +981,30 @@ export default function MainMenu({
       </div>
 
       {/* User indicator — top left */}
-      {user ? (
+          {user ? (
         <div className="absolute flex items-center gap-2 z-10" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', left: 'calc(12px + env(safe-area-inset-left, 0px))' }}>
           {user.photoURL && <img src={user.photoURL} alt="" className="w-5 h-5 rounded-full" referrerPolicy="no-referrer" />}
           <span className="text-[10px]" style={{ color: '#8a7560' }}>{user.displayName?.split(' ')[0]}</span>
+          <span
+            className="text-[10px]"
+            style={{
+              color: effectiveAccessCapabilities.hasPaidAccess ? '#f7dfa6' : '#d0b993',
+              padding: '2px 8px',
+              borderRadius: 999,
+              border: '1px solid rgba(212,168,82,0.24)',
+              background: 'rgba(0,0,0,0.18)',
+            }}
+          >
+            {effectiveAccessLabel}
+          </span>
+          <button onClick={openPricing} className="text-[10px] hover:opacity-80" style={{ color: '#c8a050', padding: 0, border: 'none', background: 'transparent', borderRadius: 0, fontSize: '10px' }}>{tt('See Plans')}</button>
           <button onClick={() => { signOutUser(); setIsGuest(false); }} className="text-[10px] hover:opacity-80" style={{ color: '#6a5540', padding: 0, border: 'none', background: 'transparent', borderRadius: 0, fontSize: '10px' }}>{tt('Sign out')}</button>
         </div>
       ) : isGuest ? (
         <div className="absolute flex items-center gap-2 z-10" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', left: 'calc(12px + env(safe-area-inset-left, 0px))' }}>
           <span className="text-[10px]" style={{ color: '#6a5540' }}>{tt('Guest')}</span>
+          <span className="text-[10px]" style={{ color: '#d0b993', padding: '2px 8px', borderRadius: 999, border: '1px solid rgba(212,168,82,0.24)', background: 'rgba(0,0,0,0.18)' }}>Free</span>
+          <button onClick={openPricing} className="text-[10px] hover:opacity-80" style={{ color: '#c8a050', padding: 0, border: 'none', background: 'transparent', borderRadius: 0, fontSize: '10px' }}>{tt('See Plans')}</button>
           <button onClick={() => handleSignIn(() => setIsGuest(false))} className="text-[10px] hover:opacity-80" style={{ color: '#c8a050', padding: 0, border: 'none', background: 'transparent', borderRadius: 0, fontSize: '10px' }}>{tt('Sign in')}</button>
           {signInError && <span className="text-[9px]" style={{ color: '#f87171' }}>{signInError}</span>}
         </div>
@@ -523,23 +1018,30 @@ export default function MainMenu({
           fontReady={fontReady}
           streak={streak}
           dailyProgress={dailyProgress}
+          accessCapabilities={effectiveAccessCapabilities}
+          firstSmartTrainingCompleted={firstSmartTrainingCompleted}
           onSmartTrain={menuAction(() => {
-            const profile = computeSkillProfile(srsMap);
-            const weakest = profile.weakestSkill;
-            if (weakest && !launchStudy(weakest)) {
-              launchStudy(null);
-            } else if (!weakest) {
-              launchStudy(null);
+            if (!effectiveSmartTrainingGate?.allowed) {
+              return;
             }
+            launchStudy(null);
           })}
           onSkillTrain={menuAction((skillName) => {
+            if (!effectiveAccessCapabilities.hasPaidAccess) {
+              openPricing();
+              return;
+            }
             if (!launchFreePractice(skillName)) launchStudy(null);
           })}
           noWords={studiedWords < 1}
           onBrowseVocab={menuAction(() => setGameState('vocabulary'))}
+          onOpenPricing={openPricing}
+          onSupportDeveloper={() => setShowExternalLinkConfirm(true)}
           goalMinutes={dailyGoalMinutes}
           userRole={userRole}
-          onTeacherDashboard={() => setShowTeacherDashboard(true)}
+          onTeacherDashboard={() => {
+            setShowTeacherDashboard(true);
+          }}
           onJoinClass={() => setShowStudentPortal(true)}
           devUser={user?.email === 'alvaro.mieres@gmail.com'}
           uiLanguage={uiLanguage}
@@ -581,19 +1083,6 @@ export default function MainMenu({
         )}
 
       </div>
-
-      {/* Onboarding overlay — shown on first launch until hanzi_seen_intro is set */}
-      {showOnboarding && (
-        <OnboardingFlow
-          srsMap={srsMap}
-          uiLanguage={uiLanguage}
-          onComplete={() => {
-            setShowOnboarding(false);
-            launchStudy(null);
-          }}
-        />
-      )}
-
       {/* Bottom bar — attribution + support */}
       <div
         className="fixed w-full z-10 flex items-center justify-center"
@@ -607,53 +1096,25 @@ export default function MainMenu({
       >
         <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
           {/* Teacher Dashboard — only when role is teacher */}
-          {(INSTITUTIONAL_ENABLED || user?.email === 'alvaro.mieres@gmail.com') && userRole === 'teacher' && (
+          {(INSTITUTIONAL_ENABLED || user?.email === 'alvaro.mieres@gmail.com') && effectiveAccessCapabilities.showSecondaryTeacherDashboard && (
             <button
-              onClick={() => setShowTeacherDashboard(true)}
+              onClick={() => {
+                if (!canOpenTeacherDashboard) {
+                  openPricing();
+                  return;
+                }
+                setShowTeacherDashboard(true);
+              }}
               style={{
                 background: 'none', border: 'none',
-                color: 'rgba(200,160,80,0.5)', fontFamily: "'Cinzel', serif",
+                color: canOpenTeacherDashboard ? 'rgba(200,160,80,0.5)' : 'rgba(160,130,90,0.5)', fontFamily: "'Cinzel', serif",
                 fontSize: '11px', letterSpacing: '0.08em', cursor: 'pointer', padding: '2px 0',
                 transition: 'color 0.15s',
               }}
               onPointerEnter={e => { e.currentTarget.style.color = 'rgba(200,160,80,0.8)'; }}
               onPointerLeave={e => { e.currentTarget.style.color = 'rgba(200,160,80,0.5)'; }}
-            >{tt('Teacher Dashboard')}</button>
+            >{canOpenTeacherDashboard ? tt('Teacher Dashboard') : 'Teacher Dashboard · Locked'}</button>
           )}
-
-          <button
-            onClick={() => setShowExternalLinkConfirm(true)}
-            className="transition-all"
-            style={{
-              background: 'linear-gradient(135deg, rgba(224,177,67,0.24) 0%, rgba(172,98,22,0.22) 100%)',
-              border: '1px solid rgba(236,190,82,0.82)',
-              borderRadius: 999,
-              color: '#fff4d6',
-              fontSize: '11px',
-              fontWeight: 700,
-              letterSpacing: '0.08em',
-              cursor: 'pointer',
-              padding: '7px 16px',
-              fontFamily: "'Cinzel', serif",
-              display: 'flex', alignItems: 'center', gap: 6,
-              boxShadow: '0 0 22px rgba(224,177,67,0.16), inset 0 1px 0 rgba(255,244,214,0.12)',
-              transition: 'transform 0.15s, border-color 0.15s, background 0.15s, color 0.15s, box-shadow 0.15s',
-            }}
-            onPointerEnter={e => {
-              e.currentTarget.style.borderColor = 'rgba(245,206,102,0.96)';
-              e.currentTarget.style.background = 'linear-gradient(135deg, rgba(224,177,67,0.34) 0%, rgba(172,98,22,0.30) 100%)';
-              e.currentTarget.style.color = '#fff';
-              e.currentTarget.style.transform = 'translateY(-1px)';
-              e.currentTarget.style.boxShadow = '0 0 28px rgba(224,177,67,0.24), inset 0 1px 0 rgba(255,244,214,0.16)';
-            }}
-            onPointerLeave={e => {
-              e.currentTarget.style.borderColor = 'rgba(236,190,82,0.82)';
-              e.currentTarget.style.background = 'linear-gradient(135deg, rgba(224,177,67,0.24) 0%, rgba(172,98,22,0.22) 100%)';
-              e.currentTarget.style.color = '#fff4d6';
-              e.currentTarget.style.transform = 'translateY(0)';
-              e.currentTarget.style.boxShadow = '0 0 22px rgba(224,177,67,0.16), inset 0 1px 0 rgba(255,244,214,0.12)';
-            }}
-          ><span style={{ fontSize: '13px' }}>☕</span> {tt('Support the Developer')}</button>
 
           <p
             style={{ fontSize: '8px', color: 'rgba(180,145,80,0.65)', letterSpacing: '0.1em', margin: 0, userSelect: 'none', WebkitUserSelect: 'none' }}
@@ -661,28 +1122,61 @@ export default function MainMenu({
             onTouchStart={startDevPress} onTouchEnd={cancelDevPress} onTouchCancel={cancelDevPress}
           >Accidental Learning • v0.7.2 • {BUILD_HASH}</p>
 
-          {user?.email === 'alvaro.mieres@gmail.com' && (
-            <div style={{ marginTop: 2, paddingTop: 6, borderTop: '1px solid rgba(140,100,45,0.28)', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
-              <span style={{ fontSize: '7px', color: 'rgba(200,160,80,0.70)', letterSpacing: '0.1em' }}>DEBUG ROLE:</span>
-              {['teacher', 'student', null].map(role => (
-                <button key={String(role)}
-                  onClick={() => {
-                    onRoleChange?.(role);
-                    setUserRole(user.uid, role, user.displayName || null)
-                      .catch(err => console.error('[debug role] Firestore write failed:', err));
-                  }}
-                  style={{
-                    fontSize: '7px', padding: '2px 6px', borderRadius: 4, cursor: 'pointer',
-                    background: userRole === role ? 'rgba(200,160,80,0.25)' : 'rgba(100,70,30,0.18)',
-                    border: `1px solid ${userRole === role ? 'rgba(220,180,80,0.65)' : 'rgba(160,120,60,0.40)'}`,
-                    color: userRole === role ? 'rgba(248,200,80,1.0)' : 'rgba(255,255,255,0.75)',
-                  }}
-                >{role === null ? 'Customer' : role.charAt(0).toUpperCase() + role.slice(1)}</button>
-              ))}
+          {showDebugMenu && isMobile && (
+            <button
+              onClick={() => setShowMobileDebugPanel(prev => !prev)}
+              style={{
+                fontSize: '10px',
+                padding: '4px 10px',
+                borderRadius: 999,
+                cursor: 'pointer',
+                background: showMobileDebugPanel ? 'rgba(200,160,80,0.22)' : 'rgba(100,70,30,0.18)',
+                border: `1px solid ${showMobileDebugPanel ? 'rgba(220,180,80,0.65)' : 'rgba(160,120,60,0.40)'}`,
+                color: showMobileDebugPanel ? 'rgba(248,200,80,1)' : 'rgba(255,255,255,0.72)',
+                fontWeight: 700,
+                letterSpacing: '0.08em',
+                lineHeight: 1.1,
+              }}
+            >
+              DEBUG
+            </button>
+          )}
+
+          {showDebugMenu && !isMobile && (
+            <div style={{ marginTop: 4, paddingTop: 8, borderTop: '1px solid rgba(140,100,45,0.28)', width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+              {debugControls}
             </div>
           )}
         </div>
       </div>
+
+      {showDebugMenu && isMobile && showMobileDebugPanel && (
+        <div
+          className="fixed inset-x-3 z-20"
+          style={{
+            bottom: 'calc(48px + env(safe-area-inset-bottom, 0px))',
+            background: 'rgba(18,11,6,0.96)',
+            border: '1px solid rgba(160,120,60,0.38)',
+            borderRadius: 16,
+            padding: '12px 12px 10px',
+            boxShadow: '0 20px 40px rgba(0,0,0,0.45)',
+            backdropFilter: 'blur(10px)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+            <span style={{ fontSize: '11px', color: 'rgba(200,160,80,0.78)', letterSpacing: '0.12em', fontWeight: 700 }}>DEBUG</span>
+            <button
+              onClick={() => setShowMobileDebugPanel(false)}
+              style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.72)', fontSize: '14px', cursor: 'pointer', lineHeight: 1 }}
+            >
+              ✕
+            </button>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+            {debugControls}
+          </div>
+        </div>
+      )}
 
       {devToast && (
         <div style={{
@@ -763,8 +1257,8 @@ export default function MainMenu({
                       { label: tt('Recall'),      color: '#d4a030', hanzi: '记' },
                       { label: tt('Read'),        color: '#34d399', hanzi: '读' },
                       { label: tt('Listen'),      color: '#38bdf8', hanzi: '听' },
-                      { label: tt('Use'),         color: '#f87171', hanzi: '说' },
-                      { label: tt('Pronounce'),   color: '#a78bfa', hanzi: '音' },
+                      { label: tt('Use'),         color: '#f87171', hanzi: '用' },
+                      { label: tt('Pronounce'),   color: '#a78bfa', hanzi: '发' },
                       { label: tt('Write'),       color: '#fb923c', hanzi: '写' },
                     ].map(s => (
                       <div key={s.label} style={{
@@ -1122,14 +1616,33 @@ export default function MainMenu({
             {canEditCopy && (
               <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
                 <label className="text-[10px] lg:text-xs font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>Internal</label>
-                <button
-                  onClick={() => setShowTranslationEditor(true)}
-                  className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold transition-all"
-                  style={{ background: '#17100b', color: '#f0e6d3', border: '1px solid rgba(212,196,160,0.14)' }}
-                >
-                  <span>Text Editor</span>
-                  <span style={{ color: 'rgba(212,196,160,0.45)', fontSize: '10px', letterSpacing: '0.1em', textTransform: 'uppercase' }}>Local only</span>
-                </button>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <button
+                    onClick={() => setShowTranslationEditor(true)}
+                    className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold transition-all"
+                    style={{ background: '#17100b', color: '#f0e6d3', border: '1px solid rgba(212,196,160,0.14)' }}
+                  >
+                    <span>Text Editor</span>
+                    <span style={{ color: 'rgba(212,196,160,0.45)', fontSize: '10px', letterSpacing: '0.1em', textTransform: 'uppercase' }}>Local only</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      resetAccessAdmin();
+                      setShowAccessAdmin(true);
+                    }}
+                    disabled={!user}
+                    className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold transition-all"
+                    style={{
+                      background: '#17100b',
+                      color: user ? '#f0e6d3' : '#6a5a42',
+                      border: '1px solid rgba(212,196,160,0.14)',
+                      cursor: user ? 'pointer' : 'default',
+                    }}
+                  >
+                    <span>License Admin</span>
+                    <span style={{ color: 'rgba(212,196,160,0.45)', fontSize: '10px', letterSpacing: '0.1em', textTransform: 'uppercase' }}>{user ? 'Server write' : 'Sign in'}</span>
+                  </button>
+                </div>
               </div>
             )}
 
@@ -1180,6 +1693,47 @@ export default function MainMenu({
             </div>
 
             {/* Account */}
+            <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
+              <label className="text-[10px] lg:text-xs font-bold block mb-1" style={{ color: '#9a8a6a' }}>Subscription</label>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="text-xs" style={{ color: '#d4c4a0' }}>{effectiveAccessLabel || 'Free'}</div>
+                    {!effectiveAccessCapabilities.hasPaidAccess && (
+                      <div className="text-[10px]" style={{ color: '#7a6a52', marginTop: 3 }}>
+                        Free includes 1 Smart Session per day. Radar free practice stays locked.
+                      </div>
+                    )}
+                  </div>
+                  <button
+                    onClick={openPricing}
+                    className="text-[10px] lg:text-xs"
+                    style={{ color: '#c8a050', padding: 0, background: 'none', border: 'none' }}
+                  >
+                    {tt('Upgrade')}
+                  </button>
+                </div>
+                {user && (
+                  <button
+                    onClick={handleManageSubscription}
+                    disabled={billingBusy}
+                    className="w-full rounded-lg px-3 py-2 text-xs font-semibold transition-all"
+                    style={{
+                      background: '#17100b',
+                      color: billingBusy ? '#7a6a52' : '#f0e6d3',
+                      border: '1px solid rgba(212,196,160,0.14)',
+                      cursor: billingBusy ? 'default' : 'pointer',
+                    }}
+                  >
+                    {billingBusy ? 'Opening…' : 'Manage billing'}
+                  </button>
+                )}
+                {billingError && (
+                  <p className="text-[10px]" style={{ color: '#f87171', margin: 0 }}>{billingError}</p>
+                )}
+              </div>
+            </div>
+
             <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
               <label className="text-[10px] lg:text-xs font-bold block mb-1" style={{ color: '#9a8a6a' }}>Account</label>
               {user ? (
@@ -1280,6 +1834,42 @@ export default function MainMenu({
             {/* Data & Privacy */}
             <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
               <label className="text-[10px] lg:text-xs font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>Data &amp; Privacy</label>
+              {user && (
+                <div style={{ marginBottom: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <div className="flex items-center justify-between" style={{ gap: 12 }}>
+                    <div>
+                      <div className="text-[11px]" style={{ color: '#d4c4a0' }}>Marketing emails</div>
+                      <div className="text-[10px]" style={{ color: '#7a6a52', marginTop: 2 }}>
+                        {marketingStatus === MARKETING_CONSENT_STATUSES.SUBSCRIBED
+                          ? 'Subscribed'
+                          : marketingStatus === MARKETING_CONSENT_STATUSES.PENDING
+                            ? 'Pending double opt-in confirmation'
+                            : 'Not subscribed'}
+                      </div>
+                    </div>
+                    {marketingStatus === MARKETING_CONSENT_STATUSES.SUBSCRIBED ? (
+                      <button
+                        onClick={unsubscribeMarketing}
+                        className="text-[10px] lg:text-xs"
+                        style={{ color: '#a04040', padding: 0, background: 'none', border: 'none' }}
+                      >
+                        Unsubscribe
+                      </button>
+                    ) : (
+                      <button
+                        onClick={requestMarketingOptIn}
+                        className="text-[10px] lg:text-xs"
+                        style={{ color: '#c8a050', padding: 0, background: 'none', border: 'none' }}
+                      >
+                        Enable marketing emails
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-[10px]" style={{ color: '#7a6a52', margin: 0 }}>
+                    Service emails about trial, billing and account access stay enabled because they are required to run your subscription.
+                  </p>
+                </div>
+              )}
               <div className="flex items-center justify-between">
                 <a href="/privacy.html" target="_blank" rel="noopener" className="text-[10px] lg:text-xs" style={{ color: '#7a6a52', textDecoration: 'underline' }}>Privacy Policy</a>
                 {user && (
@@ -1319,6 +1909,199 @@ export default function MainMenu({
           initialLanguage={uiLanguage}
         />
       )}
+
+      {canEditCopy && showAccessAdmin && (
+        <div
+          className="fixed inset-0 z-[10000] flex items-center justify-center"
+          style={{ background: 'rgba(0,0,0,0.76)' }}
+          onClick={() => {
+            setShowAccessAdmin(false);
+            resetAccessAdmin();
+          }}
+        >
+          <div
+            className="mx-4 w-full max-w-md rounded-2xl p-5"
+            style={{
+              background: 'linear-gradient(160deg, #1f1510 0%, #17100b 100%)',
+              border: '1px solid rgba(200,160,80,0.22)',
+              boxShadow: '0 18px 50px rgba(0,0,0,0.4)',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4 mb-4">
+              <div>
+                <h3 className="text-sm font-bold tracking-wide" style={{ color: '#c8a050', fontFamily: 'Cinzel, serif' }}>License Admin</h3>
+                <p className="text-[11px]" style={{ color: '#8a7a6a', marginTop: 4 }}>
+                  Assign role and access to any email. It will apply immediately for existing users or on first login for new ones.
+                </p>
+              </div>
+              <button
+                onClick={() => {
+                  setShowAccessAdmin(false);
+                  resetAccessAdmin();
+                }}
+                className="text-sm"
+                style={{ color: '#7a6a52', padding: 0, background: 'none', border: 'none' }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div>
+                <label className="text-[10px] font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>User email</label>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <input
+                    type="email"
+                    value={adminLookupEmail}
+                    onChange={(e) => setAdminLookupEmail(e.target.value)}
+                    placeholder="user@example.com"
+                    className="flex-1 rounded-lg px-3 py-2 text-sm"
+                    style={{ background: '#0f0a06', color: '#d4c4a0', border: '1px solid #3a2a1a', outline: 'none' }}
+                    autoCapitalize="off"
+                    autoCorrect="off"
+                    spellCheck={false}
+                  />
+                  <button
+                    onClick={handleAdminLookup}
+                    disabled={adminBusy}
+                    className="rounded-lg px-3 py-2 text-xs font-semibold transition-all"
+                    style={{
+                      background: '#2a1a12',
+                      color: adminBusy ? '#6a5a42' : '#e8c868',
+                      border: '1px solid rgba(200,160,80,0.28)',
+                      cursor: adminBusy ? 'default' : 'pointer',
+                    }}
+                  >
+                    {adminBusy ? 'Working…' : 'Lookup'}
+                  </button>
+                </div>
+              </div>
+
+              {adminTarget && (
+                <div className="rounded-xl px-3 py-3" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(212,196,160,0.08)' }}>
+                  <div className="text-xs font-semibold" style={{ color: '#f0e6d3' }}>
+                    {adminTarget.displayName || 'Unnamed user'}
+                  </div>
+                  <div className="text-[11px]" style={{ color: '#8a7a6a', marginTop: 2 }}>{adminTarget.email}</div>
+                  {adminTarget.uid && (
+                    <div className="text-[11px]" style={{ color: '#8a7a6a', marginTop: 2 }}>UID: {adminTarget.uid}</div>
+                  )}
+                  <div className="text-[11px]" style={{ color: '#8a7a6a', marginTop: 4 }}>
+                    Current: {(adminTarget.role || 'customer')} · {adminTarget.accessTier || 'free'} · {adminTarget.grantSource || 'free'} · {adminTarget.accessStatus}
+                  </div>
+                  {!adminTarget.hasSignedIn && (
+                    <div className="text-[11px]" style={{ color: '#7dd3fc', marginTop: 4 }}>
+                      Pending grant: this email has not logged in yet.
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
+                <div>
+                  <label className="text-[10px] font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>Role</label>
+                  <select
+                    value={adminRole}
+                    onChange={(e) => setAdminRole(e.target.value)}
+                    className="w-full rounded-lg px-3 py-2 text-sm"
+                    style={{ background: '#0f0a06', color: '#d4c4a0', border: '1px solid #3a2a1a', outline: 'none' }}
+                  >
+                    <option value="customer">Customer</option>
+                    <option value="student">Student</option>
+                    <option value="teacher">Teacher</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>Tier</label>
+                  <select
+                    value={adminAccessTier}
+                    onChange={(e) => setAdminAccessTier(e.target.value)}
+                    className="w-full rounded-lg px-3 py-2 text-sm"
+                    style={{ background: '#0f0a06', color: '#d4c4a0', border: '1px solid #3a2a1a', outline: 'none' }}
+                  >
+                    {supportedAdminTiers.includes(ACCESS_TIERS.FREE) && (
+                      <option value={ACCESS_TIERS.FREE}>Free</option>
+                    )}
+                    {supportedAdminTiers.includes(ACCESS_TIERS.INDIVIDUAL) && (
+                      <option value={ACCESS_TIERS.INDIVIDUAL}>Individual</option>
+                    )}
+                    {supportedAdminTiers.includes(ACCESS_TIERS.TEACHER) && (
+                      <option value={ACCESS_TIERS.TEACHER}>Teacher</option>
+                    )}
+                    {supportedAdminTiers.includes(ACCESS_TIERS.BUSINESS) && (
+                      <option value={ACCESS_TIERS.BUSINESS}>Business</option>
+                    )}
+                  </select>
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>Grant</label>
+                  <select
+                    value={adminGrantSource}
+                    onChange={(e) => setAdminGrantSource(e.target.value)}
+                    className="w-full rounded-lg px-3 py-2 text-sm"
+                    style={{ background: '#0f0a06', color: '#d4c4a0', border: '1px solid #3a2a1a', outline: 'none' }}
+                  >
+                    {supportedAdminGrants.includes(ACCESS_GRANT_SOURCES.FREE) && (
+                      <option value={ACCESS_GRANT_SOURCES.FREE}>Free</option>
+                    )}
+                    {supportedAdminGrants.includes(ACCESS_GRANT_SOURCES.GIFT) && (
+                      <option value={ACCESS_GRANT_SOURCES.GIFT}>Gift</option>
+                    )}
+                    {supportedAdminGrants.includes(ACCESS_GRANT_SOURCES.BILLING) && (
+                      <option value={ACCESS_GRANT_SOURCES.BILLING}>Billing</option>
+                    )}
+                  </select>
+                </div>
+              </div>
+
+              <p className="text-[11px]" style={{ color: '#8a7a6a', margin: 0 }}>
+                Free users stay `free + free`. Gift and billing apply only to paid tiers, and Business is billing-only.
+              </p>
+
+              {adminError && (
+                <p className="text-xs" style={{ color: '#f87171', margin: 0 }}>{adminError}</p>
+              )}
+              {adminNotice && !adminError && (
+                <p className="text-xs" style={{ color: '#7dd3fc', margin: 0 }}>{adminNotice}</p>
+              )}
+
+              {!adminTarget && !adminError && (
+                <p className="text-[11px]" style={{ color: '#8a7a6a', margin: 0 }}>
+                  You can assign access to an email even before that person signs in. It will apply automatically on first login.
+                </p>
+              )}
+
+              <button
+                onClick={handleAdminAssign}
+                disabled={adminBusy || !adminLookupEmail.trim()}
+                className="w-full rounded-lg px-3 py-2 text-xs font-semibold transition-all"
+                style={{
+                  background: adminBusy || !adminLookupEmail.trim() ? '#2a1a12' : '#17100b',
+                  color: adminBusy || !adminLookupEmail.trim() ? '#6a5a42' : '#f0e6d3',
+                  border: '1px solid rgba(212,196,160,0.14)',
+                  cursor: adminBusy || !adminLookupEmail.trim() ? 'default' : 'pointer',
+                }}
+              >
+                {adminBusy ? 'Saving…' : 'Assign role and access'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <PricingModal
+        isOpen={showPricingModal}
+        onClose={() => setShowPricingModal(false)}
+        onCheckout={handleCheckout}
+        onManageSubscription={user ? handleManageSubscription : null}
+        accessProfile={user ? accessProfile : null}
+        accessLabel={effectiveAccessLabel}
+        user={user}
+        busy={billingBusy}
+        error={billingError}
+        uiLanguage={uiLanguage}
+      />
 
       {/* News / Release Notes modal */}
       {false && showNews && (

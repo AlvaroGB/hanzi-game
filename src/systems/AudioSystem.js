@@ -230,7 +230,14 @@ const playPregenAudio = (text, category = 'words', vocabId, options = {}) => {
   }
 
   _setupFadeOut(audio, audioPath);
-  audio.play().catch(() => {});
+  audio.play().catch((error) => {
+    if (typeof options.onerror === 'function') options.onerror(error);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('audio-playback-failed', {
+        detail: { reason: 'playback_failed', category, text, vocabId: vocabId || null },
+      }));
+    }
+  });
   return audio;
 };
 
@@ -239,11 +246,6 @@ const warnMissingRecording = (category, text, vocabId) => {
   if (_missingRecordingWarnings.has(key)) return;
   _missingRecordingWarnings.add(key);
   console.warn(`[AudioSystem] Missing recorded audio for ${category}: ${vocabId || text}`);
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('audio-missing-recording', {
-      detail: { category, text, vocabId: vocabId || null },
-    }));
-  }
 };
 
 const stopSpeechSynthesis = () => {
@@ -707,8 +709,15 @@ const AudioSystem = {
     if (!text) return;
     const audio = playPregenAudio(text, 'words', vocabId, options);
     if (audio) return audio;
+    const fallback = speakWithWebSpeech(text, options);
     warnMissingRecording('words', text, vocabId);
-    return speakWithWebSpeech(text, options);
+    if (fallback) return fallback;
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('audio-playback-failed', {
+        detail: { reason: 'no_recording_or_tts', category: 'words', text, vocabId: vocabId || null },
+      }));
+    }
+    return null;
   },
 
   /** Play sentence recordings only. No TTS fallback for example sentences. */
@@ -717,6 +726,11 @@ const AudioSystem = {
     const audio = playPregenAudio(text, 'sentences', null, options);
     if (audio) return audio;
     warnMissingRecording('sentences', text, null);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('audio-playback-failed', {
+        detail: { reason: 'missing_sentence_recording', category: 'sentences', text, vocabId: null },
+      }));
+    }
     return null;
   },
 

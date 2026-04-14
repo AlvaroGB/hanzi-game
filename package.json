@@ -17,14 +17,17 @@
     "audio:check": "node scripts/ensure-audio.mjs",
     "audio:repair": "node scripts/ensure-audio.mjs --repair",
     "audio:qa": "node scripts/audio-quality-suite.mjs --hsk 0,1",
+    "audit:translations": "node scripts/audit-translation-compliance.mjs",
     "test": "vitest run src"
   },
   "dependencies": {
     "firebase": "^12.9.0",
+    "firebase-admin": "^13.8.0",
     "hanzi-writer": "^3.7.3",
     "lucide-react": "^1.7.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "stripe": "^22.0.1",
     "zustand": "^5.0.12"
   },
   "devDependencies": {

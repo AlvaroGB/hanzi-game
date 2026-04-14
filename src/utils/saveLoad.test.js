@@ -11,9 +11,12 @@ import {
   defaultStats,
   saveGame,
   loadGame,
+  LOCAL_SAVE_UPDATED_EVENT,
   setActiveSaveScope,
   getGuestSaveKey,
   getUserSaveKey,
+  readScopedStorageItem,
+  writeScopedStorageItem,
 } from './saveLoad.js';
 
 const createStorage = () => {
@@ -65,5 +68,58 @@ describe('saveLoad identity scoping', () => {
 
     expect(guestSave).toBeNull();
     expect(userSave?.srsMap.legacy_user_word).toBeDefined();
+  });
+
+  it('consumes the legacy shared save after migrating it to the first signed-in user', () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      version: 7,
+      srsMap: { legacy_word: { lastSeen: 3 } },
+      stats: defaultStats(),
+      grammarMap: {},
+      hskLevels: null,
+      timestamp: Date.now(),
+    }));
+
+    const firstUserSave = loadGame({ key: getUserSaveKey('user-1'), allowLegacy: true });
+    const secondUserSave = loadGame({ key: getUserSaveKey('user-2'), allowLegacy: true });
+
+    expect(firstUserSave?.srsMap.legacy_word).toBeDefined();
+    expect(secondUserSave).toBeNull();
+    expect(localStorage.getItem(SAVE_KEY)).toBeNull();
+  });
+
+  it('keeps scoped local metadata isolated per signed-in user', () => {
+    writeScopedStorageItem('hanzi_user_role', 'teacher', { key: getUserSaveKey('user-a') });
+    writeScopedStorageItem('hanzi_user_role', 'student', { key: getUserSaveKey('user-b') });
+
+    expect(readScopedStorageItem('hanzi_user_role', { key: getUserSaveKey('user-a') })).toBe('teacher');
+    expect(readScopedStorageItem('hanzi_user_role', { key: getUserSaveKey('user-b') })).toBe('student');
+    expect(readScopedStorageItem('hanzi_user_role', { key: getGuestSaveKey() })).toBeNull();
+  });
+
+  it('recovers first smart session completion from substantial study history', () => {
+    localStorage.setItem(getUserSaveKey('user-3'), JSON.stringify({
+      version: 7,
+      srsMap: Object.fromEntries(
+        Array.from({ length: 10 }, (_, i) => [`word_${i}`, { lastSeen: i + 1 }])
+      ),
+      stats: defaultStats(),
+      grammarMap: {},
+      hskLevels: null,
+      firstSmartTrainingCompleted: false,
+      timestamp: Date.now(),
+    }));
+
+    const recovered = loadGame({ key: getUserSaveKey('user-3') });
+
+    expect(recovered?.firstSmartTrainingCompleted).toBe(true);
+  });
+
+  it('dispatches a save update event when local save data changes', () => {
+    saveGame({ test_word: { lastSeen: 1 } }, defaultStats(), null);
+
+    expect(window.dispatchEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ type: LOCAL_SAVE_UPDATED_EVENT })
+    );
   });
 });

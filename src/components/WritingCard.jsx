@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
+import { t } from '../utils/i18n.js';
 
 // Touch / stylus devices get interactive quiz; mouse-only devices get animated demo only.
 const supportsPointer = typeof window !== 'undefined' && (
@@ -208,11 +209,6 @@ export default function WritingCard({ vocab, onResult, uiLanguage = 'en' }) {
   return (
     <div className="flex flex-col items-center w-full px-4 py-6 md:py-8">
 
-      {/* Phase label */}
-      <p className="text-xs lg:text-sm font-medium mb-3 tracking-widest uppercase" style={{ color: phase === 'demo' ? 'rgba(167,139,250,0.5)' : 'rgba(240,230,211,0.35)', letterSpacing: '0.12em' }}>
-        {phase === 'demo' ? 'Watch the stroke order' : 'Now you try'}
-      </p>
-
       {/* Pinyin + meaning */}
       <div className="text-center mb-4">
         <p className="text-xl lg:text-3xl font-medium mb-1" style={{ color: '#5eead4' }}>{vocab.pinyin}</p>
@@ -257,7 +253,7 @@ export default function WritingCard({ vocab, onResult, uiLanguage = 'en' }) {
             className="px-5 py-1.5 rounded-lg text-xs lg:text-sm font-medium transition-all hover:brightness-110 active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed"
             style={{ background: 'rgba(167,139,250,0.12)', color: '#c4b5fd', border: '1px solid rgba(167,139,250,0.25)' }}
           >
-            I got it → Practice
+            {t(uiLanguage, 'I got it → Practice')}
           </button>
         )}
         {phase === 'demo' && !supportsPointer && demoComplete && (
@@ -267,7 +263,7 @@ export default function WritingCard({ vocab, onResult, uiLanguage = 'en' }) {
               className="px-5 py-1.5 rounded-lg text-xs lg:text-sm font-medium transition-all hover:brightness-110 active:scale-95"
               style={{ background: 'rgba(167,139,250,0.08)', color: '#c4b5fd', border: '1px solid rgba(167,139,250,0.2)' }}
             >
-              ↺ Replay
+              ↺ {t(uiLanguage, 'Replay')}
             </button>
             <button
               onClick={() => {
@@ -282,7 +278,7 @@ export default function WritingCard({ vocab, onResult, uiLanguage = 'en' }) {
               className="px-5 py-1.5 rounded-lg text-xs lg:text-sm font-medium transition-all hover:brightness-110 active:scale-95"
               style={{ background: 'rgba(167,139,250,0.15)', color: '#c4b5fd', border: '1px solid rgba(167,139,250,0.3)' }}
             >
-              {charIndex < chars.length - 1 ? 'Next →' : 'Done →'}
+              {charIndex < chars.length - 1 ? t(uiLanguage, 'Next →') : t(uiLanguage, 'Done →')}
             </button>
           </div>
         )}
@@ -293,9 +289,9 @@ export default function WritingCard({ vocab, onResult, uiLanguage = 'en' }) {
               className="px-5 py-1.5 rounded-lg text-xs lg:text-sm font-medium transition-all hover:brightness-110 active:scale-95"
               style={{ background: 'rgba(167,139,250,0.08)', color: '#c4b5fd', border: '1px solid rgba(167,139,250,0.2)' }}
             >
-              Show hint 提示{hintsUsed > 0 ? ` (${hintsUsed})` : ''}
+              {t(uiLanguage, 'Show hint 提示')}{hintsUsed > 0 ? ` (${hintsUsed})` : ''}
             </button>
-            <p className="text-stone-500 text-[10px] tracking-wide">Trace each stroke in order ✍️</p>
+            <p className="text-stone-500 text-[10px] tracking-wide">{t(uiLanguage, 'Trace each stroke in order ✍️')}</p>
           </>
         )}
       </div>
