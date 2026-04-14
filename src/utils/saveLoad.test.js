@@ -11,6 +11,7 @@ import {
   defaultStats,
   saveGame,
   loadGame,
+  LOCAL_SAVE_UPDATED_EVENT,
   setActiveSaveScope,
   getGuestSaveKey,
   getUserSaveKey,
@@ -65,5 +66,31 @@ describe('saveLoad identity scoping', () => {
 
     expect(guestSave).toBeNull();
     expect(userSave?.srsMap.legacy_user_word).toBeDefined();
+  });
+
+  it('recovers first smart session completion from substantial study history', () => {
+    localStorage.setItem(getUserSaveKey('user-3'), JSON.stringify({
+      version: 7,
+      srsMap: Object.fromEntries(
+        Array.from({ length: 10 }, (_, i) => [`word_${i}`, { lastSeen: i + 1 }])
+      ),
+      stats: defaultStats(),
+      grammarMap: {},
+      hskLevels: null,
+      firstSmartTrainingCompleted: false,
+      timestamp: Date.now(),
+    }));
+
+    const recovered = loadGame({ key: getUserSaveKey('user-3') });
+
+    expect(recovered?.firstSmartTrainingCompleted).toBe(true);
+  });
+
+  it('dispatches a save update event when local save data changes', () => {
+    saveGame({ test_word: { lastSeen: 1 } }, defaultStats(), null);
+
+    expect(window.dispatchEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ type: LOCAL_SAVE_UPDATED_EVENT })
+    );
   });
 });

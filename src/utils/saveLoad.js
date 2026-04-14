@@ -8,6 +8,8 @@ export const SAVE_KEY = 'hanziSamurai_save';
 export const SAVE_VERSION = 7;
 export const GUEST_SAVE_KEY = `${SAVE_KEY}_guest`;
 export const USER_SAVE_KEY_PREFIX = `${SAVE_KEY}_user_`;
+export const LOCAL_SAVE_UPDATED_EVENT = 'hanzi-local-save-updated';
+const SMART_SESSION_UNLOCK_RECOVERY_THRESHOLD = 10;
 
 let _activeSaveKey = GUEST_SAVE_KEY;
 export const getGuestSaveKey = () => GUEST_SAVE_KEY;
@@ -49,6 +51,21 @@ const parseLocalSave = (raw) => {
   }
 };
 
+const countStudiedMeanings = (srsMap = {}) => (
+  Object.values(srsMap).reduce((count, entry) => (
+    entry && typeof entry === 'object' && Number(entry.lastSeen) > 0 ? count + 1 : count
+  ), 0)
+);
+
+const applyDerivedProgressFlags = (data) => {
+  if (!data || typeof data !== 'object') return data;
+  if (typeof data.firstSmartTrainingCompleted !== 'boolean') data.firstSmartTrainingCompleted = false;
+  if (!data.firstSmartTrainingCompleted && countStudiedMeanings(data.srsMap) >= SMART_SESSION_UNLOCK_RECOVERY_THRESHOLD) {
+    data.firstSmartTrainingCompleted = true;
+  }
+  return data;
+};
+
 export const readLocalSaveData = ({ key = getActiveSaveKey(), allowLegacy = false } = {}) => {
   const scoped = parseLocalSave(localStorage.getItem(key));
   if (scoped) return scoped;
@@ -63,6 +80,9 @@ export const readLocalSaveData = ({ key = getActiveSaveKey(), allowLegacy = fals
 export const writeLocalSaveData = (data, { key = getActiveSaveKey() } = {}) => {
   try {
     localStorage.setItem(key, JSON.stringify(data));
+    if (typeof window !== 'undefined' && window.dispatchEvent) {
+      window.dispatchEvent(new CustomEvent(LOCAL_SAVE_UPDATED_EVENT, { detail: { key } }));
+    }
     return true;
   } catch (e) {
     window.dispatchEvent(new CustomEvent('save-error', { detail: 'localStorage full' }));
@@ -93,6 +113,7 @@ export const saveGame = (srsMap, stats, hskLevels, metaUpdates = null) => {
   if (metaUpdates && typeof metaUpdates === 'object') {
     Object.assign(data, stripUndefinedDeep(metaUpdates));
   }
+  applyDerivedProgressFlags(data);
   // Local cache (instant)
   writeLocalSaveData(data);
   // Cloud save (non-blocking) — skip if cloud load is in progress to avoid overwriting
@@ -195,8 +216,12 @@ export const loadGame = ({ key = getActiveSaveKey(), allowLegacy = false } = {})
     if (!data.stats) data.stats = defaultStats();
     if (!data.chatStats) data.chatStats = { messagesExchanged: 0, sessionsStarted: 0 };
     if (!data.grammarMap) data.grammarMap = {};
-    if (typeof data.firstSmartTrainingCompleted !== 'boolean') data.firstSmartTrainingCompleted = false;
+    const hadCompletedFlag = Boolean(data.firstSmartTrainingCompleted);
+    applyDerivedProgressFlags(data);
     if (data.hskLevels && !Array.isArray(data.hskLevels)) data.hskLevels = null;
+    if (data.firstSmartTrainingCompleted && !hadCompletedFlag) {
+      writeLocalSaveData(data, { key });
+    }
     return data;
   } catch (e) {
     return null;

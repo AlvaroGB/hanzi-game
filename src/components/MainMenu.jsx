@@ -12,7 +12,7 @@ import { CONFUSABLE_MAP } from '../constants/confusables.js';
 import { COLLOCATION_PAIRS } from '../constants/collocations.js';
 import FAMILY_DEFS from '../constants/familyDefs.js';
 
-import { loadGame, saveGame, clearSave, defaultStats, getGuestSaveKey, getUserSaveKey } from '../utils/saveLoad.js';
+import { loadGame, saveGame, clearSave, defaultStats, getGuestSaveKey, getUserSaveKey, LOCAL_SAVE_UPDATED_EVENT } from '../utils/saveLoad.js';
 import { getStreak, getDailyProgress } from '../utils/streak.js';
 import { getUserRole, setUserRole } from '../firebase.js';
 import AudioSystem from '../systems/AudioSystem.js';
@@ -262,9 +262,11 @@ export default function MainMenu({
     };
     refreshCompletionFlag();
     window.addEventListener(SMART_TRAINING_COMPLETED_EVENT, refreshCompletionFlag);
+    window.addEventListener(LOCAL_SAVE_UPDATED_EVENT, refreshCompletionFlag);
     window.addEventListener('storage', refreshCompletionFlag);
     return () => {
       window.removeEventListener(SMART_TRAINING_COMPLETED_EVENT, refreshCompletionFlag);
+      window.removeEventListener(LOCAL_SAVE_UPDATED_EVENT, refreshCompletionFlag);
       window.removeEventListener('storage', refreshCompletionFlag);
     };
   }, [saveKey, user?.uid]);
