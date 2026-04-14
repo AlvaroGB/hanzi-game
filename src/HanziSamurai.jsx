@@ -66,12 +66,17 @@ import {
   defaultStats,
   saveGame,
   loadGame,
+  normalizeLoadedSaveData,
   clearSave,
   setActiveSaveScope,
+  setCloudLoadInProgress,
   getGuestSaveKey,
   getUserSaveKey,
   readLocalSaveData,
+  readScopedStorageItem,
   writeLocalSaveData,
+  writeScopedStorageItem,
+  removeScopedStorageItem,
 } from './utils/saveLoad.js';
 import { updateStreak, addDailyMinutes, DAILY_GOAL_MINUTES } from './utils/streak.js';
 // Music assets — imported as Vite assets so they are bundled into dist/assets/
@@ -83,9 +88,41 @@ import { getGuestDailyUsageKey } from './utils/access.js';
 const SMART_TRAINING_PENDING_KEY = 'hanzi_pending_smart_training';
 const SMART_TRAINING_COMPLETED_EVENT = 'smart-training-completed';
 const SMART_TRAIN_SESSION_CAP = 20;
+const DAILY_GOAL_STORAGE_KEY = 'hanzi_daily_goal_minutes';
+const UI_LANGUAGE_STORAGE_KEY = 'hanzi_ui_language';
+const USER_ROLE_STORAGE_KEY = 'hanzi_user_role';
+const CLASS_ID_STORAGE_KEY = 'hanzi_class_id';
+const SEEN_INTRO_STORAGE_KEY = 'hanzi_seen_intro';
+const VOCAB_TIP_SEEN_STORAGE_KEY = 'hanzi_vocab_tip_seen';
 const PRIMER_EXCLUDED_DRILL_TYPES = new Set(['grammar', 'radicalQuiz', 'phonetics', 'wordFamily', 'memoryMoment']);
 const INPUT_FIRST_DRILL_TYPES = new Set(['context', 'collocation', 'charDisc']);
 const INPUT_FIRST_MODES = new Set(['reading', 'listening']);
+
+function readScopedString(baseKey, fallback, options) {
+  try {
+    return readScopedStorageItem(baseKey, options) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function readScopedInt(baseKey, fallback, options) {
+  const raw = readScopedString(baseKey, null, options);
+  if (raw === null) return fallback;
+  const parsed = parseInt(raw, 10);
+  return Number.isNaN(parsed) ? fallback : parsed;
+}
+
+function readScopedFlag(baseKey, fallback = false, options) {
+  const raw = readScopedString(baseKey, null, options);
+  if (raw === null) return fallback;
+  return raw === '1' || raw === 'true';
+}
+
+function getSaveTimestamp(data) {
+  const timestamp = Number(data?.timestamp);
+  return Number.isFinite(timestamp) && timestamp > 0 ? timestamp : 0;
+}
 
 function normalizeStudyModeForPrimer(mode) {
   return mode === 'recognition' ? 'reading' : mode;
@@ -726,38 +763,50 @@ export default function HanziSamurai() {
   const [feedbackCardCtx, setFeedbackCardCtx] = useState(null); // hidden card context appended on submit only
   const [showNews, setShowNews] = useState(false);
   const [dailyGoalMinutes, setDailyGoalMinutes] = useState(() => {
-    try { const v = parseInt(localStorage.getItem('hanzi_daily_goal_minutes'), 10); return isNaN(v) ? 10 : v; } catch { return 10; }
+    return readScopedInt(DAILY_GOAL_STORAGE_KEY, 10, {
+      key: getGuestSaveKey(),
+      migrateLegacy: true,
+    });
   });
   const [uiLanguage, setUiLanguage] = useState(() => {
-    try { return localStorage.getItem('hanzi_ui_language') || 'en'; } catch { return 'en'; }
+    return readScopedString(UI_LANGUAGE_STORAGE_KEY, 'en', {
+      key: getGuestSaveKey(),
+      migrateLegacy: true,
+    });
   });
   // ── Institutional role system ─────────────────────────────────────────────
   // userRole: null (customer) | 'student' | 'teacher'
   // classId: null | string (Firestore class document ID)
   const [userRole, setUserRole] = useState(() => {
-    try { return localStorage.getItem('hanzi_user_role') || null; } catch { return null; }
+    return readScopedString(USER_ROLE_STORAGE_KEY, null, {
+      key: getGuestSaveKey(),
+      migrateLegacy: true,
+      consumeLegacy: true,
+    });
   });
   const [classId, setClassId] = useState(() => {
-    try { return localStorage.getItem('hanzi_class_id') || null; } catch { return null; }
+    return readScopedString(CLASS_ID_STORAGE_KEY, null, {
+      key: getGuestSaveKey(),
+      migrateLegacy: true,
+      consumeLegacy: true,
+    });
   });
   const handleSetUserRole = (role) => {
     setUserRole(role);
-    try {
-      if (role) localStorage.setItem('hanzi_user_role', role);
-      else localStorage.removeItem('hanzi_user_role');
-    } catch {}
+    const activeKey = user?.uid ? getUserSaveKey(user.uid) : getGuestSaveKey();
+    if (role) writeScopedStorageItem(USER_ROLE_STORAGE_KEY, role, { key: activeKey, removeLegacy: true });
+    else removeScopedStorageItem(USER_ROLE_STORAGE_KEY, { key: activeKey, removeLegacy: true });
     // Changing away from student clears classId (fresh enrollment needed)
     if (role !== 'student') {
       setClassId(null);
-      try { localStorage.removeItem('hanzi_class_id'); } catch {}
+      removeScopedStorageItem(CLASS_ID_STORAGE_KEY, { key: activeKey, removeLegacy: true });
     }
   };
   const handleSetClassId = (id) => {
     setClassId(id);
-    try {
-      if (id) localStorage.setItem('hanzi_class_id', id);
-      else localStorage.removeItem('hanzi_class_id');
-    } catch {}
+    const activeKey = user?.uid ? getUserSaveKey(user.uid) : getGuestSaveKey();
+    if (id) writeScopedStorageItem(CLASS_ID_STORAGE_KEY, id, { key: activeKey, removeLegacy: true });
+    else removeScopedStorageItem(CLASS_ID_STORAGE_KEY, { key: activeKey, removeLegacy: true });
   };
   // HSK level toggles: null = auto (linear progression), [bool,bool,bool] = custom override
   const [hskLevels, setHskLevels] = useState(null);
@@ -859,6 +908,8 @@ export default function HanziSamurai() {
   const [swipeAnim, setSwipeAnim] = useState(null);     // null | 'exit-left' | 'exit-right' | 'enter-left' | 'enter-right'
   const swipeHintShown = useRef(false);
   const { user, authLoading } = useFirebaseAuth();
+  const activeSaveKey = user?.uid ? getUserSaveKey(user.uid) : getGuestSaveKey();
+  const [localScopeHydrated, setLocalScopeHydrated] = useState(false);
   const {
     profile: accessProfile,
     accessLabel,
@@ -871,7 +922,7 @@ export default function HanziSamurai() {
     requestMarketingDoubleOptIn,
     unsubscribeMarketing,
   } = useAccessState({ user, preferredLanguage: uiLanguage });
-  const { loadFromCloud } = useCloudSync();
+  const { loadFromCloud, saveToCloud } = useCloudSync();
   const [isGuest, setIsGuest] = useState(() => {
     // Auto-skip login when installed as PWA / TWA (Google Play)
     if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) return true;
@@ -896,8 +947,11 @@ export default function HanziSamurai() {
   const [expandedFamilies, setExpandedFamilies] = useState(new Set()); // expanded lexical family IDs in vocab detail modal
   const [vocabConfusExpanded, setVocabConfusExpanded] = useState(false); // expanded confusables in vocab detail modal
   // ── One-time onboarding UI flags ──
-  const [showIntroSplash, setShowIntroSplash] = useState(() => !localStorage.getItem('hanzi_seen_intro'));
-  const [showVocabTooltip, setShowVocabTooltip] = useState(() => !localStorage.getItem('hanzi_vocab_tip_seen'));
+  const [showVocabTooltip, setShowVocabTooltip] = useState(() => !readScopedFlag(VOCAB_TIP_SEEN_STORAGE_KEY, false, {
+    key: getGuestSaveKey(),
+    migrateLegacy: true,
+    consumeLegacy: true,
+  }));
   const [howToPlayStep, setHowToPlayStep] = useState(null); // null=hidden, 0+=current slide index
   const gameStateRef = useRef('menu');
   const vocabLongPress = useRef({ timer: null, fired: false });
@@ -1070,120 +1124,142 @@ export default function HanziSamurai() {
     setActiveSaveScope(user?.uid ? { uid: user.uid } : {});
   }, [user?.uid]);
 
+  useEffect(() => {
+    setLocalScopeHydrated(false);
+
+    setDailyGoalMinutes(readScopedInt(DAILY_GOAL_STORAGE_KEY, 10, {
+      key: activeSaveKey,
+      migrateLegacy: true,
+    }));
+    setUiLanguage(readScopedString(UI_LANGUAGE_STORAGE_KEY, 'en', {
+      key: activeSaveKey,
+      migrateLegacy: true,
+    }));
+    setUserRole(readScopedString(USER_ROLE_STORAGE_KEY, null, {
+      key: activeSaveKey,
+      migrateLegacy: true,
+      consumeLegacy: true,
+    }));
+    setClassId(readScopedString(CLASS_ID_STORAGE_KEY, null, {
+      key: activeSaveKey,
+      migrateLegacy: true,
+      consumeLegacy: true,
+    }));
+    setShowVocabTooltip(!readScopedFlag(VOCAB_TIP_SEEN_STORAGE_KEY, false, {
+      key: activeSaveKey,
+      migrateLegacy: true,
+      consumeLegacy: true,
+    }));
+    setLocalScopeHydrated(true);
+  }, [activeSaveKey]);
+
   // Load cloud save once per session when auth resolves
   const hasLoadedSave = useRef(false);
   useEffect(() => {
     if (!user) {
       hasLoadedSave.current = false;
+      setCloudLoadInProgress(false);
       return;
     }
     if (hasLoadedSave.current) return;
+    let cancelled = false;
     hasLoadedSave.current = true;
-    loadFromCloud(user.uid).then(cloudData => {
-          if (cloudData && cloudData.srsMap) {
-            // Migrate cloud data v2 → v3 if needed
-            if (!cloudData.version || cloudData.version < 3) {
-              const newSrs = {};
-              for (const [key, card] of Object.entries(cloudData.srsMap)) {
-                const ids = HANZI_TO_IDS[key];
-                if (ids && ids.length > 1) {
-                  ids.forEach(id => { newSrs[id] = { ...card }; });
-                } else if (ids) {
-                  newSrs[ids[0]] = card;
-                } else {
-                  newSrs[key] = card;
-                }
-              }
-              cloudData.srsMap = newSrs;
-              cloudData.version = 3;
-            }
-            // Migrate cloud data v3 → v4 if needed (type-split entries)
-            if (cloudData.version < 4) {
-              const newSrs4 = {};
-              for (const [key, card] of Object.entries(cloudData.srsMap)) {
-                if (VOCAB_BY_ID[key]) {
-                  newSrs4[key] = card;
-                } else {
-                  const baseHanzi = key.replace(/_.*/, '');
-                  const ids = HANZI_TO_IDS[baseHanzi];
-                  if (ids && ids.length > 0) {
-                    ids.forEach(id => { if (!newSrs4[id]) newSrs4[id] = { ...card }; });
-                  } else {
-                    newSrs4[key] = card;
-                  }
-                }
-              }
-              cloudData.srsMap = newSrs4;
-              cloudData.version = 4;
-            }
-            // Migrate cloud data v4 → v5: add sentenceStats
-            if (cloudData.version < 5) {
-              if (!cloudData.sentenceStats) cloudData.sentenceStats = { attempted: 0, correct: 0, streak: 0 };
-              cloudData.version = 5;
-            }
-            // Migrate cloud data v5 → v6: add chatStats
-            if (cloudData.version < 6) {
-              if (!cloudData.chatStats) cloudData.chatStats = { messagesExchanged: 0, sessionsStarted: 0 };
-              cloudData.version = 6;
-            }
-            // Migrate cloud data v6 → v7: flat SRS cards → multi-dimensional per-skill cards
-            if (cloudData.version < 7) {
-              const newSrs7 = {};
-              for (const [id, card] of Object.entries(cloudData.srsMap)) {
-                if (card && typeof card === 'object' && !card.recall) {
-                  const flat = {
-                    interval: card.interval || 0, repetitions: card.repetitions || 0,
-                    easeFactor: card.easeFactor || 2.5, nextReview: card.nextReview || 0,
-                    lastSeen: card.lastSeen || 0,
-                  };
-                  newSrs7[id] = {
-                    recall: { ...flat }, recognition: { ...flat }, listening: { ...flat },
-                    context: { isolationHits: 0, isolationMisses: 0, contextHits: 0, contextMisses: 0 },
-                    speed: { recall: null, recognition: null, listening: null },
-                    confusedWith: {},
-                    lastSeen: flat.lastSeen,
-                  };
-                } else {
-                  newSrs7[id] = card; // already v7 shape
-                }
-              }
-              cloudData.srsMap = newSrs7;
-              if (!cloudData.grammarMap) cloudData.grammarMap = {};
-              cloudData.version = 7;
-            }
-            // Migrate cloud data v7 → v8: rename recognition → reading skill key
-            if (cloudData.version < 8) {
-              for (const entry of Object.values(cloudData.srsMap)) {
-                if (entry && typeof entry === 'object' && entry.recognition) {
-                  entry.reading = entry.recognition;
-                  delete entry.recognition;
-                }
-                if (entry?.speed && 'recognition' in entry.speed) {
-                  if (entry.speed.recognition !== undefined) entry.speed.reading = entry.speed.recognition;
-                  delete entry.speed.recognition;
-                }
-              }
-              cloudData.version = 8;
-            }
-            setSrsMap(cloudData.srsMap);
-            if (cloudData.stats) setGameStats(cloudData.stats);
-            if (cloudData.hskLevels) setHskLevels(cloudData.hskLevels);
-            if (cloudData.grammarMap) setGrammarMap(cloudData.grammarMap);
-            // Returning user with cloud data — skip onboarding on this device
-            if (Object.keys(cloudData.srsMap).length > 0) {
-              try { localStorage.setItem('hanzi_seen_intro', '1'); } catch {}
-            }
-            // Also cache locally
-            writeLocalSaveData(cloudData, { key: getUserSaveKey(user.uid) });
+    const userSaveKey = getUserSaveKey(user.uid);
+    const guestSaveKey = getGuestSaveKey();
+    const localUserSave = loadGame({ key: userSaveKey });
+    const canClaimGuestSave = Object.keys(srsMapRef.current || {}).length > 0;
+
+    const pushResolvedSaveToCloud = async (resolvedSave) => {
+      if (!resolvedSave?.srsMap) return;
+      try {
+        await saveToCloud(user.uid, resolvedSave);
+      } catch (error) {
+        console.warn('Cloud save failed:', error);
+        window.dispatchEvent(new CustomEvent('cloud-save-error'));
+      }
+    };
+
+    const adoptFallbackLocalSave = async () => {
+      const migratedLegacySave = loadGame({ key: userSaveKey, allowLegacy: true });
+      if (migratedLegacySave) {
+        applyLoadedSave(migratedLegacySave);
+        await pushResolvedSaveToCloud(migratedLegacySave);
+        return true;
+      }
+
+      const guestSave = canClaimGuestSave ? loadGame({ key: guestSaveKey }) : null;
+      if (guestSave) {
+        applyLoadedSave(guestSave);
+        writeLocalSaveData(guestSave, { key: userSaveKey });
+        clearSave({ key: guestSaveKey, deleteCloud: false });
+        await pushResolvedSaveToCloud(guestSave);
+        return true;
+      }
+
+      applyLoadedSave(null);
+      return false;
+    };
+
+    setCloudLoadInProgress(true);
+
+    loadFromCloud(user.uid)
+      .then(async (cloudRawData) => {
+        if (cancelled) return;
+
+        const cloudSave = normalizeLoadedSaveData(cloudRawData, { key: userSaveKey });
+        let resolvedSave = null;
+        let shouldCacheLocally = false;
+        let shouldSyncToCloud = false;
+
+        if (localUserSave && cloudSave) {
+          if (getSaveTimestamp(localUserSave) >= getSaveTimestamp(cloudSave)) {
+            resolvedSave = localUserSave;
+            shouldSyncToCloud = getSaveTimestamp(localUserSave) > getSaveTimestamp(cloudSave);
           } else {
-            // No cloud save — check localStorage fallback
-            applyLoadedSave(loadGame({ key: getUserSaveKey(user.uid), allowLegacy: true }));
+            resolvedSave = cloudSave;
+            shouldCacheLocally = true;
           }
-        }).catch(() => {
-          // Cloud load failed — fall back to local
-          applyLoadedSave(loadGame({ key: getUserSaveKey(user.uid), allowLegacy: true }));
-        });
-  }, [applyLoadedSave, user, loadFromCloud]);
+        } else if (cloudSave) {
+          resolvedSave = cloudSave;
+          shouldCacheLocally = true;
+        } else if (localUserSave) {
+          resolvedSave = localUserSave;
+          shouldSyncToCloud = true;
+        }
+
+        if (!resolvedSave) {
+          await adoptFallbackLocalSave();
+          return;
+        }
+
+        applyLoadedSave(resolvedSave);
+        if (Object.keys(resolvedSave.srsMap || {}).length > 0) {
+          writeScopedStorageItem(SEEN_INTRO_STORAGE_KEY, '1', { key: userSaveKey, removeLegacy: true });
+        }
+        if (shouldCacheLocally) {
+          writeLocalSaveData(resolvedSave, { key: userSaveKey });
+        }
+        if (shouldSyncToCloud) {
+          await pushResolvedSaveToCloud(resolvedSave);
+        }
+      })
+      .catch(async () => {
+        if (cancelled) return;
+        if (localUserSave) {
+          applyLoadedSave(localUserSave);
+          return;
+        }
+        await adoptFallbackLocalSave();
+      })
+      .finally(() => {
+        setCloudLoadInProgress(false);
+      });
+
+    return () => {
+      cancelled = true;
+      setCloudLoadInProgress(false);
+    };
+  }, [applyLoadedSave, loadFromCloud, saveToCloud, user]);
 
   // Auto-load local save when entering as guest via PWA/TWA auto-skip
   useEffect(() => {
@@ -1284,9 +1360,24 @@ export default function HanziSamurai() {
   useEffect(() => { AudioSystem.setSpeechVolume(voiceVolume); try { localStorage.setItem('hanzi_vol_voice', voiceVolume); } catch {} }, [voiceVolume]);
   useEffect(() => { AudioSystem.setMuted(musicMuted); }, [musicMuted]);
   useEffect(() => {
-    try { localStorage.setItem('hanzi_ui_language', uiLanguage); } catch {}
+    if (!localScopeHydrated) return;
+    writeScopedStorageItem(UI_LANGUAGE_STORAGE_KEY, uiLanguage, { key: activeSaveKey, removeLegacy: true });
     if (typeof document !== 'undefined') document.documentElement.lang = toDocumentLanguage(uiLanguage);
-  }, [uiLanguage]);
+  }, [activeSaveKey, localScopeHydrated, uiLanguage]);
+  useEffect(() => {
+    if (!localScopeHydrated) return;
+    writeScopedStorageItem(DAILY_GOAL_STORAGE_KEY, String(dailyGoalMinutes), { key: activeSaveKey, removeLegacy: true });
+  }, [activeSaveKey, dailyGoalMinutes, localScopeHydrated]);
+  useEffect(() => {
+    if (!localScopeHydrated) return;
+    if (userRole) writeScopedStorageItem(USER_ROLE_STORAGE_KEY, userRole, { key: activeSaveKey, removeLegacy: true });
+    else removeScopedStorageItem(USER_ROLE_STORAGE_KEY, { key: activeSaveKey, removeLegacy: true });
+  }, [activeSaveKey, localScopeHydrated, userRole]);
+  useEffect(() => {
+    if (!localScopeHydrated) return;
+    if (classId) writeScopedStorageItem(CLASS_ID_STORAGE_KEY, classId, { key: activeSaveKey, removeLegacy: true });
+    else removeScopedStorageItem(CLASS_ID_STORAGE_KEY, { key: activeSaveKey, removeLegacy: true });
+  }, [activeSaveKey, classId, localScopeHydrated]);
   useEffect(() => subscribeToUIStringOverrides(() => {
     setI18nRevision((v) => v + 1);
   }), []);
@@ -1299,11 +1390,11 @@ export default function HanziSamurai() {
     if (gameState === 'vocabulary' && showVocabTooltip) {
       const timer = setTimeout(() => {
         setShowVocabTooltip(false);
-        try { localStorage.setItem('hanzi_vocab_tip_seen', '1'); } catch {}
+        writeScopedStorageItem(VOCAB_TIP_SEEN_STORAGE_KEY, '1', { key: activeSaveKey, removeLegacy: true });
       }, 3000);
       return () => clearTimeout(timer);
     }
-  }, [gameState]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [activeSaveKey, gameState, showVocabTooltip]);
 
   // Recovery card: show interstitial when a struggling word comes up in Study
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1356,13 +1447,13 @@ export default function HanziSamurai() {
       streakUpdatedRef.current = true;
       // Only Smart Train sessions count toward streak + daily goal
       if (!visionsIsFreePractice) {
-        updateStreak();
+        updateStreak({ key: activeSaveKey });
         const elapsedMs = visionsSessionStartRef.current > 0 ? Date.now() - visionsSessionStartRef.current : 0;
-        if (elapsedMs > 10000) addDailyMinutes(elapsedMs / 60000); // ignore <10s (accidental)
+        if (elapsedMs > 10000) addDailyMinutes(elapsedMs / 60000, { key: activeSaveKey }); // ignore <10s (accidental)
       }
     }
     if (!done) streakUpdatedRef.current = false;
-  }, [visionsResults.length, visionsCards.length, visionsIsFreePractice]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [activeSaveKey, visionsResults.length, visionsCards.length, visionsIsFreePractice]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Track session start time and reset correct streak when a new session begins
   useEffect(() => {
@@ -1390,7 +1481,11 @@ export default function HanziSamurai() {
 
     let isPending = false;
     try {
-      isPending = localStorage.getItem(SMART_TRAINING_PENDING_KEY) === '1';
+      isPending = readScopedStorageItem(SMART_TRAINING_PENDING_KEY, {
+        key: activeSaveKey,
+        migrateLegacy: true,
+        consumeLegacy: true,
+      }) === '1';
     } catch {}
 
     if (!hasCompletedFirstSmartSession) {
@@ -1401,7 +1496,7 @@ export default function HanziSamurai() {
     if (!isPending) return;
 
     try {
-      localStorage.removeItem(SMART_TRAINING_PENDING_KEY);
+      removeScopedStorageItem(SMART_TRAINING_PENDING_KEY, { key: activeSaveKey, removeLegacy: true });
     } catch {}
 
     if (user?.uid) {
@@ -1417,7 +1512,7 @@ export default function HanziSamurai() {
       localStorage.setItem(key, String(nextCount));
       window.dispatchEvent(new Event('smart-training-usage-updated'));
     } catch {}
-  }, [gameState, recordSmartTrainingStart, studyCards.length, studyIsFreePractice, studyResults.length, user?.uid]);
+  }, [activeSaveKey, gameState, recordSmartTrainingStart, studyCards.length, studyIsFreePractice, studyResults.length, user?.uid]);
 
   // Detect when key fonts are loaded to prevent flash of unstyled text
   useEffect(() => {
@@ -2053,8 +2148,8 @@ export default function HanziSamurai() {
         forgeExerciseStartRef={forgeExerciseStartRef}
         userRole={userRole}
         classId={classId}
-        onRoleChange={setUserRole}
-        onClassIdSet={setClassId}
+        onRoleChange={handleSetUserRole}
+        onClassIdSet={handleSetClassId}
         dailyGoalMinutes={dailyGoalMinutes}
         setDailyGoalMinutes={setDailyGoalMinutes}
         uiLanguage={uiLanguage}

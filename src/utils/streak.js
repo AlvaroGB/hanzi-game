@@ -1,8 +1,29 @@
+import { getActiveSaveKey, getScopedStorageKey } from './saveLoad.js';
+
 // ============================================================
 // STUDY STREAK — tracks consecutive days with a Study session
 // ============================================================
 
 const STREAK_KEY = 'hanziSamurai_streak';
+const DAILY_KEY = 'hanziSamurai_daily';
+
+const readScopedJson = (baseKey, fallback, { key = getActiveSaveKey() } = {}) => {
+  try {
+    const scopedKey = getScopedStorageKey(baseKey, { key });
+    const raw = localStorage.getItem(scopedKey) ?? localStorage.getItem(baseKey);
+    if (!raw) return fallback;
+    return JSON.parse(raw);
+  } catch {
+    return fallback;
+  }
+};
+
+const writeScopedJson = (baseKey, value, { key = getActiveSaveKey() } = {}) => {
+  try {
+    localStorage.setItem(getScopedStorageKey(baseKey, { key }), JSON.stringify(value));
+    localStorage.removeItem(baseKey);
+  } catch {}
+};
 
 const toDateStr = (date = new Date()) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -14,15 +35,9 @@ const yesterday = () => {
 };
 
 /** Returns the current streak data: { count, lastStudyDate } */
-export const getStreak = () => {
-  try {
-    const raw = localStorage.getItem(STREAK_KEY);
-    if (!raw) return { count: 0, lastStudyDate: null };
-    return JSON.parse(raw);
-  } catch {
-    return { count: 0, lastStudyDate: null };
-  }
-};
+export const getStreak = ({ key = getActiveSaveKey() } = {}) => (
+  readScopedJson(STREAK_KEY, { count: 0, lastStudyDate: null }, { key })
+);
 
 /**
  * Call once when a Study session completes.
@@ -31,9 +46,9 @@ export const getStreak = () => {
  * Safe to call multiple times — idempotent within a single day.
  * Returns the updated streak object.
  */
-export const updateStreak = () => {
+export const updateStreak = ({ key = getActiveSaveKey() } = {}) => {
   const today = toDateStr();
-  const current = getStreak();
+  const current = getStreak({ key });
 
   // Already updated today — nothing to do
   if (current.lastStudyDate === today) return current;
@@ -43,26 +58,19 @@ export const updateStreak = () => {
     : 1;
 
   const updated = { count: newCount, lastStudyDate: today };
-  try { localStorage.setItem(STREAK_KEY, JSON.stringify(updated)); } catch {}
+  writeScopedJson(STREAK_KEY, updated, { key });
   return updated;
 };
 
 // ── Daily minutes goal ─────────────────────────────────────────────────────
-const DAILY_KEY = 'hanziSamurai_daily';
 export const DAILY_GOAL_MINUTES = 10;
 
 /** Returns today's studied minutes: { date, minutes } */
-export const getDailyProgress = () => {
-  try {
-    const raw = localStorage.getItem(DAILY_KEY);
-    if (!raw) return { date: null, minutes: 0 };
-    const parsed = JSON.parse(raw);
-    const today = toDateStr();
-    if (parsed.date !== today) return { date: today, minutes: 0 };
-    return parsed;
-  } catch {
-    return { date: null, minutes: 0 };
-  }
+export const getDailyProgress = ({ key = getActiveSaveKey() } = {}) => {
+  const parsed = readScopedJson(DAILY_KEY, { date: null, minutes: 0 }, { key });
+  const today = toDateStr();
+  if (parsed.date !== today) return { date: today, minutes: 0 };
+  return parsed;
 };
 
 /**
@@ -70,10 +78,10 @@ export const getDailyProgress = () => {
  * Only call for Smart Train sessions (not Free Practice).
  * Returns the updated progress object.
  */
-export const addDailyMinutes = (minutes) => {
+export const addDailyMinutes = (minutes, { key = getActiveSaveKey() } = {}) => {
   const today = toDateStr();
-  const current = getDailyProgress();
+  const current = getDailyProgress({ key });
   const updated = { date: today, minutes: Math.round((current.minutes || 0) + minutes) };
-  try { localStorage.setItem(DAILY_KEY, JSON.stringify(updated)); } catch {}
+  writeScopedJson(DAILY_KEY, updated, { key });
   return updated;
 };

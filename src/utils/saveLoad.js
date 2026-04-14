@@ -19,6 +19,7 @@ export const setActiveSaveScope = ({ uid } = {}) => {
   _activeSaveKey = uid ? getUserSaveKey(uid) : GUEST_SAVE_KEY;
   return _activeSaveKey;
 };
+export const getScopedStorageKey = (baseKey, { key = getActiveSaveKey() } = {}) => `${baseKey}__${key}`;
 
 // Guard: prevents saveGame from writing to Firestore while cloud data is loading.
 // Set true before loadFromCloud, cleared when load completes/fails.
@@ -51,6 +52,17 @@ const parseLocalSave = (raw) => {
   }
 };
 
+const cloneSaveData = (data) => {
+  if (!data || typeof data !== 'object') return data;
+  try {
+    return typeof structuredClone === 'function'
+      ? structuredClone(data)
+      : JSON.parse(JSON.stringify(data));
+  } catch (_) {
+    return JSON.parse(JSON.stringify(data));
+  }
+};
+
 const countStudiedMeanings = (srsMap = {}) => (
   Object.values(srsMap).reduce((count, entry) => (
     entry && typeof entry === 'object' && Number(entry.lastSeen) > 0 ? count + 1 : count
@@ -73,8 +85,71 @@ export const readLocalSaveData = ({ key = getActiveSaveKey(), allowLegacy = fals
 
   const legacy = parseLocalSave(localStorage.getItem(SAVE_KEY));
   if (!legacy) return null;
-  try { localStorage.setItem(key, JSON.stringify(legacy)); } catch (_) {}
+  try {
+    localStorage.setItem(key, JSON.stringify(legacy));
+    localStorage.removeItem(SAVE_KEY);
+  } catch (_) {}
   return legacy;
+};
+
+export const readScopedStorageItem = (
+  baseKey,
+  {
+    key = getActiveSaveKey(),
+    allowLegacy = true,
+    migrateLegacy = false,
+    consumeLegacy = false,
+  } = {},
+) => {
+  const scopedKey = getScopedStorageKey(baseKey, { key });
+  const scopedValue = localStorage.getItem(scopedKey);
+  if (scopedValue !== null) return scopedValue;
+  if (!allowLegacy) return null;
+
+  const legacyValue = localStorage.getItem(baseKey);
+  if (legacyValue === null) return null;
+
+  if (migrateLegacy) {
+    try {
+      localStorage.setItem(scopedKey, legacyValue);
+      if (consumeLegacy) localStorage.removeItem(baseKey);
+    } catch (_) {}
+  }
+
+  return legacyValue;
+};
+
+export const writeScopedStorageItem = (
+  baseKey,
+  value,
+  { key = getActiveSaveKey(), removeLegacy = false } = {},
+) => {
+  const scopedKey = getScopedStorageKey(baseKey, { key });
+  try {
+    if (value === null || value === undefined) {
+      localStorage.removeItem(scopedKey);
+    } else {
+      localStorage.setItem(scopedKey, String(value));
+    }
+    if (removeLegacy) localStorage.removeItem(baseKey);
+    return true;
+  } catch (_) {
+    return false;
+  }
+};
+
+export const removeScopedStorageItem = (
+  baseKey,
+  { key = getActiveSaveKey(), removeLegacy = false } = {},
+) => {
+  const scopedKey = getScopedStorageKey(baseKey, { key });
+  try {
+    localStorage.removeItem(scopedKey);
+    if (removeLegacy) localStorage.removeItem(baseKey);
+    return true;
+  } catch (_) {
+    return false;
+  }
 };
 
 export const writeLocalSaveData = (data, { key = getActiveSaveKey() } = {}) => {
@@ -126,9 +201,9 @@ export const saveGame = (srsMap, stats, hskLevels, metaUpdates = null) => {
   return data;
 };
 
-export const loadGame = ({ key = getActiveSaveKey(), allowLegacy = false } = {}) => {
+export const normalizeLoadedSaveData = (rawData, { key = getActiveSaveKey(), persistRecoveredFlag = false } = {}) => {
   try {
-    const data = readLocalSaveData({ key, allowLegacy });
+    const data = cloneSaveData(rawData);
     if (!data) return null;
     if (!data.srsMap) return null;
     // Migrate v1 → v2
@@ -219,13 +294,18 @@ export const loadGame = ({ key = getActiveSaveKey(), allowLegacy = false } = {})
     const hadCompletedFlag = Boolean(data.firstSmartTrainingCompleted);
     applyDerivedProgressFlags(data);
     if (data.hskLevels && !Array.isArray(data.hskLevels)) data.hskLevels = null;
-    if (data.firstSmartTrainingCompleted && !hadCompletedFlag) {
+    if (persistRecoveredFlag && data.firstSmartTrainingCompleted && !hadCompletedFlag) {
       writeLocalSaveData(data, { key });
     }
     return data;
   } catch (e) {
     return null;
   }
+};
+
+export const loadGame = ({ key = getActiveSaveKey(), allowLegacy = false } = {}) => {
+  const data = readLocalSaveData({ key, allowLegacy });
+  return normalizeLoadedSaveData(data, { key, persistRecoveredFlag: true });
 };
 
 export const clearSave = ({ key = getActiveSaveKey(), deleteCloud = true } = {}) => {

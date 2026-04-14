@@ -223,9 +223,7 @@ export default function OnboardingFlow({ onComplete, srsMap = {}, uiLanguage = '
   const tt = (key, vars) => t(uiLanguage, key, vars);
 
   const handleComplete = () => {
-    try { localStorage.setItem('hanzi_seen_intro', '1'); } catch {}
-    try { localStorage.setItem('hanzi_onboarded', 'true'); } catch {}
-    onComplete();
+    onComplete?.();
   };
 
   const TOTAL = 4;

@@ -15,6 +15,8 @@ import {
   setActiveSaveScope,
   getGuestSaveKey,
   getUserSaveKey,
+  readScopedStorageItem,
+  writeScopedStorageItem,
 } from './saveLoad.js';
 
 const createStorage = () => {
@@ -66,6 +68,33 @@ describe('saveLoad identity scoping', () => {
 
     expect(guestSave).toBeNull();
     expect(userSave?.srsMap.legacy_user_word).toBeDefined();
+  });
+
+  it('consumes the legacy shared save after migrating it to the first signed-in user', () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      version: 7,
+      srsMap: { legacy_word: { lastSeen: 3 } },
+      stats: defaultStats(),
+      grammarMap: {},
+      hskLevels: null,
+      timestamp: Date.now(),
+    }));
+
+    const firstUserSave = loadGame({ key: getUserSaveKey('user-1'), allowLegacy: true });
+    const secondUserSave = loadGame({ key: getUserSaveKey('user-2'), allowLegacy: true });
+
+    expect(firstUserSave?.srsMap.legacy_word).toBeDefined();
+    expect(secondUserSave).toBeNull();
+    expect(localStorage.getItem(SAVE_KEY)).toBeNull();
+  });
+
+  it('keeps scoped local metadata isolated per signed-in user', () => {
+    writeScopedStorageItem('hanzi_user_role', 'teacher', { key: getUserSaveKey('user-a') });
+    writeScopedStorageItem('hanzi_user_role', 'student', { key: getUserSaveKey('user-b') });
+
+    expect(readScopedStorageItem('hanzi_user_role', { key: getUserSaveKey('user-a') })).toBe('teacher');
+    expect(readScopedStorageItem('hanzi_user_role', { key: getUserSaveKey('user-b') })).toBe('student');
+    expect(readScopedStorageItem('hanzi_user_role', { key: getGuestSaveKey() })).toBeNull();
   });
 
   it('recovers first smart session completion from substantial study history', () => {

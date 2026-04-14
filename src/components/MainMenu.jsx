@@ -12,7 +12,17 @@ import { CONFUSABLE_MAP } from '../constants/confusables.js';
 import { COLLOCATION_PAIRS } from '../constants/collocations.js';
 import FAMILY_DEFS from '../constants/familyDefs.js';
 
-import { loadGame, saveGame, clearSave, defaultStats, getGuestSaveKey, getUserSaveKey, LOCAL_SAVE_UPDATED_EVENT } from '../utils/saveLoad.js';
+import {
+  loadGame,
+  saveGame,
+  clearSave,
+  defaultStats,
+  getGuestSaveKey,
+  getUserSaveKey,
+  LOCAL_SAVE_UPDATED_EVENT,
+  readScopedStorageItem,
+  writeScopedStorageItem,
+} from '../utils/saveLoad.js';
 import { getStreak, getDailyProgress } from '../utils/streak.js';
 import { getUserRole, setUserRole } from '../firebase.js';
 import AudioSystem from '../systems/AudioSystem.js';
@@ -50,6 +60,8 @@ const SOFT = '#9f8057';
 const LOCAL_DEBUG_ACCESS_KEY = 'hanzi_debug_access_plan';
 const SMART_TRAINING_PENDING_KEY = 'hanzi_pending_smart_training';
 const SMART_TRAINING_COMPLETED_EVENT = 'smart-training-completed';
+const SEEN_INTRO_STORAGE_KEY = 'hanzi_seen_intro';
+const ONBOARDED_STORAGE_KEY = 'hanzi_onboarded';
 
 export default function MainMenu({
   srsMap, hskLevels,
@@ -115,11 +127,11 @@ export default function MainMenu({
   const [adminAccessTier, setAdminAccessTier] = useState(ACCESS_TIERS.INDIVIDUAL);
   const [adminGrantSource, setAdminGrantSource] = useState(ACCESS_GRANT_SOURCES.GIFT);
   const [showOnboarding, setShowOnboarding] = useState(() => {
-    try {
-      return !localStorage.getItem('hanzi_seen_intro');
-    } catch {
-      return true;
-    }
+    return readScopedStorageItem(SEEN_INTRO_STORAGE_KEY, {
+      key: getGuestSaveKey(),
+      migrateLegacy: true,
+      consumeLegacy: true,
+    }) == null;
   });
 
   // ── Institutional: role + overlay state ──
@@ -341,6 +353,16 @@ export default function MainMenu({
   }, [saveKey, user?.uid]);
 
   useEffect(() => {
+    setShowOnboarding(
+      readScopedStorageItem(SEEN_INTRO_STORAGE_KEY, {
+        key: saveKey,
+        migrateLegacy: true,
+        consumeLegacy: true,
+      }) == null
+    );
+  }, [saveKey]);
+
+  useEffect(() => {
     const refreshGuestUsage = () => {
       if (user) return;
       try {
@@ -354,8 +376,8 @@ export default function MainMenu({
   }, [user]);
 
   // ── Retention loop ──
-  const streak = getStreak();
-  const dailyProgress = getDailyProgress();
+  const streak = getStreak({ key: saveKey });
+  const dailyProgress = getDailyProgress({ key: saveKey });
   // Menu action with auto-fullscreen (passes through arguments)
   const menuAction = (fn) => (...args) => { fn(...args); };
   const setStudyFreePracticeMode = typeof setStudyIsFreePractice === 'function'
@@ -441,9 +463,7 @@ export default function MainMenu({
     studyCardStartRef.current = Date.now();
 
     if (!firstSmartTrainingCompleted || Number.isFinite(effectiveSmartTrainingGate?.limit)) {
-      try {
-        localStorage.setItem(SMART_TRAINING_PENDING_KEY, '1');
-      } catch {}
+      writeScopedStorageItem(SMART_TRAINING_PENDING_KEY, '1', { key: saveKey, removeLegacy: true });
     }
 
     setGameState('study');
@@ -838,7 +858,8 @@ export default function MainMenu({
         uiLanguage={uiLanguage}
         onComplete={() => {
           setShowOnboarding(false);
-          try { localStorage.setItem('hanzi_seen_intro', '1'); } catch {}
+          writeScopedStorageItem(SEEN_INTRO_STORAGE_KEY, '1', { key: saveKey, removeLegacy: true });
+          writeScopedStorageItem(ONBOARDED_STORAGE_KEY, 'true', { key: saveKey, removeLegacy: true });
         }}
       />
     );
