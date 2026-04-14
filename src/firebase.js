@@ -213,12 +213,16 @@ export const ensureUserProfile = async ({ user, preferredLanguage = 'en' }) => {
   if (!current.lastActiveAt) updates.lastActiveAt = Date.now();
   if (!snap.data()?.marketingConsent) updates.marketingConsent = current.marketingConsent;
   if (!snap.data()?.accessStatus) {
+    updates.accessTier = current.accessTier;
+    updates.grantSource = current.grantSource;
     updates.accessPlan = current.accessPlan;
     updates.accessStatus = current.accessStatus;
     updates.trialStartedAt = current.trialStartedAt;
     updates.trialEndsAt = current.trialEndsAt;
     updates.seatLimit = current.seatLimit;
   }
+  if (!snap.data()?.accessTier) updates.accessTier = current.accessTier;
+  if (!snap.data()?.grantSource) updates.grantSource = current.grantSource;
 
   if (Object.keys(updates).length > 0) {
     await setDoc(ref, updates, { merge: true });

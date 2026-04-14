@@ -26,14 +26,14 @@ import OnboardingFlow from './OnboardingFlow.jsx';
 import { t, UI_LANGUAGE_OPTIONS } from '../utils/i18n.js';
 import { postApi } from '../services/apiClient.js';
 import {
+  ACCESS_GRANT_SOURCES,
   ACCESS_PLANS,
   ACCESS_STATUSES,
+  ACCESS_TIERS,
   MARKETING_CONSENT_STATUSES,
   buildFreeAccessProfile,
-  canStartSmartTraining,
-  getAccessLabel,
   getGuestDailyUsageKey,
-  hasGiftAccess,
+  resolveAccessCapabilities,
 } from '../utils/access.js';
 
 const BUILD_HASH = typeof __BUILD_HASH__ !== 'undefined' ? __BUILD_HASH__ : 'dev';
@@ -109,7 +109,8 @@ export default function MainMenu({
   const [adminNotice, setAdminNotice] = useState(null);
   const [adminTarget, setAdminTarget] = useState(null);
   const [adminRole, setAdminRole] = useState('customer');
-  const [adminAccessPlan, setAdminAccessPlan] = useState(ACCESS_PLANS.GIFT);
+  const [adminAccessTier, setAdminAccessTier] = useState(ACCESS_TIERS.INDIVIDUAL);
+  const [adminGrantSource, setAdminGrantSource] = useState(ACCESS_GRANT_SOURCES.GIFT);
   const [showOnboarding, setShowOnboarding] = useState(() => {
     try {
       return !localStorage.getItem('hanzi_seen_intro');
@@ -149,17 +150,39 @@ export default function MainMenu({
   const localDebugAccessProfile = localDebugAccessPlan
     ? {
         ...buildFreeAccessProfile({ preferredLanguage: uiLanguage }),
-        accessPlan: localDebugAccessPlan,
-        accessStatus: localDebugAccessPlan === ACCESS_PLANS.GIFT ? ACCESS_STATUSES.ACTIVE : ACCESS_STATUSES.FREE,
+        accessTier: localDebugAccessPlan === ACCESS_PLANS.PRO_TEACHER ? ACCESS_TIERS.TEACHER : localDebugAccessPlan === ACCESS_PLANS.BUSINESS ? ACCESS_TIERS.BUSINESS : localDebugAccessPlan === ACCESS_PLANS.FREE ? ACCESS_TIERS.FREE : ACCESS_TIERS.INDIVIDUAL,
+        grantSource: localDebugAccessPlan === ACCESS_PLANS.GIFT ? ACCESS_GRANT_SOURCES.GIFT : localDebugAccessPlan === ACCESS_PLANS.FREE ? ACCESS_GRANT_SOURCES.FREE : ACCESS_GRANT_SOURCES.DEBUG,
+        accessPlan: localDebugAccessPlan === ACCESS_PLANS.GIFT
+          ? ACCESS_PLANS.PRO_INDIVIDUAL
+          : localDebugAccessPlan,
+        accessStatus: localDebugAccessPlan === ACCESS_PLANS.FREE ? ACCESS_STATUSES.FREE : ACCESS_STATUSES.ACTIVE,
       }
     : null;
   const effectiveAccessProfile = localDebugAccessProfile || (user ? accessProfile : guestAccessProfile);
-  const effectiveAccessLabel = getAccessLabel(effectiveAccessProfile);
-  const effectiveSmartTrainingGate = user ? smartTrainingGate : canStartSmartTraining(effectiveAccessProfile, guestDailyUsageCount);
+  const signedInSessionsStarted = useMemo(() => (
+    Number.isFinite(smartTrainingGate?.limit)
+      ? Math.max(0, smartTrainingGate.limit - (smartTrainingGate?.remaining ?? smartTrainingGate.limit))
+      : 0
+  ), [smartTrainingGate?.limit, smartTrainingGate?.remaining]);
+  const effectiveAccessCapabilities = useMemo(() => resolveAccessCapabilities({
+    profile: effectiveAccessProfile,
+    role: userRole,
+    smartTrainingSessionsStarted: user ? signedInSessionsStarted : guestDailyUsageCount,
+    studiedWords,
+    firstSmartTrainingCompleted,
+  }), [
+    effectiveAccessProfile,
+    firstSmartTrainingCompleted,
+    guestDailyUsageCount,
+    signedInSessionsStarted,
+    studiedWords,
+    user,
+    userRole,
+  ]);
+  const effectiveAccessLabel = effectiveAccessCapabilities.accessLabel;
+  const effectiveSmartTrainingGate = effectiveAccessCapabilities.smartTrainingGate;
   const marketingStatus = accessProfile?.marketingConsent?.status || MARKETING_CONSENT_STATUSES.UNKNOWN;
-  const showSupportButton = studiedWords >= 10 && hasGiftAccess(effectiveAccessProfile);
-  const giftedTeacherAccess = userRole === 'teacher' && hasGiftAccess(effectiveAccessProfile);
-  const canOpenTeacherDashboard = hasTeacherAccess || giftedTeacherAccess;
+  const canOpenTeacherDashboard = effectiveAccessCapabilities.canOpenTeacherDashboard;
   const showDebugMenu = import.meta.env.DEV || canEditCopy;
 
   const resetAccessAdmin = () => {
@@ -169,7 +192,8 @@ export default function MainMenu({
     setAdminNotice(null);
     setAdminTarget(null);
     setAdminRole('customer');
-    setAdminAccessPlan(ACCESS_PLANS.GIFT);
+    setAdminAccessTier(ACCESS_TIERS.INDIVIDUAL);
+    setAdminGrantSource(ACCESS_GRANT_SOURCES.GIFT);
   };
 
   const handleAdminLookup = async () => {
@@ -191,7 +215,8 @@ export default function MainMenu({
       const target = result.target || null;
       setAdminTarget(target);
       setAdminRole(target?.role || 'customer');
-      setAdminAccessPlan(target?.accessPlan || ACCESS_PLANS.GIFT);
+      setAdminAccessTier(target?.accessTier || ACCESS_TIERS.INDIVIDUAL);
+      setAdminGrantSource(target?.grantSource || ACCESS_GRANT_SOURCES.GIFT);
       setAdminNotice(target ? 'User loaded.' : null);
     } catch (error) {
       setAdminTarget(null);
@@ -217,12 +242,14 @@ export default function MainMenu({
         action: 'assign',
         email: targetEmail,
         role: adminRole,
-        accessPlan: adminAccessPlan,
+        accessTier: adminAccessTier,
+        grantSource: adminGrantSource,
       });
       const target = result.target || null;
       setAdminTarget(target);
       setAdminRole(target?.role || 'customer');
-      setAdminAccessPlan(target?.accessPlan || ACCESS_PLANS.GIFT);
+      setAdminAccessTier(target?.accessTier || ACCESS_TIERS.INDIVIDUAL);
+      setAdminGrantSource(target?.grantSource || ACCESS_GRANT_SOURCES.GIFT);
       setAdminNotice(result.pending
         ? 'License saved for that email. It will apply on first login.'
         : 'Access updated successfully.');
@@ -384,7 +411,7 @@ export default function MainMenu({
   // ── Free Practice: capped random drill for a specific skill ──────────
   // Tapping a radar vertex launches this. Does NOT count toward daily goal.
   const launchFreePractice = (skill) => {
-    if (!hasPaidAccess) {
+    if (!effectiveAccessCapabilities.hasPaidAccess) {
       openPricing();
       return false;
     }
@@ -791,14 +818,14 @@ export default function MainMenu({
       </div>
 
       {/* User indicator — top left */}
-      {user ? (
+          {user ? (
         <div className="absolute flex items-center gap-2 z-10" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', left: 'calc(12px + env(safe-area-inset-left, 0px))' }}>
           {user.photoURL && <img src={user.photoURL} alt="" className="w-5 h-5 rounded-full" referrerPolicy="no-referrer" />}
           <span className="text-[10px]" style={{ color: '#8a7560' }}>{user.displayName?.split(' ')[0]}</span>
           <span
             className="text-[10px]"
             style={{
-              color: hasPaidAccess ? '#f7dfa6' : '#d0b993',
+              color: effectiveAccessCapabilities.hasPaidAccess ? '#f7dfa6' : '#d0b993',
               padding: '2px 8px',
               borderRadius: 999,
               border: '1px solid rgba(212,168,82,0.24)',
@@ -828,12 +855,8 @@ export default function MainMenu({
           fontReady={fontReady}
           streak={streak}
           dailyProgress={dailyProgress}
-          accessLabel={effectiveAccessLabel}
-          hasPaidAccess={hasPaidAccess}
-          hasGiftAccess={hasGiftAccess(effectiveAccessProfile)}
-          hasTeacherAccess={canOpenTeacherDashboard}
+          accessCapabilities={effectiveAccessCapabilities}
           firstSmartTrainingCompleted={firstSmartTrainingCompleted}
-          smartTrainingGate={effectiveSmartTrainingGate}
           onSmartTrain={menuAction(() => {
             if (studiedWords < 1) {
               launchStudy(null);
@@ -851,7 +874,7 @@ export default function MainMenu({
             }
           })}
           onSkillTrain={menuAction((skillName) => {
-            if (!hasPaidAccess) {
+            if (!effectiveAccessCapabilities.hasPaidAccess) {
               openPricing();
               return;
             }
@@ -920,7 +943,7 @@ export default function MainMenu({
       >
         <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
           {/* Teacher Dashboard — only when role is teacher */}
-          {(INSTITUTIONAL_ENABLED || user?.email === 'alvaro.mieres@gmail.com') && userRole === 'teacher' && !giftedTeacherAccess && (
+          {(INSTITUTIONAL_ENABLED || user?.email === 'alvaro.mieres@gmail.com') && effectiveAccessCapabilities.showSecondaryTeacherDashboard && (
             <button
               onClick={() => {
                 if (!canOpenTeacherDashboard) {
@@ -975,8 +998,10 @@ export default function MainMenu({
                 {[
                   {
                     label: 'Free',
-                    active: effectiveAccessProfile?.accessPlan === ACCESS_PLANS.FREE || !effectiveAccessProfile?.accessPlan,
+                    active: effectiveAccessProfile?.accessTier === ACCESS_TIERS.FREE || !effectiveAccessProfile?.accessTier,
                     extra: {
+                      accessTier: ACCESS_TIERS.FREE,
+                      grantSource: ACCESS_GRANT_SOURCES.FREE,
                       accessPlan: ACCESS_PLANS.FREE,
                       accessStatus: ACCESS_STATUSES.FREE,
                       subscriptionId: null,
@@ -985,12 +1010,26 @@ export default function MainMenu({
                   },
                   {
                     label: 'Gift',
-                    active: effectiveAccessProfile?.accessPlan === ACCESS_PLANS.GIFT && effectiveAccessProfile?.accessStatus === ACCESS_STATUSES.ACTIVE,
+                    active: effectiveAccessProfile?.grantSource === ACCESS_GRANT_SOURCES.GIFT && effectiveAccessProfile?.accessTier === ACCESS_TIERS.INDIVIDUAL && effectiveAccessProfile?.accessStatus === ACCESS_STATUSES.ACTIVE,
                     extra: {
-                      accessPlan: ACCESS_PLANS.GIFT,
+                      accessTier: ACCESS_TIERS.INDIVIDUAL,
+                      grantSource: ACCESS_GRANT_SOURCES.GIFT,
+                      accessPlan: ACCESS_PLANS.PRO_INDIVIDUAL,
                       accessStatus: ACCESS_STATUSES.ACTIVE,
                       subscriptionId: null,
                       billingCustomerId: null,
+                    },
+                  },
+                  {
+                    label: 'Paid',
+                    active: effectiveAccessProfile?.grantSource !== ACCESS_GRANT_SOURCES.GIFT && effectiveAccessProfile?.accessTier === ACCESS_TIERS.INDIVIDUAL && effectiveAccessProfile?.accessStatus === ACCESS_STATUSES.ACTIVE,
+                    extra: {
+                      accessTier: ACCESS_TIERS.INDIVIDUAL,
+                      grantSource: ACCESS_GRANT_SOURCES.DEBUG,
+                      accessPlan: ACCESS_PLANS.PRO_INDIVIDUAL,
+                      accessStatus: ACCESS_STATUSES.ACTIVE,
+                      subscriptionId: 'debug_paid',
+                      billingCustomerId: 'debug_paid',
                     },
                   },
                 ].map(({ label, active, extra }) => (
@@ -1001,7 +1040,11 @@ export default function MainMenu({
                           .catch(err => console.error('[debug access] Firestore write failed:', err));
                         return;
                       }
-                      const nextPlan = extra.accessPlan === ACCESS_PLANS.FREE ? null : extra.accessPlan;
+                      const nextPlan = extra.accessTier === ACCESS_TIERS.FREE
+                        ? null
+                        : extra.grantSource === ACCESS_GRANT_SOURCES.GIFT
+                          ? ACCESS_PLANS.GIFT
+                          : extra.accessPlan;
                       setLocalDebugAccessPlan(nextPlan);
                       try {
                         if (nextPlan) localStorage.setItem(LOCAL_DEBUG_ACCESS_KEY, nextPlan);
@@ -1545,7 +1588,7 @@ export default function MainMenu({
                 <div className="flex items-center justify-between">
                   <div>
                     <div className="text-xs" style={{ color: '#d4c4a0' }}>{effectiveAccessLabel || 'Free'}</div>
-                    {!hasPaidAccess && (
+                    {!effectiveAccessCapabilities.hasPaidAccess && (
                       <div className="text-[10px]" style={{ color: '#7a6a52', marginTop: 3 }}>
                         Free includes 1 Smart Session per day. Radar free practice stays locked.
                       </div>
@@ -1834,7 +1877,7 @@ export default function MainMenu({
                     <div className="text-[11px]" style={{ color: '#8a7a6a', marginTop: 2 }}>UID: {adminTarget.uid}</div>
                   )}
                   <div className="text-[11px]" style={{ color: '#8a7a6a', marginTop: 4 }}>
-                    Current: {(adminTarget.role || 'customer')} · {adminTarget.accessPlan} · {adminTarget.accessStatus}
+                    Current: {(adminTarget.role || 'customer')} · {adminTarget.accessTier || 'free'} · {adminTarget.grantSource || 'free'} · {adminTarget.accessStatus}
                   </div>
                   {!adminTarget.hasSignedIn && (
                     <div className="text-[11px]" style={{ color: '#7dd3fc', marginTop: 4 }}>
@@ -1844,7 +1887,7 @@ export default function MainMenu({
                 </div>
               )}
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
                 <div>
                   <label className="text-[10px] font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>Role</label>
                   <select
@@ -1859,18 +1902,30 @@ export default function MainMenu({
                   </select>
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>Access</label>
+                  <label className="text-[10px] font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>Tier</label>
                   <select
-                    value={adminAccessPlan}
-                    onChange={(e) => setAdminAccessPlan(e.target.value)}
+                    value={adminAccessTier}
+                    onChange={(e) => setAdminAccessTier(e.target.value)}
                     className="w-full rounded-lg px-3 py-2 text-sm"
                     style={{ background: '#0f0a06', color: '#d4c4a0', border: '1px solid #3a2a1a', outline: 'none' }}
                   >
-                    <option value={ACCESS_PLANS.FREE}>Free</option>
-                    <option value={ACCESS_PLANS.GIFT}>Gift</option>
-                    <option value={ACCESS_PLANS.PRO_INDIVIDUAL}>Pro Individual</option>
-                    <option value={ACCESS_PLANS.PRO_TEACHER}>Pro Teacher</option>
-                    <option value={ACCESS_PLANS.BUSINESS}>Business</option>
+                    <option value={ACCESS_TIERS.FREE}>Free</option>
+                    <option value={ACCESS_TIERS.INDIVIDUAL}>Individual</option>
+                    <option value={ACCESS_TIERS.TEACHER}>Teacher</option>
+                    <option value={ACCESS_TIERS.BUSINESS}>Business</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>Grant</label>
+                  <select
+                    value={adminGrantSource}
+                    onChange={(e) => setAdminGrantSource(e.target.value)}
+                    className="w-full rounded-lg px-3 py-2 text-sm"
+                    style={{ background: '#0f0a06', color: '#d4c4a0', border: '1px solid #3a2a1a', outline: 'none' }}
+                  >
+                    <option value={ACCESS_GRANT_SOURCES.FREE}>Free</option>
+                    <option value={ACCESS_GRANT_SOURCES.GIFT}>Gift</option>
+                    <option value={ACCESS_GRANT_SOURCES.BILLING}>Billing</option>
                   </select>
                 </div>
               </div>

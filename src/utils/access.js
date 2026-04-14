@@ -14,6 +14,21 @@ export const ACCESS_STATUSES = {
   CANCELED: 'canceled',
 };
 
+export const ACCESS_TIERS = {
+  FREE: 'free',
+  INDIVIDUAL: 'individual',
+  TEACHER: 'teacher',
+  BUSINESS: 'business',
+};
+
+export const ACCESS_GRANT_SOURCES = {
+  FREE: 'free',
+  TRIAL: 'trial',
+  GIFT: 'gift',
+  BILLING: 'billing',
+  DEBUG: 'debug',
+};
+
 export const MARKETING_CONSENT_STATUSES = {
   UNKNOWN: 'unknown',
   PENDING: 'pending_confirmation',
@@ -75,6 +90,22 @@ export const DISPLAY_PRICES = {
   },
 };
 
+export function getAccessTierFromPlan(accessPlan, role = null) {
+  if (accessPlan === ACCESS_PLANS.PRO_INDIVIDUAL) return ACCESS_TIERS.INDIVIDUAL;
+  if (accessPlan === ACCESS_PLANS.PRO_TEACHER) return ACCESS_TIERS.TEACHER;
+  if (accessPlan === ACCESS_PLANS.BUSINESS) return ACCESS_TIERS.BUSINESS;
+  if (accessPlan === ACCESS_PLANS.GIFT) return role === 'teacher' ? ACCESS_TIERS.TEACHER : ACCESS_TIERS.INDIVIDUAL;
+  return ACCESS_TIERS.FREE;
+}
+
+export function getLegacyAccessPlanForTier(accessTier, accessStatus = ACCESS_STATUSES.FREE) {
+  if (accessStatus === ACCESS_STATUSES.FREE) return ACCESS_PLANS.FREE;
+  if (accessTier === ACCESS_TIERS.BUSINESS) return ACCESS_PLANS.BUSINESS;
+  if (accessTier === ACCESS_TIERS.TEACHER) return ACCESS_PLANS.PRO_TEACHER;
+  if (accessTier === ACCESS_TIERS.INDIVIDUAL) return ACCESS_PLANS.PRO_INDIVIDUAL;
+  return ACCESS_PLANS.FREE;
+}
+
 export function startOfDayKey(date = new Date()) {
   const year = date.getUTCFullYear();
   const month = String(date.getUTCMonth() + 1).padStart(2, '0');
@@ -97,6 +128,8 @@ export function buildInitialAccessProfile({
     displayName,
     preferredLanguage,
     role: null,
+    accessTier: ACCESS_TIERS.FREE,
+    grantSource: ACCESS_GRANT_SOURCES.TRIAL,
     accessPlan: ACCESS_PLANS.FREE,
     accessStatus: ACCESS_STATUSES.TRIALING,
     trialStartedAt: now,
@@ -127,6 +160,8 @@ export function buildFreeAccessProfile({
     displayName,
     preferredLanguage,
     role: null,
+    accessTier: ACCESS_TIERS.FREE,
+    grantSource: ACCESS_GRANT_SOURCES.FREE,
     accessPlan: ACCESS_PLANS.FREE,
     accessStatus: ACCESS_STATUSES.FREE,
     trialStartedAt: null,
@@ -162,12 +197,29 @@ export function normalizeAccessProfile(data = {}, defaults = {}) {
     ...buildInitialAccessProfile(defaults),
     ...data,
   };
+  const role = base.role ?? null;
+  const accessStatus = base.accessStatus || ACCESS_STATUSES.FREE;
+  const accessTier = Object.values(ACCESS_TIERS).includes(data?.accessTier)
+    ? data.accessTier
+    : getAccessTierFromPlan(base.accessPlan, role);
+  const grantSource = Object.values(ACCESS_GRANT_SOURCES).includes(data?.grantSource)
+    ? data.grantSource
+    : accessStatus === ACCESS_STATUSES.TRIALING
+      ? ACCESS_GRANT_SOURCES.TRIAL
+      : base.accessPlan === ACCESS_PLANS.GIFT
+        ? ACCESS_GRANT_SOURCES.GIFT
+        : accessStatus === ACCESS_STATUSES.ACTIVE && accessTier !== ACCESS_TIERS.FREE
+          ? ACCESS_GRANT_SOURCES.BILLING
+          : ACCESS_GRANT_SOURCES.FREE;
+  const accessPlan = getLegacyAccessPlanForTier(accessTier, accessStatus);
 
   return {
     ...base,
-    role: base.role ?? null,
-    accessPlan: base.accessPlan || ACCESS_PLANS.FREE,
-    accessStatus: base.accessStatus || ACCESS_STATUSES.FREE,
+    role,
+    accessTier,
+    grantSource,
+    accessPlan,
+    accessStatus,
     trialStartedAt: base.trialStartedAt || null,
     trialEndsAt: base.trialEndsAt || null,
     billingCustomerId: base.billingCustomerId || null,
@@ -189,24 +241,56 @@ export function isTrialActive(profile, now = Date.now()) {
     && profile.trialEndsAt > now;
 }
 
+export function getAccessGrantSource(profile, now = Date.now()) {
+  if (!profile) return ACCESS_GRANT_SOURCES.FREE;
+  const hasActiveEntitlement = profile.accessStatus === ACCESS_STATUSES.ACTIVE
+    && getAccessTierFromPlan(profile.accessPlan, profile.role ?? null) !== ACCESS_TIERS.FREE;
+  if (
+    profile.grantSource
+    && Object.values(ACCESS_GRANT_SOURCES).includes(profile.grantSource)
+    && !(profile.grantSource === ACCESS_GRANT_SOURCES.FREE && hasActiveEntitlement)
+  ) {
+    return profile.grantSource;
+  }
+  if (isTrialActive(profile, now)) return ACCESS_GRANT_SOURCES.TRIAL;
+  if (profile.accessPlan === ACCESS_PLANS.GIFT && profile.accessStatus === ACCESS_STATUSES.ACTIVE) {
+    return ACCESS_GRANT_SOURCES.GIFT;
+  }
+  if (profile.accessStatus === ACCESS_STATUSES.ACTIVE && getResolvedAccessTier(profile, profile.role ?? null, now) !== ACCESS_TIERS.FREE) {
+    return ACCESS_GRANT_SOURCES.BILLING;
+  }
+  return ACCESS_GRANT_SOURCES.FREE;
+}
+
+export function getResolvedAccessTier(profile, role = null, now = Date.now()) {
+  if (!profile) return ACCESS_TIERS.FREE;
+  const derivedTierFromPlan = getAccessTierFromPlan(profile.accessPlan, role);
+  if (
+    profile.accessTier
+    && Object.values(ACCESS_TIERS).includes(profile.accessTier)
+    && !(profile.accessTier === ACCESS_TIERS.FREE && profile.accessStatus === ACCESS_STATUSES.ACTIVE && derivedTierFromPlan !== ACCESS_TIERS.FREE)
+  ) {
+    if (profile.accessStatus === ACCESS_STATUSES.FREE) return ACCESS_TIERS.FREE;
+    return profile.accessTier;
+  }
+  if (isTrialActive(profile, now)) {
+    return role === 'teacher' ? ACCESS_TIERS.TEACHER : ACCESS_TIERS.INDIVIDUAL;
+  }
+  if (profile.accessStatus !== ACCESS_STATUSES.ACTIVE) return ACCESS_TIERS.FREE;
+  return derivedTierFromPlan;
+}
+
 export function hasPaidAccess(profile, now = Date.now()) {
-  if (!profile) return false;
-  if (isTrialActive(profile, now)) return true;
-  if (profile.accessPlan === ACCESS_PLANS.GIFT && profile.accessStatus === ACCESS_STATUSES.ACTIVE) return true;
-  return profile.accessStatus === ACCESS_STATUSES.ACTIVE
-    && profile.accessPlan !== ACCESS_PLANS.FREE;
+  return getResolvedAccessTier(profile, null, now) !== ACCESS_TIERS.FREE;
 }
 
 export function hasTeacherAccess(profile, now = Date.now()) {
-  if (!profile) return false;
-  if (isTrialActive(profile, now)) return true;
-  return profile.accessStatus === ACCESS_STATUSES.ACTIVE
-    && (profile.accessPlan === ACCESS_PLANS.PRO_TEACHER || profile.accessPlan === ACCESS_PLANS.BUSINESS);
+  const tier = getResolvedAccessTier(profile, null, now);
+  return tier === ACCESS_TIERS.TEACHER || tier === ACCESS_TIERS.BUSINESS;
 }
 
 export function hasGiftAccess(profile) {
-  return profile?.accessPlan === ACCESS_PLANS.GIFT
-    && profile?.accessStatus === ACCESS_STATUSES.ACTIVE;
+  return getAccessGrantSource(profile) === ACCESS_GRANT_SOURCES.GIFT;
 }
 
 export function getTrialDaysRemaining(profile, now = Date.now()) {
@@ -217,10 +301,12 @@ export function getTrialDaysRemaining(profile, now = Date.now()) {
 export function getAccessLabel(profile, now = Date.now()) {
   if (!profile) return 'Free';
   if (isTrialActive(profile, now)) return `Trial: ${getTrialDaysRemaining(profile, now)} day${getTrialDaysRemaining(profile, now) === 1 ? '' : 's'} left`;
-  if (profile.accessPlan === ACCESS_PLANS.GIFT && profile.accessStatus === ACCESS_STATUSES.ACTIVE) return 'Gift';
-  if (profile.accessPlan === ACCESS_PLANS.PRO_TEACHER && profile.accessStatus === ACCESS_STATUSES.ACTIVE) return 'Teacher';
-  if (profile.accessPlan === ACCESS_PLANS.BUSINESS && profile.accessStatus === ACCESS_STATUSES.ACTIVE) return 'Business';
-  if (profile.accessPlan === ACCESS_PLANS.PRO_INDIVIDUAL && profile.accessStatus === ACCESS_STATUSES.ACTIVE) return 'Pro';
+  const tier = getResolvedAccessTier(profile, profile.role ?? null, now);
+  const grantSource = getAccessGrantSource(profile, now);
+  if (grantSource === ACCESS_GRANT_SOURCES.GIFT && profile.accessStatus === ACCESS_STATUSES.ACTIVE) return 'Gift';
+  if (tier === ACCESS_TIERS.TEACHER && profile.accessStatus === ACCESS_STATUSES.ACTIVE) return 'Teacher';
+  if (tier === ACCESS_TIERS.BUSINESS && profile.accessStatus === ACCESS_STATUSES.ACTIVE) return 'Business';
+  if (tier === ACCESS_TIERS.INDIVIDUAL && profile.accessStatus === ACCESS_STATUSES.ACTIVE) return 'Pro';
   if (profile.accessStatus === ACCESS_STATUSES.PAST_DUE) return 'Billing issue';
   return 'Free';
 }
@@ -244,6 +330,39 @@ export function canStartSmartTraining(profile, smartTrainingSessionsStarted = 0,
 
 export function shouldGateFreePractice(profile, now = Date.now()) {
   return !hasPaidAccess(profile, now);
+}
+
+export function resolveAccessCapabilities({
+  profile,
+  role = null,
+  smartTrainingSessionsStarted = 0,
+  studiedWords = 0,
+  firstSmartTrainingCompleted = false,
+  now = Date.now(),
+  supportThreshold = 10,
+} = {}) {
+  const grantSource = getAccessGrantSource(profile, now);
+  const tier = getResolvedAccessTier(profile, role, now);
+  const paid = tier !== ACCESS_TIERS.FREE;
+  const teacherTier = tier === ACCESS_TIERS.TEACHER || tier === ACCESS_TIERS.BUSINESS;
+  const gift = grantSource === ACCESS_GRANT_SOURCES.GIFT;
+  const smartTrainingGate = canStartSmartTraining(profile, smartTrainingSessionsStarted, now);
+  const canOpenTeacherDashboard = role === 'teacher' && (teacherTier || gift);
+
+  return {
+    tier,
+    grantSource,
+    accessLabel: getAccessLabel(profile, now),
+    hasPaidAccess: paid,
+    hasTeacherAccess: teacherTier,
+    hasGiftAccess: gift,
+    freePracticeLocked: !paid,
+    smartTrainingGate,
+    canOpenTeacherDashboard,
+    showSupportDeveloper: studiedWords >= supportThreshold && gift && tier === ACCESS_TIERS.INDIVIDUAL,
+    showSecondaryTeacherDashboard: role === 'teacher' && teacherTier && !gift,
+    skillMapUnlocked: firstSmartTrainingCompleted || role === 'teacher',
+  };
 }
 
 export function getTeacherSeatLimit(profile) {

@@ -2,7 +2,7 @@
 import { adminDb } from '../_lib/firebaseAdmin.js';
 import { sendJson } from '../_lib/http.js';
 import { canReceiveMarketing, sendLifecycleEmail } from '../_lib/lifecycle.js';
-import { ACCESS_STATUSES, normalizeAccessProfile } from '../../src/utils/access.js';
+import { ACCESS_GRANT_SOURCES, ACCESS_STATUSES, ACCESS_TIERS, normalizeAccessProfile } from '../../src/utils/access.js';
 
 async function processTrialEndingSoon(now) {
   const in48h = now + (48 * 60 * 60 * 1000);
@@ -42,6 +42,8 @@ async function processExpiredTrials(now) {
   for (const doc of snap.docs) {
     const profile = normalizeAccessProfile(doc.data());
     await doc.ref.set({
+      accessTier: ACCESS_TIERS.FREE,
+      grantSource: ACCESS_GRANT_SOURCES.FREE,
       accessStatus: ACCESS_STATUSES.FREE,
       accessPlan: 'free',
       lastTrialEndedAt: now,

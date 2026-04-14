@@ -9,13 +9,9 @@ import {
 } from '../firebase.js';
 import {
   buildFreeAccessProfile,
-  canStartSmartTraining,
-  getAccessLabel,
-  getTrialDaysRemaining,
-  hasPaidAccess,
-  hasTeacherAccess,
   normalizeAccessProfile,
-  shouldGateFreePractice,
+  resolveAccessCapabilities,
+  getTrialDaysRemaining,
 } from '../utils/access.js';
 import { postApi } from '../services/apiClient.js';
 
@@ -70,14 +66,22 @@ export function useAccessState({ user, preferredLanguage = 'en' }) {
   }, [dailyUsageCount, profile]);
 
   const derived = useMemo(() => {
+    const capabilities = resolveAccessCapabilities({
+      profile,
+      role: profile?.role ?? null,
+      smartTrainingSessionsStarted: dailyUsageCount,
+      now: clock,
+    });
+
     return {
       profile,
-      accessLabel: getAccessLabel(profile, clock),
+      capabilities,
+      accessLabel: capabilities.accessLabel,
       trialDaysRemaining: getTrialDaysRemaining(profile, clock),
-      hasPaidAccess: hasPaidAccess(profile, clock),
-      hasTeacherAccess: hasTeacherAccess(profile, clock),
-      freePracticeLocked: shouldGateFreePractice(profile, clock),
-      smartTrainingGate: canStartSmartTraining(profile, dailyUsageCount, clock),
+      hasPaidAccess: capabilities.hasPaidAccess,
+      hasTeacherAccess: capabilities.hasTeacherAccess,
+      freePracticeLocked: capabilities.freePracticeLocked,
+      smartTrainingGate: capabilities.smartTrainingGate,
       dailyUsageCount,
     };
   }, [clock, dailyUsageCount, profile]);

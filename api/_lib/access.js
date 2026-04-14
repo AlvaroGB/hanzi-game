@@ -1,11 +1,14 @@
 /* eslint-env node */
 import {
+  ACCESS_GRANT_SOURCES,
   ACCESS_PLANS,
   ACCESS_STATUSES,
+  ACCESS_TIERS,
   DEFAULT_POLICY_VERSION,
   DEFAULT_TEACHER_SEAT_LIMIT,
   MARKETING_CONSENT_STATUSES,
   buildInitialAccessProfile,
+  getLegacyAccessPlanForTier,
   normalizeAccessProfile,
 } from '../../src/utils/access.js';
 import { adminDb, FieldValue } from './firebaseAdmin.js';
@@ -38,14 +41,21 @@ function getPendingAccessGrantRef(email) {
 
 function buildAccessGrantUpdates({
   role = null,
-  accessPlan = ACCESS_PLANS.FREE,
+  accessTier = ACCESS_TIERS.FREE,
+  grantSource = ACCESS_GRANT_SOURCES.FREE,
   assignedBy = null,
   previousLifecycleFlags = {},
 }) {
+  const accessStatus = accessTier === ACCESS_TIERS.FREE && grantSource === ACCESS_GRANT_SOURCES.FREE
+    ? ACCESS_STATUSES.FREE
+    : ACCESS_STATUSES.ACTIVE;
+  const accessPlan = getLegacyAccessPlanForTier(accessTier, accessStatus);
   const updates = {
     role,
+    accessTier,
+    grantSource,
     accessPlan,
-    accessStatus: accessPlan === ACCESS_PLANS.FREE ? ACCESS_STATUSES.FREE : ACCESS_STATUSES.ACTIVE,
+    accessStatus,
     trialStartedAt: null,
     trialEndsAt: null,
     lastAdminAccessUpdateAt: Date.now(),
@@ -56,18 +66,18 @@ function buildAccessGrantUpdates({
     },
   };
 
-  if (accessPlan === ACCESS_PLANS.FREE || accessPlan === ACCESS_PLANS.GIFT) {
+  if (accessTier === ACCESS_TIERS.FREE || grantSource === ACCESS_GRANT_SOURCES.GIFT) {
     updates.billingCustomerId = null;
     updates.subscriptionId = null;
     updates.subscriptionCurrentPeriodEnd = null;
     updates.subscriptionCancelAtPeriodEnd = false;
   }
 
-  if (accessPlan === ACCESS_PLANS.PRO_TEACHER || accessPlan === ACCESS_PLANS.BUSINESS) {
+  if (accessTier === ACCESS_TIERS.TEACHER || accessTier === ACCESS_TIERS.BUSINESS) {
     updates.seatLimit = getSeatLimitForPlan(accessPlan);
   }
 
-  if (accessPlan === ACCESS_PLANS.FREE || accessPlan === ACCESS_PLANS.GIFT || accessPlan === ACCESS_PLANS.PRO_INDIVIDUAL) {
+  if (accessTier === ACCESS_TIERS.FREE || accessTier === ACCESS_TIERS.INDIVIDUAL) {
     updates.organizationId = null;
   }
 
@@ -85,7 +95,8 @@ export async function getPendingAccessGrantByEmail(email) {
 export async function upsertPendingAccessGrant({
   email,
   role = null,
-  accessPlan = ACCESS_PLANS.FREE,
+  accessTier = ACCESS_TIERS.FREE,
+  grantSource = ACCESS_GRANT_SOURCES.FREE,
   assignedBy = null,
 }) {
   const normalizedEmail = normalizeGrantEmail(email);
@@ -100,7 +111,8 @@ export async function upsertPendingAccessGrant({
   const existing = existingSnap.exists ? existingSnap.data() : null;
   const updates = buildAccessGrantUpdates({
     role,
-    accessPlan,
+    accessTier,
+    grantSource,
     assignedBy,
     previousLifecycleFlags: existing?.lifecycleFlags,
   });
@@ -159,7 +171,8 @@ export async function ensureUserProfileServer({
           ...initial,
           ...buildAccessGrantUpdates({
             role: pendingGrant.role ?? null,
-            accessPlan: pendingGrant.accessPlan || ACCESS_PLANS.FREE,
+            accessTier: pendingGrant.accessTier || ACCESS_TIERS.FREE,
+            grantSource: pendingGrant.grantSource || ACCESS_GRANT_SOURCES.FREE,
             assignedBy: pendingGrant.lifecycleFlags?.adminAccessAssignedBy || null,
             previousLifecycleFlags: pendingGrant.lifecycleFlags,
           }),
@@ -178,6 +191,8 @@ export async function ensureUserProfileServer({
   if (profile.email !== email) updates.email = email || null;
   if (profile.displayName !== displayName) updates.displayName = displayName || null;
   if (profile.preferredLanguage !== preferredLanguage) updates.preferredLanguage = preferredLanguage;
+  if (!snap.data()?.accessTier) updates.accessTier = profile.accessTier;
+  if (!snap.data()?.grantSource) updates.grantSource = profile.grantSource;
   if (!profile.marketingConsent?.legalTextVersion) {
     updates.marketingConsent = {
       ...profile.marketingConsent,
@@ -202,9 +217,23 @@ export async function syncSubscriptionToUser({
   cancelAtPeriodEnd = false,
 }) {
   const userRef = adminDb.collection('users').doc(uid);
+  const accessTier = accessPlan === ACCESS_PLANS.BUSINESS
+    ? ACCESS_TIERS.BUSINESS
+    : accessPlan === ACCESS_PLANS.PRO_TEACHER
+      ? ACCESS_TIERS.TEACHER
+      : accessPlan === ACCESS_PLANS.PRO_INDIVIDUAL
+        ? ACCESS_TIERS.INDIVIDUAL
+        : ACCESS_TIERS.FREE;
+  const grantSource = accessStatus === ACCESS_STATUSES.TRIALING
+    ? ACCESS_GRANT_SOURCES.TRIAL
+    : accessTier === ACCESS_TIERS.FREE
+      ? ACCESS_GRANT_SOURCES.FREE
+      : ACCESS_GRANT_SOURCES.BILLING;
   const updates = {
     billingCustomerId: customerId || null,
     subscriptionId: subscriptionId || null,
+    accessTier,
+    grantSource,
     accessPlan: accessPlan || ACCESS_PLANS.FREE,
     accessStatus: accessStatus || ACCESS_STATUSES.FREE,
     trialEndsAt: trialEndsAt || null,

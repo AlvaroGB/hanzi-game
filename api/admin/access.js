@@ -1,5 +1,10 @@
 /* eslint-env node */
-import { ACCESS_PLANS, ACCESS_STATUSES, normalizeAccessProfile } from '../../src/utils/access.js';
+import {
+  ACCESS_GRANT_SOURCES,
+  ACCESS_STATUSES,
+  ACCESS_TIERS,
+  normalizeAccessProfile,
+} from '../../src/utils/access.js';
 import { requireUser } from '../_lib/auth.js';
 import {
   ensureUserProfileServer,
@@ -12,12 +17,16 @@ import { assertMethod, readJson, sendJson } from '../_lib/http.js';
 
 const DEFAULT_ADMIN_EMAILS = ['alvaro.mieres@gmail.com'];
 const ALLOWED_ROLE_VALUES = new Set([null, 'student', 'teacher']);
-const ALLOWED_PLAN_VALUES = new Set([
-  ACCESS_PLANS.FREE,
-  ACCESS_PLANS.GIFT,
-  ACCESS_PLANS.PRO_INDIVIDUAL,
-  ACCESS_PLANS.PRO_TEACHER,
-  ACCESS_PLANS.BUSINESS,
+const ALLOWED_TIER_VALUES = new Set([
+  ACCESS_TIERS.FREE,
+  ACCESS_TIERS.INDIVIDUAL,
+  ACCESS_TIERS.TEACHER,
+  ACCESS_TIERS.BUSINESS,
+]);
+const ALLOWED_GRANT_VALUES = new Set([
+  ACCESS_GRANT_SOURCES.FREE,
+  ACCESS_GRANT_SOURCES.GIFT,
+  ACCESS_GRANT_SOURCES.BILLING,
 ]);
 
 function getAdminEmails() {
@@ -54,6 +63,8 @@ function buildResponseTarget({ userRecord, profile }) {
     email: normalized.email || null,
     displayName: normalized.displayName || null,
     role: normalized.role || null,
+    accessTier: normalized.accessTier,
+    grantSource: normalized.grantSource,
     accessPlan: normalized.accessPlan,
     accessStatus: normalized.accessStatus,
     organizationId: normalized.organizationId || null,
@@ -90,7 +101,9 @@ async function lookupTargetByEmail(email) {
           email: normalizedEmail,
           displayName: null,
           role: null,
-          accessPlan: ACCESS_PLANS.FREE,
+          accessTier: ACCESS_TIERS.FREE,
+          grantSource: ACCESS_GRANT_SOURCES.FREE,
+          accessPlan: 'free',
           accessStatus: ACCESS_STATUSES.FREE,
           organizationId: null,
           seatLimit: null,
@@ -131,13 +144,17 @@ export default async function handler(req, res) {
 
     if (action === 'assign') {
       const requestedRole = normalizeRequestedRole(body.role);
-      const requestedPlan = body.accessPlan;
+      const requestedTier = body.accessTier;
+      const requestedGrantSource = body.grantSource;
 
       if (!ALLOWED_ROLE_VALUES.has(requestedRole)) {
         return sendJson(res, 400, { error: 'Unsupported role' });
       }
-      if (!ALLOWED_PLAN_VALUES.has(requestedPlan)) {
-        return sendJson(res, 400, { error: 'Unsupported access plan' });
+      if (!ALLOWED_TIER_VALUES.has(requestedTier)) {
+        return sendJson(res, 400, { error: 'Unsupported access tier' });
+      }
+      if (!ALLOWED_GRANT_VALUES.has(requestedGrantSource)) {
+        return sendJson(res, 400, { error: 'Unsupported grant source' });
       }
 
       const { userRecord: targetRecord, ref } = await lookupTargetByEmail(body.email);
@@ -147,7 +164,8 @@ export default async function handler(req, res) {
         const { grant } = await upsertPendingAccessGrant({
           email: body.email,
           role: requestedRole,
-          accessPlan: requestedPlan,
+          accessTier: requestedTier,
+          grantSource: requestedGrantSource,
           assignedBy,
         });
         return sendJson(res, 200, {
@@ -163,12 +181,15 @@ export default async function handler(req, res) {
       const { grant } = await upsertPendingAccessGrant({
         email: targetRecord.email || body.email,
         role: requestedRole,
-        accessPlan: requestedPlan,
+        accessTier: requestedTier,
+        grantSource: requestedGrantSource,
         assignedBy,
       });
 
       await ref.set({
         role: grant.role ?? null,
+        accessTier: grant.accessTier,
+        grantSource: grant.grantSource,
         accessPlan: grant.accessPlan,
         accessStatus: grant.accessStatus,
         trialStartedAt: null,
