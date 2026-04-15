@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { computeSkillProfile } from '../utils/srs.js';
+import { computeSkillProfile, getDisplayMastery } from '../utils/srs.js';
+import { ALL_VOCAB } from '../constants/vocabData.js';
 import { t, getSkillLabel } from '../utils/i18n.js';
+import SlotCounter from './SlotCounter.jsx';
 
 // Set to true only in dev/staging — hides teacher/student links from public production
 const INSTITUTIONAL_ENABLED = true;
@@ -31,6 +33,7 @@ const DISPLAY_FONT = '"Cinzel", serif';
 const BODY = '#eadfc4';
 const MUTED = '#ceb992';
 const SOFT = '#b99d73';
+const HSK_1_TOTAL = ALL_VOCAB.filter((word) => word.hsk === 1).length;
 
 /* ── Radar geometry ───────────────────────────────────────── */
 const CENTER = 120;
@@ -60,7 +63,7 @@ function dataPoints(profile) {
 /* ── Component ────────────────────────────────────────────── */
 export default function SkillRadarHome({
   srsMap, studiedWords, fontReady, streak, dailyProgress,
-  onSmartTrain, onSkillTrain, onBack, onBrowseVocab,
+  onSmartTrain, onSkillTrain, onBack, onBrowseVocab, onOpenProgress,
   noWords, goalMinutes = 10,
   userRole, onTeacherDashboard, onJoinClass,
   accessCapabilities = null,
@@ -106,6 +109,21 @@ export default function SkillRadarHome({
   };
 
   const profile  = useMemo(() => computeSkillProfile(srsMap), [srsMap]);
+  const unlockedMeaningCount = Number.isFinite(studiedWords)
+    ? studiedWords
+    : Object.values(srsMap || {}).filter((entry) => (entry?.lastSeen || 0) > 0).length;
+  const masteredMeaningCount = useMemo(() => (
+    Object.values(srsMap || {}).reduce((count, entry) => {
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry) || (entry.lastSeen || 0) <= 0) return count;
+      return count + (getDisplayMastery(entry) >= 4 ? 1 : 0);
+    }, 0)
+  ), [srsMap]);
+  const hsk1UnlockedCount = useMemo(() => (
+    ALL_VOCAB.reduce((count, word) => count + (word.hsk === 1 && (srsMap[word.id]?.lastSeen || 0) > 0 ? 1 : 0), 0)
+  ), [srsMap]);
+  const hsk1RemainingCount = Math.max(HSK_1_TOTAL - hsk1UnlockedCount, 0);
+  const isMobileViewport = typeof window !== 'undefined' ? window.innerWidth < 640 : false;
+  const radarLabelRadius = isMobileViewport ? LABEL_R + 2 : LABEL_R;
   const displayedProfile = useMemo(
     () => (isTeacherHome ? Object.fromEntries(SKILLS.map((skill) => [skill, 1])) : profile),
     [isTeacherHome, profile]
@@ -206,6 +224,112 @@ export default function SkillRadarHome({
           </div>
         );
       })()}
+
+      {!isTeacherHome && unlockedMeaningCount > 0 && (
+        <div
+          style={{
+            width: 'min(100%, 560px)',
+            marginBottom: 'clamp(14px, 2vw, 26px)',
+            padding: '14px 16px',
+            borderRadius: 18,
+            background: 'linear-gradient(145deg, rgba(46,30,18,0.92) 0%, rgba(20,13,9,0.96) 100%)',
+            border: '1px solid rgba(200,160,80,0.18)',
+            boxShadow: '0 12px 32px rgba(0,0,0,0.18), inset 0 1px 0 rgba(255,227,170,0.04)',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 14,
+            }}
+          >
+            <div style={{ minWidth: 154 }}>
+              <div
+                style={{
+                  fontSize: '11px',
+                  color: 'rgba(220,190,130,0.72)',
+                  fontWeight: 700,
+                  letterSpacing: '0.08em',
+                  textTransform: 'uppercase',
+                  marginBottom: 6,
+                }}
+              >
+                {tt('Meanings unlocked')}
+              </div>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'baseline',
+                  gap: 8,
+                  color: '#f6dfaa',
+                  textShadow: '0 0 18px rgba(245,212,85,0.18)',
+                }}
+              >
+                <span style={{ fontFamily: DISPLAY_FONT, fontSize: 'clamp(26px, 4vw, 38px)', lineHeight: 1 }}>
+                  <SlotCounter target={unlockedMeaningCount} duration={1450} />
+                </span>
+              </div>
+            </div>
+
+            <p
+              style={{
+                flex: '1 1 240px',
+                margin: 0,
+                color: 'rgba(234,223,196,0.82)',
+                fontSize: 'clamp(12px, 1.05vw, 13px)',
+                lineHeight: 1.55,
+                fontWeight: 500,
+              }}
+            >
+              {tt('The radar tracks your balance inside these unlocked meanings, not your overall Chinese progress.')}
+            </p>
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: 8,
+              marginTop: 12,
+            }}
+          >
+            <div
+              style={{
+                borderRadius: 999,
+                padding: '7px 11px',
+                background: 'rgba(255,255,255,0.03)',
+                border: '1px solid rgba(200,160,80,0.12)',
+                color: '#d8c29f',
+                fontSize: '12px',
+                fontWeight: 600,
+              }}
+            >
+              {hsk1RemainingCount > 0
+                ? tt('{count} left to finish HSK 1', { count: hsk1RemainingCount })
+                : tt('HSK 1 complete')}
+            </div>
+
+            {masteredMeaningCount >= 20 && (
+              <div
+                style={{
+                  borderRadius: 999,
+                  padding: '7px 11px',
+                  background: 'rgba(96,165,250,0.08)',
+                  border: '1px solid rgba(96,165,250,0.18)',
+                  color: '#dbeafe',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                }}
+              >
+                {tt('Mastered')} · {masteredMeaningCount}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* ── Main body — flex-wrap gives free two-column at wide viewports ── */}
       {/* No JS breakpoint: row wraps to column automatically when viewport narrows */}
@@ -407,7 +531,7 @@ export default function SkillRadarHome({
               {/* ── Interactive skill labels ── */}
               {SKILLS.map((skill, i) => {
                 const angle    = (360 / 6) * i;
-                const { x, y } = polarToXY(angle, LABEL_R);
+                const { x, y } = polarToXY(angle, radarLabelRadius);
                 const val      = isTeacherHome ? 100 : locked ? 0 : Math.round((displayedProfile[skill] || 0) * 100);
                 const hov      = hoveredSkill === skill;
                 const color    = SKILL_COLORS[skill];
@@ -464,7 +588,7 @@ export default function SkillRadarHome({
                       textAnchor="middle" dominantBaseline="auto"
                       style={{
                         fontFamily: "'Noto Serif SC', serif",
-                        fontSize: hov ? 18 : 16,
+                        fontSize: isMobileViewport ? (hov ? 20 : 18) : (hov ? 18 : 16),
                         fill: color,
                         opacity: locked ? 0.35 : (hov ? 1 : isTeacherHome ? 0.92 : 0.78),
                         transition: 'opacity 0.15s',
@@ -477,7 +601,7 @@ export default function SkillRadarHome({
                       textAnchor="middle" dominantBaseline="auto"
                       style={{
                         fontFamily: UI_FONT,
-                        fontSize: 11,
+                        fontSize: isMobileViewport ? 12 : 11,
                         fill: hov ? '#fff2d2' : BODY,
                         opacity: locked ? 0.5 : isTeacherHome ? 0.92 : 1,
                         fontWeight: 700,
@@ -491,7 +615,7 @@ export default function SkillRadarHome({
                       textAnchor="middle" dominantBaseline="auto"
                       style={{
                         fontFamily: UI_FONT,
-                        fontSize: hov ? 12 : 11,
+                        fontSize: isMobileViewport ? (hov ? 12.5 : 11.5) : (hov ? 12 : 11),
                         fill: isTeacherHome ? (hov ? color : BODY) : locked ? SOFT : (hov ? color : MUTED),
                         fontVariantNumeric: 'tabular-nums',
                         fontWeight: 600,
@@ -588,7 +712,7 @@ export default function SkillRadarHome({
                   </div>
                 ) : focusSkills.length === 2 && (
                   <div style={{ fontSize: 'clamp(12px, 1.1vw, 14px)', color: BODY, fontWeight: 500, marginTop: 6, fontFamily: UI_FONT, letterSpacing: '0.01em' }}>
-                    {tt('Focus: {a} · {b}', { a: getSkillLabel(focusSkills[0], uiLanguage), b: getSkillLabel(focusSkills[1], uiLanguage) })}
+                    {tt('Session Focus: {a} · {b}', { a: getSkillLabel(focusSkills[0], uiLanguage), b: getSkillLabel(focusSkills[1], uiLanguage) })}
                   </div>
                 )}
               </>
@@ -608,6 +732,40 @@ export default function SkillRadarHome({
             }}>
               {tt('or tap a skill on the chart to focus there')}
             </p>
+          )}
+
+          {onOpenProgress && (
+            <button
+              onClick={onOpenProgress}
+              style={{
+                width: '100%',
+                marginTop: 'clamp(8px, 1vw, 14px)',
+                padding: 'clamp(10px, 1.2vw, 16px) clamp(14px, 1.8vw, 22px)',
+                borderRadius: 10,
+                border: '1px solid rgba(200,140,40,0.2)',
+                background: 'rgba(255,255,255,0.03)',
+                color: BODY,
+                fontFamily: UI_FONT,
+                fontSize: 'clamp(13px, 1.2vw, 15px)',
+                letterSpacing: '0.03em',
+                cursor: 'pointer',
+                outline: 'none',
+                transition: 'background 0.18s, border-color 0.18s, color 0.18s',
+                fontWeight: 600,
+              }}
+              onPointerEnter={e => {
+                e.currentTarget.style.background = 'rgba(200,160,80,0.08)';
+                e.currentTarget.style.borderColor = 'rgba(200,140,40,0.34)';
+                e.currentTarget.style.color = 'rgba(245,220,160,0.96)';
+              }}
+              onPointerLeave={e => {
+                e.currentTarget.style.background = 'rgba(255,255,255,0.03)';
+                e.currentTarget.style.borderColor = 'rgba(200,140,40,0.2)';
+                e.currentTarget.style.color = BODY;
+              }}
+            >
+              {tt('Progress')}
+            </button>
           )}
 
           {noWords && !isTeacherHome && (
