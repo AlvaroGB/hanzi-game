@@ -29,6 +29,7 @@ import {
   getDailyUsageDocId,
   normalizeAccessProfile,
 } from './utils/access.js';
+import { isStandaloneShell } from './utils/screenFade.js';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -91,18 +92,18 @@ const requireFirebase = (action = 'use sign-in') => {
 // causing browsers to silently block the popup with no error.
 export const signInWithGoogle = () => {
   requireFirebase('sign in');
-  // In standalone/TWA mode, popups are always blocked — use redirect directly
-  const isStandalone = typeof window !== 'undefined' && (
-    window.matchMedia('(display-mode: standalone)').matches
-    || window.navigator.standalone === true
-  );
-  if (isStandalone) {
+  // In installed shells (standalone/fullscreen/TWA), popups are unreliable — use redirect directly.
+  if (isStandaloneShell()) {
     return signInWithRedirect(authInstance, googleProvider);
   }
   // Call synchronously — returns a promise, but the popup opens NOW
   return signInWithPopup(authInstance, googleProvider).catch((err) => {
-    if (err.code === 'auth/popup-blocked' || err.code === 'auth/cancelled-popup-request') {
-      console.warn('Popup blocked, falling back to redirect');
+    if (
+      err.code === 'auth/popup-blocked'
+      || err.code === 'auth/cancelled-popup-request'
+      || err.code === 'auth/operation-not-supported-in-this-environment'
+    ) {
+      console.warn('Popup auth unavailable, falling back to redirect');
       return signInWithRedirect(authInstance, googleProvider);
     }
     throw err;

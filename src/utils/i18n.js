@@ -606,6 +606,7 @@ const UI_STRINGS = {
     'Choose or confirm the meaning': 'Elige o confirma el significado',
     'Hear the pronunciation': 'Escucha la pronunciación',
     'Identify the word you hear': 'Identifica la palabra que oyes',
+    'Distinguish the following words.': 'Distingue las siguientes palabras.',
     'Say it aloud — pronunciation drill': 'Dila en voz alta: ejercicio de pronunciación',
     'b has no puff of air; p does. Hold your hand in front of your mouth — 跑 pǎo should feel like a small burst.': 'b no lleva soplo de aire; p sí. Pon la mano delante de la boca: 跑 pǎo debería sentirse como una pequeña ráfaga.',
     'd has no puff of air; t does. Think "d = dull", "t = turbo".': 'd no lleva soplo de aire; t sí. Piensa en "d = suave" y "t = turbo".',
