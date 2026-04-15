@@ -1107,7 +1107,6 @@ export default function MainMenu({
           })}
           noWords={studiedWords < 1}
           onBrowseVocab={menuAction(() => setGameState('vocabulary'))}
-          onOpenProgress={menuAction(() => setGameState('record'))}
           onOpenPricing={openPricing}
           onSupportDeveloper={() => setShowExternalLinkConfirm(true)}
           goalMinutes={dailyGoalMinutes}
