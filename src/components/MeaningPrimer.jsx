@@ -32,6 +32,7 @@ export default function MeaningPrimer({
   vocab,
   uiLanguage = 'en',
   badgeLabel,
+  metaBadges = [],
   exampleSentence = null,
   onReplayAudio,
   actions = null,
@@ -43,7 +44,7 @@ export default function MeaningPrimer({
 
   return (
     <div
-      className={`w-full max-w-xs md:max-w-sm rounded-[28px] px-6 py-6 md:px-7 md:py-7 text-center ${className}`}
+      className={`relative mt-4 w-full max-w-xs md:max-w-sm rounded-[28px] px-6 pt-8 pb-6 md:px-7 md:pt-9 md:pb-7 text-center ${className}`}
       style={{
         background: theme.surface,
         border: theme.surfaceBorder,
@@ -52,21 +53,40 @@ export default function MeaningPrimer({
     >
       {badgeLabel && (
         <span
-          className="inline-flex items-center justify-center rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest"
+          className="absolute left-1/2 top-0 inline-flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-widest whitespace-nowrap"
           style={{
             color: theme.badgeColor,
             background: theme.badgeBg,
             border: `1px solid ${theme.badgeBorder}`,
+            boxShadow: '0 10px 24px rgba(0,0,0,0.28)',
           }}
         >
           {badgeLabel}
         </span>
       )}
 
+      {metaBadges.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
+          {metaBadges.map((badge) => (
+            <span
+              key={badge.label}
+              className="inline-flex items-center justify-center rounded-full px-2.5 py-1 text-[10px] font-semibold tracking-[0.04em] whitespace-nowrap"
+              style={{
+                color: badge.color,
+                background: badge.background,
+                border: `1px solid ${badge.borderColor}`,
+              }}
+            >
+              {badge.label}
+            </span>
+          ))}
+        </div>
+      )}
+
       <button
         type="button"
         onClick={onReplayAudio}
-        className="mt-4 bg-transparent border-0 cursor-pointer p-0"
+        className="bg-transparent border-0 cursor-pointer p-0"
         style={{ lineHeight: 1 }}
       >
         <span

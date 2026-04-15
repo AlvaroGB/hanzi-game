@@ -523,19 +523,21 @@ const countOccurrences = (text, needle) => {
 
 const getPrimaryGloss = (english = '') => english.split(/[,;]/)[0]?.trim() || english;
 
-const pickSentenceShadowSentence = (word, exampleSentences) => {
+const pickSentenceShadowSentence = (word, exampleSentences, { preferShort = false } = {}) => {
   const entries = exampleSentences?.[word.id] || [];
   if (!entries.length) return null;
   const exactOnce = entries.filter(s => countOccurrences(s.zh, word.hanzi) === 1);
+  const preferredMax = preferShort ? 10 : 18;
   const preferred = exactOnce
-    .filter(s => s.zh.length >= 5 && s.zh.length <= 18)
+    .filter(s => s.zh.length >= 5 && s.zh.length <= preferredMax)
     .sort((a, b) => a.zh.length - b.zh.length);
   if (preferred.length > 0) return preferred[0];
   const fallback = exactOnce
     .filter(s => s.zh.length >= 4)
     .sort((a, b) => {
-      const aPenalty = Math.abs(a.zh.length - 11);
-      const bPenalty = Math.abs(b.zh.length - 11);
+      const targetLength = preferShort ? 8 : 11;
+      const aPenalty = Math.abs(a.zh.length - targetLength);
+      const bPenalty = Math.abs(b.zh.length - targetLength);
       return aPenalty - bPenalty || a.zh.length - b.zh.length;
     });
   return fallback[0] || null;
@@ -768,10 +770,10 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
       if (!drillData?.exampleSentences) return null;
       const { exampleSentences } = drillData;
       const pool = studied
-        .filter(v => !coreIds.has(v.id) && pickSentenceShadowSentence(v, exampleSentences))
+        .filter(v => !coreIds.has(v.id) && pickSentenceShadowSentence(v, exampleSentences, { preferShort: preferShortSentenceShadow }))
         .map(v => ({
           v,
-          sentence: pickSentenceShadowSentence(v, exampleSentences),
+          sentence: pickSentenceShadowSentence(v, exampleSentences, { preferShort: preferShortSentenceShadow }),
           overdueDays: (now - (getSkillCard(srsMap[v.id], 'production').nextReview || 0)) / 86400000,
           weakSkillBonus: getWeakestSkill(v.id, srsMap) === 'production' ? 1 : 0,
         }))
@@ -1138,6 +1140,10 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
 export const selectStudyCardsMulti = (allVocab, srsMap, count = 45, preferredSkill = null, drillData = null) => {
   const now = Date.now();
   const { studied, unseenByHsk } = _getSrsIndex(allVocab, srsMap);
+  const hsk1Share = studied.length > 0
+    ? studied.filter(v => (v.hsk || 0) <= 1).length / studied.length
+    : 0;
+  const preferShortSentenceShadow = studied.length <= 24 && hsk1Share >= 0.75;
   const emptyResult = {
     cards: [],
     batches: [],

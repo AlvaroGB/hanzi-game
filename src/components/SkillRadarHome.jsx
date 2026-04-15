@@ -110,14 +110,13 @@ export default function SkillRadarHome({
   const unlockedMeaningCount = Number.isFinite(studiedWords)
     ? studiedWords
     : Object.values(srsMap || {}).filter((entry) => (entry?.lastSeen || 0) > 0).length;
-  const isMobileViewport = typeof window !== 'undefined' ? window.innerWidth < 640 : false;
-  const radarLabelRadius = isMobileViewport ? LABEL_R + 2 : LABEL_R;
   const displayedProfile = useMemo(
     () => (isTeacherHome ? Object.fromEntries(SKILLS.map((skill) => [skill, 1])) : profile),
     [isTeacherHome, profile]
   );
-  const skillMapUnlocked = resolvedAccess.skillMapUnlocked;
-  const locked   = !skillMapUnlocked;  // unlocks after the first completed training session
+  const hasMindMapFoundation = unlockedMeaningCount > 0;
+  const skillMapUnlocked = resolvedAccess.skillMapUnlocked && (isTeacherHome || hasMindMapFoundation);
+  const locked   = !skillMapUnlocked;  // unlocks only when there is real study foundation to show
   const pts      = dataPoints(locked ? {} : displayedProfile);
   const polyStr = pts.map(p => `${p.x},${p.y}`).join(' ');
 
@@ -216,39 +215,49 @@ export default function SkillRadarHome({
       {!isTeacherHome && unlockedMeaningCount > 0 && (
         <div
           style={{
-            display: 'inline-flex',
-            alignItems: 'baseline',
-            gap: 10,
-            marginBottom: 'clamp(10px, 1.8vw, 18px)',
-            padding: '8px 14px',
-            borderRadius: 999,
-            background: 'rgba(26,16,10,0.76)',
-            border: '1px solid rgba(200,160,80,0.14)',
-            boxShadow: '0 10px 26px rgba(0,0,0,0.16)',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 3,
+            marginBottom: 'clamp(10px, 1.5vw, 16px)',
+            padding: '0 10px',
+            textAlign: 'center',
           }}
         >
           <div
             style={{
-              fontSize: '10px',
-              color: 'rgba(220,190,130,0.7)',
+              fontSize: 'clamp(10px, 0.92vw, 11px)',
+              color: 'rgba(220,190,130,0.62)',
               fontWeight: 700,
-              letterSpacing: '0.08em',
+              letterSpacing: '0.12em',
               textTransform: 'uppercase',
-              whiteSpace: 'nowrap',
             }}
           >
             {tt('Meanings studied')}
           </div>
           <div
             style={{
-              color: '#f6dfaa',
-              textShadow: '0 0 16px rgba(245,212,85,0.16)',
-              fontFamily: DISPLAY_FONT,
-              fontSize: 'clamp(22px, 3.2vw, 30px)',
-              lineHeight: 1,
+              display: 'flex',
+              alignItems: 'baseline',
+              justifyContent: 'center',
+              gap: 8,
+              color: '#f1d68b',
+              textShadow: '0 0 14px rgba(245,212,85,0.14)',
             }}
           >
-            <SlotCounter target={unlockedMeaningCount} duration={1450} />
+            <span
+              style={{
+                fontFamily: UI_FONT,
+                fontSize: 'clamp(20px, 2.4vw, 24px)',
+                fontWeight: 700,
+                lineHeight: 1,
+                fontVariantNumeric: 'tabular-nums',
+                letterSpacing: '-0.02em',
+              }}
+            >
+              <SlotCounter target={unlockedMeaningCount} duration={1450} />
+            </span>
           </div>
         </div>
       )}
@@ -453,7 +462,7 @@ export default function SkillRadarHome({
               {/* ── Interactive skill labels ── */}
               {SKILLS.map((skill, i) => {
                 const angle    = (360 / 6) * i;
-                const { x, y } = polarToXY(angle, radarLabelRadius);
+                const { x, y } = polarToXY(angle, LABEL_R);
                 const val      = isTeacherHome ? 100 : locked ? 0 : Math.round((displayedProfile[skill] || 0) * 100);
                 const hov      = hoveredSkill === skill;
                 const color    = SKILL_COLORS[skill];
@@ -510,7 +519,7 @@ export default function SkillRadarHome({
                       textAnchor="middle" dominantBaseline="auto"
                       style={{
                         fontFamily: "'Noto Serif SC', serif",
-                        fontSize: isMobileViewport ? (hov ? 20 : 18) : (hov ? 18 : 16),
+                        fontSize: hov ? 18 : 16,
                         fill: color,
                         opacity: locked ? 0.35 : (hov ? 1 : isTeacherHome ? 0.92 : 0.78),
                         transition: 'opacity 0.15s',
@@ -523,7 +532,7 @@ export default function SkillRadarHome({
                       textAnchor="middle" dominantBaseline="auto"
                       style={{
                         fontFamily: UI_FONT,
-                        fontSize: isMobileViewport ? 12 : 11,
+                        fontSize: 11,
                         fill: hov ? '#fff2d2' : BODY,
                         opacity: locked ? 0.5 : isTeacherHome ? 0.92 : 1,
                         fontWeight: 700,
@@ -537,7 +546,7 @@ export default function SkillRadarHome({
                       textAnchor="middle" dominantBaseline="auto"
                       style={{
                         fontFamily: UI_FONT,
-                        fontSize: isMobileViewport ? (hov ? 12.5 : 11.5) : (hov ? 12 : 11),
+                        fontSize: hov ? 12 : 11,
                         fill: isTeacherHome ? (hov ? color : BODY) : locked ? SOFT : (hov ? color : MUTED),
                         fontVariantNumeric: 'tabular-nums',
                         fontWeight: 600,
@@ -656,7 +665,7 @@ export default function SkillRadarHome({
             </p>
           )}
 
-          {noWords && !isTeacherHome && (
+          {noWords && locked && !isTeacherHome && (
             <p style={{
               fontSize: 'clamp(12px, 1vw, 13px)',
               color: MUTED,
@@ -672,7 +681,7 @@ export default function SkillRadarHome({
           )}
 
           {/* Browse Mind Map */}
-          {onBrowseVocab && (
+          {onBrowseVocab && !locked && (
             <button
               onClick={onBrowseVocab}
               style={{
