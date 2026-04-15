@@ -1,5 +1,4 @@
 import React from 'react';
-import { getSentenceTranslation, getWordTranslation as getTranslation } from '../utils/i18n.js';
 
 const THEMES = {
   study: {
@@ -30,10 +29,9 @@ const THEMES = {
 
 export default function MeaningPrimer({
   vocab,
-  uiLanguage = 'en',
   badgeLabel,
   metaBadges = [],
-  exampleSentence = null,
+  narrative = '',
   onReplayAudio,
   actions = null,
   variant = 'study',
@@ -44,7 +42,7 @@ export default function MeaningPrimer({
 
   return (
     <div
-      className={`relative mt-4 w-full max-w-xs md:max-w-sm rounded-[28px] px-6 pt-8 pb-6 md:px-7 md:pt-9 md:pb-7 text-center ${className}`}
+      className={`relative mt-8 w-full max-w-xs md:max-w-sm rounded-[28px] px-6 pt-11 pb-6 md:px-7 md:pt-12 md:pb-7 text-center ${className}`}
       style={{
         background: theme.surface,
         border: theme.surfaceBorder,
@@ -53,7 +51,7 @@ export default function MeaningPrimer({
     >
       {badgeLabel && (
         <span
-          className="absolute left-1/2 top-0 inline-flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-widest whitespace-nowrap"
+          className="absolute left-1/2 top-0 inline-flex -translate-x-1/2 -translate-y-[72%] items-center justify-center rounded-full px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.24em] whitespace-nowrap"
           style={{
             color: theme.badgeColor,
             background: theme.badgeBg,
@@ -66,11 +64,11 @@ export default function MeaningPrimer({
       )}
 
       {metaBadges.length > 0 && (
-        <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
+        <div className="mb-5 flex flex-wrap items-center justify-center gap-2.5">
           {metaBadges.map((badge) => (
             <span
               key={badge.label}
-              className="inline-flex items-center justify-center rounded-full px-2.5 py-1 text-[10px] font-semibold tracking-[0.04em] whitespace-nowrap"
+              className="inline-flex min-h-[34px] items-center justify-center rounded-full px-3.5 py-1.5 text-[11px] md:text-xs font-semibold tracking-[0.08em] whitespace-nowrap"
               style={{
                 color: badge.color,
                 background: badge.background,
@@ -102,38 +100,13 @@ export default function MeaningPrimer({
         </span>
       </button>
 
-      <p className="mt-3 mb-0 text-[clamp(16px,4vw,22px)] font-medium" style={{ color: theme.pinyin }}>
-        {vocab.pinyin}
-      </p>
-
-      <p className="mt-2 mb-0 text-[clamp(13px,3vw,17px)]" style={{ color: 'rgba(220,200,170,0.78)' }}>
-        {getTranslation(vocab, uiLanguage)}
-      </p>
-
-      {exampleSentence && (
-        <div
-          className="mt-4 rounded-lg px-3 py-2.5 text-left"
-          style={{ background: theme.exampleBg, border: `1px solid ${theme.exampleBorder}` }}
+      {narrative && (
+        <p
+          className="mx-auto mt-4 mb-0 max-w-[17.5rem] text-[clamp(14px,3.3vw,17px)] leading-[1.55] font-medium"
+          style={{ color: 'rgba(232,240,252,0.82)' }}
         >
-          <p
-            className="m-0"
-            style={{
-              fontFamily: "'Noto Serif SC', serif",
-              fontSize: 'clamp(13px, 3vw, 16px)',
-              color: 'rgba(240,230,210,0.85)',
-            }}
-          >
-            {exampleSentence.zh}
-          </p>
-          {exampleSentence.py && (
-            <p className="m-0 mt-[3px]" style={{ fontSize: 'clamp(10px, 2.2vw, 12px)', color: theme.examplePy }}>
-              {exampleSentence.py}
-            </p>
-          )}
-          <p className="m-0 mt-px" style={{ fontSize: 'clamp(10px, 2.2vw, 12px)', color: 'rgba(160,140,120,0.65)' }}>
-            {getSentenceTranslation(exampleSentence, uiLanguage, vocab)}
-          </p>
-        </div>
+          {narrative}
+        </p>
       )}
 
       {actions && <div className="mt-4">{actions}</div>}

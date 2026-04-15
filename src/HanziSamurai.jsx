@@ -192,6 +192,64 @@ function getPrimerPresentation(card, studyMode, srsEntry) {
   };
 }
 
+function getPrimaryMeaningLabel(vocab, uiLanguage) {
+  return getTranslation(vocab, uiLanguage).split(/[,;]/)[0].trim();
+}
+
+function getPrimerNarrative(vocab, uiLanguage, srsMap) {
+  if (!vocab) return '';
+
+  const isPlural = (vocab.hanzi || '').length > 1;
+  const meaning = getTranslation(vocab, uiLanguage);
+  const primaryMeaning = getPrimaryMeaningLabel(vocab, uiLanguage);
+  let previousMeaning = '';
+
+  if (MULTI_MEANING.has(vocab.hanzi)) {
+    const studiedSiblings = (HANZI_TO_IDS[vocab.hanzi] || [])
+      .filter(id => id !== vocab.id)
+      .map(id => VOCAB_BY_ID[id])
+      .filter(Boolean)
+      .map((sibling) => {
+        const srsEntry = srsMap?.[sibling.id];
+        return {
+          sibling,
+          srsEntry,
+          mastery: getDisplayMastery(srsEntry),
+        };
+      })
+      .filter(({ srsEntry }) => srsEntry?.lastSeen > 0)
+      .sort((a, b) => (
+        b.mastery - a.mastery
+        || (b.srsEntry?.repetitions || 0) - (a.srsEntry?.repetitions || 0)
+        || (b.srsEntry?.lastSeen || 0) - (a.srsEntry?.lastSeen || 0)
+      ));
+
+    previousMeaning = getPrimaryMeaningLabel(studiedSiblings[0]?.sibling, uiLanguage);
+  }
+
+  if (previousMeaning && previousMeaning.toLowerCase() === primaryMeaning.toLowerCase()) {
+    previousMeaning = '';
+  }
+
+  if (previousMeaning) {
+    return t(
+      uiLanguage,
+      isPlural
+        ? 'You already know these hanzi as {previousMeaning}. They are still pronounced {pinyin}, and here they mean {meaning}.'
+        : 'You already know this hanzi as {previousMeaning}. It is still pronounced {pinyin}, and here it means {meaning}.',
+      { pinyin: vocab.pinyin, previousMeaning, meaning },
+    );
+  }
+
+  return t(
+    uiLanguage,
+    isPlural
+      ? 'These hanzi are pronounced {pinyin}. Together, they mean {meaning}.'
+      : 'This hanzi is pronounced {pinyin}. Here, it means {meaning}.',
+    { pinyin: vocab.pinyin, meaning },
+  );
+}
+
 // ============================================================
 // AUDIO — single pooled AudioContext
 // ============================================================
@@ -946,7 +1004,7 @@ export default function HanziSamurai() {
   const [prepGrammarOpen, setPrepGrammarOpen] = useState(false); // collapsible preposition grammar in modal
   const [vtGrammarTip, setVtGrammarTip] = useState(false); // "What's an object?" grammar overlay
   const [expandedFamilies, setExpandedFamilies] = useState(new Set()); // expanded lexical family IDs in vocab detail modal
-  const [vocabConfusExpanded, setVocabConfusExpanded] = useState(false); // expanded confusables in vocab detail modal
+  const [vocabConfusExpanded, setVocabConfusExpanded] = useState(true); // expanded confusables in vocab detail modal
   // ── One-time onboarding UI flags ──
   const [showVocabTooltip, setShowVocabTooltip] = useState(() => !readScopedFlag(VOCAB_TIP_SEEN_STORAGE_KEY, false, {
     key: getGuestSaveKey(),
@@ -956,6 +1014,10 @@ export default function HanziSamurai() {
   const [howToPlayStep, setHowToPlayStep] = useState(null); // null=hidden, 0+=current slide index
   const gameStateRef = useRef('menu');
   const vocabLongPress = useRef({ timer: null, fired: false });
+
+  useEffect(() => {
+    if (vocabDetail?.id) setVocabConfusExpanded(true);
+  }, [vocabDetail?.id]);
 
   const applyLoadedSave = useCallback((data) => {
     if (!data?.srsMap) {
@@ -3118,7 +3180,7 @@ export default function HanziSamurai() {
                     const sibCard = srsMap[sib.id];
                     const sibMastery = getDisplayMastery(sibCard);
                     return (
-                      <div key={sib.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(false); setVocabDetailTab('use'); setVocabDetail(sib); }} className="bg-amber-900/20 border border-amber-700/15 rounded-lg px-2.5 md:px-3.5 py-1.5 md:py-2 cursor-pointer hover:bg-amber-900/30 active:scale-[0.98] transition-all">
+                      <div key={sib.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(true); setVocabDetailTab('use'); setVocabDetail(sib); }} className="bg-amber-900/20 border border-amber-700/15 rounded-lg px-2.5 md:px-3.5 py-1.5 md:py-2 cursor-pointer hover:bg-amber-900/30 active:scale-[0.98] transition-all">
                         <div className="flex items-center gap-2 md:gap-3">
                           <span className="text-white text-sm md:text-xl font-bold shrink-0" style={{ fontFamily: "'Noto Serif SC', serif" }}>{sib.hanzi}</span>
                           <div className="flex-1 min-w-0">
@@ -3155,7 +3217,7 @@ export default function HanziSamurai() {
                       const antCard = srsMap[ant.id];
                       const antMastery = getDisplayMastery(antCard);
                       return (
-                        <div key={ant.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(false); setVocabDetailTab('use'); setVocabDetail(ant); }} className="bg-rose-900/20 border border-rose-700/15 rounded-lg px-2.5 md:px-3.5 py-1.5 md:py-2 cursor-pointer hover:bg-rose-900/30 active:scale-[0.98] transition-all">
+                        <div key={ant.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(true); setVocabDetailTab('use'); setVocabDetail(ant); }} className="bg-rose-900/20 border border-rose-700/15 rounded-lg px-2.5 md:px-3.5 py-1.5 md:py-2 cursor-pointer hover:bg-rose-900/30 active:scale-[0.98] transition-all">
                           <div className="flex items-center gap-2 md:gap-3">
                             <span className="text-white text-sm md:text-xl font-bold shrink-0" style={{ fontFamily: "'Noto Serif SC', serif" }}>{ant.hanzi}</span>
                             <div className="flex-1 min-w-0">
@@ -3194,7 +3256,7 @@ export default function HanziSamurai() {
                       const numCard = srsMap[num.id];
                       const numMastery = getDisplayMastery(numCard);
                       return (
-                        <div key={num.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(false); setVocabDetailTab('use'); setVocabDetail(num); }} className="bg-indigo-900/20 border border-indigo-700/15 rounded-lg px-2 md:px-3 py-1 md:py-1.5 cursor-pointer hover:bg-indigo-900/30 active:scale-[0.98] transition-all text-center min-w-[40px] md:min-w-[52px]">
+                        <div key={num.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(true); setVocabDetailTab('use'); setVocabDetail(num); }} className="bg-indigo-900/20 border border-indigo-700/15 rounded-lg px-2 md:px-3 py-1 md:py-1.5 cursor-pointer hover:bg-indigo-900/30 active:scale-[0.98] transition-all text-center min-w-[40px] md:min-w-[52px]">
                           <div className="text-white text-sm md:text-xl font-bold" style={{ fontFamily: "'Noto Serif SC', serif" }}>{num.hanzi}</div>
                           <div className="text-indigo-400/60 text-[10px] md:text-xs">{getTranslation(num, uiLanguage)}</div>
                           <div className="flex gap-0.5 md:gap-1 justify-center mt-0.5">{[...Array(5)].map((_, s) => <div key={s} className={`w-1 h-1 md:w-1.5 md:h-1.5 rounded-full ${s < numMastery ? 'bg-indigo-500' : 'bg-stone-700'}`} />)}</div>
@@ -3238,7 +3300,7 @@ export default function HanziSamurai() {
                           const card = srsMap[v.id];
                           const mastery = getDisplayMastery(card);
                           return (
-                            <div key={v.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(false); setVocabDetailTab('use'); setVocabDetail(v); }} className="bg-teal-900/20 border border-teal-700/15 rounded-lg px-2 md:px-3 py-1 md:py-1.5 cursor-pointer hover:bg-teal-900/30 active:scale-[0.98] transition-all text-center min-w-[40px] md:min-w-[52px]">
+                            <div key={v.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(true); setVocabDetailTab('use'); setVocabDetail(v); }} className="bg-teal-900/20 border border-teal-700/15 rounded-lg px-2 md:px-3 py-1 md:py-1.5 cursor-pointer hover:bg-teal-900/30 active:scale-[0.98] transition-all text-center min-w-[40px] md:min-w-[52px]">
                               <div className="text-white text-sm md:text-xl font-bold" style={{ fontFamily: "'Noto Serif SC', serif" }}>{v.hanzi}</div>
                               <div className="text-teal-400/60 text-[10px] md:text-xs">{getTranslation(v, uiLanguage)}</div>
                               <div className="flex gap-0.5 md:gap-1 justify-center mt-0.5">{[...Array(5)].map((_, s) => <div key={s} className={`w-1 h-1 md:w-1.5 md:h-1.5 rounded-full ${s < mastery ? 'bg-teal-500' : 'bg-stone-700'}`} />)}</div>
@@ -3268,7 +3330,7 @@ export default function HanziSamurai() {
                       const sibCard = srsMap[sib.id];
                       const sibMastery = getDisplayMastery(sibCard);
                       return (
-                        <div key={sib.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(false); setVocabDetailTab('use'); setVocabDetail(sib); }} className="bg-stone-800/40 border border-stone-700/30 rounded-lg px-2.5 md:px-3.5 py-1.5 md:py-2 cursor-pointer hover:bg-stone-800/60 active:scale-[0.98] transition-all" style={sib.type && TYPE_STYLES[sib.type]?.accent ? { borderLeftWidth: '3px', borderLeftColor: TYPE_STYLES[sib.type].accent + '60' } : undefined}>
+                        <div key={sib.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(true); setVocabDetailTab('use'); setVocabDetail(sib); }} className="bg-stone-800/40 border border-stone-700/30 rounded-lg px-2.5 md:px-3.5 py-1.5 md:py-2 cursor-pointer hover:bg-stone-800/60 active:scale-[0.98] transition-all" style={sib.type && TYPE_STYLES[sib.type]?.accent ? { borderLeftWidth: '3px', borderLeftColor: TYPE_STYLES[sib.type].accent + '60' } : undefined}>
                           <div className="flex items-center gap-2 md:gap-3">
                             <div className="flex-1 min-w-0">
                               <div className="text-white text-xs md:text-base font-medium">{getTranslation(sib, uiLanguage)}</div>
@@ -3352,7 +3414,7 @@ export default function HanziSamurai() {
               {/* Back button — visible when navigated away from origin word */}
               {vocabDetailOrigin && vocabDetail && vocabDetailOrigin.id !== vocabDetail.id && (
                 <button
-                  onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(false); setVocabDetailTab('use'); setVocabDetail(vocabDetailOrigin); }}
+                  onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(true); setVocabDetailTab('use'); setVocabDetail(vocabDetailOrigin); }}
                   className="mb-2 px-3 md:px-4 py-1 md:py-1.5 text-xs md:text-sm text-stone-400 hover:text-stone-200 transition-colors flex items-center gap-1"
                 >
                   <span>‹</span> {t(uiLanguage, 'Back to {hanzi}', { hanzi: vocabDetailOrigin.hanzi })}
@@ -5878,26 +5940,11 @@ export default function HanziSamurai() {
 
     // ── HSK badge colors (matching vocab modal levelColors) ──
     const hskBadgeClass = { 1: 'bg-emerald-700 text-emerald-100', 2: 'bg-sky-700 text-sky-100', 3: 'bg-violet-700 text-violet-100' };
-    const showNewMeaningBadge = Boolean(primerPresentation?.isNewMeaning);
-
     // ── Front badge row (shared across modes) — solid pills for legibility ──
     const badgeBaseClass = 'inline-flex items-center justify-center min-h-[28px] md:min-h-[30px] px-3.5 md:px-4 py-1 rounded-full text-[11px] md:text-xs lg:text-sm font-semibold tracking-[0.14em] leading-none shadow-sm border';
-    const badgeSafeTopClass = 'pt-3 md:pt-4 lg:pt-5';
-    const newMeaningBadgeOnly = showNewMeaningBadge ? (
-      <div className="absolute top-3 md:top-4 lg:top-5 inset-x-0 flex justify-center pointer-events-none">
-        <span className={`${badgeBaseClass} bg-sky-950/80 text-sky-100 border-sky-300/30`}>
-          {t(uiLanguage, 'New Meaning')}
-        </span>
-      </div>
-    ) : null;
     const frontBadges = (
       <div className="w-full mb-5 md:mb-6 flex justify-center pointer-events-none">
         <div className="flex flex-wrap items-center justify-center gap-2.5 max-w-[280px] md:max-w-[360px]">
-          {showNewMeaningBadge && (
-            <span className={`${badgeBaseClass} bg-sky-950/80 text-sky-100 border-sky-300/30`}>
-              {t(uiLanguage, 'New Meaning')}
-            </span>
-          )}
           <span className={`${badgeBaseClass} ${hskBadgeClass[currentVocab?.hsk] || 'bg-stone-800 text-stone-300 border-stone-600/60'}`} style={{ fontFamily: "'Cinzel', serif" }}>
             {enrichment.hskLabel}
           </span>
@@ -6216,7 +6263,6 @@ export default function HanziSamurai() {
       const isProductionMode = effectiveStudyMode === 'production';
       frontContent = (
         <div className={flashcardFaceClass}>
-          {newMeaningBadgeOnly}
           <div className="w-full h-full flex flex-col items-center justify-center">
             <div className={readingHeroFrameClass}>
               <div className="w-full flex flex-col items-center">
@@ -6825,12 +6871,8 @@ export default function HanziSamurai() {
         {/* ====== MEANING PRIMER OVERLAY — calm introduction before the first scored encounter ====== */}
         {studyNewWordIntro && (() => {
           const nw = studyNewWordIntro;
-          const studiedMeaningCount = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
-          const nwSentences = EXAMPLE_SENTENCES[nw.id] || [];
-          const nwExample = nwSentences.length > 0
-            ? nwSentences.reduce((a, b) => a.zh.length <= b.zh.length ? a : b)
-            : null;
           const nwEnrichment = getCardEnrichment(nw);
+          const primerNarrative = getPrimerNarrative(nw, uiLanguage, srsMap);
           const primerMetaBadges = [
             {
               label: nwEnrichment.hskLabel,
@@ -6845,7 +6887,6 @@ export default function HanziSamurai() {
               borderColor: 'rgba(125,211,252,0.22)',
             }] : []),
           ];
-          const shouldShowPrimerExample = studiedMeaningCount >= 10 && Boolean(nwExample);
           return (
             <div
               className="absolute inset-0 z-40 flex items-center justify-center select-none cursor-pointer"
@@ -6872,11 +6913,10 @@ export default function HanziSamurai() {
               <div className="relative z-10 px-6 w-full flex justify-center">
                 <MeaningPrimer
                   vocab={nw}
-                  uiLanguage={uiLanguage}
                   variant="study"
                   badgeLabel={t(uiLanguage, 'New Meaning')}
                   metaBadges={primerMetaBadges}
-                  exampleSentence={shouldShowPrimerExample ? nwExample : null}
+                  narrative={primerNarrative}
                   onReplayAudio={() => speakChinese(nw.hanzi, nw.id)}
                   actions={(
                     <button
