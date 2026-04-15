@@ -1100,6 +1100,24 @@ export default function HanziSamurai() {
     flatVocabListRef.current = vocabularyViewModel?.flatVocabList || [];
   }, [vocabularyViewModel]);
 
+  const handleSubmitFeedback = useCallback(() => {
+    if (!feedbackText.trim() || feedbackText.length > 1000) return;
+    submitFeedback({
+      uid: user?.uid ?? null,
+      text: feedbackText.trim(),
+      appVersion: BUILD_HASH,
+      source: feedbackSource,
+      ...(feedbackCardCtx ? { card: feedbackCardCtx } : {}),
+      words: Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length,
+      hsk: hskLevels ? hskLevels.map((on, i) => on ? i + 1 : null).filter(Boolean).join('+') : 'auto',
+      platform: isMobile ? 'mobile' : 'desktop',
+      displayName: user?.displayName || (isGuest ? 'guest' : 'anon'),
+    }).then(() => setFeedbackSent(true)).catch((err) => {
+      console.error('Feedback submit failed:', err);
+      alert('Failed to send feedback. Please try again.');
+    });
+  }, [feedbackText, user?.uid, user?.displayName, feedbackSource, feedbackCardCtx, srsMap, hskLevels, isMobile, isGuest]);
+
   // Save error listener — show warning when localStorage is full
   useEffect(() => {
     const handler = () => {
@@ -2792,6 +2810,8 @@ export default function HanziSamurai() {
                         return (
                           <div
                             key={i}
+                            data-testid="vocab-tile"
+                            data-word-id={v.id}
                             onTouchStart={(e) => {
                               if (!studied) return;
                               vocabLongPress.current.fired = false;
@@ -3026,43 +3046,45 @@ export default function HanziSamurai() {
 
         {/* ===== VOCAB DETAIL MODAL ===== */}
         {vocabDetail && (() => {
-          const dv = vocabDetail;
-          const dvExamples = EXAMPLE_SENTENCES[dv.id] || [];
-          const dvMastery = getDisplayMastery(srsMap[dv.id]);
-          const dvLvl = dv.hsk ?? 1;
-          const dvC = levelColors[dvLvl] ?? levelColors[1];
-          // Swipe navigation: find current index in the flat ordered list
-          const dvIdx = flatVocabList.findIndex(v => v.id === dv.id);
-          const dvPrev = dvIdx > 0 ? flatVocabList[dvIdx - 1] : null;
-          const dvNext = dvIdx < flatVocabList.length - 1 ? flatVocabList[dvIdx + 1] : null;
-          const navSwipe = (target, dir) => {
-            swipeHintShown.current = true;
-            setSwipeAnim(dir === 'left' ? 'exit-left' : 'exit-right');
-            setTimeout(() => {
-              setBreakdownOpen(false);
-              setSepVerbExpanded(false);
-              setParticleGrammarOpen(false);
-              setPrepGrammarOpen(false);
-              setVocabDetailOrigin(target);
-              setVocabDetail(target);
-              setSwipeAnim(dir === 'left' ? 'enter-right' : 'enter-left');
-              setTimeout(() => setSwipeAnim('done'), 250);
-            }, 150);
-          };
+          try {
+            const dv = vocabDetail;
+            const dvExamples = EXAMPLE_SENTENCES[dv.id] || [];
+            const dvMastery = getDisplayMastery(srsMap[dv.id]);
+            const dvLvl = dv.hsk ?? 1;
+            const dvC = levelColors[dvLvl] ?? levelColors[1];
+            // Swipe navigation: find current index in the flat ordered list
+            const flatVocabList = flatVocabListRef.current || [];
+            const dvIdx = flatVocabList.findIndex(v => v.id === dv.id);
+            const dvPrev = dvIdx > 0 ? flatVocabList[dvIdx - 1] : null;
+            const dvNext = dvIdx < flatVocabList.length - 1 ? flatVocabList[dvIdx + 1] : null;
+            const navSwipe = (target, dir) => {
+              swipeHintShown.current = true;
+              setSwipeAnim(dir === 'left' ? 'exit-left' : 'exit-right');
+              setTimeout(() => {
+                setBreakdownOpen(false);
+                setSepVerbExpanded(false);
+                setParticleGrammarOpen(false);
+                setPrepGrammarOpen(false);
+                setVocabDetailOrigin(target);
+                setVocabDetail(target);
+                setSwipeAnim(dir === 'left' ? 'enter-right' : 'enter-left');
+                setTimeout(() => setSwipeAnim('done'), 250);
+              }, 150);
+            };
 
-          // Pick the right animation
-          // null = first open (fade in), 'done' = post-swipe (no animation)
-          const cardStyle = swipeAnim === 'exit-left'
-            ? { animation: 'swipeExitLeft 0.15s ease-in forwards' }
-            : swipeAnim === 'exit-right'
-            ? { animation: 'swipeExitRight 0.15s ease-in forwards' }
-            : swipeAnim === 'enter-left'
-            ? { animation: 'swipeEnterLeft 0.25s ease-out both' }
-            : swipeAnim === 'enter-right'
-            ? { animation: 'swipeEnterRight 0.25s ease-out both' }
-            : swipeAnim === 'done'
-            ? {}
-            : { animation: 'fadeInUp 0.2s ease-out' };
+            // Pick the right animation
+            // null = first open (fade in), 'done' = post-swipe (no animation)
+            const cardStyle = swipeAnim === 'exit-left'
+              ? { animation: 'swipeExitLeft 0.15s ease-in forwards' }
+              : swipeAnim === 'exit-right'
+              ? { animation: 'swipeExitRight 0.15s ease-in forwards' }
+              : swipeAnim === 'enter-left'
+              ? { animation: 'swipeEnterLeft 0.25s ease-out both' }
+              : swipeAnim === 'enter-right'
+              ? { animation: 'swipeEnterRight 0.25s ease-out both' }
+              : swipeAnim === 'done'
+              ? {}
+              : { animation: 'fadeInUp 0.2s ease-out' };
 
           {/* ===== OBJECT GRAMMAR OVERLAY (global) ===== */}
           {vtGrammarTip && (
@@ -3359,6 +3381,7 @@ export default function HanziSamurai() {
                 </button>
               )}
               <div
+                data-testid="vocab-detail-modal"
                 className={`bg-stone-950 border border-stone-700/50 rounded-2xl w-full shadow-2xl flex flex-col max-h-[92dvh]`}
                 style={cardStyle}
                 onTouchStart={(e) => { e.currentTarget._swipeX = e.touches[0].clientX; e.currentTarget._swipeY = e.touches[0].clientY; }}
@@ -3382,7 +3405,7 @@ export default function HanziSamurai() {
                     </div>
                     <button onClick={() => speakChinese(dv.hanzi, dv.id)} className="shrink-0 w-6 h-6 md:w-9 md:h-9 lg:w-11 lg:h-11 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-xs md:text-base lg:text-lg transition-colors"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-3 h-3 md:w-4 md:h-4 lg:w-5 lg:h-5"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg></button>
                     <button onClick={() => { setFeedbackSource('vocab'); setFeedbackCardCtx(`[${dv.id}] ${dv.hanzi} — ${getTranslation(dv, uiLanguage)}`); setFeedbackText(''); setFeedbackSent(false); setShowFeedback(true); }} className="shrink-0 w-6 h-6 md:w-9 md:h-9 lg:w-11 lg:h-11 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-[10px] md:text-sm lg:text-base transition-colors" title={t(uiLanguage, 'Report issue with this word')}>💬</button>
-                    <button onClick={() => { setSwipeAnim(null); setVocabDetail(null); setVocabDetailOrigin(null); }} className="shrink-0 text-stone-600 hover:text-stone-400 text-xs md:text-base lg:text-lg transition-colors">✕</button>
+                    <button data-testid="vocab-detail-close" onClick={() => { setSwipeAnim(null); setVocabDetail(null); setVocabDetailOrigin(null); }} className="shrink-0 text-stone-600 hover:text-stone-400 text-xs md:text-base lg:text-lg transition-colors">✕</button>
                   </div>
                   {/* Badges row */}
                   <div className="flex items-center gap-1.5 md:gap-2 mb-2.5 md:mb-3 flex-wrap">
@@ -3808,6 +3831,59 @@ export default function HanziSamurai() {
               </div>
             </div>
           );
+          } catch (error) {
+            console.error('[word modal] failed to render modal:', vocabDetail?.id, error);
+            return (
+              <div
+                data-testid="vocab-detail-fallback"
+                className="absolute inset-0 z-50 flex items-center justify-center"
+                style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(6px)', animation: 'fadeIn 0.15s ease-out' }}
+                onClick={(e) => {
+                  if (e.target === e.currentTarget) {
+                    setSwipeAnim(null);
+                    setVocabDetail(null);
+                    setVocabDetailOrigin(null);
+                  }
+                }}
+              >
+                <div
+                  className="w-[92%] max-w-sm md:max-w-lg rounded-2xl border px-5 py-5 md:px-6 md:py-6 shadow-2xl"
+                  style={{
+                    background: 'linear-gradient(180deg, rgba(38,24,15,0.98) 0%, rgba(19,13,8,0.98) 100%)',
+                    borderColor: 'rgba(212,168,82,0.22)',
+                  }}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-lg md:text-xl font-bold" style={{ color: '#f1cf7a', fontFamily: "'Cinzel', serif" }}>
+                        {t(uiLanguage, 'Word details')}
+                      </p>
+                      <p className="mt-2 text-sm md:text-base leading-relaxed" style={{ color: '#d0b993' }}>
+                        {t(uiLanguage, 'This word hit unexpected data, so the modal closed safely instead of crashing the app.')}
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => { setSwipeAnim(null); setVocabDetail(null); setVocabDetailOrigin(null); }}
+                      className="shrink-0 text-stone-500 hover:text-stone-300 transition-colors"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  <button
+                    onClick={() => { setSwipeAnim(null); setVocabDetail(null); setVocabDetailOrigin(null); }}
+                    className="mt-5 w-full rounded-xl px-4 py-3 text-sm font-bold transition-colors"
+                    style={{
+                      background: 'rgba(200,160,80,0.08)',
+                      border: '1px solid rgba(212,168,82,0.28)',
+                      color: '#f4ddb3',
+                    }}
+                  >
+                    {t(uiLanguage, 'Close')}
+                  </button>
+                </div>
+              </div>
+            );
+          }
         })()}
 
         {/* Feedback modal — rendered after vocab detail so it stacks on top */}
