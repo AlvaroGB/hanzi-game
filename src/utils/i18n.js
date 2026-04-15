@@ -432,6 +432,7 @@ const UI_STRINGS = {
     'Spot the Component': 'Encuentra el componente',
     'Session Plan': 'Plan de sesión',
     'Progress': 'Progreso',
+    'This word screen hit unexpected data and was closed safely instead of crashing the app.': 'La ficha de esta palabra encontró datos inesperados y se cerró de forma segura en vez de bloquear la app.',
     'Begin Session': 'Empezar sesión',
     'Continue': 'Continuar',
     'Tap or Press Space': 'Toca o pulsa espacio',
