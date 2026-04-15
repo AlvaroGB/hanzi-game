@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { computeSkillProfile } from '../utils/srs.js';
+import { computeSkillProfile, getDisplayMastery } from '../utils/srs.js';
+import { ALL_VOCAB } from '../constants/vocabData.js';
 import { t, getSkillLabel } from '../utils/i18n.js';
+import SlotCounter from './SlotCounter.jsx';
 
 // Set to true only in dev/staging — hides teacher/student links from public production
 const INSTITUTIONAL_ENABLED = true;
@@ -31,6 +33,7 @@ const DISPLAY_FONT = '"Cinzel", serif';
 const BODY = '#eadfc4';
 const MUTED = '#ceb992';
 const SOFT = '#b99d73';
+const HSK_1_TOTAL = ALL_VOCAB.filter((word) => word.hsk === 1).length;
 
 /* ── Radar geometry ───────────────────────────────────────── */
 const CENTER = 120;
@@ -106,6 +109,19 @@ export default function SkillRadarHome({
   };
 
   const profile  = useMemo(() => computeSkillProfile(srsMap), [srsMap]);
+  const unlockedMeaningCount = Number.isFinite(studiedWords)
+    ? studiedWords
+    : Object.values(srsMap || {}).filter((entry) => (entry?.lastSeen || 0) > 0).length;
+  const masteredMeaningCount = useMemo(() => (
+    Object.values(srsMap || {}).reduce((count, entry) => {
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry) || (entry.lastSeen || 0) <= 0) return count;
+      return count + (getDisplayMastery(entry) >= 4 ? 1 : 0);
+    }, 0)
+  ), [srsMap]);
+  const hsk1UnlockedCount = useMemo(() => (
+    ALL_VOCAB.reduce((count, word) => count + (word.hsk === 1 && (srsMap[word.id]?.lastSeen || 0) > 0 ? 1 : 0), 0)
+  ), [srsMap]);
+  const hsk1RemainingCount = Math.max(HSK_1_TOTAL - hsk1UnlockedCount, 0);
   const isMobileViewport = typeof window !== 'undefined' ? window.innerWidth < 640 : false;
   const radarLabelRadius = isMobileViewport ? LABEL_R + 2 : LABEL_R;
   const displayedProfile = useMemo(
@@ -208,6 +224,112 @@ export default function SkillRadarHome({
           </div>
         );
       })()}
+
+      {!isTeacherHome && unlockedMeaningCount > 0 && (
+        <div
+          style={{
+            width: 'min(100%, 560px)',
+            marginBottom: 'clamp(14px, 2vw, 26px)',
+            padding: '14px 16px',
+            borderRadius: 18,
+            background: 'linear-gradient(145deg, rgba(46,30,18,0.92) 0%, rgba(20,13,9,0.96) 100%)',
+            border: '1px solid rgba(200,160,80,0.18)',
+            boxShadow: '0 12px 32px rgba(0,0,0,0.18), inset 0 1px 0 rgba(255,227,170,0.04)',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 14,
+            }}
+          >
+            <div style={{ minWidth: 154 }}>
+              <div
+                style={{
+                  fontSize: '11px',
+                  color: 'rgba(220,190,130,0.72)',
+                  fontWeight: 700,
+                  letterSpacing: '0.08em',
+                  textTransform: 'uppercase',
+                  marginBottom: 6,
+                }}
+              >
+                {tt('Meanings unlocked')}
+              </div>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'baseline',
+                  gap: 8,
+                  color: '#f6dfaa',
+                  textShadow: '0 0 18px rgba(245,212,85,0.18)',
+                }}
+              >
+                <span style={{ fontFamily: DISPLAY_FONT, fontSize: 'clamp(26px, 4vw, 38px)', lineHeight: 1 }}>
+                  <SlotCounter target={unlockedMeaningCount} duration={1450} />
+                </span>
+              </div>
+            </div>
+
+            <p
+              style={{
+                flex: '1 1 240px',
+                margin: 0,
+                color: 'rgba(234,223,196,0.82)',
+                fontSize: 'clamp(12px, 1.05vw, 13px)',
+                lineHeight: 1.55,
+                fontWeight: 500,
+              }}
+            >
+              {tt('The radar tracks your balance inside these unlocked meanings, not your overall Chinese progress.')}
+            </p>
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: 8,
+              marginTop: 12,
+            }}
+          >
+            <div
+              style={{
+                borderRadius: 999,
+                padding: '7px 11px',
+                background: 'rgba(255,255,255,0.03)',
+                border: '1px solid rgba(200,160,80,0.12)',
+                color: '#d8c29f',
+                fontSize: '12px',
+                fontWeight: 600,
+              }}
+            >
+              {hsk1RemainingCount > 0
+                ? tt('{count} left to finish HSK 1', { count: hsk1RemainingCount })
+                : tt('HSK 1 complete')}
+            </div>
+
+            {masteredMeaningCount >= 20 && (
+              <div
+                style={{
+                  borderRadius: 999,
+                  padding: '7px 11px',
+                  background: 'rgba(96,165,250,0.08)',
+                  border: '1px solid rgba(96,165,250,0.18)',
+                  color: '#dbeafe',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                }}
+              >
+                {tt('Mastered')} · {masteredMeaningCount}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* ── Main body — flex-wrap gives free two-column at wide viewports ── */}
       {/* No JS breakpoint: row wraps to column automatically when viewport narrows */}
@@ -590,7 +712,7 @@ export default function SkillRadarHome({
                   </div>
                 ) : focusSkills.length === 2 && (
                   <div style={{ fontSize: 'clamp(12px, 1.1vw, 14px)', color: BODY, fontWeight: 500, marginTop: 6, fontFamily: UI_FONT, letterSpacing: '0.01em' }}>
-                    {tt("Today's Focus: {a} · {b}", { a: getSkillLabel(focusSkills[0], uiLanguage), b: getSkillLabel(focusSkills[1], uiLanguage) })}
+                    {tt('Session Focus: {a} · {b}', { a: getSkillLabel(focusSkills[0], uiLanguage), b: getSkillLabel(focusSkills[1], uiLanguage) })}
                   </div>
                 )}
               </>
