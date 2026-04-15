@@ -60,7 +60,7 @@ function dataPoints(profile) {
 /* ── Component ────────────────────────────────────────────── */
 export default function SkillRadarHome({
   srsMap, studiedWords, fontReady, streak, dailyProgress,
-  onSmartTrain, onSkillTrain, onBack, onBrowseVocab,
+  onSmartTrain, onSkillTrain, onBack, onBrowseVocab, onOpenProgress,
   noWords, goalMinutes = 10,
   userRole, onTeacherDashboard, onJoinClass,
   accessCapabilities = null,
@@ -106,6 +106,8 @@ export default function SkillRadarHome({
   };
 
   const profile  = useMemo(() => computeSkillProfile(srsMap), [srsMap]);
+  const isMobileViewport = typeof window !== 'undefined' ? window.innerWidth < 640 : false;
+  const radarLabelRadius = isMobileViewport ? LABEL_R + 2 : LABEL_R;
   const displayedProfile = useMemo(
     () => (isTeacherHome ? Object.fromEntries(SKILLS.map((skill) => [skill, 1])) : profile),
     [isTeacherHome, profile]
@@ -407,7 +409,7 @@ export default function SkillRadarHome({
               {/* ── Interactive skill labels ── */}
               {SKILLS.map((skill, i) => {
                 const angle    = (360 / 6) * i;
-                const { x, y } = polarToXY(angle, LABEL_R);
+                const { x, y } = polarToXY(angle, radarLabelRadius);
                 const val      = isTeacherHome ? 100 : locked ? 0 : Math.round((displayedProfile[skill] || 0) * 100);
                 const hov      = hoveredSkill === skill;
                 const color    = SKILL_COLORS[skill];
@@ -464,7 +466,7 @@ export default function SkillRadarHome({
                       textAnchor="middle" dominantBaseline="auto"
                       style={{
                         fontFamily: "'Noto Serif SC', serif",
-                        fontSize: hov ? 18 : 16,
+                        fontSize: isMobileViewport ? (hov ? 20 : 18) : (hov ? 18 : 16),
                         fill: color,
                         opacity: locked ? 0.35 : (hov ? 1 : isTeacherHome ? 0.92 : 0.78),
                         transition: 'opacity 0.15s',
@@ -477,7 +479,7 @@ export default function SkillRadarHome({
                       textAnchor="middle" dominantBaseline="auto"
                       style={{
                         fontFamily: UI_FONT,
-                        fontSize: 11,
+                        fontSize: isMobileViewport ? 12 : 11,
                         fill: hov ? '#fff2d2' : BODY,
                         opacity: locked ? 0.5 : isTeacherHome ? 0.92 : 1,
                         fontWeight: 700,
@@ -491,7 +493,7 @@ export default function SkillRadarHome({
                       textAnchor="middle" dominantBaseline="auto"
                       style={{
                         fontFamily: UI_FONT,
-                        fontSize: hov ? 12 : 11,
+                        fontSize: isMobileViewport ? (hov ? 12.5 : 11.5) : (hov ? 12 : 11),
                         fill: isTeacherHome ? (hov ? color : BODY) : locked ? SOFT : (hov ? color : MUTED),
                         fontVariantNumeric: 'tabular-nums',
                         fontWeight: 600,
@@ -588,7 +590,7 @@ export default function SkillRadarHome({
                   </div>
                 ) : focusSkills.length === 2 && (
                   <div style={{ fontSize: 'clamp(12px, 1.1vw, 14px)', color: BODY, fontWeight: 500, marginTop: 6, fontFamily: UI_FONT, letterSpacing: '0.01em' }}>
-                    {tt('Focus: {a} · {b}', { a: getSkillLabel(focusSkills[0], uiLanguage), b: getSkillLabel(focusSkills[1], uiLanguage) })}
+                    {tt("Today's Focus: {a} · {b}", { a: getSkillLabel(focusSkills[0], uiLanguage), b: getSkillLabel(focusSkills[1], uiLanguage) })}
                   </div>
                 )}
               </>
@@ -608,6 +610,40 @@ export default function SkillRadarHome({
             }}>
               {tt('or tap a skill on the chart to focus there')}
             </p>
+          )}
+
+          {onOpenProgress && (
+            <button
+              onClick={onOpenProgress}
+              style={{
+                width: '100%',
+                marginTop: 'clamp(8px, 1vw, 14px)',
+                padding: 'clamp(10px, 1.2vw, 16px) clamp(14px, 1.8vw, 22px)',
+                borderRadius: 10,
+                border: '1px solid rgba(200,140,40,0.2)',
+                background: 'rgba(255,255,255,0.03)',
+                color: BODY,
+                fontFamily: UI_FONT,
+                fontSize: 'clamp(13px, 1.2vw, 15px)',
+                letterSpacing: '0.03em',
+                cursor: 'pointer',
+                outline: 'none',
+                transition: 'background 0.18s, border-color 0.18s, color 0.18s',
+                fontWeight: 600,
+              }}
+              onPointerEnter={e => {
+                e.currentTarget.style.background = 'rgba(200,160,80,0.08)';
+                e.currentTarget.style.borderColor = 'rgba(200,140,40,0.34)';
+                e.currentTarget.style.color = 'rgba(245,220,160,0.96)';
+              }}
+              onPointerLeave={e => {
+                e.currentTarget.style.background = 'rgba(255,255,255,0.03)';
+                e.currentTarget.style.borderColor = 'rgba(200,140,40,0.2)';
+                e.currentTarget.style.color = BODY;
+              }}
+            >
+              {tt('Progress')}
+            </button>
           )}
 
           {noWords && !isTeacherHome && (

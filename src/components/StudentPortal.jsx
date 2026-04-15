@@ -1,6 +1,5 @@
 import React, { useState, useRef } from 'react';
 import { enrollByCode } from './JoinClass.jsx';
-import { setUserRole as setUserRoleInFirestore } from '../firebase.js';
 import { t } from '../utils/i18n.js';
 const UI_FONT = 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
 const DISPLAY_FONT = '"Cinzel", serif';
@@ -187,7 +186,6 @@ export default function StudentPortal({ user, onEnrolled, devUser = false, userR
           <button
             onClick={() => {
               onRoleChange?.(null);
-              if (user?.uid) setUserRoleInFirestore(user.uid, null, user.displayName || null).catch(() => {});
             }}
             style={{
               background: 'none', border: 'none',
@@ -200,12 +198,11 @@ export default function StudentPortal({ user, onEnrolled, devUser = false, userR
             onPointerLeave={e => { e.currentTarget.style.color = MUTED; }}
           >{`← ${tt('Exit Student Portal')}`}</button>
           <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-            <span style={{ fontSize: '7px', color: 'rgba(80,55,30,0.4)', letterSpacing: '0.1em' }}>DEBUG ROLE:</span>
+            <span style={{ fontSize: '7px', color: 'rgba(80,55,30,0.4)', letterSpacing: '0.1em' }}>TESTING ROLE:</span>
             {['teacher', 'student', null].map(role => (
               <button key={String(role)}
                 onClick={() => {
                   onRoleChange?.(role);
-                  if (user?.uid) setUserRoleInFirestore(user.uid, role, user.displayName || null).catch(() => {});
                 }}
                 style={{
                   fontSize: '7px', padding: '2px 6px', borderRadius: 4, cursor: 'pointer',

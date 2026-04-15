@@ -24,7 +24,7 @@ import {
   writeScopedStorageItem,
 } from '../utils/saveLoad.js';
 import { getStreak, getDailyProgress } from '../utils/streak.js';
-import { getUserRole, setUserRole } from '../firebase.js';
+import { getUserRole } from '../firebase.js';
 import AudioSystem from '../systems/AudioSystem.js';
 import SkillRadarHome from './SkillRadarHome.jsx';
 import TeacherDashboard from './TeacherDashboard.jsx';
@@ -62,6 +62,38 @@ const SMART_TRAINING_PENDING_KEY = 'hanzi_pending_smart_training';
 const SMART_TRAINING_COMPLETED_EVENT = 'smart-training-completed';
 const SEEN_INTRO_STORAGE_KEY = 'hanzi_seen_intro';
 const ONBOARDED_STORAGE_KEY = 'hanzi_onboarded';
+
+function SettingsInfoButton({ content, label = 'Info' }) {
+  return (
+    <div className="relative group shrink-0">
+      <button
+        type="button"
+        aria-label={label}
+        title={content}
+        className="flex items-center justify-center w-[18px] h-[18px] rounded-full text-[10px] font-bold"
+        style={{
+          background: 'rgba(212,196,160,0.08)',
+          color: '#d9c4a1',
+          border: '1px solid rgba(212,196,160,0.12)',
+        }}
+      >
+        i
+      </button>
+      <div
+        className="pointer-events-none absolute left-1/2 top-[calc(100%+8px)] z-10 w-56 -translate-x-1/2 rounded-lg px-3 py-2 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
+        style={{
+          background: '#120d09',
+          border: '1px solid rgba(212,196,160,0.16)',
+          boxShadow: '0 10px 28px rgba(0,0,0,0.35)',
+        }}
+      >
+        <p style={{ color: '#d6c2a0', fontFamily: UI_FONT, fontSize: '11px', lineHeight: 1.5, margin: 0 }}>
+          {content}
+        </p>
+      </div>
+    </div>
+  );
+}
 
 export default function MainMenu({
   srsMap, hskLevels,
@@ -207,6 +239,55 @@ export default function MainMenu({
     () => getSupportedGrantSourcesForTier(adminAccessTier),
     [adminAccessTier]
   );
+  const settingsHeadingStyle = {
+    color: '#f0e6d3',
+    fontFamily: UI_FONT,
+    fontSize: '15px',
+    fontWeight: 700,
+    letterSpacing: '0.01em',
+  };
+  const settingsSectionTitleStyle = {
+    color: '#d9c4a1',
+    fontFamily: UI_FONT,
+    fontSize: '12px',
+    fontWeight: 700,
+    letterSpacing: '0.08em',
+    textTransform: 'uppercase',
+  };
+  const settingsBodyStyle = {
+    color: '#b49d7d',
+    fontFamily: UI_FONT,
+    fontSize: '12px',
+    lineHeight: 1.55,
+    margin: 0,
+  };
+  const settingsLabelStyle = {
+    color: '#eadfc4',
+    fontFamily: UI_FONT,
+    fontSize: '12px',
+    fontWeight: 600,
+  };
+  const settingsMetaStyle = {
+    color: '#7f6b50',
+    fontFamily: UI_FONT,
+    fontSize: '11px',
+    lineHeight: 1.5,
+    margin: 0,
+  };
+  const settingsInfo = {
+    audio: tt('Control how the app sounds and how it uses the screen on this device.'),
+    music: tt('Background music volume. Lower this if you want a calmer study session.'),
+    soundEffects: tt('Short feedback sounds for taps, streaks, and study actions.'),
+    voice: tt('Spoken Chinese audio volume for listening and pronunciation drills.'),
+    fullscreen: tt('Enter or leave fullscreen for a more immersive mobile study view.'),
+    dailyGoal: tt('Sets your daily study target in minutes. This helps pace reminders and progress.'),
+    appLanguage: tt('Changes the app interface language. It does not change the Chinese content you study.'),
+    internal: tt('Admin-only tools for local testing and internal copy editing. Hidden during normal learning.'),
+    targetLevel: tt('Sets the highest HSK level included in your study pool. Choosing HSK 2 keeps HSK 1 and 2 active.'),
+    subscription: tt('Shows your current learner plan and opens checkout or billing tools when needed.'),
+    account: tt('Shows who is signed in and what learner view you are currently seeing on this device.'),
+    reset: tt('Erases this learner save on this device and starts again from the beginning.'),
+  };
 
   const resetAccessAdmin = () => {
     setAdminLookupEmail('');
@@ -757,10 +838,6 @@ export default function MainMenu({
           <button key={String(role)}
             onClick={() => {
               onRoleChange?.(role);
-              if (user?.uid) {
-                setUserRole(user.uid, role, user.displayName || null)
-                  .catch(err => console.error('[debug role] Firestore write failed:', err));
-              }
             }}
             style={{
               fontSize: '11px', padding: '4px 9px', borderRadius: 6, cursor: 'pointer',
@@ -815,11 +892,6 @@ export default function MainMenu({
         ].map(({ label, active, extra }) => (
           <button key={label}
             onClick={() => {
-              if (user?.uid) {
-                setUserRole(user.uid, userRole ?? null, user.displayName || null, extra)
-                  .catch(err => console.error('[debug access] Firestore write failed:', err));
-                return;
-              }
               const nextPlan = extra.accessTier === ACCESS_TIERS.FREE
                 ? ACCESS_PLANS.FREE
                 : extra.grantSource === ACCESS_GRANT_SOURCES.GIFT
@@ -1035,6 +1107,7 @@ export default function MainMenu({
           })}
           noWords={studiedWords < 1}
           onBrowseVocab={menuAction(() => setGameState('vocabulary'))}
+          onOpenProgress={menuAction(() => setGameState('record'))}
           onOpenPricing={openPricing}
           onSupportDeveloper={() => setShowExternalLinkConfirm(true)}
           goalMinutes={dailyGoalMinutes}
@@ -1507,47 +1580,62 @@ export default function MainMenu({
       {/* Settings modal */}
       {showSettings && (
         <div className="absolute inset-0 flex items-center justify-center z-50" style={{ background: 'rgba(20,12,8,0.75)', backdropFilter: 'blur(4px)' }} onClick={() => setShowSettings(false)}>
-          <div className="rounded-xl p-4 lg:p-5 w-72 lg:w-96 max-w-[90vw] max-h-[85dvh] overflow-y-auto" style={{ background: 'linear-gradient(160deg, #2a1c14 0%, #1e140e 100%)', border: '1px solid #4a3a2a', boxShadow: '0 8px 32px rgba(0,0,0,0.5), inset 0 1px 0 rgba(200,160,80,0.08)' }} onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm lg:text-base font-bold tracking-wide" style={{ color: '#c8a050', fontFamily: 'Cinzel, serif' }}>{tt('Settings')}</h3>
+          <div className="rounded-xl p-4 lg:p-5 w-[22rem] lg:w-[28rem] max-w-[92vw] max-h-[88dvh] overflow-y-auto" style={{ background: 'linear-gradient(160deg, #2a1c14 0%, #1e140e 100%)', border: '1px solid #4a3a2a', boxShadow: '0 8px 32px rgba(0,0,0,0.5), inset 0 1px 0 rgba(200,160,80,0.08)' }} onClick={e => e.stopPropagation()}>
+            <div className="flex items-start justify-between gap-4 mb-3">
+              <div>
+                <h3 className="mt-0 mb-0" style={settingsHeadingStyle}>{tt('Settings')}</h3>
+                <p className="mt-1" style={settingsBodyStyle}>{tt('Tune your study session, app behavior, and account controls.')}</p>
+              </div>
               <button onClick={() => setShowSettings(false)} className="text-sm lg:text-base" style={{ color: '#7a6a52', padding: 0, background: 'none', border: 'none' }}>✕</button>
             </div>
 
             {/* Volume — separate Music and Sound controls */}
             <div className="mb-3 lg:mb-4 space-y-2 lg:space-y-2.5">
               <div className="flex items-center justify-between mb-1">
-                <label className="text-[10px] lg:text-xs font-bold" style={{ color: '#9a8a6a' }}>Audio</label>
+                <div className="flex items-center gap-2">
+                  <label style={settingsSectionTitleStyle}>{tt('Audio')}</label>
+                  <SettingsInfoButton content={settingsInfo.audio} label={tt('Audio')} />
+                </div>
                 <button
                   onClick={() => { AudioSystem.init(); setMusicMuted(m => !m); }}
                   className="text-sm lg:text-base" style={{ background: 'none', border: 'none', padding: 0, lineHeight: 1 }}
                 >{musicMuted ? '🔇' : '🔊'}</button>
               </div>
               <div className="flex items-center gap-2 lg:gap-3">
-                <span className="text-[10px] lg:text-xs w-11 lg:w-14 shrink-0" style={{ color: '#d4c4a0' }}>{tt('Music')}</span>
+                <div className="w-16 lg:w-20 shrink-0 flex items-center gap-1.5">
+                  <span style={settingsLabelStyle}>{tt('Music')}</span>
+                  <SettingsInfoButton content={settingsInfo.music} label={tt('Music')} />
+                </div>
                 <input
                   type="range" min="0" max="100" value={Math.round(musicVolume * 100)}
                   onChange={e => { AudioSystem.init(); setMusicVolume(e.target.value / 100); }}
                   className="flex-1 h-1.5 lg:h-2 cursor-pointer" style={{ accentColor: '#c8a050' }}
                 />
-                <span className="text-[10px] lg:text-xs w-7 lg:w-9 text-right tabular-nums" style={{ color: '#7a6a52' }}>{Math.round(musicVolume * 100)}%</span>
+                <span className="w-7 lg:w-9 text-right tabular-nums" style={settingsMetaStyle}>{Math.round(musicVolume * 100)}%</span>
               </div>
               <div className="flex items-center gap-2 lg:gap-3">
-                <span className="text-[10px] lg:text-xs w-11 lg:w-14 shrink-0" style={{ color: '#d4c4a0' }}>{tt('Sound Effects')}</span>
+                <div className="w-16 lg:w-20 shrink-0 flex items-center gap-1.5">
+                  <span style={settingsLabelStyle}>{tt('Sound Effects')}</span>
+                  <SettingsInfoButton content={settingsInfo.soundEffects} label={tt('Sound Effects')} />
+                </div>
                 <input
                   type="range" min="0" max="100" value={Math.round(sfxVolume * 100)}
                   onChange={e => { AudioSystem.init(); setSfxVolume(e.target.value / 100); }}
                   className="flex-1 h-1.5 lg:h-2 cursor-pointer" style={{ accentColor: '#c8a050' }}
                 />
-                <span className="text-[10px] lg:text-xs w-7 lg:w-9 text-right tabular-nums" style={{ color: '#7a6a52' }}>{Math.round(sfxVolume * 100)}%</span>
+                <span className="w-7 lg:w-9 text-right tabular-nums" style={settingsMetaStyle}>{Math.round(sfxVolume * 100)}%</span>
               </div>
               <div className="flex items-center gap-2 lg:gap-3">
-                <span className="text-[10px] lg:text-xs w-11 lg:w-14 shrink-0" style={{ color: '#d4c4a0' }}>{tt('Voice')}</span>
+                <div className="w-16 lg:w-20 shrink-0 flex items-center gap-1.5">
+                  <span style={settingsLabelStyle}>{tt('Voice')}</span>
+                  <SettingsInfoButton content={settingsInfo.voice} label={tt('Voice')} />
+                </div>
                 <input
                   type="range" min="0" max="100" value={Math.round(voiceVolume * 100)}
                   onChange={e => setVoiceVolume(e.target.value / 100)}
                   className="flex-1 h-1.5 lg:h-2 cursor-pointer" style={{ accentColor: '#c8a050' }}
                 />
-                <span className="text-[10px] lg:text-xs w-7 lg:w-9 text-right tabular-nums" style={{ color: '#7a6a52' }}>{Math.round(voiceVolume * 100)}%</span>
+                <span className="w-7 lg:w-9 text-right tabular-nums" style={settingsMetaStyle}>{Math.round(voiceVolume * 100)}%</span>
               </div>
             </div>
 
@@ -1555,7 +1643,10 @@ export default function MainMenu({
             <div className="space-y-2 lg:space-y-2.5">
               {/* Fullscreen */}
               <div className="flex items-center justify-between">
-                <span className="text-xs lg:text-sm" style={{ color: '#d4c4a0' }}>{tt('Fullscreen')}</span>
+                <div className="flex items-center gap-1.5">
+                  <span style={settingsLabelStyle}>{tt('Fullscreen')}</span>
+                  <SettingsInfoButton content={settingsInfo.fullscreen} label={tt('Fullscreen')} />
+                </div>
                 <button
                   onClick={() => {
                     const el = document.documentElement;
@@ -1575,16 +1666,19 @@ export default function MainMenu({
 
             {/* Daily Goal */}
             <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
-              <label className="text-[10px] lg:text-xs font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>{tt('Daily Goal')}</label>
+              <div className="flex items-center gap-2 mb-2">
+                <label style={settingsLabelStyle}>{tt('Daily Goal')}</label>
+                <SettingsInfoButton content={settingsInfo.dailyGoal} label={tt('Daily Goal')} />
+              </div>
               <div className="flex items-center gap-1.5">
                 {[5, 10, 15, 20].map(mins => (
                   <button
                     key={mins}
                     onClick={() => setDailyGoalMinutes(mins)}
-                    className="flex-1 py-1.5 lg:py-2 rounded text-[11px] lg:text-xs font-bold transition-all"
+                    className="flex-1 py-2 rounded text-xs font-bold transition-all"
                     style={{
                       background: dailyGoalMinutes === mins ? '#2d4a5a' : '#1a120c',
-                      color: dailyGoalMinutes === mins ? '#e0f0ff' : '#5a4a3a',
+                      color: dailyGoalMinutes === mins ? '#e0f0ff' : '#b8a486',
                       border: `1px solid ${dailyGoalMinutes === mins ? '#4a7a8a' : '#2a1a12'}`,
                       padding: 0,
                     }}
@@ -1595,16 +1689,19 @@ export default function MainMenu({
 
             {/* App Language */}
             <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
-              <label className="text-[10px] lg:text-xs font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>{tt('App Language')}</label>
+              <div className="flex items-center gap-2 mb-2">
+                <label style={settingsLabelStyle}>{tt('App Language')}</label>
+                <SettingsInfoButton content={settingsInfo.appLanguage} label={tt('App Language')} />
+              </div>
               <div className="flex items-center gap-1.5">
                 {UI_LANGUAGE_OPTIONS.map(({ code, label }) => (
                   <button
                     key={code}
                     onClick={() => setUiLanguage(code)}
-                    className="flex-1 py-1.5 lg:py-2 rounded text-[11px] lg:text-xs font-bold transition-all"
+                    className="flex-1 py-2 rounded text-xs font-bold transition-all"
                     style={{
                       background: uiLanguage === code ? '#2d4a5a' : '#1a120c',
-                      color: uiLanguage === code ? '#e0f0ff' : '#5a4a3a',
+                      color: uiLanguage === code ? '#e0f0ff' : '#b8a486',
                       border: `1px solid ${uiLanguage === code ? '#4a7a8a' : '#2a1a12'}`,
                       padding: '6px 0',
                     }}
@@ -1615,15 +1712,18 @@ export default function MainMenu({
 
             {canEditCopy && (
               <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
-                <label className="text-[10px] lg:text-xs font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>Internal</label>
+                <div className="flex items-center gap-2 mb-2">
+                  <label style={settingsSectionTitleStyle}>{tt('Internal Tools')}</label>
+                  <SettingsInfoButton content={settingsInfo.internal} label={tt('Internal Tools')} />
+                </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   <button
                     onClick={() => setShowTranslationEditor(true)}
                     className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold transition-all"
                     style={{ background: '#17100b', color: '#f0e6d3', border: '1px solid rgba(212,196,160,0.14)' }}
                   >
-                    <span>Text Editor</span>
-                    <span style={{ color: 'rgba(212,196,160,0.45)', fontSize: '10px', letterSpacing: '0.1em', textTransform: 'uppercase' }}>Local only</span>
+                    <span>{tt('Text Editor')}</span>
+                    <span style={{ color: 'rgba(212,196,160,0.45)', fontSize: '10px', letterSpacing: '0.1em', textTransform: 'uppercase' }}>{tt('Local only')}</span>
                   </button>
                   <button
                     onClick={() => {
@@ -1648,8 +1748,11 @@ export default function MainMenu({
 
             {/* HSK Vocabulary Levels — cumulative: selecting N enables 1..N */}
             <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
-              <label className="text-[10px] lg:text-xs font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>{tt('Target Level')}</label>
-              <div className="flex items-center gap-1.5 mb-1.5">
+              <div className="flex items-center gap-2 mb-2">
+                <label style={settingsLabelStyle}>{tt('Target Level')}</label>
+                <SettingsInfoButton content={settingsInfo.targetLevel} label={tt('Target Level')} />
+              </div>
+              <div className="flex flex-col gap-2">
                 {[1, 2, 3].map(level => {
                   const isAuto = !hskLevels;
                   const currentMax = isAuto ? 3 : (hskLevels[2] ? 3 : hskLevels[1] ? 2 : 1);
@@ -1663,15 +1766,39 @@ export default function MainMenu({
                         setHskLevels(next);
                         saveGame(srsMap, undefined, next);
                       }}
-                      className="flex-1 py-1.5 lg:py-2 rounded text-[11px] lg:text-xs font-bold transition-all"
+                      title={`${settingsInfo.targetLevel} ${tt(level === 1 ? 'HSK 1 vocabulary only' : level === 2 ? 'HSK 1 and 2 vocabulary' : 'HSK 1, 2, and 3 vocabulary')}.`}
+                      className="w-full rounded-xl px-3 py-2.5 transition-all text-left"
                       style={{
-                        background: isOn ? (level === 1 ? '#2d5a1e' : level === 2 ? '#1e4a5a' : '#5a1e4a') : '#1a120c',
-                        color: isOn ? '#e0f0d0' : '#5a4a3a',
-                        border: `1px solid ${isTarget ? '#f0e6d0' : isOn ? (level === 1 ? '#4a8a2e' : level === 2 ? '#2e6a8a' : '#8a2e6a') : '#2a1a12'}`,
-                        padding: 0,
+                        background: isOn ? 'linear-gradient(180deg, rgba(31,47,40,0.9) 0%, rgba(20,28,24,0.95) 100%)' : '#17100b',
+                        color: '#f0e6d3',
+                        border: `1px solid ${isTarget ? '#f0e6d0' : isOn ? 'rgba(124,174,141,0.38)' : 'rgba(212,196,160,0.10)'}`,
+                        boxShadow: isTarget ? '0 0 0 1px rgba(240,230,208,0.14)' : 'none',
                       }}
                     >
-                      HSK {level}
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <span
+                            aria-hidden="true"
+                            className="flex items-center justify-center w-5 h-5 rounded-md text-[12px] font-bold"
+                            style={{
+                              background: isOn ? '#7cae8d' : 'transparent',
+                              color: isOn ? '#102017' : 'transparent',
+                              border: `1px solid ${isOn ? '#9fd1af' : 'rgba(212,196,160,0.22)'}`,
+                            }}
+                          >
+                            {isOn ? '✓' : ' '}
+                          </span>
+                          <span>
+                            <span className="block" style={{ ...settingsLabelStyle, color: '#f0e6d3' }}>HSK {level}</span>
+                            <span className="block mt-0.5" style={settingsMetaStyle}>
+                              {tt(level === 1 ? 'HSK 1 vocabulary only' : level === 2 ? 'HSK 1 and 2 vocabulary' : 'HSK 1, 2, and 3 vocabulary')}
+                            </span>
+                          </span>
+                        </div>
+                        <span className="text-right" style={{ ...settingsMetaStyle, color: isTarget ? '#f0e6d0' : isOn ? '#b8d2bf' : '#7f6b50' }}>
+                          {tt(isAuto ? 'Auto' : isTarget ? 'Current limit' : isOn ? 'Included' : 'Off')}
+                        </span>
+                      </div>
                     </button>
                   );
                 })}
@@ -1679,14 +1806,14 @@ export default function MainMenu({
               {hskLevels && (
                 <button
                   onClick={() => { setHskLevels(null); saveGame(srsMap, undefined, null); }}
-                  className="text-[9px] w-full text-center"
-                  style={{ color: '#7a6a52', padding: '2px 0', background: 'none', border: 'none' }}
+                  className="w-full text-center mt-2"
+                  style={{ ...settingsMetaStyle, color: '#bda98a', padding: '2px 0', background: 'none', border: 'none' }}
                 >
                   Reset to auto-progression
                 </button>
               )}
               {!hskLevels && (
-                <p className="text-[9px] text-center" style={{ color: '#5a4a3a' }}>
+                <p className="text-center mt-2" style={settingsMetaStyle}>
                   All HSK levels enabled
                 </p>
               )}
@@ -1694,14 +1821,17 @@ export default function MainMenu({
 
             {/* Account */}
             <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
-              <label className="text-[10px] lg:text-xs font-bold block mb-1" style={{ color: '#9a8a6a' }}>Subscription</label>
+              <div className="flex items-center gap-2 mb-2">
+                <label style={settingsSectionTitleStyle}>{tt('Subscription')}</label>
+                <SettingsInfoButton content={settingsInfo.subscription} label={tt('Subscription')} />
+              </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="text-xs" style={{ color: '#d4c4a0' }}>{effectiveAccessLabel || 'Free'}</div>
+                    <div style={settingsLabelStyle}>{effectiveAccessLabel || tt('Free')}</div>
                     {!effectiveAccessCapabilities.hasPaidAccess && (
-                      <div className="text-[10px]" style={{ color: '#7a6a52', marginTop: 3 }}>
-                        Free includes 1 Smart Session per day. Radar free practice stays locked.
+                      <div className="mt-1" style={settingsMetaStyle}>
+                        {tt('Free includes 1 Smart Training session per day. Radar free practice stays locked.')}
                       </div>
                     )}
                   </div>
@@ -1735,7 +1865,10 @@ export default function MainMenu({
             </div>
 
             <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
-              <label className="text-[10px] lg:text-xs font-bold block mb-1" style={{ color: '#9a8a6a' }}>Account</label>
+              <div className="flex items-center gap-2 mb-2">
+                <label style={settingsSectionTitleStyle}>{tt('Account')}</label>
+                <SettingsInfoButton content={settingsInfo.account} label={tt('Account')} />
+              </div>
               {user ? (
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -1760,7 +1893,10 @@ export default function MainMenu({
             {/* New Game — opens a centered modal popup */}
             {savedGame && (
               <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
-                <label className="text-[10px] lg:text-xs font-bold block mb-1" style={{ color: '#9a8a6a' }}>Reset Progress</label>
+                <div className="flex items-center gap-2 mb-2">
+                  <label style={settingsSectionTitleStyle}>{tt('Reset Progress')}</label>
+                  <SettingsInfoButton content={settingsInfo.reset} label={tt('Reset Progress')} />
+                </div>
                 <button
                   onClick={() => { setShowNewGameConfirm(true); setEraseConfirmText(''); }}
                   className="text-[10px] lg:text-xs"
