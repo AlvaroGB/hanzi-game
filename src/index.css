@@ -21,6 +21,13 @@
   --sai-left: env(safe-area-inset-left, 0px);
 }
 
+html {
+  width: 100%;
+  height: 100%;
+  background-color: #000;
+  overscroll-behavior: none;
+}
+
 a {
   font-weight: 500;
   color: #646cff;
@@ -33,6 +40,7 @@ a:hover {
 body {
   margin: 0;
   min-width: 320px;
+  min-height: 100dvh;
   height: 100dvh;
   overflow: hidden;
   /* Black fallback — eliminates dark-grey (#242424) bleed-through gaps on mobile */
@@ -46,8 +54,16 @@ body {
 
 #root {
   width: 100%;
+  min-height: 100%;
   height: 100%;
   background-color: #000;
+}
+
+html.pwa-standalone,
+body.pwa-standalone {
+  width: 100%;
+  min-height: 100dvh;
+  height: 100dvh;
 }
 
 button {

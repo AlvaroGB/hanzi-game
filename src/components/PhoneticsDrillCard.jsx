@@ -28,9 +28,15 @@ function getPhoneticsPairLabel(card, uiLanguage = 'en') {
 export function getPhoneticsHeaderLines(card, uiLanguage = 'en') {
   if (!card) return [];
   const pairLabel = getPhoneticsPairLabel(card, uiLanguage);
-  if ((card.type === 'soundConfusion' || card.type === 'toneDiscrim') && pairLabel) {
+  if (card.type === 'soundConfusion' && pairLabel) {
     return [
       t(uiLanguage, 'Learn to distinguish between {pair}.', { pair: pairLabel }),
+      t(uiLanguage, 'Which word did you hear?'),
+    ];
+  }
+  if (card.type === 'toneDiscrim') {
+    return [
+      t(uiLanguage, 'Distinguish the following words.'),
       t(uiLanguage, 'Which word did you hear?'),
     ];
   }
