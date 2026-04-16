@@ -38,7 +38,9 @@ Sentence recordings live under `manifest.json` in `sentences`, keyed by their Ch
 
 ## Notes
 
-- `audio:repair` regenerates missing/bad files and normalizes repaired outputs with `ffmpeg`.
+- `audio:repair` regenerates missing/bad files and normalizes repaired outputs with the shared speech post-process.
+- `audio:reprocess` re-runs the shared post-process across all bundled word and sentence recordings.
+- The bundled speech quality bar is: crisp voice, no audible background noise, preserved consonant onsets, and soft in/out boundaries with short fades.
 - Gameplay never falls back to browser speech. Missing recordings warn instead of synthesizing audio.
 - Sentence generation is supported through `generate-audio.mjs --sentences-only`, and repairs are handled by `audio:repair`.
 - The sentence loader resolves examples by `word.id`, so sentence manifests stay aligned with the vocab source data.
