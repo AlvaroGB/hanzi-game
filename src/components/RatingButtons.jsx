@@ -1,7 +1,37 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 
 // Props: options (array of {value, label, color, bg, border}), onRate (fn), visible (bool), className
 export default function RatingButtons({ options, onRate, visible = true, className = '' }) {
+  useEffect(() => {
+    if (!visible) return undefined;
+
+    const handleKeyDown = (event) => {
+      const target = event.target;
+      const tagName = target?.tagName?.toLowerCase();
+      if (
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        target?.isContentEditable ||
+        tagName === 'input' ||
+        tagName === 'textarea' ||
+        tagName === 'select' ||
+        tagName === 'button'
+      ) {
+        return;
+      }
+
+      const shortcutIndex = ['1', '2', '3', '4'].indexOf(event.key);
+      if (shortcutIndex === -1 || shortcutIndex >= options.length) return;
+
+      event.preventDefault();
+      onRate(options[shortcutIndex].value);
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onRate, options, visible]);
+
   return (
     <div className={`grid grid-cols-4 gap-2 md:gap-3 transition-all duration-200 ${visible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'} ${className}`}>
       {options.map(opt => (

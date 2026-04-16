@@ -111,13 +111,27 @@ const NIGHT_AMBIENT = [{ track: 'wind', gain: 0.06 }, { track: 'night', gain: 0.
 // CHINESE SPEECH — Pre-generated MP3 playback only
 // ============================================================
 let _audioManifest = null;
+let _audioManifestPromise = null;
 const _audioCache = new Map();
 const AUDIO_CACHE_MAX = 50;
 const AUDIO_BASE = '/audio/';
 let _currentAudio = null;
 let _currentUtterance = null;
 let _speechVolScale = 1.0;
+let _playbackRequestSeq = 0;
 const _missingRecordingWarnings = new Set();
+
+const stopCurrentRecordedAudio = ({ resetCurrentTime = true } = {}) => {
+  if (!_currentAudio) return;
+  const audio = _currentAudio;
+  _currentAudio = null;
+  try { audio.pause(); } catch (_) {}
+  if (resetCurrentTime) {
+    try { audio.currentTime = 0; } catch (_) {}
+  }
+  try { audio.onended = null; } catch (_) {}
+  try { audio.onerror = null; } catch (_) {}
+};
 
 // ── Web Audio fade-out (removes click/pop at end of recorded MP3s) ──
 const _gainNodes = new Map(); // audioPath → GainNode
@@ -169,11 +183,64 @@ const _setupFadeOut = (audioEl, audioPath) => {
 };
 
 const loadAudioManifest = async () => {
-  try {
-    const resp = await fetch('/audio/manifest.json');
-    if (resp.ok) _audioManifest = await resp.json();
-  } catch (_) { /* manifest not available */ }
+  if (_audioManifest) return _audioManifest;
+  if (_audioManifestPromise) return _audioManifestPromise;
+  _audioManifestPromise = (async () => {
+    try {
+      const resp = await fetch('/audio/manifest.json');
+      if (resp.ok) _audioManifest = await resp.json();
+    } catch (_) { /* manifest not available */ }
+    return _audioManifest;
+  })().finally(() => {
+    _audioManifestPromise = null;
+  });
+  return _audioManifestPromise;
 };
+
+const nextPlaybackRequestId = () => {
+  _playbackRequestSeq += 1;
+  return _playbackRequestSeq;
+};
+
+const isLatestPlaybackRequest = (requestId) => requestId === _playbackRequestSeq;
+
+const ensureAudioManifestLoaded = async () => {
+  if (_audioManifest) return _audioManifest;
+  return loadAudioManifest();
+};
+
+const scheduleSpeechPlayback = async (requestId, playFn) => {
+  await ensureAudioManifestLoaded();
+  if (!isLatestPlaybackRequest(requestId)) return null;
+  return playFn();
+};
+
+const dispatchAudioPlaybackFailure = (reason, category, text, vocabId = null) => {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent('audio-playback-failed', {
+    detail: { reason, category, text, vocabId: vocabId || null },
+  }));
+};
+
+const handleMissingRecordedWord = (text, vocabId, options = {}) => {
+  const fallback = speakWithWebSpeech(text, options);
+  warnMissingRecording('words', text, vocabId);
+  if (fallback) return fallback;
+  dispatchAudioPlaybackFailure('no_recording_or_tts', 'words', text, vocabId);
+  return null;
+};
+
+const handleMissingRecordedSentence = (text) => {
+  warnMissingRecording('sentences', text, null);
+  dispatchAudioPlaybackFailure('missing_sentence_recording', 'sentences', text, null);
+  return null;
+};
+
+const handleMissingRecordedCry = (text, options = {}) => {
+  warnMissingRecording('cries', text, null);
+  return speakWithWebSpeech(text, { rate: 0.9, ...options });
+};
+
 if (typeof window !== 'undefined') loadAudioManifest();
 
 const playPregenAudio = (text, category = 'words', vocabId, options = {}) => {
@@ -196,10 +263,7 @@ const playPregenAudio = (text, category = 'words', vocabId, options = {}) => {
   }
   if (!audioPath) return null;
 
-  if (_currentAudio) {
-    _currentAudio.pause();
-    _currentAudio.currentTime = 0;
-  }
+  stopCurrentSpeechPlayback();
 
   let audio = _audioCache.get(audioPath);
   if (!audio) {
@@ -216,8 +280,14 @@ const playPregenAudio = (text, category = 'words', vocabId, options = {}) => {
   audio.currentTime = 0;
   audio.volume = options.volume ?? _speechVolScale;
   audio.playbackRate = options.playbackRate ?? 1.0;
-  audio.onended = typeof options.onended === 'function' ? options.onended : null;
-  audio.onerror = typeof options.onerror === 'function' ? options.onerror : null;
+  audio.onended = () => {
+    if (_currentAudio === audio) _currentAudio = null;
+    if (typeof options.onended === 'function') options.onended();
+  };
+  audio.onerror = (error) => {
+    if (_currentAudio === audio) _currentAudio = null;
+    if (typeof options.onerror === 'function') options.onerror(error);
+  };
   _currentAudio = audio;
 
   const cachedGain = _gainNodes.get(audioPath);
@@ -231,12 +301,9 @@ const playPregenAudio = (text, category = 'words', vocabId, options = {}) => {
 
   _setupFadeOut(audio, audioPath);
   audio.play().catch((error) => {
+    if (_currentAudio === audio) _currentAudio = null;
     if (typeof options.onerror === 'function') options.onerror(error);
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('audio-playback-failed', {
-        detail: { reason: 'playback_failed', category, text, vocabId: vocabId || null },
-      }));
-    }
+    dispatchAudioPlaybackFailure('playback_failed', category, text, vocabId);
   });
   return audio;
 };
@@ -254,6 +321,11 @@ const stopSpeechSynthesis = () => {
   _currentUtterance = null;
 };
 
+const stopCurrentSpeechPlayback = ({ resetCurrentTime = true } = {}) => {
+  stopCurrentRecordedAudio({ resetCurrentTime });
+  stopSpeechSynthesis();
+};
+
 const findChineseVoice = () => {
   if (typeof window === 'undefined' || !window.speechSynthesis) return null;
   const voices = window.speechSynthesis.getVoices?.() || [];
@@ -268,7 +340,7 @@ const speakWithWebSpeech = (text, options = {}) => {
   }
 
   try {
-    stopSpeechSynthesis();
+    stopCurrentSpeechPlayback();
     const utterance = new window.SpeechSynthesisUtterance(text);
     const voice = findChineseVoice();
     utterance.lang = voice?.lang || 'zh-CN';
@@ -696,51 +768,50 @@ const AudioSystem = {
 
   /** Stop any active recorded pronunciation playback. */
   stopSpeech() {
-    if (_currentAudio) {
-      _currentAudio.pause();
-      _currentAudio.currentTime = 0;
-      _currentAudio = null;
-    }
-    stopSpeechSynthesis();
+    nextPlaybackRequestId();
+    stopCurrentSpeechPlayback();
   },
 
   /** Play recorded Chinese audio when available. Returns the audio element or null. */
   speak(text, vocabId, options = {}) {
-    if (!text) return;
-    const audio = playPregenAudio(text, 'words', vocabId, options);
-    if (audio) return audio;
-    const fallback = speakWithWebSpeech(text, options);
-    warnMissingRecording('words', text, vocabId);
-    if (fallback) return fallback;
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('audio-playback-failed', {
-        detail: { reason: 'no_recording_or_tts', category: 'words', text, vocabId: vocabId || null },
-      }));
+    if (!text) return null;
+    const requestId = nextPlaybackRequestId();
+    if (_audioManifest) {
+      const audio = playPregenAudio(text, 'words', vocabId, options);
+      return audio || handleMissingRecordedWord(text, vocabId, options);
     }
-    return null;
+    return scheduleSpeechPlayback(requestId, () => {
+      const audio = playPregenAudio(text, 'words', vocabId, options);
+      return audio || handleMissingRecordedWord(text, vocabId, options);
+    });
   },
 
   /** Play sentence recordings only. No TTS fallback for example sentences. */
   speakSentence(text, options = {}) {
     if (!text) return null;
-    const audio = playPregenAudio(text, 'sentences', null, options);
-    if (audio) return audio;
-    warnMissingRecording('sentences', text, null);
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('audio-playback-failed', {
-        detail: { reason: 'missing_sentence_recording', category: 'sentences', text, vocabId: null },
-      }));
+    const requestId = nextPlaybackRequestId();
+    if (_audioManifest) {
+      const audio = playPregenAudio(text, 'sentences', null, options);
+      return audio || handleMissingRecordedSentence(text);
     }
-    return null;
+    return scheduleSpeechPlayback(requestId, () => {
+      const audio = playPregenAudio(text, 'sentences', null, options);
+      return audio || handleMissingRecordedSentence(text);
+    });
   },
 
   /** Play recorded supporting voice-line audio when available. Returns the audio element or null. */
   speakMale(text, options = {}) {
-    if (!text) return;
-    const audio = playPregenAudio(text, 'cries', null, options);
-    if (audio) return audio;
-    warnMissingRecording('cries', text, null);
-    return speakWithWebSpeech(text, { rate: 0.9, ...options });
+    if (!text) return null;
+    const requestId = nextPlaybackRequestId();
+    if (_audioManifest) {
+      const audio = playPregenAudio(text, 'cries', null, options);
+      return audio || handleMissingRecordedCry(text, options);
+    }
+    return scheduleSpeechPlayback(requestId, () => {
+      const audio = playPregenAudio(text, 'cries', null, options);
+      return audio || handleMissingRecordedCry(text, options);
+    });
   },
 
   /** Preload audio for a list of vocab items. Call before study or review. */

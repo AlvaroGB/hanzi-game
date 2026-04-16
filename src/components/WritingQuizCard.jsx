@@ -109,7 +109,6 @@ function CharPickDrill({ card, onResult, uiLanguage = 'en' }) {
   return (
     <div className="flex flex-col items-center w-full px-4 py-6 md:py-8 relative">
       <DrillBg char={bgChar} />
-      <BadgeLabel text={t(uiLanguage, 'Which character?')} />
 
       <p style={{ color: TEAL, fontSize: 'clamp(20px, 3vw, 30px)', fontWeight: 500, marginBottom: 4, position: 'relative', zIndex: 10 }}>
         {card.pinyin}

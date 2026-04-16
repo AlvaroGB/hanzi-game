@@ -582,7 +582,8 @@ const buildClassifierChunkCard = (word, nounMW, mwDefs) => {
 // Build one bonus batch for the given drill type.
 // The card pool is sorted most-overdue-first for srsMap-backed skills.
 // Returns { skill, mode, cards } or null if not enough eligible cards.
-const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVocab, cap) => {
+const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVocab, cap, options = {}) => {
+  const { preferShortSentenceShadow = false } = options;
   switch (type) {
     case 'writing': {
       const complexityScore = (v) => v.hanzi.length * 20 + (v.hsk || 5);
@@ -1198,7 +1199,7 @@ export const selectStudyCardsMulti = (allVocab, srsMap, count = 45, preferredSki
       if (bonusCount >= 2) break;
       const rawCap = bonusCount === 0 ? BONUS_PRIMARY_CAP : BONUS_SECONDARY_CAP;
       const minEligible = (batches.length === 0 && bonusCount === 0) ? 1 : MIN_BONUS_ELIGIBLE;
-      const batch = buildBonusBatch(type, studied, srsMap, usedIds, now, drillData, allVocab, rawCap);
+      const batch = buildBonusBatch(type, studied, srsMap, usedIds, now, drillData, allVocab, rawCap, { preferShortSentenceShadow });
       if (batch && batch.cards.length >= minEligible) {
         batch.cards.forEach(card => usedIds.add(card.id));
         batches.push(batch);
@@ -1359,7 +1360,7 @@ export const selectStudyCardsMulti = (allVocab, srsMap, count = 45, preferredSki
     const rawCap = bonusCount === 0 ? BONUS_PRIMARY_CAP : BONUS_SECONDARY_CAP;
     const cap = Math.min(rawCap, remainingBudget);
     const minEligible = (batches.length === 0 && bonusCount === 0) ? 1 : Math.min(MIN_BONUS_ELIGIBLE, cap);
-    const batch = buildBonusBatch(type, studied, srsMap, coreIds, now, drillData, allVocab, cap);
+    const batch = buildBonusBatch(type, studied, srsMap, coreIds, now, drillData, allVocab, cap, { preferShortSentenceShadow });
     if (batch && batch.cards.length >= minEligible) {
       batch.cards.forEach(card => coreIds.add(card.id));
       batches.push(batch);
@@ -1412,6 +1413,10 @@ export const selectFocusedSession = (skill, allVocab, srsMap, count = 45, drillD
   const now = Date.now();
   const { studied } = _getSrsIndex(allVocab, srsMap);
   if (studied.length === 0) return { batches: [] };
+  const hsk1Share = studied.length > 0
+    ? studied.filter(v => (v.hsk || 0) <= 1).length / studied.length
+    : 0;
+  const preferShortSentenceShadow = studied.length <= 24 && hsk1Share >= 0.75;
 
   const urgency = (entry, s) => {
     const card = getSkillCard(entry, s);
@@ -1438,7 +1443,7 @@ export const selectFocusedSession = (skill, allVocab, srsMap, count = 45, drillD
   const usedIds = new Set();
 
   const addBonus = (type, cap, minCards = 3) => {
-    const b = buildBonusBatch(type, studied, srsMap, usedIds, now, drillData, allVocab, cap);
+    const b = buildBonusBatch(type, studied, srsMap, usedIds, now, drillData, allVocab, cap, { preferShortSentenceShadow });
     if (b && b.cards.length >= minCards) {
       b.cards.forEach(c => usedIds.add(c.id));
       batches.push(b);

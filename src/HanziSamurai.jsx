@@ -192,6 +192,17 @@ function getPrimerPresentation(card, studyMode, srsEntry) {
   };
 }
 
+function getPendingStudyPrimerCard(gameState, studyCards, studyIndex, srsMap, introShownSet) {
+  if (gameState !== 'study' || !studyCards?.length) return null;
+  const card = studyCards[studyIndex];
+  if (!card?.id) return null;
+  if (!isPrimerEligibleCard(card)) return null;
+  if (introShownSet?.has(studyIndex)) return null;
+  const entry = srsMap?.[card.id];
+  if (entry?.lastSeen > 0) return null;
+  return card;
+}
+
 function getPrimaryMeaningLabel(vocab, uiLanguage) {
   return getTranslation(vocab, uiLanguage).split(/[,;]/)[0].trim();
 }
@@ -199,6 +210,7 @@ function getPrimaryMeaningLabel(vocab, uiLanguage) {
 function getPrimerNarrative(vocab, uiLanguage, srsMap) {
   if (!vocab) return '';
 
+  const isSpanish = typeof uiLanguage === 'string' && uiLanguage.toLowerCase().startsWith('es');
   const isPlural = (vocab.hanzi || '').length > 1;
   const meaning = getTranslation(vocab, uiLanguage);
   const primaryMeaning = getPrimaryMeaningLabel(vocab, uiLanguage);
@@ -231,22 +243,54 @@ function getPrimerNarrative(vocab, uiLanguage, srsMap) {
     previousMeaning = '';
   }
 
+  const pinyinNode = <span className="font-semibold text-sky-200">"{vocab.pinyin}"</span>;
+  const meaningNode = <span className="font-bold text-amber-100">“{meaning}”</span>;
+  const previousMeaningNode = <span className="font-bold text-amber-100">“{previousMeaning}”</span>;
+
   if (previousMeaning) {
-    return t(
-      uiLanguage,
-      isPlural
-        ? 'You already know these hanzi as {previousMeaning}. They are still pronounced {pinyin}, and here they mean {meaning}.'
-        : 'You already know this hanzi as {previousMeaning}. It is still pronounced {pinyin}, and here it means {meaning}.',
-      { pinyin: vocab.pinyin, previousMeaning, meaning },
+    if (isSpanish) {
+      return isPlural ? (
+        <>
+          Como ya sabes, estos hanzi se pronuncian {pinyinNode}. Además de {previousMeaningNode}, también pueden significar {meaningNode}.
+        </>
+      ) : (
+        <>
+          Como ya sabes, este hanzi se pronuncia {pinyinNode}. Además de {previousMeaningNode}, también puede significar {meaningNode}.
+        </>
+      );
+    }
+
+    return isPlural ? (
+      <>
+        As you know, these hanzi are pronounced {pinyinNode}. Apart from {previousMeaningNode}, they can also mean {meaningNode}.
+      </>
+    ) : (
+      <>
+        As you know, this hanzi is pronounced {pinyinNode}. Apart from {previousMeaningNode}, it can also mean {meaningNode}.
+      </>
     );
   }
 
-  return t(
-    uiLanguage,
-    isPlural
-      ? 'These hanzi are pronounced {pinyin}. Together, they mean {meaning}.'
-      : 'This hanzi is pronounced {pinyin}. Here, it means {meaning}.',
-    { pinyin: vocab.pinyin, meaning },
+  if (isSpanish) {
+    return isPlural ? (
+      <>
+        Estos hanzi se pronuncian {pinyinNode} y significan {meaningNode}.
+      </>
+    ) : (
+      <>
+        Este hanzi se pronuncia {pinyinNode} y significa {meaningNode}.
+      </>
+    );
+  }
+
+  return isPlural ? (
+    <>
+      These hanzi are pronounced {pinyinNode} and mean {meaningNode}.
+    </>
+  ) : (
+    <>
+      This hanzi is pronounced {pinyinNode} and means {meaningNode}.
+    </>
   );
 }
 
@@ -940,6 +984,7 @@ export default function HanziSamurai() {
   const studyAutoPlayRef = useRef(-1);
   const studyAutoPlayTimeoutRef = useRef(null);
   const studyIntroShownRef = useRef(new Set()); // set of card indices that have already shown the new-word intro this session
+  const studyPendingAdvanceRef = useRef(null); // deferred next-card advance while the mastery overlay is visible
   const studySessionStartRef = useRef(0); // timestamp when study session started (for daily minutes tracking)
   const studyCardStartRef = useRef(0);  // timestamp when current study card was shown
   const streakUpdatedRef = useRef(false); // guard: only call updateStreak once per session
@@ -1014,10 +1059,6 @@ export default function HanziSamurai() {
   const [howToPlayStep, setHowToPlayStep] = useState(null); // null=hidden, 0+=current slide index
   const gameStateRef = useRef('menu');
   const vocabLongPress = useRef({ timer: null, fired: false });
-
-  useEffect(() => {
-    if (vocabDetail?.id) setVocabConfusExpanded(true);
-  }, [vocabDetail?.id]);
 
   const applyLoadedSave = useCallback((data) => {
     if (!data?.srsMap) {
@@ -1480,14 +1521,8 @@ export default function HanziSamurai() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (gameState !== 'study' || !studyCards.length) { setStudyNewWordIntro(null); return; }
-    const card = studyCards[studyIndex];
-    if (!card?.id) return;
-    if (!isPrimerEligibleCard(card)) return;
-    // Skip if we already showed the intro for this card index this session
-    if (studyIntroShownRef.current.has(studyIndex)) return;
-    // Show intro only for meanings the learner has truly never reviewed in any skill.
-    const entry = srsMap[card.id];
-    if (entry?.lastSeen > 0) return;
+    const card = getPendingStudyPrimerCard(gameState, studyCards, studyIndex, srsMap, studyIntroShownRef.current);
+    if (!card) return;
     studyIntroShownRef.current.add(studyIndex);
     setStudyUnlockAnim(null);
     setStudyNewWordIntro(card);
@@ -3180,7 +3215,7 @@ export default function HanziSamurai() {
                     const sibCard = srsMap[sib.id];
                     const sibMastery = getDisplayMastery(sibCard);
                     return (
-                      <div key={sib.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(true); setVocabDetailTab('use'); setVocabDetail(sib); }} className="bg-amber-900/20 border border-amber-700/15 rounded-lg px-2.5 md:px-3.5 py-1.5 md:py-2 cursor-pointer hover:bg-amber-900/30 active:scale-[0.98] transition-all">
+                        <div key={sib.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(true); setVocabDetailTab('use'); setVocabDetail(sib); }} className="bg-amber-900/20 border border-amber-700/15 rounded-lg px-2.5 md:px-3.5 py-1.5 md:py-2 cursor-pointer hover:bg-amber-900/30 active:scale-[0.98] transition-all">
                         <div className="flex items-center gap-2 md:gap-3">
                           <span className="text-white text-sm md:text-xl font-bold shrink-0" style={{ fontFamily: "'Noto Serif SC', serif" }}>{sib.hanzi}</span>
                           <div className="flex-1 min-w-0">
@@ -4519,7 +4554,9 @@ export default function HanziSamurai() {
   // VISIONS — Anki-style flashcards with SRS
   // ============================================================
   if (gameState === 'study') {
-    const studyCardHidden = studyTransitioning || studyNewWordIntro || studyUnlockAnim;
+    const activeStudyNewWordIntro = studyNewWordIntro
+      || getPendingStudyPrimerCard(gameState, studyCards, studyIndex, srsMap, studyIntroShownRef.current);
+    const studyCardHidden = studyTransitioning || activeStudyNewWordIntro || studyUnlockAnim;
     const studyCardTransition = studyCardHidden
       ? 'opacity 0.14s ease-out, visibility 0s linear 0.14s'
       : 'opacity 0.18s ease-in 0.06s, visibility 0s linear 0s';
@@ -4541,7 +4578,8 @@ export default function HanziSamurai() {
 
     const leaveStudy = ({ nextState = 'menu', stopEvent = null } = {}) => {
       stopEvent?.stopPropagation?.();
-      saveGame(srsMap);
+      saveGame(studyPendingAdvanceRef.current?.nextMap || srsMap);
+      studyPendingAdvanceRef.current = null;
       setStudyMode(null);
       setStudySmartMix(false);
       setStudyBatches(null);
@@ -4587,6 +4625,18 @@ export default function HanziSamurai() {
       return seeded;
     };
 
+    const clearPendingStudyAdvance = () => {
+      studyPendingAdvanceRef.current = null;
+    };
+
+    const queuePendingStudyAdvance = (nextMap = srsMap, { saveProgress = false, force = false } = {}) => {
+      studyPendingAdvanceRef.current = {
+        nextMap,
+        saveProgress,
+        force,
+      };
+    };
+
     const advanceStudyCard = (nextMap = srsMap, { saveProgress = false, force = false } = {}) => {
       const nextIdx = studyIndex + 1;
       if (!force && nextIdx >= studyCards.length) return;
@@ -4609,6 +4659,16 @@ export default function HanziSamurai() {
       }, 250);
     };
 
+    const flushPendingStudyAdvance = () => {
+      const pendingAdvance = studyPendingAdvanceRef.current;
+      studyPendingAdvanceRef.current = null;
+      if (!pendingAdvance) return;
+      advanceStudyCard(pendingAdvance.nextMap, {
+        saveProgress: pendingAdvance.saveProgress,
+        force: pendingAdvance.force,
+      });
+    };
+
     const completeIntroOnlyCard = (card = studyCards[studyIndex]) => {
       if (!card?._introOnly) return;
       const nextMap = { ...srsMap };
@@ -4625,7 +4685,7 @@ export default function HanziSamurai() {
 
     const dismissStudyNewWordIntro = () => {
       if (studyNewWordIntroFading) return;
-      const introCard = studyNewWordIntro;
+      const introCard = activeStudyNewWordIntro;
       setStudyNewWordIntroFading(true);
       setTimeout(() => {
         setStudyNewWordIntro(null);
@@ -4638,13 +4698,17 @@ export default function HanziSamurai() {
       const unlockCard = studyUnlockAnim?.vocab || null;
       setStudyUnlockAnim(null);
       if (unlockCard?._introOnly) {
+        clearPendingStudyAdvance();
         completeIntroOnlyCard(unlockCard);
+        return;
       }
+      flushPendingStudyAdvance();
     };
 
     const handleStudyRate = (rating) => {
       const currentCard = studyCards[studyIndex];
       if (!currentCard) return;
+      clearPendingStudyAdvance();
       const responseTimeMs = studyCardStartRef.current > 0 ? Date.now() - studyCardStartRef.current : undefined;
       const newMap = { ...srsMap };
       const entryBefore = newMap[currentCard.id];
@@ -4788,10 +4852,16 @@ export default function HanziSamurai() {
       if (rating >= 3) {
         Object.assign(newMap, applyCrossWordBonus(newMap, currentCard.id, rating, ANTONYM_MAP, SYNONYM_MAP, FAMILY_MAP));
       }
-      // Check if mastery level increased → trigger unlock animation + skill flash
+      // Check if mastery level increased → trigger mastery celebration + skill flash
       const masteryBefore = getDisplayMastery(entryBefore);
       const masteryAfter = getDisplayMastery(newMap[currentCard.id]);
-      if (masteryAfter > masteryBefore && rating >= 4) {
+      const shouldShowMasteryOverlay = masteryAfter > masteryBefore && rating >= 4;
+      if (shouldShowMasteryOverlay) {
+        if (studyAutoPlayTimeoutRef.current) {
+          clearTimeout(studyAutoPlayTimeoutRef.current);
+          studyAutoPlayTimeoutRef.current = null;
+        }
+        stopSpeech();
         setStudyUnlockAnim({ vocab: currentCard, mastery: masteryAfter, kind: 'mastery' });
       } else if (srsAfter && srsBefore && srsAfter.easeFactor > srsBefore.easeFactor && rating >= 4) {
         // Skill improved without full mastery level — show subtle flash
@@ -4842,7 +4912,11 @@ export default function HanziSamurai() {
       // Save on last card so progress survives if user closes before hitting "Back to Menu"
       if (studyIndex >= studyCards.length - 1 && !appendedRecovery) saveGame(newMap);
       if (appendedRecovery || studyIndex < studyCards.length - 1) {
-        advanceStudyCard(newMap, { saveProgress: studySmartMix, force: appendedRecovery });
+        if (shouldShowMasteryOverlay) {
+          queuePendingStudyAdvance(newMap, { saveProgress: studySmartMix, force: appendedRecovery });
+        } else {
+          advanceStudyCard(newMap, { saveProgress: studySmartMix, force: appendedRecovery });
+        }
       }
     };
 
@@ -6581,7 +6655,7 @@ export default function HanziSamurai() {
           {gData.pattern && <p className="text-sm md:text-base lg:text-lg mb-2 font-medium" style={{ fontFamily: "'Noto Serif SC', serif", color: 'rgba(240,230,211,0.85)' }}>{gData.pattern}</p>}
           {gData.tip && <p className="text-xs md:text-sm leading-relaxed mb-3" style={{ color: 'rgba(240,230,211,0.45)' }}>{gData.tip}</p>}
           {gData.examples && gData.examples.length > 0 && (
-            <div className="space-y-1.5 mt-auto">
+            <div className="space-y-1.5 mt-4">
               {gData.examples.slice(0, 3).map((ex, i) => (
                 <div key={i} className="rounded-lg px-3 py-1.5 border" style={{ background: gColor.bg, borderColor: gColor.border }}>
                   <p className="text-xs md:text-base text-white leading-snug" style={{ fontFamily: "'Noto Serif SC', serif" }}>{ex.zh}</p>
@@ -6869,8 +6943,8 @@ export default function HanziSamurai() {
         })()}
 
         {/* ====== MEANING PRIMER OVERLAY — calm introduction before the first scored encounter ====== */}
-        {studyNewWordIntro && (() => {
-          const nw = studyNewWordIntro;
+        {activeStudyNewWordIntro && (() => {
+          const nw = activeStudyNewWordIntro;
           const nwEnrichment = getCardEnrichment(nw);
           const primerNarrative = getPrimerNarrative(nw, uiLanguage, srsMap);
           const primerMetaBadges = [
@@ -6891,7 +6965,11 @@ export default function HanziSamurai() {
             <div
               className="absolute inset-0 z-40 flex items-center justify-center select-none cursor-pointer"
               style={{
-                background: 'linear-gradient(165deg, #0a0e14 0%, #0f0a06 55%, #0d1018 100%)',
+                background: `
+                  radial-gradient(circle at 50% 28%, rgba(125,211,252,0.12) 0%, rgba(125,211,252,0.04) 18%, transparent 48%),
+                  radial-gradient(circle at 50% 74%, rgba(245,230,200,0.07) 0%, transparent 34%),
+                  linear-gradient(165deg, #090d14 0%, #0d1118 34%, #120c09 100%)
+                `,
                 opacity: studyNewWordIntroFading ? 0 : 1,
                 transition: studyNewWordIntroFading ? 'opacity 0.3s ease-out' : 'none',
                 animation: studyNewWordIntroFading ? undefined : 'fadeIn 0.35s ease-out',
@@ -6907,10 +6985,19 @@ export default function HanziSamurai() {
               >
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
               </button>
-              <style>{`@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }`}</style>
+              <style>{`
+                @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+                @keyframes primerRise {
+                  from { opacity: 0; transform: translateY(18px) scale(0.985); }
+                  to { opacity: 1; transform: translateY(0) scale(1); }
+                }
+              `}</style>
               {/* Ambient glow */}
-              <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse 55% 45% at 50% 50%, rgba(100,180,255,0.07) 0%, transparent 70%)' }} />
-              <div className="relative z-10 px-6 w-full flex justify-center">
+              <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse 55% 45% at 50% 50%, rgba(100,180,255,0.08) 0%, transparent 70%)' }} />
+              <div
+                className="relative z-10 px-6 w-full flex justify-center"
+                style={{ animation: studyNewWordIntroFading ? undefined : 'primerRise 0.42s ease-out' }}
+              >
                 <MeaningPrimer
                   vocab={nw}
                   variant="study"
@@ -6922,8 +7009,14 @@ export default function HanziSamurai() {
                     <button
                       type="button"
                       onClick={(e) => { e.stopPropagation(); dismissStudyNewWordIntro(); }}
-                      className="w-full px-5 py-2.5 rounded-full text-sm font-semibold transition-all hover:brightness-110 active:scale-95"
-                      style={{ color: '#dff2ff', background: 'rgba(125,211,252,0.12)', border: '1px solid rgba(125,211,252,0.28)' }}
+                      className="w-full px-5 py-3 rounded-full text-sm font-semibold transition-all hover:brightness-110 active:scale-95"
+                      style={{
+                        color: '#e6f5ff',
+                        background: 'linear-gradient(180deg, rgba(56,189,248,0.18) 0%, rgba(30,41,59,0.56) 100%)',
+                        border: '1px solid rgba(125,211,252,0.30)',
+                        boxShadow: '0 14px 30px rgba(0,0,0,0.22), inset 0 1px 0 rgba(255,255,255,0.06)',
+                        letterSpacing: '0.01em',
+                      }}
                     >
                       {t(uiLanguage, "Let's try it")}
                     </button>
@@ -7055,7 +7148,7 @@ export default function HanziSamurai() {
           </div>
         </div>
 
-        {/* Mastery unlock animation overlay */}
+        {/* Mastery celebration overlay */}
         {studyUnlockAnim && (
           <div
             className="fixed inset-0 z-50 flex items-center justify-center"
@@ -7088,11 +7181,13 @@ export default function HanziSamurai() {
               }
             `}</style>
             {(() => {
-              const heading = studyUnlockAnim.mastery >= 5
+              const fullyMastered = studyUnlockAnim.mastery >= 5;
+              const heading = fullyMastered
                 ? `✦ ${t(uiLanguage, 'Fully Mastered').toUpperCase()} ✦`
-                : studyUnlockAnim.mastery >= 3
-                  ? `★ ${t(uiLanguage, 'Level Up').toUpperCase()} ★`
-                  : `⚡ ${t(uiLanguage, 'Unlocked').toUpperCase()} ⚡`;
+                : `★ ${t(uiLanguage, 'Mastery Up').toUpperCase()} ★`;
+              const subheading = fullyMastered
+                ? null
+                : t(uiLanguage, 'Now at {count}/5', { count: studyUnlockAnim.mastery });
               return (
                 <>
             {/* Expanding ring */}
@@ -7136,6 +7231,11 @@ export default function HanziSamurai() {
                     }} />
                   ))}
                 </div>
+                {subheading && (
+                  <p className="text-stone-300 text-xs md:text-sm mt-2">
+                    {subheading}
+                  </p>
+                )}
                 <button
                   type="button"
                   onClick={(e) => { e.stopPropagation(); dismissStudyUnlockAnim(); }}
