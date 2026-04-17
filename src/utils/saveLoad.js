@@ -327,6 +327,9 @@ export const loadGame = ({ key = getActiveSaveKey(), allowLegacy = false } = {})
 
 export const clearSave = ({ key = getActiveSaveKey(), deleteCloud = true } = {}) => {
   localStorage.removeItem(key);
+  if (typeof window !== 'undefined' && window.dispatchEvent) {
+    window.dispatchEvent(new CustomEvent(LOCAL_SAVE_UPDATED_EVENT, { detail: { key, cleared: true } }));
+  }
   if (deleteCloud && auth.currentUser) {
     deleteCloudSave(auth.currentUser.uid).catch(e => console.warn('Cloud delete failed:', e));
   }
