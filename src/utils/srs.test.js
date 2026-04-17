@@ -624,6 +624,34 @@ describe('writing eligibility', () => {
   });
 });
 
+describe('selectStudyCardsMulti discovery levels', () => {
+  it('keeps brand-new learners inside HSK 1 discovery when restricted to HSK 1', () => {
+    const vocab = [
+      { id: 'good', hanzi: '好', english: 'good', pinyin: 'hǎo', hsk: 1, type: 'adjective' },
+      { id: 'eat', hanzi: '吃', english: 'eat', pinyin: 'chī', hsk: 1, type: 'verb' },
+      { id: 'easy', hanzi: '好', english: 'easy to (prefix)', pinyin: 'hǎo', hsk: 2, type: 'adverb' },
+    ];
+
+    const result = selectStudyCardsMulti(vocab, {}, 3, null, { allowedDiscoveryHskLevels: [1] });
+
+    expect(result.cards.map((card) => card.id)).toEqual(['good', 'eat']);
+    expect(result.cards.every((card) => card.hsk === 1)).toBe(true);
+  });
+
+  it('allows higher-HSK discovery only when those levels are explicitly enabled', () => {
+    const vocab = [
+      { id: 'good', hanzi: '好', english: 'good', pinyin: 'hǎo', hsk: 1, type: 'adjective' },
+      { id: 'easy', hanzi: '好', english: 'easy to (prefix)', pinyin: 'hǎo', hsk: 2, type: 'adverb' },
+    ];
+
+    const restricted = selectStudyCardsMulti(vocab, {}, 2, null, { allowedDiscoveryHskLevels: [1] });
+    const expanded = selectStudyCardsMulti(vocab, {}, 2, null, { allowedDiscoveryHskLevels: [1, 2] });
+
+    expect(restricted.cards.map((card) => card.id)).toEqual(['good']);
+    expect(expanded.cards.map((card) => card.id)).toEqual(['good', 'easy']);
+  });
+});
+
 // ---------------------------------------------------------------------------
 // SKILL_SRS_PARAMS sanity checks
 // ---------------------------------------------------------------------------

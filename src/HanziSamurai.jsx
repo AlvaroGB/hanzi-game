@@ -915,6 +915,14 @@ export default function HanziSamurai() {
   };
   // HSK level toggles: null = auto (linear progression), [bool,bool,bool] = custom override
   const [hskLevels, setHskLevels] = useState(null);
+  const allowedDiscoveryHskLevels = useMemo(() => {
+    if (Array.isArray(hskLevels) && hskLevels.some(Boolean)) {
+      return hskLevels
+        .map((enabled, index) => (enabled ? index + 1 : null))
+        .filter(Boolean);
+    }
+    return [1];
+  }, [hskLevels]);
   const [reviewIndex, setReviewIndex] = useState(0);
   const [reviewRatings, setReviewRatings] = useState({});
   const [reviewRevealed, setReviewRevealed] = useState(false);
@@ -983,6 +991,26 @@ export default function HanziSamurai() {
   const [extensionStepFeedback, setExtensionStepFeedback] = useState(null); // null|'correct'|'wrong'
   const [extensionHadError, setExtensionHadError] = useState(false);
   const [transformPlaced, setTransformPlaced] = useState([]);
+  const smartStudyDrillData = useMemo(() => ({
+    nounMW: NOUN_MW,
+    mwDefs: MW_DEFS,
+    antonymMap: ANTONYM_MAP,
+    vocabById: VOCAB_BY_ID,
+    exampleSentences: EXAMPLE_SENTENCES,
+    wordBreakdown: WORD_BREAKDOWN,
+    phoneticsUnlocked: true,
+    tonePairs: getTonePairs(VOCAB_BY_ID),
+    soundConfusionPairs: getSoundConfusionPairs(VOCAB_BY_ID),
+    sandhiUnlocked: true,
+    sandhiPairs: getSandhiPairs(VOCAB_BY_ID),
+    sandhiRules: getSandhiRules(VOCAB_BY_ID),
+    collocationPairs: COLLOCATION_PAIRS,
+    confusableMap: CONFUSABLE_MAP,
+    radicalDefs: RADICAL_DEFS,
+    getRadicalsForChar,
+    familyDefs: FAMILY_DEFS,
+    allowedDiscoveryHskLevels,
+  }), [allowedDiscoveryHskLevels]);
   const studyAutoPlayRef = useRef(-1);
   const studyAutoPlayTimeoutRef = useRef(null);
   const studyIntroShownRef = useRef(new Set()); // set of card indices that have already shown the new-word intro this session
@@ -4599,7 +4627,7 @@ export default function HanziSamurai() {
               const forgeClose = totalNow >= 40 && totalNow < 50;
               if (visionsJustUnlocked) {
                 const goToVisions = () => {
-                  const smartResult = selectStudyCardsMulti(ALL_VOCAB, srsMap, SMART_TRAIN_SESSION_CAP, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: true, tonePairs: getTonePairs(VOCAB_BY_ID), soundConfusionPairs: getSoundConfusionPairs(VOCAB_BY_ID), sandhiUnlocked: true, sandhiPairs: getSandhiPairs(VOCAB_BY_ID), sandhiRules: getSandhiRules(VOCAB_BY_ID), collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar, familyDefs: FAMILY_DEFS });
+                  const smartResult = selectStudyCardsMulti(ALL_VOCAB, srsMap, SMART_TRAIN_SESSION_CAP, null, smartStudyDrillData);
                   const allBatches = smartResult.batches || [];
                   if (allBatches.length === 0) { setReviewIndex(0); setReviewRatings({}); setReviewRevealed(false); setGameState('study'); return; }
                   const allCards = []; const boundaries = []; let idx = 0;
@@ -5247,7 +5275,7 @@ export default function HanziSamurai() {
     // ── MODE SELECT ──
     if (!studyMode) {
       // Smart selection: analyze weakest skills across studied vocab
-      const smartResult = selectStudyCardsMulti(ALL_VOCAB, srsMap, SMART_TRAIN_SESSION_CAP, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: true, tonePairs: getTonePairs(VOCAB_BY_ID), soundConfusionPairs: getSoundConfusionPairs(VOCAB_BY_ID), sandhiUnlocked: true, sandhiPairs: getSandhiPairs(VOCAB_BY_ID), sandhiRules: getSandhiRules(VOCAB_BY_ID), collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar, familyDefs: FAMILY_DEFS });
+      const smartResult = selectStudyCardsMulti(ALL_VOCAB, srsMap, SMART_TRAIN_SESSION_CAP, null, smartStudyDrillData);
       const { recommendedMode, skillBreakdown } = smartResult;
       const studiedCountForGrammar = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
       const smartBatches = smartResult.newWordCount > 0
@@ -5355,7 +5383,7 @@ export default function HanziSamurai() {
                   key={m.id}
                   onClick={() => {
                     // Re-select with preference for this mode's skill
-                    const { cards } = selectStudyCardsMulti(ALL_VOCAB, srsMap, SMART_TRAIN_SESSION_CAP, m.skillKey);
+                    const { cards } = selectStudyCardsMulti(ALL_VOCAB, srsMap, SMART_TRAIN_SESSION_CAP, m.skillKey, smartStudyDrillData);
                     if (cards.length === 0) return;
                     setStudySmartMix(false);
                     setStudyBatches(null);
@@ -5635,7 +5663,7 @@ export default function HanziSamurai() {
                 onClick={() => {
                   if (studySmartMix) {
                     // Re-run full smart selection with batches
-                    const _smartR = selectStudyCardsMulti(ALL_VOCAB, srsMap, SMART_TRAIN_SESSION_CAP, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: true, tonePairs: getTonePairs(VOCAB_BY_ID), soundConfusionPairs: getSoundConfusionPairs(VOCAB_BY_ID), sandhiUnlocked: true, sandhiPairs: getSandhiPairs(VOCAB_BY_ID), sandhiRules: getSandhiRules(VOCAB_BY_ID), collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar, familyDefs: FAMILY_DEFS });
+                    const _smartR = selectStudyCardsMulti(ALL_VOCAB, srsMap, SMART_TRAIN_SESSION_CAP, null, smartStudyDrillData);
                     const _studiedForG = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
                     const newBatches = _smartR.newWordCount > 0
                       ? (_smartR.batches || [])
@@ -5687,7 +5715,7 @@ export default function HanziSamurai() {
                     setStudyCards(allCards);
                   } else {
                     const skillKey = studyBatches?.[0]?.skill || (studyMode === 'activeRecall' ? 'recall' : studyMode === 'listening' ? 'listening' : 'recognition');
-                    const { cards } = selectStudyCardsMulti(ALL_VOCAB, srsMap, SMART_TRAIN_SESSION_CAP, skillKey);
+                    const { cards } = selectStudyCardsMulti(ALL_VOCAB, srsMap, SMART_TRAIN_SESSION_CAP, skillKey, smartStudyDrillData);
                     if (cards.length === 0) return;
                     setStudyCards(cards);
                   }

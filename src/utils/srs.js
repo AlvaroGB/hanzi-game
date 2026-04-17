@@ -350,7 +350,7 @@ const CORE_LISTENING_CAP   = 12;
 const BONUS_PRIMARY_CAP    = 8;
 const BONUS_SECONDARY_CAP  = 6;
 const MIN_BONUS_ELIGIBLE   = 3;
-const DISCOVERY_ALLOWED_HSK_LEVELS = [1, 2, 3];
+const DISCOVERY_ALLOWED_HSK_LEVELS = [1];
 const CORE_REVIEW_MODES = ['activeRecall', 'reading', 'listening'];
 const CORE_MODE_META = {
   activeRecall: { skill: 'recall', mode: 'activeRecall', weight: CORE_RECALL_CAP },
@@ -385,9 +385,18 @@ const compareDiscoveryFallback = (a, b) => {
   return String(a?.id || '').localeCompare(String(b?.id || ''));
 };
 
-const getDiscoveryPool = (unseenByHsk, excludedIds = new Set()) => {
+const normalizeDiscoveryHskLevels = (levels) => {
+  if (!Array.isArray(levels) || levels.length === 0) return DISCOVERY_ALLOWED_HSK_LEVELS;
+  const normalized = levels
+    .map((level) => Number(level))
+    .filter((level, index, array) => Number.isInteger(level) && level >= 1 && level <= 6 && array.indexOf(level) === index)
+    .sort((a, b) => a - b);
+  return normalized.length > 0 ? normalized : DISCOVERY_ALLOWED_HSK_LEVELS;
+};
+
+const getDiscoveryPool = (unseenByHsk, excludedIds = new Set(), allowedHskLevels = DISCOVERY_ALLOWED_HSK_LEVELS) => {
   const pool = [];
-  for (const hsk of DISCOVERY_ALLOWED_HSK_LEVELS) {
+  for (const hsk of normalizeDiscoveryHskLevels(allowedHskLevels)) {
     for (const vocab of unseenByHsk.get(hsk) || []) {
       if (!excludedIds.has(vocab.id)) pool.push(vocab);
     }
@@ -395,9 +404,9 @@ const getDiscoveryPool = (unseenByHsk, excludedIds = new Set()) => {
   return pool;
 };
 
-const pickDiscoveryWords = (unseenByHsk, excludedIds = new Set(), limit = 0) => {
+const pickDiscoveryWords = (unseenByHsk, excludedIds = new Set(), limit = 0, allowedHskLevels = DISCOVERY_ALLOWED_HSK_LEVELS) => {
   if (limit <= 0) return [];
-  const pool = getDiscoveryPool(unseenByHsk, excludedIds);
+  const pool = getDiscoveryPool(unseenByHsk, excludedIds, allowedHskLevels);
   if (pool.length === 0) return [];
 
   const takenPriorityIds = new Set();
@@ -1141,6 +1150,7 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
 export const selectStudyCardsMulti = (allVocab, srsMap, count = 45, preferredSkill = null, drillData = null) => {
   const now = Date.now();
   const { studied, unseenByHsk } = _getSrsIndex(allVocab, srsMap);
+  const allowedDiscoveryHskLevels = normalizeDiscoveryHskLevels(drillData?.allowedDiscoveryHskLevels);
   const hsk1Share = studied.length > 0
     ? studied.filter(v => (v.hsk || 0) <= 1).length / studied.length
     : 0;
@@ -1222,7 +1232,7 @@ export const selectStudyCardsMulti = (allVocab, srsMap, count = 45, preferredSki
   if (sessionBudget === 0) return emptyResult;
 
   if (studied.length === 0) {
-    const seed = pickDiscoveryWords(unseenByHsk, new Set(), Math.min(4, sessionBudget));
+    const seed = pickDiscoveryWords(unseenByHsk, new Set(), Math.min(4, sessionBudget), allowedDiscoveryHskLevels);
     if (seed.length === 0) return emptyResult;
     return {
       cards: seed,
@@ -1246,7 +1256,7 @@ export const selectStudyCardsMulti = (allVocab, srsMap, count = 45, preferredSki
     plannedNewWordCount = dueCount <= dueThreshold ? 2 : 0;
   }
 
-  const discoveryWords = pickDiscoveryWords(unseenByHsk, new Set(), Math.min(plannedNewWordCount, sessionBudget));
+  const discoveryWords = pickDiscoveryWords(unseenByHsk, new Set(), Math.min(plannedNewWordCount, sessionBudget), allowedDiscoveryHskLevels);
   const newWordCount = discoveryWords.length;
   const reviewBudget = Math.max(0, sessionBudget - newWordCount);
   const warmupTarget = newWordCount > 0 ? Math.min(5, reviewBudget) : 0;
