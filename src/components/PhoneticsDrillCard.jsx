@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { t, getShortWordTranslation } from '../utils/i18n.js';
+import AudioDebugFlagButton from './AudioDebugFlagButton.jsx';
 
 export function getPhoneticsInstruction(card, uiLanguage = 'en') {
   if (!card) return '';
@@ -203,15 +204,41 @@ function SandhiCard({ card, onResult, uiLanguage = 'en', showPrompt = true }) {
 }
 
 // ── Dispatcher: routes to SandhiCard (E/F) or classic C/D card ────────────
-export default function PhoneticsDrillCard({ card, onResult, playAudio, uiLanguage = 'en', showPrompt = true }) {
+export default function PhoneticsDrillCard({
+  card,
+  onResult,
+  playAudio,
+  uiLanguage = 'en',
+  showPrompt = true,
+  audioDebugVisible = false,
+  buildWordAudioDebugPayload = null,
+}) {
   if (card.type === 'sandhiPair' || card.type === 'sandhiRule') {
     return <SandhiCard card={card} onResult={onResult} uiLanguage={uiLanguage} showPrompt={showPrompt} />;
   }
-  return <ClassicPhoneticsDrillCard card={card} onResult={onResult} playAudio={playAudio} uiLanguage={uiLanguage} showPrompt={showPrompt} />;
+  return (
+    <ClassicPhoneticsDrillCard
+      card={card}
+      onResult={onResult}
+      playAudio={playAudio}
+      uiLanguage={uiLanguage}
+      showPrompt={showPrompt}
+      audioDebugVisible={audioDebugVisible}
+      buildWordAudioDebugPayload={buildWordAudioDebugPayload}
+    />
+  );
 }
 
 // ── Format C + D card ─────────────────────────────────────────────────────
-function ClassicPhoneticsDrillCard({ card, onResult, playAudio, uiLanguage = 'en', showPrompt = true }) {
+function ClassicPhoneticsDrillCard({
+  card,
+  onResult,
+  playAudio,
+  uiLanguage = 'en',
+  showPrompt = true,
+  audioDebugVisible = false,
+  buildWordAudioDebugPayload = null,
+}) {
   const tt = (key, vars) => t(uiLanguage, key, vars);
   const [selected, setSelected] = useState(null);  // 'wordA' | 'wordB' | null
   const [revealed, setRevealed] = useState(false);
@@ -293,17 +320,24 @@ function ClassicPhoneticsDrillCard({ card, onResult, playAudio, uiLanguage = 'en
           }}
         />
         <div className="relative z-10 flex flex-col items-center gap-5 md:gap-6">
-          <button
-            onClick={handlePlayAudio}
-            className="w-14 h-14 rounded-full flex items-center justify-center transition-all hover:brightness-125 active:scale-95"
-            style={{ background: 'rgba(217,169,78,0.15)', border: '1px solid rgba(217,169,78,0.4)', color: '#d9a94e' }}
-            aria-label={tt('Play audio')}
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6">
-              <path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" />
-              <path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" />
-            </svg>
-          </button>
+          <div className="flex items-start justify-center gap-1.5">
+            <button
+              onClick={handlePlayAudio}
+              className="w-14 h-14 rounded-full flex items-center justify-center transition-all hover:brightness-125 active:scale-95"
+              style={{ background: 'rgba(217,169,78,0.15)', border: '1px solid rgba(217,169,78,0.4)', color: '#d9a94e' }}
+              aria-label={tt('Play audio')}
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6">
+                <path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" />
+                <path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" />
+              </svg>
+            </button>
+            <AudioDebugFlagButton
+              visible={audioDebugVisible}
+              payload={buildWordAudioDebugPayload?.(targetWord, 'phonetics-drill')}
+              style={{ marginTop: '2px' }}
+            />
+          </div>
 
           <div className="flex gap-3 lg:gap-5 w-full max-w-xs lg:max-w-lg mx-auto">
             {(['wordA', 'wordB']).map((key) => {
@@ -339,18 +373,25 @@ function ClassicPhoneticsDrillCard({ card, onResult, playAudio, uiLanguage = 'en
                       >
                         {isCorrect ? tt('Correct') : isSelected ? tt('Your choice') : ''}
                       </span>
-                      <button
-                        type="button"
-                        onClick={(e) => handleReplayOption(word, e)}
-                        className="w-8 h-8 rounded-full flex items-center justify-center pointer-events-auto transition-all hover:brightness-125 active:scale-95"
-                        style={{ background: 'rgba(217,169,78,0.12)', border: '1px solid rgba(217,169,78,0.30)', color: '#d9a94e' }}
-                        aria-label={tt('Play audio')}
-                      >
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4">
-                          <path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" />
-                          <path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" />
-                        </svg>
-                      </button>
+                      <div className="flex items-start gap-1 pointer-events-auto">
+                        <button
+                          type="button"
+                          onClick={(e) => handleReplayOption(word, e)}
+                          className="w-8 h-8 rounded-full flex items-center justify-center transition-all hover:brightness-125 active:scale-95"
+                          style={{ background: 'rgba(217,169,78,0.12)', border: '1px solid rgba(217,169,78,0.30)', color: '#d9a94e' }}
+                          aria-label={tt('Play audio')}
+                        >
+                          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4">
+                            <path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" />
+                            <path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" />
+                          </svg>
+                        </button>
+                        <AudioDebugFlagButton
+                          visible={audioDebugVisible}
+                          payload={buildWordAudioDebugPayload?.(word, 'phonetics-drill-option')}
+                          style={{ marginTop: '1px' }}
+                        />
+                      </div>
                     </div>
                   )}
                   <span
