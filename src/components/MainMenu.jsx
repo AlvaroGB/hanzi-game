@@ -140,13 +140,10 @@ export default function MainMenu({
 }) {
   const tt = (key, vars) => t(uiLanguage, key, vars);
   const saveKey = user?.uid ? getUserSaveKey(user.uid) : getGuestSaveKey();
-  const savedGame = useMemo(
-    () => loadGame({ key: saveKey, allowLegacy: Boolean(user?.uid) }),
-    [saveKey, user?.uid]
-  );
+  const [savedGame, setSavedGame] = useState(() => loadGame({ key: saveKey, allowLegacy: Boolean(user?.uid) }));
   const [firstSmartTrainingCompleted, setFirstSmartTrainingCompleted] = useState(() => Boolean(savedGame?.firstSmartTrainingCompleted));
-  const studiedCount = savedGame ? Object.keys(savedGame.srsMap).filter(k => savedGame.srsMap[k]?.lastSeen > 0).length : 0;
   const studiedWords = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
+  const studiedCount = studiedWords;
   const [burgerOpen, setBurgerOpen] = useState(false);
   const [showTranslationEditor, setShowTranslationEditor] = useState(false);
   const [showAccessAdmin, setShowAccessAdmin] = useState(false);
@@ -420,6 +417,7 @@ export default function MainMenu({
   useEffect(() => {
     const refreshCompletionFlag = () => {
       const nextSave = loadGame({ key: saveKey, allowLegacy: Boolean(user?.uid) });
+      setSavedGame(nextSave);
       setFirstSmartTrainingCompleted(Boolean(nextSave?.firstSmartTrainingCompleted));
     };
     refreshCompletionFlag();

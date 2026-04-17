@@ -11,6 +11,7 @@ import {
   defaultStats,
   saveGame,
   loadGame,
+  clearSave,
   LOCAL_SAVE_UPDATED_EVENT,
   setActiveSaveScope,
   getGuestSaveKey,
@@ -122,6 +123,18 @@ describe('saveLoad identity scoping', () => {
     expect(window.dispatchEvent).toHaveBeenCalledWith(
       expect.objectContaining({ type: LOCAL_SAVE_UPDATED_EVENT })
     );
+  });
+
+  it('dispatches a save update event when local save data is cleared', () => {
+    saveGame({ test_word: { lastSeen: 1 } }, defaultStats(), null);
+    vi.mocked(window.dispatchEvent).mockClear();
+
+    clearSave();
+
+    expect(window.dispatchEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ type: LOCAL_SAVE_UPDATED_EVENT })
+    );
+    expect(loadGame({ key: getGuestSaveKey() })).toBeNull();
   });
 
   it('clears hskLevels when saveGame receives explicit null', () => {
