@@ -2,38 +2,73 @@ import { renameSync, rmSync } from 'fs';
 import { spawnSync } from 'child_process';
 
 export const SPEECH_POSTPROCESS_DEFAULTS = {
-  targetI: -18,
-  truePeak: -1.5,
-  loudnessRange: 11,
   sampleRate: 44100,
   bitrate: '128k',
-  startPadDuration: 0.035,
+  startPadDuration: 0.016,
   endPadDuration: 0.06,
-  fadeInDuration: 0.053,
-  fadeOutDuration: 0.085,
-  fadeInVoiceOverlap: 0.018,
-  fadeOutVoiceOverlap: 0.03,
+  fadeInDuration: 0.004,
+  fadeOutDuration: 0.008,
   highpassHz: 70,
   lowpassHz: 12500,
-  denoiseReduction: 20,
-  denoiseFloor: -40,
-  denoiseResidualFloor: -48,
+  denoiseReduction: 16,
+  denoiseFloor: -42,
+  denoiseResidualFloor: -52,
   denoiseAdaptivity: 0.5,
   denoiseGainSmooth: 6,
-  speechLeadInMs: 45,
-  speechTailMs: 35,
-  minWordDuration: 0.3,
-  minSentenceDuration: 0.54,
+  boundaryThresholdFactor: 0.08,
+  boundaryMinThreshold: 0.0025,
+  maxStartSilenceDuration: 0.18,
+  maxEndSilenceDuration: 0.16,
+  trimLeadSafetyDuration: 0.02,
+  trimTailSafetyDuration: 0.02,
 };
 
-export function detectSpeechBounds(absPath, options = {}) {
+export function probeDurationSec(absPath) {
+  const result = spawnSync(
+    'ffprobe',
+    [
+      '-v', 'error',
+      '-show_entries', 'format=duration',
+      '-of', 'default=noprint_wrappers=1:nokey=1',
+      absPath,
+    ],
+    { encoding: 'utf8', stdio: 'pipe', maxBuffer: 8 * 1024 * 1024 }
+  );
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    throw new Error(`ffprobe duration ${absPath}: ${(result.stderr || result.stdout || '').trim().slice(0, 400)}`);
+  }
+  const durationSec = parseFloat((result.stdout || '').trim());
+  if (!Number.isFinite(durationSec) || durationSec <= 0) {
+    throw new Error(`ffprobe duration ${absPath}: could not parse duration`);
+  }
+  return durationSec;
+}
+
+export function detectConservativeTrimWindow(absPath, options = {}) {
   const {
-    speechLeadInMs = SPEECH_POSTPROCESS_DEFAULTS.speechLeadInMs,
-    speechTailMs = SPEECH_POSTPROCESS_DEFAULTS.speechTailMs,
+    highpassHz = SPEECH_POSTPROCESS_DEFAULTS.highpassHz,
+    lowpassHz = SPEECH_POSTPROCESS_DEFAULTS.lowpassHz,
+    denoiseReduction = SPEECH_POSTPROCESS_DEFAULTS.denoiseReduction,
+    denoiseFloor = SPEECH_POSTPROCESS_DEFAULTS.denoiseFloor,
+    denoiseResidualFloor = SPEECH_POSTPROCESS_DEFAULTS.denoiseResidualFloor,
+    denoiseAdaptivity = SPEECH_POSTPROCESS_DEFAULTS.denoiseAdaptivity,
+    denoiseGainSmooth = SPEECH_POSTPROCESS_DEFAULTS.denoiseGainSmooth,
+    boundaryThresholdFactor = SPEECH_POSTPROCESS_DEFAULTS.boundaryThresholdFactor,
+    boundaryMinThreshold = SPEECH_POSTPROCESS_DEFAULTS.boundaryMinThreshold,
+    maxStartSilenceDuration = SPEECH_POSTPROCESS_DEFAULTS.maxStartSilenceDuration,
+    maxEndSilenceDuration = SPEECH_POSTPROCESS_DEFAULTS.maxEndSilenceDuration,
+    trimLeadSafetyDuration = SPEECH_POSTPROCESS_DEFAULTS.trimLeadSafetyDuration,
+    trimTailSafetyDuration = SPEECH_POSTPROCESS_DEFAULTS.trimTailSafetyDuration,
   } = options;
+  const analysisFilter = [
+    `highpass=f=${highpassHz}`,
+    `lowpass=f=${lowpassHz}`,
+    `afftdn=nr=${denoiseReduction}:nf=${denoiseFloor}:rf=${denoiseResidualFloor}:tn=1:tr=1:ad=${denoiseAdaptivity}:gs=${denoiseGainSmooth}`,
+  ].join(',');
   const result = spawnSync(
     'ffmpeg',
-    ['-v', 'error', '-i', absPath, '-f', 'f32le', '-ac', '1', '-ar', '16000', 'pipe:1'],
+    ['-v', 'error', '-i', absPath, '-af', analysisFilter, '-f', 'f32le', '-ac', '1', '-ar', '16000', 'pipe:1'],
     { encoding: null, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 128 * 1024 * 1024 }
   );
   if (result.error) throw result.error;
@@ -47,7 +82,7 @@ export function detectSpeechBounds(absPath, options = {}) {
     Math.floor(result.stdout.byteLength / 4)
   );
   const sampleRate = 16000;
-  const frameSize = 80;
+  const frameSize = 80; // 5ms
   const frameCount = Math.ceil(samples.length / frameSize);
   const rmsFrames = new Array(frameCount);
   let maxRms = 0;
@@ -62,38 +97,50 @@ export function detectSpeechBounds(absPath, options = {}) {
     if (rms > maxRms) maxRms = rms;
   }
 
-  const threshold = Math.max(maxRms * 0.12, 0.0035);
+  const inputDurationSec = samples.length / sampleRate;
+  const threshold = Math.max(maxRms * boundaryThresholdFactor, boundaryMinThreshold);
   let onsetFrame = 0;
   while (onsetFrame < frameCount && rmsFrames[onsetFrame] < threshold) onsetFrame += 1;
   let offsetFrame = frameCount - 1;
   while (offsetFrame >= 0 && rmsFrames[offsetFrame] < threshold) offsetFrame -= 1;
 
-  const durationSec = samples.length / sampleRate;
   if (offsetFrame < onsetFrame) {
-    return { trimStartSec: 0, trimDurationSec: durationSec };
+    return {
+      inputDurationSec,
+      trimStartSec: 0,
+      trimEndSec: inputDurationSec,
+    };
   }
 
-  const onsetMs = onsetFrame * 5;
-  const offsetMs = (offsetFrame + 1) * 5;
-  const trimStartSec = Math.max(0, (onsetMs - speechLeadInMs) / 1000);
-  const trimEndSec = Math.min(durationSec, (offsetMs + speechTailMs) / 1000);
+  const onsetSec = onsetFrame * 0.005;
+  const offsetSec = (offsetFrame + 1) * 0.005;
+  const startSilenceSec = onsetSec;
+  const endSilenceSec = Math.max(0, inputDurationSec - offsetSec);
+
+  const trimStartSec = startSilenceSec > maxStartSilenceDuration
+    ? Math.max(0, onsetSec - trimLeadSafetyDuration)
+    : 0;
+  const trimEndSec = endSilenceSec > maxEndSilenceDuration
+    ? Math.min(inputDurationSec, offsetSec + trimTailSafetyDuration)
+    : inputDurationSec;
+
+  if (trimEndSec - trimStartSec < 0.12) {
+    return {
+      inputDurationSec,
+      trimStartSec: 0,
+      trimEndSec: inputDurationSec,
+    };
+  }
+
   return {
+    inputDurationSec,
     trimStartSec,
-    trimDurationSec: Math.max(0.08, trimEndSec - trimStartSec),
+    trimEndSec,
   };
 }
 
 export function buildSpeechPostprocessFilter({
-  trimStartSec = 0,
-  targetI = SPEECH_POSTPROCESS_DEFAULTS.targetI,
-  truePeak = SPEECH_POSTPROCESS_DEFAULTS.truePeak,
-  loudnessRange = SPEECH_POSTPROCESS_DEFAULTS.loudnessRange,
-  startPadDuration = SPEECH_POSTPROCESS_DEFAULTS.startPadDuration,
-  endPadDuration = SPEECH_POSTPROCESS_DEFAULTS.endPadDuration,
-  fadeInDuration = SPEECH_POSTPROCESS_DEFAULTS.fadeInDuration,
-  fadeOutDuration = SPEECH_POSTPROCESS_DEFAULTS.fadeOutDuration,
-  fadeInVoiceOverlap = SPEECH_POSTPROCESS_DEFAULTS.fadeInVoiceOverlap,
-  fadeOutVoiceOverlap = SPEECH_POSTPROCESS_DEFAULTS.fadeOutVoiceOverlap,
+  inputDurationSec,
   highpassHz = SPEECH_POSTPROCESS_DEFAULTS.highpassHz,
   lowpassHz = SPEECH_POSTPROCESS_DEFAULTS.lowpassHz,
   denoiseReduction = SPEECH_POSTPROCESS_DEFAULTS.denoiseReduction,
@@ -101,55 +148,26 @@ export function buildSpeechPostprocessFilter({
   denoiseResidualFloor = SPEECH_POSTPROCESS_DEFAULTS.denoiseResidualFloor,
   denoiseAdaptivity = SPEECH_POSTPROCESS_DEFAULTS.denoiseAdaptivity,
   denoiseGainSmooth = SPEECH_POSTPROCESS_DEFAULTS.denoiseGainSmooth,
-  minFinalDuration = 0.12,
-  coreDurationSec,
 }) {
-  const speechEndSec = coreDurationSec + startPadDuration;
-  const tailExtensionSec = Math.max(0, fadeOutDuration - fadeOutVoiceOverlap) + endPadDuration;
-  const finalDurationSec = Math.max(
-    minFinalDuration,
-    speechEndSec + tailExtensionSec,
-  );
-  const padDurationSec = Math.max(tailExtensionSec, finalDurationSec - speechEndSec);
-  const fadeOutStartSec = Math.max(0, speechEndSec - fadeOutVoiceOverlap);
-  const startPadMs = Math.round(startPadDuration * 1000);
-  const fadeInDurationSec = Math.max(fadeInDuration, startPadDuration + fadeInVoiceOverlap);
-
   return [
-    `atrim=start=${trimStartSec.toFixed(3)}:duration=${coreDurationSec.toFixed(3)}`,
+    // Keep the original timing intact for denoise-only repair passes.
+    `atrim=duration=${inputDurationSec.toFixed(3)}`,
     'asetpts=PTS-STARTPTS',
-    `highpass=f=${highpassHz}`,
-    `lowpass=f=${lowpassHz}`,
     `afftdn=nr=${denoiseReduction}:nf=${denoiseFloor}:rf=${denoiseResidualFloor}:tn=1:tr=1:ad=${denoiseAdaptivity}:gs=${denoiseGainSmooth}`,
-    `loudnorm=I=${targetI}:TP=${truePeak}:LRA=${loudnessRange}`,
-    `adelay=${startPadMs}|${startPadMs}`,
-    `apad=pad_dur=${padDurationSec.toFixed(3)}`,
-    `atrim=duration=${finalDurationSec.toFixed(3)}`,
-    `afade=t=in:st=0:d=${fadeInDurationSec.toFixed(3)}`,
-    `afade=t=out:st=${fadeOutStartSec.toFixed(3)}:d=${fadeOutDuration.toFixed(3)}`,
   ].join(',');
 }
 
-export function postprocessSpeechFile(
-  absPath,
-  options = {}
-) {
+export function postprocessSpeechFile(absPath, options = {}) {
   const {
     sampleRate = SPEECH_POSTPROCESS_DEFAULTS.sampleRate,
     bitrate = SPEECH_POSTPROCESS_DEFAULTS.bitrate,
   } = options;
   const tempPath = `${absPath}.processed.mp3`;
   try {
-    const bounds = detectSpeechBounds(absPath, options);
-    const minFinalDuration = options.minFinalDuration
-      ?? (/\/sentences\//.test(absPath)
-        ? SPEECH_POSTPROCESS_DEFAULTS.minSentenceDuration
-        : SPEECH_POSTPROCESS_DEFAULTS.minWordDuration);
+    const inputDurationSec = probeDurationSec(absPath);
     const filterGraph = buildSpeechPostprocessFilter({
       ...options,
-      minFinalDuration,
-      trimStartSec: bounds.trimStartSec,
-      coreDurationSec: bounds.trimDurationSec,
+      inputDurationSec,
     });
     const result = spawnSync(
       'ffmpeg',
