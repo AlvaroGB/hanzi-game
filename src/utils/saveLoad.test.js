@@ -18,6 +18,7 @@ import {
   readScopedStorageItem,
   writeScopedStorageItem,
 } from './saveLoad.js';
+import { getLocalDateKey } from './hskGoalProgress.js';
 
 const createStorage = () => {
   const store = new Map();
@@ -121,5 +122,25 @@ describe('saveLoad identity scoping', () => {
     expect(window.dispatchEvent).toHaveBeenCalledWith(
       expect.objectContaining({ type: LOCAL_SAVE_UPDATED_EVENT })
     );
+  });
+
+  it('clears hskLevels when saveGame receives explicit null', () => {
+    saveGame({ seed_word: { lastSeen: 1 } }, defaultStats(), [true, true, false]);
+    saveGame({ seed_word: { lastSeen: 1 } }, undefined, null);
+
+    const save = loadGame({ key: getGuestSaveKey() });
+
+    expect(save?.hskLevels).toBeNull();
+  });
+
+  it('writes today into hskGoalHistory during save and load normalization', () => {
+    const today = getLocalDateKey();
+
+    saveGame({ stable_word: { repetitions: 6, interval: 6, easeFactor: 2.5, nextReview: 0, lastSeen: 1 } }, defaultStats(), null);
+
+    const save = loadGame({ key: getGuestSaveKey() });
+
+    expect(save?.hskGoalHistory?.[today]).toBeDefined();
+    expect(save?.hskGoalHistory?.[today]?.total?.[1]).toBeGreaterThan(0);
   });
 });

@@ -86,6 +86,15 @@ import musicMenuStudy from './assets/music/menu-study.mp3';
 import AudioSystem from './systems/AudioSystem.js';
 import { getGuestDailyUsageKey } from './utils/access.js';
 import { getVocabDetailNeighbors } from './utils/vocabDetail.js';
+import {
+  buildHskGoalForecast,
+  computeHskGoalProgress,
+  getDefaultHskGoalLevel,
+  getLocalDateKey,
+  getSimpleMasteryLabelKey,
+  HSK_GOAL_LEVELS,
+  upsertHskGoalHistory,
+} from './utils/hskGoalProgress.js';
 
 const SMART_TRAINING_PENDING_KEY = 'hanzi_pending_smart_training';
 const SMART_TRAINING_COMPLETED_EVENT = 'smart-training-completed';
@@ -294,6 +303,36 @@ function getPrimerNarrative(vocab, uiLanguage, srsMap) {
       This hanzi is pronounced {pinyinNode} and means {meaningNode}.
     </>
   );
+}
+
+function getMasteryLevelLabel(level, uiLanguage) {
+  const labelKey = ({
+    0: 'Mastery Level: New',
+    1: 'Mastery Level: Settling',
+    2: 'Mastery Level: Growing',
+    3: 'Mastery Level: Reliable',
+    4: 'Mastery Level: Strong',
+    5: 'Mastery Level: Mastered',
+  })[Math.max(0, Math.min(5, Number(level) || 0))];
+  return t(uiLanguage, labelKey || 'Mastery Level: New');
+}
+
+function getSimpleMasteryLabel(level, uiLanguage) {
+  return t(uiLanguage, getSimpleMasteryLabelKey(level));
+}
+
+function formatGoalForecastDate(dateKey, uiLanguage) {
+  if (typeof dateKey !== 'string') return dateKey;
+  const [year, month, day] = dateKey.split('-').map(Number);
+  if (!year || !month || !day) return dateKey;
+  try {
+    return new Intl.DateTimeFormat(uiLanguage === 'spanish' ? 'es-ES' : 'en-GB', {
+      month: 'short',
+      day: 'numeric',
+    }).format(new Date(year, month - 1, day));
+  } catch {
+    return dateKey;
+  }
 }
 
 // ============================================================
@@ -915,18 +954,11 @@ export default function HanziSamurai() {
   };
   // HSK level toggles: null = auto (linear progression), [bool,bool,bool] = custom override
   const [hskLevels, setHskLevels] = useState(null);
-  const allowedDiscoveryHskLevels = useMemo(() => {
-    if (Array.isArray(hskLevels) && hskLevels.some(Boolean)) {
-      return hskLevels
-        .map((enabled, index) => (enabled ? index + 1 : null))
-        .filter(Boolean);
-    }
-    return [1];
-  }, [hskLevels]);
   const [reviewIndex, setReviewIndex] = useState(0);
   const [reviewRatings, setReviewRatings] = useState({});
   const [reviewRevealed, setReviewRevealed] = useState(false);
   const [reviewIntro, setReviewIntro] = useState(true);
+  const [progressGoalLevel, setProgressGoalLevel] = useState(null);
   const [vocabDetail, setVocabDetail] = useState(null); // null or vocab object {hanzi,pinyin,english,hsk}
   const [vocabDetailOrigin, setVocabDetailOrigin] = useState(null); // tracks the word initially tapped from grid
   const [selectedWord, setSelectedWord] = useState(null); // null or vocab object — quick-look bottom sheet
@@ -991,26 +1023,6 @@ export default function HanziSamurai() {
   const [extensionStepFeedback, setExtensionStepFeedback] = useState(null); // null|'correct'|'wrong'
   const [extensionHadError, setExtensionHadError] = useState(false);
   const [transformPlaced, setTransformPlaced] = useState([]);
-  const smartStudyDrillData = useMemo(() => ({
-    nounMW: NOUN_MW,
-    mwDefs: MW_DEFS,
-    antonymMap: ANTONYM_MAP,
-    vocabById: VOCAB_BY_ID,
-    exampleSentences: EXAMPLE_SENTENCES,
-    wordBreakdown: WORD_BREAKDOWN,
-    phoneticsUnlocked: true,
-    tonePairs: getTonePairs(VOCAB_BY_ID),
-    soundConfusionPairs: getSoundConfusionPairs(VOCAB_BY_ID),
-    sandhiUnlocked: true,
-    sandhiPairs: getSandhiPairs(VOCAB_BY_ID),
-    sandhiRules: getSandhiRules(VOCAB_BY_ID),
-    collocationPairs: COLLOCATION_PAIRS,
-    confusableMap: CONFUSABLE_MAP,
-    radicalDefs: RADICAL_DEFS,
-    getRadicalsForChar,
-    familyDefs: FAMILY_DEFS,
-    allowedDiscoveryHskLevels,
-  }), [allowedDiscoveryHskLevels]);
   const studyAutoPlayRef = useRef(-1);
   const studyAutoPlayTimeoutRef = useRef(null);
   const studyIntroShownRef = useRef(new Set()); // set of card indices that have already shown the new-word intro this session
@@ -1127,6 +1139,7 @@ export default function HanziSamurai() {
     setGameStats(data.stats || defaultStats());
     setHskLevels(Array.isArray(data.hskLevels) ? data.hskLevels : null);
     setGrammarMap(data.grammarMap || {});
+    setProgressGoalLevel(null);
   }, []);
 
   // Mobile/responsive state
@@ -1138,6 +1151,34 @@ export default function HanziSamurai() {
     return Math.round(window.visualViewport?.height || window.innerHeight || 0);
   });
   const isMobileRef = useRef(false);
+  const allowedDiscoveryHskLevels = useMemo(() => {
+    if (Array.isArray(hskLevels) && hskLevels.some(Boolean)) {
+      return hskLevels
+        .map((enabled, index) => (enabled ? index + 1 : null))
+        .filter(Boolean);
+    }
+    return [1];
+  }, [hskLevels]);
+  const smartStudyDrillData = useMemo(() => ({
+    nounMW: NOUN_MW,
+    mwDefs: MW_DEFS,
+    antonymMap: ANTONYM_MAP,
+    vocabById: VOCAB_BY_ID,
+    exampleSentences: EXAMPLE_SENTENCES,
+    wordBreakdown: WORD_BREAKDOWN,
+    phoneticsUnlocked: true,
+    tonePairs: getTonePairs(VOCAB_BY_ID),
+    soundConfusionPairs: getSoundConfusionPairs(VOCAB_BY_ID),
+    sandhiUnlocked: true,
+    sandhiPairs: getSandhiPairs(VOCAB_BY_ID),
+    sandhiRules: getSandhiRules(VOCAB_BY_ID),
+    collocationPairs: COLLOCATION_PAIRS,
+    confusableMap: CONFUSABLE_MAP,
+    radicalDefs: RADICAL_DEFS,
+    getRadicalsForChar,
+    familyDefs: FAMILY_DEFS,
+    allowedDiscoveryHskLevels,
+  }), [allowedDiscoveryHskLevels]);
   const isTabletRef = useRef(false);
   // CSS pixel offset for "below HUD" — computed from canvas→screen scale
   // Safe area insets (in canvas-space pixels) for HUD positioning
@@ -1952,17 +1993,29 @@ export default function HanziSamurai() {
     const handleHskBegin = (chosenLevels) => {
       // Pre-populate lower HSK levels as unlocked (seen but unmastered) when starting higher
       const preloadSrs = {};
+      const now = Date.now();
       if (chosenLevels) {
         const maxLevel = chosenLevels[2] ? 3 : chosenLevels[1] ? 2 : 1;
         if (maxLevel >= 2) {
           for (const v of ALL_VOCAB) {
             if (v.hsk < maxLevel) {
-              preloadSrs[v.id] = { interval: 0, repetitions: 0, easeFactor: 2.5, nextReview: 0, lastSeen: Date.now() };
+              const preloadEntry = newMultiSrsEntry();
+              preloadEntry.lastSeen = now;
+              preloadSrs[v.id] = preloadEntry;
             }
           }
         }
       }
-      if (Object.keys(preloadSrs).length > 0) setSrsMap(preloadSrs);
+      const freshStats = defaultStats();
+      setSrsMap(preloadSrs);
+      setGameStats(freshStats);
+      setGrammarMap({});
+      setProgressGoalLevel(null);
+      saveGame(preloadSrs, freshStats, chosenLevels, {
+        grammarMap: {},
+        hskGoalHistory: {},
+        firstSmartTrainingCompleted: false,
+      });
       setGameState('menu');
     };
     return (
@@ -2699,11 +2752,7 @@ export default function HanziSamurai() {
                                 onClick={(e) => { e.stopPropagation(); speakSentence(ex.zh); }}
                                 className={`w-6 h-6 md:w-8 md:h-8 lg:w-10 lg:h-10 rounded-full ${theme.btn} flex items-center justify-center text-[10px] md:text-sm lg:text-base transition-colors`}
                               ><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-3 h-3 md:w-4 md:h-4 lg:w-5 lg:h-5"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg></button>
-                              <AudioDebugFlagButton
-                                visible={canDebugAudio}
-                                payload={buildSentenceAudioDebugPayload(ex, null, 'grammar-modal-example')}
-                                style={{ marginTop: '1px' }}
-                              />
+                              <AudioDebugFlagButton visible={canDebugAudio} payload={buildSentenceAudioDebugPayload(ex, null, 'grammar-modal-example')} style={{ marginTop: '1px' }} />
                             </div>
                             <div className="min-w-0">
                               <div className="text-white text-sm md:text-base lg:text-lg font-medium" style={{ fontFamily: "'Noto Serif SC', serif" }}>{ex.zh}</div>
@@ -3223,8 +3272,32 @@ export default function HanziSamurai() {
               ? {}
               : { animation: 'fadeInUp 0.2s ease-out' };
 
-          {/* ===== OBJECT GRAMMAR OVERLAY (global) ===== */}
-          {vtGrammarTip && (
+            const renderMasteryDisplay = (
+              mastery,
+              {
+                activeDotClass = dvC.bar,
+                labelClass = 'text-stone-500',
+                labelSizeClass = 'text-[10px] md:text-xs',
+                dotSizeClass = 'w-1 h-1 md:w-1.5 md:h-1.5',
+                containerClass = 'flex items-center gap-1.5 md:gap-2 flex-wrap',
+              } = {},
+            ) => (
+              <div className={containerClass}>
+                <span className={`${labelClass} ${labelSizeClass}`}>
+                  {t(uiLanguage, 'Mastery')}: {getSimpleMasteryLabel(mastery, uiLanguage)}
+                </span>
+                <div className="flex gap-0.5 md:gap-1">
+                  {[...Array(5)].map((_, s) => (
+                    <div
+                      key={s}
+                      className={`${dotSizeClass} rounded-full ${s < mastery ? activeDotClass : 'bg-stone-700'}`}
+                    />
+                  ))}
+                </div>
+              </div>
+            );
+
+          const grammarTipOverlay = vtGrammarTip && (
             <div
               className="fixed inset-0 z-[60] flex items-center justify-center"
               style={{ background: 'rgba(20,12,8,0.85)', backdropFilter: 'blur(4px)' }}
@@ -3258,7 +3331,7 @@ export default function HanziSamurai() {
                 <button onClick={() => setVtGrammarTip(false)} className="mt-4 w-full py-1.5 rounded text-xs font-bold text-cyan-200 transition-all" style={{ background: '#1a2a3a', border: '1px solid #2a3a4a' }}>{t(uiLanguage, 'Got it')}</button>
               </div>
             </div>
-          )}
+          );
           // ── Reusable section renderers (used in different panes for portrait vs landscape) ──
           const renderSynonyms = () => {
             if (!SYNONYM_MAP.has(dv.id)) return null;
@@ -3286,8 +3359,11 @@ export default function HanziSamurai() {
                           </div>
                         </div>
                         <div className="flex items-center gap-2 mt-1 md:mt-1.5">
-                              {sib.type && TYPE_STYLES[sib.type] && <span className={`text-[10px] md:text-xs px-1 md:px-1.5 py-px rounded ${TYPE_STYLES[sib.type].bg}`}>{getTypeBadgeLabel(sib.type)}</span>}
-                          <div className="flex gap-0.5 md:gap-1">{[...Array(5)].map((_, s) => <div key={s} className={`w-1 h-1 md:w-1.5 md:h-1.5 rounded-full ${s < sibMastery ? 'bg-amber-500' : 'bg-stone-700'}`} />)}</div>
+                          {sib.type && TYPE_STYLES[sib.type] && <span className={`text-[10px] md:text-xs px-1 md:px-1.5 py-px rounded ${TYPE_STYLES[sib.type].bg}`}>{getTypeBadgeLabel(sib.type)}</span>}
+                          {renderMasteryDisplay(sibMastery, {
+                            activeDotClass: 'bg-amber-500',
+                            labelClass: 'text-amber-300/55',
+                          })}
                         </div>
                       </div>
                     );
@@ -3323,7 +3399,10 @@ export default function HanziSamurai() {
                             </div>
                           </div>
                           <div className="flex items-center gap-2 mt-1 md:mt-1.5">
-                            <div className="flex gap-0.5 md:gap-1">{[...Array(5)].map((_, s) => <div key={s} className={`w-1 h-1 md:w-1.5 md:h-1.5 rounded-full ${s < antMastery ? 'bg-rose-500' : 'bg-stone-700'}`} />)}</div>
+                            {renderMasteryDisplay(antMastery, {
+                              activeDotClass: 'bg-rose-500',
+                              labelClass: 'text-rose-300/55',
+                            })}
                           </div>
                         </div>
                       );
@@ -3356,7 +3435,13 @@ export default function HanziSamurai() {
                         <div key={num.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(true); setVocabDetailTab('use'); setVocabDetail(num); }} className="bg-indigo-900/20 border border-indigo-700/15 rounded-lg px-2 md:px-3 py-1 md:py-1.5 cursor-pointer hover:bg-indigo-900/30 active:scale-[0.98] transition-all text-center min-w-[40px] md:min-w-[52px]">
                           <div className="text-white text-sm md:text-xl font-bold" style={{ fontFamily: "'Noto Serif SC', serif" }}>{num.hanzi}</div>
                           <div className="text-indigo-400/60 text-[10px] md:text-xs">{getTranslation(num, uiLanguage)}</div>
-                          <div className="flex gap-0.5 md:gap-1 justify-center mt-0.5">{[...Array(5)].map((_, s) => <div key={s} className={`w-1 h-1 md:w-1.5 md:h-1.5 rounded-full ${s < numMastery ? 'bg-indigo-500' : 'bg-stone-700'}`} />)}</div>
+                          <div className="mt-0.5">
+                            {renderMasteryDisplay(numMastery, {
+                              activeDotClass: 'bg-indigo-500',
+                              labelClass: 'text-indigo-300/55',
+                              containerClass: 'flex flex-col items-center gap-0.5',
+                            })}
+                          </div>
                         </div>
                       );
                     })}
@@ -3400,7 +3485,13 @@ export default function HanziSamurai() {
                             <div key={v.id} onClick={() => { setBreakdownOpen(false); setSepVerbExpanded(false); setParticleGrammarOpen(false); setPrepGrammarOpen(false); setExpandedFamilies(new Set()); setVocabConfusExpanded(true); setVocabDetailTab('use'); setVocabDetail(v); }} className="bg-teal-900/20 border border-teal-700/15 rounded-lg px-2 md:px-3 py-1 md:py-1.5 cursor-pointer hover:bg-teal-900/30 active:scale-[0.98] transition-all text-center min-w-[40px] md:min-w-[52px]">
                               <div className="text-white text-sm md:text-xl font-bold" style={{ fontFamily: "'Noto Serif SC', serif" }}>{v.hanzi}</div>
                               <div className="text-teal-400/60 text-[10px] md:text-xs">{getTranslation(v, uiLanguage)}</div>
-                              <div className="flex gap-0.5 md:gap-1 justify-center mt-0.5">{[...Array(5)].map((_, s) => <div key={s} className={`w-1 h-1 md:w-1.5 md:h-1.5 rounded-full ${s < mastery ? 'bg-teal-500' : 'bg-stone-700'}`} />)}</div>
+                              <div className="mt-0.5">
+                                {renderMasteryDisplay(mastery, {
+                                  activeDotClass: 'bg-teal-500',
+                                  labelClass: 'text-teal-300/55',
+                                  containerClass: 'flex flex-col items-center gap-0.5',
+                                })}
+                              </div>
                             </div>
                           );
                         })}
@@ -3436,7 +3527,10 @@ export default function HanziSamurai() {
                           </div>
                           <div className="flex items-center gap-2 mt-0.5 md:mt-1">
                             {sib.type && TYPE_STYLES[sib.type] && <span className={`text-[10px] md:text-xs px-1 md:px-1.5 py-px rounded ${TYPE_STYLES[sib.type].bg}`}>{getTypeBadgeLabel(sib.type)}</span>}
-                            <div className="flex gap-0.5 md:gap-1">{[...Array(5)].map((_, s) => <div key={s} className={`w-1 h-1 md:w-1.5 md:h-1.5 rounded-full ${s < sibMastery ? dvC.bar : 'bg-stone-700'}`} />)}</div>
+                            {renderMasteryDisplay(sibMastery, {
+                              activeDotClass: dvC.bar,
+                              labelClass: 'text-stone-500',
+                            })}
                           </div>
                         </div>
                       );
@@ -3502,6 +3596,8 @@ export default function HanziSamurai() {
           const activeTab = tabAvailable[vocabDetailTab] ? vocabDetailTab : (availableTabs[0] || 'use');
 
           return (
+            <>
+            {grammarTipOverlay}
             <div
               className="absolute inset-0 z-50 flex items-center justify-center"
               style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(6px)', animation: 'fadeIn 0.15s ease-out' }}
@@ -3541,11 +3637,7 @@ export default function HanziSamurai() {
                     </div>
                     <div className="shrink-0 flex items-start gap-1">
                       <button onClick={() => speakChinese(dv.hanzi, dv.id)} className="w-6 h-6 md:w-9 md:h-9 lg:w-11 lg:h-11 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-xs md:text-base lg:text-lg transition-colors"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-3 h-3 md:w-4 md:h-4 lg:w-5 lg:h-5"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg></button>
-                      <AudioDebugFlagButton
-                        visible={canDebugAudio}
-                        payload={buildWordAudioDebugPayload(dv, 'mind-map-modal-word')}
-                        style={{ marginTop: '1px' }}
-                      />
+                      <AudioDebugFlagButton visible={canDebugAudio} payload={buildWordAudioDebugPayload(dv, 'mind-map-modal-word')} style={{ marginTop: '1px' }} />
                     </div>
                     <button onClick={() => { setFeedbackSource('vocab'); setFeedbackCardCtx(`[${dv.id}] ${dv.hanzi} — ${getTranslation(dv, uiLanguage)}`); setFeedbackText(''); setFeedbackSent(false); setShowFeedback(true); }} className="shrink-0 w-6 h-6 md:w-9 md:h-9 lg:w-11 lg:h-11 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-[10px] md:text-sm lg:text-base transition-colors" title={t(uiLanguage, 'Report issue with this word')}>💬</button>
                     <button onClick={() => { setSwipeAnim(null); setVocabDetail(null); setVocabDetailOrigin(null); }} className="shrink-0 text-stone-600 hover:text-stone-400 text-xs md:text-base lg:text-lg transition-colors">✕</button>
@@ -3555,10 +3647,11 @@ export default function HanziSamurai() {
                     <span className={`${dvC.badge} text-[11px] md:text-sm font-bold px-1.5 md:px-2 py-0.5 rounded`}>{dvLvl === 0 ? 'Extra' : `HSK ${dvLvl}`}</span>
                     {dv.type && TYPE_STYLES[dv.type] && <span className={`px-1.5 md:px-2 py-0.5 rounded text-[11px] md:text-sm font-bold ${TYPE_STYLES[dv.type].bg}`}>{getTypeBadgeLabel(dv.type)}</span>}
                     {dv.register && dv.register !== 'informal' && <span className={`px-1.5 md:px-2 py-0.5 rounded text-[11px] md:text-sm font-bold ${dv.register === 'literary' ? 'bg-violet-900/60 text-violet-300' : 'bg-sky-900/60 text-sky-300'}`}>{getRegisterLabel(dv.register)}</span>}
-                    <div className="flex items-center gap-1 md:gap-1.5">
-                      <span className="text-stone-600 text-[11px] md:text-sm">{t(uiLanguage, 'Mastery')}</span>
-                      <div className="flex gap-0.5 md:gap-1">{[...Array(5)].map((_, s) => <div key={s} className={`w-1.5 h-1.5 md:w-2 md:h-2 rounded-full ${s < dvMastery ? dvC.bar : 'bg-stone-700'}`} />)}</div>
-                    </div>
+                    {renderMasteryDisplay(dvMastery, {
+                      labelClass: 'text-stone-500',
+                      labelSizeClass: 'text-[11px] md:text-sm',
+                      dotSizeClass: 'w-1.5 h-1.5 md:w-2 md:h-2',
+                    })}
                   </div>
                   {/* Tab bar — always show all 4 tabs full-width */}
                   <div className="flex border-t border-stone-700/40 pt-2 md:pt-2.5">
@@ -3659,11 +3752,7 @@ export default function HanziSamurai() {
                                 </div>
                                 <div className="shrink-0 mt-0.5 flex items-start gap-1">
                                   <button onClick={() => speakSentence(ex.zh)} className="w-5 h-5 md:w-8 md:h-8 rounded-full bg-stone-800/50 hover:bg-stone-700/50 flex items-center justify-center text-stone-500 text-[11px] md:text-sm transition-colors"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-2.5 h-2.5 md:w-4 md:h-4"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg></button>
-                                  <AudioDebugFlagButton
-                                    visible={canDebugAudio}
-                                    payload={buildSentenceAudioDebugPayload(ex, dv, 'mind-map-modal-example')}
-                                    style={{ marginTop: '1px' }}
-                                  />
+                                  <AudioDebugFlagButton visible={canDebugAudio} payload={buildSentenceAudioDebugPayload(ex, dv, 'mind-map-modal-example')} style={{ marginTop: '1px' }} />
                                 </div>
                               </div>
                             </div>
@@ -3678,11 +3767,7 @@ export default function HanziSamurai() {
                                 </div>
                                 <div className="shrink-0 mt-0.5 flex items-start gap-1">
                                   <button onClick={() => speakSentence(ex.zh)} className="w-5 h-5 md:w-8 md:h-8 rounded-full bg-stone-800/50 hover:bg-stone-700/50 flex items-center justify-center text-stone-500 text-[11px] md:text-sm transition-colors"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-2.5 h-2.5 md:w-4 md:h-4"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg></button>
-                                  <AudioDebugFlagButton
-                                    visible={canDebugAudio}
-                                    payload={buildSentenceAudioDebugPayload(ex, dv, 'mind-map-modal-example')}
-                                    style={{ marginTop: '1px' }}
-                                  />
+                                  <AudioDebugFlagButton visible={canDebugAudio} payload={buildSentenceAudioDebugPayload(ex, dv, 'mind-map-modal-example')} style={{ marginTop: '1px' }} />
                                 </div>
                               </div>
                             </div>
@@ -3720,11 +3805,7 @@ export default function HanziSamurai() {
                               </div>
                               <div className="shrink-0 mt-0.5 flex items-start gap-1">
                                 <button onClick={() => speakSentence(ex.zh)} className="w-5 h-5 md:w-8 md:h-8 rounded-full bg-stone-800/50 hover:bg-stone-700/50 flex items-center justify-center text-stone-500 text-[11px] md:text-sm transition-colors"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-2.5 h-2.5 md:w-4 md:h-4"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg></button>
-                                <AudioDebugFlagButton
-                                  visible={canDebugAudio}
-                                  payload={buildSentenceAudioDebugPayload(ex, dv, 'mind-map-modal-example')}
-                                  style={{ marginTop: '1px' }}
-                                />
+                                <AudioDebugFlagButton visible={canDebugAudio} payload={buildSentenceAudioDebugPayload(ex, dv, 'mind-map-modal-example')} style={{ marginTop: '1px' }} />
                               </div>
                             </div>
                           </div>
@@ -3994,6 +4075,7 @@ export default function HanziSamurai() {
               </div>
               </div>
             </div>
+            </>
           );
           } catch (error) {
             console.error('[word modal] failed to render modal:', vocabDetail?.id, error);
@@ -4195,6 +4277,59 @@ export default function HanziSamurai() {
       const _dailyProgress = getDailyProgress({ key: activeSaveKey });
       const todayMins = _dailyProgress?.minutes || 0;
       const streakCount = _streak?.count || 0;
+      const progressSave = normalizeLoadedSaveData(readLocalSaveData({ key: activeSaveKey }), { key: activeSaveKey });
+      const defaultGoalLevel = getDefaultHskGoalLevel(hskLevels);
+      const selectedGoalLevel = HSK_GOAL_LEVELS.includes(progressGoalLevel) ? progressGoalLevel : defaultGoalLevel;
+      const goalProgress = computeHskGoalProgress(safeSrsMap);
+      const goalSummary = goalProgress.find(({ level }) => level === selectedGoalLevel) || { stable: 0, total: 0, pct: 0 };
+      const inMemoryGoalHistory = upsertHskGoalHistory(progressSave?.hskGoalHistory, safeSrsMap, getLocalDateKey()).history;
+      const goalForecast = buildHskGoalForecast(inMemoryGoalHistory, selectedGoalLevel);
+      const chartActualPoints = goalForecast.actualPoints.length > 0
+        ? goalForecast.actualPoints
+        : [{
+            dateKey: getLocalDateKey(),
+            stable: goalSummary.stable,
+            total: goalSummary.total,
+            pct: goalSummary.pct,
+          }];
+      const chartStartDateKey = chartActualPoints[0]?.dateKey || getLocalDateKey();
+      const chartEndDateKey = goalForecast.projection?.endDateKey || chartActualPoints[chartActualPoints.length - 1]?.dateKey || chartStartDateKey;
+      const chartDateToTime = (dateKey) => {
+        const [year, month, day] = String(dateKey || '').split('-').map(Number);
+        if (!year || !month || !day) return 0;
+        return new Date(year, month - 1, day).getTime();
+      };
+      const chartStartTime = chartDateToTime(chartStartDateKey);
+      const chartEndTime = chartDateToTime(chartEndDateKey);
+      const chartRange = Math.max(1, chartEndTime - chartStartTime);
+      const chartWidth = 320;
+      const chartHeight = 164;
+      const chartPadding = { left: 18, right: 10, top: 12, bottom: 26 };
+      const projectX = (dateKey) => (
+        chartPadding.left
+        + (((chartDateToTime(dateKey) - chartStartTime) / chartRange) * (chartWidth - chartPadding.left - chartPadding.right))
+      );
+      const projectY = (pct) => (
+        chartHeight - chartPadding.bottom
+        - ((Math.max(0, Math.min(100, pct)) / 100) * (chartHeight - chartPadding.top - chartPadding.bottom))
+      );
+      const actualPolyline = chartActualPoints
+        .map((point) => `${projectX(point.dateKey)},${projectY(point.pct)}`)
+        .join(' ');
+      const projectedStart = chartActualPoints[chartActualPoints.length - 1];
+      const projectedEnd = goalForecast.projection
+        ? {
+            dateKey: goalForecast.projection.endDateKey,
+            pct: goalForecast.projection.endPct,
+          }
+        : null;
+      const forecastMessage = goalForecast.status === 'projected'
+        ? t(uiLanguage, 'Projected completion: {date}', { date: formatGoalForecastDate(goalForecast.projection.endDateKey, uiLanguage) })
+        : goalForecast.status === 'complete'
+          ? t(uiLanguage, 'HSK {level} goal reached', { level: selectedGoalLevel })
+          : goalForecast.status === 'flat'
+            ? t(uiLanguage, 'No recent upward pace yet')
+            : t(uiLanguage, 'Forecast starts after a few study days');
 
       return (
         <div className="w-screen h-[100dvh] flex flex-col overflow-hidden" style={{ background: '#0f0a06', paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
@@ -4292,6 +4427,126 @@ export default function HanziSamurai() {
                     </div>
                   );
                 })}
+              </div>
+            </div>
+
+            <div className="rounded-xl p-3 md:p-4" style={{ background: 'rgba(200,160,80,0.04)', border: '1px solid rgba(200,160,80,0.1)' }}>
+              <div className="flex items-start justify-between gap-3 flex-wrap mb-3">
+                <div>
+                  <h3 className="text-[10px] md:text-xs font-bold uppercase tracking-widest" style={{ color: 'rgba(200,160,80,0.5)', fontFamily: "'Cinzel', serif" }}>
+                    {t(uiLanguage, 'HSK Goal Forecast')}
+                  </h3>
+                  <p className="text-sm md:text-base font-semibold mt-1" style={{ color: '#e8c868' }}>
+                    {t(uiLanguage, 'Stable+ toward HSK {level}: {stable} / {total}', {
+                      level: selectedGoalLevel,
+                      stable: goalSummary.stable,
+                      total: goalSummary.total,
+                    })}
+                  </p>
+                  <p className="text-[10px] md:text-xs mt-1" style={{ color: 'rgba(220,190,130,0.64)' }}>
+                    {forecastMessage}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1 rounded-full p-1" style={{ background: 'rgba(18, 14, 10, 0.7)', border: '1px solid rgba(200,160,80,0.08)' }}>
+                  {HSK_GOAL_LEVELS.map((level) => {
+                    const active = level === selectedGoalLevel;
+                    return (
+                      <button
+                        key={level}
+                        onClick={() => setProgressGoalLevel(level)}
+                        className="px-2.5 md:px-3 py-1 rounded-full text-[10px] md:text-xs font-bold transition-colors"
+                        style={{
+                          background: active ? 'rgba(232,200,104,0.18)' : 'transparent',
+                          color: active ? '#f1d98e' : 'rgba(220,190,130,0.55)',
+                          border: active ? '1px solid rgba(232,200,104,0.28)' : '1px solid transparent',
+                        }}
+                      >
+                        {`HSK ${level}`}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="rounded-xl px-2 py-2 md:px-3" style={{ background: 'rgba(15,10,6,0.55)', border: '1px solid rgba(200,160,80,0.08)' }}>
+                <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} className="w-full h-[170px] md:h-[190px]" role="img" aria-label={t(uiLanguage, 'HSK goal forecast chart')}>
+                  <line
+                    x1={chartPadding.left}
+                    y1={projectY(100)}
+                    x2={chartWidth - chartPadding.right}
+                    y2={projectY(100)}
+                    stroke="rgba(74, 222, 128, 0.22)"
+                    strokeDasharray="4 4"
+                  />
+                  <line
+                    x1={chartPadding.left}
+                    y1={projectY(50)}
+                    x2={chartWidth - chartPadding.right}
+                    y2={projectY(50)}
+                    stroke="rgba(200,160,80,0.08)"
+                    strokeDasharray="3 5"
+                  />
+                  <line
+                    x1={chartPadding.left}
+                    y1={projectY(0)}
+                    x2={chartWidth - chartPadding.right}
+                    y2={projectY(0)}
+                    stroke="rgba(200,160,80,0.16)"
+                  />
+                  {chartActualPoints.length > 1 ? (
+                    <polyline
+                      fill="none"
+                      stroke="#e8c868"
+                      strokeWidth="3"
+                      strokeLinejoin="round"
+                      strokeLinecap="round"
+                      points={actualPolyline}
+                    />
+                  ) : (
+                    <circle cx={projectX(chartActualPoints[0].dateKey)} cy={projectY(chartActualPoints[0].pct)} r="4" fill="#e8c868" />
+                  )}
+                  {chartActualPoints.length > 1 && chartActualPoints.map((point) => (
+                    <circle
+                      key={point.dateKey}
+                      cx={projectX(point.dateKey)}
+                      cy={projectY(point.pct)}
+                      r="3"
+                      fill="#f6e6b1"
+                      stroke="#0f0a06"
+                      strokeWidth="1.5"
+                    />
+                  ))}
+                  {projectedStart && projectedEnd && (
+                    <>
+                      <line
+                        x1={projectX(projectedStart.dateKey)}
+                        y1={projectY(projectedStart.pct)}
+                        x2={projectX(projectedEnd.dateKey)}
+                        y2={projectY(projectedEnd.pct)}
+                        stroke="#86efac"
+                        strokeWidth="2.5"
+                        strokeDasharray="6 5"
+                        strokeLinecap="round"
+                      />
+                      <circle
+                        cx={projectX(projectedEnd.dateKey)}
+                        cy={projectY(projectedEnd.pct)}
+                        r="4"
+                        fill="#86efac"
+                        stroke="#0f0a06"
+                        strokeWidth="1.5"
+                      />
+                    </>
+                  )}
+                  <text x={chartPadding.left} y={projectY(100) - 6} fill="rgba(220,190,130,0.54)" fontSize="10">100%</text>
+                  <text x={chartPadding.left} y={projectY(0) - 6} fill="rgba(220,190,130,0.44)" fontSize="10">0%</text>
+                  <text x={chartPadding.left} y={chartHeight - 8} fill="rgba(220,190,130,0.44)" fontSize="10">
+                    {formatGoalForecastDate(chartStartDateKey, uiLanguage)}
+                  </text>
+                  <text x={chartWidth - chartPadding.right} y={chartHeight - 8} textAnchor="end" fill="rgba(220,190,130,0.44)" fontSize="10">
+                    {formatGoalForecastDate(chartEndDateKey, uiLanguage)}
+                  </text>
+                </svg>
               </div>
             </div>
 
@@ -4520,11 +4775,7 @@ export default function HanziSamurai() {
                           onClick={() => speakChinese(currentWord.hanzi, currentWord.id)}
                           className="w-7 h-7 md:w-10 md:h-10 lg:w-12 lg:h-12 rounded-full bg-green-800/40 hover:bg-green-700/50 flex items-center justify-center text-green-200 text-xs md:text-base lg:text-lg transition-colors"
                         ><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-3.5 h-3.5 md:w-5 md:h-5 lg:w-6 lg:h-6"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg></button>
-                        <AudioDebugFlagButton
-                          visible={canDebugAudio}
-                          payload={buildWordAudioDebugPayload(currentWord, 'review-word')}
-                          style={{ marginTop: '1px' }}
-                        />
+                        <AudioDebugFlagButton visible={canDebugAudio} payload={buildWordAudioDebugPayload(currentWord, 'review-word')} style={{ marginTop: '1px' }} />
                       </div>
                       {reps > 0 && (
                         <div className="flex gap-0.5 lg:gap-1 shrink-0">
@@ -4551,11 +4802,7 @@ export default function HanziSamurai() {
                                   onClick={() => speakSentence(ex.zh)}
                                   className="w-5 h-5 md:w-8 md:h-8 lg:w-10 lg:h-10 rounded-full bg-stone-800/50 hover:bg-stone-700/50 flex items-center justify-center text-stone-500 text-[9px] md:text-sm lg:text-base transition-colors"
                                 ><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-2.5 h-2.5 md:w-4 md:h-4 lg:w-5 lg:h-5"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg></button>
-                                <AudioDebugFlagButton
-                                  visible={canDebugAudio}
-                                  payload={buildSentenceAudioDebugPayload(ex, currentWord, 'review-example')}
-                                  style={{ marginTop: '1px' }}
-                                />
+                                <AudioDebugFlagButton visible={canDebugAudio} payload={buildSentenceAudioDebugPayload(ex, currentWord, 'review-example')} style={{ marginTop: '1px' }} />
                               </div>
                             </div>
                           </div>
@@ -4746,17 +4993,17 @@ export default function HanziSamurai() {
       if (!force && nextIdx >= studyCards.length) return;
       setStudyTransitioning(true);
       studyAutoPlayRef.current = -1;
-      if (studySmartMix && studyBatches) {
-        const nextBatch = studyBatches.find(b => b.startIdx === nextIdx);
-        if (nextBatch) {
-          setStudyMode(nextBatch.mode);
-          setStudyBatchIndex(studyBatches.indexOf(nextBatch));
-        }
-      }
+      const nextBatch = studySmartMix && studyBatches
+        ? studyBatches.find(b => b.startIdx === nextIdx)
+        : null;
       if (saveProgress) saveGame(nextMap);
       setTimeout(() => {
         setStudyFlipped(false);
         setStudyFamilyExpanded(false); setStudyConfusExpanded(false);
+        if (nextBatch) {
+          setStudyMode(nextBatch.mode);
+          setStudyBatchIndex(studyBatches.indexOf(nextBatch));
+        }
         setStudyIndex(nextIdx);
         studyCardStartRef.current = Date.now();
         revealStudyCardAfterTransition();
@@ -6271,11 +6518,7 @@ export default function HanziSamurai() {
                           </div>
                           <div className="shrink-0 mt-0.5 flex items-start gap-1">
                             <button onClick={(e) => { e.stopPropagation(); speakSentence(ex.zh); }} className="w-5 h-5 md:w-8 md:h-8 rounded-full bg-stone-800/50 hover:bg-stone-700/50 flex items-center justify-center text-stone-500 text-[11px] md:text-sm transition-colors"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-2.5 h-2.5 md:w-4 md:h-4"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg></button>
-                            <AudioDebugFlagButton
-                              visible={canDebugAudio}
-                              payload={buildSentenceAudioDebugPayload(ex, currentVocab, 'study-example')}
-                              style={{ marginTop: '1px' }}
-                            />
+                            <AudioDebugFlagButton visible={canDebugAudio} payload={buildSentenceAudioDebugPayload(ex, currentVocab, 'study-example')} style={{ marginTop: '1px' }} />
                           </div>
                         </div>
                       </div>
@@ -6297,11 +6540,7 @@ export default function HanziSamurai() {
                           </div>
                           <div className="shrink-0 mt-0.5 flex items-start gap-1">
                             <button onClick={(e) => { e.stopPropagation(); speakSentence(ex.zh); }} className="w-5 h-5 md:w-8 md:h-8 rounded-full bg-stone-800/50 hover:bg-stone-700/50 flex items-center justify-center text-stone-500 text-[11px] md:text-sm transition-colors"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-2.5 h-2.5 md:w-4 md:h-4"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg></button>
-                            <AudioDebugFlagButton
-                              visible={canDebugAudio}
-                              payload={buildSentenceAudioDebugPayload(ex, currentVocab, 'study-example')}
-                              style={{ marginTop: '1px' }}
-                            />
+                            <AudioDebugFlagButton visible={canDebugAudio} payload={buildSentenceAudioDebugPayload(ex, currentVocab, 'study-example')} style={{ marginTop: '1px' }} />
                           </div>
                         </div>
                       </div>
@@ -6323,11 +6562,7 @@ export default function HanziSamurai() {
                     </div>
                     <div className="shrink-0 mt-0.5 flex items-start gap-1">
                       <button onClick={(e) => { e.stopPropagation(); speakSentence(ex.zh); }} className="w-5 h-5 md:w-8 md:h-8 rounded-full bg-stone-800/50 hover:bg-stone-700/50 flex items-center justify-center text-stone-500 text-[11px] md:text-sm transition-colors"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-2.5 h-2.5 md:w-4 md:h-4"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg></button>
-                      <AudioDebugFlagButton
-                        visible={canDebugAudio}
-                        payload={buildSentenceAudioDebugPayload(ex, currentVocab, 'study-example')}
-                        style={{ marginTop: '1px' }}
-                      />
+                      <AudioDebugFlagButton visible={canDebugAudio} payload={buildSentenceAudioDebugPayload(ex, currentVocab, 'study-example')} style={{ marginTop: '1px' }} />
                     </div>
                   </div>
                 </div>
@@ -6450,11 +6685,7 @@ export default function HanziSamurai() {
                   <p className={`${hanziSizeClass} font-bold`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
                   <div className="flex items-start gap-1 shrink-0">
                     <button onClick={(e) => { e.stopPropagation(); speakChinese(currentVocab.hanzi, currentVocab.id); }} className="w-9 h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center hover:opacity-100 opacity-50 transition-all" style={{ background: 'rgba(200,160,80,0.08)', border: '1px solid rgba(200,160,80,0.15)', color: '#c8a050' }}><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 md:w-6 md:h-6"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg></button>
-                    <AudioDebugFlagButton
-                      visible={canDebugAudio}
-                      payload={buildWordAudioDebugPayload(currentVocab, 'study-word')}
-                      style={{ marginTop: '1px' }}
-                    />
+                    <AudioDebugFlagButton visible={canDebugAudio} payload={buildWordAudioDebugPayload(currentVocab, 'study-word')} style={{ marginTop: '1px' }} />
                   </div>
                 </div>
                 <p className="text-base md:text-xl lg:text-2xl xl:text-3xl font-medium mt-3 md:mt-4" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
@@ -6505,11 +6736,7 @@ export default function HanziSamurai() {
                   <p className={`${hanziSizeClass} font-bold`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
                   <div className="flex items-start gap-1 shrink-0">
                     <button onClick={(e) => { e.stopPropagation(); speakChinese(currentVocab.hanzi, currentVocab.id); }} className="w-9 h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center hover:opacity-100 opacity-50 transition-all" style={{ background: 'rgba(200,160,80,0.08)', border: '1px solid rgba(200,160,80,0.15)', color: '#c8a050' }}><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 md:w-6 md:h-6"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg></button>
-                    <AudioDebugFlagButton
-                      visible={canDebugAudio}
-                      payload={buildWordAudioDebugPayload(currentVocab, 'study-word')}
-                      style={{ marginTop: '1px' }}
-                    />
+                    <AudioDebugFlagButton visible={canDebugAudio} payload={buildWordAudioDebugPayload(currentVocab, 'study-word')} style={{ marginTop: '1px' }} />
                   </div>
                 </div>
                 <p className="text-base md:text-xl lg:text-2xl xl:text-3xl font-medium mt-3" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
@@ -6541,11 +6768,7 @@ export default function HanziSamurai() {
                     >
                       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 md:w-6 md:h-6"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg>
                     </button>
-                    <AudioDebugFlagButton
-                      visible={canDebugAudio}
-                      payload={buildSentenceAudioDebugPayload(sentence, currentVocab, 'sentence-shadow-front')}
-                      style={{ marginTop: '2px' }}
-                    />
+                    <AudioDebugFlagButton visible={canDebugAudio} payload={buildSentenceAudioDebugPayload(sentence, currentVocab, 'sentence-shadow-front')} style={{ marginTop: '2px' }} />
                   </div>
                 </>
               )}
@@ -6565,7 +6788,7 @@ export default function HanziSamurai() {
                   </p>
                   {sentence.py && <p className="text-sm md:text-base lg:text-lg text-rose-200/80">{sentence.py}</p>}
                   <p className="text-xs md:text-sm text-stone-300 text-center">{getSentenceTranslation(sentence, uiLanguage)}</p>
-                  <div className="flex items-start justify-center gap-1.5 mx-auto">
+                  <div className="flex items-start justify-center gap-1.5">
                     <button
                       onClick={(e) => { e.stopPropagation(); speakSentence(sentence.zh); }}
                       className="w-10 h-10 rounded-full flex items-center justify-center transition-all hover:opacity-100 opacity-75"
@@ -6574,11 +6797,7 @@ export default function HanziSamurai() {
                     >
                       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg>
                     </button>
-                    <AudioDebugFlagButton
-                      visible={canDebugAudio}
-                      payload={buildSentenceAudioDebugPayload(sentence, currentVocab, 'sentence-shadow-back')}
-                      style={{ marginTop: '2px' }}
-                    />
+                    <AudioDebugFlagButton visible={canDebugAudio} payload={buildSentenceAudioDebugPayload(sentence, currentVocab, 'sentence-shadow-back')} style={{ marginTop: '2px' }} />
                   </div>
                 </>
               )}
@@ -6832,11 +7051,7 @@ export default function HanziSamurai() {
                 <button onClick={(e) => { e.stopPropagation(); speakChinese(currentVocab.hanzi, currentVocab.id); }} className="w-16 h-16 md:w-20 md:h-20 rounded-full flex items-center justify-center transition-all hover:opacity-100 opacity-95" style={{ background: 'rgba(200,160,80,0.12)', color: '#c8a050', border: '1px solid rgba(200,160,80,0.24)', boxShadow: '0 14px 30px rgba(0,0,0,0.22)' }}>
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6 md:w-7 md:h-7"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg>
                 </button>
-                <AudioDebugFlagButton
-                  visible={canDebugAudio}
-                  payload={buildWordAudioDebugPayload(currentVocab, 'listening-drill')}
-                  style={{ marginTop: '3px' }}
-                />
+                <AudioDebugFlagButton visible={canDebugAudio} payload={buildWordAudioDebugPayload(currentVocab, 'listening-drill')} style={{ marginTop: '3px' }} />
               </div>
             </div>
           </div>
@@ -7349,7 +7564,7 @@ export default function HanziSamurai() {
                 : `★ ${t(uiLanguage, 'Mastery Up').toUpperCase()} ★`;
               const subheading = fullyMastered
                 ? null
-                : t(uiLanguage, 'Now at {count}/5', { count: studyUnlockAnim.mastery });
+                : getMasteryLevelLabel(studyUnlockAnim.mastery, uiLanguage);
               return (
                 <>
             {/* Expanding ring */}

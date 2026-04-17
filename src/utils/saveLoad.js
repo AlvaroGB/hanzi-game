@@ -3,9 +3,10 @@
 // ============================================================
 import { HANZI_TO_IDS, VOCAB_BY_ID } from '../constants/vocabData.js';
 import { auth, saveToCloud, deleteCloudSave } from '../firebase';
+import { upsertHskGoalHistory } from './hskGoalProgress.js';
 
 export const SAVE_KEY = 'hanziSamurai_save';
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 9;
 export const GUEST_SAVE_KEY = `${SAVE_KEY}_guest`;
 export const USER_SAVE_KEY_PREFIX = `${SAVE_KEY}_user_`;
 export const LOCAL_SAVE_UPDATED_EVENT = 'hanzi-local-save-updated';
@@ -166,29 +167,29 @@ export const writeLocalSaveData = (data, { key = getActiveSaveKey() } = {}) => {
 };
 
 export const saveGame = (srsMap, stats, hskLevels, metaUpdates = null) => {
+  let existing = {};
+  try {
+    existing = readLocalSaveData() || {};
+  } catch (e) {}
+
   const data = stripUndefinedDeep({
+    ...existing,
     version: SAVE_VERSION,
     srsMap,
-    stats: stats || defaultStats(),
-    grammarMap: {},
-    hskLevels: hskLevels || null,
-    firstSmartTrainingCompleted: false,
+    stats: stats === undefined ? (existing.stats || defaultStats()) : (stats || defaultStats()),
+    grammarMap: existing.grammarMap || {},
+    hskLevels: hskLevels === undefined ? (existing.hskLevels ?? null) : hskLevels,
+    firstSmartTrainingCompleted: typeof existing.firstSmartTrainingCompleted === 'boolean'
+      ? existing.firstSmartTrainingCompleted
+      : false,
     timestamp: Date.now(),
   });
-  // Preserve existing fields from current save
-  try {
-    const existing = readLocalSaveData() || {};
-    if (existing.grammarMap) data.grammarMap = existing.grammarMap;
-    if (existing.stats && !stats) data.stats = existing.stats;
-    if (existing.hskLevels && !hskLevels) data.hskLevels = existing.hskLevels;
-    if (typeof existing.firstSmartTrainingCompleted === 'boolean') {
-      data.firstSmartTrainingCompleted = existing.firstSmartTrainingCompleted;
-    }
-  } catch (e) {}
   if (metaUpdates && typeof metaUpdates === 'object') {
     Object.assign(data, stripUndefinedDeep(metaUpdates));
   }
   applyDerivedProgressFlags(data);
+  const { history: nextHskGoalHistory } = upsertHskGoalHistory(data.hskGoalHistory, data.srsMap);
+  data.hskGoalHistory = nextHskGoalHistory;
   // Local cache (instant)
   writeLocalSaveData(data);
   // Cloud save (non-blocking) — skip if cloud load is in progress to avoid overwriting
@@ -206,10 +207,12 @@ export const normalizeLoadedSaveData = (rawData, { key = getActiveSaveKey(), per
     const data = cloneSaveData(rawData);
     if (!data) return null;
     if (!data.srsMap) return null;
+    let shouldPersistNormalized = false;
     // Migrate v1 → v2
     if (!data.version || data.version < 2) {
       data.stats = defaultStats();
       data.version = 2;
+      shouldPersistNormalized = true;
     }
     // Migrate v2 → v3: srsMap keys hanzi → id (supports split entries)
     if (data.version < 3) {
@@ -226,6 +229,7 @@ export const normalizeLoadedSaveData = (rawData, { key = getActiveSaveKey(), per
       }
       data.srsMap = newSrs;
       data.version = 3;
+      shouldPersistNormalized = true;
     }
     // Migrate v3 → v4: srsMap handles type-split entries
     if (data.version < 4) {
@@ -245,11 +249,13 @@ export const normalizeLoadedSaveData = (rawData, { key = getActiveSaveKey(), per
       }
       data.srsMap = newSrs4;
       data.version = 4;
+      shouldPersistNormalized = true;
     }
     // Migrate v5 → v6: add chatStats
     if (data.version < 6) {
       if (!data.chatStats) data.chatStats = { messagesExchanged: 0, sessionsStarted: 0 };
       data.version = 6;
+      shouldPersistNormalized = true;
     }
     // Migrate v6 → v7: flat SRS cards → multi-dimensional per-skill cards
     if (data.version < 7) {
@@ -273,6 +279,7 @@ export const normalizeLoadedSaveData = (rawData, { key = getActiveSaveKey(), per
       data.srsMap = newSrs;
       if (!data.grammarMap) data.grammarMap = {};
       data.version = 7;
+      shouldPersistNormalized = true;
     }
     // Migrate v7 → v8: rename recognition → reading skill key
     if (data.version < 8) {
@@ -287,6 +294,13 @@ export const normalizeLoadedSaveData = (rawData, { key = getActiveSaveKey(), per
         }
       }
       data.version = 8;
+      shouldPersistNormalized = true;
+    }
+    // Migrate v8 → v9: add HSK goal history
+    if (data.version < 9) {
+      if (!data.hskGoalHistory) data.hskGoalHistory = {};
+      data.version = 9;
+      shouldPersistNormalized = true;
     }
     if (!data.stats) data.stats = defaultStats();
     if (!data.chatStats) data.chatStats = { messagesExchanged: 0, sessionsStarted: 0 };
@@ -294,7 +308,10 @@ export const normalizeLoadedSaveData = (rawData, { key = getActiveSaveKey(), per
     const hadCompletedFlag = Boolean(data.firstSmartTrainingCompleted);
     applyDerivedProgressFlags(data);
     if (data.hskLevels && !Array.isArray(data.hskLevels)) data.hskLevels = null;
-    if (persistRecoveredFlag && data.firstSmartTrainingCompleted && !hadCompletedFlag) {
+    const { history: nextHskGoalHistory, changed: historyChanged } = upsertHskGoalHistory(data.hskGoalHistory, data.srsMap);
+    data.hskGoalHistory = nextHskGoalHistory;
+    if (historyChanged) shouldPersistNormalized = true;
+    if (persistRecoveredFlag && (shouldPersistNormalized || (data.firstSmartTrainingCompleted && !hadCompletedFlag))) {
       writeLocalSaveData(data, { key });
     }
     return data;
