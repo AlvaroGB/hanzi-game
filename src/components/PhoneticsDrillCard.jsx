@@ -9,7 +9,7 @@ export function getPhoneticsInstruction(card, uiLanguage = 'en') {
       ? '¿Qué pinyin coincide con cómo se pronuncia realmente?'
       : 'Which pinyin matches how this is actually spoken?';
   }
-  return t(uiLanguage, 'Which word did you hear?');
+  return t(uiLanguage, 'Listen and identify the word');
 }
 
 function getPhoneticsPairLabel(card, uiLanguage = 'en') {
@@ -29,19 +29,17 @@ function getPhoneticsPairLabel(card, uiLanguage = 'en') {
 export function getPhoneticsHeaderLines(card, uiLanguage = 'en') {
   if (!card) return [];
   const pairLabel = getPhoneticsPairLabel(card, uiLanguage);
-  if (card.type === 'soundConfusion' && pairLabel) {
+  if ((card.type === 'soundConfusion' || card.type === 'toneDiscrim') && pairLabel) {
     return [
       t(uiLanguage, 'Learn to distinguish between {pair}.', { pair: pairLabel }),
-      t(uiLanguage, 'Which word did you hear?'),
-    ];
-  }
-  if (card.type === 'toneDiscrim') {
-    return [
-      t(uiLanguage, 'Distinguish the following words.'),
-      t(uiLanguage, 'Which word did you hear?'),
+      t(uiLanguage, 'Listen and identify the word'),
     ];
   }
   return [getPhoneticsInstruction(card, uiLanguage)];
+}
+
+function getPhoneticsMeaningLabel(word, uiLanguage = 'en') {
+  return getShortWordTranslation(word, uiLanguage).split(/\s*\/\s*/)[0].trim();
 }
 
 // ── Shared tip/rule display box ────────────────────────────────────────────
@@ -412,7 +410,7 @@ function ClassicPhoneticsDrillCard({
                     className={`${revealed ? 'text-base lg:text-lg xl:text-xl' : 'text-sm lg:text-base xl:text-lg'}`}
                     style={{ color: '#d6d3d1', lineHeight: 1.3, textAlign: 'center', fontWeight: revealed ? 600 : 400 }}
                   >
-                    {getShortWordTranslation(word, uiLanguage)}
+                    {getPhoneticsMeaningLabel(word, uiLanguage)}
                   </span>
                 </div>
               );

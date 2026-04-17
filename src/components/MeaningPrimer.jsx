@@ -7,8 +7,8 @@ const THEMES = {
     badgeBorder: 'rgba(125,211,252,0.30)',
     pinyin: 'rgba(125,211,252,0.9)',
     surface: `
-      radial-gradient(circle at 50% 4%, rgba(125,211,252,0.12) 0%, rgba(125,211,252,0.04) 20%, transparent 52%),
-      linear-gradient(180deg, rgba(16,18,24,0.95) 0%, rgba(13,16,24,0.98) 38%, rgba(14,10,8,0.98) 100%)
+      radial-gradient(circle at 50% 4%, rgba(125,211,252,0.14) 0%, rgba(125,211,252,0.05) 22%, transparent 56%),
+      linear-gradient(180deg, rgba(15,19,28,0.95) 0%, rgba(11,16,26,0.98) 42%, rgba(8,13,22,0.99) 100%)
     `,
     surfaceBorder: '1px solid rgba(125,211,252,0.20)',
     shadow: '0 32px 84px rgba(0,0,0,0.42), 0 0 0 1px rgba(125,211,252,0.05)',
@@ -68,7 +68,7 @@ export default function MeaningPrimer({
       >
         <div
           className="pointer-events-none absolute inset-x-12 top-3 h-16 rounded-full blur-3xl"
-          style={{ background: 'radial-gradient(circle, rgba(245,230,200,0.18) 0%, rgba(245,230,200,0.06) 34%, transparent 74%)' }}
+          style={{ background: 'radial-gradient(circle, rgba(223,242,255,0.18) 0%, rgba(125,211,252,0.08) 34%, transparent 74%)' }}
         />
         <div
           className="pointer-events-none absolute inset-x-6 top-0 h-28"
@@ -97,7 +97,7 @@ export default function MeaningPrimer({
         <div className="relative z-10 mx-auto mb-4 flex min-h-[142px] w-full max-w-[248px] items-center justify-center">
           <div
             className="pointer-events-none absolute inset-x-8 top-1/2 h-20 -translate-y-1/2 rounded-full blur-2xl"
-            style={{ background: 'radial-gradient(circle, rgba(245,230,200,0.16) 0%, rgba(125,211,252,0.07) 46%, transparent 78%)' }}
+            style={{ background: 'radial-gradient(circle, rgba(223,240,255,0.16) 0%, rgba(125,211,252,0.12) 42%, rgba(96,165,250,0.05) 62%, transparent 80%)' }}
           />
           <button
             type="button"

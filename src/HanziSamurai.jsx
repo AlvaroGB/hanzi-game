@@ -1979,9 +1979,9 @@ export default function HanziSamurai() {
   // ============================================================
   if (gameState === 'hskSelect') {
     const hskData = [
-      { level: 1, label: '初', subtitle: t(uiLanguage, 'Beginner'), totalWords: 497, color: '#4a8a2e', bgColor: '#1a2e12', borderColor: '#5a9a3e', desc: t(uiLanguage, 'Essential words for daily life') },
-      { level: 2, label: '中', subtitle: t(uiLanguage, 'Intermediate'), totalWords: 1245, color: '#2e7a9a', bgColor: '#12222e', borderColor: '#3e8aaa', desc: t(uiLanguage, 'HSK 1 + 2 — expand your conversation') },
-      { level: 3, label: '高', subtitle: t(uiLanguage, 'Advanced'), totalWords: 2194, color: '#9a2e7a', bgColor: '#2e1228', borderColor: '#aa3e8a', desc: t(uiLanguage, 'HSK 1 + 2 + 3 — full vocabulary') },
+      { level: 1, label: '初', title: t(uiLanguage, 'Start fresh with HSK 1'), subtitle: t(uiLanguage, 'Beginner'), totalWords: 497, color: '#4a8a2e', bgColor: '#1a2e12', borderColor: '#5a9a3e', desc: t(uiLanguage, 'Essential words for daily life') },
+      { level: 2, label: '中', title: t(uiLanguage, 'Build from HSK 1 to HSK 2'), subtitle: t(uiLanguage, 'Intermediate'), totalWords: 1245, color: '#2e7a9a', bgColor: '#12222e', borderColor: '#3e8aaa', desc: t(uiLanguage, 'HSK 1 + 2 — expand your conversation') },
+      { level: 3, label: '高', title: t(uiLanguage, 'Build from HSK 2 to HSK 3'), subtitle: t(uiLanguage, 'Advanced'), totalWords: 2194, color: '#9a2e7a', bgColor: '#2e1228', borderColor: '#aa3e8a', desc: t(uiLanguage, 'HSK 1 + 2 + 3 — full vocabulary') },
     ];
     // Determine which level is currently selected (cumulative: selecting N enables 1..N)
     const selectedMax = hskLevels ? (hskLevels[2] ? 3 : hskLevels[1] ? 2 : hskLevels[0] ? 1 : 0) : 0;
@@ -2120,10 +2120,10 @@ export default function HanziSamurai() {
                   }}>{h.label}</span>
                   <div>
                     <span style={{ fontSize: isPortrait ? '13px' : '12px', fontWeight: 'bold', color: isIncluded ? '#e0d8c8' : '#5a4a3a', transition: 'color 0.3s', display: 'block', lineHeight: 1.2 }}>
-                      HSK {h.level}
+                      {h.title}
                     </span>
                     <span style={{ fontSize: '10px', color: isIncluded ? '#8a7a6a' : '#3a3025', transition: 'color 0.3s' }}>
-                      {h.subtitle} · {h.totalWords} words
+                      HSK {h.level} · {h.subtitle} · {h.totalWords} words
                     </span>
                   </div>
                 </div>
