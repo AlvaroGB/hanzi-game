@@ -51,8 +51,8 @@ export default function AudioDebugFlagButton({
 
     try {
       setStatus('saving');
-      await postApi('/api/admin/audio-debug', {
-        action: 'flag',
+      await postApi('/api/admin/access', {
+        action: 'audio-debug-flag',
         ...payload,
       });
       setStatus('saved');
