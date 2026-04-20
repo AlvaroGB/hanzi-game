@@ -2439,6 +2439,12 @@ export default function HanziSamurai() {
     };
     const getTopicLabel = (topicId) => t(uiLanguage, TOPIC_DEFS[topicId]?.name || topicId);
     const getRegisterLabel = (register) => t(uiLanguage, register);
+    const hasActiveVocabFilter = Boolean(
+      vocabHskFilter !== 0 ||
+      vocabTypeFilter ||
+      vocabTopicFilter ||
+      vocabLockFilter !== 'unlocked'
+    );
 
     const levelColors = {
       0: { bg: 'bg-stone-800/40', border: 'border-stone-600/60', badge: 'bg-stone-600 text-stone-200', bar: 'bg-stone-400', text: 'text-stone-400' },
@@ -2925,6 +2931,34 @@ export default function HanziSamurai() {
               searchLower ? (
                 <div className="flex flex-col items-center justify-center h-full text-stone-500">
                   <p className="text-sm">{t(uiLanguage, 'No words match your search')}</p>
+                </div>
+              ) : hasActiveVocabFilter ? (
+                <div className="max-w-md mx-auto flex flex-col items-center justify-center text-center py-10 px-4">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-semibold tracking-[0.18em] uppercase mb-4" style={{ color: '#f5d28a', background: 'rgba(200,160,80,0.10)', border: '1px solid rgba(200,160,80,0.22)' }}>
+                    <span>◌</span>
+                    {t(uiLanguage, 'Nothing here yet')}
+                  </div>
+                  <h3 className="text-xl md:text-2xl font-bold text-stone-200 mb-2">{t(uiLanguage, 'No words match this filter yet')}</h3>
+                  <p className="text-sm md:text-base text-stone-400 leading-relaxed max-w-sm">
+                    {t(uiLanguage, 'Try another HSK level or clear the filters to see the words you have already met.')}
+                  </p>
+                  <button
+                    onClick={() => {
+                      setVocabHskFilter(0);
+                      setVocabTypeFilter('');
+                      setVocabTopicFilter('');
+                      setVocabLockFilter('unlocked');
+                      setVocabSort('default');
+                    }}
+                    className="mt-6 px-5 py-3 rounded-xl font-semibold transition-all hover:brightness-110 active:scale-95"
+                    style={{
+                      background: 'linear-gradient(135deg, rgba(200,160,80,0.22) 0%, rgba(120,72,14,0.28) 100%)',
+                      border: '1px solid rgba(236,190,82,0.45)',
+                      color: '#f5e8cc',
+                    }}
+                  >
+                    {t(uiLanguage, 'Clear filters')}
+                  </button>
                 </div>
               ) : (
                 <div className="max-w-md mx-auto flex flex-col items-center justify-center text-center py-8 px-4">

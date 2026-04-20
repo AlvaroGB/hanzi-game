@@ -7,8 +7,9 @@ const THEMES = {
     badgeBorder: 'rgba(125,211,252,0.30)',
     pinyin: 'rgba(125,211,252,0.9)',
     surface: `
-      radial-gradient(circle at 50% 4%, rgba(125,211,252,0.14) 0%, rgba(125,211,252,0.05) 22%, transparent 56%),
-      linear-gradient(180deg, rgba(15,19,28,0.95) 0%, rgba(11,16,26,0.98) 42%, rgba(8,13,22,0.99) 100%)
+      radial-gradient(circle at 50% -10%, rgba(168,221,255,0.18) 0%, rgba(125,211,252,0.08) 24%, transparent 58%),
+      radial-gradient(circle at 50% 42%, rgba(89,168,255,0.08) 0%, transparent 52%),
+      linear-gradient(180deg, rgba(16,22,33,0.98) 0%, rgba(10,16,26,0.985) 48%, rgba(7,12,20,0.995) 100%)
     `,
     surfaceBorder: '1px solid rgba(125,211,252,0.20)',
     shadow: '0 32px 84px rgba(0,0,0,0.42), 0 0 0 1px rgba(125,211,252,0.05)',
@@ -19,8 +20,9 @@ const THEMES = {
     badgeBorder: 'rgba(200,160,80,0.28)',
     pinyin: 'rgba(200,160,80,0.78)',
     surface: `
-      radial-gradient(circle at 50% 6%, rgba(200,160,80,0.14) 0%, rgba(200,160,80,0.04) 22%, transparent 50%),
-      linear-gradient(180deg, rgba(24,16,10,0.94) 0%, rgba(18,13,10,0.98) 44%, rgba(14,10,8,0.99) 100%)
+      radial-gradient(circle at 50% -8%, rgba(229,194,118,0.18) 0%, rgba(200,160,80,0.07) 26%, transparent 56%),
+      radial-gradient(circle at 50% 42%, rgba(208,164,84,0.08) 0%, transparent 52%),
+      linear-gradient(180deg, rgba(26,18,11,0.98) 0%, rgba(18,13,10,0.985) 48%, rgba(13,10,8,0.995) 100%)
     `,
     surfaceBorder: '1px solid rgba(200,160,80,0.20)',
     shadow: '0 32px 84px rgba(0,0,0,0.38), 0 0 0 1px rgba(200,160,80,0.05)',
@@ -59,20 +61,33 @@ export default function MeaningPrimer({
       )}
 
       <div
-        className="relative overflow-hidden rounded-[30px] px-6 pt-7 pb-6 md:px-7 md:pt-8 md:pb-7"
+        className="relative isolate overflow-hidden rounded-[30px] px-6 pt-7 pb-6 md:px-7 md:pt-8 md:pb-7"
         style={{
           background: theme.surface,
           border: theme.surfaceBorder,
           boxShadow: theme.shadow,
+          transform: 'translateZ(0)',
+          backfaceVisibility: 'hidden',
         }}
       >
         <div
-          className="pointer-events-none absolute inset-x-12 top-3 h-16 rounded-full blur-3xl"
-          style={{ background: 'radial-gradient(circle, rgba(223,242,255,0.18) 0%, rgba(125,211,252,0.08) 34%, transparent 74%)' }}
+          className="pointer-events-none absolute inset-x-8 top-0 h-24 rounded-full blur-3xl"
+          style={{ background: 'radial-gradient(circle at 50% 0%, rgba(235,246,255,0.24) 0%, rgba(125,211,252,0.11) 36%, transparent 78%)' }}
         />
         <div
-          className="pointer-events-none absolute inset-x-6 top-0 h-28"
-          style={{ background: 'linear-gradient(180deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 34%, transparent 100%)' }}
+          className="pointer-events-none absolute inset-x-0 top-0 h-32"
+          style={{ background: 'radial-gradient(ellipse 90% 70% at 50% 0%, rgba(255,255,255,0.075) 0%, rgba(255,255,255,0.02) 42%, transparent 78%)' }}
+        />
+        <div
+          className="pointer-events-none absolute inset-[1px] rounded-[29px]"
+          style={{
+            background: 'linear-gradient(180deg, rgba(255,255,255,0.035) 0%, rgba(255,255,255,0.01) 18%, transparent 34%, transparent 100%)',
+            mixBlendMode: 'screen',
+          }}
+        />
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{ background: 'radial-gradient(circle at 50% 120%, rgba(0,0,0,0.24) 0%, transparent 42%)' }}
         />
 
         {metaBadges.length > 0 && (
@@ -112,6 +127,9 @@ export default function MeaningPrimer({
                 fontSize: 'clamp(62px, 16vw, 96px)',
                 color: '#f5e6c8',
                 textShadow: '0 0 46px rgba(245,230,200,0.28)',
+                WebkitFontSmoothing: 'antialiased',
+                MozOsxFontSmoothing: 'grayscale',
+                transform: 'translateZ(0)',
               }}
             >
               {vocab.hanzi}
