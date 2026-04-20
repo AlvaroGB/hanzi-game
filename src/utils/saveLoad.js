@@ -70,6 +70,78 @@ const countStudiedMeanings = (srsMap = {}) => (
   ), 0)
 );
 
+export const countStudiedSaveMeanings = (data) => (
+  data && typeof data === 'object' ? countStudiedMeanings(data.srsMap) : 0
+);
+
+export const getSaveTimestamp = (data) => {
+  const timestamp = Number(data?.timestamp);
+  return Number.isFinite(timestamp) && timestamp > 0 ? timestamp : 0;
+};
+
+export const canAdoptGuestSave = ({ guestSave = null, currentSrsMap = null } = {}) => (
+  countStudiedSaveMeanings(guestSave) > 0 || countStudiedMeanings(currentSrsMap || {}) > 0
+);
+
+export const resolveSignedInSave = ({ localSave = null, cloudSave = null } = {}) => {
+  if (localSave && cloudSave) {
+    const localStudied = countStudiedSaveMeanings(localSave);
+    const cloudStudied = countStudiedSaveMeanings(cloudSave);
+
+    // Prefer real studied progress over a blank save, even when the blank copy is newer.
+    if (localStudied === 0 && cloudStudied > 0) {
+      return {
+        resolvedSave: cloudSave,
+        shouldCacheLocally: true,
+        shouldSyncToCloud: false,
+      };
+    }
+    if (cloudStudied === 0 && localStudied > 0) {
+      return {
+        resolvedSave: localSave,
+        shouldCacheLocally: false,
+        shouldSyncToCloud: true,
+      };
+    }
+
+    if (getSaveTimestamp(localSave) >= getSaveTimestamp(cloudSave)) {
+      return {
+        resolvedSave: localSave,
+        shouldCacheLocally: false,
+        shouldSyncToCloud: getSaveTimestamp(localSave) > getSaveTimestamp(cloudSave),
+      };
+    }
+
+    return {
+      resolvedSave: cloudSave,
+      shouldCacheLocally: true,
+      shouldSyncToCloud: false,
+    };
+  }
+
+  if (cloudSave) {
+    return {
+      resolvedSave: cloudSave,
+      shouldCacheLocally: true,
+      shouldSyncToCloud: false,
+    };
+  }
+
+  if (localSave) {
+    return {
+      resolvedSave: localSave,
+      shouldCacheLocally: false,
+      shouldSyncToCloud: true,
+    };
+  }
+
+  return {
+    resolvedSave: null,
+    shouldCacheLocally: false,
+    shouldSyncToCloud: false,
+  };
+};
+
 const applyDerivedProgressFlags = (data) => {
   if (!data || typeof data !== 'object') return data;
   if (typeof data.firstSmartTrainingCompleted !== 'boolean') data.firstSmartTrainingCompleted = false;
