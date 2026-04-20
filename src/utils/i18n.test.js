@@ -10,7 +10,7 @@ describe('translation compliance', () => {
       spanish: 'Esa persona.',
     };
 
-    expect(getWordTranslation(word, 'spanish')).toBe('ese/esa');
+    expect(getWordTranslation(word, 'spanish')).toBe('esa');
     expect(getSentenceTranslation(sentence, 'spanish', word)).toBe('Esa persona.');
   });
 
@@ -34,5 +34,10 @@ describe('translation compliance', () => {
 
     expect(getWordTranslation(word, 'spanish')).toBe('carácter chino');
     expect(getSentenceTranslation(sentence, 'spanish', word)).toBe('Este carácter chino es difícil.');
+  });
+
+  it('does not leave slash glosses on word cards', () => {
+    const offenders = vocab.filter((entry) => /[;,/]/.test(entry.displaySpanish || entry.spanish || ''));
+    expect(offenders).toEqual([]);
   });
 });

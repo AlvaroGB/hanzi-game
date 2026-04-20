@@ -12,6 +12,16 @@ const loadJson = async (relPath) => JSON.parse(
 
 const vocab = await loadJson('src/hsk-vocabulary.json');
 const exampleSentences = await loadJson('src/example-sentences.json');
+const NON_LITERAL_TYPES = new Set([
+  'particle',
+  'measure word',
+  'pronoun',
+  'preposition',
+  'conjunction',
+  'modal verb',
+  'number',
+  'localizer',
+]);
 
 const normalize = (text = '') => String(text)
   .toLowerCase()
@@ -57,6 +67,19 @@ const tokenizeToStems = (text = '') => normalize(text)
   .map(stemToken)
   .filter(Boolean);
 
+const stripClitic = (token = '') => String(token)
+  .replace(/(melo|mela|melos|melas|telo|tela|telos|telas|selo|sela|selos|selas)$/i, '')
+  .replace(/(me|te|se|nos|os|lo|la|los|las|le|les)$/i, '');
+
+const consonantSkeleton = (token = '') => normalize(stripClitic(token))
+  .replace(/[aeiouáéíóúü]/gi, '')
+  .trim();
+
+const tokenizeToSkeletons = (text = '') => normalize(text)
+  .split(/\s+/)
+  .map((token) => consonantSkeleton(token))
+  .filter((token) => token.length >= 3);
+
 const getGlossVariants = (word) => {
   const raw = String(word.displaySpanish || word.spanish || word.english || '');
   return raw
@@ -67,9 +90,37 @@ const getGlossVariants = (word) => {
 
 const rows = [];
 
+const hasMultipleGlosses = (text = '') => {
+  const value = String(text || '').trim();
+  if (!value) return false;
+  return /[;,/]/.test(value);
+};
+
+const isMetaGloss = (text = '') => /^(particula|partícula|clasificador|prefijo|sufijo|marcador|\[)/i.test(normalize(text));
+
 for (const word of vocab) {
   const examples = Array.isArray(exampleSentences[word.id]) ? exampleSentences[word.id] : [];
+  const rawGloss = String(word.displaySpanish || word.spanish || word.english || '');
   const variants = getGlossVariants(word);
+
+  if (hasMultipleGlosses(rawGloss)) {
+    rows.push({
+      id: word.id,
+      hanzi: word.hanzi,
+      pinyin: word.pinyin,
+      type: word.type || '',
+      hsk: word.hsk || '',
+      gloss: rawGloss,
+      issue: 'multiple_glosses_on_card',
+      examples: examples.slice(0, 2).map((example) => example.spanish || example.es || example.en || example.english || example.zh || ''),
+    });
+    continue;
+  }
+
+  if (NON_LITERAL_TYPES.has(word.type) || isMetaGloss(rawGloss)) {
+    continue;
+  }
+
   if (!variants.length || !examples.length) continue;
 
   const spanishExamples = examples
@@ -94,10 +145,15 @@ for (const word of vocab) {
   const exampleStemSet = new Set(
     normalizedExamples.flatMap((example) => tokenizeToStems(example))
   );
+  const exampleSkeletonSet = new Set(
+    normalizedExamples.flatMap((example) => tokenizeToSkeletons(example))
+  );
   const hasAlignedExample = variants.some((variant) => {
     if (normalizedExamples.some((example) => example.includes(variant))) return true;
     const glossStems = tokenizeToStems(variant);
-    return glossStems.some((stem) => exampleStemSet.has(stem));
+    if (glossStems.some((stem) => exampleStemSet.has(stem))) return true;
+    const glossSkeletons = tokenizeToSkeletons(variant);
+    return glossSkeletons.some((skeleton) => exampleSkeletonSet.has(skeleton));
   });
 
   if (!hasAlignedExample) {
