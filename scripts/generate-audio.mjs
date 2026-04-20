@@ -19,7 +19,7 @@
  *   --fix-readings       Regenerate all multi-reading disambiguation audio
  *   --fix-reading-ids    Regenerate specific multi-reading IDs (comma-separated)
  *   --sentences-only     Only generate example sentence audio
- *   --hsk N              Filter sentence generation to HSK level N (default: all)
+ *   --hsk N|extra        Filter word/sentence generation to HSK level N or Extra (HSK 0)
  *   --fix-sentences s1,s2  Regenerate specific sentences (comma-separated zh texts)
  */
 
@@ -69,7 +69,12 @@ const fixCries = flagVal('--fix-cries') ? flagVal('--fix-cries').split(',').map(
 const fixReadings = args.includes('--fix-readings');
 const fixReadingIds = flagVal('--fix-reading-ids') ? flagVal('--fix-reading-ids').split(',').map(s => s.trim()) : [];
 const sentencesOnly = args.includes('--sentences-only');
-const hskLevel = flagVal('--hsk') !== null ? parseInt(flagVal('--hsk'), 10) : -1;
+const hskArg = flagVal('--hsk');
+const hskScope = hskArg === null
+  ? 'all'
+  : hskArg === 'extra'
+    ? 'extra'
+    : parseInt(hskArg, 10);
 const fixSentences = flagVal('--fix-sentences') ? flagVal('--fix-sentences').split(',').map(s => s.trim()) : [];
 
 // Voice configuration
@@ -197,21 +202,28 @@ async function listAvailableVoices() {
 }
 
 // ── Data Loading ────────────────────────────────────────────
-function loadVocabWords() {
+function loadVocabWords(scope = 'all') {
   const vocabPath = resolve(ROOT, 'src/hsk-vocabulary.json');
   const vocab = JSON.parse(readFileSync(vocabPath, 'utf-8'));
-  return vocab.map(v => v.hanzi);
+  const targetVocab = scope === 'all'
+    ? vocab
+    : scope === 'extra'
+      ? vocab.filter(v => v.hsk === 0)
+      : vocab.filter(v => v.hsk === scope);
+  return targetVocab.map(v => v.hanzi);
 }
 
-function loadSentences(hskFilter) {
+function loadSentences(scope = 'all') {
   const vocabPath = resolve(ROOT, 'src/hsk-vocabulary.json');
   const sentencesPath = resolve(ROOT, 'src/example-sentences.json');
   const vocab = JSON.parse(readFileSync(vocabPath, 'utf-8'));
   const allSentences = JSON.parse(readFileSync(sentencesPath, 'utf-8'));
 
-  const targetVocab = hskFilter >= 0
-    ? vocab.filter(v => v.hsk === hskFilter)
-    : vocab;
+  const targetVocab = scope === 'all'
+    ? vocab
+    : scope === 'extra'
+      ? vocab.filter(v => v.hsk === 0)
+      : vocab.filter(v => v.hsk === scope);
 
   const seen = new Set();
   const sentences = [];
@@ -470,15 +482,15 @@ async function main() {
   let sentenceList = [];
 
   if (wordsOnly) {
-    vocabWords = loadVocabWords();
+    vocabWords = loadVocabWords(hskScope);
   } else if (criesOnly) {
     battleCries = await loadBattleCries();
   } else if (sentencesOnly) {
-    sentenceList = loadSentences(hskLevel);
+    sentenceList = loadSentences(hskScope);
   } else {
-    vocabWords = loadVocabWords();
+    vocabWords = loadVocabWords(hskScope);
     battleCries = await loadBattleCries();
-    sentenceList = loadSentences(hskLevel);
+    sentenceList = loadSentences(hskScope);
   }
 
   // Deduplicate
@@ -486,13 +498,16 @@ async function main() {
   const uniqueCries = [...new Set(battleCries)];
   const uniqueSentences = sentenceList;
 
+  const hskLabel = hskScope === 'all' ? 'all HSK levels' : hskScope === 'extra' ? 'Extra' : `HSK ${hskScope}`;
   console.log(`Vocab words: ${uniqueWords.length} (${vocabVoices.length} rotating voices)`);
   console.log(`  Voices: ${vocabVoices.map(v => voiceName(v)).join(', ')}`);
   console.log(`Battle cries: ${uniqueCries.length} (${battleVoices.length} rotating voices)`);
   console.log(`  Voices: ${battleVoices.map(v => voiceName(v)).join(', ')}`);
   if (uniqueSentences.length > 0) {
-    console.log(`Sentences: ${uniqueSentences.length} unique (${vocabVoices.length} rotating voices)${hskLevel >= 0 ? ` [HSK ${hskLevel}]` : ''}`);
+    console.log(`Sentences: ${uniqueSentences.length} unique (${vocabVoices.length} rotating voices) [${hskLabel}]`);
     console.log(`  Voices: ${vocabVoices.map(v => voiceName(v)).join(', ')}`);
+  } else if (wordsOnly) {
+    console.log(`Word scope: ${hskLabel}`);
   }
   console.log(`Total characters: ${[...uniqueWords, ...uniqueCries, ...uniqueSentences.map(s => s.zh)].reduce((s, t) => s + t.length, 0)}`);
   console.log(`Mode: ${incremental ? 'incremental' : 'full'}${dryRun ? ' (dry run)' : ''}${testLimit ? ` (test: first ${testLimit})` : ''}\n`);
