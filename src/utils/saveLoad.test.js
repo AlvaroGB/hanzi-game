@@ -8,10 +8,12 @@ vi.mock('../firebase', () => ({
 
 import {
   SAVE_KEY,
+  canAdoptGuestSave,
   defaultStats,
   saveGame,
   loadGame,
   clearSave,
+  resolveSignedInSave,
   LOCAL_SAVE_UPDATED_EVENT,
   setActiveSaveScope,
   getGuestSaveKey,
@@ -97,6 +99,90 @@ describe('saveLoad identity scoping', () => {
     expect(readScopedStorageItem('hanzi_user_role', { key: getUserSaveKey('user-a') })).toBe('teacher');
     expect(readScopedStorageItem('hanzi_user_role', { key: getUserSaveKey('user-b') })).toBe('student');
     expect(readScopedStorageItem('hanzi_user_role', { key: getGuestSaveKey() })).toBeNull();
+  });
+
+  it('prefers a studied cloud save over a newer blank local signed-in save', () => {
+    const localSave = {
+      version: 9,
+      srsMap: {},
+      stats: defaultStats(),
+      grammarMap: {},
+      hskLevels: [true, false, false],
+      timestamp: 200,
+    };
+    const cloudSave = {
+      version: 9,
+      srsMap: { synced_word: { lastSeen: 3 } },
+      stats: defaultStats(),
+      grammarMap: {},
+      hskLevels: [true, false, false],
+      timestamp: 100,
+    };
+
+    expect(resolveSignedInSave({ localSave, cloudSave })).toEqual({
+      resolvedSave: cloudSave,
+      shouldCacheLocally: true,
+      shouldSyncToCloud: false,
+    });
+  });
+
+  it('prefers a studied local save over a newer blank cloud save', () => {
+    const localSave = {
+      version: 9,
+      srsMap: { local_word: { lastSeen: 5 } },
+      stats: defaultStats(),
+      grammarMap: {},
+      hskLevels: [true, false, false],
+      timestamp: 100,
+    };
+    const cloudSave = {
+      version: 9,
+      srsMap: {},
+      stats: defaultStats(),
+      grammarMap: {},
+      hskLevels: [true, false, false],
+      timestamp: 200,
+    };
+
+    expect(resolveSignedInSave({ localSave, cloudSave })).toEqual({
+      resolvedSave: localSave,
+      shouldCacheLocally: false,
+      shouldSyncToCloud: true,
+    });
+  });
+
+  it('keeps newer save precedence when both signed-in saves already have study progress', () => {
+    const localSave = {
+      version: 9,
+      srsMap: { local_word: { lastSeen: 5 } },
+      stats: defaultStats(),
+      grammarMap: {},
+      hskLevels: [true, false, false],
+      timestamp: 200,
+    };
+    const cloudSave = {
+      version: 9,
+      srsMap: { cloud_word: { lastSeen: 3 } },
+      stats: defaultStats(),
+      grammarMap: {},
+      hskLevels: [true, false, false],
+      timestamp: 100,
+    };
+
+    expect(resolveSignedInSave({ localSave, cloudSave })).toEqual({
+      resolvedSave: localSave,
+      shouldCacheLocally: false,
+      shouldSyncToCloud: true,
+    });
+  });
+
+  it('allows guest progress adoption after a reload when the guest save still has study history', () => {
+    expect(canAdoptGuestSave({
+      guestSave: {
+        srsMap: { guest_word: { lastSeen: 4 } },
+      },
+      currentSrsMap: {},
+    })).toBe(true);
   });
 
   it('recovers first smart session completion from substantial study history', () => {

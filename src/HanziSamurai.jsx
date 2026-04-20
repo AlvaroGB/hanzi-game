@@ -68,7 +68,9 @@ import {
   saveGame,
   loadGame,
   normalizeLoadedSaveData,
+  canAdoptGuestSave,
   clearSave,
+  resolveSignedInSave,
   setActiveSaveScope,
   setCloudLoadInProgress,
   getGuestSaveKey,
@@ -129,11 +131,6 @@ function readScopedFlag(baseKey, fallback = false, options) {
   const raw = readScopedString(baseKey, null, options);
   if (raw === null) return fallback;
   return raw === '1' || raw === 'true';
-}
-
-function getSaveTimestamp(data) {
-  const timestamp = Number(data?.timestamp);
-  return Number.isFinite(timestamp) && timestamp > 0 ? timestamp : 0;
 }
 
 function normalizeStudyModeForPrimer(mode) {
@@ -1367,7 +1364,11 @@ export default function HanziSamurai() {
     const userSaveKey = getUserSaveKey(user.uid);
     const guestSaveKey = getGuestSaveKey();
     const localUserSave = loadGame({ key: userSaveKey });
-    const canClaimGuestSave = Object.keys(srsMapRef.current || {}).length > 0;
+    const guestSave = loadGame({ key: guestSaveKey });
+    const canClaimGuestSave = canAdoptGuestSave({
+      guestSave,
+      currentSrsMap: srsMapRef.current,
+    });
 
     const pushResolvedSaveToCloud = async (resolvedSave) => {
       if (!resolvedSave?.srsMap) return;
@@ -1387,8 +1388,7 @@ export default function HanziSamurai() {
         return true;
       }
 
-      const guestSave = canClaimGuestSave ? loadGame({ key: guestSaveKey }) : null;
-      if (guestSave) {
+      if (canClaimGuestSave && guestSave) {
         applyLoadedSave(guestSave);
         writeLocalSaveData(guestSave, { key: userSaveKey });
         clearSave({ key: guestSaveKey, deleteCloud: false });
@@ -1407,25 +1407,14 @@ export default function HanziSamurai() {
         if (cancelled) return;
 
         const cloudSave = normalizeLoadedSaveData(cloudRawData, { key: userSaveKey });
-        let resolvedSave = null;
-        let shouldCacheLocally = false;
-        let shouldSyncToCloud = false;
-
-        if (localUserSave && cloudSave) {
-          if (getSaveTimestamp(localUserSave) >= getSaveTimestamp(cloudSave)) {
-            resolvedSave = localUserSave;
-            shouldSyncToCloud = getSaveTimestamp(localUserSave) > getSaveTimestamp(cloudSave);
-          } else {
-            resolvedSave = cloudSave;
-            shouldCacheLocally = true;
-          }
-        } else if (cloudSave) {
-          resolvedSave = cloudSave;
-          shouldCacheLocally = true;
-        } else if (localUserSave) {
-          resolvedSave = localUserSave;
-          shouldSyncToCloud = true;
-        }
+        const {
+          resolvedSave,
+          shouldCacheLocally,
+          shouldSyncToCloud,
+        } = resolveSignedInSave({
+          localSave: localUserSave,
+          cloudSave,
+        });
 
         if (!resolvedSave) {
           await adoptFallbackLocalSave();
