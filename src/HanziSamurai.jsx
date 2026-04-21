@@ -81,6 +81,11 @@ import {
   writeScopedStorageItem,
   removeScopedStorageItem,
 } from './utils/saveLoad.js';
+import {
+  getGuestBootstrapDecision,
+  getGuestBootstrapScope,
+  getSignedInBootstrapDecision,
+} from './utils/saveBootstrapScope.js';
 import { getStreak, getDailyProgress, updateStreak, addDailyMinutes, DAILY_GOAL_MINUTES } from './utils/streak.js';
 // Music assets — imported as Vite assets so they are bundled into dist/assets/
 // and cannot be lost from the working tree. Vite returns hashed URLs at build time.
@@ -1350,17 +1355,19 @@ export default function HanziSamurai() {
     setLocalScopeHydrated(true);
   }, [activeSaveKey]);
 
-  // Load cloud save once per session when auth resolves
-  const hasLoadedSave = useRef(false);
+  // Track which save scope has been hydrated so a guest bootstrap does not
+  // suppress the later signed-in bootstrap for the real Google account.
+  const loadedSaveScopeRef = useRef(null);
   useEffect(() => {
     if (!user) {
-      hasLoadedSave.current = false;
+      loadedSaveScopeRef.current = null;
       setCloudLoadInProgress(false);
       return;
     }
-    if (hasLoadedSave.current) return;
+    const { shouldHydrate, nextScope } = getSignedInBootstrapDecision(loadedSaveScopeRef.current, user.uid);
+    if (!shouldHydrate) return;
     let cancelled = false;
-    hasLoadedSave.current = true;
+    loadedSaveScopeRef.current = nextScope;
     const userSaveKey = getUserSaveKey(user.uid);
     const guestSaveKey = getGuestSaveKey();
     const localUserSave = loadGame({ key: userSaveKey });
@@ -1452,8 +1459,12 @@ export default function HanziSamurai() {
 
   // Auto-load local save when entering as guest via PWA/TWA auto-skip
   useEffect(() => {
-    if (isGuest && !user && !hasLoadedSave.current) {
-      hasLoadedSave.current = true;
+    const { shouldHydrate, nextScope } = getGuestBootstrapDecision(loadedSaveScopeRef.current, {
+      isGuest,
+      uid: user?.uid ?? null,
+    });
+    if (shouldHydrate) {
+      loadedSaveScopeRef.current = nextScope;
       applyLoadedSave(loadGame({ key: getGuestSaveKey() }));
     }
   }, [applyLoadedSave, isGuest, user]);
@@ -1889,7 +1900,7 @@ export default function HanziSamurai() {
 
   const enterGuestMode = () => {
     setIsGuest(true);
-    hasLoadedSave.current = true;
+    loadedSaveScopeRef.current = getGuestBootstrapScope();
     setActiveSaveScope({});
     applyLoadedSave(loadGame({ key: getGuestSaveKey() }));
   };
