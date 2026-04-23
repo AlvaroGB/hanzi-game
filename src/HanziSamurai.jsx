@@ -147,6 +147,23 @@ function isPrimerEligibleCard(card) {
 }
 
 function getPrimerPresentation(card, studyMode, srsEntry) {
+  if (card?._recoveryMode) {
+    const recoveryMode = normalizeStudyModeForPrimer(card._recoveryMode);
+    return {
+      isNewMeaning: false,
+      remapped: false,
+      mode: recoveryMode,
+      drillType: card?._drillType,
+      skillKey: recoveryMode === 'activeRecall' || recoveryMode === 'cloze' || recoveryMode === 'collocation'
+        ? 'recall'
+        : recoveryMode === 'listening'
+          ? 'listening'
+          : recoveryMode === 'sentenceShadow' || recoveryMode === 'production'
+            ? 'production'
+            : 'reading',
+    };
+  }
+
   const normalizedMode = normalizeStudyModeForPrimer(studyMode);
   const isNewMeaning = (!srsEntry || srsEntry.lastSeen === 0) && isPrimerEligibleCard(card);
 
@@ -5292,7 +5309,7 @@ export default function HanziSamurai() {
           .filter(v => srsMap[v.id]?.lastSeen > 0 && !sessionIds.has(v.id))
           .sort((a, b) => (srsMap[b.id]?.reading?.easeFactor || 0) - (srsMap[a.id]?.reading?.easeFactor || 0))[0];
         if (easyPick) {
-          setStudyCards(prev => [...prev, { ...easyPick, _isRecovery: true }]);
+          setStudyCards(prev => [...prev, { ...easyPick, _isRecovery: true, _recoveryMode: 'reading' }]);
           appendedRecovery = true;
         }
       }
@@ -6667,7 +6684,7 @@ export default function HanziSamurai() {
       if (effectiveStudyMode === 'charMeaning') {
         return { main: finalizeStudyInstructionText(ziUnlocked ? t(uiLanguage, 'What does this 字 mean?') : t(uiLanguage, 'What does this character mean?')), suffix: null };
       }
-      if (effectiveStudyMode === 'grammar') return { main: finalizeStudyInstructionText(t(uiLanguage, 'Grammar Rule')), suffix: null };
+      if (effectiveStudyMode === 'grammar') return { main: finalizeStudyInstructionText(t(uiLanguage, 'Try to recall this grammar rule')), suffix: null };
       const [instruction] = getStudyModeInstructions(effectiveStudyMode, uiLanguage);
       return { main: finalizeStudyInstructionText(instruction), suffix: null };
     };

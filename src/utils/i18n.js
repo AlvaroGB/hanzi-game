@@ -708,6 +708,7 @@ const UI_STRINGS = {
     'fuller form': 'forma completa',
     'Fill in the blank': 'Completa el hueco',
     'Grammar Rule': 'Regla gramatical',
+    'Try to recall this grammar rule': 'Intenta recordar esta regla gramatical',
     'Flip to see explanation': 'Gira para ver la explicación',
     'Upgrade to keep training': 'Mejora para seguir con sesiones inteligentes',
     'How to rate': 'Cómo valorar',
