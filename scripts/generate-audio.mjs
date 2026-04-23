@@ -143,6 +143,7 @@ const READING_OVERRIDES = {
   '要求':         { ttsText: '要求',       pinyin: 'yāoqiú', collision: false },
   '相机':         { ttsText: '相机',       pinyin: 'xiàngjī', collision: false },
   '照相':         { ttsText: '照相',       pinyin: 'zhàoxiàng', collision: false },
+  '唱歌':         { ttsText: '唱歌',       pinyin: 'chànggē', collision: false },
   '尽量':         { ttsText: '尽量',       pinyin: 'jǐnliàng', collision: false },
   '尽管':         { ttsText: '尽管',       pinyin: 'jǐnguǎn', collision: false },
   '几乎':         { ttsText: '几乎',       pinyin: 'jīhū',   collision: false },

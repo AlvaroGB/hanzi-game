@@ -147,6 +147,23 @@ function isPrimerEligibleCard(card) {
 }
 
 function getPrimerPresentation(card, studyMode, srsEntry) {
+  if (card?._recoveryMode) {
+    const recoveryMode = normalizeStudyModeForPrimer(card._recoveryMode);
+    return {
+      isNewMeaning: false,
+      remapped: false,
+      mode: recoveryMode,
+      drillType: card?._drillType,
+      skillKey: recoveryMode === 'activeRecall' || recoveryMode === 'cloze' || recoveryMode === 'collocation'
+        ? 'recall'
+        : recoveryMode === 'listening'
+          ? 'listening'
+          : recoveryMode === 'sentenceShadow' || recoveryMode === 'production'
+            ? 'production'
+            : 'reading',
+    };
+  }
+
   const normalizedMode = normalizeStudyModeForPrimer(studyMode);
   const isNewMeaning = (!srsEntry || srsEntry.lastSeen === 0) && isPrimerEligibleCard(card);
 
@@ -1095,6 +1112,45 @@ export default function HanziSamurai() {
   const [vtGrammarTip, setVtGrammarTip] = useState(false); // "What's an object?" grammar overlay
   const [expandedFamilies, setExpandedFamilies] = useState(new Set()); // expanded lexical family IDs in vocab detail modal
   const [vocabConfusExpanded, setVocabConfusExpanded] = useState(true); // expanded confusables in vocab detail modal
+  const vtGrammarTipOverlay = vtGrammarTip && (
+    <div
+      className="fixed inset-0 z-[60] flex items-center justify-center"
+      style={{ background: 'rgba(20,12,8,0.85)', backdropFilter: 'blur(4px)' }}
+      onClick={() => setVtGrammarTip(false)}
+    >
+      <div
+        className="rounded-xl p-5 w-80 max-w-[90vw]"
+        style={{ background: 'linear-gradient(160deg, #1a1c24 0%, #14161e 100%)', border: '1px solid #2a3a4a', boxShadow: '0 8px 32px rgba(0,0,0,0.5)' }}
+        onClick={e => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-sm font-bold tracking-wide text-cyan-300" style={{ fontFamily: 'Cinzel, serif' }}>{t(uiLanguage, "What's an object?")}</h3>
+          <button onClick={() => setVtGrammarTip(false)} className="text-sm text-stone-500 hover:text-stone-300 transition-colors" style={{ padding: 0, background: 'none', border: 'none' }}>✕</button>
+        </div>
+        <div className="space-y-2.5 text-[11px] md:text-xs leading-relaxed text-stone-300">
+          <p>{t(uiLanguage, 'The object is the thing or person that receives the action of the verb.')}</p>
+          <div className="bg-stone-900/60 rounded-lg px-3 py-2 space-y-1.5 border border-stone-800/40">
+            <p className="text-white">我 <span className="text-amber-300 font-bold">吃</span> <span className="text-cyan-300 font-medium">苹果</span>。</p>
+            <p className="text-stone-500">{t(uiLanguage, 'I eat an apple.')}</p>
+            <p className="text-stone-600 text-[10px]">{t(uiLanguage, 'Subject + Verb + Object')}</p>
+          </div>
+          <p>{t(uiLanguage, 'Some verbs can work with an object (transitive) or without one (intransitive):')}</p>
+          <div className="bg-stone-900/60 rounded-lg px-3 py-2 space-y-1.5 border border-stone-800/40">
+            <div>
+              <p className="text-white">她 <span className="text-amber-300 font-bold">唱</span> <span className="text-cyan-300 font-medium">歌</span>。</p>
+              <p className="text-stone-500 text-[10px]">{t(uiLanguage, 'She sings a song. (transitive)')}</p>
+            </div>
+            <div className="border-t border-stone-800/40 pt-1.5">
+              <p className="text-white">她 <span className="text-amber-300 font-bold">唱</span> 得很好。</p>
+              <p className="text-stone-500 text-[10px]">{t(uiLanguage, 'She sings very well. (intransitive)')}</p>
+            </div>
+          </div>
+          <p className="text-stone-500 text-[10px]">{t(uiLanguage, 'In these examples, the verb is in gold and the object is in blue.')}</p>
+        </div>
+        <button onClick={() => setVtGrammarTip(false)} className="mt-4 w-full py-1.5 rounded text-xs font-bold text-cyan-200 transition-all" style={{ background: '#1a2a3a', border: '1px solid #2a3a4a' }}>{t(uiLanguage, 'Got it')}</button>
+      </div>
+    </div>
+  );
   // ── One-time onboarding UI flags ──
   const [showVocabTooltip, setShowVocabTooltip] = useState(() => !readScopedFlag(VOCAB_TIP_SEEN_STORAGE_KEY, false, {
     key: getGuestSaveKey(),
@@ -3331,41 +3387,6 @@ export default function HanziSamurai() {
               </div>
             );
 
-          const grammarTipOverlay = vtGrammarTip && (
-            <div
-              className="fixed inset-0 z-[60] flex items-center justify-center"
-              style={{ background: 'rgba(20,12,8,0.85)', backdropFilter: 'blur(4px)' }}
-              onClick={() => setVtGrammarTip(false)}
-            >
-              <div className="rounded-xl p-5 w-80 max-w-[90vw]" style={{ background: 'linear-gradient(160deg, #1a1c24 0%, #14161e 100%)', border: '1px solid #2a3a4a', boxShadow: '0 8px 32px rgba(0,0,0,0.5)' }} onClick={e => e.stopPropagation()}>
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-sm font-bold tracking-wide text-cyan-300" style={{ fontFamily: 'Cinzel, serif' }}>{t(uiLanguage, "What's an object?")}</h3>
-                  <button onClick={() => setVtGrammarTip(false)} className="text-sm text-stone-500 hover:text-stone-300 transition-colors" style={{ padding: 0, background: 'none', border: 'none' }}>✕</button>
-                </div>
-                <div className="space-y-2.5 text-[11px] md:text-xs leading-relaxed text-stone-300">
-                  <p>{t(uiLanguage, 'The object is the thing or person that receives the action of the verb.')}</p>
-                  <div className="bg-stone-900/60 rounded-lg px-3 py-2 space-y-1.5 border border-stone-800/40">
-                    <p className="text-white">我 <span className="text-amber-300 font-bold">吃</span> <span className="text-cyan-300 font-medium">苹果</span>。</p>
-                    <p className="text-stone-500">{t(uiLanguage, 'I eat an apple.')}</p>
-                    <p className="text-stone-600 text-[10px]">{t(uiLanguage, 'Subject + Verb + Object')}</p>
-                  </div>
-                  <p>{t(uiLanguage, 'Some verbs can work with an object (transitive) or without one (intransitive):')}</p>
-                  <div className="bg-stone-900/60 rounded-lg px-3 py-2 space-y-1.5 border border-stone-800/40">
-                    <div>
-                      <p className="text-white">她 <span className="text-amber-300 font-bold">唱</span> <span className="text-cyan-300 font-medium">歌</span>。</p>
-                      <p className="text-stone-500 text-[10px]">{t(uiLanguage, 'She sings a song. (transitive)')}</p>
-                    </div>
-                    <div className="border-t border-stone-800/40 pt-1.5">
-                      <p className="text-white">她 <span className="text-amber-300 font-bold">唱</span> 得很好。</p>
-                      <p className="text-stone-500 text-[10px]">{t(uiLanguage, 'She sings very well. (intransitive)')}</p>
-                    </div>
-                  </div>
-                  <p className="text-stone-500 text-[10px]">{t(uiLanguage, 'In these examples, the verb is in gold and the object is in blue.')}</p>
-                </div>
-                <button onClick={() => setVtGrammarTip(false)} className="mt-4 w-full py-1.5 rounded text-xs font-bold text-cyan-200 transition-all" style={{ background: '#1a2a3a', border: '1px solid #2a3a4a' }}>{t(uiLanguage, 'Got it')}</button>
-              </div>
-            </div>
-          );
           // ── Reusable section renderers (used in different panes for portrait vs landscape) ──
           const renderSynonyms = () => {
             if (!SYNONYM_MAP.has(dv.id)) return null;
@@ -3631,7 +3652,6 @@ export default function HanziSamurai() {
 
           return (
             <>
-            {grammarTipOverlay}
             <div
               className="absolute inset-0 z-50 flex items-center justify-center"
               style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(6px)', animation: 'fadeIn 0.15s ease-out' }}
@@ -5289,7 +5309,7 @@ export default function HanziSamurai() {
           .filter(v => srsMap[v.id]?.lastSeen > 0 && !sessionIds.has(v.id))
           .sort((a, b) => (srsMap[b.id]?.reading?.easeFactor || 0) - (srsMap[a.id]?.reading?.easeFactor || 0))[0];
         if (easyPick) {
-          setStudyCards(prev => [...prev, { ...easyPick, _isRecovery: true }]);
+          setStudyCards(prev => [...prev, { ...easyPick, _isRecovery: true, _recoveryMode: 'reading' }]);
           appendedRecovery = true;
         }
       }
@@ -6664,7 +6684,7 @@ export default function HanziSamurai() {
       if (effectiveStudyMode === 'charMeaning') {
         return { main: finalizeStudyInstructionText(ziUnlocked ? t(uiLanguage, 'What does this 字 mean?') : t(uiLanguage, 'What does this character mean?')), suffix: null };
       }
-      if (effectiveStudyMode === 'grammar') return { main: finalizeStudyInstructionText(t(uiLanguage, 'Grammar Rule')), suffix: null };
+      if (effectiveStudyMode === 'grammar') return { main: finalizeStudyInstructionText(t(uiLanguage, 'Try to recall this grammar rule')), suffix: null };
       const [instruction] = getStudyModeInstructions(effectiveStudyMode, uiLanguage);
       return { main: finalizeStudyInstructionText(instruction), suffix: null };
     };
@@ -7559,6 +7579,7 @@ export default function HanziSamurai() {
           </div>
         </div>
 
+        {vtGrammarTipOverlay}
         {/* Mastery celebration overlay */}
         {studyUnlockAnim && (
           <div

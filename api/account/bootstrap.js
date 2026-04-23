@@ -1,6 +1,6 @@
 /* eslint-env node */
 import { requireUser } from '../_lib/auth.js';
-import { ensureUserProfileServer } from '../_lib/access.js';
+import { buildBrevoAttributes, ensureUserProfileServer } from '../_lib/access.js';
 import { sendJson, assertMethod } from '../_lib/http.js';
 import { syncBrevoProfile, sendLifecycleEmail } from '../_lib/lifecycle.js';
 import { ACCESS_STATUSES, MARKETING_CONSENT_STATUSES } from '../../src/utils/access.js';
