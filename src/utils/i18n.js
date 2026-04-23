@@ -401,7 +401,7 @@ const UI_STRINGS = {
     '(speaking + phonetics + writing)': '(usar + pronunciar + escribir)',
     'Hanzi': 'Hanzi',
     'Pinyin': 'Pinyin',
-    'English': 'Traducción',
+    'English Meaning': 'Traducción',
     'Days Overdue': 'Días de atraso',
     'Skill Profile': 'Perfil de habilidades',
     'Receptive vs Productive': 'Receptivo vs productivo',

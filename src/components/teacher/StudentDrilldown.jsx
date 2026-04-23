@@ -150,7 +150,7 @@ function OverdueWordsTable({ words, uiLanguage = 'en' }) {
     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
       <thead>
         <tr style={{ borderBottom: '1px solid rgba(200,160,80,0.1)' }}>
-          {[tt('Hanzi'), tt('Pinyin'), tt('English'), tt('Days Overdue')].map(h => (
+          {[tt('Hanzi'), tt('Pinyin'), tt('English Meaning'), tt('Days Overdue')].map(h => (
             <th key={h} style={{
               textAlign: 'left', padding: '4px 8px', color: '#7a6a52',
               fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.08em',

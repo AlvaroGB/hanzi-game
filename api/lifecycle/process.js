@@ -4,17 +4,20 @@ import { sendJson } from '../_lib/http.js';
 import { canReceiveMarketing, sendLifecycleEmail } from '../_lib/lifecycle.js';
 import { ACCESS_GRANT_SOURCES, ACCESS_STATUSES, ACCESS_TIERS, normalizeAccessProfile } from '../../src/utils/access.js';
 
+async function getTrialingUsers() {
+  return adminDb.collection('users')
+    .where('accessStatus', '==', ACCESS_STATUSES.TRIALING)
+    .get();
+}
+
 async function processTrialEndingSoon(now) {
   const in48h = now + (48 * 60 * 60 * 1000);
-  const snap = await adminDb.collection('users')
-    .where('accessStatus', '==', ACCESS_STATUSES.TRIALING)
-    .where('trialEndsAt', '>=', now)
-    .where('trialEndsAt', '<=', in48h)
-    .get();
+  const snap = await getTrialingUsers();
 
   let processed = 0;
   for (const doc of snap.docs) {
     const profile = normalizeAccessProfile(doc.data());
+    if (typeof profile.trialEndsAt !== 'number' || profile.trialEndsAt < now || profile.trialEndsAt > in48h) continue;
     if (profile.lifecycleFlags?.trial_ending_soon || !profile.email) continue;
     await sendLifecycleEmail({
       uid: doc.id,
@@ -33,14 +36,12 @@ async function processTrialEndingSoon(now) {
 }
 
 async function processExpiredTrials(now) {
-  const snap = await adminDb.collection('users')
-    .where('accessStatus', '==', ACCESS_STATUSES.TRIALING)
-    .where('trialEndsAt', '<=', now)
-    .get();
+  const snap = await getTrialingUsers();
 
   let processed = 0;
   for (const doc of snap.docs) {
     const profile = normalizeAccessProfile(doc.data());
+    if (typeof profile.trialEndsAt !== 'number' || profile.trialEndsAt > now) continue;
     await doc.ref.set({
       accessTier: ACCESS_TIERS.FREE,
       grantSource: ACCESS_GRANT_SOURCES.FREE,

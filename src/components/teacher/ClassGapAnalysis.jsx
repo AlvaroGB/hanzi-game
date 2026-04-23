@@ -28,7 +28,7 @@ function HardestWordsTable({ words, uiLanguage = 'en' }) {
     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
       <thead>
         <tr style={{ borderBottom: '1px solid rgba(200,160,80,0.1)' }}>
-          {[t(uiLanguage, 'Hanzi'), t(uiLanguage, 'Pinyin'), t(uiLanguage, 'English'), t(uiLanguage, 'Avg Ease'), t(uiLanguage, 'Students')].map(h => (
+          {[t(uiLanguage, 'Hanzi'), t(uiLanguage, 'Pinyin'), t(uiLanguage, 'English Meaning'), t(uiLanguage, 'Avg Ease'), t(uiLanguage, 'Students')].map(h => (
             <th key={h} style={{
               textAlign: 'left', padding: '6px 8px', color: '#c5b088',
               fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.08em',
@@ -111,7 +111,7 @@ function CoverageGapsTable({ gaps, uiLanguage = 'en' }) {
     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
       <thead>
         <tr style={{ borderBottom: '1px solid rgba(200,160,80,0.1)' }}>
-          {[t(uiLanguage, 'Hanzi'), t(uiLanguage, 'Pinyin'), t(uiLanguage, 'English'), 'HSK', t(uiLanguage, '% Unseen')].map(h => (
+          {[t(uiLanguage, 'Hanzi'), t(uiLanguage, 'Pinyin'), t(uiLanguage, 'English Meaning'), 'HSK', t(uiLanguage, '% Unseen')].map(h => (
             <th key={h} style={{
               textAlign: 'left', padding: '6px 8px', color: '#c5b088',
               fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.08em',
