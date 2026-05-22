@@ -52,6 +52,7 @@ import RatingButtons from './components/RatingButtons.jsx';
 // ── Extracted utilities ──
 import { newSrsCard, sm2Update, updateSrsSkill, updateSrsSkillWithSiblings, newMultiSrsEntry, isMultiEntry, getSkillCard, getDisplayMastery, getWeakestSkill, selectStudyCardsMulti, applyCrossWordBonus, SKILL_SRS_PARAMS, isStruggling } from './utils/srs.js';
 import { rateCard, drillTypeToSkill, getCardUrgency, recordConfusion, RATING_LABELS } from './systems/StudyEngine.js';
+import { pickGrammarCard, updateGrammarCard, markGrammarShown, makeGrammarStudyCard, buildGrammarIndex } from './systems/GrammarSrs.js';
 import { getTonePairs, getSoundConfusionPairs, getSandhiPairs, getSandhiRules } from './utils/phoneticPairs.js';
 import PhoneticsDrillCard from './components/PhoneticsDrillCard.jsx';
 import CharDiscCard from './components/CharDiscCard.jsx';
@@ -1733,39 +1734,27 @@ export default function HanziSamurai() {
   }
 
   // ── Helper: inject grammar card into Smart Mix batches ──
-  const injectGrammarBatch = (batches, studiedCount) => {
-    // Collect all unlocked grammar rules
-    const unlocked = [];
-    HSK_GRAMMAR.forEach(t => {
-      if (studiedCount >= t.wordsRequired) unlocked.push({ kind: 'topic', id: t.id, data: t });
-    });
-    Object.entries(PARTICLE_GRAMMAR).forEach(([hanzi, g]) => {
-      const ids = HANZI_TO_IDS[hanzi];
-      const seen = ids ? ids.some(id => srsMap[id]?.lastSeen > 0) : srsMap[hanzi]?.lastSeen > 0;
-      if (seen) unlocked.push({ kind: 'particle', id: `p_${hanzi}`, hanzi, data: g });
-    });
-    Object.entries(PREPOSITION_GRAMMAR).forEach(([hanzi, g]) => {
-      const ids = HANZI_TO_IDS[hanzi];
-      const seen = ids ? ids.some(id => srsMap[id]?.lastSeen > 0) : srsMap[hanzi]?.lastSeen > 0;
-      if (seen) unlocked.push({ kind: 'preposition', id: `pr_${hanzi}`, hanzi, data: g });
-    });
-    if (unlocked.length === 0) return batches;
-
-    // Track which grammar rules have been shown (localStorage)
-    let grammarSeen = [];
-    try { grammarSeen = JSON.parse(localStorage.getItem('hanzi_grammar_seen') || '[]'); } catch {}
-    const seenSet = new Set(grammarSeen);
-    const unseen = unlocked.filter(g => !seenSet.has(g.id));
-    const pick = unseen.length > 0 ? unseen[Math.floor(Math.random() * Math.min(3, unseen.length))] : unlocked[Math.floor(Math.random() * unlocked.length)];
-
-    // Mark as seen
-    if (!seenSet.has(pick.id)) {
-      grammarSeen.push(pick.id);
-      try { localStorage.setItem('hanzi_grammar_seen', JSON.stringify(grammarSeen)); } catch {}
+  const grammarIndexRef = useRef(null);
+  const getGrammarIndex = () => {
+    if (!grammarIndexRef.current) {
+      grammarIndexRef.current = buildGrammarIndex(PARTICLE_GRAMMAR, HSK_GRAMMAR, PREPOSITION_GRAMMAR);
     }
+    return grammarIndexRef.current;
+  };
 
-    // Create grammar card and add as last batch
-    const grammarCard = { id: `grammar_${pick.id}`, hanzi: pick.hanzi || pick.data.title, _drillType: 'grammar', _grammarRule: pick };
+  const injectGrammarBatch = (batches, studiedCount) => {
+    const index = getGrammarIndex();
+    const pick = pickGrammarCard(index, studiedCount);
+    if (!pick) return batches;
+
+    // Mark as shown (marks seen in grammar SRS without a rating)
+    markGrammarShown(pick.id);
+
+    // Build study card using GrammarSrs helper
+    const grammarCard = {
+      ...makeGrammarStudyCard(pick),
+      id: `grammar_${pick.id}`,
+    };
     batches.push({ skill: 'knowledge', mode: 'grammar', cards: [grammarCard] });
     return batches;
   };
@@ -4753,7 +4742,9 @@ export default function HanziSamurai() {
       }
 
       if (drillType === 'grammar') {
-        // Grammar cards: no SRS update, just record the result and advance
+        // Grammar cards: update grammar SRS, then record result and advance
+        const grammarId = currentCard.id.replace(/^grammar_/, '');
+        updateGrammarCard(grammarId, rating);
         setStudyResults(prev => [...prev, { vocabId: currentCard.id, rating, drillType: 'grammar' }]);
         if (studyIndex < studyCards.length - 1) {
           setStudyTransitioning(true);
