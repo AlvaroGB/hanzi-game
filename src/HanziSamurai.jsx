@@ -41,6 +41,7 @@ import WORD_BREAKDOWN from './constants/wordBreakdown.js';
 import { COLLOCATION_PAIRS } from './constants/collocations.js';
 import { getConfusablesForWord, CONFUSABLE_MAP } from './constants/confusables.js';
 import { RADICAL_DEFS, getRadicalsForChar } from './constants/radicals.js';
+import { filterSentencesByLevel, pickBestSentence, inferUserLevel } from './systems/VocabSelectors.js';
 import RadicalQuizCard from './components/RadicalQuizCard.jsx';
 import GuideScreen from './components/GuideScreen.jsx';
 import MainMenu from './components/MainMenu.jsx';
