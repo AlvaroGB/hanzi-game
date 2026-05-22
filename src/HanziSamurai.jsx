@@ -52,6 +52,7 @@ import RatingButtons from './components/RatingButtons.jsx';
 // ── Extracted utilities ──
 import { newSrsCard, sm2Update, updateSrsSkill, updateSrsSkillWithSiblings, newMultiSrsEntry, isMultiEntry, getSkillCard, getDisplayMastery, getWeakestSkill, selectStudyCardsMulti, applyCrossWordBonus, SKILL_SRS_PARAMS, isStruggling } from './utils/srs.js';
 import { rateCard, drillTypeToSkill, getCardUrgency, recordConfusion, RATING_LABELS } from './systems/StudyEngine.js';
+import { recordErrorPair } from './systems/ErrorPatternEngine.js';
 import { pickGrammarCard, updateGrammarCard, markGrammarShown, makeGrammarStudyCard, buildGrammarIndex } from './systems/GrammarSrs.js';
 import { getTonePairs, getSoundConfusionPairs, getSandhiPairs, getSandhiRules } from './utils/phoneticPairs.js';
 import PhoneticsDrillCard from './components/PhoneticsDrillCard.jsx';
@@ -4812,6 +4813,8 @@ export default function HanziSamurai() {
         const confusedWithId = rating < 3 && currentCard._foilVocab ? currentCard._foilVocab.id : undefined;
         Object.assign(newMap, updateSrsSkillWithSiblings(newMap, currentCard.id, 'reading', rating, { isContext: false, responseTimeMs, confusedWithId }, ALL_VOCAB, HANZI_TO_IDS));
         srsAfter = getSkillCard(newMap[currentCard.id], 'reading');
+        // Persist the error pair across sessions for charDisc boosts
+        if (confusedWithId) recordErrorPair(currentCard.id, confusedWithId);
       } else if (drillType === 'radicalQuiz') {
         // Radical Quiz: update reading for the representative vocab item
         srsBefore = getSkillCard(entryBefore, 'reading');
