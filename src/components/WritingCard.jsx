@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
+import { getRadicalsForChar, RADICAL_DEFS } from '../constants/radicals.js';
 
 // Touch / stylus devices get interactive quiz; mouse-only devices get animated demo only.
 const supportsPointer = typeof window !== 'undefined' && (
@@ -48,17 +49,29 @@ export default function WritingCard({ vocab, onResult, uiLanguage = 'en' }) {
   const [totalMistakes, setTotalMistakes] = useState(0);
   const [hintsUsed,     setHintsUsed]     = useState(0);
   const [loadFailed,    setLoadFailed]    = useState(false);
+  const [radicalHintIndex, setRadicalHintIndex] = useState(0); // which radical to show next as hint
+  const [showStructure, setShowStructure] = useState(false);  // show radical decomposition during demo
+  const [showStrokeHint, setShowStrokeHint] = useState(false); // after mistake, briefly show correct stroke order
 
   // Auto rating based on accumulated performance across all chars
   const autoRating = (totalMistakes === 0 && hintsUsed === 0) ? 'easy'
     : (hintsUsed <= 1 || totalMistakes <= 2)                  ? 'good'
     :                                                            'barely';
 
+  const currentChar = chars[charIndex] || '';
+  const radicalKeys = getRadicalsForChar(currentChar);
+  const charRadicals = radicalKeys.map(k => RADICAL_DEFS[k]).filter(Boolean);
+
   const finishCard = useCallback((rating) => {
     setTimeout(() => onResultRef.current(rating), 800);
   }, []);
 
-  // ── Demo phase: animate the character with it visible ─────────────────────
+  // Reset per-character state when character changes
+  useEffect(() => {
+    setShowStructure(false);
+    setRadicalHintIndex(0);
+    setShowStrokeHint(false);
+  }, [charIndex]);
   useEffect(() => {
     if (phase !== 'demo' || chars.length === 0 || !containerRef.current) return;
     let cancelled = false;
@@ -129,7 +142,14 @@ export default function WritingCard({ vocab, onResult, uiLanguage = 'en' }) {
           writerRef.current = writer;
 
           writer.quiz({
-            onMistake:       () => { if (!cancelled) setTotalMistakes(m => m + 1); },
+            onMistake: () => {
+              if (!cancelled) {
+                setTotalMistakes(m => m + 1);
+                // After a mistake, briefly show stroke order as guidance
+                setShowStrokeHint(true);
+                setTimeout(() => { if (!cancelled) setShowStrokeHint(false); }, 1200);
+              }
+            },
             onCorrectStroke: () => {},
             onComplete: () => {
               if (cancelled) return;
@@ -170,13 +190,23 @@ export default function WritingCard({ vocab, onResult, uiLanguage = 'en' }) {
   }, [loadFailed]);
 
   const handleProceed = useCallback(() => {
+    setShowStructure(false);
+    setRadicalHintIndex(0);
     setPhase('quiz');
   }, []);
 
+  const handleShowStructure = useCallback(() => {
+    setShowStructure(s => !s);
+  }, []);
+
   const handleHint = useCallback(() => {
+    // Show one radical at a time in sequence (cycles through known radicals)
+    if (charRadicals.length > 0) {
+      setRadicalHintIndex(i => (i + 1) % (charRadicals.length + 1));
+    }
     writerRef.current?.showHint?.();
     setHintsUsed(h => h + 1);
-  }, []);
+  }, [charRadicals]);
 
   // ── Shared: 田-style grid overlay ─────────────────────────────────────────
   const GridOverlay = () => (
@@ -219,6 +249,20 @@ export default function WritingCard({ vocab, onResult, uiLanguage = 'en' }) {
         <p className="text-sm lg:text-lg" style={{ color: 'rgba(240,230,211,0.5)' }}>{getTranslation(vocab, uiLanguage)?.split(/[,;]/)[0]}</p>
       </div>
 
+      {/* Radical decomposition hint (shown during demo phase before animation starts) */}
+      {phase === 'demo' && charRadicals.length > 0 && (
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 mb-3 px-3 py-2 rounded-xl" style={{ background: 'rgba(167,139,250,0.06)', border: '1px solid rgba(167,139,250,0.1)' }}>
+          <span className="text-stone-500 text-[10px] tracking-wider">Components:</span>
+          {charRadicals.map((rad, i) => (
+            <span key={i} className="flex items-center gap-1">
+              <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 18, color: '#a78bfa' }}>{rad.form || rad.hz}</span>
+              <span className="text-stone-600 text-[9px]">{rad.meaning}</span>
+              {i < charRadicals.length - 1 && <span className="text-stone-600 text-xs ml-0.5">·</span>}
+            </span>
+          ))}
+        </div>
+      )}
+
       {/* Multi-character progress dots */}
       {chars.length > 1 && (
         <div className="flex gap-1.5 mb-2">
@@ -246,19 +290,36 @@ export default function WritingCard({ vocab, onResult, uiLanguage = 'en' }) {
       }}>
         <GridOverlay />
         <div ref={containerRef} className="touch-none select-none" />
+        {/* Stroke hint overlay: briefly shows full character after a mistake */}
+        {showStrokeHint && (
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none" style={{ background: 'rgba(12,9,6,0.6)' }}>
+            <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: CANVAS * 0.55, color: 'rgba(167,139,250,0.7)', lineHeight: 1 }}>
+              {currentChar}
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Below-canvas controls */}
       <div className="flex flex-col items-center gap-2 mt-5">
         {phase === 'demo' && supportsPointer && (
-          <button
-            onClick={handleProceed}
-            disabled={!demoComplete}
-            className="px-5 py-1.5 rounded-lg text-xs lg:text-sm font-medium transition-all hover:brightness-110 active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed"
-            style={{ background: 'rgba(167,139,250,0.12)', color: '#c4b5fd', border: '1px solid rgba(167,139,250,0.25)' }}
-          >
-            I got it → Practice
-          </button>
+          <>
+            <button
+              onClick={handleShowStructure}
+              className="px-4 py-1.5 rounded-lg text-xs lg:text-sm font-medium transition-all hover:brightness-110 active:scale-95"
+              style={{ background: 'rgba(167,139,250,0.06)', color: '#a78bfa', border: '1px solid rgba(167,139,250,0.15)' }}
+            >
+              {showStructure ? 'Hide structure' : 'Show structure'} 部首
+            </button>
+            <button
+              onClick={handleProceed}
+              disabled={!demoComplete}
+              className="px-5 py-1.5 rounded-lg text-xs lg:text-sm font-medium transition-all hover:brightness-110 active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed"
+              style={{ background: 'rgba(167,139,250,0.12)', color: '#c4b5fd', border: '1px solid rgba(167,139,250,0.25)' }}
+            >
+              I got it → Practice
+            </button>
+          </>
         )}
         {phase === 'demo' && !supportsPointer && demoComplete && (
           <div className="flex gap-2.5">
@@ -295,6 +356,15 @@ export default function WritingCard({ vocab, onResult, uiLanguage = 'en' }) {
             >
               Show hint 提示{hintsUsed > 0 ? ` (${hintsUsed})` : ''}
             </button>
+            {charRadicals.length > 0 && radicalHintIndex > 0 && (
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg" style={{ background: 'rgba(167,139,250,0.06)', border: '1px solid rgba(167,139,250,0.1)' }}>
+                <span className="text-stone-500 text-[10px]">Hint:</span>
+                <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 20, color: '#a78bfa' }}>
+                  {charRadicals[radicalHintIndex - 1]?.form || charRadicals[radicalHintIndex - 1]?.hz}
+                </span>
+                <span className="text-stone-400 text-[10px]">{charRadicals[radicalHintIndex - 1]?.meaning}</span>
+              </div>
+            )}
             <p className="text-stone-500 text-[10px] tracking-wide">Trace each stroke in order ✍️</p>
           </>
         )}
