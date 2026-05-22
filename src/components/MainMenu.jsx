@@ -5,7 +5,7 @@ import { ALL_VOCAB, HANZI_TO_IDS, SYNONYM_MAP } from '../constants/vocabData.js'
 import PARTICLE_GRAMMAR from '../constants/particleGrammar.js';
 import PREPOSITION_GRAMMAR from '../constants/prepositionGrammar.js';
 import HSK_GRAMMAR from '../constants/hskGrammar.js';
-import { selectStudyCardsMulti, selectFocusedSession, selectFreePractice, findMemoryMomentCard, computeSkillProfile } from '../utils/srs.js';
+import { selectStudyCardsMulti, selectFocusedSession, selectFreePractice, findMemoryMomentCard, computeSkillProfile, isStruggling } from '../utils/srs.js';
 import { getTonePairs, getSoundConfusionPairs } from '../utils/phoneticPairs.js';
 import { RADICAL_DEFS, getRadicalsForChar } from '../constants/radicals.js';
 import { CONFUSABLE_MAP } from '../constants/confusables.js';
@@ -24,6 +24,63 @@ import StudentPortal from './StudentPortal.jsx';
 const BUILD_HASH = typeof __BUILD_HASH__ !== 'undefined' ? __BUILD_HASH__ : 'dev';
 const INSTITUTIONAL_ENABLED = false;
 import SlotCounter from './SlotCounter.jsx';
+
+// ── Weak Words helpers ─────────────────────────────────────────────
+const ALL_SKILLS = ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing'];
+
+// Count words where ANY skill track has easeFactor < 2.0 OR interval < 3 days
+const countWeakWords = (srsMap) => {
+  let count = 0;
+  for (const entry of Object.values(srsMap)) {
+    if (!entry || !entry.recall) continue; // skip untouched entries
+    const hasWeak = ALL_SKILLS.some(skill => {
+      const card = entry[skill];
+      if (!card || card.repetitions === 0) return false;
+      return card.easeFactor < 2.0 || card.interval < 3;
+    });
+    if (hasWeak) count++;
+  }
+  return count;
+};
+
+// Count words where ANY skill track has easeFactor < 1.5 AND repetitions > 2 (isStruggling)
+const countStrugglingWords = (srsMap) => {
+  let count = 0;
+  for (const entry of Object.values(srsMap)) {
+    if (isStruggling(entry)) count++;
+  }
+  return count;
+};
+
+// Build a weak-words study session: all weak words sorted by severity (lowest ease first)
+const buildWeakWordsSession = (allVocab, srsMap, drillData) => {
+  const now = Date.now();
+  // Collect all weak words
+  const weakWords = [];
+  for (const v of allVocab) {
+    const entry = srsMap[v.id];
+    if (!entry || !entry.recall || entry.lastSeen === 0) continue;
+    const weakSkills = ALL_SKILLS.filter(skill => {
+      const card = entry[skill];
+      if (!card || card.repetitions === 0) return false;
+      return card.easeFactor < 2.0 || card.interval < 3;
+    });
+    if (weakSkills.length === 0) continue;
+    // Severity: sum of easeFactor across weak skills (lower = more severe)
+    const severity = weakSkills.reduce((sum, skill) => sum + (entry[skill]?.easeFactor || 2.5), 0);
+    weakWords.push({ v, entry, severity });
+  }
+  if (weakWords.length === 0) return null;
+
+  // Sort by severity (lowest first)
+  weakWords.sort((a, b) => a.severity - b.severity);
+
+  // Build a single mixed batch with all weak words
+  const cards = weakWords.map(({ v }) => ({ ...v }));
+  const batch = { skill: 'weakWords', mode: 'mixed', cards };
+
+  return { batches: [batch] };
+};
 
 export default function MainMenu({
   srsMap, hskLevels,
@@ -71,6 +128,11 @@ export default function MainMenu({
   const [showTeacherDashboard, setShowTeacherDashboard] = useState(false);
   const [showJoinClass, setShowJoinClass] = useState(false);
   const [showStudentPortal, setShowStudentPortal] = useState(false);
+
+  // Weak words: show button when >= 5 weak words exist
+  const weakWordCount = countWeakWords(srsMap);
+  const strugglingWordCount = countStrugglingWords(srsMap);
+  const showWeakWordsButton = weakWordCount >= 5;
 
   useEffect(() => {
     if (userRoleProp !== undefined) return; // prop takes priority — skip Firestore lookup
@@ -162,6 +224,61 @@ export default function MainMenu({
     studyCardStartRef.current = Date.now();
     setGameState('study');
     return true;
+  };
+
+  // ── Weak Words session launcher ──────────────────────────────────
+  const launchWeakWords = () => {
+    const drillData = {
+      nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, synonymMap: SYNONYM_MAP,
+      vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN,
+      phoneticsUnlocked: true,
+      tonePairs: getTonePairs(VOCAB_BY_ID),
+      soundConfusionPairs: getSoundConfusionPairs(VOCAB_BY_ID),
+      radicalDefs: RADICAL_DEFS,
+      getRadicalsForChar,
+      confusableMap: CONFUSABLE_MAP,
+    };
+
+    const result = buildWeakWordsSession(ALL_VOCAB, srsMap, drillData);
+    if (!result || result.batches.length === 0 || result.batches[0].cards.length === 0) {
+      // Fallback: no weak words — go to normal smart train
+      launchStudy(null);
+      return;
+    }
+
+    const WEAK_SESSION_CAP = 30;
+    const batches = result.batches;
+    // Flatten all cards, respecting cap
+    const allCards = [];
+    for (const b of batches) {
+      const remaining = WEAK_SESSION_CAP - allCards.length;
+      if (remaining <= 0) break;
+      allCards.push(...b.cards.slice(0, remaining));
+    }
+
+    if (allCards.length === 0) {
+      launchStudy(null);
+      return;
+    }
+
+    const boundaries = [{ startIdx: 0, mode: 'mixed', skill: 'weakWords', count: allCards.length }];
+    setStudySmartMix(false);
+    setStudyBatches(boundaries);
+    setStudyBatchIndex(0);
+    setStudyMode('mixed');
+    setStudyCards(allCards);
+    setStudyIndex(0);
+    setStudyFlipped(false);
+    setStudyTransitioning(false);
+    setStudyResults([]);
+    setStudyFamilyExpanded(false); setStudyConfusExpanded(false);
+    setStudyUnlockAnim(null);
+    setStudyDrillIntro(null);
+    setStudySessionPlan(false);
+    setStudyIsFreePractice(false);
+    studyAutoPlayRef.current = -1;
+    studyCardStartRef.current = Date.now();
+    setGameState('study');
   };
 
   // ── Free Practice: capped random drill for a specific skill ──────────
@@ -518,6 +635,9 @@ export default function MainMenu({
           onTeacherDashboard={() => setShowTeacherDashboard(true)}
           onJoinClass={() => setShowStudentPortal(true)}
           devUser={user?.email === 'alvaro.mieres@gmail.com'}
+          weakWordCount={weakWordCount}
+          strugglingWordCount={strugglingWordCount}
+          onWeakWords={menuAction(() => launchWeakWords())}
         />
 
         {/* ── JoinClass modal (legacy — shown when showJoinClass) ── */}

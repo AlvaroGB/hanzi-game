@@ -49,6 +49,10 @@ export default function SkillRadarHome({
   noWords, goalMinutes = 10,
   userRole, onTeacherDashboard, onJoinClass,
   devUser = false,
+  // ── Weak words ──
+  weakWordCount = 0,
+  strugglingWordCount = 0,
+  onWeakWords = null,
 }) {
   const [mounted,      setMounted]      = useState(false);
   const [hoveredSkill, setHoveredSkill] = useState(null);
@@ -456,6 +460,57 @@ export default function SkillRadarHome({
               <span style={{ fontSize: 'clamp(10px, 1vw, 12px)', color: 'rgba(240,150,70,0.92)', fontFamily: "'Cinzel', serif", fontWeight: 500, letterSpacing: '0.04em' }}>
                 🔥 {streak.count} {streak.count === 1 ? 'day' : 'days'}
               </span>
+            </div>
+          )}
+
+          {/* Weak Words quick-access button — shown when >= 5 weak words */}
+          {onWeakWords && weakWordCount >= 5 && (
+            <button
+              onClick={onWeakWords}
+              style={{
+                width: '100%',
+                marginTop: 'clamp(8px, 1vw, 14px)',
+                padding: 'clamp(9px, 1.1vw, 14px) clamp(12px, 1.6vw, 20px)',
+                borderRadius: 10,
+                border: '1px solid rgba(200,80,60,0.35)',
+                background: 'rgba(200,80,60,0.08)',
+                color: 'rgba(255,180,140,0.95)',
+                fontFamily: "'Cinzel', serif",
+                fontSize: 'clamp(11px, 1.1vw, 13px)',
+                letterSpacing: '0.07em',
+                cursor: 'pointer',
+                outline: 'none',
+                transition: 'background 0.18s, border-color 0.18s',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+              }}
+              onPointerEnter={e => {
+                e.currentTarget.style.background = 'rgba(200,80,60,0.18)';
+                e.currentTarget.style.borderColor = 'rgba(200,80,60,0.6)';
+              }}
+              onPointerLeave={e => {
+                e.currentTarget.style.background = 'rgba(200,80,60,0.08)';
+                e.currentTarget.style.borderColor = 'rgba(200,80,60,0.35)';
+              }}
+            >
+              <span style={{ fontSize: '0.95em' }}>⚠️</span>
+              {' '}Weak Words ({weakWordCount})
+            </button>
+          )}
+
+          {/* Struggling Words indicator — shown when > 0 struggling words */}
+          {strugglingWordCount > 0 && (
+            <div style={{
+              marginTop: 'clamp(6px, 0.8vw, 10px)',
+              textAlign: 'center',
+              fontSize: 'clamp(10px, 0.9vw, 12px)',
+              color: 'rgba(255,140,100,0.75)',
+              fontFamily: "'Cinzel', serif",
+              letterSpacing: '0.04em',
+            }}>
+              ⚠ {strugglingWordCount} struggling
             </div>
           )}
         </div>

@@ -47,6 +47,7 @@ import GuideScreen from './components/GuideScreen.jsx';
 import MainMenu from './components/MainMenu.jsx';
 import ContextCard from './components/ContextCard.jsx';
 import CollocationCard from './components/CollocationCard.jsx';
+import ListeningCard from './components/ListeningCard.jsx';
 import SlotCounter from './components/SlotCounter.jsx';
 import RatingButtons from './components/RatingButtons.jsx';
 // ── Extracted utilities ──
@@ -393,6 +394,22 @@ const speakChinese = (text, vocabId) => {
   if (!text) return;
   if (playPregenAudio(text, 'words', vocabId)) return;
   speakChineseFallback(text);
+};
+
+// Slow playback for listening drill (rate 0.65)
+const speakChineseSlow = (text) => {
+  if (!text) return;
+  if (!window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = 'zh-CN';
+  utterance.rate = 0.65;
+  utterance.volume = _speechVolScale;
+  if (_chineseVoicePool.length > 0) {
+    utterance.voice = _chineseVoicePool[_voiceRotationIdx % _chineseVoicePool.length];
+    _voiceRotationIdx++;
+  }
+  window.speechSynthesis.speak(utterance);
 };
 
 const speakChineseMale = (text) => {
@@ -1242,14 +1259,9 @@ export default function HanziSamurai() {
 
   // Reset flip cards when entering skill select
 
-  // Listening mode auto-play — trigger once per card when conditions are met
-  useEffect(() => {
-    if (studyMode === 'listening' && !studyFlipped && !studyDrillIntro && !studySessionPlan && !studyNewWordIntro && studyCards[studyIndex] && studyAutoPlayRef.current !== studyIndex) {
-      studyAutoPlayRef.current = studyIndex;
-      const cardToSpeak = studyCards[studyIndex];
-      setTimeout(() => { if (gameState === 'study') speakChinese(cardToSpeak.hanzi, cardToSpeak.id); }, 400);
-    }
-  }, [studyIndex, studyMode, studyFlipped, studyDrillIntro, studySessionPlan, studyNewWordIntro, studyCards[studyIndex]?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Listening mode auto-play — now handled by ListeningCard component itself
+  // (ListeningCard plays audio via playAudio prop on mount)
+  // This hook is kept only for other modes that may need it.
 
 
   // Pause all audio (music, ambient, SFX) when app is minimized / tab hidden
@@ -6031,6 +6043,44 @@ export default function HanziSamurai() {
           <p className="text-base md:text-xl lg:text-2xl xl:text-3xl font-medium" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
           <p className="text-lg md:text-xl lg:text-2xl xl:text-3xl mb-1" style={{ color: 'rgba(240,230,211,0.6)' }}>{getTranslation(currentVocab, uiLanguage)}{currentVocab.register && currentVocab.register !== 'informal' && <span className={`ml-1.5 text-[10px] md:text-xs px-1.5 py-0.5 rounded ${currentVocab.register === 'literary' ? 'bg-violet-900/60 text-violet-300' : 'bg-sky-900/60 text-sky-300'}`}>{currentVocab.register}</span>}</p>
           {backEnrichment}
+        </div>
+      );
+    } else if (studyMode === 'listening') {
+      // Listening drill: audio → choose the right word from 4 choices
+      // Shows ListeningCard (custom UI, bypasses flip-card system)
+      return (
+        <div className="w-screen flex flex-col relative" style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(168,85,247,0.08) 0%, #0f0a06 65%)', height: vvHeight ? `${vvHeight}px` : '100dvh', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
+          {/* Header */}
+          <div className="shrink-0 relative z-50">
+            <div className="px-4 md:px-6 lg:px-8 py-2.5">
+              <div className="flex items-center gap-3">
+                <button onClick={() => { saveGame(srsMap); setStudyMode(null); setStudySmartMix(false); setStudyBatches(null); setStudyRecoveryCard(null); setGameState('menu'); }} className="text-stone-500 hover:text-stone-300 transition-colors p-1 shrink-0">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M7.28 7.72a.75.75 0 0 1 0 1.06l-2.47 2.47H21a.75.75 0 0 1 0 1.5H4.81l2.47 2.47a.75.75 0 1 1-1.06 1.06l-3.75-3.75a.75.75 0 0 1 0-1.06l3.75-3.75a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" /></svg>
+                </button>
+                <div className="flex items-center gap-2.5">
+                  <span className="text-lg md:text-xl lg:text-2xl">🎧</span>
+                  <span className="text-sm md:text-base lg:text-xl xl:text-2xl font-black tracking-wide" style={{ fontFamily: "'Cinzel', serif", color: '#a855f7' }}>Listening</span>
+                  <span className="text-xs md:text-sm lg:text-base font-medium px-2 py-0.5 rounded-full" style={{ background: 'rgba(168,85,247,0.12)', color: 'rgba(168,85,247,0.8)' }}>
+                    {batchAnswered}/{batchTotal}
+                  </span>
+                </div>
+              </div>
+            </div>
+            {/* Progress bar — purple listening */}
+            <div className="w-full" style={{ height: '3px', background: 'rgba(168,85,247,0.1)' }}>
+              <div className="h-full transition-all duration-300" style={{ width: `${progress * 100}%`, background: 'linear-gradient(90deg, rgba(168,85,247,0.7), #a855f7)' }} />
+            </div>
+          </div>
+          {/* Card area */}
+          <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
+            <ListeningCard
+              key={studyIndex}
+              card={currentVocab}
+              onResult={handleStudyRate}
+              playAudio={speakChinese}
+              speakChineseSlow={speakChineseSlow}
+            />
+          </div>
         </div>
       );
     } else if (studyMode === 'measureWord') {
