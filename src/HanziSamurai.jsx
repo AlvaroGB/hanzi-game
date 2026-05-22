@@ -118,6 +118,58 @@ const playSound = (t) => {
 };
 
 // ============================================================
+// MILESTONE CELEBRATIONS
+// ============================================================
+const STREAK_MILESTONES = [3, 7, 14, 30, 60, 100];
+const WORD_MILESTONES = [100, 250, 500, 750, 1000, 2000];
+const SESSION_MILESTONES = [10, 50, 100, 250];
+const MILESTONE_KEY = 'hanzi_milestones';
+
+const getMilestonesData = () => {
+  try {
+    const raw = localStorage.getItem(MILESTONE_KEY);
+    if (!raw) return { streakMilestones: [], wordMilestones: [], sessionMilestones: [] };
+    return JSON.parse(raw);
+  } catch { return { streakMilestones: [], wordMilestones: [], sessionMilestones: [] }; }
+};
+
+const saveMilestonesData = (data) => {
+  try { localStorage.setItem(MILESTONE_KEY, JSON.stringify(data)); } catch {}
+};
+
+const checkMilestones = () => {
+  const data = getMilestonesData();
+  const { count: streakCount } = getStreak();
+  const studiedCount = Object.keys(srsMapRef.current).filter(k => srsMapRef.current[k]?.lastSeen > 0).length;
+  const saved = loadGame();
+  const sessionsCount = saved?.stats?.gamesPlayed || 0;
+  const messagesCount = saved?.chatStats?.messagesExchanged || 0;
+  const totalSessions = sessionsCount + (saved?.chatStats?.sessionsStarted || 0);
+
+  const check = (milestones, current, key, label) => {
+    for (const m of milestones) {
+      if (current >= m && !data[key].includes(m)) {
+        data[key].push(m);
+        return label.replace('{n}', m);
+      }
+    }
+    return null;
+  };
+
+  const streakMsg = check(STREAK_MILESTONES, streakCount, 'streakMilestones', '🔥 {n}-day streak!');
+  const wordMsg = check(WORD_MILESTONES, studiedCount, 'wordMilestones', '📚 {n} words learned!');
+  const sessionMsg = check(SESSION_MILESTONES, totalSessions, 'sessionMilestones', '🎯 {n} sessions completed!');
+
+  saveMilestonesData(data);
+
+  const msg = streakMsg || wordMsg || sessionMsg;
+  if (msg) {
+    setStudyMilestoneToast(msg);
+    setTimeout(() => setStudyMilestoneToast(null), 3500);
+  }
+};
+
+// ============================================================
 // CHINESE SPEECH — Pre-generated MP3 (ElevenLabs) with Web Speech API fallback
 // ============================================================
 
@@ -933,6 +985,7 @@ export default function HanziSamurai() {
   const [studyRecoveryCard, setStudyRecoveryCard] = useState(null); // vocab obj when recovery interstitial is active
   const [studyIsFreePractice, setStudyIsFreePractice] = useState(false); // true → free practice (no daily goal credit)
   const [studyCelebration, setStudyCelebration] = useState(null); // '5连胜！' or null
+  const [studyMilestoneToast, setStudyMilestoneToast] = useState(null); // milestone celebration message
   const [studySkillFlash, setStudySkillFlash] = useState(null); // { skill } — brief skill-up indicator
   const [showModePicker, setShowModePicker] = useState(false); // home screen: inline mode picker under recommended card
   const [studySessionPersonality, setStudySessionPersonality] = useState(null); // session personality for drill type ordering
@@ -1335,6 +1388,8 @@ export default function HanziSamurai() {
         const elapsedMs = studySessionStartRef.current > 0 ? Date.now() - studySessionStartRef.current : 0;
         if (elapsedMs > 10000) addDailyMinutes(elapsedMs / 60000); // ignore <10s (accidental)
       }
+      // Check milestone achievements after session completes
+      checkMilestones();
     }
     if (!done) streakUpdatedRef.current = false;
   }, [studyResults.length, studyCards.length, studyIsFreePractice]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -6792,10 +6847,63 @@ export default function HanziSamurai() {
             </div>
           </div>
         )}
+
+        {/* Milestone toast — top-center, auto-dismiss via checkMilestones setTimeout */}
+        {studyMilestoneToast && (
+          <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 px-6 py-3 rounded-2xl text-white font-bold text-sm md:text-base shadow-lg"
+            style={{
+              background: studyMilestoneToast.includes('🔥') ? 'linear-gradient(135deg, #f59e0b, #d97706)'
+                : studyMilestoneToast.includes('📚') ? 'linear-gradient(135deg, #3b82f6, #1d4ed8)'
+                : 'linear-gradient(135deg, #10b981, #059669)',
+              animation: 'milestone-toast-in 0.3s ease-out forwards',
+            }}>
+            <style>{`
+              @keyframes milestone-toast-in {
+                0% { opacity: 0; transform: translateX(-50%) translateY(-16px); }
+                100% { opacity: 1; transform: translateX(-50%) translateY(0); }
+              }
+            `}</style>
+            {studyMilestoneToast}
+          </div>
+        )}
+
+        {/* Streak celebration micro-toast (5+ consecutive correct) */}
+        {studyCelebration && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none">
+            <div className="text-amber-300 text-3xl md:text-5xl font-bold"
+              style={{ animation: 'celebration-pop 1.2s ease-out forwards', textShadow: '0 0 30px rgba(251,191,36,0.6)' }}>
+              <style>{`
+                @keyframes celebration-pop {
+                  0% { opacity: 0; transform: scale(0.5); }
+                  20% { opacity: 1; transform: scale(1.15); }
+                  30% { transform: scale(1); }
+                  70% { opacity: 1; }
+                  100% { opacity: 0; transform: scale(1.1); }
+                }
+              `}</style>
+              {studyCelebration}
+            </div>
+          </div>
+        )}
+
+        {/* Skill flash — subtle indicator when ease factor improves */}
+        {studySkillFlash && (
+          <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl text-violet-300 text-xs font-medium bg-violet-950/80 border border-violet-500/30"
+            style={{ animation: 'skill-flash-in 1.5s ease-out forwards' }}>
+            <style>{`
+              @keyframes skill-flash-in {
+                0% { opacity: 0; transform: translateX(-50%) translateY(8px); }
+                15% { opacity: 1; transform: translateX(-50%) translateY(0); }
+                70% { opacity: 1; }
+                100% { opacity: 0; transform: translateX(-50%) translateY(-4px); }
+              }
+            `}</style>
+              ★ {studySkillFlash.skill} skill improved!
+          </div>
+        )}
       </div>
     );
   }
-
 
 
   // Fallback
