@@ -989,6 +989,7 @@ export default function HanziSamurai() {
   const [studySkillFlash, setStudySkillFlash] = useState(null); // { skill } — brief skill-up indicator
   const [showModePicker, setShowModePicker] = useState(false); // home screen: inline mode picker under recommended card
   const [studySessionPersonality, setStudySessionPersonality] = useState(null); // session personality for drill type ordering
+  const [showAllExamples, setShowAllExamples] = useState(false); // VocabDetail modal: expand example sentences
   const studyAutoPlayRef = useRef(-1);
   const studyIntroShownRef = useRef(new Set()); // set of card indices that have already shown the new-word intro this session
   const streakUpdatedRef = useRef(false); // guard: only call updateStreak once per session
@@ -2749,6 +2750,11 @@ export default function HanziSamurai() {
         {vocabDetail && (() => {
           const dv = vocabDetail;
           const dvExamples = EXAMPLE_SENTENCES[dv.id] || [];
+          // Infer user level from studied word count (same formula used in grammar cards)
+          const studiedCount = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
+          const userLevel = studiedCount < 150 ? 1 : studiedCount < 400 ? 2 : 3;
+          // Filter+sort sentences to show simplest first; null studiedVocabSet for now
+          const filteredExamples = dvExamples.length > 0 ? filterSentencesByLevel(dvExamples, userLevel, 2) : [];
           const dvMastery = getDisplayMastery(srsMap[dv.id]);
           const dvLvl = dv.hsk ?? 1;
           const dvC = levelColors[dvLvl] ?? levelColors[1];
@@ -2764,6 +2770,7 @@ export default function HanziSamurai() {
               setSepVerbExpanded(false);
               setParticleGrammarOpen(false);
               setPrepGrammarOpen(false);
+              setShowAllExamples(false);
               setVocabDetailOrigin(target);
               setVocabDetail(target);
               setSwipeAnim(dir === 'left' ? 'enter-right' : 'enter-left');
@@ -3067,7 +3074,7 @@ export default function HanziSamurai() {
             <div
               className="absolute inset-0 z-50 flex items-center justify-center"
               style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(6px)', animation: 'fadeIn 0.15s ease-out' }}
-              onClick={(e) => { if (e.target === e.currentTarget) { setSwipeAnim(null); setVocabDetail(null); setVocabDetailOrigin(null); } }}
+              onClick={(e) => { if (e.target === e.currentTarget) { setSwipeAnim(null); setShowAllExamples(false); setVocabDetail(null); setVocabDetailOrigin(null); } }}
             >
               <div className={`flex flex-col items-center w-[92%] ${isPortrait ? 'max-w-sm md:max-w-xl' : 'max-w-2xl md:max-w-4xl lg:max-w-5xl'}`}>
               {/* Back button — visible when navigated away from origin word */}
@@ -3103,7 +3110,7 @@ export default function HanziSamurai() {
                     </div>
                     <button onClick={() => speakChinese(dv.hanzi, dv.id)} className="shrink-0 w-6 h-6 md:w-9 md:h-9 lg:w-11 lg:h-11 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-xs md:text-base lg:text-lg transition-colors"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-3 h-3 md:w-4 md:h-4 lg:w-5 lg:h-5"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg></button>
                     <button onClick={() => { setFeedbackSource('vocab'); setFeedbackCardCtx(`[${dv.id}] ${dv.hanzi} — ${dv.english}`); setFeedbackText(''); setFeedbackSent(false); setShowFeedback(true); }} className="shrink-0 w-6 h-6 md:w-9 md:h-9 lg:w-11 lg:h-11 rounded-full bg-stone-800/60 hover:bg-stone-700/60 flex items-center justify-center text-stone-300 text-[10px] md:text-sm lg:text-base transition-colors" title="Report issue with this word">💬</button>
-                    <button onClick={() => { setSwipeAnim(null); setVocabDetail(null); setVocabDetailOrigin(null); }} className="shrink-0 text-stone-600 hover:text-stone-400 text-xs md:text-base lg:text-lg transition-colors">✕</button>
+                    <button onClick={() => { setSwipeAnim(null); setShowAllExamples(false); setVocabDetail(null); setVocabDetailOrigin(null); }} className="shrink-0 text-stone-600 hover:text-stone-400 text-xs md:text-base lg:text-lg transition-colors">✕</button>
                   </div>
                   {/* Badges row */}
                   <div className="flex items-center gap-1.5 md:gap-2 mb-2.5 md:mb-3 flex-wrap">
@@ -3173,11 +3180,11 @@ export default function HanziSamurai() {
                     );
                   })()}
                   {/* Example sentences */}
-                  {dvExamples.length > 0 ? (
+                  {filteredExamples.length > 0 ? (
                     <div className="px-4 md:px-6 py-2.5 md:py-4 space-y-1.5 md:space-y-2.5">
                       <p className="text-stone-600 text-[11px] md:text-sm uppercase tracking-wider font-bold">Examples</p>
                       {(() => {
-                        const hasVtVi = dv.transitivity === 'vt/vi' && dvExamples.some(ex => ex.usage);
+                        const hasVtVi = dv.transitivity === 'vt/vi' && filteredExamples.some(ex => ex.usage);
                         const highlightWithObject = (zh, verb) => {
                           const vIdx = findWordIndex(zh, verb);
                           if (vIdx === -1) return zh;
@@ -3201,9 +3208,9 @@ export default function HanziSamurai() {
                           return <>{before}<span className="text-amber-300 font-bold">{verb}</span>{after}</>;
                         };
                         if (hasVtVi) {
-                          const vtExs = dvExamples.filter(ex => ex.usage === 'vt');
-                          const viExs = dvExamples.filter(ex => ex.usage === 'vi');
-                          const otherExs = dvExamples.filter(ex => !ex.usage);
+                          const vtExs = filteredExamples.filter(ex => ex.usage === 'vt');
+                          const viExs = filteredExamples.filter(ex => ex.usage === 'vi');
+                          const otherExs = filteredExamples.filter(ex => !ex.usage);
                           const renderVtEx = (ex, i) => (
                             <div key={i} className="bg-stone-900/50 border border-stone-800/30 rounded-lg px-2.5 md:px-4 py-1.5 md:py-2.5">
                               <div className="flex items-start justify-between gap-1.5 md:gap-2">
@@ -3251,18 +3258,32 @@ export default function HanziSamurai() {
                             </>
                           );
                         }
-                        return dvExamples.map((ex, i) => (
-                          <div key={i} className="bg-stone-900/50 border border-stone-800/30 rounded-lg px-2.5 md:px-4 py-1.5 md:py-2.5">
-                            <div className="flex items-start justify-between gap-1.5 md:gap-2">
-                              <div className="min-w-0 flex-1">
-                                <div className="text-xs md:text-base text-white leading-snug">{highlightWordInSentence(ex.zh, dv.hanzi).map((seg, si) => seg.highlighted ? <span key={si} className="text-amber-300 font-bold">{seg.text}</span> : <span key={si}>{seg.text}</span>)}</div>
-                                <div className="text-[11px] md:text-sm text-amber-400/60 leading-snug">{ex.py}</div>
-                                <div className="text-[11px] md:text-sm text-stone-500 leading-snug">{ex.en}</div>
+                        const visibleExamples = filteredExamples.slice(0, showAllExamples ? undefined : 3);
+                        const hasMoreExamples = filteredExamples.length > 3;
+                        return (
+                          <>
+                            {visibleExamples.map((ex, i) => (
+                              <div key={i} className="bg-stone-900/50 border border-stone-800/30 rounded-lg px-2.5 md:px-4 py-1.5 md:py-2.5">
+                                <div className="flex items-start justify-between gap-1.5 md:gap-2">
+                                  <div className="min-w-0 flex-1">
+                                    <div className="text-xs md:text-base text-white leading-snug">{highlightWordInSentence(ex.zh, dv.hanzi).map((seg, si) => seg.highlighted ? <span key={si} className="text-amber-300 font-bold">{seg.text}</span> : <span key={si}>{seg.text}</span>)}</div>
+                                    <div className="text-[11px] md:text-sm text-amber-400/60 leading-snug">{ex.py}</div>
+                                    <div className="text-[11px] md:text-sm text-stone-500 leading-snug">{ex.en}</div>
+                                  </div>
+                                  <button onClick={() => speakChinese(ex.zh)} className="shrink-0 mt-0.5 w-5 h-5 md:w-8 md:h-8 rounded-full bg-stone-800/50 hover:bg-stone-700/50 flex items-center justify-center text-stone-500 text-[11px] md:text-sm transition-colors"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-2.5 h-2.5 md:w-4 md:h-4"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg></button>
+                                </div>
                               </div>
-                              <button onClick={() => speakChinese(ex.zh)} className="shrink-0 mt-0.5 w-5 h-5 md:w-8 md:h-8 rounded-full bg-stone-800/50 hover:bg-stone-700/50 flex items-center justify-center text-stone-500 text-[11px] md:text-sm transition-colors"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-2.5 h-2.5 md:w-4 md:h-4"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg></button>
-                            </div>
-                          </div>
-                        ));
+                            ))}
+                            {hasMoreExamples && (
+                              <button
+                                onClick={() => setShowAllExamples(true)}
+                                className="w-full text-center text-[11px] md:text-sm text-amber-400/70 hover:text-amber-300 py-1.5 transition-colors"
+                              >
+                                + {filteredExamples.length - 3} more sentences
+                              </button>
+                            )}
+                          </>
+                        );
                       })()}
                     </div>
                   ) : (
