@@ -55,6 +55,7 @@ import { rateCard, drillTypeToSkill, getCardUrgency, recordConfusion, RATING_LAB
 import { recordErrorPair } from './systems/ErrorPatternEngine.js';
 import { pickGrammarCard, updateGrammarCard, markGrammarShown, makeGrammarStudyCard, buildGrammarIndex } from './systems/GrammarSrs.js';
 import { getTonePairs, getSoundConfusionPairs, getSandhiPairs, getSandhiRules } from './utils/phoneticPairs.js';
+import { pickSessionPersonality, reorderBatchesByPersonality, getPersonalityLabel } from './systems/SessionVariability.js';
 import PhoneticsDrillCard from './components/PhoneticsDrillCard.jsx';
 import CharDiscCard from './components/CharDiscCard.jsx';
 import WritingCard from './components/WritingCard.jsx';
@@ -934,6 +935,7 @@ export default function HanziSamurai() {
   const [studyCelebration, setStudyCelebration] = useState(null); // '5连胜！' or null
   const [studySkillFlash, setStudySkillFlash] = useState(null); // { skill } — brief skill-up indicator
   const [showModePicker, setShowModePicker] = useState(false); // home screen: inline mode picker under recommended card
+  const [studySessionPersonality, setStudySessionPersonality] = useState(null); // session personality for drill type ordering
   const studyAutoPlayRef = useRef(-1);
   const studyIntroShownRef = useRef(new Set()); // set of card indices that have already shown the new-word intro this session
   const streakUpdatedRef = useRef(false); // guard: only call updateStreak once per session
@@ -4651,8 +4653,13 @@ export default function HanziSamurai() {
               const studyJustUnlocked = totalNow >= 15 && totalNow - reviewData.length < 15;
               if (studyJustUnlocked) {
                 const goToStudy = () => {
+                  const studiedCount = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
+                  const { count: streakDays } = getStreak() || { count: 0 };
+                  const personality = pickSessionPersonality(studiedCount, streakDays);
+                  setStudySessionPersonality(personality);
                   const smartResult = selectStudyCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: true, tonePairs: getTonePairs(VOCAB_BY_ID), soundConfusionPairs: getSoundConfusionPairs(VOCAB_BY_ID), sandhiUnlocked: true, sandhiPairs: getSandhiPairs(VOCAB_BY_ID), sandhiRules: getSandhiRules(VOCAB_BY_ID), collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar, familyDefs: FAMILY_DEFS });
-                  const allBatches = smartResult.batches || [];
+                  let allBatches = smartResult.batches || [];
+                  allBatches = reorderBatchesByPersonality(allBatches, personality, srsMap);
                   if (allBatches.length === 0) { setReviewIndex(0); setReviewRatings({}); setReviewRevealed(false); setGameState('study'); return; }
                   const allCards = []; const boundaries = []; let idx = 0;
                   for (const b of allBatches) { boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length }); allCards.push(...b.cards); idx += b.cards.length; }
@@ -5035,11 +5042,19 @@ export default function HanziSamurai() {
 
     // ── MODE SELECT ──
     if (!studyMode) {
+      // Pick session personality (time-of-day + streak) to vary drill ordering
+      const studiedCount = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
+      const { count: streakDays } = getStreak() || { count: 0 };
+      const personality = pickSessionPersonality(studiedCount, streakDays);
+      setStudySessionPersonality(personality); // persist for session (used by drill intro)
+
       // Smart selection: analyze weakest skills across studied vocab
       const smartResult = selectStudyCardsMulti(ALL_VOCAB, srsMap, 45, null, { nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN, phoneticsUnlocked: true, tonePairs: getTonePairs(VOCAB_BY_ID), soundConfusionPairs: getSoundConfusionPairs(VOCAB_BY_ID), sandhiUnlocked: true, sandhiPairs: getSandhiPairs(VOCAB_BY_ID), sandhiRules: getSandhiRules(VOCAB_BY_ID), collocationPairs: COLLOCATION_PAIRS, confusableMap: CONFUSABLE_MAP, radicalDefs: RADICAL_DEFS, getRadicalsForChar, familyDefs: FAMILY_DEFS });
       const { recommendedMode, skillBreakdown } = smartResult;
       const studiedCountForGrammar = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
-      const smartBatches = injectGrammarBatch(smartResult.batches || [], studiedCountForGrammar);
+      let smartBatches = injectGrammarBatch(smartResult.batches || [], studiedCountForGrammar);
+      // Apply session personality to batch ordering — SRS urgency untouched, only drill type order
+      smartBatches = reorderBatchesByPersonality(smartBatches, personality, srsMap);
       const totalSmartCards = smartBatches ? smartBatches.reduce((s, b) => s + b.cards.length, 0) : 0;
       const modes = [
         { id: 'activeRecall', icon: '📖', title: 'Active Recall', chineseLabel: '主动回忆', desc: 'English → Hanzi + Pinyin', gradient: 'from-violet-950/60 to-stone-950', skillKey: 'recall', accentColor: 'rgba(139,92,246,0.8)', borderColor: 'rgba(139,92,246,0.2)' },
