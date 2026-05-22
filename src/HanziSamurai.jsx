@@ -3655,7 +3655,57 @@ export default function HanziSamurai() {
     const wordsLearned = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
     const studiedEntries = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).map(k => srsMap[k]);
 
-    // Skill breakdown — 6 skills
+    // ── Progress distribution (new / learning / mature / struggling) ──────
+    const PROGRESS_SKILLS = ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing'];
+    let newWords = 0, learningWords = 0, matureWords = 0, strugglingWords = 0;
+    for (const e of Object.values(srsMap)) {
+      if (!e) continue;
+      if (!(e.lastSeen > 0)) { newWords++; continue; }
+      if (isStruggling(e)) { strugglingWords++; continue; }
+      const hasMatureSkill = PROGRESS_SKILLS.some(sk => {
+        const card = e[sk];
+        return card && (card.interval || 0) >= 21;
+      });
+      if (hasMatureSkill) { matureWords++; continue; }
+      learningWords++;
+    }
+
+    // ── Skill radar chart ───────────────────────────────────────────────────
+    const RADAR_SKILLS = ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing'];
+    const RADAR_LABELS = { recall: '记', reading: '读', listening: '听', production: '说', phonetics: '音', writing: '写' };
+    const RADAR_COLOR = '#e8c868';
+    const RADAR_COLORS = { recall: '#d4a030', reading: '#34d399', listening: '#38bdf8', production: '#f87171', phonetics: '#a78bfa', writing: '#fb923c' };
+
+    // Normalize each skill 0-100 for radar
+    const radarValues = {};
+    for (const sk of RADAR_SKILLS) {
+      const entries = studiedEntries.filter(e => e && isMultiEntry(e) && e[sk]);
+      if (entries.length === 0) { radarValues[sk] = 0; continue; }
+      const avgReps = entries.reduce((s, e) => s + (e[sk]?.repetitions || 0), 0) / entries.length;
+      radarValues[sk] = Math.min(100, Math.round(avgReps / 4 * 100));
+    }
+
+    // Radar point positions (6 points, 0=bottom, going clockwise)
+    const RADAR_RADIUS = 70;
+    const RADAR_CX = 90;
+    const RADAR_CY = 90;
+    const RADAR_POINTS = RADAR_SKILLS.map((_, i) => {
+      const angle = (i / RADAR_SKILLS.length) * 2 * Math.PI - Math.PI / 2;
+      return { x: RADAR_CX + RADAR_RADIUS * Math.cos(angle), y: RADAR_CY + RADAR_RADIUS * Math.sin(angle) };
+    });
+
+    // Polygon points for the filled area (scaled by radarValues/100)
+    const scaledPoints = (radarValues, scale = 1) =>
+      RADAR_SKILLS.map((sk, i) => {
+        const v = (radarValues[sk] || 0) / 100;
+        const p = RADAR_POINTS[i];
+        return `${RADAR_CX + (p.x - RADAR_CX) * v * scale},${RADAR_CY + (p.y - RADAR_CY) * v * scale}`;
+      }).join(' ');
+
+    const gridLevels = [0.33, 0.66, 1.0];
+    const gridColor = 'rgba(200,160,80,0.12)';
+
+    // ── Skill breakdown — 6 skills ──────────────────────────────────────────
     const RECORD_SKILLS = ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing'];
     const RECORD_SKILL_LABELS = { recall: 'Recall', reading: 'Reading', listening: 'Listening', production: 'Speaking', phonetics: 'Phonetics', writing: 'Writing' };
     const RECORD_SKILL_HANZI = { recall: '记', reading: '读', listening: '听', production: '说', phonetics: '音', writing: '写' };
@@ -3740,6 +3790,115 @@ export default function HanziSamurai() {
                 </div>
               ))}
             </div>
+
+            {/* Progress Distribution */}
+            {wordsLearned > 0 && (
+              <div>
+                <h3 className="text-[10px] md:text-xs font-bold uppercase tracking-widest mb-2" style={{ color: 'rgba(200,160,80,0.5)', fontFamily: "'Cinzel', serif" }}>Progress Distribution</h3>
+                <div className="rounded-xl p-3 md:p-4" style={{ background: 'rgba(200,160,80,0.04)', border: '1px solid rgba(200,160,80,0.1)' }}>
+                  <div className="flex gap-1 mb-2">
+                    {[
+                      { label: 'Struggling', count: strugglingWords, color: '#ef4444', bg: 'rgba(239,68,68,0.15)' },
+                      { label: 'Learning', count: learningWords, color: '#f59e0b', bg: 'rgba(245,158,11,0.15)' },
+                      { label: 'Mature', count: matureWords, color: '#10b981', bg: 'rgba(16,185,129,0.15)' },
+                    ].map(item => {
+                      const total = strugglingWords + learningWords + matureWords;
+                      const pct = total > 0 ? Math.round((item.count / total) * 100) : 0;
+                      return (
+                        <div key={item.label} className="flex-1 rounded-lg p-2 text-center" style={{ background: item.bg }}>
+                          <div className="text-sm md:text-lg font-bold" style={{ color: item.color }}>{item.count}</div>
+                          <div className="text-[8px] md:text-[10px] uppercase tracking-wider" style={{ color: `${item.color}88` }}>{item.label}</div>
+                          <div className="h-1 rounded-full mt-1.5" style={{ background: `${item.color}30` }}>
+                            <div className="h-full rounded-full transition-all duration-700" style={{ width: `${pct}%`, background: item.color }} />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  {newWords > 0 && (
+                    <div className="flex items-center justify-between px-1">
+                      <span className="text-[9px] md:text-[10px]" style={{ color: 'rgba(200,160,80,0.35)' }}>{newWords} words not yet studied</span>
+                      <span className="text-[9px] md:text-[10px] rounded px-1.5 py-0.5" style={{ background: 'rgba(200,160,80,0.08)', color: 'rgba(200,160,80,0.4)' }}>New</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Skill Radar Chart */}
+            {wordsLearned > 0 && (
+              <div>
+                <h3 className="text-[10px] md:text-xs font-bold uppercase tracking-widest mb-2" style={{ color: 'rgba(200,160,80,0.5)', fontFamily: "'Cinzel', serif" }}>Skill Radar</h3>
+                <div className="flex items-center gap-3">
+                  <div className="shrink-0" style={{ width: 180, height: 180 }}>
+                    <svg viewBox="0 0 180 180" width="180" height="180">
+                      {/* Grid rings */}
+                      {gridLevels.map((level, li) => (
+                        <polygon
+                          key={li}
+                          points={RADAR_SKILLS.map((_, i) => {
+                            const angle = (i / RADAR_SKILLS.length) * 2 * Math.PI - Math.PI / 2;
+                            const r = RADAR_RADIUS * level;
+                            return `${RADAR_CX + r * Math.cos(angle)},${RADAR_CY + r * Math.sin(angle)}`;
+                          }).join(' ')}
+                          fill="none"
+                          stroke={gridColor}
+                          strokeWidth="1"
+                        />
+                      ))}
+                      {/* Axis lines */}
+                      {RADAR_POINTS.map((p, i) => (
+                        <line key={i} x1={RADAR_CX} y1={RADAR_CY} x2={p.x} y2={p.y} stroke={gridColor} strokeWidth="0.75" />
+                      ))}
+                      {/* Skill fill polygon */}
+                      <polygon
+                        points={scaledPoints(radarValues)}
+                        fill={`${RADAR_COLOR}30`}
+                        stroke={RADAR_COLOR}
+                        strokeWidth="1.5"
+                        strokeLinejoin="round"
+                      />
+                      {/* Vertex dots */}
+                      {RADAR_SKILLS.map((sk, i) => {
+                        const v = (radarValues[sk] || 0) / 100;
+                        const p = RADAR_POINTS[i];
+                        const px = RADAR_CX + (p.x - RADAR_CX) * v;
+                        const py = RADAR_CY + (p.y - RADAR_CY) * v;
+                        return (
+                          <circle key={sk} cx={px} cy={py} r="3" fill={RADAR_COLORS[sk]} stroke="none" />
+                        );
+                      })}
+                      {/* Axis labels */}
+                      {RADAR_SKILLS.map((sk, i) => {
+                        const angle = (i / RADAR_SKILLS.length) * 2 * Math.PI - Math.PI / 2;
+                        const labelR = RADAR_RADIUS + 16;
+                        const lx = RADAR_CX + labelR * Math.cos(angle);
+                        const ly = RADAR_CY + labelR * Math.sin(angle);
+                        const anchor = Math.abs(angle) < 0.1 || Math.abs(angle - Math.PI) < 0.1 ? 'middle' : angle > -Math.PI / 2 && angle < Math.PI / 2 ? 'start' : 'end';
+                        return (
+                          <text key={sk} x={lx} y={ly} textAnchor={anchor} dominantBaseline="middle"
+                            style={{ fontSize: '13px', fontFamily: "'Noto Serif SC', serif", fill: RADAR_COLORS[sk], fontWeight: 600 }}>
+                            {RADAR_LABELS[sk]}
+                          </text>
+                        );
+                      })}
+                    </svg>
+                  </div>
+                  {/* Legend */}
+                  <div className="flex-1 space-y-1.5">
+                    {RADAR_SKILLS.map(sk => (
+                      <div key={sk} className="flex items-center gap-2">
+                        <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: '14px', color: RADAR_COLORS[sk] }}>{RADAR_LABELS[sk]}</span>
+                        <div className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ background: 'rgba(200,160,80,0.08)' }}>
+                          <div className="h-full rounded-full transition-all duration-700" style={{ width: `${radarValues[sk] || 0}%`, background: RADAR_COLORS[sk] }} />
+                        </div>
+                        <span className="text-[10px] tabular-nums" style={{ color: `${RADAR_COLORS[sk]}aa` }}>{radarValues[sk] || 0}%</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Words reviewed today — only show if any */}
             {wordsStudiedToday > 0 && (
