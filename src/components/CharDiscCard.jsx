@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getLearnedPairs } from '../systems/ErrorPatternEngine.js';
 
 // ── Character Discrimination Card ─────────────────────────────────────────────
 // Reading (读) drill — visual identification
@@ -74,6 +75,16 @@ export default function CharDiscCard({ card, onResult }) {
   };
 
   const targetMeaning = card.english?.split(/[,;]/)[0].trim() ?? '?';
+
+  // Check if this foil is part of a learned error pair (≥2 past confusions)
+  const isLearnedFoil = (() => {
+    if (!foilVocab) return false;
+    const pairs = getLearnedPairs();
+    return pairs.some(p =>
+      (p.wordIdA === card.id && p.wordIdB === foilVocab.id) ||
+      (p.wordIdB === card.id && p.wordIdA === foilVocab.id)
+    );
+  })();
 
   return (
     <div className="w-full flex flex-col items-center gap-4 md:gap-5">
@@ -152,6 +163,7 @@ export default function CharDiscCard({ card, onResult }) {
       {/* Post-answer teaching note */}
       {answered && (() => {
         const isCorrect = isTargetSide(selectedSide);
+        const foilMeaning = foilVocab?.english?.split(/[,;]/)[0].trim();
         return (
           <div
             className="text-center px-4"
@@ -161,8 +173,17 @@ export default function CharDiscCard({ card, onResult }) {
               className="text-sm font-semibold mb-1.5"
               style={{ color: isCorrect ? '#10b981' : '#f59e0b' }}
             >
-              {isCorrect ? '✓ 正确 · Correct' : '✗ 错了 · Try again'}
+              {isCorrect ? '✓ 正确 · Correct' : '✗ 错了 · Wrong Answer'}
             </p>
+
+            {/* Confusion reminder — shown when wrong AND this pair is learned */}
+            {!isCorrect && isLearnedFoil && (
+              <p className="text-[11px] md:text-xs mb-2 px-3 py-1.5 rounded-lg" style={{ background: 'rgba(245,158,11,0.12)', color: '#f59e0b', border: '1px solid rgba(245,158,11,0.25)' }}>
+                ⚠ You&apos;ve confused these before — watch out!
+              </p>
+            )}
+
+            {/* Char meaning comparison */}
             <p className="text-[11px] md:text-xs text-stone-500 leading-relaxed">
               <span style={{ color: EM, fontFamily: "'Noto Serif SC', serif" }}>{targetChar}</span>
               {' = '}
@@ -172,7 +193,7 @@ export default function CharDiscCard({ card, onResult }) {
                   {'  ·  '}
                   <span style={{ color: 'rgba(52,211,153,0.55)', fontFamily: "'Noto Serif SC', serif" }}>{foilChar}</span>
                   {' = '}
-                  <span className="text-stone-400">{foilVocab.english.split(/[,;]/)[0].trim()}</span>
+                  <span className="text-stone-400">{foilMeaning}</span>
                 </>
               ) : (
                 <>

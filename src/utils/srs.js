@@ -3,6 +3,8 @@
 // ============================================================
 // lastDrillType is stored per-word in srsMap entries to avoid repeating same drill back-to-back.
 
+import { getLearnedPairs, errorPairBoost } from '../systems/ErrorPatternEngine.js';
+
 // ============================================================
 // PER-SKILL SM-2 PARAMETERS (SLA-based decay tuning)
 // ============================================================
@@ -767,6 +769,10 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
     case 'charDisc': {
       if (!drillData?.confusableMap) return null;
       const { confusableMap } = drillData;
+      const learnedPairs = getLearnedPairs();
+      // Build a lookup: vocabId → whether it appears in a learned error pair
+      const inLearnedPair = new Set();
+      for (const p of learnedPairs) { inLearnedPair.add(p.wordIdA); inLearnedPair.add(p.wordIdB); }
       const hanziToFirstVocab = new Map();
       allVocab.forEach(v => { if (!hanziToFirstVocab.has(v.hanzi)) hanziToFirstVocab.set(v.hanzi, v); });
       const pool = studied
@@ -776,7 +782,8 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
           const overdueDays = (now - (getSkillCard(entry, 'reading').nextReview || 0)) / 86400000;
           const confusedBonus = (isMultiEntry(entry) && Object.values(entry.confusedWith || {}).some(c => c >= 1)) ? 4 : 0;
           const weakSkillBonus = getWeakestSkill(v.id, srsMap) === 'reading' ? 1 : 0;
-          return { v, score: overdueDays + confusedBonus + weakSkillBonus };
+          const boost = errorPairBoost(v.id, 0);
+          return { v, score: overdueDays + confusedBonus + weakSkillBonus + boost };
         })
         .sort((a, b) => b.score - a.score);
       const cards = [];
@@ -785,9 +792,18 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
         const confSet = confusableMap.get(v.hanzi);
         if (!confSet?.size) continue;
         const foilChars = [...confSet];
+        // Prioritize foils that appear in learned error pairs
         const inVocabFoils = foilChars.filter(fc => hanziToFirstVocab.has(fc));
-        const foilChar = inVocabFoils.length > 0 ? inVocabFoils[Math.floor(Math.random() * inVocabFoils.length)] : foilChars[Math.floor(Math.random() * foilChars.length)];
-        cards.push({ ...v, _drillType: 'charDisc', _foilChar: foilChar, _foilVocab: hanziToFirstVocab.get(foilChar) || null, _targetOnLeft: Math.random() < 0.5 });
+        const learnedFoilChars = inVocabFoils.filter(fc => {
+          const fv = hanziToFirstVocab.get(fc);
+          return fv && inLearnedPair.has(fv.id);
+        });
+        const preferredFoils = learnedFoilChars.length > 0 ? learnedFoilChars : inVocabFoils;
+        const foilChar = preferredFoils.length > 0
+          ? preferredFoils[Math.floor(Math.random() * preferredFoils.length)]
+          : foilChars[Math.floor(Math.random() * foilChars.length)];
+        const foilVocab = hanziToFirstVocab.get(foilChar) || null;
+        cards.push({ ...v, _drillType: 'charDisc', _foilChar: foilChar, _foilVocab: foilVocab, _targetOnLeft: Math.random() < 0.5 });
       }
       if (cards.length === 0) return null;
       return { skill: 'reading', mode: 'charDisc', cards };
