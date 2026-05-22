@@ -1754,9 +1754,19 @@ export default function HanziSamurai() {
     markGrammarShown(pick.id);
 
     // Build study card using GrammarSrs helper
+    // Derive user level from studiedCount to filter examples to appropriate complexity
+    const userLevel = studiedCount < 150 ? 1 : studiedCount < 400 ? 2 : 3;
+    const simplifiedExamples = (() => {
+      try {
+        return filterSentencesByLevel(pick.examples || [], userLevel, 2);
+      } catch {
+        return pick.examples || [];
+      }
+    })();
     const grammarCard = {
       ...makeGrammarStudyCard(pick),
       id: `grammar_${pick.id}`,
+      examples: simplifiedExamples,
     };
     batches.push({ skill: 'knowledge', mode: 'grammar', cards: [grammarCard] });
     return batches;

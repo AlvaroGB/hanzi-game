@@ -127,10 +127,17 @@ export const markGrammarShown = (grammarId) => {
 // ── Make a study-card-shaped object from a grammar rule ─────────
 
 export const makeGrammarStudyCard = (grammarRule) => {
+  // Wrap raw rule under .data so the card rendering path (gData = rule?.data || {})
+  // can access hsk, function, title, pattern, tip, examples the same way it does
+  // for HSK-topic grammar cards. Also add kind for the particle/preposition label.
   return {
     id: `grammar_${grammarRule.id}`,
     _drillType: 'grammar',
     _grammarType: grammarRule.grammarType,
+    _grammarRule: {
+      kind: grammarRule.grammarType, // 'particle' | 'hsk' | 'preposition'
+      data: grammarRule.raw,         // { hsk, function, pattern, tip, examples, ... }
+    },
     hanzi: grammarRule.examples[0]?.zh || '',
     pinyin: grammarRule.examples[0]?.py || '',
     english: grammarRule.title,
