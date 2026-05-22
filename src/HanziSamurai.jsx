@@ -64,7 +64,7 @@ import WritingQuizCard from './components/WritingQuizCard.jsx';
 import WordFamilyCard from './components/WordFamilyCard.jsx';
 import { findWordIndex, highlightWordInSentence } from './utils/highlightWord.js';
 import { SAVE_KEY, SAVE_VERSION, defaultStats, saveGame, loadGame, clearSave } from './utils/saveLoad.js';
-import { updateStreak, addDailyMinutes, DAILY_GOAL_MINUTES, getStreak, getDailyProgress } from './utils/streak.js';
+import { updateStreak, addDailyMinutes, DAILY_GOAL_MINUTES, getStreak, getDailyProgress, getDailyWordProgress, incrementDailyWordCount, getCatchUpWords, DAILY_WORD_GOAL_DEFAULT } from './utils/streak.js';
 // Music assets — imported as Vite assets so they are bundled into dist/assets/
 // and cannot be lost from the working tree. Vite returns hashed URLs at build time.
 import musicMenuStudy from './assets/music/menu-study.mp3';
@@ -935,6 +935,9 @@ export default function HanziSamurai() {
   const [showNews, setShowNews] = useState(false);
   const [dailyGoalMinutes, setDailyGoalMinutes] = useState(() => {
     try { const v = parseInt(localStorage.getItem('hanzi_daily_goal_minutes'), 10); return isNaN(v) ? 10 : v; } catch { return 10; }
+  });
+  const [dailyWordGoal, setDailyWordGoal] = useState(() => {
+    try { const v = parseInt(localStorage.getItem('hanzi_daily_word_goal'), 10); return isNaN(v) ? DAILY_WORD_GOAL_DEFAULT : v; } catch { return DAILY_WORD_GOAL_DEFAULT; }
   });
   const [uiLanguage, setUiLanguage] = useState(() => {
     try { return localStorage.getItem('hanzi_ui_language') || 'en'; } catch { return 'en'; }
@@ -1915,6 +1918,8 @@ export default function HanziSamurai() {
         setStudyIsFreePractice={setStudyIsFreePractice}
         dailyGoalMinutes={dailyGoalMinutes}
         setDailyGoalMinutes={(v) => { setDailyGoalMinutes(v); try { localStorage.setItem('hanzi_daily_goal_minutes', String(v)); } catch {} }}
+        dailyWordGoal={dailyWordGoal}
+        setDailyWordGoal={(v) => { setDailyWordGoal(v); try { localStorage.setItem('hanzi_daily_word_goal', String(v)); } catch {} }}
         uiLanguage={uiLanguage}
         setUiLanguage={(lang) => { setUiLanguage(lang); try { localStorage.setItem('hanzi_ui_language', lang); } catch {} }}
         userRole={userRole}
@@ -5156,6 +5161,10 @@ export default function HanziSamurai() {
       }
       setSrsMap(newMap);
       setStudyResults(prev => [...prev, { vocabId: currentCard.id, rating, srsBefore, srsAfter, drillType }]);
+      // Track daily word count (only for non-free-practice sessions)
+      if (!studyIsFreePractice) {
+        incrementDailyWordCount(1);
+      }
 
       // Never end on wrong: if this is the last card and it was a miss, silently add one easy card
       let appendedRecovery = false;

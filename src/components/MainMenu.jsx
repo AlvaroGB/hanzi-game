@@ -11,7 +11,7 @@ import { RADICAL_DEFS, getRadicalsForChar } from '../constants/radicals.js';
 import { CONFUSABLE_MAP } from '../constants/confusables.js';
 
 import { loadGame, saveGame, clearSave, defaultStats } from '../utils/saveLoad.js';
-import { getStreak, getDailyProgress } from '../utils/streak.js';
+import { getStreak, getDailyProgress, getDailyWordProgress, getCatchUpWords } from '../utils/streak.js';
 import { getUserRole, setUserRole } from '../firebase.js';
 import AudioSystem from '../systems/AudioSystem.js';
 import SkillRadarHome from './SkillRadarHome.jsx';
@@ -108,6 +108,7 @@ export default function MainMenu({
   NOUN_MW, MW_DEFS, ANTONYM_MAP, VOCAB_BY_ID, EXAMPLE_SENTENCES, WORD_BREAKDOWN,
   setStudyIsFreePractice,
   dailyGoalMinutes, setDailyGoalMinutes,
+  dailyWordGoal, setDailyWordGoal,
   uiLanguage, setUiLanguage,
   // ── Institutional ──
   userRole: userRoleProp,
@@ -143,6 +144,8 @@ export default function MainMenu({
   // ── Retention loop ──
   const streak = getStreak();
   const dailyProgress = getDailyProgress();
+  const dailyWordProgress = getDailyWordProgress();
+  const catchUpWords = getCatchUpWords();
   // Menu action with auto-fullscreen (passes through arguments)
   const menuAction = (fn) => (...args) => { fn(...args); };
 
@@ -631,6 +634,10 @@ export default function MainMenu({
           noWords={studiedWords < 10}
           onBrowseVocab={menuAction(() => setGameState('vocabulary'))}
           goalMinutes={dailyGoalMinutes}
+          dailyWordGoal={dailyWordGoal}
+          setDailyWordGoal={setDailyWordGoal}
+          dailyWordProgress={dailyWordProgress}
+          catchUpWords={catchUpWords}
           userRole={userRole}
           onTeacherDashboard={() => setShowTeacherDashboard(true)}
           onJoinClass={() => setShowStudentPortal(true)}

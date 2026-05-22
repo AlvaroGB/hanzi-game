@@ -47,6 +47,11 @@ export default function SkillRadarHome({
   srsMap, studiedWords, fontReady, streak, dailyProgress,
   onSmartTrain, onSkillTrain, onBack, onBrowseVocab,
   noWords, goalMinutes = 10,
+  // ── Daily word goal ──
+  dailyWordGoal = 20,
+  setDailyWordGoal = null,
+  dailyWordProgress = null, // { date, count }
+  catchUpWords = 0,
   userRole, onTeacherDashboard, onJoinClass,
   devUser = false,
   // ── Weak words ──
@@ -136,6 +141,32 @@ export default function SkillRadarHome({
             <div style={{ height: 3, borderRadius: 99, background: 'rgba(200,160,80,0.1)', overflow: 'hidden' }}>
               <div style={{ height: '100%', width: `${pct * 100}%`, background: done ? '#4ade80' : 'rgba(200,160,80,0.55)', borderRadius: 99, transition: 'width 0.6s ease' }} />
             </div>
+          </div>
+        );
+      })()}
+
+      {/* Daily word goal progress */}
+      {(() => {
+        const GOAL = dailyWordGoal;
+        const count = dailyWordProgress?.count || 0;
+        const pct = Math.min(count / GOAL, 1);
+        const done = count >= GOAL;
+        return (
+          <div style={{ marginBottom: 'clamp(6px, 1.5vw, 12px)', width: 'clamp(180px, 28vw, 280px)', textAlign: 'center' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, marginBottom: 4 }}>
+              <span style={{ fontSize: 'clamp(11px, 1.2vw, 13px)', color: done ? '#4ade80' : 'rgba(245,220,160,0.75)', fontFamily: "'Cinzel', serif", letterSpacing: '0.05em' }}>
+                {done ? '🎯 Daily goal reached!' : `Daily: ${count}/${GOAL} words`}
+              </span>
+            </div>
+            <div style={{ height: 3, borderRadius: 99, background: 'rgba(200,160,80,0.1)', overflow: 'hidden' }}>
+              <div style={{ height: '100%', width: `${pct * 100}%`, background: done ? '#4ade80' : 'rgba(200,160,80,0.55)', borderRadius: 99, transition: 'width 0.6s ease' }} />
+            </div>
+            {/* Catch-up indicator */}
+            {catchUpWords > 0 && (
+              <div style={{ marginTop: 4, fontSize: 'clamp(9px, 1vw, 11px)', color: 'rgba(255,140,100,0.90)', fontFamily: "'Cinzel', serif", letterSpacing: '0.04em' }}>
+                Catch up: {catchUpWords} words behind yesterday
+              </div>
+            )}
           </div>
         );
       })()}

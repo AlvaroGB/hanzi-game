@@ -47,6 +47,49 @@ export const updateStreak = () => {
   return updated;
 };
 
+// ── Daily word goal ───────────────────────────────────────────────────────────
+const DAILY_WORDS_KEY = 'hanziSamurai_daily_words';
+export const DAILY_WORD_GOAL_DEFAULT = 20;
+
+export const getDailyWordProgress = () => {
+  try {
+    const raw = localStorage.getItem(DAILY_WORDS_KEY);
+    if (!raw) return { date: null, count: 0 };
+    const parsed = JSON.parse(raw);
+    const today = toDateStr();
+    if (parsed.date !== today) return { date: today, count: 0 };
+    return parsed;
+  } catch {
+    return { date: null, count: 0 };
+  }
+};
+
+export const incrementDailyWordCount = (amount = 1) => {
+  const today = toDateStr();
+  const current = getDailyWordProgress();
+  const updated = { date: today, count: (current.count || 0) + amount };
+  try { localStorage.setItem(DAILY_WORDS_KEY, JSON.stringify(updated)); } catch {}
+  return updated;
+};
+
+export const getCatchUpWords = () => {
+  // Compare yesterday's count to the word goal to show "catch up" message
+  try {
+    const raw = localStorage.getItem(DAILY_WORDS_KEY);
+    if (!raw) return 0;
+    const parsed = JSON.parse(raw);
+    const yesterdayStr = yesterday();
+    if (parsed.date !== yesterdayStr) return 0;
+    const savedGoal = (() => {
+      try { const v = parseInt(localStorage.getItem('hanzi_daily_word_goal'), 10); return isNaN(v) ? DAILY_WORD_GOAL_DEFAULT : v; } catch { return DAILY_WORD_GOAL_DEFAULT; }
+    })();
+    const deficit = savedGoal - (parsed.count || 0);
+    return deficit > 0 ? deficit : 0;
+  } catch {
+    return 0;
+  }
+};
+
 // ── Daily minutes goal ─────────────────────────────────────────────────────
 const DAILY_KEY = 'hanziSamurai_daily';
 export const DAILY_GOAL_MINUTES = 10;
