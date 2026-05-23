@@ -23,7 +23,7 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 
-const firebaseConfig = {
+const _cfg = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
@@ -32,124 +32,188 @@ const firebaseConfig = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID,
 };
 
-const app = initializeApp(firebaseConfig);
-export const auth = getAuth(app);
-export const db = getFirestore(app);
+// Lazy initialization — only create Firebase when actually needed.
+// This prevents "auth/invalid-api-key" from crashing the whole app
+// when environment variables aren't set (e.g. local dev without .env).
+let _app = null;
+let _auth = null;
+let _db = null;
 
-const googleProvider = new GoogleAuthProvider();
-
-// Handle redirect result on page load (mobile auth flow)
-// Must be called early — resolving this unblocks onAuthStateChanged on some browsers
-getRedirectResult(auth).then((result) => {
-  if (result?.user) {
-    console.debug('Redirect sign-in successful:', result.user.displayName);
+const getApp = () => {
+  if (!_app) {
+    if (!(_cfg.apiKey && _cfg.projectId)) {
+      // Firebase not configured — return null and let callers handle gracefully
+      return null;
+    }
+    _app = initializeApp(_cfg);
   }
-}).catch((err) => {
-  if (err.code !== 'auth/popup-closed-by-user') {
-    console.warn('Redirect auth result error:', err.code, err.message);
-  }
-});
+  return _app;
+};
 
-// Always try popup first (works on all modern browsers including mobile).
-// Only fall back to redirect if popup is explicitly blocked (e.g. TWA/webview).
-// IMPORTANT: signInWithPopup MUST be called synchronously within the user
-// gesture call stack.  Wrapping in async/await defers it to a microtask,
-// causing browsers to silently block the popup with no error.
+const getAuthSafe = () => {
+  const app = getApp();
+  if (!app) return null;
+  if (!_auth) _auth = getAuth(app);
+  return _auth;
+};
+
+const getDbSafe = () => {
+  const app = getApp();
+  if (!app) return null;
+  if (!_db) _db = getFirestore(app);
+  return _db;
+};
+
+// Safe stubs — never throw even when Firebase isn't configured
+export const auth = {
+  get currentUser() {
+    try { const a = getAuthSafe(); return a ? a.currentUser : null; } catch { return null; }
+  },
+};
+export const db = {
+  _unsafe_get: () => getDbSafe(),
+};
+
+// Firebase not configured? Short-circuit all async operations harmlessly
+const _configured = !!(_cfg.apiKey && _cfg.projectId);
+
+if (_configured) {
+  const googleProvider = new GoogleAuthProvider();
+
+  // Handle redirect result on page load (mobile auth flow)
+  getRedirectResult(getAuthSafe()).then((result) => {
+    if (result?.user) console.debug('Redirect sign-in:', result.user.displayName);
+  }).catch((err) => {
+    if (err.code !== 'auth/popup-closed-by-user') {
+      console.warn('Redirect auth error:', err.code, err.message);
+    }
+  });
+}
+
 export const signInWithGoogle = () => {
-  // In standalone/TWA mode, popups are always blocked — use redirect directly
+  if (!_configured) return Promise.reject(new Error('Firebase not configured'));
+  const a = getAuthSafe();
+  if (!a) return Promise.reject(new Error('Firebase not configured'));
   const isStandalone = typeof window !== 'undefined' && (
     window.matchMedia('(display-mode: standalone)').matches
     || window.navigator.standalone === true
   );
-  if (isStandalone) {
-    return signInWithRedirect(auth, googleProvider);
-  }
-  // Call synchronously — returns a promise, but the popup opens NOW
-  return signInWithPopup(auth, googleProvider).catch((err) => {
+  const googleProvider = new GoogleAuthProvider();
+  if (isStandalone) return signInWithRedirect(a, googleProvider);
+  return signInWithPopup(a, googleProvider).catch((err) => {
     if (err.code === 'auth/popup-blocked' || err.code === 'auth/cancelled-popup-request') {
-      console.warn('Popup blocked, falling back to redirect');
-      return signInWithRedirect(auth, googleProvider);
+      return signInWithRedirect(a, googleProvider);
     }
     throw err;
   });
 };
 
-export const signOutUser = () => signOut(auth);
+export const signOutUser = () => { try { const a = getAuthSafe(); if (a) return signOut(a); } catch {} };
+export const onAuthChange = (callback) => {
+  const a = getAuthSafe();
+  if (!a) { callback(null); return () => {}; }
+  return onAuthStateChanged(a, callback);
+};
 
-export const onAuthChange = (callback) => onAuthStateChanged(auth, callback);
-
-export const saveToCloud = (uid, data) =>
-  setDoc(doc(db, 'saves', uid), data);
+export const saveToCloud = (uid, data) => {
+  const d = getDbSafe();
+  if (!d) return Promise.reject(new Error('Firebase not configured'));
+  return setDoc(doc(d, 'saves', uid), data);
+};
 
 export const loadFromCloud = async (uid) => {
-  const snap = await getDoc(doc(db, 'saves', uid));
+  const d = getDbSafe();
+  if (!d) return null;
+  const snap = await getDoc(doc(d, 'saves', uid));
   return snap.exists() ? snap.data() : null;
 };
 
-export const deleteCloudSave = (uid) =>
-  deleteDoc(doc(db, 'saves', uid));
+export const deleteCloudSave = (uid) => {
+  const d = getDbSafe();
+  if (!d) return Promise.resolve();
+  return deleteDoc(doc(d, 'saves', uid));
+};
 
-export const submitFeedback = ({ uid, text, appVersion, ...rest }) =>
-  addDoc(collection(db, 'feedback'), {
+export const submitFeedback = ({ uid, text, appVersion, ...rest }) => {
+  const d = getDbSafe();
+  if (!d) return Promise.reject(new Error('Firebase not configured'));
+  return addDoc(collection(d, 'feedback'), {
     uid: uid ?? null,
     text,
     appVersion: appVersion ?? 'unknown',
     createdAt: serverTimestamp(),
     ...rest,
   });
+};
 
-// GDPR: delete all user data (cloud save + auth account)
 export const deleteUserData = async () => {
-  const user = auth.currentUser;
+  const a = getAuthSafe();
+  if (!a) throw new Error('Firebase not configured');
+  const user = a.currentUser;
   if (!user) throw new Error('Not signed in');
   await deleteCloudSave(user.uid).catch(() => {});
   await user.delete();
 };
 
 // ── Institutional: user roles ─────────────────────────────────────────────
-// users/{uid} → { role: 'teacher' | 'student' | null, displayName }
 export const getUserRole = async (uid) => {
-  const snap = await getDoc(doc(db, 'users', uid));
+  const d = getDbSafe();
+  if (!d) return null;
+  const snap = await getDoc(doc(d, 'users', uid));
   return snap.exists() ? (snap.data().role || null) : null;
 };
 
-export const setUserRole = (uid, role, displayName) =>
-  setDoc(doc(db, 'users', uid), { role, ...(displayName ? { displayName } : {}) }, { merge: true });
+export const setUserRole = (uid, role, displayName) => {
+  const d = getDbSafe();
+  if (!d) return;
+  setDoc(doc(d, 'users', uid), { role, ...(displayName ? { displayName } : {}) }, { merge: true });
+};
 
 // ── Institutional: classes ────────────────────────────────────────────────
-// classes/{classId} → { name, joinCode, ownerId, hskLevel, createdAt }
-
 export const getTeacherClasses = async (ownerId) => {
-  const q = query(collection(db, 'classes'), where('ownerId', '==', ownerId));
+  const d = getDbSafe();
+  if (!d) return [];
+  const q = query(collection(d, 'classes'), where('ownerId', '==', ownerId));
   const snap = await getDocs(q);
   return snap.docs.map(d => ({ id: d.id, ...d.data() }));
 };
 
-export const setClassCurriculum = (classId, curriculum) =>
-  updateDoc(doc(db, 'classes', classId), { curriculum });
+export const setClassCurriculum = (classId, curriculum) => {
+  const d = getDbSafe();
+  if (!d) return;
+  updateDoc(doc(d, 'classes', classId), { curriculum });
+};
 
 export const getClassByCode = async (code) => {
-  const q = query(collection(db, 'classes'), where('joinCode', '==', code.toUpperCase()));
+  const d = getDbSafe();
+  if (!d) return null;
+  const q = query(collection(d, 'classes'), where('joinCode', '==', code.toUpperCase()));
   const snap = await getDocs(q);
   if (snap.empty) return null;
   return { id: snap.docs[0].id, ...snap.docs[0].data() };
 };
 
 // ── Institutional: memberships ────────────────────────────────────────────
-// classMemberships/{auto} → { userId, classId, joinedAt }
-export const joinClass = (userId, classId, displayName) =>
-  addDoc(collection(db, 'classMemberships'), {
+export const joinClass = (userId, classId, displayName) => {
+  const d = getDbSafe();
+  if (!d) return Promise.resolve();
+  return addDoc(collection(d, 'classMemberships'), {
     userId, classId, displayName, joinedAt: Date.now(),
   });
+};
 
 export const getClassMemberships = async (classId) => {
-  const q = query(collection(db, 'classMemberships'), where('classId', '==', classId));
+  const d = getDbSafe();
+  if (!d) return [];
+  const q = query(collection(d, 'classMemberships'), where('classId', '==', classId));
   const snap = await getDocs(q);
   return snap.docs.map(d => d.data());
 };
 
 // ── Institutional: student progress ──────────────────────────────────────
 export const getStudentSave = async (uid) => {
-  const snap = await getDoc(doc(db, 'saves', uid));
+  const d = getDbSafe();
+  if (!d) return null;
+  const snap = await getDoc(doc(d, 'saves', uid));
   return snap.exists() ? snap.data() : null;
 };

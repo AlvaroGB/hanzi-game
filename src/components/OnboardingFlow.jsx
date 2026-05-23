@@ -11,7 +11,7 @@ const DRILLS = [
     bg: 'rgba(212,160,48,0.12)',
     border: 'rgba(212,160,48,0.30)',
     icon: (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={DRILLS[0].color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#d4a030" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <circle cx="12" cy="12" r="10"/>
         <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
         <line x1="12" y1="17" x2="12.01" y2="17"/>
@@ -26,7 +26,7 @@ const DRILLS = [
     bg: 'rgba(52,211,153,0.10)',
     border: 'rgba(52,211,153,0.28)',
     icon: (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={DRILLS[1].color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#34d399" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
         <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
       </svg>
@@ -40,7 +40,7 @@ const DRILLS = [
     bg: 'rgba(56,189,248,0.10)',
     border: 'rgba(56,189,248,0.28)',
     icon: (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={DRILLS[2].color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <path d="M9 18V5l12-2v13"/>
         <circle cx="6" cy="18" r="3"/>
         <circle cx="18" cy="16" r="3"/>
