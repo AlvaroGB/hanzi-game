@@ -6314,23 +6314,28 @@ export default function HanziSamurai() {
     const charCountHint = `Has ${currentVocab.hanzi.length} hanzi.`;
     let frontContent, backContent;
     if (studyMode === 'activeRecall') {
+      // activeRecall: front shows ONLY pinyin + English meaning — pure recall, no hanzi hint
+      const pinyinDisplay = currentVocab.pinyin || '';
       frontContent = (
         <div className="text-center px-6 relative w-full h-full flex flex-col items-center justify-center">
           {frontBadges}
-          <p className="text-xs md:text-sm lg:text-base mb-3 tracking-widest" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif", opacity: 0.7 }}>Say it in Chinese:</p>
-          <p className="text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-medium leading-relaxed" style={{ color: '#d4c4a0' }}>{getTranslation(currentVocab, uiLanguage)}</p>
-          <p className="text-stone-500 text-[13px] md:text-sm mt-2 tracking-wider">{charCountHint}</p>
+          <p className="text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-medium leading-relaxed mb-5" style={{ color: '#d4c4a0' }}>{getTranslation(currentVocab, uiLanguage)}</p>
+          <p className="text-base md:text-xl lg:text-2xl xl:text-3xl font-medium tracking-wide" style={{ color: '#5eead4' }}>{pinyinDisplay}</p>
+          <p className="text-stone-600 text-[11px] md:text-sm mt-4 tracking-widest uppercase" style={{ fontFamily: "'Cinzel', serif", letterSpacing: '0.15em' }}>Tap to Reveal</p>
         </div>
       );
       backContent = (
-        <div className="text-center w-full h-full flex flex-col items-center study-back-scroll relative" style={{ paddingTop: '32px', paddingBottom: '12px', overflowY: 'auto' }}>
+        <div className="text-center w-full h-full flex flex-col items-center study-back-scroll relative" style={{ paddingTop: '24px', paddingBottom: '12px', overflowY: 'auto' }}>
           {frontBadges}
-          <div className="flex items-center justify-center gap-2 w-full mb-1">
+          {/* Hanzi — large and centered as the star of the reveal */}
+          <div className="flex items-center justify-center gap-3 w-full mb-2">
             <div className="w-9 h-9 md:w-10 md:h-10 shrink-0" />
             <p className={`${hanziSizeClass} font-bold`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
             <button onClick={(e) => { e.stopPropagation(); speakChinese(currentVocab.hanzi, currentVocab.id); }} className="w-9 h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center shrink-0 hover:opacity-100 opacity-50 transition-all" style={{ background: 'rgba(200,160,80,0.08)', border: '1px solid rgba(200,160,80,0.15)', color: '#c8a050' }}><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 md:w-6 md:h-6"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg></button>
           </div>
-          <p className="text-base md:text-xl lg:text-2xl xl:text-3xl font-medium" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
+          {/* Pinyin below hanzi */}
+          <p className="text-base md:text-xl lg:text-2xl xl:text-3xl font-medium mb-2" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
+          {/* Meaning */}
           <p className="text-sm md:text-base lg:text-lg xl:text-xl mb-1" style={{ color: 'rgba(240,230,211,0.6)' }}>{getTranslation(currentVocab, uiLanguage)}{currentVocab.register && currentVocab.register !== 'informal' && <span className={`ml-1.5 text-[10px] md:text-xs px-1.5 py-0.5 rounded ${currentVocab.register === 'literary' ? 'bg-violet-900/60 text-violet-300' : 'bg-sky-900/60 text-sky-300'}`}>{currentVocab.register}</span>}</p>
           {backEnrichment}
         </div>
@@ -6668,6 +6673,17 @@ export default function HanziSamurai() {
           .study-card-back { transform: rotateY(180deg); justify-content: flex-start; }
           .study-back-scroll { scrollbar-width: none; -ms-overflow-style: none; }
           .study-back-scroll::-webkit-scrollbar { display: none; }
+          @keyframes card-pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(232,160,48,0); }
+            50% { box-shadow: 0 0 0 6px rgba(232,160,48,0.25); }
+          }
+          .study-card:not(.is-flipped) { animation: card-pulse 2.4s ease-in-out infinite; }
+          .study-card.is-flipped .study-card-front { animation: none; }
+          @keyframes card-flip-glow {
+            0% { box-shadow: 0 0 0 0 rgba(232,160,48,0.6); }
+            100% { box-shadow: 0 0 30px 8px rgba(232,160,48,0); }
+          }
+          .study-card.just-flipped { animation: card-flip-glow 0.4s ease-out forwards; }
         `}</style>
         {/* Header with progress — z-50 so it stays above drill-intro / new-word / recovery overlays (z-40) */}
         <div className="shrink-0 relative z-50">
@@ -7116,8 +7132,14 @@ export default function HanziSamurai() {
 
         {/* Card area */}
         <div className="flex-1 flex flex-col items-center justify-center px-3 md:px-6 lg:px-8 max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl mx-auto w-full relative z-10">
+          {/* Progress indicator */}
+          {studyMode === 'activeRecall' && (
+            <p className="text-[10px] tracking-widest mb-2 uppercase" style={{ fontFamily: "'Cinzel', serif", color: 'rgba(232,160,48,0.45)', letterSpacing: '0.2em' }}>
+              {studyIndex + 1} <span style={{ color: 'rgba(232,160,48,0.25)' }}>/</span> {batchTotal}
+            </p>
+          )}
           <div
-            className="study-card w-full cursor-pointer select-none"
+            className={`study-card w-full cursor-pointer select-none ${studyFlipped ? 'is-flipped' : ''}`}
             style={{ height: cardHeight, opacity: (studyTransitioning || studyDrillIntro || studySessionPlan || studyNewWordIntro) ? 0 : 1, transition: 'opacity 0.2s ease-out' }}
             onClick={() => { if (!studyFlipped && !studyTransitioning) { setStudyResponseMs(studyCardStartRef.current > 0 ? Date.now() - studyCardStartRef.current : null); setStudyFlipped(true); } }}
           >
