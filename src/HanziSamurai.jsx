@@ -2362,30 +2362,65 @@ export default function HanziSamurai() {
 
               // Shared expanded content renderer
               const renderExpanded = (g, theme) => (
-                <div className={`px-3 md:px-4 lg:px-5 pb-3 md:pb-4 lg:pb-5 pt-0 space-y-2 md:space-y-3 lg:space-y-4 ${theme.borderTop}`}>
+                <div className={`px-3 md:px-4 lg:px-5 pb-3 md:pb-4 lg:pb-5 pt-0 space-y-3 md:space-y-4 lg:space-y-5 ${theme.borderTop}`}>
+                  {/* Pattern — prominent display */}
                   <div className="pt-2">
-                    <div className={`${theme.label} text-[10px] md:text-xs lg:text-sm font-bold mb-1`}>Pattern</div>
-                    <div className="text-stone-300 text-xs md:text-sm lg:text-base font-medium" style={{ fontFamily: "'Cinzel', serif" }}>{g.pattern}</div>
+                    <div className={`${theme.label} text-[10px] md:text-xs lg:text-sm font-bold mb-2`}>Pattern</div>
+                    <div
+                      className="inline-block px-3 md:px-4 py-2 md:py-2.5 rounded-lg text-sm md:text-base lg:text-lg font-semibold"
+                      style={{
+                        fontFamily: "'Cinzel', serif",
+                        background: 'rgba(30,20,10,0.85)',
+                        border: '1px solid rgba(168,162,158,0.18)',
+                        color: '#f5ede0',
+                        letterSpacing: '0.04em',
+                      }}
+                    >
+                      {g.pattern}
+                    </div>
                   </div>
+                  {/* Tip */}
                   <div>
                     <div className={`${theme.label} text-[10px] md:text-xs lg:text-sm font-bold mb-1`}>Tip</div>
                     <div className="text-stone-400 text-[10px] md:text-sm lg:text-base leading-relaxed">{g.tip}</div>
                   </div>
                   {g.examples?.length > 0 && (
                     <div>
-                      <div className={`${theme.label} text-[10px] md:text-xs lg:text-sm font-bold mb-1`}>Examples</div>
-                      <div className="space-y-1.5 md:space-y-2 lg:space-y-3">
+                      <div className={`${theme.label} text-[10px] md:text-xs lg:text-sm font-bold mb-2`}>Examples</div>
+                      <div className="space-y-2 md:space-y-3 lg:space-y-4">
                         {g.examples.map((ex, i) => (
-                          <div key={i} className="bg-stone-900/50 rounded-md px-2.5 md:px-3 lg:px-4 py-1.5 md:py-2 lg:py-3 flex items-start gap-2 lg:gap-3">
+                          <div
+                            key={i}
+                            className="rounded-lg px-3 md:px-4 lg:px-5 py-2.5 md:py-3 lg:py-4"
+                            style={{
+                              background: 'rgba(20,15,8,0.7)',
+                              border: '1px solid rgba(100,90,70,0.18)',
+                            }}
+                          >
+                            {/* Chinese example — large and prominent */}
                             <button
                               onClick={(e) => { e.stopPropagation(); speakChinese(ex.zh); }}
-                              className={`shrink-0 w-6 h-6 md:w-8 md:h-8 lg:w-10 lg:h-10 rounded-full ${theme.btn} flex items-center justify-center text-[10px] md:text-sm lg:text-base mt-0.5 transition-colors`}
-                            ><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-3 h-3 md:w-4 md:h-4 lg:w-5 lg:h-5"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg></button>
-                            <div className="min-w-0">
-                              <div className="text-white text-sm md:text-base lg:text-lg font-medium" style={{ fontFamily: "'Noto Serif SC', serif" }}>{ex.zh}</div>
-                              <div className={`${theme.py} text-[10px] md:text-xs lg:text-sm`}>{ex.py}</div>
-                              <div className="text-stone-500 text-[10px] md:text-xs lg:text-sm">{ex.en}</div>
-                            </div>
+                              className="flex items-start gap-2 lg:gap-3 w-full text-left hover:opacity-90 active:opacity-80 transition-opacity"
+                            >
+                              <span
+                                className="shrink-0 w-7 h-7 md:w-8 md:h-8 lg:w-10 lg:h-10 rounded-full flex items-center justify-center mt-0.5"
+                                style={{ background: 'rgba(217,169,78,0.12)', color: '#d9a94e' }}
+                              >
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-3.5 h-3.5 md:w-4 md:h-4 lg:w-5 lg:h-5">
+                                  <path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" />
+                                </svg>
+                              </span>
+                              <div className="min-w-0 flex-1">
+                                <div
+                                  className="text-lg md:text-xl lg:text-2xl font-bold leading-snug"
+                                  style={{ fontFamily: "'Noto Serif SC', serif", color: '#faf5eb' }}
+                                >
+                                  {ex.zh}
+                                </div>
+                                <div className={`${theme.py} text-[11px] md:text-xs lg:text-sm mt-0.5`}>{ex.py}</div>
+                                <div className="text-stone-500 text-[10px] md:text-xs lg:text-sm mt-0.5">{ex.en}</div>
+                              </div>
+                            </button>
                           </div>
                         ))}
                       </div>
