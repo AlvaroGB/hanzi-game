@@ -1,192 +1,281 @@
 import { useState } from 'react';
 
-// ── Skill chip data ────────────────────────────────────────────────────────────
+// ── Drill type definitions for "How it works" screen ────────────────────────
 
-const SKILLS = [
-  { hanzi: '记', label: 'Recall',      color: '#d4a030' },
-  { hanzi: '读', label: 'Reading',     color: '#34d399' },
-  { hanzi: '听', label: 'Listening',   color: '#38bdf8' },
-  { hanzi: '说', label: 'Speaking',    color: '#f87171' },
-  { hanzi: '音', label: 'Phonetics',   color: '#a78bfa' },
-  { hanzi: '写', label: 'Writing',     color: '#fb923c' },
+const DRILLS = [
+  {
+    hanzi: '记',
+    label: 'Recall',
+    desc: 'See the word, recall the meaning',
+    color: '#d4a030',
+    bg: 'rgba(212,160,48,0.12)',
+    border: 'rgba(212,160,48,0.30)',
+    icon: (
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={DRILLS[0].color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="10"/>
+        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+        <line x1="12" y1="17" x2="12.01" y2="17"/>
+      </svg>
+    ),
+  },
+  {
+    hanzi: '读',
+    label: 'Reading',
+    desc: 'Read sentences, understand context',
+    color: '#34d399',
+    bg: 'rgba(52,211,153,0.10)',
+    border: 'rgba(52,211,153,0.28)',
+    icon: (
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={DRILLS[1].color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+      </svg>
+    ),
+  },
+  {
+    hanzi: '听',
+    label: 'Listening',
+    desc: 'Hear audio, match to meaning',
+    color: '#38bdf8',
+    bg: 'rgba(56,189,248,0.10)',
+    border: 'rgba(56,189,248,0.28)',
+    icon: (
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={DRILLS[2].color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M9 18V5l12-2v13"/>
+        <circle cx="6" cy="18" r="3"/>
+        <circle cx="18" cy="16" r="3"/>
+      </svg>
+    ),
+  },
 ];
 
-// ── Fake radar geometry for Screen 3 preview ─────────────────────────────────
+// ── Screen 1: Welcome ─────────────────────────────────────────────────────────
 
-const RC = 80; // center
-const RR = 56; // radius
-
-function rPolarToXY(angleDeg, r) {
-  const rad = ((angleDeg - 90) * Math.PI) / 180;
-  return { x: RC + r * Math.cos(rad), y: RC + r * Math.sin(rad) };
-}
-
-function rHexPoints(pct) {
-  return [0, 1, 2, 3, 4, 5].map(i => {
-    const { x, y } = rPolarToXY((360 / 6) * i, RR * pct);
-    return `${x},${y}`;
-  }).join(' ');
-}
-
-// Hardcoded partial skill data for the preview
-const FAKE_PROFILE = [0.68, 0.42, 0.75, 0.30, 0.82, 0.55];
-const fakePolyStr = FAKE_PROFILE.map((v, i) => {
-  const { x, y } = rPolarToXY((360 / 6) * i, RR * v);
-  return `${x},${y}`;
-}).join(' ');
-
-const FAKE_SKILL_COLORS = ['#d4a030', '#34d399', '#38bdf8', '#f87171', '#a78bfa', '#fb923c'];
-
-// ── Screens ───────────────────────────────────────────────────────────────────
-
-function Screen1() {
+function Screen1({ onNext }) {
   return (
     <div style={s.screen}>
-      {/* Faint background character */}
+      {/* Decorative background character */}
       <div style={{
         position: 'absolute',
-        fontSize: 'clamp(120px, 30vw, 200px)',
+        fontSize: 'clamp(160px, 38vw, 240px)',
         color: 'rgba(200,160,60,0.04)',
         fontFamily: "'Noto Serif SC', serif",
         userSelect: 'none',
         pointerEvents: 'none',
         zIndex: 0,
-      }}>字</div>
+      }}>侠</div>
 
-      <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+      <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0 }}>
+        {/* Title */}
         <h1 style={{
           fontFamily: "'Cinzel', serif",
-          fontSize: 'clamp(3rem, 12vw, 5.5rem)',
+          fontSize: 'clamp(3.2rem, 13vw, 5.8rem)',
           color: '#e8c868',
-          textShadow: '0 0 32px rgba(200,160,40,0.7), 0 0 64px rgba(200,160,40,0.3)',
-          letterSpacing: '0.1em',
+          textShadow: '0 0 40px rgba(200,160,40,0.65), 0 0 80px rgba(200,160,40,0.25)',
+          letterSpacing: '0.12em',
           fontWeight: 700,
           margin: 0,
           lineHeight: 1.05,
         }}>汉字侠</h1>
 
+        {/* Subtitle */}
         <p style={{
-          marginTop: 20,
-          fontSize: 'clamp(15px, 3vw, 19px)',
-          color: '#c8b080',
+          marginTop: 18,
+          fontSize: 'clamp(14px, 2.8vw, 18px)',
+          color: '#b09858',
           fontFamily: "'Cinzel', serif",
-          letterSpacing: '0.03em',
+          letterSpacing: '0.06em',
           textAlign: 'center',
-          lineHeight: 1.5,
-          maxWidth: 320,
+          maxWidth: 300,
+          lineHeight: 1.55,
+        }}>
+          Welcome to Hanzi Samurai
+        </p>
+
+        {/* Tagline */}
+        <p style={{
+          marginTop: 10,
+          fontSize: 'clamp(12px, 2.2vw, 14px)',
+          color: '#6a5a40',
+          fontFamily: 'Georgia, serif',
+          textAlign: 'center',
+          maxWidth: 280,
+          lineHeight: 1.65,
         }}>
           Learn Chinese the way your brain actually works.
         </p>
+
+        {/* Divider */}
+        <div style={{
+          marginTop: 28,
+          width: 48,
+          height: 1,
+          background: 'rgba(200,160,60,0.25)',
+        }} />
+
+        {/* CTA */}
+        <button
+          onClick={onNext}
+          style={s.nextBtn}
+        >
+          How it works →
+        </button>
       </div>
     </div>
   );
 }
 
-function Screen2() {
+// ── Screen 2: How it works ───────────────────────────────────────────────────
+
+function Screen2({ onNext, onBack }) {
   return (
     <div style={s.screen}>
-      <h2 style={s.headline}>Six skills. One word at a time.</h2>
+      <h2 style={s.headline}>Learn → Review → Master</h2>
 
-      {/* Skill chips row */}
+      {/* Flow arrows */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '20px 0 28px' }}>
+        {['Learn', 'Review', 'Master'].map((label, i) => (
+          <React.Fragment key={label}>
+            {i > 0 && (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(200,160,80,0.35)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            )}
+            <div style={{
+              padding: '5px 14px',
+              borderRadius: 20,
+              background: 'rgba(200,160,60,0.08)',
+              border: '1px solid rgba(200,160,60,0.20)',
+              color: 'rgba(200,160,80,0.7)',
+              fontSize: 12,
+              fontFamily: "'Cinzel', serif",
+              letterSpacing: '0.06em',
+            }}>
+              {label}
+            </div>
+          </React.Fragment>
+        ))}
+      </div>
+
+      {/* Three drill type cards */}
       <div style={{
         display: 'flex',
-        flexWrap: 'wrap',
-        justifyContent: 'center',
-        gap: 10,
-        margin: '24px 0',
+        flexDirection: 'column',
+        gap: 12,
+        width: '100%',
         maxWidth: 360,
+        marginBottom: 8,
       }}>
-        {SKILLS.map(sk => (
-          <div key={sk.hanzi} style={{
+        {DRILLS.map(drill => (
+          <div key={drill.label} style={{
             display: 'flex',
-            flexDirection: 'column',
             alignItems: 'center',
-            gap: 5,
-            minWidth: 52,
+            gap: 14,
+            padding: '14px 16px',
+            borderRadius: 12,
+            background: drill.bg,
+            border: `1px solid ${drill.border}`,
           }}>
+            {/* Icon */}
             <div style={{
-              width: 44,
-              height: 44,
-              borderRadius: '50%',
-              background: `${sk.color}18`,
-              border: `1.5px solid ${sk.color}55`,
+              width: 42,
+              height: 42,
+              borderRadius: 10,
+              background: `${drill.color}18`,
+              border: `1px solid ${drill.color}44`,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              fontSize: 20,
-              fontFamily: "'Noto Serif SC', serif",
-              color: sk.color,
+              flexShrink: 0,
             }}>
-              {sk.hanzi}
+              {drill.icon}
             </div>
-            <span style={{
-              fontSize: 9,
-              color: 'rgba(200,160,80,0.55)',
-              fontFamily: "'Cinzel', serif",
-              letterSpacing: '0.04em',
-              textTransform: 'uppercase',
-            }}>{sk.label}</span>
+
+            {/* Text */}
+            <div style={{ textAlign: 'left' }}>
+              <div style={{
+                fontFamily: "'Cinzel', serif",
+                fontSize: 14,
+                color: drill.color,
+                letterSpacing: '0.04em',
+                marginBottom: 2,
+              }}>
+                {drill.label}
+              </div>
+              <div style={{
+                fontSize: 12,
+                color: '#6a5a40',
+                fontFamily: 'Georgia, serif',
+                lineHeight: 1.4,
+              }}>
+                {drill.desc}
+              </div>
+            </div>
           </div>
         ))}
       </div>
 
-      <p style={s.body}>
-        Every word you learn is trained across recall, reading, listening, speaking, phonetics, and writing — your weakest skill always gets priority.
-      </p>
-    </div>
-  );
-}
-
-function Screen3() {
-  return (
-    <div style={s.screen}>
-      <h2 style={s.headline}>Your progress, visualized.</h2>
-
-      {/* Fake radar preview */}
-      <div style={{ margin: '20px 0', width: 160, height: 160 }}>
-        <svg viewBox="0 0 160 160" width="160" height="160" style={{ overflow: 'visible' }}>
-          {/* Grid rings */}
-          {[0.33, 0.66, 1].map(pct => (
-            <polygon key={pct} points={rHexPoints(pct)}
-              fill="none" stroke="rgba(200,160,80,0.1)" strokeWidth={1} />
-          ))}
-
-          {/* Axis lines */}
-          {[0, 1, 2, 3, 4, 5].map(i => {
-            const { x, y } = rPolarToXY((360 / 6) * i, RR);
-            return <line key={i} x1={RC} y1={RC} x2={x} y2={y} stroke="rgba(200,160,80,0.08)" strokeWidth={1} />;
-          })}
-
-          {/* Data polygon */}
-          <polygon points={fakePolyStr}
-            fill="rgba(200,160,80,0.14)"
-            stroke="rgba(200,160,80,0.55)"
-            strokeWidth={1.5}
-            strokeLinejoin="round"
-          />
-
-          {/* Vertex dots */}
-          {FAKE_PROFILE.map((v, i) => {
-            const { x, y } = rPolarToXY((360 / 6) * i, RR * v);
-            return <circle key={i} cx={x} cy={y} r={2.5} fill={FAKE_SKILL_COLORS[i]} />;
-          })}
-        </svg>
+      {/* Nav buttons */}
+      <div style={{ display: 'flex', gap: 12, marginTop: 4 }}>
+        <button onClick={onBack} style={s.backBtn}>← Back</button>
+        <button onClick={onNext} style={s.nextBtn}>Next →</button>
       </div>
-
-      <p style={s.body}>
-        As you study, your skill map fills in. Study 10 words to unlock it.
-      </p>
     </div>
   );
 }
 
-function Screen4() {
+// ── Screen 3: Start ───────────────────────────────────────────────────────────
+
+function Screen3({ onStartLearning, onTakeTour, onBack }) {
   return (
     <div style={s.screen}>
-      <h2 style={s.headline}>5 minutes a day.</h2>
-      <p style={{ ...s.body, marginTop: 16 }}>
-        That's all it takes. Your first session starts now — discover your first 10 words.
-      </p>
+      {/* Background decoration */}
+      <div style={{
+        position: 'absolute',
+        fontSize: 'clamp(180px, 40vw, 260px)',
+        color: 'rgba(200,160,60,0.03)',
+        fontFamily: "'Noto Serif SC', serif",
+        userSelect: 'none',
+        pointerEvents: 'none',
+        zIndex: 0,
+      }}>学</div>
+
+      <div style={{ position: 'relative', zIndex: 1 }}>
+        <h2 style={s.headline}>Ready to begin?</h2>
+
+        <p style={{
+          fontSize: 'clamp(13px, 2.5vw, 15px)',
+          color: '#8a7a6a',
+          lineHeight: 1.7,
+          maxWidth: 300,
+          margin: '12px auto 28px',
+          fontFamily: 'Georgia, serif',
+          textAlign: 'center',
+        }}>
+          Start with HSK 1 to build a solid foundation, or jump into any topic you like.
+        </p>
+
+        {/* Primary CTA */}
+        <button
+          onClick={onStartLearning}
+          style={s.ctaBtn}
+        >
+          Start Learning →
+        </button>
+
+        {/* Secondary CTA */}
+        <button
+          onClick={onTakeTour}
+          style={s.tourBtn}
+        >
+          Take a quick tour
+        </button>
+
+        {/* Back */}
+        <button onClick={onBack} style={{ ...s.backBtn, marginTop: 20, fontSize: 12 }}>
+          ← Back
+        </button>
+      </div>
     </div>
   );
 }
@@ -202,7 +291,7 @@ export default function OnboardingFlow({ onComplete, srsMap = {} }) {
     onComplete();
   };
 
-  const TOTAL = 4;
+  const TOTAL = 3;
 
   return (
     <div style={s.overlay}>
@@ -222,49 +311,16 @@ export default function OnboardingFlow({ onComplete, srsMap = {} }) {
 
       {/* ── Zone 2: Content ── */}
       <div style={s.contentZone}>
-        {step === 1 && <Screen1 />}
-        {step === 2 && <Screen2 />}
-        {step === 3 && <Screen3 />}
-        {step === 4 && <Screen4 />}
-      </div>
-
-      {/* ── Zone 3: Navigation ── */}
-      <div style={s.navZone}>
-        {/* Back button — hidden on screen 1 */}
-        {step > 1 ? (
-          <button
-            onClick={() => setStep(s => s - 1)}
-            style={s.backBtn}
-          >
-            ← Back
-          </button>
-        ) : (
-          <div style={{ width: 72 }} />
-        )}
-
-        {/* Primary CTA */}
-        {step < TOTAL ? (
-          <button
-            onClick={() => setStep(s => s + 1)}
-            style={s.nextBtn}
-          >
-            Next →
-          </button>
-        ) : (
-          <button
-            onClick={handleComplete}
-            style={s.ctaBtn}
-          >
-            Start discovering →
-          </button>
-        )}
+        {step === 1 && <Screen1 onNext={() => setStep(2)} />}
+        {step === 2 && <Screen2 onNext={() => setStep(3)} onBack={() => setStep(1)} />}
+        {step === 3 && <Screen3 onStartLearning={handleComplete} onTakeTour={() => setStep(1)} onBack={() => setStep(2)} />}
       </div>
 
     </div>
   );
 }
 
-// ── Styles ────────────────────────────────────────────────────────────────────
+// ── Styles ───────────────────────────────────────────────────────────────────
 
 const s = {
   overlay: {
@@ -301,18 +357,6 @@ const s = {
     WebkitOverflowScrolling: 'touch',
   },
 
-  navZone: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    width: '100%',
-    maxWidth: 480,
-    padding: '16px 28px',
-    paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 24px)',
-    flexShrink: 0,
-    gap: 12,
-  },
-
   screen: {
     display: 'flex',
     flexDirection: 'column',
@@ -333,30 +377,20 @@ const s = {
     lineHeight: 1.2,
   },
 
-  body: {
-    fontSize: 'clamp(13px, 2.5vw, 15px)',
-    color: '#8a7a6a',
-    lineHeight: 1.7,
-    maxWidth: 340,
-    margin: '0 auto',
-    fontFamily: 'Georgia, serif',
-  },
-
   backBtn: {
     background: 'transparent',
     border: '1px solid rgba(90,74,58,0.4)',
     borderRadius: 10,
     color: '#5a4a3a',
     fontSize: 13,
-    padding: '10px 18px',
+    padding: '10px 20px',
     cursor: 'pointer',
     letterSpacing: '0.04em',
-    minWidth: 72,
     fontFamily: "'Cinzel', serif",
   },
 
   nextBtn: {
-    background: 'rgba(200,160,60,0.1)',
+    background: 'rgba(200,160,60,0.10)',
     border: '1px solid rgba(200,160,60,0.35)',
     borderRadius: 10,
     color: '#c9a227',
@@ -364,24 +398,39 @@ const s = {
     padding: '12px 28px',
     cursor: 'pointer',
     letterSpacing: '0.05em',
-    minWidth: 110,
     fontFamily: "'Cinzel', serif",
     transition: 'background 0.15s',
   },
 
   ctaBtn: {
-    background: 'linear-gradient(135deg, rgba(200,160,60,0.18) 0%, rgba(200,160,60,0.1) 100%)',
+    background: 'linear-gradient(135deg, rgba(200,160,60,0.20) 0%, rgba(200,160,60,0.10) 100%)',
     border: '1px solid rgba(200,160,60,0.55)',
     borderRadius: 12,
     color: '#e8c868',
-    fontSize: 'clamp(13px, 3vw, 15px)',
-    padding: '14px 28px',
+    fontSize: 'clamp(14px, 3vw, 16px)',
+    padding: '14px 36px',
     cursor: 'pointer',
     letterSpacing: '0.05em',
     fontFamily: "'Cinzel', serif",
-    boxShadow: '0 0 24px rgba(200,160,60,0.15)',
+    boxShadow: '0 0 28px rgba(200,160,60,0.18)',
     transition: 'box-shadow 0.2s',
-    flex: 1,
-    maxWidth: 260,
+    marginBottom: 12,
+    width: '100%',
+    maxWidth: 280,
+  },
+
+  tourBtn: {
+    background: 'transparent',
+    border: '1px solid rgba(90,74,58,0.35)',
+    borderRadius: 10,
+    color: '#6a5a40',
+    fontSize: 13,
+    padding: '10px 24px',
+    cursor: 'pointer',
+    letterSpacing: '0.04em',
+    fontFamily: "'Cinzel', serif",
+    transition: 'border-color 0.15s, color 0.15s',
+    width: '100%',
+    maxWidth: 280,
   },
 };
