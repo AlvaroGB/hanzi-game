@@ -24,17 +24,19 @@
     <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Noto+Serif+SC:wght@400;700&family=Cinzel:wght@400;700&family=Zhi+Mang+Xing&display=swap" rel="stylesheet" />
     <title>漢字俠 Hanzi Samurai</title>
     <script>
-      // ── Prevent FOUC: apply dark class before React renders ──
-      try {
-        if (localStorage.getItem('hanzi_dark_mode') === 'true') {
-          document.documentElement.classList.add('dark');
-        } else if (localStorage.getItem('hanzi_dark_mode') === null) {
-          // First visit and system prefers dark — respect OS preference
-          if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      // ── Prevent FOUC: apply dark class + background before React renders ──
+      (function () {
+        try {
+          var stored = localStorage.getItem('hanzi_dark_mode');
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (stored === 'true' || (stored === null && prefersDark)) {
             document.documentElement.classList.add('dark');
           }
-        }
-      } catch (_) {}
+          // Set background immediately to prevent white flash
+          document.documentElement.style.backgroundColor = '#0f0a06';
+          document.body.style.backgroundColor = '#0f0a06';
+        } catch (_) {}
+      })();
     </script>
   </head>
   <body>
