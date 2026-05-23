@@ -4959,7 +4959,7 @@ export default function HanziSamurai() {
           if (idx >= studyBatches[i].startIdx) return studyBatches[i].skill;
         }
       }
-      return studyMode === 'activeRecall' ? 'recall' : studyMode === 'reading' ? 'reading' : 'listening';
+      return drillTypeToSkill(studyMode);
     };
 
     const handleStudyRate = (rating) => {
