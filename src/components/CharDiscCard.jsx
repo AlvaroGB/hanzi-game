@@ -14,8 +14,9 @@ const EM_DIM = 'rgba(52,211,153,0.5)';
 const EM_BG  = 'rgba(52,211,153,0.07)';
 const EM_BD  = 'rgba(52,211,153,0.22)';
 
-export default function CharDiscCard({ card, onResult }) {
+export default function CharDiscCard({ card, onResult, onErrorPairRecorded }) {
   const [selectedSide, setSelectedSide] = useState(null); // 'left' | 'right' | null
+  const [showPairTracked, setShowPairTracked] = useState(false);
   const answered = selectedSide !== null;
 
   const targetChar  = card.hanzi;
@@ -34,6 +35,11 @@ export default function CharDiscCard({ card, onResult }) {
     if (answered) return;
     setSelectedSide(side);
     const isCorrect = isTargetSide(side);
+    // Notify parent when a wrong answer is given on a learned confusable pair
+    if (!isCorrect && isLearnedFoil && onErrorPairRecorded) {
+      onErrorPairRecorded();
+      setShowPairTracked(true);
+    }
     setTimeout(() => onResult(isCorrect ? 5 : 0), 1400);
   };
 
@@ -206,6 +212,18 @@ export default function CharDiscCard({ card, onResult }) {
           </div>
         );
       })()}
+
+      {/* Confusion pair tracked indicator */}
+      {showPairTracked && (
+        <div
+          className="text-center"
+          style={{ animation: 'fadeIn 0.3s ease-out', marginTop: '-4px' }}
+        >
+          <span className="text-[10px] md:text-[11px] px-2.5 py-1 rounded-full" style={{ background: 'rgba(52,211,153,0.10)', color: 'rgba(52,211,153,0.7)' }}>
+            pair tracked for review
+          </span>
+        </div>
+      )}
     </div>
   );
 }

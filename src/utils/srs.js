@@ -3,7 +3,7 @@
 // ============================================================
 // lastDrillType is stored per-word in srsMap entries to avoid repeating same drill back-to-back.
 
-import { getLearnedPairs, errorPairBoost } from '../systems/ErrorPatternEngine.js';
+import { getLearnedPairs, getErrorPairWordIds, errorPairBoost } from '../systems/ErrorPatternEngine.js';
 
 // ============================================================
 // PER-SKILL SM-2 PARAMETERS (SLA-based decay tuning)
@@ -960,7 +960,13 @@ export const selectStudyCardsMulti = (allVocab, srsMap, count = 45, preferredSki
     if (drillData.nounMW && drillData.mwDefs)                  bonusCandidates.push({ type: 'measureWord', score: recScore });
     if (drillData.exampleSentences && drillData.vocabById)     bonusCandidates.push({ type: 'context',     score: overdueScore('production') });
     if (drillData.collocationPairs && drillData.vocabById)     bonusCandidates.push({ type: 'collocation', score: overdueScore('production') });
-    if (drillData.confusableMap)                               bonusCandidates.push({ type: 'charDisc',    score: recScore });
+    if (drillData.confusableMap) {
+      // Boost charDisc priority when there are learned error pairs to target
+      const errorPairWordSet = getErrorPairWordIds(studied.map(v => v.id));
+      const hasErrorPairs = errorPairWordSet.size > 0;
+      const errorPairBonus = hasErrorPairs ? 5 : 0;
+      bonusCandidates.push({ type: 'charDisc', score: recScore + errorPairBonus });
+    }
     if (drillData.radicalDefs && drillData.getRadicalsForChar) bonusCandidates.push({ type: 'radicalQuiz', score: overdueScore('recall') });
     if (drillData.familyDefs && drillData.vocabById)           bonusCandidates.push({ type: 'wordFamily',  score: recScore });
   }

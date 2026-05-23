@@ -5861,6 +5861,7 @@ export default function HanziSamurai() {
               key={studyIndex}
               card={currentVocab}
               onResult={handleStudyRate}
+              onErrorPairRecorded={() => setStudyResults(prev => [...prev, { vocabId: currentVocab.id, drillType: 'charDisc', event: 'errorPairRecorded' }])}
             />
           </div>
         </div>
