@@ -1045,6 +1045,7 @@ export default function HanziSamurai() {
   const [vocabSort, setVocabSort] = useState('default'); // 'default' | 'alpha' | 'alpha-desc' | 'mastery' | 'mastery-desc'
   const [vocabTypeFilter, setVocabTypeFilter] = useState(''); // '' = all, 'noun' / 'verb' / etc.
   const [vocabTopicFilter, setVocabTopicFilter] = useState(''); // '' = all, or a topic id like 'food'
+  const [vocabStrengthFilter, setVocabStrengthFilter] = useState('all'); // 'all' | 'weak' | 'struggling'
   const [grammarTipOpen, setGrammarTipOpen] = useState(null); // null or string key (e.g., 'separable')
   const [sepVerbExpanded, setSepVerbExpanded] = useState(false); // expanded state for separable verb examples
   const [particleGrammarOpen, setParticleGrammarOpen] = useState(false); // collapsible particle grammar in modal
@@ -1996,6 +1997,16 @@ export default function HanziSamurai() {
     else if (vocabHskFilter > 0) filtered = filtered.filter(v => v.hsk === vocabHskFilter);
     if (vocabTypeFilter) filtered = filtered.filter(v => v.type === vocabTypeFilter);
     if (vocabTopicFilter) filtered = filtered.filter(v => v.topics && v.topics.includes(vocabTopicFilter));
+    if (vocabStrengthFilter !== 'all') {
+      filtered = filtered.filter(v => {
+        const entry = srsMap[v.id];
+        if (!entry) return false;
+        if (vocabStrengthFilter === 'struggling') return isStruggling(entry);
+        // 'weak': composite mastery 0-1 (new or barely started), but exclude truly new words
+        const m = getDisplayMastery(entry);
+        return m >= 0 && m <= 1 && (entry.recall?.repetitions || 0) > 0;
+      });
+    }
     if (searchLower) {
       filtered = filtered.filter(v =>
         v.hanzi.includes(searchLower) ||
@@ -2064,7 +2075,7 @@ export default function HanziSamurai() {
           {/* ── Zone 1: Navigation bar ── */}
           <div className="flex items-center gap-2 md:gap-3 lg:gap-4">
             {/* Back arrow */}
-            <button onClick={() => { setGameState('menu'); setVocabSearch(''); setVocabHskFilter(0); setVocabTypeFilter(''); setVocabTopicFilter(''); setVocabSort('default'); setVocabLockFilter('unlocked'); setVocabTab('words'); setVocabDetail(null); setVocabDetailOrigin(null); setGrammarFilter('all'); setGrammarExpandedKey(null); }} className="p-1.5 md:p-2 lg:p-2.5 -ml-1.5 rounded-lg text-stone-500 hover:text-stone-200 hover:bg-stone-800/60 transition-all" aria-label="Back to menu">
+            <button onClick={() => { setGameState('menu'); setVocabSearch(''); setVocabHskFilter(0); setVocabTypeFilter(''); setVocabTopicFilter(''); setVocabSort('default'); setVocabLockFilter('unlocked'); setVocabTab('words'); setVocabDetail(null); setVocabDetailOrigin(null); setGrammarFilter('all'); setGrammarExpandedKey(null); setVocabStrengthFilter('all'); }} className="p-1.5 md:p-2 lg:p-2.5 -ml-1.5 rounded-lg text-stone-500 hover:text-stone-200 hover:bg-stone-800/60 transition-all" aria-label="Back to menu">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4 md:w-5 md:h-5 lg:w-6 lg:h-6"><path fillRule="evenodd" d="M17 10a.75.75 0 01-.75.75H5.612l4.158 3.96a.75.75 0 11-1.04 1.08l-5.5-5.25a.75.75 0 010-1.08l5.5-5.25a.75.75 0 111.04 1.08L5.612 9.25H16.25A.75.75 0 0117 10z" clipRule="evenodd" /></svg>
             </button>
 
@@ -2229,14 +2240,26 @@ export default function HanziSamurai() {
                 title={vocabLockFilter === 'all' ? 'Showing all words' : vocabLockFilter === 'unlocked' ? 'Showing unlocked only' : 'Showing locked only'}
               >{vocabLockFilter === 'all' ? '🌐 All' : vocabLockFilter === 'unlocked' ? '🔓 Unlocked' : '🔒 Locked'}</button>
 
+              {/* Strength filter pill — weak/struggling indicators */}
+              <div className="relative shrink-0">
+                <div className={`pointer-events-none flex items-center gap-1 px-2.5 md:px-3 lg:px-4 py-1 md:py-1.5 lg:py-2 rounded-full text-[11px] md:text-xs lg:text-sm font-medium border transition-all duration-150 ${vocabStrengthFilter !== 'all' ? 'bg-red-900/30 border-red-600/50 text-red-300' : 'bg-stone-800/60 border-stone-700/30 text-stone-400'}`}>
+                  {vocabStrengthFilter === 'all' ? 'Strength' : vocabStrengthFilter === 'weak' ? '⚠ Weak' : '🔥 Struggling'}<span className="text-[8px] md:text-[9px] lg:text-[10px] ml-0.5 opacity-60">▾</span>
+                </div>
+                <select value={vocabStrengthFilter} onChange={(e) => setVocabStrengthFilter(e.target.value)} className="absolute inset-0 opacity-0 cursor-pointer w-full">
+                  <option value="all">All Words</option>
+                  <option value="weak">⚠ Weak Only</option>
+                  <option value="struggling">🔥 Struggling Only</option>
+                </select>
+              </div>
+
               {/* Clear + results count (when filters active) */}
-              {(vocabSearch || vocabHskFilter > 0 || vocabTypeFilter || vocabTopicFilter) && (
+              {(vocabSearch || vocabHskFilter > 0 || vocabTypeFilter || vocabTopicFilter || vocabStrengthFilter !== 'all') && (
                 <button
-                  onClick={() => { setVocabSearch(''); setVocabHskFilter(0); setVocabTypeFilter(''); setVocabTopicFilter(''); setVocabSort('default'); setVocabLockFilter('unlocked'); }}
+                  onClick={() => { setVocabSearch(''); setVocabHskFilter(0); setVocabTypeFilter(''); setVocabTopicFilter(''); setVocabSort('default'); setVocabLockFilter('unlocked'); setVocabStrengthFilter('all'); }}
                   className="shrink-0 text-stone-500 hover:text-stone-300 text-[11px] md:text-xs lg:text-sm transition-colors whitespace-nowrap order-first"
                 >Clear</button>
               )}
-              {(vocabSearch || vocabHskFilter > 0 || vocabTypeFilter || vocabTopicFilter) && (
+              {(vocabSearch || vocabHskFilter > 0 || vocabTypeFilter || vocabTopicFilter || vocabStrengthFilter !== 'all') && (
                 <span className="text-stone-600 text-[11px] md:text-xs lg:text-sm tabular-nums whitespace-nowrap ml-auto shrink-0">{filtered.length} 🔍</span>
               )}
             </div>
@@ -2527,6 +2550,9 @@ export default function HanziSamurai() {
                       {words.map((v, i) => {
                         const studied = isStudied(v);
                         const mastery = getDisplayMastery(srsMap[v.id]);
+                        const entry = srsMap[v.id];
+                        const strengthened = studied && entry ? isStruggling(entry) : false;
+                        const weakBadge = studied && entry && getDisplayMastery(entry) <= 1 && (entry.recall?.repetitions || 0) > 0;
 
                         return (
                           <div
@@ -2556,7 +2582,7 @@ export default function HanziSamurai() {
                               setVocabDetailOrigin(v);
                               setVocabDetail(v);
                             }}
-                            className={`relative ${studied ? c.bg : 'bg-stone-900/40'} border ${studied ? c.border : 'border-stone-700/30'} rounded md:rounded-xl px-1.5 md:px-3.5 lg:px-4 py-1 md:py-3 lg:py-4 text-center cursor-pointer active:scale-95 transition-transform ${!studied ? 'opacity-50' : ''}`}
+                            className={`relative ${studied ? c.bg : 'bg-stone-900/40'} border ${studied ? c.border : 'border-stone-700/30'} rounded md:rounded-xl px-1.5 md:px-3.5 lg:px-4 py-1 md:py-3 lg:py-4 text-center cursor-pointer active:scale-95 transition-transform ${!studied ? 'opacity-50' : ''} ${strengthened ? 'ring-2 ring-red-500/60 shadow-[0_0_8px_rgba(239,68,68,0.35)]' : ''}`}
                             style={studied && v.type && TYPE_STYLES[v.type]?.accent ? { borderLeftWidth: '3px', borderLeftColor: TYPE_STYLES[v.type].accent + '80' } : undefined}
                           >
                             {!studied && <span className="absolute top-0.5 left-1 text-[8px] md:text-xs lg:text-sm opacity-60">🔒</span>}
@@ -2568,9 +2594,27 @@ export default function HanziSamurai() {
                               const unlockedBefore = allIds.slice(0, thisIdx + 1).filter(id => srsMap[id]?.lastSeen > 0).length;
                               return <span className="absolute top-0.5 right-1 text-[7px] md:text-xs lg:text-sm text-amber-500/70 font-mono">{unlockedBefore}/{unlockedCount}</span>;
                             })()}
-                            <div className={`font-bold leading-tight ${studied ? 'text-white' : 'text-stone-500'} ${v.hanzi.length <= 2 ? 'text-xl md:text-3xl lg:text-4xl xl:text-5xl' : v.hanzi.length === 3 ? 'text-base md:text-2xl lg:text-3xl xl:text-4xl' : 'text-sm md:text-xl lg:text-2xl xl:text-3xl'}`} style={{ fontFamily: "'Noto Serif SC', serif" }}>{v.hanzi}</div>
+                            <div className="flex items-center justify-center gap-1">
+                              <div className={`font-bold leading-tight ${studied ? 'text-white' : 'text-stone-500'} ${v.hanzi.length <= 2 ? 'text-xl md:text-3xl lg:text-4xl xl:text-5xl' : v.hanzi.length === 3 ? 'text-base md:text-2xl lg:text-3xl xl:text-4xl' : 'text-sm md:text-xl lg:text-2xl xl:text-3xl'}`} style={{ fontFamily: "'Noto Serif SC', serif" }}>{v.hanzi}</div>
+                              {studied && (v.hsk === 1 || v.hsk === 2 || v.hsk === 3) && (
+                                <span className="text-[7px] md:text-[10px] lg:text-xs font-bold px-1 py-0.5 rounded bg-amber-700/50 text-amber-200/80 shrink-0">HSK{v.hsk}</span>
+                              )}
+                              {strengthened && <span className="text-[7px] md:text-[10px] lg:text-xs font-bold px-1 py-0.5 rounded bg-red-700/50 text-red-200/80 shrink-0" title="Struggling — needs review">⚠</span>}
+                              {weakBadge && !strengthened && <span className="text-[7px] md:text-[10px] lg:text-xs font-bold px-1 py-0.5 rounded bg-yellow-700/40 text-yellow-200/80 shrink-0" title="Weak — low mastery">⚡</span>}
+                            </div>
                             <div className={`text-xs md:text-base lg:text-lg xl:text-xl leading-tight truncate ${studied ? 'text-amber-300' : 'text-stone-600'}`}>{v.pinyin}</div>
                             <div className={`text-xs md:text-sm lg:text-base xl:text-lg leading-tight truncate ${studied ? 'text-stone-400' : 'text-stone-600'}`}>{v.english}</div>
+                            {studied && (() => {
+                              const wordSentences = EXAMPLE_SENTENCES ? (EXAMPLE_SENTENCES[v.id] || []) : [];
+                              if (wordSentences.length === 0) return null;
+                              const studiedVocabSet = new Set(Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0));
+                              const best = pickBestSentence(wordSentences, v.hanzi, studiedVocabSet);
+                              if (!best || !best.zh) return null;
+                              const short = best.zh.length > 20 ? best.zh.slice(0, 20) + '…' : best.zh;
+                              return (
+                                <div className="text-stone-600 text-[7px] md:text-xs lg:text-sm mt-0.5 truncate" title={best.zh}>❝ {short}</div>
+                              );
+                            })()}
                             {!studied && (
                               <div className="text-stone-600 text-[7px] md:text-xs lg:text-sm mt-0.5">tap to unlock</div>
                             )}
