@@ -50,6 +50,7 @@ import CollocationCard from './components/CollocationCard.jsx';
 import ListeningCard from './components/ListeningCard.jsx';
 import SlotCounter from './components/SlotCounter.jsx';
 import RatingButtons from './components/RatingButtons.jsx';
+import AnimatedXP from './components/AnimatedXP.jsx';
 // ── Extracted utilities ──
 import { newSrsCard, sm2Update, updateSrsSkill, updateSrsSkillWithSiblings, newMultiSrsEntry, isMultiEntry, getSkillCard, getDisplayMastery, getWeakestSkill, selectStudyCardsMulti, applyCrossWordBonus, SKILL_SRS_PARAMS, isStruggling } from './utils/srs.js';
 import { rateCard, drillTypeToSkill, getCardUrgency, recordConfusion, RATING_LABELS } from './systems/StudyEngine.js';
@@ -5633,6 +5634,45 @@ export default function HanziSamurai() {
       const avgRating = studyResults.length > 0 ? (ratingSum / studyResults.length).toFixed(1) : '0';
       const ratingLabels = { 0: 'Forgot', 3: 'Barely', 4: 'Got It', 5: 'Obvious' };
 
+      // ── Derive session stats ──
+      const { count: streakCount } = getStreak() || { count: 0 };
+      const correctStreak = correctStreakRef?.current ?? 0;
+      const elapsedMs = studySessionStartRef?.current > 0 ? Date.now() - studySessionStartRef.current : 0;
+      const elapsedMin = Math.round(elapsedMs / 60000);
+      const elapsedSec = Math.round(elapsedMs / 1000);
+      const timeLabel = elapsedMin >= 1 ? `${elapsedMin}m` : `${elapsedSec}s`;
+
+      // XP calculation (base + streak bonus + speed bonus)
+      const baseXP = studyResults.length * 10;
+      const streakBonus = correctStreak >= 5 ? Math.round(baseXP * 0.25) : correctStreak >= 3 ? Math.round(baseXP * 0.1) : 0;
+      const fastCards = studyResults.filter(r => r.responseTimeMs != null && r.responseTimeMs < 4000).length;
+      const speedBonus = Math.round(fastCards * 2);
+      const totalXP = baseXP + streakBonus + speedBonus;
+
+      // Skill breakdown from results
+      const skillBreakdown = {};
+      studyResults.forEach(r => {
+        const skillKey = r.skillKey || drillTypeToSkill(r.drillType) || 'recall';
+        if (!skillBreakdown[skillKey]) skillBreakdown[skillKey] = { correct: 0, total: 0, skill: skillKey };
+        skillBreakdown[skillKey].total++;
+        if (r.rating >= 4) skillBreakdown[skillKey].correct++;
+      });
+      const skillOrder = ['recall', 'reading', 'listening', 'phonetics', 'measureWord', 'antonym', 'charMeaning', 'grammar', 'other'];
+      const sortedSkills = Object.values(skillBreakdown).sort((a, b) => {
+        const ai = skillOrder.indexOf(a.skill);
+        const bi = skillOrder.indexOf(b.skill);
+        return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
+      });
+      const skillLabels = { recall: '📖 Recall', reading: '👁️ Reading', listening: '🎧 Listening', phonetics: '🔤 Phonetics', measureWord: '📐 Measure', antonym: '↔️ Antonym', charMeaning: '✍️ Writing', grammar: '📝 Grammar', other: '🎯 Other' };
+
+      // Words due in next ~26h (rough "tomorrow" estimate)
+      const now = Date.now();
+      const TOMORROW_MS = 26 * 60 * 60 * 1000;
+      const wordsDueTomorrow = Object.values(srsMap).filter(entry => {
+        const nr = entry?.nextReview || 0;
+        return nr > 0 && nr <= now + TOMORROW_MS;
+      }).length;
+
       return (
         <div className="w-screen flex flex-col relative overflow-hidden" style={{ height: vvHeight ? `${vvHeight}px` : '100dvh', background: '#0f0a06', paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
           {/* Ink-wash 完 background glyph */}
@@ -5647,8 +5687,72 @@ export default function HanziSamurai() {
           </div>
           <div className="w-full" style={{ height: '1px', background: 'rgba(200,160,80,0.15)' }} />
 
-          {/* Stats bar — pinned below header */}
-          <div className="px-4 md:px-8 lg:px-10 py-2 shrink-0 relative z-50">
+          {/* ── Summary hero strip ── */}
+          <div className="px-4 md:px-8 lg:px-10 py-3 shrink-0 relative z-50">
+            <div className="max-w-lg lg:max-w-2xl mx-auto flex flex-col gap-3">
+              {/* XP + streak row */}
+              <div className="flex items-center justify-between">
+                {/* Animated XP */}
+                <div className="flex flex-col">
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="text-2xl md:text-3xl font-black" style={{ color: '#c8a050', fontFamily: "'Cinzel', serif", letterSpacing: '0.05em' }}>
+                      <AnimatedXP value={totalXP} />
+                    </span>
+                    <span className="text-amber-400/50 text-xs font-bold tracking-widest uppercase" style={{ fontFamily: "'Cinzel', serif" }}>XP</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 mt-0.5">
+                    {(streakBonus > 0 || correctStreak >= 3) && (
+                      <span className="text-[10px] text-amber-400/60">🔥 +{streakBonus} streak</span>
+                    )}
+                    {speedBonus > 0 && (
+                      <span className="text-[10px] text-sky-400/60">⚡ +{speedBonus} speed</span>
+                    )}
+                  </div>
+                </div>
+                {/* Streak badge */}
+                {streakCount >= 2 && (
+                  <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full" style={{ background: 'rgba(251,146,60,0.12)', border: '1px solid rgba(251,146,60,0.25)' }}>
+                    <span className="text-base">🔥</span>
+                    <div className="text-right">
+                      <div className="text-xs font-bold" style={{ color: '#fb923c', fontFamily: "'Cinzel', serif" }}>{streakCount}</div>
+                      <div className="text-[9px] text-orange-300/50">day streak</div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Skills breakdown row */}
+              {sortedSkills.length > 0 && (
+                <div className="flex gap-2 flex-wrap">
+                  {sortedSkills.map(sb => (
+                    <div key={sb.skill} className="flex items-center gap-1.5 px-2.5 py-1 rounded-full" style={{ background: 'rgba(120,53,15,0.18)', border: '1px solid rgba(180,83,9,0.2)' }}>
+                      <span className="text-[11px] text-amber-300/70">{sb.correct}/{sb.total}</span>
+                      <span className="text-[11px] text-stone-400">{skillLabels[sb.skill] || skillLabels.other}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Time + due tomorrow row */}
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5 text-stone-400">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5"><path fillRule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm.75-13a.75.75 0 0 0-1.5 0v5c0 .414.336.75.75.75h3.5a.75.75 0 0 0 0-1.5h-2.25v-4Z" clipRule="evenodd" /></svg>
+                  <span className="text-xs">{timeLabel}</span>
+                  <span className="text-stone-600 text-xs">·</span>
+                  <span className="text-xs">{studyResults.length} cards</span>
+                </div>
+                {wordsDueTomorrow > 0 && (
+                  <div className="text-right">
+                    <span className="text-xs text-stone-400">{wordsDueTomorrow} due </span>
+                    <span className="text-xs font-bold" style={{ color: '#a78bfa' }}>tomorrow</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Stats bar — rating counts */}
+          <div className="px-4 md:px-8 lg:px-10 py-1.5 shrink-0 relative z-50">
             <div className="max-w-lg lg:max-w-2xl mx-auto flex items-center justify-between px-1">
               <div className="flex gap-3">
                 {studyRatingOptions.map(opt => (
@@ -5779,9 +5883,9 @@ export default function HanziSamurai() {
                   studyCardStartRef.current = Date.now();
                 }}
                 className="flex-1 py-2.5 md:py-3 font-medium text-sm transition-all hover:brightness-110"
-                style={{ background: 'transparent', color: '#c8a050', border: '1px solid rgba(200,160,80,0.4)', borderRadius: '6px', fontFamily: "'Cinzel', serif", letterSpacing: '0.05em' }}
+                style={{ background: 'linear-gradient(135deg, rgba(120,60,10,0.5) 0%, rgba(15,10,6,0.85) 100%)', color: '#c8a050', border: '1px solid rgba(200,160,80,0.5)', borderRadius: '6px', fontFamily: "'Cinzel', serif", letterSpacing: '0.05em', boxShadow: '0 0 20px rgba(200,160,80,0.1)' }}
               >
-                Another Round
+                🔥 Keep Going
               </button>
               <button
                 onClick={() => {
@@ -5794,7 +5898,7 @@ export default function HanziSamurai() {
                 className="flex-1 py-2.5 md:py-3 font-medium text-sm transition-all hover:brightness-110"
                 style={{ background: 'transparent', color: '#78716c', border: '1px solid rgba(120,113,108,0.25)', borderRadius: '6px' }}
               >
-                Back to Menu
+                Done
               </button>
             </div>
           </div>
