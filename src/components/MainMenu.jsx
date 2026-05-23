@@ -1,6 +1,6 @@
 /* global __BUILD_HASH__ */
 import React, { useState, useRef, useEffect } from 'react';
-import { Settings2, BarChart2 } from 'lucide-react';
+import { Settings2, BarChart2, Moon } from 'lucide-react';
 import { ALL_VOCAB, HANZI_TO_IDS, SYNONYM_MAP } from '../constants/vocabData.js';
 import PARTICLE_GRAMMAR from '../constants/particleGrammar.js';
 import PREPOSITION_GRAMMAR from '../constants/prepositionGrammar.js';
@@ -151,6 +151,7 @@ export default function MainMenu({
   dailyGoalMinutes, setDailyGoalMinutes,
   dailyWordGoal, setDailyWordGoal,
   uiLanguage, setUiLanguage,
+  darkMode, setDarkMode,
   // ── Institutional ──
   userRole: userRoleProp,
   onRoleChange,
@@ -1361,6 +1362,21 @@ export default function MainMenu({
 
             {/* Toggles */}
             <div className="space-y-2 lg:space-y-2.5">
+              {/* Dark Mode */}
+              <div className="flex items-center justify-between">
+                <span className="text-xs lg:text-sm flex items-center gap-1.5" style={{ color: '#d4c4a0' }}>
+                  <Moon size={13} style={{ color: '#9a8a6a' }} />
+                  Dark Mode
+                </span>
+                <button
+                  onClick={() => setDarkMode(d => !d)}
+                  className="w-10 h-5 rounded-full relative transition-colors"
+                  style={{ background: darkMode ? '#5a7a3a' : '#1a120c', padding: 0 }}
+                >
+                  <div className="w-4 h-4 rounded-full absolute top-0.5 transition-all" style={{ background: '#f0e6d0', left: darkMode ? '22px' : '2px' }} />
+                </button>
+              </div>
+
               {/* Fullscreen */}
               <div className="flex items-center justify-between">
                 <span className="text-xs lg:text-sm" style={{ color: '#d4c4a0' }}>Fullscreen</span>

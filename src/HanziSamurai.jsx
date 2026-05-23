@@ -941,6 +941,19 @@ export default function HanziSamurai() {
   const [uiLanguage, setUiLanguage] = useState(() => {
     try { return localStorage.getItem('hanzi_ui_language') || 'en'; } catch { return 'en'; }
   });
+  const [darkMode, setDarkMode] = useState(() => {
+    try { return localStorage.getItem('hanzi_dark_mode') === 'true'; } catch { return false; }
+  });
+  // ── Apply dark mode class on mount and whenever it changes ──
+  useEffect(() => {
+    if (darkMode) {
+      document.documentElement.classList.add('dark');
+      try { localStorage.setItem('hanzi_dark_mode', 'true'); } catch {}
+    } else {
+      document.documentElement.classList.remove('dark');
+      try { localStorage.setItem('hanzi_dark_mode', 'false'); } catch {}
+    }
+  }, [darkMode]);
   // ── Institutional role system ─────────────────────────────────────────────
   // userRole: null (customer) | 'student' | 'teacher'
   // classId: null | string (Firestore class document ID)
@@ -1921,6 +1934,8 @@ export default function HanziSamurai() {
         setDailyWordGoal={(v) => { setDailyWordGoal(v); try { localStorage.setItem('hanzi_daily_word_goal', String(v)); } catch {} }}
         uiLanguage={uiLanguage}
         setUiLanguage={(lang) => { setUiLanguage(lang); try { localStorage.setItem('hanzi_ui_language', lang); } catch {} }}
+        darkMode={darkMode}
+        setDarkMode={setDarkMode}
         userRole={userRole}
         onRoleChange={handleSetUserRole}
         classId={classId}
