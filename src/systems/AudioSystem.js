@@ -34,6 +34,73 @@ const SFX_URLS = {
 };
 const _sfxBuffers = new Map();
 let _sfxLoaded = false;
+let _sfxEnabled = true; // master toggle for all sound effects
+
+// ── Procedural SFX generator (pure Web Audio API — no files needed) ──────────
+const _playProceduralSfx = (type) => {
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  try {
+    const now = ctx.currentTime;
+    const dest = musicEngine.initialized ? musicEngine.getSfxGain() : ctx.destination;
+
+    if (type === 'correct') {
+      // Pleasant ascending ding: two sine tones (perfect fifth), 80ms
+      [[880, 0, 0.08], [1320, 0.04, 0.12]].forEach(([freq, delay, dur]) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.18, now + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
+        osc.connect(gain);
+        gain.connect(dest);
+        osc.start(now + delay);
+        osc.stop(now + delay + dur + 0.01);
+      });
+    } else if (type === 'wrong') {
+      // Soft low thud: 200Hz sine with quick decay, 100ms
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = 200;
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      osc.connect(gain);
+      gain.connect(dest);
+      osc.start(now);
+      osc.stop(now + 0.12);
+    } else if (type === 'streak') {
+      // Double ding-ding for 10-streak milestone
+      [[1047, 0, 0.1], [1047, 0.13, 0.1]].forEach(([freq, delay, dur]) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.20, now + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
+        osc.connect(gain);
+        gain.connect(dest);
+        osc.start(now + delay);
+        osc.stop(now + delay + dur + 0.01);
+      });
+    } else if (type === 'sessionComplete') {
+      // Short celebratory ascending arpeggio: C5-E5-G5-C6
+      [[523, 0, 0.12], [659, 0.1, 0.12], [784, 0.2, 0.14], [1047, 0.34, 0.22]].forEach(([freq, delay, dur]) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.16, now + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
+        osc.connect(gain);
+        gain.connect(dest);
+        osc.start(now + delay);
+        osc.stop(now + delay + dur + 0.01);
+      });
+    }
+  } catch (_) {}
+};
 
 const loadSfxBuffers = async () => {
   if (_sfxLoaded) return;
@@ -617,8 +684,9 @@ const AudioSystem = {
     }
   },
 
-  /** Play a named SFX. 'scroll_collect' aliases 'collect'. Source node is disconnected on ended. */
+  /** Play a named SFX. 'scroll_collect' aliases 'collect'. Source node is disconnected on ended. Respects silent mode. */
   playSound(name) {
+    if (!_sfxEnabled) return;
     const sfxName = name === 'scroll_collect' ? 'collect' : name;
     const ctx = getAudioCtx();
     if (!ctx) return;
@@ -632,6 +700,26 @@ const AudioSystem = {
       source.onended = () => { try { source.disconnect(); } catch (_) {} };
       source.start(0);
     } catch (_) {}
+  },
+
+  /**
+   * Play a procedural sound effect.
+   * @param {'correct'|'wrong'|'streak'|'sessionComplete'} type
+   * Respects silent mode.
+   */
+  playSoundEffect(type) {
+    if (!_sfxEnabled) return;
+    _playProceduralSfx(type);
+  },
+
+  /** Enable or disable all sound effects (silent mode). */
+  setSfxEnabled(enabled) {
+    _sfxEnabled = enabled;
+  },
+
+  /** Returns whether sound effects are currently enabled. */
+  getSfxEnabled() {
+    return _sfxEnabled;
   },
 
   /** Crossfade music to the appropriate pool for a game state + theme. */

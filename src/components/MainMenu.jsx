@@ -136,7 +136,7 @@ export default function MainMenu({
   showNewGameConfirm, setShowNewGameConfirm,
   eraseConfirmText, setEraseConfirmText,
   musicMuted, setMusicMuted, musicVolume, setMusicVolume,
-  sfxVolume, setSfxVolume, voiceVolume, setVoiceVolume,
+  sfxVolume, setSfxVolume, sfxSilentMode, setSfxSilentMode, voiceVolume, setVoiceVolume,
   setGameState, setSrsMap, setHskLevels,
   setStudyMode, setStudyCards, setStudyIndex, setStudyFlipped,
   setStudyTransitioning, setStudyResults, studyAutoPlayRef, studyCardStartRef,
@@ -1393,6 +1393,20 @@ export default function MainMenu({
                   style={{ background: typeof document !== 'undefined' && document.fullscreenElement ? '#5a7a3a' : '#1a120c', padding: 0 }}
                 >
                   <div className="w-4 h-4 rounded-full absolute top-0.5 transition-all" style={{ background: '#f0e6d0', left: typeof document !== 'undefined' && document.fullscreenElement ? '22px' : '2px' }} />
+                </button>
+              </div>
+
+              {/* Sound Effects (Silent Mode) */}
+              <div className="flex items-center justify-between">
+                <span className="text-xs lg:text-sm flex items-center gap-1.5" style={{ color: '#d4c4a0' }}>
+                  🔇 Silent Mode
+                </span>
+                <button
+                  onClick={() => { AudioSystem.init(); setSfxSilentMode(s => !s); }}
+                  className="w-10 h-5 rounded-full relative transition-colors"
+                  style={{ background: sfxSilentMode ? '#5a7a3a' : '#1a120c', padding: 0 }}
+                >
+                  <div className="w-4 h-4 rounded-full absolute top-0.5 transition-all" style={{ background: '#f0e6d0', left: sfxSilentMode ? '22px' : '2px' }} />
                 </button>
               </div>
             </div>

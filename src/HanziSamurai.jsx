@@ -1030,6 +1030,7 @@ export default function HanziSamurai() {
   const studyCardStartRef = useRef(0);  // timestamp when current card was shown
   const correctStreakRef = useRef(0); // consecutive correct answers for micro-celebration
   const ratingCountRef = useRef(0);
+  const sessionCompleteSoundPlayedRef = useRef(false); // prevent double-trigger of session-complete sound
   const [studyResponseMs, setStudyResponseMs] = useState(null); // ms from card shown → flip (for speed indicator)
   const [vocabSearch, setVocabSearch] = useState('');
   const [vocabHskFilter, setVocabHskFilter] = useState(0); // 0=All, 1/2/3=specific HSK level
@@ -1038,6 +1039,7 @@ export default function HanziSamurai() {
   const [sfxVolume, setSfxVolume] = useState(() => { try { const v = parseFloat(localStorage.getItem('hanzi_vol_sfx')); return isNaN(v) ? 1.0 : v; } catch { return 1.0; } });      // sfx sub-mix: game sound effects (0–1)
   const [voiceVolume, setVoiceVolume] = useState(() => { try { const v = parseFloat(localStorage.getItem('hanzi_vol_voice')); return isNaN(v) ? 1.0 : v; } catch { return 1.0; } });  // voice sub-mix: spoken Chinese audio/TTS (0–1)
   const [musicMuted, setMusicMuted] = useState(false);
+  const [sfxSilentMode, setSfxSilentMode] = useState(() => { try { return localStorage.getItem('hanzi_sfx_silent') === '1'; } catch { return false; } }); // true = mute all procedural SFX (correct/wrong/streak/complete)
   const [swipeAnim, setSwipeAnim] = useState(null);     // null | 'exit-left' | 'exit-right' | 'enter-left' | 'enter-right'
   const swipeHintShown = useRef(false);
   const { user, authLoading } = useFirebaseAuth();
@@ -1349,9 +1351,24 @@ export default function HanziSamurai() {
   useEffect(() => { musicEngine.setSfxVolume(sfxVolume); try { localStorage.setItem('hanzi_vol_sfx', sfxVolume); } catch {} }, [sfxVolume]);
   useEffect(() => { _speechVolScale = voiceVolume; try { localStorage.setItem('hanzi_vol_voice', voiceVolume); } catch {} }, [voiceVolume]);
   useEffect(() => { musicEngine.setMuted(musicMuted); }, [musicMuted]);
+  useEffect(() => {
+    const enabled = !sfxSilentMode;
+    AudioSystem.setSfxEnabled(enabled);
+    try { localStorage.setItem('hanzi_sfx_silent', sfxSilentMode ? '1' : '0'); } catch {}
+  }, [sfxSilentMode]);
 
   // Cleanup music on unmount
   useEffect(() => () => { musicEngine.stop(); }, []);
+
+  // Play session-complete sound when entering the session log screen (once per session)
+  useEffect(() => {
+    const sessionDone = studyResults.length >= studyCards.length && studyCards.length > 0;
+    if (sessionDone && !sessionCompleteSoundPlayedRef.current) {
+      sessionCompleteSoundPlayedRef.current = true;
+      AudioSystem.playSoundEffect('sessionComplete');
+    }
+    if (!sessionDone) sessionCompleteSoundPlayedRef.current = false;
+  }, [studyResults.length, studyCards.length]);
 
   // Auto-dismiss vocabulary long-press tooltip after 3 seconds on first visit
   useEffect(() => {
@@ -1891,6 +1908,8 @@ export default function HanziSamurai() {
         setMusicVolume={setMusicVolume}
         sfxVolume={sfxVolume}
         setSfxVolume={setSfxVolume}
+        sfxSilentMode={sfxSilentMode}
+        setSfxSilentMode={setSfxSilentMode}
         voiceVolume={voiceVolume}
         setVoiceVolume={setVoiceVolume}
         setGameState={setGameState}
@@ -5107,6 +5126,8 @@ export default function HanziSamurai() {
     const handleStudyRate = (rating) => {
       const currentCard = studyCards[studyIndex];
       if (!currentCard) return;
+      // Play correct/wrong sound effect (procedural — silent mode respects sfxSilentMode)
+      AudioSystem.playSoundEffect(rating >= 3 ? 'correct' : 'wrong');
       // quickRevise: no SRS update, just advance through the 5-card revise session
       if (studyMode === 'quickRevise') {
         setStudyResults(prev => [...prev, { vocabId: currentCard.id, rating: 0, drillType: 'quickRevise' }]);
@@ -5306,6 +5327,7 @@ export default function HanziSamurai() {
           setTimeout(() => setStudyCelebration(null), 1200);
         } else if (correctStreakRef.current > 0 && correctStreakRef.current % 10 === 0) {
           setStudyCelebration('🔥 ' + correctStreakRef.current + '连胜');
+          AudioSystem.playSoundEffect('streak');
           setTimeout(() => setStudyCelebration(null), 1400);
         }
       } else {
