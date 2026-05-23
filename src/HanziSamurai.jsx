@@ -68,6 +68,7 @@ import { SAVE_KEY, SAVE_VERSION, defaultStats, saveGame, loadGame, clearSave } f
 import { updateStreak, addDailyMinutes, DAILY_GOAL_MINUTES, getStreak, getDailyProgress, getDailyWordProgress, incrementDailyWordCount, getCatchUpWords, DAILY_WORD_GOAL_DEFAULT, getHeatmapData } from './utils/streak.js';
 // Music assets — imported as Vite assets so they are bundled into dist/assets/
 // and cannot be lost from the working tree. Vite returns hashed URLs at build time.
+import AudioSystem from './systems/AudioSystem.js';
 import musicMenuStudy from './assets/music/menu-study.mp3';
 
 // ============================================================
