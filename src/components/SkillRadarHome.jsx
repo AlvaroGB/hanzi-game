@@ -58,6 +58,8 @@ export default function SkillRadarHome({
   weakWordCount = 0,
   strugglingWordCount = 0,
   onWeakWords = null,
+  // ── Quick Revise ──
+  onQuickRevise = null,
 }) {
   const [mounted,      setMounted]      = useState(false);
   const [hoveredSkill, setHoveredSkill] = useState(null);
@@ -170,6 +172,15 @@ export default function SkillRadarHome({
           </div>
         );
       })()}
+
+      {/* Streak flame */}
+      {streak?.count > 0 && (
+        <div style={{ marginBottom: 'clamp(6px, 1.5vw, 12px)', width: 'clamp(180px, 28vw, 280px)', textAlign: 'center' }}>
+          <div style={{ fontSize: 'clamp(14px, 1.8vw, 20px)', fontFamily: "'Cinzel', serif", letterSpacing: '0.06em', color: streak.count >= 7 ? '#f97316' : 'rgba(245,200,120,0.85)' }}>
+            🔥 {streak.count}-day streak
+          </div>
+        </div>
+      )}
 
       {/* ── Main body — flex-wrap gives free two-column at wide viewports ── */}
       {/* No JS breakpoint: row wraps to column automatically when viewport narrows */}
@@ -543,6 +554,43 @@ export default function SkillRadarHome({
             }}>
               ⚠ {strugglingWordCount} struggling
             </div>
+          )}
+
+          {/* Quick Revise — rapid 5-card overdue review, no scoring */}
+          {onQuickRevise && studiedWords >= 1 && (
+            <button
+              onClick={onQuickRevise}
+              style={{
+                width: '100%',
+                marginTop: 'clamp(8px, 1vw, 14px)',
+                padding: 'clamp(9px, 1.1vw, 14px) clamp(12px, 1.6vw, 20px)',
+                borderRadius: 10,
+                border: '1px solid rgba(80,180,120,0.30)',
+                background: 'rgba(80,180,120,0.07)',
+                color: 'rgba(140,240,170,0.90)',
+                fontFamily: "'Cinzel', serif",
+                fontSize: 'clamp(11px, 1.1vw, 13px)',
+                letterSpacing: '0.07em',
+                cursor: 'pointer',
+                outline: 'none',
+                transition: 'background 0.18s, border-color 0.18s',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+              }}
+              onPointerEnter={e => {
+                e.currentTarget.style.background = 'rgba(80,180,120,0.16)';
+                e.currentTarget.style.borderColor = 'rgba(80,180,120,0.55)';
+              }}
+              onPointerLeave={e => {
+                e.currentTarget.style.background = 'rgba(80,180,120,0.07)';
+                e.currentTarget.style.borderColor = 'rgba(80,180,120,0.30)';
+              }}
+            >
+              <span style={{ fontSize: '0.95em' }}>🔄</span>
+              {' '}Quick Revise
+            </button>
           )}
         </div>
 

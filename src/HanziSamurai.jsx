@@ -64,7 +64,7 @@ import WritingQuizCard from './components/WritingQuizCard.jsx';
 import WordFamilyCard from './components/WordFamilyCard.jsx';
 import { findWordIndex, highlightWordInSentence } from './utils/highlightWord.js';
 import { SAVE_KEY, SAVE_VERSION, defaultStats, saveGame, loadGame, clearSave } from './utils/saveLoad.js';
-import { updateStreak, addDailyMinutes, DAILY_GOAL_MINUTES, getStreak, getDailyProgress, getDailyWordProgress, incrementDailyWordCount, getCatchUpWords, DAILY_WORD_GOAL_DEFAULT } from './utils/streak.js';
+import { updateStreak, addDailyMinutes, DAILY_GOAL_MINUTES, getStreak, getDailyProgress, getDailyWordProgress, incrementDailyWordCount, getCatchUpWords, DAILY_WORD_GOAL_DEFAULT, getHeatmapData } from './utils/streak.js';
 // Music assets — imported as Vite assets so they are bundled into dist/assets/
 // and cannot be lost from the working tree. Vite returns hashed URLs at build time.
 import musicMenuStudy from './assets/music/menu-study.mp3';
@@ -4048,6 +4048,55 @@ export default function HanziSamurai() {
               </div>
             </div>
 
+            {/* Activity Heatmap */}
+            <div>
+              <h3 className="text-[10px] md:text-xs font-bold uppercase tracking-widest mb-2" style={{ color: 'rgba(200,160,80,0.5)', fontFamily: "'Cinzel', serif" }}>Activity</h3>
+              <div className="rounded-xl p-3 md:p-4" style={{ background: 'rgba(200,160,80,0.04)', border: '1px solid rgba(200,160,80,0.1)' }}>
+                {(() => {
+                  const { weeks } = getHeatmapData();
+                  const CELL = 12;
+                  const GAP = 3;
+                  const levelColors = ['#1e1a12', '#1a3a25', '#2d6a40', '#3daa55'];
+                  return (
+                    <div style={{ display: 'flex', gap: GAP, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+                      {/* Day labels */}
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: GAP, marginRight: 2 }}>
+                        {['', 'M', '', 'W', '', 'F', ''].map((l, i) => (
+                          <div key={i} style={{ height: CELL, fontSize: 8, color: 'rgba(200,160,80,0.3)', fontFamily: "'Cinzel', serif", lineHeight: `${CELL}px` }}>{l}</div>
+                        ))}
+                      </div>
+                      {/* Week columns */}
+                      {weeks.map((week, wi) => (
+                        <div key={wi} style={{ display: 'flex', flexDirection: 'column', gap: GAP }}>
+                          {week.map((day, di) => (
+                            <div
+                              key={di}
+                              title={`${day.date}: ${day.count} word${day.count !== 1 ? 's' : ''}`}
+                              style={{
+                                width: CELL,
+                                height: CELL,
+                                borderRadius: 2,
+                                background: day.count > 0 ? levelColors[day.level] : '#1a140e',
+                                border: day.date === toDateStr() ? '1px solid rgba(232,200,104,0.5)' : '1px solid rgba(200,160,80,0.08)',
+                              }}
+                            />
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
+                {/* Legend */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 8 }}>
+                  <span style={{ fontSize: 9, color: 'rgba(200,160,80,0.3)', fontFamily: "'Cinzel', serif" }}>Less</span>
+                  {['#1e1a12', '#1a3a25', '#2d6a40', '#3daa55'].map((c, i) => (
+                    <div key={i} style={{ width: 10, height: 10, borderRadius: 2, background: c }} />
+                  ))}
+                  <span style={{ fontSize: 9, color: 'rgba(200,160,80,0.3)', fontFamily: "'Cinzel', serif" }}>More</span>
+                </div>
+              </div>
+            </div>
+
             {/* Dev role switcher — only visible in dev mode */}
             {typeof localStorage !== 'undefined' && localStorage.getItem('hanziSamurai_devMode') === '1' && (
               <div style={{ marginTop: '24px', padding: '16px', background: 'rgba(255,100,0,0.08)', border: '1px solid rgba(255,100,0,0.3)', borderRadius: '12px' }}>
@@ -5044,6 +5093,20 @@ export default function HanziSamurai() {
     const handleStudyRate = (rating) => {
       const currentCard = studyCards[studyIndex];
       if (!currentCard) return;
+      // quickRevise: no SRS update, just advance through the 5-card revise session
+      if (studyMode === 'quickRevise') {
+        setStudyResults(prev => [...prev, { vocabId: currentCard.id, rating: 0, drillType: 'quickRevise' }]);
+        if (studyIndex < studyCards.length - 1) {
+          setStudyTransitioning(true);
+          setTimeout(() => {
+            setStudyFlipped(false);
+            setStudyIndex(studyIndex + 1);
+            studyCardStartRef.current = Date.now();
+            requestAnimationFrame(() => setStudyTransitioning(false));
+          }, 250);
+        }
+        return;
+      }
       const responseTimeMs = studyCardStartRef.current > 0 ? Date.now() - studyCardStartRef.current : undefined;
       const newMap = { ...srsMap };
       const drillType = currentCard._drillType; // 'measureWord' | 'antonym' | 'cloze' | 'charMeaning' | 'grammar' | undefined

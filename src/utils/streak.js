@@ -4,8 +4,80 @@
 
 const STREAK_KEY = 'hanziSamurai_streak';
 
+// ── Study Activity (heatmap) ──────────────────────────────────────────────
+const ACTIVITY_KEY = 'hanziSamurai_studyActivity'; // date string → word count
+
 const toDateStr = (date = new Date()) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+/**
+ * Returns the full activity map: { 'YYYY-MM-DD': wordCount, ... }
+ */
+export const getStudyActivity = () => {
+  try {
+    const raw = localStorage.getItem(ACTIVITY_KEY);
+    if (!raw) return {};
+    return JSON.parse(raw);
+  } catch {
+    return {};
+  }
+};
+
+/**
+ * Records that words were studied today (called by incrementDailyWordCount).
+ * Adds or increments today's entry.
+ */
+export const recordStudyActivity = (wordCount = 1) => {
+  const today = toDateStr();
+  try {
+    const raw = localStorage.getItem(ACTIVITY_KEY);
+    const activity = raw ? JSON.parse(raw) : {};
+    activity[today] = (activity[today] || 0) + wordCount;
+    // Prune entries older than 26 weeks
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - 182);
+    const cutoffStr = toDateStr(cutoff);
+    for (const k of Object.keys(activity)) {
+      if (k < cutoffStr) delete activity[k];
+    }
+    localStorage.setItem(ACTIVITY_KEY, JSON.stringify(activity));
+  } catch { /* ignore */ }
+};
+
+/**
+ * Returns data for a GitHub-style weekly heatmap.
+ * { weeks: [{date, count, level}] } — last 12 weeks (84 days), most recent on the right.
+ * level: 0 (no activity), 1 (1-4), 2 (5-9), 3 (10+)
+ */
+export const getHeatmapData = () => {
+  const activity = getStudyActivity();
+  const today = new Date();
+  const weeks = [];
+
+  // Start from the oldest date that falls on the same weekday as today, 11 weeks ago
+  const startDate = new Date(today);
+  startDate.setDate(startDate.getDate() - 83); // 12 weeks back
+  // Adjust to the start of that week's column (Sunday)
+  startDate.setDate(startDate.getDate() - startDate.getDay());
+
+  for (let w = 0; w < 12; w++) {
+    const weekDays = [];
+    for (let d = 0; d < 7; d++) {
+      const date = new Date(startDate);
+      date.setDate(startDate.getDate() + w * 7 + d);
+      const dateStr = toDateStr(date);
+      const count = activity[dateStr] || 0;
+      let level = 0;
+      if (count >= 10) level = 3;
+      else if (count >= 5) level = 2;
+      else if (count > 0) level = 1;
+      weekDays.push({ date: dateStr, count, level });
+    }
+    weeks.push(weekDays);
+  }
+
+  return { weeks };
+};
 
 const yesterday = () => {
   const d = new Date();
@@ -68,7 +140,8 @@ export const incrementDailyWordCount = (amount = 1) => {
   const today = toDateStr();
   const current = getDailyWordProgress();
   const updated = { date: today, count: (current.count || 0) + amount };
-  try { localStorage.setItem(DAILY_WORDS_KEY, JSON.stringify(updated)); } catch {}
+  try { localStorage.setItem(DAILY_WORDS_KEY, JSON.stringify(updated)); } catch { }
+  recordStudyActivity(amount);
   return updated;
 };
 

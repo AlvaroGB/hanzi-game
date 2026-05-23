@@ -82,6 +82,47 @@ const buildWeakWordsSession = (allVocab, srsMap, drillData) => {
   return { batches: [batch] };
 };
 
+// ── DrillShortcutButton: a single quick-access drill button ─────────────────
+function DrillShortcutButton({ emoji, label, onClick, disabled }) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      style={{
+        padding: 'clamp(8px, 1vw, 12px) clamp(10px, 1.4vw, 16px)',
+        borderRadius: 10,
+        border: '1px solid rgba(200,160,80,0.25)',
+        background: 'rgba(200,160,80,0.06)',
+        color: disabled ? 'rgba(200,160,80,0.35)' : 'rgba(245,220,160,0.88)',
+        fontFamily: "'Cinzel', serif",
+        fontSize: 'clamp(11px, 1vw, 13px)',
+        letterSpacing: '0.05em',
+        cursor: disabled ? 'default' : 'pointer',
+        outline: 'none',
+        transition: 'background 0.18s, border-color 0.18s, color 0.18s',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 5,
+        opacity: disabled ? 0.5 : 1,
+      }}
+      onPointerEnter={e => {
+        if (!disabled) {
+          e.currentTarget.style.background = 'rgba(200,160,80,0.14)';
+          e.currentTarget.style.borderColor = 'rgba(200,160,80,0.5)';
+        }
+      }}
+      onPointerLeave={e => {
+        e.currentTarget.style.background = 'rgba(200,160,80,0.06)';
+        e.currentTarget.style.borderColor = 'rgba(200,160,80,0.25)';
+      }}
+    >
+      <span style={{ fontSize: '0.9em' }}>{emoji}</span>
+      <span>{label}</span>
+    </button>
+  );
+}
+
 export default function MainMenu({
   srsMap, hskLevels,
   user, isGuest,
@@ -341,6 +382,122 @@ export default function MainMenu({
     studyCardStartRef.current = Date.now();
     setGameState('study');
     return true;
+  };
+
+  // ── Quick Drill: launch a specific drill type directly, no batch selector ──
+  // Cap = 10 cards for listening/writing, 8 for charDisc/context.
+  // Does NOT count toward daily goal (setStudyIsFreePractice=true, setStudySessionPlan=false).
+  const launchQuickDrill = (drillType) => {
+    if (studiedWords < 10) { setShowDiscovery(true); return; }
+
+    const CAPS = { listening: 10, writing: 10, charDisc: 8, context: 8 };
+    const cap = CAPS[drillType] || 10;
+
+    const drillData = {
+      nounMW: NOUN_MW, mwDefs: MW_DEFS, antonymMap: ANTONYM_MAP, synonymMap: SYNONYM_MAP,
+      vocabById: VOCAB_BY_ID, exampleSentences: EXAMPLE_SENTENCES, wordBreakdown: WORD_BREAKDOWN,
+      phoneticsUnlocked: true,
+      tonePairs: getTonePairs(VOCAB_BY_ID),
+      soundConfusionPairs: getSoundConfusionPairs(VOCAB_BY_ID),
+      radicalDefs: RADICAL_DEFS,
+      getRadicalsForChar,
+      confusableMap: CONFUSABLE_MAP,
+    };
+
+    // Use buildBonusBatch via selectFocusedSession for the specific drill type.
+    // skill='reading' with type=drillType in buildBonusBatch handles charDisc & context.
+    // skill=drillType handles listening & writing (they use corePool paths).
+    const skillForSession = (drillType === 'listening' || drillType === 'writing') ? drillType : 'reading';
+    const result = selectFocusedSession(skillForSession, ALL_VOCAB, srsMap, cap, drillData);
+
+    let batches = result.batches || [];
+    // Filter to only the matching drill type batches
+    const drillTypeModeMap = {
+      listening: 'listening',
+      writing: 'writing',
+      charDisc: 'charDisc',
+      context: 'context',
+    };
+    const targetMode = drillTypeModeMap[drillType];
+    batches = batches.filter(b => b.mode === targetMode);
+
+    if (!batches || batches.length === 0 || batches.every(b => b.cards.length === 0)) {
+      return; // No cards available for this drill type
+    }
+
+    const allCards = [];
+    const boundaries = [];
+    let idx = 0;
+    for (const b of batches) {
+      if (b.cards.length === 0) continue;
+      boundaries.push({ startIdx: idx, mode: b.mode, skill: b.skill, count: b.cards.length });
+      allCards.push(...b.cards);
+      idx += b.cards.length;
+    }
+    if (allCards.length === 0) return;
+
+    setStudySmartMix(false);
+    setStudyBatches(boundaries);
+    setStudyBatchIndex(0);
+    setStudyMode(boundaries[0].mode);
+    setStudyCards(allCards);
+    setStudyIndex(0);
+    setStudyFlipped(false);
+    setStudyTransitioning(false);
+    setStudyResults([]);
+    setStudyFamilyExpanded(false); setStudyConfusExpanded(false);
+    setStudyUnlockAnim(null);
+    setStudyDrillIntro(null);
+    setStudySessionPlan(false);
+    setStudyIsFreePractice(true);
+    studyAutoPlayRef.current = -1;
+    studyCardStartRef.current = Date.now();
+    setGameState('study');
+  };
+
+  // ── Quick Revise: 5 most overdue words, no scoring, just revise & continue ──
+  const launchQuickRevise = () => {
+    if (studiedWords < 1) return;
+
+    const now = Date.now();
+    // Get 5 most overdue cards across all skills (lowest interval = most overdue)
+    const overdue = ALL_VOCAB
+      .filter(v => { const e = srsMap[v.id]; return e && e.lastSeen > 0; })
+      .map(v => {
+        const entry = srsMap[v.id];
+        // Find the skill card with the earliest next review
+        const earliestNext = Math.min(
+          ...ALL_SKILLS.map(s => entry[s]?.nextReview || 0).filter(Boolean)
+        );
+        const overdueDays = earliestNext > 0 ? (earliestNext - now) / 86400000 : 999;
+        return { v, overdueDays };
+      })
+      .filter(x => x.overdueDays <= 0)
+      .sort((a, b) => a.overdueDays - b.overdueDays)
+      .slice(0, 5)
+      .map(x => ({ ...x.v }));
+
+    if (overdue.length === 0) return;
+
+    // Build a simple mixed review session (no SRS update = no scoring)
+    const boundary = { startIdx: 0, mode: 'quickRevise', skill: 'mixed', count: overdue.length };
+    setStudySmartMix(false);
+    setStudyBatches([boundary]);
+    setStudyBatchIndex(0);
+    setStudyMode('quickRevise');
+    setStudyCards(overdue);
+    setStudyIndex(0);
+    setStudyFlipped(false);
+    setStudyTransitioning(false);
+    setStudyResults([]);
+    setStudyFamilyExpanded(false); setStudyConfusExpanded(false);
+    setStudyUnlockAnim(null);
+    setStudyDrillIntro(null);
+    setStudySessionPlan(false);
+    setStudyIsFreePractice(true);
+    studyAutoPlayRef.current = -1;
+    studyCardStartRef.current = Date.now();
+    setGameState('study');
   };
 
   // ── Helper: inject grammar card into Smart Mix batches ──
@@ -645,7 +802,44 @@ export default function MainMenu({
           weakWordCount={weakWordCount}
           strugglingWordCount={strugglingWordCount}
           onWeakWords={menuAction(() => launchWeakWords())}
+          onQuickRevise={menuAction(() => launchQuickRevise())}
         />
+
+        {/* ── Quick Drill shortcuts — 4 drill-type buttons ── */}
+        <div style={{
+          width: '100%',
+          maxWidth: 380,
+          padding: '0 clamp(16px, 4vw, 24px)',
+          marginTop: 'clamp(10px, 1.5vw, 18px)',
+          display: 'grid',
+          gridTemplateColumns: '1fr 1fr',
+          gap: 'clamp(6px, 1vw, 10px)',
+        }}>
+          <DrillShortcutButton
+            emoji="🔊"
+            label="Listening"
+            onClick={() => launchQuickDrill('listening')}
+            disabled={studiedWords < 10}
+          />
+          <DrillShortcutButton
+            emoji="✍️"
+            label="Writing"
+            onClick={() => launchQuickDrill('writing')}
+            disabled={studiedWords < 10}
+          />
+          <DrillShortcutButton
+            emoji="🎯"
+            label="Char Disc"
+            onClick={() => launchQuickDrill('charDisc')}
+            disabled={studiedWords < 10}
+          />
+          <DrillShortcutButton
+            emoji="📖"
+            label="Context"
+            onClick={() => launchQuickDrill('context')}
+            disabled={studiedWords < 10}
+          />
+        </div>
 
         {/* ── JoinClass modal (legacy — shown when showJoinClass) ── */}
         {showJoinClass && (
