@@ -6339,11 +6339,39 @@ export default function HanziSamurai() {
         </div>
       );
     } else if (studyMode === 'reading') {
+      // Reading drill: show word in sentence context for comprehension building.
+      // Pick a level-appropriate sentence using filterSentencesByLevel.
+      const studiedCount = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
+      const userLevel = studiedCount < 150 ? 1 : studiedCount < 400 ? 2 : 3;
+      const wordSentences = EXAMPLE_SENTENCES ? (EXAMPLE_SENTENCES[currentVocab.id] || []) : [];
+      const studiedVocabSet = new Set(Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0));
+      const filteredSents = filterSentencesByLevel(wordSentences, userLevel, 1, studiedVocabSet);
+      const readingSentence = filteredSents.length > 0 ? filteredSents[0] : null;
+      // Check last rating for this card to show green/red feedback on back
+      const lastResult = studyResults.find(r => r.vocabId === currentVocab.id);
+      const wasCorrect = lastResult ? (lastResult.correct ?? lastResult.rating >= 3) : null;
+      // Highlight blank in sentence for front (amber underline style)
+      const blankedZh = readingSentence ? readingSentence.zh.replace(currentVocab.hanzi, '___') : '';
+      const blankedSegments = readingSentence ? highlightWordInSentence(blankedZh, '___') : [];
       frontContent = (
         <div className="text-center px-6 relative w-full h-full flex flex-col items-center justify-center">
           {frontBadges}
           <p className="text-xs md:text-sm lg:text-base mb-3 uppercase tracking-widest" style={{ color: enrichment.hskColor, fontFamily: "'Cinzel', serif", opacity: 0.7 }}>What does this mean?</p>
-          <p className={`${hanziSizeClass} font-bold`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
+          <p className={`${hanziSizeClass} font-bold mb-4`} style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>{currentVocab.hanzi}</p>
+          {readingSentence && (
+            <div className="px-4 md:px-6 lg:px-8 max-w-full">
+              <p className="text-xl md:text-2xl lg:text-3xl xl:text-4xl leading-relaxed" style={{ fontFamily: "'Noto Serif SC', serif", color: '#d4c4a0' }}>
+                {blankedSegments.map((seg, i) =>
+                  seg.highlighted
+                    ? <span key={i} className="text-amber-400 underline decoration-amber-400/50 underline-offset-2">{seg.text}</span>
+                    : <span key={i}>{seg.text}</span>
+                )}
+              </p>
+              {readingSentence.en && (
+                <p className="text-[13px] md:text-sm lg:text-base text-stone-300 leading-relaxed mt-2">{readingSentence.en}</p>
+              )}
+            </div>
+          )}
         </div>
       );
       backContent = (
@@ -6355,7 +6383,24 @@ export default function HanziSamurai() {
             <button onClick={(e) => { e.stopPropagation(); speakChinese(currentVocab.hanzi, currentVocab.id); }} className="w-9 h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center shrink-0 hover:opacity-100 opacity-50 transition-all" style={{ background: 'rgba(200,160,80,0.08)', border: '1px solid rgba(200,160,80,0.15)', color: '#c8a050' }}><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 md:w-6 md:h-6"><path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" /><path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.061Z" /></svg></button>
           </div>
           <p className="text-base md:text-xl lg:text-2xl xl:text-3xl font-medium" style={{ color: '#5eead4' }}>{currentVocab.pinyin}</p>
-          <p className="text-lg md:text-xl lg:text-2xl xl:text-3xl mb-1" style={{ color: 'rgba(240,230,211,0.6)' }}>{getTranslation(currentVocab, uiLanguage)}{currentVocab.register && currentVocab.register !== 'informal' && <span className={`ml-1.5 text-[10px] md:text-xs px-1.5 py-0.5 rounded ${currentVocab.register === 'literary' ? 'bg-violet-900/60 text-violet-300' : 'bg-sky-900/60 text-sky-300'}`}>{currentVocab.register}</span>}</p>
+          <p className="text-lg md:text-xl lg:text-2xl xl:text-3xl mb-3" style={{ color: 'rgba(240,230,211,0.6)' }}>{getTranslation(currentVocab, uiLanguage)}{currentVocab.register && currentVocab.register !== 'informal' && <span className={`ml-1.5 text-[10px] md:text-xs px-1.5 py-0.5 rounded ${currentVocab.register === 'literary' ? 'bg-violet-900/60 text-violet-300' : 'bg-sky-900/60 text-sky-300'}`}>{currentVocab.register}</span>}</p>
+          {/* Sentence with highlighted word — green if last correct, red if wrong, amber as default */}
+          {readingSentence && (
+            <div className="w-full px-4 md:px-5 lg:px-6 mb-3">
+              <div className={`rounded-xl px-4 md:px-5 py-3 border ${wasCorrect === true ? 'bg-green-900/25 border-green-600/40' : wasCorrect === false ? 'bg-red-900/25 border-red-600/40' : 'bg-stone-800/30 border-stone-700/30'}`}>
+                <p className="text-base md:text-lg lg:text-xl xl:text-2xl leading-relaxed" style={{ fontFamily: "'Noto Serif SC', serif", color: wasCorrect === true ? '#86efac' : wasCorrect === false ? '#fca5a5' : '#d4c4a0' }}>
+                  {highlightWordInSentence(readingSentence.zh, currentVocab.hanzi).map((seg, i) =>
+                    seg.highlighted
+                      ? <span key={i} className={`font-bold ${wasCorrect === true ? 'text-green-300' : wasCorrect === false ? 'text-red-300' : 'text-amber-300'}`}>{seg.text}</span>
+                      : <span key={i}>{seg.text}</span>
+                  )}
+                </p>
+                {readingSentence.en && (
+                  <p className="text-[12px] md:text-sm text-stone-300 leading-relaxed mt-1">{readingSentence.en}</p>
+                )}
+              </div>
+            </div>
+          )}
           {backEnrichment}
         </div>
       );
