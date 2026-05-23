@@ -99,7 +99,6 @@ const loadSfxBuffers = async () => {
     _sfxBuffers.set(name, audioBuf);
   }));
   const ok = results.filter(r => r.status === 'fulfilled').length;
-  if (ok < entries.length) console.warn(`SFX: loaded ${ok}/${entries.length} buffers`);
 };
 
 const playSound = (t) => {
@@ -528,8 +527,9 @@ class MusicEngine {
     );
     const loaded = Object.keys(this._mp3Buffers).length;
     const total = Object.keys(MUSIC_TRACKS).length;
-    if (loaded === 0) console.warn('[MusicEngine] No music tracks loaded — check asset imports');
-    else if (loaded === total) console.debug(`[MusicEngine] All ${total} tracks loaded`);
+    if (loaded === 0) {
+      // Silent — MusicEngine handles its own startup gracefully
+    }
     // Buffers are now ready — start music if we were waiting
     this._tryStartPending();
   }
@@ -809,7 +809,6 @@ const matchesVoiceInput = (alternatives, targetHanzi) => {
 const initSpeechRecognition = () => {
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRecognition) {
-    console.debug('Speech Recognition not supported in this browser');
     return null;
   }
 
@@ -1576,7 +1575,6 @@ export default function HanziSamurai() {
           onClick={() => {
             signInWithGoogle().then((result) => {
               // Popup flow returns UserCredential; redirect flow returns undefined (handled on reload)
-              if (result?.user) console.debug('Popup sign-in OK:', result.user.displayName);
             }).catch(e => {
               console.error('Sign-in failed:', e.code, e.message);
               if (e.code === 'auth/unauthorized-domain') {
