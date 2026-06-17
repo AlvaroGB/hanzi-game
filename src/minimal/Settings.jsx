@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { loadGame, saveGame, clearSave, defaultStats } from '../utils/saveLoad.js';
 import { DAILY_WORD_GOAL_DEFAULT } from '../utils/streak.js';
 import { useViewport } from './useViewport.js';
+import { SESSION_LENGTHS, getSessionLength, setSessionLength } from './data.js';
 import vocabAll from '../hsk-vocabulary.json';
 
 // Real per-level word counts within the app's HSK 1–3 scope, derived from the
@@ -40,8 +41,15 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
   const save = loadGame() || { srsMap: {}, stats: defaultStats(), hskLevels: [1] };
   const [hsk, setHsk] = useState(new Set(save.hskLevels || [1]));
   const [goal, setGoal] = useState(readGoal());
+  const [sessionLen, setSessionLen] = useState(getSessionLength());
   const [clearConfirm, setClearConfirm] = useState(false);
   const { isDesktop } = useViewport();
+
+  const setSessionAndSave = (n) => {
+    setSessionLen(n);
+    setSessionLength(n);
+    onChanged?.();
+  };
 
   const toggle = (level) => {
     const next = new Set(hsk);
@@ -222,6 +230,35 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
             <span className="mn-caption">5</span>
             <span className="mn-caption">100</span>
+          </div>
+        </div>
+
+        <div className="mn-section-head" style={{ padding: '24px 4px 0' }}>Session length</div>
+        <div className="mn-card" style={{ padding: 16 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div>
+              <div style={{ fontSize: 15, fontWeight: 500 }}>Cards per session</div>
+              <div className="mn-caption" style={{ marginTop: 2 }}>Smart Mix &amp; drills</div>
+            </div>
+            <div style={{ display: 'flex', gap: 6 }}>
+              {SESSION_LENGTHS.map(n => {
+                const on = sessionLen === n;
+                return (
+                  <button
+                    key={n}
+                    onClick={() => setSessionAndSave(n)}
+                    className="mn-pill mn-mono"
+                    aria-pressed={on}
+                    style={{
+                      minWidth: 40, justifyContent: 'center',
+                      ...(on ? { background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)', color: 'var(--mn-tint)' } : {}),
+                    }}
+                  >
+                    {n}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 

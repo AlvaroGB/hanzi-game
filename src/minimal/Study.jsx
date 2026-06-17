@@ -6,7 +6,7 @@ import { rateWord } from './data.js';
 import { speak } from './audio.js';
 import { SKILLS } from './data.js';
 import { makeMultiTonePair } from './pinyinTone.js';
-import { weakIds } from './data.js';
+import { weakIds, getSessionLength } from './data.js';
 import WritingCard from './WritingCard.jsx';
 import ProductionCard from './ProductionCard.jsx';
 
@@ -447,7 +447,7 @@ function Results({ stats, onExit }) {
 
 export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnly = false, wordId = null }) {
   const pool = useMemo(
-    () => pickPool(snapshot.hsk, snapshot.srsMap, 12, focusSkill, weakOnly, wordId),
+    () => pickPool(snapshot.hsk, snapshot.srsMap, getSessionLength(), focusSkill, weakOnly, wordId),
     [snapshot.hsk, snapshot.srsMap, focusSkill, weakOnly, wordId]
   );
   const [idx, setIdx] = useState(0);

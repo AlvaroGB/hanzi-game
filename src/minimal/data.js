@@ -17,6 +17,22 @@ export function getDailyGoal() {
   } catch { return DAILY_WORD_GOAL_DEFAULT; }
 }
 
+// Cards per Smart Mix / drill session. Discrete presets; default 12.
+const SESSION_KEY = 'hanzi_session_length';
+export const SESSION_LENGTHS = [8, 12, 20];
+export const SESSION_LENGTH_DEFAULT = 12;
+
+export function getSessionLength() {
+  try {
+    const v = parseInt(localStorage.getItem(SESSION_KEY) || '', 10);
+    return SESSION_LENGTHS.includes(v) ? v : SESSION_LENGTH_DEFAULT;
+  } catch { return SESSION_LENGTH_DEFAULT; }
+}
+
+export function setSessionLength(n) {
+  try { localStorage.setItem(SESSION_KEY, String(n)); } catch {}
+}
+
 // Quality grade for SM-2: Again=1 (lapse), Hard=2 (barely), Good=4 (correct), Easy=5 (effortless)
 export const RATING_QUALITY = { again: 1, hard: 2, good: 4, easy: 5 };
 
