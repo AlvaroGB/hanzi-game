@@ -100,7 +100,10 @@ function Reader({ story, onClose, isDesktop }) {
   // (kept flat for now; speaker label shows on each line)
 
   return (
-    <div className="mn-enter">
+    // Cap the reading column on desktop — full-width lines (~1080px) are a poor
+    // measure for prose; ~680px keeps a comfortable line length, matching the
+    // Study card's capped width.
+    <div className="mn-enter" style={isDesktop ? { maxWidth: 680, margin: '0 auto' } : undefined}>
       <div style={{ padding: isDesktop ? '4px 0 12px' : '12px 20px 4px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
         <div>
           <button onClick={onClose} className="mn-pill" style={{ marginBottom: 8 }}>‹ All tales</button>
@@ -157,9 +160,16 @@ function Reader({ story, onClose, isDesktop }) {
                   </div>
                 )}
                 {revealEn[i] ? (
-                  <div className="mn-body" style={{ color: 'var(--mn-text-2)', marginTop: 6 }}>
+                  // Tappable so a learner can re-hide it and self-test the line again.
+                  <button
+                    onClick={() => toggleEn(i)}
+                    className="mn-body"
+                    title="Tap to hide"
+                    style={{ color: 'var(--mn-text-2)', marginTop: 6, background: 'transparent',
+                             textAlign: 'left', display: 'block', width: '100%', cursor: 'pointer' }}
+                  >
                     {s.en}
-                  </div>
+                  </button>
                 ) : (
                   <button
                     onClick={() => toggleEn(i)}
