@@ -1,0 +1,189 @@
+import { useMemo } from 'react';
+import { SKILLS, dueCount } from './data.js';
+
+function ProgressRing({ value, size = 132, stroke = 10, label, sub }) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const v = Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
+  const off = c * (1 - v);
+  return (
+    <div style={{ position: 'relative', width: size, height: size }}>
+      <svg className="mn-ring" width={size} height={size}>
+        <circle className="mn-ring-track" cx={size/2} cy={size/2} r={r} fill="none" strokeWidth={stroke} />
+        <circle className="mn-ring-fill"  cx={size/2} cy={size/2} r={r} fill="none" strokeWidth={stroke}
+                strokeLinecap="round"
+                strokeDasharray={c}
+                strokeDashoffset={off} />
+      </svg>
+      <div style={{
+        position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column',
+        alignItems: 'center', justifyContent: 'center', textAlign: 'center'
+      }}>
+        <div style={{ fontSize: 30, fontWeight: 700, letterSpacing: '-0.02em' }}>{label}</div>
+        {sub && <div className="mn-caption" style={{ marginTop: 2 }}>{sub}</div>}
+      </div>
+    </div>
+  );
+}
+
+function SkillRow({ skill, studied, mastered }) {
+  const pct = studied ? mastered / studied : 0;
+  return (
+    <div className="mn-row" style={{ alignItems: 'center' }}>
+      <div className="mn-hanzi" style={{ width: 32, height: 32, borderRadius: 8,
+        background: `color-mix(in oklab, ${skill.color} 18%, transparent)`,
+        color: skill.color,
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        fontWeight: 500, fontSize: 17 }}>
+        {skill.glyph}
+      </div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+          <span style={{ fontSize: 15, fontWeight: 500 }}>{skill.label}</span>
+          <span className="mn-mono" style={{ fontSize: 13, color: 'var(--mn-text-2)' }}>
+            {mastered}<span style={{ color: 'var(--mn-text-3)' }}> / {studied || '–'}</span>
+          </span>
+        </div>
+        <div className="mn-skillbar">
+          <span style={{ width: `${pct * 100}%`, background: skill.color }} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function Home({ snapshot, onStudy, onOpenLibrary }) {
+  const { streak, studiedCount, skillMastery, overallMastery, srsMap } = snapshot;
+  const daily = {
+    current: snapshot.daily?.current ?? 0,
+    goal: snapshot.daily?.goal ?? 20,
+    percentage: snapshot.daily?.percentage ?? 0,
+    remaining: snapshot.daily?.remaining ?? (snapshot.daily?.goal ?? 20) - (snapshot.daily?.current ?? 0),
+  };
+  const due = useMemo(() => dueCount(srsMap), [srsMap]);
+
+  const greeting = useMemo(() => {
+    const h = new Date().getHours();
+    if (h < 5) return 'Late night';
+    if (h < 12) return 'Good morning';
+    if (h < 18) return 'Good afternoon';
+    return 'Good evening';
+  }, []);
+
+  return (
+    <div className="mn-enter">
+      {/* Header */}
+      <div style={{ padding: '12px 20px 4px' }}>
+        <div className="mn-caption" style={{ fontSize: 13 }}>{greeting}</div>
+        <div className="mn-display" style={{ marginTop: 2 }}>Today</div>
+      </div>
+
+      {/* Hero card — today's progress */}
+      <div className="mn-section" style={{ marginTop: 16 }}>
+        <div className="mn-card-lg" style={{ padding: 20 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
+            <ProgressRing
+              value={daily.percentage / 100}
+              label={`${daily.current}`}
+              sub={`of ${daily.goal}`}
+            />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div className="mn-eyebrow">Daily goal</div>
+              <div className="mn-title-2" style={{ marginTop: 2 }}>
+                {daily.remaining > 0 ? `${daily.remaining} to go` : 'Goal reached'}
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12, marginTop: 14 }}>
+                <Stat label="Streak" value={streak.count} />
+                <Stat label="Due" value={due} />
+                <Stat label="Studied" value={studiedCount} />
+              </div>
+            </div>
+          </div>
+          <button className="mn-cta" onClick={onStudy} style={{ marginTop: 18 }}>
+            {due > 0 ? `Review ${due} due` : daily.remaining > 0 ? 'Continue studying' : 'Free practice'}
+          </button>
+        </div>
+      </div>
+
+      {/* Skills */}
+      <div className="mn-section">
+        <div className="mn-section-head">Skills</div>
+        <div className="mn-list">
+          {SKILLS.map(s => (
+            <SkillRow
+              key={s.key}
+              skill={s}
+              studied={skillMastery[s.key].studied}
+              mastered={skillMastery[s.key].mastered}
+            />
+          ))}
+        </div>
+      </div>
+
+      {/* Quick actions */}
+      <div className="mn-section">
+        <div className="mn-section-head">Practice</div>
+        <div className="mn-list">
+          <button className="mn-row mn-row-tap" style={{ width: '100%' }} onClick={onStudy}>
+            <IconCircle color="var(--mn-tint)" symbol="◐" />
+            <div style={{ flex: 1, textAlign: 'left' }}>
+              <div style={{ fontSize: 16, fontWeight: 500 }}>Smart Mix</div>
+              <div className="mn-caption" style={{ marginTop: 2 }}>Adaptive blend of all six skills</div>
+            </div>
+            <Chevron />
+          </button>
+          <button className="mn-row mn-row-tap" style={{ width: '100%' }} onClick={onOpenLibrary}>
+            <IconCircle color="var(--mn-skill-recall)" symbol="字" />
+            <div style={{ flex: 1, textAlign: 'left' }}>
+              <div style={{ fontSize: 16, fontWeight: 500 }}>Library</div>
+              <div className="mn-caption" style={{ marginTop: 2 }}>Browse and search every word</div>
+            </div>
+            <Chevron />
+          </button>
+        </div>
+      </div>
+
+      {/* Mastery summary footer */}
+      <div className="mn-section" style={{ marginBottom: 20 }}>
+        <div className="mn-card" style={{ padding: 16 }}>
+          <div className="mn-caption">Overall mastery</div>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 4 }}>
+            <span className="mn-title-1 mn-mono">{Math.round(overallMastery * 100)}</span>
+            <span className="mn-caption">%</span>
+          </div>
+          <div className="mn-skillbar" style={{ marginTop: 10 }}>
+            <span style={{ width: `${overallMastery * 100}%`, background: 'var(--mn-tint)' }} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Stat({ label, value }) {
+  return (
+    <div style={{ minWidth: 0 }}>
+      <span className="mn-mono" style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.02em' }}>{value}</span>
+      <div className="mn-caption" style={{ fontSize: 11, marginTop: 1 }}>{label}</div>
+    </div>
+  );
+}
+
+function IconCircle({ color, symbol }) {
+  return (
+    <div style={{
+      width: 32, height: 32, borderRadius: 999,
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      background: `color-mix(in oklab, ${color} 16%, transparent)`,
+      color, fontSize: 16, fontWeight: 500,
+    }}>{symbol}</div>
+  );
+}
+
+function Chevron() {
+  return (
+    <svg width="8" height="14" viewBox="0 0 8 14" fill="none" style={{ color: 'var(--mn-text-3)' }}>
+      <path d="M1 1l6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}

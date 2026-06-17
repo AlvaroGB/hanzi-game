@@ -1,0 +1,218 @@
+import { useMemo, useState } from 'react';
+import vocab from '../hsk-vocabulary.json';
+import sentences from '../example-sentences.json';
+import { SKILLS } from './data.js';
+
+const HSK_FILTERS = [
+  { key: 'all', label: 'All' },
+  { key: 1, label: 'HSK 1' },
+  { key: 2, label: 'HSK 2' },
+  { key: 3, label: 'HSK 3' },
+];
+
+function matches(word, q) {
+  if (!q) return true;
+  const n = q.toLowerCase();
+  return (
+    word.hanzi.includes(q) ||
+    word.pinyin.toLowerCase().includes(n) ||
+    word.english.toLowerCase().includes(n)
+  );
+}
+
+function masteryFor(card) {
+  if (!card) return 0;
+  let sum = 0, n = 0;
+  for (const s of SKILLS) {
+    const sk = card[s.key];
+    if (sk) { sum += Math.min(1, (sk.repetitions || 0) / 7); n += 1; }
+  }
+  return n ? sum / n : 0;
+}
+
+export default function Library({ snapshot, onClose }) {
+  const [q, setQ] = useState('');
+  const [hsk, setHsk] = useState('all');
+  const [selected, setSelected] = useState(null);
+
+  const filtered = useMemo(() => {
+    return vocab.filter(w => {
+      if (hsk !== 'all' && w.hsk !== hsk) return false;
+      return matches(w, q);
+    }).slice(0, 400); // cap for perf
+  }, [q, hsk]);
+
+  return (
+    <div className="mn-enter">
+      <div style={{ padding: '12px 20px 4px' }}>
+        <div className="mn-display">Library</div>
+        <div className="mn-caption" style={{ marginTop: 4 }}>
+          {vocab.length.toLocaleString()} words across HSK 1–3
+        </div>
+      </div>
+
+      {/* Search */}
+      <div style={{ padding: '12px 20px 0' }}>
+        <div className="mn-search">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style={{ color: 'var(--mn-text-3)' }}>
+            <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.4" />
+            <path d="M9.5 9.5L13 13" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+          </svg>
+          <input
+            value={q}
+            onChange={e => setQ(e.target.value)}
+            placeholder="Hanzi, pinyin, or English"
+            style={{ flex: 1, height: 36 }}
+          />
+          {q && (
+            <button onClick={() => setQ('')} style={{ color: 'var(--mn-text-3)', fontSize: 14 }}>✕</button>
+          )}
+        </div>
+      </div>
+
+      {/* HSK filter */}
+      <div style={{ display: 'flex', gap: 8, overflowX: 'auto', padding: '12px 20px 4px' }} className="scrollbar-hide">
+        {HSK_FILTERS.map(f => (
+          <button
+            key={f.key}
+            onClick={() => setHsk(f.key)}
+            className="mn-pill"
+            style={hsk === f.key ? {
+              background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)',
+              color: 'var(--mn-tint)',
+            } : {}}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Results count */}
+      <div className="mn-section" style={{ marginTop: 12 }}>
+        <div className="mn-section-head">
+          {filtered.length} {filtered.length === 1 ? 'word' : 'words'}
+        </div>
+        <div className="mn-list">
+          {filtered.map(w => {
+            const card = snapshot.srsMap[w.id];
+            const m = masteryFor(card);
+            return (
+              <button
+                key={w.id}
+                className="mn-row mn-row-tap"
+                style={{ width: '100%', textAlign: 'left' }}
+                onClick={() => setSelected(w)}
+              >
+                <div className="mn-hanzi" style={{ fontSize: 28, minWidth: 56, lineHeight: 1 }}>{w.hanzi}</div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+                    <span className="mn-mono" style={{ fontSize: 13, color: 'var(--mn-text-2)' }}>{w.pinyin}</span>
+                    <span className="mn-caption" style={{ fontSize: 11 }}>HSK {w.hsk}</span>
+                  </div>
+                  <div style={{ fontSize: 14, color: 'var(--mn-text)', marginTop: 2,
+                                overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {w.english}
+                  </div>
+                </div>
+                {/* Mastery dot */}
+                <MasteryDot value={m} />
+              </button>
+            );
+          })}
+          {filtered.length === 0 && (
+            <div style={{ padding: 24, textAlign: 'center', color: 'var(--mn-text-2)' }}>
+              No matches
+            </div>
+          )}
+        </div>
+      </div>
+
+      {selected && <WordSheet word={selected} onClose={() => setSelected(null)} />}
+    </div>
+  );
+}
+
+function MasteryDot({ value }) {
+  const color = value < 0.05 ? 'var(--mn-text-3)'
+              : value < 0.3  ? 'var(--mn-warn)'
+              : value < 0.7  ? 'var(--mn-tint)'
+              :                'var(--mn-success)';
+  return (
+    <div style={{
+      width: 18, height: 18, borderRadius: 999,
+      border: `2px solid ${color}`,
+      background: `conic-gradient(${color} ${value * 360}deg, transparent 0)`,
+      opacity: value === 0 ? 0.25 : 1,
+    }} />
+  );
+}
+
+function WordSheet({ word, onClose }) {
+  const samples = sentences[word.id] || sentences[word.hanzi] || [];
+  return (
+    <div
+      onClick={onClose}
+      style={{
+        position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.32)',
+        backdropFilter: 'blur(2px)',
+        display: 'flex', alignItems: 'flex-end', zIndex: 20,
+        animation: 'mn-fade-up 200ms ease-out',
+      }}
+    >
+      <div
+        onClick={e => e.stopPropagation()}
+        className="mn-card-lg"
+        style={{
+          background: 'var(--mn-surface)',
+          width: '100%',
+          maxWidth: 640,
+          margin: '0 auto',
+          borderTopLeftRadius: 28,
+          borderTopRightRadius: 28,
+          borderBottomLeftRadius: 0,
+          borderBottomRightRadius: 0,
+          padding: '12px 20px 32px',
+          maxHeight: '88vh',
+          overflowY: 'auto',
+          animation: 'mn-fade-up 280ms cubic-bezier(.2,.7,.2,1)',
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
+          <div style={{ width: 36, height: 5, borderRadius: 3,
+            background: 'color-mix(in oklab, var(--mn-text) 16%, transparent)' }} />
+        </div>
+
+        <div style={{ textAlign: 'center', padding: '8px 0 16px' }}>
+          <div className="mn-hanzi" style={{ fontSize: 80, lineHeight: 1, fontWeight: 300 }}>{word.hanzi}</div>
+          <div className="mn-mono" style={{ fontSize: 18, color: 'var(--mn-text-2)', marginTop: 8 }}>
+            {word.pinyin}
+          </div>
+          <div className="mn-title-3" style={{ marginTop: 4 }}>{word.english}</div>
+        </div>
+
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap', marginBottom: 18 }}>
+          <span className="mn-pill">HSK {word.hsk}</span>
+          {word.type && <span className="mn-pill">{word.type}</span>}
+          {word.topics?.slice(0, 2).map(t => (
+            <span key={t} className="mn-pill">{t}</span>
+          ))}
+        </div>
+
+        {samples.length > 0 && (
+          <>
+            <div className="mn-section-head" style={{ padding: '0 4px' }}>Examples</div>
+            <div className="mn-list">
+              {samples.slice(0, 5).map((s, i) => (
+                <div key={i} className="mn-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
+                  <div className="mn-hanzi" style={{ fontSize: 17 }}>{s.zh}</div>
+                  <div className="mn-mono mn-caption">{s.py}</div>
+                  <div className="mn-body" style={{ color: 'var(--mn-text-2)' }}>{s.en}</div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

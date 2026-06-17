@@ -1,0 +1,288 @@
+/* Hanzi Samurai — Minimal (Apple-style) design tokens
+ * Goal: clean, calm, Apple-system aesthetic.  Used only when MinimalApp mounts.
+ */
+
+.mn-root {
+  /* Typography — Apple system stack */
+  --mn-font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+    "Inter", "Helvetica Neue", Arial, sans-serif;
+  --mn-font-hanzi: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC",
+    "Microsoft YaHei", system-ui, sans-serif;
+  --mn-font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Light palette (iOS Settings inspired) */
+  --mn-bg: #f2f2f7;            /* systemGray6 */
+  --mn-surface: #ffffff;
+  --mn-surface-2: #fbfbfd;
+  --mn-divider: rgba(60, 60, 67, 0.12);
+  --mn-text: #1c1c1e;
+  --mn-text-2: rgba(60, 60, 67, 0.72);
+  --mn-text-3: rgba(60, 60, 67, 0.50);
+  --mn-tint: #0a84ff;          /* systemBlue */
+  --mn-success: #34c759;
+  --mn-warn: #ff9500;
+  --mn-danger: #ff3b30;
+
+  /* Skill accents — kept from the original 6-skill system, restrained */
+  --mn-skill-recall:     #ff9f0a;
+  --mn-skill-reading:    #5e5ce6;
+  --mn-skill-listening:  #32ade6;
+  --mn-skill-production: #ff375f;
+  --mn-skill-phonetics:  #bf5af2;
+  --mn-skill-writing:    #ff6482;
+
+  /* Radii */
+  --mn-r-sm: 8px;
+  --mn-r-md: 12px;
+  --mn-r-lg: 18px;
+  --mn-r-xl: 28px;
+
+  /* Shadows — soft, no glow */
+  --mn-shadow-1: 0 1px 2px rgba(0,0,0,.04), 0 1px 1px rgba(0,0,0,.03);
+  --mn-shadow-2: 0 6px 24px rgba(0,0,0,.06), 0 2px 6px rgba(0,0,0,.04);
+  --mn-shadow-3: 0 24px 48px rgba(0,0,0,.10), 0 6px 12px rgba(0,0,0,.04);
+
+  font-family: var(--mn-font-ui);
+  color: var(--mn-text);
+  background: var(--mn-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  letter-spacing: -0.01em;
+}
+
+@media (prefers-color-scheme: dark) {
+  .mn-root {
+    --mn-bg: #000000;
+    --mn-surface: #1c1c1e;
+    --mn-surface-2: #2c2c2e;
+    --mn-divider: rgba(84, 84, 88, 0.40);
+    --mn-text: #f5f5f7;
+    --mn-text-2: rgba(235, 235, 245, 0.65);
+    --mn-text-3: rgba(235, 235, 245, 0.40);
+    --mn-tint: #0a84ff;
+    --mn-shadow-1: 0 1px 2px rgba(0,0,0,.30);
+    --mn-shadow-2: 0 8px 24px rgba(0,0,0,.40);
+    --mn-shadow-3: 0 24px 48px rgba(0,0,0,.60);
+  }
+}
+
+/* Base reset within mn-root */
+.mn-root, .mn-root * { box-sizing: border-box; }
+/* Use :where() so this reset has 0,0,0 specificity — component classes win */
+:where(.mn-root button) {
+  font-family: inherit;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  letter-spacing: inherit;
+  text-align: left;
+}
+.mn-root input {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  outline: none;
+  letter-spacing: inherit;
+}
+
+/* Layout primitives */
+.mn-app {
+  position: fixed;
+  inset: 0;
+  background: var(--mn-bg);
+  display: flex;
+  flex-direction: column;
+  color: var(--mn-text);
+  font-family: var(--mn-font-ui);
+}
+.mn-scroll {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) 0
+           calc(env(safe-area-inset-bottom, 0px) + 96px);
+}
+
+/* Typography utilities */
+.mn-display { font-size: 34px; font-weight: 700; letter-spacing: -0.022em; line-height: 1.12; }
+.mn-title-1 { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.18; }
+.mn-title-2 { font-size: 22px; font-weight: 600; letter-spacing: -0.018em; line-height: 1.22; }
+.mn-title-3 { font-size: 18px; font-weight: 600; letter-spacing: -0.014em; }
+.mn-body    { font-size: 16px; font-weight: 400; line-height: 1.4; }
+.mn-callout { font-size: 15px; font-weight: 500; }
+.mn-caption { font-size: 12px; font-weight: 500; color: var(--mn-text-2); }
+.mn-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mn-text-3); }
+.mn-mono    { font-family: var(--mn-font-mono); font-variant-numeric: tabular-nums; }
+.mn-hanzi   { font-family: var(--mn-font-hanzi); font-weight: 400; }
+
+/* Card */
+.mn-card {
+  background: var(--mn-surface);
+  border-radius: var(--mn-r-lg);
+  box-shadow: var(--mn-shadow-1);
+}
+.mn-card-lg {
+  background: var(--mn-surface);
+  border-radius: var(--mn-r-xl);
+  box-shadow: var(--mn-shadow-2);
+}
+
+/* Section header (iOS-style grouped table) */
+.mn-section { padding: 0 20px; margin-top: 28px; }
+.mn-section:first-of-type { margin-top: 8px; }
+.mn-section-head {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--mn-text-2);
+  text-transform: none;
+  letter-spacing: 0;
+  margin: 0 4px 8px;
+}
+
+/* Grouped list (iOS Settings rows) */
+.mn-list {
+  background: var(--mn-surface);
+  border-radius: var(--mn-r-md);
+  overflow: hidden;
+  box-shadow: var(--mn-shadow-1);
+}
+.mn-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 0.5px solid var(--mn-divider);
+}
+.mn-row:last-child { border-bottom: none; }
+.mn-row-tap {
+  background: var(--mn-surface);
+  transition: background 120ms ease;
+}
+.mn-row-tap:active { background: var(--mn-surface-2); }
+
+/* Primary action button */
+.mn-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 50px;
+  border-radius: 14px;
+  background: var(--mn-tint);
+  color: #ffffff;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  box-shadow: 0 1px 2px rgba(10,132,255,.20);
+  transition: transform 120ms ease, opacity 120ms ease;
+}
+.mn-cta:active { transform: scale(0.985); opacity: 0.92; }
+.mn-cta.mn-cta-tonal {
+  background: color-mix(in oklab, var(--mn-tint) 14%, transparent);
+  color: var(--mn-tint);
+  box-shadow: none;
+}
+
+/* Pill */
+.mn-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--mn-surface-2);
+  color: var(--mn-text-2);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* Search field */
+.mn-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--mn-text) 7%, transparent);
+  color: var(--mn-text);
+}
+.mn-search input::placeholder { color: var(--mn-text-3); }
+
+/* Tab bar (iOS bottom nav) */
+.mn-tabbar {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  display: flex;
+  height: calc(64px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: color-mix(in oklab, var(--mn-surface) 80%, transparent);
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  border-top: 0.5px solid var(--mn-divider);
+  z-index: 10;
+}
+.mn-tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--mn-text-3);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  transition: color 120ms ease;
+}
+.mn-tab.is-active { color: var(--mn-tint); }
+.mn-tab-icon { font-size: 22px; line-height: 1; }
+
+/* Progress ring */
+.mn-ring { transform: rotate(-90deg); }
+.mn-ring-track { stroke: color-mix(in oklab, var(--mn-text) 8%, transparent); }
+.mn-ring-fill { stroke: var(--mn-tint); transition: stroke-dashoffset 600ms cubic-bezier(.2,.7,.2,1); }
+
+/* Skill bar */
+.mn-skillbar {
+  position: relative;
+  height: 6px;
+  width: 100%;
+  background: color-mix(in oklab, var(--mn-text) 8%, transparent);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.mn-skillbar > span {
+  position: absolute;
+  top: 0; left: 0; bottom: 0;
+  border-radius: 999px;
+  transition: width 600ms cubic-bezier(.2,.7,.2,1);
+}
+
+/* Hanzi tile in study card */
+.mn-hanzi-hero {
+  font-family: var(--mn-font-hanzi);
+  font-size: 144px;
+  font-weight: 300;
+  line-height: 1;
+  color: var(--mn-text);
+  letter-spacing: 0;
+}
+
+/* Fade up */
+@keyframes mn-fade-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.mn-enter { animation: mn-fade-up 320ms cubic-bezier(.2,.7,.2,1) both; }
+
+/* Heatmap cell */
+.mn-heat-cell { width: 12px; height: 12px; border-radius: 3px; background: color-mix(in oklab, var(--mn-text) 8%, transparent); }
+.mn-heat-1 { background: color-mix(in oklab, var(--mn-success) 25%, transparent); }
+.mn-heat-2 { background: color-mix(in oklab, var(--mn-success) 45%, transparent); }
+.mn-heat-3 { background: color-mix(in oklab, var(--mn-success) 70%, transparent); }
+.mn-heat-4 { background: var(--mn-success); }
