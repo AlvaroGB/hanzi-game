@@ -15,7 +15,23 @@ import ProductionCard from './ProductionCard.jsx';
 // `focusSkill` (optional) forces every card to that mode (skipping words
 // where the mode wouldn't render — e.g. phonetics needs a tone pair).
 // `weakOnly` (optional) restricts the pool to struggling words (isStruggling).
-function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakOnly = false) {
+// `singleWordId` (optional) builds a short multi-skill mini-drill on one word.
+function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakOnly = false, singleWordId = null) {
+  // Single-word focus: drill one word across its lightweight renderable skills
+  // (recall always, + reading if it has a sentence, + listening, + phonetics if
+  // a tone pair is possible). Heavier Writing/Production are left out to keep
+  // the mini-session snappy.
+  if (singleWordId) {
+    const w = vocab.find(v => v.id === singleWordId);
+    if (!w) return [];
+    const sample = sentences[w.id]?.[0] || sentences[w.hanzi]?.[0];
+    const modes = ['recall'];
+    if (sample) modes.push('reading');
+    modes.push('listening');
+    if (makeMultiTonePair(w.pinyin)) modes.push('phonetics');
+    return modes.map(mode => ({ word: w, mode }));
+  }
+
   const levels = new Set(hskLevels && hskLevels.length ? hskLevels : [1]);
   let all = vocab.filter(v => levels.has(v.hsk));
   if (weakOnly) {
@@ -429,10 +445,10 @@ function Results({ stats, onExit }) {
   );
 }
 
-export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnly = false }) {
+export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnly = false, wordId = null }) {
   const pool = useMemo(
-    () => pickPool(snapshot.hsk, snapshot.srsMap, 12, focusSkill, weakOnly),
-    [snapshot.hsk, snapshot.srsMap, focusSkill, weakOnly]
+    () => pickPool(snapshot.hsk, snapshot.srsMap, 12, focusSkill, weakOnly, wordId),
+    [snapshot.hsk, snapshot.srsMap, focusSkill, weakOnly, wordId]
   );
   const [idx, setIdx] = useState(0);
   const [revealed, setRevealed] = useState(false);

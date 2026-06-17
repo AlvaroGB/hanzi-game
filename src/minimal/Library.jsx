@@ -46,7 +46,7 @@ function masteryFor(card) {
   return n ? sum / n : 0;
 }
 
-export default function Library({ snapshot, isDesktop, preselect, onConsumePreselect }) {
+export default function Library({ snapshot, isDesktop, preselect, onConsumePreselect, onStudyWord }) {
   const [q, setQ] = useState('');
   const [hsk, setHsk] = useState('all');
   const [status, setStatus] = useState('all');
@@ -242,7 +242,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
         {isDesktop && detailWord && (
           <div className="mn-lib-detail">
             <div className="mn-card-lg" style={{ padding: '20px 24px 24px' }}>
-              <WordDetail word={detailWord} srsMap={snapshot.srsMap} />
+              <WordDetail word={detailWord} srsMap={snapshot.srsMap} onStudyWord={onStudyWord} />
             </div>
           </div>
         )}
@@ -250,7 +250,12 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
 
       {/* Mobile bottom sheet */}
       {!isDesktop && selected && (
-        <WordSheet word={selected} srsMap={snapshot.srsMap} onClose={() => setSelected(null)} />
+        <WordSheet
+          word={selected}
+          srsMap={snapshot.srsMap}
+          onClose={() => setSelected(null)}
+          onStudyWord={onStudyWord}
+        />
       )}
     </div>
   );
@@ -291,7 +296,7 @@ function MasteryBar({ value, color }) {
 }
 
 // Shared content — used in both bottom sheet (mobile) and right pane (desktop).
-function WordDetail({ word, srsMap }) {
+function WordDetail({ word, srsMap, onStudyWord }) {
   const samples = sentences[word.id] || sentences[word.hanzi] || [];
   const card = srsMap?.[word.id];
   const studied = !!card;
@@ -330,6 +335,12 @@ function WordDetail({ word, srsMap }) {
           <span key={t} className="mn-pill">{t}</span>
         ))}
       </div>
+
+      {onStudyWord && (
+        <button className="mn-cta" style={{ marginBottom: 18 }} onClick={() => onStudyWord(word)}>
+          Study this word
+        </button>
+      )}
 
       {studied && (
         <>
@@ -372,7 +383,7 @@ function WordDetail({ word, srsMap }) {
   );
 }
 
-function WordSheet({ word, srsMap, onClose }) {
+function WordSheet({ word, srsMap, onClose, onStudyWord }) {
   return (
     <div
       onClick={onClose}
@@ -400,7 +411,11 @@ function WordSheet({ word, srsMap, onClose }) {
           <div style={{ width: 36, height: 5, borderRadius: 3,
             background: 'color-mix(in oklab, var(--mn-text) 16%, transparent)' }} />
         </div>
-        <WordDetail word={word} srsMap={srsMap} />
+        <WordDetail
+          word={word}
+          srsMap={srsMap}
+          onStudyWord={onStudyWord ? (w) => { onClose?.(); onStudyWord(w); } : undefined}
+        />
       </div>
     </div>
   );

@@ -31,6 +31,7 @@ export default function MinimalApp() {
   const [pendingWord, setPendingWord] = useState(null);
   const [focusSkill, setFocusSkill] = useState(null);
   const [weakOnly, setWeakOnly] = useState(false);
+  const [studyWordId, setStudyWordId] = useState(null);
   const [theme, setTheme] = useState(() => {
     try { return localStorage.getItem('hanzi_theme') || 'auto'; } catch { return 'auto'; }
   });
@@ -131,9 +132,10 @@ export default function MinimalApp() {
   const goStudy = (skill = null, opts = {}) => {
     setFocusSkill(skill);
     setWeakOnly(!!opts.weakOnly);
+    setStudyWordId(opts.wordId || null);
     setStudying(true);
   };
-  const exitStudy = () => { setStudying(false); setFocusSkill(null); setWeakOnly(false); refresh(); };
+  const exitStudy = () => { setStudying(false); setFocusSkill(null); setWeakOnly(false); setStudyWordId(null); refresh(); };
   const openLibrary = () => setTab('library');
   const openSettings = () => setSettingsOpen(true);
 
@@ -153,7 +155,7 @@ export default function MinimalApp() {
 
   let body;
   if (studying) {
-    body = <Study snapshot={snapshot} onExit={exitStudy} isDesktop={isDesktop} focusSkill={focusSkill} weakOnly={weakOnly} />;
+    body = <Study snapshot={snapshot} onExit={exitStudy} isDesktop={isDesktop} focusSkill={focusSkill} weakOnly={weakOnly} wordId={studyWordId} />;
   } else if (tab === 'home') {
     body = <Home snapshot={snapshot} onStudy={goStudy} onOpenLibrary={openLibrary}
                  onOpenSettings={isDesktop ? null : openSettings} isDesktop={isDesktop} />;
@@ -164,6 +166,7 @@ export default function MinimalApp() {
       isDesktop={isDesktop}
       preselect={pendingWord}
       onConsumePreselect={() => setPendingWord(null)}
+      onStudyWord={(w) => goStudy(null, { wordId: w.id })}
     />;
   } else if (tab === 'tales') {
     body = <Tales isDesktop={isDesktop} />;
