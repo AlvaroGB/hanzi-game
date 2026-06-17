@@ -5,7 +5,8 @@ import { speak } from './audio.js';
 // Tales — short Chinese dialogues read sentence-by-sentence.  Two views:
 //   - List of all 15 stories (filter by HSK)
 //   - Reader for one story with pinyin toggle and per-line audio.
-// Self-contained: doesn't write to SRS.  Pure reading practice.
+// Self-contained: doesn't write to SRS.  Read-progress is a small local
+// flag set keyed in localStorage — purely a "have I finished this" marker.
 
 const HSK_FILTERS = [
   { key: 'all', label: 'All' },
@@ -14,24 +15,58 @@ const HSK_FILTERS = [
   { key: 3, label: 'HSK 3' },
 ];
 
+const READ_KEY = 'hanzi_tales_read';
+
+function loadRead() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(READ_KEY) || '[]');
+    return new Set(Array.isArray(arr) ? arr : []);
+  } catch { return new Set(); }
+}
+function saveRead(set) {
+  try { localStorage.setItem(READ_KEY, JSON.stringify([...set])); } catch {}
+}
+
 export default function Tales({ isDesktop }) {
   const [hsk, setHsk] = useState('all');
   const [story, setStory] = useState(null);
+  const [read, setRead] = useState(loadRead);
+
+  const toggleRead = (id) => {
+    setRead(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      saveRead(next);
+      return next;
+    });
+  };
 
   const filtered = useMemo(() => {
     return stories.filter(s => hsk === 'all' || s.hsk === hsk);
   }, [hsk]);
 
   if (story) {
-    return <Reader story={story} onClose={() => setStory(null)} isDesktop={isDesktop} />;
+    return (
+      <Reader
+        story={story}
+        onClose={() => setStory(null)}
+        isDesktop={isDesktop}
+        isRead={read.has(story.id)}
+        onToggleRead={() => toggleRead(story.id)}
+      />
+    );
   }
+
+  const readCount = stories.reduce((n, s) => n + (read.has(s.id) ? 1 : 0), 0);
 
   return (
     <div className="mn-enter">
       <div style={{ padding: isDesktop ? '4px 0 4px' : '12px 20px 4px' }}>
         <div className="mn-display">Tales</div>
         <div className="mn-caption" style={{ marginTop: 4 }}>
-          {stories.length} short stories · read at your level
+          {readCount > 0
+            ? `${readCount} of ${stories.length} read`
+            : `${stories.length} short stories · read at your level`}
         </div>
       </div>
 
@@ -72,9 +107,12 @@ export default function Tales({ isDesktop }) {
                 cursor: 'pointer',
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
                 <span className="mn-hanzi" style={{ fontSize: 22, fontWeight: 400 }}>{s.title}</span>
-                <span className="mn-pill" style={{ fontSize: 11, padding: '0 8px', height: 22 }}>HSK {s.hsk}</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                  {read.has(s.id) && <ReadCheck />}
+                  <span className="mn-pill" style={{ fontSize: 11, padding: '0 8px', height: 22 }}>HSK {s.hsk}</span>
+                </span>
               </div>
               <div className="mn-body" style={{ color: 'var(--mn-text-2)' }}>{s.titleEn}</div>
               <div style={{ display: 'flex', gap: 8, marginTop: 6, alignItems: 'center' }}>
@@ -90,7 +128,7 @@ export default function Tales({ isDesktop }) {
   );
 }
 
-function Reader({ story, onClose, isDesktop }) {
+function Reader({ story, onClose, isDesktop, isRead, onToggleRead }) {
   const [pinyin, setPinyin] = useState(true);
   const [revealEn, setRevealEn] = useState({}); // per-sentence reveal
 
@@ -202,6 +240,34 @@ function Reader({ story, onClose, isDesktop }) {
           </div>
         </div>
       )}
+
+      {/* Mark-as-read */}
+      <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginBottom: 32 }}>
+        <button
+          onClick={onToggleRead}
+          className="mn-cta"
+          aria-pressed={isRead}
+          style={isRead
+            ? { background: 'color-mix(in oklab, var(--mn-success) 16%, transparent)', color: 'var(--mn-success)', boxShadow: 'none', gap: 8 }
+            : { gap: 8 }}
+        >
+          {isRead ? <><ReadCheck /> Read</> : 'Mark as read'}
+        </button>
+      </div>
     </div>
+  );
+}
+
+function ReadCheck() {
+  return (
+    <span style={{
+      width: 18, height: 18, borderRadius: 999, flexShrink: 0,
+      background: 'var(--mn-success)',
+      display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+    }} aria-label="Read">
+      <svg width="11" height="11" viewBox="0 0 14 14" fill="none">
+        <path d="M3 7l3 3 5-6" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </span>
   );
 }
