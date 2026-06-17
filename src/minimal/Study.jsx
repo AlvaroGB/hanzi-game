@@ -3,27 +3,65 @@ import vocab from '../hsk-vocabulary.json';
 import sentences from '../example-sentences.json';
 import { rateWord } from './data.js';
 import { speak } from './audio.js';
+import { SKILLS } from './data.js';
 
-// Pick a study pool from the user's HSK selection.  Each card carries a
-// `mode` deciding which skill it trains.  The mix mirrors the real app's
-// Smart Mix concept at minimal scale: 60% recall, 40% listening.
+// Pool selection mirrors the real app's Smart Mix at minimal scale.
+// Priority is overdue cards, then any due, then fresh-but-studied, then new.
 function pickPool(hskLevels, srsMap, count = 12) {
   const levels = new Set(hskLevels && hskLevels.length ? hskLevels : [1]);
   const all = vocab.filter(v => levels.has(v.hsk));
-  const studied = all.filter(v => srsMap[v.id]);
-  const fresh = all.filter(v => !srsMap[v.id]);
-  const base = [
-    ...studied.sort(() => Math.random() - 0.5).slice(0, Math.ceil(count * 0.7)),
-    ...fresh.sort(() => Math.random() - 0.5).slice(0, Math.floor(count * 0.4)),
-  ].sort(() => Math.random() - 0.5).slice(0, count);
+  const now = Date.now();
 
-  return base.map((w, i) => ({
-    word: w,
-    // alternate-ish: 60% recall, 40% listening, but never two listenings in a row
-    mode: Math.random() < 0.4 ? 'listening' : 'recall',
-    _i: i,
-  })).map((card, i, arr) => {
-    if (card.mode === 'listening' && i > 0 && arr[i - 1].mode === 'listening') {
+  function dueScore(w) {
+    const card = srsMap[w.id];
+    if (!card) return null;
+    // Lowest nextReview wins (most overdue first).  Skip skills the user hasn't started.
+    let minNext = Infinity;
+    for (const s of SKILLS) {
+      const sk = card[s.key];
+      if (sk && sk.repetitions > 0 && sk.nextReview) {
+        if (sk.nextReview < minNext) minNext = sk.nextReview;
+      }
+    }
+    return Number.isFinite(minNext) ? minNext : null;
+  }
+
+  const studiedWithDue = all
+    .map(w => ({ w, due: dueScore(w) }))
+    .filter(x => x.due !== null)
+    .sort((a, b) => a.due - b.due); // most overdue first
+
+  const fresh = all
+    .filter(w => !srsMap[w.id])
+    .sort(() => Math.random() - 0.5);
+
+  // 70% studied (due-first), 30% fresh
+  const studyTarget = Math.ceil(count * 0.7);
+  const studiedPart = studiedWithDue.slice(0, studyTarget).map(x => x.w);
+  const remainingSlots = count - studiedPart.length;
+  const freshPart = fresh.slice(0, Math.max(0, remainingSlots));
+
+  const merged = [...studiedPart, ...freshPart].slice(0, count);
+  // Light shuffle so we don't always lead with the most overdue
+  const shuffled = [...merged].sort(() => Math.random() - 0.5);
+
+  // Assign mode per card with a 45/30/25 split (recall/reading/listening),
+  // then a single pass to avoid two same-mode cards in a row.
+  const assign = () => {
+    const r = Math.random();
+    if (r < 0.45) return 'recall';
+    if (r < 0.75) return 'reading';
+    return 'listening';
+  };
+
+  return shuffled.map((w, i, arr) => {
+    const sample = sentences[w.id]?.[0] || sentences[w.hanzi]?.[0];
+    let mode = assign();
+    // Reading needs a sample sentence — fall back to recall otherwise
+    if (mode === 'reading' && !sample) mode = 'recall';
+    return { word: w, mode };
+  }).map((card, i, arr) => {
+    if (i > 0 && arr[i - 1].mode === card.mode && card.mode !== 'recall') {
       return { ...card, mode: 'recall' };
     }
     return card;
@@ -38,8 +76,9 @@ const RATINGS = [
 ];
 
 const MODE_LABEL = {
-  recall: { eyebrow: 'Recall', tint: 'var(--mn-skill-recall)' },
+  recall:    { eyebrow: 'Recall',    tint: 'var(--mn-skill-recall)' },
   listening: { eyebrow: 'Listening', tint: 'var(--mn-skill-listening)' },
+  reading:   { eyebrow: 'Reading',   tint: 'var(--mn-skill-reading)' },
 };
 
 function SpeakerGlyph({ size = 16 }) {
@@ -52,7 +91,7 @@ function SpeakerGlyph({ size = 16 }) {
   );
 }
 
-function Reveal({ word, sample, listening = false }) {
+function Reveal({ word, sample, listening = false, hideSample = false }) {
   return (
     <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
       {listening && (
@@ -71,7 +110,7 @@ function Reveal({ word, sample, listening = false }) {
         {word.pinyin}
       </button>
       <div className="mn-title-2">{word.english}</div>
-      {sample && (
+      {sample && !hideSample && (
         <div style={{ marginTop: 18, padding: '14px 16px', borderRadius: 12,
           background: 'var(--mn-surface-2)', width: '100%', textAlign: 'left' }}>
           <div className="mn-hanzi" style={{ fontSize: 18, marginBottom: 4 }}>{sample.zh}</div>
@@ -103,12 +142,10 @@ function RecallCard({ word, revealed }) {
 
 function ListeningCard({ word, revealed }) {
   const sample = (sentences[word.id] || sentences[word.hanzi] || [])[0];
-  // Auto-play on mount once per card
   const playedRef = useRef(false);
   useEffect(() => {
     if (!playedRef.current) {
       playedRef.current = true;
-      // small delay so user can register the new card before audio fires
       const t = setTimeout(() => speak(word.hanzi), 220);
       return () => clearTimeout(t);
     }
@@ -154,10 +191,112 @@ function ListeningCard({ word, revealed }) {
   );
 }
 
+// Highlight the target hanzi inside a sample sentence so the learner sees
+// the word in real context.  Falls back to bold weight if substring not found.
+function highlight(zh, target) {
+  const i = zh.indexOf(target);
+  if (i < 0) return [{ text: zh }];
+  return [
+    { text: zh.slice(0, i) },
+    { text: target, hit: true },
+    { text: zh.slice(i + target.length) },
+  ];
+}
+
+function ReadingCard({ word, revealed }) {
+  const sample = (sentences[word.id] || sentences[word.hanzi] || [])[0];
+  // No sample fallback handled by mode reassignment, but be defensive
+  if (!sample) return <RecallCard word={word} revealed={revealed} />;
+  const parts = highlight(sample.zh, word.hanzi);
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
+      <div className="mn-eyebrow" style={{ color: 'var(--mn-skill-reading)' }}>Reading</div>
+      <div className="mn-hanzi" style={{
+        fontSize: 26, lineHeight: 1.5, fontWeight: 400,
+        textAlign: 'center', maxWidth: 380, padding: '8px 0',
+      }}>
+        {parts.map((p, i) => p.hit ? (
+          <span
+            key={i}
+            style={{
+              color: 'var(--mn-skill-reading)',
+              background: 'color-mix(in oklab, var(--mn-skill-reading) 12%, transparent)',
+              borderRadius: 6, padding: '0 6px',
+            }}
+          >{p.text}</span>
+        ) : <span key={i}>{p.text}</span>)}
+      </div>
+      <button
+        onClick={() => speak(sample.zh)}
+        className="mn-pill"
+        style={{ background: 'color-mix(in oklab, var(--mn-skill-reading) 12%, transparent)',
+                 color: 'var(--mn-skill-reading)' }}
+      >
+        <SpeakerGlyph /> Play sentence
+      </button>
+      {!revealed ? (
+        <div className="mn-body" style={{ color: 'var(--mn-text-2)', marginTop: 4, textAlign: 'center' }}>
+          What does the highlighted word mean?
+        </div>
+      ) : (
+        <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, marginTop: 6 }}>
+          <button
+            onClick={() => speak(word.hanzi)}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 6,
+              color: 'var(--mn-text-2)', fontSize: 18, fontWeight: 500 }}
+            className="mn-mono"
+          >
+            <SpeakerGlyph />
+            {word.pinyin}
+          </button>
+          <div className="mn-title-2">{word.english}</div>
+          <div className="mn-mono mn-caption" style={{ marginTop: 12 }}>{sample.py}</div>
+          <div className="mn-body" style={{ color: 'var(--mn-text-2)' }}>{sample.en}</div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Results({ stats, onExit }) {
+  const total = stats.recall + stats.reading + stats.listening;
+  const correct = stats.correct;
+  return (
+    <div className="mn-enter" style={{ padding: 32, textAlign: 'center', minHeight: '80vh',
+      display: 'flex', flexDirection: 'column', justifyContent: 'center', maxWidth: 480, margin: '0 auto' }}>
+      <div style={{ fontSize: 64, lineHeight: 1, marginBottom: 12 }}>✓</div>
+      <div className="mn-display" style={{ marginBottom: 6 }}>Nice session</div>
+      <div className="mn-body" style={{ color: 'var(--mn-text-2)', marginBottom: 28 }}>
+        {correct}/{total} cards · {Math.round((correct / Math.max(1, total)) * 100)}% on the first try
+      </div>
+
+      <div className="mn-card-lg" style={{ padding: 20, marginBottom: 18 }}>
+        <div className="mn-eyebrow">By skill</div>
+        <div style={{ display: 'flex', justifyContent: 'space-around', marginTop: 14 }}>
+          {[
+            { label: 'Recall',    n: stats.recall,    color: 'var(--mn-skill-recall)' },
+            { label: 'Reading',   n: stats.reading,   color: 'var(--mn-skill-reading)' },
+            { label: 'Listening', n: stats.listening, color: 'var(--mn-skill-listening)' },
+          ].map(b => (
+            <div key={b.label} style={{ textAlign: 'center' }}>
+              <div className="mn-mono" style={{ fontSize: 24, fontWeight: 700, color: b.color }}>{b.n}</div>
+              <div className="mn-caption" style={{ fontSize: 11 }}>{b.label}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <button className="mn-cta" onClick={onExit}>Done</button>
+    </div>
+  );
+}
+
 export default function Study({ snapshot, onExit }) {
   const pool = useMemo(() => pickPool(snapshot.hsk, snapshot.srsMap), [snapshot.hsk, snapshot.srsMap]);
   const [idx, setIdx] = useState(0);
   const [revealed, setRevealed] = useState(false);
+  const statsRef = useRef({ recall: 0, reading: 0, listening: 0, correct: 0 });
 
   useEffect(() => { setRevealed(false); }, [idx]);
 
@@ -174,16 +313,7 @@ export default function Study({ snapshot, onExit }) {
   }
 
   if (idx >= pool.length) {
-    return (
-      <div className="mn-enter" style={{ padding: 40, textAlign: 'center' }}>
-        <div style={{ fontSize: 56, marginBottom: 12 }}>✓</div>
-        <div className="mn-title-1" style={{ marginBottom: 8 }}>Session complete</div>
-        <div className="mn-body" style={{ color: 'var(--mn-text-2)', marginBottom: 24 }}>
-          You studied {pool.length} words.
-        </div>
-        <button className="mn-cta" onClick={onExit}>Done</button>
-      </div>
-    );
+    return <Results stats={statsRef.current} onExit={onExit} />;
   }
 
   const card = pool[idx];
@@ -191,12 +321,21 @@ export default function Study({ snapshot, onExit }) {
   const mode = card.mode;
 
   const rate = (ratingKey) => {
-    const skill = mode === 'listening' ? 'listening' : 'recall';
+    const skill = mode === 'listening' ? 'listening'
+                : mode === 'reading'   ? 'reading'
+                :                        'recall';
     try { rateWord(word.id, skill, ratingKey); } catch (e) { console.warn('rate failed', e); }
+    statsRef.current[skill] = (statsRef.current[skill] || 0) + 1;
+    if (ratingKey === 'good' || ratingKey === 'easy') statsRef.current.correct += 1;
     setIdx(i => i + 1);
   };
 
   const modeInfo = MODE_LABEL[mode] || MODE_LABEL.recall;
+
+  let cardBody;
+  if (mode === 'listening')      cardBody = <ListeningCard key={word.id} word={word} revealed={revealed} />;
+  else if (mode === 'reading')   cardBody = <ReadingCard   key={word.id} word={word} revealed={revealed} />;
+  else                            cardBody = <RecallCard    key={word.id} word={word} revealed={revealed} />;
 
   return (
     <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', minHeight: '90vh' }}>
@@ -224,9 +363,7 @@ export default function Study({ snapshot, onExit }) {
         <div className="mn-card-lg" style={{
           padding: '40px 24px 28px', width: '100%', maxWidth: 480, textAlign: 'center',
         }}>
-          {mode === 'listening'
-            ? <ListeningCard key={word.id} word={word} revealed={revealed} />
-            : <RecallCard key={word.id} word={word} revealed={revealed} />}
+          {cardBody}
         </div>
       </div>
 
@@ -237,8 +374,15 @@ export default function Study({ snapshot, onExit }) {
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
             {RATINGS.map(r => (
-              <button key={r.key} className="mn-cta mn-cta-tonal" onClick={() => rate(r.key)}
-                      style={{ flexDirection: 'column', height: 64, '--mn-tint': r.color }}>
+              <button
+                key={r.key}
+                className="mn-cta mn-cta-tonal"
+                onClick={() => rate(r.key)}
+                style={{ flexDirection: 'column', height: 64, '--mn-tint': r.color, transition: 'transform 100ms ease' }}
+                onPointerDown={e => { e.currentTarget.style.transform = 'scale(0.96)'; }}
+                onPointerUp={e => { e.currentTarget.style.transform = 'scale(1)'; }}
+                onPointerLeave={e => { e.currentTarget.style.transform = 'scale(1)'; }}
+              >
                 <span style={{ color: r.color, fontSize: 14, fontWeight: 600 }}>{r.label}</span>
                 <span className="mn-caption" style={{ marginTop: 2, color: 'var(--mn-text-3)' }}>{r.hint}</span>
               </button>
