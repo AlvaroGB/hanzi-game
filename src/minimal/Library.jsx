@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import vocab from '../hsk-vocabulary.json';
 import sentences from '../example-sentences.json';
 import { SKILLS } from './data.js';
+import { speak } from './audio.js';
 
 const HSK_FILTERS = [
   { key: 'all', label: 'All' },
@@ -183,10 +184,28 @@ function WordSheet({ word, onClose }) {
         </div>
 
         <div style={{ textAlign: 'center', padding: '8px 0 16px' }}>
-          <div className="mn-hanzi" style={{ fontSize: 80, lineHeight: 1, fontWeight: 300 }}>{word.hanzi}</div>
-          <div className="mn-mono" style={{ fontSize: 18, color: 'var(--mn-text-2)', marginTop: 8 }}>
+          <button
+            onClick={() => speak(word.hanzi)}
+            aria-label={`Play ${word.hanzi}`}
+            className="mn-hanzi"
+            style={{ fontSize: 80, lineHeight: 1, fontWeight: 300, background: 'transparent' }}
+          >
+            {word.hanzi}
+          </button>
+          <button
+            onClick={() => speak(word.hanzi)}
+            className="mn-mono"
+            style={{
+              display: 'inline-flex', alignItems: 'center', gap: 6,
+              fontSize: 18, color: 'var(--mn-text-2)', marginTop: 8,
+            }}
+          >
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+              <path d="M3 5.5h2.5l3-2.5v10l-3-2.5H3v-5z" fill="currentColor" />
+              <path d="M11 6.5c.8.8.8 2.2 0 3M12.5 5c1.5 1.5 1.5 4.5 0 6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" fill="none" />
+            </svg>
             {word.pinyin}
-          </div>
+          </button>
           <div className="mn-title-3" style={{ marginTop: 4 }}>{word.english}</div>
         </div>
 

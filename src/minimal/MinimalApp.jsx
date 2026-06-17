@@ -5,6 +5,7 @@ import Home from './Home.jsx';
 import Library from './Library.jsx';
 import Stats from './Stats.jsx';
 import Study from './Study.jsx';
+import Settings from './Settings.jsx';
 
 const TABS = [
   { key: 'home',    label: 'Today',    icon: '◐' },
@@ -16,6 +17,8 @@ export default function MinimalApp() {
   const [tab, setTab] = useState('home');
   const [snapshot, setSnapshot] = useState(() => loadSnapshot());
   const [studying, setStudying] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const refresh = () => setSnapshot(loadSnapshot());
 
   // Refresh snapshot when returning from study, and on storage changes
   useEffect(() => {
@@ -31,14 +34,15 @@ export default function MinimalApp() {
   }, []);
 
   const goStudy = () => setStudying(true);
-  const exitStudy = () => { setStudying(false); setSnapshot(loadSnapshot()); };
+  const exitStudy = () => { setStudying(false); refresh(); };
   const openLibrary = () => setTab('library');
+  const openSettings = () => setSettingsOpen(true);
 
   let body;
   if (studying) {
     body = <Study snapshot={snapshot} onExit={exitStudy} />;
   } else if (tab === 'home') {
-    body = <Home snapshot={snapshot} onStudy={goStudy} onOpenLibrary={openLibrary} />;
+    body = <Home snapshot={snapshot} onStudy={goStudy} onOpenLibrary={openLibrary} onOpenSettings={openSettings} />;
   } else if (tab === 'library') {
     body = <Library snapshot={snapshot} onClose={() => setTab('home')} />;
   } else {
@@ -49,6 +53,13 @@ export default function MinimalApp() {
     <div className="mn-root">
       <div className="mn-app">
         <div className="mn-scroll">{body}</div>
+
+        {settingsOpen && (
+          <Settings
+            onClose={() => { setSettingsOpen(false); refresh(); }}
+            onChanged={refresh}
+          />
+        )}
 
         {!studying && (
           <nav className="mn-tabbar" role="tablist">

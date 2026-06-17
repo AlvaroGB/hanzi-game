@@ -52,7 +52,7 @@ function SkillRow({ skill, studied, mastered }) {
   );
 }
 
-export default function Home({ snapshot, onStudy, onOpenLibrary }) {
+export default function Home({ snapshot, onStudy, onOpenLibrary, onOpenSettings }) {
   const { streak, studiedCount, skillMastery, overallMastery, srsMap } = snapshot;
   const daily = {
     current: snapshot.daily?.current ?? 0,
@@ -73,9 +73,29 @@ export default function Home({ snapshot, onStudy, onOpenLibrary }) {
   return (
     <div className="mn-enter">
       {/* Header */}
-      <div style={{ padding: '12px 20px 4px' }}>
-        <div className="mn-caption" style={{ fontSize: 13 }}>{greeting}</div>
-        <div className="mn-display" style={{ marginTop: 2 }}>Today</div>
+      <div style={{ padding: '12px 20px 4px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+        <div>
+          <div className="mn-caption" style={{ fontSize: 13 }}>{greeting}</div>
+          <div className="mn-display" style={{ marginTop: 2 }}>Today</div>
+        </div>
+        {onOpenSettings && (
+          <button
+            onClick={onOpenSettings}
+            aria-label="Settings"
+            style={{
+              width: 36, height: 36, borderRadius: 999,
+              background: 'color-mix(in oklab, var(--mn-text) 7%, transparent)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              color: 'var(--mn-text-2)',
+            }}
+          >
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+              <circle cx="9" cy="9" r="2.4" stroke="currentColor" strokeWidth="1.4" />
+              <path d="M9 1.5v2M9 14.5v2M16.5 9h-2M3.5 9h-2M14.3 3.7l-1.4 1.4M5.1 12.9l-1.4 1.4M14.3 14.3l-1.4-1.4M5.1 5.1L3.7 3.7"
+                    stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+            </svg>
+          </button>
+        )}
       </div>
 
       {/* Hero card — today's progress */}

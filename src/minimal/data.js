@@ -1,7 +1,42 @@
 // Data adapter for the minimal UI prototype.
 // Reads the same save store as the main app — non-destructive.
-import { loadGame, defaultStats } from '../utils/saveLoad.js';
-import { getStreak, getDailyWordProgress, getHeatmapData } from '../utils/streak.js';
+import { loadGame, saveGame, defaultStats } from '../utils/saveLoad.js';
+import {
+  getStreak, getDailyWordProgress, getHeatmapData,
+  recordStudyActivity, incrementDailyWordCount,
+  DAILY_WORD_GOAL_DEFAULT,
+} from '../utils/streak.js';
+import { updateSrsSkill } from '../utils/srs.js';
+
+const GOAL_KEY = 'hanzi_daily_word_goal';
+
+export function getDailyGoal() {
+  try {
+    const v = parseInt(localStorage.getItem(GOAL_KEY) || '', 10);
+    return Number.isFinite(v) && v > 0 ? v : DAILY_WORD_GOAL_DEFAULT;
+  } catch { return DAILY_WORD_GOAL_DEFAULT; }
+}
+
+// Quality grade for SM-2: Again=1 (lapse), Hard=2 (barely), Good=4 (correct), Easy=5 (effortless)
+export const RATING_QUALITY = { again: 1, hard: 2, good: 4, easy: 5 };
+
+// Persist a single rating for one (word, skill) pair — writes through the same
+// save store the main app uses so progress stays unified.
+export function rateWord(vocabId, skill, ratingKey) {
+  const quality = RATING_QUALITY[ratingKey];
+  if (!Number.isFinite(quality)) return;
+  const save = loadGame() || { srsMap: {}, stats: defaultStats(), hskLevels: null };
+  const entry = save.srsMap[vocabId];
+  const next = updateSrsSkill(entry, skill, quality);
+  const srsMap = { ...save.srsMap, [vocabId]: next };
+  const stats = save.stats || defaultStats();
+  saveGame(srsMap, stats, save.hskLevels);
+  // Daily progress + heatmap (only on successful grades — failures shouldn't count toward goal)
+  if (quality >= 3) {
+    incrementDailyWordCount(1);
+    recordStudyActivity(1);
+  }
+}
 
 export const SKILLS = [
   { key: 'recall',     label: 'Recall',     glyph: '意', hint: 'Meaning from character', color: 'var(--mn-skill-recall)' },
@@ -40,7 +75,15 @@ export function loadSnapshot() {
   const hsk    = save?.hskLevels || [1];
 
   const streak = getStreak();
-  const daily  = getDailyWordProgress();
+  const rawDaily = getDailyWordProgress();
+  const goal = getDailyGoal();
+  const current = rawDaily.count || 0;
+  const daily = {
+    current,
+    goal,
+    percentage: goal > 0 ? Math.min(100, Math.round((current / goal) * 100)) : 0,
+    remaining: Math.max(0, goal - current),
+  };
   const heat   = getHeatmapData();
 
   const studiedCount = Object.keys(srsMap).length;

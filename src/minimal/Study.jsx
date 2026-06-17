@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import vocab from '../hsk-vocabulary.json';
 import sentences from '../example-sentences.json';
+import { rateWord } from './data.js';
+import { speak } from './audio.js';
 
 // Lightweight study prototype — picks a small random pool from the user's
 // chosen HSK levels and walks through a reveal-card UX.  Not wired to SRS
@@ -15,6 +17,15 @@ function pickPool(hskLevels, srsMap, count = 12) {
   const mix = [...studied.sort(() => Math.random() - 0.5).slice(0, Math.ceil(count * 0.7)),
                ...fresh.sort(() => Math.random() - 0.5).slice(0, Math.floor(count * 0.4))];
   return mix.sort(() => Math.random() - 0.5).slice(0, count);
+}
+
+function SpeakerIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+      <path d="M3 5.5h2.5l3-2.5v10l-3-2.5H3v-5z" fill="currentColor" />
+      <path d="M11 6.5c.8.8.8 2.2 0 3M12.5 5c1.5 1.5 1.5 4.5 0 6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" fill="none" />
+    </svg>
+  );
 }
 
 const RATINGS = [
@@ -60,7 +71,10 @@ export default function Study({ snapshot, onExit }) {
   const word = pool[idx];
   const sample = (sentences[word.id] || sentences[word.hanzi] || [])[0];
 
-  const advance = () => setIdx(i => i + 1);
+  const rate = (ratingKey) => {
+    try { rateWord(word.id, 'recall', ratingKey); } catch (e) { console.warn('rate failed', e); }
+    setIdx(i => i + 1);
+  };
 
   return (
     <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', minHeight: '90vh' }}>
@@ -87,11 +101,26 @@ export default function Study({ snapshot, onExit }) {
           display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18,
         }}>
           <div className="mn-eyebrow">{word.type || 'word'}</div>
-          <div className="mn-hanzi-hero">{word.hanzi}</div>
+          <button
+            className="mn-hanzi-hero"
+            onClick={() => speak(word.hanzi)}
+            aria-label={`Play pronunciation of ${word.hanzi}`}
+            style={{ background: 'transparent' }}
+          >
+            {word.hanzi}
+          </button>
 
           {revealed && (
             <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-              <div className="mn-title-3 mn-mono" style={{ color: 'var(--mn-text-2)' }}>{word.pinyin}</div>
+              <button
+                onClick={() => speak(word.hanzi)}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 6,
+                  color: 'var(--mn-text-2)', fontSize: 18, fontWeight: 500 }}
+                className="mn-mono"
+              >
+                <SpeakerIcon />
+                {word.pinyin}
+              </button>
               <div className="mn-title-2">{word.english}</div>
               {sample && (
                 <div style={{ marginTop: 18, padding: '14px 16px', borderRadius: 12,
@@ -113,7 +142,7 @@ export default function Study({ snapshot, onExit }) {
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
             {RATINGS.map(r => (
-              <button key={r.key} className="mn-cta mn-cta-tonal" onClick={advance}
+              <button key={r.key} className="mn-cta mn-cta-tonal" onClick={() => rate(r.key)}
                       style={{ flexDirection: 'column', height: 64, '--mn-tint': r.color }}>
                 <span style={{ color: r.color, fontSize: 14, fontWeight: 600 }}>{r.label}</span>
                 <span className="mn-caption" style={{ marginTop: 2, color: 'var(--mn-text-3)' }}>{r.hint}</span>

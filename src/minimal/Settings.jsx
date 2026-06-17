@@ -1,0 +1,154 @@
+import { useState } from 'react';
+import { loadGame, saveGame, defaultStats } from '../utils/saveLoad.js';
+import { DAILY_WORD_GOAL_DEFAULT } from '../utils/streak.js';
+
+const HSK_OPTIONS = [
+  { level: 1, label: 'HSK 1', hint: 'Beginner · ~150 words' },
+  { level: 2, label: 'HSK 2', hint: 'Elementary · ~300 words' },
+  { level: 3, label: 'HSK 3', hint: 'Intermediate · ~600 words' },
+];
+
+const GOAL_KEY = 'hanzi_daily_word_goal';
+
+function readGoal() {
+  try {
+    const v = parseInt(localStorage.getItem(GOAL_KEY) || '', 10);
+    return Number.isFinite(v) && v > 0 ? v : DAILY_WORD_GOAL_DEFAULT;
+  } catch { return DAILY_WORD_GOAL_DEFAULT; }
+}
+
+function writeGoal(n) {
+  try { localStorage.setItem(GOAL_KEY, String(n)); } catch {}
+}
+
+export default function Settings({ onClose, onChanged }) {
+  const save = loadGame() || { srsMap: {}, stats: defaultStats(), hskLevels: [1] };
+  const [hsk, setHsk] = useState(new Set(save.hskLevels || [1]));
+  const [goal, setGoal] = useState(readGoal());
+
+  const toggle = (level) => {
+    const next = new Set(hsk);
+    if (next.has(level)) {
+      if (next.size > 1) next.delete(level); // at least one level required
+    } else {
+      next.add(level);
+    }
+    setHsk(next);
+    const levels = Array.from(next).sort();
+    saveGame(save.srsMap, save.stats, levels);
+    onChanged?.();
+  };
+
+  const setGoalAndSave = (n) => {
+    setGoal(n);
+    writeGoal(n);
+    onChanged?.();
+  };
+
+  return (
+    <div
+      onClick={onClose}
+      style={{
+        position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.32)',
+        backdropFilter: 'blur(2px)',
+        display: 'flex', alignItems: 'flex-end', zIndex: 20,
+        animation: 'mn-fade-up 200ms ease-out',
+      }}
+    >
+      <div
+        onClick={e => e.stopPropagation()}
+        className="mn-card-lg"
+        style={{
+          background: 'var(--mn-surface)',
+          width: '100%', maxWidth: 640, margin: '0 auto',
+          borderTopLeftRadius: 28, borderTopRightRadius: 28,
+          borderBottomLeftRadius: 0, borderBottomRightRadius: 0,
+          padding: '12px 20px 32px',
+          maxHeight: '88vh', overflowY: 'auto',
+          animation: 'mn-fade-up 280ms cubic-bezier(.2,.7,.2,1)',
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
+          <div style={{ width: 36, height: 5, borderRadius: 3,
+            background: 'color-mix(in oklab, var(--mn-text) 16%, transparent)' }} />
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 0 16px' }}>
+          <div className="mn-title-1">Settings</div>
+          <button onClick={onClose} className="mn-pill" style={{ background: 'var(--mn-surface-2)' }}>Done</button>
+        </div>
+
+        <div className="mn-section-head" style={{ padding: '0 4px' }}>HSK levels</div>
+        <div className="mn-list" style={{ marginBottom: 24 }}>
+          {HSK_OPTIONS.map(opt => {
+            const on = hsk.has(opt.level);
+            return (
+              <button
+                key={opt.level}
+                className="mn-row mn-row-tap"
+                onClick={() => toggle(opt.level)}
+                style={{ width: '100%' }}
+              >
+                <div style={{ flex: 1, textAlign: 'left' }}>
+                  <div style={{ fontSize: 16, fontWeight: 500 }}>{opt.label}</div>
+                  <div className="mn-caption" style={{ marginTop: 2 }}>{opt.hint}</div>
+                </div>
+                <ToggleSwitch on={on} />
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mn-section-head" style={{ padding: '0 4px' }}>Daily goal</div>
+        <div className="mn-card" style={{ padding: 18 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12 }}>
+            <div>
+              <div style={{ fontSize: 15, fontWeight: 500 }}>Words per day</div>
+              <div className="mn-caption" style={{ marginTop: 2 }}>Drives the ring on Today</div>
+            </div>
+            <div className="mn-mono" style={{ fontSize: 28, fontWeight: 600, letterSpacing: '-0.02em' }}>{goal}</div>
+          </div>
+          <input
+            type="range"
+            min={5} max={100} step={5}
+            value={goal}
+            onChange={e => setGoalAndSave(parseInt(e.target.value, 10))}
+            style={{ width: '100%', accentColor: 'var(--mn-tint)' }}
+          />
+          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <span className="mn-caption">5</span>
+            <span className="mn-caption">100</span>
+          </div>
+        </div>
+
+        <button
+          onClick={onClose}
+          className="mn-cta"
+          style={{ marginTop: 24 }}
+        >
+          Done
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ToggleSwitch({ on }) {
+  return (
+    <div style={{
+      width: 50, height: 30, borderRadius: 999,
+      background: on ? 'var(--mn-success)' : 'color-mix(in oklab, var(--mn-text) 16%, transparent)',
+      position: 'relative',
+      transition: 'background 200ms ease',
+      flexShrink: 0,
+    }}>
+      <div style={{
+        position: 'absolute', top: 2, left: on ? 22 : 2,
+        width: 26, height: 26, borderRadius: 999,
+        background: '#fff',
+        boxShadow: '0 1px 3px rgba(0,0,0,.2)',
+        transition: 'left 200ms cubic-bezier(.2,.7,.2,1)',
+      }} />
+    </div>
+  );
+}
