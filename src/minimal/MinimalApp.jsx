@@ -6,6 +6,8 @@ import Library from './Library.jsx';
 import Stats from './Stats.jsx';
 import Study from './Study.jsx';
 import Settings from './Settings.jsx';
+import Onboarding from './Onboarding.jsx';
+import { loadGame } from '../utils/saveLoad.js';
 
 const TABS = [
   { key: 'home',    label: 'Today',    icon: '◐' },
@@ -18,6 +20,10 @@ export default function MinimalApp() {
   const [snapshot, setSnapshot] = useState(() => loadSnapshot());
   const [studying, setStudying] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [needsOnboarding, setNeedsOnboarding] = useState(() => {
+    const save = loadGame();
+    return !save || !Array.isArray(save.hskLevels) || save.hskLevels.length === 0;
+  });
   const refresh = () => setSnapshot(loadSnapshot());
 
   // Refresh snapshot when returning from study, and on storage changes
@@ -47,6 +53,16 @@ export default function MinimalApp() {
     body = <Library snapshot={snapshot} onClose={() => setTab('home')} />;
   } else {
     body = <Stats snapshot={snapshot} />;
+  }
+
+  if (needsOnboarding) {
+    return (
+      <div className="mn-root">
+        <div className="mn-app">
+          <Onboarding onDone={() => { setNeedsOnboarding(false); refresh(); }} />
+        </div>
+      </div>
+    );
   }
 
   return (

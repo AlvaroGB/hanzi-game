@@ -128,7 +128,7 @@ export default function Library({ snapshot, onClose }) {
         </div>
       </div>
 
-      {selected && <WordSheet word={selected} onClose={() => setSelected(null)} />}
+      {selected && <WordSheet word={selected} srsMap={snapshot.srsMap} onClose={() => setSelected(null)} />}
     </div>
   );
 }
@@ -148,8 +148,29 @@ function MasteryDot({ value }) {
   );
 }
 
-function WordSheet({ word, onClose }) {
+function fmtNext(ts) {
+  if (!ts) return null;
+  const now = Date.now();
+  const diff = ts - now;
+  const min = 60 * 1000, hr = 60 * min, day = 24 * hr;
+  if (diff <= 0) return 'Due now';
+  if (diff < hr) return `In ${Math.round(diff / min)} min`;
+  if (diff < day) return `In ${Math.round(diff / hr)} h`;
+  return `In ${Math.round(diff / day)} d`;
+}
+
+function MasteryBar({ value, color }) {
+  return (
+    <div className="mn-skillbar" style={{ width: 60 }}>
+      <span style={{ width: `${value * 100}%`, background: color }} />
+    </div>
+  );
+}
+
+function WordSheet({ word, srsMap, onClose }) {
   const samples = sentences[word.id] || sentences[word.hanzi] || [];
+  const card = srsMap?.[word.id];
+  const studied = !!card;
   return (
     <div
       onClick={onClose}
@@ -216,6 +237,29 @@ function WordSheet({ word, onClose }) {
             <span key={t} className="mn-pill">{t}</span>
           ))}
         </div>
+
+        {studied && (
+          <>
+            <div className="mn-section-head" style={{ padding: '0 4px' }}>Your progress</div>
+            <div className="mn-list" style={{ marginBottom: 18 }}>
+              {SKILLS.map(s => {
+                const sk = card[s.key];
+                const reps = sk?.repetitions || 0;
+                const mastery = Math.min(1, reps / 7);
+                const next = sk?.nextReview ? fmtNext(sk.nextReview) : null;
+                return (
+                  <div key={s.key} className="mn-row" style={{ padding: '10px 16px' }}>
+                    <span style={{ fontSize: 14, fontWeight: 500, flex: 1 }}>{s.label}</span>
+                    <MasteryBar value={mastery} color={s.color} />
+                    <span className="mn-caption mn-mono" style={{ minWidth: 72, textAlign: 'right' }}>
+                      {reps === 0 ? '—' : next}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
 
         {samples.length > 0 && (
           <>

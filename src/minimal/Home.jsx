@@ -28,6 +28,7 @@ function ProgressRing({ value, size = 132, stroke = 10, label, sub }) {
 
 function SkillRow({ skill, studied, mastered }) {
   const pct = studied ? mastered / studied : 0;
+  const isEmpty = studied === 0;
   return (
     <div className="mn-row" style={{ alignItems: 'center' }}>
       <div className="mn-hanzi" style={{ width: 32, height: 32, borderRadius: 8,
@@ -41,7 +42,10 @@ function SkillRow({ skill, studied, mastered }) {
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
           <span style={{ fontSize: 15, fontWeight: 500 }}>{skill.label}</span>
           <span className="mn-mono" style={{ fontSize: 13, color: 'var(--mn-text-2)' }}>
-            {mastered}<span style={{ color: 'var(--mn-text-3)' }}> / {studied || '–'}</span>
+            {isEmpty
+              ? <span style={{ color: 'var(--mn-text-3)' }}>Not started</span>
+              : <>{mastered}<span style={{ color: 'var(--mn-text-3)' }}> / {studied}</span></>
+            }
           </span>
         </div>
         <div className="mn-skillbar">

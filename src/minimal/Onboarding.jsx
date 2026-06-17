@@ -1,0 +1,166 @@
+import { useState } from 'react';
+import { loadGame, saveGame, defaultStats } from '../utils/saveLoad.js';
+import { SKILLS } from './data.js';
+
+const HSK_OPTIONS = [
+  { level: 1, label: 'HSK 1', detail: 'Beginner', meta: '~150 essential words' },
+  { level: 2, label: 'HSK 2', detail: 'Elementary', meta: '~300 words for daily life' },
+  { level: 3, label: 'HSK 3', detail: 'Intermediate', meta: '~600 words, fuller sentences' },
+];
+
+export default function Onboarding({ onDone }) {
+  const [step, setStep] = useState(0);
+  const [hsk, setHsk] = useState(new Set([1]));
+
+  const toggle = (level) => {
+    const next = new Set(hsk);
+    if (next.has(level)) {
+      if (next.size > 1) next.delete(level);
+    } else next.add(level);
+    setHsk(next);
+  };
+
+  const finish = () => {
+    const save = loadGame() || { srsMap: {}, stats: defaultStats(), hskLevels: null };
+    saveGame(save.srsMap, save.stats, Array.from(hsk).sort());
+    onDone?.();
+  };
+
+  return (
+    <div className="mn-enter" style={{
+      position: 'absolute', inset: 0,
+      display: 'flex', flexDirection: 'column',
+      background: 'var(--mn-bg)',
+      padding: 'calc(env(safe-area-inset-top, 0px) + 24px) 24px calc(env(safe-area-inset-bottom, 0px) + 24px)',
+    }}>
+      {/* Step dots */}
+      <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginBottom: 32 }}>
+        {[0, 1, 2].map(i => (
+          <div key={i} style={{
+            width: i === step ? 24 : 8, height: 8, borderRadius: 999,
+            background: i === step ? 'var(--mn-tint)' : 'color-mix(in oklab, var(--mn-text) 14%, transparent)',
+            transition: 'all 280ms cubic-bezier(.2,.7,.2,1)',
+          }} />
+        ))}
+      </div>
+
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+        {step === 0 && <WelcomeStep />}
+        {step === 1 && <SkillsStep />}
+        {step === 2 && <LevelsStep hsk={hsk} toggle={toggle} />}
+      </div>
+
+      {/* Footer */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <button
+          className="mn-cta"
+          onClick={() => (step < 2 ? setStep(step + 1) : finish())}
+        >
+          {step < 2 ? 'Continue' : `Start with ${hsk.size} level${hsk.size === 1 ? '' : 's'}`}
+        </button>
+        {step > 0 && (
+          <button
+            onClick={() => setStep(step - 1)}
+            className="mn-callout"
+            style={{ color: 'var(--mn-text-2)', alignSelf: 'center', padding: 8 }}
+          >
+            Back
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function WelcomeStep() {
+  return (
+    <div className="mn-enter" style={{ textAlign: 'center' }}>
+      <div className="mn-hanzi" style={{ fontSize: 96, lineHeight: 1, marginBottom: 24, fontWeight: 300 }}>字</div>
+      <div className="mn-display" style={{ marginBottom: 12 }}>Welcome</div>
+      <div className="mn-body" style={{ color: 'var(--mn-text-2)', maxWidth: 320, margin: '0 auto', lineHeight: 1.5 }}>
+        A calm, focused way to learn Chinese characters — built around how memory actually works.
+      </div>
+    </div>
+  );
+}
+
+function SkillsStep() {
+  return (
+    <div className="mn-enter">
+      <div className="mn-display" style={{ textAlign: 'center', marginBottom: 8 }}>Six skills</div>
+      <div className="mn-body" style={{ color: 'var(--mn-text-2)', textAlign: 'center', marginBottom: 32, maxWidth: 320, margin: '0 auto 32px' }}>
+        Every character is practiced across multiple senses, not memorised in isolation.
+      </div>
+      <div className="mn-list">
+        {SKILLS.map(s => (
+          <div key={s.key} className="mn-row">
+            <div className="mn-hanzi" style={{
+              width: 40, height: 40, borderRadius: 10,
+              background: `color-mix(in oklab, ${s.color} 18%, transparent)`,
+              color: s.color,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              fontSize: 20, fontWeight: 500, flexShrink: 0,
+            }}>{s.glyph}</div>
+            <div>
+              <div style={{ fontSize: 15, fontWeight: 500 }}>{s.label}</div>
+              <div className="mn-caption" style={{ marginTop: 1 }}>{s.hint}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function LevelsStep({ hsk, toggle }) {
+  return (
+    <div className="mn-enter">
+      <div className="mn-display" style={{ textAlign: 'center', marginBottom: 8 }}>Where to start?</div>
+      <div className="mn-body" style={{ color: 'var(--mn-text-2)', textAlign: 'center', marginBottom: 28, maxWidth: 320, margin: '0 auto 28px' }}>
+        Pick one or more HSK levels — you can change this anytime in Settings.
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {HSK_OPTIONS.map(opt => {
+          const on = hsk.has(opt.level);
+          return (
+            <button
+              key={opt.level}
+              onClick={() => toggle(opt.level)}
+              className="mn-card"
+              style={{
+                padding: 16,
+                display: 'flex', alignItems: 'center', gap: 14,
+                border: `2px solid ${on ? 'var(--mn-tint)' : 'transparent'}`,
+                background: on
+                  ? 'color-mix(in oklab, var(--mn-tint) 8%, var(--mn-surface))'
+                  : 'var(--mn-surface)',
+                transition: 'border-color 160ms ease, background 160ms ease',
+              }}
+            >
+              <div style={{ flex: 1, textAlign: 'left' }}>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+                  <span style={{ fontSize: 18, fontWeight: 600 }}>{opt.label}</span>
+                  <span className="mn-caption">{opt.detail}</span>
+                </div>
+                <div className="mn-caption" style={{ marginTop: 4 }}>{opt.meta}</div>
+              </div>
+              <div style={{
+                width: 26, height: 26, borderRadius: '50%',
+                border: `2px solid ${on ? 'var(--mn-tint)' : 'color-mix(in oklab, var(--mn-text) 22%, transparent)'}`,
+                background: on ? 'var(--mn-tint)' : 'transparent',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                flexShrink: 0, transition: 'all 160ms ease',
+              }}>
+                {on && (
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                    <path d="M3 7l3 3 5-6" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                )}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

@@ -266,7 +266,8 @@
   transition: width 600ms cubic-bezier(.2,.7,.2,1);
 }
 
-/* Hanzi tile in study card */
+/* Hanzi tile in study card.  Size shrinks via .mn-hanzi-hero-N
+ * for longer words so they fit on a single line within a 480px card.  */
 .mn-hanzi-hero {
   font-family: var(--mn-font-hanzi);
   font-size: 144px;
@@ -274,7 +275,12 @@
   line-height: 1;
   color: var(--mn-text);
   letter-spacing: 0;
+  white-space: nowrap;
 }
+.mn-hanzi-hero-2 { font-size: 120px; }
+.mn-hanzi-hero-3 { font-size: 88px; }
+.mn-hanzi-hero-4 { font-size: 68px; }
+.mn-hanzi-hero-5 { font-size: 56px; }
 
 /* Fade up */
 @keyframes mn-fade-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
