@@ -225,7 +225,13 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
               })}
               {filtered.length === 0 && (
                 <div style={{ padding: 24, textAlign: 'center', color: 'var(--mn-text-2)' }}>
-                  No matches
+                  {q
+                    ? `No matches for “${q}”`
+                    : status === 'studied'
+                      ? 'No studied words yet — words you practice will appear here'
+                      : status === 'weak'
+                        ? 'Nothing needs review — nice work'
+                        : 'No matches'}
                 </div>
               )}
             </div>
