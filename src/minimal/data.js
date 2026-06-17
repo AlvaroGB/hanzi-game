@@ -86,7 +86,18 @@ export function loadSnapshot() {
   };
   const heat   = getHeatmapData();
 
-  const studiedCount = Object.keys(srsMap).length;
+  // "Studied" = words actually practiced (≥1 skill with a successful rep), to
+  // match the per-skill mastery denominators and the Progress HSK "touched"
+  // metric. Plain deck size (Object.keys(srsMap).length) overcounts words that
+  // were only introduced, producing the contradiction of a high "Studied" count
+  // sitting next to "0% touched" and every skill reading "Not started".
+  let studiedCount = 0;
+  for (const card of Object.values(srsMap)) {
+    if (card && typeof card === 'object' &&
+        SKILLS.some(s => (card[s.key]?.repetitions || 0) > 0)) {
+      studiedCount += 1;
+    }
+  }
   const skillMastery = computeSkillMastery(srsMap);
 
   // Aggregate mastery — average of per-skill mastery fractions (only counting skills with any studied)
