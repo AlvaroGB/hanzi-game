@@ -51,12 +51,17 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
     }
   }, [preselect, onConsumePreselect]);
 
-  const filtered = useMemo(() => {
+  const LIST_CAP = 400;
+  const allMatches = useMemo(() => {
     return vocab.filter(w => {
       if (hsk !== 'all' && w.hsk !== hsk) return false;
       return matches(w, q);
-    }).slice(0, 400);
+    });
   }, [q, hsk]);
+  // Cap the rendered rows for perf, but surface the true match count in the
+  // header so it never contradicts the "2,482 words" subtitle above.
+  const filtered = useMemo(() => allMatches.slice(0, LIST_CAP), [allMatches]);
+  const truncated = allMatches.length > filtered.length;
 
   // On desktop, default-select the first row so the right pane isn't empty
   const detailWord = isDesktop ? (selected || filtered[0] || null) : selected;
@@ -139,8 +144,13 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
         <div className={isDesktop ? 'mn-lib-list' : ''} ref={listRef}>
           <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: 0 }}>
             <div className="mn-section-head">
-              {filtered.length} {filtered.length === 1 ? 'word' : 'words'}
-              {isDesktop && filtered.length > 0 && (
+              {allMatches.length.toLocaleString()} {allMatches.length === 1 ? 'word' : 'words'}
+              {truncated && (
+                <span className="mn-caption" style={{ marginLeft: 8, fontSize: 11, color: 'var(--mn-text-3)' }}>
+                  · showing first {LIST_CAP}, search to narrow
+                </span>
+              )}
+              {isDesktop && filtered.length > 0 && !truncated && (
                 <span className="mn-caption" style={{ marginLeft: 8, fontSize: 11, color: 'var(--mn-text-3)' }}>
                   · ↑↓ to navigate
                 </span>
