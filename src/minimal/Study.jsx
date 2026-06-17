@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import vocab from '../hsk-vocabulary.json';
+import vocabAll from '../hsk-vocabulary.json';
+const vocab = vocabAll.filter(v => v.hsk >= 1 && v.hsk <= 3);
 import sentences from '../example-sentences.json';
 import { rateWord } from './data.js';
 import { speak } from './audio.js';

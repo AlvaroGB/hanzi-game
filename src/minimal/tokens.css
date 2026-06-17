@@ -286,6 +286,13 @@
 @keyframes mn-fade-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .mn-enter { animation: mn-fade-up 320ms cubic-bezier(.2,.7,.2,1) both; }
 
+/* Page transition — subtler than mn-enter so it doesn't feel chunky on tab swaps */
+@keyframes mn-page-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: none; }
+}
+.mn-page { animation: mn-page-in 240ms cubic-bezier(.2,.7,.2,1) both; }
+
 /* Mic pulse (Production card) */
 @keyframes mn-pulse { 0% { transform: scale(1); opacity: 0.6; } 100% { transform: scale(1.4); opacity: 0; } }
 

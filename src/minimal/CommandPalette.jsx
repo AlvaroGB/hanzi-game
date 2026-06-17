@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import vocab from '../hsk-vocabulary.json';
+import vocabAll from '../hsk-vocabulary.json';
 import { speak } from './audio.js';
+
+// Stay within the app's stated HSK 1–3 scope
+const vocab = vocabAll.filter(v => v.hsk >= 1 && v.hsk <= 3);
 
 // Spotlight-style command palette. Activated by ⌘K / Ctrl+K, dismissed by Esc.
 // Results blend two domains: quick-actions (Start study, Open Library, etc.)

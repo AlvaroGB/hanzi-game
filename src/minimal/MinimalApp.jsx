@@ -169,7 +169,7 @@ export default function MinimalApp() {
         )}
 
         <div className="mn-scroll">
-          <div className="mn-scroll-inner">{body}</div>
+          <div className="mn-scroll-inner mn-page" key={studying ? 'study' : tab}>{body}</div>
         </div>
 
         {settingsOpen && (

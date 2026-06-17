@@ -1,8 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import vocab from '../hsk-vocabulary.json';
+import vocabAll from '../hsk-vocabulary.json';
 import sentences from '../example-sentences.json';
 import { SKILLS } from './data.js';
 import { speak } from './audio.js';
+
+// App scope is HSK 1–3 only — drop anything outside that range so it
+// doesn't leak into search results / counts.
+const vocab = vocabAll.filter(v => v.hsk >= 1 && v.hsk <= 3);
 
 const HSK_FILTERS = [
   { key: 'all', label: 'All' },
