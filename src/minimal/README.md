@@ -23,8 +23,9 @@ is shared either direction. It does not migrate or wipe anything.
 | **Progress** | Four headline tiles, a 12-week heatmap, **HSK 1/2/3 breakdown cards**, and per-skill mastery bars. Desktop renders the top row as a two-column grid. |
 
 Plus modal surfaces: **Onboarding** (Welcome → Six skills → HSK pick),
-**Settings** (HSK toggles + daily goal slider), and a desktop-only
-**⌘K command palette** (quick actions + vocab search).
+**Settings** (Account / Google sign-in · HSK toggles · daily goal ·
+theme · clear progress), and a desktop-only **⌘K command palette**
+(quick actions + vocab search).
 
 ## Study (drill engine)
 
@@ -154,7 +155,10 @@ ratings here advance the same SM-2 schedule the live UI sees.
 - **Production** requires a browser with Web SpeechRecognition + zh-CN
   voice — works in Chrome, partial in Edge / Safari. Fallback path lets
   the user self-rate.
-- **Cloud sync / Firebase auth** UI isn't ported here — saves stay local
-  unless the live app is also opened (which then syncs them up).
+- **Cloud sync** needs Firebase configured (`VITE_FIREBASE_*` env). Sign in
+  with Google from Settings → Account; on sign-in the cloud save is pulled
+  and the newer of cloud/local wins (cloud blob is dropped into localStorage
+  and `loadGame()` migrates it on reload). Signed out, everything still works
+  fully local.
 - Vocab is filtered to **HSK 1–3** at import time; HSK 0/4+ entries are
   hidden from Library, ⌘K and study pools.

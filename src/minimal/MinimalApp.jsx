@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import './tokens.css';
 import { loadSnapshot } from './data.js';
 import Home from './Home.jsx';
@@ -10,8 +10,9 @@ import Onboarding from './Onboarding.jsx';
 import CommandPalette from './CommandPalette.jsx';
 import Tales from './Tales.jsx';
 import TeaHouse from './TeaHouse.jsx';
-import { loadGame } from '../utils/saveLoad.js';
+import { loadGame, saveGame, SAVE_KEY } from '../utils/saveLoad.js';
 import { useViewport } from './useViewport.js';
+import { onAuthChange, signInWithGoogle, signOutUser, loadFromCloud } from '../firebase';
 
 const TABS = [
   { key: 'home',     label: 'Today',     icon: '◐', glyph: '日' },
@@ -32,7 +33,70 @@ export default function MinimalApp() {
   const [theme, setTheme] = useState(() => {
     try { return localStorage.getItem('hanzi_theme') || 'auto'; } catch { return 'auto'; }
   });
+  const [user, setUser] = useState(null);
+  const [authError, setAuthError] = useState(null);
   const { isDesktop } = useViewport();
+
+  // Track Google auth state. Lives here (not in Settings) so the cloud merge
+  // survives the popup-blocked redirect path, which reloads the page with
+  // Settings closed.
+  useEffect(() => {
+    const unsub = onAuthChange(setUser);
+    return unsub;
+  }, []);
+
+  // Merge cloud save once per signed-in uid. We write the raw cloud blob into
+  // localStorage and reload so loadGame()'s existing v1→v9 migration chain
+  // handles it — no migration logic duplicated here. Cloud wins when it's newer
+  // or has more studied words; otherwise we push local progress up.
+  const mergedUidRef = useRef(null);
+  useEffect(() => {
+    if (!user) { mergedUidRef.current = null; return; }
+    if (mergedUidRef.current === user.uid) return;
+    mergedUidRef.current = user.uid;
+    (async () => {
+      try {
+        const cloud = await loadFromCloud(user.uid);
+        let local = null;
+        try { local = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch {}
+        const cloudWords = cloud?.srsMap ? Object.keys(cloud.srsMap).length : 0;
+        const localWords = local?.srsMap ? Object.keys(local.srsMap).length : 0;
+        const cloudNewer = cloudWords > 0 && (
+          !local ||
+          (cloud.timestamp || 0) >= (local.timestamp || 0) ||
+          cloudWords > localWords
+        );
+        if (cloudNewer) {
+          localStorage.setItem(SAVE_KEY, JSON.stringify(cloud));
+          window.location.reload();
+          return;
+        }
+        // Cloud empty or local is ahead → push local up (saveGame auto-syncs now
+        // that currentUser is set).
+        if (local?.srsMap) saveGame(local.srsMap, local.stats, local.hskLevels);
+        refresh();
+      } catch {
+        setAuthError('Signed in, but cloud sync failed. Progress stays local.');
+      }
+    })();
+  }, [user]);
+
+  const handleSignIn = async () => {
+    setAuthError(null);
+    try {
+      await signInWithGoogle();
+      // Popup path resolves here → onAuthChange fires → merge effect runs.
+      // Redirect path navigates away and resumes after reload.
+    } catch (e) {
+      setAuthError(
+        /not configured/i.test(e?.message || '')
+          ? 'Cloud sync isn’t set up in this build.'
+          : (e?.message || 'Sign-in failed')
+      );
+    }
+  };
+
+  const handleSignOut = () => { signOutUser(); setAuthError(null); };
   const [needsOnboarding, setNeedsOnboarding] = useState(() => {
     const save = loadGame();
     return !save || !Array.isArray(save.hskLevels) || save.hskLevels.length === 0;
@@ -189,6 +253,10 @@ export default function MinimalApp() {
               setTheme(t);
               try { localStorage.setItem('hanzi_theme', t); } catch {}
             }}
+            user={user}
+            authError={authError}
+            onSignIn={handleSignIn}
+            onSignOut={handleSignOut}
           />
         )}
 

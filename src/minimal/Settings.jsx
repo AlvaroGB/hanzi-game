@@ -28,7 +28,7 @@ function writeGoal(n) {
   try { localStorage.setItem(GOAL_KEY, String(n)); } catch {}
 }
 
-export default function Settings({ onClose, onChanged, theme = 'auto', onThemeChange }) {
+export default function Settings({ onClose, onChanged, theme = 'auto', onThemeChange, user, authError, onSignIn, onSignOut }) {
   const save = loadGame() || { srsMap: {}, stats: defaultStats(), hskLevels: [1] };
   const [hsk, setHsk] = useState(new Set(save.hskLevels || [1]));
   const [goal, setGoal] = useState(readGoal());
@@ -117,6 +117,59 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 0 16px' }}>
           <div className="mn-title-1">Settings</div>
           <button onClick={onClose} className="mn-pill" style={{ background: 'var(--mn-surface-2)' }}>Done</button>
+        </div>
+
+        {/* Account */}
+        <div className="mn-section-head" style={{ padding: '0 4px' }}>Account</div>
+        <div className="mn-card" style={{ padding: 16, marginBottom: 24 }}>
+          {user ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              {user.photoURL ? (
+                <img src={user.photoURL} alt="" referrerPolicy="no-referrer"
+                     style={{ width: 40, height: 40, borderRadius: 999, flexShrink: 0 }} />
+              ) : (
+                <div style={{
+                  width: 40, height: 40, borderRadius: 999, flexShrink: 0,
+                  background: 'color-mix(in oklab, var(--mn-tint) 18%, transparent)',
+                  color: 'var(--mn-tint)', fontSize: 17, fontWeight: 600,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                }}>
+                  {(user.displayName || user.email || '?').trim()[0]?.toUpperCase()}
+                </div>
+              )}
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 15, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {user.displayName || 'Signed in'}
+                </div>
+                <div className="mn-caption" style={{ marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {user.email} · syncing to cloud
+                </div>
+              </div>
+              <button onClick={onSignOut} className="mn-pill" style={{ background: 'var(--mn-surface-2)' }}>
+                Sign out
+              </button>
+            </div>
+          ) : (
+            <>
+              <button
+                onClick={onSignIn}
+                className="mn-cta"
+                style={{ background: 'var(--mn-surface-2)', color: 'var(--mn-text)', boxShadow: 'none', gap: 10 }}
+              >
+                <GoogleMark />
+                Sign in with Google
+              </button>
+              <div className="mn-caption" style={{ marginTop: 10, textAlign: 'center' }}>
+                Sync your progress across devices. Optional — everything works
+                signed out, stored on this device.
+              </div>
+            </>
+          )}
+          {authError && (
+            <div className="mn-caption" style={{ marginTop: 10, color: 'var(--mn-danger)', textAlign: 'center' }}>
+              {authError}
+            </div>
+          )}
         </div>
 
         <div className="mn-section-head" style={{ padding: '0 4px' }}>HSK levels</div>
@@ -230,6 +283,18 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
         </button>
       </div>
     </div>
+  );
+}
+
+function GoogleMark() {
+  // Google "G" — official four-colour mark.
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+      <path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62Z" />
+      <path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18Z" />
+      <path fill="#FBBC05" d="M3.97 10.72a5.4 5.4 0 0 1 0-3.44V4.95H.96a9 9 0 0 0 0 8.1l3.01-2.33Z" />
+      <path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58Z" />
+    </svg>
   );
 }
 
