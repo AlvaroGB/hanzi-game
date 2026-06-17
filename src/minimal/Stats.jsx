@@ -85,7 +85,9 @@ export default function Stats({ snapshot, isDesktop }) {
             ))}
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 14 }}>
-            <span className="mn-caption">{totalDaysActive} active days · {totalReps} reps</span>
+            <span className="mn-caption">
+              {totalDaysActive} active {totalDaysActive === 1 ? 'day' : 'days'} · {totalReps} {totalReps === 1 ? 'rep' : 'reps'}
+            </span>
             <div style={{ display: 'flex', gap: 3, alignItems: 'center' }}>
               <span className="mn-caption">Less</span>
               {[0, 1, 2, 3, 4].map(lvl => (
