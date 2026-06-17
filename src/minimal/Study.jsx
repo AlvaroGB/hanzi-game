@@ -551,7 +551,7 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill }) {
                 key={r.key}
                 className="mn-cta mn-cta-tonal"
                 onClick={() => rate(r.key)}
-                style={{ flexDirection: 'column', height: 64, '--mn-tint': r.color, transition: 'transform 100ms ease' }}
+                style={{ flexDirection: 'column', height: 64, '--mn-rate': r.color, transition: 'transform 100ms ease' }}
                 onPointerDown={e => { e.currentTarget.style.transform = 'scale(0.96)'; }}
                 onPointerUp={e => { e.currentTarget.style.transform = 'scale(1)'; }}
                 onPointerLeave={e => { e.currentTarget.style.transform = 'scale(1)'; }}

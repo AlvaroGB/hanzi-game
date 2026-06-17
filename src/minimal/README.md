@@ -17,7 +17,7 @@ is shared either direction. It does not migrate or wipe anything.
 | Tab | What |
 | --- | --- |
 | **Today** | Daily progress ring, due-cards count, streak, six-skill mastery list, **Word of the day**, Practice menu (Smart Mix + Listening / Reading / Phonetics drills + Library), Overall-mastery footer. |
-| **Library** | Searchable list of every HSK 1–3 word (2,659 entries). HSK-level filter pills, mastery dot per row. On desktop this is a true **master/detail** split-pane with the selected word's full detail pinned on the right; on mobile, taps open an iOS bottom sheet. Detail shows per-skill SRS state with "next due" ETA. |
+| **Library** | Searchable list of every HSK 1–3 word (2,482 entries). HSK-level filter pills, mastery dot per row. On desktop this is a true **master/detail** split-pane with the selected word's full detail pinned on the right; on mobile, taps open an iOS bottom sheet. Detail shows per-skill SRS state with "next due" ETA. |
 | **Tales** | 15 short Chinese dialogues. HSK filter, responsive grid of story cards. Reader has speaker labels per line, tappable hanzi (audio), pinyin toggle, tap-to-reveal English, and an optional "new words" footer. |
 | **Tea House** | Chat with Yun (云) via the live app's `/api/chat` endpoint, posting a `vocabContext` built from the learner's SRS map. iMessage-style bubbles with hanzi/pinyin/english toggles and `newWords` chips. Falls back gracefully when the backend is unreachable. |
 | **Progress** | Four headline tiles, a 12-week heatmap, **HSK 1/2/3 breakdown cards**, and per-skill mastery bars. Desktop renders the top row as a two-column grid. |
@@ -126,8 +126,9 @@ Typography stack: `-apple-system` for UI, `PingFang SC` for hanzi,
 
 ## Data model
 
-Reads `src/hsk-vocabulary.json` (2,659 HSK 1–3 entries after scope filter)
-and `src/example-sentences.json`. Stories live in `src/stories.json`.
+Reads `src/hsk-vocabulary.json` (2,659 entries total → 2,482 after the
+HSK 1–3 scope filter) and `src/example-sentences.json`. Stories live in
+`src/stories.json`.
 
 State comes from:
 

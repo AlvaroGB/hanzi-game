@@ -2,6 +2,14 @@ import { useState } from 'react';
 import { loadGame, saveGame, clearSave, defaultStats } from '../utils/saveLoad.js';
 import { DAILY_WORD_GOAL_DEFAULT } from '../utils/streak.js';
 import { useViewport } from './useViewport.js';
+import vocabAll from '../hsk-vocabulary.json';
+
+// Real per-level word counts within the app's HSK 1–3 scope, derived from the
+// vocab data so the subtitles never drift from what Library / Progress show.
+const HSK_COUNTS = vocabAll.reduce((m, v) => {
+  if (v.hsk >= 1 && v.hsk <= 3) m[v.hsk] = (m[v.hsk] || 0) + 1;
+  return m;
+}, {});
 
 const THEME_OPTIONS = [
   { key: 'auto',  label: 'Auto',  hint: 'Follow system' },
@@ -10,9 +18,9 @@ const THEME_OPTIONS = [
 ];
 
 const HSK_OPTIONS = [
-  { level: 1, label: 'HSK 1', hint: 'Beginner · ~150 words' },
-  { level: 2, label: 'HSK 2', hint: 'Elementary · ~300 words' },
-  { level: 3, label: 'HSK 3', hint: 'Intermediate · ~600 words' },
+  { level: 1, label: 'HSK 1', tier: 'Beginner' },
+  { level: 2, label: 'HSK 2', tier: 'Elementary' },
+  { level: 3, label: 'HSK 3', tier: 'Intermediate' },
 ];
 
 const GOAL_KEY = 'hanzi_daily_word_goal';
@@ -185,7 +193,9 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
               >
                 <div style={{ flex: 1, textAlign: 'left' }}>
                   <div style={{ fontSize: 16, fontWeight: 500 }}>{opt.label}</div>
-                  <div className="mn-caption" style={{ marginTop: 2 }}>{opt.hint}</div>
+                  <div className="mn-caption" style={{ marginTop: 2 }}>
+                    {opt.tier} · {(HSK_COUNTS[opt.level] || 0).toLocaleString()} words
+                  </div>
                 </div>
                 <ToggleSwitch on={on} />
               </button>

@@ -219,8 +219,11 @@
 }
 .mn-cta:active { transform: scale(0.985); opacity: 0.92; }
 .mn-cta.mn-cta-tonal {
-  background: color-mix(in oklab, var(--mn-tint) 14%, transparent);
-  color: var(--mn-tint);
+  /* --mn-rate carries the per-button accent, falling back to the system tint.
+     A dedicated var (not --mn-tint) lets the Easy button reference the tint
+     itself without a self-referential cycle that would invalidate the color. */
+  background: color-mix(in oklab, var(--mn-rate, var(--mn-tint)) 14%, transparent);
+  color: var(--mn-rate, var(--mn-tint));
   box-shadow: none;
 }
 
@@ -395,7 +398,7 @@
 /* Hover affordances for tappable rows + CTA buttons (desktop only) */
 .mn-app.is-desktop .mn-row-tap:hover { background: var(--mn-surface-2); }
 .mn-app.is-desktop .mn-cta:hover { filter: brightness(1.05); transform: translateY(-1px); }
-.mn-app.is-desktop .mn-cta.mn-cta-tonal:hover { background: color-mix(in oklab, var(--mn-tint) 22%, transparent); }
+.mn-app.is-desktop .mn-cta.mn-cta-tonal:hover { background: color-mix(in oklab, var(--mn-rate, var(--mn-tint)) 22%, transparent); }
 .mn-app.is-desktop .mn-pill { transition: background 120ms ease, color 120ms ease; }
 .mn-app.is-desktop .mn-pill:hover { background: color-mix(in oklab, var(--mn-text) 10%, transparent); }
 
