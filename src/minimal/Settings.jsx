@@ -1,7 +1,13 @@
 import { useState } from 'react';
-import { loadGame, saveGame, defaultStats } from '../utils/saveLoad.js';
+import { loadGame, saveGame, clearSave, defaultStats } from '../utils/saveLoad.js';
 import { DAILY_WORD_GOAL_DEFAULT } from '../utils/streak.js';
 import { useViewport } from './useViewport.js';
+
+const THEME_OPTIONS = [
+  { key: 'auto',  label: 'Auto',  hint: 'Follow system' },
+  { key: 'light', label: 'Light', hint: '' },
+  { key: 'dark',  label: 'Dark',  hint: '' },
+];
 
 const HSK_OPTIONS = [
   { level: 1, label: 'HSK 1', hint: 'Beginner · ~150 words' },
@@ -22,10 +28,11 @@ function writeGoal(n) {
   try { localStorage.setItem(GOAL_KEY, String(n)); } catch {}
 }
 
-export default function Settings({ onClose, onChanged }) {
+export default function Settings({ onClose, onChanged, theme = 'auto', onThemeChange }) {
   const save = loadGame() || { srsMap: {}, stats: defaultStats(), hskLevels: [1] };
   const [hsk, setHsk] = useState(new Set(save.hskLevels || [1]));
   const [goal, setGoal] = useState(readGoal());
+  const [clearConfirm, setClearConfirm] = useState(false);
   const { isDesktop } = useViewport();
 
   const toggle = (level) => {
@@ -45,6 +52,26 @@ export default function Settings({ onClose, onChanged }) {
     setGoal(n);
     writeGoal(n);
     onChanged?.();
+  };
+
+  const doClear = () => {
+    if (!clearConfirm) {
+      setClearConfirm(true);
+      // Reset the confirm prompt if the user doesn't follow through in a few seconds
+      setTimeout(() => setClearConfirm(false), 4000);
+      return;
+    }
+    try {
+      clearSave();
+      // Also reset auxiliary keys so the user gets a clean slate
+      localStorage.removeItem('hanzi_daily_streak');
+      Object.keys(localStorage).forEach(k => {
+        if (k.startsWith('hanzi_daily_words') || k === 'hanzi_study_activity' || k === 'hanzi_daily_word_count') {
+          localStorage.removeItem(k);
+        }
+      });
+    } catch {}
+    window.location.reload();
   };
 
   return (
@@ -134,6 +161,65 @@ export default function Settings({ onClose, onChanged }) {
             <span className="mn-caption">100</span>
           </div>
         </div>
+
+        <div className="mn-section-head" style={{ padding: '24px 4px 0' }}>Appearance</div>
+        <div className="mn-list">
+          {THEME_OPTIONS.map(opt => {
+            const on = theme === opt.key;
+            return (
+              <button
+                key={opt.key}
+                className="mn-row mn-row-tap"
+                onClick={() => onThemeChange?.(opt.key)}
+                style={{ width: '100%' }}
+                aria-pressed={on}
+              >
+                <div style={{ flex: 1, textAlign: 'left' }}>
+                  <div style={{ fontSize: 16, fontWeight: 500 }}>{opt.label}</div>
+                  {opt.hint && <div className="mn-caption" style={{ marginTop: 2 }}>{opt.hint}</div>}
+                </div>
+                <div style={{
+                  width: 22, height: 22, borderRadius: '50%',
+                  border: `2px solid ${on ? 'var(--mn-tint)' : 'color-mix(in oklab, var(--mn-text) 22%, transparent)'}`,
+                  background: on ? 'var(--mn-tint)' : 'transparent',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  transition: 'all 160ms ease',
+                }}>
+                  {on && <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
+                    <path d="M3 7l3 3 5-6" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mn-section-head" style={{ padding: '24px 4px 0' }}>Danger zone</div>
+        <button
+          onClick={doClear}
+          className="mn-card mn-row mn-row-tap"
+          style={{
+            width: '100%', padding: 16,
+            color: 'var(--mn-danger)',
+            background: clearConfirm
+              ? 'color-mix(in oklab, var(--mn-danger) 14%, transparent)'
+              : 'var(--mn-surface)',
+            border: clearConfirm ? '1px solid var(--mn-danger)' : 'none',
+            transition: 'background 160ms ease, border-color 160ms ease',
+          }}
+        >
+          <div style={{ flex: 1, textAlign: 'left' }}>
+            <div style={{ fontSize: 16, fontWeight: 500 }}>
+              {clearConfirm ? 'Tap again to confirm' : 'Clear all progress'}
+            </div>
+            <div className="mn-caption" style={{ marginTop: 2,
+              color: clearConfirm ? 'var(--mn-danger)' : 'var(--mn-text-2)' }}>
+              {clearConfirm
+                ? 'This will wipe SRS, streak, daily count.'
+                : 'Reset SRS, streak, and daily progress.'}
+            </div>
+          </div>
+        </button>
 
         <button
           onClick={onClose}

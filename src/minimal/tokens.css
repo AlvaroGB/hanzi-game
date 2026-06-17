@@ -50,8 +50,11 @@
   letter-spacing: -0.01em;
 }
 
+/* Dark palette — applied either by OS preference (default) or an explicit
+ * data-theme="dark" override from the Theme setting. */
+.mn-root[data-theme="dark"],
 @media (prefers-color-scheme: dark) {
-  .mn-root {
+  .mn-root:not([data-theme="light"]) {
     --mn-bg: #000000;
     --mn-surface: #1c1c1e;
     --mn-surface-2: #2c2c2e;
@@ -64,6 +67,21 @@
     --mn-shadow-2: 0 8px 24px rgba(0,0,0,.40);
     --mn-shadow-3: 0 24px 48px rgba(0,0,0,.60);
   }
+}
+/* Explicit dark override (in case the selector list above doesn't apply due
+ * to how the @media expands — keeps behaviour predictable). */
+.mn-root[data-theme="dark"] {
+  --mn-bg: #000000;
+  --mn-surface: #1c1c1e;
+  --mn-surface-2: #2c2c2e;
+  --mn-divider: rgba(84, 84, 88, 0.40);
+  --mn-text: #f5f5f7;
+  --mn-text-2: rgba(235, 235, 245, 0.65);
+  --mn-text-3: rgba(235, 235, 245, 0.40);
+  --mn-tint: #0a84ff;
+  --mn-shadow-1: 0 1px 2px rgba(0,0,0,.30);
+  --mn-shadow-2: 0 8px 24px rgba(0,0,0,.40);
+  --mn-shadow-3: 0 24px 48px rgba(0,0,0,.60);
 }
 
 /* Base reset within mn-root */

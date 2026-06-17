@@ -29,6 +29,9 @@ export default function MinimalApp() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [pendingWord, setPendingWord] = useState(null);
   const [focusSkill, setFocusSkill] = useState(null);
+  const [theme, setTheme] = useState(() => {
+    try { return localStorage.getItem('hanzi_theme') || 'auto'; } catch { return 'auto'; }
+  });
   const { isDesktop } = useViewport();
   const [needsOnboarding, setNeedsOnboarding] = useState(() => {
     const save = loadGame();
@@ -102,7 +105,7 @@ export default function MinimalApp() {
 
   if (needsOnboarding) {
     return (
-      <div className="mn-root">
+      <div className="mn-root" data-theme={theme === 'auto' ? undefined : theme}>
         <div className={`mn-app ${isDesktop ? 'is-desktop' : ''}`}>
           <Onboarding onDone={() => { setNeedsOnboarding(false); refresh(); }} />
         </div>
@@ -110,8 +113,10 @@ export default function MinimalApp() {
     );
   }
 
+  const themeAttr = theme === 'auto' ? undefined : theme;
+
   return (
-    <div className="mn-root">
+    <div className="mn-root" data-theme={themeAttr}>
       <div className={`mn-app ${isDesktop ? 'is-desktop' : ''}`}>
         {/* Desktop sidebar */}
         {isDesktop && !studying && (
@@ -179,6 +184,11 @@ export default function MinimalApp() {
           <Settings
             onClose={() => { setSettingsOpen(false); refresh(); }}
             onChanged={refresh}
+            theme={theme}
+            onThemeChange={(t) => {
+              setTheme(t);
+              try { localStorage.setItem('hanzi_theme', t); } catch {}
+            }}
           />
         )}
 
