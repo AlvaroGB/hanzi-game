@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import vocabAll from '../hsk-vocabulary.json';
 import sentences from '../example-sentences.json';
 import { SKILLS } from './data.js';
@@ -39,6 +39,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
   const [q, setQ] = useState('');
   const [hsk, setHsk] = useState('all');
   const [selected, setSelected] = useState(null);
+  const listRef = useRef(null);
 
   // When a word is pushed in from the command palette, select it then consume.
   useEffect(() => {
@@ -59,6 +60,32 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
 
   // On desktop, default-select the first row so the right pane isn't empty
   const detailWord = isDesktop ? (selected || filtered[0] || null) : selected;
+
+  // Arrow-key navigation (desktop). Skips events that originate from inputs.
+  useEffect(() => {
+    if (!isDesktop) return;
+    const onKey = (e) => {
+      const tag = e.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+      if (filtered.length === 0) return;
+      e.preventDefault();
+      const curIdx = Math.max(0, filtered.findIndex(w => w.id === detailWord?.id));
+      let next = curIdx;
+      if (e.key === 'ArrowDown') next = Math.min(filtered.length - 1, curIdx + 1);
+      else if (e.key === 'ArrowUp') next = Math.max(0, curIdx - 1);
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = filtered.length - 1;
+      setSelected(filtered[next]);
+      // Scroll the newly selected row into view
+      requestAnimationFrame(() => {
+        const el = listRef.current?.querySelector(`[data-row-id="${filtered[next].id.replace(/"/g, '\\"')}"]`);
+        el?.scrollIntoView({ block: 'nearest' });
+      });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isDesktop, filtered, detailWord]);
 
   return (
     <div className="mn-enter">
@@ -109,10 +136,15 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
       {/* Split-pane on desktop, single column on mobile */}
       <div className={isDesktop ? 'mn-lib-split' : ''} style={{ marginTop: 12 }}>
         {/* List pane */}
-        <div className={isDesktop ? 'mn-lib-list' : ''}>
+        <div className={isDesktop ? 'mn-lib-list' : ''} ref={listRef}>
           <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: 0 }}>
             <div className="mn-section-head">
               {filtered.length} {filtered.length === 1 ? 'word' : 'words'}
+              {isDesktop && filtered.length > 0 && (
+                <span className="mn-caption" style={{ marginLeft: 8, fontSize: 11, color: 'var(--mn-text-3)' }}>
+                  · ↑↓ to navigate
+                </span>
+              )}
             </div>
             <div className="mn-list">
               {filtered.map(w => {
@@ -122,6 +154,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
                 return (
                   <button
                     key={w.id}
+                    data-row-id={w.id}
                     className="mn-row mn-row-tap"
                     style={{
                       width: '100%', textAlign: 'left',
