@@ -201,8 +201,10 @@ export default function CommandPalette({
                     onMouseEnter={() => setHover(i)}
                     icon={<span className="mn-hanzi" style={{ fontSize: 22, lineHeight: 1, minWidth: 28, textAlign: 'center' }}>{w.hanzi}</span>}
                     title={<>
-                      <span className="mn-mono" style={{ fontSize: 13, color: 'var(--mn-text-2)', marginRight: 8 }}>{w.pinyin}</span>
-                      <span style={{ fontSize: 14 }}>{w.english}</span>
+                      <span className="mn-mono" style={{ fontSize: 13, color: 'var(--mn-text-2)', marginRight: 8 }}>
+                        <Highlight text={w.pinyin} q={q} />
+                      </span>
+                      <span style={{ fontSize: 14 }}><Highlight text={w.english} q={q} /></span>
                     </>}
                     sub={null}
                     trailing={
@@ -241,6 +243,26 @@ export default function CommandPalette({
         </div>
       </div>
     </div>
+  );
+}
+
+// Wrap the first case-insensitive occurrence of `q` in `text` with a tinted
+// <mark>, Spotlight-style. Returns the plain string when there's no match.
+function Highlight({ text, q }) {
+  const s = String(text ?? '');
+  const query = (q || '').trim();
+  if (!query) return s;
+  const i = s.toLowerCase().indexOf(query.toLowerCase());
+  if (i < 0) return s;
+  return (
+    <>
+      {s.slice(0, i)}
+      <mark style={{
+        background: 'color-mix(in oklab, var(--mn-tint) 22%, transparent)',
+        color: 'inherit', borderRadius: 3, padding: '0 1px',
+      }}>{s.slice(i, i + query.length)}</mark>
+      {s.slice(i + query.length)}
+    </>
   );
 }
 
