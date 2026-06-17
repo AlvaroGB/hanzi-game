@@ -289,6 +289,12 @@
 /* Mic pulse (Production card) */
 @keyframes mn-pulse { 0% { transform: scale(1); opacity: 0.6; } 100% { transform: scale(1.4); opacity: 0; } }
 
+/* Typing dots (Tea House) */
+@keyframes mn-typing {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+  30% { transform: translateY(-3px); opacity: 1; }
+}
+
 /* ─── Desktop adaptations ─── */
 /* Sidebar nav (only when .is-desktop) */
 .mn-app.is-desktop { flex-direction: row; }

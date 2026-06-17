@@ -9,14 +9,16 @@ import Settings from './Settings.jsx';
 import Onboarding from './Onboarding.jsx';
 import CommandPalette from './CommandPalette.jsx';
 import Tales from './Tales.jsx';
+import TeaHouse from './TeaHouse.jsx';
 import { loadGame } from '../utils/saveLoad.js';
 import { useViewport } from './useViewport.js';
 
 const TABS = [
-  { key: 'home',    label: 'Today',    icon: '◐', glyph: '日' },
-  { key: 'library', label: 'Library',  icon: '字', glyph: '字' },
-  { key: 'tales',   label: 'Tales',    icon: '书', glyph: '书' },
-  { key: 'stats',   label: 'Progress', icon: '◔', glyph: '进' },
+  { key: 'home',     label: 'Today',     icon: '◐', glyph: '日' },
+  { key: 'library',  label: 'Library',   icon: '字', glyph: '字' },
+  { key: 'tales',    label: 'Tales',     icon: '书', glyph: '书' },
+  { key: 'teahouse', label: 'Tea House', icon: '茶', glyph: '茶' },
+  { key: 'stats',    label: 'Progress',  icon: '◔', glyph: '进' },
 ];
 
 export default function MinimalApp() {
@@ -66,6 +68,7 @@ export default function MinimalApp() {
     if (key === 'study') goStudy();
     else if (key === 'library') setTab('library');
     else if (key === 'tales') setTab('tales');
+    else if (key === 'teahouse') setTab('teahouse');
     else if (key === 'stats') setTab('stats');
     else if (key === 'settings') openSettings();
   };
@@ -90,6 +93,8 @@ export default function MinimalApp() {
     />;
   } else if (tab === 'tales') {
     body = <Tales isDesktop={isDesktop} />;
+  } else if (tab === 'teahouse') {
+    body = <TeaHouse isDesktop={isDesktop} />;
   } else {
     body = <Stats snapshot={snapshot} isDesktop={isDesktop} />;
   }
