@@ -50,9 +50,11 @@
   letter-spacing: -0.01em;
 }
 
-/* Dark palette — applied either by OS preference (default) or an explicit
- * data-theme="dark" override from the Theme setting. */
-.mn-root[data-theme="dark"],
+/* Dark palette. Two entry points, each a valid standalone rule:
+ *   1. OS preference (for the default "auto" theme), unless forced to light
+ *   2. an explicit data-theme="dark" override from the Theme setting
+ * NB: folding a selector and an @media into one comma list is invalid CSS and
+ * silently drops the whole rule — that previously broke automatic dark mode. */
 @media (prefers-color-scheme: dark) {
   .mn-root:not([data-theme="light"]) {
     --mn-bg: #000000;
@@ -68,8 +70,6 @@
     --mn-shadow-3: 0 24px 48px rgba(0,0,0,.60);
   }
 }
-/* Explicit dark override (in case the selector list above doesn't apply due
- * to how the @media expands — keeps behaviour predictable). */
 .mn-root[data-theme="dark"] {
   --mn-bg: #000000;
   --mn-surface: #1c1c1e;
