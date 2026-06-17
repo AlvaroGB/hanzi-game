@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { SKILLS, dueCount, weakCount } from './data.js';
+import { SKILLS, dueCount, weakCount, getSessionLength } from './data.js';
 import vocabAll from '../hsk-vocabulary.json';
 import sentences from '../example-sentences.json';
 import { speak } from './audio.js';
@@ -269,7 +269,7 @@ export default function Home({ snapshot, onStudy, onOpenLibrary, onOpenSettings,
             <IconHanzi glyph="听" color="var(--mn-skill-listening)" />
             <div style={{ flex: 1, textAlign: 'left' }}>
               <div style={{ fontSize: 16, fontWeight: 500 }}>Listening drill</div>
-              <div className="mn-caption" style={{ marginTop: 2 }}>Audio only · 12 cards</div>
+              <div className="mn-caption" style={{ marginTop: 2 }}>Audio only · {getSessionLength()} cards</div>
             </div>
             <Chevron />
           </button>
