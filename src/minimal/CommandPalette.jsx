@@ -30,6 +30,7 @@ export default function CommandPalette({
   const ACTIONS = useMemo(() => ([
     { key: 'study',    label: 'Start study session',  hint: 'Smart Mix', kbd: 'S', icon: '◐' },
     { key: 'library',  label: 'Open Library',          hint: 'Browse all words', kbd: 'L', icon: '字' },
+    { key: 'tales',    label: 'Open Tales',            hint: 'Short stories', kbd: 'T', icon: '书' },
     { key: 'stats',    label: 'Open Progress',         hint: 'Heatmap & mastery', kbd: 'P', icon: '◔' },
     { key: 'settings', label: 'Settings',              hint: 'HSK levels, daily goal', kbd: ',', icon: '⚙' },
   ]), []);
