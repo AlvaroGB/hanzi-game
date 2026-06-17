@@ -340,6 +340,31 @@
   30% { transform: translateY(-3px); opacity: 1; }
 }
 
+/* Reduced motion: honour the OS "reduce motion" setting (vestibular safety).
+ * Strip entrance/page animations and collapse transitions to near-instant.
+ * The typing-dots loader is rewritten to a transform-free opacity pulse so it
+ * still signals "loading" without any movement. */
+@media (prefers-reduced-motion: reduce) {
+  .mn-root .mn-enter,
+  .mn-root .mn-page {
+    animation: none !important;
+  }
+  .mn-root *,
+  .mn-root *::before,
+  .mn-root *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  /* Keep a non-moving loading cue for the typing dots */
+  @keyframes mn-typing {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 1; }
+  }
+  .mn-root [style*="mn-typing"] { animation-duration: 1.2s !important; }
+}
+
 /* ─── Desktop adaptations ─── */
 /* Sidebar nav (only when .is-desktop) */
 .mn-app.is-desktop { flex-direction: row; }
