@@ -357,12 +357,18 @@
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
-  /* Keep a non-moving loading cue for the typing dots */
+  /* Keep a non-moving loading cue for the typing dots — a looping opacity
+     pulse (no transform, so reduced-motion-safe). The universal reset above
+     forces animation-iteration-count:1, so restore `infinite` here too,
+     otherwise the dots pulse once and freeze instead of signalling activity. */
   @keyframes mn-typing {
     0%, 100% { opacity: 0.4; }
     50% { opacity: 1; }
   }
-  .mn-root [style*="mn-typing"] { animation-duration: 1.2s !important; }
+  .mn-root [style*="mn-typing"] {
+    animation-duration: 1.2s !important;
+    animation-iteration-count: infinite !important;
+  }
 }
 
 /* ─── Desktop adaptations ─── */
