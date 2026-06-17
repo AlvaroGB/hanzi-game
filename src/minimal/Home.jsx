@@ -151,25 +151,8 @@ export default function Home({ snapshot, onStudy, onOpenLibrary, onOpenSettings,
         </div>
       </div>
 
-      {/* Mastery summary — desktop only here; mobile renders it at bottom */}
-      {isDesktop && (
-        <div className="mn-section" style={{ marginBottom: 0, padding: 0 }}>
-          <div className="mn-card" style={{ padding: 16 }}>
-            <div className="mn-caption">Overall mastery</div>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 4 }}>
-              <span className="mn-title-1 mn-mono">{Math.round(overallMastery * 100)}</span>
-              <span className="mn-caption">%</span>
-            </div>
-            <div className="mn-skillbar" style={{ marginTop: 10 }}>
-              <span style={{ width: `${overallMastery * 100}%`, background: 'var(--mn-tint)' }} />
-            </div>
-          </div>
-        </div>
-      )}
-      </div>
-
-      <div>
-      {/* Word of the day */}
+      {/* Word of the day — featured in the left rail beside the hero on desktop;
+          stacks under the hero on mobile (same order as before the rebalance). */}
       {wotd && (
         <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? 16 : undefined }}>
           <div className="mn-section-head">Word of the day</div>
@@ -222,6 +205,24 @@ export default function Home({ snapshot, onStudy, onOpenLibrary, onOpenSettings,
         </div>
       )}
 
+      {/* Mastery summary — desktop only here; mobile renders it at bottom */}
+      {isDesktop && (
+        <div className="mn-section" style={{ marginBottom: 0, padding: 0 }}>
+          <div className="mn-card" style={{ padding: 16 }}>
+            <div className="mn-caption">Overall mastery</div>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 4 }}>
+              <span className="mn-title-1 mn-mono">{Math.round(overallMastery * 100)}</span>
+              <span className="mn-caption">%</span>
+            </div>
+            <div className="mn-skillbar" style={{ marginTop: 10 }}>
+              <span style={{ width: `${overallMastery * 100}%`, background: 'var(--mn-tint)' }} />
+            </div>
+          </div>
+        </div>
+      )}
+      </div>
+
+      <div>
       {/* Skills */}
       <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined }}>
         <div className="mn-section-head">Skills</div>
