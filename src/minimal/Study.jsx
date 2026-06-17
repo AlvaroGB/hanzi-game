@@ -4,6 +4,7 @@ import sentences from '../example-sentences.json';
 import { rateWord } from './data.js';
 import { speak } from './audio.js';
 import { SKILLS } from './data.js';
+import { makeMultiTonePair } from './pinyinTone.js';
 
 // Pool selection mirrors the real app's Smart Mix at minimal scale.
 // Priority is overdue cards, then any due, then fresh-but-studied, then new.
@@ -45,20 +46,21 @@ function pickPool(hskLevels, srsMap, count = 12) {
   // Light shuffle so we don't always lead with the most overdue
   const shuffled = [...merged].sort(() => Math.random() - 0.5);
 
-  // Assign mode per card with a 45/30/25 split (recall/reading/listening),
-  // then a single pass to avoid two same-mode cards in a row.
+  // Assign mode per card with a 40/25/20/15 split (recall/reading/listening/phonetics).
+  // Phonetics requires a swappable tone mark — fall back to recall if not.
   const assign = () => {
     const r = Math.random();
-    if (r < 0.45) return 'recall';
-    if (r < 0.75) return 'reading';
-    return 'listening';
+    if (r < 0.40) return 'recall';
+    if (r < 0.65) return 'reading';
+    if (r < 0.85) return 'listening';
+    return 'phonetics';
   };
 
-  return shuffled.map((w, i, arr) => {
+  return shuffled.map((w) => {
     const sample = sentences[w.id]?.[0] || sentences[w.hanzi]?.[0];
     let mode = assign();
-    // Reading needs a sample sentence — fall back to recall otherwise
     if (mode === 'reading' && !sample) mode = 'recall';
+    if (mode === 'phonetics' && !makeMultiTonePair(w.pinyin)) mode = 'recall';
     return { word: w, mode };
   }).map((card, i, arr) => {
     if (i > 0 && arr[i - 1].mode === card.mode && card.mode !== 'recall') {
@@ -79,6 +81,7 @@ const MODE_LABEL = {
   recall:    { eyebrow: 'Recall',    tint: 'var(--mn-skill-recall)' },
   listening: { eyebrow: 'Listening', tint: 'var(--mn-skill-listening)' },
   reading:   { eyebrow: 'Reading',   tint: 'var(--mn-skill-reading)' },
+  phonetics: { eyebrow: 'Phonetics', tint: 'var(--mn-skill-phonetics)' },
 };
 
 function SpeakerGlyph({ size = 16 }) {
@@ -259,6 +262,104 @@ function ReadingCard({ word, revealed }) {
   );
 }
 
+// Phonetics card has its OWN grading model — tap-to-pick instead of show-then-rate.
+// `onDone(correct)` advances; the parent maps correct→"good", wrong→"again" so
+// the SRS path stays unified.
+function PhoneticsCard({ word, onDone }) {
+  const pair = useMemo(() => makeMultiTonePair(word.pinyin), [word.pinyin]);
+  const [picked, setPicked] = useState(null); // 'correct' | 'wrong' | null
+  const options = useMemo(() => {
+    if (!pair) return [];
+    return Math.random() < 0.5
+      ? [{ key: 'correct', text: pair.correct }, { key: 'wrong', text: pair.wrong }]
+      : [{ key: 'wrong', text: pair.wrong }, { key: 'correct', text: pair.correct }];
+  }, [pair]);
+
+  // Auto-play once
+  const playedRef = useRef(false);
+  useEffect(() => {
+    if (!playedRef.current) {
+      playedRef.current = true;
+      const t = setTimeout(() => speak(word.hanzi), 220);
+      return () => clearTimeout(t);
+    }
+  }, [word.hanzi]);
+
+  if (!pair) return null; // shouldn't happen — pool filtering guarantees this
+
+  const pick = (key) => {
+    if (picked) return; // already answered
+    setPicked(key);
+    // Hold the feedback for a beat so the user sees the right vs wrong colour
+    setTimeout(() => onDone(key === 'correct'), 900);
+  };
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
+      <div className="mn-eyebrow" style={{ color: 'var(--mn-skill-phonetics)' }}>Phonetics</div>
+      <button
+        onClick={() => speak(word.hanzi)}
+        aria-label="Play audio"
+        style={{
+          width: 108, height: 108, borderRadius: '50%',
+          background: 'color-mix(in oklab, var(--mn-skill-phonetics) 14%, transparent)',
+          color: 'var(--mn-skill-phonetics)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          transition: 'transform 160ms ease',
+        }}
+        onPointerDown={e => { e.currentTarget.style.transform = 'scale(0.96)'; }}
+        onPointerUp={e => { e.currentTarget.style.transform = 'scale(1)'; }}
+        onPointerLeave={e => { e.currentTarget.style.transform = 'scale(1)'; }}
+      >
+        <SpeakerGlyph size={44} />
+      </button>
+      <div className="mn-body" style={{ color: 'var(--mn-text-2)', textAlign: 'center' }}>
+        Which one did you hear?
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
+        {options.map(opt => {
+          // Determine border / background depending on picked state
+          const showCorrect = picked && opt.key === 'correct';
+          const showWrong = picked === 'wrong' && opt.key === 'wrong';
+          const border = showCorrect ? 'var(--mn-success)'
+                       : showWrong ? 'var(--mn-danger)'
+                       : 'transparent';
+          const bg = showCorrect ? 'color-mix(in oklab, var(--mn-success) 14%, var(--mn-surface-2))'
+                   : showWrong ? 'color-mix(in oklab, var(--mn-danger) 14%, var(--mn-surface-2))'
+                   : 'var(--mn-surface-2)';
+          return (
+            <button
+              key={opt.key + opt.text}
+              onClick={() => pick(opt.key)}
+              disabled={!!picked}
+              className="mn-mono"
+              style={{
+                padding: '18px 16px',
+                borderRadius: 14,
+                background: bg,
+                border: `2px solid ${border}`,
+                fontSize: 22,
+                fontWeight: 600,
+                color: 'var(--mn-text)',
+                textAlign: 'center',
+                transition: 'border-color 200ms ease, background 200ms ease',
+                cursor: picked ? 'default' : 'pointer',
+              }}
+            >
+              {opt.text}
+            </button>
+          );
+        })}
+      </div>
+      {picked && (
+        <div className="mn-enter mn-body" style={{ marginTop: 4, color: 'var(--mn-text-2)' }}>
+          {word.hanzi} · {word.english}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Results({ stats, onExit }) {
   const total = stats.recall + stats.reading + stats.listening;
   const correct = stats.correct;
@@ -323,6 +424,7 @@ export default function Study({ snapshot, onExit }) {
   const rate = (ratingKey) => {
     const skill = mode === 'listening' ? 'listening'
                 : mode === 'reading'   ? 'reading'
+                : mode === 'phonetics' ? 'phonetics'
                 :                        'recall';
     try { rateWord(word.id, skill, ratingKey); } catch (e) { console.warn('rate failed', e); }
     statsRef.current[skill] = (statsRef.current[skill] || 0) + 1;
@@ -335,6 +437,7 @@ export default function Study({ snapshot, onExit }) {
   let cardBody;
   if (mode === 'listening')      cardBody = <ListeningCard key={word.id} word={word} revealed={revealed} />;
   else if (mode === 'reading')   cardBody = <ReadingCard   key={word.id} word={word} revealed={revealed} />;
+  else if (mode === 'phonetics') cardBody = <PhoneticsCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
   else                            cardBody = <RecallCard    key={word.id} word={word} revealed={revealed} />;
 
   return (
@@ -367,9 +470,9 @@ export default function Study({ snapshot, onExit }) {
         </div>
       </div>
 
-      {/* Action footer */}
-      <div style={{ padding: '0 20px 28px' }}>
-        {!revealed ? (
+      {/* Action footer — phonetics grades itself via tap */}
+      <div style={{ padding: '0 20px 28px', minHeight: 64 }}>
+        {mode === 'phonetics' ? null : !revealed ? (
           <button className="mn-cta" onClick={() => setRevealed(true)}>Show answer</button>
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
