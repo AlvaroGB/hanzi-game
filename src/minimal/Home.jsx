@@ -1,5 +1,23 @@
 import { useMemo } from 'react';
 import { SKILLS, dueCount } from './data.js';
+import vocabAll from '../hsk-vocabulary.json';
+import sentences from '../example-sentences.json';
+import { speak } from './audio.js';
+
+// Word-of-the-day pool: HSK 1–3 only (app scope).
+const WOTD_POOL = vocabAll.filter(v => v.hsk >= 1 && v.hsk <= 3);
+
+// Deterministic pick keyed by local date so every call within a day returns
+// the same word — gives the user one steady tile to anchor on.
+function pickWordOfDay() {
+  const now = new Date();
+  const ymd = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
+  // Cheap deterministic hash → index
+  let h = ymd;
+  h = (h ^ (h >>> 13)) * 0x5bd1e995;
+  h = (h ^ (h >>> 15)) >>> 0;
+  return WOTD_POOL[h % WOTD_POOL.length];
+}
 
 function ProgressRing({ value, size = 132, stroke = 10, label, sub }) {
   const r = (size - stroke) / 2;
@@ -65,6 +83,8 @@ export default function Home({ snapshot, onStudy, onOpenLibrary, onOpenSettings,
     remaining: snapshot.daily?.remaining ?? (snapshot.daily?.goal ?? 20) - (snapshot.daily?.current ?? 0),
   };
   const due = useMemo(() => dueCount(srsMap), [srsMap]);
+  const wotd = useMemo(() => pickWordOfDay(), []);
+  const wotdSample = useMemo(() => (sentences[wotd?.id] || sentences[wotd?.hanzi] || [])[0], [wotd]);
 
   const greeting = useMemo(() => {
     const h = new Date().getHours();
@@ -149,8 +169,61 @@ export default function Home({ snapshot, onStudy, onOpenLibrary, onOpenSettings,
       </div>
 
       <div>
+      {/* Word of the day */}
+      {wotd && (
+        <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? 16 : undefined }}>
+          <div className="mn-section-head">Word of the day</div>
+          <div className="mn-card-lg" style={{ padding: 18 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+              <button
+                onClick={() => speak(wotd.hanzi)}
+                aria-label={`Play ${wotd.hanzi}`}
+                className="mn-hanzi"
+                style={{
+                  fontSize: 56, lineHeight: 1, fontWeight: 300,
+                  background: 'transparent',
+                  minWidth: 60, textAlign: 'left',
+                }}
+              >
+                {wotd.hanzi}
+              </button>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <button
+                  onClick={() => speak(wotd.hanzi)}
+                  className="mn-mono"
+                  style={{
+                    display: 'inline-flex', alignItems: 'center', gap: 6,
+                    fontSize: 15, color: 'var(--mn-text-2)',
+                  }}
+                >
+                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+                    <path d="M3 5.5h2.5l3-2.5v10l-3-2.5H3v-5z" fill="currentColor" />
+                    <path d="M11 6.5c.8.8.8 2.2 0 3M12.5 5c1.5 1.5 1.5 4.5 0 6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" fill="none" />
+                  </svg>
+                  {wotd.pinyin}
+                </button>
+                <div className="mn-title-3" style={{ marginTop: 2 }}>{wotd.english}</div>
+                <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
+                  <span className="mn-pill" style={{ fontSize: 10, padding: '0 7px', height: 19 }}>HSK {wotd.hsk}</span>
+                  {wotd.type && <span className="mn-pill" style={{ fontSize: 10, padding: '0 7px', height: 19 }}>{wotd.type}</span>}
+                </div>
+              </div>
+            </div>
+            {wotdSample && (
+              <div style={{
+                marginTop: 14, padding: '10px 12px', borderRadius: 10,
+                background: 'var(--mn-surface-2)',
+              }}>
+                <div className="mn-hanzi" style={{ fontSize: 15, marginBottom: 2 }}>{wotdSample.zh}</div>
+                <div className="mn-body" style={{ color: 'var(--mn-text-2)', fontSize: 13 }}>{wotdSample.en}</div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Skills */}
-      <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? 16 : undefined }}>
+      <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined }}>
         <div className="mn-section-head">Skills</div>
         <div className="mn-list">
           {SKILLS.map(s => (
