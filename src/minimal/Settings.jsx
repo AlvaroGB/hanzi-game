@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { loadGame, saveGame, defaultStats } from '../utils/saveLoad.js';
 import { DAILY_WORD_GOAL_DEFAULT } from '../utils/streak.js';
+import { useViewport } from './useViewport.js';
 
 const HSK_OPTIONS = [
   { level: 1, label: 'HSK 1', hint: 'Beginner · ~150 words' },
@@ -25,6 +26,7 @@ export default function Settings({ onClose, onChanged }) {
   const save = loadGame() || { srsMap: {}, stats: defaultStats(), hskLevels: [1] };
   const [hsk, setHsk] = useState(new Set(save.hskLevels || [1]));
   const [goal, setGoal] = useState(readGoal());
+  const { isDesktop } = useViewport();
 
   const toggle = (level) => {
     const next = new Set(hsk);
@@ -51,8 +53,12 @@ export default function Settings({ onClose, onChanged }) {
       style={{
         position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.32)',
         backdropFilter: 'blur(2px)',
-        display: 'flex', alignItems: 'flex-end', zIndex: 20,
+        display: 'flex',
+        alignItems: isDesktop ? 'center' : 'flex-end',
+        justifyContent: 'center',
+        zIndex: 20,
         animation: 'mn-fade-up 200ms ease-out',
+        padding: isDesktop ? 24 : 0,
       }}
     >
       <div
@@ -60,18 +66,26 @@ export default function Settings({ onClose, onChanged }) {
         className="mn-card-lg"
         style={{
           background: 'var(--mn-surface)',
-          width: '100%', maxWidth: 640, margin: '0 auto',
-          borderTopLeftRadius: 28, borderTopRightRadius: 28,
-          borderBottomLeftRadius: 0, borderBottomRightRadius: 0,
-          padding: '12px 20px 32px',
-          maxHeight: '88vh', overflowY: 'auto',
+          width: '100%',
+          maxWidth: 560,
+          margin: '0 auto',
+          borderTopLeftRadius: isDesktop ? 22 : 28,
+          borderTopRightRadius: isDesktop ? 22 : 28,
+          borderBottomLeftRadius: isDesktop ? 22 : 0,
+          borderBottomRightRadius: isDesktop ? 22 : 0,
+          padding: isDesktop ? '24px 28px 28px' : '12px 20px 32px',
+          maxHeight: isDesktop ? '82vh' : '88vh',
+          overflowY: 'auto',
           animation: 'mn-fade-up 280ms cubic-bezier(.2,.7,.2,1)',
+          boxShadow: isDesktop ? 'var(--mn-shadow-3)' : 'var(--mn-shadow-2)',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
-          <div style={{ width: 36, height: 5, borderRadius: 3,
-            background: 'color-mix(in oklab, var(--mn-text) 16%, transparent)' }} />
-        </div>
+        {!isDesktop && (
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
+            <div style={{ width: 36, height: 5, borderRadius: 3,
+              background: 'color-mix(in oklab, var(--mn-text) 16%, transparent)' }} />
+          </div>
+        )}
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 0 16px' }}>
           <div className="mn-title-1">Settings</div>

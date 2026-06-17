@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { loadGame, saveGame, defaultStats } from '../utils/saveLoad.js';
 import { SKILLS } from './data.js';
+import { useViewport } from './useViewport.js';
 
 const HSK_OPTIONS = [
   { level: 1, label: 'HSK 1', detail: 'Beginner', meta: '~150 essential words' },
@@ -11,6 +12,7 @@ const HSK_OPTIONS = [
 export default function Onboarding({ onDone }) {
   const [step, setStep] = useState(0);
   const [hsk, setHsk] = useState(new Set([1]));
+  const { isDesktop } = useViewport();
 
   const toggle = (level) => {
     const next = new Set(hsk);
@@ -30,9 +32,16 @@ export default function Onboarding({ onDone }) {
     <div className="mn-enter" style={{
       position: 'absolute', inset: 0,
       display: 'flex', flexDirection: 'column',
+      alignItems: isDesktop ? 'center' : 'stretch',
+      justifyContent: isDesktop ? 'center' : 'stretch',
       background: 'var(--mn-bg)',
       padding: 'calc(env(safe-area-inset-top, 0px) + 24px) 24px calc(env(safe-area-inset-bottom, 0px) + 24px)',
     }}>
+      <div style={isDesktop ? {
+        width: '100%', maxWidth: 480,
+        display: 'flex', flexDirection: 'column',
+        minHeight: 'min(620px, 92vh)',
+      } : { display: 'contents' }}>
       {/* Step dots */}
       <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginBottom: 32 }}>
         {[0, 1, 2].map(i => (
@@ -67,6 +76,7 @@ export default function Onboarding({ onDone }) {
             Back
           </button>
         )}
+      </div>
       </div>
     </div>
   );

@@ -341,8 +341,12 @@
   margin: 0 auto;
 }
 
-/* Hover affordances for tappable rows (desktop only) */
+/* Hover affordances for tappable rows + CTA buttons (desktop only) */
 .mn-app.is-desktop .mn-row-tap:hover { background: var(--mn-surface-2); }
+.mn-app.is-desktop .mn-cta:hover { filter: brightness(1.05); transform: translateY(-1px); }
+.mn-app.is-desktop .mn-cta.mn-cta-tonal:hover { background: color-mix(in oklab, var(--mn-tint) 22%, transparent); }
+.mn-app.is-desktop .mn-pill { transition: background 120ms ease, color 120ms ease; }
+.mn-app.is-desktop .mn-pill:hover { background: color-mix(in oklab, var(--mn-text) 10%, transparent); }
 
 /* Library split-pane (desktop) */
 .mn-app.is-desktop .mn-lib-split {

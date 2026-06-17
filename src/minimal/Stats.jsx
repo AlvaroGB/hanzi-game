@@ -1,6 +1,6 @@
 import { SKILLS } from './data.js';
 
-export default function Stats({ snapshot }) {
+export default function Stats({ snapshot, isDesktop }) {
   const { studiedCount, streak, heat, overallMastery, skillMastery } = snapshot;
   const daily = {
     current: snapshot.daily?.current ?? 0,
@@ -14,12 +14,17 @@ export default function Stats({ snapshot }) {
 
   return (
     <div className="mn-enter">
-      <div style={{ padding: '12px 20px 4px' }}>
+      <div style={{ padding: isDesktop ? '4px 0 4px' : '12px 20px 4px' }}>
         <div className="mn-display">Progress</div>
       </div>
 
+      {/* Top row: headline stats + heatmap. Two-column on desktop, stacked on mobile. */}
+      <div style={isDesktop ? {
+        display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.3fr)', gap: 24, marginTop: 16,
+      } : undefined}>
+
       {/* Headline stats */}
-      <div className="mn-section">
+      <div className="mn-section" style={isDesktop ? { padding: 0, marginTop: 0 } : undefined}>
         <div className="mn-card-lg" style={{ padding: 20 }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
             <Big label="Words studied" value={studiedCount} />
@@ -31,7 +36,7 @@ export default function Stats({ snapshot }) {
       </div>
 
       {/* Heatmap */}
-      <div className="mn-section">
+      <div className="mn-section" style={isDesktop ? { padding: 0, marginTop: 0 } : undefined}>
         <div className="mn-section-head">Last {WEEKS} weeks</div>
         <div className="mn-card" style={{ padding: 16 }}>
           <div style={{ display: 'flex', gap: 3, overflowX: 'auto' }} className="scrollbar-hide">
@@ -61,8 +66,10 @@ export default function Stats({ snapshot }) {
         </div>
       </div>
 
+      </div>
+
       {/* Skills breakdown */}
-      <div className="mn-section" style={{ marginBottom: 20 }}>
+      <div className="mn-section" style={{ marginBottom: 20, padding: isDesktop ? 0 : undefined }}>
         <div className="mn-section-head">By skill</div>
         <div className="mn-list">
           {SKILLS.map(s => {
