@@ -78,6 +78,12 @@ export default function TeaHouse({ isDesktop }) {
     <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column',
       height: isDesktop ? 'calc(100vh - 64px)' : 'calc(100dvh - 200px)',
       maxHeight: isDesktop ? 'calc(100vh - 64px)' : undefined,
+      // Center the conversation in a comfortable column on desktop rather than
+      // stretching bubbles + composer across the full ~1080px content width
+      // (matches the Tales reader's capped measure).
+      width: '100%',
+      maxWidth: isDesktop ? 680 : undefined,
+      margin: isDesktop ? '0 auto' : undefined,
     }}>
       {/* Header */}
       <div style={{
