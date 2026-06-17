@@ -6,7 +6,7 @@ import {
   recordStudyActivity, incrementDailyWordCount,
   DAILY_WORD_GOAL_DEFAULT,
 } from '../utils/streak.js';
-import { updateSrsSkill } from '../utils/srs.js';
+import { updateSrsSkill, isStruggling } from '../utils/srs.js';
 
 const GOAL_KEY = 'hanzi_daily_word_goal';
 
@@ -136,4 +136,19 @@ export function dueCount(srsMap, now = Date.now()) {
     }
   }
   return n;
+}
+
+// Struggling words — any skill track failed repeatedly (live app's isStruggling).
+// Returns the set of vocab ids so the Study pool can target them directly.
+export function weakIds(srsMap) {
+  if (!srsMap) return [];
+  const out = [];
+  for (const id of Object.keys(srsMap)) {
+    if (isStruggling(srsMap[id])) out.push(id);
+  }
+  return out;
+}
+
+export function weakCount(srsMap) {
+  return weakIds(srsMap).length;
 }

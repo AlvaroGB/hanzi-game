@@ -12,8 +12,9 @@ const vocab = vocabAll.filter(v => v.hsk >= 1 && v.hsk <= 3);
 export default function CommandPalette({
   open,
   onClose,
-  onAction,         // (action: string) => void  — keys: 'study' | 'library' | 'stats' | 'settings'
+  onAction,         // (action: string) => void  — keys: 'study' | 'weak' | 'library' | 'stats' | 'settings'
   onPickWord,       // (word) => void
+  weakCount = 0,    // when > 0, surfaces a "Review weak words" action
 }) {
   const [q, setQ] = useState('');
   const [hover, setHover] = useState(0);
@@ -32,12 +33,15 @@ export default function CommandPalette({
 
   const ACTIONS = useMemo(() => ([
     { key: 'study',    label: 'Start study session',  hint: 'Smart Mix', kbd: 'S', icon: '◐' },
+    ...(weakCount > 0
+      ? [{ key: 'weak', label: 'Review weak words', hint: `${weakCount} need work`, kbd: 'W', icon: '!' }]
+      : []),
     { key: 'library',  label: 'Open Library',          hint: 'Browse all words', kbd: 'L', icon: '字' },
     { key: 'tales',    label: 'Open Tales',            hint: 'Short stories', kbd: 'T', icon: '书' },
     { key: 'teahouse', label: 'Open Tea House',        hint: 'Chat with Yun', kbd: 'C', icon: '茶' },
     { key: 'stats',    label: 'Open Progress',         hint: 'Heatmap & mastery', kbd: 'P', icon: '◔' },
     { key: 'settings', label: 'Settings',              hint: 'HSK levels, daily goal', kbd: ',', icon: '⚙' },
-  ]), []);
+  ]), [weakCount]);
 
   const results = useMemo(() => {
     const query = q.trim();

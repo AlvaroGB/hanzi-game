@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import './tokens.css';
-import { loadSnapshot } from './data.js';
+import { loadSnapshot, weakCount } from './data.js';
 import Home from './Home.jsx';
 import Library from './Library.jsx';
 import Stats from './Stats.jsx';
@@ -30,6 +30,7 @@ export default function MinimalApp() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [pendingWord, setPendingWord] = useState(null);
   const [focusSkill, setFocusSkill] = useState(null);
+  const [weakOnly, setWeakOnly] = useState(false);
   const [theme, setTheme] = useState(() => {
     try { return localStorage.getItem('hanzi_theme') || 'auto'; } catch { return 'auto'; }
   });
@@ -127,13 +128,18 @@ export default function MinimalApp() {
     return () => window.removeEventListener('keydown', onKey);
   }, [isDesktop]);
 
-  const goStudy = (skill = null) => { setFocusSkill(skill); setStudying(true); };
-  const exitStudy = () => { setStudying(false); setFocusSkill(null); refresh(); };
+  const goStudy = (skill = null, opts = {}) => {
+    setFocusSkill(skill);
+    setWeakOnly(!!opts.weakOnly);
+    setStudying(true);
+  };
+  const exitStudy = () => { setStudying(false); setFocusSkill(null); setWeakOnly(false); refresh(); };
   const openLibrary = () => setTab('library');
   const openSettings = () => setSettingsOpen(true);
 
   const handlePaletteAction = (key) => {
     if (key === 'study') goStudy();
+    else if (key === 'weak') goStudy(null, { weakOnly: true });
     else if (key === 'library') setTab('library');
     else if (key === 'tales') setTab('tales');
     else if (key === 'teahouse') setTab('teahouse');
@@ -147,7 +153,7 @@ export default function MinimalApp() {
 
   let body;
   if (studying) {
-    body = <Study snapshot={snapshot} onExit={exitStudy} isDesktop={isDesktop} focusSkill={focusSkill} />;
+    body = <Study snapshot={snapshot} onExit={exitStudy} isDesktop={isDesktop} focusSkill={focusSkill} weakOnly={weakOnly} />;
   } else if (tab === 'home') {
     body = <Home snapshot={snapshot} onStudy={goStudy} onOpenLibrary={openLibrary}
                  onOpenSettings={isDesktop ? null : openSettings} isDesktop={isDesktop} />;
@@ -266,6 +272,7 @@ export default function MinimalApp() {
             onClose={() => setPaletteOpen(false)}
             onAction={handlePaletteAction}
             onPickWord={handlePaletteWord}
+            weakCount={weakCount(snapshot.srsMap)}
           />
         )}
 

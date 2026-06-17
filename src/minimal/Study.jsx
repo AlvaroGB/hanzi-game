@@ -6,6 +6,7 @@ import { rateWord } from './data.js';
 import { speak } from './audio.js';
 import { SKILLS } from './data.js';
 import { makeMultiTonePair } from './pinyinTone.js';
+import { weakIds } from './data.js';
 import WritingCard from './WritingCard.jsx';
 import ProductionCard from './ProductionCard.jsx';
 
@@ -13,9 +14,14 @@ import ProductionCard from './ProductionCard.jsx';
 // Priority is overdue cards, then any due, then fresh-but-studied, then new.
 // `focusSkill` (optional) forces every card to that mode (skipping words
 // where the mode wouldn't render — e.g. phonetics needs a tone pair).
-function pickPool(hskLevels, srsMap, count = 12, focusSkill = null) {
+// `weakOnly` (optional) restricts the pool to struggling words (isStruggling).
+function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakOnly = false) {
   const levels = new Set(hskLevels && hskLevels.length ? hskLevels : [1]);
-  const all = vocab.filter(v => levels.has(v.hsk));
+  let all = vocab.filter(v => levels.has(v.hsk));
+  if (weakOnly) {
+    const weak = new Set(weakIds(srsMap));
+    all = all.filter(v => weak.has(v.id));
+  }
   const now = Date.now();
 
   function dueScore(w) {
@@ -423,8 +429,11 @@ function Results({ stats, onExit }) {
   );
 }
 
-export default function Study({ snapshot, onExit, isDesktop, focusSkill }) {
-  const pool = useMemo(() => pickPool(snapshot.hsk, snapshot.srsMap, 12, focusSkill), [snapshot.hsk, snapshot.srsMap, focusSkill]);
+export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnly = false }) {
+  const pool = useMemo(
+    () => pickPool(snapshot.hsk, snapshot.srsMap, 12, focusSkill, weakOnly),
+    [snapshot.hsk, snapshot.srsMap, focusSkill, weakOnly]
+  );
   const [idx, setIdx] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const statsRef = useRef({ recall: 0, reading: 0, listening: 0, phonetics: 0, writing: 0, production: 0, correct: 0 });
@@ -470,9 +479,14 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill }) {
   if (!pool.length) {
     return (
       <div className="mn-enter" style={{ padding: 40, textAlign: 'center' }}>
-        <div className="mn-title-2" style={{ marginBottom: 8 }}>No words to study yet</div>
+        <div style={{ fontSize: 48, marginBottom: 12 }}>{weakOnly ? '✓' : '字'}</div>
+        <div className="mn-title-2" style={{ marginBottom: 8 }}>
+          {weakOnly ? 'No words need work' : 'No words to study yet'}
+        </div>
         <div className="mn-body" style={{ color: 'var(--mn-text-2)', marginBottom: 24 }}>
-          Pick at least one HSK level to start.
+          {weakOnly
+            ? 'Nothing is struggling right now — keep it up.'
+            : 'Pick at least one HSK level to start.'}
         </div>
         <button className="mn-cta" onClick={onExit}>Back</button>
       </div>

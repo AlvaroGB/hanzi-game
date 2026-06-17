@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { SKILLS, dueCount } from './data.js';
+import { SKILLS, dueCount, weakCount } from './data.js';
 import vocabAll from '../hsk-vocabulary.json';
 import sentences from '../example-sentences.json';
 import { speak } from './audio.js';
@@ -83,6 +83,7 @@ export default function Home({ snapshot, onStudy, onOpenLibrary, onOpenSettings,
     remaining: snapshot.daily?.remaining ?? (snapshot.daily?.goal ?? 20) - (snapshot.daily?.current ?? 0),
   };
   const due = useMemo(() => dueCount(srsMap), [srsMap]);
+  const weak = useMemo(() => weakCount(srsMap), [srsMap]);
   const wotd = useMemo(() => pickWordOfDay(), []);
   const wotdSample = useMemo(() => (sentences[wotd?.id] || sentences[wotd?.hanzi] || [])[0], [wotd]);
 
@@ -250,6 +251,19 @@ export default function Home({ snapshot, onStudy, onOpenLibrary, onOpenSettings,
             </div>
             <Chevron />
           </button>
+          {weak > 0 && (
+            <button className="mn-row mn-row-tap" style={{ width: '100%' }}
+                    onClick={() => onStudy(null, { weakOnly: true })}>
+              <IconCircle color="var(--mn-danger)" symbol="!" />
+              <div style={{ flex: 1, textAlign: 'left' }}>
+                <div style={{ fontSize: 16, fontWeight: 500 }}>Weak words</div>
+                <div className="mn-caption" style={{ marginTop: 2 }}>
+                  {weak} {weak === 1 ? 'word needs' : 'words need'} work
+                </div>
+              </div>
+              <Chevron />
+            </button>
+          )}
           <button className="mn-row mn-row-tap" style={{ width: '100%' }}
                   onClick={() => onStudy('listening')}>
             <IconHanzi glyph="听" color="var(--mn-skill-listening)" />
