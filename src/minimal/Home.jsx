@@ -56,7 +56,7 @@ function SkillRow({ skill, studied, mastered }) {
   );
 }
 
-export default function Home({ snapshot, onStudy, onOpenLibrary, onOpenSettings }) {
+export default function Home({ snapshot, onStudy, onOpenLibrary, onOpenSettings, isDesktop }) {
   const { streak, studiedCount, skillMastery, overallMastery, srsMap } = snapshot;
   const daily = {
     current: snapshot.daily?.current ?? 0,
@@ -77,7 +77,7 @@ export default function Home({ snapshot, onStudy, onOpenLibrary, onOpenSettings 
   return (
     <div className="mn-enter">
       {/* Header */}
-      <div style={{ padding: '12px 20px 4px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+      <div style={{ padding: isDesktop ? '4px 0 12px' : '12px 20px 4px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
         <div>
           <div className="mn-caption" style={{ fontSize: 13 }}>{greeting}</div>
           <div className="mn-display" style={{ marginTop: 2 }}>Today</div>
@@ -102,8 +102,10 @@ export default function Home({ snapshot, onStudy, onOpenLibrary, onOpenSettings 
         )}
       </div>
 
+      <div className={isDesktop ? 'mn-home-grid' : ''}>
+      <div>
       {/* Hero card — today's progress */}
-      <div className="mn-section" style={{ marginTop: 16 }}>
+      <div className="mn-section" style={{ marginTop: 16, padding: isDesktop ? 0 : undefined }}>
         <div className="mn-card-lg" style={{ padding: 20 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
             <ProgressRing
@@ -129,8 +131,26 @@ export default function Home({ snapshot, onStudy, onOpenLibrary, onOpenSettings 
         </div>
       </div>
 
+      {/* Mastery summary — desktop only here; mobile renders it at bottom */}
+      {isDesktop && (
+        <div className="mn-section" style={{ marginBottom: 0, padding: 0 }}>
+          <div className="mn-card" style={{ padding: 16 }}>
+            <div className="mn-caption">Overall mastery</div>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 4 }}>
+              <span className="mn-title-1 mn-mono">{Math.round(overallMastery * 100)}</span>
+              <span className="mn-caption">%</span>
+            </div>
+            <div className="mn-skillbar" style={{ marginTop: 10 }}>
+              <span style={{ width: `${overallMastery * 100}%`, background: 'var(--mn-tint)' }} />
+            </div>
+          </div>
+        </div>
+      )}
+      </div>
+
+      <div>
       {/* Skills */}
-      <div className="mn-section">
+      <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? 16 : undefined }}>
         <div className="mn-section-head">Skills</div>
         <div className="mn-list">
           {SKILLS.map(s => (
@@ -145,7 +165,7 @@ export default function Home({ snapshot, onStudy, onOpenLibrary, onOpenSettings 
       </div>
 
       {/* Quick actions */}
-      <div className="mn-section">
+      <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined }}>
         <div className="mn-section-head">Practice</div>
         <div className="mn-list">
           <button className="mn-row mn-row-tap" style={{ width: '100%' }} onClick={onStudy}>
@@ -167,19 +187,23 @@ export default function Home({ snapshot, onStudy, onOpenLibrary, onOpenSettings 
         </div>
       </div>
 
-      {/* Mastery summary footer */}
-      <div className="mn-section" style={{ marginBottom: 20 }}>
-        <div className="mn-card" style={{ padding: 16 }}>
-          <div className="mn-caption">Overall mastery</div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 4 }}>
-            <span className="mn-title-1 mn-mono">{Math.round(overallMastery * 100)}</span>
-            <span className="mn-caption">%</span>
-          </div>
-          <div className="mn-skillbar" style={{ marginTop: 10 }}>
-            <span style={{ width: `${overallMastery * 100}%`, background: 'var(--mn-tint)' }} />
+      </div>
+      </div>
+      {/* mobile-only fallback: mastery summary moved into the left column above on desktop */}
+      {!isDesktop && (
+        <div className="mn-section" style={{ marginBottom: 20 }}>
+          <div className="mn-card" style={{ padding: 16 }}>
+            <div className="mn-caption">Overall mastery</div>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 4 }}>
+              <span className="mn-title-1 mn-mono">{Math.round(overallMastery * 100)}</span>
+              <span className="mn-caption">%</span>
+            </div>
+            <div className="mn-skillbar" style={{ marginTop: 10 }}>
+              <span style={{ width: `${overallMastery * 100}%`, background: 'var(--mn-tint)' }} />
+            </div>
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

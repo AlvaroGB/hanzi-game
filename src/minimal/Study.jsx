@@ -393,13 +393,49 @@ function Results({ stats, onExit }) {
   );
 }
 
-export default function Study({ snapshot, onExit }) {
+export default function Study({ snapshot, onExit, isDesktop }) {
   const pool = useMemo(() => pickPool(snapshot.hsk, snapshot.srsMap), [snapshot.hsk, snapshot.srsMap]);
   const [idx, setIdx] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const statsRef = useRef({ recall: 0, reading: 0, listening: 0, correct: 0 });
 
   useEffect(() => { setRevealed(false); }, [idx]);
+
+  // Desktop keyboard shortcuts. Space → reveal; 1-4 → rate; R → replay audio; Esc → exit.
+  useEffect(() => {
+    if (!isDesktop) return;
+    const onKey = (e) => {
+      if (e.target?.tagName === 'INPUT' || e.target?.tagName === 'TEXTAREA') return;
+      if (e.key === 'Escape') { e.preventDefault(); onExit?.(); return; }
+      if (idx >= pool.length) return;
+      const card = pool[idx];
+      const mode = card?.mode;
+      if (e.key === 'r' || e.key === 'R') { e.preventDefault(); speak(card.word.hanzi); return; }
+      // Phonetics card has its own grading — keyboard handled below by index
+      if (mode === 'phonetics') return;
+      if (e.key === ' ') {
+        if (!revealed) { e.preventDefault(); setRevealed(true); }
+        return;
+      }
+      if (revealed && ['1', '2', '3', '4'].includes(e.key)) {
+        e.preventDefault();
+        const key = RATINGS[parseInt(e.key, 10) - 1]?.key;
+        if (key) {
+          // mirror the in-component `rate` — we redeclare it below as a callable
+          const skill = mode === 'listening' ? 'listening'
+                      : mode === 'reading'   ? 'reading'
+                      : mode === 'phonetics' ? 'phonetics'
+                      :                        'recall';
+          try { rateWord(card.word.id, skill, key); } catch {}
+          statsRef.current[skill] = (statsRef.current[skill] || 0) + 1;
+          if (key === 'good' || key === 'easy') statsRef.current.correct += 1;
+          setIdx(i => i + 1);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isDesktop, idx, revealed, pool, onExit]);
 
   if (!pool.length) {
     return (
@@ -443,7 +479,7 @@ export default function Study({ snapshot, onExit }) {
   return (
     <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', minHeight: '90vh' }}>
       {/* Top bar */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 20px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 20px', maxWidth: 720, width: '100%', margin: '0 auto' }}>
         <button className="mn-pill" onClick={onExit}>‹ Exit</button>
         <div className="mn-mono mn-caption">{idx + 1} / {pool.length}</div>
         <div className="mn-pill" style={{
@@ -453,7 +489,7 @@ export default function Study({ snapshot, onExit }) {
       </div>
 
       {/* Progress hairline */}
-      <div style={{ height: 2, background: 'color-mix(in oklab, var(--mn-text) 8%, transparent)', margin: '0 20px', borderRadius: 999 }}>
+      <div style={{ height: 2, background: 'color-mix(in oklab, var(--mn-text) 8%, transparent)', margin: '0 auto', maxWidth: 720, width: 'calc(100% - 40px)', borderRadius: 999 }}>
         <div style={{
           height: 2, background: modeInfo.tint,
           width: `${(idx / pool.length) * 100}%`,
@@ -471,7 +507,7 @@ export default function Study({ snapshot, onExit }) {
       </div>
 
       {/* Action footer — phonetics grades itself via tap */}
-      <div style={{ padding: '0 20px 28px', minHeight: 64 }}>
+      <div style={{ padding: '0 20px 28px', minHeight: 64, maxWidth: 560, width: '100%', margin: '0 auto' }}>
         {mode === 'phonetics' ? null : !revealed ? (
           <button className="mn-cta" onClick={() => setRevealed(true)}>Show answer</button>
         ) : (
@@ -492,7 +528,30 @@ export default function Study({ snapshot, onExit }) {
             ))}
           </div>
         )}
+        {isDesktop && (
+          <div className="mn-caption" style={{
+            display: 'flex', justifyContent: 'center', gap: 18, marginTop: 12,
+            fontSize: 11, color: 'var(--mn-text-3)',
+          }}>
+            <span><Kbd>Space</Kbd> reveal</span>
+            <span><Kbd>1</Kbd><Kbd>2</Kbd><Kbd>3</Kbd><Kbd>4</Kbd> rate</span>
+            <span><Kbd>R</Kbd> replay</span>
+            <span><Kbd>Esc</Kbd> exit</span>
+          </div>
+        )}
       </div>
     </div>
+  );
+}
+
+function Kbd({ children }) {
+  return (
+    <kbd style={{
+      display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+      minWidth: 16, height: 16, padding: '0 4px', marginRight: 4,
+      borderRadius: 4,
+      background: 'color-mix(in oklab, var(--mn-text) 10%, transparent)',
+      fontFamily: 'var(--mn-font-mono)', fontSize: 10, color: 'var(--mn-text-2)',
+    }}>{children}</kbd>
   );
 }

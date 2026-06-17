@@ -286,6 +286,82 @@
 @keyframes mn-fade-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .mn-enter { animation: mn-fade-up 320ms cubic-bezier(.2,.7,.2,1) both; }
 
+/* ─── Desktop adaptations ─── */
+/* Sidebar nav (only when .is-desktop) */
+.mn-app.is-desktop { flex-direction: row; }
+.mn-app.is-desktop .mn-tabbar { display: none; }
+
+.mn-sidebar {
+  display: none;
+  width: 232px;
+  flex-shrink: 0;
+  background: color-mix(in oklab, var(--mn-surface) 92%, var(--mn-bg));
+  border-right: 0.5px solid var(--mn-divider);
+  padding: 28px 12px 16px;
+  flex-direction: column;
+  gap: 4px;
+}
+.mn-app.is-desktop .mn-sidebar { display: flex; }
+
+.mn-sidebar-brand {
+  display: flex; align-items: center; gap: 10px;
+  padding: 0 10px 18px;
+}
+.mn-sidebar-brand-mark {
+  width: 28px; height: 28px; border-radius: 8px;
+  background: color-mix(in oklab, var(--mn-tint) 14%, transparent);
+  color: var(--mn-tint);
+  font-family: var(--mn-font-hanzi); font-size: 18px; font-weight: 500;
+  display: flex; align-items: center; justify-content: center;
+}
+.mn-sidebar-brand-label { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+
+.mn-sidebar-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 9px 12px; border-radius: 8px;
+  color: var(--mn-text-2); font-size: 14px; font-weight: 500;
+  background: transparent;
+  transition: background 120ms ease, color 120ms ease;
+  cursor: pointer;
+}
+.mn-sidebar-item:hover { background: color-mix(in oklab, var(--mn-text) 6%, transparent); color: var(--mn-text); }
+.mn-sidebar-item.is-active { background: color-mix(in oklab, var(--mn-tint) 14%, transparent); color: var(--mn-tint); }
+.mn-sidebar-item-icon { font-family: var(--mn-font-hanzi); width: 22px; text-align: center; font-size: 16px; }
+.mn-sidebar-foot { margin-top: auto; }
+
+/* On desktop the scroll region grows to fill remaining space and is given
+ * a comfortable max content width so lines don't sprawl across a 1440px+
+ * monitor.  Bottom-tab padding is removed since the bar is hidden. */
+.mn-app.is-desktop .mn-scroll {
+  padding: 32px 40px 48px;
+  max-width: none;
+}
+.mn-app.is-desktop .mn-scroll-inner {
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+/* Hover affordances for tappable rows (desktop only) */
+.mn-app.is-desktop .mn-row-tap:hover { background: var(--mn-surface-2); }
+
+/* Library split-pane (desktop) */
+.mn-app.is-desktop .mn-lib-split {
+  display: grid;
+  grid-template-columns: minmax(360px, 1fr) minmax(360px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.mn-app.is-desktop .mn-lib-list { max-height: calc(100vh - 220px); overflow-y: auto; padding-right: 4px; }
+.mn-app.is-desktop .mn-lib-detail { position: sticky; top: 32px; }
+
+/* Home wide layout */
+.mn-app.is-desktop .mn-home-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
 /* Heatmap cell */
 .mn-heat-cell { width: 12px; height: 12px; border-radius: 3px; background: color-mix(in oklab, var(--mn-text) 8%, transparent); }
 .mn-heat-1 { background: color-mix(in oklab, var(--mn-success) 25%, transparent); }
