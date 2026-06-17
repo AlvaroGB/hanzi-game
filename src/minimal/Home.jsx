@@ -241,11 +241,38 @@ export default function Home({ snapshot, onStudy, onOpenLibrary, onOpenSettings,
       <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined }}>
         <div className="mn-section-head">Practice</div>
         <div className="mn-list">
-          <button className="mn-row mn-row-tap" style={{ width: '100%' }} onClick={onStudy}>
+          <button className="mn-row mn-row-tap" style={{ width: '100%' }} onClick={() => onStudy()}>
             <IconCircle color="var(--mn-tint)" symbol="◐" />
             <div style={{ flex: 1, textAlign: 'left' }}>
               <div style={{ fontSize: 16, fontWeight: 500 }}>Smart Mix</div>
               <div className="mn-caption" style={{ marginTop: 2 }}>Adaptive blend of all six skills</div>
+            </div>
+            <Chevron />
+          </button>
+          <button className="mn-row mn-row-tap" style={{ width: '100%' }}
+                  onClick={() => onStudy('listening')}>
+            <IconHanzi glyph="听" color="var(--mn-skill-listening)" />
+            <div style={{ flex: 1, textAlign: 'left' }}>
+              <div style={{ fontSize: 16, fontWeight: 500 }}>Listening drill</div>
+              <div className="mn-caption" style={{ marginTop: 2 }}>Audio only · 12 cards</div>
+            </div>
+            <Chevron />
+          </button>
+          <button className="mn-row mn-row-tap" style={{ width: '100%' }}
+                  onClick={() => onStudy('reading')}>
+            <IconHanzi glyph="读" color="var(--mn-skill-reading)" />
+            <div style={{ flex: 1, textAlign: 'left' }}>
+              <div style={{ fontSize: 16, fontWeight: 500 }}>Reading drill</div>
+              <div className="mn-caption" style={{ marginTop: 2 }}>Words in real sentences</div>
+            </div>
+            <Chevron />
+          </button>
+          <button className="mn-row mn-row-tap" style={{ width: '100%' }}
+                  onClick={() => onStudy('phonetics')}>
+            <IconHanzi glyph="声" color="var(--mn-skill-phonetics)" />
+            <div style={{ flex: 1, textAlign: 'left' }}>
+              <div style={{ fontSize: 16, fontWeight: 500 }}>Phonetics drill</div>
+              <div className="mn-caption" style={{ marginTop: 2 }}>Tone discrimination</div>
             </div>
             <Chevron />
           </button>
@@ -298,6 +325,17 @@ function IconCircle({ color, symbol }) {
       background: `color-mix(in oklab, ${color} 16%, transparent)`,
       color, fontSize: 16, fontWeight: 500,
     }}>{symbol}</div>
+  );
+}
+
+function IconHanzi({ glyph, color }) {
+  return (
+    <div className="mn-hanzi" style={{
+      width: 32, height: 32, borderRadius: 8,
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      background: `color-mix(in oklab, ${color} 18%, transparent)`,
+      color, fontSize: 17, fontWeight: 500,
+    }}>{glyph}</div>
   );
 }
 

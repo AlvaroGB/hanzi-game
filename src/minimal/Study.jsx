@@ -11,7 +11,9 @@ import ProductionCard from './ProductionCard.jsx';
 
 // Pool selection mirrors the real app's Smart Mix at minimal scale.
 // Priority is overdue cards, then any due, then fresh-but-studied, then new.
-function pickPool(hskLevels, srsMap, count = 12) {
+// `focusSkill` (optional) forces every card to that mode (skipping words
+// where the mode wouldn't render — e.g. phonetics needs a tone pair).
+function pickPool(hskLevels, srsMap, count = 12, focusSkill = null) {
   const levels = new Set(hskLevels && hskLevels.length ? hskLevels : [1]);
   const all = vocab.filter(v => levels.has(v.hsk));
   const now = Date.now();
@@ -52,6 +54,7 @@ function pickPool(hskLevels, srsMap, count = 12) {
   // Assign mode per card with a 30/20/16/14/10/10 split
   // (recall/reading/listening/phonetics/writing/production).
   const assign = () => {
+    if (focusSkill) return focusSkill;
     const r = Math.random();
     if (r < 0.30) return 'recall';
     if (r < 0.50) return 'reading';
@@ -61,15 +64,30 @@ function pickPool(hskLevels, srsMap, count = 12) {
     return 'production';
   };
 
-  return shuffled.map((w) => {
+  // For focused drills, also drop words where the focus mode can't render
+  const filteredForFocus = focusSkill
+    ? shuffled.filter(w => {
+        const sample = sentences[w.id]?.[0] || sentences[w.hanzi]?.[0];
+        if (focusSkill === 'reading' && !sample) return false;
+        if (focusSkill === 'phonetics' && !makeMultiTonePair(w.pinyin)) return false;
+        if (focusSkill === 'writing' && !(w.hanzi && w.hanzi.length > 0)) return false;
+        return true;
+      })
+    : shuffled;
+
+  return filteredForFocus.map((w) => {
     const sample = sentences[w.id]?.[0] || sentences[w.hanzi]?.[0];
     let mode = assign();
-    if (mode === 'reading' && !sample) mode = 'recall';
-    if (mode === 'phonetics' && !makeMultiTonePair(w.pinyin)) mode = 'recall';
-    // Writing card uses the first hanzi character — require at least one char
-    if (mode === 'writing' && !(w.hanzi && w.hanzi.length > 0)) mode = 'recall';
+    if (!focusSkill) {
+      // In smart-mix, fall back to recall if the picked mode can't render
+      if (mode === 'reading' && !sample) mode = 'recall';
+      if (mode === 'phonetics' && !makeMultiTonePair(w.pinyin)) mode = 'recall';
+      if (mode === 'writing' && !(w.hanzi && w.hanzi.length > 0)) mode = 'recall';
+    }
     return { word: w, mode };
   }).map((card, i, arr) => {
+    // In focused mode, never collapse to recall — that would break the drill
+    if (focusSkill) return card;
     if (i > 0 && arr[i - 1].mode === card.mode && card.mode !== 'recall') {
       return { ...card, mode: 'recall' };
     }
@@ -405,8 +423,8 @@ function Results({ stats, onExit }) {
   );
 }
 
-export default function Study({ snapshot, onExit, isDesktop }) {
-  const pool = useMemo(() => pickPool(snapshot.hsk, snapshot.srsMap), [snapshot.hsk, snapshot.srsMap]);
+export default function Study({ snapshot, onExit, isDesktop, focusSkill }) {
+  const pool = useMemo(() => pickPool(snapshot.hsk, snapshot.srsMap, 12, focusSkill), [snapshot.hsk, snapshot.srsMap, focusSkill]);
   const [idx, setIdx] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const statsRef = useRef({ recall: 0, reading: 0, listening: 0, phonetics: 0, writing: 0, production: 0, correct: 0 });

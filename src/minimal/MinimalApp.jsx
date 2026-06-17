@@ -28,6 +28,7 @@ export default function MinimalApp() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [pendingWord, setPendingWord] = useState(null);
+  const [focusSkill, setFocusSkill] = useState(null);
   const { isDesktop } = useViewport();
   const [needsOnboarding, setNeedsOnboarding] = useState(() => {
     const save = loadGame();
@@ -59,8 +60,8 @@ export default function MinimalApp() {
     return () => window.removeEventListener('keydown', onKey);
   }, [isDesktop]);
 
-  const goStudy = () => setStudying(true);
-  const exitStudy = () => { setStudying(false); refresh(); };
+  const goStudy = (skill = null) => { setFocusSkill(skill); setStudying(true); };
+  const exitStudy = () => { setStudying(false); setFocusSkill(null); refresh(); };
   const openLibrary = () => setTab('library');
   const openSettings = () => setSettingsOpen(true);
 
@@ -79,7 +80,7 @@ export default function MinimalApp() {
 
   let body;
   if (studying) {
-    body = <Study snapshot={snapshot} onExit={exitStudy} isDesktop={isDesktop} />;
+    body = <Study snapshot={snapshot} onExit={exitStudy} isDesktop={isDesktop} focusSkill={focusSkill} />;
   } else if (tab === 'home') {
     body = <Home snapshot={snapshot} onStudy={goStudy} onOpenLibrary={openLibrary}
                  onOpenSettings={isDesktop ? null : openSettings} isDesktop={isDesktop} />;
