@@ -2,11 +2,19 @@ import { useState } from 'react';
 import { loadGame, saveGame, defaultStats } from '../utils/saveLoad.js';
 import { SKILLS } from './data.js';
 import { useViewport } from './useViewport.js';
+import vocabAll from '../hsk-vocabulary.json';
+
+// Real per-level counts from the vocab data, so the first-run copy matches
+// what Settings and Library show (was hardcoded ~150/~300/~600).
+const HSK_COUNTS = vocabAll.reduce((m, v) => {
+  if (v.hsk >= 1 && v.hsk <= 3) m[v.hsk] = (m[v.hsk] || 0) + 1;
+  return m;
+}, {});
 
 const HSK_OPTIONS = [
-  { level: 1, label: 'HSK 1', detail: 'Beginner', meta: '~150 essential words' },
-  { level: 2, label: 'HSK 2', detail: 'Elementary', meta: '~300 words for daily life' },
-  { level: 3, label: 'HSK 3', detail: 'Intermediate', meta: '~600 words, fuller sentences' },
+  { level: 1, label: 'HSK 1', detail: 'Beginner',     note: 'essential words' },
+  { level: 2, label: 'HSK 2', detail: 'Elementary',   note: 'words for everyday life' },
+  { level: 3, label: 'HSK 3', detail: 'Intermediate', note: 'words for fuller sentences' },
 ];
 
 export default function Onboarding({ onDone }) {
@@ -152,7 +160,9 @@ function LevelsStep({ hsk, toggle }) {
                   <span style={{ fontSize: 18, fontWeight: 600 }}>{opt.label}</span>
                   <span className="mn-caption">{opt.detail}</span>
                 </div>
-                <div className="mn-caption" style={{ marginTop: 4 }}>{opt.meta}</div>
+                <div className="mn-caption" style={{ marginTop: 4 }}>
+                  {(HSK_COUNTS[opt.level] || 0).toLocaleString()} {opt.note}
+                </div>
               </div>
               <div style={{
                 width: 26, height: 26, borderRadius: '50%',
