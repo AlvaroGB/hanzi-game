@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import vocabAll from '../hsk-vocabulary.json';
 import sentences from '../example-sentences.json';
 import { SKILLS } from './data.js';
+import { isStruggling } from '../utils/srs.js';
 import { speak } from './audio.js';
 
 // App scope is HSK 1–3 only — drop anything outside that range so it
@@ -14,6 +15,16 @@ const HSK_FILTERS = [
   { key: 2, label: 'HSK 2' },
   { key: 3, label: 'HSK 3' },
 ];
+
+const STATUS_FILTERS = [
+  { key: 'all',     label: 'Any' },
+  { key: 'studied', label: 'Studied' },
+  { key: 'weak',    label: 'Weak' },
+];
+
+function isStudied(card) {
+  return !!card && SKILLS.some(s => (card[s.key]?.repetitions || 0) > 0);
+}
 
 function matches(word, q) {
   if (!q) return true;
@@ -38,26 +49,32 @@ function masteryFor(card) {
 export default function Library({ snapshot, isDesktop, preselect, onConsumePreselect }) {
   const [q, setQ] = useState('');
   const [hsk, setHsk] = useState('all');
+  const [status, setStatus] = useState('all');
   const [selected, setSelected] = useState(null);
   const listRef = useRef(null);
 
   // When a word is pushed in from the command palette, select it then consume.
+  // Clear every filter so the incoming word is guaranteed visible.
   useEffect(() => {
     if (preselect) {
       setSelected(preselect);
       setHsk('all');
+      setStatus('all');
       setQ('');
       onConsumePreselect?.();
     }
   }, [preselect, onConsumePreselect]);
 
+  const srsMap = snapshot.srsMap || {};
   const LIST_CAP = 400;
   const allMatches = useMemo(() => {
     return vocab.filter(w => {
       if (hsk !== 'all' && w.hsk !== hsk) return false;
+      if (status === 'studied' && !isStudied(srsMap[w.id])) return false;
+      if (status === 'weak' && !isStruggling(srsMap[w.id])) return false;
       return matches(w, q);
     });
-  }, [q, hsk]);
+  }, [q, hsk, status, srsMap]);
   // Cap the rendered rows for perf, but surface the true match count in the
   // header so it never contradicts the "2,482 words" subtitle above.
   const filtered = useMemo(() => allMatches.slice(0, LIST_CAP), [allMatches]);
@@ -121,8 +138,8 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
         </div>
       </div>
 
-      {/* HSK filter */}
-      <div style={{ display: 'flex', gap: 8, overflowX: 'auto', padding: isDesktop ? '12px 0 4px' : '12px 20px 4px' }} className="scrollbar-hide">
+      {/* Filters: HSK level + SRS status, on one scrollable row with a divider */}
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', overflowX: 'auto', padding: isDesktop ? '12px 0 4px' : '12px 20px 4px' }} className="scrollbar-hide">
         {HSK_FILTERS.map(f => (
           <button
             key={f.key}
@@ -136,6 +153,25 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
             {f.label}
           </button>
         ))}
+        <span style={{ width: 1, alignSelf: 'stretch', margin: '2px 4px',
+          background: 'var(--mn-divider)', flexShrink: 0 }} aria-hidden="true" />
+        {STATUS_FILTERS.map(f => {
+          const on = status === f.key;
+          const accent = f.key === 'weak' ? 'var(--mn-danger)' : 'var(--mn-tint)';
+          return (
+            <button
+              key={f.key}
+              onClick={() => setStatus(f.key)}
+              className="mn-pill"
+              style={on ? {
+                background: `color-mix(in oklab, ${accent} 16%, transparent)`,
+                color: accent,
+              } : {}}
+            >
+              {f.label}
+            </button>
+          );
+        })}
       </div>
 
       {/* Split-pane on desktop, single column on mobile */}
