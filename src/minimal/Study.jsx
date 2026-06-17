@@ -6,6 +6,7 @@ import { speak } from './audio.js';
 import { SKILLS } from './data.js';
 import { makeMultiTonePair } from './pinyinTone.js';
 import WritingCard from './WritingCard.jsx';
+import ProductionCard from './ProductionCard.jsx';
 
 // Pool selection mirrors the real app's Smart Mix at minimal scale.
 // Priority is overdue cards, then any due, then fresh-but-studied, then new.
@@ -47,16 +48,16 @@ function pickPool(hskLevels, srsMap, count = 12) {
   // Light shuffle so we don't always lead with the most overdue
   const shuffled = [...merged].sort(() => Math.random() - 0.5);
 
-  // Assign mode per card with a 35/22/18/15/10 split
-  // (recall/reading/listening/phonetics/writing). Writing is rarer because the
-  // card needs a hanzi-writer fetch round-trip; cheap modes lead the mix.
+  // Assign mode per card with a 30/20/16/14/10/10 split
+  // (recall/reading/listening/phonetics/writing/production).
   const assign = () => {
     const r = Math.random();
-    if (r < 0.35) return 'recall';
-    if (r < 0.57) return 'reading';
-    if (r < 0.75) return 'listening';
-    if (r < 0.90) return 'phonetics';
-    return 'writing';
+    if (r < 0.30) return 'recall';
+    if (r < 0.50) return 'reading';
+    if (r < 0.66) return 'listening';
+    if (r < 0.80) return 'phonetics';
+    if (r < 0.90) return 'writing';
+    return 'production';
   };
 
   return shuffled.map((w) => {
@@ -83,11 +84,12 @@ const RATINGS = [
 ];
 
 const MODE_LABEL = {
-  recall:    { eyebrow: 'Recall',    tint: 'var(--mn-skill-recall)' },
-  listening: { eyebrow: 'Listening', tint: 'var(--mn-skill-listening)' },
-  reading:   { eyebrow: 'Reading',   tint: 'var(--mn-skill-reading)' },
-  phonetics: { eyebrow: 'Phonetics', tint: 'var(--mn-skill-phonetics)' },
-  writing:   { eyebrow: 'Writing',   tint: 'var(--mn-skill-writing)' },
+  recall:     { eyebrow: 'Recall',     tint: 'var(--mn-skill-recall)' },
+  listening:  { eyebrow: 'Listening',  tint: 'var(--mn-skill-listening)' },
+  reading:    { eyebrow: 'Reading',    tint: 'var(--mn-skill-reading)' },
+  phonetics:  { eyebrow: 'Phonetics',  tint: 'var(--mn-skill-phonetics)' },
+  writing:    { eyebrow: 'Writing',    tint: 'var(--mn-skill-writing)' },
+  production: { eyebrow: 'Production', tint: 'var(--mn-skill-production)' },
 };
 
 function SpeakerGlyph({ size = 16 }) {
@@ -367,7 +369,7 @@ function PhoneticsCard({ word, onDone }) {
 }
 
 function Results({ stats, onExit }) {
-  const total = stats.recall + stats.reading + stats.listening + (stats.phonetics || 0) + (stats.writing || 0);
+  const total = stats.recall + stats.reading + stats.listening + (stats.phonetics || 0) + (stats.writing || 0) + (stats.production || 0);
   const correct = stats.correct;
   return (
     <div className="mn-enter" style={{ padding: 32, textAlign: 'center', minHeight: '80vh',
@@ -386,7 +388,8 @@ function Results({ stats, onExit }) {
             { label: 'Reading',   n: stats.reading,   color: 'var(--mn-skill-reading)' },
             { label: 'Listening', n: stats.listening, color: 'var(--mn-skill-listening)' },
             { label: 'Phonetics', n: stats.phonetics || 0, color: 'var(--mn-skill-phonetics)' },
-            { label: 'Writing',   n: stats.writing   || 0, color: 'var(--mn-skill-writing)' },
+            { label: 'Writing',    n: stats.writing    || 0, color: 'var(--mn-skill-writing)' },
+            { label: 'Production', n: stats.production || 0, color: 'var(--mn-skill-production)' },
           ].filter(b => b.n > 0).map(b => (
             <div key={b.label} style={{ textAlign: 'center' }}>
               <div className="mn-mono" style={{ fontSize: 24, fontWeight: 700, color: b.color }}>{b.n}</div>
@@ -405,7 +408,7 @@ export default function Study({ snapshot, onExit, isDesktop }) {
   const pool = useMemo(() => pickPool(snapshot.hsk, snapshot.srsMap), [snapshot.hsk, snapshot.srsMap]);
   const [idx, setIdx] = useState(0);
   const [revealed, setRevealed] = useState(false);
-  const statsRef = useRef({ recall: 0, reading: 0, listening: 0, phonetics: 0, writing: 0, correct: 0 });
+  const statsRef = useRef({ recall: 0, reading: 0, listening: 0, phonetics: 0, writing: 0, production: 0, correct: 0 });
 
   useEffect(() => { setRevealed(false); }, [idx]);
 
@@ -466,11 +469,12 @@ export default function Study({ snapshot, onExit, isDesktop }) {
   const mode = card.mode;
 
   const rate = (ratingKey) => {
-    const skill = mode === 'listening' ? 'listening'
-                : mode === 'reading'   ? 'reading'
-                : mode === 'phonetics' ? 'phonetics'
-                : mode === 'writing'   ? 'writing'
-                :                        'recall';
+    const skill = mode === 'listening'  ? 'listening'
+                : mode === 'reading'    ? 'reading'
+                : mode === 'phonetics'  ? 'phonetics'
+                : mode === 'writing'    ? 'writing'
+                : mode === 'production' ? 'production'
+                :                         'recall';
     try { rateWord(word.id, skill, ratingKey); } catch (e) { console.warn('rate failed', e); }
     statsRef.current[skill] = (statsRef.current[skill] || 0) + 1;
     if (ratingKey === 'good' || ratingKey === 'easy') statsRef.current.correct += 1;
@@ -480,11 +484,12 @@ export default function Study({ snapshot, onExit, isDesktop }) {
   const modeInfo = MODE_LABEL[mode] || MODE_LABEL.recall;
 
   let cardBody;
-  if (mode === 'listening')      cardBody = <ListeningCard key={word.id} word={word} revealed={revealed} />;
-  else if (mode === 'reading')   cardBody = <ReadingCard   key={word.id} word={word} revealed={revealed} />;
-  else if (mode === 'phonetics') cardBody = <PhoneticsCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
-  else if (mode === 'writing')   cardBody = <WritingCard   key={word.id} word={word} revealed={revealed} />;
-  else                            cardBody = <RecallCard    key={word.id} word={word} revealed={revealed} />;
+  if (mode === 'listening')       cardBody = <ListeningCard  key={word.id} word={word} revealed={revealed} />;
+  else if (mode === 'reading')    cardBody = <ReadingCard    key={word.id} word={word} revealed={revealed} />;
+  else if (mode === 'phonetics')  cardBody = <PhoneticsCard  key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
+  else if (mode === 'writing')    cardBody = <WritingCard    key={word.id} word={word} revealed={revealed} />;
+  else if (mode === 'production') cardBody = <ProductionCard key={word.id} word={word} revealed={revealed} onAutoGrade={rate} />;
+  else                             cardBody = <RecallCard     key={word.id} word={word} revealed={revealed} />;
 
   return (
     <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', minHeight: '90vh' }}>
