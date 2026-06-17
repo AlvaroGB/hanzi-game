@@ -80,6 +80,23 @@
   letter-spacing: inherit;
   text-align: left;
 }
+
+/* Accessibility: clear focus ring for keyboard users.  Uses :focus-visible
+ * so mouse clicks don't draw a ring.  Outline approach keeps the layout
+ * stable (no box-shadow shift).  Same tint as Apple's system blue. */
+.mn-root :focus { outline: none; }
+.mn-root :focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--mn-tint) 70%, transparent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+/* Round-shaped buttons want a circular ring */
+.mn-root button[aria-label="Settings"]:focus-visible,
+.mn-root button[aria-label="Listening"]:focus-visible,
+.mn-root button[aria-label="Play audio"]:focus-visible,
+.mn-root button[aria-label^="Play "]:focus-visible {
+  border-radius: 999px;
+}
 .mn-root input {
   font-family: inherit;
   font-size: inherit;

@@ -147,11 +147,13 @@ export default function MinimalApp() {
             {TABS.map(t => (
               <button
                 key={t.key}
+                role="tab"
                 aria-selected={tab === t.key}
+                aria-label={t.label}
                 className={`mn-sidebar-item ${tab === t.key ? 'is-active' : ''}`}
                 onClick={() => setTab(t.key)}
               >
-                <span className="mn-sidebar-item-icon">{t.glyph}</span>
+                <span className="mn-sidebar-item-icon" aria-hidden="true">{t.glyph}</span>
                 <span>{t.label}</span>
               </button>
             ))}
@@ -189,16 +191,17 @@ export default function MinimalApp() {
         )}
 
         {!isDesktop && !studying && (
-          <nav className="mn-tabbar" role="tablist">
+          <nav className="mn-tabbar" role="tablist" aria-label="Primary navigation">
             {TABS.map(t => (
               <button
                 key={t.key}
                 role="tab"
                 aria-selected={tab === t.key}
+                aria-label={t.label}
                 className={`mn-tab ${tab === t.key ? 'is-active' : ''}`}
                 onClick={() => setTab(t.key)}
               >
-                <span className="mn-tab-icon">{t.icon}</span>
+                <span className="mn-tab-icon" aria-hidden="true">{t.icon}</span>
                 <span>{t.label}</span>
               </button>
             ))}
