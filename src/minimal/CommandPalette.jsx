@@ -1,0 +1,286 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import vocab from '../hsk-vocabulary.json';
+import { speak } from './audio.js';
+
+// Spotlight-style command palette. Activated by ⌘K / Ctrl+K, dismissed by Esc.
+// Results blend two domains: quick-actions (Start study, Open Library, etc.)
+// followed by vocab matches by hanzi / pinyin / english.
+
+export default function CommandPalette({
+  open,
+  onClose,
+  onAction,         // (action: string) => void  — keys: 'study' | 'library' | 'stats' | 'settings'
+  onPickWord,       // (word) => void
+}) {
+  const [q, setQ] = useState('');
+  const [hover, setHover] = useState(0);
+  const inputRef = useRef(null);
+  const listRef = useRef(null);
+
+  // Reset when reopened
+  useEffect(() => {
+    if (open) {
+      setQ('');
+      setHover(0);
+      // delay focus so the input exists in DOM
+      requestAnimationFrame(() => inputRef.current?.focus());
+    }
+  }, [open]);
+
+  const ACTIONS = useMemo(() => ([
+    { key: 'study',    label: 'Start study session',  hint: 'Smart Mix', kbd: 'S', icon: '◐' },
+    { key: 'library',  label: 'Open Library',          hint: 'Browse all words', kbd: 'L', icon: '字' },
+    { key: 'stats',    label: 'Open Progress',         hint: 'Heatmap & mastery', kbd: 'P', icon: '◔' },
+    { key: 'settings', label: 'Settings',              hint: 'HSK levels, daily goal', kbd: ',', icon: '⚙' },
+  ]), []);
+
+  const results = useMemo(() => {
+    const query = q.trim();
+    if (!query) {
+      return { actions: ACTIONS, words: [] };
+    }
+    const n = query.toLowerCase();
+    // Action match
+    const actMatch = ACTIONS.filter(a =>
+      a.label.toLowerCase().includes(n) || a.hint.toLowerCase().includes(n)
+    );
+    // Word match — limit for perf
+    const words = [];
+    for (const w of vocab) {
+      if (
+        w.hanzi.includes(query) ||
+        w.pinyin.toLowerCase().includes(n) ||
+        w.english.toLowerCase().includes(n)
+      ) {
+        words.push(w);
+        if (words.length >= 30) break;
+      }
+    }
+    return { actions: actMatch, words };
+  }, [q, ACTIONS]);
+
+  // Build a flat ordered list for keyboard nav
+  const flatItems = useMemo(() => {
+    const arr = [];
+    for (const a of results.actions) arr.push({ type: 'action', value: a });
+    for (const w of results.words) arr.push({ type: 'word', value: w });
+    return arr;
+  }, [results]);
+
+  useEffect(() => { setHover(0); }, [flatItems.length]);
+
+  const choose = (item) => {
+    if (!item) return;
+    if (item.type === 'action') {
+      onAction?.(item.value.key);
+    } else {
+      onPickWord?.(item.value);
+    }
+    onClose?.();
+  };
+
+  // Keyboard: arrows / Enter
+  const onKeyDown = (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); onClose?.(); return; }
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setHover(h => Math.min(flatItems.length - 1, h + 1));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setHover(h => Math.max(0, h - 1));
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      choose(flatItems[hover]);
+    }
+  };
+
+  // Scroll hover into view
+  useEffect(() => {
+    const el = listRef.current?.querySelector(`[data-i="${hover}"]`);
+    el?.scrollIntoView({ block: 'nearest' });
+  }, [hover]);
+
+  if (!open) return null;
+
+  let runningIndex = 0;
+  return (
+    <div
+      onClick={onClose}
+      style={{
+        position: 'fixed', inset: 0, zIndex: 50,
+        background: 'rgba(0,0,0,0.42)',
+        backdropFilter: 'blur(4px)',
+        WebkitBackdropFilter: 'blur(4px)',
+        display: 'flex', alignItems: 'flex-start', justifyContent: 'center',
+        padding: 'min(15vh, 120px) 16px 16px',
+        animation: 'mn-fade-up 160ms ease-out',
+      }}
+    >
+      <div
+        onClick={e => e.stopPropagation()}
+        onKeyDown={onKeyDown}
+        style={{
+          width: '100%', maxWidth: 580,
+          background: 'var(--mn-surface)',
+          borderRadius: 16,
+          boxShadow: 'var(--mn-shadow-3)',
+          overflow: 'hidden',
+          animation: 'mn-fade-up 220ms cubic-bezier(.2,.7,.2,1)',
+          maxHeight: '70vh', display: 'flex', flexDirection: 'column',
+        }}
+      >
+        {/* Search input */}
+        <div style={{
+          display: 'flex', alignItems: 'center', gap: 10,
+          padding: '14px 18px',
+          borderBottom: '0.5px solid var(--mn-divider)',
+        }}>
+          <svg width="18" height="18" viewBox="0 0 14 14" fill="none" style={{ color: 'var(--mn-text-3)' }}>
+            <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.4" />
+            <path d="M9.5 9.5L13 13" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+          </svg>
+          <input
+            ref={inputRef}
+            value={q}
+            onChange={e => setQ(e.target.value)}
+            placeholder="Search words or jump to…"
+            style={{ flex: 1, height: 28, fontSize: 17, fontWeight: 400 }}
+          />
+          <span className="mn-pill" style={{ fontSize: 11, fontFamily: 'var(--mn-font-mono)' }}>esc</span>
+        </div>
+
+        {/* Results */}
+        <div ref={listRef} style={{ overflowY: 'auto', padding: '8px 0' }}>
+          {results.actions.length > 0 && (
+            <Section title="Quick actions">
+              {results.actions.map((a) => {
+                const i = runningIndex++;
+                return (
+                  <Row
+                    key={a.key}
+                    dataI={i}
+                    active={i === hover}
+                    onClick={() => choose({ type: 'action', value: a })}
+                    onMouseEnter={() => setHover(i)}
+                    icon={<div style={{
+                      width: 28, height: 28, borderRadius: 7,
+                      background: 'color-mix(in oklab, var(--mn-tint) 14%, transparent)',
+                      color: 'var(--mn-tint)',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      fontSize: 14, fontWeight: 500,
+                      fontFamily: a.icon === '⚙' ? 'inherit' : 'var(--mn-font-hanzi)',
+                    }}>{a.icon}</div>}
+                    title={a.label}
+                    sub={a.hint}
+                    trailing={null}
+                  />
+                );
+              })}
+            </Section>
+          )}
+
+          {results.words.length > 0 && (
+            <Section title={q ? `Words · ${results.words.length} match${results.words.length === 1 ? '' : 'es'}` : 'Words'}>
+              {results.words.map((w) => {
+                const i = runningIndex++;
+                return (
+                  <Row
+                    key={w.id}
+                    dataI={i}
+                    active={i === hover}
+                    onClick={() => choose({ type: 'word', value: w })}
+                    onMouseEnter={() => setHover(i)}
+                    icon={<span className="mn-hanzi" style={{ fontSize: 22, lineHeight: 1, minWidth: 28, textAlign: 'center' }}>{w.hanzi}</span>}
+                    title={<>
+                      <span className="mn-mono" style={{ fontSize: 13, color: 'var(--mn-text-2)', marginRight: 8 }}>{w.pinyin}</span>
+                      <span style={{ fontSize: 14 }}>{w.english}</span>
+                    </>}
+                    sub={null}
+                    trailing={
+                      <button
+                        onClick={(e) => { e.stopPropagation(); speak(w.hanzi); }}
+                        className="mn-pill"
+                        style={{ fontSize: 10, padding: '0 8px', height: 22 }}
+                        aria-label={`Play ${w.hanzi}`}
+                      >
+                        HSK {w.hsk}
+                      </button>
+                    }
+                  />
+                );
+              })}
+            </Section>
+          )}
+
+          {flatItems.length === 0 && (
+            <div style={{ padding: 32, textAlign: 'center', color: 'var(--mn-text-2)' }}>
+              No matches for &ldquo;{q}&rdquo;
+            </div>
+          )}
+        </div>
+
+        {/* Footer hint bar */}
+        <div style={{
+          padding: '8px 18px',
+          borderTop: '0.5px solid var(--mn-divider)',
+          display: 'flex', gap: 14, alignItems: 'center',
+          fontSize: 11, color: 'var(--mn-text-3)',
+        }}>
+          <span><Kbd>↑</Kbd><Kbd>↓</Kbd> navigate</span>
+          <span><Kbd>↵</Kbd> open</span>
+          <span><Kbd>esc</Kbd> close</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Section({ title, children }) {
+  return (
+    <div>
+      <div style={{
+        padding: '6px 18px 4px', fontSize: 11, fontWeight: 600,
+        color: 'var(--mn-text-3)', letterSpacing: '0.04em', textTransform: 'uppercase',
+      }}>{title}</div>
+      <div>{children}</div>
+    </div>
+  );
+}
+
+function Row({ icon, title, sub, trailing, active, onClick, onMouseEnter, dataI }) {
+  return (
+    <button
+      data-i={dataI}
+      onClick={onClick}
+      onMouseEnter={onMouseEnter}
+      style={{
+        display: 'flex', alignItems: 'center', gap: 12,
+        padding: '8px 18px', width: '100%',
+        background: active ? 'color-mix(in oklab, var(--mn-tint) 12%, transparent)' : 'transparent',
+        color: 'var(--mn-text)',
+        textAlign: 'left',
+        transition: 'background 80ms ease',
+      }}
+    >
+      {icon}
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
+        <div style={{ fontSize: 14, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</div>
+        {sub && <div className="mn-caption" style={{ fontSize: 11 }}>{sub}</div>}
+      </div>
+      {trailing}
+    </button>
+  );
+}
+
+function Kbd({ children }) {
+  return (
+    <kbd style={{
+      display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+      minWidth: 16, height: 16, padding: '0 5px', marginRight: 4,
+      borderRadius: 4,
+      background: 'color-mix(in oklab, var(--mn-text) 10%, transparent)',
+      fontFamily: 'var(--mn-font-mono)', fontSize: 10,
+      color: 'var(--mn-text-2)',
+    }}>{children}</kbd>
+  );
+}

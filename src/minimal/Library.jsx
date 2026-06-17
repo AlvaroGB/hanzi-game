@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import vocab from '../hsk-vocabulary.json';
 import sentences from '../example-sentences.json';
 import { SKILLS } from './data.js';
@@ -31,10 +31,20 @@ function masteryFor(card) {
   return n ? sum / n : 0;
 }
 
-export default function Library({ snapshot, isDesktop }) {
+export default function Library({ snapshot, isDesktop, preselect, onConsumePreselect }) {
   const [q, setQ] = useState('');
   const [hsk, setHsk] = useState('all');
   const [selected, setSelected] = useState(null);
+
+  // When a word is pushed in from the command palette, select it then consume.
+  useEffect(() => {
+    if (preselect) {
+      setSelected(preselect);
+      setHsk('all');
+      setQ('');
+      onConsumePreselect?.();
+    }
+  }, [preselect, onConsumePreselect]);
 
   const filtered = useMemo(() => {
     return vocab.filter(w => {

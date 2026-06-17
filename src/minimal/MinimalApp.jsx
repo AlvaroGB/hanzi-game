@@ -7,6 +7,7 @@ import Stats from './Stats.jsx';
 import Study from './Study.jsx';
 import Settings from './Settings.jsx';
 import Onboarding from './Onboarding.jsx';
+import CommandPalette from './CommandPalette.jsx';
 import { loadGame } from '../utils/saveLoad.js';
 import { useViewport } from './useViewport.js';
 
@@ -21,6 +22,8 @@ export default function MinimalApp() {
   const [snapshot, setSnapshot] = useState(() => loadSnapshot());
   const [studying, setStudying] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [pendingWord, setPendingWord] = useState(null);
   const { isDesktop } = useViewport();
   const [needsOnboarding, setNeedsOnboarding] = useState(() => {
     const save = loadGame();
@@ -38,10 +41,35 @@ export default function MinimalApp() {
     document.documentElement.classList.remove('dark');
   }, []);
 
+  // Global ⌘K / Ctrl+K — opens command palette (desktop only)
+  useEffect(() => {
+    if (!isDesktop) return;
+    const onKey = (e) => {
+      const meta = e.metaKey || e.ctrlKey;
+      if (meta && (e.key === 'k' || e.key === 'K')) {
+        e.preventDefault();
+        setPaletteOpen(o => !o);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isDesktop]);
+
   const goStudy = () => setStudying(true);
   const exitStudy = () => { setStudying(false); refresh(); };
   const openLibrary = () => setTab('library');
   const openSettings = () => setSettingsOpen(true);
+
+  const handlePaletteAction = (key) => {
+    if (key === 'study') goStudy();
+    else if (key === 'library') setTab('library');
+    else if (key === 'stats') setTab('stats');
+    else if (key === 'settings') openSettings();
+  };
+  const handlePaletteWord = (word) => {
+    setTab('library');
+    setPendingWord(word);
+  };
 
   let body;
   if (studying) {
@@ -50,7 +78,13 @@ export default function MinimalApp() {
     body = <Home snapshot={snapshot} onStudy={goStudy} onOpenLibrary={openLibrary}
                  onOpenSettings={isDesktop ? null : openSettings} isDesktop={isDesktop} />;
   } else if (tab === 'library') {
-    body = <Library snapshot={snapshot} onClose={() => setTab('home')} isDesktop={isDesktop} />;
+    body = <Library
+      snapshot={snapshot}
+      onClose={() => setTab('home')}
+      isDesktop={isDesktop}
+      preselect={pendingWord}
+      onConsumePreselect={() => setPendingWord(null)}
+    />;
   } else {
     body = <Stats snapshot={snapshot} isDesktop={isDesktop} />;
   }
@@ -75,6 +109,31 @@ export default function MinimalApp() {
               <div className="mn-sidebar-brand-mark">字</div>
               <div className="mn-sidebar-brand-label">Hanzi</div>
             </div>
+
+            <button
+              className="mn-sidebar-item"
+              onClick={() => setPaletteOpen(true)}
+              aria-label="Open command palette"
+              style={{
+                background: 'color-mix(in oklab, var(--mn-text) 5%, transparent)',
+                marginBottom: 10,
+              }}
+            >
+              <span className="mn-sidebar-item-icon" style={{ color: 'var(--mn-text-3)' }}>⌕</span>
+              <span style={{ color: 'var(--mn-text-3)', fontSize: 13 }}>Quick find</span>
+              <span style={{
+                marginLeft: 'auto',
+                display: 'flex', gap: 2,
+              }}>
+                <kbd style={{
+                  fontFamily: 'var(--mn-font-mono)', fontSize: 10,
+                  padding: '1px 5px', borderRadius: 4,
+                  background: 'color-mix(in oklab, var(--mn-text) 10%, transparent)',
+                  color: 'var(--mn-text-3)',
+                }}>⌘K</kbd>
+              </span>
+            </button>
+
             {TABS.map(t => (
               <button
                 key={t.key}
@@ -107,6 +166,15 @@ export default function MinimalApp() {
           <Settings
             onClose={() => { setSettingsOpen(false); refresh(); }}
             onChanged={refresh}
+          />
+        )}
+
+        {isDesktop && (
+          <CommandPalette
+            open={paletteOpen}
+            onClose={() => setPaletteOpen(false)}
+            onAction={handlePaletteAction}
+            onPickWord={handlePaletteWord}
           />
         )}
 
