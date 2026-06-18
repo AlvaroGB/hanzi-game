@@ -33,9 +33,9 @@ let currentAudio = null;
 export async function speak(hanzi, { rate = 1 } = {}) {
   if (!hanzi) return;
   // Stop any in-progress playback
-  if (currentAudio) { try { currentAudio.pause(); } catch {} currentAudio = null; }
+  if (currentAudio) { try { currentAudio.pause(); } catch { /* already stopped */ } currentAudio = null; }
   if (typeof window !== 'undefined' && window.speechSynthesis) {
-    try { window.speechSynthesis.cancel(); } catch {}
+    try { window.speechSynthesis.cancel(); } catch { /* not supported */ }
   }
 
   // Try prerecorded audio first
@@ -50,7 +50,7 @@ export async function speak(hanzi, { rate = 1 } = {}) {
       await audio.play();
       return;
     }
-  } catch (e) { /* fall through */ }
+  } catch { /* fall through to Web Speech */ }
 
   // Fallback: Web Speech API
   if (typeof window === 'undefined' || !window.speechSynthesis) return;

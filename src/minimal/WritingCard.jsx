@@ -11,7 +11,7 @@ const SUPPORTS_TOUCH =
     window.matchMedia('(pointer: coarse)').matches
   );
 
-export default function WritingCard({ word, revealed }) {
+export default function WritingCard({ word }) {
   // For multi-char words, just demo the first character — keeps the card light.
   const char = (word.hanzi || '')[0];
   const containerRef = useRef(null);
@@ -54,7 +54,7 @@ export default function WritingCard({ word, revealed }) {
         } else {
           writer.animateCharacter();
         }
-      } catch (e) {
+      } catch {
         if (!cancelled) setFailed(true);
       }
     }).catch(() => { if (!cancelled) setFailed(true); });

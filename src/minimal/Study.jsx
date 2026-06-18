@@ -38,7 +38,6 @@ function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakOnly = f
     const weak = new Set(weakIds(srsMap));
     all = all.filter(v => weak.has(v.id));
   }
-  const now = Date.now();
 
   function dueScore(w) {
     const card = srsMap[w.id];
@@ -317,12 +316,15 @@ function ReadingCard({ word, revealed }) {
 function PhoneticsCard({ word, onDone }) {
   const pair = useMemo(() => makeMultiTonePair(word.pinyin), [word.pinyin]);
   const [picked, setPicked] = useState(null); // 'correct' | 'wrong' | null
-  const options = useMemo(() => {
+  // Randomise option order once per mount (the card is keyed by word id, so it
+  // remounts per word). A lazy useState initializer is the purity-safe place
+  // for the coin flip — keeping Math.random out of render.
+  const [options] = useState(() => {
     if (!pair) return [];
     return Math.random() < 0.5
       ? [{ key: 'correct', text: pair.correct }, { key: 'wrong', text: pair.wrong }]
       : [{ key: 'wrong', text: pair.wrong }, { key: 'correct', text: pair.correct }];
-  }, [pair]);
+  });
 
   // Auto-play once
   const playedRef = useRef(false);
@@ -481,7 +483,7 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
                       : mode === 'reading'   ? 'reading'
                       : mode === 'phonetics' ? 'phonetics'
                       :                        'recall';
-          try { rateWord(card.word.id, skill, key); } catch {}
+          try { rateWord(card.word.id, skill, key); } catch { /* non-fatal: keep advancing */ }
           statsRef.current[skill] = (statsRef.current[skill] || 0) + 1;
           if (key === 'good' || key === 'easy') statsRef.current.correct += 1;
           setIdx(i => i + 1);
