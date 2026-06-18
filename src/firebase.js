@@ -77,10 +77,35 @@ export const db = {
 // Firebase not configured? Short-circuit all async operations harmlessly
 const _configured = !!(_cfg.apiKey && _cfg.projectId);
 
-if (_configured) {
-  const googleProvider = new GoogleAuthProvider();
+// Whether cloud sync / sign-in is available in this build. The UI reads this to
+// avoid showing a "Sign in" button that can only ever error.
+export const firebaseConfigured = _configured;
 
-  // Handle redirect result on page load (mobile auth flow)
+// Map raw Firebase auth errors to friendly, user-facing copy. Never surface
+// `e.message` directly — strings like "auth/unauthorized-domain" leak internals
+// and confuse non-technical users. Returns null for benign cases the UI should
+// silently ignore (e.g. the user closing the popup).
+export const friendlyAuthError = (e) => {
+  const code = e?.code || '';
+  switch (code) {
+    case 'auth/popup-closed-by-user':
+    case 'auth/cancelled-popup-request':
+      return null; // user backed out — not an error
+    case 'auth/network-request-failed':
+      return 'Network error. Check your connection and try again.';
+    case 'auth/too-many-requests':
+      return 'Too many attempts. Please wait a moment and try again.';
+    case 'auth/unauthorized-domain':
+    case 'auth/operation-not-allowed':
+      return 'Sign-in isn’t available on this domain yet.';
+    default:
+      if (/not configured/i.test(e?.message || '')) return 'Cloud sync isn’t set up in this build.';
+      return 'Sign-in failed. Please try again.';
+  }
+};
+
+if (_configured) {
+  // Handle redirect result on page load (all sign-in flows go through redirect)
   getRedirectResult(getAuthSafe()).then((result) => {
     if (result?.user) console.debug('Redirect sign-in:', result.user.displayName);
   }).catch((err) => {
@@ -90,22 +115,28 @@ if (_configured) {
   });
 }
 
-export const signInWithGoogle = () => {
-  if (!_configured) return Promise.reject(new Error('Firebase not configured'));
+// Popup-first sign-in.
+// Why: `signInWithRedirect` stores its state on `<authDomain>` (firebaseapp.com).
+// Browsers with partitioned third-party storage (Chrome 115+, Safari) can't read
+// that state after the redirect back to a different origin (localhost, custom
+// domain), so getRedirectResult() returns null and the user silently bounces
+// back to the login gate. Firebase's redirect-best-practices doc recommends
+// signInWithPopup for apps not served from the authDomain. The COOP console
+// warning popup triggers is benign — sign-in still completes.
+// Redirect remains only as a fallback for popup-blocking environments.
+export const signInWithGoogle = async () => {
+  if (!_configured) throw new Error('Firebase not configured');
   const a = getAuthSafe();
-  if (!a) return Promise.reject(new Error('Firebase not configured'));
-  const isStandalone = typeof window !== 'undefined' && (
-    window.matchMedia('(display-mode: standalone)').matches
-    || window.navigator.standalone === true
-  );
+  if (!a) throw new Error('Firebase not configured');
   const googleProvider = new GoogleAuthProvider();
-  if (isStandalone) return signInWithRedirect(a, googleProvider);
-  return signInWithPopup(a, googleProvider).catch((err) => {
-    if (err.code === 'auth/popup-blocked' || err.code === 'auth/cancelled-popup-request') {
+  try {
+    return await signInWithPopup(a, googleProvider);
+  } catch (e) {
+    if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') {
       return signInWithRedirect(a, googleProvider);
     }
-    throw err;
-  });
+    throw e;
+  }
 };
 
 export const signOutUser = () => { try { const a = getAuthSafe(); if (a) return signOut(a); } catch {} };
