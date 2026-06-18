@@ -106,7 +106,7 @@ diverge:
 - **Nav**: bottom tab bar (mobile) ↔ left sidebar with `字 Hanzi` brand and
   pinned Settings (desktop, with a ⌘K Quick-find row up top).
 - **Home**: stacked sections (mobile) ↔ two-column grid with hero +
-  mastery on the left, skills + word-of-the-day + practice on the right.
+  word-of-the-day + mastery on the left, skills + practice on the right.
 - **Library**: list → bottom sheet on tap (mobile) ↔ master/detail
   split-pane, first row default-selected (desktop).
 - **Stats**: stacked (mobile) ↔ headline tiles + heatmap side-by-side
