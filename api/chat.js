@@ -1,6 +1,9 @@
-import Anthropic from '@anthropic-ai/sdk';
+import { applyGuards } from './_guard.js';
 
-const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+// Tea House (Yun) runs on DeepSeek's OpenAI-compatible chat API — cheaper than
+// other providers and fine for short conversational turns. Auth: DEEPSEEK_API_KEY.
+const DEEPSEEK_URL = 'https://api.deepseek.com/chat/completions';
+const DEEPSEEK_MODEL = 'deepseek-chat';
 
 const SYSTEM_PROMPT = `WHO YOU ARE:
 You are Yun (云), a 26-year-old from Chengdu (成都) who works at a tea house (茶馆). You love street food — especially 麻辣烫 and 火锅. You recently adopted a cat named Mochi (麻糬) who sleeps all day. You enjoy hiking, reading, and people-watching at the tea house. You're warm, genuinely curious about people, and a little playful.
@@ -113,19 +116,35 @@ Give a word, student says the antonym. Example: "反义词！\n【大】" → st
 - CRITICAL: "content" = SHORT Chinese only. English goes in "english" field.`
 };
 
-function buildSystemPrompt(vocabContext, gameMode) {
-  const { knownWords, weakWords, recentWords, hskLevel, studiedCount, studentFacts } = vocabContext;
+export function buildSystemPrompt(vocabContext, gameMode) {
+  const {
+    knownWords, weakWords, recentWords, hskLevel, studiedCount, studentFacts,
+    productionReady, recognizeNotProduce, listeningLabel, knownBySkill,
+  } = vocabContext;
   const factsBlock = studentFacts && studentFacts.length > 0
     ? `\n\nSTUDENT MEMORY (from previous conversations — reference naturally, don't list them back):\n${studentFacts.map(f => `- ${f}`).join('\n')}`
     : '\n\nSTUDENT MEMORY: First conversation — you know nothing about this student yet. Be curious!';
+
+  // Per-dimension awareness — the learner may *recognise* a word without being
+  // able to *say* it. Calibrate challenge accordingly: push production where it's
+  // ready, expose (don't demand) where it's only recognised, speak at the pace
+  // the listening skill can follow.
+  const dimBlock = (productionReady || recognizeNotProduce || listeningLabel) ? `
+
+SKILL-DIMENSION AWARENESS (calibrate challenge, don't announce it):
+- Listening skill: ${listeningLabel || 'developing'} — ${listeningLabel === 'strong' ? 'you can speak at a natural pace and use longer sentences' : listeningLabel === 'fragile' ? 'keep sentences very short and clear, one idea at a time' : 'moderate length is fine; avoid rapid-fire complexity'}.
+- Production-ready (can SAY these — ask questions that invite using them): ${(productionReady || []).join('、') || 'none yet'}
+- Recognises but can't yet produce (EXPOSE these in your speech; invite but never demand them): ${(recognizeNotProduce || []).join('、') || 'none yet'}
+- The right challenge is i+1: mostly comfortable, with one small stretch per turn. Never overwhelm — if the learner is quiet or struggling, drop back to production-ready vocabulary.` : '';
+
   let prompt = `${SYSTEM_PROMPT}
 
 STUDENT VOCABULARY CONTEXT:
 - HSK Level: ${hskLevel}
 - Total studied words: ${studiedCount}
 - Known words: ${knownWords.join('、')}
-- Weak words (need reinforcement): ${weakWords.join('、') || 'none yet'}
-- Recently learned (last 20): ${recentWords.join('、')}${factsBlock}`;
+- Weak words (need reinforcement — weave these into YOUR speech): ${weakWords.join('、') || 'none yet'}
+- Recently learned (last 20): ${recentWords.join('、')}${dimBlock}${factsBlock}`;
 
   if (gameMode && GAME_PROMPTS[gameMode]) {
     prompt += `\n\n${GAME_PROMPTS[gameMode]}
@@ -141,21 +160,81 @@ GAME FORMATTING — MANDATORY:
   return prompt;
 }
 
+// Core generation — shared by the Vercel handler (prod) and the Vite dev plugin
+// (local). Calls DeepSeek with the knowledge-aware system prompt and returns the
+// parsed { content, pinyin, english, newWords, learnedFacts } object.
+export async function generateYunReply({ messages, vocabContext, gameMode }) {
+  const systemPrompt = buildSystemPrompt(vocabContext, gameMode);
+  // Trim to last 12 messages (6 exchanges) for token efficiency — memory handles the rest
+  const history = messages.slice(-12).map(m => ({ role: m.role, content: m.content }));
+
+  const resp = await fetch(DEEPSEEK_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${process.env.DEEPSEEK_API_KEY}`,
+    },
+    body: JSON.stringify({
+      model: DEEPSEEK_MODEL,
+      max_tokens: gameMode ? 350 : 256,
+      messages: [{ role: 'system', content: systemPrompt }, ...history],
+      response_format: { type: 'json_object' }, // enforce parseable JSON output
+    }),
+  });
+
+  if (!resp.ok) {
+    const body = await resp.text().catch(() => '');
+    const err = new Error(`DeepSeek API ${resp.status}: ${body.slice(0, 200)}`);
+    err.status = resp.status;
+    throw err;
+  }
+
+  const data = await resp.json();
+  const text = data?.choices?.[0]?.message?.content || '';
+
+  // Parse the JSON response
+  let parsed;
+  try {
+    const clean = text.replace(/^```json?\s*/i, '').replace(/\s*```$/i, '').trim();
+    parsed = JSON.parse(clean);
+  } catch {
+    const jsonMatch = text.match(/\{[\s\S]*?"content"[\s\S]*?\}/);
+    if (jsonMatch) {
+      try { parsed = JSON.parse(jsonMatch[0]); } catch { /* fall through */ }
+    }
+    if (!parsed) {
+      const cleaned = text.replace(/[{}"[\]:,]/g, '').trim();
+      parsed = { content: cleaned, pinyin: '', english: '', newWords: [] };
+    }
+  }
+
+  // Sanitize content — remove any leaked JSON fragments, English, or non-Chinese text
+  if (parsed.content) {
+    parsed.content = parsed.content
+      .replace(/```[\s\S]*?```/g, '')
+      .replace(/\{[^}]*\}/g, '')
+      .replace(/[{}"[\]]/g, '')
+      .replace(/\b(content|pinyin|english|newWords|learnedFacts|gameData|event|score|round|correct|options|hint|zh|py|en)\b/gi, '')
+      .replace(/[a-zA-Z]{3,}/g, '')
+      .replace(/→/g, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+  }
+
+  return parsed;
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  // Password gate — protect API keys from unauthorized use
-  if (process.env.GAME_PASSWORD) {
-    const pw = req.headers['x-game-password'];
-    if (pw !== process.env.GAME_PASSWORD) {
-      return res.status(401).json({ error: 'Unauthorized' });
-    }
-  }
+  // Abuse guard — origin allow-list, rate limit, optional Firebase auth.
+  const guard = await applyGuards(req, res, { limit: 20 });
+  if (!guard.ok) return;
 
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return res.status(500).json({ error: 'ANTHROPIC_API_KEY not configured' });
+  if (!process.env.DEEPSEEK_API_KEY) {
+    return res.status(500).json({ error: 'DEEPSEEK_API_KEY not configured' });
   }
 
   try {
@@ -170,63 +249,12 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Conversation too long. Please start a new chat.' });
     }
 
-    const systemPrompt = buildSystemPrompt(vocabContext, gameMode);
-
-    // Trim to last 12 messages (6 exchanges) for token efficiency — memory handles the rest
-    const recentMessages = messages.slice(-12);
-
-    // Convert messages to Claude format
-    const claudeMessages = recentMessages.map(m => ({
-      role: m.role,
-      content: m.content,
-    }));
-
-    const response = await client.messages.create({
-      model: 'claude-haiku-4-5-20251001',
-      max_tokens: gameMode ? 350 : 256,
-      system: systemPrompt,
-      messages: claudeMessages,
-    });
-
-    const text = response.content[0]?.text || '';
-
-    // Parse the JSON response
-    let parsed;
-    try {
-      // Strip markdown code fences if present
-      const clean = text.replace(/^```json?\s*/i, '').replace(/\s*```$/i, '').trim();
-      parsed = JSON.parse(clean);
-    } catch {
-      // Sometimes the model outputs JSON followed by extra text — try extracting the first JSON object
-      const jsonMatch = text.match(/\{[\s\S]*?"content"[\s\S]*?\}/);
-      if (jsonMatch) {
-        try { parsed = JSON.parse(jsonMatch[0]); } catch { /* fall through */ }
-      }
-      if (!parsed) {
-        // Strip any JSON-like characters from raw text
-        const cleaned = text.replace(/[{}"[\]:,]/g, '').trim();
-        parsed = { content: cleaned, pinyin: '', english: '', newWords: [] };
-      }
-    }
-
-    // Sanitize content — remove any leaked JSON fragments, English, or non-Chinese text
-    if (parsed.content) {
-      parsed.content = parsed.content
-        .replace(/```[\s\S]*?```/g, '')   // remove code fences
-        .replace(/\{[^}]*\}/g, '')        // remove JSON objects
-        .replace(/[{}"[\]]/g, '')         // remove stray JSON chars
-        .replace(/\b(content|pinyin|english|newWords|learnedFacts|gameData|event|score|round|correct|options|hint|zh|py|en)\b/gi, '') // remove leaked field names
-        .replace(/[a-zA-Z]{3,}/g, '')     // remove English words (3+ letters)
-        .replace(/→/g, '')               // remove arrows
-        .replace(/\s{2,}/g, ' ')          // collapse multiple spaces
-        .trim();
-    }
-
+    const parsed = await generateYunReply({ messages, vocabContext, gameMode });
     return res.status(200).json(parsed);
   } catch (err) {
     console.error('Chat API error:', err?.status, err?.message || err);
     const status = err?.status || 500;
-    const msg = err?.status === 401 ? 'Invalid API key — check ANTHROPIC_API_KEY in Vercel settings'
+    const msg = (err?.status === 401 || err?.status === 402) ? 'DeepSeek auth/billing error — check DEEPSEEK_API_KEY and that the account has credit'
       : err?.status === 429 ? 'Rate limited — try again in a moment'
       : err?.message || 'Failed to generate response';
     return res.status(status >= 400 && status < 600 ? status : 500).json({ error: msg });
