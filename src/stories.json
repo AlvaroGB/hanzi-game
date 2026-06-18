@@ -1,0 +1,1166 @@
+[
+  {
+    "id": "breakfast",
+    "title": "早饭",
+    "titleEn": "Breakfast",
+    "hsk": 1,
+    "topic": "food",
+    "sentences": [
+      {
+        "speaker": "妈妈",
+        "zh": "早上好！你饿不饿？",
+        "py": "Zǎoshang hǎo! Nǐ è bu è?",
+        "en": "Good morning! Are you hungry?"
+      },
+      {
+        "speaker": "儿子",
+        "zh": "妈妈早！我很饿。",
+        "py": "Māma zǎo! Wǒ hěn è.",
+        "en": "Morning, Mom! I'm very hungry."
+      },
+      {
+        "speaker": "妈妈",
+        "zh": "你想吃什么？",
+        "py": "Nǐ xiǎng chī shénme?",
+        "en": "What do you want to eat?"
+      },
+      {
+        "speaker": "儿子",
+        "zh": "我想吃包子。有没有？",
+        "py": "Wǒ xiǎng chī bāozi. Yǒu méiyǒu?",
+        "en": "I want to eat steamed buns. Do we have any?"
+      },
+      {
+        "speaker": "妈妈",
+        "zh": "有。你要喝什么？",
+        "py": "Yǒu. Nǐ yào hē shénme?",
+        "en": "We do. What do you want to drink?"
+      },
+      {
+        "speaker": "儿子",
+        "zh": "我要喝牛奶，谢谢妈妈！",
+        "py": "Wǒ yào hē niúnǎi, xièxie māma!",
+        "en": "I want to drink milk — thanks, Mom!"
+      },
+      {
+        "speaker": "妈妈",
+        "zh": "不客气。快吃吧，八点你要去学校。",
+        "py": "Bú kèqi. Kuài chī ba, bā diǎn nǐ yào qù xuéxiào.",
+        "en": "You're welcome. Eat up — you need to go to school at eight."
+      }
+    ],
+    "newWords": [],
+    "questions": [
+      {
+        "q": "What does the son want to eat?",
+        "options": [
+          "Steamed buns",
+          "Rice",
+          "Eggs",
+          "Bread"
+        ],
+        "answerIndex": 0
+      },
+      {
+        "q": "What does he want to drink?",
+        "options": [
+          "Tea",
+          "Water",
+          "Milk",
+          "Juice"
+        ],
+        "answerIndex": 2
+      },
+      {
+        "q": "Where does he need to go at eight?",
+        "options": [
+          "The shop",
+          "School",
+          "Work",
+          "The park"
+        ],
+        "answerIndex": 1
+      }
+    ]
+  },
+  {
+    "id": "shop",
+    "title": "买东西",
+    "titleEn": "Shopping",
+    "hsk": 1,
+    "topic": "shopping",
+    "sentences": [
+      {
+        "speaker": "妈妈",
+        "zh": "我们去商店买东西，好吗？",
+        "py": "Wǒmen qù shāngdiàn mǎi dōngxi, hǎo ma?",
+        "en": "Let's go to the shop to buy some things, okay?"
+      },
+      {
+        "speaker": "女儿",
+        "zh": "好！我想买一个杯子。",
+        "py": "Hǎo! Wǒ xiǎng mǎi yí ge bēizi.",
+        "en": "Okay! I want to buy a cup."
+      },
+      {
+        "speaker": "妈妈",
+        "zh": "你看，这个杯子很好看。",
+        "py": "Nǐ kàn, zhège bēizi hěn hǎokàn.",
+        "en": "Look, this cup is very pretty."
+      },
+      {
+        "speaker": "女儿",
+        "zh": "太大了，我要小的。",
+        "py": "Tài dà le, wǒ yào xiǎo de.",
+        "en": "Too big — I want a small one."
+      },
+      {
+        "speaker": "妈妈",
+        "zh": "这个小的呢？你喜欢吗？",
+        "py": "Zhège xiǎo de ne? Nǐ xǐhuan ma?",
+        "en": "How about this small one? Do you like it?"
+      },
+      {
+        "speaker": "女儿",
+        "zh": "很喜欢！多少钱？",
+        "py": "Hěn xǐhuan! Duōshao qián?",
+        "en": "I love it! How much is it?"
+      },
+      {
+        "speaker": "妈妈",
+        "zh": "十块。",
+        "py": "Shí kuài.",
+        "en": "Ten kuai."
+      },
+      {
+        "speaker": "女儿",
+        "zh": "太好了，我们买吧！",
+        "py": "Tài hǎo le, wǒmen mǎi ba!",
+        "en": "Great, let's buy it!"
+      }
+    ],
+    "newWords": [],
+    "questions": [
+      {
+        "q": "What does the daughter want to buy?",
+        "options": [
+          "A cup",
+          "A book",
+          "A bag",
+          "A hat"
+        ],
+        "answerIndex": 0
+      },
+      {
+        "q": "Why doesn't she want the first cup?",
+        "options": [
+          "Too expensive",
+          "Too big",
+          "Too small",
+          "Not pretty"
+        ],
+        "answerIndex": 1
+      },
+      {
+        "q": "How much does the small cup cost?",
+        "options": [
+          "Five kuai",
+          "Eight kuai",
+          "Ten kuai",
+          "Twenty kuai"
+        ],
+        "answerIndex": 2
+      }
+    ]
+  },
+  {
+    "id": "weekend",
+    "title": "周末",
+    "titleEn": "The Weekend",
+    "hsk": 2,
+    "topic": "leisure",
+    "sentences": [
+      {
+        "speaker": "哥哥",
+        "zh": "明天是周末，你想做什么？",
+        "py": "Míngtiān shì zhōumò, nǐ xiǎng zuò shénme?",
+        "en": "Tomorrow is the weekend — what do you want to do?"
+      },
+      {
+        "speaker": "妹妹",
+        "zh": "我想去公园玩。你呢？",
+        "py": "Wǒ xiǎng qù gōngyuán wán. Nǐ ne?",
+        "en": "I want to go play in the park. How about you?"
+      },
+      {
+        "speaker": "哥哥",
+        "zh": "我很累，想在家看电影。",
+        "py": "Wǒ hěn lèi, xiǎng zài jiā kàn diànyǐng.",
+        "en": "I'm tired — I'd rather watch a movie at home."
+      },
+      {
+        "speaker": "妹妹",
+        "zh": "明天天气很好，你也来吧！",
+        "py": "Míngtiān tiānqì hěn hǎo, nǐ yě lái ba!",
+        "en": "The weather will be lovely tomorrow — come along!"
+      },
+      {
+        "speaker": "哥哥",
+        "zh": "好吧。我们几点去？",
+        "py": "Hǎo ba. Wǒmen jǐ diǎn qù?",
+        "en": "Fine. What time are we going?"
+      },
+      {
+        "speaker": "妹妹",
+        "zh": "早上九点，怎么样？",
+        "py": "Zǎoshang jiǔ diǎn, zěnmeyàng?",
+        "en": "Nine in the morning — how does that sound?"
+      },
+      {
+        "speaker": "哥哥",
+        "zh": "好，明天见！",
+        "py": "Hǎo, míngtiān jiàn!",
+        "en": "Okay, see you tomorrow!"
+      }
+    ],
+    "newWords": [],
+    "questions": [
+      {
+        "q": "Where does the little sister want to go?",
+        "options": [
+          "The cinema",
+          "The park",
+          "A shop",
+          "School"
+        ],
+        "answerIndex": 1
+      },
+      {
+        "q": "Why does the brother want to stay home at first?",
+        "options": [
+          "He's tired",
+          "It's raining",
+          "He has homework",
+          "He's sick"
+        ],
+        "answerIndex": 0
+      },
+      {
+        "q": "What time will they go?",
+        "options": [
+          "8 am",
+          "9 am",
+          "10 am",
+          "Noon"
+        ],
+        "answerIndex": 1
+      }
+    ]
+  },
+  {
+    "id": "restaurant",
+    "title": "在饭馆",
+    "titleEn": "At the Restaurant",
+    "hsk": 2,
+    "topic": "food",
+    "sentences": [
+      {
+        "speaker": "爸爸",
+        "zh": "你想吃什么？这家饭馆的鱼很好吃。",
+        "py": "Nǐ xiǎng chī shénme? Zhè jiā fànguǎn de yú hěn hǎochī.",
+        "en": "What do you feel like eating? The fish here is excellent."
+      },
+      {
+        "speaker": "儿子",
+        "zh": "好，我们要一个鱼和米饭吧。",
+        "py": "Hǎo, wǒmen yào yí ge yú hé mǐfàn ba.",
+        "en": "Okay, let's order a fish and some rice."
+      },
+      {
+        "speaker": "爸爸",
+        "zh": "你要喝什么？",
+        "py": "Nǐ yào hē shénme?",
+        "en": "What do you want to drink?"
+      },
+      {
+        "speaker": "儿子",
+        "zh": "我要喝茶。",
+        "py": "Wǒ yào hē chá.",
+        "en": "I'll have tea."
+      },
+      {
+        "speaker": "爸爸",
+        "zh": "今天很热，我要喝水。",
+        "py": "Jīntiān hěn rè, wǒ yào hē shuǐ.",
+        "en": "It's hot today — I'll just have water."
+      },
+      {
+        "speaker": "儿子",
+        "zh": "爸爸，这个鱼真好吃！",
+        "py": "Bàba, zhège yú zhēn hǎochī!",
+        "en": "Dad, this fish is really delicious!"
+      },
+      {
+        "speaker": "爸爸",
+        "zh": "你喜欢，我很高兴。下次我们再来吧！",
+        "py": "Nǐ xǐhuan, wǒ hěn gāoxìng. Xiàcì wǒmen zài lái ba!",
+        "en": "I'm glad you like it. Let's come again next time!"
+      }
+    ],
+    "newWords": [],
+    "questions": [
+      {
+        "q": "What do they order to eat?",
+        "options": [
+          "Noodles",
+          "Fish and rice",
+          "Dumplings",
+          "Steamed buns"
+        ],
+        "answerIndex": 1
+      },
+      {
+        "q": "What does the son drink?",
+        "options": [
+          "Water",
+          "Milk",
+          "Tea",
+          "Juice"
+        ],
+        "answerIndex": 2
+      },
+      {
+        "q": "Why does Dad drink water?",
+        "options": [
+          "It's hot today",
+          "He doesn't like tea",
+          "Water is free",
+          "The tea is sold out"
+        ],
+        "answerIndex": 0
+      }
+    ]
+  },
+  {
+    "id": "beijing-trip",
+    "title": "去北京",
+    "titleEn": "Trip to Beijing",
+    "hsk": 3,
+    "topic": "travel",
+    "sentences": [
+      {
+        "speaker": "女儿",
+        "zh": "爸爸，放假的时候我们去北京旅行，好不好？",
+        "py": "Bàba, fàngjià de shíhou wǒmen qù Běijīng lǚxíng, hǎo bu hǎo?",
+        "en": "Dad, can we take a trip to Beijing during the holiday?"
+      },
+      {
+        "speaker": "爸爸",
+        "zh": "好！我们怎么去？坐火车还是坐飞机？",
+        "py": "Hǎo! Wǒmen zěnme qù? Zuò huǒchē háishi zuò fēijī?",
+        "en": "Sure! How should we go — by train or by plane?"
+      },
+      {
+        "speaker": "女儿",
+        "zh": "坐火车吧，火车票不太贵。",
+        "py": "Zuò huǒchē ba, huǒchē piào bú tài guì.",
+        "en": "Let's take the train — train tickets aren't too expensive."
+      },
+      {
+        "speaker": "爸爸",
+        "zh": "好。我们应该马上买票。",
+        "py": "Hǎo. Wǒmen yīnggāi mǎshàng mǎi piào.",
+        "en": "Okay. We should buy the tickets right away."
+      },
+      {
+        "speaker": "女儿",
+        "zh": "我已经买了两张票！",
+        "py": "Wǒ yǐjīng mǎi le liǎng zhāng piào!",
+        "en": "I already bought two tickets!"
+      },
+      {
+        "speaker": "爸爸",
+        "zh": "真的吗？太好了！我们住哪里？",
+        "py": "Zhēn de ma? Tài hǎo le! Wǒmen zhù nǎlǐ?",
+        "en": "Really? Wonderful! Where will we stay?"
+      },
+      {
+        "speaker": "女儿",
+        "zh": "我们住一个酒店，离长城很近。",
+        "py": "Wǒmen zhù yí ge jiǔdiàn, lí Chángchéng hěn jìn.",
+        "en": "We'll stay at a hotel very close to the Great Wall."
+      },
+      {
+        "speaker": "爸爸",
+        "zh": "好，我们可以去长城照相！",
+        "py": "Hǎo, wǒmen kěyǐ qù Chángchéng zhàoxiàng!",
+        "en": "Great — we can go take photos at the Great Wall!"
+      }
+    ],
+    "newWords": [],
+    "questions": [
+      {
+        "q": "How will they travel to Beijing?",
+        "options": [
+          "By plane",
+          "By train",
+          "By car",
+          "By bus"
+        ],
+        "answerIndex": 1
+      },
+      {
+        "q": "Why do they choose the train?",
+        "options": [
+          "It's faster",
+          "Tickets aren't too expensive",
+          "Dad is afraid of flying",
+          "There are no flights"
+        ],
+        "answerIndex": 1
+      },
+      {
+        "q": "What do they plan to do at the Great Wall?",
+        "options": [
+          "Have a picnic",
+          "Buy souvenirs",
+          "Take photos",
+          "Ride bikes"
+        ],
+        "answerIndex": 2
+      }
+    ]
+  },
+  {
+    "id": "doctor",
+    "title": "看医生",
+    "titleEn": "Seeing the Doctor",
+    "hsk": 3,
+    "topic": "health",
+    "sentences": [
+      {
+        "speaker": "医生",
+        "zh": "你怎么了？哪里不舒服？",
+        "py": "Nǐ zěnme le? Nǎlǐ bù shūfu?",
+        "en": "What's the matter? Where does it hurt?"
+      },
+      {
+        "speaker": "学生",
+        "zh": "我感冒了，昨天晚上很不舒服。",
+        "py": "Wǒ gǎnmào le, zuótiān wǎnshang hěn bù shūfu.",
+        "en": "I've caught a cold — I felt awful last night."
+      },
+      {
+        "speaker": "医生",
+        "zh": "你昨天做什么了？",
+        "py": "Nǐ zuótiān zuò shénme le?",
+        "en": "What did you do yesterday?"
+      },
+      {
+        "speaker": "学生",
+        "zh": "我昨天在外边玩儿，天气很冷。",
+        "py": "Wǒ zuótiān zài wàibian wánr, tiānqì hěn lěng.",
+        "en": "I was playing outside yesterday, and the weather was very cold."
+      },
+      {
+        "speaker": "医生",
+        "zh": "我给你检查一下。请张开嘴。",
+        "py": "Wǒ gěi nǐ jiǎnchá yíxià. Qǐng zhāngkāi zuǐ.",
+        "en": "Let me take a look. Open your mouth, please."
+      },
+      {
+        "speaker": "学生",
+        "zh": "医生，严重吗？",
+        "py": "Yīshēng, yánzhòng ma?",
+        "en": "Doctor, is it serious?"
+      },
+      {
+        "speaker": "医生",
+        "zh": "别担心，不严重。我给你开药。",
+        "py": "Bié dānxīn, bù yánzhòng. Wǒ gěi nǐ kāi yào.",
+        "en": "Don't worry, it's not serious. I'll prescribe you some medicine."
+      },
+      {
+        "speaker": "学生",
+        "zh": "我每天吃几次？",
+        "py": "Wǒ měitiān chī jǐ cì?",
+        "en": "How many times a day do I take it?"
+      },
+      {
+        "speaker": "医生",
+        "zh": "一天三次，多喝水，好好休息。",
+        "py": "Yì tiān sān cì, duō hē shuǐ, hǎohāo xiūxi.",
+        "en": "Three times a day — drink plenty of water and get good rest."
+      },
+      {
+        "speaker": "学生",
+        "zh": "谢谢医生！",
+        "py": "Xièxie yīshēng!",
+        "en": "Thank you, doctor!"
+      }
+    ],
+    "newWords": [],
+    "questions": [
+      {
+        "q": "What is wrong with the student?",
+        "options": [
+          "A broken arm",
+          "A cold",
+          "A stomachache",
+          "A toothache"
+        ],
+        "answerIndex": 1
+      },
+      {
+        "q": "What did the student do yesterday?",
+        "options": [
+          "Swam in a lake",
+          "Played outside in the cold",
+          "Stayed up all night",
+          "Forgot to eat"
+        ],
+        "answerIndex": 1
+      },
+      {
+        "q": "How often should the medicine be taken?",
+        "options": [
+          "Once a day",
+          "Twice a day",
+          "Three times a day",
+          "Every hour"
+        ],
+        "answerIndex": 2
+      }
+    ]
+  },
+  {
+    "id": "school-morning",
+    "title": "上学",
+    "titleEn": "Off to School",
+    "hsk": 1,
+    "topic": "daily",
+    "sentences": [
+      {
+        "speaker": "妈妈",
+        "zh": "快起床，要上学了！",
+        "py": "Kuài qǐchuáng, yào shàngxué le!",
+        "en": "Get up quickly, it's time for school!"
+      },
+      {
+        "speaker": "儿子",
+        "zh": "现在几点？",
+        "py": "Xiànzài jǐ diǎn?",
+        "en": "What time is it now?"
+      },
+      {
+        "speaker": "妈妈",
+        "zh": "七点半了。",
+        "py": "Qī diǎn bàn le.",
+        "en": "It's half past seven."
+      },
+      {
+        "speaker": "儿子",
+        "zh": "我的书包在哪儿？",
+        "py": "Wǒ de shūbāo zài nǎr?",
+        "en": "Where is my backpack?"
+      },
+      {
+        "speaker": "妈妈",
+        "zh": "在桌子上。",
+        "py": "Zài zhuōzi shàng.",
+        "en": "On the table."
+      },
+      {
+        "speaker": "儿子",
+        "zh": "谢谢妈妈，我走了！",
+        "py": "Xièxie māma, wǒ zǒu le!",
+        "en": "Thanks Mom, I'm off!"
+      },
+      {
+        "speaker": "妈妈",
+        "zh": "路上慢点，再见！",
+        "py": "Lùshàng màn diǎn, zàijiàn!",
+        "en": "Take it slow on the way, bye!"
+      }
+    ],
+    "newWords": [],
+    "questions": [
+      {
+        "q": "What time is it?",
+        "options": [
+          "6:30",
+          "7:30",
+          "8:00",
+          "9:00"
+        ],
+        "answerIndex": 1
+      },
+      {
+        "q": "Where is the backpack?",
+        "options": [
+          "On the table",
+          "In the car",
+          "At school",
+          "On the bed"
+        ],
+        "answerIndex": 0
+      }
+    ]
+  },
+  {
+    "id": "weather-today",
+    "title": "天气",
+    "titleEn": "Today's Weather",
+    "hsk": 1,
+    "topic": "weather",
+    "sentences": [
+      {
+        "speaker": "哥哥",
+        "zh": "今天冷不冷？",
+        "py": "Jīntiān lěng bu lěng?",
+        "en": "Is it cold today?"
+      },
+      {
+        "speaker": "妹妹",
+        "zh": "很冷，还下雨。",
+        "py": "Hěn lěng, hái xià yǔ.",
+        "en": "Very cold, and it's raining too."
+      },
+      {
+        "speaker": "哥哥",
+        "zh": "你要去哪儿？",
+        "py": "Nǐ yào qù nǎr?",
+        "en": "Where are you going?"
+      },
+      {
+        "speaker": "妹妹",
+        "zh": "我要去商店买东西。",
+        "py": "Wǒ yào qù shāngdiàn mǎi dōngxi.",
+        "en": "I'm going to the store to buy things."
+      },
+      {
+        "speaker": "哥哥",
+        "zh": "外边下雨，开车去吧。",
+        "py": "Wàibian xià yǔ, kāichē qù ba.",
+        "en": "It's raining outside, drive there."
+      },
+      {
+        "speaker": "妹妹",
+        "zh": "好，谢谢哥哥！",
+        "py": "Hǎo, xièxie gēge!",
+        "en": "OK, thanks big brother!"
+      }
+    ],
+    "newWords": [],
+    "questions": [
+      {
+        "q": "What's the weather like?",
+        "options": [
+          "Cold and rainy",
+          "Hot and sunny",
+          "Windy",
+          "Snowy"
+        ],
+        "answerIndex": 0
+      },
+      {
+        "q": "Where is the sister going?",
+        "options": [
+          "The store",
+          "School",
+          "Hospital",
+          "Home"
+        ],
+        "answerIndex": 0
+      }
+    ]
+  },
+  {
+    "id": "phone-ball",
+    "title": "打电话",
+    "titleEn": "A Phone Call",
+    "hsk": 1,
+    "topic": "friends",
+    "sentences": [
+      {
+        "speaker": "朋友",
+        "zh": "你好，你在做什么？",
+        "py": "Nǐ hǎo, nǐ zài zuò shénme?",
+        "en": "Hi, what are you doing?"
+      },
+      {
+        "speaker": "我",
+        "zh": "我在家看电视。",
+        "py": "Wǒ zài jiā kàn diànshì.",
+        "en": "I'm at home watching TV."
+      },
+      {
+        "speaker": "朋友",
+        "zh": "我们去打球，好吗？",
+        "py": "Wǒmen qù dǎqiú, hǎo ma?",
+        "en": "Let's go play ball, OK?"
+      },
+      {
+        "speaker": "我",
+        "zh": "好！几点？",
+        "py": "Hǎo! Jǐ diǎn?",
+        "en": "Sure! What time?"
+      },
+      {
+        "speaker": "朋友",
+        "zh": "下午三点，在学校。",
+        "py": "Xiàwǔ sān diǎn, zài xuéxiào.",
+        "en": "Three in the afternoon, at school."
+      },
+      {
+        "speaker": "我",
+        "zh": "好，下午见！",
+        "py": "Hǎo, xiàwǔ jiàn!",
+        "en": "Great, see you this afternoon!"
+      }
+    ],
+    "newWords": [],
+    "questions": [
+      {
+        "q": "What is the speaker doing at home?",
+        "options": [
+          "Watching TV",
+          "Sleeping",
+          "Eating",
+          "Reading"
+        ],
+        "answerIndex": 0
+      },
+      {
+        "q": "Where will they meet?",
+        "options": [
+          "At school",
+          "At home",
+          "At the park",
+          "At the store"
+        ],
+        "answerIndex": 0
+      }
+    ]
+  },
+  {
+    "id": "weekend-plan",
+    "title": "周末",
+    "titleEn": "Weekend Plans",
+    "hsk": 2,
+    "topic": "plans",
+    "sentences": [
+      {
+        "speaker": "同学",
+        "zh": "这个周末你有什么计划？",
+        "py": "Zhège zhōumò nǐ yǒu shénme jìhuà?",
+        "en": "What plans do you have this weekend?"
+      },
+      {
+        "speaker": "我",
+        "zh": "我想去公园玩儿。你呢？",
+        "py": "Wǒ xiǎng qù gōngyuán wánr. Nǐ ne?",
+        "en": "I want to go play in the park. How about you?"
+      },
+      {
+        "speaker": "同学",
+        "zh": "我要在家复习，下周有考试。",
+        "py": "Wǒ yào zài jiā fùxí, xiàzhōu yǒu kǎoshì.",
+        "en": "I have to study at home, there's a test next week."
+      },
+      {
+        "speaker": "我",
+        "zh": "我们可以一起复习。",
+        "py": "Wǒmen kěyǐ yìqǐ fùxí.",
+        "en": "We could study together."
+      },
+      {
+        "speaker": "同学",
+        "zh": "太好了，谢谢你！",
+        "py": "Tài hǎo le, xièxie nǐ!",
+        "en": "Great, thank you!"
+      },
+      {
+        "speaker": "我",
+        "zh": "不客气，周末见！",
+        "py": "Bú kèqi, zhōumò jiàn!",
+        "en": "You're welcome, see you this weekend!"
+      }
+    ],
+    "newWords": [],
+    "questions": [
+      {
+        "q": "What does the classmate need to do?",
+        "options": [
+          "Study for a test",
+          "Go to the park",
+          "Play sports",
+          "Cook"
+        ],
+        "answerIndex": 0
+      },
+      {
+        "q": "When is the exam?",
+        "options": [
+          "Next week",
+          "This weekend",
+          "Tomorrow",
+          "Today"
+        ],
+        "answerIndex": 0
+      }
+    ]
+  },
+  {
+    "id": "buy-clothes",
+    "title": "买衣服",
+    "titleEn": "Buying Clothes",
+    "hsk": 2,
+    "topic": "shopping",
+    "sentences": [
+      {
+        "speaker": "顾客",
+        "zh": "你好，这件衣服多少钱？",
+        "py": "Nǐ hǎo, zhè jiàn yīfu duōshao qián?",
+        "en": "Hi, how much is this piece of clothing?"
+      },
+      {
+        "speaker": "商人",
+        "zh": "一百块。",
+        "py": "Yìbǎi kuài.",
+        "en": "One hundred yuan."
+      },
+      {
+        "speaker": "顾客",
+        "zh": "有点儿贵，便宜一点儿吧。",
+        "py": "Yǒudiǎnr guì, piányi yìdiǎnr ba.",
+        "en": "A bit expensive — make it cheaper, please."
+      },
+      {
+        "speaker": "商人",
+        "zh": "好，九十块。",
+        "py": "Hǎo, jiǔshí kuài.",
+        "en": "OK, ninety yuan."
+      },
+      {
+        "speaker": "顾客",
+        "zh": "太好了，我要这件。",
+        "py": "Tài hǎo le, wǒ yào zhè jiàn.",
+        "en": "Great, I'll take this one."
+      },
+      {
+        "speaker": "商人",
+        "zh": "谢谢，欢迎再来！",
+        "py": "Xièxie, huānyíng zài lái!",
+        "en": "Thank you, come again!"
+      }
+    ],
+    "newWords": [],
+    "questions": [
+      {
+        "q": "What was the original price?",
+        "options": [
+          "100 yuan",
+          "90 yuan",
+          "50 yuan",
+          "200 yuan"
+        ],
+        "answerIndex": 0
+      },
+      {
+        "q": "What was the final price?",
+        "options": [
+          "90 yuan",
+          "100 yuan",
+          "80 yuan",
+          "70 yuan"
+        ],
+        "answerIndex": 0
+      }
+    ]
+  },
+  {
+    "id": "ask-directions",
+    "title": "问路",
+    "titleEn": "Asking Directions",
+    "hsk": 2,
+    "topic": "city",
+    "sentences": [
+      {
+        "speaker": "旅客",
+        "zh": "你好，请问地铁站在哪儿？",
+        "py": "Nǐ hǎo, qǐngwèn dìtiězhàn zài nǎr?",
+        "en": "Hi, excuse me, where is the subway station?"
+      },
+      {
+        "speaker": "行人",
+        "zh": "一直走，在前边。",
+        "py": "Yìzhí zǒu, zài qiánbian.",
+        "en": "Go straight, it's up ahead."
+      },
+      {
+        "speaker": "旅客",
+        "zh": "远不远？",
+        "py": "Yuǎn bu yuǎn?",
+        "en": "Is it far?"
+      },
+      {
+        "speaker": "行人",
+        "zh": "不远，五分钟。",
+        "py": "Bù yuǎn, wǔ fēnzhōng.",
+        "en": "Not far, five minutes."
+      },
+      {
+        "speaker": "旅客",
+        "zh": "谢谢你的帮助！",
+        "py": "Xièxie nǐ de bāngzhù!",
+        "en": "Thank you for your help!"
+      },
+      {
+        "speaker": "行人",
+        "zh": "不客气，一路平安！",
+        "py": "Bú kèqi, yílù píng'ān!",
+        "en": "You're welcome, have a safe trip!"
+      }
+    ],
+    "newWords": [],
+    "questions": [
+      {
+        "q": "Where is the subway station?",
+        "options": [
+          "Straight ahead",
+          "Behind",
+          "To the left",
+          "Far away"
+        ],
+        "answerIndex": 0
+      },
+      {
+        "q": "How long does it take?",
+        "options": [
+          "5 minutes",
+          "10 minutes",
+          "20 minutes",
+          "1 hour"
+        ],
+        "answerIndex": 0
+      }
+    ]
+  },
+  {
+    "id": "job-search",
+    "title": "找工作",
+    "titleEn": "Looking for a Job",
+    "hsk": 3,
+    "topic": "work",
+    "sentences": [
+      {
+        "speaker": "经理",
+        "zh": "你好，请坐。你为什么想来我们公司？",
+        "py": "Nǐ hǎo, qǐng zuò. Nǐ wèishénme xiǎng lái wǒmen gōngsī?",
+        "en": "Hello, please sit. Why do you want to come to our company?"
+      },
+      {
+        "speaker": "我",
+        "zh": "我很喜欢这个工作。",
+        "py": "Wǒ hěn xǐhuan zhège gōngzuò.",
+        "en": "I really like this job."
+      },
+      {
+        "speaker": "经理",
+        "zh": "你有什么经验？",
+        "py": "Nǐ yǒu shénme jīngyàn?",
+        "en": "What experience do you have?"
+      },
+      {
+        "speaker": "我",
+        "zh": "我做过三年的老师。",
+        "py": "Wǒ zuò guò sān nián de lǎoshī.",
+        "en": "I worked as a teacher for three years."
+      },
+      {
+        "speaker": "经理",
+        "zh": "很好。你什么时候可以开始？",
+        "py": "Hěn hǎo. Nǐ shénme shíhou kěyǐ kāishǐ?",
+        "en": "Very good. When can you start?"
+      },
+      {
+        "speaker": "我",
+        "zh": "下个月。",
+        "py": "Xià ge yuè.",
+        "en": "Next month."
+      },
+      {
+        "speaker": "经理",
+        "zh": "好，我们会联系你。",
+        "py": "Hǎo, wǒmen huì liánxì nǐ.",
+        "en": "OK, we'll contact you."
+      }
+    ],
+    "newWords": [],
+    "questions": [
+      {
+        "q": "What was the applicant's previous job?",
+        "options": [
+          "Teacher",
+          "Doctor",
+          "Driver",
+          "Manager"
+        ],
+        "answerIndex": 0
+      },
+      {
+        "q": "When can they start?",
+        "options": [
+          "Next month",
+          "Tomorrow",
+          "Next week",
+          "Today"
+        ],
+        "answerIndex": 0
+      }
+    ]
+  },
+  {
+    "id": "caught-cold",
+    "title": "感冒",
+    "titleEn": "Catching a Cold",
+    "hsk": 3,
+    "topic": "health",
+    "sentences": [
+      {
+        "speaker": "妈妈",
+        "zh": "你怎么了？哪里不舒服？",
+        "py": "Nǐ zěnme le? Nǎli bù shūfu?",
+        "en": "What's wrong? Where do you feel unwell?"
+      },
+      {
+        "speaker": "儿子",
+        "zh": "我头疼，可能感冒了。",
+        "py": "Wǒ tóu téng, kěnéng gǎnmào le.",
+        "en": "My head hurts, I might have caught a cold."
+      },
+      {
+        "speaker": "妈妈",
+        "zh": "你应该去看医生。",
+        "py": "Nǐ yīnggāi qù kàn yīshēng.",
+        "en": "You should go see a doctor."
+      },
+      {
+        "speaker": "儿子",
+        "zh": "我想先休息一下。",
+        "py": "Wǒ xiǎng xiān xiūxi yíxià.",
+        "en": "I want to rest a bit first."
+      },
+      {
+        "speaker": "妈妈",
+        "zh": "好，我给你做汤。",
+        "py": "Hǎo, wǒ gěi nǐ zuò tāng.",
+        "en": "OK, I'll make you some soup."
+      },
+      {
+        "speaker": "儿子",
+        "zh": "谢谢妈妈，你真好。",
+        "py": "Xièxie māma, nǐ zhēn hǎo.",
+        "en": "Thanks Mom, you're so kind."
+      }
+    ],
+    "newWords": [],
+    "questions": [
+      {
+        "q": "What's wrong with the son?",
+        "options": [
+          "He has a cold",
+          "He broke his leg",
+          "He's hungry",
+          "He's tired"
+        ],
+        "answerIndex": 0
+      },
+      {
+        "q": "What will the mother make?",
+        "options": [
+          "Soup",
+          "Tea",
+          "Rice",
+          "Noodles"
+        ],
+        "answerIndex": 0
+      }
+    ]
+  },
+  {
+    "id": "trip-plan",
+    "title": "去旅行",
+    "titleEn": "Planning a Trip",
+    "hsk": 3,
+    "topic": "travel",
+    "sentences": [
+      {
+        "speaker": "朋友",
+        "zh": "假期你打算去哪儿旅行？",
+        "py": "Jiàqī nǐ dǎsuàn qù nǎr lǚxíng?",
+        "en": "Where do you plan to travel during the holiday?"
+      },
+      {
+        "speaker": "我",
+        "zh": "我想去北京，听说很漂亮。",
+        "py": "Wǒ xiǎng qù Běijīng, tīngshuō hěn piàoliang.",
+        "en": "I want to go to Beijing, I hear it's beautiful."
+      },
+      {
+        "speaker": "朋友",
+        "zh": "你打算坐飞机还是坐火车？",
+        "py": "Nǐ dǎsuàn zuò fēijī háishi zuò huǒchē?",
+        "en": "Do you plan to fly or take the train?"
+      },
+      {
+        "speaker": "我",
+        "zh": "坐飞机比较快。",
+        "py": "Zuò fēijī bǐjiào kuài.",
+        "en": "Flying is faster."
+      },
+      {
+        "speaker": "朋友",
+        "zh": "你要去几天？",
+        "py": "Nǐ yào qù jǐ tiān?",
+        "en": "How many days are you going for?"
+      },
+      {
+        "speaker": "我",
+        "zh": "大概一个星期。",
+        "py": "Dàgài yí ge xīngqī.",
+        "en": "About a week."
+      },
+      {
+        "speaker": "朋友",
+        "zh": "祝你一路平安！",
+        "py": "Zhù nǐ yílù píng'ān!",
+        "en": "Have a safe trip!"
+      }
+    ],
+    "newWords": [],
+    "questions": [
+      {
+        "q": "Where does the speaker want to go?",
+        "options": [
+          "Beijing",
+          "Shanghai",
+          "Chengdu",
+          "Xi'an"
+        ],
+        "answerIndex": 0
+      },
+      {
+        "q": "How will they travel?",
+        "options": [
+          "By plane",
+          "By train",
+          "By car",
+          "By boat"
+        ],
+        "answerIndex": 0
+      }
+    ]
+  }
+]

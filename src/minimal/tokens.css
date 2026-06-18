@@ -1,0 +1,476 @@
+/* Hanzi Samurai — Minimal (Apple-style) design tokens
+ * Goal: clean, calm, Apple-system aesthetic.  Used only when MinimalApp mounts.
+ */
+
+.mn-root {
+  /* Typography — Apple system stack */
+  --mn-font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+    "Inter", "Helvetica Neue", Arial, sans-serif;
+  --mn-font-hanzi: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC",
+    "Microsoft YaHei", system-ui, sans-serif;
+  --mn-font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Light palette (iOS Settings inspired) */
+  --mn-bg: #f2f2f7;            /* systemGray6 */
+  --mn-surface: #ffffff;
+  --mn-surface-2: #fbfbfd;
+  --mn-divider: rgba(60, 60, 67, 0.12);
+  --mn-text: #1c1c1e;
+  --mn-text-2: rgba(60, 60, 67, 0.72);
+  --mn-text-3: rgba(60, 60, 67, 0.50);
+  --mn-tint: #0a84ff;          /* systemBlue */
+  --mn-success: #34c759;
+  --mn-warn: #ff9500;
+  --mn-danger: #ff3b30;
+
+  /* Skill accents — kept from the original 6-skill system, restrained */
+  --mn-skill-recall:     #ff9f0a;
+  --mn-skill-reading:    #5e5ce6;
+  --mn-skill-listening:  #32ade6;
+  --mn-skill-production: #ff375f;
+  --mn-skill-phonetics:  #bf5af2;
+  --mn-skill-writing:    #ff6482;
+
+  /* Radii */
+  --mn-r-sm: 8px;
+  --mn-r-md: 12px;
+  --mn-r-lg: 18px;
+  --mn-r-xl: 28px;
+
+  /* Shadows — soft, no glow */
+  --mn-shadow-1: 0 1px 2px rgba(0,0,0,.04), 0 1px 1px rgba(0,0,0,.03);
+  --mn-shadow-2: 0 6px 24px rgba(0,0,0,.06), 0 2px 6px rgba(0,0,0,.04);
+  --mn-shadow-3: 0 24px 48px rgba(0,0,0,.10), 0 6px 12px rgba(0,0,0,.04);
+
+  font-family: var(--mn-font-ui);
+  color: var(--mn-text);
+  background: var(--mn-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  letter-spacing: -0.01em;
+}
+
+/* Dark palette. Two entry points, each a valid standalone rule:
+ *   1. OS preference (for the default "auto" theme), unless forced to light
+ *   2. an explicit data-theme="dark" override from the Theme setting
+ * NB: folding a selector and an @media into one comma list is invalid CSS and
+ * silently drops the whole rule — that previously broke automatic dark mode. */
+@media (prefers-color-scheme: dark) {
+  .mn-root:not([data-theme="light"]) {
+    --mn-bg: #000000;
+    --mn-surface: #1c1c1e;
+    --mn-surface-2: #2c2c2e;
+    --mn-divider: rgba(84, 84, 88, 0.40);
+    --mn-text: #f5f5f7;
+    --mn-text-2: rgba(235, 235, 245, 0.65);
+    --mn-text-3: rgba(235, 235, 245, 0.40);
+    --mn-tint: #0a84ff;
+    --mn-shadow-1: 0 1px 2px rgba(0,0,0,.30);
+    --mn-shadow-2: 0 8px 24px rgba(0,0,0,.40);
+    --mn-shadow-3: 0 24px 48px rgba(0,0,0,.60);
+  }
+}
+.mn-root[data-theme="dark"] {
+  --mn-bg: #000000;
+  --mn-surface: #1c1c1e;
+  --mn-surface-2: #2c2c2e;
+  --mn-divider: rgba(84, 84, 88, 0.40);
+  --mn-text: #f5f5f7;
+  --mn-text-2: rgba(235, 235, 245, 0.65);
+  --mn-text-3: rgba(235, 235, 245, 0.40);
+  --mn-tint: #0a84ff;
+  --mn-shadow-1: 0 1px 2px rgba(0,0,0,.30);
+  --mn-shadow-2: 0 8px 24px rgba(0,0,0,.40);
+  --mn-shadow-3: 0 24px 48px rgba(0,0,0,.60);
+}
+
+/* Base reset within mn-root */
+.mn-root, .mn-root * { box-sizing: border-box; }
+/* Use :where() so this reset has 0,0,0 specificity — component classes win */
+:where(.mn-root button) {
+  font-family: inherit;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  letter-spacing: inherit;
+  text-align: left;
+}
+
+/* Accessibility: clear focus ring for keyboard users.  Uses :focus-visible
+ * so mouse clicks don't draw a ring.  Outline approach keeps the layout
+ * stable (no box-shadow shift).  Same tint as Apple's system blue. */
+.mn-root :focus { outline: none; }
+.mn-root :focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--mn-tint) 70%, transparent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+/* Round-shaped buttons want a circular ring */
+.mn-root button[aria-label="Settings"]:focus-visible,
+.mn-root button[aria-label="Listening"]:focus-visible,
+.mn-root button[aria-label="Play audio"]:focus-visible,
+.mn-root button[aria-label^="Play "]:focus-visible {
+  border-radius: 999px;
+}
+.mn-root input {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  outline: none;
+  letter-spacing: inherit;
+}
+
+/* Layout primitives */
+.mn-app {
+  position: fixed;
+  inset: 0;
+  background: var(--mn-bg);
+  display: flex;
+  flex-direction: column;
+  color: var(--mn-text);
+  font-family: var(--mn-font-ui);
+}
+.mn-scroll {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) 0
+           calc(env(safe-area-inset-bottom, 0px) + 96px);
+}
+
+/* Typography utilities */
+.mn-display { font-size: 34px; font-weight: 700; letter-spacing: -0.022em; line-height: 1.12; }
+.mn-title-1 { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.18; }
+.mn-title-2 { font-size: 22px; font-weight: 600; letter-spacing: -0.018em; line-height: 1.22; }
+.mn-title-3 { font-size: 18px; font-weight: 600; letter-spacing: -0.014em; }
+.mn-body    { font-size: 16px; font-weight: 400; line-height: 1.4; }
+.mn-callout { font-size: 15px; font-weight: 500; }
+.mn-caption { font-size: 12px; font-weight: 500; color: var(--mn-text-2); }
+.mn-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mn-text-3); }
+.mn-mono    { font-family: var(--mn-font-mono); font-variant-numeric: tabular-nums; }
+.mn-hanzi   { font-family: var(--mn-font-hanzi); font-weight: 400; }
+
+/* Card */
+.mn-card {
+  background: var(--mn-surface);
+  border-radius: var(--mn-r-lg);
+  box-shadow: var(--mn-shadow-1);
+}
+.mn-card-lg {
+  background: var(--mn-surface);
+  border-radius: var(--mn-r-xl);
+  box-shadow: var(--mn-shadow-2);
+}
+
+/* Section header (iOS-style grouped table) */
+.mn-section { padding: 0 20px; margin-top: 28px; }
+.mn-section:first-of-type { margin-top: 8px; }
+.mn-section-head {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--mn-text-2);
+  text-transform: none;
+  letter-spacing: 0;
+  margin: 0 4px 8px;
+}
+
+/* Grouped list (iOS Settings rows) */
+.mn-list {
+  background: var(--mn-surface);
+  border-radius: var(--mn-r-md);
+  overflow: hidden;
+  box-shadow: var(--mn-shadow-1);
+}
+.mn-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 0.5px solid var(--mn-divider);
+}
+.mn-row:last-child { border-bottom: none; }
+.mn-row-tap {
+  background: var(--mn-surface);
+  transition: background 120ms ease;
+}
+.mn-row-tap:active { background: var(--mn-surface-2); }
+
+/* Primary action button */
+.mn-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 50px;
+  border-radius: 14px;
+  background: var(--mn-tint);
+  color: #ffffff;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  box-shadow: 0 1px 2px rgba(10,132,255,.20);
+  transition: transform 120ms ease, opacity 120ms ease;
+}
+.mn-cta:active { transform: scale(0.985); opacity: 0.92; }
+.mn-cta.mn-cta-tonal {
+  /* --mn-rate carries the per-button accent, falling back to the system tint.
+     A dedicated var (not --mn-tint) lets the Easy button reference the tint
+     itself without a self-referential cycle that would invalidate the color. */
+  background: color-mix(in oklab, var(--mn-rate, var(--mn-tint)) 14%, transparent);
+  color: var(--mn-rate, var(--mn-tint));
+  box-shadow: none;
+}
+
+/* Pill */
+.mn-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--mn-surface-2);
+  color: var(--mn-text-2);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* Search field */
+.mn-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--mn-text) 7%, transparent);
+  color: var(--mn-text);
+}
+.mn-search input::placeholder { color: var(--mn-text-3); }
+
+/* Tab bar (iOS bottom nav) */
+.mn-tabbar {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  display: flex;
+  height: calc(64px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: color-mix(in oklab, var(--mn-surface) 80%, transparent);
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  border-top: 0.5px solid var(--mn-divider);
+  z-index: 10;
+}
+.mn-tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--mn-text-3);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  transition: color 120ms ease;
+}
+.mn-tab.is-active { color: var(--mn-tint); }
+.mn-tab-icon { font-size: 22px; line-height: 1; }
+
+/* Progress ring */
+.mn-ring { transform: rotate(-90deg); }
+.mn-ring-track { stroke: color-mix(in oklab, var(--mn-text) 8%, transparent); }
+.mn-ring-fill { stroke: var(--mn-tint); transition: stroke-dashoffset 600ms cubic-bezier(.2,.7,.2,1); }
+
+/* Skill bar */
+.mn-skillbar {
+  position: relative;
+  height: 6px;
+  width: 100%;
+  background: color-mix(in oklab, var(--mn-text) 8%, transparent);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.mn-skillbar > span {
+  position: absolute;
+  top: 0; left: 0; bottom: 0;
+  border-radius: 999px;
+  transition: width 600ms cubic-bezier(.2,.7,.2,1);
+}
+
+/* Hanzi tile in study card.  Size shrinks via .mn-hanzi-hero-N
+ * for longer words so they fit on a single line within a 480px card.  */
+.mn-hanzi-hero {
+  font-family: var(--mn-font-hanzi);
+  font-size: 144px;
+  font-weight: 300;
+  line-height: 1;
+  color: var(--mn-text);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.mn-hanzi-hero-2 { font-size: 120px; }
+.mn-hanzi-hero-3 { font-size: 88px; }
+.mn-hanzi-hero-4 { font-size: 68px; }
+.mn-hanzi-hero-5 { font-size: 56px; }
+
+/* Fade up */
+@keyframes mn-fade-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.mn-enter { animation: mn-fade-up 320ms cubic-bezier(.2,.7,.2,1) both; }
+
+/* Page transition — subtler than mn-enter so it doesn't feel chunky on tab swaps */
+@keyframes mn-page-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: none; }
+}
+.mn-page { animation: mn-page-in 240ms cubic-bezier(.2,.7,.2,1) both; }
+
+/* Mic pulse (Production card) */
+@keyframes mn-pulse { 0% { transform: scale(1); opacity: 0.6; } 100% { transform: scale(1.4); opacity: 0; } }
+
+/* Sign-in button spinner */
+@keyframes mn-spin { to { transform: rotate(360deg); } }
+
+/* Typing dots (Tea House) */
+@keyframes mn-typing {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+  30% { transform: translateY(-3px); opacity: 1; }
+}
+
+/* Sentence Bloom — the newly-grown span fades up out of a blur with a tint
+ * highlight that settles to transparent, so the eye lands on what just grew. */
+@keyframes mn-bloom-in {
+  0%   { opacity: 0; filter: blur(5px); background: color-mix(in oklab, var(--mn-tint) 26%, transparent); border-radius: 5px; }
+  55%  { opacity: 1; filter: blur(0);   background: color-mix(in oklab, var(--mn-tint) 20%, transparent); border-radius: 5px; }
+  100% { opacity: 1; filter: blur(0);   background: transparent; }
+}
+.mn-bloom-new {
+  animation: mn-bloom-in 760ms cubic-bezier(.2,.7,.2,1) both;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  padding: 0 1px;
+}
+
+/* Reduced motion: honour the OS "reduce motion" setting (vestibular safety).
+ * Strip entrance/page animations and collapse transitions to near-instant.
+ * The typing-dots loader is rewritten to a transform-free opacity pulse so it
+ * still signals "loading" without any movement. */
+@media (prefers-reduced-motion: reduce) {
+  .mn-root .mn-enter,
+  .mn-root .mn-page {
+    animation: none !important;
+  }
+  .mn-root *,
+  .mn-root *::before,
+  .mn-root *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  /* Keep a non-moving loading cue for the typing dots — a looping opacity
+     pulse (no transform, so reduced-motion-safe). The universal reset above
+     forces animation-iteration-count:1, so restore `infinite` here too,
+     otherwise the dots pulse once and freeze instead of signalling activity. */
+  @keyframes mn-typing {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 1; }
+  }
+  .mn-root [style*="mn-typing"] {
+    animation-duration: 1.2s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+
+/* ─── Desktop adaptations ─── */
+/* Sidebar nav (only when .is-desktop) */
+.mn-app.is-desktop { flex-direction: row; }
+.mn-app.is-desktop .mn-tabbar { display: none; }
+
+.mn-sidebar {
+  display: none;
+  width: 232px;
+  flex-shrink: 0;
+  background: color-mix(in oklab, var(--mn-surface) 92%, var(--mn-bg));
+  border-right: 0.5px solid var(--mn-divider);
+  padding: 28px 12px 16px;
+  flex-direction: column;
+  gap: 4px;
+}
+.mn-app.is-desktop .mn-sidebar { display: flex; }
+
+.mn-sidebar-brand {
+  display: flex; align-items: center; gap: 10px;
+  padding: 0 10px 18px;
+}
+.mn-sidebar-brand-mark {
+  width: 28px; height: 28px; border-radius: 8px;
+  background: color-mix(in oklab, var(--mn-tint) 14%, transparent);
+  color: var(--mn-tint);
+  font-family: var(--mn-font-hanzi); font-size: 18px; font-weight: 500;
+  display: flex; align-items: center; justify-content: center;
+}
+.mn-sidebar-brand-label { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+
+.mn-sidebar-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 9px 12px; border-radius: 8px;
+  color: var(--mn-text-2); font-size: 14px; font-weight: 500;
+  background: transparent;
+  transition: background 120ms ease, color 120ms ease;
+  cursor: pointer;
+}
+.mn-sidebar-item:hover { background: color-mix(in oklab, var(--mn-text) 6%, transparent); color: var(--mn-text); }
+.mn-sidebar-item.is-active { background: color-mix(in oklab, var(--mn-tint) 14%, transparent); color: var(--mn-tint); }
+.mn-sidebar-item-icon { font-family: var(--mn-font-hanzi); width: 22px; text-align: center; font-size: 16px; }
+.mn-sidebar-foot { margin-top: auto; }
+
+/* On desktop the scroll region grows to fill remaining space and is given
+ * a comfortable max content width so lines don't sprawl across a 1440px+
+ * monitor.  Bottom-tab padding is removed since the bar is hidden. */
+.mn-app.is-desktop .mn-scroll {
+  padding: 32px 40px 48px;
+  max-width: none;
+}
+.mn-app.is-desktop .mn-scroll-inner {
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+/* Hover affordances for tappable rows + CTA buttons (desktop only) */
+.mn-app.is-desktop .mn-row-tap:hover { background: var(--mn-surface-2); }
+.mn-app.is-desktop .mn-cta:hover { filter: brightness(1.05); transform: translateY(-1px); }
+.mn-app.is-desktop .mn-cta.mn-cta-tonal:hover { background: color-mix(in oklab, var(--mn-rate, var(--mn-tint)) 22%, transparent); }
+.mn-app.is-desktop .mn-pill { transition: background 120ms ease, color 120ms ease; }
+.mn-app.is-desktop .mn-pill:hover { background: color-mix(in oklab, var(--mn-text) 10%, transparent); }
+
+/* Library split-pane (desktop) */
+.mn-app.is-desktop .mn-lib-split {
+  display: grid;
+  grid-template-columns: minmax(360px, 1fr) minmax(360px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.mn-app.is-desktop .mn-lib-list { max-height: calc(100vh - 220px); overflow-y: auto; padding-right: 4px; }
+.mn-app.is-desktop .mn-lib-detail { position: sticky; top: 32px; }
+
+/* Home wide layout */
+.mn-app.is-desktop .mn-home-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+/* Heatmap cell */
+.mn-heat-cell { width: 12px; height: 12px; border-radius: 3px; background: color-mix(in oklab, var(--mn-text) 8%, transparent); }
+.mn-heat-1 { background: color-mix(in oklab, var(--mn-success) 25%, transparent); }
+.mn-heat-2 { background: color-mix(in oklab, var(--mn-success) 45%, transparent); }
+.mn-heat-3 { background: color-mix(in oklab, var(--mn-success) 70%, transparent); }
+.mn-heat-4 { background: var(--mn-success); }

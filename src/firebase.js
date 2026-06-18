@@ -311,3 +311,28 @@ export const getStudentSave = async (uid) => {
   const snap = await getDoc(doc(dbInstance, 'saves', uid));
   return snap.exists() ? snap.data() : null;
 };
+
+// --- Compatibility shims for the minimal UI (src/minimal/*) ---
+// The minimal UI (mounted at ?ui=minimal) imports `firebaseConfigured` (an
+// alias of isFirebaseEnabled) and `friendlyAuthError`. They lived only as
+// uncommitted working-tree edits on the ui-minimal-apple branch; re-homed here
+// so the minimal screens resolve against the mainline firebase module.
+export const firebaseConfigured = isFirebaseEnabled;
+export const friendlyAuthError = (e) => {
+  const code = e?.code || '';
+  switch (code) {
+    case 'auth/popup-closed-by-user':
+    case 'auth/cancelled-popup-request':
+      return null; // user backed out — not an error
+    case 'auth/network-request-failed':
+      return 'Network error. Check your connection and try again.';
+    case 'auth/too-many-requests':
+      return 'Too many attempts. Please wait a moment and try again.';
+    case 'auth/unauthorized-domain':
+    case 'auth/operation-not-allowed':
+      return 'Sign-in isn’t available on this domain yet.';
+    default:
+      if (/not configured/i.test(e?.message || '')) return 'Cloud sync isn’t set up in this build.';
+      return 'Sign-in failed. Please try again.';
+  }
+};

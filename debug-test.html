@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Debug</title>
+</head>
+<body>
+<div id="root">Loading...</div>
+<script type="module">
+  import('/src/main.jsx').then(m => {
+    document.getElementById('root').textContent = 'Module loaded: ' + JSON.stringify(Object.keys(m));
+  }).catch(e => {
+    document.getElementById('root').textContent = 'Error: ' + e.message;
+    console.error(e);
+  });
+</script>
+</body>
+</html>
