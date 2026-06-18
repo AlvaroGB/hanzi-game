@@ -22,7 +22,7 @@ function ringPoints(frac, R, cx, cy) {
   }).join(' ');
 }
 
-export default function SkillRadar({ srsMap, size = 240, showCaption = true }) {
+export default function SkillRadar({ srsMap, size = 240, showLegend = true, onSelectSkill }) {
   const profile = computeSkillProfile(srsMap || {});
 
   // Grow the data shape in on mount for a small moment of delight.
@@ -125,32 +125,48 @@ export default function SkillRadar({ srsMap, size = 240, showCaption = true }) {
         })}
       </svg>
 
-      {showCaption && (anyStudied ? (
-        <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', justifyContent: 'center' }}>
-          {profile.strongestSkill && (
-            <RadarCaption label="Strongest" skillKey={profile.strongestSkill} />
-          )}
-          {profile.weakestSkill && profile.weakestSkill !== profile.strongestSkill && (
-            <RadarCaption label="Focus" skillKey={profile.weakestSkill} />
-          )}
+      {/* Named, colour-keyed legend. Each row is the skill's glyph + English
+          name + current strength; tapping one starts that skill's drill. */}
+      {showLegend && (
+        <div style={{
+          display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4,
+          width: '100%', maxWidth: 340,
+        }}>
+          {SKILLS.map(s => {
+            const pct = Math.round(Math.max(0, Math.min(1, profile[s.key] || 0)) * 100);
+            const isStrongest = anyStudied && s.key === profile.strongestSkill;
+            const Tag = onSelectSkill ? 'button' : 'div';
+            return (
+              <Tag
+                key={s.key}
+                onClick={onSelectSkill ? () => onSelectSkill(s.key) : undefined}
+                className={onSelectSkill ? 'mn-row-tap' : undefined}
+                aria-label={onSelectSkill ? `Practice ${s.label}` : undefined}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 8,
+                  padding: '6px 8px', borderRadius: 10, width: '100%',
+                  textAlign: 'left', background: 'transparent',
+                  cursor: onSelectSkill ? 'pointer' : 'default',
+                }}
+              >
+                <span className="mn-hanzi" style={{
+                  width: 24, height: 24, borderRadius: 7, flexShrink: 0,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  fontSize: 14, fontWeight: 500,
+                  background: `color-mix(in oklab, ${s.color} 16%, transparent)`,
+                  color: s.color,
+                }}>{s.glyph}</span>
+                <span style={{
+                  flex: 1, minWidth: 0, fontSize: 13,
+                  fontWeight: isStrongest ? 600 : 500,
+                  overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                }}>{s.label}</span>
+                <span className="mn-mono" style={{ fontSize: 12, color: 'var(--mn-text-3)' }}>{pct}%</span>
+              </Tag>
+            );
+          })}
         </div>
-      ) : (
-        <div className="mn-caption" style={{ textAlign: 'center' }}>
-          Study to light up your six skills
-        </div>
-      ))}
+      )}
     </div>
-  );
-}
-
-function RadarCaption({ label, skillKey }) {
-  const s = SKILLS.find(x => x.key === skillKey);
-  if (!s) return null;
-  return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-      <span className="mn-caption" style={{ fontSize: 11 }}>{label}</span>
-      <span className="mn-hanzi" style={{ color: s.color, fontSize: 15, fontWeight: 500 }}>{s.glyph}</span>
-      <span style={{ fontSize: 13, fontWeight: 500 }}>{s.label}</span>
-    </span>
   );
 }

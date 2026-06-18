@@ -199,7 +199,7 @@ export default function Home({ snapshot, onStudy, onOpenLibrary, onOpenSettings,
       <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined }}>
         <div className="mn-section-head">Skills</div>
         <div className="mn-card" style={{ padding: '18px 16px 16px' }}>
-          <SkillRadar srsMap={srsMap} size={252} />
+          <SkillRadar srsMap={srsMap} size={252} onSelectSkill={(key) => onStudy(key)} />
         </div>
       </div>
 

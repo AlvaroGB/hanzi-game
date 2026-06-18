@@ -17,7 +17,7 @@ const HSK_PALETTE = {
   3: 'var(--mn-skill-phonetics)',
 };
 
-export default function Stats({ snapshot, isDesktop }) {
+export default function Stats({ snapshot, isDesktop, onStudy }) {
   const { studiedCount, streak, heat, overallMastery, skillMastery, srsMap } = snapshot;
   const daily = {
     current: snapshot.daily?.current ?? 0,
@@ -139,7 +139,7 @@ export default function Stats({ snapshot, isDesktop }) {
       <div className="mn-section" style={{ marginBottom: 20, padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? 24 : undefined }}>
         <div className="mn-section-head">By skill</div>
         <div className="mn-card" style={{ padding: '18px 16px 16px', marginBottom: 10 }}>
-          <SkillRadar srsMap={srsMap} size={isDesktop ? 280 : 252} />
+          <SkillRadar srsMap={srsMap} size={isDesktop ? 280 : 252} onSelectSkill={onStudy} />
         </div>
         <div className="mn-list">
           {SKILLS.map(s => {

@@ -180,7 +180,7 @@ export default function MinimalApp() {
   } else if (tab === 'teahouse') {
     body = <TeaHouse isDesktop={isDesktop} />;
   } else {
-    body = <Stats snapshot={snapshot} isDesktop={isDesktop} />;
+    body = <Stats snapshot={snapshot} isDesktop={isDesktop} onStudy={goStudy} />;
   }
 
   if (needsOnboarding) {
