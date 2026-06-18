@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { speak } from './audio.js';
+import DrillHeading from './DrillHeading.jsx';
 
 // Minimal stroke-order Writing card.  Uses hanzi-writer for the actual
 // character animation / interactive quiz.  Auto-plays demo on mount; user
@@ -11,7 +12,7 @@ const SUPPORTS_TOUCH =
     window.matchMedia('(pointer: coarse)').matches
   );
 
-export default function WritingCard({ word }) {
+export default function WritingCard({ word, revealed }) {
   // For multi-char words, just demo the first character — keeps the card light.
   const char = (word.hanzi || '')[0];
   const containerRef = useRef(null);
@@ -20,9 +21,12 @@ export default function WritingCard({ word }) {
   const [replay, setReplay] = useState(0);
   const [failed, setFailed] = useState(false);
 
-  // Run / re-run the animation.  Tied to phase + replay so we re-init the writer
-  // whenever the user switches phase or asks for a replay.
+  // Run / re-run the stroke animation — but only once the answer is revealed.
+  // Before reveal the card shows the complete static character as the prompt;
+  // the stroke-order demo is the "answer". Tied to phase + replay so we re-init
+  // the writer whenever the user switches phase or asks for a replay.
   useEffect(() => {
+    if (!revealed) return;
     if (!containerRef.current || !char) return;
     let cancelled = false;
     containerRef.current.innerHTML = '';
@@ -60,35 +64,48 @@ export default function WritingCard({ word }) {
     }).catch(() => { if (!cancelled) setFailed(true); });
 
     return () => { cancelled = true; writerRef.current = null; };
-  }, [char, phase, replay]);
+  }, [char, phase, replay, revealed]);
 
   if (!char) return null;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
-      <div className="mn-eyebrow" style={{ color: 'var(--mn-skill-writing)' }}>
-        Writing{word.hanzi.length > 1 ? ` · ${char}` : ''}
-      </div>
+      <DrillHeading
+        label={`Writing${word.hanzi.length > 1 ? ` · ${char}` : ''}`}
+        color="var(--mn-skill-writing)"
+        note="Recall the stroke order, then reveal to check"
+      />
 
-      {/* The stroke canvas */}
+      {/* Before reveal: the complete character, sitting still — the prompt.
+          After reveal: the live stroke-order canvas (hanzi-writer mounts here). */}
       <div
-        ref={containerRef}
         style={{
           width: 220, height: 220,
           background: 'color-mix(in oklab, var(--mn-skill-writing) 6%, transparent)',
           borderRadius: 18,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
         }}
-      />
+      >
+        {revealed ? (
+          <div
+            ref={containerRef}
+            style={{ width: 220, height: 220, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          />
+        ) : (
+          <span className="mn-hanzi" style={{ fontSize: 150, lineHeight: 1, color: 'var(--mn-text)' }}>
+            {char}
+          </span>
+        )}
+      </div>
 
-      {failed && (
+      {revealed && failed && (
         <div className="mn-caption" style={{ color: 'var(--mn-text-2)' }}>
           Couldn't load stroke data — rate the character anyway.
         </div>
       )}
 
       {/* Below-canvas controls.  Showing different control sets per phase. */}
-      {phase === 'demo' && !failed && (
+      {revealed && phase === 'demo' && !failed && (
         <div style={{ display: 'flex', gap: 8 }}>
           <button
             onClick={() => setReplay(r => r + 1)}
@@ -115,7 +132,7 @@ export default function WritingCard({ word }) {
         </div>
       )}
 
-      {phase === 'quiz' && (
+      {revealed && phase === 'quiz' && (
         <div className="mn-caption" style={{ color: 'var(--mn-text-2)', textAlign: 'center' }}>
           Trace the strokes in order
         </div>

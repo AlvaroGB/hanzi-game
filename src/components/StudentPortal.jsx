@@ -56,7 +56,7 @@ export default function StudentPortal({ user, onEnrolled, devUser = false, userR
       justifyContent: 'center',
       background: 'radial-gradient(ellipse at 50% 20%, #1f1510 0%, #0e0905 60%)',
       color: '#e8c868',
-      fontFamily: "'Cinzel', serif",
+      fontFamily: "'Cormorant Garamond', serif",
       padding: 'clamp(24px, 5vw, 64px) clamp(20px, 5vw, 64px)',
       boxSizing: 'border-box',
     }}>
@@ -71,7 +71,7 @@ export default function StudentPortal({ user, onEnrolled, devUser = false, userR
         margin: '0 0 8px',
         textAlign: 'center',
       }}>汉字侠</h1>
-      <p style={{ margin: '0 0 40px', fontSize: 13, color: 'rgba(200,160,80,0.45)', letterSpacing: '0.12em', textTransform: 'uppercase' }}>
+      <p style={{ margin: '0 0 40px', fontSize: 13, color: 'rgba(220,185,120,0.75)', letterSpacing: '0.12em', textTransform: 'uppercase' }}>
         Student Portal
       </p>
 
@@ -157,7 +157,7 @@ export default function StudentPortal({ user, onEnrolled, devUser = false, userR
                 fontSize: 15,
                 letterSpacing: '0.06em',
                 cursor: code.length === 6 && status !== 'loading' ? 'pointer' : 'default',
-                fontFamily: "'Cinzel', serif",
+                fontFamily: "'Cormorant Garamond', serif",
                 transition: 'all 0.15s',
               }}
             >
@@ -169,7 +169,7 @@ export default function StudentPortal({ user, onEnrolled, devUser = false, userR
 
       {/* Guest note */}
       {!user && (
-        <p style={{ marginTop: 20, fontSize: 11, color: 'rgba(200,160,80,0.25)', textAlign: 'center', maxWidth: 280, lineHeight: 1.5 }}>
+        <p style={{ marginTop: 20, fontSize: 12, color: 'rgba(210,175,110,0.7)', textAlign: 'center', maxWidth: 280, lineHeight: 1.5 }}>
           Sign in with Google first so your progress is saved to your teacher's roster.
         </p>
       )}
@@ -184,7 +184,7 @@ export default function StudentPortal({ user, onEnrolled, devUser = false, userR
             }}
             style={{
               background: 'none', border: 'none',
-              color: 'rgba(200,160,80,0.45)', fontFamily: "'Cinzel', serif",
+              color: 'rgba(200,160,80,0.45)', fontFamily: "'Cormorant Garamond', serif",
               fontSize: 12, letterSpacing: '0.06em', cursor: 'pointer', padding: '4px 8px',
               transition: 'color 0.15s',
             }}

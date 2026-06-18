@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { SKILLS } from './data.js';
 import vocabAll from '../hsk-vocabulary.json';
 import SkillRadar from './SkillRadar.jsx';
+import HelpTip from './HelpTip.jsx';
 
 // Pre-compute per-HSK totals once (HSK 1–3 is the app's scope)
 const HSK_TOTALS = (() => {
@@ -22,7 +23,11 @@ export default function Stats({ snapshot, isDesktop, onStudy }) {
   const daily = {
     current: snapshot.daily?.current ?? 0,
     goal: snapshot.daily?.goal ?? 20,
+    tier: snapshot.daily?.tier ?? null,
   };
+  const todayRank = daily.tier?.current
+    ? `${daily.tier.current.hanzi} ${daily.tier.current.en}`
+    : 'Not started';
   const grid = heat?.weeks || [];
   const allDays = grid.flat();
   const totalDaysActive = allDays.filter(d => d.count > 0).length;
@@ -59,17 +64,26 @@ export default function Stats({ snapshot, isDesktop, onStudy }) {
       <div className="mn-section" style={isDesktop ? { padding: 0, marginTop: 0 } : undefined}>
         <div className="mn-card-lg" style={{ padding: 20 }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
-            <Big label="Words studied" value={studiedCount} sub={`${masteredCount} mastered`} />
-            <Big label="Day streak" value={streak.count} />
-            <Big label="Mastery" value={`${Math.round(overallMastery * 100)}%`} />
-            <Big label="Today" value={`${daily.current} / ${daily.goal}`} />
+            <Big label="Words studied" value={studiedCount} sub={`${masteredCount} mastered`}
+              help="Words you've touched at least once. “Mastered” means a word has survived enough correctly-spaced reviews that it's settled into long-term memory." />
+            <Big label="Day streak" value={streak.count}
+              help="Consecutive days studied. A little every day beats a lot once a week — that's how spacing turns into retention." />
+            <Big label="Mastery" value={`${Math.round(overallMastery * 100)}%`}
+              help="Your average strength across every word and skill you've studied — a 0–100% read on how durably it's all stored. It rises as reviews succeed and dips as words fall due, so it reflects what you truly know right now, not just what you've seen." />
+            <Big label="Today" value={`${daily.current} / ${daily.goal}`} sub={todayRank}
+              help="Words studied today against your daily goal, and the scholar rank you've reached for it. Resets each morning." />
           </div>
         </div>
       </div>
 
       {/* Heatmap */}
       <div className="mn-section" style={isDesktop ? { padding: 0, marginTop: 0 } : undefined}>
-        <div className="mn-section-head">Last {WEEKS} weeks</div>
+        <div className="mn-section-head" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+          Last {WEEKS} weeks
+          <HelpTip title="Activity heatmap">
+            Each square is a day; darker means more reviews. Seeing your consistency at a glance is motivating — gaps show where the streak broke, and a steady wall of green is the single best predictor of progress.
+          </HelpTip>
+        </div>
         <div className="mn-card" style={{ padding: 16 }}>
           <div style={{ display: 'flex', gap: 3, overflowX: 'auto' }} className="scrollbar-hide">
             {grid.map((col, w) => (
@@ -104,7 +118,12 @@ export default function Stats({ snapshot, isDesktop, onStudy }) {
 
       {/* By HSK level */}
       <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? 24 : undefined }}>
-        <div className="mn-section-head">By HSK level</div>
+        <div className="mn-section-head" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+          By HSK level
+          <HelpTip title="HSK levels">
+            HSK is China's official proficiency standard. We cover its first three levels — the ~600 highest-frequency words that unlock everyday conversation. These bars show how much of each level you've touched, so you always know how close you are to finishing one.
+          </HelpTip>
+        </div>
         <div style={{
           display: 'grid',
           gridTemplateColumns: isDesktop ? 'repeat(3, minmax(0, 1fr))' : '1fr',
@@ -137,7 +156,12 @@ export default function Stats({ snapshot, isDesktop, onStudy }) {
 
       {/* Skills breakdown */}
       <div className="mn-section" style={{ marginBottom: 20, padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? 24 : undefined }}>
-        <div className="mn-section-head">By skill</div>
+        <div className="mn-section-head" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+          By skill
+          <HelpTip title="Strength by skill">
+            The same word can be strong in one skill and weak in another — you might read 说 easily yet stall when asked to say it. Tracking all six separately tells you exactly what to practise next; tap a skill to drill only that.
+          </HelpTip>
+        </div>
         <div className="mn-card" style={{ padding: '18px 16px 16px', marginBottom: 10 }}>
           <SkillRadar srsMap={srsMap} size={isDesktop ? 280 : 252} onSelectSkill={onStudy} />
         </div>
@@ -168,10 +192,13 @@ export default function Stats({ snapshot, isDesktop, onStudy }) {
   );
 }
 
-function Big({ label, value, sub }) {
+function Big({ label, value, sub, help }) {
   return (
     <div>
-      <div className="mn-eyebrow">{label}</div>
+      <div className="mn-eyebrow" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+        {label}
+        {help && <HelpTip size={13} label={`About ${label}`}>{help}</HelpTip>}
+      </div>
       <div className="mn-mono" style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.02em', marginTop: 2 }}>
         {value}
       </div>

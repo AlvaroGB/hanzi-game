@@ -65,7 +65,7 @@ export default function RadicalQuizCard({ card, onResult }) {
         {def.mnemonic && (
           <p
             className="text-xs md:text-sm lg:text-base text-center italic max-w-xs leading-snug"
-            style={{ color: 'rgba(240,230,211,0.38)' }}
+            style={{ color: 'rgba(240,230,211,0.62)' }}
           >
             "{def.mnemonic}"
           </p>
@@ -82,7 +82,7 @@ export default function RadicalQuizCard({ card, onResult }) {
         {/* Tap hint */}
         <p
           className="uppercase tracking-widest mt-3"
-          style={{ color: `${AM_DIM}`, fontSize: '10px', fontFamily: "'Cinzel', serif", letterSpacing: '0.2em' }}
+          style={{ color: '#c7b28b', fontSize: '13px', fontWeight: 600, fontFamily: "'Cormorant Garamond', serif", letterSpacing: '0.2em' }}
         >
           Tap to reveal
         </p>
@@ -117,8 +117,8 @@ export default function RadicalQuizCard({ card, onResult }) {
       {/* Skill badge */}
       <p className="text-center mb-3 shrink-0">
         <span
-          className="text-[9px] uppercase tracking-widest"
-          style={{ color: AM_DIM, fontFamily: "'Cinzel', serif" }}
+          className="text-[11px] uppercase tracking-widest"
+          style={{ color: 'rgba(212,160,48,0.78)', fontFamily: "'Cormorant Garamond', serif" }}
         >
           {matches.length} {matches.length === 1 ? 'character' : 'characters'} in your vocab
         </span>
@@ -171,7 +171,7 @@ export default function RadicalQuizCard({ card, onResult }) {
             style={{ background: opt.bg, border: `1px solid ${opt.border}`, color: opt.color }}
           >
             <span className="block text-base lg:text-lg xl:text-xl font-bold" style={{ fontFamily: "'Noto Serif SC', serif" }}>{opt.labelZh}</span>
-            <span className="block text-[9px] opacity-60 uppercase tracking-wide">{opt.labelEn}</span>
+            <span className="block text-[11px] opacity-80 uppercase tracking-wide">{opt.labelEn}</span>
           </button>
         ))}
       </div>

@@ -140,6 +140,27 @@ export const signInWithGoogle = async () => {
 };
 
 export const signOutUser = () => { try { const a = getAuthSafe(); if (a) return signOut(a); } catch {} };
+
+// Current user's Firebase ID token, or null when signed out / unconfigured.
+// Attached as `Authorization: Bearer` on calls to the paid API endpoints so the
+// server can verify the caller and key rate limits on a real account. Best
+// effort — never throws.
+export const getIdToken = async () => {
+  try {
+    const a = getAuthSafe();
+    const u = a?.currentUser;
+    return u ? await u.getIdToken() : null;
+  } catch { return null; }
+};
+
+// Build fetch headers for a paid-API call, including the auth token when signed
+// in. Always returns at least Content-Type.
+export const authHeaders = async () => {
+  const h = { 'Content-Type': 'application/json' };
+  const token = await getIdToken();
+  if (token) h.Authorization = `Bearer ${token}`;
+  return h;
+};
 export const onAuthChange = (callback) => {
   const a = getAuthSafe();
   if (!a) { callback(null); return () => {}; }

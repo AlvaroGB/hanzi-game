@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { speak } from './audio.js';
+import DrillHeading from './DrillHeading.jsx';
 
 // Speech-recognition-backed Production card.
 //
@@ -35,6 +36,7 @@ export default function ProductionCard({ word, revealed, onAutoGrade }) {
   const [matched, setMatched] = useState(null); // boolean once we've evaluated
   const recRef = useRef(null);
   const autoGradedRef = useRef(false);
+  const fakeTimerRef = useRef(null);
 
   // If the parent reveals (= user pressed Show answer), don't run recognition any more
   useEffect(() => { if (revealed) stopRecognition(); }, [revealed]);
@@ -47,7 +49,7 @@ export default function ProductionCard({ word, revealed, onAutoGrade }) {
   function start() {
     if (!SR_SUPPORTED || autoGradedRef.current) {
       setStatus('listening'); // fake state so the UI reflects intent even without SR
-      setTimeout(() => setStatus('idle'), 1500);
+      fakeTimerRef.current = setTimeout(() => setStatus('idle'), 1500);
       return;
     }
     try {
@@ -75,7 +77,10 @@ export default function ProductionCard({ word, revealed, onAutoGrade }) {
         }
       };
       rec.onerror = () => { setStatus('error'); };
-      rec.onend = () => { if (status === 'listening') setStatus(s => (s === 'listening' ? 'idle' : s)); };
+      // Functional updater only — the bare `status` closure here is the one
+      // captured when the handler was created and goes stale, leaving the card
+      // stuck on "Listening…" after recognition ends.
+      rec.onend = () => setStatus(s => (s === 'listening' ? 'idle' : s));
       recRef.current = rec;
       setStatus('listening');
       setTranscript('');
@@ -86,15 +91,15 @@ export default function ProductionCard({ word, revealed, onAutoGrade }) {
     }
   }
 
-  useEffect(() => () => stopRecognition(), []);
+  useEffect(() => () => { stopRecognition(); clearTimeout(fakeTimerRef.current); }, []);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
-      <div className="mn-eyebrow" style={{ color: 'var(--mn-skill-production)' }}>Production</div>
+      <DrillHeading label="Production" color="var(--mn-skill-production)"
+        note="Say this word aloud in Chinese" />
 
       {/* Prompt: the English meaning is what's shown, the user has to produce the Chinese */}
       <div style={{ textAlign: 'center', padding: '4px 0' }}>
-        <div className="mn-caption" style={{ marginBottom: 4 }}>Say in Chinese</div>
         <div className="mn-title-2">{word.english}</div>
       </div>
 

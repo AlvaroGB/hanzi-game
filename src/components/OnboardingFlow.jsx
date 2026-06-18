@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 
 // ── Drill type definitions for "How it works" screen ────────────────────────
 
@@ -68,7 +68,7 @@ function Screen1({ onNext }) {
       <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0 }}>
         {/* Title */}
         <h1 style={{
-          fontFamily: "'Cinzel', serif",
+          fontFamily: "'Cormorant Garamond', serif",
           fontSize: 'clamp(3.2rem, 13vw, 5.8rem)',
           color: '#e8c868',
           textShadow: '0 0 40px rgba(200,160,40,0.65), 0 0 80px rgba(200,160,40,0.25)',
@@ -81,26 +81,27 @@ function Screen1({ onNext }) {
         {/* Subtitle */}
         <p style={{
           marginTop: 18,
-          fontSize: 'clamp(14px, 2.8vw, 18px)',
-          color: '#b09858',
-          fontFamily: "'Cinzel', serif",
+          fontSize: 'clamp(18px, 3.6vw, 22px)',
+          color: '#e8c868',
+          fontFamily: "'Cormorant Garamond', serif",
           letterSpacing: '0.06em',
           textAlign: 'center',
-          maxWidth: 300,
-          lineHeight: 1.55,
+          maxWidth: 340,
+          lineHeight: 1.45,
+          fontWeight: 600,
         }}>
           Welcome to Hanzi Samurai
         </p>
 
         {/* Tagline */}
         <p style={{
-          marginTop: 10,
-          fontSize: 'clamp(12px, 2.2vw, 14px)',
-          color: '#6a5a40',
+          marginTop: 12,
+          fontSize: 'clamp(15px, 2.8vw, 17px)',
+          color: '#eadfc4',
           fontFamily: 'Georgia, serif',
           textAlign: 'center',
-          maxWidth: 280,
-          lineHeight: 1.65,
+          maxWidth: 320,
+          lineHeight: 1.55,
         }}>
           Learn Chinese the way your brain actually works.
         </p>
@@ -142,14 +143,16 @@ function Screen2({ onNext, onBack }) {
               </svg>
             )}
             <div style={{
-              padding: '5px 14px',
+              padding: '6px 16px',
               borderRadius: 20,
-              background: 'rgba(200,160,60,0.08)',
-              border: '1px solid rgba(200,160,60,0.20)',
-              color: 'rgba(200,160,80,0.7)',
-              fontSize: 12,
-              fontFamily: "'Cinzel', serif",
-              letterSpacing: '0.06em',
+              background: 'rgba(200,160,60,0.14)',
+              border: '1px solid rgba(200,160,60,0.45)',
+              color: '#eadfc4',
+              fontSize: 14,
+              fontWeight: 600,
+              fontFamily: "'Cormorant Garamond', serif",
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
             }}>
               {label}
             </div>
@@ -194,19 +197,21 @@ function Screen2({ onNext, onBack }) {
             {/* Text */}
             <div style={{ textAlign: 'left' }}>
               <div style={{
-                fontFamily: "'Cinzel', serif",
-                fontSize: 14,
+                fontFamily: "'Cormorant Garamond', serif",
+                fontSize: 17,
+                fontWeight: 700,
                 color: drill.color,
-                letterSpacing: '0.04em',
-                marginBottom: 2,
+                letterSpacing: '0.06em',
+                marginBottom: 4,
+                textTransform: 'uppercase',
               }}>
                 {drill.label}
               </div>
               <div style={{
-                fontSize: 12,
-                color: '#6a5a40',
+                fontSize: 14,
+                color: '#eadfc4',
                 fontFamily: 'Georgia, serif',
-                lineHeight: 1.4,
+                lineHeight: 1.45,
               }}>
                 {drill.desc}
               </div>
@@ -244,11 +249,11 @@ function Screen3({ onStartLearning, onTakeTour, onBack }) {
         <h2 style={s.headline}>Ready to begin?</h2>
 
         <p style={{
-          fontSize: 'clamp(13px, 2.5vw, 15px)',
-          color: '#8a7a6a',
-          lineHeight: 1.7,
-          maxWidth: 300,
-          margin: '12px auto 28px',
+          fontSize: 'clamp(15px, 2.8vw, 17px)',
+          color: '#eadfc4',
+          lineHeight: 1.6,
+          maxWidth: 340,
+          margin: '14px auto 30px',
           fontFamily: 'Georgia, serif',
           textAlign: 'center',
         }}>
@@ -287,7 +292,9 @@ export default function OnboardingFlow({ onComplete, srsMap = {} }) {
 
   const handleComplete = () => {
     try { localStorage.setItem('hanzi_seen_intro', '1'); } catch {}
-    try { localStorage.setItem('hanzi_onboarded', 'true'); } catch {}
+    // Write '1' to match the minimal UI's flag value (it accepts both, but
+    // keeping writers consistent avoids the mismatch entirely).
+    try { localStorage.setItem('hanzi_onboarded', '1'); } catch {}
     onComplete();
   };
 
@@ -368,69 +375,78 @@ const s = {
   },
 
   headline: {
-    fontFamily: "'Cinzel', serif",
-    fontSize: 'clamp(18px, 4.5vw, 26px)',
+    fontFamily: "'Cormorant Garamond', serif",
+    fontSize: 'clamp(24px, 5.5vw, 32px)',
     color: '#e8c868',
-    letterSpacing: '0.04em',
+    letterSpacing: '0.06em',
     fontWeight: 700,
     margin: 0,
     lineHeight: 1.2,
+    textTransform: 'uppercase',
   },
 
   backBtn: {
     background: 'transparent',
-    border: '1px solid rgba(90,74,58,0.4)',
+    border: '1px solid rgba(200,160,80,0.35)',
     borderRadius: 10,
-    color: '#5a4a3a',
-    fontSize: 13,
-    padding: '10px 20px',
+    color: '#c7b28b',
+    fontSize: 15,
+    fontWeight: 600,
+    padding: '11px 22px',
     cursor: 'pointer',
-    letterSpacing: '0.04em',
-    fontFamily: "'Cinzel', serif",
+    letterSpacing: '0.06em',
+    textTransform: 'uppercase',
+    fontFamily: "'Cormorant Garamond', serif",
   },
 
   nextBtn: {
-    background: 'rgba(200,160,60,0.10)',
-    border: '1px solid rgba(200,160,60,0.35)',
+    background: 'rgba(200,160,60,0.18)',
+    border: '1px solid rgba(200,160,60,0.6)',
     borderRadius: 10,
-    color: '#c9a227',
-    fontSize: 14,
-    padding: '12px 28px',
+    color: '#e8c868',
+    fontSize: 16,
+    fontWeight: 700,
+    padding: '13px 30px',
     cursor: 'pointer',
-    letterSpacing: '0.05em',
-    fontFamily: "'Cinzel', serif",
+    letterSpacing: '0.06em',
+    textTransform: 'uppercase',
+    fontFamily: "'Cormorant Garamond', serif",
     transition: 'background 0.15s',
   },
 
   ctaBtn: {
-    background: 'linear-gradient(135deg, rgba(200,160,60,0.20) 0%, rgba(200,160,60,0.10) 100%)',
-    border: '1px solid rgba(200,160,60,0.55)',
+    background: 'linear-gradient(135deg, rgba(200,160,60,0.28) 0%, rgba(200,160,60,0.16) 100%)',
+    border: '1px solid rgba(232,200,104,0.85)',
     borderRadius: 12,
     color: '#e8c868',
-    fontSize: 'clamp(14px, 3vw, 16px)',
-    padding: '14px 36px',
+    fontSize: 'clamp(16px, 3.4vw, 19px)',
+    fontWeight: 700,
+    padding: '15px 36px',
     cursor: 'pointer',
-    letterSpacing: '0.05em',
-    fontFamily: "'Cinzel', serif",
-    boxShadow: '0 0 28px rgba(200,160,60,0.18)',
+    letterSpacing: '0.08em',
+    textTransform: 'uppercase',
+    fontFamily: "'Cormorant Garamond', serif",
+    boxShadow: '0 0 28px rgba(200,160,60,0.28)',
     transition: 'box-shadow 0.2s',
-    marginBottom: 12,
+    marginBottom: 14,
     width: '100%',
-    maxWidth: 280,
+    maxWidth: 300,
   },
 
   tourBtn: {
     background: 'transparent',
-    border: '1px solid rgba(90,74,58,0.35)',
+    border: '1px solid rgba(200,160,80,0.4)',
     borderRadius: 10,
-    color: '#6a5a40',
-    fontSize: 13,
-    padding: '10px 24px',
+    color: '#eadfc4',
+    fontSize: 15,
+    fontWeight: 600,
+    padding: '12px 26px',
     cursor: 'pointer',
-    letterSpacing: '0.04em',
-    fontFamily: "'Cinzel', serif",
+    letterSpacing: '0.06em',
+    textTransform: 'uppercase',
+    fontFamily: "'Cormorant Garamond', serif",
     transition: 'border-color 0.15s, color 0.15s',
     width: '100%',
-    maxWidth: 280,
+    maxWidth: 300,
   },
 };

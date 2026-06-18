@@ -145,8 +145,10 @@ State comes from:
 
 - `localStorage.hanziSamurai_save` — the live app's save (`srsMap`,
   `stats`, `hskLevels`). We round-trip via `loadGame()` / `saveGame()`.
-- `localStorage.hanzi_daily_streak` — streak counter.
-- `localStorage.hanzi_daily_words_*` — today's count.
+- `localStorage.hanziSamurai_streak` — streak counter (`utils/streak.js`).
+- `localStorage.hanziSamurai_daily_words` — today's word count.
+- `localStorage.hanziSamurai_studyActivity` — heatmap (date → count).
+- `localStorage.hanziSamurai_daily` — today's studied minutes.
 - `localStorage.hanzi_daily_word_goal` — added by Settings (5–100).
 - `localStorage.hanzi_session_length` — cards per session (8/12/20).
 - `localStorage.hanzi_theme` — auto / light / dark override.

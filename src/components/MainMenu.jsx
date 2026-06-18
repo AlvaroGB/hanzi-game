@@ -1,6 +1,6 @@
 /* global __BUILD_HASH__ */
 import React, { useState, useRef, useEffect } from 'react';
-import { Settings2, BarChart2, Moon } from 'lucide-react';
+import { Settings2, BarChart2, Moon, BookOpen, ScrollText } from 'lucide-react';
 import { ALL_VOCAB, HANZI_TO_IDS, SYNONYM_MAP } from '../constants/vocabData.js';
 import PARTICLE_GRAMMAR from '../constants/particleGrammar.js';
 import PREPOSITION_GRAMMAR from '../constants/prepositionGrammar.js';
@@ -15,6 +15,7 @@ import { getStreak, getDailyProgress, getDailyWordProgress, getCatchUpWords } fr
 import { getUserRole, setUserRole } from '../firebase.js';
 import AudioSystem from '../systems/AudioSystem.js';
 import SkillRadarHome from './SkillRadarHome.jsx';
+import DesktopCommandCenter from './DesktopCommandCenter.jsx';
 import OnboardingFlow from './OnboardingFlow.jsx';
 import WordDiscovery from './WordDiscovery.jsx';
 import TeacherDashboard from './TeacherDashboard.jsx';
@@ -94,7 +95,7 @@ function DrillShortcutButton({ emoji, label, onClick, disabled }) {
         border: '1px solid rgba(200,160,80,0.25)',
         background: 'rgba(200,160,80,0.06)',
         color: disabled ? 'rgba(200,160,80,0.35)' : 'rgba(245,220,160,0.88)',
-        fontFamily: "'Cinzel', serif",
+        fontFamily: "'Cormorant Garamond', serif",
         fontSize: 'clamp(11px, 1vw, 13px)',
         letterSpacing: '0.05em',
         cursor: disabled ? 'default' : 'pointer',
@@ -125,7 +126,7 @@ function DrillShortcutButton({ emoji, label, onClick, disabled }) {
 
 export default function MainMenu({
   srsMap, hskLevels,
-  user, isGuest,
+  user, isGuest, saveLoaded = true,
   showSettings, setShowSettings,
   showNews, setShowNews,
   isMobile, isPortrait, isTablet,
@@ -162,7 +163,14 @@ export default function MainMenu({
   const studiedCount = savedGame ? Object.keys(savedGame.srsMap).filter(k => savedGame.srsMap[k]?.lastSeen > 0).length : 0;
   const studiedWords = Object.keys(srsMap).filter(k => srsMap[k]?.lastSeen > 0).length;
   const [showDiscovery, setShowDiscovery] = useState(false);
-  const [showOnboarding, setShowOnboarding] = useState(() => !localStorage.getItem('hanzi_seen_intro'));
+  // Onboarding gate. The `hanzi_seen_intro` flag alone is unreliable: a returning
+  // user signing in on a fresh device has no flag yet, so it would wrongly fire
+  // the new-user flow. We therefore *also* require that the user has no existing
+  // progress, and we wait for the save to finish loading (`saveLoaded`) so cloud
+  // data has a chance to populate srsMap before we decide. Once any of these
+  // conditions reveals an existing learner, the overlay never shows.
+  const [onboardingDismissed, setOnboardingDismissed] = useState(() => !!localStorage.getItem('hanzi_seen_intro'));
+  const showOnboarding = saveLoaded && !onboardingDismissed && studiedWords === 0 && studiedCount === 0;
 
   // ── Institutional: role + overlay state ──
   // Prefer prop-based role (localStorage-persisted in HanziSamurai) over Firestore lookup
@@ -423,7 +431,7 @@ export default function MainMenu({
     batches = batches.filter(b => b.mode === targetMode);
 
     if (!batches || batches.length === 0 || batches.every(b => b.cards.length === 0)) {
-      return; // No cards available for this drill type
+      return false; // No cards available for this drill type
     }
 
     const allCards = [];
@@ -435,7 +443,7 @@ export default function MainMenu({
       allCards.push(...b.cards);
       idx += b.cards.length;
     }
-    if (allCards.length === 0) return;
+    if (allCards.length === 0) return false;
 
     setStudySmartMix(false);
     setStudyBatches(boundaries);
@@ -454,6 +462,7 @@ export default function MainMenu({
     studyAutoPlayRef.current = -1;
     studyCardStartRef.current = Date.now();
     setGameState('study');
+    return true;
   };
 
   // ── Quick Revise: 5 most overdue words, no scoring, just revise & continue ──
@@ -541,6 +550,9 @@ export default function MainMenu({
 
   // ── Auth error state ──────────────────────────────────────────────────────
   const [signInError, setSignInError] = useState(null);
+  // ── Dev unlock: long-press (3s) on version string ──────────────────────────
+  const [devToast, setDevToast] = useState(null);
+  const devTimerRef = useRef(null);
   const handleSignIn = (onSuccess) => {
     setSignInError(null);
     signInWithGoogle()
@@ -551,10 +563,6 @@ export default function MainMenu({
         setTimeout(() => setSignInError(null), 5000);
       });
   };
-
-  // ── Dev unlock: long-press (3s) on version string ──────────────────────────
-  const [devToast, setDevToast] = useState(null);
-  const devTimerRef = useRef(null);
 
   const startDevPress = () => {
     devTimerRef.current = setTimeout(() => {
@@ -640,6 +648,17 @@ export default function MainMenu({
     if (devTimerRef.current) { clearTimeout(devTimerRef.current); devTimerRef.current = null; }
   };
   // ────────────────────────────────────────────────────────────────────────────
+
+  // ── Shared session-launch handlers (mobile radar home + desktop command center) ──
+  const handleSmartTrain = menuAction(() => {
+    if (studiedWords < 10) { setShowDiscovery(true); return; }
+    const profile = computeSkillProfile(srsMap);
+    launchStudy(profile.weakestSkill || null);
+  });
+  const handleSkillTrain = menuAction((skillName) => {
+    if (studiedWords < 10) { setShowDiscovery(true); return; }
+    launchFreePractice(skillName);
+  });
 
   // ── Full-screen institutional routes ──
   const devUser = user?.email === 'alvaro.mieres@gmail.com';
@@ -735,12 +754,28 @@ export default function MainMenu({
           💬
         </button>
         <button
+          onClick={() => setGameState('vocabulary')}
+          className="w-8 h-8 lg:w-11 lg:h-11 flex items-center justify-center rounded-lg"
+          style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0 }}
+          title="Mind Map"
+        >
+          <BookOpen size={16} color="white" strokeWidth={1.75} />
+        </button>
+        <button
           onClick={() => setGameState('stats')}
           className="w-8 h-8 lg:w-11 lg:h-11 flex items-center justify-center rounded-lg"
           style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0 }}
           title="Record"
         >
           <BarChart2 size={16} color="white" strokeWidth={1.75} />
+        </button>
+        <button
+          onClick={() => setGameState('tales')}
+          className="w-8 h-8 lg:w-11 lg:h-11 flex items-center justify-center rounded-lg"
+          style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.15)', padding: 0 }}
+          title="Tales"
+        >
+          <ScrollText size={16} color="white" strokeWidth={1.75} />
         </button>
         <button
           onClick={() => setHowToPlayStep(0)}
@@ -754,20 +789,46 @@ export default function MainMenu({
 
       {/* User indicator — top left */}
       {user ? (
-        <div className="absolute flex items-center gap-2 z-10" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', left: 'calc(12px + env(safe-area-inset-left, 0px))' }}>
+        <div className="absolute flex items-center gap-2 z-20" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', left: 'calc(12px + env(safe-area-inset-left, 0px))' }}>
           {user.photoURL && <img src={user.photoURL} alt="" className="w-5 h-5 rounded-full" referrerPolicy="no-referrer" />}
-          <span className="text-[10px]" style={{ color: '#8a7560' }}>{user.displayName?.split(' ')[0]}</span>
-          <button onClick={() => { signOutUser(); setIsGuest(false); }} className="text-[10px] hover:opacity-80" style={{ color: '#6a5540', padding: 0, border: 'none', background: 'transparent', borderRadius: 0, fontSize: '10px' }}>Sign out</button>
+          <span className="text-[13px]" style={{ color: '#c7b28b' }}>{user.displayName?.split(' ')[0]}</span>
+          <button onClick={() => { signOutUser(); setIsGuest(false); }} className="text-[13px] hover:opacity-80" style={{ color: '#9f8057', padding: 0, border: 'none', background: 'transparent', borderRadius: 0, fontSize: '13px' }}>Sign out</button>
         </div>
       ) : isGuest ? (
-        <div className="absolute flex items-center gap-2 z-10" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', left: 'calc(12px + env(safe-area-inset-left, 0px))' }}>
-          <span className="text-[10px]" style={{ color: '#6a5540' }}>Guest</span>
-          <button onClick={() => handleSignIn(() => setIsGuest(false))} className="text-[10px] hover:opacity-80" style={{ color: '#c8a050', padding: 0, border: 'none', background: 'transparent', borderRadius: 0, fontSize: '10px' }}>Sign in</button>
-          {signInError && <span className="text-[9px]" style={{ color: '#f87171' }}>{signInError}</span>}
+        <div className="absolute flex items-center gap-2 z-20" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', left: 'calc(12px + env(safe-area-inset-left, 0px))' }}>
+          <span className="text-[13px]" style={{ color: '#9f8057' }}>Guest</span>
+          <button onClick={() => handleSignIn(() => setIsGuest(false))} className="text-[13px] hover:opacity-80" style={{ color: '#e8c870', padding: 0, border: 'none', background: 'transparent', borderRadius: 0, fontSize: '13px', fontWeight: 600 }}>Sign in</button>
+          {signInError && <span className="text-[11px]" style={{ color: '#f87171' }}>{signInError}</span>}
         </div>
       ) : null}
 
-      {/* ====== MAIN CONTENT — Skill Radar Home ====== */}
+      {/* ====== MAIN CONTENT — desktop command center / mobile radar home ====== */}
+      {!isMobile ? (
+        <DesktopCommandCenter
+          srsMap={srsMap}
+          studiedWords={studiedWords}
+          noWords={studiedWords < 10}
+          streak={streak}
+          dailyProgress={dailyProgress}
+          goalMinutes={dailyGoalMinutes}
+          dailyWordGoal={dailyWordGoal}
+          dailyWordProgress={dailyWordProgress}
+          catchUpWords={catchUpWords}
+          onSmartTrain={handleSmartTrain}
+          onSkillTrain={handleSkillTrain}
+          onQuickRevise={menuAction(() => launchQuickRevise())}
+          onQuickDrill={(t) => launchQuickDrill(t)}
+          onBrowseVocab={menuAction(() => setGameState('vocabulary'))}
+          onOpenStats={() => setGameState('stats')}
+          onOpenSettings={() => setShowSettings(true)}
+          onOpenGuide={() => setHowToPlayStep(0)}
+          onOpenTales={() => setGameState('tales')}
+          onOpenTeaHouse={() => setGameState('voiceChat')}
+          userRole={userRole}
+          devUser={devUser}
+          onTeacherDashboard={() => setShowTeacherDashboard(true)}
+        />
+      ) : (
       <div className="relative z-10 flex flex-col items-center w-full">
         <SkillRadarHome
           srsMap={srsMap}
@@ -775,20 +836,8 @@ export default function MainMenu({
           fontReady={fontReady}
           streak={streak}
           dailyProgress={dailyProgress}
-          onSmartTrain={menuAction(() => {
-            if (studiedWords < 10) { setShowDiscovery(true); return; }
-            const profile = computeSkillProfile(srsMap);
-            const weakest = profile.weakestSkill;
-            if (weakest) {
-              launchStudy(weakest);
-            } else {
-              launchStudy(null);
-            }
-          })}
-          onSkillTrain={menuAction((skillName) => {
-            if (studiedWords < 10) { setShowDiscovery(true); return; }
-            launchFreePractice(skillName);
-          })}
+          onSmartTrain={handleSmartTrain}
+          onSkillTrain={handleSkillTrain}
           noWords={studiedWords < 10}
           onBrowseVocab={menuAction(() => setGameState('vocabulary'))}
           goalMinutes={dailyGoalMinutes}
@@ -841,7 +890,10 @@ export default function MainMenu({
             disabled={studiedWords < 10}
           />
         </div>
+      </div>
+      )}
 
+      <div className="relative z-10 flex flex-col items-center w-full">
         {/* ── JoinClass modal (legacy — shown when showJoinClass) ── */}
         {showJoinClass && (
           <JoinClass
@@ -884,7 +936,7 @@ export default function MainMenu({
         <OnboardingFlow
           srsMap={srsMap}
           onComplete={() => {
-            setShowOnboarding(false);
+            setOnboardingDismissed(true);
             setShowDiscovery(true);
           }}
         />
@@ -921,7 +973,7 @@ export default function MainMenu({
               onClick={() => setShowTeacherDashboard(true)}
               style={{
                 background: 'none', border: 'none',
-                color: 'rgba(200,160,80,0.5)', fontFamily: "'Cinzel', serif",
+                color: 'rgba(200,160,80,0.5)', fontFamily: "'Cormorant Garamond', serif",
                 fontSize: '11px', letterSpacing: '0.08em', cursor: 'pointer', padding: '2px 0',
                 transition: 'color 0.15s',
               }}
@@ -942,7 +994,7 @@ export default function MainMenu({
               letterSpacing: '0.07em',
               cursor: 'pointer',
               padding: '4px 12px',
-              fontFamily: "'Cinzel', serif",
+              fontFamily: "'Cormorant Garamond', serif",
               display: 'flex', alignItems: 'center', gap: 6,
               transition: 'border-color 0.15s, background 0.15s, color 0.15s',
             }}
@@ -959,7 +1011,7 @@ export default function MainMenu({
           ><span style={{ fontSize: '12px' }}>☕</span> Support the Developer</button>
 
           <p
-            style={{ fontSize: '8px', color: 'rgba(180,145,80,0.65)', letterSpacing: '0.1em', margin: 0, userSelect: 'none', WebkitUserSelect: 'none' }}
+            style={{ fontSize: '11px', color: 'rgba(190,155,90,0.75)', letterSpacing: '0.08em', margin: 0, userSelect: 'none', WebkitUserSelect: 'none' }}
             onMouseDown={startDevPress} onMouseUp={cancelDevPress} onMouseLeave={cancelDevPress}
             onTouchStart={startDevPress} onTouchEnd={cancelDevPress} onTouchCancel={cancelDevPress}
           >Accidental Learning • v0.7.2 • {BUILD_HASH}</p>
@@ -1009,7 +1061,7 @@ export default function MainMenu({
           animation: 'fadeInUp 0.3s ease-out',
         };
         const headStyle = {
-          fontFamily: 'Cinzel, serif', color: '#e8c868',
+          fontFamily: 'Cormorant Garamond, serif', color: '#e8c868',
           fontSize: 'clamp(22px, 5vw, 30px)', fontWeight: 700, margin: '0 0 12px',
         };
         const bodyStyle = {
@@ -1078,7 +1130,7 @@ export default function MainMenu({
                         border: `1px solid ${s.color}30`,
                       }}>
                         <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 18, color: s.color }}>{s.hanzi}</span>
-                        <span style={{ fontSize: 8, color: s.color, letterSpacing: '0.05em', textTransform: 'uppercase', fontFamily: 'Cinzel, serif' }}>{s.label}</span>
+                        <span style={{ fontSize: 10, color: s.color, letterSpacing: '0.05em', textTransform: 'uppercase', fontFamily: 'Cormorant Garamond, serif' }}>{s.label}</span>
                       </div>
                     ))}
                   </div>
@@ -1124,7 +1176,7 @@ export default function MainMenu({
                           border: `2px solid ${s.color}`,
                           display: 'flex', alignItems: 'center', justifyContent: 'center',
                         }}>
-                          <span style={{ fontSize: 10, color: s.color, fontFamily: 'Cinzel, serif', letterSpacing: '0.03em' }}>{s.label.slice(0, 2)}</span>
+                          <span style={{ fontSize: 10, color: s.color, fontFamily: 'Cormorant Garamond, serif', letterSpacing: '0.03em' }}>{s.label.slice(0, 2)}</span>
                         </div>
                       );
                     })}
@@ -1159,8 +1211,8 @@ export default function MainMenu({
                           fontFamily: f.hanzi ? "'Noto Serif SC', serif" : undefined,
                           color: '#c8a050', lineHeight: 1,
                         }}>{f.icon}</span>
-                        <span style={{ fontSize: 9, color: '#c8a050', letterSpacing: '0.07em', textTransform: 'uppercase', fontFamily: 'Cinzel, serif' }}>{f.label}</span>
-                        <span style={{ fontSize: 10, color: '#7a6a52', lineHeight: 1.4, textAlign: 'center' }}>{f.desc}</span>
+                        <span style={{ fontSize: 11, color: '#d4ac58', letterSpacing: '0.07em', textTransform: 'uppercase', fontFamily: 'Cormorant Garamond, serif' }}>{f.label}</span>
+                        <span style={{ fontSize: 11, color: '#9a8a6a', lineHeight: 1.4, textAlign: 'center' }}>{f.desc}</span>
                       </div>
                     ))}
                   </div>
@@ -1199,7 +1251,7 @@ export default function MainMenu({
                         fontSize: 'clamp(16px, 4vw, 20px)',
                         padding: 'clamp(14px, 3vw, 20px) clamp(28px, 6vw, 48px)',
                         cursor: 'pointer', letterSpacing: '0.06em',
-                        fontFamily: 'Cinzel, serif',
+                        fontFamily: 'Cormorant Garamond, serif',
                         boxShadow: '0 0 28px rgba(200,160,80,0.15)',
                       }}
                     >
@@ -1212,7 +1264,7 @@ export default function MainMenu({
                         background: 'rgba(200,160,80,0.12)', border: '1px solid rgba(200,160,80,0.35)',
                         borderRadius: 14, color: '#e8c868', fontSize: 'clamp(14px, 3.5vw, 18px)',
                         padding: 'clamp(12px, 2.5vw, 16px) clamp(24px, 5vw, 40px)',
-                        cursor: 'pointer', letterSpacing: '0.05em', fontFamily: 'Cinzel, serif',
+                        cursor: 'pointer', letterSpacing: '0.05em', fontFamily: 'Cormorant Garamond, serif',
                       }}
                     >
                       Start now →
@@ -1264,7 +1316,7 @@ export default function MainMenu({
                         fontSize: 'clamp(16px, 4vw, 20px)',
                         padding: 'clamp(14px, 3vw, 20px) clamp(28px, 6vw, 48px)',
                         cursor: 'pointer', letterSpacing: '0.06em',
-                        fontFamily: 'Cinzel, serif',
+                        fontFamily: 'Cormorant Garamond, serif',
                         boxShadow: '0 0 28px rgba(200,160,80,0.15)',
                       }}
                     >
@@ -1277,7 +1329,7 @@ export default function MainMenu({
                         background: 'rgba(200,160,80,0.12)', border: '1px solid rgba(200,160,80,0.35)',
                         borderRadius: 14, color: '#e8c868', fontSize: 'clamp(14px, 3.5vw, 18px)',
                         padding: 'clamp(12px, 2.5vw, 16px) clamp(24px, 5vw, 40px)',
-                        cursor: 'pointer', letterSpacing: '0.05em', fontFamily: 'Cinzel, serif',
+                        cursor: 'pointer', letterSpacing: '0.05em', fontFamily: 'Cormorant Garamond, serif',
                       }}
                     >
                       Got it →
@@ -1318,14 +1370,14 @@ export default function MainMenu({
         <div className="absolute inset-0 flex items-center justify-center z-50" style={{ background: 'rgba(20,12,8,0.75)', backdropFilter: 'blur(4px)' }} onClick={() => setShowSettings(false)}>
           <div className="rounded-xl p-4 lg:p-5 w-72 lg:w-96 max-w-[90vw] max-h-[85dvh] overflow-y-auto" style={{ background: 'linear-gradient(160deg, #2a1c14 0%, #1e140e 100%)', border: '1px solid #4a3a2a', boxShadow: '0 8px 32px rgba(0,0,0,0.5), inset 0 1px 0 rgba(200,160,80,0.08)' }} onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm lg:text-base font-bold tracking-wide" style={{ color: '#c8a050', fontFamily: 'Cinzel, serif' }}>Settings</h3>
+              <h3 className="text-sm lg:text-base font-bold tracking-wide" style={{ color: '#c8a050', fontFamily: 'Cormorant Garamond, serif' }}>Settings</h3>
               <button onClick={() => setShowSettings(false)} className="text-sm lg:text-base" style={{ color: '#7a6a52', padding: 0, background: 'none', border: 'none' }}>✕</button>
             </div>
 
             {/* Volume — separate Music and Sound controls */}
             <div className="mb-3 lg:mb-4 space-y-2 lg:space-y-2.5">
               <div className="flex items-center justify-between mb-1">
-                <label className="text-[10px] lg:text-xs font-bold" style={{ color: '#9a8a6a' }}>Audio</label>
+                <label className="text-xs lg:text-sm font-bold" style={{ color: '#c7b28b' }}>Audio</label>
                 <button
                   onClick={() => { AudioSystem.init(); setMusicMuted(m => !m); }}
                   className="text-sm lg:text-base" style={{ background: 'none', border: 'none', padding: 0, lineHeight: 1 }}
@@ -1413,7 +1465,7 @@ export default function MainMenu({
 
             {/* Daily Goal */}
             <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
-              <label className="text-[10px] lg:text-xs font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>Daily Goal</label>
+              <label className="text-xs lg:text-sm font-bold block mb-1.5" style={{ color: '#c7b28b' }}>Daily Goal</label>
               <div className="flex items-center gap-1.5">
                 {[5, 10, 15, 20].map(mins => (
                   <button
@@ -1433,7 +1485,7 @@ export default function MainMenu({
 
             {/* Translation Language */}
             <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
-              <label className="text-[10px] lg:text-xs font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>Translation Language</label>
+              <label className="text-xs lg:text-sm font-bold block mb-1.5" style={{ color: '#c7b28b' }}>Translation Language</label>
               <div className="flex items-center gap-1.5">
                 {[{ code: 'en', label: 'English' }, { code: 'spanish', label: 'Español' }].map(({ code, label }) => (
                   <button
@@ -1453,7 +1505,7 @@ export default function MainMenu({
 
             {/* HSK Vocabulary Levels — cumulative: selecting N enables 1..N */}
             <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
-              <label className="text-[10px] lg:text-xs font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>Target Level</label>
+              <label className="text-xs lg:text-sm font-bold block mb-1.5" style={{ color: '#c7b28b' }}>Target Level</label>
               <div className="flex items-center gap-1.5 mb-1.5">
                 {[1, 2, 3].map(level => {
                   const isAuto = !hskLevels;
@@ -1484,14 +1536,14 @@ export default function MainMenu({
               {hskLevels && (
                 <button
                   onClick={() => { setHskLevels(null); saveGame(srsMap, undefined, null); }}
-                  className="text-[9px] w-full text-center"
-                  style={{ color: '#7a6a52', padding: '2px 0', background: 'none', border: 'none' }}
+                  className="text-[11px] w-full text-center"
+                  style={{ color: '#9a8a6a', padding: '2px 0', background: 'none', border: 'none' }}
                 >
                   Reset to auto-progression
                 </button>
               )}
               {!hskLevels && (
-                <p className="text-[9px] text-center" style={{ color: '#5a4a3a' }}>
+                <p className="text-[11px] text-center" style={{ color: '#8a7a60' }}>
                   All HSK levels enabled
                 </p>
               )}
@@ -1499,22 +1551,22 @@ export default function MainMenu({
 
             {/* Account */}
             <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
-              <label className="text-[10px] lg:text-xs font-bold block mb-1" style={{ color: '#9a8a6a' }}>Account</label>
+              <label className="text-xs lg:text-sm font-bold block mb-1" style={{ color: '#c7b28b' }}>Account</label>
               {user ? (
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     {user.photoURL && <img src={user.photoURL} alt="" className="w-5 h-5 rounded-full" referrerPolicy="no-referrer" />}
                     <span className="text-xs" style={{ color: '#d4c4a0' }}>{user.displayName?.split(' ')[0]}</span>
                   </div>
-                  <button onClick={() => { signOutUser(); setIsGuest(false); }} className="text-[10px]" style={{ color: '#7a6a52', padding: 0, background: 'none', border: 'none' }}>Sign out</button>
+                  <button onClick={() => { signOutUser(); setIsGuest(false); }} className="text-[12px]" style={{ color: '#c7b28b', padding: 0, background: 'none', border: 'none' }}>Sign out</button>
                 </div>
               ) : isGuest ? (
                 <div className="flex flex-col gap-1">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs" style={{ color: '#7a6a52' }}>Playing as Guest</span>
-                    <button onClick={() => handleSignIn(() => { setShowSettings(false); setIsGuest(false); })} className="text-[10px]" style={{ color: '#c8a050', padding: 0, background: 'none', border: 'none' }}>Sign in with Google</button>
+                    <span className="text-sm" style={{ color: '#c7b28b' }}>Playing as Guest</span>
+                    <button onClick={() => handleSignIn(() => { setShowSettings(false); setIsGuest(false); })} className="text-[12px]" style={{ color: '#e8c870', padding: 0, background: 'none', border: 'none', fontWeight: 600 }}>Sign in with Google</button>
                   </div>
-                  {signInError && <p className="text-[9px]" style={{ color: '#f87171', margin: 0 }}>{signInError}</p>}
+                  {signInError && <p className="text-[11px]" style={{ color: '#f87171', margin: 0 }}>{signInError}</p>}
                 </div>
               ) : (
                 <span className="text-xs" style={{ color: '#6a5a42' }}>Not signed in</span>
@@ -1524,7 +1576,7 @@ export default function MainMenu({
             {/* New Game — opens a centered modal popup */}
             {savedGame && (
               <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
-                <label className="text-[10px] lg:text-xs font-bold block mb-1" style={{ color: '#9a8a6a' }}>Reset Progress</label>
+                <label className="text-xs lg:text-sm font-bold block mb-1" style={{ color: '#c7b28b' }}>Reset Progress</label>
                 <button
                   onClick={() => { setShowNewGameConfirm(true); setEraseConfirmText(''); }}
                   className="text-[10px] lg:text-xs"
@@ -1597,9 +1649,9 @@ export default function MainMenu({
 
             {/* Data & Privacy */}
             <div className="mt-3 pt-2" style={{ borderTop: '1px solid #3a2a1a' }}>
-              <label className="text-[10px] lg:text-xs font-bold block mb-1.5" style={{ color: '#9a8a6a' }}>Data &amp; Privacy</label>
+              <label className="text-xs lg:text-sm font-bold block mb-1.5" style={{ color: '#c7b28b' }}>Data &amp; Privacy</label>
               <div className="flex items-center justify-between">
-                <a href="/privacy.html" target="_blank" rel="noopener" className="text-[10px] lg:text-xs" style={{ color: '#7a6a52', textDecoration: 'underline' }}>Privacy Policy</a>
+                <a href="/privacy.html" target="_blank" rel="noopener" className="text-[11px] lg:text-xs" style={{ color: '#9a8a6a', textDecoration: 'underline' }}>Privacy Policy</a>
                 {user && (
                   <button
                     onClick={() => {
@@ -1635,7 +1687,7 @@ export default function MainMenu({
         <div className="absolute inset-0 flex items-center justify-center z-50" style={{ background: 'rgba(20,12,8,0.85)', backdropFilter: 'blur(4px)' }} onClick={() => setShowNews(false)}>
           <div className="rounded-xl p-5 w-80 max-w-[90vw] max-h-[80dvh] overflow-y-auto" style={{ background: 'linear-gradient(160deg, #2a1c14 0%, #1e140e 100%)', border: '1px solid #4a3a2a', boxShadow: '0 8px 32px rgba(0,0,0,0.5)' }} onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-bold tracking-wide" style={{ color: '#c8a050', fontFamily: 'Cinzel, serif' }}>What's New</h3>
+              <h3 className="text-sm font-bold tracking-wide" style={{ color: '#c8a050', fontFamily: 'Cormorant Garamond, serif' }}>What's New</h3>
               <button onClick={() => setShowNews(false)} className="text-sm" style={{ color: '#7a6a52', padding: 0, background: 'none', border: 'none' }}>✕</button>
             </div>
 
@@ -1644,7 +1696,7 @@ export default function MainMenu({
               <div>
                 <div className="flex items-center gap-2 mb-1.5">
                   <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#d4c4a0' }}>v0.7.2</span>
-                  <span style={{ fontSize: '9px', color: '#5a4a3a', letterSpacing: '0.05em' }}>Feb 2026</span>
+                  <span style={{ fontSize: '10px', color: '#8a7a60', letterSpacing: '0.05em' }}>Feb 2026</span>
                 </div>
                 <ul className="space-y-1" style={{ paddingLeft: '12px', listStyleType: 'none' }}>
                   {[
@@ -1668,7 +1720,7 @@ export default function MainMenu({
               <div>
                 <div className="flex items-center gap-2 mb-1.5">
                   <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#d4c4a0' }}>v0.6.0</span>
-                  <span style={{ fontSize: '9px', color: '#5a4a3a', letterSpacing: '0.05em' }}>Jan 2026</span>
+                  <span style={{ fontSize: '10px', color: '#8a7a60', letterSpacing: '0.05em' }}>Jan 2026</span>
                 </div>
                 <ul className="space-y-1" style={{ paddingLeft: '12px', listStyleType: 'none' }}>
                   {[
@@ -1691,7 +1743,7 @@ export default function MainMenu({
               <div>
                 <div className="flex items-center gap-2 mb-1.5">
                   <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#d4c4a0' }}>v0.5.0</span>
-                  <span style={{ fontSize: '9px', color: '#5a4a3a', letterSpacing: '0.05em' }}>Dec 2025</span>
+                  <span style={{ fontSize: '10px', color: '#8a7a60', letterSpacing: '0.05em' }}>Dec 2025</span>
                 </div>
                 <ul className="space-y-1" style={{ paddingLeft: '12px', listStyleType: 'none' }}>
                   {[

@@ -7,8 +7,44 @@ import {
   DAILY_WORD_GOAL_DEFAULT,
 } from '../utils/streak.js';
 import { updateSrsSkill, isStruggling } from '../utils/srs.js';
+import { getDailyTier } from './dailyTiers.js';
 
 const GOAL_KEY = 'hanzi_daily_word_goal';
+
+// ── Cumulative "items studied" ───────────────────────────────────────────────
+// A single monotonic count of successful study reps ever completed. It's the
+// progress axis the drill-unlock ladder rides on (see drills.js): drills unlock
+// at fixed milestones between 0 and 1000 items studied. Stored on its own
+// localStorage key (like the Tales unlock state) rather than in the save blob,
+// and floored at the current sum of SRS repetitions so anyone who studied before
+// this shipped keeps the credit they already earned.
+const STUDIED_KEY = 'hanzi_items_studied';
+
+function repsSum(srsMap) {
+  let n = 0;
+  if (!srsMap) return 0;
+  for (const card of Object.values(srsMap)) {
+    if (!card || typeof card !== 'object') continue;
+    for (const s of SKILLS) n += card[s.key]?.repetitions || 0;
+  }
+  return n;
+}
+
+// Cumulative items studied. `stored` only ever grows; the reps-sum floor backfills
+// existing users on first read. Once `stored` overtakes the floor it's the sole,
+// stable source — so an unlocked drill never re-locks on an SRS lapse.
+export function getItemsStudied(srsMap) {
+  let stored = 0;
+  try { stored = parseInt(localStorage.getItem(STUDIED_KEY) || '0', 10) || 0; } catch { /* storage unavailable */ }
+  return Math.max(stored, repsSum(srsMap));
+}
+
+function bumpItemsStudied(n = 1) {
+  try {
+    const c = parseInt(localStorage.getItem(STUDIED_KEY) || '0', 10) || 0;
+    localStorage.setItem(STUDIED_KEY, String(c + n));
+  } catch { /* storage unavailable */ }
+}
 
 export function getDailyGoal() {
   try {
@@ -51,7 +87,21 @@ export function rateWord(vocabId, skill, ratingKey) {
   if (quality >= 3) {
     incrementDailyWordCount(1);
     recordStudyActivity(1);
+    bumpItemsStudied(1); // drives the drill-unlock ladder (see drills.js)
   }
+}
+
+// Sentence Bloom is a production/speaking drill: the learner grows a sentence
+// around a seed word and says each stage aloud. Completing a grown bloom counts
+// as one production rep on the seed, so the word actually becomes "studied"
+// (repetitions > 0) and surfaces in the Library and the Studied count — which,
+// like the Bloom picker, count only *passed* words (see isStudied), so a word
+// you practised at length no longer reads as untouched.
+// Self-graded as "good": there's no correctness check, but it is deliberate
+// output practice, and it counts toward the daily goal like any other drill.
+export function creditBloomPractice(vocabId) {
+  if (!vocabId) return;
+  rateWord(vocabId, 'production', 'good');
 }
 
 export const SKILLS = [
@@ -62,6 +112,15 @@ export const SKILLS = [
   { key: 'phonetics',  label: 'Phonetics',  glyph: '声', hint: 'Tones & sound pairs',    color: 'var(--mn-skill-phonetics)' },
   { key: 'writing',    label: 'Writing',    glyph: '写', hint: 'Stroke order',           color: 'var(--mn-skill-writing)' },
 ];
+
+// Canonical "studied" test: a word counts as studied once it has at least one
+// successful rep on any skill — NOT merely introduced (lastSeen set). Plain
+// "ever seen" overcounts words that were only shown once, which is why Home's
+// "Studied" stat and Sentence Bloom's word list disagreed. Both now use this.
+export function isStudied(card) {
+  return !!card && typeof card === 'object' &&
+    SKILLS.some(s => (card[s.key]?.repetitions || 0) > 0);
+}
 
 const MASTERY_TARGET = 7; // arbitrary "mature" threshold — repetitions ≥ this counts as mastered
 
@@ -118,6 +177,7 @@ export function loadSnapshot() {
     goal,
     percentage: goal > 0 ? Math.min(100, Math.round((current / goal) * 100)) : 0,
     remaining: Math.max(0, goal - current),
+    tier: getDailyTier(current, goal), // daily rank ladder, snake→dragon (see dailyTiers.js)
   };
   const heat   = getHeatmapData();
 
@@ -128,10 +188,7 @@ export function loadSnapshot() {
   // sitting next to "0% touched" and every skill reading "Not started".
   let studiedCount = 0;
   for (const card of Object.values(srsMap)) {
-    if (card && typeof card === 'object' &&
-        SKILLS.some(s => (card[s.key]?.repetitions || 0) > 0)) {
-      studiedCount += 1;
-    }
+    if (isStudied(card)) studiedCount += 1;
   }
   const skillMastery = computeSkillMastery(srsMap);
   const masteredCount = masteredWordCount(srsMap);
@@ -158,6 +215,7 @@ export function loadSnapshot() {
     masteredCount,
     skillMastery,
     overallMastery,
+    itemsStudied: getItemsStudied(srsMap), // cumulative reps → drill-unlock ladder
   };
 }
 
@@ -173,6 +231,37 @@ export function dueCount(srsMap, now = Date.now()) {
     }
   }
   return n;
+}
+
+// Per-skill due counts — how many studied words are overdue on each skill right
+// now. Powers the drill picker so each skill drill can show its own review debt
+// ("3 due") instead of one global figure. Mirrors dueCount's per-skill test.
+export function dueBySkill(srsMap, now = Date.now()) {
+  const out = {};
+  for (const s of SKILLS) out[s.key] = 0;
+  if (!srsMap) return out;
+  for (const card of Object.values(srsMap)) {
+    if (!card || typeof card !== 'object') continue;
+    for (const s of SKILLS) {
+      const sk = card[s.key];
+      if (sk && sk.repetitions > 0 && sk.nextReview && sk.nextReview <= now) out[s.key] += 1;
+    }
+  }
+  return out;
+}
+
+// Per-skill studied counts — words with at least one successful rep on a skill.
+export function studiedBySkill(srsMap) {
+  const out = {};
+  for (const s of SKILLS) out[s.key] = 0;
+  if (!srsMap) return out;
+  for (const card of Object.values(srsMap)) {
+    if (!card || typeof card !== 'object') continue;
+    for (const s of SKILLS) {
+      if ((card[s.key]?.repetitions || 0) > 0) out[s.key] += 1;
+    }
+  }
+  return out;
 }
 
 // Lower rank = more demanding skill, used only to break exact ties. Active

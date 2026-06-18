@@ -1,19 +1,47 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // A class belongs to the teacher who created it (ownerId). Any signed-in
+    // user may READ a class (needed to join by code and to show class info),
+    // but only the owner may modify or delete it. This closes the previous hole
+    // where ANY signed-in user could read/update/DELETE every class in the DB.
     match /classes/{classId} {
-      allow create, read, update, delete: if request.auth != null;
+      allow read:   if request.auth != null;
+      allow create: if request.auth != null
+                    && request.resource.data.ownerId == request.auth.uid;
+      allow update, delete: if request.auth != null
+                    && resource.data.ownerId == request.auth.uid;
     }
+
+    // A membership links a student (userId) to a class. A student creates their
+    // own membership and may read/delete it; the class owner may read the
+    // memberships of their own class (to build the roster).
+    // NB: the field is `userId` — the old rule checked `studentId`, which never
+    // matched what joinClass() writes, so students couldn't read their own rows.
     match /classMemberships/{membershipId} {
-      allow create: if request.auth != null;
-      allow read, update, delete: if request.auth != null && request.auth.uid == resource.data.studentId;
+      allow create: if request.auth != null
+                    && request.resource.data.userId == request.auth.uid;
+      allow read:   if request.auth != null && (
+                      resource.data.userId == request.auth.uid ||
+                      get(/databases/$(database)/documents/classes/$(resource.data.classId)).data.ownerId == request.auth.uid
+                    );
+      allow delete: if request.auth != null
+                    && resource.data.userId == request.auth.uid;
     }
+
     match /users/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
+
+    // A learner's own cloud save. Full access to the owner only. Teacher access
+    // to student progress for dashboards will be added when the teacher portal
+    // is ported (it needs a query-safe mechanism — likely denormalized progress
+    // summaries — which rules alone can't express via get()).
     match /saves/{userId}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
     }
+
     match /feedback/{docId} {
       allow create: if request.auth != null;
     }

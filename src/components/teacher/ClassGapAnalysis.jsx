@@ -26,7 +26,7 @@ function easeColor(ease) {
 
 function HardestWordsTable({ words }) {
   if (words.length === 0) {
-    return <p style={{ fontSize: 12, color: '#5a4a3a' }}>Not enough data yet.</p>;
+    return <p style={{ fontSize: 12, color: '#8a7a60' }}>Not enough data yet.</p>;
   }
   return (
     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
@@ -35,7 +35,7 @@ function HardestWordsTable({ words }) {
           {['Hanzi', 'Pinyin', 'English', 'Avg Ease', 'Students'].map(h => (
             <th key={h} style={{
               textAlign: 'left', padding: '4px 8px', color: '#7a6a52',
-              fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.08em',
+              fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.08em',
             }}>{h}</th>
           ))}
         </tr>
@@ -57,7 +57,7 @@ function HardestWordsTable({ words }) {
 
 function ClassConfusedPairs({ pairs }) {
   if (pairs.length === 0) {
-    return <p style={{ fontSize: 12, color: '#5a4a3a' }}>No confusable pairs recorded yet.</p>;
+    return <p style={{ fontSize: 12, color: '#8a7a60' }}>No confusable pairs recorded yet.</p>;
   }
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -69,9 +69,9 @@ function ClassConfusedPairs({ pairs }) {
           fontSize: 13, color: '#d4c4a0',
         }}>
           <span style={{ color: '#e8c868' }}>{p.wordA.hanzi}</span>
-          <span style={{ color: '#5a4a3a', margin: '0 6px' }}>↔</span>
+          <span style={{ color: '#8a7a60', margin: '0 6px' }}>↔</span>
           <span style={{ color: '#e8c868' }}>{p.wordB.hanzi}</span>
-          <span style={{ color: '#7a6a52', fontSize: 10, marginLeft: 6 }}>
+          <span style={{ color: '#7a6a52', fontSize: 11, marginLeft: 6 }}>
             {p.studentCount} student{p.studentCount !== 1 ? 's' : ''} · {p.totalConfusions}×
           </span>
         </div>
@@ -98,7 +98,7 @@ function WeakestSkillsChart({ skills }) {
               transition: 'width 0.3s',
             }} />
           </div>
-          <span style={{ fontSize: 10, color: '#7a6a52', minWidth: 30, fontVariantNumeric: 'tabular-nums' }}>
+          <span style={{ fontSize: 11, color: '#7a6a52', minWidth: 30, fontVariantNumeric: 'tabular-nums' }}>
             {Math.round(s.avgScore * 100)}%
           </span>
         </div>
@@ -109,7 +109,7 @@ function WeakestSkillsChart({ skills }) {
 
 function CoverageGapsTable({ gaps }) {
   if (gaps.length === 0) {
-    return <p style={{ fontSize: 12, color: '#5a4a3a' }}>No major coverage gaps — good progress!</p>;
+    return <p style={{ fontSize: 12, color: '#8a7a60' }}>No major coverage gaps — good progress!</p>;
   }
   return (
     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
@@ -118,7 +118,7 @@ function CoverageGapsTable({ gaps }) {
           {['Hanzi', 'Pinyin', 'English', 'HSK', '% Unseen'].map(h => (
             <th key={h} style={{
               textAlign: 'left', padding: '4px 8px', color: '#7a6a52',
-              fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.08em',
+              fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.08em',
             }}>{h}</th>
           ))}
         </tr>
@@ -165,7 +165,7 @@ export default function ClassGapAnalysis({ students, hskLevel, panel }) {
         onClick={() => setExpanded(!expanded)}
         style={{
           background: 'none', border: 'none', color: '#e8c868',
-          fontSize: 15, cursor: 'pointer', fontFamily: "'Cinzel', serif",
+          fontSize: 15, cursor: 'pointer', fontFamily: "'Cormorant Garamond', serif",
           padding: 0, display: 'flex', alignItems: 'center', gap: 8,
           width: '100%', textAlign: 'left',
         }}

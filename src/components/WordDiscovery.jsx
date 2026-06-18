@@ -64,12 +64,12 @@ export default function WordDiscovery({ srsMap, setSrsMap, onClose, onStartTrain
     <div
       style={{
         position: 'fixed', inset: 0, zIndex: 200,
-        background: 'rgba(8,5,2,0.97)',
+        background: '#0e0905',
         display: 'flex', flexDirection: 'column', alignItems: 'center',
         justifyContent: 'center',
         padding: 'calc(env(safe-area-inset-top, 0px) + 16px) 20px calc(env(safe-area-inset-bottom, 0px) + 16px)',
         boxSizing: 'border-box',
-        fontFamily: "'Cinzel', serif",
+        fontFamily: "'Cormorant Garamond', serif",
       }}
     >
       {/* Header row */}
@@ -80,9 +80,9 @@ export default function WordDiscovery({ srsMap, setSrsMap, onClose, onStartTrain
       }}>
         <button
           onClick={onClose}
-          style={{ background: 'none', border: 'none', color: 'rgba(160,120,60,0.55)', fontSize: '13px', cursor: 'pointer', letterSpacing: '0.06em', padding: '4px 8px' }}
-        >✕ Close</button>
-        <span style={{ color: addedCount > 0 ? 'rgba(200,160,80,0.65)' : 'rgba(120,90,50,0.45)', fontSize: '12px', letterSpacing: '0.06em', transition: 'color 0.3s' }}>
+          style={{ background: 'none', border: 'none', color: '#c7b28b', fontSize: '15px', fontWeight: 600, cursor: 'pointer', letterSpacing: '0.06em', padding: '4px 8px', fontFamily: "'Cormorant Garamond', serif" }}
+        >✕ CLOSE</button>
+        <span style={{ color: addedCount > 0 ? '#e8c868' : '#c7b28b', fontSize: '14px', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', transition: 'color 0.3s' }}>
           {addedCount} {addedCount === 1 ? 'word' : 'words'} added
         </span>
       </div>
@@ -112,27 +112,27 @@ export default function WordDiscovery({ srsMap, setSrsMap, onClose, onStartTrain
         >{word.hanzi}</button>
 
         {/* Pinyin */}
-        <p style={{ margin: 0, fontSize: 'clamp(18px, 4.5vw, 24px)', color: 'rgba(200,160,80,0.72)', letterSpacing: '0.12em' }}>
+        <p style={{ margin: 0, fontSize: 'clamp(22px, 5vw, 28px)', color: '#e8c868', letterSpacing: '0.12em', fontWeight: 600 }}>
           {word.pinyin}
         </p>
 
         {/* English */}
-        <p style={{ margin: 0, fontSize: 'clamp(15px, 3.8vw, 20px)', color: '#c0a478', letterSpacing: '0.04em', textAlign: 'center' }}>
+        <p style={{ margin: 0, fontSize: 'clamp(18px, 4.2vw, 22px)', color: '#eadfc4', letterSpacing: '0.04em', textAlign: 'center', fontWeight: 500 }}>
           {word.english}
         </p>
 
         {/* Example sentence */}
         {sentences.length > 0 && (
           <div style={{
-            marginTop: 4, padding: 'clamp(8px, 2vw, 14px) clamp(12px, 3vw, 20px)',
-            background: 'rgba(200,160,80,0.05)', borderRadius: 10,
-            border: '1px solid rgba(200,160,80,0.1)', textAlign: 'center', width: '100%',
+            marginTop: 4, padding: 'clamp(10px, 2vw, 16px) clamp(14px, 3vw, 22px)',
+            background: 'rgba(200,160,80,0.08)', borderRadius: 10,
+            border: '1px solid rgba(200,160,80,0.25)', textAlign: 'center', width: '100%',
             boxSizing: 'border-box',
           }}>
-            <p style={{ margin: 0, fontSize: 'clamp(14px, 3.5vw, 17px)', color: 'rgba(232,200,104,0.75)', fontFamily: "'Noto Serif SC', serif", lineHeight: 1.55 }}>
+            <p style={{ margin: 0, fontSize: 'clamp(17px, 4vw, 20px)', color: '#e8c868', fontFamily: "'Noto Serif SC', serif", lineHeight: 1.55, fontWeight: 500 }}>
               {sentences[0].zh}
             </p>
-            <p style={{ margin: '5px 0 0', fontSize: 'clamp(11px, 2.8vw, 13px)', color: 'rgba(160,130,80,0.5)', fontStyle: 'italic' }}>
+            <p style={{ margin: '6px 0 0', fontSize: 'clamp(14px, 3.2vw, 16px)', color: '#eadfc4', fontWeight: 500 }}>
               {sentences[0].en}
             </p>
           </div>
@@ -143,24 +143,26 @@ export default function WordDiscovery({ srsMap, setSrsMap, onClose, onStartTrain
           <button
             onClick={handleSkip}
             style={{
-              flex: 1, padding: 'clamp(11px, 2.5vw, 15px)', borderRadius: 10,
-              border: '1px solid rgba(100,75,40,0.3)', background: 'rgba(40,25,10,0.4)',
-              color: 'rgba(140,105,55,0.65)', fontSize: 'clamp(13px, 3.2vw, 15px)',
-              fontFamily: "'Cinzel', serif", cursor: 'pointer', letterSpacing: '0.04em',
+              flex: 1, padding: 'clamp(13px, 2.5vw, 16px)', borderRadius: 10,
+              border: '1px solid rgba(200,160,80,0.35)', background: 'rgba(40,25,10,0.5)',
+              color: '#eadfc4', fontSize: 'clamp(15px, 3.4vw, 17px)', fontWeight: 600,
+              fontFamily: "'Cormorant Garamond', serif", cursor: 'pointer', letterSpacing: '0.06em',
+              textTransform: 'uppercase',
             }}
-          >Skip →</button>
+          >SKIP →</button>
           <button
             onClick={handleAdd}
             style={{
-              flex: 2, padding: 'clamp(11px, 2.5vw, 15px)', borderRadius: 10,
-              border: `1px solid ${flash === 'added' ? 'rgba(100,200,100,0.5)' : 'rgba(200,160,80,0.5)'}`,
-              background: flash === 'added' ? 'rgba(80,160,80,0.15)' : 'rgba(200,160,80,0.12)',
+              flex: 2, padding: 'clamp(13px, 2.5vw, 16px)', borderRadius: 10,
+              border: `1px solid ${flash === 'added' ? 'rgba(100,200,100,0.65)' : 'rgba(200,160,80,0.65)'}`,
+              background: flash === 'added' ? 'rgba(80,160,80,0.2)' : 'rgba(200,160,80,0.18)',
               color: flash === 'added' ? '#7dd87d' : '#e8c868',
-              fontSize: 'clamp(14px, 3.5vw, 16px)', fontFamily: "'Cinzel', serif",
-              cursor: 'pointer', fontWeight: 600, letterSpacing: '0.05em',
+              fontSize: 'clamp(15px, 3.6vw, 18px)', fontFamily: "'Cormorant Garamond', serif",
+              cursor: 'pointer', fontWeight: 700, letterSpacing: '0.06em',
+              textTransform: 'uppercase',
               transition: 'background 0.25s, color 0.25s, border-color 0.25s',
             }}
-          >{flash === 'added' ? '✓ Added' : 'Got it →'}</button>
+          >{flash === 'added' ? '✓ ADDED' : 'GOT IT →'}</button>
         </div>
 
         {/* Start training CTA — appears after MIN_TO_TRAIN words added */}
@@ -173,15 +175,16 @@ export default function WordDiscovery({ srsMap, setSrsMap, onClose, onStartTrain
             onClick={onStartTraining}
             style={{
               width: '100%', marginTop: 4,
-              padding: 'clamp(13px, 3vw, 17px)', borderRadius: 12,
-              border: '1px solid rgba(200,160,80,0.65)',
-              background: 'linear-gradient(135deg, rgba(45,26,6,0.9) 0%, rgba(26,13,3,0.9) 100%)',
-              color: '#e8c868', fontSize: 'clamp(14px, 3.5vw, 17px)',
-              fontFamily: "'Cinzel', serif", letterSpacing: '0.07em',
-              cursor: 'pointer', fontWeight: 600,
-              boxShadow: '0 0 24px rgba(200,140,40,0.18)',
+              padding: 'clamp(15px, 3vw, 18px)', borderRadius: 12,
+              border: '1px solid rgba(232,200,104,0.85)',
+              background: 'linear-gradient(135deg, rgba(200,160,80,0.22) 0%, rgba(140,100,40,0.18) 100%)',
+              color: '#e8c868', fontSize: 'clamp(16px, 3.8vw, 19px)',
+              fontFamily: "'Cormorant Garamond', serif", letterSpacing: '0.08em',
+              cursor: 'pointer', fontWeight: 700,
+              textTransform: 'uppercase',
+              boxShadow: '0 0 24px rgba(200,140,40,0.28)',
             }}
-          >⚡ Start Training  <span style={{ opacity: 0.6, fontSize: '0.82em' }}>({addedCount} words)</span></button>
+          >⚡ START TRAINING  <span style={{ opacity: 0.85, fontSize: '0.85em' }}>({addedCount} WORDS)</span></button>
         </div>
       </div>
 

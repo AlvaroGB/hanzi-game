@@ -304,7 +304,7 @@ export default function TeacherDashboard({ user, onBack }) {
       inset: 0,
       background: '#0e0905',
       color: '#d4c4a0',
-      fontFamily: "'Cinzel', serif",
+      fontFamily: "'Cormorant Garamond', serif",
       padding: 'clamp(16px, 3vw, 40px) clamp(16px, 4vw, 48px)',
       paddingBottom: 80,
       boxSizing: 'border-box',
@@ -347,7 +347,7 @@ export default function TeacherDashboard({ user, onBack }) {
                 background: i === activeClassIdx ? 'rgba(200,160,80,0.2)' : 'rgba(200,160,80,0.05)',
                 border: `1px solid ${i === activeClassIdx ? 'rgba(200,160,80,0.5)' : 'rgba(200,160,80,0.15)'}`,
                 color: i === activeClassIdx ? '#e8c868' : '#6a5a42',
-                cursor: 'pointer', fontFamily: "'Cinzel', serif", transition: 'all 0.15s',
+                cursor: 'pointer', fontFamily: "'Cormorant Garamond', serif", transition: 'all 0.15s',
               }}
             >{c.name || `Class ${i + 1}`}</button>
           ))}
@@ -362,7 +362,7 @@ export default function TeacherDashboard({ user, onBack }) {
             style={{
               padding: '6px 12px', borderRadius: 8, fontSize: 11,
               background: 'rgba(200,160,80,0.05)', border: '1px dashed rgba(200,160,80,0.2)',
-              color: '#7a6a52', cursor: 'pointer', fontFamily: "'Cinzel', serif",
+              color: '#7a6a52', cursor: 'pointer', fontFamily: "'Cormorant Garamond', serif",
               marginLeft: 4,
             }}
           >+ New</button>
@@ -393,7 +393,7 @@ export default function TeacherDashboard({ user, onBack }) {
               width: '100%', boxSizing: 'border-box',
               background: '#1a1208', border: '1px solid rgba(200,160,80,0.25)',
               borderRadius: 8, padding: '10px 12px', color: '#d4c4a0',
-              fontSize: 14, fontFamily: "'Cinzel', serif",
+              fontSize: 14, fontFamily: "'Cormorant Garamond', serif",
               outline: 'none', marginBottom: 12,
             }}
           />
@@ -407,7 +407,7 @@ export default function TeacherDashboard({ user, onBack }) {
               fontSize: 14, padding: '10px 24px',
               cursor: creating ? 'default' : 'pointer',
               opacity: creating ? 0.6 : 1,
-              fontFamily: "'Cinzel', serif",
+              fontFamily: "'Cormorant Garamond', serif",
             }}
           >{creating ? 'Creating…' : 'Create Class'}</button>
           {createError && (
@@ -435,11 +435,11 @@ export default function TeacherDashboard({ user, onBack }) {
                     border: `1px solid ${copyToast ? 'rgba(74,222,128,0.4)' : 'rgba(200,160,80,0.3)'}`,
                     borderRadius: 7, color: copyToast ? '#4ade80' : '#c8a050',
                     fontSize: 12, padding: '6px 12px', cursor: 'pointer',
-                    fontFamily: "'Cinzel', serif", transition: 'all 0.2s',
+                    fontFamily: "'Cormorant Garamond', serif", transition: 'all 0.2s',
                   }}
                 >{copyToast ? '✓ Copied' : 'Copy'}</button>
               </div>
-              <p style={{ margin: '6px 0 0', fontSize: 11, color: '#5a4a3a', lineHeight: 1.5 }}>
+              <p style={{ margin: '6px 0 0', fontSize: 11, color: '#8a7a60', lineHeight: 1.5 }}>
                 Share this code with students so they can join your class.
               </p>
             </div>
@@ -461,7 +461,7 @@ export default function TeacherDashboard({ user, onBack }) {
                         border: `1px solid ${active ? 'rgba(200,160,80,0.5)' : 'rgba(200,160,80,0.15)'}`,
                         color: active ? '#e8c868' : '#6a5a42',
                         cursor: updatingHsk ? 'default' : 'pointer',
-                        fontFamily: "'Cinzel', serif",
+                        fontFamily: "'Cormorant Garamond', serif",
                         transition: 'all 0.15s',
                       }}
                     >{lvl === 'All' ? 'All' : `HSK ${lvl}`}</button>
@@ -476,12 +476,12 @@ export default function TeacherDashboard({ user, onBack }) {
                     border: `1px solid ${(classDoc.includeExtra !== false) ? 'rgba(200,160,80,0.5)' : 'rgba(200,160,80,0.15)'}`,
                     color: (classDoc.includeExtra !== false) ? '#e8c868' : '#6a5a42',
                     cursor: updatingHsk ? 'default' : 'pointer',
-                    fontFamily: "'Cinzel', serif",
+                    fontFamily: "'Cormorant Garamond', serif",
                     transition: 'all 0.15s',
                   }}
                 >Extra</button>
               </div>
-              <p style={{ margin: '6px 0 0', fontSize: 11, color: '#5a4a3a' }}>
+              <p style={{ margin: '6px 0 0', fontSize: 11, color: '#8a7a60' }}>
                 Restricts vocabulary shown to students. Extra includes supplementary words.
               </p>
             </div>
@@ -495,10 +495,10 @@ export default function TeacherDashboard({ user, onBack }) {
               </div>
               <HskReadinessBar readiness={classReadiness} />
             </div>
-            <div style={{ fontSize: 11, color: '#5a4a3a', lineHeight: 1.6 }}>
+            <div style={{ fontSize: 11, color: '#8a7a60', lineHeight: 1.6 }}>
               <span style={{ color: '#34d399' }}>● Mastered</span>{' · '}
               <span style={{ color: '#f59e0b' }}>● Fragile</span>{' · '}
-              <span style={{ color: '#5a4a3a' }}>● Unseen</span>
+              <span style={{ color: '#8a7a60' }}>● Unseen</span>
             </div>
           </div>
 
@@ -526,7 +526,7 @@ export default function TeacherDashboard({ user, onBack }) {
                 </span>
                 {isDemoData && (
                   <span style={{
-                    fontSize: 10, padding: '2px 8px', borderRadius: 99,
+                    fontSize: 11, padding: '2px 8px', borderRadius: 99,
                     background: 'rgba(200,160,80,0.08)', border: '1px solid rgba(200,160,80,0.2)',
                     color: '#9a8a52', letterSpacing: '0.08em', textTransform: 'uppercase',
                   }}>Demo data</span>
@@ -537,7 +537,7 @@ export default function TeacherDashboard({ user, onBack }) {
                 style={{
                   background: 'rgba(200,160,80,0.08)', border: '1px solid rgba(200,160,80,0.25)',
                   borderRadius: 8, color: '#c8a050', fontSize: 12, padding: '6px 14px',
-                  cursor: 'pointer', fontFamily: "'Cinzel', serif",
+                  cursor: 'pointer', fontFamily: "'Cormorant Garamond', serif",
                 }}
               >⬇ Export CSV</button>
             </div>
@@ -574,7 +574,7 @@ export default function TeacherDashboard({ user, onBack }) {
                       >
                         <td style={{ padding: '10px 12px', color: '#d4c4a0' }}>
                           <div style={{ fontWeight: 600 }}>{s.displayName}</div>
-                          <div style={{ fontSize: 10, color: '#5a4a3a', marginTop: 1 }}>{s.email}</div>
+                          <div style={{ fontSize: 11, color: '#8a7a60', marginTop: 1 }}>{s.email}</div>
                         </td>
                         <td style={{ padding: '10px 12px' }}>
                           <span style={{
@@ -605,7 +605,7 @@ export default function TeacherDashboard({ user, onBack }) {
               </table>
 
               {isDemoData && (
-                <p style={{ margin: '14px 0 0', fontSize: 11, color: '#4a3a2a', textAlign: 'center', lineHeight: 1.5 }}>
+                <p style={{ margin: '14px 0 0', fontSize: 11, color: '#7a6a50', textAlign: 'center', lineHeight: 1.5 }}>
                   Share your join code <strong style={{ color: '#7a6a52' }}>{classDoc.joinCode}</strong> with students — real data will appear once they enroll.
                 </p>
               )}

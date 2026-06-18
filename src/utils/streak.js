@@ -2,12 +2,12 @@
 // STUDY STREAK — tracks consecutive days with a Study session
 // ============================================================
 
-const STREAK_KEY = 'hanziSamurai_streak';
+export const STREAK_KEY = 'hanziSamurai_streak';
 
 // ── Study Activity (heatmap) ──────────────────────────────────────────────
-const ACTIVITY_KEY = 'hanziSamurai_studyActivity'; // date string → word count
+export const ACTIVITY_KEY = 'hanziSamurai_studyActivity'; // date string → word count
 
-const toDateStr = (date = new Date()) =>
+export const toDateStr = (date = new Date()) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
 /**
@@ -54,11 +54,10 @@ export const getHeatmapData = () => {
   const today = new Date();
   const weeks = [];
 
-  // Start from the oldest date that falls on the same weekday as today, 11 weeks ago
+  // Last column = the current week, so today is always visible.
+  // Start = the Sunday 11 weeks before this week's Sunday → 12 aligned columns.
   const startDate = new Date(today);
-  startDate.setDate(startDate.getDate() - 83); // 12 weeks back
-  // Adjust to the start of that week's column (Sunday)
-  startDate.setDate(startDate.getDate() - startDate.getDay());
+  startDate.setDate(startDate.getDate() - startDate.getDay() - 77);
 
   for (let w = 0; w < 12; w++) {
     const weekDays = [];
@@ -120,7 +119,7 @@ export const updateStreak = () => {
 };
 
 // ── Daily word goal ───────────────────────────────────────────────────────────
-const DAILY_WORDS_KEY = 'hanziSamurai_daily_words';
+export const DAILY_WORDS_KEY = 'hanziSamurai_daily_words';
 export const DAILY_WORD_GOAL_DEFAULT = 20;
 
 export const getDailyWordProgress = () => {
@@ -164,8 +163,17 @@ export const getCatchUpWords = () => {
 };
 
 // ── Daily minutes goal ─────────────────────────────────────────────────────
-const DAILY_KEY = 'hanziSamurai_daily';
+export const DAILY_KEY = 'hanziSamurai_daily';
 export const DAILY_GOAL_MINUTES = 10;
+
+// Wipe every auxiliary progress key (streak, heatmap, daily word count, daily
+// minutes). SRS lives under a separate key cleared by clearSave(). Settings'
+// "Clear all progress" calls both. Kept here so the real key names never drift.
+export const clearAuxiliaryProgress = () => {
+  [STREAK_KEY, ACTIVITY_KEY, DAILY_WORDS_KEY, DAILY_KEY].forEach(k => {
+    try { localStorage.removeItem(k); } catch { /* ignore */ }
+  });
+};
 
 /** Returns today's studied minutes: { date, minutes } */
 export const getDailyProgress = () => {

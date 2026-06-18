@@ -10,15 +10,6 @@ const TONE_COLORS = {
   0: '#9ca3af',
 };
 
-// Tone contour descriptions for "sound like" hints
-const TONE_CONTOURS = {
-  1: 'high & flat → ā',
-  2: 'rising ↗ → á',
-  3: 'low then rising ↘↗ → ǎ (often becomes 2nd in speech)',
-  4: 'falling ↘ → à',
-  5: 'neutral —轻声',
-};
-
 // Extract tone number from a pinyin syllable using combining marks
 function getToneNum(syl) {
   const nfd = syl.normalize('NFD');
@@ -34,23 +25,12 @@ function splitPinyin(py) {
   return py.trim().split(/\s+/).filter(Boolean);
 }
 
-// Strip tone marks from a pinyin syllable
-function stripTones(syl) {
-  return syl.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-}
-
-// Render a single pinyin syllable with tone-colored display
-// Shows the base pinyin in its tone color with a small superscript tone number
+// Render a single pinyin syllable in its tone color, keeping the diacritic
+// (\u0101/\u00e1/\u01ce/\u00e0) \u2014 same convention as the rest of the app. No superscript numbers.
 function ToneSyllable({ syl }) {
   const tone = getToneNum(syl);
-  const base = stripTones(syl);
   const color = TONE_COLORS[tone] || TONE_COLORS[0];
-  return (
-    <span style={{ color }}>
-      {base}
-      <sup style={{ fontSize: '0.5em', marginLeft: '0.04em', opacity: 0.75 }}>{tone || ''}</sup>
-    </span>
-  );
+  return <span style={{ color }}>{syl}</span>;
 }
 
 // Render full pinyin with each syllable tone-colored
@@ -69,75 +49,6 @@ function TonePinyin({ pinyin, className = '' }) {
   );
 }
 
-// Tone pair visualization: shows a compact inline representation
-// of the two tones being contrasted (e.g., "mā ↔ má")
-function TonePairDisplay({ pinyinA, pinyinB }) {
-  const sylA = splitPinyin(pinyinA)[0] || '';
-  const sylB = splitPinyin(pinyinB)[0] || '';
-  const baseA = stripTones(sylA);
-  const baseB = stripTones(sylB);
-  const toneA = getToneNum(sylA);
-  const toneB = getToneNum(sylB);
-  const colorA = TONE_COLORS[toneA] || TONE_COLORS[0];
-  const colorB = TONE_COLORS[toneB] || TONE_COLORS[0];
-
-  // If same base syllable, show a clean contrast: "mā vs má"
-  if (baseA === baseB) {
-    return (
-      <span className="inline-flex items-center gap-1 text-base md:text-lg font-medium">
-        <span style={{ color: colorA }}>{baseA}<sup style={{ fontSize: '0.5em' }}>{toneA}</sup></span>
-        <span className="text-stone-500 text-xs mx-1">↔</span>
-        <span style={{ color: colorB }}>{baseB}<sup style={{ fontSize: '0.5em' }}>{toneB}</sup></span>
-      </span>
-    );
-  }
-
-  // Different syllables — show both full pinyin side by side
-  return (
-    <span className="inline-flex items-center gap-2">
-      <TonePinyin pinyin={pinyinA} />
-      <span className="text-stone-500 text-xs">vs</span>
-      <TonePinyin pinyin={pinyinB} />
-    </span>
-  );
-}
-
-// Compact tone bar: a horizontal indicator of which tone is active
-function ToneBar({ tone, className = '' }) {
-  const color = TONE_COLORS[tone] || TONE_COLORS[0];
-  const bars = [1, 2, 3, 4, 5];
-  return (
-    <span className={`inline-flex items-center gap-0.5 ${className}`}>
-      {bars.map(t => (
-        <span
-          key={t}
-          className="w-1.5 h-2.5 rounded-sm"
-          style={{
-            background: t === tone ? color : 'rgba(100,90,80,0.2)',
-            opacity: t === tone ? 1 : 0.4,
-            transition: 'all 0.2s',
-          }}
-        />
-      ))}
-    </span>
-  );
-}
-
-// Sound pattern hint: shows the tone number with a colored dot and description
-function ToneHintBadge({ tone }) {
-  const color = TONE_COLORS[tone] || TONE_COLORS[0];
-  return (
-    <span
-      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] md:text-xs"
-      style={{ background: `${color}18`, border: `1px solid ${color}40` }}
-    >
-      <span className="w-1.5 h-1.5 rounded-full" style={{ background: color }} />
-      <span style={{ color }}>{tone}</span>
-      <span className="text-stone-400">{TONE_CONTOURS[tone]}</span>
-    </span>
-  );
-}
-
 // Shared tip/rule display box
 function TipBox({ text }) {
   if (!text) return null;
@@ -152,7 +63,7 @@ function TipBox({ text }) {
     >
       <p
         className="mb-1.5 tracking-widest uppercase"
-        style={{ fontFamily: "'Cinzel', serif", fontSize: '10px', color: 'rgba(217,169,78,0.65)', fontWeight: 600 }}
+        style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: '10px', color: 'rgba(217,169,78,0.65)', fontWeight: 600 }}
       >
         💡 Tip
       </p>
@@ -227,20 +138,20 @@ function SandhiCard({ card, onResult }) {
       {card.type === 'sandhiPair' || card.type === 'sandhiRule' ? (
         <div className="flex flex-col items-center gap-2 px-4 py-3 rounded-lg" style={{ background: 'rgba(20,15,8,0.6)', border: '1px solid rgba(100,90,70,0.15)' }}>
           <div className="flex flex-col items-center gap-1">
-            <p className="text-[10px] text-stone-500 uppercase tracking-widest" style={{ fontFamily: "'Cinzel', serif" }}>Written</p>
+            <p className="text-xs text-stone-300 uppercase tracking-widest font-semibold" style={{ fontFamily: "'Cormorant Garamond', serif" }}>Written</p>
             <span className="text-lg md:text-xl" style={{ opacity: 0.5 }}>
               <TonePinyin pinyin={card.optionA} />
             </span>
           </div>
           <span className="text-stone-500 text-xl">↓</span>
           <div className="flex flex-col items-center gap-1">
-            <p className="text-[10px] text-stone-500 uppercase tracking-widest" style={{ fontFamily: "'Cinzel', serif" }}>Spoken</p>
+            <p className="text-xs text-stone-300 uppercase tracking-widest font-semibold" style={{ fontFamily: "'Cormorant Garamond', serif" }}>Spoken</p>
             <span className="text-lg md:text-xl font-semibold">
               <TonePinyin pinyin={card.optionB} />
             </span>
           </div>
           {card.rule && (
-            <p className="text-[10px] text-amber-400/70 text-center leading-snug max-w-xs">{card.rule}</p>
+            <p className="text-xs text-amber-300/90 text-center leading-snug max-w-xs">{card.rule}</p>
           )}
         </div>
       ) : null}
@@ -343,8 +254,8 @@ function ClassicPhoneticsDrillCard({ card, onResult, playAudio }) {
       {/* Type label — faint, as context not decoration */}
       {card.typeLabel && (
         <p
-          className="text-[10px] uppercase tracking-widest"
-          style={{ color: 'rgba(217,169,78,0.45)', letterSpacing: '0.12em' }}
+          className="text-[11px] uppercase tracking-widest"
+          style={{ color: '#cbb68f', letterSpacing: '0.12em', fontWeight: 600 }}
         >
           {card.typeLabel}
         </p>
@@ -366,30 +277,11 @@ function ClassicPhoneticsDrillCard({ card, onResult, playAudio }) {
         <p className="text-stone-500 text-[11px] lg:text-sm">Which word did you hear?</p>
       </div>
 
-      {/* Tone pair visualization — shows the two tones being contrasted */}
-      {card.type === 'toneDiscrim' && (
-        <div className="flex flex-col items-center gap-1.5 px-3 py-2 rounded-lg" style={{ background: 'rgba(20,15,8,0.6)', border: '1px solid rgba(100,90,70,0.15)' }}>
-          <p className="text-[10px] text-stone-500 uppercase tracking-widest" style={{ fontFamily: "'Cinzel', serif" }}>Tone pair</p>
-          <TonePairDisplay pinyinA={card.wordA?.pinyin} pinyinB={card.wordB?.pinyin} />
-          {/* Tone bars for each word */}
-          <div className="flex gap-4 mt-1">
-            {card.wordA?.pinyin && (
-              <ToneBar tone={getToneNum(splitPinyin(card.wordA.pinyin)[0])} />
-            )}
-            {card.wordB?.pinyin && (
-              <ToneBar tone={getToneNum(splitPinyin(card.wordB.pinyin)[0])} />
-            )}
-          </div>
-        </div>
-      )}
-
       {/* Two option cards */}
       <div className="flex gap-3 lg:gap-5 w-full max-w-xs lg:max-w-lg mx-auto">
         {(['wordA', 'wordB']).map((key) => {
           const word = card[key];
           const style = getOptionStyle(key);
-          const syl = splitPinyin(word?.pinyin || '')[0] || '';
-          const tone = getToneNum(syl);
           return (
             <button
               key={key}
@@ -398,40 +290,26 @@ function ClassicPhoneticsDrillCard({ card, onResult, playAudio }) {
               className="flex-1 py-5 px-2 rounded-xl flex flex-col items-center gap-1 transition-all active:scale-95"
               style={{ ...style, cursor: revealed ? 'default' : 'pointer' }}
             >
-              {/* Before answering: hanzi; after answering: english (larger) */}
-              {!revealed ? (
-                <span
-                  className="text-5xl lg:text-7xl xl:text-8xl"
-                  style={{
-                    fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif",
-                    lineHeight: 1,
-                    color: '#faf5eb',
-                    fontWeight: 700,
-                  }}
-                >
-                  {word.hanzi}
-                </span>
-              ) : (
-                <span className="text-base lg:text-xl" style={{ color: '#faf5eb', fontWeight: 600, lineHeight: 1.3, textAlign: 'center' }}>
-                  {word.english?.split(/[,;]/)[0]}
-                </span>
-              )}
+              {/* Hanzi — always shown, so the answer stays anchored after reveal */}
+              <span
+                className="text-5xl lg:text-7xl xl:text-8xl"
+                style={{
+                  fontFamily: "'Noto Serif SC', 'Ma Shan Zheng', serif",
+                  lineHeight: 1,
+                  color: '#faf5eb',
+                  fontWeight: 700,
+                }}
+              >
+                {word.hanzi}
+              </span>
               {/* Pinyin — tone-colored */}
               <span className="text-base lg:text-xl xl:text-2xl" style={{ lineHeight: 1.4 }}>
                 <TonePinyin pinyin={word?.pinyin} />
               </span>
-              {/* English — only before answering (small, supplementary) */}
-              {!revealed && (
-                <span className="text-sm lg:text-base xl:text-lg" style={{ color: '#d6d3d1', lineHeight: 1.3, textAlign: 'center' }}>
-                  {word.english?.split(/[,;]/)[0]}
-                </span>
-              )}
-              {/* Tone hint badge — shows on unrevealed state */}
-              {!revealed && tone > 0 && (
-                <div className="mt-0.5">
-                  <ToneHintBadge tone={tone} />
-                </div>
-              )}
+              {/* English — small, supplementary */}
+              <span className="text-sm lg:text-base xl:text-lg" style={{ color: '#d6d3d1', lineHeight: 1.3, textAlign: 'center' }}>
+                {word.english?.split(/[,;]/)[0]}
+              </span>
             </button>
           );
         })}

@@ -52,7 +52,7 @@ function BadgeLabel({ text }) {
         border: '1px solid rgba(167,139,250,0.22)',
         borderRadius: '999px',
         padding: '3px 10px',
-        fontFamily: "'Cinzel', serif",
+        fontFamily: "'Cormorant Garamond', serif",
         fontSize: '10px',
         color: PURPLE_DIM,
         letterSpacing: '0.12em',
@@ -332,7 +332,7 @@ function ComponentBuildDrill({ card, onResult }) {
               <span style={{ fontSize: 30, fontFamily: "'Noto Serif SC', serif", color: isFailed ? WRONG_FG : isPlaced ? CORRECT_FG : IDLE_FG }}>
                 {getChar(opt)}
               </span>
-              <span style={{ fontSize: 9, color: 'rgba(240,230,211,0.38)', lineHeight: 1, textAlign: 'center', maxWidth: 66, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <span style={{ fontSize: 11, color: 'rgba(240,230,211,0.68)', lineHeight: 1.1, textAlign: 'center', maxWidth: 72, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {(opt.meaning || '').split('/')[0].trim().slice(0, 12)}
               </span>
             </button>

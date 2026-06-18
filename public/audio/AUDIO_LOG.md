@@ -23,10 +23,6 @@ Or target specific words:
 ELEVENLABS_API_KEY=xxx node scripts/generate-audio.mjs --fix "word1,word2"
 ```
 
-## Battle Cries
-
-All 300 battle cries have ElevenLabs audio (deep male voices).
-
 ## Example Sentences
 
 963 HSK1 example sentences have ElevenLabs audio (3 native Mandarin voices: ShanShan, Evan Zhao, Zi Yue).

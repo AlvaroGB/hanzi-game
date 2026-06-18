@@ -45,21 +45,12 @@ function dataPoints(profile) {
 /* ── Component ────────────────────────────────────────────── */
 export default function SkillRadarHome({
   srsMap, studiedWords, fontReady, streak, dailyProgress,
-  onSmartTrain, onSkillTrain, onBack, onBrowseVocab,
+  onSmartTrain, onSkillTrain,
   noWords, goalMinutes = 10,
   // ── Daily word goal ──
   dailyWordGoal = 20,
-  setDailyWordGoal = null,
   dailyWordProgress = null, // { date, count }
   catchUpWords = 0,
-  userRole, onTeacherDashboard, onJoinClass,
-  devUser = false,
-  // ── Weak words ──
-  weakWordCount = 0,
-  strugglingWordCount = 0,
-  onWeakWords = null,
-  // ── Quick Revise ──
-  onQuickRevise = null,
 }) {
   const [mounted,      setMounted]      = useState(false);
   const [hoveredSkill, setHoveredSkill] = useState(null);
@@ -101,7 +92,7 @@ export default function SkillRadarHome({
       justifyContent: 'center',
       background: 'radial-gradient(ellipse at 50% 20%, #1f1510 0%, #0e0905 60%)',
       color: '#e8c868',
-      fontFamily: "'Cinzel', serif",
+      fontFamily: "'Cormorant Garamond', serif",
       paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)',
       paddingRight: 'clamp(16px, 4vw, 64px)',
       paddingBottom: 'clamp(16px, 3vw, 48px)',
@@ -114,7 +105,7 @@ export default function SkillRadarHome({
       {/* ── Hero ── */}
       {fontReady && (
         <h1 style={{
-          fontFamily: '"Noto Serif SC", "Cinzel", serif',
+          fontFamily: '"Noto Serif SC", "Cormorant Garamond", serif',
           fontSize: 'clamp(2.2rem, 6vw, 4.8rem)',
           lineHeight: 1.05,
           color: '#f5d455',
@@ -137,7 +128,7 @@ export default function SkillRadarHome({
         const done = mins >= GOAL;
         return (
           <div style={{ marginBottom: 'clamp(6px, 1.5vw, 24px)', width: 'clamp(180px, 28vw, 280px)', textAlign: 'center' }}>
-            <div style={{ fontSize: 'clamp(13px, 1.4vw, 16px)', color: done ? '#7dd87d' : 'rgba(245,220,160,0.92)', fontFamily: "'Cinzel', serif", fontWeight: 400, letterSpacing: '0.06em', marginBottom: 5 }}>
+            <div style={{ fontSize: 'clamp(13px, 1.4vw, 16px)', color: done ? '#7dd87d' : 'rgba(245,220,160,0.92)', fontFamily: "'Cormorant Garamond', serif", fontWeight: 400, letterSpacing: '0.06em', marginBottom: 5 }}>
               {done ? `✓ Today's goal reached` : `Your daily training awaits.`}
             </div>
             <div style={{ height: 3, borderRadius: 99, background: 'rgba(200,160,80,0.1)', overflow: 'hidden' }}>
@@ -156,7 +147,7 @@ export default function SkillRadarHome({
         return (
           <div style={{ marginBottom: 'clamp(6px, 1.5vw, 12px)', width: 'clamp(180px, 28vw, 280px)', textAlign: 'center' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, marginBottom: 4 }}>
-              <span style={{ fontSize: 'clamp(11px, 1.2vw, 13px)', color: done ? '#4ade80' : 'rgba(245,220,160,0.75)', fontFamily: "'Cinzel', serif", letterSpacing: '0.05em' }}>
+              <span style={{ fontSize: 'clamp(12px, 1.2vw, 14px)', color: done ? '#4ade80' : 'rgba(245,220,160,0.88)', fontFamily: "'Cormorant Garamond', serif", letterSpacing: '0.05em' }}>
                 {done ? '🎯 Daily goal reached!' : `Daily: ${count}/${GOAL} words`}
               </span>
             </div>
@@ -165,7 +156,7 @@ export default function SkillRadarHome({
             </div>
             {/* Catch-up indicator */}
             {catchUpWords > 0 && (
-              <div style={{ marginTop: 4, fontSize: 'clamp(9px, 1vw, 11px)', color: 'rgba(255,140,100,0.90)', fontFamily: "'Cinzel', serif", letterSpacing: '0.04em' }}>
+              <div style={{ marginTop: 4, fontSize: 'clamp(11px, 1vw, 12px)', color: 'rgba(255,160,120,0.95)', fontFamily: "'Cormorant Garamond', serif", letterSpacing: '0.04em' }}>
                 Catch up: {catchUpWords} words behind yesterday
               </div>
             )}
@@ -176,7 +167,7 @@ export default function SkillRadarHome({
       {/* Streak flame */}
       {streak?.count > 0 && (
         <div style={{ marginBottom: 'clamp(6px, 1.5vw, 12px)', width: 'clamp(180px, 28vw, 280px)', textAlign: 'center' }}>
-          <div style={{ fontSize: 'clamp(14px, 1.8vw, 20px)', fontFamily: "'Cinzel', serif", letterSpacing: '0.06em', color: streak.count >= 7 ? '#f97316' : 'rgba(245,200,120,0.85)' }}>
+          <div style={{ fontSize: 'clamp(14px, 1.8vw, 20px)', fontFamily: "'Cormorant Garamond', serif", letterSpacing: '0.06em', color: streak.count >= 7 ? '#f97316' : 'rgba(245,200,120,0.85)' }}>
             🔥 {streak.count}-day streak
           </div>
         </div>
@@ -326,7 +317,7 @@ export default function SkillRadarHome({
                     {isLockedMsg && (
                       <text x={x} y={y - 18}
                         textAnchor="middle" dominantBaseline="auto"
-                        style={{ fontFamily: "'Cinzel', serif", fontSize: 8, fill: 'rgba(200,160,80,0.75)', pointerEvents: 'none', letterSpacing: '0.03em' }}
+                        style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 10, fill: 'rgba(220,185,120,0.92)', pointerEvents: 'none', letterSpacing: '0.03em' }}
                       >Add words first</text>
                     )}
 
@@ -357,9 +348,9 @@ export default function SkillRadarHome({
                     <text x={x} y={y + 8}
                       textAnchor="middle" dominantBaseline="auto"
                       style={{
-                        fontFamily: "'Cinzel', serif",
-                        fontSize: 9.5,
-                        fill: hov ? 'rgba(245,220,160,1)' : 'rgba(245,220,160,0.88)',
+                        fontFamily: "'Cormorant Garamond', serif",
+                        fontSize: 10.5,
+                        fill: hov ? 'rgba(245,220,160,1)' : 'rgba(245,220,160,0.92)',
                         opacity: locked ? 0.5 : 1,
                         fontWeight: 'bold',
                         letterSpacing: '0.08em',
@@ -370,11 +361,11 @@ export default function SkillRadarHome({
                     >{skill}</text>
 
                     {/* Percentage — show lock icon when no words */}
-                    <text x={x} y={y + 19}
+                    <text x={x} y={y + 19.5}
                       textAnchor="middle" dominantBaseline="auto"
                       style={{
-                        fontFamily: "'Cinzel', serif",
-                        fontSize: hov ? 11 : 10,
+                        fontFamily: "'Cormorant Garamond', serif",
+                        fontSize: hov ? 12.5 : 11.5,
                         fill: locked ? 'rgba(140,110,60,0.5)' : (hov ? color : 'rgba(245,220,160,0.88)'),
                         fontVariantNumeric: 'tabular-nums',
                         transition: 'fill 0.15s',
@@ -408,7 +399,7 @@ export default function SkillRadarHome({
               border: '1px solid rgba(200,140,40,0.4)',
               background: 'linear-gradient(135deg, #2d1a06, #1a0d03)',
               color: '#e8c868',
-              fontFamily: "'Cinzel', serif",
+              fontFamily: "'Cormorant Garamond', serif",
               fontSize: 'clamp(15px, 1.6vw, 22px)',
               letterSpacing: '0.07em',
               cursor: 'pointer',
@@ -425,7 +416,7 @@ export default function SkillRadarHome({
               <>
                 <span style={{ fontSize: '1.15em' }}>🔍</span>{' '}
                 Discover Words
-                <div style={{ fontSize: 'clamp(11px, 1.1vw, 14px)', color: 'rgba(245,220,160,0.90)', fontWeight: 400, marginTop: 5, letterSpacing: '0.04em', fontFamily: "'Cinzel', serif" }}>
+                <div style={{ fontSize: 'clamp(11px, 1.1vw, 14px)', color: 'rgba(245,220,160,0.90)', fontWeight: 400, marginTop: 5, letterSpacing: '0.04em', fontFamily: "'Cormorant Garamond', serif" }}>
                   Start here — learn your first words
                 </div>
               </>
@@ -434,7 +425,7 @@ export default function SkillRadarHome({
                 <span style={{ fontSize: '1.15em' }}>⚡</span>{' '}
                 Smart Train
                 {focusSkills.length === 2 && (
-                  <div style={{ fontSize: 'clamp(11px, 1.1vw, 14px)', color: 'rgba(245,220,160,0.90)', fontWeight: 400, marginTop: 5, letterSpacing: '0.04em', fontFamily: "'Cinzel', serif" }}>
+                  <div style={{ fontSize: 'clamp(11px, 1.1vw, 14px)', color: 'rgba(245,220,160,0.90)', fontWeight: 400, marginTop: 5, letterSpacing: '0.04em', fontFamily: "'Cormorant Garamond', serif" }}>
                     {`Focus: ${focusSkills[0][0].toUpperCase() + focusSkills[0].slice(1)} · ${focusSkills[1][0].toUpperCase() + focusSkills[1].slice(1)}`}
                   </div>
                 )}
@@ -445,10 +436,10 @@ export default function SkillRadarHome({
           {/* Radar hint */}
           {!locked && (
             <p style={{
-              fontSize: 'clamp(10px, 1vw, 12px)',
+              fontSize: 'clamp(12px, 1.1vw, 13px)',
               color: 'rgba(245,220,160,0.88)',
-              fontFamily: "'Cinzel', serif",
-              fontWeight: 400,
+              fontFamily: "'Cormorant Garamond', serif",
+              fontWeight: 500,
               letterSpacing: '0.04em',
               margin: '0 0 clamp(6px, 1vw, 18px)',
               textAlign: 'center',
@@ -458,139 +449,16 @@ export default function SkillRadarHome({
             </p>
           )}
 
-          {/* Browse Vocabulary */}
-          {onBrowseVocab && (
-            <button
-              onClick={onBrowseVocab}
-              style={{
-                width: '100%',
-                padding: 'clamp(10px, 1.2vw, 16px) clamp(14px, 1.8vw, 22px)',
-                borderRadius: 10,
-                border: '1px solid rgba(200,140,40,0.28)',
-                background: 'rgba(200,140,40,0.07)',
-                color: 'rgba(245,220,160,0.92)',
-                fontFamily: "'Cinzel', serif",
-                fontSize: 'clamp(12px, 1.2vw, 15px)',
-                letterSpacing: '0.1em',
-                cursor: 'pointer',
-                outline: 'none',
-                textTransform: 'uppercase',
-                transition: 'background 0.18s, border-color 0.18s, color 0.18s',
-              }}
-              onPointerEnter={e => {
-                e.currentTarget.style.background = 'rgba(200,140,40,0.14)';
-                e.currentTarget.style.borderColor = 'rgba(200,140,40,0.5)';
-                e.currentTarget.style.color = 'rgba(245,220,160,1)';
-              }}
-              onPointerLeave={e => {
-                e.currentTarget.style.background = 'rgba(200,140,40,0.07)';
-                e.currentTarget.style.borderColor = 'rgba(200,140,40,0.28)';
-                e.currentTarget.style.color = 'rgba(245,220,160,0.92)';
-              }}
-            >
-              📖 Browse Vocabulary
-            </button>
-          )}
-
-
-          {/* Streak Counter — below Browse Vocabulary */}
+          {/* Streak counter — the only non-button signal in the core area */}
           {streak?.count > 0 && (
-            <div style={{ marginTop: 'clamp(8px, 1vw, 14px)', textAlign: 'center' }}>
-              <span style={{ fontSize: 'clamp(10px, 1vw, 12px)', color: 'rgba(245,220,160,0.88)', fontFamily: "'Cinzel', serif", fontWeight: 400, letterSpacing: '0.04em' }}>
+            <div style={{ marginTop: 'clamp(10px, 1.4vw, 18px)', textAlign: 'center' }}>
+              <span style={{ fontSize: 'clamp(11px, 1.1vw, 13px)', color: 'rgba(245,220,160,0.88)', fontFamily: "'Cormorant Garamond', serif", fontWeight: 500, letterSpacing: '0.04em' }}>
                 Streak:{' '}
               </span>
-              <span style={{ fontSize: 'clamp(10px, 1vw, 12px)', color: 'rgba(240,150,70,0.92)', fontFamily: "'Cinzel', serif", fontWeight: 500, letterSpacing: '0.04em' }}>
+              <span style={{ fontSize: 'clamp(11px, 1.1vw, 13px)', color: 'rgba(240,150,70,0.92)', fontFamily: "'Cormorant Garamond', serif", fontWeight: 600, letterSpacing: '0.04em' }}>
                 🔥 {streak.count} {streak.count === 1 ? 'day' : 'days'}
               </span>
             </div>
-          )}
-
-          {/* Weak Words quick-access button — shown when >= 5 weak words */}
-          {onWeakWords && weakWordCount >= 5 && (
-            <button
-              onClick={onWeakWords}
-              style={{
-                width: '100%',
-                marginTop: 'clamp(8px, 1vw, 14px)',
-                padding: 'clamp(9px, 1.1vw, 14px) clamp(12px, 1.6vw, 20px)',
-                borderRadius: 10,
-                border: '1px solid rgba(200,80,60,0.35)',
-                background: 'rgba(200,80,60,0.08)',
-                color: 'rgba(255,180,140,0.95)',
-                fontFamily: "'Cinzel', serif",
-                fontSize: 'clamp(11px, 1.1vw, 13px)',
-                letterSpacing: '0.07em',
-                cursor: 'pointer',
-                outline: 'none',
-                transition: 'background 0.18s, border-color 0.18s',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
-              }}
-              onPointerEnter={e => {
-                e.currentTarget.style.background = 'rgba(200,80,60,0.18)';
-                e.currentTarget.style.borderColor = 'rgba(200,80,60,0.6)';
-              }}
-              onPointerLeave={e => {
-                e.currentTarget.style.background = 'rgba(200,80,60,0.08)';
-                e.currentTarget.style.borderColor = 'rgba(200,80,60,0.35)';
-              }}
-            >
-              <span style={{ fontSize: '0.95em' }}>⚠️</span>
-              {' '}Weak Words ({weakWordCount})
-            </button>
-          )}
-
-          {/* Struggling Words indicator — shown when > 0 struggling words */}
-          {strugglingWordCount > 0 && (
-            <div style={{
-              marginTop: 'clamp(6px, 0.8vw, 10px)',
-              textAlign: 'center',
-              fontSize: 'clamp(10px, 0.9vw, 12px)',
-              color: 'rgba(255,140,100,0.75)',
-              fontFamily: "'Cinzel', serif",
-              letterSpacing: '0.04em',
-            }}>
-              ⚠ {strugglingWordCount} struggling
-            </div>
-          )}
-
-          {/* Quick Revise — rapid 5-card overdue review, no scoring */}
-          {onQuickRevise && studiedWords >= 1 && (
-            <button
-              onClick={onQuickRevise}
-              style={{
-                width: '100%',
-                marginTop: 'clamp(8px, 1vw, 14px)',
-                padding: 'clamp(9px, 1.1vw, 14px) clamp(12px, 1.6vw, 20px)',
-                borderRadius: 10,
-                border: '1px solid rgba(80,180,120,0.30)',
-                background: 'rgba(80,180,120,0.07)',
-                color: 'rgba(140,240,170,0.90)',
-                fontFamily: "'Cinzel', serif",
-                fontSize: 'clamp(11px, 1.1vw, 13px)',
-                letterSpacing: '0.07em',
-                cursor: 'pointer',
-                outline: 'none',
-                transition: 'background 0.18s, border-color 0.18s',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
-              }}
-              onPointerEnter={e => {
-                e.currentTarget.style.background = 'rgba(80,180,120,0.16)';
-                e.currentTarget.style.borderColor = 'rgba(80,180,120,0.55)';
-              }}
-              onPointerLeave={e => {
-                e.currentTarget.style.background = 'rgba(80,180,120,0.07)';
-                e.currentTarget.style.borderColor = 'rgba(80,180,120,0.30)';
-              }}
-            >
-              <span style={{ fontSize: '0.95em' }}>🔄</span>
-              {' '}Quick Revise
-            </button>
           )}
         </div>
 

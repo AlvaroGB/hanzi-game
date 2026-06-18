@@ -155,7 +155,7 @@ export default function CharDiscCard({ card, onResult, onErrorPairRecorded }) {
                     </p>
                   )}
                   {!vocab && (
-                    <p className="text-[10px]" style={{ color: isTarget ? '#86efac' : '#57534e' }}>
+                    <p className="text-xs" style={{ color: isTarget ? '#86efac' : '#a8a29e' }}>
                       {isTarget ? '← correct' : 'different char'}
                     </p>
                   )}

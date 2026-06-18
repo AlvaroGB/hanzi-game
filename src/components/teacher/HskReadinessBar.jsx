@@ -13,7 +13,7 @@ const COLORS = {
  */
 export default function HskReadinessBar({ readiness, compact = false }) {
   if (!readiness || readiness.total === 0) {
-    return <span style={{ fontSize: 11, color: '#5a4a3a' }}>No data</span>;
+    return <span style={{ fontSize: 11, color: '#8a7a60' }}>No data</span>;
   }
 
   const { mastered, fragile, unseen, total } = readiness;
@@ -46,9 +46,9 @@ export default function HskReadinessBar({ readiness, compact = false }) {
         <span>/</span>
         <span style={{ color: COLORS.fragile }}>{fragile}</span>
         <span>/</span>
-        <span style={{ color: '#5a4a3a' }}>{unseen}</span>
+        <span style={{ color: '#8a7a60' }}>{unseen}</span>
         {!compact && (
-          <span style={{ color: '#5a4a3a', marginLeft: 2 }}>
+          <span style={{ color: '#8a7a60', marginLeft: 2 }}>
             ({Math.round(pctM)}% ready)
           </span>
         )}

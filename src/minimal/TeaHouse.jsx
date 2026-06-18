@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { buildVocabContext } from '../utils/teaHouseContext.js';
 import { speak } from './audio.js';
 import { loadGame } from '../utils/saveLoad.js';
+import { authHeaders } from '../firebase';
+import HelpTip from './HelpTip.jsx';
 
 // Tea House — short chat with Yun (云).  Calls the same /api/chat endpoint
 // the main app uses.  Falls back to a friendly "AI not available" message
@@ -45,7 +47,7 @@ export default function TeaHouse({ isDesktop }) {
       const apiMessages = next.map(m => ({ role: m.role, content: m.content }));
       const resp = await fetch('/api/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await authHeaders(),
         body: JSON.stringify({ messages: apiMessages, vocabContext }),
       });
       if (!resp.ok) throw new Error(`API ${resp.status}`);
@@ -92,7 +94,12 @@ export default function TeaHouse({ isDesktop }) {
         flexShrink: 0,
       }}>
         <div>
-          <div className="mn-caption" style={{ fontSize: 13 }}>Tea House</div>
+          <div className="mn-caption" style={{ fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+            Tea House
+            <HelpTip title="Chat with Yun">
+              Yun is an AI tutor who chats with you in Chinese, leaning on the words you've actually studied so the conversation stays just within reach. Real back-and-forth is where vocabulary turns into fluency — and Yun gently introduces a few new words each time. Toggle pinyin and English if you get stuck.
+            </HelpTip>
+          </div>
           <div className="mn-display">Yun · 云</div>
         </div>
         <div style={{ display: 'flex', gap: 6 }}>

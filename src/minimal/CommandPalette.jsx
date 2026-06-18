@@ -32,15 +32,16 @@ export default function CommandPalette({
   }, [open]);
 
   const ACTIONS = useMemo(() => ([
-    { key: 'study',    label: 'Start study session',  hint: 'Smart Mix', kbd: 'S', icon: '◐' },
+    { key: 'study',    label: 'Start study session',  hint: 'Smart Mix', icon: '◐' },
     ...(weakCount > 0
-      ? [{ key: 'weak', label: 'Review weak words', hint: `${weakCount} need work`, kbd: 'W', icon: '!' }]
+      ? [{ key: 'weak', label: 'Review weak words', hint: `${weakCount} need work`, icon: '!' }]
       : []),
-    { key: 'library',  label: 'Open Library',          hint: 'Browse all words', kbd: 'L', icon: '字' },
-    { key: 'tales',    label: 'Open Tales',            hint: 'Short stories', kbd: 'T', icon: '书' },
-    { key: 'teahouse', label: 'Open Tea House',        hint: 'Chat with Yun', kbd: 'C', icon: '茶' },
-    { key: 'stats',    label: 'Open Progress',         hint: 'Heatmap & mastery', kbd: 'P', icon: '◔' },
-    { key: 'settings', label: 'Settings',              hint: 'HSK levels, daily goal', kbd: ',', icon: '⚙' },
+    { key: 'bloom',    label: 'Sentence Bloom',        hint: 'Grow a sentence aloud', icon: '长' },
+    { key: 'library',  label: 'Open Library',          hint: 'Browse all words', icon: '字' },
+    { key: 'tales',    label: 'Open Tales',            hint: 'Short stories', icon: '书' },
+    { key: 'teahouse', label: 'Open Tea House',        hint: 'Chat with Yun', icon: '茶' },
+    { key: 'stats',    label: 'Open Progress',         hint: 'Heatmap & mastery', icon: '◔' },
+    { key: 'settings', label: 'Settings',              hint: 'HSK levels, daily goal', icon: '⚙' },
   ]), [weakCount]);
 
   const results = useMemo(() => {

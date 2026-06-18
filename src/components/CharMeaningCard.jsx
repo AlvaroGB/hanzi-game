@@ -51,8 +51,8 @@ export default function CharMeaningCard({ card, onResult }) {
         </span>
         {!revealed && (
           <span
-            className="text-xs uppercase tracking-widest"
-            style={{ color: 'rgba(245,237,224,0.25)', letterSpacing: '0.2em' }}
+            className="text-[13px] uppercase tracking-widest font-semibold"
+            style={{ color: '#c7b28b', letterSpacing: '0.2em' }}
           >
             tap to reveal
           </span>
@@ -63,7 +63,7 @@ export default function CharMeaningCard({ card, onResult }) {
       {!revealed && _breakdown && (
         <p
           className="text-xs md:text-sm text-center px-4"
-          style={{ color: 'rgba(245,237,224,0.3)', fontStyle: 'italic' }}
+          style={{ color: '#c7b28b', fontStyle: 'italic' }}
         >
           {_breakdown.map(b => b.char).join(' + ')}
         </p>

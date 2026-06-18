@@ -89,7 +89,7 @@ export const isMultiEntry = (entry) =>
   entry != null && typeof entry.recall === 'object' && entry.recall !== null;
 
 // All skill names in the multi-entry
-export const ALL_SKILLS = ['recall', 'reading', 'listening', 'production', 'phonetics'];
+export const ALL_SKILLS = ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing'];
 
 // A word is "struggling" if ANY skill track has easeFactor < 1.5 AND repetitions > 2
 // (i.e. has been seen and failed repeatedly, not just new)
@@ -160,9 +160,11 @@ export const updateSrsSkill = (entry, skill, quality, options = {}) => {
   const params = SKILL_SRS_PARAMS[skill] || {};
   e[skill] = sm2UpdateTuned(e[skill], adjustedQuality, params);
 
-  // 3. Update top-level lastSeen (max across core vocab skills — phonetics intentionally excluded
-  //    so phonetics-only encounters don't count a word as "studied" for the main vocab flow)
-  e.lastSeen = Math.max(e.recall.lastSeen, e.reading.lastSeen, e.listening.lastSeen, e.production.lastSeen);
+  // 3. Update top-level lastSeen (max across core vocab skills + writing — phonetics intentionally
+  //    excluded so phonetics-only encounters don't count a word as "studied" for the main vocab flow.
+  //    Writing IS counted: it's a first-class skill in the minimal UI and a writing-only encounter
+  //    should mark the word as studied, e.g. for the Sentence Bloom seed picker.)
+  e.lastSeen = Math.max(e.recall.lastSeen, e.reading.lastSeen, e.listening.lastSeen, e.production.lastSeen, e.writing.lastSeen);
 
   // 4. Context vs isolation tracking
   if (options.isContext !== undefined) {

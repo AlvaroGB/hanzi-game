@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import stories from '../stories.json';
 import { speak } from './audio.js';
+import HelpTip from './HelpTip.jsx';
 
 // Tales — short Chinese dialogues read sentence-by-sentence.  Two views:
 //   - List of all 15 stories (filter by HSK)
@@ -27,10 +28,21 @@ function saveRead(set) {
   try { localStorage.setItem(READ_KEY, JSON.stringify([...set])); } catch {}
 }
 
-export default function Tales({ isDesktop }) {
+export default function Tales({ isDesktop, highlightIds = [] }) {
   const [hsk, setHsk] = useState('all');
   const [story, setStory] = useState(null);
   const [read, setRead] = useState(loadRead);
+  // Tales flagged "New" by the unlock notification the learner just tapped.
+  // Held in local state so opening one clears its badge in-place — the answer
+  // to "where do I go" stays visible until each new tale has been visited.
+  const [newIds, setNewIds] = useState(() => new Set(highlightIds));
+
+  const openStory = (s) => {
+    if (newIds.has(s.id)) {
+      setNewIds(prev => { const next = new Set(prev); next.delete(s.id); return next; });
+    }
+    setStory(s);
+  };
 
   const toggleRead = (id) => {
     setRead(prev => {
@@ -42,8 +54,12 @@ export default function Tales({ isDesktop }) {
   };
 
   const filtered = useMemo(() => {
-    return stories.filter(s => hsk === 'all' || s.hsk === hsk);
-  }, [hsk]);
+    const list = stories.filter(s => hsk === 'all' || s.hsk === hsk);
+    // Float newly-unlocked tales to the top so they're the first thing seen.
+    return [...list].sort((a, b) => (newIds.has(b.id) ? 1 : 0) - (newIds.has(a.id) ? 1 : 0));
+  }, [hsk, newIds]);
+
+  const newCount = filtered.reduce((n, s) => n + (newIds.has(s.id) ? 1 : 0), 0);
 
   if (story) {
     return (
@@ -62,9 +78,16 @@ export default function Tales({ isDesktop }) {
   return (
     <div className="mn-enter">
       <div style={{ padding: isDesktop ? '4px 0 4px' : '12px 20px 4px' }}>
-        <div className="mn-display">Tales</div>
+        <div className="mn-display" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+          Tales
+          <HelpTip title="Tales" size={17}>
+            Short stories written entirely from HSK 1–3 words, so you read real Chinese — not flashcards — without constantly hitting unknown characters. Reading in context is how words stop being isolated facts and start feeling natural. Tap any sentence to hear it; new tales unlock as you study.
+          </HelpTip>
+        </div>
         <div className="mn-caption" style={{ marginTop: 4 }}>
-          {readCount > 0
+          {newCount > 0
+            ? `${newCount} newly unlocked · marked below`
+            : readCount > 0
             ? `${readCount} of ${stories.length} read`
             : `${stories.length} short stories · read at your level`}
         </div>
@@ -98,18 +121,28 @@ export default function Tales({ isDesktop }) {
           {filtered.map(s => (
             <button
               key={s.id}
-              onClick={() => setStory(s)}
+              onClick={() => openStory(s)}
               className="mn-card"
               style={{
                 textAlign: 'left',
                 padding: 16,
                 display: 'flex', flexDirection: 'column', gap: 6,
                 cursor: 'pointer',
+                ...(newIds.has(s.id) ? {
+                  borderColor: 'var(--mn-tint)',
+                  boxShadow: '0 0 0 1px var(--mn-tint)',
+                } : {}),
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
                 <span className="mn-hanzi" style={{ fontSize: 22, fontWeight: 400 }}>{s.title}</span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                  {newIds.has(s.id) && (
+                    <span className="mn-pill" style={{
+                      fontSize: 11, padding: '0 8px', height: 22,
+                      background: 'var(--mn-tint)', color: '#fff', fontWeight: 600,
+                    }}>New</span>
+                  )}
                   {read.has(s.id) && <ReadCheck />}
                   <span className="mn-pill" style={{ fontSize: 11, padding: '0 8px', height: 22 }}>HSK {s.hsk}</span>
                 </span>

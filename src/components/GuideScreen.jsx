@@ -25,7 +25,7 @@ const C = {
 const SectionTitle = ({ title, color = C.gold }) => (
   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
     <h2 style={{
-      fontFamily: 'Cinzel, serif',
+      fontFamily: 'Cormorant Garamond, serif',
       fontSize: '11px',
       fontWeight: '700',
       letterSpacing: '0.18em',
@@ -108,7 +108,7 @@ const ModePill = ({ icon, label, color }) => (
   }}>
     <span style={{ fontSize: '22px', lineHeight: 1 }}>{icon}</span>
     <span style={{
-      fontFamily: 'Cinzel, serif',
+      fontFamily: 'Cormorant Garamond, serif',
       fontSize: '10px',
       fontWeight: '700',
       letterSpacing: '0.12em',
@@ -148,7 +148,7 @@ export default function GuideScreen({ onClose }) {
       }}>
         <div>
           <h1 style={{
-            fontFamily: 'Cinzel, serif',
+            fontFamily: 'Cormorant Garamond, serif',
             fontSize: '15px',
             fontWeight: '700',
             letterSpacing: '0.12em',
@@ -193,7 +193,7 @@ export default function GuideScreen({ onClose }) {
           <div style={{ textAlign: 'center', marginBottom: '32px' }}>
             <div style={{ fontSize: '36px', marginBottom: '10px' }}>⚔️</div>
             <h2 style={{
-              fontFamily: 'Cinzel, serif',
+              fontFamily: 'Cormorant Garamond, serif',
               fontSize: '20px',
               fontWeight: '700',
               color: C.goldLight,

@@ -78,7 +78,7 @@ export default function WordFamilyCard({ card, onResult }) {
           <span style={{ fontSize: 'clamp(18px, 4vw, 22px)' }}>{familyDef.icon}</span>
           <span
             style={{
-              fontFamily: "'Cinzel', serif",
+              fontFamily: "'Cormorant Garamond', serif",
               color: TL,
               fontSize: 'clamp(13px, 3.5vw, 17px)',
               fontWeight: 700,
@@ -182,7 +182,7 @@ export default function WordFamilyCard({ card, onResult }) {
             background: TL_BG,
             border: `1px solid ${TL_BD}`,
             color: TL,
-            fontFamily: "'Cinzel', serif",
+            fontFamily: "'Cormorant Garamond', serif",
             fontSize: '14px',
             letterSpacing: '0.05em',
           }}
@@ -207,7 +207,7 @@ export default function WordFamilyCard({ card, onResult }) {
                 ? `✓ 正确 · All ${totalInt} intruder${totalInt > 1 ? 's' : ''} found!`
                 : `Found ${foundCount}/${totalInt} intruder${totalInt > 1 ? 's' : ''}${falsePosCount > 0 ? ` · ${falsePosCount} false positive${falsePosCount > 1 ? 's' : ''}` : ''}`}
             </p>
-            <p className="text-stone-600 text-[10px] md:text-xs">
+            <p className="text-stone-400 text-[12px] md:text-xs">
               {familyDef.name}: {familyMembers.map(v => v.hanzi).join(' · ')}
             </p>
           </div>

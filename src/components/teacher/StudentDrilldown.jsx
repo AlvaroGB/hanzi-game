@@ -95,7 +95,7 @@ function SkillRadar({ radarData }) {
             dominantBaseline="central"
             fontSize={9}
             fill={SKILL_COLORS[s]}
-            fontFamily="'Cinzel', serif"
+            fontFamily="'Cormorant Garamond', serif"
           >
             {SKILL_HANZI[s]} {SKILL_LABELS[s]}
           </text>
@@ -112,7 +112,7 @@ function ReceptiveVsProductive({ data }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
       <div>
         <div style={{ fontSize: 11, color: '#9a8a6a', marginBottom: 3 }}>
-          Receptive <span style={{ color: '#5a4a3a' }}>(recall + reading + listening)</span>
+          Receptive <span style={{ color: '#8a7a60' }}>(recall + reading + listening)</span>
         </div>
         <div style={{ height: 12, borderRadius: 6, background: '#1a1208', overflow: 'hidden' }}>
           <div style={{
@@ -123,11 +123,11 @@ function ReceptiveVsProductive({ data }) {
             transition: 'width 0.3s',
           }} />
         </div>
-        <div style={{ fontSize: 10, color: '#7a6a52', marginTop: 2 }}>{Math.round(data.receptive * 100)}%</div>
+        <div style={{ fontSize: 11, color: '#7a6a52', marginTop: 2 }}>{Math.round(data.receptive * 100)}%</div>
       </div>
       <div>
         <div style={{ fontSize: 11, color: '#9a8a6a', marginBottom: 3 }}>
-          Productive <span style={{ color: '#5a4a3a' }}>(speaking + phonetics + writing)</span>
+          Productive <span style={{ color: '#8a7a60' }}>(speaking + phonetics + writing)</span>
         </div>
         <div style={{ height: 12, borderRadius: 6, background: '#1a1208', overflow: 'hidden' }}>
           <div style={{
@@ -138,7 +138,7 @@ function ReceptiveVsProductive({ data }) {
             transition: 'width 0.3s',
           }} />
         </div>
-        <div style={{ fontSize: 10, color: '#7a6a52', marginTop: 2 }}>{Math.round(data.productive * 100)}%</div>
+        <div style={{ fontSize: 11, color: '#7a6a52', marginTop: 2 }}>{Math.round(data.productive * 100)}%</div>
       </div>
     </div>
   );
@@ -146,7 +146,7 @@ function ReceptiveVsProductive({ data }) {
 
 function OverdueWordsTable({ words }) {
   if (words.length === 0) {
-    return <p style={{ fontSize: 12, color: '#5a4a3a' }}>No overdue words — great!</p>;
+    return <p style={{ fontSize: 12, color: '#8a7a60' }}>No overdue words — great!</p>;
   }
   return (
     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
@@ -155,7 +155,7 @@ function OverdueWordsTable({ words }) {
           {['Hanzi', 'Pinyin', 'English', 'Days Overdue'].map(h => (
             <th key={h} style={{
               textAlign: 'left', padding: '4px 8px', color: '#7a6a52',
-              fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.08em',
+              fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.08em',
             }}>{h}</th>
           ))}
         </tr>
@@ -176,7 +176,7 @@ function OverdueWordsTable({ words }) {
 
 function ConfusablePairsList({ pairs }) {
   if (pairs.length === 0) {
-    return <p style={{ fontSize: 12, color: '#5a4a3a' }}>No confusable pairs recorded yet.</p>;
+    return <p style={{ fontSize: 12, color: '#8a7a60' }}>No confusable pairs recorded yet.</p>;
   }
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -188,9 +188,9 @@ function ConfusablePairsList({ pairs }) {
           fontSize: 13, color: '#d4c4a0',
         }}>
           <span style={{ color: '#e8c868' }}>{p.wordA.hanzi}</span>
-          <span style={{ color: '#5a4a3a', margin: '0 6px' }}>↔</span>
+          <span style={{ color: '#8a7a60', margin: '0 6px' }}>↔</span>
           <span style={{ color: '#e8c868' }}>{p.wordB.hanzi}</span>
-          <span style={{ color: '#7a6a52', fontSize: 10, marginLeft: 6 }}>({p.count}×)</span>
+          <span style={{ color: '#7a6a52', fontSize: 11, marginLeft: 6 }}>({p.count}×)</span>
         </div>
       ))}
     </div>
@@ -198,7 +198,7 @@ function ConfusablePairsList({ pairs }) {
 }
 
 function WordChips({ words, color }) {
-  if (words.length === 0) return <p style={{ fontSize: 12, color: '#5a4a3a' }}>Not enough data yet.</p>;
+  if (words.length === 0) return <p style={{ fontSize: 12, color: '#8a7a60' }}>Not enough data yet.</p>;
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
       {words.map(w => (
@@ -210,7 +210,7 @@ function WordChips({ words, color }) {
         }}>
           <span style={{ color, fontSize: 14, marginRight: 4 }}>{w.hanzi}</span>
           <span style={{ color: '#7a6a52' }}>{w.pinyin}</span>
-          <span style={{ color: '#5a4a3a', marginLeft: 4, fontSize: 10 }}>{w.english}</span>
+          <span style={{ color: '#8a7a60', marginLeft: 4, fontSize: 11 }}>{w.english}</span>
         </div>
       ))}
     </div>
@@ -312,7 +312,7 @@ export default function StudentDrilldown({ student, onClose }) {
           border: '1px solid rgba(200,160,80,0.2)',
           borderRadius: 16, padding: '24px 28px',
           maxWidth: 900, width: '100%',
-          color: '#d4c4a0', fontFamily: "'Cinzel', serif",
+          color: '#d4c4a0', fontFamily: "'Cormorant Garamond', serif",
           maxHeight: 'calc(100dvh - 80px)', overflowY: 'auto',
         }}
       >

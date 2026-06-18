@@ -239,7 +239,7 @@ export default function WritingCard({ vocab, onResult, uiLanguage = 'en' }) {
     <div className="flex flex-col items-center w-full px-4 py-6 md:py-8">
 
       {/* Phase label */}
-      <p className="text-xs lg:text-sm font-medium mb-3 tracking-widest uppercase" style={{ color: phase === 'demo' ? 'rgba(167,139,250,0.5)' : 'rgba(240,230,211,0.35)', letterSpacing: '0.12em' }}>
+      <p className="text-xs lg:text-sm font-medium mb-3 tracking-widest uppercase" style={{ color: phase === 'demo' ? 'rgba(180,155,255,0.72)' : 'rgba(240,230,211,0.62)', letterSpacing: '0.12em' }}>
         {phase === 'demo' ? 'Watch the stroke order' : 'Now you try'}
       </p>
 
@@ -252,11 +252,11 @@ export default function WritingCard({ vocab, onResult, uiLanguage = 'en' }) {
       {/* Radical decomposition hint (shown during demo phase before animation starts) */}
       {phase === 'demo' && charRadicals.length > 0 && (
         <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 mb-3 px-3 py-2 rounded-xl" style={{ background: 'rgba(167,139,250,0.06)', border: '1px solid rgba(167,139,250,0.1)' }}>
-          <span className="text-stone-500 text-[10px] tracking-wider">Components:</span>
+          <span className="text-stone-300 text-xs tracking-wider font-semibold">Components:</span>
           {charRadicals.map((rad, i) => (
             <span key={i} className="flex items-center gap-1">
               <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 18, color: '#a78bfa' }}>{rad.form || rad.hz}</span>
-              <span className="text-stone-600 text-[9px]">{rad.meaning}</span>
+              <span className="text-stone-400 text-[11px]">{rad.meaning}</span>
               {i < charRadicals.length - 1 && <span className="text-stone-600 text-xs ml-0.5">·</span>}
             </span>
           ))}
@@ -358,14 +358,14 @@ export default function WritingCard({ vocab, onResult, uiLanguage = 'en' }) {
             </button>
             {charRadicals.length > 0 && radicalHintIndex > 0 && (
               <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg" style={{ background: 'rgba(167,139,250,0.06)', border: '1px solid rgba(167,139,250,0.1)' }}>
-                <span className="text-stone-500 text-[10px]">Hint:</span>
+                <span className="text-stone-300 text-xs font-semibold">Hint:</span>
                 <span style={{ fontFamily: "'Noto Serif SC', serif", fontSize: 20, color: '#a78bfa' }}>
                   {charRadicals[radicalHintIndex - 1]?.form || charRadicals[radicalHintIndex - 1]?.hz}
                 </span>
-                <span className="text-stone-400 text-[10px]">{charRadicals[radicalHintIndex - 1]?.meaning}</span>
+                <span className="text-stone-300 text-xs">{charRadicals[radicalHintIndex - 1]?.meaning}</span>
               </div>
             )}
-            <p className="text-stone-500 text-[10px] tracking-wide">Trace each stroke in order ✍️</p>
+            <p className="text-stone-300 text-xs tracking-wide">Trace each stroke in order ✍️</p>
           </>
         )}
       </div>
