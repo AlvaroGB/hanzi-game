@@ -63,18 +63,25 @@ export default function MinimalApp() {
         try { local = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch {}
         const cloudWords = cloud?.srsMap ? Object.keys(cloud.srsMap).length : 0;
         const localWords = local?.srsMap ? Object.keys(local.srsMap).length : 0;
+        // `>` not `>=`: once we adopt the cloud blob, the next load sees equal
+        // timestamps. With `>=` that stayed "newer" forever and re-fired the
+        // reload on every load (the ref guard resets on a full reload) — an
+        // infinite refresh loop for any signed-in user with cloud data.
         const cloudNewer = cloudWords > 0 && (
           !local ||
-          (cloud.timestamp || 0) >= (local.timestamp || 0) ||
+          (cloud.timestamp || 0) > (local.timestamp || 0) ||
           cloudWords > localWords
         );
-        if (cloudNewer) {
-          localStorage.setItem(SAVE_KEY, JSON.stringify(cloud));
+        // Only swap + reload when the stored blob actually changes, so adopting
+        // a save we already hold can never bounce the page.
+        const cloudStr = JSON.stringify(cloud);
+        if (cloudNewer && cloudStr !== localStorage.getItem(SAVE_KEY)) {
+          localStorage.setItem(SAVE_KEY, cloudStr);
           window.location.reload();
           return;
         }
-        // Cloud empty or local is ahead → push local up (saveGame auto-syncs now
-        // that currentUser is set).
+        // Cloud empty, identical, or local is ahead → push local up (saveGame
+        // auto-syncs now that currentUser is set).
         if (local?.srsMap) saveGame(local.srsMap, local.stats, local.hskLevels);
         refresh();
       } catch {
