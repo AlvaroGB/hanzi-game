@@ -18,7 +18,7 @@ const HSK_PALETTE = {
 };
 
 export default function Stats({ snapshot, isDesktop, onStudy }) {
-  const { studiedCount, streak, heat, overallMastery, skillMastery, srsMap } = snapshot;
+  const { studiedCount, masteredCount = 0, streak, heat, overallMastery, skillMastery, srsMap } = snapshot;
   const daily = {
     current: snapshot.daily?.current ?? 0,
     goal: snapshot.daily?.goal ?? 20,
@@ -59,7 +59,7 @@ export default function Stats({ snapshot, isDesktop, onStudy }) {
       <div className="mn-section" style={isDesktop ? { padding: 0, marginTop: 0 } : undefined}>
         <div className="mn-card-lg" style={{ padding: 20 }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
-            <Big label="Words studied" value={studiedCount} />
+            <Big label="Words studied" value={studiedCount} sub={`${masteredCount} mastered`} />
             <Big label="Day streak" value={streak.count} />
             <Big label="Mastery" value={`${Math.round(overallMastery * 100)}%`} />
             <Big label="Today" value={`${daily.current} / ${daily.goal}`} />
@@ -168,13 +168,14 @@ export default function Stats({ snapshot, isDesktop, onStudy }) {
   );
 }
 
-function Big({ label, value }) {
+function Big({ label, value, sub }) {
   return (
     <div>
       <div className="mn-eyebrow">{label}</div>
       <div className="mn-mono" style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.02em', marginTop: 2 }}>
         {value}
       </div>
+      {sub && <div className="mn-caption" style={{ fontSize: 11, marginTop: 1 }}>{sub}</div>}
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { loadGame, saveGame, clearSave, defaultStats } from '../utils/saveLoad.j
 import { DAILY_WORD_GOAL_DEFAULT } from '../utils/streak.js';
 import { useViewport } from './useViewport.js';
 import { SESSION_LENGTHS, getSessionLength, setSessionLength } from './data.js';
+import { firebaseConfigured } from '../firebase';
 import vocabAll from '../hsk-vocabulary.json';
 
 // Real per-level word counts within the app's HSK 1–3 scope, derived from the
@@ -37,7 +38,7 @@ function writeGoal(n) {
   try { localStorage.setItem(GOAL_KEY, String(n)); } catch {}
 }
 
-export default function Settings({ onClose, onChanged, theme = 'auto', onThemeChange, user, authError, onSignIn, onSignOut }) {
+export default function Settings({ onClose, onChanged, theme = 'auto', onThemeChange, user, authError, onSignIn, onSignOut, signingIn = false, authResolved = true }) {
   const save = loadGame() || { srsMap: {}, stats: defaultStats(), hskLevels: [1] };
   const [hsk, setHsk] = useState(new Set(save.hskLevels || [1]));
   const [goal, setGoal] = useState(readGoal());
@@ -136,9 +137,15 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
         </div>
 
         {/* Account */}
+        {firebaseConfigured && (
+        <>
         <div className="mn-section-head" style={{ padding: '0 4px' }}>Account</div>
         <div className="mn-card" style={{ padding: 16, marginBottom: 24 }}>
-          {user ? (
+          {!authResolved ? (
+            <div className="mn-caption" style={{ textAlign: 'center', padding: '6px 0' }}>
+              Checking sign-in…
+            </div>
+          ) : user ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               {user.photoURL ? (
                 <img src={user.photoURL} alt="" referrerPolicy="no-referrer"
@@ -169,24 +176,36 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
             <>
               <button
                 onClick={onSignIn}
+                disabled={signingIn}
+                aria-busy={signingIn}
                 className="mn-cta"
-                style={{ background: 'var(--mn-surface-2)', color: 'var(--mn-text)', boxShadow: 'none', gap: 10 }}
+                style={{ background: 'var(--mn-surface-2)', color: 'var(--mn-text)', boxShadow: 'none', gap: 10, opacity: signingIn ? 0.6 : 1 }}
               >
-                <GoogleMark />
-                Sign in with Google
+                {signingIn ? <Spinner /> : <GoogleMark />}
+                {signingIn ? 'Signing in…' : 'Sign in with Google'}
               </button>
               <div className="mn-caption" style={{ marginTop: 10, textAlign: 'center' }}>
                 Sync your progress across devices. Optional — everything works
                 signed out, stored on this device.
               </div>
+              <div className="mn-caption" style={{ marginTop: 8, textAlign: 'center' }}>
+                By signing in you agree to our{' '}
+                <a href="/terms.html" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--mn-tint)' }}>Terms</a>
+                {' '}and{' '}
+                <a href="/privacy.html" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--mn-tint)' }}>Privacy Policy</a>.
+              </div>
             </>
           )}
-          {authError && (
-            <div className="mn-caption" style={{ marginTop: 10, color: 'var(--mn-danger)', textAlign: 'center' }}>
-              {authError}
-            </div>
-          )}
+          <div aria-live="polite">
+            {authError && (
+              <div className="mn-caption" style={{ marginTop: 10, color: 'var(--mn-danger)', textAlign: 'center' }}>
+                {authError}
+              </div>
+            )}
+          </div>
         </div>
+        </>
+        )}
 
         <div className="mn-section-head" style={{ padding: '0 4px' }}>HSK levels</div>
         <div className="mn-list" style={{ marginBottom: 24 }}>
@@ -321,6 +340,18 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
           </div>
         </button>
 
+        <div className="mn-section-head" style={{ padding: '24px 4px 0' }}>About</div>
+        <div className="mn-list">
+          <a href="/terms.html" target="_blank" rel="noopener noreferrer" className="mn-row mn-row-tap" style={{ width: '100%', textDecoration: 'none', color: 'inherit' }}>
+            <div style={{ flex: 1, textAlign: 'left', fontSize: 16, fontWeight: 500 }}>Terms of Service</div>
+            <span className="mn-caption" aria-hidden="true">↗</span>
+          </a>
+          <a href="/privacy.html" target="_blank" rel="noopener noreferrer" className="mn-row mn-row-tap" style={{ width: '100%', textDecoration: 'none', color: 'inherit' }}>
+            <div style={{ flex: 1, textAlign: 'left', fontSize: 16, fontWeight: 500 }}>Privacy Policy</div>
+            <span className="mn-caption" aria-hidden="true">↗</span>
+          </a>
+        </div>
+
         <button
           onClick={onClose}
           className="mn-cta"
@@ -341,6 +372,15 @@ function GoogleMark() {
       <path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18Z" />
       <path fill="#FBBC05" d="M3.97 10.72a5.4 5.4 0 0 1 0-3.44V4.95H.96a9 9 0 0 0 0 8.1l3.01-2.33Z" />
       <path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58Z" />
+    </svg>
+  );
+}
+
+function Spinner() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" style={{ animation: 'mn-spin 0.7s linear infinite' }}>
+      <circle cx="9" cy="9" r="7" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2" />
+      <path d="M9 2a7 7 0 0 1 7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
     </svg>
   );
 }

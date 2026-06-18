@@ -6,7 +6,7 @@ import { rateWord } from './data.js';
 import { speak } from './audio.js';
 import { SKILLS } from './data.js';
 import { makeMultiTonePair } from './pinyinTone.js';
-import { weakIds, getSessionLength } from './data.js';
+import { weakIds, getSessionLength, drillSkillPrefs } from './data.js';
 import WritingCard from './WritingCard.jsx';
 import ProductionCard from './ProductionCard.jsx';
 
@@ -72,47 +72,36 @@ function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakOnly = f
   // Light shuffle so we don't always lead with the most overdue
   const shuffled = [...merged].sort(() => Math.random() - 0.5);
 
-  // Assign mode per card with a 30/20/16/14/10/10 split
-  // (recall/reading/listening/phonetics/writing/production).
-  const assign = () => {
-    if (focusSkill) return focusSkill;
-    const r = Math.random();
-    if (r < 0.30) return 'recall';
-    if (r < 0.50) return 'reading';
-    if (r < 0.66) return 'listening';
-    if (r < 0.80) return 'phonetics';
-    if (r < 0.90) return 'writing';
-    return 'production';
-  };
+  // Can this word render as the given drill mode? Reading needs a sample
+  // sentence, phonetics a usable tone pair, writing a hanzi; the rest always
+  // render. (recall/listening/production work for every word.)
+  const canRender = (w, skill, sample) =>
+    skill === 'reading'   ? !!sample :
+    skill === 'phonetics' ? !!makeMultiTonePair(w.pinyin) :
+    skill === 'writing'   ? !!(w.hanzi && w.hanzi.length > 0) :
+    true;
 
-  // For focused drills, also drop words where the focus mode can't render
+  // For focused drills, drop words where the focus mode can't render.
   const filteredForFocus = focusSkill
-    ? shuffled.filter(w => {
-        const sample = sentences[w.id]?.[0] || sentences[w.hanzi]?.[0];
-        if (focusSkill === 'reading' && !sample) return false;
-        if (focusSkill === 'phonetics' && !makeMultiTonePair(w.pinyin)) return false;
-        if (focusSkill === 'writing' && !(w.hanzi && w.hanzi.length > 0)) return false;
-        return true;
-      })
+    ? shuffled.filter(w => canRender(w, focusSkill, sentences[w.id]?.[0] || sentences[w.hanzi]?.[0]))
     : shuffled;
 
+  // Drive the drill from the skill that's actually DUE for each word (see
+  // drillSkillPrefs), not a random split — so reviewing a word advances and
+  // clears the skill that surfaced it. Interleave to avoid repeating a mode
+  // back-to-back when the word offers another due/weak skill, but never demote
+  // a due skill to recall just to break a streak (that was the old bug).
+  const now = Date.now();
+  let prev = null;
   return filteredForFocus.map((w) => {
+    if (focusSkill) return { word: w, mode: focusSkill };
     const sample = sentences[w.id]?.[0] || sentences[w.hanzi]?.[0];
-    let mode = assign();
-    if (!focusSkill) {
-      // In smart-mix, fall back to recall if the picked mode can't render
-      if (mode === 'reading' && !sample) mode = 'recall';
-      if (mode === 'phonetics' && !makeMultiTonePair(w.pinyin)) mode = 'recall';
-      if (mode === 'writing' && !(w.hanzi && w.hanzi.length > 0)) mode = 'recall';
-    }
+    const prefs = drillSkillPrefs(srsMap[w.id], now).filter(s => canRender(w, s, sample));
+    const renderable = prefs.length ? prefs : ['recall'];
+    let mode = renderable[0];
+    if (mode === prev && renderable.length > 1) mode = renderable[1];
+    prev = mode;
     return { word: w, mode };
-  }).map((card, i, arr) => {
-    // In focused mode, never collapse to recall — that would break the drill
-    if (focusSkill) return card;
-    if (i > 0 && arr[i - 1].mode === card.mode && card.mode !== 'recall') {
-      return { ...card, mode: 'recall' };
-    }
-    return card;
   });
 }
 

@@ -17,7 +17,9 @@ const HSK_OPTIONS = [
   { level: 3, label: 'HSK 3', detail: 'Intermediate', note: 'words for fuller sentences' },
 ];
 
-export default function Onboarding({ onDone }) {
+const LAST_STEP = 3; // Welcome · Skills · Levels · Sync
+
+export default function Onboarding({ onDone, user, onSignIn, signingIn = false, authError }) {
   const [step, setStep] = useState(0);
   const [hsk, setHsk] = useState(new Set([1]));
   const { isDesktop } = useViewport();
@@ -30,10 +32,18 @@ export default function Onboarding({ onDone }) {
     setHsk(next);
   };
 
-  const finish = () => {
+  // Persist the chosen levels before the (optional) sign-in step, so that if
+  // signing in triggers a cloud-merge reload mid-onboarding, the selection — and
+  // the "has levels" signal that suppresses re-onboarding — already survives.
+  const commitLevels = () => {
     const save = loadGame() || { srsMap: {}, stats: defaultStats(), hskLevels: null };
     saveGame(save.srsMap, save.stats, Array.from(hsk).sort());
-    onDone?.();
+  };
+
+  const advance = () => {
+    if (step === 2) commitLevels();
+    if (step < LAST_STEP) setStep(step + 1);
+    else { commitLevels(); onDone?.(); }
   };
 
   return (
@@ -51,8 +61,13 @@ export default function Onboarding({ onDone }) {
         minHeight: 'min(620px, 92vh)',
       } : { display: 'contents' }}>
       {/* Step dots */}
-      <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginBottom: 32 }}>
-        {[0, 1, 2].map(i => (
+      <div
+        style={{ display: 'flex', justifyContent: 'center', gap: 8, marginBottom: 32 }}
+        role="progressbar"
+        aria-valuemin={1} aria-valuemax={LAST_STEP + 1} aria-valuenow={step + 1}
+        aria-label={`Step ${step + 1} of ${LAST_STEP + 1}`}
+      >
+        {[0, 1, 2, 3].map(i => (
           <div key={i} style={{
             width: i === step ? 24 : 8, height: 8, borderRadius: 999,
             background: i === step ? 'var(--mn-tint)' : 'color-mix(in oklab, var(--mn-text) 14%, transparent)',
@@ -65,15 +80,20 @@ export default function Onboarding({ onDone }) {
         {step === 0 && <WelcomeStep />}
         {step === 1 && <SkillsStep />}
         {step === 2 && <LevelsStep hsk={hsk} toggle={toggle} />}
+        {step === 3 && <SyncStep user={user} onSignIn={onSignIn} signingIn={signingIn} authError={authError} />}
       </div>
 
       {/* Footer */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <button
           className="mn-cta"
-          onClick={() => (step < 2 ? setStep(step + 1) : finish())}
+          onClick={advance}
         >
-          {step < 2 ? 'Continue' : `Start with ${hsk.size} level${hsk.size === 1 ? '' : 's'}`}
+          {step === 2
+            ? `Start with ${hsk.size} level${hsk.size === 1 ? '' : 's'}`
+            : step === LAST_STEP
+              ? (user ? 'Start learning' : 'Skip for now')
+              : 'Continue'}
         </button>
         {step > 0 && (
           <button
@@ -94,7 +114,8 @@ function WelcomeStep() {
   return (
     <div className="mn-enter" style={{ textAlign: 'center' }}>
       <div className="mn-hanzi" style={{ fontSize: 96, lineHeight: 1, marginBottom: 24, fontWeight: 300 }}>字</div>
-      <div className="mn-display" style={{ marginBottom: 12 }}>Welcome</div>
+      <div className="mn-display" style={{ marginBottom: 4 }}>Hanzi Samurai</div>
+      <div className="mn-callout" style={{ color: 'var(--mn-text-3)', marginBottom: 14 }}>汉字侠</div>
       <div className="mn-body" style={{ color: 'var(--mn-text-2)', maxWidth: 320, margin: '0 auto', lineHeight: 1.5 }}>
         A calm, focused way to learn Chinese characters — built around how memory actually works.
       </div>
@@ -130,6 +151,66 @@ function SkillsStep() {
   );
 }
 
+function SyncStep({ user, onSignIn, signingIn, authError }) {
+  return (
+    <div className="mn-enter" style={{ textAlign: 'center' }}>
+      <div className="mn-hanzi" style={{
+        width: 64, height: 64, borderRadius: 18, margin: '0 auto 20px',
+        background: 'color-mix(in oklab, var(--mn-tint) 14%, transparent)',
+        color: 'var(--mn-tint)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+        fontSize: 30, fontWeight: 400,
+      }}>云</div>
+      <div className="mn-display" style={{ marginBottom: 8 }}>Save your progress</div>
+      <div className="mn-body" style={{ color: 'var(--mn-text-2)', maxWidth: 320, margin: '0 auto 24px', lineHeight: 1.5 }}>
+        Sign in to sync across devices and never lose your streak. Optional — you
+        can keep learning on this device and sign in later from Settings.
+      </div>
+
+      {user ? (
+        <div className="mn-card" style={{ padding: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          <span style={{ color: 'var(--mn-success)' }}>✓</span>
+          <span style={{ fontWeight: 500 }}>Signed in as {user.displayName || user.email}</span>
+        </div>
+      ) : (
+        <>
+          <button
+            onClick={onSignIn}
+            disabled={signingIn}
+            aria-busy={signingIn}
+            className="mn-cta"
+            style={{ background: 'var(--mn-surface-2)', color: 'var(--mn-text)', boxShadow: 'none', gap: 10, opacity: signingIn ? 0.6 : 1 }}
+          >
+            <GoogleMark />
+            {signingIn ? 'Signing in…' : 'Sign in with Google'}
+          </button>
+          <div className="mn-caption" style={{ marginTop: 12 }}>
+            By signing in you agree to our{' '}
+            <a href="/terms.html" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--mn-tint)' }}>Terms</a>
+            {' '}and{' '}
+            <a href="/privacy.html" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--mn-tint)' }}>Privacy Policy</a>.
+          </div>
+          <div aria-live="polite">
+            {authError && (
+              <div className="mn-caption" style={{ marginTop: 10, color: 'var(--mn-danger)' }}>{authError}</div>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function GoogleMark() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+      <path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62Z" />
+      <path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18Z" />
+      <path fill="#FBBC05" d="M3.97 10.72a5.4 5.4 0 0 1 0-3.44V4.95H.96a9 9 0 0 0 0 8.1l3.01-2.33Z" />
+      <path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58Z" />
+    </svg>
+  );
+}
+
 function LevelsStep({ hsk, toggle }) {
   return (
     <div className="mn-enter">
@@ -144,6 +225,7 @@ function LevelsStep({ hsk, toggle }) {
             <button
               key={opt.level}
               onClick={() => toggle(opt.level)}
+              aria-pressed={on}
               className="mn-card"
               style={{
                 padding: 16,

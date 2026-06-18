@@ -10,9 +10,19 @@ import Onboarding from './Onboarding.jsx';
 import CommandPalette from './CommandPalette.jsx';
 import Tales from './Tales.jsx';
 import TeaHouse from './TeaHouse.jsx';
+import SentenceBloom from './SentenceBloom.jsx';
 import { loadGame, saveGame, SAVE_KEY } from '../utils/saveLoad.js';
+import {
+  seedUnlockedBaseline, collectNewlyUnlocked,
+  getUnseenUnlocked, markTalesSeen, talesCardIds, dismissTalesCard, storiesByIds,
+} from '../utils/tales.js';
 import { useViewport } from './useViewport.js';
-import { onAuthChange, signInWithGoogle, signOutUser, loadFromCloud } from '../firebase';
+import { onAuthChange, signInWithGoogle, signOutUser, loadFromCloud, firebaseConfigured, friendlyAuthError } from '../firebase';
+
+// Explicit "this user has finished onboarding" flag. We gate on this rather than
+// purely on hskLevels so that a cloud-merge or migration yielding empty levels
+// can never silently throw a returning user back into the intro.
+const ONBOARDED_KEY = 'hanzi_onboarded';
 
 const TABS = [
   { key: 'home',     label: 'Today',     icon: '◐', glyph: '日' },
@@ -23,9 +33,15 @@ const TABS = [
 ];
 
 export default function MinimalApp() {
-  const [tab, setTab] = useState('home');
+  const [tab, setTabRaw] = useState('home');
   const [snapshot, setSnapshot] = useState(() => loadSnapshot());
+  // Tales unlocks: `unseenTales` (ids) drives the nav badge; `talesCard` (ids)
+  // drives the Today celebration card. Seeded from localStorage so both survive
+  // a reload. See utils/tales.js for the once-only / unseen / dismissed model.
+  const [unseenTales, setUnseenTales] = useState(() => getUnseenUnlocked());
+  const [talesCard, setTalesCard] = useState(() => talesCardIds());
   const [studying, setStudying] = useState(false);
+  const [blooming, setBlooming] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [pendingWord, setPendingWord] = useState(null);
@@ -37,13 +53,17 @@ export default function MinimalApp() {
   });
   const [user, setUser] = useState(null);
   const [authError, setAuthError] = useState(null);
+  const [signingIn, setSigningIn] = useState(false);
+  // Until the first onAuthChange fires we don't know if the user is signed in.
+  // Settings reads this to avoid flashing "signed out" for a returning user.
+  const [authResolved, setAuthResolved] = useState(!firebaseConfigured);
   const { isDesktop } = useViewport();
 
   // Track Google auth state. Lives here (not in Settings) so the cloud merge
   // survives the popup-blocked redirect path, which reloads the page with
   // Settings closed.
   useEffect(() => {
-    const unsub = onAuthChange(setUser);
+    const unsub = onAuthChange((u) => { setUser(u); setAuthResolved(true); });
     return unsub;
   }, []);
 
@@ -92,31 +112,72 @@ export default function MinimalApp() {
 
   const handleSignIn = async () => {
     setAuthError(null);
+    setSigningIn(true);
     try {
       await signInWithGoogle();
       // Popup path resolves here → onAuthChange fires → merge effect runs.
       // Redirect path navigates away and resumes after reload.
     } catch (e) {
-      setAuthError(
-        /not configured/i.test(e?.message || '')
-          ? 'Cloud sync isn’t set up in this build.'
-          : (e?.message || 'Sign-in failed')
-      );
+      const msg = friendlyAuthError(e); // null = benign (user closed popup)
+      if (msg) setAuthError(msg);
+    } finally {
+      setSigningIn(false);
     }
   };
 
   const handleSignOut = () => { signOutUser(); setAuthError(null); };
   const [needsOnboarding, setNeedsOnboarding] = useState(() => {
+    let onboarded = false;
+    try { onboarded = localStorage.getItem(ONBOARDED_KEY) === '1'; } catch {}
     const save = loadGame();
-    return !save || !Array.isArray(save.hskLevels) || save.hskLevels.length === 0;
+    // Treat an explicit flag OR pre-existing progress (returning user whose
+    // levels got dropped) as already-onboarded; only a truly fresh slate
+    // triggers the intro.
+    const hasProgress = !!(save && save.srsMap && Object.keys(save.srsMap).length > 0);
+    const hasLevels = !!(save && Array.isArray(save.hskLevels) && save.hskLevels.length > 0);
+    return !onboarded && !hasProgress && !hasLevels;
   });
-  const refresh = () => setSnapshot(loadSnapshot());
+  // Reload the snapshot and, in the same pass, detect any tales that just
+  // crossed the unlock threshold (study sessions feed this). collectNewlyUnlocked
+  // is idempotent — it only ever returns a given story once — so calling it on
+  // every refresh is safe and keeps the badge/card current.
+  const refresh = () => {
+    const snap = loadSnapshot();
+    setSnapshot(snap);
+    const fresh = collectNewlyUnlocked(snap.srsMap);
+    if (fresh.length) {
+      setUnseenTales(getUnseenUnlocked());
+      setTalesCard(talesCardIds());
+    }
+  };
+
+  // Seed the announced baseline once on mount so returning users aren't shown a
+  // flood of cards for tales that were already unlocked before this shipped.
+  useEffect(() => {
+    seedUnlockedBaseline(loadSnapshot().srsMap);
+  }, []);
 
   useEffect(() => {
-    const refresh = () => setSnapshot(loadSnapshot());
-    window.addEventListener('storage', refresh);
-    return () => window.removeEventListener('storage', refresh);
+    const onStorage = () => setSnapshot(loadSnapshot());
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
   }, []);
+
+  // Tab navigation. Opening Tales acknowledges every pending unlock — clears the
+  // nav badge and the Today card together.
+  const setTab = (t) => {
+    if (t === 'tales') {
+      markTalesSeen();
+      setUnseenTales([]);
+      setTalesCard([]);
+    }
+    setTabRaw(t);
+  };
+
+  const dismissTalesCardNow = () => {
+    dismissTalesCard();
+    setTalesCard([]);
+  };
 
   useEffect(() => {
     document.documentElement.classList.remove('dark');
@@ -143,12 +204,15 @@ export default function MinimalApp() {
     setStudying(true);
   };
   const exitStudy = () => { setStudying(false); setFocusSkill(null); setWeakOnly(false); setStudyWordId(null); refresh(); };
+  const goBloom = () => setBlooming(true);
+  const exitBloom = () => { setBlooming(false); refresh(); };
   const openLibrary = () => setTab('library');
   const openSettings = () => setSettingsOpen(true);
 
   const handlePaletteAction = (key) => {
     if (key === 'study') goStudy();
     else if (key === 'weak') goStudy(null, { weakOnly: true });
+    else if (key === 'bloom') goBloom();
     else if (key === 'library') setTab('library');
     else if (key === 'tales') setTab('tales');
     else if (key === 'teahouse') setTab('teahouse');
@@ -163,9 +227,14 @@ export default function MinimalApp() {
   let body;
   if (studying) {
     body = <Study snapshot={snapshot} onExit={exitStudy} isDesktop={isDesktop} focusSkill={focusSkill} weakOnly={weakOnly} wordId={studyWordId} />;
+  } else if (blooming) {
+    body = <SentenceBloom snapshot={snapshot} onExit={exitBloom} isDesktop={isDesktop} />;
   } else if (tab === 'home') {
-    body = <Home snapshot={snapshot} onStudy={goStudy} onOpenLibrary={openLibrary}
-                 onOpenSettings={isDesktop ? null : openSettings} isDesktop={isDesktop} />;
+    body = <Home snapshot={snapshot} onStudy={goStudy} onOpenLibrary={openLibrary} onBloom={goBloom}
+                 onOpenSettings={isDesktop ? null : openSettings} isDesktop={isDesktop}
+                 unlockedTales={storiesByIds(talesCard)}
+                 onOpenTales={() => setTab('tales')}
+                 onDismissUnlock={dismissTalesCardNow} />;
   } else if (tab === 'library') {
     body = <Library
       snapshot={snapshot}
@@ -187,7 +256,17 @@ export default function MinimalApp() {
     return (
       <div className="mn-root" data-theme={theme === 'auto' ? undefined : theme}>
         <div className={`mn-app ${isDesktop ? 'is-desktop' : ''}`}>
-          <Onboarding onDone={() => { setNeedsOnboarding(false); refresh(); }} />
+          <Onboarding
+            onDone={() => {
+              try { localStorage.setItem(ONBOARDED_KEY, '1'); } catch {}
+              setNeedsOnboarding(false);
+              refresh();
+            }}
+            user={user}
+            onSignIn={handleSignIn}
+            signingIn={signingIn}
+            authError={authError}
+          />
         </div>
       </div>
     );
@@ -239,7 +318,10 @@ export default function MinimalApp() {
                 className={`mn-sidebar-item ${tab === t.key ? 'is-active' : ''}`}
                 onClick={() => setTab(t.key)}
               >
-                <span className="mn-sidebar-item-icon" aria-hidden="true">{t.glyph}</span>
+                <span className="mn-sidebar-item-icon" aria-hidden="true" style={{ position: 'relative' }}>
+                  {t.glyph}
+                  {t.key === 'tales' && <TabBadge count={unseenTales.length} />}
+                </span>
                 <span>{t.label}</span>
               </button>
             ))}
@@ -273,6 +355,8 @@ export default function MinimalApp() {
             authError={authError}
             onSignIn={handleSignIn}
             onSignOut={handleSignOut}
+            signingIn={signingIn}
+            authResolved={authResolved}
           />
         )}
 
@@ -297,7 +381,10 @@ export default function MinimalApp() {
                 className={`mn-tab ${tab === t.key ? 'is-active' : ''}`}
                 onClick={() => setTab(t.key)}
               >
-                <span className="mn-tab-icon" aria-hidden="true">{t.icon}</span>
+                <span className="mn-tab-icon" aria-hidden="true" style={{ position: 'relative' }}>
+                  {t.icon}
+                  {t.key === 'tales' && <TabBadge count={unseenTales.length} />}
+                </span>
                 <span>{t.label}</span>
               </button>
             ))}
@@ -305,5 +392,29 @@ export default function MinimalApp() {
         )}
       </div>
     </div>
+  );
+}
+
+// Quiet unseen-unlock marker on a nav tab. A plain dot for one, a tiny numeric
+// pill for several. The ring (box-shadow in the tab's surface colour) keeps it
+// legible against the glyph behind it.
+function TabBadge({ count }) {
+  if (!count) return null;
+  const many = count > 1;
+  return (
+    <span
+      aria-label={`${count} new`}
+      style={{
+        position: 'absolute', top: -3, right: -7,
+        minWidth: many ? 15 : 8, height: many ? 15 : 8,
+        padding: many ? '0 3px' : 0, boxSizing: 'border-box',
+        borderRadius: 999, background: 'var(--mn-tint)', color: '#fff',
+        fontSize: 9, fontWeight: 700, lineHeight: 1,
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        boxShadow: '0 0 0 2px var(--mn-surface)',
+      }}
+    >
+      {many ? count : ''}
+    </span>
   );
 }

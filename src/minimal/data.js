@@ -84,6 +84,25 @@ export function computeSkillMastery(srsMap) {
   return out;
 }
 
+// A word counts as "mastered" when it's been studied on recall and its mean
+// strength across the skills it's been practised on is high (≥ 0.8 of the
+// mature threshold). Word-level — distinct from the per-skill mastery used on
+// the Progress radar — so it can headline a single "words mastered" figure.
+export function masteredWordCount(srsMap) {
+  if (!srsMap) return 0;
+  let n = 0;
+  for (const card of Object.values(srsMap)) {
+    if (!card || typeof card !== 'object') continue;
+    let sum = 0, den = 0;
+    for (const s of SKILLS) {
+      const reps = card[s.key]?.repetitions || 0;
+      if (reps > 0) { sum += Math.min(1, reps / MASTERY_TARGET); den += 1; }
+    }
+    if (den > 0 && (card.recall?.repetitions || 0) > 0 && sum / den >= 0.8) n += 1;
+  }
+  return n;
+}
+
 export function loadSnapshot() {
   const save = loadGame();
   const srsMap = save?.srsMap || {};
@@ -115,6 +134,7 @@ export function loadSnapshot() {
     }
   }
   const skillMastery = computeSkillMastery(srsMap);
+  const masteredCount = masteredWordCount(srsMap);
 
   // Aggregate mastery — average of per-skill mastery fractions (only counting skills with any studied)
   let masterySum = 0, masteryDen = 0;
@@ -135,6 +155,7 @@ export function loadSnapshot() {
     daily,        // { current, goal, percentage, remaining }
     heat,         // array<{ date, count, level }>
     studiedCount,
+    masteredCount,
     skillMastery,
     overallMastery,
   };
@@ -152,6 +173,50 @@ export function dueCount(srsMap, now = Date.now()) {
     }
   }
   return n;
+}
+
+// Lower rank = more demanding skill, used only to break exact ties. Active
+// output (production/writing) and recall earn priority over the more passive
+// reading/listening/phonetics when overdue-ness and weakness are equal.
+const DRILL_DEMAND_RANK = { production: 0, writing: 1, recall: 2, listening: 3, phonetics: 4, reading: 5 };
+
+// Ordered drill preference for one word's SRS card. This is the pedagogical
+// core of Smart Mix: a word that's due on a given skill should be drilled —
+// and graded — on THAT skill, so the review debt that surfaced it actually
+// clears (random mode assignment never cleared it). Order is:
+//   1. skills actually DUE (nextReview <= now): most-overdue, then weakest
+//      (lowest ease), then most-demanding;
+//   2. other studied skills by weakness (shortest interval first) — so filler
+//      cards still target a real gap instead of defaulting to recall;
+//   3. recall last, as the always-available fallback (and the gentle default
+//      for brand-new, unstudied words with no tracks yet).
+// Renderability (needs a sentence / tone pair / hanzi) is layered on by the
+// caller. Pure + deterministic for a given `now`, so it's unit-testable.
+export function drillSkillPrefs(card, now = Date.now()) {
+  const due = [], rest = [];
+  if (card && typeof card === 'object') {
+    for (const s of SKILLS) {
+      const sk = card[s.key];
+      if (!sk || (sk.repetitions || 0) === 0) continue;
+      const ease = sk.easeFactor || 2.5;
+      if (sk.nextReview && sk.nextReview <= now) {
+        due.push({ skill: s.key, overdue: now - sk.nextReview, ease });
+      } else {
+        rest.push({ skill: s.key, interval: sk.interval || 0, ease });
+      }
+    }
+  }
+  due.sort((a, b) =>
+    (b.overdue - a.overdue) ||                               // most overdue first
+    (a.ease - b.ease) ||                                     // then weakest
+    (DRILL_DEMAND_RANK[a.skill] - DRILL_DEMAND_RANK[b.skill]));
+  rest.sort((a, b) =>
+    (a.interval - b.interval) ||                             // weakest (shortest interval) first
+    (a.ease - b.ease) ||
+    (DRILL_DEMAND_RANK[a.skill] - DRILL_DEMAND_RANK[b.skill]));
+  const ordered = [...due.map(d => d.skill), ...rest.map(r => r.skill), 'recall'];
+  const seen = new Set();
+  return ordered.filter(s => (seen.has(s) ? false : seen.add(s)));
 }
 
 // Struggling words — any skill track failed repeatedly (live app's isStruggling).

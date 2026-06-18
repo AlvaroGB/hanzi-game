@@ -334,10 +334,27 @@
 /* Mic pulse (Production card) */
 @keyframes mn-pulse { 0% { transform: scale(1); opacity: 0.6; } 100% { transform: scale(1.4); opacity: 0; } }
 
+/* Sign-in button spinner */
+@keyframes mn-spin { to { transform: rotate(360deg); } }
+
 /* Typing dots (Tea House) */
 @keyframes mn-typing {
   0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
   30% { transform: translateY(-3px); opacity: 1; }
+}
+
+/* Sentence Bloom — the newly-grown span fades up out of a blur with a tint
+ * highlight that settles to transparent, so the eye lands on what just grew. */
+@keyframes mn-bloom-in {
+  0%   { opacity: 0; filter: blur(5px); background: color-mix(in oklab, var(--mn-tint) 26%, transparent); border-radius: 5px; }
+  55%  { opacity: 1; filter: blur(0);   background: color-mix(in oklab, var(--mn-tint) 20%, transparent); border-radius: 5px; }
+  100% { opacity: 1; filter: blur(0);   background: transparent; }
+}
+.mn-bloom-new {
+  animation: mn-bloom-in 760ms cubic-bezier(.2,.7,.2,1) both;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  padding: 0 1px;
 }
 
 /* Reduced motion: honour the OS "reduce motion" setting (vestibular safety).

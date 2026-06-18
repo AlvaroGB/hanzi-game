@@ -45,7 +45,8 @@ function ProgressRing({ value, size = 132, stroke = 10, label, sub }) {
   );
 }
 
-export default function Home({ snapshot, onStudy, onOpenLibrary, onOpenSettings, isDesktop }) {
+export default function Home({ snapshot, onStudy, onOpenLibrary, onOpenSettings, isDesktop,
+                               unlockedTales = [], onOpenTales, onDismissUnlock }) {
   const { streak, studiedCount, overallMastery, srsMap } = snapshot;
   const daily = {
     current: snapshot.daily?.current ?? 0,
@@ -117,11 +118,66 @@ export default function Home({ snapshot, onStudy, onOpenLibrary, onOpenSettings,
               </div>
             </div>
           </div>
-          <button className="mn-cta" onClick={onStudy} style={{ marginTop: 18 }}>
+          <button className="mn-cta" onClick={() => onStudy()} style={{ marginTop: 18 }}>
             {due > 0 ? `Review ${due} due` : daily.remaining > 0 ? 'Continue studying' : 'Free practice'}
           </button>
         </div>
       </div>
+
+      {/* Newly-unlocked tales — celebratory, momentary. The Tales nav badge is
+          the durable trail; this card is dismissible and doesn't reappear once
+          dismissed or once Tales is opened. */}
+      {unlockedTales.length > 0 && (
+        <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? 16 : undefined }}>
+          <div
+            className="mn-card-lg"
+            style={{
+              padding: 18,
+              background: 'color-mix(in oklab, var(--mn-tint) 10%, var(--mn-surface))',
+              border: '0.5px solid color-mix(in oklab, var(--mn-tint) 30%, transparent)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14 }}>
+              <div className="mn-hanzi" style={{
+                width: 46, height: 46, borderRadius: 12, flexShrink: 0,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                background: 'color-mix(in oklab, var(--mn-tint) 18%, transparent)',
+                color: 'var(--mn-tint)', fontSize: 24, fontWeight: 400,
+              }}>书</div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div className="mn-eyebrow" style={{ color: 'var(--mn-tint)' }}>
+                  {unlockedTales.length > 1 ? `${unlockedTales.length} new tales unlocked` : 'New tale unlocked'}
+                </div>
+                {unlockedTales.length === 1 ? (
+                  <>
+                    <div className="mn-title-3 mn-hanzi" style={{ marginTop: 2, fontWeight: 400 }}>
+                      {unlockedTales[0].title}
+                    </div>
+                    <div className="mn-caption" style={{ marginTop: 1 }}>{unlockedTales[0].titleEn}</div>
+                  </>
+                ) : (
+                  <div className="mn-caption" style={{ marginTop: 2 }}>
+                    You can now read {unlockedTales.slice(0, 3).map(s => s.title).join('、')}
+                    {unlockedTales.length > 3 ? '…' : ''}
+                  </div>
+                )}
+              </div>
+              <button
+                onClick={onDismissUnlock}
+                aria-label="Dismiss"
+                style={{
+                  width: 26, height: 26, borderRadius: 999, flexShrink: 0,
+                  color: 'var(--mn-text-3)', fontSize: 15, lineHeight: 1,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                }}
+              >✕</button>
+            </div>
+            <button className="mn-cta" onClick={onOpenTales} style={{ marginTop: 16 }}>
+              {unlockedTales.length === 1 ? 'Read it' : 'Browse tales'}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Word of the day — featured in the left rail beside the hero on desktop;
           stacks under the hero on mobile (same order as before the rebalance). */}
