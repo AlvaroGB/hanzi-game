@@ -1,7 +1,9 @@
-import { applyGuards } from './_guard.js';
-
 // Tea House (Yun) runs on DeepSeek's OpenAI-compatible chat API — cheaper than
 // other providers and fine for short conversational turns. Auth: DEEPSEEK_API_KEY.
+//
+// This module holds the pure generation logic only. The HTTP entrypoint and
+// abuse guard live in the consolidated dispatcher api/ai.js (Vercel Hobby caps
+// a deployment at 12 Serverless Functions, so chat/expand/tts share one).
 const DEEPSEEK_URL = 'https://api.deepseek.com/chat/completions';
 const DEEPSEEK_MODEL = 'deepseek-chat';
 
@@ -222,41 +224,4 @@ export async function generateYunReply({ messages, vocabContext, gameMode }) {
   }
 
   return parsed;
-}
-
-export default async function handler(req, res) {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' });
-  }
-
-  // Abuse guard — origin allow-list, rate limit, optional Firebase auth.
-  const guard = await applyGuards(req, res, { limit: 20 });
-  if (!guard.ok) return;
-
-  if (!process.env.DEEPSEEK_API_KEY) {
-    return res.status(500).json({ error: 'DEEPSEEK_API_KEY not configured' });
-  }
-
-  try {
-    const { messages, vocabContext, gameMode } = req.body;
-
-    if (!messages || !vocabContext) {
-      return res.status(400).json({ error: 'Missing messages or vocabContext' });
-    }
-
-    // Rate limit: max 30 messages per request payload
-    if (messages.length > 60) {
-      return res.status(400).json({ error: 'Conversation too long. Please start a new chat.' });
-    }
-
-    const parsed = await generateYunReply({ messages, vocabContext, gameMode });
-    return res.status(200).json(parsed);
-  } catch (err) {
-    console.error('Chat API error:', err?.status, err?.message || err);
-    const status = err?.status || 500;
-    const msg = (err?.status === 401 || err?.status === 402) ? 'DeepSeek auth/billing error — check DEEPSEEK_API_KEY and that the account has credit'
-      : err?.status === 429 ? 'Rate limited — try again in a moment'
-      : err?.message || 'Failed to generate response';
-    return res.status(status >= 400 && status < 600 ? status : 500).json({ error: msg });
-  }
 }

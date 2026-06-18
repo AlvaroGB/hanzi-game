@@ -6,6 +6,11 @@
     }
   ],
   "rewrites": [
+    { "source": "/api/chat", "destination": "/api/ai?op=chat" },
+    { "source": "/api/expand", "destination": "/api/ai?op=expand" },
+    { "source": "/api/tts", "destination": "/api/ai?op=tts" },
+    { "source": "/api/marketing/confirm", "destination": "/api/marketing" },
+    { "source": "/api/marketing/preferences", "destination": "/api/marketing" },
     { "source": "/api/:path*", "destination": "/api/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]

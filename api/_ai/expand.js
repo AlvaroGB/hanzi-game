@@ -12,7 +12,10 @@
 // Runs on DeepSeek's OpenAI-compatible chat API (same key as the Tea House:
 // DEEPSEEK_API_KEY). Output is strict JSON so the UI can highlight exactly the
 // newly-added span and animate it in.
-import { applyGuards } from './_guard.js';
+//
+// Pure generation logic only — the HTTP entrypoint + abuse guard live in the
+// consolidated dispatcher api/ai.js (Vercel Hobby caps a deployment at 12
+// Serverless Functions, so chat/expand/tts share one).
 
 const DEEPSEEK_URL = 'https://api.deepseek.com/chat/completions';
 const DEEPSEEK_MODEL = 'deepseek-chat';
@@ -276,41 +279,4 @@ export async function generateExpansion({ seed, sentence, step = 0, maxSteps = 6
     added,
     newWords: Array.isArray(parsed.newWords) ? parsed.newWords.slice(0, 2) : [],
   };
-}
-
-export default async function handler(req, res) {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' });
-  }
-
-  // Abuse guard — origin allow-list, rate limit, optional Firebase auth.
-  const guard = await applyGuards(req, res, { limit: 20 });
-  if (!guard.ok) return;
-
-  if (!process.env.DEEPSEEK_API_KEY) {
-    return res.status(500).json({ error: 'DEEPSEEK_API_KEY not configured' });
-  }
-
-  try {
-    const { seed, sentence, step, maxSteps, vocabContext, mode } = req.body || {};
-    if (!vocabContext) {
-      return res.status(400).json({ error: 'Missing vocabContext' });
-    }
-    // One-shot arc: generate every step at once so the client can reveal each
-    // level instantly with no per-tap wait.
-    if (mode === 'sequence') {
-      const steps = await generateSequence({ seed, maxSteps, vocabContext });
-      return res.status(200).json({ steps });
-    }
-    const parsed = await generateExpansion({ seed, sentence, step, maxSteps, vocabContext });
-    return res.status(200).json(parsed);
-  } catch (err) {
-    console.error('Expand API error:', err?.status, err?.message || err);
-    const status = err?.status || 500;
-    const msg = (err?.status === 401 || err?.status === 402)
-      ? 'DeepSeek auth/billing error — check DEEPSEEK_API_KEY and that the account has credit'
-      : err?.status === 429 ? 'Rate limited — try again in a moment'
-      : err?.message || 'Failed to expand the sentence';
-    return res.status(status >= 400 && status < 600 ? status : 500).json({ error: msg });
-  }
 }
