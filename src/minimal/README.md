@@ -16,16 +16,17 @@ is shared either direction. It does not migrate or wipe anything.
 
 | Tab | What |
 | --- | --- |
-| **Today** | Daily progress ring, due-cards count, streak, six-skill mastery list, **Word of the day**, Practice menu (Smart Mix + Listening / Reading / Phonetics drills + Library), Overall-mastery footer. |
-| **Library** | Searchable list of every HSK 1–3 word (2,482 entries). HSK-level filter pills, mastery dot per row. On desktop this is a true **master/detail** split-pane with the selected word's full detail pinned on the right; on mobile, taps open an iOS bottom sheet. Detail shows per-skill SRS state with "next due" ETA. |
-| **Tales** | 15 short Chinese dialogues. HSK filter, responsive grid of story cards. Reader has speaker labels per line, tappable hanzi (audio), pinyin toggle, tap-to-reveal English, and an optional "new words" footer. |
+| **Today** | Daily progress ring, due-cards count, streak, six-skill mastery list, **Word of the day**, Practice menu (Smart Mix · **Weak words** when any are struggling · Listening / Reading / Phonetics drills · Library), Overall-mastery footer. |
+| **Library** | Searchable list of every HSK 1–3 word (2,482 entries). HSK-level filter pills **plus a status filter (Any / Studied / Weak)**, mastery dot per row. On desktop this is a true **master/detail** split-pane (arrow-key navigable) with the selected word's detail pinned on the right; on mobile, taps open an iOS bottom sheet. Detail shows per-skill SRS state with "next due" ETA and a **"Study this word"** CTA that launches a focused mini-drill. |
+| **Tales** | 15 short Chinese dialogues. HSK filter, responsive grid of story cards. Reader has speaker labels per line, tappable hanzi (audio), pinyin toggle, tap-to-reveal English, and an optional "new words" footer. **Read-progress** is tracked locally — a Mark-as-read toggle, a green check on finished cards, and an "N of 15 read" header. |
 | **Tea House** | Chat with Yun (云) via the live app's `/api/chat` endpoint, posting a `vocabContext` built from the learner's SRS map. iMessage-style bubbles with hanzi/pinyin/english toggles and `newWords` chips. Falls back gracefully when the backend is unreachable. |
 | **Progress** | Four headline tiles, a 12-week heatmap, **HSK 1/2/3 breakdown cards**, and per-skill mastery bars. Desktop renders the top row as a two-column grid. |
 
 Plus modal surfaces: **Onboarding** (Welcome → Six skills → HSK pick),
 **Settings** (Account / Google sign-in · HSK toggles · daily goal ·
-theme · clear progress), and a desktop-only **⌘K command palette**
-(quick actions + vocab search).
+**session length** · theme · clear progress), and a desktop-only
+**⌘K command palette** (quick actions + vocab search, with the matched
+substring **highlighted** in results).
 
 ## Study (drill engine)
 
@@ -45,9 +46,13 @@ After the show-answer reveal, the standard **Again / Hard / Good / Easy**
 row writes through `updateSrsSkill` and bumps daily progress + heatmap.
 Phonetics and Production grade themselves.
 
-**Smart Mix** (default) interleaves the six modes ~30/20/16/14/10/10.
-**Single-skill drills** (Practice menu) lock every card to one mode and
-drop words where that mode can't render.
+**Smart Mix** (default) interleaves the six modes ~30/20/16/14/10/10
+over a session whose length is configurable in Settings (8 / 12 / 20
+cards, default 12). Three focused variants narrow the pool instead:
+**single-skill drills** (Practice menu) lock every card to one mode;
+**Weak words** restricts to struggling words (`isStruggling`); and
+**Study this word** (from a Library word) runs one word across its
+renderable skills. Each drops words a mode can't render.
 
 A **Results** screen at the end shows ✓, first-try %, and a per-skill
 tally of what just ran.
@@ -68,8 +73,10 @@ minimal/
 │                              ⌘K listener, Settings modal mount
 ├── useViewport.js           — matchMedia hook, breakpoint 900px
 ├── data.js                  — SKILLS list (incl. hanzi glyphs),
-│                              loadSnapshot(), dueCount(), rateWord()
-│                              (writes through to the live save store)
+│                              loadSnapshot(), dueCount(), weakIds()/
+│                              weakCount(), session-length + daily-goal
+│                              getters, rateWord() (writes through to the
+│                              live save store)
 ├── audio.js                 — speak() — tries /audio/manifest.json, falls
 │                              back to Web Speech (zh-CN)
 ├── pinyinTone.js            — tone parser + swap util (Phonetics card)
@@ -78,12 +85,16 @@ minimal/
 ├── Tales.jsx                — list + reader
 ├── TeaHouse.jsx             — chat UI + /api/chat client
 ├── Stats.jsx                — Progress dashboard
-├── Study.jsx                — orchestrator + Recall / Reading / Listening
-│                              cards + Results screen (+ pool selection)
+├── Study.jsx                — orchestrator + Recall / Reading / Listening /
+│                              Phonetics cards + Results screen; pool
+│                              selection incl. focus-skill, weak-only, and
+│                              single-word modes
 ├── WritingCard.jsx          — hanzi-writer-backed Writing card
 ├── ProductionCard.jsx       — Web Speech-backed Production card
-├── CommandPalette.jsx       — ⌘K spotlight (actions + vocab search)
-├── Settings.jsx             — HSK toggle + daily goal slider
+├── CommandPalette.jsx       — ⌘K spotlight (actions + vocab search + match
+│                              highlight)
+├── Settings.jsx             — account · HSK · daily goal · session length ·
+│                              theme · clear progress
 └── Onboarding.jsx           — 3-step first-run flow
 ```
 
@@ -137,6 +148,9 @@ State comes from:
 - `localStorage.hanzi_daily_streak` — streak counter.
 - `localStorage.hanzi_daily_words_*` — today's count.
 - `localStorage.hanzi_daily_word_goal` — added by Settings (5–100).
+- `localStorage.hanzi_session_length` — cards per session (8/12/20).
+- `localStorage.hanzi_theme` — auto / light / dark override.
+- `localStorage.hanzi_tales_read` — set of finished story ids.
 
 SRS updates use the live app's `updateSrsSkill` from `utils/srs.js`, so
 ratings here advance the same SM-2 schedule the live UI sees.
@@ -148,6 +162,9 @@ ratings here advance the same SM-2 schedule the live UI sees.
 - Nav items have `role="tab"` + `aria-selected` + `aria-label`; the hanzi
   glyph icons are `aria-hidden`.
 - Mobile tab bar has `aria-label="Primary navigation"`.
+- `@media (prefers-reduced-motion: reduce)` disables the entrance/page
+  animations and collapses transitions to near-instant; the typing-dots
+  loader degrades to a movement-free opacity pulse.
 
 ## Known limits
 
