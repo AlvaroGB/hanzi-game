@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
-import { SKILLS, dueCount, weakCount, getSessionLength } from './data.js';
+import { dueCount, weakCount, getSessionLength } from './data.js';
 import vocabAll from '../hsk-vocabulary.json';
 import sentences from '../example-sentences.json';
 import { speak } from './audio.js';
+import SkillRadar from './SkillRadar.jsx';
 
 // Word-of-the-day pool: HSK 1–3 only (app scope).
 const WOTD_POOL = vocabAll.filter(v => v.hsk >= 1 && v.hsk <= 3);
@@ -44,38 +45,8 @@ function ProgressRing({ value, size = 132, stroke = 10, label, sub }) {
   );
 }
 
-function SkillRow({ skill, studied, mastered }) {
-  const pct = studied ? mastered / studied : 0;
-  const isEmpty = studied === 0;
-  return (
-    <div className="mn-row" style={{ alignItems: 'center' }}>
-      <div className="mn-hanzi" style={{ width: 32, height: 32, borderRadius: 8,
-        background: `color-mix(in oklab, ${skill.color} 18%, transparent)`,
-        color: skill.color,
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        fontWeight: 500, fontSize: 17 }}>
-        {skill.glyph}
-      </div>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-          <span style={{ fontSize: 15, fontWeight: 500 }}>{skill.label}</span>
-          <span className="mn-mono" style={{ fontSize: 13, color: 'var(--mn-text-2)' }}>
-            {isEmpty
-              ? <span style={{ color: 'var(--mn-text-3)' }}>Not started</span>
-              : <>{mastered}<span style={{ color: 'var(--mn-text-3)' }}> / {studied}</span></>
-            }
-          </span>
-        </div>
-        <div className="mn-skillbar">
-          <span style={{ width: `${pct * 100}%`, background: skill.color }} />
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export default function Home({ snapshot, onStudy, onOpenLibrary, onOpenSettings, isDesktop }) {
-  const { streak, studiedCount, skillMastery, overallMastery, srsMap } = snapshot;
+  const { streak, studiedCount, overallMastery, srsMap } = snapshot;
   const daily = {
     current: snapshot.daily?.current ?? 0,
     goal: snapshot.daily?.goal ?? 20,
@@ -224,18 +195,11 @@ export default function Home({ snapshot, onStudy, onOpenLibrary, onOpenSettings,
       </div>
 
       <div>
-      {/* Skills */}
+      {/* Skills — colourful radar of the six skills' strength */}
       <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined }}>
         <div className="mn-section-head">Skills</div>
-        <div className="mn-list">
-          {SKILLS.map(s => (
-            <SkillRow
-              key={s.key}
-              skill={s}
-              studied={skillMastery[s.key].studied}
-              mastered={skillMastery[s.key].mastered}
-            />
-          ))}
+        <div className="mn-card" style={{ padding: '18px 16px 16px' }}>
+          <SkillRadar srsMap={srsMap} size={252} />
         </div>
       </div>
 

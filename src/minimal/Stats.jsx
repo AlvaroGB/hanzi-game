@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { SKILLS } from './data.js';
 import vocabAll from '../hsk-vocabulary.json';
+import SkillRadar from './SkillRadar.jsx';
 
 // Pre-compute per-HSK totals once (HSK 1–3 is the app's scope)
 const HSK_TOTALS = (() => {
@@ -137,6 +138,9 @@ export default function Stats({ snapshot, isDesktop }) {
       {/* Skills breakdown */}
       <div className="mn-section" style={{ marginBottom: 20, padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? 24 : undefined }}>
         <div className="mn-section-head">By skill</div>
+        <div className="mn-card" style={{ padding: '18px 16px 16px', marginBottom: 10 }}>
+          <SkillRadar srsMap={srsMap} size={isDesktop ? 280 : 252} />
+        </div>
         <div className="mn-list">
           {SKILLS.map(s => {
             const { studied, mastered } = skillMastery[s.key];
