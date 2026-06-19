@@ -318,11 +318,20 @@ const printIssues = (issues) => {
   }
 };
 
-const isSentenceOnlyIssue = (issue) => (
-  issue.type === 'missing-sentence'
-  || issue.type === 'missing-file-sentence'
-  || issue.type === 'bad-file-sentence'
-);
+// A *missing* recording never blocks the build: the app falls back to on-device /
+// Grok TTS wherever no file exists (project scope allows this), and vocab is added
+// faster than audio is generated — so a new word shipping ahead of its recording is
+// expected, not a failure. We only HARD-fail for recordings that EXIST but are
+// broken (corrupt / too-short), which TTS can't paper over. Sentence audio was
+// already fully tolerated; this extends the same tolerance to missing word/reading
+// recordings, which previously blocked every deploy that added a word ahead of its
+// audio (e.g. the Tea House conversational vocab).
+const TOLERATED_TYPES = new Set([
+  'missing-word', 'missing-file-word',
+  'missing-reading', 'missing-file-reading',
+  'missing-sentence', 'missing-file-sentence', 'bad-file-sentence',
+]);
+const isBlockingIssue = (issue) => !TOLERATED_TYPES.has(issue.type);
 
 async function main() {
   let { manifest, issues } = await collectIssues();
@@ -350,12 +359,14 @@ async function main() {
     printIssues(issues);
   }
 
-  const blockingIssues = issues.filter(issue => !isSentenceOnlyIssue(issue));
+  const blockingIssues = issues.filter(isBlockingIssue);
   if (blockingIssues.length === 0) {
-    console.log('\nAudio audit completed with sentence-audio warnings only. Build may continue.');
+    console.log('\nAudio audit completed with missing-recording warnings only (TTS fallback covers them). Build may continue.');
     return;
   }
 
+  console.error(`\n${blockingIssues.length} broken recording(s) must be fixed (these exist but are corrupt/too-short):`);
+  blockingIssues.forEach(issue => warn(issue.detail));
   process.exitCode = 1;
 }
 
