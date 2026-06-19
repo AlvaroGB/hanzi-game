@@ -343,5 +343,12 @@ export function buildBrevoAttributes(profile = {}) {
     LANGUAGE: normalized.preferredLanguage || 'en',
     TRIAL_ENDS_AT: normalized.trialEndsAt || '',
     MARKETING_STATUS: normalized.marketingConsent?.status || MARKETING_CONSENT_STATUSES.UNKNOWN,
+    // Engagement/insight attributes — let Brevo segment by activity, not just
+    // plan. Epoch-ms (same convention as TRIAL_ENDS_AT above). LAST_ACTIVE_AT
+    // powers the dormant re-engagement segment; TRIAL_STARTED_AT is the signup
+    // cohort proxy; GRANT_SOURCE distinguishes free vs trial vs billing vs gift.
+    LAST_ACTIVE_AT: normalized.lastActiveAt || '',
+    TRIAL_STARTED_AT: normalized.trialStartedAt || '',
+    GRANT_SOURCE: normalized.grantSource || '',
   };
 }

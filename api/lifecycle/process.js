@@ -123,6 +123,44 @@ async function processCheckoutAbandonment(now) {
   return processed;
 }
 
+// Days of inactivity before we send a "come back and study" nudge.
+const DORMANT_DAYS = Number(process.env.LIFECYCLE_DORMANT_DAYS || 14);
+
+// Re-engagement for users who've gone quiet. Unlike the one-shot flags above,
+// this is REPEATABLE: lifecycleFlags.re_engage stores the last-sent time, and we
+// only re-send once per dormant episode — i.e. when the user has been active
+// since our last nudge (lastActiveAt > lastSent). When they come back and go
+// quiet again, they become eligible again.
+async function processDormant(now) {
+  const threshold = now - (DORMANT_DAYS * 24 * 60 * 60 * 1000);
+  const snap = await adminDb.collection('users')
+    .where('lastActiveAt', '<=', threshold)
+    .get();
+
+  let processed = 0;
+  for (const doc of snap.docs) {
+    const profile = normalizeAccessProfile(doc.data());
+    if (!profile.email || !canReceiveMarketing(profile)) continue;
+    if (typeof profile.lastActiveAt !== 'number') continue;
+    const lastSent = profile.lifecycleFlags?.re_engage;
+    if (typeof lastSent === 'number' && lastSent >= profile.lastActiveAt) continue; // already nudged this episode
+    await sendLifecycleEmail({
+      uid: doc.id,
+      email: profile.email,
+      displayName: profile.displayName,
+      kind: 're_engage',
+      params: {
+        lastActiveAt: profile.lastActiveAt,
+        dormantDays: DORMANT_DAYS,
+      },
+    }).catch((err) => {
+      console.warn('re_engage email failed:', err.message);
+    });
+    processed += 1;
+  }
+  return processed;
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'GET' && req.method !== 'POST') {
     return sendJson(res, 405, { error: `Method ${req.method} not allowed` });
@@ -136,11 +174,12 @@ export default async function handler(req, res) {
 
   try {
     const now = Date.now();
-    const [trialEndingSoon, expiredTrials, winback, checkoutAbandoned] = await Promise.all([
+    const [trialEndingSoon, expiredTrials, winback, checkoutAbandoned, dormant] = await Promise.all([
       processTrialEndingSoon(now),
       processExpiredTrials(now),
       processWinback(now),
       processCheckoutAbandonment(now),
+      processDormant(now),
     ]);
 
     sendJson(res, 200, {
@@ -150,6 +189,7 @@ export default async function handler(req, res) {
         expiredTrials,
         winback,
         checkoutAbandoned,
+        dormant,
       },
     });
   } catch (error) {
