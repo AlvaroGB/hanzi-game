@@ -375,6 +375,22 @@ export const normalizeLoadedSaveData = (rawData, { key = getActiveSaveKey(), per
       data.version = 9;
       shouldPersistNormalized = true;
     }
+    // Reconcile orphaned srsMap ids on EVERY load — not just cloud merges. Vocab
+    // ids drift as words get meaning-split or re-glossed (报道 → 报道_report_v/_n),
+    // which strands progress under a now-dead key. The Library looks words up by
+    // their *current* id, so an orphaned key is invisible there even though it
+    // still counts toward the raw studied total. The v3→v4 migration repairs this
+    // once, but only for saves below v4 — anything already at v9 never re-ran it.
+    // reconcileSrsIds is a pure, idempotent remap; persist only when it actually
+    // moved a key so we don't rewrite the save on every launch.
+    const reconciledSrs = reconcileSrsIds(data.srsMap);
+    const reconcileChanged =
+      Object.keys(data.srsMap).some(k => !(k in reconciledSrs)) ||
+      Object.keys(reconciledSrs).length !== Object.keys(data.srsMap).length;
+    if (reconcileChanged) {
+      data.srsMap = reconciledSrs;
+      shouldPersistNormalized = true;
+    }
     if (!data.stats) data.stats = defaultStats();
     if (!data.chatStats) data.chatStats = { messagesExchanged: 0, sessionsStarted: 0 };
     if (!data.grammarMap) data.grammarMap = {};

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import vocabAll from '../hsk-vocabulary.json';
 const vocab = vocabAll.filter(v => v.hsk >= 1 && v.hsk <= 3);
 import sentences from '../example-sentences.json';
-import { rateWord } from './data.js';
+import { rateWord, markSeen } from './data.js';
 import { speak, speakSentence } from './audio.js';
 import { SKILLS } from './data.js';
 import { makeMultiTonePair, stripTones } from './pinyinTone.js';
@@ -512,6 +512,32 @@ function RecallCard({ word, revealed }) {
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
       <DrillHeading label={`Recall · ${word.type || 'word'}`} color="var(--mn-skill-recall)"
         note="Recall the meaning, then tap to reveal" />
+      <button
+        className={`mn-hanzi-hero mn-hanzi-hero-${Math.min(5, word.hanzi.length)}`}
+        onClick={() => speak(word.hanzi)}
+        aria-label={`Play pronunciation of ${word.hanzi}`}
+        style={{ background: 'transparent' }}
+      >
+        {word.hanzi}
+      </button>
+      {revealed && <Reveal word={word} sample={sample} />}
+    </div>
+  );
+}
+
+// First-ever encounter with a word: a teach card, not a test. Shows the hanzi,
+// then reveals meaning + pinyin + an example so the learner *meets* the word
+// instead of being cold-tested on it. There are no Again/Hard/Good/Easy buttons —
+// nothing to grade yet — and markSeen() (fired when the card mounts) drops the word
+// into the Library immediately. Next time it comes round it's graded like any other
+// card. The runner swaps this in for whatever drill the word was assigned, via the
+// isIntro branch, so a brand-new word's first contact is always a gentle teach.
+function IntroCard({ word, revealed }) {
+  const sample = (sentences[word.id] || sentences[word.hanzi] || [])[0];
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
+      <DrillHeading label="New word" color="var(--mn-skill-recall)"
+        note="You haven't seen this one yet — meet it, then tap to reveal" />
       <button
         className={`mn-hanzi-hero mn-hanzi-hero-${Math.min(5, word.hanzi.length)}`}
         onClick={() => speak(word.hanzi)}
@@ -2139,6 +2165,27 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
 
   useEffect(() => { setRevealed(false); }, [idx]);
 
+  // Words already introduced before this session began (any skill track stamped).
+  // Captured from the session-start snapshot so a word's "first encounter" status
+  // stays fixed for the whole session even as markSeen() writes it through — drives
+  // the introduction (teach) card: a brand-new word is taught, never cold-tested.
+  const seenAtStart = useMemo(() => {
+    const set = new Set();
+    for (const [id, e] of Object.entries(snapshot.srsMap || {})) {
+      if (e && ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing']
+        .some(s => (e[s]?.lastSeen || 0) > 0)) set.add(id);
+    }
+    return set;
+  }, [snapshot.srsMap]);
+
+  // Drop a brand-new word into the Library the instant its card is shown — seen,
+  // not graded. markSeen is idempotent and isIntro is fixed from session start, so
+  // this never churns the schedule or the daily counters.
+  useEffect(() => {
+    const c = pool[idx];
+    if (c && !seenAtStart.has(c.word.id)) markSeen(c.word.id, 'recall');
+  }, [idx, pool, seenAtStart]);
+
   // Detect when the card we're about to show is a newly-unlocked drill the
   // learner earned. Show the banner and immediately mark it practised so the
   // thrill fires once (and the picker badge clears).
@@ -2163,6 +2210,17 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
       const card = pool[idx];
       const mode = card?.mode;
       if (e.key === 'r' || e.key === 'R') { e.preventDefault(); speak(card.word.hanzi); return; }
+      // Teach card (first encounter): Space reveals, then Space/Enter continues.
+      // No 1-4 rating — there's nothing to grade. markSeen already filed it away.
+      if (!seenAtStart.has(card.word.id)) {
+        if (!revealed && e.key === ' ') { e.preventDefault(); setRevealed(true); return; }
+        if (revealed && (e.key === ' ' || e.key === 'Enter')) {
+          e.preventDefault();
+          statsRef.current.introduced = (statsRef.current.introduced || 0) + 1;
+          setIdx(i => i + 1);
+        }
+        return;
+      }
       // Phonetics & antonym cards self-grade via tap — no reveal/rate keys
       if (SELF_GRADED_MODES.has(mode)) return;
       if (e.key === ' ') {
@@ -2183,7 +2241,7 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isDesktop, idx, revealed, pool, onExit]);
+  }, [isDesktop, idx, revealed, pool, onExit, seenAtStart]);
 
   if (!pool.length) {
     return (
@@ -2209,6 +2267,9 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
   const card = pool[idx];
   const word = card.word;
   const mode = card.mode;
+  // First-ever encounter → teach card, no grading (see IntroCard). Fixed for the
+  // session via the session-start snapshot, so it can't flip mid-session.
+  const isIntro = !seenAtStart.has(word.id);
 
   const rate = (ratingKey) => {
     const skill = modeToSkill(mode);
@@ -2218,10 +2279,20 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
     setIdx(i => i + 1);
   };
 
-  const modeInfo = MODE_LABEL[mode] || MODE_LABEL.recall;
+  // Teach cards advance without a grade — the word is already in the Library
+  // (markSeen on mount); we only tally it as introduced, never as graded/correct.
+  const advanceIntro = () => {
+    statsRef.current.introduced = (statsRef.current.introduced || 0) + 1;
+    setIdx(i => i + 1);
+  };
+
+  const modeInfo = isIntro
+    ? { eyebrow: 'New word', tint: 'var(--mn-skill-recall)' }
+    : (MODE_LABEL[mode] || MODE_LABEL.recall);
 
   let cardBody;
-  if (mode === 'listening')       cardBody = <ListeningCard  key={word.id} word={word} revealed={revealed} />;
+  if (isIntro)                    cardBody = <IntroCard      key={word.id} word={word} revealed={revealed} />;
+  else if (mode === 'listening')  cardBody = <ListeningCard  key={word.id} word={word} revealed={revealed} />;
   else if (mode === 'listen-sentence') cardBody = <SentenceListeningCard key={word.id} word={word} revealed={revealed} />;
   else if (mode === 'listen-choice') cardBody = <ListenChoiceCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
   else if (mode === 'dictation') cardBody = <DictationCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
@@ -2303,7 +2374,13 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
 
       {/* Action footer — phonetics grades itself via tap */}
       <div style={{ padding: '0 20px 28px', minHeight: 64, maxWidth: 560, width: '100%', margin: '0 auto' }}>
-        {SELF_GRADED_MODES.has(mode) ? null : !revealed ? (
+        {isIntro ? (
+          !revealed ? (
+            <button className="mn-cta" onClick={() => setRevealed(true)}>Show meaning</button>
+          ) : (
+            <ContinueButton onClick={advanceIntro} />
+          )
+        ) : SELF_GRADED_MODES.has(mode) ? null : !revealed ? (
           <button className="mn-cta" onClick={() => setRevealed(true)}>Show answer</button>
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>

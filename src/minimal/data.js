@@ -6,7 +6,7 @@ import {
   recordStudyActivity, incrementDailyWordCount,
   DAILY_WORD_GOAL_DEFAULT,
 } from '../utils/streak.js';
-import { updateSrsSkill, isStruggling } from '../utils/srs.js';
+import { updateSrsSkill, isStruggling, isMultiEntry, newMultiSrsEntry } from '../utils/srs.js';
 import { getDailyTier } from './dailyTiers.js';
 import { VOCAB_BY_ID } from '../constants/vocabData.js';
 import { detectProducedWords } from '../utils/teaHouseContext.js';
@@ -34,10 +34,23 @@ const GOAL_KEY = 'hanzi_daily_word_goal';
 // rather than inheriting a stale, ~3×-inflated reps figure.
 const STUDIED_KEY = 'hanzi_words_studied';
 
+// App scope is HSK 1–3 only — the very same filter the Library applies (see
+// Library.jsx). A studied card for a word outside that range, or a stale id no
+// longer in the dictionary, must NOT count, or the Today "Studied" number would
+// exceed the meanings the Library can ever list and the two would disagree.
+function inScope(id) {
+  const w = VOCAB_BY_ID[id];
+  return !!w && w.hsk >= 1 && w.hsk <= 3;
+}
+
+export function isStudiedInScope(id, card) {
+  return inScope(id) && isStudied(card);
+}
+
 function studiedWordCount(srsMap) {
   let n = 0;
   if (!srsMap) return 0;
-  for (const card of Object.values(srsMap)) if (isStudied(card)) n += 1;
+  for (const [id, card] of Object.entries(srsMap)) if (isStudiedInScope(id, card)) n += 1;
   return n;
 }
 
@@ -98,6 +111,31 @@ export function rateWord(vocabId, skill, ratingKey) {
     // the count straight from the SRS map (a word newly crossing into "studied"
     // raises it; re-grading an already-studied word doesn't).
   }
+}
+
+// Mark a word as SEEN (introduced) the moment it's presented — WITHOUT grading it.
+// Stamps lastSeen on the given skill track so the word lands in the Library
+// immediately (isSeen in Library.jsx keys off lastSeen, not repetitions), even if
+// the learner never rates it or exits the session mid-card. Never touches
+// repetitions / easeFactor, so an introduced-but-ungraded word reads as "seen" not
+// "passed", and its first real grade still schedules from a clean slate. Idempotent:
+// a word already seen on this skill is left untouched, so re-presentation never
+// churns the review schedule or the daily counters (those ride on rateWord only).
+export function markSeen(vocabId, skill = 'recall') {
+  if (!vocabId) return;
+  const save = loadGame() || { srsMap: {}, stats: defaultStats(), hskLevels: null };
+  const existing = save.srsMap[vocabId];
+  if (isMultiEntry(existing) && (existing[skill]?.lastSeen || 0) > 0) return;
+  const base = isMultiEntry(existing) ? existing : newMultiSrsEntry();
+  const now = Date.now();
+  const entry = { ...base, [skill]: { ...base[skill], lastSeen: now } };
+  // Mirror updateSrsSkill's rollup (phonetics intentionally excluded).
+  entry.lastSeen = Math.max(
+    entry.recall.lastSeen, entry.reading.lastSeen, entry.listening.lastSeen,
+    entry.production.lastSeen, entry.writing.lastSeen,
+  );
+  const srsMap = { ...save.srsMap, [vocabId]: entry };
+  saveGame(srsMap, save.stats || defaultStats(), save.hskLevels);
 }
 
 // Sentence Bloom is a production/speaking drill: the learner grows a sentence
@@ -218,6 +256,20 @@ export function masteredByHsk(srsMap) {
   return out;
 }
 
+// Studied-word count per HSK level (1–3). Looser bar than masteredByHsk: a word
+// counts once it has any successful rep (isStudied), matching the Progress
+// screen's "X / total words touched" metric. Drives the Tea House study gate.
+export function studiedByHsk(srsMap) {
+  const out = { 1: 0, 2: 0, 3: 0 };
+  if (!srsMap) return out;
+  for (const id of Object.keys(srsMap)) {
+    const v = VOCAB_BY_ID[id];
+    if (!v || out[v.hsk] == null) continue;
+    if (isStudied(srsMap[id])) out[v.hsk] += 1;
+  }
+  return out;
+}
+
 // Which HSK levels the learner has beaten (mastered ≥ HSK_BEAT_RATIO of). Returns
 // an ascending array, e.g. [1, 2]. Drives the HSK-beat notification.
 export function beatenHskLevels(srsMap) {
@@ -255,11 +307,14 @@ export function loadSnapshot() {
   // were only introduced, producing the contradiction of a high "Studied" count
   // sitting next to "0% touched" and every skill reading "Not started".
   let studiedCount = 0;
-  for (const card of Object.values(srsMap)) {
-    if (isStudied(card)) studiedCount += 1;
+  for (const [id, card] of Object.entries(srsMap)) {
+    if (isStudiedInScope(id, card)) studiedCount += 1;
   }
   const skillMastery = computeSkillMastery(srsMap);
   const masteredCount = masteredWordCount(srsMap);
+  // HSK-1 study gate for the Tea House: Yun opens only once every HSK 1 word has
+  // been studied (touched), so beginners aren't dropped into open conversation.
+  const studiedHsk = studiedByHsk(srsMap);
 
   // Aggregate mastery — average of per-skill mastery fractions (only counting skills with any studied)
   let masterySum = 0, masteryDen = 0;
@@ -285,6 +340,8 @@ export function loadSnapshot() {
     overallMastery,
     itemsStudied: getItemsStudied(srsMap), // cumulative reps → drill-unlock ladder
     hskBeaten: beatenHskLevels(srsMap),    // HSK levels mastered → HSK-beat ping
+    hsk1Studied: studiedHsk[1],            // HSK 1 words touched → Tea House gate
+    hsk1Complete: studiedHsk[1] >= (HSK_TOTALS[1] || Infinity),
   };
 }
 

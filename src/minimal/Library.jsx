@@ -24,14 +24,48 @@ const HSK_FILTERS = [
 ];
 
 // The Library only ever lists words the learner has actually studied, so the
-// status row is just "all studied" vs. "the weak ones".
+// status row splits that set three ways: everything, the weak ones that need
+// review, and the strong ones already well-mastered.
 const STATUS_FILTERS = [
-  { key: 'all',  label: 'Any' },
-  { key: 'weak', label: 'Weak' },
+  { key: 'all',    label: 'Any' },
+  { key: 'weak',   label: 'Weak' },
+  { key: 'strong', label: 'Strong' },
 ];
 
-function isStudied(card) {
-  return !!card && SKILLS.some(s => (card[s.key]?.repetitions || 0) > 0);
+// Sort modes for the list. 'default' keeps the natural (frequency) vocab order.
+const SORT_OPTIONS = [
+  { key: 'default', label: 'Default' },
+  { key: 'recent',  label: 'Recently studied' },
+  { key: 'strong',  label: 'Strongest first' },
+  { key: 'weak',    label: 'Weakest first' },
+  { key: 'az',      label: 'Pinyin A–Z' },
+  { key: 'hsk',     label: 'HSK 1 → 3' },
+];
+
+// Title-case a raw word type ("measure word" → "Measure word") for the dropdown.
+const titleCase = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+// The Library lists every word you've actually drilled — "seen", not "passed".
+// A word counts the moment it's the focus of a graded drill card (ANY grade,
+// including Again/Hard), which stamps lastSeen on that skill track. We gate on
+// lastSeen rather than repetitions on purpose: repetitions only climbs on a
+// correct Good/Easy answer, so gating on it would hide hard words you've drilled
+// repeatedly but not yet got right — exactly the ones worth seeing on the shelf.
+// (repetitions still drives the Weak/Strong split below, and the global studied
+// count / drill-unlock ladder elsewhere keep their stricter "passed" meaning.)
+function isSeen(card) {
+  return !!card && SKILLS.some(s => (card[s.key]?.lastSeen || 0) > 0);
+}
+
+// Most-recent time any skill of this word was reviewed (0 if never).
+function lastSeenFor(card) {
+  if (!card) return 0;
+  let max = 0;
+  for (const s of SKILLS) {
+    const ls = card[s.key]?.lastSeen || 0;
+    if (ls > max) max = ls;
+  }
+  return max;
 }
 
 function matches(word, q) {
@@ -58,6 +92,8 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
   const [q, setQ] = useState('');
   const [hsk, setHsk] = useState('all');
   const [status, setStatus] = useState('all');
+  const [type, setType] = useState('all');
+  const [sort, setSort] = useState('default');
   const [selected, setSelected] = useState(null);
   const listRef = useRef(null);
 
@@ -68,6 +104,8 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
       setSelected(preselect);
       setHsk('all');
       setStatus('all');
+      setType('all');
+      setSort('default');
       setQ('');
       onConsumePreselect?.();
     }
@@ -75,23 +113,48 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
 
   const srsMap = snapshot.srsMap || {};
   const studiedTotal = useMemo(
-    () => vocab.reduce((n, w) => n + (isStudied(srsMap[w.id]) ? 1 : 0), 0),
+    () => vocab.reduce((n, w) => n + (isSeen(srsMap[w.id]) ? 1 : 0), 0),
     [srsMap],
   );
+  // Word types present among studied words — the dropdown only offers types the
+  // learner can actually see, so it never lists an option that filters to zero.
+  const studiedTypes = useMemo(() => {
+    const set = new Set();
+    for (const w of vocab) {
+      if (w.type && isSeen(srsMap[w.id])) set.add(w.type);
+    }
+    return [...set].sort();
+  }, [srsMap]);
   const LIST_CAP = 400;
   const allMatches = useMemo(() => {
-    return vocab.filter(w => {
-      // The Library is a record of what you've learned — only studied words ever
-      // appear, never the unstudied remainder of the dictionary.
-      if (!isStudied(srsMap[w.id])) return false;
+    const out = vocab.filter(w => {
+      // The Library is a record of what you've drilled — only words you've seen
+      // in a drill ever appear, never the untouched remainder of the dictionary.
+      if (!isSeen(srsMap[w.id])) return false;
       // Paywall: free users can't browse HSK levels reserved for Pro. No-op when
       // the paywall is dormant (the default) — every level stays browsable.
       if (isHskLevelLocked(w.hsk)) return false;
       if (hsk !== 'all' && w.hsk !== hsk) return false;
       if (status === 'weak' && !isStruggling(srsMap[w.id])) return false;
+      if (status === 'strong' && masteryFor(srsMap[w.id]) < 0.7) return false;
+      if (type !== 'all' && w.type !== type) return false;
       return matches(w, q);
     });
-  }, [q, hsk, status, srsMap]);
+    if (sort !== 'default') {
+      out.sort((a, b) => {
+        const ca = srsMap[a.id], cb = srsMap[b.id];
+        switch (sort) {
+          case 'recent': return lastSeenFor(cb) - lastSeenFor(ca);
+          case 'strong': return masteryFor(cb) - masteryFor(ca);
+          case 'weak':   return masteryFor(ca) - masteryFor(cb);
+          case 'az':     return a.pinyin.localeCompare(b.pinyin);
+          case 'hsk':    return a.hsk - b.hsk;
+          default:       return 0;
+        }
+      });
+    }
+    return out;
+  }, [q, hsk, status, type, sort, srsMap]);
   // Cap the rendered rows for perf, but surface the true match count in the
   // header so it never contradicts the "2,482 words" subtitle above.
   const filtered = useMemo(() => allMatches.slice(0, LIST_CAP), [allMatches]);
@@ -132,13 +195,13 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
         <div className="mn-display" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
           Library
           <HelpTip title="Library" size={17}>
-            Every word you've studied, searchable any time. Each word opens a deep card — pronunciation, example sentences, a character-by-character breakdown, and easily-confused look-alikes — so you can understand a word, not just memorise it. Tap any word to study again or grow it into a sentence.
+            Every meaning you've studied, searchable any time. Each one opens a deep card — pronunciation, example sentences, a character-by-character breakdown, and easily-confused look-alikes — so you can understand a meaning, not just memorise it. Tap any entry to study again or grow it into a sentence.
           </HelpTip>
         </div>
         <div className="mn-caption" style={{ marginTop: 4 }}>
           {studiedTotal === 0
-            ? 'Words you study will collect here'
-            : `${studiedTotal.toLocaleString()} ${studiedTotal === 1 ? 'word' : 'words'} studied across HSK 1–3`}
+            ? 'Meanings you study will collect here'
+            : `${studiedTotal.toLocaleString()} ${studiedTotal === 1 ? 'meaning' : 'meanings'} studied across HSK 1–3`}
         </div>
       </div>
 
@@ -181,7 +244,9 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
           background: 'var(--mn-divider)', flexShrink: 0 }} aria-hidden="true" />
         {STATUS_FILTERS.map(f => {
           const on = status === f.key;
-          const accent = f.key === 'weak' ? 'var(--mn-danger)' : 'var(--mn-tint)';
+          const accent = f.key === 'weak' ? 'var(--mn-danger)'
+                       : f.key === 'strong' ? 'var(--mn-success)'
+                       : 'var(--mn-tint)';
           return (
             <button
               key={f.key}
@@ -198,13 +263,35 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
         })}
       </div>
 
+      {/* Type + sort dropdowns — a quieter second row beneath the pills */}
+      {studiedTotal > 0 && (
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', padding: isDesktop ? '4px 0 0' : '4px 20px 0' }}>
+          <LibSelect
+            value={type}
+            onChange={setType}
+            active={type !== 'all'}
+            options={[
+              { key: 'all', label: 'All types' },
+              ...studiedTypes.map(t => ({ key: t, label: titleCase(t) })),
+            ]}
+          />
+          <LibSelect
+            value={sort}
+            onChange={setSort}
+            active={sort !== 'default'}
+            prefix="Sort: "
+            options={SORT_OPTIONS}
+          />
+        </div>
+      )}
+
       {/* Split-pane on desktop, single column on mobile */}
       <div className={isDesktop ? 'mn-lib-split' : ''} style={{ marginTop: 12 }}>
         {/* List pane */}
         <div className={isDesktop ? 'mn-lib-list' : ''} ref={listRef}>
           <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: 0 }}>
             <div className="mn-section-head">
-              {allMatches.length.toLocaleString()} {allMatches.length === 1 ? 'word' : 'words'}
+              {allMatches.length.toLocaleString()} {allMatches.length === 1 ? 'meaning' : 'meanings'}
               {truncated && (
                 <span className="mn-caption" style={{ marginLeft: 8, fontSize: 12, color: 'var(--mn-text-3)' }}>
                   · showing first {LIST_CAP}, search to narrow
@@ -281,6 +368,40 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
           onSelectWord={setSelected}
         />
       )}
+    </div>
+  );
+}
+
+// A native <select> dressed as a pill — keeps the filter row clean and the OS
+// picker accessible. Tints itself when a non-default option is chosen.
+function LibSelect({ value, onChange, options, active, prefix = '' }) {
+  const accent = 'var(--mn-tint)';
+  const sel = options.find(o => o.key === value) || options[0];
+  return (
+    <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
+      <span
+        className="mn-pill"
+        style={{
+          paddingRight: 26,
+          ...(active ? { background: `color-mix(in oklab, ${accent} 16%, transparent)`, color: accent } : {}),
+        }}
+      >
+        {prefix}{sel.label}
+      </span>
+      <svg width="9" height="9" viewBox="0 0 10 10" fill="none" aria-hidden="true"
+           style={{ position: 'absolute', right: 10, color: active ? accent : 'var(--mn-text-3)', pointerEvents: 'none' }}>
+        <path d="M1 3.5L5 7l4-3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      <select
+        value={value}
+        onChange={e => onChange(e.target.value)}
+        style={{
+          position: 'absolute', inset: 0, width: '100%', height: '100%',
+          opacity: 0, cursor: 'pointer', appearance: 'none', WebkitAppearance: 'none',
+        }}
+      >
+        {options.map(o => <option key={o.key} value={o.key}>{prefix}{o.label}</option>)}
+      </select>
     </div>
   );
 }

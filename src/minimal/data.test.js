@@ -215,18 +215,25 @@ describe('getItemsStudied — distinct studied words, monotonic', () => {
     };
   });
 
-  // A srsMap of `n` distinct words, each studied (one successful recall rep).
+  // Real in-scope (HSK 1–3) vocab ids — getItemsStudied filters by inScope, so the
+  // fixtures must use ids the dictionary actually knows, not synthetic placeholders.
+  const inScopeIds = Object.keys(VOCAB_BY_ID).filter(id => {
+    const w = VOCAB_BY_ID[id];
+    return w && w.hsk >= 1 && w.hsk <= 3;
+  });
+  // A srsMap of `n` distinct studied words (one successful recall rep each).
   const mapWithWords = (n) => {
     const m = {};
-    for (let i = 0; i < n; i++) m['w' + i] = entry({ recall: card(1) });
+    for (let i = 0; i < n; i++) m[inScopeIds[i]] = entry({ recall: card(1) });
     return m;
   };
 
   it('counts distinct studied words, not the reps within them', () => {
+    const id = inScopeIds[0];
     // A merely-introduced word (no successful rep on any skill) doesn't count.
-    expect(getItemsStudied({ w: entry() })).toBe(0);
+    expect(getItemsStudied({ [id]: entry() })).toBe(0);
     // One word, many reps on one skill → still ONE studied word (not 5).
-    expect(getItemsStudied({ w: entry({ recall: card(5) }) })).toBe(1);
+    expect(getItemsStudied({ [id]: entry({ recall: card(5) }) })).toBe(1);
   });
 
   it('seeds from the live studied-word count when nothing is stored yet', () => {
