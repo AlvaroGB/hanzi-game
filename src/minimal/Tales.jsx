@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import stories from '../stories.json';
-import { speakYun, playConversation, stopConversation, assignStoryVoices } from './audio.js';
+import { speakTale, playConversation, stopConversation, assignStoryVoices } from './audio.js';
 import HelpTip from './HelpTip.jsx';
 import TaleSceneImage from './TaleSceneImage.jsx';
 import { isUnlocked, knownShare } from '../utils/tales.js';
@@ -225,11 +225,48 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
 function Reader({ story, onClose, isDesktop, isRead, onToggleRead }) {
   const [pinyin, setPinyin] = useState(true);
   const [revealEn, setRevealEn] = useState({}); // per-sentence reveal
+  const [slow, setSlow] = useState(false);      // slow-mode playback
+  const [playingAll, setPlayingAll] = useState(false);
+  const [activeLine, setActiveLine] = useState(-1); // line currently sounding
 
   const toggleEn = (i) => setRevealEn(s => ({ ...s, [i]: !s[i] }));
 
-  // Group sentences by consecutive speaker
-  // (kept flat for now; speaker label shows on each line)
+  const sentences = story.sentences || [];
+  // One voice per character for the whole story (right gender, distinct, stable).
+  const voices = useMemo(() => assignStoryVoices(sentences), [story]);
+  const rate = slow ? 0.75 : 1;
+
+  // Stop any playback when leaving the reader or switching story.
+  useEffect(() => () => stopConversation(), [story]);
+
+  const playLine = (i) => {
+    stopConversation();              // cancel any running "play all"
+    setPlayingAll(false);
+    setActiveLine(i);
+    const s = sentences[i];
+    // wait:true keeps the line highlighted for its full duration, then clears.
+    speakTale(s.zh, { voice: voices[s.speaker], rate, wait: true }).finally(() => {
+      setActiveLine(prev => (prev === i ? -1 : prev));
+    });
+  };
+
+  const togglePlayAll = () => {
+    if (playingAll) {
+      stopConversation();
+      setPlayingAll(false);
+      setActiveLine(-1);
+      return;
+    }
+    setPlayingAll(true);
+    const lines = sentences.map(s => ({ text: s.zh, voice: voices[s.speaker] }));
+    playConversation(lines, {
+      rate,
+      onLine: (i) => {
+        if (i === -1) { setPlayingAll(false); setActiveLine(-1); }
+        else setActiveLine(i);
+      },
+    });
+  };
 
   return (
     // Cap the reading column on desktop — full-width lines (~1080px) are a poor
@@ -262,25 +299,61 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead }) {
         <TaleSceneImage story={story} aspectRatio="16 / 9" rounded={16} />
       </div>
 
+      {/* Playback controls — hear the whole conversation, optionally slowed */}
+      <div style={{ display: 'flex', gap: 8, marginTop: 12, alignItems: 'center' }}>
+        <button
+          onClick={togglePlayAll}
+          className="mn-pill"
+          aria-pressed={playingAll}
+          style={{
+            display: 'inline-flex', alignItems: 'center', gap: 7, fontWeight: 600,
+            background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)',
+            color: 'var(--mn-tint)',
+          }}
+        >
+          {playingAll
+            ? <><PauseGlyph /> Stop</>
+            : <><PlayGlyph /> Play all</>}
+        </button>
+        <button
+          onClick={() => setSlow(s => !s)}
+          className="mn-pill"
+          aria-pressed={slow}
+          title="Play more slowly"
+          style={slow
+            ? { background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)', color: 'var(--mn-tint)', fontWeight: 600 }
+            : {}}
+        >
+          Slow {slow ? 'on' : 'off'}
+        </button>
+      </div>
+
       {/* Sentences */}
       <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: 12 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {(story.sentences || []).map((s, i) => (
+          {sentences.map((s, i) => (
             <div
               key={i}
               className="mn-card"
-              style={{ padding: 16, display: 'flex', gap: 12, alignItems: 'flex-start' }}
+              style={{
+                padding: 16, display: 'flex', gap: 12, alignItems: 'flex-start',
+                transition: 'border-color 120ms ease, background 120ms ease',
+                ...(activeLine === i ? {
+                  borderColor: 'var(--mn-tint)',
+                  background: 'color-mix(in oklab, var(--mn-tint) 7%, transparent)',
+                } : {}),
+              }}
             >
               {s.speaker && (
                 <div className="mn-hanzi" style={{
                   fontSize: 13, fontWeight: 500,
-                  color: 'var(--mn-text-2)',
+                  color: activeLine === i ? 'var(--mn-tint)' : 'var(--mn-text-2)',
                   minWidth: 56, textAlign: 'right',
                 }}>{s.speaker}</div>
               )}
               <div style={{ flex: 1, minWidth: 0 }}>
                 <button
-                  onClick={() => speak(s.zh)}
+                  onClick={() => playLine(i)}
                   className="mn-hanzi"
                   style={{
                     fontSize: 19, lineHeight: 1.4,
@@ -353,6 +426,23 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead }) {
         </button>
       </div>
     </div>
+  );
+}
+
+function PlayGlyph() {
+  return (
+    <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
+      <path d="M2.5 1.6v8.8a.6.6 0 0 0 .92.5l7-4.4a.6.6 0 0 0 0-1l-7-4.4a.6.6 0 0 0-.92.5Z" />
+    </svg>
+  );
+}
+
+function PauseGlyph() {
+  return (
+    <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
+      <rect x="2.5" y="1.8" width="2.6" height="8.4" rx="0.6" />
+      <rect x="6.9" y="1.8" width="2.6" height="8.4" rx="0.6" />
+    </svg>
   );
 }
 

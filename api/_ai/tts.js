@@ -6,22 +6,19 @@
 // Serverless Functions, so chat/expand/tts share one).
 
 const XAI_TTS_URL = 'https://api.x.ai/v1/tts';
-const DEFAULT_VOICE = 'eve';   // Yun's warm female chat voice
+const DEFAULT_VOICE = '33g9t0jl';                  // Xia — native zh-CN female (mid-age); Yun's voice + fallback for unknown requests
+// Grok voices callers may request. Multilingual set plus Grok's dedicated native
+// Mandarin (zh-CN) speakers — the listening drills pick from the native ones
+// (see src/minimal/audio.js) for the best pronunciation model. A voice not in
+// this list falls back to DEFAULT_VOICE rather than erroring the whole synthesis.
+// Discover available voices via GET https://api.x.ai/v1/tts/voices.
+const VOICES = [
+  'eve', 'ara', 'rex', 'sal', 'leo',               // multilingual
+  'jpi39icg', 'd18jlf6v', '33g9t0jl',              // native zh-CN: Jian, Hao, Xia
+];
 
-// Allow-list of xAI voice_ids we expose. Three are native zh-CN (best Mandarin
-// quality); the rest are multilingual voices that still speak Mandarin acceptably
-// and give the Tales reader per-speaker variety. Anything not on this list falls
-// back to DEFAULT_VOICE so a bad client value can never reach xAI verbatim.
-const ALLOWED_VOICES = new Set([
-  'jpi39icg', // Jian — native zh-CN, male, young
-  'd18jlf6v', // Hao  — native zh-CN, female, young
-  '33g9t0jl', // Xia  — native zh-CN, female, middle-aged
-  'ara', 'eve',               // multilingual female
-  'leo', 'rex', 'sal',        // multilingual male
-]);
-
-export async function synthesizeYun(text, speed = 1.0, voice) {
-  const voiceId = ALLOWED_VOICES.has(voice) ? voice : DEFAULT_VOICE;
+export async function synthesizeYun(text, speed = 1.0, voice = DEFAULT_VOICE) {
+  const voiceId = VOICES.includes(voice) ? voice : DEFAULT_VOICE;
   const resp = await fetch(XAI_TTS_URL, {
     method: 'POST',
     headers: {
