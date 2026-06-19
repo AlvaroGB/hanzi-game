@@ -4,7 +4,7 @@ import { speakYun, stopSpeaking } from './audio.js';
 import { loadGame } from '../utils/saveLoad.js';
 import { creditChatProduction } from './data.js';
 import { authHeaders } from '../firebase';
-import { loadFacts, mergeFacts, loadHistory, saveHistory, clearHistory, takePendingYunEvents } from './yunMemory.js';
+import { loadFacts, mergeFacts, removeFact, loadHistory, saveHistory, clearHistory, takePendingYunEvents } from './yunMemory.js';
 import HelpTip from './HelpTip.jsx';
 
 // Yun's in-person congratulation for a "major development" (queued in yunMemory by
@@ -206,6 +206,13 @@ export default function TeaHouse({ isDesktop }) {
     setShowMemory(false);
     setMessages([GREETING]);
   };
+
+  // Forget one stored fact — lets the learner correct something Yun misremembered.
+  const forgetFact = (fact) => {
+    const kept = removeFact(fact);
+    setFacts(kept);
+    if (kept.length === 0) setShowMemory(false); // nothing left to show
+  };
   const micSupported = typeof window !== 'undefined' && !!(window.SpeechRecognition || window.webkitSpeechRecognition);
 
   // Tear down any live recognition when leaving the Tea House.
@@ -275,23 +282,36 @@ export default function TeaHouse({ isDesktop }) {
         </div>
       </div>
 
-      {/* Memory peek — makes Yun's per-user memory tangible. Read-only: a glance
-          at what she's quietly noted about you across sessions. */}
+      {/* Memory peek — makes Yun's per-user memory tangible, and lets the learner
+          prune anything she misremembered (tap × on a fact to forget it). */}
       {showMemory && (
         <div className="mn-card" style={{
           margin: isDesktop ? '0 0 12px' : '0 16px 12px', padding: 12,
           background: 'var(--mn-surface-2)', flexShrink: 0,
         }}>
           <div className="mn-caption" style={{ fontSize: 12, marginBottom: facts.length ? 8 : 0 }}>
-            What Yun remembers about you
+            What Yun remembers about you · tap × to forget
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {facts.map((f, i) => (
               <span key={i} className="mn-pill" style={{
-                fontSize: 12, padding: '1px 9px', height: 22,
+                fontSize: 12, padding: '1px 4px 1px 9px', height: 22,
+                display: 'inline-flex', alignItems: 'center', gap: 4,
                 background: 'color-mix(in oklab, var(--mn-tint) 10%, transparent)',
                 color: 'var(--mn-text-2)',
-              }}>{f}</span>
+              }}>
+                {f}
+                <button
+                  onClick={() => forgetFact(f)}
+                  aria-label={`Forget: ${f}`}
+                  style={{
+                    width: 16, height: 16, borderRadius: 8, fontSize: 11, lineHeight: 1,
+                    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                    background: 'color-mix(in oklab, var(--mn-text) 12%, transparent)',
+                    color: 'var(--mn-text-3)',
+                  }}
+                >×</button>
+              </span>
             ))}
           </div>
         </div>

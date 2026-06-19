@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
-  mergeFacts, loadFacts,
+  mergeFacts, loadFacts, removeFact,
   saveHistory, loadHistory, clearHistory,
   noteYunEvent, noteHskBeaten, noteStreakMilestone, takePendingYunEvents,
 } from './yunMemory.js';
@@ -25,6 +25,12 @@ describe('facts', () => {
     expect(after).toEqual(['has a cat', 'lives in Madrid', 'likes spicy food']);
     // Empties and runaway sentences are dropped.
     expect(mergeFacts(['', '   ', 'x'.repeat(200)])).toEqual(after);
+  });
+
+  it('removeFact drops a fact (case/space-insensitive) and leaves the rest', () => {
+    mergeFacts(['has a cat', 'lives in Madrid', 'likes spicy food']);
+    expect(removeFact('LIVES in  Madrid')).toEqual(['has a cat', 'likes spicy food']);
+    expect(loadFacts()).toEqual(['has a cat', 'likes spicy food']);
   });
 
   it('caps the stored facts at the newest 60', () => {

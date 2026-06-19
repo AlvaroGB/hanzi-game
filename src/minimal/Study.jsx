@@ -32,6 +32,10 @@ const LISTEN_SENTENCE_DRILL = DRILLS.find(d => d.mode === 'listen-sentence');
 // folds into listening reps once earned — pick the heard word from sound-alike
 // foils. Gated, and only for words that have ≥2 confusable foils to offer.
 const LISTEN_CHOICE_DRILL = DRILLS.find(d => d.mode === 'listen-choice');
+// The dictation variant Smart Mix folds into listening reps once earned — hear
+// the word (no text) and spell it out from character tiles. Gated to multi-
+// character words (a single char would just be "pick the character").
+const DICTATION_DRILL = DRILLS.find(d => d.mode === 'dictation');
 import { ANTONYM_MAP, SYNONYM_MAP, VOCAB_BY_ID, FAMILY_MAP } from '../constants/vocabData.js';
 import WORD_BREAKDOWN from '../constants/wordBreakdown.js';
 import { MW_DEFS, NOUN_MW } from '../constants/measureWords.js';
@@ -141,6 +145,14 @@ function soundAlikeFoils(word) {
   }
   scored.sort((a, b) => a.d - b.d);
   return scored.map(s => s.word);
+}
+
+// The word split into individual characters for the audio-only dictation drill.
+// Only multi-character words — a single char would collapse to "pick the
+// character". Null gates the drill.
+function dictationChars(word) {
+  const chars = [...(word.hanzi || '')];
+  return chars.length >= 2 ? chars : null;
 }
 
 // Measure-word keys assigned to a noun (first = most common), or [] — gates the
@@ -283,6 +295,7 @@ function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakOnly = f
     mode === 'grammar'   ? !!grammarInfoFor(w) :
     mode === 'listen-sentence' ? !!listeningSentence(w) :
     mode === 'listen-choice' ? soundAlikeFoils(w).length >= 2 :
+    mode === 'dictation' ? !!dictationChars(w) :
     // recall-produce (meaning→Chinese) renders for every word, like recall.
     true;
 
@@ -405,13 +418,14 @@ function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakOnly = f
       const variants = [];
       if (listeningSentence(w) && isDrillUnlocked(LISTEN_SENTENCE_DRILL, itemsStudied)) variants.push('listen-sentence');
       if (soundAlikeFoils(w).length >= 2 && isDrillUnlocked(LISTEN_CHOICE_DRILL, itemsStudied)) variants.push('listen-choice');
+      if (dictationChars(w) && isDrillUnlocked(DICTATION_DRILL, itemsStudied)) variants.push('dictation');
       if (variants.length && Math.random() < 0.5) {
         mode = variants[Math.floor(Math.random() * variants.length)];
       }
     }
     prev = (mode === 'antonym' || mode === 'synonym') ? 'reading'
          : mode === 'recall-produce' ? 'recall'
-         : (mode === 'listen-sentence' || mode === 'listen-choice') ? 'listening'
+         : (mode === 'listen-sentence' || mode === 'listen-choice' || mode === 'dictation') ? 'listening'
          : mode;
     return { word: w, mode };
   });
@@ -430,6 +444,7 @@ const MODE_LABEL = {
   listening:  { eyebrow: 'Listening',  tint: 'var(--mn-skill-listening)' },
   'listen-sentence': { eyebrow: 'Listening', tint: 'var(--mn-skill-listening)' },
   'listen-choice': { eyebrow: 'Listening', tint: 'var(--mn-skill-listening)' },
+  dictation:  { eyebrow: 'Listening', tint: 'var(--mn-skill-listening)' },
   reading:    { eyebrow: 'Reading',    tint: 'var(--mn-skill-reading)' },
   antonym:    { eyebrow: 'Opposite',   tint: 'var(--mn-skill-reading)' },
   synonym:    { eyebrow: 'Same meaning', tint: 'var(--mn-skill-reading)' },
@@ -1955,15 +1970,152 @@ function ComponentBuildCard({ word, onDone }) {
   );
 }
 
+// Dictation drill — hear the word with no text on screen, then spell it out by
+// tapping its characters (mixed with two distractor chars) into the slots in
+// order. The audio-only prompt makes this a listening task that also exercises
+// orthography → graded on listening. Reveals the word + pinyin + meaning once
+// solved. Multi-character words only (gated by dictationChars).
+function DictationCard({ word, onDone }) {
+  const built = useMemo(() => {
+    const chars = dictationChars(word);
+    if (!chars) return null;
+    const compSet = new Set(chars);
+    const pool = vocab.filter(v => [...v.hanzi].length === 1 && !compSet.has(v.hanzi)).map(v => v.hanzi);
+    const distractors = [...new Set(pool)].sort(() => Math.random() - 0.5).slice(0, 2);
+    const tiles = [...chars, ...distractors].sort(() => Math.random() - 0.5);
+    return { chars, tiles, target: word.hanzi };
+  }, [word.id]);
+
+  const [placed, setPlaced] = useState([]); // tile indices, in tap order
+  const [result, setResult] = useState(null); // null | true | false
+  useAdvanceOnKey(result != null, () => onDone(result));
+  const playedRef = useRef(false);
+  useEffect(() => {
+    if (!playedRef.current) {
+      playedRef.current = true;
+      const t = setTimeout(() => speak(word.hanzi), 220);
+      return () => clearTimeout(t);
+    }
+  }, [word.hanzi]);
+
+  if (!built) return <ListeningCard word={word} revealed />; // safety: shouldn't be picked
+  const { tiles, target } = built;
+  const used = new Set(placed);
+
+  const tapTile = (idx) => {
+    if (result != null || used.has(idx) || placed.length >= target.length) return;
+    const next = [...placed, idx];
+    setPlaced(next);
+    if (next.length === target.length) {
+      const assembled = next.map(i => tiles[i]).join('');
+      setResult(assembled === target);
+    }
+  };
+  const popPlaced = (pos) => {
+    if (result != null) return; // locked once graded
+    setPlaced(placed.filter((_, i) => i !== pos));
+  };
+
+  const slotBorder = result == null ? 'var(--mn-text-3)'
+    : result ? 'var(--mn-success)' : 'var(--mn-danger)';
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
+      <DrillHeading label="Dictation" color="var(--mn-skill-listening)"
+        note="Listen, then spell the word with the tiles" />
+      <button
+        onClick={() => speak(word.hanzi)}
+        aria-label="Play audio"
+        style={{
+          width: 96, height: 96, borderRadius: '50%',
+          background: 'color-mix(in oklab, var(--mn-skill-listening) 14%, transparent)',
+          color: 'var(--mn-skill-listening)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          transition: 'transform 160ms ease',
+        }}
+        onPointerDown={e => { e.currentTarget.style.transform = 'scale(0.96)'; }}
+        onPointerUp={e => { e.currentTarget.style.transform = 'scale(1)'; }}
+        onPointerLeave={e => { e.currentTarget.style.transform = 'scale(1)'; }}
+      >
+        <SpeakerGlyph size={40} />
+      </button>
+      <button
+        onClick={() => speak(word.hanzi, { rate: 0.6 })}
+        className="mn-pill"
+        style={{ background: 'color-mix(in oklab, var(--mn-skill-listening) 12%, transparent)',
+                 color: 'var(--mn-skill-listening)' }}
+      >
+        Slow ½×
+      </button>
+
+      {/* Answer slots — tap a filled slot to pop it back (while unsolved). */}
+      <div style={{ display: 'flex', gap: 8 }}>
+        {Array.from({ length: target.length }).map((_, pos) => {
+          const tileIdx = placed[pos];
+          const filled = tileIdx != null;
+          return (
+            <button
+              key={pos}
+              onClick={() => filled && popPlaced(pos)}
+              disabled={!filled || result != null}
+              style={{
+                width: 56, height: 56, borderRadius: 12,
+                border: `2px solid color-mix(in oklab, ${slotBorder} ${filled ? 70 : 30}%, transparent)`,
+                background: filled ? 'var(--mn-surface-2)' : 'transparent',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                cursor: filled && result == null ? 'pointer' : 'default',
+              }}
+            >
+              <span className="mn-hanzi" style={{ fontSize: 30, fontWeight: 400 }}>{filled ? tiles[tileIdx] : ''}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Tile rack */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
+        {tiles.map((c, idx) => (
+          <button
+            key={idx}
+            onClick={() => tapTile(idx)}
+            disabled={used.has(idx) || result != null}
+            style={{
+              minWidth: 52, height: 52, padding: '0 12px', borderRadius: 12,
+              background: 'var(--mn-surface-2)', border: '2px solid transparent',
+              color: 'var(--mn-text)', opacity: used.has(idx) ? 0.28 : 1,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              cursor: used.has(idx) || result != null ? 'default' : 'pointer',
+              transition: 'opacity 160ms ease',
+            }}
+          >
+            <span className="mn-hanzi" style={{ fontSize: 28, fontWeight: 400 }}>{c}</span>
+          </button>
+        ))}
+      </div>
+
+      {result != null && (
+        <div className="mn-enter" style={{ textAlign: 'center' }}>
+          <button onClick={() => speak(word.hanzi)} className="mn-mono"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--mn-text-2)', fontSize: 16 }}>
+            <SpeakerGlyph /> {word.hanzi} · {word.pinyin}
+          </button>
+          <div className="mn-body" style={{ color: 'var(--mn-text-2)', marginTop: 2 }}>{word.english}</div>
+        </div>
+      )}
+      {result != null && <ContinueButton onClick={() => onDone(result)} />}
+    </div>
+  );
+}
+
 // Modes whose card self-grades via tap (multiple choice) — they own their own
 // answer flow, so the runner shows no "Show answer"/rating footer and the
 // keyboard reveal/rate keys are inert for them.
-const SELF_GRADED_MODES = new Set(['phonetics', 'antonym', 'synonym', 'measure-word', 'context', 'collocation', 'word-family', 'char-disc', 'char-pick', 'radical-spot', 'component-build', 'listen-choice']);
+const SELF_GRADED_MODES = new Set(['phonetics', 'antonym', 'synonym', 'measure-word', 'context', 'collocation', 'word-family', 'char-disc', 'char-pick', 'radical-spot', 'component-build', 'listen-choice', 'dictation']);
 
 // Single source of truth: which SRS skill track a card mode rates. Used by both
 // the click path (rate) and the desktop keyboard path so they can never diverge.
 function modeToSkill(mode) {
-  if (mode === 'listening' || mode === 'listen-sentence' || mode === 'listen-choice') return 'listening';
+  if (mode === 'listening' || mode === 'listen-sentence' || mode === 'listen-choice' || mode === 'dictation') return 'listening';
   if (mode === 'reading' || mode === 'antonym' || mode === 'synonym' || mode === 'cloze' || mode === 'context' || mode === 'word-family' || mode === 'char-disc' || mode === 'grammar') return 'reading';
   if (mode === 'phonetics') return 'phonetics';
   if (mode === 'writing' || mode === 'radical-quiz' || mode === 'char-pick' || mode === 'radical-spot' || mode === 'component-build') return 'writing';
@@ -2072,6 +2224,7 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
   if (mode === 'listening')       cardBody = <ListeningCard  key={word.id} word={word} revealed={revealed} />;
   else if (mode === 'listen-sentence') cardBody = <SentenceListeningCard key={word.id} word={word} revealed={revealed} />;
   else if (mode === 'listen-choice') cardBody = <ListenChoiceCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
+  else if (mode === 'dictation') cardBody = <DictationCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
   else if (mode === 'reading')    cardBody = <ReadingCard    key={word.id} word={word} revealed={revealed} />;
   else if (mode === 'phonetics')  cardBody = <PhoneticsCard  key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
   else if (mode === 'antonym')    cardBody = <AntonymCard    key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;

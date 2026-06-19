@@ -76,6 +76,15 @@ export function mergeFacts(newFacts) {
   return merged;
 }
 
+// Remove one fact (matched case/space-insensitively) — lets the learner correct
+// something Yun misremembered, keeping the memory accurate. Returns the new list.
+export function removeFact(fact) {
+  const target = norm(fact);
+  const kept = loadFacts().filter(f => norm(f) !== target);
+  writeJson(factsKey(), kept);
+  return kept;
+}
+
 export function clearFacts() {
   try { localStorage.removeItem(factsKey()); } catch { /* ignore */ }
 }
