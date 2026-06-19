@@ -32,7 +32,7 @@ function pickChineseVoice() {
 
 let currentAudio = null;
 
-export async function speak(hanzi, { rate = 1 } = {}) {
+export async function speak(hanzi, { rate = 1, wait = false } = {}) {
   if (!hanzi) return;
   // Stop any in-progress playback
   if (currentAudio) { try { currentAudio.pause(); } catch { /* already stopped */ } currentAudio = null; }
@@ -50,6 +50,11 @@ export async function speak(hanzi, { rate = 1 } = {}) {
       audio.playbackRate = rate;
       currentAudio = audio;
       await audio.play();
+      if (wait) await new Promise(res => {
+        audio.addEventListener('ended', res, { once: true });
+        audio.addEventListener('pause', res, { once: true });
+        audio.addEventListener('error', res, { once: true });
+      });
       return;
     }
   } catch { /* fall through to Web Speech */ }
@@ -61,7 +66,11 @@ export async function speak(hanzi, { rate = 1 } = {}) {
   u.rate = rate;
   const voice = pickChineseVoice();
   if (voice) u.voice = voice;
-  window.speechSynthesis.speak(u);
+  if (wait) {
+    await new Promise(res => { u.onend = res; u.onerror = res; window.speechSynthesis.speak(u); });
+  } else {
+    window.speechSynthesis.speak(u);
+  }
 }
 
 // ── Yun's voice (xAI Grok TTS) ───────────────────────────────────────────────
@@ -72,7 +81,10 @@ export async function speak(hanzi, { rate = 1 } = {}) {
 // endpoint missing in a local build, billing) silently falls back to Web Speech.
 const ttsCache = new Map(); // `${voice}::${text}` -> object URL
 
-export async function speakYun(text, { rate = 1, fallback = true, voice } = {}) {
+// `wait: true` resolves only once playback finishes (or is stopped) — used by
+// the Tales "Play all" sequencer to chain lines back-to-back. Without it the
+// promise resolves as soon as playback *starts*, matching tap-to-hear behaviour.
+export async function speakYun(text, { rate = 1, fallback = true, voice, wait = false } = {}) {
   if (!text) return;
   // Stop anything already playing so lines don't overlap.
   if (currentAudio) { try { currentAudio.pause(); } catch { /* already stopped */ } currentAudio = null; }
@@ -81,7 +93,9 @@ export async function speakYun(text, { rate = 1, fallback = true, voice } = {}) 
   }
 
   try {
-    const key = `${voice || 'eve'}::${text}`;
+    // Cache by exact text + voice + speed: slow-mode audio is synthesised at the
+    // requested speed server-side, so it can't share a cache entry with normal.
+    const key = `${voice || 'eve'}::${rate}::${text}`;
     let url = ttsCache.get(key);
     if (!url) {
       const resp = await fetch('/api/tts', {
@@ -96,11 +110,19 @@ export async function speakYun(text, { rate = 1, fallback = true, voice } = {}) 
       ttsCache.set(key, url);
     }
     const audio = new Audio(url);
-    audio.playbackRate = rate;
     currentAudio = audio;
     await audio.play();
+    if (wait) {
+      // Resolve on natural end OR on pause (stopSpeaking pauses, which never
+      // fires 'ended') so the sequencer can't hang on a cancelled line.
+      await new Promise(res => {
+        audio.addEventListener('ended', res, { once: true });
+        audio.addEventListener('pause', res, { once: true });
+        audio.addEventListener('error', res, { once: true });
+      });
+    }
   } catch {
-    if (fallback) await speak(text, { rate });
+    if (fallback) await speak(text, { rate, wait });
   }
 }
 
@@ -132,6 +154,88 @@ function voiceForText(text) {
 export async function speakSentence(text, opts = {}) {
   if (!text) return;
   return speakYun(text, { voice: voiceForText(text), ...opts });
+}
+
+// ── Tales — per-speaker voices + saved (prerecorded) line audio ──────────────
+// Voice-assignment logic is shared with the build-time generator — see
+// src/utils/taleVoices.js. Re-exported here so existing imports keep working.
+export { assignStoryVoices, voiceForSpeaker } from '../utils/taleVoices.js';
+
+// Tale lines are stable content, so they're pre-generated once into static MP3s
+// (scripts/generate-tale-audio.mjs → public/audio/tales/, manifest keyed by
+// `voiceId::text`) and shipped with the app — no per-play API call, instant, and
+// runtime-cached by the service worker. Slow-mode / any line missing from the
+// manifest falls back to on-demand Grok TTS (speakYun), session-cached.
+let taleManifest = null;
+async function getTaleManifest() {
+  if (taleManifest !== null) return taleManifest;
+  try {
+    const res = await fetch('/audio/tales-manifest.json');
+    if (!res.ok) throw new Error('no tale manifest');
+    const json = await res.json();
+    taleManifest = json?.lines || json || {};
+  } catch {
+    taleManifest = {};
+  }
+  return taleManifest;
+}
+
+// Play a tale line: prefer the saved static file (normal speed), else synthesize.
+export async function speakTale(text, { rate = 1, voice, wait = false, fallback = true } = {}) {
+  if (!text) return;
+  // Slow mode has no prerecorded file — go straight to on-demand synthesis.
+  if (rate === 1) {
+    try {
+      const manifest = await getTaleManifest();
+      const file = manifest[`${voice}::${text}`] || manifest[text];
+      if (file) {
+        // Manifest stores paths relative to /audio (e.g. "tales/<hash>.mp3").
+        const src = file.startsWith('/') ? file : `/audio/${file}`;
+        // Reuse the shared playback path so stop/overlap/wait all behave the same.
+        return await playFile(src, { wait });
+      }
+    } catch { /* fall through to synthesis */ }
+  }
+  return speakYun(text, { rate, voice, wait, fallback });
+}
+
+// Play a static audio file with the same stop/overlap/await semantics as the
+// rest of this module.
+async function playFile(src, { wait = false } = {}) {
+  if (currentAudio) { try { currentAudio.pause(); } catch { /* already stopped */ } currentAudio = null; }
+  if (typeof window !== 'undefined' && window.speechSynthesis) {
+    try { window.speechSynthesis.cancel(); } catch { /* not supported */ }
+  }
+  const audio = new Audio(src);
+  currentAudio = audio;
+  await audio.play();
+  if (wait) await new Promise(res => {
+    audio.addEventListener('ended', res, { once: true });
+    audio.addEventListener('pause', res, { once: true });
+    audio.addEventListener('error', res, { once: true });
+  });
+}
+
+// Sequential conversation playback for the Tales reader. Plays each line with
+// its assigned voice, waiting for one to finish before the next. Returns a
+// promise that resolves when the whole run finishes or is stopped. `onLine(i)`
+// fires before each line (and onLine(-1) when finished) so the UI can highlight.
+let convoToken = 0;
+export async function playConversation(lines = [], { rate = 1, onLine } = {}) {
+  const token = ++convoToken;
+  for (let i = 0; i < lines.length; i++) {
+    if (token !== convoToken) return;       // superseded / stopped
+    onLine?.(i);
+    await speakTale(lines[i].text, { rate, voice: lines[i].voice, wait: true });
+  }
+  if (token === convoToken) onLine?.(-1);
+}
+
+// Stop a running conversation (and any single utterance). Bumping the token
+// makes the in-flight loop bail after the current (now paused) line.
+export function stopConversation() {
+  convoToken++;
+  stopSpeaking();
 }
 
 // Stop any in-progress speech (Grok audio or Web Speech). Used when leaving the

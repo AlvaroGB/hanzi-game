@@ -15,6 +15,7 @@
 // with the rest of the device-local save; cloud sync is a later concern.
 
 import { auth } from '../firebase';
+import { readLocalSaveData, saveGame } from '../utils/saveLoad.js';
 
 const FACTS_PREFIX = 'hanzi_yun_facts_v1';
 const CHAT_PREFIX = 'hanzi_yun_chat_v1';
@@ -45,8 +46,29 @@ function writeJson(key, value) {
 }
 
 // ── Facts ────────────────────────────────────────────────────────────────────
-export function loadFacts() {
+// Durable facts live in the synced GAME SAVE (under `yunFacts`) so Yun's memory
+// of the learner follows them across devices via the existing cloud sync (see
+// saveLoad mergeSaves / unionYunFacts). When there's no save yet — a guest who
+// hasn't studied, or the test environment — we fall back to a local scoped key,
+// which also transparently migrates any pre-existing local facts into the save on
+// the first write.
+function readFacts() {
+  const save = readLocalSaveData();
+  if (save && Array.isArray(save.yunFacts)) return save.yunFacts;
   return readJson(factsKey(), []);
+}
+function writeFacts(facts) {
+  const save = readLocalSaveData();
+  if (save && save.srsMap) {
+    // Ride the save's cloud sync; saveGame preserves every other field.
+    saveGame(save.srsMap, undefined, undefined, { yunFacts: facts });
+  } else {
+    writeJson(factsKey(), facts);
+  }
+}
+
+export function loadFacts() {
+  return readFacts();
 }
 
 // Normalise for dedupe — trim, lowercase, collapse whitespace. Two facts that
@@ -72,7 +94,7 @@ export function mergeFacts(newFacts) {
   if (additions.length === 0) return existing;
   // Keep newest at the end; drop oldest past the cap.
   const merged = [...existing, ...additions].slice(-MAX_FACTS);
-  writeJson(factsKey(), merged);
+  writeFacts(merged);
   return merged;
 }
 
@@ -81,11 +103,12 @@ export function mergeFacts(newFacts) {
 export function removeFact(fact) {
   const target = norm(fact);
   const kept = loadFacts().filter(f => norm(f) !== target);
-  writeJson(factsKey(), kept);
+  writeFacts(kept);
   return kept;
 }
 
 export function clearFacts() {
+  writeFacts([]);
   try { localStorage.removeItem(factsKey()); } catch { /* ignore */ }
 }
 

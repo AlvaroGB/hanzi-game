@@ -5,7 +5,7 @@ import { clearAllProgress } from '../utils/progressReset.js';
 import { useViewport } from './useViewport.js';
 import { SESSION_LENGTHS, getSessionLength, setSessionLength } from './data.js';
 import { firebaseConfigured } from '../firebase';
-import { paywallEnabled, isPro } from './plan.js';
+import { paywallEnabled, isPro, isTrialing, trialDaysLeft } from './plan.js';
 import vocabAll from '../hsk-vocabulary.json';
 import HelpTip from './HelpTip.jsx';
 
@@ -41,7 +41,7 @@ function writeGoal(n) {
   try { localStorage.setItem(GOAL_KEY, String(n)); } catch {}
 }
 
-export default function Settings({ onClose, onChanged, theme = 'auto', onThemeChange, user, authError, onSignIn, onSignOut, signingIn = false, authResolved = true, onUpgrade }) {
+export default function Settings({ onClose, onChanged, theme = 'auto', onThemeChange, user, authError, onSignIn, onSignOut, signingIn = false, authResolved = true, onUpgrade, onManageSubscription }) {
   const save = loadGame() || { srsMap: {}, stats: defaultStats(), hskLevels: [1] };
   const [hsk, setHsk] = useState(new Set(save.hskLevels || [1]));
   const [goal, setGoal] = useState(readGoal());
@@ -219,18 +219,44 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
             </div>
             <div className="mn-card" style={{ padding: 16, marginBottom: 24 }}>
               {isPro() ? (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <div className="mn-hanzi" style={{
-                    width: 36, height: 36, borderRadius: 9, flexShrink: 0,
-                    background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)',
-                    color: 'var(--mn-tint)', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontSize: 18,
-                  }}>侠</div>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 15, fontWeight: 600 }}>Hanzi Samurai Pro</div>
-                    <div className="mn-caption" style={{ marginTop: 1 }}>Active — thank you for supporting the app.</div>
+                <>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <div className="mn-hanzi" style={{
+                      width: 36, height: 36, borderRadius: 9, flexShrink: 0,
+                      background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)',
+                      color: 'var(--mn-tint)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      fontSize: 18,
+                    }}>侠</div>
+                    <div style={{ flex: 1 }}>
+                      {isTrialing() ? (
+                        <>
+                          <div style={{ fontSize: 15, fontWeight: 600 }}>Free trial</div>
+                          <div className="mn-caption" style={{ marginTop: 1 }}>
+                            {trialDaysLeft()} day{trialDaysLeft() === 1 ? '' : 's'} left · everything unlocked.
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div style={{ fontSize: 15, fontWeight: 600 }}>Hanzi Samurai Pro</div>
+                          <div className="mn-caption" style={{ marginTop: 1 }}>Active — thank you for supporting the app.</div>
+                        </>
+                      )}
+                    </div>
                   </div>
-                </div>
+                  {isTrialing() ? (
+                    <button onClick={onUpgrade} className="mn-cta" style={{ marginTop: 14 }}>
+                      Subscribe to keep Pro
+                    </button>
+                  ) : (
+                    <button
+                      onClick={onManageSubscription}
+                      className="mn-callout"
+                      style={{ display: 'block', width: '100%', textAlign: 'center', color: 'var(--mn-text-2)', padding: 12, marginTop: 12 }}
+                    >
+                      Manage subscription
+                    </button>
+                  )}
+                </>
               ) : (
                 <>
                   <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 2 }}>Free plan</div>

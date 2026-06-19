@@ -17,6 +17,7 @@ const TEMPLATE_ENV_KEYS = {
   payment_failed: 'BREVO_TEMPLATE_PAYMENT_FAILED',
   checkout_abandoned: 'BREVO_TEMPLATE_CHECKOUT_ABANDONED',
   winback: 'BREVO_TEMPLATE_WINBACK',
+  re_engage: 'BREVO_TEMPLATE_RE_ENGAGE',
 };
 
 function templateIdFor(kind) {
@@ -51,7 +52,14 @@ export async function sendLifecycleEmail({
   tags = [],
 }) {
   const templateId = templateIdFor(kind);
-  if (!templateId || !email) return null;
+  if (!templateId) {
+    // Silent no-op was the #1 way lifecycle emails "stopped working": a missing
+    // BREVO_TEMPLATE_* env var means this email never sends, with no trace. Make
+    // it visible so a misconfigured prod is greppable in the runtime logs.
+    console.warn(`[lifecycle] skipping "${kind}" email: no template id (set ${TEMPLATE_ENV_KEYS[kind] || 'the BREVO_TEMPLATE_* env var'})`);
+    return null;
+  }
+  if (!email) return null;
   const result = await sendTransactionalTemplate({
     to: { email, name: displayName || undefined },
     templateId,

@@ -1,7 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import stories from '../stories.json';
-import { speak } from './audio.js';
+import { speakTale, playConversation, stopConversation, assignStoryVoices } from './audio.js';
 import HelpTip from './HelpTip.jsx';
+import TaleSceneImage from './TaleSceneImage.jsx';
+import { isUnlocked, knownShare } from '../utils/tales.js';
+import { isHskLevelLocked } from './plan.js';
 
 // Tales — short Chinese dialogues read sentence-by-sentence.  Two views:
 //   - List of all 15 stories (filter by HSK)
@@ -28,7 +31,7 @@ function saveRead(set) {
   try { localStorage.setItem(READ_KEY, JSON.stringify([...set])); } catch {}
 }
 
-export default function Tales({ isDesktop, highlightIds = [] }) {
+export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onProGate }) {
   const [hsk, setHsk] = useState('all');
   const [story, setStory] = useState(null);
   const [read, setRead] = useState(loadRead);
@@ -37,7 +40,19 @@ export default function Tales({ isDesktop, highlightIds = [] }) {
   // to "where do I go" stays visible until each new tale has been visited.
   const [newIds, setNewIds] = useState(() => new Set(highlightIds));
 
+  // A tale opens only once enough of its words have been studied. Locked tales
+  // still render — greyed, with a progress bar — so the learner can see what's
+  // ahead and what it takes to reach it.
+  const unlockState = useMemo(() => {
+    const map = {};
+    for (const s of stories) map[s.id] = { unlocked: isUnlocked(s, srsMap), share: knownShare(s, srsMap) };
+    return map;
+  }, [srsMap]);
+
   const openStory = (s) => {
+    // HSK 2/3 tales are Pro: a free user taps into the paywall, not the reader.
+    if (isHskLevelLocked(s.hsk)) { onProGate?.(s.hsk); return; }
+    if (!unlockState[s.id]?.unlocked) return;
     if (newIds.has(s.id)) {
       setNewIds(prev => { const next = new Set(prev); next.delete(s.id); return next; });
     }
@@ -60,6 +75,7 @@ export default function Tales({ isDesktop, highlightIds = [] }) {
   }, [hsk, newIds]);
 
   const newCount = filtered.reduce((n, s) => n + (newIds.has(s.id) ? 1 : 0), 0);
+  const unlockedTotal = stories.reduce((n, s) => n + (unlockState[s.id]?.unlocked ? 1 : 0), 0);
 
   if (story) {
     return (
@@ -89,7 +105,9 @@ export default function Tales({ isDesktop, highlightIds = [] }) {
             ? `${newCount} newly unlocked · marked below`
             : readCount > 0
             ? `${readCount} of ${stories.length} read`
-            : `${stories.length} short stories · read at your level`}
+            : unlockedTotal > 0
+            ? `${unlockedTotal} of ${stories.length} unlocked · keep studying for more`
+            : `Study words to unlock your first tale`}
         </div>
       </div>
 
@@ -118,26 +136,44 @@ export default function Tales({ isDesktop, highlightIds = [] }) {
           gridTemplateColumns: isDesktop ? 'repeat(auto-fill, minmax(260px, 1fr))' : '1fr',
           gap: 12,
         }}>
-          {filtered.map(s => (
+          {filtered.map(s => {
+            const { unlocked, share } = unlockState[s.id] || { unlocked: false, share: 0 };
+            // HSK 2/3 are Pro. A Pro-locked tale stays tappable (→ paywall) and
+            // gets its own treatment, distinct from the grey study-progress lock.
+            const proLocked = isHskLevelLocked(s.hsk);
+            const openable = unlocked || proLocked;
+            return (
             <button
               key={s.id}
               onClick={() => openStory(s)}
+              disabled={!openable}
               className="mn-card"
               style={{
                 textAlign: 'left',
-                padding: 16,
-                display: 'flex', flexDirection: 'column', gap: 6,
-                cursor: 'pointer',
-                ...(newIds.has(s.id) ? {
+                padding: 0,
+                overflow: 'hidden',
+                display: 'flex', flexDirection: 'column', gap: 0,
+                cursor: openable ? 'pointer' : 'default',
+                opacity: proLocked ? 0.88 : unlocked ? 1 : 0.6,
+                ...(unlocked && !proLocked && newIds.has(s.id) ? {
                   borderColor: 'var(--mn-tint)',
                   boxShadow: '0 0 0 1px var(--mn-tint)',
                 } : {}),
               }}
             >
+              <TaleSceneImage
+                story={s}
+                aspectRatio="16 / 9"
+                rounded={0}
+                style={{ opacity: unlocked && !proLocked ? 1 : 0.45 }}
+              />
+              <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 6 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-                <span className="mn-hanzi" style={{ fontSize: 22, fontWeight: 400 }}>{s.title}</span>
+                <span className="mn-hanzi" style={{ fontSize: 22, fontWeight: 400, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                  {(proLocked || !unlocked) && <span style={{ fontSize: 15 }}>🔒</span>}{s.title}
+                </span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-                  {newIds.has(s.id) && (
+                  {unlocked && !proLocked && newIds.has(s.id) && (
                     <span className="mn-pill" style={{
                       fontSize: 12, padding: '0 8px', height: 22,
                       background: 'var(--mn-tint)', color: '#fff', fontWeight: 600,
@@ -148,13 +184,38 @@ export default function Tales({ isDesktop, highlightIds = [] }) {
                 </span>
               </div>
               <div className="mn-body" style={{ color: 'var(--mn-text-2)' }}>{s.titleEn}</div>
-              <div style={{ display: 'flex', gap: 8, marginTop: 6, alignItems: 'center' }}>
-                <span className="mn-caption" style={{ fontSize: 12 }}>
-                  {s.sentences?.length || 0} lines · {s.topic}
-                </span>
+              {proLocked ? (
+                <div style={{ marginTop: 6 }}>
+                  <span className="mn-pill" style={{
+                    fontSize: 12, padding: '0 8px', height: 22, fontWeight: 600,
+                    background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)', color: 'var(--mn-tint)',
+                  }}>Unlock with Pro</span>
+                </div>
+              ) : unlocked ? (
+                <div style={{ display: 'flex', gap: 8, marginTop: 6, alignItems: 'center' }}>
+                  <span className="mn-caption" style={{ fontSize: 12 }}>
+                    {s.sentences?.length || 0} lines · {s.topic}
+                  </span>
+                </div>
+              ) : (
+                // Locked: show progress toward unlock so the learner sees how
+                // close they are. Unlocks at 60% of the tale's words studied.
+                <div style={{ marginTop: 8 }}>
+                  <div style={{ height: 4, borderRadius: 999, background: 'var(--mn-line)', overflow: 'hidden' }}>
+                    <div style={{
+                      height: '100%', width: `${Math.round(Math.min(share, 1) * 100)}%`,
+                      background: 'var(--mn-text-2)', borderRadius: 999,
+                    }} />
+                  </div>
+                  <span className="mn-caption" style={{ fontSize: 12, marginTop: 6, display: 'block' }}>
+                    Study more words to unlock
+                  </span>
+                </div>
+              )}
               </div>
             </button>
-          ))}
+            );
+          })}
         </div>
       </div>
     </div>
@@ -164,11 +225,48 @@ export default function Tales({ isDesktop, highlightIds = [] }) {
 function Reader({ story, onClose, isDesktop, isRead, onToggleRead }) {
   const [pinyin, setPinyin] = useState(true);
   const [revealEn, setRevealEn] = useState({}); // per-sentence reveal
+  const [slow, setSlow] = useState(false);      // slow-mode playback
+  const [playingAll, setPlayingAll] = useState(false);
+  const [activeLine, setActiveLine] = useState(-1); // line currently sounding
 
   const toggleEn = (i) => setRevealEn(s => ({ ...s, [i]: !s[i] }));
 
-  // Group sentences by consecutive speaker
-  // (kept flat for now; speaker label shows on each line)
+  const sentences = story.sentences || [];
+  // One voice per character for the whole story (right gender, distinct, stable).
+  const voices = useMemo(() => assignStoryVoices(sentences), [story]);
+  const rate = slow ? 0.75 : 1;
+
+  // Stop any playback when leaving the reader or switching story.
+  useEffect(() => () => stopConversation(), [story]);
+
+  const playLine = (i) => {
+    stopConversation();              // cancel any running "play all"
+    setPlayingAll(false);
+    setActiveLine(i);
+    const s = sentences[i];
+    // wait:true keeps the line highlighted for its full duration, then clears.
+    speakTale(s.zh, { voice: voices[s.speaker], rate, wait: true }).finally(() => {
+      setActiveLine(prev => (prev === i ? -1 : prev));
+    });
+  };
+
+  const togglePlayAll = () => {
+    if (playingAll) {
+      stopConversation();
+      setPlayingAll(false);
+      setActiveLine(-1);
+      return;
+    }
+    setPlayingAll(true);
+    const lines = sentences.map(s => ({ text: s.zh, voice: voices[s.speaker] }));
+    playConversation(lines, {
+      rate,
+      onLine: (i) => {
+        if (i === -1) { setPlayingAll(false); setActiveLine(-1); }
+        else setActiveLine(i);
+      },
+    });
+  };
 
   return (
     // Cap the reading column on desktop — full-width lines (~1080px) are a poor
@@ -197,25 +295,65 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead }) {
         </button>
       </div>
 
+      <div style={{ marginTop: 12, marginBottom: 4 }}>
+        <TaleSceneImage story={story} aspectRatio="16 / 9" rounded={16} />
+      </div>
+
+      {/* Playback controls — hear the whole conversation, optionally slowed */}
+      <div style={{ display: 'flex', gap: 8, marginTop: 12, alignItems: 'center' }}>
+        <button
+          onClick={togglePlayAll}
+          className="mn-pill"
+          aria-pressed={playingAll}
+          style={{
+            display: 'inline-flex', alignItems: 'center', gap: 7, fontWeight: 600,
+            background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)',
+            color: 'var(--mn-tint)',
+          }}
+        >
+          {playingAll
+            ? <><PauseGlyph /> Stop</>
+            : <><PlayGlyph /> Play all</>}
+        </button>
+        <button
+          onClick={() => setSlow(s => !s)}
+          className="mn-pill"
+          aria-pressed={slow}
+          title="Play more slowly"
+          style={slow
+            ? { background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)', color: 'var(--mn-tint)', fontWeight: 600 }
+            : {}}
+        >
+          Slow {slow ? 'on' : 'off'}
+        </button>
+      </div>
+
       {/* Sentences */}
       <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: 12 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {(story.sentences || []).map((s, i) => (
+          {sentences.map((s, i) => (
             <div
               key={i}
               className="mn-card"
-              style={{ padding: 16, display: 'flex', gap: 12, alignItems: 'flex-start' }}
+              style={{
+                padding: 16, display: 'flex', gap: 12, alignItems: 'flex-start',
+                transition: 'border-color 120ms ease, background 120ms ease',
+                ...(activeLine === i ? {
+                  borderColor: 'var(--mn-tint)',
+                  background: 'color-mix(in oklab, var(--mn-tint) 7%, transparent)',
+                } : {}),
+              }}
             >
               {s.speaker && (
                 <div className="mn-hanzi" style={{
                   fontSize: 13, fontWeight: 500,
-                  color: 'var(--mn-text-2)',
+                  color: activeLine === i ? 'var(--mn-tint)' : 'var(--mn-text-2)',
                   minWidth: 56, textAlign: 'right',
                 }}>{s.speaker}</div>
               )}
               <div style={{ flex: 1, minWidth: 0 }}>
                 <button
-                  onClick={() => speak(s.zh)}
+                  onClick={() => playLine(i)}
                   className="mn-hanzi"
                   style={{
                     fontSize: 19, lineHeight: 1.4,
@@ -288,6 +426,23 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead }) {
         </button>
       </div>
     </div>
+  );
+}
+
+function PlayGlyph() {
+  return (
+    <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
+      <path d="M2.5 1.6v8.8a.6.6 0 0 0 .92.5l7-4.4a.6.6 0 0 0 0-1l-7-4.4a.6.6 0 0 0-.92.5Z" />
+    </svg>
+  );
+}
+
+function PauseGlyph() {
+  return (
+    <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
+      <rect x="2.5" y="1.8" width="2.6" height="8.4" rx="0.6" />
+      <rect x="6.9" y="1.8" width="2.6" height="8.4" rx="0.6" />
+    </svg>
   );
 }
 

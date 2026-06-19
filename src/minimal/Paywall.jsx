@@ -1,24 +1,35 @@
+import { useState } from 'react';
 import { useViewport } from './useViewport.js';
+import { PRO_PRICES, TRIAL_DAYS } from './plan.js';
 
-// Pro upgrade surface. Shown two ways:
-//   • as a full feature-gate when a free user opens a Pro feature (pass `feature`)
-//   • as an upgrade sheet from Settings (no `feature`)
-// Payment wiring (Stripe Checkout) is attached via the `onUpgrade` prop.
+// Pro upgrade surface. Shown when a not-Pro user opens a Pro feature (pass
+// `feature`) or as an upgrade sheet from Settings (no `feature`).
+//
+// Two CTAs depending on sign-in state:
+//   • Guest → "Start your 7-day free trial" = sign in. A new account lands in
+//     the trial automatically (no card), so signing in IS starting it.
+//   • Signed-in but not Pro (trial spent) → pick Monthly/Annual and subscribe
+//     via Stripe Checkout.
 
 const PRO_PERKS = [
   { glyph: '茶', title: 'Tea House', body: 'Unlimited chat with Yun — your patient Chinese friend.' },
   { glyph: '花', title: 'Sentence Bloom', body: 'Grow sentences from your own words, again and again.' },
-  { glyph: '级', title: 'HSK 2 & 3', body: 'Every word and drill across HSK 1–3, not just the basics.' },
+  { glyph: '级', title: 'HSK 2 & 3', body: 'Every word, drill and tale across HSK 1–3, not just the basics.' },
   { glyph: '∞', title: 'Everything, always', body: 'New features as they land. One simple subscription.' },
 ];
 
-export default function Paywall({ feature, onClose, onUpgrade, upgrading = false, user, error }) {
+export default function Paywall({
+  feature, onClose, onStartTrial, onSubscribe, busy = false, user, error,
+}) {
   const { isDesktop } = useViewport();
+  const [interval, setInterval] = useState('annual'); // nudge toward annual
 
   const heading = feature === 'teahouse' ? 'Tea House is a Pro feature'
     : feature === 'bloom' ? 'Sentence Bloom is a Pro feature'
     : feature && feature.startsWith('hsk') ? 'Higher HSK levels are Pro'
     : 'Go Pro';
+
+  const price = PRO_PRICES[interval];
 
   return (
     <div
@@ -58,7 +69,9 @@ export default function Paywall({ feature, onClose, onUpgrade, upgrading = false
           }}>侠</div>
           <div className="mn-title-1" style={{ marginBottom: 4 }}>{heading}</div>
           <div className="mn-body" style={{ color: 'var(--mn-text-2)' }}>
-            Unlock the full Hanzi Samurai with Pro.
+            {user
+              ? 'Unlock the full Hanzi Samurai with Pro.'
+              : `Try everything free for ${TRIAL_DAYS} days.`}
           </div>
         </div>
 
@@ -79,21 +92,72 @@ export default function Paywall({ feature, onClose, onUpgrade, upgrading = false
           ))}
         </div>
 
-        {!user && (
-          <div className="mn-caption" style={{ textAlign: 'center', marginBottom: 12 }}>
-            You’ll sign in first so your subscription is tied to your account.
-          </div>
-        )}
+        {user ? (
+          // Signed in, trial spent → choose a plan and subscribe.
+          <>
+            <div style={{ display: 'flex', gap: 10, marginBottom: 16 }}>
+              {['annual', 'monthly'].map(key => {
+                const p = PRO_PRICES[key];
+                const selected = interval === key;
+                return (
+                  <button
+                    key={key}
+                    onClick={() => setInterval(key)}
+                    aria-pressed={selected}
+                    className="mn-card"
+                    style={{
+                      flex: 1, textAlign: 'left', padding: '12px 14px', position: 'relative',
+                      cursor: 'pointer',
+                      borderColor: selected ? 'var(--mn-tint)' : undefined,
+                      boxShadow: selected ? '0 0 0 1px var(--mn-tint)' : undefined,
+                    }}
+                  >
+                    {p.badge && (
+                      <span className="mn-pill" style={{
+                        position: 'absolute', top: -10, right: 10, fontSize: 11, height: 20, padding: '0 8px',
+                        background: 'var(--mn-tint)', color: '#fff', fontWeight: 600,
+                      }}>{p.badge}</span>
+                    )}
+                    <div style={{ fontSize: 13, color: 'var(--mn-text-2)', fontWeight: 600 }}>{p.label}</div>
+                    <div style={{ fontSize: 19, fontWeight: 700, marginTop: 2 }}>
+                      {p.amount}<span style={{ fontSize: 13, fontWeight: 500, color: 'var(--mn-text-2)' }}>{p.cadence}</span>
+                    </div>
+                    {p.sub && <div className="mn-caption" style={{ marginTop: 2, fontSize: 11 }}>{p.sub}</div>}
+                  </button>
+                );
+              })}
+            </div>
 
-        <button
-          className="mn-cta"
-          onClick={onUpgrade}
-          disabled={upgrading}
-          aria-busy={upgrading}
-          style={{ opacity: upgrading ? 0.6 : 1 }}
-        >
-          {upgrading ? 'Opening checkout…' : 'Upgrade to Pro'}
-        </button>
+            <button
+              className="mn-cta"
+              onClick={() => onSubscribe?.(interval)}
+              disabled={busy}
+              aria-busy={busy}
+              style={{ opacity: busy ? 0.6 : 1 }}
+            >
+              {busy ? 'Opening checkout…' : `Subscribe — ${price.amount}${price.cadence}`}
+            </button>
+            <div className="mn-caption" style={{ textAlign: 'center', marginTop: 10 }}>
+              Cancel anytime · billed in your local currency
+            </div>
+          </>
+        ) : (
+          // Guest → signing in starts the free trial (no card).
+          <>
+            <button
+              className="mn-cta"
+              onClick={onStartTrial}
+              disabled={busy}
+              aria-busy={busy}
+              style={{ opacity: busy ? 0.6 : 1 }}
+            >
+              {busy ? 'Starting…' : `Start your ${TRIAL_DAYS}-day free trial`}
+            </button>
+            <div className="mn-caption" style={{ textAlign: 'center', marginTop: 10 }}>
+              No card needed. After the trial, {PRO_PRICES.monthly.amount}/mo or {PRO_PRICES.annual.amount}/yr — cancel anytime.
+            </div>
+          </>
+        )}
 
         <div aria-live="polite">
           {error && (

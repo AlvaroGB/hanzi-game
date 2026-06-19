@@ -12,11 +12,23 @@
 
 const MAX_WORD_LEN = 4; // longest entries in HSK 1–3 are 4 chars
 
-// Chinese + ASCII sentence punctuation. Tokenised but never counted as words.
-const PUNCT = /[，。、？！；：·…—「」『』（）《》〈〉""''.,!?;:()"'~-]/;
+// Punctuation & symbols — quotes (straight, curly, fullwidth ＂), brackets,
+// dashes, CJK marks 。，、 and everything else in Unicode's punctuation/symbol
+// classes. Tokenised but never a learnable word. We use the Unicode classes
+// rather than a hand-listed glyph set so new quote/bracket variants can't slip
+// through and get highlighted as vocabulary (e.g. a stray " surfacing as "new").
+const PUNCT = /[\p{P}\p{S}]/u;
 
 export function isPunct(ch) {
   return PUNCT.test(ch);
+}
+
+// CJK ideographs — the only characters that can form a learnable HSK word.
+// Anything outside this (punctuation, latin, digits, emoji) is never a word.
+const HANZI = /[㐀-鿿豈-﫿\u{20000}-\u{2FA1F}]/u;
+
+export function isHanzi(ch) {
+  return HANZI.test(ch);
 }
 
 /**
@@ -35,7 +47,14 @@ export function segmentSentence(hanzi, { dict, known, seed, newWords } = {}) {
   const text = typeof hanzi === 'string' ? hanzi : '';
   const D = dict instanceof Map ? dict : new Map();
   const knownSet = known instanceof Set ? known : new Set(known || []);
-  const newMap = new Map((newWords || []).filter(w => w && w.zh).map(w => [w.zh, w]));
+  // Only entries containing a real Chinese character can be words — drop any
+  // punctuation-only "word" the model occasionally emits (e.g. {zh:'"'}), so it
+  // can never enter the match dictionary and surface as new vocabulary.
+  const newMap = new Map(
+    (newWords || [])
+      .filter(w => w && typeof w.zh === 'string' && [...w.zh].some(isHanzi))
+      .map(w => [w.zh, w]),
+  );
 
   const tokens = [];
   let i = 0;
@@ -51,7 +70,13 @@ export function segmentSentence(hanzi, { dict, known, seed, newWords } = {}) {
       const sub = text.slice(i, i + len);
       if (D.has(sub) || newMap.has(sub) || sub === seed) { matched = sub; break; }
     }
-    if (!matched) matched = ch; // a character we can't place — emit it alone
+    if (!matched) {
+      // A character we couldn't place. Only real Chinese characters are words;
+      // a stray symbol/latin/digit is tokenised but never learnable, so it can't
+      // be highlighted or surfaced as "new".
+      if (!isHanzi(ch)) { tokens.push({ text: ch, start: i, kind: 'punct' }); i += 1; continue; }
+      matched = ch; // an out-of-vocab Chinese character — emit it alone as a word
+    }
 
     const newEntry = newMap.get(matched);
     const gloss = newEntry ? { py: newEntry.py || '', en: newEntry.en || '' } : (D.get(matched) || null);

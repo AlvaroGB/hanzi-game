@@ -223,5 +223,14 @@ export async function generateYunReply({ messages, vocabContext, gameMode }) {
       .trim();
   }
 
+  // A learnable word must contain a real Chinese character — drop any
+  // punctuation-only "new word" the model emits (e.g. {zh:'"'}), so it never
+  // shows up as vocabulary in the Tea House.
+  if (Array.isArray(parsed.newWords)) {
+    parsed.newWords = parsed.newWords.filter(
+      w => w && typeof w.zh === 'string' && /[㐀-鿿豈-﫿]/u.test(w.zh),
+    );
+  }
+
   return parsed;
 }

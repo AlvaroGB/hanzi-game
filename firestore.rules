@@ -15,7 +15,31 @@ service cloud.firestore {
       allow update, delete: if false;
     }
     match /users/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      // Entitlement + billing fields are written ONLY by the server (the Admin
+      // SDK bypasses these rules). If the client could write them, any signed-in
+      // user could self-grant Pro from the browser console — bypassing both the
+      // paywall and the server-side AI entitlement gate, which trust this doc.
+      // See api/_lib/access.js (ensureUserProfileServer) + api/webhooks/stripe.js.
+      function serverOnlyFields() {
+        return [
+          'accessTier', 'accessPlan', 'accessStatus', 'grantSource',
+          'trialStartedAt', 'trialEndsAt', 'seatLimit', 'organizationId',
+          'billingCustomerId', 'subscriptionId',
+          'subscriptionCurrentPeriodEnd', 'subscriptionCancelAtPeriodEnd',
+          'lifecycleFlags', 'pendingGrantAppliedAt',
+          'lastCheckoutStartedAt', 'lastCheckoutLookupKey', 'lastCheckoutSessionId',
+          'lastCheckoutCompletedAt', 'lastAdminAccessUpdateAt'
+        ];
+      }
+      allow read: if request.auth != null && request.auth.uid == uid;
+      // The client may create its own profile but must not seed any entitlement
+      // field — the server (/api/account/bootstrap) is the sole creator of those.
+      allow create: if request.auth != null && request.auth.uid == uid
+                    && !request.resource.data.keys().hasAny(serverOnlyFields());
+      // On update, no entitlement/billing field may be added, changed or removed.
+      allow update: if request.auth != null && request.auth.uid == uid
+                    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(serverOnlyFields());
+      // delete stays server-only (account deletion runs through the Admin SDK).
     }
     match /saves/{userId} {
       allow read, write: if request.auth != null && request.auth.uid == userId;

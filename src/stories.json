@@ -81,7 +81,8 @@
         ],
         "answerIndex": 1
       }
-    ]
+    ],
+    "sceneImage": "/tales/breakfast.webp"
   },
   {
     "id": "shop",
@@ -171,7 +172,8 @@
         ],
         "answerIndex": 2
       }
-    ]
+    ],
+    "sceneImage": "/tales/shop.webp"
   },
   {
     "id": "weekend",
@@ -255,7 +257,8 @@
         ],
         "answerIndex": 1
       }
-    ]
+    ],
+    "sceneImage": "/tales/weekend.webp"
   },
   {
     "id": "restaurant",
@@ -339,7 +342,8 @@
         ],
         "answerIndex": 0
       }
-    ]
+    ],
+    "sceneImage": "/tales/restaurant.webp"
   },
   {
     "id": "beijing-trip",
@@ -429,7 +433,8 @@
         ],
         "answerIndex": 2
       }
-    ]
+    ],
+    "sceneImage": "/tales/beijing-trip.webp"
   },
   {
     "id": "doctor",
@@ -531,7 +536,8 @@
         ],
         "answerIndex": 2
       }
-    ]
+    ],
+    "sceneImage": "/tales/doctor.webp"
   },
   {
     "id": "school-morning",
@@ -605,7 +611,8 @@
         ],
         "answerIndex": 0
       }
-    ]
+    ],
+    "sceneImage": "/tales/school-morning.webp"
   },
   {
     "id": "weather-today",
@@ -673,7 +680,8 @@
         ],
         "answerIndex": 0
       }
-    ]
+    ],
+    "sceneImage": "/tales/weather-today.webp"
   },
   {
     "id": "phone-ball",
@@ -741,7 +749,8 @@
         ],
         "answerIndex": 0
       }
-    ]
+    ],
+    "sceneImage": "/tales/phone-ball.webp"
   },
   {
     "id": "weekend-plan",
@@ -809,7 +818,8 @@
         ],
         "answerIndex": 0
       }
-    ]
+    ],
+    "sceneImage": "/tales/weekend-plan.webp"
   },
   {
     "id": "buy-clothes",
@@ -877,7 +887,8 @@
         ],
         "answerIndex": 0
       }
-    ]
+    ],
+    "sceneImage": "/tales/buy-clothes.webp"
   },
   {
     "id": "ask-directions",
@@ -945,7 +956,8 @@
         ],
         "answerIndex": 0
       }
-    ]
+    ],
+    "sceneImage": "/tales/ask-directions.webp"
   },
   {
     "id": "job-search",
@@ -1019,7 +1031,8 @@
         ],
         "answerIndex": 0
       }
-    ]
+    ],
+    "sceneImage": "/tales/job-search.webp"
   },
   {
     "id": "caught-cold",
@@ -1087,7 +1100,8 @@
         ],
         "answerIndex": 0
       }
-    ]
+    ],
+    "sceneImage": "/tales/caught-cold.webp"
   },
   {
     "id": "trip-plan",
@@ -1161,6 +1175,7 @@
         ],
         "answerIndex": 0
       }
-    ]
+    ],
+    "sceneImage": "/tales/trip-plan.webp"
   }
 ]

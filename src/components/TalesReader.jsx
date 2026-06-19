@@ -4,6 +4,7 @@ import { VOCAB_BY_ID } from '../constants/vocabData.js';
 import WORD_BREAKDOWN from '../constants/wordBreakdown.js';
 import { segmentSentence } from '../utils/segmentSentence.js';
 import { knownShare, isUnlocked, getPinyinPref, setPinyinPref } from '../utils/tales.js';
+import { taleSceneAlt, taleSceneSrc } from '../utils/taleScenes.js';
 
 // ── Tales — graded reader ────────────────────────────────────────────────────
 // Connected-text mode: short dialogues/stories built entirely from HSK vocab.
@@ -16,6 +17,36 @@ import { knownShare, isUnlocked, getPinyinPref, setPinyinPref } from '../utils/t
 const GOLD = '#d4a44c';
 const GOLD_BD = 'rgba(212,164,76,0.25)';
 const GOLD_BG = 'rgba(212,164,76,0.08)';
+
+function TaleSceneHero({ story, variant = 'hero' }) {
+  const src = taleSceneSrc(story);
+  const [failed, setFailed] = React.useState(false);
+  const isCard = variant === 'card';
+  const frameStyle = {
+    aspectRatio: '16 / 9',
+    background: 'linear-gradient(135deg, rgba(212,164,76,0.14) 0%, rgba(15,10,6,0.9) 100%)',
+    border: isCard ? 'none' : `1px solid ${GOLD_BD}`,
+  };
+  if (!src || failed) {
+    return (
+      <div
+        className={isCard ? 'w-full' : 'w-full rounded-xl mb-4'}
+        style={frameStyle}
+      />
+    );
+  }
+  return (
+    <img
+      src={src}
+      alt={taleSceneAlt(story)}
+      loading="lazy"
+      decoding="async"
+      onError={() => setFailed(true)}
+      className={isCard ? 'w-full object-cover' : 'w-full rounded-xl mb-4 object-cover'}
+      style={{ aspectRatio: '16 / 9', border: isCard ? 'none' : `1px solid ${GOLD_BD}` }}
+    />
+  );
+}
 
 export default function TalesReader({ srsMap, playAudio, onExit }) {
   const [story, setStory] = useState(null);
@@ -88,8 +119,10 @@ export default function TalesReader({ srsMap, playAudio, onExit }) {
             const unlocked = isUnlocked(s, srsMap);
             return (
               <button key={s.id} onClick={() => unlocked && openStory(s)} disabled={!unlocked}
-                className="w-full text-left rounded-xl p-4 transition-colors"
+                className="w-full text-left rounded-xl overflow-hidden transition-colors"
                 style={{ background: unlocked ? GOLD_BG : 'rgba(255,255,255,0.02)', border: `1px solid ${unlocked ? GOLD_BD : 'rgba(255,255,255,0.06)'}`, cursor: unlocked ? 'pointer' : 'default', opacity: unlocked ? 1 : 0.75 }}>
+                <TaleSceneHero story={s} variant="card" />
+                <div className="p-4 pt-0 -mt-2">
                 <div className="flex items-baseline justify-between">
                   <span className="text-xl flex items-center gap-2" style={{ fontFamily: "'Noto Serif SC', serif", color: unlocked ? '#f5ede0' : '#78716c' }}>
                     {!unlocked && <span className="text-sm">🔒</span>}{s.title}
@@ -107,6 +140,7 @@ export default function TalesReader({ srsMap, playAudio, onExit }) {
                     <div className="h-full rounded-full" style={{ width: `${Math.min(100, Math.round(share / 0.6 * 100))}%`, background: GOLD }} />
                   </div>
                 )}
+                </div>
               </button>
             );
           })}
@@ -174,6 +208,7 @@ export default function TalesReader({ srsMap, playAudio, onExit }) {
       </div>
 
       <div className="w-full max-w-md flex flex-col gap-3 pb-36">
+        {lineIdx === 0 && <TaleSceneHero story={story} />}
         {lines.slice(0, lineIdx + 1).map((line, li) => {
           const open = openLines.has(li);
           return (

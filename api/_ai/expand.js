@@ -139,7 +139,7 @@ function normalizeStep(raw, prevHanzi) {
     pinyin: raw?.pinyin || '',
     english: raw?.english || '',
     added,
-    newWords: Array.isArray(raw?.newWords) ? raw.newWords.slice(0, 2) : [],
+    newWords: cleanNewWords(raw?.newWords).slice(0, 2),
   };
 }
 
@@ -211,6 +211,15 @@ function parseModelJson(text) {
   return parsed || null;
 }
 
+// A learnable word must contain at least one real Chinese character. The model
+// occasionally emits a punctuation mark (e.g. {zh:'"'}) as a "new word"; drop
+// those so they never surface as vocabulary anywhere in the app.
+const HAS_HANZI = /[㐀-鿿豈-﫿]/u;
+function cleanNewWords(arr) {
+  if (!Array.isArray(arr)) return [];
+  return arr.filter(w => w && typeof w.zh === 'string' && HAS_HANZI.test(w.zh));
+}
+
 // Strip anything non-Chinese from the sentence field (defence in depth).
 function sanitizeHanzi(s) {
   return (s || '')
@@ -277,6 +286,6 @@ export async function generateExpansion({ seed, sentence, step = 0, maxSteps = 6
     pinyin: parsed.pinyin || '',
     english: parsed.english || '',
     added,
-    newWords: Array.isArray(parsed.newWords) ? parsed.newWords.slice(0, 2) : [],
+    newWords: cleanNewWords(parsed.newWords).slice(0, 2),
   };
 }
