@@ -8,6 +8,12 @@
       "port": 5174
     },
     {
+      "name": "hanzi-preview",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--", "--port", "5188", "--strictPort"],
+      "port": 5188
+    },
+    {
       "name": "hanzi-prod",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "preview", "--", "--port", "4174", "--strictPort"],

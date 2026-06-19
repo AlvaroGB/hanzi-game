@@ -6,6 +6,7 @@ import {
   logTaleUnlocks, getNotificationLog, unreadNotificationCount,
   markNotificationRead, markAllNotificationsRead,
   isDrillNew, markDrillPractised, getNewDrills, seedNotificationLogIfEmpty,
+  collectRustyReads, RUSTY_AFTER_DAYS,
 } from './notifications.js';
 import { unlockedLiveDrills } from './drills.js';
 
@@ -166,5 +167,52 @@ describe('the unified log: ordering + read state', () => {
     expect(getNotificationLog().find(n => n.key === 'tale:s1').read).toBe(true);
     markAllNotificationsRead();
     expect(unreadNotificationCount()).toBe(0);
+  });
+});
+
+describe('re-read reminders (rusty tales)', () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  // A real story id from stories.json so storiesByIds resolves it.
+  const ID = 'breakfast';
+  const setRead = (ids) => localStorage.setItem('hanzi_tales_read', JSON.stringify(ids));
+  const setReadAt = (map) => localStorage.setItem('hanzi_tales_read_at', JSON.stringify(map));
+
+  it('does not nudge a tale read recently', () => {
+    const now = 1_000_000_000_000;
+    setRead([ID]);
+    setReadAt({ [ID]: now - 3 * DAY });
+    expect(collectRustyReads(now)).toBeNull();
+    expect(getNotificationLog().length).toBe(0);
+  });
+
+  it('does not nudge a stale tale that was never finished', () => {
+    const now = 1_000_000_000_000;
+    setRead([]);                                   // opened but not marked read
+    setReadAt({ [ID]: now - (RUSTY_AFTER_DAYS + 10) * DAY });
+    expect(collectRustyReads(now)).toBeNull();
+  });
+
+  it('nudges a finished tale gone stale, exactly once per read-episode', () => {
+    const now = 1_000_000_000_000;
+    const readTs = now - (RUSTY_AFTER_DAYS + 5) * DAY;
+    setRead([ID]);
+    setReadAt({ [ID]: readTs });
+    const story = collectRustyReads(now);
+    expect(story?.id).toBe(ID);
+    const log = getNotificationLog();
+    expect(log[0].kind).toBe('tale-rusty');
+    expect(log[0].nav).toEqual({ type: 'tale', id: ID });
+    // Same read-episode, even past the cooldown, never double-fires.
+    expect(collectRustyReads(now + 100 * DAY)).toBeNull();
+  });
+
+  it('refreshing recency (re-reading) clears the rustiness', () => {
+    const now = 1_000_000_000_000;
+    setRead([ID]);
+    setReadAt({ [ID]: now - (RUSTY_AFTER_DAYS + 5) * DAY });
+    expect(collectRustyReads(now)?.id).toBe(ID);
+    // Learner re-reads → stamp moves to "now".
+    setReadAt({ [ID]: now });
+    expect(collectRustyReads(now + 1 * DAY)).toBeNull();
   });
 });

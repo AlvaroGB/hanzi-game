@@ -397,6 +397,12 @@ const SUPPLEMENT = {
   '感': 'feel', '文': 'writing', '界': 'boundary', '观': 'view',
   '客': 'guest', '便': 'convenient', '明': 'bright', '清': 'clear',
   '工': 'work', '身': 'body', '汉': 'Chinese',
+  // Components for the conversational words added 2026-06 (聊天, 火锅, 视频, …)
+  '聊': 'chat', '锅': 'pot', '视': 'look', '频': 'frequency',
+  '寒': 'cold', '暑': 'heat', '假': 'holiday', '饮': 'drink',
+  '料': 'material', '蛋': 'egg', '糕': 'cake', '蔬': 'vegetable',
+  '瓜': 'melon', '厉': 'stern', '害': 'harm', '激': 'stir',
+  '动': 'move', '无': 'without',
 };
 
 // Merge: HSK single-char meanings take priority, supplement fills gaps

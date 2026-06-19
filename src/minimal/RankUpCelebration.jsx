@@ -58,7 +58,10 @@ export default function RankUpCelebration({ tier, crossedGoal, isDesktop, onClos
           color, // drives the pulsing halo (mn-glow uses currentColor)
           animation: 'mn-glow 1600ms ease-in-out infinite',
         }}>
-          <span className="mn-hanzi" style={{ fontSize: 52, fontWeight: 500 }}>
+          <span className="mn-hanzi" style={{
+            fontSize: (tier.hanzi || '').length > 1 ? 40 : 52,
+            fontWeight: 500, whiteSpace: 'nowrap', lineHeight: 1,
+          }}>
             {tier.hanzi}
           </span>
         </div>

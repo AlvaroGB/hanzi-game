@@ -17,10 +17,12 @@
 // pushLog — the log shape and the read/unread machinery stay untouched.
 
 import { DRILLS, unlockedLiveDrills } from './drills.js';
+import { getTaleReadAt, getReadTaleIds, storiesByIds } from '../utils/tales.js';
 
 const ANNOUNCED_KEY = 'hanzi_drills_announced';       // string[] of drill ids ever announced
 const STREAK_ANNOUNCED_KEY = 'hanzi_streak_announced'; // milestone day-counts ever announced
 const HSK_ANNOUNCED_KEY = 'hanzi_hsk_beaten_announced'; // HSK levels ever announced as beaten
+const RUSTY_KEY = 'hanzi_tales_rusty';                // { [id]: { at, n } } last re-read nudge
 const LOG_KEY = 'hanzi_notif_log';                    // the persistent notification log
 const NEW_DRILLS_KEY = 'hanzi_drills_new';            // unlocked-but-not-yet-practised drill ids
 const LOG_CAP = 60;                                   // keep the most recent N entries
@@ -31,6 +33,13 @@ function readArr(key) {
 }
 function writeArr(key, arr) {
   try { localStorage.setItem(key, JSON.stringify(arr)); } catch { /* storage unavailable */ }
+}
+function readObj(key) {
+  try { const o = JSON.parse(localStorage.getItem(key)); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; }
+  catch { return {}; }
+}
+function writeObj(key, obj) {
+  try { localStorage.setItem(key, JSON.stringify(obj)); } catch { /* storage unavailable */ }
 }
 
 // ── The log ──────────────────────────────────────────────────────────────────
@@ -172,6 +181,59 @@ export function logTaleUnlocks(stories) {
     body: s.titleEn ? `${s.title} · ${s.titleEn}` : s.title,
     nav: { type: 'tale', id: s.id },
   })));
+}
+
+// ── Re-read reminders ("rusty" tales) ────────────────────────────────────────
+// A story fades from memory like a word does. Once a finished tale has gone
+// untouched for a while, nudge the learner to re-read it — comprehension of a
+// whole passage is its own skill, and a quick revisit refreshes it. Re-opening
+// the tale restamps its recency (utils/tales.js), so acting on the nudge clears
+// it naturally. We surface at most ONE reminder per pass (the most overdue tale)
+// to keep the Today feed gentle, and re-nudge an ignored tale only after a
+// cooldown so it never nags.
+const DAY_MS = 24 * 60 * 60 * 1000;
+export const RUSTY_AFTER_DAYS = 14;       // a read tale goes "rusty" after this long untouched
+const RESUGGEST_AFTER_DAYS = 21;          // wait this long before nudging the same tale again
+
+function rustyEntry(story, days, n) {
+  return {
+    key: `tale-rusty:${story.id}:${n}`,
+    kind: 'tale-rusty',
+    glyph: '书',
+    glyphHanzi: true,
+    accent: 'var(--mn-gold)',
+    title: 'Time to re-read',
+    body: `${story.titleEn ? `${story.title} · ${story.titleEn}` : story.title} — you last read this ${days} days ago. A quick re-read keeps it fresh.`,
+    nav: { type: 'tale', id: story.id },
+  };
+}
+
+// Find the most-overdue finished tale (read ≥ RUSTY_AFTER_DAYS ago, off
+// cooldown), log a single re-read nudge, and return the story (or null). Pass
+// `now` for testability.
+export function collectRustyReads(now = Date.now()) {
+  const readAt = getTaleReadAt();
+  const finished = new Set(getReadTaleIds());
+  const state = readObj(RUSTY_KEY);
+  let pick = null; // { id, ts }
+  for (const [id, ts] of Object.entries(readAt)) {
+    if (!finished.has(id)) continue;                       // only nudge tales actually completed
+    if (typeof ts !== 'number' || now - ts < RUSTY_AFTER_DAYS * DAY_MS) continue;
+    const rec = state[id];
+    // Skip if we already nudged for this same read-episode, or are still within
+    // the cooldown since the last nudge.
+    if (rec && (rec.forTs === ts || now - rec.at < RESUGGEST_AFTER_DAYS * DAY_MS)) continue;
+    if (!pick || ts < pick.ts) pick = { id, ts };          // oldest = most overdue
+  }
+  if (!pick) return null;
+  const [story] = storiesByIds([pick.id]);
+  if (!story) return null;
+  const n = (state[pick.id]?.n || 0) + 1;
+  state[pick.id] = { at: now, n, forTs: pick.ts };
+  writeObj(RUSTY_KEY, state);
+  const days = Math.round((now - pick.ts) / DAY_MS);
+  pushLog([rustyEntry(story, days, n)]);
+  return story;
 }
 
 // ── Streak milestones ────────────────────────────────────────────────────────

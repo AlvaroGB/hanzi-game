@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import './tokens.css';
-import { loadSnapshot, weakCount } from './data.js';
+import { loadSnapshot, weakCount, HSK_TOTALS } from './data.js';
 import Home from './Home.jsx';
 import Library from './Library.jsx';
 import Stats from './Stats.jsx';
@@ -25,13 +25,13 @@ import { clearOnSignOut } from '../utils/progressReset.js';
 import { updateStreak, getDailyWordProgress } from '../utils/streak.js';
 import {
   seedUnlockedBaseline, collectNewlyUnlocked,
-  getUnseenUnlocked, markTalesSeen,
+  getUnseenUnlocked, markTalesSeen, seedTaleReadBaseline,
 } from '../utils/tales.js';
 import {
   seedDrillBaseline, collectNewlyUnlockedDrills,
   seedStreakBaseline, collectStreakMilestone,
   seedHskBaseline, collectHskBeaten,
-  logTaleUnlocks, getNotificationLog,
+  logTaleUnlocks, getNotificationLog, collectRustyReads,
   markNotificationRead, markAllNotificationsRead,
   seedNotificationLogIfEmpty,
 } from './notifications.js';
@@ -259,6 +259,9 @@ export default function MinimalApp() {
     if (streakHit) noteStreakMilestone(streakHit);
     const beatenNow = collectHskBeaten(snap.hskBeaten);
     if (beatenNow.length) noteHskBeaten(beatenNow);
+    // Nudge the learner to re-read a finished tale that's gone stale (spaced
+    // repetition for whole-passage comprehension). At most one per pass.
+    collectRustyReads();
     setNotifLog(getNotificationLog());
     return snap;
   };
@@ -296,12 +299,16 @@ export default function MinimalApp() {
   useEffect(() => {
     const snap = loadSnapshot();
     seedUnlockedBaseline(snap.srsMap);
+    seedTaleReadBaseline();   // stamp already-read tales so they age into re-read nudges, not all at once
     seedDrillBaseline(snap.itemsStudied);
     seedStreakBaseline(snap.streak?.count || 0);
     seedHskBaseline(snap.hskBeaten);
     // Backfill already-earned drills as read entries so the Today notifications
     // box is never empty, then surface them.
     seedNotificationLogIfEmpty(snap.itemsStudied);
+    // Surface a re-read nudge on open too — a learner returning after a long
+    // break is exactly who should see "this tale has gone rusty".
+    collectRustyReads();
     setNotifLog(getNotificationLog());
   }, []);
 
@@ -314,9 +321,11 @@ export default function MinimalApp() {
   // Tab navigation. Opening Tales acknowledges every pending unlock — clears the
   // nav badge.
   const setTab = (t) => {
-    // Pro gate: a free user tapping a locked feature gets the paywall, not the
-    // feature. No-op when the paywall is dormant (the default).
-    if (t === 'teahouse' && isLocked('teahouse')) { setPaywallFor('teahouse'); return; }
+    // Tea House study gate comes FIRST, for everyone (free and Pro): a beginner
+    // shouldn't be dropped into open conversation before they've got HSK 1 to
+    // lean on. When still study-locked we let the tab open and render the lock
+    // screen (below) — only once HSK 1 is done does the Pro paywall apply.
+    if (t === 'teahouse' && snapshot.hsk1Complete && isLocked('teahouse')) { setPaywallFor('teahouse'); return; }
     if (t === 'tales') {
       setHighlightTales(unseenTales);   // snapshot before the badge is cleared
       markTalesSeen();
@@ -452,7 +461,9 @@ export default function MinimalApp() {
     body = <Tales isDesktop={isDesktop} highlightIds={highlightTales} srsMap={snapshot.srsMap}
                   onProGate={(level) => setPaywallFor(level >= 3 ? 'hsk3' : 'hsk2')} />;
   } else if (tab === 'teahouse') {
-    body = <TeaHouse isDesktop={isDesktop} />;
+    body = snapshot.hsk1Complete
+      ? <TeaHouse isDesktop={isDesktop} />
+      : <TeaHouseLocked studied={snapshot.hsk1Studied} total={HSK_TOTALS[1]} isDesktop={isDesktop} onStudy={() => goStudy()} />;
   } else {
     body = <Stats snapshot={snapshot} isDesktop={isDesktop} onStudy={goStudy} />;
   }
@@ -527,7 +538,15 @@ export default function MinimalApp() {
                   {t.glyph}
                   {t.key === 'tales' && <TabBadge count={unseenTales.length} />}
                 </span>
-                <span>{t.label}</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  {t.label}
+                  {t.key === 'teahouse' && !snapshot.hsk1Complete && (
+                    <>
+                      <span aria-hidden="true" style={{ fontSize: 11, lineHeight: 1, opacity: 0.75 }}>🔒</span>
+                      <LevelTag />
+                    </>
+                  )}
+                </span>
               </button>
             ))}
             <div className="mn-sidebar-foot">
@@ -612,6 +631,7 @@ export default function MinimalApp() {
                 <span className="mn-tab-icon" aria-hidden="true" style={{ position: 'relative' }}>
                   {t.icon}
                   {t.key === 'tales' && <TabBadge count={unseenTales.length} />}
+                  {t.key === 'teahouse' && !snapshot.hsk1Complete && <LockBadge />}
                 </span>
                 <span>{t.label}</span>
               </button>
@@ -644,5 +664,98 @@ function TabBadge({ count }) {
     >
       {many ? count : ''}
     </span>
+  );
+}
+
+// "HSK 1+" tag on the Tea House sidebar item while it's still study-locked — tells
+// the learner up front when Yun unlocks, so tapping a locked tab is never a
+// surprise. The cramped mobile tabbar uses LockBadge instead (the lock screen
+// carries the full wording there).
+function LevelTag() {
+  return (
+    <span style={{
+      fontFamily: 'var(--mn-font-mono)',
+      fontSize: 10, fontWeight: 700, lineHeight: 1, letterSpacing: '0.02em',
+      padding: '2px 5px', borderRadius: 5, whiteSpace: 'nowrap',
+      background: 'color-mix(in oklab, var(--mn-text) 9%, transparent)',
+      color: 'var(--mn-text-3)',
+    }}>HSK 1+</span>
+  );
+}
+
+// Compact locked marker for the mobile Tea House tab icon.
+function LockBadge() {
+  return (
+    <span
+      aria-label="Locked"
+      style={{
+        position: 'absolute', top: -4, right: -8,
+        width: 14, height: 14, borderRadius: 999,
+        background: 'var(--mn-surface)',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        fontSize: 9, lineHeight: 1,
+        boxShadow: '0 0 0 2px var(--mn-surface)',
+      }}
+    >🔒</span>
+  );
+}
+
+// Shown in place of the Tea House until the learner has studied every HSK 1 word.
+// Conversation only rewards once there are words to lean on, so we hold Yun back,
+// show how close they are, and point them at studying. Applies to free and Pro
+// alike; the Pro paywall (if enabled) only kicks in once this gate clears.
+function TeaHouseLocked({ studied, total, isDesktop, onStudy }) {
+  const pct = total > 0 ? Math.min(100, Math.round((studied / total) * 100)) : 0;
+  const remaining = Math.max(0, total - studied);
+  return (
+    <div style={{
+      maxWidth: 460, margin: '0 auto',
+      padding: isDesktop ? '40px 0' : '24px 20px',
+      minHeight: '62vh', justifyContent: 'center',
+      display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center',
+    }}>
+      <div style={{
+        width: 84, height: 84, borderRadius: '50%', marginBottom: 18,
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        fontSize: 40, fontFamily: 'var(--mn-font-hanzi, serif)', position: 'relative',
+        background: 'color-mix(in oklab, var(--mn-tint) 12%, transparent)',
+        color: 'var(--mn-tint)',
+      }}>
+        茶
+        <span style={{
+          position: 'absolute', right: -2, bottom: -2,
+          width: 30, height: 30, borderRadius: '50%',
+          background: 'var(--mn-surface)', boxShadow: '0 0 0 2px var(--mn-bg)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15,
+        }}>🔒</span>
+      </div>
+
+      <div className="mn-caption" style={{ fontSize: 13, marginBottom: 4 }}>Tea House · HSK 1+</div>
+      <div className="mn-title-1" style={{ marginBottom: 12 }}>You'll soon meet Yun</div>
+      <p className="mn-body" style={{ color: 'var(--mn-text-2)', maxWidth: 400, marginBottom: 14, lineHeight: 1.6 }}>
+        Yun is your personal conversation partner — she chats only in Chinese, but she knows which words you've
+        studied, how well you know each one, and whether your strength is reading, listening, or speaking.
+      </p>
+      <p className="mn-body" style={{ color: 'var(--mn-text-2)', maxWidth: 400, marginBottom: 24, lineHeight: 1.6 }}>
+        She leans on what you already know and stretches you just past it: enough to keep growing, never enough to
+        drown. Finish <strong>HSK&nbsp;1</strong> first so she has the foundation to push you comfortably — from your
+        very first 你好.
+      </p>
+
+      <div style={{ width: '100%', maxWidth: 320, marginBottom: 26 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+          <span className="mn-caption" style={{ fontSize: 12 }}>HSK 1 studied</span>
+          <span className="mn-mono" style={{ fontSize: 12, color: 'var(--mn-text-2)' }}>{studied} / {total}</span>
+        </div>
+        <div style={{ height: 8, borderRadius: 999, overflow: 'hidden', background: 'color-mix(in oklab, var(--mn-text) 8%, transparent)' }}>
+          <div style={{ height: '100%', width: `${pct}%`, borderRadius: 999, background: 'var(--mn-tint)', transition: 'width .4s ease' }} />
+        </div>
+        <div className="mn-caption" style={{ fontSize: 12, marginTop: 8, color: 'var(--mn-text-3)' }}>
+          {remaining > 0 ? `${remaining} more ${remaining === 1 ? 'word' : 'words'} to go` : 'Ready — open the Tea House!'}
+        </div>
+      </div>
+
+      <button className="mn-cta" style={{ maxWidth: 320 }} onClick={onStudy}>Keep studying</button>
+    </div>
   );
 }

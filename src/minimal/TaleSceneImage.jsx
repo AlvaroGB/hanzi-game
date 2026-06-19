@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { taleSceneAlt, taleSceneSrc } from '../utils/taleScenes.js';
 
-// Soft gradient fallback when the scene asset is missing or still loading.
 function SceneFallback({ story, aspectRatio = '16 / 9', rounded = 14 }) {
   const topic = story?.topic || 'story';
   return (
@@ -36,6 +35,12 @@ export default function TaleSceneImage({
   const src = taleSceneSrc(story);
   const [failed, setFailed] = useState(false);
 
+  const rejectImage = () => setFailed(true);
+  const handleLoad = (e) => {
+    const { naturalWidth, naturalHeight } = e.currentTarget;
+    if (!naturalWidth || !naturalHeight || naturalWidth < 64 || naturalHeight < 64) rejectImage();
+  };
+
   if (!src || failed) {
     return <SceneFallback story={story} aspectRatio={aspectRatio} rounded={rounded} />;
   }
@@ -53,12 +58,14 @@ export default function TaleSceneImage({
       }}
     >
       <img
+        key={src}
         src={src}
         alt={taleSceneAlt(story)}
         loading="lazy"
         decoding="async"
         sizes={sizes}
-        onError={() => setFailed(true)}
+        onLoad={handleLoad}
+        onError={rejectImage}
         style={{
           width: '100%',
           height: '100%',

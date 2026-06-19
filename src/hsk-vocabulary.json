@@ -32117,5 +32117,244 @@
     "type": "phrase",
     "topics": [],
     "spanish": "es decir"
+  },
+  {
+    "id": "聊天",
+    "hanzi": "聊天",
+    "pinyin": "liáotiān",
+    "hsk": 2,
+    "english": "to chat",
+    "type": "verb",
+    "topics": [
+      "communication",
+      "social"
+    ],
+    "transitivity": "vi",
+    "spanish": "charlar"
+  },
+  {
+    "id": "好玩",
+    "hanzi": "好玩",
+    "pinyin": "hǎowán",
+    "hsk": 2,
+    "english": "fun; amusing",
+    "type": "adjective",
+    "topics": [
+      "descriptions",
+      "entertainment"
+    ],
+    "spanish": "divertido"
+  },
+  {
+    "id": "火锅",
+    "hanzi": "火锅",
+    "pinyin": "huǒguō",
+    "hsk": 3,
+    "english": "hot pot",
+    "type": "noun",
+    "topics": [
+      "food"
+    ],
+    "spanish": "olla caliente china"
+  },
+  {
+    "id": "茶馆",
+    "hanzi": "茶馆",
+    "pinyin": "cháguǎn",
+    "hsk": 3,
+    "english": "tea house",
+    "type": "noun",
+    "topics": [
+      "places"
+    ],
+    "spanish": "casa de té"
+  },
+  {
+    "id": "逛",
+    "hanzi": "逛",
+    "pinyin": "guàng",
+    "hsk": 3,
+    "english": "to stroll; to roam",
+    "type": "verb",
+    "topics": [
+      "movement",
+      "daily life"
+    ],
+    "transitivity": "vt/vi",
+    "spanish": "pasear"
+  },
+  {
+    "id": "逛街",
+    "hanzi": "逛街",
+    "pinyin": "guàngjiē",
+    "hsk": 3,
+    "english": "to go shopping; to window-shop",
+    "type": "verb",
+    "topics": [
+      "daily life",
+      "entertainment"
+    ],
+    "transitivity": "vi",
+    "spanish": "ir de compras"
+  },
+  {
+    "id": "视频",
+    "hanzi": "视频",
+    "pinyin": "shìpín",
+    "hsk": 3,
+    "english": "video",
+    "type": "noun",
+    "topics": [
+      "tech"
+    ],
+    "spanish": "vídeo"
+  },
+  {
+    "id": "寒假",
+    "hanzi": "寒假",
+    "pinyin": "hánjià",
+    "hsk": 3,
+    "english": "winter vacation",
+    "type": "noun",
+    "topics": [
+      "calendar",
+      "school"
+    ],
+    "spanish": "vacaciones de invierno"
+  },
+  {
+    "id": "暑假",
+    "hanzi": "暑假",
+    "pinyin": "shǔjià",
+    "hsk": 3,
+    "english": "summer vacation",
+    "type": "noun",
+    "topics": [
+      "calendar",
+      "school"
+    ],
+    "spanish": "vacaciones de verano"
+  },
+  {
+    "id": "辣",
+    "hanzi": "辣",
+    "pinyin": "là",
+    "hsk": 3,
+    "english": "spicy",
+    "type": "adjective",
+    "topics": [
+      "food"
+    ],
+    "spanish": "picante"
+  },
+  {
+    "id": "酸",
+    "hanzi": "酸",
+    "pinyin": "suān",
+    "hsk": 3,
+    "english": "sour",
+    "type": "adjective",
+    "topics": [
+      "food"
+    ],
+    "spanish": "agrio"
+  },
+  {
+    "id": "咸",
+    "hanzi": "咸",
+    "pinyin": "xián",
+    "hsk": 3,
+    "english": "salty",
+    "type": "adjective",
+    "topics": [
+      "food"
+    ],
+    "spanish": "salado"
+  },
+  {
+    "id": "饮料",
+    "hanzi": "饮料",
+    "pinyin": "yǐnliào",
+    "hsk": 3,
+    "english": "drink; beverage",
+    "type": "noun",
+    "topics": [
+      "drinks"
+    ],
+    "spanish": "bebida"
+  },
+  {
+    "id": "蛋糕",
+    "hanzi": "蛋糕",
+    "pinyin": "dàngāo",
+    "hsk": 3,
+    "english": "cake",
+    "type": "noun",
+    "topics": [
+      "food"
+    ],
+    "spanish": "pastel"
+  },
+  {
+    "id": "蔬菜",
+    "hanzi": "蔬菜",
+    "pinyin": "shūcài",
+    "hsk": 3,
+    "english": "vegetables",
+    "type": "noun",
+    "topics": [
+      "food"
+    ],
+    "spanish": "verduras"
+  },
+  {
+    "id": "西瓜",
+    "hanzi": "西瓜",
+    "pinyin": "xīguā",
+    "hsk": 3,
+    "english": "watermelon",
+    "type": "noun",
+    "topics": [
+      "food"
+    ],
+    "spanish": "sandía"
+  },
+  {
+    "id": "厉害",
+    "hanzi": "厉害",
+    "pinyin": "lìhai",
+    "hsk": 3,
+    "english": "amazing; impressive",
+    "type": "adjective",
+    "topics": [
+      "descriptions",
+      "evaluation"
+    ],
+    "spanish": "impresionante"
+  },
+  {
+    "id": "无聊",
+    "hanzi": "无聊",
+    "pinyin": "wúliáo",
+    "hsk": 3,
+    "english": "boring; bored",
+    "type": "adjective",
+    "topics": [
+      "emotions",
+      "descriptions"
+    ],
+    "spanish": "aburrido"
+  },
+  {
+    "id": "激动",
+    "hanzi": "激动",
+    "pinyin": "jīdòng",
+    "hsk": 3,
+    "english": "excited; thrilled",
+    "type": "adjective",
+    "topics": [
+      "emotions"
+    ],
+    "spanish": "emocionado"
   }
 ]

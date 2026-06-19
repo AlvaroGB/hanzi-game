@@ -1,11 +1,122 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { buildVocabContext } from '../utils/teaHouseContext.js';
 import { speakYun, stopSpeaking } from './audio.js';
 import { loadGame } from '../utils/saveLoad.js';
-import { creditChatProduction } from './data.js';
+import { creditChatProduction, isStudied } from './data.js';
+import { VOCAB_BY_ID } from '../constants/vocabData.js';
+import { segmentSentence, isHanzi } from '../utils/segment.js';
 import { authHeaders } from '../firebase';
-import { loadFacts, mergeFacts, removeFact, loadHistory, saveHistory, clearHistory, takePendingYunEvents } from './yunMemory.js';
+import { loadFacts, mergeFacts, removeFact, clearFacts, loadHistory, saveHistory, clearHistory, takePendingYunEvents } from './yunMemory.js';
+import TEA_HOUSE_GLOSSARY from './teaHouseGlossary.js';
 import HelpTip from './HelpTip.jsx';
+
+// How long to wait for Yun before giving up and offering a retry. Without this the
+// fetch can hang forever on a stalled serverless cold-start and the typing dots
+// never clear (the "Yun stopped responding" bug).
+const REPLY_TIMEOUT_MS = 30000;
+// Most "Yun stopped responding" failures are transient — a serverless cold start
+// or a brief upstream latency spike — and clear on an immediate re-try. We attempt
+// twice before surfacing an error, so those blips stay invisible to the learner.
+const REPLY_MAX_ATTEMPTS = 2;
+const RETRY_BACKOFF_MS = 600;
+
+// One network attempt for Yun's reply. Returns the parsed payload, or throws with
+// err.retryable set when the failure is the transient kind worth re-trying (our
+// timeout abort, a network drop, or a 5xx). 4xx won't improve on retry.
+async function fetchYunReply(history) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REPLY_TIMEOUT_MS);
+  try {
+    const save = loadGame() || { srsMap: {} };
+    // Feed Yun everything she's learned about this learner in past sessions so
+    // she can reference it naturally ("你姐姐也喜欢猫吗？").
+    const vocabContext = buildVocabContext(save.srsMap || {}, { studentFacts: loadFacts() });
+    const apiMessages = history.map(m => ({ role: m.role, content: m.content }));
+    const resp = await fetch('/api/chat', {
+      method: 'POST',
+      headers: await authHeaders(),
+      body: JSON.stringify({ messages: apiMessages, vocabContext }),
+      signal: controller.signal,
+    });
+    if (!resp.ok) {
+      const err = new Error(`API ${resp.status}`);
+      err.retryable = resp.status >= 500;
+      throw err;
+    }
+    const data = await resp.json();
+    if (data.error) throw new Error(data.error);
+    return data;
+  } catch (e) {
+    // AbortError (our timeout) and fetch's network TypeError are transient.
+    if (e.name === 'AbortError' || e.name === 'TypeError') e.retryable = true;
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Gloss dictionary over all HSK vocab (hanzi → {py, en}), built once. Mirrors
+// Sentence Bloom so the Tea House tags new words the same deterministic way, plus
+// a supplementary conversational glossary (see teaHouseGlossary.js) for common
+// words Yun uses that aren't in the HSK dataset — so e.g. 聊天 segments + glosses
+// as one word instead of splitting into 聊 + 天.
+let GLOSS_DICT = null;
+function glossDict() {
+  if (GLOSS_DICT) return GLOSS_DICT;
+  const m = new Map();
+  for (const id in VOCAB_BY_ID) {
+    const v = VOCAB_BY_ID[id];
+    if (v?.hanzi && !m.has(v.hanzi)) m.set(v.hanzi, { py: v.pinyin, en: v.english });
+  }
+  // HSK entries win on any overlap; the glossary only fills genuine gaps.
+  for (const hanzi in TEA_HOUSE_GLOSSARY) {
+    if (!m.has(hanzi)) m.set(hanzi, TEA_HOUSE_GLOSSARY[hanzi]);
+  }
+  GLOSS_DICT = m;
+  return m;
+}
+
+// Segment one of Yun's replies into typed, tappable tokens. Every word the learner
+// doesn't yet know comes back status:'new' — so the highlighting is COMPLETE and
+// consistent (it was the model's short newWords list, used before, that flagged
+// 客人 but missed 聊天). The model's list still enriches glosses for words outside
+// HSK 1–3.
+function segmentReply(content, knownSet, modelNewWords) {
+  if (!content) return [];
+  return segmentSentence(content, { dict: glossDict(), known: knownSet, newWords: modelNewWords });
+}
+
+// A correction is worth showing only if it carries an actual improved Chinese
+// phrasing. Drop anything malformed/empty so a learner's bubble never sprouts an
+// empty "better way" affordance.
+function sanitizeCorrection(c) {
+  if (!c || typeof c !== 'object') return null;
+  const corrected = typeof c.corrected === 'string' ? c.corrected.trim() : '';
+  if (!corrected || ![...corrected].some(isHanzi)) return null;
+  return {
+    corrected,
+    pinyin: typeof c.pinyin === 'string' ? c.pinyin.trim() : '',
+    note: typeof c.note === 'string' ? c.note.trim() : '',
+  };
+}
+
+// Inline word colour: new words pop in the recall accent, words the learner knows
+// stay normal ink, punctuation recedes. A tapped word gets a soft tint wash.
+// Mirrors Sentence Bloom's wordStyle so the two screens read the same.
+function tokenStyle(status, picked) {
+  const color = status === 'new' ? 'var(--mn-skill-recall)'
+    : status === 'known' || status === 'seed' ? 'var(--mn-text)'
+    : 'var(--mn-text-3)';
+  return {
+    color,
+    cursor: 'pointer',
+    borderRadius: 5,
+    padding: '0 1px',
+    background: picked ? 'color-mix(in oklab, var(--mn-tint) 18%, transparent)' : 'transparent',
+    transition: 'background 140ms ease',
+    fontWeight: status === 'new' ? 500 : 400,
+  };
+}
 
 // Yun's in-person congratulation for a "major development" (queued in yunMemory by
 // whoever detects it) — a warm message from her, not a system toast. Kept short
@@ -40,12 +151,26 @@ const GREETING = {
   content: '你好！我是云。',
   pinyin: 'Nǐ hǎo! Wǒ shì Yún.',
   english: 'Hi! I\'m Yun.',
+  // Starter replies so a first-time learner has something to tap right away.
+  suggestions: [
+    { zh: '你好！', py: 'Nǐ hǎo!', en: 'Hello!' },
+    { zh: '我很好，你呢？', py: 'Wǒ hěn hǎo, nǐ ne?', en: "I'm good, you?" },
+    { zh: '你叫什么名字？', py: 'Nǐ jiào shénme míngzi?', en: "What's your name?" },
+  ],
 };
 
 // Voice-on preference is sticky across sessions (it's a strong personal choice).
 const VOICE_KEY = 'hanzi_yun_voice_on';
 const readVoicePref = () => {
   try { return localStorage.getItem(VOICE_KEY) !== '0'; } catch { return true; }
+};
+
+// One-time coachmark: tapping individual words to hear + gloss them is the most
+// powerful learning gesture here, but it isn't obvious. Show a hint once, then
+// never again after the learner taps their first word (or dismisses it).
+const TAP_HINT_KEY = 'hanzi_yun_tap_hint_seen';
+const readTapHintSeen = () => {
+  try { return localStorage.getItem(TAP_HINT_KEY) === '1'; } catch { return true; }
 };
 
 export default function TeaHouse({ isDesktop }) {
@@ -64,10 +189,44 @@ export default function TeaHouse({ isDesktop }) {
   const [listening, setListening] = useState(false);
   const [facts, setFacts] = useState(loadFacts);
   const [showMemory, setShowMemory] = useState(false);
+  const [showWords, setShowWords] = useState(false);
+  const [tapHintSeen, setTapHintSeen] = useState(readTapHintSeen);
   const listRef = useRef(null);
   const inputRef = useRef(null);
   const spokenRef = useRef(null); // id of the last reply auto-spoken (avoid repeats on re-render)
   const recognitionRef = useRef(null);
+
+  // The hanzi the learner has actually studied — used to tag which words in Yun's
+  // replies are genuinely new to them (consistent with Sentence Bloom).
+  const knownSet = useMemo(() => {
+    const srsMap = loadGame()?.srsMap || {};
+    const s = new Set();
+    for (const id in srsMap) {
+      const v = VOCAB_BY_ID[id];
+      if (v?.hanzi && isStudied(srsMap[id])) s.add(v.hanzi);
+    }
+    return s;
+    // Recompute as the conversation grows so words studied mid-session stop being
+    // flagged as new; loadGame() reads fresh each time so it isn't a hook dep.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages.length]);
+
+  // Every new word Yun has used across this whole conversation, deduped in order
+  // of first appearance — a running "vocabulary you're picking up just by talking"
+  // haul. Reuses the same deterministic segmenter as the inline highlighting, so
+  // the list and the tinting always agree.
+  const newWordsMet = useMemo(() => {
+    const seen = new Map();
+    for (const m of messages) {
+      if (m.role !== 'assistant' || !m.content) continue;
+      for (const t of segmentReply(m.content, knownSet, m.newWords)) {
+        if (t.kind === 'word' && t.status === 'new' && !seen.has(t.text)) {
+          seen.set(t.text, { zh: t.text, py: t.gloss?.py || '', en: t.gloss?.en || '' });
+        }
+      }
+    }
+    return [...seen.values()];
+  }, [messages, knownSet]);
 
   // Persist the transcript whenever it changes (capped inside yunMemory).
   useEffect(() => { saveHistory(messages); }, [messages]);
@@ -96,34 +255,34 @@ export default function TeaHouse({ isDesktop }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const send = async () => {
-    const text = input.trim();
-    if (!text || loading) return;
-    const userMsg = { role: 'user', content: text };
-    const next = [...messages, userMsg];
-    setMessages(next);
-    setInput('');
+  // Fetch Yun's reply for a conversation that already ends in the learner's turn,
+  // append it, and speak it. Shared by send() and retry() so a timed-out turn can
+  // be re-tried without re-appending the user's message.
+  const requestReply = async (history) => {
     setLoading(true);
     setError(null);
-
-    // Chatting is production practice — reinforce the SRS for the known words the
-    // learner just used (quietly; see creditChatProduction).
-    try { creditChatProduction(text); } catch { /* never block the send on this */ }
-
     try {
-      const save = loadGame() || { srsMap: {} };
-      // Feed Yun everything she's learned about this learner in past sessions so
-      // she can reference it naturally ("你姐姐也喜欢猫吗？").
-      const vocabContext = buildVocabContext(save.srsMap || {}, { studentFacts: loadFacts() });
-      const apiMessages = next.map(m => ({ role: m.role, content: m.content }));
-      const resp = await fetch('/api/chat', {
-        method: 'POST',
-        headers: await authHeaders(),
-        body: JSON.stringify({ messages: apiMessages, vocabContext }),
-      });
-      if (!resp.ok) throw new Error(`API ${resp.status}`);
-      const data = await resp.json();
-      if (data.error) throw new Error(data.error);
+      // Attempt up to REPLY_MAX_ATTEMPTS, transparently re-trying transient faults
+      // (timeout / network drop / 5xx) so a cold-start blip doesn't look like Yun
+      // "stopped responding". A duplicate generation on a timed-out-but-succeeded
+      // call is harmless here — only the final reply is used.
+      let data = null, lastErr = null;
+      for (let attempt = 1; attempt <= REPLY_MAX_ATTEMPTS; attempt += 1) {
+        try { data = await fetchYunReply(history); lastErr = null; break; }
+        catch (e) {
+          lastErr = e;
+          if (attempt < REPLY_MAX_ATTEMPTS && e.retryable) {
+            await new Promise(r => setTimeout(r, RETRY_BACKOFF_MS));
+            continue;
+          }
+          break;
+        }
+      }
+      if (lastErr || !data) {
+        const msg = lastErr?.name === 'AbortError' ? 'Yun took too long to reply' : (lastErr?.message || 'Could not reach Yun');
+        setError(msg);
+        return; // keep the learner's message visible so they can retry
+      }
       // Persist any new facts she picked up this turn (deduped + capped).
       if (Array.isArray(data.learnedFacts) && data.learnedFacts.length) {
         setFacts(mergeFacts(data.learnedFacts));
@@ -134,21 +293,69 @@ export default function TeaHouse({ isDesktop }) {
         pinyin: data.pinyin || '',
         english: data.english || '',
         newWords: data.newWords || [],
+        suggestions: Array.isArray(data.suggestions) ? data.suggestions : [],
         ts: Date.now(),
       };
-      setMessages(prev => [...prev, reply]);
+      // A gentle correction of the learner's last message, if Yun flagged one.
+      // She also recasts the right form into her reply (per the prompt), so this
+      // is purely on-demand: it rides on the learner's own bubble and only shows
+      // when they tap to see it.
+      const correction = sanitizeCorrection(data.correction);
+      setMessages(prev => {
+        const next = [...prev];
+        if (correction) {
+          // Attach to the most recent learner turn (the one Yun just answered).
+          for (let i = next.length - 1; i >= 0; i -= 1) {
+            if (next[i].role === 'user') { next[i] = { ...next[i], correction }; break; }
+          }
+        }
+        next.push(reply);
+        return next;
+      });
       // Read her reply aloud automatically (best-effort; respects the voice toggle).
       if (voiceOn && reply.content) {
         spokenRef.current = reply.ts;
         speakYun(reply.content);
       }
-    } catch (e) {
-      setError(e.message || 'Could not reach Yun');
-      // Roll back the user message? No — keep it visible so the user can retry
     } finally {
       setLoading(false);
       inputRef.current?.focus();
     }
+  };
+
+  // Mark the tap-to-learn coachmark as seen — fired once the learner taps any word
+  // (so the hint vanishes the moment they discover the gesture) or dismisses it.
+  const dismissTapHint = () => {
+    if (tapHintSeen) return;
+    setTapHintSeen(true);
+    try { localStorage.setItem(TAP_HINT_KEY, '1'); } catch { /* storage unavailable */ }
+  };
+
+  // Append a learner turn and ask Yun for a reply. Shared by the composer and the
+  // tappable suggested replies.
+  const submitText = async (raw) => {
+    const text = (raw || '').trim();
+    if (!text || loading) return;
+    const next = [...messages, { role: 'user', content: text }];
+    setMessages(next);
+    setInput('');
+
+    // Chatting is production practice — reinforce the SRS for the known words the
+    // learner just used (quietly; see creditChatProduction).
+    try { creditChatProduction(text); } catch { /* never block the send on this */ }
+
+    await requestReply(next);
+  };
+
+  const send = () => submitText(input);
+
+  // Re-ask for a reply after a failure/timeout. The transcript already ends in the
+  // learner's turn, so we just re-run the request against the existing messages.
+  const retry = () => {
+    if (loading) return;
+    const last = messages[messages.length - 1];
+    if (!last || last.role !== 'user') return;
+    requestReply(messages);
   };
 
   const onKeyDown = (e) => {
@@ -213,6 +420,13 @@ export default function TeaHouse({ isDesktop }) {
     setFacts(kept);
     if (kept.length === 0) setShowMemory(false); // nothing left to show
   };
+  // Wipe everything Yun remembers about the learner — a clean-slate / privacy
+  // control (she keeps chatting, just without any stored facts).
+  const clearAllMemory = () => {
+    clearFacts();
+    setFacts([]);
+    setShowMemory(false);
+  };
   const micSupported = typeof window !== 'undefined' && !!(window.SpeechRecognition || window.webkitSpeechRecognition);
 
   // Tear down any live recognition when leaving the Tea House.
@@ -239,14 +453,21 @@ export default function TeaHouse({ isDesktop }) {
           <div className="mn-caption" style={{ fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
             Tea House
             <HelpTip title="Chat with Yun">
-              Yun is an AI tutor who chats with you in Chinese, leaning on the words you've actually studied so the conversation stays just within reach. Real back-and-forth is where vocabulary turns into fluency — and Yun gently introduces a few new words each time. Toggle pinyin and English if you get stuck.
+              Yun is an AI tutor who chats with you in Chinese, leaning on the words you've actually studied so the conversation stays just within reach. Real back-and-forth is where vocabulary turns into fluency — and Yun gently introduces a few new words each time (highlighted as you read). Tap any word in her replies to hear it and see its meaning; toggle pinyin and English if you get stuck.
             </HelpTip>
           </div>
           <div className="mn-display">Yun · 云</div>
-          <div style={{ display: 'flex', gap: 12, marginTop: 4, alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: 12, marginTop: 4, alignItems: 'center', flexWrap: 'wrap' }}>
+            {newWordsMet.length > 0 && (
+              <button
+                onClick={() => { setShowWords(s => !s); setShowMemory(false); }}
+                className="mn-caption"
+                style={{ fontSize: 12, color: showWords ? 'var(--mn-tint)' : 'var(--mn-text-3)', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+              >✨ {newWordsMet.length} new {newWordsMet.length === 1 ? 'word' : 'words'}</button>
+            )}
             {facts.length > 0 && (
               <button
-                onClick={() => setShowMemory(s => !s)}
+                onClick={() => { setShowMemory(s => !s); setShowWords(false); }}
                 className="mn-caption"
                 style={{ fontSize: 12, color: showMemory ? 'var(--mn-tint)' : 'var(--mn-text-3)', display: 'inline-flex', alignItems: 'center', gap: 4 }}
               >🧠 Remembers {facts.length} about you</button>
@@ -289,8 +510,17 @@ export default function TeaHouse({ isDesktop }) {
           margin: isDesktop ? '0 0 12px' : '0 16px 12px', padding: 12,
           background: 'var(--mn-surface-2)', flexShrink: 0,
         }}>
-          <div className="mn-caption" style={{ fontSize: 12, marginBottom: facts.length ? 8 : 0 }}>
-            What Yun remembers about you · tap × to forget
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, marginBottom: facts.length ? 8 : 0 }}>
+            <span className="mn-caption" style={{ fontSize: 12 }}>
+              What Yun remembers about you · tap × to forget
+            </span>
+            {facts.length > 0 && (
+              <button
+                onClick={clearAllMemory}
+                className="mn-caption"
+                style={{ fontSize: 12, color: 'var(--mn-danger)', flexShrink: 0 }}
+              >Clear all</button>
+            )}
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {facts.map((f, i) => (
@@ -317,6 +547,64 @@ export default function TeaHouse({ isDesktop }) {
         </div>
       )}
 
+      {/* New-words haul — every word Yun has introduced this conversation, as a
+          running review list. Tap any to hear it; meanings shown inline. Makes the
+          vocabulary you're absorbing just by chatting feel tangible. */}
+      {showWords && newWordsMet.length > 0 && (
+        <div className="mn-card" style={{
+          margin: isDesktop ? '0 0 12px' : '0 16px 12px', padding: 12,
+          background: 'var(--mn-surface-2)', flexShrink: 0, maxHeight: 180, overflowY: 'auto',
+        }}>
+          <div className="mn-caption" style={{ fontSize: 12, marginBottom: 8 }}>
+            New words from this chat · tap to hear
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {newWordsMet.map((w, i) => (
+              <button
+                key={i}
+                onClick={() => speakYun(w.zh)}
+                title={[w.py, w.en].filter(Boolean).join(' · ') || 'Hear it'}
+                className="mn-pill"
+                style={{
+                  fontSize: 12, padding: '2px 9px', height: 'auto',
+                  display: 'inline-flex', alignItems: 'baseline', gap: 5,
+                  background: 'color-mix(in oklab, var(--mn-skill-recall) 13%, transparent)',
+                  color: 'var(--mn-skill-recall)',
+                }}
+              >
+                <span className="mn-hanzi" style={{ fontSize: 14 }}>{w.zh}</span>
+                {w.en && <span style={{ color: 'var(--mn-text-3)', fontSize: 11 }}>{w.en}</span>}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* One-time tap-to-learn coachmark — teaches the most valuable gesture
+          (tap a word → hear it + see its meaning). Vanishes the moment the learner
+          taps any word, or when they dismiss it; never shown again. */}
+      {!tapHintSeen && messages.some(m => m.role === 'assistant' && m.content) && (
+        <div style={{
+          flexShrink: 0,
+          margin: isDesktop ? '0 0 10px' : '0 16px 10px',
+          padding: '8px 12px', borderRadius: 12,
+          display: 'flex', alignItems: 'center', gap: 8,
+          background: 'color-mix(in oklab, var(--mn-tint) 10%, transparent)',
+          color: 'var(--mn-text-2)', fontSize: 13,
+        }}>
+          <span style={{ flex: 1 }}>💡 Tap any word in Yun's replies to hear it and see what it means.</span>
+          <button
+            onClick={dismissTapHint}
+            aria-label="Dismiss hint"
+            style={{
+              width: 20, height: 20, borderRadius: 10, fontSize: 12, lineHeight: 1, flexShrink: 0,
+              display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+              background: 'color-mix(in oklab, var(--mn-text) 12%, transparent)', color: 'var(--mn-text-3)',
+            }}
+          >×</button>
+        </div>
+      )}
+
       {/* Messages */}
       <div ref={listRef} style={{
         flex: 1, overflowY: 'auto',
@@ -329,6 +617,8 @@ export default function TeaHouse({ isDesktop }) {
             message={m}
             showPinyin={showPinyin}
             showEn={showEn}
+            knownSet={knownSet}
+            onWordTapped={dismissTapHint}
           />
         ))}
         {loading && (
@@ -343,12 +633,57 @@ export default function TeaHouse({ isDesktop }) {
             padding: 12, borderRadius: 10,
             background: 'color-mix(in oklab, var(--mn-danger) 12%, transparent)',
             color: 'var(--mn-danger)', fontSize: 13, textAlign: 'center',
+            display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8,
           }}>
-            Couldn't reach Yun — {error}.
-            Try again, or this build may need the chat backend.
+            <span>{error}.</span>
+            {messages[messages.length - 1]?.role === 'user' && (
+              <button
+                onClick={retry}
+                className="mn-pill"
+                style={{
+                  background: 'var(--mn-danger)', color: '#fff',
+                  fontWeight: 600, padding: '2px 14px', height: 26,
+                }}
+              >↻ Try again</button>
+            )}
           </div>
         )}
       </div>
+
+      {/* Suggested replies — tappable things the learner could say back, so they're
+          never stuck at a blank box. Only the latest Yun turn's; tapping sends it.
+          The single biggest lever for keeping a beginner talking. */}
+      {(() => {
+        const last = messages[messages.length - 1];
+        const suggestions = !loading && !error && last?.role === 'assistant' && Array.isArray(last.suggestions)
+          ? last.suggestions : [];
+        if (!suggestions.length) return null;
+        return (
+          <div style={{
+            flexShrink: 0,
+            padding: isDesktop ? '0 0 4px' : '0 16px 4px',
+            display: 'flex', gap: 6, flexWrap: 'wrap',
+          }}>
+            {suggestions.map((s, i) => (
+              <button
+                key={i}
+                onClick={() => submitText(s.zh)}
+                title={[s.py, s.en].filter(Boolean).join(' · ')}
+                className="mn-pill"
+                style={{
+                  display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start',
+                  gap: 0, padding: '4px 12px', height: 'auto', textAlign: 'left',
+                  background: 'color-mix(in oklab, var(--mn-tint) 12%, transparent)',
+                  color: 'var(--mn-tint)', borderRadius: 14,
+                }}
+              >
+                <span className="mn-hanzi" style={{ fontSize: 15, lineHeight: 1.3 }}>{s.zh}</span>
+                {s.en && <span style={{ fontSize: 11, color: 'var(--mn-text-3)', lineHeight: 1.2 }}>{s.en}</span>}
+              </button>
+            ))}
+          </div>
+        );
+      })()}
 
       {/* Composer */}
       <div style={{
@@ -403,8 +738,28 @@ export default function TeaHouse({ isDesktop }) {
   );
 }
 
-function Bubble({ message, showPinyin, showEn }) {
+function Bubble({ message, showPinyin, showEn, knownSet, onWordTapped }) {
   const isUser = message.role === 'user';
+  // Tapped word (token.start) → inline gloss. Local per-bubble so each message
+  // shows at most one open gloss.
+  const [picked, setPicked] = useState(null);
+  // Whether this learner bubble's "better way" correction is expanded.
+  const [showFix, setShowFix] = useState(false);
+  const fix = isUser ? message.correction : null;
+  // Yun's reply, word-segmented and tagged by what the learner knows. Every word
+  // they don't know is status:'new' — so the highlighting is complete, not the
+  // model's partial guess. User turns stay plain (often typed in pinyin/latin).
+  const tokens = useMemo(
+    () => (isUser ? [] : segmentReply(message.content, knownSet, message.newWords)),
+    [isUser, message.content, message.newWords, knownSet],
+  );
+  const pickedTok = picked != null ? tokens.find(t => t.start === picked && t.kind === 'word') : null;
+  // Tap a word: hear just that word and toggle its gloss.
+  const onWordTap = (t) => {
+    speakYun(t.text);
+    setPicked(p => (p === t.start ? null : t.start));
+    onWordTapped?.(); // retire the one-time tap coachmark
+  };
   return (
     <div style={{ display: 'flex', justifyContent: isUser ? 'flex-end' : 'flex-start' }}>
       <div className="mn-card" style={{
@@ -418,17 +773,67 @@ function Bubble({ message, showPinyin, showEn }) {
           ? '18px 18px 4px 18px'
           : '18px 18px 18px 4px',
       }}>
-        <button
-          onClick={() => speakYun(message.content)}
-          className="mn-hanzi"
-          style={{
-            fontSize: 17, lineHeight: 1.4,
-            background: 'transparent', textAlign: 'left',
-            display: 'block', width: '100%',
-          }}
-        >
-          {message.content}
-        </button>
+        {isUser ? (
+          <div className="mn-hanzi" style={{ fontSize: 17, lineHeight: 1.4 }}>
+            {message.content}
+          </div>
+        ) : null}
+        {/* "Better way" — Yun's correction of this learner turn, shown on demand so
+            it teaches without interrupting the flow or feeling like a red-pen mark. */}
+        {fix && (
+          <div style={{ marginTop: 6 }}>
+            <button
+              onClick={() => setShowFix(s => !s)}
+              className="mn-pill"
+              style={{
+                fontSize: 12, padding: '1px 9px', height: 22,
+                background: 'color-mix(in oklab, var(--mn-skill-recall) 16%, transparent)',
+                color: 'var(--mn-skill-recall)',
+              }}
+            >{showFix ? '✦ Hide' : '✦ Better way'}</button>
+            {showFix && (
+              <div style={{
+                marginTop: 6, padding: '8px 10px', borderRadius: 10,
+                background: 'color-mix(in oklab, var(--mn-bg) 55%, transparent)',
+                textAlign: 'left',
+              }}>
+                <button
+                  onClick={() => speakYun(fix.corrected)}
+                  className="mn-hanzi"
+                  style={{ fontSize: 16, lineHeight: 1.4, background: 'transparent', textAlign: 'left', display: 'block', width: '100%' }}
+                  title="Hear it"
+                >{fix.corrected}</button>
+                {fix.pinyin && (
+                  <div className="mn-mono" style={{ marginTop: 2, fontSize: 13, color: 'var(--mn-text-2)' }}>{fix.pinyin}</div>
+                )}
+                {fix.note && (
+                  <div className="mn-body" style={{ marginTop: 4, fontSize: 13, color: 'var(--mn-text-3)' }}>{fix.note}</div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+        {!isUser && (
+          // Word-by-word: each word tinted by what the learner knows and tappable
+          // to hear it + reveal its gloss. New words pop in the recall accent.
+          <div className="mn-hanzi" style={{ fontSize: 17, lineHeight: 1.5 }}>
+            {tokens.map((t, i) => (
+              t.kind === 'word'
+                ? <span key={i} onClick={() => onWordTap(t)} style={tokenStyle(t.status, picked === t.start)}>{t.text}</span>
+                : <span key={i} style={{ color: 'var(--mn-text-3)' }}>{t.text}</span>
+            ))}
+          </div>
+        )}
+        {/* Tapped-word gloss — hanzi · pinyin · meaning, shown only on tap. */}
+        {pickedTok && (
+          <div className="mn-body" style={{ marginTop: 6, fontSize: 13 }}>
+            <span className="mn-hanzi" style={{ color: 'var(--mn-text)' }}>{pickedTok.text}</span>
+            {pickedTok.gloss?.py && <span className="mn-mono" style={{ color: 'var(--mn-text-2)', marginLeft: 8 }}>{pickedTok.gloss.py}</span>}
+            <span style={{ color: 'var(--mn-text-3)', marginLeft: 8 }}>
+              {pickedTok.gloss?.en || 'not in your word list yet'}
+            </span>
+          </div>
+        )}
         {showPinyin && message.pinyin && (
           <div className="mn-mono" style={{ marginTop: 4, fontSize: 14, color: 'var(--mn-text-2)' }}>
             {message.pinyin}
@@ -439,17 +844,22 @@ function Bubble({ message, showPinyin, showEn }) {
             {message.english}
           </div>
         )}
-        {Array.isArray(message.newWords) && message.newWords.length > 0 && (
-          <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-            {message.newWords.slice(0, 4).map((w, i) => (
-              <span key={i} className="mn-pill" style={{
-                fontSize: 12, padding: '1px 9px', height: 22,
-                background: 'color-mix(in oklab, var(--mn-skill-recall) 14%, transparent)',
-                color: 'var(--mn-skill-recall)',
-              }}>
-                <span className="mn-hanzi">{w.zh}</span> {w.en}
-              </span>
-            ))}
+        {/* Replay controls — hear the whole line again. Slow re-synthesises at 0.7×
+            for catching tones. Yun's turns only. */}
+        {!isUser && message.content && (
+          <div style={{ marginTop: 6, display: 'flex', gap: 6 }}>
+            <button
+              onClick={() => speakYun(message.content)}
+              aria-label="Replay"
+              className="mn-pill"
+              style={{ fontSize: 12, padding: '1px 9px', height: 22, color: 'var(--mn-text-2)' }}
+            >🔊 Replay</button>
+            <button
+              onClick={() => speakYun(message.content, { rate: 0.7 })}
+              aria-label="Replay slowly"
+              className="mn-pill"
+              style={{ fontSize: 12, padding: '1px 9px', height: 22, color: 'var(--mn-text-2)' }}
+            >🐢 Slow</button>
           </div>
         )}
       </div>

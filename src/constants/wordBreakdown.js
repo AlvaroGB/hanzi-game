@@ -1658,6 +1658,21 @@ const WORD_BREAKDOWN = {
   '创造': [{ char: '创', meaning: 'create' }, { char: '造', meaning: 'make' }],
   '进步': [{ char: '进', meaning: 'enter' }, { char: '步', meaning: 'step' }],
   '聪明': [{ char: '聪', meaning: 'sharp-eared' }, { char: '明', meaning: 'bright' }],
+  '聊天': [{ char: '聊', meaning: 'chat' }, { char: '天', meaning: 'sky' }],
+  '好玩': [{ char: '好', meaning: 'good' }, { char: '玩', meaning: 'have fun' }],
+  '火锅': [{ char: '火', meaning: 'fire' }, { char: '锅', meaning: 'pot' }],
+  '茶馆': [{ char: '茶', meaning: 'tea' }, { char: '馆', meaning: 'hall' }],
+  '逛街': [{ char: '逛', meaning: 'stroll' }, { char: '街', meaning: 'street' }],
+  '视频': [{ char: '视', meaning: 'look' }, { char: '频', meaning: 'frequency' }],
+  '寒假': [{ char: '寒', meaning: 'cold' }, { char: '假', meaning: 'fake' }],
+  '暑假': [{ char: '暑', meaning: 'heat' }, { char: '假', meaning: 'fake' }],
+  '饮料': [{ char: '饮', meaning: 'drink' }, { char: '料', meaning: 'material' }],
+  '蛋糕': [{ char: '蛋', meaning: 'egg' }, { char: '糕', meaning: 'cake' }],
+  '蔬菜': [{ char: '蔬', meaning: 'vegetable' }, { char: '菜', meaning: 'dish' }],
+  '西瓜': [{ char: '西', meaning: 'west' }, { char: '瓜', meaning: 'melon' }],
+  '厉害': [{ char: '厉', meaning: 'stern' }, { char: '害', meaning: 'harm' }],
+  '无聊': [{ char: '无', meaning: 'without' }, { char: '聊', meaning: 'chat' }],
+  '激动': [{ char: '激', meaning: 'stir' }, { char: '动', meaning: 'move' }],
 };
 
 export default WORD_BREAKDOWN;

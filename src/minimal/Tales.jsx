@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import stories from '../stories.json';
 import { speakTale, playConversation, stopConversation, assignStoryVoices } from './audio.js';
 import HelpTip from './HelpTip.jsx';
 import TaleSceneImage from './TaleSceneImage.jsx';
-import { isUnlocked, knownShare } from '../utils/tales.js';
+import { knownShare, taleSize, SIZE_META, topicMeta, taleTopics, markTaleOpened, getReleasedIds } from '../utils/tales.js';
 import { isHskLevelLocked } from './plan.js';
 
 // Tales — short Chinese dialogues read sentence-by-sentence.  Two views:
@@ -17,6 +17,13 @@ const HSK_FILTERS = [
   { key: 1, label: 'HSK 1' },
   { key: 2, label: 'HSK 2' },
   { key: 3, label: 'HSK 3' },
+];
+
+const SIZE_FILTERS = [
+  { key: 'all', label: 'Any length' },
+  { key: 'short', label: 'Short' },
+  { key: 'medium', label: 'Medium' },
+  { key: 'long', label: 'Long' },
 ];
 
 const READ_KEY = 'hanzi_tales_read';
@@ -33,6 +40,8 @@ function saveRead(set) {
 
 export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onProGate }) {
   const [hsk, setHsk] = useState('all');
+  const [size, setSize] = useState('all');
+  const [topic, setTopic] = useState('all');
   const [story, setStory] = useState(null);
   const [read, setRead] = useState(loadRead);
   // Tales flagged "New" by the unlock notification the learner just tapped.
@@ -43,11 +52,15 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
   // A tale opens only once enough of its words have been studied. Locked tales
   // still render — greyed, with a progress bar — so the learner can see what's
   // ahead and what it takes to reach it.
+  // "Unlocked" here means RELEASED (handed to the learner), not merely eligible.
+  // Releases are paced to ~one a day (see utils/tales.js collectNewlyUnlocked),
+  // so the grid grows steadily instead of dumping every eligible tale at once.
   const unlockState = useMemo(() => {
+    const released = new Set(getReleasedIds());
     const map = {};
-    for (const s of stories) map[s.id] = { unlocked: isUnlocked(s, srsMap), share: knownShare(s, srsMap) };
+    for (const s of stories) map[s.id] = { unlocked: released.has(s.id), share: knownShare(s, srsMap) };
     return map;
-  }, [srsMap]);
+  }, [srsMap, highlightIds]);
 
   const openStory = (s) => {
     // HSK 2/3 tales are Pro: a free user taps into the paywall, not the reader.
@@ -56,6 +69,9 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
     if (newIds.has(s.id)) {
       setNewIds(prev => { const next = new Set(prev); next.delete(s.id); return next; });
     }
+    // Stamp the read so its "rusty" clock restarts — re-reading refreshes
+    // recency the same way reviewing a word does (see utils/tales.js).
+    markTaleOpened(s.id);
     setStory(s);
   };
 
@@ -68,13 +84,66 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
     });
   };
 
+  // Topics present across the library, for the compact topic dropdown.
+  const topicOptions = useMemo(
+    () => [{ key: 'all', label: 'All topics', emoji: '' },
+           ...taleTopics(stories).map(t => ({ key: t, ...topicMeta(t) }))],
+    [],
+  );
+
   const filtered = useMemo(() => {
-    const list = stories.filter(s => hsk === 'all' || s.hsk === hsk);
+    const list = stories.filter(s =>
+      (hsk === 'all' || s.hsk === hsk) &&
+      (size === 'all' || taleSize(s) === size) &&
+      (topic === 'all' || s.topic === topic)
+    );
     // Float newly-unlocked tales to the top so they're the first thing seen.
     return [...list].sort((a, b) => (newIds.has(b.id) ? 1 : 0) - (newIds.has(a.id) ? 1 : 0));
-  }, [hsk, newIds]);
+  }, [hsk, size, topic, newIds]);
 
-  const newCount = filtered.reduce((n, s) => n + (newIds.has(s.id) ? 1 : 0), 0);
+  // Show only tales the learner can actually open. Locked ones aren't listed
+  // one-by-one any more (that made for a long, mostly-greyed wall); instead we
+  // tease the remainder with anonymous placeholder tiles below.
+  const shown = useMemo(
+    () => filtered.filter(s => unlockState[s.id]?.unlocked),
+    [filtered, unlockState],
+  );
+  const lockedRemaining = filtered.length - shown.length;
+
+  // The grid is responsive (auto-fill), so the live column count depends on the
+  // viewport. We measure it so placeholders can complete the final row rather
+  // than leaving a ragged edge (e.g. 4 unlocked + 2 locked on a 4-wide grid).
+  const gridRef = useRef(null);
+  const [cols, setCols] = useState(isDesktop ? 4 : 1);
+  useEffect(() => {
+    const el = gridRef.current;
+    if (!el) return;
+    const measure = () => {
+      const tpl = getComputedStyle(el).gridTemplateColumns;
+      const n = tpl ? tpl.split(' ').filter(Boolean).length : 1;
+      setCols(Math.max(1, n));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [shown.length]);
+
+  // Fill with "locked" placeholders so the grid always ends on a COMPLETE row
+  // (and never feels bare): target at least two rows' worth of tiles, then round
+  // up to a whole number of rows. Capped by how many tales actually remain
+  // locked, so the tail can still be a partial row when we run out. A single
+  // column (mobile) has no ragged-edge problem — just show a few teasers.
+  const perRow = Math.max(1, cols);
+  const minTiles = perRow === 1 ? 3 : perRow * 2;
+  const target = perRow === 1
+    ? Math.max(shown.length, minTiles)
+    : Math.ceil(Math.max(shown.length, minTiles) / perRow) * perRow;
+  const placeholderCount = lockedRemaining === 0
+    ? 0
+    : Math.min(lockedRemaining, Math.max(0, target - shown.length));
+
+  const newCount = shown.reduce((n, s) => n + (newIds.has(s.id) ? 1 : 0), 0);
   const unlockedTotal = stories.reduce((n, s) => n + (unlockState[s.id]?.unlocked ? 1 : 0), 0);
 
   if (story) {
@@ -128,20 +197,73 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
         ))}
       </div>
 
+      {/* Length filter */}
+      <div style={{ display: 'flex', gap: 8, overflowX: 'auto', padding: isDesktop ? '8px 0 4px' : '8px 20px 4px' }} className="scrollbar-hide">
+        {SIZE_FILTERS.map(f => (
+          <button
+            key={f.key}
+            onClick={() => setSize(f.key)}
+            className="mn-pill"
+            style={size === f.key ? {
+              background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)',
+              color: 'var(--mn-tint)',
+            } : {}}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Topic filter — a dropdown (kept compact rather than a long chip row) */}
+      <div style={{ display: 'flex', padding: isDesktop ? '8px 0 4px' : '8px 20px 4px' }}>
+        <div style={{ position: 'relative', display: 'inline-flex' }}>
+          <select
+            value={topic}
+            onChange={e => setTopic(e.target.value)}
+            aria-label="Filter tales by topic"
+            className="mn-pill"
+            style={{
+              appearance: 'none', WebkitAppearance: 'none', MozAppearance: 'none',
+              border: 'none', cursor: 'pointer', height: 28, paddingLeft: 12, paddingRight: 28,
+              ...(topic !== 'all'
+                ? { background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)', color: 'var(--mn-tint)' }
+                : {}),
+            }}
+          >
+            {topicOptions.map(o => (
+              <option key={o.key} value={o.key}>
+                {o.emoji ? `${o.emoji} ${o.label}` : o.label}
+              </option>
+            ))}
+          </select>
+          {/* caret */}
+          <span aria-hidden="true" style={{
+            position: 'absolute', right: 11, top: '50%', transform: 'translateY(-50%)',
+            pointerEvents: 'none', fontSize: 9, opacity: 0.6,
+            color: topic !== 'all' ? 'var(--mn-tint)' : 'var(--mn-text-2)',
+          }}>▼</span>
+        </div>
+      </div>
+
       {/* Story grid */}
       <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: 12 }}>
-        <div className="mn-section-head">{filtered.length} {filtered.length === 1 ? 'story' : 'stories'}</div>
-        <div style={{
+        <div className="mn-section-head">
+          {shown.length > 0
+            ? `${shown.length} ${shown.length === 1 ? 'tale' : 'tales'} unlocked`
+            : 'No tales yet'}
+        </div>
+        <div ref={gridRef} style={{
           display: 'grid',
           gridTemplateColumns: isDesktop ? 'repeat(auto-fill, minmax(260px, 1fr))' : '1fr',
           gap: 12,
         }}>
-          {filtered.map(s => {
+          {shown.map(s => {
             const { unlocked, share } = unlockState[s.id] || { unlocked: false, share: 0 };
             // HSK 2/3 are Pro. A Pro-locked tale stays tappable (→ paywall) and
             // gets its own treatment, distinct from the grey study-progress lock.
             const proLocked = isHskLevelLocked(s.hsk);
             const openable = unlocked || proLocked;
+            const tm = topicMeta(s.topic);
             return (
             <button
               key={s.id}
@@ -192,9 +314,14 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
                   }}>Unlock with Pro</span>
                 </div>
               ) : unlocked ? (
-                <div style={{ display: 'flex', gap: 8, marginTop: 6, alignItems: 'center' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 6, alignItems: 'center' }}>
+                  <span className="mn-pill" style={{
+                    fontSize: 12, padding: '0 8px', height: 22, display: 'inline-flex', alignItems: 'center', gap: 4,
+                  }}>
+                    <span aria-hidden="true">{tm.emoji}</span>{tm.label}
+                  </span>
                   <span className="mn-caption" style={{ fontSize: 12 }}>
-                    {s.sentences?.length || 0} lines · {s.topic}
+                    {SIZE_META[taleSize(s)].label} · {s.sentences?.length || 0} lines
                   </span>
                 </div>
               ) : (
@@ -216,7 +343,54 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
             </button>
             );
           })}
+          {Array.from({ length: placeholderCount }).map((_, i) => (
+            <PlaceholderCard key={`ph-${i}`} />
+          ))}
         </div>
+        {shown.length === 0 && placeholderCount === 0 && (
+          <div className="mn-caption" style={{ fontSize: 13, marginTop: 16, textAlign: 'center', color: 'var(--mn-text-2)' }}>
+            No tales match these filters.
+          </div>
+        )}
+        {lockedRemaining > 0 && (
+          <div className="mn-caption" style={{ fontSize: 12, marginTop: 14, textAlign: 'center', color: 'var(--mn-text-2)' }}>
+            Keep studying — {lockedRemaining} more {lockedRemaining === 1 ? 'tale' : 'tales'} to unlock.
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// A muted "mystery" tile that stands in for a not-yet-unlocked tale. It carries
+// no title — it's a teaser for the library ahead, there to keep the grid from
+// feeling empty while a learner is just getting started, not a spoiler.
+function PlaceholderCard() {
+  return (
+    <div
+      aria-hidden="true"
+      className="mn-card"
+      style={{
+        padding: 0, overflow: 'hidden',
+        display: 'flex', flexDirection: 'column', gap: 0,
+        opacity: 0.5, cursor: 'default',
+        borderStyle: 'dashed',
+      }}
+    >
+      <div style={{
+        aspectRatio: '16 / 9',
+        background: `linear-gradient(135deg,
+          color-mix(in oklab, var(--mn-tint) 10%, var(--mn-surface-2)) 0%,
+          color-mix(in oklab, var(--mn-tint) 3%, var(--mn-surface)) 100%)`,
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+      }}>
+        <span style={{ fontSize: 22, opacity: 0.5 }}>🔒</span>
+      </div>
+      <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {/* skeleton bars suggesting a title + line, without revealing anything */}
+        <div style={{ height: 14, width: '55%', borderRadius: 999, background: 'var(--mn-line)' }} />
+        <div style={{ height: 10, width: '78%', borderRadius: 999, background: 'var(--mn-line)' }} />
+        <span className="mn-caption" style={{ fontSize: 12, marginTop: 2 }}>Locked · keep studying</span>
       </div>
     </div>
   );
@@ -227,7 +401,8 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead }) {
   const [revealEn, setRevealEn] = useState({}); // per-sentence reveal
   const [slow, setSlow] = useState(false);      // slow-mode playback
   const [playingAll, setPlayingAll] = useState(false);
-  const [activeLine, setActiveLine] = useState(-1); // line currently sounding
+  const [activeLine, setActiveLine] = useState(-1);   // line currently sounding
+  const [readingLine, setReadingLine] = useState(-1); // last line tapped/heard — a quiet "you are here" marker that persists after audio stops
 
   const toggleEn = (i) => setRevealEn(s => ({ ...s, [i]: !s[i] }));
 
@@ -243,6 +418,7 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead }) {
     stopConversation();              // cancel any running "play all"
     setPlayingAll(false);
     setActiveLine(i);
+    setReadingLine(i);
     const s = sentences[i];
     // wait:true keeps the line highlighted for its full duration, then clears.
     speakTale(s.zh, { voice: voices[s.speaker], rate, wait: true }).finally(() => {
@@ -263,7 +439,7 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead }) {
       rate,
       onLine: (i) => {
         if (i === -1) { setPlayingAll(false); setActiveLine(-1); }
-        else setActiveLine(i);
+        else { setActiveLine(i); setReadingLine(i); }
       },
     });
   };
@@ -280,7 +456,10 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead }) {
           <div className="mn-body" style={{ color: 'var(--mn-text-2)', marginTop: 2 }}>{story.titleEn}</div>
           <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
             <span className="mn-pill">HSK {story.hsk}</span>
-            <span className="mn-pill">{story.topic}</span>
+            <span className="mn-pill">{SIZE_META[taleSize(story)].label}</span>
+            <span className="mn-pill" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              <span aria-hidden="true">{topicMeta(story.topic).emoji}</span>{topicMeta(story.topic).label}
+            </span>
           </div>
         </div>
         <button
@@ -337,10 +516,16 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead }) {
               className="mn-card"
               style={{
                 padding: 16, display: 'flex', gap: 12, alignItems: 'flex-start',
-                transition: 'border-color 120ms ease, background 120ms ease',
+                transition: 'border-color 120ms ease, background 120ms ease, box-shadow 120ms ease',
                 ...(activeLine === i ? {
+                  // Currently sounding — the firmer of the two states.
                   borderColor: 'var(--mn-tint)',
                   background: 'color-mix(in oklab, var(--mn-tint) 7%, transparent)',
+                } : readingLine === i ? {
+                  // Reading position — a quiet left accent + faint wash that
+                  // lingers after audio stops so you don't lose your place.
+                  background: 'color-mix(in oklab, var(--mn-tint) 4%, transparent)',
+                  boxShadow: 'inset 3px 0 0 var(--mn-tint)',
                 } : {}),
               }}
             >

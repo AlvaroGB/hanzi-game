@@ -4,7 +4,7 @@ import { VOCAB_BY_ID } from '../constants/vocabData.js';
 import WORD_BREAKDOWN from '../constants/wordBreakdown.js';
 import { segmentSentence } from '../utils/segmentSentence.js';
 import { knownShare, isUnlocked, getPinyinPref, setPinyinPref } from '../utils/tales.js';
-import { taleSceneAlt, taleSceneSrc } from '../utils/taleScenes.js';
+import TaleSceneImage from '../minimal/TaleSceneImage.jsx';
 
 // ── Tales — graded reader ────────────────────────────────────────────────────
 // Connected-text mode: short dialogues/stories built entirely from HSK vocab.
@@ -19,31 +19,14 @@ const GOLD_BD = 'rgba(212,164,76,0.25)';
 const GOLD_BG = 'rgba(212,164,76,0.08)';
 
 function TaleSceneHero({ story, variant = 'hero' }) {
-  const src = taleSceneSrc(story);
-  const [failed, setFailed] = React.useState(false);
   const isCard = variant === 'card';
-  const frameStyle = {
-    aspectRatio: '16 / 9',
-    background: 'linear-gradient(135deg, rgba(212,164,76,0.14) 0%, rgba(15,10,6,0.9) 100%)',
-    border: isCard ? 'none' : `1px solid ${GOLD_BD}`,
-  };
-  if (!src || failed) {
-    return (
-      <div
-        className={isCard ? 'w-full' : 'w-full rounded-xl mb-4'}
-        style={frameStyle}
-      />
-    );
-  }
   return (
-    <img
-      src={src}
-      alt={taleSceneAlt(story)}
-      loading="lazy"
-      decoding="async"
-      onError={() => setFailed(true)}
-      className={isCard ? 'w-full object-cover' : 'w-full rounded-xl mb-4 object-cover'}
-      style={{ aspectRatio: '16 / 9', border: isCard ? 'none' : `1px solid ${GOLD_BD}` }}
+    <TaleSceneImage
+      story={story}
+      aspectRatio="16 / 9"
+      rounded={isCard ? 0 : 12}
+      className={isCard ? 'w-full' : 'w-full mb-4'}
+      style={isCard ? undefined : { border: `1px solid ${GOLD_BD}` }}
     />
   );
 }

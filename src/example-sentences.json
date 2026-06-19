@@ -38898,5 +38898,271 @@
       "en": "That is to say, as long as we finish before tomorrow, we can still catch the last train.",
       "spanish": "Es decir, mientras terminemos antes de mañana, todavía podremos coger el último tren."
     }
+  ],
+  "聊天": [
+    {
+      "zh": "我喜欢和朋友聊天。",
+      "py": "Wǒ xǐhuan hé péngyou liáotiān.",
+      "en": "I like chatting with friends.",
+      "spanish": "Me gusta charlar con amigos."
+    },
+    {
+      "zh": "我们聊天聊了很久。",
+      "py": "Wǒmen liáotiān liáo le hěn jiǔ.",
+      "en": "We chatted for a long time.",
+      "spanish": "Charlamos durante mucho tiempo."
+    }
+  ],
+  "好玩": [
+    {
+      "zh": "这个游戏很好玩。",
+      "py": "Zhège yóuxì hěn hǎowán.",
+      "en": "This game is fun.",
+      "spanish": "Este juego es divertido."
+    },
+    {
+      "zh": "北京有很多好玩的地方。",
+      "py": "Běijīng yǒu hěn duō hǎowán de dìfang.",
+      "en": "Beijing has lots of fun places.",
+      "spanish": "Pekín tiene muchos lugares divertidos."
+    }
+  ],
+  "火锅": [
+    {
+      "zh": "我们晚上去吃火锅吧。",
+      "py": "Wǒmen wǎnshang qù chī huǒguō ba.",
+      "en": "Let's go eat hot pot tonight.",
+      "spanish": "Vamos a comer olla caliente esta noche."
+    },
+    {
+      "zh": "我最喜欢吃火锅。",
+      "py": "Wǒ zuì xǐhuan chī huǒguō.",
+      "en": "I love eating hot pot the most.",
+      "spanish": "Lo que más me gusta es la olla caliente."
+    }
+  ],
+  "茶馆": [
+    {
+      "zh": "她在茶馆工作。",
+      "py": "Tā zài cháguǎn gōngzuò.",
+      "en": "She works at a tea house.",
+      "spanish": "Ella trabaja en una casa de té."
+    },
+    {
+      "zh": "这家茶馆的茶很好喝。",
+      "py": "Zhè jiā cháguǎn de chá hěn hǎohē.",
+      "en": "This tea house's tea is delicious.",
+      "spanish": "El té de esta casa de té está muy rico."
+    }
+  ],
+  "逛": [
+    {
+      "zh": "我们去公园逛逛。",
+      "py": "Wǒmen qù gōngyuán guàngguang.",
+      "en": "Let's go for a stroll in the park.",
+      "spanish": "Vamos a pasear por el parque."
+    },
+    {
+      "zh": "周末我喜欢逛书店。",
+      "py": "Zhōumò wǒ xǐhuan guàng shūdiàn.",
+      "en": "On weekends I like to browse bookstores.",
+      "spanish": "Los fines de semana me gusta recorrer librerías."
+    }
+  ],
+  "逛街": [
+    {
+      "zh": "我和妈妈一起去逛街。",
+      "py": "Wǒ hé māma yìqǐ qù guàngjiē.",
+      "en": "I go shopping with my mom.",
+      "spanish": "Voy de compras con mi mamá."
+    },
+    {
+      "zh": "你周末想去逛街吗？",
+      "py": "Nǐ zhōumò xiǎng qù guàngjiē ma?",
+      "en": "Do you want to go shopping this weekend?",
+      "spanish": "¿Quieres ir de compras este fin de semana?"
+    }
+  ],
+  "视频": [
+    {
+      "zh": "我们看个视频吧。",
+      "py": "Wǒmen kàn ge shìpín ba.",
+      "en": "Let's watch a video.",
+      "spanish": "Veamos un vídeo."
+    },
+    {
+      "zh": "他给我发了一个视频。",
+      "py": "Tā gěi wǒ fā le yí ge shìpín.",
+      "en": "He sent me a video.",
+      "spanish": "Me envió un vídeo."
+    }
+  ],
+  "寒假": [
+    {
+      "zh": "寒假我要回家。",
+      "py": "Hánjià wǒ yào huíjiā.",
+      "en": "I'm going home during winter vacation.",
+      "spanish": "En las vacaciones de invierno volveré a casa."
+    },
+    {
+      "zh": "你寒假打算做什么？",
+      "py": "Nǐ hánjià dǎsuàn zuò shénme?",
+      "en": "What do you plan to do over winter break?",
+      "spanish": "¿Qué planeas hacer en las vacaciones de invierno?"
+    }
+  ],
+  "暑假": [
+    {
+      "zh": "暑假我想去旅游。",
+      "py": "Shǔjià wǒ xiǎng qù lǚyóu.",
+      "en": "I want to travel during summer vacation.",
+      "spanish": "Quiero viajar en las vacaciones de verano."
+    },
+    {
+      "zh": "暑假有两个月。",
+      "py": "Shǔjià yǒu liǎng ge yuè.",
+      "en": "Summer vacation is two months long.",
+      "spanish": "Las vacaciones de verano duran dos meses."
+    }
+  ],
+  "辣": [
+    {
+      "zh": "这个菜太辣了。",
+      "py": "Zhège cài tài là le.",
+      "en": "This dish is too spicy.",
+      "spanish": "Este plato es demasiado picante."
+    },
+    {
+      "zh": "我喜欢吃辣的。",
+      "py": "Wǒ xǐhuan chī là de.",
+      "en": "I like eating spicy food.",
+      "spanish": "Me gusta la comida picante."
+    }
+  ],
+  "酸": [
+    {
+      "zh": "这个苹果有点儿酸。",
+      "py": "Zhège píngguǒ yǒudiǎnr suān.",
+      "en": "This apple is a bit sour.",
+      "spanish": "Esta manzana está un poco agria."
+    },
+    {
+      "zh": "我不太喜欢酸的。",
+      "py": "Wǒ bú tài xǐhuan suān de.",
+      "en": "I don't really like sour things.",
+      "spanish": "No me gustan mucho las cosas agrias."
+    }
+  ],
+  "咸": [
+    {
+      "zh": "这个菜太咸了。",
+      "py": "Zhège cài tài xián le.",
+      "en": "This dish is too salty.",
+      "spanish": "Este plato está demasiado salado."
+    },
+    {
+      "zh": "你觉得咸不咸？",
+      "py": "Nǐ juéde xián bu xián?",
+      "en": "Do you think it tastes salty?",
+      "spanish": "¿Te parece que está salado?"
+    }
+  ],
+  "饮料": [
+    {
+      "zh": "你想喝什么饮料？",
+      "py": "Nǐ xiǎng hē shénme yǐnliào?",
+      "en": "What drink would you like?",
+      "spanish": "¿Qué bebida quieres?"
+    },
+    {
+      "zh": "这种饮料很甜。",
+      "py": "Zhè zhǒng yǐnliào hěn tián.",
+      "en": "This kind of drink is very sweet.",
+      "spanish": "Este tipo de bebida es muy dulce."
+    }
+  ],
+  "蛋糕": [
+    {
+      "zh": "这个蛋糕真好吃。",
+      "py": "Zhège dàngāo zhēn hǎochī.",
+      "en": "This cake is really delicious.",
+      "spanish": "Este pastel está muy rico."
+    },
+    {
+      "zh": "我给你买了一个蛋糕。",
+      "py": "Wǒ gěi nǐ mǎi le yí ge dàngāo.",
+      "en": "I bought you a cake.",
+      "spanish": "Te compré un pastel."
+    }
+  ],
+  "蔬菜": [
+    {
+      "zh": "多吃蔬菜对身体好。",
+      "py": "Duō chī shūcài duì shēntǐ hǎo.",
+      "en": "Eating more vegetables is good for your health.",
+      "spanish": "Comer más verduras es bueno para la salud."
+    },
+    {
+      "zh": "我每天都吃蔬菜。",
+      "py": "Wǒ měitiān dōu chī shūcài.",
+      "en": "I eat vegetables every day.",
+      "spanish": "Como verduras todos los días."
+    }
+  ],
+  "西瓜": [
+    {
+      "zh": "夏天我喜欢吃西瓜。",
+      "py": "Xiàtiān wǒ xǐhuan chī xīguā.",
+      "en": "In summer I like to eat watermelon.",
+      "spanish": "En verano me gusta comer sandía."
+    },
+    {
+      "zh": "这个西瓜很甜。",
+      "py": "Zhège xīguā hěn tián.",
+      "en": "This watermelon is very sweet.",
+      "spanish": "Esta sandía es muy dulce."
+    }
+  ],
+  "厉害": [
+    {
+      "zh": "你的中文真厉害！",
+      "py": "Nǐ de Zhōngwén zhēn lìhai!",
+      "en": "Your Chinese is really impressive!",
+      "spanish": "¡Tu chino es impresionante!"
+    },
+    {
+      "zh": "他踢足球很厉害。",
+      "py": "Tā tī zúqiú hěn lìhai.",
+      "en": "He's really good at soccer.",
+      "spanish": "Es muy bueno jugando al fútbol."
+    }
+  ],
+  "无聊": [
+    {
+      "zh": "今天太无聊了。",
+      "py": "Jīntiān tài wúliáo le.",
+      "en": "Today is so boring.",
+      "spanish": "Hoy es muy aburrido."
+    },
+    {
+      "zh": "没事做的时候我很无聊。",
+      "py": "Méi shì zuò de shíhou wǒ hěn wúliáo.",
+      "en": "When I have nothing to do I get bored.",
+      "spanish": "Cuando no tengo nada que hacer me aburro."
+    }
+  ],
+  "激动": [
+    {
+      "zh": "他听到这个消息很激动。",
+      "py": "Tā tīng dào zhège xiāoxi hěn jīdòng.",
+      "en": "He was excited to hear the news.",
+      "spanish": "Se emocionó al oír la noticia."
+    },
+    {
+      "zh": "别太激动。",
+      "py": "Bié tài jīdòng.",
+      "en": "Don't get too excited.",
+      "spanish": "No te emociones demasiado."
+    }
   ]
 }

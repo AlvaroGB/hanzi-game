@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { SKILLS } from './data.js';
+import { DRILLS, LAST_UNLOCK } from './drills.js';
 import vocabAll from '../hsk-vocabulary.json';
 import SkillRadar from './SkillRadar.jsx';
 import HelpTip from './HelpTip.jsx';
@@ -212,6 +213,142 @@ export default function Stats({ snapshot, isDesktop, onStudy }) {
             );
           })}
         </div>
+      </div>
+
+      {/* Your journey — the unlock roadmap. Shows where the learner stands on
+          the distinct-words-studied ladder and exactly what each upcoming
+          milestone buys them, so there's always a concrete next thing to chase. */}
+      <Journey studiedCount={studiedCount} isDesktop={isDesktop} onStudy={onStudy} />
+    </div>
+  );
+}
+
+// The unlock ladder, rendered as a vertical timeline: a recap of what's earned,
+// the next drill in reach (with a live progress bar toward its milestone), and
+// the milestones beyond it — ending at full mastery (every drill at LAST_UNLOCK).
+function Journey({ studiedCount, isDesktop, onStudy }) {
+  const live = useMemo(
+    () => DRILLS.filter(d => d.status === 'live').sort((a, b) => a.unlockAt - b.unlockAt),
+    [],
+  );
+  const unlocked = live.filter(d => studiedCount >= d.unlockAt);
+  const locked = live.filter(d => studiedCount < d.unlockAt);
+  const next = locked[0] || null;
+  // Milestone the learner last crossed — the floor of the "to next" progress bar.
+  const prevMilestone = unlocked.length ? Math.max(...unlocked.map(d => d.unlockAt)) : 0;
+  // The next handful to preview after the immediate next one.
+  const upcoming = locked.slice(1, 4);
+  const colorFor = (d) => SKILLS.find(s => s.key === d.skills[0])?.color || 'var(--mn-tint)';
+
+  const span = Math.max(1, (next ? next.unlockAt : LAST_UNLOCK) - prevMilestone);
+  const toNext = next ? Math.max(0, next.unlockAt - studiedCount) : 0;
+  const nextPct = next ? Math.min(1, Math.max(0, (studiedCount - prevMilestone) / span)) : 1;
+
+  return (
+    <div className="mn-section" style={{ marginBottom: 28, padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? 24 : undefined }}>
+      <div className="mn-section-head" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+        Your journey
+        <HelpTip title="Your journey">
+          Every drill unlocks at a milestone of distinct words studied. This is the road ahead — what you've already earned and exactly what each next milestone buys you, so a session always moves you toward something.
+        </HelpTip>
+      </div>
+      <div className="mn-caption" style={{ marginTop: -2, marginBottom: 8 }}>
+        {unlocked.length} of {live.length} drills unlocked · {studiedCount} words studied
+      </div>
+
+      <div className="mn-card" style={{ padding: 18 }}>
+        {next ? (
+          <>
+            {/* Next unlock — the headline goal, tappable straight into a session. */}
+            <button
+              type="button"
+              onClick={() => onStudy && onStudy()}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 14, width: '100%',
+                background: 'none', border: 0, padding: 0, cursor: 'pointer', textAlign: 'left',
+              }}
+            >
+              <JourneyNode glyph={next.glyph} color={colorFor(next)} state="next" />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div className="mn-eyebrow" style={{ color: colorFor(next) }}>Next unlock</div>
+                <div style={{ fontSize: 16, fontWeight: 600, marginTop: 1 }}>{next.label}</div>
+                <div className="mn-caption" style={{ fontSize: 12, marginTop: 1 }}>{next.blurb}</div>
+                <div className="mn-skillbar" style={{ marginTop: 8 }}>
+                  <span style={{ width: `${nextPct * 100}%`, background: colorFor(next) }} />
+                </div>
+                <div className="mn-caption" style={{ fontSize: 12, marginTop: 6 }}>
+                  <strong style={{ color: 'var(--mn-text)' }}>{toNext}</strong> more {toNext === 1 ? 'word' : 'words'} to unlock
+                  <span style={{ color: 'var(--mn-text-3)' }}> · {studiedCount} / {next.unlockAt}</span>
+                </div>
+              </div>
+            </button>
+
+            {/* Then the milestones beyond it, dimmed, each with its word target. */}
+            {upcoming.length > 0 && (
+              <div style={{ marginTop: 16 }}>
+                {upcoming.map((d, i) => (
+                  <JourneyRow
+                    key={d.id}
+                    glyph={d.glyph}
+                    color={colorFor(d)}
+                    label={d.label}
+                    target={`${d.unlockAt} words`}
+                    last={i === upcoming.length - 1}
+                  />
+                ))}
+              </div>
+            )}
+          </>
+        ) : (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+            <JourneyNode glyph="✓" color="var(--mn-success)" state="done" />
+            <div>
+              <div style={{ fontSize: 16, fontWeight: 600 }}>Every drill unlocked</div>
+              <div className="mn-caption" style={{ fontSize: 12, marginTop: 2 }}>
+                You've earned all {live.length} drills — now it's about depth. Keep your streak and mastery climbing.
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// A circular milestone marker: filled for the next goal, hollow for what's ahead.
+function JourneyNode({ glyph, color, state }) {
+  const filled = state === 'next' || state === 'done';
+  return (
+    <div
+      style={{
+        flexShrink: 0,
+        width: 40, height: 40, borderRadius: 999,
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        fontSize: 19, fontWeight: 600,
+        color: filled ? '#fff' : color,
+        background: filled ? color : `color-mix(in oklab, ${color} 14%, transparent)`,
+      }}
+    >
+      {glyph}
+    </div>
+  );
+}
+
+// A dimmed upcoming-milestone row with a connecting rail to the node above it.
+function JourneyRow({ glyph, color, label, target, last }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 14, position: 'relative', paddingTop: 12 }}>
+      {/* connector rising into this node from the row above */}
+      <div style={{ position: 'absolute', left: 16, top: -4, height: 16, width: 2, background: 'color-mix(in oklab, var(--mn-text) 12%, transparent)' }} />
+      <div style={{ flexShrink: 0, width: 32, height: 32, marginLeft: 4, borderRadius: 999,
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        fontSize: 15, color: 'var(--mn-text-3)',
+        background: `color-mix(in oklab, ${color} 8%, transparent)` }}>
+        {glyph}
+      </div>
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+        <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--mn-text-2)' }}>{label}</span>
+        <span className="mn-mono" style={{ fontSize: 12, color: 'var(--mn-text-3)', flexShrink: 0 }}>{target}</span>
       </div>
     </div>
   );

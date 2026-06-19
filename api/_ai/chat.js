@@ -48,9 +48,11 @@ CRITICAL OUTPUT RULES:
 - In game modes: keep "content" SHORT (under 40 chars). Put game explanations in "english".
 
 JSON format:
-{"content":"Chinese text ONLY","pinyin":"Exact pinyin with tone marks","english":"English translation + any game explanations","newWords":[{"zh":"hanzi","py":"pīnyīn","en":"meaning"}],"learnedFacts":[]}
+{"content":"Chinese text ONLY","pinyin":"Exact pinyin with tone marks","english":"English translation + any game explanations","newWords":[{"zh":"hanzi","py":"pīnyīn","en":"meaning"}],"suggestions":[{"zh":"hanzi","py":"pīnyīn","en":"meaning"}],"correction":null,"learnedFacts":[]}
 
+- correction: How the student's LAST message SHOULD have been phrased, IF it had a real mistake — wrong grammar, unnatural word choice, a missing measure word, or written in pinyin/English instead of characters. Object {zh (the corrected Chinese), py (pinyin with tones), note (ONE short, encouraging English sentence explaining the fix, e.g. "用'在'来说位置" → in English: "Use 在 before a location.")}. Set to null when their message was already fine, was a reasonable short answer, or only had a trivial typo — do NOT nitpick or correct correct sentences; most turns should be null. Keep the corrected phrasing close to what they meant, using words they know where possible.
 - newWords: Words/phrases used that are NOT in the student's known words list. Each entry has zh (Chinese), py (pinyin with tones), en (short English meaning). Can be empty [].
+- suggestions: 2-3 SHORT, natural things the STUDENT could say back to you right now, so they're never stuck staring at a blank box. Each entry has zh (Chinese, under 12 chars), py (pinyin with tones), en (short English). Write them in the STUDENT's voice (first person), using MOSTLY words they already know, and make them genuinely fit what you just said — if you asked a question, make them plausible answers; vary them (e.g. an answer, a follow-up question, a reaction). This is the single most important field for keeping a beginner talking — always provide 2-3 unless you're mid-game. py MUST match zh exactly.
 - learnedFacts: SHORT English phrases about NEW things you just learned about the student in THIS message. Examples: "has a sister", "lives in Madrid", "likes spicy food", "works as engineer". Only add genuinely new facts — not things already in the STUDENT MEMORY below. Usually empty []. Max 2 facts per response.`;
 
 const GAME_PROMPTS = {
@@ -170,19 +172,34 @@ export async function generateYunReply({ messages, vocabContext, gameMode }) {
   // Trim to last 12 messages (6 exchanges) for token efficiency — memory handles the rest
   const history = messages.slice(-12).map(m => ({ role: m.role, content: m.content }));
 
-  const resp = await fetch(DEEPSEEK_URL, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${process.env.DEEPSEEK_API_KEY}`,
-    },
-    body: JSON.stringify({
-      model: DEEPSEEK_MODEL,
-      max_tokens: gameMode ? 350 : 256,
-      messages: [{ role: 'system', content: systemPrompt }, ...history],
-      response_format: { type: 'json_object' }, // enforce parseable JSON output
-    }),
-  });
+  // Bound the upstream call so a stalled DeepSeek doesn't hang until the platform
+  // hard-kills the function (which surfaces to the client as a connection reset,
+  // not a clean error). 25s leaves headroom under typical function limits.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 25000);
+  let resp;
+  try {
+    resp = await fetch(DEEPSEEK_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${process.env.DEEPSEEK_API_KEY}`,
+      },
+      body: JSON.stringify({
+        model: DEEPSEEK_MODEL,
+        max_tokens: gameMode ? 420 : 320,
+        messages: [{ role: 'system', content: systemPrompt }, ...history],
+        response_format: { type: 'json_object' }, // enforce parseable JSON output
+      }),
+      signal: controller.signal,
+    });
+  } catch (e) {
+    const err = new Error(e.name === 'AbortError' ? 'DeepSeek timed out' : `DeepSeek fetch failed: ${e.message}`);
+    err.status = 504;
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
 
   if (!resp.ok) {
     const body = await resp.text().catch(() => '');
@@ -230,6 +247,30 @@ export async function generateYunReply({ messages, vocabContext, gameMode }) {
     parsed.newWords = parsed.newWords.filter(
       w => w && typeof w.zh === 'string' && /[㐀-鿿豈-﫿]/u.test(w.zh),
     );
+  }
+
+  // Suggested student replies: keep only well-formed Chinese entries, cap at 3.
+  // A blank/garbled suggestion is worse than none (it can't be tapped sensibly).
+  if (Array.isArray(parsed.suggestions)) {
+    parsed.suggestions = parsed.suggestions
+      .filter(s => s && typeof s.zh === 'string' && /[㐀-鿿豈-﫿]/u.test(s.zh))
+      .map(s => ({ zh: s.zh.trim(), py: typeof s.py === 'string' ? s.py.trim() : '', en: typeof s.en === 'string' ? s.en.trim() : '' }))
+      .slice(0, 3);
+  } else {
+    parsed.suggestions = [];
+  }
+
+  // Correction of the student's last message: only keep it if it carries a real
+  // corrected Chinese phrasing; otherwise null so the client shows nothing.
+  const corr = parsed.correction;
+  if (corr && typeof corr === 'object' && typeof corr.zh === 'string' && /[㐀-鿿豈-﫿]/u.test(corr.zh)) {
+    parsed.correction = {
+      corrected: corr.zh.trim(),
+      pinyin: typeof corr.py === 'string' ? corr.py.trim() : '',
+      note: typeof corr.note === 'string' ? corr.note.trim() : '',
+    };
+  } else {
+    parsed.correction = null;
   }
 
   return parsed;
