@@ -20,18 +20,22 @@ import SentenceBloom from './SentenceBloom.jsx';
 import Paywall from './Paywall.jsx';
 import { isLocked, paywallEnabled } from './plan.js';
 import { startCheckout, refreshEntitlement } from './checkout.js';
-import { loadGame, saveGame, SAVE_KEY, mergeSaves, srsSignature } from '../utils/saveLoad.js';
+import { loadGame, saveGame, SAVE_KEY, mergeSaves, srsSignature, isForeignSave } from '../utils/saveLoad.js';
+import { clearOnSignOut } from '../utils/progressReset.js';
 import { updateStreak, getDailyWordProgress } from '../utils/streak.js';
 import {
   seedUnlockedBaseline, collectNewlyUnlocked,
-  getUnseenUnlocked, markTalesSeen, talesCardIds, dismissTalesCard, storiesByIds,
+  getUnseenUnlocked, markTalesSeen,
 } from '../utils/tales.js';
 import {
   seedDrillBaseline, collectNewlyUnlockedDrills,
-  pendingDrillUnlocks, dismissAllDrillUnlocks,
   seedStreakBaseline, collectStreakMilestone,
-  pendingStreakMilestone, dismissStreakMilestone,
+  seedHskBaseline, collectHskBeaten,
+  logTaleUnlocks, getNotificationLog,
+  markNotificationRead, markAllNotificationsRead,
+  seedNotificationLogIfEmpty,
 } from './notifications.js';
+import { noteHskBeaten, noteStreakMilestone } from './yunMemory.js';
 import { useViewport } from './useViewport.js';
 import { onAuthChange, signInWithGoogle, signOutUser, loadFromCloud, firebaseConfigured, friendlyAuthError } from '../firebase';
 
@@ -51,21 +55,18 @@ const TABS = [
 export default function MinimalApp() {
   const [tab, setTabRaw] = useState('home');
   const [snapshot, setSnapshot] = useState(() => loadSnapshot());
-  // Tales unlocks: `unseenTales` (ids) drives the nav badge; `talesCard` (ids)
-  // drives the Today celebration card. Seeded from localStorage so both survive
-  // a reload. See utils/tales.js for the once-only / unseen / dismissed model.
+  // Tales unlocks: `unseenTales` (ids) drives the nav badge. Seeded from
+  // localStorage so it survives a reload. See utils/tales.js for the once-only /
+  // unseen model.
   const [unseenTales, setUnseenTales] = useState(() => getUnseenUnlocked());
-  const [talesCard, setTalesCard] = useState(() => talesCardIds());
   // Ids to flag with a "New" badge inside the Tales list. Opening Tales clears
   // the nav badge (`unseenTales`) immediately, so we snapshot what was unseen
   // here first — otherwise the learner lands on a flat 15-story list with no
   // hint of where the just-announced tales are.
   const [highlightTales, setHighlightTales] = useState([]);
-  // Drill unlocks: drills earned by climbing the items-studied ladder, shown as
-  // dismissible Today cards. See ./notifications.js for the announce/pending model.
-  const [drillCard, setDrillCard] = useState(() => pendingDrillUnlocks());
-  // Study-streak milestone awaiting celebration (a day-count, or null).
-  const [streakCard, setStreakCard] = useState(() => pendingStreakMilestone());
+  // The Today notifications log — every unlock/milestone, newest first. Each
+  // entry is persistent and clickable. See ./notifications.js for the model.
+  const [notifLog, setNotifLog] = useState(() => getNotificationLog());
   const [studying, setStudying] = useState(false);
   const [blooming, setBlooming] = useState(false);
   const [bloomSeed, setBloomSeed] = useState(null);
@@ -116,6 +117,15 @@ export default function MinimalApp() {
         let local = null;
         try { local = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch {}
 
+        // Shared-device guard: a local save owned by a *different* account (someone
+        // signed in here before and didn't sign out) must never be merged into or
+        // uploaded to this account's cloud. Drop it and treat local as empty.
+        // Guest/unowned saves (ownerUid null) still belong to whoever is here now.
+        if (isForeignSave(local, user.uid)) {
+          try { localStorage.removeItem(SAVE_KEY); } catch {}
+          local = null;
+        }
+
         // Cloud has nothing to contribute → just push local up (saveGame
         // auto-syncs now that currentUser is set).
         if (!cloud?.srsMap || Object.keys(cloud.srsMap).length === 0) {
@@ -127,7 +137,8 @@ export default function MinimalApp() {
         const merged = mergeSaves(local, cloud);
         // Did the merge actually bring in studied progress we didn't have?
         if (srsSignature(merged) !== srsSignature(local)) {
-          localStorage.setItem(SAVE_KEY, JSON.stringify(merged));
+          // Stamp ownership so the reloaded pass doesn't treat this as a guest save.
+          localStorage.setItem(SAVE_KEY, JSON.stringify({ ...merged, ownerUid: user.uid }));
           window.location.reload(); // let loadGame() finalize; next pass pushes merged to cloud
           return;
         }
@@ -178,7 +189,19 @@ export default function MinimalApp() {
     }
   };
 
-  const handleSignOut = () => { signOutUser(); setAuthError(null); };
+  // Sign out is a full local reset, not just a Firebase token drop. Signed-in
+  // progress is already mirrored to the cloud (saveGame auto-syncs and signing
+  // back in re-merges it), so wiping the device-global save + auxiliary keys is
+  // what stops the previous account's "words learnt" from lingering and stops a
+  // different Google account from inheriting stale local progress. Reloading is
+  // the simplest way to reset every derived bit of in-memory state (snapshot,
+  // tales/drill/streak cards, baselines) to a clean slate.
+  const handleSignOut = async () => {
+    setAuthError(null);
+    try { await signOutUser(); } catch { /* sign out is best-effort */ }
+    clearOnSignOut();
+    window.location.reload();
+  };
   const [needsOnboarding, setNeedsOnboarding] = useState(() => {
     let onboarded = false;
     // Accept both '1' (minimal) and the legacy 'true' (OnboardingFlow) so a user
@@ -202,19 +225,21 @@ export default function MinimalApp() {
   const refresh = () => {
     const snap = loadSnapshot();
     setSnapshot(snap);
-    const fresh = collectNewlyUnlocked(snap.srsMap);
-    if (fresh.length) {
+    const freshTales = collectNewlyUnlocked(snap.srsMap);
+    if (freshTales.length) {
       setUnseenTales(getUnseenUnlocked());
-      setTalesCard(talesCardIds());
+      logTaleUnlocks(freshTales);          // mirror the unlock into the Today log
     }
-    // Same idempotent pass for drills earned on the items-studied ladder.
-    if (collectNewlyUnlockedDrills(snap.itemsStudied).length) {
-      setDrillCard(pendingDrillUnlocks());
-    }
-    // …and for study-streak milestones.
-    if (collectStreakMilestone(snap.streak?.count || 0) != null) {
-      setStreakCard(pendingStreakMilestone());
-    }
+    // Same idempotent pass for drills earned on the items-studied ladder and for
+    // study-streak milestones — both log themselves into the notification feed.
+    collectNewlyUnlockedDrills(snap.itemsStudied);
+    // Major developments also get an in-person ping from Yun (queued for the next
+    // Tea House visit), not just a Today card: streak milestones and HSK mastery.
+    const streakHit = collectStreakMilestone(snap.streak?.count || 0);
+    if (streakHit) noteStreakMilestone(streakHit);
+    const beatenNow = collectHskBeaten(snap.hskBeaten);
+    if (beatenNow.length) noteHskBeaten(beatenNow);
+    setNotifLog(getNotificationLog());
     return snap;
   };
 
@@ -253,6 +278,11 @@ export default function MinimalApp() {
     seedUnlockedBaseline(snap.srsMap);
     seedDrillBaseline(snap.itemsStudied);
     seedStreakBaseline(snap.streak?.count || 0);
+    seedHskBaseline(snap.hskBeaten);
+    // Backfill already-earned drills as read entries so the Today notifications
+    // box is never empty, then surface them.
+    seedNotificationLogIfEmpty(snap.itemsStudied);
+    setNotifLog(getNotificationLog());
   }, []);
 
   useEffect(() => {
@@ -262,7 +292,7 @@ export default function MinimalApp() {
   }, []);
 
   // Tab navigation. Opening Tales acknowledges every pending unlock — clears the
-  // nav badge and the Today card together.
+  // nav badge.
   const setTab = (t) => {
     // Pro gate: a free user tapping a locked feature gets the paywall, not the
     // feature. No-op when the paywall is dormant (the default).
@@ -271,23 +301,28 @@ export default function MinimalApp() {
       setHighlightTales(unseenTales);   // snapshot before the badge is cleared
       markTalesSeen();
       setUnseenTales([]);
-      setTalesCard([]);
     }
     setTabRaw(t);
   };
 
-  const dismissTalesCardNow = () => {
-    dismissTalesCard();
-    setTalesCard([]);
+  // Open a notification: mark it read, then jump to the unlocked item wherever it
+  // lives. Drills open the picker (handled inside Home, which owns that state);
+  // here we only handle cross-tab targets (tales) and the read bookkeeping.
+  const openNotification = (note) => {
+    markNotificationRead(note.key);
+    setNotifLog(getNotificationLog());
+    if (note.nav?.type === 'tale') {
+      setHighlightTales([note.nav.id]);
+      markTalesSeen();
+      setUnseenTales([]);
+      setTabRaw('tales');
+    } else if (note.nav?.type === 'tab') {
+      setTab(note.nav.id);
+    }
   };
-
-  const dismissAllDrillUnlocksNow = () => {
-    dismissAllDrillUnlocks();
-    setDrillCard([]);
-  };
-  const dismissStreakCardNow = () => {
-    dismissStreakMilestone();
-    setStreakCard(null);
+  const markAllNotificationsReadNow = () => {
+    markAllNotificationsRead();
+    setNotifLog(getNotificationLog());
   };
 
   useEffect(() => {
@@ -370,13 +405,9 @@ export default function MinimalApp() {
   } else if (tab === 'home') {
     body = <Home snapshot={snapshot} onStudy={goStudy} onOpenLibrary={openLibrary} onBloom={goBloom}
                  onOpenSettings={isDesktop ? null : openSettings} isDesktop={isDesktop}
-                 unlockedTales={storiesByIds(talesCard)}
-                 onOpenTales={() => setTab('tales')}
-                 onDismissUnlock={dismissTalesCardNow}
-                 unlockedDrills={drillCard}
-                 onDismissDrillUnlocks={dismissAllDrillUnlocksNow}
-                 streakMilestone={streakCard}
-                 onDismissStreak={dismissStreakCardNow} />;
+                 notifications={notifLog}
+                 onOpenNotification={openNotification}
+                 onMarkAllRead={markAllNotificationsReadNow} />;
   } else if (tab === 'library') {
     body = <Library
       snapshot={snapshot}
@@ -444,7 +475,7 @@ export default function MinimalApp() {
                 display: 'flex', gap: 2,
               }}>
                 <kbd style={{
-                  fontFamily: 'var(--mn-font-mono)', fontSize: 10,
+                  fontFamily: 'var(--mn-font-mono)', fontSize: 11,
                   padding: '1px 5px', borderRadius: 4,
                   background: 'color-mix(in oklab, var(--mn-text) 10%, transparent)',
                   color: 'var(--mn-text-3)',
@@ -573,7 +604,7 @@ function TabBadge({ count }) {
         minWidth: many ? 15 : 8, height: many ? 15 : 8,
         padding: many ? '0 3px' : 0, boxSizing: 'border-box',
         borderRadius: 999, background: 'var(--mn-tint)', color: '#fff',
-        fontSize: 9, fontWeight: 700, lineHeight: 1,
+        fontSize: 10, fontWeight: 700, lineHeight: 1,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         boxShadow: '0 0 0 2px var(--mn-surface)',
       }}

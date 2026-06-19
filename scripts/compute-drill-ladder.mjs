@@ -4,28 +4,29 @@
 //
 // See .claude/skills/drill-unlock-ladder/SKILL.md for the full rationale. In
 // short, this normalises every non-baseline drill's `unlockAt` onto a quadratic,
-// DECELERATING curve from the first reward up to exactly 1000 (the last drill),
-// so unlocks come thick-and-fast early then space out. Baselines (`unlockAt: 0`,
-// at least one per skill) are left untouched.
+// DECELERATING curve from the first reward up to exactly LAST_UNLOCK (the last
+// drill), so unlocks come thick-and-fast early then space out. Milestones are
+// measured in DISTINCT STUDIED WORDS (see data.js getItemsStudied). Baselines
+// (`unlockAt: 0`, at least one per skill) are left untouched.
 //
 // VALUE ORDER is the current `unlockAt` order: the drill with the smallest
 // non-zero unlockAt is the most valuable / earliest. To add or re-rank a drill,
 // give it an INTERIM unlockAt that places it where you want in that order (e.g.
 // 1 to make it first, or between two neighbours), then run this script — it
-// re-spaces the whole ladder onto the clean curve and pins the last to 1000.
+// re-spaces the whole ladder onto the clean curve and pins the last to LAST_UNLOCK.
 //
 // Usage:
 //   node scripts/compute-drill-ladder.mjs           # preview the new ladder
 //   node scripts/compute-drill-ladder.mjs --write    # rewrite drills.js in place
 // Exits non-zero if an invariant is violated (no baseline for a skill, last
-// drill not at 1000, cadence not decelerating) — so it doubles as a CI check.
+// drill not at LAST_UNLOCK, cadence not decelerating) — so it doubles as a CI check.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 
-const LAST_UNLOCK = 1000;            // the final drill unlocks here — 100% available at 1000
+const LAST_UNLOCK = 500;             // the final drill unlocks here — 100% available at 500 distinct studied words (~one HSK-1's worth)
 const SKILL_KEYS = ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing'];
 const ROUND_TO = 5;                  // round milestones to friendly multiples
 
@@ -85,7 +86,7 @@ if (problems.length) {
   console.error('\n✗ Invariant violations:\n' + problems.map(p => '  - ' + p).join('\n'));
   process.exit(1);
 }
-console.log('\n✓ All invariants hold (baseline per skill · last at 1000 · decelerating cadence).');
+console.log(`\n✓ All invariants hold (baseline per skill · last at ${LAST_UNLOCK} · decelerating cadence).`);
 
 // ── Optional rewrite ─────────────────────────────────────────────────────────
 if (process.argv.includes('--write')) {

@@ -8,7 +8,9 @@
 //   • Below the goal you're a 蛇 snake, just getting moving.
 //   • Reaching the goal IS the milestone — you become the 鳄鱼 alligator.
 //     This is the unmistakable "goal met" moment (see `goalMet`).
-//   • Beyond the goal you keep ascending: 熊猫 panda → 和尚 monk → 龙 dragon.
+//   • Beyond the goal you keep ascending: 熊猫 panda (2×) → 和尚 monk (3.5×)
+//     → 龙 dragon (6×). Each rank is roughly twice as far as the last, and
+//     the final two (monk, dragon) sit a notch further still.
 //
 // Thresholds are multiples of the user's chosen word goal, so the ladder
 // stays meaningful whether their goal is 5 or 100.
@@ -24,9 +26,9 @@
 export const DAILY_TIERS = [
   { id: 'snake',     hanzi: '蛇',   pinyin: 'shé',      en: 'Snake',     mult: 0,   color: '#6b9e4e' },
   { id: 'alligator', hanzi: '鳄鱼', pinyin: 'èyú',      en: 'Alligator', mult: 1,   color: 'var(--mn-success)' },
-  { id: 'panda',     hanzi: '熊猫', pinyin: 'xióngmāo', en: 'Panda',     mult: 1.5, color: 'var(--mn-tint)' },
-  { id: 'monk',      hanzi: '和尚', pinyin: 'héshàng',  en: 'Monk',      mult: 2,   color: 'var(--mn-skill-recall)' },
-  { id: 'dragon',    hanzi: '龙',   pinyin: 'lóng',     en: 'Dragon',    mult: 3,   color: 'var(--mn-gold)' },
+  { id: 'panda',     hanzi: '熊猫', pinyin: 'xióngmāo', en: 'Panda',     mult: 2,   color: 'var(--mn-tint)' },
+  { id: 'monk',      hanzi: '和尚', pinyin: 'héshàng',  en: 'Monk',      mult: 3.5, color: 'var(--mn-skill-recall)' },
+  { id: 'dragon',    hanzi: '龙',   pinyin: 'lóng',     en: 'Dragon',    mult: 6,   color: 'var(--mn-gold)' },
 ];
 
 /** The tier whose threshold is the daily goal itself (the milestone). */

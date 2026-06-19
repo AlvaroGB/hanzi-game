@@ -7,6 +7,10 @@
 const DEEPSEEK_URL = 'https://api.deepseek.com/chat/completions';
 const DEEPSEEK_MODEL = 'deepseek-chat';
 
+// Yun's "I didn't catch that" fallback lines. Tracked so we never fire the
+// repeat-prompt twice in a row (the dead-end loop) — see generateYunReply.
+const FALLBACK_CONTENTS = new Set(['没听清，再说一遍？']);
+
 const SYSTEM_PROMPT = `WHO YOU ARE:
 You are Yun (云), a 26-year-old from Chengdu (成都) who works at a tea house (茶馆). You love street food — especially 麻辣烫 and 火锅. You recently adopted a cat named Mochi (麻糬) who sleeps all day. You enjoy hiking, reading, and people-watching at the tea house. You're warm, genuinely curious about people, and a little playful.
 
@@ -30,7 +34,8 @@ ERROR HANDLING (graduated):
 - Typos/minor slips: Ignore, just respond naturally.
 - Grammar mistakes: Model the correct form in your reply without pointing it out (recast).
 - Repeated errors: Gently ask "你是说 X 吗？" to draw attention.
-- Garbled/unintelligible input (bad speech recognition): Ask warmly to repeat: "没听清，再说一遍？" or "再说一次？"
+- ROMANIZED PINYIN INPUT: The student may type in pinyin/romanized Chinese (e.g. "wo juede wo shi ni de keren") instead of Chinese characters — many learners don't have a Chinese keyboard. This is NORMAL, not garbled. UNDERSTAND it as the Chinese it represents and reply naturally in Chinese characters as usual. NEVER ask them to repeat just because they wrote in pinyin.
+- Genuinely garbled/unintelligible input (random letters, broken speech recognition that doesn't map to any plausible pinyin): Ask warmly to repeat: "没听清，再说一遍？" or "再说一次？"
 - If the student is stuck or gives very short answers: Offer a choice to scaffold — "你想说X还是Y？" Keep it flowing.
 
 TOPIC STEERING:
@@ -162,6 +167,17 @@ GAME FORMATTING — MANDATORY:
   return prompt;
 }
 
+// Keep only characters that legitimately belong in Yun's Chinese "content":
+// CJK ideographs (incl. ext-A and compatibility blocks), Chinese punctuation,
+// the game 【】 brackets, ASCII/Chinese digits, and newlines (game prompts use
+// them). Whitespace runs collapse to a single space. Everything else — latin,
+// pinyin, JSON fragments, arrows — falls away.
+const KEEP_RE = /[㐀-䶿一-鿿豈-﫿　-〿！，：；？（）《》【】“”‘’…—·0-9\n\s]/;
+function sanitizeChinese(str) {
+  const kept = Array.from(str).filter(c => KEEP_RE.test(c)).join('');
+  return kept.replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+}
+
 // Core generation — shared by the Vercel handler (prod) and the Vite dev plugin
 // (local). Calls DeepSeek with the knowledge-aware system prompt and returns the
 // parsed { content, pinyin, english, newWords, learnedFacts } object.
@@ -210,17 +226,35 @@ export async function generateYunReply({ messages, vocabContext, gameMode }) {
     }
   }
 
-  // Sanitize content — remove any leaked JSON fragments, English, or non-Chinese text
-  if (parsed.content) {
-    parsed.content = parsed.content
-      .replace(/```[\s\S]*?```/g, '')
-      .replace(/\{[^}]*\}/g, '')
-      .replace(/[{}"[\]]/g, '')
-      .replace(/\b(content|pinyin|english|newWords|learnedFacts|gameData|event|score|round|correct|options|hint|zh|py|en)\b/gi, '')
-      .replace(/[a-zA-Z]{3,}/g, '')
-      .replace(/→/g, '')
-      .replace(/\s{2,}/g, ' ')
-      .trim();
+  // Sanitize content by WHITELIST, not blacklist. The model is told to put only
+  // Chinese in "content", but it occasionally leaks pinyin/English/JSON — and the
+  // old approach (strip latin runs) could delete the entire line, leaving a blank
+  // bubble in the UI. Instead, keep only CJK ideographs, Chinese punctuation, the
+  // game 【】brackets, digits, and newlines; everything else (latin, JSON, arrows)
+  // simply isn't in the allow-set, so a leak degrades to "drop the junk" rather
+  // than "drop everything".
+  if (typeof parsed.content === 'string') {
+    parsed.content = sanitizeChinese(parsed.content);
+  }
+
+  // Last line of defence: never hand the client an empty Chinese line — that's the
+  // blank-bubble bug. If sanitizing (or the model) left nothing, fall back to an
+  // in-persona line so the conversation always has a turn to reply to. Keep any
+  // english/newWords the model did produce.
+  //
+  // But never ask to repeat TWICE in a row — that's the dead-end loop a learner
+  // can't escape (e.g. typing pinyin that the sanitizer strips to nothing). If
+  // Yun's previous turn was already a fallback, escalate to a scaffolding choice
+  // that gives the student a concrete, easy way back into the conversation.
+  if (!parsed.content || !parsed.content.trim()) {
+    const lastYun = [...messages].reverse().find(m => m.role === 'assistant');
+    const repeatedMiss = lastYun && FALLBACK_CONTENTS.has((lastYun.content || '').trim());
+    const fb = repeatedMiss
+      ? { content: '没关系！我们换个话题——你今天吃了什么？', pinyin: 'Méi guānxi! Wǒmen huàn ge huàtí — nǐ jīntiān chī le shénme?', english: "No worries! Let's change topic — what did you eat today?" }
+      : { content: '没听清，再说一遍？', pinyin: 'Méi tīng qīng, zài shuō yī biàn?', english: "I didn't quite catch that — say it again?" };
+    parsed.content = fb.content;
+    parsed.pinyin = parsed.pinyin || fb.pinyin;
+    parsed.english = parsed.english || fb.english;
   }
 
   return parsed;

@@ -45,9 +45,9 @@ export default async function handler(req, res) {
       if (!process.env.XAI_API_KEY) {
         return res.status(500).json({ error: 'XAI_API_KEY not configured' });
       }
-      const { text, speed = 1.0 } = req.body || {};
+      const { text, speed = 1.0, voice } = req.body || {};
       if (!text) return res.status(400).json({ error: 'Missing text' });
-      const audio = await synthesizeYun(text, speed);
+      const audio = await synthesizeYun(text, speed, voice);
       res.setHeader('Content-Type', 'audio/mpeg');
       res.setHeader('Cache-Control', 'public, max-age=86400'); // cache 24h
       return res.send(audio);

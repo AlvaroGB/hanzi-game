@@ -1,30 +1,18 @@
 import { useMemo, useState } from 'react';
 import { dueCount, weakCount } from './data.js';
 import { loadBlooms } from '../utils/blooms.js';
-import vocabAll from '../hsk-vocabulary.json';
-import sentences from '../example-sentences.json';
-import { speak } from './audio.js';
 import SkillRadar from './SkillRadar.jsx';
 import DrillPicker from './DrillPicker.jsx';
-import { streakBlurb } from './notifications.js';
 import { getDailyTier, GOAL_TIER } from './dailyTiers.js';
 import TierEmblem from './TierEmblem.jsx';
 import HelpTip from './HelpTip.jsx';
 
-// Word-of-the-day pool: HSK 1–3 only (app scope).
-const WOTD_POOL = vocabAll.filter(v => v.hsk >= 1 && v.hsk <= 3);
-
-// Deterministic pick keyed by local date so every call within a day returns
-// the same word — gives the user one steady tile to anchor on.
-function pickWordOfDay() {
-  const now = new Date();
-  const ymd = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
-  // Cheap deterministic hash → index
-  let h = ymd;
-  h = (h ^ (h >>> 13)) * 0x5bd1e995;
-  h = (h ^ (h >>> 15)) >>> 0;
-  return WOTD_POOL[h % WOTD_POOL.length];
-}
+// Past this many notifications the list becomes an inner scroll area instead of
+// growing the whole rail: ~6 full rows show with the next peeking to signal
+// there's more, and the rest are reachable by scrolling within the list.
+const NOTIF_DISPLAY = 6;
+// Approx height of one .mn-row (14px×2 padding + 34px glyph + 0.5px border).
+const NOTIF_ROW_H = 63;
 
 function ProgressRing({ value, size = 132, stroke = 10, label, sub, color }) {
   const r = (size - stroke) / 2;
@@ -52,10 +40,68 @@ function ProgressRing({ value, size = 132, stroke = 10, label, sub, color }) {
   );
 }
 
+// Compact relative time for a notification's timestamp ("now", "3h", "2d").
+function timeAgo(ts) {
+  if (!ts) return '';
+  const s = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (s < 60) return 'now';
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m}m`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h`;
+  const d = Math.floor(h / 24);
+  if (d < 7) return `${d}d`;
+  const w = Math.floor(d / 7);
+  return `${w}w`;
+}
+
+// One row in the Today notifications log. Compact: a kind-tinted glyph chip, the
+// title + one-line body, an unread dot, and a relative timestamp. Rows with a
+// `nav` target are tappable (chevron) and jump to the unlocked item; pure
+// celebrations (a streak milestone) render as a quiet, non-tappable line.
+function NotificationRow({ note, onClick }) {
+  const accent = note.accent || 'var(--mn-text-2)';
+  const clickable = !!note.nav;
+  return (
+    <button
+      className={clickable ? 'mn-row mn-row-tap' : 'mn-row'}
+      style={{ width: '100%', cursor: clickable ? 'pointer' : 'default', opacity: note.read ? 0.66 : 1 }}
+      onClick={clickable ? onClick : undefined}
+      disabled={!clickable}
+    >
+      <div
+        className={note.glyphHanzi ? 'mn-hanzi' : undefined}
+        style={{
+          width: 34, height: 34, borderRadius: 9, flexShrink: 0,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          background: `color-mix(in oklab, ${accent} 16%, transparent)`,
+          color: accent, fontSize: 18, fontWeight: 400,
+        }}
+      >{note.glyph}</div>
+      <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          {!note.read && (
+            <span style={{ width: 7, height: 7, borderRadius: 999, background: accent, flexShrink: 0 }} />
+          )}
+          <span style={{
+            fontSize: 14, fontWeight: note.read ? 500 : 600,
+            whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+          }}>{note.title}</span>
+        </div>
+        <div className="mn-caption" style={{
+          marginTop: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+        }}>{note.body}</div>
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+        <span className="mn-caption" style={{ fontSize: 11, color: 'var(--mn-text-3)' }}>{timeAgo(note.ts)}</span>
+        {clickable && <Chevron />}
+      </div>
+    </button>
+  );
+}
+
 export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDesktop,
-                               unlockedTales = [], onOpenTales, onDismissUnlock,
-                               unlockedDrills = [], onDismissDrillUnlocks,
-                               streakMilestone = null, onDismissStreak }) {
+                               notifications = [], onOpenNotification, onMarkAllRead }) {
   const { streak, studiedCount, srsMap } = snapshot;
   const daily = {
     current: snapshot.daily?.current ?? 0,
@@ -78,8 +124,10 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
     return n;
   })();
   const [pickerOpen, setPickerOpen] = useState(false);
-  const wotd = useMemo(() => pickWordOfDay(), []);
-  const wotdSample = useMemo(() => (sentences[wotd?.id] || sentences[wotd?.hanzi] || [])[0], [wotd]);
+  // A drill id to spotlight when the picker opens from a notification, so the
+  // unlocked drill is found instantly rather than hunted for in the catalogue.
+  const [highlightDrill, setHighlightDrill] = useState(null);
+  const unreadCount = useMemo(() => notifications.reduce((n, x) => n + (x.read ? 0 : 1), 0), [notifications]);
 
   const greeting = useMemo(() => {
     const h = new Date().getHours();
@@ -196,209 +244,61 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
         </div>
       </div>
 
-      {/* Newly-unlocked tales — celebratory, momentary. The Tales nav badge is
-          the durable trail; this card is dismissible and doesn't reappear once
-          dismissed or once Tales is opened. */}
-      {unlockedTales.length > 0 && (
-        <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? 16 : undefined }}>
-          <div
-            className="mn-card-lg"
-            style={{
-              padding: 18,
-              background: 'color-mix(in oklab, var(--mn-tint) 10%, var(--mn-surface))',
-              border: '0.5px solid color-mix(in oklab, var(--mn-tint) 30%, transparent)',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14 }}>
-              <div className="mn-hanzi" style={{
-                width: 46, height: 46, borderRadius: 12, flexShrink: 0,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                background: 'color-mix(in oklab, var(--mn-tint) 18%, transparent)',
-                color: 'var(--mn-tint)', fontSize: 24, fontWeight: 400,
-              }}>书</div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div className="mn-eyebrow" style={{ color: 'var(--mn-tint)' }}>
-                  {unlockedTales.length > 1 ? `${unlockedTales.length} new tales unlocked` : 'New tale unlocked'}
-                </div>
-                {unlockedTales.length === 1 ? (
-                  <>
-                    <div className="mn-title-3 mn-hanzi" style={{ marginTop: 2, fontWeight: 400 }}>
-                      {unlockedTales[0].title}
-                    </div>
-                    <div className="mn-caption" style={{ marginTop: 1 }}>{unlockedTales[0].titleEn}</div>
-                  </>
-                ) : (
-                  <div className="mn-caption" style={{ marginTop: 2 }}>
-                    You can now read {unlockedTales.slice(0, 3).map(s => s.title).join('、')}
-                    {unlockedTales.length > 3 ? '…' : ''}
-                  </div>
-                )}
-              </div>
-              <button
-                onClick={onDismissUnlock}
-                aria-label="Dismiss"
-                style={{
-                  width: 26, height: 26, borderRadius: 999, flexShrink: 0,
-                  color: 'var(--mn-text-3)', fontSize: 15, lineHeight: 1,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                }}
-              >✕</button>
-            </div>
-            <button className="mn-cta" onClick={onOpenTales} style={{ marginTop: 16 }}>
-              {unlockedTales.length === 1 ? 'Read it' : 'Browse tales'}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* New-drill unlock notification. Earned by climbing the items-studied
-          ladder (see drills.js / notifications.js). Dismissible; "See it" opens
-          the drill picker so the reward is one tap from being played. */}
-      {unlockedDrills.length > 0 && (
-        <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? 16 : undefined }}>
-          <div
-            className="mn-card-lg"
-            style={{
-              padding: 18,
-              background: 'color-mix(in oklab, var(--mn-skill-reading) 10%, var(--mn-surface))',
-              border: '0.5px solid color-mix(in oklab, var(--mn-skill-reading) 30%, transparent)',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14 }}>
-              <div className="mn-hanzi" style={{
-                width: 46, height: 46, borderRadius: 12, flexShrink: 0,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                background: 'color-mix(in oklab, var(--mn-skill-reading) 18%, transparent)',
-                color: 'var(--mn-skill-reading)', fontSize: 24, fontWeight: 400,
-              }}>{unlockedDrills.length === 1 ? unlockedDrills[0].glyph : '✦'}</div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div className="mn-eyebrow" style={{ color: 'var(--mn-skill-reading)' }}>
-                  {unlockedDrills.length > 1 ? `${unlockedDrills.length} new drills unlocked` : 'New drill unlocked'}
-                </div>
-                {unlockedDrills.length === 1 ? (
-                  <>
-                    <div className="mn-title-3" style={{ marginTop: 2 }}>{unlockedDrills[0].label}</div>
-                    <div className="mn-caption" style={{ marginTop: 1 }}>{unlockedDrills[0].blurb}</div>
-                  </>
-                ) : (
-                  <div className="mn-caption" style={{ marginTop: 2 }}>
-                    {unlockedDrills.slice(0, 3).map(d => d.label).join(' · ')}
-                    {unlockedDrills.length > 3 ? '…' : ''}
-                  </div>
-                )}
-              </div>
-              <button
-                onClick={onDismissDrillUnlocks}
-                aria-label="Dismiss"
-                style={{
-                  width: 26, height: 26, borderRadius: 999, flexShrink: 0,
-                  color: 'var(--mn-text-3)', fontSize: 15, lineHeight: 1,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                }}
-              >✕</button>
-            </div>
-            <button
-              className="mn-cta"
-              onClick={() => { setPickerOpen(true); onDismissDrillUnlocks?.(); }}
-              style={{ marginTop: 16 }}
-            >
-              See it in drills
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Study-streak milestone — a pure celebration (no CTA), dismissible. */}
-      {streakMilestone != null && (
-        <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? 16 : undefined }}>
-          <div
-            className="mn-card-lg"
-            style={{
-              padding: 18,
-              background: 'color-mix(in oklab, var(--mn-gold) 12%, var(--mn-surface))',
-              border: '0.5px solid color-mix(in oklab, var(--mn-gold) 32%, transparent)',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14 }}>
-              <div style={{
-                width: 46, height: 46, borderRadius: 12, flexShrink: 0,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                background: 'color-mix(in oklab, var(--mn-gold) 20%, transparent)',
-                fontSize: 24,
-              }}>🔥</div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div className="mn-eyebrow" style={{ color: 'var(--mn-gold)' }}>Streak milestone</div>
-                <div className="mn-title-3" style={{ marginTop: 2 }}>{streakMilestone}-day streak</div>
-                <div className="mn-caption" style={{ marginTop: 1 }}>{streakBlurb(streakMilestone)}</div>
-              </div>
-              <button
-                onClick={onDismissStreak}
-                aria-label="Dismiss"
-                style={{
-                  width: 26, height: 26, borderRadius: 999, flexShrink: 0,
-                  color: 'var(--mn-text-3)', fontSize: 15, lineHeight: 1,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                }}
-              >✕</button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Word of the day — featured in the left rail beside the hero on desktop;
-          stacks under the hero on mobile (same order as before the rebalance). */}
-      {wotd && (
-        <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? 16 : undefined }}>
-          <div className="mn-section-head">Word of the day</div>
-          <div className="mn-card-lg" style={{ padding: 18 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-              <button
-                onClick={() => speak(wotd.hanzi)}
-                aria-label={`Play ${wotd.hanzi}`}
-                className="mn-hanzi"
-                style={{
-                  fontSize: 56, lineHeight: 1, fontWeight: 300,
-                  background: 'transparent',
-                  minWidth: 60, textAlign: 'left',
-                }}
-              >
-                {wotd.hanzi}
-              </button>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <button
-                  onClick={() => speak(wotd.hanzi)}
-                  className="mn-mono"
-                  style={{
-                    display: 'inline-flex', alignItems: 'center', gap: 6,
-                    fontSize: 15, color: 'var(--mn-text-2)',
-                  }}
-                >
-                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
-                    <path d="M3 5.5h2.5l3-2.5v10l-3-2.5H3v-5z" fill="currentColor" />
-                    <path d="M11 6.5c.8.8.8 2.2 0 3M12.5 5c1.5 1.5 1.5 4.5 0 6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" fill="none" />
-                  </svg>
-                  {wotd.pinyin}
-                </button>
-                <div className="mn-title-3" style={{ marginTop: 2 }}>{wotd.english}</div>
-                <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
-                  <span className="mn-pill" style={{ fontSize: 10, padding: '0 7px', height: 19 }}>HSK {wotd.hsk}</span>
-                  {wotd.type && <span className="mn-pill" style={{ fontSize: 10, padding: '0 7px', height: 19 }}>{wotd.type}</span>}
-                </div>
-              </div>
-            </div>
-            {wotdSample && (
-              <div style={{
-                marginTop: 14, padding: '10px 12px', borderRadius: 10,
-                background: 'var(--mn-surface-2)',
-              }}>
-                <div className="mn-hanzi" style={{ fontSize: 15, marginBottom: 2 }}>{wotdSample.zh}</div>
-                {wotdSample.py && <div className="mn-mono" style={{ color: 'var(--mn-text-3)', fontSize: 12, marginBottom: 2 }}>{wotdSample.py}</div>}
-                <div className="mn-body" style={{ color: 'var(--mn-text-2)', fontSize: 13 }}>{wotdSample.en}</div>
-              </div>
+      {/* Notifications — a compact, persistent log of every unlock and milestone.
+          Each entry stays put (no dismiss): tapping one jumps straight to the
+          newly-unlocked item, wherever it lives (drill picker, Tales tab, …).
+          Lives in the left rail beside the hero on desktop; stacks under it on
+          mobile. See notifications.js for the log model. */}
+      <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? 16 : undefined }}>
+        <div className="mn-section-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            Notifications
+            {unreadCount > 0 && (
+              <span style={{
+                minWidth: 17, height: 17, padding: '0 5px', boxSizing: 'border-box',
+                borderRadius: 999, background: 'var(--mn-tint)', color: '#fff',
+                fontSize: 10, fontWeight: 700, lineHeight: 1,
+                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+              }}>{unreadCount}</span>
             )}
-          </div>
+            <HelpTip title="Notifications">
+              As you study, you unlock new drills, reading tales, and streak milestones — they're all logged here. Tap one to jump straight to it. They stay in the list so nothing earned ever gets lost.
+            </HelpTip>
+          </span>
+          {unreadCount > 0 && onMarkAllRead && (
+            <button
+              onClick={onMarkAllRead}
+              style={{ fontSize: 12, fontWeight: 500, color: 'var(--mn-tint)', background: 'transparent' }}
+            >Mark all read</button>
+          )}
         </div>
-      )}
+        {notifications.length > 0 ? (
+          <div
+            className="mn-list"
+            style={notifications.length > NOTIF_DISPLAY ? {
+              maxHeight: Math.round((NOTIF_DISPLAY + 0.5) * NOTIF_ROW_H),
+              overflowY: 'auto',
+              WebkitOverflowScrolling: 'touch',
+            } : undefined}
+          >
+            {notifications.map(note => (
+              <NotificationRow
+                key={note.key}
+                note={note}
+                onClick={() => {
+                  onOpenNotification?.(note);
+                  if (note.nav?.type === 'drill') { setHighlightDrill(note.nav.id); setPickerOpen(true); }
+                }}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="mn-card-lg" style={{ padding: '22px 18px', textAlign: 'center' }}>
+            <div className="mn-hanzi" style={{ fontSize: 30, color: 'var(--mn-text-3)', marginBottom: 6 }}>静</div>
+            <div className="mn-caption">No notifications yet. Keep studying — new drills, tales, and streak milestones will appear here.</div>
+          </div>
+        )}
+      </div>
       </div>
 
       <div>
@@ -482,9 +382,11 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
       {pickerOpen && (
         <DrillPicker
           snapshot={snapshot}
-          onClose={() => setPickerOpen(false)}
+          highlightDrill={highlightDrill}
+          onClose={() => { setPickerOpen(false); setHighlightDrill(null); }}
           onPick={(kind, payload) => {
             setPickerOpen(false);
+            setHighlightDrill(null);
             if (kind === 'study') onStudy(payload);
             else if (kind === 'drill') onStudy(null, { drill: payload });
             else if (kind === 'weak') onStudy(null, { weakOnly: true });
@@ -500,7 +402,7 @@ function Stat({ label, value, help }) {
   return (
     <div style={{ minWidth: 0 }}>
       <span className="mn-mono" style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.02em' }}>{value}</span>
-      <div className="mn-caption" style={{ fontSize: 11, marginTop: 1, display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+      <div className="mn-caption" style={{ fontSize: 12, marginTop: 1, marginLeft: 4, display: 'inline-flex', alignItems: 'center', gap: 3 }}>
         {label}
         {help && <HelpTip size={13} label={`About ${label}`}>{help}</HelpTip>}
       </div>

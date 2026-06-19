@@ -290,7 +290,7 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
         </span>
         {weak.has(v.id) && (
           <span className="mn-mono" style={{
-            position: 'absolute', top: 8, right: 10, fontSize: 9, letterSpacing: '0.04em',
+            position: 'absolute', top: 8, right: 10, fontSize: 11, letterSpacing: '0.04em',
             textTransform: 'uppercase', color: 'var(--mn-warn)',
           }}>needs work</span>
         )}
@@ -619,7 +619,7 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
               <div style={{ marginTop: 14, display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center' }}>
                 {newThisStep.map((w, i) => (
                   <span key={i} className="mn-pill" style={{
-                    fontSize: 11, padding: '0 9px', height: 22,
+                    fontSize: 12, padding: '1px 9px', height: 22,
                     background: 'color-mix(in oklab, var(--mn-skill-recall) 14%, transparent)',
                     color: 'var(--mn-skill-recall)',
                   }}>
@@ -650,7 +650,7 @@ export default function SentenceBloom({ snapshot, onExit, isDesktop, initialSeed
                     <div style={{ marginTop: 12, display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center' }}>
                       {met.map((w, i) => (
                         <span key={i} className="mn-pill" onClick={() => speak(w.zh)} style={{
-                          fontSize: 11, padding: '0 9px', height: 22, cursor: 'pointer',
+                          fontSize: 12, padding: '1px 9px', height: 22, cursor: 'pointer',
                           background: 'color-mix(in oklab, var(--mn-skill-recall) 14%, transparent)',
                           color: 'var(--mn-skill-recall)',
                         }}>
@@ -782,7 +782,7 @@ function Legend() {
     </span>
   );
   return (
-    <div className="mn-caption" style={{ marginTop: 12, display: 'flex', gap: 14, justifyContent: 'center', flexWrap: 'wrap', fontSize: 11, opacity: 0.85 }}>
+    <div className="mn-caption" style={{ marginTop: 12, display: 'flex', gap: 14, justifyContent: 'center', flexWrap: 'wrap', fontSize: 12, opacity: 0.85 }}>
       {item('var(--mn-tint)', 'growing')}
       {item('var(--mn-text)', 'you know')}
       {item('var(--mn-skill-recall)', 'new')}

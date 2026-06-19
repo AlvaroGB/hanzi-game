@@ -138,8 +138,20 @@ export const defaultStats = () => ({
   timePlayed: 0,
 });
 
+// True when a parsed local save belongs to a *different* signed-in account than
+// `uid` — another person's leftover on a shared device. Such a save must never
+// be merged into or uploaded to `uid`'s cloud. A null/absent owner is a guest
+// (unowned) save and stays adoptable; a matching owner is the user's own copy.
+export const isForeignSave = (local, uid) =>
+  !!(local && local.ownerUid && local.ownerUid !== uid);
+
 export const saveGame = (srsMap, stats, hskLevels) => {
-  const data = { version: SAVE_VERSION, srsMap, stats: stats || defaultStats(), chatStats: { messagesExchanged: 0, sessionsStarted: 0 }, grammarMap: {}, hskLevels: hskLevels || null, timestamp: Date.now() };
+  // Stamp the save with the uid that owns it (null = guest/signed-out). On the
+  // next sign-in this lets the merge tell "my own local copy" apart from a
+  // different account's leftover save on a shared device, so one user's progress
+  // can't be uploaded into another's cloud. See ownsLocalSave / the merge effects.
+  const ownerUid = auth.currentUser ? auth.currentUser.uid : null;
+  const data = { version: SAVE_VERSION, srsMap, stats: stats || defaultStats(), chatStats: { messagesExchanged: 0, sessionsStarted: 0 }, grammarMap: {}, hskLevels: hskLevels || null, ownerUid, timestamp: Date.now() };
   // Preserve existing fields from current save
   try {
     const existing = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');

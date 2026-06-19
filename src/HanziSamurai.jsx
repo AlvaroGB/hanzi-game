@@ -68,7 +68,7 @@ import WritingCard from './components/WritingCard.jsx';
 import WritingQuizCard from './components/WritingQuizCard.jsx';
 import WordFamilyCard from './components/WordFamilyCard.jsx';
 import { findWordIndex, highlightWordInSentence } from './utils/highlightWord.js';
-import { SAVE_KEY, SAVE_VERSION, defaultStats, saveGame, loadGame, clearSave, reconcileSrsIds } from './utils/saveLoad.js';
+import { SAVE_KEY, SAVE_VERSION, defaultStats, saveGame, loadGame, clearSave, reconcileSrsIds, isForeignSave } from './utils/saveLoad.js';
 import { updateStreak, addDailyMinutes, DAILY_GOAL_MINUTES, getStreak, getDailyProgress, getDailyWordProgress, incrementDailyWordCount, recordStudyActivity, getCatchUpWords, DAILY_WORD_GOAL_DEFAULT, getHeatmapData, toDateStr } from './utils/streak.js';
 // Music assets — imported as Vite assets so they are bundled into dist/assets/
 // and cannot be lost from the working tree. Vite returns hashed URLs at build time.
@@ -1224,9 +1224,13 @@ export default function HanziSamurai() {
             // Also cache locally
             try { localStorage.setItem(SAVE_KEY, JSON.stringify(cloudData)); } catch (e) {}
           } else {
-            // No cloud save — check localStorage fallback
+            // No cloud save — check localStorage fallback. Skip a save owned by a
+            // different account (shared device, prior user didn't sign out): it must
+            // not be shown as, or later uploaded into, this account's cloud.
             const local = loadGame();
-            if (local) {
+            if (isForeignSave(local, user.uid)) {
+              try { localStorage.removeItem(SAVE_KEY); } catch {}
+            } else if (local) {
               setSrsMap(local.srsMap);
               if (local.stats) setGameStats(local.stats);
                if (local.chatStats) setChatStats(local.chatStats);
@@ -1235,9 +1239,11 @@ export default function HanziSamurai() {
             }
           }
         }).catch(() => {
-          // Cloud load failed — fall back to local
+          // Cloud load failed — fall back to local (same shared-device guard).
           const local = loadGame();
-          if (local) {
+          if (isForeignSave(local, user.uid)) {
+            try { localStorage.removeItem(SAVE_KEY); } catch {}
+          } else if (local) {
             setSrsMap(local.srsMap);
             if (local.stats) setGameStats(local.stats);
              if (local.hskLevels) setHskLevels(local.hskLevels);

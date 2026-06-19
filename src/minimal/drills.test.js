@@ -49,9 +49,12 @@ describe('drillState', () => {
     expect(drillState(getDrill('writing'), 0)).toBe('unlocked');
   });
 
-  it('soon drills are always "soon" regardless of items studied', () => {
-    expect(drillState(getDrill('cloze'), 99999)).toBe('soon');
-    expect(isDrillUnlocked(getDrill('cloze'), 99999)).toBe(false);
+  it('a not-yet-ported (soon) drill is never launchable, regardless of progress', () => {
+    // All catalogue drills are currently live, so exercise the soon mechanism
+    // with a synthetic drill — a future-added drill marked 'soon' must stay off.
+    const fake = { id: '__fake__', status: 'soon', unlockAt: 0, skills: ['reading'], mode: 'fake' };
+    expect(drillState(fake, 99999)).toBe('soon');
+    expect(isDrillUnlocked(fake, 99999)).toBe(false);
   });
 
   it('tiered drills stay locked until enough items are studied', () => {
@@ -105,12 +108,18 @@ describe('liveModesForSkill (unlock-aware)', () => {
     expect(modes).toContain('reading');
     expect(modes).toContain('antonym');
     expect(modes).toContain('synonym');
+    expect(modes).toContain('cloze');
   });
 
-  it('never includes a soon (unported) drill', () => {
-    const modes = liveModesForSkill('reading', 9999);
-    expect(modes).not.toContain('cloze');
-    expect(modes).not.toContain('context');
+  it('never surfaces a soon (unported) drill in any skill blend', () => {
+    // Robust to which drills are currently live — collect every soon mode and
+    // assert none leak into any skill's unlocked blend.
+    const soonModes = new Set(DRILLS.filter(d => d.status !== 'live' && d.mode).map(d => d.mode));
+    for (const key of SKILL_KEYS) {
+      for (const m of liveModesForSkill(key, 9999)) {
+        expect(soonModes.has(m), `soon mode "${m}" leaked into ${key}`).toBe(false);
+      }
+    }
   });
 });
 

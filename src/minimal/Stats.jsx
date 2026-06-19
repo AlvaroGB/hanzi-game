@@ -145,7 +145,7 @@ export default function Stats({ snapshot, isDesktop, onStudy }) {
                 <div className="mn-skillbar" style={{ marginTop: 10 }}>
                   <span style={{ width: `${pct * 100}%`, background: color }} />
                 </div>
-                <div className="mn-caption" style={{ marginTop: 6, fontSize: 11 }}>
+                <div className="mn-caption" style={{ marginTop: 6, fontSize: 12 }}>
                   {Math.round(pct * 100)}% of words touched
                 </div>
               </div>
@@ -154,16 +154,36 @@ export default function Stats({ snapshot, isDesktop, onStudy }) {
         </div>
       </div>
 
-      {/* Skills breakdown */}
+      {/* Skill strength — the radar. Average maturity of each skill's spaced
+          scheduling (partial credit, continuous). Distinct from skill mastery
+          below, which counts only fully-mastered words. */}
       <div className="mn-section" style={{ marginBottom: 20, padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? 24 : undefined }}>
         <div className="mn-section-head" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-          By skill
-          <HelpTip title="Strength by skill">
-            The same word can be strong in one skill and weak in another — you might read 说 easily yet stall when asked to say it. Tracking all six separately tells you exactly what to practise next; tap a skill to drill only that.
+          Skill strength
+          <HelpTip title="Skill strength">
+            How mature each skill's spacing is — the average gap your reviews have earned, as a share of the 14-day “locked in” interval. It rises gradually with every correct review, so a skill you've half-learned still shows real progress here. The same word can be strong in one skill and weak in another; tap a skill to drill only that.
           </HelpTip>
         </div>
-        <div className="mn-card" style={{ padding: '18px 16px 16px', marginBottom: 10 }}>
+        <div className="mn-caption" style={{ marginTop: -2, marginBottom: 8 }}>
+          Average scheduling maturity per skill — partial credit, grows with every review.
+        </div>
+        <div className="mn-card" style={{ padding: '18px 16px 16px' }}>
           <SkillRadar srsMap={srsMap} size={isDesktop ? 280 : 252} onSelectSkill={onStudy} />
+        </div>
+      </div>
+
+      {/* Skill mastery — the bars. Share of studied words that have crossed the
+          mastery threshold for each skill (binary, all-or-nothing). Reads lower
+          than strength above because a word must be fully mastered to count. */}
+      <div className="mn-section" style={{ marginBottom: 20, padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? 24 : undefined }}>
+        <div className="mn-section-head" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+          Skill mastery
+          <HelpTip title="Skill mastery">
+            The share of the words you've studied in each skill that are fully mastered — survived enough correctly-spaced reviews to count as locked in. It's stricter than the strength radar above: a word only counts once it crosses the line, so this naturally reads lower while words are still on their way.
+          </HelpTip>
+        </div>
+        <div className="mn-caption" style={{ marginTop: -2, marginBottom: 8 }}>
+          Share of studied words fully mastered per skill — counts a word only once it's locked in.
         </div>
         <div className="mn-list">
           {SKILLS.map(s => {
@@ -172,12 +192,17 @@ export default function Stats({ snapshot, isDesktop, onStudy }) {
             return (
               <div key={s.key} className="mn-row">
                 <div style={{ flex: 1 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 }}>
                     <div>
                       <span style={{ fontSize: 15, fontWeight: 500 }}>{s.label}</span>
                       <span className="mn-caption" style={{ marginLeft: 8 }}>{s.hint}</span>
                     </div>
-                    <span className="mn-mono" style={{ fontSize: 13 }}>{Math.round(pct * 100)}%</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 6 }}>
+                      <span className="mn-mono" style={{ fontSize: 12, color: 'var(--mn-text-3)' }}>
+                        {studied ? `${mastered} / ${studied}` : 'none studied'}
+                      </span>
+                      <span className="mn-mono" style={{ fontSize: 13 }}>{Math.round(pct * 100)}%</span>
+                    </span>
                   </div>
                   <div className="mn-skillbar">
                     <span style={{ width: `${pct * 100}%`, background: s.color }} />
@@ -202,7 +227,7 @@ function Big({ label, value, sub, help }) {
       <div className="mn-mono" style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.02em', marginTop: 2 }}>
         {value}
       </div>
-      {sub && <div className="mn-caption" style={{ fontSize: 11, marginTop: 1 }}>{sub}</div>}
+      {sub && <div className="mn-caption" style={{ fontSize: 12, marginTop: 1 }}>{sub}</div>}
     </div>
   );
 }

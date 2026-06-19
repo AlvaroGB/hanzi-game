@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useViewport } from './useViewport.js';
 import {
@@ -6,9 +6,21 @@ import {
 } from './data.js';
 import {
   drillsForSkill, liveDrillCountForSkill, unlockedDrillCountForSkill,
-  liveModesForSkill, drillState, drillUnlockAt,
+  liveModesForSkill, drillState, drillUnlockAt, getDrill,
 } from './drills.js';
+import { isDrillNew } from './notifications.js';
 import HelpTip from './HelpTip.jsx';
+
+// A small celebratory "New" tag for a freshly-unlocked, not-yet-practised drill.
+function NewTag({ color }) {
+  return (
+    <span style={{
+      fontSize: 11, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase',
+      color: '#fff', background: color, padding: '1px 6px', borderRadius: 999,
+      lineHeight: 1.5, flexShrink: 0,
+    }}>New</span>
+  );
+}
 
 const SKILL_LABEL = Object.fromEntries(SKILLS.map(s => [s.key, s.label]));
 
@@ -23,11 +35,19 @@ const SKILL_LABEL = Object.fromEntries(SKILLS.map(s => [s.key, s.label]));
 //   'study'  payload = skill key (null = Smart Mix) → blended skill session.
 //   'drill'  payload = drill id → that one drill, every card.
 // The parent maps these onto its goStudy / goBloom handlers.
-export default function DrillPicker({ snapshot, onPick, onClose }) {
+export default function DrillPicker({ snapshot, onPick, onClose, highlightDrill = null }) {
   const { isDesktop } = useViewport();
   const { srsMap } = snapshot;
   const itemsStudied = snapshot.itemsStudied || 0;
   const sessionLen = getSessionLength();
+
+  // When opened from a notification, the skill group owning the highlighted
+  // drill is the one to reveal — so the just-unlocked drill is on screen, not
+  // hidden behind a collapsed section.
+  const highlightSkill = useMemo(() => {
+    if (!highlightDrill) return null;
+    return getDrill(highlightDrill)?.skills?.[0] || null;
+  }, [highlightDrill]);
 
   const due = useMemo(() => dueBySkill(srsMap), [srsMap]);
   const studied = useMemo(() => studiedBySkill(srsMap), [srsMap]);
@@ -42,8 +62,8 @@ export default function DrillPicker({ snapshot, onPick, onClose }) {
   );
 
   // `undefined` = show the default (top skill) expanded; a key = that skill;
-  // `null` = all collapsed.
-  const [expanded, setExpanded] = useState(undefined);
+  // `null` = all collapsed. A highlighted drill forces its skill open.
+  const [expanded, setExpanded] = useState(highlightSkill ?? undefined);
   const activeKey = expanded === undefined ? orderedSkills[0]?.key : expanded;
   const toggle = (key) => setExpanded(activeKey === key ? null : key);
 
@@ -150,6 +170,7 @@ export default function DrillPicker({ snapshot, onPick, onClose }) {
               onToggle={() => toggle(s.key)}
               onPick={onPick}
               itemsStudied={itemsStudied}
+              highlightDrill={highlightDrill}
             />
           ))}
         </div>
@@ -171,7 +192,7 @@ export default function DrillPicker({ snapshot, onPick, onClose }) {
 // has more than one UNLOCKED drill, a "Mixed" launcher leads the list (it blends
 // those drills). Each drill renders in one of three states: launchable, a
 // "Locked" reward with the milestone still to reach, or "Soon" (not yet ported).
-function SkillGroup({ skill, sub, badge, open, onToggle, onPick, itemsStudied }) {
+function SkillGroup({ skill, sub, badge, open, onToggle, onPick, itemsStudied, highlightDrill = null }) {
   const drills = drillsForSkill(skill.key);
   const mixable = liveModesForSkill(skill.key, itemsStudied).length > 1;
 
@@ -208,7 +229,7 @@ function SkillGroup({ skill, sub, badge, open, onToggle, onPick, itemsStudied })
             // reward feels within reach rather than arbitrary.
             const need = drillUnlockAt(d);
             const lockHint = state === 'locked'
-              ? `Unlocks at ${need} items studied`
+              ? `Unlocks at ${need} words studied`
               : null;
             return (
               <DrillRow
@@ -219,6 +240,8 @@ function SkillGroup({ skill, sub, badge, open, onToggle, onPick, itemsStudied })
                 also={state === 'unlocked' && others.length ? `Also builds ${others.join(', ')}` : null}
                 state={state}
                 lockCount={state === 'locked' ? `${Math.min(itemsStudied, need)}/${need}` : null}
+                highlight={d.id === highlightDrill}
+                isNew={state === 'unlocked' && isDrillNew(d.id)}
                 onClick={state === 'unlocked' ? () => onPick(d.launch === 'bloom' ? 'bloom' : 'drill', d.id) : undefined}
               />
             );
@@ -232,12 +255,28 @@ function SkillGroup({ skill, sub, badge, open, onToggle, onPick, itemsStudied })
 // A drill inside an expanded skill group. 'locked' (earnable) and 'soon' (not yet
 // ported) both render muted and non-tappable, with a distinguishing tag in place
 // of the chevron: a progress count for locked, a "Soon" pill for soon.
-function DrillRow({ glyph, color, title, sub, also = null, state = 'unlocked', lockCount = null, onClick }) {
+function DrillRow({ glyph, color, title, sub, also = null, state = 'unlocked', lockCount = null, highlight = false, isNew = false, onClick }) {
   const disabled = state !== 'unlocked';
+  const ref = useRef(null);
+  // Scroll a highlighted row into view once it's mounted (it sits inside the
+  // scrollable picker, possibly below the fold).
+  useEffect(() => {
+    if (highlight && ref.current) {
+      ref.current.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+  }, [highlight]);
   return (
     <button
+      ref={ref}
       className={disabled ? 'mn-row' : 'mn-row mn-row-tap'}
-      style={{ width: '100%', opacity: disabled ? 0.55 : 1, cursor: disabled ? 'default' : 'pointer' }}
+      style={{
+        width: '100%', opacity: disabled ? 0.55 : 1, cursor: disabled ? 'default' : 'pointer',
+        ...(highlight ? {
+          background: `color-mix(in oklab, ${color} 12%, transparent)`,
+          boxShadow: `inset 0 0 0 1.5px color-mix(in oklab, ${color} 55%, transparent)`,
+          borderRadius: 12,
+        } : null),
+      }}
       onClick={onClick}
       disabled={disabled}
     >
@@ -253,22 +292,25 @@ function DrillRow({ glyph, color, title, sub, also = null, state = 'unlocked', l
         {state === 'locked' ? '🔒' : glyph}
       </div>
       <div style={{ flex: 1, textAlign: 'left' }}>
-        <div style={{ fontSize: 15, fontWeight: 500 }}>{title}</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+          <span style={{ fontSize: 15, fontWeight: 500 }}>{title}</span>
+          {isNew && <NewTag color={color} />}
+        </div>
         <div className="mn-caption" style={{ marginTop: 1 }}>{sub}</div>
         {also && (
-          <div className="mn-caption" style={{ marginTop: 2, color: 'var(--mn-text-3)', fontSize: 11 }}>{also}</div>
+          <div className="mn-caption" style={{ marginTop: 2, color: 'var(--mn-text-3)', fontSize: 12 }}>{also}</div>
         )}
       </div>
       {state === 'soon' ? (
         <span style={{
-          fontSize: 10, fontWeight: 700, letterSpacing: '0.04em',
+          fontSize: 11, fontWeight: 700, letterSpacing: '0.04em',
           textTransform: 'uppercase', color: 'var(--mn-text-3)',
           background: 'color-mix(in oklab, var(--mn-text) 8%, transparent)',
           padding: '2px 7px', borderRadius: 999,
         }}>Soon</span>
       ) : state === 'locked' ? (
         <span className="mn-mono" style={{
-          fontSize: 11, fontWeight: 600, color,
+          fontSize: 12, fontWeight: 600, color,
           background: `color-mix(in oklab, ${color} 12%, transparent)`,
           padding: '2px 8px', borderRadius: 999, whiteSpace: 'nowrap',
         }}>{lockCount}</span>

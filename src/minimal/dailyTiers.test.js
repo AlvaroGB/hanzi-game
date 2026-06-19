@@ -26,7 +26,7 @@ describe('getDailyTier', () => {
     const at = getDailyTier(20, 20);
     expect(at.current.id).toBe('alligator');
     expect(at.goalMet).toBe(true);
-    expect(at.toNext).toBe(10); // 30 (熊猫) - 20
+    expect(at.toNext).toBe(20); // 40 (熊猫) - 20
   });
 
   it('the goal tier is the alligator (鳄鱼)', () => {
@@ -35,9 +35,9 @@ describe('getDailyTier', () => {
   });
 
   it('ascends the ranks above the goal', () => {
-    expect(getDailyTier(30, 20).current.id).toBe('panda');   // 1.5×
-    expect(getDailyTier(40, 20).current.id).toBe('monk');    // 2×
-    expect(getDailyTier(60, 20).current.id).toBe('dragon');  // 3×
+    expect(getDailyTier(40, 20).current.id).toBe('panda');    // 2×
+    expect(getDailyTier(70, 20).current.id).toBe('monk');     // 3.5×
+    expect(getDailyTier(120, 20).current.id).toBe('dragon');  // 6×
   });
 
   it('caps at the 龙 dragon apex with a full ring and no next rank', () => {
@@ -50,14 +50,14 @@ describe('getDailyTier', () => {
   });
 
   it('ring fills proportionally between two ranks', () => {
-    // goal 20: 鳄鱼 at 20, 熊猫 at 30 → 25 is halfway
-    expect(getDailyTier(25, 20).ringValue).toBeCloseTo(0.5, 5);
+    // goal 20: 鳄鱼 at 20, 熊猫 at 40 → 30 is halfway
+    expect(getDailyTier(30, 20).ringValue).toBeCloseTo(0.5, 5);
   });
 
   it('scales thresholds with the chosen goal', () => {
-    // goal 10: 鳄鱼 at 10, 熊猫 at 15, 龙 at 30
+    // goal 10: 鳄鱼 at 10, 熊猫 at 20, 龙 at 60
     expect(getDailyTier(10, 10).current.id).toBe('alligator');
-    expect(getDailyTier(30, 10).current.id).toBe('dragon');
+    expect(getDailyTier(60, 10).current.id).toBe('dragon');
     // 蛇 always unlocks at the first word regardless of goal
     expect(tierThreshold(DAILY_TIERS[0], 100)).toBe(1);
   });

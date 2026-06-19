@@ -139,17 +139,17 @@ export default function Tales({ isDesktop, highlightIds = [] }) {
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
                   {newIds.has(s.id) && (
                     <span className="mn-pill" style={{
-                      fontSize: 11, padding: '0 8px', height: 22,
+                      fontSize: 12, padding: '0 8px', height: 22,
                       background: 'var(--mn-tint)', color: '#fff', fontWeight: 600,
                     }}>New</span>
                   )}
                   {read.has(s.id) && <ReadCheck />}
-                  <span className="mn-pill" style={{ fontSize: 11, padding: '0 8px', height: 22 }}>HSK {s.hsk}</span>
+                  <span className="mn-pill" style={{ fontSize: 12, padding: '0 8px', height: 22 }}>HSK {s.hsk}</span>
                 </span>
               </div>
               <div className="mn-body" style={{ color: 'var(--mn-text-2)' }}>{s.titleEn}</div>
               <div style={{ display: 'flex', gap: 8, marginTop: 6, alignItems: 'center' }}>
-                <span className="mn-caption" style={{ fontSize: 11 }}>
+                <span className="mn-caption" style={{ fontSize: 12 }}>
                   {s.sentences?.length || 0} lines · {s.topic}
                 </span>
               </div>

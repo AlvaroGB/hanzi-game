@@ -23,10 +23,11 @@ const HSK_FILTERS = [
   { key: 3, label: 'HSK 3' },
 ];
 
+// The Library only ever lists words the learner has actually studied, so the
+// status row is just "all studied" vs. "the weak ones".
 const STATUS_FILTERS = [
-  { key: 'all',     label: 'Any' },
-  { key: 'studied', label: 'Studied' },
-  { key: 'weak',    label: 'Weak' },
+  { key: 'all',  label: 'Any' },
+  { key: 'weak', label: 'Weak' },
 ];
 
 function isStudied(card) {
@@ -73,14 +74,20 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
   }, [preselect, onConsumePreselect]);
 
   const srsMap = snapshot.srsMap || {};
+  const studiedTotal = useMemo(
+    () => vocab.reduce((n, w) => n + (isStudied(srsMap[w.id]) ? 1 : 0), 0),
+    [srsMap],
+  );
   const LIST_CAP = 400;
   const allMatches = useMemo(() => {
     return vocab.filter(w => {
+      // The Library is a record of what you've learned — only studied words ever
+      // appear, never the unstudied remainder of the dictionary.
+      if (!isStudied(srsMap[w.id])) return false;
       // Paywall: free users can't browse HSK levels reserved for Pro. No-op when
       // the paywall is dormant (the default) — every level stays browsable.
       if (isHskLevelLocked(w.hsk)) return false;
       if (hsk !== 'all' && w.hsk !== hsk) return false;
-      if (status === 'studied' && !isStudied(srsMap[w.id])) return false;
       if (status === 'weak' && !isStruggling(srsMap[w.id])) return false;
       return matches(w, q);
     });
@@ -125,11 +132,13 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
         <div className="mn-display" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
           Library
           <HelpTip title="Library" size={17}>
-            The full HSK 1–3 dictionary, searchable any time. Each word opens a deep card — pronunciation, example sentences, a character-by-character breakdown, and easily-confused look-alikes — so you can understand a word, not just memorise it. Tap any word to study or grow it into a sentence.
+            Every word you've studied, searchable any time. Each word opens a deep card — pronunciation, example sentences, a character-by-character breakdown, and easily-confused look-alikes — so you can understand a word, not just memorise it. Tap any word to study again or grow it into a sentence.
           </HelpTip>
         </div>
         <div className="mn-caption" style={{ marginTop: 4 }}>
-          {vocab.length.toLocaleString()} words across HSK 1–3
+          {studiedTotal === 0
+            ? 'Words you study will collect here'
+            : `${studiedTotal.toLocaleString()} ${studiedTotal === 1 ? 'word' : 'words'} studied across HSK 1–3`}
         </div>
       </div>
 
@@ -197,12 +206,12 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
             <div className="mn-section-head">
               {allMatches.length.toLocaleString()} {allMatches.length === 1 ? 'word' : 'words'}
               {truncated && (
-                <span className="mn-caption" style={{ marginLeft: 8, fontSize: 11, color: 'var(--mn-text-3)' }}>
+                <span className="mn-caption" style={{ marginLeft: 8, fontSize: 12, color: 'var(--mn-text-3)' }}>
                   · showing first {LIST_CAP}, search to narrow
                 </span>
               )}
               {isDesktop && filtered.length > 0 && !truncated && (
-                <span className="mn-caption" style={{ marginLeft: 8, fontSize: 11, color: 'var(--mn-text-3)' }}>
+                <span className="mn-caption" style={{ marginLeft: 8, fontSize: 12, color: 'var(--mn-text-3)' }}>
                   · ↑↓ to navigate
                 </span>
               )}
@@ -226,8 +235,8 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
                     <div className="mn-hanzi" style={{ fontSize: 28, minWidth: 56, lineHeight: 1 }}>{w.hanzi}</div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-                        <span className="mn-mono" style={{ fontSize: 13, color: 'var(--mn-text-2)' }}>{w.pinyin}</span>
-                        <span className="mn-caption" style={{ fontSize: 11 }}>HSK {w.hsk}</span>
+                        <span className="mn-mono" style={{ fontSize: 14, color: 'var(--mn-text-2)' }}>{w.pinyin}</span>
+                        <span className="mn-caption" style={{ fontSize: 12 }}>HSK {w.hsk}</span>
                       </div>
                       <div style={{ fontSize: 14, color: 'var(--mn-text)', marginTop: 2,
                                     overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -241,12 +250,10 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
               {filtered.length === 0 && (
                 <div style={{ padding: 24, textAlign: 'center', color: 'var(--mn-text-2)' }}>
                   {q
-                    ? `No matches for “${q}”`
-                    : status === 'studied'
-                      ? 'No studied words yet — words you practice will appear here'
-                      : status === 'weak'
-                        ? 'Nothing needs review — nice work'
-                        : 'No matches'}
+                    ? `No studied words match “${q}”`
+                    : status === 'weak'
+                      ? 'Nothing needs review — nice work'
+                      : 'No studied words yet — words you practice will appear here'}
                 </div>
               )}
             </div>
@@ -309,6 +316,28 @@ function MasteryBar({ value, color }) {
     <div className="mn-skillbar" style={{ width: 60 }}>
       <span style={{ width: `${value * 100}%`, background: color }} />
     </div>
+  );
+}
+
+// Two visually-identical chip styles live in the word card but do different
+// things on tap: some PLAY the item aloud, others OPEN that word's own card.
+// A trailing affordance disambiguates them — a speaker means "tap to hear", a
+// chevron means "tap to open" (same chevron as the "Grow a sentence" row).
+function SpeakAffordance() {
+  return (
+    <svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true"
+         style={{ marginLeft: 2, color: 'var(--mn-text-3)', flexShrink: 0 }}>
+      <path d="M3 5.5h2.5l3-2.5v10l-3-2.5H3v-5z" fill="currentColor" />
+      <path d="M11 6.5c.8.8.8 2.2 0 3M12.5 5c1.5 1.5 1.5 4.5 0 6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" fill="none" />
+    </svg>
+  );
+}
+function OpenAffordance() {
+  return (
+    <svg width="7" height="12" viewBox="0 0 8 14" fill="none" aria-hidden="true"
+         style={{ marginLeft: 2, color: 'var(--mn-text-3)', flexShrink: 0 }}>
+      <path d="M1 1l6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
 
@@ -470,6 +499,7 @@ function CharBreakdown({ word }) {
           >
             <span className="mn-hanzi" style={{ fontSize: 22, lineHeight: 1, fontWeight: 400 }}>{p.char}</span>
             <span className="mn-caption" style={{ color: 'var(--mn-text-2)' }}>{p.meaning}</span>
+            <SpeakAffordance />
           </button>
         ))}
       </div>
@@ -528,6 +558,7 @@ function Confusables({ word }) {
                   overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.english}</span>
               )}
             </span>
+            <SpeakAffordance />
           </button>
         ))}
       </div>
@@ -573,6 +604,7 @@ function MeasureWords({ word }) {
                 {mw.en}{i === 0 && mws.length > 1 ? ' · usual' : ''}
               </span>
             </span>
+            <SpeakAffordance />
           </button>
         ))}
       </div>
@@ -602,6 +634,7 @@ function RelatedChip({ word, accent, onSelectWord }) {
         <span className="mn-caption" style={{ display: 'block', maxWidth: 132,
           overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{word.english}</span>
       </span>
+      <OpenAffordance />
     </button>
   );
 }

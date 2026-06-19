@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { loadGame, saveGame, clearSave, defaultStats } from '../utils/saveLoad.js';
-import { DAILY_WORD_GOAL_DEFAULT, clearAuxiliaryProgress } from '../utils/streak.js';
+import { loadGame, saveGame, defaultStats } from '../utils/saveLoad.js';
+import { DAILY_WORD_GOAL_DEFAULT } from '../utils/streak.js';
+import { clearAllProgress } from '../utils/progressReset.js';
 import { useViewport } from './useViewport.js';
 import { SESSION_LENGTHS, getSessionLength, setSessionLength } from './data.js';
 import { firebaseConfigured } from '../firebase';
@@ -81,8 +82,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
       return;
     }
     try {
-      clearSave();                 // SRS (hanziSamurai_save)
-      clearAuxiliaryProgress();    // streak, heatmap, daily word count, daily minutes
+      clearAllProgress();          // SRS, streak/daily, drills, tales, blooms, grammar, Tea House
     } catch {}
     window.location.reload();
   };

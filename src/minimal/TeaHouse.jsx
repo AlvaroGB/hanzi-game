@@ -1,13 +1,39 @@
 import { useEffect, useRef, useState } from 'react';
 import { buildVocabContext } from '../utils/teaHouseContext.js';
-import { speak } from './audio.js';
+import { speakYun, stopSpeaking } from './audio.js';
 import { loadGame } from '../utils/saveLoad.js';
+import { creditChatProduction } from './data.js';
 import { authHeaders } from '../firebase';
+import { loadFacts, mergeFacts, loadHistory, saveHistory, clearHistory, takePendingYunEvents } from './yunMemory.js';
 import HelpTip from './HelpTip.jsx';
 
-// Tea House — short chat with Yun (云).  Calls the same /api/chat endpoint
-// the main app uses.  Falls back to a friendly "AI not available" message
-// if the endpoint isn't deployed (e.g. local Vite without serverless).
+// Yun's in-person congratulation for a "major development" (queued in yunMemory by
+// whoever detects it) — a warm message from her, not a system toast. Kept short
+// and level-appropriate; spoken aloud like any other reply. Chinese stays exact
+// (no interpolated numbers, so pinyin matches), with specifics in the English.
+const HSK_CONGRATS = {
+  1: { content: '太棒了！你学完了 HSK 一级！', pinyin: 'Tài bàng le! Nǐ xué wán le HSK yī jí!', english: "Amazing! You've mastered HSK 1! 🎉" },
+  2: { content: '哇，HSK 二级也学会了！真厉害！', pinyin: 'Wā, HSK èr jí yě xué huì le! Zhēn lìhai!', english: "Wow, HSK 2 mastered too! Seriously impressive! 🎉" },
+  3: { content: '你太厉害了！HSK 三级都学完了！', pinyin: 'Nǐ tài lìhai le! HSK sān jí dōu xué wán le!', english: "You're incredible — HSK 3 mastered! 🎉" },
+};
+const STREAK_CONGRATS = {
+  content: '哇！你坚持学习这么多天了，真厉害！',
+  pinyin: 'Wā! Nǐ jiānchí xuéxí zhème duō tiān le, zhēn lìhai!',
+};
+// Turn a queued { kind, value } event into a chat bubble, or null if unknown.
+function congratsFor(event) {
+  if (!event) return null;
+  if (event.kind === 'hsk') return HSK_CONGRATS[event.value] || null;
+  if (event.kind === 'streak') {
+    return { ...STREAK_CONGRATS, english: `${event.value}-day study streak — you're so consistent! 🔥` };
+  }
+  return null;
+}
+
+// Tea House — chat with Yun (云).  Calls the same /api/chat endpoint the main app
+// uses, persists the transcript + what she's learned about the learner per user
+// (see yunMemory.js), and speaks her replies aloud via the Grok TTS endpoint.
+// Falls back gracefully if the endpoint isn't deployed (e.g. local Vite).
 
 const GREETING = {
   role: 'assistant',
@@ -16,20 +42,59 @@ const GREETING = {
   english: 'Hi! I\'m Yun.',
 };
 
+// Voice-on preference is sticky across sessions (it's a strong personal choice).
+const VOICE_KEY = 'hanzi_yun_voice_on';
+const readVoicePref = () => {
+  try { return localStorage.getItem(VOICE_KEY) !== '0'; } catch { return true; }
+};
+
 export default function TeaHouse({ isDesktop }) {
-  const [messages, setMessages] = useState([GREETING]);
+  // Restore the prior conversation so scrolling up shows past chats (and Yun
+  // picks up where she left off). Brand-new learners get just her greeting.
+  const [messages, setMessages] = useState(() => {
+    const saved = loadHistory();
+    return saved.length ? saved : [GREETING];
+  });
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [showPinyin, setShowPinyin] = useState(true);
   const [showEn, setShowEn] = useState(true);
+  const [voiceOn, setVoiceOn] = useState(readVoicePref);
+  const [listening, setListening] = useState(false);
+  const [facts, setFacts] = useState(loadFacts);
+  const [showMemory, setShowMemory] = useState(false);
   const listRef = useRef(null);
   const inputRef = useRef(null);
+  const spokenRef = useRef(null); // id of the last reply auto-spoken (avoid repeats on re-render)
+  const recognitionRef = useRef(null);
+
+  // Persist the transcript whenever it changes (capped inside yunMemory).
+  useEffect(() => { saveHistory(messages); }, [messages]);
 
   // Scroll to bottom on new message
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' });
   }, [messages, loading]);
+
+  // Stop any audio when leaving the Tea House.
+  useEffect(() => stopSpeaking, []);
+
+  // On open, drain any queued "major development" events and let Yun celebrate
+  // them in person. Each fires exactly once (the queue clears on read) and the
+  // message persists into the transcript like any other turn.
+  useEffect(() => {
+    const events = takePendingYunEvents();
+    if (!events.length) return;
+    const bubbles = events
+      .map(congratsFor)
+      .filter(Boolean)
+      .map(b => ({ role: 'assistant', ...b, newWords: [], ts: Date.now() }));
+    if (!bubbles.length) return;
+    setMessages(prev => [...prev, ...bubbles]);
+    if (voiceOn) speakYun(bubbles[bubbles.length - 1].content);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const send = async () => {
     const text = input.trim();
@@ -41,9 +106,15 @@ export default function TeaHouse({ isDesktop }) {
     setLoading(true);
     setError(null);
 
+    // Chatting is production practice — reinforce the SRS for the known words the
+    // learner just used (quietly; see creditChatProduction).
+    try { creditChatProduction(text); } catch { /* never block the send on this */ }
+
     try {
       const save = loadGame() || { srsMap: {} };
-      const vocabContext = buildVocabContext(save.srsMap || {});
+      // Feed Yun everything she's learned about this learner in past sessions so
+      // she can reference it naturally ("你姐姐也喜欢猫吗？").
+      const vocabContext = buildVocabContext(save.srsMap || {}, { studentFacts: loadFacts() });
       const apiMessages = next.map(m => ({ role: m.role, content: m.content }));
       const resp = await fetch('/api/chat', {
         method: 'POST',
@@ -53,13 +124,24 @@ export default function TeaHouse({ isDesktop }) {
       if (!resp.ok) throw new Error(`API ${resp.status}`);
       const data = await resp.json();
       if (data.error) throw new Error(data.error);
-      setMessages(prev => [...prev, {
+      // Persist any new facts she picked up this turn (deduped + capped).
+      if (Array.isArray(data.learnedFacts) && data.learnedFacts.length) {
+        setFacts(mergeFacts(data.learnedFacts));
+      }
+      const reply = {
         role: 'assistant',
         content: data.content || '',
         pinyin: data.pinyin || '',
         english: data.english || '',
         newWords: data.newWords || [],
-      }]);
+        ts: Date.now(),
+      };
+      setMessages(prev => [...prev, reply]);
+      // Read her reply aloud automatically (best-effort; respects the voice toggle).
+      if (voiceOn && reply.content) {
+        spokenRef.current = reply.ts;
+        speakYun(reply.content);
+      }
     } catch (e) {
       setError(e.message || 'Could not reach Yun');
       // Roll back the user message? No — keep it visible so the user can retry
@@ -75,6 +157,59 @@ export default function TeaHouse({ isDesktop }) {
       send();
     }
   };
+
+  const toggleVoice = () => {
+    setVoiceOn(prev => {
+      const nextOn = !prev;
+      try { localStorage.setItem(VOICE_KEY, nextOn ? '1' : '0'); } catch { /* storage unavailable */ }
+      if (!nextOn) stopSpeaking();
+      return nextOn;
+    });
+  };
+
+  // ── Mic dictation (Web Speech Recognition, zh-CN) ──────────────────────────
+  // Talk to Yun instead of typing: speech is transcribed into the composer, which
+  // the learner can edit before sending. Best-effort — the API is Chrome/Safari
+  // only, so the button is simply hidden where it's unavailable.
+  const startListening = () => {
+    const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
+    if (!SR) return;
+    stopSpeaking(); // don't let Yun talk over the learner
+    const rec = new SR();
+    rec.lang = 'zh-CN';
+    rec.interimResults = true;
+    rec.continuous = false;
+    const base = input ? input + ' ' : '';
+    rec.onresult = (e) => {
+      let transcript = '';
+      for (let i = 0; i < e.results.length; i++) transcript += e.results[i][0].transcript;
+      setInput(base + transcript);
+    };
+    rec.onerror = () => setListening(false);
+    rec.onend = () => { setListening(false); recognitionRef.current = null; inputRef.current?.focus(); };
+    recognitionRef.current = rec;
+    setListening(true);
+    try { rec.start(); } catch { setListening(false); }
+  };
+  const stopListening = () => {
+    try { recognitionRef.current?.stop(); } catch { /* already stopped */ }
+    setListening(false);
+  };
+  const toggleMic = () => (listening ? stopListening() : startListening());
+
+  // Start a fresh conversation — clears the transcript back to Yun's greeting but
+  // KEEPS her memory of the learner, so she still knows you, just begins anew.
+  const newChat = () => {
+    stopListening();
+    stopSpeaking();
+    clearHistory();
+    setShowMemory(false);
+    setMessages([GREETING]);
+  };
+  const micSupported = typeof window !== 'undefined' && !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+
+  // Tear down any live recognition when leaving the Tea House.
+  useEffect(() => () => { try { recognitionRef.current?.abort(); } catch { /* ignore */ } }, []);
 
   return (
     <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column',
@@ -101,8 +236,28 @@ export default function TeaHouse({ isDesktop }) {
             </HelpTip>
           </div>
           <div className="mn-display">Yun · 云</div>
+          <div style={{ display: 'flex', gap: 12, marginTop: 4, alignItems: 'center' }}>
+            {facts.length > 0 && (
+              <button
+                onClick={() => setShowMemory(s => !s)}
+                className="mn-caption"
+                style={{ fontSize: 12, color: showMemory ? 'var(--mn-tint)' : 'var(--mn-text-3)', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+              >🧠 Remembers {facts.length} about you</button>
+            )}
+            {messages.length > 1 && (
+              <button onClick={newChat} className="mn-caption" style={{ fontSize: 12, color: 'var(--mn-text-3)' }}>↺ New chat</button>
+            )}
+          </div>
         </div>
         <div style={{ display: 'flex', gap: 6 }}>
+          <button
+            className="mn-pill"
+            onClick={toggleVoice}
+            title={voiceOn ? 'Yun reads her replies aloud' : 'Voice off'}
+            style={voiceOn
+              ? { background: 'color-mix(in oklab, var(--mn-tint) 14%, transparent)', color: 'var(--mn-tint)' }
+              : {}}
+          >{voiceOn ? '🔊' : '🔇'} Voice</button>
           <button
             className="mn-pill"
             onClick={() => setShowPinyin(p => !p)}
@@ -119,6 +274,28 @@ export default function TeaHouse({ isDesktop }) {
           >English</button>
         </div>
       </div>
+
+      {/* Memory peek — makes Yun's per-user memory tangible. Read-only: a glance
+          at what she's quietly noted about you across sessions. */}
+      {showMemory && (
+        <div className="mn-card" style={{
+          margin: isDesktop ? '0 0 12px' : '0 16px 12px', padding: 12,
+          background: 'var(--mn-surface-2)', flexShrink: 0,
+        }}>
+          <div className="mn-caption" style={{ fontSize: 12, marginBottom: facts.length ? 8 : 0 }}>
+            What Yun remembers about you
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {facts.map((f, i) => (
+              <span key={i} className="mn-pill" style={{
+                fontSize: 12, padding: '1px 9px', height: 22,
+                background: 'color-mix(in oklab, var(--mn-tint) 10%, transparent)',
+                color: 'var(--mn-text-2)',
+              }}>{f}</span>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Messages */}
       <div ref={listRef} style={{
@@ -169,9 +346,23 @@ export default function TeaHouse({ isDesktop }) {
             value={input}
             onChange={e => setInput(e.target.value)}
             onKeyDown={onKeyDown}
-            placeholder="Say something to Yun…"
+            placeholder={listening ? 'Listening… speak in Chinese' : 'Say something to Yun…'}
             style={{ flex: 1, height: 32, fontSize: 15 }}
           />
+          {micSupported && (
+            <button
+              onClick={toggleMic}
+              aria-label={listening ? 'Stop dictation' : 'Speak to Yun'}
+              title={listening ? 'Stop' : 'Speak instead of typing'}
+              style={{
+                height: 32, width: 32, borderRadius: 16, fontSize: 16,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                background: listening ? 'var(--mn-danger)' : 'color-mix(in oklab, var(--mn-text) 10%, transparent)',
+                color: listening ? '#fff' : 'var(--mn-text-2)',
+                transition: 'background 120ms ease, color 120ms ease',
+              }}
+            >{listening ? '◼' : '🎤'}</button>
+          )}
           <button
             onClick={send}
             disabled={!input.trim() || loading}
@@ -184,8 +375,8 @@ export default function TeaHouse({ isDesktop }) {
             }}
           >Send</button>
         </div>
-        <div className="mn-caption" style={{ marginTop: 6, fontSize: 11, textAlign: 'center' }}>
-          Try in Chinese — Yun adapts to your level
+        <div className="mn-caption" style={{ marginTop: 6, fontSize: 12, textAlign: 'center' }}>
+          {micSupported ? 'Type or tap 🎤 to speak — Yun adapts to your level' : 'Try in Chinese — Yun adapts to your level'}
         </div>
       </div>
     </div>
@@ -208,7 +399,7 @@ function Bubble({ message, showPinyin, showEn }) {
           : '18px 18px 18px 4px',
       }}>
         <button
-          onClick={() => speak(message.content)}
+          onClick={() => speakYun(message.content)}
           className="mn-hanzi"
           style={{
             fontSize: 17, lineHeight: 1.4,
@@ -219,12 +410,12 @@ function Bubble({ message, showPinyin, showEn }) {
           {message.content}
         </button>
         {showPinyin && message.pinyin && (
-          <div className="mn-mono" style={{ marginTop: 4, fontSize: 12, color: 'var(--mn-text-2)' }}>
+          <div className="mn-mono" style={{ marginTop: 4, fontSize: 14, color: 'var(--mn-text-2)' }}>
             {message.pinyin}
           </div>
         )}
         {showEn && message.english && !isUser && (
-          <div className="mn-body" style={{ marginTop: 4, fontSize: 13, color: 'var(--mn-text-2)' }}>
+          <div className="mn-body" style={{ marginTop: 4, fontSize: 14, color: 'var(--mn-text-2)' }}>
             {message.english}
           </div>
         )}
@@ -232,7 +423,7 @@ function Bubble({ message, showPinyin, showEn }) {
           <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', gap: 4 }}>
             {message.newWords.slice(0, 4).map((w, i) => (
               <span key={i} className="mn-pill" style={{
-                fontSize: 10, padding: '0 7px', height: 19,
+                fontSize: 12, padding: '1px 9px', height: 22,
                 background: 'color-mix(in oklab, var(--mn-skill-recall) 14%, transparent)',
                 color: 'var(--mn-skill-recall)',
               }}>

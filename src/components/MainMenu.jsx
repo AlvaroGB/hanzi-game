@@ -10,7 +10,8 @@ import { getTonePairs, getSoundConfusionPairs } from '../utils/phoneticPairs.js'
 import { RADICAL_DEFS, getRadicalsForChar } from '../constants/radicals.js';
 import { CONFUSABLE_MAP } from '../constants/confusables.js';
 
-import { loadGame, saveGame, clearSave, defaultStats } from '../utils/saveLoad.js';
+import { loadGame, saveGame, clearSave } from '../utils/saveLoad.js';
+import { clearAllProgress, clearOnSignOut } from '../utils/progressReset.js';
 import { getStreak, getDailyProgress, getDailyWordProgress, getCatchUpWords } from '../utils/streak.js';
 import { getUserRole, setUserRole } from '../firebase.js';
 import AudioSystem from '../systems/AudioSystem.js';
@@ -792,7 +793,7 @@ export default function MainMenu({
         <div className="absolute flex items-center gap-2 z-20" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', left: 'calc(12px + env(safe-area-inset-left, 0px))' }}>
           {user.photoURL && <img src={user.photoURL} alt="" className="w-5 h-5 rounded-full" referrerPolicy="no-referrer" />}
           <span className="text-[13px]" style={{ color: '#c7b28b' }}>{user.displayName?.split(' ')[0]}</span>
-          <button onClick={() => { signOutUser(); setIsGuest(false); }} className="text-[13px] hover:opacity-80" style={{ color: '#9f8057', padding: 0, border: 'none', background: 'transparent', borderRadius: 0, fontSize: '13px' }}>Sign out</button>
+          <button onClick={async () => { try { await signOutUser(); } catch {} clearOnSignOut(); window.location.reload(); }} className="text-[13px] hover:opacity-80" style={{ color: '#9f8057', padding: 0, border: 'none', background: 'transparent', borderRadius: 0, fontSize: '13px' }}>Sign out</button>
         </div>
       ) : isGuest ? (
         <div className="absolute flex items-center gap-2 z-20" style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', left: 'calc(12px + env(safe-area-inset-left, 0px))' }}>
@@ -1558,7 +1559,7 @@ export default function MainMenu({
                     {user.photoURL && <img src={user.photoURL} alt="" className="w-5 h-5 rounded-full" referrerPolicy="no-referrer" />}
                     <span className="text-xs" style={{ color: '#d4c4a0' }}>{user.displayName?.split(' ')[0]}</span>
                   </div>
-                  <button onClick={() => { signOutUser(); setIsGuest(false); }} className="text-[12px]" style={{ color: '#c7b28b', padding: 0, background: 'none', border: 'none' }}>Sign out</button>
+                  <button onClick={async () => { try { await signOutUser(); } catch {} clearOnSignOut(); window.location.reload(); }} className="text-[12px]" style={{ color: '#c7b28b', padding: 0, background: 'none', border: 'none' }}>Sign out</button>
                 </div>
               ) : isGuest ? (
                 <div className="flex flex-col gap-1">
@@ -1625,10 +1626,12 @@ export default function MainMenu({
                               setShowNewGameConfirm(false);
                               setEraseConfirmText('');
                               setShowSettings(false);
-                              clearSave();
-                              setSrsMap({});
-                              setHskLevels(null);
-                              setGameState('hskSelect');
+                              clearAllProgress();   // SRS + streak/daily/drills/tales/etc.
+                              // Reload to drop every derived bit of in-memory state
+                              // (grammarMap, chatStudentFacts, gameStats, chatStats…).
+                              // Without this, the grammarMap-sync effect can re-inject
+                              // the just-erased grammar progress into the next save blob.
+                              window.location.reload();
                             }
                           }}
                           className="text-xs font-bold px-4 py-2 rounded-lg transition-all"
@@ -1657,13 +1660,12 @@ export default function MainMenu({
                     onClick={() => {
                       if (window.confirm('This will permanently delete your account and all saved progress. This cannot be undone. Continue?')) {
                         deleteUserData().then(() => {
-                          localStorage.removeItem('hanziSamurai_save');
-                          setSrsMap({});
-                          setGameStats(defaultStats());
-                          setHskLevels(null);
-                          setIsGuest(false);
-                          setShowSettings(false);
-                          setGameState('menu');
+                          // Account deleted server-side → also drop the local
+                          // account-scoped keys (Pro/role/class), then reload so no
+                          // stale in-memory state (grammarMap, chatStudentFacts,
+                          // gameStats…) can re-write the just-cleared storage.
+                          clearOnSignOut();
+                          window.location.reload();
                         }).catch(e => {
                           console.warn('Delete failed:', e);
                           window.alert('Failed to delete data. Please try again or contact hello@alvaroga.com');

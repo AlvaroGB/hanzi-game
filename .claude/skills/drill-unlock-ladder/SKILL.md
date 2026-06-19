@@ -6,9 +6,10 @@ description: "How Hanzi Samurai's minimal UI decides WHEN each drill unlocks as 
 # Drill Unlock Ladder
 
 Hanzi Samurai's minimal UI doesn't hand a beginner all ~20 drills at once. Each
-drill unlocks at a milestone measured in **items studied** (cumulative successful
-study reps ever — `getItemsStudied` in `src/minimal/data.js`). Crossing a live
-drill's milestone unlocks it and fires a Today notification
+drill unlocks at a milestone measured in **distinct studied words** — words with at
+least one successful rep on any skill, the same figure as the "Studied" stat
+(`getItemsStudied` in `src/minimal/data.js`, a strictly monotonic high-water mark).
+Crossing a live drill's milestone unlocks it and fires a Today notification
 (`src/minimal/notifications.js`). The set of milestones is the **unlock ladder**,
 defined by each drill's `unlockAt` field in `src/minimal/drills.js`.
 
@@ -27,15 +28,16 @@ so the ladder stays coherent as drills are added or ported.
 
 2. **Decelerating cadence (the opposite of exponential growth).** Rewards come
    thick-and-fast at first, then space out. Concretely the *k*-th of *N*
-   non-baseline drills unlocks at ≈ `1000 · (k/N)²`, so the gap between
-   consecutive unlocks **grows** as you climb (e.g. 15 → 25 → … → 140). Cumulative
-   drills-unlocked therefore rises like √(items studied): steep early, flat later.
+   non-baseline drills unlocks at ≈ `LAST_UNLOCK · (k/N)²`, so the gap between
+   consecutive unlocks **grows** as you climb (e.g. 5 → 10 → … → 60). Cumulative
+   drills-unlocked therefore rises like √(words studied): steep early, flat later.
 
-3. **100% unlocked at 1000, highest value first.** The very last drill unlocks at
-   exactly **1000** items studied — so every drill is available by 1000. Order the
-   non-baseline drills by **pedagogical value** (most foundational / broadly useful
-   first), because the earliest, most frequent rewards should be the most worth
-   having.
+3. **100% unlocked at `LAST_UNLOCK` (500 words), highest value first.** The very
+   last drill unlocks at exactly **500** distinct studied words — ~one HSK-1's worth,
+   reachable well before the learner exhausts the curriculum — so every drill is
+   available by then. Order the non-baseline drills by **pedagogical value** (most
+   foundational / broadly useful first), because the earliest, most frequent rewards
+   should be the most worth having.
 
 The **value order is encoded as the ascending `unlockAt` order** in `DRILLS`: the
 drill with the smallest non-zero `unlockAt` is the most valuable / earliest. There
@@ -44,7 +46,7 @@ is no separate ranking list to keep in sync.
 ## Regenerating the ladder when drills change
 
 Do **not** hand-tune `unlockAt` to arbitrary fixed numbers — that drifts off the
-curve and breaks the "last at 1000 / decelerating" guarantees. Instead:
+curve and breaks the "last at `LAST_UNLOCK` / decelerating" guarantees. Instead:
 
 1. **Edit `DRILLS` in `src/minimal/drills.js`:**
    - Adding a drill → give it an **interim** `unlockAt` that places it where you
@@ -58,12 +60,14 @@ curve and breaks the "last at 1000 / decelerating" guarantees. Instead:
    node scripts/compute-drill-ladder.mjs --write    # rewrite drills.js in place
    ```
    The script re-spaces ALL non-baseline drills onto the quadratic curve, pins the
-   last to 1000, rounds to multiples of 5, keeps milestones strictly increasing,
-   and **fails (exit 1)** if any invariant breaks (no baseline for a skill, last ≠
-   1000, cadence not decelerating). It leaves `unlockAt: 0` baselines untouched.
+   last to `LAST_UNLOCK`, rounds to multiples of 5, keeps milestones strictly
+   increasing, and **fails (exit 1)** if any invariant breaks (no baseline for a
+   skill, last ≠ `LAST_UNLOCK`, cadence not decelerating). It leaves `unlockAt: 0`
+   baselines untouched. (To re-tune the ceiling, change `LAST_UNLOCK` in the script
+   and in `src/minimal/drills.js`, then re-run with `--write`.)
 3. **Verify:** `npx vitest run src/minimal/drills.test.js src/minimal/notifications.test.js`
-   then `npm run build`. The cadence + baseline + last-at-1000 invariants are also
-   asserted in `drills.test.js`.
+   then `npm run build`. The cadence + baseline + last-at-`LAST_UNLOCK` invariants
+   are also asserted in `drills.test.js`.
 
 Because the script keys off `id`, it only rewrites the numbers — labels, skills,
 glyphs, and `status` are yours to set by hand.
@@ -81,14 +85,15 @@ rewards become real first; today that means `char-meaning` is next.
 
 - `src/minimal/drills.js` — the `DRILLS` registry + `unlockAt`, and the unlock-state
   helpers (`drillState`, `isDrillUnlocked`, `unlockedLiveDrills`, `nextLockedDrill`,
-  `liveModesForSkill`, …). `LAST_UNLOCK = 1000`.
+  `liveModesForSkill`, …). `LAST_UNLOCK = 500`.
 - `scripts/compute-drill-ladder.mjs` — regenerates / validates the ladder.
-- `src/minimal/data.js` — `getItemsStudied` (the counter the ladder rides on),
-  bumped per successful grade in `rateWord`; exposed as `snapshot.itemsStudied`.
+- `src/minimal/data.js` — `getItemsStudied` (the counter the ladder rides on):
+  a monotonic high-water mark over the distinct-studied-word count, derived from
+  the SRS map (no per-grade bump); exposed as `snapshot.itemsStudied`.
 - `src/minimal/notifications.js` — announce-once / pending / dismissed model that
   turns a crossed live milestone into a dismissible Today card.
 - `src/minimal/DrillPicker.jsx` — renders each drill as unlocked / locked
-  ("Unlocks at N items studied · have/need") / soon.
+  ("Unlocks at N words studied · have/need") / soon.
 - `drills.test.js`, `notifications.test.js` — invariants + unlock behaviour.
 
 ## Related
