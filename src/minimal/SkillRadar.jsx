@@ -145,7 +145,11 @@ export default function SkillRadar({ srsMap, size = 240, showLegend = true, onSe
                 style={{
                   display: 'flex', alignItems: 'center', gap: 8,
                   padding: '6px 8px', borderRadius: 10, width: '100%',
-                  textAlign: 'left', background: 'transparent',
+                  textAlign: 'left',
+                  // Leave background unset when tappable so .mn-row-tap controls
+                  // it (base + :hover highlight). Only the static div needs the
+                  // explicit transparent fill.
+                  background: onSelectSkill ? undefined : 'transparent',
                   cursor: onSelectSkill ? 'pointer' : 'default',
                 }}
               >

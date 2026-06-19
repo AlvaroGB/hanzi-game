@@ -24,3 +24,9 @@ dist-ssr
 *.sw?
 
 .vercel
+
+# Secrets — never commit API keys
+.env
+.env.local
+.env.*.local
+!.env.example

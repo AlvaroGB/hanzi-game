@@ -20,6 +20,18 @@ const APPLY = {
   ü: [null, 'ǖ', 'ǘ', 'ǚ', 'ǜ'],
 };
 
+// Strip tone marks to base latin pinyin (lowercase). Two words with a small edit
+// distance on their toneless pinyin are sound-confusable — that's what the
+// listening-discrimination drill ("which word did you hear") uses to pick foils.
+export function stripTones(pinyin) {
+  let out = '';
+  for (const ch of (pinyin || '')) {
+    const m = TONE_OF[ch];
+    out += m ? m[0] : ch;
+  }
+  return out.toLowerCase();
+}
+
 // Find the single tone-marked vowel in a syllable and return { pos, vowel, tone }.
 export function parseTone(pinyin) {
   for (let i = 0; i < pinyin.length; i++) {

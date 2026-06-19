@@ -4,6 +4,7 @@
 import { HANZI_TO_IDS, VOCAB_BY_ID } from '../constants/vocabData.js';
 import { auth, saveToCloud, deleteCloudSave } from '../firebase';
 import { upsertHskGoalHistory } from './hskGoalProgress.js';
+import { isMultiEntry } from './srs.js';
 
 export const SAVE_KEY = 'hanziSamurai_save';
 export const SAVE_VERSION = 9;
@@ -436,3 +437,138 @@ export const touchDailyStreak = () => {
   try { localStorage.setItem(STREAK_KEY, JSON.stringify({ streak: newStreak, lastDate: today })); } catch {}
   return newStreak;
 };
+
+// ── Additive helpers used by the minimal UI (MinimalApp cloud-merge flow) ──
+// Pure functions ported from the minimal-UI branch; layered on top of the
+// production save model above without changing saveGame/loadGame.
+// Re-key any srsMap entries whose key is no longer a current vocab id onto the
+// current id(s). Words get re-split as the vocabulary evolves (e.g. 报道 →
+// 报道_report_v / 报道_report_n), which orphans the old key. The hanzi→id and
+// type-split migrations (v2→v3, v3→v4) only run on very old saves, so a save
+// that already reached v7+ never gets reconciled and its orphaned progress
+// becomes invisible in per-HSK-level views even though it still counts toward
+// the raw studied total. This rebuilds the map against the current vocab.
+export const reconcileSrsIds = (srsMap) => {
+  if (!srsMap) return {};
+  const out = {};
+  // First pass: keep entries that already match a current vocab id.
+  for (const [key, card] of Object.entries(srsMap)) {
+    if (VOCAB_BY_ID[key]) out[key] = card;
+  }
+  // Second pass: remap orphaned keys by base hanzi → current id(s).
+  for (const [key, card] of Object.entries(srsMap)) {
+    if (VOCAB_BY_ID[key]) continue;
+    const baseHanzi = key.split('_')[0]; // strip any stale meaning suffix
+    const ids = HANZI_TO_IDS[baseHanzi];
+    if (ids && ids.length > 0) {
+      ids.forEach(id => { if (!out[id]) out[id] = { ...card }; });
+    } else {
+      out[key] = card; // truly unknown (e.g. word removed from HSK 1–3) — keep as-is
+    }
+  }
+  return out;
+};
+
+// ── Cloud ↔ local union merge ───────────────────────────────────────────────
+// When a user signs in, the cloud blob and the local blob can both hold progress
+// the other lacks (e.g. today's session on this device vs. yesterday's words on
+// another). Picking a single whole-blob winner by timestamp or word-count loses
+// the loser's unique progress. Instead we union both, per vocab id and — for
+// multi-dimensional entries — per skill track, so no studied word is ever lost.
+const SKILL_TRACKS = ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing'];
+
+// Pick the more-advanced of two skill cards: later lastSeen wins, then more
+// repetitions, then later nextReview. Either may be undefined.
+const pickSkillCard = (a, b) => {
+  if (!a) return b;
+  if (!b) return a;
+  const al = a.lastSeen || 0, bl = b.lastSeen || 0;
+  if (al !== bl) return al > bl ? a : b;
+  const ar = a.repetitions || 0, br = b.repetitions || 0;
+  if (ar !== br) return ar > br ? a : b;
+  return (a.nextReview || 0) >= (b.nextReview || 0) ? a : b;
+};
+
+const mergeSrsEntry = (a, b) => {
+  if (!a) return b;
+  if (!b) return a;
+  // Flat / legacy entries: keep the more recently touched one wholesale.
+  if (!isMultiEntry(a) || !isMultiEntry(b)) {
+    return (a.lastSeen || 0) >= (b.lastSeen || 0) ? a : b;
+  }
+  const aNewer = (a.lastSeen || 0) >= (b.lastSeen || 0);
+  const primary = aNewer ? a : b;
+  const merged = {};
+  for (const s of SKILL_TRACKS) merged[s] = pickSkillCard(a[s], b[s]);
+  // Mirror updateSrsSkill's rollup: max across core skills + writing (phonetics excluded).
+  merged.lastSeen = Math.max(
+    merged.recall?.lastSeen || 0, merged.reading?.lastSeen || 0,
+    merged.listening?.lastSeen || 0, merged.production?.lastSeen || 0,
+    merged.writing?.lastSeen || 0,
+  );
+  merged.context = primary.context || a.context || b.context;
+  merged.speed = primary.speed || a.speed || b.speed;
+  merged.lastDrillType = primary.lastDrillType ?? null;
+  merged.recoveryShown = primary.recoveryShown ?? null;
+  // confusedWith: union, keeping the higher miss-count per confusable id.
+  const cw = {};
+  for (const src of [a.confusedWith || {}, b.confusedWith || {}]) {
+    for (const [k, v] of Object.entries(src)) cw[k] = Math.max(cw[k] || 0, v);
+  }
+  merged.confusedWith = cw;
+  return merged;
+};
+
+export const mergeSrsMaps = (localMap = {}, cloudMap = {}) => {
+  const out = {};
+  const ids = new Set([...Object.keys(localMap || {}), ...Object.keys(cloudMap || {})]);
+  for (const id of ids) out[id] = mergeSrsEntry((localMap || {})[id], (cloudMap || {})[id]);
+  return out;
+};
+
+const mergeCounters = (a = {}, b = {}) => {
+  const out = {};
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    out[k] = Math.max(a[k] || 0, b[k] || 0);
+  }
+  return out;
+};
+
+// Union two save blobs into one (then reconcile orphaned ids — fixes stale keys
+// in cloud saves that were already at v9 and so never re-ran reconcileSrsIds).
+export const mergeSaves = (local, cloud) => {
+  const srsMap = reconcileSrsIds(mergeSrsMaps(local?.srsMap, cloud?.srsMap));
+  const localLevels = Array.isArray(local?.hskLevels) ? local.hskLevels : [];
+  const cloudLevels = Array.isArray(cloud?.hskLevels) ? cloud.hskLevels : [];
+  const unionLevels = [...new Set([...localLevels, ...cloudLevels])].sort();
+  return {
+    version: SAVE_VERSION,
+    srsMap,
+    stats: mergeCounters(local?.stats, cloud?.stats),
+    chatStats: mergeCounters(local?.chatStats, cloud?.chatStats),
+    grammarMap: { ...(cloud?.grammarMap || {}), ...(local?.grammarMap || {}) },
+    hskLevels: unionLevels.length ? unionLevels : (local?.hskLevels || cloud?.hskLevels || null),
+    timestamp: Math.max(local?.timestamp || 0, cloud?.timestamp || 0),
+  };
+};
+
+// Cheap content signature for a save's studied progress — used to decide whether
+// a merge actually changed anything (avoids the historic infinite-reload loop
+// without relying on fragile whole-blob string equality / key ordering).
+export const srsSignature = (data) => {
+  const map = data?.srsMap || {};
+  const keys = Object.keys(map);
+  let s = keys.length * 2;
+  for (const k of keys) {
+    const e = map[k];
+    s += Math.floor((e?.lastSeen || 0) / 60000); // minute granularity
+  }
+  return s;
+};
+
+// True when a parsed local save belongs to a *different* signed-in account than
+// `uid` — another person's leftover on a shared device. Such a save must never
+// be merged into or uploaded to `uid`'s cloud. A null/absent owner is a guest
+// (unowned) save and stays adoptable; a matching owner is the user's own copy.
+export const isForeignSave = (local, uid) =>
+  !!(local && local.ownerUid && local.ownerUid !== uid);

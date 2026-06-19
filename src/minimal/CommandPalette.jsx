@@ -32,15 +32,16 @@ export default function CommandPalette({
   }, [open]);
 
   const ACTIONS = useMemo(() => ([
-    { key: 'study',    label: 'Start study session',  hint: 'Smart Mix', kbd: 'S', icon: '◐' },
+    { key: 'study',    label: 'Start study session',  hint: 'Smart Mix', icon: '◐' },
     ...(weakCount > 0
-      ? [{ key: 'weak', label: 'Review weak words', hint: `${weakCount} need work`, kbd: 'W', icon: '!' }]
+      ? [{ key: 'weak', label: 'Review weak words', hint: `${weakCount} need work`, icon: '!' }]
       : []),
-    { key: 'library',  label: 'Open Library',          hint: 'Browse all words', kbd: 'L', icon: '字' },
-    { key: 'tales',    label: 'Open Tales',            hint: 'Short stories', kbd: 'T', icon: '书' },
-    { key: 'teahouse', label: 'Open Tea House',        hint: 'Chat with Yun', kbd: 'C', icon: '茶' },
-    { key: 'stats',    label: 'Open Progress',         hint: 'Heatmap & mastery', kbd: 'P', icon: '◔' },
-    { key: 'settings', label: 'Settings',              hint: 'HSK levels, daily goal', kbd: ',', icon: '⚙' },
+    { key: 'bloom',    label: 'Sentence Bloom',        hint: 'Grow a sentence aloud', icon: '长' },
+    { key: 'library',  label: 'Open Library',          hint: 'Browse all words', icon: '字' },
+    { key: 'tales',    label: 'Open Tales',            hint: 'Short stories', icon: '书' },
+    { key: 'teahouse', label: 'Open Tea House',        hint: 'Chat with Yun', icon: '茶' },
+    { key: 'stats',    label: 'Open Progress',         hint: 'Heatmap & mastery', icon: '◔' },
+    { key: 'settings', label: 'Settings',              hint: 'HSK levels, daily goal', icon: '⚙' },
   ]), [weakCount]);
 
   const results = useMemo(() => {
@@ -155,7 +156,7 @@ export default function CommandPalette({
             placeholder="Search words or jump to…"
             style={{ flex: 1, height: 28, fontSize: 17, fontWeight: 400 }}
           />
-          <span className="mn-pill" style={{ fontSize: 11, fontFamily: 'var(--mn-font-mono)' }}>esc</span>
+          <span className="mn-pill" style={{ fontSize: 12, fontFamily: 'var(--mn-font-mono)' }}>esc</span>
         </div>
 
         {/* Results */}
@@ -211,7 +212,7 @@ export default function CommandPalette({
                       <button
                         onClick={(e) => { e.stopPropagation(); speak(w.hanzi); }}
                         className="mn-pill"
-                        style={{ fontSize: 10, padding: '0 8px', height: 22 }}
+                        style={{ fontSize: 12, padding: '1px 9px', height: 22 }}
                         aria-label={`Play ${w.hanzi}`}
                       >
                         HSK {w.hsk}
@@ -235,7 +236,7 @@ export default function CommandPalette({
           padding: '8px 18px',
           borderTop: '0.5px solid var(--mn-divider)',
           display: 'flex', gap: 14, alignItems: 'center',
-          fontSize: 11, color: 'var(--mn-text-3)',
+          fontSize: 12, color: 'var(--mn-text-3)',
         }}>
           <span><Kbd>↑</Kbd><Kbd>↓</Kbd> navigate</span>
           <span><Kbd>↵</Kbd> open</span>
@@ -270,7 +271,7 @@ function Section({ title, children }) {
   return (
     <div>
       <div style={{
-        padding: '6px 18px 4px', fontSize: 11, fontWeight: 600,
+        padding: '6px 18px 4px', fontSize: 12, fontWeight: 600,
         color: 'var(--mn-text-3)', letterSpacing: '0.04em', textTransform: 'uppercase',
       }}>{title}</div>
       <div>{children}</div>
@@ -296,7 +297,7 @@ function Row({ icon, title, sub, trailing, active, onClick, onMouseEnter, dataI 
       {icon}
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
         <div style={{ fontSize: 14, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</div>
-        {sub && <div className="mn-caption" style={{ fontSize: 11 }}>{sub}</div>}
+        {sub && <div className="mn-caption" style={{ fontSize: 12 }}>{sub}</div>}
       </div>
       {trailing}
     </button>
@@ -307,10 +308,10 @@ function Kbd({ children }) {
   return (
     <kbd style={{
       display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-      minWidth: 16, height: 16, padding: '0 5px', marginRight: 4,
+      minWidth: 18, height: 18, padding: '0 5px', marginRight: 4,
       borderRadius: 4,
       background: 'color-mix(in oklab, var(--mn-text) 10%, transparent)',
-      fontFamily: 'var(--mn-font-mono)', fontSize: 10,
+      fontFamily: 'var(--mn-font-mono)', fontSize: 11,
       color: 'var(--mn-text-2)',
     }}>{children}</kbd>
   );

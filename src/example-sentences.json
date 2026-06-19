@@ -5263,16 +5263,16 @@
   ],
   "毛": [
     {
-      "zh": "五毛钱。",
-      "py": "Wǔ máo qián.",
-      "en": "Five dimes.",
-      "spanish": "Cinco monedas de diez centavos."
+      "zh": "猫的毛很软。",
+      "py": "Māo de máo hěn ruǎn.",
+      "en": "The cat's fur is very soft.",
+      "spanish": "El pelo del gato es muy suave."
     },
     {
-      "zh": "这个苹果两块五毛。",
-      "py": "Zhège píngguǒ liǎng kuài wǔ máo.",
-      "en": "This apple is two yuan fifty.",
-      "spanish": "Esta manzana cuesta dos yuanes cincuenta."
+      "zh": "这只狗的毛是白色的。",
+      "py": "Zhè zhī gǒu de máo shì báisè de.",
+      "en": "This dog's fur is white.",
+      "spanish": "El pelo de este perro es blanco."
     }
   ],
   "饿": [
@@ -6011,16 +6011,84 @@
   ],
   "半天": [
     {
+      "zh": "我请了半天假。",
+      "py": "Wǒ qǐng le bàntiān jià.",
+      "en": "I took half a day off."
+    },
+    {
+      "zh": "我们一天只上半天班。",
+      "py": "Wǒmen yì tiān zhǐ shàng bàntiān bān.",
+      "en": "We work only half a day each day."
+    }
+  ],
+  "半天_while": [
+    {
       "zh": "等了半天。",
       "py": "Děng le bàntiān.",
-      "en": "Waited a long time.",
-      "spanish": "Esperé mucho tiempo."
+      "en": "Waited a long while.",
+      "spanish": "Esperé un buen rato."
     },
     {
       "zh": "我找了半天也没找到。",
       "py": "Wǒ zhǎo le bàntiān yě méi zhǎodào.",
-      "en": "I searched for ages but couldn't find it.",
-      "spanish": "Busqué durante años pero no pude encontrarlo."
+      "en": "I searched for a long while but couldn't find it.",
+      "spanish": "Busqué un buen rato pero no pude encontrarlo."
+    }
+  ],
+  "尽管": [
+    {
+      "zh": "尽管下着雨，他还是来了。",
+      "py": "Jǐnguǎn xià zhe yǔ, tā háishì lái le.",
+      "en": "Even though it was raining, he still came.",
+      "spanish": "Aunque estaba lloviendo, vino de todos modos."
+    },
+    {
+      "zh": "尽管很累，她还是把工作做完了。",
+      "py": "Jǐnguǎn hěn lèi, tā háishì bǎ gōngzuò zuò wán le.",
+      "en": "Even though she was tired, she still finished the work.",
+      "spanish": "Aunque estaba muy cansada, terminó el trabajo."
+    }
+  ],
+  "尽管_freely": [
+    {
+      "zh": "有问题尽管问。",
+      "py": "Yǒu wèntí jǐnguǎn wèn.",
+      "en": "If you have questions, go ahead and ask.",
+      "spanish": "Si tienes preguntas, no dudes en preguntar."
+    },
+    {
+      "zh": "你尽管用，别客气。",
+      "py": "Nǐ jǐnguǎn yòng, bié kèqì.",
+      "en": "Go ahead and use it, don't be shy.",
+      "spanish": "Úsalo con confianza, no te cortes."
+    }
+  ],
+  "肯定": [
+    {
+      "zh": "他肯定会来。",
+      "py": "Tā kěndìng huì lái.",
+      "en": "He will definitely come.",
+      "spanish": "Seguro que vendrá."
+    },
+    {
+      "zh": "这件事肯定是真的。",
+      "py": "Zhè jiàn shì kěndìng shì zhēn de.",
+      "en": "This is definitely true.",
+      "spanish": "Esto es sin duda verdad."
+    }
+  ],
+  "肯定_affirm": [
+    {
+      "zh": "老师肯定了他的进步。",
+      "py": "Lǎoshī kěndìng le tā de jìnbù.",
+      "en": "The teacher affirmed his progress.",
+      "spanish": "El profesor reconoció su progreso."
+    },
+    {
+      "zh": "大家都肯定了这个办法。",
+      "py": "Dàjiā dōu kěndìng le zhège bànfǎ.",
+      "en": "Everyone affirmed this approach.",
+      "spanish": "Todos aprobaron este método."
     }
   ],
   "一会儿": [
@@ -17367,16 +17435,16 @@
   ],
   "道": [
     {
-      "zh": "做一道题。",
-      "py": "Zuò yī dào tí.",
-      "en": "Do one question.",
-      "spanish": "Haz una pregunta."
+      "zh": "这条道很窄。",
+      "py": "Zhè tiáo dào hěn zhǎi.",
+      "en": "This road is very narrow.",
+      "spanish": "Este camino es muy estrecho."
     },
     {
-      "zh": "今天的试卷有十道题。",
-      "py": "Jīntiān de shìjuàn yǒu shí dào tí.",
-      "en": "Today's test has ten questions.",
-      "spanish": "El examen de hoy tiene diez preguntas."
+      "zh": "走哪条道？",
+      "py": "Zǒu nǎ tiáo dào?",
+      "en": "Which road should we take?",
+      "spanish": "¿Qué camino tomamos?"
     }
   ],
   "队": [

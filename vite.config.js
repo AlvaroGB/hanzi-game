@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import { execSync } from 'child_process'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
@@ -7,6 +7,102 @@ import { VitePWA } from 'vite-plugin-pwa'
 let gitHash = 'dev';
 try { gitHash = execSync('git rev-parse --short HEAD').toString().trim(); } catch (_) {}
 
+// ── Dev-only Tea House backend ───────────────────────────────────────────────
+// On `vite dev`, serve /api/chat using the SAME generateYunReply() as the
+// deployed Vercel function (DeepSeek). Reads DEEPSEEK_API_KEY from .env lazily so
+// you can paste a key and hit Retry without restarting the server.
+function teaHouseDevApi() {
+  return {
+    name: 'tea-house-dev-api',
+    apply: 'serve',
+    async configureServer(server) {
+      // Logic now lives in api/_ai/* (Vercel Hobby's 12-function cap forced the
+      // chat/expand/tts HTTP entrypoints to consolidate into api/ai.js for prod;
+      // the dev plugin still calls the generators directly).
+      const { generateYunReply } = await import('./api/_ai/chat.js');
+      const { generateExpansion, generateSequence } = await import('./api/_ai/expand.js');
+      const { synthesizeYun } = await import('./api/_ai/tts.js');
+
+      // Lazily pull a key out of .env into process.env (so you can paste it and
+      // hit Retry without restarting the dev server).
+      const ensureEnv = (name) => {
+        if (process.env[name]) return true;
+        try {
+          const e = loadEnv('development', process.cwd(), '');
+          if (e[name]) { process.env[name] = e[name]; return true; }
+        } catch { /* ignore */ }
+        return false;
+      };
+      const ensureKey = () => ensureEnv('DEEPSEEK_API_KEY');
+
+      const readJson = (req) => new Promise((resolve) => {
+        let d = '';
+        req.on('data', (c) => { d += c; });
+        req.on('end', () => { try { resolve(JSON.parse(d || '{}')); } catch { resolve({}); } });
+      });
+      const send = (res, code, obj) => {
+        res.statusCode = code;
+        res.setHeader('content-type', 'application/json');
+        res.end(JSON.stringify(obj));
+      };
+
+      // Grok TTS (Yun's voice). Returns MP3 bytes; 204 when no key so the client
+      // falls back to the browser voice.
+      server.middlewares.use('/api/tts', async (req, res) => {
+        if (req.method !== 'POST') { res.statusCode = 405; res.end(); return; }
+        if (!ensureEnv('XAI_API_KEY')) { res.statusCode = 204; res.end(); return; }
+        const { text, speed = 1.0 } = await readJson(req);
+        if (!text) { res.statusCode = 400; res.end(); return; }
+        try {
+          const audio = await synthesizeYun(text, speed);
+          res.statusCode = 200;
+          res.setHeader('content-type', 'audio/mpeg');
+          res.end(audio);
+        } catch (err) {
+          send(res, err?.status || 502, { error: 'Grok TTS error: ' + (err?.message || err) });
+        }
+      });
+
+      server.middlewares.use('/api/chat', async (req, res) => {
+        if (req.method !== 'POST') { res.statusCode = 405; res.end(); return; }
+        const { messages, vocabContext, gameMode } = await readJson(req);
+        if (!messages || !vocabContext) return send(res, 400, { error: 'Missing messages or vocabContext' });
+        if (!ensureKey()) return send(res, 500, { error: 'Tea House (dev): set DEEPSEEK_API_KEY in your .env file (see .env.example), then hit Retry.' });
+        try {
+          const parsed = await generateYunReply({ messages, vocabContext, gameMode });
+          return send(res, 200, parsed);
+        } catch (err) {
+          const m = (err?.status === 401 || err?.status === 402)
+            ? 'DeepSeek auth/billing error — check DEEPSEEK_API_KEY in .env and that the account has credit.'
+            : ('Tea House error: ' + (err?.message || err));
+          return send(res, err?.status || 500, { error: m });
+        }
+      });
+
+      // Sentence Bloom — progressive expansion drill (DeepSeek, same key).
+      server.middlewares.use('/api/expand', async (req, res) => {
+        if (req.method !== 'POST') { res.statusCode = 405; res.end(); return; }
+        const { seed, sentence, step, maxSteps, vocabContext, mode } = await readJson(req);
+        if (!vocabContext) return send(res, 400, { error: 'Missing vocabContext' });
+        if (!ensureKey()) return send(res, 500, { error: 'Sentence Bloom (dev): set DEEPSEEK_API_KEY in your .env file (see .env.example), then hit Retry.' });
+        try {
+          if (mode === 'sequence') {
+            const steps = await generateSequence({ seed, maxSteps, vocabContext });
+            return send(res, 200, { steps });
+          }
+          const parsed = await generateExpansion({ seed, sentence, step, maxSteps, vocabContext });
+          return send(res, 200, parsed);
+        } catch (err) {
+          const m = (err?.status === 401 || err?.status === 402)
+            ? 'DeepSeek auth/billing error — check DEEPSEEK_API_KEY in .env and that the account has credit.'
+            : ('Sentence Bloom error: ' + (err?.message || err));
+          return send(res, err?.status || 500, { error: m });
+        }
+      });
+    },
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   define: { '__BUILD_HASH__': JSON.stringify(gitHash) },
@@ -14,7 +110,24 @@ export default defineConfig({
     include: ['src/**/*.test.{js,jsx,ts,tsx}'],
     exclude: ['**/.claude/**', '**/node_modules/**', '**/dist/**'],
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          // Firebase only matters after sign-in; React + vocab data are needed at boot
+          // but splitting them lets the browser cache each independently across deploys.
+          'vendor-react': ['react', 'react-dom'],
+          'vendor-firebase': ['firebase/app', 'firebase/auth', 'firebase/firestore'],
+          'vocab-data': [
+            './src/hsk-vocabulary.json',
+            './src/example-sentences.json',
+          ],
+        },
+      },
+    },
+  },
   plugins: [
+    teaHouseDevApi(),
     tailwindcss(),
     react(),
     VitePWA({

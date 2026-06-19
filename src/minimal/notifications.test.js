@@ -1,0 +1,170 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import {
+  collectNewlyUnlockedDrills, seedDrillBaseline,
+  collectStreakMilestone, seedStreakBaseline,
+  collectHskBeaten, seedHskBaseline,
+  logTaleUnlocks, getNotificationLog, unreadNotificationCount,
+  markNotificationRead, markAllNotificationsRead,
+  isDrillNew, markDrillPractised, getNewDrills, seedNotificationLogIfEmpty,
+} from './notifications.js';
+import { unlockedLiveDrills } from './drills.js';
+
+// In-memory localStorage so the announce/log persistence is exercised (vitest
+// runs in node, which has no localStorage of its own).
+beforeEach(() => {
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+    clear: () => store.clear(),
+  };
+});
+
+describe('drill-unlock notifications', () => {
+  it('announces each newly-unlocked live drill exactly once, incrementally', () => {
+    // Start fresh: only the baselines are unlocked.
+    const baselines = collectNewlyUnlockedDrills(0);
+    expect(baselines.length).toBe(unlockedLiveDrills(0).length);
+    expect(baselines.every(d => d.unlockAt === 0)).toBe(true);
+    // Re-checking at the same count yields nothing new.
+    expect(collectNewlyUnlockedDrills(0)).toEqual([]);
+    // Crossing to 80 surfaces every live non-baseline drill unlocked by 80, in
+    // unlock order — derived from the registry so it survives ladder retuning.
+    const expected = unlockedLiveDrills(80).filter(d => d.unlockAt > 0).map(d => d.id);
+    expect(expected.length).toBeGreaterThan(0);
+    const crossed = collectNewlyUnlockedDrills(80).map(d => d.id);
+    expect(crossed).toEqual(expected);
+  });
+
+  it('seedDrillBaseline records the baseline silently (no log entries for a returning learner)', () => {
+    seedDrillBaseline(40);                  // returning user already past several unlocks
+    expect(getNotificationLog()).toEqual([]);       // nothing logged
+    expect(collectNewlyUnlockedDrills(40)).toEqual([]); // already announced
+  });
+
+  it('logs each unlocked drill as a persistent, navigable notification', () => {
+    collectNewlyUnlockedDrills(40);         // crosses opposites (unlockAt 40)
+    const log = getNotificationLog();
+    expect(log.length).toBeGreaterThan(0);
+    const opp = log.find(n => n.key === 'drill:opposites');
+    expect(opp).toBeTruthy();
+    expect(opp.kind).toBe('drill-unlock');
+    expect(opp.nav).toEqual({ type: 'drill', id: 'opposites' });
+    expect(opp.read).toBe(false);
+  });
+
+  it('never double-logs the same drill even as more are earned', () => {
+    collectNewlyUnlockedDrills(0);          // baselines
+    collectNewlyUnlockedDrills(110);        // adds opposites (40) + synonym (110) + …
+    const keys = getNotificationLog().map(n => n.key);
+    const unique = new Set(keys);
+    expect(unique.size).toBe(keys.length);  // no duplicates
+    expect(keys).toContain('drill:opposites');
+    expect(keys).toContain('drill:synonym');
+  });
+});
+
+describe('streak-milestone notifications', () => {
+  it('logs the highest milestone crossed, once', () => {
+    expect(collectStreakMilestone(2)).toBe(null);   // below the first milestone
+    expect(collectStreakMilestone(7)).toBe(7);       // crosses 3 and 7 → celebrate 7
+    expect(collectStreakMilestone(7)).toBe(null);    // same day count, nothing new
+    const streak = getNotificationLog().find(n => n.kind === 'streak');
+    expect(streak.key).toBe('streak:7');
+    expect(streak.title).toMatch(/7-day streak/);
+    expect(streak.nav).toBe(null);                   // a pure celebration, no target
+    // 3 and 7 already announced — only a NEW milestone re-fires.
+    expect(collectStreakMilestone(8)).toBe(null);
+    expect(collectStreakMilestone(14)).toBe(14);
+  });
+
+  it('seedStreakBaseline records a returning learner\'s milestones silently', () => {
+    seedStreakBaseline(30);                  // already on a 30-day streak
+    expect(getNotificationLog()).toEqual([]);
+    expect(collectStreakMilestone(30)).toBe(null);
+  });
+});
+
+describe('HSK-beat notifications', () => {
+  it('logs each newly-beaten level once and returns the fresh ones', () => {
+    expect(collectHskBeaten([])).toEqual([]);        // nothing mastered yet
+    expect(collectHskBeaten([1])).toEqual([1]);       // HSK 1 just beaten
+    expect(collectHskBeaten([1])).toEqual([]);        // already announced
+    const hsk = getNotificationLog().find(n => n.kind === 'hsk-beat');
+    expect(hsk.key).toBe('hsk:1');
+    expect(hsk.title).toMatch(/HSK 1 mastered/);
+    expect(hsk.nav).toEqual({ type: 'tab', id: 'stats' });
+    // A later level fires on its own; the earlier one doesn't re-fire.
+    expect(collectHskBeaten([1, 2])).toEqual([2]);
+  });
+
+  it('seedHskBaseline records already-beaten levels silently', () => {
+    seedHskBaseline([1, 2]);                  // returning learner already past these
+    expect(getNotificationLog()).toEqual([]);
+    expect(collectHskBeaten([1, 2])).toEqual([]);
+  });
+});
+
+describe('tale-unlock notifications', () => {
+  it('logs fresh tales as navigable entries and dedups repeats', () => {
+    logTaleUnlocks([{ id: 's1', title: '小猫', titleEn: 'The Kitten' }]);
+    logTaleUnlocks([{ id: 's1', title: '小猫', titleEn: 'The Kitten' }]); // repeat → no-op
+    const tales = getNotificationLog().filter(n => n.kind === 'tale-unlock');
+    expect(tales.length).toBe(1);
+    expect(tales[0].nav).toEqual({ type: 'tale', id: 's1' });
+    expect(tales[0].body).toContain('The Kitten');
+  });
+});
+
+describe('"New" drill flagging', () => {
+  it('flags real unlocks New until practised, never baselines', () => {
+    // Baseline seed is silent → nothing flagged New.
+    seedDrillBaseline(0);
+    expect(getNewDrills()).toEqual([]);
+    // Crossing a real milestone flags the earned drills New.
+    collectNewlyUnlockedDrills(40);
+    expect(isDrillNew('opposites')).toBe(true);
+    // Practising spends the novelty; re-collecting doesn't re-flag.
+    markDrillPractised('opposites');
+    expect(isDrillNew('opposites')).toBe(false);
+    collectNewlyUnlockedDrills(40);
+    expect(isDrillNew('opposites')).toBe(false);
+  });
+});
+
+describe('never-empty notifications box', () => {
+  it('backfills earned drills as READ entries when the log is empty', () => {
+    seedDrillBaseline(0);                 // announce baselines silently
+    expect(getNotificationLog()).toEqual([]);
+    seedNotificationLogIfEmpty(0);
+    const log = getNotificationLog();
+    expect(log.length).toBeGreaterThan(0);
+    expect(log.every(n => n.read)).toBe(true);    // not highlighted as new
+    expect(unreadNotificationCount()).toBe(0);
+  });
+
+  it('does nothing once the log already has entries', () => {
+    logTaleUnlocks([{ id: 's1', title: '小猫', titleEn: 'The Kitten' }]);
+    const before = getNotificationLog();
+    seedNotificationLogIfEmpty(1000);
+    expect(getNotificationLog()).toEqual(before);  // untouched
+  });
+});
+
+describe('the unified log: ordering + read state', () => {
+  it('returns entries newest-first and tracks unread/read', () => {
+    collectNewlyUnlockedDrills(0);
+    logTaleUnlocks([{ id: 's1', title: '小猫', titleEn: 'The Kitten' }]);
+    const log = getNotificationLog();
+    // Newest first: the tale was logged last.
+    expect(log[0].key).toBe('tale:s1');
+    const unread = unreadNotificationCount();
+    expect(unread).toBe(log.length);
+    markNotificationRead('tale:s1');
+    expect(unreadNotificationCount()).toBe(unread - 1);
+    expect(getNotificationLog().find(n => n.key === 'tale:s1').read).toBe(true);
+    markAllNotificationsRead();
+    expect(unreadNotificationCount()).toBe(0);
+  });
+});

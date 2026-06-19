@@ -149,7 +149,7 @@ export default function ListeningCard({ card, onResult, playAudio, speakChineseS
 
       {/* Prompt */}
       <div className="text-center">
-        <p className="text-xs md:text-sm uppercase tracking-widest mb-3" style={{ color: 'rgba(94,234,212,0.6)', fontFamily: "'Cinzel', serif" }}>
+        <p className="text-xs md:text-sm uppercase tracking-widest mb-3" style={{ color: 'rgba(94,234,212,0.6)', fontFamily: "'Cormorant Garamond', serif" }}>
           Listen and identify
         </p>
 
@@ -177,7 +177,7 @@ export default function ListeningCard({ card, onResult, playAudio, speakChineseS
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4 md:w-5 md:h-5 mb-0.5">
               <path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z" />
             </svg>
-            <span className="text-[8px] leading-none" style={{ fontFamily: "'Cinzel', serif" }}>SLOW</span>
+            <span className="text-[11px] leading-none font-semibold" style={{ fontFamily: "'Cormorant Garamond', serif" }}>SLOW</span>
           </button>
         </div>
 
@@ -213,7 +213,7 @@ export default function ListeningCard({ card, onResult, playAudio, speakChineseS
       {/* Feedback — revealed after answering */}
       {showCorrect && (
         <div className="w-full max-w-xs rounded-xl p-4 text-center" style={{ background: 'rgba(34,197,94,0.08)', border: '1px solid rgba(34,197,94,0.2)' }}>
-          <p className="text-xs uppercase tracking-widest mb-2" style={{ color: 'rgba(94,234,212,0.6)', fontFamily: "'Cinzel', serif" }}>
+          <p className="text-xs uppercase tracking-widest mb-2" style={{ color: 'rgba(94,234,212,0.6)', fontFamily: "'Cormorant Garamond', serif" }}>
             Correct answer
           </p>
           <p className="text-2xl md:text-3xl font-bold mb-1" style={{ fontFamily: "'Noto Serif SC', serif", color: '#f5ede0' }}>
@@ -238,7 +238,7 @@ export default function ListeningCard({ card, onResult, playAudio, speakChineseS
 
       {/* Tone color legend hint */}
       {!answered && (
-        <p className="text-[10px] text-stone-500 tracking-wider" style={{ fontFamily: "'Cinzel', serif" }}>
+        <p className="text-xs text-stone-400 tracking-wider" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
           Tones: 1-红色 2-橙 3-绿 4-蓝 5-紫
         </p>
       )}

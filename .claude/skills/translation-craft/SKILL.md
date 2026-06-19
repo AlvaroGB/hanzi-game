@@ -54,7 +54,29 @@ Chinese words often have broader semantic ranges than their English equivalents.
 
 If a word genuinely has multiple common meanings that learners should know separately, split it into separate entries with different IDs (like the 打 example above). Each entry should have one clear translation.
 
-**5. Use natural English, not dictionary English.**
+**5. Exactly ONE translation per entry — never a list.**
+A vocabulary `english` value must be a single translation. Do **not** pack alternatives separated by `;`, `/`, or "X; Y". The learner sees this on a flashcard and must produce or recognize one answer; a list teaches nothing and breaks the synonym/grading logic.
+
+- Good: `to remember`
+- Bad: `to remember; memorize`
+- Bad: `body; health`
+- Bad: `really; true`
+
+A short parenthetical for **disambiguation** is fine (`to play (ball)`, `other (things)`) — that's context, not a second translation. The test: removing the parenthetical still leaves one valid gloss.
+
+If two candidate translations are different enough that you feel the urge to list both, that's the signal to **split into a separate meaning entry** with its own ID (e.g. `半天` = "half a day" vs a figurative `半天_while` = "a long while"), not to join them with a semicolon. When choosing the single gloss, prefer the one the item's example sentences actually use, so the flashcard and the examples reinforce each other.
+
+**When to split vs. keep one gloss — the "is it obvious?" test.**
+Split ONLY when the two meanings are *obviously* different to a learner looking at the flashcard:
+- ✅ Split: `半天` "half a day" vs `半天_while` "a long while"; `尽管` "even though" vs `尽管_freely` "go ahead and"; `肯定` (adv) "definitely" vs `肯定_affirm` (verb) "to affirm".
+- ❌ Don't split: subtle grammatical nuances of one connective/word — `而` (and / but), `与` (and / with), `自` (from / oneself). Two near-identical cards read as a **duplicated item** and feel broken to the user. Pick the single dominant gloss instead.
+
+When you DO split:
+1. Give each entry a gloss that stands on its own — a learner must see *why* they're two different cards.
+2. **Each sense needs its own example sentences** keyed by its ID. Critical: sentence lookup is `sentences[word.id] || sentences[word.hanzi]`, so an entry with no examples of its own silently falls back to the *other* sense's examples (this is how `毛` "fur" ended up showing money examples). After splitting, make sure the original bare-ID entry's examples still match its now-narrower sense, and add fresh examples for the new tagged entry.
+3. The original bare-ID entry keeps its ID (and the learner's SRS progress); the new sense gets the `{hanzi}_{tag}` ID.
+
+**6. Use natural English, not dictionary English.**
 The translation should be something you'd actually say in conversation.
 
 - Good: `middle school student` (for 中学生)
@@ -99,6 +121,7 @@ This means: if two words are genuinely synonyms, their translations should be id
 When reviewing translations, check:
 
 - [ ] Is the translation immediately understandable on a flashcard?
+- [ ] Is it exactly ONE translation (no `;` / `/` lists)? If you wanted two, split into a separate meaning entry instead.
 - [ ] For verbs: does it start with "to"?
 - [ ] For multi-meaning words: is the meaning-tag in the ID consistent with the translation?
 - [ ] For sentences: can a learner trace each part of the English back to the Chinese?

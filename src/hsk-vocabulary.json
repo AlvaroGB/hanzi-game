@@ -54,7 +54,7 @@
     "hanzi": "记得",
     "pinyin": "jìde",
     "hsk": 1,
-    "english": "to recall",
+    "english": "to remember",
     "type": "verb",
     "topics": [
       "thinking"
@@ -1531,7 +1531,7 @@
     "hanzi": "一些",
     "pinyin": "yīxiē",
     "hsk": 1,
-    "english": "a few",
+    "english": "some",
     "type": "noun",
     "topics": [
       "quantity"
@@ -1568,7 +1568,7 @@
     "hanzi": "课",
     "pinyin": "kè",
     "hsk": 1,
-    "english": "lesson",
+    "english": "class",
     "type": "noun",
     "topics": [
       "school"
@@ -1758,7 +1758,7 @@
     "hanzi": "对",
     "pinyin": "duì",
     "hsk": 1,
-    "english": "right",
+    "english": "correct",
     "type": "adjective",
     "topics": [
       "descriptions"
@@ -1929,7 +1929,7 @@
     "hanzi": "非常",
     "pinyin": "fēicháng",
     "hsk": 1,
-    "english": "extremely",
+    "english": "very",
     "type": "adverb",
     "topics": [
       "quantity"
@@ -2701,7 +2701,7 @@
     "hanzi": "觉得",
     "pinyin": "juéde",
     "hsk": 1,
-    "english": "to feel",
+    "english": "to think",
     "type": "verb",
     "topics": [
       "thinking"
@@ -3905,7 +3905,7 @@
     "hanzi": "正在",
     "pinyin": "zhèngzài",
     "hsk": 1,
-    "english": "in progress",
+    "english": "right now",
     "type": "adverb",
     "topics": [
       "time"
@@ -5183,7 +5183,7 @@
     "hanzi": "马上",
     "pinyin": "mǎshàng",
     "hsk": 1,
-    "english": "immediately",
+    "english": "right away",
     "type": "adverb",
     "topics": [
       "time"
@@ -5969,6 +5969,18 @@
     "topics": [
       "time"
     ],
+    "spanish": "medio día"
+  },
+  {
+    "id": "半天_while",
+    "hanzi": "半天",
+    "pinyin": "bàntiān",
+    "hsk": 1,
+    "english": "a long while",
+    "type": "noun",
+    "topics": [
+      "time"
+    ],
     "spanish": "mucho rato"
   },
   {
@@ -5976,7 +5988,7 @@
     "hanzi": "看见",
     "pinyin": "kànjiàn",
     "hsk": 1,
-    "english": "to catch sight of",
+    "english": "to see",
     "type": "verb",
     "topics": [],
     "transitivity": "vt",
@@ -6050,7 +6062,7 @@
     "hanzi": "一下儿",
     "pinyin": "yīxiàr",
     "hsk": 1,
-    "english": "a little bit",
+    "english": "briefly",
     "type": "noun",
     "topics": [
       "time"
@@ -6275,7 +6287,7 @@
     "hanzi": "女生",
     "pinyin": "nǚshēng",
     "hsk": 1,
-    "english": "female student",
+    "english": "girl",
     "type": "noun",
     "topics": [
       "people"
@@ -6390,7 +6402,7 @@
     "hanzi": "真",
     "pinyin": "zhēn",
     "hsk": 1,
-    "english": "true",
+    "english": "really",
     "type": "adjective",
     "topics": [
       "descriptions"
@@ -6536,7 +6548,7 @@
     "hanzi": "男生",
     "pinyin": "nánshēng",
     "hsk": 1,
-    "english": "male student",
+    "english": "boy",
     "type": "noun",
     "topics": [
       "people"
@@ -6548,7 +6560,7 @@
     "hanzi": "小孩儿",
     "pinyin": "xiǎoháir",
     "hsk": 1,
-    "english": "kid",
+    "english": "child",
     "type": "noun",
     "topics": [
       "people"
@@ -6597,7 +6609,7 @@
     "hanzi": "下",
     "pinyin": "xià",
     "hsk": 1,
-    "english": "below",
+    "english": "under",
     "type": "localizer",
     "topics": [
       "movement"
@@ -6944,7 +6956,7 @@
     "hanzi": "感觉",
     "pinyin": "gǎnjué",
     "hsk": 2,
-    "english": "to sense",
+    "english": "to feel",
     "type": "verb",
     "topics": [
       "emotions"
@@ -7091,7 +7103,7 @@
     "hanzi": "接着",
     "pinyin": "jiēzhe",
     "hsk": 2,
-    "english": "then",
+    "english": "next",
     "type": "adverb",
     "topics": [],
     "spanish": "a continuación"
@@ -7779,7 +7791,7 @@
     "hanzi": "重新",
     "pinyin": "chóngxīn",
     "hsk": 2,
-    "english": "anew",
+    "english": "all over again",
     "type": "adverb",
     "topics": [],
     "spanish": "de nuevo"
@@ -8672,7 +8684,7 @@
     "hanzi": "为",
     "pinyin": "wéi",
     "hsk": 2,
-    "english": "to be",
+    "english": "to act as",
     "type": "verb",
     "topics": [],
     "transitivity": "vt",
@@ -9391,7 +9403,7 @@
     "hanzi": "水平",
     "pinyin": "shuǐpíng",
     "hsk": 2,
-    "english": "standard",
+    "english": "level",
     "type": "noun",
     "topics": [
       "ability"
@@ -9551,7 +9563,7 @@
     "hanzi": "感动",
     "pinyin": "gǎndòng",
     "hsk": 2,
-    "english": "moved (emotionally)",
+    "english": "touched",
     "type": "adjective",
     "topics": [
       "emotions"
@@ -9600,7 +9612,7 @@
     "hanzi": "网",
     "pinyin": "wǎng",
     "hsk": 2,
-    "english": "internet",
+    "english": "the internet",
     "type": "noun",
     "topics": [
       "tech"
@@ -9731,7 +9743,7 @@
     "hanzi": "收到",
     "pinyin": "shōudào",
     "hsk": 2,
-    "english": "to receive",
+    "english": "to receive (a delivery)",
     "type": "verb",
     "topics": [],
     "transitivity": "vt",
@@ -10077,7 +10089,7 @@
     "hanzi": "不错",
     "pinyin": "bùcuò",
     "hsk": 2,
-    "english": "not bad",
+    "english": "pretty good",
     "type": "adjective",
     "topics": [
       "evaluation"
@@ -10158,7 +10170,7 @@
     "hanzi": "大海",
     "pinyin": "dàhǎi",
     "hsk": 2,
-    "english": "ocean",
+    "english": "the sea",
     "type": "noun",
     "topics": [
       "nature"
@@ -10356,7 +10368,7 @@
     "hanzi": "行为",
     "pinyin": "xíngwéi",
     "hsk": 2,
-    "english": "conduct",
+    "english": "behavior",
     "type": "noun",
     "topics": [],
     "spanish": "conducta"
@@ -10366,7 +10378,7 @@
     "hanzi": "真正",
     "pinyin": "zhēnzhèng",
     "hsk": 2,
-    "english": "genuine",
+    "english": "real",
     "type": "adjective",
     "topics": [
       "descriptions"
@@ -10420,7 +10432,7 @@
     "hanzi": "像",
     "pinyin": "xiàng",
     "hsk": 2,
-    "english": "to resemble",
+    "english": "to look like",
     "type": "verb",
     "topics": [],
     "transitivity": "vt/vi",
@@ -10476,7 +10488,7 @@
     "hanzi": "想法",
     "pinyin": "xiǎngfǎ",
     "hsk": 2,
-    "english": "thought",
+    "english": "idea",
     "type": "noun",
     "topics": [
       "thinking"
@@ -10626,7 +10638,7 @@
     "hanzi": "部分",
     "pinyin": "bùfen",
     "hsk": 2,
-    "english": "portion",
+    "english": "part",
     "type": "noun",
     "topics": [],
     "spanish": "porción"
@@ -11058,7 +11070,7 @@
     "hanzi": "组成",
     "pinyin": "zǔchéng",
     "hsk": 2,
-    "english": "to make up",
+    "english": "to form",
     "type": "verb",
     "topics": [],
     "transitivity": "vt",
@@ -11126,7 +11138,7 @@
     "hanzi": "旅游",
     "pinyin": "lǚyóu",
     "hsk": 2,
-    "english": "to tour",
+    "english": "to travel",
     "type": "verb",
     "topics": [
       "travel"
@@ -11163,7 +11175,7 @@
     "hanzi": "该",
     "pinyin": "gāi",
     "hsk": 2,
-    "english": "ought to",
+    "english": "should",
     "type": "modal verb",
     "topics": [],
     "spanish": "debería"
@@ -11303,7 +11315,7 @@
     "hanzi": "表示",
     "pinyin": "biǎoshì",
     "hsk": 2,
-    "english": "indication",
+    "english": "expression",
     "type": "noun",
     "topics": [
       "communication"
@@ -11772,7 +11784,7 @@
     "hanzi": "做到",
     "pinyin": "zuòdào",
     "hsk": 2,
-    "english": "to manage to do",
+    "english": "to achieve",
     "type": "verb",
     "topics": [],
     "transitivity": "vt",
@@ -11854,7 +11866,7 @@
     "hanzi": "接到",
     "pinyin": "jiēdào",
     "hsk": 2,
-    "english": "to get (news)",
+    "english": "to receive (a call)",
     "type": "verb",
     "topics": [],
     "transitivity": "vt",
@@ -11969,7 +11981,7 @@
     "hanzi": "其他",
     "pinyin": "qítā",
     "hsk": 2,
-    "english": "the rest",
+    "english": "other",
     "type": "pronoun",
     "topics": [],
     "spanish": "el resto"
@@ -12106,7 +12118,7 @@
     "hanzi": "见到",
     "pinyin": "jiàndào",
     "hsk": 2,
-    "english": "to meet (see)",
+    "english": "to see",
     "type": "verb",
     "topics": [],
     "transitivity": "vt",
@@ -12186,7 +12198,7 @@
     "hanzi": "准确",
     "pinyin": "zhǔnquè",
     "hsk": 2,
-    "english": "precise",
+    "english": "accurate",
     "type": "adjective",
     "topics": [
       "evaluation"
@@ -12582,7 +12594,7 @@
     "hanzi": "碰",
     "pinyin": "pèng",
     "hsk": 2,
-    "english": "to bump",
+    "english": "to touch",
     "type": "verb",
     "topics": [],
     "transitivity": "vt",
@@ -12604,7 +12616,7 @@
     "hanzi": "怕",
     "pinyin": "pà",
     "hsk": 2,
-    "english": "to fear",
+    "english": "to be afraid",
     "type": "adjective",
     "topics": [
       "emotions"
@@ -12654,7 +12666,7 @@
     "hanzi": "少年",
     "pinyin": "shàonián",
     "hsk": 2,
-    "english": "teenager",
+    "english": "youth",
     "type": "noun",
     "topics": [
       "people",
@@ -12841,7 +12853,7 @@
     "hanzi": "作用",
     "pinyin": "zuòyòng",
     "hsk": 2,
-    "english": "role",
+    "english": "effect",
     "type": "noun",
     "topics": [
       "work"
@@ -12912,7 +12924,7 @@
     "hanzi": "商量",
     "pinyin": "shāngliang",
     "hsk": 2,
-    "english": "to talk over",
+    "english": "to discuss",
     "type": "verb",
     "topics": [
       "communication"
@@ -12971,7 +12983,7 @@
     "hanzi": "快乐",
     "pinyin": "kuàilè",
     "hsk": 2,
-    "english": "joyful",
+    "english": "happy",
     "type": "adjective",
     "topics": [
       "emotions",
@@ -13141,7 +13153,7 @@
     "hanzi": "数字",
     "pinyin": "shùzì",
     "hsk": 2,
-    "english": "digit",
+    "english": "number",
     "type": "noun",
     "topics": [
       "numbers"
@@ -13188,7 +13200,7 @@
     "hanzi": "早晨",
     "pinyin": "zǎochen",
     "hsk": 2,
-    "english": "dawn",
+    "english": "morning",
     "type": "noun",
     "topics": [
       "calendar"
@@ -13818,7 +13830,7 @@
     "hanzi": "道理",
     "pinyin": "dàolǐ",
     "hsk": 2,
-    "english": "principle",
+    "english": "reason",
     "type": "noun",
     "topics": [
       "thinking"
@@ -13840,7 +13852,7 @@
     "hanzi": "听讲",
     "pinyin": "tīngjiǎng",
     "hsk": 2,
-    "english": "to attend a lecture",
+    "english": "to listen in class",
     "type": "verb",
     "topics": [],
     "transitivity": "vi",
@@ -13901,7 +13913,7 @@
     "hanzi": "变",
     "pinyin": "biàn",
     "hsk": 2,
-    "english": "to become",
+    "english": "to change",
     "type": "verb",
     "topics": [
       "change"
@@ -14112,7 +14124,7 @@
     "hanzi": "家庭",
     "pinyin": "jiātíng",
     "hsk": 2,
-    "english": "household",
+    "english": "family",
     "type": "noun",
     "topics": [
       "family"
@@ -14233,7 +14245,7 @@
     "hanzi": "检查",
     "pinyin": "jiǎnchá",
     "hsk": 2,
-    "english": "to inspect",
+    "english": "to check",
     "type": "verb",
     "topics": [
       "health"
@@ -14300,7 +14312,7 @@
     "hanzi": "一直",
     "pinyin": "yīzhí",
     "hsk": 2,
-    "english": "continuously",
+    "english": "always",
     "type": "adverb",
     "topics": [
       "time"
@@ -14390,7 +14402,7 @@
     "hanzi": "一般",
     "pinyin": "yībān",
     "hsk": 2,
-    "english": "generally",
+    "english": "ordinary",
     "type": "adjective",
     "topics": [
       "evaluation"
@@ -14590,7 +14602,7 @@
     "hanzi": "看法",
     "pinyin": "kànfǎ",
     "hsk": 2,
-    "english": "viewpoint",
+    "english": "opinion",
     "type": "noun",
     "topics": [
       "thinking"
@@ -14679,7 +14691,7 @@
     "hanzi": "弄",
     "pinyin": "nòng",
     "hsk": 2,
-    "english": "to fiddle with",
+    "english": "to do",
     "type": "verb",
     "topics": [],
     "transitivity": "vt",
@@ -14738,7 +14750,7 @@
     "hanzi": "安全",
     "pinyin": "ānquán",
     "hsk": 2,
-    "english": "secure",
+    "english": "safe",
     "type": "adjective",
     "topics": [
       "society",
@@ -14787,7 +14799,7 @@
     "hanzi": "可是",
     "pinyin": "kěshì",
     "hsk": 2,
-    "english": "however",
+    "english": "but",
     "type": "conjunction",
     "topics": [],
     "spanish": "sin embargo"
@@ -14809,7 +14821,7 @@
     "hanzi": "可以",
     "pinyin": "kěyǐ",
     "hsk": 2,
-    "english": "may",
+    "english": "can",
     "type": "modal verb",
     "topics": [
       "ability"
@@ -14866,7 +14878,7 @@
     "hanzi": "得",
     "pinyin": "dé",
     "hsk": 2,
-    "english": "to gain",
+    "english": "to get",
     "type": "verb",
     "topics": [],
     "transitivity": "vt",
@@ -15139,7 +15151,7 @@
     "hanzi": "帮助",
     "pinyin": "bāngzhù",
     "hsk": 2,
-    "english": "to assist",
+    "english": "to help",
     "type": "verb",
     "topics": [
       "social"
@@ -15164,7 +15176,7 @@
     "hanzi": "实在",
     "pinyin": "shízài",
     "hsk": 2,
-    "english": "truly",
+    "english": "really",
     "type": "adjective",
     "topics": [
       "descriptions"
@@ -15176,7 +15188,7 @@
     "hanzi": "占",
     "pinyin": "zhàn",
     "hsk": 2,
-    "english": "to occupy",
+    "english": "to take up",
     "type": "verb",
     "topics": [],
     "transitivity": "vt",
@@ -15289,7 +15301,7 @@
     "hanzi": "实现",
     "pinyin": "shíxiàn",
     "hsk": 2,
-    "english": "to realize",
+    "english": "to fulfill",
     "type": "verb",
     "topics": [],
     "transitivity": "vt",
@@ -15843,7 +15855,7 @@
     "hanzi": "层",
     "pinyin": "céng",
     "hsk": 2,
-    "english": "layer",
+    "english": "floor (story)",
     "type": "noun",
     "examples": [
       {
@@ -16052,7 +16064,7 @@
     "hanzi": "这么",
     "pinyin": "zhème",
     "hsk": 2,
-    "english": "this (much)",
+    "english": "so",
     "type": "pronoun",
     "topics": [],
     "spanish": "esto [mucho]"
@@ -16219,7 +16231,7 @@
     "hanzi": "气",
     "pinyin": "qì",
     "hsk": 2,
-    "english": "furious",
+    "english": "angry",
     "type": "adjective",
     "topics": [
       "emotions"
@@ -16275,7 +16287,7 @@
     "hanzi": "刚才",
     "pinyin": "gāngcái",
     "hsk": 2,
-    "english": "a moment ago",
+    "english": "just now",
     "type": "adverb",
     "topics": [
       "time"
@@ -16630,7 +16642,7 @@
     "hanzi": "交",
     "pinyin": "jiāo",
     "hsk": 2,
-    "english": "to submit",
+    "english": "to hand in",
     "type": "verb",
     "topics": [],
     "transitivity": "vt",
@@ -16641,7 +16653,7 @@
     "hanzi": "成",
     "pinyin": "chéng",
     "hsk": 2,
-    "english": "to complete",
+    "english": "to finish",
     "type": "verb",
     "topics": [],
     "transitivity": "vi",
@@ -16778,7 +16790,7 @@
     "hanzi": "心里",
     "pinyin": "xīnlǐ",
     "hsk": 2,
-    "english": "in one's mind",
+    "english": "in one's heart",
     "type": "adverb",
     "topics": [
       "emotions"
@@ -16881,7 +16893,7 @@
     "hanzi": "全部",
     "pinyin": "quánbù",
     "hsk": 2,
-    "english": "entirely",
+    "english": "all",
     "type": "noun",
     "topics": [
       "quantity"
@@ -16939,7 +16951,7 @@
     "hanzi": "懂",
     "pinyin": "dǒng",
     "hsk": 2,
-    "english": "to comprehend",
+    "english": "to understand",
     "type": "verb",
     "topics": [
       "thinking"
@@ -16964,7 +16976,7 @@
     "hanzi": "那会儿",
     "pinyin": "nàhuìr",
     "hsk": 2,
-    "english": "back then (spoken)",
+    "english": "at that time",
     "type": "noun",
     "topics": [
       "time"
@@ -29930,7 +29942,7 @@
     "hanzi": "而",
     "pinyin": "ér",
     "hsk": 3,
-    "english": "but",
+    "english": "but (formal)",
     "type": "conjunction",
     "topics": [
       "conjunctions",
@@ -29984,7 +29996,7 @@
     "hanzi": "即使",
     "pinyin": "jíshǐ",
     "hsk": 4,
-    "english": "even though",
+    "english": "even if",
     "type": "conjunction",
     "topics": [
       "conjunctions",
@@ -29997,7 +30009,7 @@
     "hanzi": "无论",
     "pinyin": "wúlùn",
     "hsk": 4,
-    "english": "regardless",
+    "english": "no matter what",
     "type": "conjunction",
     "topics": [
       "conjunctions",
@@ -30010,7 +30022,7 @@
     "hanzi": "不然",
     "pinyin": "bùrán",
     "hsk": 3,
-    "english": "if not",
+    "english": "otherwise",
     "type": "conjunction",
     "topics": [
       "conjunctions",
@@ -30023,13 +30035,25 @@
     "hanzi": "尽管",
     "pinyin": "jǐnguǎn",
     "hsk": 4,
-    "english": "although",
+    "english": "even though",
     "type": "conjunction",
     "topics": [
       "conjunctions",
       "discourse-markers"
     ],
     "spanish": "aunque"
+  },
+  {
+    "id": "尽管_freely",
+    "hanzi": "尽管",
+    "pinyin": "jǐnguǎn",
+    "hsk": 4,
+    "english": "go ahead and",
+    "type": "adverb",
+    "topics": [
+      "adverbs",
+      "discourse-markers"
+    ]
   },
   {
     "id": "要么",
@@ -30049,7 +30073,7 @@
     "hanzi": "而是",
     "pinyin": "érshì",
     "hsk": 3,
-    "english": "instead",
+    "english": "but rather",
     "type": "conjunction",
     "topics": [
       "conjunctions",
@@ -30062,7 +30086,7 @@
     "hanzi": "于是",
     "pinyin": "yúshì",
     "hsk": 3,
-    "english": "then",
+    "english": "and so",
     "type": "conjunction",
     "topics": [
       "conjunctions",
@@ -30075,7 +30099,7 @@
     "hanzi": "与",
     "pinyin": "yǔ",
     "hsk": 3,
-    "english": "with",
+    "english": "and (formal)",
     "type": "preposition",
     "topics": [
       "prepositions"
@@ -30114,7 +30138,7 @@
     "hanzi": "于",
     "pinyin": "yú",
     "hsk": 4,
-    "english": "from",
+    "english": "at (literary)",
     "type": "preposition",
     "topics": [
       "prepositions"
@@ -30127,7 +30151,7 @@
     "hanzi": "作为",
     "pinyin": "zuòwéi",
     "hsk": 3,
-    "english": "as",
+    "english": "as (in the role of)",
     "type": "preposition",
     "topics": [
       "prepositions"
@@ -30139,7 +30163,7 @@
     "hanzi": "同",
     "pinyin": "tóng",
     "hsk": 3,
-    "english": "together with",
+    "english": "with (formal)",
     "type": "preposition",
     "topics": [
       "prepositions"
@@ -30152,7 +30176,7 @@
     "hanzi": "对于",
     "pinyin": "duìyú",
     "hsk": 3,
-    "english": "regarding",
+    "english": "with respect to",
     "type": "preposition",
     "topics": [
       "prepositions",
@@ -30165,7 +30189,7 @@
     "hanzi": "替",
     "pinyin": "tì",
     "hsk": 3,
-    "english": "instead of",
+    "english": "on behalf of",
     "type": "preposition",
     "topics": [
       "prepositions"
@@ -30177,7 +30201,7 @@
     "hanzi": "自",
     "pinyin": "zì",
     "hsk": 4,
-    "english": "since",
+    "english": "from (literary)",
     "type": "preposition",
     "topics": [
       "prepositions"
@@ -30216,7 +30240,7 @@
     "hanzi": "居然",
     "pinyin": "jūrán",
     "hsk": 4,
-    "english": "surprisingly",
+    "english": "unexpectedly",
     "type": "adverb",
     "topics": [
       "adverbs",
@@ -30229,7 +30253,7 @@
     "hanzi": "究竟",
     "pinyin": "jiūjìng",
     "hsk": 4,
-    "english": "exactly",
+    "english": "after all",
     "type": "adverb",
     "topics": [
       "adverbs",
@@ -30254,7 +30278,7 @@
     "hanzi": "将",
     "pinyin": "jiāng",
     "hsk": 3,
-    "english": "will",
+    "english": "will (formal)",
     "type": "adverb",
     "topics": [
       "adverbs",
@@ -30274,6 +30298,18 @@
       "adverbs"
     ],
     "spanish": "definitivamente"
+  },
+  {
+    "id": "肯定_affirm",
+    "hanzi": "肯定",
+    "pinyin": "kěndìng",
+    "hsk": 3,
+    "english": "to affirm",
+    "type": "verb",
+    "topics": [
+      "thinking"
+    ],
+    "transitivity": "vt"
   },
   {
     "id": "或许",
@@ -30358,7 +30394,7 @@
     "hanzi": "从没",
     "pinyin": "cóngméi",
     "hsk": 3,
-    "english": "never",
+    "english": "never (in the past)",
     "type": "adverb",
     "topics": [
       "adverbs",
@@ -30371,7 +30407,7 @@
     "hanzi": "似乎",
     "pinyin": "sìhū",
     "hsk": 4,
-    "english": "apparently",
+    "english": "it seems",
     "type": "adverb",
     "topics": [
       "adverbs",
@@ -30397,7 +30433,7 @@
     "hanzi": "再次",
     "pinyin": "zàicì",
     "hsk": 3,
-    "english": "again",
+    "english": "once more",
     "type": "adverb",
     "topics": [
       "adverbs",
@@ -30423,7 +30459,7 @@
     "hanzi": "真是",
     "pinyin": "zhēnshi",
     "hsk": 2,
-    "english": "really",
+    "english": "it really is",
     "type": "adverb",
     "topics": [
       "adverbs",

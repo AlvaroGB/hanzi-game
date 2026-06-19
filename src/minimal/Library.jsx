@@ -3,7 +3,14 @@ import vocabAll from '../hsk-vocabulary.json';
 import sentences from '../example-sentences.json';
 import { SKILLS } from './data.js';
 import { isStruggling } from '../utils/srs.js';
+import { isHskLevelLocked } from './plan.js';
+import { bloomsForWord, deleteBloom, splitAdded } from '../utils/blooms.js';
+import { ANTONYM_MAP, SYNONYM_MAP, FAMILY_MAP, VOCAB_BY_ID } from '../constants/vocabData.js';
+import { NOUN_MW, MW_DEFS } from '../constants/measureWords.js';
+import WORD_BREAKDOWN from '../constants/wordBreakdown.js';
+import { getConfusablesForWord } from '../constants/confusables.js';
 import { speak } from './audio.js';
+import HelpTip from './HelpTip.jsx';
 
 // App scope is HSK 1–3 only — drop anything outside that range so it
 // doesn't leak into search results / counts.
@@ -16,10 +23,11 @@ const HSK_FILTERS = [
   { key: 3, label: 'HSK 3' },
 ];
 
+// The Library only ever lists words the learner has actually studied, so the
+// status row is just "all studied" vs. "the weak ones".
 const STATUS_FILTERS = [
-  { key: 'all',     label: 'Any' },
-  { key: 'studied', label: 'Studied' },
-  { key: 'weak',    label: 'Weak' },
+  { key: 'all',  label: 'Any' },
+  { key: 'weak', label: 'Weak' },
 ];
 
 function isStudied(card) {
@@ -46,7 +54,7 @@ function masteryFor(card) {
   return n ? sum / n : 0;
 }
 
-export default function Library({ snapshot, isDesktop, preselect, onConsumePreselect, onStudyWord }) {
+export default function Library({ snapshot, isDesktop, preselect, onConsumePreselect, onStudyWord, onBloomWord }) {
   const [q, setQ] = useState('');
   const [hsk, setHsk] = useState('all');
   const [status, setStatus] = useState('all');
@@ -66,11 +74,20 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
   }, [preselect, onConsumePreselect]);
 
   const srsMap = snapshot.srsMap || {};
+  const studiedTotal = useMemo(
+    () => vocab.reduce((n, w) => n + (isStudied(srsMap[w.id]) ? 1 : 0), 0),
+    [srsMap],
+  );
   const LIST_CAP = 400;
   const allMatches = useMemo(() => {
     return vocab.filter(w => {
+      // The Library is a record of what you've learned — only studied words ever
+      // appear, never the unstudied remainder of the dictionary.
+      if (!isStudied(srsMap[w.id])) return false;
+      // Paywall: free users can't browse HSK levels reserved for Pro. No-op when
+      // the paywall is dormant (the default) — every level stays browsable.
+      if (isHskLevelLocked(w.hsk)) return false;
       if (hsk !== 'all' && w.hsk !== hsk) return false;
-      if (status === 'studied' && !isStudied(srsMap[w.id])) return false;
       if (status === 'weak' && !isStruggling(srsMap[w.id])) return false;
       return matches(w, q);
     });
@@ -112,9 +129,16 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
   return (
     <div className="mn-enter">
       <div style={{ padding: isDesktop ? '4px 0 4px' : '12px 20px 4px' }}>
-        <div className="mn-display">Library</div>
+        <div className="mn-display" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+          Library
+          <HelpTip title="Library" size={17}>
+            Every word you've studied, searchable any time. Each word opens a deep card — pronunciation, example sentences, a character-by-character breakdown, and easily-confused look-alikes — so you can understand a word, not just memorise it. Tap any word to study again or grow it into a sentence.
+          </HelpTip>
+        </div>
         <div className="mn-caption" style={{ marginTop: 4 }}>
-          {vocab.length.toLocaleString()} words across HSK 1–3
+          {studiedTotal === 0
+            ? 'Words you study will collect here'
+            : `${studiedTotal.toLocaleString()} ${studiedTotal === 1 ? 'word' : 'words'} studied across HSK 1–3`}
         </div>
       </div>
 
@@ -182,12 +206,12 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
             <div className="mn-section-head">
               {allMatches.length.toLocaleString()} {allMatches.length === 1 ? 'word' : 'words'}
               {truncated && (
-                <span className="mn-caption" style={{ marginLeft: 8, fontSize: 11, color: 'var(--mn-text-3)' }}>
+                <span className="mn-caption" style={{ marginLeft: 8, fontSize: 12, color: 'var(--mn-text-3)' }}>
                   · showing first {LIST_CAP}, search to narrow
                 </span>
               )}
               {isDesktop && filtered.length > 0 && !truncated && (
-                <span className="mn-caption" style={{ marginLeft: 8, fontSize: 11, color: 'var(--mn-text-3)' }}>
+                <span className="mn-caption" style={{ marginLeft: 8, fontSize: 12, color: 'var(--mn-text-3)' }}>
                   · ↑↓ to navigate
                 </span>
               )}
@@ -211,8 +235,8 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
                     <div className="mn-hanzi" style={{ fontSize: 28, minWidth: 56, lineHeight: 1 }}>{w.hanzi}</div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-                        <span className="mn-mono" style={{ fontSize: 13, color: 'var(--mn-text-2)' }}>{w.pinyin}</span>
-                        <span className="mn-caption" style={{ fontSize: 11 }}>HSK {w.hsk}</span>
+                        <span className="mn-mono" style={{ fontSize: 14, color: 'var(--mn-text-2)' }}>{w.pinyin}</span>
+                        <span className="mn-caption" style={{ fontSize: 12 }}>HSK {w.hsk}</span>
                       </div>
                       <div style={{ fontSize: 14, color: 'var(--mn-text)', marginTop: 2,
                                     overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -226,12 +250,10 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
               {filtered.length === 0 && (
                 <div style={{ padding: 24, textAlign: 'center', color: 'var(--mn-text-2)' }}>
                   {q
-                    ? `No matches for “${q}”`
-                    : status === 'studied'
-                      ? 'No studied words yet — words you practice will appear here'
-                      : status === 'weak'
-                        ? 'Nothing needs review — nice work'
-                        : 'No matches'}
+                    ? `No studied words match “${q}”`
+                    : status === 'weak'
+                      ? 'Nothing needs review — nice work'
+                      : 'No studied words yet — words you practice will appear here'}
                 </div>
               )}
             </div>
@@ -242,7 +264,7 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
         {isDesktop && detailWord && (
           <div className="mn-lib-detail">
             <div className="mn-card-lg" style={{ padding: '20px 24px 24px' }}>
-              <WordDetail word={detailWord} srsMap={snapshot.srsMap} onStudyWord={onStudyWord} />
+              <WordDetail word={detailWord} srsMap={snapshot.srsMap} onStudyWord={onStudyWord} onBloomWord={onBloomWord} onSelectWord={setSelected} />
             </div>
           </div>
         )}
@@ -255,6 +277,8 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
           srsMap={snapshot.srsMap}
           onClose={() => setSelected(null)}
           onStudyWord={onStudyWord}
+          onBloomWord={onBloomWord}
+          onSelectWord={setSelected}
         />
       )}
     </div>
@@ -295,8 +319,30 @@ function MasteryBar({ value, color }) {
   );
 }
 
+// Two visually-identical chip styles live in the word card but do different
+// things on tap: some PLAY the item aloud, others OPEN that word's own card.
+// A trailing affordance disambiguates them — a speaker means "tap to hear", a
+// chevron means "tap to open" (same chevron as the "Grow a sentence" row).
+function SpeakAffordance() {
+  return (
+    <svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true"
+         style={{ marginLeft: 2, color: 'var(--mn-text-3)', flexShrink: 0 }}>
+      <path d="M3 5.5h2.5l3-2.5v10l-3-2.5H3v-5z" fill="currentColor" />
+      <path d="M11 6.5c.8.8.8 2.2 0 3M12.5 5c1.5 1.5 1.5 4.5 0 6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" fill="none" />
+    </svg>
+  );
+}
+function OpenAffordance() {
+  return (
+    <svg width="7" height="12" viewBox="0 0 8 14" fill="none" aria-hidden="true"
+         style={{ marginLeft: 2, color: 'var(--mn-text-3)', flexShrink: 0 }}>
+      <path d="M1 1l6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 // Shared content — used in both bottom sheet (mobile) and right pane (desktop).
-function WordDetail({ word, srsMap, onStudyWord }) {
+function WordDetail({ word, srsMap, onStudyWord, onBloomWord, onSelectWord }) {
   const samples = sentences[word.id] || sentences[word.hanzi] || [];
   const card = srsMap?.[word.id];
   const studied = !!card;
@@ -337,14 +383,40 @@ function WordDetail({ word, srsMap, onStudyWord }) {
       </div>
 
       {onStudyWord && (
-        <button className="mn-cta" style={{ marginBottom: 18 }} onClick={() => onStudyWord(word)}>
+        <button className="mn-cta" style={{ marginBottom: onBloomWord ? 10 : 18 }} onClick={() => onStudyWord(word)}>
           Study this word
+        </button>
+      )}
+      {onBloomWord && (
+        <button
+          className="mn-row mn-row-tap"
+          style={{ width: '100%', marginBottom: 18, borderRadius: 14 }}
+          onClick={() => onBloomWord(word)}
+        >
+          <div className="mn-hanzi" style={{
+            width: 30, height: 30, borderRadius: 8,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            background: 'color-mix(in oklab, var(--mn-skill-production) 18%, transparent)',
+            color: 'var(--mn-skill-production)', fontSize: 16, fontWeight: 500,
+          }}>长</div>
+          <div style={{ flex: 1, textAlign: 'left' }}>
+            <div style={{ fontSize: 15, fontWeight: 500 }}>Grow a sentence</div>
+            <div className="mn-caption" style={{ marginTop: 1 }}>Bloom this word into a sentence</div>
+          </div>
+          <svg width="8" height="14" viewBox="0 0 8 14" fill="none" style={{ color: 'var(--mn-text-3)' }}>
+            <path d="M1 1l6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
         </button>
       )}
 
       {studied && (
         <>
-          <div className="mn-section-head" style={{ padding: '0 4px' }}>Your progress</div>
+          <div className="mn-section-head" style={{ padding: '0 4px', display: 'flex', alignItems: 'center', gap: 5 }}>
+            Your progress
+            <HelpTip title="Your progress">
+              Your strength in this exact word, broken out by skill, with each bar's countdown showing when spaced repetition will surface it next. Reviewing right before that date — not sooner — is what makes the memory stick with the least effort.
+            </HelpTip>
+          </div>
           <div className="mn-list" style={{ marginBottom: 18 }}>
             {SKILLS.map(s => {
               const sk = card[s.key];
@@ -365,10 +437,12 @@ function WordDetail({ word, srsMap, onStudyWord }) {
         </>
       )}
 
+      {/* Examples sit directly under the skills/progress; all other reference
+          detail (breakdown, measure words, related words, blooms) follows. */}
       {samples.length > 0 && (
         <>
           <div className="mn-section-head" style={{ padding: '0 4px' }}>Examples</div>
-          <div className="mn-list">
+          <div className="mn-list" style={{ marginBottom: 18 }}>
             {samples.slice(0, 5).map((s, i) => (
               <div key={i} className="mn-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
                 <div className="mn-hanzi" style={{ fontSize: 17 }}>{s.zh}</div>
@@ -379,11 +453,320 @@ function WordDetail({ word, srsMap, onStudyWord }) {
           </div>
         </>
       )}
+
+      <CharBreakdown word={word} />
+
+      <Confusables word={word} />
+
+      <MeasureWords word={word} />
+
+      <RelatedWords word={word} srsMap={srsMap} onSelectWord={onSelectWord} />
+
+      <WordBlooms word={word} />
     </>
   );
 }
 
-function WordSheet({ word, srsMap, onClose, onStudyWord }) {
+// Character breakdown for multi-character words — each component character's
+// meaning, so a compound's sense is recoverable from its parts (电视 = 电
+// "electric" + 视 "view"). Curated in wordBreakdown.js (keyed by hanzi); was
+// unused in the minimal UI. Tap a character to hear it.
+function CharBreakdown({ word }) {
+  const parts = WORD_BREAKDOWN[word.hanzi];
+  if (!parts || parts.length < 2 || (word.hanzi && word.hanzi.length < 2)) return null;
+  const accent = 'var(--mn-skill-writing)';
+  return (
+    <>
+      <div className="mn-section-head" style={{ padding: '0 4px', color: accent, display: 'flex', alignItems: 'center', gap: 5 }}>
+        Character breakdown
+        <HelpTip title="Character breakdown">
+          Most Chinese words are built from smaller characters that each carry meaning — 电话 is literally “electric + speech” = telephone. Seeing the parts turns rote memorisation into logic: learn a handful of building blocks and dozens of new words suddenly make sense. Tap a character to hear it.
+        </HelpTip>
+      </div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, padding: '0 4px 14px' }}>
+        {parts.map((p, i) => (
+          <button
+            key={i}
+            className="mn-row-tap"
+            onClick={() => speak(p.char)}
+            aria-label={`Play ${p.char}`}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 8,
+              padding: '8px 12px', borderRadius: 12, textAlign: 'left',
+              background: 'var(--mn-surface-2)',
+              border: `0.5px solid color-mix(in oklab, ${accent} 32%, transparent)`,
+            }}
+          >
+            <span className="mn-hanzi" style={{ fontSize: 22, lineHeight: 1, fontWeight: 400 }}>{p.char}</span>
+            <span className="mn-caption" style={{ color: 'var(--mn-text-2)' }}>{p.meaning}</span>
+            <SpeakAffordance />
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+// Easily-confused look-alike characters — the visual near-twins of this word's
+// characters (我/找, 己/已), so a learner can pre-empt the mix-up. From the
+// curated confusables map; we keep only look-alikes we can actually teach (those
+// with a known pinyin) so the section stays signal, not obscure glyphs.
+function Confusables({ word }) {
+  const items = useMemo(() => {
+    const groups = getConfusablesForWord(word.hanzi, VOCAB_BY_ID);
+    const seen = new Set([...(word.hanzi || '')]); // don't list the word's own chars
+    const out = [];
+    for (const g of groups) {
+      for (const c of g.confusables) {
+        if (!c.pinyin || seen.has(c.char)) continue;
+        seen.add(c.char);
+        out.push(c);
+      }
+    }
+    return out.slice(0, 8);
+  }, [word.hanzi]);
+
+  if (!items.length) return null;
+  const accent = 'var(--mn-warn)';
+  return (
+    <>
+      <div className="mn-section-head" style={{ padding: '0 4px', color: accent, display: 'flex', alignItems: 'center', gap: 5 }}>
+        Easily confused
+        <HelpTip title="Easily confused">
+          Characters that look almost identical — 我/找, 末/未 — are the classic trap for learners. Seeing the look-alikes side by side now trains your eye to spot the tiny differences, so you don't mix them up when reading later.
+        </HelpTip>
+      </div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, padding: '0 4px 14px' }}>
+        {items.map((c, i) => (
+          <button
+            key={c.char + i}
+            className="mn-row-tap"
+            onClick={() => speak(c.char)}
+            aria-label={`Play ${c.char}`}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 8,
+              padding: '8px 12px', borderRadius: 12, textAlign: 'left',
+              background: 'var(--mn-surface-2)',
+              border: `0.5px solid color-mix(in oklab, ${accent} 32%, transparent)`,
+            }}
+          >
+            <span className="mn-hanzi" style={{ fontSize: 22, lineHeight: 1, fontWeight: 400 }}>{c.char}</span>
+            <span style={{ minWidth: 0 }}>
+              <span className="mn-mono mn-caption" style={{ display: 'block', color: accent }}>{c.pinyin}</span>
+              {c.english && (
+                <span className="mn-caption" style={{ display: 'block', maxWidth: 160,
+                  overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.english}</span>
+              )}
+            </span>
+            <SpeakAffordance />
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+// Measure word(s) a noun takes — the classifier used when counting it (一 *个* 人).
+// A core Chinese concept that the legacy word detail surfaced; restored here from
+// the curated NOUN_MW map. First key is the most common choice. Tap to hear it.
+function MeasureWords({ word }) {
+  const keys = NOUN_MW[word.id] || NOUN_MW[word.hanzi];
+  const mws = (keys || []).map(k => MW_DEFS[k]).filter(Boolean);
+  if (!mws.length) return null;
+  const accent = 'var(--mn-skill-recall)';
+  return (
+    <>
+      <div className="mn-section-head" style={{ padding: '0 4px', color: accent, display: 'flex', alignItems: 'center', gap: 5 }}>
+        {mws.length > 1 ? 'Measure words' : 'Measure word'}
+        <HelpTip title="Measure words">
+          Chinese can't say “three books” directly — it needs a counter word between the number and the noun (三 <span className="mn-hanzi">本</span> 书). Different nouns take different counters; using the right one is what makes you sound fluent rather than textbook. Here's the one this noun takes — tap to hear it.
+        </HelpTip>
+      </div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, padding: '0 4px 14px' }}>
+        {mws.map((mw, i) => (
+          <button
+            key={mw.hz + i}
+            className="mn-row-tap"
+            onClick={() => speak(mw.hz)}
+            aria-label={`Play ${mw.hz}`}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 10,
+              padding: '8px 12px', borderRadius: 12, textAlign: 'left',
+              background: 'var(--mn-surface-2)',
+              border: `0.5px solid color-mix(in oklab, ${accent} 32%, transparent)`,
+            }}
+          >
+            <span className="mn-hanzi" style={{ fontSize: 22, lineHeight: 1, fontWeight: 400 }}>{mw.hz}</span>
+            <span style={{ minWidth: 0 }}>
+              <span className="mn-mono mn-caption" style={{ display: 'block', color: accent }}>{mw.py}</span>
+              <span className="mn-caption" style={{ display: 'block', maxWidth: 220,
+                overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {mw.en}{i === 0 && mws.length > 1 ? ' · usual' : ''}
+              </span>
+            </span>
+            <SpeakAffordance />
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+// Related words — opposites (antonyms), variant forms (synonyms) and lexical
+// families. The data lives in vocabData's hand-curated maps; this surfaces it as
+// the Library's reference content. Every chip is tappable and swaps the detail
+// to that word (desktop pane re-selects, mobile sheet re-renders in place).
+function RelatedChip({ word, accent, onSelectWord }) {
+  return (
+    <button
+      className="mn-row-tap"
+      onClick={() => onSelectWord?.(word)}
+      style={{
+        display: 'flex', alignItems: 'center', gap: 8,
+        padding: '8px 12px', borderRadius: 12, textAlign: 'left',
+        background: 'var(--mn-surface-2)',
+        border: `0.5px solid color-mix(in oklab, ${accent} 32%, transparent)`,
+      }}
+    >
+      <span className="mn-hanzi" style={{ fontSize: 22, lineHeight: 1, fontWeight: 400 }}>{word.hanzi}</span>
+      <span style={{ minWidth: 0 }}>
+        <span className="mn-mono mn-caption" style={{ display: 'block', color: accent }}>{word.pinyin}</span>
+        <span className="mn-caption" style={{ display: 'block', maxWidth: 132,
+          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{word.english}</span>
+      </span>
+      <OpenAffordance />
+    </button>
+  );
+}
+
+function RelatedGroup({ label, accent, words, onSelectWord, help }) {
+  if (!words.length) return null;
+  return (
+    <>
+      <div className="mn-section-head" style={{ padding: '0 4px', color: accent, display: 'flex', alignItems: 'center', gap: 5 }}>
+        {label}
+        {help && <HelpTip title={label}>{help}</HelpTip>}
+      </div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, padding: '0 4px 14px' }}>
+        {words.map(w => (
+          <RelatedChip key={w.id} word={w} accent={accent} onSelectWord={onSelectWord} />
+        ))}
+      </div>
+    </>
+  );
+}
+
+function RelatedWords({ word, srsMap, onSelectWord }) {
+  const related = useMemo(() => {
+    const resolve = ids => (ids || []).map(id => VOCAB_BY_ID[id]).filter(Boolean);
+    const antonyms = resolve(ANTONYM_MAP.get(word.id));
+    const synonyms = resolve(SYNONYM_MAP.get(word.id));
+    // Flatten family members (dedup, exclude self and anything already shown as
+    // a synonym/antonym so a word never appears twice).
+    const shown = new Set([word.id, ...antonyms.map(w => w.id), ...synonyms.map(w => w.id)]);
+    const family = [];
+    for (const fam of (FAMILY_MAP.get(word.id) || [])) {
+      for (const id of fam.members) {
+        if (shown.has(id)) continue;
+        const v = VOCAB_BY_ID[id];
+        if (v) { family.push(v); shown.add(id); }
+      }
+    }
+    return { antonyms, synonyms, family };
+  }, [word.id]);
+
+  if (!related.antonyms.length && !related.synonyms.length && !related.family.length) return null;
+
+  return (
+    <>
+      <RelatedGroup label="Opposite" accent="var(--mn-danger)" words={related.antonyms} onSelectWord={onSelectWord} />
+      <RelatedGroup label="Also written as" accent="var(--mn-tint)" words={related.synonyms} onSelectWord={onSelectWord} />
+      <RelatedGroup label="Word family" accent="var(--mn-skill-reading)" words={related.family} onSelectWord={onSelectWord}
+        help="Words that share a character with this one — like 学 in 学生 (student), 学校 (school) and 学习 (to study). Learning them together turns one character you know into a cluster of words you can guess, which is how Chinese vocabulary compounds fast." />
+    </>
+  );
+}
+
+// Saved Sentence Bloom sessions for this word — the personalised sentences the
+// learner grew. Collapsed to the final (deepest) sentence; tap to expand the
+// whole progression and re-hear any level, or remove a bloom.
+function WordBlooms({ word }) {
+  const [list, setList] = useState(() => bloomsForWord(word.id));
+  const [openTs, setOpenTs] = useState(null);
+
+  useEffect(() => { setList(bloomsForWord(word.id)); setOpenTs(null); }, [word.id]);
+
+  if (!list.length) return null;
+
+  const remove = (ts) => {
+    deleteBloom(word.id, ts);
+    setList(bloomsForWord(word.id));
+    if (openTs === ts) setOpenTs(null);
+  };
+
+  return (
+    <>
+      <div className="mn-section-head" style={{ padding: '0 4px' }}>Your sentence blooms</div>
+      <div className="mn-list" style={{ marginBottom: 18 }}>
+        {list.map(b => {
+          const last = b.steps[b.steps.length - 1];
+          const open = openTs === b.ts;
+          return (
+            <div key={b.ts} className="mn-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+                <button
+                  onClick={() => setOpenTs(open ? null : b.ts)}
+                  style={{ flex: 1, textAlign: 'left', background: 'transparent', minWidth: 0 }}
+                >
+                  <div className="mn-hanzi" style={{ fontSize: 16, lineHeight: 1.5 }}>{last.hanzi}</div>
+                  <div className="mn-caption" style={{ marginTop: 3, display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <span>{b.steps.length} levels</span>
+                    <span style={{ opacity: 0.5 }}>{open ? '▾' : '▸'}</span>
+                  </div>
+                </button>
+                <button
+                  onClick={() => speak(last.hanzi)}
+                  className="mn-pill"
+                  aria-label="Play sentence"
+                  style={{ height: 30, minWidth: 30 }}
+                >🔊</button>
+              </div>
+
+              {open && (
+                <div style={{
+                  display: 'flex', flexDirection: 'column', gap: 10,
+                  paddingTop: 8, borderTop: '0.5px solid var(--mn-divider)',
+                }}>
+                  {b.steps.map((s, i) => {
+                    const sp = splitAdded(s.hanzi, s.added);
+                    return (
+                      <button key={i} onClick={() => speak(s.hanzi)}
+                              style={{ textAlign: 'left', background: 'transparent' }}>
+                        <div className="mn-hanzi" style={{ fontSize: 15, lineHeight: 1.5 }}>
+                          {sp.before}
+                          <span style={{ color: 'var(--mn-skill-production)' }}>{sp.mid}</span>
+                          {sp.after}
+                        </div>
+                        {s.pinyin && <div className="mn-mono mn-caption" style={{ marginTop: 1 }}>{s.pinyin}</div>}
+                        {s.english && <div className="mn-caption" style={{ color: 'var(--mn-text-3)' }}>{s.english}</div>}
+                      </button>
+                    );
+                  })}
+                  <button
+                    onClick={() => remove(b.ts)}
+                    style={{ alignSelf: 'flex-start', color: 'var(--mn-danger)', background: 'transparent', fontSize: 12, marginTop: 2 }}
+                  >Remove</button>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+function WordSheet({ word, srsMap, onClose, onStudyWord, onBloomWord, onSelectWord }) {
   return (
     <div
       onClick={onClose}
@@ -415,6 +798,8 @@ function WordSheet({ word, srsMap, onClose, onStudyWord }) {
           word={word}
           srsMap={srsMap}
           onStudyWord={onStudyWord ? (w) => { onClose?.(); onStudyWord(w); } : undefined}
+          onBloomWord={onBloomWord ? (w) => { onClose?.(); onBloomWord(w); } : undefined}
+          onSelectWord={onSelectWord}
         />
       </div>
     </div>

@@ -6,7 +6,8 @@ import FAMILY_DEFS from './familyDefs.js';
 // ============================================================
 // VOCABULARY DATA (HSK 1-3, loaded from generated JSON)
 // ============================================================
-const ALL_VOCAB = HSK_VOCABULARY;
+// The app targets HSK 1-3; any higher-level entries in the JSON are test data
+const ALL_VOCAB = HSK_VOCABULARY.filter(v => v.hsk <= 3);
 
 // Lookup map: hanzi → array of IDs (for save migration of split entries)
 const HANZI_TO_IDS = {};

@@ -134,6 +134,24 @@ export const loadFromCloud = async (uid) => {
 export const deleteCloudSave = (uid) =>
   dbInstance ? deleteDoc(doc(dbInstance, 'saves', uid)) : Promise.resolve();
 
+// Current user's Firebase ID token, or null when signed out / unconfigured.
+// Attached as `Authorization: Bearer` on calls to the paid API endpoints so the
+// server can verify the caller. Best effort — never throws.
+export const getIdToken = async () => {
+  const user = authInstance?.currentUser;
+  if (!user) return null;
+  return user.getIdToken().catch(() => null);
+};
+
+// Build fetch headers for a paid-API call, including the auth token when signed
+// in. Always returns at least Content-Type.
+export const authHeaders = async () => {
+  const headers = { 'Content-Type': 'application/json' };
+  const token = await getIdToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return headers;
+};
+
 export const submitFeedback = ({ uid, text, appVersion, ...rest }) =>
   dbInstance
     ? addDoc(collection(dbInstance, 'feedback'), {

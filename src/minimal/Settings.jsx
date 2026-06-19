@@ -1,10 +1,13 @@
 import { useState } from 'react';
-import { loadGame, saveGame, clearSave, defaultStats } from '../utils/saveLoad.js';
+import { loadGame, saveGame, defaultStats } from '../utils/saveLoad.js';
 import { DAILY_WORD_GOAL_DEFAULT } from '../utils/streak.js';
+import { clearAllProgress } from '../utils/progressReset.js';
 import { useViewport } from './useViewport.js';
 import { SESSION_LENGTHS, getSessionLength, setSessionLength } from './data.js';
 import { firebaseConfigured } from '../firebase';
+import { paywallEnabled, isPro } from './plan.js';
 import vocabAll from '../hsk-vocabulary.json';
+import HelpTip from './HelpTip.jsx';
 
 // Real per-level word counts within the app's HSK 1–3 scope, derived from the
 // vocab data so the subtitles never drift from what Library / Progress show.
@@ -38,7 +41,7 @@ function writeGoal(n) {
   try { localStorage.setItem(GOAL_KEY, String(n)); } catch {}
 }
 
-export default function Settings({ onClose, onChanged, theme = 'auto', onThemeChange, user, authError, onSignIn, onSignOut, signingIn = false, authResolved = true }) {
+export default function Settings({ onClose, onChanged, theme = 'auto', onThemeChange, user, authError, onSignIn, onSignOut, signingIn = false, authResolved = true, onUpgrade }) {
   const save = loadGame() || { srsMap: {}, stats: defaultStats(), hskLevels: [1] };
   const [hsk, setHsk] = useState(new Set(save.hskLevels || [1]));
   const [goal, setGoal] = useState(readGoal());
@@ -79,14 +82,7 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
       return;
     }
     try {
-      clearSave();
-      // Also reset auxiliary keys so the user gets a clean slate
-      localStorage.removeItem('hanzi_daily_streak');
-      Object.keys(localStorage).forEach(k => {
-        if (k.startsWith('hanzi_daily_words') || k === 'hanzi_study_activity' || k === 'hanzi_daily_word_count') {
-          localStorage.removeItem(k);
-        }
-      });
+      clearAllProgress();          // SRS, streak/daily, drills, tales, blooms, grammar, Tea House
     } catch {}
     window.location.reload();
   };
@@ -139,7 +135,12 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
         {/* Account */}
         {firebaseConfigured && (
         <>
-        <div className="mn-section-head" style={{ padding: '0 4px' }}>Account</div>
+        <div className="mn-section-head" style={{ padding: '0 4px', display: 'flex', alignItems: 'center', gap: 5 }}>
+          Account
+          <HelpTip title="Why sign in?">
+            Signing in syncs your vocabulary, streak and progress to the cloud, so you can pick up on your phone where you left off on your laptop — and never lose your history if you clear this browser. It's optional: everything works signed out, stored on this device.
+          </HelpTip>
+        </div>
         <div className="mn-card" style={{ padding: 16, marginBottom: 24 }}>
           {!authResolved ? (
             <div className="mn-caption" style={{ textAlign: 'center', padding: '6px 0' }}>
@@ -207,7 +208,48 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
         </>
         )}
 
-        <div className="mn-section-head" style={{ padding: '0 4px' }}>HSK levels</div>
+        {/* Plan — only visible once the paywall is live (dormant by default). */}
+        {paywallEnabled() && (
+          <>
+            <div className="mn-section-head" style={{ padding: '0 4px', display: 'flex', alignItems: 'center', gap: 5 }}>
+              Plan
+              <HelpTip title="Free vs Pro">
+                The core study loop — Smart Mix, the six skills, HSK 1, streaks and stats — is free forever. Pro unlocks the AI-powered extras: chat with Yun in the Tea House, grow sentences in Sentence Bloom, and the full HSK 2–3 vocabulary.
+              </HelpTip>
+            </div>
+            <div className="mn-card" style={{ padding: 16, marginBottom: 24 }}>
+              {isPro() ? (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <div className="mn-hanzi" style={{
+                    width: 36, height: 36, borderRadius: 9, flexShrink: 0,
+                    background: 'color-mix(in oklab, var(--mn-tint) 16%, transparent)',
+                    color: 'var(--mn-tint)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    fontSize: 18,
+                  }}>侠</div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 15, fontWeight: 600 }}>Hanzi Samurai Pro</div>
+                    <div className="mn-caption" style={{ marginTop: 1 }}>Active — thank you for supporting the app.</div>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 2 }}>Free plan</div>
+                  <div className="mn-caption" style={{ marginBottom: 12 }}>
+                    Unlock Tea House, Sentence Bloom and HSK 2–3 with Pro.
+                  </div>
+                  <button onClick={onUpgrade} className="mn-cta">Upgrade to Pro</button>
+                </>
+              )}
+            </div>
+          </>
+        )}
+
+        <div className="mn-section-head" style={{ padding: '0 4px', display: 'flex', alignItems: 'center', gap: 5 }}>
+          HSK levels
+          <HelpTip title="HSK levels">
+            HSK is China's official proficiency exam. Turning a level on adds its words to your study pool; turning it off keeps sessions focused. We cover HSK 1–3 — the ~600 most common words, enough for everyday conversation. Start with HSK 1 and add levels as you grow.
+          </HelpTip>
+        </div>
         <div className="mn-list" style={{ marginBottom: 24 }}>
           {HSK_OPTIONS.map(opt => {
             const on = hsk.has(opt.level);
@@ -230,7 +272,12 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
           })}
         </div>
 
-        <div className="mn-section-head" style={{ padding: '0 4px' }}>Daily goal</div>
+        <div className="mn-section-head" style={{ padding: '0 4px', display: 'flex', alignItems: 'center', gap: 5 }}>
+          Daily goal
+          <HelpTip title="Daily goal">
+            How many words you aim to study each day. It fills the ring on Today and sets your scholar rank. A realistic goal you hit daily builds a habit — pick a number you can keep on busy days, not your best ones.
+          </HelpTip>
+        </div>
         <div className="mn-card" style={{ padding: 18 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12 }}>
             <div>
@@ -252,7 +299,12 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
           </div>
         </div>
 
-        <div className="mn-section-head" style={{ padding: '24px 4px 0' }}>Session length</div>
+        <div className="mn-section-head" style={{ padding: '24px 4px 0', display: 'flex', alignItems: 'center', gap: 5 }}>
+          Session length
+          <HelpTip title="Session length">
+            How many cards a Smart Mix or drill runs before wrapping up. Shorter sessions are easier to start and finish — and frequent short bursts spaced through the day beat one long slog for memory. Bump it up when you want a deeper sit-down.
+          </HelpTip>
+        </div>
         <div className="mn-card" style={{ padding: 16 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
@@ -313,7 +365,12 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
           })}
         </div>
 
-        <div className="mn-section-head" style={{ padding: '24px 4px 0' }}>Danger zone</div>
+        <div className="mn-section-head" style={{ padding: '24px 4px 0', display: 'flex', alignItems: 'center', gap: 5 }}>
+          Danger zone
+          <HelpTip title="Clear all progress">
+            Permanently wipes your spaced-repetition memory, streak and daily counts on this device — a fresh start. There's no undo. If you're signed in, clearing here doesn't touch other signed-in devices until they sync.
+          </HelpTip>
+        </div>
         <button
           onClick={doClear}
           className="mn-card mn-row mn-row-tap"

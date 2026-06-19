@@ -1,0 +1,146 @@
+import { describe, it, expect } from 'vitest';
+import {
+  DRILLS, LAST_UNLOCK, getDrill, drillState, isDrillUnlocked,
+  drillsForSkill, liveModesForSkill, unlockedDrillCountForSkill,
+  liveDrillCountForSkill, drillUnlockAt, unlockedLiveDrills, nextLockedDrill,
+} from './drills.js';
+
+const SKILL_KEYS = ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing'];
+
+describe('drills registry', () => {
+  it('every skill has at least one unlockAt:0 baseline drill available from day one', () => {
+    for (const key of SKILL_KEYS) {
+      const baselines = DRILLS.filter(
+        d => d.status === 'live' && d.unlockAt === 0 && d.skills.includes(key)
+      );
+      expect(baselines.length, `skill "${key}" has no baseline drill`).toBeGreaterThan(0);
+    }
+  });
+
+  it('a brand-new learner (0 studied) can launch a drill for every skill', () => {
+    for (const key of SKILL_KEYS) {
+      const unlocked = DRILLS.filter(d => d.skills.includes(key) && isDrillUnlocked(d, 0));
+      expect(unlocked.length, `skill "${key}" starts with nothing to practise`).toBeGreaterThan(0);
+    }
+  });
+
+  it('the unlock ladder spans 0 → LAST_UNLOCK with the last drill at the end', () => {
+    const maxUnlock = Math.max(...DRILLS.map(d => d.unlockAt));
+    expect(maxUnlock).toBe(LAST_UNLOCK);
+    expect(DRILLS.some(d => d.unlockAt === 0)).toBe(true);
+  });
+
+  it('the cadence decelerates: gaps between consecutive unlocks never shrink', () => {
+    // The "opposite of exponential growth" — frequent early, spaced out later.
+    const milestones = [...new Set(DRILLS.map(d => d.unlockAt))]
+      .filter(n => n > 0)
+      .sort((a, b) => a - b);
+    const gaps = milestones.slice(1).map((m, i) => m - milestones[i]);
+    for (let i = 1; i < gaps.length; i++) {
+      expect(gaps[i], `gap ${gaps[i]} after ${gaps[i - 1]}`).toBeGreaterThanOrEqual(gaps[i - 1]);
+    }
+  });
+});
+
+describe('drillState', () => {
+  it('baseline drills are always unlocked, even at 0 items studied', () => {
+    expect(drillState(getDrill('recall'), 0)).toBe('unlocked');
+    expect(drillState(getDrill('read-context'))).toBe('unlocked');
+    expect(drillState(getDrill('writing'), 0)).toBe('unlocked');
+  });
+
+  it('a not-yet-ported (soon) drill is never launchable, regardless of progress', () => {
+    // All catalogue drills are currently live, so exercise the soon mechanism
+    // with a synthetic drill — a future-added drill marked 'soon' must stay off.
+    const fake = { id: '__fake__', status: 'soon', unlockAt: 0, skills: ['reading'], mode: 'fake' };
+    expect(drillState(fake, 99999)).toBe('soon');
+    expect(isDrillUnlocked(fake, 99999)).toBe(false);
+  });
+
+  it('tiered drills stay locked until enough items are studied', () => {
+    const opposites = getDrill('opposites'); // unlockAt 15
+    const need = drillUnlockAt(opposites);
+    expect(drillState(opposites, need - 1)).toBe('locked');
+    expect(drillState(opposites, need)).toBe('unlocked');
+  });
+
+  it('a later drill needs more practice than an earlier one', () => {
+    const opposites = getDrill('opposites'); // 15
+    const synonym = getDrill('synonym');     // 35
+    expect(drillUnlockAt(synonym)).toBeGreaterThan(drillUnlockAt(opposites));
+    const mid = drillUnlockAt(opposites);
+    expect(isDrillUnlocked(opposites, mid)).toBe(true);
+    expect(isDrillUnlocked(synonym, mid)).toBe(false);
+  });
+});
+
+describe('unlockedLiveDrills / nextLockedDrill', () => {
+  it('a fresh learner has only the baselines, and a clear next target', () => {
+    const unlocked = unlockedLiveDrills(0);
+    expect(unlocked.every(d => d.unlockAt === 0)).toBe(true);
+    expect(unlocked.length).toBeGreaterThan(0);
+    const next = nextLockedDrill(0);
+    // The lowest non-zero live unlockAt — whichever live drill that currently is.
+    const expected = DRILLS
+      .filter(d => d.status === 'live' && d.unlockAt > 0)
+      .sort((a, b) => a.unlockAt - b.unlockAt)[0];
+    expect(next.id).toBe(expected.id);
+  });
+
+  it('every live drill is unlocked at LAST_UNLOCK, and there is no next target', () => {
+    const liveCount = DRILLS.filter(d => d.status === 'live').length;
+    expect(unlockedLiveDrills(LAST_UNLOCK).length).toBe(liveCount);
+    expect(nextLockedDrill(LAST_UNLOCK)).toBe(null);
+  });
+
+  it('unlockedLiveDrills grows monotonically as items studied rises', () => {
+    expect(unlockedLiveDrills(0).length).toBeLessThan(unlockedLiveDrills(40).length);
+  });
+});
+
+describe('liveModesForSkill (unlock-aware)', () => {
+  it('a fresh reading learner only gets the baseline reading mode', () => {
+    expect(liveModesForSkill('reading', 0)).toEqual(['reading']);
+  });
+
+  it('opposites/synonym join the reading blend once earned', () => {
+    const modes = liveModesForSkill('reading', 9999);
+    expect(modes).toContain('reading');
+    expect(modes).toContain('antonym');
+    expect(modes).toContain('synonym');
+    expect(modes).toContain('cloze');
+  });
+
+  it('never surfaces a soon (unported) drill in any skill blend', () => {
+    // Robust to which drills are currently live — collect every soon mode and
+    // assert none leak into any skill's unlocked blend.
+    const soonModes = new Set(DRILLS.filter(d => d.status !== 'live' && d.mode).map(d => d.mode));
+    for (const key of SKILL_KEYS) {
+      for (const m of liveModesForSkill(key, 9999)) {
+        expect(soonModes.has(m), `soon mode "${m}" leaked into ${key}`).toBe(false);
+      }
+    }
+  });
+});
+
+describe('drill counts', () => {
+  it('unlocked count rises toward the live ceiling as items are studied', () => {
+    const fresh = unlockedDrillCountForSkill('reading', 0);
+    const earned = unlockedDrillCountForSkill('reading', 9999);
+    const ceiling = liveDrillCountForSkill('reading');
+    expect(fresh).toBeLessThan(earned);
+    expect(earned).toBe(ceiling);
+  });
+});
+
+describe('drillsForSkill ordering', () => {
+  it('lists live drills baseline-first (by unlockAt), then soon', () => {
+    const reading = drillsForSkill('reading');
+    const live = reading.filter(d => d.status === 'live');
+    const unlocks = live.map(d => d.unlockAt);
+    expect(unlocks).toEqual([...unlocks].sort((a, b) => a - b));
+    const firstSoon = reading.findIndex(d => d.status !== 'live');
+    const lastLive = reading.map(d => d.status).lastIndexOf('live');
+    if (firstSoon !== -1) expect(firstSoon).toBeGreaterThan(lastLive);
+  });
+});
