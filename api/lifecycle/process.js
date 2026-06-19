@@ -4,6 +4,13 @@ import { sendJson } from '../_lib/http.js';
 import { canReceiveMarketing, sendLifecycleEmail } from '../_lib/lifecycle.js';
 import { ACCESS_GRANT_SOURCES, ACCESS_STATUSES, ACCESS_TIERS, normalizeAccessProfile } from '../../src/utils/access.js';
 
+// "Start from scratch" cutoff (epoch ms). Lifecycle emails only fire on activity
+// at or after this instant, so historical/churned users who pre-date go-live are
+// never blasted when the system is first switched on. Defense-in-depth: applied
+// to every stage, including the consent-gated ones. Unset (0) = no floor, i.e.
+// ALL historical users are eligible — set this in prod to the go-live date.
+const ACTIVATION_AT = Number(process.env.LIFECYCLE_ACTIVATION_AT || 0);
+
 async function getTrialingUsers() {
   return adminDb.collection('users')
     .where('accessStatus', '==', ACCESS_STATUSES.TRIALING)
@@ -18,7 +25,7 @@ async function processTrialEndingSoon(now) {
   for (const doc of snap.docs) {
     const profile = normalizeAccessProfile(doc.data());
     if (typeof profile.trialEndsAt !== 'number' || profile.trialEndsAt < now || profile.trialEndsAt > in48h) continue;
-    if (profile.lifecycleFlags?.trial_ending_soon || !profile.email) continue;
+    if (profile.lifecycleFlags?.trial_ending_soon || !profile.email || profile.trialEndsAt < ACTIVATION_AT) continue;
     await sendLifecycleEmail({
       uid: doc.id,
       email: profile.email,
@@ -50,7 +57,9 @@ async function processExpiredTrials(now) {
       lastTrialEndedAt: now,
     }, { merge: true });
 
-    if (!profile.lifecycleFlags?.trial_ended && profile.email) {
+    // Downgrade above is unconditional (keeps access correct); only the EMAIL is
+    // floored, so old expired trials get cleaned up silently without a blast.
+    if (!profile.lifecycleFlags?.trial_ended && profile.email && profile.trialEndsAt >= ACTIVATION_AT) {
       await sendLifecycleEmail({
         uid: doc.id,
         email: profile.email,
@@ -78,6 +87,7 @@ async function processWinback(now) {
   for (const doc of snap.docs) {
     const profile = normalizeAccessProfile(doc.data());
     if (!profile.email || profile.lifecycleFlags?.winback || !canReceiveMarketing(profile)) continue;
+    if ((profile.lastTrialEndedAt || 0) < ACTIVATION_AT) continue;
     if (profile.accessStatus !== ACCESS_STATUSES.FREE) continue;
     await sendLifecycleEmail({
       uid: doc.id,
@@ -105,6 +115,7 @@ async function processCheckoutAbandonment(now) {
   for (const doc of snap.docs) {
     const profile = normalizeAccessProfile(doc.data());
     if (!profile.email || profile.lifecycleFlags?.checkout_abandoned || !canReceiveMarketing(profile)) continue;
+    if ((profile.lastCheckoutStartedAt || 0) < ACTIVATION_AT) continue;
     if ((profile.lastCheckoutCompletedAt || 0) >= (profile.lastCheckoutStartedAt || 0)) continue;
     if (profile.accessStatus === ACCESS_STATUSES.ACTIVE) continue;
     await sendLifecycleEmail({
@@ -141,7 +152,7 @@ async function processDormant(now) {
   for (const doc of snap.docs) {
     const profile = normalizeAccessProfile(doc.data());
     if (!profile.email || !canReceiveMarketing(profile)) continue;
-    if (typeof profile.lastActiveAt !== 'number') continue;
+    if (typeof profile.lastActiveAt !== 'number' || profile.lastActiveAt < ACTIVATION_AT) continue;
     const lastSent = profile.lifecycleFlags?.re_engage;
     if (typeof lastSent === 'number' && lastSent >= profile.lastActiveAt) continue; // already nudged this episode
     await sendLifecycleEmail({
@@ -170,6 +181,10 @@ export default async function handler(req, res) {
   const cronSecret = process.env.LIFECYCLE_CRON_SECRET;
   if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
     return sendJson(res, 401, { error: 'Unauthorized' });
+  }
+
+  if (!ACTIVATION_AT) {
+    console.warn('[lifecycle] LIFECYCLE_ACTIVATION_AT is unset — every historical user is eligible for lifecycle emails. Set it to the go-live epoch-ms to start from scratch without spamming churned users.');
   }
 
   try {
