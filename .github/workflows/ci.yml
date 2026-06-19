@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      # Lint is non-blocking for now: the repo carries a ~413-error backlog
+      # (mostly eslint-config globals + the legacy monolith). Surfaces the count
+      # without blocking merges. Flip to a hard gate once the backlog is cleared.
+      - name: Lint (non-blocking)
+        run: npm run lint
+        continue-on-error: true
+      - run: npm test
+      - run: npm run build
