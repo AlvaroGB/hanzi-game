@@ -97,4 +97,32 @@ describe('isPunct', () => {
     for (const ch of '，。、？！：；') expect(isPunct(ch)).toBe(true);
     for (const ch of '我狗a') expect(isPunct(ch)).toBe(false);
   });
+
+  it('recognises every quotation-mark variant', () => {
+    // The bug a learner hit: a quote highlighted as a new word. Straight, curly,
+    // and fullwidth quotes must all be punctuation, never vocabulary.
+    for (const ch of '"\'""\'\'「」『』＂') expect(isPunct(ch)).toBe(true);
+  });
+});
+
+describe('punctuation is never a learnable word', () => {
+  it('never tags a quotation mark as a word/new (regression)', () => {
+    // A quoted sentence: the quotes must come back as punct, only 我 as a word.
+    const toks = segmentSentence('我"狗"', { dict, known: [] });
+    const quotes = toks.filter(t => t.text === '"');
+    expect(quotes.length).toBe(2);
+    expect(quotes.every(t => t.kind === 'punct')).toBe(true);
+    // No token of any kind 'word' is a quote, so nothing surfaces as "new".
+    expect(toks.some(t => t.kind === 'word' && isPunct(t.text))).toBe(false);
+  });
+
+  it('drops a punctuation-only newWords entry the model emits', () => {
+    // {zh:'"'} must not enter the match dictionary or carry a gloss.
+    const toks = segmentSentence('我狗', {
+      dict, known: [],
+      newWords: [{ zh: '"', py: '', en: 'quote' }, { zh: '狗', py: 'gǒu', en: 'dog' }],
+    });
+    expect(toks.some(t => t.text === '"')).toBe(false);
+    expect(toks.find(t => t.text === '狗').gloss).toEqual({ py: 'gǒu', en: 'dog' });
+  });
 });

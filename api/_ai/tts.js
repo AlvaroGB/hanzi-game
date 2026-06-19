@@ -6,9 +6,22 @@
 // Serverless Functions, so chat/expand/tts share one).
 
 const XAI_TTS_URL = 'https://api.x.ai/v1/tts';
-const VOICE_ID = 'eve';   // warm female voice; alts: ara, rex, sal, leo
+const DEFAULT_VOICE = 'eve';   // Yun's warm female chat voice
 
-export async function synthesizeYun(text, speed = 1.0) {
+// Allow-list of xAI voice_ids we expose. Three are native zh-CN (best Mandarin
+// quality); the rest are multilingual voices that still speak Mandarin acceptably
+// and give the Tales reader per-speaker variety. Anything not on this list falls
+// back to DEFAULT_VOICE so a bad client value can never reach xAI verbatim.
+const ALLOWED_VOICES = new Set([
+  'jpi39icg', // Jian — native zh-CN, male, young
+  'd18jlf6v', // Hao  — native zh-CN, female, young
+  '33g9t0jl', // Xia  — native zh-CN, female, middle-aged
+  'ara', 'eve',               // multilingual female
+  'leo', 'rex', 'sal',        // multilingual male
+]);
+
+export async function synthesizeYun(text, speed = 1.0, voice) {
+  const voiceId = ALLOWED_VOICES.has(voice) ? voice : DEFAULT_VOICE;
   const resp = await fetch(XAI_TTS_URL, {
     method: 'POST',
     headers: {
@@ -17,7 +30,7 @@ export async function synthesizeYun(text, speed = 1.0) {
     },
     body: JSON.stringify({
       text: text.slice(0, 2000),         // generous cap; Yun's lines are short
-      voice_id: VOICE_ID,
+      voice_id: voiceId,
       language: 'zh',                     // Mandarin
       speed: Math.max(0.7, Math.min(1.5, speed)),
     }),

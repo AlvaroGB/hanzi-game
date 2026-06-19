@@ -25,7 +25,6 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 import {
-  buildInitialAccessProfile,
   getDailyUsageDocId,
   normalizeAccessProfile,
 } from './utils/access.js';
@@ -207,6 +206,14 @@ export const onUserProfile = (uid, callback) => {
   });
 };
 
+// Ensure the signed-in user's profile reflects their current name/email/prefs.
+//
+// Entitlement + billing fields (accessStatus, trial, subscription…) are NOT
+// touched here — they're server-only (firestore.rules), seeded and corrected by
+// /api/account/bootstrap (ensureUserProfileServer, Admin SDK). The client never
+// creates the profile either: if it doesn't exist yet, the server bootstrap is
+// the sole creator (so a new account lands in the 7-day trial under rules the
+// client can't forge). This function only patches the safe, user-owned prefs.
 export const ensureUserProfile = async ({ user, preferredLanguage = 'en' }) => {
   if (!dbInstance || !user?.uid) return null;
   const ref = doc(dbInstance, 'users', user.uid);
@@ -217,11 +224,8 @@ export const ensureUserProfile = async ({ user, preferredLanguage = 'en' }) => {
     preferredLanguage,
   };
 
-  if (!snap.exists()) {
-    const initial = buildInitialAccessProfile(defaults);
-    await setDoc(ref, initial, { merge: true });
-    return initial;
-  }
+  // No doc yet → let the server create it (with the trial). Don't race it here.
+  if (!snap.exists()) return null;
 
   const current = normalizeAccessProfile(snap.data(), defaults);
   const updates = {};
@@ -231,18 +235,6 @@ export const ensureUserProfile = async ({ user, preferredLanguage = 'en' }) => {
   if (current.preferredLanguage !== preferredLanguage) updates.preferredLanguage = preferredLanguage;
   if (!current.lastActiveAt) updates.lastActiveAt = Date.now();
   if (!snap.data()?.marketingConsent) updates.marketingConsent = current.marketingConsent;
-  if (snap.data()?.accessTier !== current.accessTier) updates.accessTier = current.accessTier;
-  if (snap.data()?.grantSource !== current.grantSource) updates.grantSource = current.grantSource;
-  if (snap.data()?.accessPlan !== current.accessPlan) updates.accessPlan = current.accessPlan;
-  if (snap.data()?.accessStatus !== current.accessStatus) updates.accessStatus = current.accessStatus;
-  if ((snap.data()?.trialStartedAt || null) !== current.trialStartedAt) updates.trialStartedAt = current.trialStartedAt;
-  if ((snap.data()?.trialEndsAt || null) !== current.trialEndsAt) updates.trialEndsAt = current.trialEndsAt;
-  if ((snap.data()?.billingCustomerId || null) !== current.billingCustomerId) updates.billingCustomerId = current.billingCustomerId;
-  if ((snap.data()?.subscriptionId || null) !== current.subscriptionId) updates.subscriptionId = current.subscriptionId;
-  if ((snap.data()?.subscriptionCurrentPeriodEnd || null) !== (current.subscriptionCurrentPeriodEnd || null)) updates.subscriptionCurrentPeriodEnd = current.subscriptionCurrentPeriodEnd || null;
-  if (Boolean(snap.data()?.subscriptionCancelAtPeriodEnd) !== Boolean(current.subscriptionCancelAtPeriodEnd)) updates.subscriptionCancelAtPeriodEnd = Boolean(current.subscriptionCancelAtPeriodEnd);
-  if ((snap.data()?.organizationId || null) !== current.organizationId) updates.organizationId = current.organizationId;
-  if ((snap.data()?.seatLimit ?? null) !== current.seatLimit) updates.seatLimit = current.seatLimit;
 
   if (Object.keys(updates).length > 0) {
     await setDoc(ref, updates, { merge: true });

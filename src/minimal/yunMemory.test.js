@@ -4,6 +4,7 @@ import {
   saveHistory, loadHistory, clearHistory,
   noteYunEvent, noteHskBeaten, noteStreakMilestone, takePendingYunEvents,
 } from './yunMemory.js';
+import { saveGame, loadGame } from '../utils/saveLoad.js';
 
 // In-memory localStorage (vitest runs in node). auth.currentUser is null when
 // Firebase isn't configured, so all keys resolve to the 'local' user.
@@ -40,6 +41,19 @@ describe('facts', () => {
     expect(stored.length).toBe(60);
     expect(stored[stored.length - 1]).toBe('fact 79'); // newest kept
     expect(stored[0]).toBe('fact 20');                 // oldest 20 dropped
+  });
+});
+
+describe('facts ride the synced save when one exists', () => {
+  it('writes facts into the save blob (so they cloud-sync) instead of the local key', () => {
+    saveGame({}, undefined, null);            // a real (empty) save now exists
+    mergeFacts(['has a dog', 'plays guitar']);
+    // Stored on the save blob → will ride the existing cloud sync.
+    expect(loadGame().yunFacts).toEqual(['has a dog', 'plays guitar']);
+    // And reads back through the same path.
+    expect(loadFacts()).toEqual(['has a dog', 'plays guitar']);
+    expect(removeFact('has a dog')).toEqual(['plays guitar']);
+    expect(loadGame().yunFacts).toEqual(['plays guitar']);
   });
 });
 

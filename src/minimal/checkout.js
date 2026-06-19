@@ -1,14 +1,21 @@
-// Client side of the Pro subscription flow.
+// Client side of the Pro subscription flow (Backend B — api/billing/*).
 //
-// startCheckout() asks the serverless /api/checkout endpoint for a Stripe
-// Checkout session and redirects the browser to it. refreshEntitlement() asks
-// /api/entitlement whether the signed-in user currently has an active
-// subscription and caches the result via plan.js. Both degrade gracefully when
-// the backend isn't configured yet (e.g. local dev, or before Stripe keys are
-// set) so the UI can surface an honest message instead of crashing.
+//   • startCheckout(interval)   → POST /api/billing/checkout, redirect to Stripe.
+//   • openCustomerPortal()      → POST /api/billing/customer-portal, redirect to
+//                                 Stripe's billing portal (change card / cancel).
+//   • subscribeEntitlement(uid) → live-subscribe to the user's Firestore access
+//                                 profile and keep the cached plan in sync. This
+//                                 is how the app learns the user became Pro after
+//                                 a webhook lands, with no polling.
+//
+// Entitlement is read from Firestore (the record the Stripe webhook writes), not
+// a bespoke HTTP endpoint — so checkout, renewals, cancellations and the 7-day
+// trial all flow through one real-time source of truth. Everything degrades
+// gracefully when the backend isn't configured yet (local dev / pre-Stripe).
 
-import { authHeaders } from '../firebase';
-import { setLocalPlan } from './plan.js';
+import { authHeaders, onUserProfile } from '../firebase';
+import { ACCESS_PLANS } from '../utils/access.js';
+import { setLocalPlan, planFromProfile } from './plan.js';
 
 async function postJson(url, body) {
   const resp = await fetch(url, {
@@ -22,15 +29,16 @@ async function postJson(url, body) {
     throw new Error('Checkout isn’t available in this build yet.');
   }
   const data = await resp.json();
-  if (!resp.ok || data.error) throw new Error(data.error || `Checkout failed (${resp.status})`);
+  if (!resp.ok || data.error) throw new Error(data.error || `Request failed (${resp.status})`);
   return data;
 }
 
-// Create a Checkout session and redirect. `plan` is 'monthly' | 'annual'.
-export async function startCheckout(plan = 'monthly') {
-  const data = await postJson('/api/checkout', {
-    plan,
-    returnUrl: window.location.origin,
+// Create a Checkout session and redirect. `interval` is 'monthly' | 'annual'
+// (mapped to Stripe's 'monthly' | 'yearly' lookup-key convention).
+export async function startCheckout(interval = 'monthly') {
+  const data = await postJson('/api/billing/checkout', {
+    plan: ACCESS_PLANS.PRO_INDIVIDUAL,
+    interval: interval === 'annual' ? 'yearly' : interval,
   });
   if (data.url) {
     window.location.href = data.url;
@@ -39,18 +47,41 @@ export async function startCheckout(plan = 'monthly') {
   throw new Error('Checkout session could not be created.');
 }
 
-// Refresh the cached entitlement from the server (Stripe-derived). Returns the
-// plan object. Safe to call on sign-in and on return from checkout.
-export async function refreshEntitlement() {
+// Seed/refresh the server-owned profile on sign-in. The server (Admin SDK)
+// creates a new account's profile in the 7-day trial and corrects entitlement
+// drift — fields the client isn't allowed to write (firestore.rules). Safe to
+// call every sign-in; degrades silently if the backend isn't configured yet.
+export async function bootstrapAccount() {
   try {
-    const data = await postJson('/api/entitlement', {});
-    const plan = data && data.pro
-      ? { pro: true, until: data.until || null, plan: data.plan || null, email: data.email || null }
-      : { pro: false };
-    setLocalPlan(plan);
-    return plan;
+    return await postJson('/api/account/bootstrap', {});
   } catch {
-    // Endpoint absent/unreachable → leave the cached plan untouched.
     return null;
   }
+}
+
+// Open Stripe's customer portal so the user can update their card or cancel.
+export async function openCustomerPortal() {
+  const data = await postJson('/api/billing/customer-portal', {});
+  if (data.url) {
+    window.location.href = data.url;
+    return true;
+  }
+  throw new Error('Could not open the subscription portal.');
+}
+
+// Live-subscribe to the signed-in user's access profile and mirror it into the
+// cached plan. Returns an unsubscribe fn. `onChange` fires after each refresh so
+// the caller can re-render. Picking up a post-checkout upgrade is automatic: the
+// webhook writes the profile, the listener fires, the cache updates.
+export function subscribeEntitlement(uid, onChange) {
+  if (!uid) {
+    setLocalPlan({ pro: false });
+    onChange?.({ pro: false });
+    return () => {};
+  }
+  return onUserProfile(uid, (profile) => {
+    const plan = planFromProfile(profile);
+    setLocalPlan(plan);
+    onChange?.(plan);
+  });
 }

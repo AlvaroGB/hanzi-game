@@ -534,6 +534,26 @@ const mergeCounters = (a = {}, b = {}) => {
   return out;
 };
 
+// Union Yun's durable facts across two saves (e.g. phone + laptop), so her memory
+// of the learner follows them everywhere. Case/space-insensitive dedup, newest-
+// wins, capped to match yunMemory's own cap. Cloud facts first, then any local-
+// only ones appended — keeping the most recent MAX_YUN_FACTS.
+const MAX_YUN_FACTS = 60;
+export const unionYunFacts = (a, b) => {
+  const norm = (s) => String(s).trim().toLowerCase().replace(/\s+/g, ' ');
+  const out = [];
+  const seen = new Set();
+  for (const f of [...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])]) {
+    const fact = String(f || '').trim();
+    if (!fact) continue;
+    const n = norm(fact);
+    if (seen.has(n)) continue;
+    seen.add(n);
+    out.push(fact);
+  }
+  return out.slice(-MAX_YUN_FACTS);
+};
+
 // Union two save blobs into one (then reconcile orphaned ids — fixes stale keys
 // in cloud saves that were already at v9 and so never re-ran reconcileSrsIds).
 export const mergeSaves = (local, cloud) => {
@@ -541,6 +561,7 @@ export const mergeSaves = (local, cloud) => {
   const localLevels = Array.isArray(local?.hskLevels) ? local.hskLevels : [];
   const cloudLevels = Array.isArray(cloud?.hskLevels) ? cloud.hskLevels : [];
   const unionLevels = [...new Set([...localLevels, ...cloudLevels])].sort();
+  const yunFacts = unionYunFacts(local?.yunFacts, cloud?.yunFacts);
   return {
     version: SAVE_VERSION,
     srsMap,
@@ -548,6 +569,7 @@ export const mergeSaves = (local, cloud) => {
     chatStats: mergeCounters(local?.chatStats, cloud?.chatStats),
     grammarMap: { ...(cloud?.grammarMap || {}), ...(local?.grammarMap || {}) },
     hskLevels: unionLevels.length ? unionLevels : (local?.hskLevels || cloud?.hskLevels || null),
+    ...(yunFacts.length ? { yunFacts } : {}),
     timestamp: Math.max(local?.timestamp || 0, cloud?.timestamp || 0),
   };
 };

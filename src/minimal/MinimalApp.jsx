@@ -19,7 +19,7 @@ const GATE_INDEX = DAILY_TIERS.indexOf(GOAL_TIER);
 import SentenceBloom from './SentenceBloom.jsx';
 import Paywall from './Paywall.jsx';
 import { isLocked, paywallEnabled } from './plan.js';
-import { startCheckout, refreshEntitlement } from './checkout.js';
+import { startCheckout, subscribeEntitlement, openCustomerPortal, bootstrapAccount } from './checkout.js';
 import { loadGame, saveGame, SAVE_KEY, mergeSaves, srsSignature, isForeignSave } from '../utils/saveLoad.js';
 import { clearOnSignOut } from '../utils/progressReset.js';
 import { updateStreak, getDailyWordProgress } from '../utils/streak.js';
@@ -90,6 +90,11 @@ export default function MinimalApp() {
   // Until the first onAuthChange fires we don't know if the user is signed in.
   // Settings reads this to avoid flashing "signed out" for a returning user.
   const [authResolved, setAuthResolved] = useState(!firebaseConfigured);
+  // Has the post-sign-in cloud merge finished for the current user? Until it has,
+  // a returning user's local slate may still look empty, so we must not decide
+  // first-run onboarding off it. Starts true when there's no Firebase (nothing to
+  // wait for) and resets to false each time we begin merging a new uid.
+  const [cloudSettled, setCloudSettled] = useState(!firebaseConfigured);
   const { isDesktop } = useViewport();
 
   // Track Google auth state. Lives here (not in Settings) so the cloud merge
@@ -111,6 +116,7 @@ export default function MinimalApp() {
     if (!user) { mergedUidRef.current = null; return; }
     if (mergedUidRef.current === user.uid) return;
     mergedUidRef.current = user.uid;
+    setCloudSettled(false);
     (async () => {
       try {
         const cloud = await loadFromCloud(user.uid);
@@ -131,6 +137,7 @@ export default function MinimalApp() {
         if (!cloud?.srsMap || Object.keys(cloud.srsMap).length === 0) {
           if (local?.srsMap) saveGame(local.srsMap, local.stats, local.hskLevels);
           refresh();
+          setCloudSettled(true);
           return;
         }
 
@@ -143,35 +150,48 @@ export default function MinimalApp() {
           return;
         }
         // Local already holds everything cloud had → push it up so the cloud
-        // converges on the union too (covers reconciled ids / extra local words).
-        saveGame(merged.srsMap, merged.stats, merged.hskLevels);
+        // converges on the union too (covers reconciled ids / extra local words,
+        // and Yun's facts merged from the other device).
+        saveGame(merged.srsMap, merged.stats, merged.hskLevels, { yunFacts: merged.yunFacts });
         refresh();
+        setCloudSettled(true);
       } catch {
         setAuthError('Signed in, but cloud sync failed. Progress stays local.');
+        setCloudSettled(true);
       }
     })();
   }, [user]);
 
-  // Refresh the Stripe-derived Pro entitlement when a user signs in, and when
-  // we land back from a successful Checkout (?checkout=success). No-op while the
-  // paywall is dormant (the default), so a stock build makes zero Stripe calls.
+  // Keep the cached Pro entitlement in sync with the signed-in user's Firestore
+  // access profile (the record the Stripe webhook + trial logic write). A live
+  // listener means a post-checkout upgrade unlocks the UI the moment the webhook
+  // lands — no polling, no manual refresh. No-op while the paywall is dormant
+  // (the default), so a stock build makes zero Firestore/Stripe calls.
   useEffect(() => {
-    if (!user || !paywallEnabled()) return;
-    refreshEntitlement().then((plan) => { if (plan) refresh(); });
+    if (!user || !paywallEnabled()) return undefined;
+    // Server seeds the profile + 7-day trial (Admin SDK, under rules the client
+    // can't forge); then we live-subscribe to the result. A post-checkout upgrade
+    // unlocks the UI the moment the Stripe webhook writes the profile.
+    bootstrapAccount();
+    const unsub = subscribeEntitlement(user.uid, (plan) => {
+      refresh();
+      // Becoming Pro (trial started or subscription active) clears any open gate.
+      if (plan?.pro) { setPaywallFor(null); setUpgradeError(null); }
+    });
+    return unsub;
   }, [user]);
 
   useEffect(() => {
     let params;
     try { params = new URLSearchParams(window.location.search); } catch { return; }
-    const outcome = params.get('checkout');
-    if (!outcome) return;
-    // Strip the param so a reload/share doesn't re-trigger this.
+    // Backend B redirects back with ?billing=success|cancelled|portal. The live
+    // entitlement listener above does the actual unlock; here we just clean the
+    // URL so a reload/share doesn't re-show the param.
+    if (!params.get('billing') && !params.get('checkout')) return;
+    params.delete('billing');
     params.delete('checkout');
     const qs = params.toString();
     try { window.history.replaceState({}, '', window.location.pathname + (qs ? `?${qs}` : '')); } catch {}
-    if (outcome === 'success' && paywallEnabled()) {
-      refreshEntitlement().then((plan) => { if (plan) refresh(); });
-    }
   }, []);
 
   const handleSignIn = async () => {
@@ -358,20 +378,30 @@ export default function MinimalApp() {
     setBloomSeed(seed && seed.id ? seed : null); setBlooming(true);
   };
 
-  // Begin a Pro subscription via Stripe Checkout. Requires a signed-in account
-  // (so the subscription ties to a uid); prompts sign-in first if needed.
-  const handleUpgrade = async () => {
+  // Guest path: signing in starts the free trial. A new account lands in the
+  // 7-day trial automatically (bootstrapAccount → server), so the entitlement
+  // listener flips to Pro and closes the paywall. If the account's trial is
+  // already spent, the paywall stays open and shows the subscribe options.
+  const handleStartTrial = async () => {
     setUpgradeError(null);
-    if (!user) {
-      try { await signInWithGoogle(); } catch (e) {
-        const msg = friendlyAuthError(e);
-        if (msg) setUpgradeError(msg);
-        return;
-      }
-    }
     setUpgrading(true);
     try {
-      await startCheckout(); // redirects to Stripe on success
+      await signInWithGoogle();
+    } catch (e) {
+      const msg = friendlyAuthError(e);
+      if (msg) setUpgradeError(msg);
+    } finally {
+      setUpgrading(false);
+    }
+  };
+
+  // Signed-in path: begin a paid subscription via Stripe Checkout (redirects).
+  const handleSubscribe = async (interval = 'monthly') => {
+    setUpgradeError(null);
+    if (!user) return handleStartTrial();
+    setUpgrading(true);
+    try {
+      await startCheckout(interval); // redirects to Stripe on success
     } catch (e) {
       setUpgradeError(e?.message || 'Could not start checkout. Please try again.');
     } finally {
@@ -419,7 +449,8 @@ export default function MinimalApp() {
       onBloomWord={(w) => goBloom(w)}
     />;
   } else if (tab === 'tales') {
-    body = <Tales isDesktop={isDesktop} highlightIds={highlightTales} />;
+    body = <Tales isDesktop={isDesktop} highlightIds={highlightTales} srsMap={snapshot.srsMap}
+                  onProGate={(level) => setPaywallFor(level >= 3 ? 'hsk3' : 'hsk2')} />;
   } else if (tab === 'teahouse') {
     body = <TeaHouse isDesktop={isDesktop} />;
   } else {
@@ -532,6 +563,7 @@ export default function MinimalApp() {
             signingIn={signingIn}
             authResolved={authResolved}
             onUpgrade={() => { setSettingsOpen(false); setUpgradeError(null); setPaywallFor('pro'); }}
+            onManageSubscription={() => { openCustomerPortal().catch(() => {}); }}
           />
         )}
 
@@ -539,9 +571,10 @@ export default function MinimalApp() {
           <Paywall
             feature={paywallFor === 'pro' ? null : paywallFor}
             user={user}
-            upgrading={upgrading}
+            busy={upgrading}
             error={upgradeError}
-            onUpgrade={handleUpgrade}
+            onStartTrial={handleStartTrial}
+            onSubscribe={handleSubscribe}
             onClose={() => { setPaywallFor(null); setUpgradeError(null); }}
           />
         )}

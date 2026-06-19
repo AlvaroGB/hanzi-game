@@ -32,7 +32,7 @@ function pickChineseVoice() {
 
 let currentAudio = null;
 
-export async function speak(hanzi, { rate = 1 } = {}) {
+export async function speak(hanzi, { rate = 1, wait = false } = {}) {
   if (!hanzi) return;
   // Stop any in-progress playback
   if (currentAudio) { try { currentAudio.pause(); } catch { /* already stopped */ } currentAudio = null; }
@@ -50,6 +50,11 @@ export async function speak(hanzi, { rate = 1 } = {}) {
       audio.playbackRate = rate;
       currentAudio = audio;
       await audio.play();
+      if (wait) await new Promise(res => {
+        audio.addEventListener('ended', res, { once: true });
+        audio.addEventListener('pause', res, { once: true });
+        audio.addEventListener('error', res, { once: true });
+      });
       return;
     }
   } catch { /* fall through to Web Speech */ }
@@ -61,7 +66,11 @@ export async function speak(hanzi, { rate = 1 } = {}) {
   u.rate = rate;
   const voice = pickChineseVoice();
   if (voice) u.voice = voice;
-  window.speechSynthesis.speak(u);
+  if (wait) {
+    await new Promise(res => { u.onend = res; u.onerror = res; window.speechSynthesis.speak(u); });
+  } else {
+    window.speechSynthesis.speak(u);
+  }
 }
 
 // ── Yun's voice (xAI Grok TTS) ───────────────────────────────────────────────
@@ -72,7 +81,10 @@ export async function speak(hanzi, { rate = 1 } = {}) {
 // endpoint missing in a local build, billing) silently falls back to Web Speech.
 const ttsCache = new Map(); // `${voice}::${text}` -> object URL
 
-export async function speakYun(text, { rate = 1, fallback = true, voice } = {}) {
+// `wait: true` resolves only once playback finishes (or is stopped) — used by
+// the Tales "Play all" sequencer to chain lines back-to-back. Without it the
+// promise resolves as soon as playback *starts*, matching tap-to-hear behaviour.
+export async function speakYun(text, { rate = 1, fallback = true, voice, wait = false } = {}) {
   if (!text) return;
   // Stop anything already playing so lines don't overlap.
   if (currentAudio) { try { currentAudio.pause(); } catch { /* already stopped */ } currentAudio = null; }
@@ -81,7 +93,9 @@ export async function speakYun(text, { rate = 1, fallback = true, voice } = {}) 
   }
 
   try {
-    const key = `${voice || 'eve'}::${text}`;
+    // Cache by exact text + voice + speed: slow-mode audio is synthesised at the
+    // requested speed server-side, so it can't share a cache entry with normal.
+    const key = `${voice || 'eve'}::${rate}::${text}`;
     let url = ttsCache.get(key);
     if (!url) {
       const resp = await fetch('/api/tts', {
@@ -96,11 +110,19 @@ export async function speakYun(text, { rate = 1, fallback = true, voice } = {}) 
       ttsCache.set(key, url);
     }
     const audio = new Audio(url);
-    audio.playbackRate = rate;
     currentAudio = audio;
     await audio.play();
+    if (wait) {
+      // Resolve on natural end OR on pause (stopSpeaking pauses, which never
+      // fires 'ended') so the sequencer can't hang on a cancelled line.
+      await new Promise(res => {
+        audio.addEventListener('ended', res, { once: true });
+        audio.addEventListener('pause', res, { once: true });
+        audio.addEventListener('error', res, { once: true });
+      });
+    }
   } catch {
-    if (fallback) await speak(text, { rate });
+    if (fallback) await speak(text, { rate, wait });
   }
 }
 
@@ -132,6 +154,103 @@ function voiceForText(text) {
 export async function speakSentence(text, opts = {}) {
   if (!text) return;
   return speakYun(text, { voice: voiceForText(text), ...opts });
+}
+
+// ── Tales — per-speaker voices ───────────────────────────────────────────────
+// A dialogue reads far less robotically when each character has their own voice
+// and, above all, the right gender — 爸爸 should sound like a man. xAI ships only
+// three native zh-CN voices (one male, two female), so we widen each gender pool
+// with multilingual voices that still speak Mandarin acceptably. Voices are
+// assigned per story by first appearance, age-appropriate and distinct, so a
+// given character sounds the same every line while the cast as a whole varies.
+const MALE_VOICES = [
+  'jpi39icg', // Jian — native zh-CN, young  (preferred for young males)
+  'rex', 'sal', 'leo', // multilingual males (used for additional / older males)
+];
+const FEMALE_VOICES = [
+  'd18jlf6v', // Hao — native zh-CN, young
+  '33g9t0jl', // Xia — native zh-CN, middle-aged
+  'ara',      // multilingual female (third distinct female)
+];
+
+// Substring cues on the speaker label. Order matters only for clarity; matching
+// is "any substring present". Roles with no gender cue fall back to a stable
+// hash so an unnamed "顾客" still keeps one consistent voice within a story.
+const FEMALE_CUES = ['妈', '母', '女', '妹', '姐', '奶', '姑', '阿姨', '婶', '婆', '太太', '女士', '小姐'];
+const MALE_CUES   = ['爸', '父', '儿', '哥', '弟', '爷', '叔', '伯', '先生', '男', '老板'];
+// Younger-sounding roles prefer the young voice in each pool.
+const YOUNG_CUES  = ['儿', '女儿', '妹', '弟', '哥', '姐', '学生', '同学', '孩', '小', '宝'];
+
+function hashStr(str) {
+  let h = 0;
+  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0;
+  return Math.abs(h);
+}
+
+function genderOf(label) {
+  const has = (cues) => cues.some(c => label.includes(c));
+  if (has(FEMALE_CUES)) return 'f';
+  if (has(MALE_CUES)) return 'm';
+  return hashStr(label) % 2 === 0 ? 'f' : 'm'; // stable coin-flip for neutral roles
+}
+
+const isYoung = (label) => YOUNG_CUES.some(c => label.includes(c));
+
+// Build speaker → voiceId for one story's sentences. Distinct speakers of the
+// same gender get distinct voices where the pool allows; young roles take the
+// front (native) voice of their pool first.
+export function assignStoryVoices(sentences = []) {
+  const order = [];
+  const seen = new Set();
+  for (const s of sentences) {
+    const sp = (s.speaker || '').trim();
+    if (sp && !seen.has(sp)) { seen.add(sp); order.push(sp); }
+  }
+  const usedM = new Set();
+  const usedF = new Set();
+  const map = {};
+  for (const sp of order) {
+    const pool = genderOf(sp) === 'f' ? FEMALE_VOICES : MALE_VOICES;
+    const used = pool === FEMALE_VOICES ? usedF : usedM;
+    // Prefer an unused voice; young roles take pool[0], others scan from the back
+    // (multilingual / older) so the native young voice is reserved for the kids.
+    const ranked = isYoung(sp) ? pool : [...pool.slice(1), pool[0]];
+    let pick = ranked.find(v => !used.has(v)) || ranked[0];
+    used.add(pick);
+    map[sp] = pick;
+  }
+  return map;
+}
+
+// Resolve a single speaker label to a voice without story context (per-line
+// tap when we still want the right gender). Falls back to a deterministic pick.
+export function voiceForSpeaker(label) {
+  const sp = (label || '').trim();
+  if (!sp) return undefined;
+  const pool = genderOf(sp) === 'f' ? FEMALE_VOICES : MALE_VOICES;
+  return isYoung(sp) ? pool[0] : pool[Math.min(1, pool.length - 1)];
+}
+
+// Sequential conversation playback for the Tales reader. Plays each line with
+// its assigned voice, waiting for one to finish before the next. Returns a
+// promise that resolves when the whole run finishes or is stopped. `onLine(i)`
+// fires before each line (and onLine(-1) when finished) so the UI can highlight.
+let convoToken = 0;
+export async function playConversation(lines = [], { rate = 1, onLine } = {}) {
+  const token = ++convoToken;
+  for (let i = 0; i < lines.length; i++) {
+    if (token !== convoToken) return;       // superseded / stopped
+    onLine?.(i);
+    await speakYun(lines[i].text, { rate, voice: lines[i].voice, wait: true });
+  }
+  if (token === convoToken) onLine?.(-1);
+}
+
+// Stop a running conversation (and any single utterance). Bumping the token
+// makes the in-flight loop bail after the current (now paused) line.
+export function stopConversation() {
+  convoToken++;
+  stopSpeaking();
 }
 
 // Stop any in-progress speech (Grok audio or Web Speech). Used when leaving the
