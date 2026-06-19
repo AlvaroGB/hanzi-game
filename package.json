@@ -19,7 +19,8 @@
     "audio:reprocess": "node scripts/normalize-sentence-audio.mjs --kind all",
     "audio:qa": "node scripts/audio-quality-suite.mjs --hsk 0,1",
     "audit:translations": "node scripts/audit-translation-compliance.mjs",
-    "test": "vitest run src"
+    "test": "vitest run src",
+    "test:smoke": "RUN_SMOKE=1 vitest run src/HanziSamurai.word-modal.smoke.test.jsx"
   },
   "dependencies": {
     "firebase": "^12.9.0",
@@ -41,6 +42,7 @@
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.4.24",
     "globals": "^16.5.0",
+    "jsdom": "^29.1.1",
     "sharp": "^0.34.5",
     "tailwindcss": "^4.1.18",
     "vite": "^7.2.4",
