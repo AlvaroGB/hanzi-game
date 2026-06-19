@@ -1,12 +1,6 @@
 // Stripe Checkout — start a Pro subscription. Talks to Stripe's REST API
-// directly (form-encoded), so there's NO `stripe` npm dependency and nothing to
-// install. Dormant until STRIPE_SECRET_KEY + a price id are set in the env, so
-// a stock deploy simply reports "not set up" instead of erroring.
-//
-// The subscription is tied to the caller's verified Firebase uid (via the shared
-// guard) through client_reference_id and subscription metadata, so the
-// entitlement endpoint can later look it up with no database.
-import { applyGuards } from './_guard.js';
+// directly (form-encoded), so there's NO `stripe` npm dependency.
+import { applyGuards } from '../_guard.js';
 
 const STRIPE_BASE = 'https://api.stripe.com/v1';
 
@@ -20,7 +14,6 @@ export function stripeConfigured() {
   return !!(process.env.STRIPE_SECRET_KEY && (process.env.STRIPE_PRICE_MONTHLY || process.env.STRIPE_PRICE_ANNUAL));
 }
 
-// Minimal form-encoder for the flat (already bracket-named) param map.
 function encodeForm(params) {
   return Object.entries(params)
     .filter(([, v]) => v !== undefined && v !== null)
@@ -60,11 +53,7 @@ export async function createCheckoutSession({ uid, plan = 'monthly', returnUrl }
   return { url: data.url, id: data.id };
 }
 
-export default async function handler(req, res) {
-  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
-
-  // Checkout always requires a signed-in account (the subscription is keyed to
-  // the uid), regardless of the global REQUIRE_AUTH flag.
+export async function handleCheckout(req, res) {
   const guard = await applyGuards(req, res, { limit: 10 });
   if (!guard.ok) return;
   if (!guard.uid) return res.status(401).json({ error: 'Please sign in to subscribe.' });

@@ -11,6 +11,10 @@
     { "source": "/api/tts", "destination": "/api/ai?op=tts" },
     { "source": "/api/marketing/confirm", "destination": "/api/marketing" },
     { "source": "/api/marketing/preferences", "destination": "/api/marketing" },
+    { "source": "/api/checkout", "destination": "/api/paywall?op=checkout" },
+    { "source": "/api/entitlement", "destination": "/api/paywall?op=entitlement" },
+    { "source": "/api/account/bootstrap", "destination": "/api/account?op=bootstrap" },
+    { "source": "/api/account/delete-data", "destination": "/api/account?op=delete-data" },
     { "source": "/api/:path*", "destination": "/api/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
