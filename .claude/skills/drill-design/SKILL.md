@@ -45,14 +45,16 @@ SRS scale. Used for open recall where there's no single tappable answer:
 - Do **not** add the mode to `SELF_GRADED_MODES`.
 
 ### B. Self-grading multiple choice
-The learner taps an option; the card shows right/wrong colour for a beat, then auto-advances.
+The learner taps an option; the card shows right/wrong colour and the revealed answer, then waits
+for an explicit **Continue** (or Enter/Space on desktop) — it does **not** auto-advance on a timer.
 Used when there's a checkable answer: `phonetics, antonym, synonym, measure-word, context,
-collocation, word-family, char-disc, char-pick, radical-spot, component-build`.
+collocation, word-family, char-disc, char-pick, radical-spot, component-build, listen-choice,
+dictation`.
 
 - Component signature `({ word, onDone })`. Call `onDone(correct: boolean)`; the runner maps `correct ? 'good' : 'again'`.
 - Build options in a `useMemo(() => …, [word.id])` so they're stable per word; return `null` when the word can't host the drill and fall back: `if (!built) return <RecallCard word={word} revealed />;`.
 - Randomise option order; keep `Math.random()` **out of render** — do the coin-flip in the `useMemo` builder or a lazy `useState(() => …)` initializer (purity rule).
-- On pick: ignore if already `picked`, set `picked`, then `timerRef.current = setTimeout(() => onDone(ok), HOLD)` where HOLD ≈ 900–1700ms (longer when there's more to read). Always `useEffect(() => () => clearTimeout(timerRef.current), [])` to cancel a pending grade on unmount.
+- **Use the shared `useGradedAdvance(onDone)` hook** — it returns `{ picked, choose, advance }`. On a pick call `choose(id, correct)` (ignores repeats, records the result); render the result colours off `picked`; then show `<ContinueButton onClick={advance} />` once `picked != null`. The hook wires Enter/Space → advance on desktop via `useAdvanceOnKey`. Do **not** reintroduce a `setTimeout(onDone, …)` auto-advance — slower readers need to see the revealed answer (see the `drill-self-paced-advance` rationale). A tile-assembly drill (component-build, dictation) is the same idea without the hook: hold a `result` state, `useAdvanceOnKey(result != null, () => onDone(result))`, and render `<ContinueButton>` when solved.
 - Add the mode to `SELF_GRADED_MODES` in `Study.jsx`.
 
 The shared **option button** look (copy it, don't restyle): `padding:'14px 16px'`, `borderRadius:14`,
