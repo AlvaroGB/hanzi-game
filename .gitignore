@@ -30,3 +30,6 @@ dist-ssr
 .env.local
 .env.*.local
 !.env.example
+
+# Git worktrees created by Claude Code agents (machine-local, never commit)
+.claude/worktrees/
