@@ -156,10 +156,12 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
               color: 'var(--mn-text-2)',
             }}
           >
-            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-              <circle cx="9" cy="9" r="2.4" stroke="currentColor" strokeWidth="1.4" />
-              <path d="M9 1.5v2M9 14.5v2M16.5 9h-2M3.5 9h-2M14.3 3.7l-1.4 1.4M5.1 12.9l-1.4 1.4M14.3 14.3l-1.4-1.4M5.1 5.1L3.7 3.7"
-                    stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+            {/* Gear (not a circle-with-rays — that reads as "brightness" and now
+                collides with the Today tab's sun icon). */}
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
             </svg>
           </button>
         )}
@@ -228,15 +230,17 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
                     : `${tier.toNext} more to ${tier.next.hanzi} ${tier.next.en} →`}
                 </div>
               )}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12, marginTop: 14 }}>
-                <Stat label="Streak" value={streak.count}
-                  help="Consecutive days you've studied. Streaks build the daily habit that makes a language stick — miss a day and it resets to zero." />
-                <Stat label="Due" value={due}
-                  help="Words spaced repetition has scheduled for review right now — caught at the moment you're about to forget them, which is when a review locks the word in for longest." />
-                <Stat label="Studied" value={studiedCount}
-                  help="Distinct words you've encountered at least once across all six skills. Your growing vocabulary." />
-              </div>
             </div>
+          </div>
+          {/* Stats span the full card width (not the narrow column beside the
+              ring) so the three labels never collide on small phones (≤320px). */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12, marginTop: 16 }}>
+            <Stat label="Streak" value={streak.count}
+              help="Consecutive days you've studied. Streaks build the daily habit that makes a language stick — miss a day and it resets to zero." />
+            <Stat label="Due" value={due}
+              help="Words spaced repetition has scheduled for review right now — caught at the moment you're about to forget them, which is when a review locks the word in for longest." />
+            <Stat label="Studied" value={studiedCount}
+              help="Distinct words you've encountered at least once across all six skills. Your growing vocabulary." />
           </div>
           <button className="mn-cta" onClick={() => onStudy()} style={{ marginTop: 18 }}>
             {due > 0 ? `Review ${due} due` : !tier.atApex ? 'Continue studying' : 'Free practice'}
@@ -401,8 +405,8 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
 function Stat({ label, value, help }) {
   return (
     <div style={{ minWidth: 0 }}>
-      <span className="mn-mono" style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.02em' }}>{value}</span>
-      <div className="mn-caption" style={{ fontSize: 12, marginTop: 1, marginLeft: 4, display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+      <div className="mn-mono" style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.1 }}>{value}</div>
+      <div className="mn-caption" style={{ fontSize: 12, marginTop: 2, display: 'flex', alignItems: 'center', gap: 3 }}>
         {label}
         {help && <HelpTip size={13} label={`About ${label}`}>{help}</HelpTip>}
       </div>

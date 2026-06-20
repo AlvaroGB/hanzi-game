@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import vocabAll from '../hsk-vocabulary.json';
 import sentences from '../example-sentences.json';
 import { SKILLS } from './data.js';
@@ -225,8 +226,11 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
         </div>
       </div>
 
-      {/* Filters: HSK level + SRS status, on one scrollable row with a divider */}
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center', overflowX: 'auto', padding: isDesktop ? '12px 0 4px' : '12px 20px 4px' }} className="scrollbar-hide">
+      {/* Filters: HSK level + SRS status. Wrap to a second line rather than
+          scroll-with-clip — on a narrow phone the 7 chips overflow ~33px and the
+          last one ("Strong") looked cut off. For a filter, seeing every option
+          at once beats a hidden horizontal scroll. */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, rowGap: 8, alignItems: 'center', padding: isDesktop ? '12px 0 4px' : '12px 20px 4px' }}>
         {HSK_FILTERS.map(f => (
           <button
             key={f.key}
@@ -888,7 +892,13 @@ function WordBlooms({ word }) {
 }
 
 function WordSheet({ word, srsMap, onClose, onStudyWord, onBloomWord, onSelectWord }) {
-  return (
+  // Portal to <body>: the screen content lives inside .mn-scroll-inner, which
+  // carries a transform from the page-transition animation. A transformed
+  // ancestor becomes the containing block for position:fixed descendants, so
+  // an inline overlay would be trapped inside the (short) content box instead
+  // of covering the viewport — leaving the sheet stranded near the top with a
+  // black gap above the tab bar. Rendering into <body> escapes that subtree.
+  return createPortal(
     <div
       onClick={onClose}
       style={{
@@ -923,6 +933,10 @@ function WordSheet({ word, srsMap, onClose, onStudyWord, onBloomWord, onSelectWo
           onSelectWord={onSelectWord}
         />
       </div>
-    </div>
+    </div>,
+    // Mount inside .mn-root (not document.body) so the design-token CSS
+    // variables defined there still cascade in; .mn-root carries no transform,
+    // so the fixed overlay's containing block is the viewport.
+    document.querySelector('.mn-root') || document.body
   );
 }

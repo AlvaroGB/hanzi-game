@@ -130,7 +130,16 @@
 /* Layout primitives */
 .mn-app {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  /* Size to the *dynamic* viewport, not inset:0. On mobile Safari a fixed
+   * inset:0 box is sized to the LARGE viewport (full height behind the URL
+   * bar), so a bottom-anchored tab bar drifts off-screen while the address
+   * bar is shown and only snaps to the bottom once you scroll. 100dvh tracks
+   * the visible viewport as the toolbars expand/collapse, keeping the tab bar
+   * pinned to the real bottom at all times. */
+  height: 100dvh;
   background: var(--mn-bg);
   display: flex;
   flex-direction: column;
@@ -283,7 +292,7 @@
   transition: color 120ms ease;
 }
 .mn-tab.is-active { color: var(--mn-tint); }
-.mn-tab-icon { font-size: 22px; line-height: 1; }
+.mn-tab-icon { display: inline-flex; align-items: center; justify-content: center; font-size: 22px; line-height: 0; }
 
 /* Progress ring */
 .mn-ring { transform: rotate(-90deg); }
