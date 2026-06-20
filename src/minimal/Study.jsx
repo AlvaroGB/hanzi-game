@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import vocabAll from '../hsk-vocabulary.json';
 const vocab = vocabAll.filter(v => v.hsk >= 1 && v.hsk <= 3);
 import sentences from '../example-sentences.json';
@@ -753,6 +753,11 @@ function SentenceListeningCard({ word, revealed }) {
     const t = setTimeout(() => speakSentence(zh), 220);
     return () => clearTimeout(t);
   }, [zh]);
+  // R / S replay the whole sentence (not just the headword).
+  useCardReplay(
+    zh ? () => speakSentence(zh) : null,
+    zh ? () => speakSentence(zh, { rate: 0.6 }) : null,
+  );
 
   if (!sample) return <ListeningCard word={word} revealed={revealed} />; // safety: shouldn't be picked
   const parts = highlight(sample.zh, word.hanzi);
@@ -823,7 +828,7 @@ function ListenChoiceCard({ word, onDone }) {
     return { options };
   }, [word.id]);
 
-  const { picked, choose, advance } = useGradedAdvance(onDone);
+  const { picked, choose, advance } = useGradedAdvance(onDone, built?.options);
 
   const playedRef = useRef(false);
   useEffect(() => {
@@ -907,6 +912,11 @@ function ListenChoiceCard({ word, onDone }) {
 
 function ReadingCard({ word, revealed }) {
   const sample = (sentences[word.id] || sentences[word.hanzi] || [])[0];
+  // R / S replay the sentence the learner is reading.
+  useCardReplay(
+    sample?.zh ? () => speakSentence(sample.zh) : null,
+    sample?.zh ? () => speakSentence(sample.zh, { rate: 0.6 }) : null,
+  );
   // No sample fallback handled by mode reassignment, but be defensive
   if (!sample) return <RecallCard word={word} revealed={revealed} />;
   const parts = highlight(sample.zh, word.hanzi);
@@ -980,7 +990,7 @@ function useAdvanceOnKey(active, advance) {
 // auto-advance timer, which moved on before slower readers could read the
 // revealed English/answer. `picked` is the chosen option (index or key; null =
 // unanswered), `choose` locks it in with its correctness, `advance` reports it.
-function useGradedAdvance(onDone) {
+function useGradedAdvance(onDone, options) {
   const [picked, setPicked] = useState(null);
   const resultRef = useRef(false);
   const choose = (id, correct) => {
@@ -990,7 +1000,84 @@ function useGradedAdvance(onDone) {
   };
   const advance = () => onDone(resultRef.current);
   useAdvanceOnKey(picked != null, advance);
+
+  // Number-key option selection: while the card is unanswered, pressing 1–9
+  // picks the Nth option in display order — exactly like tapping that button.
+  // This lets every multiple-choice drill be answered without leaving the
+  // keyboard. `options` is the card's display-order list; an entry may carry an
+  // explicit `id` (else its index is used) and a truthy `correct` flag. Read
+  // through refs so the single window listener always sees the latest options
+  // and answered-state without re-subscribing each render.
+  const optsRef = useRef(options); optsRef.current = options;
+  const pickedRef = useRef(picked); pickedRef.current = picked;
+  useEffect(() => {
+    const onKey = (e) => {
+      if (pickedRef.current != null) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      const opts = optsRef.current;
+      if (!opts || !opts.length) return;
+      if (e.key < '1' || e.key > '9') return;
+      const i = e.key.charCodeAt(0) - 49; // '1' → 0
+      if (i >= opts.length) return;
+      e.preventDefault();
+      const opt = opts[i];
+      const id = opt.id != null ? opt.id : i;
+      pickedRef.current = id; // guard against key-mash before the re-render lands
+      setPicked(id);
+      resultRef.current = !!opt.correct;
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   return { picked, choose, advance };
+}
+
+// Keyboard control for the tile-assembly drills (Build-the-word, Dictation):
+// press 1–9 to drop the matching rack tile into the next slot, Backspace to pop
+// the last placed tile. So they're solvable without touching the rack. Returns
+// a ref the card fills each render (after its early return, where the tile data
+// exists) with the latest { active, tileCount, place, popLast }.
+function useTileKeys() {
+  const ref = useRef(null);
+  useEffect(() => {
+    const onKey = (e) => {
+      const s = ref.current;
+      if (!s || !s.active) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if (e.key === 'Backspace') { e.preventDefault(); s.popLast(); return; }
+      if (e.key < '1' || e.key > '9') return;
+      const n = e.key.charCodeAt(0) - 49; // '1' → 0
+      if (n >= s.tileCount) return;
+      e.preventDefault();
+      s.place(n);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  return ref;
+}
+
+// Lets a card hand its own audio to the runner's R (replay) and S (slow-replay)
+// keys. Sentence-based drills register their SENTENCE here so R/S play the
+// sentence, not just the headword (the runner falls back to the word when no
+// card has registered). The value is a ref the runner owns and clears each
+// card; cards push { replay, slow } into it.
+const CardReplayContext = createContext(null);
+function useCardReplay(replay, slow) {
+  const ref = useContext(CardReplayContext);
+  // No dep array: re-register every render so the closures (and the sentence
+  // they capture) stay current. Cleanup clears on unmount so a word-only card
+  // following a sentence card doesn't inherit a stale replay.
+  useEffect(() => {
+    if (!ref) return undefined;
+    ref.current = { replay, slow };
+    return () => { ref.current = null; };
+  });
 }
 
 // The explicit "next card" control for self-grading drills. Sits below the
@@ -1008,7 +1095,6 @@ function ContinueButton({ onClick }) {
 // the SRS path stays unified.
 function PhoneticsCard({ word, onDone }) {
   const pair = useMemo(() => makeMultiTonePair(word.pinyin), [word.pinyin]);
-  const { picked, choose, advance } = useGradedAdvance(onDone); // 'correct' | 'wrong' | null
   // Randomise option order once per mount (the card is keyed by word id, so it
   // remounts per word). A lazy useState initializer is the purity-safe place
   // for the coin flip — keeping Math.random out of render.
@@ -1018,6 +1104,12 @@ function PhoneticsCard({ word, onDone }) {
       ? [{ key: 'correct', text: pair.correct }, { key: 'wrong', text: pair.wrong }]
       : [{ key: 'wrong', text: pair.wrong }, { key: 'correct', text: pair.correct }];
   });
+  // Options are keyed by 'correct'/'wrong' (not index), so pass that id through
+  // for number-key selection.
+  const { picked, choose, advance } = useGradedAdvance(
+    onDone,
+    options.map(o => ({ id: o.key, correct: o.key === 'correct' })),
+  ); // 'correct' | 'wrong' | null
 
   // Auto-play once
   const playedRef = useRef(false);
@@ -1119,7 +1211,7 @@ function AntonymCard({ word, onDone }) {
     return { correct, options };
   }, [word.id]);
 
-  const { picked, choose, advance } = useGradedAdvance(onDone);
+  const { picked, choose, advance } = useGradedAdvance(onDone, built?.options);
 
   if (!built) return <RecallCard word={word} revealed />;
 
@@ -1216,7 +1308,7 @@ function SynonymCard({ word, onDone }) {
     return { correct, options };
   }, [word.id]);
 
-  const { picked, choose, advance } = useGradedAdvance(onDone);
+  const { picked, choose, advance } = useGradedAdvance(onDone, built?.options);
 
   if (!built) return <RecallCard word={word} revealed />;
 
@@ -1325,7 +1417,7 @@ function MeasureWordCard({ word, onDone }) {
     return { options };
   }, [word.id]);
 
-  const { picked, choose, advance } = useGradedAdvance(onDone);
+  const { picked, choose, advance } = useGradedAdvance(onDone, built?.options);
 
   if (!built) return <RecallCard word={word} revealed />;
 
@@ -1402,7 +1494,7 @@ function InContextCard({ word, onDone }) {
     return { sample, options };
   }, [word.id]);
 
-  const { picked, choose, advance } = useGradedAdvance(onDone);
+  const { picked, choose, advance } = useGradedAdvance(onDone, built?.options);
 
   if (!built) return <RecallCard word={word} revealed />;
 
@@ -1477,7 +1569,7 @@ function CollocationCard({ word, onDone }) {
     return { pair, options };
   }, [word.id]);
 
-  const { picked, choose, advance } = useGradedAdvance(onDone);
+  const { picked, choose, advance } = useGradedAdvance(onDone, built?.options);
 
   if (!built) return <RecallCard word={word} revealed />;
 
@@ -1644,7 +1736,7 @@ function SpotRadicalCard({ word, onDone }) {
     return { char, def, options };
   }, [word.id]);
 
-  const { picked, choose, advance } = useGradedAdvance(onDone);
+  const { picked, choose, advance } = useGradedAdvance(onDone, built?.options);
 
   if (!built) return <RecallCard word={word} revealed />;
 
@@ -1719,7 +1811,9 @@ function WordFamilyCard({ word, onDone }) {
     return { family, options };
   }, [word.id]);
 
-  const { picked, choose, advance } = useGradedAdvance(onDone);
+  // Odd-one-out: the "correct" pick is the intruder, so map it onto `correct`
+  // for the shared number-key selection.
+  const { picked, choose, advance } = useGradedAdvance(onDone, built?.options?.map(o => ({ correct: o.intruder })));
 
   if (!built) return <RecallCard word={word} revealed />;
 
@@ -1785,7 +1879,7 @@ function LookAlikesCard({ word, onDone }) {
     return { meaning, options };
   }, [word.id]);
 
-  const { picked, choose, advance } = useGradedAdvance(onDone);
+  const { picked, choose, advance } = useGradedAdvance(onDone, built?.options);
 
   if (!built) return <RecallCard word={word} revealed />;
 
@@ -1849,7 +1943,7 @@ function PickCharacterCard({ word, onDone }) {
     return { options };
   }, [word.id]);
 
-  const { picked, choose, advance } = useGradedAdvance(onDone);
+  const { picked, choose, advance } = useGradedAdvance(onDone, built?.options);
 
   if (!built) return <RecallCard word={word} revealed />;
 
@@ -1915,6 +2009,7 @@ function ComponentBuildCard({ word, onDone }) {
   const [placed, setPlaced] = useState([]); // tile indices, in tap order
   const [result, setResult] = useState(null); // null | true | false
   useAdvanceOnKey(result != null, () => onDone(result));
+  const tileKeys = useTileKeys();
 
   if (!built) return <RecallCard word={word} revealed />;
   const { tiles, target } = built;
@@ -1932,6 +2027,10 @@ function ComponentBuildCard({ word, onDone }) {
   const popPlaced = (pos) => {
     if (result != null) return; // locked once graded
     setPlaced(placed.filter((_, i) => i !== pos));
+  };
+  tileKeys.current = {
+    active: result == null, tileCount: tiles.length,
+    place: tapTile, popLast: () => popPlaced(placed.length - 1),
   };
 
   const slotBorder = result == null ? 'var(--mn-text-3)'
@@ -2015,6 +2114,7 @@ function DictationCard({ word, onDone }) {
   const [placed, setPlaced] = useState([]); // tile indices, in tap order
   const [result, setResult] = useState(null); // null | true | false
   useAdvanceOnKey(result != null, () => onDone(result));
+  const tileKeys = useTileKeys();
   const playedRef = useRef(false);
   useEffect(() => {
     if (!playedRef.current) {
@@ -2040,6 +2140,10 @@ function DictationCard({ word, onDone }) {
   const popPlaced = (pos) => {
     if (result != null) return; // locked once graded
     setPlaced(placed.filter((_, i) => i !== pos));
+  };
+  tileKeys.current = {
+    active: result == null, tileCount: tiles.length,
+    place: tapTile, popLast: () => popPlaced(placed.length - 1),
   };
 
   const slotBorder = result == null ? 'var(--mn-text-3)'
@@ -2137,6 +2241,9 @@ function DictationCard({ word, onDone }) {
 // answer flow, so the runner shows no "Show answer"/rating footer and the
 // keyboard reveal/rate keys are inert for them.
 const SELF_GRADED_MODES = new Set(['phonetics', 'antonym', 'synonym', 'measure-word', 'context', 'collocation', 'word-family', 'char-disc', 'char-pick', 'radical-spot', 'component-build', 'listen-choice', 'dictation']);
+// Tile-assembly drills: number keys place a tile, Backspace pops the last one
+// (see useTileKeys). The rest of the self-grading drills are number-key MCs.
+const TILE_MODES = new Set(['component-build', 'dictation']);
 
 // Single source of truth: which SRS skill track a card mode rates. Used by both
 // the click path (rate) and the desktop keyboard path so they can never diverge.
@@ -2162,6 +2269,9 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
   // card so it persists across reveals; practising it spends the novelty.
   const [newDrill, setNewDrill] = useState(null);
   const statsRef = useRef({ recall: 0, reading: 0, listening: 0, phonetics: 0, writing: 0, production: 0, correct: 0 });
+  // Current card's registered audio for the R (replay) / S (slow) keys; a card
+  // sets { replay, slow } via CardReplayContext, else these keys play the word.
+  const replayRef = useRef(null);
 
   useEffect(() => { setRevealed(false); }, [idx]);
 
@@ -2209,13 +2319,30 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
       if (idx >= pool.length) return;
       const card = pool[idx];
       const mode = card?.mode;
-      if (e.key === 'r' || e.key === 'R') { e.preventDefault(); speak(card.word.hanzi); return; }
+      // R replays the card's audio (its sentence if it registered one, else the
+      // headword); S replays it at half speed. Lets listening drills be redone
+      // by ear without reaching for the Slow ½× button.
+      if (e.key === 'r' || e.key === 'R') {
+        e.preventDefault();
+        if (replayRef.current?.replay) replayRef.current.replay();
+        else speak(card.word.hanzi);
+        return;
+      }
+      if (e.key === 's' || e.key === 'S') {
+        e.preventDefault();
+        if (replayRef.current?.slow) replayRef.current.slow();
+        else speak(card.word.hanzi, { rate: 0.6 });
+        return;
+      }
       // Teach card (first encounter): Space reveals, then Space/Enter continues.
       // No 1-4 rating — there's nothing to grade. markSeen already filed it away.
       if (!seenAtStart.has(card.word.id)) {
         if (!revealed && e.key === ' ') { e.preventDefault(); setRevealed(true); return; }
         if (revealed && (e.key === ' ' || e.key === 'Enter')) {
           e.preventDefault();
+          // Persist the new word now, not just on mount — quitting mid-round
+          // must not lose it. markSeen is idempotent so a double-call is safe.
+          markSeen(card.word.id, 'recall');
           statsRef.current.introduced = (statsRef.current.introduced || 0) + 1;
           setIdx(i => i + 1);
         }
@@ -2282,6 +2409,9 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
   // Teach cards advance without a grade — the word is already in the Library
   // (markSeen on mount); we only tally it as introduced, never as graded/correct.
   const advanceIntro = () => {
+    // Persist the new word now, not just on mount — quitting mid-round must not
+    // lose it. markSeen is idempotent so a double-call is safe.
+    markSeen(word.id, 'recall');
     statsRef.current.introduced = (statsRef.current.introduced || 0) + 1;
     setIdx(i => i + 1);
   };
@@ -2368,7 +2498,9 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
         <div className="mn-card-lg" style={{
           padding: '40px 24px 28px', width: '100%', maxWidth: 480, textAlign: 'center',
         }}>
-          {cardBody}
+          <CardReplayContext.Provider value={replayRef}>
+            {cardBody}
+          </CardReplayContext.Provider>
         </div>
       </div>
 
@@ -2403,11 +2535,19 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
         {isDesktop && (
           <div className="mn-caption" style={{
             display: 'flex', justifyContent: 'center', gap: 18, marginTop: 12,
-            fontSize: 12, color: 'var(--mn-text-3)',
+            fontSize: 12, color: 'var(--mn-text-3)', flexWrap: 'wrap',
           }}>
-            <span><Kbd>Space</Kbd> reveal</span>
-            <span><Kbd>1</Kbd><Kbd>2</Kbd><Kbd>3</Kbd><Kbd>4</Kbd> rate</span>
+            {isIntro ? (
+              <><span><Kbd>Space</Kbd> reveal</span><span><Kbd>Space</Kbd> next</span></>
+            ) : TILE_MODES.has(mode) ? (
+              <><span><Kbd>1</Kbd>…<Kbd>9</Kbd> place</span><span><Kbd>Backspace</Kbd> undo</span><span><Kbd>Enter</Kbd> next</span></>
+            ) : SELF_GRADED_MODES.has(mode) ? (
+              <><span><Kbd>1</Kbd>…<Kbd>9</Kbd> choose</span><span><Kbd>Enter</Kbd> next</span></>
+            ) : (
+              <><span><Kbd>Space</Kbd> reveal</span><span><Kbd>1</Kbd><Kbd>2</Kbd><Kbd>3</Kbd><Kbd>4</Kbd> rate</span></>
+            )}
             <span><Kbd>R</Kbd> replay</span>
+            <span><Kbd>S</Kbd> slow</span>
             <span><Kbd>Esc</Kbd> exit</span>
           </div>
         )}
