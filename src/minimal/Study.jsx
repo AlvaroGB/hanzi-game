@@ -510,7 +510,7 @@ function RecallCard({ word, revealed }) {
   const sample = (sentences[word.id] || sentences[word.hanzi] || [])[0];
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
-      <DrillHeading label={`Recall · ${word.type || 'word'}`} color="var(--mn-skill-recall)"
+      <DrillHeading label="Recall" type={word.type || 'word'} color="var(--mn-skill-recall)"
         note="Recall the meaning, then tap to reveal" />
       <button
         className={`mn-hanzi-hero mn-hanzi-hero-${Math.min(5, word.hanzi.length)}`}
@@ -560,7 +560,7 @@ function RecallProduceCard({ word, revealed }) {
   const sample = (sentences[word.id] || sentences[word.hanzi] || [])[0];
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
-      <DrillHeading label={`Recall · ${word.type || 'word'}`} color="var(--mn-skill-recall)"
+      <DrillHeading label="Recall" type={word.type || 'word'} color="var(--mn-skill-recall)"
         note="Recall the Chinese word, then tap to reveal" />
       <div className="mn-title-2" style={{ maxWidth: 360, textAlign: 'center' }}>{word.english}</div>
       {!revealed ? (
