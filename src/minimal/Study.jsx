@@ -977,6 +977,7 @@ function useAdvanceOnKey(active, advance) {
   useEffect(() => {
     if (!active) return;
     const onKey = (e) => {
+      if (e.repeat) return; // one action per physical tap — ignore key auto-repeat
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ref.current(); }
     };
     window.addEventListener('keydown', onKey);
@@ -1012,6 +1013,7 @@ function useGradedAdvance(onDone, options) {
   const pickedRef = useRef(picked); pickedRef.current = picked;
   useEffect(() => {
     const onKey = (e) => {
+      if (e.repeat) return; // one action per physical tap — ignore key auto-repeat
       if (pickedRef.current != null) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const t = e.target;
@@ -1044,6 +1046,7 @@ function useTileKeys() {
   const ref = useRef(null);
   useEffect(() => {
     const onKey = (e) => {
+      if (e.repeat) return; // one action per physical tap — ignore key auto-repeat
       const s = ref.current;
       if (!s || !s.active) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -2315,6 +2318,7 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
     if (!isDesktop) return;
     const onKey = (e) => {
       if (e.target?.tagName === 'INPUT' || e.target?.tagName === 'TEXTAREA') return;
+      if (e.repeat) return; // one action per physical tap — ignore key auto-repeat
       if (e.key === 'Escape') { e.preventDefault(); onExit?.(); return; }
       if (idx >= pool.length) return;
       const card = pool[idx];
