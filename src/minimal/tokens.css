@@ -137,24 +137,28 @@
   right: 0;
   /* Size to the *dynamic* viewport, not inset:0. On mobile Safari a fixed
    * inset:0 box is sized to the LARGE viewport (full height behind the URL
-   * bar), so a bottom-anchored tab bar drifts off-screen while the address
-   * bar is shown and only snaps to the bottom once you scroll. 100dvh tracks
-   * the visible viewport as the toolbars expand/collapse, keeping the tab bar
-   * pinned to the real bottom at all times. */
+   * bar). 100dvh tracks the visible viewport as the toolbars expand/collapse. */
   height: 100dvh;
   background: var(--mn-bg);
   display: flex;
   flex-direction: column;
+  overflow: hidden;            /* the column never scrolls; only .mn-scroll does */
   color: var(--mn-text);
   font-family: var(--mn-font-ui);
 }
+/* The tab bar is a flex SIBLING of the scroll area (see .mn-tabbar), not an
+ * absolutely-positioned overlay. That is what actually keeps it pinned: it
+ * lives outside the scroll container and flexbox lays it out as the last row,
+ * so it physically cannot move with scroll — no matter how the URL bar
+ * animates the viewport. */
 .mn-scroll {
   flex: 1;
+  min-height: 0;               /* let the flex child shrink so it scrolls internally */
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
-  padding: calc(env(safe-area-inset-top, 0px) + 8px) 0
-           calc(env(safe-area-inset-bottom, 0px) + 96px);
+  overscroll-behavior: contain; /* don't chain rubber-band scroll to the page */
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) 0 20px;
 }
 
 /* Typography utilities */
@@ -267,14 +271,16 @@
 }
 .mn-search input::placeholder { color: var(--mn-text-3); }
 
-/* Tab bar (iOS bottom nav) */
+/* Tab bar (iOS bottom nav). A flex child of .mn-app (NOT position:absolute):
+ * it sits below the scroll area in the column and flexbox keeps it glued to
+ * the bottom, so it never scrolls with content or drifts as the URL bar
+ * animates. flex-shrink:0 stops it collapsing when content is tall. */
 .mn-tabbar {
-  position: absolute;
-  left: 0; right: 0; bottom: 0;
+  flex-shrink: 0;
   display: flex;
   height: calc(64px + env(safe-area-inset-bottom, 0px));
   padding-bottom: env(safe-area-inset-bottom, 0px);
-  background: color-mix(in oklab, var(--mn-surface) 80%, transparent);
+  background: color-mix(in oklab, var(--mn-surface) 92%, var(--mn-bg));
   backdrop-filter: saturate(180%) blur(24px);
   -webkit-backdrop-filter: saturate(180%) blur(24px);
   border-top: 0.5px solid var(--mn-divider);
