@@ -1,4 +1,5 @@
 import React from 'react';
+import { reportError } from './firebase';
 
 export default class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -12,6 +13,8 @@ export default class ErrorBoundary extends React.Component {
 
   componentDidCatch(error, errorInfo) {
     console.error('App crashed:', error, errorInfo);
+    // Best-effort crash report (no-op when Firebase is unconfigured).
+    reportError(error, { kind: 'react', componentStack: String(errorInfo?.componentStack ?? '').slice(0, 4000) });
   }
 
   render() {

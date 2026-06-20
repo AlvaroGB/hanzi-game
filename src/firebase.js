@@ -162,6 +162,69 @@ export const submitFeedback = ({ uid, text, appVersion, ...rest }) =>
       })
     : Promise.reject(new Error('Firebase is unavailable'));
 
+// ── Lightweight telemetry + crash reporting ───────────────────────────────
+// Fire-and-forget, anonymous-friendly writes to events/ and errors/. Both
+// collections are create-only from the client (see firestore.rules) — clients
+// can never read them back. Every call is best-effort: it never throws and
+// never blocks the UI, and is a silent no-op when Firebase isn't configured.
+const SESSION_ID = (() => {
+  try { return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`; }
+  catch { return 'anon'; }
+})();
+const APP_VERSION = typeof __BUILD_HASH__ !== 'undefined' ? __BUILD_HASH__ : 'dev';
+const currentUid = () => authInstance?.currentUser?.uid ?? null;
+
+// Record a product event (tab_view, study_session_end, tale_complete,
+// teahouse_turn, paywall_view, …). `data` is a small flat object.
+export const logEvent = (event, data = {}) => {
+  if (!dbInstance || typeof event !== 'string') return Promise.resolve();
+  return addDoc(collection(dbInstance, 'events'), {
+    event: event.slice(0, 64),
+    data: data && typeof data === 'object' ? data : {},
+    uid: currentUid(),
+    sessionId: SESSION_ID,
+    appVersion: APP_VERSION,
+    ts: serverTimestamp(),
+  }).catch(() => {});
+};
+
+// Cap error writes per page load so a render loop can't hammer Firestore, and
+// skip identical back-to-back messages (the common runaway pattern).
+let errorBudget = 25;
+let lastErrorMessage = '';
+export const reportError = (error, context = {}) => {
+  if (!dbInstance || errorBudget <= 0) return Promise.resolve();
+  const message = String(error?.message ?? error ?? 'unknown error').slice(0, 2000);
+  if (message === lastErrorMessage) return Promise.resolve();
+  lastErrorMessage = message;
+  errorBudget -= 1;
+  return addDoc(collection(dbInstance, 'errors'), {
+    message,
+    stack: String(error?.stack ?? '').slice(0, 4000),
+    context: context && typeof context === 'object' ? context : {},
+    uid: currentUid(),
+    sessionId: SESSION_ID,
+    appVersion: APP_VERSION,
+    url: (typeof location !== 'undefined' ? location.href : '').slice(0, 500),
+    ts: serverTimestamp(),
+  }).catch(() => {});
+};
+
+// Install global handlers once (HMR / double-mount safe). Catches uncaught
+// errors and unhandled promise rejections; React render crashes are caught
+// separately by the ErrorBoundary, which also calls reportError.
+let crashReportingInstalled = false;
+export const installCrashReporting = () => {
+  if (crashReportingInstalled || typeof window === 'undefined') return;
+  crashReportingInstalled = true;
+  window.addEventListener('error', (e) => {
+    reportError(e?.error ?? e?.message, { kind: 'window.onerror', filename: e?.filename, line: e?.lineno });
+  });
+  window.addEventListener('unhandledrejection', (e) => {
+    reportError(e?.reason, { kind: 'unhandledrejection' });
+  });
+};
+
 // GDPR: delete all user data (cloud save + auth account)
 export const deleteUserData = async () => {
   const user = authInstance?.currentUser;

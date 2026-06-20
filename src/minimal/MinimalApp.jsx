@@ -37,7 +37,7 @@ import {
 } from './notifications.js';
 import { noteHskBeaten, noteStreakMilestone } from './yunMemory.js';
 import { useViewport } from './useViewport.js';
-import { onAuthChange, signInWithGoogle, signOutUser, loadFromCloud, firebaseConfigured, friendlyAuthError } from '../firebase';
+import { onAuthChange, signInWithGoogle, signOutUser, loadFromCloud, firebaseConfigured, friendlyAuthError, logEvent, installCrashReporting } from '../firebase';
 
 // Explicit "this user has finished onboarding" flag. We gate on this rather than
 // purely on hskLevels so that a cloud-merge or migration yielding empty levels
@@ -358,6 +358,19 @@ export default function MinimalApp() {
     document.documentElement.classList.remove('dark');
   }, []);
 
+  // ── Telemetry ──────────────────────────────────────────────────────────
+  // Install global crash handlers + log app open once. Per-screen tab_view
+  // and paywall_view fire from their own effects below; study_session_end /
+  // tale_complete / teahouse_turn fire at their event sites. All best-effort
+  // and anonymous-friendly (see firebase.js / firestore.rules).
+  useEffect(() => {
+    installCrashReporting();
+    logEvent('app_open', { desktop: isDesktop });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => { logEvent('tab_view', { tab }); }, [tab]);
+  useEffect(() => { if (paywallFor) logEvent('paywall_view', { feature: paywallFor }); }, [paywallFor]);
+
   // Global ⌘K / Ctrl+K — opens command palette (desktop only)
   useEffect(() => {
     if (!isDesktop) return;
@@ -380,7 +393,14 @@ export default function MinimalApp() {
     setStudyWordId(opts.wordId || null);
     setStudying(true);
   };
-  const exitStudy = () => { setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setStudyWordId(null); commitStreakIfActive(); finishSessionRankWatch(refresh()); };
+  const exitStudy = () => {
+    logEvent('study_session_end', {
+      words: Math.max(0, getDailyWordProgress().count - sessionStartWordsRef.current),
+      focusSkill: focusSkill || null, focusDrill: focusDrill || null, weakOnly,
+    });
+    setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setStudyWordId(null);
+    commitStreakIfActive(); finishSessionRankWatch(refresh());
+  };
   const goBloom = (seed = null) => {
     if (isLocked('bloom')) { setPaywallFor('bloom'); return; }
     beginSessionRankWatch();
@@ -629,7 +649,7 @@ export default function MinimalApp() {
                 onClick={() => setTab(t.key)}
               >
                 <span className="mn-tab-icon" aria-hidden="true" style={{ position: 'relative' }}>
-                  {t.icon}
+                  <TabIcon name={t.key} />
                   {t.key === 'tales' && <TabBadge count={unseenTales.length} />}
                   {t.key === 'teahouse' && !snapshot.hsk1Complete && <LockBadge />}
                 </span>
@@ -646,6 +666,61 @@ export default function MinimalApp() {
 // Quiet unseen-unlock marker on a nav tab. A plain dot for one, a tiny numeric
 // pill for several. The ring (box-shadow in the tab's surface colour) keeps it
 // legible against the glyph behind it.
+// Mobile tab-bar icons. The old set mixed two geometric glyphs (◐/◔) with three
+// hanzi (字/书/茶), which read as inconsistent tiny text rather than icons. These
+// are a single coherent line-icon set (24px, 1.6 stroke, currentColor) so the
+// active tint cascades in via `.mn-tab.is-active`. Desktop keeps its hanzi
+// glyphs in the sidebar — there the bilingual mark is on-brand; a bottom tab bar
+// wants real icons.
+function TabIcon({ name }) {
+  const common = {
+    width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none',
+    stroke: 'currentColor', strokeWidth: 1.6,
+    strokeLinecap: 'round', strokeLinejoin: 'round',
+    'aria-hidden': true,
+  };
+  switch (name) {
+    case 'home': // sun — the daily "Today" rhythm
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="12" r="3.6" />
+          <path d="M12 3.2v2.1M12 18.7v2.1M3.2 12h2.1M18.7 12h2.1M5.8 5.8l1.5 1.5M16.7 16.7l1.5 1.5M18.2 5.8l-1.5 1.5M7.3 16.7l-1.5 1.5" />
+        </svg>
+      );
+    case 'library': // stacked cards — the vocabulary collection
+      return (
+        <svg {...common}>
+          <rect x="8" y="7.5" width="11.5" height="12" rx="2.4" />
+          <path d="M15.5 7.5V6A2 2 0 0 0 13.5 4H6.5A2 2 0 0 0 4.5 6v9.5A2 2 0 0 0 6.5 17.5H8" />
+        </svg>
+      );
+    case 'tales': // open book — stories to read
+      return (
+        <svg {...common}>
+          <path d="M12 6.6C10.3 5.4 8 4.7 5.6 4.7c-.9 0-1.8.1-2.6.3v12.6c.8-.2 1.7-.3 2.6-.3 2.4 0 4.7.7 6.4 1.9 1.7-1.2 4-1.9 6.4-1.9.9 0 1.8.1 2.6.3V5c-.8-.2-1.7-.3-2.6-.3-2.4 0-4.7.7-6.4 1.9z" />
+          <path d="M12 6.6v11.3" />
+        </svg>
+      );
+    case 'teahouse': // teacup — conversation with Yun
+      return (
+        <svg {...common}>
+          <path d="M5 9.5h11.5V13a4.75 4.75 0 0 1-4.75 4.75h-2A4.75 4.75 0 0 1 5 13V9.5z" />
+          <path d="M16.5 10.5h1.4a2.1 2.1 0 0 1 0 4.2h-1.1" />
+          <path d="M8.5 3.6c-.5.8-.5 1.7 0 2.5M12 3.6c-.5.8-.5 1.7 0 2.5" />
+          <path d="M4.5 20.4h12.5" />
+        </svg>
+      );
+    case 'stats': // ascending bars — progress over time
+      return (
+        <svg {...common} strokeWidth="2.2">
+          <path d="M5.5 19v-5.5M12 19V9M18.5 19V5.5" />
+        </svg>
+      );
+    default:
+      return null;
+  }
+}
+
 function TabBadge({ count }) {
   if (!count) return null;
   const many = count > 1;

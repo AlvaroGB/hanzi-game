@@ -5,6 +5,7 @@ import HelpTip from './HelpTip.jsx';
 import TaleSceneImage from './TaleSceneImage.jsx';
 import { knownShare, taleSize, SIZE_META, topicMeta, taleTopics, markTaleOpened, getReleasedIds } from '../utils/tales.js';
 import { isHskLevelLocked } from './plan.js';
+import { logEvent } from '../firebase';
 
 // Tales — short Chinese dialogues read sentence-by-sentence.  Two views:
 //   - List of all 15 stories (filter by HSK)
@@ -78,7 +79,8 @@ export default function Tales({ isDesktop, highlightIds = [], srsMap = {}, onPro
   const toggleRead = (id) => {
     setRead(prev => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
+      if (next.has(id)) next.delete(id);
+      else { next.add(id); logEvent('tale_complete', { id }); }
       saveRead(next);
       return next;
     });

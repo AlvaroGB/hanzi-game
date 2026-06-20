@@ -50,5 +50,23 @@ service cloud.firestore {
     match /feedback/{docId} {
       allow create: if request.auth != null;
     }
+    // Telemetry + crash reports: create-only from the client (signed in or
+    // anonymous guest), never readable back. Shape + size constrained so the
+    // open create can't be abused into arbitrary large docs. Read/analyse via
+    // the Admin SDK / console only.
+    match /events/{docId} {
+      allow create: if request.resource.data.event is string
+                    && request.resource.data.event.size() <= 64
+                    && request.resource.data.keys().hasOnly(
+                         ['event', 'data', 'uid', 'sessionId', 'appVersion', 'ts']);
+      allow read, update, delete: if false;
+    }
+    match /errors/{docId} {
+      allow create: if request.resource.data.message is string
+                    && request.resource.data.message.size() <= 2000
+                    && request.resource.data.keys().hasOnly(
+                         ['message', 'stack', 'context', 'uid', 'sessionId', 'appVersion', 'url', 'ts']);
+      allow read, update, delete: if false;
+    }
   }
 }

@@ -5,7 +5,7 @@ import { loadGame } from '../utils/saveLoad.js';
 import { creditChatProduction, isStudied } from './data.js';
 import { VOCAB_BY_ID } from '../constants/vocabData.js';
 import { segmentSentence, isHanzi } from '../utils/segment.js';
-import { authHeaders } from '../firebase';
+import { authHeaders, logEvent } from '../firebase';
 import { loadFacts, mergeFacts, removeFact, clearFacts, loadHistory, saveHistory, clearHistory, takePendingYunEvents } from './yunMemory.js';
 import TEA_HOUSE_GLOSSARY from './teaHouseGlossary.js';
 import HelpTip from './HelpTip.jsx';
@@ -296,6 +296,7 @@ export default function TeaHouse({ isDesktop }) {
         suggestions: Array.isArray(data.suggestions) ? data.suggestions : [],
         ts: Date.now(),
       };
+      logEvent('teahouse_turn', { newWords: (data.newWords || []).length });
       // A gentle correction of the learner's last message, if Yun flagged one.
       // She also recasts the right form into her reply (per the prompt), so this
       // is purely on-demand: it rides on the learner's own bubble and only shows
