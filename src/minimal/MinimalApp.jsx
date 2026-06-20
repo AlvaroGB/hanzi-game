@@ -562,7 +562,7 @@ export default function MinimalApp() {
                   {t.label}
                   {t.key === 'teahouse' && !snapshot.hsk1Complete && (
                     <>
-                      <span aria-hidden="true" style={{ fontSize: 11, lineHeight: 1, opacity: 0.75 }}>🔒</span>
+                      <span aria-hidden="true" style={{ lineHeight: 0, opacity: 0.75 }}><LockGlyph size={11} /></span>
                       <LevelTag />
                     </>
                   )}
@@ -758,6 +758,19 @@ function LevelTag() {
   );
 }
 
+// Monochrome stroke padlock — matches the line-icon system (currentColor)
+// instead of the platform-dependent, full-colour 🔒 emoji.
+function LockGlyph({ size = 11 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
+         stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+         aria-hidden="true">
+      <rect x="5" y="11" width="14" height="9" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </svg>
+  );
+}
+
 // Compact locked marker for the mobile Tea House tab icon.
 function LockBadge() {
   return (
@@ -768,10 +781,10 @@ function LockBadge() {
         width: 14, height: 14, borderRadius: 999,
         background: 'var(--mn-surface)',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        fontSize: 9, lineHeight: 1,
+        color: 'var(--mn-text-2)', lineHeight: 0,
         boxShadow: '0 0 0 2px var(--mn-surface)',
       }}
-    >🔒</span>
+    ><LockGlyph size={9} /></span>
   );
 }
 
@@ -801,8 +814,9 @@ function TeaHouseLocked({ studied, total, isDesktop, onStudy }) {
           position: 'absolute', right: -2, bottom: -2,
           width: 30, height: 30, borderRadius: '50%',
           background: 'var(--mn-surface)', boxShadow: '0 0 0 2px var(--mn-bg)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15,
-        }}>🔒</span>
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          color: 'var(--mn-text-2)',
+        }}><LockGlyph size={15} /></span>
       </div>
 
       <div className="mn-caption" style={{ fontSize: 13, marginBottom: 4 }}>Tea House · HSK 1+</div>

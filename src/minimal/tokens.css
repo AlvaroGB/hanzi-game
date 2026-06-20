@@ -17,7 +17,9 @@
   --mn-divider: rgba(60, 60, 67, 0.12);
   --mn-text: #1c1c1e;
   --mn-text-2: rgba(60, 60, 67, 0.72);
-  --mn-text-3: rgba(60, 60, 67, 0.50);
+  /* 0.60 (was 0.50) — lifts tertiary metadata to ~3:1 on white for
+     readability while staying clearly lighter than --mn-text-2. */
+  --mn-text-3: rgba(60, 60, 67, 0.60);
   --mn-tint: #0a84ff;          /* systemBlue */
   --mn-success: #34c759;
   --mn-warn: #ff9500;
@@ -293,6 +295,19 @@
 }
 .mn-tab.is-active { color: var(--mn-tint); }
 .mn-tab-icon { display: inline-flex; align-items: center; justify-content: center; font-size: 22px; line-height: 0; }
+
+/* HelpTip: the circled-? glyph stays 16–18px, but gets a 44×44 invisible
+ * touch target via a centred overlay so it's reliably tappable on a phone.
+ * The ::before is absolutely positioned, so it never disturbs inline text
+ * layout where these tips are densely embedded (stat labels, headers). */
+.mn-helptip-btn { position: relative; }
+.mn-helptip-btn::before {
+  content: "";
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 44px; height: 44px;
+  transform: translate(-50%, -50%);
+}
 
 /* Progress ring */
 .mn-ring { transform: rotate(-90deg); }

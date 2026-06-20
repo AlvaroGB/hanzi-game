@@ -94,6 +94,7 @@ export default function HelpTip({ title, children, label = 'More info', size = 1
         onClick={(e) => { e.stopPropagation(); open ? hide() : show(); }}
         onFocus={show}
         onBlur={hideSoon}
+        className="mn-helptip-btn"
         style={{
           width: size + 3, height: size + 3, borderRadius: 999,
           display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
