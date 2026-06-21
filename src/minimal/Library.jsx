@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import vocabAll from '../hsk-vocabulary.json';
 import sentences from '../example-sentences.json';
 import { SKILLS } from './data.js';
-import { isStruggling } from '../utils/srs.js';
 import { isHskLevelLocked } from './plan.js';
 import { bloomsForWord, deleteBloom, splitAdded } from '../utils/blooms.js';
 import { ANTONYM_MAP, SYNONYM_MAP, FAMILY_MAP, VOCAB_BY_ID } from '../constants/vocabData.js';
@@ -79,14 +78,71 @@ function matches(word, q) {
   );
 }
 
+// ── Mastery / Weak / Strong calibration ──────────────────────────────────────
+// The SRS resets `repetitions` to 0 on every lapse (see sm2UpdateTuned in
+// srs.js), so a rep-only mastery score swings wildly and a word the learner
+// keeps failing reads as "fresh" right after each miss. We therefore blend two
+// signals per skill track:
+//   • progress — how many clean reps have accrued (capped), and
+//   • stability — how badly the card's easeFactor has decayed from its 2.5
+//     start, which (unlike reps) survives a lapse and so flags chronic strugglers.
+// The per-skill score weights progress more heavily but is dragged down when
+// ease has clearly decayed. We only count skill tracks the learner has actually
+// touched (lastSeen > 0), so an untested skill never dilutes the average.
+
+const MASTERY_REP_TARGET = 4;   // clean reps that count as "solid" on a track
+const EASE_START = 2.5;         // newSrsCard default ease
+const EASE_DECAYED = 1.7;       // at/below this, a track is treated as struggling
+                                // (above every per-skill easeFloor: 1.3–1.6, so
+                                // a card that has slid this low has clearly lapsed)
+
+// Per-skill mastery in [0,1]: rep progress, penalised by ease decay.
+function skillMastery(sk) {
+  const reps = sk.repetitions || 0;
+  const ease = typeof sk.easeFactor === 'number' ? sk.easeFactor : EASE_START;
+  const progress = Math.min(1, reps / MASTERY_REP_TARGET);
+  // Stability in [0,1]: 1 at the 2.5 start, 0 once ease has fully decayed.
+  const stability = Math.max(0, Math.min(1, (ease - EASE_DECAYED) / (EASE_START - EASE_DECAYED)));
+  // Weight progress (2/3) over stability (1/3) so normal practice climbs, but a
+  // decayed ease still pulls a high-rep word down toward the middle band.
+  return progress * 0.67 + progress * stability * 0.33;
+}
+
+// Composite mastery in [0,1] averaged over the skill tracks the learner has
+// actually touched. Drives the dot, the Strongest/Weakest sorts, and the bucket
+// split below. Returns 0 for a never-studied card.
 function masteryFor(card) {
   if (!card) return 0;
   let sum = 0, n = 0;
   for (const s of SKILLS) {
     const sk = card[s.key];
-    if (sk) { sum += Math.min(1, (sk.repetitions || 0) / 7); n += 1; }
+    if (sk && (sk.lastSeen || 0) > 0) { sum += skillMastery(sk); n += 1; }
   }
   return n ? sum / n : 0;
+}
+
+// Has any touched skill track lapsed into clearly-decayed ease? This catches a
+// word the learner keeps getting wrong even though its reps just reset to 0.
+function hasDecayedSkill(card) {
+  if (!card) return false;
+  return SKILLS.some(s => {
+    const sk = card[s.key];
+    return sk && (sk.lastSeen || 0) > 0 && (sk.easeFactor ?? EASE_START) <= EASE_DECAYED;
+  });
+}
+
+const STRONG_THRESHOLD = 0.6; // mastery at/above this is "well-mastered"
+const WEAK_THRESHOLD   = 0.3; // mastery below this is "not yet solidified"
+
+// Buckets partition the studied set cleanly: Strong is checked first, and Weak
+// is gated on !strong, so the three sets never overlap and everything in
+// between falls into the implicit middle band.
+function isStrong(card) {
+  return masteryFor(card) >= STRONG_THRESHOLD;
+}
+function isWeak(card) {
+  if (isStrong(card)) return false;
+  return masteryFor(card) < WEAK_THRESHOLD || hasDecayedSkill(card);
 }
 
 export default function Library({ snapshot, isDesktop, preselect, onConsumePreselect, onStudyWord, onBloomWord }) {
@@ -136,8 +192,8 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
       // the paywall is dormant (the default) — every level stays browsable.
       if (isHskLevelLocked(w.hsk)) return false;
       if (hsk !== 'all' && w.hsk !== hsk) return false;
-      if (status === 'weak' && !isStruggling(srsMap[w.id])) return false;
-      if (status === 'strong' && masteryFor(srsMap[w.id]) < 0.7) return false;
+      if (status === 'weak' && !isWeak(srsMap[w.id])) return false;
+      if (status === 'strong' && !isStrong(srsMap[w.id])) return false;
       if (type !== 'all' && w.type !== type) return false;
       return matches(w, q);
     });
