@@ -121,29 +121,6 @@ function masteryFor(card) {
   return n ? sum / n : 0;
 }
 
-// Has any touched skill track lapsed into clearly-decayed ease? This catches a
-// word the learner keeps getting wrong even though its reps just reset to 0.
-function hasDecayedSkill(card) {
-  if (!card) return false;
-  return SKILLS.some(s => {
-    const sk = card[s.key];
-    return sk && (sk.lastSeen || 0) > 0 && (sk.easeFactor ?? EASE_START) <= EASE_DECAYED;
-  });
-}
-
-const STRONG_THRESHOLD = 0.6; // mastery at/above this is "well-mastered"
-const WEAK_THRESHOLD   = 0.3; // mastery below this is "not yet solidified"
-
-// Buckets partition the studied set cleanly: Strong is checked first, and Weak
-// is gated on !strong, so the three sets never overlap and everything in
-// between falls into the implicit middle band.
-function isStrong(card) {
-  return masteryFor(card) >= STRONG_THRESHOLD;
-}
-function isWeak(card) {
-  if (isStrong(card)) return false;
-  return masteryFor(card) < WEAK_THRESHOLD || hasDecayedSkill(card);
-}
 
 export default function Library({ snapshot, isDesktop, preselect, onConsumePreselect, onStudyWord, onBloomWord }) {
   const [q, setQ] = useState('');
@@ -192,15 +169,21 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
       // the paywall is dormant (the default) — every level stays browsable.
       if (isHskLevelLocked(w.hsk)) return false;
       if (hsk !== 'all' && w.hsk !== hsk) return false;
-      if (status === 'weak' && !isWeak(srsMap[w.id])) return false;
-      if (status === 'strong' && !isStrong(srsMap[w.id])) return false;
       if (type !== 'all' && w.type !== type) return false;
       return matches(w, q);
     });
-    if (sort !== 'default') {
+    // The Weak / Strong status chips don't *subset* the studied words — they
+    // re-order the full studied list weakest- or strongest-first, so they're
+    // never empty as long as anything has been studied. An explicit sort choice
+    // still wins; otherwise the active chip drives the order.
+    const effectiveSort = sort !== 'default' ? sort
+                        : status === 'weak'   ? 'weak'
+                        : status === 'strong' ? 'strong'
+                        : 'default';
+    if (effectiveSort !== 'default') {
       out.sort((a, b) => {
         const ca = srsMap[a.id], cb = srsMap[b.id];
-        switch (sort) {
+        switch (effectiveSort) {
           case 'recent': return lastSeenFor(cb) - lastSeenFor(ca);
           case 'strong': return masteryFor(cb) - masteryFor(ca);
           case 'weak':   return masteryFor(ca) - masteryFor(cb);
