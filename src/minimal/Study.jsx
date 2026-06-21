@@ -11,6 +11,7 @@ import { getDrill, getDrillByMode, liveModesForSkill, DRILLS, isDrillUnlocked } 
 import { isDrillNew, markDrillPractised } from './notifications.js';
 import { allowedHskLevels } from './plan.js';
 import DrillHeading from './DrillHeading.jsx';
+import WordTypePill from './WordTypePill.jsx';
 import HelpTip from './HelpTip.jsx';
 
 // The reading-skill drills whose antonym/synonym variants Smart Mix folds in —
@@ -510,16 +511,19 @@ function RecallCard({ word, revealed }) {
   const sample = (sentences[word.id] || sentences[word.hanzi] || [])[0];
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
-      <DrillHeading label="Recall" type={word.type || 'word'} color="var(--mn-skill-recall)"
+      <DrillHeading label="Recall" color="var(--mn-skill-recall)"
         note="Recall the meaning, then tap to reveal" />
-      <button
-        className={`mn-hanzi-hero mn-hanzi-hero-${Math.min(5, word.hanzi.length)}`}
-        onClick={() => speak(word.hanzi)}
-        aria-label={`Play pronunciation of ${word.hanzi}`}
-        style={{ background: 'transparent' }}
-      >
-        {word.hanzi}
-      </button>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+        <button
+          className={`mn-hanzi-hero mn-hanzi-hero-${Math.min(5, word.hanzi.length)}`}
+          onClick={() => speak(word.hanzi)}
+          aria-label={`Play pronunciation of ${word.hanzi}`}
+          style={{ background: 'transparent' }}
+        >
+          {word.hanzi}
+        </button>
+        <WordTypePill type={word.type} />
+      </div>
       {revealed && <Reveal word={word} sample={sample} />}
     </div>
   );
@@ -538,14 +542,17 @@ function IntroCard({ word, revealed }) {
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
       <DrillHeading label="New word" color="var(--mn-skill-recall)"
         note="You haven't seen this one yet — meet it, then tap to reveal" />
-      <button
-        className={`mn-hanzi-hero mn-hanzi-hero-${Math.min(5, word.hanzi.length)}`}
-        onClick={() => speak(word.hanzi)}
-        aria-label={`Play pronunciation of ${word.hanzi}`}
-        style={{ background: 'transparent' }}
-      >
-        {word.hanzi}
-      </button>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+        <button
+          className={`mn-hanzi-hero mn-hanzi-hero-${Math.min(5, word.hanzi.length)}`}
+          onClick={() => speak(word.hanzi)}
+          aria-label={`Play pronunciation of ${word.hanzi}`}
+          style={{ background: 'transparent' }}
+        >
+          {word.hanzi}
+        </button>
+        <WordTypePill type={word.type} />
+      </div>
       {revealed && <Reveal word={word} sample={sample} />}
     </div>
   );
@@ -560,7 +567,7 @@ function RecallProduceCard({ word, revealed }) {
   const sample = (sentences[word.id] || sentences[word.hanzi] || [])[0];
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
-      <DrillHeading label="Recall" type={word.type || 'word'} color="var(--mn-skill-recall)"
+      <DrillHeading label="Recall" color="var(--mn-skill-recall)"
         note="Recall the Chinese word, then tap to reveal" />
       <div className="mn-title-2" style={{ maxWidth: 360, textAlign: 'center' }}>{word.english}</div>
       {!revealed ? (
@@ -575,6 +582,7 @@ function RecallProduceCard({ word, revealed }) {
           >
             {word.hanzi}
           </button>
+          <WordTypePill type={word.type} />
           <button onClick={() => speak(word.hanzi)} className="mn-mono"
             style={{ display: 'inline-flex', alignItems: 'center', gap: 6,
               color: 'var(--mn-text-2)', fontSize: 18, fontWeight: 500 }}>
@@ -604,14 +612,19 @@ function CharMeaningCard({ word, revealed }) {
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
       <DrillHeading label="Character" color="var(--mn-skill-recall)"
         note="What does this character mean?" />
-      <button
-        className="mn-hanzi-hero mn-hanzi-hero-1"
-        onClick={() => speak(t.char)}
-        aria-label={`Play pronunciation of ${t.char}`}
-        style={{ background: 'transparent' }}
-      >
-        {t.char}
-      </button>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+        <button
+          className="mn-hanzi-hero mn-hanzi-hero-1"
+          onClick={() => speak(t.char)}
+          aria-label={`Play pronunciation of ${t.char}`}
+          style={{ background: 'transparent' }}
+        >
+          {t.char}
+        </button>
+        {/* Only when the focus character IS the whole word does word.type
+            describe it; for a component of a longer word it would mislead. */}
+        {word.hanzi.length === 1 && <WordTypePill type={word.type} />}
+      </div>
       {revealed && (
         <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
           <div className="mn-title-2" style={{ color: 'var(--mn-skill-recall)' }}>{t.meaning}</div>
@@ -1224,10 +1237,13 @@ function AntonymCard({ word, onDone }) {
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
       <DrillHeading label="Opposite" color="var(--mn-skill-reading)"
         note="Pick the word that means the opposite" />
-      <button onClick={() => speak(word.hanzi)} className="mn-hanzi"
-              style={{ fontSize: 64, fontWeight: 300, lineHeight: 1, background: 'transparent' }}>
-        {word.hanzi}
-      </button>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+        <button onClick={() => speak(word.hanzi)} className="mn-hanzi"
+                style={{ fontSize: 64, fontWeight: 300, lineHeight: 1, background: 'transparent' }}>
+          {word.hanzi}
+        </button>
+        <WordTypePill type={word.type} />
+      </div>
       <button onClick={() => speak(word.hanzi)} className="mn-mono"
               style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--mn-text-2)', fontSize: 16 }}>
         <SpeakerGlyph /> {word.pinyin}
@@ -1321,10 +1337,13 @@ function SynonymCard({ word, onDone }) {
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
       <DrillHeading label="Same meaning" color="var(--mn-skill-reading)"
         note="Pick the word that means the same" />
-      <button onClick={() => speak(word.hanzi)} className="mn-hanzi"
-              style={{ fontSize: 64, fontWeight: 300, lineHeight: 1, background: 'transparent' }}>
-        {word.hanzi}
-      </button>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+        <button onClick={() => speak(word.hanzi)} className="mn-hanzi"
+                style={{ fontSize: 64, fontWeight: 300, lineHeight: 1, background: 'transparent' }}>
+          {word.hanzi}
+        </button>
+        <WordTypePill type={word.type} />
+      </div>
       <button onClick={() => speak(word.hanzi)} className="mn-mono"
               style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--mn-text-2)', fontSize: 16 }}>
         <SpeakerGlyph /> {word.pinyin}

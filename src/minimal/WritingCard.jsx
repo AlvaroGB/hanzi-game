@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { speak } from './audio.js';
 import DrillHeading from './DrillHeading.jsx';
+import WordTypePill from './WordTypePill.jsx';
 
 // Minimal stroke-order Writing card.  Uses hanzi-writer for the actual
 // character animation / interactive quiz.  Auto-plays demo on mount; user
@@ -97,6 +98,8 @@ export default function WritingCard({ word, revealed }) {
           </span>
         )}
       </div>
+
+      <WordTypePill type={word.type} />
 
       {revealed && failed && (
         <div className="mn-caption" style={{ color: 'var(--mn-text-2)' }}>

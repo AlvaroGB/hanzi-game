@@ -5,9 +5,11 @@
 // `label` is the coloured drill name (shown large). `note` is the single
 // instruction line — keep it short, concrete and plain-spoken ("Trace the
 // character stroke by stroke", not "Reproduce the glyph's stroke sequence").
-// `type` is an optional word-type tag (noun, verb…) shown as its own small pill
-// below the heading, so it never crowds the title.
-export default function DrillHeading({ label, color, note, type }) {
+//
+// The word-type tag (noun, verb…) is NOT shown here — it lives in <WordTypePill>
+// directly under the focus word, where it reads as a property of the word rather
+// than of the drill.
+export default function DrillHeading({ label, color, note }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
       <div className="mn-title-1" style={{ color, textAlign: 'center' }}>{label}</div>
@@ -15,15 +17,6 @@ export default function DrillHeading({ label, color, note, type }) {
         <div className="mn-caption" style={{ color: 'var(--mn-text-3)', textAlign: 'center' }}>
           {note}
         </div>
-      )}
-      {type && (
-        <span className="mn-pill" style={{
-          marginTop: 2, height: 22, fontSize: 11, fontWeight: 600,
-          letterSpacing: '0.04em', textTransform: 'uppercase',
-          color, background: `color-mix(in oklab, ${color} 14%, transparent)`,
-        }}>
-          {type}
-        </span>
       )}
     </div>
   );
