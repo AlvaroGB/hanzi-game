@@ -318,6 +318,10 @@ export default function MinimalApp() {
     return () => window.removeEventListener('storage', onStorage);
   }, []);
 
+  // Owner override: this account always has full Tea House access, regardless of
+  // how many words have been studied (study gate) or Pro entitlement (paywall).
+  const yunOwnerBypass = (user?.email || '').toLowerCase() === 'alvaro.mieres@gmail.com';
+
   // Tab navigation. Opening Tales acknowledges every pending unlock — clears the
   // nav badge.
   const setTab = (t) => {
@@ -325,7 +329,7 @@ export default function MinimalApp() {
     // shouldn't be dropped into open conversation before they've got HSK 1 to
     // lean on. When still study-locked we let the tab open and render the lock
     // screen (below) — only once HSK 1 is done does the Pro paywall apply.
-    if (t === 'teahouse' && snapshot.hsk1Complete && isLocked('teahouse')) { setPaywallFor('teahouse'); return; }
+    if (t === 'teahouse' && !yunOwnerBypass && snapshot.hsk1Complete && isLocked('teahouse')) { setPaywallFor('teahouse'); return; }
     if (t === 'tales') {
       setHighlightTales(unseenTales);   // snapshot before the badge is cleared
       markTalesSeen();
@@ -481,7 +485,7 @@ export default function MinimalApp() {
     body = <Tales isDesktop={isDesktop} highlightIds={highlightTales} srsMap={snapshot.srsMap}
                   onProGate={(level) => setPaywallFor(level >= 3 ? 'hsk3' : 'hsk2')} />;
   } else if (tab === 'teahouse') {
-    body = snapshot.hsk1Complete
+    body = (snapshot.hsk1Complete || yunOwnerBypass)
       ? <TeaHouse isDesktop={isDesktop} />
       : <TeaHouseLocked studied={snapshot.hsk1Studied} total={HSK_TOTALS[1]} isDesktop={isDesktop} onStudy={() => goStudy()} />;
   } else {
