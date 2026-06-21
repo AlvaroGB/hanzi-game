@@ -243,3 +243,72 @@ describe('saveLoad identity scoping', () => {
     expect(save?.hskGoalHistory?.[today]?.total?.[1]).toBeGreaterThan(0);
   });
 });
+
+// Regression coverage for the "saveGame srsMap clobber": an async path (cloud
+// settle / entitlement refresh) calling saveGame with a STALE in-memory srsMap
+// must not drop words that per-card writes (markSeen / rateWord) already flushed
+// to localStorage during the await. saveGame unions the incoming map against the
+// current on-disk map, per id and per skill track.
+describe('saveGame srsMap clobber guard', () => {
+  const flat = (lastSeen) => ({ lastSeen });
+  const multi = (overrides = {}) => ({
+    recall: { interval: 0, repetitions: 0, easeFactor: 2.5, nextReview: 0, lastSeen: 0 },
+    reading: { interval: 0, repetitions: 0, easeFactor: 2.5, nextReview: 0, lastSeen: 0 },
+    listening: { interval: 0, repetitions: 0, easeFactor: 2.5, nextReview: 0, lastSeen: 0 },
+    production: { interval: 0, repetitions: 0, easeFactor: 2.5, nextReview: 0, lastSeen: 0 },
+    phonetics: { interval: 0, repetitions: 0, easeFactor: 2.5, nextReview: 0, lastSeen: 0 },
+    writing: { interval: 0, repetitions: 0, easeFactor: 2.5, nextReview: 0, lastSeen: 0 },
+    context: { isolationHits: 0, isolationMisses: 0, contextHits: 0, contextMisses: 0 },
+    speed: { recall: null, reading: null, listening: null },
+    confusedWith: {},
+    lastSeen: 0,
+    ...overrides,
+  });
+
+  beforeEach(() => {
+    global.localStorage = createStorage();
+    global.window = { dispatchEvent: vi.fn() };
+    setActiveSaveScope({});
+  });
+
+  it('keeps a freshly-written disk word when a stale saveGame omits it', () => {
+    // A per-card write lands first…
+    saveGame({ fresh_word: flat(2) }, defaultStats(), null);
+    // …then a stale async path saves a snapshot that never saw fresh_word.
+    saveGame({ old_word: flat(1) }, defaultStats(), null);
+
+    const save = loadGame({ key: getGuestSaveKey() });
+    expect(save.srsMap.fresh_word).toBeDefined(); // not clobbered
+    expect(save.srsMap.old_word).toBeDefined();   // still added
+  });
+
+  it('lets the incoming entry win on conflict when it is more recently touched', () => {
+    saveGame({ w: flat(1) }, defaultStats(), null);
+    saveGame({ w: flat(5) }, defaultStats(), null); // intentional update, newer
+    expect(loadGame({ key: getGuestSaveKey() }).srsMap.w.lastSeen).toBe(5);
+  });
+
+  it('keeps the disk entry on conflict when it is newer than a stale incoming one', () => {
+    saveGame({ w: flat(9) }, defaultStats(), null); // fresh per-card write
+    saveGame({ w: flat(3) }, defaultStats(), null); // stale snapshot, older
+    expect(loadGame({ key: getGuestSaveKey() }).srsMap.w.lastSeen).toBe(9);
+  });
+
+  it('unions at the skill-track level without losing a disk-only track', () => {
+    // Disk has reading progress; the stale incoming map only knows recall.
+    saveGame({ w: multi({ reading: { ...multi().reading, lastSeen: 5, repetitions: 2 }, lastSeen: 5 }) }, defaultStats(), null);
+    saveGame({ w: multi({ recall: { ...multi().recall, lastSeen: 8, repetitions: 1 }, lastSeen: 8 }) }, defaultStats(), null);
+
+    const entry = loadGame({ key: getGuestSaveKey() }).srsMap.w;
+    expect(entry.reading.lastSeen).toBe(5); // disk-only track survives
+    expect(entry.reading.repetitions).toBe(2);
+    expect(entry.recall.lastSeen).toBe(8);  // incoming track applied
+    expect(entry.lastSeen).toBe(8);         // rollup = max across tracks
+  });
+
+  it('does not union when the caller clears the map (sign-out / fresh onboarding)', () => {
+    saveGame({ old_word: flat(1) }, defaultStats(), null);
+    saveGame({}, defaultStats(), null); // deliberate replace, not extend
+    expect(loadGame({ key: getGuestSaveKey() }).srsMap.old_word).toBeUndefined();
+  });
+});

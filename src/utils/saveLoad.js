@@ -245,10 +245,33 @@ export const saveGame = (srsMap, stats, hskLevels, metaUpdates = null) => {
     existing = readLocalSaveData() || {};
   } catch (e) {}
 
+  // ── srsMap clobber guard ────────────────────────────────────────────────────
+  // The caller hands us an in-memory `srsMap` that may be STALE relative to what's
+  // already on disk. The classic race (signed-in only): the user studies a card,
+  // markSeen/rateWord synchronously write the fresh word to localStorage, then an
+  // async cloud-settle / entitlement-refresh path fires saveGame() with a srsMap
+  // snapshot taken BEFORE those per-card writes — blindly spreading it would drop
+  // the just-studied words. So we never trust the incoming map to be a superset of
+  // disk: we union it against the current on-disk map, per vocab id AND per skill
+  // track (mergeSrsMaps -> mergeSrsEntry), with "more-recently-touched wins" on a
+  // conflict. That keeps disk-only ids/tracks (the clobber we're preventing) while
+  // still letting an intentionally-updated entry (a fresh grade, or a cloud-merge
+  // result with newer progress) win, since its lastSeen is newer. For the guest /
+  // normal sequential path the incoming map is already a superset of disk, so the
+  // union is a no-op. Skipped when the caller clears the map (sign-out reset / fresh
+  // onboarding) — those deliberately replace, not extend, the saved map.
+  let safeSrsMap = srsMap;
+  if (srsMap && typeof srsMap === 'object' && Object.keys(srsMap).length > 0) {
+    const diskSrsMap = existing && typeof existing.srsMap === 'object' ? existing.srsMap : null;
+    if (diskSrsMap && diskSrsMap !== srsMap) {
+      safeSrsMap = mergeSrsMaps(diskSrsMap, srsMap);
+    }
+  }
+
   const data = stripUndefinedDeep({
     ...existing,
     version: SAVE_VERSION,
-    srsMap,
+    srsMap: safeSrsMap,
     stats: stats === undefined ? (existing.stats || defaultStats()) : (stats || defaultStats()),
     grammarMap: existing.grammarMap || {},
     hskLevels: hskLevels === undefined ? (existing.hskLevels ?? null) : hskLevels,
