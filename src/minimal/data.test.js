@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { computeSkillMastery, dueCount, weakIds, drillSkillPrefs } from './data.js';
 
 // These drive Home/Progress/Library, so lock down the pure SRS-metric logic.
@@ -249,5 +249,159 @@ describe('getItemsStudied — distinct studied words, monotonic', () => {
   it('keeps climbing as more distinct words become studied', () => {
     expect(getItemsStudied(mapWithWords(100))).toBe(100);
     expect(getItemsStudied(mapWithWords(150))).toBe(150);
+  });
+});
+
+import { markTaleStorySeen, markSeen } from './data.js';
+import * as saveLoad from '../utils/saveLoad.js';
+
+// ── Tale-reading marks words SEEN (Part A) ───────────────────────────────────
+// markTaleStorySeen credits, per the meaning-unit principle, exactly the ONE sense
+// that appeared for every multi-meaning surface form, marks single-meaning words,
+// skips punct/unknown, is idempotent, and does ONE save per call.
+describe('markTaleStorySeen', () => {
+  beforeEach(() => {
+    const store = new Map();
+    globalThis.localStorage = {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, String(v)),
+      removeItem: (k) => store.delete(k),
+      clear: () => store.clear(),
+    };
+    vi.restoreAllMocks();
+  });
+
+  // Fixtures verified against the live HANZI_TO_IDS / segmentSentence:
+  //   他打。 → 他 (single id 他) + 打 (multi: 打_hit/打_play/打_make) + 。(punct)
+  //   我说。 → 我 (single) + 说 (single) + 。(punct)
+  // 龘 is a CJK char absent from the vocabulary → an 'unknown' token (no ids).
+
+  it('marks the single resolved sense for a multi-meaning word, never the others', () => {
+    saveLoad.saveGame({}, undefined, null);
+    markTaleStorySeen({
+      id: 't1',
+      sentences: [{ zh: '他打。', sense: { '打': '打_play' } }],
+    });
+    const srs = saveLoad.loadGame().srsMap;
+    // single-meaning 他 marked
+    expect(srs['他'].recall.lastSeen).toBeGreaterThan(0);
+    // ONLY the credited sense of 打
+    expect(srs['打_play'].recall.lastSeen).toBeGreaterThan(0);
+    expect(srs['打_hit']).toBeUndefined();
+    expect(srs['打_make']).toBeUndefined();
+  });
+
+  it('marks words SEEN but NOT introduced (so they still get a teach card)', () => {
+    saveLoad.saveGame({}, undefined, null);
+    markTaleStorySeen({ id: 't2', sentences: [{ zh: '我说。' }] });
+    const srs = saveLoad.loadGame().srsMap;
+    expect(srs['我'].recall.lastSeen).toBeGreaterThan(0);
+    expect(srs['我'].introduced).toBeUndefined(); // tale reading never teaches
+    expect(srs['说'].recall.lastSeen).toBeGreaterThan(0);
+  });
+
+  it('skips punct and unknown (out-of-vocab) tokens', () => {
+    saveLoad.saveGame({}, undefined, null);
+    markTaleStorySeen({ id: 't3', sentences: [{ zh: '我龘。' }] }); // 龘 = out-of-vocab CJK
+    const srs = saveLoad.loadGame().srsMap;
+    expect(srs['我'].recall.lastSeen).toBeGreaterThan(0);
+    expect(srs['龘']).toBeUndefined();
+    expect(srs['。']).toBeUndefined();
+  });
+
+  it('skips (and warns on) a multi-meaning token with no/invalid sense — never guesses', () => {
+    saveLoad.saveGame({}, undefined, null);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    // 打 is multi-meaning but no sense given → must be skipped, none of its senses marked
+    markTaleStorySeen({ id: 't4', sentences: [{ zh: '他打。' }] });
+    const srs = saveLoad.loadGame().srsMap;
+    expect(srs['他'].recall.lastSeen).toBeGreaterThan(0); // the resolvable single still marked
+    expect(srs['打_hit']).toBeUndefined();
+    expect(srs['打_play']).toBeUndefined();
+    expect(srs['打_make']).toBeUndefined();
+    expect(warn).toHaveBeenCalled();
+  });
+
+  it('does exactly ONE saveGame per call (batched, not per-word)', () => {
+    saveLoad.saveGame({}, undefined, null);
+    const save = vi.spyOn(saveLoad, 'saveGame');
+    markTaleStorySeen({
+      id: 't5',
+      sentences: [{ zh: '我说。' }, { zh: '他打。', sense: { '打': '打_hit' } }],
+    });
+    expect(save).toHaveBeenCalledTimes(1); // 3 words, ONE write
+  });
+
+  it('is idempotent — re-finishing a tale neither churns entries nor saves again', () => {
+    saveLoad.saveGame({}, undefined, null);
+    markTaleStorySeen({ id: 't6', sentences: [{ zh: '我说。' }] });
+    const firstSeen = saveLoad.loadGame().srsMap['我'].recall.lastSeen;
+    const save = vi.spyOn(saveLoad, 'saveGame');
+    markTaleStorySeen({ id: 't6', sentences: [{ zh: '我说。' }] }); // re-finish
+    expect(save).not.toHaveBeenCalled();                            // no needless write
+    expect(saveLoad.loadGame().srsMap['我'].recall.lastSeen).toBe(firstSeen); // unchanged
+  });
+
+  it('is safe on a malformed story', () => {
+    expect(() => markTaleStorySeen(null)).not.toThrow();
+    expect(() => markTaleStorySeen({})).not.toThrow();
+    expect(() => markTaleStorySeen({ sentences: [{}] })).not.toThrow();
+  });
+});
+
+// ── Teach-card gate keys on `introduced`, not lastSeen (Part B) ───────────────
+// A tale-seen word (lastSeen>0, introduced unset) must still be treated as NOT yet
+// introduced; the study teach-card path (markSeen) then sets `introduced`. Legacy
+// users are backfilled to introduced by the saveLoad v9→v10 migration.
+describe('teach-card gate: introduced signal', () => {
+  beforeEach(() => {
+    const store = new Map();
+    globalThis.localStorage = {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, String(v)),
+      removeItem: (k) => store.delete(k),
+      clear: () => store.clear(),
+    };
+  });
+
+  // The gate Study.jsx applies: a word shows the teach card iff it isn't introduced.
+  const isIntroduced = (e) => !!(e && e.introduced === true);
+
+  it('a tale-seen word is NOT introduced → would show the teach card', () => {
+    saveLoad.saveGame({}, undefined, null);
+    markTaleStorySeen({ id: 'g1', sentences: [{ zh: '我说。' }] });
+    const e = saveLoad.loadGame().srsMap['我'];
+    expect(e.recall.lastSeen).toBeGreaterThan(0); // seen (in Library)
+    expect(isIntroduced(e)).toBe(false);          // but the teach card still fires
+  });
+
+  it('after the study teach-card path runs, the word IS introduced', () => {
+    saveLoad.saveGame({}, undefined, null);
+    markTaleStorySeen({ id: 'g2', sentences: [{ zh: '我说。' }] });
+    markSeen('我', 'recall'); // study teach-card path (mount / advanceIntro)
+    expect(isIntroduced(saveLoad.loadGame().srsMap['我'])).toBe(true);
+  });
+
+  it('backfill: a legacy lastSeen>0 / reps>0 entry is treated as already introduced', () => {
+    // Persist a pre-migration save (version 9) with a known but unflagged word.
+    const legacy = {
+      version: 9,
+      srsMap: { '我': entry({ recall: card(3, 2.5, 0) , lastSeen: 12345 }) },
+      stats: undefined,
+    };
+    saveLoad.writeLocalSaveData(legacy);
+    const migrated = saveLoad.loadGame();
+    expect(migrated.srsMap['我'].introduced).toBe(true); // not re-taught
+    expect(migrated.version).toBe(10);
+  });
+
+  it('backfill: a v9 entry with NO progress is left un-introduced', () => {
+    const legacy = {
+      version: 9,
+      srsMap: { '我': entry() }, // never seen, never repped
+      stats: undefined,
+    };
+    saveLoad.writeLocalSaveData(legacy);
+    expect(saveLoad.loadGame().srsMap['我'].introduced).toBeUndefined();
   });
 });

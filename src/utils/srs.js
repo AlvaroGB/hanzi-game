@@ -89,6 +89,15 @@ export const isMultiEntry = (entry) =>
 // All skill names in the multi-entry
 export const ALL_SKILLS = ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing'];
 
+// Has this word been TAUGHT in study (shown its first-encounter teach card)?
+// Distinct from "seen" (lastSeen>0): a word can become seen by reading a tale, but
+// must still get its gentle teach card on its first DRILL appearance. Only the
+// study teach-card path stamps `introduced`; markTaleStorySeen never does. Existing
+// users are backfilled at load (saveLoad v9→v10) so their known words aren't
+// re-taught. After that backfill the flag is authoritative — do NOT fall back to
+// lastSeen here, or tale-seen words would wrongly read as already taught.
+export const isIntroduced = (entry) => !!(entry && entry.introduced === true);
+
 // A word is "struggling" if ANY skill track has easeFactor < 1.5 AND repetitions > 2
 // (i.e. has been seen and failed repeatedly, not just new)
 export const isStruggling = (entry) => {
@@ -484,6 +493,13 @@ const allocateWeightedReviewCounts = (total) => {
 
 const isSkillDue = (entry, skill, now) => {
   const card = getSkillCard(entry, skill);
+  // A track that's never been successfully reviewed (repetitions===0) carries no
+  // review debt — its default nextReview of 0 must NOT read as "due". This matters
+  // since tale reading marks a word seen (lastSeen>0, so it joins `studied`) while
+  // leaving every skill track at reps 0; without this guard those words would
+  // inflate the Smart Mix dueCount and suppress new-word discovery (the discovery
+  // throttle keys on dueCount). Genuinely studied tracks fall due as normal.
+  if ((card.repetitions || 0) === 0) return false;
   return !card.nextReview || card.nextReview <= now;
 };
 

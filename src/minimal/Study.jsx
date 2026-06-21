@@ -2278,26 +2278,30 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
 
   useEffect(() => { setRevealed(false); }, [idx]);
 
-  // Words already introduced before this session began (any skill track stamped).
+  // Words already TAUGHT (introduced in study) before this session began. Keyed on
+  // the `introduced` flag, NOT lastSeen — a word can be "seen" via tale reading
+  // (lastSeen>0) yet never taught, and such a word must still get its first-encounter
+  // teach card on its first drill. The flag is set only by the study teach-card path
+  // (markSeen / advanceIntro); existing users are backfilled at load (saveLoad v10).
   // Captured from the session-start snapshot so a word's "first encounter" status
-  // stays fixed for the whole session even as markSeen() writes it through — drives
-  // the introduction (teach) card: a brand-new word is taught, never cold-tested.
-  const seenAtStart = useMemo(() => {
+  // stays fixed for the whole session even as markSeen() writes it through.
+  const introducedAtStart = useMemo(() => {
     const set = new Set();
     for (const [id, e] of Object.entries(snapshot.srsMap || {})) {
-      if (e && ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing']
-        .some(s => (e[s]?.lastSeen || 0) > 0)) set.add(id);
+      if (e && e.introduced === true) set.add(id);
     }
     return set;
   }, [snapshot.srsMap]);
 
-  // Drop a brand-new word into the Library the instant its card is shown — seen,
-  // not graded. markSeen is idempotent and isIntro is fixed from session start, so
-  // this never churns the schedule or the daily counters.
+  // Mark a word taught the instant its teach card is shown — seen + introduced, not
+  // graded. Fires for any word not yet introduced in study (including tale-seen
+  // words getting their first drill). markSeen stamps `introduced` and is idempotent,
+  // and isIntro is fixed from session start, so this never churns the schedule or the
+  // daily counters.
   useEffect(() => {
     const c = pool[idx];
-    if (c && !seenAtStart.has(c.word.id)) markSeen(c.word.id, 'recall');
-  }, [idx, pool, seenAtStart]);
+    if (c && !introducedAtStart.has(c.word.id)) markSeen(c.word.id, 'recall');
+  }, [idx, pool, introducedAtStart]);
 
   // Detect when the card we're about to show is a newly-unlocked drill the
   // learner earned. Show the banner and immediately mark it practised so the
@@ -2340,7 +2344,7 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
       }
       // Teach card (first encounter): Space reveals, then Space/Enter continues.
       // No 1-4 rating — there's nothing to grade. markSeen already filed it away.
-      if (!seenAtStart.has(card.word.id)) {
+      if (!introducedAtStart.has(card.word.id)) {
         if (!revealed && e.key === ' ') { e.preventDefault(); setRevealed(true); return; }
         if (revealed && (e.key === ' ' || e.key === 'Enter')) {
           e.preventDefault();
@@ -2372,7 +2376,7 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isDesktop, idx, revealed, pool, onExit, seenAtStart]);
+  }, [isDesktop, idx, revealed, pool, onExit, introducedAtStart]);
 
   if (!pool.length) {
     return (
@@ -2400,7 +2404,7 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
   const mode = card.mode;
   // First-ever encounter → teach card, no grading (see IntroCard). Fixed for the
   // session via the session-start snapshot, so it can't flip mid-session.
-  const isIntro = !seenAtStart.has(word.id);
+  const isIntro = !introducedAtStart.has(word.id);
 
   const rate = (ratingKey) => {
     const skill = modeToSkill(mode);

@@ -4,6 +4,7 @@ import { speakTale, playConversation, stopConversation, assignStoryVoices } from
 import HelpTip from './HelpTip.jsx';
 import TaleSceneImage from './TaleSceneImage.jsx';
 import { knownShare, taleSize, SIZE_META, topicMeta, taleTopics, markTaleOpened, getReleasedIds } from '../utils/tales.js';
+import { markTaleStorySeen } from './data.js';
 import { isHskLevelLocked } from './plan.js';
 import { logEvent } from '../firebase';
 
@@ -408,13 +409,32 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead }) {
 
   const toggleEn = (i) => setRevealEn(s => ({ ...s, [i]: !s[i] }));
 
+  // How many words this reading newly added to the Library. Surfaced as subtle
+  // feedback on the finish view, only when > 0 (a re-read adds nothing → no
+  // message). Null until the tale has been marked seen.
+  const [newWordCount, setNewWordCount] = useState(null);
+
   const sentences = story.sentences || [];
   // One voice per character for the whole story (right gender, distinct, stable).
   const voices = useMemo(() => assignStoryVoices(sentences), [story]);
   const rate = slow ? 0.75 : 1;
 
-  // Stop any playback when leaving the reader or switching story.
-  useEffect(() => () => stopConversation(), [story]);
+  // Mark every word in this tale as SEEN once — on FINISH or CLOSE, never on open
+  // (product decision). The reader only ever mounts for an openable tale (openStory
+  // guards paywalled/locked tales), so a paywalled tale can't be closed → can't fire
+  // here. markTaleStorySeen is idempotent and returns the newly-seen ids; a ref keeps
+  // us from double-counting if it fires on both the read-tap and the unmount.
+  const seenDoneRef = useRef(false);
+  const markSeenOnce = () => {
+    if (seenDoneRef.current) return;
+    seenDoneRef.current = true;
+    const added = markTaleStorySeen(story);
+    setNewWordCount(added.length);
+  };
+
+  // Stop any playback when leaving the reader or switching story; and credit the
+  // read on unmount (close via "All tales" or a story switch) if not already done.
+  useEffect(() => () => { stopConversation(); markSeenOnce(); }, [story]);
 
   const playLine = (i) => {
     stopConversation();              // cancel any running "play all"
@@ -602,7 +622,7 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead }) {
       {/* Mark-as-read */}
       <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginBottom: 32 }}>
         <button
-          onClick={onToggleRead}
+          onClick={() => { markSeenOnce(); onToggleRead(); }}
           className="mn-cta"
           aria-pressed={isRead}
           style={isRead
@@ -611,6 +631,17 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead }) {
         >
           {isRead ? <><ReadCheck /> Read</> : 'Mark as read'}
         </button>
+        {/* Subtle "added to Library" feedback — only when this reading actually
+            introduced new words (a re-read adds nothing, so we stay silent). */}
+        {newWordCount > 0 && (
+          <div
+            className="mn-caption"
+            role="status"
+            style={{ marginTop: 12, textAlign: 'center', color: 'var(--mn-text-2)', fontSize: 13 }}
+          >
+            {newWordCount} new {newWordCount === 1 ? 'word' : 'words'} added to your Library
+          </div>
+        )}
       </div>
     </div>
   );

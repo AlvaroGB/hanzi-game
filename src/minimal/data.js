@@ -10,6 +10,7 @@ import { updateSrsSkill, isStruggling, isMultiEntry, newMultiSrsEntry } from '..
 import { getDailyTier } from './dailyTiers.js';
 import { VOCAB_BY_ID } from '../constants/vocabData.js';
 import { detectProducedWords } from '../utils/teaHouseContext.js';
+import { segmentSentence } from '../utils/segmentSentence.js';
 
 const GOAL_KEY = 'hanzi_daily_word_goal';
 
@@ -113,29 +114,107 @@ export function rateWord(vocabId, skill, ratingKey) {
   }
 }
 
-// Mark a word as SEEN (introduced) the moment it's presented — WITHOUT grading it.
-// Stamps lastSeen on the given skill track so the word lands in the Library
-// immediately (isSeen in Library.jsx keys off lastSeen, not repetitions), even if
-// the learner never rates it or exits the session mid-card. Never touches
-// repetitions / easeFactor, so an introduced-but-ungraded word reads as "seen" not
-// "passed", and its first real grade still schedules from a clean slate. Idempotent:
-// a word already seen on this skill is left untouched, so re-presentation never
-// churns the review schedule or the daily counters (those ride on rateWord only).
-export function markSeen(vocabId, skill = 'recall') {
-  if (!vocabId) return;
-  const save = loadGame() || { srsMap: {}, stats: defaultStats(), hskLevels: null };
-  const existing = save.srsMap[vocabId];
-  if (isMultiEntry(existing) && (existing[skill]?.lastSeen || 0) > 0) return;
+// Shared "seen" stamp for one entry on one skill track. Pure: takes an existing
+// entry (or undefined) and returns a NEW entry with lastSeen set on `skill` and the
+// top-level lastSeen rollup recomputed (phonetics intentionally excluded — mirrors
+// updateSrsSkill's rollup at the lines this comment used to reference). Never touches
+// repetitions / easeFactor. `introduced:true` is stamped only when the caller is the
+// study teach-card path (so the first-encounter teach card fires correctly); tale
+// reading passes it false. Keeping this one helper means markSeen and
+// markTaleStorySeen can never drift on how a "seen" stamp is shaped.
+function stampSeen(existing, skill, now, { introduced = false } = {}) {
   const base = isMultiEntry(existing) ? existing : newMultiSrsEntry();
-  const now = Date.now();
   const entry = { ...base, [skill]: { ...base[skill], lastSeen: now } };
-  // Mirror updateSrsSkill's rollup (phonetics intentionally excluded).
   entry.lastSeen = Math.max(
     entry.recall.lastSeen, entry.reading.lastSeen, entry.listening.lastSeen,
     entry.production.lastSeen, entry.writing.lastSeen,
   );
+  if (introduced) entry.introduced = true;
+  return entry;
+}
+
+// Mark a word as SEEN (introduced) the moment it's presented in STUDY — WITHOUT
+// grading it. Stamps lastSeen on the given skill track so the word lands in the
+// Library immediately (isSeen in Library.jsx keys off lastSeen, not repetitions),
+// even if the learner never rates it or exits the session mid-card. Never touches
+// repetitions / easeFactor, so an introduced-but-ungraded word reads as "seen" not
+// "passed", and its first real grade still schedules from a clean slate. Also stamps
+// `introduced:true` — this is the study teach-card path, so the word is now taught
+// and won't re-trigger the first-encounter teach card. Idempotent: a word already
+// seen on this skill is left untouched, so re-presentation never churns the review
+// schedule or the daily counters (those ride on rateWord only).
+export function markSeen(vocabId, skill = 'recall') {
+  if (!vocabId) return;
+  const save = loadGame() || { srsMap: {}, stats: defaultStats(), hskLevels: null };
+  const existing = save.srsMap[vocabId];
+  // Re-stamp if either signal is missing: lastSeen (Library) OR introduced (teach
+  // gate) — a tale-seen word has lastSeen but not introduced, and study must set it.
+  if (isMultiEntry(existing) && (existing[skill]?.lastSeen || 0) > 0 && existing.introduced === true) return;
+  const entry = stampSeen(existing, skill, Date.now(), { introduced: true });
   const srsMap = { ...save.srsMap, [vocabId]: entry };
   saveGame(srsMap, save.stats || defaultStats(), save.hskLevels);
+}
+
+// Mark every vocab word in a finished tale as SEEN — batched and sense-aware.
+// Reading a story is genuine exposure, so each word the learner read should land in
+// the Library (lastSeen>0). But it is NOT study: words are marked seen WITHOUT being
+// taught (no `introduced` flag), so a tale-seen word still gets its gentle teach
+// card on its first DRILL appearance.
+//
+// Sense-awareness — the meaning-unit principle: a surface form can map to several
+// vocab meanings (e.g. 还 hái "still" vs huán "to return"). Reading it credits the
+// ONE meaning that actually appeared, never all of them. Single-meaning words
+// resolve directly; multi-meaning words read the validated `sentence.sense[form]`.
+// If a multi-meaning token has no/invalid sense entry (shouldn't happen — validation
+// enforces it), we SKIP it and warn rather than guess or over-credit.
+//
+// Batched: resolves the unique set of meaning-ids across the WHOLE story, then does
+// ONE load → stamp → ONE saveGame, instead of 60–100 sequential localStorage
+// round-trips (calling markSeen in a loop). Idempotent: words already seen are left
+// untouched, so re-finishing a tale never churns entries or triggers a needless save.
+// Returns the array of NEWLY-seen meaning-ids (empty on a re-read / no-op) so the
+// reader can surface "N new words added to your Library".
+export function markTaleStorySeen(story) {
+  if (!story || !Array.isArray(story.sentences)) return [];
+  const ids = new Set();
+  for (const sentence of story.sentences) {
+    if (!sentence || !sentence.zh) continue;
+    const sense = sentence.sense || null;
+    for (const tok of segmentSentence(sentence.zh)) {
+      if (tok.type !== 'word') continue; // punct/unknown carry no ids → skipped
+      const vocabIds = tok.vocabIds || [];
+      let id;
+      if (vocabIds.length === 1) {
+        id = vocabIds[0];
+      } else {
+        id = sense?.[tok.text];
+        if (!id || !vocabIds.includes(id)) {
+          // Validation guarantees a valid sense entry for every multi-meaning token;
+          // defend anyway — never guess, never mark all (that would violate the
+          // meaning-unit principle and over-credit unread senses).
+          console.warn('markTaleStorySeen: missing/invalid sense for multi-meaning token', tok.text, 'in story', story.id);
+          continue;
+        }
+      }
+      if (id) ids.add(id);
+    }
+  }
+  if (ids.size === 0) return [];
+
+  const save = loadGame() || { srsMap: {}, stats: defaultStats(), hskLevels: null };
+  const now = Date.now();
+  let srsMap = save.srsMap;
+  const newlySeen = [];
+  for (const id of ids) {
+    const existing = srsMap[id];
+    // Idempotent: already seen on recall → nothing to do (don't reset introduced).
+    if (isMultiEntry(existing) && (existing.recall?.lastSeen || 0) > 0) continue;
+    srsMap = { ...srsMap, [id]: stampSeen(existing, 'recall', now, { introduced: false }) };
+    newlySeen.push(id);
+  }
+  if (newlySeen.length === 0) return []; // re-finish of an already-read tale: no write, no churn
+  saveGame(srsMap, save.stats || defaultStats(), save.hskLevels);
+  return newlySeen;
 }
 
 // Sentence Bloom is a production/speaking drill: the learner grows a sentence

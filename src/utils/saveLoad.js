@@ -7,7 +7,7 @@ import { upsertHskGoalHistory } from './hskGoalProgress.js';
 import { isMultiEntry } from './srs.js';
 
 export const SAVE_KEY = 'hanziSamurai_save';
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 export const GUEST_SAVE_KEY = `${SAVE_KEY}_guest`;
 export const USER_SAVE_KEY_PREFIX = `${SAVE_KEY}_user_`;
 export const LOCAL_SAVE_UPDATED_EVENT = 'hanzi-local-save-updated';
@@ -398,6 +398,26 @@ export const normalizeLoadedSaveData = (rawData, { key = getActiveSaveKey(), per
       data.version = 9;
       shouldPersistNormalized = true;
     }
+    // Migrate v9 → v10: backfill the `introduced` (taught) marker.
+    // The teach-card gate used to key on lastSeen>0, conflating "ever shown" with
+    // "already taught in study". Now a distinct `introduced` flag (set only by the
+    // study teach-card path, NOT by tale reading) drives the gate. Every word that
+    // existed before this change predates the tale-seen-marker, so each one with any
+    // real progress (lastSeen>0 or a successful rep on any skill) is genuinely
+    // already-introduced — stamp it so existing users are never re-taught known
+    // words. Words first surfaced by a tale AFTER this migration won't carry the
+    // flag and will correctly still get their first-encounter teach card.
+    if (data.version < 10) {
+      for (const entry of Object.values(data.srsMap)) {
+        if (!entry || typeof entry !== 'object') continue;
+        const hasProgress = (entry.lastSeen || 0) > 0 ||
+          ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing']
+            .some(s => (entry[s]?.repetitions || 0) > 0);
+        if (hasProgress) entry.introduced = true;
+      }
+      data.version = 10;
+      shouldPersistNormalized = true;
+    }
     // Reconcile orphaned srsMap ids on EVERY load — not just cloud merges. Vocab
     // ids drift as words get meaning-split or re-glossed (报道 → 报道_report_v/_n),
     // which strands progress under a now-dead key. The Library looks words up by
@@ -549,6 +569,10 @@ const mergeSrsEntry = (a, b) => {
   merged.speed = primary.speed || a.speed || b.speed;
   merged.lastDrillType = primary.lastDrillType ?? null;
   merged.recoveryShown = primary.recoveryShown ?? null;
+  // `introduced` (taught in study) is sticky — once either side has taught the word,
+  // the merge must keep it so the teach card never re-fires. A plain "primary wins"
+  // would let a stale snapshot un-teach a known word.
+  if (a.introduced === true || b.introduced === true) merged.introduced = true;
   // confusedWith: union, keeping the higher miss-count per confusable id.
   const cw = {};
   for (const src of [a.confusedWith || {}, b.confusedWith || {}]) {
