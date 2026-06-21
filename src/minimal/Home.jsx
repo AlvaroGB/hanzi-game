@@ -127,6 +127,10 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
   // A drill id to spotlight when the picker opens from a notification, so the
   // unlocked drill is found instantly rather than hunted for in the catalogue.
   const [highlightDrill, setHighlightDrill] = useState(null);
+  // Mobile-only: the Notifications log collapses to NOTIF_DISPLAY rows behind a
+  // "Show all" toggle rather than a nested inner-scroll (a scroll-within-scroll
+  // is awkward on touch). Desktop keeps the capped, inner-scrolling rail.
+  const [showAllNotifs, setShowAllNotifs] = useState(false);
   const unreadCount = useMemo(() => notifications.reduce((n, x) => n + (x.read ? 0 : 1), 0), [notifications]);
 
   const greeting = useMemo(() => {
@@ -171,16 +175,17 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
       <div>
       {/* Hero card — today's progress */}
       <div className="mn-section" style={{ marginTop: 16, padding: isDesktop ? 0 : undefined }}>
-        <div className="mn-card-lg" style={{ padding: 20 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
+        <div className="mn-card-lg" style={{ padding: isDesktop ? 24 : 20 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: isDesktop ? 28 : 20 }}>
             <ProgressRing
               value={tier.ringValue}
+              size={isDesktop ? 144 : 132}
               color={tier.current ? tier.current.color : undefined}
               label={`${daily.current}`}
               sub={tier.current ? tier.current.hanzi : `of ${daily.goal}`}
             />
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div className="mn-eyebrow" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+              <div className="mn-eyebrow" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}>
                 Today's rank
                 <HelpTip title="Today's rank">
                   Every word you study today raises your imperial scholar rank, from 蛇 (snake) up to 龙 (dragon). The ring fills toward your daily goal — reaching it is a strong day; climbing past it is a great one. It resets each morning, so consistency beats cramming.
@@ -248,65 +253,10 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
         </div>
       </div>
 
-      {/* Notifications — a compact, persistent log of every unlock and milestone.
-          Each entry stays put (no dismiss): tapping one jumps straight to the
-          newly-unlocked item, wherever it lives (drill picker, Tales tab, …).
-          Lives in the left rail beside the hero on desktop; stacks under it on
-          mobile. See notifications.js for the log model. */}
-      <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? 16 : undefined }}>
-        <div className="mn-section-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            Notifications
-            {unreadCount > 0 && (
-              <span style={{
-                minWidth: 17, height: 17, padding: '0 5px', boxSizing: 'border-box',
-                borderRadius: 999, background: 'var(--mn-tint)', color: '#fff',
-                fontSize: 10, fontWeight: 700, lineHeight: 1,
-                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-              }}>{unreadCount}</span>
-            )}
-            <HelpTip title="Notifications">
-              As you study, you unlock new drills, reading tales, and streak milestones — they're all logged here. Tap one to jump straight to it. They stay in the list so nothing earned ever gets lost.
-            </HelpTip>
-          </span>
-          {unreadCount > 0 && onMarkAllRead && (
-            <button
-              onClick={onMarkAllRead}
-              style={{ fontSize: 12, fontWeight: 500, color: 'var(--mn-tint)', background: 'transparent' }}
-            >Mark all read</button>
-          )}
-        </div>
-        {notifications.length > 0 ? (
-          <div
-            className="mn-list"
-            style={notifications.length > NOTIF_DISPLAY ? {
-              maxHeight: Math.round((NOTIF_DISPLAY + 0.5) * NOTIF_ROW_H),
-              overflowY: 'auto',
-              WebkitOverflowScrolling: 'touch',
-            } : undefined}
-          >
-            {notifications.map(note => (
-              <NotificationRow
-                key={note.key}
-                note={note}
-                onClick={() => {
-                  onOpenNotification?.(note);
-                  if (note.nav?.type === 'drill') { setHighlightDrill(note.nav.id); setPickerOpen(true); }
-                }}
-              />
-            ))}
-          </div>
-        ) : (
-          <div className="mn-card-lg" style={{ padding: '22px 18px', textAlign: 'center' }}>
-            <div className="mn-hanzi" style={{ fontSize: 30, color: 'var(--mn-text-3)', marginBottom: 6 }}>静</div>
-            <div className="mn-caption">No notifications yet. Keep studying — new drills, tales, and streak milestones will appear here.</div>
-          </div>
-        )}
-      </div>
-      </div>
-
-      <div>
-      {/* Skills — colourful radar of the six skills' strength */}
+      {/* Skills — colourful radar of the six skills' strength. Paired with the
+          hero in the left rail on desktop so the two "status" surfaces balance
+          the action rail on the right; on mobile it sits right under the hero,
+          above the longer Practice + Notifications lists. */}
       <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined }}>
         <div className="mn-section-head" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
           Skills
@@ -318,13 +268,16 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
           <SkillRadar srsMap={srsMap} size={252} onSelectSkill={(key) => onStudy(key)} />
         </div>
       </div>
+      </div>
 
-      {/* Practice — curated session shortcuts. Per-skill drills live on the
-          radar above (tap a spoke) and in the "All drills" picker, and Library
-          is a top-level tab, so none of those are duplicated here. What's left
-          is the default adaptive session, targeted remediation, the one speaking
-          mode the radar can't launch, and the full catalogue as a gateway. */}
-      <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined }}>
+      <div>
+      {/* Practice — curated session shortcuts. The right rail leads with the
+          actions (so they're never buried below the Notifications log on mobile).
+          Per-skill drills live on the radar (tap a spoke) and in the "All drills"
+          picker, and Library is a top-level tab, so none of those are duplicated
+          here. What's left is the default adaptive session, targeted remediation,
+          the one speaking mode the radar can't launch, and the full catalogue. */}
+      <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? 16 : 28 }}>
         <div className="mn-section-head" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
           Practice
           <HelpTip title="Smart Mix">
@@ -378,6 +331,84 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
             <Chevron />
           </button>
         </div>
+      </div>
+
+      {/* Notifications — a compact, persistent log of every unlock and milestone.
+          Each entry stays put (no dismiss): tapping one jumps straight to the
+          newly-unlocked item, wherever it lives (drill picker, Tales tab, …).
+          A passive log, so it sits last — under Practice in the right rail on
+          desktop, at the bottom of the page on mobile. See notifications.js. */}
+      <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? 16 : undefined }}>
+        <div className="mn-section-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            Notifications
+            {unreadCount > 0 && (
+              <span style={{
+                minWidth: 17, height: 17, padding: '0 5px', boxSizing: 'border-box',
+                borderRadius: 999, background: 'var(--mn-tint)', color: '#fff',
+                fontSize: 10, fontWeight: 700, lineHeight: 1,
+                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+              }}>{unreadCount}</span>
+            )}
+            <HelpTip title="Notifications">
+              As you study, you unlock new drills, reading tales, and streak milestones — they're all logged here. Tap one to jump straight to it. They stay in the list so nothing earned ever gets lost.
+            </HelpTip>
+          </span>
+          {unreadCount > 0 && onMarkAllRead && (
+            <button
+              onClick={onMarkAllRead}
+              style={{ fontSize: 12, fontWeight: 500, color: 'var(--mn-tint)', background: 'transparent' }}
+            >Mark all read</button>
+          )}
+        </div>
+        {notifications.length > 0 ? (() => {
+          const overLimit = notifications.length > NOTIF_DISPLAY;
+          // Desktop shows every row inside a height-capped, inner-scrolling rail.
+          // Mobile collapses to NOTIF_DISPLAY rows (toggle to expand inline) so
+          // there's no nested scroll region competing with the page scroll.
+          const visible = (isDesktop || showAllNotifs) ? notifications : notifications.slice(0, NOTIF_DISPLAY);
+          return (
+            <>
+              <div
+                className="mn-list"
+                style={(isDesktop && overLimit) ? {
+                  maxHeight: Math.round((NOTIF_DISPLAY + 0.5) * NOTIF_ROW_H),
+                  overflowY: 'auto',
+                  WebkitOverflowScrolling: 'touch',
+                } : undefined}
+              >
+                {visible.map(note => (
+                  <NotificationRow
+                    key={note.key}
+                    note={note}
+                    onClick={() => {
+                      onOpenNotification?.(note);
+                      if (note.nav?.type === 'drill') { setHighlightDrill(note.nav.id); setPickerOpen(true); }
+                    }}
+                  />
+                ))}
+              </div>
+              {!isDesktop && overLimit && (
+                <button
+                  onClick={() => setShowAllNotifs(v => !v)}
+                  style={{
+                    width: '100%', marginTop: 8, padding: '11px',
+                    fontSize: 13, fontWeight: 600, color: 'var(--mn-tint)',
+                    background: 'color-mix(in oklab, var(--mn-text) 5%, transparent)',
+                    borderRadius: 12,
+                  }}
+                >
+                  {showAllNotifs ? 'Show less' : `Show all ${notifications.length}`}
+                </button>
+              )}
+            </>
+          );
+        })() : (
+          <div className="mn-card-lg" style={{ padding: '22px 18px', textAlign: 'center' }}>
+            <div className="mn-hanzi" style={{ fontSize: 30, color: 'var(--mn-text-3)', marginBottom: 6 }}>静</div>
+            <div className="mn-caption">No notifications yet. Keep studying — new drills, tales, and streak milestones will appear here.</div>
+          </div>
+        )}
       </div>
 
       </div>
