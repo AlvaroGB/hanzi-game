@@ -3,27 +3,34 @@ import { dueCount, weakCount } from './data.js';
 import { loadBlooms } from '../utils/blooms.js';
 import SkillRadar from './SkillRadar.jsx';
 import DrillPicker from './DrillPicker.jsx';
-import { getDailyTier, GOAL_TIER } from './dailyTiers.js';
+import { getDailyTier, GOAL_TIER, DAILY_TIERS } from './dailyTiers.js';
 import TierEmblem from './TierEmblem.jsx';
 import HelpTip from './HelpTip.jsx';
+import { getClassLevel } from './classCap.js';
 
 // Past this many notifications the list becomes an inner scroll area instead of
 // growing the whole rail: ~6 full rows show with the next peeking to signal
 // there's more, and the rest are reachable by scrolling within the list.
 const NOTIF_DISPLAY = 6;
-// Approx height of one .mn-row (14px×2 padding + 34px glyph + 0.5px border).
-const NOTIF_ROW_H = 63;
 
-function ProgressRing({ value, size = 132, stroke = 10, label, sub, color }) {
+// The hero progress ring. Normally a partial arc filling toward the daily goal.
+// When `complete` (goal met), the ring closes into a full, glowing band of the
+// tier colour and the centre gains a small check badge — so the ring itself
+// unmistakably reads "goal reached" at a glance, no separate label needed.
+function ProgressRing({ value, size = 132, stroke = 10, label, sub, color, complete = false }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
-  const v = Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
+  const v = complete ? 1 : (Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0);
   const off = c * (1 - v);
+  // Badge scales gently with the ring so it stays proportional on mobile (132) vs desktop (144).
+  const badge = Math.round(size * 0.2);
   return (
-    <div style={{ position: 'relative', width: size, height: size }}>
-      <svg className="mn-ring" width={size} height={size}>
-        <circle className="mn-ring-track" cx={size/2} cy={size/2} r={r} fill="none" strokeWidth={stroke} />
-        <circle className="mn-ring-fill"  cx={size/2} cy={size/2} r={r} fill="none" strokeWidth={stroke}
+    <div style={{ position: 'relative', width: size, height: size, '--mn-ring-glow': color || 'var(--mn-success)' }}>
+      <svg className={complete ? 'mn-ring mn-ring-complete' : 'mn-ring'} width={size} height={size}>
+        <circle className={complete ? 'mn-ring-track mn-ring-track-met' : 'mn-ring-track'}
+                cx={size/2} cy={size/2} r={r} fill="none" strokeWidth={stroke} />
+        <circle className="mn-ring-fill"  cx={size/2} cy={size/2} r={r} fill="none"
+                strokeWidth={complete ? stroke + 1 : stroke}
                 strokeLinecap="round"
                 strokeDasharray={c}
                 strokeDashoffset={off}
@@ -36,6 +43,25 @@ function ProgressRing({ value, size = 132, stroke = 10, label, sub, color }) {
         <div style={{ fontSize: 30, fontWeight: 700, letterSpacing: '-0.02em' }}>{label}</div>
         {sub && <div className="mn-caption" style={{ marginTop: 2, color: color || undefined }}>{sub}</div>}
       </div>
+      {complete && (
+        // Check seal anchored to the ring's top edge — a small earned mark, not
+        // a sticker. Tier-coloured fill, surface-coloured glyph for crisp legibility.
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute', top: -badge * 0.18, left: '50%', transform: 'translateX(-50%)',
+            width: badge, height: badge, borderRadius: 999,
+            background: color || 'var(--mn-success)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            boxShadow: '0 1px 4px color-mix(in oklab, var(--mn-text) 22%, transparent), 0 0 0 3px var(--mn-surface)',
+          }}
+        >
+          <svg width={badge * 0.58} height={badge * 0.58} viewBox="0 0 14 14" fill="none">
+            <path d="M2.5 7.5l3 3 6-7" stroke="var(--mn-surface)" strokeWidth="2"
+                  strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </div>
+      )}
     </div>
   );
 }
@@ -59,45 +85,83 @@ function timeAgo(ts) {
 // title + one-line body, an unread dot, and a relative timestamp. Rows with a
 // `nav` target are tappable (chevron) and jump to the unlocked item; pure
 // celebrations (a streak milestone) render as a quiet, non-tappable line.
-function NotificationRow({ note, onClick }) {
+function NotificationRow({ note, onClick, showTime = true }) {
   const accent = note.accent || 'var(--mn-text-2)';
   const clickable = !!note.nav;
+  const unread = !note.read;
   return (
     <button
-      className={clickable ? 'mn-row mn-row-tap' : 'mn-row'}
-      style={{ width: '100%', cursor: clickable ? 'pointer' : 'default', opacity: note.read ? 0.66 : 1 }}
+      className={[
+        clickable ? 'mn-row mn-row-tap' : 'mn-row',
+        unread ? 'mn-notif-row-unread' : '',
+      ].filter(Boolean).join(' ')}
+      style={{ width: '100%', cursor: clickable ? 'pointer' : 'default', opacity: note.read ? 0.7 : 1 }}
       onClick={clickable ? onClick : undefined}
       disabled={!clickable}
     >
+      {/* Unread rail — a 3px accent edge so unread vs read is legible at a glance
+          across a long run of similar rows, beyond the title weight + dot. */}
+      <span aria-hidden="true" style={{
+        width: 3, alignSelf: 'stretch', flexShrink: 0, borderRadius: 999,
+        margin: '-2px 0', background: unread ? accent : 'transparent',
+      }} />
       <div
         className={note.glyphHanzi ? 'mn-hanzi' : undefined}
         style={{
-          width: 34, height: 34, borderRadius: 9, flexShrink: 0,
+          width: 32, height: 32, borderRadius: 8, flexShrink: 0,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          background: `color-mix(in oklab, ${accent} 16%, transparent)`,
-          color: accent, fontSize: 18, fontWeight: 400,
+          background: `color-mix(in oklab, ${accent} ${unread ? 20 : 12}%, transparent)`,
+          color: accent, fontSize: 17, fontWeight: 400,
         }}
       >{note.glyph}</div>
       <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          {!note.read && (
-            <span style={{ width: 7, height: 7, borderRadius: 999, background: accent, flexShrink: 0 }} />
-          )}
-          <span style={{
-            fontSize: 14, fontWeight: note.read ? 500 : 600,
-            whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-          }}>{note.title}</span>
-        </div>
+        <span style={{
+          display: 'block',
+          fontSize: 14, fontWeight: note.read ? 500 : 600,
+          whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+        }}>{note.title}</span>
         <div className="mn-caption" style={{
           marginTop: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
         }}>{note.body}</div>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-        <span className="mn-caption" style={{ fontSize: 11, color: 'var(--mn-text-3)' }}>{timeAgo(note.ts)}</span>
+        {/* Timestamp repeats heavily on a fresh account (a burst of unlocks all
+            stamped the same minute), so it's only shown on the first row of each
+            time-group — see groupNotifications. Quiet, monospaced, tertiary. */}
+        {showTime && (
+          <span className="mn-caption mn-mono" style={{ fontSize: 12, color: 'var(--mn-text-3)' }}>{timeAgo(note.ts)}</span>
+        )}
         {clickable && <Chevron />}
       </div>
     </button>
   );
+}
+
+// Bucket notifications into coarse date groups ("Today" / "Yesterday" / "Earlier")
+// for a scannable, sectioned log instead of one undifferentiated run of rows.
+// Order is preserved (the list arrives newest-first). Within a group, the
+// timestamp is shown only on the first row, since a burst of unlocks share the
+// same stamp and the repetition is what reads as monotonous.
+function groupNotifications(list) {
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const startOfYesterday = startOfToday - 86400000;
+  const labelFor = (ts) => {
+    if (!ts || ts >= startOfToday) return 'Today';
+    if (ts >= startOfYesterday) return 'Yesterday';
+    return 'Earlier';
+  };
+  const groups = [];
+  let cur = null;
+  for (const note of list) {
+    const label = labelFor(note.ts);
+    if (!cur || cur.label !== label) {
+      cur = { label, items: [] };
+      groups.push(cur);
+    }
+    cur.items.push(note);
+  }
+  return groups;
 }
 
 export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDesktop,
@@ -112,6 +176,12 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
   // Daily rank ladder for the day (蛇 → 龙). Falls back to a fresh
   // compute if an older snapshot lacks the field.
   const tier = snapshot.daily?.tier ?? getDailyTier(daily.current, daily.goal);
+  // Before the first word of the day, `tier.current` is null. Rather than a grey
+  // ring + "未入 Not started" (which reads as a dead/empty dashboard), we frame
+  // the start as an invitation: the 蛇 snake is the entry rank waiting to be
+  // earned, so the ring, glyph and accent all carry its colour even at zero.
+  const ENTRY_TIER = DAILY_TIERS[0]; // 蛇 snake
+  const heroColor = tier.current ? tier.current.color : ENTRY_TIER.color;
   const due = useMemo(() => dueCount(srsMap), [srsMap]);
   const weak = useMemo(() => weakCount(srsMap), [srsMap]);
   // Lifetime sentences grown in Bloom — turns the Bloom row into a quiet
@@ -132,6 +202,10 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
   // is awkward on touch). Desktop keeps the capped, inner-scrolling rail.
   const [showAllNotifs, setShowAllNotifs] = useState(false);
   const unreadCount = useMemo(() => notifications.reduce((n, x) => n + (x.read ? 0 : 1), 0), [notifications]);
+  // Curriculum soft-cap note: when the student's class is pinned to an HSK level,
+  // their study defaults to it (see classCap.js). A null value (all levels / not
+  // enrolled / consumer) renders nothing — the default Today screen is unchanged.
+  const classLevel = getClassLevel();
 
   const greeting = useMemo(() => {
     const h = new Date().getHours();
@@ -172,15 +246,16 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
       </div>
 
       <div className={isDesktop ? 'mn-home-grid' : ''}>
-      <div>
+      <div className="mn-home-col">
       {/* Hero card — today's progress */}
-      <div className="mn-section" style={{ marginTop: 16, padding: isDesktop ? 0 : undefined }}>
-        <div className="mn-card-lg" style={{ padding: isDesktop ? 24 : 20 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: isDesktop ? 28 : 20 }}>
+      <div className="mn-section" style={{ marginTop: isDesktop ? undefined : 'var(--mn-section-gap)', padding: isDesktop ? 0 : undefined }}>
+        <div className="mn-card-lg" style={{ padding: 'var(--mn-card-pad)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: isDesktop ? 'var(--mn-sp-7)' : 'var(--mn-sp-5)' }}>
             <ProgressRing
               value={tier.ringValue}
               size={isDesktop ? 144 : 132}
-              color={tier.current ? tier.current.color : undefined}
+              color={heroColor}
+              complete={tier.goalMet}
               label={`${daily.current}`}
               sub={tier.current ? tier.current.hanzi : `of ${daily.goal}`}
             />
@@ -191,110 +266,179 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
                   Every word you study today raises your imperial scholar rank, from 蛇 (snake) up to 龙 (dragon). The ring fills toward your daily goal — reaching it is a strong day; climbing past it is a great one. It resets each morning, so consistency beats cramming.
                 </HelpTip>
               </div>
-              {/* Goal status — unmistakable: hit the goal, or how far to it. */}
+              {/* Goal status. When met, the celebration lives on the ring (its
+                  sealed glowing band + check badge), so here we give a calm,
+                  confident headline instead of the old cramped green check-line.
+                  When not met, the clear "N words to 鳄鱼" cue is unchanged. */}
               {tier.goalMet ? (
-                <div style={{
-                  display: 'inline-flex', alignItems: 'center', gap: 5, marginTop: 6,
-                  color: 'var(--mn-success)', fontWeight: 600, fontSize: 13,
+                <div className="mn-title-3" style={{
+                  marginTop: 'var(--mn-sp-2)', fontWeight: 700,
+                  color: 'var(--mn-success)', letterSpacing: '-0.01em',
                 }}>
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-                    <path d="M2.5 7.5l3 3 6-7" stroke="currentColor" strokeWidth="1.8"
-                          strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
                   Daily goal reached
                 </div>
               ) : (
-                <div className="mn-caption" style={{ marginTop: 6 }}>
+                <div className="mn-caption" style={{ marginTop: 'var(--mn-sp-2)' }}>
                   <strong style={{ color: 'var(--mn-text)' }}>
                     {Math.max(0, daily.goal - daily.current)}
                   </strong>{' '}
                   {Math.max(0, daily.goal - daily.current) === 1 ? 'word' : 'words'} to {GOAL_TIER.hanzi} {GOAL_TIER.en}
                 </div>
               )}
-              <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 11 }}>
-                <TierEmblem
-                  id={tier.current ? tier.current.id : '_locked'}
-                  size={46}
-                  active={tier.atApex}
-                />
+              <div style={{ marginTop: 'var(--mn-sp-3)', display: 'flex', alignItems: 'center', gap: 'var(--mn-sp-3)' }}>
+                {/* Not started: the snake crest shown dimmed — the first rank
+                    waiting to be earned, not a dead "locked" dot. */}
+                <div style={{ opacity: tier.current ? 1 : 0.5 }}>
+                  <TierEmblem
+                    id={tier.current ? tier.current.id : ENTRY_TIER.id}
+                    size={46}
+                    active={tier.atApex}
+                  />
+                </div>
                 <div className="mn-title-2" style={{
                   display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap',
-                  color: tier.current ? tier.current.color : undefined,
+                  color: heroColor,
                 }}>
-                  <span>{tier.current ? tier.current.hanzi : '未入'}</span>
+                  <span>{tier.current ? tier.current.hanzi : ENTRY_TIER.hanzi}</span>
                   <span className="mn-caption" style={{ color: 'var(--mn-text-2)' }}>
-                    {tier.current ? tier.current.en : 'Not started'}
+                    {tier.current ? tier.current.en : 'Study one word to begin'}
                   </span>
                 </div>
               </div>
-              {/* Entice the next climb — only once the goal is behind you. */}
+              {/* Entice the next climb — only once the goal is behind you.
+                  A scannable current → next rank cue: the rank you've reached,
+                  a connector, and the rank you're climbing toward (tinted in its
+                  own colour). The "N more" count carries the distance — no linear
+                  meter, since the ring already reads as rank-toward-next. */}
               {tier.goalMet && (
-                <div className="mn-caption" style={{ marginTop: 3 }}>
-                  {tier.atApex
-                    ? '龙 — the dragon, the highest form. A legendary day.'
-                    : `${tier.toNext} more to ${tier.next.hanzi} ${tier.next.en} →`}
-                </div>
+                tier.atApex ? (
+                  <div className="mn-caption" style={{ marginTop: 'var(--mn-sp-2)' }}>
+                    龙 — the dragon, the highest form. A legendary day.
+                  </div>
+                ) : (
+                  <div style={{
+                    marginTop: 'var(--mn-sp-2)', display: 'flex', alignItems: 'center',
+                    gap: 'var(--mn-sp-2)', flexWrap: 'wrap',
+                  }}>
+                    <span className="mn-hanzi" style={{
+                      fontSize: 16, fontWeight: 500,
+                      color: tier.current ? tier.current.color : 'var(--mn-text-2)',
+                    }}>{tier.current ? tier.current.hanzi : ''}</span>
+                    <svg width="20" height="8" viewBox="0 0 20 8" fill="none" aria-hidden="true"
+                         style={{ color: 'var(--mn-text-3)', flexShrink: 0 }}>
+                      <path d="M0 4h17m0 0l-3.5-3M17 4l-3.5 3" stroke="currentColor"
+                            strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    <span className="mn-hanzi" style={{
+                      fontSize: 16, fontWeight: 600, color: tier.next.color,
+                    }}>{tier.next.hanzi}</span>
+                    <span className="mn-caption" style={{ marginLeft: 'var(--mn-sp-1)' }}>
+                      {tier.next.en} ·{' '}
+                      <strong style={{ color: 'var(--mn-text)' }}>{tier.toNext}</strong>{' '}
+                      {tier.toNext === 1 ? 'word' : 'words'} away
+                    </span>
+                  </div>
+                )
               )}
             </div>
           </div>
           {/* Stats span the full card width (not the narrow column beside the
-              ring) so the three labels never collide on small phones (≤320px). */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12, marginTop: 16 }}>
+              ring) so the three labels never collide on small phones (≤320px).
+              A hairline rule above sets them apart from the rank block without
+              adding a whole second card. */}
+          <div style={{
+            display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+            gap: 'var(--mn-sp-3)', marginTop: 'var(--mn-sp-5)', paddingTop: 'var(--mn-sp-5)',
+            borderTop: '0.5px solid var(--mn-divider)',
+          }}>
             <Stat label="Streak" value={streak.count}
+              accent={streak.count > 0 ? 'var(--mn-warn)' : undefined}
               help="Consecutive days you've studied. Streaks build the daily habit that makes a language stick — miss a day and it resets to zero." />
+            {/* Due is the actionable number (it drives the CTA), so it's the one
+                stat that lights up when there's work waiting. */}
             <Stat label="Due" value={due}
+              accent={due > 0 ? 'var(--mn-tint)' : undefined} emphasise={due > 0}
               help="Words spaced repetition has scheduled for review right now — caught at the moment you're about to forget them, which is when a review locks the word in for longest." />
             <Stat label="Studied" value={studiedCount}
               help="Distinct words you've encountered at least once across all six skills. Your growing vocabulary." />
           </div>
-          <button className="mn-cta" onClick={() => onStudy()} style={{ marginTop: 18 }}>
+          <button className="mn-cta" onClick={() => onStudy()} style={{ marginTop: 'var(--mn-sp-5)' }}>
             {due > 0 ? `Review ${due} due` : !tier.atApex ? 'Continue studying' : 'Free practice'}
           </button>
+          {classLevel != null && (
+            <div
+              className="mn-caption"
+              style={{ marginTop: 'var(--mn-sp-3)', textAlign: 'center', opacity: 0.85 }}
+            >
+              Your class is focusing on HSK {classLevel}.
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Skills — colourful radar of the six skills' strength. Paired with the
-          hero in the left rail on desktop so the two "status" surfaces balance
-          the action rail on the right; on mobile it sits right under the hero,
-          above the longer Practice + Notifications lists. */}
-      <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined }}>
+      {/* Skills — colourful radar of the six skills' strength. Sits below the hero
+          in the LEFT rail on desktop: the two tall "identity / status" surfaces
+          (where you stand today, where you stand overall) anchor one column,
+          leaving the growable Notifications log free to fill the other. On mobile
+          it follows the hero directly, above Practice + the log. */}
+      <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? undefined : 'var(--mn-sp-7)' }}>
         <div className="mn-section-head" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
           Skills
           <HelpTip title="The six skills">
             Knowing a word means six different things — reading it, hearing it, saying it, writing it, recalling its meaning, and nailing its tones. We track each separately so you find your blind spots instead of drilling what you already know. Tap any spoke to train that skill.
           </HelpTip>
         </div>
-        <div className="mn-card" style={{ padding: '18px 16px 16px' }}>
-          <SkillRadar srsMap={srsMap} size={252} onSelectSkill={(key) => onStudy(key)} />
+        <div className="mn-card" style={{ padding: 'var(--mn-card-pad)' }}>
+          {/* Desktop: a more compact radar so the tall left column (Hero + Skills)
+              comes down to roughly the right column's height and the screen reads
+              as one snug viewport. Mobile keeps the larger, breathable size. */}
+          <SkillRadar srsMap={srsMap} size={isDesktop ? 208 : 252} onSelectSkill={(key) => onStudy(key)} />
         </div>
       </div>
       </div>
 
-      <div>
-      {/* Practice — curated session shortcuts. The right rail leads with the
-          actions (so they're never buried below the Notifications log on mobile).
-          Per-skill drills live on the radar (tap a spoke) and in the "All drills"
-          picker, and Library is a top-level tab, so none of those are duplicated
-          here. What's left is the default adaptive session, targeted remediation,
-          the one speaking mode the radar can't launch, and the full catalogue. */}
-      <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? 16 : 28 }}>
+      <div className="mn-home-col">
+      {/* Practice — curated session shortcuts. Heads the RIGHT rail on desktop,
+          above the Notifications log: pairing the short action card with the one
+          growable element (the log) lets that column stretch to match the taller
+          Hero + Skills column on the left. On mobile it follows Skills, above the
+          log. Per-skill drills live on the radar (tap a spoke) and in the "All
+          drills" picker, and Library is a top-level tab, so none are duplicated. */}
+      <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? undefined : 'var(--mn-sp-7)' }}>
         <div className="mn-section-head" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
           Practice
           <HelpTip title="Smart Mix">
             Our adaptive session picks what to show you next — blending words due for review with the skills your radar says are weakest. You don't plan a study session; the algorithm does, so every minute targets what moves your Chinese forward fastest.
           </HelpTip>
         </div>
-        <div className="mn-list">
-          <button className="mn-row mn-row-tap" style={{ width: '100%' }} onClick={() => onStudy()}>
-            <IconCircle color="var(--mn-tint)" symbol="◐" />
-            <div style={{ flex: 1, textAlign: 'left' }}>
-              <div style={{ fontSize: 16, fontWeight: 500 }}>Smart Mix</div>
-              <div className="mn-caption" style={{ marginTop: 2 }}>
-                {due > 0 ? `${due} due · adaptive blend of all six skills` : 'Adaptive blend of all six skills'}
-              </div>
+        {/* Primary path — Smart Mix gets its own raised, tint-washed card so the
+            eye lands here first. The due count is surfaced as a prominent badge
+            (the one number that decides whether there's work waiting), and the
+            recommended session reads as a destination, not a list item. The
+            three remaining options sit below as a quiet grouped list, clearly
+            secondary but still inviting. */}
+        <button className="mn-row-tap mn-practice-hero" onClick={() => onStudy()}>
+          <div className="mn-practice-hero-icon">◐</div>
+          <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--mn-sp-2)', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-0.01em' }}>Smart Mix</span>
+              <span className="mn-pill-recommend">Recommended</span>
             </div>
-            <Chevron />
-          </button>
+            <div style={{ marginTop: 'var(--mn-sp-1)', fontSize: 13, color: 'var(--mn-text-2)', fontWeight: 500 }}>
+              {due > 0
+                ? <>An adaptive blend of all six skills, starting with your <strong style={{ color: 'var(--mn-text)' }}>{due} due</strong>.</>
+                : 'An adaptive blend of all six skills, tuned to your radar.'}
+            </div>
+          </div>
+          {due > 0 && (
+            <div className="mn-practice-due">
+              <span className="mn-mono mn-practice-due-n">{due}</span>
+              <span className="mn-practice-due-l">due</span>
+            </div>
+          )}
+        </button>
+
+        <div className="mn-list" style={{ marginTop: 'var(--mn-sp-3)' }}>
           {weak > 0 && (
             <button className="mn-row mn-row-tap" style={{ width: '100%' }}
                     onClick={() => onStudy(null, { weakOnly: true })}>
@@ -336,17 +480,17 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
       {/* Notifications — a compact, persistent log of every unlock and milestone.
           Each entry stays put (no dismiss): tapping one jumps straight to the
           newly-unlocked item, wherever it lives (drill picker, Tales tab, …).
-          A passive log, so it sits last — under Practice in the right rail on
+          A passive log, so it sits last — under Skills in the right rail on
           desktop, at the bottom of the page on mobile. See notifications.js. */}
-      <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined, marginTop: isDesktop ? 16 : undefined }}>
+      <div className="mn-section" style={{ padding: isDesktop ? 0 : undefined }}>
         <div className="mn-section-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
             Notifications
             {unreadCount > 0 && (
-              <span style={{
-                minWidth: 17, height: 17, padding: '0 5px', boxSizing: 'border-box',
+              <span className="mn-mono" style={{
+                minWidth: 18, height: 18, padding: '0 5px', boxSizing: 'border-box',
                 borderRadius: 999, background: 'var(--mn-tint)', color: '#fff',
-                fontSize: 10, fontWeight: 700, lineHeight: 1,
+                fontSize: 11, fontWeight: 700, lineHeight: 1,
                 display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
               }}>{unreadCount}</span>
             )}
@@ -363,29 +507,34 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
         </div>
         {notifications.length > 0 ? (() => {
           const overLimit = notifications.length > NOTIF_DISPLAY;
-          // Desktop shows every row inside a height-capped, inner-scrolling rail.
-          // Mobile collapses to NOTIF_DISPLAY rows (toggle to expand inline) so
-          // there's no nested scroll region competing with the page scroll.
+          // Desktop shows every row inside the flex-fill rail (.mn-home-notif-rail
+          // grows to the column's leftover height and scrolls internally — see
+          // tokens.css). Mobile collapses to NOTIF_DISPLAY rows (toggle to expand
+          // inline) so there's no nested scroll region competing with the page
+          // scroll.
           const visible = (isDesktop || showAllNotifs) ? notifications : notifications.slice(0, NOTIF_DISPLAY);
+          const groups = groupNotifications(visible);
           return (
             <>
-              <div
-                className="mn-list"
-                style={(isDesktop && overLimit) ? {
-                  maxHeight: Math.round((NOTIF_DISPLAY + 0.5) * NOTIF_ROW_H),
-                  overflowY: 'auto',
-                  WebkitOverflowScrolling: 'touch',
-                } : undefined}
-              >
-                {visible.map(note => (
-                  <NotificationRow
-                    key={note.key}
-                    note={note}
-                    onClick={() => {
-                      onOpenNotification?.(note);
-                      if (note.nav?.type === 'drill') { setHighlightDrill(note.nav.id); setPickerOpen(true); }
-                    }}
-                  />
+              <div className={isDesktop ? 'mn-list mn-home-notif-rail' : 'mn-list'}>
+                {groups.map(group => (
+                  <div key={group.label}>
+                    <div className="mn-notif-group">{group.label}</div>
+                    {group.items.map((note, i) => (
+                      <NotificationRow
+                        key={note.key}
+                        note={note}
+                        // Timestamp only on the first row of a group: a burst of
+                        // unlocks shares one stamp, so repeating it down the run
+                        // is the visual noise we're cutting.
+                        showTime={i === 0}
+                        onClick={() => {
+                          onOpenNotification?.(note);
+                          if (note.nav?.type === 'drill') { setHighlightDrill(note.nav.id); setPickerOpen(true); }
+                        }}
+                      />
+                    ))}
+                  </div>
                 ))}
               </div>
               {!isDesktop && overLimit && (
@@ -404,9 +553,9 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
             </>
           );
         })() : (
-          <div className="mn-card-lg" style={{ padding: '22px 18px', textAlign: 'center' }}>
-            <div className="mn-hanzi" style={{ fontSize: 30, color: 'var(--mn-text-3)', marginBottom: 6 }}>静</div>
-            <div className="mn-caption">No notifications yet. Keep studying — new drills, tales, and streak milestones will appear here.</div>
+          <div className={isDesktop ? 'mn-card-lg mn-home-notif-empty' : 'mn-card-lg'} style={{ padding: 'var(--mn-card-pad)', textAlign: 'center' }}>
+            <div className="mn-hanzi" style={{ fontSize: 30, color: 'var(--mn-text-3)', marginBottom: 'var(--mn-sp-2)' }}>静</div>
+            <div className="mn-caption" style={{ maxWidth: 280, margin: '0 auto', lineHeight: 1.45 }}>No notifications yet. Keep studying — new drills, tales, and streak milestones will appear here.</div>
           </div>
         )}
       </div>
@@ -433,11 +582,18 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
   );
 }
 
-function Stat({ label, value, help }) {
+function Stat({ label, value, help, accent, emphasise }) {
   return (
     <div style={{ minWidth: 0 }}>
-      <div className="mn-mono" style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.1 }}>{value}</div>
-      <div className="mn-caption" style={{ fontSize: 12, marginTop: 2, display: 'flex', alignItems: 'center', gap: 3 }}>
+      <div className="mn-mono" style={{
+        fontSize: 22, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.1,
+        color: accent || 'var(--mn-text)',
+      }}>{value}</div>
+      <div className="mn-caption" style={{
+        fontSize: 12, marginTop: 3, display: 'flex', alignItems: 'center', gap: 3,
+        color: emphasise ? accent : 'var(--mn-text-2)',
+        fontWeight: emphasise ? 600 : 500,
+      }}>
         {label}
         {help && <HelpTip size={13} label={`About ${label}`}>{help}</HelpTip>}
       </div>

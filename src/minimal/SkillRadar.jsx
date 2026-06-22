@@ -38,16 +38,23 @@ export default function SkillRadar({ srsMap, size = 240, showLegend = true, onSe
   const labelR = R + size * 0.12;
   const anyStudied = SKILLS.some(s => (profile[s.key] || 0) > 0);
 
+  // Empty / low-data: instead of collapsing the data shape to a dead centre dot
+  // (which reads as a bug), draw a calm baseline polygon — a small, evenly
+  // filled hexagon sitting at 20% radius with a colour dot on each spoke. It
+  // looks like an intentional starting point ("your skills start here") and the
+  // six skill colours give it life even before the first rep lands.
+  const BASELINE = 0.2;
+
   // Data vertices — a small floor so a studied-but-weak skill still shows a dot.
   const dataPts = SKILLS.map((s, i) => {
     const score = Math.max(0, Math.min(1, profile[s.key] || 0));
-    const r = anyStudied ? Math.max(score, 0.04) * R : 0;
+    const r = (anyStudied ? Math.max(score, 0.06) : BASELINE) * R;
     return vertex(i, r, cx, cy);
   });
   const dataStr = dataPts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--mn-sp-3)' }}>
       <svg
         width={size}
         height={size}
@@ -84,6 +91,20 @@ export default function SkillRadar({ srsMap, size = 240, showLegend = true, onSe
           );
         })}
 
+        {/* Aspirational outer ring — only in the empty state. A dashed polygon at
+            full radius signals "your shape grows out to here" so the small
+            baseline below doesn't read as the whole story. */}
+        {!anyStudied && (
+          <polygon
+            points={ringPoints(1, R, cx, cy)}
+            fill="none"
+            style={{ stroke: 'var(--mn-tint)', opacity: 0.45 }}
+            strokeWidth="1.5"
+            strokeDasharray="3 5"
+            strokeLinejoin="round"
+          />
+        )}
+
         {/* Data shape — scales in on mount */}
         <g
           style={{
@@ -96,12 +117,15 @@ export default function SkillRadar({ srsMap, size = 240, showLegend = true, onSe
           <polygon
             points={dataStr}
             fill="url(#mn-radar-fill)"
-            style={{ stroke: 'var(--mn-tint)' }}
+            style={{ stroke: 'var(--mn-tint)', opacity: anyStudied ? 1 : 0.85 }}
             strokeWidth="2"
             strokeLinejoin="round"
           />
-          {anyStudied && dataPts.map((p, i) => (
-            <circle key={i} cx={p.x} cy={p.y} r="3.5" style={{ fill: SKILLS[i].color }} />
+          {/* Colour dot on every spoke — present even before the first rep so the
+              six skills feel alive (and the baseline reads as a designed shape,
+              not a collapsed point). */}
+          {dataPts.map((p, i) => (
+            <circle key={i} cx={p.x} cy={p.y} r={anyStudied ? 3.5 : 4} style={{ fill: SKILLS[i].color }} />
           ))}
         </g>
 
@@ -125,11 +149,23 @@ export default function SkillRadar({ srsMap, size = 240, showLegend = true, onSe
         })}
       </svg>
 
+      {/* Empty-state caption — turns the baseline radar into an invitation
+          rather than a wall of zeros. */}
+      {!anyStudied && (
+        <div className="mn-caption" style={{
+          textAlign: 'center', maxWidth: 260, marginTop: 'calc(-1 * var(--mn-sp-2))',
+          lineHeight: 1.45,
+        }}>
+          Your six skills grow as you study. Tap one below to start training it.
+        </div>
+      )}
+
       {/* Named, colour-keyed legend. Each row is the skill's glyph + English
           name + current strength; tapping one starts that skill's drill. */}
       {showLegend && (
         <div style={{
-          display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4,
+          display: 'grid', gridTemplateColumns: '1fr 1fr',
+          columnGap: 'var(--mn-sp-2)', rowGap: 'var(--mn-sp-1)',
           width: '100%', maxWidth: 340,
         }}>
           {SKILLS.map(s => {
@@ -143,8 +179,8 @@ export default function SkillRadar({ srsMap, size = 240, showLegend = true, onSe
                 className={onSelectSkill ? 'mn-row-tap' : undefined}
                 aria-label={onSelectSkill ? `Practice ${s.label}` : undefined}
                 style={{
-                  display: 'flex', alignItems: 'center', gap: 8,
-                  padding: '6px 8px', borderRadius: 10, width: '100%',
+                  display: 'flex', alignItems: 'center', gap: 'var(--mn-sp-2)',
+                  padding: 'var(--mn-sp-1) var(--mn-sp-2)', borderRadius: 10, width: '100%',
                   textAlign: 'left',
                   // Leave background unset when tappable so .mn-row-tap controls
                   // it (base + :hover highlight). Only the static div needs the
@@ -165,7 +201,14 @@ export default function SkillRadar({ srsMap, size = 240, showLegend = true, onSe
                   fontWeight: isStrongest ? 600 : 500,
                   overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                 }}>{s.label}</span>
-                <span className="mn-mono" style={{ fontSize: 12, color: 'var(--mn-text-3)' }}>{pct}%</span>
+                {/* Fixed-width, right-aligned tabular column so every percentage
+                    sits on the same right edge and reads as a clean column down
+                    both halves of the legend. */}
+                <span className="mn-mono" style={{
+                  flexShrink: 0, width: 34, textAlign: 'right',
+                  fontSize: 12, fontWeight: isStrongest ? 600 : 500,
+                  color: isStrongest ? s.color : 'var(--mn-text-3)',
+                }}>{pct}%</span>
               </Tag>
             );
           })}

@@ -40,6 +40,22 @@
   --mn-r-lg: 18px;
   --mn-r-xl: 28px;
 
+  /* Spacing scale — a single 4px-based rhythm so paddings/margins line up
+     instead of drifting on per-component magic numbers. */
+  --mn-sp-1: 4px;
+  --mn-sp-2: 8px;
+  --mn-sp-3: 12px;
+  --mn-sp-4: 16px;
+  --mn-sp-5: 20px;
+  --mn-sp-6: 24px;
+  --mn-sp-7: 28px;
+
+  /* Shared card interior padding so every card on a screen breathes the same.
+     Tightens slightly on phones where horizontal room is scarce. */
+  --mn-card-pad: 20px;
+  /* Vertical gap between stacked sections within a column. */
+  --mn-section-gap: 16px;
+
   /* Shadows — soft, no glow */
   --mn-shadow-1: 0 1px 2px rgba(0,0,0,.04), 0 1px 1px rgba(0,0,0,.03);
   --mn-shadow-2: 0 6px 24px rgba(0,0,0,.06), 0 2px 6px rgba(0,0,0,.04);
@@ -319,6 +335,23 @@
 .mn-ring { transform: rotate(-90deg); }
 .mn-ring-track { stroke: color-mix(in oklab, var(--mn-text) 8%, transparent); }
 .mn-ring-fill { stroke: var(--mn-tint); transition: stroke-dashoffset 600ms cubic-bezier(.2,.7,.2,1); }
+/* Goal met: the ring reads as a closed, glowing band of the tier colour —
+   the natural "completed" object. The fill colour comes from the inline
+   `stroke` style (the tier accent); here we add the celebratory glow + a
+   soft, slow breathe so the moment feels earned, not loud. */
+.mn-ring-complete {
+  filter: drop-shadow(0 0 6px color-mix(in oklab, var(--mn-ring-glow, var(--mn-success)) 55%, transparent));
+  animation: mn-ring-seal 700ms cubic-bezier(.2,.7,.2,1);
+}
+.mn-ring-track-met { stroke: color-mix(in oklab, var(--mn-ring-glow, var(--mn-success)) 16%, transparent); }
+@keyframes mn-ring-seal {
+  0%   { opacity: 0; transform: scale(0.6) rotate(-30deg); }
+  60%  { opacity: 1; }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mn-ring-complete { animation: none; }
+}
 
 /* Skill bar */
 .mn-skillbar {
@@ -507,12 +540,139 @@
 .mn-app.is-desktop .mn-lib-list { max-height: calc(100vh - 220px); overflow-y: auto; padding-right: 4px; }
 .mn-app.is-desktop .mn-lib-detail { position: sticky; top: 32px; }
 
-/* Home wide layout */
+/* Home wide layout. Columns size to their own content and align to the top —
+   the screen reads as a snug grid of contained cards, not two stretched rails.
+   The Notifications rail is bounded (see below) so it never extends the right
+   column downward into an endless list. */
 .mn-app.is-desktop .mn-home-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: 24px;
+  gap: var(--mn-sp-6);
   align-items: start;
+}
+/* On desktop the cards have a touch more interior room. */
+.mn-app.is-desktop { --mn-card-pad: 24px; }
+
+/* On desktop both Home columns stack their sections with one shared rhythm
+   (the .mn-section default 28px top-margin is for the single-column phone
+   layout). Zeroing the per-section margin and using a flex gap keeps the two
+   columns aligned and removes the per-section magic numbers. */
+.mn-app.is-desktop .mn-home-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mn-section-gap);
+}
+.mn-app.is-desktop .mn-home-col > .mn-section { margin-top: 0; }
+
+/* Notifications rail = a self-contained, roughly-square card. It caps to about
+   one viewport minus the header + Hero/Practice stack sitting above it, so the
+   right column stays snug (no page-stretching) and a long log scrolls INSIDE
+   the card. A min-height keeps it card-shaped when there are only a few rows. */
+.mn-app.is-desktop .mn-home-notif-rail {
+  max-height: calc(100dvh - 420px);
+  min-height: 220px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ── Practice: primary "Smart Mix" hero card ─────────────────────────────────
+   A raised, tint-washed card that outranks the secondary grouped list below it.
+   Built from existing tokens (radius, spacing, tint) — no new magic numbers. */
+.mn-practice-hero {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--mn-sp-4);
+  padding: var(--mn-card-pad);
+  text-align: left;
+  border-radius: var(--mn-r-lg);
+  /* A soft tint wash + tint-tinted hairline ring so it reads as accented and
+     elevated without shouting. Layers over the surface for dark-mode contrast. */
+  background:
+    linear-gradient(135deg,
+      color-mix(in oklab, var(--mn-tint) 12%, var(--mn-surface)),
+      color-mix(in oklab, var(--mn-tint) 5%, var(--mn-surface)));
+  box-shadow:
+    var(--mn-shadow-2),
+    inset 0 0 0 0.5px color-mix(in oklab, var(--mn-tint) 35%, transparent);
+  transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease;
+}
+.mn-practice-hero:active { transform: scale(0.99); }
+.mn-app.is-desktop .mn-practice-hero:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.02);
+}
+.mn-practice-hero-icon {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--mn-r-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--mn-tint);
+  color: #fff;
+  font-size: 22px;
+  line-height: 1;
+  box-shadow: 0 2px 6px color-mix(in oklab, var(--mn-tint) 40%, transparent);
+}
+/* "Recommended" micro-badge — tint chip that labels the primary path. */
+.mn-pill-recommend {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--mn-tint) 16%, transparent);
+  color: var(--mn-tint);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+/* Due-count chip — surfaces the one actionable number with weight. */
+.mn-practice-due {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  padding: var(--mn-sp-2) var(--mn-sp-3);
+  border-radius: var(--mn-r-md);
+  background: color-mix(in oklab, var(--mn-tint) 14%, transparent);
+}
+.mn-practice-due-n {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--mn-tint);
+}
+.mn-practice-due-l {
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--mn-tint) 80%, var(--mn-text-2));
+}
+
+/* ── Notifications: date-group label + read/unread row treatment ──────────────
+   A small section divider ("Today" / "Earlier") breaks the monotony of a long
+   run of similar rows; unread rows get a faint tint wash so unread-vs-read is
+   legible at a glance, not just a 7px dot. */
+.mn-notif-group {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mn-text-3);
+  padding: var(--mn-sp-3) var(--mn-sp-4) var(--mn-sp-1);
+}
+.mn-notif-group:first-child { padding-top: var(--mn-sp-2); }
+.mn-notif-row-unread {
+  background: color-mix(in oklab, var(--mn-tint) 5%, transparent);
 }
 
 /* Heatmap cell */
