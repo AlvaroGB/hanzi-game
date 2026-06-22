@@ -15,6 +15,7 @@ export default function CommandPalette({
   onAction,         // (action: string) => void  — keys: 'study' | 'weak' | 'library' | 'stats' | 'settings'
   onPickWord,       // (word) => void
   weakCount = 0,    // when > 0, surfaces a "Review weak words" action
+  isAdmin = false,  // admin-only: surfaces the "Teacher mode" action
 }) {
   const [q, setQ] = useState('');
   const [hover, setHover] = useState(0);
@@ -42,7 +43,10 @@ export default function CommandPalette({
     { key: 'teahouse', label: 'Open Tea House',        hint: 'Chat with Yun', icon: '茶' },
     { key: 'stats',    label: 'Open Progress',         hint: 'Heatmap & mastery', icon: '◔' },
     { key: 'settings', label: 'Settings',              hint: 'HSK levels, daily goal', icon: '⚙' },
-  ]), [weakCount]);
+    ...(isAdmin
+      ? [{ key: 'teacher', label: 'Teacher mode', hint: 'Manage your classes and students', icon: '师' }]
+      : []),
+  ]), [weakCount, isAdmin]);
 
   const results = useMemo(() => {
     const query = q.trim();

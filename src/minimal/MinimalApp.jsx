@@ -17,6 +17,8 @@ import { DAILY_TIERS, GOAL_TIER } from './dailyTiers.js';
 // "you cleared the goal" celebration apart from an over-and-above ascent.
 const GATE_INDEX = DAILY_TIERS.indexOf(GOAL_TIER);
 import SentenceBloom from './SentenceBloom.jsx';
+import TeacherMode from './TeacherMode.jsx';
+import { isAdmin } from './admin.js';
 import Paywall from './Paywall.jsx';
 import { isLocked, paywallEnabled } from './plan.js';
 import { startCheckout, subscribeEntitlement, openCustomerPortal, bootstrapAccount } from './checkout.js';
@@ -37,7 +39,8 @@ import {
 } from './notifications.js';
 import { noteHskBeaten, noteStreakMilestone } from './yunMemory.js';
 import { useViewport } from './useViewport.js';
-import { onAuthChange, signInWithGoogle, signOutUser, loadFromCloud, firebaseConfigured, friendlyAuthError, logEvent, installCrashReporting } from '../firebase';
+import { onAuthChange, signInWithGoogle, signOutUser, loadFromCloud, firebaseConfigured, friendlyAuthError, logEvent, installCrashReporting, onUserProfile } from '../firebase';
+import { applyClassLevel, resetClassCap } from './classCap.js';
 
 // Explicit "this user has finished onboarding" flag. We gate on this rather than
 // purely on hskLevels so that a cloud-merge or migration yielding empty levels
@@ -71,6 +74,7 @@ export default function MinimalApp() {
   const [blooming, setBlooming] = useState(false);
   const [bloomSeed, setBloomSeed] = useState(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [teacherOpen, setTeacherOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [pendingWord, setPendingWord] = useState(null);
   const [focusSkill, setFocusSkill] = useState(null);
@@ -177,6 +181,34 @@ export default function MinimalApp() {
       refresh();
       // Becoming Pro (trial started or subscription active) clears any open gate.
       if (plan?.pro) { setPaywallFor(null); setUpgradeError(null); }
+    });
+    return unsub;
+  }, [user]);
+
+  // Curriculum soft-cap: steer an enrolled student's study toward their class's
+  // pinned HSK level, as an OVERRIDABLE default. We live-subscribe to the user's
+  // profile (the doc JoinClass mirrors `enrolledClass` onto) and stash the class
+  // level locally so loadSnapshot + the banner can read it synchronously — no
+  // extra fetch on the study hot path. When the student is newly steered to a
+  // pinned level they aren't already on and haven't overridden, we seed their
+  // saved levels to it and refresh; the Settings HSK toggles remain free (the
+  // override). Signed out → reset, so a shared device never inherits a class cap.
+  // See classCap.js. Consumer / non-enrolled users get hskLevel==null → no-op.
+  useEffect(() => {
+    if (!user) { resetClassCap(); return undefined; }
+    const unsub = onUserProfile(user.uid, (profile) => {
+      const seed = applyClassLevel(profile?.enrolledClass || null);
+      if (seed) {
+        const save = loadGame() || { srsMap: {}, stats: undefined, hskLevels: null };
+        const level = profile.enrolledClass.hskLevel;
+        const current = Array.isArray(save.hskLevels) ? save.hskLevels : [];
+        // Only write when it actually changes the selection (avoids a churn loop
+        // and a redundant cloud sync when they're already on the class level).
+        if (!(current.length === 1 && current[0] === level)) {
+          saveGame(save.srsMap, save.stats, [level]);
+          refresh();
+        }
+      }
     });
     return unsub;
   }, [user]);
@@ -318,9 +350,11 @@ export default function MinimalApp() {
     return () => window.removeEventListener('storage', onStorage);
   }, []);
 
-  // Owner override: this account always has full Tea House access, regardless of
-  // how many words have been studied (study gate) or Pro entitlement (paywall).
-  const yunOwnerBypass = (user?.email || '').toLowerCase() === 'alvaro.mieres@gmail.com';
+  // Owner override: the admin account always has full Tea House access, regardless
+  // of how many words have been studied (study gate) or Pro entitlement (paywall).
+  // Same allow-list that gates the admin-only Teacher mode (src/minimal/admin.js).
+  const admin = isAdmin(user);
+  const yunOwnerBypass = admin;
 
   // Tab navigation. Opening Tales acknowledges every pending unlock — clears the
   // nav badge.
@@ -454,6 +488,7 @@ export default function MinimalApp() {
     else if (key === 'teahouse') setTab('teahouse');
     else if (key === 'stats') setTab('stats');
     else if (key === 'settings') openSettings();
+    else if (key === 'teacher') setTeacherOpen(true);
   };
   const handlePaletteWord = (word) => {
     setTab('library');
@@ -607,7 +642,13 @@ export default function MinimalApp() {
             authResolved={authResolved}
             onUpgrade={() => { setSettingsOpen(false); setUpgradeError(null); setPaywallFor('pro'); }}
             onManageSubscription={() => { openCustomerPortal().catch(() => {}); }}
+            isAdmin={admin}
+            onOpenTeacher={() => { setSettingsOpen(false); setTeacherOpen(true); }}
           />
+        )}
+
+        {teacherOpen && admin && (
+          <TeacherMode user={user} onClose={() => setTeacherOpen(false)} />
         )}
 
         {paywallFor && (
@@ -638,6 +679,7 @@ export default function MinimalApp() {
             onAction={handlePaletteAction}
             onPickWord={handlePaletteWord}
             weakCount={weakCount(snapshot.srsMap)}
+            isAdmin={admin}
           />
         )}
 

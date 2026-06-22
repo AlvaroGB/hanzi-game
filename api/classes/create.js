@@ -1,6 +1,6 @@
 /* eslint-env node */
 import { requireUser } from '../_lib/auth.js';
-import { ensureUserProfileServer, ensureOrganizationForTeacher } from '../_lib/access.js';
+import { ensureUserProfileServer, ensureOrganizationForTeacher, isAdminEmail } from '../_lib/access.js';
 import { sendJson, assertMethod, readJson } from '../_lib/http.js';
 import { hasTeacherAccess } from '../../src/utils/access.js';
 import { adminDb } from '../_lib/firebaseAdmin.js';
@@ -27,7 +27,11 @@ export default async function handler(req, res) {
       preferredLanguage: userProfile?.preferredLanguage || 'en',
     });
 
-    if (!hasTeacherAccess(profile) || profile.role !== 'teacher') {
+    // Admin (owner) accounts bypass the teacher-tier / role gate so they can use
+    // the classes feature without holding a paid teacher subscription. The org is
+    // still created normally below, so admin-created classes are well-formed.
+    const isAdmin = isAdminEmail(userRecord.email);
+    if (!isAdmin && (!hasTeacherAccess(profile) || profile.role !== 'teacher')) {
       return sendJson(res, 403, { error: 'Teacher access required' });
     }
 
@@ -43,7 +47,7 @@ export default async function handler(req, res) {
       organizationId: organization.id,
       name: String(body.name || 'My Class').trim() || 'My Class',
       joinCode: generateJoinCode(),
-      hskLevel: Number(body.hskLevel || 1),
+      hskLevel: body.hskLevel == null ? null : Number(body.hskLevel) || null,
       createdAt: Date.now(),
       updatedAt: Date.now(),
     };

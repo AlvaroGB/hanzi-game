@@ -8,6 +8,8 @@ import { firebaseConfigured } from '../firebase';
 import { paywallEnabled, isPro, isTrialing, trialDaysLeft } from './plan.js';
 import vocabAll from '../hsk-vocabulary.json';
 import HelpTip from './HelpTip.jsx';
+import JoinClass from './JoinClass.jsx';
+import { getClassLevel, markClassLevelOverride } from './classCap.js';
 
 // Real per-level word counts within the app's HSK 1–3 scope, derived from the
 // vocab data so the subtitles never drift from what Library / Progress show.
@@ -41,7 +43,7 @@ function writeGoal(n) {
   try { localStorage.setItem(GOAL_KEY, String(n)); } catch {}
 }
 
-export default function Settings({ onClose, onChanged, theme = 'auto', onThemeChange, user, authError, onSignIn, onSignOut, signingIn = false, authResolved = true, onUpgrade, onManageSubscription }) {
+export default function Settings({ onClose, onChanged, theme = 'auto', onThemeChange, user, authError, onSignIn, onSignOut, signingIn = false, authResolved = true, onUpgrade, onManageSubscription, isAdmin = false, onOpenTeacher }) {
   const save = loadGame() || { srsMap: {}, stats: defaultStats(), hskLevels: [1] };
   const [hsk, setHsk] = useState(new Set(save.hskLevels || [1]));
   const [goal, setGoal] = useState(readGoal());
@@ -55,6 +57,11 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
     onChanged?.();
   };
 
+  // The student's enrolled class HSK level, if any (null = none / all levels).
+  // A non-null value means their study DEFAULTS to that level (the soft cap),
+  // surfaced as a gentle note below; the toggles still work freely.
+  const classLevel = getClassLevel();
+
   const toggle = (level) => {
     const next = new Set(hsk);
     if (next.has(level)) {
@@ -65,6 +72,9 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
     setHsk(next);
     const levels = Array.from(next).sort();
     saveGame(save.srsMap, save.stats, levels);
+    // Choosing levels by hand is the override: from now on, the class default
+    // never re-seeds, so this choice sticks across reloads / profile re-reads.
+    if (classLevel != null) markClassLevelOverride();
     onChanged?.();
   };
 
@@ -270,12 +280,46 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
           </>
         )}
 
+        {/* Teacher mode — admin-only. Invisible to everyone else. */}
+        {isAdmin && (
+          <>
+            <div className="mn-section-head" style={{ padding: '0 4px' }}>Admin</div>
+            <div className="mn-list" style={{ marginBottom: 24 }}>
+              <button
+                className="mn-row mn-row-tap"
+                onClick={() => onOpenTeacher?.()}
+                style={{ width: '100%' }}
+              >
+                <div style={{ flex: 1, textAlign: 'left' }}>
+                  <div style={{ fontSize: 16, fontWeight: 500 }}>Teacher mode</div>
+                  <div className="mn-caption" style={{ marginTop: 2 }}>Classes and rosters</div>
+                </div>
+                <span className="mn-caption" aria-hidden="true">›</span>
+              </button>
+            </div>
+          </>
+        )}
+
         <div className="mn-section-head" style={{ padding: '0 4px', display: 'flex', alignItems: 'center', gap: 5 }}>
           HSK levels
           <HelpTip title="HSK levels">
             HSK is China's official proficiency exam. Turning a level on adds its words to your study pool; turning it off keeps sessions focused. We cover HSK 1–3 — the ~600 most common words, enough for everyday conversation. Start with HSK 1 and add levels as you grow.
           </HelpTip>
         </div>
+        {classLevel != null && (
+          <div
+            className="mn-card"
+            style={{
+              padding: '10px 14px', marginBottom: 10,
+              background: 'color-mix(in oklab, var(--mn-tint) 8%, transparent)',
+              border: '1px solid color-mix(in oklab, var(--mn-tint) 22%, transparent)',
+            }}
+          >
+            <div className="mn-caption" style={{ color: 'var(--mn-text)' }}>
+              Your class is focusing on HSK {classLevel}. You can still choose any level.
+            </div>
+          </div>
+        )}
         <div className="mn-list" style={{ marginBottom: 24 }}>
           {HSK_OPTIONS.map(opt => {
             const on = hsk.has(opt.level);
@@ -298,7 +342,11 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
           })}
         </div>
 
-        <div className="mn-section-head" style={{ padding: '0 4px', display: 'flex', alignItems: 'center', gap: 5 }}>
+        {/* Join a class — student side, visible to ALL signed-in users (the
+            admin-only Teacher mode above is the teacher side). */}
+        <JoinClass user={user} onSignIn={onSignIn} signingIn={signingIn} />
+
+        <div className="mn-section-head" style={{ padding: '24px 4px 0', display: 'flex', alignItems: 'center', gap: 5 }}>
           Daily goal
           <HelpTip title="Daily goal">
             How many words you aim to study each day. It fills the ring on Today and sets your scholar rank. A realistic goal you hit daily builds a habit — pick a number you can keep on busy days, not your best ones.

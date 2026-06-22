@@ -12,13 +12,13 @@ import { requireUser } from '../_lib/auth.js';
 import {
   ensureUserProfileServer,
   getPendingAccessGrantByEmail,
+  isAdminEmail,
   normalizeGrantEmail,
   upsertPendingAccessGrant,
 } from '../_lib/access.js';
 import { adminAuth, adminDb, FieldValue } from '../_lib/firebaseAdmin.js';
 import { assertMethod, readJson, sendJson } from '../_lib/http.js';
 
-const DEFAULT_ADMIN_EMAILS = ['alvaro.mieres@gmail.com'];
 const ALLOWED_ROLE_VALUES = new Set([null, 'student', 'teacher']);
 const ALLOWED_TIER_VALUES = new Set([
   ACCESS_TIERS.FREE,
@@ -33,18 +33,8 @@ const ALLOWED_GRANT_VALUES = new Set([
 ]);
 const ALLOWED_RECORDING_TYPES = new Set(['word', 'sentence']);
 
-function getAdminEmails() {
-  const raw = process.env.ADMIN_EMAILS || process.env.ACCESS_ADMIN_EMAILS || '';
-  const parsed = raw
-    .split(',')
-    .map((value) => value.trim().toLowerCase())
-    .filter(Boolean);
-  return parsed.length > 0 ? parsed : DEFAULT_ADMIN_EMAILS;
-}
-
 function assertAdminEmail(email) {
-  const normalized = String(email || '').trim().toLowerCase();
-  if (!normalized || !getAdminEmails().includes(normalized)) {
+  if (!isAdminEmail(email)) {
     const error = new Error('Admin access required');
     error.statusCode = 403;
     throw error;

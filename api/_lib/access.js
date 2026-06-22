@@ -35,6 +35,29 @@ export function normalizeGrantEmail(email) {
   return String(email || '').trim().toLowerCase();
 }
 
+const DEFAULT_ADMIN_EMAILS = ['alvaro.mieres@gmail.com'];
+
+function getAdminEmails() {
+  const raw = process.env.ADMIN_EMAILS || process.env.ACCESS_ADMIN_EMAILS || '';
+  const parsed = raw
+    .split(',')
+    .map((value) => value.trim().toLowerCase())
+    .filter(Boolean);
+  return parsed.length > 0 ? parsed : DEFAULT_ADMIN_EMAILS;
+}
+
+/**
+ * Canonical admin allow-list check. Honors DEFAULT_ADMIN_EMAILS plus the
+ * ADMIN_EMAILS / ACCESS_ADMIN_EMAILS env overrides (case-insensitive, trimmed).
+ * Single source of truth — api/admin/access.js and the classes endpoints both
+ * import this.
+ */
+export function isAdminEmail(email) {
+  const normalized = String(email || '').trim().toLowerCase();
+  if (!normalized) return false;
+  return getAdminEmails().includes(normalized);
+}
+
 function getPendingAccessGrantRef(email) {
   return adminDb.collection('pendingAccessGrants').doc(normalizeGrantEmail(email));
 }

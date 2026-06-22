@@ -5,7 +5,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { DEMO_STUDENTS } from '../utils/teacherDemoData.js';
-import { computeHskReadiness, computeClassReadiness, generateClassInsights } from '../utils/teacherAnalytics.js';
+import { computeHskReadiness, computeClassReadiness, generateClassInsights, computeStudentStats } from '../utils/teacherAnalytics.js';
 import HskReadinessBar from './teacher/HskReadinessBar.jsx';
 import StudentDrilldown from './teacher/StudentDrilldown.jsx';
 import ClassGapAnalysis from './teacher/ClassGapAnalysis.jsx';
@@ -17,60 +17,6 @@ function generateJoinCode() {
   let code = '';
   for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
   return code;
-}
-
-function computeStudentStats(srsData) {
-  if (!srsData || typeof srsData !== 'object') {
-    return { wordsInMemory: 0, weakestSkill: 'recall', studyMinutes: 0, lastActive: null, hskLevel: 1 };
-  }
-  const entries = Object.values(srsData);
-  const SKILLS = ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing'];
-
-  let wordsInMemory = 0;
-  let lastSeen = 0;
-  const skillTotals = {};
-  const skillCounts = {};
-  SKILLS.forEach(sk => { skillTotals[sk] = 0; skillCounts[sk] = 0; });
-
-  for (const entry of entries) {
-    if (!entry || typeof entry !== 'object') continue;
-    const anyLastSeen = Math.max(
-      entry.recall?.lastSeen || 0,
-      entry.reading?.lastSeen || 0,
-      entry.listening?.lastSeen || 0,
-    );
-    if (anyLastSeen > 0) wordsInMemory++;
-    if (anyLastSeen > lastSeen) lastSeen = anyLastSeen;
-
-    for (const sk of SKILLS) {
-      const card = entry[sk];
-      if (card && typeof card.interval === 'number' && card.repetitions > 0) {
-        skillTotals[sk] += card.interval;
-        skillCounts[sk]++;
-      }
-    }
-  }
-
-  // Weakest = skill with lowest average interval (most needs work)
-  let weakestSkill = 'recall';
-  let minAvg = Infinity;
-  for (const sk of SKILLS) {
-    if (skillCounts[sk] === 0) { weakestSkill = sk; minAvg = -1; break; }
-    const avg = skillTotals[sk] / skillCounts[sk];
-    if (avg < minAvg) { minAvg = avg; weakestSkill = sk; }
-  }
-
-  // Rough study time: sum of repetitions × 1 min per rep
-  const totalReps = SKILLS.reduce((sum, sk) => sum + (skillCounts[sk] || 0), 0);
-  const studyMinutes = Math.round(totalReps * 1.2);
-
-  return {
-    wordsInMemory,
-    weakestSkill,
-    studyMinutes,
-    lastActive: lastSeen > 0 ? new Date(lastSeen) : null,
-    hskLevel: 1,
-  };
 }
 
 export default function TeacherDashboard({ user, onBack, uiLanguage = 'en', previewMode = false }) {

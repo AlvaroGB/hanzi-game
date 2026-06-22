@@ -94,12 +94,15 @@ export const RATING_QUALITY = { again: 1, hard: 2, good: 4, easy: 5 };
 
 // Persist a single rating for one (word, skill) pair — writes through the same
 // save store the main app uses so progress stays unified.
-export function rateWord(vocabId, skill, ratingKey) {
+// `options` is forwarded straight to updateSrsSkill (e.g. { confusedWithId } so a
+// wrong Look-alikes pick records the confused foil for the teacher analytics).
+// Optional + defaulted so every existing caller stays unaffected.
+export function rateWord(vocabId, skill, ratingKey, options = {}) {
   const quality = RATING_QUALITY[ratingKey];
   if (!Number.isFinite(quality)) return;
   const save = loadGame() || { srsMap: {}, stats: defaultStats(), hskLevels: null };
   const entry = save.srsMap[vocabId];
-  const next = updateSrsSkill(entry, skill, quality);
+  const next = updateSrsSkill(entry, skill, quality, options);
   const srsMap = { ...save.srsMap, [vocabId]: next };
   const stats = save.stats || defaultStats();
   saveGame(srsMap, stats, save.hskLevels);

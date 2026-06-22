@@ -41,6 +41,7 @@ export default async function handler(req, res) {
         ok: true,
         classId: classDoc.id,
         className: classData.name || 'Class',
+        hskLevel: classData.hskLevel ?? null,
         alreadyEnrolled: true,
       });
     }
@@ -70,6 +71,7 @@ export default async function handler(req, res) {
       ok: true,
       classId: classDoc.id,
       className: classData.name || 'Class',
+      hskLevel: classData.hskLevel ?? null,
     });
   } catch (error) {
     console.error('/api/classes/join failed:', error);

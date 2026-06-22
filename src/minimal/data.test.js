@@ -197,6 +197,77 @@ describe('creditChatProduction', () => {
   });
 });
 
+// ── Look-alikes confusion tracking through rateWord (confusedWith) ───────────
+// A WRONG Look-alikes pick must record the confused foil on the graded entry's
+// confusedWith map, keyed by the foil's REAL vocab id (so getConfusablePairs,
+// which looks the partner up via VOCAB_BY_ID, doesn't skip it). A CORRECT pick
+// records nothing. This is the minimal-UI equivalent of classic's charDisc path.
+import { rateWord } from './data.js';
+import { getConfusablesForWord } from '../constants/confusables.js';
+
+describe('rateWord — Look-alikes confusion (confusedWith)', () => {
+  beforeEach(() => {
+    const store = new Map();
+    globalThis.localStorage = {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, String(v)),
+      removeItem: (k) => store.delete(k),
+      clear: () => store.clear(),
+    };
+  });
+
+  // Resolve a real (word, foil) pair the SAME way LookAlikesCard/confusableFoilFor
+  // does, so the fixture tracks the live confusables data: the foil's vocab id is
+  // whatever the enrichment loop attaches. Pick the first single-char word whose
+  // foil resolves to a real vocab id.
+  const findPair = () => {
+    for (const w of Object.values(VOCAB_BY_ID)) {
+      if (w.hsk < 1 || w.hsk > 3) continue;
+      if ([...(w.hanzi || '')].length !== 1) continue;
+      const info = getConfusablesForWord(w.hanzi, VOCAB_BY_ID);
+      const e = info.find(x => x.char === w.hanzi && x.confusables.length);
+      if (!e) continue;
+      const withPy = e.confusables.filter(c => c.pinyin);
+      const foil = (withPy.length ? withPy : e.confusables)[0];
+      if (foil?.id && VOCAB_BY_ID[foil.id]) return { wordId: w.id, foilId: foil.id };
+    }
+    return null;
+  };
+
+  it('a wrong answer bumps confusedWith[foilVocabId] by 1, keyed by a real vocab id', () => {
+    const pair = findPair();
+    expect(pair).not.toBeNull();
+    saveGame({ [pair.wordId]: entry() }, undefined, null);
+
+    // LookAlikesCard threads { confusedWithId } only on an incorrect ('again') pick.
+    rateWord(pair.wordId, 'reading', 'again', { confusedWithId: pair.foilId });
+    const cw = loadGame().srsMap[pair.wordId].confusedWith;
+    expect(cw[pair.foilId]).toBe(1);
+    // The key MUST be a real vocab id or getConfusablePairs would drop it.
+    expect(VOCAB_BY_ID[pair.foilId]).toBeTruthy();
+
+    // A second wrong pick on the same pair increments the same counter.
+    rateWord(pair.wordId, 'reading', 'again', { confusedWithId: pair.foilId });
+    expect(loadGame().srsMap[pair.wordId].confusedWith[pair.foilId]).toBe(2);
+  });
+
+  it('a correct answer records no confusion (no options threaded)', () => {
+    const pair = findPair();
+    saveGame({ [pair.wordId]: entry() }, undefined, null);
+    rateWord(pair.wordId, 'reading', 'good'); // correct → LookAlikesCard passes no options
+    const cw = loadGame().srsMap[pair.wordId].confusedWith || {};
+    expect(cw[pair.foilId]).toBeUndefined();
+  });
+
+  it('a wrong answer with no resolvable foil id records nothing (no crash)', () => {
+    const pair = findPair();
+    saveGame({ [pair.wordId]: entry() }, undefined, null);
+    // foil with no vocab entry → LookAlikesCard threads undefined options.
+    rateWord(pair.wordId, 'reading', 'again');
+    expect(loadGame().srsMap[pair.wordId].confusedWith).toEqual({});
+  });
+});
+
 import { getItemsStudied } from './data.js';
 
 // The drill-unlock ladder rides on getItemsStudied = DISTINCT studied words, so it

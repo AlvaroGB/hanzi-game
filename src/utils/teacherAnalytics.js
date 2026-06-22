@@ -54,6 +54,67 @@ function classifyWord(entry) {
   return 'fragile';
 }
 
+// ── Per-student summary stats (roster row) ───────────────────────────────────
+
+/**
+ * Compute the lightweight per-student summary the roster shows: how many words
+ * are in memory, the weakest skill ("Needs work"), a rough study-minutes figure,
+ * and the last-active date. Pure — used by both the classic dashboard and the
+ * minimal Teacher mode so the two never drift.
+ */
+export function computeStudentStats(srsData) {
+  if (!srsData || typeof srsData !== 'object') {
+    return { wordsInMemory: 0, weakestSkill: 'recall', studyMinutes: 0, lastActive: null, hskLevel: 1 };
+  }
+  const entries = Object.values(srsData);
+
+  let wordsInMemory = 0;
+  let lastSeen = 0;
+  const skillTotals = {};
+  const skillCounts = {};
+  SKILLS.forEach(sk => { skillTotals[sk] = 0; skillCounts[sk] = 0; });
+
+  for (const entry of entries) {
+    if (!entry || typeof entry !== 'object') continue;
+    const anyLastSeen = Math.max(
+      entry.recall?.lastSeen || 0,
+      entry.reading?.lastSeen || 0,
+      entry.listening?.lastSeen || 0,
+    );
+    if (anyLastSeen > 0) wordsInMemory++;
+    if (anyLastSeen > lastSeen) lastSeen = anyLastSeen;
+
+    for (const sk of SKILLS) {
+      const card = entry[sk];
+      if (card && typeof card.interval === 'number' && card.repetitions > 0) {
+        skillTotals[sk] += card.interval;
+        skillCounts[sk]++;
+      }
+    }
+  }
+
+  // Weakest = skill with lowest average interval (most needs work)
+  let weakestSkill = 'recall';
+  let minAvg = Infinity;
+  for (const sk of SKILLS) {
+    if (skillCounts[sk] === 0) { weakestSkill = sk; minAvg = -1; break; }
+    const avg = skillTotals[sk] / skillCounts[sk];
+    if (avg < minAvg) { minAvg = avg; weakestSkill = sk; }
+  }
+
+  // Rough study time: sum of repetitions × 1.2 min per rep
+  const totalReps = SKILLS.reduce((sum, sk) => sum + (skillCounts[sk] || 0), 0);
+  const studyMinutes = Math.round(totalReps * 1.2);
+
+  return {
+    wordsInMemory,
+    weakestSkill,
+    studyMinutes,
+    lastActive: lastSeen > 0 ? new Date(lastSeen) : null,
+    hskLevel: 1,
+  };
+}
+
 // ── Feature 1: HSK Exam Readiness ────────────────────────────────────────────
 
 /**

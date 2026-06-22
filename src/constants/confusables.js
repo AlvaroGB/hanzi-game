@@ -191,16 +191,19 @@ export function getConfusablesForWord(hanzi, vocabById) {
     const confSet = CONFUSABLE_MAP.get(ch);
     if (confSet && confSet.size > 0) {
       const enriched = [...confSet].map(cf => {
-        // Try to find in vocab (single-char entries)
-        let pinyin = null, english = null;
+        // Try to find in vocab (single-char entries). Capture the matched vocab
+        // id too: confusion tracking (confusedWith) keys on a real vocab id, and
+        // the look-alikes drill needs the foil's id to record a confused pair.
+        // Many foils are sub-character components with no vocab entry → id stays null.
+        let pinyin = null, english = null, id = null;
         if (vocabById) {
           for (const v of Object.values(vocabById)) {
-            if (v.hanzi === cf) { pinyin = v.pinyin; english = v.english?.split(/[,;]/)[0]; break; }
+            if (v.hanzi === cf) { pinyin = v.pinyin; english = v.english?.split(/[,;]/)[0]; id = v.id; break; }
           }
         }
         // Fall back to static pinyin table
         if (!pinyin && CHAR_PINYIN[cf]) pinyin = CHAR_PINYIN[cf];
-        return { char: cf, pinyin, english };
+        return { char: cf, pinyin, english, id };
       });
       result.push({ char: ch, confusables: enriched });
     }

@@ -378,6 +378,36 @@ export const getClassMemberships = async (classId) => {
   return snap.docs.map(d => d.data());
 };
 
+// Student-side: classes the signed-in user has joined. Source of truth for the
+// learner's enrollment on cold start. Mirrors getTeacherClasses' style.
+//
+// Rules permit a user to read their own membership docs (id `${classId}_${uid}`)
+// and any signed-in user to read a class doc — so we query memberships by
+// userId, then fetch each referenced class for its name + hskLevel. Best-effort
+// per class: a class that fails to read is skipped rather than failing the lot.
+export const getMyClasses = async (uid) => {
+  if (!dbInstance || !uid) return [];
+  const q = query(collection(dbInstance, 'classMemberships'), where('userId', '==', uid));
+  const snap = await getDocs(q);
+  const results = await Promise.all(snap.docs.map(async (m) => {
+    const { classId } = m.data();
+    if (!classId) return null;
+    try {
+      const classSnap = await getDoc(doc(dbInstance, 'classes', classId));
+      if (!classSnap.exists()) return null;
+      const data = classSnap.data();
+      return {
+        classId,
+        className: data.name || 'Your class',
+        hskLevel: data.hskLevel ?? null,
+      };
+    } catch {
+      return null;
+    }
+  }));
+  return results.filter(Boolean);
+};
+
 // ── Institutional: student progress ──────────────────────────────────────
 export const getStudentSave = async (uid) => {
   if (!dbInstance) return null;
