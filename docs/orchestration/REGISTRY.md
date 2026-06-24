@@ -65,10 +65,10 @@ stabilization commits. Surfaces are free to claim again.
 
 ### `daily-rank` — daily-goal → 科举 scholar-rank ladder
 - **status:** active · **owner:** frontend-engineer + drill-designer
-- **owned-surfaces:** `Home.jsx`, `Stats.jsx` (shared lock — sequence after `word-lifecycle` Stats edits)
-- **gate:** test (8 passing) + preview
-- **next-action:** Settings explainer + rank-up toast + persistence
-- **last-verified:** ~2026-06-21 · **blocked-by:** — (Stats.jsx/Home.jsx released after word-lifecycle landed)
+- **owned-surfaces:** none currently claimed (`Home.jsx`/`Stats.jsx` free)
+- **gate:** test (293 passing) + build + preview
+- **next-action:** (1 ✅ done — Settings ladder explainer, commit 1f9662ec). Remaining: (2) momentary rank-up toast when crossing a rank mid-session — note `RankUpCelebration.jsx` already exists + is wired at `MinimalApp.jsx:669`, so first verify what's missing vs. a lightweight toast; (3) persist best-ever rank / 状元-day count — touches `saveLoad.js` save blob, treat as a small schema add.
+- **last-verified:** 2026-06-24 · **blocked-by:** —
 - ref: `[[daily-rank-tiers]]`
 
 ### `tales-teahouse` — expand Tales + Tea House Yun
