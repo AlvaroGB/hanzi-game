@@ -10,6 +10,8 @@ import vocabAll from '../hsk-vocabulary.json';
 import HelpTip from './HelpTip.jsx';
 import JoinClass from './JoinClass.jsx';
 import { getClassLevel, markClassLevelOverride } from './classCap.js';
+import { DAILY_TIERS, GOAL_TIER, tierThreshold } from './dailyTiers.js';
+import TierEmblem from './TierEmblem.jsx';
 
 // Real per-level word counts within the app's HSK 1–3 scope, derived from the
 // vocab data so the subtitles never drift from what Library / Progress show.
@@ -373,6 +375,8 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
           </div>
         </div>
 
+        <DailyLadder goal={goal} />
+
         <div className="mn-section-head" style={{ padding: '24px 4px 0', display: 'flex', alignItems: 'center', gap: 5 }}>
           Session length
           <HelpTip title="Session length">
@@ -490,6 +494,56 @@ export default function Settings({ onClose, onChanged, theme = 'auto', onThemeCh
         >
           Done
         </button>
+      </div>
+    </div>
+  );
+}
+
+// The scholar-rank ladder, explained: each tier's emblem + the word count it
+// takes at the user's CURRENT goal. Thresholds come straight from dailyTiers
+// (tierThreshold), so they re-compute whenever `goal` changes — no math here.
+function DailyLadder({ goal }) {
+  return (
+    <div style={{ marginTop: 12 }}>
+      <div className="mn-card" style={{ padding: 16 }}>
+        <div className="mn-caption" style={{ marginBottom: 12, lineHeight: 1.45 }}>
+          Each day you climb a ladder of ranks as you study. Reaching your goal of{' '}
+          {goal} words makes you the {GOAL_TIER.en} — keep going to ascend toward the Dragon.
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          {DAILY_TIERS.map(tier => {
+            const need = tierThreshold(tier, goal);
+            const isGoal = tier.id === GOAL_TIER.id;
+            return (
+              <div
+                key={tier.id}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 12,
+                  padding: '6px 8px', borderRadius: 12,
+                  background: isGoal
+                    ? 'color-mix(in oklab, var(--mn-success) 10%, transparent)'
+                    : 'transparent',
+                }}
+              >
+                <div style={{ flexShrink: 0, width: 32, display: 'flex', justifyContent: 'center' }}>
+                  <TierEmblem id={tier.id} size={30} />
+                </div>
+                <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 7 }}>
+                  <span className="mn-hanzi" style={{ fontSize: 16 }}>{tier.hanzi}</span>
+                  <span style={{ fontSize: 14, fontWeight: 500 }}>{tier.en}</span>
+                  {isGoal && (
+                    <span className="mn-caption" style={{ color: 'var(--mn-success)', fontWeight: 600 }}>
+                      your goal
+                    </span>
+                  )}
+                </div>
+                <div className="mn-mono" style={{ fontSize: 13, fontWeight: 500, color: 'var(--mn-text-2)', flexShrink: 0 }}>
+                  {need === 1 ? '1 word' : `${need} words`}
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
