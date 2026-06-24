@@ -1,0 +1,136 @@
+# Loop registry — single source of truth
+
+This file is the **live state** of every ongoing `/loop` and the **surface-ownership
+locks** between them. The *rules* live in the `orchestration` skill
+(`.claude/skills/orchestration/SKILL.md`); this file is the *state*. The `/drive`
+command reads and updates it every iteration.
+
+**Do not track loop state anywhere else.** `MEMORY.md` holds one pointer here.
+
+Status vocabulary: `active` · `blocked(reason)` · `paused` · `idle` · `done`.
+Row format: `id · status · owner-agent · owned-surfaces · gate · next-action · last-verified · blocked-by`.
+
+_Last reconciled against the tree: 2026-06-24 (Phase-0 stabilization landed — the entire app-code pile committed in 5 grouped commits f917552f→90e8c182; only the orchestration infra itself remains uncommitted)._
+
+---
+
+## Surface-ownership locks
+
+At most one **primary owner** per hotspot at a time. Every other loop is read-only on
+it until the owner lands and releases. Claim here before editing.
+
+All locks **released** — every owning loop's edits landed in the 2026-06-24
+stabilization commits. Surfaces are free to claim again.
+
+| Surface | Last owner (loop) | Released? |
+|---|---|---|
+| `src/minimal/Study.jsx` | `confusables` (foils) + `word-lifecycle` (refreshOnly) | ✅ released |
+| `src/minimal/Home.jsx` | `daily-rank` / `word-lifecycle` | ✅ released |
+| `src/minimal/data.js` | `word-lifecycle` | ✅ released |
+| `src/utils/srs.js` | `word-lifecycle` | ✅ released |
+| `src/utils/saveLoad.js` | `word-lifecycle` (everCorrect merge) | ✅ released |
+| `src/minimal/Stats.jsx` | `word-lifecycle` | ✅ released |
+| `src/minimal/Library.jsx` | `word-lifecycle` (filters) | ✅ released |
+| `src/minimal/TeaHouse.jsx` | `tales-teahouse` | ✅ released |
+| `src/minimal/Tales.jsx` | `tales-teahouse` | ✅ released |
+| `src/constants/confusables*` | `confusables` | ✅ released |
+
+---
+
+## Active / in-flight loops
+
+### `prod-readiness` — ship minimal UI to prod
+- **status:** active · **owner:** backend-engineer (+ tech-lead for sequencing)
+- **owned-surfaces:** `saveLoad.js`, `firebase.js`, `firestore.rules`, `api/*`
+- **gate:** test+build+deploy; respects 12-fn cap
+- **next-action:** Stripe checkout wiring (workstream D); E (compliance) + F (CI) pending
+- **last-verified:** 2026-06-18 · **blocked-by:** —
+- ref: `docs/PROD_READINESS_ROADMAP.md`, `[[prod-readiness-loop]]`, `[[paywall-prod-readiness]]`
+
+### `word-lifecycle` — Discovered→Studied→Mastered→To-refresh funnel
+- **status:** done (landed 2026-06-24) · **owner:** drill-designer + frontend-engineer
+- **owned-surfaces:** released
+- **gate:** ✅ test 293 passing + build clean (qa-reviewer SHIP)
+- **next-action:** — (shipped as commits c285a828 + eb6c1891; "To refresh" naming kept; count↔action mismatch fixed via refreshOnly mode)
+- **last-verified:** 2026-06-24 · **blocked-by:** —
+- ref: `[[word-lifecycle-states]]`
+
+### `confusables` — look-alike leverage (Mixed-up filter + foils + tips)
+- **status:** active (P1+P2 LANDED, P3 on hold for user nod) · **owner:** content-curator + drill-designer
+- **owned-surfaces:** released
+- **gate:** ✅ test 293 + build (qa SHIP)
+- **next-action:** await user nod on P3 only — Yun coaching cites a tip (touches api/_ai/chat.js) / personal remediation session / Stats confusion-hotspots panel / moment-of-error overlay. All P1+P2 shipped (commits f917552f + eb6c1891).
+- **last-verified:** 2026-06-24 · **blocked-by:** user direction on P3
+- ref: `[[confusables-leverage-loop]]`
+
+### `daily-rank` — daily-goal → 科举 scholar-rank ladder
+- **status:** active · **owner:** frontend-engineer + drill-designer
+- **owned-surfaces:** `Home.jsx`, `Stats.jsx` (shared lock — sequence after `word-lifecycle` Stats edits)
+- **gate:** test (8 passing) + preview
+- **next-action:** Settings explainer + rank-up toast + persistence
+- **last-verified:** ~2026-06-21 · **blocked-by:** Stats.jsx (shared with word-lifecycle)
+- ref: `[[daily-rank-tiers]]`
+
+### `tales-teahouse` — expand Tales + Tea House Yun
+- **status:** paused (Yun overhaul done; Tales expansion ongoing) · **owner:** llm-engineer + content-curator
+- **owned-surfaces:** `Tales.jsx`, `TeaHouse.jsx`, `utils/tales.js`, `stories.json`
+- **gate:** test + `validate-tale.mjs` + preview
+- **next-action:** continue tales corpus growth (size/topic filters live)
+- **last-verified:** ~2026-06-20 · **blocked-by:** —
+- ref: `[[tales-teahouse-work]]`, `[[tales-as-seen-feature]]`
+
+### `sentence-level-fit` — example-sentence complexity audit
+- **status:** active (batch mode, no surface contention) · **owner:** content-curator
+- **owned-surfaces:** `example-sentences.json` (isolated)
+- **gate:** `npm run audit:translations` + level-fit script
+- **next-action:** continue worst-first fixes from `/tmp/sentence_offenders.json`
+- **last-verified:** ~2026-06-22 · **blocked-by:** —
+- ref: `[[sentence-level-fit-loop]]`, `docs/SENTENCE_LEVEL_FIT_TODO.md`
+
+### `readability` — all text ≥12px, readable families
+- **status:** active (sweeps done; tail polish) · **owner:** frontend-engineer
+- **owned-surfaces:** `tokens.css` + cross-cutting className edits (low-conflict)
+- **gate:** preview (visual)
+- **next-action:** spot-fix any remaining <12px on new surfaces
+- **last-verified:** ~2026-06-22 · **blocked-by:** —
+- ref: `[[readability-standard]]`
+
+### `llm-leverage` — cost-conscious LLM feature design
+- **status:** idle (design only; awaiting user approval to build A1 at scale) · **owner:** llm-engineer
+- **owned-surfaces:** none (design docs)
+- **gate:** —
+- **next-action:** user nod to run full smart-distractor (A1) generation, or build B1 micro-coach
+- **last-verified:** ~2026-06-19 · **blocked-by:** user approval + cost gate
+- ref: `[[llm-leverage-ideas]]`, `docs/LLM_LEVERAGE_IDEAS.md`
+
+---
+
+## Done log (collapsed)
+
+| Loop | Landed | Ref |
+|---|---|---|
+| translation-example-consistency | committed (9fea2339, 0d47549f, 85880d7b) — HSK0–3, 0 violations | `[[translation-example-consistency]]` |
+| readability legacy + minimal sweep | 12px baseline everywhere | `[[readability-standard]]` |
+| keyboard drills | all drills keyboard-navigable | `[[keyboard-drills-loop]]` |
+| drill-unlock-ladder | all 21 drills live, 0→1000 curve | `[[drill-feedback-loop]]` |
+| teacher port | committed 3cbc168d — admin-only + student join | `[[teacher-port-loop]]` |
+| today-screen harmonization | committed ec5652c2 | `[[today-screen-loop]]` |
+| Tea House Yun overhaul | done (15 iterations) | `[[tales-teahouse-work]]` |
+| word-lifecycle funnel | committed 2026-06-24 (c285a828 srs core + eb6c1891 UI) — monotonic Discovered/Studied/Mastered/To-refresh; refreshOnly session | `[[word-lifecycle-states]]` |
+| confusables P1+P2 | committed 2026-06-24 (f917552f data/tips + eb6c1891 UI) — Mixed-up filter, foils, tips, disclosure, post-miss tip | `[[confusables-leverage-loop]]` |
+| admin audio-flagging | committed 2026-06-24 (2fa9f9db) — owner-only re-record flags | — |
+
+---
+
+## Phase-0 stabilization queue (the 30 uncommitted files)
+
+Triage order — clean-coexisting first, hotspots last. Each lands as its own gated commit.
+
+1. **orchestration system** (this dir + skill + command) — isolated, no app code. _← land first._
+2. **confusables P1+P2** — `confusables.js`, `confusable-tips.json`, `generate-confusable-tips.mjs` (+ the read-only Study/Library hooks). Releases `Study.jsx` foil lock.
+3. **readability / small UI** — `tokens.css`, `DrillHeading.jsx`, `WordTypePill.jsx`, `HskPill.jsx`, `WordMeta.jsx`, `audioFlags.js` (new helper files).
+4. **word-lifecycle** — `data.js`, `srs.js`, `Stats.jsx`, `Library.jsx`, `data.test.js`, `srs.test.js` + new tests. _Blocked on naming nod — keep as one staged commit when cleared._
+5. **prod-readiness / sync** — `firebase.js`, `firestore.rules`, `saveLoad.js`, `saveLoad.test.js`.
+6. **tales-teahouse** — `Tales.jsx`, `TeaHouse.jsx`.
+7. **daily-rank / Home** — `Home.jsx` (after Stats settles).
+8. residual: `MinimalApp.jsx`, `WritingCard.jsx` + its test, `Study.session-freeze.test.jsx`, `.gitignore` — attribute to the nearest loop during triage.

@@ -62,3 +62,18 @@ the top-level delegation always lives in the main session.
 - New *vocab/sentence data* → **content-curator**; the *drill that uses it* → **drill-designer**.
 
 All agents run on **Opus**. Each agent's full brief is in its `*.md` file here.
+
+## Loop layer (which work advances, and when it's safe to commit)
+
+The roster above answers *who does the work*. A second layer answers *which* of the
+many parallel `/loop`s advances next, *who owns* a contended file right now, and *when*
+work is safe to commit — including unattended overnight.
+
+- **Rules:** the `orchestration` skill (`.claude/skills/orchestration/SKILL.md`) — loop
+  lifecycle, surface-ownership map, commit gates, sequencing, the self-improvement cycle,
+  and the unattended safety allow/deny list.
+- **State:** `docs/orchestration/REGISTRY.md` — one row per loop (single source of truth;
+  `MEMORY.md` just points here).
+- **Entry point:** the `/drive` command runs one fully-managed iteration — pick loop →
+  check ownership → delegate to this roster → qa-reviewer gate → commit → update registry.
+  Scheduled cron agents run the same recipe in a restricted mode (see the skill, Section 5).
