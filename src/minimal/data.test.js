@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { computeSkillMastery, dueCount, weakIds, drillSkillPrefs } from './data.js';
+import { computeSkillMastery, dueCount, weakIds, forgottenIds, drillSkillPrefs,
+  isStudied, everStudied, isWordForgotten } from './data.js';
 
 // These drive Home/Progress/Library, so lock down the pure SRS-metric logic.
 // Fixtures mirror the live save's per-skill SM-2 card shape.
@@ -72,6 +73,43 @@ describe('weakIds', () => {
   it('returns [] for an empty or null map', () => {
     expect(weakIds({})).toEqual([]);
     expect(weakIds(null)).toEqual([]);
+  });
+});
+
+describe('forgottenIds', () => {
+  // Drives the "To refresh" review-session pool — it MUST match the predicate
+  // behind Home's forgottenCount (isWordForgotten), not weakIds (struggling),
+  // so the count Home shows and the session it opens agree.
+  const lapsed = (over = {}) => {
+    const c = entry(over);
+    c.everCorrect = true; // learned in the past
+    return c;
+  };
+
+  it('flags ever-learned words that have lapsed (all tracks reps 0, not mastered)', () => {
+    const srsMap = {
+      forgotten: lapsed(),                              // everCorrect, no live reps → forgotten
+      live:      lapsed({ recall: card(3) }),           // still has live reps → studied, not forgotten
+      mastered:  lapsed({ recall: card(8), reading: card(8), listening: card(8),
+                          production: card(8), phonetics: card(8), writing: card(8) }),
+      newish:    entry({ recall: card(0) }),            // never learned → not forgotten
+    };
+    expect(forgottenIds(srsMap)).toEqual(['forgotten']);
+  });
+
+  it('counts disuse-lapsed words that weakIds (struggling) misses — the count↔action bug', () => {
+    // A word learned, then lapsed from plain disuse (every track reps 0, healthy
+    // ease, never repeatedly failed): forgotten, but NOT struggling. The old
+    // "To refresh" tap opened a weakIds pool and dropped the user on an empty
+    // state; forgottenIds includes it so the pool matches the displayed count.
+    const srsMap = { disused: lapsed() };
+    expect(forgottenIds(srsMap)).toEqual(['disused']);
+    expect(weakIds(srsMap)).toEqual([]); // struggling predicate doesn't see it
+  });
+
+  it('returns [] for an empty or null map', () => {
+    expect(forgottenIds({})).toEqual([]);
+    expect(forgottenIds(null)).toEqual([]);
   });
 });
 
@@ -463,7 +501,10 @@ describe('teach-card gate: introduced signal', () => {
     saveLoad.writeLocalSaveData(legacy);
     const migrated = saveLoad.loadGame();
     expect(migrated.srsMap['我'].introduced).toBe(true); // not re-taught
-    expect(migrated.version).toBe(10);
+    // Migrates all the way to the current save version (v9 → latest).
+    expect(migrated.version).toBe(saveLoad.SAVE_VERSION);
+    // v10→v11 also latches the monotonic everCorrect marker for a word with live reps.
+    expect(migrated.srsMap['我'].everCorrect).toBe(true);
   });
 
   it('backfill: a v9 entry with NO progress is left un-introduced', () => {
@@ -476,3 +517,146 @@ describe('teach-card gate: introduced signal', () => {
     expect(saveLoad.loadGame().srsMap['我'].introduced).toBeUndefined();
   });
 });
+
+// ---------------------------------------------------------------------------
+// Vocabulary-progress funnel (NESTED, monotonic) — discovered ⊇ studied ⊇ mastered,
+// studied ⊇ forgotten. Mirrors the derivation done in loadSnapshot.
+// ---------------------------------------------------------------------------
+
+describe('vocabulary-progress funnel buckets', () => {
+  // give a skill a lastSeen so the word is "discovered"
+  const withSeen = (e) => {
+    e.recall.lastSeen = Date.now();
+    return e;
+  };
+
+  // 1) Never-correct discovered word: seen but no successful rep, not everCorrect.
+  const discoveredOnly = withSeen(entry());
+  // 2) Live-studied word: a successful rep on recall, everCorrect latched.
+  const liveStudied = withSeen(entry({
+    recall: card(3, 2.5, 0, 4),
+  }));
+  liveStudied.everCorrect = true;
+  // 3) Mastered word: high reps across skills.
+  const mastered = withSeen(entry({
+    recall: card(8), reading: card(8), listening: card(8),
+    production: card(8), phonetics: card(8), writing: card(8),
+  }));
+  mastered.everCorrect = true;
+  // 4) Forgotten / "to refresh": was learned (everCorrect) but every track lapsed
+  //    to reps 0, and not mastered.
+  const forgotten = withSeen(entry());
+  forgotten.everCorrect = true; // learned in the past
+
+  it('classifies each bucket correctly', () => {
+    // discoveredOnly: seen, not studied, not mastered, not forgotten
+    expect(everStudied(discoveredOnly)).toBe(false);
+    expect(isWordForgotten(discoveredOnly)).toBe(false);
+
+    // liveStudied: everCorrect + still has live reps → studied but NOT forgotten
+    expect(everStudied(liveStudied)).toBe(true);
+    expect(isStudied(liveStudied)).toBe(true);
+    expect(isWordForgotten(liveStudied)).toBe(false);
+
+    // mastered: everCorrect + mastered → studied, mastered, NOT forgotten
+    expect(everStudied(mastered)).toBe(true);
+    expect(isWordMastered(mastered)).toBe(true);
+    expect(isWordForgotten(mastered)).toBe(false);
+
+    // forgotten: everCorrect, no live reps, not mastered → forgotten
+    expect(everStudied(forgotten)).toBe(true);
+    expect(isStudied(forgotten)).toBe(false);
+    expect(isWordMastered(forgotten)).toBe(false);
+    expect(isWordForgotten(forgotten)).toBe(true);
+  });
+
+  it('is NESTED & monotonic: discovered >= studied >= mastered, and studied counts forgotten', () => {
+    const bucket = [discoveredOnly, liveStudied, mastered, forgotten];
+    const discovered = bucket.filter(c =>
+      ['recall','reading','listening','production','phonetics','writing']
+        .some(s => (c[s]?.lastSeen || 0) > 0)).length;
+    const studied = bucket.filter(everStudied).length;     // everCorrect
+    const masteredN = bucket.filter(isWordMastered).length;
+    const forgottenN = bucket.filter(isWordForgotten).length;
+
+    expect(discovered).toBe(4);
+    expect(studied).toBe(3);   // liveStudied + mastered + forgotten (forgotten counted!)
+    expect(masteredN).toBe(1);
+    expect(forgottenN).toBe(1);
+
+    // NESTED invariants
+    expect(discovered).toBeGreaterThanOrEqual(studied);
+    expect(studied).toBeGreaterThanOrEqual(masteredN);
+    // forgotten is a subset of studied (NOT subtracted from it)
+    expect(studied).toBeGreaterThanOrEqual(forgottenN);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// everStudiedByHsk + monotonic Tea House gate. The gate must never re-lock when
+// an already-learned HSK-1 word lapses (live reps reset to 0 by SM-2), because
+// the count is keyed on the monotonic everCorrect flag, not live repetitions.
+// ---------------------------------------------------------------------------
+import { everStudiedByHsk, studiedByHsk, loadSnapshot } from './data.js';
+
+describe('everStudiedByHsk — counts everCorrect words, monotonic across a lapse', () => {
+  const hsk1Ids = Object.keys(VOCAB_BY_ID).filter((id) => VOCAB_BY_ID[id].hsk === 1);
+
+  it('counts a word that was studied then lapsed (live reps 0) — unaffected by the lapse', () => {
+    const id = hsk1Ids[0];
+    // Word was learned in the past, but every track has since lapsed back to 0
+    // live reps. everCorrect stays latched.
+    const lapsed = entry();
+    lapsed.everCorrect = true;
+    const srsMap = { [id]: lapsed };
+
+    // live-reps count does NOT see it...
+    expect(studiedByHsk(srsMap)[1]).toBe(0);
+    // ...but the monotonic count does.
+    expect(everStudiedByHsk(srsMap)[1]).toBe(1);
+    // shape is {1,2,3}; off-level buckets stay 0
+    expect(everStudiedByHsk(srsMap)).toEqual({ 1: 1, 2: 0, 3: 0 });
+  });
+
+  it('ignores words not in VOCAB_BY_ID and never-correct words', () => {
+    const neverCorrect = withSeenRecall(entry()); // discovered but everCorrect falsy
+    const srsMap = {
+      [hsk1Ids[0]]: neverCorrect,
+      '__not_a_real_word__': (() => { const e = entry(); e.everCorrect = true; return e; })(),
+    };
+    expect(everStudiedByHsk(srsMap)[1]).toBe(0);
+  });
+});
+
+describe('Tea House gate is monotonic — a lapse never re-locks it', () => {
+  const hsk1Ids = Object.keys(VOCAB_BY_ID).filter((id) => VOCAB_BY_ID[id].hsk === 1);
+
+  it('hsk1Complete stays true and hsk1Studied stays at the total after a lapse', () => {
+    // Every HSK-1 word is everCorrect; ONE of them has since lapsed to 0 live reps.
+    const srsMap = {};
+    hsk1Ids.forEach((id, i) => {
+      const e = i === 0
+        ? entry()                                  // lapsed: everCorrect but reps 0
+        : entry({ recall: card(3, 2.5, 0, 4) });   // still has live reps
+      e.everCorrect = true;
+      srsMap[id] = e;
+    });
+
+    // Write the save directly at the current version so loadSnapshot reads our
+    // srsMap verbatim — saveGame()'s on-disk union (mergeSrsEntry) would both
+    // merge against leftover test state and drop the top-level everCorrect flag.
+    saveLoad.writeLocalSaveData({ version: saveLoad.SAVE_VERSION, srsMap, hskLevels: [1] });
+    const snap = loadSnapshot();
+
+    expect(snap.hsk1Complete).toBe(true);
+    expect(snap.hsk1Studied).toBe(HSK_TOTALS[1]);
+    // The full monotonic per-level map is exposed for the Stats HSK bars.
+    expect(snap.studiedByHskLevel[1]).toBe(HSK_TOTALS[1]);
+  });
+});
+
+// Small local helper used above to mark a recall track as seen-but-never-correct.
+function withSeenRecall(e) {
+  e.recall.lastSeen = Date.now();
+  return e;
+}

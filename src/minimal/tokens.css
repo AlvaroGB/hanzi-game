@@ -184,6 +184,10 @@
 .mn-title-3 { font-size: 18px; font-weight: 600; letter-spacing: -0.014em; }
 .mn-body    { font-size: 16px; font-weight: 400; line-height: 1.4; }
 .mn-callout { font-size: 15px; font-weight: 500; }
+/* The focus-word translation under the hanzi/pinyin in a drill prompt. A touch
+   larger than body so the gloss reads as easily as the pinyin above it, despite
+   its quieter colour. */
+.mn-gloss   { font-size: 18px; font-weight: 400; line-height: 1.4; color: var(--mn-text-2); }
 .mn-caption { font-size: 12px; font-weight: 500; color: var(--mn-text-2); }
 .mn-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mn-text-3); }
 .mn-mono    { font-family: var(--mn-font-mono); font-variant-numeric: tabular-nums; }

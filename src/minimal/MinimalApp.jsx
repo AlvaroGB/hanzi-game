@@ -80,6 +80,7 @@ export default function MinimalApp() {
   const [focusSkill, setFocusSkill] = useState(null);
   const [focusDrill, setFocusDrill] = useState(null);
   const [weakOnly, setWeakOnly] = useState(false);
+  const [refreshOnly, setRefreshOnly] = useState(false);
   const [studyWordId, setStudyWordId] = useState(null);
   const [theme, setTheme] = useState(() => {
     try { return localStorage.getItem('hanzi_theme') || 'auto'; } catch { return 'auto'; }
@@ -428,15 +429,16 @@ export default function MinimalApp() {
     setFocusSkill(skill);
     setFocusDrill(opts.drill || null);
     setWeakOnly(!!opts.weakOnly);
+    setRefreshOnly(!!opts.refreshOnly);
     setStudyWordId(opts.wordId || null);
     setStudying(true);
   };
   const exitStudy = () => {
     logEvent('study_session_end', {
       words: Math.max(0, getDailyWordProgress().count - sessionStartWordsRef.current),
-      focusSkill: focusSkill || null, focusDrill: focusDrill || null, weakOnly,
+      focusSkill: focusSkill || null, focusDrill: focusDrill || null, weakOnly, refreshOnly,
     });
-    setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setStudyWordId(null);
+    setStudying(false); setFocusSkill(null); setFocusDrill(null); setWeakOnly(false); setRefreshOnly(false); setStudyWordId(null);
     commitStreakIfActive(); finishSessionRankWatch(refresh());
   };
   const goBloom = (seed = null) => {
@@ -497,7 +499,7 @@ export default function MinimalApp() {
 
   let body;
   if (studying) {
-    body = <Study snapshot={snapshot} onExit={exitStudy} isDesktop={isDesktop} focusSkill={focusSkill} weakOnly={weakOnly} wordId={studyWordId} focusDrill={focusDrill} />;
+    body = <Study snapshot={snapshot} onExit={exitStudy} isDesktop={isDesktop} focusSkill={focusSkill} weakOnly={weakOnly} refreshOnly={refreshOnly} wordId={studyWordId} focusDrill={focusDrill} user={user} />;
   } else if (blooming) {
     body = <SentenceBloom snapshot={snapshot} onExit={exitBloom} isDesktop={isDesktop} initialSeed={bloomSeed} />;
   } else if (tab === 'home') {

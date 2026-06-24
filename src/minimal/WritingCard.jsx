@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { speak } from './audio.js';
 import DrillHeading from './DrillHeading.jsx';
-import WordTypePill from './WordTypePill.jsx';
+import WordMeta from './WordMeta.jsx';
 
 // Minimal stroke-order Writing card.  Uses hanzi-writer for the actual
 // character animation / interactive quiz.  Auto-plays demo on mount; user
@@ -13,9 +13,30 @@ const SUPPORTS_TOUCH =
     window.matchMedia('(pointer: coarse)').matches
   );
 
-export default function WritingCard({ word, revealed }) {
+export default function WritingCard({ word, revealed, related }) {
   // For multi-char words, just demo the first character — keeps the card light.
   const char = (word.hanzi || '')[0];
+  const isMultiChar = (word.hanzi || '').length > 1;
+
+  // "Appears in" panel: every word the learner has met that contains the traced
+  // glyph (passed in from Study). We cap the display at a 2×3 grid; when more than
+  // six have been discovered we keep the word being studied and randomise the
+  // rest, so over time the learner sees the glyph across its whole word family.
+  // Keyed to word.id so the random pick is stable for the life of the card (it
+  // won't reshuffle on reveal/replay re-renders).
+  const relatedKey = (related || []).map(w => w.id).join(',');
+  const shown = useMemo(() => {
+    const list = (related && related.length) ? related : [word];
+    if (list.length <= 6) return list;
+    const focus = list.find(w => w.id === word.id);
+    const rest = list.filter(w => w.id !== word.id);
+    for (let i = rest.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [rest[i], rest[j]] = [rest[j], rest[i]];
+    }
+    return focus ? [focus, ...rest.slice(0, 5)] : rest.slice(0, 6);
+  }, [word.id, relatedKey]); // eslint-disable-line -- relatedKey captures `related` identity
+
   const containerRef = useRef(null);
   const writerRef = useRef(null);
   const [phase, setPhase] = useState('demo'); // 'demo' | 'quiz' | 'done'
@@ -99,7 +120,7 @@ export default function WritingCard({ word, revealed }) {
         )}
       </div>
 
-      <WordTypePill type={word.type} />
+      <WordMeta word={word} showType={!isMultiChar} />
 
       {revealed && failed && (
         <div className="mn-caption" style={{ color: 'var(--mn-text-2)' }}>
@@ -141,20 +162,48 @@ export default function WritingCard({ word, revealed }) {
         </div>
       )}
 
-      {/* Reveal context — pinyin + meaning + audio button always shown */}
-      <button
-        onClick={() => speak(word.hanzi)}
-        style={{ display: 'inline-flex', alignItems: 'center', gap: 6,
-          color: 'var(--mn-text-2)', fontSize: 16, fontWeight: 500 }}
-        className="mn-mono"
-      >
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
-          <path d="M3 5.5h2.5l3-2.5v10l-3-2.5H3v-5z" fill="currentColor" />
-          <path d="M11 6.5c.8.8.8 2.2 0 3M12.5 5c1.5 1.5 1.5 4.5 0 6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" fill="none" />
-        </svg>
-        {word.pinyin}
-      </button>
-      <div className="mn-title-3" style={{ marginTop: -8 }}>{word.english}</div>
+      {/* "Appears in" — every word the learner has met that contains the traced
+          glyph, so the character is anchored in the words it actually builds. The
+          traced glyph is tinted in each word. Tap a word to hear it. Capped to a
+          2×3 grid (see `shown`). */}
+      <div style={{ width: '100%', maxWidth: 360, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, marginTop: 2 }}>
+        <div className="mn-title-3" style={{ color: 'var(--mn-text-2)' }}>Appears in</div>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: shown.length === 1 ? '1fr' : 'repeat(2, minmax(0, 1fr))',
+            gap: 8,
+            width: '100%',
+          }}
+        >
+          {shown.map((w) => (
+            <button
+              key={w.id}
+              onClick={() => speak(w.hanzi)}
+              style={{
+                display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 3,
+                padding: '10px 12px', borderRadius: 12, textAlign: 'left',
+                background: 'var(--mn-surface-2)',
+              }}
+            >
+              <span className="mn-hanzi" style={{ fontSize: 22, lineHeight: 1.1 }}>
+                {[...w.hanzi].map((c, i) => (
+                  <span key={i} style={c === char ? { color: 'var(--mn-skill-writing)' } : undefined}>{c}</span>
+                ))}
+              </span>
+              <span className="mn-mono" style={{ fontSize: 14, color: 'var(--mn-text-2)' }}>{w.pinyin}</span>
+              <span
+                style={{
+                  fontSize: 14, color: 'var(--mn-text-2)', lineHeight: 1.3,
+                  display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
+                }}
+              >
+                {w.english}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

@@ -314,6 +314,35 @@ export function masteredWordCount(srsMap) {
   return n;
 }
 
+// ── Vocabulary-progress funnel (NESTED, monotonic headlines) ─────────────────
+// Four states, scoped to HSK 1–3 by callers via inScope:
+//   discovered  = ever seen (lastSeen>0 on any skill) — Library's isSeen. Monotonic.
+//   studied     = everCorrect (ever had a successful rep) — monotonic, ⊆ discovered.
+//   mastered    = isWordMastered — ⊆ studied.
+//   forgotten   = was studied, currently every track lapsed to reps 0, not mastered.
+// studied DELIBERATELY counts forgotten + mastered words too; that nesting is what
+// keeps "studied" from ever decreasing. Do NOT subtract forgotten from studied.
+
+// Discovered = ever seen. Mirrors Library.jsx isSeen (any skill lastSeen>0) rather
+// than the phonetics-excluding top-level rollup, so the count matches the Library.
+function isWordSeen(card) {
+  return !!card && typeof card === 'object' &&
+    SKILLS.some(s => (card[s.key]?.lastSeen || 0) > 0);
+}
+
+// Monotonic "ever learned" marker (set by srs.js, never unset). In-scope checked
+// by callers.
+export function everStudied(card) {
+  return !!card && typeof card === 'object' && card.everCorrect === true;
+}
+
+// "To refresh": was learned, not mastered, and every track has currently lapsed to
+// reps 0 (i.e. no longer live-studied). A rising/falling actionable subset of
+// studied — never a headline. In-scope checked by callers.
+export function isWordForgotten(card) {
+  return everStudied(card) && !isWordMastered(card) && !isStudied(card);
+}
+
 // ── HSK level completion ─────────────────────────────────────────────────────
 // "Beating" an HSK level = mastering (not merely touching) at least BEAT_RATIO of
 // its words. This is the headline milestone behind the Tea House ping and a Today
@@ -348,6 +377,23 @@ export function studiedByHsk(srsMap) {
     const v = VOCAB_BY_ID[id];
     if (!v || out[v.hsk] == null) continue;
     if (isStudied(srsMap[id])) out[v.hsk] += 1;
+  }
+  return out;
+}
+
+// Ever-studied-word count per HSK level (1–3). Mirrors studiedByHsk but counts a
+// word once it has EVER had a successful rep (everStudied → card.everCorrect),
+// rather than a *live* rep. This makes the count MONOTONIC: an SRS lapse resets a
+// skill's live repetitions to 0, but never clears everCorrect, so the count can
+// only rise. Drives the Tea House gate so a lapse can never re-lock it, and feeds
+// the Stats screen's per-level progress bars so they never run backward.
+export function everStudiedByHsk(srsMap) {
+  const out = { 1: 0, 2: 0, 3: 0 };
+  if (!srsMap) return out;
+  for (const id of Object.keys(srsMap)) {
+    const v = VOCAB_BY_ID[id];
+    if (!v || out[v.hsk] == null) continue;
+    if (everStudied(srsMap[id])) out[v.hsk] += 1;
   }
   return out;
 }
@@ -389,14 +435,28 @@ export function loadSnapshot() {
   // were only introduced, producing the contradiction of a high "Studied" count
   // sitting next to "0% touched" and every skill reading "Not started".
   let studiedCount = 0;
+  // New vocabulary-progress funnel counts (all scoped to HSK 1–3, all NESTED:
+  // discovered ⊇ studiedEver ⊇ mastered, and studiedEver ⊇ forgotten). These are
+  // additive — studiedCount (live-reps) stays untouched for the unlock ladder.
+  let discoveredCount = 0, studiedEverCount = 0, forgottenCount = 0;
   for (const [id, card] of Object.entries(srsMap)) {
     if (isStudiedInScope(id, card)) studiedCount += 1;
+    if (!inScope(id)) continue;
+    if (isWordSeen(card)) discoveredCount += 1;
+    if (everStudied(card)) studiedEverCount += 1;
+    if (isWordForgotten(card)) forgottenCount += 1;
   }
   const skillMastery = computeSkillMastery(srsMap);
   const masteredCount = masteredWordCount(srsMap);
   // HSK-1 study gate for the Tea House: Yun opens only once every HSK 1 word has
   // been studied (touched), so beginners aren't dropped into open conversation.
-  const studiedHsk = studiedByHsk(srsMap);
+  // Use the MONOTONIC ever-studied count (everCorrect) rather than live reps so
+  // an SRS lapse can never re-lock an already-opened Tea House. This is safe:
+  // everCorrect ⊇ live-reps (set true the first time any skill reaches reps>0,
+  // never unset, and backfilled at the v10→v11 migration), so
+  // everStudiedByHsk[1] >= studiedByHsk[1] always — no currently-unlocked user
+  // can become re-locked; the gate can only ever open, never close.
+  const studiedHsk = everStudiedByHsk(srsMap);
 
   // Aggregate mastery — average of per-skill mastery fractions (only counting skills with any studied)
   let masterySum = 0, masteryDen = 0;
@@ -418,12 +478,18 @@ export function loadSnapshot() {
     heat,         // array<{ date, count, level }>
     studiedCount,
     masteredCount,
+    // Vocabulary-progress funnel (monotonic headlines, scoped to HSK 1–3):
+    // discovered ⊇ studiedEver ⊇ mastered; forgotten ⊆ studiedEver.
+    discoveredCount,    // ever seen — Library's seen-total, the headline
+    studiedEverCount,   // everCorrect — monotonic, never drops after a lapse
+    forgottenCount,     // studied but currently lapsed & not mastered ("to refresh")
     skillMastery,
     overallMastery,
     itemsStudied: getItemsStudied(srsMap), // cumulative reps → drill-unlock ladder
     hskBeaten: beatenHskLevels(srsMap),    // HSK levels mastered → HSK-beat ping
-    hsk1Studied: studiedHsk[1],            // HSK 1 words touched → Tea House gate
+    hsk1Studied: studiedHsk[1],            // HSK 1 words ever-studied → Tea House gate (monotonic)
     hsk1Complete: studiedHsk[1] >= (HSK_TOTALS[1] || Infinity),
+    studiedByHskLevel: studiedHsk,         // {1,2,3} monotonic per-level → Stats HSK bars
   };
 }
 
@@ -529,4 +595,19 @@ export function weakIds(srsMap) {
 
 export function weakCount(srsMap) {
   return weakIds(srsMap).length;
+}
+
+// Forgotten words — ever learned, not mastered, every track currently lapsed
+// (isWordForgotten). This is the "To refresh" set: the same predicate that
+// feeds Home's forgottenCount, so the count and the review session it opens
+// agree. Distinct from weakIds (struggling = repeatedly-failed tracks): a word
+// can lapse from plain disuse without ever failing, so it's forgotten but not
+// weak.
+export function forgottenIds(srsMap) {
+  if (!srsMap) return [];
+  const out = [];
+  for (const id of Object.keys(srsMap)) {
+    if (isWordForgotten(srsMap[id])) out.push(id);
+  }
+  return out;
 }

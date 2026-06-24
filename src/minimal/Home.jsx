@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { dueCount, weakCount } from './data.js';
+import { dueCount } from './data.js';
 import { loadBlooms } from '../utils/blooms.js';
 import SkillRadar from './SkillRadar.jsx';
 import DrillPicker from './DrillPicker.jsx';
@@ -167,6 +167,10 @@ function groupNotifications(list) {
 export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDesktop,
                                notifications = [], onOpenNotification, onMarkAllRead }) {
   const { streak, studiedCount, srsMap } = snapshot;
+  // Monotonic "Studied" headline (everCorrect) — never drops on a lapse. A
+  // lapsed word stays counted here and just surfaces as "to refresh" below.
+  const studiedEverCount = snapshot.studiedEverCount ?? studiedCount;
+  const forgottenCount = snapshot.forgottenCount ?? 0;
   const daily = {
     current: snapshot.daily?.current ?? 0,
     goal: snapshot.daily?.goal ?? 20,
@@ -183,7 +187,6 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
   const ENTRY_TIER = DAILY_TIERS[0]; // 蛇 snake
   const heroColor = tier.current ? tier.current.color : ENTRY_TIER.color;
   const due = useMemo(() => dueCount(srsMap), [srsMap]);
-  const weak = useMemo(() => weakCount(srsMap), [srsMap]);
   // Lifetime sentences grown in Bloom — turns the Bloom row into a quiet
   // accomplishment surface (and nudges return visits). Read fresh each render
   // (cheap localStorage parse) so a just-grown bloom shows on return to Home.
@@ -359,8 +362,8 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
             <Stat label="Due" value={due}
               accent={due > 0 ? 'var(--mn-tint)' : undefined} emphasise={due > 0}
               help="Words spaced repetition has scheduled for review right now — caught at the moment you're about to forget them, which is when a review locks the word in for longest." />
-            <Stat label="Studied" value={studiedCount}
-              help="Distinct words you've encountered at least once across all six skills. Your growing vocabulary." />
+            <Stat label="Studied" value={studiedEverCount}
+              help="Words you've answered correctly at least once. It only ever goes up — even if a word slips, it stays counted and just moves to “to refresh” in your Library." />
           </div>
           <button className="mn-cta" onClick={() => onStudy()} style={{ marginTop: 'var(--mn-sp-5)' }}>
             {due > 0 ? `Review ${due} due` : !tier.atApex ? 'Continue studying' : 'Free practice'}
@@ -439,14 +442,14 @@ export default function Home({ snapshot, onStudy, onBloom, onOpenSettings, isDes
         </button>
 
         <div className="mn-list" style={{ marginTop: 'var(--mn-sp-3)' }}>
-          {weak > 0 && (
+          {forgottenCount > 0 && (
             <button className="mn-row mn-row-tap" style={{ width: '100%' }}
-                    onClick={() => onStudy(null, { weakOnly: true })}>
-              <IconCircle color="var(--mn-danger)" symbol="!" />
+                    onClick={() => onStudy(null, { refreshOnly: true })}>
+              <IconCircle color="var(--mn-warn)" symbol="↻" />
               <div style={{ flex: 1, textAlign: 'left' }}>
-                <div style={{ fontSize: 16, fontWeight: 500 }}>Weak words</div>
+                <div style={{ fontSize: 16, fontWeight: 500 }}>To refresh</div>
                 <div className="mn-caption" style={{ marginTop: 2 }}>
-                  {weak} {weak === 1 ? 'word needs' : 'words need'} work
+                  {forgottenCount} {forgottenCount === 1 ? 'word has' : 'words have'} slipped — bring {forgottenCount === 1 ? 'it' : 'them'} back
                 </div>
               </div>
               <Chevron />

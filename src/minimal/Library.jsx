@@ -2,15 +2,26 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import vocabAll from '../hsk-vocabulary.json';
 import sentences from '../example-sentences.json';
-import { SKILLS } from './data.js';
+import { SKILLS, isStudied, isWordMastered, isWordForgotten, everStudied } from './data.js';
 import { isHskLevelLocked } from './plan.js';
 import { bloomsForWord, deleteBloom, splitAdded } from '../utils/blooms.js';
 import { ANTONYM_MAP, SYNONYM_MAP, FAMILY_MAP, VOCAB_BY_ID } from '../constants/vocabData.js';
 import { NOUN_MW, MW_DEFS } from '../constants/measureWords.js';
 import WORD_BREAKDOWN from '../constants/wordBreakdown.js';
 import { getConfusablesForWord } from '../constants/confusables.js';
+import CONFUSABLE_TIPS from '../constants/confusable-tips.json';
 import { speak } from './audio.js';
 import HelpTip from './HelpTip.jsx';
+
+// "How to tell them apart" tip for a confusable pair. The tips file is keyed by
+// the two characters joined with "|" in sorted (code-point) order, so build that
+// key regardless of argument order. Returns the { tip, contrast, etymology }
+// object, or null when the pair has no curated tip.
+function tipForPair(a, b) {
+  if (!a || !b) return null;
+  const key = a < b ? `${a}|${b}` : `${b}|${a}`;
+  return CONFUSABLE_TIPS[key] || null;
+}
 
 // App scope is HSK 1–3 only — drop anything outside that range so it
 // doesn't leak into search results / counts.
@@ -23,13 +34,18 @@ const HSK_FILTERS = [
   { key: 3, label: 'HSK 3' },
 ];
 
-// The Library only ever lists words the learner has actually studied, so the
-// status row splits that set three ways: everything, the weak ones that need
-// review, and the strong ones already well-mastered.
+// The Library lists every word the learner has seen (discovered). The status
+// chips mutually-exclusively partition that set by lifecycle state — New,
+// Learning, To refresh, Mastered — so each seen word lands in exactly one. The
+// last chip, Mixed-up, is a cross-cutting confusion signal (orthogonal to the
+// funnel), so it isn't part of the partition.
 const STATUS_FILTERS = [
-  { key: 'all',    label: 'Any' },
-  { key: 'weak',   label: 'Weak' },
-  { key: 'strong', label: 'Strong' },
+  { key: 'all',      label: 'Any' },
+  { key: 'new',      label: 'New' },
+  { key: 'learning', label: 'Learning' },
+  { key: 'refresh',  label: 'To refresh' },
+  { key: 'mastered', label: 'Mastered' },
+  { key: 'confused', label: 'Mixed-up' },
 ];
 
 // Sort modes for the list. 'default' keeps the natural (frequency) vocab order.
@@ -66,6 +82,28 @@ function lastSeenFor(card) {
     if (ls > max) max = ls;
   }
   return max;
+}
+
+// Personal-confusion signal: which studied words the learner has actually mixed
+// up. Each SRS entry carries `confusedWith: { [otherVocabId]: count }`, populated
+// when a wrong answer was specifically confused with another real word (see
+// srs.js updateSrsSkill). The relationship is meaningful *both* directions — if A
+// was confused for B, B is just as much a member of the trap pair — so we union
+// every id that appears on either side and total the counts per id for ordering.
+// Returns { ids: Set<string>, totals: Map<string, number> }.
+function computeConfusedIds(srsMap) {
+  const totals = new Map();
+  const bump = (id, n) => totals.set(id, (totals.get(id) || 0) + n);
+  for (const [id, entry] of Object.entries(srsMap || {})) {
+    const cw = entry?.confusedWith;
+    if (!cw) continue;
+    for (const [otherId, count] of Object.entries(cw)) {
+      if (!(count > 0)) continue;
+      bump(id, count);        // this word's own confusion total
+      bump(otherId, count);   // the other word, confused *with* this one
+    }
+  }
+  return { ids: new Set(totals.keys()), totals };
 }
 
 function matches(word, q) {
@@ -159,6 +197,9 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
     }
     return [...set].sort();
   }, [srsMap]);
+  // Words the learner has personally mixed up (both directions of every trap
+  // pair), with per-word confusion totals for most-confused-first ordering.
+  const confused = useMemo(() => computeConfusedIds(srsMap), [srsMap]);
   const LIST_CAP = 400;
   const allMatches = useMemo(() => {
     const out = vocab.filter(w => {
@@ -170,31 +211,41 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
       if (isHskLevelLocked(w.hsk)) return false;
       if (hsk !== 'all' && w.hsk !== hsk) return false;
       if (type !== 'all' && w.type !== type) return false;
+      // Lifecycle status chips mutually-exclusively subset the seen words — a
+      // word is in exactly one of New / Learning / To refresh / Mastered. An
+      // empty result is fine and handled by the empty state below.
+      const card = srsMap[w.id];
+      if (status === 'new'      && everStudied(card)) return false;
+      if (status === 'learning' && !(everStudied(card) && isStudied(card) && !isWordMastered(card))) return false;
+      if (status === 'refresh'  && !isWordForgotten(card)) return false;
+      if (status === 'mastered' && !isWordMastered(card)) return false;
+      // Mixed-up: a cross-cutting confusion subset (the words in a personal
+      // confusion pair), orthogonal to the lifecycle partition above.
+      if (status === 'confused' && !confused.ids.has(w.id)) return false;
       return matches(w, q);
     });
-    // The Weak / Strong status chips don't *subset* the studied words — they
-    // re-order the full studied list weakest- or strongest-first, so they're
-    // never empty as long as anything has been studied. An explicit sort choice
-    // still wins; otherwise the active chip drives the order.
+    // The status chips now subset rather than re-order, so they no longer drive
+    // ordering. Only an explicit sort choice changes the order; Mixed-up still
+    // defaults to most-confused-first when no sort is chosen.
     const effectiveSort = sort !== 'default' ? sort
-                        : status === 'weak'   ? 'weak'
-                        : status === 'strong' ? 'strong'
+                        : status === 'confused' ? 'confused'
                         : 'default';
     if (effectiveSort !== 'default') {
       out.sort((a, b) => {
         const ca = srsMap[a.id], cb = srsMap[b.id];
         switch (effectiveSort) {
-          case 'recent': return lastSeenFor(cb) - lastSeenFor(ca);
-          case 'strong': return masteryFor(cb) - masteryFor(ca);
-          case 'weak':   return masteryFor(ca) - masteryFor(cb);
-          case 'az':     return a.pinyin.localeCompare(b.pinyin);
-          case 'hsk':    return a.hsk - b.hsk;
-          default:       return 0;
+          case 'recent':   return lastSeenFor(cb) - lastSeenFor(ca);
+          case 'strong':   return masteryFor(cb) - masteryFor(ca);
+          case 'weak':     return masteryFor(ca) - masteryFor(cb);
+          case 'confused': return (confused.totals.get(b.id) || 0) - (confused.totals.get(a.id) || 0);
+          case 'az':       return a.pinyin.localeCompare(b.pinyin);
+          case 'hsk':      return a.hsk - b.hsk;
+          default:         return 0;
         }
       });
     }
     return out;
-  }, [q, hsk, status, type, sort, srsMap]);
+  }, [q, hsk, status, type, sort, srsMap, confused]);
   // Cap the rendered rows for perf, but surface the true match count in the
   // header so it never contradicts the "2,482 words" subtitle above.
   const filtered = useMemo(() => allMatches.slice(0, LIST_CAP), [allMatches]);
@@ -235,13 +286,13 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
         <div className="mn-display" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
           Library
           <HelpTip title="Library" size={17}>
-            Every meaning you've studied, searchable any time. Each one opens a deep card — pronunciation, example sentences, a character-by-character breakdown, and easily-confused look-alikes — so you can understand a meaning, not just memorise it. Tap any entry to study again or grow it into a sentence.
+            Every meaning you've seen in a drill, searchable any time — including ones you haven't got right yet, so they're easy to come back to. Each one opens a deep card — pronunciation, example sentences, a character-by-character breakdown, and easily-confused look-alikes — so you can understand a meaning, not just memorise it. Tap any entry to study again or grow it into a sentence.
           </HelpTip>
         </div>
         <div className="mn-caption" style={{ marginTop: 4 }}>
           {studiedTotal === 0
-            ? 'Meanings you study will collect here'
-            : `${studiedTotal.toLocaleString()} ${studiedTotal === 1 ? 'meaning' : 'meanings'} studied across HSK 1–3`}
+            ? 'Meanings you see in drills will collect here'
+            : `${studiedTotal.toLocaleString()} ${studiedTotal === 1 ? 'meaning' : 'meanings'} seen across HSK 1–3`}
         </div>
       </div>
 
@@ -287,8 +338,10 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
           background: 'var(--mn-divider)', flexShrink: 0 }} aria-hidden="true" />
         {STATUS_FILTERS.map(f => {
           const on = status === f.key;
-          const accent = f.key === 'weak' ? 'var(--mn-danger)'
-                       : f.key === 'strong' ? 'var(--mn-success)'
+          const accent = f.key === 'mastered' ? 'var(--mn-success)'
+                       : f.key === 'refresh' ? 'var(--mn-warn)'
+                       : f.key === 'confused' ? 'var(--mn-danger)'
+                       : f.key === 'learning' ? 'var(--mn-tint)'
                        : 'var(--mn-tint)';
           return (
             <button
@@ -381,9 +434,17 @@ export default function Library({ snapshot, isDesktop, preselect, onConsumePrese
                 <div style={{ padding: 24, textAlign: 'center', color: 'var(--mn-text-2)' }}>
                   {q
                     ? `No studied words match “${q}”`
-                    : status === 'weak'
-                      ? 'Nothing needs review — nice work'
-                      : 'No studied words yet — words you practice will appear here'}
+                    : status === 'confused'
+                      ? 'No mix-ups yet — words you confuse in drills will collect here'
+                      : status === 'refresh'
+                        ? 'Nothing to refresh — nice work'
+                        : status === 'mastered'
+                          ? 'No mastered words yet — keep reviewing and they’ll land here'
+                          : status === 'learning'
+                            ? 'Nothing in progress right now'
+                            : status === 'new'
+                              ? 'No new words on the radar — everything seen has been studied'
+                              : 'No studied words yet — words you practice will appear here'}
                 </div>
               )}
             </div>
@@ -676,6 +737,8 @@ function CharBreakdown({ word }) {
 // curated confusables map; we keep only look-alikes we can actually teach (those
 // with a known pinyin) so the section stays signal, not obscure glyphs.
 function Confusables({ word }) {
+  // Each foil keeps the word's own character it's confused WITH (`source`), so we
+  // can look up the curated "how to tell them apart" tip for that exact pair.
   const items = useMemo(() => {
     const groups = getConfusablesForWord(word.hanzi, VOCAB_BY_ID);
     const seen = new Set([...(word.hanzi || '')]); // don't list the word's own chars
@@ -684,11 +747,21 @@ function Confusables({ word }) {
       for (const c of g.confusables) {
         if (!c.pinyin || seen.has(c.char)) continue;
         seen.add(c.char);
-        out.push(c);
+        out.push({ ...c, source: g.char, tip: tipForPair(g.char, c.char) });
       }
     }
     return out.slice(0, 8);
   }, [word.hanzi]);
+
+  // Which foil's tip is expanded (by char). Reset when the word changes — done
+  // during render (the React-recommended way to derive state from a changed prop)
+  // rather than in an effect, which avoids an extra render and a lint warning.
+  const [openChar, setOpenChar] = useState(null);
+  const prevHanzi = useRef(word.hanzi);
+  if (prevHanzi.current !== word.hanzi) {
+    prevHanzi.current = word.hanzi;
+    setOpenChar(null);
+  }
 
   if (!items.length) return null;
   const accent = 'var(--mn-warn)';
@@ -697,34 +770,83 @@ function Confusables({ word }) {
       <div className="mn-section-head" style={{ padding: '0 4px', color: accent, display: 'flex', alignItems: 'center', gap: 5 }}>
         Easily confused
         <HelpTip title="Easily confused">
-          Characters that look almost identical — 我/找, 末/未 — are the classic trap for learners. Seeing the look-alikes side by side now trains your eye to spot the tiny differences, so you don't mix them up when reading later.
+          Characters that look almost identical — 我/找, 末/未 — are the classic trap for learners. Seeing the look-alikes side by side now trains your eye to spot the tiny differences, so you don't mix them up when reading later. Where there's a tip, tap “how to tell apart” to see what gives each one away.
         </HelpTip>
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, padding: '0 4px 14px' }}>
-        {items.map((c, i) => (
-          <button
-            key={c.char + i}
-            className="mn-row-tap"
-            onClick={() => speak(c.char)}
-            aria-label={`Play ${c.char}`}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 8,
-              padding: '8px 12px', borderRadius: 12, textAlign: 'left',
-              background: 'var(--mn-surface-2)',
-              border: `0.5px solid color-mix(in oklab, ${accent} 32%, transparent)`,
-            }}
-          >
-            <span className="mn-hanzi" style={{ fontSize: 22, lineHeight: 1, fontWeight: 400 }}>{c.char}</span>
-            <span style={{ minWidth: 0 }}>
-              <span className="mn-mono mn-caption" style={{ display: 'block', color: accent }}>{c.pinyin}</span>
-              {c.english && (
-                <span className="mn-caption" style={{ display: 'block', maxWidth: 160,
-                  overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.english}</span>
+        {items.map((c, i) => {
+          const open = openChar === c.char;
+          return (
+            <div
+              key={c.char + i}
+              style={{
+                display: 'flex', flexDirection: 'column',
+                // When the tip is open, give the card its own full-width row so
+                // the reading text below it isn't cramped beside other chips.
+                flexBasis: open ? '100%' : 'auto',
+                borderRadius: 12, overflow: 'hidden',
+                background: 'var(--mn-surface-2)',
+                border: `0.5px solid color-mix(in oklab, ${accent} 32%, transparent)`,
+              }}
+            >
+              <button
+                className="mn-row-tap"
+                onClick={() => speak(c.char)}
+                aria-label={`Play ${c.char}`}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 8,
+                  padding: '8px 12px', textAlign: 'left', background: 'transparent',
+                }}
+              >
+                <span className="mn-hanzi" style={{ fontSize: 22, lineHeight: 1, fontWeight: 400 }}>{c.char}</span>
+                <span style={{ minWidth: 0 }}>
+                  <span className="mn-mono mn-caption" style={{ display: 'block', color: accent }}>{c.pinyin}</span>
+                  {c.english && (
+                    <span className="mn-caption" style={{ display: 'block', maxWidth: 160,
+                      overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.english}</span>
+                  )}
+                </span>
+                <SpeakAffordance />
+              </button>
+
+              {/* Disclosure: only rendered when this pair has a curated tip, so
+                  foils without one degrade to a plain tap-to-speak chip. */}
+              {c.tip && (
+                <>
+                  <button
+                    onClick={() => setOpenChar(open ? null : c.char)}
+                    aria-expanded={open}
+                    aria-label={open ? 'Hide tip' : `How to tell ${word.hanzi} and ${c.char} apart`}
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: 5,
+                      padding: '5px 12px 8px', textAlign: 'left', background: 'transparent',
+                      color: accent, fontSize: 12, lineHeight: 1.2,
+                    }}
+                  >
+                    <span>how to tell apart</span>
+                    <span style={{ opacity: 0.6 }}>{open ? '▾' : '▸'}</span>
+                  </button>
+
+                  {open && (
+                    <div style={{
+                      padding: '8px 12px 11px',
+                      borderTop: '0.5px solid var(--mn-divider)',
+                    }}>
+                      <div className="mn-body" style={{ color: 'var(--mn-text)', lineHeight: 1.5 }}>
+                        {c.tip.tip}
+                      </div>
+                      {c.tip.contrast && (
+                        <div className="mn-caption" style={{ marginTop: 6, color: 'var(--mn-text-2)', lineHeight: 1.5 }}>
+                          {c.tip.contrast}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </>
               )}
-            </span>
-            <SpeakAffordance />
-          </button>
-        ))}
+            </div>
+          );
+        })}
       </div>
     </>
   );

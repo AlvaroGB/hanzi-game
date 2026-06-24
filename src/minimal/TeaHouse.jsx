@@ -106,7 +106,7 @@ function sanitizeCorrection(c) {
 function tokenStyle(status, picked) {
   const color = status === 'new' ? 'var(--mn-skill-recall)'
     : status === 'known' || status === 'seed' ? 'var(--mn-text)'
-    : 'var(--mn-text-3)';
+    : 'var(--mn-text-2)';
   return {
     color,
     cursor: 'pointer',
@@ -463,18 +463,18 @@ export default function TeaHouse({ isDesktop }) {
               <button
                 onClick={() => { setShowWords(s => !s); setShowMemory(false); }}
                 className="mn-caption"
-                style={{ fontSize: 12, color: showWords ? 'var(--mn-tint)' : 'var(--mn-text-3)', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                style={{ fontSize: 12, color: showWords ? 'var(--mn-tint)' : 'var(--mn-text-2)', display: 'inline-flex', alignItems: 'center', gap: 4 }}
               >✨ {newWordsMet.length} new {newWordsMet.length === 1 ? 'word' : 'words'}</button>
             )}
             {facts.length > 0 && (
               <button
                 onClick={() => { setShowMemory(s => !s); setShowWords(false); }}
                 className="mn-caption"
-                style={{ fontSize: 12, color: showMemory ? 'var(--mn-tint)' : 'var(--mn-text-3)', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                style={{ fontSize: 12, color: showMemory ? 'var(--mn-tint)' : 'var(--mn-text-2)', display: 'inline-flex', alignItems: 'center', gap: 4 }}
               >🧠 Remembers {facts.length} about you</button>
             )}
             {messages.length > 1 && (
-              <button onClick={newChat} className="mn-caption" style={{ fontSize: 12, color: 'var(--mn-text-3)' }}>↺ New chat</button>
+              <button onClick={newChat} className="mn-caption" style={{ fontSize: 12, color: 'var(--mn-text-2)' }}>↺ New chat</button>
             )}
           </div>
         </div>
@@ -536,10 +536,10 @@ export default function TeaHouse({ isDesktop }) {
                   onClick={() => forgetFact(f)}
                   aria-label={`Forget: ${f}`}
                   style={{
-                    width: 16, height: 16, borderRadius: 8, fontSize: 11, lineHeight: 1,
+                    width: 18, height: 18, borderRadius: 9, fontSize: 13, lineHeight: 1,
                     display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                     background: 'color-mix(in oklab, var(--mn-text) 12%, transparent)',
-                    color: 'var(--mn-text-3)',
+                    color: 'var(--mn-text-2)',
                   }}
                 >×</button>
               </span>
@@ -573,8 +573,8 @@ export default function TeaHouse({ isDesktop }) {
                   color: 'var(--mn-skill-recall)',
                 }}
               >
-                <span className="mn-hanzi" style={{ fontSize: 14 }}>{w.zh}</span>
-                {w.en && <span style={{ color: 'var(--mn-text-3)', fontSize: 11 }}>{w.en}</span>}
+                <span className="mn-hanzi" style={{ fontSize: 17 }}>{w.zh}</span>
+                {w.en && <span style={{ color: 'var(--mn-text-2)', fontSize: 13 }}>{w.en}</span>}
               </button>
             ))}
           </div>
@@ -598,9 +598,9 @@ export default function TeaHouse({ isDesktop }) {
             onClick={dismissTapHint}
             aria-label="Dismiss hint"
             style={{
-              width: 20, height: 20, borderRadius: 10, fontSize: 12, lineHeight: 1, flexShrink: 0,
+              width: 20, height: 20, borderRadius: 10, fontSize: 13, lineHeight: 1, flexShrink: 0,
               display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-              background: 'color-mix(in oklab, var(--mn-text) 12%, transparent)', color: 'var(--mn-text-3)',
+              background: 'color-mix(in oklab, var(--mn-text) 12%, transparent)', color: 'var(--mn-text-2)',
             }}
           >×</button>
         </div>
@@ -678,8 +678,8 @@ export default function TeaHouse({ isDesktop }) {
                   color: 'var(--mn-tint)', borderRadius: 14,
                 }}
               >
-                <span className="mn-hanzi" style={{ fontSize: 15, lineHeight: 1.3 }}>{s.zh}</span>
-                {s.en && <span style={{ fontSize: 11, color: 'var(--mn-text-3)', lineHeight: 1.2 }}>{s.en}</span>}
+                <span className="mn-hanzi" style={{ fontSize: 18, lineHeight: 1.3 }}>{s.zh}</span>
+                {s.en && <span style={{ fontSize: 13, color: 'color-mix(in oklab, var(--mn-tint) 75%, var(--mn-text-2))', lineHeight: 1.3 }}>{s.en}</span>}
               </button>
             ))}
           </div>
@@ -703,7 +703,7 @@ export default function TeaHouse({ isDesktop }) {
             onChange={e => setInput(e.target.value)}
             onKeyDown={onKeyDown}
             placeholder={listening ? 'Listening… speak in Chinese' : 'Say something to Yun…'}
-            style={{ flex: 1, height: 32, fontSize: 15 }}
+            style={{ flex: 1, height: 36, fontSize: 16 }}
           />
           {micSupported && (
             <button
@@ -711,7 +711,7 @@ export default function TeaHouse({ isDesktop }) {
               aria-label={listening ? 'Stop dictation' : 'Speak to Yun'}
               title={listening ? 'Stop' : 'Speak instead of typing'}
               style={{
-                height: 32, width: 32, borderRadius: 16, fontSize: 16,
+                height: 36, width: 36, borderRadius: 18, fontSize: 17,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 background: listening ? 'var(--mn-danger)' : 'color-mix(in oklab, var(--mn-text) 10%, transparent)',
                 color: listening ? '#fff' : 'var(--mn-text-2)',
@@ -723,10 +723,10 @@ export default function TeaHouse({ isDesktop }) {
             onClick={send}
             disabled={!input.trim() || loading}
             style={{
-              height: 32, padding: '0 14px', borderRadius: 14,
+              height: 36, padding: '0 16px', borderRadius: 16,
               background: input.trim() && !loading ? 'var(--mn-tint)' : 'color-mix(in oklab, var(--mn-text) 10%, transparent)',
-              color: input.trim() && !loading ? '#fff' : 'var(--mn-text-3)',
-              fontSize: 13, fontWeight: 600,
+              color: input.trim() && !loading ? '#fff' : 'var(--mn-text-2)',
+              fontSize: 16, fontWeight: 600,
               transition: 'background 120ms ease, color 120ms ease',
             }}
           >Send</button>
@@ -775,7 +775,7 @@ function Bubble({ message, showPinyin, showEn, knownSet, onWordTapped }) {
           : '18px 18px 18px 4px',
       }}>
         {isUser ? (
-          <div className="mn-hanzi" style={{ fontSize: 17, lineHeight: 1.4 }}>
+          <div className="mn-hanzi" style={{ fontSize: 22, lineHeight: 1.5 }}>
             {message.content}
           </div>
         ) : null}
@@ -801,14 +801,14 @@ function Bubble({ message, showPinyin, showEn, knownSet, onWordTapped }) {
                 <button
                   onClick={() => speakYun(fix.corrected)}
                   className="mn-hanzi"
-                  style={{ fontSize: 16, lineHeight: 1.4, background: 'transparent', textAlign: 'left', display: 'block', width: '100%' }}
+                  style={{ fontSize: 20, lineHeight: 1.5, background: 'transparent', textAlign: 'left', display: 'block', width: '100%' }}
                   title="Hear it"
                 >{fix.corrected}</button>
                 {fix.pinyin && (
-                  <div className="mn-mono" style={{ marginTop: 2, fontSize: 13, color: 'var(--mn-text-2)' }}>{fix.pinyin}</div>
+                  <div className="mn-mono" style={{ marginTop: 3, fontSize: 15, color: 'var(--mn-text-2)' }}>{fix.pinyin}</div>
                 )}
                 {fix.note && (
-                  <div className="mn-body" style={{ marginTop: 4, fontSize: 13, color: 'var(--mn-text-3)' }}>{fix.note}</div>
+                  <div className="mn-body" style={{ marginTop: 4, fontSize: 15, color: 'var(--mn-text-2)' }}>{fix.note}</div>
                 )}
               </div>
             )}
@@ -817,31 +817,31 @@ function Bubble({ message, showPinyin, showEn, knownSet, onWordTapped }) {
         {!isUser && (
           // Word-by-word: each word tinted by what the learner knows and tappable
           // to hear it + reveal its gloss. New words pop in the recall accent.
-          <div className="mn-hanzi" style={{ fontSize: 17, lineHeight: 1.5 }}>
+          <div className="mn-hanzi" style={{ fontSize: 23, lineHeight: 1.6 }}>
             {tokens.map((t, i) => (
               t.kind === 'word'
                 ? <span key={i} onClick={() => onWordTap(t)} style={tokenStyle(t.status, picked === t.start)}>{t.text}</span>
-                : <span key={i} style={{ color: 'var(--mn-text-3)' }}>{t.text}</span>
+                : <span key={i} style={{ color: 'var(--mn-text-2)' }}>{t.text}</span>
             ))}
           </div>
         )}
         {/* Tapped-word gloss — hanzi · pinyin · meaning, shown only on tap. */}
         {pickedTok && (
-          <div className="mn-body" style={{ marginTop: 6, fontSize: 13 }}>
-            <span className="mn-hanzi" style={{ color: 'var(--mn-text)' }}>{pickedTok.text}</span>
+          <div className="mn-body" style={{ marginTop: 6, fontSize: 15 }}>
+            <span className="mn-hanzi" style={{ color: 'var(--mn-text)', fontSize: 17 }}>{pickedTok.text}</span>
             {pickedTok.gloss?.py && <span className="mn-mono" style={{ color: 'var(--mn-text-2)', marginLeft: 8 }}>{pickedTok.gloss.py}</span>}
-            <span style={{ color: 'var(--mn-text-3)', marginLeft: 8 }}>
+            <span style={{ color: 'var(--mn-text-2)', marginLeft: 8 }}>
               {pickedTok.gloss?.en || 'not in your word list yet'}
             </span>
           </div>
         )}
         {showPinyin && message.pinyin && (
-          <div className="mn-mono" style={{ marginTop: 4, fontSize: 14, color: 'var(--mn-text-2)' }}>
+          <div className="mn-mono" style={{ marginTop: 4, fontSize: 16, color: 'var(--mn-text-2)' }}>
             {message.pinyin}
           </div>
         )}
         {showEn && message.english && !isUser && (
-          <div className="mn-body" style={{ marginTop: 4, fontSize: 14, color: 'var(--mn-text-2)' }}>
+          <div className="mn-body" style={{ marginTop: 4, fontSize: 16, color: 'var(--mn-text-2)' }}>
             {message.english}
           </div>
         )}

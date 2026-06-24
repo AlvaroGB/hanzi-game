@@ -553,17 +553,21 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead }) {
             >
               {s.speaker && (
                 <div className="mn-hanzi" style={{
-                  fontSize: 13, fontWeight: 500,
+                  fontSize: 14, fontWeight: 500,
                   color: activeLine === i ? 'var(--mn-tint)' : 'var(--mn-text-2)',
                   minWidth: 56, textAlign: 'right',
                 }}>{s.speaker}</div>
               )}
+              {/* One harmonized reading scale: characters lead at 23px, pinyin
+                  follows a step down at 16px (full colour, not muted grey), and
+                  the translation/its toggle sit at 15px so nothing is hard to
+                  read and the hierarchy is gentle, not jarring. */}
               <div style={{ flex: 1, minWidth: 0 }}>
                 <button
                   onClick={() => playLine(i)}
                   className="mn-hanzi"
                   style={{
-                    fontSize: 19, lineHeight: 1.4,
+                    fontSize: 23, lineHeight: 1.5,
                     background: 'transparent', textAlign: 'left',
                     display: 'block', width: '100%',
                   }}
@@ -571,7 +575,10 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead }) {
                   {s.zh}
                 </button>
                 {pinyin && (
-                  <div className="mn-mono mn-caption" style={{ marginTop: 4, fontSize: 12 }}>
+                  <div className="mn-mono" style={{
+                    marginTop: 5, fontSize: 16, lineHeight: 1.4,
+                    color: 'var(--mn-text)', fontWeight: 400,
+                  }}>
                     {s.py}
                   </div>
                 )}
@@ -579,9 +586,9 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead }) {
                   // Tappable so a learner can re-hide it and self-test the line again.
                   <button
                     onClick={() => toggleEn(i)}
-                    className="mn-body"
                     title="Tap to hide"
-                    style={{ color: 'var(--mn-text-2)', marginTop: 6, background: 'transparent',
+                    style={{ fontSize: 15, lineHeight: 1.4, color: 'var(--mn-text-2)',
+                             marginTop: 7, background: 'transparent',
                              textAlign: 'left', display: 'block', width: '100%', cursor: 'pointer' }}
                   >
                     {s.en}
@@ -589,8 +596,8 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead }) {
                 ) : (
                   <button
                     onClick={() => toggleEn(i)}
-                    className="mn-caption"
-                    style={{ marginTop: 6, color: 'var(--mn-tint)', background: 'transparent', fontSize: 12 }}
+                    style={{ marginTop: 7, color: 'var(--mn-tint)', background: 'transparent',
+                             fontSize: 15, fontWeight: 500 }}
                   >
                     Tap for translation
                   </button>
@@ -608,10 +615,10 @@ function Reader({ story, onClose, isDesktop, isRead, onToggleRead }) {
           <div className="mn-list">
             {story.newWords.map((w, i) => (
               <div key={i} className="mn-row">
-                <span className="mn-hanzi" style={{ fontSize: 22, minWidth: 56 }}>{w.zh || w.hanzi}</span>
+                <span className="mn-hanzi" style={{ fontSize: 23, minWidth: 56 }}>{w.zh || w.hanzi}</span>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div className="mn-mono mn-caption">{w.py || w.pinyin}</div>
-                  <div style={{ fontSize: 14 }}>{w.en || w.english}</div>
+                  <div className="mn-mono" style={{ fontSize: 16, color: 'var(--mn-text)', fontWeight: 400 }}>{w.py || w.pinyin}</div>
+                  <div style={{ fontSize: 15, color: 'var(--mn-text-2)', marginTop: 2 }}>{w.en || w.english}</div>
                 </div>
               </div>
             ))}

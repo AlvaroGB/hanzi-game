@@ -20,7 +20,17 @@ const HSK_PALETTE = {
 };
 
 export default function Stats({ snapshot, isDesktop, onStudy }) {
-  const { studiedCount, masteredCount = 0, streak, heat, overallMastery, skillMastery, srsMap } = snapshot;
+  const {
+    studiedCount, masteredCount = 0, streak, heat, overallMastery, skillMastery, srsMap,
+    // Vocabulary-progress funnel (monotonic headlines, scoped HSK 1–3):
+    // discovered ⊇ studiedEver ⊇ mastered; forgotten ⊆ studiedEver.
+    discoveredCount = 0, studiedEverCount = 0, forgottenCount = 0,
+    // Monotonic per-level studied counts (ever-correct) for the HSK bars.
+    studiedByHskLevel,
+  } = snapshot;
+  // Monotonic count of words ever answered correctly per HSK level — never moves
+  // backward when a word lapses. Fall back to an empty shape on older snapshots.
+  const hskStudied = studiedByHskLevel || { 1: 0, 2: 0, 3: 0 };
   const daily = {
     current: snapshot.daily?.current ?? 0,
     goal: snapshot.daily?.goal ?? 20,
@@ -34,21 +44,6 @@ export default function Stats({ snapshot, isDesktop, onStudy }) {
   const totalDaysActive = allDays.filter(d => d.count > 0).length;
   const totalReps = allDays.reduce((a, d) => a + (d.count || 0), 0);
   const WEEKS = grid.length;
-
-  // Count studied words per HSK level (a word counts as studied if any skill has reps > 0)
-  const hskStudied = useMemo(() => {
-    const out = { 1: 0, 2: 0, 3: 0 };
-    if (!srsMap) return out;
-    for (const id of Object.keys(srsMap)) {
-      const card = srsMap[id];
-      if (!card || typeof card !== 'object') continue;
-      const v = vocabAll.find(x => x.id === id);
-      if (!v || out[v.hsk] == null) continue;
-      const any = SKILLS.some(s => (card[s.key]?.repetitions || 0) > 0);
-      if (any) out[v.hsk] += 1;
-    }
-    return out;
-  }, [srsMap]);
 
   return (
     <div className="mn-enter">
@@ -65,8 +60,9 @@ export default function Stats({ snapshot, isDesktop, onStudy }) {
       <div className="mn-section" style={isDesktop ? { padding: 0, marginTop: 0 } : undefined}>
         <div className="mn-card-lg" style={{ padding: 20 }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
-            <Big label="Words studied" value={studiedCount} sub={`${masteredCount} mastered`}
-              help="Words you've touched at least once. “Mastered” means a word has survived enough correctly-spaced reviews that it's settled into long-term memory." />
+            <Big label="Words discovered" value={discoveredCount}
+              sub={`${masteredCount} mastered · ${forgottenCount} to refresh`}
+              help="Every word you've met across HSK 1–3 — the top of your learning funnel. From here a word becomes studied (answered correctly at least once), then mastered. A word that slips is never lost: it just moves to “to refresh”." />
             <Big label="Day streak" value={streak.count}
               help="Consecutive days studied. A little every day beats a lot once a week — that's how spacing turns into retention." />
             <Big label="Mastery" value={`${Math.round(overallMastery * 100)}%`}
@@ -74,6 +70,15 @@ export default function Stats({ snapshot, isDesktop, onStudy }) {
             <Big label="Today" value={`${daily.current} / ${daily.goal}`} sub={todayRank}
               help="Words studied today against your daily goal, and the scholar rank you've reached for it. Resets each morning." />
           </div>
+          {/* Vocabulary funnel — the four lifecycle states as one bar that sums to
+              the discovered total: Mastered ⊂ Studied, To refresh ⊂ Studied, and
+              the remaining New (discovered but not yet answered correctly). */}
+          <FunnelBar
+            discovered={discoveredCount}
+            mastered={masteredCount}
+            studiedEver={studiedEverCount}
+            forgotten={forgottenCount}
+          />
         </div>
       </div>
 
@@ -122,7 +127,7 @@ export default function Stats({ snapshot, isDesktop, onStudy }) {
         <div className="mn-section-head" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
           By HSK level
           <HelpTip title="HSK levels">
-            HSK is China's official proficiency standard. We cover its first three levels — the ~600 highest-frequency words that unlock everyday conversation. These bars show how much of each level you've touched, so you always know how close you are to finishing one.
+            HSK is China's official proficiency standard. We cover its first three levels — the ~600 highest-frequency words that unlock everyday conversation. These bars show how much of each level you've studied, so you always know how close you are to finishing one.
           </HelpTip>
         </div>
         <div style={{
@@ -147,7 +152,7 @@ export default function Stats({ snapshot, isDesktop, onStudy }) {
                   <span style={{ width: `${pct * 100}%`, background: color }} />
                 </div>
                 <div className="mn-caption" style={{ marginTop: 6, fontSize: 12 }}>
-                  {Math.round(pct * 100)}% of words touched
+                  {Math.round(pct * 100)}% of words studied
                 </div>
               </div>
             );
@@ -253,7 +258,7 @@ function Journey({ studiedCount, isDesktop, onStudy }) {
         </HelpTip>
       </div>
       <div className="mn-caption" style={{ marginTop: -2, marginBottom: 8 }}>
-        {unlocked.length} of {live.length} drills unlocked · {studiedCount} words studied
+        {unlocked.length} of {live.length} drills unlocked · {studiedCount} words practiced
       </div>
 
       <div className="mn-card" style={{ padding: 18 }}>
@@ -349,6 +354,58 @@ function JourneyRow({ glyph, color, label, target, last }) {
       <div style={{ flex: 1, minWidth: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
         <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--mn-text-2)' }}>{label}</span>
         <span className="mn-mono" style={{ fontSize: 12, color: 'var(--mn-text-3)', flexShrink: 0 }}>{target}</span>
+      </div>
+    </div>
+  );
+}
+
+// The vocabulary funnel as one compact segmented bar plus a four-count legend.
+// The segments partition the discovered total exactly once each:
+//   mastered ⊂ studied, to-refresh ⊂ studied (and disjoint from mastered),
+//   learning = studied − mastered − to-refresh, new = discovered − studied.
+// Colours reuse the design tokens already used for these states elsewhere.
+function FunnelBar({ discovered, mastered, studiedEver, forgotten }) {
+  // Clamp so rounding/edge data can never produce a negative slice.
+  const masteredN = Math.max(0, mastered);
+  const forgottenN = Math.max(0, forgotten);
+  const learningN = Math.max(0, studiedEver - masteredN - forgottenN);
+  const newN = Math.max(0, discovered - studiedEver);
+  const total = Math.max(1, masteredN + learningN + forgottenN + newN);
+
+  const segs = [
+    { key: 'mastered', label: 'Mastered',  n: masteredN,  color: 'var(--mn-success)' },
+    { key: 'learning', label: 'Learning',  n: learningN,  color: 'var(--mn-tint)' },
+    { key: 'refresh',  label: 'To refresh', n: forgottenN, color: 'var(--mn-warn)' },
+    { key: 'new',      label: 'New',        n: newN,       color: 'var(--mn-divider)' },
+  ];
+
+  return (
+    <div style={{ marginTop: 18, paddingTop: 16, borderTop: '0.5px solid var(--mn-divider)' }}>
+      <div style={{
+        display: 'flex', height: 10, borderRadius: 999, overflow: 'hidden',
+        background: 'var(--mn-divider)', gap: 1,
+      }}>
+        {segs.map(s => (
+          s.n > 0 ? (
+            <span key={s.key} title={`${s.label}: ${s.n}`}
+              style={{ width: `${(s.n / total) * 100}%`, background: s.color, minWidth: 2 }} />
+          ) : null
+        ))}
+      </div>
+      <div style={{
+        display: 'flex', flexWrap: 'wrap', gap: '6px 14px', marginTop: 10,
+      }}>
+        {segs.map(s => (
+          <span key={s.key} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <span aria-hidden="true" style={{
+              width: 9, height: 9, borderRadius: 3, background: s.color, flexShrink: 0,
+            }} />
+            <span className="mn-caption" style={{ fontSize: 12, color: 'var(--mn-text-2)' }}>
+              {s.label}
+            </span>
+            <span className="mn-mono" style={{ fontSize: 12, fontWeight: 600 }}>{s.n}</span>
+          </span>
+        ))}
       </div>
     </div>
   );

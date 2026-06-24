@@ -6,13 +6,14 @@ import { rateWord, markSeen } from './data.js';
 import { speak, speakSentence } from './audio.js';
 import { SKILLS } from './data.js';
 import { makeMultiTonePair, stripTones } from './pinyinTone.js';
-import { weakIds, getSessionLength, drillSkillPrefs, getItemsStudied } from './data.js';
+import { weakIds, forgottenIds, getSessionLength, drillSkillPrefs, getItemsStudied } from './data.js';
 import { getDrill, getDrillByMode, liveModesForSkill, DRILLS, isDrillUnlocked } from './drills.js';
 import { isDrillNew, markDrillPractised } from './notifications.js';
 import { allowedHskLevels } from './plan.js';
 import DrillHeading from './DrillHeading.jsx';
-import WordTypePill from './WordTypePill.jsx';
+import WordMeta from './WordMeta.jsx';
 import HelpTip from './HelpTip.jsx';
+import { isAudioAdmin, isFlagged, toggleFlag, flagList } from './audioFlags.js';
 
 // The reading-skill drills whose antonym/synonym variants Smart Mix folds in —
 // each must be unlocked before it can surface, so a beginner's Smart Mix sticks
@@ -37,12 +38,22 @@ const LISTEN_CHOICE_DRILL = DRILLS.find(d => d.mode === 'listen-choice');
 // the word (no text) and spell it out from character tiles. Gated to multi-
 // character words (a single char would just be "pick the character").
 const DICTATION_DRILL = DRILLS.find(d => d.mode === 'dictation');
-import { ANTONYM_MAP, SYNONYM_MAP, VOCAB_BY_ID, FAMILY_MAP } from '../constants/vocabData.js';
+// The Stroke Order (writing) drill Smart Mix folds into the recall fallback slot
+// once earned — trace the character by hand. It renders for any word with a
+// hanzi, but drillSkillPrefs only surfaces a skill whose track has already been
+// started (repetitions > 0), so without this a writing card would be trapped on
+// the 2-3 chars that happen to have a started writing track instead of spreading
+// across every studied word. Folding it into the always-available recall slot
+// (probability-gated) lets it rotate in naturally, like the other variants.
+const WRITING_DRILL = DRILLS.find(d => d.mode === 'writing');
+import { ANTONYM_MAP, SYNONYM_MAP, VOCAB_BY_ID, FAMILY_MAP, HANZI_TO_IDS } from '../constants/vocabData.js';
 import WORD_BREAKDOWN from '../constants/wordBreakdown.js';
 import { MW_DEFS, NOUN_MW } from '../constants/measureWords.js';
 import { COLLOCATION_PAIRS } from '../constants/collocations.js';
 import RADICAL_DEFS, { getRadicalsForChar } from '../constants/radicals.js';
-import { getConfusablesForWord } from '../constants/confusables.js';
+import { getConfusablesForWord, CONFUSABLE_MAP } from '../constants/confusables.js';
+import CONFUSABLE_TIPS from '../constants/confusable-tips.json';
+import { loadGame } from '../utils/saveLoad.js';
 import PARTICLE_GRAMMAR from '../constants/particleGrammar.js';
 import PREPOSITION_GRAMMAR from '../constants/prepositionGrammar.js';
 import WritingCard from './WritingCard.jsx';
@@ -202,7 +213,78 @@ function confusableFoilFor(word) {
   const entry = info.find(e => e.char === word.hanzi && e.confusables.length);
   if (!entry) return null;
   const withPy = entry.confusables.filter(c => c.pinyin);
-  return (withPy.length ? withPy : entry.confusables)[0]; // { char, pinyin, english }
+  return (withPy.length ? withPy : entry.confusables)[0]; // { char, pinyin, english, id }
+}
+
+// Personal-confusion foils the learner has actually logged for this word (and the
+// reverse direction — if A was confused for B, B is just as much a trap). Reads
+// the same `confusedWith: { [otherVocabId]: count }` data the Library "Mixed-up"
+// filter and rateWord use, sourced from the persisted save. Returns vocab ids
+// ordered by miss-count (highest first). Empty when there's no logged confusion.
+// Cheap localStorage read; callers run it once per word inside a useMemo([word.id]).
+function loggedConfusedIdsFor(word) {
+  let srsMap = null;
+  try { srsMap = loadGame()?.srsMap || null; } catch { srsMap = null; }
+  if (!srsMap) return [];
+  const counts = new Map();
+  const bump = (id, n) => { if (id && id !== word.id && n > 0) counts.set(id, (counts.get(id) || 0) + n); };
+  // Forward: this word's own confusedWith map.
+  const own = srsMap[word.id]?.confusedWith;
+  if (own) for (const [otherId, n] of Object.entries(own)) bump(otherId, n);
+  // Reverse: any other word that logged confusion *with* this word.
+  for (const [id, entry] of Object.entries(srsMap)) {
+    if (id === word.id) continue;
+    const n = entry?.confusedWith?.[word.id];
+    if (n > 0) bump(id, n);
+  }
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id);
+}
+
+// Pick ONE confusable distractor for a multiple-choice question, so every MC drill
+// doubles as passive look-alike training — without turning the whole question into
+// a look-alike test (the cap is enforced by callers requesting a single foil).
+// Priority: (a) the learner's own logged confusedWith foils for this word, then
+// (b) curated look-alike characters from CONFUSABLE_MAP. Returns the chosen vocab
+// entry, or null when no eligible confusable exists (caller keeps its random
+// fallback). `exclude` is the set of ids already used (the correct answer(s), the
+// word itself, and any answer-equivalents) — never returns one of those.
+//
+// Word-level drills only: options must be real, selectable vocab, so a foil that's
+// a sub-character component (id:null in the confusable map) is skipped here. For
+// char-level glyph drills (the Look-alikes drill), use confusableFoilFor instead —
+// this helper is not stacked on top of that drill.
+function confusableVocabDistractor(word, exclude) {
+  const ex = exclude instanceof Set ? exclude : new Set(exclude || []);
+  const usedHanzi = new Set();
+  for (const id of ex) { const v = VOCAB_BY_ID[id]; if (v) usedHanzi.add(v.hanzi); }
+  usedHanzi.add(word.hanzi);
+
+  // (a) Learner's logged personal confusions — must resolve to real vocab that
+  // isn't excluded and isn't written identically to the prompt/answer.
+  for (const id of loggedConfusedIdsFor(word)) {
+    if (ex.has(id)) continue;
+    const v = VOCAB_BY_ID[id];
+    if (v && !usedHanzi.has(v.hanzi)) return v;
+  }
+
+  // (b) Curated look-alike characters for any character of the word. getConfusables
+  // gives back each foil's matched vocab id (null for sub-character components,
+  // which can't be a word option) — keep only those with a real id.
+  const info = getConfusablesForWord(word.hanzi, VOCAB_BY_ID);
+  const ranked = [];
+  for (const e of info) {
+    for (const cf of e.confusables) {
+      if (!cf.id) continue;              // sub-character component → not a word option
+      if (ex.has(cf.id)) continue;       // never the correct answer / already used
+      const v = VOCAB_BY_ID[cf.id];
+      if (!v || usedHanzi.has(v.hanzi)) continue;
+      ranked.push(v);
+    }
+  }
+  if (!ranked.length) return null;
+  // Pick deterministically-randomly so order is stable inside the caller's
+  // useMemo (the caller seeds randomness off word.id via its own shuffle).
+  return ranked[Math.floor(Math.random() * ranked.length)];
 }
 
 // The first character of this word that maps to a known radical, with that
@@ -240,8 +322,10 @@ function synonymsFor(word) {
 //                  Reading" still trains the whole skill, not just one drill.
 // Either way, words where none of the focus modes can render are dropped.
 // `weakOnly` (optional) restricts the pool to struggling words (isStruggling).
+// `refreshOnly` (optional) restricts it to forgotten words (isWordForgotten) —
+// the "To refresh" set, so the count Home shows and this session's pool agree.
 // `singleWordId` (optional) builds a short multi-skill mini-drill on one word.
-function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakOnly = false, singleWordId = null, focusDrill = null) {
+function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakOnly = false, singleWordId = null, focusDrill = null, refreshOnly = false) {
   // Single-word focus: drill one word across its lightweight renderable skills
   // (recall always, + reading if it has a sentence, + listening, + phonetics if
   // a tone pair is possible). Heavier Writing/Production are left out to keep
@@ -268,6 +352,9 @@ function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakOnly = f
   if (weakOnly) {
     const weak = new Set(weakIds(srsMap));
     all = all.filter(v => weak.has(v.id));
+  } else if (refreshOnly) {
+    const forgotten = new Set(forgottenIds(srsMap));
+    all = all.filter(v => forgotten.has(v.id));
   }
 
   // Can this word render as the given drill mode? Reading needs a sample
@@ -405,11 +492,51 @@ function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakOnly = f
         mode = variants[Math.floor(Math.random() * variants.length)];
       }
     }
-    // Recall review flips to the generative meaning→Chinese direction half the
-    // time once earned, so Smart Mix trains active production, not just
-    // recognition. Counts as a recall rep for the back-to-back guard.
-    if (mode === 'recall' && isDrillUnlocked(RECALL_PRODUCE_DRILL, itemsStudied) && Math.random() < 0.5) {
-      mode = 'recall-produce';
+    // The recall slot is the always-available fallback (every studied word lands
+    // here when no other skill is due/started), so it's also where we fold in
+    // variants that should spread across the whole vocabulary rather than the few
+    // words with a started track. Each is gated by unlock + renderability:
+    //   • recall-produce — generative meaning→Chinese, trains active recall.
+    //   • writing        — trace the character by hand; needs a hanzi. Folding it
+    //     here (vs. drillSkillPrefs, which only surfaces started tracks) is what
+    //     lets the writing card rotate across studied words instead of being
+    //     trapped on whichever chars first got a writing rep.
+    // Both count as recall reps for the back-to-back guard. We pick at most one so
+    // the slot still mostly stays plain recall.
+    if (mode === 'recall') {
+      const recallVariants = [];
+      if (isDrillUnlocked(RECALL_PRODUCE_DRILL, itemsStudied)) recallVariants.push('recall-produce');
+      if (w.hanzi && w.hanzi.length > 0 && isDrillUnlocked(WRITING_DRILL, itemsStudied)) recallVariants.push('writing');
+      if (recallVariants.length && Math.random() < 0.5) {
+        mode = recallVariants[Math.floor(Math.random() * recallVariants.length)];
+      }
+    }
+    // First writing rep for newly-learned hanzi. drillSkillPrefs only surfaces
+    // skills the word has ALREADY started, so a freshly-learned character whose
+    // writing track is still empty would only ever reach a writing card through
+    // the recall-fallback slot above — which a word with other due skills rarely
+    // hits. So here, independent of the surfaced mode, give a hanzi-bearing word
+    // with an unstarted writing track a chance to earn its first writing rep.
+    // Gated by unlock + hanzi (per the design rules) and kept to a modest
+    // probability so we don't make the session writing-heavy. We never override a
+    // recall-variant (recall-produce/writing already handled above) so that path
+    // doesn't regress, and never an already-due skill's own review.
+    if (mode !== 'writing' && mode !== 'recall-produce'
+        && w.hanzi && w.hanzi.length > 0
+        && isDrillUnlocked(WRITING_DRILL, itemsStudied)) {
+      const wTrack = srsMap[w.id]?.writing;
+      const writingStarted = (wTrack?.repetitions || 0) > 0;
+      // Only promote when this word's surfaced skill isn't itself overdue — an
+      // unstarted writing track shouldn't steal a card from a skill the learner
+      // actually owes a review on. drillSkillPrefs puts due skills first, so a
+      // non-due word lands on 'recall' (or a started-but-not-due skill).
+      const surfacedDue = (() => {
+        const sk = srsMap[w.id]?.[modeToSkill(mode)];
+        return sk && (sk.repetitions || 0) > 0 && sk.nextReview && sk.nextReview <= now;
+      })();
+      if (!writingStarted && !surfacedDue && Math.random() < 0.25) {
+        mode = 'writing';
+      }
     }
     // Listening review steps up beyond the isolated word half the time once the
     // learner has earned a richer listening drill — whole-sentence comprehension
@@ -425,7 +552,7 @@ function pickPool(hskLevels, srsMap, count = 12, focusSkill = null, weakOnly = f
       }
     }
     prev = (mode === 'antonym' || mode === 'synonym') ? 'reading'
-         : mode === 'recall-produce' ? 'recall'
+         : (mode === 'recall-produce' || mode === 'writing') ? 'recall'
          : (mode === 'listen-sentence' || mode === 'listen-choice' || mode === 'dictation') ? 'listening'
          : mode;
     return { word: w, mode };
@@ -476,31 +603,103 @@ function SpeakerGlyph({ size = 16 }) {
   );
 }
 
+// The headword hanzi as the play-audio affordance: a small speaker glyph sits to
+// the LEFT of the hanzi (not on the pinyin line), so the affordance stays with
+// the character even if pinyin is later hidden. The glyph is absolutely
+// positioned so the hanzi itself stays optically centered in the card.  Pass the
+// usual `mn-hanzi-hero` sizing classes via `className`, or a custom `hanziStyle`
+// for the smaller (non-hero) variants. `glyphSize` scales the speaker.
+function HanziHero({ hanzi, onPlay, className, hanziStyle, glyphSize = 22 }) {
+  return (
+    <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+      <button
+        onClick={onPlay}
+        aria-label={`Play pronunciation of ${hanzi}`}
+        className={className}
+        style={{ display: 'inline-flex', alignItems: 'center', background: 'transparent', ...hanziStyle }}
+      >
+        {hanzi}
+      </button>
+      <button
+        onClick={onPlay}
+        aria-hidden="true"
+        tabIndex={-1}
+        style={{ position: 'absolute', right: 'calc(100% + 10px)', top: '50%', transform: 'translateY(-50%)',
+          color: 'var(--mn-text-3)', display: 'inline-flex', background: 'transparent', cursor: 'pointer' }}
+      >
+        <SpeakerGlyph size={glyphSize} />
+      </button>
+    </div>
+  );
+}
+
+// The headword pinyin as a plain (no-glyph) label — the play affordance now lives
+// on the hanzi (see HanziHero), so this stays a quiet label. Still tappable to
+// replay audio, but it no longer carries the only speaker icon on the card.
+function PinyinLabel({ hanzi, pinyin, onPlay, fontSize = 18 }) {
+  return (
+    <button
+      onClick={onPlay || (() => speak(hanzi))}
+      aria-label={`Play pronunciation of ${hanzi}`}
+      className="mn-mono"
+      style={{ background: 'transparent', color: 'var(--mn-text-2)', fontSize, fontWeight: 500 }}
+    >
+      {pinyin}
+    </button>
+  );
+}
+
+// An example-sentence line: the speaker sits before the HANZI (the line you
+// read), tapping it plays the WHOLE sentence; the pinyin is a plain caption
+// below. Speaker-before-hanzi is the house rule — never before the pinyin.
+function SentenceLine({ zh, py, hanziStyle, style }) {
+  // Center the speaker against the hanzi's FIRST line (not the whole block, so a
+  // wrapped sentence keeps the icon up top). Match the line box to the hanzi's
+  // effective font size so the 26px/28px variants both stay centered.
+  const fontSize = hanziStyle?.fontSize ?? 28;
+  const lineHeight = hanziStyle?.lineHeight ?? 1.45;
+  return (
+    <div style={style}>
+      <button
+        onClick={() => speakSentence(zh)}
+        aria-label="Play sentence"
+        style={{ display: 'flex', alignItems: 'flex-start', gap: 8, background: 'transparent',
+          textAlign: 'left', width: '100%' }}
+      >
+        <span aria-hidden="true" style={{ flexShrink: 0, height: fontSize * lineHeight,
+          color: 'var(--mn-text-3)', display: 'inline-flex', alignItems: 'center' }}>
+          <SpeakerGlyph size={16} />
+        </span>
+        <span className="mn-hanzi" style={{ fontSize: 28, lineHeight: 1.45, ...hanziStyle }}>{zh}</span>
+      </button>
+      {py && (
+        <div className="mn-mono" style={{ color: 'var(--mn-text-2)', fontSize: 16, fontWeight: 500, marginTop: 4 }}>{py}</div>
+      )}
+    </div>
+  );
+}
+
 function Reveal({ word, sample, listening = false, hideSample = false }) {
   return (
     <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+      {/* Listening reveal is the first place the hanzi appears, so the speaker
+          affordance lives to its LEFT here. In the non-listening cards the prompt
+          already shows a HanziHero above, so the reveal pinyin stays a plain label. */}
       {listening && (
-        <button onClick={() => speak(word.hanzi)} className="mn-hanzi"
-                style={{ fontSize: 88, fontWeight: 300, lineHeight: 1, background: 'transparent' }}>
-          {word.hanzi}
-        </button>
+        <HanziHero
+          hanzi={word.hanzi}
+          onPlay={() => speak(word.hanzi)}
+          hanziStyle={{ fontSize: 88, fontWeight: 300, lineHeight: 1, fontFamily: 'var(--mn-font-hanzi)', color: 'var(--mn-text)' }}
+          glyphSize={20}
+        />
       )}
-      <button
-        onClick={() => speak(word.hanzi)}
-        style={{ display: 'inline-flex', alignItems: 'center', gap: 6,
-          color: 'var(--mn-text-2)', fontSize: 18, fontWeight: 500 }}
-        className="mn-mono"
-      >
-        <SpeakerGlyph />
-        {word.pinyin}
-      </button>
+      <PinyinLabel hanzi={word.hanzi} pinyin={word.pinyin} />
       <div className="mn-title-2">{word.english}</div>
       {sample && !hideSample && (
         <div style={{ marginTop: 18, padding: '14px 16px', borderRadius: 12,
           background: 'var(--mn-surface-2)', width: '100%', textAlign: 'left' }}>
-          <div className="mn-hanzi" style={{ fontSize: 18, marginBottom: 4 }}>{sample.zh}</div>
-          <div className="mn-mono mn-caption" style={{ marginBottom: 4 }}>{sample.py}</div>
-          <div className="mn-body" style={{ color: 'var(--mn-text-2)' }}>{sample.en}</div>
+          <SentenceLine zh={sample.zh} py={sample.py} style={{ marginBottom: 4 }} />
+          <div className="mn-gloss">{sample.en}</div>
         </div>
       )}
     </div>
@@ -512,21 +711,56 @@ function RecallCard({ word, revealed }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
       <DrillHeading label="Recall" color="var(--mn-skill-recall)"
-        note="Recall the meaning, then tap to reveal" />
+        note="Recall the meaning" />
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
-        <button
+        <HanziHero
+          hanzi={word.hanzi}
+          onPlay={() => speak(word.hanzi)}
           className={`mn-hanzi-hero mn-hanzi-hero-${Math.min(5, word.hanzi.length)}`}
-          onClick={() => speak(word.hanzi)}
-          aria-label={`Play pronunciation of ${word.hanzi}`}
-          style={{ background: 'transparent' }}
-        >
-          {word.hanzi}
-        </button>
-        <WordTypePill type={word.type} />
+        />
+        <WordMeta word={word} />
       </div>
       {revealed && <Reveal word={word} sample={sample} />}
     </div>
   );
+}
+
+// Given a word about to be taught, find an already-discovered sibling meaning —
+// another vocabulary sense sharing the SAME hanzi that the learner has already met
+// (lastSeen>0 in the session-start snapshot: via study or tale reading). Returns
+// that sibling's entry (for its english gloss) or null if this character is wholly
+// new. Used to reframe the teach card as "New meaning" instead of "New word".
+function priorMeaningOf(word, srsMap) {
+  const ids = HANZI_TO_IDS[word.hanzi];
+  if (!ids || ids.length < 2 || !srsMap) return null;
+  for (const sibId of ids) {
+    if (sibId === word.id) continue;
+    const e = srsMap[sibId];
+    if (e && (e.lastSeen || 0) > 0 && VOCAB_BY_ID[sibId]) return VOCAB_BY_ID[sibId];
+  }
+  return null;
+}
+
+// For the Writing card's "Appears in" panel: every word the learner has already
+// met that contains `char` — the glyph being traced lives inside these, so the
+// character is anchored in the words it actually builds. "Seen" mirrors the
+// Library — lastSeen>0 in the frozen session snapshot (met via study or a tale).
+// The focus word is always first (it's on screen) even if its lastSeen hasn't
+// stamped yet; the rest follow in a stable order (HSK, then length). The card
+// itself caps + randomises this list down to a 2×3 grid.
+function seenWordsContaining(char, focusWord, srsMap) {
+  const out = focusWord ? [focusWord] : [];
+  if (!char) return out;
+  const srs = srsMap || {};
+  const seen = new Set(out.map(w => w.id));
+  const others = [];
+  for (const v of vocab) {
+    if (seen.has(v.id)) continue;
+    if (![...v.hanzi].includes(char)) continue;
+    if ((srs[v.id]?.lastSeen || 0) > 0) others.push(v);
+  }
+  others.sort((a, b) => (a.hsk - b.hsk) || ([...a.hanzi].length - [...b.hanzi].length));
+  return out.concat(others);
 }
 
 // First-ever encounter with a word: a teach card, not a test. Shows the hanzi,
@@ -536,22 +770,29 @@ function RecallCard({ word, revealed }) {
 // into the Library immediately. Next time it comes round it's graded like any other
 // card. The runner swaps this in for whatever drill the word was assigned, via the
 // isIntro branch, so a brand-new word's first contact is always a gentle teach.
-function IntroCard({ word, revealed }) {
+//
+// `prior` is a sibling meaning entry (same hanzi, different sense) the learner has
+// already met. When present this is not a brand-new character but a NEW MEANING of
+// a familiar one, so the heading and instruction say so explicitly — anchoring the
+// new sense to the one they know rather than pretending it's all fresh.
+function IntroCard({ word, revealed, prior }) {
   const sample = (sentences[word.id] || sentences[word.hanzi] || [])[0];
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
-      <DrillHeading label="New word" color="var(--mn-skill-recall)"
-        note="You haven't seen this one yet — meet it, then tap to reveal" />
+      {prior ? (
+        <DrillHeading label="New meaning" color="var(--mn-skill-recall)"
+          note={`You know ${word.hanzi} as “${prior.english}” — here's a new meaning of it`} />
+      ) : (
+        <DrillHeading label="New word" color="var(--mn-skill-recall)"
+          note="You haven't seen this one yet — meet it" />
+      )}
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
-        <button
+        <HanziHero
+          hanzi={word.hanzi}
+          onPlay={() => speak(word.hanzi)}
           className={`mn-hanzi-hero mn-hanzi-hero-${Math.min(5, word.hanzi.length)}`}
-          onClick={() => speak(word.hanzi)}
-          aria-label={`Play pronunciation of ${word.hanzi}`}
-          style={{ background: 'transparent' }}
-        >
-          {word.hanzi}
-        </button>
-        <WordTypePill type={word.type} />
+        />
+        <WordMeta word={word} />
       </div>
       {revealed && <Reveal word={word} sample={sample} />}
     </div>
@@ -568,32 +809,30 @@ function RecallProduceCard({ word, revealed }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
       <DrillHeading label="Recall" color="var(--mn-skill-recall)"
-        note="Recall the Chinese word, then tap to reveal" />
-      <div className="mn-title-2" style={{ maxWidth: 360, textAlign: 'center' }}>{word.english}</div>
-      {!revealed ? (
-        <div className="mn-caption" style={{ color: 'var(--mn-text-3)' }}>say it in Chinese</div>
-      ) : (
+        note="Recall it from memory" />
+      <div className="mn-title-2" style={{
+        maxWidth: 380, textAlign: 'center',
+        display: 'flex', flexWrap: 'wrap', alignItems: 'baseline',
+        justifyContent: 'center', columnGap: 10, rowGap: 4,
+      }}>
+        <span style={{ color: 'var(--mn-text-3)', fontWeight: 400 }}>Say</span>
+        <span style={{ color: 'var(--mn-skill-recall)' }}>{word.english}</span>
+        <span style={{ color: 'var(--mn-text-3)', fontWeight: 400 }}>in Chinese</span>
+      </div>
+      {revealed && (
         <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-          <button
+          <HanziHero
+            hanzi={word.hanzi}
+            onPlay={() => speak(word.hanzi)}
             className={`mn-hanzi-hero mn-hanzi-hero-${Math.min(5, word.hanzi.length)}`}
-            onClick={() => speak(word.hanzi)}
-            aria-label={`Play pronunciation of ${word.hanzi}`}
-            style={{ background: 'transparent' }}
-          >
-            {word.hanzi}
-          </button>
-          <WordTypePill type={word.type} />
-          <button onClick={() => speak(word.hanzi)} className="mn-mono"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 6,
-              color: 'var(--mn-text-2)', fontSize: 18, fontWeight: 500 }}>
-            <SpeakerGlyph />{word.pinyin}
-          </button>
+          />
+          <WordMeta word={word} />
+          <PinyinLabel hanzi={word.hanzi} pinyin={word.pinyin} />
           {sample && (
             <div style={{ marginTop: 14, padding: '14px 16px', borderRadius: 12,
               background: 'var(--mn-surface-2)', width: '100%', textAlign: 'left' }}>
-              <div className="mn-hanzi" style={{ fontSize: 18, marginBottom: 4 }}>{sample.zh}</div>
-              <div className="mn-mono mn-caption" style={{ marginBottom: 4 }}>{sample.py}</div>
-              <div className="mn-body" style={{ color: 'var(--mn-text-2)' }}>{sample.en}</div>
+              <SentenceLine zh={sample.zh} py={sample.py} style={{ marginBottom: 4 }} />
+              <div className="mn-gloss">{sample.en}</div>
             </div>
           )}
         </div>
@@ -613,26 +852,20 @@ function CharMeaningCard({ word, revealed }) {
       <DrillHeading label="Character" color="var(--mn-skill-recall)"
         note="What does this character mean?" />
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
-        <button
+        <HanziHero
+          hanzi={t.char}
+          onPlay={() => speak(t.char)}
           className="mn-hanzi-hero mn-hanzi-hero-1"
-          onClick={() => speak(t.char)}
-          aria-label={`Play pronunciation of ${t.char}`}
-          style={{ background: 'transparent' }}
-        >
-          {t.char}
-        </button>
+        />
         {/* Only when the focus character IS the whole word does word.type
             describe it; for a component of a longer word it would mislead. */}
-        {word.hanzi.length === 1 && <WordTypePill type={word.type} />}
+        <WordMeta word={word} showType={word.hanzi.length === 1} />
       </div>
       {revealed && (
         <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
           <div className="mn-title-2" style={{ color: 'var(--mn-skill-recall)' }}>{t.meaning}</div>
           {!t.parts && (
-            <button onClick={() => speak(t.char)} className="mn-mono"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--mn-text-2)', fontSize: 18, fontWeight: 500 }}>
-              <SpeakerGlyph />{word.pinyin}
-            </button>
+            <PinyinLabel hanzi={t.char} pinyin={word.pinyin} onPlay={() => speak(t.char)} />
           )}
           {t.parts && (
             <div style={{ marginTop: 12, padding: '14px 16px', borderRadius: 12,
@@ -643,7 +876,7 @@ function CharMeaningCard({ word, revealed }) {
                 ))}
               </div>
               <div className="mn-mono mn-caption" style={{ marginTop: 4 }}>{word.pinyin}</div>
-              <div className="mn-body" style={{ color: 'var(--mn-text-2)', marginTop: 2 }}>{word.english}</div>
+              <div className="mn-gloss" style={{ marginTop: 2 }}>{word.english}</div>
               <div className="mn-caption" style={{ marginTop: 8, color: 'var(--mn-text-3)' }}>
                 {t.parts.map(p => `${p.char} ${p.meaning}`).join('  ·  ')}
               </div>
@@ -669,14 +902,31 @@ function ClozeCard({ word, revealed }) {
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
       <DrillHeading label="Cloze" color="var(--mn-skill-reading)"
         note="Recall the word that fills the blank" />
-      <div className="mn-hanzi" style={{ fontSize: 30, lineHeight: 1.5, textAlign: 'center' }}>
-        {before}
-        <span style={{ color: 'var(--mn-skill-reading)', fontWeight: revealed ? 500 : 400 }}>
-          {revealed ? word.hanzi : blank}
-        </span>
-        {after}
-      </div>
-      <div className="mn-body" style={{ color: 'var(--mn-text-2)', textAlign: 'center' }}>{sample.en}</div>
+      {revealed ? (
+        // Once revealed the blank is filled, so the line is a real sentence —
+        // give it a leading speaker (house rule: speaker before the hanzi).
+        <button
+          onClick={() => speakSentence(sample.zh)}
+          aria-label="Play sentence"
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 10, background: 'transparent', maxWidth: 480 }}
+        >
+          <span aria-hidden="true" style={{ flexShrink: 0, color: 'var(--mn-text-3)', display: 'inline-flex' }}>
+            <SpeakerGlyph size={20} />
+          </span>
+          <span className="mn-hanzi" style={{ fontSize: 36, lineHeight: 1.5, textAlign: 'center' }}>
+            {before}
+            <span style={{ color: 'var(--mn-skill-reading)', fontWeight: 500 }}>{word.hanzi}</span>
+            {after}
+          </span>
+        </button>
+      ) : (
+        <div className="mn-hanzi" style={{ fontSize: 36, lineHeight: 1.5, textAlign: 'center' }}>
+          {before}
+          <span style={{ color: 'var(--mn-skill-reading)', fontWeight: 400 }}>{blank}</span>
+          {after}
+        </div>
+      )}
+      <div className="mn-gloss" style={{ textAlign: 'center' }}>{sample.en}</div>
       {revealed && (
         <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
           <button onClick={() => speak(word.hanzi)} className="mn-mono"
@@ -684,7 +934,7 @@ function ClozeCard({ word, revealed }) {
             <SpeakerGlyph />{word.pinyin}
           </button>
           <div className="mn-title-3">{word.english}</div>
-          <div className="mn-mono mn-caption" style={{ marginTop: 4 }}>{sample.py}</div>
+          <div className="mn-mono" style={{ color: 'var(--mn-text-2)', fontSize: 16, fontWeight: 500, marginTop: 4 }}>{sample.py}</div>
         </div>
       )}
     </div>
@@ -806,7 +1056,7 @@ function SentenceListeningCard({ word, revealed }) {
         </button>
       ) : (
         <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, width: '100%' }}>
-          <div className="mn-hanzi" style={{ fontSize: 24, lineHeight: 1.5, textAlign: 'center' }}>
+          <div className="mn-hanzi" style={{ fontSize: 34, lineHeight: 1.5, textAlign: 'center' }}>
             {parts.map((p, i) => p.hit ? (
               <span key={i} style={{
                 color: 'var(--mn-skill-listening)',
@@ -815,8 +1065,8 @@ function SentenceListeningCard({ word, revealed }) {
               }}>{p.text}</span>
             ) : <span key={i}>{p.text}</span>)}
           </div>
-          <div className="mn-mono mn-caption">{sample.py}</div>
-          <div className="mn-body" style={{ color: 'var(--mn-text-2)' }}>{sample.en}</div>
+          <div className="mn-mono mn-caption" style={{ fontSize: 15 }}>{sample.py}</div>
+          <div className="mn-gloss">{sample.en}</div>
           <div className="mn-caption" style={{ marginTop: 4, color: 'var(--mn-text-3)' }}>
             {word.hanzi} · {word.pinyin} · {word.english}
           </div>
@@ -938,28 +1188,27 @@ function ReadingCard({ word, revealed }) {
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
       <DrillHeading label="Reading" color="var(--mn-skill-reading)"
         note="Work out the highlighted word in the sentence" />
-      <div className="mn-hanzi" style={{
-        fontSize: 26, lineHeight: 1.5, fontWeight: 400,
-        textAlign: 'center', maxWidth: 380, padding: '8px 0',
-      }}>
-        {parts.map((p, i) => p.hit ? (
-          <span
-            key={i}
-            style={{
-              color: 'var(--mn-skill-reading)',
-              background: 'color-mix(in oklab, var(--mn-skill-reading) 12%, transparent)',
-              borderRadius: 6, padding: '0 6px',
-            }}
-          >{p.text}</span>
-        ) : <span key={i}>{p.text}</span>)}
-      </div>
       <button
         onClick={() => speakSentence(sample.zh)}
-        className="mn-pill"
-        style={{ background: 'color-mix(in oklab, var(--mn-skill-reading) 12%, transparent)',
-                 color: 'var(--mn-skill-reading)' }}
+        aria-label="Play sentence"
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 12,
+          background: 'transparent', maxWidth: 480, padding: '8px 0' }}
       >
-        <SpeakerGlyph /> Play sentence
+        <span aria-hidden="true" style={{ flexShrink: 0, color: 'var(--mn-text-3)', display: 'inline-flex' }}>
+          <SpeakerGlyph size={22} />
+        </span>
+        <span className="mn-hanzi" style={{ fontSize: 34, lineHeight: 1.5, fontWeight: 400, textAlign: 'center' }}>
+          {parts.map((p, i) => p.hit ? (
+            <span
+              key={i}
+              style={{
+                color: 'var(--mn-skill-reading)',
+                background: 'color-mix(in oklab, var(--mn-skill-reading) 12%, transparent)',
+                borderRadius: 6, padding: '0 6px',
+              }}
+            >{p.text}</span>
+          ) : <span key={i}>{p.text}</span>)}
+        </span>
       </button>
       {!revealed ? null : (
         <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, marginTop: 6 }}>
@@ -973,8 +1222,8 @@ function ReadingCard({ word, revealed }) {
             {word.pinyin}
           </button>
           <div className="mn-title-2">{word.english}</div>
-          <div className="mn-mono mn-caption" style={{ marginTop: 12 }}>{sample.py}</div>
-          <div className="mn-body" style={{ color: 'var(--mn-text-2)' }}>{sample.en}</div>
+          <div className="mn-mono mn-caption" style={{ fontSize: 15, marginTop: 12 }}>{sample.py}</div>
+          <div className="mn-gloss">{sample.en}</div>
         </div>
       )}
     </div>
@@ -1218,9 +1467,16 @@ function AntonymCard({ word, onDone }) {
     // Distractors: prefer same word-type, never the answer/word itself or any of
     // its own opposites, so no option is also "correct".
     const exclude = new Set([word.id, ...answers.map(a => a.id)]);
+    // Prefer one look-alike foil (the learner's own confused pair, else a curated
+    // confusable) so a wrong option doubles as passive look-alike training. Capped
+    // at one — the other slot stays a plain random distractor so difficulty holds.
+    const confusable = confusableVocabDistractor(word, exclude);
+    if (confusable) exclude.add(confusable.id);
+    const need = confusable ? 1 : 2;
     const sameType = vocab.filter(v => !exclude.has(v.id) && v.type && v.type === word.type);
     const pool = (sameType.length >= 2 ? sameType : vocab.filter(v => !exclude.has(v.id)));
-    const distractors = [...pool].sort(() => Math.random() - 0.5).slice(0, 2);
+    const filler = [...pool].sort(() => Math.random() - 0.5).slice(0, need);
+    const distractors = confusable ? [confusable, ...filler] : filler;
     const options = [correct, ...distractors]
       .map(o => ({ word: o, correct: correctIds.has(o.id) }))
       .sort(() => Math.random() - 0.5);
@@ -1238,17 +1494,16 @@ function AntonymCard({ word, onDone }) {
       <DrillHeading label="Opposite" color="var(--mn-skill-reading)"
         note="Pick the word that means the opposite" />
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-        <button onClick={() => speak(word.hanzi)} className="mn-hanzi"
-                style={{ fontSize: 64, fontWeight: 300, lineHeight: 1, background: 'transparent' }}>
-          {word.hanzi}
-        </button>
-        <WordTypePill type={word.type} />
+        <HanziHero
+          hanzi={word.hanzi}
+          onPlay={() => speak(word.hanzi)}
+          hanziStyle={{ fontSize: 64, fontWeight: 300, lineHeight: 1, fontFamily: 'var(--mn-font-hanzi)', color: 'var(--mn-text)' }}
+          glyphSize={18}
+        />
+        <WordMeta word={word} />
       </div>
-      <button onClick={() => speak(word.hanzi)} className="mn-mono"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--mn-text-2)', fontSize: 16 }}>
-        <SpeakerGlyph /> {word.pinyin}
-      </button>
-      <div className="mn-body" style={{ color: 'var(--mn-text-2)' }}>{word.english}</div>
+      <PinyinLabel hanzi={word.hanzi} pinyin={word.pinyin} fontSize={16} />
+      <div className="mn-gloss">{word.english}</div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
         {built.options.map((opt, i) => {
           const showCorrect = picked != null && opt.correct;
@@ -1320,7 +1575,23 @@ function SynonymCard({ word, onDone }) {
       ? firstUsable(sameType(eligible).filter(sharesChar), eligible.filter(sharesChar), sameType(eligible), eligible)
       : firstUsable(sameType(eligible), eligible);
 
-    const distractors = [...pool].sort(() => Math.random() - 0.5).slice(0, 2);
+    // One look-alike foil (personal confusion first, else curated) for passive
+    // look-alike training — but only when the answer doesn't itself overlap the
+    // prompt. In the overlap case the distractors must share a character to hide
+    // the tell, and a confusable foil usually won't, so we skip it there to keep
+    // the answer hidden. Excludes anything written like the prompt/answer too.
+    let confusable = null;
+    if (!answerShares) {
+      confusable = confusableVocabDistractor(word, exclude);
+      // excludeHanzi guards identical-glyph decoys (multi-meaning words written the
+      // same as the prompt/answer); confusableVocabDistractor skips foils written
+      // like the word/answer too, but enforce the explicit excludeHanzi set as well.
+      if (confusable && excludeHanzi.has(confusable.hanzi)) confusable = null;
+    }
+    const need = confusable ? 1 : 2;
+    const filler = [...pool].filter(v => !confusable || v.id !== confusable.id)
+      .sort(() => Math.random() - 0.5).slice(0, need);
+    const distractors = confusable ? [confusable, ...filler] : filler;
     const options = [correct, ...distractors]
       .map(o => ({ word: o, correct: correctIds.has(o.id) }))
       .sort(() => Math.random() - 0.5);
@@ -1338,17 +1609,16 @@ function SynonymCard({ word, onDone }) {
       <DrillHeading label="Same meaning" color="var(--mn-skill-reading)"
         note="Pick the word that means the same" />
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-        <button onClick={() => speak(word.hanzi)} className="mn-hanzi"
-                style={{ fontSize: 64, fontWeight: 300, lineHeight: 1, background: 'transparent' }}>
-          {word.hanzi}
-        </button>
-        <WordTypePill type={word.type} />
+        <HanziHero
+          hanzi={word.hanzi}
+          onPlay={() => speak(word.hanzi)}
+          hanziStyle={{ fontSize: 64, fontWeight: 300, lineHeight: 1, fontFamily: 'var(--mn-font-hanzi)', color: 'var(--mn-text)' }}
+          glyphSize={18}
+        />
+        <WordMeta word={word} />
       </div>
-      <button onClick={() => speak(word.hanzi)} className="mn-mono"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--mn-text-2)', fontSize: 16 }}>
-        <SpeakerGlyph /> {word.pinyin}
-      </button>
-      <div className="mn-body" style={{ color: 'var(--mn-text-2)' }}>{word.english}</div>
+      <PinyinLabel hanzi={word.hanzi} pinyin={word.pinyin} fontSize={16} />
+      <div className="mn-gloss">{word.english}</div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
         {built.options.map((opt, i) => {
           const showCorrect = picked != null && opt.correct;
@@ -1453,7 +1723,7 @@ function MeasureWordCard({ word, onDone }) {
               style={{ fontSize: 56, fontWeight: 300, lineHeight: 1, background: 'transparent' }}>
         {word.hanzi}
       </button>
-      <div className="mn-body" style={{ color: 'var(--mn-text-2)' }}>{word.pinyin} · {word.english}</div>
+      <div className="mn-gloss">{word.pinyin} · {word.english}</div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
         {built.options.map((opt, i) => {
           const showCorrect = picked != null && opt.correct;
@@ -1532,12 +1802,12 @@ function InContextCard({ word, onDone }) {
       <DrillHeading label="In context" color="var(--mn-skill-reading)"
         note="What does the highlighted word mean here?" />
       <button onClick={() => speakSentence(sample.zh)} className="mn-hanzi"
-        style={{ fontSize: 28, lineHeight: 1.5, textAlign: 'center', background: 'transparent' }}>
+        style={{ fontSize: 34, lineHeight: 1.5, textAlign: 'center', background: 'transparent' }}>
         {before}
         <span style={{ color: 'var(--mn-skill-reading)', fontWeight: 500 }}>{word.hanzi}</span>
         {after}
       </button>
-      <div className="mn-mono mn-caption">{sample.py}</div>
+      <div className="mn-mono mn-caption" style={{ fontSize: 15 }}>{sample.py}</div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
         {built.options.map((opt, i) => {
           const showCorrect = picked != null && opt.correct;
@@ -1603,14 +1873,14 @@ function CollocationCard({ word, onDone }) {
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
       <DrillHeading label="Collocation" color="var(--mn-skill-production)"
         note="Which word completes the sentence?" />
-      <div className="mn-hanzi" style={{ fontSize: 28, lineHeight: 1.5, textAlign: 'center' }}>
+      <div className="mn-hanzi" style={{ fontSize: 34, lineHeight: 1.5, textAlign: 'center' }}>
         {before}
         <span style={{ color: picked != null ? 'var(--mn-skill-production)' : 'var(--mn-text-3)', fontWeight: 500 }}>
           {picked != null ? pair.correctHanzi : '＿＿'}
         </span>
         {after}
       </div>
-      <div className="mn-mono mn-caption">{pair.pinyin}</div>
+      <div className="mn-mono mn-caption" style={{ fontSize: 15 }}>{pair.pinyin}</div>
       <div style={{ display: 'flex', gap: 10, width: '100%' }}>
         {built.options.map((opt, i) => {
           const showCorrect = picked != null && opt.correct;
@@ -1640,7 +1910,7 @@ function CollocationCard({ word, onDone }) {
       </div>
       {picked != null && (
         <div className="mn-enter" style={{ textAlign: 'center' }}>
-          <div className="mn-body" style={{ color: 'var(--mn-text-2)' }}>{pair.english}</div>
+          <div className="mn-gloss">{pair.english}</div>
           {pair.note && (
             <div className="mn-caption" style={{ color: 'var(--mn-text-3)', marginTop: 6 }}>{pair.note}</div>
           )}
@@ -1718,9 +1988,8 @@ function GrammarCard({ word, revealed }) {
           {(g.examples || []).slice(0, 2).map((ex, i) => (
             <div key={i} style={{ marginTop: 6, padding: '10px 14px', borderRadius: 12,
               background: 'var(--mn-surface-2)', width: '100%', textAlign: 'left' }}>
-              <div className="mn-hanzi" style={{ fontSize: 18, marginBottom: 2 }}>{ex.zh}</div>
-              <div className="mn-mono mn-caption" style={{ marginBottom: 2 }}>{ex.py}</div>
-              <div className="mn-body" style={{ color: 'var(--mn-text-2)' }}>{ex.en}</div>
+              <SentenceLine zh={ex.zh} py={ex.py} hanziStyle={{ fontSize: 26 }} style={{ marginBottom: 2 }} />
+              <div className="mn-gloss">{ex.en}</div>
             </div>
           ))}
         </div>
@@ -1885,10 +2154,21 @@ function WordFamilyCard({ word, onDone }) {
   );
 }
 
+// "How to tell them apart" tip for a confusable pair. The tips file is keyed by
+// the two characters joined with "|" in sorted (code-point) order, so build that
+// key regardless of argument order. Returns the { tip, contrast, etymology }
+// object, or null when the pair has no curated tip (e.g. sub-character foils).
+function tipForPair(a, b) {
+  if (!a || !b) return null;
+  const key = a < b ? `${a}|${b}` : `${b}|${a}`;
+  return CONFUSABLE_TIPS[key] || null;
+}
+
 // Look-alikes drill — two visually confusable characters; pick the one that
 // means the prompt. Self-grading 2-option MC. After answering, both options show
 // their pinyin/meaning so the learner sees exactly how the look-alike differs.
-// Visual identification → graded on reading.
+// On a wrong pick we also surface the curated "how to tell them apart" tip (when
+// one exists) — that's the teaching moment. Visual identification → graded on reading.
 function LookAlikesCard({ word, onDone }) {
   const built = useMemo(() => {
     const foil = confusableFoilFor(word);
@@ -1898,10 +2178,18 @@ function LookAlikesCard({ word, onDone }) {
       { hanzi: word.hanzi, py: word.pinyin, en: meaning, correct: true },
       { hanzi: foil.char, py: foil.pinyin, en: foil.english, correct: false },
     ].sort(() => Math.random() - 0.5);
-    return { meaning, options };
+    // Foil's vocab id (or null for a sub-character component with no vocab entry).
+    // On a wrong answer this becomes the confusedWith key so the teacher
+    // "confused pairs" analytics see this look-alike mix-up. null → record nothing.
+    // Curated disambiguation tip for this pair (null for the many sub-character
+    // foils absent from the 188-entry tips file) — shown as post-answer feedback.
+    return { meaning, options, foilVocabId: foil.id || null, tip: tipForPair(word.hanzi, foil.char) };
   }, [word.id]);
 
-  const { picked, choose, advance } = useGradedAdvance(onDone, built?.options);
+  // Wrap onDone so a WRONG pick carries the foil's vocab id through to grading,
+  // matching classic's charDisc confusedWith tracking. A correct pick passes no id.
+  const done = (ok) => onDone(ok, !ok && built?.foilVocabId ? { confusedWithId: built.foilVocabId } : undefined);
+  const { picked, choose, advance } = useGradedAdvance(done, built?.options);
 
   if (!built) return <RecallCard word={word} revealed />;
 
@@ -1947,6 +2235,24 @@ function LookAlikesCard({ word, onDone }) {
           );
         })}
       </div>
+      {/* After a WRONG pick, surface the curated "how to tell them apart" tip when
+          one exists. Degrades cleanly: no tip → nothing renders (no empty space). */}
+      {picked != null && !built.options[picked].correct && built.tip && (
+        <div className="mn-enter" style={{
+          width: '100%', padding: '12px 14px', borderRadius: 12,
+          background: 'var(--mn-surface-2)', textAlign: 'left',
+          display: 'flex', flexDirection: 'column', gap: 4,
+        }}>
+          <span className="mn-body" style={{ color: 'var(--mn-text)', fontSize: 14, lineHeight: 1.45 }}>
+            {built.tip.tip}
+          </span>
+          {built.tip.contrast && (
+            <span className="mn-caption" style={{ color: 'var(--mn-text-3)', fontSize: 12, lineHeight: 1.4 }}>
+              {built.tip.contrast}
+            </span>
+          )}
+        </div>
+      )}
       {picked != null && <ContinueButton onClick={advance} />}
     </div>
   );
@@ -1957,8 +2263,16 @@ function LookAlikesCard({ word, onDone }) {
 // learner can summon a word's WRITTEN form, so it's graded on writing.
 function PickCharacterCard({ word, onDone }) {
   const built = useMemo(() => {
-    const distractors = pickCharDistractors(word);
-    if (!distractors) return null;
+    const random = pickCharDistractors(word);
+    if (!random) return null; // gate: need 3 meaning-distinct foils
+    // Swap one random foil for a look-alike (personal confusion first, else a
+    // curated confusable) so this MC also trains look-alike discrimination. Capped
+    // at one; the rest stay meaning-distinct random foils so difficulty holds. The
+    // confusable is real vocab (id:null sub-character foils are filtered out), and
+    // never the answer or a duplicate of another option.
+    const used = new Set([word.id, ...random.map(v => v.id)]);
+    const confusable = confusableVocabDistractor(word, used);
+    const distractors = confusable ? [confusable, ...random.slice(0, 2)] : random;
     const options = [word, ...distractors]
       .map(w => ({ word: w, correct: w.id === word.id }))
       .sort(() => Math.random() - 0.5);
@@ -2251,7 +2565,7 @@ function DictationCard({ word, onDone }) {
             style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--mn-text-2)', fontSize: 16 }}>
             <SpeakerGlyph /> {word.hanzi} · {word.pinyin}
           </button>
-          <div className="mn-body" style={{ color: 'var(--mn-text-2)', marginTop: 2 }}>{word.english}</div>
+          <div className="mn-gloss" style={{ marginTop: 2 }}>{word.english}</div>
         </div>
       )}
       {result != null && <ContinueButton onClick={() => onDone(result)} />}
@@ -2279,10 +2593,106 @@ function modeToSkill(mode) {
   return 'recall';
 }
 
-export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnly = false, wordId = null, focusDrill = null }) {
+// Admin-only audio-flagging control (owner account only). Lives in the study top
+// bar as a small ⚑ button; opening it lists the current card's audios — the
+// headword and, when present, the example sentence — each with a play button and
+// a flag/unflag toggle. Flags persist to localStorage + the `audioFlags`
+// Firestore collection so missing/wrong pronunciations can be re-recorded later.
+// A footer shows the running total and copies the whole list as JSON.
+function AdminAudioFlag({ user, word, sample }) {
+  const [open, setOpen] = useState(false);
+  const [, force] = useState(0);   // bump to re-read flag state after a toggle
+  const [copied, setCopied] = useState(false);
+  if (!isAudioAdmin(user)) return null;
+
+  const rows = [
+    { kind: 'word', text: word.hanzi, pinyin: word.pinyin, label: word.hanzi,
+      play: () => speak(word.hanzi),
+      entry: { kind: 'word', text: word.hanzi, pinyin: word.pinyin, wordId: word.id, hanzi: word.hanzi, english: word.english } },
+    ...(sample?.zh ? [{ kind: 'sentence', text: sample.zh, pinyin: sample.py, label: sample.zh,
+      play: () => speakSentence(sample.zh),
+      entry: { kind: 'sentence', text: sample.zh, pinyin: sample.py, wordId: word.id, hanzi: word.hanzi, english: sample.en } }] : []),
+  ];
+  const total = flagList().length;
+
+  const toggle = (row) => { toggleFlag(row.entry, user); force(n => n + 1); };
+  const copyAll = () => {
+    try {
+      navigator.clipboard?.writeText(JSON.stringify(flagList(), null, 2));
+      setCopied(true); setTimeout(() => setCopied(false), 1400);
+    } catch { /* ignore */ }
+  };
+
+  return (
+    <div style={{ position: 'relative' }}>
+      <button
+        onClick={() => setOpen(o => !o)}
+        aria-label="Flag audio for re-recording"
+        className="mn-pill"
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 5,
+          color: total ? 'var(--mn-warn, #d08700)' : 'var(--mn-text-3)' }}
+      >
+        ⚑{total ? ` ${total}` : ''}
+      </button>
+      {open && (
+        <div className="mn-card-lg" style={{
+          position: 'absolute', top: 'calc(100% + 8px)', right: 0, zIndex: 50,
+          width: 300, padding: 14, textAlign: 'left',
+          boxShadow: '0 12px 40px rgba(0,0,0,0.28)',
+        }}>
+          <div className="mn-eyebrow" style={{ marginBottom: 10 }}>Flag audio to re-record</div>
+          {rows.map((row) => {
+            const flagged = isFlagged(row.kind, row.text);
+            return (
+              <div key={row.kind} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+                <button onClick={row.play} aria-label={`Play ${row.kind}`} className="mn-pill"
+                  style={{ flexShrink: 0, padding: '6px 8px', color: 'var(--mn-text-2)' }}>
+                  <SpeakerGlyph size={14} />
+                </button>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div className="mn-hanzi" style={{ fontSize: 16, lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{row.label}</div>
+                  <div className="mn-mono" style={{ fontSize: 11, color: 'var(--mn-text-3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{row.kind} · {row.pinyin}</div>
+                </div>
+                <button onClick={() => toggle(row)} className="mn-pill"
+                  style={{ flexShrink: 0, fontWeight: 600,
+                    background: flagged ? 'color-mix(in oklab, var(--mn-warn, #d08700) 18%, transparent)' : undefined,
+                    color: flagged ? 'var(--mn-warn, #d08700)' : 'var(--mn-text-2)' }}>
+                  {flagged ? '⚑ Flagged' : 'Flag'}
+                </button>
+              </div>
+            );
+          })}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+            marginTop: 6, paddingTop: 10, borderTop: '0.5px solid color-mix(in oklab, var(--mn-text) 12%, transparent)' }}>
+            <span className="mn-caption" style={{ color: 'var(--mn-text-3)' }}>{total} flagged total</span>
+            <button onClick={copyAll} className="mn-pill" style={{ color: 'var(--mn-text-2)' }}>
+              {copied ? 'Copied ✓' : 'Copy JSON'}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnly = false, refreshOnly = false, wordId = null, focusDrill = null, user = null }) {
+  // Freeze the session's inputs at mount. The parent re-pushes `snapshot` (a new
+  // object with a fresh srsMap reference) whenever the save changes — and that
+  // happens DURING a session: markSeen/rateWord auto-sync to the cloud, the
+  // entitlement Firestore listener calls refresh(), and a second tab fires a
+  // `storage` event. If the pool reacted to those, pickPool would re-run with
+  // fresh Math.random() and the word at the current index would silently change
+  // — the card appearing to advance with no input (the "moves to next on its
+  // own" bug). The pool, like introducedAtStart, must be derived ONCE from the
+  // session-start snapshot and stay fixed for the whole session.
+  const sessionSnapshot = useRef(snapshot);
+  const startSnapshot = sessionSnapshot.current;
   const pool = useMemo(
-    () => pickPool(snapshot.hsk, snapshot.srsMap, getSessionLength(), focusSkill, weakOnly, wordId, focusDrill),
-    [snapshot.hsk, snapshot.srsMap, focusSkill, weakOnly, wordId, focusDrill]
+    () => pickPool(startSnapshot.hsk, startSnapshot.srsMap, getSessionLength(), focusSkill, weakOnly, wordId, focusDrill, refreshOnly),
+    // startSnapshot is captured once at mount, so this resolves to a stable pool
+    // for the session's lifetime. focus/weak/word are fixed per Study mount too.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
   );
   const [idx, setIdx] = useState(0);
   const [revealed, setRevealed] = useState(false);
@@ -2306,11 +2716,14 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
   // stays fixed for the whole session even as markSeen() writes it through.
   const introducedAtStart = useMemo(() => {
     const set = new Set();
-    for (const [id, e] of Object.entries(snapshot.srsMap || {})) {
+    for (const [id, e] of Object.entries(startSnapshot.srsMap || {})) {
       if (e && e.introduced === true) set.add(id);
     }
     return set;
-  }, [snapshot.srsMap]);
+    // Frozen at mount (startSnapshot), so a word's first-encounter status can't
+    // flip mid-session when the parent re-pushes the snapshot.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Mark a word taught the instant its teach card is shown — seen + introduced, not
   // graded. Fires for any word not yet introduced in study (including tale-seen
@@ -2400,12 +2813,14 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
   if (!pool.length) {
     return (
       <div className="mn-enter" style={{ padding: 40, textAlign: 'center' }}>
-        <div style={{ fontSize: 48, marginBottom: 12 }}>{weakOnly ? '✓' : '字'}</div>
+        <div style={{ fontSize: 48, marginBottom: 12 }}>{(weakOnly || refreshOnly) ? '✓' : '字'}</div>
         <div className="mn-title-2" style={{ marginBottom: 8 }}>
-          {weakOnly ? 'No words need work' : 'No words to study yet'}
+          {refreshOnly ? 'Nothing to refresh' : weakOnly ? 'No words need work' : 'No words to study yet'}
         </div>
         <div className="mn-body" style={{ color: 'var(--mn-text-2)', marginBottom: 24 }}>
-          {weakOnly
+          {refreshOnly
+            ? 'Nothing has slipped right now — keep it up.'
+            : weakOnly
             ? 'Nothing is struggling right now — keep it up.'
             : 'Pick at least one HSK level to start.'}
         </div>
@@ -2424,10 +2839,14 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
   // First-ever encounter → teach card, no grading (see IntroCard). Fixed for the
   // session via the session-start snapshot, so it can't flip mid-session.
   const isIntro = !introducedAtStart.has(word.id);
+  // For an intro card: has the learner already met a DIFFERENT sense of this same
+  // character? If so the teach card frames it as a new meaning, anchored to the
+  // one they know. Read from the frozen start snapshot so it stays stable mid-session.
+  const priorMeaning = isIntro ? priorMeaningOf(word, startSnapshot.srsMap) : null;
 
-  const rate = (ratingKey) => {
+  const rate = (ratingKey, options) => {
     const skill = modeToSkill(mode);
-    try { rateWord(word.id, skill, ratingKey); } catch (e) { console.warn('rate failed', e); }
+    try { rateWord(word.id, skill, ratingKey, options); } catch (e) { console.warn('rate failed', e); }
     statsRef.current[skill] = (statsRef.current[skill] || 0) + 1;
     if (ratingKey === 'good' || ratingKey === 'easy') statsRef.current.correct += 1;
     setIdx(i => i + 1);
@@ -2448,7 +2867,7 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
     : (MODE_LABEL[mode] || MODE_LABEL.recall);
 
   let cardBody;
-  if (isIntro)                    cardBody = <IntroCard      key={word.id} word={word} revealed={revealed} />;
+  if (isIntro)                    cardBody = <IntroCard      key={word.id} word={word} revealed={revealed} prior={priorMeaning} />;
   else if (mode === 'listening')  cardBody = <ListeningCard  key={word.id} word={word} revealed={revealed} />;
   else if (mode === 'listen-sentence') cardBody = <SentenceListeningCard key={word.id} word={word} revealed={revealed} />;
   else if (mode === 'listen-choice') cardBody = <ListenChoiceCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
@@ -2462,12 +2881,13 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
   else if (mode === 'collocation') cardBody = <CollocationCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
   else if (mode === 'word-family') cardBody = <WordFamilyCard  key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
   else if (mode === 'radical-quiz') cardBody = <RadicalRecallCard key={word.id} word={word} revealed={revealed} />;
-  else if (mode === 'char-disc')  cardBody = <LookAlikesCard   key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
+  else if (mode === 'char-disc')  cardBody = <LookAlikesCard   key={word.id} word={word} onDone={(ok, opts) => rate(ok ? 'good' : 'again', opts)} />;
   else if (mode === 'char-pick')  cardBody = <PickCharacterCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
   else if (mode === 'radical-spot') cardBody = <SpotRadicalCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
   else if (mode === 'component-build') cardBody = <ComponentBuildCard key={word.id} word={word} onDone={(ok) => rate(ok ? 'good' : 'again')} />;
   else if (mode === 'grammar')    cardBody = <GrammarCard     key={word.id} word={word} revealed={revealed} />;
-  else if (mode === 'writing')    cardBody = <WritingCard    key={word.id} word={word} revealed={revealed} />;
+  else if (mode === 'writing')    cardBody = <WritingCard    key={word.id} word={word} revealed={revealed}
+    related={seenWordsContaining([...(word.hanzi || '')][0], word, startSnapshot.srsMap)} />;
   else if (mode === 'production') cardBody = <ProductionCard key={word.id} word={word} revealed={revealed} onAutoGrade={rate} />;
   else if (mode === 'recall-produce') cardBody = <RecallProduceCard key={word.id} word={word} revealed={revealed} />;
   else if (mode === 'char-meaning') cardBody = <CharMeaningCard key={word.id} word={word} revealed={revealed} />;
@@ -2476,19 +2896,23 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
 
   return (
     <div className="mn-enter" style={{ display: 'flex', flexDirection: 'column', minHeight: '90vh' }}>
-      {/* Top bar */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 20px', maxWidth: 720, width: '100%', margin: '0 auto' }}>
-        <button className="mn-pill" onClick={onExit}>‹ Exit</button>
+      {/* Top bar. The word's HSK level used to live up here as a mode-tinted
+          pill, but it now sits beside the word as a <WordMeta> tag (where it
+          reads as a property of the word). The right slot is an empty spacer
+          that mirrors the Exit slot so the counter stays centred. */}
+      <div style={{ display: 'flex', alignItems: 'center', padding: '12px 20px', maxWidth: 720, width: '100%', margin: '0 auto' }}>
+        <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-start' }}>
+          <button className="mn-pill" onClick={onExit}>‹ Exit</button>
+        </div>
         <div className="mn-mono mn-caption" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
           {idx + 1} / {pool.length}
           <HelpTip title="Rate yourself honestly" size={13}>
             After each card, say how it felt — Again, Hard, Good, or Easy. That answer sets when you'll see the word next: struggles come back in minutes, easy ones in days. Rating honestly is what lets spaced repetition schedule each word for the exact moment you're about to forget it.
           </HelpTip>
         </div>
-        <div className="mn-pill" style={{
-          background: `color-mix(in oklab, ${modeInfo.tint} 14%, transparent)`,
-          color: modeInfo.tint,
-        }}>HSK {word.hsk}</div>
+        <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
+          <AdminAudioFlag user={user} word={word} sample={(sentences[word.id] || sentences[word.hanzi] || [])[0]} />
+        </div>
       </div>
 
       {/* Progress hairline */}
