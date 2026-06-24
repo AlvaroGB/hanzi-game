@@ -133,6 +133,56 @@ export const loadFromCloud = async (uid) => {
 export const deleteCloudSave = (uid) =>
   dbInstance ? deleteDoc(doc(dbInstance, 'saves', uid)) : Promise.resolve();
 
+// Admin audio-flagging — record a word/sentence whose pronunciation audio is
+// missing or wrong, so it can be re-recorded later. Writes to the `audioFlags`
+// collection (client SDK → no serverless function, no 12-fn-cap impact). The
+// deterministic id (kind + text) makes re-flagging idempotent and lets us clear
+// a flag once the audio is fixed. Best-effort — never throws into the UI.
+const audioFlagId = (kind, text) =>
+  `${kind}__${String(text).replace(/[/.#$[\]]/g, '_')}`.slice(0, 480);
+
+export const flagAudio = async (entry) => {
+  if (!dbInstance) return false;
+  const { kind, text } = entry;
+  if (!kind || !text) return false;
+  // Firestore rejects `undefined` field values — drop any before writing so an
+  // entry missing e.g. an english gloss still persists its cloud mirror.
+  const clean = Object.fromEntries(Object.entries(entry).filter(([, v]) => v !== undefined));
+  try {
+    await setDoc(
+      doc(dbInstance, 'audioFlags', audioFlagId(kind, text)),
+      { ...clean, status: 'open', updatedAt: serverTimestamp() },
+      { merge: true },
+    );
+    return true;
+  } catch (e) {
+    console.warn('flagAudio failed', e);
+    return false;
+  }
+};
+
+export const unflagAudio = async (kind, text) => {
+  if (!dbInstance || !kind || !text) return false;
+  try {
+    await deleteDoc(doc(dbInstance, 'audioFlags', audioFlagId(kind, text)));
+    return true;
+  } catch (e) {
+    console.warn('unflagAudio failed', e);
+    return false;
+  }
+};
+
+export const listAudioFlags = async () => {
+  if (!dbInstance) return [];
+  try {
+    const snap = await getDocs(collection(dbInstance, 'audioFlags'));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  } catch (e) {
+    console.warn('listAudioFlags failed', e);
+    return [];
+  }
+};
+
 // Current user's Firebase ID token, or null when signed out / unconfigured.
 // Attached as `Authorization: Bearer` on calls to the paid API endpoints so the
 // server can verify the caller. Best effort — never throws.

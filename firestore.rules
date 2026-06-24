@@ -68,5 +68,13 @@ service cloud.firestore {
                          ['message', 'stack', 'context', 'uid', 'sessionId', 'appVersion', 'url', 'ts']);
       allow read, update, delete: if false;
     }
+    // Admin audio-flagging (src/minimal/audioFlags.js → firebase.js flagAudio):
+    // the owner marks word/sentence pronunciations to re-record later. Owner
+    // account only — everyone else is denied, and the client tool only renders
+    // the controls for that same email (isAudioAdmin).
+    match /audioFlags/{flagId} {
+      allow read, write: if request.auth != null
+                         && request.auth.token.email == 'alvaro.mieres@gmail.com';
+    }
   }
 }
