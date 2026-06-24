@@ -145,28 +145,28 @@ Every scheduled run writes `docs/orchestration/reports/YYYY-MM-DD-<job>.md`.
 
 ### Safety allow/deny list (binds every unattended run)
 
+> **Posture: PREPARE + REPORT ONLY** (operator choice, 2026-06-24). Scheduled agents
+> **never run `git commit` unattended.** They do the work, leave it staged/described,
+> and report; the operator reviews and commits. To switch to unattended auto-commit
+> later, move the "commit validated work" line from the deny list to the allow list —
+> that single edit is the whole switch.
+
 Scheduled agents **MAY**:
 
-- Run gates; auto-fix trivial breakage (lint, mechanical test drift).
-- Generate-and-validate build-time content.
-- Prepare logically-grouped commits on `dev` *only when every commit gate (Section 3)
-  passes*.
+- Run gates; auto-fix trivial breakage (lint, mechanical test drift) — left uncommitted.
+- Generate-and-validate build-time content — left uncommitted.
+- Stage + describe logically-grouped changes on `dev` and summarize them in the report.
 
 Scheduled agents **MUST NOT** without an explicit operator nod — instead file a
 `blocked` row + a task chip:
 
+- **Commit any code unattended** (prepare + report only; the operator commits).
 - Touch auth / paywall / billing.
 - Change schemas or Firestore rules.
 - Add an `api/*` function (the 12-function Vercel cap — see `[[teahouse-deploy-gap]]`
   and the `api-function-budget` skill).
 - Merge `dev → main`.
-- Commit anything that fails any gate.
 - Add HSK 4+ content (scope is HSK 1–3 — see `[[hanzi-game-scope]]`).
-
-> **Auto-commit toggle.** Section 5 currently lets scheduled agents *commit*
-> validated, gated work on `dev`. If the operator prefers they only *prepare* and
-> never commit unattended, flip the "prepare logically-grouped commits" allow-line to
-> a deny-line — that single edit is the whole switch.
 
 ---
 
