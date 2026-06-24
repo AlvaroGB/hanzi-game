@@ -33,3 +33,6 @@ dist-ssr
 
 # Git worktrees created by Claude Code agents (machine-local, never commit)
 .claude/worktrees/
+
+# Stray inner app dir from agent worktrees (never a real source tree)
+/hanzi-game/
