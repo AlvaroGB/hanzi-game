@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import {
   newSrsCard,
   newMultiSrsEntry,
@@ -624,6 +624,92 @@ describe('writing eligibility', () => {
   });
 });
 
+describe('writing rotation (least-recently-written first)', () => {
+  // count=0 keeps coreIds empty, so the writing batch is the only batch and the
+  // whole studied set is a writing candidate. We control each word's writing-track
+  // lastSeen to assert the pool cycles across distinct hanzi rather than freezing
+  // on the same chars every session.
+
+  // A studied single-char entry whose writing track was last practised
+  // `writtenDaysAgo` days ago (null = never written → first rep eligible).
+  function writingEntry(writtenDaysAgo) {
+    const entry = newMultiSrsEntry();
+    const now = Date.now();
+    entry.lastSeen = now - 86400000;
+    entry.recall.lastSeen = entry.lastSeen;
+    entry.recall.repetitions = 2; // satisfies eligibility for any word length used here
+    if (writtenDaysAgo != null) {
+      entry.writing.lastSeen = now - writtenDaysAgo * 86400000;
+      entry.writing.repetitions = 1;
+      entry.writing.nextReview = now - 86400000; // due
+    }
+    return entry;
+  }
+
+  it('serves a never-written hanzi (first writing rep) alongside written ones', () => {
+    const vocabList = SINGLE_CHAR_VOCAB.slice(0, 6);
+    const srsMap = {};
+    // First 5 written recently; the 6th never written.
+    vocabList.forEach((v, i) => { srsMap[v.id] = writingEntry(i < 5 ? 1 : null); });
+    const result = selectStudyCardsMulti(vocabList, srsMap, 0, null, {});
+    const writingBatch = (result.batches || []).find(b => b.skill === 'writing');
+    expect(writingBatch).toBeDefined();
+    const neverWritten = vocabList[5];
+    expect(writingBatch.cards.some(c => c.id === neverWritten.id)).toBe(true);
+  });
+
+  it('prefers least-recently-written hanzi over many sessions', () => {
+    // 10 single-char words: indices 5–9 are stale (written ~100 days ago),
+    // 0–4 are fresh (written yesterday). The candidate pool is ordered
+    // least-recently-written first; the batch builder applies a final card
+    // shuffle, so we measure the bias statistically across many sessions. The
+    // stale half should accumulate clearly more served cards than the fresh half.
+    const vocabList = SINGLE_CHAR_VOCAB.slice(0, 10);
+    const srsMap = {};
+    vocabList.forEach((v, i) => { srsMap[v.id] = writingEntry(i < 5 ? 1 : 100); });
+
+    const staleIds = new Set(vocabList.slice(5).map(v => v.id));
+    const freshIds = new Set(vocabList.slice(0, 5).map(v => v.id));
+    let staleHits = 0, freshHits = 0;
+    for (let i = 0; i < 60; i++) {
+      const result = selectStudyCardsMulti(vocabList, srsMap, 0, null, {});
+      const batch = (result.batches || []).find(b => b.skill === 'writing');
+      for (const c of batch.cards) {
+        if (staleIds.has(c.id)) staleHits++;
+        else if (freshIds.has(c.id)) freshHits++;
+      }
+    }
+    // Clear bias toward the stale half (was the opposite under the old
+    // complexity-ascending sort, which froze on the same simple chars).
+    expect(staleHits).toBeGreaterThan(freshHits);
+  });
+
+  it('rotates to fresh hanzi after the stale ones are practised', () => {
+    const vocabList = SINGLE_CHAR_VOCAB.slice(0, 10);
+    // Session 1: indices 5–9 are stale (written long ago), 0–4 fresh.
+    const srsMap = {};
+    vocabList.forEach((v, i) => { srsMap[v.id] = writingEntry(i < 5 ? 1 : 100); });
+    const s1 = selectStudyCardsMulti(vocabList, srsMap, 0, null, {});
+    const served1 = new Set((s1.batches || []).find(b => b.skill === 'writing').cards.map(c => c.id));
+    // The stale half should dominate session 1.
+    const stale1 = vocabList.slice(5).filter(v => served1.has(v.id)).length;
+    expect(stale1).toBeGreaterThan(0);
+
+    // Now "practise" everything that was just served → mark their writing tracks
+    // as just-written, flipping the previously-fresh chars into the stalest.
+    const now = Date.now();
+    for (const v of vocabList) {
+      if (served1.has(v.id)) { srsMap[v.id].writing.lastSeen = now; }
+    }
+    const s2 = selectStudyCardsMulti(vocabList, srsMap, 0, null, {});
+    const served2 = new Set((s2.batches || []).find(b => b.skill === 'writing').cards.map(c => c.id));
+    // Session 2 must reach at least one hanzi that session 1 did not — the pool
+    // cycled instead of re-serving the same chars.
+    const fresh = [...served2].some(id => !served1.has(id));
+    expect(fresh).toBe(true);
+  });
+});
+
 describe('selectStudyCardsMulti discovery levels', () => {
   it('keeps brand-new learners inside HSK 1 discovery when restricted to HSK 1', () => {
     const vocab = [
@@ -677,5 +763,45 @@ describe('SKILL_SRS_PARAMS', () => {
     for (const skill of Object.keys(SKILL_SRS_PARAMS)) {
       expect(SKILL_SRS_PARAMS[skill].easeFactor).toBeGreaterThan(0);
     }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// everCorrect — monotonic "ever learned" marker (backs the studied funnel)
+// ---------------------------------------------------------------------------
+
+describe('everCorrect marker', () => {
+  it('is false on a fresh entry', () => {
+    expect(newMultiSrsEntry().everCorrect).toBe(false);
+  });
+
+  it('becomes true after a correct grade (quality>=3)', () => {
+    const entry = newMultiSrsEntry();
+    const after = updateSrsSkill(entry, 'recall', 4);
+    expect(after.everCorrect).toBe(true);
+    expect(after.recall.repetitions).toBeGreaterThan(0);
+  });
+
+  it('STAYS true after a subsequent failing grade that resets repetitions to 0', () => {
+    let entry = newMultiSrsEntry();
+    entry = updateSrsSkill(entry, 'recall', 4); // learn it
+    expect(entry.everCorrect).toBe(true);
+    entry = updateSrsSkill(entry, 'recall', 1); // lapse — reps reset to 0
+    expect(entry.recall.repetitions).toBe(0);
+    expect(entry.everCorrect).toBe(true); // monotonic: never unset
+  });
+
+  it('does not flip true on a failing first grade (quality<3, no successful rep)', () => {
+    const entry = newMultiSrsEntry();
+    const after = updateSrsSkill(entry, 'recall', 1);
+    expect(after.recall.repetitions).toBe(0);
+    expect(after.everCorrect).toBe(false);
+  });
+
+  it('is carried forward across grades on OTHER skills (not dropped on rebuild)', () => {
+    let entry = newMultiSrsEntry();
+    entry = updateSrsSkill(entry, 'recall', 4);     // latches everCorrect
+    entry = updateSrsSkill(entry, 'reading', 1);    // a different skill, failing
+    expect(entry.everCorrect).toBe(true);           // still true after rebuild
   });
 });

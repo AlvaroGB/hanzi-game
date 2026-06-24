@@ -20,6 +20,7 @@ import {
   getUserSaveKey,
   readScopedStorageItem,
   writeScopedStorageItem,
+  mergeSrsMaps,
 } from './saveLoad.js';
 import { getLocalDateKey } from './hskGoalProgress.js';
 
@@ -310,5 +311,34 @@ describe('saveGame srsMap clobber guard', () => {
     saveGame({ old_word: flat(1) }, defaultStats(), null);
     saveGame({}, defaultStats(), null); // deliberate replace, not extend
     expect(loadGame({ key: getGuestSaveKey() }).srsMap.old_word).toBeUndefined();
+  });
+});
+
+describe('mergeSrsMaps keeps everCorrect sticky (monotonic studied funnel / Tea House gate)', () => {
+  // A multi-entry that was answered correctly (everCorrect) on the OLDER side, then
+  // lapsed on the NEWER side so its live reps are 0 again. A plain "newer wins"
+  // merge would drop everCorrect and let the studied count / gate go backward.
+  const multi = ({ everCorrect = false, lastSeen = 0, reps = 0 } = {}) => ({
+    recall: { repetitions: reps, interval: 0, easeFactor: 2.5, nextReview: 0, lastSeen },
+    reading: { repetitions: 0, interval: 0, easeFactor: 2.5, nextReview: 0, lastSeen: 0 },
+    listening: { repetitions: 0, interval: 0, easeFactor: 2.5, nextReview: 0, lastSeen: 0 },
+    production: { repetitions: 0, interval: 0, easeFactor: 2.5, nextReview: 0, lastSeen: 0 },
+    phonetics: { repetitions: 0, interval: 0, easeFactor: 2.5, nextReview: 0, lastSeen: 0 },
+    writing: { repetitions: 0, interval: 0, easeFactor: 2.5, nextReview: 0, lastSeen: 0 },
+    everCorrect, lastSeen, confusedWith: {},
+  });
+
+  it('keeps everCorrect when only the older side has it', () => {
+    const older = multi({ everCorrect: true, lastSeen: 5, reps: 3 });
+    const newer = multi({ everCorrect: false, lastSeen: 9, reps: 0 }); // lapsed
+    expect(mergeSrsMaps({ w: newer }, { w: older }).w.everCorrect).toBe(true);
+    // order-independent
+    expect(mergeSrsMaps({ w: older }, { w: newer }).w.everCorrect).toBe(true);
+  });
+
+  it('stays false when neither side was ever correct', () => {
+    const a = multi({ everCorrect: false, lastSeen: 5 });
+    const b = multi({ everCorrect: false, lastSeen: 9 });
+    expect(mergeSrsMaps({ w: a }, { w: b }).w.everCorrect).not.toBe(true);
   });
 });

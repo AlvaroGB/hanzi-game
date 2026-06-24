@@ -120,6 +120,10 @@ export const newMultiSrsEntry = () => ({
   speed:       { recall: null, reading: null, listening: null, production: null, phonetics: null, writing: null },
   confusedWith: {},
   lastSeen: 0,
+  // Monotonic "ever learned" marker: set true the first time ANY skill reaches
+  // repetitions>0 and NEVER unset (a later lapse to reps 0 does not clear it).
+  // Backs the user-facing "studied" funnel count so it can never decrease.
+  everCorrect: false,
   recoveryShown: null, // timestamp of last recovery card shown; cleared when word recovers
   lastDrillType: null, // last drill mode used for this word (avoids back-to-back repetition)
 });
@@ -159,6 +163,7 @@ export const updateSrsSkill = (entry, skill, quality, options = {}) => {
     writing: { ...(entry.writing || newSrsCard('writing')) },
     context: { ...entry.context }, speed: { ...entry.speed },
     confusedWith: { ...(entry.confusedWith || {}) },
+    everCorrect: entry.everCorrect === true, // carry forward — must NOT be dropped on rebuild
   } : newMultiSrsEntry();
 
   // 1. Apply speed adjustment to quality
@@ -167,6 +172,12 @@ export const updateSrsSkill = (entry, skill, quality, options = {}) => {
   // 2. Update the specific skill card via tuned SM-2
   const params = SKILL_SRS_PARAMS[normalizedSkill] || {};
   e[normalizedSkill] = sm2UpdateTuned(e[normalizedSkill], adjustedQuality, params);
+
+  // 2b. Monotonic everCorrect marker: latch true the first time ANY skill has a
+  // successful rep, and never clear it (the `entry?.everCorrect===true ||` clause
+  // preserves it even after a lapse resets that skill's repetitions to 0).
+  e.everCorrect = entry?.everCorrect === true ||
+    ALL_SKILLS.some(s => (e[s]?.repetitions || 0) > 0);
 
   // 3. Update top-level lastSeen (max across core vocab skills + writing — phonetics intentionally
   //    excluded so phonetics-only encounters don't count a word as "studied" for the main vocab flow.
@@ -278,7 +289,13 @@ export const computeSkillProfile = (srsMap) => {
     if (!entry || !isMultiEntry(entry) || !(entry.lastSeen > 0)) continue;
     for (const skill of PROFILE_SKILLS) {
       const card = entry[skill];
-      if (!card || !(card.lastSeen > 0)) continue;
+      // Count a track only once it's actually been TESTED, not merely seen.
+      // markSeen() stamps lastSeen on the recall track of every introduced word
+      // (the teach card) while leaving interval:0 — counting those would flood
+      // recall's average with 0% data points no other skill collects, sinking
+      // the score. A graded card always has nextReview > 0; a merely-seen one
+      // never does, so this is the clean "has been reviewed" discriminator.
+      if (!card || !(card.nextReview > 0)) continue;
       sums[skill] += Math.min(card.interval / PROFILE_MAX_INTERVAL, 1);
       counts[skill]++;
     }
@@ -623,18 +640,34 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
         if (len === 1) return true;
         return (entry.recall?.repetitions || 0) >= len;
       };
-      // Unique hanzi pool — aim for cap/3 characters so varied sub-types fill the session
-      const uniqueCap = Math.max(8, Math.ceil(cap / 3));
+      // Unique hanzi pool. The OLD floor (max(8, cap/3)) drew only a tiny fixed
+      // set; combined with complexity-ascending ordering it re-served the same
+      // simplest chars every session. We now draw a generous window — up to `cap`
+      // distinct chars — selected least-recently-written-first (see sort below).
+      // Because selection is keyed on writing-track lastSeen, the window slides:
+      // once you practise these chars they sink to the bottom and the next-stalest
+      // rotate in. Bounded by `cap` (not the whole vocab) so ordering stays the
+      // real lever and we don't generate cards for hundreds of words per session.
+      const uniqueCap = Math.max(cap, Math.ceil(cap / 3));
       const rawPool = studied
         .filter(v => !coreIds.has(v.id) && isEligible(v, srsMap[v.id]))
         .map(v => {
           const wCard = getSkillCard(srsMap[v.id], 'writing');
+          // Least-recently-written first: a never-written char (lastSeen 0) sorts
+          // earliest so brand-new hanzi earn their first writing rep, then the
+          // longest-ago-practiced cycle back in. This replaces the old
+          // complexity-ascending primary sort that froze the pool on the same chars.
+          const lastWritten = wCard.lastSeen || 0;
           const overdueDays = wCard.lastSeen === 0 ? 9999 : (now - (wCard.nextReview || 0)) / 86400000;
           const isRadical = radicalKeys.has(v.hanzi);
           const weakSkillBonus = getWeakestSkill(v.id, srsMap) === 'writing' ? 1 : 0;
-          return { v, complexity: complexityScore(v) - (isRadical ? 5 : 0), overdueDays, weakSkillBonus };
+          return { v, complexity: complexityScore(v) - (isRadical ? 5 : 0), lastWritten, overdueDays, weakSkillBonus };
         })
-        .sort((a, b) => (b.weakSkillBonus - a.weakSkillBonus) || (a.complexity !== b.complexity ? a.complexity - b.complexity : b.overdueDays - a.overdueDays));
+        .sort((a, b) =>
+          (b.weakSkillBonus - a.weakSkillBonus) ||           // writing is the weakest skill → prioritise
+          (a.lastWritten - b.lastWritten) ||                 // least-recently-written first (0 = never → earliest)
+          (a.complexity - b.complexity) ||                   // mild tiebreak: simpler chars first
+          (b.overdueDays - a.overdueDays));                  // then most overdue
 
       // Deduplicate by hanzi
       const hanziSeen = new Map();
@@ -645,14 +678,22 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
       if (hanziSeen.size === 0) return null;
 
       const allRadNames = drillData?.radicalDefs ? Object.keys(drillData.radicalDefs) : [];
-      const cards = [];
+      // One bucket of candidate cards per hanzi, kept in `hanziSeen`'s rotation
+      // order (least-recently-written / never-written first). We round-robin
+      // across these buckets when capping so higher-priority hanzi are always
+      // represented before lower-priority ones get a 2nd/3rd card — a global
+      // shuffle-then-slice could otherwise drop the stalest char entirely.
+      const perHanzi = [];
 
       for (const item of hanziSeen.values()) {
         const allIds = studied.filter(v => v.hanzi === item.v.hanzi).map(v => v.id);
         const base = { ...item.v, _drillType: 'writing', _allIds: allIds };
-
-        // ── 1. Animate — always included ──────────────────────────────────────
-        cards.push({ ...base, _writingSubtype: 'animate' });
+        // First entry is ALWAYS the animate card (the always-present subtype),
+        // so a single-card-per-hanzi cap still yields a valid writing card. The
+        // extra subtypes below are shuffled for variety but never displace it.
+        const animateCard = { ...base, _writingSubtype: 'animate' };
+        const extraCards = [];
+        const cards = extraCards; // subtypes 2–4 push here; animate stays first
 
         // ── 2. charPick — meaning/pinyin → tap correct hanzi ─────────────────
         {
@@ -742,10 +783,30 @@ const buildBonusBatch = (type, studied, srsMap, coreIds, now, drillData, allVoca
             cards.push({ ...base, _writingSubtype: 'componentBuild', _components: components, _componentOptions: componentOptions });
           }
         }
+
+        // animate first, then the extra subtypes shuffled for variety.
+        perHanzi.push([animateCard, ...extraCards.sort(() => Math.random() - 0.5)]);
       }
 
-      // Shuffle and cap
-      const finalCards = cards.sort(() => Math.random() - 0.5).slice(0, cap);
+      // Round-robin across hanzi in rotation order: one card per hanzi per pass,
+      // looping until `cap` is reached or every bucket is exhausted. This keeps
+      // the rotation priority — as long as cap ≥ distinct eligible hanzi, every
+      // hanzi (including the never-written one) contributes at least its animate
+      // card — while still mixing subtypes so a session isn't monotonous.
+      const finalCards = [];
+      let pass = 0;
+      let added = true;
+      while (finalCards.length < cap && added) {
+        added = false;
+        for (const bucket of perHanzi) {
+          if (finalCards.length >= cap) break;
+          if (pass < bucket.length) {
+            finalCards.push(bucket[pass]);
+            added = true;
+          }
+        }
+        pass += 1;
+      }
       return { skill: 'writing', mode: 'writing', cards: finalCards };
     }
 

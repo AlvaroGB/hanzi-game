@@ -7,7 +7,7 @@ import { upsertHskGoalHistory } from './hskGoalProgress.js';
 import { isMultiEntry } from './srs.js';
 
 export const SAVE_KEY = 'hanziSamurai_save';
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 export const GUEST_SAVE_KEY = `${SAVE_KEY}_guest`;
 export const USER_SAVE_KEY_PREFIX = `${SAVE_KEY}_user_`;
 export const LOCAL_SAVE_UPDATED_EVENT = 'hanzi-local-save-updated';
@@ -418,6 +418,26 @@ export const normalizeLoadedSaveData = (rawData, { key = getActiveSaveKey(), per
       data.version = 10;
       shouldPersistNormalized = true;
     }
+    // Migrate v10 → v11: backfill the monotonic `everCorrect` marker.
+    // The user-facing "studied" funnel now keys on a persistent everCorrect flag
+    // (set the first time any skill reaches reps>0, never unset) so the count never
+    // drops when a review lapses repetitions back to 0. Seed it from current live
+    // reps: any entry with a successful rep on any track today has clearly been
+    // learned. Known limitation: a word that ALREADY lapsed before this migration
+    // (no live reps, no stored history) backfills as NOT-everCorrect and will
+    // reclassify the next time it's graded correctly — acceptable because it never
+    // causes a count to DROP (the flag only ever turns on), it just defers a few
+    // already-lapsed words into "studied" until their next correct grade.
+    if (data.version < 11) {
+      for (const entry of Object.values(data.srsMap)) {
+        if (!entry || typeof entry !== 'object') continue;
+        const hasLiveRep = ['recall', 'reading', 'listening', 'production', 'phonetics', 'writing']
+          .some(s => (entry[s]?.repetitions || 0) > 0);
+        if (hasLiveRep) entry.everCorrect = true;
+      }
+      data.version = 11;
+      shouldPersistNormalized = true;
+    }
     // Reconcile orphaned srsMap ids on EVERY load — not just cloud merges. Vocab
     // ids drift as words get meaning-split or re-glossed (报道 → 报道_report_v/_n),
     // which strands progress under a now-dead key. The Library looks words up by
@@ -573,6 +593,11 @@ const mergeSrsEntry = (a, b) => {
   // the merge must keep it so the teach card never re-fires. A plain "primary wins"
   // would let a stale snapshot un-teach a known word.
   if (a.introduced === true || b.introduced === true) merged.introduced = true;
+  // `everCorrect` (ever answered correctly) is sticky for the same reason: it backs
+  // the monotonic "studied" funnel and the Tea House gate, which must never go
+  // backward. A plain "primary wins" would let a stale snapshot un-set it after a
+  // lapse zeroed the live reps on the newer side, dropping a count the user already saw.
+  if (a.everCorrect === true || b.everCorrect === true) merged.everCorrect = true;
   // confusedWith: union, keeping the higher miss-count per confusable id.
   const cw = {};
   for (const src of [a.confusedWith || {}, b.confusedWith || {}]) {
