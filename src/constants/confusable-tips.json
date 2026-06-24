@@ -1,0 +1,942 @@
+{
+  "受|爱": {
+    "tip": "爱 has a 'friend' (友) inside — love needs a friend; 受 has a hand (又) grabbing something.",
+    "contrast": "爱 has the component 友 (friend) under the roof; 受 has 又 (hand) under the roof.",
+    "etymology": "爱 originally showed a heart (心) inside, now simplified to 友; 受 shows a hand (又) giving/receiving."
+  },
+  "爰|爱": {
+    "tip": "爱 has a 冖 (roof) and a 友 (friend) inside — love keeps friends under one roof; 爰 lacks the roof and friend, just has 爫 and 友's lower part.",
+    "contrast": "爱 has 冖 and 友; 爰 has 爫 and 友's lower part 夂 without the 冖 and 又.",
+    "etymology": "爱 originally showed a person (夂) giving heart (心) to a friend (友), simplified to 爱; 爰 is a separate character meaning 'pull' or 'thereupon'."
+  },
+  "受|爰": {
+    "tip": "受 has a hand (又) under a roof (⺈) receiving something; 爰 lacks the hand and has a longer middle stroke.",
+    "contrast": "受 has 又 (hand) under ⺈; 爰 has 爫 (claw) above 友 (friend) without the hand.",
+    "etymology": "受 originally showed a hand (又) giving/receiving a shell under a roof; 爰 is a hand pulling a rope."
+  },
+  "发|犮": {
+    "tip": "犮 has an extra dot (丶) above 友, while 发 has no dot and a slanted stroke through the top.",
+    "contrast": "犮 has a dot (丶) above the left side of 友; 发 has a slanted stroke (ノ) through the top horizontal line.",
+    "etymology": "犮 is a rare character meaning 'to pull up'; 发 is a simplified form of 發 (fā, 'to send')."
+  },
+  "友|发": {
+    "tip": "发 has a small '丶' dot on top; 友 has a horizontal line '一' on top.",
+    "contrast": "发 has a dot (丶) above the left part; 友 has a horizontal stroke (一) above the left part.",
+    "etymology": "发 originally depicted a hand sending an arrow (dot as arrowhead); 友 shows two hands clasped in friendship (horizontal line as clasp)."
+  },
+  "又|友": {
+    "tip": "友 has an extra stroke (a short left-falling stroke) on top of 又, like a friend's hand reaching out.",
+    "contrast": "友 has a left-falling stroke (丿) above 又; 又 is just the cross shape.",
+    "etymology": "友 originally showed two hands helping each other (friend); 又 is a hand (right hand) used for 'again'."
+  },
+  "白|臼": {
+    "tip": "White 白 has a flat top (a horizontal stroke), while 臼 has a V-shaped top (two diagonal strokes meeting).",
+    "contrast": "白 has a horizontal stroke on top; 臼 has two diagonal strokes forming a V.",
+    "etymology": "白 is a pictograph of a white grain; 臼 is a pictograph of a mortar."
+  },
+  "日|白": {
+    "tip": "白 has a tiny stroke on top (like a white cap), 日 is just a box.",
+    "contrast": "白 has a short top stroke (丿) that 日 lacks.",
+    "etymology": "白 originated from a flame or sun with a dot, later simplified; 日 is a pictograph of the sun."
+  },
+  "白|百": {
+    "tip": "百 has a horizontal stroke on top (一) like the 'one' in 'hundred'; 白 has no top stroke.",
+    "contrast": "百 has an extra top horizontal stroke 一; 白 lacks it.",
+    "etymology": "百 is 一 (one) + 白 (white), meaning 'one hundred'."
+  },
+  "日|臼": {
+    "tip": "日 has a horizontal line in the middle (like a belt); 臼 looks like a mortar with no middle line.",
+    "contrast": "日 has a middle horizontal stroke; 臼 has two short horizontal strokes inside that don't connect to the sides.",
+    "etymology": "日 is a pictograph of the sun; 臼 is a pictograph of a mortar for pounding grain."
+  },
+  "日|曰": {
+    "tip": "日 is wider and its middle stroke touches both sides; 曰 is narrower and its middle stroke does not touch the right side.",
+    "contrast": "日 has a wider shape with middle stroke touching both left and right sides; 曰 is narrower with middle stroke touching only the left side.",
+    "etymology": "日 is a pictograph of the sun; 曰 originally depicted a mouth speaking, with the middle stroke representing the tongue."
+  },
+  "日|目": {
+    "tip": "日 is wider and has no inner stroke; 目 is taller and has two inner strokes like eyes.",
+    "contrast": "日 has a wide box with one horizontal stroke inside; 目 has a taller box with two horizontal strokes inside.",
+    "etymology": "日 is a pictograph of the sun; 目 is a pictograph of an eye."
+  },
+  "口|日": {
+    "tip": "日 is wider and has a horizontal stroke inside; 口 is narrower with an empty center.",
+    "contrast": "日 has a middle horizontal stroke; 口 is just a square frame.",
+    "etymology": "日 originally depicted the sun; 口 depicted a mouth."
+  },
+  "见|贝": {
+    "tip": "贝 looks like a seashell with two legs (the bottom strokes are open), while 见 has a 'seeing' eye (the top is a 目 component).",
+    "contrast": "贝 has no top horizontal stroke; 见 has a 目 (eye) component on top.",
+    "etymology": "贝 originally depicted a cowrie shell (used as money); 见 shows an eye (目) on legs (儿), meaning 'to see'."
+  },
+  "字|孛": {
+    "tip": "字 has a roof (宀) on top; 孛 has a cross (十) on top.",
+    "contrast": "Top part: 字 has 宀 (roof), 孛 has 十 (cross).",
+    "etymology": "字 originally meant 'to give birth' or 'to breed', with a child under a roof."
+  },
+  "部|陪": {
+    "tip": "陪 has a 'wall' radical (阝) on the left, meaning 'accompany'; 部 has it on the right, meaning 'part'.",
+    "contrast": "陪 has 阝 (mound) on the left; 部 has 阝 on the right.",
+    "etymology": "阝 on left is 阜 (mound, hill); on right is 邑 (city, town)."
+  },
+  "团|闭": {
+    "tip": "闭 has a 门 (door) frame with 才 (talent) inside; 团 has a 囗 (enclosure) with 才 (talent) inside.",
+    "contrast": "闭 uses 门 (door radical), 团 uses 囗 (enclosure radical).",
+    "etymology": "闭 means 'close' (door + talent inside), 团 means 'group' (enclosure + talent inside)."
+  },
+  "此|比": {
+    "tip": "比 has two '匕' (spoon) side by side; 此 has a '止' (stop) on the left.",
+    "contrast": "比: left part is 匕 (spoon); 此: left part is 止 (stop).",
+    "etymology": "比 depicts two people side by side for comparison; 此 combines 止 (foot) and 匕 (person) meaning 'here'."
+  },
+  "七|匕": {
+    "tip": "七 has a horizontal stroke through the vertical one; 匕 has a short stroke that doesn't cross the vertical.",
+    "contrast": "匕 has a short stroke that stops before the vertical; 七 has a horizontal stroke that crosses the vertical.",
+    "etymology": "匕 is an ancient spoon; 七 is a cross shape representing 'cut' (original meaning)."
+  },
+  "使|便": {
+    "tip": "便 has a '更' (gèng) inside, meaning 'more'; 使 has a '吏' (lì, official) inside, hinting at 'to make' someone do something.",
+    "contrast": "The right side differs: 便 uses 更 (gèng), 使 uses 吏 (lì).",
+    "etymology": "便 originally meant 'convenient' from 人 (person) + 更 (change); 使 combines 人 + 吏 (official) to mean 'to cause'."
+  },
+  "下|卞": {
+    "tip": "卞 has a dot above the horizontal line; 下 has a vertical stroke dropping below.",
+    "contrast": "卞 has a top dot (丶) above the horizontal; 下 has a vertical stroke (丨) descending from the horizontal.",
+    "etymology": "卞 originally meant 'to be agitated' and shows a mark above a line; 下 depicts a line above a point, indicating 'below'."
+  },
+  "水|氷": {
+    "tip": "氷 has an extra dot on the left (like a tiny ice cube), while 水 is just the basic water character.",
+    "contrast": "氷 has a small 丶 (dot) left of the vertical stroke; 水 does not.",
+    "etymology": "氷 is an old variant of 冰 (bīng, 'ice'), with the dot representing ice crystals."
+  },
+  "水|永": {
+    "tip": "水 has a short vertical stroke in the middle that stops before the bottom; 永 has a longer stroke that extends through the bottom hook.",
+    "contrast": "水: middle vertical stroke stops before the bottom; 永: middle vertical stroke extends to the bottom and hooks left.",
+    "etymology": "水 is a pictograph of flowing water; 永 originally depicted a person swimming, later meaning 'eternal'."
+  },
+  "曾|會": {
+    "tip": "曾 has a flat top like a lid (一), while 會 has a pointed top like a roof (亻+一).",
+    "contrast": "曾 has 一 on top; 會 has 亻+一 on top.",
+    "etymology": "曾 originally depicted a steamer with a lid; 會 shows a lid over a pot with steam rising."
+  },
+  "查|香": {
+    "tip": "查 has a 木 (tree) on top and a 旦 (dawn) below, like looking up a tree at dawn; 香 has 禾 (grain) on top and 日 (sun) below, like fragrant grain under the sun.",
+    "contrast": "查 has 木 + 旦; 香 has 禾 + 日.",
+    "etymology": "查: 木 (tree) + 旦 (dawn) — to inspect; 香: 禾 (grain) + 日 (sun) — aroma of grain."
+  },
+  "杏|查": {
+    "tip": "查 has a 'tree' (木) on top and 'dawn' (旦) below; 杏 has 木 above a 'mouth' (口).",
+    "contrast": "Bottom component: 查 has 旦 (日 over 一); 杏 has 口 (mouth).",
+    "etymology": "查 means 'to examine' — 木 (wood) + 旦 (dawn); 杏 is the apricot tree (木 + 口)."
+  },
+  "杳|查": {
+    "tip": "查 has 旦 (dawn) under the tree, meaning to check; 杳 has 日 (sun) under the tree, meaning distant or dark.",
+    "contrast": "Bottom component under 木: 查 has 旦 (dawn); 杳 has 日 (sun).",
+    "etymology": "查: 木 (tree) + 旦 (dawn) → examine by daylight. 杳: 木 (tree) over 日 (sun) → sun hidden behind the tree, hence dim/distant."
+  },
+  "杏|香": {
+    "tip": "香 has 禾 (grain) on top — grain smells fragrant; 杏 has 木 (tree) on top — apricot grows on a tree.",
+    "contrast": "香: top is 禾 (grain); 杏: top is 木 (tree).",
+    "etymology": "香 originally depicted a grain offering with fragrance; 杏 is a tree fruit."
+  },
+  "杳|香": {
+    "tip": "In 香, the grain 禾 sits above the sun 日 (grain warmed by the sun smells fragrant); in 杳, the tree 木 sits above the sun 日, meaning 'distant' or 'hidden'.",
+    "contrast": "Top component over 日: 香 has 禾 (grain); 杳 has 木 (tree).",
+    "etymology": "香: grain + sun = fragrant; 杳: tree over sun = hidden/distant."
+  },
+  "茶|萘": {
+    "tip": "Tea (茶) has a 'grass' top (艹) and a 'wood' bottom (木) — tea comes from a plant. 萘 has a 'grass' top (艹) over 奈 (大 + 示).",
+    "contrast": "茶 has 木 (wood) at the bottom; 萘 has 奈 (大 over 示) at the bottom.",
+    "etymology": "茶 → tea plant; 萘 is 艹 + 奈 (phonetic), a chemical term (naphthalene)."
+  },
+  "茶|荼": {
+    "tip": "Tea 茶 has a smaller top (艹 + 人) while 荼 has a bigger top (艹 + 余).",
+    "contrast": "茶 has 人 (person) under 艹; 荼 has 余 (surplus) under 艹.",
+    "etymology": "茶 originally meant a bitter plant; 荼 meant a bitter herb, later used for tea before 茶 was coined."
+  },
+  "差|着": {
+    "tip": "Both have a 羊-like top; the bottom differs — 差 ends in 工 (work), 着 ends in 目 (eye).",
+    "contrast": "Bottom component: 差 has 工 (work); 着 has 目 (eye).",
+    "etymology": "差 originally meant 'uneven'; 着 (from 著) relates to attaching/wearing."
+  },
+  "厂|广": {
+    "tip": "厂 has no dot on top (like a flat roof); 广 has a dot (like a roof with a chimney).",
+    "contrast": "厂 lacks the top dot; 广 has a dot above the left stroke.",
+    "etymology": "厂 is a cliff; 广 is a house on a cliff — the dot marks the roof."
+  },
+  "东|车": {
+    "tip": "车 has a vertical stroke through the middle like an axle; 东 has a small horizontal stroke inside like a tree with branches.",
+    "contrast": "车 has a vertical stroke through the center; 东 has a horizontal stroke inside and no vertical through.",
+    "etymology": "车 originally depicted a chariot; 东 originally depicted a bag tied at both ends, later meaning 'east'."
+  },
+  "东|乐": {
+    "tip": "东 has a small hook on the bottom stroke (like a tree root pointing east); 乐 has a full cross in the middle (like a musical staff).",
+    "contrast": "东 ends with a hooked horizontal stroke; 乐 has a horizontal stroke crossing the vertical in the middle.",
+    "etymology": "东 originally depicted a bag tied at both ends, representing 'east'; 乐 depicts a drum on a stand, representing 'music'."
+  },
+  "束|東": {
+    "tip": "Inside 東 is a 日 (sun), while 束 has a 口 (mouth) — the sun rises in the east.",
+    "contrast": "東 has 日 inside; 束 has 口 inside.",
+    "etymology": "東 originally showed a bag tied at both ends, later confused with 束."
+  },
+  "戊|成": {
+    "tip": "成 has a vertical stroke through the center (like a 'finished' line), while 戊 has a slanted stroke that stops short.",
+    "contrast": "成 has a vertical stroke (丨) piercing the middle; 戊 has a slanted stroke (丿) that does not cross.",
+    "etymology": ""
+  },
+  "戌|成": {
+    "tip": "成 has a '丁' inside (like a finished nail); 戌 has a '一' and a '戊' (like a weapon shape).",
+    "contrast": "成 contains '丁' (nail) in the lower right; 戌 contains '戊' (a type of axe) with a horizontal stroke on top.",
+    "etymology": "成 originally depicted a weapon striking a nail, meaning 'to complete'; 戌 is a pictograph of a broad-bladed weapon."
+  },
+  "戍|成": {
+    "tip": "成 has a '横折钩' (horizontal hook) inside, like a hook finishing the word; 戍 has a '点' (dot) inside, like a soldier dotting his post.",
+    "contrast": "成 has a '横折钩' (horizontal hook) inside; 戍 has a '点' (dot) inside.",
+    "etymology": "成 depicts a weapon (戈) finishing a task; 戍 shows a man (人) with a weapon (戈) guarding."
+  },
+  "戎|成": {
+    "tip": "戎 has 十 (armor/shield) tucked under the 戈; 成 has no such cross — it has the 丁-like stroke inside instead.",
+    "contrast": "戎 = 戈 (halberd) + 十 (armor) on the left; 成 = 戊 with a 丁-shaped stroke inside.",
+    "etymology": "戎 ('weapon, military') is 戈 (halberd) + 十 (armor/shield); 成 ('to finish') derives from 戊 (a weapon) with an added element."
+  },
+  "成|戒": {
+    "tip": "成 has a horizontal stroke through the middle (like a 'belt'), while 戒 does not.",
+    "contrast": "成 has 一 (horizontal stroke) in the middle; 戒 lacks that stroke.",
+    "etymology": "成 originally showed a weapon (戈) striking an object; 戒 shows two hands (廾) holding a weapon (戈) as a warning."
+  },
+  "戉|成": {
+    "tip": "成 has a 丁 inside its right part (like a nail); 戉 has a 戈 (halberd) shape with a slash through it.",
+    "contrast": "成 has 丁 (a nail shape) inside the right side; 戉 has 戈 (halberd) with a horizontal stroke through it.",
+    "etymology": "成 originally depicted a weapon (戊) with a slash, meaning 'to finish'; 戉 is an ancient axe, later written with 戈."
+  },
+  "戉|或": {
+    "tip": "戉 has a left-leaning stroke like an axe blade; 或 adds 口 (mouth) and 戈 (spear) for 'or' (a choice between weapons).",
+    "contrast": "戉 is just the axe component 戉; 或 adds 口 (mouth) inside and 戈 (spear) on the right.",
+    "etymology": "戉 is a pictograph of a battle-axe; 或 originally meant 'to guard' (戈 + 口), later borrowed for 'or'."
+  },
+  "咸|戉": {
+    "tip": "咸 has a 口 (mouth) inside because you taste salt with your mouth; 戉 has no mouth.",
+    "contrast": "戉 has no 口; 咸 has 口 inside.",
+    "etymology": "戉 is an ancient axe; 咸 originally meant 'all' and later 'salty' (salt tastes strong)."
+  },
+  "斤|斥": {
+    "tip": "斤 has a horizontal line on top (like a scale's beam); 斥 has a dot (like a pointing finger) instead.",
+    "contrast": "斤 has a horizontal stroke on top; 斥 has a dot on top (the 丶).",
+    "etymology": "斤 originally depicted an axe; 斥 shows a person (厂) with a dot (丶) indicating rejection."
+  },
+  "等|筹": {
+    "tip": "筹 has a bamboo radical (竹) on top — think of bamboo counting rods; 等 has a bamboo radical too, but the bottom part 寺 (temple) is wider and squarer.",
+    "contrast": "Top part: both have 竹, but 筹 has 寿 (longevity) below, while 等 has 寺 (temple) below.",
+    "etymology": "筹 originally meant a bamboo tally for counting; 等 originally meant to arrange bamboo slips, later 'wait'."
+  },
+  "航|船": {
+    "tip": "船 has a 'boat' radical 舟 on the left; 航 has a 'boat' radical 舟 on the left too, but the right side is different: 船 has 㕣 (like a boat's cabin), 航 has 亢 (like a mast).",
+    "contrast": "Left side same (舟); right side: 船 = 㕣, 航 = 亢.",
+    "etymology": "船: 舟 + 㕣 (phonetic); 航: 舟 + 亢 (phonetic, originally meaning 'to cross water')."
+  },
+  "朿|束": {
+    "tip": "朿 has a horizontal line through the vertical stroke (like a 't'), while 束's vertical stroke goes straight through the box.",
+    "contrast": "朿 has a horizontal line crossing the vertical stroke; 束 has a vertical stroke through the box without a crossing line.",
+    "etymology": "朿 originally depicted a thorn (like a thorny tree), while 束 shows a bundle tied with a rope."
+  },
+  "束|柬": {
+    "tip": "柬 has a dot inside the box (like a 'pointed' note), 束 is just a box with a line through it.",
+    "contrast": "柬 has a dot (丶) inside the 口, while 束 has a vertical stroke (丨) through the 口.",
+    "etymology": "柬 originally depicted a bundle tied with a cord; the dot may represent a knot. 束 is a tree (木) tied with a band (口)."
+  },
+  "付|代": {
+    "tip": "代 has a short diagonal stroke (弋) like a 'stand-in' hook; 付 has a vertical hook (亻) like a person paying.",
+    "contrast": "Left part: 代 has 亻+弋 (person + hook), 付 has 亻+寸 (person + inch).",
+    "etymology": "代 combines 亻 (person) and 弋 (a hook, originally a weapon) to mean 'replace'; 付 combines 亻 and 寸 (hand) meaning 'hand over, pay'."
+  },
+  "万|刀": {
+    "tip": "刀 has a hook stroke at the bottom right like a blade; 万 has a straight horizontal stroke like a number one with a slash.",
+    "contrast": "刀 has a hook on the right side; 万 has a horizontal stroke with a leftward slant.",
+    "etymology": "刀 is a pictograph of a knife; 万 is a simplified form of 萬, originally a scorpion."
+  },
+  "刀|力": {
+    "tip": "刀 has a hook at the bottom like a blade's curve; 力 has a straight slant like a tensed arm.",
+    "contrast": "刀 has a hook (亅) at the bottom; 力 has a straight stroke slanting left.",
+    "etymology": "刀 is a pictograph of a knife; 力 depicts a plow or arm showing strength."
+  },
+  "万|方": {
+    "tip": "万 has no dot on top; it's like a 'ten thousand' without a hat. 方 has a dot on top, like a square with a dot.",
+    "contrast": "万 lacks the top dot that 方 has; 方 has a dot above the horizontal stroke.",
+    "etymology": "万 is a simplified form of 萬, originally a scorpion; 方 means 'square' and its dot may represent a corner."
+  },
+  "低|底": {
+    "tip": "底 has a roof 广 on top; 低 has a person 亻 on the left.",
+    "contrast": "底: 广 vs. 低: 亻",
+    "etymology": "底's 广 relates to building/base; 低's 亻 relates to person (low posture)."
+  },
+  "堤|提": {
+    "tip": "堤 has earth radical 土 (dike is made of earth); 提 has hand radical 扌 (to lift by hand).",
+    "contrast": "堤 has 土 on left; 提 has 扌 on left.",
+    "etymology": "堤 (dike) built of earth; 提 (lift) done by hand."
+  },
+  "吊|市": {
+    "tip": "吊 has a long vertical stroke from top to bottom; 市 has a dot on top of a shorter vertical.",
+    "contrast": "吊 has a vertical stroke through the whole character; 市 has a dot (丶) above a shorter vertical (巾).",
+    "etymology": "吊 originally depicted a hanging person; 市 is a phonetic compound from 之 + 巾."
+  },
+  "巾|市": {
+    "tip": "巾 has a vertical stroke through the middle like a hanging cloth; 市 has a dot on top like a city market sign.",
+    "contrast": "巾 has a vertical stroke through the middle; 市 has a dot on top.",
+    "etymology": "巾 is a pictograph of a cloth; 市 combines 亠 (cover) and 巾 (cloth) for 'market'."
+  },
+  "巿|市": {
+    "tip": "市 has a dot on top (like a city dot), 巿 is just a vertical line through a horizontal stroke.",
+    "contrast": "市 has a dot (丶) above the vertical; 巿 has a vertical stroke (丨) going through the horizontal.",
+    "etymology": "市 originally depicted a market with a flag (dot); 巿 is a phonetic component in words like 肺 (lung)."
+  },
+  "席|度": {
+    "tip": "度 has a '又' (hand) at the bottom; 席 has a '巾' (cloth) at the bottom.",
+    "contrast": "度 ends with 又 (hand), 席 ends with 巾 (cloth).",
+    "etymology": "度 originally meant 'to measure with hand'; 席 is a mat made of cloth."
+  },
+  "叚|段": {
+    "tip": "段 has 殳 (a hand holding a tool) on the right; 叚 has a plain 又 (hand) on the right.",
+    "contrast": "Right side: 段 has 殳 (which contains 几 + 又); 叚 has just 又 (hand).",
+    "etymology": "段 originally depicted striking stone with a tool (殳); 叚 is the phonetic base of 假 (false) and 暇 (leisure)."
+  },
+  "丰|手": {
+    "tip": "手 has a hook at the bottom stroke; 丰 has a straight vertical line through three horizontals.",
+    "contrast": "手 has a curved hook on the last stroke; 丰 has a straight vertical stroke.",
+    "etymology": "手 is a pictograph of a hand; 丰 originally depicted a plant growing."
+  },
+  "交|父": {
+    "tip": "父 has no dot on top; 交 has a dot on top (like a little hat).",
+    "contrast": "父 lacks the top dot (丶) that 交 has.",
+    "etymology": "父 is 'father' (a hand holding a stick); 交 is 'cross' (a person with crossed legs)."
+  },
+  "再|甫": {
+    "tip": "甫 has a small dot (丶) at the top above a 用-like body; 再 is a boxy frame of stacked horizontal strokes with no top dot.",
+    "contrast": "甫 has a 丶 (dot) at the top and a 用-shaped lower body; 再 has stacked horizontals with no dot.",
+    "etymology": "甫 originally depicted a field/seedling and means 'just now, only'; 再 means 'again'."
+  },
+  "冉|再": {
+    "tip": "再 has a horizontal stroke across the top, like a 'one' (一) for 'again'; 冉 has a vertical stroke through the middle, like a flagpole.",
+    "contrast": "再 has a horizontal top stroke (一) and a vertical stroke that stops before the bottom; 冉 has a vertical stroke that goes all the way through.",
+    "etymology": ""
+  },
+  "天|夫": {
+    "tip": "夫 has both arms stretched out (the top horizontal stroke goes through the vertical), while 天 has arms at shoulder height (top stroke is a short horizontal).",
+    "contrast": "夫: top horizontal crosses the vertical stroke; 天: top horizontal is a short stroke above the long horizontal.",
+    "etymology": "夫 depicts a man with a hairpin (crossing stroke), while 天 originally meant 'top of head' (a person with a large head)."
+  },
+  "大|夫": {
+    "tip": "夫 has a horizontal stroke sticking out at the top; 大 has arms spread wide like a person.",
+    "contrast": "夫 has an extra horizontal stroke across the top; 大 does not.",
+    "etymology": "夫 depicts a man with a hairpin (the top stroke); 大 is a person with arms outstretched."
+  },
+  "天|无": {
+    "tip": "天 has a horizontal stroke on top (like 'two' 二), while 无 has a left-slanting stroke (like 'nothing' missing the top).",
+    "contrast": "天 has a top horizontal stroke (一); 无 has a left-slanting stroke (丿) at the top.",
+    "etymology": "天 originally depicted a person with a big head (the top stroke), meaning 'sky' or 'day'. 无 is a simplified form of 無, meaning 'without', and its top stroke is a modified shape."
+  },
+  "天|夭": {
+    "tip": "天 has a horizontal line at the top (like the horizon); 夭 has a bent stroke like a person tilting their head.",
+    "contrast": "天 has a straight top stroke; 夭 has a curved top stroke that bends left.",
+    "etymology": "天 originally meant 'top of head' (a person with a big head); 夭 originally meant 'bend' or 'young' (a person bending over)."
+  },
+  "大|天": {
+    "tip": "天 has a horizontal stroke on top (like the sky above), while 大 does not.",
+    "contrast": "天 has an extra top horizontal stroke; 大 lacks it.",
+    "etymology": "天 originally depicted a person (大) with a line above for 'sky'."
+  },
+  "千|干": {
+    "tip": "干 has a flat top (like a flat line), 千 has a bent top (like a thousand people bowing).",
+    "contrast": "干: top stroke is horizontal; 千: top stroke is a downward-left slant (丿).",
+    "etymology": "干 originally depicted a shield; 千 combines 十 (ten) with a person (亻) to mean many."
+  },
+  "于|干": {
+    "tip": "干 has a horizontal stroke at the top (like a clothesline for drying), while 于 starts with a horizontal stroke that is slightly angled down.",
+    "contrast": "干 has a top horizontal stroke; 于 has a top horizontal stroke that is slightly angled.",
+    "etymology": "干 originally depicted a shield; 于 was a pictograph of a curved tool."
+  },
+  "于|千": {
+    "tip": "千 has a downward stroke through the cross (like a 'thousand' line), while 于 has a hook at the bottom.",
+    "contrast": "千 has a vertical stroke that goes straight down through the horizontal line; 于 has a curved hook at the bottom of the vertical stroke.",
+    "etymology": "千 originally depicted a person with a line through the head, meaning 'thousand'; 于 evolved from a pictograph of a curved tool or a flute."
+  },
+  "冈|区": {
+    "tip": "冈 has a vertical stroke on the left (like a mountain ridge), 区 has a horizontal stroke on the top (like a district border).",
+    "contrast": "冈 has 冂 (open frame) with a vertical stroke inside; 区 has 匚 (right-open box) with a horizontal stroke inside.",
+    "etymology": "冈 originally depicted a mountain ridge; 区 originally showed a container with items inside."
+  },
+  "凶|区": {
+    "tip": "区 has a '匚' (box) on the left; 凶 has a '凵' (open container) on top.",
+    "contrast": "区 has 匚 (box radical) on left; 凶 has 凵 (open container) on top.",
+    "etymology": "区 originally meant 'hide' — the box 匚 hides the 'x'; 凶 means 'ominous' — a pit 凵 with a cross."
+  },
+  "吏|更": {
+    "tip": "更 has a horizontal stroke crossing the top of the 曰 (sun) component; 吏 has a 一 (one) stroke above 曰, making it look like 'one history' (吏 means official).",
+    "contrast": "更 has 曰 with a horizontal stroke through it; 吏 has 一 above 曰.",
+    "etymology": "更 originally depicted a hand (攵) adjusting a sundial (曰), meaning 'change'; 吏 is a hand (又) holding a document (一 + 曰), meaning 'official'."
+  },
+  "史|更": {
+    "tip": "更 has a horizontal stroke crossing the 口 (like 'more' crossing a box), while 史 has a 口 with a person's leg (乂) inside.",
+    "contrast": "更 has a horizontal stroke (一) through the 口; 史 has 乂 inside the 口.",
+    "etymology": "更 originally depicted a hand turning a page (change), while 史 shows a hand holding a brush (history)."
+  },
+  "廾|开": {
+    "tip": "开 has a horizontal line across the top (like opening a lid); 廾 is just two strokes meeting at the bottom.",
+    "contrast": "开 has a top horizontal stroke (一) that 廾 lacks.",
+    "etymology": "廾 originally depicted two hands; 开 adds the top stroke to show opening a door."
+  },
+  "井|开": {
+    "tip": "开 has a horizontal line across the top (like opening a lid), while 井 has two crossing lines like a well grid.",
+    "contrast": "开 has a top horizontal stroke (一) that 井 lacks; 井 has two crossing vertical/horizontal strokes (like #).",
+    "etymology": "开 originally showed two hands opening a bar; 井 is a pictograph of a well with a grid."
+  },
+  "冓|黄": {
+    "tip": "黄 has a '田' (field) shape in the middle; 冓 has a '廿' (twenty) shape on top.",
+    "contrast": "黄 has 田 inside; 冓 has 廿 on top.",
+    "etymology": "黄 originally depicted a person with a swollen belly, later used for yellow."
+  },
+  "贯|贵": {
+    "tip": "贵 has a '中' shape inside (middle), while 贯 has a vertical line through the shell (like a string).",
+    "contrast": "贵 has 中 (zhōng) inside the shell; 贯 has a vertical stroke through the shell.",
+    "etymology": "贵's 中 component hints at 'middle' value; 贯's vertical line suggests 'pierce through'."
+  },
+  "和|知": {
+    "tip": "和 has the 'mouth' radical 口 on the right (harmony needs words); 知 has the 'arrow' radical 矢 on the left (knowledge shoots straight).",
+    "contrast": "和: 口 on the right; 知: 矢 on the left.",
+    "etymology": "和 combines 禾 (grain) + 口 (mouth) → harmony; 知 combines 矢 (arrow) + 口 (mouth) → knowledge hitting the mark."
+  },
+  "合|谷": {
+    "tip": "合 has a 'one' (一) on top and a 'mouth' (口) below — close your mouth; 谷 has a 'person' (人) on top and a 'mouth' (口) below — a valley where people gather.",
+    "contrast": "合: top is 人 (person) + 一 (one) combined; 谷: top is 人 (person) alone, bottom is 口 (mouth).",
+    "etymology": "合 originally depicted a lid covering a container; 谷 shows water flowing out of a mountain pass."
+  },
+  "熏|黑": {
+    "tip": "黑 has four dots at the bottom (like fire sparks), while 熏 has a '千' component inside and a different bottom part.",
+    "contrast": "黑 has 灬 (fire) bottom; 熏 has 千 inside and 灬 but with a horizontal stroke above.",
+    "etymology": "黑 originally depicted a person with a tattooed face; 熏 means 'smoke' from burning incense."
+  },
+  "乎|平": {
+    "tip": "乎 has a hook on the last stroke (like a hook '?'); 平 has a flat horizontal line at the bottom.",
+    "contrast": "乎 ends with a curved hook (亅); 平 ends with a straight horizontal line (一).",
+    "etymology": "乎 originally depicted a call (a hook shape); 平 shows balance with a level line."
+  },
+  "坏|环": {
+    "tip": "坏 has 土 (earth) because 'bad' things are 'dirt'; 环 has 王 (jade) because a ring is a circular jade ornament.",
+    "contrast": "坏 uses 土 (earth) on the left; 环 uses 王 (jade) on the left.",
+    "etymology": "坏 originally meant 'bad' from 'earth' (土) + 'not' (不); 环 is a jade ring (王) + 'not' (不)."
+  },
+  "坏|还": {
+    "tip": "坏 has 土 (earth) on the left — bad things are 'dirt'; 还 has 辶 (walk) — 'still' moving.",
+    "contrast": "坏 has left radical 土 (earth); 还 has left radical 辶 (walk).",
+    "etymology": ""
+  },
+  "星|是": {
+    "tip": "星 has '日' on top (sun) and '生' below (life/birth); 是 has '日' on top and '正' below (correct), meaning 'to be'.",
+    "contrast": "Both have 日 (sun) on top; the bottom differs — 星 has 生 (life), 是 has 正 (correct).",
+    "etymology": "星 is 日 (sun) + 生 (phonetic), meaning 'star'; 是 combines 日 (sun) and 正 (correct)."
+  },
+  "囙|回": {
+    "tip": "回 has a closed square inside; 囙 has an open top like a missing stroke.",
+    "contrast": "回 has a full inner square 口; 囙 has an open-top inner shape 巳.",
+    "etymology": "回 originally depicted a whirlpool; 囙 is a rare variant or miswriting."
+  },
+  "叵|回": {
+    "tip": "回 has a small 口 inside a big 口 (like going back into a place); 叵 has a 口 with a missing left side (like 'can't' because it's broken).",
+    "contrast": "回 has a full inner 口; 叵 has an open left side (missing the left vertical stroke of the outer 匚).",
+    "etymology": "回 originally depicted a whirlpool (spiraling back); 叵 is a variant of 可 with a missing left stroke, meaning 'cannot'."
+  },
+  "咸|或": {
+    "tip": "或 has 口 sitting on a horizontal stroke (一) beside 戈; 咸 wraps the 口 inside the 戌 frame with a long 丿 sweeping across the top-left.",
+    "contrast": "或 = 戈 + 口 + 一 (口 above a horizontal); 咸 = 戌 enclosure + 口 tucked at the lower left.",
+    "etymology": "或 originally meant 'region/guard' (戈 + 口), later borrowed for 'or'; 咸 means 'all' or 'salty'."
+  },
+  "古|吉": {
+    "tip": "吉 has a top '士' (scholar), while 古 has a top '十' (ten). Think: 'scholar' brings good luck (吉 means lucky).",
+    "contrast": "吉 has top component 士 (scholar); 古 has top component 十 (ten).",
+    "etymology": "吉 combines 士 (scholar) and 口 (mouth) — a scholar's words bring good fortune. 古 is 十 (ten) + 口 (mouth) — ten generations of oral tradition = ancient."
+  },
+  "己|已": {
+    "tip": "己 is 'open' (no top stroke), like a snake that hasn't coiled yet; 已 is 'closed' (top stroke connects), like a snake that has already coiled.",
+    "contrast": "己 has no top stroke (open top); 已 has a top stroke that closes the top.",
+    "etymology": "己 originally depicted a thread or rope; 已 is a variant with a closed top, meaning 'already' (finished)."
+  },
+  "已|巳": {
+    "tip": "巳 has a fully closed top (like a snake's head), while 已 is open on the top left (like 'already' is half done).",
+    "contrast": "巳: fully closed top; 已: open top-left gap.",
+    "etymology": "巳 was a pictograph of a snake; 已 is a variant of 巳 with a gap, meaning 'stop' or 'already'."
+  },
+  "兀|几": {
+    "tip": "几 has a hook on the second stroke (like a bent leg), while 兀 has a straight second stroke (like a stiff leg).",
+    "contrast": "几 has a hook (乚) on the right stroke; 兀 has a straight vertical stroke (亅 without hook).",
+    "etymology": "几 is a pictograph of a small table; 兀 originally meant 'high and flat'."
+  },
+  "九|几": {
+    "tip": "几 has a hook on the second stroke (like a bent leg), while 九 has a curved stroke that bends left.",
+    "contrast": "几: second stroke is 横折弯钩 (horizontal, turn, curved hook). 九: second stroke is 撇 (left-falling).",
+    "etymology": "几 originally depicted a small table; 九 is a pictograph of a hand or arm."
+  },
+  "由|甲": {
+    "tip": "甲 has a vertical stroke that goes all the way through the box; 由's vertical stroke stops at the bottom line.",
+    "contrast": "甲: vertical stroke extends below the bottom horizontal; 由: vertical stroke stops at the bottom horizontal.",
+    "etymology": "甲 originally depicted a shell or armor; 由 originally showed a path or reason."
+  },
+  "由|申": {
+    "tip": "申 has a vertical stroke that goes through both the top and bottom horizontal lines; 由's vertical stroke stops at the bottom horizontal line.",
+    "contrast": "申 has a vertical stroke piercing both top and bottom horizontals; 由's vertical stroke stops at the bottom horizontal.",
+    "etymology": "申 originally depicted lightning, showing a line through both ends; 由 originally a wine vessel, with a line stopping at the base."
+  },
+  "田|由": {
+    "tip": "田 has a vertical line that stops inside the box; 由 has the vertical line poking out the top.",
+    "contrast": "田: vertical stroke ends inside; 由: vertical stroke extends above the top horizontal.",
+    "etymology": "田 is a field (square divided); 由 may derive from a sprout emerging from soil."
+  },
+  "冡|家": {
+    "tip": "家 has a pig (豕) under the roof, meaning 'home'; 冡 has a cover (冖) over something, not a pig.",
+    "contrast": "家 has 豕 (pig) under 宀; 冡 has 冖 (cover) over 豕 (pig).",
+    "etymology": "家 originally showed a pig under a roof, representing a home where pigs were kept. 冡 is a rare character meaning 'cover'."
+  },
+  "冢|家": {
+    "tip": "家 has a pig (豕) under a roof; 冢 has an extra dot on top of the pig, meaning 'mound' or 'grave'.",
+    "contrast": "家 has 豕 (pig) under 宀; 冢 has 豕 with a dot above it (冖 + 豕 + 丶).",
+    "etymology": "家 shows a pig under a roof, symbolizing a home; 冢 adds a dot to indicate a burial mound."
+  },
+  "佳|往": {
+    "tip": "佳 has 圭 (double earth) on the right; 往 has 主 (dot on top) on the right and a 彳 on the left.",
+    "contrast": "佳 has 亻+圭; 往 has 彳+主.",
+    "etymology": "佳 originally meant 'beautiful' (圭 as phonetic); 往 combines 彳 (step) + 主 (phonetic) meaning 'to go toward'."
+  },
+  "住|佳": {
+    "tip": "佳 has a 'person' radical (亻) on the left + two 土 (earth) stacked; 住 has the same left radical but the right side is 主 (lord).",
+    "contrast": "佳's right side is 圭 (two 土); 住's right side is 主 (one 土 with a dot).",
+    "etymology": "佳 originally meant 'beautiful' (related to 人); 住 combines 人 + 主 (to stay)."
+  },
+  "住|往": {
+    "tip": "往 has a double-person radical 彳 (step forward), while 住 has a single-person radical 亻 (a person staying).",
+    "contrast": "往 uses 彳 (double-person radical), 住 uses 亻 (single-person radical).",
+    "etymology": "彳 originally meant 'step' or 'walk', so 往 implies moving toward; 亻 is a person, so 住 means a person staying put."
+  },
+  "住|隹": {
+    "tip": "住 has a person radical (亻) on the left — a person lives somewhere; 隹 is just the bird part with no person.",
+    "contrast": "住 has 亻 (person) on the left; 隹 has no left radical.",
+    "etymology": "住 = 亻 + 主; 隹 is an ancient pictograph of a bird."
+  },
+  "夹|来": {
+    "tip": "来 has two people (人) coming; 夹 has a husband (夫) squeezed between two people.",
+    "contrast": "来 has 人 on top and bottom; 夹 has 夫 inside 从.",
+    "etymology": "来 originally depicted a wheat plant; 夹 shows a person (大) with two smaller people pressing in."
+  },
+  "坚|紧": {
+    "tip": "坚 has 'soil' (土) on top — think 'firm as earth'; 紧 has 'thread' (糸) below — think 'tight like a knot'.",
+    "contrast": "Top-left: 坚 has 又 (hand) + 土 (soil); 紧 has 又 (hand) + 糸 (silk).",
+    "etymology": "坚 (jiān, firm) combines hand + soil; 紧 (jǐn, tight) combines hand + silk thread."
+  },
+  "甩|角": {
+    "tip": "角 has a horizontal line across the top (like a roof corner); 甩 has a hook that swings down (like throwing something).",
+    "contrast": "角 has a 用 component with a horizontal line on top; 甩 has a 用 component with a curved hook at the bottom.",
+    "etymology": "角 depicts an animal horn; 甩 shows a hand throwing something."
+  },
+  "甬|角": {
+    "tip": "角 has a pointed top like a horn (丿), while 甬 has a flat top (一) and a vertical stroke through the middle.",
+    "contrast": "角 has a left-falling stroke (丿) at top; 甬 has a horizontal stroke (一) and a vertical stroke (丨) through the middle.",
+    "etymology": "角 depicts an animal horn; 甬 was originally a bell shape."
+  },
+  "用|角": {
+    "tip": "角 has a 'horn' shape on top (like animal horns), while 用 looks like a 'use' sign with a vertical line through a box.",
+    "contrast": "角 has a top component resembling 刀 (knife) with a hook; 用 has a vertical line through a rectangle.",
+    "etymology": "角 originally depicted an animal horn; 用 originally showed a container or a tool in use."
+  },
+  "用|甩": {
+    "tip": "甩 has a hook (乚) at the bottom right, like a tail you 'swing' away; 用 has a straight vertical stroke.",
+    "contrast": "甩 has an extra hook 乚 on the right side; 用 ends with a vertical stroke.",
+    "etymology": "甩 originally showed a hand swinging something away; 用 is a pictograph of a container or a tool."
+  },
+  "月|用": {
+    "tip": "用 has a vertical stroke through the middle, like a 'use' stick; 月 is open on the left like a crescent moon.",
+    "contrast": "用 has a vertical stroke through the middle; 月 does not.",
+    "etymology": "用 originally depicted a container with a handle; 月 is a pictograph of the moon."
+  },
+  "子|孑": {
+    "tip": "孑 is missing the horizontal arm that 子 has — think of 孑 as a child with one arm missing.",
+    "contrast": "孑 lacks the horizontal stroke (the 'arm') that 子 has at the top right.",
+    "etymology": "孑 originally depicted a child missing an arm; 子 shows a child with both arms."
+  },
+  "子|孓": {
+    "tip": "孓 has a bent left leg (like a hook), while 子 has a straight left leg and a horizontal stroke on top.",
+    "contrast": "孓 lacks the top horizontal stroke and has a curved left stroke; 子 has a top horizontal stroke and a straight left stroke.",
+    "etymology": "孓 originally depicted a wriggling insect larva; 子 shows a baby with arms and legs."
+  },
+  "全|金": {
+    "tip": "金 has two dots inside the roof (like nuggets of gold); 全 has one horizontal line (like a unified whole).",
+    "contrast": "金 has two dots 丶丶 inside the top component; 全 has a single horizontal line 一.",
+    "etymology": "金 depicts gold nuggets under a roof; 全 combines a roof with a jade symbol (originally 'pure jade'), now meaning 'whole'."
+  },
+  "晴|睛": {
+    "tip": "睛 has 目 (eye) — your eye sees; 晴 has 日 (sun) — sunny day.",
+    "contrast": "Left radical: 睛 has 目 (eye), 晴 has 日 (sun).",
+    "etymology": "睛 is a component in 眼睛 (eye); 晴 combines 日 (sun) with 青 (blue/clear)."
+  },
+  "冋|同": {
+    "tip": "同 has a small horizontal stroke inside the box; 冋 is just a box with an opening at the bottom.",
+    "contrast": "冋 lacks the inner horizontal stroke that 同 has.",
+    "etymology": "冋 is an ancient character for 'distant border'; 同 originally meant 'together' (a box with a mouth inside)."
+  },
+  "洒|酒": {
+    "tip": "酒 has a 酉 (wine jar) radical on the left; 洒 has a 氵 (water) radical instead.",
+    "contrast": "Left radical: 酒 uses 酉 (wine), 洒 uses 氵 (water).",
+    "etymology": "酉 originally depicted a wine jar, fitting alcohol; 氵 is water, fitting sprinkle/spray."
+  },
+  "句|旬": {
+    "tip": "句 has a 口 (mouth) inside — think 'sentence' spoken from a mouth. 旬 has a 日 (sun) inside — think 'ten days' as a sun cycle.",
+    "contrast": "句 contains 口 (mouth), 旬 contains 日 (sun).",
+    "etymology": "句 originally depicted a mouth speaking, 旬 depicted a sun marking a ten-day cycle."
+  },
+  "料|科": {
+    "tip": "科 has 禾 (grain) on the left; 料 has 米 (rice) on the left — think 'grain' for subjects, 'rice' for material.",
+    "contrast": "Left radical: 科 has 禾 (grain), 料 has 米 (rice).",
+    "etymology": "科 originally meant 'measure grain' → 'category'; 料 meant 'measure rice' → 'material'."
+  },
+  "因|困": {
+    "tip": "困 has a 木 (tree) inside the box — imagine a tree making you sleepy; 因 is just the box with a 'big' 大 inside.",
+    "contrast": "困 has 木 inside; 因 has 大 inside.",
+    "etymology": "困 originally depicted a tree (木) enclosed, meaning 'to be trapped' → 'sleepy'; 因 shows a person (大) on a mat, meaning 'cause'."
+  },
+  "困|闲": {
+    "tip": "困 has a tree 木 inside the box (sleepy like a tree stump); 闲 has a door 门 component (leisure at the gate).",
+    "contrast": "困: 口 (enclosure) + 木 (tree); 闲: 门 (door) + 木 (tree)",
+    "etymology": "困 shows a tree trapped in an enclosure (difficulty); 闲 shows a tree at the door (leisure)."
+  },
+  "篮|蓝": {
+    "tip": "篮 has a bamboo top (⺮) because baskets are made of bamboo; 蓝 has a grass top (艹) because blue dye comes from plants.",
+    "contrast": "Top radical: 篮 has ⺮ (bamboo), 蓝 has 艹 (grass).",
+    "etymology": "篮 originally meant 'basket' (woven from bamboo); 蓝 originally referred to the indigo plant used for blue dye."
+  },
+  "羸|赢": {
+    "tip": "羸 has 羊 (sheep) in the bottom-center and means 'weak'; 赢 has 贝 (shell/money) in the bottom-center and means 'win'.",
+    "contrast": "Both share the 亡/口/月 top and 凡-like wings; the bottom-center differs — 羸 has 羊 (sheep), 赢 has 贝 (shell).",
+    "etymology": "羸 originally depicted a thin sheep (weak); 赢 has 贝 (shell/money) at its core (to win/profit)."
+  },
+  "末|本": {
+    "tip": "末 has a longer top horizontal stroke than the middle one, like '未' but with the top longer; 本 has a shorter top stroke and a longer middle one, like '大' with a line through it.",
+    "contrast": "末: top stroke is longer than the middle; 本: top stroke is shorter than the middle.",
+    "etymology": "末 originally meant 'tip of a tree branch' (long top stroke); 本 meant 'root' (short top stroke, emphasizing the base)."
+  },
+  "未|本": {
+    "tip": "本 has a horizontal line at the bottom (like a book on a shelf); 未 has a shorter top stroke and a longer bottom stroke, like 'not yet' reaching up.",
+    "contrast": "本 has an extra horizontal stroke at the bottom (一); 未 lacks that stroke.",
+    "etymology": "本 originally depicted a tree with a mark at the root, meaning 'root' or 'origin'."
+  },
+  "离|禽": {
+    "tip": "离 has a small 凵 (container) at the bottom; 禽 has a 人 (person) on top of 离's shape.",
+    "contrast": "离 ends with 凵; 禽 adds 人 on top.",
+    "etymology": "禽 originally depicted a net (离) with a person (人) catching birds."
+  },
+  "六|穴": {
+    "tip": "六 is 'six' and has no extra stroke inside; 穴 is 'cave' and has the 八 (eight) component inside, like a roof over a cave.",
+    "contrast": "六 has a simple open bottom; 穴 has 八 (eight) inside the 宀 (roof).",
+    "etymology": "六 was originally a picture of a hut; 穴 is a cave (宀 roof + 八 representing a cave opening)."
+  },
+  "乇|毛": {
+    "tip": "毛 has a horizontal stroke at the bottom, like a brush with bristles; 乇 has a short stroke curving left, like a bent stem.",
+    "contrast": "毛 has a full horizontal bottom stroke; 乇 has a short curved stroke at the bottom left.",
+    "etymology": "毛 depicts hair or fur; 乇 originally meant a plant stem."
+  },
+  "没|沿": {
+    "tip": "Both have 氵 (water) on the left; the right side differs — 没 has 殳, 沿 has 㕣 (a vertical pair atop 口).",
+    "contrast": "Right side: 没 has 殳; 沿 has 㕣 (𠘧 over 口).",
+    "etymology": "没 originally meant 'to sink/drown', later 'not have'; 沿 means 'along (a waterway)'."
+  },
+  "眠|眼": {
+    "tip": "眠 has 民 (people) on the right — people sleep; 眼 has 艮 (root) on the right — your eye is rooted in your face.",
+    "contrast": "眠 has 民 (people) on the right; 眼 has 艮 (root) on the right.",
+    "etymology": "眠 originally meant 'close eyes' (目 + 民); 眼 combines 目 with 艮 (a phonetic component)."
+  },
+  "乜|也": {
+    "tip": "乜 has an extra horizontal stroke at the bottom (like a small shelf); 也 is just the basic hook shape.",
+    "contrast": "Bottom stroke: 乜 has a horizontal stroke (—) under the hook; 也 ends with the hook only.",
+    "etymology": "乜 was originally a variant of 也, later used for a different sound."
+  },
+  "皿|血": {
+    "tip": "Blood 血 has a small 'drop' (丿) on top of the vessel 皿.",
+    "contrast": "血 adds a 丿 stroke on top of 皿.",
+    "etymology": "血 depicts a drop of blood in a vessel (皿)."
+  },
+  "各|名": {
+    "tip": "各 has a 'leg' 夂 on top and a 'mouth' 口 below; 名 has 'evening' 夕 on top and a 'mouth' 口 below.",
+    "contrast": "Top component: 各 has 夂 (leg), 名 has 夕 (evening). Both sit over 口 (mouth).",
+    "etymology": "各 originally meant 'arrive' (foot 夂 reaching a place 口); 名 combines 夕 (evening/moon) and 口 (mouth) — calling out a name in the dark."
+  },
+  "名|多": {
+    "tip": "名 has 夕 (evening) on top and a mouth 口 below (you call your name in the dark); 多 has two 夕 (evening) stacked (many evenings).",
+    "contrast": "名 has 夕 over 口; 多 has 夕 over 夕 (no 口).",
+    "etymology": "名 combines 夕 (evening) and 口 (mouth) — you call your name in the dark. 多 is two 夕, meaning 'many'."
+  },
+  "口|目": {
+    "tip": "目 has two horizontal strokes inside (like eyes with pupils); 口 is just an empty box.",
+    "contrast": "目 has two inner horizontal strokes; 口 has none.",
+    "etymology": "目 is a pictograph of an eye; 口 is a pictograph of a mouth."
+  },
+  "内|禸": {
+    "tip": "内 has a person 人 inside the box; 禸 has a cross 乂 inside the box.",
+    "contrast": "内 has 人 inside; 禸 has 乂 inside.",
+    "etymology": "内 combines 冂 (enclosure) and 入 (enter). 禸 is a rare character meaning 'to tread'."
+  },
+  "内|闪": {
+    "tip": "内 has a person 人 inside a box; 闪 has a person 人 inside a door 门.",
+    "contrast": "内 has 人 inside 冂; 闪 has 人 inside 门.",
+    "etymology": "内 originally showed a blade entering a house; 闪 shows a person peeking through a door."
+  },
+  "书|年": {
+    "tip": "年 has a horizontal stroke crossing the vertical line at top (like a roof), while 书 has a dot on top (like a book's spine).",
+    "contrast": "年 has a horizontal stroke crossing the vertical line at top; 书 has a dot on top.",
+    "etymology": "年 originally depicted a person carrying grain, symbolizing harvest/year; 书 comes from a hand holding a brush, meaning to write/book."
+  },
+  "乌|鸟": {
+    "tip": "鸟 has a dot for the bird's eye; 乌 is missing that dot (like a crow without a visible eye).",
+    "contrast": "鸟 has a dot (丶) on top; 乌 lacks that dot.",
+    "etymology": "鸟 is a pictograph of a bird; 乌 originally depicted a crow, often drawn without an eye."
+  },
+  "午|牛": {
+    "tip": "牛 has a vertical stroke that sticks out at the top (like cow horns), while 午 has no such protrusion.",
+    "contrast": "牛 has a protruding vertical stroke at the top; 午 has a flat top stroke.",
+    "etymology": "牛 is a pictograph of a cow's head with horns; 午 originally depicted a pestle."
+  },
+  "牛|生": {
+    "tip": "牛 has a vertical stroke that sticks out at the top (like horns), while 生 has a horizontal stroke that sticks out at the top (like a sprout).",
+    "contrast": "牛 has a vertical stroke piercing the top horizontal; 生 has a horizontal stroke at the top with a short vertical below.",
+    "etymology": "牛 is a pictograph of a cow's head; 生 shows a plant sprouting from the ground."
+  },
+  "女|攵": {
+    "tip": "女 has a horizontal stroke crossing the middle like arms; 攵 is a 'knock' radical with a slanting stroke and no crossbar.",
+    "contrast": "女 has a horizontal stroke through the middle; 攵 has a slanting stroke from top-left to bottom-right.",
+    "etymology": "女 depicts a woman with arms crossed; 攵 is a hand holding a stick, meaning 'to tap'."
+  },
+  "夂|女": {
+    "tip": "女 has a horizontal stroke crossing the middle; 夂 has a downward left stroke with no crossing.",
+    "contrast": "女 has a horizontal stroke through the middle; 夂 has a downward left stroke (like a bent leg) without a crossing.",
+    "etymology": "女 depicts a kneeling woman; 夂 originally meant 'to go' or 'foot'."
+  },
+  "亓|元": {
+    "tip": "亓 has a horizontal stroke on top (like a lid), while 元 has a horizontal stroke on the bottom (like a base).",
+    "contrast": "亓: top stroke is horizontal; 元: bottom stroke is horizontal.",
+    "etymology": "亓 is an ancient form of 其; 元 originally meant 'head' (top part of a person)."
+  },
+  "元|完": {
+    "tip": "完 has a roof 宀 on top (house is finished); 元 is just the base without a roof.",
+    "contrast": "完 has the roof radical 宀 above 元; 元 lacks that top component.",
+    "etymology": "完 = 宀 (roof) + 元 (original) → 'finished' as in a house completed."
+  },
+  "亲|幸": {
+    "tip": "亲 has a horizontal line at the top (like a lid), while 幸 has a horizontal line at the bottom (like a base).",
+    "contrast": "亲 has a 立 (lid) on top; 幸 has a 土 (earth) at the bottom.",
+    "etymology": "亲 originally depicted a tree with a lid, meaning 'close'; 幸 originally showed a handcuff, meaning 'luck'."
+  },
+  "亲|辛": {
+    "tip": "Both have 立 on top; the bottom differs — 亲 ends in 木 (tree), 辛 ends in a 干-like shape (two horizontals on a vertical).",
+    "contrast": "Bottom: 亲 has 木 (tree); 辛 has a 干-shaped lower part (no left/right branches of 木).",
+    "etymology": "亲 combines 立 + 木, meaning 'close relative'; 辛 is a pictograph of a knife/tattooing tool, meaning 'bitter'."
+  },
+  "西|酉": {
+    "tip": "酉 has a horizontal stroke inside the box (like a bottle's neck), while 西 has none (just an open box for 'west').",
+    "contrast": "酉 has an extra horizontal stroke inside the box; 西 does not.",
+    "etymology": "酉 originally depicted a wine jar (the horizontal stroke is the liquid level); 西 is a pictograph of a bird's nest, simplified to a box."
+  },
+  "却|卸": {
+    "tip": "却 has 去 on the left (go away), 卸 has 午 (noon) on the left — think 'noon break to unload'.",
+    "contrast": "Left side: 却 has 去, 卸 has 午.",
+    "etymology": "却 originally meant 'retreat' (去 'go' + 卩 'kneeling person'); 卸 means 'unload' (午 'pestle' + 卩 'kneeling person' + 止 'foot')."
+  },
+  "却|缺": {
+    "tip": "却 has a '卩' (seal) on the right; 缺 has a '缶' (pottery) on the right—think 'lack' of a pot.",
+    "contrast": "却 right side: 卩 (seal); 缺 right side: 缶 (pottery jar).",
+    "etymology": "却 originally meant 'to retreat' (seal + go); 缺 means 'to lack' (pottery + to break)."
+  },
+  "卸|缺": {
+    "tip": "卸 has a 'seal' component (卩) on the right, like a kneeling person setting down a load; 缺 has a 'jar' component (缶) on the left, like a broken jar lacking something.",
+    "contrast": "卸 has 卩 (seal) on the right (its left side is 午 over 止); 缺 has 缶 (jar) on the left and 夬 on the right.",
+    "etymology": "卸 originally meant to unload a cart; 缺 means to lack, from a broken jar (缶)."
+  },
+  "熟|熱": {
+    "tip": "熱 has 灬 (fire) on the bottom, while 熟 has 灬 too but also the 丸 (ball) component on the top-left.",
+    "contrast": "熱 has 埶 on top; 熟 has 孰 on top (丸 + 子).",
+    "etymology": "熱 originally meant 'heat' (fire below); 熟 adds 丸 (a ball) and 子 to indicate cooking until done."
+  },
+  "热|熟": {
+    "tip": "熟 has 子 (child) on top; 热 has 执 (grasp) on top.",
+    "contrast": "熟: top is 子; 热: top is 执.",
+    "etymology": "熟 originally depicted cooking over fire (火) with a pot (subcomponents); 热 shows heat (火) from a hand holding something (执)."
+  },
+  "人|入": {
+    "tip": "人 looks like a person standing with legs apart; 入 looks like an arrow pointing into a box.",
+    "contrast": "人 has two strokes that spread outward; 入 has two strokes that slant inward and meet at the top.",
+    "etymology": "人 is a pictograph of a person; 入 originally depicted an arrow or a pointed object entering something."
+  },
+  "人|大": {
+    "tip": "人 looks like a person with legs apart; 大 adds a horizontal arm stretch to make 'big'.",
+    "contrast": "人 has no horizontal stroke; 大 has a horizontal stroke across the top.",
+    "etymology": "人 is a pictograph of a person; 大 is a person with arms outstretched, meaning 'big'."
+  },
+  "⺼|月": {
+    "tip": "⺼ is the 'meat' radical (肉) — it has two diagonal strokes inside, while 月 'month' has two horizontal strokes.",
+    "contrast": "⺼ has two diagonal strokes inside; 月 has two horizontal strokes.",
+    "etymology": "⺼ is a variant of 肉 'meat'; 月 is a pictograph of the moon."
+  },
+  "右|石": {
+    "tip": "石 has a flat top (like a stone), 右 has a curved top (like a hand).",
+    "contrast": "石 has 口 (mouth) under a flat top; 右 has 口 under a curved left-slanting stroke.",
+    "etymology": "石 depicts a stone under a cliff; 右 originally showed a hand (𠂇) feeding a mouth (口), meaning 'right hand'."
+  },
+  "右|左": {
+    "tip": "Right has a 口 (mouth) under the arm; left has a 工 (work) under the arm.",
+    "contrast": "右 has 口 (mouth) under 𠂇; 左 has 工 (work) under 𠂇.",
+    "etymology": "右 originally showed a hand (𠂇) feeding a mouth (口); 左 showed a hand (𠂇) holding a tool (工)."
+  },
+  "时|肘": {
+    "tip": "时 has the 'sun' radical 日 (time is measured by the sun); 肘 has the 'flesh' radical 月 (elbow is part of the body).",
+    "contrast": "时 has 日 on the left; 肘 has 月 on the left.",
+    "etymology": "时: 日 (sun) + 寸 (hand, measure) = measure time by the sun. 肘: 月 (flesh) + 寸 (hand) = elbow, a fleshy joint."
+  },
+  "土|士": {
+    "tip": "士 has a longer top stroke that sticks out; 土 has a shorter top stroke and a longer bottom stroke like a cross.",
+    "contrast": "士: top stroke longer than bottom; 土: top stroke shorter than bottom.",
+    "etymology": "士 originally depicted a ceremonial axe (authority); 土 is a mound of earth."
+  },
+  "土|工": {
+    "tip": "土 has a horizontal stroke at the bottom; 工's bottom stroke is flat and the vertical stroke doesn't extend below.",
+    "contrast": "土 has a longer bottom horizontal stroke that extends past the vertical; 工 has a shorter bottom stroke aligned with the vertical.",
+    "etymology": "土 depicts a mound of earth; 工 represents a tool or work."
+  },
+  "先|矢": {
+    "tip": "先 has 儿 (legs) at the bottom — a person stepping forward 'first'; 矢 ends in a spread 'arrow' base with no 儿 legs.",
+    "contrast": "先 has 儿 (legs) at the bottom; 矢 (arrow) has no 儿 — its lower strokes form an arrowhead.",
+    "etymology": "先 combines a 止/foot element on top with 儿 (person) below — a person stepping forward; 矢 is a pictograph of an arrow."
+  },
+  "先|失": {
+    "tip": "先 has a horizontal line on top (like 'first' in line), 失 has a slanted stroke like something 'lost' falling away.",
+    "contrast": "先 has a horizontal stroke on top; 失 starts with a slanted stroke.",
+    "etymology": "先 originally showed a foot stepping forward (first); 失 showed a hand dropping something (lose)."
+  },
+  "耍|要": {
+    "tip": "耍 has 而 (beard) on top; 要 has 覀/西 (west) on top. Both sit over 女 (woman).",
+    "contrast": "Top component: 耍 has 而 (beard); 要 has 覀/西 (west).",
+    "etymology": "耍 combines 而 (beard) + 女 (woman); 要 is 覀 (west) + 女 (woman)."
+  },
+  "它|宅": {
+    "tip": "它 has a 'cover' (宀) over a 'snake' (匕); 宅 has a 'roof' (宀) over a 'tail' (乇) — think of a house with a tail.",
+    "contrast": "它: 宀 + 匕; 宅: 宀 + 乇 (the bottom part differs: 匕 vs 乇)",
+    "etymology": "它 originally depicted a snake; 宅 means 'residence' (宀 roof + 乇 'to lodge')."
+  },
+  "我|找": {
+    "tip": "我 has a diagonal stroke (戈) like a warrior's weapon, while 找 has a hand radical (扌) for searching.",
+    "contrast": "我 has 戈 (spear) on the right; 找 has 扌 (hand) on the left.",
+    "etymology": "我 originally depicted a weapon; 找 combines hand + spear (戈) meaning 'to seek with a spear'."
+  },
+  "压|庄": {
+    "tip": "压 has a dot (丶) on top, like a finger pressing down; 庄 has a flat top (广) like a roof.",
+    "contrast": "压 has 厂 + 土 with a dot on top; 庄 has 广 + 土 with no dot.",
+    "etymology": "压 originally depicted a cliff (厂) pressing on earth (土); 庄 shows a shelter (广) over soil (土)."
+  },
+  "大|太": {
+    "tip": "大 is 'big' with arms wide open; 太 adds a tiny dot below, like 'too much' weight.",
+    "contrast": "大 has no dot; 太 has a dot under the left arm.",
+    "etymology": "太 is 大 plus a dot, originally meaning 'excessive' or 'great'."
+  },
+  "木|本": {
+    "tip": "本 has a horizontal stroke at the bottom, like a book's base, while 木 is bare.",
+    "contrast": "本 adds a horizontal stroke at the bottom; 木 lacks it.",
+    "etymology": "本 originally showed a tree (木) with a mark at the root, meaning 'root' or 'origin'."
+  },
+  "小|少": {
+    "tip": "少 has a downward stroke (丿) on top, like 'few' things are missing; 小 has two dots on sides, like 'small' dots.",
+    "contrast": "少 has a left-falling stroke (丿) above the small hook; 小 has two dots flanking the central vertical stroke.",
+    "etymology": "少 originally depicted small grains/pieces, while 小 shows three small dots."
+  },
+  "们|门": {
+    "tip": "们 has a person radical 亻 on the left because it means 'plural people'; 门 is just the door.",
+    "contrast": "们 has a left radical 亻 (person); 门 has no left radical.",
+    "etymology": "们 is 门 (door) + 亻 (person) — people at the door, i.e. a group."
+  },
+  "很|跟": {
+    "tip": "很 has the 'step' radical 彳 on the left (means 'very'); 跟 has the 'foot' radical 足 on the left (means 'to follow', using feet).",
+    "contrast": "Left radical differs: 很 has 彳 (step), 跟 has 足 (foot). Both share 艮 on the right.",
+    "etymology": "很 (very) = 彳 + 艮; 跟 (heel/follow) = 足 (foot) + 艮."
+  },
+  "吗|妈": {
+    "tip": "妈 has a 女 (woman) radical on the left, because it means 'mother'; 吗 has a 口 (mouth) radical because it's a question word you say.",
+    "contrast": "Left radical differs: 妈 has 女 (woman), 吗 has 口 (mouth).",
+    "etymology": "妈 combines 女 (woman) + 马 (horse, for sound); 吗 combines 口 (mouth) + 马 (horse, for sound)."
+  },
+  "买|卖": {
+    "tip": "买 has no 'ten' on top; 卖 has the 'ten' component (十) above the head, like adding a price tag to sell.",
+    "contrast": "买 lacks the 十 (ten) component on top; 卖 has 十 above the 'head' (头).",
+    "etymology": "卖 originally meant 'to sell' and includes 十 (ten) as a phonetic or semantic element, while 买 means 'to buy' and lacks it."
+  },
+  "为|办": {
+    "tip": "办 has two 'power' dots (力) inside, like handling two tasks; 为 has one dot and a hook, like doing something for someone.",
+    "contrast": "办 has 力 (power) with two dots inside; 为 has a single dot and a curved stroke on the right.",
+    "etymology": "办 originally depicted a hand (又) handling a task; 为 shows a hand leading an elephant, meaning 'to do'."
+  },
+  "活|话": {
+    "tip": "话 has 讠(speech) on the left because it means 'words'; 活 has 氵(water) on the left because water is life.",
+    "contrast": "Left radical: 话 has 讠(speech), 活 has 氵(water).",
+    "etymology": "话 combines 讠(speech) + 舌(tongue); 活 combines 氵(water) + 舌(tongue)."
+  },
+  "完|玩": {
+    "tip": "完 has a roof (宀) over 'yuan' — finished under a roof; 玩 adds 王 (jade) — play with jade.",
+    "contrast": "完 has 宀 (roof) on top; 玩 has 王 (jade) on the left.",
+    "etymology": "完 originally meant 'complete' (roof over a house); 玩 combines 王 (jade) and 元 (source) meaning 'to toy with'."
+  },
+  "借|错": {
+    "tip": "错 has a metal radical 钅 (gold) — think 'wrong' as in a mistake in metalwork; 借 has a person radical 亻 — you borrow from a person.",
+    "contrast": "错: left radical 钅 (metal); 借: left radical 亻 (person).",
+    "etymology": "错 originally meant 'to inlay with gold' (metal), later 'wrong'; 借 combines person + 昔 (formerly) meaning 'to borrow'."
+  },
+  "哪|那": {
+    "tip": "哪 has a mouth 口 on the left (asking 'which' with your mouth); 那 has no mouth.",
+    "contrast": "哪 has 口 (mouth radical) on the left; 那 does not.",
+    "etymology": "哪 adds 口 to 那, indicating a question (spoken)."
+  },
+  "块|快": {
+    "tip": "块 has a 'soil' radical 土 (earth) — think of a piece of dirt; 快 has a 'heart' radical 忄 (vertical heart) — speed comes from the heart.",
+    "contrast": "块: left radical 土 (soil); 快: left radical 忄 (heart).",
+    "etymology": "块 originally meant a clod of earth; 快 originally meant 'happy' (heart-related), later extended to 'fast'."
+  },
+  "睡|谁": {
+    "tip": "睡 has the eye radical 目 because you close your eyes to sleep; 谁 has the speech radical 讠 because you ask 'who'.",
+    "contrast": "睡 has 目 (eye) on the left; 谁 has 讠 (speech) on the left.",
+    "etymology": "睡 combines 目 (eye) and 垂 (droop), meaning eyelids droop. 谁 combines 讠 (speech) and 隹 (short-tailed bird), originally a question word."
+  },
+  "准|谁": {
+    "tip": "谁 has 讠 (speech) on the left — you ask \"who\" with words; 准 has 冫 (ice) on the left — accuracy is cool and steady.",
+    "contrast": "谁 has 讠 (speech radical); 准 has 冫 (ice radical).",
+    "etymology": "谁: 讠 + 隹 (bird); 准: 冫 + 隹, originally 'level water' → 'standard'."
+  },
+  "直|真": {
+    "tip": "真 has a horizontal stroke across the top (like a lid), while 直 has a vertical stroke going straight down.",
+    "contrast": "真 has a horizontal stroke at the top; 直 has a vertical stroke at the top.",
+    "etymology": "真 originally showed a person upside down (inverted 人) over a vessel, symbolizing 'real' or 'true'; 直 shows an eye (目) with a line (丨) meaning 'straight sight'."
+  },
+  "两|雨": {
+    "tip": "两 has two horizontal strokes inside the box (like 'two' strokes), while 雨 has a vertical stroke down the middle (like raindrops falling).",
+    "contrast": "两 has two horizontal strokes inside; 雨 has a vertical stroke through the middle.",
+    "etymology": "两 originally depicted two things; 雨 shows rain under a sky."
+  },
+  "唱|喝": {
+    "tip": "唱 has a mouth (口) for singing; 喝 has a mouth but also a 'hat' (曷) hinting at drinking.",
+    "contrast": "唱 uses 口 + 昌; 喝 uses 口 + 曷.",
+    "etymology": "唱: 口 (mouth) + 昌 (prosperous, also phonetic). 喝: 口 (mouth) + 曷 (phonetic, originally meant 'thirsty')."
+  },
+  "喝|渴": {
+    "tip": "喝 has a mouth (口) because you drink with your mouth; 渴 has water (氵) because thirst makes you want water.",
+    "contrast": "喝 has 口 (mouth) on the left; 渴 has 氵 (water) on the left.",
+    "etymology": "喝 combines 口 (mouth) + 曷 (sound); 渴 combines 氵 (water) + 曷 (sound)."
+  },
+  "坐|座": {
+    "tip": "座 has an extra 广 (roof) on top, like a mountain has a roof; 坐 is just the person sitting.",
+    "contrast": "座 adds the 广 radical on top; 坐 does not.",
+    "etymology": "座 originally meant 'seat' and later extended to measure word for mountains, with 广 indicating a building."
+  },
+  "而|面": {
+    "tip": "面 has a full square 'face' (the 囗 enclosure) while 而 is just the 'and' shape without the box.",
+    "contrast": "面 has a 囗 (enclosure) around the top; 而 lacks this box.",
+    "etymology": "面 originally depicted a face (with eyes and nose) inside a square; 而 was a beard shape, now meaning 'and'."
+  }
+}
