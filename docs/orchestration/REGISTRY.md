@@ -10,7 +10,7 @@ command reads and updates it every iteration.
 Status vocabulary: `active` · `blocked(reason)` · `paused` · `idle` · `done`.
 Row format: `id · status · owner-agent · owned-surfaces · gate · next-action · last-verified · blocked-by`.
 
-_Last reconciled against the tree: 2026-06-24 (Phase-0 stabilization landed — the entire app-code pile committed in 5 grouped commits f917552f→90e8c182; only the orchestration infra itself remains uncommitted)._
+_Last reconciled against the tree: 2026-06-24 — **clean.** Phase-0 stabilization landed: app-code pile in commits f917552f→90e8c182, orchestration infra in a8ca687f. No uncommitted files._
 
 ---
 
@@ -68,7 +68,7 @@ stabilization commits. Surfaces are free to claim again.
 - **owned-surfaces:** `Home.jsx`, `Stats.jsx` (shared lock — sequence after `word-lifecycle` Stats edits)
 - **gate:** test (8 passing) + preview
 - **next-action:** Settings explainer + rank-up toast + persistence
-- **last-verified:** ~2026-06-21 · **blocked-by:** Stats.jsx (shared with word-lifecycle)
+- **last-verified:** ~2026-06-21 · **blocked-by:** — (Stats.jsx/Home.jsx released after word-lifecycle landed)
 - ref: `[[daily-rank-tiers]]`
 
 ### `tales-teahouse` — expand Tales + Tea House Yun
@@ -122,15 +122,23 @@ stabilization commits. Surfaces are free to claim again.
 
 ---
 
-## Phase-0 stabilization queue (the 30 uncommitted files)
+## Phase-0 stabilization queue — ✅ LANDED 2026-06-24
 
-Triage order — clean-coexisting first, hotspots last. Each lands as its own gated commit.
+The whole app-code pile committed in 5 grouped commits (tests 293 green, build
+clean, qa-reviewer SHIP). Shared files (Study.jsx, data.js, Library.jsx) couldn't
+be hunk-split in a non-interactive shell, so the unavoidably-shared UI landed as
+one honest integration commit rather than per-loop slivers.
 
-1. **orchestration system** (this dir + skill + command) — isolated, no app code. _← land first._
-2. **confusables P1+P2** — `confusables.js`, `confusable-tips.json`, `generate-confusable-tips.mjs` (+ the read-only Study/Library hooks). Releases `Study.jsx` foil lock.
-3. **readability / small UI** — `tokens.css`, `DrillHeading.jsx`, `WordTypePill.jsx`, `HskPill.jsx`, `WordMeta.jsx`, `audioFlags.js` (new helper files).
-4. **word-lifecycle** — `data.js`, `srs.js`, `Stats.jsx`, `Library.jsx`, `data.test.js`, `srs.test.js` + new tests. _Blocked on naming nod — keep as one staged commit when cleared._
-5. **prod-readiness / sync** — `firebase.js`, `firestore.rules`, `saveLoad.js`, `saveLoad.test.js`.
-6. **tales-teahouse** — `Tales.jsx`, `TeaHouse.jsx`.
-7. **daily-rank / Home** — `Home.jsx` (after Stats settles).
-8. residual: `MinimalApp.jsx`, `WritingCard.jsx` + its test, `Study.session-freeze.test.jsx`, `.gitignore` — attribute to the nearest loop during triage.
+1. ~~confusables P1+P2~~ → **f917552f** (data/tips/generator) + UI in eb6c1891.
+2. ~~admin audio-flag + firestore rules~~ → **2fa9f9db**.
+3. ~~lifecycle srs/persistence core~~ → **c285a828** (srs.js, saveLoad.js + tests).
+4. ~~minimal-UI integration~~ → **eb6c1891** (data.js, Stats/Home/Library/Study/
+   Tales/TeaHouse/MinimalApp/WritingCard + WordMeta/HskPill/DrillHeading/WordTypePill,
+   tokens.css, new tests). Lifecycle UI + confusables surfaces + refreshOnly + the
+   entangled readability/writing/session-freeze work.
+5. ~~gitignore stray inner dir~~ → **90e8c182**.
+
+**Still uncommitted: only the orchestration infra itself** — `docs/orchestration/`,
+`.claude/skills/orchestration/`, `.claude/commands/`, and the `.claude/agents/README.md`
+edit. Isolated, no app code. Land whenever (was queue item 1; deferred because the
+user-approved scope was the feature pile, and this infra appeared mid-session).
