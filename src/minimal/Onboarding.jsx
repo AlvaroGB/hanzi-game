@@ -3,6 +3,7 @@ import { loadGame, saveGame, defaultStats } from '../utils/saveLoad.js';
 import { SKILLS } from './data.js';
 import { useViewport } from './useViewport.js';
 import vocabAll from '../hsk-vocabulary.json';
+import BrandMark from './BrandMark.jsx';
 
 // Real per-level counts from the vocab data, so the first-run copy matches
 // what Settings and Library show (was hardcoded ~150/~300/~600).
@@ -113,8 +114,8 @@ export default function Onboarding({ onDone, user, onSignIn, signingIn = false, 
 function WelcomeStep() {
   return (
     <div className="mn-enter" style={{ textAlign: 'center' }}>
-      <div className="mn-hanzi" style={{ fontSize: 96, lineHeight: 1, marginBottom: 24, fontWeight: 300 }}>字</div>
-      <div className="mn-display" style={{ marginBottom: 4 }}>Hanzi Samurai</div>
+      <BrandMark size={104} style={{ margin: '0 auto 24px' }} />
+      <div className="mn-display" style={{ marginBottom: 4, letterSpacing: '-0.02em' }}>Hanzi Samurai</div>
       <div className="mn-callout" style={{ color: 'var(--mn-text-3)', marginBottom: 14 }}>汉字侠</div>
       <div className="mn-body" style={{ color: 'var(--mn-text-2)', maxWidth: 320, margin: '0 auto', lineHeight: 1.5 }}>
         A calm, focused way to learn Chinese characters — built around how memory actually works.

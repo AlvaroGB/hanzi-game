@@ -3067,9 +3067,10 @@ export default function Study({ snapshot, onExit, isDesktop, focusSkill, weakOnl
         </div>
 
         {/* Progress hairline */}
-        <div style={{ height: 2, background: 'color-mix(in oklab, var(--mn-text) 8%, transparent)', margin: '0 auto', maxWidth: 720, width: 'calc(100% - 40px)', borderRadius: 999 }}>
-          <div style={{
-            height: 2, background: modeInfo.tint,
+        <div style={{ height: 3, background: 'color-mix(in oklab, var(--mn-text) 8%, transparent)', margin: '0 auto', maxWidth: 720, width: 'calc(100% - 40px)', borderRadius: 999 }}>
+          <div className="mn-ink-fill" style={{
+            position: 'relative',
+            height: 3, background: modeInfo.tint,
             width: `${((idx + 1) / pool.length) * 100}%`,
             borderRadius: 999, transition: 'width 320ms cubic-bezier(.2,.7,.2,1), background 320ms ease',
           }} />

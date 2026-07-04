@@ -373,6 +373,88 @@
   transition: width 600ms cubic-bezier(.2,.7,.2,1);
 }
 
+/* ── Brand signature: the "brush ink" fill ─────────────────────────────
+ * ONE reusable treatment that gives any horizontal progress fill a subtle
+ * inked-brush character instead of a flat rectangle. It only touches the
+ * fill's *shape* and *texture*, never its colour — so it inherits whatever
+ * `background` the fill already carries (any skill accent / tint) and works
+ * unchanged in light and dark. Scales from a ~3px hairline to a ~10px bar.
+ *
+ *  • A dry-brush leading edge — a soft-alpha mask erodes the right end into a
+ *    tapered, slightly-ragged tip (the mask ANDs with any border-radius clip).
+ *  • A faint lengthwise grain — a low-contrast repeating overlay via ::after
+ *    so the fill reads as inked, not printed. Kept whisper-quiet at hairline
+ *    heights so it never fights readability.
+ * The fill element must be `position: relative`-capable (our fills already are
+ * absolutely-or-relatively positioned); the ::after is clipped to it. */
+.mn-ink-fill {
+  /* Erode the leading (right) edge into a dry-brush tip. Two stacked radial
+   * gradients give the taper a touch of irregularity without any asset. The
+   * body of the fill stays fully opaque (black in the mask). */
+  -webkit-mask:
+    radial-gradient(120% 150% at 100% 42%, transparent 0 1.5%, #000 12%),
+    radial-gradient(140% 120% at 100% 78%, transparent 0 3%, #000 15%);
+  mask:
+    radial-gradient(120% 150% at 100% 42%, transparent 0 1.5%, #000 12%),
+    radial-gradient(140% 120% at 100% 78%, transparent 0 3%, #000 15%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+.mn-ink-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  /* Faint dry-brush grain: a soft dark streak low, a soft light streak high,
+   * plus a hair of lengthwise striping. Alpha only — colour comes from the
+   * fill beneath, so this reads on any accent, light or dark. */
+  background:
+    linear-gradient(180deg,
+      color-mix(in oklab, #fff 22%, transparent) 0%,
+      transparent 34%,
+      transparent 66%,
+      color-mix(in oklab, #000 20%, transparent) 100%),
+    repeating-linear-gradient(90deg,
+      transparent 0 6px,
+      color-mix(in oklab, #000 7%, transparent) 6px 7px);
+  mix-blend-mode: soft-light;
+  opacity: 0.9;
+}
+/* Apply the signature to the shared skill/progress bar fill — this single
+ * hook covers the Stats HSK-level bars, Stats by-skill bars, the "next drill"
+ * milestone bar, and the Library word-detail mastery bars, without each
+ * call-site having to opt in. (The Study session hairline opts in explicitly
+ * via the .mn-ink-fill class since it isn't a .mn-skillbar.) */
+.mn-skillbar > span {
+  -webkit-mask:
+    radial-gradient(120% 150% at 100% 42%, transparent 0 1.5%, #000 12%),
+    radial-gradient(140% 120% at 100% 78%, transparent 0 3%, #000 15%);
+  mask:
+    radial-gradient(120% 150% at 100% 42%, transparent 0 1.5%, #000 12%),
+    radial-gradient(140% 120% at 100% 78%, transparent 0 3%, #000 15%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+.mn-skillbar > span::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg,
+      color-mix(in oklab, #fff 22%, transparent) 0%,
+      transparent 34%,
+      transparent 66%,
+      color-mix(in oklab, #000 20%, transparent) 100%),
+    repeating-linear-gradient(90deg,
+      transparent 0 6px,
+      color-mix(in oklab, #000 7%, transparent) 6px 7px);
+  mix-blend-mode: soft-light;
+  opacity: 0.9;
+}
+
 /* Hanzi tile in study card.  Size shrinks via .mn-hanzi-hero-N
  * for longer words so they fit on a single line within a 480px card.  */
 .mn-hanzi-hero {
@@ -679,14 +761,60 @@
   display: flex; align-items: center; gap: 10px;
   padding: 0 10px 18px;
 }
-.mn-sidebar-brand-mark {
-  width: 28px; height: 28px; border-radius: 8px;
-  background: color-mix(in oklab, var(--mn-tint) 14%, transparent);
+.mn-sidebar-brand-label { font-size: 15px; font-weight: 600; letter-spacing: -0.02em; }
+
+/* ── Brand mark: an inked 字 wordmark ───────────────────────────────────
+ * Reusable across the sidebar (small) and the Onboarding hero (large). The
+ * 字 is inline SVG (no asset) with a hand-cut brush character — a soft ink
+ * splash sits behind it, and the glyph carries subtle stroke-weight variation
+ * via a serif hanzi face + a faint ink texture. Sized by a single --brand-size
+ * var so one block scales from a 28px chip to a 96px hero. */
+.mn-brand-mark {
+  --brand-size: 28px;
+  position: relative;
+  width: var(--brand-size);
+  height: var(--brand-size);
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
   color: var(--mn-tint);
-  font-family: var(--mn-font-hanzi); font-size: 18px; font-weight: 500;
-  display: flex; align-items: center; justify-content: center;
 }
-.mn-sidebar-brand-label { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+/* The ink-splash disc behind the glyph — a slightly irregular tinted wash,
+ * not a clean rounded rect, so the mark reads as inked rather than iconic. */
+.mn-brand-mark::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(78% 82% at 38% 32%,
+      color-mix(in oklab, var(--mn-tint) 20%, transparent) 0%,
+      color-mix(in oklab, var(--mn-tint) 13%, transparent) 55%,
+      transparent 100%),
+    radial-gradient(46% 40% at 82% 76%,
+      color-mix(in oklab, var(--mn-tint) 14%, transparent) 0%,
+      transparent 70%);
+  border-radius: 42% 58% 54% 46% / 52% 44% 56% 48%;
+  transform: rotate(-4deg);
+}
+.mn-brand-mark svg {
+  position: relative;
+  width: 72%;
+  height: 72%;
+  display: block;
+  overflow: visible;
+}
+.mn-brand-mark svg text {
+  font-family: var(--mn-font-hanzi);
+  fill: currentColor;
+  /* Thin same-colour stroke painted UNDER the fill thickens the strokes just
+   * enough to read as brushed, while the fill keeps the glyph crisp. */
+  stroke: currentColor;
+  stroke-width: 0.6px;
+  paint-order: stroke fill;
+}
+/* A tiny off-glyph ink drip — the one deliberate imperfection that says
+ * "brush," kept faint so the mark still reads clean at 28px. */
+.mn-brand-mark svg circle { fill: currentColor; opacity: 0.55; }
 
 .mn-sidebar-item {
   display: flex; align-items: center; gap: 12px;

@@ -11,6 +11,7 @@ import CommandPalette from './CommandPalette.jsx';
 import Tales from './Tales.jsx';
 import TeaHouse from './TeaHouse.jsx';
 import RankUpCelebration from './RankUpCelebration.jsx';
+import BrandMark from './BrandMark.jsx';
 import { DAILY_TIERS, GOAL_TIER } from './dailyTiers.js';
 
 // Index of the goal tier (鳄鱼 Alligator) in the ladder — used to tell a
@@ -558,8 +559,8 @@ export default function MinimalApp() {
         {isDesktop && !studying && !blooming && (
           <aside className="mn-sidebar">
             <div className="mn-sidebar-brand">
-              <div className="mn-sidebar-brand-mark">字</div>
-              <div className="mn-sidebar-brand-label">Hanzi</div>
+              <BrandMark size={28} />
+              <div className="mn-sidebar-brand-label">Hanzi Samurai</div>
             </div>
 
             <button
