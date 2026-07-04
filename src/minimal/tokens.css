@@ -296,6 +296,7 @@
  * the bottom, so it never scrolls with content or drifts as the URL bar
  * animates. flex-shrink:0 stops it collapsing when content is tall. */
 .mn-tabbar {
+  position: relative;              /* anchors the gliding indicator */
   flex-shrink: 0;
   display: flex;
   height: calc(64px + env(safe-area-inset-bottom, 0px));
@@ -306,6 +307,27 @@
   border-top: 0.5px solid var(--mn-divider);
   z-index: 10;
 }
+/* Gliding active-tab indicator — a slim tinted pill that slides between tabs
+ * instead of the active state snapping. Position/width come from inline
+ * --ind-x / --ind-w set by MinimalApp (measured from the active button's
+ * offset). Sits just under the top border of the bar. */
+.mn-tab-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 3px;
+  width: var(--ind-w, 0px);
+  transform: translateX(var(--ind-x, 0px));
+  border-radius: 0 0 3px 3px;
+  background: var(--mn-tint);
+  transition: transform 260ms cubic-bezier(.34,1.2,.4,1), width 260ms cubic-bezier(.34,1.2,.4,1);
+  pointer-events: none;
+}
+.mn-tab-indicator.is-ready { opacity: 1; }
+/* Before the first measurement, hide it AND suppress the transition so it never
+ * visibly slides in from the (0,0) corner on first paint — it just fades in at
+ * the already-correct spot once measured. */
+.mn-tab-indicator:not(.is-ready) { opacity: 0; transition: none; }
 .mn-tab {
   flex: 1;
   display: flex;
@@ -676,12 +698,31 @@
 }
 .mn-root[data-theme="dark"] .mn-stage { --mn-stage-wash: 13%; }
 
-/* Page transition — subtler than mn-enter so it doesn't feel chunky on tab swaps */
+/* Page transition — subtler than mn-enter so it doesn't feel chunky on tab swaps.
+ * Default (no direction, e.g. first mount / non-tab nav) is a gentle fade-up.
+ * Tab navigation sets data-dir on .mn-page so content enters FROM the side you
+ * came from, implying where in the tab order you moved. Every variant settles to
+ * `transform: none` and uses `both` fill so no lingering transform is left on the
+ * page wrapper after the animation — a stale transform on an ancestor turns
+ * position:fixed overlays (e.g. the Library word-detail sheet) into a broken
+ * containing block. See the mn-page cleanup note. */
 @keyframes mn-page-in {
   from { opacity: 0; transform: translateY(4px); }
   to   { opacity: 1; transform: none; }
 }
+/* Moving to a tab on the RIGHT → new content slides in from the right. */
+@keyframes mn-page-in-right {
+  from { opacity: 0; transform: translateX(12px); }
+  to   { opacity: 1; transform: none; }
+}
+/* Moving to a tab on the LEFT → new content slides in from the left. */
+@keyframes mn-page-in-left {
+  from { opacity: 0; transform: translateX(-12px); }
+  to   { opacity: 1; transform: none; }
+}
 .mn-page { animation: mn-page-in 240ms cubic-bezier(.2,.7,.2,1) both; }
+.mn-page[data-dir="right"] { animation-name: mn-page-in-right; }
+.mn-page[data-dir="left"]  { animation-name: mn-page-in-left; }
 
 /* Mic pulse (Production card) */
 @keyframes mn-pulse { 0% { transform: scale(1); opacity: 0.6; } 100% { transform: scale(1.4); opacity: 0; } }
@@ -746,6 +787,7 @@
 .mn-app.is-desktop .mn-tabbar { display: none; }
 
 .mn-sidebar {
+  position: relative;          /* offsetParent for the gliding indicator */
   display: none;
   width: 232px;
   flex-shrink: 0;
@@ -824,10 +866,29 @@
   transition: background 120ms ease, color 120ms ease;
   cursor: pointer;
 }
-.mn-sidebar-item:hover { background: color-mix(in oklab, var(--mn-text) 6%, transparent); color: var(--mn-text); }
-.mn-sidebar-item.is-active { background: color-mix(in oklab, var(--mn-tint) 14%, transparent); color: var(--mn-tint); }
+.mn-sidebar-item { position: relative; z-index: 1; }
+.mn-sidebar-item:hover:not(.is-active) { background: color-mix(in oklab, var(--mn-text) 6%, transparent); color: var(--mn-text); }
+.mn-sidebar-item.is-active { color: var(--mn-tint); }
 .mn-sidebar-item-icon { font-family: var(--mn-font-hanzi); width: 22px; text-align: center; font-size: 16px; }
 .mn-sidebar-foot { margin-top: auto; }
+
+/* Gliding active-item pill for the desktop sidebar — the tinted background that
+ * used to live on .is-active, lifted onto a single element that slides vertically
+ * between items. Position/height come from inline --ind-y / --ind-h measured off
+ * the active button. z-index below the items so their text/icons stay on top. */
+.mn-sidebar-indicator {
+  position: absolute;
+  left: 12px; right: 12px;   /* match the sidebar's horizontal padding */
+  top: 0;
+  height: var(--ind-h, 0px);
+  transform: translateY(var(--ind-y, 0px));
+  border-radius: 8px;
+  background: color-mix(in oklab, var(--mn-tint) 14%, transparent);
+  transition: transform 260ms cubic-bezier(.34,1.2,.4,1), height 260ms cubic-bezier(.34,1.2,.4,1);
+  pointer-events: none;
+  z-index: 0;
+}
+.mn-sidebar-indicator:not(.is-ready) { opacity: 0; transition: none; }
 
 /* On desktop the scroll region grows to fill remaining space and is given
  * a comfortable max content width so lines don't sprawl across a 1440px+

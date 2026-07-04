@@ -56,8 +56,15 @@ const TABS = [
   { key: 'stats',    label: 'Progress',  icon: '◔', glyph: '进' },
 ];
 
+const TAB_INDEX = Object.fromEntries(TABS.map((t, i) => [t.key, i]));
+
 export default function MinimalApp() {
   const [tab, setTabRaw] = useState('home');
+  // Direction of the last tab move, for the directional page transition:
+  // 'right' when navigating to a later tab, 'left' for an earlier one, ''
+  // for the initial mount / non-tab navigation (plain fade-up). Dumb local
+  // state — derived purely from the tab's position in TABS, updated in setTab.
+  const [pageDir, setPageDir] = useState('');
   const [snapshot, setSnapshot] = useState(() => loadSnapshot());
   // Tales unlocks: `unseenTales` (ids) drives the nav badge. Seeded from
   // localStorage so it survives a reload. See utils/tales.js for the once-only /
@@ -102,6 +109,52 @@ export default function MinimalApp() {
   // wait for) and resets to false each time we begin merging a new uid.
   const [cloudSettled, setCloudSettled] = useState(!firebaseConfigured);
   const { isDesktop } = useViewport();
+
+  // ── Gliding tab indicators ────────────────────────────────────────────────
+  // A single indicator element per nav (mobile bottom bar + desktop sidebar)
+  // that slides to the active tab instead of the active state snapping. We
+  // measure the active button's offset off refs and keep the geometry in React
+  // state so it's part of the render (robust across re-renders — no imperative
+  // style that a reconcile could drop). The CSS handles the eased transition.
+  // Re-measured on tab change, on resize, and whenever the tab set changes
+  // (locked Tea House etc.) so it always lands on the right button even when the
+  // count differs. `ready` gates the fade-in so it doesn't animate from (0,0).
+  const tabRefs = useRef({});       // mobile: { [key]: <button> }
+  const sideRefs = useRef({});      // desktop: { [key]: <button> }
+  const [tabInd, setTabInd] = useState({ x: 0, w: 0, ready: false });
+  const [sideInd, setSideInd] = useState({ y: 0, h: 0, ready: false });
+
+  const measureIndicators = () => {
+    const tb = tabRefs.current[tab];
+    if (tb) {
+      // Underline pill sized to the icon-ish center of the tab, not its full width.
+      const w = Math.min(28, tb.offsetWidth - 12);
+      const x = tb.offsetLeft + (tb.offsetWidth - w) / 2;
+      setTabInd({ x, w, ready: true });
+    }
+    const sb = sideRefs.current[tab];
+    if (sb) setSideInd({ y: sb.offsetTop, h: sb.offsetHeight, ready: true });
+  };
+
+  // Measure after paint (offsets are only valid once laid out) on every tab
+  // change and whenever we switch between the mobile/desktop nav or the study
+  // shell (which mount/unmount the bars). rAF avoids reading a stale layout;
+  // a setTimeout fallback covers backgrounded/throttled tabs where rAF is
+  // paused, so the indicator is always positioned even off-screen.
+  useEffect(() => {
+    const raf = requestAnimationFrame(measureIndicators);
+    const t = setTimeout(measureIndicators, 60);
+    return () => { cancelAnimationFrame(raf); clearTimeout(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, isDesktop, studying, blooming, snapshot.hsk1Complete]);
+
+  // Keep the indicator glued to the active button as the layout reflows.
+  useEffect(() => {
+    const onResize = () => measureIndicators();
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, isDesktop]);
 
   // Track Google auth state. Lives here (not in Settings) so the cloud merge
   // survives the popup-blocked redirect path, which reloads the page with
@@ -371,6 +424,16 @@ export default function MinimalApp() {
       markTalesSeen();
       setUnseenTales([]);
     }
+    // Directional page transition: enter from the side of the tab order we're
+    // moving away from. Only meaningful when both tabs are known nav tabs and
+    // it's an actual change; otherwise fall back to the plain fade-up.
+    const from = TAB_INDEX[tab];
+    const to = TAB_INDEX[t];
+    if (from != null && to != null && to !== from) {
+      setPageDir(to > from ? 'right' : 'left');
+    } else {
+      setPageDir('');
+    }
     setTabRaw(t);
   };
 
@@ -587,9 +650,15 @@ export default function MinimalApp() {
               </span>
             </button>
 
+            <span
+              className={`mn-sidebar-indicator ${sideInd.ready ? 'is-ready' : ''}`}
+              aria-hidden="true"
+              style={{ '--ind-y': `${sideInd.y}px`, '--ind-h': `${sideInd.h}px` }}
+            />
             {TABS.map(t => (
               <button
                 key={t.key}
+                ref={(el) => { sideRefs.current[t.key] = el; }}
                 role="tab"
                 aria-selected={tab === t.key}
                 aria-label={t.label}
@@ -625,7 +694,11 @@ export default function MinimalApp() {
         )}
 
         <div className="mn-scroll">
-          <div className="mn-scroll-inner mn-page" key={studying ? 'study' : blooming ? 'bloom' : tab}>{body}</div>
+          <div
+            className="mn-scroll-inner mn-page"
+            key={studying ? 'study' : blooming ? 'bloom' : tab}
+            data-dir={(studying || blooming || !pageDir) ? undefined : pageDir}
+          >{body}</div>
         </div>
 
         {settingsOpen && (
@@ -688,9 +761,15 @@ export default function MinimalApp() {
 
         {!isDesktop && !studying && !blooming && (
           <nav className="mn-tabbar" role="tablist" aria-label="Primary navigation">
+            <span
+              className={`mn-tab-indicator ${tabInd.ready ? 'is-ready' : ''}`}
+              aria-hidden="true"
+              style={{ '--ind-x': `${tabInd.x}px`, '--ind-w': `${tabInd.w}px` }}
+            />
             {TABS.map(t => (
               <button
                 key={t.key}
+                ref={(el) => { tabRefs.current[t.key] = el; }}
                 role="tab"
                 aria-selected={tab === t.key}
                 aria-label={t.label}
